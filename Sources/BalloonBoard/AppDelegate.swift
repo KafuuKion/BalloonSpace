@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var trackingMetrics = WindowTrackingMetrics(sampleRateHz: 30, queryDurationMilliseconds: 0)
     private var displayLink: CADisplayLink?
     private var statusItem: NSStatusItem!
+    private var statusMetricsItem: NSMenuItem?
+    private var appMetricsItem: NSMenuItem?
     private var lastTimestamp: CFTimeInterval = 0
     private var frameCount = 0
     private var fpsSampleStart = ProcessInfo.processInfo.systemUptime
@@ -99,6 +101,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
+
+        let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
+        metricsItem.isEnabled = false
+        appMetricsItem = metricsItem
+        appMenu.addItem(metricsItem)
+        appMenu.addItem(.separator())
+
+        let resetItem = NSMenuItem(title: "重置气球", action: #selector(resetBalloon), keyEquivalent: "r")
+        resetItem.target = self
+        appMenu.addItem(resetItem)
+
         let quitItem = NSMenuItem(
             title: "退出 BalloonBoard",
             action: #selector(quit),
@@ -112,14 +125,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func configureStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: 26)
+        statusItem.isVisible = true
         statusItem.button?.image = makeStatusImage()
-        statusItem.button?.imagePosition = .imageLeading
-        statusItem.button?.title = " BalloonBoard"
-        statusItem.button?.toolTip = "BalloonBoard Spike A v0.2"
+        statusItem.button?.imagePosition = .imageOnly
+        statusItem.button?.imageScaling = .scaleProportionallyDown
+        statusItem.button?.title = ""
+        statusItem.button?.toolTip = "BalloonBoard Spike A v0.3"
 
         let menu = NSMenu()
-        let state = NSMenuItem(title: "Spike A v0.2：窗口追踪原型", action: nil, keyEquivalent: "")
+        let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
+        metricsItem.isEnabled = false
+        statusMetricsItem = metricsItem
+        menu.addItem(metricsItem)
+
+        let state = NSMenuItem(title: "Spike A v0.3：状态栏可见性原型", action: nil, keyEquivalent: "")
         state.isEnabled = false
         menu.addItem(state)
         menu.addItem(.separator())
@@ -135,6 +155,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makeStatusImage() -> NSImage {
+        if let symbol = NSImage(
+            systemSymbolName: "balloon.fill",
+            accessibilityDescription: "BalloonBoard"
+        ) {
+            symbol.isTemplate = true
+            return symbol
+        }
+
         let image = NSImage(size: NSSize(width: 18, height: 18))
         image.lockFocus()
         NSColor.black.setFill()
@@ -158,9 +186,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fps = Int((Double(frameCount) / elapsed).rounded())
         let trackingHz = Int(trackingMetrics.sampleRateHz.rounded())
         let queryMilliseconds = String(format: "%.1f", trackingMetrics.queryDurationMilliseconds)
-        statusItem.button?.title = world.balloon.isBehindWindows
-            ? " 后方 · \(fps)fps · \(trackingHz)Hz/\(queryMilliseconds)ms"
-            : " \(fps)fps · \(trackingHz)Hz/\(queryMilliseconds)ms"
+        let layerState = world.balloon.isBehindWindows ? "后方" : "前方"
+        let metrics = "\(layerState) · 物理 \(fps) fps · 追踪 \(trackingHz) Hz · 查询 \(queryMilliseconds) ms"
+        statusMetricsItem?.title = metrics
+        appMetricsItem?.title = metrics
         frameCount = 0
         fpsSampleStart = now
     }
