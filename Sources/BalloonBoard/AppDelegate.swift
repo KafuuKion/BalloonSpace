@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureMainMenu() {
         let mainMenu = NSMenu()
-        let appMenuItem = NSMenuItem()
+        let appMenuItem = NSMenuItem(title: "BalloonBoard", action: nil, keyEquivalent: "")
         let appMenu = NSMenu()
 
         let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
