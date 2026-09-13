@@ -38,7 +38,7 @@ final class PhysicsWorldTests: XCTestCase {
         XCTAssertFalse(world.balloon.isBehindWindows)
     }
 
-    func testSevereCompressionRetreatsThenReturns() {
+    func testSingleDeepSampleDoesNotImmediatelyRetreat() {
         let world = PhysicsWorld(
             bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
             balloon: BalloonState(
@@ -49,18 +49,70 @@ final class PhysicsWorldTests: XCTestCase {
         )
         let coveringWindow = WindowObstacle(
             id: 42,
-            frame: BoardRect(x: 380, y: 260, width: 80, height: 80)
+            frame: BoardRect(x: 380, y: 260, width: 80, height: 80),
+            velocity: Vector2(x: 1_200, y: 0)
         )
 
         world.step(deltaTime: 1.0 / 60.0, obstacles: [coveringWindow])
-        XCTAssertTrue(world.balloon.isBehindWindows)
-        XCTAssertEqual(world.balloon.blockerIDs, [42])
 
-        let movedWindow = WindowObstacle(
-            id: 42,
-            frame: BoardRect(x: 650, y: 450, width: 80, height: 80)
+        XCTAssertFalse(world.balloon.isBehindWindows)
+    }
+
+    func testWindowCrossingBetweenSamplesProducesCollisionImpulse() {
+        let world = PhysicsWorld(
+            bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
+            balloon: BalloonState(
+                center: Vector2(x: 400, y: 300),
+                velocity: .zero,
+                radius: 50
+            )
         )
-        world.step(deltaTime: 1.0 / 60.0, obstacles: [movedWindow])
+        let crossingWindow = WindowObstacle(
+            id: 20,
+            frame: BoardRect(x: 500, y: 240, width: 60, height: 120),
+            previousFrame: BoardRect(x: 200, y: 240, width: 60, height: 120),
+            velocity: Vector2(x: 3_000, y: 0)
+        )
+
+        world.step(deltaTime: 1.0 / 60.0, obstacles: [crossingWindow])
+
+        XCTAssertGreaterThan(world.balloon.velocity.x, 0)
+        XCTAssertFalse(world.balloon.isBehindWindows)
+    }
+
+    func testSustainedCompressionRetreatsThenReturns() {
+        let world = PhysicsWorld(
+            bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
+            balloon: BalloonState(
+                center: Vector2(x: 400, y: 300),
+                velocity: .zero,
+                radius: 50
+            )
+        )
+        let leftWindow = WindowObstacle(
+            id: 41,
+            frame: BoardRect(x: 330, y: 250, width: 70, height: 100)
+        )
+        let rightWindow = WindowObstacle(
+            id: 42,
+            frame: BoardRect(x: 400, y: 250, width: 70, height: 100)
+        )
+
+        for _ in 0..<12 {
+            world.step(deltaTime: 1.0 / 60.0, obstacles: [leftWindow, rightWindow])
+        }
+        XCTAssertTrue(world.balloon.isBehindWindows)
+        XCTAssertEqual(world.balloon.blockerIDs, [41, 42])
+
+        let movedLeft = WindowObstacle(
+            id: 41,
+            frame: BoardRect(x: 100, y: 450, width: 70, height: 100)
+        )
+        let movedRight = WindowObstacle(
+            id: 42,
+            frame: BoardRect(x: 650, y: 450, width: 70, height: 100)
+        )
+        world.step(deltaTime: 1.0 / 60.0, obstacles: [movedLeft, movedRight])
         XCTAssertFalse(world.balloon.isBehindWindows)
     }
 }

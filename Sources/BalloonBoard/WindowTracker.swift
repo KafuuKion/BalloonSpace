@@ -2,17 +2,25 @@ import AppKit
 import BalloonCore
 import CoreGraphics
 
-final class WindowTracker {
-    var onUpdate: (([WindowObstacle]) -> Void)?
+struct WindowTrackingMetrics {
+    var sampleRateHz: Double
+    var queryDurationMilliseconds: Double
+}
 
+final class WindowTracker {
+    var onUpdate: (([WindowObstacle], WindowTrackingMetrics) -> Void)?
+
+    private let sampleInterval: TimeInterval = 1.0 / 30.0
     private var timer: Timer?
     private var previousFrames: [Int: BoardRect] = [:]
     private var previousSampleTime = ProcessInfo.processInfo.systemUptime
+    private var smoothedSampleRate: Double = 30
+    private var smoothedQueryMilliseconds: Double = 0
     private let ownPID = ProcessInfo.processInfo.processIdentifier
 
     func start() {
         refresh()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: sampleInterval, repeats: true) { [weak self] _ in
             self?.refresh()
         }
         if let timer {
@@ -26,9 +34,13 @@ final class WindowTracker {
     }
 
     private func refresh() {
-        let now = ProcessInfo.processInfo.systemUptime
+        let queryStart = ProcessInfo.processInfo.systemUptime
+        let now = queryStart
         let elapsed = max(now - previousSampleTime, 0.001)
         previousSampleTime = now
+        if elapsed >= sampleInterval * 0.5 {
+            smoothedSampleRate = smoothedSampleRate * 0.85 + (1.0 / elapsed) * 0.15
+        }
 
         guard let rawWindows = CGWindowListCopyWindowInfo(
             [.optionOnScreenOnly, .excludeDesktopElements],
@@ -79,10 +91,23 @@ final class WindowTracker {
             }
 
             nextFrames[windowID] = frame
-            obstacles.append(WindowObstacle(id: windowID, frame: frame, velocity: velocity))
+            obstacles.append(WindowObstacle(
+                id: windowID,
+                frame: frame,
+                previousFrame: previousFrames[windowID],
+                velocity: velocity
+            ))
         }
 
         previousFrames = nextFrames
-        onUpdate?(obstacles)
+        let queryMilliseconds = (ProcessInfo.processInfo.systemUptime - queryStart) * 1_000
+        smoothedQueryMilliseconds = smoothedQueryMilliseconds * 0.85 + queryMilliseconds * 0.15
+        onUpdate?(
+            obstacles,
+            WindowTrackingMetrics(
+                sampleRateHz: smoothedSampleRate,
+                queryDurationMilliseconds: smoothedQueryMilliseconds
+            )
+        )
     }
 }

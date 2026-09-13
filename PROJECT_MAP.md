@@ -25,7 +25,9 @@
 
 - `~/Documents/Dev/BalloonBoard/docs/macos26-feasibility.md`：macOS 26 技术可行性调查。
 - `~/Documents/Dev/BalloonBoard/docs/spike-a-v0.1.md`：首版原型的决策、范围和验收口径。
+- `~/Documents/Dev/BalloonBoard/docs/spike-a-v0.2.md`：追踪频率、扫掠碰撞、延迟退避和退出入口实验。
 - `~/Documents/Dev/BalloonBoard/data/research/macos26-api-sources.md`：官方资料与资产观察索引。
+- `~/Documents/Dev/BalloonBoard/data/tests/spike-a-v0.1-user-test-2026-09-13.md`：首轮真实桌面测试的原始反馈与处理结论。
 
 ## 设计资产
 

@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let overlays = OverlayCoordinator()
     private var world: PhysicsWorld!
     private var obstacles: [WindowObstacle] = []
+    private var trackingMetrics = WindowTrackingMetrics(sampleRateHz: 30, queryDurationMilliseconds: 0)
     private var displayLink: CADisplayLink?
     private var statusItem: NSStatusItem!
     private var lastTimestamp: CFTimeInterval = 0
@@ -15,12 +16,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         configureWorld()
+        configureMainMenu()
         configureStatusItem()
         overlays.rebuild()
         overlays.render(world.balloon)
 
-        tracker.onUpdate = { [weak self] obstacles in
+        tracker.onUpdate = { [weak self] obstacles, metrics in
             self?.obstacles = obstacles
+            self?.trackingMetrics = metrics
         }
         tracker.start()
 
@@ -92,13 +95,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return BoardRect(x: union.minX, y: union.minY, width: union.width, height: union.height)
     }
 
+    private func configureMainMenu() {
+        let mainMenu = NSMenu()
+        let appMenuItem = NSMenuItem()
+        let appMenu = NSMenu()
+        let quitItem = NSMenuItem(
+            title: "退出 BalloonBoard",
+            action: #selector(quit),
+            keyEquivalent: "q"
+        )
+        quitItem.target = self
+        appMenu.addItem(quitItem)
+        appMenuItem.submenu = appMenu
+        mainMenu.addItem(appMenuItem)
+        NSApplication.shared.mainMenu = mainMenu
+    }
+
     private func configureStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "🎈 BalloonBoard"
-        statusItem.button?.toolTip = "BalloonBoard Spike A"
+        statusItem.button?.image = makeStatusImage()
+        statusItem.button?.imagePosition = .imageLeading
+        statusItem.button?.title = " BalloonBoard"
+        statusItem.button?.toolTip = "BalloonBoard Spike A v0.2"
 
         let menu = NSMenu()
-        let state = NSMenuItem(title: "Spike A：窗口碰撞原型", action: nil, keyEquivalent: "")
+        let state = NSMenuItem(title: "Spike A v0.2：窗口追踪原型", action: nil, keyEquivalent: "")
         state.isEnabled = false
         menu.addItem(state)
         menu.addItem(.separator())
@@ -113,15 +134,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
     }
 
+    private func makeStatusImage() -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18))
+        image.lockFocus()
+        NSColor.black.setFill()
+        NSBezierPath(ovalIn: NSRect(x: 3.5, y: 5.5, width: 11, height: 11)).fill()
+        let knot = NSBezierPath()
+        knot.move(to: NSPoint(x: 9, y: 6))
+        knot.line(to: NSPoint(x: 6.8, y: 2.8))
+        knot.line(to: NSPoint(x: 11.2, y: 2.8))
+        knot.close()
+        knot.fill()
+        image.unlockFocus()
+        image.isTemplate = true
+        return image
+    }
+
     private func updateFrameStatistics() {
         frameCount += 1
         let now = ProcessInfo.processInfo.systemUptime
         let elapsed = now - fpsSampleStart
         guard elapsed >= 1 else { return }
         let fps = Int((Double(frameCount) / elapsed).rounded())
+        let trackingHz = Int(trackingMetrics.sampleRateHz.rounded())
+        let queryMilliseconds = String(format: "%.1f", trackingMetrics.queryDurationMilliseconds)
         statusItem.button?.title = world.balloon.isBehindWindows
-            ? "🎈 后方 · \(fps) fps"
-            : "🎈 \(fps) fps · \(obstacles.count) 窗口"
+            ? " 后方 · \(fps)fps · \(trackingHz)Hz/\(queryMilliseconds)ms"
+            : " \(fps)fps · \(trackingHz)Hz/\(queryMilliseconds)ms"
         frameCount = 0
         fpsSampleStart = now
     }
