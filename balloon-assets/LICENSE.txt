@@ -1,0 +1,7 @@
+SNOW MIKU 2026 inspired transparent balloon artwork
+
+These standalone SVG and transparent PNG files were prepared for the user's personal skin design project. Conventional balloon shapes are project-created vector drawings. Sweet-shaped balloon silhouettes are adaptations of the user-supplied SNOW MIKU 2026 sweet artwork. No source sweet PNG pixels are included in these standalone balloon images.
+
+Original SNOW MIKU characters, costume designs, event artwork and sweet designs remain the property of their respective rights holders. Converting those designs into transparent balloon illustrations does not grant new rights to redistribute or commercially use them. This project does not grant a blanket redistribution license for third-party designs. Obtain the appropriate permissions before public distribution or commercial use. Original source files and provenance are retained in the project data directory.
+
+Colors: ice, rose, cream. Blush is excluded. Each curated shape-color pair is retained once as a canonical front asset. Consumers generate a stable per-instance in-plane rotation continuously within -20 to 20 degrees in code, using transform-origin 50% 35.714%. PNGs are 1000 by 1400 pixels with transparency; SVGs are scalable. The material uses static gradients and highlights, not dynamic refraction. Decorative dessert seam, etch, and icing strokes are omitted; the treble clef retains one translucent inner curl required for shape recognition in 1.6.1. No character image generation or redraw was performed.

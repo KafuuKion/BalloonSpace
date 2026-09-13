@@ -1,0 +1,404 @@
+{
+  "revision": "1.6.4",
+  "shapes": [
+    "round",
+    "heart",
+    "bunny",
+    "donut",
+    "treble",
+    "notes",
+    "rabbit-cookie"
+  ],
+  "labels": {
+    "round": "普通圆气球",
+    "heart": "心形",
+    "bunny": "兔子形",
+    "donut": "薄荷甜甜圈",
+    "treble": "高音谱号饼干",
+    "notes": "双音符饼干",
+    "rabbit-cookie": "垂耳兔子饼干"
+  },
+  "colors": [
+    {
+      "key": "ice",
+      "label": "冰青",
+      "value": "#BBDDE3"
+    },
+    {
+      "key": "rose",
+      "label": "玫瑰粉",
+      "value": "#E6BBCD"
+    },
+    {
+      "key": "cream",
+      "label": "奶白香槟",
+      "value": "#E3D9C6"
+    }
+  ],
+  "angles": [
+    0
+  ],
+  "runtimeRotation": {
+    "minDegrees": -20,
+    "maxDegrees": 20,
+    "distribution": "continuous-uniform",
+    "stablePerDecoratedInstance": true,
+    "transformOrigin": "50% 35.714%"
+  },
+  "excludedColors": [
+    "blush"
+  ],
+  "variants": [
+    {
+      "id": "round-ice-front",
+      "shape": "round",
+      "label": "普通圆气球",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "round-ice-front.png",
+      "svg": "round-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "89931ce37b88c91b90d40b6f07c48ceb4ab371f0aab292c47198f6397262ee0d"
+    },
+    {
+      "id": "round-rose-front",
+      "shape": "round",
+      "label": "普通圆气球",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "round-rose-front.png",
+      "svg": "round-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "6c9112b7fd981022637d501dc5a175870925fbcc5d11d6ea2d242577367637e8"
+    },
+    {
+      "id": "round-cream-front",
+      "shape": "round",
+      "label": "普通圆气球",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "round-cream-front.png",
+      "svg": "round-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "ccaa987a546c6e287a15c48957a97105e4714355fa4c887350d188ff47530af8"
+    },
+    {
+      "id": "heart-ice-front",
+      "shape": "heart",
+      "label": "心形",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "heart-ice-front.png",
+      "svg": "heart-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "b1bb2bc9673804c5d330fd36ea38e364752aa0ee814a1441320f4ec9592d7ead"
+    },
+    {
+      "id": "heart-rose-front",
+      "shape": "heart",
+      "label": "心形",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "heart-rose-front.png",
+      "svg": "heart-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "4ff5eec2315b8041a8774133c8f4e8c461b30329f7741c08115d29a62b1c7677"
+    },
+    {
+      "id": "heart-cream-front",
+      "shape": "heart",
+      "label": "心形",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "heart-cream-front.png",
+      "svg": "heart-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "0f26de62f551e6a6a66660a8e651c1ffe43b30e4c95bc127e2348ab364188d1f"
+    },
+    {
+      "id": "bunny-ice-front",
+      "shape": "bunny",
+      "label": "兔子形",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "bunny-ice-front.png",
+      "svg": "bunny-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "5b7afebf40d3f16dcb222f562bb288e2aebf7724cc31520222af9771bf9fbd92"
+    },
+    {
+      "id": "bunny-rose-front",
+      "shape": "bunny",
+      "label": "兔子形",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "bunny-rose-front.png",
+      "svg": "bunny-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "bb849d2a80eb613b1a534f0b86ae80f9bddfa74a4313a3e2d779e9557b7604d4"
+    },
+    {
+      "id": "bunny-cream-front",
+      "shape": "bunny",
+      "label": "兔子形",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "bunny-cream-front.png",
+      "svg": "bunny-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "fc89547b7bc5e2daf3314ddcd44959ff58976e993ef8f8e18cb8c429f8554764"
+    },
+    {
+      "id": "donut-ice-front",
+      "shape": "donut",
+      "label": "薄荷甜甜圈",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "donut-ice-front.png",
+      "svg": "donut-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "3c935949bd83a9ff31cd9287b8eaf392e1980f7e274566f092cb931cec6383e0"
+    },
+    {
+      "id": "donut-rose-front",
+      "shape": "donut",
+      "label": "薄荷甜甜圈",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "donut-rose-front.png",
+      "svg": "donut-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "97d257ff4331f48d024b33e5babd722601945b5ff3916728e7996bd2c07120b7"
+    },
+    {
+      "id": "donut-cream-front",
+      "shape": "donut",
+      "label": "薄荷甜甜圈",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "donut-cream-front.png",
+      "svg": "donut-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "299fdb8bef1abdc46522d2f8ab7e7463ed5310bb1c014cb22160f1db876a9de3"
+    },
+    {
+      "id": "treble-ice-front",
+      "shape": "treble",
+      "label": "高音谱号饼干",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "treble-ice-front.png",
+      "svg": "treble-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "9e6c7501aab14523d7bf2bd03963d1c8c7bd455d6652e46cfc5cc1bd2193a313"
+    },
+    {
+      "id": "treble-rose-front",
+      "shape": "treble",
+      "label": "高音谱号饼干",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "treble-rose-front.png",
+      "svg": "treble-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "eded25c8acaad412773fd4b7b59c88e062dd2e7e4c3e8ed81660bfd309dc288a"
+    },
+    {
+      "id": "treble-cream-front",
+      "shape": "treble",
+      "label": "高音谱号饼干",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "treble-cream-front.png",
+      "svg": "treble-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "99c9e46211f67cb70d3bc8aab042629f67e8ed554a300c6ef9335b1ed5fb7c5c"
+    },
+    {
+      "id": "notes-ice-front",
+      "shape": "notes",
+      "label": "双音符饼干",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "notes-ice-front.png",
+      "svg": "notes-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "f9277609ed23ee09b56905d95d43191e8a48527b0107e42d2e4ca077e00bd1b6"
+    },
+    {
+      "id": "notes-rose-front",
+      "shape": "notes",
+      "label": "双音符饼干",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "notes-rose-front.png",
+      "svg": "notes-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "c1d65ec66f50777a9fde5b1ed2ebd92a202c348cb845d6cdfc040ca0c3108ed4"
+    },
+    {
+      "id": "notes-cream-front",
+      "shape": "notes",
+      "label": "双音符饼干",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "notes-cream-front.png",
+      "svg": "notes-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "ab6f60727b1a2d50c3500c092c62f872f0fda476240c6719f6dcd010745198b4"
+    },
+    {
+      "id": "rabbit-cookie-ice-front",
+      "shape": "rabbit-cookie",
+      "label": "垂耳兔子饼干",
+      "color": {
+        "key": "ice",
+        "label": "冰青",
+        "value": "#BBDDE3"
+      },
+      "angle": 0,
+      "png": "rabbit-cookie-ice-front.png",
+      "svg": "rabbit-cookie-ice-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "de1c0355534cd58a356ca3b2a8bed6a1eeeaa1ad308bcc2487906df82ba0c3a0"
+    },
+    {
+      "id": "rabbit-cookie-rose-front",
+      "shape": "rabbit-cookie",
+      "label": "垂耳兔子饼干",
+      "color": {
+        "key": "rose",
+        "label": "玫瑰粉",
+        "value": "#E6BBCD"
+      },
+      "angle": 0,
+      "png": "rabbit-cookie-rose-front.png",
+      "svg": "rabbit-cookie-rose-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "1d144d837a90c3a158a6538b6268b996c3c95b283adb5db6c9b356b718165be4"
+    },
+    {
+      "id": "rabbit-cookie-cream-front",
+      "shape": "rabbit-cookie",
+      "label": "垂耳兔子饼干",
+      "color": {
+        "key": "cream",
+        "label": "奶白香槟",
+        "value": "#E3D9C6"
+      },
+      "angle": 0,
+      "png": "rabbit-cookie-cream-front.png",
+      "svg": "rabbit-cookie-cream-front.svg",
+      "width": 1000,
+      "height": 1400,
+      "sha256": "5e7aa38b627b5d3613936a7fe958e645a506b8ea9b60a3873aee84496db26808"
+    }
+  ],
+  "packageRevision": "1.6.4-assets.1",
+  "collections": {
+    "canonical": {
+      "location": ".",
+      "variants": 21,
+      "description": "21 front-facing reusable source assets; runtime rotation is assigned in code."
+    },
+    "wallpaper": {
+      "location": "wallpaper/",
+      "manifest": "wallpaper-manifest.json",
+      "themes": 4,
+      "instances": 48,
+      "description": "48 cropped SVG/PNG instances rendered exactly with each wallpaper theme palette, scale, angle, and three membrane layers."
+    }
+  }
+}

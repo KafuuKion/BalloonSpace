@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CONFIGURATION="${1:-debug}"
+APP="$ROOT/build/BalloonBoard.app"
+CONTENTS="$APP/Contents"
+MACOS="$CONTENTS/MacOS"
+RESOURCES="$CONTENTS/Resources"
+
+cd "$ROOT"
+swift build --disable-sandbox -c "$CONFIGURATION"
+BIN_DIR="$(swift build --disable-sandbox -c "$CONFIGURATION" --show-bin-path)"
+EXECUTABLE="$BIN_DIR/BalloonBoard"
+
+if [[ ! -x "$EXECUTABLE" ]]; then
+  echo "Build failed: executable not found at $EXECUTABLE" >&2
+  exit 1
+fi
+
+mkdir -p "$MACOS" "$RESOURCES"
+cp "$EXECUTABLE" "$MACOS/BalloonBoard"
+cp "$ROOT/packaging/Info.plist" "$CONTENTS/Info.plist"
+chmod +x "$MACOS/BalloonBoard"
+
+GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
+printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\n' \
+  "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" \
+  > "$RESOURCES/BuildInfo.txt"
+
+if [[ ! -x "$MACOS/BalloonBoard" ]]; then
+  echo "Packaging failed: bundle executable is not runnable." >&2
+  exit 1
+fi
+
+echo "Built: $APP"
+echo "Executable: $MACOS/BalloonBoard"
+echo "Revision: $GIT_REVISION"
