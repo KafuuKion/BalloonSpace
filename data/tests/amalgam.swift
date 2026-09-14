@@ -1687,7 +1687,7 @@ public final class SoftBalloon {
 // 参考试验驱动程序：编译进合并文件后作为`main`运行，把A到E的结果以JSON写到标准输出。
 // 参数：要运行的试验字母，如 `A B C`；不给则全跑。`--time` 额外输出每个试验耗时。
 
-struct HarnessOutput: Codable {
+struct HarnessOutput: Encodable {
     var fps: Double
     var substeps: Int
     var dtSubstep: Double
@@ -1698,7 +1698,7 @@ struct HarnessOutput: Codable {
     var D: [ReferenceExperiments.ResultD]?
     var E: [ReferenceExperiments.ResultE]?
     var elapsedSeconds: [String: Double]
-    var derived: DerivedDefaults
+    var derived: [String: Double]
 }
 
 func nowSeconds() -> Double {
@@ -1715,8 +1715,21 @@ func runHarness() {
         dtSubstep: ReferenceExperiments.dt,
         swiftVersion: "unknown",
         elapsedSeconds: [:],
-        derived: DerivedDefaults.derive(law: .calibrated, lambdaStd: BalloonCalibration.lambdaStd)
+        derived: [:]
     )
+    let d = DerivedDefaults.derive(law: .calibrated, lambdaStd: BalloonCalibration.lambdaStd)
+    out.derived = [
+        "standardVolume": d.standardVolume, "unstretchedRadius": d.unstretchedRadius,
+        "standardOverpressure": d.standardOverpressure, "standardMoles": d.standardMoles,
+        "maxVolume": d.maxVolume, "maxOverpressureReference": d.maxOverpressureReference, "maxMoles": d.maxMoles,
+        "singleInflateVolume": d.singleInflateVolume, "singleDeflateVolume": d.singleDeflateVolume,
+        "skinLeakRate": d.skinLeakRate, "nozzleLeakRate": d.nozzleLeakRate, "autoInflateRate": d.autoInflateRate,
+        "overInflationRecoveryRateAt100": d.overInflationRecoveryRateAt100,
+        "pressurePeakLambda": d.pressurePeak.lambda, "pressurePeak": d.pressurePeak.pressure,
+        "pressureDipLambda": d.pressureDip.lambda, "pressureDip": d.pressureDip.pressure,
+        "lambdaStd": BalloonCalibration.lambdaStd, "lambdaMax": BalloonCalibration.lambdaMax,
+        "t0": BalloonCalibration.unstretchedThickness,
+    ]
     #if swift(>=6.0)
     out.swiftVersion = "6.x"
     #elseif swift(>=5.10)

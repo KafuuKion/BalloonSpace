@@ -4,6 +4,8 @@
 
 ## 当前阶段
 
+2026-09-14 核心模块agent（Claude Code模式）开始P1本机验证与P1.3到P1.10。
+
 P1开发进行中。软体内核第一批Swift源码（材料律、默认值推导、区域、软体求解器、程序化形状、参考试验A到E）已写入`Sources/BalloonCore/`，在Compiler Explorer（swift 6.2，-O）上编译运行，与Python参考逐项对照全部通过（`data/tests/swift-vs-python-2026-09-14.md`）。XCTest对照用例与夹具已写好但尚未在Mac本机运行。下一步在Claude Code模式下继续：本机`swift test`、P1.3剩余接触接入、P1.4气体网络、P1.6到P1.10，然后P2/P3核心与P6。详细进展、剩余项与自行决策见`docs/development-guide.md` 4.1。
 
 ## 本日产出
