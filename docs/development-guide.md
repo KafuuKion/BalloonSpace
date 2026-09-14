@@ -45,6 +45,7 @@
 - 本地Git仓库，默认分支`main`。按阶段或按可验证的完整改动提交，提交说明用中文一句话说明「做了什么、验证了什么」。
 - 不push到任何远端，除非需求方明确要求。
 - 生成产物（`build/`、`.build/`、`__pycache__/`）不入库，`.gitignore`已配置。
+- 在不允许删除文件的沙箱里运行git（Cowork类环境）：提交能成功，但会留下`.git/index.lock`、`.git/HEAD.lock`与`.git/objects/*/tmp_obj_*`无法清理。处理办法：把它们`mv`到`.git/__stale/`，提交后用`git status`确认工作区干净，并在状态文件里提醒需求方在本机删除`.git/__stale/`。
 
 ## 3. 技术标准
 
