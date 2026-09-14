@@ -15,7 +15,7 @@ data/physics/derived-defaults.json 与 derived-defaults.md。
    H 在远离 lam_max 时接近 1，只在极限附近陡升；这保证压力曲线保留「早峰、中谷、极限陡升」形态。
    （Gent 模型 1/(1-(I1-3)/Jm) 若按 lam_max=5.5 反推 Jm，会在 lam≈2.5 起就明显硬化并抹平谷值，故不用。）
    球形气球平衡压差 dP = 2*T/r = 2*T/(lam*r0)。
-4. 标注为「推测」的参数：C1、C2、lam_std、lam_max、硬化指数 m、t0 的推导链、气嘴口径。
+4. 标注为「推测」的参数：C1、C2、硬化指数 m、乳胶密度、气嘴口径。lam_std、lam_max、t0 自 2026-09-14 起由需求方实测平铺尺寸与项目约定给出。
 
 运行：python3 scripts/physics/derive_defaults.py
 """
@@ -63,11 +63,29 @@ OVER_RECOVER_SECONDS_AT_100 = 0.2  # 过充恢复速率 100 时 0.2 秒从极限
 SCREEN_SCALE = 1 / 8         # 显示比例 1:8
 
 # ---------------------------------------------------------------------------
+# 需求方实测（2026-09-14，12 英寸气球未充气平铺，两张带尺照片，尺寸由需求方读出）
+# 项目约定：「12 英寸」= 主体充到标准时的剪影宽度 30.48 cm，对应平铺宽 7.0 cm；极限状态主体宽度 16 英寸。
+# ---------------------------------------------------------------------------
+MEASURED = {
+    "flat_total_length_cm": 13.5,   # 可充气部分含气嘴全长
+    "flat_body_length_cm": 7.5,     # 主体长度
+    "flat_body_width_cm": 7.0,      # 主体最宽处
+    "flat_neck_length_cm": 6.0,     # 13.5 - 7.5
+    "flat_neck_width_cm": 2.4,      # 照片估读，约 2.3 到 2.5 cm
+    "standard_body_width_in": 12.0,
+    "max_body_width_in": 16.0,
+}
+# 剪影方向（2D 模型用）拉伸比：充气宽度 / 平铺宽度。注意平铺是扁平双层，材料周向拉伸比约为其 π/2 倍（约 6.8），
+# 2D 模型只用剪影方向的比值，周向张力偏低的部分由推测参数 C1 吸收。
+LAM_STD_MEASURED = MEASURED["standard_body_width_in"] * INCH * 100 / MEASURED["flat_body_width_cm"]
+LAM_MAX_MEASURED = MEASURED["max_body_width_in"] * INCH * 100 / MEASURED["flat_body_width_cm"]
+
+# ---------------------------------------------------------------------------
 # 推测参数（无可信来源，允许近似模拟；后续可实测替换）
 # ---------------------------------------------------------------------------
 GUESS = {
-    "lam_std": 3.5,          # 标准状态下球皮相对未拉伸长度的拉伸比
-    "lam_max": 5.5,          # 极限充气拉伸比（低于常见乳胶破裂拉伸比 6 到 8）
+    "lam_std": LAM_STD_MEASURED,   # 已由实测替换：30.48 / 7.0 = 4.354（v1.2 之前为推测 3.5）
+    "lam_max": LAM_MAX_MEASURED,   # 已由需求方约定替换：40.64 / 7.0 = 5.806（v1.2 之前为推测 5.5）
     "C1_Pa": 0.18e6,         # Mooney-Rivlin C1，天然橡胶量级 0.15 到 0.2 MPa
     "C2_over_C1": 0.10,      # C2/C1，天然橡胶常见量级
     "harden_exponent_m": 4.0,  # 有限拉伸硬化因子指数，越大则硬化越集中在极限附近
@@ -136,9 +154,13 @@ def main() -> None:
     r_std = D_STD / 2
     v_std = 4.0 / 3.0 * math.pi * r_std ** 3            # m^3
     area_std_3d = 4.0 * math.pi * r_std ** 2            # m^2
-    area_unstretched = area_std_3d / lam_std ** 2      # 未拉伸时的乳胶面积
+    # 未拉伸乳胶面积：直接用实测平铺尺寸（主体按椭圆、气嘴按矩形，双层），不再用 A_3D / lam^2 反推
+    body_flat = math.pi / 4 * MEASURED["flat_body_length_cm"] * MEASURED["flat_body_width_cm"] * 1e-4
+    neck_flat = MEASURED["flat_neck_length_cm"] * MEASURED["flat_neck_width_cm"] * 1e-4
+    area_unstretched = 2.0 * (body_flat + neck_flat)   # m^2，双层
     t0 = M_LATEX / GUESS["rho_latex"] / area_unstretched  # 未拉伸厚度
     r0 = r_std / lam_std
+    lam_circumferential = math.pi * D_STD / (2 * MEASURED["flat_body_width_cm"] * 1e-2)  # 材料周向拉伸比，仅记录
 
     dp_std = sphere_overpressure(lam_std, r0, t0, c1, c2, lam_max, m_h)
     # 找压力曲线峰值与谷值（用于验证 N 形）
@@ -227,6 +249,9 @@ def main() -> None:
             "added_mass_coeff_sphere": C_ADDED_MASS_SPHERE,
             "area_to_volume_coeff_c": c_vol(),
         },
+        "measured_flat_balloon": MEASURED | {"lam_std_silhouette": LAM_STD_MEASURED, "lam_max_silhouette": LAM_MAX_MEASURED,
+                                              "lam_circumferential_material": lam_circumferential,
+                                              "unstretched_area_two_layers_cm2": area_unstretched * 1e4},
         "guesses": GUESS | {"t0_unstretched_thickness_mm": t0 * 1e3, "r0_unstretched_radius_m": r0},
         "standard_balloon_12in": {
             "diameter_m": D_STD,
@@ -272,9 +297,12 @@ def main() -> None:
     md.append(f"| 直径 | {D_STD:.4f} m | 需求给定 |")
     md.append(f"| 球体体积 | {v_std*1e3:.2f} L | 几何推导 |")
     md.append(f"| 球皮重量 | {M_LATEX*1e3:.1f} g | 需求给定 |")
-    md.append(f"| 未拉伸厚度 t0 | {t0*1e3:.3f} mm | 由重量、密度(推测)与 λ_std(推测) 推导 |")
-    md.append(f"| 标准拉伸比 λ_std | {lam_std} | 推测 |")
-    md.append(f"| 极限拉伸比 λ_max | {lam_max} | 推测 |")
+    md.append(f"| 平铺尺寸（需求方实测） | 全长{MEASURED['flat_total_length_cm']} cm，主体{MEASURED['flat_body_length_cm']}×{MEASURED['flat_body_width_cm']} cm，气嘴约{MEASURED['flat_neck_length_cm']}×{MEASURED['flat_neck_width_cm']} cm | 实测（气嘴宽为照片估读） |")
+    md.append(f"| 未拉伸乳胶面积（双层） | {area_unstretched*1e4:.0f} cm² | 由平铺尺寸推导 |")
+    md.append(f"| 未拉伸厚度t0 | {t0*1e3:.3f} mm | 由重量、密度(推测)与平铺面积推导 |")
+    md.append(f"| 标准拉伸比λ_std（剪影方向） | {lam_std:.3f} | 项目约定：12英寸宽 / 平铺宽7 cm |")
+    md.append(f"| 极限拉伸比λ_max（剪影方向） | {lam_max:.3f} | 项目约定：极限主体宽16英寸 |")
+    md.append(f"| 材料周向拉伸比（参考） | {lam_circumferential:.2f} | 平铺双层展开为管周长14 cm，2D模型不直接使用 |")
     md.append(f"| Mooney-Rivlin C1 / C2 | {c1/1e6:.3f} MPa / {c2/1e6:.4f} MPa | 推测（天然橡胶量级） |")
     md.append(f"| 硬化指数 m | {m_h} | 推测（控制极限附近陡升范围） |")
     md.append(f"| 标准状态内外压差 | {dp_std:.0f} Pa | 模型推导 |")

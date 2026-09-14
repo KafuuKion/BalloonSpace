@@ -30,12 +30,14 @@
 | S20 | 物理一致的形状匹配 | Müller等，Physically Based Shape Matching，SCA 2022 | [PDF](https://matthias-research.github.io/pages/publications/Physically_Based_Shape_Matching___SCA_2022.pdf) | 形状匹配刚度与物理量的对应 |
 | S21 | PBD基础与摩擦 | Müller等，Position Based Dynamics，2006；Detailed Rigid Body Simulation with XPBD，SCA 2020 | [PBD PDF](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf)，[XPBD刚体PDF](https://matthias-research.github.io/pages/publications/PBDBodies.pdf) | 压力约束、库仑摩擦的位置级实现 |
 | S22 | 现有原型实测 | MacBook Air M5 16GB，30Hz窗口矩形采集CPU占用约15% | 需求文档3.2节；`data/tests/spike-a-v0.2-user-test-2026-09-13.md` | 用户实机结论 |
+| S23 | 12英寸气球未充气平铺尺寸 | 可充气部分含气嘴全长13.5 cm；主体长约7.5 cm、宽约7.0 cm；气嘴长约6 cm、宽约2.4 cm（照片估读） | 需求方2026-09-14在对话中提供两张带尺照片并读数；照片未存为项目文件 | 项目约定：「12英寸」为主体充到标准时的剪影宽度，对应平铺宽7 cm；极限状态主体宽16英寸。不同品牌安全充气尺寸有差异，这是本项目的约定而非通用事实 |
 
 ## 二、模型推论（由上表可计算，见`scripts/physics/derive_defaults.py`）
 
-- 12英寸球体体积14.83 L；含压差修正后标准状态气体量折合环境条件15.03 L。
-- 单次充气量默认751 mL，自然漏气4.2 mL/s，自动充气501 mL/s（以上均以`data/physics/derived-defaults.md`为准，本节只是摘录）。
-- 12英寸氦气球净升力约12.4 g，空气球净重约3.0 g；末速度2.4 m/s（氦，向上）与1.2 m/s（空气，向下）。
+- 12英寸球体体积14.83 L；含压差修正后标准状态气体量折合环境条件15.42 L。
+- 剪影方向拉伸比λ_std = 30.48/7.0 = 4.354，λ_max = 40.64/7.0 = 5.806；材料周向拉伸比π×30.48/14 = 6.84（仅记录）；未拉伸厚度t0 = 2.8 g / (930 kg/m³ × 111 cm²) = 0.271 mm。
+- 单次充气量默认771 mL，自然漏气4.3 mL/s，自动充气514 mL/s（以上均以`data/physics/derived-defaults.md`为准，本节只是摘录）。
+- 12英寸氦气球净升力约12.5 g，空气球净重约3.5 g；末速度2.4 m/s（氦，向上）与1.3 m/s（空气，向下）。
 - 2D面积到3D等效体积的映射系数c = 4/(3√π) ≈ 0.7523。
 
 ## 三、推测（无可信来源，允许近似模拟，后续可替换）
@@ -44,14 +46,12 @@
 |---|---|---|---|
 | Mooney-Rivlin C1 | 0.18 MPa | 天然橡胶文献常见量级0.15到0.2 MPa，本次未抓到原始数据页 | 查Treloar或Verron & Marckmann 2003（后者URL在抓取黑名单内） |
 | C2/C1 | 0.10 | 天然橡胶常见量级 | 同上 |
-| 标准状态拉伸比λ_std | 3.5 | 由2.8 g球皮、约0.93 g/cm³密度反推的未拉伸厚度0.126 mm与常见气球膜厚0.1到0.3 mm一致 | 实测一只12英寸气球未充气时的平铺尺寸 |
-| 极限拉伸比λ_max | 5.5 | 低于天然橡胶常见破裂拉伸比6到8，留出「永不破裂」的余量 | 用户按观感调整 |
 | 硬化指数m | 4 | 使硬化只在极限附近陡升，保住曲线的谷值 | 用户按观感调整 |
 | 乳胶密度 | 930 kg/m³ | 天然橡胶0.91到0.95 | 查材料手册 |
 | 气嘴有效口径 | 8 mm | 常见乳胶气球颈部内径量级 | 实测 |
 | 孔口流量系数 | 0.6 | 锐边孔口常用值 | 工程手册 |
 | 球体附加质量系数 | 0.5 | 势流理论球体结果 | 教材 |
-| 标准状态内外压差 | 模型算出约1.36 kPa | 与「几kPa以内」的常识一致，但本次没抓到实测数据页 | 查Merritt & Weinhaus 1978正文 |
+| 标准状态内外压差 | 模型算出约4.1 kPa（实测标定后；标定前1.36 kPa） | 未抓到实测数据页；绝对量级与C1成正比 | 查Merritt & Weinhaus 1978正文，或用压力计量一只气球 |
 
 ## 四、本次没能获取的来源
 

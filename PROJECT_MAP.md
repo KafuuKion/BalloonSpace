@@ -13,12 +13,12 @@
 - `~/Documents/Dev/BalloonBoard/docs/requirements/BalloonBoard-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
 - `~/Documents/Dev/BalloonBoard/docs/requirements/source/`：需求原始docx。
 - `~/Documents/Dev/BalloonBoard/docs/requirements/media/`：需求内嵌图（球皮阻力曲线示意）。
-- `~/Documents/Dev/BalloonBoard/docs/requirements-open-questions.md`：口径清单Q1到Q30与需求内部不一致C1到C5，全部已确认；新问题从Q31起编号。
+- `~/Documents/Dev/BalloonBoard/docs/requirements-open-questions.md`：口径清单Q1到Q30与C1到C5已确认；F节Q31到Q35为进入P6前的平台决策，待答复；新问题从Q36起编号。
 
 ## 设计文档（2026-09-14新增）
 
 - `~/Documents/Dev/BalloonBoard/docs/development-guide.md`：**接手开发先读这个**。开发指引与标准v1.0（必读顺序、工作规范、技术标准、物理实现硬性规则、P1任务分解与容差表、P2规格、已知陷阱、交接协议、命令速查）。
-- `~/Documents/Dev/BalloonBoard/docs/physics-algorithm-design.md`：物理模拟算法设计v1.2（模型、公式、约束顺序、数值验证A到E、性能预算、需求覆盖对照、附录C审阅处理、附录D第二轮确认改动）。
+- `~/Documents/Dev/BalloonBoard/docs/physics-algorithm-design.md`：物理模拟算法设计v1.3（模型、公式、约束顺序、数值验证A到E、性能预算、需求覆盖对照、附录C审阅处理、附录D第二轮确认、附录E实测标定）。
 - `~/Documents/Dev/BalloonBoard/docs/technical-architecture.md`：技术架构v1.2（模块、线程、数据流、设置到参数映射、资产格式、测试策略、已确认的开发计划P0到P7）。
 - `~/Documents/Dev/BalloonBoard/docs/reviews/physics-algorithm-review-2026-09-14.md`：独立子代理对算法设计v1.0的审阅报告（历史记录，其中的数字对应v1.0与当时的脚本）。
 - `~/Documents/Dev/BalloonBoard/docs/macos26-feasibility.md`：macOS 26技术可行性调查（2026-09-13）。

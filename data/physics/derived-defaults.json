@@ -10,86 +10,99 @@
     "added_mass_coeff_sphere": 0.5,
     "area_to_volume_coeff_c": 0.7522527780636751
   },
+  "measured_flat_balloon": {
+    "flat_total_length_cm": 13.5,
+    "flat_body_length_cm": 7.5,
+    "flat_body_width_cm": 7.0,
+    "flat_neck_length_cm": 6.0,
+    "flat_neck_width_cm": 2.4,
+    "standard_body_width_in": 12.0,
+    "max_body_width_in": 16.0,
+    "lam_std_silhouette": 4.354285714285714,
+    "lam_max_silhouette": 5.805714285714286,
+    "lam_circumferential_material": 6.839696005815491,
+    "unstretched_area_two_layers_cm2": 111.26680715673204
+  },
   "guesses": {
-    "lam_std": 3.5,
-    "lam_max": 5.5,
+    "lam_std": 4.354285714285714,
+    "lam_max": 5.805714285714286,
     "C1_Pa": 180000.0,
     "C2_over_C1": 0.1,
     "harden_exponent_m": 4.0,
     "rho_latex": 930.0,
     "nozzle_diameter_m": 0.008,
     "discharge_coeff": 0.6,
-    "t0_unstretched_thickness_mm": 0.12636633023386443,
-    "r0_unstretched_radius_m": 0.04354285714285714
+    "t0_unstretched_thickness_mm": 0.27058857579431145,
+    "r0_unstretched_radius_m": 0.034999999999999996
   },
   "standard_balloon_12in": {
     "diameter_m": 0.30479999999999996,
     "volume_L": 14.826666204376055,
-    "overpressure_std_Pa": 1357.318563558452,
+    "overpressure_std_Pa": 4071.822222542243,
     "pressure_curve_peak": {
       "lam": 1.475,
-      "dP_Pa": 1557.3416403500494
+      "dP_Pa": 4148.684886907501
     },
     "pressure_curve_dip": {
-      "lam": 2.9850000000000003,
-      "dP_Pa": 1328.9667319675445
+      "lam": 3.0300000000000002,
+      "dP_Pa": 3532.987264449609
     },
-    "n_std_mol": 0.6246188597753473,
-    "gas_volume_at_ambient_L": 15.02527966872231,
+    "n_std_mol": 0.6411312467573471,
+    "gas_volume_at_ambient_L": 15.422487067314073,
     "max_state": {
-      "lam": 5.5,
-      "diameter_m": 0.47897142857142855,
-      "volume_L": 57.53438110211235,
-      "n_max_mol": 2.696400987390587,
-      "overpressure_ref_Pa_at_98_5pct": 12905.246858260574
+      "lam": 5.805714285714286,
+      "diameter_m": 0.4064,
+      "volume_L": 35.144690262224735,
+      "n_max_mol": 1.9723453722217725,
+      "overpressure_ref_Pa_at_98_5pct": 35462.78870941901
     },
     "on_screen_diameter_m_at_1_8": 0.038099999999999995,
     "on_screen_diameter_inch_at_1_8": 1.4999999999999998
   },
   "derived_defaults": {
-    "single_inflate_mL": 751.2639834361155,
+    "single_inflate_mL": 771.1243533657037,
     "single_inflate_mL_ignoring_overpressure": 741.3333102188028,
-    "single_deflate_mL": 751.2639834361155,
-    "skin_leak_mL_per_s": 4.173688796867308,
-    "nozzle_leak_mL_per_s": 4.173688796867308,
-    "auto_inflate_mL_per_s": 500.84265562407705,
-    "over_inflation_recovery_mL_per_s_at_slider_100": 249184.8060053416
+    "single_deflate_mL": 771.1243533657037,
+    "skin_leak_mL_per_s": 4.28402418536502,
+    "nozzle_leak_mL_per_s": 4.28402418536502,
+    "auto_inflate_mL_per_s": 514.0829022438024,
+    "over_inflation_recovery_mL_per_s_at_slider_100": 160112.55680984823
   },
   "gas_behaviour_12in_in_air": {
     "air": {
       "molar_mass_g_per_mol": 28.97,
-      "density_in_balloon_kg_m3": 1.2204502427087116,
-      "gas_mass_g": 18.095208367691814,
-      "net_lift_g": -3.039193685656052,
-      "initial_accel_with_added_mass_m_s2": -0.9993660324407856,
-      "terminal_speed_m_s": 1.2013655674577424,
+      "density_in_balloon_kg_m3": 1.2527139926491633,
+      "gas_mass_g": 18.573572218560344,
+      "net_lift_g": -3.517557536524581,
+      "initial_accel_with_added_mass_m_s2": -1.1384045359000066,
+      "terminal_speed_m_s": 1.2924584677225504,
       "terminal_direction": "down"
     },
     "helium": {
       "molar_mass_g_per_mol": 4.0026,
-      "density_in_balloon_kg_m3": 0.1686218205545699,
-      "gas_mass_g": 2.500099448136805,
-      "net_lift_g": 12.555915233898958,
-      "initial_accel_with_added_mass_m_s2": 8.654100503544973,
-      "terminal_speed_m_s": 2.44185672794958,
+      "density_in_balloon_kg_m3": 0.17307949696159963,
+      "gas_mass_g": 2.5661919282709578,
+      "net_lift_g": 12.489822753764804,
+      "initial_accel_with_added_mass_m_s2": 8.56874302650612,
+      "terminal_speed_m_s": 2.435421461933078,
       "terminal_direction": "up"
     },
     "hydrogen": {
       "molar_mass_g_per_mol": 2.016,
-      "density_in_balloon_kg_m3": 0.08493019293409607,
-      "gas_mass_g": 1.2592316213071,
-      "net_lift_g": 13.796783060728663,
-      "initial_accel_with_added_mass_m_s2": 10.417935867276384,
-      "terminal_speed_m_s": 2.55967548496521,
+      "density_in_balloon_kg_m3": 0.08717540245704913,
+      "gas_mass_g": 1.292520593462812,
+      "net_lift_g": 13.763494088572951,
+      "initial_accel_with_added_mass_m_s2": 10.366228618600722,
+      "terminal_speed_m_s": 2.5565856188034615,
       "terminal_direction": "up"
     },
     "co2": {
       "molar_mass_g_per_mol": 44.01,
-      "density_in_balloon_kg_m3": 1.854056443963079,
-      "gas_mass_g": 27.48947601871303,
-      "net_lift_g": -12.433461336677269,
-      "initial_accel_with_added_mass_m_s2": -3.109087916195211,
-      "terminal_speed_m_s": 2.429920222579125,
+      "density_in_balloon_kg_m3": 1.9030701697096883,
+      "gas_mass_g": 28.216186169790845,
+      "net_lift_g": -13.160171487755084,
+      "initial_accel_with_added_mass_m_s2": -3.2309375750813714,
+      "terminal_speed_m_s": 2.499923767591013,
       "terminal_direction": "down"
     },
     "water_liquid": {
@@ -101,10 +114,10 @@
   },
   "nozzle_jet_air_std": {
     "nozzle_diameter_mm": 8.0,
-    "jet_speed_m_s": 47.16239520396395,
-    "volume_flow_L_s": 1.4223843292653278,
-    "thrust_N": 0.08187152693484065,
-    "empty_time_s_at_constant_dp": 10.423811553122313,
-    "initial_accel_m_s2_with_added_mass": 2.7452280040656563
+    "jet_speed_m_s": 80.62754526243457,
+    "volume_flow_L_s": 2.4316694771850518,
+    "thrust_N": 0.24560653019639753,
+    "empty_time_s_at_constant_dp": 6.09731969886783,
+    "initial_accel_m_s2_with_added_mass": 8.105403538897765
   }
 }
