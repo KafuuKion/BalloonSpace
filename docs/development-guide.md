@@ -1,17 +1,17 @@
 # BalloonBoard 开发指引与标准（交接版）
 
-- 版本：v1.0，2026-09-14
+- 版本：v1.1，2026-09-14（新增第9节分工与第10节接口契约）
 - 读者：接手推进开发的任何agent或工程师。本文假定读者没有参与此前的任何对话。
-- 权威来源顺序：需求原文 > 已确认口径清单 > 算法设计v1.2 > 技术架构v1.2 > 本文。本文与前四者冲突时以前者为准，并把冲突记进`PROJECT_STATUS.md`。
-- 当前状态：口径Q1到Q30已确认，材料参数已按实测标定（算法文档附录E），开发计划已确认，尚未写一行产品代码。进入P6前还需需求方答复口径清单F节Q31到Q35。Spike A原型（圆形刚体气球）保持原样，只作回归基准。
+- 权威来源顺序：需求原文 > 已确认口径清单 > 算法设计v1.3 > 技术架构v1.3 > 本文。本文与前四者冲突时以前者为准，并把冲突记进`PROJECT_STATUS.md`。
+- 当前状态：口径Q1到Q35全部已确认，材料参数已按实测标定（算法文档附录E），开发计划与分工已确认，尚未写一行产品代码。Spike A原型（圆形刚体气球）保持原样，只作回归基准。
 
 ## 1. 先读什么，按什么顺序
 
 1. `PROJECT_STATUS.md`：当前阶段、已确认决策、后续入口。每次开工先读，收工必更新。
 2. `PROJECT_MAP.md`：文件在哪。
 3. `docs/requirements/BalloonBoard-requirements-v1.md`：需求原文，机械转换自Word，不要改写。
-4. `docs/requirements-open-questions.md`：Q1到Q30与C1到C5的确认结论。需求原文与它冲突时以它为准（例如C3「后方」是笔误）。
-5. `docs/physics-algorithm-design.md`：物理算法v1.2。第3节口径、5.3与5.4的约束定义、第6节试验数字、附录A符号表是实现时要逐字对照的部分。
+4. `docs/requirements-open-questions.md`：Q1到Q35与C1到C5的确认结论。需求原文与它冲突时以它为准（例如C3「后方」是笔误）。
+5. `docs/physics-algorithm-design.md`：物理算法v1.3。第3节口径、5.3与5.4的约束定义、第6节试验数字、附录A符号表是实现时要逐字对照的部分。
 6. `docs/technical-architecture.md`：模块、线程、设置到参数映射、资产格式、开发计划P0到P7。
 7. `scripts/physics/xpbd_ring_experiment.py`：算法的最小可运行实现，是Swift实现的参考答案。文件头记录了v1到v5的演进与每次失败的原因。
 8. `docs/reviews/physics-algorithm-review-2026-09-14.md`：独立审阅报告，理解「为什么是现在这样」时读。
@@ -169,7 +169,61 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 - 收工：更新`PROJECT_STATUS.md`（产出、测试结果与时间、未完成项、下一步）、必要时更新`PROJECT_MAP.md`；本地提交；不push。
 - 向需求方汇报时：先结论，再证据路径，再待确认项；内部代号必须带实际含义；不主动推荐具体团队或人员作为对接对象。
 
-## 9. 命令速查
+## 9. 开发分工（需求方2026-09-14确定）
+
+原则：关键且难度最高的模块由设计本方案的agent（下称「设计agent」）开发；其余模块在关键模块完成、接口稳定后交给能力较弱的agent（下称「实施agent」）。实施agent只在第10节的接口契约之内工作，不改动关键模块的公开接口与3.2的规则；需要改动时在`PROJECT_STATUS.md`提出，由设计agent处理。
+
+| 类别 | 模块 | 阶段 | 归属 | 理由 |
+|---|---|---|---|---|
+| 关键 | `BalloonCore`软体内核全部（P1.1到P1.10） | P1 | 设计agent | 数值稳定性依赖3.2的12条规则，任何偏差都会重现已知失败 |
+| 关键 | `balloonc`的算法部分：骨架提取、腔与喉道区划分、三帧形态的准静态生成、面积表、均值坐标 | P2 | 设计agent | 与内核共用求解器，划分质量直接决定运行时稳定性 |
+| 关键 | 渲染几何层：快照到Metal顶点缓冲的转换、均值坐标内部顶点、逐顶点λ与透明度、窗口外投影、λ截断 | P3 | 设计agent | 物理与渲染的耦合面，出错表现为穿窗与撕裂 |
+| 关键 | `WindowTracker`事件模式与`LayerManager`双层迁移、退避状态机接入 | P6 | 设计agent | 平台行为不可靠，Spike A有未解问题 |
+| 标准 | `balloonc`的外围：SVG解析、命令行参数、预览PNG、覆盖JSON读取 | P2 | 实施agent | 契约见10.3 |
+| 标准 | Metal管线外围：着色器骨架、颜色与材质、装饰UV、HDR开关预留 | P3 | 实施agent | 在设计agent给出的顶点缓冲格式上工作 |
+| 标准 | 交互与菜单：`InputRouter`、`ContextMenuController`、框选、右键抓取释放时机 | P4 | 实施agent | 只发命令，不碰物理 |
+| 标准 | 设置与持久化：`SettingsStore`五个页签、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`、`Localization` | P5 | 实施agent | 契约见10.4 |
+| 标准 | 多显示器五模式的区域计算、`PerformanceMonitor`、性能警报四种后行为、Dock与菜单栏图标开关、登录项 | P6 | 实施agent | 在设计agent的层级迁移之上 |
+| 标准 | 光照：气球间近似光照、每球光源数上限设置、可选窗口采色 | P7 | 实施agent | 首发只含气球间光照（Q35） |
+| 标准 | 测试脚手架扩展、`data/perf/`记录、文档维护 | 全程 | 实施agent | 按第2节规范 |
+
+顺序：设计agent先完成P1，再完成P2与P3的关键部分并冻结第10节接口；此后实施agent并行推进P2外围、P3外围、P4、P5；P6由设计agent做关键部分、实施agent做标准部分；P7最后。
+
+## 10. 接口契约（实施agent据此工作；设计agent在P1到P3完成时冻结并逐项核对）
+
+以下用契约语言描述名称、字段、单位与不变量，不是最终代码。冻结后任何改动都要在本节记录版本。
+
+### 10.1 `BalloonCore`公开API（P1交付）
+
+- `PhysicsWorld`：`init(settings: PhysicsSettings, rng: RandomSource)`；`step(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand]) -> WorldSnapshot`。`realElapsed`为真实经过秒数，内部乘时间速度、切子步。除`step`外没有任何会改变世界状态的方法。
+- `PhysicsSettings`：与技术架构第5节映射表一一对应的值类型，全部SI单位；由实施agent的`SettingsStore`换算后整包传入，`step`时若与上次不同则触发过渡（Q20、Q21）。
+- `ObstacleSnapshot`：`timestamp`、`displays: [DisplayRegion]`（允许区域，米）、`windows: [WindowObstacle]`（`id`、`frame`、`previousFrame`、`velocity`、`layer`、`cornerRadius`，米），由`WindowTracker`按设置过滤后提供。
+- `WorldCommand`：枚举。`addBalloon(shape, color, count)`、`removeBalloon(id)`、`inflate(id, mode)`（`once` / `toStandard` / `toMax` / `deflateOnce` / `toEmpty`）、`setGas(id, species)`、`setNextGas(species)`、`autoInflate(id, on)`、`openNozzle(id)` / `tieNozzle(id)`、`grabBegin(id, worldPoint)` / `grabMove(worldPoint)` / `grabEnd`、`dragBegin` / `dragMove` / `dragEnd`、`pin(id, worldPoint)` / `unpin(id)`、`connect(idA, idB)` / `connectToWindow(id, windowId, localPoint)` / `bindForever([id])` / `disconnect(id)`、`pause` / `resume`、`selectionChanged([id])`。UI层不得绕过命令直接改状态。
+- `WorldSnapshot`：`tick`、`simTime`、`balloons: [BalloonSnapshot]`、`connections`、`sharedNozzleNodes`、`isPaused`、`effectiveTimeScale`。`BalloonSnapshot`：`id`、`shape`、`color`、`layer`（`.behind` / `.normal` / `.front`）、`vertices: [SIMD2<Float>]`（米，世界坐标）、`lambdaPerVertex: [Float]`（已做喉道插值与λ_max截断）、`regionShape: [Float]`（各区域s_key）、`nozzle`（基点、轴向、是否打结、唇宽）、`contactNormals`（渲染外投影用）、`isSelected`、`isGrabbed`、`pressureDeltaPa`（显示用）。快照是不可变值类型，渲染与UI只读。
+- 不变量：`BalloonCore`不import AppKit、Metal、CoreGraphics；所有随机来自注入的`RandomSource`；同一命令序列与同一障碍物序列产生逐位相同的快照。
+
+### 10.2 渲染几何层交付物（P3设计agent部分）
+
+- `BalloonMeshBuffers`：给定`BalloonSnapshot`与其`balloonmesh`资产，输出每帧顶点缓冲（位置、UV、λ、到边界距离、区域s_key）与固定索引缓冲；内部顶点由均值坐标生成；窗口外投影与λ截断在此完成。实施agent的着色器只消费这些缓冲。
+- 每显示器每层一个`CAMetalLayer`的创建与归属切换属设计agent；实施agent负责管线状态、材质与颜色、装饰、光照。
+
+### 10.3 `balloonc`契约（P2）
+
+- 设计agent交付库目标`BalloonMeshKit`：`partition(outline, holes, nozzleHint, overrides) -> RegionPlan`、`generateKeyframes(plan, law) -> Keyframes`、`buildAreaTables`、`buildInterior`；输入输出均为纯几何值类型（米）。
+- 实施agent交付可执行`balloonc`：SVG解析为轮廓与结口路径、命令行参数、覆盖JSON读取、调用上述库、写出`*.balloonmesh`（格式见技术架构第6节）与预览PNG、失败时的可读报错。
+
+### 10.4 设置与命令协议（P5）
+
+- `SettingsStore`产出`AppSettings`（UI层）与`PhysicsSettings`（物理层）两份值类型，换算规则以技术架构第5节为准；校验规则：全角转半角、非法输入回退到上次有效值、范围裁剪。
+- `balloonctl`协议：Unix域套接字，每行一个JSON对象，`{"cmd": <WorldCommand名>, ...参数}`与`{"query": "state" | "settings" | "performance"}`；回复同样一行JSON。命令名与`WorldCommand`枚举一致，新增命令需先在10.1登记。
+- 新增设置项必须同时出现在：技术架构第5节映射表、`AppSettings`、`PhysicsSettings`（如涉及物理）、持久化JSON、设置界面、`balloonctl`的`settings`查询。
+
+### 10.5 变更流程
+
+- 实施agent认为契约缺项或有误：在`PROJECT_STATUS.md`「接口变更请求」小节登记（编号IF-1起），说明缺什么、为什么、建议改法；不自行改动关键模块。
+- 设计agent处理后在本节更新契约并标注版本与日期。
+
+## 11. 命令速查
 
 ```bash
 # 默认值与压力曲线（Python 3，需numpy与matplotlib）
