@@ -5,3 +5,7 @@ DerivedData/
 .swiftpm/xcode/package.xcworkspace/xcuserdata/
 *.xcuserstate
 .kiro/
+
+# Python
+__pycache__/
+*.pyc
