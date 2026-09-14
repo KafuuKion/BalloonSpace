@@ -171,46 +171,46 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 
 ## 9. 开发分工（需求方2026-09-14确定）
 
-原则：关键且难度最高的模块由设计本方案的agent（下称「设计agent」）开发；其余模块在关键模块完成、接口稳定后交给能力较弱的agent（下称「实施agent」）。实施agent只在第10节的接口契约之内工作，不改动关键模块的公开接口与3.2的规则；需要改动时在`PROJECT_STATUS.md`提出，由设计agent处理。
+原则：按模块与算法的耦合程度分工。与物理算法和平台层级强耦合的核心模块由设计本方案的agent（下称「核心模块agent」）开发，因为这些模块的正确性依赖第3.2节规则背后的试验经验；其余模块在核心接口冻结后由模块开发agent（下称「模块开发agent」）接手，可以多人并行。模块开发agent在第10节的接口契约之内工作，不改动核心模块的公开接口与3.2的规则；需要改动时在`PROJECT_STATUS.md`提出，由核心模块agent处理。
 
 | 类别 | 模块 | 阶段 | 归属 | 理由 |
 |---|---|---|---|---|
-| 关键 | `BalloonCore`软体内核全部（P1.1到P1.10） | P1 | 设计agent | 数值稳定性依赖3.2的12条规则，任何偏差都会重现已知失败 |
-| 关键 | `balloonc`的算法部分：骨架提取、腔与喉道区划分、三帧形态的准静态生成、面积表、均值坐标 | P2 | 设计agent | 与内核共用求解器，划分质量直接决定运行时稳定性 |
-| 关键 | 渲染几何层：快照到Metal顶点缓冲的转换、均值坐标内部顶点、逐顶点λ与透明度、窗口外投影、λ截断 | P3 | 设计agent | 物理与渲染的耦合面，出错表现为穿窗与撕裂 |
-| 关键 | `WindowTracker`事件模式与`LayerManager`双层迁移、退避状态机接入 | P6 | 设计agent | 平台行为不可靠，Spike A有未解问题 |
-| 标准 | `balloonc`的外围：SVG解析、命令行参数、预览PNG、覆盖JSON读取 | P2 | 实施agent | 契约见10.3 |
-| 标准 | Metal管线外围：着色器骨架、颜色与材质、装饰UV、HDR开关预留 | P3 | 实施agent | 在设计agent给出的顶点缓冲格式上工作 |
-| 标准 | 交互与菜单：`InputRouter`、`ContextMenuController`、框选、右键抓取释放时机 | P4 | 实施agent | 只发命令，不碰物理 |
-| 标准 | 设置与持久化：`SettingsStore`五个页签、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`、`Localization` | P5 | 实施agent | 契约见10.4 |
-| 标准 | 多显示器五模式的区域计算、`PerformanceMonitor`、性能警报四种后行为、Dock与菜单栏图标开关、登录项 | P6 | 实施agent | 在设计agent的层级迁移之上 |
-| 标准 | 光照：气球间近似光照、每球光源数上限设置、可选窗口采色 | P7 | 实施agent | 首发只含气球间光照（Q35） |
-| 标准 | 测试脚手架扩展、`data/perf/`记录、文档维护 | 全程 | 实施agent | 按第2节规范 |
+| 核心 | `BalloonCore`软体内核全部（P1.1到P1.10） | P1 | 核心模块agent | 数值稳定性依赖3.2的12条规则，任何偏差都会重现已知失败 |
+| 核心 | `balloonc`的算法部分：骨架提取、腔与喉道区划分、三帧形态的准静态生成、面积表、均值坐标 | P2 | 核心模块agent | 与内核共用求解器，划分质量直接决定运行时稳定性 |
+| 核心 | 渲染几何层：快照到Metal顶点缓冲的转换、均值坐标内部顶点、逐顶点λ与透明度、窗口外投影、λ截断 | P3 | 核心模块agent | 物理与渲染的耦合面，出错表现为穿窗与撕裂 |
+| 核心 | `WindowTracker`事件模式与`LayerManager`双层迁移、退避状态机接入 | P6 | 核心模块agent | 平台行为不可靠，Spike A有未解问题 |
+| 其余 | `balloonc`的外围：SVG解析、命令行参数、预览PNG、覆盖JSON读取 | P2 | 模块开发agent | 契约见10.3 |
+| 其余 | Metal管线外围：着色器骨架、颜色与材质、装饰UV、HDR开关预留 | P3 | 模块开发agent | 在核心模块agent给出的顶点缓冲格式上工作 |
+| 其余 | 交互与菜单：`InputRouter`、`ContextMenuController`、框选、右键抓取释放时机 | P4 | 模块开发agent | 只发命令，不碰物理 |
+| 其余 | 设置与持久化：`SettingsStore`五个页签、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`、`Localization` | P5 | 模块开发agent | 契约见10.4 |
+| 其余 | 多显示器五模式的区域计算、`PerformanceMonitor`、性能警报四种后行为、Dock与菜单栏图标开关、登录项 | P6 | 模块开发agent | 在核心模块agent的层级迁移之上 |
+| 其余 | 光照：气球间近似光照、每球光源数上限设置、可选窗口采色 | P7 | 模块开发agent | 首发只含气球间光照（Q35） |
+| 其余 | 测试脚手架扩展、`data/perf/`记录、文档维护 | 全程 | 模块开发agent | 按第2节规范 |
 
-顺序：设计agent先完成P1，再完成P2与P3的关键部分并冻结第10节接口；此后实施agent并行推进P2外围、P3外围、P4、P5；P6由设计agent做关键部分、实施agent做标准部分；P7最后。
+顺序：核心模块agent先完成P1，再完成P2与P3的核心部分并冻结第10节接口；此后模块开发agent并行推进P2外围、P3外围、P4、P5；P6由核心模块agent做核心部分、模块开发agent做其余部分；P7最后。
 
-## 10. 接口契约（实施agent据此工作；设计agent在P1到P3完成时冻结并逐项核对）
+## 10. 接口契约（模块开发agent据此工作；核心模块agent在P1到P3完成时冻结并逐项核对）
 
 以下用契约语言描述名称、字段、单位与不变量，不是最终代码。冻结后任何改动都要在本节记录版本。
 
 ### 10.1 `BalloonCore`公开API（P1交付）
 
 - `PhysicsWorld`：`init(settings: PhysicsSettings, rng: RandomSource)`；`step(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand]) -> WorldSnapshot`。`realElapsed`为真实经过秒数，内部乘时间速度、切子步。除`step`外没有任何会改变世界状态的方法。
-- `PhysicsSettings`：与技术架构第5节映射表一一对应的值类型，全部SI单位；由实施agent的`SettingsStore`换算后整包传入，`step`时若与上次不同则触发过渡（Q20、Q21）。
+- `PhysicsSettings`：与技术架构第5节映射表一一对应的值类型，全部SI单位；由模块开发agent的`SettingsStore`换算后整包传入，`step`时若与上次不同则触发过渡（Q20、Q21）。
 - `ObstacleSnapshot`：`timestamp`、`displays: [DisplayRegion]`（允许区域，米）、`windows: [WindowObstacle]`（`id`、`frame`、`previousFrame`、`velocity`、`layer`、`cornerRadius`，米），由`WindowTracker`按设置过滤后提供。
 - `WorldCommand`：枚举。`addBalloon(shape, color, count)`、`removeBalloon(id)`、`inflate(id, mode)`（`once` / `toStandard` / `toMax` / `deflateOnce` / `toEmpty`）、`setGas(id, species)`、`setNextGas(species)`、`autoInflate(id, on)`、`openNozzle(id)` / `tieNozzle(id)`、`grabBegin(id, worldPoint)` / `grabMove(worldPoint)` / `grabEnd`、`dragBegin` / `dragMove` / `dragEnd`、`pin(id, worldPoint)` / `unpin(id)`、`connect(idA, idB)` / `connectToWindow(id, windowId, localPoint)` / `bindForever([id])` / `disconnect(id)`、`pause` / `resume`、`selectionChanged([id])`。UI层不得绕过命令直接改状态。
 - `WorldSnapshot`：`tick`、`simTime`、`balloons: [BalloonSnapshot]`、`connections`、`sharedNozzleNodes`、`isPaused`、`effectiveTimeScale`。`BalloonSnapshot`：`id`、`shape`、`color`、`layer`（`.behind` / `.normal` / `.front`）、`vertices: [SIMD2<Float>]`（米，世界坐标）、`lambdaPerVertex: [Float]`（已做喉道插值与λ_max截断）、`regionShape: [Float]`（各区域s_key）、`nozzle`（基点、轴向、是否打结、唇宽）、`contactNormals`（渲染外投影用）、`isSelected`、`isGrabbed`、`pressureDeltaPa`（显示用）。快照是不可变值类型，渲染与UI只读。
 - 不变量：`BalloonCore`不import AppKit、Metal、CoreGraphics；所有随机来自注入的`RandomSource`；同一命令序列与同一障碍物序列产生逐位相同的快照。
 
-### 10.2 渲染几何层交付物（P3设计agent部分）
+### 10.2 渲染几何层交付物（P3核心模块agent部分）
 
-- `BalloonMeshBuffers`：给定`BalloonSnapshot`与其`balloonmesh`资产，输出每帧顶点缓冲（位置、UV、λ、到边界距离、区域s_key）与固定索引缓冲；内部顶点由均值坐标生成；窗口外投影与λ截断在此完成。实施agent的着色器只消费这些缓冲。
-- 每显示器每层一个`CAMetalLayer`的创建与归属切换属设计agent；实施agent负责管线状态、材质与颜色、装饰、光照。
+- `BalloonMeshBuffers`：给定`BalloonSnapshot`与其`balloonmesh`资产，输出每帧顶点缓冲（位置、UV、λ、到边界距离、区域s_key）与固定索引缓冲；内部顶点由均值坐标生成；窗口外投影与λ截断在此完成。模块开发agent的着色器只消费这些缓冲。
+- 每显示器每层一个`CAMetalLayer`的创建与归属切换属核心模块agent；模块开发agent负责管线状态、材质与颜色、装饰、光照。
 
 ### 10.3 `balloonc`契约（P2）
 
-- 设计agent交付库目标`BalloonMeshKit`：`partition(outline, holes, nozzleHint, overrides) -> RegionPlan`、`generateKeyframes(plan, law) -> Keyframes`、`buildAreaTables`、`buildInterior`；输入输出均为纯几何值类型（米）。
-- 实施agent交付可执行`balloonc`：SVG解析为轮廓与结口路径、命令行参数、覆盖JSON读取、调用上述库、写出`*.balloonmesh`（格式见技术架构第6节）与预览PNG、失败时的可读报错。
+- 核心模块agent交付库目标`BalloonMeshKit`：`partition(outline, holes, nozzleHint, overrides) -> RegionPlan`、`generateKeyframes(plan, law) -> Keyframes`、`buildAreaTables`、`buildInterior`；输入输出均为纯几何值类型（米）。
+- 模块开发agent交付可执行`balloonc`：SVG解析为轮廓与结口路径、命令行参数、覆盖JSON读取、调用上述库、写出`*.balloonmesh`（格式见技术架构第6节）与预览PNG、失败时的可读报错。
 
 ### 10.4 设置与命令协议（P5）
 
@@ -220,8 +220,8 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 
 ### 10.5 变更流程
 
-- 实施agent认为契约缺项或有误：在`PROJECT_STATUS.md`「接口变更请求」小节登记（编号IF-1起），说明缺什么、为什么、建议改法；不自行改动关键模块。
-- 设计agent处理后在本节更新契约并标注版本与日期。
+- 模块开发agent认为契约缺项或有误：在`PROJECT_STATUS.md`「接口变更请求」小节登记（编号IF-1起），说明缺什么、为什么、建议改法；不自行改动核心模块。
+- 核心模块agent处理后在本节更新契约并标注版本与日期。
 
 ## 11. 命令速查
 
