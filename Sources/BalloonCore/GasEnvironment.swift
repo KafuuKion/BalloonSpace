@@ -1,0 +1,74 @@
+import Foundation
+
+/// 环境介质状态：压强、密度、温度、重力。全部SI。
+public struct GasEnvironment: Equatable, Sendable {
+    /// 环境压强p_env，Pa，允许为0。
+    public var pressure: Double
+    /// 环境介质密度ρ_env，kg/m³。
+    public var density: Double
+    /// 温度，K。
+    public var temperature: Double
+    /// 重力加速度向量，m/s²。默认(0, -g)。负重力设置由调用方翻转。
+    public var gravity: Vector2
+
+    public init(pressure: Double, density: Double, temperature: Double = PhysicsConstants.environmentTemperature,
+                gravity: Vector2 = Vector2(x: 0, y: -PhysicsConstants.standardGravity)) {
+        self.pressure = pressure
+        self.density = density
+        self.temperature = temperature
+        self.gravity = gravity
+    }
+
+    /// 20°C、1 atm空气。
+    public static let standardAir = GasEnvironment(
+        pressure: PhysicsConstants.standardAtmosphere,
+        density: PhysicsConstants.airDensityStandard
+    )
+
+    /// 由介质种类与压强构造，密度按理想气体律或液体常数。
+    public static func make(medium: GasSpecies, pressure: Double, gravity: Double = PhysicsConstants.standardGravity) -> GasEnvironment {
+        GasEnvironment(
+            pressure: pressure,
+            density: medium.environmentDensity(pressure: pressure, temperature: PhysicsConstants.environmentTemperature),
+            gravity: Vector2(x: 0, y: -gravity)
+        )
+    }
+
+    /// R·T，J/mol。
+    public var rt: Double { PhysicsConstants.gasConstant * temperature }
+}
+
+/// 软体求解的运行参数（每子步不变的部分）。
+public struct SolverOptions: Equatable, Sendable {
+    /// 形状匹配每子步推进比例β。
+    public var shapeMatchingBeta: Double = 0.05
+    /// 重力开关（试验与调试用）。
+    public var gravityEnabled: Bool = true
+    /// 浮力开关。
+    public var buoyancyEnabled: Bool = true
+    /// 阻力开关。
+    public var dragEnabled: Bool = true
+    /// 阻力系数。
+    public var dragCoefficient: Double = PhysicsConstants.dragCoefficientSphere
+    /// 附加质量系数。
+    public var addedMassCoefficient: Double = PhysicsConstants.addedMassCoefficientSphere
+    /// 张力缩放k(s)（柔软程度滑块）。
+    public var tensionScale: Double = 1.0
+
+    public init() {}
+}
+
+/// 半平面墙：满足n·x ≥ offset为自由区。用于屏幕边界与试验中的墙。
+public struct HalfPlaneWall: Equatable, Sendable {
+    public var normal: Vector2
+    public var offset: Double
+    public var velocity: Vector2
+    public var friction: Double
+
+    public init(normal: Vector2, offset: Double, velocity: Vector2 = .zero, friction: Double = 0.6) {
+        self.normal = normal
+        self.offset = offset
+        self.velocity = velocity
+        self.friction = friction
+    }
+}

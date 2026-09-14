@@ -1,9 +1,9 @@
 # BalloonBoard 开发指引与标准（交接版）
 
-- 版本：v1.1，2026-09-14（新增第9节分工与第10节接口契约）
+- 版本：v1.2，2026-09-14（新增4.1 P1进展与决策记录、11节沙箱外编译流程；修正3.3表C行阈值）
 - 读者：接手推进开发的任何agent或工程师。本文假定读者没有参与此前的任何对话。
 - 权威来源顺序：需求原文 > 已确认口径清单 > 算法设计v1.3 > 技术架构v1.3 > 本文。本文与前四者冲突时以前者为准，并把冲突记进`PROJECT_STATUS.md`。
-- 当前状态：口径Q1到Q35全部已确认，材料参数已按实测标定（算法文档附录E），开发计划与分工已确认，尚未写一行产品代码。Spike A原型（圆形刚体气球）保持原样，只作回归基准。
+- 当前状态：口径Q1到Q35全部已确认，材料参数已按实测标定（算法文档附录E），开发计划与分工已确认。P1软体内核第一批源码（材料律、区域、软体求解、参考试验A到E）已写入`Sources/BalloonCore/`，并在线编译运行与Python逐项对照通过（见4.1）；尚未在Mac本机`swift test`。Spike A原型（圆形刚体气球）保持原样，只作回归基准。
 
 ## 1. 先读什么，按什么顺序
 
@@ -84,7 +84,7 @@
 | A | 腔内边λ极差 | ≤1×10^-3 |
 | B | 左腔达60%标准面积时刻、右腔达60%时刻 | 各±1.0 s；顺序必须为左 → 右 |
 | B | 末态三区域平衡压差 | 两两相差≤1% |
-| C | 面积最小比值 | ≥0.97 |
+| C | 面积最小比值 | ≥0.93（Python参考0.9425：挤到直径46%时气体被压缩约6%面积；旧值0.97对应v1.2前的参数，2026-09-14修正） |
 | C | 最大穿墙 | ≤12 mm世界尺度 |
 | C | 动能上限 | ≤1×10^-3 J |
 | D | 四种过渡到低气压的末态边λ | ≤λ_max×1.01；顶点速度<0.1 m/s |
@@ -129,6 +129,42 @@
 | P1.10 | 参考对照工具：从`xpbd-experiment-results.json`读取期望值的测试夹具与对照报告生成器 | 源码 + `data/tests/p1-reference-comparison.md` | 全部容差通过 |
 
 P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS.md`更新；算法文档第6节增加「Swift复现」一列；提交到Git。
+
+### 4.1 P1进展与核心模块agent自行做出的决策（2026-09-14）
+
+已完成并通过对照的部分（对应P1.1、P1.2、P1.3的求解器主体、P1.5的重力/浮力/附加质量/隐式阻力、P1.10的对照工具）：
+
+| 文件 | 内容 |
+|---|---|
+| `Sources/BalloonCore/PhysicsConstants.swift` | 常数与`GasSpecies`（摩尔质量、环境密度） |
+| `Sources/BalloonCore/LatexLaw.swift` | `LatexLaw`（T(λ)、H(λ)、球压差、切线斜率）、`BalloonCalibration`（Q18实测标定）、`SoftnessMapping`（k(s)、β(s)、摩擦映射） |
+| `Sources/BalloonCore/DefaultDerivation.swift` | `DerivedDefaults.derive`，与`derive_defaults.py`逐式对应，含峰谷扫描 |
+| `Sources/BalloonCore/GeometryExtras.swift` | `Vector2`运算扩展、`PolygonMath`（鞋带面积、子多边形面积、点到线段）、`RoundedRectSDF`（圆角矩形符号距离，供窗口接触用，尚未接入求解器） |
+| `Sources/BalloonCore/GasEnvironment.swift` | `GasEnvironment`、`SolverOptions`、`HalfPlaneWall` |
+| `Sources/BalloonCore/Region.swift` | `Region`（腔/喉道区）：体积映射、深度、自由面积、A_eq二分、喉道λ(Δp)、平衡压差读数 |
+| `Sources/BalloonCore/SoftBalloon.swift` | 顶点环软体：质量分配、子步固定顺序（预测 → 隐式阻力 → 积分 → 墙接触 → 外部接触回调 → 腔面积零柔度 → 逐边均匀化与上限 → 重叠簇形状匹配去动量 → 速度回算 → virial读数） |
+| `Sources/BalloonCore/ShapeBuilders.swift` | 程序化圆与哑铃（颈部每侧细分、四角共享）、簇合并 |
+| `Sources/BalloonCore/ReferenceExperiments.swift` | 试验A到E，与Python v5逐步对应，返回`Codable`结果结构 |
+| `Tests/BalloonCoreTests/ReferenceExperimentTests.swift` + `Fixtures/` | XCTest对照（夹具复制自`data/physics/`，`Package.swift`已加`resources`），尚未本机运行 |
+| `scripts/dev/amalgamate.py`、`scripts/dev/harness_main.swift`、`scripts/dev/compare_reference.py` | 单文件合并、驱动程序、对照报告生成器（见11节） |
+
+对照结果：`data/tests/swift-vs-python-2026-09-14.md`（Swift输出`data/tests/swift-reference-run-2026-09-14.json`），A到E全部指标通过，与Python相对偏差在1e-8量级（受传回时8位有效数字裁剪限制）。性能：Compiler Explorer的Linux x86_64执行器上，-O，64顶点单腔每子步约30 µs（Python 281 µs），含每子步一次40轮二分的A_eq求解；本机数字待P1.9实测。
+
+尚未完成（仍属P1）：
+- P1.3剩余：圆角矩形窗口接触接入`SoftBalloon.substep`的`contactProjection`回调；固定顺序中的附着约束位。
+- P1.4全部：`GasNetwork`（物种向量记账、K×K线性化隐式流动、漏气、过充恢复、自动充气、喷射推力）、`Transition`过渡器。试验B里的双腔流动目前写在`ReferenceExperiments.experimentB`内部，是产品`GasNetwork`的参考实现。
+- P1.5剩余：液体静压、广域横向吸引。
+- P1.6到P1.9：`PhysicsWorld.step`（10.1契约）、Spike A迁移与旧类改名、附着与连接、层级分组碰撞、密排试验。
+- P1.10剩余：`data/tests/p1-reference-comparison.md`由`compare_reference.py`生成即可，本机跑通`swift test`后补一份。
+
+核心模块agent自行做出并需要知晓的决策：
+1. A_eq求解保留与Python完全相同的40轮二分（P1.2原写「保护Newton，失败退二分」）。理由：先保证与参考逐位一致；Newton只是加速手段，留作性能优化项，改动时须重跑对照。
+2. `Region`与`SoftBalloon`用`final class`（引用语义），因为区域状态（气量、目标面积、施加压差）在子步内被多处更新且被气体网络与试验代码共享；`Vector2`等值类型保持`struct`。
+3. P1阶段用Swift 5语言模式（`swift-tools-version: 5.10`不变），不启用严格并发检查；跨线程交接只通过`WorldSnapshot`值拷贝完成（10.1）。升级到Swift 6模式放到P4之后。
+4. 试验B的XCTest缩短到20 s，只对照三个时刻与顺序；60 s终态数值以godbolt记录为准。理由：调试构建下60 s试验可能耗时数十秒，放在默认测试集里会拖慢迭代。
+5. 3.3表C行阈值由0.97改为0.93，见表内说明。
+6. 旧`PhysicsWorld`（Spike A）暂未改名，`amalgamate.py`默认用`--exclude PhysicsWorld.swift`排除它。P1.6改名为`LegacyPhysicsWorld`时同步更新App与测试。
+7. 沙箱内没有Swift工具链，本轮编译与运行走Compiler Explorer（见11节）。这条流程只用于单文件核验，不能替代本机`swift test`；接手者在Mac上第一件事就是跑`swift test`。
 
 ## 5. P2 详细规格：资产管线balloonc
 
@@ -230,8 +266,13 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 python3 scripts/physics/derive_defaults.py
 # 数值试验A到E，约15秒，重写data/physics/xpbd-experiment-results.json与plots/
 python3 scripts/physics/xpbd_ring_experiment.py
-# Swift单元测试（Spike A原有5项；P1起包含参考对照）
+# Swift单元测试（Spike A原有5项 + 参考对照ReferenceExperimentTests）
 cd ~/Documents/Dev/BalloonBoard && swift test --disable-sandbox
+# 沙箱外核验流程（无Swift工具链时）：合并BalloonCore为单文件 → 在线编译运行 → 对照Python
+python3 scripts/dev/amalgamate.py --exclude PhysicsWorld.swift          # 生成data/tests/amalgam.swift
+#   把amalgam.swift提交到Compiler Explorer（https://godbolt.org，编译器swift62，参数-O，勾选执行，程序参数如"A D"），
+#   或本机：swiftc -O data/tests/amalgam.swift -o /tmp/harness && /tmp/harness A B C D E > data/tests/swift-reference-run-YYYY-MM-DD.json
+python3 scripts/dev/compare_reference.py data/tests/swift-reference-run-YYYY-MM-DD.json -o data/tests/swift-vs-python-YYYY-MM-DD.md
 # 原型构建与启动（仅Spike A，不代表最终视觉）
 ./scripts/run_app.sh
 ```

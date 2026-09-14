@@ -16,7 +16,8 @@ let package = Package(
         ),
         .testTarget(
             name: "BalloonCoreTests",
-            dependencies: ["BalloonCore"]
+            dependencies: ["BalloonCore"],
+            resources: [.copy("Fixtures")]
         )
     ]
 )

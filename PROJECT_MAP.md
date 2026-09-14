@@ -17,7 +17,7 @@
 
 ## 设计文档（2026-09-14新增）
 
-- `~/Documents/Dev/BalloonBoard/docs/development-guide.md`：**接手开发先读这个**。开发指引与标准v1.1（必读顺序、工作规范、技术标准、物理实现硬性规则、P1任务分解与容差表、P2规格、已知陷阱、交接协议、第9节开发分工、第10节接口契约、命令速查）。
+- `~/Documents/Dev/BalloonBoard/docs/development-guide.md`：**接手开发先读这个**。开发指引与标准v1.2（必读顺序、工作规范、技术标准、物理实现硬性规则、P1任务分解与容差表、4.1 P1进展与决策记录、P2规格、已知陷阱、交接协议、第9节开发分工、第10节接口契约、命令速查）。
 - `~/Documents/Dev/BalloonBoard/docs/physics-algorithm-design.md`：物理模拟算法设计v1.3（模型、公式、约束顺序、数值验证A到E、性能预算、需求覆盖对照、附录C审阅处理、附录D第二轮确认、附录E实测标定）。
 - `~/Documents/Dev/BalloonBoard/docs/technical-architecture.md`：技术架构v1.3（模块、线程、数据流、设置到参数映射含Q31/Q32新增设置项、资产格式、测试策略、已确认的开发计划P0到P7）。
 - `~/Documents/Dev/BalloonBoard/docs/reviews/physics-algorithm-review-2026-09-14.md`：独立子代理对算法设计v1.0的审阅报告（历史记录，其中的数字对应v1.0与当时的脚本）。
@@ -34,11 +34,18 @@
 - `~/Documents/Dev/BalloonBoard/scripts/physics/derive_defaults.py`：默认值推导脚本。
 - `~/Documents/Dev/BalloonBoard/scripts/physics/xpbd_ring_experiment.py`：2D软体气球算法最小实现与试验A到E（纯Python，非产品代码；文件头记录v1到v5演进）。
 
-## 源代码（Spike A原型，尚未按新设计重构）
+## 源代码
 
-- `~/Documents/Dev/BalloonBoard/Sources/BalloonCore/`：圆形刚体气球、窗口碰撞、退避状态机。
-- `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：AppKit生命周期、窗口追踪、双层透明窗口和绘制。
-- `~/Documents/Dev/BalloonBoard/Tests/BalloonCoreTests/`：5项物理回归测试。
+- `~/Documents/Dev/BalloonBoard/Sources/BalloonCore/`：P1软体内核（2026-09-14新增）：`PhysicsConstants` `LatexLaw` `DefaultDerivation` `GeometryExtras` `GasEnvironment` `Region` `SoftBalloon` `ShapeBuilders` `ReferenceExperiments`；以及Spike A遗留的`Geometry.swift`（`Vector2`、`BoardRect`）与`PhysicsWorld.swift`（圆形刚体气球、窗口碰撞、退避状态机，P1.6改名为`LegacyPhysicsWorld`）。文件职责见`docs/development-guide.md` 4.1表。
+- `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：AppKit生命周期、窗口追踪、双层透明窗口和绘制（仍是Spike A）。
+- `~/Documents/Dev/BalloonBoard/Tests/BalloonCoreTests/`：Spike A的5项回归（`PhysicsWorldTests.swift`）+ 参考对照（`ReferenceExperimentTests.swift`，夹具在`Fixtures/`，来源见其README）。
+
+## 开发工具（2026-09-14新增）
+
+- `~/Documents/Dev/BalloonBoard/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件（无Swift工具链时提交在线编译器；或本机`swiftc`直接编）。
+- `~/Documents/Dev/BalloonBoard/scripts/dev/harness_main.swift`：参考试验驱动程序，输出JSON。
+- `~/Documents/Dev/BalloonBoard/scripts/dev/compare_reference.py`：Swift结果与Python参考按指引3.3容差对照，生成Markdown报告。
+- `~/Documents/Dev/BalloonBoard/docs/handoff/claude-code-startup-prompt.md`：切换到Claude Code模式时给核心模块agent的启动提示词。
 
 ## 构建与打包
 
@@ -50,7 +57,7 @@
 ## 证据与测试记录
 
 - `~/Documents/Dev/BalloonBoard/data/research/macos26-api-sources.md`：Apple官方资料与资产观察索引。
-- `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录。
+- `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（Swift内核对照Python，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
 
 ## 设计资产
 
