@@ -33,6 +33,14 @@ public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
 /// 气球编号，由世界分配，单调递增，不复用。
 public typealias BalloonID = Int
 
+/// 球皮外力方向（需求方2026-09-15）。
+public enum SurfaceForceMode: String, Codable, Sendable, CaseIterable {
+    /// 按压：从外向内。
+    case press
+    /// 拉扯：从内向外。
+    case pull
+}
+
 /// 充放气模式。
 public enum InflateMode: String, Codable, Sendable, CaseIterable {
     /// 充气一次（按单次充气量与平滑时长）。
@@ -58,6 +66,10 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case autoInflate(id: BalloonID, on: Bool)
     case openNozzle(id: BalloonID)
     case tieNozzle(id: BalloonID)
+    /// 按压或拉扯球皮：在光标最近的球皮处施加一片外力，整体自平衡（净力与净力矩为零）使气球不因此移动。
+    case surfaceForceBegin(id: BalloonID, worldPoint: Vector2, mode: SurfaceForceMode, boosted: Bool)
+    case surfaceForceMove(worldPoint: Vector2)
+    case surfaceForceEnd
     case grabBegin(id: BalloonID, worldPoint: Vector2)
     case grabMove(worldPoint: Vector2)
     case grabEnd

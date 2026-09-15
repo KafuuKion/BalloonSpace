@@ -1899,6 +1899,59 @@ public struct RoundedRectSDF: Equatable, Sendable {
     }
 }
 
+// ===== Sources/BalloonCore/InteractionBindings.swift =====
+
+/// 修饰键组合（需求方2026-09-15：交互修饰键需可在设置里修改，这里是默认值）。
+public struct ModifierCombo: Equatable, Codable, Sendable {
+    public var command: Bool
+    public var shift: Bool
+    public var option: Bool
+    public var control: Bool
+
+    public init(command: Bool = false, shift: Bool = false, option: Bool = false, control: Bool = false) {
+        self.command = command
+        self.shift = shift
+        self.option = option
+        self.control = control
+    }
+
+    public var isEmpty: Bool { !command && !shift && !option && !control }
+
+    /// 事件的修饰键集合是否正好匹配本组合再加上可选的附加键（附加键由调用方单独判定）。
+    public func matches(command: Bool, shift: Bool, option: Bool, control: Bool, ignoring extra: ModifierCombo = ModifierCombo()) -> Bool {
+        func eq(_ a: Bool, _ b: Bool, _ ignore: Bool) -> Bool { ignore ? true : a == b }
+        return eq(command, self.command, extra.command)
+            && eq(shift, self.shift, extra.shift)
+            && eq(option, self.option, extra.option)
+            && eq(control, self.control, extra.control)
+    }
+}
+
+/// 鼠标交互的修饰键绑定（P5设置项，默认值由需求方2026-09-15确定）。
+/// 左键点击本身不带修饰键时是选中与拖动，不在此列。
+public struct InteractionBindings: Equatable, Codable, Sendable {
+    /// 按压气球（外力从外向内作用在球皮上）。
+    public var press: ModifierCombo
+    /// 拉扯气球（外力从内向外）。
+    public var pull: ModifierCombo
+    /// 力度加倍的附加键。
+    public var boost: ModifierCombo
+    /// 唤起右键菜单（与macOS一致）。
+    public var contextMenu: ModifierCombo
+
+    public init(press: ModifierCombo = ModifierCombo(command: true),
+                pull: ModifierCombo = ModifierCombo(command: true, shift: true),
+                boost: ModifierCombo = ModifierCombo(option: true),
+                contextMenu: ModifierCombo = ModifierCombo(control: true)) {
+        self.press = press
+        self.pull = pull
+        self.boost = boost
+        self.contextMenu = contextMenu
+    }
+
+    public static let `default` = InteractionBindings()
+}
+
 // ===== Sources/BalloonCore/LatexLaw.swift =====
 
 /// 球皮张力律：Mooney-Rivlin双轴薄膜张力乘有限拉伸硬化因子。
@@ -2891,6 +2944,27 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 窗口摩擦系数μ。
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
 
+    // MARK: 按压与拉扯（需求方2026-09-15）
+    /// 1倍力度的外力大小，N。默认由标定得出：round标准形态在主体侧面按压时内陷约2 cm（见指引4.1决策76）。
+    /// 按压与拉扯共用这一项，加力键按`surfaceForceBoostMultiplier`倍。
+    public var surfaceForceNewtons: Double = 0.08
+    /// 加力键（默认option）的力度倍率。
+    public var surfaceForceBoostMultiplier: Double = 2.0
+    /// 外力斜坡时长，s：力不是瞬时加满，与现实一致。
+    public var surfaceForceRampSeconds: Double = 0.15
+    /// 受力面宽度，m（约三指并拢）。沿球皮弧长分布，中心最强、两端归零。
+    public var surfaceForcePatchWidth: Double = 0.06
+    /// 内陷（或外凸）深度上限，相对受力点到质心的初始距离。现实里手指按到一定深度就碰到对侧球皮，
+    /// 本模型没有局部弯曲刚度，不设上限时力稍大就把球皮推穿（0.75 N时面积塌到4%，本机实测）。
+    /// 接近上限时力平滑衰减到零。
+    public var surfaceForceMaxDepthFraction: Double = 0.45
+    /// 受力面推进速度上限，m/s：超过时外力平滑衰减到零。自碰撞的接触半径是3 mm，受力面每子步推进超过这个尺度
+    /// 就会直接穿过对侧球皮（面积随之塌陷，本机实测）。静止时不起作用，因此不改变稳态内陷深度。
+    public var surfaceForceMaxSpeed: Double = 0.8
+    /// 受力面局部阻尼系数，1/s：外力只经位置约束反抗，瞬态会过冲并把球皮推穿（0.75 N时面积塌到7%，本机实测）。
+    /// 阻尼在静止时为零，不改变稳态内陷深度，只压掉过冲。
+    public var surfaceForceDamping: Double = 60.0
+
     /// 充气时自动打结（需求方2026-09-15确认，默认开）：对任何增加气量的充气操作，先把气嘴打结再进气。
     /// 关掉时保持气嘴当前状态，放空到1%以下自动解结（Q24）后再充气，气会边充边从气嘴喷出、气球被推力带飞。
     public var autoTieOnInflate: Bool = true
@@ -2997,6 +3071,20 @@ public final class PhysicsWorld {
     private var isPaused = false
     private var nextGas: GasSpecies = .air
     private var grab: PointAttachment?
+    /// 按压/拉扯球皮的当前状态（决策76）。
+    private var surfaceForce: SurfaceForceState?
+
+    struct SurfaceForceState {
+        var balloonID: BalloonID
+        var mode: SurfaceForceMode
+        var worldPoint: Vector2
+        var boosted: Bool
+        var elapsed: Double = 0
+        /// 按下瞬间受力点到质心的距离，作为深度上限的基准。
+        var referenceRadius: Double?
+        /// 受力面顶点与权重，按下时固定；光标移动时清空重取。
+        var patch: [(Int, Double)] = []
+    }
     private var drag: (id: BalloonID, anchor: SoftAnchor, target: Vector2)?
     private var pins: [BalloonID: PointAttachment] = [:]
     private var rubberBands: [RubberBand] = []
@@ -3078,6 +3166,15 @@ public final class PhysicsWorld {
             instance(id)?.body.isTied = false
         case let .tieNozzle(id):
             instance(id)?.body.isTied = true
+        case let .surfaceForceBegin(id, point, mode, boosted):
+            if instance(id) != nil {
+                surfaceForce = SurfaceForceState(balloonID: id, mode: mode, worldPoint: point, boosted: boosted)
+            }
+        case let .surfaceForceMove(point):
+            surfaceForce?.worldPoint = point
+            surfaceForce?.patch = []
+        case .surfaceForceEnd:
+            surfaceForce = nil
         case let .grabBegin(id, point):
             if let b = instance(id) {
                 grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
@@ -3145,6 +3242,7 @@ public final class PhysicsWorld {
 
     private func releaseAttachments(of id: BalloonID) {
         if grab?.balloonID == id { grab = nil }
+        if surfaceForce?.balloonID == id { surfaceForce = nil }
         if drag?.id == id { drag = nil }
         pins.removeValue(forKey: id)
         rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
@@ -3263,6 +3361,115 @@ public final class PhysicsWorld {
     }
 
     // MARK: - 充放气
+
+    /// 按压/拉扯球皮（决策76）：在离光标最近的球皮处取一段约三指宽的弧，按抬升余弦权重分摊外力，
+    /// 方向取受力面两端连线的法向（光标在球外时与「光标到最近边缘的连线」一致），按压向内、拉扯向外；
+    /// 力按斜坡时长逐渐加满。整体自平衡：扣掉按质量分摊的净力与净力矩，等价于「整体抓住气球」，
+    /// 气球只发生形变、不因这股力平移或自转。
+    /// 受力面在按下时固定（光标移动时重取）：每子步按「离光标最近的顶点」重取时，凹陷一旦形成，
+    /// 最近顶点会落进凹坑、法向乱跳并向气球注入能量（0.3 N就把气球抖到1.5 m/s，本机实测）。
+    private func applySurfaceForce(dt: Double) {
+        guard var state = surfaceForce, let b = instance(state.balloonID) else { return }
+        let body = b.body
+        let n = body.vertexCount
+        guard n > 2 else { return }
+        if state.patch.isEmpty {
+            state.patch = makeSurfacePatch(body: body, worldPoint: state.worldPoint)
+            state.referenceRadius = nil
+        }
+        state.elapsed += dt
+        guard let first = state.patch.first?.0, let last = state.patch.last?.0 else { return }
+        // 方向：受力面两端弦的法向（外环逆时针，右转90度朝外）
+        let chord = body.positions[last] - body.positions[first]
+        var normal = Vector2(x: chord.y, y: -chord.x).normalized(or: Vector2(x: 0, y: 1))
+        if state.mode == .press { normal = normal * -1 }
+        let centerIndex = state.patch[state.patch.count / 2].0
+        let centroidNow = body.centroid
+        let rNow = body.positions[centerIndex].distance(to: centroidNow)
+        if state.referenceRadius == nil { state.referenceRadius = rNow }
+        surfaceForce = state
+
+        let ramp = settings.surfaceForceRampSeconds > 0
+            ? min(state.elapsed / settings.surfaceForceRampSeconds, 1.0) : 1.0
+        // 深度上限：受力点相对初始半径的位移超过上限时力衰减到零（最后20%线性淡出）
+        var depthFade = 1.0
+        if let r0 = state.referenceRadius, r0 > 1e-6 {
+            let limit = max(settings.surfaceForceMaxDepthFraction, 0) * r0
+            let travelled = state.mode == .press ? (r0 - rNow) : (rNow - r0)
+            if limit > 0 {
+                let t = travelled / limit
+                depthFade = t <= 0.8 ? 1.0 : max(0.0, (1.0 - t) / 0.2)
+            }
+        }
+        // 速度调节器：受力面沿受力方向的平均速度接近上限时衰减外力，让自碰撞来得及挡住
+        var speedFade = 1.0
+        let vMax = max(settings.surfaceForceMaxSpeed, 1e-3)
+        var vAlong = 0.0, wAll = 0.0
+        for (i, w) in state.patch { vAlong += body.velocities[i].dot(normal) * w; wAll += w }
+        if wAll > 0 {
+            let v = vAlong / wAll
+            if v > 0.5 * vMax { speedFade = max(0.0, (vMax - v) / (0.5 * vMax)) }
+        }
+        let total = settings.surfaceForceNewtons * (state.boosted ? settings.surfaceForceBoostMultiplier : 1.0)
+            * ramp * depthFade * speedFade
+        guard total > 0, wAll > 0 else { return }
+        var applied = [Vector2](repeating: .zero, count: n)
+        let damping = max(settings.surfaceForceDamping, 0)
+        for (i, w) in state.patch {
+            applied[i] += normal * (total * w / wAll)
+            if damping > 0 { applied[i] -= body.velocities[i] * (damping * body.masses[i] * w) }
+        }
+        // 自平衡：净力按质量分摊扣回，净力矩按转动惯量分摊扣回
+        var net = Vector2.zero
+        for f in applied { net += f }
+        let mTotal = body.masses.reduce(0.0, +)
+        if mTotal > 0 {
+            for i in 0..<n { applied[i] -= net * (body.masses[i] / mTotal) }
+        }
+        var torque = 0.0
+        var inertia = 0.0
+        for i in 0..<n {
+            let r = body.positions[i] - centroidNow
+            torque += r.x * applied[i].y - r.y * applied[i].x
+            inertia += body.masses[i] * r.lengthSquared
+        }
+        if inertia > 1e-12 {
+            let alpha = torque / inertia
+            for i in 0..<n {
+                let r = body.positions[i] - centroidNow
+                applied[i] -= Vector2(x: -r.y, y: r.x) * (alpha * body.masses[i])
+            }
+        }
+        for i in 0..<n { body.externalForces[i] += applied[i] }
+    }
+
+    /// 受力面：离光标最近的外环顶点两侧各取半个受力宽度的弧，权重为抬升余弦（中心1、两端0）。
+    private func makeSurfacePatch(body: SoftBalloon, worldPoint: Vector2) -> [(Int, Double)] {
+        let n = body.vertexCount
+        let outer = body.loopRanges.first.map { Array($0.start..<($0.start + $0.count)) } ?? Array(0..<n)
+        var center = outer[0]
+        var best = Double.infinity
+        for i in outer {
+            let d = body.positions[i].distance(to: worldPoint)
+            if d < best { best = d; center = i }
+        }
+        let half = max(settings.surfaceForcePatchWidth, 1e-4) * 0.5
+        var before: [(Int, Double)] = [], after: [(Int, Double)] = []
+        for direction in 0..<2 {
+            var v = center
+            var arc = 0.0
+            while arc < half {
+                let next = direction == 0 ? body.prevVertex[v] : body.nextVertex[v]
+                if next == center { break }
+                arc += body.positions[v].distance(to: body.positions[next])
+                if arc > half { break }
+                let w = 0.5 * (1.0 + cos(Double.pi * arc / half))
+                if direction == 0 { before.insert((next, w), at: 0) } else { after.append((next, w)) }
+                v = next
+            }
+        }
+        return before + [(center, 1.0)] + after
+    }
 
     private func inflate(_ b: BalloonInstance, mode: InflateMode, cursor: Vector2?) {
         let env = currentEnvironment
@@ -3564,6 +3771,8 @@ public final class PhysicsWorld {
                 b.body.accumulateLateralAttraction(minX: minX, maxX: maxX)
             }
         }
+
+        applySurfaceForce(dt: dt)
 
         // 2. 预测与积分
         for b in balloons { b.body.beginSubstep(dt: dt, env: env, options: opts) }
@@ -6152,6 +6361,14 @@ public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
 /// 气球编号，由世界分配，单调递增，不复用。
 public typealias BalloonID = Int
 
+/// 球皮外力方向（需求方2026-09-15）。
+public enum SurfaceForceMode: String, Codable, Sendable, CaseIterable {
+    /// 按压：从外向内。
+    case press
+    /// 拉扯：从内向外。
+    case pull
+}
+
 /// 充放气模式。
 public enum InflateMode: String, Codable, Sendable, CaseIterable {
     /// 充气一次（按单次充气量与平滑时长）。
@@ -6177,6 +6394,10 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case autoInflate(id: BalloonID, on: Bool)
     case openNozzle(id: BalloonID)
     case tieNozzle(id: BalloonID)
+    /// 按压或拉扯球皮：在光标最近的球皮处施加一片外力，整体自平衡（净力与净力矩为零）使气球不因此移动。
+    case surfaceForceBegin(id: BalloonID, worldPoint: Vector2, mode: SurfaceForceMode, boosted: Bool)
+    case surfaceForceMove(worldPoint: Vector2)
+    case surfaceForceEnd
     case grabBegin(id: BalloonID, worldPoint: Vector2)
     case grabMove(worldPoint: Vector2)
     case grabEnd

@@ -122,6 +122,27 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 窗口摩擦系数μ。
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
 
+    // MARK: 按压与拉扯（需求方2026-09-15）
+    /// 1倍力度的外力大小，N。默认由标定得出：round标准形态在主体侧面按压时内陷约2 cm（见指引4.1决策76）。
+    /// 按压与拉扯共用这一项，加力键按`surfaceForceBoostMultiplier`倍。
+    public var surfaceForceNewtons: Double = 0.08
+    /// 加力键（默认option）的力度倍率。
+    public var surfaceForceBoostMultiplier: Double = 2.0
+    /// 外力斜坡时长，s：力不是瞬时加满，与现实一致。
+    public var surfaceForceRampSeconds: Double = 0.15
+    /// 受力面宽度，m（约三指并拢）。沿球皮弧长分布，中心最强、两端归零。
+    public var surfaceForcePatchWidth: Double = 0.06
+    /// 内陷（或外凸）深度上限，相对受力点到质心的初始距离。现实里手指按到一定深度就碰到对侧球皮，
+    /// 本模型没有局部弯曲刚度，不设上限时力稍大就把球皮推穿（0.75 N时面积塌到4%，本机实测）。
+    /// 接近上限时力平滑衰减到零。
+    public var surfaceForceMaxDepthFraction: Double = 0.45
+    /// 受力面推进速度上限，m/s：超过时外力平滑衰减到零。自碰撞的接触半径是3 mm，受力面每子步推进超过这个尺度
+    /// 就会直接穿过对侧球皮（面积随之塌陷，本机实测）。静止时不起作用，因此不改变稳态内陷深度。
+    public var surfaceForceMaxSpeed: Double = 0.8
+    /// 受力面局部阻尼系数，1/s：外力只经位置约束反抗，瞬态会过冲并把球皮推穿（0.75 N时面积塌到7%，本机实测）。
+    /// 阻尼在静止时为零，不改变稳态内陷深度，只压掉过冲。
+    public var surfaceForceDamping: Double = 60.0
+
     /// 充气时自动打结（需求方2026-09-15确认，默认开）：对任何增加气量的充气操作，先把气嘴打结再进气。
     /// 关掉时保持气嘴当前状态，放空到1%以下自动解结（Q24）后再充气，气会边充边从气嘴喷出、气球被推力带飞。
     public var autoTieOnInflate: Bool = true
