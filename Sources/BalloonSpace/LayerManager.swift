@@ -11,9 +11,34 @@ final class LayerManager {
         override var canBecomeMain: Bool { false }
     }
 
+    /// 覆盖窗口上的交互视图（P4）：只在光标落在气球上时才收到事件（窗口的`ignoresMouseEvents`由`updateClickThrough`开关）。
+    final class InteractiveView: NSView {
+        weak var manager: LayerManager?
+        override var isFlipped: Bool { false }
+        override func mouseDown(with event: NSEvent) {
+            manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: false)
+        }
+        override func mouseDragged(with event: NSEvent) {
+            manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+        }
+        override func mouseUp(with event: NSEvent) {
+            manager?.router?.mouseUp(at: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+        }
+        override func rightMouseDown(with event: NSEvent) {
+            manager?.router?.mouseDown(at: NSEvent.mouseLocation, modifiers: event.modifierFlags, rightButton: true)
+        }
+        override func rightMouseDragged(with event: NSEvent) {
+            manager?.router?.mouseDragged(to: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+        }
+        override func rightMouseUp(with event: NSEvent) {
+            manager?.router?.mouseUp(at: NSEvent.mouseLocation, modifiers: event.modifierFlags)
+        }
+    }
+
     private struct Surface {
         var window: OverlayWindow
         var metalLayer: CAMetalLayer
+        var marquee: CAShapeLayer
         var screenFrame: NSRect
         var displayID: Int
         var layer: BalloonLayer
@@ -26,6 +51,8 @@ final class LayerManager {
     private(set) var renderer = BalloonRenderer()
     /// 本帧的窗口障碍物（渲染阶段的窗口矩形外投影要用，指引3.2第12条）。
     var windows: [WindowObstacle] = []
+    /// 交互分发（P4）。
+    weak var router: InputRouter?
     /// 每层的窗口级别：后方在桌面之上，窗口层在普通窗口之上（浮动），前方在浮动面板之上、菜单栏之下。
     static func windowLevel(for layer: BalloonLayer) -> NSWindow.Level {
         switch layer {
@@ -63,7 +90,8 @@ final class LayerManager {
         // Q34：跨所有桌面Space同一批气球；不带.fullScreenAuxiliary，原生全屏Space内不显示气球
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         window.level = LayerManager.windowLevel(for: layer)
-        let view = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        let view = InteractiveView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        view.manager = self
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor.clear.cgColor
         let metal = CAMetalLayer()
@@ -71,12 +99,47 @@ final class LayerManager {
         metal.isOpaque = false
         metal.pixelFormat = .bgra8Unorm
         metal.contentsScale = screen.backingScaleFactor
+        let marquee = CAShapeLayer()
+        marquee.frame = view.bounds
+        marquee.fillColor = NSColor.selectedContentBackgroundColor.withAlphaComponent(0.15).cgColor
+        marquee.strokeColor = NSColor.selectedContentBackgroundColor.withAlphaComponent(0.85).cgColor
+        marquee.lineWidth = 1
+        marquee.isHidden = true
         view.layer?.addSublayer(metal)
+        view.layer?.addSublayer(marquee)
         window.contentView = view
         window.orderFrontRegardless()
         metal.drawableSize = CGSize(width: view.bounds.width * screen.backingScaleFactor,
                                     height: view.bounds.height * screen.backingScaleFactor)
-        return Surface(window: window, metalLayer: metal, screenFrame: screen.frame, displayID: displayID, layer: layer)
+        return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame, displayID: displayID, layer: layer)
+    }
+
+    /// 点击穿透（P4）：光标落在气球上（或手势进行中）时才让覆盖窗口收事件，其余时刻完全穿透，
+    /// 「不在气球上」的拖动照常走系统原生动作（需求4.1.1）。只对普通层与前方层开；后方层在窗口之下，不接受交互。
+    func updateClickThrough(at screenPoint: NSPoint) {
+        guard let router else { return }
+        let capture = router.shouldCapture(at: screenPoint)
+        for s in surfaces {
+            let interactive = capture && s.layer != .behind && s.screenFrame.contains(screenPoint)
+            if s.window.ignoresMouseEvents != !interactive { s.window.ignoresMouseEvents = !interactive }
+        }
+    }
+
+    /// 框选矩形（世界坐标，nil表示收起）。
+    func showMarquee(_ rect: BoardRect?, displays: DisplayManager) {
+        for s in surfaces {
+            guard let rect else {
+                if !s.marquee.isHidden { s.marquee.isHidden = true }
+                continue
+            }
+            guard s.layer == .normal else { continue }
+            let o = s.screenFrame.origin
+            let a = displays.toPoints(Vector2(x: rect.minX, y: rect.minY))
+            let b = displays.toPoints(Vector2(x: rect.maxX, y: rect.maxY))
+            let r = NSRect(x: a.x - o.x, y: a.y - o.y, width: b.x - a.x, height: b.y - a.y)
+            s.marquee.path = CGPath(rect: r, transform: nil)
+            s.marquee.isHidden = false
+        }
     }
 
     /// 帧边界：按快照把每只气球分派到「所在显示器 × 层级」的表面，交给Metal渲染管线。

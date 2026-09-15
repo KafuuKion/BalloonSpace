@@ -1,0 +1,269 @@
+import AppKit
+import BalloonCore
+
+/// 右键菜单（P4，需求4.1.3逐项）。菜单只发`WorldCommand`，不直接改世界状态。
+/// 启用状态按快照判断（是否已贴住、是否在自动充气、有无连接、是否暂停、气嘴是否打结）。
+final class ContextMenuController: NSObject, NSMenuDelegate {
+    /// 发命令给世界。
+    var send: ([WorldCommand]) -> Void = { _ in }
+    /// 最新快照。
+    var snapshot: () -> WorldSnapshot? = { nil }
+    /// 当前设置（颜色预设、最大气球数、可用形状）。
+    var colors: () -> [BalloonColor] = { BalloonColor.presets }
+    var shapes: () -> [BalloonShape] = { [] }
+    var maxBalloonCount: () -> Int = { 20 }
+    /// 进入「连接」拾取模式：等用户点下一个目标（气球或窗口）。
+    var beginConnectPicking: (BalloonID) -> Void = { _ in }
+    /// 打开取色器为气球换色。
+    var pickCustomColor: (BalloonID) -> Void = { _ in }
+
+    /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
+    private var onClose: (() -> Void)?
+    private var targetID: BalloonID?
+    /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
+    private var addCount = 1
+    private var addColorKeys: Set<String> = []
+
+    func show(for id: BalloonID?, at screenPoint: NSPoint, onClose: @escaping () -> Void) {
+        self.onClose = onClose
+        self.targetID = id
+        let menu = build(for: id)
+        menu.delegate = self
+        // 用一个不可见的窗口作为菜单宿主：覆盖窗口不接受key，直接popUp即可
+        menu.popUp(positioning: nil, at: screenPoint, in: nil)
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        let close = onClose
+        onClose = nil
+        DispatchQueue.main.async { close?() }
+    }
+
+    // MARK: - 构建
+
+    private func snapshotBalloon(_ id: BalloonID?) -> BalloonSnapshot? {
+        guard let id, let snap = snapshot() else { return nil }
+        return snap.balloons.first { $0.id == id }
+    }
+
+    private var selectedIDs: [BalloonID] {
+        guard let snap = snapshot() else { return [] }
+        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
+        if selected.count > 1 { return selected }
+        return targetID.map { [$0] } ?? []
+    }
+
+    func build(for id: BalloonID?) -> NSMenu {
+        let menu = NSMenu()
+        let b = snapshotBalloon(id)
+        let snap = snapshot()
+        let hasBalloon = b != nil
+
+        add(menu, "贴住", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id, let self else { return }
+            self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
+        }
+        add(menu, "连接", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.beginConnectPicking(id)
+        }
+        add(menu, "你们永远在一起吧", enabled: selectedIDs.count > 1) { [weak self] in
+            guard let self else { return }
+            self.send([.bindForever(ids: self.selectedIDs)])
+        }
+        let connected = snap?.connections.contains { c in
+            guard let id = b?.id else { return false }
+            return c.balloonA == id || c.balloonB == id
+        } ?? false
+        let shared = snap?.sharedNozzleNodes.contains { $0.members.contains(b?.id ?? -1) } ?? false
+        add(menu, "解除连接", enabled: connected || shared) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.disconnect(id: id)])
+        }
+        menu.addItem(.separator())
+
+        add(menu, "充气", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.inflate(id: id, mode: .once, cursor: nil)])
+        }
+        add(menu, "完全充气", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.inflate(id: id, mode: .toMax, cursor: nil)])
+        }
+        add(menu, "标准充气", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.inflate(id: id, mode: .toStandard, cursor: nil)])
+        }
+        add(menu, "放气", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        }
+        // 自动充气时禁用「完全放气」（需求4.1.3）
+        add(menu, "完全放气", enabled: hasBalloon && !(b?.isAutoInflating ?? false)) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        }
+        menu.addItem(.separator())
+
+        let tied = b?.nozzle.isTied ?? true
+        add(menu, tied ? "解开气嘴" : "气嘴打结", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([tied ? .openNozzle(id: id) : .tieNozzle(id: id)])
+        }
+        menu.addItem(gasMenu(title: "更换气体", enabled: hasBalloon) { [weak self] species in
+            guard let id = b?.id else { return }
+            self?.send([.setGas(id: id, species: species)])
+        })
+        menu.addItem(gasMenu(title: "更换充气气体", enabled: true) { [weak self] species in
+            self?.send([.setNextGas(species: species)])
+        })
+        let auto = b?.isAutoInflating ?? false
+        add(menu, auto ? "禁用自动充气" : "启用自动充气", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.autoInflate(id: id, on: !auto)])
+        }
+        menu.addItem(colorMenu(for: b))
+        menu.addItem(.separator())
+
+        menu.addItem(addBalloonMenu())
+        add(menu, "移除气球", enabled: hasBalloon) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.send([.removeBalloon(id: id)])
+        }
+        menu.addItem(.separator())
+        let paused = snap?.isPaused ?? false
+        add(menu, paused ? "解除暂停" : "暂停", enabled: true) { [weak self] in
+            self?.send([paused ? .resume : .pause])
+        }
+        return menu
+    }
+
+    private func gasMenu(title: String, enabled: Bool, action: @escaping (GasSpecies) -> Void) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = enabled
+        let sub = NSMenu()
+        for species in GasSpecies.selectable {
+            add(sub, species.displayName, enabled: enabled) { action(species) }
+        }
+        item.submenu = sub
+        return item
+    }
+
+    private func colorMenu(for b: BalloonSnapshot?) -> NSMenuItem {
+        let item = NSMenuItem(title: "更换颜色", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        for color in colors() {
+            add(sub, color.key, enabled: b != nil) { [weak self] in
+                guard let id = b?.id else { return }
+                self?.send([.setColor(id: id, color: color)])
+            }
+        }
+        sub.addItem(.separator())
+        add(sub, "自定颜色…", enabled: b != nil) { [weak self] in
+            guard let id = b?.id else { return }
+            self?.pickCustomColor(id)
+        }
+        item.submenu = sub
+        item.isEnabled = b != nil
+        return item
+    }
+
+    /// 「新增气球」：数量与颜色勾选都只是暂存，点形状那一行才真正新增（需求4.1.3）。
+    private func addBalloonMenu() -> NSMenuItem {
+        let item = NSMenuItem(title: "新增气球", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        sub.autoenablesItems = false
+
+        let countItem = NSMenuItem(title: "数量", action: nil, keyEquivalent: "")
+        let stepper = NSStepper(frame: NSRect(x: 150, y: 2, width: 20, height: 24))
+        let field = NSTextField(frame: NSRect(x: 60, y: 2, width: 84, height: 22))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 220, height: 28))
+        let label = NSTextField(labelWithString: "数量")
+        label.frame = NSRect(x: 12, y: 4, width: 44, height: 18)
+        field.integerValue = addCount
+        field.target = self
+        field.action = #selector(countFieldChanged(_:))
+        stepper.minValue = 1
+        stepper.maxValue = Double(max(maxBalloonCount(), 1))
+        stepper.integerValue = addCount
+        stepper.target = self
+        stepper.action = #selector(countStepperChanged(_:))
+        stepper.tag = 1
+        field.tag = 2
+        container.addSubview(label)
+        container.addSubview(field)
+        container.addSubview(stepper)
+        countItem.view = container
+        sub.addItem(countItem)
+
+        let colorItem = NSMenuItem(title: "颜色", action: nil, keyEquivalent: "")
+        let colorSub = NSMenu()
+        colorSub.autoenablesItems = false
+        for color in colors() {
+            let ci = NSMenuItem(title: color.key, action: #selector(toggleAddColor(_:)), keyEquivalent: "")
+            ci.target = self
+            ci.representedObject = color.key
+            ci.state = addColorKeys.contains(color.key) ? .on : .off
+            ci.isEnabled = true
+            colorSub.addItem(ci)
+        }
+        colorItem.submenu = colorSub
+        sub.addItem(colorItem)
+        sub.addItem(.separator())
+
+        // 随机气球 + 每个可选形状
+        add(sub, "随机气球", enabled: true) { [weak self] in self?.performAdd(shape: nil) }
+        for shape in shapes() {
+            add(sub, shape.displayName, enabled: true) { [weak self] in self?.performAdd(shape: shape) }
+        }
+        item.submenu = sub
+        return item
+    }
+
+    @objc private func countFieldChanged(_ sender: NSTextField) {
+        addCount = max(1, min(sender.integerValue, max(maxBalloonCount(), 1)))
+        sender.integerValue = addCount
+        if let stepper = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSStepper { stepper.integerValue = addCount }
+    }
+
+    @objc private func countStepperChanged(_ sender: NSStepper) {
+        addCount = max(1, sender.integerValue)
+        if let field = sender.superview?.subviews.first(where: { $0.tag == 2 }) as? NSTextField { field.integerValue = addCount }
+    }
+
+    /// 颜色多选：点了不关菜单（需求4.1.3明确）。
+    @objc private func toggleAddColor(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        if addColorKeys.contains(key) { addColorKeys.remove(key) } else { addColorKeys.insert(key) }
+        sender.state = addColorKeys.contains(key) ? .on : .off
+    }
+
+    private func performAdd(shape: BalloonShape?) {
+        let available = shapes()
+        let pool = colors().filter { addColorKeys.isEmpty || addColorKeys.contains($0.key) }
+        var commands: [WorldCommand] = []
+        for _ in 0..<addCount {
+            let s = shape ?? (available.isEmpty ? .round : available[Int.random(in: 0..<available.count)])
+            let c = pool.isEmpty ? BalloonColor.ice : pool[Int.random(in: 0..<pool.count)]
+            commands.append(.addBalloon(shape: s, color: c, count: 1))
+        }
+        send(commands)
+    }
+
+    // MARK: - 小工具
+
+    private func add(_ menu: NSMenu, _ title: String, enabled: Bool, action: @escaping () -> Void) {
+        let item = NSMenuItem(title: title, action: #selector(MenuAction.fire(_:)), keyEquivalent: "")
+        let box = MenuAction(action)
+        item.target = box
+        item.representedObject = box  // 保住引用
+        item.isEnabled = enabled
+        menu.addItem(item)
+    }
+
+    private final class MenuAction: NSObject {
+        let body: () -> Void
+        init(_ body: @escaping () -> Void) { self.body = body }
+        @objc func fire(_ sender: Any?) { body() }
+    }
+}

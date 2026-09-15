@@ -1,0 +1,175 @@
+import AppKit
+import BalloonCore
+
+/// 交互分发（P4，需求4.1.1）：把覆盖窗口上的鼠标事件翻译成`WorldCommand`。
+///
+/// 点击穿透的做法：覆盖窗口平时`ignoresMouseEvents = true`（完全穿透，系统原生动作不受影响），
+/// 用全局鼠标移动监视器做命中测试，光标落在气球上时才把该表面的穿透关掉，于是只有「在气球上」的点击会进到我们这里，
+/// 「不在气球上」的拖动仍然由系统处理（需求4.1.1最后一条）。
+///
+/// 手势（需求4.1.1，修饰键部分按需求方2026-09-15的两次澄清调整）：
+/// - 左键按下：一律以光标位置为锚点抓住气球，按下即生效；拖动时锚点跟随光标（需求把「按住」与「拖动」都写成
+///   「以光标位置为中心点」，因此是同一个抓取手势，不另外走整体平移；决策84）。
+/// - option + 左键：抓住的同时充气一次；shift + option + 左键：放气一次（决策86，避免与抓取冲突）。
+/// - 右键按下：抓住并打开右键菜单，菜单关闭后才放开（需求明确）。
+/// - 右键拖动：绘制矩形选框多选（框选只做UI，选中结果经`selectionChanged`告诉世界）。
+/// - 修饰键按`InteractionBindings`（决策76）：按command按压球皮，shift+command拉扯，再加option加力。
+final class InputRouter {
+    struct Gesture {
+        enum Kind { case grab, surfaceForce, marquee }
+        var kind: Kind
+        var balloonID: BalloonID?
+        var startWorld: Vector2
+        var startTime: TimeInterval
+        var moved: Bool
+        /// 球皮外力手势当前的方向与加力（中途改修饰键时更新）。
+        var mode: SurfaceForceMode?
+        var boosted: Bool = false
+    }
+
+    /// 发命令给世界。
+    var send: ([WorldCommand]) -> Void = { _ in }
+    /// 取最新快照（命中测试用）。
+    var snapshot: () -> WorldSnapshot? = { nil }
+    /// 屏幕点与世界坐标互换。
+    var toWorld: (NSPoint) -> Vector2 = { _ in .zero }
+    /// 打开右键菜单（返回菜单关闭的回调时机由调用方负责）。
+    var openContextMenu: (BalloonID?, NSPoint, @escaping () -> Void) -> Void = { _, _, done in done() }
+    /// 框选矩形变化（UI绘制用；nil表示结束）。
+    var onMarquee: (BoardRect?) -> Void = { _ in }
+    /// 当前修饰键绑定（P5设置项）。
+    var bindings = InteractionBindings()
+    /// 先于普通手势处理这次点击（「连接」拾取模式用）。返回true表示已消费。
+    var interceptClick: (NSPoint) -> Bool = { _ in false }
+    /// 拾取模式：这段时间里所有点击都要吃掉（要能点到窗口上）。
+    var captureEverything = false
+
+    private var gesture: Gesture?
+    private var menuOpen = false
+
+    /// 光标是否落在某只气球上（覆盖窗口据此开关穿透）。
+    func balloon(at screenPoint: NSPoint) -> BalloonID? {
+        guard let snap = snapshot() else { return nil }
+        let w = toWorld(screenPoint)
+        return BalloonHitTest.topmost(in: snap.balloons, point: SIMD2(Float(w.x), Float(w.y)))
+    }
+
+    /// 是否应该吃掉这次点击（光标在气球上，或正在进行一个手势）。
+    func shouldCapture(at screenPoint: NSPoint) -> Bool {
+        captureEverything || gesture != nil || menuOpen || balloon(at: screenPoint) != nil
+    }
+
+    // MARK: - 事件
+
+    func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool) {
+        if interceptClick(screenPoint) { return }
+        let world = toWorld(screenPoint)
+        guard let id = balloon(at: screenPoint) else {
+            if rightButton {
+                // 不在气球上的右键拖动：框选（需求4.1.1「在气球上右键拖动」是框选，空白处右键拖动同样给框选更实用；决策84）
+                gesture = Gesture(kind: .marquee, balloonID: nil, startWorld: world, startTime: Date.timeIntervalSinceReferenceDate, moved: false)
+            }
+            return
+        }
+        let m = InteractionModifiers(nsFlags: modifiers)
+        let mode = bindings.surfaceForceMode(modifiers: m)
+        if !rightButton, let mode {
+            let boosted = bindings.isBoosted(modifiers: InteractionModifiers(nsFlags: modifiers))
+            gesture = Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                              mode: mode, boosted: boosted)
+            // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
+            send([.grabBegin(id: id, worldPoint: world),
+                  .surfaceForceBegin(id: id, worldPoint: world, mode: mode, boosted: boosted)])
+            return
+        }
+        if rightButton {
+            // 右键：抓住并开菜单，菜单关闭后才放开
+            gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false)
+            send([.grabBegin(id: id, worldPoint: world)])
+            menuOpen = true
+            openContextMenu(id, screenPoint) { [weak self] in
+                guard let self else { return }
+                self.menuOpen = false
+                if self.gesture?.kind == .grab { self.send([.grabEnd]) }
+                self.gesture = nil
+            }
+            return
+        }
+        // 左键：一律抓住，按下即生效；带修饰键时同时充放气一次（决策86）
+        gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
+                          startTime: Date.timeIntervalSinceReferenceDate, moved: false)
+        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: world)]
+        if let puff = bindings.puffAction(modifiers: m) {
+            commands.append(.inflate(id: id, mode: puff, cursor: world))
+        }
+        send(commands)
+    }
+
+    func mouseDragged(to screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
+        guard var g = gesture else { return }
+        let world = toWorld(screenPoint)
+        if world.distance(to: g.startWorld) > 0 { g.moved = true }
+        gesture = g
+        switch g.kind {
+        case .grab:
+            if !menuOpen { send([.grabMove(worldPoint: world)]) }
+        case .surfaceForce:
+            send([.grabMove(worldPoint: world), .surfaceForceMove(worldPoint: world)])
+        case .marquee:
+            onMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
+                                width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
+        }
+    }
+
+    func mouseUp(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags) {
+        guard let g = gesture else { return }
+        let world = toWorld(screenPoint)
+        switch g.kind {
+        case .grab:
+            if menuOpen { return }  // 右键：等菜单关闭
+            send([.grabEnd])
+        case .surfaceForce:
+            send([.surfaceForceEnd, .grabEnd])
+        case .marquee:
+            let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
+                                 width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
+            onMarquee(nil)
+            if let snap = snapshot() {
+                let ids = BalloonHitTest.selection(in: snap.balloons, rect: rect)
+                send([.selectionChanged(ids: ids)])
+            }
+        }
+        gesture = nil
+    }
+
+    /// 修饰键在手势进行中变化（需求方2026-09-15）：option改力度、shift改按压与拉扯，都即时生效且不重开手势
+    /// （不重置斜坡与受力面）。只作用于已经在进行的球皮外力手势；普通抓取不会因为中途按下command变成按压。
+    func flagsChanged(_ modifiers: NSEvent.ModifierFlags) {
+        guard var g = gesture, g.kind == .surfaceForce else { return }
+        let m = InteractionModifiers(nsFlags: modifiers)
+        // 修饰键全松开时也保持当前动作，直到松开左键（需求方：松开左键才算结束）
+        let mode = bindings.surfaceForceMode(modifiers: m) ?? g.mode
+        let boosted = bindings.isBoosted(modifiers: m)
+        guard mode != g.mode || boosted != g.boosted, let mode else { return }
+        g.mode = mode
+        g.boosted = boosted
+        gesture = g
+        send([.surfaceForceSet(mode: mode, boosted: boosted)])
+    }
+
+    /// 屏幕点到米的换算（点击判定用）。由App注入。
+    var pointsToMeters: Double = 1
+
+    /// 正在进行的手势（供UI判断是否要继续吃事件）。
+    var isActive: Bool { gesture != nil || menuOpen }
+}
+
+/// 与AppKit解耦的修饰键集合（`InteractionBindings`在`BalloonCore`里，不引AppKit）。
+extension InteractionModifiers {
+    init(nsFlags: NSEvent.ModifierFlags) {
+        self.init(command: nsFlags.contains(.command), shift: nsFlags.contains(.shift),
+                  option: nsFlags.contains(.option), control: nsFlags.contains(.control))
+    }
+}

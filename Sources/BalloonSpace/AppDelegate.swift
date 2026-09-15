@@ -64,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.trackingMetrics = metrics
             self.lock.unlock()
         }
+        configureInteraction()
         tracker.start(mode: .auto)
         startPhysicsThread()
 
@@ -91,8 +92,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: 世界与物理线程
 
+    private var colorTargetID: BalloonID?
     /// 已注册资产的形状（出生时按形状选择）。
     private var registeredShapes: [BalloonShape] = []
+    /// 交互（P4）。
+    private let router = InputRouter()
+    private let contextMenu = ContextMenuController()
+    private var mouseMonitor: Any?
+    private var flagsMonitor: Any?
+    private var localFlagsMonitor: Any?
+    /// 「连接」拾取模式：等用户点下一个目标（另一只气球或一个窗口）。
+    private var connectSource: BalloonID?
 
     private func configureWorld() {
         var settings = PhysicsSettings()
@@ -136,6 +146,91 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if loaded.isEmpty { NSLog("BalloonSpace: 没找到资产，退回程序化圆形与占位绘制") }
         return loaded
+    }
+
+    /// P4：把鼠标事件接到`InputRouter`，并用全局监视器按命中测试开关点击穿透。
+    private func configureInteraction() {
+        layers.router = router
+        router.send = { [weak self] commands in self?.enqueue(commands) }
+        router.snapshot = { [weak self] in
+            guard let self else { return nil }
+            self.lock.lock(); defer { self.lock.unlock() }
+            return self.latestSnapshot
+        }
+        router.toWorld = { [displays] point in displays.toWorld(point) }
+        router.pointsToMeters = 1.0 / max(displays.pointsPerMeter, 1e-9)
+        router.onMarquee = { [weak self] rect in
+            guard let self else { return }
+            DispatchQueue.main.async { self.layers.showMarquee(rect, displays: self.displays) }
+        }
+        router.openContextMenu = { [weak self] id, point, done in
+            guard let self else { done(); return }
+            // 连接拾取模式下右键直接取消
+            if self.connectSource != nil { self.connectSource = nil; done(); return }
+            self.contextMenu.show(for: id, at: point, onClose: done)
+        }
+        contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
+        contextMenu.snapshot = router.snapshot
+        contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        contextMenu.maxBalloonCount = { [weak self] in self?.world.settings.maxBalloonCount ?? 20 }
+        contextMenu.beginConnectPicking = { [weak self] id in
+            self?.connectSource = id
+            self?.router.captureEverything = true
+        }
+        router.interceptClick = { [weak self] point in self?.completeConnect(at: point) ?? false }
+        contextMenu.pickCustomColor = { [weak self] id in self?.pickColor(for: id) }
+        // 全局鼠标移动：决定覆盖窗口这一刻是否吃事件
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]) { [weak self] _ in
+            guard let self else { return }
+            self.layers.updateClickThrough(at: NSEvent.mouseLocation)
+        }
+        // 修饰键中途变化（需求方2026-09-15）：全局监视器需要辅助功能授权，没授权时退化为「按下时定方向」
+        flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
+            self?.router.flagsChanged(event.modifierFlags)
+        }
+        localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
+            self?.router.flagsChanged(event.modifierFlags)
+            return event
+        }
+    }
+
+    /// 「连接」：菜单里点了连接之后，下一次点击选目标（另一只气球或一个窗口）。
+    private func completeConnect(at screenPoint: NSPoint) -> Bool {
+        guard let source = connectSource else { return false }
+        connectSource = nil
+        router.captureEverything = false
+        let world = displays.toWorld(screenPoint)
+        lock.lock()
+        let snap = latestSnapshot
+        let obstacles = latestObstacles
+        lock.unlock()
+        if let snap, let target = BalloonHitTest.topmost(in: snap.balloons, point: SIMD2(Float(world.x), Float(world.y))),
+           target != source {
+            enqueue([.connect(idA: source, idB: target)])
+            return true
+        }
+        // 点在窗口上：与窗口连接（局部点是点击点相对窗口原点的偏移，米）
+        if let w = obstacles.windows.first(where: { $0.frame.contains(world) }) {
+            enqueue([.connectToWindow(id: source, windowID: w.id,
+                                      localPoint: Vector2(x: world.x - w.frame.minX, y: world.y - w.frame.minY))])
+            return true
+        }
+        return true
+    }
+
+    /// 取色器换色。
+    private func pickColor(for id: BalloonID) {
+        let panel = NSColorPanel.shared
+        panel.setTarget(self)
+        panel.setAction(#selector(colorPanelChanged(_:)))
+        colorTargetID = id
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func colorPanelChanged(_ sender: NSColorPanel) {
+        guard let id = colorTargetID, let rgb = sender.color.usingColorSpace(.sRGB) else { return }
+        enqueue([.setColor(id: id, color: BalloonColor(key: "custom", red: Double(rgb.redComponent),
+                                                       green: Double(rgb.greenComponent), blue: Double(rgb.blueComponent)))])
     }
 
     private func startPhysicsThread() {

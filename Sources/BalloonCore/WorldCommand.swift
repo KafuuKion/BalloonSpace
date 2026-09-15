@@ -69,6 +69,9 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 按压或拉扯球皮：在光标最近的球皮处施加一片外力，整体自平衡（净力与净力矩为零）使气球不因此移动。
     case surfaceForceBegin(id: BalloonID, worldPoint: Vector2, mode: SurfaceForceMode, boosted: Bool)
     case surfaceForceMove(worldPoint: Vector2)
+    /// 手势进行中改方向或加力（需求方2026-09-15：按住左键期间按下或松开shift切换按压与拉扯，option切换加力）。
+    /// 不重开手势：受力面与斜坡进度都保留，只换方向与力度倍率（决策85）。
+    case surfaceForceSet(mode: SurfaceForceMode, boosted: Bool)
     case surfaceForceEnd
     case grabBegin(id: BalloonID, worldPoint: Vector2)
     case grabMove(worldPoint: Vector2)
@@ -90,4 +93,39 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case pause
     case resume
     case selectionChanged(ids: [BalloonID])
+}
+
+public extension BalloonColor {
+    /// 出厂预设颜色（P5「颜色配置」的初始内容；用户可增删改）。
+    static let presets: [BalloonColor] = [.ice, .rose, .cream]
+}
+
+public extension BalloonShape {
+    /// 菜单与设置里显示的名称。
+    var displayName: String {
+        switch self {
+        case .round: return "圆形"
+        case .heart: return "心形"
+        case .bunny: return "兔子"
+        case .donut: return "甜甜圈"
+        case .treble: return "高音谱号"
+        case .notes: return "音符"
+        case .rabbitCookie: return "兔子饼干"
+        }
+    }
+}
+
+public extension GasSpecies {
+    /// 用户可选的内容物（需求4.1.3「更换气体」二级菜单）。
+    static let selectable: [GasSpecies] = [.air, .helium, .hydrogen, .carbonDioxide, .liquidWater]
+
+    var displayName: String {
+        switch self {
+        case .air: return "地球大气（空气）"
+        case .helium: return "氦气"
+        case .hydrogen: return "氢气"
+        case .carbonDioxide: return "二氧化碳"
+        case .liquidWater: return "液体水"
+        }
+    }
 }

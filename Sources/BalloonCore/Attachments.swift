@@ -107,11 +107,26 @@ public struct PointAttachment: Equatable, Sendable {
             e = e * (maxStep / len)
             teleport = true
         }
+        if kind == .grab {
+            // 抓住只做整体平移，不带转动（决策90）：带转动的刚体响应会与「被按出的凹坑改变最佳刚体拟合」
+            // 形成传送带，抓取每子步补偿一点转动，按住不放时气球绕锚点越转越远（本机实测4 s转出0.6 rad）。
+            // 气球仍然可以被其他物理（阻力、碰撞、附着）转动，只是抓取本身不再拧它。
+            for i in 0..<balloon.vertexCount {
+                balloon.displace(vertex: i, by: e)
+                if teleport { balloon.shiftPrevious(vertex: i, by: e) }
+            }
+            return
+        }
         PointAttachment.applyRigidResponse(error: e, at: p, to: balloon, asTeleport: teleport)
     }
 
     /// 在点`at`施加使该点位移为`error`的刚体位移场：Δp_i = δ + ω·perp(p_i - com)。`asTeleport`时不改变速度。
-    static func applyRigidResponse(error e: Vector2, at point: Vector2, to balloon: SoftBalloon, asTeleport: Bool = false) {
+    /// - Parameter spinAsTeleport: 转动分量当作搬运（同步移动子步起点，不进入速度回算）。抓住时用：
+    ///   抓取每子步都要把锚点拉回光标，这个修正带杠杆臂，转动分量会持续注入角动量，
+    ///   按住不放时气球会绕锚点慢慢转（按住加力2 s转过约0.6 rad、质心沿圆弧走出120 mm，本机实测；决策90）。
+    ///   平移分量仍然进速度，快速拖动后松手照样能把气球甩出去。
+    static func applyRigidResponse(error e: Vector2, at point: Vector2, to balloon: SoftBalloon,
+                                   asTeleport: Bool = false, spinAsTeleport: Bool = false) {
         let n = balloon.vertexCount
         var mass = 0.0
         var com = Vector2.zero
@@ -137,9 +152,14 @@ public struct PointAttachment: Equatable, Sendable {
         let delta = j * invM
         let omega = invI * r.cross(j)
         for i in 0..<n {
-            let d = delta + (balloon.positions[i] - com).perpendicular * omega
+            let spin = (balloon.positions[i] - com).perpendicular * omega
+            let d = delta + spin
             balloon.displace(vertex: i, by: d)
-            if asTeleport { balloon.shiftPrevious(vertex: i, by: d) }
+            if asTeleport {
+                balloon.shiftPrevious(vertex: i, by: d)
+            } else if spinAsTeleport {
+                balloon.shiftPrevious(vertex: i, by: spin)
+            }
         }
     }
 }

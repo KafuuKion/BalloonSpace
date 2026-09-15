@@ -11,6 +11,8 @@ var verbose = false
 var bigBoard = false
 var damp = -1.0
 var inflateState = "standard"
+var withGrab = false
+var bodyDamp = -1.0
 
 func pressRunMakeWorld() -> (PhysicsWorld, BalloonID, DisplayRegion) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: bigBoard ? 20 : 2.4, height: bigBoard ? 20 : 1.6))
@@ -21,6 +23,7 @@ func pressRunMakeWorld() -> (PhysicsWorld, BalloonID, DisplayRegion) {
     if quasiStatic { s.surfaceForceRampSeconds = 1.5 }
     if noFade { s.surfaceForceMaxSpeed = 3 }
     if damp >= 0 { s.surfaceForceDamping = damp }
+    if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
     if noDamp { s.surfaceForceDamping = 0 }
     if handMass >= 0 { s.surfaceForceHandMass = handMass }
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
@@ -71,7 +74,9 @@ func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .
     }
     let r0 = body.positions[probe].distance(to: body.centroid)
     let cm0 = body.centroid
-    var commands: [WorldCommand] = [.surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: false)]
+    var commands: [WorldCommand] = withGrab
+        ? [.grabBegin(id: id, worldPoint: point), .surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: false)]
+        : [.surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: false)]
     var depthSum = 0.0
     var samples = 0
     var worstLambda = 0.0
@@ -97,8 +102,21 @@ func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .
     let region = b.regions[0]
     let target = max(region.targetArea ?? region.standardArea, region.deflatedArea)
     _ = target
+    // 角速度（绕质量中心）：判断「这股力是否让气球自转」
+    var com = Vector2.zero, mTotal = 0.0
+    for i in 0..<b.vertexCount { com += b.positions[i] * b.masses[i]; mTotal += b.masses[i] }
+    com *= 1.0 / mTotal
+    let vc = b.centerVelocity
+    var angular = 0.0, inertia = 0.0
+    for i in 0..<b.vertexCount {
+        let r = b.positions[i] - com
+        let rel = b.velocities[i] - vc
+        angular += b.masses[i] * (r.x * rel.y - r.y * rel.x)
+        inertia += b.masses[i] * r.lengthSquared
+    }
+    let omega = inertia > 1e-12 ? angular / inertia : 0
     return (depthSum / Double(max(samples, 1)), b.centroid.distance(to: cm0),
-            region.area / region.standardArea, region.virialPressure, worstLambda)
+            region.area / region.standardArea, omega, worstLambda)
 }
 
 /// 无外力静置：看弯曲约束本身是否稳定。
@@ -595,7 +613,156 @@ func wallContactScenario() {
     }
 }
 
+/// 按住不动时的滑移诊断：逐帧打印抓取锚点误差、质心、受力面中心与内陷。
+func slipDiagnostics(newtons: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    s.surfaceForceNewtons = newtons
+    if damp >= 0 { s.surfaceForceDamping = damp }
+    if noDamp { s.surfaceForceDamping = 0 }
+    if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
+    if handMass >= 0 { s.surfaceForceHandMass = handMass }
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let body = world.body(of: id)!
+    let c0 = body.centroid
+    var best = -Double.infinity
+    for i in 0..<body.vertexCount { best = max(best, (body.positions[i] - c0).x) }
+    let point = c0 + Vector2(x: best - 0.005, y: 0)
+    var probe = 0, pd = Double.infinity
+    for i in 0..<body.vertexCount where body.positions[i].distance(to: point) < pd {
+        pd = body.positions[i].distance(to: point); probe = i
+    }
+    let r0 = body.positions[probe].distance(to: body.centroid)
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                    .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+    print("帧\t锚点误差x_mm\t锚点误差y_mm\t质心Δx_mm\t质心Δy_mm\t内陷_mm\t受力面中心Δx_mm")
+    let patch0 = world.surfaceForcePatchForDiagnostics()
+    var patchCenter0 = Vector2.zero
+    for _ in 0..<121 {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+    }
+    let patch = world.surfaceForcePatchForDiagnostics()
+    _ = patch0
+    if let mid = patch.dropFirst(patch.count / 2).first {
+        patchCenter0 = world.body(of: id)!.positions[mid.0]
+    }
+    for f in 0..<240 {
+        PhysicsWorld.debugAngularBudget = (f == 100)
+        if PhysicsWorld.debugAngularBudget { print("  -- 角动量收支（帧\(f + 121)）--") }
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        PhysicsWorld.debugAngularBudget = false
+        if f % 30 != 0 { continue }
+        let b = world.body(of: id)!
+        let g = world.grabDiagnostics()
+        let err = g.map { $0.anchor - $0.target } ?? .zero
+        let pc = patch.dropFirst(patch.count / 2).first.map { b.positions[$0.0] } ?? .zero
+        print(String(format: "%d\t%.3f\t%.3f\t%.2f\t%.2f\t%.2f\t%.2f", f + 121, err.x * 1000, err.y * 1000,
+                     (b.centroid.x - c0.x) * 1000, (b.centroid.y - c0.y) * 1000,
+                     (r0 - b.positions[probe].distance(to: b.centroid)) * 1000,
+                     (pc.x - patchCenter0.x) * 1000))
+    }
+}
+
+/// 按压中拖动的跟随质量（决策91）：抓住并按压，光标以恒定速度走一段，量气球跟了多远。
+/// 刚体阻尼压的是「相对抓取目标」的速度，因此提高它不该影响跟随；这个诊断就是守住这条。
+func dragFollowDiagnostics(newtons: Double, travel: Double, seconds: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    s.surfaceForceNewtons = newtons
+    if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
+    if handMass >= 0 { s.surfaceForceHandMass = handMass }
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let body = world.body(of: id)!
+    let c0 = body.centroid
+    var best = -Double.infinity
+    for i in 0..<body.vertexCount { best = max(best, (body.positions[i] - c0).x) }
+    var point = c0 + Vector2(x: best - 0.005, y: 0)
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                    .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+    // 先按住不动，等斜坡与内陷稳定
+    for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands); commands = [] }
+    let cStart = world.body(of: id)!.centroid
+    let frames = max(Int(seconds * 60), 1)
+    let stepY = travel / Double(frames)
+    print("帧\t光标走过_mm\t质心跟随_mm\t跟随率\t锚点误差_mm")
+    for f in 0..<frames {
+        point = point + Vector2(x: 0, y: stepY)
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                       commands: [.grabMove(worldPoint: point), .surfaceForceMove(worldPoint: point)])
+        if (f + 1) % max(frames / 6, 1) != 0 { continue }
+        let b = world.body(of: id)!
+        let moved = (b.centroid - cStart).y
+        let want = stepY * Double(f + 1)
+        let g = world.grabDiagnostics()
+        let err = g.map { ($0.anchor - $0.target).length } ?? 0
+        print(String(format: "%d\t%.1f\t%.1f\t%.3f\t%.2f", f + 1, want * 1000, moved * 1000,
+                     want != 0 ? moved / want : 0, err * 1000))
+    }
+}
+
+/// 公共参数解析。必须在任何模式分发之前调用：原先它排在各模式的`return`之后，
+/// 于是`--slip`等模式全部跑在默认设置上，参数扫描互相无差别（本机曾据此得出错误结论）。
+func parseCommonOptions() {
+    let argv = Array(CommandLine.arguments)
+    func num(_ key: String) -> Double? {
+        guard let k = argv.firstIndex(of: key), k + 1 < argv.count else { return nil }
+        return Double(argv[k + 1])
+    }
+    if let v = num("--scale") { PhysicsWorld.membraneBendingScale = v }
+    if let v = num("--iters") { PhysicsWorld.membraneIterations = Int(v) }
+    if let v = num("--relax") { PhysicsWorld.membraneRelax = v }
+    if let v = num("--transport") { PhysicsWorld.membraneTransport = v }
+    if let v = num("--cap") { PhysicsWorld.maxBendingCorrection = v }
+    if let v = num("--bodydamp") { bodyDamp = v }
+    if let v = num("--damp") { damp = v }
+    if let v = num("--hand") { handMass = v }
+    if let k = argv.firstIndex(of: "--state"), k + 1 < argv.count { inflateState = argv[k + 1] }
+    if let k = argv.firstIndex(of: "--strides"), k + 1 < argv.count {
+        SoftBalloon.bendingStrideOverride = argv[k + 1].split(separator: ",").compactMap { Int($0) }
+    }
+    if argv.contains("--quasi") { quasiStatic = true }
+    if argv.contains("--verbose") { verbose = true }
+    if argv.contains("--big") { bigBoard = true }
+    if argv.contains("--grab") { withGrab = true }
+    if argv.contains("--nofade") { noFade = true }
+    if argv.contains("--nodamp") { noDamp = true }
+    if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
+    if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
+}
+
 func runPressHarness() {
+    parseCommonOptions()
+    if CommandLine.arguments.contains("--dragfollow") {
+        let argv = CommandLine.arguments
+        let f = argv.firstIndex(of: "--dragfollow").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 7.5
+        dragFollowDiagnostics(newtons: f, travel: 0.3, seconds: 1.0)
+        return
+    }
+    if CommandLine.arguments.contains("--slip") {
+        let argv = CommandLine.arguments
+        let f = argv.firstIndex(of: "--slip").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 7.5
+        slipDiagnostics(newtons: f)
+        return
+    }
     if CommandLine.arguments.contains("--wall") {
         let argv = CommandLine.arguments
         if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
@@ -669,6 +836,8 @@ func runPressHarness() {
     if argv.contains("--quasi") { quasiStatic = true }
     if argv.contains("--verbose") { verbose = true }
     if argv.contains("--big") { bigBoard = true }
+    if argv.contains("--grab") { withGrab = true }
+    if let k = argv.firstIndex(of: "--bodydamp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { bodyDamp = v }
     if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
     if let k = argv.firstIndex(of: "--state"), k + 1 < argv.count { inflateState = argv[k + 1] }
     if let k = argv.firstIndex(of: "--damp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { damp = v }
@@ -693,7 +862,7 @@ func runPressHarness() {
         }
         return
     }
-    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp", "--state"])
+    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp", "--state", "--bodydamp"])
     var args: [String] = []
     var i = 1
     while i < argv.count {
@@ -703,10 +872,10 @@ func runPressHarness() {
     }
     let forces: [Double] = args.isEmpty ? [0.02, 0.08, 0.2, 1.0, 5.0, 20.0, 50.0] : args.compactMap { Double($0) }
     let pull = CommandLine.arguments.contains("--pull")
-    print("force_N\tindent_mm\tcm漂移_mm\t面积/标准\t内压_Pa\tmax_lambda")
+    print("force_N\tindent_mm\tcm漂移_mm\t面积/标准\t角速度_rad每s\tmax_lambda")
     for f in forces {
         let r = pressMeasure(newtons: f, mode: pull ? .pull : .press)
-        print(String(format: "%.4f\t%.2f\t%.2f\t%.4f\t%.0f\t%.3f",
+        print(String(format: "%.4f\t%.2f\t%.2f\t%.4f\t%.2f\t%.3f",
                      f, r.depth * 1000, r.drift * 1000, r.areaRatio, r.maxSpeed, r.maxLambda))
     }
 }

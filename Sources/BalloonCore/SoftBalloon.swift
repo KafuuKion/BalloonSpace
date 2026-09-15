@@ -271,6 +271,36 @@ public final class SoftBalloon {
         self.bendingThroatDistance = dist
     }
 
+    /// 扣掉一组顶点位移里的刚体分量（质量加权的整体平移与绕质心的转动）。
+    /// 膜约束只该改变形状：不扣转动时，持续偏心的形变会逐子步注入角动量，按压20 N时气球7转每秒地自旋（本机实测45 rad/s）。
+    /// 设计5.5原本就写明形状匹配「角动量不作修正、靠阻尼」，膜变硬之后这笔账必须还（决策88）。
+    func removeRigidComponent(_ delta: inout [Vector2]) {
+        var mTotal = 0.0
+        var com = Vector2.zero
+        for i in 0..<vertexCount {
+            mTotal += masses[i]
+            com += positions[i] * masses[i]
+        }
+        guard mTotal > 1e-12 else { return }
+        com *= 1.0 / mTotal
+        var linear = Vector2.zero
+        for i in 0..<vertexCount { linear += delta[i] * masses[i] }
+        linear *= 1.0 / mTotal
+        var torque = 0.0
+        var inertia = 0.0
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            let d = delta[i] - linear
+            torque += masses[i] * (r.x * d.y - r.y * d.x)
+            inertia += masses[i] * r.lengthSquared
+        }
+        let omega = inertia > 1e-12 ? torque / inertia : 0
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            delta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
+        }
+    }
+
     /// 死区：|c| ≤ band时为0，超出部分线性。
     @inline(__always)
     func deadBand(_ c: Double, _ band: Double) -> Double {
@@ -505,6 +535,24 @@ public final class SoftBalloon {
     @inline(__always)
     func tension(_ lambda: Double, options: SolverOptions) -> Double {
         law.tension(lambda) * options.tensionScale
+    }
+
+    /// 绕质量中心的角动量（由子步内的隐含速度(x - x_prev)/dt算，用于逐阶段核对角动量收支）。
+    public func angularMomentum(dt: Double) -> Double {
+        var mSum = 0.0, com = Vector2.zero
+        for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i] }
+        guard mSum > 1e-12, dt > 0 else { return 0 }
+        com *= 1.0 / mSum
+        var p = Vector2.zero
+        for i in 0..<vertexCount { p += (positions[i] - previousPositions[i]) * (masses[i] / dt) }
+        let vc = p * (1.0 / mSum)
+        var L = 0.0
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            let v = (positions[i] - previousPositions[i]) * (1.0 / dt) - vc
+            L += masses[i] * (r.x * v.y - r.y * v.x)
+        }
+        return L
     }
 
     // MARK: - 状态设置
@@ -998,6 +1046,7 @@ public final class SoftBalloon {
                     }
                 }
                 if !moved { continue }
+                removeRigidComponent(&bendingDelta)
                 // 同一跨度内Jacobi累加后一次施加，并按每个顶点参与的约束数欠松弛：逐个施加（Gauss-Seidel）时，
                 // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
                 // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
@@ -1206,31 +1255,7 @@ public final class SoftBalloon {
                 if mag > cap { membraneDelta[i] *= cap / mag }
             }
         }
-        // 刚体分量清零：刚度矩阵的零空间正是整体平移与转动，那里只有惯性项m/dt²撑着（比约束刚度小三个量级），
-        // 残差里任何净力矩都会被放大成一次整体转动（本机实测按压时边λ到51、面积变负）。
-        // 形变才是这个子系统该解的东西，刚体运动由外力与接触负责。
-        var mTotal = 0.0
-        var com = Vector2.zero
-        for i in 0..<vertexCount { mTotal += masses[i]; com += positions[i] * masses[i] }
-        if mTotal > 1e-12 {
-            com *= 1.0 / mTotal
-            var linear = Vector2.zero
-            for i in 0..<vertexCount { linear += membraneDelta[i] * masses[i] }
-            linear *= 1.0 / mTotal
-            var torque = 0.0
-            var inertia = 0.0
-            for i in 0..<vertexCount {
-                let r = positions[i] - com
-                let d = membraneDelta[i] - linear
-                torque += masses[i] * (r.x * d.y - r.y * d.x)
-                inertia += masses[i] * r.lengthSquared
-            }
-            let omega = inertia > 1e-12 ? torque / inertia : 0
-            for i in 0..<vertexCount {
-                let r = positions[i] - com
-                membraneDelta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
-            }
-        }
+        removeRigidComponent(&membraneDelta)
         let transport = options.membraneTransport
         // 欠松弛：一步走满牛顿步在瞬态会过冲成折叠（凹坑边缘交错成锯齿、边长到目标的1.6倍并卡住，本机实测）。
         // 定点x* = F/k与松弛系数无关，只影响收敛速度，因此不损失刚度。
@@ -1442,6 +1467,13 @@ public final class SoftBalloon {
             mTotal += masses[i]
         }
         if mTotal <= 0 { return }
+        if options.removeShapeMatchingSpin {
+            // 连转动分量一起扣（决策88）：只扣平移时，持续偏心的形变会逐子步注入角动量，按压时气球自旋。
+            // 扣完要对全部顶点施加：刚体分量会让原本没有目标的顶点也带上位移，只给有目标的顶点施加就等于没扣干净。
+            removeRigidComponent(&disp)
+            for i in 0..<vertexCount { positions[i] += disp[i] }
+            return
+        }
         let shift = momentum * (1.0 / mTotal)
         for i in 0..<vertexCount where goalCount[i] > 0 {
             positions[i] += disp[i] - shift

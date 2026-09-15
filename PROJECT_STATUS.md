@@ -88,6 +88,14 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 2. 辅助功能授权：先交付bundle id与签名都是最终形态的占位`build/BalloonSpace.app`，需求方授权后再用真正的构建覆盖；打包脚本的designated requirement按identifier匹配，重建不会让授权失效。需求方2026-09-15确认已授权并生效。
 3. 状态栏图标问题结案（决策83）：需求方观测到正式构建的状态栏图标正常显示，此前Spike A三轮未解是测试方式所致（跑的是未打包的裸可执行文件），不是代码缺陷。
 
+## 本次产出（2026-09-15，第二十次更新：P4交互与按住滑移结案）
+
+1. P4交互与右键菜单落地：`BalloonCore/HitTest.swift`（按轮廓与孔环命中、层级顺序、矩形选框）、`BalloonSpace/InputRouter.swift`（左键一律抓住、修饰键即时改按压与拉扯与力度、右键抓住并开菜单、框选）、`BalloonSpace/ContextMenuController.swift`（需求4.1.3逐项，含「新增气球」的数量与颜色暂存）。交互修饰键按决策76、84、86，可在P5设置里改。
+2. **「按住时缓慢滑移」结案（决策91，Q45）**：真因是刚体阻尼的力按扣掉「手的有效质量」的质量分布、积分却用含手的质量，而手的质量是气球的十倍且全压在受力面上，于是阻尼刹住轻的球身、放过重的受力面，凭空造出绕受力面的转动。定位办法是在子步内逐阶段核对角动量收支，各阶段ΔL净值只有+1.8e-10，排除了「某个约束在拧气球」。改为刚体模态与力的分布都用积分实际用的质量，并把阻尼改成指数形式（对任意系数稳定），`surfaceForceBodyDamping`默认由12提到300。按住4 s的质心位移由117 mm降到9 mm（屏幕上约1 mm），拖动跟随率同时由0.872升到0.988。
+3. 决策89（刚体坐标系锚点）在真因修好后重新验证为反效果（位移由9 mm涨到75 mm、关阻尼时发散），已记录并移除相关死代码（`SoftAnchor.rigidOffset`、`makeRigid`、`SoftBalloon.rigidFrame()`）。决策90（抓住只做整体平移、限幅刚体中性）补记入指引4.1。
+4. 修掉诊断工具的一处错误：`press_main.swift`里`--slip`等模式的分发排在公共参数解析之前，这些模式一直跑在默认设置上，参数扫描互相无差别，据此得出过错误结论。参数解析已提到所有模式分发之前（`parseCommonOptions`），并新增`--dragfollow`守住「按压中拖动的跟随率」。
+5. 验证：`swift test --disable-sandbox`79项全通过；参考对照A到E与上一版逐位一致（仅耗时不同），`data/tests/p1-reference-comparison.md`失败0项。
+
 ## 测试记录
 
 - 2026-09-15 19:55 `swift test --disable-sandbox`：72项通过，206 s（新增`RenderMeshTests`3项；Metal渲染管线与资产接入）；`compare_reference.py`68项通过，参考输出除耗时字段外与上一版逐位相同；`.app`烟雾测试6 s存活；GPU耗时20只0.350 ms。

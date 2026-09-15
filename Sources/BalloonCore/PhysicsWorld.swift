@@ -71,6 +71,11 @@ public final class PhysicsWorld {
     private var grab: PointAttachment?
     /// 按压/拉扯球皮的当前状态（决策76）。
     private var surfaceForce: SurfaceForceState?
+    /// 抓取目标的速度（米每秒，按帧差分）：按住期间的平移阻尼相对它，光标不动才算「按住」。
+    private var grabTargetVelocity: Vector2 = .zero
+    private var lastGrabTarget: Vector2?
+    /// 上一帧的模拟时长（秒），给抓取目标速度做差分用。
+    private var lastFrameDuration: Double = 1.0 / 60.0
 
     struct SurfaceForceState {
         var balloonID: BalloonID
@@ -172,14 +177,24 @@ public final class PhysicsWorld {
         case let .surfaceForceMove(point):
             surfaceForce?.worldPoint = point
             surfaceForce?.patch = []
+        case let .surfaceForceSet(mode, boosted):
+            // 只换方向与力度：受力面、斜坡进度、参考半径都保留（决策85）
+            surfaceForce?.mode = mode
+            surfaceForce?.boosted = boosted
         case .surfaceForceEnd:
             if let state = surfaceForce, let b = instance(state.balloonID) { b.body.extraVertexMass = [] }
             surfaceForce = nil
         case let .grabBegin(id, point):
             if let b = instance(id) {
                 grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+                grabTargetVelocity = .zero
+                lastGrabTarget = point
             }
         case let .grabMove(point):
+            if let last = lastGrabTarget, lastFrameDuration > 0 {
+                grabTargetVelocity = (point - last) * (1.0 / lastFrameDuration)
+            }
+            lastGrabTarget = point
             grab?.target = point
         case .grabEnd:
             grab = nil
@@ -379,19 +394,52 @@ public final class PhysicsWorld {
         guard let state = surfaceForce, let b = instance(state.balloonID), let normal = state.normal else { return }
         let body = b.body
         let vMax = max(settings.surfaceForceMaxSpeed, 1e-3)
-        var removed = 0.0
+        // 限幅只作用于「相对整只气球刚体运动」的那部分速度：直接按世界速度限幅并把动量摊回去，
+        // 会连角动量一起改，按压时气球会被这股重分配持续拧转（本机实测20 N下自旋到23 rad/s，决策88）。
+        var mTotal = 0.0
+        var com = Vector2.zero
+        for i in 0..<body.vertexCount { mTotal += body.masses[i]; com += body.positions[i] * body.masses[i] }
+        guard mTotal > 1e-12 else { return }
+        com *= 1.0 / mTotal
+        let vc = body.centerVelocity
+        var angular = 0.0, inertia = 0.0
+        for i in 0..<body.vertexCount {
+            let r = body.positions[i] - com
+            let rel = body.velocities[i] - vc
+            angular += body.masses[i] * (r.x * rel.y - r.y * rel.x)
+            inertia += body.masses[i] * r.lengthSquared
+        }
+        let omega = inertia > 1e-12 ? angular / inertia : 0
+        var removedLinear = Vector2.zero
+        var removedAngular = 0.0
         for (i, _) in state.patch {
-            let v = body.velocities[i].dot(normal)
+            let r = body.positions[i] - com
+            let rigid = vc + Vector2(x: -r.y, y: r.x) * omega
+            let rel = body.velocities[i] - rigid
+            let v = rel.dot(normal)
             if v > vMax {
-                body.setVertex(i, velocity: body.velocities[i] - normal * (v - vMax))
-                removed += (v - vMax) * body.masses[i]
+                let cut = normal * (v - vMax)
+                body.setVertex(i, velocity: body.velocities[i] - cut)
+                removedLinear += cut * body.masses[i]
+                removedAngular += body.masses[i] * (r.x * cut.y - r.y * cut.x)
             }
         }
-        // 多出的动量按质量还给整只气球：直接丢掉等于每子步给气球一股反向净冲量（实测按压时质心被顶到2.2 m/s）
-        let mTotal = body.totalMass
-        guard removed != 0, mTotal > 0 else { return }
-        let back = normal * (removed / mTotal)
-        for i in 0..<body.vertexCount { body.setVertex(i, velocity: body.velocities[i] + back) }
+        // 把限幅扣掉的刚体动量补回去：限幅只该压住受力面相对气球的推进速度，不该顺手改变整只气球的平移与自转
+        // （受力面有杠杆臂，不补的话按住不放时气球会被持续拧转，本机实测绕锚点4 s转出0.6 rad；决策90）。
+        if removedLinear != .zero || removedAngular != 0 {
+            let dv = removedLinear * (1.0 / mTotal)
+            let dOmega = inertia > 1e-12 ? removedAngular / inertia : 0
+            for i in 0..<body.vertexCount {
+                let r = body.positions[i] - com
+                body.setVertex(i, velocity: body.velocities[i] + dv + Vector2(x: -r.y, y: r.x) * dOmega)
+            }
+        }
+    }
+
+    /// 诊断用：抓取锚点的当前位置与目标。
+    func grabDiagnostics() -> (anchor: Vector2, target: Vector2, balloon: BalloonID)? {
+        guard let g = grab, let b = instance(g.balloonID) else { return nil }
+        return (g.anchor.position(in: b.body), g.target, g.balloonID)
     }
 
     /// 诊断用：当前受力面（顶点与权重）。
@@ -446,9 +494,12 @@ public final class PhysicsWorld {
         guard total > 0, wAll > 0 else { return }
         var applied = [Vector2](repeating: .zero, count: n)
         let damping = max(settings.surfaceForceDamping, 0)
+        // 局部阻尼相对气球自身的速度，不相对世界：按世界速度阻尼时，受力面等于被钉在屏幕上，
+        // 按住不放同时拖动气球（需求方2026-09-15）会被这股阻尼刹住（实测光标走300 mm、气球只跟了80 mm）。
+        let frameVelocity = body.centerVelocity
         for (i, w) in state.patch {
             applied[i] += normal * (total * w / wAll)
-            if damping > 0 { applied[i] -= body.velocities[i] * (damping * body.masses[i] * w) }
+            if damping > 0 { applied[i] -= (body.velocities[i] - frameVelocity) * (damping * body.masses[i] * w) }
         }
         // 自平衡：净力按质量分摊扣回，净力矩按转动惯量分摊扣回。分摊用气球自身的质量分布（扣掉手的附加质量），
         // 否则手的质量占大头时反作用力几乎全部落回受力面，等于没施力。
@@ -486,6 +537,40 @@ public final class PhysicsWorld {
             var residual = Vector2.zero
             for f in applied { residual += f }
             for i in 0..<n { applied[i] -= residual * (bodyMass(i) / mTotal) }
+        }
+        // 刚体阻尼（决策87、91）：按住期间把整只气球的平移与自转也压住，等价于「手按着球」。只动刚体模态，不碰形变。
+        // 刚体模态与力的分布都必须用积分实际用的质量（含手的附加质量），不能用扣掉手的`bodyMass`：
+        // 手的附加质量是气球本身的十倍且全压在受力面上，按`bodyMass`分布时同一个「刚体」阻尼场在受力面上
+        // 只产生十一分之一的减速度，等于刹住轻的球身、放过重的受力面，凭空造出绕受力面的转动
+        // （本机实测按住不放时质心4 s绕锚点走出180 mm，关掉这项阻尼反而不滑；决策91）。
+        let bodyDamping = max(settings.surfaceForceBodyDamping, 0)
+        if bodyDamping > 0 {
+            var mAll = 0.0
+            var comAll = Vector2.zero
+            for i in 0..<n { mAll += body.masses[i]; comAll += body.positions[i] * body.masses[i] }
+            guard mAll > 1e-12 else { return }
+            comAll *= 1.0 / mAll
+            let vc = body.centerVelocity
+            var angular = 0.0, inertiaAll = 0.0
+            for i in 0..<n {
+                let r = body.positions[i] - comAll
+                let rel = body.velocities[i] - vc
+                angular += body.masses[i] * (r.x * rel.y - r.y * rel.x)
+                inertiaAll += body.masses[i] * r.lengthSquared
+            }
+            let omega = inertiaAll > 1e-12 ? angular / inertiaAll : 0
+            // 自转直接压住；平移压的是「相对抓取目标的速度」：光标不动时等于按住气球，光标移动时不妨碍跟随。
+            // 全压平移会把拖动一起刹掉（实测光标走300 mm、气球只跟了66 mm）；完全不压则抓取锚点随凹陷沉进球皮、
+            // 抓取每子步把气球往外拽，2 s内滑出150 mm（本机实测）。
+            let reference = grab?.balloonID == state.balloonID ? grabTargetVelocity : .zero
+            let slip = vc - reference
+            // 指数形式：显式的`D·dt`在D较大时会过冲发散（实测bodydamp 600时气球乱甩），这里等价于每子步
+            // 保留exp(-D·dt)，对任意D都稳定，小D时与原来的线性阻尼一致。
+            let rate = (1.0 - exp(-bodyDamping * dt)) / dt
+            for i in 0..<n {
+                let r = body.positions[i] - comAll
+                applied[i] -= (Vector2(x: -r.y, y: r.x) * omega + slip) * (rate * body.masses[i])
+            }
         }
         for i in 0..<n { body.externalForces[i] += applied[i] }
     }
@@ -684,6 +769,10 @@ public final class PhysicsWorld {
     static var membraneBendingScale: Double = 1.0
     static var maxBendingCorrection: Double = 0.03
     static var membraneSolver: SolverOptions.MembraneSolver = .iterative
+    /// 诊断开关：关掉阻力（只用于定位角动量来源）。
+    static var diagnosticsDisableDrag = false
+    /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
+    static var debugAngularBudget = false
     static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
     static var membraneFullQualityCount: Int = 24
@@ -705,6 +794,7 @@ public final class PhysicsWorld {
             o.tensionScale = SoftnessMapping.tensionScale(s)
         }
         o.velocityRetentionPerSecond = 0.4
+        if PhysicsWorld.diagnosticsDisableDrag { o.dragEnabled = false }
         o.maxAreaCorrection = PhysicsWorld.maxAreaCorrectionPerSubstep
         // 膜张力弯曲约束（决策79）：产品路径按物理量级开启；参考试验与资产管线保持v1.3口径（默认0）
         o.membraneBendingScale = PhysicsWorld.membraneBendingScale
@@ -717,6 +807,7 @@ public final class PhysicsWorld {
             : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 1) : 1)
         o.membraneIterations = iterations
         o.membraneSolver = PhysicsWorld.membraneSolver
+        o.removeShapeMatchingSpin = true
         o.membraneRelax = PhysicsWorld.membraneRelax
         o.membraneTransport = PhysicsWorld.membraneTransport
         return o
@@ -860,9 +951,20 @@ public final class PhysicsWorld {
         }
 
         applySurfaceForce(dt: dt)
+        // 角动量逐阶段收支（诊断用，决策91）：定位「哪个阶段在往气球里注入转动」。
+        // 默认关闭，只在`press_main.swift`一类的诊断程序里打开。
+        var debugL = 0.0
+        if PhysicsWorld.debugAngularBudget, let b = balloons.first { debugL = b.body.angularMomentum(dt: dt) }
+        @inline(__always) func noteAngular(_ stage: String) {
+            guard PhysicsWorld.debugAngularBudget, let b = balloons.first else { return }
+            let now = b.body.angularMomentum(dt: dt)
+            print(String(format: "      %@ ΔL=%+.3e", stage, now - debugL))
+            debugL = now
+        }
 
         // 2. 预测与积分
         for b in balloons { b.body.beginSubstep(dt: dt, env: env, options: opts) }
+        noteAngular("预测+膜")
 
         // 3. 拖动：整体平移使锚点跟随光标（框架速度 = 光标速度），单子步不超过10 m/s·dt
         if let d = drag, let b = instance(d.id) {
@@ -932,7 +1034,9 @@ public final class PhysicsWorld {
         }
 
         // 5. 腔面积 → 逐边 → 形状匹配
+        noteAngular("接触")
         for b in balloons { b.body.projectInternalConstraints(dt: dt, env: env, options: opts) }
+        noteAngular("面积+边+形状")
 
         // 6. 附着：抓取、贴住、橡皮筋、打结、共享气嘴粒子
         if let g = grab, let b = instance(g.balloonID) { g.project(balloon: b.body, dt: dt) }
@@ -957,6 +1061,7 @@ public final class PhysicsWorld {
         for node in sharedNodes { node.project(balloons: byID, dt: dt) }
 
         // 7. 速度回算与阻尼
+        noteAngular("附着")
         for b in balloons { b.body.endSubstep(dt: dt, options: opts) }
         clampSurfaceForceSpeed()
 
@@ -1182,6 +1287,7 @@ public final class PhysicsWorld {
             out.append(BalloonSnapshot(
                 id: b.id, shape: b.shape, color: b.color, layer: b.layer,
                 vertices: body.positions.map { SIMD2(Float($0.x), Float($0.y)) },
+                loopSizes: body.loopRanges.map { $0.count },
                 lambdaPerVertex: lams.map { Float($0) },
                 regionShape: body.regions.map { Float($0.shapeParameter(law: law)) },
                 nozzle: nozzleSnap,

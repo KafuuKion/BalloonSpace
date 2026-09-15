@@ -39,8 +39,10 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var shape: BalloonShape
     public var color: BalloonColor
     public var layer: BalloonLayer
-    /// 外环顶点（逆时针）。
+    /// 外环顶点（逆时针）。带孔形状的孔环顶点接在后面，分段见`loopSizes`。
     public var vertices: [SIMD2<Float>]
+    /// 各环的顶点数（外环在前，孔环在后；单环形状为[顶点数]）。命中测试要用它把孔挖掉（10.1 v1.2）。
+    public var loopSizes: [Int]
     /// 逐顶点拉伸比（喉道两侧各3个顶点线性插值，已做λ_max截断）。
     public var lambdaPerVertex: [Float]
     /// 各区域形态参数s_key∈[-1,1]（-1未充气、0标准、1极限）。

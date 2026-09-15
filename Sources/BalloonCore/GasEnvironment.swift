@@ -76,6 +76,9 @@ public struct SolverOptions: Equatable, Sendable {
     public var membraneRelax: Double = 0.3
     /// 修正中当作搬运（同步移动子步起点、不进入速度回算）的比例，相当于给膜的形变模态加阻尼。
     public var membraneTransport: Double = 0.25
+    /// 形状匹配也扣掉转动分量（决策88）：设计5.5只扣了平移，转动「靠阻尼」。膜变硬、力度到物理量级之后，
+    /// 持续偏心的形变会逐子步注入角动量，按压时气球会自旋。默认false保持参考试验逐位不变，世界设true。
+    public var removeShapeMatchingSpin: Bool = false
     /// 交界死区，相对目标跨度长度：气嘴与喉道交界附近关键形态与平衡形态有毫米级差异，容忍这个比例内的偏差。
     public var membraneDeadBand: Double = 0.25
 
