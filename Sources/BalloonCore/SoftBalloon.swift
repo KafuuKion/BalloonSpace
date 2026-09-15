@@ -89,7 +89,9 @@ public final class SoftBalloon {
     /// 未拉伸边长L0_e，m。
     public private(set) var restEdgeLengths: [Double]
     /// 每顶点乳胶质量，kg。
-    public let latexMassPerVertex: [Double]
+    public private(set) var latexMassPerVertex: [Double]
+    /// 乳胶总质量，kg（重算L0时按边长重新分配）。
+    public let latexMass: Double
     /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
@@ -192,6 +194,7 @@ public final class SoftBalloon {
             latexMasses[i] = latexMass * (prevL + l0[i]) / (2.0 * totalL0)
         }
         self.latexMassPerVertex = latexMasses
+        self.latexMass = latexMass
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -209,6 +212,21 @@ public final class SoftBalloon {
         for region in regions {
             region.area = PolygonMath.signedArea(of: positions, indices: region.vertexIDs)
         }
+    }
+
+    /// 改某区域的预拉伸比并同步其膜边L0、周长ℓ0与乳胶质量分布（当前位置视为标准形态；只在构造后、首次子步前调用）。
+    public func resetLambdaStd(regionIndex: Int, lambda: Double) {
+        let region = regions[regionIndex]
+        region.resetLambdaStd(lambda)
+        var l0 = restEdgeLengths
+        for e in region.edgeIDs { l0[e] = positions[e].distance(to: positions[nextVertex[e]]) / lambda }
+        region.perimeter0 = region.edgeIDs.reduce(0.0) { $0 + l0[$1] }
+        restEdgeLengths = l0
+        let totalL0 = l0.reduce(0.0, +)
+        var latexMasses = [Double](repeating: 0, count: vertexCount)
+        for i in 0..<vertexCount { latexMasses[i] = latexMass * (l0[prevVertex[i]] + l0[i]) / (2.0 * totalL0) }
+        latexMassPerVertex = latexMasses
+        masses = latexMasses
     }
 
     /// 面积与膜周长一起刷新。构造后各区域perimeter为0，首次子步前的平衡压力读数会把膜张力项当作0（A_eq退化为自由面积、压差≈0）；

@@ -1177,12 +1177,12 @@ public final class GasNetwork {
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]
-            if noz.autoThickness {
-                // 自动定厚：气嘴在所连腔标准压差下恰为λ_std
-                noz.thicknessScale = 1.0
-                let unit = noz.membranePressure(atLambda: noz.lambdaStd, law: law)
+            if noz.derivesLambdaStdFromThickness {
+                // 气嘴按厚度反推λ_std：所连腔标准压差下的平衡拉伸比（膜长取当前几何的膜边长之和）
                 let pStd = chamber.membranePressure(atLambda: chamber.lambdaStd, law: law)
-                if unit > 0 && pStd > 0 { noz.thicknessScale = pStd / unit }
+                let membrane = balloon.regionPerimeter(noz)
+                let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
+                if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
             }
         }
         let regions = balloon.regions
@@ -2483,7 +2483,12 @@ public enum MeshInstantiation {
         for th in throats {
             let a = PolygonMath.signedArea(of: positions, indices: th.vertexIDs)
             let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
-            if let t = th.thicknessScale { region.thicknessScale = t } else if th.isNozzle { region.autoThickness = true }
+            if th.isNozzle {
+                region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
+                region.derivesLambdaStdFromThickness = true
+            } else if let t = th.thicknessScale {
+                region.thicknessScale = t
+            }
             regions.append(region)
             if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
                 nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
@@ -2508,16 +2513,26 @@ public enum MeshInstantiation {
     }
 
     /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
+    /// 气嘴默认厚度因子（真实气球的颈是厚橡胶）：标准压差下λ≈1.01，极限37 kPa下约1.15，颈几乎不随充气变化。美术可用覆盖`thicknessByRegion.nozzle`调。
+    public static let nozzleThicknessDefault = 4.0
+
+    /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
-                                   initialSpecies: GasSpecies = .air) -> (SoftBalloon, GasNetwork) {
+                                   initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0) -> (SoftBalloon, GasNetwork) {
+        let s = sizeScale.isFinite && sizeScale > 0 ? sizeScale : 1.0
+        let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
+        let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
+        let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: asset.keyframes.standard)
+                                            positions: standard)
         let loops = asset.loops.map { $0.count }
-        let balloon = SoftBalloon(positions: asset.keyframes.standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
         var tables: [[Double]] = []
-        for r in balloon.regions { tables.append(asset.areaTables.first { $0.regionName == r.name }?.values ?? []) }
-        balloon.keyframeSet = KeyframeSet(deflated: asset.keyframes.deflated, standard: asset.keyframes.standard,
-                                          max: asset.keyframes.max, areaTables: tables)
+        for r in balloon.regions {
+            let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
+            tables.append(s == 1.0 ? values : values.map { $0 * s * s })
+        }
+        balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
         let gas = GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: 1.0)
         return (balloon, gas)
     }
@@ -2791,6 +2806,13 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var balloonFriction: Double { SoftnessMapping.frictionCoefficient(balloonFrictionSlider) }
     /// 窗口摩擦系数μ。
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
+
+    /// 按形状的尺寸倍率（Q41，需求方2026-09-15确认）：键为`BalloonShape.rawValue`，缺省1.0；限制在0.25到4。出生时作用于资产三帧与面积表。
+    public var shapeSizeScale: [String: Double] = [:]
+    public func sizeScale(for shape: String) -> Double {
+        let s = shapeSizeScale[shape] ?? 1.0
+        return s.isFinite ? min(max(s, 0.25), 4.0) : 1.0
+    }
     /// 退避挤压门限q_th = 滑块/100；滑块100永不退避（返回无限大）。
     public var squeezeThreshold: Double {
         maxSqueezeSlider >= 100 ? Double.infinity : max(0.0, maxSqueezeSlider) / 100.0
@@ -3056,7 +3078,8 @@ public final class PhysicsWorld {
         if let asset = meshes[shape] {
             // 资产几何：区域、簇、气嘴与三帧形态由`MeshInstantiation`建立
             (soft, gas) = MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
-                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas)
+                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas,
+                                                        sizeScale: settings.sizeScale(for: shape.rawValue))
             for r in soft.regions where r.isThroat {
                 r.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
                 if let nz = soft.nozzle, soft.regions[nz.regionIndex] === r {
@@ -3065,7 +3088,7 @@ public final class PhysicsWorld {
             }
         } else {
             let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
-                                                         radius: PhysicsWorld.roundStandardRadius)
+                                                         radius: PhysicsWorld.roundStandardRadius * settings.sizeScale(for: shape.rawValue))
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
@@ -3078,7 +3101,8 @@ public final class PhysicsWorld {
             body.clusterIDs = geometry.bodyIDs
             nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
             nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
-            nozzle.autoThickness = true
+            nozzle.thicknessScale = MeshInstantiation.nozzleThicknessDefault
+            nozzle.derivesLambdaStdFromThickness = true
             let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
@@ -4285,9 +4309,10 @@ public final class Region {
     /// 球皮厚度因子（需求方口径：形状复杂的气球在薄弱处或需稳定处加厚）。乘在本区域膜张力上：腔的一维平衡、
     /// 喉道的压差到λ反推、n_std与n_max的自洽定义都按加厚后的张力算。默认1.0（乘1.0逐位不变，参考试验不受影响）。
     public var thicknessScale: Double = 1.0
-    /// 为true时由GasNetwork构造时自动定厚：气嘴在所连腔的标准压差下恰好处于λ_std（资产画出的标准气嘴几何即平衡态；
-    /// 否则细颈气嘴k0 = ℓ0/A_defl很大，几kPa只能撑到λ≈1.03，标准形态一开始就缩，极限形态面积表在标准处回落）。
-    public var autoThickness: Bool = false
+    /// 为true时由GasNetwork构造时按厚度反推λ_std：气嘴在所连腔的标准压差下的平衡拉伸比就是它的λ_std
+    /// （资产画出的气嘴几何即标准形态；未充气 = 标准/λ_std；极限时按同一厚度只鼓起一点）。原先固定λ_std = 1.15再反推厚度
+    /// 会得到0.3倍的薄气嘴，极限气压37 kPa下反推λ落到高分支，气嘴鼓成比主体颈部还宽的六边形（round极限预览未过审）。
+    public var derivesLambdaStdFromThickness: Bool = false
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
     public let vertexIDs: [Int]
     /// 属于本区域的膜边（以起点顶点编号表示），在`SoftBalloon`初始化时填充。
@@ -4295,15 +4320,15 @@ public final class Region {
     /// 形状匹配簇：腔 = 自身顶点 + 相邻喉道区全部顶点；喉道区 = 自身。
     public var clusterIDs: [Int]
     /// 未充气形态面积，m²。
-    public let deflatedArea: Double
+    public internal(set) var deflatedArea: Double
     /// 标准形态面积，m²。
     public let standardArea: Double
     /// 标准状态等效体积，m³。
     public let standardVolume: Double
     /// 体积映射系数c'：V = c'(A - A_defl)^(3/2)。
-    public let volumeCoefficient: Double
+    public internal(set) var volumeCoefficient: Double
     /// 预拉伸比λ_std（该区域标准形态相对未充气形态）。
-    public let lambdaStd: Double
+    public internal(set) var lambdaStd: Double
 
     // ---- 运行时状态 ----
     /// 气体总摩尔数（喉道区恒为0）。物种向量由`GasNetwork`记账并同步到这里。
@@ -4352,6 +4377,26 @@ public final class Region {
         self.lambdaStd = lambdaStd
         self.moles = moles
         self.area = standardArea
+    }
+
+    /// 改预拉伸比（A_defl与体积系数随之重算；`SoftBalloon.resetLambdaStd`负责同步膜边L0）。
+    func resetLambdaStd(_ lambda: Double) {
+        lambdaStd = lambda
+        deflatedArea = standardArea / (lambda * lambda)
+        volumeCoefficient = standardVolume / pow(standardArea - deflatedArea, 1.5)
+    }
+
+    /// 在压差dp下、标准形态膜长为ℓ_std时的平衡拉伸比：T(λ)·k_t = dp·A_std/ℓ_std（与未充气几何无关，二分求解）。
+    public func lambdaAtStandardPressure(_ dp: Double, membraneLengthStd: Double, law: LatexLaw) -> Double {
+        guard dp > 0, membraneLengthStd > 0, thicknessScale > 0 else { return 1.0 }
+        let target = dp * standardArea / (membraneLengthStd * thicknessScale)
+        var lo = 1.0, hi = law.lambdaMax * 0.98
+        if law.tension(hi) <= target { return hi }
+        for _ in 0..<48 {
+            let mid = 0.5 * (lo + hi)
+            if law.tension(mid) < target { lo = mid } else { hi = mid }
+        }
+        return 0.5 * (lo + hi)
     }
 
     /// 由标准面积与预拉伸比构造（A_defl = A_std/λ_std²）。
@@ -4909,7 +4954,9 @@ public final class SoftBalloon {
     /// 未拉伸边长L0_e，m。
     public private(set) var restEdgeLengths: [Double]
     /// 每顶点乳胶质量，kg。
-    public let latexMassPerVertex: [Double]
+    public private(set) var latexMassPerVertex: [Double]
+    /// 乳胶总质量，kg（重算L0时按边长重新分配）。
+    public let latexMass: Double
     /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
@@ -5012,6 +5059,7 @@ public final class SoftBalloon {
             latexMasses[i] = latexMass * (prevL + l0[i]) / (2.0 * totalL0)
         }
         self.latexMassPerVertex = latexMasses
+        self.latexMass = latexMass
         self.masses = latexMasses
 
         var restAreas: [Double] = []
@@ -5029,6 +5077,21 @@ public final class SoftBalloon {
         for region in regions {
             region.area = PolygonMath.signedArea(of: positions, indices: region.vertexIDs)
         }
+    }
+
+    /// 改某区域的预拉伸比并同步其膜边L0、周长ℓ0与乳胶质量分布（当前位置视为标准形态；只在构造后、首次子步前调用）。
+    public func resetLambdaStd(regionIndex: Int, lambda: Double) {
+        let region = regions[regionIndex]
+        region.resetLambdaStd(lambda)
+        var l0 = restEdgeLengths
+        for e in region.edgeIDs { l0[e] = positions[e].distance(to: positions[nextVertex[e]]) / lambda }
+        region.perimeter0 = region.edgeIDs.reduce(0.0) { $0 + l0[$1] }
+        restEdgeLengths = l0
+        let totalL0 = l0.reduce(0.0, +)
+        var latexMasses = [Double](repeating: 0, count: vertexCount)
+        for i in 0..<vertexCount { latexMasses[i] = latexMass * (l0[prevVertex[i]] + l0[i]) / (2.0 * totalL0) }
+        latexMassPerVertex = latexMasses
+        masses = latexMasses
     }
 
     /// 面积与膜周长一起刷新。构造后各区域perimeter为0，首次子步前的平衡压力读数会把膜张力项当作0（A_eq退化为自由面积、压差≈0）；

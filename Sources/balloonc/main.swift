@@ -71,6 +71,13 @@ if options.trace {
         }
         for (ci, r) in balloon.regions.enumerated() {
             line += String(format: " %@=%.5f(%.0f)", r.name, r.area, gas.chamberPressures[ci])
+            if r.isThroat {
+                line += String(format: "[imp=%.0f tgt=%.2e lamT=%.2f lamMean=%.2f t=%.2f]", r.imposedPressure, r.targetArea ?? -1, ((r.targetArea ?? 0) / max(r.deflatedArea, 1e-12)).squareRoot(), r.lambdaMean, r.thicknessScale)
+            }
+        }
+        if let nz = balloon.nozzle {
+            let ids = balloon.regions[nz.regionIndex].vertexIDs
+            line += String(format: " cornerW=%.4f knotW=%.4f lipW=%.4f", balloon.positions[ids[0]].distance(to: balloon.positions[ids[5]]), balloon.positions[nz.knotA].distance(to: balloon.positions[nz.knotB]), balloon.positions[nz.lipA].distance(to: balloon.positions[nz.lipB]))
         }
         FileHandle.standardError.write((line + "\n").data(using: .utf8)!)
     }

@@ -27,9 +27,10 @@ public final class Region {
     /// 球皮厚度因子（需求方口径：形状复杂的气球在薄弱处或需稳定处加厚）。乘在本区域膜张力上：腔的一维平衡、
     /// 喉道的压差到λ反推、n_std与n_max的自洽定义都按加厚后的张力算。默认1.0（乘1.0逐位不变，参考试验不受影响）。
     public var thicknessScale: Double = 1.0
-    /// 为true时由GasNetwork构造时自动定厚：气嘴在所连腔的标准压差下恰好处于λ_std（资产画出的标准气嘴几何即平衡态；
-    /// 否则细颈气嘴k0 = ℓ0/A_defl很大，几kPa只能撑到λ≈1.03，标准形态一开始就缩，极限形态面积表在标准处回落）。
-    public var autoThickness: Bool = false
+    /// 为true时由GasNetwork构造时按厚度反推λ_std：气嘴在所连腔的标准压差下的平衡拉伸比就是它的λ_std
+    /// （资产画出的气嘴几何即标准形态；未充气 = 标准/λ_std；极限时按同一厚度只鼓起一点）。原先固定λ_std = 1.15再反推厚度
+    /// 会得到0.3倍的薄气嘴，极限气压37 kPa下反推λ落到高分支，气嘴鼓成比主体颈部还宽的六边形（round极限预览未过审）。
+    public var derivesLambdaStdFromThickness: Bool = false
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
     public let vertexIDs: [Int]
     /// 属于本区域的膜边（以起点顶点编号表示），在`SoftBalloon`初始化时填充。
@@ -37,15 +38,15 @@ public final class Region {
     /// 形状匹配簇：腔 = 自身顶点 + 相邻喉道区全部顶点；喉道区 = 自身。
     public var clusterIDs: [Int]
     /// 未充气形态面积，m²。
-    public let deflatedArea: Double
+    public internal(set) var deflatedArea: Double
     /// 标准形态面积，m²。
     public let standardArea: Double
     /// 标准状态等效体积，m³。
     public let standardVolume: Double
     /// 体积映射系数c'：V = c'(A - A_defl)^(3/2)。
-    public let volumeCoefficient: Double
+    public internal(set) var volumeCoefficient: Double
     /// 预拉伸比λ_std（该区域标准形态相对未充气形态）。
-    public let lambdaStd: Double
+    public internal(set) var lambdaStd: Double
 
     // ---- 运行时状态 ----
     /// 气体总摩尔数（喉道区恒为0）。物种向量由`GasNetwork`记账并同步到这里。
@@ -94,6 +95,26 @@ public final class Region {
         self.lambdaStd = lambdaStd
         self.moles = moles
         self.area = standardArea
+    }
+
+    /// 改预拉伸比（A_defl与体积系数随之重算；`SoftBalloon.resetLambdaStd`负责同步膜边L0）。
+    func resetLambdaStd(_ lambda: Double) {
+        lambdaStd = lambda
+        deflatedArea = standardArea / (lambda * lambda)
+        volumeCoefficient = standardVolume / pow(standardArea - deflatedArea, 1.5)
+    }
+
+    /// 在压差dp下、标准形态膜长为ℓ_std时的平衡拉伸比：T(λ)·k_t = dp·A_std/ℓ_std（与未充气几何无关，二分求解）。
+    public func lambdaAtStandardPressure(_ dp: Double, membraneLengthStd: Double, law: LatexLaw) -> Double {
+        guard dp > 0, membraneLengthStd > 0, thicknessScale > 0 else { return 1.0 }
+        let target = dp * standardArea / (membraneLengthStd * thicknessScale)
+        var lo = 1.0, hi = law.lambdaMax * 0.98
+        if law.tension(hi) <= target { return hi }
+        for _ in 0..<48 {
+            let mid = 0.5 * (lo + hi)
+            if law.tension(mid) < target { lo = mid } else { hi = mid }
+        }
+        return 0.5 * (lo + hi)
     }
 
     /// 由标准面积与预拉伸比构造（A_defl = A_std/λ_std²）。

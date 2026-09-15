@@ -212,12 +212,12 @@ public final class GasNetwork {
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]
-            if noz.autoThickness {
-                // 自动定厚：气嘴在所连腔标准压差下恰为λ_std
-                noz.thicknessScale = 1.0
-                let unit = noz.membranePressure(atLambda: noz.lambdaStd, law: law)
+            if noz.derivesLambdaStdFromThickness {
+                // 气嘴按厚度反推λ_std：所连腔标准压差下的平衡拉伸比（膜长取当前几何的膜边长之和）
                 let pStd = chamber.membranePressure(atLambda: chamber.lambdaStd, law: law)
-                if unit > 0 && pStd > 0 { noz.thicknessScale = pStd / unit }
+                let membrane = balloon.regionPerimeter(noz)
+                let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
+                if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
             }
         }
         let regions = balloon.regions

@@ -121,6 +121,13 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var balloonFriction: Double { SoftnessMapping.frictionCoefficient(balloonFrictionSlider) }
     /// 窗口摩擦系数μ。
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
+
+    /// 按形状的尺寸倍率（Q41，需求方2026-09-15确认）：键为`BalloonShape.rawValue`，缺省1.0；限制在0.25到4。出生时作用于资产三帧与面积表。
+    public var shapeSizeScale: [String: Double] = [:]
+    public func sizeScale(for shape: String) -> Double {
+        let s = shapeSizeScale[shape] ?? 1.0
+        return s.isFinite ? min(max(s, 0.25), 4.0) : 1.0
+    }
     /// 退避挤压门限q_th = 滑块/100；滑块100永不退避（返回无限大）。
     public var squeezeThreshold: Double {
         maxSqueezeSlider >= 100 ? Double.infinity : max(0.0, maxSqueezeSlider) / 100.0

@@ -258,7 +258,12 @@ public enum MeshInstantiation {
         for th in throats {
             let a = PolygonMath.signedArea(of: positions, indices: th.vertexIDs)
             let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
-            if let t = th.thicknessScale { region.thicknessScale = t } else if th.isNozzle { region.autoThickness = true }
+            if th.isNozzle {
+                region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
+                region.derivesLambdaStdFromThickness = true
+            } else if let t = th.thicknessScale {
+                region.thicknessScale = t
+            }
             regions.append(region)
             if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
                 nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
@@ -283,16 +288,26 @@ public enum MeshInstantiation {
     }
 
     /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
+    /// 气嘴默认厚度因子（真实气球的颈是厚橡胶）：标准压差下λ≈1.01，极限37 kPa下约1.15，颈几乎不随充气变化。美术可用覆盖`thicknessByRegion.nozzle`调。
+    public static let nozzleThicknessDefault = 4.0
+
+    /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
-                                   initialSpecies: GasSpecies = .air) -> (SoftBalloon, GasNetwork) {
+                                   initialSpecies: GasSpecies = .air, sizeScale: Double = 1.0) -> (SoftBalloon, GasNetwork) {
+        let s = sizeScale.isFinite && sizeScale > 0 ? sizeScale : 1.0
+        let standard = s == 1.0 ? asset.keyframes.standard : asset.keyframes.standard.map { $0 * s }
+        let deflated = s == 1.0 ? asset.keyframes.deflated : asset.keyframes.deflated.map { $0 * s }
+        let maxFrame = s == 1.0 ? asset.keyframes.max : asset.keyframes.max.map { $0 * s }
         let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
-                                            positions: asset.keyframes.standard)
+                                            positions: standard)
         let loops = asset.loops.map { $0.count }
-        let balloon = SoftBalloon(positions: asset.keyframes.standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        let balloon = SoftBalloon(positions: standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
         var tables: [[Double]] = []
-        for r in balloon.regions { tables.append(asset.areaTables.first { $0.regionName == r.name }?.values ?? []) }
-        balloon.keyframeSet = KeyframeSet(deflated: asset.keyframes.deflated, standard: asset.keyframes.standard,
-                                          max: asset.keyframes.max, areaTables: tables)
+        for r in balloon.regions {
+            let values = asset.areaTables.first { $0.regionName == r.name }?.values ?? []
+            tables.append(s == 1.0 ? values : values.map { $0 * s * s })
+        }
+        balloon.keyframeSet = KeyframeSet(deflated: deflated, standard: standard, max: maxFrame, areaTables: tables)
         let gas = GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: 1.0)
         return (balloon, gas)
     }

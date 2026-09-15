@@ -12,6 +12,8 @@ public enum KeyframeGenerator {
         public var deflatedRelaxSeconds: Double = 0.3
         /// 未充气松弛的弯曲平滑强度（每子步拉普拉斯比例）。
         public var bendingSmoothing: Double = 0.02
+        /// 未充气松弛的形状匹配β（每子步向目标靠的比例）。
+        public var deflatedShapeMatchingBeta: Double = 0.2
         public var substepsPerFrame: Int = 4
         public var fps: Double = 60
 
@@ -89,7 +91,9 @@ public enum KeyframeGenerator {
             let c = centroid(th.vertexIDs)
             for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / th.lambdaStd) }
         }
-        // 气嘴：角点随所连腔收缩，其余绕根部基点按1/1.15缩放并平移到新基点
+        // 气嘴：角点随所连腔收缩，其余绕根部基点按1/λ_std,气嘴缩放并平移到新基点（λ_std由厚度反推，见Region.derivesLambdaStdFromThickness）
+        let (balloon, _) = makeBalloon(plan: plan, law: law)
+        let nozzleLambda = balloon.nozzle.map { balloon.regions[$0.regionIndex].lambdaStd } ?? 1.15
         let nozzleIDs = plan.nozzle.vertices
         if nozzleIDs.count >= 2 {
             let cA = nozzleIDs.first!, cB = nozzleIDs.last!
@@ -101,15 +105,16 @@ public enum KeyframeGenerator {
             let baseStd = (plan.positions[cA] + plan.positions[cB]) * 0.5
             let baseDefl = (start[cA] + start[cB]) * 0.5
             for v in nozzleIDs where v != cA && v != cB {
-                start[v] = baseDefl + (plan.positions[v] - baseStd) * (1.0 / 1.15)
+                start[v] = baseDefl + (plan.positions[v] - baseStd) * (1.0 / nozzleLambda)
             }
         }
-        let (balloon, _) = makeBalloon(plan: plan, law: law)
         for r in balloon.regions { r.moles = 0; r.imposedPressure = 0 }
         balloon.setPositions(start, resetVelocity: true)
         let env = GasEnvironment.standardAir
         var opts = quietOptions()
-        opts.shapeMatchingBeta = 0
+        // 形状匹配保留（目标 = 各区域参考形状按1/λ_std缩放的刚体拟合）：只靠膜边L0与弯曲平滑时非凸形状会塌成V形
+        // （bunny头部与耳朵、rabbit-cookie未过审，2026-09-15），形状匹配让各区域保持自身剪影、只在共享角点处重新接上。
+        opts.shapeMatchingBeta = options.deflatedShapeMatchingBeta
         opts.areaConstraintEnabled = false
         let dt = 1.0 / (options.fps * Double(options.substepsPerFrame))
         let frames = Int(options.deflatedRelaxSeconds * options.fps)
@@ -187,22 +192,24 @@ public enum AreaTableBuilder {
         return zip(k.standard, k.max).map { $0 + ($1 - $0) * s }
     }
 
-    /// - Parameter tolerance: 允许的相对回落（相对区域标准面积），默认0.2%；超过则抛错。小于容差的回落被抹平为单调。
-    public static func build(plan: RegionPlan, keyframes: Keyframes, tolerance: Double = 2e-3) throws -> [AreaTable] {
+    /// - Parameter tolerance: 腔允许的相对回落（相对区域标准面积），默认0.2%；超过则抛错。小于容差的回落被抹平为单调。
+    /// - Parameter throatTolerance: 喉道区（含气嘴）允许的相对回落，默认10%：厚气嘴在标准与极限之间几乎不变（λ 1.01到1.09），
+    ///   两帧对齐带来的微小错位会让插值面积回落几个百分点，抹平即可；面积表对喉道只用于形状混合的反查，平坦段无害。
+    public static func build(plan: RegionPlan, keyframes: Keyframes, tolerance: Double = 2e-3, throatTolerance: Double = 0.1) throws -> [AreaTable] {
         var tables: [AreaTable] = []
-        let regions: [(String, [Int])] = plan.chambers.map { ($0.name, $0.vertexIDs) } + plan.throats.map { ($0.name, $0.vertexIDs) }
+        let regions: [(String, [Int], Double)] = plan.chambers.map { ($0.name, $0.vertexIDs, tolerance) } + plan.throats.map { ($0.name, $0.vertexIDs, throatTolerance) }
         let count = AreaTable.sampleCount
         var blends: [[Vector2]] = []
         for k in 0..<count {
             let s = -1.0 + 2.0 * Double(k) / Double(count - 1)
             blends.append(blend(keyframes, s: s))
         }
-        for (name, ids) in regions {
+        for (name, ids, tol) in regions {
             var values: [Double] = []
             for k in 0..<count { values.append(PolygonMath.signedArea(of: blends[k], indices: ids)) }
             let scale = max(abs(PolygonMath.signedArea(of: keyframes.standard, indices: ids)), 1e-9)
             for k in 1..<count where values[k] < values[k - 1] {
-                if values[k - 1] - values[k] > tolerance * scale {
+                if values[k - 1] - values[k] > tol * scale {
                     throw MeshKitError.areaTableNotMonotonic(region: name, index: k)
                 }
                 values[k] = values[k - 1]

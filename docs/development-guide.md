@@ -231,6 +231,13 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 49. 球皮厚度因子（需求方2026-09-15提出：真实复杂形状的气球在薄弱处或需稳定处加厚）：`Region.thicknessScale`乘在本区域膜张力上，进入腔的一维平衡、喉道的压差到λ反推与n_std、n_max定义（默认1.0，乘1.0逐位不变）；资产`chambers[].thicknessScale`、`throats[].thicknessScale`可选，覆盖JSON字段`thicknessByRegion`。气嘴默认自动定厚（`autoThickness`）：使气嘴在所连腔的标准压差下恰为λ_std = 1.15，否则细颈气嘴k0 = ℓ0/A_defl很大、几kPa只能撑到λ≈1.03，标准形态一开始就缩，极限形态面积表在标准处回落（甜甜圈复现）。`treble`仍失败（小孔周围四个面积不到主腔十分之一的扇区从第一帧发散）；探索方案：先由美术用`thicknessByRegion`给小扇区加厚1.5到3、`sectorCount`减到4或放大孔试验；若仍不行，内核侧的候选是把面积约束在λ接近λ_max时改为有柔度（XPBD α随硬化因子增大）或让扇区面积目标取min(A_eq, 膜边上限能围出的面积)，两者都要重跑对照，属核心模块工作。
 50. 其他：Q37默认值写入`PhysicsSettings`（过充恢复60 s从极限回标准即滑杆值100×0.2/60，后方退避90%、前方10%；`GasNetworkTests`相关用例显式把恢复设为0）；`KeyframeGenerator.generateMax`把恢复关掉（否则极限形态被抽气）；需求方要求早期测试只在主显示器显示，`DisplayManager.Selection.mainOnly`为App默认；打包签名改为带固定identifier的designated requirement（`codesign --identifier dev.kion.balloonboard --requirements '=designated => identifier "dev.kion.balloonboard"'`），否则每次重建cdhash变化、辅助功能授权失效（Q31实测前踩到）；Q31实测事件模式0.89%对轮询7.7%单核，默认事件模式。
 
+第四批（2026-09-15，需求方审核round极限与bunny、rabbit-cookie未充气预览后的修正）：
+
+51. 气嘴口径改为「厚度决定λ_std」。审核发现round极限形态在气嘴与主体连接处异常收窄：`--trace`显示极限气压约37 kPa（n_max定义在0.985λ_max，处于硬化段，是标准4.3 kPa的9倍），决策49的自动定厚为了让λ_std = 1.15成立把气嘴定成0.29倍薄膜，37 kPa下按压差反推λ落到高分支0.98λ_max，气嘴目标面积变成标准的24倍，鼓成比主体颈部还宽的六边形（结宽5 cm）。现在气嘴厚度是物理参数（默认`MeshInstantiation.nozzleThicknessDefault = 4.0`，覆盖`thicknessByRegion.nozzle`可调），λ_std由厚度反推：`Region.derivesLambdaStdFromThickness`为真时`GasNetwork`构造中用`Region.lambdaAtStandardPressure`解T(λ)·k_t = p_std·A_std/ℓ_std（与未充气几何无关），再由`SoftBalloon.resetLambdaStd`同步A_defl、膜边L0、ℓ0与乳胶质量分布。默认厚度下气嘴标准λ≈1.01、极限λ≈1.09到1.15，颈几乎不随充气变化，主体呈梨形收进颈部（round极限预览重生成）。设计5.9的「气嘴λ_std = 1.15」不再作为物理口径，`Partitioner.Options.nozzleLambdaStd`只是划分时的占位值；未充气帧的气嘴内部顶点按反推的λ_std收缩。喉道区（含气嘴）面积表容差放宽到10%（`AreaTableBuilder.build(throatTolerance:)`）：厚气嘴标准到极限几乎不变，两帧对齐的微小错位会让插值面积回落几个百分点，抹平即可。
+52. 未充气松弛保留形状匹配（`KeyframeGenerator.Options.deflatedShapeMatchingBeta = 0.2`，目标 = 各区域参考形状按1/λ_std缩放的刚体拟合）。决策45关掉形状匹配后，只靠膜边L0与弯曲平滑的非凸形状会塌成V形（bunny头部拉成尖底、耳朵成细长刺，rabbit-cookie同样，审核未过）；形状匹配让各区域保持自身剪影、只在共享角点处重新接上，bunny与rabbit-cookie未充气帧成为等比缩小的兔子与饼干。
+53. Q41尺寸倍率在内核落地：`PhysicsSettings.shapeSizeScale: [String: Double]`（键为`BalloonShape.rawValue`，`sizeScale(for:)`限0.25到4，缺省1），`MeshInstantiation.makeBalloon(asset:…sizeScale:)`三帧坐标乘s、面积表乘s²（膜边L0与λ_std由缩放后的几何自动得到，压差口径不变），程序化圆形半径乘s。P5只需暴露设置项，10.4契约补此字段。
+54. 未实现、留给核心模块的设计方案「逐边厚度场」（对应需求方审核第1条的过渡平滑与第3条甜甜圈极限孔洞变小，后者非刚性要求）：`SoftBalloon.edgeThickness[e]`（默认1）与预计算权重ω_e = T⁻¹(T(λ_std)/t_e)/λ_std（均匀张力下厚边少拉伸；t_e = 1时ω_e取精确1.0），`projectEdges`中边目标λ_e = λ_target·(ℓ0/Σl0·ω)·ω_e、刚度k乘t_e，边上限不变；有任一t_e ≠ 1时才走新路径，否则原路径逐位不变。厚度来源：所属区域`thicknessScale`、气嘴过渡带（离气嘴角点环距d < L_t的外环边按平滑步从1升到T_n，默认L_t = 3倍颈根宽、T_n = 2.5）、孔环边乘`holeEdgeThickness`（甜甜圈取1.5则内弧少拉伸、极限时孔洞比标准小）。资产与覆盖各加三个可选字段，运行时开销只多一次乘法。实施后重跑对照与全部资产。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状中六个生成（round、heart、bunny、donut、notes、rabbit-cookie），`treble`待美术覆盖（决策49、Q41）。本节其余为验收口径。
@@ -317,6 +324,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 ### 10.4 设置与命令协议（P5）
 
+
+2026-09-15补充：`PhysicsSettings.shapeSizeScale: [String: Double]`（按形状的尺寸倍率，Q41，决策53）已在内核实现，设置页按形状给浮点数即可；「过充恢复速率」设置页改为「恢复到标准所需秒数」输入并换算为滑杆值（Q40已确认）。
 - `SettingsStore`产出`AppSettings`（UI层）与`PhysicsSettings`（物理层）两份值类型，换算规则以技术架构第5节为准；校验规则：全角转半角、非法输入回退到上次有效值、范围裁剪。
 - `balloonctl`协议：Unix域套接字，每行一个JSON对象，`{"cmd": <WorldCommand名>, ...参数}`与`{"query": "state" | "settings" | "performance"}`；回复同样一行JSON。命令名与`WorldCommand`枚举一致，新增命令需先在10.1登记。
 - 新增设置项必须同时出现在：技术架构第5节映射表、`AppSettings`、`PhysicsSettings`（如涉及物理）、持久化JSON、设置界面、`balloonctl`的`settings`查询。

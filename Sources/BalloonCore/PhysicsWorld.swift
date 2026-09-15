@@ -238,7 +238,8 @@ public final class PhysicsWorld {
         if let asset = meshes[shape] {
             // 资产几何：区域、簇、气嘴与三帧形态由`MeshInstantiation`建立
             (soft, gas) = MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
-                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas)
+                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas,
+                                                        sizeScale: settings.sizeScale(for: shape.rawValue))
             for r in soft.regions where r.isThroat {
                 r.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
                 if let nz = soft.nozzle, soft.regions[nz.regionIndex] === r {
@@ -247,7 +248,7 @@ public final class PhysicsWorld {
             }
         } else {
             let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
-                                                         radius: PhysicsWorld.roundStandardRadius)
+                                                         radius: PhysicsWorld.roundStandardRadius * settings.sizeScale(for: shape.rawValue))
             let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
             let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
             let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
@@ -260,7 +261,8 @@ public final class PhysicsWorld {
             body.clusterIDs = geometry.bodyIDs
             nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
             nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
-            nozzle.autoThickness = true
+            nozzle.thicknessScale = MeshInstantiation.nozzleThicknessDefault
+            nozzle.derivesLambdaStdFromThickness = true
             let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
