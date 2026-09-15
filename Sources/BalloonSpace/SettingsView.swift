@@ -19,6 +19,21 @@ final class SettingsModel: ObservableObject {
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
     var restartRendering: () -> Void = {}
 
+    /// 修饰键绑定的冲突说明（两项设成同一组合时给出，nil表示没有冲突）。
+    var bindingConflict: String? {
+        let b = settings.interactionBindings
+        let named: [(String, ModifierCombo)] = [
+            (L("按压"), b.press), (L("拉扯"), b.pull),
+            (L("充气一次"), b.inflateOnce), (L("放气一次"), b.deflateOnce)
+        ]
+        for i in 0..<named.count {
+            for j in (i + 1)..<named.count where !named[i].1.isEmpty && named[i].1 == named[j].1 {
+                return L("修饰键冲突：") + named[i].0 + " / " + named[j].0
+            }
+        }
+        return nil
+    }
+
     private let store: SettingsStore
     private var isSyncing = false
     private var observer: NSObjectProtocol?

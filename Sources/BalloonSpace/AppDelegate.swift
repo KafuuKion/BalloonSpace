@@ -59,6 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+        if let idx = args.firstIndex(of: "--lighting-preview") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/lighting-preview"
+            RenderPreview.lighting(outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
         if let idx = args.firstIndex(of: "--render-preview") {
             let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/render-preview"
             RenderPreview.run(outputDirectory: out)
@@ -85,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.lock.unlock()
         }
         configureInteraction()
+        applyLightingSettings()
         tracker.captureHz = Double(settingsStore.settings.captureHz)
         tracker.filter = settingsStore.settings.windowObstacleFilter
         tracker.start(mode: trackerMode())
@@ -462,6 +469,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         displays.refresh()
         layers.rebuild(displays: displays)
         for asset in loadedAssets { layers.register(asset: asset) }
+        applyLightingSettings()
         lock.lock()
         latestObstacles.displays = displays.regions
         lock.unlock()
@@ -591,6 +599,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.isVisible = s.showMenuBarIcon
     }
 
+    /// 光照设置到渲染层（需求4.2.3.3，P7）。
+    private func applyLightingSettings() {
+        let s = settingsStore.settings
+        layers.renderer?.lightingGain = s.lightingEnabled ? Float(s.lightingGain) : 0
+        layers.renderer?.maxLightsPerBalloon = s.lightingEnabled ? s.maxLightsPerBalloon : 0
+        layers.windowsAsLightSources = s.lightingEnabled && s.windowsAsLightSources
+        layers.windowLighting = s.lightingEnabled && s.windowLighting
+    }
+
     /// 「默认气球大小」首次运行时按1:8显示比例反推成屏幕宽度百分比（需求4.1.4.3）。
     private func backfillDefaultBalloonSize() {
         guard settingsStore.settings.defaultBalloonSizePercent <= 0 else { return }
@@ -613,6 +630,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let previous = note.userInfo?["previous"] as? AppSettings
         let s = settingsStore.settings
         applyAppearanceSettings()
+        applyLightingSettings()
         enqueue([.applySettings(settingsStore.physicsSettings)])
         router.bindings = s.interactionBindings
         hotkeys.apply(settings: s)

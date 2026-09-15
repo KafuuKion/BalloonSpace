@@ -194,3 +194,100 @@ enum RenderPreview {
         CGImageDestinationFinalize(dest)
     }
 }
+
+extension RenderPreview {
+    /// 光照预览与开销基准（P7，需求4.2.3.3）：让几只不同颜色的气球贴在一起，分别关灯与开灯各画一张，
+    /// 同时量每只气球最大光源数对GPU耗时的影响，据此定「每只气球最大光照演算数量」的默认值。
+    static func lighting(outputDirectory: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备")
+            return
+        }
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        guard !assets.isEmpty else { print("没找到Resources/meshes/*.balloonmesh"); return }
+        for asset in assets { renderer.register(asset: asset) }
+
+        // 一圈互相贴近的气球：颜色各不相同，方便看清彼此染上的光
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.maxBalloonCount = 60
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 4))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1.2, height: 1.2))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        let palette: [BalloonColor] = [
+            BalloonColor(key: "white", red: 0.97, green: 0.97, blue: 0.98),
+            BalloonColor(key: "rose", red: 0.93, green: 0.45, blue: 0.60),
+            BalloonColor(key: "mint", red: 0.45, green: 0.88, blue: 0.70),
+            BalloonColor(key: "amber", red: 0.98, green: 0.76, blue: 0.35)
+        ]
+        var commands: [WorldCommand] = assets.map { .registerMesh($0) }
+        let shape = BalloonShape(rawValue: assets[0].shape) ?? .round
+        for c in palette { commands.append(.addBalloon(shape: shape, color: c, count: 1)) }
+        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        for _ in 0..<600 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        guard snapshot.balloons.count >= 2 else { print("气球没出生齐"); return }
+
+        let width = 900, height = 900
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width,
+                                                                  height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for b in snapshot.balloons {
+            for v in b.vertices {
+                minX = min(minX, Double(v.x)); maxX = max(maxX, Double(v.x))
+                minY = min(minY, Double(v.y)); maxY = max(maxY, Double(v.y))
+            }
+        }
+        let span = max(maxX - minX, maxY - minY) * 1.15
+        let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+
+        for (label, gain, count) in [("off", Float(0), 0), ("on", Float(0.55), 4), ("strong", Float(0.9), 8)] {
+            renderer.lightingGain = gain
+            renderer.maxLightsPerBalloon = count
+            renderer.render(texture: texture, balloons: snapshot.balloons, windows: [],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span))
+            write(texture: texture, width: width, height: height,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/lighting-\(label).png"))
+        }
+
+        // 开销：按气球数与每只最大光源数扫描，每档画120帧取中位数
+        print("")
+        print("| 气球数 | 每只最大光源数 | GPU中位_ms | 每帧CPU装配_ms |")
+        print("|---|---|---|---|")
+        for count in [20, 60] {
+            let dense = PhysicsWorld(settings: settings, rng: RandomSource(seed: 8))
+            var denseCommands: [WorldCommand] = assets.map { .registerMesh($0) }
+            var dsettings = settings
+            dsettings.maxBalloonCount = count
+            denseCommands.append(.applySettings(dsettings))
+            for k in 0..<count { denseCommands.append(.addBalloon(shape: shape, color: palette[k % palette.count], count: 1)) }
+            let wide = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+            let wideObstacles = ObstacleSnapshot(timestamp: 0, displays: [wide], windows: [])
+            var dsnap = dense.step(realElapsed: 1.0 / 60.0, obstacles: wideObstacles, commands: denseCommands)
+            for _ in 0..<600 { dsnap = dense.step(realElapsed: 1.0 / 60.0, obstacles: wideObstacles, commands: []) }
+            for maxLights in [0, 2, 4, 8] {
+                renderer.lightingGain = maxLights == 0 ? 0 : 0.55
+                renderer.maxLightsPerBalloon = maxLights
+                var gpuSamples: [Double] = []
+                var cpuSamples: [Double] = []
+                for _ in 0..<120 {
+                    let t0 = DispatchTime.now().uptimeNanoseconds
+                    renderer.render(texture: texture, balloons: dsnap.balloons, windows: [],
+                                    origin: Vector2(x: 0, y: 0), sizeMeters: Vector2(x: 2.4, y: 1.6))
+                    cpuSamples.append(Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6)
+                    gpuSamples.append(renderer.lastGPUSeconds * 1000)
+                }
+                gpuSamples.sort(); cpuSamples.sort()
+                print(String(format: "| %d | %d | %.3f | %.3f |", dsnap.balloons.count, maxLights,
+                             gpuSamples[gpuSamples.count / 2], cpuSamples[cpuSamples.count / 2]))
+            }
+        }
+        print("\n写入 \(outputDirectory)")
+    }
+}

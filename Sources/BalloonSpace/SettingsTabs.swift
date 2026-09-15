@@ -187,6 +187,19 @@ struct BalloonSettingsTab: View {
                 SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"))
                 SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9)
             }
+            Section(L("鼠标修饰键")) {
+                Text(L("左键一律是抓住；下面的修饰键决定按住左键时做什么。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                ModifierComboRow(title: L("按压"), combo: $model.settings.interactionBindings.press)
+                ModifierComboRow(title: L("拉扯"), combo: $model.settings.interactionBindings.pull)
+                ModifierComboRow(title: L("加力"), combo: $model.settings.interactionBindings.boost)
+                ModifierComboRow(title: L("充气一次"), combo: $model.settings.interactionBindings.inflateOnce)
+                ModifierComboRow(title: L("放气一次"), combo: $model.settings.interactionBindings.deflateOnce)
+                ModifierComboRow(title: L("右键菜单附加键"), combo: $model.settings.interactionBindings.contextMenu)
+                if let clash = model.bindingConflict {
+                    Text(clash).font(.callout).foregroundStyle(.orange)
+                }
+            }
             Section {
                 HStack {
                     Button(L("增加1只气球")) { model.send([.addBalloon(shape: randomShape(), color: randomColor(), count: 1)]) }
@@ -274,6 +287,25 @@ struct PhysicsSettingsTab: View {
                     }
                 }
             }
+            Section(L("光照")) {
+                Toggle(L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)
+                SliderWithField(title: L("光照强度"), value: $model.settings.lightingGain, range: 0...1,
+                                enabled: model.settings.lightingEnabled)
+                HStack {
+                    Text(L("每只气球最大光照演算数量")).frame(width: 220, alignment: .leading)
+                    ValidatedIntField(title: L("每只气球最大光照演算数量"),
+                                      value: $model.settings.maxLightsPerBalloon, range: 0...8, suffix: L("只"))
+                        .disabled(!model.settings.lightingEnabled)
+                }
+                Toggle(L("窗口参与光照计算"), isOn: $model.settings.windowsAsLightSources)
+                    .disabled(!model.settings.lightingEnabled)
+                Text(L("需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                Toggle(L("窗口光照"), isOn: $model.settings.windowLighting)
+                    .disabled(!model.settings.lightingEnabled)
+                Text(L("把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。"))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             Section(L("球皮拉伸性质")) {
                 Text(L("使用标定后的默认值（2.8 g的12英寸加厚气球）；自定义曲线待后续迭代加入绘图工具。"))
                     .font(.callout).foregroundStyle(.secondary)
@@ -318,6 +350,27 @@ struct HotkeySettingsTab: View {
                     }
                     .padding(.vertical, 1)
                 }
+            }
+        }
+    }
+}
+
+
+/// 一行修饰键组合（需求方2026-09-15：交互修饰键需可在设置里修改）。
+struct ModifierComboRow: View {
+    let title: String
+    @Binding var combo: ModifierCombo
+
+    var body: some View {
+        HStack {
+            Text(title).frame(width: 130, alignment: .leading)
+            Toggle("⌘", isOn: $combo.command).toggleStyle(.checkbox)
+            Toggle("⇧", isOn: $combo.shift).toggleStyle(.checkbox)
+            Toggle("⌥", isOn: $combo.option).toggleStyle(.checkbox)
+            Toggle("⌃", isOn: $combo.control).toggleStyle(.checkbox)
+            Spacer()
+            if combo.isEmpty {
+                Text(L("未设置")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }

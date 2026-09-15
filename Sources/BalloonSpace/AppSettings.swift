@@ -225,6 +225,19 @@ struct AppSettings: Codable, Equatable {
     /// 鼠标交互的修饰键绑定（决策76、84、86）。
     var interactionBindings = InteractionBindings()
 
+    // MARK: 光照（需求4.2.3.3，P7）
+    /// 气球之间的反射与透射光。默认开。
+    var lightingEnabled = true
+    /// 光照强度倍率，0到1。
+    var lightingGain: Double = 0.55
+    /// 每只气球上最多参与光照演算的光源数，0到8。需求要求实测后给默认值：
+    /// 本机60只时GPU无差别（0.178对0.182 ms），CPU每帧装配1.14到1.62 ms，取4为默认。
+    var maxLightsPerBalloon = 4
+    /// 高级：窗口参与光照计算（低分辨率屏幕捕捉，把窗口当作光源）。默认关。
+    var windowsAsLightSources = false
+    /// 高级：窗口光照（气球颜色透射到窗口边缘）。默认关。
+    var windowLighting = false
+
     // MARK: 快捷键
     var globalHotkeys = false
     var hotkeys: [String: HotkeyBinding] = [:]
@@ -291,6 +304,11 @@ struct AppSettings: Codable, Equatable {
         d.windowFriction = get(.windowFriction, d.windowFriction)
         d.majorChangeTransitionSeconds = get(.majorChangeTransitionSeconds, d.majorChangeTransitionSeconds)
         d.singlePuffSmoothingSeconds = get(.singlePuffSmoothingSeconds, d.singlePuffSmoothingSeconds)
+        d.lightingEnabled = get(.lightingEnabled, d.lightingEnabled)
+        d.lightingGain = get(.lightingGain, d.lightingGain)
+        d.maxLightsPerBalloon = get(.maxLightsPerBalloon, d.maxLightsPerBalloon)
+        d.windowsAsLightSources = get(.windowsAsLightSources, d.windowsAsLightSources)
+        d.windowLighting = get(.windowLighting, d.windowLighting)
         d.surfaceForceNewtons = get(.surfaceForceNewtons, d.surfaceForceNewtons)
         d.surfaceForceBoostMultiplier = get(.surfaceForceBoostMultiplier, d.surfaceForceBoostMultiplier)
         d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)
@@ -328,6 +346,8 @@ struct AppSettings: Codable, Equatable {
         s.majorChangeTransitionSeconds = max(s.majorChangeTransitionSeconds, 0.5)
         s.singlePuffSmoothingSeconds = max(s.singlePuffSmoothingSeconds, 0)
         s.defaultBalloonSizePercent = min(max(s.defaultBalloonSizePercent, 0.1), 100)
+        s.lightingGain = min(max(s.lightingGain, 0), 1)
+        s.maxLightsPerBalloon = min(max(s.maxLightsPerBalloon, 0), 8)
         s.surfaceForceNewtons = min(max(s.surfaceForceNewtons, 0), 20)
         s.surfaceForceBoostMultiplier = min(max(s.surfaceForceBoostMultiplier, 1), 5)
         s.surfaceForcePatchWidthMM = min(max(s.surfaceForcePatchWidthMM, 1), 500)

@@ -96,6 +96,15 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 4. 修掉诊断工具的一处错误：`press_main.swift`里`--slip`等模式的分发排在公共参数解析之前，这些模式一直跑在默认设置上，参数扫描互相无差别，据此得出过错误结论。参数解析已提到所有模式分发之前（`parseCommonOptions`），并新增`--dragfollow`守住「按压中拖动的跟随率」。
 5. 验证：`swift test --disable-sandbox`79项全通过；参考对照A到E与上一版逐位一致（仅耗时不同），`data/tests/p1-reference-comparison.md`失败0项。
 
+## 本次产出（2026-09-15，第二十一次更新：P5设置与持久化、P6其余、P7光照）
+
+1. **P5设置与持久化**（决策92）：`AppSettings`覆盖需求4.1.4五个页签全部字段，含全角转半角与非法输入回退的校验；`SettingsStore`原子写盘、变更广播、到`PhysicsSettings`的整包映射；SwiftUI设置窗口五个页签；`WorldPersistence`按「相对标准状态的气量比例」存取世界状态；`HotkeyManager`用Carbon做全局快捷键与冲突检测；`Localization`中英日三张表。新增两个设置项（大幅变更过渡时长、单次充气平滑时长）、窗口障碍物过滤（Q32）、追踪模式（默认事件）、按形状尺寸倍率（Q41）、充气自动打结（决策71）、五项按压设置与鼠标修饰键编辑器、过充恢复秒数输入（Q40）。渲染、捕获、演算三处频率默认均为60 Hz。
+2. **CLI与P6其余**（决策93）：`balloonctl`经本机Unix域套接字提供18条命令；多显示器五模式落地，世界的边界墙由外接矩形改为逐屏一组（「连接」模式去掉相邻侧的墙）；`PerformanceMonitor`采样CPU与GPU、缓冲计时、四种警报后行为与系统通知；Dock与菜单栏图标开关、登录项（`SMAppService`）。
+3. **P7光照**（决策94）：气球之间的反射与透射光落地，**「每只气球最大光照演算数量」按需求实测定为4**（本机60只：GPU 0.178对0.182 ms无差别，CPU每帧装配1.136对1.622 ms）。两项高级功能均已实现且默认关闭：「窗口参与光照计算」（ScreenCaptureKit低分辨率抓屏取窗口平均色）、「窗口光照」（调研结论：可实现，复用已有的点击穿透前方叠层，不需要额外窗口）。
+4. **IF-1与IF-2**：`BalloonColor`增加透明度与材质（透明度只作用于气球中间部分，轮廓边缘保持不透明；四种材质各有不透明度倍率与明暗曲线）；新增`WorldCommand.restoreBalloon`与快照的`fillRatio`、`BalloonSnapshot`的逐字段构造。
+5. 新增口径Q46（自定义气体类型待后续迭代，首发按只读列表交付）。
+6. 验证：`swift test --disable-sandbox`109项全通过（内核79、应用层30）；参考对照A到E与上一版逐位一致，`data/tests/p1-reference-comparison.md`失败0项；本机联调`balloonctl`全部命令、退出保存与启动恢复一致；七个形状离屏渲染与光照对照图正常。
+
 ## 测试记录
 
 - 2026-09-15 19:55 `swift test --disable-sandbox`：72项通过，206 s（新增`RenderMeshTests`3项；Metal渲染管线与资产接入）；`compare_reference.py`68项通过，参考输出除耗时字段外与上一版逐位相同；`.app`烟雾测试6 s存活；GPU耗时20只0.350 ms。
@@ -183,6 +192,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 4. P7光照最后；菜单栏图标问题在P6集中排查。
 
 ## 接口变更请求
+
+**IF-2 世界快照与命令的持久化支持（2026-09-15，P5世界状态恢复时提出，已实施）。** 需求与架构4.3要求「世界快照（气球数、类型、颜色、气量、位置、连接）在退出、中止和每60秒写一次，启动时重置气球数量未勾选时从快照恢复」，而`WorldCommand`只有`addBalloon`（位置由世界随机决定）、快照也没有与顶点数无关的气量口径。变更内容：新增`WorldCommand.restoreBalloon(shape:color:position:fill:species:tied:autoInflating:layer:)`，`BalloonSnapshot`新增`fillRatio`（总气量相对标准状态的比例）与逐字段的`public init`（渲染与光照的单元测试要能造可控输入）。都是新增，既有构造点与行为不变，参考对照逐位一致。
 
 **IF-1 `BalloonColor`增加透明度与材质字段（2026-09-15，P5设置接入时提出，已实施）。** 需求4.1.4.2要求颜色配置带Alpha通道与四选一材质（水晶、珠光、金属、哑光），而`BalloonColor`（指引10.1契约）只有键与RGB。变更内容：新增`alpha: Double = 1.0`与`material: String = "crystal"`，两个字段都有默认值且`init(from:)`对缺字段回退，因此旧快照、旧配置文件与全部既有构造点不受影响。透明度按需求只作用于气球中间部分（轮廓边缘保持不透明），该分配在渲染层完成；材质在P7光照落地前只影响高光强度。影响面：`WorldCommand.addBalloon`与`setColor`、`WorldSnapshot`的每球颜色、`BalloonRenderer`。物理不受影响，参考对照逐位不变。
 

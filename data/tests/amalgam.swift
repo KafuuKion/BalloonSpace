@@ -7747,6 +7747,34 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var dominantSpecies: GasSpecies
     /// 顶点算术中心。
     public var centroid: SIMD2<Float>
+
+    /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
+    public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,
+                vertices: [SIMD2<Float>], loopSizes: [Int], lambdaPerVertex: [Float], regionShape: [Float],
+                nozzle: NozzleSnapshot, contactNormals: [ContactNormalSnapshot],
+                isSelected: Bool, isGrabbed: Bool, isPinned: Bool, isAutoInflating: Bool,
+                pressureDeltaPa: Double, totalMoles: Double, fillRatio: Double,
+                dominantSpecies: GasSpecies, centroid: SIMD2<Float>) {
+        self.id = id
+        self.shape = shape
+        self.color = color
+        self.layer = layer
+        self.vertices = vertices
+        self.loopSizes = loopSizes
+        self.lambdaPerVertex = lambdaPerVertex
+        self.regionShape = regionShape
+        self.nozzle = nozzle
+        self.contactNormals = contactNormals
+        self.isSelected = isSelected
+        self.isGrabbed = isGrabbed
+        self.isPinned = isPinned
+        self.isAutoInflating = isAutoInflating
+        self.pressureDeltaPa = pressureDeltaPa
+        self.totalMoles = totalMoles
+        self.fillRatio = fillRatio
+        self.dominantSpecies = dominantSpecies
+        self.centroid = centroid
+    }
 }
 
 /// 连接快照。

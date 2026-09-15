@@ -49,6 +49,10 @@ final class LayerManager {
     private var surfaces: [Surface] = []
     /// Metal渲染管线（无可用设备时为nil，退回占位绘制）。
     private(set) var renderer = BalloonRenderer()
+    /// 窗口作为光源与窗口边缘光照的开关（需求4.2.3.3，由设置注入）。
+    var windowsAsLightSources = false
+    var windowLighting = false
+    private let windowSampler = WindowLightSampler()
     /// 本帧的窗口障碍物（渲染阶段的窗口矩形外投影要用，指引3.2第12条）。
     var windows: [WindowObstacle] = []
     /// 交互分发（P4）。
@@ -171,18 +175,44 @@ final class LayerManager {
         }
         // 连接线半宽取1.5 pt
         let halfWidth = displays.metersFromPoints(1.5)
+        // 窗口作为光源（需求4.2.3.3的高级功能）：低分辨率抓屏取各窗口平均色，2 Hz更新
+        if windowsAsLightSources, let first = displays.displays.first {
+            windowSampler.sampleIfNeeded(displayID: CGDirectDisplayID(first.id), windows: windows,
+                                         toPoints: { [displays] rect in
+                                             NSRect(x: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).x,
+                                                    y: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).y,
+                                                    width: rect.width * displays.pointsPerMeter,
+                                                    height: rect.height * displays.pointsPerMeter)
+                                         })
+            renderer.extraLights = windowSampler.lights(for: windows, intensity: 0.8)
+        } else if !renderer.extraLights.isEmpty {
+            renderer.extraLights = []
+        }
+        // 窗口光照：气球颜色透射到窗口边缘，只画在前方层（在窗口之上，且点击穿透）
+        var glowsByKey: [String: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)]] = [:]
+        if windowLighting, !windows.isEmpty {
+            let reach = displays.metersFromPoints(120)
+            let glows = WindowEdgeLighting.glows(balloons: snapshot.balloons, windows: windows, reach: reach)
+            for glow in glows {
+                let center = displays.toPoints(Vector2(x: (glow.a.x + glow.b.x) / 2, y: (glow.a.y + glow.b.y) / 2))
+                guard let surface = surfaces.first(where: { $0.layer == .front && $0.screenFrame.contains(center) })
+                    ?? surfaces.first(where: { $0.layer == .front }) else { continue }
+                glowsByKey["\(surface.displayID)/front", default: []].append(glow)
+            }
+        }
         for (index, s) in surfaces.enumerated() {
             let key = "\(s.displayID)/\(s.layer.rawValue)"
             let list = byKey[key] ?? []
             let lines = linesByKey[key] ?? []
+            let glows = glowsByKey[key] ?? []
             // 本帧与上帧都空时不提交（整屏透明层的提交也要花电）
-            if list.isEmpty && lines.isEmpty && !s.hadContent { continue }
+            if list.isEmpty && lines.isEmpty && glows.isEmpty && !s.hadContent { continue }
             let world = displays.toWorld(s.screenFrame)
             _ = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
                                 origin: Vector2(x: world.minX, y: world.minY),
                                 sizeMeters: Vector2(x: world.width, y: world.height),
-                                connections: lines, connectionHalfWidth: halfWidth)
-            surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty
+                                connections: lines, connectionHalfWidth: halfWidth, glows: glows)
+            surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
     }
 }

@@ -142,6 +142,18 @@ enum Localization {
         "BalloonSpace 设置": "BalloonSpace Settings",
         "只": "", "秒": "s", "秒（0表示不恢复）": "s (0 = no recovery)",
         "倍": "×", "显示器": "Display", "未设置": "Not set", "按下快捷键…": "Press shortcut…",
+        "鼠标修饰键": "Mouse Modifiers", "左键一律是抓住；下面的修饰键决定按住左键时做什么。":
+            "The left button always grabs. The modifiers below decide what holding it does.",
+        "按压": "Press", "拉扯": "Pull", "加力": "Boost", "充气一次": "Inflate Once",
+        "放气一次": "Deflate Once", "右键菜单附加键": "Context Menu Modifier",
+        "修饰键冲突：": "Modifier conflict: ",
+        "光照": "Lighting", "气球之间的反射与透射光": "Reflected and Transmitted Light Between Balloons",
+        "光照强度": "Lighting Intensity", "每只气球最大光照演算数量": "Max Light Sources per Balloon",
+        "窗口参与光照计算": "Windows as Light Sources", "窗口光照": "Window Lighting",
+        "需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。":
+            "Requires Screen Recording permission: captures the screen at low resolution and uses each window's average color as a light source.",
+        "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
+            "Transmits balloon colors onto window edges, drawn on the click-through front overlay.",
         "红色": "Red", "橙色": "Orange", "黄色": "Yellow", "绿色": "Green", "青色": "Cyan",
         "蓝色": "Blue", "紫色": "Purple", "品红色": "Magenta", "灰色": "Gray",
         "深": "Dark ", "浅": "Light ",
@@ -261,6 +273,18 @@ enum Localization {
         "BalloonSpace 设置": "BalloonSpace 設定",
         "只": "個", "秒": "秒", "秒（0表示不恢复）": "秒（0は回復しない）",
         "倍": "倍", "显示器": "ディスプレイ", "未设置": "未設定", "按下快捷键…": "ショートカットを入力…",
+        "鼠标修饰键": "マウスの修飾キー", "左键一律是抓住；下面的修饰键决定按住左键时做什么。":
+            "左ボタンは常に掴む操作です。押している間の動作は下の修飾キーで決まります。",
+        "按压": "押す", "拉扯": "引く", "加力": "強化", "充气一次": "1回膨らませる",
+        "放气一次": "1回しぼませる", "右键菜单附加键": "コンテキストメニューの修飾キー",
+        "修饰键冲突：": "修飾キーの競合：",
+        "光照": "照明", "气球之间的反射与透射光": "風船どうしの反射光と透過光",
+        "光照强度": "照明の強さ", "每只气球最大光照演算数量": "風船1つあたりの光源数の上限",
+        "窗口参与光照计算": "ウインドウを光源にする", "窗口光照": "ウインドウへの照明",
+        "需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。":
+            "画面収録の権限が必要です。低解像度で画面を取得し、各ウインドウの平均色を光源にします。",
+        "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
+            "風船の色をウインドウの縁に透過させ、クリックが素通りする前面レイヤーに描画します。",
         "红色": "赤", "橙色": "オレンジ", "黄色": "黄", "绿色": "緑", "青色": "シアン",
         "蓝色": "青", "紫色": "紫", "品红色": "マゼンタ", "灰色": "グレー",
         "深": "濃い", "浅": "薄い",
