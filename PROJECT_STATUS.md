@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-2026-09-14到15 核心模块agent（Claude Code模式）完成P1本机验证与P1.3到P1.10。
+2026-09-14到15，核心模块agent（Claude Code模式）完成P1本机验证、P1.3到P1.10、P2核心、P3核心与App接入、P6核心。
 
 P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMeshBuffers`、资产接入世界）与App接入（软体世界驱动、`DisplayManager`、`LayerManager`三层表面与`CAMetalLayer`、占位绘制）完成，P6核心（`WindowTracker`事件模式与轮询、线程CPU计量、退避经快照层级接入双层迁移）实现完成、事件模式待授权实测。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。`Sources/BalloonMeshKit/`已含资产管线核心（重采样、划分、三帧形态、面积表、三角化与均值坐标、`balloonmesh`v1.1结构与加载），6项测试通过（含加载后60 s悬停）；`WorldCommand.registerMesh`让世界按资产出生，`BalloonMeshBuffers`输出每帧顶点缓冲（内部顶点均值坐标、λ截断、窗口外投影）；总计56项测试通过。App已改为软体世界（物理线程60 Hz、追踪线程、主线程按显示刷新把快照交给`LayerManager`），`.app`烟雾测试6 s存活；窗口追踪轮询模式线程CPU实测7.7%单核，事件模式需需求方授权辅助功能后运行测量命令（见「等待用户确认的事项」）。下一步：模块开发agent接Metal渲染管线（消费`BalloonMeshBuffers`与`LayerManager.metalLayer`）、P4交互、P5设置与`balloonc`外围；核心模块agent待事件模式实测后定默认追踪模式、做多Space与全屏可见性策略（Q34）；模块开发agent可按指引第9节领取P2外围（`balloonc`）、P4、P5（见「后续入口」）。
 
@@ -28,7 +28,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 机器与构建：MacBook Air（Apple M5，10核，16 GB），macOS 26.5.1，`swift build -c release`；60 Hz tick、4子步；场景为13.6英寸屏幕1:8等效区域2.317 m × 1.506 m，默认设置（重力、浮力、阻力、摩擦80/60）。逐帧数据`data/perf/dense-pack-<N>-2026-09-15.csv`，汇总`data/perf/dense-pack-summary-2026-09-15.md`，生成工具`Sources/balloonbench/main.swift`。
 
-| 气球数 | 填充率（标准面积/区域） | 每帧中位数 ms | 99分位 ms | 最大 ms | 峭壁数（>16.7 ms） | 单核占用（平均/16.7 ms） | 全程最大边λ | 末帧动能 J | 末帧最大顶点速度 m/s | 末帧总面积/标准面积 | 接触档位 |
+| 气球数 | 填充率（标准面积/区域） | 每帧中位数（ms） | 99分位（ms） | 最大（ms） | 峭壁数（>16.7 ms） | 单核占用（平均/16.7 ms） | 全程最大边λ | 末帧动能（J） | 末帧最大顶点速度（m/s） | 末帧总面积/标准面积 | 接触档位 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 20 | 0.42 | 1.440 | 1.972 | 3.386 | 0 | 8.8% | 6.912（出生推开瞬态，λ_max×1.2 = 6.967以内） | 3.435e-04 | 0.225 | 1.000 | 完整（顶点对胶囊 + 深度重叠分离） |
 
