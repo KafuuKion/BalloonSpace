@@ -239,6 +239,25 @@ public final class GasNetwork {
                 }
             }
         }
+        // 喉道区（耳、脚、腔间细颈，气嘴除外）按厚度对齐标准压差（决策74，与决策69同口径）：
+        // 喉道的目标面积由施加压差经`lambda(atPressure:)`反推，用的是自身k0 = ℓ0/A_defl。细长附肢的k0很大，
+        // 同一λ_std下所需压差远高于腔的标准压差（bunny耳朵实测λ_eq只有1.07，目标面积只有A_std的6%，
+        // 出生时耳朵就只鼓到标准的32%），因此按t = p_基准/dp_自身(λ_std)取更薄的皮，使标准压差下恰为λ_std。
+        // 已由资产或覆盖指定厚度的喉道不动。
+        do {
+            let chambersAll = balloon.regions.indices.filter { !balloon.regions[$0].isThroat }
+            if let ref = chambersAll.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
+                let refRegion = balloon.regions[ref]
+                let pRef = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
+                let nozzleIndex = balloon.nozzle?.regionIndex
+                for (ri, r) in balloon.regions.enumerated()
+                where r.isThroat && ri != nozzleIndex && r.derivesThicknessFromChamberPressure
+                    && r.thicknessScale == 1.0 && r.lambdaStd > 1.0 {
+                    let unit = r.membranePressure(atLambda: r.lambdaStd, law: law)
+                    if unit > 0 && pRef > 0 { r.thicknessScale = pRef / unit }
+                }
+            }
+        }
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]

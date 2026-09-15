@@ -1204,6 +1204,25 @@ public final class GasNetwork {
                 }
             }
         }
+        // 喉道区（耳、脚、腔间细颈，气嘴除外）按厚度对齐标准压差（决策74，与决策69同口径）：
+        // 喉道的目标面积由施加压差经`lambda(atPressure:)`反推，用的是自身k0 = ℓ0/A_defl。细长附肢的k0很大，
+        // 同一λ_std下所需压差远高于腔的标准压差（bunny耳朵实测λ_eq只有1.07，目标面积只有A_std的6%，
+        // 出生时耳朵就只鼓到标准的32%），因此按t = p_基准/dp_自身(λ_std)取更薄的皮，使标准压差下恰为λ_std。
+        // 已由资产或覆盖指定厚度的喉道不动。
+        do {
+            let chambersAll = balloon.regions.indices.filter { !balloon.regions[$0].isThroat }
+            if let ref = chambersAll.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
+                let refRegion = balloon.regions[ref]
+                let pRef = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
+                let nozzleIndex = balloon.nozzle?.regionIndex
+                for (ri, r) in balloon.regions.enumerated()
+                where r.isThroat && ri != nozzleIndex && r.derivesThicknessFromChamberPressure
+                    && r.thicknessScale == 1.0 && r.lambdaStd > 1.0 {
+                    let unit = r.membranePressure(atLambda: r.lambdaStd, law: law)
+                    if unit > 0 && pRef > 0 { r.thicknessScale = pRef / unit }
+                }
+            }
+        }
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]
@@ -2527,6 +2546,8 @@ public enum MeshInstantiation {
         for th in throats {
             let a = PolygonMath.signedArea(of: positions, indices: th.vertexIDs)
             let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
+            region.branchLambda = th.lambdaStd  // 资产喉道按自身标准状态所在的分支求λ（决策75）
+            region.derivesThicknessFromChamberPressure = !th.isNozzle  // 决策74
             if th.isNozzle {
                 region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
                 region.derivesLambdaStdFromThickness = true
@@ -4405,6 +4426,11 @@ public final class Region {
     public var lambdaCap: Double = .infinity
     /// 气嘴λ上限相对λ_std的倍数（`GasNetwork`构造时据此设`lambdaCap`；nil表示不设上限）。
     public var lambdaCapRatio: Double?
+    /// 压差到λ求根的分支锚点（通常取λ_std）：nil时取上升分支第一个根（原行为）。见`lambda(atPressure:)`。
+    public var branchLambda: Double?
+    /// 为true时由`GasNetwork`构造按腔的标准压差反推本区域厚度（决策74）。只对资产喉道开启；
+    /// 参考试验与程序化几何的喉道保持原厚度，否则试验B的哑铃细颈行为会变（本机复现）。
+    public var derivesThicknessFromChamberPressure: Bool = false
     /// 每子步由`projectGasArea`刷新：加厚边的目标λ相对区域目标λ的比例。
     var tipLambdaScale: [Int: Double] = [:]
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
@@ -4629,6 +4655,48 @@ public final class Region {
         let k0 = perimeter0 / deflatedArea
         func dpMem(_ lam: Double) -> Double {
             lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * k0 / lam : 0.0
+        }
+        // 分支跟随（决策75）：dp_mem(λ) = T(λ)·k_t·k0/λ先升后降再升，同一压差可能有两个根。
+        // 默认取上升分支第一个根（气嘴、参考试验的细颈都应如此）。资产里被拉伸的附肢（耳、脚、腔间细颈）
+        // 在标准状态本来就处在高分支：bunny耳朵的λ_std = 4.35，而标准腔压下第一个根只有1.35，
+        // 目标面积只剩A_std的10%，耳朵出生时就瘪着（本机实测）。`branchLambda`给出锚点后改为从锚点出发找最近的根。
+        if let anchor = branchLambda, anchor > 1.0 {
+            let hiLimit = law.lambdaMax * 0.98
+            let a = min(max(anchor, 1.0 + 1e-6), hiLimit)
+            let steps = 64
+            if dpMem(a) < dp {
+                var prevL = a, prevV = dpMem(a) - dp
+                for k in 1...steps {
+                    let lam = a + (hiLimit - a) * Double(k) / Double(steps)
+                    let v = dpMem(lam) - dp
+                    if prevV < 0 && v >= 0 {
+                        var lo = prevL, hi = lam
+                        for _ in 0..<30 {
+                            let mid = 0.5 * (lo + hi)
+                            if dpMem(mid) - dp < 0 { lo = mid } else { hi = mid }
+                        }
+                        return min(0.5 * (lo + hi), lambdaCap)
+                    }
+                    prevL = lam; prevV = v
+                }
+                return min(hiLimit, lambdaCap)
+            } else {
+                var prevL = a, prevV = dpMem(a) - dp
+                for k in 1...steps {
+                    let lam = a + (1.0 - a) * Double(k) / Double(steps)
+                    let v = dpMem(lam) - dp
+                    if prevV > 0 && v <= 0 {
+                        var lo = lam, hi = prevL
+                        for _ in 0..<30 {
+                            let mid = 0.5 * (lo + hi)
+                            if dpMem(mid) - dp < 0 { lo = mid } else { hi = mid }
+                        }
+                        return min(0.5 * (lo + hi), lambdaCap)
+                    }
+                    prevL = lam; prevV = v
+                }
+                return min(1.0, lambdaCap)
+            }
         }
         var lo = 1.0 + 1e-6
         var hi = law.lambdaMax * 0.98

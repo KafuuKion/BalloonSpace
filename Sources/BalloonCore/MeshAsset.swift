@@ -269,6 +269,8 @@ public enum MeshInstantiation {
         for th in throats {
             let a = PolygonMath.signedArea(of: positions, indices: th.vertexIDs)
             let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
+            region.branchLambda = th.lambdaStd  // 资产喉道按自身标准状态所在的分支求λ（决策75）
+            region.derivesThicknessFromChamberPressure = !th.isNozzle  // 决策74
             if th.isNozzle {
                 region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
                 region.derivesLambdaStdFromThickness = true
