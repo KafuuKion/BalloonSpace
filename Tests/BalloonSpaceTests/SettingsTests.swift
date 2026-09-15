@@ -1,0 +1,177 @@
+import XCTest
+import BalloonCore
+@testable import BalloonSpace
+
+/// P5设置层：输入校验、色值解析、到物理参数的映射、持久化。
+final class SettingsTests: XCTestCase {
+    /// 本机系统语言可能不是中文，命名与界面字串会被本地化；测试固定成中文口径。
+    override func setUp() {
+        super.setUp()
+        Localization.current = .zh
+    }
+
+    // MARK: 输入校验（需求4.1.4「全角转半角；小数或异常字符串丢弃并还原」）
+
+    func testIntegerInputAcceptsFullWidthDigits() {
+        XCTAssertEqual(SettingsInput.integer("６０", in: 1...1000), 60)
+        XCTAssertEqual(SettingsInput.integer(" 120 ", in: 1...1000), 120)
+        XCTAssertEqual(SettingsInput.integer("1,200", in: 1...2000), 1200, "千分位逗号应被忽略")
+    }
+
+    func testIntegerInputRejectsInvalid() {
+        XCTAssertNil(SettingsInput.integer("60.5", in: 1...1000), "小数应被丢弃")
+        XCTAssertNil(SettingsInput.integer("abc", in: 1...1000))
+        XCTAssertNil(SettingsInput.integer("", in: 1...1000))
+        XCTAssertNil(SettingsInput.integer("0", in: 1...1000), "范围外应被丢弃")
+        XCTAssertNil(SettingsInput.integer("1001", in: 1...1000))
+    }
+
+    func testNumberInputHandlesFullWidthPunctuation() {
+        XCTAssertEqual(SettingsInput.number("１２．５", in: 0...100) ?? 0, 12.5, accuracy: 1e-9)
+        XCTAssertEqual(SettingsInput.number("－3", in: -10...10) ?? 0, -3, accuracy: 1e-9)
+        XCTAssertNil(SettingsInput.number("12x", in: 0...100))
+        XCTAssertNil(SettingsInput.number("1e9", in: 0...100), "超范围应被丢弃")
+    }
+
+    // MARK: 色值（需求4.1.4.2）
+
+    func testColorValueParsesHex() throws {
+        let rgb = try XCTUnwrap(ColorValueParser.parse("BBDDE3"))
+        XCTAssertEqual(rgb.red, 0xBB / 255.0, accuracy: 1e-6)
+        XCTAssertEqual(rgb.alpha, 1.0, accuracy: 1e-6)
+        let withHash = try XCTUnwrap(ColorValueParser.parse("#bbdde3"))
+        XCTAssertEqual(withHash.blue, 0xE3 / 255.0, accuracy: 1e-6)
+        // 8位按ARGB
+        let argb = try XCTUnwrap(ColorValueParser.parse("#80BBDDE3"))
+        XCTAssertEqual(argb.alpha, 128.0 / 255.0, accuracy: 1e-6)
+        XCTAssertEqual(argb.red, 0xBB / 255.0, accuracy: 1e-6)
+    }
+
+    func testColorValueParsesFunctions() throws {
+        let rgb = try XCTUnwrap(ColorValueParser.parse("rgb(187, 221, 227)"))
+        XCTAssertEqual(rgb.green, 221.0 / 255.0, accuracy: 1e-6)
+        let rgba = try XCTUnwrap(ColorValueParser.parse("rgba(187,221,227,0.5)"))
+        XCTAssertEqual(rgba.alpha, 0.5, accuracy: 1e-6)
+        let argb = try XCTUnwrap(ColorValueParser.parse("argb(0.25, 187, 221, 227)"))
+        XCTAssertEqual(argb.alpha, 0.25, accuracy: 1e-6)
+        XCTAssertEqual(argb.blue, 227.0 / 255.0, accuracy: 1e-6)
+        XCTAssertNil(ColorValueParser.parse("hsl(1,2,3)"))
+    }
+
+    func testColorValueRoundTrip() throws {
+        var preset = ColorPreset(name: "测试", red: 0.1, green: 0.5, blue: 0.9, alpha: 0.4)
+        let text = ColorValueParser.format(preset)
+        let parsed = try XCTUnwrap(ColorValueParser.parse(text))
+        XCTAssertEqual(parsed.red, preset.red, accuracy: 0.005)
+        XCTAssertEqual(parsed.alpha, preset.alpha, accuracy: 0.005)
+        preset.alpha = 1
+        XCTAssertEqual(ColorValueParser.format(preset).count, 7, "不透明时写6位HEX")
+    }
+
+    func testColorNaming() {
+        XCTAssertEqual(ColorNaming.name(hue: 200.0 / 360.0, brightness: 0.9), "浅蓝色")
+        XCTAssertEqual(ColorNaming.name(hue: 100.0 / 360.0, brightness: 0.2), "深绿色")
+    }
+
+    // MARK: 夹范围与前后方退避的联动
+
+    func testClampingAndRetreatCoupling() {
+        var s = AppSettings()
+        s.maxRenderFPS = 5000
+        s.physicsHz = 0
+        s.maxBalloonCount = 999
+        s.softness = -20
+        s.retreatBehindEnabled = true
+        s.retreatFrontEnabled = true
+        s.retreatBehindProbability = 70
+        s.retreatFrontProbability = 3
+        let c = s.clamped()
+        XCTAssertEqual(c.maxRenderFPS, 1000)
+        XCTAssertEqual(c.physicsHz, 1)
+        XCTAssertEqual(c.maxBalloonCount, 200)
+        XCTAssertEqual(c.softness, 0)
+        XCTAssertEqual(c.retreatFrontProbability, 30, "两者都启用时前方 = 100 - 后方（需求4.1.4.3）")
+    }
+
+    func testEmptyListsFallBackToDefaults() {
+        var s = AppSettings()
+        s.colors = []
+        s.enabledShapes = []
+        let c = s.clamped()
+        XCTAssertEqual(c.colors.count, ColorPreset.defaults.count)
+        XCTAssertEqual(c.enabledShapes.count, BalloonShape.allCases.count)
+    }
+
+    // MARK: 到物理参数的映射（架构第5节表）
+
+    func testPhysicsMapping() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = SettingsStore(directory: dir)
+        store.update {
+            $0.ambientPressure = 90_000
+            $0.gravity = -9.8
+            $0.softness = 70
+            $0.timeScalePercent = 250
+            $0.singleInflateVolumeML = 500
+            $0.autoInflateRateML = 300
+            $0.surfaceForcePatchWidthMM = 80
+            $0.overInflationRecoverySeconds = 60
+            $0.maxBalloonCount = 42
+            $0.multiDisplayMode = .connected
+        }
+        let p = store.physicsSettings
+        XCTAssertEqual(p.ambientPressure, 90_000)
+        XCTAssertEqual(p.gravity, -9.8)
+        XCTAssertEqual(p.softness, 70)
+        XCTAssertEqual(p.timeScale, 2.5, accuracy: 1e-9)
+        XCTAssertEqual(p.singleInflateVolume, 500e-6, accuracy: 1e-12)
+        XCTAssertEqual(p.autoInflateRate, 300e-6, accuracy: 1e-12)
+        XCTAssertEqual(p.surfaceForcePatchWidth, 0.08, accuracy: 1e-12)
+        XCTAssertEqual(p.maxBalloonCount, 42)
+        XCTAssertEqual(p.boundaryMode, .connected)
+        // Q40：秒数输入到滑块值，100对应0.2 s
+        XCTAssertEqual(p.overInflationRecoverySlider, 100 * 0.2 / 60, accuracy: 1e-9)
+        XCTAssertEqual(SettingsStore.recoverySlider(seconds: 0), 0, "0秒表示不恢复")
+        XCTAssertEqual(SettingsStore.recoverySeconds(slider: 100), 0.2, accuracy: 1e-9)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    // MARK: 持久化
+
+    func testSettingsSurviveReload() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = SettingsStore(directory: dir)
+        store.update {
+            $0.softness = 33
+            $0.colors = [ColorPreset(name: "自定", red: 1, green: 0, blue: 0, alpha: 0.5, material: .metal)]
+            $0.hotkeys["addRandomBalloon"] = HotkeyBinding(keyCode: 45, modifiers: 1_048_576)
+        }
+        // 写盘是异步的，等落地
+        let deadline = Date().addingTimeInterval(5)
+        let file = dir.appendingPathComponent("settings.json")
+        while !FileManager.default.fileExists(atPath: file.path) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let reloaded = SettingsStore(directory: dir)
+        XCTAssertEqual(reloaded.settings.softness, 33)
+        XCTAssertEqual(reloaded.settings.colors.first?.name, "自定")
+        XCTAssertEqual(reloaded.settings.colors.first?.material, .metal)
+        XCTAssertEqual(reloaded.settings.hotkeys["addRandomBalloon"]?.keyCode, 45)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func testDecodingToleratesMissingFields() throws {
+        let json = Data(#"{"softness": 12}"#.utf8)
+        let s = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(s.softness, 12)
+        XCTAssertEqual(s.maxRenderFPS, 60, "缺字段回退默认值")
+        XCTAssertEqual(s.colors.count, ColorPreset.defaults.count)
+    }
+
+    func testDefaultBalloonSizePercent() {
+        // 13.6英寸屏约301 mm宽，12英寸气球在1:8下直径38.1 mm，约占12.7%
+        let percent = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 1512, screenWidthMillimeters: 301)
+        XCTAssertEqual(percent, 12.0 * 25.4 / 8.0 / 301 * 100, accuracy: 1e-6)
+        XCTAssertEqual(SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 0, screenWidthMillimeters: 0), 4.0)
+    }
+}

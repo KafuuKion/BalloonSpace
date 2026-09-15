@@ -44,11 +44,11 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            GeneralSettingsTab(model: model).tabItem { Label("通用", systemImage: "gearshape") }
-            ColorSettingsTab(model: model).tabItem { Label("颜色配置", systemImage: "paintpalette") }
-            BalloonSettingsTab(model: model).tabItem { Label("气球配置", systemImage: "balloon") }
-            PhysicsSettingsTab(model: model).tabItem { Label("物理配置", systemImage: "atom") }
-            HotkeySettingsTab(model: model).tabItem { Label("快捷键", systemImage: "keyboard") }
+            GeneralSettingsTab(model: model).tabItem { Label(L("通用"), systemImage: "gearshape") }
+            ColorSettingsTab(model: model).tabItem { Label(L("颜色配置"), systemImage: "paintpalette") }
+            BalloonSettingsTab(model: model).tabItem { Label(L("气球配置"), systemImage: "balloon") }
+            PhysicsSettingsTab(model: model).tabItem { Label(L("物理配置"), systemImage: "atom") }
+            HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
         }
         .frame(width: 620, height: 560)
     }
@@ -139,33 +139,33 @@ struct GeneralSettingsTab: View {
     var body: some View {
         Form {
             Section {
-                Toggle("开机启动", isOn: $model.settings.launchAtLogin)
-                Toggle("显示Dock栏图标", isOn: $model.settings.showDockIcon)
-                Toggle("显示菜单栏图标", isOn: $model.settings.showMenuBarIcon)
-                Picker("应用语言", selection: $model.settings.language) {
-                    Text("跟随系统").tag(AppLanguage.system)
-                    Text("中文").tag(AppLanguage.zh)
+                Toggle(L("开机启动"), isOn: $model.settings.launchAtLogin)
+                Toggle(L("显示Dock栏图标"), isOn: $model.settings.showDockIcon)
+                Toggle(L("显示菜单栏图标"), isOn: $model.settings.showMenuBarIcon)
+                Picker(L("应用语言"), selection: $model.settings.language) {
+                    Text(L("跟随系统")).tag(AppLanguage.system)
+                    Text(L("中文")).tag(AppLanguage.zh)
                     Text("English").tag(AppLanguage.en)
-                    Text("日本語").tag(AppLanguage.ja)
+                    Text(L("日本語")).tag(AppLanguage.ja)
                 }
             }
             Section {
-                ValidatedIntField(title: "最大渲染帧率", value: $model.settings.maxRenderFPS, range: 1...1000, suffix: "FPS")
-                ValidatedIntField(title: "窗口捕获频率", value: $model.settings.captureHz, range: 1...1000, suffix: "Hz")
-                ValidatedIntField(title: "物理演算频率", value: $model.settings.physicsHz, range: 1...1000, suffix: "Hz")
-                Picker("窗口追踪模式", selection: $model.settings.trackingMode) {
-                    Text("自动").tag(TrackingModeSetting.auto)
-                    Text("辅助功能事件").tag(TrackingModeSetting.event)
-                    Text("轮询").tag(TrackingModeSetting.polling)
+                ValidatedIntField(title: L("最大渲染帧率"), value: $model.settings.maxRenderFPS, range: 1...1000, suffix: "FPS")
+                ValidatedIntField(title: L("窗口捕获频率"), value: $model.settings.captureHz, range: 1...1000, suffix: "Hz")
+                ValidatedIntField(title: L("物理演算频率"), value: $model.settings.physicsHz, range: 1...1000, suffix: "Hz")
+                Picker(L("窗口追踪模式"), selection: $model.settings.trackingMode) {
+                    Text(L("自动")).tag(TrackingModeSetting.auto)
+                    Text(L("辅助功能事件")).tag(TrackingModeSetting.event)
+                    Text(L("轮询")).tag(TrackingModeSetting.polling)
                 }
             }
-            Section("多显示器行为") {
+            Section(L("多显示器行为")) {
                 Picker("", selection: $model.settings.multiDisplayMode) {
-                    Text("硬边界").tag(BoundaryMode.hard)
-                    Text("软边界").tag(BoundaryMode.soft)
-                    Text("连接").tag(BoundaryMode.connected)
-                    Text("广域").tag(BoundaryMode.wideArea)
-                    Text("选定显示器").tag(BoundaryMode.selectedDisplays)
+                    Text(L("硬边界")).tag(BoundaryMode.hard)
+                    Text(L("软边界")).tag(BoundaryMode.soft)
+                    Text(L("连接")).tag(BoundaryMode.connected)
+                    Text(L("广域")).tag(BoundaryMode.wideArea)
+                    Text(L("选定显示器")).tag(BoundaryMode.selectedDisplays)
                 }
                 .pickerStyle(.radioGroup)
                 .labelsHidden()
@@ -173,32 +173,32 @@ struct GeneralSettingsTab: View {
                     DisplayPicker(model: model)
                 }
             }
-            Section("窗口障碍物过滤") {
-                Toggle("普通应用窗口", isOn: $model.settings.windowObstacleFilter.normalWindows)
-                Toggle("浮动窗口与面板", isOn: $model.settings.windowObstacleFilter.floatingWindows)
-                Toggle("桌面部件", isOn: $model.settings.windowObstacleFilter.desktopWidgets)
-                Toggle("全屏窗口", isOn: $model.settings.windowObstacleFilter.fullScreenWindows)
-                Toggle("菜单、Dock与系统界面", isOn: $model.settings.windowObstacleFilter.systemUI)
+            Section(L("窗口障碍物过滤")) {
+                Toggle(L("普通应用窗口"), isOn: $model.settings.windowObstacleFilter.normalWindows)
+                Toggle(L("浮动窗口与面板"), isOn: $model.settings.windowObstacleFilter.floatingWindows)
+                Toggle(L("桌面部件"), isOn: $model.settings.windowObstacleFilter.desktopWidgets)
+                Toggle(L("全屏窗口"), isOn: $model.settings.windowObstacleFilter.fullScreenWindows)
+                Toggle(L("菜单、Dock与系统界面"), isOn: $model.settings.windowObstacleFilter.systemUI)
             }
-            Section("性能警报") {
-                Toggle("性能警报通知", isOn: $model.settings.performanceAlertNotify)
-                ValidatedIntField(title: "性能警报缓冲时间", value: $model.settings.performanceAlertBufferSeconds,
-                                  range: 0...86400, suffix: "秒")
-                Toggle("性能警报后行为通知", isOn: $model.settings.performanceActionNotify)
-                Picker("性能警报后行为", selection: $model.settings.performanceAction) {
-                    Text("暂停").tag(PerformanceAction.pause)
-                    Text("减速").tag(PerformanceAction.slowDown)
-                    Text("中止").tag(PerformanceAction.suspendRender)
-                    Text("退出").tag(PerformanceAction.quit)
+            Section(L("性能警报")) {
+                Toggle(L("性能警报通知"), isOn: $model.settings.performanceAlertNotify)
+                ValidatedIntField(title: L("性能警报缓冲时间"), value: $model.settings.performanceAlertBufferSeconds,
+                                  range: 0...86400, suffix: L("秒"))
+                Toggle(L("性能警报后行为通知"), isOn: $model.settings.performanceActionNotify)
+                Picker(L("性能警报后行为"), selection: $model.settings.performanceAction) {
+                    Text(L("暂停")).tag(PerformanceAction.pause)
+                    Text(L("减速")).tag(PerformanceAction.slowDown)
+                    Text(L("中止")).tag(PerformanceAction.suspendRender)
+                    Text(L("退出")).tag(PerformanceAction.quit)
                 }
             }
             Section {
                 HStack {
-                    Button(model.isPaused ? "解除暂停" : "暂停") {
+                    Button(model.isPaused ? L("解除暂停") : L("暂停")) {
                         model.send([model.isPaused ? .resume : .pause])
                     }
-                    Button("重启渲染") { model.restartRendering() }
-                    Button("退出") { NSApplication.shared.terminate(nil) }
+                    Button(L("重启渲染")) { model.restartRendering() }
+                    Button(L("退出")) { NSApplication.shared.terminate(nil) }
                 }
             }
         }
@@ -227,6 +227,6 @@ struct DisplayPicker: View {
     }
 
     private func displayName(_ screen: NSScreen, index: Int) -> String {
-        "显示器\(index + 1)（\(Int(screen.frame.width))×\(Int(screen.frame.height))）"
+        L("显示器") + " \(index + 1)（\(Int(screen.frame.width))×\(Int(screen.frame.height))）"
     }
 }

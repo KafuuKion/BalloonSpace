@@ -13,7 +13,7 @@ enum ColorValueParser {
     }
 
     static func parse(_ raw: String) -> Parsed? {
-        let text = SettingsInput.normalize(raw).lowercased()
+        let text = SettingsInput.normalize(raw, keepingSeparators: true).lowercased()
         guard !text.isEmpty else { return nil }
         if let open = text.firstIndex(of: "("), text.hasSuffix(")") {
             let name = String(text[text.startIndex..<open])
@@ -77,12 +77,12 @@ enum ColorNaming {
 
     static func name(hue: Double, brightness: Double) -> String {
         let degrees = min(max(hue, 0), 1) * 360
-        let hueName = hues.first { degrees <= $0.upper }?.name ?? "灰色"
+        let hueName = L(hues.first { degrees <= $0.upper }?.name ?? "灰色")
         let level: String
         switch brightness {
-        case ..<0.35: level = "深"
+        case ..<0.35: level = L("深")
         case ..<0.75: level = ""
-        default: level = "浅"
+        default: level = L("浅")
         }
         return level + hueName
     }
@@ -113,13 +113,13 @@ extension SettingsModel {
 extension BalloonShape {
     var displayName: String {
         switch self {
-        case .round: return "圆形"
-        case .heart: return "心形"
-        case .bunny: return "兔子"
-        case .donut: return "甜甜圈"
-        case .treble: return "高音谱号"
-        case .notes: return "音符"
-        case .rabbitCookie: return "兔子饼干"
+        case .round: return L("圆形")
+        case .heart: return L("心形")
+        case .bunny: return L("兔子")
+        case .donut: return L("甜甜圈")
+        case .treble: return L("高音谱号")
+        case .notes: return L("音符")
+        case .rabbitCookie: return L("兔子饼干")
         }
     }
 }
@@ -127,30 +127,30 @@ extension BalloonShape {
 extension HotkeyAction {
     var displayName: String {
         switch self {
-        case .addRandomBalloon: return "添加1只随机气球"
-        case .addSelectedCountBalloons: return "添加所选数量的气球"
-        case .removeRandomBalloon: return "移除1只随机气球"
-        case .removeSelectedBalloons: return "移除所选气球"
-        case .inflateRandomOnce: return "随机给1只气球充气1次"
-        case .inflateSelectedOnce: return "给所选气球充气1次"
-        case .inflateSelectedToStandard: return "给所选气球充气到标准状态"
-        case .inflateAllToStandard: return "给所有气球充气到标准状态"
-        case .inflateRandomToMax: return "随机给1只气球充气到极限状态"
-        case .inflateSelectedToMax: return "给所选气球充气到极限状态"
-        case .inflateAllToMax: return "给所有气球充气到极限状态"
-        case .deflateRandomOnce: return "随机给1只气球放气1次"
-        case .deflateSelectedOnce: return "给所选气球放气1次"
-        case .connectSelected: return "连接所选气球"
-        case .bindSelectedForever: return "让所选气球永远在一起"
-        case .disconnectAll: return "解除所有连接"
-        case .disconnectAllBalloonToBalloon: return "解除所有气球与气球的连接"
-        case .disconnectAllBalloonToWindow: return "解除所有气球与窗口的连接"
-        case .openRandomNozzle: return "随机解开1只气球的气嘴"
-        case .openSelectedNozzle: return "解开所选气球的气嘴"
-        case .openAllNozzles: return "解开所有气球的气嘴"
-        case .autoInflateRandom: return "随机给1只气球启用自动充气"
-        case .autoInflateSelected: return "给所选气球启用自动充气"
-        case .autoInflateAll: return "给所有气球启用自动充气"
+        case .addRandomBalloon: return L("添加1只随机气球")
+        case .addSelectedCountBalloons: return L("添加所选数量的气球")
+        case .removeRandomBalloon: return L("移除1只随机气球")
+        case .removeSelectedBalloons: return L("移除所选气球")
+        case .inflateRandomOnce: return L("随机给1只气球充气1次")
+        case .inflateSelectedOnce: return L("给所选气球充气1次")
+        case .inflateSelectedToStandard: return L("给所选气球充气到标准状态")
+        case .inflateAllToStandard: return L("给所有气球充气到标准状态")
+        case .inflateRandomToMax: return L("随机给1只气球充气到极限状态")
+        case .inflateSelectedToMax: return L("给所选气球充气到极限状态")
+        case .inflateAllToMax: return L("给所有气球充气到极限状态")
+        case .deflateRandomOnce: return L("随机给1只气球放气1次")
+        case .deflateSelectedOnce: return L("给所选气球放气1次")
+        case .connectSelected: return L("连接所选气球")
+        case .bindSelectedForever: return L("让所选气球永远在一起")
+        case .disconnectAll: return L("解除所有连接")
+        case .disconnectAllBalloonToBalloon: return L("解除所有气球与气球的连接")
+        case .disconnectAllBalloonToWindow: return L("解除所有气球与窗口的连接")
+        case .openRandomNozzle: return L("随机解开1只气球的气嘴")
+        case .openSelectedNozzle: return L("解开所选气球的气嘴")
+        case .openAllNozzles: return L("解开所有气球的气嘴")
+        case .autoInflateRandom: return L("随机给1只气球启用自动充气")
+        case .autoInflateSelected: return L("给所选气球启用自动充气")
+        case .autoInflateAll: return L("给所有气球启用自动充气")
         }
     }
 
@@ -159,11 +159,11 @@ extension HotkeyAction {
         switch self {
         case .removeSelectedBalloons, .inflateSelectedOnce, .deflateSelectedOnce,
              .openSelectedNozzle, .autoInflateSelected:
-            return "无选择时，对象为最后选择的气球"
+            return L("无选择时，对象为最后选择的气球")
         case .inflateSelectedToStandard, .inflateSelectedToMax:
-            return "无选择时，对象为最后选择的气球"
+            return L("无选择时，对象为最后选择的气球")
         case .inflateAllToStandard:
-            return "大于标准状态的气球不受影响"
+            return L("大于标准状态的气球不受影响")
         default:
             return nil
         }
@@ -228,7 +228,7 @@ final class HotkeyRecorderNSView: NSView {
         path.fill()
         NSColor.separatorColor.setStroke()
         path.stroke()
-        let text = recording ? "按下快捷键…" : (binding.map { HotkeyManager.displayString($0) } ?? "未设置")
+        let text = recording ? L("按下快捷键…") : (binding.map { HotkeyManager.displayString($0) } ?? L("未设置"))
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11),
             .foregroundColor: binding == nil && !recording ? NSColor.secondaryLabelColor : NSColor.labelColor

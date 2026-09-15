@@ -59,15 +59,15 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let snap = snapshot()
         let hasBalloon = b != nil
 
-        add(menu, "贴住", enabled: hasBalloon) { [weak self] in
+        add(menu, L("贴住"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id, let self else { return }
             self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
         }
-        add(menu, "连接", enabled: hasBalloon) { [weak self] in
+        add(menu, L("连接"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.beginConnectPicking(id)
         }
-        add(menu, "你们永远在一起吧", enabled: selectedIDs.count > 1) { [weak self] in
+        add(menu, L("你们永远在一起吧"), enabled: selectedIDs.count > 1) { [weak self] in
             guard let self else { return }
             self.send([.bindForever(ids: self.selectedIDs)])
         }
@@ -76,49 +76,49 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             return c.balloonA == id || c.balloonB == id
         } ?? false
         let shared = snap?.sharedNozzleNodes.contains { $0.members.contains(b?.id ?? -1) } ?? false
-        add(menu, "解除连接", enabled: connected || shared) { [weak self] in
+        add(menu, L("解除连接"), enabled: connected || shared) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.disconnect(id: id)])
         }
         menu.addItem(.separator())
 
-        add(menu, "充气", enabled: hasBalloon) { [weak self] in
+        add(menu, L("充气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .once, cursor: nil)])
         }
-        add(menu, "完全充气", enabled: hasBalloon) { [weak self] in
+        add(menu, L("完全充气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toMax, cursor: nil)])
         }
-        add(menu, "标准充气", enabled: hasBalloon) { [weak self] in
+        add(menu, L("标准充气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toStandard, cursor: nil)])
         }
-        add(menu, "放气", enabled: hasBalloon) { [weak self] in
+        add(menu, L("放气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .deflateOnce, cursor: nil)])
         }
         // 自动充气时禁用「完全放气」（需求4.1.3）
-        add(menu, "完全放气", enabled: hasBalloon && !(b?.isAutoInflating ?? false)) { [weak self] in
+        add(menu, L("完全放气"), enabled: hasBalloon && !(b?.isAutoInflating ?? false)) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toEmpty, cursor: nil)])
         }
         menu.addItem(.separator())
 
         let tied = b?.nozzle.isTied ?? true
-        add(menu, tied ? "解开气嘴" : "气嘴打结", enabled: hasBalloon) { [weak self] in
+        add(menu, tied ? L("解开气嘴") : L("气嘴打结"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([tied ? .openNozzle(id: id) : .tieNozzle(id: id)])
         }
-        menu.addItem(gasMenu(title: "更换气体", enabled: hasBalloon) { [weak self] species in
+        menu.addItem(gasMenu(title: L("更换气体"), enabled: hasBalloon) { [weak self] species in
             guard let id = b?.id else { return }
             self?.send([.setGas(id: id, species: species)])
         })
-        menu.addItem(gasMenu(title: "更换充气气体", enabled: true) { [weak self] species in
+        menu.addItem(gasMenu(title: L("更换充气气体"), enabled: true) { [weak self] species in
             self?.send([.setNextGas(species: species)])
         })
         let auto = b?.isAutoInflating ?? false
-        add(menu, auto ? "禁用自动充气" : "启用自动充气", enabled: hasBalloon) { [weak self] in
+        add(menu, auto ? L("禁用自动充气") : L("启用自动充气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.autoInflate(id: id, on: !auto)])
         }
@@ -126,13 +126,13 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(addBalloonMenu())
-        add(menu, "移除气球", enabled: hasBalloon) { [weak self] in
+        add(menu, L("移除气球"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.removeBalloon(id: id)])
         }
         menu.addItem(.separator())
         let paused = snap?.isPaused ?? false
-        add(menu, paused ? "解除暂停" : "暂停", enabled: true) { [weak self] in
+        add(menu, paused ? L("解除暂停") : L("暂停"), enabled: true) { [weak self] in
             self?.send([paused ? .resume : .pause])
         }
         return menu
@@ -143,23 +143,23 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         item.isEnabled = enabled
         let sub = NSMenu()
         for species in GasSpecies.selectable {
-            add(sub, species.displayName, enabled: enabled) { action(species) }
+            add(sub, L(species.displayName), enabled: enabled) { action(species) }
         }
         item.submenu = sub
         return item
     }
 
     private func colorMenu(for b: BalloonSnapshot?) -> NSMenuItem {
-        let item = NSMenuItem(title: "更换颜色", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: L("更换颜色"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         for color in colors() {
-            add(sub, color.key, enabled: b != nil) { [weak self] in
+            add(sub, L(color.key), enabled: b != nil) { [weak self] in
                 guard let id = b?.id else { return }
                 self?.send([.setColor(id: id, color: color)])
             }
         }
         sub.addItem(.separator())
-        add(sub, "自定颜色…", enabled: b != nil) { [weak self] in
+        add(sub, L("自定颜色…"), enabled: b != nil) { [weak self] in
             guard let id = b?.id else { return }
             self?.pickCustomColor(id)
         }
@@ -170,15 +170,15 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     /// 「新增气球」：数量与颜色勾选都只是暂存，点形状那一行才真正新增（需求4.1.3）。
     private func addBalloonMenu() -> NSMenuItem {
-        let item = NSMenuItem(title: "新增气球", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: L("新增气球"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.autoenablesItems = false
 
-        let countItem = NSMenuItem(title: "数量", action: nil, keyEquivalent: "")
+        let countItem = NSMenuItem(title: L("数量"), action: nil, keyEquivalent: "")
         let stepper = NSStepper(frame: NSRect(x: 150, y: 2, width: 20, height: 24))
         let field = NSTextField(frame: NSRect(x: 60, y: 2, width: 84, height: 22))
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 220, height: 28))
-        let label = NSTextField(labelWithString: "数量")
+        let label = NSTextField(labelWithString: L("数量"))
         label.frame = NSRect(x: 12, y: 4, width: 44, height: 18)
         field.integerValue = addCount
         field.target = self
@@ -196,7 +196,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         countItem.view = container
         sub.addItem(countItem)
 
-        let colorItem = NSMenuItem(title: "颜色", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(title: L("颜色"), action: nil, keyEquivalent: "")
         let colorSub = NSMenu()
         colorSub.autoenablesItems = false
         for color in colors() {
@@ -212,9 +212,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         sub.addItem(.separator())
 
         // 随机气球 + 每个可选形状
-        add(sub, "随机气球", enabled: true) { [weak self] in self?.performAdd(shape: nil) }
+        add(sub, L("随机气球"), enabled: true) { [weak self] in self?.performAdd(shape: nil) }
         for shape in shapes() {
-            add(sub, shape.displayName, enabled: true) { [weak self] in self?.performAdd(shape: shape) }
+            add(sub, L(shape.displayName), enabled: true) { [weak self] in self?.performAdd(shape: shape) }
         }
         item.submenu = sub
         return item

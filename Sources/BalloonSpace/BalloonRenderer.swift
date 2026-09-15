@@ -14,6 +14,8 @@ final class BalloonRenderer {
     private struct Uniforms {
         var originAndScale: SIMD4<Float>  // xy：该表面左下角的世界坐标（米）；zw：米到NDC的比例
         var color: SIMD4<Float>           // rgb：气球颜色；a：整体不透明度倍率
+        /// 材质参数（IF-1）：x不透明度倍率、y边缘压暗下限、z中心提亮上限、w用户指定的透明度。
+        var material: SIMD4<Float>
     }
 
     private struct ShapeResources {
@@ -48,6 +50,7 @@ final class BalloonRenderer {
     struct Uniforms {
         float4 originAndScale;
         float4 color;
+        float4 material;
     };
 
     struct VertexIn {
@@ -73,9 +76,13 @@ final class BalloonRenderer {
         // 球皮厚度t = t0 / λ²：越薄越透。λ_std≈4.35处约为0.6，极限处更透。
         float lambda = max(v.lambda, 1.0);
         float thickness = 1.0 / (lambda * lambda);
-        float alpha = clamp(0.18 + 11.0 * thickness, 0.20, 0.92) * u.color.a;
-        // 边缘压暗：到边界距离越小越暗，做出鼓起的体积感（正式光照在P7）
-        float shade = mix(0.72, 1.06, clamp(v.boundaryDistance, 0.0, 1.0));
+        float alpha = clamp(0.18 + 11.0 * thickness, 0.20, 0.92) * u.color.a * u.material.x;
+        // 用户指定的透明度只作用于气球中间部分，轮廓边缘保持不透明（需求4.1.4.2）
+        float centerness = clamp(v.boundaryDistance, 0.0, 1.0);
+        alpha *= mix(1.0, u.material.w, centerness);
+        alpha = clamp(alpha, 0.0, 1.0);
+        // 边缘压暗：到边界距离越小越暗，做出鼓起的体积感（正式光照在P7）。上下限由材质给出。
+        float shade = mix(u.material.y, u.material.z, centerness);
         out.color = float4(u.color.rgb * shade, alpha);
         return out;
     }
@@ -122,6 +129,18 @@ final class BalloonRenderer {
 
     var registeredShapes: Set<String> { Set(assets.keys) }
 
+    /// 材质到着色参数（需求4.1.4.2的四选一；正式光照在P7，这里只调不透明度与明暗曲线）。
+    /// 返回(不透明度倍率, 边缘压暗下限, 中心提亮上限, 用户透明度)。
+    static func materialParameters(_ material: String, alpha: Double) -> SIMD4<Float> {
+        let a = Float(min(max(alpha, 0), 1))
+        switch material {
+        case "pearl":  return SIMD4(1.10, 0.80, 1.12, a)
+        case "metal":  return SIMD4(1.35, 0.55, 1.25, a)
+        case "matte":  return SIMD4(1.25, 0.88, 1.00, a)
+        default:       return SIMD4(1.00, 0.72, 1.06, a)   // crystal
+        }
+    }
+
     /// 画一张表面：`balloons`是该显示器该层的气球，`origin`为表面左下角世界坐标（米），`sizeMeters`为表面尺寸（米）。
     /// 返回true表示提交了绘制（没有气球时不提交，省电）。
     @discardableResult
@@ -155,12 +174,13 @@ final class BalloonRenderer {
 
         var uniforms = Uniforms(originAndScale: SIMD4(Float(origin.x), Float(origin.y),
                                                       Float(1.0 / sizeMeters.x), Float(1.0 / sizeMeters.y)),
-                                color: SIMD4(1, 1, 1, 1))
+                                color: SIMD4(1, 1, 1, 1),
+                                material: BalloonRenderer.materialParameters("crystal", alpha: 1))
         var drew = false
         // 一帧一个顶点缓冲：所有气球的顶点先拼进暂存数组再一次上传，按偏移分别绘制。
         // 早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态也白白上传）。
         scratch.removeAll(keepingCapacity: true)
-        var draws: [(offset: Int, shape: String, color: SIMD4<Float>)] = []
+        var draws: [(offset: Int, shape: String, color: SIMD4<Float>, material: SIMD4<Float>)] = []
         for b in balloons {
             guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue] else { continue }
             guard b.vertices.count == asset.vertexCount else { continue }
@@ -169,8 +189,10 @@ final class BalloonRenderer {
             scratch.append(contentsOf: buffers.vertices)
             resources.mesh.smoothBoundary(&scratch, from: offset, passes: smoothingPasses, weight: smoothingWeight)
             resources.mesh.appendInserted(to: &scratch, from: offset)
-            draws.append((offset, b.shape.rawValue, SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
-                                                          b.isSelected ? 1.0 : 0.94)))
+            draws.append((offset, b.shape.rawValue,
+                          SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
+                                b.isSelected ? 1.0 : 0.94),
+                          BalloonRenderer.materialParameters(b.color.material, alpha: b.color.alpha)))
         }
         if !draws.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
@@ -183,6 +205,7 @@ final class BalloonRenderer {
                 for d in draws {
                     guard let resources = shapes[d.shape] else { continue }
                     uniforms.color = d.color
+                    uniforms.material = d.material
                     encoder.setVertexBufferOffset(d.offset * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawIndexedPrimitives(type: .triangle, indexCount: resources.indexCount,
@@ -211,6 +234,7 @@ final class BalloonRenderer {
                 let bytes = lineVertices.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
                 if let vb = device.makeBuffer(bytes: lineVertices, length: bytes, options: .storageModeShared) {
                     uniforms.color = SIMD4(0.95, 0.95, 0.98, 0.75)
+                    uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
                     encoder.setVertexBuffer(vb, offset: 0, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: lineVertices.count)

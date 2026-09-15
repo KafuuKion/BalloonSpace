@@ -358,7 +358,8 @@ struct AppSettings: Codable, Equatable {
 /// 返回nil表示这次输入无效，调用方把输入框回填成当前已设定的值。
 enum SettingsInput {
     /// 全角数字、全角小数点与正负号转半角，去掉首尾空白与千分位逗号。
-    static func normalize(_ text: String) -> String {
+    /// `keepingSeparators`为true时保留逗号：色值的`rgba(1,2,3,0.5)`要靠它分段。
+    static func normalize(_ text: String, keepingSeparators: Bool = false) -> String {
         var out = ""
         for ch in text.trimmingCharacters(in: .whitespacesAndNewlines) {
             switch ch {
@@ -368,7 +369,9 @@ enum SettingsInput {
             case "\u{FF0E}", "\u{3002}": out.append(".")   // ．。
             case "\u{FF0D}", "\u{2212}": out.append("-")   // －−
             case "\u{FF0B}": out.append("+")               // ＋
-            case ",", "\u{FF0C}": continue                 // 千分位与全角逗号直接忽略
+            case ",", "\u{FF0C}":                          // 千分位与全角逗号默认忽略
+                if keepingSeparators { out.append(",") }
+                continue
             default: out.append(ch)
             }
         }

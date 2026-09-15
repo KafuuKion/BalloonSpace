@@ -586,6 +586,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Dock与菜单栏图标（需求4.1.4.1）。Dock图标关掉时用`.accessory`，这样应用不占用Dock也不抢焦点。
     private func applyAppearanceSettings() {
         let s = settingsStore.settings
+        Localization.current = s.language
         NSApp.setActivationPolicy(s.showDockIcon ? .regular : .accessory)
         statusItem?.isVisible = s.showMenuBarIcon
     }
@@ -618,6 +619,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if previous?.launchAtLogin != s.launchAtLogin {
             if let message = settingsStore.applyLaunchAtLogin(s.launchAtLogin) {
                 NSLog("BalloonSpace: 登录项设置失败：%@", message)
+            }
+        }
+        // 语言改了要重建界面：`L()`不是可观察的，SwiftUI不会自己刷新
+        if previous?.language != s.language {
+            configureMainMenu()
+            configureStatusItem()
+            applyAppearanceSettings()
+            if settingsWindow != nil {
+                settingsWindow?.close()
+                settingsWindow = nil
+                openSettings()
             }
         }
         // 显示相关：多显示器模式、选定显示器、默认气球大小
@@ -668,19 +680,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem(title: "BalloonSpace", action: nil, keyEquivalent: "")
         let appMenu = NSMenu()
-        let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
+        let metricsItem = NSMenuItem(title: L("正在读取性能数据…"), action: nil, keyEquivalent: "")
         metricsItem.isEnabled = false
         appMetricsItem = metricsItem
         appMenu.addItem(metricsItem)
         appMenu.addItem(.separator())
-        appMenu.addItem(menuItem("新增气球", #selector(addBalloon), "n"))
-        appMenu.addItem(menuItem("全部充气一次", #selector(inflateAll), "i"))
-        appMenu.addItem(menuItem("全部换成氦气", #selector(heliumAll), "h"))
-        appMenu.addItem(menuItem("重置气球", #selector(resetBalloons), "r"))
-        appMenu.addItem(menuItem("设置…", #selector(openSettings), ","))
-        appMenu.addItem(menuItem("请求辅助功能权限（事件模式追踪）", #selector(requestAccessibility), ""))
+        appMenu.addItem(menuItem(L("新增气球"), #selector(addBalloon), "n"))
+        appMenu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), "i"))
+        appMenu.addItem(menuItem(L("全部换成氦气"), #selector(heliumAll), "h"))
+        appMenu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), "r"))
+        appMenu.addItem(menuItem(L("设置…"), #selector(openSettings), ","))
+        appMenu.addItem(menuItem(L("请求辅助功能权限（事件模式追踪）"), #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
-        appMenu.addItem(menuItem("退出 BalloonSpace", #selector(quit), "q"))
+        appMenu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), "q"))
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
         NSApplication.shared.mainMenu = mainMenu
@@ -702,17 +714,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.toolTip = "BalloonSpace P3接入"
         let menu = NSMenu()
-        let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
+        let metricsItem = NSMenuItem(title: L("正在读取性能数据…"), action: nil, keyEquivalent: "")
         metricsItem.isEnabled = false
         statusMetricsItem = metricsItem
         menu.addItem(metricsItem)
         menu.addItem(.separator())
-        menu.addItem(menuItem("新增气球", #selector(addBalloon), ""))
-        menu.addItem(menuItem("全部充气一次", #selector(inflateAll), ""))
-        menu.addItem(menuItem("重置气球", #selector(resetBalloons), ""))
+        menu.addItem(menuItem(L("新增气球"), #selector(addBalloon), ""))
+        menu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), ""))
+        menu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), ""))
         menu.addItem(.separator())
-        menu.addItem(menuItem("设置…", #selector(openSettings), ""))
-        menu.addItem(menuItem("退出 BalloonSpace", #selector(quit), ""))
+        menu.addItem(menuItem(L("设置…"), #selector(openSettings), ""))
+        menu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), ""))
         statusItem.menu = menu
     }
 

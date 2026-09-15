@@ -9,7 +9,7 @@ final class SettingsWindowController: NSWindowController {
     convenience init() {
         let hosting = NSHostingController(rootView: SettingsView(model: SettingsModel()))
         let window = NSWindow(contentViewController: hosting)
-        window.title = "BalloonSpace 设置"
+        window.title = L("BalloonSpace 设置")
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.setContentSize(NSSize(width: 620, height: 560))
         self.init(window: window)
