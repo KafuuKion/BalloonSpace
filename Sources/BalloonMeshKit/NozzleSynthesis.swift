@@ -10,7 +10,10 @@ public enum NozzleSynthesis {
         public var length: Double
         /// 唇（卷边）宽相对根宽：卷边略窄于颈根、宽于结处腰身。原0.5、0.75的锥形看起来像已打结的吹嘴（需求方2026-09-15）。
         public var lipWidthRatio: Double = 0.9
-        public var knotWidthRatio: Double = 0.8
+        public var knotWidthRatio: Double = 0.85
+        /// 结口（卷边起点）在颈长上的位置：现实气球只有末端很小一段是预先卷起的吹嘴，其余颈身可随气压膨胀
+        /// （需求方2026-09-15）。原0.55让加厚段占了颈的45%。
+        public var knotPosition: Double = 0.85
         public init(rootWidth: Double, length: Double) {
             self.rootWidth = rootWidth
             self.length = length
@@ -40,8 +43,8 @@ public enum NozzleSynthesis {
         let sideA = tangent.dot(s) < 0 ? s : Vector2(x: -s.x, y: -s.y)   // A侧位于行进方向的反侧
         let sideB = Vector2(x: -sideA.x, y: -sideA.y)
         let rootA = b + sideA * (w / 2), rootB = b + sideB * (w / 2)
-        let knotA = b + d * (l * 0.55) + sideA * (w * spec.knotWidthRatio / 2)
-        let knotB = b + d * (l * 0.55) + sideB * (w * spec.knotWidthRatio / 2)
+        let knotA = b + d * (l * spec.knotPosition) + sideA * (w * spec.knotWidthRatio / 2)
+        let knotB = b + d * (l * spec.knotPosition) + sideB * (w * spec.knotWidthRatio / 2)
         let lipA = b + d * l + sideA * (w * spec.lipWidthRatio / 2)
         let lipB = b + d * l + sideB * (w * spec.lipWidthRatio / 2)
         let neck = [rootA, knotA, lipA, lipB, knotB, rootB]

@@ -236,4 +236,26 @@ final class WorldTests: XCTestCase {
         XCTAssertGreaterThan(b.pressureDeltaPa, 3000)
         XCTAssertLessThan(b.pressureDeltaPa, 6000)
     }
+    /// 充气时自动打结（需求方2026-09-15，默认开）：放空到自动解结后再充气会先打结；关掉设置则保持解结。
+    func testAutoTieOnInflate() {
+        for autoTie in [true, false] {
+            let world = makeWorld { $0.autoTieOnInflate = autoTie }
+            let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
+            _ = step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+            XCTAssertFalse(world.body(of: id)!.isTied, "放空后应按Q24自动解结（autoTie \(autoTie)）")
+            _ = step(world, obstacles(), frames: 2, commands: [.inflate(id: id, mode: .toStandard, cursor: nil)])
+            XCTAssertEqual(world.body(of: id)!.isTied, autoTie, "充气时自动打结设置未生效（autoTie \(autoTie)）")
+        }
+    }
+
+    /// 放空后开着气嘴充气会边充边喷气（设计行为）；自动打结开启时气量应能充回标准附近。
+    func testAutoTieKeepsGasIn() {
+        let world = makeWorld { $0.autoTieOnInflate = true }
+        let id = spawn(world, at: Vector2(x: 1.2, y: 0.8))
+        _ = step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        let snap = step(world, obstacles(), frames: 240, commands: [.inflate(id: id, mode: .toStandard, cursor: nil)])
+        let b = snap.balloons.first { $0.id == id }!
+        XCTAssertGreaterThan(b.totalMoles, 0.5 * world.body(of: id)!.regions[0].standardVolume * PhysicsConstants.standardAtmosphere / (PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature), "自动打结后应能充回标准气量量级")
+    }
+
 }

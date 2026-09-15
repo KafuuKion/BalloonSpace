@@ -122,6 +122,10 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 窗口摩擦系数μ。
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
 
+    /// 充气时自动打结（需求方2026-09-15确认，默认开）：对任何增加气量的充气操作，先把气嘴打结再进气。
+    /// 关掉时保持气嘴当前状态，放空到1%以下自动解结（Q24）后再充气，气会边充边从气嘴喷出、气球被推力带飞。
+    public var autoTieOnInflate: Bool = true
+
     /// 按形状的尺寸倍率（Q41，需求方2026-09-15确认）：键为`BalloonShape.rawValue`，缺省1.0；限制在0.25到4。出生时作用于资产三帧与面积表。
     public var shapeSizeScale: [String: Double] = [:]
     public func sizeScale(for shape: String) -> Double {

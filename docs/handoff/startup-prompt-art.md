@@ -30,7 +30,7 @@ swift build -c release
 
 审阅要点：regions图看腔与喉道划分是否符合形状直觉（喉道应在细颈处、每侧至少3条膜边）；deflated图看未充气形态是否像平铺的气球；standard图看气嘴位置与颈的形状；max图看极限形态是否均匀鼓起、孔不闭合、不自交。
 
-覆盖文件`balloon-assets/overrides/<shape>.json`字段：`vertexCount`（外环重采样点数）、`holeVertexCount`、`sectorCount`（有孔时扇区数）、`throatSides`（显式喉道两侧顶点区间，`[[[a,b],[c,d]], ...]`，编号看regions图）、`lambdaStdByRegion`（按区域名的预拉伸比）、`thicknessByRegion`（按区域名的球皮厚度因子，乘在膜张力上，大于1更硬更不易鼓起；气嘴默认1.0即与主体同厚，气嘴的λ_std由厚度反推；气嘴极限鼓起由上限2.0倍λ_std与结口端增厚决定，见指引4.1决策59）、`nozzleTipThickening`（气嘴结口端逐级增厚倍数[结边, 唇边]，默认[2, 4]）、`nozzleMaxStretchRatio`（气嘴极限λ相对λ_std的上限倍数，默认2.0，决定气嘴极限鼓起程度）、`nozzleDirection`（颈方向[dx, dy]，默认主体轮廓在基点处的外法向）、`metersPerPixel`、`neckWidth`、`neckLength`、`note`。
+覆盖文件`balloon-assets/overrides/<shape>.json`字段：`vertexCount`（外环重采样点数）、`holeVertexCount`、`sectorCount`（有孔时扇区数）、`throatSides`（显式喉道两侧顶点区间，`[[[a,b],[c,d]], ...]`，编号看regions图）、`lambdaStdByRegion`（按区域名的预拉伸比）、`thicknessByRegion`（按区域名的球皮厚度因子，乘在膜张力上，大于1更硬更不易鼓起；气嘴默认1.0即与主体同厚，气嘴的λ_std由厚度反推；气嘴极限鼓起由上限2.0倍λ_std与结口端增厚决定，见指引4.1决策59）、`nozzleTipThickening`（气嘴结口端逐级增厚倍数[结边, 唇边]，默认[2, 4]）、`nozzleMaxStretchRatio`（气嘴极限λ相对λ_std的上限倍数，默认2.0，决定气嘴极限鼓起程度）、`nozzleDirection`（颈方向[dx, dy]，默认主体轮廓在基点处的外法向）、`nozzleKnotPosition`（卷边起点占颈长的比例，默认0.85，即只有末端15%是加厚的吹嘴）、`metersPerPixel`、`neckWidth`、`neckLength`、`note`。
 
 当前任务：
 

@@ -26,6 +26,8 @@ struct OverridesFile: Codable {
     var nozzleTransitionLength: Double?
     /// 颈方向覆盖[dx, dy]（默认主体轮廓在基点处的外法向）。
     var nozzleDirection: [Double]?
+    /// 卷边起点在颈长上的位置（默认0.85，即只有末端15%是加厚的吹嘴）。
+    var nozzleKnotPosition: Double?
     /// 覆盖米每像素（默认按总面积等于12英寸圆）。
     var metersPerPixel: Double?
     /// 合成颈的根宽与长度（米）；默认根宽 = 结口装饰宽，长 = 装饰高×1.5。
@@ -123,7 +125,11 @@ for shape in options.shapes {
             let neckWidth = (ov?.neckWidth ?? (ex.decalWidthPx ?? 20) * metersPerPixel)
             let neckLength = (ov?.neckLength ?? (ex.decalHeightPx ?? 30) * metersPerPixel * 1.5)
             let synthesized = NozzleSynthesis.insertNeck(outline: outer, base: hint.base, direction: hint.direction,
-                                                         spec: NozzleSynthesis.NeckSpec(rootWidth: neckWidth, length: neckLength))
+                                                         spec: {
+                                                             var spec = NozzleSynthesis.NeckSpec(rootWidth: neckWidth, length: neckLength)
+                                                             if let kp = ov?.nozzleKnotPosition { spec.knotPosition = min(max(kp, 0.2), 0.95) }
+                                                             return spec
+                                                         }())
             outer = synthesized.outline
             hint = synthesized.hint
         }

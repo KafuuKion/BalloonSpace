@@ -340,6 +340,19 @@ public final class PhysicsWorld {
         let env = currentEnvironment
         let opts = currentOptions()
         let cursorChamber = cursor.flatMap { chamber(of: b.body, containing: $0) }
+        // 充气时自动打结（默认开）：增加气量的操作先打结，避免刚放空自动解结（Q24）的气球一边充一边喷气乱飞
+        if settings.autoTieOnInflate {
+            switch mode {
+            case .once, .toStandard, .toMax:
+                if !b.body.isTied {
+                    b.body.isTied = true
+                    // 解除自动解结的待发状态：刚打结时气量仍在1%以下，不解除的话同一子步末尾又会被解开
+                    b.autoUntieArmed = false
+                }
+            case .deflateOnce, .toEmpty:
+                break
+            }
+        }
         switch mode {
         case .once:
             b.gas.addPuff(volume: settings.singleInflateVolume, species: nextGas.isLiquid ? .air : nextGas,
