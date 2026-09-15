@@ -52,6 +52,7 @@
 - `~/Documents/Dev/BalloonBoard/scripts/dev/harness_main.swift`：参考试验驱动程序，输出JSON。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/compare_reference.py`：Swift结果与Python参考按指引3.3容差对照，生成Markdown报告。
 - `~/Documents/Dev/BalloonBoard/docs/handoff/startup-prompt-dev.md`：开发代理（模块开发）的启动提示词（2026-09-15版，平台中立）。
+- `~/Documents/Dev/BalloonBoard/docs/handoff/startup-prompt-next.md`：后续开发启动提示词（2026-09-15，同一代理接手内核与应用层，取代下面两份）。
 - `~/Documents/Dev/BalloonBoard/docs/handoff/startup-prompt-art.md`：美术代理的启动提示词（覆盖JSON、balloonc运行、装饰素材、审核页）。
 - `~/Documents/Dev/BalloonBoard/__deprecated/docs/handoff/startup-prompt-core-2026-09-14.md`：2026-09-14给核心模块agent的旧启动提示词（已被上面两份取代）。
 

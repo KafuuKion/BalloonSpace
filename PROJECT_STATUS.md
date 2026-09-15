@@ -135,6 +135,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 后续入口
 
+0. 后续开发由同一代理继续（启动提示词`docs/handoff/startup-prompt-next.md`，2026-09-15需求方确定；下面两条的分工描述保留备查）：首要任务是局部刚度修复（决策77、Q44），其后依次为Metal渲染（含轮廓细分）、资产接入App、P4交互（含按压与拉扯）、P5设置、P6其余。
 1. 开发代理（启动提示词`docs/handoff/startup-prompt-dev.md`，先读指引第1节清单）：P3外围Metal渲染管线（消费`BalloonMeshBuffers`与`LayerManager.metalLayer`，替换CoreGraphics占位层）；资产接入App（读`Resources/meshes/*.balloonmesh`、`WorldCommand.registerMesh`、按形状出生）；P4交互与菜单；P5设置与持久化（含多显示器五模式替换当前的主显示器默认、追踪模式设置、Q40滑杆刻度）；P6其余（多显示器区域、`PerformanceMonitor`、性能警报后行为、Dock与菜单栏图标、登录项）。契约见指引10.1到10.4，不改物理算法；改`BalloonCore`必须重跑测试与参考对照。
 2. 美术素材：需求方2026-09-15确认资产审核通过、不再需要美术代理。装饰层素材（结口、高光、图案SVG与UV约定）留待需要时再做，提示词`docs/handoff/startup-prompt-art.md`保留备用。
 3. 核心模块（首要）：局部刚度修复（决策77、Q44），修好后按物理量级重新标定按压力度默认值，并用决策78的抗塌缩基线回归。其余按需：逐边厚度场推广到主体过渡带与孔环（决策54，Q42：让甜甜圈极限时孔洞比标准小）；P1遗留优化项（A_eq每子步一次并复用、Newton替代40轮二分、接触候选按需重建、L1休眠）在P6性能监视给出数据后再做。
