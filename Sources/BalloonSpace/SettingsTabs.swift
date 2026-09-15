@@ -9,42 +9,61 @@ struct ColorSettingsTab: View {
     @State private var selection: UUID?
 
     var body: some View {
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(L("应用按这里配置的颜色给气球着色。指定透明度时只调整气球中间部分，轮廓边缘保持不透明。"))
-                .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
-            Table(of: Binding<ColorPreset>.self, selection: $selection) {
-                TableColumn(L("颜色名称")) { $item in
-                    TextField("", text: Binding(get: { item.name },
-                                                set: { item.name = String($0.prefix(100)) }))
-                }
-                TableColumn(L("预览")) { $item in
-                    Button {
-                        pickColor(for: item.id)
-                    } label: {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color(.sRGB, red: item.red, green: item.green, blue: item.blue, opacity: item.alpha))
-                            .frame(width: 44, height: 18)
-                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
-                    }
-                    .buttonStyle(.plain)
-                }
-                TableColumn(L("色值")) { $item in
-                    ColorValueField(preset: $item)
-                }
-                TableColumn(L("材质")) { $item in
-                    Picker("", selection: $item.material) {
-                        Text(L("水晶")).tag(BalloonMaterialKind.crystal)
-                        Text(L("珠光")).tag(BalloonMaterialKind.pearl)
-                        Text(L("金属")).tag(BalloonMaterialKind.metal)
-                        Text(L("哑光")).tag(BalloonMaterialKind.matte)
-                    }
-                    .labelsHidden()
-                }
-            } rows: {
-                ForEach($model.settings.colors) { $item in
-                    TableRow($item)
-                }
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal)
+            HStack(spacing: 8) {
+                Text(L("颜色名称")).frame(width: 150, alignment: .leading)
+                Text(L("预览")).frame(width: 56, alignment: .leading)
+                Text(L("色值")).frame(width: 120, alignment: .leading)
+                Text(L("材质")).frame(minWidth: 110, alignment: .leading)
             }
+            .font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal)
+            // 不用Table也不用List：Table的行值要求Identifiable（拿Binding当行值时一行都画不出来），
+            // List在macOS由NSTableView支撑，会把周围的SwiftUI内容挡在离屏截图之外。这里用纯SwiftUI的滚动列表，
+            // 选中态自己管（以上都由离屏预览`--settings-preview`实测）。
+            ScrollView {
+                VStack(spacing: 0) {
+                ForEach($model.settings.colors) { $item in
+                    HStack(spacing: 8) {
+                        TextField("", text: Binding(get: { item.name },
+                                                    set: { item.name = String($0.prefix(100)) }))
+                            .frame(width: 150)
+                        Button {
+                            pickColor(for: item.id)
+                        } label: {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color(.sRGB, red: item.red, green: item.green, blue: item.blue, opacity: item.alpha))
+                                .frame(width: 48, height: 18)
+                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: 56, alignment: .leading)
+                        ColorValueField(preset: $item).frame(width: 120)
+                        Picker("", selection: $item.material) {
+                            Text(L("水晶")).tag(BalloonMaterialKind.crystal)
+                            Text(L("珠光")).tag(BalloonMaterialKind.pearl)
+                            Text(L("金属")).tag(BalloonMaterialKind.metal)
+                            Text(L("哑光")).tag(BalloonMaterialKind.matte)
+                        }
+                        .labelsHidden()
+                        .frame(minWidth: 110)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 3)
+                    .padding(.horizontal, 8)
+                    .background(selection == item.id ? Color.accentColor.opacity(0.18) : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .contentShape(Rectangle())
+                    .onTapGesture { selection = item.id }
+                }
+                }
+                .padding(.horizontal, 8)
+            }
+            .frame(maxHeight: .infinity)
             HStack {
                 Button(L("添加颜色")) { addColor() }
                 Button(L("移除")) { removeSelected() }
@@ -53,6 +72,7 @@ struct ColorSettingsTab: View {
             }
             .padding([.horizontal, .bottom])
         }
+        .padding(.top, 10)
     }
 
     /// 添加颜色后以明度加色相生成默认命名（需求4.1.4.2）。
@@ -282,7 +302,7 @@ struct PhysicsSettingsTab: View {
                     HStack {
                         Text(L(species.displayName)).frame(width: 120, alignment: .leading)
                         Text(species.isLiquid ? L("液体") : L("气体")).foregroundStyle(.secondary).frame(width: 60, alignment: .leading)
-                        Text(String(format: "摩尔质量 %.2f g/mol", species.molarMass * 1000))
+                        Text(L("摩尔质量") + String(format: " %.2f g/mol", species.molarMass * 1000))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -342,6 +362,7 @@ struct HotkeySettingsTab: View {
                         HotkeyRecorderView(binding: Binding(
                             get: { model.settings.hotkeys[action.rawValue] },
                             set: { model.settings.hotkeys[action.rawValue] = $0 }))
+                            .frame(width: 118, height: 22)
                         Button {
                             model.settings.hotkeys[action.rawValue] = nil
                         } label: { Image(systemName: "xmark.circle.fill") }

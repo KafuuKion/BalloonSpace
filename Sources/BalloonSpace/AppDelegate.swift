@@ -59,6 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+        if let idx = args.firstIndex(of: "--settings-preview") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/settings-preview"
+            SettingsPreview.run(outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
         if let idx = args.firstIndex(of: "--lighting-preview") {
             let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/lighting-preview"
             RenderPreview.lighting(outputDirectory: out)
@@ -427,6 +433,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.model.send = { [weak self] commands in self?.enqueue(commands) }
             controller.model.availableShapes = registeredShapes
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
+            controller.restoreActivationPolicy = { [weak self] in
+                guard let self else { return }
+                // 设置窗口关闭后按「显示Dock栏图标」切回去（需求4.1.2与4.1.4.1）
+                NSApp.setActivationPolicy(self.settingsStore.settings.showDockIcon ? .regular : .accessory)
+            }
             settingsWindow = controller
         }
         lock.lock()
@@ -595,7 +606,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyAppearanceSettings() {
         let s = settingsStore.settings
         Localization.current = s.language
-        NSApp.setActivationPolicy(s.showDockIcon ? .regular : .accessory)
+        // 设置窗口开着时保持`.regular`，否则它会从Dock与应用切换器里消失（需求4.1.2）
+        let settingsOpen = settingsWindow?.window?.isVisible ?? false
+        NSApp.setActivationPolicy(s.showDockIcon || settingsOpen ? .regular : .accessory)
         statusItem?.isVisible = s.showMenuBarIcon
     }
 

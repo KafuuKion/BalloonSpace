@@ -81,13 +81,21 @@ struct ValidatedIntField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack {
-            TextField(title, text: $text)
-                .frame(width: 90)
+        // 自己排一整行：把标题交给Form当label时，中日文标题会被挤成两三行（本机离屏预览实测）
+        HStack(spacing: 8) {
+            Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            TextField("", text: $text)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 96)
                 .focused($focused)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-            if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
+            if !suffix.isEmpty {
+                Text(suffix).foregroundStyle(.secondary)
+                    .frame(minWidth: 52, alignment: .leading)
+                    .lineLimit(1)
+            }
         }
         .onAppear { text = String(value) }
         .onChange(of: value) { _, v in if !focused { text = String(v) } }
@@ -108,14 +116,26 @@ struct ValidatedDoubleField: View {
     @State private var text: String = ""
     @FocusState private var focused: Bool
 
+    /// 组合控件（滑块加输入框）里只要输入框本身，不要再排一次标题。
+    var showsTitle = true
+
     var body: some View {
-        HStack {
-            TextField(title, text: $text)
-                .frame(width: 90)
+        HStack(spacing: 8) {
+            if showsTitle {
+                Text(title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+            }
+            TextField("", text: $text)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 96)
                 .focused($focused)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-            if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
+            if !suffix.isEmpty {
+                Text(suffix).foregroundStyle(.secondary)
+                    .frame(minWidth: 52, alignment: .leading)
+                    .lineLimit(1)
+            }
         }
         .onAppear { text = String(format: format, value) }
         .onChange(of: value) { _, v in if !focused { text = String(format: format, v) } }
@@ -136,10 +156,11 @@ struct SliderWithField: View {
     var enabled = true
 
     var body: some View {
-        HStack {
+        HStack(spacing: 8) {
             Text(title).frame(width: 150, alignment: .leading)
+                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Slider(value: $value, in: range).disabled(!enabled)
-            ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix)
+            ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix, showsTitle: false)
                 .disabled(!enabled)
         }
         .opacity(enabled ? 1 : 0.5)

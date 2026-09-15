@@ -9,8 +9,8 @@ import ScreenCaptureKit
 /// 采样频率低（默认2 Hz）：窗口配色变化慢，抓屏是这个功能里最贵的一步。
 /// 没有屏幕录制权限时`SCShareableContent`会抛错，这里只记一次日志并让功能静默失效，不影响其余部分。
 final class WindowLightSampler {
-    /// 采样周期，秒。
-    var interval: TimeInterval = 0.5
+    /// 采样周期，秒。默认5 Hz：窗口配色变化慢，需求3.4的调研结论也建议5到15 Hz采色而不是跟着物理循环。
+    var interval: TimeInterval = 0.2
     /// 捕捉的宽度（像素）：只要平均颜色，64像素宽足够，开销可以忽略。
     var captureWidth = 96
 

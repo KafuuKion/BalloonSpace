@@ -48,6 +48,7 @@ func usage() -> String {
       pause | resume | quit
       settings.get [--key 键]
       settings.set --key 键 --value 值
+      settings.open                        打开设置窗口
       settings.reset
 
     通用选项：

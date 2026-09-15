@@ -134,6 +134,10 @@ extension AppDelegate {
             DispatchQueue.main.async { self.settingsStore.update { $0 = updated } }
             return ["set": .string(key)]
 
+        case "settings.open":
+            DispatchQueue.main.async { self.openSettings() }
+            return ["opened": .bool(true)]
+
         case "settings.reset":
             DispatchQueue.main.async { self.settingsStore.resetToDefaults() }
             return ["reset": .bool(true)]
@@ -183,6 +187,6 @@ enum IPCProtocol {
     static let commandNames = [
         "ping", "help", "list", "metrics",
         "add", "remove", "inflate", "deflate", "gas", "color", "autoinflate", "nozzle",
-        "pause", "resume", "settings.get", "settings.set", "settings.reset", "quit"
+        "pause", "resume", "settings.get", "settings.set", "settings.open", "settings.reset", "quit"
     ]
 }
