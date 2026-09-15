@@ -225,7 +225,8 @@ public final class SharedNozzleNode {
         return m
     }
 
-    /// 投影：所有成员结顶点移向质量加权平均点；未到齐时每子步最多移动`maxApproachSpeed·dt`，到齐后直接重合。
+    /// 投影：所有成员结顶点移向质量加权平均点。未到齐时整只气球每子步最多平移`maxApproachSpeed·dt`（当作搬运，不注入速度；
+    /// 只搬结顶点会被本体膜边拉回而原地振荡），到齐后结顶点重合并统一为质量加权平均速度（共享粒子语义）。
     public func project(balloons: [BalloonID: SoftBalloon], dt: Double) {
         var mSum = 0.0
         var c = Vector2.zero
@@ -241,7 +242,6 @@ public final class SharedNozzleNode {
         c *= 1.0 / mSum
         let maxStep = maxApproachSpeed * dt
         var allClose = true
-        // 合并后的共同速度：成员结顶点的质量加权平均（共享粒子语义）
         var vSum = Vector2.zero
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
@@ -252,18 +252,16 @@ public final class SharedNozzleNode {
         let vMean = vSum * (1.0 / mSum)
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
-            for v in [nz.knotA, nz.knotB] {
-                let p = b.positions[v]
-                let d = c - p
-                let len = d.length
-                if isMerged || len <= maxStep {
-                    b.teleport(vertex: v, to: c, velocity: vMean, dt: dt)
-                } else {
-                    allClose = false
-                    let target = p + d * (maxStep / len)
-                    // 靠拢过程当作搬运，不注入速度
-                    b.teleport(vertex: v, to: target, velocity: b.velocities[v], dt: dt)
-                }
+            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            let d = c - knotMid
+            let len = d.length
+            if isMerged || len <= maxStep {
+                for v in [nz.knotA, nz.knotB] { b.teleport(vertex: v, to: c, velocity: vMean, dt: dt) }
+            } else {
+                allClose = false
+                let step = d * (maxStep / len)
+                for v in 0..<b.vertexCount { b.shiftPrevious(vertex: v, by: step) }
+                b.translate(by: step)
             }
         }
         if allClose { isMerged = true }
@@ -282,6 +280,94 @@ public final class SharedNozzleNode {
             }
         }
         return mSum > 0 ? c * (1.0 / mSum) : .zero
+    }
+}
+
+// ===== Sources/BalloonCore/BalloonMeshBuffers.swift =====
+
+/// 渲染几何层（开发指引10.2）：由`BalloonSnapshot`与其`balloonmesh`资产生成每帧顶点缓冲与固定索引缓冲。
+/// 内部顶点由均值坐标从当前边界顶点生成；逐顶点λ做喉道插值（快照已含）与λ_max截断；有窗口接触法向的边界顶点做
+/// 窗口矩形外投影（开发指引3.2第12条）。模块开发agent的Metal着色器只消费这里的缓冲。
+public struct BalloonMeshBuffers: Equatable, Sendable {
+    /// 每顶点数据（边界顶点在前，内部顶点在后，与资产`interior.triangles`的编号一致）。
+    public struct Vertex: Equatable, Sendable {
+        /// 世界坐标，米。
+        public var position: SIMD2<Float>
+        public var uv: SIMD2<Float>
+        /// 拉伸比（已截断到λ_max）。
+        public var lambda: Float
+        /// 到边界的归一化距离（边界0）。
+        public var boundaryDistance: Float
+        /// 所属区域的s_key（内部顶点取权重最大的边界顶点所属区域）。
+        public var regionShape: Float
+    }
+
+    public var vertices: [Vertex]
+    /// 固定三角索引（每3个一组，逆时针）。
+    public var indices: [UInt32]
+    public var balloonID: BalloonID
+    public var layer: BalloonLayer
+
+    /// 固定索引缓冲，一个资产只需建一次。
+    public static func indexBuffer(for asset: BalloonMeshAsset) -> [UInt32] {
+        var out: [UInt32] = []
+        out.reserveCapacity(asset.interior.triangles.count * 3)
+        for t in asset.interior.triangles { for k in t { out.append(UInt32(k)) } }
+        return out
+    }
+
+    /// 每帧顶点缓冲。`windows`用于对接触顶点做矩形外投影；`indices`可传入缓存的索引缓冲。
+    public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
+                             indices: [UInt32]? = nil) -> BalloonMeshBuffers {
+        let n = asset.vertexCount
+        precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
+        var boundary = b.vertices
+        // 窗口矩形外投影：把仍在窗口内的接触顶点沿接触法向推到边界之外
+        if !windows.isEmpty {
+            var windowByID: [Int: WindowObstacle] = [:]
+            for w in windows { windowByID[w.id] = w }
+            for c in b.contactNormals {
+                guard let wid = c.windowID, let w = windowByID[wid], c.vertex < n else { continue }
+                let p = Vector2(x: Double(boundary[c.vertex].x), y: Double(boundary[c.vertex].y))
+                let (d, _) = w.sdf.evaluate(p)
+                if d < 0 {
+                    let nrm = Vector2(x: Double(c.normal.x), y: Double(c.normal.y))
+                    let q = p + nrm * (-d + 1e-4)
+                    boundary[c.vertex] = SIMD2(Float(q.x), Float(q.y))
+                }
+            }
+        }
+        let lambdaMax = Float(asset.lambdaMax)
+        var regionOfVertex = [Int](repeating: 0, count: n)
+        for (ri, ch) in asset.chambers.enumerated() { for v in ch.vertexIDs { regionOfVertex[v] = ri } }
+        for (ti, th) in asset.throats.enumerated() { for v in th.vertexIDs { regionOfVertex[v] = asset.chambers.count + ti } }
+        var verts: [Vertex] = []
+        verts.reserveCapacity(n + asset.interior.interiorPoints.count)
+        for i in 0..<n {
+            let ri = regionOfVertex[i]
+            let s = ri < b.regionShape.count ? b.regionShape[ri] : 0
+            verts.append(Vertex(position: boundary[i], uv: SIMD2(Float(asset.interior.uv[i].x), Float(asset.interior.uv[i].y)),
+                                lambda: min(b.lambdaPerVertex[i], lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[i]),
+                                regionShape: s))
+        }
+        for (k, w) in asset.interior.meanValueWeights.enumerated() {
+            var p = SIMD2<Float>(0, 0)
+            var lam: Float = 0
+            var bestW = -Double.infinity
+            var bestRegion = 0
+            for (idx, wt) in zip(w.indices, w.weights) {
+                let f = Float(wt)
+                p += boundary[idx] * f
+                lam += min(b.lambdaPerVertex[idx], lambdaMax) * f
+                if wt > bestW { bestW = wt; bestRegion = regionOfVertex[idx] }
+            }
+            let gi = n + k
+            let s = bestRegion < b.regionShape.count ? b.regionShape[bestRegion] : 0
+            verts.append(Vertex(position: p, uv: SIMD2(Float(asset.interior.uv[gi].x), Float(asset.interior.uv[gi].y)),
+                                lambda: min(max(lam, 1), lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[gi]),
+                                regionShape: s))
+        }
+        return BalloonMeshBuffers(vertices: verts, indices: indices ?? indexBuffer(for: asset), balloonID: b.id, layer: b.layer)
     }
 }
 
@@ -1398,11 +1484,18 @@ public final class GasNetwork {
             syncRegions()
         }
         // 7. 腔间隐式流动
-        if !links.isEmpty { solveFlow(dt: dt, env: env, tensionScale: tensionScale) }
+        var gasChangedAfterReadout = false
+        if !links.isEmpty {
+            solveFlow(dt: dt, env: env, tensionScale: tensionScale)
+            gasChangedAfterReadout = true
+        }
+        if jet.isActive || ventedMoles > 0 { gasChangedAfterReadout = true }
         syncRegions()
-        // 8. 喉道施加压差 = 相邻腔平衡压差平均
-        for ci in chamberIndices {
-            chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+        // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
+        if gasChangedAfterReadout {
+            for ci in chamberIndices {
+                chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+            }
         }
         for (ti, throat) in balloon.regions.enumerated() where throat.isThroat {
             var sum = 0.0
@@ -2118,6 +2211,295 @@ public final class LegacyPhysicsWorld {
     }
 }
 
+// ===== Sources/BalloonCore/MeshAsset.swift =====
+
+// `*.balloonmesh`资产的数据类型（技术架构第6节v1.1）与加载为软体的入口。放在`BalloonCore`是为了让世界能直接消费资产
+// （`WorldCommand.registerMesh`）；生成算法在`BalloonMeshKit`。
+
+/// 环信息：在顶点数组中的起止。
+public struct LoopInfo: Equatable, Codable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case outer
+        case hole
+    }
+    public var kind: Kind
+    public var start: Int
+    public var count: Int
+
+    public init(kind: Kind, start: Int, count: Int) {
+        self.kind = kind
+        self.start = start
+        self.count = count
+    }
+}
+
+/// 划分出的腔。
+public struct PlannedChamber: Equatable, Codable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        /// 团块腔：等效球体积映射。
+        case blob
+        /// 环形腔扇区（donut）：腔间直接相邻。
+        case ringSector
+    }
+    public var name: String
+    public var kind: Kind
+    /// 多边形顶点序列（逆时针，含与喉道共享的角点；孔环部分按孔环方向）。
+    public var vertexIDs: [Int]
+    public var lambdaStd: Double
+    /// 相邻喉道名（形状匹配簇 = 腔 + 相邻喉道区，气嘴除外）。
+    public var adjacentThroats: [String]
+    /// 直接相邻的腔名（环形扇区）。
+    public var adjacentChambers: [String]
+
+    public init(name: String, kind: Kind, vertexIDs: [Int], lambdaStd: Double, adjacentThroats: [String], adjacentChambers: [String]) {
+        self.name = name
+        self.kind = kind
+        self.vertexIDs = vertexIDs
+        self.lambdaStd = lambdaStd
+        self.adjacentThroats = adjacentThroats
+        self.adjacentChambers = adjacentChambers
+    }
+}
+
+/// 划分出的喉道区。
+public struct PlannedThroat: Equatable, Codable, Sendable {
+    public var name: String
+    /// 多边形顶点序列（逆时针）：两段膜边加两条弦；气嘴区为6个连续顶点。
+    public var vertexIDs: [Int]
+    /// 两侧膜边区间（含角点）。
+    public var sideRanges: [ClosedRange<Int>]
+    /// 相邻腔名（气嘴只有一个）。
+    public var neighbors: [String]
+    public var lambdaStd: Double
+    public var isNozzle: Bool
+
+    public init(name: String, vertexIDs: [Int], sideRanges: [ClosedRange<Int>], neighbors: [String], lambdaStd: Double, isNozzle: Bool) {
+        self.name = name
+        self.vertexIDs = vertexIDs
+        self.sideRanges = sideRanges
+        self.neighbors = neighbors
+        self.lambdaStd = lambdaStd
+        self.isNozzle = isNozzle
+    }
+}
+
+/// 区域划分结果（设计5.9第1到4步）。
+public struct RegionPlan: Equatable, Codable, Sendable {
+    /// 重采样后的标准形态顶点（外环 + 孔环），米。
+    public var positions: [Vector2]
+    public var loops: [LoopInfo]
+    public var chambers: [PlannedChamber]
+    public var throats: [PlannedThroat]
+    /// 气嘴顶点：唇对与结对（外环顶点编号）。
+    public var nozzle: NozzleIndices
+    /// 每个外环顶点的骨架脚点（内向弦的中点），未充气形态用。
+    public var skeletonFeet: [Vector2]
+    /// 每个外环顶点的局部宽度（内向弦长），诊断与审阅用。
+    public var localWidths: [Double]
+    /// 人工可读的警告（细段膜边不足等）。
+    public var warnings: [String]
+
+    public init(positions: [Vector2], loops: [LoopInfo], chambers: [PlannedChamber], throats: [PlannedThroat], nozzle: NozzleIndices,
+                skeletonFeet: [Vector2], localWidths: [Double], warnings: [String]) {
+        self.positions = positions
+        self.loops = loops
+        self.chambers = chambers
+        self.throats = throats
+        self.nozzle = nozzle
+        self.skeletonFeet = skeletonFeet
+        self.localWidths = localWidths
+        self.warnings = warnings
+    }
+}
+
+public struct NozzleIndices: Equatable, Codable, Sendable {
+    public var regionName: String
+    public var vertices: [Int]
+    public var lips: [Int]
+    public var knot: [Int]
+    public var axis: Vector2
+
+    public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
+        self.regionName = regionName
+        self.vertices = vertices
+        self.lips = lips
+        self.knot = knot
+        self.axis = axis
+    }
+}
+
+/// 三帧关键形态与逐区域面积表。
+public struct Keyframes: Equatable, Codable, Sendable {
+    public var deflated: [Vector2]
+    public var standard: [Vector2]
+    public var max: [Vector2]
+
+    public init(deflated: [Vector2], standard: [Vector2], max: [Vector2]) {
+        self.deflated = deflated
+        self.standard = standard
+        self.max = max
+    }
+}
+
+/// 面积表：s_key∈[-1,1]的65点单调采样。
+public struct AreaTable: Equatable, Codable, Sendable {
+    public static let sampleCount = 65
+    public var regionName: String
+    public var values: [Double]
+
+    public init(regionName: String, values: [Double]) {
+        self.regionName = regionName
+        self.values = values
+    }
+
+    /// 由目标面积反查s_key（分段线性），越界时截到[-1,1]。
+    public func shapeParameter(forArea a: Double) -> Double {
+        let n = values.count
+        if n < 2 { return 0 }
+        if a <= values[0] { return -1 }
+        if a >= values[n - 1] { return 1 }
+        var lo = 0, hi = n - 1
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if values[mid] <= a { lo = mid } else { hi = mid }
+        }
+        let f = (a - values[lo]) / max(values[hi] - values[lo], 1e-18)
+        let sLo = -1.0 + 2.0 * Double(lo) / Double(n - 1)
+        let sHi = -1.0 + 2.0 * Double(hi) / Double(n - 1)
+        return sLo + (sHi - sLo) * f
+    }
+}
+
+/// 内部网格：三角形、内部顶点及其均值坐标权重。
+public struct InteriorMesh: Equatable, Codable, Sendable {
+    public struct Weights: Equatable, Codable, Sendable {
+        public var indices: [Int]
+        public var weights: [Double]
+
+        public init(indices: [Int], weights: [Double]) {
+            self.indices = indices
+            self.weights = weights
+        }
+    }
+    /// 三角索引（边界顶点编号 < vertexCount，内部顶点编号 ≥ vertexCount 按`interiorPoints`顺序）。
+    public var triangles: [[Int]]
+    /// 内部顶点在标准形态下的位置。
+    public var interiorPoints: [Vector2]
+    /// 内部顶点对边界顶点的均值坐标权重。
+    public var meanValueWeights: [Weights]
+    /// 每个顶点（边界 + 内部）到边界的归一化距离（边界为0，最远内部点为1）。
+    public var boundaryDistance: [Double]
+    /// UV（标准形态包围盒归一化）。
+    public var uv: [Vector2]
+
+    public init(triangles: [[Int]], interiorPoints: [Vector2], meanValueWeights: [Weights], boundaryDistance: [Double], uv: [Vector2]) {
+        self.triangles = triangles
+        self.interiorPoints = interiorPoints
+        self.meanValueWeights = meanValueWeights
+        self.boundaryDistance = boundaryDistance
+        self.uv = uv
+    }
+}
+
+/// `*.balloonmesh`资产（技术架构第6节v1.1：腔用顶点序列而不是区间，环列表含孔，面积表为65值数组）。
+public struct BalloonMeshAsset: Equatable, Codable, Sendable {
+    public var schema: String = "balloonmesh/1.1"
+    public var shape: String
+    public var sourceSVG: String?
+    public var sourceSHA256: String?
+    public var vertexCount: Int
+    public var loops: [LoopInfo]
+    public var keyframes: Keyframes
+    public var unstretchedEdgeLength: [Double]
+    public var lambdaMax: Double
+    public var chambers: [PlannedChamber]
+    public var throats: [PlannedThroat]
+    public var nozzle: NozzleIndices
+    public var areaTables: [AreaTable]
+    public var interior: InteriorMesh
+    public var units: String = "meters, standard keyframe scaled so the 12in round balloon has diameter 0.3048"
+
+    public init(shape: String, sourceSVG: String?, sourceSHA256: String?, vertexCount: Int, loops: [LoopInfo], keyframes: Keyframes,
+                unstretchedEdgeLength: [Double], lambdaMax: Double, chambers: [PlannedChamber], throats: [PlannedThroat],
+                nozzle: NozzleIndices, areaTables: [AreaTable], interior: InteriorMesh) {
+        self.shape = shape
+        self.sourceSVG = sourceSVG
+        self.sourceSHA256 = sourceSHA256
+        self.vertexCount = vertexCount
+        self.loops = loops
+        self.keyframes = keyframes
+        self.unstretchedEdgeLength = unstretchedEdgeLength
+        self.lambdaMax = lambdaMax
+        self.chambers = chambers
+        self.throats = throats
+        self.nozzle = nozzle
+        self.areaTables = areaTables
+        self.interior = interior
+    }
+
+    public func jsonData() throws -> Data {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.sortedKeys]
+        return try enc.encode(self)
+    }
+
+    public static func load(_ data: Data) throws -> BalloonMeshAsset {
+        try JSONDecoder().decode(BalloonMeshAsset.self, from: data)
+    }
+}
+
+
+/// 把资产实例化为P1软体（`BalloonBody`加载，指引P2验收）。
+public enum MeshInstantiation {
+    /// 由腔、喉道与气嘴定义建立`Region`列表（标准面积按给定顶点位置计算，A_defl = A_std/λ_std²），并按设计5.5配置簇
+    /// （腔 + 相邻喉道区，气嘴除外，指引4.1决策38）。
+    public static func makeRegions(chambers: [PlannedChamber], throats: [PlannedThroat], nozzle: NozzleIndices,
+                                   positions: [Vector2]) -> (regions: [Region], nozzle: NozzleDescriptor?) {
+        var regions: [Region] = []
+        for ch in chambers {
+            let a = PolygonMath.signedArea(of: positions, indices: ch.vertexIDs)
+            regions.append(Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd))
+        }
+        var nozzleDescriptor: NozzleDescriptor? = nil
+        for th in throats {
+            let a = PolygonMath.signedArea(of: positions, indices: th.vertexIDs)
+            let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
+            regions.append(region)
+            if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
+                nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
+                                                    knotA: nozzle.knot[0], knotB: nozzle.knot[1],
+                                                    lipA: nozzle.lips[0], lipB: nozzle.lips[1])
+            }
+        }
+        for ch in chambers {
+            guard let ci = regions.firstIndex(where: { $0.name == ch.name }) else { continue }
+            var cluster = ch.vertexIDs
+            for tn in ch.adjacentThroats where tn != nozzle.regionName {
+                if let th = throats.first(where: { $0.name == tn }) {
+                    cluster = ShapeBuilders.mergedCluster(cluster, th.vertexIDs)
+                }
+            }
+            regions[ci].clusterIDs = cluster
+        }
+        return (regions, nozzleDescriptor)
+    }
+
+    /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
+    public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
+                                   initialSpecies: GasSpecies = .air) -> (SoftBalloon, GasNetwork) {
+        let (regions, nozzle) = makeRegions(chambers: asset.chambers, throats: asset.throats, nozzle: asset.nozzle,
+                                            positions: asset.keyframes.standard)
+        let loops = asset.loops.map { $0.count }
+        let balloon = SoftBalloon(positions: asset.keyframes.standard, regions: regions, law: law, nozzle: nozzle, loops: loops)
+        var tables: [[Double]] = []
+        for r in balloon.regions { tables.append(asset.areaTables.first { $0.regionName == r.name }?.values ?? []) }
+        balloon.keyframeSet = KeyframeSet(deflated: asset.keyframes.deflated, standard: asset.keyframes.standard,
+                                          max: asset.keyframes.max, areaTables: tables)
+        let gas = GasNetwork(balloon: balloon, law: law, conductanceScale: conductanceScale, initialSpecies: initialSpecies, initialFill: 1.0)
+        return (balloon, gas)
+    }
+}
+
 // ===== Sources/BalloonCore/Obstacles.swift =====
 
 /// 气球所在层级。Q19已确认：只有同一层级的气球互碰，不同层级不互碰；只有`.normal`层与窗口发生接触。
@@ -2493,6 +2875,8 @@ public final class PhysicsWorld {
     private var lastStepDuration = 0.0
     /// 待出生队列（形状、颜色）。
     private var spawnQueue: [(BalloonShape, BalloonColor)] = []
+    /// 已登记的资产（按形状）。
+    private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
 
     public init(settings: PhysicsSettings, rng: RandomSource) {
         self.settings = settings
@@ -2601,6 +2985,8 @@ public final class PhysicsWorld {
             instance(id)?.color = color
         case let .applySettings(newSettings):
             updateSettings(newSettings)
+        case let .registerMesh(asset):
+            if let shape = BalloonShape(rawValue: asset.shape) { meshes[shape] = asset }
         case .pause:
             isPaused = true
         case .resume:
@@ -2641,25 +3027,39 @@ public final class PhysicsWorld {
     // MARK: - 出生
 
     private func spawn(shape: BalloonShape, color: BalloonColor) {
-        let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
-                                                     radius: PhysicsWorld.roundStandardRadius)
-        let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
-        let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
-        let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
-                          lambdaStd: BalloonCalibration.lambdaStd)
-        let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
-                            lambdaStd: PhysicsWorld.nozzleLambdaStd)
-        // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
-        // 主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（过充时可达4.6）的目标相差数倍，
-        // 对同一批顶点取平均会形成持续拉锯并在共享角点上抖动；两者只经两个角点与膜边耦合）
-        body.clusterIDs = geometry.bodyIDs
-        nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
-        nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
-        let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
-                                          lipA: geometry.lipA, lipB: geometry.lipB)
-        let soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
-        let gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
+        let soft: SoftBalloon
+        let gas: GasNetwork
+        if let asset = meshes[shape] {
+            // 资产几何：区域、簇、气嘴与三帧形态由`MeshInstantiation`建立
+            (soft, gas) = MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
+                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas)
+            for r in soft.regions where r.isThroat {
+                r.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
+                if let nz = soft.nozzle, soft.regions[nz.regionIndex] === r {
+                    r.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
+                }
+            }
+        } else {
+            let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
+                                                         radius: PhysicsWorld.roundStandardRadius)
+            let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
+            let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
+            let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
+                              lambdaStd: BalloonCalibration.lambdaStd)
+            let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
+                                lambdaStd: PhysicsWorld.nozzleLambdaStd)
+            // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
+            // 主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（过充时可达4.6）的目标相差数倍，
+            // 对同一批顶点取平均会形成持续拉锯并在共享角点上抖动；两者只经两个角点与膜边耦合）
+            body.clusterIDs = geometry.bodyIDs
+            nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
+            nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
+            let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
+                                              lipA: geometry.lipA, lipB: geometry.lipB)
+            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+            gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
                              initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)
+        }
         let env = currentEnvironment
         let opts = currentOptions()
         soft.rescaleToGas(env: env, options: opts)
@@ -2673,7 +3073,6 @@ public final class PhysicsWorld {
             quiet.gravityEnabled = false
             quiet.buoyancyEnabled = false
             soft.substep(dt: PhysicsWorld.substepDuration, env: env, options: quiet)
-            soft.projectKnot(dt: PhysicsWorld.substepDuration)
         }
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
@@ -3384,6 +3783,7 @@ public final class PhysicsWorld {
     // MARK: - 测试与诊断入口（internal）
 
     var balloonCount: Int { balloons.count }
+    var registeredMeshShapes: [BalloonShape] { meshes.keys.sorted { $0.rawValue < $1.rawValue } }
     func body(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
     func gasNetwork(of id: BalloonID) -> GasNetwork? { instance(id)?.gas }
     func layer(of id: BalloonID) -> BalloonLayer? { instance(id)?.layer }
@@ -5380,6 +5780,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case setColor(id: BalloonID, color: BalloonColor)
     /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
     case applySettings(PhysicsSettings)
+    /// 登记某形状的`balloonmesh`资产；之后`addBalloon`该形状用资产几何（未登记的形状退回程序化圆形）。
+    case registerMesh(BalloonMeshAsset)
     case pause
     case resume
     case selectionChanged(ids: [BalloonID])

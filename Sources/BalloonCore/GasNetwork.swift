@@ -519,11 +519,18 @@ public final class GasNetwork {
             syncRegions()
         }
         // 7. 腔间隐式流动
-        if !links.isEmpty { solveFlow(dt: dt, env: env, tensionScale: tensionScale) }
+        var gasChangedAfterReadout = false
+        if !links.isEmpty {
+            solveFlow(dt: dt, env: env, tensionScale: tensionScale)
+            gasChangedAfterReadout = true
+        }
+        if jet.isActive || ventedMoles > 0 { gasChangedAfterReadout = true }
         syncRegions()
-        // 8. 喉道施加压差 = 相邻腔平衡压差平均
-        for ci in chamberIndices {
-            chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+        // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
+        if gasChangedAfterReadout {
+            for ci in chamberIndices {
+                chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+            }
         }
         for (ti, throat) in balloon.regions.enumerated() where throat.isThroat {
             var sum = 0.0

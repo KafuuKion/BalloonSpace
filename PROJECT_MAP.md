@@ -60,7 +60,7 @@
 ## 证据与测试记录
 
 - `~/Documents/Dev/BalloonBoard/data/research/macos26-api-sources.md`：Apple官方资料与资产观察索引。
-- `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（在线编译器首轮对照）；`swift-reference-run-2026-09-14-local.json`与`p1-reference-comparison.md`（本机`swiftc -O`对照，P1.10交付物，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
+- `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（在线编译器首轮对照）；`swift-reference-run-2026-09-14-local.json`（P1完成时）与`swift-reference-run-2026-09-15-local.json`（P2、P3改动后复核，逐位相同）及`p1-reference-comparison.md`（本机`swiftc -O`对照，P1.10交付物，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
 - `~/Documents/Dev/BalloonBoard/data/perf/`：密排试验逐帧csv与汇总（`dense-pack-<N>-<日期>.csv`、`dense-pack-summary-<日期>.md`），由`balloonbench`生成，勿手改；`before-csr-hoist/`为L3墙接触整体化与热循环优化之前的一次留档（200只在其中发散，见指引4.1决策35）；`tracking-<mode>-<日期>.csv`为窗口追踪线程CPU计量（Q31），由App的`--measure-tracking`生成。
 
 ## 设计资产
