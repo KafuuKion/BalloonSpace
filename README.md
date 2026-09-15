@@ -1,6 +1,6 @@
 # BalloonBoard
 
-macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管线（`BalloonMeshKit`算法与`balloonc`命令行）与P3几何层核心已完成并接入App；六个形状的网格资产已生成在`Resources/meshes/`；渲染仍是CoreGraphics占位（Metal管线待接入），交互与设置界面待P4、P5。当前状态与后续入口见`PROJECT_STATUS.md`，开发者先读`docs/development-guide.md`；启动提示词在`docs/handoff/`（开发代理与美术代理各一份）。
+macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管线（`BalloonMeshKit`算法与`balloonc`命令行）与P3几何层核心已完成并接入App；七个形状的网格资产已生成在`Resources/meshes/`；渲染仍是CoreGraphics占位（Metal管线待接入），交互与设置界面待P4、P5。当前状态与后续入口见`PROJECT_STATUS.md`，开发者先读`docs/development-guide.md`；启动提示词在`docs/handoff/`（开发代理与美术代理各一份）。
 
 ## 当前可体验内容
 

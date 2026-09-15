@@ -34,7 +34,7 @@ swift build -c release
 
 当前任务：
 
-1. `treble`（高音谱号）目前失败：在标准气量的第一帧就发散，核心模块已排除五个候选根因，现象与排查顺序见`docs/development-guide.md`4.1决策58。你能做的是其中的覆盖试验（需求方建议优先试厚度差，决策58(e)）：`thicknessByRegion`给小扇区（s2、s3、s4）减薄到0.3到0.7或给主腔s0加厚1.5到3（薄的小腔压差更低，升压时气体不再倾向流向大腔）、`sectorCount`改2或4、`holeVertexCount`减到24、或在SVG里适度放大孔；每次改动跑`balloonc treble --trace`看第一帧的maxV是否降到0.5 m/s以下。若都不行，写明尝试记录，交回核心模块按决策58的(a)(c)(d)处理（(d)是把孔填上、孔只作装饰层的产品退路，需需求方同意）。
-2. 复核六个已生成形状（round、heart、bunny、donut、notes、rabbit-cookie）的预览是否符合美术意图。需求方2026-09-15第一轮审核结论：round极限的气嘴连接处收窄已由内核修正（气嘴厚度默认4），bunny、rabbit-cookie未充气不再扁长；待复审。仍开放：气嘴颈粗细与长度（Q39，可用`neckWidth`、`neckLength`、`thicknessByRegion.nozzle`调）、甜甜圈极限时孔洞应比标准小（Q42，需内核的逐边厚度场，先不处理）。需要调整就写覆盖并重跑。
+1. 复核七个形状的预览是否符合美术意图（round、heart、bunny、donut、treble、notes、rabbit-cookie全部已生成）。treble于2026-09-15由内核口径修复后收敛，无需再做覆盖试验；若要调整，覆盖字段照常可用。
+2. 仍开放的美术项：气嘴颈的粗细与长度（Q39，可用`neckWidth`、`neckLength`、`thicknessByRegion.nozzle`、`nozzleMaxStretchRatio`调）、甜甜圈极限时孔洞应比标准小（Q42，需内核的逐边厚度场，先不处理）。需要调整就写覆盖并重跑。
 3. 为P3渲染准备装饰层：每个形状的装饰SVG（结口、高光、图案）按主体path同一坐标系导出，整理到`balloon-assets/decals/`并在`data/assets/`写一份清单（文件、坐标系、对应形状）。UV映射由渲染开发代理基于`BalloonMeshBuffers`实现，你只负责素材与坐标约定。
 4. 把最终预览与报告整理成一页`data/assets/review-<日期>.md`（每个形状四张图的相对路径加一句说明），供需求方审核。

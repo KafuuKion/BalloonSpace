@@ -223,6 +223,22 @@ public final class GasNetwork {
                 }
             }
         }
+        // 管状扇区按厚度对齐标准压差（决策69，需求方2026-09-15口径「小腔减薄」）：环形扇区共用λ_std（决策60，
+        // 各自推导λ_std会让极限轮廓在扇区边界出现台阶），改为按厚度对齐：同一λ下压差与厚度成正比，
+        // 细小扇区（ℓ/A大）取更薄的皮，标准状态下与主扇区压差一致，充气时气体不再从小扇区涌向大扇区
+        // （treble的s1在极限时反而缩小，面积表不单调）。已由覆盖指定厚度的扇区不动。
+        do {
+            let tubes = balloon.regions.indices.filter { balloon.regions[$0].volumeModel == .tube }
+            if tubes.count > 1, let ref = tubes.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
+                let refRegion = balloon.regions[ref]
+                let pRef = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
+                for ci in tubes where ci != ref && balloon.regions[ci].thicknessScale == 1.0 {
+                    let r = balloon.regions[ci]
+                    let unit = r.membranePressure(atLambda: r.lambdaStd, law: law)
+                    if unit > 0 && pRef > 0 { r.thicknessScale = pRef / unit }
+                }
+            }
+        }
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]

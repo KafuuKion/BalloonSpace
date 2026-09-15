@@ -41,7 +41,7 @@
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：App（2026-09-15接入软体世界）：`AppDelegate`（物理线程、快照交接、菜单、`--measure-tracking`测量模式）、`DisplayManager`（米与点换算、显示器区域）、`WindowTracker`（追踪线程、轮询与辅助功能事件模式、CPU计量）、`LayerManager`（每显示器三层透明表面、`CAMetalLayer`、CoreGraphics占位绘制）、`main.swift`。Spike A的`OverlayCoordinator`在`__deprecated/Sources/BalloonBoard/`。
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonMeshKit/`：P2资产管线核心库（2026-09-15）：`MeshTypes`（`BalloonMeshAsset`v1.1等）、`Resampler`、`Partitioner`、`KeyframeGenerator`（含`AreaTableBuilder`）、`Triangulator`、`MeshPipeline`与`MeshInstantiation`；测试在`Tests/BalloonMeshKitTests/`（`MeshKitTests`、`WorldMeshTests`）。SVG解析与写文件属模块开发agent的`balloonc`。
 - `~/Documents/Dev/BalloonBoard/Sources/balloonc/`：资产管线命令行（2026-09-15）：`main.swift`（参数、覆盖JSON`OverridesFile`、分阶段流水线、报告、`--trace`）、`SVGOutline`（`XMLParser`解析SVG path与变换、主体/孔/结口装饰识别）、`Preview`（CoreGraphics预览PNG）。用法见指引11节。
-- `~/Documents/Dev/BalloonBoard/Resources/meshes/`：生成的`*.balloonmesh`资产（round、heart、bunny、donut、notes、rabbit-cookie；treble待覆盖）。
+- `~/Documents/Dev/BalloonBoard/Resources/meshes/`：生成的`*.balloonmesh`资产（七个形状：round、heart、bunny、donut、treble、notes、rabbit-cookie）。
 - `~/Documents/Dev/BalloonBoard/data/assets/`：`preview/<shape>-{regions,deflated,standard,max}.png`预览与`balloonc-report.md`运行报告，供需求方审核。
 - `~/Documents/Dev/BalloonBoard/Sources/balloonbench/`：密排试验与每帧耗时基准可执行目标（P1.9），`swift build -c release`后运行，写`data/perf/`。
 - `~/Documents/Dev/BalloonBoard/Tests/BalloonCoreTests/`：`LegacyPhysicsWorldTests`（Spike A 5项回归）、`ReferenceExperimentTests`（参考对照A到E，夹具在`Fixtures/`，来源见其README）、`ShapeBuilderTests`、`GasNetworkTests`、`ContactTests`、`HydrostaticsTests`、`AttachmentTests`、`WorldTests`（软体世界：迁移的5项回归、确定性、出生、数量、暂停、快照）。

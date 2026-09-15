@@ -754,6 +754,11 @@ public final class SoftBalloon {
                         let aT = max(region.targetArea ?? region.deflatedArea, region.deflatedArea)
                         lamTarget = (aT / region.deflatedArea).squareRoot()
                         if let sc = region.tipLambdaScale[i] { lamTarget *= sc }
+                    } else if region.volumeModel == .tube {
+                        // 管状区（环形扇区）的边目标λ与面积目标同口径，都按未充气参考几何（决策67）：
+                        // 用当前多边形估λ时，放空过程中扇区变形会让边目标与面积目标互相打架（donut放空时实测发散）。
+                        let aT = max(region.targetArea ?? region.deflatedArea, region.deflatedArea)
+                        lamTarget = (aT / region.deflatedArea).squareRoot()
                     } else if let aT = region.targetArea, region.area > 0 {
                         lamTarget = region.perimeter * (aT / region.area).squareRoot() / region.perimeter0
                     } else {

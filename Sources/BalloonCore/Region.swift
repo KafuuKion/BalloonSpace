@@ -222,7 +222,13 @@ public final class Region {
         if let frozen = frozenArea { return frozen }
         let aLiquid = liquidOnlyArea
         if perimeter0 <= 0 { return max(deflatedArea, aLiquid) }
-        let aMax = area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
+        // 管状区（环形扇区）按未充气参考几何均匀缩放求解，不用当前多边形自相似（决策67）：
+        // 扇区是细长区域、面积由与相邻扇区共享的弦角点决定，形状一旦变形，perimeter/area之比失真会把λ推高、
+        // A_eq随之下降，下一子步形状更差，形成塌缩正反馈（donut出生后40帧内塌到A_defl，本机实测）。
+        // 与喉道区`lambda(atPressure:)`的理由相同（见设计5.3与Python参考注释）。团块腔保持原路径，参考试验逐位不变。
+        let useReference = volumeModel == .tube
+        let aMax = useReference ? deflatedArea * law.lambdaMax * law.lambdaMax
+                                : area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
         if tensionScale <= 0 {
             return max(min(freeArea(env: env), aMax * 0.998), aLiquid)
         }
@@ -234,8 +240,8 @@ public final class Region {
             let v = volume(area: a) - vLiq
             if v <= 1e-12 { return Double.infinity }
             let pGas = nRT / v - env.pressure
-            let per = perimeterNow * (a / areaNow).squareRoot()
-            let lam = per / p0
+            let lam = useReference ? (a / max(deflatedArea, 1e-12)).squareRoot() : perimeterNow * (a / areaNow).squareRoot() / p0
+            let per = useReference ? p0 * lam : perimeterNow * (a / areaNow).squareRoot()
             let dpMem = lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * per / a : 0.0
             return pGas - dpMem
         }

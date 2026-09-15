@@ -1188,6 +1188,22 @@ public final class GasNetwork {
                 }
             }
         }
+        // 管状扇区按厚度对齐标准压差（决策69，需求方2026-09-15口径「小腔减薄」）：环形扇区共用λ_std（决策60，
+        // 各自推导λ_std会让极限轮廓在扇区边界出现台阶），改为按厚度对齐：同一λ下压差与厚度成正比，
+        // 细小扇区（ℓ/A大）取更薄的皮，标准状态下与主扇区压差一致，充气时气体不再从小扇区涌向大扇区
+        // （treble的s1在极限时反而缩小，面积表不单调）。已由覆盖指定厚度的扇区不动。
+        do {
+            let tubes = balloon.regions.indices.filter { balloon.regions[$0].volumeModel == .tube }
+            if tubes.count > 1, let ref = tubes.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
+                let refRegion = balloon.regions[ref]
+                let pRef = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
+                for ci in tubes where ci != ref && balloon.regions[ci].thicknessScale == 1.0 {
+                    let r = balloon.regions[ci]
+                    let unit = r.membranePressure(atLambda: r.lambdaStd, law: law)
+                    if unit > 0 && pRef > 0 { r.thicknessScale = pRef / unit }
+                }
+            }
+        }
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]
@@ -4554,7 +4570,13 @@ public final class Region {
         if let frozen = frozenArea { return frozen }
         let aLiquid = liquidOnlyArea
         if perimeter0 <= 0 { return max(deflatedArea, aLiquid) }
-        let aMax = area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
+        // 管状区（环形扇区）按未充气参考几何均匀缩放求解，不用当前多边形自相似（决策67）：
+        // 扇区是细长区域、面积由与相邻扇区共享的弦角点决定，形状一旦变形，perimeter/area之比失真会把λ推高、
+        // A_eq随之下降，下一子步形状更差，形成塌缩正反馈（donut出生后40帧内塌到A_defl，本机实测）。
+        // 与喉道区`lambda(atPressure:)`的理由相同（见设计5.3与Python参考注释）。团块腔保持原路径，参考试验逐位不变。
+        let useReference = volumeModel == .tube
+        let aMax = useReference ? deflatedArea * law.lambdaMax * law.lambdaMax
+                                : area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
         if tensionScale <= 0 {
             return max(min(freeArea(env: env), aMax * 0.998), aLiquid)
         }
@@ -4566,8 +4588,8 @@ public final class Region {
             let v = volume(area: a) - vLiq
             if v <= 1e-12 { return Double.infinity }
             let pGas = nRT / v - env.pressure
-            let per = perimeterNow * (a / areaNow).squareRoot()
-            let lam = per / p0
+            let lam = useReference ? (a / max(deflatedArea, 1e-12)).squareRoot() : perimeterNow * (a / areaNow).squareRoot() / p0
+            let per = useReference ? p0 * lam : perimeterNow * (a / areaNow).squareRoot()
             let dpMem = lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * per / a : 0.0
             return pGas - dpMem
         }
@@ -5681,6 +5703,11 @@ public final class SoftBalloon {
                         let aT = max(region.targetArea ?? region.deflatedArea, region.deflatedArea)
                         lamTarget = (aT / region.deflatedArea).squareRoot()
                         if let sc = region.tipLambdaScale[i] { lamTarget *= sc }
+                    } else if region.volumeModel == .tube {
+                        // 管状区（环形扇区）的边目标λ与面积目标同口径，都按未充气参考几何（决策67）：
+                        // 用当前多边形估λ时，放空过程中扇区变形会让边目标与面积目标互相打架（donut放空时实测发散）。
+                        let aT = max(region.targetArea ?? region.deflatedArea, region.deflatedArea)
+                        lamTarget = (aT / region.deflatedArea).squareRoot()
                     } else if let aT = region.targetArea, region.area > 0 {
                         lamTarget = region.perimeter * (aT / region.area).squareRoot() / region.perimeter0
                     } else {

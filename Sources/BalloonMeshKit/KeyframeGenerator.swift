@@ -15,6 +15,9 @@ public enum KeyframeGenerator {
         /// 未充气松弛的形状匹配β（每子步向目标靠的比例）。
         public var deflatedShapeMatchingBeta: Double = 0.2
         /// 极限推导中颈根带的弯曲平滑强度与带长（颈根宽的倍数）。
+        /// 未充气颈根带长（颈根宽的倍数）：带内主体顶点的缩放比从气嘴比例渐变到主体比例。
+        public var deflatedNeckBandRatio: Double = 8.0
+        public var deflatedNeckBandMinRatio: Double = 3.0
         public var maxNeckSmoothing: Double = 0.1
         public var maxNeckSmoothingBandRatio: Double = 3.0
         public var substepsPerFrame: Int = 4
@@ -102,18 +105,42 @@ public enum KeyframeGenerator {
             let lam = lambdaOf(plan.chambers.count + ti)
             for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / lam) }
         }
-        // 气嘴：角点随所连腔收缩，其余绕根部基点按1/λ_std,气嘴缩放并平移到新基点
+        // 气嘴与颈根带（决策66）：气嘴是厚橡胶，未充气时几乎不收缩（λ_std,气嘴≈1.05），真实平铺气球正是「全尺寸的颈 + 摊平的身体」。
+        // 主体按1/λ_std,主体缩到1/4.35后，颈根附近的身体比颈还窄（round：颈16.3 mm，身体在颈根外一个颈宽处只有12.4 mm），
+        // 所以颈根带只在垂直于颈轴的方向加宽、轴向保持主体自身的进程：带内顶点在颈坐标系里取(u不变, |v|从颈半宽渐变到主体自身宽度)，
+        // 末端与主体完全一致。曾试过「绕颈根基点按比例渐变」与「沿轮廓逐边积分」：前者比例下降与半径增长几乎抵消、带内起波浪，
+        // 后者两侧向内积分后越过中线、颈被拉成上千毫米（2026-09-15实测）。
         let nozzleIDs = plan.nozzle.vertices
-        if nozzleIDs.count >= 2 {
-            // 气嘴（含两个角点）与所连腔一起绕腔质心按1/λ_std,腔缩放，松弛期间6个顶点冻结：未充气剪影是整体等比缩小的平铺气球
-            // （需求方已通过round、heart、notes、donut的这一口径）。曾试过按1/λ_std,气嘴保留颈的真实尺寸并用颈根带接到主体：
-            // 颈根比缩小后的主体漏斗宽数倍，主体被拉成柄、环面起锯齿（bunny复现），round则出现颈根凸起，故放弃；
-            // 运行时气嘴膜边L0仍按真实λ_std，未充气时由形状匹配与膜边折中（决策61）。
-            let cA = nozzleIDs.first!
-            if let ci = plan.chambers.firstIndex(where: { $0.vertexIDs.contains(cA) }) {
-                let c = centroid(plan.chambers[ci].vertexIDs)
-                let lam = lambdaOf(ci)
-                for v in nozzleIDs { start[v] = c + (plan.positions[v] - c) * (1.0 / lam) }
+        var pinned = nozzleSet
+        if nozzleIDs.count >= 2, let ci = plan.chambers.firstIndex(where: { $0.vertexIDs.contains(nozzleIDs[0]) }) {
+            let cA = nozzleIDs.first!, cB = nozzleIDs.last!
+            let lamBody = lambdaOf(ci), lamNozzle = balloon.nozzle.map { lambdaOf($0.regionIndex) } ?? 1.05
+            let sNozzle = 1.0 / lamNozzle
+            let c = centroid(plan.chambers[ci].vertexIDs)
+            let baseStd = (plan.positions[cA] + plan.positions[cB]) * 0.5
+            let baseDefl = c + (baseStd - c) * (1.0 / lamBody)
+            for v in nozzleIDs { start[v] = baseDefl + (plan.positions[v] - baseStd) * sNozzle }
+            // 颈坐标系：轴向为标准形态的颈方向（外为正），垂向为其法线
+            let axis = ((plan.positions[nozzleIDs[2]] + plan.positions[nozzleIDs[3]]) * 0.5 - baseStd).normalized(or: Vector2(x: 0, y: -1))
+            let perp = Vector2(x: -axis.y, y: axis.x)
+            let halfW = plan.positions[cA].distance(to: plan.positions[cB]) * sNozzle * 0.5
+            let maxBand = plan.positions[cA].distance(to: plan.positions[cB]) * options.deflatedNeckBandRatio
+            let dist = neckBandDistances(plan: plan, length: maxBand)
+            // 带的实际长度：走到主体自身半宽超过颈半宽1.3倍处为止（再远就没必要加宽了）
+            // 下限：细长颈（rabbit-cookie颈宽9.3 mm）在很近处就超过1.3倍颈半宽，带太短会在颈根留折角
+            let minBand = plan.positions[cA].distance(to: plan.positions[cB]) * options.deflatedNeckBandMinRatio
+            var bandLength = maxBand
+            for (v, d) in dist.sorted(by: { $0.value < $1.value }) where d >= minBand {
+                if abs((start[v] - baseDefl).dot(perp)) >= halfW * 1.3 { bandLength = d; break }
+            }
+            for (v, d) in dist where d <= bandLength {
+                let rel = start[v] - baseDefl
+                let u = rel.dot(axis), vv = rel.dot(perp)
+                let t = min(max(d / bandLength, 0.0), 1.0)
+                let h = t * t * (3.0 - 2.0 * t)
+                let width = abs(vv) * h + halfW * (1.0 - h)
+                start[v] = baseDefl + axis * u + perp * (vv < 0 ? -width : width)
+                pinned.insert(v)
             }
         }
         for r in balloon.regions { r.moles = 0; r.imposedPressure = 0 }
@@ -130,33 +157,15 @@ public enum KeyframeGenerator {
         opts.areaConstraintEnabled = false
         let dt = 1.0 / (options.fps * Double(options.substepsPerFrame))
         let frames = Int(options.deflatedRelaxSeconds * options.fps)
-        let frozen = nozzleSet  // 结口是硬的：合成颈不参与弯曲平滑，否则细颈会被曲率流压成薄片
-        // 气嘴内部顶点（结、唇）相对两个角点刚性跟随：每子步按当前角点的基点与方向重放（否则结顶点合并后唇交叉成X形）。
-        // 不能把角点钉死：角点与主体共享，钉死后耳朵等末端喉道把主体向上拉、环面起锯齿（bunny、rabbit-cookie复现）。
-        var rigidNozzle: [(Int, Double, Double)] = []  // (顶点, 沿角点连线的分量, 法向分量)，含两个角点
-        var rigidU = Vector2(x: 1, y: 0), rigidN = Vector2(x: 0, y: 1)
-        if nozzleIDs.count >= 3 {
-            let a = start[nozzleIDs.first!], b = start[nozzleIDs.last!]
-            rigidU = (b - a).normalized(or: Vector2(x: 1, y: 0)); rigidN = Vector2(x: -rigidU.y, y: rigidU.x)
-            let base = (a + b) * 0.5
-            // 角点不重设（与主体共享，重设会把气嘴顶进主体并让主体环面起锯齿），只重放结与唇
-            for v in nozzleIDs.dropFirst().dropLast() {
-                let d = start[v] - base
-                rigidNozzle.append((v, d.dot(rigidU), d.dot(rigidN)))
-            }
-        }
+        // 气嘴与颈根带整体钉住：它们的位置是几何构造的结果，松弛只负责把其余区域在共享角点处接好。
+        let pinnedPositions = pinned.map { ($0, start[$0]) }
         for _ in 0..<frames {
             for _ in 0..<options.substepsPerFrame {
                 balloon.substep(dt: dt, env: env, options: opts)
-                if !rigidNozzle.isEmpty {
-                    // 气嘴内部刚性：方向取初始值，基点取当前两角点中点（随主体平移）。
-                    // 方向若跟随当前角点连线，主体漏斗的不对称会让缩小后的气嘴歪成细刺（bunny、round未充气复现）。
-                    var p = balloon.positions
-                    let base = (p[nozzleIDs.first!] + p[nozzleIDs.last!]) * 0.5
-                    for (v, su, sn) in rigidNozzle { p[v] = base + rigidU * su + rigidN * sn }
-                    balloon.setPositions(p, resetVelocity: false)
-                }
-                smoothBending(balloon, amount: options.bendingSmoothing, excluding: frozen)
+                var p = balloon.positions
+                for (i, q) in pinnedPositions { p[i] = q }
+                balloon.setPositions(p, resetVelocity: false)
+                smoothBending(balloon, amount: options.bendingSmoothing, excluding: pinned)
                 // 准静态：只保留位置投影，不让修正变成速度（零气体时顶点只有微克级乳胶质量，动力学松弛会振荡）
                 balloon.setUniformVelocity(.zero)
             }

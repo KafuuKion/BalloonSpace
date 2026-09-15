@@ -1,10 +1,10 @@
 # BalloonBoard 项目状态
 
-更新日期：2026-09-15（第十三次更新：气嘴形状与方向、未充气气嘴刚性跟随、极限颈根带平滑；颈根过渡带实现但不启用；甜甜圈折点交渲染阶段平滑）
+更新日期：2026-09-15（第十四次更新：未充气气嘴修复、环形扇区参考几何口径与厚度对齐、treble收敛，七个形状全部生成；新增运行时连续性测试）
 
 ## 当前阶段
 
-2026-09-14到15，核心模块agent（开发代理模式）完成P1本机验证、P1.3到P1.10、P2核心与外围（`balloonc`）、P3核心与App接入、P6核心与Q31实测。六个形状的`*.balloonmesh`与预览已生成待需求方审核；`treble`待美术覆盖。下一步由开发代理（P3外围Metal、资产接入App、P4、P5、P6其余）与美术代理（覆盖与素材）并行，启动提示词见`docs/handoff/`。
+2026-09-14到15，核心模块agent（开发代理模式）完成P1本机验证、P1.3到P1.10、P2核心与外围（`balloonc`）、P3核心与App接入、P6核心与Q31实测。七个形状的`*.balloonmesh`与预览全部生成（含treble）并通过产品路径的运行时连续性测试，待需求方审核。下一步由开发代理（P3外围Metal、资产接入App、P4、P5、P6其余）与美术代理（覆盖与素材）并行，启动提示词见`docs/handoff/`。
 
 P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMeshBuffers`、资产接入世界）与App接入（软体世界驱动、`DisplayManager`、`LayerManager`三层表面与`CAMetalLayer`、占位绘制）完成，P6核心（`WindowTracker`事件模式与轮询、线程CPU计量、退避经快照层级接入双层迁移）实现完成、事件模式待授权实测。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。`Sources/BalloonMeshKit/`已含资产管线核心（重采样、划分、三帧形态、面积表、三角化与均值坐标、`balloonmesh`v1.1结构与加载），6项测试通过（含加载后60 s悬停）；`WorldCommand.registerMesh`让世界按资产出生，`BalloonMeshBuffers`输出每帧顶点缓冲（内部顶点均值坐标、λ截断、窗口外投影）；总计56项测试通过。App已改为软体世界（物理线程60 Hz、追踪线程、主线程按显示刷新把快照交给`LayerManager`），`.app`烟雾测试6 s存活；窗口追踪轮询模式线程CPU实测7.7%单核，事件模式需需求方授权辅助功能后运行测量命令（见「等待用户确认的事项」）。下一步：模块开发agent接Metal渲染管线（消费`BalloonMeshBuffers`与`LayerManager.metalLayer`）、P4交互、P5设置与`balloonc`外围；核心模块agent待事件模式实测后定默认追踪模式、做多Space与全屏可见性策略（Q34）；模块开发agent可按指引第9节领取P2外围（`balloonc`）、P4、P5（见「后续入口」）。
 
@@ -34,6 +34,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 23. 气嘴第三次调整（2026-09-15复审后）：厚度默认1.0、颈根上限2.0倍λ_std、加厚边上限cap/√f；round极限气嘴面积×2.9、颈根宽×1.35、唇宽不变。决策59。treble按需求方要求本轮停止，厚度方向记为决策58(e)。
 24. round与heart极限复审通过（2026-09-15）。按同一逻辑检查其余形状：甜甜圈极限轮廓因各扇区推导出不同λ_std而在边界出现台阶，压力一致推导限定为团块腔（决策60）后重生成；bunny、rabbit-cookie的耳与脚（末端喉道）膨胀比与主体一致，未另加上限；notes与donut重生成。决策58(e)按需求方说明改为小扇区减薄或主腔加厚。
 25. 第五轮审核修正（2026-09-15）：合成颈唇0.9、结0.8，颈方向取主体轮廓法向（notes极限尖刺消除）；未充气推导气嘴整体等比缩小并刚性跟随角点（round未充气凸起与X形消除，bunny、rabbit-cookie未充气恢复正常）；极限推导颈根带弯曲平滑（rabbit-cookie极限台阶减弱）；颈根过渡带实现但默认不启用（决策61记录三种失败方式）；甜甜圈极限折点交P3渲染阶段轮廓平滑（决策65）。决策61到65。
+26. 第六轮审核修正与收敛（2026-09-15）：未充气气嘴恢复近全尺寸并用颈根带垂向渐变接入主体（决策66，notes气嘴由几乎不可见恢复到15.2 mm）；环形扇区的平衡面积与边目标λ改用未充气参考几何（决策67，甜甜圈运行时由40帧内塌缩变为最平滑的形状）；扇区按厚度对齐标准压差（决策69，需求方「小腔减薄」口径），**treble收敛，七个形状全部生成**；新增`AssetRuntimeTests`逐帧检查产品路径快照（决策70）。
 13. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
 
 ## 密排试验与耗时（P1.9实测）
@@ -52,6 +53,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 测试记录
 
+- 2026-09-15 14:52 `swift test --disable-sandbox`：57项通过，174 s（新增`AssetRuntimeTests`逐帧检查七个资产在`PhysicsWorld`上的连续性）；`compare_reference.py`68项通过，参考输出除耗时字段外逐位不变；`balloonc --all`七个形状全部生成。
 - 2026-09-15 13:40 `swift test --disable-sandbox`：56项通过（合成颈形状与方向、未充气气嘴刚性跟随、极限颈根带平滑）；`compare_reference.py`68项通过，参考输出除耗时字段外逐位不变（BalloonCore本批只增加未启用的过渡带方法）；`balloonc --all`六个形状生成，treble失败（决策58）。
 - 2026-09-15 12:40 `swift test --disable-sandbox`：56项通过（λ_std推导限定团块腔、气嘴上限倍数字段）；`compare_reference.py`68项通过，参考输出除耗时字段外逐位不变；`balloonc --all`六个形状生成，treble失败（决策58）。
 - 2026-09-15 12:05 `swift test --disable-sandbox`：56项通过（气嘴厚度1.0与按厚度递减的上限）；`compare_reference.py`68项通过，参考输出除耗时字段外逐位不变；`balloonc --all`六个形状生成，treble失败（决策58，本轮停止）。
@@ -110,8 +112,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 1. Q31已实测（事件0.89%对轮询7.7%单核），默认事件模式；Q36、Q37已由需求方确认（Q37定为过充60 s回到标准、后方90%、前方10%，已写入默认值）；决策1到42已阅接受。Q39到Q41已登记在`docs/requirements-open-questions.md`，新问题从Q42起编号（Q38见口径清单）；接口变更请求从IF-1起编号。
 2. 需求方2026-09-15要求早期测试App只在主显示器显示，已作为App默认（`DisplayManager.selection = .mainOnly`），多显示器五模式由P5设置接入时替换。
 3. 核心模块agent在P1到P6中自行做出的决策1到42列于指引4.1，其中改动设计口径的有：决策10（喷射推力按质量分摊、漏气推力量级修正）、14（腔间流动按子步）、30（深度重叠整体分离）、31（每tick出生2只）、33（喉道目标限幅）、35（超容量层自动进入L3整体分离）、38（气嘴不并入主腔簇）；请需求方过目。
-4. 复审（2026-09-15第六轮）：请看全部形状的standard、max预览中气嘴形状（唇0.9、结0.8、方向为轮廓法向）、notes与rabbit-cookie极限交界处、全部deflated预览的交界处（未充气气嘴缩到约4 mm、略歪，决策62记录了残留与后续方向）；甜甜圈折点待渲染阶段平滑（决策65）；donut极限孔洞仍随整体放大（Q42方案待实施）；treble未收敛未审。其余同下。
-5. 美术素材待审（人工审核）：`data/assets/preview/<shape>-{regions,deflated,standard,max}.png`（七个形状）、`data/assets/balloonc-report.md`、`Resources/meshes/*.balloonmesh`（六个）。重点：合成气嘴颈的粗细与长度（Q39）、bunny与rabbit-cookie的末端喉道合并是否符合意图、donut极限时孔仍开、treble失败现象。需要调整时由美术代理写`balloon-assets/overrides/<shape>.json`后重跑（提示词`docs/handoff/startup-prompt-art.md`）。
+4. 复审（2026-09-15第七轮）：七个形状的deflated气嘴与交界处、treble四张预览（standard应与美术原图一致，max均匀鼓起，deflated允许大小差异）；上一轮遗留：请看全部形状的standard、max预览中气嘴形状（唇0.9、结0.8、方向为轮廓法向）、notes与rabbit-cookie极限交界处、全部deflated预览的交界处（未充气气嘴缩到约4 mm、略歪，决策62记录了残留与后续方向）；甜甜圈折点待渲染阶段平滑（决策65）；donut极限孔洞仍随整体放大（Q42方案待实施）；treble未收敛未审。其余同下。
+5. 美术素材待审（人工审核）：`data/assets/preview/<shape>-{regions,deflated,standard,max}.png`（七个形状）、`data/assets/balloonc-report.md`、`Resources/meshes/*.balloonmesh`（七个）。重点：合成气嘴颈的粗细与长度（Q39）、bunny与rabbit-cookie的末端喉道合并是否符合意图、donut极限时孔仍开、treble失败现象。需要调整时由美术代理写`balloon-assets/overrides/<shape>.json`后重跑（提示词`docs/handoff/startup-prompt-art.md`）。
 6. Q40、Q41已确认（秒数输入；接受差异并加按形状尺寸倍率，已入内核）；Q42（甜甜圈极限孔洞）、Q43（区域λ_std按压力一致推导）待观察。
 7. 可选：把Q18的两张平铺照片放入`data/physics/measurements/`留档（目前只有读数留档，照片未存为文件）。
 8. 可选：`.git/__stale/`若仍存在可删除（本机git不再产生残留锁文件）。
@@ -126,8 +128,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 ## 后续入口
 
 1. 开发代理（启动提示词`docs/handoff/startup-prompt-dev.md`，先读指引第1节清单）：P3外围Metal渲染管线（消费`BalloonMeshBuffers`与`LayerManager.metalLayer`，替换CoreGraphics占位层）；资产接入App（读`Resources/meshes/*.balloonmesh`、`WorldCommand.registerMesh`、按形状出生）；P4交互与菜单；P5设置与持久化（含多显示器五模式替换当前的主显示器默认、追踪模式设置、Q40滑杆刻度）；P6其余（多显示器区域、`PerformanceMonitor`、性能警报后行为、Dock与菜单栏图标、登录项）。契约见指引10.1到10.4，不改物理算法；改`BalloonCore`必须重跑测试与参考对照。
-2. 美术代理（启动提示词`docs/handoff/startup-prompt-art.md`）：`treble`覆盖试验（厚度因子、扇区数、孔大小）；复核六个形状预览与合成颈；装饰层素材与坐标约定；整理审核页交需求方。审核由需求方本人进行。
-3. 核心模块（按需）：treble收敛（指引4.1决策58的排查顺序a到e，e为需求方提出的腔体厚度差方向，可先由美术用覆盖试；c需要改划分器、d是产品退路）；逐边厚度场推广到主体过渡带与孔环（决策54，Q42）；P1遗留优化项（A_eq每子步一次并复用、Newton替代40轮二分、接触候选按需重建、L1休眠）在P6性能监视给出数据后再做。
+2. 美术代理（启动提示词`docs/handoff/startup-prompt-art.md`）：复核七个形状预览与合成颈；装饰层素材与坐标约定；整理审核页交需求方。审核由需求方本人进行。treble已收敛，无需覆盖试验。
+3. 核心模块（按需）：逐边厚度场推广到主体过渡带与孔环（决策54，Q42：让甜甜圈极限时孔洞比标准小）；P1遗留优化项（A_eq每子步一次并复用、Newton替代40轮二分、接触候选按需重建、L1休眠）在P6性能监视给出数据后再做。
 4. P7光照最后；菜单栏图标问题在P6集中排查。
 
 ## 接口变更请求
