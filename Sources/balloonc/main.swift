@@ -45,6 +45,9 @@ struct Options {
     var report = "data/assets/balloonc-report.md"
     var color = "ice"
     var trace = false
+    /// 只跑运行时形态对照预览（决策79验收用），不重跑资产管线。
+    var runtimePreview = false
+    var runtimePreviewOut = "data/assets/preview-runtime"
 }
 
 func parseArgs() -> Options {
@@ -62,6 +65,8 @@ func parseArgs() -> Options {
         case "--report": o.report = args.removeFirst()
         case "--color": o.color = args.removeFirst()
         case "--trace": o.trace = true
+        case "--runtime-preview": o.runtimePreview = true
+        case "--runtime-preview-out": o.runtimePreviewOut = args.removeFirst()
         default: o.shapes.append(a)
         }
     }
@@ -70,6 +75,29 @@ func parseArgs() -> Options {
 }
 
 let options = parseArgs()
+if options.runtimePreview {
+    let fm = FileManager.default
+    try? fm.createDirectory(atPath: options.runtimePreviewOut, withIntermediateDirectories: true)
+    print("# 运行时形态与关键形态对照（决策79）\n")
+    print("| 形状 | 形态 | RMS偏离 mm | 最大偏离 mm | 关键形态外接半径 mm | 运行时外接半径 mm | 差 |")
+    print("|---|---|---|---|---|---|---|")
+    for shape in options.shapes {
+        let url = URL(fileURLWithPath: "\(options.out)/\(shape).balloonmesh")
+        guard let data = try? Data(contentsOf: url), let asset = try? BalloonMeshAsset.load(data) else {
+            print("| \(shape) | 缺资产 | | | | | |")
+            continue
+        }
+        let loops = asset.loops.isEmpty ? [asset.vertexCount] : asset.loops.map { $0.count }
+        for sample in RuntimePreview.samples(asset: asset) {
+            let out = URL(fileURLWithPath: "\(options.runtimePreviewOut)/\(shape)-\(sample.label).png")
+            try RuntimePreview.render(sample, shape: shape, loops: loops, to: out)
+            print(String(format: "| %@ | %@ | %.2f | %.2f | %.1f | %.1f | %+.1f%% |", shape, sample.label,
+                         sample.rms * 1000, sample.worst * 1000, sample.keyframeExtent * 1000, sample.runtimeExtent * 1000,
+                         (sample.runtimeExtent / max(sample.keyframeExtent, 1e-9) - 1) * 100))
+        }
+    }
+    exit(0)
+}
 if options.trace {
     KeyframeGenerator.traceHandler = { stage, frame, balloon, gas in
         guard frame % 15 == 0 || (frame > 85 && frame % 3 == 0) else { return }

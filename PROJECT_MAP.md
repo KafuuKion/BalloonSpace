@@ -69,6 +69,7 @@
 - `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（在线编译器首轮对照）；`swift-reference-run-2026-09-14-local.json`（P1完成时）与`swift-reference-run-2026-09-15-local.json`（P2、P3改动后复核，逐位相同）及`p1-reference-comparison.md`（本机`swiftc -O`对照，P1.10交付物，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/press_main.swift`：局部刚度与交互标定工具（决策79、Q44）。与`amalgamate.py`合并后用`swiftc -O`编译，量力度到内陷、静置稳定性、充放气循环、与关键形态的偏离、挤压回弹；用法见开发指引11节。
 - `~/Documents/Dev/BalloonBoard/data/assets/preview-approved-2026-09-15/`与`meshes-approved-2026-09-15/`：需求方2026-09-15审核通过的预览与资产备份，作为改动模型后的比对基准（当前重生成结果与其逐位相同）。
+- `~/Documents/Dev/BalloonBoard/data/assets/preview-runtime/`与`runtime-shape-comparison.md`：运行时形态（产品路径`PhysicsWorld`稳定后的轮廓）与资产关键形态的叠加对照，由`balloonc --all --runtime-preview`生成（决策79验收用）。`preview/`下的图是资产管线的关键形态，不受膜约束影响。
 - `~/Documents/Dev/BalloonBoard/data/perf/`：密排试验逐帧csv与汇总（`dense-pack-<N>-<日期>.csv`、`dense-pack-summary-<日期>.md`），由`balloonbench`生成，勿手改；`before-csr-hoist/`为L3墙接触整体化与热循环优化之前的一次留档（200只在其中发散，见指引4.1决策35）；`tracking-<mode>-<日期>.csv`为窗口追踪线程CPU计量（Q31），由App的`--measure-tracking`生成。
 
 ## 设计资产
