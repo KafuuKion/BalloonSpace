@@ -73,12 +73,16 @@ final class ReferenceExperimentTests: XCTestCase {
         XCTAssertLessThanOrEqual(result.maxKineticEnergy, 1e-3)
     }
 
-    // MARK: - B 顺序充气（缩短到20 s，只对照三个时刻与顺序；60 s终态见godbolt记录）
+    // MARK: - B 顺序充气（全程60 s：三个时刻与顺序、末态三区域压差；本机debug构建约3 s）
 
     func testExperimentBSequentialInflation() throws {
         let b = Self.fixture["B_two_chamber_flow"] as! [String: Any]
-        let result = ReferenceExperiments.experimentB(duration: 20)
+        let result = ReferenceExperiments.experimentB(duration: 60)
         XCTAssertTrue(result.sequentialInflationObserved)
+        let ps = [result.finalPressureLeft, result.finalPressureNeck, result.finalPressureRight]
+        XCTAssertLessThanOrEqual((ps.max()! - ps.min()!) / ps.max()!, 0.01, "末态三区域平衡压差两两相差≤1%")
+        XCTAssertLessThanOrEqual(relError(result.finalPressureLeft, b["final_dP_left_Pa"] as! Double), 0.02)
+        XCTAssertLessThanOrEqual(relError(result.finalAreaLeftCm2, b["final_A_left_cm2"] as! Double), 0.02)
         XCTAssertEqual(result.sharedThroatVertices, (b["shared_throat_vertices"] as! [Int]))
         let tl = try XCTUnwrap(result.timeLeftReaches60Percent)
         let tn = try XCTUnwrap(result.timeNeckLambdaExceeds2)

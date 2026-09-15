@@ -87,3 +87,52 @@ public enum ShapeBuilders {
         return out
     }
 }
+
+public extension ShapeBuilders {
+    /// 带气嘴的圆形气球几何（P1程序化形状；正式形状来自资产管线）。
+    struct RoundWithNozzle {
+        public var points: [Vector2]
+        /// 主腔顶点（含两个与气嘴共享的角点），闭合弦为气嘴根部。
+        public var bodyIDs: [Int]
+        /// 气嘴区顶点：[角点L, 结L, 唇L, 唇R, 结R, 角点R]，逆时针。
+        public var nozzleIDs: [Int]
+        public var knotA: Int
+        public var knotB: Int
+        public var lipA: Int
+        public var lipB: Int
+    }
+
+    /// 生成主体圆 + 底部气嘴。`bodyVertexCount`为主体顶点数（含两个角点），气嘴区6顶点（Q15）。
+    /// 气嘴根部宽`neckWidth`，结处宽`knotWidth`（在`neckLength`的55%处），唇宽`lipWidth`（Q26默认8 mm）。
+    static func roundWithNozzle(bodyVertexCount n: Int, radius r: Double, center: Vector2 = .zero,
+                                neckWidth: Double = 0.016, knotWidth: Double = 0.012, lipWidth: Double = 0.008,
+                                neckLength: Double = 0.03) -> RoundWithNozzle {
+        precondition(n >= 8, "body needs at least 8 vertices")
+        let delta = asin(min(neckWidth / 2.0 / r, 0.5))
+        let start = -Double.pi / 2.0 + delta
+        let sweep = 2.0 * Double.pi - 2.0 * delta
+        var pts: [Vector2] = []
+        var bodyIDs: [Int] = []
+        for k in 0..<n {
+            let ang = start + sweep * Double(k) / Double(n - 1)
+            bodyIDs.append(pts.count)
+            pts.append(Vector2(x: center.x + r * cos(ang), y: center.y + r * sin(ang)))
+        }
+        let cornerR = bodyIDs[0]
+        let cornerL = bodyIDs[n - 1]
+        let yCorner = pts[cornerL].y
+        let yKnot = yCorner - 0.55 * neckLength
+        let yLip = yCorner - neckLength
+        let knotL = pts.count
+        pts.append(Vector2(x: center.x - knotWidth / 2.0, y: yKnot))
+        let lipL = pts.count
+        pts.append(Vector2(x: center.x - lipWidth / 2.0, y: yLip))
+        let lipR = pts.count
+        pts.append(Vector2(x: center.x + lipWidth / 2.0, y: yLip))
+        let knotR = pts.count
+        pts.append(Vector2(x: center.x + knotWidth / 2.0, y: yKnot))
+        let nozzleIDs = [cornerL, knotL, lipL, lipR, knotR, cornerR]
+        return RoundWithNozzle(points: pts, bodyIDs: bodyIDs, nozzleIDs: nozzleIDs,
+                               knotA: knotL, knotB: knotR, lipA: lipL, lipB: lipR)
+    }
+}

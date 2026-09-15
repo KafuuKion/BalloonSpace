@@ -52,8 +52,13 @@ public struct SolverOptions: Equatable, Sendable {
     public var dragCoefficient: Double = PhysicsConstants.dragCoefficientSphere
     /// 附加质量系数。
     public var addedMassCoefficient: Double = PhysicsConstants.addedMassCoefficientSphere
-    /// 张力缩放k(s)（柔软程度滑块）。
+    /// 张力缩放k(s)（柔软程度滑块）；0表示零张力模式。
     public var tensionScale: Double = 1.0
+    /// 速度每秒保留比例（Q29：0.4，即0.985^60）；1.0为不加阻尼（参考试验用）。
+    public var velocityRetentionPerSecond: Double = 1.0
+    /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，
+    /// 一次投影会把每个顶点推出几厘米并与接触互相拉扯到发散；限幅后面积在多个子步内恢复，正常运行时远不触及。
+    public var maxAreaCorrection: Double = .infinity
 
     public init() {}
 }

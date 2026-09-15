@@ -1,6 +1,6 @@
 # BalloonBoard 项目地图
 
-更新日期：2026-09-14
+更新日期：2026-09-15
 
 ## 入口
 
@@ -13,12 +13,12 @@
 - `~/Documents/Dev/BalloonBoard/docs/requirements/BalloonBoard-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
 - `~/Documents/Dev/BalloonBoard/docs/requirements/source/`：需求原始docx。
 - `~/Documents/Dev/BalloonBoard/docs/requirements/media/`：需求内嵌图（球皮阻力曲线示意）。
-- `~/Documents/Dev/BalloonBoard/docs/requirements-open-questions.md`：口径清单Q1到Q35与C1到C5全部已确认（F节为P6前平台决策，G节为开发分工）；新问题从Q36起编号。
+- `~/Documents/Dev/BalloonBoard/docs/requirements-open-questions.md`：口径清单Q1到Q35与C1到C5全部已确认（F节为P6前平台决策，G节为开发分工）；H节Q36、Q37为P1实现中登记的需求空白，按建议默认实现待确认；新问题从Q38起编号。
 
 ## 设计文档（2026-09-14新增）
 
-- `~/Documents/Dev/BalloonBoard/docs/development-guide.md`：**接手开发先读这个**。开发指引与标准v1.2（必读顺序、工作规范、技术标准、物理实现硬性规则、P1任务分解与容差表、4.1 P1进展与决策记录、P2规格、已知陷阱、交接协议、第9节开发分工、第10节接口契约、命令速查）。
-- `~/Documents/Dev/BalloonBoard/docs/physics-algorithm-design.md`：物理模拟算法设计v1.3（模型、公式、约束顺序、数值验证A到E、性能预算、需求覆盖对照、附录C审阅处理、附录D第二轮确认、附录E实测标定）。
+- `~/Documents/Dev/BalloonBoard/docs/development-guide.md`：**接手开发先读这个**。开发指引与标准v1.3（必读顺序、工作规范、技术标准、物理实现硬性规则、P1任务分解与容差表、4.1 P1进展与决策记录、P2规格、已知陷阱、交接协议、第9节开发分工、第10节接口契约、命令速查）。
+- `~/Documents/Dev/BalloonBoard/docs/physics-algorithm-design.md`：物理模拟算法设计v1.4（模型、公式、约束顺序、数值验证A到E、性能预算、需求覆盖对照、附录C审阅处理、附录D第二轮确认、附录E实测标定）。
 - `~/Documents/Dev/BalloonBoard/docs/technical-architecture.md`：技术架构v1.3（模块、线程、数据流、设置到参数映射含Q31/Q32新增设置项、资产格式、测试策略、已确认的开发计划P0到P7）。
 - `~/Documents/Dev/BalloonBoard/docs/reviews/physics-algorithm-review-2026-09-14.md`：独立子代理对算法设计v1.0的审阅报告（历史记录，其中的数字对应v1.0与当时的脚本）。
 - `~/Documents/Dev/BalloonBoard/docs/macos26-feasibility.md`：macOS 26技术可行性调查（2026-09-13）。
@@ -36,13 +36,14 @@
 
 ## 源代码
 
-- `~/Documents/Dev/BalloonBoard/Sources/BalloonCore/`：P1软体内核（2026-09-14新增）：`PhysicsConstants` `LatexLaw` `DefaultDerivation` `GeometryExtras` `GasEnvironment` `Region` `SoftBalloon` `ShapeBuilders` `ReferenceExperiments`；以及Spike A遗留的`Geometry.swift`（`Vector2`、`BoardRect`）与`PhysicsWorld.swift`（圆形刚体气球、窗口碰撞、退避状态机，P1.6改名为`LegacyPhysicsWorld`）。文件职责见`docs/development-guide.md` 4.1表。
-- `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：AppKit生命周期、窗口追踪、双层透明窗口和绘制（仍是Spike A）。
-- `~/Documents/Dev/BalloonBoard/Tests/BalloonCoreTests/`：Spike A的5项回归（`PhysicsWorldTests.swift`）+ 参考对照（`ReferenceExperimentTests.swift`，夹具在`Fixtures/`，来源见其README）。
+- `~/Documents/Dev/BalloonBoard/Sources/BalloonCore/`：P1软体内核（2026-09-14）。第一批：`PhysicsConstants` `LatexLaw` `DefaultDerivation` `GeometryExtras` `GasEnvironment` `Region` `SoftBalloon` `ShapeBuilders` `ReferenceExperiments`；第二批：`Obstacles` `RandomSource` `PhysicsSettings` `WorldCommand` `WorldSnapshot` `Transition` `GasNetwork` `Attachments` `ContactSolver` `RetreatStateMachine` `PhysicsWorld`（软体世界，开发指引10.1契约）；Spike A遗留的`Geometry.swift`（`Vector2`、`BoardRect`）与`LegacyPhysicsWorld.swift`（圆形刚体气球、窗口碰撞、退避状态机，L4档与回归基准）。文件职责见`docs/development-guide.md` 4.1表。
+- `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：AppKit生命周期、窗口追踪、双层透明窗口和绘制（仍是Spike A，用`LegacyPhysicsWorld`；接入软体世界属P3）。
+- `~/Documents/Dev/BalloonBoard/Sources/balloonbench/`：密排试验与每帧耗时基准可执行目标（P1.9），`swift build -c release`后运行，写`data/perf/`。
+- `~/Documents/Dev/BalloonBoard/Tests/BalloonCoreTests/`：`LegacyPhysicsWorldTests`（Spike A 5项回归）、`ReferenceExperimentTests`（参考对照A到E，夹具在`Fixtures/`，来源见其README）、`ShapeBuilderTests`、`GasNetworkTests`、`ContactTests`、`HydrostaticsTests`、`AttachmentTests`、`WorldTests`（软体世界：迁移的5项回归、确定性、出生、数量、暂停、快照）。
 
 ## 开发工具（2026-09-14新增）
 
-- `~/Documents/Dev/BalloonBoard/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件（无Swift工具链时提交在线编译器；或本机`swiftc`直接编）。
+- `~/Documents/Dev/BalloonBoard/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件，本机`swiftc -O`直接编出参考试验驱动程序（无工具链时也可提交在线编译器）。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/harness_main.swift`：参考试验驱动程序，输出JSON。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/compare_reference.py`：Swift结果与Python参考按指引3.3容差对照，生成Markdown报告。
 - `~/Documents/Dev/BalloonBoard/docs/handoff/claude-code-startup-prompt.md`：切换到Claude Code模式时给核心模块agent的启动提示词。
@@ -57,7 +58,8 @@
 ## 证据与测试记录
 
 - `~/Documents/Dev/BalloonBoard/data/research/macos26-api-sources.md`：Apple官方资料与资产观察索引。
-- `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（Swift内核对照Python，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
+- `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（在线编译器首轮对照）；`swift-reference-run-2026-09-14-local.json`与`p1-reference-comparison.md`（本机`swiftc -O`对照，P1.10交付物，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
+- `~/Documents/Dev/BalloonBoard/data/perf/`：密排试验逐帧csv与汇总（`dense-pack-<N>-<日期>.csv`、`dense-pack-summary-<日期>.md`），由`balloonbench`生成，勿手改；`before-csr-hoist/`为L3墙接触整体化与热循环优化之前的一次留档（200只在其中发散，见指引4.1决策35）。
 
 ## 设计资产
 

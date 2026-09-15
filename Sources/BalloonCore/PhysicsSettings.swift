@@ -1,0 +1,146 @@
+import Foundation
+
+/// 多显示器行为（需求4.1.4，五种模式）。区域计算属App层`DisplayManager`，世界只按模式决定边界约束的施加方式。
+public enum BoundaryMode: String, Codable, Sendable, CaseIterable {
+    /// 硬边界：允许区域边缘为硬墙。
+    case hard
+    /// 软边界：同硬边界，但被拖动中的气球不受边界约束。
+    case soft
+    /// 连接：允许区域为多矩形并集。
+    case connected
+    /// 广域：外接矩形为区域，屏外顶点受横向吸引力。
+    case wideArea
+    /// 选定显示器：等同硬边界，区域由App层给出。
+    case selectedDisplays
+}
+
+/// 充气位置。
+public enum GasPlacement: String, Codable, Sendable, CaseIterable {
+    case nozzle
+    case cursor
+    case uniform
+}
+
+/// 放气位置（需求：气嘴凭空移除、气嘴向外放气带推力、鼠标位置、均匀）。
+public enum DeflatePlacement: String, Codable, Sendable, CaseIterable {
+    case nozzleRemove
+    case nozzleVent
+    case cursor
+    case uniform
+}
+
+/// 过充恢复的扣减位置。
+public enum RecoveryLocation: String, Codable, Sendable, CaseIterable {
+    case skin
+    case nozzle
+}
+
+/// 物理层设置：与技术架构第5节映射表一一对应的值类型，全部SI单位。由`SettingsStore`换算后整包传入`PhysicsWorld.step`，
+/// 与上次不同时，环境类字段（气压、重力、柔软程度、介质密度）按「大幅变更过渡时长」线性过渡（Q20、Q21）。
+public struct PhysicsSettings: Equatable, Codable, Sendable {
+    // MARK: 环境（变更时过渡）
+    /// 环境气压p_env，Pa，≥0。
+    public var ambientPressure: Double = PhysicsConstants.standardAtmosphere
+    /// 环境介质。
+    public var ambientMedium: GasSpecies = .air
+    /// 重力加速度大小（带符号），m/s²；负值翻转上下。
+    public var gravity: Double = PhysicsConstants.standardGravity
+    /// 全局气球柔软程度s_soft∈[0,100]；0为刚体模式，100为零张力模式。
+    public var softness: Double = 50
+
+    // MARK: 时间
+    /// 时间速度倍率，0等同暂停，最大10。
+    public var timeScale: Double = 1.0
+
+    // MARK: 过渡
+    /// 大幅变更过渡时长，s，默认与最低0.5。
+    public var majorChangeTransitionDuration: Double = 0.5
+    /// 单次充气平滑时长，s，默认0.1，可为0。
+    public var singlePuffSmoothingDuration: Double = 0.1
+
+    // MARK: 气量
+    /// 启用过充。关闭时一切超过标准状态的充气动作被忽略。
+    public var allowOverInflation: Bool = true
+    /// 过充恢复速率滑块[0,100]；0不恢复，100为0.2 s从极限回到标准。需求未给默认值，见口径清单Q37。
+    public var overInflationRecoverySlider: Double = 0
+    /// 过充恢复位置。
+    public var overInflationRecoveryLocation: RecoveryLocation = .skin
+    /// 单次充气量，m³（环境压强口径的体积）。
+    public var singleInflateVolume: Double = 771.12e-6
+    /// 单次放气量，m³。
+    public var singleDeflateVolume: Double = 771.12e-6
+    /// 充气位置。
+    public var inflatePlacement: GasPlacement = .nozzle
+    /// 放气位置。
+    public var deflatePlacement: DeflatePlacement = .nozzleRemove
+    /// 球皮自然漏气开关与速率，m³/s。
+    public var skinLeakEnabled: Bool = false
+    public var skinLeakRate: Double = 4.28e-6
+    /// 气嘴自然漏气开关与速率，m³/s（带推力）。
+    public var nozzleLeakEnabled: Bool = false
+    public var nozzleLeakRate: Double = 4.28e-6
+    /// 自动充气位置（只用`.uniform`与`.nozzle`）。
+    public var autoInflatePlacement: GasPlacement = .nozzle
+    /// 自动充气速率，m³/s。
+    public var autoInflateRate: Double = 514.08e-6
+    /// 「气体流动阻力」全局调参量：腔间导通率缩放，1.0对应500 Pa压差下1 s流过四分之一个标准腔气量。
+    public var gasFlowConductanceScale: Double = 1.0
+
+    // MARK: 退避
+    /// 最大挤压量滑块[0,100]；100永不退避。需求未给默认值，见Q37。
+    public var maxSqueezeSlider: Double = 50
+    /// 向窗口后方退避：开关与概率[0,100]。需求未给默认值，见Q37。
+    public var retreatBehindEnabled: Bool = true
+    public var retreatBehindProbability: Double = 100
+    /// 向窗口前方退避：开关与概率[0,100]。两者都启用时前方 = 100 - 后方（C3）。
+    public var retreatFrontEnabled: Bool = false
+    public var retreatFrontProbability: Double = 0
+
+    // MARK: 数量与边界
+    /// 最大气球数量，1到200。
+    public var maxBalloonCount: Int = 20
+    /// 多显示器行为。
+    public var boundaryMode: BoundaryMode = .hard
+
+    // MARK: 摩擦
+    /// 气球间摩擦滑块[0,100]，默认80（μ=1.0）。
+    public var balloonFrictionSlider: Double = 80
+    /// 窗口摩擦滑块[0,100]，默认60（μ=0.375）。
+    public var windowFrictionSlider: Double = 60
+
+    // MARK: 连接
+    /// 橡皮筋刚度，N/m（Q28：50 mm拉伸产生0.05 N）。
+    public var rubberBandStiffness: Double = 1.0
+
+    public init() {}
+
+    // MARK: 派生量
+
+    /// 气球间摩擦系数μ。
+    public var balloonFriction: Double { SoftnessMapping.frictionCoefficient(balloonFrictionSlider) }
+    /// 窗口摩擦系数μ。
+    public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
+    /// 退避挤压门限q_th = 滑块/100；滑块100永不退避（返回无限大）。
+    public var squeezeThreshold: Double {
+        maxSqueezeSlider >= 100 ? Double.infinity : max(0.0, maxSqueezeSlider) / 100.0
+    }
+    /// 有效过渡时长（最低0.5 s）。
+    public var effectiveTransitionDuration: Double { max(0.5, majorChangeTransitionDuration) }
+    /// 有效时间倍率（裁剪到[0,10]）。
+    public var effectiveTimeScale: Double { min(max(timeScale, 0.0), 10.0) }
+    /// 后方退避概率[0,1]（两者都启用时前方 = 100 - 后方）。
+    public var behindRetreatChance: Double {
+        if !retreatBehindEnabled && !retreatFrontEnabled { return 0 }
+        if retreatBehindEnabled && !retreatFrontEnabled { return 1 }
+        if !retreatBehindEnabled && retreatFrontEnabled { return 0 }
+        return min(max(retreatBehindProbability, 0), 100) / 100.0
+    }
+    /// 是否有任一退避方向启用。
+    public var retreatEnabled: Bool { retreatBehindEnabled || retreatFrontEnabled }
+
+    /// 环境类字段是否需要过渡（与另一份设置相比）。
+    public func needsEnvironmentTransition(from other: PhysicsSettings) -> Bool {
+        ambientPressure != other.ambientPressure || gravity != other.gravity || softness != other.softness
+            || ambientMedium != other.ambientMedium
+    }
+}

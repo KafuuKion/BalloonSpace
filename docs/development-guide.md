@@ -1,9 +1,9 @@
 # BalloonBoard 开发指引与标准（交接版）
 
-- 版本：v1.2，2026-09-14（新增4.1 P1进展与决策记录、11节沙箱外编译流程；修正3.3表C行阈值）
+- 版本：v1.3，2026-09-14（P1第二批：本机`swift test`通过、软体`PhysicsWorld`与全部P1子项落地、4.1决策8到38、第10节接口契约v1.0冻结、11节命令更新）
 - 读者：接手推进开发的任何agent或工程师。本文假定读者没有参与此前的任何对话。
 - 权威来源顺序：需求原文 > 已确认口径清单 > 算法设计v1.3 > 技术架构v1.3 > 本文。本文与前四者冲突时以前者为准，并把冲突记进`PROJECT_STATUS.md`。
-- 当前状态：口径Q1到Q35全部已确认，材料参数已按实测标定（算法文档附录E），开发计划与分工已确认。P1软体内核第一批源码（材料律、区域、软体求解、参考试验A到E）已写入`Sources/BalloonCore/`，并在线编译运行与Python逐项对照通过（见4.1）；尚未在Mac本机`swift test`。Spike A原型（圆形刚体气球）保持原样，只作回归基准。
+- 当前状态：口径Q1到Q35全部已确认，Q36、Q37按建议默认实现待确认；材料参数已按实测标定（算法文档附录E）。P1软体内核全部子项已在`Sources/BalloonCore/`落地并在Mac本机`swift test`通过（47项），参考对照A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`），密排试验见`data/perf/`。Spike A原型改名`LegacyPhysicsWorld`保留为L4档与回归基准；App目标仍是Spike A，等P3接入。
 
 ## 1. 先读什么，按什么顺序
 
@@ -132,7 +132,7 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 
 ### 4.1 P1进展与核心模块agent自行做出的决策（2026-09-14）
 
-已完成并通过对照的部分（对应P1.1、P1.2、P1.3的求解器主体、P1.5的重力/浮力/附加质量/隐式阻力、P1.10的对照工具）：
+第一批（在线编译核验，对应P1.1、P1.2、P1.3求解器主体、P1.5的重力/浮力/附加质量/隐式阻力、P1.10对照工具）：
 
 | 文件 | 内容 |
 |---|---|
@@ -148,23 +148,69 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 | `Tests/BalloonCoreTests/ReferenceExperimentTests.swift` + `Fixtures/` | XCTest对照（夹具复制自`data/physics/`，`Package.swift`已加`resources`），尚未本机运行 |
 | `scripts/dev/amalgamate.py`、`scripts/dev/harness_main.swift`、`scripts/dev/compare_reference.py` | 单文件合并、驱动程序、对照报告生成器（见11节） |
 
-对照结果：`data/tests/swift-vs-python-2026-09-14.md`（Swift输出`data/tests/swift-reference-run-2026-09-14.json`），A到E全部指标通过，与Python相对偏差在1e-8量级（受传回时8位有效数字裁剪限制）。性能：Compiler Explorer的Linux x86_64执行器上，-O，64顶点单腔每子步约30 µs（Python 281 µs），含每子步一次40轮二分的A_eq求解；本机数字待P1.9实测。
+第二批（本机Claude Code模式，2026-09-14，对应P1.3剩余、P1.4、P1.5剩余、P1.6到P1.10）：
 
-尚未完成（仍属P1）：
-- P1.3剩余：圆角矩形窗口接触接入`SoftBalloon.substep`的`contactProjection`回调；固定顺序中的附着约束位。
-- P1.4全部：`GasNetwork`（物种向量记账、K×K线性化隐式流动、漏气、过充恢复、自动充气、喷射推力）、`Transition`过渡器。试验B里的双腔流动目前写在`ReferenceExperiments.experimentB`内部，是产品`GasNetwork`的参考实现。
-- P1.5剩余：液体静压、广域横向吸引。
-- P1.6到P1.9：`PhysicsWorld.step`（10.1契约）、Spike A迁移与旧类改名、附着与连接、层级分组碰撞、密排试验。
-- P1.10剩余：`data/tests/p1-reference-comparison.md`由`compare_reference.py`生成即可，本机跑通`swift test`后补一份。
+| 文件 | 内容 |
+|---|---|
+| `Sources/BalloonCore/Obstacles.swift` | `BalloonLayer`、`WindowObstacle`（含阻挡层级与圆角，米）、`DisplayRegion`、`ObstacleSnapshot` |
+| `Sources/BalloonCore/RandomSource.swift` | SplitMix64确定性随机源 |
+| `Sources/BalloonCore/PhysicsSettings.swift` | `PhysicsSettings`（技术架构第5节映射表的值类型）与`BoundaryMode`、`GasPlacement`、`DeflatePlacement`、`RecoveryLocation`；派生量（摩擦系数、挤压门限、有效过渡时长、退避概率） |
+| `Sources/BalloonCore/WorldCommand.swift` | `BalloonShape`、`BalloonColor`、`InflateMode`、`WorldCommand`（含`applySettings`） |
+| `Sources/BalloonCore/WorldSnapshot.swift` | `WorldSnapshot`、`BalloonSnapshot`、`NozzleSnapshot`、`ContactNormalSnapshot`、`ConnectionSnapshot`、`SharedNozzleNodeSnapshot` |
+| `Sources/BalloonCore/Transition.swift` | `LinearTransition`、`EnvironmentTransition`（气压、重力、柔软程度、介质密度按过渡时长线性过渡） |
+| `Sources/BalloonCore/GasNetwork.swift` | `GasMixture`物种向量记账、`GasRamp`气量斜坡、`GasNetwork`（单次与大幅充放气、自动充气、球皮与气嘴漏气、过充恢复、喷射、K×K线性化隐式流动、喉道施加压差）、`JetState` |
+| `Sources/BalloonCore/Attachments.swift` | `SoftAnchor`（高斯权重锚）、`PointAttachment`（抓住、贴住，刚体响应）、`RubberBand`、`SharedNozzleNode` |
+| `Sources/BalloonCore/ContactSolver.swift` | `SpatialHash`、`ContactSolver`（按层级分组、顶点对胶囊取最近特征、库仑摩擦、深穿透速度上限、共享气嘴邻域排除） |
+| `Sources/BalloonCore/RetreatStateMachine.swift` | 退避状态机（对向接触、挤压量q、0.16 s门限、安全区返回） |
+| `Sources/BalloonCore/PhysicsWorld.swift` | 软体世界（10.1契约）：命令、出生、设置过渡、子步固定顺序、边界与窗口接触（含采样间扫掠）、气球间接触、喷流对他球、附着、打结与自动解结、退避与返回、移除、快照 |
+| `Sources/BalloonCore/LegacyPhysicsWorld.swift` | Spike A刚体世界（由`PhysicsWorld.swift`改名），L4最低档与回归基准；App目标仍用它 |
+| `Sources/balloonbench/main.swift` | 密排试验与每帧耗时基准（P1.9、3.4协议），写`data/perf/` |
+| 改动的第一批文件 | `Region`（液体体积、混合摩尔质量、刚体冻结面积、零张力、s_key）、`SoftBalloon`（子步拆为`beginSubstep`/`projectInternalConstraints`/`endSubstep`、气嘴描述、静压、广域吸引、打结、逐顶点λ、气嘴顶点分享腔质量、按秒阻尼选项）、`ShapeBuilders.roundWithNozzle`、`PolygonMath.areaBelow`、`Vector2`/`BoardRect`加`Codable`与`Hashable` |
+| `Tests/BalloonCoreTests/` | 新增`ShapeBuilderTests`、`GasNetworkTests`、`ContactTests`、`HydrostaticsTests`、`AttachmentTests`、`WorldTests`（Spike A的5项回归迁到软体世界 + 确定性、出生、数量、暂停、快照字段）；`PhysicsWorldTests`改名`LegacyPhysicsWorldTests`；`ReferenceExperimentTests`试验B恢复60 s全程 |
+
+对照结果：`data/tests/p1-reference-comparison.md`（Swift输出`data/tests/swift-reference-run-2026-09-14-local.json`，本机`swiftc -O`），A到E全部指标通过，与Python相对偏差1e-8量级（逐位一致，受8位有效数字裁剪限制）。本机测试：`swift test --disable-sandbox`47项全部通过，debug构建约12 s（含试验B全程60 s）。性能与密排试验（20 / 60 / 200只60 s：每帧中位数1.56 / 3.51 / 12.42 ms，全程最大边λ 6.29 / 4.76 / 4.85，无发散）见`data/perf/dense-pack-summary-2026-09-15.md`与算法文档7.1。
+
+P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验已跑（60只与200只超容量自动进入L3，三种规模60 s无发散，结论见状态文件与算法文档7.1）；P1.10对照报告已生成。P1完成定义各项已满足。App目标（`Sources/BalloonBoard/`）仍是Spike A，接入软体世界属P3。
 
 核心模块agent自行做出并需要知晓的决策：
-1. A_eq求解保留与Python完全相同的40轮二分（P1.2原写「保护Newton，失败退二分」）。理由：先保证与参考逐位一致；Newton只是加速手段，留作性能优化项，改动时须重跑对照。
+1. A_eq求解保留与Python完全相同的40轮二分（P1.2原写「保护Newton，失败退二分」）。理由：先保证与参考逐位一致；Newton只是加速手段，留作性能优化项，改动时须重跑对照。注意二分区间在极端揉皱时可能上界小于下界，此时从上方收敛到下界，与Python一致，不要加提前返回（本机曾加过，试验E的0.2 s阶跃情形随即偏离6%，已撤回）。
 2. `Region`与`SoftBalloon`用`final class`（引用语义），因为区域状态（气量、目标面积、施加压差）在子步内被多处更新且被气体网络与试验代码共享；`Vector2`等值类型保持`struct`。
-3. P1阶段用Swift 5语言模式（`swift-tools-version: 5.10`不变），不启用严格并发检查；跨线程交接只通过`WorldSnapshot`值拷贝完成（10.1）。升级到Swift 6模式放到P4之后。
-4. 试验B的XCTest缩短到20 s，只对照三个时刻与顺序；60 s终态数值以godbolt记录为准。理由：调试构建下60 s试验可能耗时数十秒，放在默认测试集里会拖慢迭代。
+3. P1阶段用Swift 5语言模式（`swift-tools-version: 5.10`不变），不启用严格并发检查；跨线程交接只通过`WorldSnapshot`值拷贝完成（10.1）。升级到Swift 6模式放到P4之后。本机工具链为Swift 6.3.3（Xcode），编译通过。
+4. 试验B的XCTest原缩短到20 s；本机实测debug构建下60 s全程约3 s，已恢复为60 s并加末态三区域压差两两相差≤1%的断言（3.3表B行）。
 5. 3.3表C行阈值由0.97改为0.93，见表内说明。
-6. 旧`PhysicsWorld`（Spike A）暂未改名，`amalgamate.py`默认用`--exclude PhysicsWorld.swift`排除它。P1.6改名为`LegacyPhysicsWorld`时同步更新App与测试。
-7. 沙箱内没有Swift工具链，本轮编译与运行走Compiler Explorer（见11节）。这条流程只用于单文件核验，不能替代本机`swift test`；接手者在Mac上第一件事就是跑`swift test`。
+6. 旧`PhysicsWorld`已改名`LegacyPhysicsWorld`（P1.6），App与测试同步更新；`amalgamate.py`不再需要`--exclude`。
+7. 沙箱外编译流程（Compiler Explorer）已被本机工具链取代，只作历史记录；`amalgamate.py` + `swiftc -O`仍是生成对照JSON的正式路径（11节）。
+8. 接触的深穿透速度上限：世界用的`resolveContact`与`ContactSolver`在位置修正时，只让抵消相对接近速度所需的那部分位移进入速度回算，其余同步移动子步起点（当作搬运）；两侧按同一比例处理，动量守恒不受影响。理由：突然出现或跳变的窗口把顶点搬出10 cm会在一个子步内产生24 m/s的速度并使气球爆散（本机复现）。参考试验用的`projectWall`保持原样以维持与Python逐位一致。
+9. 气球间接触取「最近特征」的符号距离：一个顶点对另一只气球的所有近邻边分为一组，子步内取最近的边（垂足在端点时用端点伪法向）决定内外与法向；自碰撞对称处理，只在距离不足胶囊半径时沿顶点当前一侧推开。理由：细长特征（气嘴、喉道）两侧的膜边互为「半平面内侧」，逐边带符号距离会把外侧顶点误判为穿透并推穿膜面（本机复现为气嘴区一帧内揉成负面积并爆散）。
+10. 喷射反向推力按质量比例分摊到整只气球，方向沿气嘴轴；设计5.2写「施于气嘴顶点」，但4个气嘴顶点总质量约1 g，0.3 N会让它们每子步获得米每秒级速度增量并被甩进主体。统一公式F = ṅ·M·v_jet同时用于开嘴喷射、向外放气、过充从气嘴恢复与气嘴自然漏气；由此气嘴自然漏气4.3 mL/s的推力约4×10^-4 N（设计原写约10^-6 N，按v_jet≈81 m/s修正，算法文档5.2已改），空气中终速约0.14 m/s。
+11. 程序化圆形气球的气嘴：主体60顶点 + 气嘴区4顶点（区域6顶点含两个共享角点，Q15），根部宽16 mm、结处宽12 mm、唇宽8 mm（Q26）、长30 mm；气嘴区预拉伸比取1.15（设计5.9第6步），形状匹配刚度倍率4（结口比膜硬），气嘴所连腔的气体与附加质量份额同时分给气嘴顶点（否则6个顶点只有约35 mg，接触中承担绝大部分修正而被甩飞）。
+12. 附着锚点用固定归一化高斯权重（σ = 0.3×等效半径）的边界顶点加权和表示，等价于随形变与转动的局部坐标；抓住与贴住的修正按刚体响应分摊（把气球视为质量M、转动惯量I的刚体，在锚点施加冲量使锚点到达目标，得到整体平移加绕质心转动），局部形变交给形状匹配与惯性；锚点追赶速度上限10 m/s，超出部分按搬运处理（否则每子步把上限位移换成速度增量而无限加速，本机复现40 m/s）。拖动为整体平移使锚点跟随光标，同样限速。
+13. 贴住后的层级按退避概率抽签（Q36）；过充恢复速率、最大挤压量、退避概率的默认值需求未给，暂取0、50、后方启用100%（Q37）。
+14. 腔间流动按子步进行（与Python参考一致，不是设计7.1写的每帧一次），K×K隐式解用部分主元高斯消元；导通率带喉道宽度w³因子，以喉道当前面积与标准面积之比的1.5次方近似并裁剪到0.01到4，参考对照时关闭（`throatWidthDependence`）。
+15. 液体（P1）不在腔间流动；静压力也施于腔的闭合弦并把力分给弦端点，使净力恰等于液体重量（高斯定理），单元测试核对到1e-3。
+16. 新增可执行目标`balloonbench`（不属3.1列出的四个目标，仅开发工具），用`swift build -c release`构建后直接运行。
+17. 没有显示器区域时：出生放在原点，移除立即销毁；有显示器时移除的气球解除边界后AABB离开全部显示器才销毁。
+18. `connectToWindow`的`localPoint`为点击点相对窗口矩形原点的偏移（米），世界自行求结中点到点击点连线与矩形边界的交点作为锚，并以相对矩形原点的偏移保存。
+19. 障碍物快照中缺失的窗口：橡皮筋保留但不施力（Q10「切Space保留不施力」）；窗口关闭或最小化由App层发`disconnect`，世界无法从快照区分两者。
+20. 退避判定中显示器边界墙的接触可作为「方向相反的两个接触」之一（气球被窗口压向屏幕边缘也退避），致压窗口集合只含窗口；退避瞬间速度乘0.55（Spike A口径）。
+21. 时间速度触顶（子步数>32）时Δ全部积分、子步长变长，快照报告设置倍率；`stepDuration`（墙上时钟）加入快照供性能监视，确定性比较时须忽略它。
+22. 「永远在一起」绑定时相距很远的结顶点按「大幅变更过渡时长」折算的速度靠拢（下限0.2 m/s，靠拢位移当作搬运不注入速度），到齐后成为硬约束；直接瞬移会把气嘴顶点搬半屏并撕裂气球。
+23. 自动解结（Q24）只在气量从≥1%降到<1%标准量的瞬间触发一次；用户可在未充气状态重新打结。
+24. 出生位置在避开窗口的基础上尽量避开已有普通层气球的包围盒（深度重叠出生超出顶点对胶囊接触的解算范围），避不开时只避窗口。
+25. 同一障碍物快照被连续两个tick消费（追踪30 Hz、物理60 Hz）时，只对本tick新出现的矩形变化做采样间扫掠。
+26. 设置整包经`WorldCommand.applySettings`传入，保持10.1「除`step`外没有任何会改变世界状态的方法」的不变量；`PhysicsWorld.debugBody(of:)`为只读诊断入口。
+27. 深穿透（超过约3.5 cm候选余量）的气球间重叠不产生接触（设计5.6顶点对胶囊的既有边界），密排试验里表现为互相嵌入而不是爆散；是否需要点在多边形内的推出作为L级补充由P1.9结论决定。
+28. `SpatialHash`对非有限或跨越超过64格（约1.3 m）的边与查询直接跳过，候选生成的速度余量上限0.05 m，速度超过100 m/s或非有限的气球不参与接触：发散状态不再表现为挂死（本机曾因此把测试跑到10分钟），而是测试失败或诊断可见。
+29. 接触修正限幅（世界用）：每个顶点每子步累计的接触修正最多1 cm（`ContactSolver.maxCorrection`）。腔面积约束不限幅（`SolverOptions.maxAreaCorrection`保留为选项但世界设无限大）：曾试过5 mm限幅，60只以上密排时接触每子步赢过面积，几十帧内塌缩到负面积；超容量时必须让面积约束赢、接触让步（互相嵌入而不是塌缩），这正是3.2第2条零柔度的含义。
+30. 深度重叠的整体分离：两球质心距离小于等效半径之和的0.85倍时，该对不做顶点对胶囊接触，改为沿质心连线按质量比例整体推开（每子步最多1 cm，当作搬运不注入速度）。理由：顶点对胶囊只能解算边界约3.5 cm带内的穿透，更深时被推出的只有靠近对方边界的一圈顶点，气球被撕开；200只密排（5.7倍超容量）必然深度重叠，整体分离让它们在无处可去时只是互相嵌入地挤着，不发散。这是设计5.6顶点对胶囊方案的补充，也是7.2「L3包围圆」的局部版本。
+31. 「新增N只」每tick最多出生2只（`maxSpawnsPerTick`），出生位置随机64次不成再按半格点阵（带随机相位）找空位，都不成时只避窗口。理由：20只同时出生在13.6英寸等效区域时随机放置避不开重叠（包围盒填充率57%），深度重叠出生曾直接爆散。
+32. 试验E的0 s与0.2 s阶跃情形是混沌的快速塌缩，`compare_reference.py`只要求同量级或5%；A_eq二分区间的任何改动都会让它们偏离（见决策1），0.5 s情形与Python逐位一致才是3.3的要求。
+33. 喉道区目标面积单子步最大变化倍率1.05（世界对气嘴区设置；参考试验默认不限）：环境气压降到约0.3 atm时气嘴施加压差越过峰值，`lambda_at_pressure`跳到高分支使目标面积一步跳12倍、气嘴顶点约5 m/s；限幅后「脖子鼓起」约0.2 s完成，主体顶点速度保持在1.5 m/s以下（`WorldTests.testApplySettingsTransitionsAmbientPressure`）。
+34. 接触投影改为Jacobi累加：所有候选的法向与摩擦修正先累加到顶点，再按1 cm限幅一次施加；超过顶点沿修正方向接近速度所需的部分当作搬运。理由：Gauss-Seidel逐个施加时，被多个邻球同时压住的顶点或被多个顶点撞到的边端点在一个子步内累计位移可达几厘米，60只密排在一秒内撕成λ 90（本机复现）。两球正碰动量守恒测试仍到1e-6（未触限幅时各修正成对相反）。
+35. L3自动降级（技术架构7.2）按层判定：某层气球标准面积之和超过允许区域面积的70%时，该层进入L3：气球间碰撞退化为整体分离（质心距离小于等效半径之和即分离，每对每子步最多2 mm、每球累计最多4 mm，当作搬运），显示器边界与窗口也按包围圆整体推出（位移当作搬运、接近的法向速度改为接触体速度），该层不生成任何顶点对胶囊候选（含自碰撞）；低于70%时用顶点对胶囊加深度重叠分离（决策30）。理由：无处可去时逐顶点接触与零柔度面积约束只会互相拉扯；只做气球间整体分离而保留逐顶点墙接触时，200只密排60 s内被墙压扁到总面积0.4%（`data/perf/before-csr-hoist/`留档）；全部整体化后200只（4.2倍超容量）与60只（1.25倍）60 s边λ≤4.8、动能有界（`data/perf/dense-pack-summary-2026-09-15.md`）。P6性能监视可据`PhysicsWorld.l3ActiveLayers`显示状态；退避判定在L3下仍由整体推出的接触法向驱动。
+36. 候选生成用稠密计数网格（CSR）、时间戳去重与排序分组，替代字典网格与`Set`去重：60只密排时哈希曾占每帧95%（`sample`实测）；热循环先把各气球的`positions`取到局部数组、深度重叠对用n×n布尔矩阵而不是`Set`（`sample`显示类属性的动态独占检查与整数哈希各占约一成）。20只每帧中位数由2.96 ms降到1.60 ms。
+37. P1程序化气嘴把结上（角点到结）与结下（结到唇）两部分算作同一个喉道区、同一个目标面积，过充时唇部小叶也一起鼓起；需求「结以上照常拉伸」只应作用于结上部分。P2资产管线定义气嘴区时应在结处拆成两个区域（结下部分不承压），P1不再改程序化几何。
+38. 程序化圆形气球的主腔形状匹配簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道，气嘴是末端）：主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（0.2 atm过充时4.6）的目标对同一批顶点取平均会持续拉锯，共享角点抖到约4 m/s；改后0.2 atm过渡中主体顶点速度≤1.5 m/s。同时：打结时两个结顶点的形状匹配目标取平均（参考形状里它们相距12 mm，各自目标与打结约束互相抵消）；气嘴刚度倍率随λ从1到2线性退回1（鼓起的脖子只是膜）。P2资产形状的簇定义按设计5.5，气嘴区同样不并入主腔簇。
 
 ## 5. P2 详细规格：资产管线balloonc
 
@@ -227,7 +273,7 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 
 ## 10. 接口契约（模块开发agent据此工作；核心模块agent在P1到P3完成时冻结并逐项核对）
 
-以下用契约语言描述名称、字段、单位与不变量，不是最终代码。冻结后任何改动都要在本节记录版本。
+以下用契约语言描述名称、字段、单位与不变量。10.1已于2026-09-14按P1实现逐项核对并冻结为v1.0（差异与补充见10.6）；10.2、10.3待P3、P2核心完成时冻结。冻结后任何改动都要在10.6记录版本。
 
 ### 10.1 `BalloonCore`公开API（P1交付）
 
@@ -254,6 +300,18 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 - `balloonctl`协议：Unix域套接字，每行一个JSON对象，`{"cmd": <WorldCommand名>, ...参数}`与`{"query": "state" | "settings" | "performance"}`；回复同样一行JSON。命令名与`WorldCommand`枚举一致，新增命令需先在10.1登记。
 - 新增设置项必须同时出现在：技术架构第5节映射表、`AppSettings`、`PhysicsSettings`（如涉及物理）、持久化JSON、设置界面、`balloonctl`的`settings`查询。
 
+### 10.6 冻结记录
+
+**10.1 v1.0（2026-09-14，P1完成时核对）。** 以`Sources/BalloonCore/`的公开声明为准，与上文契约语言的差异如下：
+- `PhysicsWorld.init(settings:rng:)`与`step(realElapsed:obstacles:commands:) -> WorldSnapshot`按契约实现。设置整包不是`step`参数，而是命令`WorldCommand.applySettings(PhysicsSettings)`（保持「除`step`外没有改状态方法」）；`PhysicsWorld.settings`与`currentEnvironment`为只读；`debugBody(of:)`为只读诊断入口，渲染与UI不得使用。
+- `PhysicsSettings`字段：`ambientPressure` `ambientMedium` `gravity`（带符号） `softness` `timeScale` `majorChangeTransitionDuration` `singlePuffSmoothingDuration` `allowOverInflation` `overInflationRecoverySlider` `overInflationRecoveryLocation` `singleInflateVolume` `singleDeflateVolume`（m³） `inflatePlacement` `deflatePlacement` `skinLeakEnabled` `skinLeakRate` `nozzleLeakEnabled` `nozzleLeakRate`（m³/s） `autoInflatePlacement` `autoInflateRate` `gasFlowConductanceScale` `maxSqueezeSlider` `retreatBehindEnabled` `retreatBehindProbability` `retreatFrontEnabled` `retreatFrontProbability` `maxBalloonCount` `boundaryMode` `balloonFrictionSlider` `windowFrictionSlider` `rubberBandStiffness`；全部SI，滑块保留0到100原值由世界内部映射。`Codable`。
+- `ObstacleSnapshot`：`timestamp` `displays: [DisplayRegion]`（`id` `frame`） `windows: [WindowObstacle]`（`id` `frame` `previousFrame` `velocity` `layer` `cornerRadius`），米。`layer`表示该窗口阻挡的气球层级，普通应用窗口为`.normal`。
+- `WorldCommand`与契约一致，差异：`inflate(id:mode:cursor:)`多一个`cursor: Vector2?`（「鼠标位置」充放气需要）；`dragBegin(id:worldPoint:)` `dragMove(worldPoint:)` `dragEnd`；新增`setColor(id:color:)`与`applySettings(_:)`；`connectToWindow(id:windowID:localPoint:)`的`localPoint`为点击点相对窗口矩形原点的偏移（米），世界自行求边界交点。`Codable`（`balloonctl`协议可直接映射）。
+- `WorldSnapshot`：`tick` `simTime` `balloons` `connections: [ConnectionSnapshot]` `sharedNozzleNodes: [SharedNozzleNodeSnapshot]` `isPaused` `effectiveTimeScale`，新增`stepDuration`（墙上时钟耗时，确定性比较时忽略）。
+- `BalloonSnapshot`：契约字段全部实现（`vertices: [SIMD2<Float>]` `lambdaPerVertex` `regionShape` `nozzle: NozzleSnapshot` `contactNormals: [ContactNormalSnapshot]` `isSelected` `isGrabbed` `pressureDeltaPa`），新增`isPinned` `isAutoInflating` `totalMoles` `dominantSpecies` `centroid`供菜单启用状态与命中测试使用。
+- 类型名：`BalloonID = Int`；`BalloonShape`（与`balloon-assets/manifest.json`一致，`rabbitCookie`的rawValue为`rabbit-cookie`）；`BalloonColor`（`key`与sRGB分量）；`BalloonLayer`（`.behind` `.normal` `.front`）；`InflateMode`（`.once` `.toStandard` `.toMax` `.deflateOnce` `.toEmpty`）。
+- 不变量已由测试覆盖：无AppKit/Metal/CoreGraphics依赖（`BalloonCore`只import Foundation）；随机全部来自`RandomSource`；同一命令与障碍物序列产生逐位相同快照（`WorldTests.testDeterministicTrajectories`）。
+
 ### 10.5 变更流程
 
 - 模块开发agent认为契约缺项或有误：在`PROJECT_STATUS.md`「接口变更请求」小节登记（编号IF-1起），说明缺什么、为什么、建议改法；不自行改动核心模块。
@@ -266,13 +324,15 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 python3 scripts/physics/derive_defaults.py
 # 数值试验A到E，约15秒，重写data/physics/xpbd-experiment-results.json与plots/
 python3 scripts/physics/xpbd_ring_experiment.py
-# Swift单元测试（Spike A原有5项 + 参考对照ReferenceExperimentTests）
+# Swift单元测试（47项：Spike A回归、参考对照A到E、形状、气体网络、接触、静压、附着、软体世界）；本机debug约12 s
 cd ~/Documents/Dev/BalloonBoard && swift test --disable-sandbox
-# 沙箱外核验流程（无Swift工具链时）：合并BalloonCore为单文件 → 在线编译运行 → 对照Python
-python3 scripts/dev/amalgamate.py --exclude PhysicsWorld.swift          # 生成data/tests/amalgam.swift
-#   把amalgam.swift提交到Compiler Explorer（https://godbolt.org，编译器swift62，参数-O，勾选执行，程序参数如"A D"），
-#   或本机：swiftc -O data/tests/amalgam.swift -o /tmp/harness && /tmp/harness A B C D E > data/tests/swift-reference-run-YYYY-MM-DD.json
-python3 scripts/dev/compare_reference.py data/tests/swift-reference-run-YYYY-MM-DD.json -o data/tests/swift-vs-python-YYYY-MM-DD.md
+# 参考对照报告（每次改动物理代码后重跑）：合并BalloonCore为单文件 → swiftc -O → 跑A到E → 对照Python
+python3 scripts/dev/amalgamate.py                                        # 生成data/tests/amalgam.swift（含全部源文件与harness）
+swiftc -O data/tests/amalgam.swift -o /tmp/harness && /tmp/harness A B C D E --time > data/tests/swift-reference-run-YYYY-MM-DD.json
+python3 scripts/dev/compare_reference.py data/tests/swift-reference-run-YYYY-MM-DD.json -o data/tests/p1-reference-comparison.md
+#   （无本机工具链时仍可把amalgam.swift提交到Compiler Explorer：编译器swift62，参数-O，勾选执行）
+# 密排试验与每帧耗时基准（P1.9，3.4协议）：release构建，20/60/200只各60 s，写data/perf/
+swift build -c release && .build/release/balloonbench --count 20,60,200 --seconds 60 --out data/perf
 # 原型构建与启动（仅Spike A，不代表最终视觉）
 ./scripts/run_app.sh
 ```

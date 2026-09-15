@@ -1,0 +1,271 @@
+import XCTest
+@testable import BalloonCore
+
+/// P1.4：气体网络（物种记账、K×K隐式流动、漏气、过充恢复、自动充气、喷射、过渡）。
+final class GasNetworkTests: XCTestCase {
+    static let law = LatexLaw.calibrated
+    static let fps = 60.0
+    static let substeps = 4
+    static var dt: Double { 1.0 / (fps * Double(substeps)) }
+
+    func makeRound() -> (SoftBalloon, GasNetwork) {
+        let g = ShapeBuilders.roundWithNozzle(bodyVertexCount: 60, radius: 0.1524)
+        let body = Region(name: "body", kind: .chamber, vertexIDs: g.bodyIDs,
+                          standardArea: PolygonMath.signedArea(of: g.points, indices: g.bodyIDs), lambdaStd: BalloonCalibration.lambdaStd)
+        let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: g.nozzleIDs,
+                            standardArea: PolygonMath.signedArea(of: g.points, indices: g.nozzleIDs), lambdaStd: 1.15)
+        body.clusterIDs = ShapeBuilders.mergedCluster(g.bodyIDs, g.nozzleIDs)
+        let nz = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: g.knotA, knotB: g.knotB, lipA: g.lipA, lipB: g.lipB)
+        let balloon = SoftBalloon(positions: g.points, regions: [body, nozzle], law: Self.law, nozzle: nz)
+        let gas = GasNetwork(balloon: balloon, law: Self.law)
+        var opts = SolverOptions()
+        opts.gravityEnabled = false
+        opts.buoyancyEnabled = false
+        balloon.rescaleToGas(env: .standardAir, options: opts)
+        return (balloon, gas)
+    }
+
+    func quietOptions() -> SolverOptions {
+        var o = SolverOptions()
+        o.gravityEnabled = false
+        o.buoyancyEnabled = false
+        return o
+    }
+
+    func settle(_ balloon: SoftBalloon, _ gas: GasNetwork, seconds: Double, settings: PhysicsSettings = PhysicsSettings(),
+                nozzleOpen: Bool = false, perSubstep: ((Double) -> Void)? = nil) {
+        let env = GasEnvironment.standardAir
+        let opts = quietOptions()
+        let frames = Int(seconds * Self.fps)
+        for _ in 0..<frames {
+            for _ in 0..<Self.substeps {
+                perSubstep?(Self.dt)
+                gas.update(dt: Self.dt, env: env, settings: settings, tensionScale: 1.0, nozzleOpen: nozzleOpen)
+                balloon.substep(dt: Self.dt, env: env, options: opts)
+                balloon.projectKnot()
+            }
+        }
+    }
+
+    // MARK: 线性求解与两腔公式
+
+    func testLinearSolverMatchesKnownSolution() {
+        let a: [[Double]] = [[4, 1, 0], [1, 3, 1], [0, 1, 2]]
+        let x = [1.0, -2.0, 3.0]
+        let b = (0..<3).map { i in (0..<3).reduce(0.0) { $0 + a[i][$1] * x[$1] } }
+        let sol = GasNetwork.solveLinear(a, b)!
+        for i in 0..<3 { XCTAssertEqual(sol[i], x[i], accuracy: 1e-12) }
+    }
+
+    /// 双腔哑铃经产品`GasNetwork`（常数导通率）复现试验B的三个时刻（±1 s，顺序左 → 右）。
+    func testDumbbellThroughGasNetworkReproducesExperimentB() throws {
+        let fixture = ReferenceExperimentTests.fixture["B_two_chamber_flow"] as! [String: Any]
+        let env = GasEnvironment.standardAir
+        let rt = env.rt
+        let lambdaStd = BalloonCalibration.lambdaStd
+        let d = ShapeBuilders.dumbbell(verticesPerLobe: 30, radius: 0.09, neckHalfWidth: 0.025, gap: 0.05)
+        let aLeft = PolygonMath.signedArea(of: d.points, indices: d.leftIDs)
+        let aNeck = PolygonMath.signedArea(of: d.points, indices: d.neckIDs)
+        let aRight = PolygonMath.signedArea(of: d.points, indices: d.rightIDs)
+        let left = Region(name: "left", kind: .chamber, vertexIDs: d.leftIDs, standardArea: aLeft, lambdaStd: lambdaStd)
+        let neck = Region(name: "neck", kind: .throat, vertexIDs: d.neckIDs, standardArea: aNeck, lambdaStd: lambdaStd)
+        let right = Region(name: "right", kind: .chamber, vertexIDs: d.rightIDs, standardArea: aRight, lambdaStd: lambdaStd)
+        left.clusterIDs = ShapeBuilders.mergedCluster(d.leftIDs, d.neckIDs)
+        right.clusterIDs = ShapeBuilders.mergedCluster(d.rightIDs, d.neckIDs)
+        let balloon = SoftBalloon(positions: d.points, regions: [left, neck, right], law: Self.law)
+        let nQuarter = 0.25 * env.pressure * left.standardVolume / rt
+        let gas = GasNetwork(balloon: balloon, law: Self.law,
+                             links: [GasNetwork.Link(chamberA: 0, chamberB: 2, throat: 1, baseConductance: nQuarter / 500.0)],
+                             initialFill: 0)
+        gas.throatWidthDependence = false
+        gas.setMixture(GasMixture(species: .air, moles: 0.005 * env.pressure * left.standardVolume / rt), chamber: 0)
+        gas.setMixture(GasMixture(species: .air, moles: 0.005 * env.pressure * right.standardVolume / rt), chamber: 2)
+        var opts = SolverOptions()
+        opts.gravityEnabled = false
+        opts.buoyancyEnabled = false
+        balloon.rescaleToGas(env: env, options: opts)
+        let settings = PhysicsSettings()
+        // 预热2 s
+        settle(balloon, gas, seconds: 2, settings: settings)
+        let derived = DerivedDefaults.derive(law: Self.law, lambdaStd: lambdaStd)
+        let inflow = DerivedDefaults.moles(ambientVolume: derived.autoInflateRate, pressure: env.pressure) * 0.5
+        let nTotalTarget = 1.02 * env.pressure * (left.standardVolume + right.standardVolume) / rt
+        var tLeft: Double?, tNeck: Double?, tRight: Double?
+        let frames = Int(20 * Self.fps)
+        for f in 0..<frames {
+            let t = Double(f) / Self.fps
+            for _ in 0..<Self.substeps {
+                if gas.totalMoles < nTotalTarget { gas.addMoles(inflow * Self.dt, species: .air, chamber: 0) }
+                gas.update(dt: Self.dt, env: env, settings: settings, tensionScale: 1.0, nozzleOpen: false)
+                balloon.substep(dt: Self.dt, env: env, options: opts)
+            }
+            if tLeft == nil && left.area >= 0.6 * aLeft { tLeft = t }
+            if tNeck == nil && neck.lambdaMean >= 2.0 { tNeck = t }
+            if tRight == nil && right.area >= 0.6 * aRight { tRight = t }
+        }
+        let tl = try XCTUnwrap(tLeft), tn = try XCTUnwrap(tNeck), tr = try XCTUnwrap(tRight)
+        XCTAssertEqual(tl, fixture["t_left_reaches_60pct_std_area_s"] as! Double, accuracy: 1.0)
+        XCTAssertEqual(tn, fixture["t_neck_lambda_exceeds_2_s"] as! Double, accuracy: 1.0)
+        XCTAssertEqual(tr, fixture["t_right_reaches_60pct_std_area_s"] as! Double, accuracy: 1.0)
+        XCTAssertLessThan(tl, tr)
+        // 物种守恒：只有空气
+        XCTAssertEqual(gas.mixtures[0].moles[1] + gas.mixtures[2].moles[1], 0, accuracy: 1e-15)
+        // 末态两腔平衡压差接近
+        let pl = gas.chamberPressures[0], pr = gas.chamberPressures[2]
+        XCTAssertLessThan(abs(pl - pr) / max(pl, pr), 0.05)
+    }
+
+    func testFlowConservesSpeciesAndTotal() {
+        let env = GasEnvironment.standardAir
+        let d = ShapeBuilders.dumbbell(verticesPerLobe: 30, radius: 0.09, neckHalfWidth: 0.025, gap: 0.05)
+        let lambdaStd = BalloonCalibration.lambdaStd
+        let left = Region(name: "left", kind: .chamber, vertexIDs: d.leftIDs, standardArea: PolygonMath.signedArea(of: d.points, indices: d.leftIDs), lambdaStd: lambdaStd)
+        let neck = Region(name: "neck", kind: .throat, vertexIDs: d.neckIDs, standardArea: PolygonMath.signedArea(of: d.points, indices: d.neckIDs), lambdaStd: lambdaStd)
+        let right = Region(name: "right", kind: .chamber, vertexIDs: d.rightIDs, standardArea: PolygonMath.signedArea(of: d.points, indices: d.rightIDs), lambdaStd: lambdaStd)
+        left.clusterIDs = ShapeBuilders.mergedCluster(d.leftIDs, d.neckIDs)
+        right.clusterIDs = ShapeBuilders.mergedCluster(d.rightIDs, d.neckIDs)
+        let balloon = SoftBalloon(positions: d.points, regions: [left, neck, right], law: Self.law)
+        let gas = GasNetwork(balloon: balloon, law: Self.law, initialFill: 0)
+        XCTAssertEqual(gas.links.count, 1, "throat should infer one link")
+        gas.setMixture(GasMixture(species: .helium, moles: 0.8 * gas.standardMolesPerChamber[0]), chamber: 0)
+        gas.setMixture(GasMixture(species: .air, moles: 0.2 * gas.standardMolesPerChamber[2]), chamber: 2)
+        var opts = SolverOptions()
+        opts.gravityEnabled = false
+        opts.buoyancyEnabled = false
+        balloon.rescaleToGas(env: env, options: opts)
+        let he0 = gas.mixtures[0].moles[1] + gas.mixtures[2].moles[1]
+        let air0 = gas.mixtures[0].moles[0] + gas.mixtures[2].moles[0]
+        settle(balloon, gas, seconds: 3)
+        let he1 = gas.mixtures[0].moles[1] + gas.mixtures[2].moles[1]
+        let air1 = gas.mixtures[0].moles[0] + gas.mixtures[2].moles[0]
+        XCTAssertEqual(he1, he0, accuracy: he0 * 1e-9)
+        XCTAssertEqual(air1, air0, accuracy: air0 * 1e-9)
+        // 氦从左流到右
+        XCTAssertGreaterThan(gas.mixtures[2].moles[1], 0)
+        XCTAssertLessThan(gas.mixtures[0].moles[1], he0)
+        XCTAssertGreaterThan(gas.mixtures[2].meanMolarMass, GasSpecies.helium.molarMass)
+        XCTAssertLessThan(gas.mixtures[2].meanMolarMass, GasSpecies.air.molarMass)
+    }
+
+    // MARK: 漏气、过充恢复、自动充气
+
+    func testSkinLeakReducesMolesAtSetRate() {
+        let (balloon, gas) = makeRound()
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = true
+        settings.skinLeakRate = 100e-6  // 100 mL/s
+        let n0 = gas.totalMoles
+        settle(balloon, gas, seconds: 2, settings: settings)
+        let expected = PhysicsConstants.standardAtmosphere * 100e-6 * 2.0 / GasEnvironment.standardAir.rt
+        XCTAssertEqual(n0 - gas.totalMoles, expected, accuracy: expected * 1e-6)
+    }
+
+    func testNozzleLeakProducesThrustOppositeToNozzleAxis() {
+        let (balloon, gas) = makeRound()
+        var settings = PhysicsSettings()
+        settings.nozzleLeakEnabled = true
+        settings.nozzleLeakRate = 4.3e-6
+        settle(balloon, gas, seconds: 0.5, settings: settings)
+        // 直接读取一次更新后的外力：气嘴朝下，推力应向上
+        gas.update(dt: Self.dt, env: .standardAir, settings: settings, tensionScale: 1.0, nozzleOpen: false)
+        var net = Vector2.zero
+        for f in balloon.externalForces { net += f }
+        XCTAssertGreaterThan(net.y, 1e-4)
+        XCTAssertLessThan(net.y, 1e-3, "4.3 mL/s以约80 m/s喷出：F = ṅ·M·v_jet约4e-4 N")
+    }
+
+    func testOverInflationRecoveryReturnsToStandard() {
+        let (balloon, gas) = makeRound()
+        gas.setMixture(GasMixture(species: .air, moles: gas.maxMolesPerChamber[0]), chamber: 0)
+        var settings = PhysicsSettings()
+        settings.overInflationRecoverySlider = 100
+        settings.overInflationRecoveryLocation = .skin
+        settle(balloon, gas, seconds: 0.19, settings: settings)
+        XCTAssertGreaterThan(gas.totalMoles, gas.standardMoles * 1.001)
+        settle(balloon, gas, seconds: 0.05, settings: settings)
+        XCTAssertEqual(gas.totalMoles, gas.standardMoles, accuracy: gas.standardMoles * 1e-9)
+    }
+
+    func testAutoInflateStopsAtStandard() {
+        let (balloon, gas) = makeRound()
+        gas.setMixture(GasMixture(species: .air, moles: 0.05 * gas.standardMoles), chamber: 0)
+        var opts = SolverOptions()
+        opts.gravityEnabled = false
+        opts.buoyancyEnabled = false
+        balloon.rescaleToGas(env: .standardAir, options: opts)
+        gas.autoInflateEnabled = true
+        var settings = PhysicsSettings()
+        settings.autoInflateRate = 10_000e-6  // 10 L/s，约1.5 s到标准
+        settle(balloon, gas, seconds: 3, settings: settings)
+        XCTAssertEqual(gas.totalMoles, gas.standardMoles, accuracy: gas.standardMoles * 1e-9)
+        XCTAssertFalse(gas.autoInflateEnabled)
+    }
+
+    // MARK: 喷射与过渡
+
+    func testOpenNozzleJetDeflatesAndThrustsUpward() {
+        let (balloon, gas) = makeRound()
+        settle(balloon, gas, seconds: 0.5)
+        let n0 = gas.totalMoles
+        var thrustY = 0.0
+        settle(balloon, gas, seconds: 0.5, nozzleOpen: true) { _ in
+            // 在gas.update之前读取上一子步累加的外力已被消费，这里改为在update后读取
+        }
+        gas.update(dt: Self.dt, env: .standardAir, settings: PhysicsSettings(), tensionScale: 1.0, nozzleOpen: true)
+        for f in balloon.externalForces { thrustY += f.y }
+        XCTAssertTrue(gas.jet.isActive)
+        XCTAssertLessThan(gas.totalMoles, n0 * 0.98)
+        XCTAssertGreaterThan(gas.jet.speed, 40)
+        XCTAssertLessThan(gas.jet.speed, 120)
+        XCTAssertGreaterThan(thrustY, 0.05)
+        XCTAssertLessThan(thrustY, 2.0)
+        XCTAssertLessThan(gas.jet.axis.y, -0.9, "nozzle points down")
+    }
+
+    func testRampToStandardIsLinearOverTransition() {
+        let (balloon, gas) = makeRound()
+        let derived = DerivedDefaults.derive(law: Self.law, lambdaStd: BalloonCalibration.lambdaStd)
+        let puff = DerivedDefaults.moles(ambientVolume: derived.singleInflateVolume)
+        gas.setMixture(GasMixture(species: .air, moles: puff), chamber: 0)
+        var opts = SolverOptions()
+        opts.gravityEnabled = false
+        opts.buoyancyEnabled = false
+        balloon.rescaleToGas(env: .standardAir, options: opts)
+        gas.rampTotal(to: .standard, species: .air, duration: 0.5)
+        settle(balloon, gas, seconds: 0.25)
+        let mid = puff + 0.5 * (gas.standardMoles - puff)
+        XCTAssertEqual(gas.totalMoles, mid, accuracy: gas.standardMoles * 0.01)
+        settle(balloon, gas, seconds: 0.3)
+        XCTAssertEqual(gas.totalMoles, gas.standardMoles, accuracy: gas.standardMoles * 1e-9)
+        XCTAssertLessThan(balloon.maxSpeed(), 1.5, "0.5 s过渡后顶点速度应在容差内")
+    }
+
+    func testPuffRespectsOverInflationSetting() {
+        let (balloon, gas) = makeRound()
+        let env = GasEnvironment.standardAir
+        let before = gas.totalMoles
+        gas.addPuff(volume: 771e-6, species: .air, placement: .nozzle, cursorChamber: nil, env: env, smoothing: 0, allowOverInflation: false)
+        settle(balloon, gas, seconds: 0.1)
+        XCTAssertEqual(gas.totalMoles, before, accuracy: before * 1e-9, "standard balloon cannot be puffed when over-inflation is off")
+        gas.addPuff(volume: 771e-6, species: .helium, placement: .nozzle, cursorChamber: nil, env: env, smoothing: 0.1, allowOverInflation: true)
+        settle(balloon, gas, seconds: 0.2)
+        XCTAssertEqual(gas.totalMoles - before, env.pressure * 771e-6 / env.rt, accuracy: 1e-9)
+        XCTAssertGreaterThan(gas.mixtures[0].moles[1], 0)
+    }
+
+    func testReplaceGasKeepsMolesAndEqualVolumeLiquid() {
+        let (balloon, gas) = makeRound()
+        let env = GasEnvironment.standardAir
+        settle(balloon, gas, seconds: 0.5)
+        let n0 = gas.totalMoles
+        gas.replaceGas(with: .helium, env: env, tensionScale: 1.0)
+        XCTAssertEqual(gas.totalMoles, n0, accuracy: n0 * 1e-12)
+        XCTAssertEqual(gas.mixtures[0].meanMolarMass, GasSpecies.helium.molarMass, accuracy: 1e-15)
+        XCTAssertEqual(balloon.regions[0].meanMolarMass, GasSpecies.helium.molarMass, accuracy: 1e-15)
+        let gasVolume = balloon.regions[0].volume() - balloon.regions[0].liquidVolume
+        gas.replaceGas(with: .liquidWater, env: env, tensionScale: 1.0)
+        XCTAssertEqual(gas.totalMoles, 0, accuracy: 1e-15)
+        XCTAssertEqual(gas.totalLiquidVolume, gasVolume, accuracy: gasVolume * 0.02)
+        XCTAssertEqual(gas.dominantSpecies, .liquidWater)
+    }
+}

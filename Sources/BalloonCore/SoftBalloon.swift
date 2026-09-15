@@ -1,9 +1,32 @@
 import Foundation
 
+/// 气嘴描述：气嘴区（按喉道区处理）、所连腔、结顶点对与唇顶点对（Q15）。
+public struct NozzleDescriptor: Equatable, Sendable {
+    /// 气嘴区在`regions`中的下标。
+    public var regionIndex: Int
+    /// 气嘴所连腔在`regions`中的下标。
+    public var chamberIndex: Int
+    public var knotA: Int
+    public var knotB: Int
+    public var lipA: Int
+    public var lipB: Int
+
+    public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
+        self.regionIndex = regionIndex
+        self.chamberIndex = chamberIndex
+        self.knotA = knotA
+        self.knotB = knotB
+        self.lipA = lipA
+        self.lipB = lipB
+    }
+}
+
 /// 一只软体气球：顶点环 + 区域（腔与喉道区）+ XPBD子步求解。
 ///
 /// 对应算法设计5.1、5.3、5.4、5.5与试验脚本`xpbd_ring_experiment.py`v5的`Balloon`类。
-/// 约束顺序固定：接触 → 腔面积（零柔度，目标A_eq）→ 逐边均匀化到λ_eq与上限 → 分簇形状匹配（质量加权、去动量）。
+/// 约束顺序固定：接触 → 腔面积（零柔度，目标A_eq）→ 逐边均匀化到λ_eq与上限 → 分簇形状匹配（质量加权、去动量）→ 附着。
+/// 子步拆成`beginSubstep`（预测与积分）、接触投影（由调用方在两段之间完成）、`projectInternalConstraints`、
+/// 附着（调用方）、`endSubstep`（速度回算）；`substep`是单气球场景的便捷封装，参考试验用它。
 /// 单位SI；只在物理线程上使用。
 public final class SoftBalloon {
     public let law: LatexLaw
@@ -12,6 +35,8 @@ public final class SoftBalloon {
     public private(set) var positions: [Vector2]
     /// 速度，m/s。
     public private(set) var velocities: [Vector2]
+    /// 子步开始时的位置（速度回算用）。
+    public private(set) var previousPositions: [Vector2]
     /// 形状匹配参考形状（标准形态）。
     public let restPositions: [Vector2]
     /// 各区域在参考形状下的多边形面积。
@@ -22,7 +47,7 @@ public final class SoftBalloon {
     public private(set) var restEdgeLengths: [Double]
     /// 每顶点乳胶质量，kg。
     public let latexMassPerVertex: [Double]
-    /// 每顶点当前惯性质量（乳胶 + 气体份额 + 附加质量份额），kg。
+    /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
     public let edgeOwner: [Int]
@@ -30,16 +55,22 @@ public final class SoftBalloon {
     public let regionOfVertex: [Int]
     /// 逐顶点外力累加器（N），每子步清零。
     public var externalForces: [Vector2]
+    /// 气嘴（程序化圆形与资产形状都有；纯试验几何可为nil）。
+    public var nozzle: NozzleDescriptor?
+    /// 气嘴是否打结。
+    public var isTied: Bool = true
 
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass) {
+                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
         self.velocities = Array(repeating: .zero, count: positions.count)
+        self.previousPositions = positions
         self.restPositions = positions
         self.regions = regions
         self.externalForces = Array(repeating: .zero, count: positions.count)
+        self.nozzle = nozzle
         let n = positions.count
 
         var l0 = [Double](repeating: 0, count: n)
@@ -102,14 +133,23 @@ public final class SoftBalloon {
         }
     }
 
-    /// 乳胶 + 内含气体 + 附加质量，按区域顶点均分。
+    /// 乳胶 + 内含气体 + 液体 + 附加质量，按区域顶点均分。液体质量计入惯性但不受重力（重力由静压力承担）。
+    /// 气嘴所连腔的份额同时分给气嘴区顶点：气嘴区不记气体，6个顶点只有乳胶质量（约35 mg，为主体顶点的1/14），
+    /// 在接触中会承担绝大部分修正而被甩飞；结口在现实中也是厚实的橡胶团。无气嘴的试验几何不受影响。
     public func updateMasses(env: GasEnvironment, options: SolverOptions) {
         masses = latexMassPerVertex
-        for region in regions {
-            let gasMass = region.moles * PhysicsConstants.molarMassAir
+        for (ri, region) in regions.enumerated() {
+            let gasMass = region.gasMass + region.liquidMass
             let addedMass = options.addedMassCoefficient * env.density * region.volume()
-            let share = (gasMass + addedMass) / Double(region.vertexIDs.count)
-            for vid in region.vertexIDs { masses[vid] += share }
+            if let nz = nozzle, nz.chamberIndex == ri {
+                let extra = regions[nz.regionIndex].vertexIDs.filter { !region.vertexIDs.contains($0) }
+                let share = (gasMass + addedMass) / Double(region.vertexIDs.count + extra.count)
+                for vid in region.vertexIDs { masses[vid] += share }
+                for vid in extra { masses[vid] += share }
+            } else {
+                let share = (gasMass + addedMass) / Double(region.vertexIDs.count)
+                for vid in region.vertexIDs { masses[vid] += share }
+            }
         }
     }
 
@@ -145,6 +185,59 @@ public final class SoftBalloon {
         return c * (1.0 / Double(vertexCount))
     }
 
+    /// 总惯性质量，kg。
+    public var totalMass: Double { masses.reduce(0.0, +) }
+
+    /// 总动量，kg·m/s。
+    public var momentum: Vector2 {
+        var p = Vector2.zero
+        for i in 0..<vertexCount { p += velocities[i] * masses[i] }
+        return p
+    }
+
+    /// 质量加权质心速度。
+    public var centerVelocity: Vector2 {
+        let m = totalMass
+        return m > 0 ? momentum * (1.0 / m) : .zero
+    }
+
+    /// 轴对齐包围盒。
+    public var boundingBox: BoardRect {
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for p in positions {
+            minX = min(minX, p.x); maxX = max(maxX, p.x)
+            minY = min(minY, p.y); maxY = max(maxY, p.y)
+        }
+        return BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    /// 顶点沿方向n的投影宽度。
+    public func projectedWidth(along n: Vector2) -> Double {
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in positions {
+            let d = p.dot(n)
+            lo = min(lo, d); hi = max(hi, d)
+        }
+        return hi - lo
+    }
+
+    /// 形状匹配目标（参考形状按√(ΣA_target/ΣA_rest)缩放）沿方向n的投影宽度，退避挤压量用。
+    public func goalWidth(along n: Vector2) -> Double {
+        var aGoal = 0.0
+        var aRest = 0.0
+        for (ci, region) in regions.enumerated() {
+            aGoal += max(region.targetArea ?? region.area, region.deflatedArea)
+            aRest += restAreas[ci]
+        }
+        let s = aRest > 0 ? (aGoal / aRest).squareRoot() : 1.0
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in restPositions {
+            let d = p.dot(n) * s
+            lo = min(lo, d); hi = max(hi, d)
+        }
+        return hi - lo
+    }
+
     /// 张力（含柔软程度缩放）。
     @inline(__always)
     func tension(_ lambda: Double, options: SolverOptions) -> Double {
@@ -157,6 +250,17 @@ public final class SoftBalloon {
         positions = newPositions
         if resetVelocity { velocities = Array(repeating: .zero, count: vertexCount) }
         updateRegionGeometry()
+    }
+
+    /// 直接设置顶点位置与速度（世界与测试用；平移、抓取等）。
+    public func setVertex(_ i: Int, position: Vector2? = nil, velocity: Vector2? = nil) {
+        if let p = position { positions[i] = p }
+        if let v = velocity { velocities[i] = v }
+    }
+
+    /// 给全部顶点设同一速度（出生、测试用）。
+    public func setUniformVelocity(_ v: Vector2) {
+        velocities = Array(repeating: v, count: vertexCount)
     }
 
     /// 整体绕质心均匀缩放，使总面积等于各区域自由面积之和（生成与气量一致的初始状态）。
@@ -180,12 +284,21 @@ public final class SoftBalloon {
 
     // MARK: - 子步
 
-    /// 一个XPBD子步。`walls`为半平面接触；窗口等其他接触由调用方在`contactProjection`回调中投影。
+    /// 一个XPBD子步（单气球便捷封装）。`walls`为半平面接触；窗口等其他接触由调用方在`contactProjection`回调中投影。
     public func substep(dt: Double, env: GasEnvironment, options: SolverOptions, walls: [HalfPlaneWall] = [],
                         contactProjection: ((SoftBalloon, Double) -> Void)? = nil) {
+        beginSubstep(dt: dt, env: env, options: options)
+        for wall in walls { projectWall(wall, dt: dt) }
+        contactProjection?(self, dt)
+        projectInternalConstraints(dt: dt, env: env, options: options)
+        endSubstep(dt: dt, options: options)
+    }
+
+    /// 子步第一段：质量更新、外力（重力、浮力、静压、累加外力）、隐式阻力、位置积分。
+    public func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions) {
         updateMasses(env: env, options: options)
-        let previous = positions
-        // 1. 预测
+        previousPositions = positions
+        if options.gravityEnabled { accumulateHydrostaticForces(env: env) }
         for i in 0..<vertexCount {
             let m = masses[i]
             var f = externalForces[i]
@@ -194,7 +307,7 @@ public final class SoftBalloon {
                 var mGrav = latexMassPerVertex[i]
                 if ri >= 0 {
                     let region = regions[ri]
-                    mGrav += region.moles * PhysicsConstants.molarMassAir / Double(region.vertexIDs.count)
+                    mGrav += region.gasMass / Double(region.vertexIDs.count)
                 }
                 f += env.gravity * mGrav
             }
@@ -207,18 +320,24 @@ public final class SoftBalloon {
         }
         if options.dragEnabled { applyDragImplicit(dt: dt, env: env, options: options) }
         for i in 0..<vertexCount { positions[i] += velocities[i] * dt }
-
-        // 2. 约束投影：接触 → 面积 → 逐边 → 形状匹配
         updateRegionGeometry()
-        for wall in walls { projectWall(wall, dt: dt) }
-        contactProjection?(self, dt)
+    }
+
+    /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配。
+    public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
         projectGasArea(dt: dt, env: env, options: options)
         projectEdges(dt: dt, options: options)
         if options.shapeMatchingBeta > 0 { projectShapeMatching(beta: options.shapeMatchingBeta, env: env, options: options) }
+    }
 
-        // 3. 速度更新
+    /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
+    public func endSubstep(dt: Double, options: SolverOptions) {
         let invDt = 1.0 / dt
-        for i in 0..<vertexCount { velocities[i] = (positions[i] - previous[i]) * invDt }
+        for i in 0..<vertexCount { velocities[i] = (positions[i] - previousPositions[i]) * invDt }
+        if options.velocityRetentionPerSecond < 1.0 {
+            let k = pow(options.velocityRetentionPerSecond, dt)
+            for i in 0..<vertexCount { velocities[i] *= k }
+        }
         updateRegionGeometry()
         updateVirialPressure(options: options)
     }
@@ -244,8 +363,90 @@ public final class SoftBalloon {
         }
     }
 
+    // MARK: - 外力
+
+    /// 液体静压（算法设计5.2）：解液面高度使多边形液面以下面积 = V_liq/D̄，液面以下每条多边形边受ρ_liq·g·(h - y)·L·D̄的外法向力。
+    /// 闭合弦也承压，使净力恰等于液体重量（高斯定理）；液体质量计入惯性但不另受重力。
+    func accumulateHydrostaticForces(env: GasEnvironment) {
+        let gMag = env.gravity.length
+        if gMag <= 0 { return }
+        let down = env.gravity * (1.0 / gMag)
+        for region in regions where region.liquidVolume > 0 && !region.isThroat {
+            let ids = region.vertexIDs
+            let count = ids.count
+            if count < 3 { continue }
+            let meanDepth = region.meanDepth()
+            let wetAreaTarget = region.liquidVolume / max(meanDepth, 1e-9)
+            let pts = ids.map { positions[$0] }
+            // 高度坐标：沿-down方向
+            let heights = pts.map { -$0.dot(down) }
+            guard let hMin = heights.min(), let hMax = heights.max() else { continue }
+            let fullArea = PolygonMath.signedArea(pts)
+            var level: Double
+            if wetAreaTarget >= fullArea {
+                level = hMax
+            } else {
+                var lo = hMin, hi = hMax
+                for _ in 0..<28 {
+                    let mid = 0.5 * (lo + hi)
+                    let a = PolygonMath.areaBelow(pts, heights: heights, level: mid)
+                    if a < wetAreaTarget { lo = mid } else { hi = mid }
+                }
+                level = 0.5 * (lo + hi)
+            }
+            let rho = PhysicsConstants.waterDensity
+            for k in 0..<count {
+                let i = ids[k]
+                let j = ids[(k + 1) % count]
+                let a = positions[i], b = positions[j]
+                let e = b - a
+                let len = e.length
+                if len < 1e-12 { continue }
+                let outward = Vector2(x: e.y / len, y: -e.x / len)
+                // 边上静压沿边线性变化。两端都淹没：平均压差ρg(da+db)/2作用于全长，力对半分配；
+                // 一端淹没：只对淹没段积分，平均压差ρg·d_wet/2，作用长度为淹没段，力按2:1偏向淹没端。
+                let ha = -a.dot(down), hb = -b.dot(down)
+                let da = max(level - ha, 0.0), db = max(level - hb, 0.0)
+                if da <= 0 && db <= 0 { continue }
+                let rhoG = rho * gMag
+                var force: Vector2
+                var wa: Double
+                if da > 0 && db > 0 {
+                    force = outward * (rhoG * 0.5 * (da + db) * len * meanDepth)
+                    wa = 0.5
+                } else if da > 0 {
+                    let frac = da / (da + (hb - level))
+                    force = outward * (rhoG * 0.5 * da * len * frac * meanDepth)
+                    wa = 2.0 / 3.0
+                } else {
+                    let frac = db / (db + (ha - level))
+                    force = outward * (rhoG * 0.5 * db * len * frac * meanDepth)
+                    wa = 1.0 / 3.0
+                }
+                externalForces[i] += force * wa
+                externalForces[j] += force * (1.0 - wa)
+            }
+        }
+    }
+
+    /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+        let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
+        let k = omega * omega
+        for i in 0..<vertexCount {
+            let x = positions[i].x
+            if x < minX {
+                externalForces[i].x += -k * masses[i] * (x - minX)
+            } else if x > maxX {
+                externalForces[i].x += -k * masses[i] * (x - maxX)
+            }
+        }
+    }
+
+    // MARK: - 接触
+
     /// 半平面接触，含库仑摩擦。
-    func projectWall(_ wall: HalfPlaneWall, dt: Double) {
+    public func projectWall(_ wall: HalfPlaneWall, dt: Double) {
         let n = wall.normal
         let t = Vector2(x: -n.y, y: n.x)
         for i in 0..<vertexCount {
@@ -265,11 +466,17 @@ public final class SoftBalloon {
         }
     }
 
-    /// 通用接触投影：给定顶点、穿透深度（负）、外法向与接触体速度，做法向修正加库仑摩擦。
+    /// 通用接触投影（世界用于窗口与边界）：法向修正加库仑摩擦，并限制深穿透修正转化的速度：
+    /// 只有抵消相对接近速度所需的那部分位移进入速度回算，其余按「搬运」处理（同步移动子步起点），
+    /// 使突然出现或跳变的窗口不会把顶点弹到每秒数十米（无恢复系数的非弹性接触）。
     public func resolveContact(vertex i: Int, penetration d: Double, normal n: Vector2, bodyVelocity: Vector2,
                                friction: Double, dt: Double) {
         if d >= 0 { return }
         positions[i] -= n * d
+        let approach = max(0.0, -(velocities[i] - bodyVelocity).dot(n))
+        let allowed = approach * dt
+        let excess = -d - allowed
+        if excess > 0 { previousPositions[i] += n * excess }
         let t = Vector2(x: -n.y, y: n.x)
         let relT = (velocities[i] - bodyVelocity).dot(t)
         let slide = relT * dt
@@ -283,6 +490,26 @@ public final class SoftBalloon {
         positions[i] += t * corr
     }
 
+    /// 同步移动子步起点（把一段位移当作搬运而不是速度）。
+    @inline(__always)
+    public func shiftPrevious(vertex i: Int, by d: Vector2) {
+        previousPositions[i] += d
+    }
+
+    /// 采样间扫掠修正：把顶点搬到新位置，并把子步起点同步搬动，使速度回算只保留`velocity`（不把瞬移当成速度）。
+    public func teleport(vertex i: Int, to p: Vector2, velocity v: Vector2, dt: Double) {
+        positions[i] = p
+        previousPositions[i] = p - v * dt
+    }
+
+    /// 顶点位移（跨气球接触与附着约束的最小写接口）。
+    @inline(__always)
+    public func displace(vertex i: Int, by d: Vector2) {
+        positions[i] += d
+    }
+
+    // MARK: - 内部约束
+
     /// 腔面积零柔度硬约束，目标A_eq；喉道区只更新目标面积。
     func projectGasArea(dt: Double, env: GasEnvironment, options: SolverOptions) {
         for region in regions {
@@ -293,7 +520,12 @@ public final class SoftBalloon {
             let p = regionPerimeter(region)
             region.perimeter = p
             if region.isThroat {
-                region.targetArea = region.area(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                var target = region.area(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                if region.targetGrowthLimitPerSubstep.isFinite, let previous = region.targetArea, previous > 0 {
+                    let limit = region.targetGrowthLimitPerSubstep
+                    target = min(max(target, previous / limit), previous * limit)
+                }
+                region.targetArea = target
                 continue
             }
             let aTarget = region.equilibriumArea(perimeterNow: p, areaNow: max(a, 1e-9), env: env, law: law,
@@ -311,7 +543,12 @@ public final class SoftBalloon {
                 wsum += g.lengthSquared / masses[ids[idx]]
             }
             if wsum < 1e-18 { continue }
-            let dl = -c / wsum
+            var dl = -c / wsum
+            if options.maxAreaCorrection.isFinite {
+                var maxDisp = 0.0
+                for idx in 0..<count { maxDisp = max(maxDisp, grads[idx].length * abs(dl) / masses[ids[idx]]) }
+                if maxDisp > options.maxAreaCorrection { dl *= options.maxAreaCorrection / maxDisp }
+            }
             for idx in 0..<count {
                 let vid = ids[idx]
                 positions[vid] += grads[idx] * (dl / masses[vid])
@@ -372,8 +609,16 @@ public final class SoftBalloon {
     func projectShapeMatching(beta: Double, env: GasEnvironment, options: SolverOptions) {
         var goalSum = [Vector2](repeating: .zero, count: vertexCount)
         var goalCount = [Int](repeating: 0, count: vertexCount)
+        var goalWeight = [Double](repeating: 0, count: vertexCount)
         for (ci, region) in regions.enumerated() {
             let ids = region.clusterIDs
+            // 结口刚度倍率只在气嘴接近未拉伸状态时生效（λ≤1），λ到2时退回1：鼓起的脖子只是膜，
+            // 保持4倍刚度会与主体边上限在共享角点上拉锯（0.2 atm下角点抖动到3.8 m/s，本机复现）
+            var w = region.shapeMatchingStiffnessScale
+            if w > 1 {
+                let fade = min(max(2.0 - region.lambdaMean, 0.0), 1.0)
+                w = 1.0 + (w - 1.0) * fade
+            }
             let aGoal: Double
             if let t = region.targetArea {
                 aGoal = t
@@ -413,14 +658,26 @@ public final class SoftBalloon {
                 let g = Vector2(x: c.x + cs * q.x - sn * q.y, y: c.y + sn * q.x + cs * q.y)
                 goalSum[i] += g
                 goalCount[i] += 1
+                goalWeight[i] = max(goalWeight[i], w)
             }
+        }
+        // 打结时两个结顶点的目标取平均：参考形状里它们相距12 mm，各自的目标会把被钉在一起的结顶点往两边拉，
+        // 再由打结约束合回来，在共享角点上形成每子步的拉锯（0.2 atm下角点抖到约4 m/s，本机复现）
+        if isTied, let nz = nozzle, goalCount[nz.knotA] > 0, goalCount[nz.knotB] > 0 {
+            let ga = goalSum[nz.knotA] * (1.0 / Double(goalCount[nz.knotA]))
+            let gb = goalSum[nz.knotB] * (1.0 / Double(goalCount[nz.knotB]))
+            let g = (ga + gb) * 0.5
+            goalSum[nz.knotA] = g
+            goalSum[nz.knotB] = g
+            goalCount[nz.knotA] = 1
+            goalCount[nz.knotB] = 1
         }
         var disp = [Vector2](repeating: .zero, count: vertexCount)
         var momentum = Vector2.zero
         var mTotal = 0.0
         for i in 0..<vertexCount where goalCount[i] > 0 {
             let goal = goalSum[i] * (1.0 / Double(goalCount[i]))
-            let d = (goal - positions[i]) * beta
+            let d = (goal - positions[i]) * min(beta * goalWeight[i], 1.0)
             disp[i] = d
             momentum += d * masses[i]
             mTotal += masses[i]
@@ -432,6 +689,16 @@ public final class SoftBalloon {
         }
     }
 
+    /// 打结约束：结顶点对零距离（质量加权投影到共同点）。属固定顺序中的附着约束位。
+    public func projectKnot() {
+        guard isTied, let nz = nozzle else { return }
+        let a = nz.knotA, b = nz.knotB
+        let wa = 1.0 / masses[a], wb = 1.0 / masses[b]
+        let target = (positions[a] * wb + positions[b] * wa) * (1.0 / (wa + wb))
+        positions[a] = target
+        positions[b] = target
+    }
+
     /// 均匀张力virial压差读数与腔平均拉伸比。
     func updateVirialPressure(options: SolverOptions) {
         for region in regions {
@@ -441,5 +708,48 @@ public final class SoftBalloon {
             region.lambdaMean = lam
             region.virialPressure = lam > 1.0 ? tension(lam, options: options) * p / max(region.area, 1e-9) : 0.0
         }
+    }
+
+    // MARK: - 渲染读数
+
+    /// 逐顶点拉伸比：取所属区域平均λ；喉道区靠近共享角点的3个顶点向相邻腔的λ线性过渡（Q25）；做λ_max截断。
+    public func lambdaPerVertex() -> [Double] {
+        var out = [Double](repeating: 1.0, count: vertexCount)
+        var regionLambda = regions.map { min($0.lambdaMean, law.lambdaMax) }
+        // 喉道区用目标λ（施加压差对应）更平滑；无目标时用实际均值
+        for (ci, region) in regions.enumerated() where region.isThroat {
+            if let aT = region.targetArea, region.deflatedArea > 0 {
+                regionLambda[ci] = min((aT / region.deflatedArea).squareRoot(), law.lambdaMax)
+            }
+        }
+        for i in 0..<vertexCount {
+            let ri = regionOfVertex[i]
+            out[i] = ri >= 0 ? regionLambda[ri] : 1.0
+        }
+        for (ci, region) in regions.enumerated() where region.isThroat {
+            let ids = region.vertexIDs
+            // 找出与腔共享的角点及其所属腔
+            var corners: [(vertex: Int, chamber: Int)] = []
+            for v in ids {
+                for (cj, other) in regions.enumerated() where cj != ci && !other.isThroat {
+                    if other.vertexIDs.contains(v) { corners.append((v, cj)) }
+                }
+            }
+            for (corner, chamber) in corners {
+                let lamC = regionLambda[chamber]
+                let lamT = regionLambda[ci]
+                out[corner] = lamC
+                for step in 1...2 {
+                    let w = Double(step) / 3.0
+                    for dir in [-1, 1] {
+                        let v = positiveModulo(corner + dir * step, vertexCount)
+                        if ids.contains(v) && regionOfVertex[v] == ci {
+                            out[v] = lamC * (1.0 - w) + lamT * w
+                        }
+                    }
+                }
+            }
+        }
+        return out
     }
 }

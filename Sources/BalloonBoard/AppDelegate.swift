@@ -5,7 +5,7 @@ import QuartzCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let tracker = WindowTracker()
     private let overlays = OverlayCoordinator()
-    private var world: PhysicsWorld!
+    private var world: LegacyPhysicsWorld!
     private var obstacles: [WindowObstacle] = []
     private var trackingMetrics = WindowTrackingMetrics(sampleRateHz: 30, queryDurationMilliseconds: 0)
     private var displayLink: CADisplayLink?
@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureWorld() {
         let bounds = combinedScreenBounds()
-        world = PhysicsWorld(
+        world = LegacyPhysicsWorld(
             bounds: bounds,
             balloon: BalloonState(
                 center: Vector2(x: bounds.center.x, y: bounds.center.y + bounds.height * 0.15),

@@ -1,5 +1,675 @@
 import Foundation
 
+// ===== Sources/BalloonCore/Attachments.swift =====
+
+/// 软附着锚：气球边界顶点的固定归一化权重和。权重在附着瞬间由光标到各顶点的距离按高斯核确定，
+/// 之后不变，因此锚点随气球形变与转动一起运动，等价于「刚体框架局部坐标」但天然跟随形变（算法设计5.8）。
+public struct SoftAnchor: Equatable, Sendable {
+    public var weights: [Double]
+
+    public init(weights: [Double]) {
+        self.weights = weights
+    }
+
+    /// 由世界点构造：σ = `sigmaFraction`×等效半径，权重归一化。
+    public static func make(balloon: SoftBalloon, worldPoint: Vector2, sigmaFraction: Double = 0.3) -> SoftAnchor {
+        let n = balloon.vertexCount
+        var areaSum = 0.0
+        for r in balloon.regions { areaSum += max(r.area, 0) }
+        let radius = max((areaSum / Double.pi).squareRoot(), 1e-3)
+        let sigma = max(sigmaFraction * radius, 1e-3)
+        var w = [Double](repeating: 0, count: n)
+        var sum = 0.0
+        for i in 0..<n {
+            let d2 = balloon.positions[i].distance(to: worldPoint)
+            let v = exp(-0.5 * d2 * d2 / (sigma * sigma))
+            w[i] = v
+            sum += v
+        }
+        if sum <= 1e-300 {
+            for i in 0..<n { w[i] = 1.0 / Double(n) }
+        } else {
+            for i in 0..<n { w[i] /= sum }
+        }
+        return SoftAnchor(weights: w)
+    }
+
+    /// 结中点锚（橡皮筋与共享粒子用）。
+    public static func knotMidpoint(balloon: SoftBalloon) -> SoftAnchor {
+        var w = [Double](repeating: 0, count: balloon.vertexCount)
+        if let nz = balloon.nozzle {
+            w[nz.knotA] = 0.5
+            w[nz.knotB] = 0.5
+        } else {
+            for i in 0..<balloon.vertexCount { w[i] = 1.0 / Double(balloon.vertexCount) }
+        }
+        return SoftAnchor(weights: w)
+    }
+
+    public func position(in balloon: SoftBalloon) -> Vector2 {
+        var p = Vector2.zero
+        for i in 0..<weights.count where weights[i] != 0 { p += balloon.positions[i] * weights[i] }
+        return p
+    }
+
+    public func velocity(in balloon: SoftBalloon) -> Vector2 {
+        var v = Vector2.zero
+        for i in 0..<weights.count where weights[i] != 0 { v += balloon.velocities[i] * weights[i] }
+        return v
+    }
+
+    /// Σ w_i²/m_i（约束分母）。
+    public func inverseMassSum(in balloon: SoftBalloon) -> Double {
+        var s = 0.0
+        for i in 0..<weights.count where weights[i] != 0 { s += weights[i] * weights[i] / balloon.masses[i] }
+        return s
+    }
+
+    /// 沿方向`dir`以乘子`lambda`位移（Δp_i = w_i/m_i·λ·dir）。
+    public func apply(lambda: Double, direction dir: Vector2, to balloon: SoftBalloon) {
+        for i in 0..<weights.count where weights[i] != 0 {
+            balloon.displace(vertex: i, by: dir * (lambda * weights[i] / balloon.masses[i]))
+        }
+    }
+}
+
+/// 点附着（抓住、贴住）：锚点硬约束到目标点；单点约束不锁定转动（Q23）。
+public struct PointAttachment: Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case grab
+        case pin
+    }
+    public var balloonID: BalloonID
+    public var kind: Kind
+    public var anchor: SoftAnchor
+    public var target: Vector2
+    /// 锚点每秒最大追赶速度，m/s：光标跳变（如抓住瞬间或跨屏移动）时气球以有限速度跟上，而不是把附着处的顶点瞬移撕裂。
+    public var maxFollowSpeed: Double = 10.0
+
+    public init(balloonID: BalloonID, kind: Kind, anchor: SoftAnchor, target: Vector2) {
+        self.balloonID = balloonID
+        self.kind = kind
+        self.anchor = anchor
+        self.target = target
+    }
+
+    /// 投影：让锚点到达目标（单子步不超过`maxFollowSpeed·dt`），修正按刚体响应分摊到全部顶点：
+    /// 把气球视为质量M、转动惯量I的刚体，在锚点施加冲量使锚点位移等于误差，得到整体平移加绕质心转动
+    /// （算法设计5.8「刚体框架」）。局部形变由随后的形状匹配与惯性产生，而不是把附着处的几个顶点撕出去；
+    /// 单点约束不锁定转动（Q23）。
+    public func project(balloon: SoftBalloon, dt: Double) {
+        let p = anchor.position(in: balloon)
+        var e = target - p
+        let len = e.length
+        if len < 1e-12 { return }
+        let maxStep = maxFollowSpeed * dt
+        // 超过单步上限的部分按搬运处理（同步移动子步起点），否则每子步都会把上限位移换成速度增量而无限加速
+        var teleport = false
+        if len > maxStep {
+            e = e * (maxStep / len)
+            teleport = true
+        }
+        PointAttachment.applyRigidResponse(error: e, at: p, to: balloon, asTeleport: teleport)
+    }
+
+    /// 在点`at`施加使该点位移为`error`的刚体位移场：Δp_i = δ + ω·perp(p_i - com)。`asTeleport`时不改变速度。
+    static func applyRigidResponse(error e: Vector2, at point: Vector2, to balloon: SoftBalloon, asTeleport: Bool = false) {
+        let n = balloon.vertexCount
+        var mass = 0.0
+        var com = Vector2.zero
+        for i in 0..<n {
+            mass += balloon.masses[i]
+            com += balloon.positions[i] * balloon.masses[i]
+        }
+        if mass <= 0 { return }
+        com *= 1.0 / mass
+        var inertia = 0.0
+        for i in 0..<n { inertia += balloon.masses[i] * (balloon.positions[i] - com).lengthSquared }
+        let r = point - com
+        let rp = r.perpendicular
+        // K = (1/M)·I₂ + (1/I)·rp·rpᵀ；解 j = K⁻¹ e
+        let invM = 1.0 / mass
+        let invI = inertia > 1e-18 ? 1.0 / inertia : 0.0
+        let k11 = invM + invI * rp.x * rp.x
+        let k12 = invI * rp.x * rp.y
+        let k22 = invM + invI * rp.y * rp.y
+        let det = k11 * k22 - k12 * k12
+        if abs(det) < 1e-30 { return }
+        let j = Vector2(x: (k22 * e.x - k12 * e.y) / det, y: (-k12 * e.x + k11 * e.y) / det)
+        let delta = j * invM
+        let omega = invI * r.cross(j)
+        for i in 0..<n {
+            let d = delta + (balloon.positions[i] - com).perpendicular * omega
+            balloon.displace(vertex: i, by: d)
+            if asTeleport { balloon.shiftPrevious(vertex: i, by: d) }
+        }
+    }
+}
+
+/// 橡皮筋（Q28）：单向距离约束，超过自然长度才起作用；刚度k（N/m）作为XPBD柔度1/k。
+public struct RubberBand: Equatable, Sendable {
+    public enum Endpoint: Equatable, Sendable {
+        case balloon(BalloonID)
+        /// 窗口局部坐标：相对窗口矩形原点的偏移（米）。
+        case window(id: Int, localOffset: Vector2)
+    }
+    public var id: Int
+    public var balloonA: BalloonID
+    public var endpoint: Endpoint
+    public var restLength: Double
+    public var stiffness: Double
+
+    /// 投影一根橡皮筋。`pB`为另一端世界坐标（气球端由调用方给出锚），`anchorB`/`balloonB`为nil时另一端视为无限质量（窗口）。
+    public func project(balloonA a: SoftBalloon, anchorA: SoftAnchor, balloonB b: SoftBalloon?, anchorB: SoftAnchor?,
+                        fixedPoint: Vector2?, dt: Double) {
+        let pA = anchorA.position(in: a)
+        let pB: Vector2
+        if let b, let anchorB {
+            pB = anchorB.position(in: b)
+        } else if let fixedPoint {
+            pB = fixedPoint
+        } else {
+            return
+        }
+        let d = pA - pB
+        let len = d.length
+        if len <= restLength || len < 1e-12 { return }
+        let c = len - restLength
+        let n = d * (1.0 / len)
+        var wsum = anchorA.inverseMassSum(in: a)
+        if let b, let anchorB { wsum += anchorB.inverseMassSum(in: b) }
+        let alpha = stiffness > 0 ? 1.0 / stiffness : 0.0
+        let denom = wsum + alpha / (dt * dt)
+        if denom <= 0 { return }
+        let lambda = -c / denom
+        anchorA.apply(lambda: lambda, direction: n, to: a)
+        if let b, let anchorB { anchorB.apply(lambda: -lambda, direction: n, to: b) }
+    }
+}
+
+/// 「永远在一起」共享气嘴粒子（Q11）：成员气球的结顶点每子步投影到同一点（质量加权），等价于把它们合并为一个质量相加的粒子。
+public final class SharedNozzleNode {
+    public private(set) var members: [BalloonID]
+    /// 合并过程的最大接近速度，m/s：绑定时相距很远的结顶点按此速度靠拢（按「大幅变更过渡时长」由初始距离折算，下限0.2），
+    /// 到齐后成为硬约束；避免绑定瞬间把气嘴顶点瞬移半屏。
+    public private(set) var maxApproachSpeed: Double = .infinity
+    public private(set) var isMerged: Bool = false
+
+    public init(members: [BalloonID]) {
+        self.members = members
+    }
+
+    /// 由当前结顶点分散程度设定接近速度（`duration`为过渡时长）。
+    public func arm(balloons: [BalloonID: SoftBalloon], duration: Double) {
+        let c = position(balloons: balloons)
+        var spread = 0.0
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            spread = max(spread, b.positions[nz.knotA].distance(to: c), b.positions[nz.knotB].distance(to: c))
+        }
+        maxApproachSpeed = max(spread / max(duration, 1e-3), 0.2)
+        isMerged = spread < 1e-3
+    }
+
+    public func remove(_ id: BalloonID) {
+        members.removeAll { $0 == id }
+    }
+
+    /// 合并粒子的总质量，kg。
+    public func mass(balloons: [BalloonID: SoftBalloon]) -> Double {
+        var m = 0.0
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            m += b.masses[nz.knotA] + b.masses[nz.knotB]
+        }
+        return m
+    }
+
+    /// 投影：所有成员结顶点移向质量加权平均点；未到齐时每子步最多移动`maxApproachSpeed·dt`，到齐后直接重合。
+    public func project(balloons: [BalloonID: SoftBalloon], dt: Double) {
+        var mSum = 0.0
+        var c = Vector2.zero
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                let m = b.masses[v]
+                mSum += m
+                c += b.positions[v] * m
+            }
+        }
+        if mSum <= 0 { return }
+        c *= 1.0 / mSum
+        let maxStep = maxApproachSpeed * dt
+        var allClose = true
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                let p = b.positions[v]
+                let d = c - p
+                let len = d.length
+                if isMerged || len <= maxStep {
+                    b.setVertex(v, position: c)
+                } else {
+                    allClose = false
+                    let target = p + d * (maxStep / len)
+                    // 靠拢过程当作搬运，不注入速度
+                    b.teleport(vertex: v, to: target, velocity: b.velocities[v], dt: dt)
+                }
+            }
+        }
+        if allClose { isMerged = true }
+    }
+
+    /// 当前共享点位置（成员结顶点的质量加权平均）。
+    public func position(balloons: [BalloonID: SoftBalloon]) -> Vector2 {
+        var mSum = 0.0
+        var c = Vector2.zero
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                let m = b.masses[v]
+                mSum += m
+                c += b.positions[v] * m
+            }
+        }
+        return mSum > 0 ? c * (1.0 / mSum) : .zero
+    }
+}
+
+// ===== Sources/BalloonCore/ContactSolver.swift =====
+
+/// 膜边引用（气球在数组中的下标 + 边起点顶点编号）。
+public struct EdgeRef: Equatable, Hashable, Sendable {
+    public var balloon: Int
+    public var edge: Int
+}
+
+/// 均匀网格空间散列（每帧重建，格长约膜边长度）。
+public struct SpatialHash {
+    public let cellSize: Double
+    private var cells: [Int64: [EdgeRef]] = [:]
+
+    public init(cellSize: Double) {
+        self.cellSize = cellSize
+    }
+
+    @inline(__always)
+    private func key(_ ix: Int, _ iy: Int) -> Int64 {
+        (Int64(ix) << 32) ^ (Int64(iy) & 0xFFFF_FFFF)
+    }
+
+    @inline(__always)
+    private func cellIndex(_ v: Double) -> Int {
+        Int((v / cellSize).rounded(.down))
+    }
+
+    public mutating func insert(_ ref: EdgeRef, minX: Double, minY: Double, maxX: Double, maxY: Double) {
+        // 保护：非有限或跨越超过64×64格（>1.3 m）的边视为已发散，跳过而不是遍历海量格子
+        guard minX.isFinite, minY.isFinite, maxX.isFinite, maxY.isFinite else { return }
+        let x0 = cellIndex(minX), x1 = cellIndex(maxX)
+        let y0 = cellIndex(minY), y1 = cellIndex(maxY)
+        if x1 - x0 > 64 || y1 - y0 > 64 { return }
+        for ix in x0...x1 {
+            for iy in y0...y1 {
+                cells[key(ix, iy), default: []].append(ref)
+            }
+        }
+    }
+
+    /// 查询点周围（半径`radius`覆盖的格）内的边。
+    public func query(_ p: Vector2, radius: Double, into out: inout [EdgeRef]) {
+        guard p.x.isFinite, p.y.isFinite, radius.isFinite, radius < 64 * cellSize else { return }
+        let x0 = cellIndex(p.x - radius), x1 = cellIndex(p.x + radius)
+        let y0 = cellIndex(p.y - radius), y1 = cellIndex(p.y + radius)
+        for ix in x0...x1 {
+            for iy in y0...y1 {
+                if let list = cells[key(ix, iy)] { out.append(contentsOf: list) }
+            }
+        }
+    }
+
+    public var cellCount: Int { cells.count }
+}
+
+/// 顶点对胶囊接触候选（帧内生成，子步内复用）：一个顶点对另一只（或同一只）气球的所有近邻边分为一组，
+/// 子步内取最近的边（多边形符号距离的最近特征）决定内外与法向，避免细长特征（气嘴、喉道）两侧的半平面互相误判。
+public struct ContactCandidate: Equatable, Sendable {
+    public var vertexBalloon: Int
+    public var vertex: Int
+    public var edgeBalloon: Int
+    /// 候选边（起点顶点编号），按最近者投影。
+    public var edges: [Int]
+}
+
+/// 气球间与自碰撞求解（算法设计5.6）：按层级分组建网格，顶点对胶囊（半径3 mm世界尺度），排除同气球±3邻边与共享气嘴邻域，
+/// 法向修正加库仑摩擦，质量加权（两球正碰时动量守恒）。
+/// 候选生成用稠密计数网格（CSR）、时间戳去重与排序分组，不用字典与集合：60只以上密排时哈希开销曾占每帧95%。
+public struct ContactSolver {
+    /// 胶囊半径，m。
+    public var capsuleRadius: Double = 0.003
+    /// 候选生成的额外余量，m（覆盖一帧内的相对位移）。
+    public var margin: Double = 0.015
+    /// 网格格长，m。
+    public var cellSize: Double = 0.02
+    /// 是否做自碰撞。
+    public var selfCollision: Bool = true
+    /// 速度余量上限，m：一帧内相对位移超过它的接触可能漏检（穿越），但避免高速或发散状态把每条边插进上千个格子。
+    public var maxSpeedMargin: Double = 0.05
+    /// 单个接触单子步的最大法向修正，m：深度重叠分多个子步推开，而不是一次搬几厘米。
+    public var maxCorrection: Double = 0.01
+    /// 网格最大格数；场景外接矩形太大时自动放大格长。
+    public var maxCells: Int = 262_144
+
+    // 复用的临时缓冲
+    private var cellCounts: [Int32] = []
+    private var cellStart: [Int32] = []
+    private var cellEdges: [Int32] = []
+    private var stamps: [Int32] = []
+    private var stamp: Int32 = 0
+    private var hits: [(balloon: Int, edge: Int)] = []
+
+    public init() {}
+
+    /// 生成候选。`layers[i]`为第i只气球的层级；`excluded(i, j)`为true时两球不碰（不同层级已自动排除）；
+    /// `excludedVertices[i]`为第i只气球不参与碰撞的顶点集合（共享气嘴邻域，Q11）。
+    public mutating func buildCandidates(balloons: [SoftBalloon], layers: [BalloonLayer],
+                                         excluded: (Int, Int) -> Bool = { _, _ in false },
+                                         excludedVertices: [Set<Int>]? = nil,
+                                         frameDt: Double) -> [ContactCandidate] {
+        var out: [ContactCandidate] = []
+        // 全局边编号
+        var offsets = [Int](repeating: 0, count: balloons.count + 1)
+        for (i, b) in balloons.enumerated() { offsets[i + 1] = offsets[i] + b.vertexCount }
+        let totalEdges = offsets[balloons.count]
+        if stamps.count < totalEdges { stamps = [Int32](repeating: 0, count: totalEdges) }
+        var speedMargin = [Double](repeating: 0, count: balloons.count)
+        var skipped = [Bool](repeating: false, count: balloons.count)
+        for (bi, b) in balloons.enumerated() {
+            let vMax = b.maxSpeed()
+            if !vMax.isFinite || vMax > 100 {
+                skipped[bi] = true
+                continue
+            }
+            speedMargin[bi] = min(vMax * frameDt, maxSpeedMargin)
+        }
+        for layer in BalloonLayer.allCases {
+            let members = balloons.indices.filter { layers[$0] == layer && !skipped[$0] }
+            if members.isEmpty { continue }
+            if members.count == 1 && !selfCollision { continue }
+            // 1. 场景外接矩形与格长
+            var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+            for bi in members {
+                let bb = balloons[bi].boundingBox
+                if !bb.x.isFinite || !bb.y.isFinite || !bb.width.isFinite || !bb.height.isFinite { continue }
+                minX = min(minX, bb.minX); maxX = max(maxX, bb.maxX)
+                minY = min(minY, bb.minY); maxY = max(maxY, bb.maxY)
+            }
+            if !minX.isFinite { continue }
+            let pad = capsuleRadius + margin + maxSpeedMargin
+            minX -= pad; minY -= pad; maxX += pad; maxY += pad
+            var cell = cellSize
+            var nx = max(Int((maxX - minX) / cell) + 1, 1)
+            var ny = max(Int((maxY - minY) / cell) + 1, 1)
+            while nx * ny > maxCells {
+                cell *= 2
+                nx = max(Int((maxX - minX) / cell) + 1, 1)
+                ny = max(Int((maxY - minY) / cell) + 1, 1)
+            }
+            let invCell = 1.0 / cell
+            @inline(__always) func cx(_ x: Double) -> Int { min(max(Int((x - minX) * invCell), 0), nx - 1) }
+            @inline(__always) func cy(_ y: Double) -> Int { min(max(Int((y - minY) * invCell), 0), ny - 1) }
+            // 2. 计数 → 前缀和 → 填充（CSR）
+            let cellCount = nx * ny
+            if cellCounts.count < cellCount + 1 {
+                cellCounts = [Int32](repeating: 0, count: cellCount + 1)
+                cellStart = [Int32](repeating: 0, count: cellCount + 1)
+            } else {
+                for i in 0...cellCount { cellCounts[i] = 0 }
+            }
+            var insertions = 0
+            for bi in members {
+                let b = balloons[bi]
+                let r = capsuleRadius + margin + speedMargin[bi]
+                let n = b.vertexCount
+                for e in 0..<n {
+                    let p = b.positions[e], q = b.positions[(e + 1) % n]
+                    let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
+                    let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
+                    for ix in x0...x1 { for iy in y0...y1 { cellCounts[iy * nx + ix] += 1; insertions += 1 } }
+                }
+            }
+            cellStart[0] = 0
+            for i in 0..<cellCount { cellStart[i + 1] = cellStart[i] + cellCounts[i] }
+            if cellEdges.count < insertions { cellEdges = [Int32](repeating: 0, count: insertions) }
+            for i in 0..<cellCount { cellCounts[i] = cellStart[i] }  // 复用为写指针
+            for bi in members {
+                let b = balloons[bi]
+                let r = capsuleRadius + margin + speedMargin[bi]
+                let n = b.vertexCount
+                let base = offsets[bi]
+                for e in 0..<n {
+                    let p = b.positions[e], q = b.positions[(e + 1) % n]
+                    let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
+                    let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
+                    let g = Int32(base + e)
+                    for ix in x0...x1 {
+                        for iy in y0...y1 {
+                            let c = iy * nx + ix
+                            cellEdges[Int(cellCounts[c])] = g
+                            cellCounts[c] += 1
+                        }
+                    }
+                }
+            }
+            // 3. 逐顶点查询
+            for bi in members {
+                let b = balloons[bi]
+                let n = b.vertexCount
+                let qr = capsuleRadius + speedMargin[bi]
+                for v in 0..<n {
+                    if let ex = excludedVertices, ex[bi].contains(v) { continue }
+                    let p = b.positions[v]
+                    stamp &+= 1
+                    if stamp == Int32.max { stamp = 1; for i in 0..<totalEdges { stamps[i] = 0 } }
+                    hits.removeAll(keepingCapacity: true)
+                    let x0 = cx(p.x - qr), x1 = cx(p.x + qr)
+                    let y0 = cy(p.y - qr), y1 = cy(p.y + qr)
+                    for ix in x0...x1 {
+                        for iy in y0...y1 {
+                            let c = iy * nx + ix
+                            let s = Int(cellStart[c]), e = Int(cellStart[c + 1])
+                            if s == e { continue }
+                            for k in s..<e {
+                                let g = Int(cellEdges[k])
+                                if stamps[g] == stamp { continue }
+                                stamps[g] = stamp
+                                // 全局边号 → 气球与边
+                                var ob = bi
+                                if g < offsets[bi] || g >= offsets[bi + 1] {
+                                    // 二分找所属气球
+                                    var lo = 0, hi = balloons.count - 1
+                                    while lo < hi {
+                                        let mid = (lo + hi + 1) / 2
+                                        if offsets[mid] <= g { lo = mid } else { hi = mid - 1 }
+                                    }
+                                    ob = lo
+                                }
+                                let edge = g - offsets[ob]
+                                if ob == bi {
+                                    if !selfCollision { continue }
+                                    let dist = min(positiveModulo(edge - v, n), positiveModulo(v - edge, n))
+                                    if dist <= 3 { continue }
+                                } else {
+                                    if excluded(bi, ob) { continue }
+                                    if let ex = excludedVertices {
+                                        let other = balloons[ob]
+                                        if ex[ob].contains(edge) || ex[ob].contains((edge + 1) % other.vertexCount) { continue }
+                                    }
+                                }
+                                let other = balloons[ob]
+                                let a = other.positions[edge], cpt = other.positions[(edge + 1) % other.vertexCount]
+                                let q = PolygonMath.closestPoint(on: a, cpt, to: p)
+                                let d = q.distance(to: p)
+                                if d <= capsuleRadius + margin + speedMargin[bi] + speedMargin[ob] {
+                                    hits.append((ob, edge))
+                                }
+                            }
+                        }
+                    }
+                    if hits.isEmpty { continue }
+                    hits.sort { $0.balloon != $1.balloon ? $0.balloon < $1.balloon : $0.edge < $1.edge }
+                    var runStart = 0
+                    for k in 1...hits.count {
+                        if k == hits.count || hits[k].balloon != hits[runStart].balloon {
+                            out.append(ContactCandidate(vertexBalloon: bi, vertex: v, edgeBalloon: hits[runStart].balloon,
+                                                        edges: hits[runStart..<k].map { $0.edge }))
+                            runStart = k
+                        }
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    private var accum: [Vector2] = []
+    private var accumShift: [Vector2] = []
+    private var accumOffsets: [Int] = []
+
+    /// 投影全部候选一轮（Jacobi累加）：每组取最近的边作为接触特征，法向与摩擦修正先累加到每个顶点，
+    /// 再按`maxCorrection`限幅一次施加。多个邻球同时压同一顶点或同一条边时，逐个顺序施加会把该顶点在一个子步内搬走几厘米并撕开膜面。
+    /// 速度处理：顶点沿修正方向的接近速度所对应的位移进入速度回算，其余当作搬运（非弹性接触，不注入速度）。
+    public mutating func project(_ candidates: [ContactCandidate], balloons: [SoftBalloon], friction: Double, dt: Double) {
+        let r = capsuleRadius
+        if accumOffsets.count != balloons.count + 1 {
+            accumOffsets = [Int](repeating: 0, count: balloons.count + 1)
+        }
+        for (i, b) in balloons.enumerated() { accumOffsets[i + 1] = accumOffsets[i] + b.vertexCount }
+        let total = accumOffsets[balloons.count]
+        if accum.count < total {
+            accum = [Vector2](repeating: .zero, count: total)
+            accumShift = [Vector2](repeating: .zero, count: total)
+        }
+        for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero }
+        var touched = false
+        for c in candidates {
+            let a = balloons[c.vertexBalloon]
+            let b = balloons[c.edgeBalloon]
+            let isSelf = c.vertexBalloon == c.edgeBalloon
+            let p = a.positions[c.vertex]
+            let nB = b.vertexCount
+            // 1. 最近特征
+            var bestEdge = -1
+            var bestT = 0.0
+            var bestQ = Vector2.zero
+            var bestDist = Double.infinity
+            for e in c.edges {
+                let pa = b.positions[e], pb = b.positions[(e + 1) % nB]
+                let ab = pb - pa
+                let l2 = ab.lengthSquared
+                if l2 < 1e-24 { continue }
+                var t = (p - pa).dot(ab) / l2
+                t = min(max(t, 0.0), 1.0)
+                let q = pa + ab * t
+                let d = q.distance(to: p)
+                if d < bestDist {
+                    bestDist = d
+                    bestEdge = e
+                    bestT = t
+                    bestQ = q
+                }
+            }
+            if bestEdge < 0 { continue }
+            let e0 = bestEdge, e1 = (bestEdge + 1) % nB
+            let pa = b.positions[e0], pb = b.positions[e1]
+            let ab = pb - pa
+            let len = ab.length
+            let outward = Vector2(x: ab.y / len, y: -ab.x / len)
+            let dvec = p - bestQ
+            // 2. 内外判定：垂足在边内用边法向；在端点用端点伪法向（相邻两边外法向平均）
+            var featureNormal = outward
+            if bestT <= 0 || bestT >= 1 {
+                let k = bestT <= 0 ? e0 : e1
+                let prev = b.positions[positiveModulo(k - 1, nB)], next = b.positions[(k + 1) % nB]
+                let e = next - prev
+                featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+            }
+            let side = dvec.dot(featureNormal)
+            var n: Vector2
+            var dist: Double
+            if isSelf {
+                dist = bestDist
+                if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
+            } else if side >= 0 {
+                dist = bestDist
+                n = dist > 1e-12 ? dvec * (1.0 / dist) : featureNormal
+            } else {
+                dist = -bestDist
+                n = featureNormal
+            }
+            var pen = dist - r
+            if pen >= 0 { continue }
+            if -pen > maxCorrection { pen = -maxCorrection }
+            let t = bestT
+            let wP = 1.0 / a.masses[c.vertex]
+            let wA = (1.0 - t) * (1.0 - t) / b.masses[e0]
+            let wB = t * t / b.masses[e1]
+            let wsum = wP + wA + wB
+            if wsum <= 0 { continue }
+            let lambda = -pen / wsum
+            var dP = n * (lambda * wP)
+            var dA = n * (-lambda * (1.0 - t) / b.masses[e0])
+            var dB = n * (-lambda * t / b.masses[e1])
+            // 库仑摩擦：切向相对位移限制在μ·|穿透|内
+            if friction > 0 {
+                let tan = Vector2(x: -n.y, y: n.x)
+                let vEdge0 = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
+                let relT = (a.velocities[c.vertex] - vEdge0).dot(tan)
+                let slide = relT * dt
+                let maxSlide = friction * abs(pen)
+                let corr: Double
+                if friction.isInfinite || abs(slide) <= maxSlide {
+                    corr = -slide
+                } else {
+                    corr = slide > 0 ? -maxSlide : maxSlide
+                }
+                let lamT = corr / wsum
+                dP += tan * (lamT * wP)
+                dA += tan * (-lamT * (1.0 - t) / b.masses[e0])
+                dB += tan * (-lamT * t / b.masses[e1])
+            }
+            accum[accumOffsets[c.vertexBalloon] + c.vertex] += dP
+            accum[accumOffsets[c.edgeBalloon] + e0] += dA
+            accum[accumOffsets[c.edgeBalloon] + e1] += dB
+            // 深穿透：抵消相对接近速度所需的部分进入速度回算，其余当作搬运；三个顶点用同一比例，动量守恒不受影响
+            let vEdge = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
+            let approach = max(0.0, -(a.velocities[c.vertex] - vEdge).dot(n))
+            let allowed = approach * dt
+            if -pen > allowed {
+                let f = (-pen - allowed) / -pen
+                accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += dP * f
+                accumShift[accumOffsets[c.edgeBalloon] + e0] += dA * f
+                accumShift[accumOffsets[c.edgeBalloon] + e1] += dB * f
+            }
+            touched = true
+        }
+        if !touched { return }
+        // 3. 限幅施加（位移与搬运部分按同一比例缩放）
+        for (bi, b) in balloons.enumerated() {
+            let base = accumOffsets[bi]
+            for v in 0..<b.vertexCount {
+                let d = accum[base + v]
+                let len = d.length
+                if len <= 0 { continue }
+                let scale = len > maxCorrection ? maxCorrection / len : 1.0
+                b.displace(vertex: v, by: d * scale)
+                let s = accumShift[base + v]
+                if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale) }
+            }
+        }
+    }
+}
+
 // ===== Sources/BalloonCore/DefaultDerivation.swift =====
 
 /// 以12英寸圆形气球为基准推导应用默认值。与`scripts/physics/derive_defaults.py`逐式对应，
@@ -160,8 +830,13 @@ public struct SolverOptions: Equatable, Sendable {
     public var dragCoefficient: Double = PhysicsConstants.dragCoefficientSphere
     /// 附加质量系数。
     public var addedMassCoefficient: Double = PhysicsConstants.addedMassCoefficientSphere
-    /// 张力缩放k(s)（柔软程度滑块）。
+    /// 张力缩放k(s)（柔软程度滑块）；0表示零张力模式。
     public var tensionScale: Double = 1.0
+    /// 速度每秒保留比例（Q29：0.4，即0.985^60）；1.0为不加阻尼（参考试验用）。
+    public var velocityRetentionPerSecond: Double = 1.0
+    /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，
+    /// 一次投影会把每个顶点推出几厘米并与接触互相拉扯到发散；限幅后面积在多个子步内恢复，正常运行时远不触及。
+    public var maxAreaCorrection: Double = .infinity
 
     public init() {}
 }
@@ -181,9 +856,658 @@ public struct HalfPlaneWall: Equatable, Sendable {
     }
 }
 
+// ===== Sources/BalloonCore/GasNetwork.swift =====
+
+/// 腔内容物的物种向量记账（算法设计5.2）：四种气体的摩尔数与液体体积。
+public struct GasMixture: Equatable, Codable, Sendable {
+    /// 气体物种顺序（`moles`下标）。
+    public static let gases: [GasSpecies] = [.air, .helium, .hydrogen, .carbonDioxide]
+
+    public var moles: [Double]
+    /// 液体体积V_liq，m³。
+    public var liquidVolume: Double
+
+    public init() {
+        moles = [0, 0, 0, 0]
+        liquidVolume = 0
+    }
+
+    public init(species: GasSpecies, moles n: Double) {
+        self.init()
+        add(species: species, moles: n)
+    }
+
+    public static func index(of species: GasSpecies) -> Int? {
+        gases.firstIndex(of: species)
+    }
+
+    public var totalMoles: Double { moles.reduce(0.0, +) }
+    public var isEmpty: Bool { totalMoles <= 0 && liquidVolume <= 0 }
+
+    /// 混合摩尔质量；无气体时取空气值（只影响零气量时的质量份额，为0）。
+    public var meanMolarMass: Double {
+        let n = totalMoles
+        if n <= 0 { return PhysicsConstants.molarMassAir }
+        var m = 0.0
+        for (i, s) in GasMixture.gases.enumerated() { m += moles[i] * s.molarMass }
+        return m / n
+    }
+
+    /// 摩尔数最大的物种；只有液体时为液态水；空时为空气。
+    public var dominantSpecies: GasSpecies {
+        let n = totalMoles
+        if n <= 0 { return liquidVolume > 0 ? .liquidWater : .air }
+        var best = 0
+        for i in 1..<moles.count where moles[i] > moles[best] { best = i }
+        return GasMixture.gases[best]
+    }
+
+    public mutating func add(species: GasSpecies, moles n: Double) {
+        if species.isLiquid { return }
+        if let i = GasMixture.index(of: species) { moles[i] = max(moles[i] + n, 0) }
+    }
+
+    /// 按当前成分比例加减总摩尔数（负值为扣减，最多扣到0）。返回实际变化量。
+    @discardableResult
+    public mutating func addProportionally(_ dn: Double) -> Double {
+        let n = totalMoles
+        if dn >= 0 {
+            if n <= 0 { moles[0] += dn; return dn }
+            let f = 1.0 + dn / n
+            for i in 0..<moles.count { moles[i] *= f }
+            return dn
+        }
+        if n <= 0 { return 0 }
+        let removed = min(-dn, n)
+        let f = 1.0 - removed / n
+        for i in 0..<moles.count { moles[i] *= f }
+        return -removed
+    }
+
+    /// 取出总量为`amount`的等比例份额（用于腔间转移），返回取出的向量。
+    public mutating func take(_ amount: Double) -> GasMixture {
+        var out = GasMixture()
+        let n = totalMoles
+        if n <= 0 || amount <= 0 { return out }
+        let a = min(amount, n)
+        let f = a / n
+        for i in 0..<moles.count {
+            out.moles[i] = moles[i] * f
+            moles[i] -= out.moles[i]
+        }
+        return out
+    }
+
+    public mutating func merge(_ other: GasMixture) {
+        for i in 0..<moles.count { moles[i] += other.moles[i] }
+        liquidVolume += other.liquidVolume
+    }
+
+    /// 等体积更换内容物（Q8）：气体间保持n_tot；换成液体时V_liq取当前气体体积；液体换成气体时n = p_env·V_liq/(RT)。
+    public mutating func replace(with species: GasSpecies, currentGasVolume: Double, env: GasEnvironment) {
+        let n = totalMoles
+        if species.isLiquid {
+            liquidVolume += max(currentGasVolume, 0)
+            moles = [0, 0, 0, 0]
+            return
+        }
+        var total = n
+        if liquidVolume > 0 && env.pressure > 0 {
+            total += env.pressure * liquidVolume / env.rt
+        }
+        liquidVolume = 0
+        moles = [0, 0, 0, 0]
+        add(species: species, moles: total)
+    }
+}
+
+/// 一段气量线性斜坡：`delta`在`duration`秒内均匀加到腔里（`duration`为0时一步到位）。
+struct GasRamp: Equatable {
+    var deltaMoles: Double
+    var species: GasSpecies?
+    var deltaLiquid: Double
+    var duration: Double
+    var elapsed: Double
+
+    /// 推进dt，返回本步应施加的份额比例。
+    mutating func advance(_ dt: Double) -> Double {
+        if duration <= 0 {
+            elapsed = 0
+            duration = 0
+            return 1.0
+        }
+        let before = elapsed
+        elapsed = min(elapsed + dt, duration)
+        return (elapsed - before) / duration
+    }
+
+    var isFinished: Bool { duration <= 0 || elapsed >= duration }
+}
+
+/// 喷流状态（供世界对他球施加喷流阻力，5.2）。
+public struct JetState: Equatable, Sendable {
+    public var isActive: Bool
+    /// 出口速度v_jet，m/s。
+    public var speed: Double
+    /// 体积流量Q，m³/s。
+    public var flowRate: Double
+    /// 出口等效直径d，m。
+    public var orificeDiameter: Double
+    /// 喷口位置（唇中点）与方向（结中点指向唇中点）。
+    public var origin: Vector2
+    public var axis: Vector2
+
+    public static let inactive = JetState(isActive: false, speed: 0, flowRate: 0, orificeDiameter: 0, origin: .zero, axis: .zero)
+}
+
+/// 单只气球的气体网络：物种记账、腔间K×K线性化隐式流动、漏气、过充恢复、自动充气、喷射推力、气量过渡（P1.4）。
+/// 试验B中`ReferenceExperiments.experimentB`的两腔流动是它的参考实现。每子步调用一次`update`。
+public final class GasNetwork {
+    /// 腔间连接：经喉道区（导通率随喉道宽度w³变化）或直接相邻。
+    public struct Link: Equatable, Sendable {
+        public var chamberA: Int
+        public var chamberB: Int
+        public var throat: Int?
+        /// 基准导通率C，mol/(Pa·s)：默认口径为500 Pa压差下1 s流过较小腔四分之一标准气量。
+        public var baseConductance: Double
+
+        public init(chamberA: Int, chamberB: Int, throat: Int?, baseConductance: Double) {
+            self.chamberA = chamberA
+            self.chamberB = chamberB
+            self.throat = throat
+            self.baseConductance = baseConductance
+        }
+    }
+
+    public let balloon: SoftBalloon
+    public let law: LatexLaw
+    /// 各区域的内容物（喉道区恒为空）。
+    public private(set) var mixtures: [GasMixture]
+    public private(set) var links: [Link]
+    /// 腔区域下标列表。
+    public let chamberIndices: [Int]
+    /// 各腔标准气量n_std,i，mol（(p_atm + Δp_std)·V_std,i/RT）。
+    public let standardMolesPerChamber: [Double]
+    /// 各腔极限气量n_max,i，mol。
+    public let maxMolesPerChamber: [Double]
+    /// 导通率是否随喉道宽度w³变化（参考试验B用常数导通率，对照时关闭）。
+    public var throatWidthDependence: Bool = true
+    /// 自动充气开关（命令`autoInflate`）。
+    public var autoInflateEnabled: Bool = false
+    /// 喷口流量系数Cd_orifice。
+    public var orificeDischargeCoefficient: Double = 0.6
+    /// 上一子步各腔的平衡压差（读数缓存）。
+    public private(set) var chamberPressures: [Double]
+    /// 最近一次喷流状态。
+    public private(set) var jet: JetState = .inactive
+    private var ramps: [[GasRamp]]
+
+    public var standardMoles: Double { standardMolesPerChamber.reduce(0.0, +) }
+    public var maxMoles: Double { maxMolesPerChamber.reduce(0.0, +) }
+    public var totalMoles: Double { mixtures.reduce(0.0) { $0 + $1.totalMoles } }
+    public var totalLiquidVolume: Double { mixtures.reduce(0.0) { $0 + $1.liquidVolume } }
+
+    /// 主内容物（按总摩尔数）。
+    public var dominantSpecies: GasSpecies {
+        var sum = GasMixture()
+        for m in mixtures { sum.merge(m) }
+        return sum.dominantSpecies
+    }
+
+    /// 气嘴所连腔下标（无气嘴时取第一个腔）。
+    public var nozzleChamber: Int {
+        balloon.nozzle?.chamberIndex ?? chamberIndices.first ?? 0
+    }
+
+    /// - Parameters:
+    ///   - links: 腔间连接；nil时自动由喉道区的共享角点推断（每个喉道区连接与它共享顶点的两个腔）。
+    ///   - conductanceScale: 「气体流动阻力」全局缩放。
+    public init(balloon: SoftBalloon, law: LatexLaw = .calibrated, links: [Link]? = nil, conductanceScale: Double = 1.0,
+                initialSpecies: GasSpecies = .air, initialFill: Double = 1.0) {
+        self.balloon = balloon
+        self.law = law
+        let regions = balloon.regions
+        chamberIndices = regions.indices.filter { !regions[$0].isThroat }
+        let derived = DerivedDefaults.derive(law: law, lambdaStd: BalloonCalibration.lambdaStd)
+        let rt = PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature
+        let pStd = PhysicsConstants.standardAtmosphere + derived.standardOverpressure
+        var nStd = [Double](repeating: 0, count: regions.count)
+        var nMax = [Double](repeating: 0, count: regions.count)
+        let maxRatio = derived.maxMoles / derived.standardMoles
+        for ci in chamberIndices {
+            nStd[ci] = pStd * regions[ci].standardVolume / rt
+            nMax[ci] = nStd[ci] * maxRatio
+        }
+        standardMolesPerChamber = nStd
+        maxMolesPerChamber = nMax
+        var mix = [GasMixture](repeating: GasMixture(), count: regions.count)
+        if initialFill > 0 {
+            for ci in chamberIndices { mix[ci] = GasMixture(species: initialSpecies, moles: nStd[ci] * initialFill) }
+        }
+        mixtures = mix
+        ramps = [[GasRamp]](repeating: [], count: regions.count)
+        chamberPressures = [Double](repeating: 0, count: regions.count)
+
+        if let links {
+            self.links = links
+        } else {
+            var inferred: [Link] = []
+            for (ti, throat) in regions.enumerated() where throat.isThroat {
+                let tset = Set(throat.vertexIDs)
+                let touching = chamberIndices.filter { ci in regions[ci].vertexIDs.contains { tset.contains($0) } }
+                if touching.count >= 2 {
+                    let a = touching[0], b = touching[1]
+                    let vRef = min(regions[a].standardVolume, regions[b].standardVolume)
+                    let nQuarter = 0.25 * PhysicsConstants.standardAtmosphere * vRef / rt
+                    inferred.append(Link(chamberA: a, chamberB: b, throat: ti, baseConductance: conductanceScale * nQuarter / 500.0))
+                }
+            }
+            self.links = inferred
+        }
+        syncRegions()
+    }
+
+    // MARK: - 记账同步
+
+    /// 把物种向量同步到区域（总摩尔数、混合摩尔质量、液体体积）。
+    public func syncRegions() {
+        for (ri, region) in balloon.regions.enumerated() {
+            if region.isThroat {
+                region.moles = 0
+                continue
+            }
+            region.moles = mixtures[ri].totalMoles
+            region.meanMolarMass = mixtures[ri].meanMolarMass
+            region.liquidVolume = mixtures[ri].liquidVolume
+        }
+    }
+
+    /// 立即向某腔加入（或扣减，负值）气体，不经过斜坡（进气源、测试用）。
+    public func addMoles(_ n: Double, species: GasSpecies, chamber ci: Int) {
+        if n >= 0 { mixtures[ci].add(species: species, moles: n) } else { mixtures[ci].addProportionally(n) }
+        syncRegions()
+    }
+
+    /// 直接设置某腔内容物（初始化、测试用）。
+    public func setMixture(_ m: GasMixture, chamber ci: Int) {
+        mixtures[ci] = m
+        syncRegions()
+    }
+
+    // MARK: - 命令
+
+    /// 单次充气：`volume`为环境压强口径体积，按物种加入目标腔（平滑时长可为0）。
+    public func addPuff(volume: Double, species: GasSpecies, placement: GasPlacement, cursorChamber: Int?,
+                        env: GasEnvironment, smoothing: Double, allowOverInflation: Bool) {
+        if env.pressure <= 0 { return }
+        var n = env.pressure * volume / env.rt
+        if !allowOverInflation {
+            let room = standardMoles - (totalMoles + pendingMoles)
+            n = min(n, max(room, 0))
+            if n <= 0 { return }
+        }
+        distribute(deltaMoles: n, species: species, placement: placement, cursorChamber: cursorChamber, duration: smoothing)
+    }
+
+    /// 单次放气（负斜坡）。返回是否从气嘴向外放（带推力）。
+    public func removePuff(volume: Double, placement: DeflatePlacement, cursorChamber: Int?, env: GasEnvironment, smoothing: Double) {
+        if env.pressure <= 0 { return }
+        let n = env.pressure * volume / env.rt
+        let gp: GasPlacement
+        switch placement {
+        case .nozzleRemove, .nozzleVent: gp = .nozzle
+        case .cursor: gp = .cursor
+        case .uniform: gp = .uniform
+        }
+        distribute(deltaMoles: -n, species: nil, placement: gp, cursorChamber: cursorChamber, duration: smoothing,
+                   vented: placement == .nozzleVent)
+    }
+
+    /// 大幅气量变更（标准充气、完全充气、完全放气）：各腔按目标气量线性过渡（Q20）。
+    public func rampTotal(to target: GasTarget, species: GasSpecies, duration: Double) {
+        for ci in chamberIndices {
+            let goal: Double
+            switch target {
+            case .standard: goal = standardMolesPerChamber[ci]
+            case .maximum: goal = maxMolesPerChamber[ci]
+            case .empty: goal = 0
+            }
+            let current = mixtures[ci].totalMoles + pendingMoles(chamber: ci)
+            let delta = goal - current
+            if abs(delta) < 1e-12 { continue }
+            ramps[ci].append(GasRamp(deltaMoles: delta, species: delta > 0 ? species : nil, deltaLiquid: 0,
+                                     duration: max(duration, 0), elapsed: 0))
+        }
+        // 完全放气时液体也按同一过渡排空
+        if target == .empty {
+            for ci in chamberIndices where mixtures[ci].liquidVolume > 0 {
+                ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: -mixtures[ci].liquidVolume,
+                                         duration: max(duration, 0), elapsed: 0))
+            }
+        }
+    }
+
+    public enum GasTarget: Equatable, Sendable {
+        case standard
+        case maximum
+        case empty
+    }
+
+    /// 更换气体（Q8等体积）：立即替换物种向量；体积变化由随后的A_eq自然过渡（大幅变化的顶点速度由世界层的过渡斜坡限制）。
+    public func replaceGas(with species: GasSpecies, env: GasEnvironment, tensionScale: Double) {
+        for ci in chamberIndices {
+            let region = balloon.regions[ci]
+            let aEq = region.equilibriumArea(perimeterNow: max(region.perimeter, 1e-9), areaNow: max(region.area, 1e-9),
+                                             env: env, law: law, tensionScale: tensionScale)
+            let gasVol = max(region.volume(area: aEq) - region.liquidVolume, 0)
+            mixtures[ci].replace(with: species, currentGasVolume: gasVol, env: env)
+            ramps[ci].removeAll()
+        }
+        syncRegions()
+    }
+
+    /// 尚未施加的斜坡总量（所有腔）。
+    public var pendingMoles: Double {
+        var s = 0.0
+        for ci in chamberIndices { s += pendingMoles(chamber: ci) }
+        return s
+    }
+
+    func pendingMoles(chamber ci: Int) -> Double {
+        ramps[ci].reduce(0.0) { acc, r in
+            r.duration <= 0 ? acc + r.deltaMoles : acc + r.deltaMoles * (1.0 - r.elapsed / r.duration)
+        }
+    }
+
+    private func distribute(deltaMoles n: Double, species: GasSpecies?, placement: GasPlacement, cursorChamber: Int?,
+                            duration: Double, vented: Bool = false) {
+        var shares: [(Int, Double)] = []
+        switch placement {
+        case .nozzle:
+            shares = [(nozzleChamber, 1.0)]
+        case .cursor:
+            shares = [(cursorChamber ?? nozzleChamber, 1.0)]
+        case .uniform:
+            let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+            shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+        }
+        for (ci, f) in shares {
+            var r = GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0, duration: max(duration, 0), elapsed: 0)
+            if vented { r.species = .liquidWater }  // 借用字段标记「向外放气带推力」；见advanceRamps
+            ramps[ci].append(r)
+        }
+    }
+
+    // MARK: - 每子步更新
+
+    /// 每子步：斜坡 → 自动充气 → 漏气 → 过充恢复 → 喷射 → 腔间隐式流动 → 同步区域与喉道施加压差。
+    /// 喷射与带推力的扣减把反向推力加到气嘴顶点的`externalForces`。
+    public func update(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool) {
+        let rt = env.rt
+        var ventedMoles = 0.0  // 本子步从气嘴带推力排出的摩尔数
+        // 1. 斜坡
+        for ci in chamberIndices {
+            if ramps[ci].isEmpty { continue }
+            for k in 0..<ramps[ci].count {
+                let f = ramps[ci][k].advance(dt)
+                let r = ramps[ci][k]
+                let dn = r.deltaMoles * f
+                if dn > 0 {
+                    mixtures[ci].add(species: r.species ?? .air, moles: dn)
+                } else if dn < 0 {
+                    let removed = -mixtures[ci].addProportionally(dn)
+                    if r.species == .liquidWater { ventedMoles += removed }
+                }
+                if r.deltaLiquid != 0 {
+                    mixtures[ci].liquidVolume = max(mixtures[ci].liquidVolume + r.deltaLiquid * f, 0)
+                }
+            }
+            ramps[ci].removeAll { $0.isFinished }
+        }
+        // 2. 自动充气：到标准即停
+        if autoInflateEnabled && env.pressure > 0 {
+            let total = totalMoles
+            if total < standardMoles {
+                let rate = env.pressure * settings.autoInflateRate / rt
+                let dn = min(rate * dt, standardMoles - total)
+                let species = settings.ambientMedium.isLiquid ? GasSpecies.air : GasSpecies.air
+                _ = species
+                if settings.autoInflatePlacement == .uniform {
+                    let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+                    for ci in chamberIndices {
+                        mixtures[ci].add(species: autoInflateSpecies, moles: dn * balloon.regions[ci].standardVolume / max(vTotal, 1e-12))
+                    }
+                } else {
+                    mixtures[nozzleChamber].add(species: autoInflateSpecies, moles: dn)
+                }
+            } else {
+                autoInflateEnabled = false
+            }
+        }
+        // 3. 漏气（按体积比例；气嘴漏气带推力）
+        if settings.skinLeakEnabled && env.pressure > 0 {
+            let rate = env.pressure * settings.skinLeakRate / rt
+            let vols = chamberIndices.map { balloon.regions[$0].volume() }
+            let vSum = vols.reduce(0.0, +)
+            if vSum > 0 {
+                for (k, ci) in chamberIndices.enumerated() {
+                    mixtures[ci].addProportionally(-rate * dt * vols[k] / vSum)
+                }
+            }
+        }
+        if settings.nozzleLeakEnabled && env.pressure > 0 {
+            let rate = env.pressure * settings.nozzleLeakRate / rt
+            ventedMoles += -mixtures[nozzleChamber].addProportionally(-rate * dt)
+        }
+        // 4. 过充恢复
+        if settings.overInflationRecoverySlider > 0 {
+            let total = totalMoles
+            if total > standardMoles {
+                let r = settings.overInflationRecoverySlider / 100.0 * (maxMoles - standardMoles) / 0.2
+                let dn = min(r * dt, total - standardMoles)
+                if settings.overInflationRecoveryLocation == .nozzle {
+                    ventedMoles += -mixtures[nozzleChamber].addProportionally(-dn)
+                } else {
+                    for ci in chamberIndices {
+                        let n = mixtures[ci].totalMoles
+                        if n > 0 { mixtures[ci].addProportionally(-dn * n / total) }
+                    }
+                }
+            }
+        }
+        syncRegions()
+        // 5. 腔平衡压差
+        for ci in chamberIndices {
+            let region = balloon.regions[ci]
+            chamberPressures[ci] = region.equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+        }
+        // 6. 喷射（气嘴打开且所连腔有正压差）
+        jet = .inactive
+        if let nz = balloon.nozzle {
+            let ci = nz.chamberIndex
+            let dp = chamberPressures[ci]
+            let mix = mixtures[ci]
+            let pAbs = env.pressure + dp
+            let lipMid = (balloon.positions[nz.lipA] + balloon.positions[nz.lipB]) * 0.5
+            let knotMid = (balloon.positions[nz.knotA] + balloon.positions[nz.knotB]) * 0.5
+            let axis = (lipMid - knotMid).normalized(or: Vector2(x: 0, y: -1))
+            let lipWidth = balloon.positions[nz.lipA].distance(to: balloon.positions[nz.lipB])
+            let nozzleDepth = balloon.regions[nz.regionIndex].depth()
+            let orificeArea = Double.pi * lipWidth * nozzleDepth / 4.0
+            let orificeDiameter = (4.0 * orificeArea / Double.pi).squareRoot()
+            if nozzleOpen && dp > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
+                let rhoIn: Double
+                if mix.totalMoles > 0 {
+                    rhoIn = pAbs * mix.meanMolarMass / rt
+                } else {
+                    rhoIn = PhysicsConstants.waterDensity
+                }
+                let vJet = (2.0 * dp / rhoIn).squareRoot()
+                let q = orificeDischargeCoefficient * orificeArea * vJet
+                var thrust = rhoIn * q * vJet
+                if mix.totalMoles > 0 {
+                    let dn = min(q * pAbs / rt * dt, mix.totalMoles)
+                    mixtures[ci].addProportionally(-dn)
+                    thrust = dn / dt * mix.meanMolarMass * vJet
+                } else {
+                    let dv = min(q * dt, mix.liquidVolume)
+                    mixtures[ci].liquidVolume -= dv
+                    thrust = dv / dt * PhysicsConstants.waterDensity * vJet
+                }
+                jet = JetState(isActive: true, speed: vJet, flowRate: q, orificeDiameter: orificeDiameter, origin: lipMid, axis: axis)
+                applyThrust(-thrust, axis: axis, nozzle: nz)
+            }
+            if ventedMoles > 0 && dp > 0 {
+                // 带推力的扣减：F = ṅ·M·v_jet
+                let rhoIn = pAbs * mix.meanMolarMass / rt
+                let vJet = rhoIn > 0 ? (2.0 * dp / rhoIn).squareRoot() : 0
+                applyThrust(-(ventedMoles / dt) * mix.meanMolarMass * vJet, axis: axis, nozzle: nz)
+            }
+            syncRegions()
+        }
+        // 7. 腔间隐式流动
+        if !links.isEmpty { solveFlow(dt: dt, env: env, tensionScale: tensionScale) }
+        syncRegions()
+        // 8. 喉道施加压差 = 相邻腔平衡压差平均
+        for ci in chamberIndices {
+            chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+        }
+        for (ti, throat) in balloon.regions.enumerated() where throat.isThroat {
+            var sum = 0.0
+            var count = 0
+            for link in links where link.throat == ti {
+                sum += chamberPressures[link.chamberA] + chamberPressures[link.chamberB]
+                count += 2
+            }
+            if count == 0 {
+                // 气嘴区等末端喉道：承受所连腔的压差
+                if let nz = balloon.nozzle, nz.regionIndex == ti {
+                    throat.imposedPressure = max(chamberPressures[nz.chamberIndex], 0)
+                } else {
+                    let tset = Set(throat.vertexIDs)
+                    let touching = chamberIndices.filter { balloon.regions[$0].vertexIDs.contains { tset.contains($0) } }
+                    if !touching.isEmpty {
+                        throat.imposedPressure = max(touching.reduce(0.0) { $0 + chamberPressures[$1] } / Double(touching.count), 0)
+                    }
+                }
+            } else {
+                throat.imposedPressure = max(sum / Double(count), 0)
+            }
+        }
+    }
+
+    /// 自动充气的物种：用世界设定的「下一次充气气体」，由调用方设置。
+    public var autoInflateSpecies: GasSpecies = .air
+
+    /// 喷射反向推力按质量比例分摊到整只气球（等效于作用在气嘴、方向沿气嘴轴的体力）。
+    /// 设计5.2写「施于气嘴顶点」，但4个气嘴顶点总质量约1 g，0.3 N的推力会让它们每子步获得米每秒级速度增量并被甩进主体；
+    /// 推力方向经过气球中心附近，力矩本就很小，按质量分摊后加速度均匀且稳定。
+    private func applyThrust(_ magnitude: Double, axis: Vector2, nozzle nz: NozzleDescriptor) {
+        let total = balloon.totalMass
+        if total <= 0 { return }
+        for i in 0..<balloon.vertexCount {
+            balloon.externalForces[i] += axis * (magnitude * balloon.masses[i] / total)
+        }
+    }
+
+    /// K×K线性化隐式流动（算法设计5.2，开发指引3.2第8条）：(I + dt·L·S)δn = -dt·L·Δp，L为导通率拉普拉斯。
+    func solveFlow(dt: Double, env: GasEnvironment, tensionScale: Double) {
+        let k = chamberIndices.count
+        if k < 2 { return }
+        var index = [Int: Int]()
+        for (i, ci) in chamberIndices.enumerated() { index[ci] = i }
+        var dp = [Double](repeating: 0, count: k)
+        var sens = [Double](repeating: 0, count: k)
+        for (i, ci) in chamberIndices.enumerated() {
+            let region = balloon.regions[ci]
+            let n = region.moles
+            dp[i] = region.equilibriumPressure(moles: n, env: env, law: law, tensionScale: tensionScale)
+            let eps = max(1e-3 * n, 1e-7)
+            sens[i] = (region.equilibriumPressure(moles: n + eps, env: env, law: law, tensionScale: tensionScale) - dp[i]) / eps
+            sens[i] = max(sens[i], 0)
+        }
+        // 导通率（含w³）
+        var cond = [Double](repeating: 0, count: links.count)
+        for (li, link) in links.enumerated() {
+            var c = link.baseConductance
+            if throatWidthDependence, let ti = link.throat {
+                let throat = balloon.regions[ti]
+                let ratio = max(throat.area, 1e-12) / max(throat.standardArea, 1e-12)
+                c *= min(max(pow(ratio, 1.5), 0.01), 4.0)
+            }
+            cond[li] = c
+        }
+        // 组装M与rhs
+        var m = [[Double]](repeating: [Double](repeating: 0, count: k), count: k)
+        var rhs = [Double](repeating: 0, count: k)
+        for i in 0..<k { m[i][i] = 1.0 }
+        for (li, link) in links.enumerated() {
+            let a = index[link.chamberA]!, b = index[link.chamberB]!
+            let c = cond[li] * dt
+            m[a][a] += c * sens[a]; m[a][b] -= c * sens[b]
+            m[b][b] += c * sens[b]; m[b][a] -= c * sens[a]
+            rhs[a] -= c * (dp[a] - dp[b])
+            rhs[b] -= c * (dp[b] - dp[a])
+        }
+        guard var delta = GasNetwork.solveLinear(m, rhs) else { return }
+        // 保护：任一腔不能扣掉超过95%的气量，整体等比例缩小
+        var scale = 1.0
+        for (i, ci) in chamberIndices.enumerated() where delta[i] < 0 {
+            let n = balloon.regions[ci].moles
+            if n <= 0 { scale = 0; break }
+            scale = min(scale, 0.95 * n / -delta[i])
+        }
+        if scale < 1.0 { for i in 0..<k { delta[i] *= scale } }
+        // 按连接转移物种：f_ab = c·[(Δp_a + S_a δn_a) - (Δp_b + S_b δn_b)]
+        for (li, link) in links.enumerated() {
+            let a = index[link.chamberA]!, b = index[link.chamberB]!
+            let c = cond[li] * dt
+            var f = c * ((dp[a] + sens[a] * delta[a]) - (dp[b] + sens[b] * delta[b])) * scale
+            if f > 0 {
+                f = min(f, mixtures[link.chamberA].totalMoles)
+                let taken = mixtures[link.chamberA].take(f)
+                mixtures[link.chamberB].merge(taken)
+            } else if f < 0 {
+                let amount = min(-f, mixtures[link.chamberB].totalMoles)
+                let taken = mixtures[link.chamberB].take(amount)
+                mixtures[link.chamberA].merge(taken)
+            }
+        }
+    }
+
+    /// 部分主元高斯消元。
+    static func solveLinear(_ a: [[Double]], _ b: [Double]) -> [Double]? {
+        let n = b.count
+        var m = a
+        var r = b
+        for col in 0..<n {
+            var pivot = col
+            for row in (col + 1)..<n where abs(m[row][col]) > abs(m[pivot][col]) { pivot = row }
+            if abs(m[pivot][col]) < 1e-300 { return nil }
+            if pivot != col {
+                m.swapAt(pivot, col)
+                r.swapAt(pivot, col)
+            }
+            for row in (col + 1)..<n {
+                let f = m[row][col] / m[col][col]
+                if f == 0 { continue }
+                for c in col..<n { m[row][c] -= f * m[col][c] }
+                r[row] -= f * r[col]
+            }
+        }
+        var x = [Double](repeating: 0, count: n)
+        for i in stride(from: n - 1, through: 0, by: -1) {
+            var s = r[i]
+            for c in (i + 1)..<n { s -= m[i][c] * x[c] }
+            x[i] = s / m[i][i]
+        }
+        return x
+    }
+}
+
 // ===== Sources/BalloonCore/Geometry.swift =====
 
-public struct Vector2: Equatable, Sendable {
+public struct Vector2: Equatable, Hashable, Codable, Sendable {
     public var x: Double
     public var y: Double
 
@@ -223,7 +1547,7 @@ public struct Vector2: Equatable, Sendable {
     }
 }
 
-public struct BoardRect: Equatable, Sendable {
+public struct BoardRect: Equatable, Hashable, Codable, Sendable {
     public var x: Double
     public var y: Double
     public var width: Double
@@ -313,6 +1637,25 @@ public enum PolygonMath {
             a += p.x * q.y - q.x * p.y
         }
         return 0.5 * a
+    }
+
+    /// 多边形在高度坐标`level`以下的面积（Sutherland-Hodgman单半平面裁剪后鞋带公式）。`heights`为各顶点的高度坐标。
+    public static func areaBelow(_ points: [Vector2], heights: [Double], level: Double) -> Double {
+        let n = points.count
+        if n < 3 { return 0 }
+        var clipped: [Vector2] = []
+        clipped.reserveCapacity(n + 4)
+        for i in 0..<n {
+            let j = (i + 1) % n
+            let hi = heights[i], hj = heights[j]
+            let insideI = hi <= level, insideJ = hj <= level
+            if insideI { clipped.append(points[i]) }
+            if insideI != insideJ {
+                let t = (level - hi) / (hj - hi)
+                clipped.append(points[i] + (points[j] - points[i]) * t)
+            }
+        }
+        return abs(signedArea(clipped))
     }
 
     /// 点到线段最近点。
@@ -495,6 +1838,340 @@ public enum SoftnessMapping {
     }
 }
 
+// ===== Sources/BalloonCore/LegacyPhysicsWorld.swift =====
+
+/// Spike A的刚体气球状态（屏幕点单位），仅供`LegacyPhysicsWorld`与原型App使用。
+public struct BalloonState: Equatable, Sendable {
+    public var center: Vector2
+    public var velocity: Vector2
+    public var radius: Double
+    public var squeeze: Double
+    public var isBehindWindows: Bool
+    public var blockerIDs: Set<Int>
+
+    public init(
+        center: Vector2,
+        velocity: Vector2,
+        radius: Double = 58,
+        squeeze: Double = 0,
+        isBehindWindows: Bool = false,
+        blockerIDs: Set<Int> = []
+    ) {
+        self.center = center
+        self.velocity = velocity
+        self.radius = radius
+        self.squeeze = squeeze
+        self.isBehindWindows = isBehindWindows
+        self.blockerIDs = blockerIDs
+    }
+}
+
+/// Spike A的圆形刚体气球世界（屏幕点单位）。P1.6起改名为`LegacyPhysicsWorld`，保留为L4最低档与回归基准；
+/// 软体世界见`PhysicsWorld.swift`。
+public final class LegacyPhysicsWorld {
+    public var bounds: BoardRect
+    public private(set) var balloon: BalloonState
+
+    private var compressionDuration: Double = 0
+    private var compressionBlockerIDs: Set<Int> = []
+    private let retreatDelay: Double = 0.16
+
+    public init(bounds: BoardRect, balloon: BalloonState) {
+        self.bounds = bounds
+        self.balloon = balloon
+    }
+
+    public func reset(center: Vector2? = nil) {
+        let fallback = Vector2(x: bounds.center.x, y: bounds.center.y + bounds.height * 0.15)
+        balloon = BalloonState(
+            center: center ?? fallback,
+            velocity: Vector2(x: 145, y: 95),
+            radius: balloon.radius
+        )
+        compressionDuration = 0
+        compressionBlockerIDs.removeAll()
+    }
+
+    public func step(deltaTime rawDeltaTime: Double, obstacles: [WindowObstacle]) {
+        let dt = rawDeltaTime.clamped(to: 1.0 / 240.0 ... 1.0 / 30.0)
+        balloon.squeeze *= pow(0.08, dt)
+
+        if balloon.isBehindWindows {
+            updateRetreatState(obstacles: obstacles)
+        }
+
+        balloon.velocity.y += 7 * dt
+        balloon.velocity = balloon.velocity * pow(0.985, dt)
+        balloon.center = balloon.center + balloon.velocity * dt
+        resolveBoardEdges()
+
+        guard !balloon.isBehindWindows else { return }
+
+        var contacts: [(obstacle: WindowObstacle, normal: Vector2, penetration: Double, isSwept: Bool)] = []
+        for obstacle in obstacles {
+            if let contact = circleContact(with: obstacle.frame) {
+                contacts.append((obstacle, contact.normal, contact.penetration, false))
+            } else if let normal = sweptContactNormal(for: obstacle) {
+                contacts.append((obstacle, normal, 0.5, true))
+            }
+        }
+
+        let physicalContacts = contacts.filter { !$0.isSwept }
+        let opposedContacts = physicalContacts.contains { first in
+            physicalContacts.contains { second in
+                first.obstacle.id != second.obstacle.id && first.normal.dot(second.normal) < -0.55
+            }
+        }
+        let severeContact = physicalContacts.contains { $0.penetration > balloon.radius * 0.58 }
+        let isCompressed = opposedContacts || severeContact
+
+        if isCompressed {
+            compressionDuration += dt
+            compressionBlockerIDs.formUnion(physicalContacts.map(\.obstacle.id))
+        } else {
+            compressionDuration = max(0, compressionDuration - dt * 2)
+            if compressionDuration == 0 {
+                compressionBlockerIDs.removeAll()
+            }
+        }
+
+        if compressionDuration >= retreatDelay, !compressionBlockerIDs.isEmpty {
+            balloon.isBehindWindows = true
+            balloon.blockerIDs = compressionBlockerIDs
+            balloon.squeeze = max(balloon.squeeze, 0.9)
+            balloon.velocity = balloon.velocity * 0.55
+            compressionDuration = 0
+            compressionBlockerIDs.removeAll()
+            return
+        }
+
+        for contact in contacts.sorted(by: { $0.penetration > $1.penetration }) {
+            resolve(contact: (
+                obstacle: contact.obstacle,
+                normal: contact.normal,
+                penetration: contact.penetration
+            ))
+        }
+    }
+
+    private func resolveBoardEdges() {
+        let radius = balloon.radius
+        let restitution = 0.82
+
+        if balloon.center.x - radius < bounds.minX {
+            balloon.center.x = bounds.minX + radius
+            balloon.velocity.x = abs(balloon.velocity.x) * restitution
+            balloon.squeeze = max(balloon.squeeze, 0.24)
+        } else if balloon.center.x + radius > bounds.maxX {
+            balloon.center.x = bounds.maxX - radius
+            balloon.velocity.x = -abs(balloon.velocity.x) * restitution
+            balloon.squeeze = max(balloon.squeeze, 0.24)
+        }
+
+        if balloon.center.y - radius < bounds.minY {
+            balloon.center.y = bounds.minY + radius
+            balloon.velocity.y = abs(balloon.velocity.y) * restitution
+            balloon.squeeze = max(balloon.squeeze, 0.24)
+        } else if balloon.center.y + radius > bounds.maxY {
+            balloon.center.y = bounds.maxY - radius
+            balloon.velocity.y = -abs(balloon.velocity.y) * restitution
+            balloon.squeeze = max(balloon.squeeze, 0.24)
+        }
+    }
+
+    private func circleContact(with rect: BoardRect) -> (normal: Vector2, penetration: Double)? {
+        let nearest = Vector2(
+            x: balloon.center.x.clamped(to: rect.minX ... rect.maxX),
+            y: balloon.center.y.clamped(to: rect.minY ... rect.maxY)
+        )
+        let offset = balloon.center - nearest
+        let distance = offset.length
+
+        if distance > 0.000_001 {
+            let penetration = balloon.radius - distance
+            guard penetration > 0 else { return nil }
+            return (offset / distance, penetration)
+        }
+
+        guard rect.contains(balloon.center) else { return nil }
+        let candidates: [(Vector2, Double)] = [
+            (Vector2(x: -1, y: 0), balloon.center.x - rect.minX),
+            (Vector2(x: 1, y: 0), rect.maxX - balloon.center.x),
+            (Vector2(x: 0, y: -1), balloon.center.y - rect.minY),
+            (Vector2(x: 0, y: 1), rect.maxY - balloon.center.y)
+        ]
+        let nearestEdge = candidates.min(by: { $0.1 < $1.1 })!
+        return (nearestEdge.0, balloon.radius + nearestEdge.1)
+    }
+
+    private func sweptContactNormal(for obstacle: WindowObstacle) -> Vector2? {
+        guard let previousFrame = obstacle.previousFrame else { return nil }
+        let movement = obstacle.frame.center - previousFrame.center
+        guard movement.length > 0.5 else { return nil }
+
+        let relativeEnd = balloon.center - movement
+        return segmentEntryNormal(
+            from: balloon.center,
+            to: relativeEnd,
+            through: previousFrame.expanded(by: balloon.radius)
+        )
+    }
+
+    private func segmentEntryNormal(from start: Vector2, to end: Vector2, through rect: BoardRect) -> Vector2? {
+        let direction = end - start
+        var entryTime = 0.0
+        var exitTime = 1.0
+        var entryNormal = Vector2.zero
+
+        let axes: [(start: Double, delta: Double, minimum: Double, maximum: Double, lowNormal: Vector2, highNormal: Vector2)] = [
+            (start.x, direction.x, rect.minX, rect.maxX, Vector2(x: -1, y: 0), Vector2(x: 1, y: 0)),
+            (start.y, direction.y, rect.minY, rect.maxY, Vector2(x: 0, y: -1), Vector2(x: 0, y: 1))
+        ]
+
+        for axis in axes {
+            if abs(axis.delta) < 0.000_001 {
+                guard axis.start >= axis.minimum && axis.start <= axis.maximum else { return nil }
+                continue
+            }
+
+            let lowTime = (axis.minimum - axis.start) / axis.delta
+            let highTime = (axis.maximum - axis.start) / axis.delta
+            let axisEntry: Double
+            let axisExit: Double
+            let normal: Vector2
+            if lowTime < highTime {
+                axisEntry = lowTime
+                axisExit = highTime
+                normal = axis.lowNormal
+            } else {
+                axisEntry = highTime
+                axisExit = lowTime
+                normal = axis.highNormal
+            }
+
+            if axisEntry > entryTime {
+                entryTime = axisEntry
+                entryNormal = normal
+            }
+            exitTime = min(exitTime, axisExit)
+            guard entryTime <= exitTime else { return nil }
+        }
+
+        guard entryTime >= 0, entryTime <= 1, entryNormal != .zero else { return nil }
+        return entryNormal
+    }
+
+    private func resolve(contact: (obstacle: WindowObstacle, normal: Vector2, penetration: Double)) {
+        balloon.center = balloon.center + contact.normal * (contact.penetration + 0.5)
+        let relativeVelocity = balloon.velocity - contact.obstacle.velocity
+        let closingSpeed = relativeVelocity.dot(contact.normal)
+        if closingSpeed < 0 {
+            balloon.velocity = balloon.velocity - contact.normal * (1.72 * closingSpeed)
+            balloon.velocity = balloon.velocity + contact.obstacle.velocity * 0.18
+        }
+        balloon.squeeze = max(balloon.squeeze, (contact.penetration / balloon.radius).clamped(to: 0 ... 1))
+    }
+
+    private func updateRetreatState(obstacles: [WindowObstacle]) {
+        let blockers = obstacles.filter { balloon.blockerIDs.contains($0.id) }
+        let stillBlocked = blockers.contains { obstacle in
+            obstacle.frame.expanded(by: balloon.radius + 18).contains(balloon.center)
+        }
+
+        if blockers.isEmpty || !stillBlocked {
+            balloon.isBehindWindows = false
+            balloon.blockerIDs.removeAll()
+            balloon.velocity = balloon.velocity + Vector2(x: 35, y: 25)
+        }
+    }
+}
+
+// ===== Sources/BalloonCore/Obstacles.swift =====
+
+/// 气球所在层级。Q19已确认：只有同一层级的气球互碰，不同层级不互碰；只有`.normal`层与窗口发生接触。
+public enum BalloonLayer: String, Codable, Sendable, CaseIterable {
+    /// 窗口后方（桌面层）。
+    case behind
+    /// 普通窗口层。
+    case normal
+    /// 所有窗口前方（最前层）。
+    case front
+}
+
+/// 窗口障碍物。Spike A时期以屏幕点为单位喂给`LegacyPhysicsWorld`；软体世界要求`WindowTracker`换算成米（世界坐标）后传入。
+public struct WindowObstacle: Equatable, Sendable {
+    public var id: Int
+    public var frame: BoardRect
+    /// 上一次采样的矩形，用于采样间扫掠检测。
+    public var previousFrame: BoardRect?
+    /// 由相邻两次矩形差分得到的速度。
+    public var velocity: Vector2
+    /// 该窗口阻挡的气球层级（普通应用窗口阻挡`.normal`层）。
+    public var layer: BalloonLayer
+    /// 圆角半径（与`frame`同单位；约10 pt折算到世界尺度）。
+    public var cornerRadius: Double
+
+    public init(
+        id: Int,
+        frame: BoardRect,
+        previousFrame: BoardRect? = nil,
+        velocity: Vector2 = .zero,
+        layer: BalloonLayer = .normal,
+        cornerRadius: Double = 0
+    ) {
+        self.id = id
+        self.frame = frame
+        self.previousFrame = previousFrame
+        self.velocity = velocity
+        self.layer = layer
+        self.cornerRadius = cornerRadius
+    }
+
+    /// 圆角矩形符号距离场。
+    public var sdf: RoundedRectSDF { RoundedRectSDF(rect: frame, cornerRadius: cornerRadius) }
+}
+
+/// 一块显示器的允许区域（米，世界坐标）。多显示器五种模式的区域计算属`DisplayManager`，世界只消费结果。
+public struct DisplayRegion: Equatable, Sendable {
+    public var id: Int
+    public var frame: BoardRect
+
+    public init(id: Int, frame: BoardRect) {
+        self.id = id
+        self.frame = frame
+    }
+}
+
+/// 障碍物快照：由`WindowTracker`按设置过滤后提供，世界每个tick消费一份。全部单位为米。
+public struct ObstacleSnapshot: Equatable, Sendable {
+    /// 采样时间戳，秒（任意单调时钟）。
+    public var timestamp: Double
+    /// 允许区域列表。
+    public var displays: [DisplayRegion]
+    /// 窗口障碍物列表。
+    public var windows: [WindowObstacle]
+
+    public init(timestamp: Double = 0, displays: [DisplayRegion] = [], windows: [WindowObstacle] = []) {
+        self.timestamp = timestamp
+        self.displays = displays
+        self.windows = windows
+    }
+
+    public static let empty = ObstacleSnapshot()
+
+    /// 全部允许区域的外接矩形；没有显示器时为nil。
+    public var allowedBounds: BoardRect? {
+        guard let first = displays.first else { return nil }
+        var minX = first.frame.minX, maxX = first.frame.maxX
+        var minY = first.frame.minY, maxY = first.frame.maxY
+        for d in displays.dropFirst() {
+            minX = min(minX, d.frame.minX); maxX = max(maxX, d.frame.maxX)
+            minY = min(minY, d.frame.minY); maxY = max(maxY, d.frame.maxY)
+        }
+        return BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+}
+
 // ===== Sources/BalloonCore/PhysicsConstants.swift =====
 
 /// 物理常数与项目约定值。全部SI单位。来源见`data/physics/physics-data-sources.md`。
@@ -551,6 +2228,1121 @@ public enum GasSpecies: String, CaseIterable, Codable, Sendable {
     public func environmentDensity(pressure: Double, temperature: Double) -> Double {
         if isLiquid { return PhysicsConstants.waterDensity }
         return pressure * molarMass / (PhysicsConstants.gasConstant * temperature)
+    }
+}
+
+// ===== Sources/BalloonCore/PhysicsSettings.swift =====
+
+/// 多显示器行为（需求4.1.4，五种模式）。区域计算属App层`DisplayManager`，世界只按模式决定边界约束的施加方式。
+public enum BoundaryMode: String, Codable, Sendable, CaseIterable {
+    /// 硬边界：允许区域边缘为硬墙。
+    case hard
+    /// 软边界：同硬边界，但被拖动中的气球不受边界约束。
+    case soft
+    /// 连接：允许区域为多矩形并集。
+    case connected
+    /// 广域：外接矩形为区域，屏外顶点受横向吸引力。
+    case wideArea
+    /// 选定显示器：等同硬边界，区域由App层给出。
+    case selectedDisplays
+}
+
+/// 充气位置。
+public enum GasPlacement: String, Codable, Sendable, CaseIterable {
+    case nozzle
+    case cursor
+    case uniform
+}
+
+/// 放气位置（需求：气嘴凭空移除、气嘴向外放气带推力、鼠标位置、均匀）。
+public enum DeflatePlacement: String, Codable, Sendable, CaseIterable {
+    case nozzleRemove
+    case nozzleVent
+    case cursor
+    case uniform
+}
+
+/// 过充恢复的扣减位置。
+public enum RecoveryLocation: String, Codable, Sendable, CaseIterable {
+    case skin
+    case nozzle
+}
+
+/// 物理层设置：与技术架构第5节映射表一一对应的值类型，全部SI单位。由`SettingsStore`换算后整包传入`PhysicsWorld.step`，
+/// 与上次不同时，环境类字段（气压、重力、柔软程度、介质密度）按「大幅变更过渡时长」线性过渡（Q20、Q21）。
+public struct PhysicsSettings: Equatable, Codable, Sendable {
+    // MARK: 环境（变更时过渡）
+    /// 环境气压p_env，Pa，≥0。
+    public var ambientPressure: Double = PhysicsConstants.standardAtmosphere
+    /// 环境介质。
+    public var ambientMedium: GasSpecies = .air
+    /// 重力加速度大小（带符号），m/s²；负值翻转上下。
+    public var gravity: Double = PhysicsConstants.standardGravity
+    /// 全局气球柔软程度s_soft∈[0,100]；0为刚体模式，100为零张力模式。
+    public var softness: Double = 50
+
+    // MARK: 时间
+    /// 时间速度倍率，0等同暂停，最大10。
+    public var timeScale: Double = 1.0
+
+    // MARK: 过渡
+    /// 大幅变更过渡时长，s，默认与最低0.5。
+    public var majorChangeTransitionDuration: Double = 0.5
+    /// 单次充气平滑时长，s，默认0.1，可为0。
+    public var singlePuffSmoothingDuration: Double = 0.1
+
+    // MARK: 气量
+    /// 启用过充。关闭时一切超过标准状态的充气动作被忽略。
+    public var allowOverInflation: Bool = true
+    /// 过充恢复速率滑块[0,100]；0不恢复，100为0.2 s从极限回到标准。需求未给默认值，见口径清单Q37。
+    public var overInflationRecoverySlider: Double = 0
+    /// 过充恢复位置。
+    public var overInflationRecoveryLocation: RecoveryLocation = .skin
+    /// 单次充气量，m³（环境压强口径的体积）。
+    public var singleInflateVolume: Double = 771.12e-6
+    /// 单次放气量，m³。
+    public var singleDeflateVolume: Double = 771.12e-6
+    /// 充气位置。
+    public var inflatePlacement: GasPlacement = .nozzle
+    /// 放气位置。
+    public var deflatePlacement: DeflatePlacement = .nozzleRemove
+    /// 球皮自然漏气开关与速率，m³/s。
+    public var skinLeakEnabled: Bool = false
+    public var skinLeakRate: Double = 4.28e-6
+    /// 气嘴自然漏气开关与速率，m³/s（带推力）。
+    public var nozzleLeakEnabled: Bool = false
+    public var nozzleLeakRate: Double = 4.28e-6
+    /// 自动充气位置（只用`.uniform`与`.nozzle`）。
+    public var autoInflatePlacement: GasPlacement = .nozzle
+    /// 自动充气速率，m³/s。
+    public var autoInflateRate: Double = 514.08e-6
+    /// 「气体流动阻力」全局调参量：腔间导通率缩放，1.0对应500 Pa压差下1 s流过四分之一个标准腔气量。
+    public var gasFlowConductanceScale: Double = 1.0
+
+    // MARK: 退避
+    /// 最大挤压量滑块[0,100]；100永不退避。需求未给默认值，见Q37。
+    public var maxSqueezeSlider: Double = 50
+    /// 向窗口后方退避：开关与概率[0,100]。需求未给默认值，见Q37。
+    public var retreatBehindEnabled: Bool = true
+    public var retreatBehindProbability: Double = 100
+    /// 向窗口前方退避：开关与概率[0,100]。两者都启用时前方 = 100 - 后方（C3）。
+    public var retreatFrontEnabled: Bool = false
+    public var retreatFrontProbability: Double = 0
+
+    // MARK: 数量与边界
+    /// 最大气球数量，1到200。
+    public var maxBalloonCount: Int = 20
+    /// 多显示器行为。
+    public var boundaryMode: BoundaryMode = .hard
+
+    // MARK: 摩擦
+    /// 气球间摩擦滑块[0,100]，默认80（μ=1.0）。
+    public var balloonFrictionSlider: Double = 80
+    /// 窗口摩擦滑块[0,100]，默认60（μ=0.375）。
+    public var windowFrictionSlider: Double = 60
+
+    // MARK: 连接
+    /// 橡皮筋刚度，N/m（Q28：50 mm拉伸产生0.05 N）。
+    public var rubberBandStiffness: Double = 1.0
+
+    public init() {}
+
+    // MARK: 派生量
+
+    /// 气球间摩擦系数μ。
+    public var balloonFriction: Double { SoftnessMapping.frictionCoefficient(balloonFrictionSlider) }
+    /// 窗口摩擦系数μ。
+    public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
+    /// 退避挤压门限q_th = 滑块/100；滑块100永不退避（返回无限大）。
+    public var squeezeThreshold: Double {
+        maxSqueezeSlider >= 100 ? Double.infinity : max(0.0, maxSqueezeSlider) / 100.0
+    }
+    /// 有效过渡时长（最低0.5 s）。
+    public var effectiveTransitionDuration: Double { max(0.5, majorChangeTransitionDuration) }
+    /// 有效时间倍率（裁剪到[0,10]）。
+    public var effectiveTimeScale: Double { min(max(timeScale, 0.0), 10.0) }
+    /// 后方退避概率[0,1]（两者都启用时前方 = 100 - 后方）。
+    public var behindRetreatChance: Double {
+        if !retreatBehindEnabled && !retreatFrontEnabled { return 0 }
+        if retreatBehindEnabled && !retreatFrontEnabled { return 1 }
+        if !retreatBehindEnabled && retreatFrontEnabled { return 0 }
+        return min(max(retreatBehindProbability, 0), 100) / 100.0
+    }
+    /// 是否有任一退避方向启用。
+    public var retreatEnabled: Bool { retreatBehindEnabled || retreatFrontEnabled }
+
+    /// 环境类字段是否需要过渡（与另一份设置相比）。
+    public func needsEnvironmentTransition(from other: PhysicsSettings) -> Bool {
+        ambientPressure != other.ambientPressure || gravity != other.gravity || softness != other.softness
+            || ambientMedium != other.ambientMedium
+    }
+}
+
+// ===== Sources/BalloonCore/PhysicsWorld.swift =====
+
+/// 一只气球在世界中的实例（世界内部状态）。
+final class BalloonInstance {
+    let id: BalloonID
+    var shape: BalloonShape
+    var color: BalloonColor
+    var layer: BalloonLayer = .normal
+    let body: SoftBalloon
+    let gas: GasNetwork
+    var retreat = RetreatStateMachine()
+    var isSelected = false
+    var isRemoving = false
+    /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
+    var autoUntieArmed = true
+    /// 本帧窗口与边界接触观测（按窗口去重）。
+    var frameContacts: [WindowContactObservation] = []
+    /// 本帧接触法向（逐顶点，渲染外投影用）。
+    var contactNormals: [Int: ContactNormalSnapshot] = [:]
+
+    init(id: BalloonID, shape: BalloonShape, color: BalloonColor, body: SoftBalloon, gas: GasNetwork) {
+        self.id = id
+        self.shape = shape
+        self.color = color
+        self.body = body
+        self.gas = gas
+    }
+}
+
+/// 软体气球世界（开发指引10.1契约）。除`step`外没有任何会改变世界状态的公开方法。
+///
+/// 每个tick：应用设置（环境类字段过渡）→ 处理命令 → 把Δ = 时间速度×真实经过秒数切成≤1/240 s的子步（上限32）→
+/// 每子步固定顺序：气体网络 → 外力与预测 → 接触（边界、窗口、气球间）→ 腔面积 → 逐边 → 形状匹配 → 附着 → 速度回算 →
+/// 帧末退避状态机与快照。所有随机来自注入的`RandomSource`。
+public final class PhysicsWorld {
+    public static let substepDuration: Double = 1.0 / 240.0
+    public static let maxSubsteps: Int = 32
+    /// P1程序化圆形：主体顶点数（含两个气嘴角点）与半径。
+    public static let roundBodyVertexCount = 60
+    public static let roundStandardRadius = PhysicsConstants.standardDiameter / 2.0
+    /// 气嘴区预拉伸比（算法设计5.9第6步取1.15）。
+    public static let nozzleLambdaStd = 1.15
+    /// 气嘴区形状匹配刚度倍率：结口比膜硬，避免落地或打结时被揉皱翻折。
+    public static let nozzleShapeStiffnessScale = 4.0
+    /// 面积约束单子步每顶点最大修正（世界用）。无限大 = 保持零柔度：超容量密排时腔面积必须赢过接触（互相嵌入而不是塌缩），
+    /// 曾试过5 mm限幅，60只以上密排在几十帧内塌缩到负面积。
+    public static let maxAreaCorrectionPerSubstep = Double.infinity
+    /// 喉道区目标面积单子步最大变化倍率（世界用）：越过压力峰值时「脖子鼓起」约0.2 s完成。
+    public static let throatTargetGrowthLimit = 1.05
+    /// 每tick最多出生的气球数：「新增N只」分多个tick出现，让接触约束有时间推开重叠。
+    public static let maxSpawnsPerTick = 2
+    /// 深度重叠判定：两球质心距离小于等效半径之和的该比例时，改用整体（刚体）分离，不做顶点对胶囊接触。
+    public static let deepOverlapRatio = 0.85
+    /// 深度重叠整体分离的单子步最大位移（每对），m，与每只气球每子步的总位移上限。
+    public static let deepOverlapStep = 0.002
+    public static let deepOverlapTotalStep = 0.004
+    /// L3自动降级（技术架构7.2）：某层气球标准面积之和超过允许区域面积的该比例时，该层气球间碰撞退化为整体分离（包围圆），
+    /// 因为顶点对胶囊接触与零柔度面积约束在无处可去时互相拉扯会撕开膜面；200只密排（5.7倍超容量）必然进入此档。
+    public static let l3FillFraction = 0.7
+
+    public private(set) var settings: PhysicsSettings
+    private var environment: EnvironmentTransition
+    private var rng: RandomSource
+    private let law = LatexLaw.calibrated
+    private var balloons: [BalloonInstance] = []
+    private var nextID: BalloonID = 1
+    private var tick = 0
+    private var simTime = 0.0
+    private var isPaused = false
+    private var nextGas: GasSpecies = .air
+    private var grab: PointAttachment?
+    private var drag: (id: BalloonID, anchor: SoftAnchor, target: Vector2)?
+    private var pins: [BalloonID: PointAttachment] = [:]
+    private var rubberBands: [RubberBand] = []
+    private var nextBandID = 1
+    private var sharedNodes: [SharedNozzleNode] = []
+    private var lastObstacles = ObstacleSnapshot.empty
+    /// 上一tick见过的窗口矩形：同一障碍物快照被连续两个tick消费（追踪30 Hz、物理60 Hz）时不重复做扫掠。
+    private var lastSeenWindowFrames: [Int: BoardRect] = [:]
+    private var contactSolver = ContactSolver()
+    private var lastStepDuration = 0.0
+    /// 待出生队列（形状、颜色）。
+    private var spawnQueue: [(BalloonShape, BalloonColor)] = []
+
+    public init(settings: PhysicsSettings, rng: RandomSource) {
+        self.settings = settings
+        self.environment = EnvironmentTransition(settings: settings)
+        self.rng = rng
+    }
+
+    /// 当前有效环境（过渡中的值）。
+    public var currentEnvironment: GasEnvironment { environment.environment }
+
+    // MARK: - step
+
+    public func step(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand]) -> WorldSnapshot {
+        let t0 = DispatchTime.now().uptimeNanoseconds
+        lastObstacles = obstacles
+        for c in commands { apply(c) }
+        var spawned = 0
+        while !spawnQueue.isEmpty && spawned < PhysicsWorld.maxSpawnsPerTick {
+            let (shape, color) = spawnQueue.removeFirst()
+            if balloons.count + 0 >= settings.maxBalloonCount { spawnQueue.removeAll(); break }
+            spawn(shape: shape, color: color)
+            spawned += 1
+        }
+        let scale = settings.effectiveTimeScale
+        let delta = max(realElapsed, 0) * scale
+        if !isPaused && delta > 0 {
+            var n = Int((delta / PhysicsWorld.substepDuration).rounded(.up))
+            n = max(1, min(n, PhysicsWorld.maxSubsteps))
+            let dt = delta / Double(n)
+            beginFrame(frameDt: delta)
+            for _ in 0..<n { substep(dt: dt) }
+            endFrame(frameDt: delta)
+            simTime += delta
+        }
+        tick += 1
+        lastStepDuration = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e9
+        return makeSnapshot()
+    }
+
+    // MARK: - 命令
+
+    private func apply(_ command: WorldCommand) {
+        switch command {
+        case let .addBalloon(shape, color, count):
+            for _ in 0..<max(count, 0) { spawnQueue.append((shape, color)) }
+        case let .removeBalloon(id):
+            if let b = instance(id) {
+                b.isRemoving = true
+                releaseAttachments(of: id)
+            }
+        case let .inflate(id, mode, cursor):
+            if let b = instance(id) { inflate(b, mode: mode, cursor: cursor) }
+        case let .setGas(id, species):
+            if let b = instance(id) {
+                b.gas.replaceGas(with: species, env: currentEnvironment, tensionScale: currentOptions().tensionScale)
+            }
+        case let .setNextGas(species):
+            nextGas = species
+        case let .autoInflate(id, on):
+            if let b = instance(id) {
+                b.gas.autoInflateEnabled = on
+                b.gas.autoInflateSpecies = nextGas.isLiquid ? .air : nextGas
+            }
+        case let .openNozzle(id):
+            instance(id)?.body.isTied = false
+        case let .tieNozzle(id):
+            instance(id)?.body.isTied = true
+        case let .grabBegin(id, point):
+            if let b = instance(id) {
+                grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+            }
+        case let .grabMove(point):
+            grab?.target = point
+        case .grabEnd:
+            grab = nil
+        case let .dragBegin(id, point):
+            if let b = instance(id) {
+                drag = (id, SoftAnchor.make(balloon: b.body, worldPoint: point), point)
+            }
+        case let .dragMove(point):
+            drag?.target = point
+        case .dragEnd:
+            drag = nil
+        case let .pin(id, point):
+            if let b = instance(id) {
+                pins[id] = PointAttachment(balloonID: id, kind: .pin, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+                b.layer = pinnedLayer()
+                b.retreat.reset()
+            }
+        case let .unpin(id):
+            if pins.removeValue(forKey: id) != nil, let b = instance(id) {
+                b.layer = .normal
+                b.retreat.reset()
+            }
+        case let .connect(idA, idB):
+            connectBalloons(idA, idB)
+        case let .connectToWindow(id, windowID, localPoint):
+            connectToWindow(id, windowID: windowID, localPoint: localPoint)
+        case let .bindForever(ids):
+            bindForever(ids)
+        case let .disconnect(id):
+            rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
+            for node in sharedNodes { node.remove(id) }
+            sharedNodes.removeAll { $0.members.count < 2 }
+        case let .setColor(id, color):
+            instance(id)?.color = color
+        case let .applySettings(newSettings):
+            updateSettings(newSettings)
+        case .pause:
+            isPaused = true
+        case .resume:
+            isPaused = false
+        case let .selectionChanged(ids):
+            let set = Set(ids)
+            for b in balloons { b.isSelected = set.contains(b.id) }
+        }
+    }
+
+    /// 设置整包更新（经`WorldCommand.applySettings`）：环境类字段变化触发过渡，其余立即生效。
+    private func updateSettings(_ newSettings: PhysicsSettings) {
+        if newSettings == settings { return }
+        let needsTransition = newSettings.needsEnvironmentTransition(from: settings)
+        settings = newSettings
+        if needsTransition { environment.retarget(settings: newSettings) }
+    }
+
+    private func instance(_ id: BalloonID) -> BalloonInstance? {
+        balloons.first { $0.id == id }
+    }
+
+    private func releaseAttachments(of id: BalloonID) {
+        if grab?.balloonID == id { grab = nil }
+        if drag?.id == id { drag = nil }
+        pins.removeValue(forKey: id)
+        rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
+        for node in sharedNodes { node.remove(id) }
+        sharedNodes.removeAll { $0.members.count < 2 }
+    }
+
+    /// 贴住后所在层级（Q36）：按退避概率设置抽签；两者都未启用时留在普通层。
+    private func pinnedLayer() -> BalloonLayer {
+        if !settings.retreatEnabled { return .normal }
+        return rng.nextUnitDouble() < settings.behindRetreatChance ? .behind : .front
+    }
+
+    // MARK: - 出生
+
+    private func spawn(shape: BalloonShape, color: BalloonColor) {
+        let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
+                                                     radius: PhysicsWorld.roundStandardRadius)
+        let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
+        let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
+        let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
+                          lambdaStd: BalloonCalibration.lambdaStd)
+        let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
+                            lambdaStd: PhysicsWorld.nozzleLambdaStd)
+        // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
+        // 主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（过充时可达4.6）的目标相差数倍，
+        // 对同一批顶点取平均会形成持续拉锯并在共享角点上抖动；两者只经两个角点与膜边耦合）
+        body.clusterIDs = geometry.bodyIDs
+        nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
+        nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
+        let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
+                                          lipA: geometry.lipA, lipB: geometry.lipB)
+        let soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+        let gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
+                             initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)
+        let env = currentEnvironment
+        let opts = currentOptions()
+        soft.rescaleToGas(env: env, options: opts)
+        let box = soft.boundingBox
+        let center = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
+        soft.translate(by: center - soft.centroid)
+        // 预热几个子步让面积约束与形状匹配收敛到与气量一致的形态（无速度）
+        for _ in 0..<4 {
+            gas.update(dt: PhysicsWorld.substepDuration, env: env, settings: settings, tensionScale: opts.tensionScale, nozzleOpen: false)
+            var quiet = opts
+            quiet.gravityEnabled = false
+            quiet.buoyancyEnabled = false
+            soft.substep(dt: PhysicsWorld.substepDuration, env: env, options: quiet)
+            soft.projectKnot()
+        }
+        soft.setUniformVelocity(.zero)
+        let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
+        nextID += 1
+        balloons.append(inst)
+    }
+
+    /// Q22：允许区域内随机选不与任何被追踪窗口相交的位置（标准包围盒），最多32次，找不到退回全区域随机。
+    /// 同时尽量避开已有普通层气球的包围盒（深度重叠出生会超出顶点对胶囊接触的解算范围）；避不开时只避窗口。
+    private func spawnPosition(halfWidth: Double, halfHeight: Double) -> Vector2 {
+        guard let bounds = lastObstacles.allowedBounds else { return .zero }
+        let minX = bounds.minX + halfWidth, maxX = max(bounds.maxX - halfWidth, minX)
+        let minY = bounds.minY + halfHeight, maxY = max(bounds.maxY - halfHeight, minY)
+        let windows = lastObstacles.windows.filter { $0.layer == .normal }
+        let others = balloons.filter { $0.layer == .normal && !$0.isRemoving }.map { $0.body.boundingBox }
+        var fallback = Vector2(x: minX, y: minY)
+        var windowClearCandidate: Vector2? = nil
+        func boxAt(_ c: Vector2) -> BoardRect {
+            BoardRect(x: c.x - halfWidth, y: c.y - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight)
+        }
+        for attempt in 0..<64 {
+            let c = Vector2(x: rng.nextDouble(in: minX...maxX), y: rng.nextDouble(in: minY...maxY))
+            if attempt == 0 { fallback = c }
+            let box = boxAt(c)
+            if windows.contains(where: { rectsIntersect($0.frame, box) }) { continue }
+            if windowClearCandidate == nil { windowClearCandidate = c }
+            if others.contains(where: { rectsIntersect($0, box) }) { continue }
+            return c
+        }
+        // 随机失败后按半格点阵（带随机相位）逐格找空位，避免密集时全部落在重叠处
+        let stepX = halfWidth + 0.005, stepY = halfHeight + 0.005
+        let nx = max(Int((maxX - minX) / stepX) + 1, 1), ny = max(Int((maxY - minY) / stepY) + 1, 1)
+        let phase = rng.nextInt(below: nx * ny)
+        for k in 0..<(nx * ny) {
+            let idx = (k + phase) % (nx * ny)
+            let c = Vector2(x: min(minX + Double(idx % nx) * stepX, maxX), y: min(minY + Double(idx / nx) * stepY, maxY))
+            let box = boxAt(c)
+            if windows.contains(where: { rectsIntersect($0.frame, box) }) { continue }
+            if windowClearCandidate == nil { windowClearCandidate = c }
+            if others.contains(where: { rectsIntersect($0, box) }) { continue }
+            return c
+        }
+        return windowClearCandidate ?? fallback
+    }
+
+    private func rectsIntersect(_ a: BoardRect, _ b: BoardRect) -> Bool {
+        a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
+    }
+
+    // MARK: - 充放气
+
+    private func inflate(_ b: BalloonInstance, mode: InflateMode, cursor: Vector2?) {
+        let env = currentEnvironment
+        let opts = currentOptions()
+        let cursorChamber = cursor.flatMap { chamber(of: b.body, containing: $0) }
+        switch mode {
+        case .once:
+            b.gas.addPuff(volume: settings.singleInflateVolume, species: nextGas.isLiquid ? .air : nextGas,
+                          placement: settings.inflatePlacement, cursorChamber: cursorChamber, env: env,
+                          smoothing: settings.singlePuffSmoothingDuration, allowOverInflation: settings.allowOverInflation)
+            if nextGas.isLiquid {
+                // 液体按单次充气的等体积加入
+                addLiquid(b, volume: settings.singleInflateVolume, placement: settings.inflatePlacement, cursorChamber: cursorChamber)
+            }
+        case .deflateOnce:
+            b.gas.removePuff(volume: settings.singleDeflateVolume, placement: settings.deflatePlacement,
+                             cursorChamber: cursorChamber, env: env, smoothing: settings.singlePuffSmoothingDuration)
+        case .toStandard:
+            b.gas.rampTotal(to: .standard, species: nextGas.isLiquid ? .air : nextGas, duration: settings.effectiveTransitionDuration)
+        case .toMax:
+            if isRigid || !settings.allowOverInflation { return }
+            b.gas.rampTotal(to: .maximum, species: nextGas.isLiquid ? .air : nextGas, duration: settings.effectiveTransitionDuration)
+        case .toEmpty:
+            if b.gas.autoInflateEnabled { return }
+            b.gas.rampTotal(to: .empty, species: .air, duration: settings.effectiveTransitionDuration)
+        }
+        _ = opts
+    }
+
+    private func addLiquid(_ b: BalloonInstance, volume: Double, placement: GasPlacement, cursorChamber: Int?) {
+        let ci: Int
+        switch placement {
+        case .cursor: ci = cursorChamber ?? b.gas.nozzleChamber
+        default: ci = b.gas.nozzleChamber
+        }
+        var mix = b.gas.mixtures[ci]
+        mix.liquidVolume += volume
+        b.gas.setMixture(mix, chamber: ci)
+    }
+
+    /// 光标所在腔（点在多边形内）。
+    private func chamber(of body: SoftBalloon, containing p: Vector2) -> Int? {
+        for (ci, region) in body.regions.enumerated() where !region.isThroat {
+            if pointInPolygon(p, body.positions, region.vertexIDs) { return ci }
+        }
+        return nil
+    }
+
+    private func pointInPolygon(_ p: Vector2, _ pts: [Vector2], _ ids: [Int]) -> Bool {
+        var inside = false
+        let n = ids.count
+        var j = n - 1
+        for i in 0..<n {
+            let a = pts[ids[i]], b = pts[ids[j]]
+            if (a.y > p.y) != (b.y > p.y) {
+                let x = a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)
+                if p.x < x { inside.toggle() }
+            }
+            j = i
+        }
+        return inside
+    }
+
+    // MARK: - 连接
+
+    private func connectBalloons(_ idA: BalloonID, _ idB: BalloonID) {
+        guard idA != idB, let a = instance(idA), let b = instance(idB) else { return }
+        let pa = SoftAnchor.knotMidpoint(balloon: a.body).position(in: a.body)
+        let pb = SoftAnchor.knotMidpoint(balloon: b.body).position(in: b.body)
+        rubberBands.append(RubberBand(id: nextBandID, balloonA: idA, endpoint: .balloon(idB),
+                                      restLength: pa.distance(to: pb), stiffness: settings.rubberBandStiffness))
+        nextBandID += 1
+    }
+
+    /// 窗口连接：`localPoint`为点击点相对窗口矩形原点的偏移；锚点取结中点到点击点连线与窗口矩形边界的交点（5.8）。
+    private func connectToWindow(_ id: BalloonID, windowID: Int, localPoint: Vector2) {
+        guard let a = instance(id), let w = lastObstacles.windows.first(where: { $0.id == windowID }) else { return }
+        let knot = SoftAnchor.knotMidpoint(balloon: a.body).position(in: a.body)
+        let click = Vector2(x: w.frame.x + localPoint.x, y: w.frame.y + localPoint.y)
+        let hit = segmentRectEntry(from: knot, to: click, rect: w.frame) ?? click
+        let offset = Vector2(x: hit.x - w.frame.x, y: hit.y - w.frame.y)
+        rubberBands.append(RubberBand(id: nextBandID, balloonA: id, endpoint: .window(id: windowID, localOffset: offset),
+                                      restLength: knot.distance(to: hit), stiffness: settings.rubberBandStiffness))
+        nextBandID += 1
+    }
+
+    /// 线段与矩形边界的进入点（起点在矩形外时）。
+    private func segmentRectEntry(from a: Vector2, to b: Vector2, rect: BoardRect) -> Vector2? {
+        if rect.contains(a) { return a }
+        let d = b - a
+        var tEntry = 0.0
+        var tExit = 1.0
+        for axis in 0..<2 {
+            let s = axis == 0 ? a.x : a.y
+            let dd = axis == 0 ? d.x : d.y
+            let lo = axis == 0 ? rect.minX : rect.minY
+            let hi = axis == 0 ? rect.maxX : rect.maxY
+            if abs(dd) < 1e-12 {
+                if s < lo || s > hi { return nil }
+                continue
+            }
+            var t1 = (lo - s) / dd, t2 = (hi - s) / dd
+            if t1 > t2 { swap(&t1, &t2) }
+            tEntry = max(tEntry, t1)
+            tExit = min(tExit, t2)
+            if tEntry > tExit { return nil }
+        }
+        return a + d * tEntry
+    }
+
+    private func bindForever(_ ids: [BalloonID]) {
+        let valid = ids.filter { instance($0) != nil }
+        if valid.count < 2 { return }
+        var members = Set(valid)
+        // 合并已有节点
+        var keep: [SharedNozzleNode] = []
+        for node in sharedNodes {
+            if node.members.contains(where: { members.contains($0) }) {
+                members.formUnion(node.members)
+            } else {
+                keep.append(node)
+            }
+        }
+        sharedNodes = keep
+        let node = SharedNozzleNode(members: valid + members.subtracting(valid).sorted())
+        node.arm(balloons: Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) }), duration: settings.effectiveTransitionDuration)
+        sharedNodes.append(node)
+    }
+
+    // MARK: - 帧与子步
+
+    private var isRigid: Bool { environment.softness.value <= 0 }
+
+    /// 由当前有效柔软程度得到求解参数。
+    private func currentOptions() -> SolverOptions {
+        var o = SolverOptions()
+        let s = environment.softness.value
+        if s <= 0 {
+            o.shapeMatchingBeta = 1.0
+            o.tensionScale = 1.0
+        } else if s >= 100 {
+            o.shapeMatchingBeta = SoftnessMapping.shapeMatchingBeta(100)
+            o.tensionScale = 0.0
+        } else {
+            o.shapeMatchingBeta = SoftnessMapping.shapeMatchingBeta(s)
+            o.tensionScale = SoftnessMapping.tensionScale(s)
+        }
+        o.velocityRetentionPerSecond = 0.4
+        o.maxAreaCorrection = PhysicsWorld.maxAreaCorrectionPerSubstep
+        return o
+    }
+
+    private var frameCandidates: [ContactCandidate] = []
+    /// 本帧处于L3降级的层级（诊断可读）。
+    public private(set) var l3ActiveLayers: Set<BalloonLayer> = []
+    /// 本帧深度重叠的气球对（数组下标，i<j）。
+    private var deepPairs: [(Int, Int)] = []
+    private var deepPairSet: Set<Int> = []
+    private var frameWalls: [HalfPlaneWall] = []
+    private var frameWindows: [(obstacle: WindowObstacle, sdf: RoundedRectSDF, movement: Vector2)] = []
+    private var firstSubstepOfFrame = false
+    private var excludedVertexSets: [Set<Int>] = []
+
+    private func beginFrame(frameDt: Double) {
+        // 刚体模式冻结/解冻
+        let rigid = isRigid
+        for b in balloons {
+            for r in b.body.regions where !r.isThroat {
+                if rigid { if r.frozenArea == nil { r.frozenArea = r.area } } else { r.frozenArea = nil }
+            }
+            b.frameContacts.removeAll(keepingCapacity: true)
+            b.contactNormals.removeAll(keepingCapacity: true)
+        }
+        // 边界墙
+        frameWalls.removeAll(keepingCapacity: true)
+        if let bounds = lastObstacles.allowedBounds {
+            let mu = settings.windowFriction
+            frameWalls = [
+                HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: bounds.minX, friction: mu),
+                HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -bounds.maxX, friction: mu),
+                HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: bounds.minY, friction: mu),
+                HalfPlaneWall(normal: Vector2(x: 0, y: -1), offset: -bounds.maxY, friction: mu),
+            ]
+        }
+        // 窗口SDF与扫掠位移（只对本tick新出现的矩形变化做扫掠）
+        frameWindows = lastObstacles.windows.map { w in
+            var movement = Vector2.zero
+            if let prev = w.previousFrame, lastSeenWindowFrames[w.id] != w.frame { movement = w.frame.center - prev.center }
+            return (w, w.sdf, movement)
+        }
+        lastSeenWindowFrames = Dictionary(uniqueKeysWithValues: lastObstacles.windows.map { ($0.id, $0.frame) })
+        // 气球间接触候选（按层级分组；共享气嘴成员互相排除气嘴邻域）
+        excludedVertexSets = balloons.map { _ in Set<Int>() }
+        var nodeOf: [BalloonID: Int] = [:]
+        for (ni, node) in sharedNodes.enumerated() { for id in node.members { nodeOf[id] = ni } }
+        for (bi, b) in balloons.enumerated() where nodeOf[b.id] != nil {
+            if let nz = b.body.nozzle {
+                let n = b.body.vertexCount
+                for k in -2...2 {
+                    excludedVertexSets[bi].insert(positiveModulo(nz.knotA + k, n))
+                    excludedVertexSets[bi].insert(positiveModulo(nz.knotB + k, n))
+                    excludedVertexSets[bi].insert(positiveModulo(nz.lipA + k, n))
+                    excludedVertexSets[bi].insert(positiveModulo(nz.lipB + k, n))
+                }
+            }
+        }
+        let bodies = balloons.map { $0.body }
+        let layers = balloons.map { $0.layer }
+        // 深度重叠对：顶点对胶囊接触只能解算边界附近约3.5 cm的穿透，更深的重叠（出生拥挤、200只密排）用整体分离，
+        // 否则被推出的只有靠近对方边界的一圈顶点，气球会被撕开（本机复现）
+        deepPairs.removeAll(keepingCapacity: true)
+        deepPairSet.removeAll(keepingCapacity: true)
+        let radii = bodies.map { b -> Double in
+            var a = 0.0
+            for r in b.regions where !r.isThroat { a += max(r.area, 0) }
+            return (a / Double.pi).squareRoot()
+        }
+        let n = bodies.count
+        let centroids = bodies.map { $0.centroid }
+        // L3判定：按层统计标准面积填充率
+        var fill: [BalloonLayer: Double] = [:]
+        let regionArea = lastObstacles.displays.reduce(0.0) { $0 + $1.frame.width * $1.frame.height }
+        for (i, b) in balloons.enumerated() where !b.isRemoving {
+            var std = 0.0
+            for r in b.body.regions where !r.isThroat { std += r.standardArea }
+            fill[layers[i], default: 0] += std
+        }
+        var l3Layers = Set<BalloonLayer>()
+        if regionArea > 0 {
+            for (layer, a) in fill where a / regionArea > PhysicsWorld.l3FillFraction { l3Layers.insert(layer) }
+        }
+        l3ActiveLayers = l3Layers
+        for i in 0..<n {
+            for j in (i + 1)..<n where layers[i] == layers[j] && !balloons[i].isRemoving && !balloons[j].isRemoving {
+                let d = centroids[i].distance(to: centroids[j])
+                let ratio = l3Layers.contains(layers[i]) ? 1.0 : PhysicsWorld.deepOverlapRatio
+                if d < ratio * (radii[i] + radii[j]) {
+                    deepPairs.append((i, j))
+                    deepPairSet.insert(i * n + j)
+                }
+            }
+        }
+        let count = n
+        frameCandidates = contactSolver.buildCandidates(
+            balloons: bodies, layers: layers,
+            excluded: { i, j in
+                let a = min(i, j), b = max(i, j)
+                return self.deepPairSet.contains(a * count + b)
+            },
+            excludedVertices: nodeOf.isEmpty ? nil : excludedVertexSets,
+            frameDt: frameDt)
+        firstSubstepOfFrame = true
+    }
+
+    private func substep(dt: Double) {
+        environment.advance(dt)
+        let env = environment.environment
+        let opts = currentOptions()
+        let bodies = balloons.map { $0.body }
+        let byID: [BalloonID: SoftBalloon] = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) })
+
+        // 1. 气体网络（含喷射推力）、喷流对他球、广域吸引
+        for b in balloons {
+            b.gas.update(dt: dt, env: env, settings: settings, tensionScale: opts.tensionScale, nozzleOpen: !b.body.isTied)
+        }
+        for b in balloons where b.gas.jet.isActive {
+            for other in balloons where other !== b && other.layer == b.layer {
+                applyJet(b.gas.jet, onto: other.body, env: env, options: opts)
+            }
+        }
+        if settings.boundaryMode == .wideArea, let bounds = lastObstacles.allowedBounds {
+            for b in balloons where !b.isRemoving {
+                var minX = bounds.maxX, maxX = bounds.minX
+                for d in lastObstacles.displays {
+                    minX = min(minX, d.frame.minX); maxX = max(maxX, d.frame.maxX)
+                }
+                // 单显示器时与边界一致，不触发；多显示器时把屏外顶点吸向最近显示器横向范围
+                b.body.accumulateLateralAttraction(minX: minX, maxX: maxX)
+            }
+        }
+
+        // 2. 预测与积分
+        for b in balloons { b.body.beginSubstep(dt: dt, env: env, options: opts) }
+
+        // 3. 拖动：整体平移使锚点跟随光标（框架速度 = 光标速度），单子步不超过10 m/s·dt
+        if let d = drag, let b = instance(d.id) {
+            let cur = d.anchor.position(in: b.body)
+            var e = d.target - cur
+            let maxStep = 10.0 * dt
+            if e.length > maxStep {
+                e = e * (maxStep / e.length)
+                for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: e) }
+            }
+            b.body.translate(by: e)
+        }
+
+        // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间
+        for b in balloons {
+            let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
+            let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
+            if !skipWalls {
+                for wall in frameWalls {
+                    projectWallRecording(wall, on: b, dt: dt)
+                }
+            }
+            if b.layer == .normal {
+                projectWindows(on: b, dt: dt)
+            }
+        }
+        if !frameCandidates.isEmpty {
+            contactSolver.project(frameCandidates, balloons: bodies, friction: settings.balloonFriction, dt: dt)
+        }
+        // 深度重叠的整体分离：沿质心连线按质量比例把两球推开（当作搬运，不注入速度），每对每子步最多deepOverlapStep，
+        // 每只气球累计后限幅到deepOverlapTotalStep
+        if !deepPairs.isEmpty {
+            var shift = [Vector2](repeating: .zero, count: bodies.count)
+            let centroids = bodies.map { $0.centroid }
+            for (i, j) in deepPairs {
+                let a = bodies[i], b = bodies[j]
+                var dir = centroids[j] - centroids[i]
+                var d = dir.length
+                if d < 1e-9 {
+                    dir = Vector2(x: cos(Double(i * 7 + j)), y: sin(Double(i * 7 + j)))
+                    d = 0
+                } else {
+                    dir = dir * (1.0 / d)
+                }
+                var ra = 0.0, rb = 0.0
+                for r in a.regions where !r.isThroat { ra += max(r.area, 0) }
+                for r in b.regions where !r.isThroat { rb += max(r.area, 0) }
+                let ratio = l3ActiveLayers.contains(balloons[i].layer) ? 1.0 : PhysicsWorld.deepOverlapRatio
+                let target = ratio * ((ra / Double.pi).squareRoot() + (rb / Double.pi).squareRoot())
+                let gap = target - d
+                if gap <= 0 { continue }
+                let step = min(gap, PhysicsWorld.deepOverlapStep)
+                let ma = a.totalMass, mb = b.totalMass
+                let fa = mb / max(ma + mb, 1e-12), fb = ma / max(ma + mb, 1e-12)
+                shift[i] += dir * (-step * fa)
+                shift[j] += dir * (step * fb)
+            }
+            for (k, body) in bodies.enumerated() {
+                var s = shift[k]
+                let len = s.length
+                if len <= 0 { continue }
+                if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
+                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                body.translate(by: s)
+            }
+        }
+
+        // 5. 腔面积 → 逐边 → 形状匹配
+        for b in balloons { b.body.projectInternalConstraints(dt: dt, env: env, options: opts) }
+
+        // 6. 附着：抓取、贴住、橡皮筋、打结、共享气嘴粒子
+        if let g = grab, let b = instance(g.balloonID) { g.project(balloon: b.body, dt: dt) }
+        for (id, pin) in pins.sorted(by: { $0.key < $1.key }) {
+            if let b = instance(id) { pin.project(balloon: b.body, dt: dt) }
+        }
+        for band in rubberBands {
+            guard let a = instance(band.balloonA) else { continue }
+            let anchorA = SoftAnchor.knotMidpoint(balloon: a.body)
+            switch band.endpoint {
+            case let .balloon(idB):
+                guard let bb = instance(idB) else { continue }
+                band.project(balloonA: a.body, anchorA: anchorA, balloonB: bb.body,
+                             anchorB: SoftAnchor.knotMidpoint(balloon: bb.body), fixedPoint: nil, dt: dt)
+            case let .window(wid, offset):
+                guard let w = lastObstacles.windows.first(where: { $0.id == wid }) else { continue }
+                let p = Vector2(x: w.frame.x + offset.x, y: w.frame.y + offset.y)
+                band.project(balloonA: a.body, anchorA: anchorA, balloonB: nil, anchorB: nil, fixedPoint: p, dt: dt)
+            }
+        }
+        for b in balloons { b.body.projectKnot() }
+        for node in sharedNodes { node.project(balloons: byID, dt: dt) }
+
+        // 7. 速度回算与阻尼
+        for b in balloons { b.body.endSubstep(dt: dt, options: opts) }
+
+        // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
+        for b in balloons {
+            let empty = b.gas.totalMoles < 0.01 * b.gas.standardMoles
+            if empty {
+                if b.autoUntieArmed {
+                    b.body.isTied = false
+                    b.autoUntieArmed = false
+                }
+            } else {
+                b.autoUntieArmed = true
+            }
+        }
+        firstSubstepOfFrame = false
+    }
+
+    private func endFrame(frameDt: Double) {
+        // 退避状态机与返回
+        for b in balloons where !b.isRemoving && pins[b.id] == nil {
+            if b.layer == .normal {
+                let threshold = settings.retreatEnabled ? settings.squeezeThreshold : Double.infinity
+                if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt, squeezeThreshold: threshold) {
+                    b.layer = rng.nextUnitDouble() < settings.behindRetreatChance ? .behind : .front
+                    // 退避瞬间衰减速度（Spike A口径0.55）
+                    for i in 0..<b.body.vertexCount { b.body.setVertex(i, velocity: b.body.velocities[i] * 0.55) }
+                }
+            } else if b.retreat.isRetreated {
+                if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
+                    b.layer = .normal
+                }
+            }
+        }
+        // 移除中的气球：AABB离开所有显示器后销毁
+        balloons.removeAll { b in
+            guard b.isRemoving else { return false }
+            if lastObstacles.displays.isEmpty { return true }
+            let box = b.body.boundingBox
+            return !lastObstacles.displays.contains { rectsIntersect($0.frame, box) }
+        }
+    }
+
+    // MARK: - 接触细节
+
+    private func projectWallRecording(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double) {
+        let body = b.body
+        var touched = false
+        for i in 0..<body.vertexCount {
+            let d = body.positions[i].dot(wall.normal) - wall.offset
+            if d < 0 {
+                touched = true
+                body.resolveContact(vertex: i, penetration: d, normal: wall.normal, bodyVelocity: wall.velocity,
+                                    friction: wall.friction, dt: dt)
+                b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(wall.normal.x), Float(wall.normal.y)), windowID: nil)
+            }
+        }
+        if touched && !b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == wall.normal }) {
+            b.frameContacts.append(WindowContactObservation(normal: wall.normal, windowID: nil))
+        }
+    }
+
+    private func projectWindows(on b: BalloonInstance, dt: Double) {
+        let body = b.body
+        let mu = settings.windowFriction
+        for (w, sdf, movement) in frameWindows where w.layer == b.layer {
+            var touchedNormal: Vector2? = nil
+            let sweep = movement.length > 0.01
+            let dir = sweep ? movement * (1.0 / movement.length) : .zero
+            for i in 0..<body.vertexCount {
+                var p = body.positions[i]
+                if firstSubstepOfFrame && sweep, let prev = w.previousFrame {
+                    // 采样间扫掠：窗口相对顶点的运动轨迹穿过上一矩形 → 把顶点搬到当前矩形沿运动方向的前沿之外
+                    if segmentIntersectsRect(from: p, to: p - movement, rect: prev) {
+                        if let tFar = rayExit(from: p, dir: dir, rect: w.frame) {
+                            let target = p + dir * (tFar + 1e-4)
+                            var v = body.velocities[i]
+                            let vn = v.dot(dir)
+                            let wn = w.velocity.dot(dir)
+                            if wn > vn { v += dir * (wn - vn) }
+                            body.teleport(vertex: i, to: target, velocity: v, dt: dt)
+                            p = target
+                            touchedNormal = dir
+                            b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(dir.x), Float(dir.y)), windowID: w.id)
+                            continue
+                        }
+                    }
+                }
+                let (d, n) = sdf.evaluate(p)
+                if d < 0 {
+                    body.resolveContact(vertex: i, penetration: d, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt)
+                    if touchedNormal == nil { touchedNormal = n }
+                    b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
+                }
+            }
+            if let n = touchedNormal, !b.frameContacts.contains(where: { $0.windowID == w.id }) {
+                b.frameContacts.append(WindowContactObservation(normal: n, windowID: w.id))
+            }
+        }
+    }
+
+    private func segmentIntersectsRect(from a: Vector2, to b: Vector2, rect: BoardRect) -> Bool {
+        segmentRectEntry(from: a, to: b, rect: rect) != nil
+    }
+
+    /// 射线p + dir·t离开矩形时的t（射线与矩形相交时）；起点在矩形外且射线穿过时返回远交点。
+    private func rayExit(from p: Vector2, dir: Vector2, rect: BoardRect) -> Double? {
+        var tNear = -Double.infinity
+        var tFar = Double.infinity
+        for axis in 0..<2 {
+            let s = axis == 0 ? p.x : p.y
+            let d = axis == 0 ? dir.x : dir.y
+            let lo = axis == 0 ? rect.minX : rect.minY
+            let hi = axis == 0 ? rect.maxX : rect.maxY
+            if abs(d) < 1e-12 {
+                if s < lo || s > hi { return nil }
+                continue
+            }
+            var t1 = (lo - s) / d, t2 = (hi - s) / d
+            if t1 > t2 { swap(&t1, &t2) }
+            tNear = max(tNear, t1)
+            tFar = min(tFar, t2)
+            if tNear > tFar { return nil }
+        }
+        if tFar < 0 { return nil }
+        return tFar
+    }
+
+    /// 喷流对他球（5.2）：半角15°圆锥，轴向速度v(x) = v_jet·min(1, 6d/x)，对锥内迎风顶点施二次阻力。
+    private func applyJet(_ jet: JetState, onto target: SoftBalloon, env: GasEnvironment, options: SolverOptions) {
+        let tanHalf = tan(15.0 * Double.pi / 180.0)
+        let n = target.vertexCount
+        for i in 0..<n {
+            let r = target.positions[i] - jet.origin
+            let x = r.dot(jet.axis)
+            if x <= 1e-6 { continue }
+            let lateral = (r - jet.axis * x).length
+            if lateral > x * tanHalf { continue }
+            let v = jet.speed * min(1.0, 6.0 * jet.orificeDiameter / x)
+            // 顶点外法向（相邻两边法向平均）朝向喷流来向才受力
+            let prev = target.positions[positiveModulo(i - 1, n)], next = target.positions[(i + 1) % n]
+            let e = next - prev
+            let outward = Vector2(x: e.y, y: -e.x).normalized(or: jet.axis)
+            if outward.dot(jet.axis) >= 0 { continue }
+            let rel = v - target.velocities[i].dot(jet.axis)
+            if rel <= 0 { continue }
+            let owner = target.edgeOwner[i]
+            let depth = owner >= 0 ? target.regions[owner].depth() : 0.05
+            let len = 0.5 * (prev.distance(to: target.positions[i]) + target.positions[i].distance(to: next))
+            let f = 0.5 * env.density * options.dragCoefficient * rel * rel * (0.5 * len) * depth
+            target.externalForces[i] += jet.axis * f
+        }
+    }
+
+    // MARK: - 快照
+
+    private func makeSnapshot() -> WorldSnapshot {
+        let env = environment.environment
+        let opts = currentOptions()
+        var out: [BalloonSnapshot] = []
+        out.reserveCapacity(balloons.count)
+        for b in balloons {
+            let body = b.body
+            let lams = body.lambdaPerVertex()
+            let nz = body.nozzle
+            var nozzleSnap = NozzleSnapshot(base: .zero, axis: SIMD2(0, -1), isTied: body.isTied, lipWidth: 0)
+            if let nz {
+                let knotMid = (body.positions[nz.knotA] + body.positions[nz.knotB]) * 0.5
+                let lipMid = (body.positions[nz.lipA] + body.positions[nz.lipB]) * 0.5
+                let axis = (lipMid - knotMid).normalized(or: Vector2(x: 0, y: -1))
+                nozzleSnap = NozzleSnapshot(base: SIMD2(Float(knotMid.x), Float(knotMid.y)),
+                                            axis: SIMD2(Float(axis.x), Float(axis.y)), isTied: body.isTied,
+                                            lipWidth: Float(body.positions[nz.lipA].distance(to: body.positions[nz.lipB])))
+            }
+            let pressure = b.gas.chamberPressures[b.gas.nozzleChamber]
+            let c = body.centroid
+            out.append(BalloonSnapshot(
+                id: b.id, shape: b.shape, color: b.color, layer: b.layer,
+                vertices: body.positions.map { SIMD2(Float($0.x), Float($0.y)) },
+                lambdaPerVertex: lams.map { Float($0) },
+                regionShape: body.regions.map { Float($0.shapeParameter(law: law)) },
+                nozzle: nozzleSnap,
+                contactNormals: b.contactNormals.keys.sorted().map { b.contactNormals[$0]! },
+                isSelected: b.isSelected,
+                isGrabbed: grab?.balloonID == b.id || drag?.id == b.id,
+                isPinned: pins[b.id] != nil,
+                isAutoInflating: b.gas.autoInflateEnabled,
+                pressureDeltaPa: pressure,
+                totalMoles: b.gas.totalMoles,
+                dominantSpecies: b.gas.dominantSpecies,
+                centroid: SIMD2(Float(c.x), Float(c.y))))
+        }
+        var conns: [ConnectionSnapshot] = []
+        for band in rubberBands {
+            guard let a = instance(band.balloonA) else { continue }
+            let pa = SoftAnchor.knotMidpoint(balloon: a.body).position(in: a.body)
+            switch band.endpoint {
+            case let .balloon(idB):
+                guard let bb = instance(idB) else { continue }
+                let pb = SoftAnchor.knotMidpoint(balloon: bb.body).position(in: bb.body)
+                conns.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: band.balloonA, balloonB: idB, windowID: nil,
+                                                endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
+                                                isActive: true))
+            case let .window(wid, offset):
+                let w = lastObstacles.windows.first { $0.id == wid }
+                let pb = w.map { Vector2(x: $0.frame.x + offset.x, y: $0.frame.y + offset.y) } ?? pa
+                conns.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: band.balloonA, balloonB: nil, windowID: wid,
+                                                endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
+                                                isActive: w != nil))
+            }
+        }
+        let byID: [BalloonID: SoftBalloon] = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) })
+        let nodes = sharedNodes.map { node -> SharedNozzleNodeSnapshot in
+            let p = node.position(balloons: byID)
+            return SharedNozzleNodeSnapshot(members: node.members, position: SIMD2(Float(p.x), Float(p.y)))
+        }
+        _ = env; _ = opts
+        return WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
+                             isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
+                             stepDuration: lastStepDuration)
+    }
+
+    // MARK: - 诊断入口（公开只读；基准工具与调试用，不改变状态）
+
+    /// 只读访问某只气球的软体（诊断与基准；渲染与UI应只用快照）。
+    public func debugBody(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
+
+    // MARK: - 测试与诊断入口（internal）
+
+    var balloonCount: Int { balloons.count }
+    func body(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
+    func gasNetwork(of id: BalloonID) -> GasNetwork? { instance(id)?.gas }
+    func layer(of id: BalloonID) -> BalloonLayer? { instance(id)?.layer }
+    func retreatState(of id: BalloonID) -> RetreatStateMachine? { instance(id)?.retreat }
+    var allIDs: [BalloonID] { balloons.map { $0.id } }
+    var sharedNodeCount: Int { sharedNodes.count }
+    var rubberBandCount: Int { rubberBands.count }
+    /// 测试：直接给某只气球设统一速度。
+    func setVelocity(of id: BalloonID, _ v: Vector2) { instance(id)?.body.setUniformVelocity(v) }
+    /// 测试：直接平移某只气球。
+    func translate(id: BalloonID, by d: Vector2) { instance(id)?.body.translate(by: d) }
+}
+
+// ===== Sources/BalloonCore/RandomSource.swift =====
+
+/// 可注入种子的确定性随机源（SplitMix64）。世界内所有随机数（出生位置、退避抽签）只能来自它，
+/// 保证同一命令序列与障碍物序列得到逐位相同的轨迹（开发指引3.1）。
+public struct RandomSource: RandomNumberGenerator, Equatable, Sendable {
+    public private(set) var state: UInt64
+
+    public init(seed: UInt64) {
+        state = seed
+    }
+
+    public mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    /// [0, 1)区间均匀双精度数。
+    public mutating func nextUnitDouble() -> Double {
+        Double(next() >> 11) * (1.0 / 9_007_199_254_740_992.0)
+    }
+
+    /// 闭区间内均匀双精度数。
+    public mutating func nextDouble(in range: ClosedRange<Double>) -> Double {
+        range.lowerBound + (range.upperBound - range.lowerBound) * nextUnitDouble()
+    }
+
+    /// [0, n)内均匀整数；n ≤ 0时返回0。
+    public mutating func nextInt(below n: Int) -> Int {
+        if n <= 0 { return 0 }
+        return Int(next() % UInt64(n))
     }
 }
 
@@ -983,8 +3775,12 @@ public final class Region {
     public let lambdaStd: Double
 
     // ---- 运行时状态 ----
-    /// 气体摩尔数（喉道区恒为0）。P1只记总量，物种向量在气体网络中记账。
+    /// 气体总摩尔数（喉道区恒为0）。物种向量由`GasNetwork`记账并同步到这里。
     public var moles: Double
+    /// 内容气体的混合摩尔质量，kg/mol（默认空气；由`GasNetwork`更新）。
+    public var meanMolarMass: Double = PhysicsConstants.molarMassAir
+    /// 腔内液体体积V_liq，m³（Q8：液态水按等体积记账；喉道区恒为0）。
+    public var liquidVolume: Double = 0
     public internal(set) var area: Double
     public internal(set) var perimeter: Double = 0
     /// 未拉伸膜周长ℓ0 = Σ L0_e。
@@ -997,8 +3793,20 @@ public final class Region {
     public var imposedPressure: Double = 0
     /// 本子步的目标面积（腔：A_eq；喉道区：A_defl·λ_eq²）。
     public internal(set) var targetArea: Double?
+    /// 刚体模式（柔软程度0）冻结的面积；非nil时A_eq恒等于它（Q4）。
+    public var frozenArea: Double?
+    /// 形状匹配刚度倍率（默认1）。气嘴区等小而硬的结口部位可调高，使其不被接触与相邻腔的约束揉皱。
+    public var shapeMatchingStiffnessScale: Double = 1.0
+    /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。
+    /// 世界对气嘴区设1.05：越过压力峰值时目标面积一步跳12倍会让气嘴顶点达到约5 m/s，限幅后约0.2 s内完成「脖子鼓起」。
+    public var targetGrowthLimitPerSubstep: Double = .infinity
 
     public var isThroat: Bool { kind == .throat }
+
+    /// 内容气体质量，kg。
+    public var gasMass: Double { moles * meanMolarMass }
+    /// 内容液体质量，kg。
+    public var liquidMass: Double { liquidVolume * PhysicsConstants.waterDensity }
 
     public init(name: String, kind: RegionKind, vertexIDs: [Int], deflatedArea: Double, standardArea: Double,
                 lambdaStd: Double, moles: Double = 0) {
@@ -1023,10 +3831,26 @@ public final class Region {
 
     // ---- 体积与深度 ----
 
-    /// 等效体积V(A)，m³。
+    /// 等效体积V(A)，m³（含液体）。
     public func volume(area a: Double? = nil) -> Double {
         let a = a ?? area
         return volumeCoefficient * pow(max(a - deflatedArea, 0.0), 1.5)
+    }
+
+    /// 气体占据的体积V(A) - V_liq，m³。
+    public func gasVolume(area a: Double? = nil) -> Double {
+        volume(area: a) - liquidVolume
+    }
+
+    /// 液体单独占满时的面积：V(A) = V_liq。无液体时等于A_defl。
+    public var liquidOnlyArea: Double {
+        if liquidVolume <= 0 { return deflatedArea }
+        return deflatedArea + pow(liquidVolume / volumeCoefficient, 2.0 / 3.0)
+    }
+
+    /// 极限面积A_max（λ = λ_max时当前形状自相似缩放的面积）。
+    public func maxArea(law: LatexLaw, perimeterNow: Double, areaNow: Double) -> Double {
+        area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
     }
 
     /// 有效深度D = dV/dA，m。团块腔用等效球；喉道区用绕骨架旋转体口径D = πA/ℓ_膜。
@@ -1042,10 +3866,18 @@ public final class Region {
         return max(d, floor)
     }
 
+    /// 平均深度D̄ = V/A，m（液面求解与静压用，算法设计5.2）。
+    public func meanDepth(area a: Double? = nil) -> Double {
+        let a = a ?? area
+        let v = volume(area: a)
+        if a <= 1e-12 || v <= 1e-15 { return depth(area: a) }
+        return v / a
+    }
+
     /// 气体在环境压强下自由占据的面积；p_env→0时为无限大。
     public func freeArea(env: GasEnvironment) -> Double {
-        if env.pressure <= 0 { return Double.infinity }
-        let vFree = moles * env.rt / env.pressure
+        if env.pressure <= 0 { return moles > 0 ? Double.infinity : liquidOnlyArea }
+        let vFree = moles * env.rt / env.pressure + liquidVolume
         return deflatedArea + pow(vFree / volumeCoefficient, 2.0 / 3.0)
     }
 
@@ -1057,13 +3889,22 @@ public final class Region {
     }
 
     /// 一维平衡解：气体压差 = 膜张力压差（均匀张力virial Δp = T(λ)·ℓ/A）。见算法设计5.3。
+    /// 刚体模式返回冻结面积；零张力模式（tensionScale ≤ 0）返回min(A_free, A_max)（Q3、Q4）。
     public func equilibriumArea(perimeterNow: Double, areaNow: Double, env: GasEnvironment, law: LatexLaw,
                                 tensionScale: Double) -> Double {
-        if moles <= 0 || perimeter0 <= 0 { return deflatedArea }
+        if let frozen = frozenArea { return frozen }
+        let aLiquid = liquidOnlyArea
+        if perimeter0 <= 0 { return max(deflatedArea, aLiquid) }
+        let aMax = area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
+        if tensionScale <= 0 {
+            return max(min(freeArea(env: env), aMax * 0.998), aLiquid)
+        }
+        if moles <= 0 { return max(deflatedArea, aLiquid) }
         let nRT = moles * env.rt
         let p0 = perimeter0
+        let vLiq = liquidVolume
         func f(_ a: Double) -> Double {
-            let v = volume(area: a)
+            let v = volume(area: a) - vLiq
             if v <= 1e-12 { return Double.infinity }
             let pGas = nRT / v - env.pressure
             let per = perimeterNow * (a / areaNow).squareRoot()
@@ -1071,9 +3912,9 @@ public final class Region {
             let dpMem = lam > 1.0 ? law.tension(lam) * tensionScale * per / a : 0.0
             return pGas - dpMem
         }
-        var lo = deflatedArea * (1.0 + 1e-6)
-        let aMax = area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
+        var lo = max(deflatedArea, aLiquid) * (1.0 + 1e-6)
         var hi = min(freeArea(env: env) * 1.05, aMax * 1.02) + 1e-9
+        // 注意：极端揉皱时hi可能小于lo；此时下面的二分从上方收敛到lo，与Python参考逐位一致，不要加提前返回
         if f(hi) > 0 { return hi }
         for _ in 0..<40 {
             let mid = 0.5 * (lo + hi)
@@ -1085,6 +3926,7 @@ public final class Region {
     /// 喉道区：给定施加压差，用未充气参考几何均匀缩放求膜拉伸比（上升分支第一个根，超过峰值取高分支）。
     public func lambda(atPressure dp: Double, law: LatexLaw, tensionScale: Double) -> Double {
         if perimeter0 <= 0 || dp <= 0 { return 1.0 }
+        if tensionScale <= 0 { return law.lambdaMax * 0.98 }
         let k0 = perimeter0 / deflatedArea
         func dpMem(_ lam: Double) -> Double {
             lam > 1.0 ? law.tension(lam) * tensionScale * k0 / lam : 0.0
@@ -1124,25 +3966,144 @@ public final class Region {
 
     /// 用当前实际面积代入气体定律的压差（只作诊断，约束残差会被放大）。
     public func gasLawPressure(env: GasEnvironment) -> Double {
-        let v = max(volume(), 1e-9)
+        let v = max(volume() - liquidVolume, 1e-9)
         return moles * env.rt / v - env.pressure
     }
 
-    /// 平衡压差：n·R·T/V(A_eq) - p_env，A_eq由当前形状求得；喉道区返回施加压差。唯一对外读数。
+    /// 平衡压差：n·R·T/(V(A_eq) - V_liq) - p_env，A_eq由当前形状求得；喉道区返回施加压差。唯一对外读数。
     public func equilibriumPressure(env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
         if isThroat { return imposedPressure }
         return equilibriumPressure(moles: moles, env: env, law: law, tensionScale: tensionScale)
     }
 
-    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。
+    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。无气体时为0。
     public func equilibriumPressure(moles n: Double, env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
+        if n <= 0 { return 0 }
         let saved = moles
         moles = n
         let aEq = equilibriumArea(perimeterNow: max(perimeter, 1e-9), areaNow: max(area, 1e-9), env: env, law: law,
                                   tensionScale: tensionScale)
         moles = saved
-        let v = max(volume(area: aEq), 1e-12)
+        let v = max(volume(area: aEq) - liquidVolume, 1e-12)
         return n * env.rt / v - env.pressure
+    }
+
+    /// 形态参数s_key∈[-1,1]：-1未充气、0标准、1极限，按目标面积在A_defl、A_std、A_max间分段线性反查（P1无面积表时的近似）。
+    public func shapeParameter(law: LatexLaw) -> Double {
+        let aT = targetArea ?? area
+        let aMax = deflatedArea * law.lambdaMax * law.lambdaMax
+        if aT <= standardArea {
+            let span = max(standardArea - deflatedArea, 1e-12)
+            return max(-1.0, (aT - deflatedArea) / span - 1.0)
+        }
+        let span = max(aMax - standardArea, 1e-12)
+        return min(1.0, (aT - standardArea) / span)
+    }
+}
+
+// ===== Sources/BalloonCore/RetreatStateMachine.swift =====
+
+/// 单只气球的窗口接触观测（每帧汇总）。
+public struct WindowContactObservation: Equatable, Sendable {
+    public var normal: Vector2
+    /// 窗口编号；边界墙接触为nil。
+    public var windowID: Int?
+
+    public init(normal: Vector2, windowID: Int?) {
+        self.normal = normal
+        self.windowID = windowID
+    }
+}
+
+/// 退避状态机（算法设计5.7，沿用Spike A四态机与0.16 s门限，Q12）。
+/// 触发：存在方向相反的两个接触（至少一个来自窗口）且挤压量q = 1 - w_n/w_n,free ≥ q_th持续0.16 s。
+/// 退避后致压窗口全部离开安全区（AABB外扩18世界毫米）才返回。
+public struct RetreatStateMachine: Equatable, Sendable {
+    public static let retreatDelay: Double = 0.16
+    public static let safetyMargin: Double = 0.018
+
+    public private(set) var compressionDuration: Double = 0
+    public private(set) var compressionBlockerIDs: Set<Int> = []
+    /// 退避中时记录致压窗口。
+    public private(set) var blockerIDs: Set<Int> = []
+    public private(set) var isRetreated: Bool = false
+    /// 最近一次计算的挤压量（诊断）。
+    public private(set) var lastSqueeze: Double = 0
+
+    public init() {}
+
+    /// 普通层每帧观测。返回true表示应当退避（调用方抽签决定前后层）。
+    public mutating func observe(contacts: [WindowContactObservation], balloon: SoftBalloon, dt: Double,
+                                 squeezeThreshold: Double) -> Bool {
+        if isRetreated { return false }
+        if squeezeThreshold.isInfinite || contacts.isEmpty {
+            decay(dt)
+            return false
+        }
+        var opposedNormal: Vector2? = nil
+        outer: for (i, a) in contacts.enumerated() where a.windowID != nil {
+            for (j, b) in contacts.enumerated() where j != i {
+                if a.normal.dot(b.normal) < -0.55 {
+                    opposedNormal = a.normal
+                    break outer
+                }
+            }
+        }
+        guard let n = opposedNormal else {
+            decay(dt)
+            return false
+        }
+        let width = balloon.projectedWidth(along: n)
+        let free = balloon.goalWidth(along: n)
+        let q = free > 0 ? 1.0 - width / free : 0.0
+        lastSqueeze = q
+        if q >= squeezeThreshold {
+            compressionDuration += dt
+            for c in contacts { if let id = c.windowID { compressionBlockerIDs.insert(id) } }
+        } else {
+            decay(dt)
+        }
+        if compressionDuration >= RetreatStateMachine.retreatDelay && !compressionBlockerIDs.isEmpty {
+            blockerIDs = compressionBlockerIDs
+            isRetreated = true
+            compressionDuration = 0
+            compressionBlockerIDs.removeAll()
+            return true
+        }
+        return false
+    }
+
+    private mutating func decay(_ dt: Double) {
+        compressionDuration = max(0, compressionDuration - dt * 2)
+        if compressionDuration == 0 { compressionBlockerIDs.removeAll() }
+    }
+
+    /// 退避中每帧观测。返回true表示应当返回普通层。
+    public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
+        if !isRetreated { return false }
+        let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
+        var stillBlocked = false
+        for w in windows where blockerIDs.contains(w.id) {
+            if rectsIntersect(w.frame, zone) {
+                stillBlocked = true
+                break
+            }
+        }
+        if !stillBlocked {
+            isRetreated = false
+            blockerIDs.removeAll()
+            return true
+        }
+        return false
+    }
+
+    /// 外部强制复位（贴住解除、移除等）。
+    public mutating func reset() {
+        self = RetreatStateMachine()
+    }
+
+    private func rectsIntersect(_ a: BoardRect, _ b: BoardRect) -> Bool {
+        a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
     }
 }
 
@@ -1236,12 +4197,84 @@ public enum ShapeBuilders {
     }
 }
 
+public extension ShapeBuilders {
+    /// 带气嘴的圆形气球几何（P1程序化形状；正式形状来自资产管线）。
+    struct RoundWithNozzle {
+        public var points: [Vector2]
+        /// 主腔顶点（含两个与气嘴共享的角点），闭合弦为气嘴根部。
+        public var bodyIDs: [Int]
+        /// 气嘴区顶点：[角点L, 结L, 唇L, 唇R, 结R, 角点R]，逆时针。
+        public var nozzleIDs: [Int]
+        public var knotA: Int
+        public var knotB: Int
+        public var lipA: Int
+        public var lipB: Int
+    }
+
+    /// 生成主体圆 + 底部气嘴。`bodyVertexCount`为主体顶点数（含两个角点），气嘴区6顶点（Q15）。
+    /// 气嘴根部宽`neckWidth`，结处宽`knotWidth`（在`neckLength`的55%处），唇宽`lipWidth`（Q26默认8 mm）。
+    static func roundWithNozzle(bodyVertexCount n: Int, radius r: Double, center: Vector2 = .zero,
+                                neckWidth: Double = 0.016, knotWidth: Double = 0.012, lipWidth: Double = 0.008,
+                                neckLength: Double = 0.03) -> RoundWithNozzle {
+        precondition(n >= 8, "body needs at least 8 vertices")
+        let delta = asin(min(neckWidth / 2.0 / r, 0.5))
+        let start = -Double.pi / 2.0 + delta
+        let sweep = 2.0 * Double.pi - 2.0 * delta
+        var pts: [Vector2] = []
+        var bodyIDs: [Int] = []
+        for k in 0..<n {
+            let ang = start + sweep * Double(k) / Double(n - 1)
+            bodyIDs.append(pts.count)
+            pts.append(Vector2(x: center.x + r * cos(ang), y: center.y + r * sin(ang)))
+        }
+        let cornerR = bodyIDs[0]
+        let cornerL = bodyIDs[n - 1]
+        let yCorner = pts[cornerL].y
+        let yKnot = yCorner - 0.55 * neckLength
+        let yLip = yCorner - neckLength
+        let knotL = pts.count
+        pts.append(Vector2(x: center.x - knotWidth / 2.0, y: yKnot))
+        let lipL = pts.count
+        pts.append(Vector2(x: center.x - lipWidth / 2.0, y: yLip))
+        let lipR = pts.count
+        pts.append(Vector2(x: center.x + lipWidth / 2.0, y: yLip))
+        let knotR = pts.count
+        pts.append(Vector2(x: center.x + knotWidth / 2.0, y: yKnot))
+        let nozzleIDs = [cornerL, knotL, lipL, lipR, knotR, cornerR]
+        return RoundWithNozzle(points: pts, bodyIDs: bodyIDs, nozzleIDs: nozzleIDs,
+                               knotA: knotL, knotB: knotR, lipA: lipL, lipB: lipR)
+    }
+}
+
 // ===== Sources/BalloonCore/SoftBalloon.swift =====
+
+/// 气嘴描述：气嘴区（按喉道区处理）、所连腔、结顶点对与唇顶点对（Q15）。
+public struct NozzleDescriptor: Equatable, Sendable {
+    /// 气嘴区在`regions`中的下标。
+    public var regionIndex: Int
+    /// 气嘴所连腔在`regions`中的下标。
+    public var chamberIndex: Int
+    public var knotA: Int
+    public var knotB: Int
+    public var lipA: Int
+    public var lipB: Int
+
+    public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
+        self.regionIndex = regionIndex
+        self.chamberIndex = chamberIndex
+        self.knotA = knotA
+        self.knotB = knotB
+        self.lipA = lipA
+        self.lipB = lipB
+    }
+}
 
 /// 一只软体气球：顶点环 + 区域（腔与喉道区）+ XPBD子步求解。
 ///
 /// 对应算法设计5.1、5.3、5.4、5.5与试验脚本`xpbd_ring_experiment.py`v5的`Balloon`类。
-/// 约束顺序固定：接触 → 腔面积（零柔度，目标A_eq）→ 逐边均匀化到λ_eq与上限 → 分簇形状匹配（质量加权、去动量）。
+/// 约束顺序固定：接触 → 腔面积（零柔度，目标A_eq）→ 逐边均匀化到λ_eq与上限 → 分簇形状匹配（质量加权、去动量）→ 附着。
+/// 子步拆成`beginSubstep`（预测与积分）、接触投影（由调用方在两段之间完成）、`projectInternalConstraints`、
+/// 附着（调用方）、`endSubstep`（速度回算）；`substep`是单气球场景的便捷封装，参考试验用它。
 /// 单位SI；只在物理线程上使用。
 public final class SoftBalloon {
     public let law: LatexLaw
@@ -1250,6 +4283,8 @@ public final class SoftBalloon {
     public private(set) var positions: [Vector2]
     /// 速度，m/s。
     public private(set) var velocities: [Vector2]
+    /// 子步开始时的位置（速度回算用）。
+    public private(set) var previousPositions: [Vector2]
     /// 形状匹配参考形状（标准形态）。
     public let restPositions: [Vector2]
     /// 各区域在参考形状下的多边形面积。
@@ -1260,7 +4295,7 @@ public final class SoftBalloon {
     public private(set) var restEdgeLengths: [Double]
     /// 每顶点乳胶质量，kg。
     public let latexMassPerVertex: [Double]
-    /// 每顶点当前惯性质量（乳胶 + 气体份额 + 附加质量份额），kg。
+    /// 每顶点当前惯性质量（乳胶 + 气体份额 + 液体份额 + 附加质量份额），kg。
     public private(set) var masses: [Double]
     /// 每条膜边所属区域编号（-1为无归属）。
     public let edgeOwner: [Int]
@@ -1268,16 +4303,22 @@ public final class SoftBalloon {
     public let regionOfVertex: [Int]
     /// 逐顶点外力累加器（N），每子步清零。
     public var externalForces: [Vector2]
+    /// 气嘴（程序化圆形与资产形状都有；纯试验几何可为nil）。
+    public var nozzle: NozzleDescriptor?
+    /// 气嘴是否打结。
+    public var isTied: Bool = true
 
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass) {
+                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
         self.velocities = Array(repeating: .zero, count: positions.count)
+        self.previousPositions = positions
         self.restPositions = positions
         self.regions = regions
         self.externalForces = Array(repeating: .zero, count: positions.count)
+        self.nozzle = nozzle
         let n = positions.count
 
         var l0 = [Double](repeating: 0, count: n)
@@ -1340,14 +4381,23 @@ public final class SoftBalloon {
         }
     }
 
-    /// 乳胶 + 内含气体 + 附加质量，按区域顶点均分。
+    /// 乳胶 + 内含气体 + 液体 + 附加质量，按区域顶点均分。液体质量计入惯性但不受重力（重力由静压力承担）。
+    /// 气嘴所连腔的份额同时分给气嘴区顶点：气嘴区不记气体，6个顶点只有乳胶质量（约35 mg，为主体顶点的1/14），
+    /// 在接触中会承担绝大部分修正而被甩飞；结口在现实中也是厚实的橡胶团。无气嘴的试验几何不受影响。
     public func updateMasses(env: GasEnvironment, options: SolverOptions) {
         masses = latexMassPerVertex
-        for region in regions {
-            let gasMass = region.moles * PhysicsConstants.molarMassAir
+        for (ri, region) in regions.enumerated() {
+            let gasMass = region.gasMass + region.liquidMass
             let addedMass = options.addedMassCoefficient * env.density * region.volume()
-            let share = (gasMass + addedMass) / Double(region.vertexIDs.count)
-            for vid in region.vertexIDs { masses[vid] += share }
+            if let nz = nozzle, nz.chamberIndex == ri {
+                let extra = regions[nz.regionIndex].vertexIDs.filter { !region.vertexIDs.contains($0) }
+                let share = (gasMass + addedMass) / Double(region.vertexIDs.count + extra.count)
+                for vid in region.vertexIDs { masses[vid] += share }
+                for vid in extra { masses[vid] += share }
+            } else {
+                let share = (gasMass + addedMass) / Double(region.vertexIDs.count)
+                for vid in region.vertexIDs { masses[vid] += share }
+            }
         }
     }
 
@@ -1383,6 +4433,59 @@ public final class SoftBalloon {
         return c * (1.0 / Double(vertexCount))
     }
 
+    /// 总惯性质量，kg。
+    public var totalMass: Double { masses.reduce(0.0, +) }
+
+    /// 总动量，kg·m/s。
+    public var momentum: Vector2 {
+        var p = Vector2.zero
+        for i in 0..<vertexCount { p += velocities[i] * masses[i] }
+        return p
+    }
+
+    /// 质量加权质心速度。
+    public var centerVelocity: Vector2 {
+        let m = totalMass
+        return m > 0 ? momentum * (1.0 / m) : .zero
+    }
+
+    /// 轴对齐包围盒。
+    public var boundingBox: BoardRect {
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for p in positions {
+            minX = min(minX, p.x); maxX = max(maxX, p.x)
+            minY = min(minY, p.y); maxY = max(maxY, p.y)
+        }
+        return BoardRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+    }
+
+    /// 顶点沿方向n的投影宽度。
+    public func projectedWidth(along n: Vector2) -> Double {
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in positions {
+            let d = p.dot(n)
+            lo = min(lo, d); hi = max(hi, d)
+        }
+        return hi - lo
+    }
+
+    /// 形状匹配目标（参考形状按√(ΣA_target/ΣA_rest)缩放）沿方向n的投影宽度，退避挤压量用。
+    public func goalWidth(along n: Vector2) -> Double {
+        var aGoal = 0.0
+        var aRest = 0.0
+        for (ci, region) in regions.enumerated() {
+            aGoal += max(region.targetArea ?? region.area, region.deflatedArea)
+            aRest += restAreas[ci]
+        }
+        let s = aRest > 0 ? (aGoal / aRest).squareRoot() : 1.0
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in restPositions {
+            let d = p.dot(n) * s
+            lo = min(lo, d); hi = max(hi, d)
+        }
+        return hi - lo
+    }
+
     /// 张力（含柔软程度缩放）。
     @inline(__always)
     func tension(_ lambda: Double, options: SolverOptions) -> Double {
@@ -1395,6 +4498,17 @@ public final class SoftBalloon {
         positions = newPositions
         if resetVelocity { velocities = Array(repeating: .zero, count: vertexCount) }
         updateRegionGeometry()
+    }
+
+    /// 直接设置顶点位置与速度（世界与测试用；平移、抓取等）。
+    public func setVertex(_ i: Int, position: Vector2? = nil, velocity: Vector2? = nil) {
+        if let p = position { positions[i] = p }
+        if let v = velocity { velocities[i] = v }
+    }
+
+    /// 给全部顶点设同一速度（出生、测试用）。
+    public func setUniformVelocity(_ v: Vector2) {
+        velocities = Array(repeating: v, count: vertexCount)
     }
 
     /// 整体绕质心均匀缩放，使总面积等于各区域自由面积之和（生成与气量一致的初始状态）。
@@ -1418,12 +4532,21 @@ public final class SoftBalloon {
 
     // MARK: - 子步
 
-    /// 一个XPBD子步。`walls`为半平面接触；窗口等其他接触由调用方在`contactProjection`回调中投影。
+    /// 一个XPBD子步（单气球便捷封装）。`walls`为半平面接触；窗口等其他接触由调用方在`contactProjection`回调中投影。
     public func substep(dt: Double, env: GasEnvironment, options: SolverOptions, walls: [HalfPlaneWall] = [],
                         contactProjection: ((SoftBalloon, Double) -> Void)? = nil) {
+        beginSubstep(dt: dt, env: env, options: options)
+        for wall in walls { projectWall(wall, dt: dt) }
+        contactProjection?(self, dt)
+        projectInternalConstraints(dt: dt, env: env, options: options)
+        endSubstep(dt: dt, options: options)
+    }
+
+    /// 子步第一段：质量更新、外力（重力、浮力、静压、累加外力）、隐式阻力、位置积分。
+    public func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions) {
         updateMasses(env: env, options: options)
-        let previous = positions
-        // 1. 预测
+        previousPositions = positions
+        if options.gravityEnabled { accumulateHydrostaticForces(env: env) }
         for i in 0..<vertexCount {
             let m = masses[i]
             var f = externalForces[i]
@@ -1432,7 +4555,7 @@ public final class SoftBalloon {
                 var mGrav = latexMassPerVertex[i]
                 if ri >= 0 {
                     let region = regions[ri]
-                    mGrav += region.moles * PhysicsConstants.molarMassAir / Double(region.vertexIDs.count)
+                    mGrav += region.gasMass / Double(region.vertexIDs.count)
                 }
                 f += env.gravity * mGrav
             }
@@ -1445,18 +4568,24 @@ public final class SoftBalloon {
         }
         if options.dragEnabled { applyDragImplicit(dt: dt, env: env, options: options) }
         for i in 0..<vertexCount { positions[i] += velocities[i] * dt }
-
-        // 2. 约束投影：接触 → 面积 → 逐边 → 形状匹配
         updateRegionGeometry()
-        for wall in walls { projectWall(wall, dt: dt) }
-        contactProjection?(self, dt)
+    }
+
+    /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配。
+    public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
         projectGasArea(dt: dt, env: env, options: options)
         projectEdges(dt: dt, options: options)
         if options.shapeMatchingBeta > 0 { projectShapeMatching(beta: options.shapeMatchingBeta, env: env, options: options) }
+    }
 
-        // 3. 速度更新
+    /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
+    public func endSubstep(dt: Double, options: SolverOptions) {
         let invDt = 1.0 / dt
-        for i in 0..<vertexCount { velocities[i] = (positions[i] - previous[i]) * invDt }
+        for i in 0..<vertexCount { velocities[i] = (positions[i] - previousPositions[i]) * invDt }
+        if options.velocityRetentionPerSecond < 1.0 {
+            let k = pow(options.velocityRetentionPerSecond, dt)
+            for i in 0..<vertexCount { velocities[i] *= k }
+        }
         updateRegionGeometry()
         updateVirialPressure(options: options)
     }
@@ -1482,8 +4611,90 @@ public final class SoftBalloon {
         }
     }
 
+    // MARK: - 外力
+
+    /// 液体静压（算法设计5.2）：解液面高度使多边形液面以下面积 = V_liq/D̄，液面以下每条多边形边受ρ_liq·g·(h - y)·L·D̄的外法向力。
+    /// 闭合弦也承压，使净力恰等于液体重量（高斯定理）；液体质量计入惯性但不另受重力。
+    func accumulateHydrostaticForces(env: GasEnvironment) {
+        let gMag = env.gravity.length
+        if gMag <= 0 { return }
+        let down = env.gravity * (1.0 / gMag)
+        for region in regions where region.liquidVolume > 0 && !region.isThroat {
+            let ids = region.vertexIDs
+            let count = ids.count
+            if count < 3 { continue }
+            let meanDepth = region.meanDepth()
+            let wetAreaTarget = region.liquidVolume / max(meanDepth, 1e-9)
+            let pts = ids.map { positions[$0] }
+            // 高度坐标：沿-down方向
+            let heights = pts.map { -$0.dot(down) }
+            guard let hMin = heights.min(), let hMax = heights.max() else { continue }
+            let fullArea = PolygonMath.signedArea(pts)
+            var level: Double
+            if wetAreaTarget >= fullArea {
+                level = hMax
+            } else {
+                var lo = hMin, hi = hMax
+                for _ in 0..<28 {
+                    let mid = 0.5 * (lo + hi)
+                    let a = PolygonMath.areaBelow(pts, heights: heights, level: mid)
+                    if a < wetAreaTarget { lo = mid } else { hi = mid }
+                }
+                level = 0.5 * (lo + hi)
+            }
+            let rho = PhysicsConstants.waterDensity
+            for k in 0..<count {
+                let i = ids[k]
+                let j = ids[(k + 1) % count]
+                let a = positions[i], b = positions[j]
+                let e = b - a
+                let len = e.length
+                if len < 1e-12 { continue }
+                let outward = Vector2(x: e.y / len, y: -e.x / len)
+                // 边上静压沿边线性变化。两端都淹没：平均压差ρg(da+db)/2作用于全长，力对半分配；
+                // 一端淹没：只对淹没段积分，平均压差ρg·d_wet/2，作用长度为淹没段，力按2:1偏向淹没端。
+                let ha = -a.dot(down), hb = -b.dot(down)
+                let da = max(level - ha, 0.0), db = max(level - hb, 0.0)
+                if da <= 0 && db <= 0 { continue }
+                let rhoG = rho * gMag
+                var force: Vector2
+                var wa: Double
+                if da > 0 && db > 0 {
+                    force = outward * (rhoG * 0.5 * (da + db) * len * meanDepth)
+                    wa = 0.5
+                } else if da > 0 {
+                    let frac = da / (da + (hb - level))
+                    force = outward * (rhoG * 0.5 * da * len * frac * meanDepth)
+                    wa = 2.0 / 3.0
+                } else {
+                    let frac = db / (db + (ha - level))
+                    force = outward * (rhoG * 0.5 * db * len * frac * meanDepth)
+                    wa = 1.0 / 3.0
+                }
+                externalForces[i] += force * wa
+                externalForces[j] += force * (1.0 - wa)
+            }
+        }
+    }
+
+    /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
+    public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
+        let omega = Double.pi / (2.0 * max(crossingTime, 1e-3))
+        let k = omega * omega
+        for i in 0..<vertexCount {
+            let x = positions[i].x
+            if x < minX {
+                externalForces[i].x += -k * masses[i] * (x - minX)
+            } else if x > maxX {
+                externalForces[i].x += -k * masses[i] * (x - maxX)
+            }
+        }
+    }
+
+    // MARK: - 接触
+
     /// 半平面接触，含库仑摩擦。
-    func projectWall(_ wall: HalfPlaneWall, dt: Double) {
+    public func projectWall(_ wall: HalfPlaneWall, dt: Double) {
         let n = wall.normal
         let t = Vector2(x: -n.y, y: n.x)
         for i in 0..<vertexCount {
@@ -1503,11 +4714,17 @@ public final class SoftBalloon {
         }
     }
 
-    /// 通用接触投影：给定顶点、穿透深度（负）、外法向与接触体速度，做法向修正加库仑摩擦。
+    /// 通用接触投影（世界用于窗口与边界）：法向修正加库仑摩擦，并限制深穿透修正转化的速度：
+    /// 只有抵消相对接近速度所需的那部分位移进入速度回算，其余按「搬运」处理（同步移动子步起点），
+    /// 使突然出现或跳变的窗口不会把顶点弹到每秒数十米（无恢复系数的非弹性接触）。
     public func resolveContact(vertex i: Int, penetration d: Double, normal n: Vector2, bodyVelocity: Vector2,
                                friction: Double, dt: Double) {
         if d >= 0 { return }
         positions[i] -= n * d
+        let approach = max(0.0, -(velocities[i] - bodyVelocity).dot(n))
+        let allowed = approach * dt
+        let excess = -d - allowed
+        if excess > 0 { previousPositions[i] += n * excess }
         let t = Vector2(x: -n.y, y: n.x)
         let relT = (velocities[i] - bodyVelocity).dot(t)
         let slide = relT * dt
@@ -1521,6 +4738,26 @@ public final class SoftBalloon {
         positions[i] += t * corr
     }
 
+    /// 同步移动子步起点（把一段位移当作搬运而不是速度）。
+    @inline(__always)
+    public func shiftPrevious(vertex i: Int, by d: Vector2) {
+        previousPositions[i] += d
+    }
+
+    /// 采样间扫掠修正：把顶点搬到新位置，并把子步起点同步搬动，使速度回算只保留`velocity`（不把瞬移当成速度）。
+    public func teleport(vertex i: Int, to p: Vector2, velocity v: Vector2, dt: Double) {
+        positions[i] = p
+        previousPositions[i] = p - v * dt
+    }
+
+    /// 顶点位移（跨气球接触与附着约束的最小写接口）。
+    @inline(__always)
+    public func displace(vertex i: Int, by d: Vector2) {
+        positions[i] += d
+    }
+
+    // MARK: - 内部约束
+
     /// 腔面积零柔度硬约束，目标A_eq；喉道区只更新目标面积。
     func projectGasArea(dt: Double, env: GasEnvironment, options: SolverOptions) {
         for region in regions {
@@ -1531,7 +4768,12 @@ public final class SoftBalloon {
             let p = regionPerimeter(region)
             region.perimeter = p
             if region.isThroat {
-                region.targetArea = region.area(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                var target = region.area(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                if region.targetGrowthLimitPerSubstep.isFinite, let previous = region.targetArea, previous > 0 {
+                    let limit = region.targetGrowthLimitPerSubstep
+                    target = min(max(target, previous / limit), previous * limit)
+                }
+                region.targetArea = target
                 continue
             }
             let aTarget = region.equilibriumArea(perimeterNow: p, areaNow: max(a, 1e-9), env: env, law: law,
@@ -1549,7 +4791,12 @@ public final class SoftBalloon {
                 wsum += g.lengthSquared / masses[ids[idx]]
             }
             if wsum < 1e-18 { continue }
-            let dl = -c / wsum
+            var dl = -c / wsum
+            if options.maxAreaCorrection.isFinite {
+                var maxDisp = 0.0
+                for idx in 0..<count { maxDisp = max(maxDisp, grads[idx].length * abs(dl) / masses[ids[idx]]) }
+                if maxDisp > options.maxAreaCorrection { dl *= options.maxAreaCorrection / maxDisp }
+            }
             for idx in 0..<count {
                 let vid = ids[idx]
                 positions[vid] += grads[idx] * (dl / masses[vid])
@@ -1610,8 +4857,16 @@ public final class SoftBalloon {
     func projectShapeMatching(beta: Double, env: GasEnvironment, options: SolverOptions) {
         var goalSum = [Vector2](repeating: .zero, count: vertexCount)
         var goalCount = [Int](repeating: 0, count: vertexCount)
+        var goalWeight = [Double](repeating: 0, count: vertexCount)
         for (ci, region) in regions.enumerated() {
             let ids = region.clusterIDs
+            // 结口刚度倍率只在气嘴接近未拉伸状态时生效（λ≤1），λ到2时退回1：鼓起的脖子只是膜，
+            // 保持4倍刚度会与主体边上限在共享角点上拉锯（0.2 atm下角点抖动到3.8 m/s，本机复现）
+            var w = region.shapeMatchingStiffnessScale
+            if w > 1 {
+                let fade = min(max(2.0 - region.lambdaMean, 0.0), 1.0)
+                w = 1.0 + (w - 1.0) * fade
+            }
             let aGoal: Double
             if let t = region.targetArea {
                 aGoal = t
@@ -1651,14 +4906,26 @@ public final class SoftBalloon {
                 let g = Vector2(x: c.x + cs * q.x - sn * q.y, y: c.y + sn * q.x + cs * q.y)
                 goalSum[i] += g
                 goalCount[i] += 1
+                goalWeight[i] = max(goalWeight[i], w)
             }
+        }
+        // 打结时两个结顶点的目标取平均：参考形状里它们相距12 mm，各自的目标会把被钉在一起的结顶点往两边拉，
+        // 再由打结约束合回来，在共享角点上形成每子步的拉锯（0.2 atm下角点抖到约4 m/s，本机复现）
+        if isTied, let nz = nozzle, goalCount[nz.knotA] > 0, goalCount[nz.knotB] > 0 {
+            let ga = goalSum[nz.knotA] * (1.0 / Double(goalCount[nz.knotA]))
+            let gb = goalSum[nz.knotB] * (1.0 / Double(goalCount[nz.knotB]))
+            let g = (ga + gb) * 0.5
+            goalSum[nz.knotA] = g
+            goalSum[nz.knotB] = g
+            goalCount[nz.knotA] = 1
+            goalCount[nz.knotB] = 1
         }
         var disp = [Vector2](repeating: .zero, count: vertexCount)
         var momentum = Vector2.zero
         var mTotal = 0.0
         for i in 0..<vertexCount where goalCount[i] > 0 {
             let goal = goalSum[i] * (1.0 / Double(goalCount[i]))
-            let d = (goal - positions[i]) * beta
+            let d = (goal - positions[i]) * min(beta * goalWeight[i], 1.0)
             disp[i] = d
             momentum += d * masses[i]
             mTotal += masses[i]
@@ -1668,6 +4935,16 @@ public final class SoftBalloon {
         for i in 0..<vertexCount where goalCount[i] > 0 {
             positions[i] += disp[i] - shift
         }
+    }
+
+    /// 打结约束：结顶点对零距离（质量加权投影到共同点）。属固定顺序中的附着约束位。
+    public func projectKnot() {
+        guard isTied, let nz = nozzle else { return }
+        let a = nz.knotA, b = nz.knotB
+        let wa = 1.0 / masses[a], wb = 1.0 / masses[b]
+        let target = (positions[a] * wb + positions[b] * wa) * (1.0 / (wa + wb))
+        positions[a] = target
+        positions[b] = target
     }
 
     /// 均匀张力virial压差读数与腔平均拉伸比。
@@ -1680,6 +4957,329 @@ public final class SoftBalloon {
             region.virialPressure = lam > 1.0 ? tension(lam, options: options) * p / max(region.area, 1e-9) : 0.0
         }
     }
+
+    // MARK: - 渲染读数
+
+    /// 逐顶点拉伸比：取所属区域平均λ；喉道区靠近共享角点的3个顶点向相邻腔的λ线性过渡（Q25）；做λ_max截断。
+    public func lambdaPerVertex() -> [Double] {
+        var out = [Double](repeating: 1.0, count: vertexCount)
+        var regionLambda = regions.map { min($0.lambdaMean, law.lambdaMax) }
+        // 喉道区用目标λ（施加压差对应）更平滑；无目标时用实际均值
+        for (ci, region) in regions.enumerated() where region.isThroat {
+            if let aT = region.targetArea, region.deflatedArea > 0 {
+                regionLambda[ci] = min((aT / region.deflatedArea).squareRoot(), law.lambdaMax)
+            }
+        }
+        for i in 0..<vertexCount {
+            let ri = regionOfVertex[i]
+            out[i] = ri >= 0 ? regionLambda[ri] : 1.0
+        }
+        for (ci, region) in regions.enumerated() where region.isThroat {
+            let ids = region.vertexIDs
+            // 找出与腔共享的角点及其所属腔
+            var corners: [(vertex: Int, chamber: Int)] = []
+            for v in ids {
+                for (cj, other) in regions.enumerated() where cj != ci && !other.isThroat {
+                    if other.vertexIDs.contains(v) { corners.append((v, cj)) }
+                }
+            }
+            for (corner, chamber) in corners {
+                let lamC = regionLambda[chamber]
+                let lamT = regionLambda[ci]
+                out[corner] = lamC
+                for step in 1...2 {
+                    let w = Double(step) / 3.0
+                    for dir in [-1, 1] {
+                        let v = positiveModulo(corner + dir * step, vertexCount)
+                        if ids.contains(v) && regionOfVertex[v] == ci {
+                            out[v] = lamC * (1.0 - w) + lamT * w
+                        }
+                    }
+                }
+            }
+        }
+        return out
+    }
+}
+
+// ===== Sources/BalloonCore/Transition.swift =====
+
+/// 标量线性过渡（Q20、Q21）：从`from`到`to`按`duration`秒线性变化；`duration`为0时立即到位。
+public struct LinearTransition: Equatable, Sendable {
+    public var from: Double
+    public var to: Double
+    public var duration: Double
+    public var elapsed: Double
+
+    public init(value: Double) {
+        from = value
+        to = value
+        duration = 0
+        elapsed = 0
+    }
+
+    public init(from: Double, to: Double, duration: Double) {
+        self.from = from
+        self.to = to
+        self.duration = max(duration, 0)
+        elapsed = 0
+    }
+
+    /// 当前值。
+    public var value: Double {
+        if duration <= 0 { return to }
+        let f = min(elapsed / duration, 1.0)
+        return from + (to - from) * f
+    }
+
+    public var isFinished: Bool { duration <= 0 || elapsed >= duration }
+
+    public mutating func advance(_ dt: Double) {
+        if !isFinished { elapsed = min(elapsed + dt, duration) }
+    }
+
+    /// 从当前值出发重新设定目标（目标相同则不重启）。
+    public mutating func retarget(to newTarget: Double, duration newDuration: Double) {
+        if newTarget == to && !isFinished { return }
+        if newTarget == to && isFinished { return }
+        let current = value
+        from = current
+        to = newTarget
+        duration = max(newDuration, 0)
+        elapsed = 0
+    }
+
+    /// 立即设为某值。
+    public mutating func snap(to v: Double) {
+        from = v
+        to = v
+        duration = 0
+        elapsed = 0
+    }
+}
+
+/// 环境类设置的过渡状态：气压、重力（带符号大小）、柔软程度、介质密度。介质种类切换时密度线性过渡（算法设计5.4）。
+public struct EnvironmentTransition: Equatable, Sendable {
+    public var pressure: LinearTransition
+    public var gravity: LinearTransition
+    public var softness: LinearTransition
+    public var density: LinearTransition
+
+    public init(settings: PhysicsSettings) {
+        pressure = LinearTransition(value: settings.ambientPressure)
+        gravity = LinearTransition(value: settings.gravity)
+        softness = LinearTransition(value: settings.softness)
+        density = LinearTransition(value: EnvironmentTransition.mediumDensity(settings))
+    }
+
+    static func mediumDensity(_ s: PhysicsSettings) -> Double {
+        s.ambientMedium.environmentDensity(pressure: s.ambientPressure, temperature: PhysicsConstants.environmentTemperature)
+    }
+
+    /// 设置变化时重定目标；`duration`取有效过渡时长。
+    public mutating func retarget(settings: PhysicsSettings) {
+        let d = settings.effectiveTransitionDuration
+        pressure.retarget(to: settings.ambientPressure, duration: d)
+        gravity.retarget(to: settings.gravity, duration: d)
+        softness.retarget(to: settings.softness, duration: d)
+        density.retarget(to: EnvironmentTransition.mediumDensity(settings), duration: d)
+    }
+
+    public mutating func advance(_ dt: Double) {
+        pressure.advance(dt)
+        gravity.advance(dt)
+        softness.advance(dt)
+        density.advance(dt)
+    }
+
+    public var isFinished: Bool {
+        pressure.isFinished && gravity.isFinished && softness.isFinished && density.isFinished
+    }
+
+    /// 当前有效环境。
+    public var environment: GasEnvironment {
+        GasEnvironment(pressure: max(pressure.value, 0), density: max(density.value, 0),
+                       gravity: Vector2(x: 0, y: -gravity.value))
+    }
+}
+
+// ===== Sources/BalloonCore/WorldCommand.swift =====
+
+/// 气球形状（与`balloon-assets/manifest.json`的shape键一致）。P1只有程序化圆形几何，其余形状在P2由资产管线提供。
+public enum BalloonShape: String, Codable, Sendable, CaseIterable {
+    case round
+    case heart
+    case bunny
+    case donut
+    case treble
+    case notes
+    case rabbitCookie = "rabbit-cookie"
+}
+
+/// 气球颜色：预设键与sRGB分量[0,1]。世界只透传给渲染。
+public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
+    public var key: String
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+
+    public init(key: String, red: Double, green: Double, blue: Double) {
+        self.key = key
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    public static let ice = BalloonColor(key: "ice", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0)
+    public static let rose = BalloonColor(key: "rose", red: 0xE6 / 255.0, green: 0xBB / 255.0, blue: 0xCD / 255.0)
+    public static let cream = BalloonColor(key: "cream", red: 0xE3 / 255.0, green: 0xD9 / 255.0, blue: 0xC6 / 255.0)
+}
+
+/// 气球编号，由世界分配，单调递增，不复用。
+public typealias BalloonID = Int
+
+/// 充放气模式。
+public enum InflateMode: String, Codable, Sendable, CaseIterable {
+    /// 充气一次（按单次充气量与平滑时长）。
+    case once
+    /// 标准充气（过渡）。
+    case toStandard
+    /// 完全充气到极限（过渡；刚体模式下禁用）。
+    case toMax
+    /// 放气一次。
+    case deflateOnce
+    /// 完全放气到未充气（过渡）。
+    case toEmpty
+}
+
+/// UI层与IPC层向世界发出的命令。UI不得绕过命令直接改状态（开发指引10.1）。
+public enum WorldCommand: Equatable, Codable, Sendable {
+    case addBalloon(shape: BalloonShape, color: BalloonColor, count: Int)
+    case removeBalloon(id: BalloonID)
+    /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
+    case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
+    case setGas(id: BalloonID, species: GasSpecies)
+    case setNextGas(species: GasSpecies)
+    case autoInflate(id: BalloonID, on: Bool)
+    case openNozzle(id: BalloonID)
+    case tieNozzle(id: BalloonID)
+    case grabBegin(id: BalloonID, worldPoint: Vector2)
+    case grabMove(worldPoint: Vector2)
+    case grabEnd
+    case dragBegin(id: BalloonID, worldPoint: Vector2)
+    case dragMove(worldPoint: Vector2)
+    case dragEnd
+    case pin(id: BalloonID, worldPoint: Vector2)
+    case unpin(id: BalloonID)
+    case connect(idA: BalloonID, idB: BalloonID)
+    case connectToWindow(id: BalloonID, windowID: Int, localPoint: Vector2)
+    case bindForever(ids: [BalloonID])
+    case disconnect(id: BalloonID)
+    case setColor(id: BalloonID, color: BalloonColor)
+    /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
+    case applySettings(PhysicsSettings)
+    case pause
+    case resume
+    case selectionChanged(ids: [BalloonID])
+}
+
+// ===== Sources/BalloonCore/WorldSnapshot.swift =====
+
+/// 气嘴框架（渲染结口装饰与喷流方向用）。
+public struct NozzleSnapshot: Equatable, Sendable {
+    /// 结顶点对中点，米。
+    public var base: SIMD2<Float>
+    /// 结中点指向唇中点的单位向量。
+    public var axis: SIMD2<Float>
+    /// 是否打结。
+    public var isTied: Bool
+    /// 唇顶点对距离，米。
+    public var lipWidth: Float
+
+    public init(base: SIMD2<Float>, axis: SIMD2<Float>, isTied: Bool, lipWidth: Float) {
+        self.base = base
+        self.axis = axis
+        self.isTied = isTied
+        self.lipWidth = lipWidth
+    }
+}
+
+/// 本帧与窗口或边界接触的顶点及外法向，渲染阶段据此对顶点做窗口矩形外投影（开发指引3.2第12条）。
+public struct ContactNormalSnapshot: Equatable, Sendable {
+    public var vertex: Int
+    public var normal: SIMD2<Float>
+    /// 接触的窗口编号；边界接触为nil。
+    public var windowID: Int?
+
+    public init(vertex: Int, normal: SIMD2<Float>, windowID: Int?) {
+        self.vertex = vertex
+        self.normal = normal
+        self.windowID = windowID
+    }
+}
+
+/// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
+public struct BalloonSnapshot: Equatable, Sendable {
+    public var id: BalloonID
+    public var shape: BalloonShape
+    public var color: BalloonColor
+    public var layer: BalloonLayer
+    /// 外环顶点（逆时针）。
+    public var vertices: [SIMD2<Float>]
+    /// 逐顶点拉伸比（喉道两侧各3个顶点线性插值，已做λ_max截断）。
+    public var lambdaPerVertex: [Float]
+    /// 各区域形态参数s_key∈[-1,1]（-1未充气、0标准、1极限）。
+    public var regionShape: [Float]
+    public var nozzle: NozzleSnapshot
+    public var contactNormals: [ContactNormalSnapshot]
+    public var isSelected: Bool
+    public var isGrabbed: Bool
+    public var isPinned: Bool
+    public var isAutoInflating: Bool
+    /// 显示用平衡压差（气嘴所连腔），Pa。
+    public var pressureDeltaPa: Double
+    /// 总气体摩尔数（UI启用状态判断用）。
+    public var totalMoles: Double
+    /// 主要内容物种（摩尔数最大者；只有液体时为液态水）。
+    public var dominantSpecies: GasSpecies
+    /// 顶点算术中心。
+    public var centroid: SIMD2<Float>
+}
+
+/// 连接快照。
+public struct ConnectionSnapshot: Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case rubberBandBalloon
+        case rubberBandWindow
+    }
+    public var kind: Kind
+    public var balloonA: BalloonID
+    public var balloonB: BalloonID?
+    public var windowID: Int?
+    public var endpointA: SIMD2<Float>
+    public var endpointB: SIMD2<Float>
+    /// 当前是否施力（窗口不在追踪列表时保留连接但不施力，Q10）。
+    public var isActive: Bool
+}
+
+/// 「永远在一起」共享气嘴粒子快照。
+public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
+    public var members: [BalloonID]
+    public var position: SIMD2<Float>
+}
+
+/// 世界快照：物理线程每tick产出一份，渲染与UI只读。
+public struct WorldSnapshot: Equatable, Sendable {
+    public var tick: Int
+    public var simTime: Double
+    public var balloons: [BalloonSnapshot]
+    public var connections: [ConnectionSnapshot]
+    public var sharedNozzleNodes: [SharedNozzleNodeSnapshot]
+    public var isPaused: Bool
+    /// 有效时间倍率（子步数触顶时低于设置值）。
+    public var effectiveTimeScale: Double
+    /// 本tick物理耗时，秒（性能监视用，不影响确定性）。
+    public var stepDuration: Double
 }
 
 // ===== scripts/dev/harness_main.swift =====

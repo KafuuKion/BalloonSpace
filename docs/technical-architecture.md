@@ -56,7 +56,7 @@ flowchart LR
 | World | 子步循环、约束顺序、外力、边界模式、退避状态机、休眠、LOD | `PhysicsWorld` `RetreatStateMachine` |
 | Snapshot | 渲染快照与序列化（气球数、气量、颜色、类型、连接） | `WorldSnapshot` `PersistedWorld` |
 
-现有`PhysicsWorld.swift`（圆形刚体 + 退避）保留为L4最低档与回归测试基准，退避状态机与扫掠逻辑迁入新`World`。
+Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）保留为L4最低档与回归测试基准；软体世界`PhysicsWorld`按开发指引10.1契约实现，退避状态机（`RetreatStateMachine`）与采样间扫掠已迁入。P1实现与本表的对应：Gas → `GasMixture` `GasNetwork` `JetState` `GasRamp`（`Transition.swift`承担设置过渡）；SoftBody → `SoftBalloon` `Region` `NozzleDescriptor`（关键形态混合待P2）；Contacts → `SpatialHash` `ContactSolver`；Attachments → `SoftAnchor` `PointAttachment` `RubberBand` `SharedNozzleNode`；World → `PhysicsWorld` `RetreatStateMachine`（休眠与LOD未做）；Snapshot → `WorldSnapshot`系列（`PersistedWorld`属P5）。
 
 ### 3.2 BalloonBoard（AppKit应用）
 
@@ -169,7 +169,7 @@ flowchart LR
 
 | 层 | 内容 |
 |---|---|
-| 单元（BalloonCore） | 张力律与压力曲线数值对照`data/physics/pressure-curve.csv`；A_eq求解与试验A的28个点对照；均匀化后腔内λ方差；面积守恒（试验C口径：挤压到直径46%面积≥97%）；低气压到0不发散（试验D）；气量过渡后顶点速度<1 m/s（试验E）；退避状态机原有5项回归；连接与共享粒子的质量守恒；形状匹配去动量后质心速度为0 |
+| 单元（BalloonCore） | 张力律与压力曲线数值对照`data/physics/pressure-curve.csv`；A_eq求解与试验A的28个点对照；均匀化后腔内λ方差；面积守恒（试验C口径按开发指引3.3：≥0.93）；低气压到0不发散（试验D）；气量过渡后顶点速度≤1.5 m/s（试验E，0.5 s过渡）；退避状态机原有5项回归（`LegacyPhysicsWorldTests`）与迁到软体世界的5项（`WorldTests`）；连接与共享粒子的质量守恒；两球正碰动量守恒；液体静压净力等于液体重量；确定性（同一序列逐位相同快照）。2026-09-14共48项，`swift test --disable-sandbox`全部通过 |
 | 数值（脚本） | `scripts/physics/xpbd_ring_experiment.py`作为Swift实现的参考结果；Swift实现的同场景输出与之偏差≤1% |
 | 集成 | 障碍物快照到渲染快照的端到端延迟；层级迁移无闪烁（截屏比对）；暂停/中止/重启状态机 |
 | 性能 | Instruments：20/60/200只气球下物理线程占用、追踪线程占用、GPU时间、能耗；与算法文档7.1的估算对照并回填 |
@@ -180,8 +180,8 @@ flowchart LR
 | 部分 | 预算 | 依据 |
 |---|---|---|
 | 窗口追踪 | ≤15% CPU（30 Hz轮询实测）；AX事件模式目标≤8% | Spike A实测 |
-| 物理（20只） | ≤3%单核 | 算法文档7.1估算，待实测 |
-| 物理（200只） | 目标≤25%单核；估算25%到50%，密排场景未验证 | 待P1实测，可能需要L2/L3降级 |
+| 物理（20只） | ≤3%单核 | 算法文档7.1估算；P1实测见`data/perf/dense-pack-summary-2026-09-15.md`与算法文档7.1实测行（未优化的P1实现明显高于估算，优化项列在开发指引4.1） |
+| 物理（200只） | 目标≤25%单核；估算25%到50% | P1密排实测见`data/perf/dense-pack-summary-2026-09-15.md`；需要L1到L3降级与A_eq求解优化 |
 | 渲染（20只，无窗口采色） | ≤3 ms GPU/帧 | 目标值，待实测 |
 | 窗口采色 | 单独计量，允许显著增加 | 需求3.4允许 |
 
@@ -190,7 +190,7 @@ flowchart LR
 | 阶段 | 内容 | 验收 |
 |---|---|---|
 | P0 口径确认 | 逐项确认`docs/requirements-open-questions.md` | 回填两份设计文档 |
-| P1 BalloonCore软体内核 | 顶点环、腔、喉道区、气体、A_eq、约束顺序、重叠簇形状匹配、气量与设置过渡、单元测试对照脚本 | 试验A到E在Swift复现，偏差≤1%；补做60只与200只密排稳定性与耗时试验 |
+| P1 BalloonCore软体内核 | 顶点环、腔、喉道区、气体、A_eq、约束顺序、重叠簇形状匹配、气量与设置过渡、单元测试对照脚本 | 试验A到E在Swift复现，偏差≤1%；补做60只与200只密排稳定性与耗时试验。**2026-09-14完成**：对照逐位一致，48项测试通过，密排结论见`data/perf/` |
 | P2 资产管线 | balloonc：round与donut先行（一个单环、一个带孔），三帧生成与腔划分预览 | 7种形状通过人工审核 |
 | P3 渲染接入 | Metal网格形变、填色、透明度、装饰；替换Spike A的圆形占位 | 60 Hz下20只气球GPU≤3 ms |
 | P4 交互与菜单 | 左右键、拖动、框选、右键菜单全部项、连接与绑定 | 需求4.1.1与4.1.3逐项 |

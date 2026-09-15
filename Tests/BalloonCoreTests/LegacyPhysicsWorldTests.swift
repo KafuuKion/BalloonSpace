@@ -1,9 +1,9 @@
 import XCTest
 @testable import BalloonCore
 
-final class PhysicsWorldTests: XCTestCase {
+final class LegacyPhysicsWorldTests: XCTestCase {
     func testBalloonBouncesAtBoardEdge() {
-        let world = PhysicsWorld(
+        let world = LegacyPhysicsWorld(
             bounds: BoardRect(x: 0, y: 0, width: 500, height: 400),
             balloon: BalloonState(
                 center: Vector2(x: 55, y: 200),
@@ -19,7 +19,7 @@ final class PhysicsWorldTests: XCTestCase {
     }
 
     func testWindowCollisionPushesBalloonAway() {
-        let world = PhysicsWorld(
+        let world = LegacyPhysicsWorld(
             bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
             balloon: BalloonState(
                 center: Vector2(x: 245, y: 300),
@@ -39,7 +39,7 @@ final class PhysicsWorldTests: XCTestCase {
     }
 
     func testSingleDeepSampleDoesNotImmediatelyRetreat() {
-        let world = PhysicsWorld(
+        let world = LegacyPhysicsWorld(
             bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
             balloon: BalloonState(
                 center: Vector2(x: 400, y: 300),
@@ -59,7 +59,7 @@ final class PhysicsWorldTests: XCTestCase {
     }
 
     func testWindowCrossingBetweenSamplesProducesCollisionImpulse() {
-        let world = PhysicsWorld(
+        let world = LegacyPhysicsWorld(
             bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
             balloon: BalloonState(
                 center: Vector2(x: 400, y: 300),
@@ -81,7 +81,7 @@ final class PhysicsWorldTests: XCTestCase {
     }
 
     func testSustainedCompressionRetreatsThenReturns() {
-        let world = PhysicsWorld(
+        let world = LegacyPhysicsWorld(
             bounds: BoardRect(x: 0, y: 0, width: 800, height: 600),
             balloon: BalloonState(
                 center: Vector2(x: 400, y: 300),

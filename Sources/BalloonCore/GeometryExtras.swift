@@ -52,6 +52,25 @@ public enum PolygonMath {
         return 0.5 * a
     }
 
+    /// 多边形在高度坐标`level`以下的面积（Sutherland-Hodgman单半平面裁剪后鞋带公式）。`heights`为各顶点的高度坐标。
+    public static func areaBelow(_ points: [Vector2], heights: [Double], level: Double) -> Double {
+        let n = points.count
+        if n < 3 { return 0 }
+        var clipped: [Vector2] = []
+        clipped.reserveCapacity(n + 4)
+        for i in 0..<n {
+            let j = (i + 1) % n
+            let hi = heights[i], hj = heights[j]
+            let insideI = hi <= level, insideJ = hj <= level
+            if insideI { clipped.append(points[i]) }
+            if insideI != insideJ {
+                let t = (level - hi) / (hj - hi)
+                clipped.append(points[i] + (points[j] - points[i]) * t)
+            }
+        }
+        return abs(signedArea(clipped))
+    }
+
     /// 点到线段最近点。
     public static func closestPoint(on a: Vector2, _ b: Vector2, to p: Vector2) -> Vector2 {
         let ab = b - a

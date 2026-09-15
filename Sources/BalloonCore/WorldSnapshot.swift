@@ -1,0 +1,98 @@
+import Foundation
+
+/// 气嘴框架（渲染结口装饰与喷流方向用）。
+public struct NozzleSnapshot: Equatable, Sendable {
+    /// 结顶点对中点，米。
+    public var base: SIMD2<Float>
+    /// 结中点指向唇中点的单位向量。
+    public var axis: SIMD2<Float>
+    /// 是否打结。
+    public var isTied: Bool
+    /// 唇顶点对距离，米。
+    public var lipWidth: Float
+
+    public init(base: SIMD2<Float>, axis: SIMD2<Float>, isTied: Bool, lipWidth: Float) {
+        self.base = base
+        self.axis = axis
+        self.isTied = isTied
+        self.lipWidth = lipWidth
+    }
+}
+
+/// 本帧与窗口或边界接触的顶点及外法向，渲染阶段据此对顶点做窗口矩形外投影（开发指引3.2第12条）。
+public struct ContactNormalSnapshot: Equatable, Sendable {
+    public var vertex: Int
+    public var normal: SIMD2<Float>
+    /// 接触的窗口编号；边界接触为nil。
+    public var windowID: Int?
+
+    public init(vertex: Int, normal: SIMD2<Float>, windowID: Int?) {
+        self.vertex = vertex
+        self.normal = normal
+        self.windowID = windowID
+    }
+}
+
+/// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
+public struct BalloonSnapshot: Equatable, Sendable {
+    public var id: BalloonID
+    public var shape: BalloonShape
+    public var color: BalloonColor
+    public var layer: BalloonLayer
+    /// 外环顶点（逆时针）。
+    public var vertices: [SIMD2<Float>]
+    /// 逐顶点拉伸比（喉道两侧各3个顶点线性插值，已做λ_max截断）。
+    public var lambdaPerVertex: [Float]
+    /// 各区域形态参数s_key∈[-1,1]（-1未充气、0标准、1极限）。
+    public var regionShape: [Float]
+    public var nozzle: NozzleSnapshot
+    public var contactNormals: [ContactNormalSnapshot]
+    public var isSelected: Bool
+    public var isGrabbed: Bool
+    public var isPinned: Bool
+    public var isAutoInflating: Bool
+    /// 显示用平衡压差（气嘴所连腔），Pa。
+    public var pressureDeltaPa: Double
+    /// 总气体摩尔数（UI启用状态判断用）。
+    public var totalMoles: Double
+    /// 主要内容物种（摩尔数最大者；只有液体时为液态水）。
+    public var dominantSpecies: GasSpecies
+    /// 顶点算术中心。
+    public var centroid: SIMD2<Float>
+}
+
+/// 连接快照。
+public struct ConnectionSnapshot: Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case rubberBandBalloon
+        case rubberBandWindow
+    }
+    public var kind: Kind
+    public var balloonA: BalloonID
+    public var balloonB: BalloonID?
+    public var windowID: Int?
+    public var endpointA: SIMD2<Float>
+    public var endpointB: SIMD2<Float>
+    /// 当前是否施力（窗口不在追踪列表时保留连接但不施力，Q10）。
+    public var isActive: Bool
+}
+
+/// 「永远在一起」共享气嘴粒子快照。
+public struct SharedNozzleNodeSnapshot: Equatable, Sendable {
+    public var members: [BalloonID]
+    public var position: SIMD2<Float>
+}
+
+/// 世界快照：物理线程每tick产出一份，渲染与UI只读。
+public struct WorldSnapshot: Equatable, Sendable {
+    public var tick: Int
+    public var simTime: Double
+    public var balloons: [BalloonSnapshot]
+    public var connections: [ConnectionSnapshot]
+    public var sharedNozzleNodes: [SharedNozzleNodeSnapshot]
+    public var isPaused: Bool
+    /// 有效时间倍率（子步数触顶时低于设置值）。
+    public var effectiveTimeScale: Double
+    /// 本tick物理耗时，秒（性能监视用，不影响确定性）。
+    public var stepDuration: Double
+}

@@ -29,8 +29,12 @@ public final class Region {
     public let lambdaStd: Double
 
     // ---- 运行时状态 ----
-    /// 气体摩尔数（喉道区恒为0）。P1只记总量，物种向量在气体网络中记账。
+    /// 气体总摩尔数（喉道区恒为0）。物种向量由`GasNetwork`记账并同步到这里。
     public var moles: Double
+    /// 内容气体的混合摩尔质量，kg/mol（默认空气；由`GasNetwork`更新）。
+    public var meanMolarMass: Double = PhysicsConstants.molarMassAir
+    /// 腔内液体体积V_liq，m³（Q8：液态水按等体积记账；喉道区恒为0）。
+    public var liquidVolume: Double = 0
     public internal(set) var area: Double
     public internal(set) var perimeter: Double = 0
     /// 未拉伸膜周长ℓ0 = Σ L0_e。
@@ -43,8 +47,20 @@ public final class Region {
     public var imposedPressure: Double = 0
     /// 本子步的目标面积（腔：A_eq；喉道区：A_defl·λ_eq²）。
     public internal(set) var targetArea: Double?
+    /// 刚体模式（柔软程度0）冻结的面积；非nil时A_eq恒等于它（Q4）。
+    public var frozenArea: Double?
+    /// 形状匹配刚度倍率（默认1）。气嘴区等小而硬的结口部位可调高，使其不被接触与相邻腔的约束揉皱。
+    public var shapeMatchingStiffnessScale: Double = 1.0
+    /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。
+    /// 世界对气嘴区设1.05：越过压力峰值时目标面积一步跳12倍会让气嘴顶点达到约5 m/s，限幅后约0.2 s内完成「脖子鼓起」。
+    public var targetGrowthLimitPerSubstep: Double = .infinity
 
     public var isThroat: Bool { kind == .throat }
+
+    /// 内容气体质量，kg。
+    public var gasMass: Double { moles * meanMolarMass }
+    /// 内容液体质量，kg。
+    public var liquidMass: Double { liquidVolume * PhysicsConstants.waterDensity }
 
     public init(name: String, kind: RegionKind, vertexIDs: [Int], deflatedArea: Double, standardArea: Double,
                 lambdaStd: Double, moles: Double = 0) {
@@ -69,10 +85,26 @@ public final class Region {
 
     // ---- 体积与深度 ----
 
-    /// 等效体积V(A)，m³。
+    /// 等效体积V(A)，m³（含液体）。
     public func volume(area a: Double? = nil) -> Double {
         let a = a ?? area
         return volumeCoefficient * pow(max(a - deflatedArea, 0.0), 1.5)
+    }
+
+    /// 气体占据的体积V(A) - V_liq，m³。
+    public func gasVolume(area a: Double? = nil) -> Double {
+        volume(area: a) - liquidVolume
+    }
+
+    /// 液体单独占满时的面积：V(A) = V_liq。无液体时等于A_defl。
+    public var liquidOnlyArea: Double {
+        if liquidVolume <= 0 { return deflatedArea }
+        return deflatedArea + pow(liquidVolume / volumeCoefficient, 2.0 / 3.0)
+    }
+
+    /// 极限面积A_max（λ = λ_max时当前形状自相似缩放的面积）。
+    public func maxArea(law: LatexLaw, perimeterNow: Double, areaNow: Double) -> Double {
+        area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
     }
 
     /// 有效深度D = dV/dA，m。团块腔用等效球；喉道区用绕骨架旋转体口径D = πA/ℓ_膜。
@@ -88,10 +120,18 @@ public final class Region {
         return max(d, floor)
     }
 
+    /// 平均深度D̄ = V/A，m（液面求解与静压用，算法设计5.2）。
+    public func meanDepth(area a: Double? = nil) -> Double {
+        let a = a ?? area
+        let v = volume(area: a)
+        if a <= 1e-12 || v <= 1e-15 { return depth(area: a) }
+        return v / a
+    }
+
     /// 气体在环境压强下自由占据的面积；p_env→0时为无限大。
     public func freeArea(env: GasEnvironment) -> Double {
-        if env.pressure <= 0 { return Double.infinity }
-        let vFree = moles * env.rt / env.pressure
+        if env.pressure <= 0 { return moles > 0 ? Double.infinity : liquidOnlyArea }
+        let vFree = moles * env.rt / env.pressure + liquidVolume
         return deflatedArea + pow(vFree / volumeCoefficient, 2.0 / 3.0)
     }
 
@@ -103,13 +143,22 @@ public final class Region {
     }
 
     /// 一维平衡解：气体压差 = 膜张力压差（均匀张力virial Δp = T(λ)·ℓ/A）。见算法设计5.3。
+    /// 刚体模式返回冻结面积；零张力模式（tensionScale ≤ 0）返回min(A_free, A_max)（Q3、Q4）。
     public func equilibriumArea(perimeterNow: Double, areaNow: Double, env: GasEnvironment, law: LatexLaw,
                                 tensionScale: Double) -> Double {
-        if moles <= 0 || perimeter0 <= 0 { return deflatedArea }
+        if let frozen = frozenArea { return frozen }
+        let aLiquid = liquidOnlyArea
+        if perimeter0 <= 0 { return max(deflatedArea, aLiquid) }
+        let aMax = area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
+        if tensionScale <= 0 {
+            return max(min(freeArea(env: env), aMax * 0.998), aLiquid)
+        }
+        if moles <= 0 { return max(deflatedArea, aLiquid) }
         let nRT = moles * env.rt
         let p0 = perimeter0
+        let vLiq = liquidVolume
         func f(_ a: Double) -> Double {
-            let v = volume(area: a)
+            let v = volume(area: a) - vLiq
             if v <= 1e-12 { return Double.infinity }
             let pGas = nRT / v - env.pressure
             let per = perimeterNow * (a / areaNow).squareRoot()
@@ -117,9 +166,9 @@ public final class Region {
             let dpMem = lam > 1.0 ? law.tension(lam) * tensionScale * per / a : 0.0
             return pGas - dpMem
         }
-        var lo = deflatedArea * (1.0 + 1e-6)
-        let aMax = area(atLambda: law.lambdaMax, perimeterNow: perimeterNow, areaNow: areaNow)
+        var lo = max(deflatedArea, aLiquid) * (1.0 + 1e-6)
         var hi = min(freeArea(env: env) * 1.05, aMax * 1.02) + 1e-9
+        // 注意：极端揉皱时hi可能小于lo；此时下面的二分从上方收敛到lo，与Python参考逐位一致，不要加提前返回
         if f(hi) > 0 { return hi }
         for _ in 0..<40 {
             let mid = 0.5 * (lo + hi)
@@ -131,6 +180,7 @@ public final class Region {
     /// 喉道区：给定施加压差，用未充气参考几何均匀缩放求膜拉伸比（上升分支第一个根，超过峰值取高分支）。
     public func lambda(atPressure dp: Double, law: LatexLaw, tensionScale: Double) -> Double {
         if perimeter0 <= 0 || dp <= 0 { return 1.0 }
+        if tensionScale <= 0 { return law.lambdaMax * 0.98 }
         let k0 = perimeter0 / deflatedArea
         func dpMem(_ lam: Double) -> Double {
             lam > 1.0 ? law.tension(lam) * tensionScale * k0 / lam : 0.0
@@ -170,24 +220,37 @@ public final class Region {
 
     /// 用当前实际面积代入气体定律的压差（只作诊断，约束残差会被放大）。
     public func gasLawPressure(env: GasEnvironment) -> Double {
-        let v = max(volume(), 1e-9)
+        let v = max(volume() - liquidVolume, 1e-9)
         return moles * env.rt / v - env.pressure
     }
 
-    /// 平衡压差：n·R·T/V(A_eq) - p_env，A_eq由当前形状求得；喉道区返回施加压差。唯一对外读数。
+    /// 平衡压差：n·R·T/(V(A_eq) - V_liq) - p_env，A_eq由当前形状求得；喉道区返回施加压差。唯一对外读数。
     public func equilibriumPressure(env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
         if isThroat { return imposedPressure }
         return equilibriumPressure(moles: moles, env: env, law: law, tensionScale: tensionScale)
     }
 
-    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。
+    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。无气体时为0。
     public func equilibriumPressure(moles n: Double, env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
+        if n <= 0 { return 0 }
         let saved = moles
         moles = n
         let aEq = equilibriumArea(perimeterNow: max(perimeter, 1e-9), areaNow: max(area, 1e-9), env: env, law: law,
                                   tensionScale: tensionScale)
         moles = saved
-        let v = max(volume(area: aEq), 1e-12)
+        let v = max(volume(area: aEq) - liquidVolume, 1e-12)
         return n * env.rt / v - env.pressure
+    }
+
+    /// 形态参数s_key∈[-1,1]：-1未充气、0标准、1极限，按目标面积在A_defl、A_std、A_max间分段线性反查（P1无面积表时的近似）。
+    public func shapeParameter(law: LatexLaw) -> Double {
+        let aT = targetArea ?? area
+        let aMax = deflatedArea * law.lambdaMax * law.lambdaMax
+        if aT <= standardArea {
+            let span = max(standardArea - deflatedArea, 1e-12)
+            return max(-1.0, (aT - deflatedArea) / span - 1.0)
+        }
+        let span = max(aMax - standardArea, 1e-12)
+        return min(1.0, (aT - standardArea) / span)
     }
 }

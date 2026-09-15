@@ -1,22 +1,43 @@
 # BalloonBoard 项目状态
 
-更新日期：2026-09-14（第六次更新：P1软体内核第一批源码完成并与Python对照通过；开发环境切换到Claude Code模式）
+更新日期：2026-09-15（第七次更新：P1软体内核在Mac本机完成，48项测试通过，参考对照逐位一致，密排试验实测；接口契约10.1冻结）
 
 ## 当前阶段
 
-2026-09-14 核心模块agent（Claude Code模式）开始P1本机验证与P1.3到P1.10。
+2026-09-14到15 核心模块agent（Claude Code模式）完成P1本机验证与P1.3到P1.10。
 
-P1开发进行中。软体内核第一批Swift源码（材料律、默认值推导、区域、软体求解器、程序化形状、参考试验A到E）已写入`Sources/BalloonCore/`，在Compiler Explorer（swift 6.2，-O）上编译运行，与Python参考逐项对照全部通过（`data/tests/swift-vs-python-2026-09-14.md`）。XCTest对照用例与夹具已写好但尚未在Mac本机运行。下一步在Claude Code模式下继续：本机`swift test`、P1.3剩余接触接入、P1.4气体网络、P1.6到P1.10，然后P2/P3核心与P6。详细进展、剩余项与自行决策见`docs/development-guide.md` 4.1。
+P1完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。App目标仍是Spike A原型（用`LegacyPhysicsWorld`），接入软体世界属P3。下一步：P2核心（`BalloonMeshKit`：骨架、区域划分、三帧形态、面积表、均值坐标）、P3几何层核心、P6窗口追踪事件模式；模块开发agent可按指引第9节领取P2外围、P4、P5（见「后续入口」）。
 
-## 本日产出
+## 本次产出（2026-09-14，核心模块agent，Claude Code模式）
 
-1. 需求文档转存：`docs/requirements/BalloonBoard-requirements-v1.md`。
-2. 算法设计：`docs/physics-algorithm-design.md` v1.2（v1.1吸收审阅，v1.2吸收第二轮确认；附录C、D记录改动）。核心：顶点环 + 腔（记账气体）+ 喉道区（不记气体、承受相邻腔压差）；腔面积零柔度硬约束，目标由「气体压差 = 膜张力压差」一维方程给出；喉道区拉伸目标由参考几何求解；逐边均匀化到平衡拉伸比；三帧关键形态按区域混合后做重叠簇、质量加权、去动量的形状匹配；XPBD小步长，约束顺序接触 → 面积 → 均匀化 → 上限 → 形状匹配 → 附着；所有压差读数统一用A_eq求解得到的平衡压差；大幅气量与设置变更按0.5 s过渡。
-3. 技术架构：`docs/technical-architecture.md` v1.2；开发指引：`docs/development-guide.md` v1.0。
-4. 口径清单：`docs/requirements-open-questions.md`，Q1到Q30与C1到C5全部已确认并回填。
-5. 独立审阅：`docs/reviews/physics-algorithm-review-2026-09-14.md`；处理记录见算法文档附录C。
-6. 数据与脚本：`data/physics/`、`scripts/physics/`。试验脚本经v1到v5五轮演进，失败机理都写进了算法文档5.4与5.5。
-7. P1第一批源码（9个Swift文件，见指引4.1表）、XCTest对照用例与夹具、`scripts/dev/`三个开发工具、Swift对照结果`data/tests/swift-reference-run-2026-09-14.json`与报告`swift-vs-python-2026-09-14.md`。
+1. 本机首跑：Swift 6.3.3工具链，`swift test`一次通过；`swiftc -O`跑出对照JSON并生成`data/tests/p1-reference-comparison.md`（67项通过，与Python相对偏差1e-8量级）。
+2. P1.3剩余：圆角矩形窗口接触接入世界（SDF逐顶点接触加库仑摩擦，含采样间扫掠与深穿透速度上限）；固定顺序中的附着约束位。
+3. P1.4：`GasMixture`物种记账、`GasNetwork`（单次与大幅充放气斜坡、自动充气、球皮与气嘴漏气、过充恢复、喷射与推力、K×K线性化隐式流动、喉道施加压差）、`LinearTransition`与`EnvironmentTransition`（气压、重力、柔软程度、介质密度按过渡时长线性过渡）。产品类`GasNetwork`复现试验B三个时刻在±1 s内。
+4. P1.5剩余：液体静压（液面求解、闭合弦承压、净力等于液体重量到1e-3）、广域横向吸引；刚体模式（冻结面积、β=1）与零张力模式接入。
+5. P1.6：`PhysicsWorld.step`契约实现（命令、设置过渡、子步固定顺序、边界、窗口、气球间接触、附着、退避、移除、快照）；旧`PhysicsWorld`改名`LegacyPhysicsWorld`，App与测试同步；Spike A的5项回归以米单位与命令接口迁到`WorldTests`并全部通过；另加确定性、出生规则、数量上限、暂停、设置过渡、快照字段测试。
+6. P1.7：`SoftAnchor`、`PointAttachment`（抓住、贴住，刚体响应，追赶限速）、`RubberBand`（单向、XPBD柔度1/k）、`SharedNozzleNode`（限速靠拢后硬合并，质量相加）、打结与自动解结（Q24，只在跨过1%瞬间触发一次）。
+7. P1.8：`SpatialHash`、`ContactSolver`（按层级分组、顶点对胶囊取最近特征、自碰撞对称推开、库仑摩擦、修正限幅、共享气嘴邻域排除）、深度重叠整体分离；两球正碰动量守恒到1e-6，不同层级零接触。
+8. P1.9：`balloonbench`可执行目标（release构建，20/60/200只密排60 s，逐帧csv与汇总Markdown写`data/perf/`）；结论见下节。
+9. P1.10：对照报告生成流程写入指引11节；试验B的XCTest恢复60 s全程。
+10. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
+
+## 密排试验与耗时（P1.9实测）
+
+机器与构建：MacBook Air（Apple M5，10核，16 GB），macOS 26.5.1，`swift build -c release`；60 Hz tick、4子步；场景为13.6英寸屏幕1:8等效区域2.317 m × 1.506 m，默认设置（重力、浮力、阻力、摩擦80/60）。逐帧数据`data/perf/dense-pack-<N>-2026-09-15.csv`，汇总`data/perf/dense-pack-summary-2026-09-15.md`，生成工具`Sources/balloonbench/main.swift`。
+
+| 气球数 | 填充率（标准面积/区域） | 每帧中位数 ms | 99分位 ms | 最大 ms | 峭壁数（>16.7 ms） | 单核占用（平均/16.7 ms） | 全程最大边λ | 末帧动能 J | 末帧最大顶点速度 m/s | 末帧总面积/标准面积 | 接触档位 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 0.42 | 1.555 | 2.680 | 15.408 | 0 | 9.6% | 6.290（接触带瞬态，λ_max×1.2 = 6.967以内） | 1.2×10^-3 | 0.43 | 1.000 | 完整（顶点对胶囊 + 深度重叠分离） |
+| 60 | 1.26 | 3.509 | 4.476 | 8.733 | 0 | 21.3% | 4.758 | 0.21 | 0.82 | 1.000 | L3自动（超容量，整体分离与包围圆边界） |
+| 200 | 4.19 | 12.420 | 16.171 | 30.647 | 25 | 75.0% | 4.847 | 1.15 | 0.85 | 1.000 | L3自动 |
+
+结论：三种规模60 s均无发散，边λ与动能满足P1.9口径；60只与200只在13.6英寸等效区域内本就超容量（Q19），按开发指引4.1决策35自动进入L3（气球间与边界都按包围圆整体处理），互相嵌入地挤着而不塌缩。耗时方面：P1未做性能优化，20只每帧1.6 ms（约10%单核）高于算法文档7.1「<3%」的估算，200只12.4 ms接近16.7 ms预算且有25个峭壁；`sample`显示接触候选生成仍是最大项，其次是每子步3次而不是1次的A_eq求解（气体网络读数与面积约束各算一次）与快照生成，优化项已列入状态文件「后续入口」。留档：`data/perf/before-csr-hoist/`是L3边界整体化与热循环优化之前的一轮，其中200只在60 s内被逐顶点墙接触压扁到总面积0.4%，是决策35的依据。
+
+## 测试记录
+
+- 2026-09-14 20:21 `swift test --disable-sandbox`：12项通过（首次本机运行，含参考对照）。
+- 2026-09-15 08:33 `swift test --disable-sandbox`：48项通过，12.6 s（`LegacyPhysicsWorldTests`5、`ReferenceExperimentTests`7、`ShapeBuilderTests`2、`GasNetworkTests`11、`ContactTests`4、`HydrostaticsTests`3、`AttachmentTests`5、`WorldTests`11）。
+- 2026-09-14 `scripts/dev/compare_reference.py`：67项通过（`data/tests/p1-reference-comparison.md`），试验A到E与Python参考逐位一致。
 
 ## 需求方已确认的关键决策（2026-09-14，两轮）
 
@@ -44,23 +65,24 @@ P1开发进行中。软体内核第一批Swift源码（材料律、默认值推�
 - E 气量一步到位对比过渡：一步到位4到37 m/s；0.5 s过渡下最大1.16 m/s（放气到未充气），开发指引容差定为1.5 m/s。
 - 排除方案与失败机理：逐边非线性张力约束、腔级周长约束、喉道区带面积约束、等效球深度用于细管、单角点簇耦合、非加权或不去动量的形状匹配、用当前面积代入气体定律作读数。
 
-## Swift内核对照结论（2026-09-14，Compiler Explorer swift62 -O）
+## Swift内核对照结论（2026-09-14，本机swiftc -O；首轮在线编译器结果保留在`data/tests/swift-vs-python-2026-09-14.md`）
 
-- A到E全部指标通过开发指引3.3容差；与Python相对偏差1e-8量级（受传回时8位有效数字裁剪限制），说明Swift是Python v5的逐步等价实现。
-- 性能：64顶点单腔每子步约30 µs（Python 281 µs），含每子步40轮二分求A_eq；试验B（90顶点、3区域、每子步4次平衡压差求解）60 s共14400子步耗时1.08 s。本机数字待P1.9实测。
-- 指引3.3表C行阈值0.97与Python参考0.9425不符，已修正为0.93并说明原因。
+- A到E全部指标通过开发指引3.3容差；与Python相对偏差1e-8量级（逐位一致，受传回时8位有效数字裁剪限制），说明Swift是Python v5的逐步等价实现。P1第二批对`SoftBalloon`与`Region`的全部改动都保持了这一等价性（新增能力默认关闭或不影响试验路径；决策1记录了一次偏离与撤回）。
+- 性能（MacBook Air M5，`swiftc -O`）：64顶点单腔每子步约8 µs（Python 281 µs），试验B（90顶点、3区域、每子步4次平衡压差求解）60 s共14400子步0.26 s。世界层每帧耗时见「密排试验与耗时」。
+- 3.3表C行阈值0.97与Python参考0.9425不符，已修正为0.93并说明原因。
 
 ## 当前结论
 
-- 产品整体可实现。默认20只气球时物理开销估计占单核不到3%；200只上限时估算25%到50%且必然密排，P1必须实测（Q19）。
-- 形状匹配是本方案唯一的形变刚度与稳定性来源，β不得低于0.01。
+- 产品整体可实现。P1软体世界在20只、60只、200只密排下均无发散（数字见「密排试验与耗时」）；P1实现未做性能优化，20只时的每帧耗时高于设计7.1的估算，优化方向已列出（每子步只解一次A_eq并复用、Newton替代40轮二分、接触候选按需重建、L1休眠）；200只密排必然深度重叠，靠整体分离维持不发散，是否自动降级由P6性能监视决定。
+- 形状匹配是本方案唯一的形变刚度与稳定性来源，β不得低于0.01；此外P1增加的稳健性措施（深穿透速度上限、最近特征接触、修正限幅、深度重叠整体分离、附着刚体响应与限速、气嘴质量共享与刚度倍率、喉道目标限幅）每一项都对应一次本机复现的爆散，见指引4.1决策8到38，不要在优化时移除。
 - λ_std、λ_max、t0已按实测标定；剩余推测参数C1、C2只影响压差绝对量级（现4.1 kPa），必要时按比例调C1。
 
 ## 等待用户确认的事项
 
-1. 无待确认口径。新问题从Q36起编号；接口变更请求从IF-1起编号。核心模块agent在P1中自行做出的7项决策列于指引4.1，需求方如有异议请指出。
-2. 可选：把Q18的两张平铺照片放入`data/physics/measurements/`留档（目前只有读数留档，照片未存为文件）。
-3. 可选：在Mac本机删除`.git/__stale/`。
+1. Q36（贴住后的层级按退避概率抽签）与Q37（过充恢复速率0、最大挤压量50、后方退避100%的默认值）已按建议默认实现，见`docs/requirements-open-questions.md` H节；如有异议请指出。新问题从Q38起编号；接口变更请求从IF-1起编号。
+2. 核心模块agent在P1中自行做出的决策1到38列于指引4.1，其中改动设计口径的有：决策10（喷射推力按质量分摊、漏气推力量级修正）、14（腔间流动按子步）、30（深度重叠整体分离）、31（每tick出生2只）、33（喉道目标限幅）、35（超容量层自动进入L3整体分离）、38（气嘴不并入主腔簇）；请需求方过目。
+3. 可选：把Q18的两张平铺照片放入`data/physics/measurements/`留档（目前只有读数留档，照片未存为文件）。
+4. 可选：`.git/__stale/`若仍存在可删除（本机git不再产生残留锁文件）。
 
 ## Spike A历史结论（2026-09-13，保持不变）
 
@@ -71,11 +93,15 @@ P1开发进行中。软体内核第一批Swift源码（材料律、默认值推�
 
 ## 后续入口
 
-1. 核心模块agent（Claude Code模式，启动提示词见`docs/handoff/claude-code-startup-prompt.md`）：先跑`swift test --disable-sandbox`，修通`ReferenceExperimentTests`（首次本机运行）；然后按指引4.1「尚未完成」清单推进P1.3剩余、P1.4、P1.5剩余、P1.6到P1.10；随后P2与P3的关键部分，并冻结指引第10节接口契约。
-2. 模块开发agent（核心接口冻结后）：先读指引第1节与第9、10节，在契约内工作，按第9节表格领取P2外围、P3外围、P4、P5。
-3. P6由核心模块agent做窗口追踪事件模式、双层迁移、退避接入，含事件模式与轮询的CPU对比实测（Q31）；模块开发agent做多显示器区域、性能监视与警报行为。
+1. 核心模块agent（Claude Code模式，启动提示词见`docs/handoff/claude-code-startup-prompt.md`，先读指引第1节清单）：P2核心`BalloonMeshKit`（指引第5节与10.3：`partition`骨架与腔/喉道划分、`generateKeyframes`三帧准静态生成、`buildAreaTables`、`buildInterior`均值坐标；round与donut先行），随后P3几何层核心（10.2 `BalloonMeshBuffers`、每显示器每层`CAMetalLayer`归属），然后P6窗口追踪事件模式与双层迁移（含Q31事件模式与轮询各60 s的CPU对比实测）。P1遗留的优化项（A_eq每子步一次并复用、Newton、接触候选按需重建、L1休眠）在P3接入App后按实测决定优先级。
+2. 模块开发agent（10.1已冻结，可立即开始）：先读指引第1节与第9、10节，在契约内工作。可领取：P4交互与菜单（`InputRouter`按`BalloonSnapshot.vertices`命中测试、`ContextMenuController`、命令发送；右键抓取在菜单关闭时释放）；P5设置与持久化（`SettingsStore`产出`PhysicsSettings`并经`WorldCommand.applySettings`整包传入、`AppSettings`、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`（命令名与`WorldCommand`一致，`PhysicsSettings`与`WorldCommand`均`Codable`）、`Localization`）；P2外围（SVG解析、命令行、预览PNG、覆盖JSON）等`BalloonMeshKit`接口冻结后接手；`data/perf/`记录与文档维护全程。契约缺项在本文件「接口变更请求」小节登记（IF-1起）。
+3. P6由核心模块agent做窗口追踪事件模式、双层迁移、退避接入（`WindowTracker`须把矩形换算成米并填`layer`与`cornerRadius`，见`ObstacleSnapshot`）；模块开发agent做多显示器区域、性能监视与警报行为。
 4. P7最后；菜单栏图标问题在P6集中排查。
+
+## 接口变更请求
+
+（空。模块开发agent按指引10.5在此登记IF-1起的条目。）
 
 ## 源代码管理状态
 
-Git仓库，默认分支`main`。2026-09-14的设计文档、数据、脚本、状态文件与P1第一批源码已按需求方指示提交到本地仓库（a41b8a7起），未push。注意：agent所用的沙箱文件系统不允许删除文件，git在其中提交会留下无法清理的`.git/*.lock`与临时对象，已被移到`.git/__stale/`；请在Mac本机手动删除`.git/__stale/`目录，并在本机运行`git status`确认无残留锁文件。后续在沙箱内执行git命令后同样需要检查并挪走`.git/*.lock`。
+Git仓库，默认分支`main`。2026-09-14的设计文档、数据、脚本、状态文件、P1第一批与第二批源码均已提交到本地仓库（a41b8a7起），未push。Claude Code模式在Mac本机运行git，不再产生沙箱残留锁文件；早先沙箱阶段挪到`.git/__stale/`的残留若仍在可直接删除。

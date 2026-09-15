@@ -1,0 +1,648 @@
+import Foundation
+
+/// 腔内容物的物种向量记账（算法设计5.2）：四种气体的摩尔数与液体体积。
+public struct GasMixture: Equatable, Codable, Sendable {
+    /// 气体物种顺序（`moles`下标）。
+    public static let gases: [GasSpecies] = [.air, .helium, .hydrogen, .carbonDioxide]
+
+    public var moles: [Double]
+    /// 液体体积V_liq，m³。
+    public var liquidVolume: Double
+
+    public init() {
+        moles = [0, 0, 0, 0]
+        liquidVolume = 0
+    }
+
+    public init(species: GasSpecies, moles n: Double) {
+        self.init()
+        add(species: species, moles: n)
+    }
+
+    public static func index(of species: GasSpecies) -> Int? {
+        gases.firstIndex(of: species)
+    }
+
+    public var totalMoles: Double { moles.reduce(0.0, +) }
+    public var isEmpty: Bool { totalMoles <= 0 && liquidVolume <= 0 }
+
+    /// 混合摩尔质量；无气体时取空气值（只影响零气量时的质量份额，为0）。
+    public var meanMolarMass: Double {
+        let n = totalMoles
+        if n <= 0 { return PhysicsConstants.molarMassAir }
+        var m = 0.0
+        for (i, s) in GasMixture.gases.enumerated() { m += moles[i] * s.molarMass }
+        return m / n
+    }
+
+    /// 摩尔数最大的物种；只有液体时为液态水；空时为空气。
+    public var dominantSpecies: GasSpecies {
+        let n = totalMoles
+        if n <= 0 { return liquidVolume > 0 ? .liquidWater : .air }
+        var best = 0
+        for i in 1..<moles.count where moles[i] > moles[best] { best = i }
+        return GasMixture.gases[best]
+    }
+
+    public mutating func add(species: GasSpecies, moles n: Double) {
+        if species.isLiquid { return }
+        if let i = GasMixture.index(of: species) { moles[i] = max(moles[i] + n, 0) }
+    }
+
+    /// 按当前成分比例加减总摩尔数（负值为扣减，最多扣到0）。返回实际变化量。
+    @discardableResult
+    public mutating func addProportionally(_ dn: Double) -> Double {
+        let n = totalMoles
+        if dn >= 0 {
+            if n <= 0 { moles[0] += dn; return dn }
+            let f = 1.0 + dn / n
+            for i in 0..<moles.count { moles[i] *= f }
+            return dn
+        }
+        if n <= 0 { return 0 }
+        let removed = min(-dn, n)
+        let f = 1.0 - removed / n
+        for i in 0..<moles.count { moles[i] *= f }
+        return -removed
+    }
+
+    /// 取出总量为`amount`的等比例份额（用于腔间转移），返回取出的向量。
+    public mutating func take(_ amount: Double) -> GasMixture {
+        var out = GasMixture()
+        let n = totalMoles
+        if n <= 0 || amount <= 0 { return out }
+        let a = min(amount, n)
+        let f = a / n
+        for i in 0..<moles.count {
+            out.moles[i] = moles[i] * f
+            moles[i] -= out.moles[i]
+        }
+        return out
+    }
+
+    public mutating func merge(_ other: GasMixture) {
+        for i in 0..<moles.count { moles[i] += other.moles[i] }
+        liquidVolume += other.liquidVolume
+    }
+
+    /// 等体积更换内容物（Q8）：气体间保持n_tot；换成液体时V_liq取当前气体体积；液体换成气体时n = p_env·V_liq/(RT)。
+    public mutating func replace(with species: GasSpecies, currentGasVolume: Double, env: GasEnvironment) {
+        let n = totalMoles
+        if species.isLiquid {
+            liquidVolume += max(currentGasVolume, 0)
+            moles = [0, 0, 0, 0]
+            return
+        }
+        var total = n
+        if liquidVolume > 0 && env.pressure > 0 {
+            total += env.pressure * liquidVolume / env.rt
+        }
+        liquidVolume = 0
+        moles = [0, 0, 0, 0]
+        add(species: species, moles: total)
+    }
+}
+
+/// 一段气量线性斜坡：`delta`在`duration`秒内均匀加到腔里（`duration`为0时一步到位）。
+struct GasRamp: Equatable {
+    var deltaMoles: Double
+    var species: GasSpecies?
+    var deltaLiquid: Double
+    var duration: Double
+    var elapsed: Double
+
+    /// 推进dt，返回本步应施加的份额比例。
+    mutating func advance(_ dt: Double) -> Double {
+        if duration <= 0 {
+            elapsed = 0
+            duration = 0
+            return 1.0
+        }
+        let before = elapsed
+        elapsed = min(elapsed + dt, duration)
+        return (elapsed - before) / duration
+    }
+
+    var isFinished: Bool { duration <= 0 || elapsed >= duration }
+}
+
+/// 喷流状态（供世界对他球施加喷流阻力，5.2）。
+public struct JetState: Equatable, Sendable {
+    public var isActive: Bool
+    /// 出口速度v_jet，m/s。
+    public var speed: Double
+    /// 体积流量Q，m³/s。
+    public var flowRate: Double
+    /// 出口等效直径d，m。
+    public var orificeDiameter: Double
+    /// 喷口位置（唇中点）与方向（结中点指向唇中点）。
+    public var origin: Vector2
+    public var axis: Vector2
+
+    public static let inactive = JetState(isActive: false, speed: 0, flowRate: 0, orificeDiameter: 0, origin: .zero, axis: .zero)
+}
+
+/// 单只气球的气体网络：物种记账、腔间K×K线性化隐式流动、漏气、过充恢复、自动充气、喷射推力、气量过渡（P1.4）。
+/// 试验B中`ReferenceExperiments.experimentB`的两腔流动是它的参考实现。每子步调用一次`update`。
+public final class GasNetwork {
+    /// 腔间连接：经喉道区（导通率随喉道宽度w³变化）或直接相邻。
+    public struct Link: Equatable, Sendable {
+        public var chamberA: Int
+        public var chamberB: Int
+        public var throat: Int?
+        /// 基准导通率C，mol/(Pa·s)：默认口径为500 Pa压差下1 s流过较小腔四分之一标准气量。
+        public var baseConductance: Double
+
+        public init(chamberA: Int, chamberB: Int, throat: Int?, baseConductance: Double) {
+            self.chamberA = chamberA
+            self.chamberB = chamberB
+            self.throat = throat
+            self.baseConductance = baseConductance
+        }
+    }
+
+    public let balloon: SoftBalloon
+    public let law: LatexLaw
+    /// 各区域的内容物（喉道区恒为空）。
+    public private(set) var mixtures: [GasMixture]
+    public private(set) var links: [Link]
+    /// 腔区域下标列表。
+    public let chamberIndices: [Int]
+    /// 各腔标准气量n_std,i，mol（(p_atm + Δp_std)·V_std,i/RT）。
+    public let standardMolesPerChamber: [Double]
+    /// 各腔极限气量n_max,i，mol。
+    public let maxMolesPerChamber: [Double]
+    /// 导通率是否随喉道宽度w³变化（参考试验B用常数导通率，对照时关闭）。
+    public var throatWidthDependence: Bool = true
+    /// 自动充气开关（命令`autoInflate`）。
+    public var autoInflateEnabled: Bool = false
+    /// 喷口流量系数Cd_orifice。
+    public var orificeDischargeCoefficient: Double = 0.6
+    /// 上一子步各腔的平衡压差（读数缓存）。
+    public private(set) var chamberPressures: [Double]
+    /// 最近一次喷流状态。
+    public private(set) var jet: JetState = .inactive
+    private var ramps: [[GasRamp]]
+
+    public var standardMoles: Double { standardMolesPerChamber.reduce(0.0, +) }
+    public var maxMoles: Double { maxMolesPerChamber.reduce(0.0, +) }
+    public var totalMoles: Double { mixtures.reduce(0.0) { $0 + $1.totalMoles } }
+    public var totalLiquidVolume: Double { mixtures.reduce(0.0) { $0 + $1.liquidVolume } }
+
+    /// 主内容物（按总摩尔数）。
+    public var dominantSpecies: GasSpecies {
+        var sum = GasMixture()
+        for m in mixtures { sum.merge(m) }
+        return sum.dominantSpecies
+    }
+
+    /// 气嘴所连腔下标（无气嘴时取第一个腔）。
+    public var nozzleChamber: Int {
+        balloon.nozzle?.chamberIndex ?? chamberIndices.first ?? 0
+    }
+
+    /// - Parameters:
+    ///   - links: 腔间连接；nil时自动由喉道区的共享角点推断（每个喉道区连接与它共享顶点的两个腔）。
+    ///   - conductanceScale: 「气体流动阻力」全局缩放。
+    public init(balloon: SoftBalloon, law: LatexLaw = .calibrated, links: [Link]? = nil, conductanceScale: Double = 1.0,
+                initialSpecies: GasSpecies = .air, initialFill: Double = 1.0) {
+        self.balloon = balloon
+        self.law = law
+        let regions = balloon.regions
+        chamberIndices = regions.indices.filter { !regions[$0].isThroat }
+        let derived = DerivedDefaults.derive(law: law, lambdaStd: BalloonCalibration.lambdaStd)
+        let rt = PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature
+        let pStd = PhysicsConstants.standardAtmosphere + derived.standardOverpressure
+        var nStd = [Double](repeating: 0, count: regions.count)
+        var nMax = [Double](repeating: 0, count: regions.count)
+        let maxRatio = derived.maxMoles / derived.standardMoles
+        for ci in chamberIndices {
+            nStd[ci] = pStd * regions[ci].standardVolume / rt
+            nMax[ci] = nStd[ci] * maxRatio
+        }
+        standardMolesPerChamber = nStd
+        maxMolesPerChamber = nMax
+        var mix = [GasMixture](repeating: GasMixture(), count: regions.count)
+        if initialFill > 0 {
+            for ci in chamberIndices { mix[ci] = GasMixture(species: initialSpecies, moles: nStd[ci] * initialFill) }
+        }
+        mixtures = mix
+        ramps = [[GasRamp]](repeating: [], count: regions.count)
+        chamberPressures = [Double](repeating: 0, count: regions.count)
+
+        if let links {
+            self.links = links
+        } else {
+            var inferred: [Link] = []
+            for (ti, throat) in regions.enumerated() where throat.isThroat {
+                let tset = Set(throat.vertexIDs)
+                let touching = chamberIndices.filter { ci in regions[ci].vertexIDs.contains { tset.contains($0) } }
+                if touching.count >= 2 {
+                    let a = touching[0], b = touching[1]
+                    let vRef = min(regions[a].standardVolume, regions[b].standardVolume)
+                    let nQuarter = 0.25 * PhysicsConstants.standardAtmosphere * vRef / rt
+                    inferred.append(Link(chamberA: a, chamberB: b, throat: ti, baseConductance: conductanceScale * nQuarter / 500.0))
+                }
+            }
+            self.links = inferred
+        }
+        syncRegions()
+    }
+
+    // MARK: - 记账同步
+
+    /// 把物种向量同步到区域（总摩尔数、混合摩尔质量、液体体积）。
+    public func syncRegions() {
+        for (ri, region) in balloon.regions.enumerated() {
+            if region.isThroat {
+                region.moles = 0
+                continue
+            }
+            region.moles = mixtures[ri].totalMoles
+            region.meanMolarMass = mixtures[ri].meanMolarMass
+            region.liquidVolume = mixtures[ri].liquidVolume
+        }
+    }
+
+    /// 立即向某腔加入（或扣减，负值）气体，不经过斜坡（进气源、测试用）。
+    public func addMoles(_ n: Double, species: GasSpecies, chamber ci: Int) {
+        if n >= 0 { mixtures[ci].add(species: species, moles: n) } else { mixtures[ci].addProportionally(n) }
+        syncRegions()
+    }
+
+    /// 直接设置某腔内容物（初始化、测试用）。
+    public func setMixture(_ m: GasMixture, chamber ci: Int) {
+        mixtures[ci] = m
+        syncRegions()
+    }
+
+    // MARK: - 命令
+
+    /// 单次充气：`volume`为环境压强口径体积，按物种加入目标腔（平滑时长可为0）。
+    public func addPuff(volume: Double, species: GasSpecies, placement: GasPlacement, cursorChamber: Int?,
+                        env: GasEnvironment, smoothing: Double, allowOverInflation: Bool) {
+        if env.pressure <= 0 { return }
+        var n = env.pressure * volume / env.rt
+        if !allowOverInflation {
+            let room = standardMoles - (totalMoles + pendingMoles)
+            n = min(n, max(room, 0))
+            if n <= 0 { return }
+        }
+        distribute(deltaMoles: n, species: species, placement: placement, cursorChamber: cursorChamber, duration: smoothing)
+    }
+
+    /// 单次放气（负斜坡）。返回是否从气嘴向外放（带推力）。
+    public func removePuff(volume: Double, placement: DeflatePlacement, cursorChamber: Int?, env: GasEnvironment, smoothing: Double) {
+        if env.pressure <= 0 { return }
+        let n = env.pressure * volume / env.rt
+        let gp: GasPlacement
+        switch placement {
+        case .nozzleRemove, .nozzleVent: gp = .nozzle
+        case .cursor: gp = .cursor
+        case .uniform: gp = .uniform
+        }
+        distribute(deltaMoles: -n, species: nil, placement: gp, cursorChamber: cursorChamber, duration: smoothing,
+                   vented: placement == .nozzleVent)
+    }
+
+    /// 大幅气量变更（标准充气、完全充气、完全放气）：各腔按目标气量线性过渡（Q20）。
+    public func rampTotal(to target: GasTarget, species: GasSpecies, duration: Double) {
+        for ci in chamberIndices {
+            let goal: Double
+            switch target {
+            case .standard: goal = standardMolesPerChamber[ci]
+            case .maximum: goal = maxMolesPerChamber[ci]
+            case .empty: goal = 0
+            }
+            let current = mixtures[ci].totalMoles + pendingMoles(chamber: ci)
+            let delta = goal - current
+            if abs(delta) < 1e-12 { continue }
+            ramps[ci].append(GasRamp(deltaMoles: delta, species: delta > 0 ? species : nil, deltaLiquid: 0,
+                                     duration: max(duration, 0), elapsed: 0))
+        }
+        // 完全放气时液体也按同一过渡排空
+        if target == .empty {
+            for ci in chamberIndices where mixtures[ci].liquidVolume > 0 {
+                ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: -mixtures[ci].liquidVolume,
+                                         duration: max(duration, 0), elapsed: 0))
+            }
+        }
+    }
+
+    public enum GasTarget: Equatable, Sendable {
+        case standard
+        case maximum
+        case empty
+    }
+
+    /// 更换气体（Q8等体积）：立即替换物种向量；体积变化由随后的A_eq自然过渡（大幅变化的顶点速度由世界层的过渡斜坡限制）。
+    public func replaceGas(with species: GasSpecies, env: GasEnvironment, tensionScale: Double) {
+        for ci in chamberIndices {
+            let region = balloon.regions[ci]
+            let aEq = region.equilibriumArea(perimeterNow: max(region.perimeter, 1e-9), areaNow: max(region.area, 1e-9),
+                                             env: env, law: law, tensionScale: tensionScale)
+            let gasVol = max(region.volume(area: aEq) - region.liquidVolume, 0)
+            mixtures[ci].replace(with: species, currentGasVolume: gasVol, env: env)
+            ramps[ci].removeAll()
+        }
+        syncRegions()
+    }
+
+    /// 尚未施加的斜坡总量（所有腔）。
+    public var pendingMoles: Double {
+        var s = 0.0
+        for ci in chamberIndices { s += pendingMoles(chamber: ci) }
+        return s
+    }
+
+    func pendingMoles(chamber ci: Int) -> Double {
+        ramps[ci].reduce(0.0) { acc, r in
+            r.duration <= 0 ? acc + r.deltaMoles : acc + r.deltaMoles * (1.0 - r.elapsed / r.duration)
+        }
+    }
+
+    private func distribute(deltaMoles n: Double, species: GasSpecies?, placement: GasPlacement, cursorChamber: Int?,
+                            duration: Double, vented: Bool = false) {
+        var shares: [(Int, Double)] = []
+        switch placement {
+        case .nozzle:
+            shares = [(nozzleChamber, 1.0)]
+        case .cursor:
+            shares = [(cursorChamber ?? nozzleChamber, 1.0)]
+        case .uniform:
+            let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+            shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+        }
+        for (ci, f) in shares {
+            var r = GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0, duration: max(duration, 0), elapsed: 0)
+            if vented { r.species = .liquidWater }  // 借用字段标记「向外放气带推力」；见advanceRamps
+            ramps[ci].append(r)
+        }
+    }
+
+    // MARK: - 每子步更新
+
+    /// 每子步：斜坡 → 自动充气 → 漏气 → 过充恢复 → 喷射 → 腔间隐式流动 → 同步区域与喉道施加压差。
+    /// 喷射与带推力的扣减把反向推力加到气嘴顶点的`externalForces`。
+    public func update(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool) {
+        let rt = env.rt
+        var ventedMoles = 0.0  // 本子步从气嘴带推力排出的摩尔数
+        // 1. 斜坡
+        for ci in chamberIndices {
+            if ramps[ci].isEmpty { continue }
+            for k in 0..<ramps[ci].count {
+                let f = ramps[ci][k].advance(dt)
+                let r = ramps[ci][k]
+                let dn = r.deltaMoles * f
+                if dn > 0 {
+                    mixtures[ci].add(species: r.species ?? .air, moles: dn)
+                } else if dn < 0 {
+                    let removed = -mixtures[ci].addProportionally(dn)
+                    if r.species == .liquidWater { ventedMoles += removed }
+                }
+                if r.deltaLiquid != 0 {
+                    mixtures[ci].liquidVolume = max(mixtures[ci].liquidVolume + r.deltaLiquid * f, 0)
+                }
+            }
+            ramps[ci].removeAll { $0.isFinished }
+        }
+        // 2. 自动充气：到标准即停
+        if autoInflateEnabled && env.pressure > 0 {
+            let total = totalMoles
+            if total < standardMoles {
+                let rate = env.pressure * settings.autoInflateRate / rt
+                let dn = min(rate * dt, standardMoles - total)
+                let species = settings.ambientMedium.isLiquid ? GasSpecies.air : GasSpecies.air
+                _ = species
+                if settings.autoInflatePlacement == .uniform {
+                    let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+                    for ci in chamberIndices {
+                        mixtures[ci].add(species: autoInflateSpecies, moles: dn * balloon.regions[ci].standardVolume / max(vTotal, 1e-12))
+                    }
+                } else {
+                    mixtures[nozzleChamber].add(species: autoInflateSpecies, moles: dn)
+                }
+            } else {
+                autoInflateEnabled = false
+            }
+        }
+        // 3. 漏气（按体积比例；气嘴漏气带推力）
+        if settings.skinLeakEnabled && env.pressure > 0 {
+            let rate = env.pressure * settings.skinLeakRate / rt
+            let vols = chamberIndices.map { balloon.regions[$0].volume() }
+            let vSum = vols.reduce(0.0, +)
+            if vSum > 0 {
+                for (k, ci) in chamberIndices.enumerated() {
+                    mixtures[ci].addProportionally(-rate * dt * vols[k] / vSum)
+                }
+            }
+        }
+        if settings.nozzleLeakEnabled && env.pressure > 0 {
+            let rate = env.pressure * settings.nozzleLeakRate / rt
+            ventedMoles += -mixtures[nozzleChamber].addProportionally(-rate * dt)
+        }
+        // 4. 过充恢复
+        if settings.overInflationRecoverySlider > 0 {
+            let total = totalMoles
+            if total > standardMoles {
+                let r = settings.overInflationRecoverySlider / 100.0 * (maxMoles - standardMoles) / 0.2
+                let dn = min(r * dt, total - standardMoles)
+                if settings.overInflationRecoveryLocation == .nozzle {
+                    ventedMoles += -mixtures[nozzleChamber].addProportionally(-dn)
+                } else {
+                    for ci in chamberIndices {
+                        let n = mixtures[ci].totalMoles
+                        if n > 0 { mixtures[ci].addProportionally(-dn * n / total) }
+                    }
+                }
+            }
+        }
+        syncRegions()
+        // 5. 腔平衡压差
+        for ci in chamberIndices {
+            let region = balloon.regions[ci]
+            chamberPressures[ci] = region.equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+        }
+        // 6. 喷射（气嘴打开且所连腔有正压差）
+        jet = .inactive
+        if let nz = balloon.nozzle {
+            let ci = nz.chamberIndex
+            let dp = chamberPressures[ci]
+            let mix = mixtures[ci]
+            let pAbs = env.pressure + dp
+            let lipMid = (balloon.positions[nz.lipA] + balloon.positions[nz.lipB]) * 0.5
+            let knotMid = (balloon.positions[nz.knotA] + balloon.positions[nz.knotB]) * 0.5
+            let axis = (lipMid - knotMid).normalized(or: Vector2(x: 0, y: -1))
+            let lipWidth = balloon.positions[nz.lipA].distance(to: balloon.positions[nz.lipB])
+            let nozzleDepth = balloon.regions[nz.regionIndex].depth()
+            let orificeArea = Double.pi * lipWidth * nozzleDepth / 4.0
+            let orificeDiameter = (4.0 * orificeArea / Double.pi).squareRoot()
+            if nozzleOpen && dp > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
+                let rhoIn: Double
+                if mix.totalMoles > 0 {
+                    rhoIn = pAbs * mix.meanMolarMass / rt
+                } else {
+                    rhoIn = PhysicsConstants.waterDensity
+                }
+                let vJet = (2.0 * dp / rhoIn).squareRoot()
+                let q = orificeDischargeCoefficient * orificeArea * vJet
+                var thrust = rhoIn * q * vJet
+                if mix.totalMoles > 0 {
+                    let dn = min(q * pAbs / rt * dt, mix.totalMoles)
+                    mixtures[ci].addProportionally(-dn)
+                    thrust = dn / dt * mix.meanMolarMass * vJet
+                } else {
+                    let dv = min(q * dt, mix.liquidVolume)
+                    mixtures[ci].liquidVolume -= dv
+                    thrust = dv / dt * PhysicsConstants.waterDensity * vJet
+                }
+                jet = JetState(isActive: true, speed: vJet, flowRate: q, orificeDiameter: orificeDiameter, origin: lipMid, axis: axis)
+                applyThrust(-thrust, axis: axis, nozzle: nz)
+            }
+            if ventedMoles > 0 && dp > 0 {
+                // 带推力的扣减：F = ṅ·M·v_jet
+                let rhoIn = pAbs * mix.meanMolarMass / rt
+                let vJet = rhoIn > 0 ? (2.0 * dp / rhoIn).squareRoot() : 0
+                applyThrust(-(ventedMoles / dt) * mix.meanMolarMass * vJet, axis: axis, nozzle: nz)
+            }
+            syncRegions()
+        }
+        // 7. 腔间隐式流动
+        if !links.isEmpty { solveFlow(dt: dt, env: env, tensionScale: tensionScale) }
+        syncRegions()
+        // 8. 喉道施加压差 = 相邻腔平衡压差平均
+        for ci in chamberIndices {
+            chamberPressures[ci] = balloon.regions[ci].equilibriumPressure(env: env, law: law, tensionScale: tensionScale)
+        }
+        for (ti, throat) in balloon.regions.enumerated() where throat.isThroat {
+            var sum = 0.0
+            var count = 0
+            for link in links where link.throat == ti {
+                sum += chamberPressures[link.chamberA] + chamberPressures[link.chamberB]
+                count += 2
+            }
+            if count == 0 {
+                // 气嘴区等末端喉道：承受所连腔的压差
+                if let nz = balloon.nozzle, nz.regionIndex == ti {
+                    throat.imposedPressure = max(chamberPressures[nz.chamberIndex], 0)
+                } else {
+                    let tset = Set(throat.vertexIDs)
+                    let touching = chamberIndices.filter { balloon.regions[$0].vertexIDs.contains { tset.contains($0) } }
+                    if !touching.isEmpty {
+                        throat.imposedPressure = max(touching.reduce(0.0) { $0 + chamberPressures[$1] } / Double(touching.count), 0)
+                    }
+                }
+            } else {
+                throat.imposedPressure = max(sum / Double(count), 0)
+            }
+        }
+    }
+
+    /// 自动充气的物种：用世界设定的「下一次充气气体」，由调用方设置。
+    public var autoInflateSpecies: GasSpecies = .air
+
+    /// 喷射反向推力按质量比例分摊到整只气球（等效于作用在气嘴、方向沿气嘴轴的体力）。
+    /// 设计5.2写「施于气嘴顶点」，但4个气嘴顶点总质量约1 g，0.3 N的推力会让它们每子步获得米每秒级速度增量并被甩进主体；
+    /// 推力方向经过气球中心附近，力矩本就很小，按质量分摊后加速度均匀且稳定。
+    private func applyThrust(_ magnitude: Double, axis: Vector2, nozzle nz: NozzleDescriptor) {
+        let total = balloon.totalMass
+        if total <= 0 { return }
+        for i in 0..<balloon.vertexCount {
+            balloon.externalForces[i] += axis * (magnitude * balloon.masses[i] / total)
+        }
+    }
+
+    /// K×K线性化隐式流动（算法设计5.2，开发指引3.2第8条）：(I + dt·L·S)δn = -dt·L·Δp，L为导通率拉普拉斯。
+    func solveFlow(dt: Double, env: GasEnvironment, tensionScale: Double) {
+        let k = chamberIndices.count
+        if k < 2 { return }
+        var index = [Int: Int]()
+        for (i, ci) in chamberIndices.enumerated() { index[ci] = i }
+        var dp = [Double](repeating: 0, count: k)
+        var sens = [Double](repeating: 0, count: k)
+        for (i, ci) in chamberIndices.enumerated() {
+            let region = balloon.regions[ci]
+            let n = region.moles
+            dp[i] = region.equilibriumPressure(moles: n, env: env, law: law, tensionScale: tensionScale)
+            let eps = max(1e-3 * n, 1e-7)
+            sens[i] = (region.equilibriumPressure(moles: n + eps, env: env, law: law, tensionScale: tensionScale) - dp[i]) / eps
+            sens[i] = max(sens[i], 0)
+        }
+        // 导通率（含w³）
+        var cond = [Double](repeating: 0, count: links.count)
+        for (li, link) in links.enumerated() {
+            var c = link.baseConductance
+            if throatWidthDependence, let ti = link.throat {
+                let throat = balloon.regions[ti]
+                let ratio = max(throat.area, 1e-12) / max(throat.standardArea, 1e-12)
+                c *= min(max(pow(ratio, 1.5), 0.01), 4.0)
+            }
+            cond[li] = c
+        }
+        // 组装M与rhs
+        var m = [[Double]](repeating: [Double](repeating: 0, count: k), count: k)
+        var rhs = [Double](repeating: 0, count: k)
+        for i in 0..<k { m[i][i] = 1.0 }
+        for (li, link) in links.enumerated() {
+            let a = index[link.chamberA]!, b = index[link.chamberB]!
+            let c = cond[li] * dt
+            m[a][a] += c * sens[a]; m[a][b] -= c * sens[b]
+            m[b][b] += c * sens[b]; m[b][a] -= c * sens[a]
+            rhs[a] -= c * (dp[a] - dp[b])
+            rhs[b] -= c * (dp[b] - dp[a])
+        }
+        guard var delta = GasNetwork.solveLinear(m, rhs) else { return }
+        // 保护：任一腔不能扣掉超过95%的气量，整体等比例缩小
+        var scale = 1.0
+        for (i, ci) in chamberIndices.enumerated() where delta[i] < 0 {
+            let n = balloon.regions[ci].moles
+            if n <= 0 { scale = 0; break }
+            scale = min(scale, 0.95 * n / -delta[i])
+        }
+        if scale < 1.0 { for i in 0..<k { delta[i] *= scale } }
+        // 按连接转移物种：f_ab = c·[(Δp_a + S_a δn_a) - (Δp_b + S_b δn_b)]
+        for (li, link) in links.enumerated() {
+            let a = index[link.chamberA]!, b = index[link.chamberB]!
+            let c = cond[li] * dt
+            var f = c * ((dp[a] + sens[a] * delta[a]) - (dp[b] + sens[b] * delta[b])) * scale
+            if f > 0 {
+                f = min(f, mixtures[link.chamberA].totalMoles)
+                let taken = mixtures[link.chamberA].take(f)
+                mixtures[link.chamberB].merge(taken)
+            } else if f < 0 {
+                let amount = min(-f, mixtures[link.chamberB].totalMoles)
+                let taken = mixtures[link.chamberB].take(amount)
+                mixtures[link.chamberA].merge(taken)
+            }
+        }
+    }
+
+    /// 部分主元高斯消元。
+    static func solveLinear(_ a: [[Double]], _ b: [Double]) -> [Double]? {
+        let n = b.count
+        var m = a
+        var r = b
+        for col in 0..<n {
+            var pivot = col
+            for row in (col + 1)..<n where abs(m[row][col]) > abs(m[pivot][col]) { pivot = row }
+            if abs(m[pivot][col]) < 1e-300 { return nil }
+            if pivot != col {
+                m.swapAt(pivot, col)
+                r.swapAt(pivot, col)
+            }
+            for row in (col + 1)..<n {
+                let f = m[row][col] / m[col][col]
+                if f == 0 { continue }
+                for c in col..<n { m[row][c] -= f * m[col][c] }
+                r[row] -= f * r[col]
+            }
+        }
+        var x = [Double](repeating: 0, count: n)
+        for i in stride(from: n - 1, through: 0, by: -1) {
+            var s = r[i]
+            for c in (i + 1)..<n { s -= m[i][c] * x[c] }
+            x[i] = s / m[i][i]
+        }
+        return x
+    }
+}

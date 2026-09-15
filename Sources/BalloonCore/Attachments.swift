@@ -1,0 +1,275 @@
+import Foundation
+
+/// 软附着锚：气球边界顶点的固定归一化权重和。权重在附着瞬间由光标到各顶点的距离按高斯核确定，
+/// 之后不变，因此锚点随气球形变与转动一起运动，等价于「刚体框架局部坐标」但天然跟随形变（算法设计5.8）。
+public struct SoftAnchor: Equatable, Sendable {
+    public var weights: [Double]
+
+    public init(weights: [Double]) {
+        self.weights = weights
+    }
+
+    /// 由世界点构造：σ = `sigmaFraction`×等效半径，权重归一化。
+    public static func make(balloon: SoftBalloon, worldPoint: Vector2, sigmaFraction: Double = 0.3) -> SoftAnchor {
+        let n = balloon.vertexCount
+        var areaSum = 0.0
+        for r in balloon.regions { areaSum += max(r.area, 0) }
+        let radius = max((areaSum / Double.pi).squareRoot(), 1e-3)
+        let sigma = max(sigmaFraction * radius, 1e-3)
+        var w = [Double](repeating: 0, count: n)
+        var sum = 0.0
+        for i in 0..<n {
+            let d2 = balloon.positions[i].distance(to: worldPoint)
+            let v = exp(-0.5 * d2 * d2 / (sigma * sigma))
+            w[i] = v
+            sum += v
+        }
+        if sum <= 1e-300 {
+            for i in 0..<n { w[i] = 1.0 / Double(n) }
+        } else {
+            for i in 0..<n { w[i] /= sum }
+        }
+        return SoftAnchor(weights: w)
+    }
+
+    /// 结中点锚（橡皮筋与共享粒子用）。
+    public static func knotMidpoint(balloon: SoftBalloon) -> SoftAnchor {
+        var w = [Double](repeating: 0, count: balloon.vertexCount)
+        if let nz = balloon.nozzle {
+            w[nz.knotA] = 0.5
+            w[nz.knotB] = 0.5
+        } else {
+            for i in 0..<balloon.vertexCount { w[i] = 1.0 / Double(balloon.vertexCount) }
+        }
+        return SoftAnchor(weights: w)
+    }
+
+    public func position(in balloon: SoftBalloon) -> Vector2 {
+        var p = Vector2.zero
+        for i in 0..<weights.count where weights[i] != 0 { p += balloon.positions[i] * weights[i] }
+        return p
+    }
+
+    public func velocity(in balloon: SoftBalloon) -> Vector2 {
+        var v = Vector2.zero
+        for i in 0..<weights.count where weights[i] != 0 { v += balloon.velocities[i] * weights[i] }
+        return v
+    }
+
+    /// Σ w_i²/m_i（约束分母）。
+    public func inverseMassSum(in balloon: SoftBalloon) -> Double {
+        var s = 0.0
+        for i in 0..<weights.count where weights[i] != 0 { s += weights[i] * weights[i] / balloon.masses[i] }
+        return s
+    }
+
+    /// 沿方向`dir`以乘子`lambda`位移（Δp_i = w_i/m_i·λ·dir）。
+    public func apply(lambda: Double, direction dir: Vector2, to balloon: SoftBalloon) {
+        for i in 0..<weights.count where weights[i] != 0 {
+            balloon.displace(vertex: i, by: dir * (lambda * weights[i] / balloon.masses[i]))
+        }
+    }
+}
+
+/// 点附着（抓住、贴住）：锚点硬约束到目标点；单点约束不锁定转动（Q23）。
+public struct PointAttachment: Equatable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case grab
+        case pin
+    }
+    public var balloonID: BalloonID
+    public var kind: Kind
+    public var anchor: SoftAnchor
+    public var target: Vector2
+    /// 锚点每秒最大追赶速度，m/s：光标跳变（如抓住瞬间或跨屏移动）时气球以有限速度跟上，而不是把附着处的顶点瞬移撕裂。
+    public var maxFollowSpeed: Double = 10.0
+
+    public init(balloonID: BalloonID, kind: Kind, anchor: SoftAnchor, target: Vector2) {
+        self.balloonID = balloonID
+        self.kind = kind
+        self.anchor = anchor
+        self.target = target
+    }
+
+    /// 投影：让锚点到达目标（单子步不超过`maxFollowSpeed·dt`），修正按刚体响应分摊到全部顶点：
+    /// 把气球视为质量M、转动惯量I的刚体，在锚点施加冲量使锚点位移等于误差，得到整体平移加绕质心转动
+    /// （算法设计5.8「刚体框架」）。局部形变由随后的形状匹配与惯性产生，而不是把附着处的几个顶点撕出去；
+    /// 单点约束不锁定转动（Q23）。
+    public func project(balloon: SoftBalloon, dt: Double) {
+        let p = anchor.position(in: balloon)
+        var e = target - p
+        let len = e.length
+        if len < 1e-12 { return }
+        let maxStep = maxFollowSpeed * dt
+        // 超过单步上限的部分按搬运处理（同步移动子步起点），否则每子步都会把上限位移换成速度增量而无限加速
+        var teleport = false
+        if len > maxStep {
+            e = e * (maxStep / len)
+            teleport = true
+        }
+        PointAttachment.applyRigidResponse(error: e, at: p, to: balloon, asTeleport: teleport)
+    }
+
+    /// 在点`at`施加使该点位移为`error`的刚体位移场：Δp_i = δ + ω·perp(p_i - com)。`asTeleport`时不改变速度。
+    static func applyRigidResponse(error e: Vector2, at point: Vector2, to balloon: SoftBalloon, asTeleport: Bool = false) {
+        let n = balloon.vertexCount
+        var mass = 0.0
+        var com = Vector2.zero
+        for i in 0..<n {
+            mass += balloon.masses[i]
+            com += balloon.positions[i] * balloon.masses[i]
+        }
+        if mass <= 0 { return }
+        com *= 1.0 / mass
+        var inertia = 0.0
+        for i in 0..<n { inertia += balloon.masses[i] * (balloon.positions[i] - com).lengthSquared }
+        let r = point - com
+        let rp = r.perpendicular
+        // K = (1/M)·I₂ + (1/I)·rp·rpᵀ；解 j = K⁻¹ e
+        let invM = 1.0 / mass
+        let invI = inertia > 1e-18 ? 1.0 / inertia : 0.0
+        let k11 = invM + invI * rp.x * rp.x
+        let k12 = invI * rp.x * rp.y
+        let k22 = invM + invI * rp.y * rp.y
+        let det = k11 * k22 - k12 * k12
+        if abs(det) < 1e-30 { return }
+        let j = Vector2(x: (k22 * e.x - k12 * e.y) / det, y: (-k12 * e.x + k11 * e.y) / det)
+        let delta = j * invM
+        let omega = invI * r.cross(j)
+        for i in 0..<n {
+            let d = delta + (balloon.positions[i] - com).perpendicular * omega
+            balloon.displace(vertex: i, by: d)
+            if asTeleport { balloon.shiftPrevious(vertex: i, by: d) }
+        }
+    }
+}
+
+/// 橡皮筋（Q28）：单向距离约束，超过自然长度才起作用；刚度k（N/m）作为XPBD柔度1/k。
+public struct RubberBand: Equatable, Sendable {
+    public enum Endpoint: Equatable, Sendable {
+        case balloon(BalloonID)
+        /// 窗口局部坐标：相对窗口矩形原点的偏移（米）。
+        case window(id: Int, localOffset: Vector2)
+    }
+    public var id: Int
+    public var balloonA: BalloonID
+    public var endpoint: Endpoint
+    public var restLength: Double
+    public var stiffness: Double
+
+    /// 投影一根橡皮筋。`pB`为另一端世界坐标（气球端由调用方给出锚），`anchorB`/`balloonB`为nil时另一端视为无限质量（窗口）。
+    public func project(balloonA a: SoftBalloon, anchorA: SoftAnchor, balloonB b: SoftBalloon?, anchorB: SoftAnchor?,
+                        fixedPoint: Vector2?, dt: Double) {
+        let pA = anchorA.position(in: a)
+        let pB: Vector2
+        if let b, let anchorB {
+            pB = anchorB.position(in: b)
+        } else if let fixedPoint {
+            pB = fixedPoint
+        } else {
+            return
+        }
+        let d = pA - pB
+        let len = d.length
+        if len <= restLength || len < 1e-12 { return }
+        let c = len - restLength
+        let n = d * (1.0 / len)
+        var wsum = anchorA.inverseMassSum(in: a)
+        if let b, let anchorB { wsum += anchorB.inverseMassSum(in: b) }
+        let alpha = stiffness > 0 ? 1.0 / stiffness : 0.0
+        let denom = wsum + alpha / (dt * dt)
+        if denom <= 0 { return }
+        let lambda = -c / denom
+        anchorA.apply(lambda: lambda, direction: n, to: a)
+        if let b, let anchorB { anchorB.apply(lambda: -lambda, direction: n, to: b) }
+    }
+}
+
+/// 「永远在一起」共享气嘴粒子（Q11）：成员气球的结顶点每子步投影到同一点（质量加权），等价于把它们合并为一个质量相加的粒子。
+public final class SharedNozzleNode {
+    public private(set) var members: [BalloonID]
+    /// 合并过程的最大接近速度，m/s：绑定时相距很远的结顶点按此速度靠拢（按「大幅变更过渡时长」由初始距离折算，下限0.2），
+    /// 到齐后成为硬约束；避免绑定瞬间把气嘴顶点瞬移半屏。
+    public private(set) var maxApproachSpeed: Double = .infinity
+    public private(set) var isMerged: Bool = false
+
+    public init(members: [BalloonID]) {
+        self.members = members
+    }
+
+    /// 由当前结顶点分散程度设定接近速度（`duration`为过渡时长）。
+    public func arm(balloons: [BalloonID: SoftBalloon], duration: Double) {
+        let c = position(balloons: balloons)
+        var spread = 0.0
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            spread = max(spread, b.positions[nz.knotA].distance(to: c), b.positions[nz.knotB].distance(to: c))
+        }
+        maxApproachSpeed = max(spread / max(duration, 1e-3), 0.2)
+        isMerged = spread < 1e-3
+    }
+
+    public func remove(_ id: BalloonID) {
+        members.removeAll { $0 == id }
+    }
+
+    /// 合并粒子的总质量，kg。
+    public func mass(balloons: [BalloonID: SoftBalloon]) -> Double {
+        var m = 0.0
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            m += b.masses[nz.knotA] + b.masses[nz.knotB]
+        }
+        return m
+    }
+
+    /// 投影：所有成员结顶点移向质量加权平均点；未到齐时每子步最多移动`maxApproachSpeed·dt`，到齐后直接重合。
+    public func project(balloons: [BalloonID: SoftBalloon], dt: Double) {
+        var mSum = 0.0
+        var c = Vector2.zero
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                let m = b.masses[v]
+                mSum += m
+                c += b.positions[v] * m
+            }
+        }
+        if mSum <= 0 { return }
+        c *= 1.0 / mSum
+        let maxStep = maxApproachSpeed * dt
+        var allClose = true
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                let p = b.positions[v]
+                let d = c - p
+                let len = d.length
+                if isMerged || len <= maxStep {
+                    b.setVertex(v, position: c)
+                } else {
+                    allClose = false
+                    let target = p + d * (maxStep / len)
+                    // 靠拢过程当作搬运，不注入速度
+                    b.teleport(vertex: v, to: target, velocity: b.velocities[v], dt: dt)
+                }
+            }
+        }
+        if allClose { isMerged = true }
+    }
+
+    /// 当前共享点位置（成员结顶点的质量加权平均）。
+    public func position(balloons: [BalloonID: SoftBalloon]) -> Vector2 {
+        var mSum = 0.0
+        var c = Vector2.zero
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                let m = b.masses[v]
+                mSum += m
+                c += b.positions[v] * m
+            }
+        }
+        return mSum > 0 ? c * (1.0 / mSum) : .zero
+    }
+}

@@ -1,0 +1,79 @@
+import Foundation
+
+/// 气球形状（与`balloon-assets/manifest.json`的shape键一致）。P1只有程序化圆形几何，其余形状在P2由资产管线提供。
+public enum BalloonShape: String, Codable, Sendable, CaseIterable {
+    case round
+    case heart
+    case bunny
+    case donut
+    case treble
+    case notes
+    case rabbitCookie = "rabbit-cookie"
+}
+
+/// 气球颜色：预设键与sRGB分量[0,1]。世界只透传给渲染。
+public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
+    public var key: String
+    public var red: Double
+    public var green: Double
+    public var blue: Double
+
+    public init(key: String, red: Double, green: Double, blue: Double) {
+        self.key = key
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    public static let ice = BalloonColor(key: "ice", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0)
+    public static let rose = BalloonColor(key: "rose", red: 0xE6 / 255.0, green: 0xBB / 255.0, blue: 0xCD / 255.0)
+    public static let cream = BalloonColor(key: "cream", red: 0xE3 / 255.0, green: 0xD9 / 255.0, blue: 0xC6 / 255.0)
+}
+
+/// 气球编号，由世界分配，单调递增，不复用。
+public typealias BalloonID = Int
+
+/// 充放气模式。
+public enum InflateMode: String, Codable, Sendable, CaseIterable {
+    /// 充气一次（按单次充气量与平滑时长）。
+    case once
+    /// 标准充气（过渡）。
+    case toStandard
+    /// 完全充气到极限（过渡；刚体模式下禁用）。
+    case toMax
+    /// 放气一次。
+    case deflateOnce
+    /// 完全放气到未充气（过渡）。
+    case toEmpty
+}
+
+/// UI层与IPC层向世界发出的命令。UI不得绕过命令直接改状态（开发指引10.1）。
+public enum WorldCommand: Equatable, Codable, Sendable {
+    case addBalloon(shape: BalloonShape, color: BalloonColor, count: Int)
+    case removeBalloon(id: BalloonID)
+    /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
+    case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
+    case setGas(id: BalloonID, species: GasSpecies)
+    case setNextGas(species: GasSpecies)
+    case autoInflate(id: BalloonID, on: Bool)
+    case openNozzle(id: BalloonID)
+    case tieNozzle(id: BalloonID)
+    case grabBegin(id: BalloonID, worldPoint: Vector2)
+    case grabMove(worldPoint: Vector2)
+    case grabEnd
+    case dragBegin(id: BalloonID, worldPoint: Vector2)
+    case dragMove(worldPoint: Vector2)
+    case dragEnd
+    case pin(id: BalloonID, worldPoint: Vector2)
+    case unpin(id: BalloonID)
+    case connect(idA: BalloonID, idB: BalloonID)
+    case connectToWindow(id: BalloonID, windowID: Int, localPoint: Vector2)
+    case bindForever(ids: [BalloonID])
+    case disconnect(id: BalloonID)
+    case setColor(id: BalloonID, color: BalloonColor)
+    /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
+    case applySettings(PhysicsSettings)
+    case pause
+    case resume
+    case selectionChanged(ids: [BalloonID])
+}
