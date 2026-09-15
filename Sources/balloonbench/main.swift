@@ -44,6 +44,14 @@ func parse() -> Options {
             if !args.isEmpty { PhysicsWorld.membraneBendingScale = Double(args.removeFirst()) ?? 1 }
         case "--iters":
             if !args.isEmpty { PhysicsWorld.membraneIterations = Int(args.removeFirst()) ?? 4 }
+        case "--solver":
+            if !args.isEmpty, let v = SolverOptions.MembraneSolver(rawValue: args.removeFirst()) {
+                PhysicsWorld.membraneSolver = v
+            }
+        case "--maxstride":
+            if !args.isEmpty { PhysicsWorld.implicitMaxStride = Int(args.removeFirst()) ?? 0 }
+        case "--sigmaavg":
+            PhysicsWorld.implicitSpanSigmaAverage = true
         case "--nodegrade":
             PhysicsWorld.membraneFullQualityCount = 100000
             PhysicsWorld.membraneHalfQualityCount = 100000

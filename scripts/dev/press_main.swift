@@ -844,12 +844,18 @@ func parseCommonOptions() {
     if argv.contains("--nofade") { noFade = true }
     if argv.contains("--nodamp") { noDamp = true }
     if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
+    if argv.contains("--implicit-area") { PhysicsWorld.membraneSolver = .implicitArea }
+    if argv.contains("--sigmaavg") { PhysicsWorld.implicitSpanSigmaAverage = true }
+    if let k = argv.firstIndex(of: "--maxstride"), k + 1 < argv.count, let v = Int(argv[k + 1]) {
+        PhysicsWorld.implicitMaxStride = v
+    }
     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
 }
 
 func runPressHarness() {
     parseCommonOptions()
     if CommandLine.arguments.contains("--densepack") {
+        _ = 0
         let argv = CommandLine.arguments
         let n = argv.firstIndex(of: "--densepack").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 20
         let w = argv.firstIndex(of: "--windows").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 0
@@ -944,6 +950,11 @@ func runPressHarness() {
     if argv.contains("--grab") { withGrab = true }
     if let k = argv.firstIndex(of: "--bodydamp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { bodyDamp = v }
     if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
+    if argv.contains("--implicit-area") { PhysicsWorld.membraneSolver = .implicitArea }
+    if argv.contains("--sigmaavg") { PhysicsWorld.implicitSpanSigmaAverage = true }
+    if let k = argv.firstIndex(of: "--maxstride"), k + 1 < argv.count, let v = Int(argv[k + 1]) {
+        PhysicsWorld.implicitMaxStride = v
+    }
     if let k = argv.firstIndex(of: "--state"), k + 1 < argv.count { inflateState = argv[k + 1] }
     if let k = argv.firstIndex(of: "--damp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { damp = v }
     if argv.contains("--nofade") { noFade = true }

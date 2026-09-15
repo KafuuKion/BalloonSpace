@@ -1132,8 +1132,14 @@ public struct SolverOptions: Equatable, Sendable {
     /// 不限幅会在一个子步内把顶点甩出去。
     public var maxBendingCorrection: Double = 0.03
     /// 膜约束求解器（决策80）：`.iterative`为多尺度Jacobi扫掠（决策79），`.implicit`为带状Cholesky直接解。
-    public enum MembraneSolver: String, Equatable, Sendable { case iterative, implicit }
+    /// 膜子系统的求解方式。`implicitArea`把腔面积作为硬约束行并入同一线性系统（决策97，首发后的求解器探索）。
+    public enum MembraneSolver: String, Equatable, Sendable { case iterative, implicit, implicitArea }
     public var membraneSolver: MembraneSolver = .iterative
+    /// 隐式解组装的最大跨度（决策97）：0表示与迭代版同样用全部跨度。带宽为4×跨度+1，
+    /// 因此这是「刚度对每子步耗时」的旋钮：单尺度算子是高通的，宽凹坑是它的慢模态，必须有粗跨度才压得住。
+    public var implicitMaxStride: Int = 0
+    /// 隐式解里粗跨度的目标缩放σ取跨度三点的均值而不是中心点（决策97探索）。
+    public var implicitSpanSigmaAverage: Bool = false
     /// 迭代求解器每子步的扫掠次数（一次扫掠 = 由粗到细走一遍全部跨度）。
     public var membraneIterations: Int = 4
     /// 同一跨度内Jacobi累加后施加的欠松弛系数。
@@ -4166,7 +4172,10 @@ public final class PhysicsWorld {
     /// `bendingScale`为1时按膜线张力F = 2T·D与拉伸模量2T'·D的物理标定；参考试验与资产管线用`SolverOptions`的默认0（关闭）。
     public static var membraneBendingScale: Double = 1.0
     static var maxBendingCorrection: Double = 0.03
-    static var membraneSolver: SolverOptions.MembraneSolver = .iterative
+    public static var membraneSolver: SolverOptions.MembraneSolver = .iterative
+    /// 隐式解的最大跨度（决策97探索用），0为全部跨度。
+    public static var implicitMaxStride: Int = 0
+    public static var implicitSpanSigmaAverage = false
     /// 诊断开关：关掉阻力（只用于定位角动量来源）。
     static var diagnosticsDisableDrag = false
     /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
@@ -4208,6 +4217,8 @@ public final class PhysicsWorld {
                                                               : max(PhysicsWorld.membraneIterations / 4, 2))
         o.membraneIterations = iterations
         o.membraneSolver = PhysicsWorld.membraneSolver
+        o.implicitMaxStride = PhysicsWorld.implicitMaxStride
+        o.implicitSpanSigmaAverage = PhysicsWorld.implicitSpanSigmaAverage
         o.removeShapeMatchingSpin = true
         o.membraneRelax = PhysicsWorld.membraneRelax
         o.membraneTransport = PhysicsWorld.membraneTransport
@@ -6511,7 +6522,7 @@ public final class SoftBalloon {
         // （设计允许的残余穿透只有约8 mm，靠渲染阶段外投影掩盖）。
         switch options.membraneSolver {
         case .iterative: projectMembraneBending(dt: dt, options: options)
-        case .implicit: projectMembraneImplicit(dt: dt, options: options)
+        case .implicit, .implicitArea: projectMembraneImplicit(dt: dt, options: options)
         }
     }
 
@@ -7007,6 +7018,7 @@ public final class SoftBalloon {
     /// 每个约束的梯度之和为零，且刚度矩阵的零空间含整体平移，因此解满足Σm·δ = 0，动量守恒。
     func projectMembraneImplicit(dt: Double, options: SolverOptions) {
         guard options.membraneBendingScale > 0, options.tensionScale > 0, dt > 0 else { return }
+        let withArea = options.membraneSolver == .implicitArea && options.areaConstraintEnabled
         prepareBending(options: options)
         let invDt2 = 1.0 / (dt * dt)
         let cap = options.maxBendingCorrection
@@ -7029,10 +7041,18 @@ public final class SoftBalloon {
             for k in 0..<m { chain[k] = range.start + (cut + 1 + k) % m }
             var indexInChain = [Int: Int](minimumCapacity: m)
             for (k, v) in chain.enumerated() { indexInChain[v] = k }
-            _ = li
 
             let n = 2 * m
-            var A = BandedCholesky(n: n, kd: 5)
+            // 多尺度跨度（决策97）：与迭代版同一套约束定义，只是一次解到底。
+            // 跨度s的约束牵连链上k-s到k+s，标量自由度的最大间距是4s+1，带宽随之定。
+            let allStrides = bendingStrides
+            let limit = options.implicitMaxStride > 0 ? options.implicitMaxStride : Int.max
+            let strides = allStrides.filter { $0 <= limit }
+            let usedStrides = strides.isEmpty ? [1] : strides
+            let perScale = 1.0 / Double(usedStrides.count)
+            let maxStride = usedStrides.max() ?? 1
+            let kd = Swift.min(4 * maxStride + 1, Swift.max(n - 1, 1))
+            var A = BandedCholesky(n: n, kd: kd)
             var rhs = [Double](repeating: 0, count: n)
             for k in 0..<m {
                 let v = chain[k]
@@ -7059,59 +7079,120 @@ public final class SoftBalloon {
                 }
             }
 
-            for k in 0..<m {
-                let i = chain[k]
-                let sigma = bendingScale[i]
-                let reliability = bendingSpanWeight(i, stride: 1)
-                // 1) 边长（只抗拉）：链上相邻才加，跨切口自然略去
-                if k + 1 < m {
-                    let j = chain[k + 1]
-                    if nextVertex[i] == j {
-                        let stretch = bendingLineStretch[i]
-                        let l0 = restEdgeLengths[i]
-                        let d = positions[j] - positions[i]
-                        let len = d.length
-                        let gl = bendingGoal[j].distance(to: bendingGoal[i])
-                        if stretch > 0, len > 1e-9, l0 > 1e-9, gl > 1e-9 {
-                            let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
-                            // 双向（抗拉也抗压）：只抗拉时材料可以从旁边流进凹坑（旁边的边自由缩短），
-                            // 凹陷几乎不花代价（实测20 N压出63 mm）。起皱由接近放空时的整体淡出负责，
-                            // 充气状态下球皮处处受拉，压缩本来就不该发生。
-                            let c = deadBand(len - gl * sigma, band)
-                            let e = d * (1.0 / len)
-                            addConstraint(stretch / l0, c, [(k, e * -1), (k + 1, e)])
-                        }
-                    }
-                }
-                // 2) 矢高（弯曲）：需要链上的前后邻点
-                if k >= 1 && k + 1 < m {
-                    let p = chain[k - 1], q = chain[k + 1]
-                    guard prevVertex[i] == p, nextVertex[i] == q else { continue }
-                    let f = bendingLineForce[i]
-                    if f <= 0 { continue }
+            for stride in usedStrides {
+                if range.count < 4 * stride { continue }
+                for k in 0..<m {
+                    // 跨切口的约束整体略去：切口取在膜刚度最低处（通常是气嘴）
+                    let kp = k - stride, kq = k + stride
+                    if kp < 0 || kq >= m { continue }
+                    let i = chain[k], p = chain[kp], q = chain[kq]
+                    let reliability = bendingSpanWeight(i, stride: stride)
+                    // 跨度内取一致的σ（决策97）：约束的目标按σ缩放，而跨度两端可能属于σ不同的区域，
+                    // 只用中心顶点的σ时目标本身不自洽。迭代版每子步只收敛一部分、这份不自洽被摊掉；
+                    // 隐式解一次解到底会把它变成常驻内应力（多扇区形状密排时边λ由5.8涨到17.1，单腔圆形没有这个问题）。
+                    let sigma = options.implicitSpanSigmaAverage && stride > 1
+                        ? (bendingScale[i] + bendingScale[p] + bendingScale[q]) / 3.0
+                        : bendingScale[i]
                     let l1 = positions[i].distance(to: positions[p])
                     let l2 = positions[q].distance(to: positions[i])
+                    if l1 < 1e-9 || l2 < 1e-9 { continue }
                     let chord = positions[q] - positions[p]
                     let lc = chord.length
-                    if l1 < 1e-9 || l2 < 1e-9 || lc < 1e-9 { continue }
+                    if lc < 1e-9 { continue }
+                    let t = chord * (1.0 / lc)
+                    let nrm = Vector2(x: t.y, y: -t.x)
                     let gChord = bendingGoal[q] - bendingGoal[p]
                     let gl = gChord.length
                     if gl < 1e-9 { continue }
-                    let t = chord * (1.0 / lc)
-                    let nrm = Vector2(x: t.y, y: -t.x)
+                    let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
+                    // 1) 矢高（弯曲）
                     let gt = gChord * (1.0 / gl)
                     let gn = Vector2(x: gt.y, y: -gt.x)
                     let gm = (bendingGoal[p] + bendingGoal[q]) * 0.5
                     let mid = (positions[p] + positions[q]) * 0.5
-                    let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
                     let c = deadBand((positions[i] - mid).dot(nrm) - (bendingGoal[i] - gm).dot(gn) * sigma, band)
-                    let k_bend = f * (1.0 / l1 + 1.0 / l2)
-                    addConstraint(k_bend, c, [(k, nrm), (k - 1, nrm * -0.5), (k + 1, nrm * -0.5)])
+                    let f = bendingLineForce[i] * perScale
+                    if f > 0 {
+                        addConstraint(f * (1.0 / l1 + 1.0 / l2), c, [(k, nrm), (kp, nrm * -0.5), (kq, nrm * -0.5)])
+                    }
+                    // 2) 跨度弦长（只抗拉）
+                    let stretch = bendingLineStretch[i] * perScale
+                    let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
+                    let cc = Swift.max(deadBand(lc - gl * sigma, band), 0.0)
+                    if stretch > 0 && restArc > 1e-9 {
+                        addConstraint(stretch / restArc, cc, [(kq, t), (kp, t * -1)])
+                    }
+                }
+            }
+
+            // 腔面积的硬约束行（决策97）：与膜约束放进同一个KKT系统一起解。
+            // 单独解时两者互不知情，隐式解把边长与曲率解到「目标形状×σ」、腔面积约束又在同一子步把面积拉回A_eq，
+            // 最小二乘的折中表现为凹坑边缘常驻内应力并折叠成锯齿（决策80的阻塞点，实测20 N内陷62.95 mm）。
+            // 面积约束的梯度是一行稠密项：解Az = g再按Schur补定乘子，每个腔只多一次回代。
+            var areaGradients: [[Double]] = []
+            var areaViolations: [Double] = []
+            if withArea {
+                for region in regions where !region.isThroat {
+                    guard let aTarget = region.targetArea else { continue }
+                    let ids = region.vertexIDs
+                    guard ids.count >= 3 else { continue }
+                    // 只接手整条边界都落在本链上的腔；跨环的腔仍由原来的投影负责
+                    var chainIdx = [Int]()
+                    chainIdx.reserveCapacity(ids.count)
+                    var inThisChain = true
+                    for v in ids {
+                        guard let k = indexInChain[v] else { inThisChain = false; break }
+                        chainIdx.append(k)
+                    }
+                    guard inThisChain else { continue }
+                    let areaNow = PolygonMath.signedArea(of: positions, indices: ids)
+                    let c = areaNow - aTarget
+                    // 与`projectGasArea`同一跳过口径：已放空且还在胀大时不拉
+                    if c > 0 && aTarget <= region.deflatedArea * (1.0 + 1e-5) { continue }
+                    var g = [Double](repeating: 0, count: n)
+                    for idx in 0..<ids.count {
+                        let pPrev = positions[ids[positiveModulo(idx - 1, ids.count)]]
+                        let pNext = positions[ids[(idx + 1) % ids.count]]
+                        let k = chainIdx[idx]
+                        g[2 * k] += 0.5 * (pNext.y - pPrev.y)
+                        g[2 * k + 1] += -0.5 * (pNext.x - pPrev.x)
+                    }
+                    areaGradients.append(g)
+                    areaViolations.append(c)
                 }
             }
 
             if !A.factorize() { continue }
             A.solve(&rhs)
+            if !areaGradients.isEmpty {
+                // KKT：Aδ + Gλ = rhs，Gᵀδ = -C  →  δ = y - Σλ_r z_r，S λ = Gᵀy + C，S_rs = g_rᵀz_s
+                var zs: [[Double]] = []
+                zs.reserveCapacity(areaGradients.count)
+                for g in areaGradients {
+                    var z = g
+                    A.solve(&z)
+                    zs.append(z)
+                }
+                let r = areaGradients.count
+                var schur = [Double](repeating: 0, count: r * r)
+                var b = [Double](repeating: 0, count: r)
+                for i in 0..<r {
+                    var gy = 0.0
+                    for k in 0..<n { gy += areaGradients[i][k] * rhs[k] }
+                    b[i] = gy + areaViolations[i]
+                    for j in 0..<r {
+                        var v = 0.0
+                        for k in 0..<n { v += areaGradients[i][k] * zs[j][k] }
+                        schur[i * r + j] = v
+                    }
+                }
+                if let lambda = SoftBalloon.solveDense(&schur, &b, r) {
+                    for i in 0..<r where lambda[i] != 0 {
+                        let l = lambda[i]
+                        for k in 0..<n { rhs[k] -= l * zs[i][k] }
+                    }
+                }
+            }
             for k in 0..<m {
                 var d = Vector2(x: rhs[2 * k], y: rhs[2 * k + 1])
                 if !d.x.isFinite || !d.y.isFinite { d = .zero }
@@ -7137,6 +7218,39 @@ public final class SoftBalloon {
             positions[i] += d
             if transport > 0 { previousPositions[i] += d * transport }
         }
+    }
+
+    /// 小规模稠密线性方程组（腔数量级，通常1到6）：带部分主元的高斯消元。原地修改，返回nil表示奇异。
+    static func solveDense(_ a: inout [Double], _ b: inout [Double], _ n: Int) -> [Double]? {
+        for col in 0..<n {
+            var pivot = col
+            var best = abs(a[col * n + col])
+            for row in (col + 1)..<n where abs(a[row * n + col]) > best {
+                best = abs(a[row * n + col]); pivot = row
+            }
+            if best < 1e-18 { return nil }
+            if pivot != col {
+                for k in 0..<n { a.swapAt(col * n + k, pivot * n + k) }
+                b.swapAt(col, pivot)
+            }
+            let d = a[col * n + col]
+            for row in (col + 1)..<n {
+                let f = a[row * n + col] / d
+                if f == 0 { continue }
+                for k in col..<n { a[row * n + k] -= f * a[col * n + k] }
+                b[row] -= f * b[col]
+            }
+        }
+        var x = [Double](repeating: 0, count: n)
+        for row in stride(from: n - 1, through: 0, by: -1) {
+            var v = b[row]
+            for k in (row + 1)..<n { v -= a[row * n + k] * x[k] }
+            let d = a[row * n + row]
+            if abs(d) < 1e-18 { return nil }
+            x[row] = v / d
+            if !x[row].isFinite { return nil }
+        }
+        return x
     }
 
     /// 环上从a到b（沿nextVertex方向）的弧长，由前缀和取。
