@@ -21,7 +21,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "balloonbench",
-            dependencies: ["BalloonCore"]
+            dependencies: ["BalloonCore", "BalloonMeshKit"]
         ),
         .executableTarget(
             name: "balloonc",

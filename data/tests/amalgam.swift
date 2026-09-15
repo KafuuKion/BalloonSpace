@@ -4164,17 +4164,17 @@ public final class PhysicsWorld {
     /// 由当前有效柔软程度得到求解参数。
     /// 膜跨度与弯曲约束的求解参数（决策79）：产品路径的取值，标定工具可改写。
     /// `bendingScale`为1时按膜线张力F = 2T·D与拉伸模量2T'·D的物理标定；参考试验与资产管线用`SolverOptions`的默认0（关闭）。
-    static var membraneBendingScale: Double = 1.0
+    public static var membraneBendingScale: Double = 1.0
     static var maxBendingCorrection: Double = 0.03
     static var membraneSolver: SolverOptions.MembraneSolver = .iterative
     /// 诊断开关：关掉阻力（只用于定位角动量来源）。
     static var diagnosticsDisableDrag = false
     /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
     static var debugAngularBudget = false
-    static var membraneIterations: Int = 4
+    public static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
-    static var membraneFullQualityCount: Int = 24
-    static var membraneHalfQualityCount: Int = 60
+    public static var membraneFullQualityCount: Int = 24
+    public static var membraneHalfQualityCount: Int = 60
     static var membraneRelax: Double = 0.3
     static var membraneTransport: Double = 0.25
 
@@ -4201,8 +4201,11 @@ public final class PhysicsWorld {
         // （20只时4轮4.85 ms、2轮约3.2 ms、1轮约2.3 ms，实测见data/perf/）。
         // 数量少时保物理量级，数量多时先保帧率，形变会变软但不会发散。
         let count = balloons.count
+        // 降级阶梯的下限是2轮，不能降到1轮：一轮时膜约束追不上接触注入的修正，
+        // 多球加窗口的场景里会指数发散（本机实测40只加6个窗口，一轮时边λ在15 s内涨到3.5e58，两轮时稳定在41.8）。
         let iterations = count <= PhysicsWorld.membraneFullQualityCount ? PhysicsWorld.membraneIterations
-            : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 1) : 1)
+            : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 2)
+                                                              : max(PhysicsWorld.membraneIterations / 4, 2))
         o.membraneIterations = iterations
         o.membraneSolver = PhysicsWorld.membraneSolver
         o.removeShapeMatchingSpin = true
@@ -4770,7 +4773,7 @@ public final class PhysicsWorld {
 
     // MARK: - 测试与诊断入口（internal）
 
-    var balloonCount: Int { balloons.count }
+    public var balloonCount: Int { balloons.count }
     var registeredMeshShapes: [BalloonShape] { meshes.keys.sorted { $0.rawValue < $1.rawValue } }
     func body(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
     func gasNetwork(of id: BalloonID) -> GasNetwork? { instance(id)?.gas }

@@ -719,6 +719,104 @@ func dragFollowDiagnostics(newtons: Double, travel: Double, seconds: Double) {
     }
 }
 
+/// 密排下的高λ定位（首发验收）：N只气球加M个窗口，报告最大λ所在的区域与顶点，看是气嘴、喉道还是主腔。
+func densePackDiagnostics(count: Int, windowCount: Int, useAssets: Bool) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var windows: [WindowObstacle] = []
+    if windowCount > 0 {
+        let columns = Int(Double(windowCount).squareRoot().rounded(.up))
+        let rows = Int((Double(windowCount) / Double(columns)).rounded(.up))
+        let w = display.frame.width / Double(columns) * 0.7
+        let h = display.frame.height / Double(rows) * 0.7
+        for k in 0..<windowCount {
+            let c = k % columns, r = k / columns
+            let x = display.frame.minX + (Double(c) + 0.15) * display.frame.width / Double(columns)
+            let y = display.frame.minY + (Double(r) + 0.15) * display.frame.height / Double(rows)
+            windows.append(WindowObstacle(id: 1000 + k, frame: BoardRect(x: x, y: y, width: w, height: h),
+                                          previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012))
+        }
+    }
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
+    var settings = PhysicsSettings()
+    settings.maxBalloonCount = 200
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260914))
+    var spawn: [WorldCommand] = []
+    if useAssets {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+        let shapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
+        for k in 0..<count { spawn.append(.addBalloon(shape: shapes[k % Swift.max(shapes.count, 1)], color: .ice, count: 1)) }
+    } else {
+        spawn.append(.addBalloon(shape: .round, color: .ice, count: count))
+    }
+    _ = world.step(realElapsed: 0, obstacles: obstacles, commands: spawn)
+    while world.balloonCount < count { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    // 追踪出问题的那一只：看它的形态、层级、面积与气嘴几何
+    print("帧\t最大λ\t所在气球\t所在区域\t区域类型\t层级\t动能\t该球面积比\t该球气嘴唇宽mm\t该球包围盒mm")
+    // 后半程撤走窗口：看被拉长的气嘴能否自己恢复（卡死还是瞬态）
+    let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    for f in 0..<900 {
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: f < 600 ? obstacles : empty, commands: [])
+        guard f % 100 == 0 || f == 599 || f == 899 else { continue }
+        var best = 0.0
+        var where_ = ("-", "-", "-")
+        var ke = 0.0
+        for b in snap.balloons {
+            guard let body = world.debugBody(of: b.id) else { continue }
+            for i in 0..<body.vertexCount { ke += 0.5 * body.masses[i] * body.velocities[i].lengthSquared }
+            let lambdas = body.edgeLambdas()
+            for (e, l) in lambdas.enumerated() where l > best {
+                best = l
+                // 边e连接顶点e与nextVertex[e]
+                let ri = body.regionOfVertex[e]
+                let region = ri >= 0 ? body.regions[ri] : nil
+                where_ = ("\(b.id)", region?.name ?? "无", region.map { $0.isThroat ? "喉道" : "腔" } ?? "-")
+            }
+        }
+        // 最大λ那条边的静息长度与当前长度，以及动能最大的那只
+        if f == 0 || f == 899 {
+            for b in snap.balloons {
+                guard let body = world.debugBody(of: b.id) else { continue }
+                let lambdas = body.edgeLambdas()
+                guard let (e, l) = lambdas.enumerated().max(by: { $0.element < $1.element }) else { continue }
+                var bke = 0.0
+                for i in 0..<body.vertexCount { bke += 0.5 * body.masses[i] * body.velocities[i].lengthSquared }
+                if l > 7 || bke > 0.05 {
+                    let ri = body.regionOfVertex[e]
+                    print(String(format: "   球%d 边%d λ=%.2f 静息=%.4f mm 当前=%.4f mm 区域=%@ 动能=%.3e 层=%@",
+                                 b.id, e, l, body.restEdgeLengths[e] * 1000, body.edgeLength(e) * 1000,
+                                 ri >= 0 ? body.regions[ri].name : "无", bke, b.layer.rawValue))
+                }
+            }
+        }
+        let worstID = Int(where_.0) ?? -1
+        let worst = snap.balloons.first { $0.id == worstID }
+        var areaRatio = 0.0, lip = 0.0, box = 0.0
+        if let body = world.debugBody(of: worstID) {
+            var a = 0.0, std = 0.0
+            for r in body.regions { a += r.area; std += r.standardArea }
+            areaRatio = std > 0 ? a / std : 0
+            let bb = body.boundingBox
+            box = Swift.max(bb.width, bb.height) * 1000
+        }
+        if let nz = worst?.nozzle { lip = Double(nz.lipWidth) * 1000 }
+        print(String(format: "%d\t%.3f\t%@\t%@\t%@\t%@\t%.3e\t%.3f\t%.1f\t%.0f", f, best, where_.0, where_.1, where_.2,
+                     worst?.layer.rawValue ?? "-", ke, areaRatio, lip, box))
+    }
+}
+
+/// 读仓库里的全部资产。
+func loadAllAssets() -> [BalloonMeshAsset] {
+    let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/meshes")
+    guard let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else { return [] }
+    var out: [BalloonMeshAsset] = []
+    for name in names.sorted() where name.hasSuffix(".balloonmesh") {
+        if let data = try? Data(contentsOf: root.appendingPathComponent(name)),
+           let asset = try? BalloonMeshAsset.load(data) { out.append(asset) }
+    }
+    return out
+}
+
 /// 公共参数解析。必须在任何模式分发之前调用：原先它排在各模式的`return`之后，
 /// 于是`--slip`等模式全部跑在默认设置上，参数扫描互相无差别（本机曾据此得出错误结论）。
 func parseCommonOptions() {
@@ -751,6 +849,13 @@ func parseCommonOptions() {
 
 func runPressHarness() {
     parseCommonOptions()
+    if CommandLine.arguments.contains("--densepack") {
+        let argv = CommandLine.arguments
+        let n = argv.firstIndex(of: "--densepack").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 20
+        let w = argv.firstIndex(of: "--windows").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 0
+        densePackDiagnostics(count: n, windowCount: w, useAssets: argv.contains("--assets"))
+        return
+    }
     if CommandLine.arguments.contains("--dragfollow") {
         let argv = CommandLine.arguments
         let f = argv.firstIndex(of: "--dragfollow").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 7.5

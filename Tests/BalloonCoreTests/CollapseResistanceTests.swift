@@ -136,3 +136,74 @@ final class CollapseResistanceTests: XCTestCase {
         return try BalloonMeshAsset.load(try Data(contentsOf: url))
     }
 }
+
+/// 膜约束迭代降级的下限（首发验收，2026-09-15）。
+/// 降到一轮时，膜约束追不上接触注入的修正，多球加窗口会指数发散
+/// （本机实测40只资产气球加6个窗口，一轮时边λ在15 s内涨到3.5e58；两轮时稳定在41.8）。
+/// 这条测试把降级门限压到最低档、用真实资产形状复现同一场景，守住「不发散」。
+final class MembraneDegradationTests: XCTestCase {
+    private func loadAssets() throws -> [BalloonMeshAsset] {
+        let dir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/meshes")
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+        var out: [BalloonMeshAsset] = []
+        for name in names.sorted() where name.hasSuffix(".balloonmesh") {
+            if let data = try? Data(contentsOf: dir.appendingPathComponent(name)) {
+                out.append(try BalloonMeshAsset.load(data))
+            }
+        }
+        return out
+    }
+
+    func testLowestQualityTierStaysBounded() throws {
+        let assets = try loadAssets()
+        try XCTSkipIf(assets.isEmpty, "缺少Resources/meshes资产")
+        let fullBefore = PhysicsWorld.membraneFullQualityCount
+        let halfBefore = PhysicsWorld.membraneHalfQualityCount
+        defer {
+            PhysicsWorld.membraneFullQualityCount = fullBefore
+            PhysicsWorld.membraneHalfQualityCount = halfBefore
+        }
+        // 把门限压到1，让这批气球直接走最低档
+        PhysicsWorld.membraneFullQualityCount = 1
+        PhysicsWorld.membraneHalfQualityCount = 1
+
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 200
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260914))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+        var windows: [WindowObstacle] = []
+        for k in 0..<6 {
+            let c = k % 3, r = k / 3
+            let x = 0.15 + Double(c) * 2.317 / 3
+            let y = 0.15 + Double(r) * 1.506 / 2
+            windows.append(WindowObstacle(id: 200 + k, frame: BoardRect(x: x, y: y, width: 0.54, height: 0.52),
+                                          previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012))
+        }
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
+        let count = 40
+        let shapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
+        var commands: [WorldCommand] = assets.map { .registerMesh($0) }
+        for k in 0..<count { commands.append(.addBalloon(shape: shapes[k % shapes.count], color: .ice, count: 1)) }
+        var snap = world.step(realElapsed: 0, obstacles: obstacles, commands: commands)
+        while snap.balloons.count < count {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        }
+        var worstLambda = 0.0
+        // 300帧（5 s）足够：一轮时发散是指数的，本机实测这时已到1e19量级
+        for f in 0..<300 {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            guard f % 20 == 0 || f == 299 else { continue }
+            for b in snap.balloons {
+                guard let body = world.debugBody(of: b.id) else { continue }
+                worstLambda = max(worstLambda, body.edgeLambdas().max() ?? 0)
+            }
+        }
+        XCTAssertTrue(worstLambda.isFinite, "边λ出现非有限值，说明已经发散")
+        // 两轮时本机实测稳定在41.8；一轮时会涨到1e50量级
+        XCTAssertLessThan(worstLambda, 1000, "最低档降级下不应发散：当前\(worstLambda)")
+    }
+}
