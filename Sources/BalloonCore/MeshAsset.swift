@@ -37,6 +37,8 @@ public struct PlannedChamber: Equatable, Codable, Sendable {
     public var adjacentThroats: [String]
     /// 直接相邻的腔名（环形扇区）。
     public var adjacentChambers: [String]
+    /// 球皮厚度因子覆盖（nil = 1.0）。
+    public var thicknessScale: Double?
 
     public init(name: String, kind: Kind, vertexIDs: [Int], lambdaStd: Double, adjacentThroats: [String], adjacentChambers: [String]) {
         self.name = name
@@ -59,6 +61,8 @@ public struct PlannedThroat: Equatable, Codable, Sendable {
     public var neighbors: [String]
     public var lambdaStd: Double
     public var isNozzle: Bool
+    /// 球皮厚度因子覆盖（nil：普通喉道1.0，气嘴自动定厚）。
+    public var thicknessScale: Double?
 
     public init(name: String, vertexIDs: [Int], sideRanges: [ClosedRange<Int>], neighbors: [String], lambdaStd: Double, isNozzle: Bool) {
         self.name = name
@@ -245,12 +249,16 @@ public enum MeshInstantiation {
         var regions: [Region] = []
         for ch in chambers {
             let a = PolygonMath.signedArea(of: positions, indices: ch.vertexIDs)
-            regions.append(Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd))
+            let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
+            if ch.kind == .ringSector { region.volumeModel = .tube; region.maxLambdaFraction = 0.9 }
+            if let t = ch.thicknessScale { region.thicknessScale = t }
+            regions.append(region)
         }
         var nozzleDescriptor: NozzleDescriptor? = nil
         for th in throats {
             let a = PolygonMath.signedArea(of: positions, indices: th.vertexIDs)
             let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
+            if let t = th.thicknessScale { region.thicknessScale = t } else if th.isNozzle { region.autoThickness = true }
             regions.append(region)
             if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
                 nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
@@ -258,9 +266,12 @@ public enum MeshInstantiation {
                                                     lipA: nozzle.lips[0], lipB: nozzle.lips[1])
             }
         }
+        // 环形扇区（donut）：每个扇区的形状匹配簇取整环（全部扇区顶点），否则只经径向弦角点耦合的扇区会相互滑动、整环屈曲
+        let ringVertices: [Int] = chambers.contains { $0.kind == .ringSector }
+            ? chambers.filter { $0.kind == .ringSector }.reduce([Int]()) { ShapeBuilders.mergedCluster($0, $1.vertexIDs) } : []
         for ch in chambers {
             guard let ci = regions.firstIndex(where: { $0.name == ch.name }) else { continue }
-            var cluster = ch.vertexIDs
+            var cluster = ch.kind == .ringSector ? ringVertices : ch.vertexIDs
             for tn in ch.adjacentThroats where tn != nozzle.regionName {
                 if let th = throats.first(where: { $0.name == tn }) {
                     cluster = ShapeBuilders.mergedCluster(cluster, th.vertexIDs)

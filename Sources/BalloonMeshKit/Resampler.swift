@@ -44,7 +44,8 @@ public enum Resampler {
     ///   - count: 目标顶点数。
     ///   - anchor: 弧长起点参考（气嘴基点）；重采样使该点位于顶点0与顶点count-1的正中，即第一个顶点在基点之后半个间距处。
     ///   - curvatureBoost: 曲率加密强度（0为纯弧长均匀），默认0.5。
-    public static func resample(_ pts: [Vector2], count: Int, anchor: Vector2? = nil, curvatureBoost: Double = 0.5) -> [Vector2] {
+    public static func resample(_ pts: [Vector2], count: Int, anchor: Vector2? = nil, curvatureBoost: Double = 0.5,
+                                anchorSpan: Double? = nil) -> [Vector2] {
         precondition(count >= 8 && pts.count >= 3)
         // 先密采样得到折线的密度权重曲线
         let dense = max(count * 8, 512)
@@ -75,6 +76,16 @@ public enum Resampler {
         let meanAngle = max(smooth.reduce(0, +) / Double(dense), 1e-9)
         var weight = [Double](repeating: 0, count: dense)
         for i in 0..<dense { weight[i] = 1.0 + curvatureBoost * min(smooth[i] / meanAngle, 4.0) }
+        // 基点两侧加密：让基点±span内的顶点间距约为span/2.5，使该区间恰好容纳5条边（6个气嘴顶点）
+        if let span = anchorSpan, span > 0, anchor != nil {
+            let baseSpacing = total / Double(count)
+            let factor = max(1.0, baseSpacing / (span / 2.5))
+            for i in 0..<dense {
+                let arc = total * Double(i) / Double(dense)
+                let dist = min(arc, total - arc)  // 到基点（arc=0）的环上距离
+                if dist <= span { weight[i] *= factor }
+            }
+        }
         // 加权累计
         var wacc = [0.0]
         for i in 0..<dense { wacc.append(wacc[i] + weight[i] * (total / Double(dense))) }

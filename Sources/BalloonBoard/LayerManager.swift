@@ -71,7 +71,7 @@ final class LayerManager {
     func rebuild(displays: DisplayManager) {
         surfaces.forEach { $0.window.orderOut(nil) }
         surfaces.removeAll()
-        for screen in NSScreen.screens {
+        for screen in displays.selectedScreens {
             let id = Int(displays.displayID(of: screen))
             for layer in BalloonLayer.allCases {
                 surfaces.append(makeSurface(screen: screen, displayID: id, layer: layer))

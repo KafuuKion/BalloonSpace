@@ -220,6 +220,9 @@ class Chamber:
             return hi
         steps = 64
         prev_l, prev_v = lo, dp_mem(lo) - dp
+        if prev_v >= 0:
+            # 施加压差小于 λ=1+1e-6 处的膜张力压差：根在 [1, lo] 内，取 λ≈1（否则扫描找不到变号而误取高分支）
+            return lo
         found = None
         for k in range(1, steps + 1):
             lam = lo + (hi - lo) * k / steps

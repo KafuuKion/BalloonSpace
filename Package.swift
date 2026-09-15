@@ -8,7 +8,8 @@ let package = Package(
     products: [
         .executable(name: "BalloonBoard", targets: ["BalloonBoard"]),
         .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
-        .executable(name: "balloonbench", targets: ["balloonbench"])
+        .executable(name: "balloonbench", targets: ["balloonbench"]),
+        .executable(name: "balloonc", targets: ["balloonc"])
     ],
     targets: [
         .target(name: "BalloonCore"),
@@ -20,6 +21,10 @@ let package = Package(
         .executableTarget(
             name: "balloonbench",
             dependencies: ["BalloonCore"]
+        ),
+        .executableTarget(
+            name: "balloonc",
+            dependencies: ["BalloonCore", "BalloonMeshKit"]
         ),
         .testTarget(
             name: "BalloonCoreTests",

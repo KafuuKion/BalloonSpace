@@ -1,6 +1,6 @@
 # BalloonBoard
 
-macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管线核心（`BalloonMeshKit`）与P3几何层核心已完成并接入App；渲染仍是CoreGraphics占位（Metal管线待接入），交互与设置界面待P4、P5。当前状态与后续入口见`PROJECT_STATUS.md`，接手开发先读`docs/development-guide.md`。
+macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管线（`BalloonMeshKit`算法与`balloonc`命令行）与P3几何层核心已完成并接入App；六个形状的网格资产已生成在`Resources/meshes/`；渲染仍是CoreGraphics占位（Metal管线待接入），交互与设置界面待P4、P5。当前状态与后续入口见`PROJECT_STATUS.md`，开发者先读`docs/development-guide.md`；启动提示词在`docs/handoff/`（开发代理与美术代理各一份）。
 
 ## 当前可体验内容
 
@@ -19,8 +19,10 @@ macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管�
 ## 测试与测量
 
 ```bash
-# 单元测试（BalloonCore 48项 + BalloonMeshKit 8项）
+# 单元测试（BalloonCore与BalloonMeshKit共56项）
 swift test --disable-sandbox
+# 资产管线：由balloon-assets/*.svg生成Resources/meshes/*.balloonmesh与data/assets/preview/*.png（--trace逐帧打印极限形态生成过程）
+swift build -c release && .build/release/balloonc --all
 # 参考对照A到E与密排基准：见docs/development-guide.md第11节
 # 窗口追踪线程CPU占用（Q31）：轮询 / 事件（事件需先在系统设置授权辅助功能）
 ./scripts/build_app.sh debug
@@ -32,7 +34,11 @@ build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking event 60
 
 - `Sources/BalloonCore/`：物理内核与世界（无平台依赖）。
 - `Sources/BalloonMeshKit/`：资产管线核心算法。
+- `Sources/balloonc/`：资产管线命令行（SVG解析、气嘴颈合成调用、预览PNG、覆盖JSON、报告）。
+- `balloon-assets/`：美术源SVG与覆盖JSON。
+- `Resources/meshes/`：生成的`*.balloonmesh`资产。
 - `Sources/BalloonBoard/`：AppKit应用。
 - `Sources/balloonbench/`：密排试验与耗时基准。
 - `docs/`：需求、口径清单、算法设计、技术架构、开发指引。
-- `data/`：物理数据、试验结果、对照报告、性能记录、人工实测记录。
+- `data/`：物理数据、试验结果、对照报告、性能记录、人工实测记录、资产预览与报告（`data/assets/`）。
+- `docs/handoff/`：开发代理与美术代理的启动提示词。

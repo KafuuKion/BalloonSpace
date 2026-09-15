@@ -243,12 +243,15 @@ final class GasNetworkTests: XCTestCase {
     func testPuffRespectsOverInflationSetting() {
         let (balloon, gas) = makeRound()
         let env = GasEnvironment.standardAir
+        // 关闭过充自动恢复（Q37默认60 s回到标准），只考察充气本身
+        var settings = PhysicsSettings()
+        settings.overInflationRecoverySlider = 0
         let before = gas.totalMoles
         gas.addPuff(volume: 771e-6, species: .air, placement: .nozzle, cursorChamber: nil, env: env, smoothing: 0, allowOverInflation: false)
-        settle(balloon, gas, seconds: 0.1)
+        settle(balloon, gas, seconds: 0.1, settings: settings)
         XCTAssertEqual(gas.totalMoles, before, accuracy: before * 1e-9, "standard balloon cannot be puffed when over-inflation is off")
         gas.addPuff(volume: 771e-6, species: .helium, placement: .nozzle, cursorChamber: nil, env: env, smoothing: 0.1, allowOverInflation: true)
-        settle(balloon, gas, seconds: 0.2)
+        settle(balloon, gas, seconds: 0.2, settings: settings)
         XCTAssertEqual(gas.totalMoles - before, env.pressure * 771e-6 / env.rt, accuracy: 1e-9)
         XCTAssertGreaterThan(gas.mixtures[0].moles[1], 0)
     }

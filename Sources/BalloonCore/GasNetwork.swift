@@ -208,17 +208,29 @@ public final class GasNetwork {
                 initialSpecies: GasSpecies = .air, initialFill: Double = 1.0) {
         self.balloon = balloon
         self.law = law
+        balloon.refreshRegionGeometry()
+        if let nz = balloon.nozzle {
+            let noz = balloon.regions[nz.regionIndex]
+            let chamber = balloon.regions[nz.chamberIndex]
+            if noz.autoThickness {
+                // 自动定厚：气嘴在所连腔标准压差下恰为λ_std
+                noz.thicknessScale = 1.0
+                let unit = noz.membranePressure(atLambda: noz.lambdaStd, law: law)
+                let pStd = chamber.membranePressure(atLambda: chamber.lambdaStd, law: law)
+                if unit > 0 && pStd > 0 { noz.thicknessScale = pStd / unit }
+            }
+        }
         let regions = balloon.regions
         chamberIndices = regions.indices.filter { !regions[$0].isThroat }
-        let derived = DerivedDefaults.derive(law: law, lambdaStd: BalloonCalibration.lambdaStd)
         let rt = PhysicsConstants.gasConstant * PhysicsConstants.environmentTemperature
-        let pStd = PhysicsConstants.standardAtmosphere + derived.standardOverpressure
+        // 标准与极限气量按各腔自身几何自洽定义：n_std使A_eq = A_std（λ = λ_std），n_max对应λ = 0.985λ_max（与默认值推导同口径）。
+        // 圆形腔退化为球形公式；非圆腔与管状扇区（ℓ/A更大）由此得到与自身形态一致的气量，否则标准形态一开始就不平衡。
+        let stdEnv = GasEnvironment.standardAir
         var nStd = [Double](repeating: 0, count: regions.count)
         var nMax = [Double](repeating: 0, count: regions.count)
-        let maxRatio = derived.maxMoles / derived.standardMoles
         for ci in chamberIndices {
-            nStd[ci] = pStd * regions[ci].standardVolume / rt
-            nMax[ci] = nStd[ci] * maxRatio
+            nStd[ci] = regions[ci].molesForEquilibrium(atLambda: regions[ci].lambdaStd, env: stdEnv, law: law)
+            nMax[ci] = regions[ci].molesForEquilibrium(atLambda: regions[ci].maxLambdaFraction * law.lambdaMax, env: stdEnv, law: law)
         }
         standardMolesPerChamber = nStd
         maxMolesPerChamber = nMax

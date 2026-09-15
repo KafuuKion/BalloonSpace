@@ -1,14 +1,14 @@
 # BalloonBoard 项目状态
 
-更新日期：2026-09-15（第七次更新：P1软体内核在Mac本机完成，48项测试通过，参考对照逐位一致，密排试验实测；接口契约10.1冻结）
+更新日期：2026-09-15（第八次更新：balloonc与六个形状资产、环形资产稳定口径与两处内核修复、球皮厚度因子、Q31实测、启动提示词分开发与美术两份）
 
 ## 当前阶段
 
-2026-09-14到15，核心模块agent（Claude Code模式）完成P1本机验证、P1.3到P1.10、P2核心、P3核心与App接入、P6核心。
+2026-09-14到15，核心模块agent（开发代理模式）完成P1本机验证、P1.3到P1.10、P2核心与外围（`balloonc`）、P3核心与App接入、P6核心与Q31实测。六个形状的`*.balloonmesh`与预览已生成待需求方审核；`treble`待美术覆盖。下一步由开发代理（P3外围Metal、资产接入App、P4、P5、P6其余）与美术代理（覆盖与素材）并行，启动提示词见`docs/handoff/`。
 
 P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMeshBuffers`、资产接入世界）与App接入（软体世界驱动、`DisplayManager`、`LayerManager`三层表面与`CAMetalLayer`、占位绘制）完成，P6核心（`WindowTracker`事件模式与轮询、线程CPU计量、退避经快照层级接入双层迁移）实现完成、事件模式待授权实测。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。`Sources/BalloonMeshKit/`已含资产管线核心（重采样、划分、三帧形态、面积表、三角化与均值坐标、`balloonmesh`v1.1结构与加载），6项测试通过（含加载后60 s悬停）；`WorldCommand.registerMesh`让世界按资产出生，`BalloonMeshBuffers`输出每帧顶点缓冲（内部顶点均值坐标、λ截断、窗口外投影）；总计56项测试通过。App已改为软体世界（物理线程60 Hz、追踪线程、主线程按显示刷新把快照交给`LayerManager`），`.app`烟雾测试6 s存活；窗口追踪轮询模式线程CPU实测7.7%单核，事件模式需需求方授权辅助功能后运行测量命令（见「等待用户确认的事项」）。下一步：模块开发agent接Metal渲染管线（消费`BalloonMeshBuffers`与`LayerManager.metalLayer`）、P4交互、P5设置与`balloonc`外围；核心模块agent待事件模式实测后定默认追踪模式、做多Space与全屏可见性策略（Q34）；模块开发agent可按指引第9节领取P2外围（`balloonc`）、P4、P5（见「后续入口」）。
 
-## 本次产出（2026-09-14，核心模块agent，Claude Code模式）
+## 本次产出（2026-09-14，核心模块agent，开发代理模式）
 
 1. 本机首跑：Swift 6.3.3工具链，`swift test`一次通过；`swiftc -O`跑出对照JSON并生成`data/tests/p1-reference-comparison.md`（67项通过，与Python相对偏差1e-8量级）。
 2. P1.3剩余：圆角矩形窗口接触接入世界（SDF逐顶点接触加库仑摩擦，含采样间扫掠与深穿透速度上限）；固定顺序中的附着约束位。
@@ -22,6 +22,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 10. P2核心（2026-09-15）：`BalloonMeshKit`库目标（划分、三帧、面积表、三角化、均值坐标、资产结构与加载），`SoftBalloon`多环与三帧混合形状匹配；6项测试；文档见指引4.1决策39、40与10.3、技术架构第6节v1.1。
 11. P3几何层核心（2026-09-15）：资产类型移入`BalloonCore`（`MeshAsset.swift`），`WorldCommand.registerMesh`与按资产出生，`BalloonMeshBuffers`（指引10.2 v1.0）；`WorldMeshTests`2项。
 12. P3接入与P6核心（2026-09-15）：`Sources/BalloonBoard/`重写为软体世界驱动（`AppDelegate`物理线程与快照交接、`DisplayManager`、`WindowTracker`独立线程含辅助功能事件模式与CPU计量、`LayerManager`三层表面与`CAMetalLayer`加CoreGraphics占位绘制），Spike A的`OverlayCoordinator`移入`__deprecated/`；`--measure-tracking`测量模式；`Info.plist`版本0.4.0、bundle id去掉spike-a、打包脚本加ad hoc签名（改Info.plist后未重签会被系统以签名无效杀掉）；Q34首发策略落地（不进原生全屏Space、锁屏与休眠暂停，指引4.1决策42）。实测：轮询7.7%单核（`data/perf/tracking-polling-2026-09-15.csv`），事件模式未授权时回退轮询8.0%（`tracking-event-2026-09-15.csv`）。
+14. P2外围与资产（2026-09-15）：`Sources/balloonc/`（SVG解析、合成气嘴颈、预览PNG、覆盖JSON、报告、`--trace`），`Resources/meshes/`六个资产，`data/assets/preview/`七个形状各四张预览（treble的预览为失败前的划分与形态，供参考），`data/assets/balloonc-report.md`。指引4.1决策43到46。
+15. 环形资产稳定口径与内核修复（2026-09-15）：管状体积映射、每腔自洽的n_std与n_max、扇区极限0.9λ_max、整环簇与直接链路；喉道λ求根小压差误取高分支与区域周长未初始化两处缺陷修复（Python参考同步），56项测试通过，参考对照68项通过且输出逐位不变。指引4.1决策47、48。
+16. 球皮厚度因子（需求方2026-09-15提出）：`Region.thicknessScale`、气嘴自动定厚、资产与覆盖字段；`treble`探索方案写入指引4.1决策49与Q41。
+17. 其他（2026-09-15）：Q37默认值、主显示器默认、打包签名designated requirement、Q31事件模式实测0.89%（指引4.1决策50）；启动提示词拆为`docs/handoff/startup-prompt-dev.md`与`startup-prompt-art.md`；项目文档去掉具体代理产品名（平台中立），旧启动提示词移入`__deprecated/docs/handoff/`。
 13. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
 
 ## 密排试验与耗时（P1.9实测）
@@ -40,6 +44,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 测试记录
 
+- 2026-09-15 10:32 `swift test --disable-sandbox`：56项通过，24.5 s（含环形口径、厚度因子与两处修复）；`compare_reference.py`68项通过，`swift-reference-run-2026-09-15-local.json`除耗时字段外与上一版逐位相同。
+- 2026-09-15 10:31 `balloonc --all`（release）：round、heart、bunny、donut、notes、rabbit-cookie生成，treble失败（`areaTableNotMonotonic(region: "s0", index: 33)`，见Q41）。
 - 2026-09-14 20:21 `swift test --disable-sandbox`：12项通过（首次本机运行，含参考对照）。
 - 2026-09-15 09:21 `swift test --disable-sandbox`：56项通过，17.6 s；`compare_reference.py`67项通过，`swift-reference-run-2026-09-15-local.json`与09-14逐位相同。
 - 2026-09-15 09:08 `swift test --disable-sandbox`：56项通过，17.8 s（新增`WorldMeshTests`2项）。
@@ -87,11 +93,13 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 等待用户确认的事项
 
-1. **Q31事件模式实测需要授权**：请在「系统设置 → 隐私与安全性 → 辅助功能」中允许`build/BalloonBoard.app`（或先启动一次App，从应用菜单选「请求辅助功能权限」触发系统提示），然后在项目目录运行`build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking event 60`，把打印的一行结果与`data/perf/tracking-event-<日期>.csv`交给核心模块agent对比轮询的7.7%，据此定默认追踪模式（Q31口径：事件模式明确更低则默认事件）。
-2. Q36（贴住后的层级按退避概率抽签）与Q37（过充恢复速率0、最大挤压量50、后方退避100%的默认值）已按建议默认实现，见`docs/requirements-open-questions.md` H节；如有异议请指出。新问题从Q38起编号；接口变更请求从IF-1起编号。
+1. Q31已实测（事件0.89%对轮询7.7%单核），默认事件模式；Q36、Q37已由需求方确认（Q37定为过充60 s回到标准、后方90%、前方10%，已写入默认值）；决策1到42已阅接受。Q39到Q41已登记在`docs/requirements-open-questions.md`，新问题从Q42起编号（Q38见口径清单）；接口变更请求从IF-1起编号。
+2. 需求方2026-09-15要求早期测试App只在主显示器显示，已作为App默认（`DisplayManager.selection = .mainOnly`），多显示器五模式由P5设置接入时替换。
 3. 核心模块agent在P1到P6中自行做出的决策1到42列于指引4.1，其中改动设计口径的有：决策10（喷射推力按质量分摊、漏气推力量级修正）、14（腔间流动按子步）、30（深度重叠整体分离）、31（每tick出生2只）、33（喉道目标限幅）、35（超容量层自动进入L3整体分离）、38（气嘴不并入主腔簇）；请需求方过目。
-4. 可选：把Q18的两张平铺照片放入`data/physics/measurements/`留档（目前只有读数留档，照片未存为文件）。
-5. 可选：`.git/__stale/`若仍存在可删除（本机git不再产生残留锁文件）。
+4. 美术素材待审（人工审核）：`data/assets/preview/<shape>-{regions,deflated,standard,max}.png`（七个形状）、`data/assets/balloonc-report.md`、`Resources/meshes/*.balloonmesh`（六个）。重点：合成气嘴颈的粗细与长度（Q39）、bunny与rabbit-cookie的末端喉道合并是否符合意图、donut极限时孔仍开、treble失败现象。需要调整时由美术代理写`balloon-assets/overrides/<shape>.json`后重跑（提示词`docs/handoff/startup-prompt-art.md`）。
+5. Q40（过充恢复滑杆刻度与60 s默认值）与Q41（厚度因子与环形口径，含甜甜圈极限比1.44低于其他形状1.72是否接受）待确认。
+6. 可选：把Q18的两张平铺照片放入`data/physics/measurements/`留档（目前只有读数留档，照片未存为文件）。
+7. 可选：`.git/__stale/`若仍存在可删除（本机git不再产生残留锁文件）。
 
 ## Spike A历史结论（2026-09-13，保持不变）
 
@@ -102,10 +110,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 后续入口
 
-1. 核心模块agent（Claude Code模式，启动提示词见`docs/handoff/claude-code-startup-prompt.md`，先读指引第1节清单）：P2核心`BalloonMeshKit`（指引第5节与10.3：`partition`骨架与腔/喉道划分、`generateKeyframes`三帧准静态生成、`buildAreaTables`、`buildInterior`均值坐标；round与donut先行），随后P3几何层核心（10.2 `BalloonMeshBuffers`、每显示器每层`CAMetalLayer`归属），然后P6窗口追踪事件模式与双层迁移（含Q31事件模式与轮询各60 s的CPU对比实测）。P1遗留的优化项（A_eq每子步一次并复用、Newton、接触候选按需重建、L1休眠）在P3接入App后按实测决定优先级。
-2. 模块开发agent（10.1已冻结，10.3的`BalloonMeshKit`API可用，可立即开始）：先读指引第1节与第9、10节，在契约内工作。可领取：P2外围`balloonc`可执行目标（SVG解析成米制外环与孔、结口装饰path取`NozzleHint`、覆盖JSON成`PartitionOverrides`、调用`MeshPipeline.build`、写`Resources/meshes/<shape>.balloonmesh`、预览PNG；round与donut先行，treble预计需覆盖）；P4交互与菜单（`InputRouter`按`BalloonSnapshot.vertices`命中测试、`ContextMenuController`、命令发送；右键抓取在菜单关闭时释放）；P5设置与持久化（`SettingsStore`产出`PhysicsSettings`并经`WorldCommand.applySettings`整包传入、`AppSettings`、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`（命令名与`WorldCommand`一致，`PhysicsSettings`与`WorldCommand`均`Codable`）、`Localization`）；P2外围（SVG解析、命令行、预览PNG、覆盖JSON）等`BalloonMeshKit`接口冻结后接手；`data/perf/`记录与文档维护全程。契约缺项在本文件「接口变更请求」小节登记（IF-1起）。
-3. P6由核心模块agent做窗口追踪事件模式、双层迁移、退避接入（`WindowTracker`须把矩形换算成米并填`layer`与`cornerRadius`，见`ObstacleSnapshot`）；模块开发agent做多显示器区域、性能监视与警报行为。
-4. P7最后；菜单栏图标问题在P6集中排查。
+1. 开发代理（启动提示词`docs/handoff/startup-prompt-dev.md`，先读指引第1节清单）：P3外围Metal渲染管线（消费`BalloonMeshBuffers`与`LayerManager.metalLayer`，替换CoreGraphics占位层）；资产接入App（读`Resources/meshes/*.balloonmesh`、`WorldCommand.registerMesh`、按形状出生）；P4交互与菜单；P5设置与持久化（含多显示器五模式替换当前的主显示器默认、追踪模式设置、Q40滑杆刻度）；P6其余（多显示器区域、`PerformanceMonitor`、性能警报后行为、Dock与菜单栏图标、登录项）。契约见指引10.1到10.4，不改物理算法；改`BalloonCore`必须重跑测试与参考对照。
+2. 美术代理（启动提示词`docs/handoff/startup-prompt-art.md`）：`treble`覆盖试验（厚度因子、扇区数、孔大小）；复核六个形状预览与合成颈；装饰层素材与坐标约定；整理审核页交需求方。审核由需求方本人进行。
+3. 核心模块（按需）：若美术覆盖无法让`treble`稳定，按指引4.1决策49的内核候选处理（面积约束近λ_max有柔度或面积目标取膜边上限）；P1遗留优化项（A_eq每子步一次并复用、Newton替代40轮二分、接触候选按需重建、L1休眠）在P6性能监视给出数据后再做。
+4. P7光照最后；菜单栏图标问题在P6集中排查。
 
 ## 接口变更请求
 
@@ -113,4 +121,4 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 源代码管理状态
 
-Git仓库，默认分支`main`。2026-09-14的设计文档、数据、脚本、状态文件、P1第一批与第二批源码均已提交到本地仓库（a41b8a7起），未push。Claude Code模式在Mac本机运行git，不再产生沙箱残留锁文件；早先沙箱阶段挪到`.git/__stale/`的残留若仍在可直接删除。
+Git仓库，默认分支`main`。2026-09-14的设计文档、数据、脚本、状态文件、P1第一批与第二批源码均已提交到本地仓库（a41b8a7起），未push。开发代理模式在Mac本机运行git，不再产生沙箱残留锁文件；早先沙箱阶段挪到`.git/__stale/`的残留若仍在可直接删除。2026-09-15第二批（balloonc、资产、环形口径、厚度因子、提示词、平台中立）已提交，未push。

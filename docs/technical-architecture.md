@@ -77,7 +77,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 ### 3.3 balloonc（离线资产管线）
 
-输入：`balloon-assets/*.svg`（主体path、结口path）、可选覆盖JSON（腔划分、喉道、气嘴顶点、人工关键形态）。输出：`*.balloonmesh`。步骤见算法文档5.9。同时输出预览PNG供人工审核三帧形态与腔划分。
+输入：`balloon-assets/<shape>-<color>-front.svg`（主体 = 面积最大的填充path，孔 = 主体内的其他填充path，结口装饰 = 面积最小且小于外接框5%的填充path；支持M/L/H/V/C/Q/Z与translate/scale/rotate）、可选覆盖JSON`balloon-assets/overrides/<shape>.json`（字段见`Sources/balloonc/main.swift`的`OverridesFile`：重采样点数、扇区数、显式喉道两侧区间、按区域预拉伸比、按区域球皮厚度因子、米每像素、合成颈尺寸）。输出：`Resources/meshes/<shape>.balloonmesh`、预览PNG`data/assets/preview/<shape>-{regions,deflated,standard,max}.png`、报告`data/assets/balloonc-report.md`。步骤：SVG解析 → 米制缩放（默认材料面积等于12英寸圆）→ 按结口装饰合成气嘴颈（`NozzleSynthesis`）→ 重采样与划分（`Partitioner`）→ 三帧形态（`KeyframeGenerator`，极限用气体网络升到n_max后稳定、未充气用逐区域收缩加准静态松弛）→ 面积表 → 三角化与均值坐标 → 写资产。`--trace`逐帧打印极限形态生成的面积、压力、边λ。2026-09-15实现状态：七个形状中六个生成，`treble`待覆盖（Q41）。
 
 ## 4. 数据流与时序
 
@@ -117,7 +117,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 | 最大挤压量 | q_th | 滑块/100；100永不退避 |
 | 最大气球数 | 数量上限 | 达上限时允许互压，不自动缩放不拒绝（Q19）；不同层级的气球不互碰，空间网格按层级分开 |
 | 窗口障碍物过滤（新增设置项，Q32） | `WindowTracker`过滤规则 | 按类别勾选是否作为障碍物：普通应用窗口（默认开，不可关）、浮动面板（默认开）、最小化窗口（默认关）、其他Space窗口（默认关）、菜单与弹出层（默认关）、Dock（默认关）、通知横幅（默认关）、桌面小组件（默认关）、拖拽影像与HUD（默认关）。自身表面永远排除 |
-| 窗口追踪模式（新增设置项，Q31） | 追踪器实现 | 「自动」（有辅助功能授权则事件模式，否则轮询）、「事件」、「轮询」；默认「自动」；另有「重新请求授权」按钮 |
+| 窗口追踪模式（新增设置项，Q31） | 追踪器实现 | 「自动」（有辅助功能授权则事件模式，否则轮询）、「事件」、「轮询」；默认「自动」（实测事件0.89%对轮询7.7%）；另有「重新请求授权」按钮 |
 | 新增气球 | 出生规则 | 标准气量；在当前显示器允许区域内随机选不与任何被追踪窗口相交的位置，找不到时退回全区域随机；零初速度（Q22） |
 | 后方 / 前方退避概率 | 抽签权重 | 两者启用时前方 = 100 - 后方并回填UI |
 | 全局气球柔软程度 | k(s), β(s) | k = 10^((50 - s)/25)；β = max(0.01, 0.05·10^((50 - s)/100))；0为刚体模式（形态冻结，气量只改内压与质量，浮力不变），100为零张力模式 |
@@ -161,6 +161,8 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 **v1.1（2026-09-15，P2核心实现时定稿，以`Sources/BalloonMeshKit/MeshTypes.swift`的`BalloonMeshAsset`（`Codable`）为准）**与上面草案的差异：`schema`为`balloonmesh/1.1`；`loops`每项为`{kind: outer | hole, start, count}`，孔环顶点顺时针排在外环之后；腔（`chambers`）用`vertexIDs`多边形顶点序列（逆时针，含与喉道共享的角点，环形扇区含孔环一段）而不是区间，另有`kind: blob | ringSector`、`adjacentThroats`、`adjacentChambers`；喉道（`throats`）有`vertexIDs`、`sideRanges`、`neighbors`、`isNozzle`，气嘴区本身是一个`isNozzle`喉道；`nozzle`为`{regionName, vertices[6], lips[2], knot[2], axis}`；面积表单独放在`areaTables: [{regionName, values[65]}]`；`interior`含`triangles`、`interiorPoints`（标准形态）、`meanValueWeights`（`indices`与`weights`）、`boundaryDistance`（边界0、最深内部点1）、`uv`；`unstretchedEdgeLength`每条膜边一项（边i从顶点i到该环的下一个顶点）；`source`拆成`sourceSVG`与`sourceSHA256`；`decor`留给外围（未定义）。
 
+**v1.1补充（2026-09-15）**：腔与喉道条目可带可选字段`thicknessScale`（球皮厚度因子，缺省1.0；气嘴缺省时运行时自动定厚），环形扇区（`kind: ringSector`）在运行时用管状体积映射并把极限气量定义在0.9λ_max（见指引4.1决策47、49）。旧文件不带该字段仍可加载。
+
 ## 7. 权限与隐私
 
 - 辅助功能：可选但推荐；首次运行用一页说明解释用途后请求；未授权时退回30 Hz轮询并在设置提供再次授权入口（Q31）。
@@ -181,7 +183,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 | 部分 | 预算 | 依据 |
 |---|---|---|
-| 窗口追踪 | ≤15% CPU（30 Hz轮询实测）；AX事件模式目标≤8% | Spike A实测；2026-09-15追踪线程单独计量：轮询7.7%单核（M5，每次查询3.6 ms），事件模式待授权后实测（`data/perf/tracking-*.csv`） |
+| 窗口追踪 | ≤15% CPU（30 Hz轮询实测）；AX事件模式目标≤8% | Spike A实测；2026-09-15追踪线程单独计量（M5，60 s）：轮询7.7%单核（每次查询3.6 ms），辅助功能事件模式0.89%单核（约4 Hz查询，每次7.3 ms），默认事件模式（`data/perf/tracking-*.csv`） |
 | 物理（20只） | ≤3%单核 | 算法文档7.1估算；P1实测见`data/perf/dense-pack-summary-2026-09-15.md`与算法文档7.1实测行（未优化的P1实现明显高于估算，优化项列在开发指引4.1） |
 | 物理（200只） | 目标≤25%单核；估算25%到50% | P1密排实测见`data/perf/dense-pack-summary-2026-09-15.md`；需要L1到L3降级与A_eq求解优化 |
 | 渲染（20只，无窗口采色） | ≤3 ms GPU/帧 | 目标值，待实测 |

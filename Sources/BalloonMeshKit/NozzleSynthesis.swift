@@ -1,0 +1,76 @@
+import Foundation
+import BalloonCore
+
+/// 资产轮廓通常只在底部画一个小尖并另画结口装饰，没有可作气嘴区的颈部；这里按结口装饰尺寸在基点合成一段短颈：
+/// 根宽 = 装饰宽，长 = 装饰高×1.5，唇宽 = 根宽×0.5，结处（55%长）宽 = 根宽×0.75。返回新轮廓与放在唇中点的气嘴提示
+///（提示宽度取颈半周长，使重采样把6个气嘴顶点正好落在颈上）。美术可在覆盖里改颈长与根宽，或直接提供带颈的轮廓。
+public enum NozzleSynthesis {
+    public struct NeckSpec: Equatable, Sendable {
+        public var rootWidth: Double
+        public var length: Double
+        public var lipWidthRatio: Double = 0.5
+        public var knotWidthRatio: Double = 0.75
+        public init(rootWidth: Double, length: Double) {
+            self.rootWidth = rootWidth
+            self.length = length
+        }
+    }
+
+    public static func insertNeck(outline: [Vector2], base: Vector2, direction: Vector2, spec: NeckSpec) -> (outline: [Vector2], hint: NozzleHint) {
+        let pts = Resampler.makeCounterClockwise(outline)
+        let n = pts.count
+        let d = direction.normalized(or: Vector2(x: 0, y: -1))
+        // 逆时针环上，沿d朝外时的「左侧」= 环行进方向；根点L在环序上先出现
+        let s = Vector2(x: -d.y, y: d.x)  // d逆时针旋转90°
+        guard let baseIndex = pts.indices.min(by: { pts[$0].distance(to: base) < pts[$1].distance(to: base) }) else {
+            return (outline, NozzleHint(base: base, direction: d))
+        }
+        let b = pts[baseIndex]
+        let w = spec.rootWidth, l = spec.length
+        // 去掉根部±w/2范围内的原顶点（小尖）
+        var keep: [Int] = []
+        for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+        // 在环序上找插入点：baseIndex之后第一个保留顶点
+        var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+        _ = afterIdx
+        // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+        let prev = pts[(baseIndex - 1 + n) % n], next = pts[(baseIndex + 1) % n]
+        let tangent = (next - prev).normalized(or: s)
+        let sideA = tangent.dot(s) < 0 ? s : Vector2(x: -s.x, y: -s.y)   // A侧位于行进方向的反侧
+        let sideB = Vector2(x: -sideA.x, y: -sideA.y)
+        let rootA = b + sideA * (w / 2), rootB = b + sideB * (w / 2)
+        let knotA = b + d * (l * 0.55) + sideA * (w * spec.knotWidthRatio / 2)
+        let knotB = b + d * (l * 0.55) + sideB * (w * spec.knotWidthRatio / 2)
+        let lipA = b + d * l + sideA * (w * spec.lipWidthRatio / 2)
+        let lipB = b + d * l + sideB * (w * spec.lipWidthRatio / 2)
+        let neck = [rootA, knotA, lipA, lipB, knotB, rootB]
+        // 组装：从baseIndex之后开始走一圈，跳过被去掉的顶点，在回到基点位置处插入颈
+        var out: [Vector2] = []
+        var i = (baseIndex + 1) % n
+        var inserted = false
+        var guardCount = 0
+        // 先加入基点之后直到环末的保留顶点，再插颈，再加入基点之前的
+        var ring: [Int] = []
+        while guardCount < n {
+            ring.append(i)
+            i = (i + 1) % n
+            guardCount += 1
+        }
+        // ring从baseIndex+1开始按环序列出全部顶点（含baseIndex在最后）
+        for idx in ring {
+            if pts[idx].distance(to: b) > w * 0.5 {
+                out.append(pts[idx])
+            } else if !inserted {
+                // 第一个被去掉的顶点位置即为颈的插入处；颈按环序应为 rootB? 需保证逆时针：检查两种顺序取面积为正者
+                inserted = true
+                out.append(contentsOf: neck)
+            }
+        }
+        if !inserted { out.append(contentsOf: neck) }
+        if PolygonMath.signedArea(out) < 0 { out.reverse() }
+        // 若颈方向被反了（面积检查后颈点顺序可能颠倒），以唇中点为提示基点即可，重采样只关心基点位置
+        let lipMid = b + d * l
+        let hint = NozzleHint(base: lipMid, direction: d, width: l + w * spec.lipWidthRatio / 2)
+        return (out, hint)
+    }
+}

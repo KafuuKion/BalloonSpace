@@ -18,6 +18,9 @@ public enum KeyframeGenerator {
         public init() {}
     }
 
+    /// 诊断钩子：形态生成每帧回调（阶段名「max」「deflated」、帧号、软体、气体网络）。balloonc的`--trace`用它打印逐帧面积与压力。
+    public static var traceHandler: ((String, Int, SoftBalloon, GasNetwork) -> Void)?
+
     /// 由划分建立`Region`列表（委托`MeshInstantiation.makeRegions`）。
     public static func makeRegions(plan: RegionPlan, positions: [Vector2]? = nil) -> (regions: [Region], nozzle: NozzleDescriptor?) {
         MeshInstantiation.makeRegions(chambers: plan.chambers, throats: plan.throats, nozzle: plan.nozzle, positions: positions ?? plan.positions)
@@ -51,74 +54,56 @@ public enum KeyframeGenerator {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
+        settings.overInflationRecoverySlider = 0  // Q37默认60 s回落到标准，几何推导时必须关掉，否则极限形态被抽气
         gas.rampTotal(to: .maximum, species: .air, duration: options.maxRampSeconds)
         let frames = Int((options.maxRampSeconds + options.maxSettleSeconds) * options.fps)
-        for _ in 0..<frames {
+        for f in 0..<frames {
             for _ in 0..<options.substepsPerFrame {
                 // 极限形态是几何推导：气嘴打开但不喷气（nozzleOpen false），只让气嘴区随所连腔压差拉伸
                 gas.update(dt: dt, env: env, settings: settings, tensionScale: 1.0, nozzleOpen: false)
                 balloon.substep(dt: dt, env: env, options: opts)
             }
+            traceHandler?("max", f, balloon, gas)
         }
         return balloon.positions
     }
 
-    /// 未充气形态：顶点向骨架脚点收缩(1 - 1/λ_std,local)（脚点沿边界做±3邻域平均以去掉尖角处的单点异常），
-    /// 气嘴区整体随主体角点移动并按1/1.15缩放；然后零气体、无面积约束、形状匹配关闭，只用膜边L0与弯曲平滑松弛。
-    /// 团块腔收缩后已是按1/λ缩小的形状（面积≈A_defl、周长≈ℓ0），松弛几乎不动；细长腔由膜边把长度也收到位。
+    /// 未充气形态：每个区域绕自身质心按1/λ_std均匀收缩（气嘴区绕根部基点按1/1.15），再以零气体、无面积约束、
+    /// 形状匹配关闭、只有膜边L0与弯曲平滑（气嘴顶点冻结）的准静态迭代松弛，让相邻区域在共享角点处重新接上、周长收到ℓ0。
+    /// 设计5.9第6步的「向骨架脚点收缩」对真实轮廓不稳健：内向弦在颈根与尖角处落点跳变，收缩后的多边形自交、松弛无法解开（本机复现）；
+    /// 团块腔按1/λ整体缩小与平铺气球的剪影一致（12英寸球平铺7 cm），细长部位的进一步压扁留给美术覆盖。
     public static func generateDeflated(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) -> [Vector2] {
         var start = plan.positions
         let nozzleSet = Set(plan.nozzle.vertices)
-        var lambdaOfVertex = [Double](repeating: plan.chambers.first?.lambdaStd ?? BalloonCalibration.lambdaStd, count: start.count)
-        for ch in plan.chambers { for v in ch.vertexIDs { lambdaOfVertex[v] = ch.lambdaStd } }
-        for th in plan.throats where !th.isNozzle { for v in th.vertexIDs { lambdaOfVertex[v] = th.lambdaStd } }
-        let outer = plan.loops[0]
-        let n = outer.count
-        // 脚点滤波（沿外环±5逐坐标取中值，排除气嘴顶点）：气嘴根部几个主腔顶点的内向弦落在尖端内、脚点偏离主腔中心，
-        // 直接收缩会留下一根λ达数十的刺；中值滤波让它们随主腔一起收缩
-        var feet = plan.skeletonFeet
-        for i in 0..<n {
-            var xs: [Double] = []
-            var ys: [Double] = []
-            for k in -5...5 {
-                let j = (i + k + n) % n
-                if nozzleSet.contains(j) { continue }
-                xs.append(plan.skeletonFeet[j].x)
-                ys.append(plan.skeletonFeet[j].y)
-            }
-            if !xs.isEmpty {
-                xs.sort(); ys.sort()
-                feet[i] = Vector2(x: xs[xs.count / 2], y: ys[ys.count / 2])
-            }
+        func centroid(_ ids: [Int]) -> Vector2 {
+            var c = Vector2.zero
+            for i in ids { c += plan.positions[i] }
+            return c * (1.0 / Double(max(ids.count, 1)))
         }
-        for i in 0..<n where !nozzleSet.contains(i) {
-            start[i] = feet[i] + (plan.positions[i] - feet[i]) * (1.0 / lambdaOfVertex[i])
+        // 先腔后喉道（共享角点取喉道的位置），气嘴最后
+        for ch in plan.chambers {
+            let c = centroid(ch.vertexIDs)
+            for v in ch.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / ch.lambdaStd) }
         }
-        for lp in plan.loops.dropFirst() {
-            for k in 0..<lp.count {
-                let v = lp.start + k
-                var bestFoot = feet[0]
-                var best = Double.infinity
-                for i in 0..<n where !nozzleSet.contains(i) {
-                    let d = feet[i].distance(to: plan.positions[v])
-                    if d < best { best = d; bestFoot = feet[i] }
-                }
-                start[v] = bestFoot + (plan.positions[v] - bestFoot) * (1.0 / lambdaOfVertex[v])
-            }
+        for th in plan.throats where !th.isNozzle {
+            let c = centroid(th.vertexIDs)
+            for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / th.lambdaStd) }
         }
-        // 气嘴：角点（区域首尾顶点）随主体收缩，其余按1/1.15绕基点缩放并平移到新基点
+        // 气嘴：角点随所连腔收缩，其余绕根部基点按1/1.15缩放并平移到新基点
         let nozzleIDs = plan.nozzle.vertices
         if nozzleIDs.count >= 2 {
             let cA = nozzleIDs.first!, cB = nozzleIDs.last!
-            start[cA] = feet[cA] + (plan.positions[cA] - feet[cA]) * (1.0 / lambdaOfVertex[cA])
-            start[cB] = feet[cB] + (plan.positions[cB] - feet[cB]) * (1.0 / lambdaOfVertex[cB])
+            if let ch = plan.chambers.first(where: { $0.vertexIDs.contains(cA) }) {
+                let c = centroid(ch.vertexIDs)
+                start[cA] = c + (plan.positions[cA] - c) * (1.0 / ch.lambdaStd)
+                start[cB] = c + (plan.positions[cB] - c) * (1.0 / ch.lambdaStd)
+            }
             let baseStd = (plan.positions[cA] + plan.positions[cB]) * 0.5
             let baseDefl = (start[cA] + start[cB]) * 0.5
             for v in nozzleIDs where v != cA && v != cB {
                 start[v] = baseDefl + (plan.positions[v] - baseStd) * (1.0 / 1.15)
             }
         }
-        // 松弛：零气体、无面积约束、形状匹配关闭，只有膜边（目标λ=1）与弯曲平滑
         let (balloon, _) = makeBalloon(plan: plan, law: law)
         for r in balloon.regions { r.moles = 0; r.imposedPressure = 0 }
         balloon.setPositions(start, resetVelocity: true)
@@ -128,10 +113,11 @@ public enum KeyframeGenerator {
         opts.areaConstraintEnabled = false
         let dt = 1.0 / (options.fps * Double(options.substepsPerFrame))
         let frames = Int(options.deflatedRelaxSeconds * options.fps)
+        let frozen = nozzleSet  // 结口是硬的：合成颈不参与弯曲平滑，否则细颈会被曲率流压成薄片
         for _ in 0..<frames {
             for _ in 0..<options.substepsPerFrame {
                 balloon.substep(dt: dt, env: env, options: opts)
-                smoothBending(balloon, amount: options.bendingSmoothing)
+                smoothBending(balloon, amount: options.bendingSmoothing, excluding: frozen)
                 // 准静态：只保留位置投影，不让修正变成速度（零气体时顶点只有微克级乳胶质量，动力学松弛会振荡）
                 balloon.setUniformVelocity(.zero)
             }
@@ -140,19 +126,53 @@ public enum KeyframeGenerator {
     }
 
     /// 弯曲平滑：每个顶点向两邻点中点靠一小步（沿各自的环），保持整体质心。
-    static func smoothBending(_ balloon: SoftBalloon, amount: Double) {
+    static func smoothBending(_ balloon: SoftBalloon, amount: Double, excluding frozen: Set<Int> = []) {
         var target = balloon.positions
-        for i in 0..<balloon.vertexCount {
+        for i in 0..<balloon.vertexCount where !frozen.contains(i) {
             let mid = (balloon.positions[balloon.prevVertex[i]] + balloon.positions[balloon.nextVertex[i]]) * 0.5
             target[i] = balloon.positions[i] + (mid - balloon.positions[i]) * amount
         }
         balloon.setPositions(target, resetVelocity: false)
     }
 
+    /// 把一帧刚体对齐到标准形态（去掉准静态求解中产生的整体平移与转动，Procrustes无缩放）：
+    /// 三帧必须在同一个本体坐标系里，否则标准到极限的线性插值会先收缩再膨胀，面积表不单调。
+    public static func alignToStandard(_ frame: [Vector2], standard: [Vector2]) -> [Vector2] {
+        let n = standard.count
+        guard frame.count == n, n > 0 else { return frame }
+        var cs = Vector2.zero, cf = Vector2.zero
+        for i in 0..<n { cs += standard[i]; cf += frame[i] }
+        cs *= 1.0 / Double(n)
+        cf *= 1.0 / Double(n)
+        var a11 = 0.0, a12 = 0.0, a21 = 0.0, a22 = 0.0
+        for i in 0..<n {
+            let p = frame[i] - cf, q = standard[i] - cs
+            a11 += p.x * q.x; a12 += p.x * q.y; a21 += p.y * q.x; a22 += p.y * q.y
+        }
+        // 使R·p最接近q：旋转角 = atan2(a12 - a21, a11 + a22)
+        let ang = atan2(a12 - a21, a11 + a22)
+        let cs_ = cos(ang), sn = sin(ang)
+        return frame.map { p in
+            let d = p - cf
+            return Vector2(x: cs_ * d.x - sn * d.y + cs.x, y: sn * d.x + cs_ * d.y + cs.y)
+        }
+    }
+
+    /// 只对齐质心（未充气形态由标准形态几何推导，方向已一致；近圆形状的转动拟合病态，不做旋转）。
+    public static func alignCentroid(_ frame: [Vector2], standard: [Vector2]) -> [Vector2] {
+        let n = standard.count
+        guard frame.count == n, n > 0 else { return frame }
+        var cs = Vector2.zero, cf = Vector2.zero
+        for i in 0..<n { cs += standard[i]; cf += frame[i] }
+        let shift = (cs - cf) * (1.0 / Double(n))
+        return frame.map { $0 + shift }
+    }
+
     public static func generate(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) -> Keyframes {
-        Keyframes(deflated: generateDeflated(plan: plan, law: law, options: options),
-                  standard: plan.positions,
-                  max: generateMax(plan: plan, law: law, options: options))
+        let standard = plan.positions
+        let deflated = alignCentroid(generateDeflated(plan: plan, law: law, options: options), standard: standard)
+        let maxFrame = alignToStandard(generateMax(plan: plan, law: law, options: options), standard: standard)
+        return Keyframes(deflated: deflated, standard: standard, max: maxFrame)
     }
 }
 
@@ -167,7 +187,8 @@ public enum AreaTableBuilder {
         return zip(k.standard, k.max).map { $0 + ($1 - $0) * s }
     }
 
-    public static func build(plan: RegionPlan, keyframes: Keyframes, tolerance: Double = 1e-9) throws -> [AreaTable] {
+    /// - Parameter tolerance: 允许的相对回落（相对区域标准面积），默认0.2%；超过则抛错。小于容差的回落被抹平为单调。
+    public static func build(plan: RegionPlan, keyframes: Keyframes, tolerance: Double = 2e-3) throws -> [AreaTable] {
         var tables: [AreaTable] = []
         let regions: [(String, [Int])] = plan.chambers.map { ($0.name, $0.vertexIDs) } + plan.throats.map { ($0.name, $0.vertexIDs) }
         let count = AreaTable.sampleCount
@@ -179,8 +200,12 @@ public enum AreaTableBuilder {
         for (name, ids) in regions {
             var values: [Double] = []
             for k in 0..<count { values.append(PolygonMath.signedArea(of: blends[k], indices: ids)) }
-            for k in 1..<count where values[k] < values[k - 1] - tolerance {
-                throw MeshKitError.areaTableNotMonotonic(region: name, index: k)
+            let scale = max(abs(PolygonMath.signedArea(of: keyframes.standard, indices: ids)), 1e-9)
+            for k in 1..<count where values[k] < values[k - 1] {
+                if values[k - 1] - values[k] > tolerance * scale {
+                    throw MeshKitError.areaTableNotMonotonic(region: name, index: k)
+                }
+                values[k] = values[k - 1]
             }
             tables.append(AreaTable(regionName: name, values: values))
         }

@@ -61,8 +61,9 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 气量
     /// 启用过充。关闭时一切超过标准状态的充气动作被忽略。
     public var allowOverInflation: Bool = true
-    /// 过充恢复速率滑块[0,100]；0不恢复，100为0.2 s从极限回到标准。需求未给默认值，见口径清单Q37。
-    public var overInflationRecoverySlider: Double = 0
+    /// 过充恢复速率滑块[0,100]；0不恢复，100为0.2 s从极限回到标准。需求方2026-09-15定默认为「60 s从极限回到标准」，
+    /// 按需求的线性映射对应滑块1/3（整数滑块表示不了，见口径清单Q38）。
+    public var overInflationRecoverySlider: Double = 100.0 * 0.2 / 60.0
     /// 过充恢复位置。
     public var overInflationRecoveryLocation: RecoveryLocation = .skin
     /// 单次充气量，m³（环境压强口径的体积）。
@@ -87,14 +88,14 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var gasFlowConductanceScale: Double = 1.0
 
     // MARK: 退避
-    /// 最大挤压量滑块[0,100]；100永不退避。需求未给默认值，见Q37。
+    /// 最大挤压量滑块[0,100]；100永不退避。需求未给默认值，见Q37（暂取50）。
     public var maxSqueezeSlider: Double = 50
-    /// 向窗口后方退避：开关与概率[0,100]。需求未给默认值，见Q37。
+    /// 向窗口后方退避：开关与概率[0,100]。需求方2026-09-15确认默认后方90%、前方10%（Q37）。
     public var retreatBehindEnabled: Bool = true
-    public var retreatBehindProbability: Double = 100
+    public var retreatBehindProbability: Double = 90
     /// 向窗口前方退避：开关与概率[0,100]。两者都启用时前方 = 100 - 后方（C3）。
-    public var retreatFrontEnabled: Bool = false
-    public var retreatFrontProbability: Double = 0
+    public var retreatFrontEnabled: Bool = true
+    public var retreatFrontProbability: Double = 10
 
     // MARK: 数量与边界
     /// 最大气球数量，1到200。

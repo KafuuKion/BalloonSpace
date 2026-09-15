@@ -211,6 +211,15 @@ public final class SoftBalloon {
         }
     }
 
+    /// 面积与膜周长一起刷新。构造后各区域perimeter为0，首次子步前的平衡压力读数会把膜张力项当作0（A_eq退化为自由面积、压差≈0）；
+    /// 参考试验保持这一行为以逐位对照，产品路径（GasNetwork构造时）先调用本方法。
+    public func refreshRegionGeometry() {
+        for region in regions {
+            region.area = PolygonMath.signedArea(of: positions, indices: region.vertexIDs)
+            region.perimeter = regionPerimeter(region)
+        }
+    }
+
     /// 乳胶 + 内含气体 + 液体 + 附加质量，按区域顶点均分。液体质量计入惯性但不受重力（重力由静压力承担）。
     /// 气嘴所连腔的份额同时分给气嘴区顶点：气嘴区不记气体，6个顶点只有乳胶质量（约35 mg，为主体顶点的1/14），
     /// 在接触中会承担绝大部分修正而被甩飞；结口在现实中也是厚实的橡胶团。无气嘴的试验几何不受影响。

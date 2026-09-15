@@ -18,10 +18,13 @@ public struct OutlineInput: Equatable, Sendable {
 public struct NozzleHint: Equatable, Sendable {
     public var base: Vector2
     public var direction: Vector2
+    /// 结口宽度（米，可选）：给出时重采样在基点两侧加密，使6个气嘴顶点覆盖约2倍结口宽的轮廓，而不是均匀间距下的一大片。
+    public var width: Double?
 
-    public init(base: Vector2, direction: Vector2) {
+    public init(base: Vector2, direction: Vector2, width: Double? = nil) {
         self.base = base
         self.direction = direction
+        self.width = width
     }
 }
 

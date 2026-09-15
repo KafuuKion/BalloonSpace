@@ -40,6 +40,9 @@
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonCore/`：P1软体内核（2026-09-14）。第一批：`PhysicsConstants` `LatexLaw` `DefaultDerivation` `GeometryExtras` `GasEnvironment` `Region` `SoftBalloon` `ShapeBuilders` `ReferenceExperiments`；第二批：`Obstacles` `RandomSource` `PhysicsSettings` `WorldCommand` `WorldSnapshot` `Transition` `GasNetwork` `Attachments` `ContactSolver` `RetreatStateMachine` `PhysicsWorld`（软体世界，开发指引10.1契约）；P3：`MeshAsset`（`balloonmesh`v1.1类型与`MeshInstantiation`加载）、`BalloonMeshBuffers`（渲染几何层，指引10.2）；Spike A遗留的`Geometry.swift`（`Vector2`、`BoardRect`）与`LegacyPhysicsWorld.swift`（圆形刚体气球、窗口碰撞、退避状态机，L4档与回归基准）。文件职责见`docs/development-guide.md` 4.1表。
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：App（2026-09-15接入软体世界）：`AppDelegate`（物理线程、快照交接、菜单、`--measure-tracking`测量模式）、`DisplayManager`（米与点换算、显示器区域）、`WindowTracker`（追踪线程、轮询与辅助功能事件模式、CPU计量）、`LayerManager`（每显示器三层透明表面、`CAMetalLayer`、CoreGraphics占位绘制）、`main.swift`。Spike A的`OverlayCoordinator`在`__deprecated/Sources/BalloonBoard/`。
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonMeshKit/`：P2资产管线核心库（2026-09-15）：`MeshTypes`（`BalloonMeshAsset`v1.1等）、`Resampler`、`Partitioner`、`KeyframeGenerator`（含`AreaTableBuilder`）、`Triangulator`、`MeshPipeline`与`MeshInstantiation`；测试在`Tests/BalloonMeshKitTests/`（`MeshKitTests`、`WorldMeshTests`）。SVG解析与写文件属模块开发agent的`balloonc`。
+- `~/Documents/Dev/BalloonBoard/Sources/balloonc/`：资产管线命令行（2026-09-15）：`main.swift`（参数、覆盖JSON`OverridesFile`、分阶段流水线、报告、`--trace`）、`SVGOutline`（`XMLParser`解析SVG path与变换、主体/孔/结口装饰识别）、`Preview`（CoreGraphics预览PNG）。用法见指引11节。
+- `~/Documents/Dev/BalloonBoard/Resources/meshes/`：生成的`*.balloonmesh`资产（round、heart、bunny、donut、notes、rabbit-cookie；treble待覆盖）。
+- `~/Documents/Dev/BalloonBoard/data/assets/`：`preview/<shape>-{regions,deflated,standard,max}.png`预览与`balloonc-report.md`运行报告，供需求方审核。
 - `~/Documents/Dev/BalloonBoard/Sources/balloonbench/`：密排试验与每帧耗时基准可执行目标（P1.9），`swift build -c release`后运行，写`data/perf/`。
 - `~/Documents/Dev/BalloonBoard/Tests/BalloonCoreTests/`：`LegacyPhysicsWorldTests`（Spike A 5项回归）、`ReferenceExperimentTests`（参考对照A到E，夹具在`Fixtures/`，来源见其README）、`ShapeBuilderTests`、`GasNetworkTests`、`ContactTests`、`HydrostaticsTests`、`AttachmentTests`、`WorldTests`（软体世界：迁移的5项回归、确定性、出生、数量、暂停、快照）。
 
@@ -48,7 +51,9 @@
 - `~/Documents/Dev/BalloonBoard/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件，本机`swiftc -O`直接编出参考试验驱动程序（无工具链时也可提交在线编译器）。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/harness_main.swift`：参考试验驱动程序，输出JSON。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/compare_reference.py`：Swift结果与Python参考按指引3.3容差对照，生成Markdown报告。
-- `~/Documents/Dev/BalloonBoard/docs/handoff/claude-code-startup-prompt.md`：切换到Claude Code模式时给核心模块agent的启动提示词。
+- `~/Documents/Dev/BalloonBoard/docs/handoff/startup-prompt-dev.md`：开发代理（模块开发）的启动提示词（2026-09-15版，平台中立）。
+- `~/Documents/Dev/BalloonBoard/docs/handoff/startup-prompt-art.md`：美术代理的启动提示词（覆盖JSON、balloonc运行、装饰素材、审核页）。
+- `~/Documents/Dev/BalloonBoard/__deprecated/docs/handoff/startup-prompt-core-2026-09-14.md`：2026-09-14给核心模块agent的旧启动提示词（已被上面两份取代）。
 
 ## 构建与打包
 
@@ -65,4 +70,4 @@
 
 ## 设计资产
 
-- `~/Documents/Dev/BalloonBoard/balloon-assets/`：7种形状×3色的SVG/PNG、清单、授权。运行时尚未接入；资产管线设计见技术架构第3.3节与算法文档5.9节。
+- `~/Documents/Dev/BalloonBoard/balloon-assets/`：7种形状×3色的SVG/PNG、清单、授权。已由`balloonc`生成六个形状的资产（见`Resources/meshes/`）；覆盖JSON放`balloon-assets/overrides/<shape>.json`；资产管线设计见技术架构第3.3节与算法文档5.9节。

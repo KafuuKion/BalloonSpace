@@ -1,6 +1,6 @@
-# Claude Code模式启动提示词（核心模块agent）
+# 开发代理模式启动提示词（核心模块agent）
 
-用途：需求方把开发从Cowork对话切换到Claude Code（Claude Desktop的code模式）时，把下面「提示词正文」整段粘贴为第一条消息。项目目录为`~/Documents/Dev/BalloonBoard`。
+用途：需求方把开发从Cowork对话切换到开发代理模式时，把下面「提示词正文」整段粘贴为第一条消息。项目目录为`~/Documents/Dev/BalloonBoard`。
 
 写作日期：2026-09-14。若`PROJECT_STATUS.md`更新日期晚于此，以状态文件为准，提示词只负责把agent引到正确入口。
 
@@ -35,5 +35,5 @@ D. 全部结束或额度将尽时，更新PROJECT_STATUS.md「后续入口」，
 ## 切换时需求方需要做的事
 
 1. 在Mac本机进入项目目录，先删掉`.git/__stale/`（沙箱内git留下的锁文件与临时对象），`git status`确认干净。
-2. 用Claude Code打开该目录，粘贴上面的提示词正文。
+2. 用开发代理工具打开该目录，粘贴上面的提示词正文。
 3. 之后的进展同步仍以`PROJECT_STATUS.md`为准。

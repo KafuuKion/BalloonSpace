@@ -29,7 +29,9 @@ printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\n' \
   > "$RESOURCES/BuildInfo.txt"
 
 # 复制进bundle并改过Info.plist后必须重新做ad hoc签名，否则taskgated会以「Code Signature Invalid」杀掉进程
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
+# 指定按bundle identifier匹配的designated requirement：ad hoc签名默认按cdhash匹配，每次重建都会让「辅助功能」授权失效
+codesign --force --deep --sign - --identifier dev.kion.balloonboard \
+  --requirements '=designated => identifier "dev.kion.balloonboard"' "$APP" >/dev/null 2>&1 || { echo "codesign failed" >&2; exit 1; }
 
 if [[ ! -x "$MACOS/BalloonBoard" ]]; then
   echo "Packaging failed: bundle executable is not runnable." >&2

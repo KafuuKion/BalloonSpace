@@ -5,6 +5,10 @@ import BalloonCore
 /// 默认显示比例1:8（12英寸气球在屏幕上1.5英寸）：1米世界 = 125 mm屏幕物理长度；屏幕物理尺寸取`CGDisplayScreenSize`，
 /// 无EDID时退回「屏幕宽度当作13.6英寸屏的2.317 m」（Q7）。
 final class DisplayManager {
+    /// 参与显示与物理的显示器：`mainOnly`只用主显示器（内建屏，需求方2026-09-15要求早期测试固定主屏），`all`用全部。
+    /// 正式的五种多显示器模式（需求4.1.4）由P5设置接入时替换这里的选择逻辑。
+    enum Selection { case mainOnly, all }
+    var selection: Selection = .mainOnly
     /// 每米世界对应的点数。
     private(set) var pointsPerMeter: Double = 1
     private(set) var usedFallbackScale = false
@@ -31,10 +35,17 @@ final class DisplayManager {
             pointsPerMeter = Double(main.frame.width) / 2.317
             usedFallbackScale = true
         }
-        displays = screens.map { screen in
+        let selected: [NSScreen] = selection == .mainOnly ? [main] : screens
+        displays = selected.map { screen in
             let id = Int(displayID(of: screen))
             return DisplayInfo(id: id, frame: screen.frame, region: DisplayRegion(id: id, frame: toWorld(screen.frame)))
         }
+    }
+
+    /// 当前选中的屏幕（表面只建在这些屏幕上）。
+    var selectedScreens: [NSScreen] {
+        let ids = Set(displays.map { $0.id })
+        return NSScreen.screens.filter { ids.contains(Int(displayID(of: $0))) }
     }
 
     func displayID(of screen: NSScreen) -> CGDirectDisplayID {

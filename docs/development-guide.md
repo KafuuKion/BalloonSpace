@@ -148,7 +148,7 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 | `Tests/BalloonCoreTests/ReferenceExperimentTests.swift` + `Fixtures/` | XCTest对照（夹具复制自`data/physics/`，`Package.swift`已加`resources`），尚未本机运行 |
 | `scripts/dev/amalgamate.py`、`scripts/dev/harness_main.swift`、`scripts/dev/compare_reference.py` | 单文件合并、驱动程序、对照报告生成器（见11节） |
 
-第二批（本机Claude Code模式，2026-09-14，对应P1.3剩余、P1.4、P1.5剩余、P1.6到P1.10）：
+第二批（本机开发代理模式，2026-09-14，对应P1.3剩余、P1.4、P1.5剩余、P1.6到P1.10）：
 
 | 文件 | 内容 |
 |---|---|
@@ -220,9 +220,20 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 41. App接入用CoreGraphics占位层画软体多边形（透明度随平均λ线性下降），是为了在Metal管线（模块开发agent）到位前能观察物理、追踪与层级迁移；占位层与`CAMetalLayer`并存于同一表面，Metal接入后删除占位层即可。占位绘制整屏透明层开销大，空表面不重绘、显示链路60 Hz。窗口级别：后方 = 桌面层 + 1，窗口层 = `.floating`，前方 = 状态栏级别 - 1。
 42. Q34首发策略在App里的落点：表面`collectionBehavior`为`canJoinAllSpaces + stationary + ignoresCycle`（不带`fullScreenAuxiliary`，原生全屏Space内不显示气球）；锁屏（`com.apple.screenIsLocked`分布式通知）、屏幕休眠、会话切换时向世界发`pause`，恢复时发`resume`；Mission Control没有公开通知，不处理；Stage Manager不做专门适配。多Space下同一批气球同一状态由「同一世界、表面跨Space」自然满足；实测归P6人工清单。
 
+第三批（2026-09-15，P2外围、环形资产与厚度因子）：
+
+43. `balloonc`外围（SVG解析、命令行、预览PNG、覆盖JSON、报告）原分工给模块开发agent（第9节），需求方2026-09-15要求核心模块agent一并完成以尽早拿到可审素材；分工表不改，此项记为已完成。实现：`Sources/balloonc/`（`SVGOutline`用`XMLParser`解析path的M/L/H/V/C/Q/Z与translate/scale/rotate；主体 = 面积最大的填充path，孔 = 主体内其他填充path，结口装饰 = 面积最小且小于外接框5%的填充path；`Preview`用CoreGraphics画regions/deflated/standard/max四张PNG；`--trace`逐帧打印极限形态生成过程）。
+44. 合成气嘴颈（`BalloonMeshKit/NozzleSynthesis`）：美术SVG只有主体与结口装饰、没有颈，直接按最低点检测气嘴会把主体的一段当作气嘴，标准形态一开始就不平衡。管线按装饰尺寸合成颈（根宽 = 装饰宽，长 = 装饰高×1.5，唇宽0.5倍根宽，结宽0.75倍根宽在55%长处），移除根部w/2内的原轮廓点，`NozzleHint`带宽度让重采样在根部两侧加密（`Resampler`锚点加密到span/2.5）。颈的粗细待需求方审核（Q39）。
+45. 三帧形态的生成改为：极限帧用Procrustes刚体对齐回标准帧（`alignToStandard`），未充气帧用质心对齐；未充气帧不再按设计5.9第6步「向骨架脚点收缩」（真实轮廓上内向弦落点在颈根与尖角处跳变，收缩后多边形自交、松弛解不开，本机复现），改为每个区域绕自身质心按1/λ_std均匀收缩（气嘴绕根部按1/1.15），再以零气体、无面积约束、形状匹配关闭、只有膜边L0与弯曲平滑（气嘴顶点冻结）的准静态松弛0.3 s。团块腔按1/λ整体缩小与平铺气球剪影一致（12英寸球平铺7 cm）。`SolverOptions.areaConstraintEnabled`与`SoftBalloon.setUniformVelocity`为此加入。
+46. 末端喉道合并：细颈末端的小腔（面积小于最大腔的8%且只邻接一个喉道）并入该喉道成为一段附肢（bunny的两只耳朵、rabbit-cookie的一只脚），喉道顶点改为连续的环段，`plan.warnings`记录。原因：末端小腔的气量与面积表在λ_std口径下不自洽，极限时先炸。
+47. 环形（有孔）资产的稳定口径：扇区簇取整个环的顶点（`MeshInstantiation.makeRegions`），共享至少2个顶点的腔对建立直接流动链路（电导10倍）；环形扇区用管状体积映射`RegionVolumeModel.tube`（V = (π/2)(A - A_defl)²/ℓ_膜,std，深度D = π(A - A_defl)/ℓ_膜,std，团块腔仍用等效球），并且每腔的n_std、n_max改为按自身几何自洽定义（`Region.molesForEquilibrium(atLambda:)`：n_std使A_eq恰等于A_std，n_max对应λ = 0.985λ_max；圆形腔退化为原来的球公式，参考对照逐位不变）。扇区膨胀不自相似：外弧先到λ_max而面积目标仍要求更大，硬面积约束与边上限（0.999λ_max）互相拉扯，在极限气量下1.5 s后整体发散（`--trace`复现：f=102帧外环面积从0.135跳到0.073，边λ到14），因此扇区的n_max定义在0.9λ_max（`Region.maxLambdaFraction`），甜甜圈极限/标准面积比1.44（团块形状1.72）。
+48. 两个内核缺陷修复（均在环形资产上暴露）：（a）`Region.lambda(atPressure:)`的64步扫描从λ = 1 + 1e-6起找「由负变正」，当施加压差小于该点的膜张力压差（约0.1 Pa以下）时永远找不到变号而返回高分支0.98λ_max，气嘴目标面积瞬间变成极限值、顶点第一子步被甩出2.6 cm；现在扫描起点已为正时直接返回λ≈1。Python参考`lambda_at_pressure`同步修改，对照逐位不变（正常压差路径不受影响）。（b）`SoftBalloon`构造后区域`perimeter`为0，`GasNetwork`首次读数把膜张力项当作0（A_eq退化为自由面积、腔压≈0，正是触发(a)的输入）；产品路径在`GasNetwork`构造时先调`refreshRegionGeometry()`，参考试验路径保持原行为以逐位对照。
+49. 球皮厚度因子（需求方2026-09-15提出：真实复杂形状的气球在薄弱处或需稳定处加厚）：`Region.thicknessScale`乘在本区域膜张力上，进入腔的一维平衡、喉道的压差到λ反推与n_std、n_max定义（默认1.0，乘1.0逐位不变）；资产`chambers[].thicknessScale`、`throats[].thicknessScale`可选，覆盖JSON字段`thicknessByRegion`。气嘴默认自动定厚（`autoThickness`）：使气嘴在所连腔的标准压差下恰为λ_std = 1.15，否则细颈气嘴k0 = ℓ0/A_defl很大、几kPa只能撑到λ≈1.03，标准形态一开始就缩，极限形态面积表在标准处回落（甜甜圈复现）。`treble`仍失败（小孔周围四个面积不到主腔十分之一的扇区从第一帧发散）；探索方案：先由美术用`thicknessByRegion`给小扇区加厚1.5到3、`sectorCount`减到4或放大孔试验；若仍不行，内核侧的候选是把面积约束在λ接近λ_max时改为有柔度（XPBD α随硬化因子增大）或让扇区面积目标取min(A_eq, 膜边上限能围出的面积)，两者都要重跑对照，属核心模块工作。
+50. 其他：Q37默认值写入`PhysicsSettings`（过充恢复60 s从极限回标准即滑杆值100×0.2/60，后方退避90%、前方10%；`GasNetworkTests`相关用例显式把恢复设为0）；`KeyframeGenerator.generateMax`把恢复关掉（否则极限形态被抽气）；需求方要求早期测试只在主显示器显示，`DisplayManager.Selection.mainOnly`为App默认；打包签名改为带固定identifier的designated requirement（`codesign --identifier dev.kion.balloonboard --requirements '=designated => identifier "dev.kion.balloonboard"'`），否则每次重建cdhash变化、辅助功能授权失效（Q31实测前踩到）；Q31实测事件模式0.89%对轮询7.7%单核，默认事件模式。
+
 ## 5. P2 详细规格：资产管线balloonc
 
-核心算法已由`BalloonMeshKit`实现（见4.1与10.3），本节其余为`balloonc`外围与验收口径。
+核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状中六个生成（round、heart、bunny、donut、notes、rabbit-cookie），`treble`待美术覆盖（决策49、Q41）。本节其余为验收口径。
 
 输入：`balloon-assets/<shape>-<color>-front.svg`任选一色（几何相同），可选`balloon-assets/overrides/<shape>.json`。输出：`Resources/meshes/<shape>.balloonmesh`（格式见架构文档第6节）与`data/assets/preview/<shape>-{deflated,standard,max,regions}.png`。
 
@@ -344,6 +355,9 @@ python3 scripts/dev/compare_reference.py data/tests/swift-reference-run-YYYY-MM-
 #   （无本机工具链时仍可把amalgam.swift提交到Compiler Explorer：编译器swift62，参数-O，勾选执行）
 # 密排试验与每帧耗时基准（P1.9，3.4协议）：release构建，20/60/200只各60 s，写data/perf/
 swift build -c release && .build/release/balloonbench --count 20,60,200 --seconds 60 --out data/perf
+# 资产管线：由balloon-assets/*.svg生成Resources/meshes/*.balloonmesh、data/assets/preview/*.png与data/assets/balloonc-report.md
+swift build -c release && .build/release/balloonc --all
+.build/release/balloonc treble --trace                                   # 单个形状并逐帧打印极限形态生成的面积、压力、边λ
 # App（P3接入版：软体世界 + 占位绘制 + 追踪线程）；构建、打包、启动
 ./scripts/run_app.sh
 # Q31实测：只跑窗口追踪线程60 s并把CPU占用写到data/perf/tracking-<mode>-<日期>.csv（event需先在系统设置授权辅助功能）

@@ -260,6 +260,7 @@ public final class PhysicsWorld {
             body.clusterIDs = geometry.bodyIDs
             nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
             nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
+            nozzle.autoThickness = true
             let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)

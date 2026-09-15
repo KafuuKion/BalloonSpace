@@ -78,7 +78,7 @@ public enum Partitioner {
         guard input.outer.count >= 3 else { throw MeshKitError.degenerateOutline("outer loop needs at least 3 points") }
         let n = options.vertexCount
         let outer = Resampler.resample(Resampler.makeCounterClockwise(input.outer), count: n, anchor: input.nozzle.base,
-                                       curvatureBoost: options.curvatureBoost)
+                                       curvatureBoost: options.curvatureBoost, anchorSpan: input.nozzle.width)
         var positions = outer
         var loops: [LoopInfo] = [LoopInfo(kind: .outer, start: 0, count: n)]
         for hole in input.holes where hole.count >= 3 {
@@ -234,6 +234,39 @@ public enum Partitioner {
             for nb in neighbors {
                 if let ci = chambers.firstIndex(where: { $0.name == nb }) { chambers[ci].adjacentThroats.append(name) }
             }
+        }
+        // 末端附肢（兔耳、音符柄）：喉道一侧的「腔」只是针尖大的末端时，把它并进喉道成为单邻腔的末端喉道（与气嘴区同类）
+        if let largest = chambers.map({ PolygonMath.signedArea(of: positions, indices: $0.vertexIDs) }).max() {
+            var removed = Set<String>()
+            for ti in throats.indices {
+                var th = throats[ti]
+                guard th.neighbors.count == 2 else { continue }
+                for nb in th.neighbors {
+                    guard let ci = chambers.firstIndex(where: { $0.name == nb }) else { continue }
+                    let ch = chambers[ci]
+                    let area = PolygonMath.signedArea(of: positions, indices: ch.vertexIDs)
+                    // 只与本喉道相邻、面积不到最大腔的8%
+                    if area < 0.08 * largest && ch.adjacentThroats == [th.name] {
+                        // 末端块 = 环上从A侧起点连续到B侧终点（经过末端弧）
+                        let a = th.sideRanges[0], b = th.sideRanges[1]
+                        var block: [Int] = []
+                        var v = a.lowerBound
+                        var guardCount = 0
+                        while v != b.upperBound && guardCount <= n {
+                            block.append(v)
+                            v = (v + 1) % n
+                            guardCount += 1
+                        }
+                        block.append(b.upperBound)
+                        th.vertexIDs = block
+                        th.neighbors = th.neighbors.filter { $0 != nb }
+                        removed.insert(nb)
+                        warnings.append("throat \(th.name): tip chamber \(nb) merged into it as an end throat (appendage)")
+                    }
+                }
+                throats[ti] = th
+            }
+            chambers.removeAll { removed.contains($0.name) }
         }
         // 气嘴邻腔
         var nozzleThroatFinal = nozzleThroat

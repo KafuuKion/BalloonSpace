@@ -8,9 +8,28 @@ public enum RegionKind: String, Codable, Sendable {
 
 /// 气球内部的一个区域（腔或喉道区）。对应算法设计5.1与试验脚本的`Chamber`。
 /// 引用语义：一只气球内的区域由`SoftBalloon`持有并逐子步更新。
+/// 区域的2D面积到3D体积映射（设计第3节口径）。
+public enum RegionVolumeModel: String, Codable, Sendable {
+    /// 团块腔：等效球V = c'(A - A_defl)^(3/2)。
+    case blob
+    /// 管状区（环形扇区）：绕骨架旋转体V = (π/4)w²ℓ_arc = (π/2)(A - A_defl)²/ℓ_膜,std，深度D = π(A - A_defl)/ℓ_膜,std。
+    case tube
+}
+
 public final class Region {
     public let name: String
     public let kind: RegionKind
+    /// 体积映射模型（默认团块；环形扇区由资产加载设为管状）。
+    public var volumeModel: RegionVolumeModel = .blob
+    /// 极限气量n_max对应的拉伸比占λ_max的比例（默认0.985，与默认值推导同口径）。管状扇区膨胀不自相似：
+    /// 外弧先到λ_max而面积目标仍要求更大，硬面积约束与边上限互相拉扯会发散，因此按较低比例定义。
+    public var maxLambdaFraction: Double = 0.985
+    /// 球皮厚度因子（需求方口径：形状复杂的气球在薄弱处或需稳定处加厚）。乘在本区域膜张力上：腔的一维平衡、
+    /// 喉道的压差到λ反推、n_std与n_max的自洽定义都按加厚后的张力算。默认1.0（乘1.0逐位不变，参考试验不受影响）。
+    public var thicknessScale: Double = 1.0
+    /// 为true时由GasNetwork构造时自动定厚：气嘴在所连腔的标准压差下恰好处于λ_std（资产画出的标准气嘴几何即平衡态；
+    /// 否则细颈气嘴k0 = ℓ0/A_defl很大，几kPa只能撑到λ≈1.03，标准形态一开始就缩，极限形态面积表在标准处回落）。
+    public var autoThickness: Bool = false
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
     public let vertexIDs: [Int]
     /// 属于本区域的膜边（以起点顶点编号表示），在`SoftBalloon`初始化时填充。
@@ -85,10 +104,27 @@ public final class Region {
 
     // ---- 体积与深度 ----
 
+    /// 标准形态的膜长ℓ_膜,std = ℓ0·λ_std（管状映射用）。
+    var standardMembraneLength: Double { max(perimeter0 * lambdaStd, 1e-9) }
+
     /// 等效体积V(A)，m³（含液体）。
     public func volume(area a: Double? = nil) -> Double {
         let a = a ?? area
-        return volumeCoefficient * pow(max(a - deflatedArea, 0.0), 1.5)
+        switch volumeModel {
+        case .blob:
+            return volumeCoefficient * pow(max(a - deflatedArea, 0.0), 1.5)
+        case .tube:
+            let d = max(a - deflatedArea, 0.0)
+            return Double.pi / 2.0 * d * d / standardMembraneLength
+        }
+    }
+
+    /// 由体积反求面积（体积映射的逆）。
+    func area(forVolume v: Double) -> Double {
+        switch volumeModel {
+        case .blob: return deflatedArea + pow(max(v, 0) / volumeCoefficient, 2.0 / 3.0)
+        case .tube: return deflatedArea + (max(v, 0) * 2.0 * standardMembraneLength / Double.pi).squareRoot()
+        }
     }
 
     /// 气体占据的体积V(A) - V_liq，m³。
@@ -99,7 +135,7 @@ public final class Region {
     /// 液体单独占满时的面积：V(A) = V_liq。无液体时等于A_defl。
     public var liquidOnlyArea: Double {
         if liquidVolume <= 0 { return deflatedArea }
-        return deflatedArea + pow(liquidVolume / volumeCoefficient, 2.0 / 3.0)
+        return area(forVolume: liquidVolume)
     }
 
     /// 极限面积A_max（λ = λ_max时当前形状自相似缩放的面积）。
@@ -113,6 +149,11 @@ public final class Region {
         if isThroat && perimeter > 0 {
             let d = Double.pi * max(a, 1e-9) / perimeter
             let floor = 0.1 * Double.pi * standardArea / max(perimeter0 * lambdaStd, 1e-9)
+            return max(d, floor)
+        }
+        if volumeModel == .tube {
+            let d = Double.pi * max(a - deflatedArea, 0.0) / standardMembraneLength
+            let floor = 0.1 * Double.pi * (standardArea - deflatedArea) / standardMembraneLength
             return max(d, floor)
         }
         let d = 1.5 * volumeCoefficient * max(a - deflatedArea, 0.0).squareRoot()
@@ -132,7 +173,7 @@ public final class Region {
     public func freeArea(env: GasEnvironment) -> Double {
         if env.pressure <= 0 { return moles > 0 ? Double.infinity : liquidOnlyArea }
         let vFree = moles * env.rt / env.pressure + liquidVolume
-        return deflatedArea + pow(vFree / volumeCoefficient, 2.0 / 3.0)
+        return area(forVolume: vFree)
     }
 
     /// 当前形状自相似缩放到腔平均拉伸比λ时的面积。
@@ -163,7 +204,7 @@ public final class Region {
             let pGas = nRT / v - env.pressure
             let per = perimeterNow * (a / areaNow).squareRoot()
             let lam = per / p0
-            let dpMem = lam > 1.0 ? law.tension(lam) * tensionScale * per / a : 0.0
+            let dpMem = lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * per / a : 0.0
             return pGas - dpMem
         }
         var lo = max(deflatedArea, aLiquid) * (1.0 + 1e-6)
@@ -183,7 +224,7 @@ public final class Region {
         if tensionScale <= 0 { return law.lambdaMax * 0.98 }
         let k0 = perimeter0 / deflatedArea
         func dpMem(_ lam: Double) -> Double {
-            lam > 1.0 ? law.tension(lam) * tensionScale * k0 / lam : 0.0
+            lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * k0 / lam : 0.0
         }
         var lo = 1.0 + 1e-6
         var hi = law.lambdaMax * 0.98
@@ -191,6 +232,9 @@ public final class Region {
         let steps = 64
         var prevL = lo
         var prevV = dpMem(lo) - dp
+        // 施加压差小于λ = 1 + 1e-6处的膜张力压差：根在[1, lo]内，取λ≈1。否则扫描永远找不到「由负变正」而错取高分支λ_max·0.98
+        // （气嘴所连腔首次读数接近0 Pa时气嘴目标面积瞬间变成极限值，顶点被甩出2 cm以上；环形资产实测复现）。
+        if prevV >= 0 { return lo }
         var found = false
         for k in 1...steps {
             let lam = lo + (hi - lo) * Double(k) / Double(steps)
@@ -240,6 +284,22 @@ public final class Region {
         moles = saved
         let v = max(volume(area: aEq) - liquidVolume, 1e-12)
         return n * env.rt / v - env.pressure
+    }
+
+    /// 使本腔在给定拉伸比λ（当前形状自相似）下自身平衡所需的气量：n = (p_env + T(λ)·ℓ/A)·V(A)/RT，
+    /// A = A_defl·λ²、ℓ = ℓ0·λ。对圆形腔退化为球形气球公式；对任意形状与体积映射都使A_eq(n)恰等于该形态面积。
+    public func molesForEquilibrium(atLambda lambda: Double, env: GasEnvironment, law: LatexLaw) -> Double {
+        let a = deflatedArea * lambda * lambda
+        let v = volume(area: a)
+        return (env.pressure + membranePressure(atLambda: lambda, law: law)) * v / env.rt
+    }
+
+    /// 未充气参考几何自相似缩放到λ时的膜张力压差T(λ)·k_t·ℓ0·λ/(A_defl·λ²)。
+    public func membranePressure(atLambda lambda: Double, law: LatexLaw) -> Double {
+        if lambda <= 1 || deflatedArea <= 0 { return 0 }
+        let a = deflatedArea * lambda * lambda
+        let l = perimeter0 * lambda
+        return law.tension(lambda) * thicknessScale * l / a
     }
 
     /// 形态参数s_key∈[-1,1]：-1未充气、0标准、1极限，按目标面积在A_defl、A_std、A_max间分段线性反查（P1无面积表时的近似）。
