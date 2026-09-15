@@ -64,8 +64,8 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 |---|---|
 | `AppDelegate` / `AppState` | 生命周期、Dock与菜单栏图标开关、登录项、语言 |
 | `DisplayManager` | 枚举显示器、物理尺寸、缩放比、插拔与分辨率变化、五种多显示器模式的允许区域 |
-| `LayerManager` | 每显示器两张透明穿透表面（普通窗口层、桌面层）与可选第三张最前层；按气球状态在帧边界迁移绘制归属；Space、全屏、Stage Manager下的可见性策略 |
-| `WindowTracker` | Spike A的轮询器 + 辅助功能事件；输出`[WindowObstacle]`快照并带时间戳与速度；障碍物过滤按设置项「窗口障碍物过滤」逐类别判定（Q32），自身表面始终排除 |
+| `LayerManager` | 每显示器三张透明穿透表面（后方 = 桌面层 + 1、窗口层 = 浮动、前方 = 状态栏 - 1），各持一个`CAMetalLayer`；按快照里每只气球的`layer`在帧边界迁移绘制归属；Space、全屏、Stage Manager下的可见性策略。2026-09-15已实现表面创建、归属切换与CoreGraphics占位绘制（`Sources/BalloonBoard/LayerManager.swift`） |
+| `WindowTracker` | 独立线程：30 Hz轮询或辅助功能事件触发 + 2 Hz校准（Q31，2026-09-15已实现，事件模式待授权实测）；输出米制`ObstacleSnapshot`（含`layer`、圆角、上一矩形与速度）；障碍物过滤按设置项「窗口障碍物过滤」逐类别判定（Q32，待P5），自身表面始终排除 |
 | `InputRouter` | 命中测试（先AABB，再点在多边形内），左键/右键/拖动/框选分派；不在气球上的事件不捕获 |
 | `ContextMenuController` | 需求4.1.3全部菜单项与二级/三级菜单，启用状态由世界快照决定 |
 | `HotkeyManager` | 全局快捷键注册、冲突检测与高亮、非全局时的本地响应 |
@@ -181,7 +181,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 | 部分 | 预算 | 依据 |
 |---|---|---|
-| 窗口追踪 | ≤15% CPU（30 Hz轮询实测）；AX事件模式目标≤8% | Spike A实测 |
+| 窗口追踪 | ≤15% CPU（30 Hz轮询实测）；AX事件模式目标≤8% | Spike A实测；2026-09-15追踪线程单独计量：轮询7.7%单核（M5，每次查询3.6 ms），事件模式待授权后实测（`data/perf/tracking-*.csv`） |
 | 物理（20只） | ≤3%单核 | 算法文档7.1估算；P1实测见`data/perf/dense-pack-summary-2026-09-15.md`与算法文档7.1实测行（未优化的P1实现明显高于估算，优化项列在开发指引4.1） |
 | 物理（200只） | 目标≤25%单核；估算25%到50% | P1密排实测见`data/perf/dense-pack-summary-2026-09-15.md`；需要L1到L3降级与A_eq求解优化 |
 | 渲染（20只，无窗口采色） | ≤3 ms GPU/帧 | 目标值，待实测 |

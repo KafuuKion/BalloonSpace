@@ -1,181 +1,230 @@
 import AppKit
 import BalloonCore
+import BalloonMeshKit
 import QuartzCore
 
+/// App生命周期（P3接入 + P6核心）：软体`PhysicsWorld`在物理线程按60 Hz推进，窗口追踪线程提供米制障碍物快照，
+/// 主线程按显示刷新把最新世界快照交给`LayerManager`绘制。命令经带锁队列进入物理线程（UI层P4接入时复用）。
+/// 启动参数`--measure-tracking <polling|event|auto> <秒>`只跑追踪线程并把CPU占用写到`data/perf/`后退出（Q31实测）。
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let displays = DisplayManager()
     private let tracker = WindowTracker()
-    private let overlays = OverlayCoordinator()
-    private var world: LegacyPhysicsWorld!
-    private var obstacles: [WindowObstacle] = []
-    private var trackingMetrics = WindowTrackingMetrics(sampleRateHz: 30, queryDurationMilliseconds: 0)
+    private let layers = LayerManager()
+    private var world: PhysicsWorld!
+    private var physicsThread: Thread?
+    private var running = true
+    private let lock = NSLock()
+    private var latestObstacles = ObstacleSnapshot.empty
+    private var pendingCommands: [WorldCommand] = []
+    private var latestSnapshot: WorldSnapshot?
+    private var trackingMetrics = WindowTrackingMetrics(mode: .auto, effectiveMode: .polling, sampleRateHz: 0, queryDurationMilliseconds: 0, cpuSeconds: 0, accessibilityTrusted: false)
     private var displayLink: CADisplayLink?
     private var statusItem: NSStatusItem!
     private var statusMetricsItem: NSMenuItem?
     private var appMetricsItem: NSMenuItem?
-    private var lastTimestamp: CFTimeInterval = 0
     private var frameCount = 0
     private var fpsSampleStart = ProcessInfo.processInfo.systemUptime
+    private var physicsStepDurations: [Double] = []
+    private var physicsThreadCPU: Double = 0
+    private var physicsMachThread: thread_t = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = CommandLine.arguments
+        if let idx = args.firstIndex(of: "--measure-tracking") {
+            let mode = WindowTracker.Mode(rawValue: args.count > idx + 1 ? args[idx + 1] : "auto") ?? .auto
+            let seconds = args.count > idx + 2 ? Double(args[idx + 2]) ?? 60 : 60
+            runTrackingMeasurement(mode: mode, seconds: seconds)
+            return
+        }
+        displays.refresh()
         configureWorld()
         configureMainMenu()
         configureStatusItem()
-        overlays.rebuild()
-        overlays.render(world.balloon)
+        layers.rebuild(displays: displays)
 
+        tracker.pointsToMeters = { [displays] rect in displays.toWorld(rect) }
+        tracker.displayRegions = { [displays] in displays.regions }
         tracker.onUpdate = { [weak self] obstacles, metrics in
-            self?.obstacles = obstacles
-            self?.trackingMetrics = metrics
+            guard let self else { return }
+            self.lock.lock()
+            self.latestObstacles = obstacles
+            self.trackingMetrics = metrics
+            self.lock.unlock()
         }
-        tracker.start()
+        tracker.start(mode: .auto)
+        startPhysicsThread()
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(screensChanged),
-            name: NSApplication.didChangeScreenParametersNotification,
-            object: nil
-        )
-
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        // Q34：锁屏、屏幕休眠、会话切换期间暂停物理与绘制（Mission Control无公开通知，不处理）
+        let ws = NSWorkspace.shared.notificationCenter
+        ws.addObserver(self, selector: #selector(pauseForSystem), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        ws.addObserver(self, selector: #selector(resumeFromSystem), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        ws.addObserver(self, selector: #selector(pauseForSystem), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        ws.addObserver(self, selector: #selector(resumeFromSystem), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(pauseForSystem), name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(resumeFromSystem), name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
         let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
         link?.add(to: .main, forMode: .common)
         displayLink = link
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        running = false
         displayLink?.invalidate()
         tracker.stop()
     }
 
-    @objc private func frameTick(_ link: CADisplayLink) {
-        let dt: Double
-        if lastTimestamp == 0 {
-            dt = link.duration
-        } else {
-            dt = link.timestamp - lastTimestamp
-        }
-        lastTimestamp = link.timestamp
+    // MARK: 世界与物理线程
 
-        world.step(deltaTime: dt, obstacles: obstacles)
-        overlays.render(world.balloon)
+    private func configureWorld() {
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 20
+        world = PhysicsWorld(settings: settings, rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+        lock.lock()
+        latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
+        pendingCommands.append(.addBalloon(shape: .round, color: .ice, count: 3))
+        lock.unlock()
+    }
+
+    private func startPhysicsThread() {
+        let t = Thread { [weak self] in
+            guard let self else { return }
+            self.physicsMachThread = mach_thread_self()
+            let tick = 1.0 / 60.0
+            var last = ProcessInfo.processInfo.systemUptime
+            while self.running {
+                let now = ProcessInfo.processInfo.systemUptime
+                var elapsed = now - last
+                last = now
+                elapsed = min(elapsed, 0.1)
+                self.lock.lock()
+                let obstacles = self.latestObstacles
+                let commands = self.pendingCommands
+                self.pendingCommands.removeAll()
+                self.lock.unlock()
+                let snapshot = self.world.step(realElapsed: elapsed, obstacles: obstacles, commands: commands)
+                self.lock.lock()
+                self.latestSnapshot = snapshot
+                self.physicsStepDurations.append(snapshot.stepDuration)
+                if self.physicsStepDurations.count > 600 { self.physicsStepDurations.removeFirst(self.physicsStepDurations.count - 600) }
+                self.lock.unlock()
+                let spent = ProcessInfo.processInfo.systemUptime - now
+                if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
+            }
+        }
+        t.name = "BalloonBoard.Physics"
+        t.qualityOfService = .userInteractive
+        physicsThread = t
+        t.start()
+    }
+
+    private func enqueue(_ commands: [WorldCommand]) {
+        lock.lock()
+        pendingCommands.append(contentsOf: commands)
+        lock.unlock()
+    }
+
+    @objc private func frameTick(_ link: CADisplayLink) {
+        lock.lock()
+        let snapshot = latestSnapshot
+        lock.unlock()
+        if let snapshot { layers.render(snapshot, displays: displays) }
         updateFrameStatistics()
     }
 
-    @objc private func resetBalloon() {
-        world.reset()
-        overlays.render(world.balloon)
+    @objc private func resetBalloons() {
+        lock.lock()
+        let ids = latestSnapshot?.balloons.map { $0.id } ?? []
+        lock.unlock()
+        enqueue(ids.map { .removeBalloon(id: $0) } + [.addBalloon(shape: .round, color: .ice, count: 3)])
     }
 
-    @objc private func quit() {
-        NSApplication.shared.terminate(nil)
+    @objc private func addBalloon() {
+        enqueue([.addBalloon(shape: .round, color: [BalloonColor.ice, .rose, .cream][Int.random(in: 0..<3)], count: 1)])
     }
+
+    @objc private func inflateAll() {
+        lock.lock()
+        let ids = latestSnapshot?.balloons.map { $0.id } ?? []
+        lock.unlock()
+        enqueue(ids.map { .inflate(id: $0, mode: .once, cursor: nil) })
+    }
+
+    @objc private func heliumAll() {
+        lock.lock()
+        let ids = latestSnapshot?.balloons.map { $0.id } ?? []
+        lock.unlock()
+        enqueue(ids.map { .setGas(id: $0, species: .helium) })
+    }
+
+    @objc private func requestAccessibility() {
+        _ = WindowTracker.requestAccessibility(prompt: true)
+    }
+
+    @objc private func quit() { NSApplication.shared.terminate(nil) }
+
+    @objc private func pauseForSystem() { enqueue([.pause]) }
+    @objc private func resumeFromSystem() { enqueue([.resume]) }
 
     @objc private func screensChanged() {
-        configureWorldBounds()
-        overlays.rebuild()
-        overlays.render(world.balloon)
+        displays.refresh()
+        layers.rebuild(displays: displays)
+        lock.lock()
+        latestObstacles.displays = displays.regions
+        lock.unlock()
     }
 
-    private func configureWorld() {
-        let bounds = combinedScreenBounds()
-        world = LegacyPhysicsWorld(
-            bounds: bounds,
-            balloon: BalloonState(
-                center: Vector2(x: bounds.center.x, y: bounds.center.y + bounds.height * 0.15),
-                velocity: Vector2(x: 145, y: 95)
-            )
-        )
-    }
-
-    private func configureWorldBounds() {
-        world.bounds = combinedScreenBounds()
-        world.reset(center: world.balloon.center)
-    }
-
-    private func combinedScreenBounds() -> BoardRect {
-        let union = NSScreen.screens.map(\.frame).reduce(NSRect.null) { $0.union($1) }
-        return BoardRect(x: union.minX, y: union.minY, width: union.width, height: union.height)
-    }
+    // MARK: 菜单与指标
 
     private func configureMainMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem(title: "BalloonBoard", action: nil, keyEquivalent: "")
         let appMenu = NSMenu()
-
         let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
         metricsItem.isEnabled = false
         appMetricsItem = metricsItem
         appMenu.addItem(metricsItem)
         appMenu.addItem(.separator())
-
-        let resetItem = NSMenuItem(title: "重置气球", action: #selector(resetBalloon), keyEquivalent: "r")
-        resetItem.target = self
-        appMenu.addItem(resetItem)
-
-        let quitItem = NSMenuItem(
-            title: "退出 BalloonBoard",
-            action: #selector(quit),
-            keyEquivalent: "q"
-        )
-        quitItem.target = self
-        appMenu.addItem(quitItem)
+        appMenu.addItem(menuItem("新增气球", #selector(addBalloon), "n"))
+        appMenu.addItem(menuItem("全部充气一次", #selector(inflateAll), "i"))
+        appMenu.addItem(menuItem("全部换成氦气", #selector(heliumAll), "h"))
+        appMenu.addItem(menuItem("重置气球", #selector(resetBalloons), "r"))
+        appMenu.addItem(menuItem("请求辅助功能权限（事件模式追踪）", #selector(requestAccessibility), ""))
+        appMenu.addItem(.separator())
+        appMenu.addItem(menuItem("退出 BalloonBoard", #selector(quit), "q"))
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
         NSApplication.shared.mainMenu = mainMenu
     }
 
+    private func menuItem(_ title: String, _ action: Selector, _ key: String) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        return item
+    }
+
     private func configureStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: 26)
         statusItem.isVisible = true
-        statusItem.button?.image = makeStatusImage()
+        if let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonBoard") {
+            symbol.isTemplate = true
+            statusItem.button?.image = symbol
+        }
         statusItem.button?.imagePosition = .imageOnly
-        statusItem.button?.imageScaling = .scaleProportionallyDown
-        statusItem.button?.title = ""
-        statusItem.button?.toolTip = "BalloonBoard Spike A v0.3"
-
+        statusItem.button?.toolTip = "BalloonBoard P3接入"
         let menu = NSMenu()
         let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
         metricsItem.isEnabled = false
         statusMetricsItem = metricsItem
         menu.addItem(metricsItem)
-
-        let state = NSMenuItem(title: "Spike A v0.3：状态栏可见性原型", action: nil, keyEquivalent: "")
-        state.isEnabled = false
-        menu.addItem(state)
         menu.addItem(.separator())
-
-        let reset = NSMenuItem(title: "重置气球", action: #selector(resetBalloon), keyEquivalent: "r")
-        reset.target = self
-        menu.addItem(reset)
-
-        let quit = NSMenuItem(title: "退出 BalloonBoard", action: #selector(quit), keyEquivalent: "q")
-        quit.target = self
-        menu.addItem(quit)
+        menu.addItem(menuItem("新增气球", #selector(addBalloon), ""))
+        menu.addItem(menuItem("全部充气一次", #selector(inflateAll), ""))
+        menu.addItem(menuItem("重置气球", #selector(resetBalloons), ""))
+        menu.addItem(menuItem("退出 BalloonBoard", #selector(quit), ""))
         statusItem.menu = menu
-    }
-
-    private func makeStatusImage() -> NSImage {
-        if let symbol = NSImage(
-            systemSymbolName: "balloon.fill",
-            accessibilityDescription: "BalloonBoard"
-        ) {
-            symbol.isTemplate = true
-            return symbol
-        }
-
-        let image = NSImage(size: NSSize(width: 18, height: 18))
-        image.lockFocus()
-        NSColor.black.setFill()
-        NSBezierPath(ovalIn: NSRect(x: 3.5, y: 5.5, width: 11, height: 11)).fill()
-        let knot = NSBezierPath()
-        knot.move(to: NSPoint(x: 9, y: 6))
-        knot.line(to: NSPoint(x: 6.8, y: 2.8))
-        knot.line(to: NSPoint(x: 11.2, y: 2.8))
-        knot.close()
-        knot.fill()
-        image.unlockFocus()
-        image.isTemplate = true
-        return image
     }
 
     private func updateFrameStatistics() {
@@ -183,14 +232,67 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         let elapsed = now - fpsSampleStart
         guard elapsed >= 1 else { return }
+        lock.lock()
+        let metrics = trackingMetrics
+        let durations = physicsStepDurations
+        let count = latestSnapshot?.balloons.count ?? 0
+        let l3 = world.l3ActiveLayers
+        lock.unlock()
         let fps = Int((Double(frameCount) / elapsed).rounded())
-        let trackingHz = Int(trackingMetrics.sampleRateHz.rounded())
-        let queryMilliseconds = String(format: "%.1f", trackingMetrics.queryDurationMilliseconds)
-        let layerState = world.balloon.isBehindWindows ? "后方" : "前方"
-        let metrics = "\(layerState) · 物理 \(fps) fps · 追踪 \(trackingHz) Hz · 查询 \(queryMilliseconds) ms"
-        statusMetricsItem?.title = metrics
-        appMetricsItem?.title = metrics
+        let sorted = durations.sorted()
+        let median = sorted.isEmpty ? 0 : sorted[sorted.count / 2] * 1000
+        let text = String(format: "%d只 · 渲染%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
+                          count, fps, median, metrics.effectiveMode.rawValue, metrics.sampleRateHz, metrics.queryDurationMilliseconds,
+                          metrics.accessibilityTrusted ? "辅助功能已授权" : "未授权（轮询）", l3.isEmpty ? "" : " · L3")
+        statusMetricsItem?.title = text
+        appMetricsItem?.title = text
         frameCount = 0
         fpsSampleStart = now
+    }
+
+    // MARK: Q31实测：追踪线程CPU占用
+
+    private func runTrackingMeasurement(mode: WindowTracker.Mode, seconds: Double) {
+        displays.refresh()
+        tracker.pointsToMeters = { [displays] rect in displays.toWorld(rect) }
+        tracker.displayRegions = { [displays] in displays.regions }
+        var samples = 0
+        var lastMetrics: WindowTrackingMetrics?
+        tracker.onUpdate = { [weak self] _, metrics in
+            guard let self else { return }
+            self.lock.lock()
+            samples += 1
+            lastMetrics = metrics
+            self.lock.unlock()
+        }
+        tracker.start(mode: mode)
+        let start = ProcessInfo.processInfo.systemUptime
+        var csv = "second,cpuSeconds,samples,effectiveMode,queryMs\n"
+        var second = 0
+        Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] timer in
+            guard let self else { return }
+            second += 1
+            self.lock.lock()
+            let m = lastMetrics
+            let s = samples
+            self.lock.unlock()
+            csv += "\(second),\(String(format: "%.4f", m?.cpuSeconds ?? 0)),\(s),\(m?.effectiveMode.rawValue ?? "-"),\(String(format: "%.3f", m?.queryDurationMilliseconds ?? 0))\n"
+            if ProcessInfo.processInfo.systemUptime - start >= seconds {
+                timer.invalidate()
+                let cpu = m?.cpuSeconds ?? 0
+                let summary = String(format: "mode=%@ effective=%@ trusted=%@ seconds=%.0f samples=%d cpuSeconds=%.3f cpuPercent=%.2f queryMs=%.3f",
+                                     mode.rawValue, m?.effectiveMode.rawValue ?? "-", WindowTracker.isAccessibilityTrusted ? "yes" : "no",
+                                     seconds, s, cpu, cpu / seconds * 100, m?.queryDurationMilliseconds ?? 0)
+                print(summary)
+                let dir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("data/perf")
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"
+                let file = dir.appendingPathComponent("tracking-\(mode.rawValue)-\(df.string(from: Date())).csv")
+                try? (csv + "# " + summary + "\n").write(to: file, atomically: true, encoding: .utf8)
+                print("wrote \(file.path)")
+                self.tracker.stop()
+                exit(0)
+            }
+        }
     }
 }

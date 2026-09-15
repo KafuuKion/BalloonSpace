@@ -15,7 +15,7 @@ let package = Package(
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"]),
         .executableTarget(
             name: "BalloonBoard",
-            dependencies: ["BalloonCore"]
+            dependencies: ["BalloonCore", "BalloonMeshKit"]
         ),
         .executableTarget(
             name: "balloonbench",

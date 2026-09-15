@@ -1,6 +1,6 @@
 # BalloonBoard 开发指引与标准（交接版）
 
-- 版本：v1.3，2026-09-14（P1第二批：本机`swift test`通过、软体`PhysicsWorld`与全部P1子项落地、4.1决策8到40、第10节接口契约v1.0冻结与10.3 P2核心API、11节命令更新）
+- 版本：v1.3，2026-09-14（P1第二批：本机`swift test`通过、软体`PhysicsWorld`与全部P1子项落地、4.1决策8到42、第10节接口契约v1.0冻结与10.2、10.3 API、11节命令更新）
 - 读者：接手推进开发的任何agent或工程师。本文假定读者没有参与此前的任何对话。
 - 权威来源顺序：需求原文 > 已确认口径清单 > 算法设计v1.3 > 技术架构v1.3 > 本文。本文与前四者冲突时以前者为准，并把冲突记进`PROJECT_STATUS.md`。
 - 当前状态：口径Q1到Q35全部已确认，Q36、Q37按建议默认实现待确认；材料参数已按实测标定（算法文档附录E）。P1软体内核全部子项已在`Sources/BalloonCore/`落地并在Mac本机`swift test`通过（47项），参考对照A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`），密排试验见`data/perf/`。Spike A原型改名`LegacyPhysicsWorld`保留为L4档与回归基准；App目标仍是Spike A，等P3接入。
@@ -172,6 +172,8 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 
 P2核心（2026-09-15，`Sources/BalloonMeshKit/`，库目标`BalloonMeshKit`依赖`BalloonCore`）：`MeshTypes`（输入、覆盖、`RegionPlan`、`Keyframes`、`AreaTable`、`InteriorMesh`、`BalloonMeshAsset`v1.1）、`Resampler`（弧长重采样、曲率加密、气嘴基点锚定）、`Partitioner`（内向弦宽度、喉道检测、弧段并查集、扇区、气嘴）、`KeyframeGenerator`（极限与未充气形态、由划分建`SoftBalloon`与`GasNetwork`）、`AreaTableBuilder`、`Triangulator`（Delaunay + Steiner + 约束边恢复 + 均值坐标）、`MeshPipeline`与`MeshInstantiation`（资产加载为软体并装上`KeyframeSet`）；`SoftBalloon`新增多环与`keyframeSet`三帧混合形状匹配。测试`Tests/BalloonMeshKitTests/MeshKitTests.swift`6项：圆形（1腔 + 气嘴）、哑铃（2腔 + 喉道每侧≥3膜边 + 4共享角点）、环形（2环6扇区、膜边全部归属、扇区直连）、三帧与面积表（极限面积比≈(0.985λ_max/λ_std)²、未充气周长≈ℓ0且单调）、三角化（覆盖材料面积1%内、边界边齐全、均值坐标复现内部点到1e-6）、资产JSON往返与加载后60 s无碰撞悬停（无漂移、λ在4.0到4.6、末速<0.05 m/s）。尚缺：真实SVG轮廓（模块开发agent的`balloonc`外围）、7种形状的人工审阅与预览PNG、treble的人工覆盖。
 
+P3接入与P6核心（2026-09-15，`Sources/BalloonBoard/`）：`DisplayManager`（`CGDisplayScreenSize`取物理尺寸，1:8换算米与点，无EDID退回按13.6英寸宽，显示器区域）、`WindowTracker`重写（独立线程与运行循环、米制`ObstacleSnapshot`、`layer`与圆角、事件模式：`AXObserver`监听移动/缩放/创建/销毁/最小化/激活加2 Hz校准，事件合并到运行循环末尾刷新；轮询30 Hz回退；线程CPU计量；`--measure-tracking`测量模式）、`LayerManager`（每显示器三张透明穿透表面：后方桌面层之上、窗口层浮动、前方状态栏之下，各持一个`CAMetalLayer`供渲染管线使用，另有CoreGraphics占位层按快照`layer`画软体多边形与连接线，Metal到位后移除）、`AppDelegate`（物理线程60 Hz推进`PhysicsWorld`，带锁交接障碍物、命令与快照，主线程按显示刷新绘制，菜单提供新增/充气/换氦/重置/请求辅助功能）。Spike A的`OverlayCoordinator`移入`__deprecated/`。烟雾测试：`.app`启动6 s存活、无标准错误输出。Q31实测见口径清单。尚缺：Metal渲染管线（模块开发agent，消费`BalloonMeshBuffers`与`LayerManager.metalLayer`）、交互（P4）、设置（P5）、多显示器五模式区域与性能监视（P6其余）、事件模式的授权后实测。
+
 P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验已跑（60只与200只超容量自动进入L3，三种规模60 s无发散，结论见状态文件与算法文档7.1）；P1.10对照报告已生成。P1完成定义各项已满足。App目标（`Sources/BalloonBoard/`）仍是Spike A，接入软体世界属P3。
 
 核心模块agent自行做出并需要知晓的决策：
@@ -215,6 +217,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 38. 程序化圆形气球的主腔形状匹配簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道，气嘴是末端）：主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（0.2 atm过充时4.6）的目标对同一批顶点取平均会持续拉锯，共享角点抖到约4 m/s；改后0.2 atm过渡中主体顶点速度≤1.5 m/s。同时：打结时两个结顶点的形状匹配目标取平均（参考形状里它们相距12 mm，各自目标与打结约束互相抵消）；气嘴刚度倍率随λ从1到2线性退回1（鼓起的脖子只是膜）。P2资产形状的簇定义按设计5.5，气嘴区同样不并入主腔簇。
 39. P2核心（`BalloonMeshKit`）的算法取舍：骨架半径用「内向弦」近似（顶点沿材料侧法向的射线到最近非邻边的距离，弦中点为骨架脚点），喉道 = 平滑宽度低于两侧峰值0.55倍的连续段且两段的射线互相命中；腔 = 环被喉道两侧与气嘴块切成的弧经并查集合成（每个喉道把「A侧前弧与B侧后弧」「A侧后弧与B侧前弧」各并为一腔），多边形按环序拼接、以喉道弦闭合；气嘴块两侧各n/8个顶点不参与喉道判定（尖端本身就细）；有孔时不检测喉道，按角度分4或6个扇区（气嘴居于某扇区中央），扇区间直接相邻、导通率取10倍口径（`GasNetwork`自动为共享≥2个顶点的腔对建直连）；同时带孔与喉道的形状（treble）需人工覆盖。未充气形态：脚点沿外环做±5逐坐标中值滤波后收缩(1 - 1/λ)，气嘴随主体角点平移并按1/1.15缩放，再以零气体、无面积约束、形状匹配关闭、只有膜边L0与弯曲平滑的准静态迭代（每步清零速度）松弛0.3 s；直接按设计做动力学松弛时零气体顶点只有微克级质量，会振荡并把周长拉到ℓ0的数倍（本机复现）。极限形态：用`GasNetwork.rampTotal(.maximum)`0.5 s过渡加1.5 s稳定，气嘴不打结但不喷气。三角化：边界 + 六角格Steiner点的Bowyer-Watson，缺失的边界边用Sloan翻转恢复，质心不在材料内的三角形去掉；均值坐标用Hormann-Floater的多环形式。
 40. `SoftBalloon`支持多环（`loops`参数，孔环顺时针排在外环之后，`nextVertex`/`prevVertex`/`ringDistance`），单环时与原实现逐位一致；`SoftBalloon.substep`便捷封装在附着约束位调用`projectKnot(dt:)`，打结合并位置的同时把两个结顶点的速度并为质量加权平均（共享粒子语义；只合位置时膜边每子步把结顶点拉开半毫米再合回，速度读数留下约0.13 m/s伪抖动，本机复现），`SharedNozzleNode`合并后同样统一速度。
+41. App接入用CoreGraphics占位层画软体多边形（透明度随平均λ线性下降），是为了在Metal管线（模块开发agent）到位前能观察物理、追踪与层级迁移；占位层与`CAMetalLayer`并存于同一表面，Metal接入后删除占位层即可。占位绘制整屏透明层开销大，空表面不重绘、显示链路60 Hz。窗口级别：后方 = 桌面层 + 1，窗口层 = `.floating`，前方 = 状态栏级别 - 1。
+42. Q34首发策略在App里的落点：表面`collectionBehavior`为`canJoinAllSpaces + stationary + ignoresCycle`（不带`fullScreenAuxiliary`，原生全屏Space内不显示气球）；锁屏（`com.apple.screenIsLocked`分布式通知）、屏幕休眠、会话切换时向世界发`pause`，恢复时发`resume`；Mission Control没有公开通知，不处理；Stage Manager不做专门适配。多Space下同一批气球同一状态由「同一世界、表面跨Space」自然满足；实测归P6人工清单。
 
 ## 5. P2 详细规格：资产管线balloonc
 
@@ -340,6 +344,11 @@ python3 scripts/dev/compare_reference.py data/tests/swift-reference-run-YYYY-MM-
 #   （无本机工具链时仍可把amalgam.swift提交到Compiler Explorer：编译器swift62，参数-O，勾选执行）
 # 密排试验与每帧耗时基准（P1.9，3.4协议）：release构建，20/60/200只各60 s，写data/perf/
 swift build -c release && .build/release/balloonbench --count 20,60,200 --seconds 60 --out data/perf
+# App（P3接入版：软体世界 + 占位绘制 + 追踪线程）；构建、打包、启动
+./scripts/run_app.sh
+# Q31实测：只跑窗口追踪线程60 s并把CPU占用写到data/perf/tracking-<mode>-<日期>.csv（event需先在系统设置授权辅助功能）
+./scripts/build_app.sh debug && build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking polling 60
+build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking event 60
 # 原型构建与启动（仅Spike A，不代表最终视觉）
 ./scripts/run_app.sh
 ```
