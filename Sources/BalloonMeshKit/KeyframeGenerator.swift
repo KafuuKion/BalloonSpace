@@ -82,25 +82,30 @@ public enum KeyframeGenerator {
             for i in ids { c += plan.positions[i] }
             return c * (1.0 / Double(max(ids.count, 1)))
         }
-        // 先腔后喉道（共享角点取喉道的位置），气嘴最后
-        for ch in plan.chambers {
-            let c = centroid(ch.vertexIDs)
-            for v in ch.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / ch.lambdaStd) }
-        }
-        for th in plan.throats where !th.isNozzle {
-            let c = centroid(th.vertexIDs)
-            for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / th.lambdaStd) }
-        }
-        // 气嘴：角点随所连腔收缩，其余绕根部基点按1/λ_std,气嘴缩放并平移到新基点（λ_std由厚度反推，见Region.derivesLambdaStdFromThickness）
+        // 各区域的λ_std取运行时推导值（压力一致的腔、按厚度反推的气嘴，见Region.derivesLambdaStdFromThickness）；区域顺序 = 腔后接喉道
         let (balloon, _) = makeBalloon(plan: plan, law: law)
+        func lambdaOf(_ index: Int) -> Double { balloon.regions[index].lambdaStd }
+        // 先腔后喉道（共享角点取喉道的位置），气嘴最后
+        for (ci, ch) in plan.chambers.enumerated() {
+            let c = centroid(ch.vertexIDs)
+            let lam = lambdaOf(ci)
+            for v in ch.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / lam) }
+        }
+        for (ti, th) in plan.throats.enumerated() where !th.isNozzle {
+            let c = centroid(th.vertexIDs)
+            let lam = lambdaOf(plan.chambers.count + ti)
+            for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / lam) }
+        }
+        // 气嘴：角点随所连腔收缩，其余绕根部基点按1/λ_std,气嘴缩放并平移到新基点
         let nozzleLambda = balloon.nozzle.map { balloon.regions[$0.regionIndex].lambdaStd } ?? 1.15
         let nozzleIDs = plan.nozzle.vertices
         if nozzleIDs.count >= 2 {
             let cA = nozzleIDs.first!, cB = nozzleIDs.last!
-            if let ch = plan.chambers.first(where: { $0.vertexIDs.contains(cA) }) {
-                let c = centroid(ch.vertexIDs)
-                start[cA] = c + (plan.positions[cA] - c) * (1.0 / ch.lambdaStd)
-                start[cB] = c + (plan.positions[cB] - c) * (1.0 / ch.lambdaStd)
+            if let ci = plan.chambers.firstIndex(where: { $0.vertexIDs.contains(cA) }) {
+                let c = centroid(plan.chambers[ci].vertexIDs)
+                let lam = lambdaOf(ci)
+                start[cA] = c + (plan.positions[cA] - c) * (1.0 / lam)
+                start[cB] = c + (plan.positions[cB] - c) * (1.0 / lam)
             }
             let baseStd = (plan.positions[cA] + plan.positions[cB]) * 0.5
             let baseDefl = (start[cA] + start[cB]) * 0.5

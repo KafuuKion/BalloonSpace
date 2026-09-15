@@ -39,6 +39,8 @@ public struct PlannedChamber: Equatable, Codable, Sendable {
     public var adjacentChambers: [String]
     /// 球皮厚度因子覆盖（nil = 1.0）。
     public var thicknessScale: Double?
+    /// 为true表示`lambdaStd`是人工覆盖值，运行时不再按压力一致推导（决策55）。
+    public var lambdaStdExplicit: Bool?
 
     public init(name: String, kind: Kind, vertexIDs: [Int], lambdaStd: Double, adjacentThroats: [String], adjacentChambers: [String]) {
         self.name = name
@@ -109,6 +111,8 @@ public struct NozzleIndices: Equatable, Codable, Sendable {
     public var lips: [Int]
     public var knot: [Int]
     public var axis: Vector2
+    /// 结口端逐级增厚倍数[结边, 唇边]（相对气嘴区厚度；nil用`MeshInstantiation.nozzleTipThickeningDefault`）。
+    public var tipThickening: [Double]?
 
     public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
         self.regionName = regionName
@@ -252,6 +256,7 @@ public enum MeshInstantiation {
             let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
             if ch.kind == .ringSector { region.volumeModel = .tube; region.maxLambdaFraction = 0.9 }
             if let t = ch.thicknessScale { region.thicknessScale = t }
+            region.derivesLambdaStdFromThickness = ch.lambdaStdExplicit != true
             regions.append(region)
         }
         var nozzleDescriptor: NozzleDescriptor? = nil
@@ -261,6 +266,15 @@ public enum MeshInstantiation {
             if th.isNozzle {
                 region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
                 region.derivesLambdaStdFromThickness = true
+                // 结口端逐级增厚：角点→结边取1，结→唇边取tip[0]，唇边取tip[1]（边以起点顶点编号标识，气嘴顶点沿环连续）
+                let v = th.vertexIDs
+                let tip = nozzle.tipThickening ?? MeshInstantiation.nozzleTipThickeningDefault
+                if v.count == 6, tip.count >= 2 {
+                    var factors: [Int: Double] = [:]
+                    if tip[0] != 1 { factors[v[1]] = tip[0]; factors[v[3]] = tip[0] }
+                    if tip[1] != 1 { factors[v[2]] = tip[1] }
+                    region.edgeThicknessFactors = factors
+                }
             } else if let t = th.thicknessScale {
                 region.thicknessScale = t
             }
@@ -288,8 +302,12 @@ public enum MeshInstantiation {
     }
 
     /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
-    /// 气嘴默认厚度因子（真实气球的颈是厚橡胶）：标准压差下λ≈1.01，极限37 kPa下约1.15，颈几乎不随充气变化。美术可用覆盖`thicknessByRegion.nozzle`调。
-    public static let nozzleThicknessDefault = 4.0
+    /// 气嘴默认厚度因子（需求方口径：颈与主体厚度接近，2D近似下取2.5使极限时颈的膨胀比≈主体的1.3倍）：标准λ≈1.02、极限λ≈1.35。覆盖`thicknessByRegion.nozzle`可调。
+    public static let nozzleThicknessDefault = 2.5
+    /// 结口端逐级增厚默认值[结边, 唇边]：颈根与主体一样鼓起，越靠结口越厚越不鼓，形成梨形过渡。覆盖`nozzleTipThickening`可调。
+    public static let nozzleTipThickeningDefault: [Double] = [2.0, 4.0]
+    /// 气嘴λ相对λ_std的上限倍数（见`Region.lambdaCap`）。
+    public static let nozzleMaxStretchRatio = 1.5
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,

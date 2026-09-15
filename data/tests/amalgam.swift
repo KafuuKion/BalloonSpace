@@ -1174,6 +1174,20 @@ public final class GasNetwork {
         self.balloon = balloon
         self.law = law
         balloon.refreshRegionGeometry()
+        // 压力一致的标准状态（决策55、Q43）：以标准面积最大的腔为基准压差p_std，其余允许推导的腔按T(λ)·k_t = p_std·A_r/ℓ_r反推λ_std。
+        // 否则同一λ_std下ℓ/A大的小腔标准压差高出数倍，网络一开始就从小腔向大腔猛灌（treble小扇区第一帧发散，本机复现）。
+        do {
+            let chambersAll = balloon.regions.indices.filter { !balloon.regions[$0].isThroat }
+            if chambersAll.count > 1, let ref = chambersAll.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
+                let refRegion = balloon.regions[ref]
+                let pStd = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
+                for ci in chambersAll where ci != ref && balloon.regions[ci].derivesLambdaStdFromThickness {
+                    let r = balloon.regions[ci]
+                    let lam = r.lambdaAtStandardPressure(pStd, membraneLengthStd: balloon.regionPerimeter(r), law: law)
+                    if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: ci, lambda: lam) }
+                }
+            }
+        }
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]
@@ -1183,6 +1197,7 @@ public final class GasNetwork {
                 let membrane = balloon.regionPerimeter(noz)
                 let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
                 if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
+                noz.lambdaCap = noz.lambdaStd * MeshInstantiation.nozzleMaxStretchRatio
             }
         }
         let regions = balloon.regions
@@ -2264,6 +2279,8 @@ public struct PlannedChamber: Equatable, Codable, Sendable {
     public var adjacentChambers: [String]
     /// 球皮厚度因子覆盖（nil = 1.0）。
     public var thicknessScale: Double?
+    /// 为true表示`lambdaStd`是人工覆盖值，运行时不再按压力一致推导（决策55）。
+    public var lambdaStdExplicit: Bool?
 
     public init(name: String, kind: Kind, vertexIDs: [Int], lambdaStd: Double, adjacentThroats: [String], adjacentChambers: [String]) {
         self.name = name
@@ -2334,6 +2351,8 @@ public struct NozzleIndices: Equatable, Codable, Sendable {
     public var lips: [Int]
     public var knot: [Int]
     public var axis: Vector2
+    /// 结口端逐级增厚倍数[结边, 唇边]（相对气嘴区厚度；nil用`MeshInstantiation.nozzleTipThickeningDefault`）。
+    public var tipThickening: [Double]?
 
     public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
         self.regionName = regionName
@@ -2477,6 +2496,7 @@ public enum MeshInstantiation {
             let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
             if ch.kind == .ringSector { region.volumeModel = .tube; region.maxLambdaFraction = 0.9 }
             if let t = ch.thicknessScale { region.thicknessScale = t }
+            region.derivesLambdaStdFromThickness = ch.lambdaStdExplicit != true
             regions.append(region)
         }
         var nozzleDescriptor: NozzleDescriptor? = nil
@@ -2486,6 +2506,15 @@ public enum MeshInstantiation {
             if th.isNozzle {
                 region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
                 region.derivesLambdaStdFromThickness = true
+                // 结口端逐级增厚：角点→结边取1，结→唇边取tip[0]，唇边取tip[1]（边以起点顶点编号标识，气嘴顶点沿环连续）
+                let v = th.vertexIDs
+                let tip = nozzle.tipThickening ?? MeshInstantiation.nozzleTipThickeningDefault
+                if v.count == 6, tip.count >= 2 {
+                    var factors: [Int: Double] = [:]
+                    if tip[0] != 1 { factors[v[1]] = tip[0]; factors[v[3]] = tip[0] }
+                    if tip[1] != 1 { factors[v[2]] = tip[1] }
+                    region.edgeThicknessFactors = factors
+                }
             } else if let t = th.thicknessScale {
                 region.thicknessScale = t
             }
@@ -2513,8 +2542,12 @@ public enum MeshInstantiation {
     }
 
     /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
-    /// 气嘴默认厚度因子（真实气球的颈是厚橡胶）：标准压差下λ≈1.01，极限37 kPa下约1.15，颈几乎不随充气变化。美术可用覆盖`thicknessByRegion.nozzle`调。
-    public static let nozzleThicknessDefault = 4.0
+    /// 气嘴默认厚度因子（需求方口径：颈与主体厚度接近，2D近似下取2.5使极限时颈的膨胀比≈主体的1.3倍）：标准λ≈1.02、极限λ≈1.35。覆盖`thicknessByRegion.nozzle`可调。
+    public static let nozzleThicknessDefault = 2.5
+    /// 结口端逐级增厚默认值[结边, 唇边]：颈根与主体一样鼓起，越靠结口越厚越不鼓，形成梨形过渡。覆盖`nozzleTipThickening`可调。
+    public static let nozzleTipThickeningDefault: [Double] = [2.0, 4.0]
+    /// 气嘴λ相对λ_std的上限倍数（见`Region.lambdaCap`）。
+    public static let nozzleMaxStretchRatio = 1.5
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
@@ -4313,6 +4346,15 @@ public final class Region {
     /// （资产画出的气嘴几何即标准形态；未充气 = 标准/λ_std；极限时按同一厚度只鼓起一点）。原先固定λ_std = 1.15再反推厚度
     /// 会得到0.3倍的薄气嘴，极限气压37 kPa下反推λ落到高分支，气嘴鼓成比主体颈部还宽的六边形（round极限预览未过审）。
     public var derivesLambdaStdFromThickness: Bool = false
+    /// 喉道区逐边厚度因子（膜边起点编号 → 相对本区域厚度的倍数，缺省1）：气嘴只在结口端逐级增厚（决策55），
+    /// 该边的目标λ按压差dp/f反推、刚度乘f。空字典时求解路径与原来逐位相同。
+    public var edgeThicknessFactors: [Int: Double] = [:]
+    /// 喉道区λ(dp)的上限（默认无穷，`min(x, .infinity) = x`逐位不变）。气嘴取λ_std×1.5：T(λ)·k0/λ在λ≈1.5到2有局部峰，
+    /// 极限气压高于峰值时按物理会跳到高分支（真实气球颈部「鼓出第二个泡」），随结口装饰尺寸不同时有时无（heart出现、round没有），
+    /// 视觉上不可接受，按需求方口径「气嘴膨胀比例与主体接近」直接限幅。
+    public var lambdaCap: Double = .infinity
+    /// 每子步由`projectGasArea`刷新：加厚边的目标λ相对区域目标λ的比例。
+    var tipLambdaScale: [Int: Double] = [:]
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
     public let vertexIDs: [Int]
     /// 属于本区域的膜边（以起点顶点编号表示），在`SoftBalloon`初始化时填充。
@@ -4531,7 +4573,7 @@ public final class Region {
         }
         var lo = 1.0 + 1e-6
         var hi = law.lambdaMax * 0.98
-        if dpMem(hi) < dp { return hi }
+        if dpMem(hi) < dp { return min(hi, lambdaCap) }
         let steps = 64
         var prevL = lo
         var prevV = dpMem(lo) - dp
@@ -4551,12 +4593,12 @@ public final class Region {
             prevL = lam
             prevV = v
         }
-        if !found { return hi }
+        if !found { return min(hi, lambdaCap) }
         for _ in 0..<30 {
             let mid = 0.5 * (lo + hi)
             if dpMem(mid) - dp < 0 { lo = mid } else { hi = mid }
         }
-        return 0.5 * (lo + hi)
+        return min(0.5 * (lo + hi), lambdaCap)
     }
 
     /// 喉道区目标面积A_defl·λ_eq²。
@@ -5507,6 +5549,14 @@ public final class SoftBalloon {
                     target = min(max(target, previous / limit), previous * limit)
                 }
                 region.targetArea = target
+                if !region.edgeThicknessFactors.isEmpty {
+                    let base = region.lambda(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                    region.tipLambdaScale.removeAll(keepingCapacity: true)
+                    for (e, f) in region.edgeThicknessFactors where f > 0 && f != 1 {
+                        let lamF = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale)
+                        region.tipLambdaScale[e] = base > 1.0 ? lamF / base : 1.0
+                    }
+                }
                 continue
             }
             let aTarget = region.equilibriumArea(perimeterNow: p, areaNow: max(a, 1e-9), env: env, law: law,
@@ -5557,6 +5607,7 @@ public final class SoftBalloon {
                     if region.isThroat {
                         let aT = max(region.targetArea ?? region.deflatedArea, region.deflatedArea)
                         lamTarget = (aT / region.deflatedArea).squareRoot()
+                        if let sc = region.tipLambdaScale[i] { lamTarget *= sc }
                     } else if let aT = region.targetArea, region.area > 0 {
                         lamTarget = region.perimeter * (aT / region.area).squareRoot() / region.perimeter0
                     } else {
@@ -5576,7 +5627,8 @@ public final class SoftBalloon {
                 let lamBase = max(lamTarget, 1.0)
                 c = len - l0 * lamBase
                 let slope = law.tensionSlope(at: lamBase) * options.tensionScale
-                let k = max(2.0 * slope * depth / l0, 1e-3)
+                var k = max(2.0 * slope * depth / l0, 1e-3)
+                if owner >= 0, let f = regions[owner].edgeThicknessFactors[i] { k *= f }
                 alpha = 1.0 / k
             }
             let denom = wi + wj + alpha / dt2
@@ -5592,6 +5644,19 @@ public final class SoftBalloon {
         var goalSum = [Vector2](repeating: .zero, count: vertexCount)
         var goalCount = [Int](repeating: 0, count: vertexCount)
         var goalWeight = [Double](repeating: 0, count: vertexCount)
+        // 环形扇区共用整环簇（决策47）：缩放比与s_key必须按全部扇区的面积之和算，否则每个扇区都用自己的比例去缩放整环，
+        // 扇区面积悬殊时（treble：主体0.05 m²对四个0.005 m²的薄片）六个互相矛盾的整环目标在第一子步就把环撕开（本机复现）。
+        var tubeGoalSum = 0.0, tubeRestSum = 0.0, tubeSKeySum = 0.0, tubeCount = 0
+        for (ci, region) in regions.enumerated() where region.volumeModel == .tube {
+            let aGoal = region.targetArea ?? region.equilibriumArea(perimeterNow: max(region.perimeter, 1e-9), areaNow: max(region.area, 1e-9),
+                                                                    env: env, law: law, tensionScale: options.tensionScale)
+            tubeGoalSum += max(aGoal, region.deflatedArea)
+            tubeRestSum += restAreas[ci]
+            if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
+                tubeSKeySum += KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea)) * restAreas[ci]
+            }
+            tubeCount += 1
+        }
         for (ci, region) in regions.enumerated() {
             let ids = region.clusterIDs
             // 结口刚度倍率只在气嘴接近未拉伸状态时生效（λ≤1），λ到2时退回1：鼓起的脖子只是膜，
@@ -5616,10 +5681,15 @@ public final class SoftBalloon {
             var useKeyframes = false
             if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
                 useKeyframes = true
-                sKey = KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea))
+                sKey = region.volumeModel == .tube && tubeRestSum > 0
+                    ? tubeSKeySum / tubeRestSum
+                    : KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea))
+            } else if region.volumeModel == .tube && tubeRestSum > 0 {
+                scale = (tubeGoalSum / tubeRestSum).squareRoot()
             } else {
                 scale = (max(aGoal, region.deflatedArea) / restAreas[ci]).squareRoot()
             }
+            _ = tubeCount
             @inline(__always) func goalRest(_ i: Int) -> Vector2 {
                 useKeyframes ? keyframeSet!.position(i, s: sKey) : restPositions[i]
             }

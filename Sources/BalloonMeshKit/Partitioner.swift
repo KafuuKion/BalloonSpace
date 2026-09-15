@@ -214,6 +214,7 @@ public enum Partitioner {
             if dedup.count > 1 && dedup.first == dedup.last { dedup.removeLast() }
             let lam = overrides.lambdaStdByRegion[name] ?? options.defaultLambdaStd
             chambers.append(PlannedChamber(name: name, kind: .blob, vertexIDs: dedup, lambdaStd: lam, adjacentThroats: [], adjacentChambers: []))
+            chambers[chambers.count - 1].lambdaStdExplicit = overrides.lambdaStdByRegion[name] != nil
         }
         // 喉道区：sideA(环序) + sideB(环序)，邻腔 = arcBefore(a)所在腔与arcAfter(a)所在腔
         var throats: [PlannedThroat] = []
@@ -442,6 +443,7 @@ public enum Partitioner {
             let lam = overrides.lambdaStdByRegion[name] ?? options.defaultLambdaStd
             chambers.append(PlannedChamber(name: name, kind: .ringSector, vertexIDs: dedup, lambdaStd: lam,
                                            adjacentThroats: [], adjacentChambers: []))
+            chambers[chambers.count - 1].lambdaStdExplicit = overrides.lambdaStdByRegion[name] != nil
         }
         for i in 0..<chambers.count {
             let prev = chambers[(i - 1 + chambers.count) % chambers.count].name

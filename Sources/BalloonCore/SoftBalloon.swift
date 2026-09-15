@@ -642,6 +642,14 @@ public final class SoftBalloon {
                     target = min(max(target, previous / limit), previous * limit)
                 }
                 region.targetArea = target
+                if !region.edgeThicknessFactors.isEmpty {
+                    let base = region.lambda(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                    region.tipLambdaScale.removeAll(keepingCapacity: true)
+                    for (e, f) in region.edgeThicknessFactors where f > 0 && f != 1 {
+                        let lamF = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale)
+                        region.tipLambdaScale[e] = base > 1.0 ? lamF / base : 1.0
+                    }
+                }
                 continue
             }
             let aTarget = region.equilibriumArea(perimeterNow: p, areaNow: max(a, 1e-9), env: env, law: law,
@@ -692,6 +700,7 @@ public final class SoftBalloon {
                     if region.isThroat {
                         let aT = max(region.targetArea ?? region.deflatedArea, region.deflatedArea)
                         lamTarget = (aT / region.deflatedArea).squareRoot()
+                        if let sc = region.tipLambdaScale[i] { lamTarget *= sc }
                     } else if let aT = region.targetArea, region.area > 0 {
                         lamTarget = region.perimeter * (aT / region.area).squareRoot() / region.perimeter0
                     } else {
@@ -711,7 +720,8 @@ public final class SoftBalloon {
                 let lamBase = max(lamTarget, 1.0)
                 c = len - l0 * lamBase
                 let slope = law.tensionSlope(at: lamBase) * options.tensionScale
-                let k = max(2.0 * slope * depth / l0, 1e-3)
+                var k = max(2.0 * slope * depth / l0, 1e-3)
+                if owner >= 0, let f = regions[owner].edgeThicknessFactors[i] { k *= f }
                 alpha = 1.0 / k
             }
             let denom = wi + wj + alpha / dt2
@@ -727,6 +737,19 @@ public final class SoftBalloon {
         var goalSum = [Vector2](repeating: .zero, count: vertexCount)
         var goalCount = [Int](repeating: 0, count: vertexCount)
         var goalWeight = [Double](repeating: 0, count: vertexCount)
+        // 环形扇区共用整环簇（决策47）：缩放比与s_key必须按全部扇区的面积之和算，否则每个扇区都用自己的比例去缩放整环，
+        // 扇区面积悬殊时（treble：主体0.05 m²对四个0.005 m²的薄片）六个互相矛盾的整环目标在第一子步就把环撕开（本机复现）。
+        var tubeGoalSum = 0.0, tubeRestSum = 0.0, tubeSKeySum = 0.0, tubeCount = 0
+        for (ci, region) in regions.enumerated() where region.volumeModel == .tube {
+            let aGoal = region.targetArea ?? region.equilibriumArea(perimeterNow: max(region.perimeter, 1e-9), areaNow: max(region.area, 1e-9),
+                                                                    env: env, law: law, tensionScale: options.tensionScale)
+            tubeGoalSum += max(aGoal, region.deflatedArea)
+            tubeRestSum += restAreas[ci]
+            if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
+                tubeSKeySum += KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea)) * restAreas[ci]
+            }
+            tubeCount += 1
+        }
         for (ci, region) in regions.enumerated() {
             let ids = region.clusterIDs
             // 结口刚度倍率只在气嘴接近未拉伸状态时生效（λ≤1），λ到2时退回1：鼓起的脖子只是膜，
@@ -751,10 +774,15 @@ public final class SoftBalloon {
             var useKeyframes = false
             if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
                 useKeyframes = true
-                sKey = KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea))
+                sKey = region.volumeModel == .tube && tubeRestSum > 0
+                    ? tubeSKeySum / tubeRestSum
+                    : KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea))
+            } else if region.volumeModel == .tube && tubeRestSum > 0 {
+                scale = (tubeGoalSum / tubeRestSum).squareRoot()
             } else {
                 scale = (max(aGoal, region.deflatedArea) / restAreas[ci]).squareRoot()
             }
+            _ = tubeCount
             @inline(__always) func goalRest(_ i: Int) -> Vector2 {
                 useKeyframes ? keyframeSet!.position(i, s: sKey) : restPositions[i]
             }

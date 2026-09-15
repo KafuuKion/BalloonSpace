@@ -18,6 +18,8 @@ struct OverridesFile: Codable {
     var lambdaStdByRegion: [String: Double]?
     /// 按区域名的球皮厚度因子（乘在膜张力上；气嘴未指定时自动定厚）。
     var thicknessByRegion: [String: Double]?
+    /// 气嘴结口端逐级增厚倍数[结边, 唇边]（默认[2, 4]）。
+    var nozzleTipThickening: [Double]?
     /// 覆盖米每像素（默认按总面积等于12英寸圆）。
     var metersPerPixel: Double?
     /// 合成颈的根宽与长度（米）；默认根宽 = 结口装饰宽，长 = 装饰高×1.5。
@@ -71,6 +73,7 @@ if options.trace {
         }
         for (ci, r) in balloon.regions.enumerated() {
             line += String(format: " %@=%.5f(%.0f)", r.name, r.area, gas.chamberPressures[ci])
+            if frame == 0 { line += String(format: "{lamStd=%.2f t=%.2f k0=%.0f}", r.lambdaStd, r.thicknessScale, r.perimeter0 / max(r.deflatedArea, 1e-12)) }
             if r.isThroat {
                 line += String(format: "[imp=%.0f tgt=%.2e lamT=%.2f lamMean=%.2f t=%.2f]", r.imposedPressure, r.targetArea ?? -1, ((r.targetArea ?? 0) / max(r.deflatedArea, 1e-12)).squareRoot(), r.lambdaMean, r.thicknessScale)
             }
@@ -124,6 +127,7 @@ for shape in options.shapes {
         }
         // 分步执行：划分与三帧先出预览（即使面积表不单调也能审阅），面积表通过才写资产
         var plan = try Partitioner.partition(input, overrides: overrides, options: partOpts)
+        if let tip = ov?.nozzleTipThickening { plan.nozzle.tipThickening = tip }
         if let th = ov?.thicknessByRegion {
             for i in plan.chambers.indices { plan.chambers[i].thicknessScale = th[plan.chambers[i].name] }
             for i in plan.throats.indices { plan.throats[i].thicknessScale = th[plan.throats[i].name] }

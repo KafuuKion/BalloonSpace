@@ -30,11 +30,11 @@ swift build -c release
 
 审阅要点：regions图看腔与喉道划分是否符合形状直觉（喉道应在细颈处、每侧至少3条膜边）；deflated图看未充气形态是否像平铺的气球；standard图看气嘴位置与颈的形状；max图看极限形态是否均匀鼓起、孔不闭合、不自交。
 
-覆盖文件`balloon-assets/overrides/<shape>.json`字段：`vertexCount`（外环重采样点数）、`holeVertexCount`、`sectorCount`（有孔时扇区数）、`throatSides`（显式喉道两侧顶点区间，`[[[a,b],[c,d]], ...]`，编号看regions图）、`lambdaStdByRegion`（按区域名的预拉伸比）、`thicknessByRegion`（按区域名的球皮厚度因子，乘在膜张力上，大于1更硬更不易鼓起；气嘴默认4.0，气嘴的λ_std由厚度反推，厚度越大颈越不随充气变化）、`metersPerPixel`、`neckWidth`、`neckLength`、`note`。
+覆盖文件`balloon-assets/overrides/<shape>.json`字段：`vertexCount`（外环重采样点数）、`holeVertexCount`、`sectorCount`（有孔时扇区数）、`throatSides`（显式喉道两侧顶点区间，`[[[a,b],[c,d]], ...]`，编号看regions图）、`lambdaStdByRegion`（按区域名的预拉伸比）、`thicknessByRegion`（按区域名的球皮厚度因子，乘在膜张力上，大于1更硬更不易鼓起；气嘴默认4.0，气嘴的λ_std由厚度反推，厚度越大颈越不随充气变化）、`nozzleTipThickening`（气嘴结口端逐级增厚倍数[结边, 唇边]，默认[2, 4]）、`metersPerPixel`、`neckWidth`、`neckLength`、`note`。
 
 当前任务：
 
-1. `treble`（高音谱号）目前失败（极限形态生成时小孔周围的环形扇区从第一帧就发散，见`data/assets/balloonc-report.md`）。按`docs/development-guide.md`4.1决策49的探索方案处理：先试`thicknessByRegion`给小扇区加厚（1.5到3）、或`sectorCount`减到4、或在SVG里适度放大孔；每次改动跑`balloonc treble --trace`看是否稳定。若三种手段都不行，写明现象与尝试记录，交回核心模块处理。
+1. `treble`（高音谱号）目前失败：在标准气量的第一帧就发散，核心模块已排除五个候选根因，现象与排查顺序见`docs/development-guide.md`4.1决策58。你能做的是其中的覆盖试验：`sectorCount`改2或4、`holeVertexCount`减到24、`thicknessByRegion`给小扇区（s2、s3、s4）加厚1.5到3、或在SVG里适度放大孔；每次改动跑`balloonc treble --trace`看第一帧的maxV是否降到0.5 m/s以下。若都不行，写明尝试记录，交回核心模块按决策58的(a)(c)(d)处理（(d)是把孔填上、孔只作装饰层的产品退路，需需求方同意）。
 2. 复核六个已生成形状（round、heart、bunny、donut、notes、rabbit-cookie）的预览是否符合美术意图。需求方2026-09-15第一轮审核结论：round极限的气嘴连接处收窄已由内核修正（气嘴厚度默认4），bunny、rabbit-cookie未充气不再扁长；待复审。仍开放：气嘴颈粗细与长度（Q39，可用`neckWidth`、`neckLength`、`thicknessByRegion.nozzle`调）、甜甜圈极限时孔洞应比标准小（Q42，需内核的逐边厚度场，先不处理）。需要调整就写覆盖并重跑。
 3. 为P3渲染准备装饰层：每个形状的装饰SVG（结口、高光、图案）按主体path同一坐标系导出，整理到`balloon-assets/decals/`并在`data/assets/`写一份清单（文件、坐标系、对应形状）。UV映射由渲染开发代理基于`BalloonMeshBuffers`实现，你只负责素材与坐标约定。
 4. 把最终预览与报告整理成一页`data/assets/review-<日期>.md`（每个形状四张图的相对路径加一句说明），供需求方审核。

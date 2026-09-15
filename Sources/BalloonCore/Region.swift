@@ -31,6 +31,15 @@ public final class Region {
     /// （资产画出的气嘴几何即标准形态；未充气 = 标准/λ_std；极限时按同一厚度只鼓起一点）。原先固定λ_std = 1.15再反推厚度
     /// 会得到0.3倍的薄气嘴，极限气压37 kPa下反推λ落到高分支，气嘴鼓成比主体颈部还宽的六边形（round极限预览未过审）。
     public var derivesLambdaStdFromThickness: Bool = false
+    /// 喉道区逐边厚度因子（膜边起点编号 → 相对本区域厚度的倍数，缺省1）：气嘴只在结口端逐级增厚（决策55），
+    /// 该边的目标λ按压差dp/f反推、刚度乘f。空字典时求解路径与原来逐位相同。
+    public var edgeThicknessFactors: [Int: Double] = [:]
+    /// 喉道区λ(dp)的上限（默认无穷，`min(x, .infinity) = x`逐位不变）。气嘴取λ_std×1.5：T(λ)·k0/λ在λ≈1.5到2有局部峰，
+    /// 极限气压高于峰值时按物理会跳到高分支（真实气球颈部「鼓出第二个泡」），随结口装饰尺寸不同时有时无（heart出现、round没有），
+    /// 视觉上不可接受，按需求方口径「气嘴膨胀比例与主体接近」直接限幅。
+    public var lambdaCap: Double = .infinity
+    /// 每子步由`projectGasArea`刷新：加厚边的目标λ相对区域目标λ的比例。
+    var tipLambdaScale: [Int: Double] = [:]
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
     public let vertexIDs: [Int]
     /// 属于本区域的膜边（以起点顶点编号表示），在`SoftBalloon`初始化时填充。
@@ -249,7 +258,7 @@ public final class Region {
         }
         var lo = 1.0 + 1e-6
         var hi = law.lambdaMax * 0.98
-        if dpMem(hi) < dp { return hi }
+        if dpMem(hi) < dp { return min(hi, lambdaCap) }
         let steps = 64
         var prevL = lo
         var prevV = dpMem(lo) - dp
@@ -269,12 +278,12 @@ public final class Region {
             prevL = lam
             prevV = v
         }
-        if !found { return hi }
+        if !found { return min(hi, lambdaCap) }
         for _ in 0..<30 {
             let mid = 0.5 * (lo + hi)
             if dpMem(mid) - dp < 0 { lo = mid } else { hi = mid }
         }
-        return 0.5 * (lo + hi)
+        return min(0.5 * (lo + hi), lambdaCap)
     }
 
     /// 喉道区目标面积A_defl·λ_eq²。

@@ -209,6 +209,20 @@ public final class GasNetwork {
         self.balloon = balloon
         self.law = law
         balloon.refreshRegionGeometry()
+        // 压力一致的标准状态（决策55、Q43）：以标准面积最大的腔为基准压差p_std，其余允许推导的腔按T(λ)·k_t = p_std·A_r/ℓ_r反推λ_std。
+        // 否则同一λ_std下ℓ/A大的小腔标准压差高出数倍，网络一开始就从小腔向大腔猛灌（treble小扇区第一帧发散，本机复现）。
+        do {
+            let chambersAll = balloon.regions.indices.filter { !balloon.regions[$0].isThroat }
+            if chambersAll.count > 1, let ref = chambersAll.max(by: { balloon.regions[$0].standardArea < balloon.regions[$1].standardArea }) {
+                let refRegion = balloon.regions[ref]
+                let pStd = refRegion.membranePressure(atLambda: refRegion.lambdaStd, law: law)
+                for ci in chambersAll where ci != ref && balloon.regions[ci].derivesLambdaStdFromThickness {
+                    let r = balloon.regions[ci]
+                    let lam = r.lambdaAtStandardPressure(pStd, membraneLengthStd: balloon.regionPerimeter(r), law: law)
+                    if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: ci, lambda: lam) }
+                }
+            }
+        }
         if let nz = balloon.nozzle {
             let noz = balloon.regions[nz.regionIndex]
             let chamber = balloon.regions[nz.chamberIndex]
@@ -218,6 +232,7 @@ public final class GasNetwork {
                 let membrane = balloon.regionPerimeter(noz)
                 let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
                 if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
+                noz.lambdaCap = noz.lambdaStd * MeshInstantiation.nozzleMaxStretchRatio
             }
         }
         let regions = balloon.regions

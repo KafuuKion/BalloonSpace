@@ -238,6 +238,13 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 53. Q41尺寸倍率在内核落地：`PhysicsSettings.shapeSizeScale: [String: Double]`（键为`BalloonShape.rawValue`，`sizeScale(for:)`限0.25到4，缺省1），`MeshInstantiation.makeBalloon(asset:…sizeScale:)`三帧坐标乘s、面积表乘s²（膜边L0与λ_std由缩放后的几何自动得到，压差口径不变），程序化圆形半径乘s。P5只需暴露设置项，10.4契约补此字段。
 54. 未实现、留给核心模块的设计方案「逐边厚度场」（对应需求方审核第1条的过渡平滑与第3条甜甜圈极限孔洞变小，后者非刚性要求）：`SoftBalloon.edgeThickness[e]`（默认1）与预计算权重ω_e = T⁻¹(T(λ_std)/t_e)/λ_std（均匀张力下厚边少拉伸；t_e = 1时ω_e取精确1.0），`projectEdges`中边目标λ_e = λ_target·(ℓ0/Σl0·ω)·ω_e、刚度k乘t_e，边上限不变；有任一t_e ≠ 1时才走新路径，否则原路径逐位不变。厚度来源：所属区域`thicknessScale`、气嘴过渡带（离气嘴角点环距d < L_t的外环边按平滑步从1升到T_n，默认L_t = 3倍颈根宽、T_n = 2.5）、孔环边乘`holeEdgeThickness`（甜甜圈取1.5则内弧少拉伸、极限时孔洞比标准小）。资产与覆盖各加三个可选字段，运行时开销只多一次乘法。实施后重跑对照与全部资产。
 
+第五批（2026-09-15，需求方复审通过主体后对气嘴与treble的进一步要求）：
+
+55. 气嘴口径再调（需求方：真实气球颈与主体厚度接近，极限时颈的膨胀比应与主体接近，只在结口端逐渐增厚以形成梨形与平滑过渡）。2D近似下颈的λ_std≈1而主体4.35，同样厚度下颈的膨胀比会远大于主体（厚度1时极限λ≈3.5），所以气嘴区厚度默认取2.5（`MeshInstantiation.nozzleThicknessDefault`）：标准λ≈1.02、极限λ≈1.35，宽度膨胀比≈1.3与主体的1.31相当。结口端逐级增厚用逐边因子`Region.edgeThicknessFactors`（膜边起点编号→倍数）：角点到结的两条边取1（与颈体同厚，随主体一起鼓起），结到唇的两条边取2，唇边取4（`nozzleTipThickeningDefault = [2, 4]`，覆盖`nozzleTipThickening`，资产`nozzle.tipThickening`）；`projectGasArea`每子步为加厚边算目标λ比例（λ(dp/f)/λ(dp)，`tipLambdaScale`），`projectEdges`把边目标λ乘该比例、刚度乘f。字典为空时路径逐位不变。另加`Region.lambdaCap`：气嘴λ上限 = λ_std×1.5（`nozzleMaxStretchRatio`）。原因：T(λ)·k0/λ在λ≈1.5到2有局部峰，极限气压高于峰值时按物理会跳到高分支（真实气球颈部鼓出第二个泡），随结口装饰尺寸不同时有时无（heart出现、round没有），视觉不可接受；`min(x, .infinity)`对参考路径逐位不变。round与heart极限预览重生成待复审。
+56. 压力一致的标准状态（Q43落地，多腔形状）：`GasNetwork`构造时以标准面积最大的腔为基准压差p_std = T(λ_std)·ℓ_std/A_std，其余腔（`PlannedChamber.lambdaStdExplicit != true`，即未被覆盖指定λ_std的）按T(λ)·k_t = p_std·A_r/ℓ_r反推λ_std并由`SoftBalloon.resetLambdaStd`同步（`Region.lambdaAtStandardPressure`）；未充气帧的逐区域收缩改用推导后的λ_std。否则同一λ_std下ℓ/A大的小腔标准压差高出数倍，网络一开始就从小腔向大腔猛灌。甜甜圈六个扇区由此在标准气量下压差一致（4.88到4.92 kPa）；treble的小扇区λ_std推导为1.7到2.4。
+57. 整环簇的缩放比与s_key按全部扇区面积之和算（`projectShapeMatching`的`.tube`分支）：每个扇区都用自己的面积比去缩放整环簇时，扇区面积悬殊的形状六个整环目标互相矛盾。对甜甜圈（扇区相近）结果不变，对treble是必要但不充分的修正。
+58. treble现状与已排除项（本轮未收敛，交后续）：`balloonc treble --trace`显示在标准气量的第一帧（4个子步内）就发散（maxV 2.6 m/s，边λ 0.81到6.66），早于极限升压，所以不是气量问题。已排除：喉道λ高分支（决策48）、周长未初始化（48）、扇区标准压差不一致（56）、整环簇缩放矛盾（57）、气嘴鼓胀（55）。仍可疑：五个扇区中四个是0.005 m²的薄片（主体0.05 m²），薄片多边形由两条短弧加两条长弦组成，硬面积约束的梯度几乎全在弦上（与相邻扇区共享的顶点）；孔环48个顶点围着很小的孔，孔环边极短。建议下一步（按顺序、每步跑`--trace`）：（a）在`MeshKitTests`里用treble的SVG外形做决策48那样的分阶段位移二分（begin / area / edges / shape / knot各阶段后打印位移最大的顶点与所属区域）；（b）覆盖`sectorCount`为2或4、`holeVertexCount`减到24；（c）把薄片扇区合并进主体（划分器给「扇区面积小于最大扇区的15%则并入相邻扇区」的规则）；（d）若都不行，treble改为无孔处理（SVG里把孔填上，孔只作为装饰层绘制），这是产品上可接受的退路。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状中六个生成（round、heart、bunny、donut、notes、rabbit-cookie），`treble`待美术覆盖（决策49、Q41）。本节其余为验收口径。
