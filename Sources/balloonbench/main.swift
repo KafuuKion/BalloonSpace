@@ -50,8 +50,6 @@ func parse() -> Options {
             }
         case "--maxstride":
             if !args.isEmpty { PhysicsWorld.implicitMaxStride = Int(args.removeFirst()) ?? 0 }
-        case "--sigmaavg":
-            PhysicsWorld.implicitSpanSigmaAverage = true
         case "--nodegrade":
             PhysicsWorld.membraneFullQualityCount = 100000
             PhysicsWorld.membraneHalfQualityCount = 100000

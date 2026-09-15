@@ -74,8 +74,6 @@ public struct SolverOptions: Equatable, Sendable {
     /// 隐式解组装的最大跨度（决策97）：0表示与迭代版同样用全部跨度。带宽为4×跨度+1，
     /// 因此这是「刚度对每子步耗时」的旋钮：单尺度算子是高通的，宽凹坑是它的慢模态，必须有粗跨度才压得住。
     public var implicitMaxStride: Int = 0
-    /// 隐式解里粗跨度的目标缩放σ取跨度三点的均值而不是中心点（决策97探索）。
-    public var implicitSpanSigmaAverage: Bool = false
     /// 迭代求解器每子步的扫掠次数（一次扫掠 = 由粗到细走一遍全部跨度）。
     public var membraneIterations: Int = 4
     /// 同一跨度内Jacobi累加后施加的欠松弛系数。

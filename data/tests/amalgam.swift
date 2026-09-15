@@ -1138,8 +1138,6 @@ public struct SolverOptions: Equatable, Sendable {
     /// 隐式解组装的最大跨度（决策97）：0表示与迭代版同样用全部跨度。带宽为4×跨度+1，
     /// 因此这是「刚度对每子步耗时」的旋钮：单尺度算子是高通的，宽凹坑是它的慢模态，必须有粗跨度才压得住。
     public var implicitMaxStride: Int = 0
-    /// 隐式解里粗跨度的目标缩放σ取跨度三点的均值而不是中心点（决策97探索）。
-    public var implicitSpanSigmaAverage: Bool = false
     /// 迭代求解器每子步的扫掠次数（一次扫掠 = 由粗到细走一遍全部跨度）。
     public var membraneIterations: Int = 4
     /// 同一跨度内Jacobi累加后施加的欠松弛系数。
@@ -4175,7 +4173,6 @@ public final class PhysicsWorld {
     public static var membraneSolver: SolverOptions.MembraneSolver = .iterative
     /// 隐式解的最大跨度（决策97探索用），0为全部跨度。
     public static var implicitMaxStride: Int = 0
-    public static var implicitSpanSigmaAverage = false
     /// 诊断开关：关掉阻力（只用于定位角动量来源）。
     static var diagnosticsDisableDrag = false
     /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
@@ -4218,7 +4215,6 @@ public final class PhysicsWorld {
         o.membraneIterations = iterations
         o.membraneSolver = PhysicsWorld.membraneSolver
         o.implicitMaxStride = PhysicsWorld.implicitMaxStride
-        o.implicitSpanSigmaAverage = PhysicsWorld.implicitSpanSigmaAverage
         o.removeShapeMatchingSpin = true
         o.membraneRelax = PhysicsWorld.membraneRelax
         o.membraneTransport = PhysicsWorld.membraneTransport
@@ -7090,9 +7086,7 @@ public final class SoftBalloon {
                     // 跨度内取一致的σ（决策97）：约束的目标按σ缩放，而跨度两端可能属于σ不同的区域，
                     // 只用中心顶点的σ时目标本身不自洽。迭代版每子步只收敛一部分、这份不自洽被摊掉；
                     // 隐式解一次解到底会把它变成常驻内应力（多扇区形状密排时边λ由5.8涨到17.1，单腔圆形没有这个问题）。
-                    let sigma = options.implicitSpanSigmaAverage && stride > 1
-                        ? (bendingScale[i] + bendingScale[p] + bendingScale[q]) / 3.0
-                        : bendingScale[i]
+                    let sigma = bendingScale[i]
                     let l1 = positions[i].distance(to: positions[p])
                     let l2 = positions[q].distance(to: positions[i])
                     if l1 < 1e-9 || l2 < 1e-9 { continue }

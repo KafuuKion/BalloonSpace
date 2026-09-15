@@ -1207,9 +1207,7 @@ public final class SoftBalloon {
                     // 跨度内取一致的σ（决策97）：约束的目标按σ缩放，而跨度两端可能属于σ不同的区域，
                     // 只用中心顶点的σ时目标本身不自洽。迭代版每子步只收敛一部分、这份不自洽被摊掉；
                     // 隐式解一次解到底会把它变成常驻内应力（多扇区形状密排时边λ由5.8涨到17.1，单腔圆形没有这个问题）。
-                    let sigma = options.implicitSpanSigmaAverage && stride > 1
-                        ? (bendingScale[i] + bendingScale[p] + bendingScale[q]) / 3.0
-                        : bendingScale[i]
+                    let sigma = bendingScale[i]
                     let l1 = positions[i].distance(to: positions[p])
                     let l2 = positions[q].distance(to: positions[i])
                     if l1 < 1e-9 || l2 < 1e-9 { continue }

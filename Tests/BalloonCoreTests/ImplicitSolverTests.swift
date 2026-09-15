@@ -4,10 +4,9 @@ import XCTest
 /// 隐式求解器的探索路径（决策97）：默认关闭，这里守住「打开时能跑、比迭代更硬、且不发散」。
 /// 数字口径见指引4.1决策97；这里只做不会随机器波动的定性断言。
 final class ImplicitSolverTests: XCTestCase {
-    private func makeWorld(_ solver: SolverOptions.MembraneSolver, maxStride: Int, sigmaAverage: Bool) -> (PhysicsWorld, BalloonID, ObstacleSnapshot) {
+    private func makeWorld(_ solver: SolverOptions.MembraneSolver, maxStride: Int) -> (PhysicsWorld, BalloonID, ObstacleSnapshot) {
         PhysicsWorld.membraneSolver = solver
         PhysicsWorld.implicitMaxStride = maxStride
-        PhysicsWorld.implicitSpanSigmaAverage = sigmaAverage
         var s = PhysicsSettings()
         s.skinLeakEnabled = false
         s.nozzleLeakEnabled = false
@@ -27,23 +26,22 @@ final class ImplicitSolverTests: XCTestCase {
     private func restoreDefaults() {
         PhysicsWorld.membraneSolver = .iterative
         PhysicsWorld.implicitMaxStride = 0
-        PhysicsWorld.implicitSpanSigmaAverage = false
     }
 
     /// 稳态按压的结果按配置缓存：几条测试用的是同一批配置，跑一次就够（整套按压要几十秒）。
     private static var indentCache: [String: Double] = [:]
 
-    private func indent(_ solver: SolverOptions.MembraneSolver, maxStride: Int, sigmaAverage: Bool = false) -> Double {
-        let key = "\(solver.rawValue)/\(maxStride)/\(sigmaAverage)"
+    private func indent(_ solver: SolverOptions.MembraneSolver, maxStride: Int) -> Double {
+        let key = "\(solver.rawValue)/\(maxStride)"
         if let cached = ImplicitSolverTests.indentCache[key] { return cached }
-        let value = measureIndent(solver, maxStride: maxStride, sigmaAverage: sigmaAverage)
+        let value = measureIndent(solver, maxStride: maxStride)
         ImplicitSolverTests.indentCache[key] = value
         return value
     }
 
     /// 按住不动按压到稳态，返回受力点相对质心的内陷深度（米）。
-    private func measureIndent(_ solver: SolverOptions.MembraneSolver, maxStride: Int, sigmaAverage: Bool) -> Double {
-        let (world, id, obstacles) = makeWorld(solver, maxStride: maxStride, sigmaAverage: sigmaAverage)
+    private func measureIndent(_ solver: SolverOptions.MembraneSolver, maxStride: Int) -> Double {
+        let (world, id, obstacles) = makeWorld(solver, maxStride: maxStride)
         defer { restoreDefaults() }
         let body = world.body(of: id)!
         let c0 = body.centroid
@@ -84,13 +82,6 @@ final class ImplicitSolverTests: XCTestCase {
         XCTAssertTrue(together.isFinite && together > 0)
         XCTAssertEqual(together, separate, accuracy: separate * 0.6,
                        "并入同一系统与分开解应在同一量级（\(together * 1000) mm对\(separate * 1000) mm）")
-    }
-
-    /// σ取跨度均值对刚度中性（决策97：它修的是多扇区形状的目标不自洽，不该拿走刚度）。
-    func testSigmaAverageIsStiffnessNeutralAtFullStrides() {
-        let plain = indent(.implicit, maxStride: 0)
-        let averaged = indent(.implicit, maxStride: 0, sigmaAverage: true)
-        XCTAssertEqual(averaged, plain, accuracy: plain * 0.2)
     }
 
     /// 小规模稠密解（Schur补用）：解已知方程组。

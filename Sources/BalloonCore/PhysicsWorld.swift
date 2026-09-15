@@ -819,7 +819,6 @@ public final class PhysicsWorld {
     public static var membraneSolver: SolverOptions.MembraneSolver = .iterative
     /// 隐式解的最大跨度（决策97探索用），0为全部跨度。
     public static var implicitMaxStride: Int = 0
-    public static var implicitSpanSigmaAverage = false
     /// 诊断开关：关掉阻力（只用于定位角动量来源）。
     static var diagnosticsDisableDrag = false
     /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
@@ -862,7 +861,6 @@ public final class PhysicsWorld {
         o.membraneIterations = iterations
         o.membraneSolver = PhysicsWorld.membraneSolver
         o.implicitMaxStride = PhysicsWorld.implicitMaxStride
-        o.implicitSpanSigmaAverage = PhysicsWorld.implicitSpanSigmaAverage
         o.removeShapeMatchingSpin = true
         o.membraneRelax = PhysicsWorld.membraneRelax
         o.membraneTransport = PhysicsWorld.membraneTransport

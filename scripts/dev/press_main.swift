@@ -744,7 +744,11 @@ func densePackDiagnostics(count: Int, windowCount: Int, useAssets: Bool) {
     if useAssets {
         let assets = loadAllAssets()
         spawn.append(contentsOf: assets.map { .registerMesh($0) })
-        let shapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
+        var shapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
+        if let k = CommandLine.arguments.firstIndex(of: "--shape"), k + 1 < CommandLine.arguments.count,
+           let only = BalloonShape(rawValue: CommandLine.arguments[k + 1]) {
+            shapes = [only]
+        }
         for k in 0..<count { spawn.append(.addBalloon(shape: shapes[k % Swift.max(shapes.count, 1)], color: .ice, count: 1)) }
     } else {
         spawn.append(.addBalloon(shape: .round, color: .ice, count: count))
@@ -845,7 +849,6 @@ func parseCommonOptions() {
     if argv.contains("--nodamp") { noDamp = true }
     if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
     if argv.contains("--implicit-area") { PhysicsWorld.membraneSolver = .implicitArea }
-    if argv.contains("--sigmaavg") { PhysicsWorld.implicitSpanSigmaAverage = true }
     if let k = argv.firstIndex(of: "--maxstride"), k + 1 < argv.count, let v = Int(argv[k + 1]) {
         PhysicsWorld.implicitMaxStride = v
     }
@@ -951,7 +954,6 @@ func runPressHarness() {
     if let k = argv.firstIndex(of: "--bodydamp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { bodyDamp = v }
     if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
     if argv.contains("--implicit-area") { PhysicsWorld.membraneSolver = .implicitArea }
-    if argv.contains("--sigmaavg") { PhysicsWorld.implicitSpanSigmaAverage = true }
     if let k = argv.firstIndex(of: "--maxstride"), k + 1 < argv.count, let v = Int(argv[k + 1]) {
         PhysicsWorld.implicitMaxStride = v
     }
