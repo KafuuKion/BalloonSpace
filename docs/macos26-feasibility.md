@@ -1,4 +1,4 @@
-# BalloonBoard：macOS 26 技术可行性调查
+# BalloonSpace：macOS 26 技术可行性调查
 
 - 调查日期：2026-09-13
 - 目标系统：macOS Tahoe 26

@@ -1,4 +1,4 @@
-# BalloonBoard 开发指引与标准（交接版）
+# BalloonSpace 开发指引与标准（交接版）
 
 - 版本：v1.3，2026-09-14（P1第二批：本机`swift test`通过、软体`PhysicsWorld`与全部P1子项落地、4.1决策8到42、第10节接口契约v1.0冻结与10.2、10.3 API、11节命令更新）
 - 读者：接手推进开发的任何agent或工程师。本文假定读者没有参与此前的任何对话。
@@ -9,7 +9,7 @@
 
 1. `PROJECT_STATUS.md`：当前阶段、已确认决策、后续入口。每次开工先读，收工必更新。
 2. `PROJECT_MAP.md`：文件在哪。
-3. `docs/requirements/BalloonBoard-requirements-v1.md`：需求原文，机械转换自Word，不要改写。
+3. `docs/requirements/BalloonSpace-requirements-v1.md`：需求原文，机械转换自Word，不要改写。
 4. `docs/requirements-open-questions.md`：Q1到Q35与C1到C5的确认结论。需求原文与它冲突时以它为准（例如C3「后方」是笔误）。
 5. `docs/physics-algorithm-design.md`：物理算法v1.3。第3节口径、5.3与5.4的约束定义、第6节试验数字、附录A符号表是实现时要逐字对照的部分。
 6. `docs/technical-architecture.md`：模块、线程、设置到参数映射、资产格式、开发计划P0到P7。
@@ -51,10 +51,10 @@
 
 ### 3.1 语言与工程
 
-- Swift 6，Swift Package（`Package.swift`已有）。目标：`BalloonCore`（纯Swift，无AppKit/Metal依赖）、`BalloonBoard`（AppKit应用）、后续新增`balloonc`（资产管线）与`balloonctl`（CLI）两个可执行目标。
+- Swift 6，Swift Package（`Package.swift`已有）。目标：`BalloonCore`（纯Swift，无AppKit/Metal依赖）、`BalloonSpace`（AppKit应用）、后续新增`balloonc`（资产管线）与`balloonctl`（CLI）两个可执行目标。
 - `BalloonCore`必须能在Linux或任何无GUI环境下`swift test`。这是它能被其他agent在沙箱里验证的前提，也是未来Windows移植的边界。
 - 严格并发检查开启。物理世界只在物理线程写；跨线程只传值类型快照与命令。
-- 单位一律SI（m、kg、s、Pa、mol）。屏幕坐标只在`BalloonBoard`目标里出现，进出`BalloonCore`时经`DisplayManager`换算。
+- 单位一律SI（m、kg、s、Pa、mol）。屏幕坐标只在`BalloonSpace`目标里出现，进出`BalloonCore`时经`DisplayManager`换算。
 - 变量与类型命名对照算法文档附录A符号表：`lambdaStd`、`areaEquilibrium`、`throatRegion`、`equilibriumPressure`等，不要自创同义词。
 - 确定性：固定子步长；出生位置等随机数用可注入种子的生成器；同一输入序列必须得到同一轨迹，否则与Python参考的对照无法进行。
 
@@ -172,9 +172,9 @@ P1完成定义：上表全部验收通过；`swift test`全绿；`PROJECT_STATUS
 
 P2核心（2026-09-15，`Sources/BalloonMeshKit/`，库目标`BalloonMeshKit`依赖`BalloonCore`）：`MeshTypes`（输入、覆盖、`RegionPlan`、`Keyframes`、`AreaTable`、`InteriorMesh`、`BalloonMeshAsset`v1.1）、`Resampler`（弧长重采样、曲率加密、气嘴基点锚定）、`Partitioner`（内向弦宽度、喉道检测、弧段并查集、扇区、气嘴）、`KeyframeGenerator`（极限与未充气形态、由划分建`SoftBalloon`与`GasNetwork`）、`AreaTableBuilder`、`Triangulator`（Delaunay + Steiner + 约束边恢复 + 均值坐标）、`MeshPipeline`与`MeshInstantiation`（资产加载为软体并装上`KeyframeSet`）；`SoftBalloon`新增多环与`keyframeSet`三帧混合形状匹配。测试`Tests/BalloonMeshKitTests/MeshKitTests.swift`6项：圆形（1腔 + 气嘴）、哑铃（2腔 + 喉道每侧≥3膜边 + 4共享角点）、环形（2环6扇区、膜边全部归属、扇区直连）、三帧与面积表（极限面积比≈(0.985λ_max/λ_std)²、未充气周长≈ℓ0且单调）、三角化（覆盖材料面积1%内、边界边齐全、均值坐标复现内部点到1e-6）、资产JSON往返与加载后60 s无碰撞悬停（无漂移、λ在4.0到4.6、末速<0.05 m/s）。尚缺：真实SVG轮廓（模块开发agent的`balloonc`外围）、7种形状的人工审阅与预览PNG、treble的人工覆盖。
 
-P3接入与P6核心（2026-09-15，`Sources/BalloonBoard/`）：`DisplayManager`（`CGDisplayScreenSize`取物理尺寸，1:8换算米与点，无EDID退回按13.6英寸宽，显示器区域）、`WindowTracker`重写（独立线程与运行循环、米制`ObstacleSnapshot`、`layer`与圆角、事件模式：`AXObserver`监听移动/缩放/创建/销毁/最小化/激活加2 Hz校准，事件合并到运行循环末尾刷新；轮询30 Hz回退；线程CPU计量；`--measure-tracking`测量模式）、`LayerManager`（每显示器三张透明穿透表面：后方桌面层之上、窗口层浮动、前方状态栏之下，各持一个`CAMetalLayer`供渲染管线使用，另有CoreGraphics占位层按快照`layer`画软体多边形与连接线，Metal到位后移除）、`AppDelegate`（物理线程60 Hz推进`PhysicsWorld`，带锁交接障碍物、命令与快照，主线程按显示刷新绘制，菜单提供新增/充气/换氦/重置/请求辅助功能）。Spike A的`OverlayCoordinator`移入`__deprecated/`。烟雾测试：`.app`启动6 s存活、无标准错误输出。Q31实测见口径清单。尚缺：Metal渲染管线（模块开发agent，消费`BalloonMeshBuffers`与`LayerManager.metalLayer`）、交互（P4）、设置（P5）、多显示器五模式区域与性能监视（P6其余）、事件模式的授权后实测。
+P3接入与P6核心（2026-09-15，`Sources/BalloonSpace/`）：`DisplayManager`（`CGDisplayScreenSize`取物理尺寸，1:8换算米与点，无EDID退回按13.6英寸宽，显示器区域）、`WindowTracker`重写（独立线程与运行循环、米制`ObstacleSnapshot`、`layer`与圆角、事件模式：`AXObserver`监听移动/缩放/创建/销毁/最小化/激活加2 Hz校准，事件合并到运行循环末尾刷新；轮询30 Hz回退；线程CPU计量；`--measure-tracking`测量模式）、`LayerManager`（每显示器三张透明穿透表面：后方桌面层之上、窗口层浮动、前方状态栏之下，各持一个`CAMetalLayer`供渲染管线使用，另有CoreGraphics占位层按快照`layer`画软体多边形与连接线，Metal到位后移除）、`AppDelegate`（物理线程60 Hz推进`PhysicsWorld`，带锁交接障碍物、命令与快照，主线程按显示刷新绘制，菜单提供新增/充气/换氦/重置/请求辅助功能）。Spike A的`OverlayCoordinator`移入`__deprecated/`。烟雾测试：`.app`启动6 s存活、无标准错误输出。Q31实测见口径清单。尚缺：Metal渲染管线（模块开发agent，消费`BalloonMeshBuffers`与`LayerManager.metalLayer`）、交互（P4）、设置（P5）、多显示器五模式区域与性能监视（P6其余）、事件模式的授权后实测。
 
-P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验已跑（60只与200只超容量自动进入L3，三种规模60 s无发散，结论见状态文件与算法文档7.1）；P1.10对照报告已生成。P1完成定义各项已满足。App目标（`Sources/BalloonBoard/`）仍是Spike A，接入软体世界属P3。
+P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验已跑（60只与200只超容量自动进入L3，三种规模60 s无发散，结论见状态文件与算法文档7.1）；P1.10对照报告已生成。P1完成定义各项已满足。App目标（`Sources/BalloonSpace/`）仍是Spike A，接入软体世界属P3。
 
 核心模块agent自行做出并需要知晓的决策：
 1. A_eq求解保留与Python完全相同的40轮二分（P1.2原写「保护Newton，失败退二分」）。理由：先保证与参考逐位一致；Newton只是加速手段，留作性能优化项，改动时须重跑对照。注意二分区间在极端揉皱时可能上界小于下界，此时从上方收敛到下界，与Python一致，不要加提前返回（本机曾加过，试验E的0.2 s阶跃情形随即偏离6%，已撤回）。
@@ -320,7 +320,7 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
     - 力度默认值`surfaceForceNewtons`是标定量而非物理常数：换求解器后必须用`scripts/dev/press_main.swift --quasi`重新反推「2 cm内陷对应多少牛顿」并更新，同时更新决策79与Q44的实测表。
     - 抗塌缩基线（`CollapseResistanceTests`四项）、`AssetRuntimeTests`、参考对照与密排基准是换求解器的验收集合。
 
-81. **Metal渲染管线与轮廓平滑（P3外围，2026-09-15）。** `Sources/BalloonBoard/BalloonRenderer.swift`消费`BalloonMeshBuffers`与新增的`BalloonRenderMesh`，把每显示器每层的气球画进对应的`CAMetalLayer`；着色器源码内联在渲染器里（运行时编译，不引入.metal资源）。CoreGraphics占位绘制随之归档到`__deprecated/Sources/BalloonBoard/PlaceholderLayer.swift`。
+81. **Metal渲染管线与轮廓平滑（P3外围，2026-09-15）。** `Sources/BalloonSpace/BalloonRenderer.swift`消费`BalloonMeshBuffers`与新增的`BalloonRenderMesh`，把每显示器每层的气球画进对应的`CAMetalLayer`；着色器源码内联在渲染器里（运行时编译，不引入.metal资源）。CoreGraphics占位绘制随之归档到`__deprecated/Sources/BalloonSpace/PlaceholderLayer.swift`。
 
     **轮廓平滑分两步**（决策65、72，是资产审核通过的前提）：
     - 预平滑：对渲染用的边界顶点副本做2遍轻微拉普拉斯平滑（权重0.35）。Catmull-Rom是插值样条、会穿过折角顶点，单靠细分去不掉「颈根带末端的宽度折角」；预平滑把折角削平，光滑处的位移正比于该点矢高（圆弧上只有零点几毫米），实测外接半径变化在1%以内。物理位置不受影响。
@@ -329,9 +329,15 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
     **着色**：逐顶点透明度由拉伸比给出（球皮厚度t = t0/λ²，越薄越透，clamp到0.20到0.92），到边界距离再压暗一档做出鼓起的体积感；预乘alpha的source-over混合。连接线（橡皮筋与气嘴绑定）用同一管线画成1.5 pt宽的细长四边形。正式光照在P7。
 
-    **性能**（`BalloonBoard --render-bench`，离屏2560×1600，M5）：20 / 60 / 200只GPU中位数0.350 / 0.690 / 1.827 ms，三角形16486 / 50018 / 166938，**满足「60 Hz下20只GPU ≤ 3 ms」的验收**，数据见`data/perf/render-gpu-2026-09-15.md`。关键是一帧只用一个顶点缓冲：早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态，也把20只的GPU中位数从0.35 ms推到4.05 ms）。
+    **性能**（`BalloonSpace --render-bench`，离屏2560×1600，M5）：20 / 60 / 200只GPU中位数0.350 / 0.690 / 1.827 ms，三角形16486 / 50018 / 166938，**满足「60 Hz下20只GPU ≤ 3 ms」的验收**，数据见`data/perf/render-gpu-2026-09-15.md`。关键是一帧只用一个顶点缓冲：早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态，也把20只的GPU中位数从0.35 ms推到4.05 ms）。
 
-    **离屏验证**：`BalloonBoard --render-preview <目录>`不开窗口，把七个形状的三个状态渲染成PNG（`data/assets/render-preview/`）。用于没有录屏权限时核对着色器与轮廓，也给需求方看实际渲染结果。
+    **离屏验证**：`BalloonSpace --render-preview <目录>`不开窗口，把七个形状的三个状态渲染成PNG（`data/assets/render-preview/`）。用于没有录屏权限时核对着色器与轮廓，也给需求方看实际渲染结果。
+
+82. **更名为BalloonSpace（需求方2026-09-15）。** 应用名、可执行文件、SwiftPM的包与目标、`Sources/BalloonSpace/`、bundle id（`dev.kion.balloonspace`）、打包与运行脚本、全部设计与状态文档一起改。保持不变的三处：仓库目录仍是`.../Dev/BalloonBoard`（需求方决定开发完成后再处理，避免文档里的绝对路径与工具绑定一起失效）；`docs/requirements/BalloonBoard-requirements-v1.md`与`docs/reviews/physics-algorithm-review-2026-09-14.md`是历史文档，按规范不改写；`BalloonCore`、`BalloonMeshKit`等库名本来就不含旧名。
+
+    **辅助功能授权与ad hoc签名**：打包脚本给的designated requirement是`identifier "dev.kion.balloonspace"`而不是默认的cdhash匹配，所以重建不会让授权失效（ad hoc签名默认按cdhash，每次重建都要重新授权）。改名时先做了一个bundle id与签名都已是最终形态的占位`build/BalloonSpace.app`交需求方授权，再用真正的构建覆盖，授权得以保留。需求方2026-09-15确认授权已生效。
+
+83. **状态栏图标问题已解决（Spike A遗留三轮未解，需求方2026-09-15观测）。** 需求方在授权并运行正式构建后观测到状态栏正常显示气球图标，确认此前「固定宽度状态栏图标不可见」是测试方式导致（Spike A阶段跑的是未打包的裸可执行文件，没有bundle与签名，`NSStatusItem`在那种进程里不稳定），不是代码缺陷。P6不再需要为此排查，Spike A历史结论相应更新。
 
 ## 5. P2 详细规格：资产管线balloonc
 
@@ -451,7 +457,7 @@ python3 scripts/physics/derive_defaults.py
 # 数值试验A到E，约15秒，重写data/physics/xpbd-experiment-results.json与plots/
 python3 scripts/physics/xpbd_ring_experiment.py
 # Swift单元测试（47项：Spike A回归、参考对照A到E、形状、气体网络、接触、静压、附着、软体世界）；本机debug约12 s
-cd ~/Documents/Dev/BalloonBoard && swift test --disable-sandbox
+cd ~/Documents/Dev/BalloonSpace && swift test --disable-sandbox
 # 参考对照报告（每次改动物理代码后重跑）：合并BalloonCore为单文件 → swiftc -O → 跑A到E → 对照Python
 python3 scripts/dev/amalgamate.py                                        # 生成data/tests/amalgam.swift（含全部源文件与harness）
 swiftc -O data/tests/amalgam.swift -o /tmp/harness && /tmp/harness A B C D E --time > data/tests/swift-reference-run-YYYY-MM-DD.json
@@ -470,13 +476,13 @@ python3 scripts/dev/amalgamate.py --harness scripts/dev/press_main.swift -o /tmp
 swift build -c release && .build/release/balloonc --all
 .build/release/balloonc treble --trace                                   # 单个形状并逐帧打印极限形态生成的面积、压力、边λ
 # Metal渲染：离屏预览（七个形状×三状态的PNG）与GPU耗时基准
-swift build -c release && .build/release/BalloonBoard --render-preview data/assets/render-preview
-.build/release/BalloonBoard --render-bench 20,60,200 data/perf
+swift build -c release && .build/release/BalloonSpace --render-preview data/assets/render-preview
+.build/release/BalloonSpace --render-bench 20,60,200 data/perf
 # App（P3接入版：软体世界 + Metal渲染 + 资产 + 追踪线程）；构建、打包、启动
 ./scripts/run_app.sh
 # Q31实测：只跑窗口追踪线程60 s并把CPU占用写到data/perf/tracking-<mode>-<日期>.csv（event需先在系统设置授权辅助功能）
-./scripts/build_app.sh debug && build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking polling 60
-build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking event 60
+./scripts/build_app.sh debug && build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking polling 60
+build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 # 原型构建与启动（仅Spike A，不代表最终视觉）
 ./scripts/run_app.sh
 ```

@@ -1,6 +1,6 @@
-# BalloonBoard 项目状态
+# BalloonSpace 项目状态
 
-更新日期：2026-09-15（第十八次更新：Metal渲染管线、轮廓细分平滑、资产接入App；第十七次更新是局部刚度修复与力度重标）
+更新日期：2026-09-15（第十九次更新：更名BalloonSpace；第十八次是Metal渲染与资产接入，第十七次是局部刚度修复与力度重标）
 
 ## 当前阶段
 
@@ -23,7 +23,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 9. P1.10：对照报告生成流程写入指引11节；试验B的XCTest恢复60 s全程。
 10. P2核心（2026-09-15）：`BalloonMeshKit`库目标（划分、三帧、面积表、三角化、均值坐标、资产结构与加载），`SoftBalloon`多环与三帧混合形状匹配；6项测试；文档见指引4.1决策39、40与10.3、技术架构第6节v1.1。
 11. P3几何层核心（2026-09-15）：资产类型移入`BalloonCore`（`MeshAsset.swift`），`WorldCommand.registerMesh`与按资产出生，`BalloonMeshBuffers`（指引10.2 v1.0）；`WorldMeshTests`2项。
-12. P3接入与P6核心（2026-09-15）：`Sources/BalloonBoard/`重写为软体世界驱动（`AppDelegate`物理线程与快照交接、`DisplayManager`、`WindowTracker`独立线程含辅助功能事件模式与CPU计量、`LayerManager`三层表面与`CAMetalLayer`加CoreGraphics占位绘制），Spike A的`OverlayCoordinator`移入`__deprecated/`；`--measure-tracking`测量模式；`Info.plist`版本0.4.0、bundle id去掉spike-a、打包脚本加ad hoc签名（改Info.plist后未重签会被系统以签名无效杀掉）；Q34首发策略落地（不进原生全屏Space、锁屏与休眠暂停，指引4.1决策42）。实测：轮询7.7%单核（`data/perf/tracking-polling-2026-09-15.csv`），事件模式未授权时回退轮询8.0%（`tracking-event-2026-09-15.csv`）。
+12. P3接入与P6核心（2026-09-15）：`Sources/BalloonSpace/`重写为软体世界驱动（`AppDelegate`物理线程与快照交接、`DisplayManager`、`WindowTracker`独立线程含辅助功能事件模式与CPU计量、`LayerManager`三层表面与`CAMetalLayer`加CoreGraphics占位绘制），Spike A的`OverlayCoordinator`移入`__deprecated/`；`--measure-tracking`测量模式；`Info.plist`版本0.4.0、bundle id去掉spike-a、打包脚本加ad hoc签名（改Info.plist后未重签会被系统以签名无效杀掉）；Q34首发策略落地（不进原生全屏Space、锁屏与休眠暂停，指引4.1决策42）。实测：轮询7.7%单核（`data/perf/tracking-polling-2026-09-15.csv`），事件模式未授权时回退轮询8.0%（`tracking-event-2026-09-15.csv`）。
 14. P2外围与资产（2026-09-15）：`Sources/balloonc/`（SVG解析、合成气嘴颈、预览PNG、覆盖JSON、报告、`--trace`），`Resources/meshes/`六个资产，`data/assets/preview/`七个形状各四张预览（treble的预览为失败前的划分与形态，供参考），`data/assets/balloonc-report.md`。指引4.1决策43到46。
 15. 环形资产稳定口径与内核修复（2026-09-15）：管状体积映射、每腔自洽的n_std与n_max、扇区极限0.9λ_max、整环簇与直接链路；喉道λ求根小压差误取高分支与区域周长未初始化两处缺陷修复（Python参考同步），56项测试通过，参考对照68项通过且输出逐位不变。指引4.1决策47、48。
 16. 球皮厚度因子（需求方2026-09-15提出）：`Region.thicknessScale`、气嘴自动定厚、资产与覆盖字段；`treble`探索方案写入指引4.1决策49与Q41。
@@ -76,11 +76,17 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 本次产出（2026-09-15，第十八次更新：Metal渲染管线与资产接入App）
 
-1. **Metal渲染管线**（决策81）：`BalloonRenderer`消费`BalloonMeshBuffers`与新增的`BalloonRenderMesh`，着色器内联、运行时编译；逐顶点透明度由λ给出（t = t0/λ²），到边界距离压暗做体积感；连接线用同一管线画。CoreGraphics占位绘制归档到`__deprecated/Sources/BalloonBoard/PlaceholderLayer.swift`。
+1. **Metal渲染管线**（决策81）：`BalloonRenderer`消费`BalloonMeshBuffers`与新增的`BalloonRenderMesh`，着色器内联、运行时编译；逐顶点透明度由λ给出（t = t0/λ²），到边界距离压暗做体积感；连接线用同一管线画。CoreGraphics占位绘制归档到`__deprecated/Sources/BalloonSpace/PlaceholderLayer.swift`。
 2. **轮廓平滑**（决策65、72，资产审核通过的前提）：预平滑2遍拉普拉斯（去掉颈根带末端的折角，插值样条本身穿过折角点、去不掉）加每边Catmull-Rom插3点；拓扑上按三角形收集其全部边界边的插入点再扇形三角化（一个三角形可能有两三条边界边，逐边替换会漏）。新增`RenderMeshTests`3项（拓扑、面积不变、折角削平且不缩小轮廓）。
 3. **GPU耗时**：20 / 60 / 200只中位数0.350 / 0.690 / 1.827 ms（离屏2560×1600，M5），**满足「60 Hz下20只≤3 ms」验收**，见`data/perf/render-gpu-2026-09-15.md`。关键是一帧一个顶点缓冲：早先按气球轮转三个缓冲，一帧超过三只会覆盖未读走的数据（竞态，且把20只的中位数推到4.05 ms）。
 4. **资产接入App**：启动读`Resources/meshes/*.balloonmesh`（打包脚本一并拷进`.app`），`WorldCommand.registerMesh`注册，出生时按注册到的形状轮流；渲染器同时建轮廓细分网格与索引缓冲。
-5. **离屏验证**：`BalloonBoard --render-preview`不开窗口渲染七个形状×三状态为PNG（`data/assets/render-preview/`），`--render-bench`量GPU耗时。没有录屏权限时也能核对上屏效果。
+5. **离屏验证**：`BalloonSpace --render-preview`不开窗口渲染七个形状×三状态为PNG（`data/assets/render-preview/`），`--render-bench`量GPU耗时。没有录屏权限时也能核对上屏效果。
+
+## 本次产出（2026-09-15，第十九次更新：更名BalloonSpace）
+
+1. 应用更名为**BalloonSpace**（决策82）：可执行文件、SwiftPM包与目标、`Sources/BalloonSpace/`、bundle id `dev.kion.balloonspace`、打包与运行脚本、全部设计与状态文档。仓库目录仍是`.../Dev/BalloonBoard`（需求方决定开发完成后再处理）；需求原文与审阅报告作为历史文档不改写。
+2. 辅助功能授权：先交付bundle id与签名都是最终形态的占位`build/BalloonSpace.app`，需求方授权后再用真正的构建覆盖；打包脚本的designated requirement按identifier匹配，重建不会让授权失效。需求方2026-09-15确认已授权并生效。
+3. 状态栏图标问题结案（决策83）：需求方观测到正式构建的状态栏图标正常显示，此前Spike A三轮未解是测试方式所致（跑的是未打包的裸可执行文件），不是代码缺陷。
 
 ## 测试记录
 
@@ -157,7 +163,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 - v0.1：窗口交互、受压退避、恢复、无录屏指示器四项通过；10 Hz采样下快速拖窗误退避；菜单栏图标不显示。
 - v0.2：30 Hz追踪、采样间扫掠碰撞、持续受压0.16 s后退避通过；Dock退出有效；菜单栏仍无图标。
-- v0.3：固定宽度状态栏图标仍不可见；根因未定；按用户决定暂停排查，待按需求构建App后集中处理。
+- v0.3：固定宽度状态栏图标仍不可见；根因未定；按用户决定暂停排查，待按需求构建App后集中处理。**2026-09-15结案**：正式构建（打包成`.app`、ad hoc签名、已授权辅助功能）下状态栏图标正常显示，此前是测试方式所致（跑的是未打包的裸可执行文件），不是代码缺陷（决策83）。
 - 自动验证：`swift test --disable-sandbox` 5项通过；v0.3编译、打包、3秒启动烟雾测试通过。
 
 ## 后续入口

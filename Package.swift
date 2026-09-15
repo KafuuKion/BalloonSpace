@@ -3,10 +3,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "BalloonBoard",
+    name: "BalloonSpace",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "BalloonBoard", targets: ["BalloonBoard"]),
+        .executable(name: "BalloonSpace", targets: ["BalloonSpace"]),
         .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
         .executable(name: "balloonbench", targets: ["balloonbench"]),
         .executable(name: "balloonc", targets: ["balloonc"])
@@ -15,7 +15,7 @@ let package = Package(
         .target(name: "BalloonCore"),
         .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"]),
         .executableTarget(
-            name: "BalloonBoard",
+            name: "BalloonSpace",
             dependencies: ["BalloonCore", "BalloonMeshKit"]
         ),
         .executableTarget(

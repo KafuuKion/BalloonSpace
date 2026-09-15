@@ -1,4 +1,4 @@
-# BalloonBoard 技术架构
+# BalloonSpace 技术架构
 
 - 版本：v1.3（2026-09-14，吸收Q31到Q35平台决策；开发计划与分工已确认，执行指引见`docs/development-guide.md`）
 - 状态：设计稿。物理算法细节见`docs/physics-algorithm-design.md`；平台可行性结论沿用`docs/macos26-feasibility.md`与Spike A实测。本文回答「模块怎么切、数据怎么流、设置怎么落到参数、资产是什么格式、先做什么」。
@@ -22,7 +22,7 @@
 
 ```mermaid
 flowchart LR
-  subgraph App[BalloonBoard.app主进程]
+  subgraph App[BalloonSpace.app主进程]
     UI[主线程：AppKit窗口、菜单、右键菜单、设置SwiftUI、快捷键]
     WT[窗口追踪线程：CG窗口列表轮询 + AX事件 → 障碍物快照]
     PH[物理线程：固定子步时钟 → 世界快照]
@@ -58,13 +58,13 @@ flowchart LR
 
 Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）保留为L4最低档与回归测试基准；软体世界`PhysicsWorld`按开发指引10.1契约实现，退避状态机（`RetreatStateMachine`）与采样间扫掠已迁入。P1实现与本表的对应：Gas → `GasMixture` `GasNetwork` `JetState` `GasRamp`（`Transition.swift`承担设置过渡）；SoftBody → `SoftBalloon` `Region` `NozzleDescriptor`（关键形态混合待P2）；Contacts → `SpatialHash` `ContactSolver`；Attachments → `SoftAnchor` `PointAttachment` `RubberBand` `SharedNozzleNode`；World → `PhysicsWorld` `RetreatStateMachine`（休眠与LOD未做）；Snapshot → `WorldSnapshot`系列（`PersistedWorld`属P5）。
 
-### 3.2 BalloonBoard（AppKit应用）
+### 3.2 BalloonSpace（AppKit应用）
 
 | 模块 | 职责 |
 |---|---|
 | `AppDelegate` / `AppState` | 生命周期、Dock与菜单栏图标开关、登录项、语言 |
 | `DisplayManager` | 枚举显示器、物理尺寸、缩放比、插拔与分辨率变化、五种多显示器模式的允许区域 |
-| `LayerManager` | 每显示器三张透明穿透表面（后方 = 桌面层 + 1、窗口层 = 浮动、前方 = 状态栏 - 1），各持一个`CAMetalLayer`；按快照里每只气球的`layer`在帧边界迁移绘制归属；Space、全屏、Stage Manager下的可见性策略。2026-09-15已实现表面创建、归属切换与CoreGraphics占位绘制（`Sources/BalloonBoard/LayerManager.swift`） |
+| `LayerManager` | 每显示器三张透明穿透表面（后方 = 桌面层 + 1、窗口层 = 浮动、前方 = 状态栏 - 1），各持一个`CAMetalLayer`；按快照里每只气球的`layer`在帧边界迁移绘制归属；Space、全屏、Stage Manager下的可见性策略。2026-09-15已实现表面创建、归属切换与CoreGraphics占位绘制（`Sources/BalloonSpace/LayerManager.swift`） |
 | `WindowTracker` | 独立线程：30 Hz轮询或辅助功能事件触发 + 2 Hz校准（Q31，2026-09-15已实现，事件模式待授权实测）；输出米制`ObstacleSnapshot`（含`layer`、圆角、上一矩形与速度）；障碍物过滤按设置项「窗口障碍物过滤」逐类别判定（Q32，待P5），自身表面始终排除 |
 | `InputRouter` | 命中测试（先AABB，再点在多边形内），左键/右键/拖动/框选分派；不在气球上的事件不捕获 |
 | `ContextMenuController` | 需求4.1.3全部菜单项与二级/三级菜单，启用状态由世界快照决定 |

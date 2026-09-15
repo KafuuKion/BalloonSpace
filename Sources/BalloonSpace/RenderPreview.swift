@@ -6,10 +6,10 @@ import BalloonCore
 
 /// Metal渲染管线的离屏验证（P3外围）：不开窗口，把七个形状在标准、极限、未充气三个状态下画进离屏纹理并写PNG。
 /// 用途：在没有录屏权限的环境里也能核对着色器、轮廓细分与透明度，并给需求方看实际渲染结果。
-/// 用法：`build/BalloonBoard.app/Contents/MacOS/BalloonBoard --render-preview data/assets/render-preview`
+/// 用法：`build/BalloonSpace.app/Contents/MacOS/BalloonSpace --render-preview data/assets/render-preview`
 enum RenderPreview {
     /// GPU耗时基准（P3验收：60 Hz下20只GPU ≤ 3 ms）。离屏渲染N只气球若干帧，取命令缓冲的GPU时间戳。
-    /// 用法：`BalloonBoard --render-bench 20,60,200 [输出目录]`
+    /// 用法：`BalloonSpace --render-bench 20,60,200 [输出目录]`
     static func bench(counts: [Int], seconds: Double, outputDirectory: String) {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备"); return

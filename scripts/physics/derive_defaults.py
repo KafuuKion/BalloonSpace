@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-BalloonBoard 默认数值推导脚本。
+BalloonSpace 默认数值推导脚本。
 
 用途：根据需求文档 4.1.4.3 / 4.1.4.4 中「以12英寸圆形气球为基准」的各项默认值口径，
 把可查证的物理常数和明确标注为推测的材料参数代入，算出应用默认值，并输出到
@@ -289,7 +289,7 @@ def main() -> None:
     (OUT_DIR / "derived-defaults.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
 
     md = []
-    md.append("# BalloonBoard 默认数值推导结果\n")
+    md.append("# BalloonSpace 默认数值推导结果\n")
     md.append("生成脚本：`scripts/physics/derive_defaults.py`。数值随脚本参数变化，本文件由脚本覆盖生成，不要手工编辑。\n")
     md.append("口径：mL 指环境压强与20°C下的气体体积；2D 面积到体积映射 V = c·A^(3/2)；材料参数中标注「推测」的项无可信来源。\n")
     md.append("## 标准 12 英寸气球\n")

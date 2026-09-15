@@ -1,4 +1,4 @@
-# BalloonBoard 项目地图
+# BalloonSpace 项目地图
 
 更新日期：2026-09-15
 
@@ -11,7 +11,7 @@
 
 ## 需求
 
-- `~/Documents/Dev/BalloonBoard/docs/requirements/BalloonBoard-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
+- `~/Documents/Dev/BalloonBoard/docs/requirements/BalloonSpace-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
 - `~/Documents/Dev/BalloonBoard/docs/requirements/source/`：需求原始docx。
 - `~/Documents/Dev/BalloonBoard/docs/requirements/media/`：需求内嵌图（球皮阻力曲线示意）。
 - `~/Documents/Dev/BalloonBoard/docs/requirements-open-questions.md`：口径清单Q1到Q35与C1到C5全部已确认（F节为P6前平台决策，G节为开发分工）；H节Q36、Q37为P1实现中登记的需求空白，按建议默认实现待确认；新问题从Q38起编号。
@@ -38,7 +38,7 @@
 ## 源代码
 
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonCore/`：P1软体内核（2026-09-14）。第一批：`PhysicsConstants` `LatexLaw` `DefaultDerivation` `GeometryExtras` `GasEnvironment` `Region` `SoftBalloon` `ShapeBuilders` `ReferenceExperiments`；第二批：`Obstacles` `RandomSource` `PhysicsSettings` `WorldCommand` `WorldSnapshot` `Transition` `GasNetwork` `Attachments` `ContactSolver` `RetreatStateMachine` `PhysicsWorld`（软体世界，开发指引10.1契约）；P3：`MeshAsset`（`balloonmesh`v1.1类型与`MeshInstantiation`加载）、`BalloonMeshBuffers`（渲染几何层，指引10.2）；Spike A遗留的`Geometry.swift`（`Vector2`、`BoardRect`）与`LegacyPhysicsWorld.swift`（圆形刚体气球、窗口碰撞、退避状态机，L4档与回归基准）。文件职责见`docs/development-guide.md` 4.1表。
-- `~/Documents/Dev/BalloonBoard/Sources/BalloonBoard/`：App（2026-09-15接入软体世界）：`AppDelegate`（物理线程、快照交接、菜单、`--measure-tracking`测量模式）、`DisplayManager`（米与点换算、显示器区域）、`WindowTracker`（追踪线程、轮询与辅助功能事件模式、CPU计量）、`LayerManager`（每显示器三层透明表面、`CAMetalLayer`、CoreGraphics占位绘制）、`main.swift`。Spike A的`OverlayCoordinator`在`__deprecated/Sources/BalloonBoard/`。
+- `~/Documents/Dev/BalloonBoard/Sources/BalloonSpace/`：App（2026-09-15接入软体世界）：`AppDelegate`（物理线程、快照交接、菜单、`--measure-tracking`测量模式）、`DisplayManager`（米与点换算、显示器区域）、`WindowTracker`（追踪线程、轮询与辅助功能事件模式、CPU计量）、`LayerManager`（每显示器三层透明表面、`CAMetalLayer`、CoreGraphics占位绘制）、`main.swift`。Spike A的`OverlayCoordinator`在`__deprecated/Sources/BalloonSpace/`。
 - `~/Documents/Dev/BalloonBoard/Sources/BalloonMeshKit/`：P2资产管线核心库（2026-09-15）：`MeshTypes`（`BalloonMeshAsset`v1.1等）、`Resampler`、`Partitioner`、`KeyframeGenerator`（含`AreaTableBuilder`）、`Triangulator`、`MeshPipeline`与`MeshInstantiation`；测试在`Tests/BalloonMeshKitTests/`（`MeshKitTests`、`WorldMeshTests`）。SVG解析与写文件属模块开发agent的`balloonc`。
 - `~/Documents/Dev/BalloonBoard/Sources/balloonc/`：资产管线命令行（2026-09-15）：`main.swift`（参数、覆盖JSON`OverridesFile`、分阶段流水线、报告、`--trace`）、`SVGOutline`（`XMLParser`解析SVG path与变换、主体/孔/结口装饰识别）、`Preview`（CoreGraphics预览PNG）。用法见指引11节。
 - `~/Documents/Dev/BalloonBoard/Resources/meshes/`：生成的`*.balloonmesh`资产（七个形状：round、heart、bunny、donut、treble、notes、rabbit-cookie）。
@@ -69,7 +69,7 @@
 - `~/Documents/Dev/BalloonBoard/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（在线编译器首轮对照）；`swift-reference-run-2026-09-14-local.json`（P1完成时）与`swift-reference-run-2026-09-15-local.json`（P2、P3改动后复核，逐位相同）及`p1-reference-comparison.md`（本机`swiftc -O`对照，P1.10交付物，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。
 - `~/Documents/Dev/BalloonBoard/scripts/dev/press_main.swift`：局部刚度与交互标定工具（决策79、Q44）。与`amalgamate.py`合并后用`swiftc -O`编译，量力度到内陷、静置稳定性、充放气循环、与关键形态的偏离、挤压回弹；用法见开发指引11节。
 - `~/Documents/Dev/BalloonBoard/data/assets/preview-approved-2026-09-15/`与`meshes-approved-2026-09-15/`：需求方2026-09-15审核通过的预览与资产备份，作为改动模型后的比对基准（当前重生成结果与其逐位相同）。
-- `~/Documents/Dev/BalloonBoard/data/assets/render-preview/`：Metal渲染管线的离屏渲染结果（七个形状×三状态），由`BalloonBoard --render-preview`生成，是实际上屏的样子。
+- `~/Documents/Dev/BalloonBoard/data/assets/render-preview/`：Metal渲染管线的离屏渲染结果（七个形状×三状态），由`BalloonSpace --render-preview`生成，是实际上屏的样子。
 - `~/Documents/Dev/BalloonBoard/data/assets/preview-runtime/`与`runtime-shape-comparison.md`：运行时形态（产品路径`PhysicsWorld`稳定后的轮廓）与资产关键形态的叠加对照，由`balloonc --all --runtime-preview`生成（决策79验收用）。`preview/`下的图是资产管线的关键形态，不受膜约束影响。
 - `~/Documents/Dev/BalloonBoard/data/perf/`：密排试验逐帧csv与汇总（`dense-pack-<N>-<日期>.csv`、`dense-pack-summary-<日期>.md`），由`balloonbench`生成，勿手改；`before-csr-hoist/`为L3墙接触整体化与热循环优化之前的一次留档（200只在其中发散，见指引4.1决策35）；`tracking-<mode>-<日期>.csv`为窗口追踪线程CPU计量（Q31），由App的`--measure-tracking`生成。
 

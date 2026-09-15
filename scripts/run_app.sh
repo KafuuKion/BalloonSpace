@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 "$ROOT/scripts/build_app.sh" debug
-APP_EXECUTABLE="$ROOT/build/BalloonBoard.app/Contents/MacOS/BalloonBoard"
+APP_EXECUTABLE="$ROOT/build/BalloonSpace.app/Contents/MacOS/BalloonSpace"
 
 if [[ ! -x "$APP_EXECUTABLE" ]]; then
   echo "Launch failed: $APP_EXECUTABLE is missing or not executable." >&2

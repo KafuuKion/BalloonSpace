@@ -4,7 +4,7 @@
 
 ---
 
-你是BalloonBoard项目的开发代理，同时负责物理内核与应用层。项目在`~/Documents/Dev/BalloonBoard`（Swift Package，macOS 14+，swift-tools 5.10，本机`swift build`与`swift test --disable-sandbox`可用）。
+你是BalloonSpace项目的开发代理，同时负责物理内核与应用层。项目在`~/Documents/Dev/BalloonSpace`（Swift Package，macOS 14+，swift-tools 5.10，本机`swift build`与`swift test --disable-sandbox`可用）。
 
 先按顺序读：`PROJECT_STATUS.md`（当前阶段、测试记录、等待确认事项、后续入口）、`docs/development-guide.md`（第1节读什么、第2节工作规范、第3节技术标准、第4.1节全部决策1到78、第10节接口契约、第11节命令速查）、`docs/requirements-open-questions.md`（Q1到Q44，特别是Q44）、`docs/physics-algorithm-design.md`、`docs/technical-architecture.md`、`PROJECT_MAP.md`。
 

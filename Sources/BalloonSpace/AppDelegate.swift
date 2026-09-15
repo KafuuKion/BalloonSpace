@@ -134,7 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if !loaded.isEmpty { break }
         }
-        if loaded.isEmpty { NSLog("BalloonBoard: 没找到资产，退回程序化圆形与占位绘制") }
+        if loaded.isEmpty { NSLog("BalloonSpace: 没找到资产，退回程序化圆形与占位绘制") }
         return loaded
     }
 
@@ -164,7 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
             }
         }
-        t.name = "BalloonBoard.Physics"
+        t.name = "BalloonSpace.Physics"
         t.qualityOfService = .userInteractive
         physicsThread = t
         t.start()
@@ -237,7 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func configureMainMenu() {
         let mainMenu = NSMenu()
-        let appMenuItem = NSMenuItem(title: "BalloonBoard", action: nil, keyEquivalent: "")
+        let appMenuItem = NSMenuItem(title: "BalloonSpace", action: nil, keyEquivalent: "")
         let appMenu = NSMenu()
         let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
         metricsItem.isEnabled = false
@@ -250,7 +250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(menuItem("重置气球", #selector(resetBalloons), "r"))
         appMenu.addItem(menuItem("请求辅助功能权限（事件模式追踪）", #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
-        appMenu.addItem(menuItem("退出 BalloonBoard", #selector(quit), "q"))
+        appMenu.addItem(menuItem("退出 BalloonSpace", #selector(quit), "q"))
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
         NSApplication.shared.mainMenu = mainMenu
@@ -265,12 +265,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func configureStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: 26)
         statusItem.isVisible = true
-        if let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonBoard") {
+        if let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") {
             symbol.isTemplate = true
             statusItem.button?.image = symbol
         }
         statusItem.button?.imagePosition = .imageOnly
-        statusItem.button?.toolTip = "BalloonBoard P3接入"
+        statusItem.button?.toolTip = "BalloonSpace P3接入"
         let menu = NSMenu()
         let metricsItem = NSMenuItem(title: "正在读取性能数据…", action: nil, keyEquivalent: "")
         metricsItem.isEnabled = false
@@ -280,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(menuItem("新增气球", #selector(addBalloon), ""))
         menu.addItem(menuItem("全部充气一次", #selector(inflateAll), ""))
         menu.addItem(menuItem("重置气球", #selector(resetBalloons), ""))
-        menu.addItem(menuItem("退出 BalloonBoard", #selector(quit), ""))
+        menu.addItem(menuItem("退出 BalloonSpace", #selector(quit), ""))
         statusItem.menu = menu
     }
 

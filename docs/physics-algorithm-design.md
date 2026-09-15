@@ -1,9 +1,9 @@
-# BalloonBoard 物理模拟算法设计
+# BalloonSpace 物理模拟算法设计
 
 - 版本：v1.4（2026-09-14，P1 Swift复现完成：第6节增加「Swift复现」列，5.2气嘴漏气推力量级按统一喷射公式修正，7.1增加本机实测行；实现层面的取舍见开发指引4.1决策8到38）
 - 前一版本：v1.2同日（第二轮口径确认）；v1.1（吸收独立审阅）；v1.0早稿。改动见附录C、D、E。
 - 状态：P1（`BalloonCore`软体内核）已按本文实现并与Python参考逐位对照通过；P2资产管线与P3渲染尚未开始。数值口径以第3节为准；仍标注「推测」的参数（C1、C2、硬化指数、乳胶密度、气嘴口径）无可信来源，允许近似；λ_std、λ_max、t0已由实测与项目约定给出。
-- 输入：`docs/requirements/BalloonBoard-requirements-v1.md`、`docs/requirements-open-questions.md`（Q1到Q30与C1到C5已全部由需求方确认）、`docs/macos26-feasibility.md`、Spike A实测记录、`docs/reviews/physics-algorithm-review-2026-09-14.md`。
+- 输入：`docs/requirements/BalloonSpace-requirements-v1.md`、`docs/requirements-open-questions.md`（Q1到Q30与C1到C5已全部由需求方确认）、`docs/macos26-feasibility.md`、Spike A实测记录、`docs/reviews/physics-algorithm-review-2026-09-14.md`。
 - 配套：`scripts/physics/derive_defaults.py`（默认值推导）、`scripts/physics/xpbd_ring_experiment.py`（数值试验A到E）、`data/physics/`（数据、来源、图表、结果）。
 - 再次交叉评估时请重点看：5.3与5.4的约束定义是否与脚本一致；第6节每个数字能否在`data/physics/xpbd-experiment-results.json`中找到；第9节的未决项是否有遗漏。
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-BalloonBoard 2D 软体气球算法数值试验（纯 Python，不是产品代码）。
+BalloonSpace 2D 软体气球算法数值试验（纯 Python，不是产品代码）。
 
 目的：在写 Swift 之前，用最小实现验证 docs/physics-algorithm-design.md 中的核心公式在
 60 Hz × 4 子步、每子步 1 次约束投影（XPBD 小步长方案）下是否稳定，并能否复现需求描述的行为。

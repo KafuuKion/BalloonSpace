@@ -66,7 +66,7 @@ final class WindowTracker {
             self.configureMode()
             CFRunLoopRun()
         }
-        t.name = "BalloonBoard.WindowTracker"
+        t.name = "BalloonSpace.WindowTracker"
         t.qualityOfService = .userInteractive
         thread = t
         t.start()
