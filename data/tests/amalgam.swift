@@ -2543,11 +2543,11 @@ public enum MeshInstantiation {
 
     /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
     /// 气嘴默认厚度因子（需求方口径：颈与主体厚度接近，2D近似下取2.5使极限时颈的膨胀比≈主体的1.3倍）：标准λ≈1.02、极限λ≈1.35。覆盖`thicknessByRegion.nozzle`可调。
-    public static let nozzleThicknessDefault = 2.5
+    public static let nozzleThicknessDefault = 1.0
     /// 结口端逐级增厚默认值[结边, 唇边]：颈根与主体一样鼓起，越靠结口越厚越不鼓，形成梨形过渡。覆盖`nozzleTipThickening`可调。
     public static let nozzleTipThickeningDefault: [Double] = [2.0, 4.0]
     /// 气嘴λ相对λ_std的上限倍数（见`Region.lambdaCap`）。
-    public static let nozzleMaxStretchRatio = 1.5
+    public static let nozzleMaxStretchRatio = 2.0
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
@@ -4564,7 +4564,8 @@ public final class Region {
     }
 
     /// 喉道区：给定施加压差，用未充气参考几何均匀缩放求膜拉伸比（上升分支第一个根，超过峰值取高分支）。
-    public func lambda(atPressure dp: Double, law: LatexLaw, tensionScale: Double) -> Double {
+    public func lambda(atPressure dp: Double, law: LatexLaw, tensionScale: Double, applyCap: Bool = true) -> Double {
+        let lambdaCap = applyCap ? self.lambdaCap : .infinity
         if perimeter0 <= 0 || dp <= 0 { return 1.0 }
         if tensionScale <= 0 { return law.lambdaMax * 0.98 }
         let k0 = perimeter0 / deflatedArea
@@ -5550,10 +5551,14 @@ public final class SoftBalloon {
                 }
                 region.targetArea = target
                 if !region.edgeThicknessFactors.isEmpty {
+                    // 加厚边：按dp/f反推（不限幅），再以cap/√f限幅。T(λ)·k0/λ在λ≈1.5到3.5之间几乎平坦（峰谷差约5%），
+                    // 极限气压下整个气嘴都在高分支，若各边共用同一上限则极限时没有锥度；上限随厚度开方递减保证结口端始终比颈根细。
                     let base = region.lambda(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
                     region.tipLambdaScale.removeAll(keepingCapacity: true)
                     for (e, f) in region.edgeThicknessFactors where f > 0 && f != 1 {
-                        let lamF = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale)
+                        let raw = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale, applyCap: false)
+                        let capE = region.lambdaCap.isFinite ? max(region.lambdaCap / f.squareRoot(), 1.0) : .infinity
+                        let lamF = min(raw, capE)
                         region.tipLambdaScale[e] = base > 1.0 ? lamF / base : 1.0
                     }
                 }

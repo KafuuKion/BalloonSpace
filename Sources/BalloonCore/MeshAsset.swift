@@ -303,11 +303,11 @@ public enum MeshInstantiation {
 
     /// 由资产建立软体与气体网络（标准气量，气嘴打结），并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
     /// 气嘴默认厚度因子（需求方口径：颈与主体厚度接近，2D近似下取2.5使极限时颈的膨胀比≈主体的1.3倍）：标准λ≈1.02、极限λ≈1.35。覆盖`thicknessByRegion.nozzle`可调。
-    public static let nozzleThicknessDefault = 2.5
+    public static let nozzleThicknessDefault = 1.0
     /// 结口端逐级增厚默认值[结边, 唇边]：颈根与主体一样鼓起，越靠结口越厚越不鼓，形成梨形过渡。覆盖`nozzleTipThickening`可调。
     public static let nozzleTipThickeningDefault: [Double] = [2.0, 4.0]
     /// 气嘴λ相对λ_std的上限倍数（见`Region.lambdaCap`）。
-    public static let nozzleMaxStretchRatio = 1.5
+    public static let nozzleMaxStretchRatio = 2.0
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,

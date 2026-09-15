@@ -249,7 +249,8 @@ public final class Region {
     }
 
     /// 喉道区：给定施加压差，用未充气参考几何均匀缩放求膜拉伸比（上升分支第一个根，超过峰值取高分支）。
-    public func lambda(atPressure dp: Double, law: LatexLaw, tensionScale: Double) -> Double {
+    public func lambda(atPressure dp: Double, law: LatexLaw, tensionScale: Double, applyCap: Bool = true) -> Double {
+        let lambdaCap = applyCap ? self.lambdaCap : .infinity
         if perimeter0 <= 0 || dp <= 0 { return 1.0 }
         if tensionScale <= 0 { return law.lambdaMax * 0.98 }
         let k0 = perimeter0 / deflatedArea

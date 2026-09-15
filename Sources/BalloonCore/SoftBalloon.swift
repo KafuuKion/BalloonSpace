@@ -643,10 +643,14 @@ public final class SoftBalloon {
                 }
                 region.targetArea = target
                 if !region.edgeThicknessFactors.isEmpty {
+                    // 加厚边：按dp/f反推（不限幅），再以cap/√f限幅。T(λ)·k0/λ在λ≈1.5到3.5之间几乎平坦（峰谷差约5%），
+                    // 极限气压下整个气嘴都在高分支，若各边共用同一上限则极限时没有锥度；上限随厚度开方递减保证结口端始终比颈根细。
                     let base = region.lambda(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
                     region.tipLambdaScale.removeAll(keepingCapacity: true)
                     for (e, f) in region.edgeThicknessFactors where f > 0 && f != 1 {
-                        let lamF = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale)
+                        let raw = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale, applyCap: false)
+                        let capE = region.lambdaCap.isFinite ? max(region.lambdaCap / f.squareRoot(), 1.0) : .infinity
+                        let lamF = min(raw, capE)
                         region.tipLambdaScale[e] = base > 1.0 ? lamF / base : 1.0
                     }
                 }
