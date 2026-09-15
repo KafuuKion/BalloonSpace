@@ -10,6 +10,7 @@ var handMass = -1.0
 var verbose = false
 var bigBoard = false
 var damp = -1.0
+var inflateState = "standard"
 
 func pressRunMakeWorld() -> (PhysicsWorld, BalloonID, DisplayRegion) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: bigBoard ? 20 : 2.4, height: bigBoard ? 20 : 1.6))
@@ -30,6 +31,21 @@ func pressRunMakeWorld() -> (PhysicsWorld, BalloonID, DisplayRegion) {
     world.translate(id: id, by: Vector2(x: bigBoard ? 10 : 1.2, y: bigBoard ? 10 : 0.8) - body.centroid)
     world.setVelocity(of: id, .zero)
     for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    // 充气状态：改变内压，用于「内压越高、同样力度形变越小」的核对
+    if inflateState != "standard" {
+        var commands: [WorldCommand] = [.tieNozzle(id: id)]
+        switch inflateState {
+        case "max": commands.append(.inflate(id: id, mode: .toMax, cursor: nil))
+        case "half", "quarter":
+            let puffs = inflateState == "half" ? 10 : 15
+            for _ in 0..<puffs { commands.append(.inflate(id: id, mode: .deflateOnce, cursor: nil)) }
+        default: break
+        }
+        for _ in 0..<420 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            commands = []
+        }
+    }
     return (world, id, display)
 }
 
@@ -60,7 +76,10 @@ func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .
     var samples = 0
     var worstLambda = 0.0
     for f in 0..<frames {
+        SoftBalloon.debugImplicit = verbose && f == 150
+        if SoftBalloon.debugImplicit { print("  -- 帧\(f) --") }
         _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        SoftBalloon.debugImplicit = false
         commands = []
         let bb = world.body(of: id)!
         worstLambda = max(worstLambda, bb.edgeLambdas().max() ?? 0)
@@ -77,8 +96,9 @@ func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .
     let b = world.body(of: id)!
     let region = b.regions[0]
     let target = max(region.targetArea ?? region.standardArea, region.deflatedArea)
-    return (depthSum / Double(max(samples, 1)), b.centroid.distance(to: cm0), region.area / target,
-            b.momentum.length / b.totalMass, worstLambda)
+    _ = target
+    return (depthSum / Double(max(samples, 1)), b.centroid.distance(to: cm0),
+            region.area / region.standardArea, region.virialPressure, worstLambda)
 }
 
 /// 无外力静置：看弯曲约束本身是否稳定。
@@ -649,6 +669,8 @@ func runPressHarness() {
     if argv.contains("--quasi") { quasiStatic = true }
     if argv.contains("--verbose") { verbose = true }
     if argv.contains("--big") { bigBoard = true }
+    if argv.contains("--implicit") { PhysicsWorld.membraneSolver = .implicit }
+    if let k = argv.firstIndex(of: "--state"), k + 1 < argv.count { inflateState = argv[k + 1] }
     if let k = argv.firstIndex(of: "--damp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { damp = v }
     if argv.contains("--nofade") { noFade = true }
     if argv.contains("--nodamp") { noDamp = true }
@@ -671,7 +693,7 @@ func runPressHarness() {
         }
         return
     }
-    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp"])
+    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp", "--state"])
     var args: [String] = []
     var i = 1
     while i < argv.count {
@@ -681,10 +703,10 @@ func runPressHarness() {
     }
     let forces: [Double] = args.isEmpty ? [0.02, 0.08, 0.2, 1.0, 5.0, 20.0, 50.0] : args.compactMap { Double($0) }
     let pull = CommandLine.arguments.contains("--pull")
-    print("force_N\tindent_mm\tcm漂移_mm\tarea_ratio\t质心速度\tmax_lambda")
+    print("force_N\tindent_mm\tcm漂移_mm\t面积/标准\t内压_Pa\tmax_lambda")
     for f in forces {
         let r = pressMeasure(newtons: f, mode: pull ? .pull : .press)
-        print(String(format: "%.4f\t%.2f\t%.2f\t%.4f\t%.3f\t%.3f",
+        print(String(format: "%.4f\t%.2f\t%.2f\t%.4f\t%.0f\t%.3f",
                      f, r.depth * 1000, r.drift * 1000, r.areaRatio, r.maxSpeed, r.maxLambda))
     }
 }

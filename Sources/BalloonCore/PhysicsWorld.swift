@@ -683,6 +683,7 @@ public final class PhysicsWorld {
     /// `bendingScale`为1时按膜线张力F = 2T·D与拉伸模量2T'·D的物理标定；参考试验与资产管线用`SolverOptions`的默认0（关闭）。
     static var membraneBendingScale: Double = 1.0
     static var maxBendingCorrection: Double = 0.03
+    static var membraneSolver: SolverOptions.MembraneSolver = .iterative
     static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
     static var membraneFullQualityCount: Int = 24
@@ -715,6 +716,7 @@ public final class PhysicsWorld {
         let iterations = count <= PhysicsWorld.membraneFullQualityCount ? PhysicsWorld.membraneIterations
             : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 1) : 1)
         o.membraneIterations = iterations
+        o.membraneSolver = PhysicsWorld.membraneSolver
         o.membraneRelax = PhysicsWorld.membraneRelax
         o.membraneTransport = PhysicsWorld.membraneTransport
         return o

@@ -67,7 +67,10 @@ public struct SolverOptions: Equatable, Sendable {
     /// 膜跨度与弯曲约束单子步每顶点最大修正位移，m。深度重叠或窗口突跳时目标与当前形状可能相差几厘米，
     /// 不限幅会在一个子步内把顶点甩出去。
     public var maxBendingCorrection: Double = 0.03
-    /// 每子步的扫掠次数（一次扫掠 = 由粗到细走一遍全部跨度）。
+    /// 膜约束求解器（决策80）：`.iterative`为多尺度Jacobi扫掠（决策79），`.implicit`为带状Cholesky直接解。
+    public enum MembraneSolver: String, Equatable, Sendable { case iterative, implicit }
+    public var membraneSolver: MembraneSolver = .iterative
+    /// 迭代求解器每子步的扫掠次数（一次扫掠 = 由粗到细走一遍全部跨度）。
     public var membraneIterations: Int = 4
     /// 同一跨度内Jacobi累加后施加的欠松弛系数。
     public var membraneRelax: Double = 0.3

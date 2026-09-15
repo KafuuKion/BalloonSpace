@@ -126,6 +126,7 @@ public final class SoftBalloon {
     var bendingRegionStretch: [Double] = []
     var bendingDelta: [Vector2] = []
     var bendingScale: [Double] = []
+    var membraneDelta: [Vector2] = []
     private var bendingStrideCache: [Int] = []
     var bendingRegionScale: [Double] = []
     /// 环内未拉伸弧长的前缀和与各环总长（弯曲约束按材料长度取参考跨度用），每子步刷新。
@@ -146,6 +147,11 @@ public final class SoftBalloon {
     static var bendingDeadBand = 0.25
     /// 膜约束按充气程度淡出的阈值：目标面积低于标准面积的这个比例时线性淡出到0（决策79）。
     static let slackAreaFraction = 0.6
+    static var debugImplicit = false
+    var debugMaxEdge = 0.0
+    var debugMaxBend = 0.0
+    var debugEdgeAt = -1
+    var debugBendAt = -1
     /// 覆盖自动跨度序列（仅标定工具用；空表示按环长自动取2的幂）。
     static var bendingStrideOverride: [Int] = []
 
@@ -580,10 +586,13 @@ public final class SoftBalloon {
         if options.dragEnabled { applyDragImplicit(dt: dt, env: env, options: options) }
         for i in 0..<vertexCount { positions[i] += velocities[i] * dt }
         updateRegionGeometry()
-        // 膜跨度与弯曲（决策79）：放在接触之前，让接触与腔面积仍是最后的硬约束。
+        // 膜跨度与弯曲（决策79、80）：放在接触之前，让接触与腔面积仍是最后的硬约束。
         // 放在接触之后时，膜会把接触的修正顶回去：0.20 m宽的窗口缝里气球停在0.259 m宽，窗口直接插进球皮3 cm
         // （设计允许的残余穿透只有约8 mm，靠渲染阶段外投影掩盖）。
-        projectMembraneBending(dt: dt, options: options)
+        switch options.membraneSolver {
+        case .iterative: projectMembraneBending(dt: dt, options: options)
+        case .implicit: projectMembraneImplicit(dt: dt, options: options)
+        }
     }
 
     /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配。
@@ -834,7 +843,13 @@ public final class SoftBalloon {
     }
 
     /// 逐边：拉伸均匀化到平衡拉伸比λ_eq + 极限硬上限。
+    /// 隐式膜解（决策80）接管边长之后，这里只保留λ_max硬上限：两者对同一条边给出不同目标（均匀化的目标跟着当前周长走，
+    /// 隐式解的目标是目标形状按面积缩放后的长度），两个都是硬约束时会互相拉锯并逐子步放大（本机实测几子步内边λ到50）。
     func projectEdges(dt: Double, options: SolverOptions) {
+        // 隐式膜解只接管它真正约束的边（喉道区与气嘴不在其内）；其余边仍由均匀化负责，
+        // 否则气嘴与颈根既没有均匀化也没有隐式解，成为整只气球唯一的自由处，形变全部跑过去（实测边残差26 mm）。
+        let implicitOwnsEdges = options.membraneSolver == .implicit && options.membraneBendingScale > 0
+            && bendingLineStretch.count == vertexCount
         let dt2 = dt * dt
         for i in 0..<vertexCount {
             let j = nextVertex[i]
@@ -868,6 +883,8 @@ public final class SoftBalloon {
             let wi = 1.0 / masses[i]
             let wj = 1.0 / masses[j]
             let cap = law.lambdaMax * l0 * 0.999
+            if implicitOwnsEdges && len <= cap
+                && min(bendingLineStretch[i], bendingLineStretch[j]) > 0 { continue }
             let c: Double
             let alpha: Double
             if len > cap {
@@ -996,6 +1013,232 @@ public final class SoftBalloon {
                     bendingDelta[i] = .zero
                 }
             }
+        }
+    }
+
+
+    // MARK: - 膜约束的隐式解（决策80）
+
+    /// 对称带状矩阵的Cholesky分解与回代（下三角带状存储：`ab[k][j] = A[j + k][j]`，k为0到`kd`）。
+    /// 膜子系统的刚度矩阵是带宽5的对称正定带状矩阵（弯曲约束跨i-1到i+1，每个顶点2个自由度），
+    /// 一次分解加一次回代就把所有波长解到位，这正是迭代法做不到的：
+    /// Jacobi扫掠对长波长模态收敛极慢，稳态刚度只有k_eff = (m/dt²)·γ/(1-γ)，γ是每子步的满足度（Q44）。
+    struct BandedCholesky {
+        var kd: Int
+        var n: Int
+        var ab: [Double]
+
+        init(n: Int, kd: Int) {
+            self.n = n
+            self.kd = kd
+            self.ab = [Double](repeating: 0, count: (kd + 1) * n)
+        }
+
+        /// 只写下三角，调用方保证row ≥ col（每个无序对只加一次，否则非对角项会被加两遍、矩阵失去正定性）。
+        @inline(__always) mutating func addLower(_ row: Int, _ col: Int, _ value: Double) {
+            let k = row - col
+            if k > kd || k < 0 { return }
+            ab[k * n + col] += value
+        }
+
+        /// 就地Cholesky（LAPACK dpbtf2下三角右看变体）。返回false表示不正定（数值退化）。
+        mutating func factorize() -> Bool {
+            for j in 0..<n {
+                var ajj = ab[j]
+                if ajj <= 1e-300 { return false }
+                ajj = ajj.squareRoot()
+                ab[j] = ajj
+                let kn = Swift.min(kd, n - j - 1)
+                if kn <= 0 { continue }
+                let inv = 1.0 / ajj
+                for i in 1...kn { ab[i * n + j] *= inv }
+                for i in 1...kn {
+                    let lij = ab[i * n + j]
+                    if lij == 0 { continue }
+                    for k in i...kn {
+                        ab[(k - i) * n + j + i] -= ab[k * n + j] * lij
+                    }
+                }
+            }
+            return true
+        }
+
+        func solve(_ b: inout [Double]) {
+            for j in 0..<n {
+                var v = b[j]
+                let lo = Swift.max(0, j - kd)
+                for i in lo..<j { v -= ab[(j - i) * n + i] * b[i] }
+                b[j] = v / ab[j]
+            }
+            for j in stride(from: n - 1, through: 0, by: -1) {
+                var v = b[j]
+                let hi = Swift.min(n - 1, j + kd)
+                if hi > j {
+                    for i in (j + 1)...hi { v -= ab[(i - j) * n + j] * b[i] }
+                }
+                b[j] = v / ab[j]
+            }
+        }
+    }
+
+    /// 膜跨度与弯曲约束的隐式解（决策80）：每个环切在膜刚度最低的顶点处（通常是气嘴，那里本来就不参与约束），
+    /// 组装(M/dt² + Σk∇C∇Cᵀ)δ = -Σk C∇C并直接求解。约束、目标、死区、喉道排除、放空淡出都与迭代版同一套口径。
+    /// 每个约束的梯度之和为零，且刚度矩阵的零空间含整体平移，因此解满足Σm·δ = 0，动量守恒。
+    func projectMembraneImplicit(dt: Double, options: SolverOptions) {
+        guard options.membraneBendingScale > 0, options.tensionScale > 0, dt > 0 else { return }
+        prepareBending(options: options)
+        let invDt2 = 1.0 / (dt * dt)
+        let cap = options.maxBendingCorrection
+        if membraneDelta.count != vertexCount { membraneDelta = [Vector2](repeating: .zero, count: vertexCount) }
+        for i in 0..<vertexCount { membraneDelta[i] = .zero }
+
+        for (li, range) in loopRanges.enumerated() {
+            let m = range.count
+            if m < 4 { continue }
+            // 切口：取膜线张力最小的顶点（气嘴或喉道处为0），跨切口的约束整体略去
+            var cut = 0
+            var worst = Double.infinity
+            for k in 0..<m {
+                let v = range.start + k
+                let f = bendingLineForce[v] + bendingLineStretch[v]
+                if f < worst { worst = f; cut = k }
+            }
+            // 链上的顺序：cut之后的顶点为链首
+            var chain = [Int](repeating: 0, count: m)
+            for k in 0..<m { chain[k] = range.start + (cut + 1 + k) % m }
+            var indexInChain = [Int: Int](minimumCapacity: m)
+            for (k, v) in chain.enumerated() { indexInChain[v] = k }
+            _ = li
+
+            let n = 2 * m
+            var A = BandedCholesky(n: n, kd: 5)
+            var rhs = [Double](repeating: 0, count: n)
+            for k in 0..<m {
+                let v = chain[k]
+                let mass = masses[v] * invDt2
+                A.addLower(2 * k, 2 * k, mass)
+                A.addLower(2 * k + 1, 2 * k + 1, mass)
+            }
+
+            /// 把一个约束加进矩阵：`entries`为(链上下标, 梯度向量)。
+            @inline(__always)
+            func addConstraint(_ stiffness: Double, _ violation: Double, _ entries: [(Int, Vector2)]) {
+                if stiffness <= 0 || violation == 0 { return }
+                var flat: [(Int, Double)] = []
+                flat.reserveCapacity(entries.count * 2)
+                for (k, g) in entries {
+                    flat.append((2 * k, g.x))
+                    flat.append((2 * k + 1, g.y))
+                }
+                for (a, va) in flat {
+                    rhs[a] -= stiffness * violation * va
+                    for (b, vb) in flat where b <= a {
+                        A.addLower(a, b, stiffness * va * vb)
+                    }
+                }
+            }
+
+            for k in 0..<m {
+                let i = chain[k]
+                let sigma = bendingScale[i]
+                let reliability = bendingSpanWeight(i, stride: 1)
+                // 1) 边长（只抗拉）：链上相邻才加，跨切口自然略去
+                if k + 1 < m {
+                    let j = chain[k + 1]
+                    if nextVertex[i] == j {
+                        let stretch = bendingLineStretch[i]
+                        let l0 = restEdgeLengths[i]
+                        let d = positions[j] - positions[i]
+                        let len = d.length
+                        let gl = bendingGoal[j].distance(to: bendingGoal[i])
+                        if stretch > 0, len > 1e-9, l0 > 1e-9, gl > 1e-9 {
+                            let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
+                            // 双向（抗拉也抗压）：只抗拉时材料可以从旁边流进凹坑（旁边的边自由缩短），
+                            // 凹陷几乎不花代价（实测20 N压出63 mm）。起皱由接近放空时的整体淡出负责，
+                            // 充气状态下球皮处处受拉，压缩本来就不该发生。
+                            let c = deadBand(len - gl * sigma, band)
+                            let e = d * (1.0 / len)
+                            addConstraint(stretch / l0, c, [(k, e * -1), (k + 1, e)])
+                        }
+                    }
+                }
+                // 2) 矢高（弯曲）：需要链上的前后邻点
+                if k >= 1 && k + 1 < m {
+                    let p = chain[k - 1], q = chain[k + 1]
+                    guard prevVertex[i] == p, nextVertex[i] == q else { continue }
+                    let f = bendingLineForce[i]
+                    if f <= 0 { continue }
+                    let l1 = positions[i].distance(to: positions[p])
+                    let l2 = positions[q].distance(to: positions[i])
+                    let chord = positions[q] - positions[p]
+                    let lc = chord.length
+                    if l1 < 1e-9 || l2 < 1e-9 || lc < 1e-9 { continue }
+                    let gChord = bendingGoal[q] - bendingGoal[p]
+                    let gl = gChord.length
+                    if gl < 1e-9 { continue }
+                    let t = chord * (1.0 / lc)
+                    let nrm = Vector2(x: t.y, y: -t.x)
+                    let gt = gChord * (1.0 / gl)
+                    let gn = Vector2(x: gt.y, y: -gt.x)
+                    let gm = (bendingGoal[p] + bendingGoal[q]) * 0.5
+                    let mid = (positions[p] + positions[q]) * 0.5
+                    let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
+                    let c = deadBand((positions[i] - mid).dot(nrm) - (bendingGoal[i] - gm).dot(gn) * sigma, band)
+                    let k_bend = f * (1.0 / l1 + 1.0 / l2)
+                    addConstraint(k_bend, c, [(k, nrm), (k - 1, nrm * -0.5), (k + 1, nrm * -0.5)])
+                }
+            }
+
+            if !A.factorize() { continue }
+            A.solve(&rhs)
+            for k in 0..<m {
+                var d = Vector2(x: rhs[2 * k], y: rhs[2 * k + 1])
+                if !d.x.isFinite || !d.y.isFinite { d = .zero }
+                membraneDelta[chain[k]] = d
+            }
+        }
+
+        // 逐顶点限幅：整体等比缩放会让单个失控顶点把整块修正throttle掉（实测按压刚度因此softer 40倍）。
+        // 限幅破坏的动量由紧接着的刚体分量清零补回。
+        if cap.isFinite {
+            for i in 0..<vertexCount {
+                let mag = membraneDelta[i].length
+                if mag > cap { membraneDelta[i] *= cap / mag }
+            }
+        }
+        // 刚体分量清零：刚度矩阵的零空间正是整体平移与转动，那里只有惯性项m/dt²撑着（比约束刚度小三个量级），
+        // 残差里任何净力矩都会被放大成一次整体转动（本机实测按压时边λ到51、面积变负）。
+        // 形变才是这个子系统该解的东西，刚体运动由外力与接触负责。
+        var mTotal = 0.0
+        var com = Vector2.zero
+        for i in 0..<vertexCount { mTotal += masses[i]; com += positions[i] * masses[i] }
+        if mTotal > 1e-12 {
+            com *= 1.0 / mTotal
+            var linear = Vector2.zero
+            for i in 0..<vertexCount { linear += membraneDelta[i] * masses[i] }
+            linear *= 1.0 / mTotal
+            var torque = 0.0
+            var inertia = 0.0
+            for i in 0..<vertexCount {
+                let r = positions[i] - com
+                let d = membraneDelta[i] - linear
+                torque += masses[i] * (r.x * d.y - r.y * d.x)
+                inertia += masses[i] * r.lengthSquared
+            }
+            let omega = inertia > 1e-12 ? torque / inertia : 0
+            for i in 0..<vertexCount {
+                let r = positions[i] - com
+                membraneDelta[i] -= linear + Vector2(x: -r.y, y: r.x) * omega
+            }
+        }
+        let transport = options.membraneTransport
+        // 欠松弛：一步走满牛顿步在瞬态会过冲成折叠（凹坑边缘交错成锯齿、边长到目标的1.6倍并卡住，本机实测）。
+        // 定点x* = F/k与松弛系数无关，只影响收敛速度，因此不损失刚度。
+        let relax = Swift.max(Swift.min(options.membraneRelax * 2.0, 1.0), 0.05)
+        for i in 0..<vertexCount where membraneDelta[i] != .zero {
+            let d = membraneDelta[i] * relax
+            positions[i] += d
+            if transport > 0 { previousPositions[i] += d * transport }
         }
     }
 
