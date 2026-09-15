@@ -113,6 +113,8 @@ public struct NozzleIndices: Equatable, Codable, Sendable {
     public var axis: Vector2
     /// 结口端逐级增厚倍数[结边, 唇边]（相对气嘴区厚度；nil用`MeshInstantiation.nozzleTipThickeningDefault`）。
     public var tipThickening: [Double]?
+    /// 气嘴λ上限相对λ_std的倍数（nil用`MeshInstantiation.nozzleMaxStretchRatio`）。
+    public var maxStretchRatio: Double?
 
     public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
         self.regionName = regionName
@@ -256,7 +258,9 @@ public enum MeshInstantiation {
             let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
             if ch.kind == .ringSector { region.volumeModel = .tube; region.maxLambdaFraction = 0.9 }
             if let t = ch.thicknessScale { region.thicknessScale = t }
-            region.derivesLambdaStdFromThickness = ch.lambdaStdExplicit != true
+            // 只对团块腔按压力一致推导λ_std（决策60）：环形扇区是同一根管子的任意切片，各自推导出略不同的λ_std后
+            // 极限轮廓在扇区边界出现台阶（donut极限预览复现），扇区共用标定值或覆盖值。
+            region.derivesLambdaStdFromThickness = ch.kind == .blob && ch.lambdaStdExplicit != true
             regions.append(region)
         }
         var nozzleDescriptor: NozzleDescriptor? = nil
@@ -266,6 +270,7 @@ public enum MeshInstantiation {
             if th.isNozzle {
                 region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
                 region.derivesLambdaStdFromThickness = true
+                region.lambdaCapRatio = nozzle.maxStretchRatio ?? MeshInstantiation.nozzleMaxStretchRatio
                 // 结口端逐级增厚：角点→结边取1，结→唇边取tip[0]，唇边取tip[1]（边以起点顶点编号标识，气嘴顶点沿环连续）
                 let v = th.vertexIDs
                 let tip = nozzle.tipThickening ?? MeshInstantiation.nozzleTipThickeningDefault

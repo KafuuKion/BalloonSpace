@@ -1197,7 +1197,7 @@ public final class GasNetwork {
                 let membrane = balloon.regionPerimeter(noz)
                 let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
                 if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
-                noz.lambdaCap = noz.lambdaStd * MeshInstantiation.nozzleMaxStretchRatio
+                if let ratio = noz.lambdaCapRatio, ratio > 1 { noz.lambdaCap = noz.lambdaStd * ratio }
             }
         }
         let regions = balloon.regions
@@ -2353,6 +2353,8 @@ public struct NozzleIndices: Equatable, Codable, Sendable {
     public var axis: Vector2
     /// 结口端逐级增厚倍数[结边, 唇边]（相对气嘴区厚度；nil用`MeshInstantiation.nozzleTipThickeningDefault`）。
     public var tipThickening: [Double]?
+    /// 气嘴λ上限相对λ_std的倍数（nil用`MeshInstantiation.nozzleMaxStretchRatio`）。
+    public var maxStretchRatio: Double?
 
     public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
         self.regionName = regionName
@@ -2496,7 +2498,9 @@ public enum MeshInstantiation {
             let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
             if ch.kind == .ringSector { region.volumeModel = .tube; region.maxLambdaFraction = 0.9 }
             if let t = ch.thicknessScale { region.thicknessScale = t }
-            region.derivesLambdaStdFromThickness = ch.lambdaStdExplicit != true
+            // 只对团块腔按压力一致推导λ_std（决策60）：环形扇区是同一根管子的任意切片，各自推导出略不同的λ_std后
+            // 极限轮廓在扇区边界出现台阶（donut极限预览复现），扇区共用标定值或覆盖值。
+            region.derivesLambdaStdFromThickness = ch.kind == .blob && ch.lambdaStdExplicit != true
             regions.append(region)
         }
         var nozzleDescriptor: NozzleDescriptor? = nil
@@ -2506,6 +2510,7 @@ public enum MeshInstantiation {
             if th.isNozzle {
                 region.thicknessScale = th.thicknessScale ?? MeshInstantiation.nozzleThicknessDefault
                 region.derivesLambdaStdFromThickness = true
+                region.lambdaCapRatio = nozzle.maxStretchRatio ?? MeshInstantiation.nozzleMaxStretchRatio
                 // 结口端逐级增厚：角点→结边取1，结→唇边取tip[0]，唇边取tip[1]（边以起点顶点编号标识，气嘴顶点沿环连续）
                 let v = th.vertexIDs
                 let tip = nozzle.tipThickening ?? MeshInstantiation.nozzleTipThickeningDefault
@@ -3136,6 +3141,7 @@ public final class PhysicsWorld {
             nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
             nozzle.thicknessScale = MeshInstantiation.nozzleThicknessDefault
             nozzle.derivesLambdaStdFromThickness = true
+            nozzle.lambdaCapRatio = MeshInstantiation.nozzleMaxStretchRatio
             let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
@@ -4353,6 +4359,8 @@ public final class Region {
     /// 极限气压高于峰值时按物理会跳到高分支（真实气球颈部「鼓出第二个泡」），随结口装饰尺寸不同时有时无（heart出现、round没有），
     /// 视觉上不可接受，按需求方口径「气嘴膨胀比例与主体接近」直接限幅。
     public var lambdaCap: Double = .infinity
+    /// 气嘴λ上限相对λ_std的倍数（`GasNetwork`构造时据此设`lambdaCap`；nil表示不设上限）。
+    public var lambdaCapRatio: Double?
     /// 每子步由`projectGasArea`刷新：加厚边的目标λ相对区域目标λ的比例。
     var tipLambdaScale: [Int: Double] = [:]
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。

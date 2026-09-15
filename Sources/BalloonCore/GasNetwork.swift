@@ -232,7 +232,7 @@ public final class GasNetwork {
                 let membrane = balloon.regionPerimeter(noz)
                 let lam = noz.lambdaAtStandardPressure(pStd, membraneLengthStd: membrane, law: law)
                 if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
-                noz.lambdaCap = noz.lambdaStd * MeshInstantiation.nozzleMaxStretchRatio
+                if let ratio = noz.lambdaCapRatio, ratio > 1 { noz.lambdaCap = noz.lambdaStd * ratio }
             }
         }
         let regions = balloon.regions

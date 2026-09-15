@@ -263,6 +263,7 @@ public final class PhysicsWorld {
             nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
             nozzle.thicknessScale = MeshInstantiation.nozzleThicknessDefault
             nozzle.derivesLambdaStdFromThickness = true
+            nozzle.lambdaCapRatio = MeshInstantiation.nozzleMaxStretchRatio
             let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)

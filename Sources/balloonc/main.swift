@@ -20,6 +20,8 @@ struct OverridesFile: Codable {
     var thicknessByRegion: [String: Double]?
     /// 气嘴结口端逐级增厚倍数[结边, 唇边]（默认[2, 4]）。
     var nozzleTipThickening: [Double]?
+    /// 气嘴λ上限相对λ_std的倍数（默认2.0）。
+    var nozzleMaxStretchRatio: Double?
     /// 覆盖米每像素（默认按总面积等于12英寸圆）。
     var metersPerPixel: Double?
     /// 合成颈的根宽与长度（米）；默认根宽 = 结口装饰宽，长 = 装饰高×1.5。
@@ -128,6 +130,7 @@ for shape in options.shapes {
         // 分步执行：划分与三帧先出预览（即使面积表不单调也能审阅），面积表通过才写资产
         var plan = try Partitioner.partition(input, overrides: overrides, options: partOpts)
         if let tip = ov?.nozzleTipThickening { plan.nozzle.tipThickening = tip }
+        if let ratio = ov?.nozzleMaxStretchRatio { plan.nozzle.maxStretchRatio = ratio }
         if let th = ov?.thicknessByRegion {
             for i in plan.chambers.indices { plan.chambers[i].thicknessScale = th[plan.chambers[i].name] }
             for i in plan.throats.indices { plan.throats[i].thicknessScale = th[plan.throats[i].name] }

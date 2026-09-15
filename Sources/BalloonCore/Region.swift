@@ -38,6 +38,8 @@ public final class Region {
     /// 极限气压高于峰值时按物理会跳到高分支（真实气球颈部「鼓出第二个泡」），随结口装饰尺寸不同时有时无（heart出现、round没有），
     /// 视觉上不可接受，按需求方口径「气嘴膨胀比例与主体接近」直接限幅。
     public var lambdaCap: Double = .infinity
+    /// 气嘴λ上限相对λ_std的倍数（`GasNetwork`构造时据此设`lambdaCap`；nil表示不设上限）。
+    public var lambdaCapRatio: Double?
     /// 每子步由`projectGasArea`刷新：加厚边的目标λ相对区域目标λ的比例。
     var tipLambdaScale: [Int: Double] = [:]
     /// 组成该区域多边形的外环顶点序列（腔：一段连续顶点，闭合弦自动连成；喉道区：两段膜边加两条弦）。
