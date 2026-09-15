@@ -73,6 +73,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case setColor(id: BalloonID, color: BalloonColor)
     /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
     case applySettings(PhysicsSettings)
+    /// 登记某形状的`balloonmesh`资产；之后`addBalloon`该形状用资产几何（未登记的形状退回程序化圆形）。
+    case registerMesh(BalloonMeshAsset)
     case pause
     case resume
     case selectionChanged(ids: [BalloonID])

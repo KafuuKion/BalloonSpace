@@ -292,7 +292,7 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 ### 10.2 渲染几何层交付物（P3核心模块agent部分）
 
-- `BalloonMeshBuffers`：给定`BalloonSnapshot`与其`balloonmesh`资产，输出每帧顶点缓冲（位置、UV、λ、到边界距离、区域s_key）与固定索引缓冲；内部顶点由均值坐标生成；窗口外投影与λ截断在此完成。模块开发agent的着色器只消费这些缓冲。
+- `BalloonMeshBuffers`：给定`BalloonSnapshot`与其`balloonmesh`资产，输出每帧顶点缓冲（位置、UV、λ、到边界距离、区域s_key）与固定索引缓冲；内部顶点由均值坐标生成；窗口外投影与λ截断在此完成。模块开发agent的着色器只消费这些缓冲。**v1.0（2026-09-15，`Sources/BalloonCore/BalloonMeshBuffers.swift`）**：`BalloonMeshBuffers.indexBuffer(for: asset) -> [UInt32]`（每资产一次）；`BalloonMeshBuffers.build(snapshot:asset:windows:indices:) -> BalloonMeshBuffers`，其`vertices: [Vertex]`每项含`position: SIMD2<Float>`（米，世界坐标）、`uv: SIMD2<Float>`、`lambda: Float`（≤λ_max）、`boundaryDistance: Float`（边界0、最深1）、`regionShape: Float`（s_key）；边界顶点在前（与快照同序）、内部顶点在后（与资产`interior.interiorPoints`同序）；`indices`为逆时针三角形；`balloonID`与`layer`透传。窗口外投影只对快照`contactNormals`中带`windowID`且仍在该窗口内的顶点沿接触法向推到窗口SDF零等值线外1e-4 m。相机（米到像素、显示器原点）与颜色属渲染管线外围。
 - 每显示器每层一个`CAMetalLayer`的创建与归属切换属核心模块agent；模块开发agent负责管线状态、材质与颜色、装饰、光照。
 
 ### 10.3 `balloonc`契约（P2）
@@ -317,6 +317,7 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 - `BalloonSnapshot`：契约字段全部实现（`vertices: [SIMD2<Float>]` `lambdaPerVertex` `regionShape` `nozzle: NozzleSnapshot` `contactNormals: [ContactNormalSnapshot]` `isSelected` `isGrabbed` `pressureDeltaPa`），新增`isPinned` `isAutoInflating` `totalMoles` `dominantSpecies` `centroid`供菜单启用状态与命中测试使用。
 - 类型名：`BalloonID = Int`；`BalloonShape`（与`balloon-assets/manifest.json`一致，`rabbitCookie`的rawValue为`rabbit-cookie`）；`BalloonColor`（`key`与sRGB分量）；`BalloonLayer`（`.behind` `.normal` `.front`）；`InflateMode`（`.once` `.toStandard` `.toMax` `.deflateOnce` `.toEmpty`）。
 - 不变量已由测试覆盖：无AppKit/Metal/CoreGraphics依赖（`BalloonCore`只import Foundation）；随机全部来自`RandomSource`；同一命令与障碍物序列产生逐位相同快照（`WorldTests.testDeterministicTrajectories`）。
+- **v1.1（2026-09-15，P3几何层）**：新增`WorldCommand.registerMesh(BalloonMeshAsset)`，登记后`addBalloon`该形状用资产几何（未登记退回程序化圆形，`BalloonSnapshot.vertices`的顶点数随资产变化，渲染须以资产的`vertexCount`为准）；`BalloonMeshAsset`及其子类型移入`BalloonCore`（`Sources/BalloonCore/MeshAsset.swift`），`BalloonMeshKit`只保留算法。
 
 ### 10.5 变更流程
 

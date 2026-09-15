@@ -6,7 +6,7 @@
 
 2026-09-14到15 核心模块agent（Claude Code模式）完成P1本机验证与P1.3到P1.10。
 
-P1完成，P2核心（`BalloonMeshKit`）完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。`Sources/BalloonMeshKit/`已含资产管线核心（重采样、划分、三帧形态、面积表、三角化与均值坐标、`balloonmesh`v1.1结构与加载），6项测试通过（含加载后60 s悬停）；总计54项测试通过。App目标仍是Spike A原型（用`LegacyPhysicsWorld`），接入软体世界属P3。下一步：P3几何层核心（`BalloonMeshBuffers`、资产接入世界）、P6窗口追踪事件模式；模块开发agent可按指引第9节领取P2外围（`balloonc`）、P4、P5（见「后续入口」）。
+P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMeshBuffers`、资产接入世界）完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。`Sources/BalloonMeshKit/`已含资产管线核心（重采样、划分、三帧形态、面积表、三角化与均值坐标、`balloonmesh`v1.1结构与加载），6项测试通过（含加载后60 s悬停）；`WorldCommand.registerMesh`让世界按资产出生，`BalloonMeshBuffers`输出每帧顶点缓冲（内部顶点均值坐标、λ截断、窗口外投影）；总计56项测试通过。App目标仍是Spike A原型（用`LegacyPhysicsWorld`），接入软体世界与每显示器每层`CAMetalLayer`归属属P3剩余。下一步：App接入（`DisplayManager`米制换算、`LayerManager`、软体世界驱动）、P6窗口追踪事件模式；模块开发agent可按指引第9节领取P2外围（`balloonc`）、P4、P5（见「后续入口」）。
 
 ## 本次产出（2026-09-14，核心模块agent，Claude Code模式）
 
@@ -20,7 +20,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成。`Sources/BalloonCore/`已含�
 8. P1.9：`balloonbench`可执行目标（release构建，20/60/200只密排60 s，逐帧csv与汇总Markdown写`data/perf/`）；结论见下节。
 9. P1.10：对照报告生成流程写入指引11节；试验B的XCTest恢复60 s全程。
 10. P2核心（2026-09-15）：`BalloonMeshKit`库目标（划分、三帧、面积表、三角化、均值坐标、资产结构与加载），`SoftBalloon`多环与三帧混合形状匹配；6项测试；文档见指引4.1决策39、40与10.3、技术架构第6节v1.1。
-11. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
+11. P3几何层核心（2026-09-15）：资产类型移入`BalloonCore`（`MeshAsset.swift`），`WorldCommand.registerMesh`与按资产出生，`BalloonMeshBuffers`（指引10.2 v1.0）；`WorldMeshTests`2项。
+12. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
 
 ## 密排试验与耗时（P1.9实测）
 
@@ -37,6 +38,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成。`Sources/BalloonCore/`已含�
 ## 测试记录
 
 - 2026-09-14 20:21 `swift test --disable-sandbox`：12项通过（首次本机运行，含参考对照）。
+- 2026-09-15 09:08 `swift test --disable-sandbox`：56项通过，17.8 s（新增`WorldMeshTests`2项）。
 - 2026-09-15 09:01 `swift test --disable-sandbox`：54项通过，17.1 s（新增`MeshKitTests`6项）。
 - 2026-09-15 08:33 `swift test --disable-sandbox`：48项通过，12.6 s（`LegacyPhysicsWorldTests`5、`ReferenceExperimentTests`7、`ShapeBuilderTests`2、`GasNetworkTests`11、`ContactTests`4、`HydrostaticsTests`3、`AttachmentTests`5、`WorldTests`11）。
 - 2026-09-14 `scripts/dev/compare_reference.py`：67项通过（`data/tests/p1-reference-comparison.md`），试验A到E与Python参考逐位一致。

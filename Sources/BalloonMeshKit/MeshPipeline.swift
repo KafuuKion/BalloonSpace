@@ -25,23 +25,10 @@ public enum MeshPipeline {
     }
 }
 
-/// 把资产实例化为P1软体（`BalloonBody`加载，指引P2验收）。
-public enum MeshInstantiation {
-    public static func plan(from asset: BalloonMeshAsset) -> RegionPlan {
+/// 资产的划分视图（外围审阅与预览用）。
+public extension MeshInstantiation {
+    static func plan(from asset: BalloonMeshAsset) -> RegionPlan {
         RegionPlan(positions: asset.keyframes.standard, loops: asset.loops, chambers: asset.chambers, throats: asset.throats,
                    nozzle: asset.nozzle, skeletonFeet: [], localWidths: [], warnings: [])
-    }
-
-    /// 由资产建立软体与气体网络，并装上三帧关键形态与面积表供形状匹配按s_key混合（设计5.5）。
-    public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated) -> (SoftBalloon, GasNetwork) {
-        let p = plan(from: asset)
-        let (balloon, gas) = KeyframeGenerator.makeBalloon(plan: p, law: law)
-        var tables: [[Double]] = []
-        for r in balloon.regions {
-            tables.append(asset.areaTables.first { $0.regionName == r.name }?.values ?? [])
-        }
-        balloon.keyframeSet = KeyframeSet(deflated: asset.keyframes.deflated, standard: asset.keyframes.standard,
-                                          max: asset.keyframes.max, areaTables: tables)
-        return (balloon, gas)
     }
 }

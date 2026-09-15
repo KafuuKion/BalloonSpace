@@ -81,6 +81,8 @@ public final class PhysicsWorld {
     private var lastStepDuration = 0.0
     /// 待出生队列（形状、颜色）。
     private var spawnQueue: [(BalloonShape, BalloonColor)] = []
+    /// 已登记的资产（按形状）。
+    private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
 
     public init(settings: PhysicsSettings, rng: RandomSource) {
         self.settings = settings
@@ -189,6 +191,8 @@ public final class PhysicsWorld {
             instance(id)?.color = color
         case let .applySettings(newSettings):
             updateSettings(newSettings)
+        case let .registerMesh(asset):
+            if let shape = BalloonShape(rawValue: asset.shape) { meshes[shape] = asset }
         case .pause:
             isPaused = true
         case .resume:
@@ -229,25 +233,39 @@ public final class PhysicsWorld {
     // MARK: - 出生
 
     private func spawn(shape: BalloonShape, color: BalloonColor) {
-        let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
-                                                     radius: PhysicsWorld.roundStandardRadius)
-        let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
-        let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
-        let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
-                          lambdaStd: BalloonCalibration.lambdaStd)
-        let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
-                            lambdaStd: PhysicsWorld.nozzleLambdaStd)
-        // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
-        // 主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（过充时可达4.6）的目标相差数倍，
-        // 对同一批顶点取平均会形成持续拉锯并在共享角点上抖动；两者只经两个角点与膜边耦合）
-        body.clusterIDs = geometry.bodyIDs
-        nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
-        nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
-        let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
-                                          lipA: geometry.lipA, lipB: geometry.lipB)
-        let soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
-        let gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
+        let soft: SoftBalloon
+        let gas: GasNetwork
+        if let asset = meshes[shape] {
+            // 资产几何：区域、簇、气嘴与三帧形态由`MeshInstantiation`建立
+            (soft, gas) = MeshInstantiation.makeBalloon(asset: asset, law: law, conductanceScale: settings.gasFlowConductanceScale,
+                                                        initialSpecies: nextGas.isLiquid ? .air : nextGas)
+            for r in soft.regions where r.isThroat {
+                r.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
+                if let nz = soft.nozzle, soft.regions[nz.regionIndex] === r {
+                    r.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
+                }
+            }
+        } else {
+            let geometry = ShapeBuilders.roundWithNozzle(bodyVertexCount: PhysicsWorld.roundBodyVertexCount,
+                                                         radius: PhysicsWorld.roundStandardRadius)
+            let aBody = PolygonMath.signedArea(of: geometry.points, indices: geometry.bodyIDs)
+            let aNozzle = PolygonMath.signedArea(of: geometry.points, indices: geometry.nozzleIDs)
+            let body = Region(name: "body", kind: .chamber, vertexIDs: geometry.bodyIDs, standardArea: aBody,
+                              lambdaStd: BalloonCalibration.lambdaStd)
+            let nozzle = Region(name: "nozzle", kind: .throat, vertexIDs: geometry.nozzleIDs, standardArea: aNozzle,
+                                lambdaStd: PhysicsWorld.nozzleLambdaStd)
+            // 主腔簇不含气嘴顶点（设计5.5「腔簇 = 腔 + 相邻喉道区」针对连接两个腔的喉道；气嘴是末端，
+            // 主腔按√(A_eq/A_rest)≈1.3缩放的气嘴目标与气嘴区自身按压差缩放（过充时可达4.6）的目标相差数倍，
+            // 对同一批顶点取平均会形成持续拉锯并在共享角点上抖动；两者只经两个角点与膜边耦合）
+            body.clusterIDs = geometry.bodyIDs
+            nozzle.shapeMatchingStiffnessScale = PhysicsWorld.nozzleShapeStiffnessScale
+            nozzle.targetGrowthLimitPerSubstep = PhysicsWorld.throatTargetGrowthLimit
+            let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
+                                              lipA: geometry.lipA, lipB: geometry.lipB)
+            soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
+            gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
                              initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)
+        }
         let env = currentEnvironment
         let opts = currentOptions()
         soft.rescaleToGas(env: env, options: opts)
@@ -261,7 +279,6 @@ public final class PhysicsWorld {
             quiet.gravityEnabled = false
             quiet.buoyancyEnabled = false
             soft.substep(dt: PhysicsWorld.substepDuration, env: env, options: quiet)
-            soft.projectKnot(dt: PhysicsWorld.substepDuration)
         }
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
@@ -972,6 +989,7 @@ public final class PhysicsWorld {
     // MARK: - 测试与诊断入口（internal）
 
     var balloonCount: Int { balloons.count }
+    var registeredMeshShapes: [BalloonShape] { meshes.keys.sorted { $0.rawValue < $1.rawValue } }
     func body(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
     func gasNetwork(of id: BalloonID) -> GasNetwork? { instance(id)?.gas }
     func layer(of id: BalloonID) -> BalloonLayer? { instance(id)?.layer }

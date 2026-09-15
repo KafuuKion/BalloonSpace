@@ -18,37 +18,9 @@ public enum KeyframeGenerator {
         public init() {}
     }
 
-    /// 由划分建立`Region`列表（标准面积按标准形态多边形计算，A_defl = A_std/λ_std²）。
+    /// 由划分建立`Region`列表（委托`MeshInstantiation.makeRegions`）。
     public static func makeRegions(plan: RegionPlan, positions: [Vector2]? = nil) -> (regions: [Region], nozzle: NozzleDescriptor?) {
-        let pts = positions ?? plan.positions
-        var regions: [Region] = []
-        for ch in plan.chambers {
-            let a = PolygonMath.signedArea(of: pts, indices: ch.vertexIDs)
-            regions.append(Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd))
-        }
-        var nozzleDescriptor: NozzleDescriptor? = nil
-        for th in plan.throats {
-            let a = PolygonMath.signedArea(of: pts, indices: th.vertexIDs)
-            let region = Region(name: th.name, kind: .throat, vertexIDs: th.vertexIDs, standardArea: a, lambdaStd: th.lambdaStd)
-            regions.append(region)
-            if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
-                nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
-                                                    knotA: plan.nozzle.knot[0], knotB: plan.nozzle.knot[1],
-                                                    lipA: plan.nozzle.lips[0], lipB: plan.nozzle.lips[1])
-            }
-        }
-        // 簇：腔 + 相邻喉道区（气嘴除外，指引4.1决策38）
-        for ch in plan.chambers {
-            guard let ci = regions.firstIndex(where: { $0.name == ch.name }) else { continue }
-            var cluster = ch.vertexIDs
-            for tn in ch.adjacentThroats where tn != "nozzle" {
-                if let th = plan.throats.first(where: { $0.name == tn }) {
-                    cluster = ShapeBuilders.mergedCluster(cluster, th.vertexIDs)
-                }
-            }
-            regions[ci].clusterIDs = cluster
-        }
-        return (regions, nozzleDescriptor)
+        MeshInstantiation.makeRegions(chambers: plan.chambers, throats: plan.throats, nozzle: plan.nozzle, positions: positions ?? plan.positions)
     }
 
     /// 由划分建立软体与气体网络（标准气量，气嘴打结）。

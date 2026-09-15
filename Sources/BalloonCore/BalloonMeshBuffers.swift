@@ -1,0 +1,87 @@
+import Foundation
+
+/// 渲染几何层（开发指引10.2）：由`BalloonSnapshot`与其`balloonmesh`资产生成每帧顶点缓冲与固定索引缓冲。
+/// 内部顶点由均值坐标从当前边界顶点生成；逐顶点λ做喉道插值（快照已含）与λ_max截断；有窗口接触法向的边界顶点做
+/// 窗口矩形外投影（开发指引3.2第12条）。模块开发agent的Metal着色器只消费这里的缓冲。
+public struct BalloonMeshBuffers: Equatable, Sendable {
+    /// 每顶点数据（边界顶点在前，内部顶点在后，与资产`interior.triangles`的编号一致）。
+    public struct Vertex: Equatable, Sendable {
+        /// 世界坐标，米。
+        public var position: SIMD2<Float>
+        public var uv: SIMD2<Float>
+        /// 拉伸比（已截断到λ_max）。
+        public var lambda: Float
+        /// 到边界的归一化距离（边界0）。
+        public var boundaryDistance: Float
+        /// 所属区域的s_key（内部顶点取权重最大的边界顶点所属区域）。
+        public var regionShape: Float
+    }
+
+    public var vertices: [Vertex]
+    /// 固定三角索引（每3个一组，逆时针）。
+    public var indices: [UInt32]
+    public var balloonID: BalloonID
+    public var layer: BalloonLayer
+
+    /// 固定索引缓冲，一个资产只需建一次。
+    public static func indexBuffer(for asset: BalloonMeshAsset) -> [UInt32] {
+        var out: [UInt32] = []
+        out.reserveCapacity(asset.interior.triangles.count * 3)
+        for t in asset.interior.triangles { for k in t { out.append(UInt32(k)) } }
+        return out
+    }
+
+    /// 每帧顶点缓冲。`windows`用于对接触顶点做矩形外投影；`indices`可传入缓存的索引缓冲。
+    public static func build(snapshot b: BalloonSnapshot, asset: BalloonMeshAsset, windows: [WindowObstacle],
+                             indices: [UInt32]? = nil) -> BalloonMeshBuffers {
+        let n = asset.vertexCount
+        precondition(b.vertices.count == n, "snapshot vertex count must match the asset")
+        var boundary = b.vertices
+        // 窗口矩形外投影：把仍在窗口内的接触顶点沿接触法向推到边界之外
+        if !windows.isEmpty {
+            var windowByID: [Int: WindowObstacle] = [:]
+            for w in windows { windowByID[w.id] = w }
+            for c in b.contactNormals {
+                guard let wid = c.windowID, let w = windowByID[wid], c.vertex < n else { continue }
+                let p = Vector2(x: Double(boundary[c.vertex].x), y: Double(boundary[c.vertex].y))
+                let (d, _) = w.sdf.evaluate(p)
+                if d < 0 {
+                    let nrm = Vector2(x: Double(c.normal.x), y: Double(c.normal.y))
+                    let q = p + nrm * (-d + 1e-4)
+                    boundary[c.vertex] = SIMD2(Float(q.x), Float(q.y))
+                }
+            }
+        }
+        let lambdaMax = Float(asset.lambdaMax)
+        var regionOfVertex = [Int](repeating: 0, count: n)
+        for (ri, ch) in asset.chambers.enumerated() { for v in ch.vertexIDs { regionOfVertex[v] = ri } }
+        for (ti, th) in asset.throats.enumerated() { for v in th.vertexIDs { regionOfVertex[v] = asset.chambers.count + ti } }
+        var verts: [Vertex] = []
+        verts.reserveCapacity(n + asset.interior.interiorPoints.count)
+        for i in 0..<n {
+            let ri = regionOfVertex[i]
+            let s = ri < b.regionShape.count ? b.regionShape[ri] : 0
+            verts.append(Vertex(position: boundary[i], uv: SIMD2(Float(asset.interior.uv[i].x), Float(asset.interior.uv[i].y)),
+                                lambda: min(b.lambdaPerVertex[i], lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[i]),
+                                regionShape: s))
+        }
+        for (k, w) in asset.interior.meanValueWeights.enumerated() {
+            var p = SIMD2<Float>(0, 0)
+            var lam: Float = 0
+            var bestW = -Double.infinity
+            var bestRegion = 0
+            for (idx, wt) in zip(w.indices, w.weights) {
+                let f = Float(wt)
+                p += boundary[idx] * f
+                lam += min(b.lambdaPerVertex[idx], lambdaMax) * f
+                if wt > bestW { bestW = wt; bestRegion = regionOfVertex[idx] }
+            }
+            let gi = n + k
+            let s = bestRegion < b.regionShape.count ? b.regionShape[bestRegion] : 0
+            verts.append(Vertex(position: p, uv: SIMD2(Float(asset.interior.uv[gi].x), Float(asset.interior.uv[gi].y)),
+                                lambda: min(max(lam, 1), lambdaMax), boundaryDistance: Float(asset.interior.boundaryDistance[gi]),
+                                regionShape: s))
+        }
+        return BalloonMeshBuffers(vertices: verts, indices: indices ?? indexBuffer(for: asset), balloonID: b.id, layer: b.layer)
+    }
+}
