@@ -7794,6 +7794,18 @@ public struct ConnectionSnapshot: Equatable, Sendable {
     public var endpointB: SIMD2<Float>
     /// 当前是否施力（窗口不在追踪列表时保留连接但不施力，Q10）。
     public var isActive: Bool
+
+    /// 逐字段构造（IF-2）：单元测试要能造可控的连接快照。
+    public init(kind: Kind, balloonA: BalloonID, balloonB: BalloonID?, windowID: Int?,
+                endpointA: SIMD2<Float>, endpointB: SIMD2<Float>, isActive: Bool) {
+        self.kind = kind
+        self.balloonA = balloonA
+        self.balloonB = balloonB
+        self.windowID = windowID
+        self.endpointA = endpointA
+        self.endpointB = endpointB
+        self.isActive = isActive
+    }
 }
 
 /// 「永远在一起」共享气嘴粒子快照。
@@ -7814,6 +7826,20 @@ public struct WorldSnapshot: Equatable, Sendable {
     public var effectiveTimeScale: Double
     /// 本tick物理耗时，秒（性能监视用，不影响确定性）。
     public var stepDuration: Double
+    /// 逐字段构造（IF-2）：世界自己构造快照不需要它，界面与菜单的单元测试要能造可控输入。
+    public init(tick: Int, simTime: Double, balloons: [BalloonSnapshot], connections: [ConnectionSnapshot],
+                sharedNozzleNodes: [SharedNozzleNodeSnapshot], isPaused: Bool,
+                effectiveTimeScale: Double, stepDuration: Double) {
+        self.tick = tick
+        self.simTime = simTime
+        self.balloons = balloons
+        self.connections = connections
+        self.sharedNozzleNodes = sharedNozzleNodes
+        self.isPaused = isPaused
+        self.effectiveTimeScale = effectiveTimeScale
+        self.stepDuration = stepDuration
+    }
+
 }
 
 // ===== scripts/dev/harness_main.swift =====

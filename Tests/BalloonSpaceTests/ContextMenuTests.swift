@@ -1,0 +1,117 @@
+import XCTest
+import AppKit
+import BalloonCore
+@testable import BalloonSpace
+
+/// 右键菜单逐项核对需求4.1.3（名称、顺序、启用状态与二级菜单）。
+final class ContextMenuTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        Localization.current = .zh
+    }
+
+    private func snapshot(autoInflating: Bool = false, tied: Bool = true, paused: Bool = false,
+                          selected: Int = 1, connected: Bool = false) -> WorldSnapshot {
+        var balloons: [BalloonSnapshot] = []
+        for k in 0..<max(selected, 1) {
+            let p = SIMD2<Float>(Float(k) * 0.3, 0)
+            balloons.append(BalloonSnapshot(
+                id: k + 1, shape: .round, color: .ice, layer: .normal,
+                vertices: [p, p + SIMD2(0.1, 0), p + SIMD2(0, 0.1)], loopSizes: [3],
+                lambdaPerVertex: [1, 1, 1], regionShape: [0],
+                nozzle: NozzleSnapshot(base: p, axis: SIMD2(0, -1), isTied: tied, lipWidth: 0.01),
+                contactNormals: [], isSelected: selected > 1, isGrabbed: false, isPinned: false,
+                isAutoInflating: autoInflating, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
+                dominantSpecies: .air, centroid: p))
+        }
+        var connections: [ConnectionSnapshot] = []
+        if connected {
+            connections.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: 1, balloonB: 2,
+                                                  windowID: nil, endpointA: .zero, endpointB: .zero,
+                                                  isActive: true))
+        }
+        return WorldSnapshot(tick: 0, simTime: 0, balloons: balloons, connections: connections,
+                             sharedNozzleNodes: [], isPaused: paused, effectiveTimeScale: 1, stepDuration: 0)
+    }
+
+    private func controller(_ snap: WorldSnapshot) -> ContextMenuController {
+        let c = ContextMenuController()
+        c.snapshot = { snap }
+        c.shapes = { [.round, .heart] }
+        c.colors = { ColorPreset.defaults.map { $0.balloonColor } }
+        c.maxBalloonCount = { 20 }
+        return c
+    }
+
+    /// 需求4.1.3的全部条目，顺序一致。
+    func testMenuItemsMatchRequirement() {
+        let menu = controller(snapshot()).build(for: 1)
+        let titles = menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
+        XCTAssertEqual(titles, [
+            "贴住", "连接", "你们永远在一起吧", "解除连接", "—",
+            "充气", "完全充气", "标准充气", "放气", "完全放气", "—",
+            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "—",
+            "新增气球", "移除气球", "—", "暂停"
+        ])
+    }
+
+    /// 没有点在气球上时，只有与整体有关的项可用。
+    func testItemsDisabledWithoutBalloon() {
+        let menu = controller(snapshot()).build(for: nil)
+        func item(_ title: String) -> NSMenuItem? { menu.items.first { $0.title == title } }
+        XCTAssertEqual(item("贴住")?.isEnabled, false)
+        XCTAssertEqual(item("充气")?.isEnabled, false)
+        XCTAssertEqual(item("移除气球")?.isEnabled, false)
+        XCTAssertEqual(item("暂停")?.isEnabled, true, "暂停与选中无关")
+        XCTAssertEqual(item("更换充气气体")?.isEnabled, true, "改的是下次充气的气体，与选中无关")
+    }
+
+    /// 自动充气开启时改名，并禁用「完全放气」（需求原文）。
+    func testAutoInflateRenamesAndDisablesFullDeflate() {
+        let menu = controller(snapshot(autoInflating: true)).build(for: 1)
+        XCTAssertTrue(menu.items.contains { $0.title == "禁用自动充气" })
+        XCTAssertEqual(menu.items.first { $0.title == "完全放气" }?.isEnabled, false)
+    }
+
+    /// 气嘴打结与解开互换名称。
+    func testNozzleItemFlips() {
+        XCTAssertTrue(controller(snapshot(tied: true)).build(for: 1).items.contains { $0.title == "解开气嘴" })
+        XCTAssertTrue(controller(snapshot(tied: false)).build(for: 1).items.contains { $0.title == "气嘴打结" })
+    }
+
+    /// 暂停状态下改名为「解除暂停」。
+    func testPauseItemFlips() {
+        XCTAssertTrue(controller(snapshot(paused: true)).build(for: 1).items.contains { $0.title == "解除暂停" })
+    }
+
+    /// 「你们永远在一起吧」只在多选时可用；「解除连接」只在有连接时可用。
+    func testMultiSelectAndConnectionGating() {
+        let single = controller(snapshot(selected: 1)).build(for: 1)
+        XCTAssertEqual(single.items.first { $0.title == "你们永远在一起吧" }?.isEnabled, false)
+        XCTAssertEqual(single.items.first { $0.title == "解除连接" }?.isEnabled, false)
+        let multi = controller(snapshot(selected: 3, connected: true)).build(for: 1)
+        XCTAssertEqual(multi.items.first { $0.title == "你们永远在一起吧" }?.isEnabled, true)
+        XCTAssertEqual(multi.items.first { $0.title == "解除连接" }?.isEnabled, true)
+    }
+
+    /// 二级菜单：气体五项、颜色为配置里的全部加自定颜色、新增气球为数量加颜色加形状。
+    func testSubmenus() {
+        let menu = controller(snapshot()).build(for: 1)
+        let gas = menu.items.first { $0.title == "更换气体" }?.submenu
+        XCTAssertEqual(gas?.items.count, GasSpecies.selectable.count)
+        let colors = menu.items.first { $0.title == "更换颜色" }?.submenu
+        XCTAssertEqual(colors?.items.count, ColorPreset.defaults.count + 2, "预设 + 分隔线 + 自定颜色")
+        XCTAssertEqual(colors?.items.last?.title, "自定颜色…")
+        let add = menu.items.first { $0.title == "新增气球" }?.submenu
+        let addTitles = add?.items.map { $0.isSeparatorItem ? "—" : $0.title } ?? []
+        XCTAssertEqual(addTitles, ["数量", "颜色", "—", "随机气球", "圆形", "心形"])
+        XCTAssertNotNil(add?.items.first?.view, "「数量」这一行是输入框加滑块的自定义视图（需求4.1.3）")
+        let countRow = add?.items.first?.view
+        XCTAssertTrue(countRow?.subviews.contains { $0 is NSSlider } ?? false, "需求要求数量滑块")
+        XCTAssertTrue(countRow?.subviews.contains { $0 is NSTextField } ?? false, "需求要求数量输入框")
+        // 颜色多选：点了不关菜单
+        let colorSub = add?.items.first { $0.title == "颜色" }?.submenu
+        XCTAssertEqual(colorSub?.items.count, ColorPreset.defaults.count)
+        XCTAssertEqual(colorSub?.items.first?.state, .off)
+    }
+}

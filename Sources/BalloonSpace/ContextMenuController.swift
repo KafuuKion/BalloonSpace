@@ -174,25 +174,29 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         let sub = NSMenu()
         sub.autoenablesItems = false
 
+        // 需求4.1.3：第一行是「数量」输入框与数量滑块，范围1到设置里的最大气球数量
         let countItem = NSMenuItem(title: L("数量"), action: nil, keyEquivalent: "")
-        let stepper = NSStepper(frame: NSRect(x: 150, y: 2, width: 20, height: 24))
-        let field = NSTextField(frame: NSRect(x: 60, y: 2, width: 84, height: 22))
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 220, height: 28))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 30))
         let label = NSTextField(labelWithString: L("数量"))
-        label.frame = NSRect(x: 12, y: 4, width: 44, height: 18)
+        label.frame = NSRect(x: 14, y: 6, width: 44, height: 18)
+        let field = NSTextField(frame: NSRect(x: 60, y: 4, width: 52, height: 22))
+        let slider = NSSlider(frame: NSRect(x: 120, y: 4, width: 126, height: 22))
+        field.alignment = .right
         field.integerValue = addCount
         field.target = self
         field.action = #selector(countFieldChanged(_:))
-        stepper.minValue = 1
-        stepper.maxValue = Double(max(maxBalloonCount(), 1))
-        stepper.integerValue = addCount
-        stepper.target = self
-        stepper.action = #selector(countStepperChanged(_:))
-        stepper.tag = 1
+        slider.minValue = 1
+        slider.maxValue = Double(max(maxBalloonCount(), 1))
+        slider.integerValue = addCount
+        slider.numberOfTickMarks = 0
+        slider.allowsTickMarkValuesOnly = false
+        slider.target = self
+        slider.action = #selector(countSliderChanged(_:))
+        slider.tag = 1
         field.tag = 2
         container.addSubview(label)
         container.addSubview(field)
-        container.addSubview(stepper)
+        container.addSubview(slider)
         countItem.view = container
         sub.addItem(countItem)
 
@@ -221,12 +225,13 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     }
 
     @objc private func countFieldChanged(_ sender: NSTextField) {
-        addCount = max(1, min(sender.integerValue, max(maxBalloonCount(), 1)))
+        // 输入校验与设置界面同一口径：全角转半角，非法输入还原为已设定值（需求4.1.4）
+        if let v = SettingsInput.integer(sender.stringValue, in: 1...max(maxBalloonCount(), 1)) { addCount = v }
         sender.integerValue = addCount
-        if let stepper = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSStepper { stepper.integerValue = addCount }
+        if let slider = sender.superview?.subviews.first(where: { $0.tag == 1 }) as? NSSlider { slider.integerValue = addCount }
     }
 
-    @objc private func countStepperChanged(_ sender: NSStepper) {
+    @objc private func countSliderChanged(_ sender: NSSlider) {
         addCount = max(1, sender.integerValue)
         if let field = sender.superview?.subviews.first(where: { $0.tag == 2 }) as? NSTextField { field.integerValue = addCount }
     }
