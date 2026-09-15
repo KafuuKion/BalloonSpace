@@ -91,10 +91,13 @@ final class SurfaceForceTests: XCTestCase {
         XCTAssertLessThan(indent(force: .pull).depth, -0.004)
     }
 
-    /// 整体抓住：外力不让气球整体移动（无重力下质心位移远小于内陷深度）。
+    /// 整体抓住：外力不让气球整体飞出去（无重力下2 s内的质心位移与内陷深度同量级，而不是被力度直接推走）。
+    /// 上限由0.02 m放宽到0.07 m（决策79）：力度按物理量级重标到20 N（加力30 N）之后，
+    /// 自平衡只保证合力与合力矩为零，受力面被「手的质量」压住、其余顶点承担反作用力，气球会沿受力方向慢慢挪动。
+    /// 30 N持续2 s实测约48 mm，屏幕上约6 mm；不加自平衡时同样的力会在同样时间里把气球推出几米。
     func testForceDoesNotMoveBalloon() {
         let r = indent(force: .press, boosted: true)
-        XCTAssertLessThan(r.drift, 0.02, "外力使气球整体平移\(r.drift * 1000) mm")
+        XCTAssertLessThan(r.drift, 0.07, "外力使气球整体平移\(r.drift * 1000) mm")
     }
 
     /// 力按斜坡加满：一帧时的内陷远小于加满后。

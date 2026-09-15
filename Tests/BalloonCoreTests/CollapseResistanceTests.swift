@@ -93,6 +93,42 @@ final class CollapseResistanceTests: XCTestCase {
         }
     }
 
+    /// 挤压后回弹（需求方2026-09-15）：拖着A把角落里的B挤扁，松手后两只气球内的气体把彼此推开。
+    /// 判据：挤压期间两只都明显形变；松手后相对分离速度与两心距都明显增大，并且形状恢复。
+    func testSqueezeThenReleasePushesApart() {
+        let world = makeWorld { $0.gravity = 0 }
+        let b = spawn(world, at: Vector2(x: 0.22, y: 0.22))
+        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        let a = spawn(world, at: Vector2(x: 0.62, y: 0.42))
+        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: []) }
+        let squeezeDir = Vector2(x: -1, y: -1).normalized(or: Vector2(x: -1, y: 0))
+        func width(_ id: BalloonID) -> Double { world.body(of: id)!.projectedWidth(along: squeezeDir) }
+        func centre(_ id: BalloonID) -> Vector2 { world.body(of: id)!.centroid }
+        let grabPoint = centre(a)
+        let target = Vector2(x: 0.32, y: 0.30)
+        var commands: [WorldCommand] = [.dragBegin(id: a, worldPoint: grabPoint)]
+        for f in 0..<150 {
+            let t = min(Double(f + 1) / 60.0, 1.0)
+            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+                                  commands: commands + [.dragMove(worldPoint: grabPoint + (target - grabPoint) * t)])
+            commands = []
+            assertHealthy(world, snap, minAreaRatio: 0.6, "挤压第\(f)帧")
+        }
+        let squeezedGap = centre(a).distance(to: centre(b))
+        // 松手：气体把两只推开
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [.dragEnd])
+        var peakSeparation = 0.0
+        for f in 0..<120 {
+            let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: [])
+            assertHealthy(world, snap, minAreaRatio: 0.6, "回弹第\(f)帧")
+            let va = world.body(of: a)!.centerVelocity, vb = world.body(of: b)!.centerVelocity
+            peakSeparation = max(peakSeparation, (va - vb).length)
+        }
+        let releasedGap = centre(a).distance(to: centre(b))
+        XCTAssertGreaterThan(peakSeparation, 0.25, "松手后两只气球的相对分离速度只有\(peakSeparation) m/s")
+        XCTAssertGreaterThan(releasedGap, squeezedGap + 0.1, "松手后两只气球没有明显推开")
+    }
+
     func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

@@ -102,6 +102,10 @@ public final class SoftBalloon {
     public let regionOfVertex: [Int]
     /// 逐顶点外力累加器（N），每子步清零。
     public var externalForces: [Vector2]
+    /// 逐顶点附加惯性质量（kg，决策79）：只进惯性，不受重力与浮力，与附加质量同一口径。
+    /// 按压与拉扯时代表「手的有效质量」：外力直接打在只有两克的受力面上时，物理量级的力一个子步就能把它推出十几厘米，
+    /// 现实中按下去的是手，不是球皮本身。空数组表示没有附加质量（参考试验与资产管线逐位不变）。
+    public var extraVertexMass: [Double] = []
     /// 气嘴（程序化圆形与资产形状都有；纯试验几何可为nil）。
     public var nozzle: NozzleDescriptor?
     /// 气嘴是否打结。
@@ -114,6 +118,36 @@ public final class SoftBalloon {
     /// 每个顶点所属的环编号与各环的起止（起点、顶点数）。
     public let loopOfVertex: [Int]
     public let loopRanges: [(start: Int, count: Int)]
+    /// 弯曲约束的每子步缓冲（逐顶点目标形状、逐顶点膜线张力、逐区域膜线张力），避免每子步分配。
+    var bendingGoal: [Vector2] = []
+    var bendingLineForce: [Double] = []
+    var bendingLineStretch: [Double] = []
+    var bendingRegionForce: [Double] = []
+    var bendingRegionStretch: [Double] = []
+    var bendingDelta: [Vector2] = []
+    var bendingScale: [Double] = []
+    private var bendingStrideCache: [Int] = []
+    var bendingRegionScale: [Double] = []
+    /// 环内未拉伸弧长的前缀和与各环总长（弯曲约束按材料长度取参考跨度用），每子步刷新。
+    var restArcPrefix: [Double] = []
+    var loopRestLength: [Double] = []
+    /// 逐顶点到最近喉道区顶点的环距离（决策79）：弯曲约束在交界附近按跨度淡出。
+    /// 关键形态在气嘴与喉道交界处与平衡形态有毫米级差异（颈根带折角本来就交渲染阶段平滑，决策72），
+    /// 而弯曲约束在这个刚度下几乎是硬约束，毫米级的常驻残差会与面积约束长期对拉（本机实测静置气球抖到11 m/s）。
+    public private(set) var bendingThroatDistance: [Int] = []
+    /// 交界淡出的顶点数。
+    static let bendingFadeVertices = 4
+    /// 膜跨度与弯曲约束的每子步扫掠次数与Jacobi欠松弛系数（决策79；标定期间可由工具改写）。
+    static var bendingIterations = 2
+    static var bendingRelax = 0.3
+    /// 弯曲修正中当作搬运（不进入速度回算）的比例，0到1。
+    static var bendingTransport = 0.5
+    /// 交界死区（相对目标跨度长度的比例）。
+    static var bendingDeadBand = 0.25
+    /// 膜约束按充气程度淡出的阈值：目标面积低于标准面积的这个比例时线性淡出到0（决策79）。
+    static let slackAreaFraction = 0.6
+    /// 覆盖自动跨度序列（仅标定工具用；空表示按环长自动取2的幂）。
+    static var bendingStrideOverride: [Int] = []
 
     /// - Parameter loops: 各环的顶点数，按顶点数组顺序排列；nil表示单环。外环逆时针，孔环顺时针（都使膜的外法向指向气球外部）。
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
@@ -206,6 +240,63 @@ public final class SoftBalloon {
             restAreas.append(a)
         }
         self.restAreas = restAreas
+
+        // 弯曲约束权重：逐顶点到最近喉道区顶点的环距离（沿环BFS，上限64）。跨度s的约束要求整段跨度都可靠，
+        // 权重取clamp((d - s)/fade, 0, 1)：气嘴与喉道的关键形态与平衡形态有毫米级差异，跨过它的约束会把两侧的膜边拉到λ 7以上（本机实测）。
+        let maxDist = 64
+        var dist = [Int](repeating: maxDist, count: n)
+        var frontier: [Int] = []
+        for i in 0..<n where regionOfVertex[i] >= 0 && regions[regionOfVertex[i]].isThroat {
+            dist[i] = 0
+            frontier.append(i)
+        }
+        var step = 0
+        while !frontier.isEmpty && step < maxDist {
+            step += 1
+            var nextFrontier: [Int] = []
+            for v in frontier {
+                for u in [next[v], prev[v]] where dist[u] > step {
+                    dist[u] = step
+                    nextFrontier.append(u)
+                }
+            }
+            frontier = nextFrontier
+        }
+        self.bendingThroatDistance = dist
+    }
+
+    /// 死区：|c| ≤ band时为0，超出部分线性。
+    @inline(__always)
+    func deadBand(_ c: Double, _ band: Double) -> Double {
+        if band <= 0 { return c }
+        if c > band { return c - band }
+        if c < -band { return c + band }
+        return 0
+    }
+
+    /// 跨度序列：由粗到细的2的幂，上限为最短环顶点数的四分之一（决策79）。
+    /// 单一跨度时长波长模态收敛极慢（凹陷宽度越大越软），多尺度等价于一次多重网格的粗网格修正。
+    var bendingStrides: [Int] {
+        if !SoftBalloon.bendingStrideOverride.isEmpty { return SoftBalloon.bendingStrideOverride }
+        if !bendingStrideCache.isEmpty { return bendingStrideCache }
+        let minLoop = loopRanges.map(\.count).min() ?? vertexCount
+        var out: [Int] = []
+        var s = 1
+        while s * 4 <= minLoop {
+            out.append(s)
+            s *= 2
+        }
+        if out.isEmpty { out = [1] }
+        bendingStrideCache = out.reversed()
+        return bendingStrideCache
+    }
+
+    /// 跨度s在顶点i处的可靠权重（交界淡出）。
+    @inline(__always)
+    func bendingSpanWeight(_ i: Int, stride: Int) -> Double {
+        let fade = Double(SoftBalloon.bendingFadeVertices)
+        let d = Double(bendingThroatDistance[i] - stride)
+        return min(max(d / fade, 0.0), 1.0)
     }
 
     // MARK: - 几何与质量
@@ -292,6 +383,9 @@ public final class SoftBalloon {
     /// 在接触中会承担绝大部分修正而被甩飞；结口在现实中也是厚实的橡胶团。无气嘴的试验几何不受影响。
     public func updateMasses(env: GasEnvironment, options: SolverOptions) {
         masses = latexMassPerVertex
+        if !extraVertexMass.isEmpty {
+            for i in 0..<vertexCount { masses[i] += extraVertexMass[i] }
+        }
         for (ri, region) in regions.enumerated() {
             let gasMass = region.gasMass + region.liquidMass
             let addedMass = options.addedMassCoefficient * env.density * region.volume()
@@ -486,9 +580,14 @@ public final class SoftBalloon {
         if options.dragEnabled { applyDragImplicit(dt: dt, env: env, options: options) }
         for i in 0..<vertexCount { positions[i] += velocities[i] * dt }
         updateRegionGeometry()
+        // 膜跨度与弯曲（决策79）：放在接触之前，让接触与腔面积仍是最后的硬约束。
+        // 放在接触之后时，膜会把接触的修正顶回去：0.20 m宽的窗口缝里气球停在0.259 m宽，窗口直接插进球皮3 cm
+        // （设计允许的残余穿透只有约8 mm，靠渲染阶段外投影掩盖）。
+        projectMembraneBending(dt: dt, options: options)
     }
 
     /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配。
+    /// 膜跨度与弯曲（决策79）在`beginSubstep`末尾、接触之前投影，保持既有的优先级：面积 > 接触 > 膜。
     public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
         projectGasArea(dt: dt, env: env, options: options)
         projectEdges(dt: dt, options: options)
@@ -787,6 +886,208 @@ public final class SoftBalloon {
             let g = d * (1.0 / len)
             positions[i] -= g * (wi * dl)
             positions[j] += g * (wj * dl)
+        }
+    }
+
+    /// 膜张力弯曲约束（决策79，Q44）：抵抗局部曲率偏离目标形状的曲率，刚度按膜线张力F = 2T(λ_eq)·D标定。
+    ///
+    /// 为什么需要：逐边均匀化的目标λ跟着当前周长走（λ_eq = ℓ_now√(A_eq/A_now)/ℓ0），因此「弧长在环上重新分配」
+    /// 与「整环周长一起变长」都不花代价，局部凹陷只剩形状匹配那点力（按压2 cm只需0.08 N，相差两个量级）。
+    /// 真实球皮抵抗凹陷的主项是张力乘曲率：把顶点从两邻点的弦上移开u，回复力为F(1/ℓ1 + 1/ℓ2)·u，F为膜线张力2T·D。
+    /// 这里按同一刚度做成XPBD柔度约束，约束量是顶点相对邻点弦的矢高h，目标取同一个目标形状（关键形态按s_key插值，
+    /// 无关键形态时为参考形状）在该处的矢高与弦长之比，乘当前弦长：平移、旋转、缩放不变，平衡态残差为零，
+    /// 因此不与腔面积零柔度约束互相拉扯（这正是5.4排除「腔级标量周长约束」与「逐边非线性张力约束」的两个理由所在）。
+    /// 投影沿弦法向，权重(1, -1/2, -1/2)，动量守恒。
+    func projectMembraneBending(dt: Double, options: SolverOptions) {
+        guard options.membraneBendingScale > 0, options.tensionScale > 0, dt > 0 else { return }
+        prepareBending(options: options)
+        let dt2 = dt * dt
+        let cap = options.maxBendingCorrection
+        let strides = bendingStrides
+        let perScale = 1.0 / Double(strides.count)
+        // 由粗到细：宽跨度先把大波长的偏离拉回来，再逐级细化。单尺度时局部算子是高通的，宽凹坑属于它的慢模态
+        // （每次扫掠只收敛不到两成，实测按压2 cm仍只需0.09 N），多尺度等价于一次V循环的粗网格修正。
+        for _ in 0..<max(options.membraneIterations, 0) {
+            for stride in strides {
+                var moved = false
+                for i in 0..<vertexCount {
+                    // 交界容差：关键形态在气嘴与喉道交界附近与平衡形态有毫米级差异（颈根带折角本来就交渲染阶段平滑，决策72）。
+                    // 早先的做法是把交界附近的刚度淡出到0，结果颈根成了整只气球唯一的软处，按压主体时全部形变跑到颈根，
+                    // 边λ到9.9（本机实测）。改为保留刚度、给一段死区：交界处容忍固定比例的偏差，超出部分照常按物理刚度抵抗。
+                    let reliability = bendingSpanWeight(i, stride: stride)
+                    let li = loopOfVertex[i]
+                    let range = loopRanges[li]
+                    if range.count < 4 * stride { continue }
+                    let k0 = i - range.start
+                    let p = range.start + positiveModulo(k0 - stride, range.count)
+                    let q = range.start + (k0 + stride) % range.count
+                    let l1 = positions[i].distance(to: positions[p])
+                    let l2 = positions[q].distance(to: positions[i])
+                    if l1 < 1e-9 || l2 < 1e-9 { continue }
+                    let chord = positions[q] - positions[p]
+                    let lc = chord.length
+                    if lc < 1e-9 { continue }
+                    let t = chord * (1.0 / lc)
+                    let nrm = Vector2(x: t.y, y: -t.x)
+                    let gChord = bendingGoal[q] - bendingGoal[p]
+                    let gl = gChord.length
+                    if gl < 1e-9 { continue }
+                    let sigma = bendingScale[i]
+                    let band = (1.0 - reliability) * options.membraneDeadBand * gl * sigma
+                    let wi = 1.0 / masses[i], wp = 1.0 / masses[p], wq = 1.0 / masses[q]
+                    // 1) 矢高：顶点相对两端弦的法向偏移，目标是目标形状同跨度的矢高乘σ（平移、旋转不变）
+                    let gt = gChord * (1.0 / gl)
+                    let gn = Vector2(x: gt.y, y: -gt.x)
+                    let gm = (bendingGoal[p] + bendingGoal[q]) * 0.5
+                    let mid = (positions[p] + positions[q]) * 0.5
+                    let c = deadBand((positions[i] - mid).dot(nrm) - (bendingGoal[i] - gm).dot(gn) * sigma, band)
+                    let f = bendingLineForce[i] * perScale
+                    if c != 0 && f > 0 {
+                        let alpha = 1.0 / (f * (1.0 / l1 + 1.0 / l2))
+                        let denom = wi + 0.25 * (wp + wq) + alpha / dt2
+                        if denom > 1e-18 {
+                            var dl = -c / denom
+                            if cap.isFinite {
+                                let maxDisp = max(wi, 0.5 * max(wp, wq)) * abs(dl)
+                                if maxDisp > cap { dl *= cap / maxDisp }
+                            }
+                            bendingDelta[i] += nrm * (wi * dl)
+                            bendingDelta[p] -= nrm * (0.5 * wp * dl)
+                            bendingDelta[q] -= nrm * (0.5 * wq * dl)
+                            moved = true
+                        }
+                    }
+                    // 2) 弦长：跨度两端的距离，目标是目标形状同跨度的弦长乘σ。
+                    // 只有逐边均匀化时材料可以在环上长波长地重分配（按压处边λ +10%、对侧-12%，局部曲率却分毫不差，
+                    // 于是弯曲项全部满足而气球照样被压扁）；逐边约束本身是硬的，慢的是这个长波长模态的收敛。
+                    let stretch = bendingLineStretch[i] * perScale
+                    let restArc = arcLength(restArcPrefix, loopRestLength, from: p, to: q, in: li)
+                    // 只抗拉不抗压：膜受压会起皱而不是撑住（放空时球皮本来就该皱起来）。
+                    // 双向约束会把放空中的气球硬拽向未充气关键形态，bunny放空时单帧位移到1.3 m、再也充不回去（本机实测）。
+                    let cc = max(deadBand(lc - gl * sigma, band), 0.0)
+                    if cc != 0 && stretch > 0 && restArc > 1e-9 {
+                        let alpha = restArc / stretch
+                        let denom = wp + wq + alpha / dt2
+                        if denom > 1e-18 {
+                            var dl = -cc / denom
+                            if cap.isFinite {
+                                let maxDisp = max(wp, wq) * abs(dl)
+                                if maxDisp > cap { dl *= cap / maxDisp }
+                            }
+                            bendingDelta[q] += t * (wq * dl)
+                            bendingDelta[p] -= t * (wp * dl)
+                            moved = true
+                        }
+                    }
+                }
+                if !moved { continue }
+                // 同一跨度内Jacobi累加后一次施加，并按每个顶点参与的约束数欠松弛：逐个施加（Gauss-Seidel）时，
+                // 修正顶点i要把两个邻点往外推，下一个约束再把邻点拉回来并把i往外推，扫掠顺序本身就在激励
+                // 波长为2个顶点的锯齿模态（静置气球在2 s内抖到12 m/s、边λ到17，本机复现）。
+                let relax = options.membraneRelax
+                let transport = options.membraneTransport
+                for i in 0..<vertexCount where bendingDelta[i] != .zero {
+                    let d = bendingDelta[i] * relax
+                    positions[i] += d
+                    // 一部分修正当作搬运（同步移动子步起点，不进入速度回算）：膜变硬之后凹坑模态约60 Hz、
+                    // 阻尼极弱，一次扫掠的近似求解会把能量打进这个模态，按压2 N时顶点持续抖到2.8 m/s（本机实测）。
+                    // 乳胶本身是有损材料，这里等价于给膜加模态阻尼。
+                    if transport > 0 { previousPositions[i] += d * transport }
+                    bendingDelta[i] = .zero
+                }
+            }
+        }
+    }
+
+    /// 环上从a到b（沿nextVertex方向）的弧长，由前缀和取。
+    @inline(__always)
+    func arcLength(_ prefix: [Double], _ total: [Double], from a: Int, to b: Int, in loop: Int) -> Double {
+        let range = loopRanges[loop]
+        var d = prefix[b] - prefix[a]
+        if b - range.start < a - range.start { d += total[loop] }
+        return d
+    }
+
+    /// 弯曲与跨度约束每子步的准备：逐区域的目标形状、缩放比σ、膜线张力F = 2T(λ_eq)·D与拉伸模量2T'(λ_eq)·D。
+    func prepareBending(options: SolverOptions) {
+        if bendingGoal.count != vertexCount {
+            bendingGoal = restPositions
+            bendingLineForce = [Double](repeating: 0, count: vertexCount)
+            bendingLineStretch = [Double](repeating: 0, count: vertexCount)
+            bendingScale = [Double](repeating: 1, count: vertexCount)
+            bendingDelta = [Vector2](repeating: .zero, count: vertexCount)
+            restArcPrefix = [Double](repeating: 0, count: vertexCount)
+            loopRestLength = [Double](repeating: 0, count: loopRanges.count)
+        }
+        if bendingRegionForce.count != regions.count {
+            bendingRegionForce = [Double](repeating: 0, count: regions.count)
+            bendingRegionStretch = [Double](repeating: 0, count: regions.count)
+            bendingRegionScale = [Double](repeating: 1, count: regions.count)
+        }
+        // 环形扇区共用整环的形态参数（与形状匹配同口径，决策47）
+        var tubeSKeySum = 0.0, tubeRestSum = 0.0
+        if let kf = keyframeSet {
+            for (ci, region) in regions.enumerated() where region.volumeModel == .tube {
+                guard ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 else { continue }
+                let aGoal = max(region.targetArea ?? region.standardArea, region.deflatedArea)
+                tubeSKeySum += KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: aGoal) * restAreas[ci]
+                tubeRestSum += restAreas[ci]
+            }
+        }
+        for (ci, region) in regions.enumerated() {
+            let aT = max(region.targetArea ?? region.standardArea, region.deflatedArea)
+            var lam = 1.0
+            if region.isThroat || region.volumeModel == .tube {
+                lam = (aT / max(region.deflatedArea, 1e-12)).squareRoot()
+            } else if region.perimeter0 > 0 && region.area > 0 {
+                lam = region.perimeter * (aT / region.area).squareRoot() / region.perimeter0
+            }
+            lam = min(max(lam, 1.0), law.lambdaMax)
+            let tension = law.tension(lam) * options.tensionScale * region.thicknessScale
+            let slope = law.tensionSlope(at: lam) * options.tensionScale * region.thicknessScale
+            let depth = region.depth()
+            // 接近放空时淡出：球皮此时是皱的，2D剪影上的跨度与曲率不再由它决定（真实气球放空后瘪成一团、不保持轮廓）。
+            // 不淡出时放空过程会被硬拽向未充气关键形态，bunny单帧位移到0.5 m并且再也充不回去（本机实测）。
+            let span = max(region.standardArea * SoftBalloon.slackAreaFraction - region.deflatedArea, 1e-12)
+            var slack = min(max((region.targetArea ?? region.standardArea) - region.deflatedArea, 0.0) / span, 1.0)
+            slack = slack * slack * (3.0 - 2.0 * slack)  // smoothstep：线性淡入在跨过阈值时仍会有一下拽动
+            bendingRegionForce[ci] = 2.0 * tension * depth * options.membraneBendingScale * slack
+            bendingRegionStretch[ci] = 2.0 * slope * depth * options.membraneBendingScale * slack
+            if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
+                let sk = region.volumeModel == .tube && tubeRestSum > 0
+                    ? tubeSKeySum / tubeRestSum
+                    : KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: aT)
+                for v in region.vertexIDs { bendingGoal[v] = kf.position(v, s: sk) }
+            } else {
+                for v in region.vertexIDs { bendingGoal[v] = restPositions[v] }
+            }
+            // 缩放比σ：把目标形状等比缩放到目标面积。目标形状与σ都与当前多边形的凹凸无关，
+            // 这正是Q44要修的关键：逐边均匀化的λ_eq跟着当前周长走，凹陷与整环变长都不花代价。
+            let aGoal = abs(PolygonMath.signedArea(of: bendingGoal, indices: region.vertexIDs))
+            bendingRegionScale[ci] = aGoal > 1e-12 ? (aT / aGoal).squareRoot() : 1.0
+        }
+        for (li, range) in loopRanges.enumerated() {
+            var accRest = 0.0
+            for k in 0..<range.count {
+                let v = range.start + k
+                restArcPrefix[v] = accRest
+                accRest += restEdgeLengths[v]
+            }
+            loopRestLength[li] = accRest
+        }
+        for i in 0..<vertexCount {
+            let a = edgeOwner[prevVertex[i]]
+            let b = edgeOwner[i]
+            let fa = a >= 0 && !regions[a].isThroat ? bendingRegionForce[a] : 0.0
+            let fb = b >= 0 && !regions[b].isThroat ? bendingRegionForce[b] : 0.0
+            // 交界处取较弱的一侧（薄的一侧决定局部抗弯与抗拉）；交界淡出按跨度在投影时另乘
+            bendingLineForce[i] = min(fa, fb)
+            let sa = a >= 0 && !regions[a].isThroat ? bendingRegionStretch[a] : 0.0
+            let sb = b >= 0 && !regions[b].isThroat ? bendingRegionStretch[b] : 0.0
+            bendingLineStretch[i] = min(sa, sb)
+            let ga = a >= 0 ? bendingRegionScale[a] : 1.0
+            let gb = b >= 0 ? bendingRegionScale[b] : 1.0
+            bendingScale[i] = 0.5 * (ga + gb)
         }
     }
 

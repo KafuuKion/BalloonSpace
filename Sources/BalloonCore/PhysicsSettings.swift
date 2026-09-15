@@ -123,22 +123,33 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var windowFriction: Double { SoftnessMapping.frictionCoefficient(windowFrictionSlider) }
 
     // MARK: 按压与拉扯（需求方2026-09-15）
-    /// 1倍力度的外力大小，N。默认由标定得出：round标准形态在主体侧面按压时内陷约2 cm（见指引4.1决策76）。
+    /// 1倍力度的外力大小，N。默认由标定得出：round标准形态在主体侧面按压时内陷约2 cm（决策76的标定基准）。
     /// 按压与拉扯共用这一项，加力键按`surfaceForceBoostMultiplier`倍。
-    public var surfaceForceNewtons: Double = 0.08
-    /// 加力键（默认option）的力度倍率。
-    public var surfaceForceBoostMultiplier: Double = 2.0
+    /// 2026-09-15随局部刚度修复（决策79、Q44）由0.08 N重新标定为20 N：修复前的膜可以把弧长在环上自由重分配，
+    /// 局部凹陷几乎不花力气。数量级也随之进入按膜张力估算的区间（T≈310 N/m、D≈0.3 m时2 cm量级为数十牛顿）。
+    /// 实测（round标准形态侧面、准静态、`scripts/dev/press_main.swift --quasi`）：按压14 N内陷13.3 mm、
+    /// 18 N内陷17.7 mm、20 N内陷21.0 mm、22 N内陷23.9 mm，30 N以上向深度上限饱和而不穿透；
+    /// 拉扯20 N外凸27.1 mm。设置界面（P5）的取值范围建议0到40 N。
+    public var surfaceForceNewtons: Double = 20.0
+    /// 加力键（默认option）的力度倍率。1.5而不是2.0：20 N × 1.5 = 30 N已接近深度上限饱和区。
+    public var surfaceForceBoostMultiplier: Double = 1.5
     /// 外力斜坡时长，s：力不是瞬时加满，与现实一致。
     public var surfaceForceRampSeconds: Double = 0.15
     /// 受力面宽度，m（约三指并拢）。沿球皮弧长分布，中心最强、两端归零。
     public var surfaceForcePatchWidth: Double = 0.06
-    /// 内陷（或外凸）深度上限，相对受力点到质心的初始距离。现实里手指按到一定深度就碰到对侧球皮，
-    /// 本模型没有局部弯曲刚度，不设上限时力稍大就把球皮推穿（0.75 N时面积塌到4%，本机实测）。
-    /// 接近上限时力平滑衰减到零。
+    /// 内陷（或外凸）深度上限，相对受力点到质心的初始距离。现实里手指按到一定深度就碰到对侧球皮。
+    /// 接近上限时力平滑衰减到零。（决策79给膜加上局部刚度之前，不设上限时0.75 N就把球皮推穿、面积塌到4%。）
     public var surfaceForceMaxDepthFraction: Double = 0.45
-    /// 受力面推进速度上限，m/s：超过时外力平滑衰减到零。自碰撞的接触半径是3 mm，受力面每子步推进超过这个尺度
-    /// 就会直接穿过对侧球皮（面积随之塌陷，本机实测）。静止时不起作用，因此不改变稳态内陷深度。
+    /// 受力面推进速度上限，m/s：超过时外力平滑衰减到零，且子步末直接把受力面沿受力方向的速度限到这个值
+    /// （多出的动量按质量还给整只气球，决策79）。自碰撞的接触半径是3 mm，受力面每子步推进超过这个尺度
+    /// 就会直接穿过对侧球皮。静止时不起作用，因此不改变稳态内陷深度。
     public var surfaceForceMaxSpeed: Double = 0.8
+    /// 受力面的「手的有效质量」，kg（决策79）：按压与拉扯时把这个质量按权重加到受力面顶点的惯性上（只进惯性，不受重力）。
+    /// 受力面本身只有约两克，物理量级的力（2 cm内陷需要20 N）直接作用其上时一个子步就给它几十米每秒的速度增量：
+    /// 按压会穿过对侧球皮，拉扯会把球皮反复拽出又弹回，靠不对称的迎风阻力把整只气球「游」出去（实测质心到6 m/s）。
+    /// 现实中被推动的是手臂而不是球皮。静力平衡与质量无关，因此它只改变瞬态、不改变内陷深度与力度的关系。
+    /// 0.3 kg是实测的折中：再小则拉扯不稳，再大则自平衡的反作用力过多落在其余顶点上、气球会从「手」下面滑开。
+    public var surfaceForceHandMass: Double = 0.3
     /// 受力面局部阻尼系数，1/s：外力只经位置约束反抗，瞬态会过冲并把球皮推穿（0.75 N时面积塌到7%，本机实测）。
     /// 阻尼在静止时为零，不改变稳态内陷深度，只压掉过冲。
     public var surfaceForceDamping: Double = 60.0

@@ -224,7 +224,14 @@ final class WorldTests: XCTestCase {
     func testSnapshotFields() {
         let world = makeWorld()
         _ = spawn(world, at: Vector2(x: 0.16, y: 0.8), velocity: Vector2(x: -0.5, y: 0))
-        let snap = step(world, obstacles(), frames: 10)
+        // 贴边界期间报告过接触法向即可：膜有了局部刚度之后（决策79）气球撞墙不再摊平，弹开得更早，
+        // 固定在第10帧读数会正好落在已经离开墙面的时刻。
+        var sawContact = 0
+        var snap = step(world, obstacles(), frames: 1)
+        for _ in 0..<12 {
+            snap = step(world, obstacles(), frames: 1)
+            sawContact = max(sawContact, snap.balloons[0].contactNormals.count)
+        }
         let b = snap.balloons[0]
         XCTAssertEqual(b.vertices.count, 64)
         XCTAssertEqual(b.lambdaPerVertex.count, 64)
@@ -232,7 +239,7 @@ final class WorldTests: XCTestCase {
         for l in b.lambdaPerVertex { XCTAssertLessThanOrEqual(l, Float(BalloonCalibration.lambdaMax)) }
         for s in b.regionShape { XCTAssertTrue(s >= -1 && s <= 1) }
         XCTAssertEqual(b.regionShape[0], 0, accuracy: 0.15, "standard balloon has s_key near 0")
-        XCTAssertGreaterThan(b.contactNormals.count, 0, "touching the left edge should report contact normals")
+        XCTAssertGreaterThan(sawContact, 0, "touching the left edge should report contact normals")
         XCTAssertGreaterThan(b.pressureDeltaPa, 3000)
         XCTAssertLessThan(b.pressureDeltaPa, 6000)
     }

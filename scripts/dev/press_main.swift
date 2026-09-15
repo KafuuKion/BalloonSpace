@@ -1,0 +1,692 @@
+import Foundation
+
+// 局部刚度测量工具（决策77、Q44）：在round标准形态侧面按压，量「力度 → 受力点内陷」曲线。
+// 编译进合并文件后作为`main`运行（见开发指引11节）。参数：一组力度（牛顿），缺省为一组量级扫描。
+
+var quasiStatic = false
+var noFade = false
+var noDamp = false
+var handMass = -1.0
+var verbose = false
+var bigBoard = false
+var damp = -1.0
+
+func pressRunMakeWorld() -> (PhysicsWorld, BalloonID, DisplayRegion) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: bigBoard ? 20 : 2.4, height: bigBoard ? 20 : 1.6))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    if quasiStatic { s.surfaceForceRampSeconds = 1.5 }
+    if noFade { s.surfaceForceMaxSpeed = 3 }
+    if damp >= 0 { s.surfaceForceDamping = damp }
+    if noDamp { s.surfaceForceDamping = 0 }
+    if handMass >= 0 { s.surfaceForceHandMass = handMass }
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    let body = world.body(of: id)!
+    world.translate(id: id, by: Vector2(x: bigBoard ? 10 : 1.2, y: bigBoard ? 10 : 0.8) - body.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    return (world, id, display)
+}
+
+/// 施加给定力度，返回（内陷m、质心漂移m、腔面积比、末帧最大顶点速度、最大边λ）。
+/// 内陷取最后1 s的平均（按压是欠阻尼的，单帧读数会随振荡摆动）。
+func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .press)
+    -> (depth: Double, drift: Double, areaRatio: Double, maxSpeed: Double, maxLambda: Double) {
+    let (world, id, display) = pressRunMakeWorld()
+    var s = world.settings
+    s.surfaceForceNewtons = newtons
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.applySettings(s)])
+    let dir = Vector2(x: 1, y: 0)
+    let body = world.body(of: id)!
+    let c0 = body.centroid
+    var best = -Double.infinity
+    for i in 0..<body.vertexCount { best = max(best, (body.positions[i] - c0).dot(dir)) }
+    let point = c0 + dir * (best + 0.02)
+    var probe = 0, probeD = Double.infinity
+    for i in 0..<body.vertexCount {
+        let d = body.positions[i].distance(to: point)
+        if d < probeD { probeD = d; probe = i }
+    }
+    let r0 = body.positions[probe].distance(to: body.centroid)
+    let cm0 = body.centroid
+    var commands: [WorldCommand] = [.surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: false)]
+    var depthSum = 0.0
+    var samples = 0
+    var worstLambda = 0.0
+    for f in 0..<frames {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+        let bb = world.body(of: id)!
+        worstLambda = max(worstLambda, bb.edgeLambdas().max() ?? 0)
+        if f >= frames - 60 {
+            depthSum += r0 - bb.positions[probe].distance(to: bb.centroid)
+            samples += 1
+        }
+        if verbose && (f % 30 == 29) {
+            print(String(format: "    t=%.2f s 内陷%.1f mm 质心位移%.1f mm 最大速度%.2f",
+                         Double(f + 1) / 60.0, (r0 - bb.positions[probe].distance(to: bb.centroid)) * 1000,
+                         bb.centroid.distance(to: cm0) * 1000, bb.maxSpeed()))
+        }
+    }
+    let b = world.body(of: id)!
+    let region = b.regions[0]
+    let target = max(region.targetArea ?? region.standardArea, region.deflatedArea)
+    return (depthSum / Double(max(samples, 1)), b.centroid.distance(to: cm0), region.area / target,
+            b.momentum.length / b.totalMass, worstLambda)
+}
+
+/// 无外力静置：看弯曲约束本身是否稳定。
+func idleCheck(seconds: Double = 5.0) -> (maxSpeed: Double, areaRatio: Double, maxLambda: Double, drift: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    let c0 = world.body(of: id)!.centroid
+    var worstSpeed = 0.0, worstLambda = 0.0
+    for _ in 0..<Int(seconds * 60) {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        let b = world.body(of: id)!
+        worstSpeed = max(worstSpeed, b.maxSpeed())
+        worstLambda = max(worstLambda, b.edgeLambdas().max() ?? 0)
+    }
+    let b = world.body(of: id)!
+    let region = b.regions[0]
+    if CommandLine.arguments.contains("--edges") {
+        let lam = b.edgeLambdas()
+        var order = Array(0..<b.vertexCount)
+        order.sort { lam[$0] > lam[$1] }
+        var line = "  最大λ边："
+        for i in order.prefix(6) {
+            let ri = b.edgeOwner[i]
+            line += String(format: " [边%d %@ λ=%.2f w=%.2f]", i, ri >= 0 ? b.regions[ri].name : "-", lam[i], Double(b.bendingThroatDistance[i]))
+        }
+        print(line)
+    }
+    return (worstSpeed, region.area / max(region.targetArea ?? region.standardArea, 1e-9), worstLambda, b.centroid.distance(to: c0))
+}
+
+/// 诊断：静置的标准气球上，逐顶点弯曲残差C = h - h_goal（用于定位与目标形状不一致的地方）。
+func loadMeshAsset(_ shape: String) -> BalloonMeshAsset? {
+    let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        .appendingPathComponent("Resources/meshes/\(shape).balloonmesh")
+    guard let data = try? Data(contentsOf: url) else { return nil }
+    return try? BalloonMeshAsset.load(data)
+}
+
+func bendingDiagnostics(shapeName: String = "round", useAsset: Bool = false) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    PhysicsWorld.membraneBendingScale = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let shape = BalloonShape(rawValue: shapeName) ?? .round
+    if useAsset, let asset = loadMeshAsset(shapeName) {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.registerMesh(asset)])
+    }
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let b = world.body(of: id)!
+    var opts = SolverOptions()
+    opts.membraneBendingScale = 1.0
+    b.prepareBending(options: opts)
+    print("i\tregion\tl1_mm\tl2_mm\th_mm\thGoal_mm\tC_mm\tF_N")
+    var rows: [(Int, Double, String)] = []
+    for i in 0..<b.vertexCount {
+        let p = b.prevVertex[i], q = b.nextVertex[i]
+        let l1 = b.positions[i].distance(to: b.positions[p])
+        let l2 = b.positions[q].distance(to: b.positions[i])
+        let chord = b.positions[q] - b.positions[p]
+        let lc = chord.length
+        if l1 < 1e-9 || l2 < 1e-9 || lc < 1e-9 { continue }
+        let t = chord * (1.0 / lc)
+        let nrm = Vector2(x: t.y, y: -t.x)
+        let mid = (b.positions[p] + b.positions[q]) * 0.5
+        let h = (b.positions[i] - mid).dot(nrm)
+        var hGoal = 0.0
+        let gChord = b.bendingGoal[q] - b.bendingGoal[p]
+        let gl = gChord.length
+        if gl > 1e-9 {
+            let gt = gChord * (1.0 / gl)
+            let gn = Vector2(x: gt.y, y: -gt.x)
+            let gm = (b.bendingGoal[p] + b.bendingGoal[q]) * 0.5
+            hGoal = (b.bendingGoal[i] - gm).dot(gn) * (lc / gl)
+        }
+        let c = h - hGoal
+        let ri = b.regionOfVertex[i]
+        let line = String(format: "%d\t%@\t%.2f\t%.2f\t%.3f\t%.3f\t%.3f\t%.2f", i,
+                          ri >= 0 ? b.regions[ri].name : "-", l1 * 1000, l2 * 1000, h * 1000, hGoal * 1000, c * 1000,
+                          b.bendingLineForce[i])
+        rows.append((i, abs(c), line))
+    }
+    rows.sort { $0.1 > $1.1 }
+    for r in rows.prefix(14) { print(r.2) }
+    print("---- 中位残差 ----")
+    print(String(format: "%.4f mm", rows[rows.count / 2].1 * 1000))
+}
+
+/// 跟踪：开着弯曲约束跑，定期打印最快的几个顶点与它们的残差。
+func bendingTrace(scale: Double, frames: Int = 120, shapeName: String = "round", useAsset: Bool = false) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    PhysicsWorld.membraneBendingScale = scale
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let shape = BalloonShape(rawValue: shapeName) ?? .round
+    if useAsset, let asset = loadMeshAsset(shapeName) {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.registerMesh(asset)])
+    }
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for f in 0..<frames {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        if f % 15 != 0 && f != frames - 1 { continue }
+        let b = world.body(of: id)!
+        var order = Array(0..<b.vertexCount)
+        order.sort { b.velocities[$0].length > b.velocities[$1].length }
+        var line = "帧\(f) 最快："
+        for i in order.prefix(4) {
+            let ri = b.regionOfVertex[i]
+            line += String(format: " [%d %@ v=%.3f w=%.2f F=%.1f]", i, ri >= 0 ? b.regions[ri].name : "-",
+                           b.velocities[i].length, Double(b.bendingThroatDistance[i]),
+                           b.bendingLineForce.count == b.vertexCount ? b.bendingLineForce[i] : -1)
+        }
+        print(line)
+    }
+}
+
+/// 按压后的径向轮廓与弯曲残差：看形变到底是局部凹坑还是整体变扁。
+func pressProfile(newtons: Double, frames: Int = 180) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    s.surfaceForceNewtons = newtons
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let b0 = world.body(of: id)!
+    let c0 = b0.centroid
+    var r0 = [Double](repeating: 0, count: b0.vertexCount)
+    for i in 0..<b0.vertexCount { r0[i] = b0.positions[i].distance(to: c0) }
+    var best = -Double.infinity
+    for i in 0..<b0.vertexCount { best = max(best, (b0.positions[i] - c0).x) }
+    let point = c0 + Vector2(x: best + 0.02, y: 0)
+    var commands: [WorldCommand] = [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+    for f in 0..<frames {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+    }
+    let b = world.body(of: id)!
+    let c = b.centroid
+    var opts = SolverOptions()
+    opts.membraneBendingScale = PhysicsWorld.membraneBendingScale
+    b.prepareBending(options: opts)
+    var probe = 0, pd = Double.infinity
+    for i in 0..<b0.vertexCount where b0.positions[i].distance(to: point) < pd {
+        pd = b0.positions[i].distance(to: point); probe = i
+    }
+    let patch = world.surfaceForcePatchForDiagnostics()
+    print("受力面顶点：\(patch.map { $0.0 })")
+    print(String(format: "力度 %.3f N；探针顶点%d，内陷%.2f mm，质心漂移%.2f mm", newtons, probe,
+                 (r0[probe] - b.positions[probe].distance(to: c)) * 1000, c.distance(to: c0) * 1000))
+    print("顶点\t角度°\tΔr_mm\tC_mm\tF_N\tedge_mm\tl0λ_mm")
+    for i in 0..<b.vertexCount {
+        let r = b.positions[i].distance(to: c)
+        let ang = atan2((b.positions[i] - c).y, (b.positions[i] - c).x) * 180 / Double.pi
+        let p = b.prevVertex[i], q = b.nextVertex[i]
+        let chord = b.positions[q] - b.positions[p]
+        let lc = chord.length
+        var cres = Double.nan
+        if lc > 1e-9 {
+            let tt = chord * (1.0 / lc)
+            let nrm = Vector2(x: tt.y, y: -tt.x)
+            let mid = (b.positions[p] + b.positions[q]) * 0.5
+            let hh = (b.positions[i] - mid).dot(nrm)
+            var hg = 0.0
+            let gc = b.bendingGoal[q] - b.bendingGoal[p]
+            let gl = gc.length
+            if gl > 1e-9 {
+                let gt = gc * (1.0 / gl)
+                let gn = Vector2(x: gt.y, y: -gt.x)
+                let gm = (b.bendingGoal[p] + b.bendingGoal[q]) * 0.5
+                hg = (b.bendingGoal[i] - gm).dot(gn) * b.bendingScale[i]
+            }
+            cres = hh - hg
+        }
+        print(String(format: "%d\t%.1f\t%.2f\t%.3f\t%.1f\t%.2f\t%.2f", i, ang, (r - r0[i]) * 1000, cres * 1000,
+                     b.bendingLineForce[i], b.positions[i].distance(to: b.positions[b.nextVertex[i]]) * 1000,
+                     b.restEdgeLengths[i] * 4.354 * 1000))
+    }
+}
+
+/// 位移控制的刚度测量：把受力面顶点按住在指定内陷深度，量维持这个深度所需的反作用力。
+/// 这是「压出x cm需要多大力」的直接测量，与交互的动力学（斜坡、限速、深度上限）无关。
+func stiffnessCurve(depths: [Double]) {
+    print("内陷_mm\t反力_N\t等效刚度_N每m\t面积比\t最大边λ")
+    for depth in depths {
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+        var s = PhysicsSettings()
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        s.gravity = 0
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        let id = snap.balloons.last!.id
+        world.translate(id: id, by: Vector2(x: 1.2, y: 0.8) - world.body(of: id)!.centroid)
+        world.setVelocity(of: id, .zero)
+        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        let body = world.body(of: id)!
+        let c0 = body.centroid
+        // 受力面：+x一侧、约三指宽的弧
+        var center = 0
+        var best = -Double.infinity
+        for i in 0..<body.vertexCount where (body.positions[i] - c0).x > best {
+            best = (body.positions[i] - c0).x; center = i
+        }
+        var patch = [center]
+        var v = center, u = center
+        var arc = 0.0
+        while arc < 0.03 {
+            let n = body.nextVertex[v]
+            arc += body.positions[v].distance(to: body.positions[n])
+            if arc > 0.03 { break }
+            patch.append(n); v = n
+        }
+        arc = 0.0
+        while arc < 0.03 {
+            let n = body.prevVertex[u]
+            arc += body.positions[u].distance(to: body.positions[n])
+            if arc > 0.03 { break }
+            patch.append(n); u = n
+        }
+        let normal = Vector2(x: -1, y: 0)  // 向内
+        // 目标位置：把受力面沿-x按住在内陷depth处（相对各自初始位置），2 s内线性推进，再保持3 s
+        let start = patch.map { body.positions[$0] }
+        let dt = 1.0 / 60.0
+        var reactionSum = 0.0
+        var samples = 0
+        let pushFrames = 120, holdFrames = 240
+        for f in 0..<(pushFrames + holdFrames) {
+            let t = min(Double(f + 1) / Double(pushFrames), 1.0)
+            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            let b = world.body(of: id)!
+            // 把受力面按住：记录需要的位移，换算成反力 F = Σ m·Δx/dt²（dt为帧，等价于按住所需的平均外力）
+            var impulse = 0.0
+            for (k, i) in patch.enumerated() {
+                let target = start[k] + normal * (depth * t)
+                let d = (target - b.positions[i]).dot(normal)
+                b.displace(vertex: i, by: normal * d)
+                b.setVertex(i, velocity: b.velocities[i] - normal * (d / dt))
+                impulse += -d * b.masses[i] / (dt * dt)
+            }
+            if f >= pushFrames + holdFrames - 120 {
+                reactionSum += impulse
+                samples += 1
+            }
+        }
+        let b = world.body(of: id)!
+        let region = b.regions[0]
+        let force = reactionSum / Double(max(samples, 1))
+        print(String(format: "%.1f\t%.2f\t%.0f\t%.4f\t%.2f", depth * 1000, force, force / depth,
+                     region.area / max(region.targetArea ?? region.standardArea, 1e-9), b.edgeLambdas().max() ?? 0))
+    }
+}
+
+/// 挤压回弹：把A拖到角落挤住B，保持一段时间后松手，量两只气球的分离速度与形变恢复。
+func bounceScenario() {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 7))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let b = snap.balloons.last!.id
+    // B贴着左下角
+    world.translate(id: b, by: Vector2(x: 0.22, y: 0.22) - world.body(of: b)!.centroid)
+    world.setVelocity(of: b, .zero)
+    for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .rose, count: 1)])
+    let a = snap.balloons.last!.id
+    world.translate(id: a, by: Vector2(x: 0.62, y: 0.42) - world.body(of: a)!.centroid)
+    world.setVelocity(of: a, .zero)
+    for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    func widthOf(_ id: BalloonID, along n: Vector2) -> Double { world.body(of: id)!.projectedWidth(along: n) }
+    let dir = Vector2(x: -1, y: -1).normalized(or: Vector2(x: -1, y: 0))
+    let wA0 = widthOf(a, along: dir), wB0 = widthOf(b, along: dir)
+    let grabPoint = world.body(of: a)!.centroid
+    var commands: [WorldCommand] = [.dragBegin(id: a, worldPoint: grabPoint)]
+    // 1 s内把A拖向角落，压住B，再保持1.5 s
+    let target = Vector2(x: 0.32, y: 0.30)
+    for f in 0..<150 {
+        let tt = min(Double(f + 1) / 60.0, 1.0)
+        let p = grabPoint + (target - grabPoint) * tt
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands + [.dragMove(worldPoint: p)])
+        commands = []
+    }
+    let wA1 = widthOf(a, along: dir), wB1 = widthOf(b, along: dir)
+    let cA1 = world.body(of: a)!.centroid, cB1 = world.body(of: b)!.centroid
+    print(String(format: "挤压时：A沿挤压方向宽度 %.1f → %.1f mm（%.1f%%），B %.1f → %.1f mm（%.1f%%），两心距 %.1f mm",
+                 wA0 * 1000, wA1 * 1000, (wA1 / wA0 - 1) * 100, wB0 * 1000, wB1 * 1000, (wB1 / wB0 - 1) * 100,
+                 cA1.distance(to: cB1) * 1000))
+    // 松手
+    _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.dragEnd])
+    var peakA = 0.0, peakB = 0.0, peakSep = 0.0
+    for f in 0..<120 {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        let va = world.body(of: a)!.centerVelocity, vb = world.body(of: b)!.centerVelocity
+        peakA = max(peakA, va.length); peakB = max(peakB, vb.length)
+        peakSep = max(peakSep, (va - vb).length)
+        if f % 20 == 0 {
+            print(String(format: "  松手后%.2f s：A质心速度 %.3f m/s，B %.3f m/s，两心距 %.1f mm，A宽度 %.1f mm",
+                         Double(f + 1) / 60.0, va.length, vb.length,
+                         world.body(of: a)!.centroid.distance(to: world.body(of: b)!.centroid) * 1000,
+                         widthOf(a, along: dir) * 1000))
+        }
+    }
+    let wA2 = widthOf(a, along: dir), wB2 = widthOf(b, along: dir)
+    print(String(format: "松手2 s：A宽度恢复到 %.1f mm（原 %.1f）、B %.1f mm（原 %.1f）；峰值质心速度 A %.3f、B %.3f、相对 %.3f m/s",
+                 wA2 * 1000, wA0 * 1000, wB2 * 1000, wB0 * 1000, peakA, peakB, peakSep))
+}
+
+/// 复现AssetRuntimeTests的充放气循环，打印每阶段的最大单帧形变位移与末态形态参数。
+func inflateCycle(shapeName: String) {
+    guard let asset = loadMeshAsset(shapeName), let shapeID = BalloonShape(rawValue: asset.shape) else {
+        print("缺少资产\(shapeName)"); return
+    }
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    settings.overInflationRecoverySlider = 0
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))], windows: [])
+    let dt = 1.0 / 60.0
+    var snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
+    for _ in 0..<120 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+    guard let id = snapshot.balloons.first?.id else { print("未出生"); return }
+    var previous = snapshot.balloons[0]
+    func centroid(_ v: [SIMD2<Float>]) -> SIMD2<Float> {
+        var c = SIMD2<Float>(0, 0); for p in v { c += p }; return c / Float(max(v.count, 1))
+    }
+    for (label, mode, frames) in [("充到极限", InflateMode.toMax, 300), ("充到标准", .toStandard, 240),
+                                  ("放空", .toEmpty, 300), ("重新打结后充到标准", .toStandard, 300)] {
+        var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: mode, cursor: nil)]
+        var worstStep = 0.0, worstFrame = -1, worstLambda = 0.0
+        for f in 0..<frames {
+            snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+            commands = []
+            guard let b = snapshot.balloons.first(where: { $0.id == id }) else { break }
+            worstLambda = max(worstLambda, Double(b.lambdaPerVertex.max() ?? 0))
+            if previous.vertices.count == b.vertices.count {
+                let ca = centroid(previous.vertices), cb = centroid(b.vertices)
+                for (a, c) in zip(previous.vertices, b.vertices) {
+                    let d = (a - ca) - (c - cb)
+                    let m = Double((d.x * d.x + d.y * d.y).squareRoot())
+                    if m > worstStep { worstStep = m; worstFrame = f }
+                }
+            }
+            previous = b
+        }
+        let body = world.body(of: id)!
+        let s0 = snapshot.balloons.first(where: { $0.id == id })?.regionShape.first ?? 0
+        print(String(format: "  %@ %@: 最大单帧位移%.1f mm(第%d帧) λ最大%.2f 腔0面积比%.3f s_key=%.3f",
+                     shapeName, label, worstStep * 1000, worstFrame, worstLambda,
+                     body.regions[0].area / body.regions[0].standardArea, Double(s0)))
+    }
+}
+
+/// 三个关键形态的运行时偏离：把气球充到极限/标准/放空并稳定，与资产关键形态逐顶点比较（先对齐质心与旋转）。
+func keyframeDeviation(shapeName: String) {
+    guard let asset = loadMeshAsset(shapeName), let shapeID = BalloonShape(rawValue: asset.shape) else {
+        print("缺少资产\(shapeName)"); return
+    }
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    settings.overInflationRecoverySlider = 0
+    settings.gravity = 0
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))], windows: [])
+    let dt = 1.0 / 60.0
+    var snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
+    for _ in 0..<180 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+    guard let id = snapshot.balloons.first?.id else { print("未出生"); return }
+    let kf = asset.keyframes
+    func compare(_ label: String, _ goal: [Vector2]) {
+        let b = world.body(of: id)!
+        let n = b.vertexCount
+        guard goal.count == n else { print("  \(label)：顶点数不符"); return }
+        var cp = Vector2.zero, cg = Vector2.zero
+        for i in 0..<n { cp += b.positions[i]; cg += goal[i] }
+        cp *= 1.0 / Double(n); cg *= 1.0 / Double(n)
+        var a11 = 0.0, a12 = 0.0, a21 = 0.0, a22 = 0.0
+        for i in 0..<n {
+            let p = b.positions[i] - cp, q = goal[i] - cg
+            a11 += p.x * q.x; a12 += p.x * q.y; a21 += p.y * q.x; a22 += p.y * q.y
+        }
+        let ang = atan2(a21 - a12, a11 + a22)
+        let cs = cos(ang), sn = sin(ang)
+        var rms = 0.0, worst = 0.0
+        var extentP = 0.0, extentG = 0.0
+        for i in 0..<n {
+            let q = goal[i] - cg
+            let g = Vector2(x: cs * q.x - sn * q.y, y: sn * q.x + cs * q.y)
+            let d = (b.positions[i] - cp - g).length
+            rms += d * d
+            worst = max(worst, d)
+            extentP = max(extentP, (b.positions[i] - cp).length)
+            extentG = max(extentG, q.length)
+        }
+        rms = (rms / Double(n)).squareRoot()
+        print(String(format: "  %@ %@：RMS偏离%.2f mm 最大%.2f mm 外接半径%.1f→%.1f mm（%+.1f%%）",
+                     shapeName, label, rms * 1000, worst * 1000, extentG * 1000, extentP * 1000,
+                     (extentP / max(extentG, 1e-9) - 1) * 100))
+    }
+    compare("标准", kf.standard)
+    var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toMax, cursor: nil)]
+    for _ in 0..<420 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands); commands = [] }
+    compare("极限", kf.max)
+    commands = [.inflate(id: id, mode: .toEmpty, cursor: nil)]
+    for _ in 0..<420 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands); commands = [] }
+    compare("未充气", kf.deflated)
+}
+
+/// 复现WorldTests的持续挤压退避场景，逐帧打印挤压量与位置。
+func squeezeScenario() {
+    var s = PhysicsSettings()
+    s.gravity = 0
+    s.maxSqueezeSlider = 20
+    s.retreatBehindEnabled = true
+    s.retreatBehindProbability = 100
+    s.retreatFrontEnabled = false
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 5))
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    let left = WindowObstacle(id: 41, frame: BoardRect(x: 0.9, y: 0.5, width: 0.15, height: 0.6))
+    let right = WindowObstacle(id: 42, frame: BoardRect(x: 1.25, y: 0.5, width: 0.15, height: 0.6))
+    let obs = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [left, right])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 1.15, y: 0.8) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for f in 0..<40 {
+        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: [])
+        let b = world.body(of: id)!
+        let st = world.retreatState(of: id)
+        let n = Vector2(x: 1, y: 0)
+        let r0 = b.regions[0]
+        print(String(format: "帧%02d 质心(%.3f,%.3f) 挤压量%.3f 宽x=%.3f 目标宽=%.3f 高y=%.3f 面积/标准=%.3f 目标面积/标准=%.3f λ=%.2f",
+                     f, b.centroid.x, b.centroid.y, st?.lastSqueeze ?? -1,
+                     b.projectedWidth(along: n), b.goalWidth(along: n), b.projectedWidth(along: Vector2(x: 0, y: 1)),
+                     r0.area / r0.standardArea, (r0.targetArea ?? 0) / r0.standardArea, r0.lambdaMean))
+        if snap.balloons[0].layer != .normal { print("已退避"); break }
+    }
+}
+
+/// 复现WorldTests.testSnapshotFields：贴左边界的气球是否报告接触法向。
+func wallContactScenario() {
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 5))
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+    let obs = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 0.16, y: 0.8) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, Vector2(x: -0.5, y: 0))
+    for f in 0..<12 {
+        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: [])
+        let b = world.body(of: id)!
+        print(String(format: "帧%02d 质心x=%.4f 最左顶点x=%.4f 接触法向数=%d",
+                     f, b.centroid.x, b.positions.map { $0.x }.min()!, snap.balloons[0].contactNormals.count))
+    }
+}
+
+func runPressHarness() {
+    if CommandLine.arguments.contains("--wall") {
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
+        wallContactScenario()
+        return
+    }
+    if CommandLine.arguments.contains("--squeeze") {
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
+        squeezeScenario()
+        return
+    }
+    if CommandLine.arguments.contains("--keyframes") {
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
+        for s in ["round", "heart", "bunny", "donut", "treble", "notes", "rabbit-cookie"] { keyframeDeviation(shapeName: s) }
+        return
+    }
+    if CommandLine.arguments.contains("--cycle") {
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
+        if let k = argv.firstIndex(of: "--iters"), k + 1 < argv.count, let v = Int(argv[k + 1]) { PhysicsWorld.membraneIterations = v }
+        if let k = argv.firstIndex(of: "--transport"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneTransport = v }
+        let name = argv.firstIndex(of: "--cycle").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "bunny"
+        inflateCycle(shapeName: name)
+        return
+    }
+    if CommandLine.arguments.contains("--bounce") {
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
+        bounceScenario()
+        return
+    }
+    if CommandLine.arguments.contains("--stiffness") {
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--transport"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneTransport = v }
+        if let k = argv.firstIndex(of: "--iters"), k + 1 < argv.count, let v = Int(argv[k + 1]) { PhysicsWorld.membraneIterations = v }
+        if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) { PhysicsWorld.membraneBendingScale = v }
+        stiffnessCurve(depths: [0.002, 0.005, 0.01, 0.02, 0.03])
+        return
+    }
+    if CommandLine.arguments.contains("--profile") {
+        let argv = CommandLine.arguments
+        let f = argv.firstIndex(of: "--profile").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 0.08
+        pressProfile(newtons: f)
+        return
+    }
+    if CommandLine.arguments.contains("--trace") {
+        let argv = CommandLine.arguments
+        let sc = argv.firstIndex(of: "--scale").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 1.0
+        let name = argv.firstIndex(of: "--shape").flatMap { $0 + 1 < argv.count ? argv[$0 + 1] : nil } ?? "round"
+        bendingTrace(scale: sc, shapeName: name, useAsset: argv.contains("--asset"))
+        return
+    }
+    if CommandLine.arguments.contains("--diag") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--shape").flatMap { $0 + 1 < argv.count ? argv[$0 + 1] : nil } ?? "round"
+        bendingDiagnostics(shapeName: name, useAsset: argv.contains("--asset"))
+        return
+    }
+    let argv = Array(CommandLine.arguments)
+    if let k = argv.firstIndex(of: "--scale"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.membraneBendingScale = v
+    }
+    if let k = argv.firstIndex(of: "--iters"), k + 1 < argv.count, let v = Int(argv[k + 1]) {
+        PhysicsWorld.membraneIterations = v
+    }
+    if let k = argv.firstIndex(of: "--relax"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.membraneRelax = v
+    }
+    if argv.contains("--quasi") { quasiStatic = true }
+    if argv.contains("--verbose") { verbose = true }
+    if argv.contains("--big") { bigBoard = true }
+    if let k = argv.firstIndex(of: "--damp"), k + 1 < argv.count, let v = Double(argv[k + 1]) { damp = v }
+    if argv.contains("--nofade") { noFade = true }
+    if argv.contains("--nodamp") { noDamp = true }
+    if let k = argv.firstIndex(of: "--hand"), k + 1 < argv.count, let v = Double(argv[k + 1]) { handMass = v }
+    if let k = argv.firstIndex(of: "--transport"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.membraneTransport = v
+    }
+    if let k = argv.firstIndex(of: "--cap"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.maxBendingCorrection = v
+    }
+    if let k = argv.firstIndex(of: "--strides"), k + 1 < argv.count {
+        SoftBalloon.bendingStrideOverride = argv[k + 1].split(separator: ",").compactMap { Int($0) }
+    }
+    if argv.contains("--idle") {
+        print("scale\tmax_speed\tarea_ratio\tmax_lambda\tdrift_mm")
+        for sc in [0.0, 0.01, 0.05, 0.1, 0.3, 1.0] {
+            PhysicsWorld.membraneBendingScale = sc
+            let r = idleCheck()
+            print(String(format: "%.3f\t%.4f\t%.4f\t%.3f\t%.3f", sc, r.maxSpeed, r.areaRatio, r.maxLambda, r.drift * 1000))
+        }
+        return
+    }
+    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp"])
+    var args: [String] = []
+    var i = 1
+    while i < argv.count {
+        if skip.contains(argv[i]) { i += 2; continue }
+        if !argv[i].hasPrefix("--") { args.append(argv[i]) }
+        i += 1
+    }
+    let forces: [Double] = args.isEmpty ? [0.02, 0.08, 0.2, 1.0, 5.0, 20.0, 50.0] : args.compactMap { Double($0) }
+    let pull = CommandLine.arguments.contains("--pull")
+    print("force_N\tindent_mm\tcm漂移_mm\tarea_ratio\t质心速度\tmax_lambda")
+    for f in forces {
+        let r = pressMeasure(newtons: f, mode: pull ? .pull : .press)
+        print(String(format: "%.4f\t%.2f\t%.2f\t%.4f\t%.3f\t%.3f",
+                     f, r.depth * 1000, r.drift * 1000, r.areaRatio, r.maxSpeed, r.maxLambda))
+    }
+}
+
+runPressHarness()

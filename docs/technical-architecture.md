@@ -128,6 +128,12 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 | 气球间摩擦 / 窗口摩擦 | μ | 0.25·(f/100)/(1 - f/100)，100为不滑动（Q13已确认） |
 | 气体类型配置 | 物种表 | 名称、摩尔质量、相态；默认四气一液 |
 | 球皮拉伸性质 | T(λ)参数 | 初版只读默认；后续曲线工具编辑单调T(λ) |
+| 按压与拉扯力度（新增设置项，决策76、79） | `surfaceForceNewtons` | 默认20 N（round标准形态侧面内陷约2 cm的标定值），建议范围0到40 N；加力键倍率`surfaceForceBoostMultiplier`默认1.5 |
+| 按压受力面宽度 / 斜坡时长 / 深度上限 / 推进速度上限 / 局部阻尼（决策76） | `surfaceForcePatchWidth` `surfaceForceRampSeconds` `surfaceForceMaxDepthFraction` `surfaceForceMaxSpeed` `surfaceForceDamping` | 默认0.06 m / 0.15 s / 0.45 / 0.8 m/s / 60 s^-1 |
+| 按压「手的有效质量」（决策79） | `surfaceForceHandMass` | 默认0.3 kg，只进惯性不受重力；0时物理量级的力会在一个子步内把只有两克的受力面推穿球皮 |
+| 交互修饰键（决策76） | `InteractionBindings` | 按压command、拉扯shift+command、加力附加option、右键菜单control |
+
+膜跨度与弯曲约束（决策79）的求解参数不是用户设置项，属内核常量：`PhysicsWorld.membraneBendingScale`（1.0，按F = 2T·D与2T'·D的物理标定）、`membraneIterations`（4轮，按气球数降级为2轮与1轮）、`membraneRelax`（0.3）、`membraneTransport`（0.25）、`SolverOptions.membraneDeadBand`（0.25）、`maxBendingCorrection`（0.03 m）。
 
 ## 6. 资产格式`*.balloonmesh`（JSON，v1）
 

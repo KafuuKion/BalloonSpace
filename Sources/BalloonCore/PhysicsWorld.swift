@@ -75,6 +75,7 @@ public final class PhysicsWorld {
     struct SurfaceForceState {
         var balloonID: BalloonID
         var mode: SurfaceForceMode
+        var normal: Vector2?
         var worldPoint: Vector2
         var boosted: Bool
         var elapsed: Double = 0
@@ -172,6 +173,7 @@ public final class PhysicsWorld {
             surfaceForce?.worldPoint = point
             surfaceForce?.patch = []
         case .surfaceForceEnd:
+            if let state = surfaceForce, let b = instance(state.balloonID) { b.body.extraVertexMass = [] }
             surfaceForce = nil
         case let .grabBegin(id, point):
             if let b = instance(id) {
@@ -240,7 +242,10 @@ public final class PhysicsWorld {
 
     private func releaseAttachments(of id: BalloonID) {
         if grab?.balloonID == id { grab = nil }
-        if surfaceForce?.balloonID == id { surfaceForce = nil }
+        if surfaceForce?.balloonID == id {
+            instance(id)?.body.extraVertexMass = []
+            surfaceForce = nil
+        }
         if drag?.id == id { drag = nil }
         pins.removeValue(forKey: id)
         rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
@@ -366,6 +371,32 @@ public final class PhysicsWorld {
     /// 气球只发生形变、不因这股力平移或自转。
     /// 受力面在按下时固定（光标移动时重取）：每子步按「离光标最近的顶点」重取时，凹陷一旦形成，
     /// 最近顶点会落进凹坑、法向乱跳并向气球注入能量（0.3 N就把气球抖到1.5 m/s，本机实测）。
+    /// 受力面推进速度上限（决策79，决策76「推进速度上限」的实现改进）：子步末把受力面沿受力方向的速度
+    /// 限到`surfaceForceMaxSpeed`，多出的动量按质量分摊还给整只气球（自平衡，气球不因此平移）。
+    /// 原来的反馈式衰减按上一子步的速度调力度，力度大时来不及：膜变硬之后12 N就能在一个子步内把只有两克的受力面
+    /// 推出十几厘米，穿过对侧球皮，气球锁死在锯齿状塌缩态、松手也不恢复（本机实测内陷120 mm、面积只剩85%）。
+    private func clampSurfaceForceSpeed() {
+        guard let state = surfaceForce, let b = instance(state.balloonID), let normal = state.normal else { return }
+        let body = b.body
+        let vMax = max(settings.surfaceForceMaxSpeed, 1e-3)
+        var removed = 0.0
+        for (i, _) in state.patch {
+            let v = body.velocities[i].dot(normal)
+            if v > vMax {
+                body.setVertex(i, velocity: body.velocities[i] - normal * (v - vMax))
+                removed += (v - vMax) * body.masses[i]
+            }
+        }
+        // 多出的动量按质量还给整只气球：直接丢掉等于每子步给气球一股反向净冲量（实测按压时质心被顶到2.2 m/s）
+        let mTotal = body.totalMass
+        guard removed != 0, mTotal > 0 else { return }
+        let back = normal * (removed / mTotal)
+        for i in 0..<body.vertexCount { body.setVertex(i, velocity: body.velocities[i] + back) }
+    }
+
+    /// 诊断用：当前受力面（顶点与权重）。
+    func surfaceForcePatchForDiagnostics() -> [(Int, Double)] { surfaceForce?.patch ?? [] }
+
     private func applySurfaceForce(dt: Double) {
         guard var state = surfaceForce, let b = instance(state.balloonID) else { return }
         let body = b.body
@@ -374,6 +405,7 @@ public final class PhysicsWorld {
         if state.patch.isEmpty {
             state.patch = makeSurfacePatch(body: body, worldPoint: state.worldPoint)
             state.referenceRadius = nil
+            applyHandMass(body: body, patch: state.patch)
         }
         state.elapsed += dt
         guard let first = state.patch.first?.0, let last = state.patch.last?.0 else { return }
@@ -381,6 +413,7 @@ public final class PhysicsWorld {
         let chord = body.positions[last] - body.positions[first]
         var normal = Vector2(x: chord.y, y: -chord.x).normalized(or: Vector2(x: 0, y: 1))
         if state.mode == .press { normal = normal * -1 }
+        state.normal = normal
         let centerIndex = state.patch[state.patch.count / 2].0
         let centroidNow = body.centroid
         let rNow = body.positions[centerIndex].distance(to: centroidNow)
@@ -417,28 +450,59 @@ public final class PhysicsWorld {
             applied[i] += normal * (total * w / wAll)
             if damping > 0 { applied[i] -= body.velocities[i] * (damping * body.masses[i] * w) }
         }
-        // 自平衡：净力按质量分摊扣回，净力矩按转动惯量分摊扣回
+        // 自平衡：净力按质量分摊扣回，净力矩按转动惯量分摊扣回。分摊用气球自身的质量分布（扣掉手的附加质量），
+        // 否则手的质量占大头时反作用力几乎全部落回受力面，等于没施力。
         var net = Vector2.zero
         for f in applied { net += f }
-        let mTotal = body.masses.reduce(0.0, +)
-        if mTotal > 0 {
-            for i in 0..<n { applied[i] -= net * (body.masses[i] / mTotal) }
+        let hand = body.extraVertexMass
+        @inline(__always) func bodyMass(_ i: Int) -> Double {
+            hand.isEmpty ? body.masses[i] : max(body.masses[i] - hand[i], 1e-9)
         }
+        var mTotal = 0.0
+        for i in 0..<n { mTotal += bodyMass(i) }
+        if mTotal > 0 {
+            for i in 0..<n { applied[i] -= net * (bodyMass(i) / mTotal) }
+        }
+        // 力矩要绕质量中心扣，不是绕顶点平均：绕顶点平均扣时Σ(-perp(r)·α·m) = -α·perp(M·(质心 - 顶点平均))不为零，
+        // 等于每子步给气球注入一股净力（实测拉扯14 N时气球以1.3 m/s飞出去）。扣完再收一次净力，保证合力严格为零。
+        var com = Vector2.zero
+        for i in 0..<n { com += body.positions[i] * bodyMass(i) }
+        if mTotal > 0 { com *= 1.0 / mTotal }
         var torque = 0.0
         var inertia = 0.0
         for i in 0..<n {
-            let r = body.positions[i] - centroidNow
+            let r = body.positions[i] - com
             torque += r.x * applied[i].y - r.y * applied[i].x
-            inertia += body.masses[i] * r.lengthSquared
+            inertia += bodyMass(i) * r.lengthSquared
         }
         if inertia > 1e-12 {
             let alpha = torque / inertia
             for i in 0..<n {
-                let r = body.positions[i] - centroidNow
-                applied[i] -= Vector2(x: -r.y, y: r.x) * (alpha * body.masses[i])
+                let r = body.positions[i] - com
+                applied[i] -= Vector2(x: -r.y, y: r.x) * (alpha * bodyMass(i))
             }
         }
+        if mTotal > 0 {
+            var residual = Vector2.zero
+            for f in applied { residual += f }
+            for i in 0..<n { applied[i] -= residual * (bodyMass(i) / mTotal) }
+        }
         for i in 0..<n { body.externalForces[i] += applied[i] }
+    }
+
+    /// 把「手的有效质量」按权重加到受力面顶点上（决策79）；`patch`为空时清除。
+    private func applyHandMass(body: SoftBalloon, patch: [(Int, Double)]) {
+        let hand = max(settings.surfaceForceHandMass, 0)
+        if patch.isEmpty || hand <= 0 {
+            body.extraVertexMass = []
+            return
+        }
+        var wAll = 0.0
+        for (_, w) in patch { wAll += w }
+        guard wAll > 0 else { body.extraVertexMass = []; return }
+        var extra = [Double](repeating: 0, count: body.vertexCount)
+        for (i, w) in patch { extra[i] = hand * w / wAll }
+        body.extraVertexMass = extra
     }
 
     /// 受力面：离光标最近的外环顶点两侧各取半个受力宽度的弧，权重为抬升余弦（中心1、两端0）。
@@ -615,6 +679,17 @@ public final class PhysicsWorld {
     private var isRigid: Bool { environment.softness.value <= 0 }
 
     /// 由当前有效柔软程度得到求解参数。
+    /// 膜跨度与弯曲约束的求解参数（决策79）：产品路径的取值，标定工具可改写。
+    /// `bendingScale`为1时按膜线张力F = 2T·D与拉伸模量2T'·D的物理标定；参考试验与资产管线用`SolverOptions`的默认0（关闭）。
+    static var membraneBendingScale: Double = 1.0
+    static var maxBendingCorrection: Double = 0.03
+    static var membraneIterations: Int = 4
+    /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
+    static var membraneFullQualityCount: Int = 24
+    static var membraneHalfQualityCount: Int = 60
+    static var membraneRelax: Double = 0.3
+    static var membraneTransport: Double = 0.25
+
     private func currentOptions() -> SolverOptions {
         var o = SolverOptions()
         let s = environment.softness.value
@@ -630,6 +705,18 @@ public final class PhysicsWorld {
         }
         o.velocityRetentionPerSecond = 0.4
         o.maxAreaCorrection = PhysicsWorld.maxAreaCorrectionPerSubstep
+        // 膜张力弯曲约束（决策79）：产品路径按物理量级开启；参考试验与资产管线保持v1.3口径（默认0）
+        o.membraneBendingScale = PhysicsWorld.membraneBendingScale
+        o.maxBendingCorrection = PhysicsWorld.maxBendingCorrection
+        // 膜求解的扫掠次数随气球数降级（架构7.2的L梯度）：局部刚度靠多轮扫掠收敛，代价与轮数成正比
+        // （20只时4轮4.85 ms、2轮约3.2 ms、1轮约2.3 ms，实测见data/perf/）。
+        // 数量少时保物理量级，数量多时先保帧率，形变会变软但不会发散。
+        let count = balloons.count
+        let iterations = count <= PhysicsWorld.membraneFullQualityCount ? PhysicsWorld.membraneIterations
+            : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 1) : 1)
+        o.membraneIterations = iterations
+        o.membraneRelax = PhysicsWorld.membraneRelax
+        o.membraneTransport = PhysicsWorld.membraneTransport
         return o
     }
 
@@ -869,6 +956,7 @@ public final class PhysicsWorld {
 
         // 7. 速度回算与阻尼
         for b in balloons { b.body.endSubstep(dt: dt, options: opts) }
+        clampSurfaceForceSpeed()
 
         // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
         for b in balloons {

@@ -61,6 +61,20 @@ public struct SolverOptions: Equatable, Sendable {
     /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，
     /// 一次投影会把每个顶点推出几厘米并与接触互相拉扯到发散；限幅后面积在多个子步内恢复，正常运行时远不触及。
     public var maxAreaCorrection: Double = .infinity
+    /// 膜张力弯曲约束的强度倍率（决策79）：0为关闭（参考试验与资产管线的松弛路径保持v1.3口径），
+    /// 1为按膜线张力F = 2T(λ_eq)·D标定。见`SoftBalloon.projectMembraneBending`与Q44。
+    public var membraneBendingScale: Double = 0
+    /// 膜跨度与弯曲约束单子步每顶点最大修正位移，m。深度重叠或窗口突跳时目标与当前形状可能相差几厘米，
+    /// 不限幅会在一个子步内把顶点甩出去。
+    public var maxBendingCorrection: Double = 0.03
+    /// 每子步的扫掠次数（一次扫掠 = 由粗到细走一遍全部跨度）。
+    public var membraneIterations: Int = 4
+    /// 同一跨度内Jacobi累加后施加的欠松弛系数。
+    public var membraneRelax: Double = 0.3
+    /// 修正中当作搬运（同步移动子步起点、不进入速度回算）的比例，相当于给膜的形变模态加阻尼。
+    public var membraneTransport: Double = 0.25
+    /// 交界死区，相对目标跨度长度：气嘴与喉道交界附近关键形态与平衡形态有毫米级差异，容忍这个比例内的偏差。
+    public var membraneDeadBand: Double = 0.25
 
     public init() {}
 }
