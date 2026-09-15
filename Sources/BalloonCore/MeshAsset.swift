@@ -115,6 +115,8 @@ public struct NozzleIndices: Equatable, Codable, Sendable {
     public var tipThickening: [Double]?
     /// 气嘴λ上限相对λ_std的倍数（nil用`MeshInstantiation.nozzleMaxStretchRatio`）。
     public var maxStretchRatio: Double?
+    /// 颈根过渡带长度，米（nil用颈根宽×`MeshInstantiation.nozzleTransitionLengthRatio`）。
+    public var transitionLength: Double?
 
     public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
         self.regionName = regionName
@@ -285,9 +287,12 @@ public enum MeshInstantiation {
             }
             regions.append(region)
             if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
-                nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
-                                                    knotA: nozzle.knot[0], knotB: nozzle.knot[1],
-                                                    lipA: nozzle.lips[0], lipB: nozzle.lips[1])
+                var descriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
+                                                  knotA: nozzle.knot[0], knotB: nozzle.knot[1],
+                                                  lipA: nozzle.lips[0], lipB: nozzle.lips[1])
+                let rootWidth = positions[th.vertexIDs[0]].distance(to: positions[th.vertexIDs[th.vertexIDs.count - 1]])
+                descriptor.transitionLength = nozzle.transitionLength ?? rootWidth * MeshInstantiation.nozzleTransitionLengthRatio
+                nozzleDescriptor = descriptor
             }
         }
         // 环形扇区（donut）：每个扇区的形状匹配簇取整环（全部扇区顶点），否则只经径向弦角点耦合的扇区会相互滑动、整环屈曲
@@ -313,6 +318,8 @@ public enum MeshInstantiation {
     public static let nozzleTipThickeningDefault: [Double] = [2.0, 4.0]
     /// 气嘴λ相对λ_std的上限倍数（见`Region.lambdaCap`）。
     public static let nozzleMaxStretchRatio = 2.0
+    /// 颈根过渡带长度 = 颈根宽×此倍数（决策61）。覆盖`nozzleTransitionLength`（米）。
+    public static let nozzleTransitionLengthRatio = 2.0
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,

@@ -10,6 +10,8 @@ public struct NozzleDescriptor: Equatable, Sendable {
     public var knotB: Int
     public var lipA: Int
     public var lipB: Int
+    /// 颈根过渡带长度（米，沿外环从气嘴角点向主体两侧量）：带内主体膜边的λ_std从气嘴的λ_std平滑过渡到主体的λ_std（决策61）。0表示不设。
+    public var transitionLength: Double = 0
 
     public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
         self.regionIndex = regionIndex
@@ -222,6 +224,53 @@ public final class SoftBalloon {
         for e in region.edgeIDs { l0[e] = positions[e].distance(to: positions[nextVertex[e]]) / lambda }
         region.perimeter0 = region.edgeIDs.reduce(0.0) { $0 + l0[$1] }
         restEdgeLengths = l0
+        let totalL0 = l0.reduce(0.0, +)
+        var latexMasses = [Double](repeating: 0, count: vertexCount)
+        for i in 0..<vertexCount { latexMasses[i] = latexMass * (l0[prevVertex[i]] + l0[i]) / (2.0 * totalL0) }
+        latexMassPerVertex = latexMasses
+        masses = latexMasses
+    }
+
+    /// 颈根过渡带：主体在标准形态下并非处处λ_std，靭根附近的乳胶几乎未拉伸（气嘴λ≈1），用统一λ_std会让未充气形态的主体在颈根处缩成比颈还细的柄、
+    /// 极限形态在颈根处内收或折叠（round未充气、notes与rabbit-cookie极限预览复现）。带内主体边的λ_e按环距d从气嘴λ_std平滑步过渡到主体λ_std，
+    /// L0 = ℓ_std/λ_e；同步区域ℓ0与乳胶质量分布。只在构造后、首次子步前调用（当前位置视为标准形态）。
+    public func applyNozzleTransition(length: Double) {
+        guard let nz = nozzle, length > 0 else { return }
+        let noz = regions[nz.regionIndex]
+        let body = regions[nz.chamberIndex]
+        let lamN = noz.lambdaStd, lamB = body.lambdaStd
+        guard lamB > lamN else { return }
+        let ids = noz.vertexIDs
+        guard ids.count >= 2 else { return }
+        var l0 = restEdgeLengths
+        func blend(_ d: Double) -> Double {
+            let t = min(max(d / length, 0.0), 1.0)
+            let s = t * t * (3.0 - 2.0 * t)
+            return lamN + (lamB - lamN) * s
+        }
+        // 角点A向prev方向走（边id = 起点），角点B向next方向走
+        var d = 0.0
+        var v = ids[0]
+        while d < length {
+            let e = prevVertex[v]
+            if edgeOwner[e] != nz.chamberIndex { break }
+            let len = positions[e].distance(to: positions[v])
+            l0[e] = len / blend(d + 0.5 * len)
+            d += len
+            v = e
+        }
+        d = 0.0
+        v = ids[ids.count - 1]
+        while d < length {
+            let e = v
+            if edgeOwner[e] != nz.chamberIndex { break }
+            let len = positions[e].distance(to: positions[nextVertex[e]])
+            l0[e] = len / blend(d + 0.5 * len)
+            d += len
+            v = nextVertex[e]
+        }
+        restEdgeLengths = l0
+        body.perimeter0 = body.edgeIDs.reduce(0.0) { $0 + l0[$1] }
         let totalL0 = l0.reduce(0.0, +)
         var latexMasses = [Double](repeating: 0, count: vertexCount)
         for i in 0..<vertexCount { latexMasses[i] = latexMass * (l0[prevVertex[i]] + l0[i]) / (2.0 * totalL0) }

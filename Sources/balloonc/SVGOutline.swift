@@ -200,7 +200,23 @@ final class SVGOutlineParser: NSObject, XMLParserDelegate {
             let dc = Vector2(x: decal.bbox.center.x, y: -decal.bbox.center.y)
             // 基点：外环上离装饰中心最近的点；朝向：从外环质心指向装饰中心
             base = outer.min(by: { $0.distance(to: dc) < $1.distance(to: dc) })!
-            direction = (dc - outerCentroid).normalized(or: Vector2(x: 0, y: -1))
+            // 颈的方向取主体轮廓在基点处的外法向（基点两侧各取约3%的点求切向），而不是质心到装饰的方向：
+            // 颈斜着长在倾斜的轮廓上时一侧成锐角，极限时该侧内折成尖刺（notes复现，需求方2026-09-15建议调方向）。
+            let radial = (dc - outerCentroid).normalized(or: Vector2(x: 0, y: -1))
+            direction = radial
+            if outer.count >= 8 {
+                var bi = 0
+                var best = Double.infinity
+                for (i, p) in outer.enumerated() { let d = p.distance(to: base); if d < best { best = d; bi = i } }
+                let k = max(2, outer.count * 3 / 100)
+                let pA = outer[(bi - k + outer.count) % outer.count], pB = outer[(bi + k) % outer.count]
+                let tangent = pB - pA
+                if tangent.length > 1e-9 {
+                    var normal = Vector2(x: tangent.y, y: -tangent.x).normalized(or: radial)
+                    if normal.dot(radial) < 0 { normal = normal * -1 }
+                    direction = normal
+                }
+            }
             found = true
             decalWidth = decal.bbox.width
             decalHeight = decal.bbox.height

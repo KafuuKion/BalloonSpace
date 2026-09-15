@@ -8,8 +8,9 @@ public enum NozzleSynthesis {
     public struct NeckSpec: Equatable, Sendable {
         public var rootWidth: Double
         public var length: Double
-        public var lipWidthRatio: Double = 0.5
-        public var knotWidthRatio: Double = 0.75
+        /// 唇（卷边）宽相对根宽：卷边略窄于颈根、宽于结处腰身。原0.5、0.75的锥形看起来像已打结的吹嘴（需求方2026-09-15）。
+        public var lipWidthRatio: Double = 0.9
+        public var knotWidthRatio: Double = 0.8
         public init(rootWidth: Double, length: Double) {
             self.rootWidth = rootWidth
             self.length = length

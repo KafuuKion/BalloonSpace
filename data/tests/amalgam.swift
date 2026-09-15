@@ -1199,6 +1199,8 @@ public final class GasNetwork {
                 if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
                 if let ratio = noz.lambdaCapRatio, ratio > 1 { noz.lambdaCap = noz.lambdaStd * ratio }
             }
+            // 颈根过渡带不在运行时与极限推导中启用：2D环没有弯曲刚度，加长的膜边在极限气压下折成锯齿（round与notes极限预览复现）；
+            // 只在未充气形态推导里用（KeyframeGenerator.generateDeflated），见决策61。
         }
         let regions = balloon.regions
         chamberIndices = regions.indices.filter { !regions[$0].isThroat }
@@ -2355,6 +2357,8 @@ public struct NozzleIndices: Equatable, Codable, Sendable {
     public var tipThickening: [Double]?
     /// 气嘴λ上限相对λ_std的倍数（nil用`MeshInstantiation.nozzleMaxStretchRatio`）。
     public var maxStretchRatio: Double?
+    /// 颈根过渡带长度，米（nil用颈根宽×`MeshInstantiation.nozzleTransitionLengthRatio`）。
+    public var transitionLength: Double?
 
     public init(regionName: String, vertices: [Int], lips: [Int], knot: [Int], axis: Vector2) {
         self.regionName = regionName
@@ -2525,9 +2529,12 @@ public enum MeshInstantiation {
             }
             regions.append(region)
             if th.isNozzle, let chamber = th.neighbors.first, let ci = regions.firstIndex(where: { $0.name == chamber }) {
-                nozzleDescriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
-                                                    knotA: nozzle.knot[0], knotB: nozzle.knot[1],
-                                                    lipA: nozzle.lips[0], lipB: nozzle.lips[1])
+                var descriptor = NozzleDescriptor(regionIndex: regions.count - 1, chamberIndex: ci,
+                                                  knotA: nozzle.knot[0], knotB: nozzle.knot[1],
+                                                  lipA: nozzle.lips[0], lipB: nozzle.lips[1])
+                let rootWidth = positions[th.vertexIDs[0]].distance(to: positions[th.vertexIDs[th.vertexIDs.count - 1]])
+                descriptor.transitionLength = nozzle.transitionLength ?? rootWidth * MeshInstantiation.nozzleTransitionLengthRatio
+                nozzleDescriptor = descriptor
             }
         }
         // 环形扇区（donut）：每个扇区的形状匹配簇取整环（全部扇区顶点），否则只经径向弦角点耦合的扇区会相互滑动、整环屈曲
@@ -2553,6 +2560,8 @@ public enum MeshInstantiation {
     public static let nozzleTipThickeningDefault: [Double] = [2.0, 4.0]
     /// 气嘴λ相对λ_std的上限倍数（见`Region.lambdaCap`）。
     public static let nozzleMaxStretchRatio = 2.0
+    /// 颈根过渡带长度 = 颈根宽×此倍数（决策61）。覆盖`nozzleTransitionLength`（米）。
+    public static let nozzleTransitionLengthRatio = 2.0
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,
@@ -3142,8 +3151,10 @@ public final class PhysicsWorld {
             nozzle.thicknessScale = MeshInstantiation.nozzleThicknessDefault
             nozzle.derivesLambdaStdFromThickness = true
             nozzle.lambdaCapRatio = MeshInstantiation.nozzleMaxStretchRatio
-            let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
+            var descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
+            descriptor.transitionLength = geometry.points[geometry.nozzleIDs[0]].distance(to: geometry.points[geometry.nozzleIDs[geometry.nozzleIDs.count - 1]])
+                * MeshInstantiation.nozzleTransitionLengthRatio
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
             gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
                              initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)
@@ -4926,6 +4937,8 @@ public struct NozzleDescriptor: Equatable, Sendable {
     public var knotB: Int
     public var lipA: Int
     public var lipB: Int
+    /// 颈根过渡带长度（米，沿外环从气嘴角点向主体两侧量）：带内主体膜边的λ_std从气嘴的λ_std平滑过渡到主体的λ_std（决策61）。0表示不设。
+    public var transitionLength: Double = 0
 
     public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
         self.regionIndex = regionIndex
@@ -5138,6 +5151,53 @@ public final class SoftBalloon {
         for e in region.edgeIDs { l0[e] = positions[e].distance(to: positions[nextVertex[e]]) / lambda }
         region.perimeter0 = region.edgeIDs.reduce(0.0) { $0 + l0[$1] }
         restEdgeLengths = l0
+        let totalL0 = l0.reduce(0.0, +)
+        var latexMasses = [Double](repeating: 0, count: vertexCount)
+        for i in 0..<vertexCount { latexMasses[i] = latexMass * (l0[prevVertex[i]] + l0[i]) / (2.0 * totalL0) }
+        latexMassPerVertex = latexMasses
+        masses = latexMasses
+    }
+
+    /// 颈根过渡带：主体在标准形态下并非处处λ_std，靭根附近的乳胶几乎未拉伸（气嘴λ≈1），用统一λ_std会让未充气形态的主体在颈根处缩成比颈还细的柄、
+    /// 极限形态在颈根处内收或折叠（round未充气、notes与rabbit-cookie极限预览复现）。带内主体边的λ_e按环距d从气嘴λ_std平滑步过渡到主体λ_std，
+    /// L0 = ℓ_std/λ_e；同步区域ℓ0与乳胶质量分布。只在构造后、首次子步前调用（当前位置视为标准形态）。
+    public func applyNozzleTransition(length: Double) {
+        guard let nz = nozzle, length > 0 else { return }
+        let noz = regions[nz.regionIndex]
+        let body = regions[nz.chamberIndex]
+        let lamN = noz.lambdaStd, lamB = body.lambdaStd
+        guard lamB > lamN else { return }
+        let ids = noz.vertexIDs
+        guard ids.count >= 2 else { return }
+        var l0 = restEdgeLengths
+        func blend(_ d: Double) -> Double {
+            let t = min(max(d / length, 0.0), 1.0)
+            let s = t * t * (3.0 - 2.0 * t)
+            return lamN + (lamB - lamN) * s
+        }
+        // 角点A向prev方向走（边id = 起点），角点B向next方向走
+        var d = 0.0
+        var v = ids[0]
+        while d < length {
+            let e = prevVertex[v]
+            if edgeOwner[e] != nz.chamberIndex { break }
+            let len = positions[e].distance(to: positions[v])
+            l0[e] = len / blend(d + 0.5 * len)
+            d += len
+            v = e
+        }
+        d = 0.0
+        v = ids[ids.count - 1]
+        while d < length {
+            let e = v
+            if edgeOwner[e] != nz.chamberIndex { break }
+            let len = positions[e].distance(to: positions[nextVertex[e]])
+            l0[e] = len / blend(d + 0.5 * len)
+            d += len
+            v = nextVertex[e]
+        }
+        restEdgeLengths = l0
+        body.perimeter0 = body.edgeIDs.reduce(0.0) { $0 + l0[$1] }
         let totalL0 = l0.reduce(0.0, +)
         var latexMasses = [Double](repeating: 0, count: vertexCount)
         for i in 0..<vertexCount { latexMasses[i] = latexMass * (l0[prevVertex[i]] + l0[i]) / (2.0 * totalL0) }

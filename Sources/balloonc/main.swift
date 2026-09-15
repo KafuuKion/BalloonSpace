@@ -22,6 +22,10 @@ struct OverridesFile: Codable {
     var nozzleTipThickening: [Double]?
     /// 气嘴λ上限相对λ_std的倍数（默认2.0）。
     var nozzleMaxStretchRatio: Double?
+    /// 颈根过渡带长度（米，默认颈根宽×2）。
+    var nozzleTransitionLength: Double?
+    /// 颈方向覆盖[dx, dy]（默认主体轮廓在基点处的外法向）。
+    var nozzleDirection: [Double]?
     /// 覆盖米每像素（默认按总面积等于12英寸圆）。
     var metersPerPixel: Double?
     /// 合成颈的根宽与长度（米）；默认根宽 = 结口装饰宽，长 = 装饰高×1.5。
@@ -113,6 +117,7 @@ for shape in options.shapes {
         var outer = ex.outer.map { $0 * metersPerPixel }
         let holes = ex.holes.map { $0.map { $0 * metersPerPixel } }
         var hint = NozzleHint(base: ex.nozzleBase * metersPerPixel, direction: ex.nozzleDirection)
+        if let nd = ov?.nozzleDirection, nd.count == 2 { hint.direction = Vector2(x: nd[0], y: nd[1]).normalized(or: ex.nozzleDirection) }
         // 合成短颈（资产只有小尖与结口装饰）：根宽 = 装饰宽（覆盖可改），长 = 装饰高×1.5
         if ex.decalFound {
             let neckWidth = (ov?.neckWidth ?? (ex.decalWidthPx ?? 20) * metersPerPixel)
@@ -131,6 +136,7 @@ for shape in options.shapes {
         var plan = try Partitioner.partition(input, overrides: overrides, options: partOpts)
         if let tip = ov?.nozzleTipThickening { plan.nozzle.tipThickening = tip }
         if let ratio = ov?.nozzleMaxStretchRatio { plan.nozzle.maxStretchRatio = ratio }
+        if let tl = ov?.nozzleTransitionLength { plan.nozzle.transitionLength = tl }
         if let th = ov?.thicknessByRegion {
             for i in plan.chambers.indices { plan.chambers[i].thicknessScale = th[plan.chambers[i].name] }
             for i in plan.throats.indices { plan.throats[i].thicknessScale = th[plan.throats[i].name] }

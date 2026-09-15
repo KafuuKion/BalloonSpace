@@ -264,8 +264,10 @@ public final class PhysicsWorld {
             nozzle.thicknessScale = MeshInstantiation.nozzleThicknessDefault
             nozzle.derivesLambdaStdFromThickness = true
             nozzle.lambdaCapRatio = MeshInstantiation.nozzleMaxStretchRatio
-            let descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
+            var descriptor = NozzleDescriptor(regionIndex: 1, chamberIndex: 0, knotA: geometry.knotA, knotB: geometry.knotB,
                                               lipA: geometry.lipA, lipB: geometry.lipB)
+            descriptor.transitionLength = geometry.points[geometry.nozzleIDs[0]].distance(to: geometry.points[geometry.nozzleIDs[geometry.nozzleIDs.count - 1]])
+                * MeshInstantiation.nozzleTransitionLengthRatio
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
             gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
                              initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)

@@ -234,6 +234,8 @@ public final class GasNetwork {
                 if lam.isFinite && lam >= 1.0 { balloon.resetLambdaStd(regionIndex: nz.regionIndex, lambda: lam) }
                 if let ratio = noz.lambdaCapRatio, ratio > 1 { noz.lambdaCap = noz.lambdaStd * ratio }
             }
+            // 颈根过渡带不在运行时与极限推导中启用：2D环没有弯曲刚度，加长的膜边在极限气压下折成锯齿（round与notes极限预览复现）；
+            // 只在未充气形态推导里用（KeyframeGenerator.generateDeflated），见决策61。
         }
         let regions = balloon.regions
         chamberIndices = regions.indices.filter { !regions[$0].isThroat }
