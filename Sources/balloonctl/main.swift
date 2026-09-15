@@ -1,0 +1,186 @@
+import Foundation
+
+/// BalloonSpace的命令行控制工具（需求4.3.1）。经本机Unix域套接字与主进程通信，一行一条JSON。
+///
+/// 用法：
+///   balloonctl list
+///   balloonctl add --shape heart --color 浅粉色 --count 3
+///   balloonctl inflate --all --mode toStandard
+///   balloonctl settings.set --key softness --value 70
+///   balloonctl --json '{"command":"list"}'
+///
+/// 退出码：0成功，1应用返回错误，2连不上应用，3参数有误。
+
+let socketPath: String = {
+    if let i = CommandLine.arguments.firstIndex(of: "--socket"), i + 1 < CommandLine.arguments.count {
+        return CommandLine.arguments[i + 1]
+    }
+    let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        .appendingPathComponent("BalloonSpace", isDirectory: true)
+    return base.appendingPathComponent("control.sock").path
+}()
+
+func fail(_ message: String, code: Int32) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(code)
+}
+
+func usage() -> String {
+    """
+    balloonctl：BalloonSpace的命令行控制工具
+
+    用法：balloonctl <命令> [--键 值 ...]
+          balloonctl --json '<一条JSON请求>'
+
+    命令：
+      ping                                 检查应用是否在运行
+      help                                 列出应用支持的命令
+      list                                 列出当前所有气球
+      metrics                              当前性能指标
+      add        [--shape 类型] [--color 颜色] [--count 数量]
+      remove     (--id N | --ids N,M | --selected | --all)
+      inflate    (目标) [--mode once|toStandard|toMax]
+      deflate    (目标) [--mode deflateOnce|toEmpty]
+      gas        (目标) --species air|helium|hydrogen|carbonDioxide|liquidWater
+      color      (目标) --color 颜色名
+      autoinflate (目标) [--on true|false]
+      nozzle     (目标) [--tie true|false]
+      pause | resume | quit
+      settings.get [--key 键]
+      settings.set --key 键 --value 值
+      settings.reset
+
+    通用选项：
+      --socket <路径>   指定套接字（默认~/Library/Application Support/BalloonSpace/control.sock）
+      --raw             原样输出应答JSON
+    """
+}
+
+/// 把`--键 值`解析成JSON参数。数字、true/false与逗号分隔的整数列表会转成对应的JSON类型。
+func parseArguments(_ argv: [String]) -> [String: Any] {
+    var args: [String: Any] = [:]
+    var i = 0
+    while i < argv.count {
+        let token = argv[i]
+        guard token.hasPrefix("--") else { i += 1; continue }
+        let key = String(token.dropFirst(2))
+        if key == "socket" || key == "raw" || key == "json" { i += 2; continue }
+        // 无值的开关（--all、--selected）按true
+        if i + 1 >= argv.count || argv[i + 1].hasPrefix("--") {
+            args[key] = true
+            i += 1
+            continue
+        }
+        let raw = argv[i + 1]
+        if key == "ids" {
+            args[key] = raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
+        } else if let v = Int(raw) {
+            args[key] = v
+        } else if let v = Double(raw) {
+            args[key] = v
+        } else if raw == "true" || raw == "false" {
+            args[key] = raw == "true"
+        } else {
+            args[key] = raw
+        }
+        i += 2
+    }
+    return args
+}
+
+func send(_ request: [String: Any]) -> [String: Any] {
+    guard let payload = try? JSONSerialization.data(withJSONObject: request) else {
+        fail("请求无法序列化", code: 3)
+    }
+    let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+    guard fd >= 0 else { fail("无法创建套接字", code: 2) }
+    defer { close(fd) }
+    var addr = sockaddr_un()
+    addr.sun_family = sa_family_t(AF_UNIX)
+    let capacity = MemoryLayout.size(ofValue: addr.sun_path)
+    guard socketPath.utf8.count < capacity else { fail("套接字路径过长", code: 3) }
+    withUnsafeMutablePointer(to: &addr.sun_path) { raw in
+        raw.withMemoryRebound(to: CChar.self, capacity: capacity) { dst in
+            for (i, byte) in socketPath.utf8.enumerated() { dst[i] = CChar(bitPattern: byte) }
+            dst[socketPath.utf8.count] = 0
+        }
+    }
+    let size = socklen_t(MemoryLayout<sockaddr_un>.size)
+    let connected = withUnsafePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, size) }
+    }
+    guard connected == 0 else {
+        fail("连不上BalloonSpace（\(socketPath)）。应用没在运行，或套接字路径不对。", code: 2)
+    }
+    var out = payload
+    out.append(0x0A)
+    let written = out.withUnsafeBytes { write(fd, $0.baseAddress, out.count) }
+    guard written > 0 else { fail("写入失败", code: 2) }
+    var data = Data()
+    var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+    while true {
+        let n = read(fd, &buffer, buffer.count)
+        if n <= 0 { break }
+        data.append(contentsOf: buffer[0..<n])
+        if data.last == 0x0A { break }
+    }
+    guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        fail("应答无法解析", code: 2)
+    }
+    return object
+}
+
+/// 人类可读的输出。
+func present(_ command: String, _ result: [String: Any]) -> String {
+    if command == "list", let balloons = result["balloons"] as? [[String: Any]] {
+        if balloons.isEmpty { return "当前没有气球" }
+        var lines = ["编号\t类型\t颜色\t层级\t气量\t气体\t打结"]
+        for b in balloons {
+            let fill = (b["fill"] as? Double).map { String(format: "%.0f%%", $0 * 100) } ?? "-"
+            lines.append("\(b["id"] ?? "-")\t\(b["shape"] ?? "-")\t\(b["color"] ?? "-")\t\(b["layer"] ?? "-")\t\(fill)\t\(b["gas"] ?? "-")\t\((b["tied"] as? Bool) == true ? "是" : "否")")
+        }
+        if let paused = result["paused"] as? Bool, paused { lines.append("（已暂停）") }
+        return lines.joined(separator: "\n")
+    }
+    if let data = try? JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]),
+       let text = String(data: data, encoding: .utf8) {
+        return text
+    }
+    return String(describing: result)
+}
+
+// MARK: - 入口
+
+let argv = Array(CommandLine.arguments.dropFirst())
+if argv.isEmpty || argv.contains("-h") || argv.contains("--help") {
+    print(usage())
+    exit(argv.isEmpty ? 3 : 0)
+}
+
+var request: [String: Any]
+if let i = argv.firstIndex(of: "--json"), i + 1 < argv.count {
+    guard let data = argv[i + 1].data(using: .utf8),
+          let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+        fail("--json的内容不是合法JSON", code: 3)
+    }
+    request = object
+} else {
+    let command = argv[0]
+    guard !command.hasPrefix("--") else { fail("第一个参数应当是命令名。\n\n" + usage(), code: 3) }
+    request = ["command": command, "args": parseArguments(Array(argv.dropFirst()))]
+}
+
+let response = send(request)
+let raw = argv.contains("--raw")
+if (response["ok"] as? Bool) == true {
+    let result = response["result"] as? [String: Any] ?? [:]
+    if raw {
+        let data = try! JSONSerialization.data(withJSONObject: response, options: [.prettyPrinted, .sortedKeys])
+        print(String(data: data, encoding: .utf8) ?? "")
+    } else {
+        print(present(request["command"] as? String ?? "", result))
+    }
+    exit(0)
+} else {
+    fail(response["error"] as? String ?? "应用返回了错误", code: 1)
+}

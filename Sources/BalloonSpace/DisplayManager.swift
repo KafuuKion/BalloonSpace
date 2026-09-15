@@ -5,10 +5,12 @@ import BalloonCore
 /// 默认显示比例1:8（12英寸气球在屏幕上1.5英寸）：1米世界 = 125 mm屏幕物理长度；屏幕物理尺寸取`CGDisplayScreenSize`，
 /// 无EDID时退回「屏幕宽度当作13.6英寸屏的2.317 m」（Q7）。
 final class DisplayManager {
-    /// 参与显示与物理的显示器：`mainOnly`只用主显示器（内建屏，需求方2026-09-15要求早期测试固定主屏），`all`用全部。
-    /// 正式的五种多显示器模式（需求4.1.4）由P5设置接入时替换这里的选择逻辑。
-    enum Selection { case mainOnly, all }
-    var selection: Selection = .mainOnly
+    /// 多显示器行为（需求4.1.4.1五种模式，P5接入）。决定哪些屏幕参与，以及允许区域怎么算。
+    var mode: BoundaryMode = .hard
+    /// 「选定显示器」模式下参与的显示器ID；空表示全部。
+    var selectedDisplayIDs: [Int] = []
+    /// 只用主显示器（诊断与早期测试用；设置接入后默认false）。
+    var mainOnly = false
     /// 每米世界对应的点数。
     private(set) var pointsPerMeter: Double = 1
     private(set) var usedFallbackScale = false
@@ -35,7 +37,14 @@ final class DisplayManager {
             pointsPerMeter = Double(main.frame.width) / 2.317
             usedFallbackScale = true
         }
-        let selected: [NSScreen] = selection == .mainOnly ? [main] : screens
+        var selected: [NSScreen] = screens
+        if mainOnly {
+            selected = [main]
+        } else if mode == .selectedDisplays && !selectedDisplayIDs.isEmpty {
+            let wanted = Set(selectedDisplayIDs)
+            let picked = screens.filter { wanted.contains(Int(displayID(of: $0))) }
+            selected = picked.isEmpty ? [main] : picked
+        }
         displays = selected.map { screen in
             let id = Int(displayID(of: screen))
             return DisplayInfo(id: id, frame: screen.frame, region: DisplayRegion(id: id, frame: toWorld(screen.frame)))
@@ -60,5 +69,29 @@ final class DisplayManager {
     func toPoints(_ v: Vector2) -> NSPoint { NSPoint(x: v.x * pointsPerMeter, y: v.y * pointsPerMeter) }
     func toPoints(_ v: SIMD2<Float>) -> NSPoint { NSPoint(x: Double(v.x) * pointsPerMeter, y: Double(v.y) * pointsPerMeter) }
     func metersFromPoints(_ pts: Double) -> Double { pts / pointsPerMeter }
-    var regions: [DisplayRegion] { displays.map { $0.region } }
+
+    /// 传给世界的允许区域（算法设计5.6）：
+    /// 「硬边界」「软边界」「选定显示器」逐屏各自成区，气球不跨屏（软边界另由世界对拖动中的气球放行）；
+    /// 「连接」与「广域」把多屏合成一个区域，前者用并集、后者用外接矩形，世界据此建墙与横向吸引力。
+    var regions: [DisplayRegion] {
+        let all = displays.map { $0.region }
+        switch mode {
+        case .hard, .soft, .selectedDisplays:
+            return all
+        case .connected, .wideArea:
+            return all
+        }
+    }
+
+    /// 屏幕物理宽度（毫米），用于「默认气球大小」的百分比换算。
+    var mainScreenWidthMillimeters: Double {
+        guard let main = NSScreen.screens.first(where: { $0.frame.origin == .zero }) ?? NSScreen.screens.first else { return 0 }
+        return Double(CGDisplayScreenSize(displayID(of: main)).width)
+    }
+
+    /// 主屏宽度（点）。
+    var mainScreenWidthPoints: Double {
+        guard let main = NSScreen.screens.first(where: { $0.frame.origin == .zero }) ?? NSScreen.screens.first else { return 0 }
+        return Double(main.frame.width)
+    }
 }

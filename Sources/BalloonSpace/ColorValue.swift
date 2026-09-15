@@ -1,0 +1,240 @@
+import AppKit
+import SwiftUI
+import BalloonCore
+
+/// 色值解析与格式化（需求4.1.4.2）：
+/// 6位HEX按RGB解析并自动加`#`；8位HEX按ARGB解析并自动加`#`；`rgb()`、`rgba()`、`argb()`原样解析。
+enum ColorValueParser {
+    struct Parsed {
+        var red: Double
+        var green: Double
+        var blue: Double
+        var alpha: Double
+    }
+
+    static func parse(_ raw: String) -> Parsed? {
+        let text = SettingsInput.normalize(raw).lowercased()
+        guard !text.isEmpty else { return nil }
+        if let open = text.firstIndex(of: "("), text.hasSuffix(")") {
+            let name = String(text[text.startIndex..<open])
+            let body = String(text[text.index(after: open)..<text.index(before: text.endIndex)])
+            let parts = body.split(whereSeparator: { $0 == "," || $0 == " " || $0 == "/" })
+                .compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+            switch name {
+            case "rgb" where parts.count >= 3:
+                return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]), alpha: 1)
+            case "rgba" where parts.count >= 4:
+                return Parsed(red: channel(parts[0]), green: channel(parts[1]), blue: channel(parts[2]),
+                              alpha: alphaChannel(parts[3]))
+            case "argb" where parts.count >= 4:
+                return Parsed(red: channel(parts[1]), green: channel(parts[2]), blue: channel(parts[3]),
+                              alpha: alphaChannel(parts[0]))
+            default:
+                return nil
+            }
+        }
+        let hex = text.hasPrefix("#") ? String(text.dropFirst()) : text
+        guard hex.allSatisfy({ $0.isHexDigit }) else { return nil }
+        func byte(_ start: Int) -> Double {
+            let i = hex.index(hex.startIndex, offsetBy: start)
+            let j = hex.index(i, offsetBy: 2)
+            return Double(UInt8(hex[i..<j], radix: 16) ?? 0) / 255.0
+        }
+        switch hex.count {
+        case 6: return Parsed(red: byte(0), green: byte(2), blue: byte(4), alpha: 1)
+        case 8: return Parsed(red: byte(2), green: byte(4), blue: byte(6), alpha: byte(0))  // ARGB
+        default: return nil
+        }
+    }
+
+    /// 通道值：0到1的小数按比例，其余按0到255。
+    private static func channel(_ v: Double) -> Double {
+        let x = v > 1.0 ? v / 255.0 : v
+        return min(max(x, 0), 1)
+    }
+
+    private static func alphaChannel(_ v: Double) -> Double {
+        let x = v > 1.0 ? v / 255.0 : v
+        return min(max(x, 0), 1)
+    }
+
+    /// 回填用文本：不透明时写6位HEX，带透明度时写8位ARGB。
+    static func format(_ preset: ColorPreset) -> String {
+        func hex(_ v: Double) -> String { String(format: "%02X", Int((min(max(v, 0), 1) * 255).rounded())) }
+        if preset.alpha >= 0.999 {
+            return "#" + hex(preset.red) + hex(preset.green) + hex(preset.blue)
+        }
+        return "#" + hex(preset.alpha) + hex(preset.red) + hex(preset.green) + hex(preset.blue)
+    }
+}
+
+/// 添加颜色时按明度加色相生成默认命名（需求4.1.4.2「如：浅青色、深蓝色」）。
+enum ColorNaming {
+    private static let hues: [(upper: Double, name: String)] = [
+        (15, "红色"), (45, "橙色"), (70, "黄色"), (150, "绿色"), (190, "青色"),
+        (250, "蓝色"), (290, "紫色"), (330, "品红色"), (360, "红色")
+    ]
+
+    static func name(hue: Double, brightness: Double) -> String {
+        let degrees = min(max(hue, 0), 1) * 360
+        let hueName = hues.first { degrees <= $0.upper }?.name ?? "灰色"
+        let level: String
+        switch brightness {
+        case ..<0.35: level = "深"
+        case ..<0.75: level = ""
+        default: level = "浅"
+        }
+        return level + hueName
+    }
+}
+
+/// 取色器桥接：`NSColorPanel`是单例，用一个对象接住回调。
+final class ColorPickerBridge: NSObject {
+    static let shared = ColorPickerBridge()
+    private var handler: ((NSColor) -> Void)?
+
+    func pick(_ handler: @escaping (NSColor) -> Void) {
+        self.handler = handler
+        let panel = NSColorPanel.shared
+        panel.showsAlpha = true
+        panel.setTarget(self)
+        panel.setAction(#selector(changed(_:)))
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func changed(_ sender: NSColorPanel) { handler?(sender.color) }
+}
+
+extension SettingsModel {
+    /// 「移除所有气球」按钮（设置界面发通知，由App转成命令，避免界面直接持有世界）。
+    static let removeAllBalloons = Notification.Name("BalloonSpaceRemoveAllBalloons")
+}
+
+extension BalloonShape {
+    var displayName: String {
+        switch self {
+        case .round: return "圆形"
+        case .heart: return "心形"
+        case .bunny: return "兔子"
+        case .donut: return "甜甜圈"
+        case .treble: return "高音谱号"
+        case .notes: return "音符"
+        case .rabbitCookie: return "兔子饼干"
+        }
+    }
+}
+
+extension HotkeyAction {
+    var displayName: String {
+        switch self {
+        case .addRandomBalloon: return "添加1只随机气球"
+        case .addSelectedCountBalloons: return "添加所选数量的气球"
+        case .removeRandomBalloon: return "移除1只随机气球"
+        case .removeSelectedBalloons: return "移除所选气球"
+        case .inflateRandomOnce: return "随机给1只气球充气1次"
+        case .inflateSelectedOnce: return "给所选气球充气1次"
+        case .inflateSelectedToStandard: return "给所选气球充气到标准状态"
+        case .inflateAllToStandard: return "给所有气球充气到标准状态"
+        case .inflateRandomToMax: return "随机给1只气球充气到极限状态"
+        case .inflateSelectedToMax: return "给所选气球充气到极限状态"
+        case .inflateAllToMax: return "给所有气球充气到极限状态"
+        case .deflateRandomOnce: return "随机给1只气球放气1次"
+        case .deflateSelectedOnce: return "给所选气球放气1次"
+        case .connectSelected: return "连接所选气球"
+        case .bindSelectedForever: return "让所选气球永远在一起"
+        case .disconnectAll: return "解除所有连接"
+        case .disconnectAllBalloonToBalloon: return "解除所有气球与气球的连接"
+        case .disconnectAllBalloonToWindow: return "解除所有气球与窗口的连接"
+        case .openRandomNozzle: return "随机解开1只气球的气嘴"
+        case .openSelectedNozzle: return "解开所选气球的气嘴"
+        case .openAllNozzles: return "解开所有气球的气嘴"
+        case .autoInflateRandom: return "随机给1只气球启用自动充气"
+        case .autoInflateSelected: return "给所选气球启用自动充气"
+        case .autoInflateAll: return "给所有气球启用自动充气"
+        }
+    }
+
+    /// 需求原文里给这些动作附的说明。
+    var note: String? {
+        switch self {
+        case .removeSelectedBalloons, .inflateSelectedOnce, .deflateSelectedOnce,
+             .openSelectedNozzle, .autoInflateSelected:
+            return "无选择时，对象为最后选择的气球"
+        case .inflateSelectedToStandard, .inflateSelectedToMax:
+            return "无选择时，对象为最后选择的气球"
+        case .inflateAllToStandard:
+            return "大于标准状态的气球不受影响"
+        default:
+            return nil
+        }
+    }
+}
+
+/// 快捷键录入：点一下进入捕获状态，按下的组合即为绑定（需求4.1.4.5）。
+struct HotkeyRecorderView: NSViewRepresentable {
+    @Binding var binding: HotkeyBinding?
+
+    func makeNSView(context: Context) -> HotkeyRecorderNSView {
+        let view = HotkeyRecorderNSView()
+        view.onChange = { binding = $0 }
+        view.binding = binding
+        return view
+    }
+
+    func updateNSView(_ nsView: HotkeyRecorderNSView, context: Context) {
+        nsView.binding = binding
+        nsView.needsDisplay = true
+    }
+}
+
+final class HotkeyRecorderNSView: NSView {
+    var onChange: ((HotkeyBinding?) -> Void)?
+    var binding: HotkeyBinding?
+    private var recording = false
+
+    override var intrinsicContentSize: NSSize { NSSize(width: 110, height: 22) }
+    override var acceptsFirstResponder: Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        recording = true
+        window?.makeFirstResponder(self)
+        needsDisplay = true
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard recording else { super.keyDown(with: event); return }
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue
+        // 单独的Escape取消录入
+        if event.keyCode == 53 && mods == 0 {
+            recording = false
+            needsDisplay = true
+            return
+        }
+        binding = HotkeyBinding(keyCode: event.keyCode, modifiers: mods)
+        onChange?(binding)
+        recording = false
+        needsDisplay = true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        recording = false
+        needsDisplay = true
+        return true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
+        (recording ? NSColor.controlAccentColor.withAlphaComponent(0.18) : NSColor.controlBackgroundColor).setFill()
+        path.fill()
+        NSColor.separatorColor.setStroke()
+        path.stroke()
+        let text = recording ? "按下快捷键…" : (binding.map { HotkeyManager.displayString($0) } ?? "未设置")
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11),
+            .foregroundColor: binding == nil && !recording ? NSColor.secondaryLabelColor : NSColor.labelColor
+        ]
+        let size = (text as NSString).size(withAttributes: attributes)
+        (text as NSString).draw(at: NSPoint(x: (bounds.width - size.width) / 2,
+                                            y: (bounds.height - size.height) / 2), withAttributes: attributes)
+    }
+}

@@ -184,7 +184,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 接口变更请求
 
-（空。模块开发agent按指引10.5在此登记IF-1起的条目。）
+**IF-1 `BalloonColor`增加透明度与材质字段（2026-09-15，P5设置接入时提出，已实施）。** 需求4.1.4.2要求颜色配置带Alpha通道与四选一材质（水晶、珠光、金属、哑光），而`BalloonColor`（指引10.1契约）只有键与RGB。变更内容：新增`alpha: Double = 1.0`与`material: String = "crystal"`，两个字段都有默认值且`init(from:)`对缺字段回退，因此旧快照、旧配置文件与全部既有构造点不受影响。透明度按需求只作用于气球中间部分（轮廓边缘保持不透明），该分配在渲染层完成；材质在P7光照落地前只影响高光强度。影响面：`WorldCommand.addBalloon`与`setColor`、`WorldSnapshot`的每球颜色、`BalloonRenderer`。物理不受影响，参考对照逐位不变。
 
 ## 源代码管理状态
 

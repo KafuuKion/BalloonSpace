@@ -57,6 +57,8 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var pressureDeltaPa: Double
     /// 总气体摩尔数（UI启用状态判断用）。
     public var totalMoles: Double
+    /// 总气量相对标准状态的比例（IF-2）：持久化存它而不是摩尔数，换资产版本或尺寸倍率后仍然可用。
+    public var fillRatio: Double
     /// 主要内容物种（摩尔数最大者；只有液体时为液态水）。
     public var dominantSpecies: GasSpecies
     /// 顶点算术中心。

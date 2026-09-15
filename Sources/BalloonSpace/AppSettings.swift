@@ -1,0 +1,391 @@
+import Foundation
+import BalloonCore
+
+/// 应用语言（需求4.1.4.1）。
+enum AppLanguage: String, Codable, CaseIterable {
+    case system, zh, en, ja
+}
+
+/// 气球大小单位（需求4.1.4.3当前只列出一种）。
+enum BalloonSizeUnit: String, Codable, CaseIterable {
+    /// 逻辑分辨率占屏幕宽度的百分比。
+    case percentOfScreenWidth
+}
+
+/// 球皮材质（需求4.1.4.2）。渲染用；P7光照落地前只影响高光强度。
+enum BalloonMaterialKind: String, Codable, CaseIterable {
+    case crystal, pearl, metal, matte
+}
+
+/// 性能警报后行为（需求4.1.4.1）。
+enum PerformanceAction: String, Codable, CaseIterable {
+    /// 暂停（同右键菜单）。
+    case pause
+    /// 减速：渲染、捕获、演算频率均减半，可多次触发。
+    case slowDown
+    /// 中止：关闭渲染窗口释放内存，只留主进程与设置窗口。
+    case suspendRender
+    /// 退出。
+    case quit
+}
+
+/// 窗口追踪模式（Q31）。需求方2026-09-15确认默认用事件模式。
+enum TrackingModeSetting: String, Codable, CaseIterable {
+    case auto, event, polling
+}
+
+/// 窗口障碍物过滤（Q32）：哪些窗口参与物理。自身表面始终排除。
+struct WindowObstacleFilter: Codable, Equatable {
+    /// 普通应用窗口。
+    var normalWindows = true
+    /// 浮动窗口（面板、工具窗）。
+    var floatingWindows = true
+    /// 桌面图标层与桌面部件。
+    var desktopWidgets = false
+    /// 全屏窗口。
+    var fullScreenWindows = false
+    /// 菜单、Dock与系统UI。
+    var systemUI = false
+}
+
+/// 一条颜色配置（需求4.1.4.2）。
+struct ColorPreset: Codable, Equatable, Identifiable {
+    var id = UUID()
+    /// 用户可改的名称，长度≤100。
+    var name: String
+    /// sRGB分量[0,1]与透明度。透明度只作用于气球中间部分（需求4.1.4.2），轮廓边缘保持不透明。
+    var red: Double
+    var green: Double
+    var blue: Double
+    var alpha: Double
+    var material: BalloonMaterialKind
+
+    init(id: UUID = UUID(), name: String, red: Double, green: Double, blue: Double,
+         alpha: Double = 1.0, material: BalloonMaterialKind = .crystal) {
+        self.id = id
+        self.name = name
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.alpha = alpha
+        self.material = material
+    }
+
+    /// 传给世界与渲染的颜色。`key`用名称，保证快照里能回指到这条配置。
+    var balloonColor: BalloonColor {
+        BalloonColor(key: name, red: red, green: green, blue: blue, alpha: alpha,
+                     material: material.rawValue)
+    }
+
+    /// 默认三色取自当前素材库（需求4.1.4.2「默认颜色为当前素材库中的3种颜色」）。
+    static let defaults: [ColorPreset] = [
+        ColorPreset(name: "浅青色", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0),
+        ColorPreset(name: "浅粉色", red: 0xE6 / 255.0, green: 0xBB / 255.0, blue: 0xCD / 255.0),
+        ColorPreset(name: "米色", red: 0xE3 / 255.0, green: 0xD9 / 255.0, blue: 0xC6 / 255.0)
+    ]
+}
+
+/// 可绑定快捷键的动作（需求4.1.4.5逐项，默认全部留空）。
+enum HotkeyAction: String, Codable, CaseIterable {
+    case addRandomBalloon
+    case addSelectedCountBalloons
+    case removeRandomBalloon
+    case removeSelectedBalloons
+    case inflateRandomOnce
+    case inflateSelectedOnce
+    case inflateSelectedToStandard
+    case inflateAllToStandard
+    case inflateRandomToMax
+    case inflateSelectedToMax
+    case inflateAllToMax
+    case deflateRandomOnce
+    case deflateSelectedOnce
+    case connectSelected
+    case bindSelectedForever
+    case disconnectAll
+    case disconnectAllBalloonToBalloon
+    case disconnectAllBalloonToWindow
+    case openRandomNozzle
+    case openSelectedNozzle
+    case openAllNozzles
+    case autoInflateRandom
+    case autoInflateSelected
+    case autoInflateAll
+}
+
+/// 一个快捷键绑定。`keyCode`为虚拟键码，`modifiers`为`NSEvent.ModifierFlags.rawValue`的子集。
+struct HotkeyBinding: Codable, Equatable {
+    var keyCode: UInt16
+    var modifiers: UInt
+}
+
+/// 应用层设置（需求4.1.4五个页签）。物理相关字段经`SettingsStore.physicsSettings`换算成`PhysicsSettings`。
+/// 全部字段都有默认值，且`Codable`解码时缺字段回退到默认值，因此旧配置文件可以直接读。
+struct AppSettings: Codable, Equatable {
+    // MARK: 通用
+    var launchAtLogin = false
+    var showDockIcon = false
+    var showMenuBarIcon = true
+    var language: AppLanguage = .system
+    /// 最大渲染帧率，1到1000，默认60（需求方2026-09-15：60 Hz为基准与默认）。
+    var maxRenderFPS = 60
+    /// 窗口捕获频率，1到1000，默认60。
+    var captureHz = 60
+    /// 物理演算频率，1到1000，默认60。
+    var physicsHz = 60
+    var multiDisplayMode: BoundaryMode = .hard
+    /// 「选定显示器」模式下参与的显示器ID；空表示全部。
+    var selectedDisplayIDs: [Int] = []
+    var performanceAlertNotify = true
+    /// 性能警报缓冲时间，秒，≥0，默认5。
+    var performanceAlertBufferSeconds = 5
+    var performanceActionNotify = true
+    var performanceAction: PerformanceAction = .pause
+    /// 窗口追踪模式（Q31）。
+    var trackingMode: TrackingModeSetting = .event
+    /// 窗口障碍物过滤（Q32）。
+    var windowObstacleFilter = WindowObstacleFilter()
+
+    // MARK: 颜色
+    var colors: [ColorPreset] = ColorPreset.defaults
+
+    // MARK: 气球
+    /// 默认气球数量，≥0，默认3。超过最大数量时静默截断。
+    var defaultBalloonCount = 3
+    /// 最大气球数量，1到200，默认20。
+    var maxBalloonCount = 20
+    /// 启动时重置气球数量；不勾选时从上次退出的快照恢复。
+    var resetCountOnLaunch = true
+    var randomColorOnLaunch = true
+    var randomShapeOnLaunch = true
+    var sizeUnit: BalloonSizeUnit = .percentOfScreenWidth
+    /// 默认气球大小：占屏幕宽度的百分比。默认值由1:8显示比例反推（`SettingsStore.defaultBalloonSizePercent`）。
+    var defaultBalloonSizePercent: Double = 0
+    var allowOverInflation = true
+    /// 过充恢复：从极限回到标准所需秒数，0表示不恢复（Q40需求方确认改用秒数输入）。默认60 s。
+    var overInflationRecoverySeconds: Double = 60
+    var overInflationRecoveryLocation: RecoveryLocation = .skin
+    /// 单次充气量，mL。
+    var singleInflateVolumeML: Double = 771.12
+    /// 单次放气量，mL。
+    var singleDeflateVolumeML: Double = 771.12
+    var inflatePlacement: GasPlacement = .nozzle
+    var deflatePlacement: DeflatePlacement = .nozzleRemove
+    var skinLeakEnabled = false
+    /// 球皮自然漏气速率，mL/s。
+    var skinLeakRateML: Double = 4.28
+    var nozzleLeakEnabled = false
+    var nozzleLeakRateML: Double = 4.28
+    var autoInflatePlacement: GasPlacement = .nozzle
+    /// 自动充气速率，mL/s。
+    var autoInflateRateML: Double = 514.08
+    /// 最大挤压量，0到100。
+    var maxSqueeze: Double = 50
+    var retreatBehindEnabled = true
+    var retreatBehindProbability: Double = 90
+    var retreatFrontEnabled = true
+    var retreatFrontProbability: Double = 10
+    /// 全局气球柔软程度，0到100。
+    var softness: Double = 50
+    /// 充气时自动打结（决策71）。
+    var autoTieOnInflate = true
+    /// 启用的气球类型；空表示全部启用。
+    var enabledShapes: [BalloonShape] = BalloonShape.allCases
+    /// 按形状的尺寸倍率（Q41），键为`BalloonShape.rawValue`，范围0.25到4。
+    var shapeSizeScale: [String: Double] = [:]
+
+    // MARK: 物理
+    /// 环境重力，m/s²，允许负值。
+    var gravity: Double = PhysicsConstants.standardGravity
+    /// 环境气压，Pa，≥0。
+    var ambientPressure: Double = PhysicsConstants.standardAtmosphere
+    var ambientMedium: GasSpecies = .air
+    /// 时间速度，百分比，0到1000。
+    var timeScalePercent: Double = 100
+    /// 气球间摩擦力，0到100。
+    var balloonFriction: Double = 80
+    /// 窗口摩擦力，0到100。
+    var windowFriction: Double = 60
+    /// 大幅变更过渡时长，s（架构5节新增设置项），最低0.5。
+    var majorChangeTransitionSeconds: Double = 0.5
+    /// 单次充气平滑时长，s（架构5节新增设置项），可为0。
+    var singlePuffSmoothingSeconds: Double = 0.1
+
+    // MARK: 按压与拉扯（需求方2026-09-15的交互澄清，默认值见决策76、79、91）
+    /// 1倍力度的外力大小，N。0到20。
+    var surfaceForceNewtons: Double = 5.0
+    /// 加力键的力度倍率，1到5。
+    var surfaceForceBoostMultiplier: Double = 1.5
+    /// 受力面宽度，mm（约三指并拢）。
+    var surfaceForcePatchWidthMM: Double = 60
+    /// 力度斜坡时长，s：力不是瞬时加满。
+    var surfaceForceRampSeconds: Double = 0.15
+    /// 内陷或外凸的深度上限，相对受力点到质心的初始距离，0到0.9。
+    var surfaceForceMaxDepthFraction: Double = 0.45
+    /// 鼠标交互的修饰键绑定（决策76、84、86）。
+    var interactionBindings = InteractionBindings()
+
+    // MARK: 快捷键
+    var globalHotkeys = false
+    var hotkeys: [String: HotkeyBinding] = [:]
+
+    init() {}
+
+    /// 缺字段回退到默认值：设置项会随版本增加，旧配置文件必须仍可读。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        var d = AppSettings()
+        func get<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
+            (try? c.decodeIfPresent(T.self, forKey: key)) .flatMap { $0 } ?? fallback
+        }
+        d.launchAtLogin = get(.launchAtLogin, d.launchAtLogin)
+        d.showDockIcon = get(.showDockIcon, d.showDockIcon)
+        d.showMenuBarIcon = get(.showMenuBarIcon, d.showMenuBarIcon)
+        d.language = get(.language, d.language)
+        d.maxRenderFPS = get(.maxRenderFPS, d.maxRenderFPS)
+        d.captureHz = get(.captureHz, d.captureHz)
+        d.physicsHz = get(.physicsHz, d.physicsHz)
+        d.multiDisplayMode = get(.multiDisplayMode, d.multiDisplayMode)
+        d.selectedDisplayIDs = get(.selectedDisplayIDs, d.selectedDisplayIDs)
+        d.performanceAlertNotify = get(.performanceAlertNotify, d.performanceAlertNotify)
+        d.performanceAlertBufferSeconds = get(.performanceAlertBufferSeconds, d.performanceAlertBufferSeconds)
+        d.performanceActionNotify = get(.performanceActionNotify, d.performanceActionNotify)
+        d.performanceAction = get(.performanceAction, d.performanceAction)
+        d.trackingMode = get(.trackingMode, d.trackingMode)
+        d.windowObstacleFilter = get(.windowObstacleFilter, d.windowObstacleFilter)
+        d.colors = get(.colors, d.colors)
+        d.defaultBalloonCount = get(.defaultBalloonCount, d.defaultBalloonCount)
+        d.maxBalloonCount = get(.maxBalloonCount, d.maxBalloonCount)
+        d.resetCountOnLaunch = get(.resetCountOnLaunch, d.resetCountOnLaunch)
+        d.randomColorOnLaunch = get(.randomColorOnLaunch, d.randomColorOnLaunch)
+        d.randomShapeOnLaunch = get(.randomShapeOnLaunch, d.randomShapeOnLaunch)
+        d.sizeUnit = get(.sizeUnit, d.sizeUnit)
+        d.defaultBalloonSizePercent = get(.defaultBalloonSizePercent, d.defaultBalloonSizePercent)
+        d.allowOverInflation = get(.allowOverInflation, d.allowOverInflation)
+        d.overInflationRecoverySeconds = get(.overInflationRecoverySeconds, d.overInflationRecoverySeconds)
+        d.overInflationRecoveryLocation = get(.overInflationRecoveryLocation, d.overInflationRecoveryLocation)
+        d.singleInflateVolumeML = get(.singleInflateVolumeML, d.singleInflateVolumeML)
+        d.singleDeflateVolumeML = get(.singleDeflateVolumeML, d.singleDeflateVolumeML)
+        d.inflatePlacement = get(.inflatePlacement, d.inflatePlacement)
+        d.deflatePlacement = get(.deflatePlacement, d.deflatePlacement)
+        d.skinLeakEnabled = get(.skinLeakEnabled, d.skinLeakEnabled)
+        d.skinLeakRateML = get(.skinLeakRateML, d.skinLeakRateML)
+        d.nozzleLeakEnabled = get(.nozzleLeakEnabled, d.nozzleLeakEnabled)
+        d.nozzleLeakRateML = get(.nozzleLeakRateML, d.nozzleLeakRateML)
+        d.autoInflatePlacement = get(.autoInflatePlacement, d.autoInflatePlacement)
+        d.autoInflateRateML = get(.autoInflateRateML, d.autoInflateRateML)
+        d.maxSqueeze = get(.maxSqueeze, d.maxSqueeze)
+        d.retreatBehindEnabled = get(.retreatBehindEnabled, d.retreatBehindEnabled)
+        d.retreatBehindProbability = get(.retreatBehindProbability, d.retreatBehindProbability)
+        d.retreatFrontEnabled = get(.retreatFrontEnabled, d.retreatFrontEnabled)
+        d.retreatFrontProbability = get(.retreatFrontProbability, d.retreatFrontProbability)
+        d.softness = get(.softness, d.softness)
+        d.autoTieOnInflate = get(.autoTieOnInflate, d.autoTieOnInflate)
+        d.enabledShapes = get(.enabledShapes, d.enabledShapes)
+        d.shapeSizeScale = get(.shapeSizeScale, d.shapeSizeScale)
+        d.gravity = get(.gravity, d.gravity)
+        d.ambientPressure = get(.ambientPressure, d.ambientPressure)
+        d.ambientMedium = get(.ambientMedium, d.ambientMedium)
+        d.timeScalePercent = get(.timeScalePercent, d.timeScalePercent)
+        d.balloonFriction = get(.balloonFriction, d.balloonFriction)
+        d.windowFriction = get(.windowFriction, d.windowFriction)
+        d.majorChangeTransitionSeconds = get(.majorChangeTransitionSeconds, d.majorChangeTransitionSeconds)
+        d.singlePuffSmoothingSeconds = get(.singlePuffSmoothingSeconds, d.singlePuffSmoothingSeconds)
+        d.surfaceForceNewtons = get(.surfaceForceNewtons, d.surfaceForceNewtons)
+        d.surfaceForceBoostMultiplier = get(.surfaceForceBoostMultiplier, d.surfaceForceBoostMultiplier)
+        d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)
+        d.surfaceForceRampSeconds = get(.surfaceForceRampSeconds, d.surfaceForceRampSeconds)
+        d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
+        d.interactionBindings = get(.interactionBindings, d.interactionBindings)
+        d.globalHotkeys = get(.globalHotkeys, d.globalHotkeys)
+        d.hotkeys = get(.hotkeys, d.hotkeys)
+        self = d.clamped()
+    }
+
+    /// 全部数值字段夹到合法范围。读配置文件与接受输入后都要走一遍。
+    func clamped() -> AppSettings {
+        var s = self
+        s.maxRenderFPS = min(max(s.maxRenderFPS, 1), 1000)
+        s.captureHz = min(max(s.captureHz, 1), 1000)
+        s.physicsHz = min(max(s.physicsHz, 1), 1000)
+        s.performanceAlertBufferSeconds = max(s.performanceAlertBufferSeconds, 0)
+        s.maxBalloonCount = min(max(s.maxBalloonCount, 1), 200)
+        s.defaultBalloonCount = max(s.defaultBalloonCount, 0)
+        s.overInflationRecoverySeconds = max(s.overInflationRecoverySeconds, 0)
+        s.singleInflateVolumeML = max(s.singleInflateVolumeML, 1e-6)
+        s.singleDeflateVolumeML = max(s.singleDeflateVolumeML, 1e-6)
+        s.skinLeakRateML = max(s.skinLeakRateML, 1e-6)
+        s.nozzleLeakRateML = max(s.nozzleLeakRateML, 1e-6)
+        s.autoInflateRateML = max(s.autoInflateRateML, 1e-6)
+        s.maxSqueeze = min(max(s.maxSqueeze, 0), 100)
+        s.retreatBehindProbability = min(max(s.retreatBehindProbability, 0), 100)
+        s.retreatFrontProbability = min(max(s.retreatFrontProbability, 0), 100)
+        s.softness = min(max(s.softness, 0), 100)
+        s.ambientPressure = max(s.ambientPressure, 0)
+        s.timeScalePercent = min(max(s.timeScalePercent, 0), 1000)
+        s.balloonFriction = min(max(s.balloonFriction, 0), 100)
+        s.windowFriction = min(max(s.windowFriction, 0), 100)
+        s.majorChangeTransitionSeconds = max(s.majorChangeTransitionSeconds, 0.5)
+        s.singlePuffSmoothingSeconds = max(s.singlePuffSmoothingSeconds, 0)
+        s.defaultBalloonSizePercent = min(max(s.defaultBalloonSizePercent, 0.1), 100)
+        s.surfaceForceNewtons = min(max(s.surfaceForceNewtons, 0), 20)
+        s.surfaceForceBoostMultiplier = min(max(s.surfaceForceBoostMultiplier, 1), 5)
+        s.surfaceForcePatchWidthMM = min(max(s.surfaceForcePatchWidthMM, 1), 500)
+        s.surfaceForceRampSeconds = min(max(s.surfaceForceRampSeconds, 0), 5)
+        s.surfaceForceMaxDepthFraction = min(max(s.surfaceForceMaxDepthFraction, 0.05), 0.9)
+        s.colors = s.colors.map { c in
+            var c = c
+            c.name = String(c.name.prefix(100))
+            c.red = min(max(c.red, 0), 1)
+            c.green = min(max(c.green, 0), 1)
+            c.blue = min(max(c.blue, 0), 1)
+            c.alpha = min(max(c.alpha, 0), 1)
+            return c
+        }
+        if s.colors.isEmpty { s.colors = ColorPreset.defaults }
+        if s.enabledShapes.isEmpty { s.enabledShapes = BalloonShape.allCases }
+        s.shapeSizeScale = s.shapeSizeScale.mapValues { min(max($0.isFinite ? $0 : 1, 0.25), 4) }
+        // 「后方」与「前方」都勾选时，前方概率由后方实时算出（需求4.1.4.3）
+        if s.retreatBehindEnabled && s.retreatFrontEnabled {
+            s.retreatFrontProbability = 100 - s.retreatBehindProbability
+        }
+        return s
+    }
+}
+
+/// 输入校验（需求4.1.4「如输入全角，转换到半角数字读取；如输入小数或其他异常字符串，
+/// 用户回车或离开输入框时，丢弃输入，将输入框还原为最新已设定的数值」）。
+/// 返回nil表示这次输入无效，调用方把输入框回填成当前已设定的值。
+enum SettingsInput {
+    /// 全角数字、全角小数点与正负号转半角，去掉首尾空白与千分位逗号。
+    static func normalize(_ text: String) -> String {
+        var out = ""
+        for ch in text.trimmingCharacters(in: .whitespacesAndNewlines) {
+            switch ch {
+            case "\u{FF10}"..."\u{FF19}":  // ０到９
+                let v = ch.unicodeScalars.first!.value - 0xFF10
+                out.append(Character(UnicodeScalar(48 + v)!))
+            case "\u{FF0E}", "\u{3002}": out.append(".")   // ．。
+            case "\u{FF0D}", "\u{2212}": out.append("-")   // －−
+            case "\u{FF0B}": out.append("+")               // ＋
+            case ",", "\u{FF0C}": continue                 // 千分位与全角逗号直接忽略
+            default: out.append(ch)
+            }
+        }
+        return out
+    }
+
+    /// 整数输入：范围外或含小数点、非法字符时返回nil。
+    static func integer(_ text: String, in range: ClosedRange<Int>) -> Int? {
+        let s = normalize(text)
+        guard !s.isEmpty, s.allSatisfy({ $0.isNumber || $0 == "-" || $0 == "+" }), let v = Int(s) else { return nil }
+        return range.contains(v) ? v : nil
+    }
+
+    /// 浮点输入：非法字符或范围外时返回nil。
+    static func number(_ text: String, in range: ClosedRange<Double>) -> Double? {
+        let s = normalize(text)
+        guard !s.isEmpty, let v = Double(s), v.isFinite else { return nil }
+        return range.contains(v) ? v : nil
+    }
+}

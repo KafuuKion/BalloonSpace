@@ -1,0 +1,232 @@
+import SwiftUI
+import AppKit
+import BalloonCore
+
+/// 设置界面的共享状态：包着`SettingsStore`，让SwiftUI能观察变更。
+final class SettingsModel: ObservableObject {
+    @Published var settings: AppSettings {
+        didSet {
+            guard !isSyncing, settings != store.settings else { return }
+            store.update { $0 = settings }
+        }
+    }
+    /// 快捷键冲突（勾选「全局快捷键」时一次性检查的结果）。
+    @Published var conflicts: Set<HotkeyAction> = []
+    /// 界面按钮要发的世界命令。
+    var send: ([WorldCommand]) -> Void = { _ in }
+    /// 暂停状态与可用形状由App回填。
+    @Published var isPaused = false
+    @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
+    var restartRendering: () -> Void = {}
+
+    private let store: SettingsStore
+    private var isSyncing = false
+    private var observer: NSObjectProtocol?
+
+    init(store: SettingsStore = .shared) {
+        self.store = store
+        self.settings = store.settings
+        observer = NotificationCenter.default.addObserver(forName: SettingsStore.didChange, object: nil,
+                                                          queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.isSyncing = true
+            self.settings = self.store.settings
+            self.isSyncing = false
+        }
+    }
+
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+}
+
+/// 设置窗口（需求4.1.4五个页签）。
+struct SettingsView: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        TabView {
+            GeneralSettingsTab(model: model).tabItem { Label("通用", systemImage: "gearshape") }
+            ColorSettingsTab(model: model).tabItem { Label("颜色配置", systemImage: "paintpalette") }
+            BalloonSettingsTab(model: model).tabItem { Label("气球配置", systemImage: "balloon") }
+            PhysicsSettingsTab(model: model).tabItem { Label("物理配置", systemImage: "atom") }
+            HotkeySettingsTab(model: model).tabItem { Label("快捷键", systemImage: "keyboard") }
+        }
+        .frame(width: 620, height: 560)
+    }
+}
+
+// MARK: - 数字输入
+
+/// 需求4.1.4的数字输入行为：全角转半角；小数或异常字符串在回车或离开输入框时丢弃并还原为已设定值。
+struct ValidatedIntField: View {
+    let title: String
+    @Binding var value: Int
+    var range: ClosedRange<Int>
+    var suffix: String = ""
+    @State private var text: String = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack {
+            TextField(title, text: $text)
+                .frame(width: 90)
+                .focused($focused)
+                .onSubmit(commit)
+                .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+            if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
+        }
+        .onAppear { text = String(value) }
+        .onChange(of: value) { _, v in if !focused { text = String(v) } }
+    }
+
+    private func commit() {
+        if let v = SettingsInput.integer(text, in: range) { value = v }
+        text = String(value)   // 非法输入直接还原
+    }
+}
+
+struct ValidatedDoubleField: View {
+    let title: String
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    var suffix: String = ""
+    var format: String = "%g"
+    @State private var text: String = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack {
+            TextField(title, text: $text)
+                .frame(width: 90)
+                .focused($focused)
+                .onSubmit(commit)
+                .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
+            if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
+        }
+        .onAppear { text = String(format: format, value) }
+        .onChange(of: value) { _, v in if !focused { text = String(format: format, v) } }
+    }
+
+    private func commit() {
+        if let v = SettingsInput.number(text, in: range) { value = v }
+        text = String(format: format, value)
+    }
+}
+
+/// 滑块加数字输入的组合（需求里多处用到）。
+struct SliderWithField: View {
+    let title: String
+    @Binding var value: Double
+    var range: ClosedRange<Double>
+    var suffix: String = ""
+    var enabled = true
+
+    var body: some View {
+        HStack {
+            Text(title).frame(width: 150, alignment: .leading)
+            Slider(value: $value, in: range).disabled(!enabled)
+            ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix)
+                .disabled(!enabled)
+        }
+        .opacity(enabled ? 1 : 0.5)
+    }
+}
+
+// MARK: - 通用
+
+struct GeneralSettingsTab: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("开机启动", isOn: $model.settings.launchAtLogin)
+                Toggle("显示Dock栏图标", isOn: $model.settings.showDockIcon)
+                Toggle("显示菜单栏图标", isOn: $model.settings.showMenuBarIcon)
+                Picker("应用语言", selection: $model.settings.language) {
+                    Text("跟随系统").tag(AppLanguage.system)
+                    Text("中文").tag(AppLanguage.zh)
+                    Text("English").tag(AppLanguage.en)
+                    Text("日本語").tag(AppLanguage.ja)
+                }
+            }
+            Section {
+                ValidatedIntField(title: "最大渲染帧率", value: $model.settings.maxRenderFPS, range: 1...1000, suffix: "FPS")
+                ValidatedIntField(title: "窗口捕获频率", value: $model.settings.captureHz, range: 1...1000, suffix: "Hz")
+                ValidatedIntField(title: "物理演算频率", value: $model.settings.physicsHz, range: 1...1000, suffix: "Hz")
+                Picker("窗口追踪模式", selection: $model.settings.trackingMode) {
+                    Text("自动").tag(TrackingModeSetting.auto)
+                    Text("辅助功能事件").tag(TrackingModeSetting.event)
+                    Text("轮询").tag(TrackingModeSetting.polling)
+                }
+            }
+            Section("多显示器行为") {
+                Picker("", selection: $model.settings.multiDisplayMode) {
+                    Text("硬边界").tag(BoundaryMode.hard)
+                    Text("软边界").tag(BoundaryMode.soft)
+                    Text("连接").tag(BoundaryMode.connected)
+                    Text("广域").tag(BoundaryMode.wideArea)
+                    Text("选定显示器").tag(BoundaryMode.selectedDisplays)
+                }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                if model.settings.multiDisplayMode == .selectedDisplays {
+                    DisplayPicker(model: model)
+                }
+            }
+            Section("窗口障碍物过滤") {
+                Toggle("普通应用窗口", isOn: $model.settings.windowObstacleFilter.normalWindows)
+                Toggle("浮动窗口与面板", isOn: $model.settings.windowObstacleFilter.floatingWindows)
+                Toggle("桌面部件", isOn: $model.settings.windowObstacleFilter.desktopWidgets)
+                Toggle("全屏窗口", isOn: $model.settings.windowObstacleFilter.fullScreenWindows)
+                Toggle("菜单、Dock与系统界面", isOn: $model.settings.windowObstacleFilter.systemUI)
+            }
+            Section("性能警报") {
+                Toggle("性能警报通知", isOn: $model.settings.performanceAlertNotify)
+                ValidatedIntField(title: "性能警报缓冲时间", value: $model.settings.performanceAlertBufferSeconds,
+                                  range: 0...86400, suffix: "秒")
+                Toggle("性能警报后行为通知", isOn: $model.settings.performanceActionNotify)
+                Picker("性能警报后行为", selection: $model.settings.performanceAction) {
+                    Text("暂停").tag(PerformanceAction.pause)
+                    Text("减速").tag(PerformanceAction.slowDown)
+                    Text("中止").tag(PerformanceAction.suspendRender)
+                    Text("退出").tag(PerformanceAction.quit)
+                }
+            }
+            Section {
+                HStack {
+                    Button(model.isPaused ? "解除暂停" : "暂停") {
+                        model.send([model.isPaused ? .resume : .pause])
+                    }
+                    Button("重启渲染") { model.restartRendering() }
+                    Button("退出") { NSApplication.shared.terminate(nil) }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// 「选定显示器」的多选。
+struct DisplayPicker: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            ForEach(NSScreen.screens.indices, id: \.self) { i in
+                let screen = NSScreen.screens[i]
+                let id = Int((screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0)
+                Toggle(displayName(screen, index: i), isOn: Binding(
+                    get: { model.settings.selectedDisplayIDs.contains(id) },
+                    set: { on in
+                        var ids = Set(model.settings.selectedDisplayIDs)
+                        if on { ids.insert(id) } else { ids.remove(id) }
+                        model.settings.selectedDisplayIDs = ids.sorted()
+                    }))
+            }
+        }
+    }
+
+    private func displayName(_ screen: NSScreen, index: Int) -> String {
+        "显示器\(index + 1)（\(Int(screen.frame.width))×\(Int(screen.frame.height))）"
+    }
+}

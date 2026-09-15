@@ -25,10 +25,14 @@ final class WindowTracker {
     var displayRegions: (() -> [DisplayRegion])?
     /// 圆角半径，点。
     var cornerRadiusPoints: Double = 10
+    /// 窗口捕获频率，Hz（需求4.1.4.1，默认60）。改动后需要`restart(mode:)`才生效。
+    var captureHz: Double = 60
+    /// 障碍物过滤（Q32）：哪些窗口参与物理。自身表面始终排除。
+    var filter = WindowObstacleFilter()
 
     private(set) var mode: Mode = .auto
     private(set) var effectiveMode: Mode = .polling
-    private let pollingInterval: TimeInterval = 1.0 / 30.0
+    private var pollingInterval: TimeInterval { 1.0 / max(captureHz, 1) }
     private let calibrationInterval: TimeInterval = 0.5
     private var thread: Thread?
     private var runLoop: CFRunLoop?
@@ -166,6 +170,24 @@ final class WindowTracker {
         return user + system
     }
 
+    /// 窗口层级到过滤类别（Q32）。CGWindowLevel：0普通窗口，桌面部件为负，浮动窗口与系统UI为正。
+    private func accepts(layer: Int) -> Bool {
+        if layer == 0 { return filter.normalWindows }
+        if layer < 0 { return filter.desktopWidgets }
+        // 正层级里，Dock与菜单栏在很高的层级，浮动面板紧贴普通窗口之上
+        let floatingUpperBound = Int(CGWindowLevelForKey(.floatingWindow))
+        return layer <= floatingUpperBound ? filter.floatingWindows : filter.systemUI
+    }
+
+    /// 全屏窗口判定：矩形与某个屏幕完全重合。
+    private func isFullScreen(_ cgBounds: CGRect) -> Bool {
+        for screen in NSScreen.screens {
+            let f = screen.frame
+            if abs(cgBounds.width - f.width) < 2 && abs(cgBounds.height - f.height) < 2 { return true }
+        }
+        return false
+    }
+
     private func refresh() {
         let queryStart = ProcessInfo.processInfo.systemUptime
         let elapsed = max(queryStart - previousSampleTime, 0.001)
@@ -180,7 +202,8 @@ final class WindowTracker {
         var obstacles: [WindowObstacle] = []
         for info in rawWindows {
             guard
-                (info[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
+                accepts(layer: layer),
                 let ownerPID = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                 ownerPID != ownPID,
                 let windowID = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
@@ -189,6 +212,7 @@ final class WindowTracker {
                 cgBounds.width >= 48, cgBounds.height >= 48,
                 (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01
             else { continue }
+            if !filter.fullScreenWindows && isFullScreen(cgBounds) { continue }
             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
             let pointsFrame = NSRect(x: cgBounds.minX, y: mainScreenTop - cgBounds.maxY, width: cgBounds.width, height: cgBounds.height)
             let frame = convert(pointsFrame)

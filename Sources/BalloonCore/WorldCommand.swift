@@ -11,18 +11,36 @@ public enum BalloonShape: String, Codable, Sendable, CaseIterable {
     case rabbitCookie = "rabbit-cookie"
 }
 
-/// 气球颜色：预设键与sRGB分量[0,1]。世界只透传给渲染。
+/// 气球颜色：预设键、sRGB分量[0,1]、透明度与材质。世界只透传给渲染（IF-1）。
+/// 透明度按需求4.1.4.2只作用于气球中间部分，轮廓边缘保持不透明，这一分配在渲染层完成。
+/// 材质是需求4.1.4.2的四选一（crystal、pearl、metal、matte），P7光照落地前只影响高光强度。
 public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
     public var key: String
     public var red: Double
     public var green: Double
     public var blue: Double
+    public var alpha: Double
+    public var material: String
 
-    public init(key: String, red: Double, green: Double, blue: Double) {
+    public init(key: String, red: Double, green: Double, blue: Double,
+                alpha: Double = 1.0, material: String = "crystal") {
         self.key = key
         self.red = red
         self.green = green
         self.blue = blue
+        self.alpha = alpha
+        self.material = material
+    }
+
+    /// 缺字段回退到默认值：旧快照与旧配置文件仍可解码。
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(String.self, forKey: .key)
+        red = try c.decode(Double.self, forKey: .red)
+        green = try c.decode(Double.self, forKey: .green)
+        blue = try c.decode(Double.self, forKey: .blue)
+        alpha = try c.decodeIfPresent(Double.self, forKey: .alpha) ?? 1.0
+        material = try c.decodeIfPresent(String.self, forKey: .material) ?? "crystal"
     }
 
     public static let ice = BalloonColor(key: "ice", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0)
@@ -58,6 +76,10 @@ public enum InflateMode: String, Codable, Sendable, CaseIterable {
 /// UI层与IPC层向世界发出的命令。UI不得绕过命令直接改状态（开发指引10.1）。
 public enum WorldCommand: Equatable, Codable, Sendable {
     case addBalloon(shape: BalloonShape, color: BalloonColor, count: Int)
+    /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
+    /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
+    case restoreBalloon(shape: BalloonShape, color: BalloonColor, position: Vector2, fill: Double,
+                        species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)

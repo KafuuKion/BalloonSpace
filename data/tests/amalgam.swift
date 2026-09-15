@@ -3449,8 +3449,18 @@ public final class PhysicsWorld {
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     private var contactSolver = ContactSolver()
     private var lastStepDuration = 0.0
-    /// 待出生队列（形状、颜色）。
-    private var spawnQueue: [(BalloonShape, BalloonColor)] = []
+    /// 待出生队列（形状、颜色、可选的恢复状态）。
+    private var spawnQueue: [(BalloonShape, BalloonColor, RestoreState?)] = []
+
+    /// 从持久化快照恢复一只气球时要还原的状态（IF-2）。
+    struct RestoreState {
+        var position: Vector2
+        var fill: Double
+        var species: GasSpecies
+        var tied: Bool
+        var autoInflating: Bool
+        var layer: BalloonLayer
+    }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
 
@@ -3471,9 +3481,9 @@ public final class PhysicsWorld {
         for c in commands { apply(c) }
         var spawned = 0
         while !spawnQueue.isEmpty && spawned < PhysicsWorld.maxSpawnsPerTick {
-            let (shape, color) = spawnQueue.removeFirst()
+            let (shape, color, restore) = spawnQueue.removeFirst()
             if balloons.count + 0 >= settings.maxBalloonCount { spawnQueue.removeAll(); break }
-            spawn(shape: shape, color: color)
+            spawn(shape: shape, color: color, restore: restore)
             spawned += 1
         }
         let scale = settings.effectiveTimeScale
@@ -3497,7 +3507,10 @@ public final class PhysicsWorld {
     private func apply(_ command: WorldCommand) {
         switch command {
         case let .addBalloon(shape, color, count):
-            for _ in 0..<max(count, 0) { spawnQueue.append((shape, color)) }
+            for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, nil)) }
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer):
+            spawnQueue.append((shape, color, RestoreState(position: position, fill: fill, species: species,
+                                                          tied: tied, autoInflating: autoInflating, layer: layer)))
         case let .removeBalloon(id):
             if let b = instance(id) {
                 b.isRemoving = true
@@ -3601,6 +3614,21 @@ public final class PhysicsWorld {
         if needsTransition { environment.retarget(settings: newSettings) }
     }
 
+    /// 这只气球该受哪组边界墙约束：多显示器且非「广域」时按质心归属到最近的显示器。
+    private func wallsFor(_ b: BalloonInstance) -> [HalfPlaneWall] {
+        if frameWallsPerDisplay.count <= 1 { return frameWalls }
+        let c = b.body.centroid
+        var best = 0
+        var bestDistance = Double.infinity
+        for (i, d) in lastObstacles.displays.enumerated() {
+            let dx = max(d.frame.minX - c.x, 0, c.x - d.frame.maxX)
+            let dy = max(d.frame.minY - c.y, 0, c.y - d.frame.maxY)
+            let distance = dx * dx + dy * dy
+            if distance < bestDistance { bestDistance = distance; best = i }
+        }
+        return best < frameWallsPerDisplay.count ? frameWallsPerDisplay[best] : frameWalls
+    }
+
     private func instance(_ id: BalloonID) -> BalloonInstance? {
         balloons.first { $0.id == id }
     }
@@ -3626,7 +3654,7 @@ public final class PhysicsWorld {
 
     // MARK: - 出生
 
-    private func spawn(shape: BalloonShape, color: BalloonColor) {
+    private func spawn(shape: BalloonShape, color: BalloonColor, restore: RestoreState? = nil) {
         let soft: SoftBalloon
         let gas: GasNetwork
         if let asset = meshes[shape] {
@@ -3670,8 +3698,24 @@ public final class PhysicsWorld {
         let opts = currentOptions()
         soft.rescaleToGas(env: env, options: opts)
         let box = soft.boundingBox
-        let center = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
+        // 恢复时用保存的质心，落在允许区域外（换了显示器配置）则退回随机出生位置
+        var center = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
+        if let restore, let bounds = lastObstacles.allowedBounds, bounds.contains(restore.position) {
+            center = restore.position
+        }
         soft.translate(by: center - soft.centroid)
+        if let restore {
+            // 气量按「相对标准状态的比例」还原，与顶点数和资产版本无关
+            let fill = max(restore.fill, 0)
+            let species = restore.species.isLiquid ? GasSpecies.air : restore.species
+            for ci in 0..<gas.mixtures.count {
+                let m = GasMixture(species: species, moles: gas.standardMolesPerChamber[ci] * fill)
+                gas.setMixture(m, chamber: ci)
+            }
+            gas.syncRegions()
+            soft.rescaleToGas(env: env, options: opts)
+            gas.autoInflateEnabled = restore.autoInflating
+        }
         // 预热几个子步让面积约束与形状匹配收敛到与气量一致的形态（无速度）
         for _ in 0..<4 {
             gas.update(dt: PhysicsWorld.substepDuration, env: env, settings: settings, tensionScale: opts.tensionScale, nozzleOpen: false)
@@ -3682,6 +3726,10 @@ public final class PhysicsWorld {
         }
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
+        if let restore {
+            inst.layer = restore.layer
+            soft.isTied = restore.tied
+        }
         nextID += 1
         balloons.append(inst)
     }
@@ -4171,6 +4219,10 @@ public final class PhysicsWorld {
     /// n×n布尔矩阵（i*n+j），供候选生成的排除闭包无哈希查询。
     private var deepPairMatrix: [Bool] = []
     private var frameWalls: [HalfPlaneWall] = []
+    /// 逐显示器的边界墙（多显示器且非「广域」时用；单显示器时与`frameWalls`等价）。
+    private var frameWallsPerDisplay: [[HalfPlaneWall]] = []
+    /// 判定两个显示器是否相邻的容差，m（约1 mm世界尺度）。
+    static let displayTouchTolerance = 1e-3
     private var frameWindows: [(obstacle: WindowObstacle, sdf: RoundedRectSDF, movement: Vector2)] = []
     private var firstSubstepOfFrame = false
     private var excludedVertexSets: [Set<Int>] = []
@@ -4185,16 +4237,45 @@ public final class PhysicsWorld {
             b.frameContacts.removeAll(keepingCapacity: true)
             b.contactNormals.removeAll(keepingCapacity: true)
         }
-        // 边界墙
+        // 边界墙（算法设计5.6的五种多显示器模式）。
+        // 「广域」用全部显示器的外接矩形；其余模式逐屏建一组墙，气球按质心归属到某一屏。
+        // 「连接」再把「与另一屏相邻且在该方向上有重叠」的那一侧墙去掉，等价于允许区域取矩形并集。
         frameWalls.removeAll(keepingCapacity: true)
-        if let bounds = lastObstacles.allowedBounds {
-            let mu = settings.windowFriction
-            frameWalls = [
-                HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: bounds.minX, friction: mu),
-                HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -bounds.maxX, friction: mu),
-                HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: bounds.minY, friction: mu),
-                HalfPlaneWall(normal: Vector2(x: 0, y: -1), offset: -bounds.maxY, friction: mu),
-            ]
+        frameWallsPerDisplay.removeAll(keepingCapacity: true)
+        let mu = settings.windowFriction
+        @inline(__always) func walls(of r: BoardRect, dropping open: (left: Bool, right: Bool, bottom: Bool, top: Bool) = (false, false, false, false)) -> [HalfPlaneWall] {
+            var out: [HalfPlaneWall] = []
+            if !open.left { out.append(HalfPlaneWall(normal: Vector2(x: 1, y: 0), offset: r.minX, friction: mu)) }
+            if !open.right { out.append(HalfPlaneWall(normal: Vector2(x: -1, y: 0), offset: -r.maxX, friction: mu)) }
+            if !open.bottom { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: 1), offset: r.minY, friction: mu)) }
+            if !open.top { out.append(HalfPlaneWall(normal: Vector2(x: 0, y: -1), offset: -r.maxY, friction: mu)) }
+            return out
+        }
+        if settings.boundaryMode == .wideArea {
+            if let bounds = lastObstacles.allowedBounds { frameWalls = walls(of: bounds) }
+        } else {
+            let regions = lastObstacles.displays
+            let touch = PhysicsWorld.displayTouchTolerance
+            for (i, d) in regions.enumerated() {
+                var open = (left: false, right: false, bottom: false, top: false)
+                if settings.boundaryMode == .connected {
+                    for (j, o) in regions.enumerated() where j != i {
+                        let overlapY = min(d.frame.maxY, o.frame.maxY) - max(d.frame.minY, o.frame.minY)
+                        let overlapX = min(d.frame.maxX, o.frame.maxX) - max(d.frame.minX, o.frame.minX)
+                        if overlapY > touch {
+                            if abs(o.frame.maxX - d.frame.minX) <= touch { open.left = true }
+                            if abs(o.frame.minX - d.frame.maxX) <= touch { open.right = true }
+                        }
+                        if overlapX > touch {
+                            if abs(o.frame.maxY - d.frame.minY) <= touch { open.bottom = true }
+                            if abs(o.frame.minY - d.frame.maxY) <= touch { open.top = true }
+                        }
+                    }
+                }
+                frameWallsPerDisplay.append(walls(of: d.frame, dropping: open))
+            }
+            // 单显示器时逐屏与外接矩形完全一致，走同一条路径，参考试验逐位不变
+            if frameWallsPerDisplay.count == 1 { frameWalls = frameWallsPerDisplay[0] }
         }
         // 窗口SDF与扫掠位移（只对本tick新出现的矩形变化做扫掠）
         frameWindows = lastObstacles.windows.map { w in
@@ -4334,7 +4415,7 @@ public final class PhysicsWorld {
             let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
             let rigid = l3ActiveLayers.contains(b.layer)
             if !skipWalls {
-                for wall in frameWalls {
+                for wall in wallsFor(b) {
                     if rigid { projectWallRigid(wall, on: b, dt: dt) } else { projectWallRecording(wall, on: b, dt: dt) }
                 }
             }
@@ -4648,6 +4729,7 @@ public final class PhysicsWorld {
                 isAutoInflating: b.gas.autoInflateEnabled,
                 pressureDeltaPa: pressure,
                 totalMoles: b.gas.totalMoles,
+                fillRatio: b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 0,
                 dominantSpecies: b.gas.dominantSpecies,
                 centroid: SIMD2(Float(c.x), Float(c.y))))
         }
@@ -7459,18 +7541,36 @@ public enum BalloonShape: String, Codable, Sendable, CaseIterable {
     case rabbitCookie = "rabbit-cookie"
 }
 
-/// 气球颜色：预设键与sRGB分量[0,1]。世界只透传给渲染。
+/// 气球颜色：预设键、sRGB分量[0,1]、透明度与材质。世界只透传给渲染（IF-1）。
+/// 透明度按需求4.1.4.2只作用于气球中间部分，轮廓边缘保持不透明，这一分配在渲染层完成。
+/// 材质是需求4.1.4.2的四选一（crystal、pearl、metal、matte），P7光照落地前只影响高光强度。
 public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
     public var key: String
     public var red: Double
     public var green: Double
     public var blue: Double
+    public var alpha: Double
+    public var material: String
 
-    public init(key: String, red: Double, green: Double, blue: Double) {
+    public init(key: String, red: Double, green: Double, blue: Double,
+                alpha: Double = 1.0, material: String = "crystal") {
         self.key = key
         self.red = red
         self.green = green
         self.blue = blue
+        self.alpha = alpha
+        self.material = material
+    }
+
+    /// 缺字段回退到默认值：旧快照与旧配置文件仍可解码。
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(String.self, forKey: .key)
+        red = try c.decode(Double.self, forKey: .red)
+        green = try c.decode(Double.self, forKey: .green)
+        blue = try c.decode(Double.self, forKey: .blue)
+        alpha = try c.decodeIfPresent(Double.self, forKey: .alpha) ?? 1.0
+        material = try c.decodeIfPresent(String.self, forKey: .material) ?? "crystal"
     }
 
     public static let ice = BalloonColor(key: "ice", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0)
@@ -7506,6 +7606,10 @@ public enum InflateMode: String, Codable, Sendable, CaseIterable {
 /// UI层与IPC层向世界发出的命令。UI不得绕过命令直接改状态（开发指引10.1）。
 public enum WorldCommand: Equatable, Codable, Sendable {
     case addBalloon(shape: BalloonShape, color: BalloonColor, count: Int)
+    /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
+    /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
+    case restoreBalloon(shape: BalloonShape, color: BalloonColor, position: Vector2, fill: Double,
+                        species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
@@ -7637,6 +7741,8 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var pressureDeltaPa: Double
     /// 总气体摩尔数（UI启用状态判断用）。
     public var totalMoles: Double
+    /// 总气量相对标准状态的比例（IF-2）：持久化存它而不是摩尔数，换资产版本或尺寸倍率后仍然可用。
+    public var fillRatio: Double
     /// 主要内容物种（摩尔数最大者；只有液体时为液态水）。
     public var dominantSpecies: GasSpecies
     /// 顶点算术中心。

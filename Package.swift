@@ -9,7 +9,8 @@ let package = Package(
         .executable(name: "BalloonSpace", targets: ["BalloonSpace"]),
         .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
         .executable(name: "balloonbench", targets: ["balloonbench"]),
-        .executable(name: "balloonc", targets: ["balloonc"])
+        .executable(name: "balloonc", targets: ["balloonc"]),
+        .executable(name: "balloonctl", targets: ["balloonctl"])
     ],
     targets: [
         .target(name: "BalloonCore"),
@@ -26,6 +27,7 @@ let package = Package(
             name: "balloonc",
             dependencies: ["BalloonCore", "BalloonMeshKit"]
         ),
+        .executableTarget(name: "balloonctl"),
         .testTarget(
             name: "BalloonCoreTests",
             dependencies: ["BalloonCore"],

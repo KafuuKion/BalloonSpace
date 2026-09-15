@@ -1,0 +1,103 @@
+import Foundation
+import BalloonCore
+
+/// 世界快照的持久化（架构4.3）：气球数、类型、颜色、气量、位置、连接在退出、中止和每60秒写一次。
+/// 「启动时重置气球数量」未勾选时从这里恢复。
+/// 存的是「相对标准状态的气量比例」而不是摩尔数，换了资产版本或尺寸倍率后仍然可用。
+final class WorldPersistence {
+    static let shared = WorldPersistence()
+
+    struct SavedBalloon: Codable {
+        var shape: String
+        var color: BalloonColor
+        var x: Double
+        var y: Double
+        /// 总气量相对标准状态的比例。
+        var fill: Double
+        var species: GasSpecies
+        var tied: Bool
+        var autoInflating: Bool
+        var layer: String
+    }
+
+    struct SavedConnection: Codable {
+        var kind: String
+        /// 两端在`balloons`数组里的下标（ID每次启动都会变，不能存ID）。
+        var indexA: Int
+        var indexB: Int?
+    }
+
+    struct SavedWorld: Codable {
+        var version = 1
+        var savedAt: Date
+        var balloons: [SavedBalloon]
+        var connections: [SavedConnection]
+    }
+
+    private let fileURL: URL
+    private let queue = DispatchQueue(label: "dev.kion.balloonspace.worldstate")
+
+    init(directory: URL? = nil) {
+        let base = directory ?? FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("BalloonSpace", isDirectory: true)
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        fileURL = base.appendingPathComponent("world.json")
+    }
+
+    func load() -> SavedWorld? {
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        return try? JSONDecoder().decode(SavedWorld.self, from: data)
+    }
+
+    /// 从世界快照提取要保存的内容。
+    func save(_ snapshot: WorldSnapshot) {
+        var index: [BalloonID: Int] = [:]
+        var balloons: [SavedBalloon] = []
+        for b in snapshot.balloons {
+            index[b.id] = balloons.count
+            balloons.append(SavedBalloon(shape: b.shape.rawValue, color: b.color,
+                                         x: Double(b.centroid.x), y: Double(b.centroid.y),
+                                         fill: b.fillRatio, species: b.dominantSpecies,
+                                         tied: b.nozzle.isTied, autoInflating: b.isAutoInflating,
+                                         layer: b.layer.rawValue))
+        }
+        let connections: [SavedConnection] = snapshot.connections.compactMap { c in
+            guard let a = index[c.balloonA] else { return nil }
+            // 与窗口的连接不保存：窗口ID下次启动不再有效
+            guard let other = c.balloonB, let b = index[other] else { return nil }
+            return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: b)
+        }
+        let world = SavedWorld(savedAt: Date(), balloons: balloons, connections: connections)
+        let url = fileURL
+        queue.async {
+            guard let data = try? JSONEncoder().encode(world) else { return }
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// 恢复命令。形状在本次启动没有资产、或颜色已从配置里删掉时，退回可用的第一项而不是丢弃这只气球。
+    static func restoreCommands(from saved: SavedWorld, available: [BalloonShape],
+                                colors: [BalloonColor], limit: Int) -> [WorldCommand] {
+        guard !available.isEmpty else { return [] }
+        var out: [WorldCommand] = []
+        for b in saved.balloons.prefix(max(limit, 0)) {
+            let shape = BalloonShape(rawValue: b.shape).flatMap { available.contains($0) ? $0 : nil } ?? available[0]
+            let color = colors.first { $0.key == b.color.key } ?? b.color
+            let layer = BalloonLayer(rawValue: b.layer) ?? .normal
+            out.append(.restoreBalloon(shape: shape, color: color,
+                                       position: Vector2(x: b.x, y: b.y), fill: b.fill,
+                                       species: b.species, tied: b.tied,
+                                       autoInflating: b.autoInflating, layer: layer))
+        }
+        return out
+    }
+
+    /// 连接的恢复要等气球都出生、拿到ID之后才能发（`AppDelegate`在恢复后的第一帧快照里做）。
+    static func connectionCommands(from saved: SavedWorld, ids: [BalloonID]) -> [WorldCommand] {
+        saved.connections.compactMap { c in
+            guard c.indexA < ids.count, let bi = c.indexB, bi < ids.count else { return nil }
+            return .connect(idA: ids[c.indexA], idB: ids[bi])
+        }
+    }
+}

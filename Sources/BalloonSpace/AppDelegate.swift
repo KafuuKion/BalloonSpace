@@ -27,6 +27,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var physicsStepDurations: [Double] = []
     private var physicsThreadCPU: Double = 0
     private var physicsMachThread: thread_t = 0
+    let settingsStore = SettingsStore.shared
+    private let hotkeys = HotkeyManager()
+    private var settingsWindow: SettingsWindowController?
+    private var loadedAssets: [BalloonMeshAsset] = []
+    let performance = PerformanceMonitor()
+    let ipc = IPCServer()
+    /// 「中止」后渲染表面被销毁，重启渲染前不再绘制。
+    private var renderingSuspended = false
+    /// 上一帧的实际间隔（GPU占用换算用）。
+    private var lastFrameInterval: Double = 1.0 / 60.0
+    /// 「无选择时，对象为最后选择的气球」（需求4.1.4.5）。
+    private var lastSelectedID: BalloonID?
+    /// 渲染节流（需求4.1.4.1「最大渲染帧率」）：上一次实际绘制的时刻。
+    private var lastRenderTime: Double = 0
+    /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
+    private var slowDownFactor = 1
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
@@ -49,7 +65,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+        applyAppearanceSettings()
+        displays.mode = settingsStore.settings.multiDisplayMode
+        displays.selectedDisplayIDs = settingsStore.settings.selectedDisplayIDs
         displays.refresh()
+        backfillDefaultBalloonSize()
         configureWorld()
         configureMainMenu()
         configureStatusItem()
@@ -65,8 +85,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.lock.unlock()
         }
         configureInteraction()
-        tracker.start(mode: .auto)
+        tracker.captureHz = Double(settingsStore.settings.captureHz)
+        tracker.filter = settingsStore.settings.windowObstacleFilter
+        tracker.start(mode: trackerMode())
         startPhysicsThread()
+        NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)),
+                                               name: SettingsStore.didChange, object: nil)
+        hotkeys.perform = { [weak self] action in self?.runHotkey(action) }
+        hotkeys.apply(settings: settingsStore.settings)
+        // 每60秒存一次世界状态（架构4.3）
+        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.saveWorldState() }
+        NotificationCenter.default.addObserver(forName: SettingsModel.removeAllBalloons, object: nil,
+                                               queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.lock.lock()
+            let ids = self.latestSnapshot?.balloons.map { $0.id } ?? []
+            self.lock.unlock()
+            self.enqueue(ids.map { .removeBalloon(id: $0) })
+        }
+        if settingsStore.settings.launchAtLogin { settingsStore.applyLaunchAtLogin(true) }
+        performance.settings = { [weak self] in self?.settingsStore.settings ?? AppSettings() }
+        performance.gpuSample = { [weak self] in
+            guard let self else { return (0, 1) }
+            return (self.layers.renderer?.lastGPUSeconds ?? 0, self.lastFrameInterval)
+        }
+        performance.performAction = { [weak self] action in self?.applyPerformanceAction(action) }
+        performance.start()
+        configureIPC()
 
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -85,6 +130,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        saveWorldState()
+        ipc.stop()
         running = false
         displayLink?.invalidate()
         tracker.stop()
@@ -105,19 +152,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var connectSource: BalloonID?
 
     private func configureWorld() {
-        var settings = PhysicsSettings()
-        settings.maxBalloonCount = 20
-        world = PhysicsWorld(settings: settings, rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+        world = PhysicsWorld(settings: settingsStore.physicsSettings,
+                             rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
         pendingCommands.append(contentsOf: assets.map { WorldCommand.registerMesh($0) })
         registeredShapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
-        for (k, shape) in registeredShapes.prefix(3).enumerated() {
-            pendingCommands.append(.addBalloon(shape: shape, color: [BalloonColor.ice, .rose, .cream][k % 3], count: 1))
-        }
-        if registeredShapes.isEmpty { pendingCommands.append(.addBalloon(shape: .round, color: .ice, count: 3)) }
+        loadedAssets = assets
+        pendingCommands.append(contentsOf: startupBalloonCommands())
         lock.unlock()
+    }
+
+    /// 启动时的气球（需求4.1.4.3）：「启动时重置气球数量」勾选时按「默认气球数量」新增，
+    /// 不勾选时从上次退出的世界快照恢复；数量静默截断到「最大气球数量」。
+    /// 「启动时随机气球颜色 / 类型」决定是轮流取配置里的第一项还是随机。
+    private func startupBalloonCommands() -> [WorldCommand] {
+        let s = settingsStore.settings
+        if !s.resetCountOnLaunch, let saved = WorldPersistence.shared.load() {
+            let commands = WorldPersistence.restoreCommands(from: saved, available: availableShapes(),
+                                                            colors: settingsStore.balloonColors,
+                                                            limit: s.maxBalloonCount)
+            if !commands.isEmpty { return commands }
+        }
+        let count = min(s.defaultBalloonCount, s.maxBalloonCount)
+        guard count > 0 else { return [] }
+        let shapes = availableShapes()
+        let colors = settingsStore.balloonColors
+        guard !shapes.isEmpty, !colors.isEmpty else { return [] }
+        return (0..<count).map { k in
+            let shape = s.randomShapeOnLaunch ? shapes[Int.random(in: 0..<shapes.count)] : shapes[k % shapes.count]
+            let color = s.randomColorOnLaunch ? colors[Int.random(in: 0..<colors.count)] : colors[k % colors.count]
+            return WorldCommand.addBalloon(shape: shape, color: color, count: 1)
+        }
+    }
+
+    /// 已启用且有资产的形状。没有资产时退回程序化圆形。
+    func availableShapes() -> [BalloonShape] {
+        let enabled = Set(settingsStore.enabledShapes)
+        let usable = registeredShapes.filter { enabled.contains($0) }
+        if !usable.isEmpty { return usable }
+        if !registeredShapes.isEmpty { return registeredShapes }
+        return [.round]
     }
 
     /// 启动时读`Resources/meshes/*.balloonmesh`（P3资产接入）：世界据此按形状出生，渲染器据此建轮廓细分网格。
@@ -151,7 +227,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// P4：把鼠标事件接到`InputRouter`，并用全局监视器按命中测试开关点击穿透。
     private func configureInteraction() {
         layers.router = router
-        router.send = { [weak self] commands in self?.enqueue(commands) }
+        router.send = { [weak self] commands in
+            guard let self else { return }
+            // 记住「最后选择的气球」，快捷键在无选中时以它为对象（需求4.1.4.5）
+            for c in commands {
+                switch c {
+                case let .grabBegin(id, _): self.lastSelectedID = id
+                case let .selectionChanged(ids): if let last = ids.last { self.lastSelectedID = last }
+                default: break
+                }
+            }
+            self.enqueue(commands)
+        }
+        router.bindings = settingsStore.settings.interactionBindings
         router.snapshot = { [weak self] in
             guard let self else { return nil }
             self.lock.lock(); defer { self.lock.unlock() }
@@ -237,7 +325,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let t = Thread { [weak self] in
             guard let self else { return }
             self.physicsMachThread = mach_thread_self()
-            let tick = 1.0 / 60.0
             var last = ProcessInfo.processInfo.systemUptime
             while self.running {
                 let now = ProcessInfo.processInfo.systemUptime
@@ -255,6 +342,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.physicsStepDurations.append(snapshot.stepDuration)
                 if self.physicsStepDurations.count > 600 { self.physicsStepDurations.removeFirst(self.physicsStepDurations.count - 600) }
                 self.lock.unlock()
+                // 「物理演算频率」与「减速」后行为都作用在这里
+                let tick = Double(self.slowDownFactor) / Double(max(self.settingsStore.settings.physicsHz, 1))
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
             }
@@ -265,13 +354,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         t.start()
     }
 
-    private func enqueue(_ commands: [WorldCommand]) {
+    func enqueue(_ commands: [WorldCommand]) {
         lock.lock()
         pendingCommands.append(contentsOf: commands)
         lock.unlock()
     }
 
     @objc private func frameTick(_ link: CADisplayLink) {
+        // 「最大渲染帧率」：跳帧使间隔≥1/f（架构第5节）
+        let now = ProcessInfo.processInfo.systemUptime
+        let minInterval = Double(slowDownFactor) / Double(max(settingsStore.settings.maxRenderFPS, 1))
+        if now - lastRenderTime < minInterval - 1e-4 { return }
+        if lastRenderTime > 0 { lastFrameInterval = now - lastRenderTime }
+        lastRenderTime = now
+        if renderingSuspended { return }
         lock.lock()
         let snapshot = latestSnapshot
         lock.unlock()
@@ -317,6 +413,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 
+    /// 打开设置窗口（需求4.1.4）。
+    @objc func openSettings() {
+        if settingsWindow == nil {
+            let controller = SettingsWindowController()
+            controller.model.send = { [weak self] commands in self?.enqueue(commands) }
+            controller.model.availableShapes = registeredShapes
+            controller.model.restartRendering = { [weak self] in self?.restartRendering() }
+            settingsWindow = controller
+        }
+        lock.lock()
+        settingsWindow?.model.isPaused = latestSnapshot?.isPaused ?? false
+        lock.unlock()
+        settingsWindow?.model.conflicts = hotkeys.conflicts
+        settingsWindow?.model.availableShapes = registeredShapes
+        settingsWindow?.show()
+    }
+
+    /// 性能警报后行为（需求4.1.4.1四选一）。
+    private func applyPerformanceAction(_ action: PerformanceAction) {
+        switch action {
+        case .pause:
+            enqueue([.pause])
+        case .slowDown:
+            // 渲染、捕获、演算频率均减半，可多次触发
+            slowDownFactor = min(slowDownFactor * 2, 64)
+            tracker.stop()
+            tracker.captureHz = max(Double(settingsStore.settings.captureHz) / Double(slowDownFactor), 1)
+            tracker.start(mode: trackerMode())
+            NSLog("BalloonSpace: 性能警报后行为「减速」，当前分频%d", slowDownFactor)
+        case .suspendRender:
+            renderingSuspended = true
+            layers.teardown()
+        case .quit:
+            NSApplication.shared.terminate(nil)
+        }
+    }
+
+    /// 「重启渲染」（需求4.1.4.1）：重建全部覆盖表面与Metal资源，同时解除减速与中止。
+    @objc func restartRendering() {
+        renderingSuspended = false
+        slowDownFactor = 1
+        tracker.stop()
+        tracker.captureHz = Double(settingsStore.settings.captureHz)
+        tracker.start(mode: trackerMode())
+        performance.reset()
+        layers.teardown()
+        displays.refresh()
+        layers.rebuild(displays: displays)
+        for asset in loadedAssets { layers.register(asset: asset) }
+        lock.lock()
+        latestObstacles.displays = displays.regions
+        lock.unlock()
+    }
+
     @objc private func pauseForSystem() { enqueue([.pause]) }
     @objc private func resumeFromSystem() { enqueue([.resume]) }
 
@@ -326,6 +476,190 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lock.lock()
         latestObstacles.displays = displays.regions
         lock.unlock()
+    }
+
+    // MARK: 快捷键动作（需求4.1.4.5逐项）
+
+    /// 当前快照里的气球ID；`selected`为选中的，无选中时退回「最后选择的气球」（需求原文）。
+    private func hotkeyTargets(selectedOnly: Bool) -> [BalloonID] {
+        lock.lock()
+        let snap = latestSnapshot
+        lock.unlock()
+        guard let snap else { return [] }
+        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
+        if !selectedOnly { return snap.balloons.map { $0.id } }
+        if !selected.isEmpty { return selected }
+        if let last = lastSelectedID, snap.balloons.contains(where: { $0.id == last }) { return [last] }
+        return []
+    }
+
+    private func randomBalloonID() -> BalloonID? {
+        lock.lock()
+        let ids = latestSnapshot?.balloons.map { $0.id } ?? []
+        lock.unlock()
+        return ids.isEmpty ? nil : ids[Int.random(in: 0..<ids.count)]
+    }
+
+    private func randomBalloonCommand() -> WorldCommand {
+        let shapes = availableShapes()
+        let colors = settingsStore.balloonColors
+        let shape = shapes[Int.random(in: 0..<shapes.count)]
+        let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
+        return .addBalloon(shape: shape, color: color, count: 1)
+    }
+
+    func runHotkey(_ action: HotkeyAction) {
+        switch action {
+        case .addRandomBalloon:
+            enqueue([randomBalloonCommand()])
+        case .addSelectedCountBalloons:
+            enqueue((0..<max(settingsStore.settings.defaultBalloonCount, 1)).map { _ in randomBalloonCommand() })
+        case .removeRandomBalloon:
+            if let id = randomBalloonID() { enqueue([.removeBalloon(id: id)]) }
+        case .removeSelectedBalloons:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .removeBalloon(id: $0) })
+        case .inflateRandomOnce:
+            if let id = randomBalloonID() { enqueue([.inflate(id: id, mode: .once, cursor: nil)]) }
+        case .inflateSelectedOnce:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .inflate(id: $0, mode: .once, cursor: nil) })
+        case .inflateSelectedToStandard:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .inflate(id: $0, mode: .toStandard, cursor: nil) })
+        case .inflateAllToStandard:
+            enqueue(hotkeyTargets(selectedOnly: false).map { .inflate(id: $0, mode: .toStandard, cursor: nil) })
+        case .inflateRandomToMax:
+            if let id = randomBalloonID() { enqueue([.inflate(id: id, mode: .toMax, cursor: nil)]) }
+        case .inflateSelectedToMax:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .inflate(id: $0, mode: .toMax, cursor: nil) })
+        case .inflateAllToMax:
+            enqueue(hotkeyTargets(selectedOnly: false).map { .inflate(id: $0, mode: .toMax, cursor: nil) })
+        case .deflateRandomOnce:
+            if let id = randomBalloonID() { enqueue([.inflate(id: id, mode: .deflateOnce, cursor: nil)]) }
+        case .deflateSelectedOnce:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .inflate(id: $0, mode: .deflateOnce, cursor: nil) })
+        case .connectSelected:
+            let ids = hotkeyTargets(selectedOnly: true)
+            enqueue(zip(ids, ids.dropFirst()).map { .connect(idA: $0, idB: $1) })
+        case .bindSelectedForever:
+            let ids = hotkeyTargets(selectedOnly: true)
+            if ids.count > 1 { enqueue([.bindForever(ids: ids)]) }
+        case .disconnectAll, .disconnectAllBalloonToBalloon, .disconnectAllBalloonToWindow:
+            // 世界的`disconnect`按气球解除其全部连接；三个动作的差别由这里筛选连接种类
+            lock.lock()
+            let snap = latestSnapshot
+            lock.unlock()
+            guard let snap else { return }
+            let wanted = snap.connections.filter { c in
+                switch action {
+                case .disconnectAllBalloonToBalloon: return c.kind == .rubberBandBalloon
+                case .disconnectAllBalloonToWindow: return c.kind == .rubberBandWindow
+                default: return true
+                }
+            }
+            var ids = Set(wanted.map { $0.balloonA })
+            if action != .disconnectAllBalloonToWindow {
+                for c in wanted { if let b = c.balloonB { ids.insert(b) } }
+            }
+            if action == .disconnectAll { for n in snap.sharedNozzleNodes { ids.formUnion(n.members) } }
+            enqueue(ids.sorted().map { .disconnect(id: $0) })
+        case .openRandomNozzle:
+            if let id = randomBalloonID() { enqueue([.openNozzle(id: id)]) }
+        case .openSelectedNozzle:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .openNozzle(id: $0) })
+        case .openAllNozzles:
+            enqueue(hotkeyTargets(selectedOnly: false).map { .openNozzle(id: $0) })
+        case .autoInflateRandom:
+            if let id = randomBalloonID() { enqueue([.autoInflate(id: id, on: true)]) }
+        case .autoInflateSelected:
+            enqueue(hotkeyTargets(selectedOnly: true).map { .autoInflate(id: $0, on: true) })
+        case .autoInflateAll:
+            enqueue(hotkeyTargets(selectedOnly: false).map { .autoInflate(id: $0, on: true) })
+        }
+    }
+
+    // MARK: 设置的应用
+
+    /// 追踪模式：设置里的选择直接对应`WindowTracker.Mode`。
+    private func trackerMode() -> WindowTracker.Mode {
+        WindowTracker.Mode(rawValue: settingsStore.settings.trackingMode.rawValue) ?? .auto
+    }
+
+    /// Dock与菜单栏图标（需求4.1.4.1）。Dock图标关掉时用`.accessory`，这样应用不占用Dock也不抢焦点。
+    private func applyAppearanceSettings() {
+        let s = settingsStore.settings
+        NSApp.setActivationPolicy(s.showDockIcon ? .regular : .accessory)
+        statusItem?.isVisible = s.showMenuBarIcon
+    }
+
+    /// 「默认气球大小」首次运行时按1:8显示比例反推成屏幕宽度百分比（需求4.1.4.3）。
+    private func backfillDefaultBalloonSize() {
+        guard settingsStore.settings.defaultBalloonSizePercent <= 0 else { return }
+        let percent = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
+                                                              screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        settingsStore.update { $0.defaultBalloonSizePercent = percent }
+    }
+
+    /// 「默认气球大小」到显示比例：百分比越大，同样的世界尺寸在屏幕上越大，等价于缩小演算区域再放大到屏幕
+    /// （需求4.1.4.3明确「该设置不改变物理演算」）。
+    private func applyDisplayScale() {
+        let s = settingsStore.settings
+        let baseline = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
+                                                              screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        guard baseline > 0, s.defaultBalloonSizePercent > 0 else { return }
+        displays.displayScale = (1.0 / 8.0) * (s.defaultBalloonSizePercent / baseline)
+    }
+
+    @objc private func settingsChanged(_ note: Notification) {
+        let previous = note.userInfo?["previous"] as? AppSettings
+        let s = settingsStore.settings
+        applyAppearanceSettings()
+        enqueue([.applySettings(settingsStore.physicsSettings)])
+        router.bindings = s.interactionBindings
+        hotkeys.apply(settings: s)
+        if previous?.launchAtLogin != s.launchAtLogin {
+            if let message = settingsStore.applyLaunchAtLogin(s.launchAtLogin) {
+                NSLog("BalloonSpace: 登录项设置失败：%@", message)
+            }
+        }
+        // 显示相关：多显示器模式、选定显示器、默认气球大小
+        if previous?.multiDisplayMode != s.multiDisplayMode
+            || previous?.selectedDisplayIDs != s.selectedDisplayIDs
+            || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent {
+            displays.mode = s.multiDisplayMode
+            displays.selectedDisplayIDs = s.selectedDisplayIDs
+            applyDisplayScale()
+            displays.refresh()
+            layers.rebuild(displays: displays)
+            lock.lock()
+            latestObstacles.displays = displays.regions
+            lock.unlock()
+        }
+        // 追踪线程：模式或频率变了要重启
+        if previous?.trackingMode != s.trackingMode || previous?.captureHz != s.captureHz {
+            tracker.stop()
+            tracker.captureHz = Double(s.captureHz)
+            tracker.filter = s.windowObstacleFilter
+            tracker.start(mode: trackerMode())
+        } else if previous?.windowObstacleFilter != s.windowObstacleFilter {
+            tracker.filter = s.windowObstacleFilter
+        }
+    }
+
+    /// 当前世界快照（IPC与设置界面用）。
+    func currentSnapshot() -> WorldSnapshot? {
+        lock.lock(); defer { lock.unlock() }
+        return latestSnapshot
+    }
+
+    var performanceCPUPercent: Double { performance.cpuPercent }
+    var performanceGPUPercent: Double { performance.gpuPercent }
+
+    /// 保存世界状态（退出、中止与每60秒；架构4.3）。
+    private func saveWorldState() {
+        lock.lock()
+        let snapshot = latestSnapshot
+        lock.unlock()
+        guard let snapshot else { return }
+        WorldPersistence.shared.save(snapshot)
     }
 
     // MARK: 菜单与指标
@@ -343,6 +677,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(menuItem("全部充气一次", #selector(inflateAll), "i"))
         appMenu.addItem(menuItem("全部换成氦气", #selector(heliumAll), "h"))
         appMenu.addItem(menuItem("重置气球", #selector(resetBalloons), "r"))
+        appMenu.addItem(menuItem("设置…", #selector(openSettings), ","))
         appMenu.addItem(menuItem("请求辅助功能权限（事件模式追踪）", #selector(requestAccessibility), ""))
         appMenu.addItem(.separator())
         appMenu.addItem(menuItem("退出 BalloonSpace", #selector(quit), "q"))
@@ -375,6 +710,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(menuItem("新增气球", #selector(addBalloon), ""))
         menu.addItem(menuItem("全部充气一次", #selector(inflateAll), ""))
         menu.addItem(menuItem("重置气球", #selector(resetBalloons), ""))
+        menu.addItem(.separator())
+        menu.addItem(menuItem("设置…", #selector(openSettings), ""))
         menu.addItem(menuItem("退出 BalloonSpace", #selector(quit), ""))
         statusItem.menu = menu
     }

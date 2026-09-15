@@ -70,6 +70,12 @@ final class LayerManager {
         surfaces.first { $0.displayID == displayID && $0.layer == layer }?.metalLayer
     }
 
+    /// 「中止」与「重启渲染」（需求4.1.4.1）：销毁全部覆盖表面与Metal资源。
+    func teardown() {
+        surfaces.forEach { $0.window.orderOut(nil) }
+        surfaces.removeAll()
+    }
+
     func rebuild(displays: DisplayManager) {
         surfaces.forEach { $0.window.orderOut(nil) }
         surfaces.removeAll()
