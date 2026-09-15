@@ -15,6 +15,14 @@ public struct BalloonMeshBuffers: Equatable, Sendable {
         public var boundaryDistance: Float
         /// 所属区域的s_key（内部顶点取权重最大的边界顶点所属区域）。
         public var regionShape: Float
+
+        public init(position: SIMD2<Float>, uv: SIMD2<Float>, lambda: Float, boundaryDistance: Float, regionShape: Float) {
+            self.position = position
+            self.uv = uv
+            self.lambda = lambda
+            self.boundaryDistance = boundaryDistance
+            self.regionShape = regionShape
+        }
     }
 
     public var vertices: [Vertex]

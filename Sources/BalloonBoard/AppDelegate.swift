@@ -36,6 +36,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             runTrackingMeasurement(mode: mode, seconds: seconds)
             return
         }
+        if let idx = args.firstIndex(of: "--render-bench") {
+            let counts = (args.count > idx + 1 ? args[idx + 1] : "20,60,200").split(separator: ",").compactMap { Int($0) }
+            let out = args.count > idx + 2 ? args[idx + 2] : "data/perf"
+            RenderPreview.bench(counts: counts, seconds: 10, outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--render-preview") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/render-preview"
+            RenderPreview.run(outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
         displays.refresh()
         configureWorld()
         configureMainMenu()
@@ -78,14 +91,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: 世界与物理线程
 
+    /// 已注册资产的形状（出生时按形状选择）。
+    private var registeredShapes: [BalloonShape] = []
+
     private func configureWorld() {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 20
         world = PhysicsWorld(settings: settings, rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+        let assets = loadMeshAssets()
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
-        pendingCommands.append(.addBalloon(shape: .round, color: .ice, count: 3))
+        pendingCommands.append(contentsOf: assets.map { WorldCommand.registerMesh($0) })
+        registeredShapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
+        for (k, shape) in registeredShapes.prefix(3).enumerated() {
+            pendingCommands.append(.addBalloon(shape: shape, color: [BalloonColor.ice, .rose, .cream][k % 3], count: 1))
+        }
+        if registeredShapes.isEmpty { pendingCommands.append(.addBalloon(shape: .round, color: .ice, count: 3)) }
         lock.unlock()
+    }
+
+    /// 启动时读`Resources/meshes/*.balloonmesh`（P3资产接入）：世界据此按形状出生，渲染器据此建轮廓细分网格。
+    /// 打包后在`.app/Contents/Resources/meshes/`；开发时回退到仓库路径，方便`swift run`直接跑。
+    private func loadMeshAssets() -> [BalloonMeshAsset] {
+        let fm = FileManager.default
+        var roots: [URL] = []
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("meshes") { roots.append(bundled) }
+        roots.append(URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/meshes"))
+        // 可执行文件在.build/<配置>/里时，仓库根在上三层
+        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        roots.append(exe.deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/meshes"))
+        var loaded: [BalloonMeshAsset] = []
+        var seen = Set<String>()
+        for root in roots {
+            guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { continue }
+            for name in names.sorted() where name.hasSuffix(".balloonmesh") {
+                guard let data = try? Data(contentsOf: root.appendingPathComponent(name)),
+                      let asset = try? BalloonMeshAsset.load(data), !seen.contains(asset.shape) else { continue }
+                seen.insert(asset.shape)
+                loaded.append(asset)
+                layers.register(asset: asset)
+            }
+            if !loaded.isEmpty { break }
+        }
+        if loaded.isEmpty { NSLog("BalloonBoard: 没找到资产，退回程序化圆形与占位绘制") }
+        return loaded
     }
 
     private func startPhysicsThread() {
@@ -130,7 +180,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lock.lock()
         let snapshot = latestSnapshot
         lock.unlock()
-        if let snapshot { layers.render(snapshot, displays: displays) }
+        if let snapshot {
+            lock.lock()
+            layers.windows = latestObstacles.windows
+            lock.unlock()
+            layers.render(snapshot, displays: displays)
+        }
         updateFrameStatistics()
     }
 
@@ -138,11 +193,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lock.lock()
         let ids = latestSnapshot?.balloons.map { $0.id } ?? []
         lock.unlock()
-        enqueue(ids.map { .removeBalloon(id: $0) } + [.addBalloon(shape: .round, color: .ice, count: 3)])
+        let shape = registeredShapes.first ?? .round
+        enqueue(ids.map { .removeBalloon(id: $0) } + [.addBalloon(shape: shape, color: .ice, count: 3)])
     }
 
     @objc private func addBalloon() {
-        enqueue([.addBalloon(shape: .round, color: [BalloonColor.ice, .rose, .cream][Int.random(in: 0..<3)], count: 1)])
+        let shape = registeredShapes.isEmpty ? .round : registeredShapes[Int.random(in: 0..<registeredShapes.count)]
+        enqueue([.addBalloon(shape: shape, color: [BalloonColor.ice, .rose, .cream][Int.random(in: 0..<3)], count: 1)])
     }
 
     @objc private func inflateAll() {

@@ -23,6 +23,12 @@ cp "$EXECUTABLE" "$MACOS/BalloonBoard"
 cp "$ROOT/packaging/Info.plist" "$CONTENTS/Info.plist"
 chmod +x "$MACOS/BalloonBoard"
 
+# 资产（P3接入：启动时读meshes/*.balloonmesh按形状出生并建渲染网格）
+if [[ -d "$ROOT/Resources/meshes" ]]; then
+  mkdir -p "$RESOURCES/meshes"
+  cp "$ROOT"/Resources/meshes/*.balloonmesh "$RESOURCES/meshes/" 2>/dev/null || true
+fi
+
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\n' \
   "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" \

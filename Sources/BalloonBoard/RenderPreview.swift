@@ -1,0 +1,196 @@
+import AppKit
+import Metal
+import ImageIO
+import UniformTypeIdentifiers
+import BalloonCore
+
+/// Metal渲染管线的离屏验证（P3外围）：不开窗口，把七个形状在标准、极限、未充气三个状态下画进离屏纹理并写PNG。
+/// 用途：在没有录屏权限的环境里也能核对着色器、轮廓细分与透明度，并给需求方看实际渲染结果。
+/// 用法：`build/BalloonBoard.app/Contents/MacOS/BalloonBoard --render-preview data/assets/render-preview`
+enum RenderPreview {
+    /// GPU耗时基准（P3验收：60 Hz下20只GPU ≤ 3 ms）。离屏渲染N只气球若干帧，取命令缓冲的GPU时间戳。
+    /// 用法：`BalloonBoard --render-bench 20,60,200 [输出目录]`
+    static func bench(counts: [Int], seconds: Double, outputDirectory: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        let assets = loadAssets()
+        if assets.isEmpty { print("没找到资产"); return }
+        for asset in assets { renderer.register(asset: asset) }
+        let width = 2560, height = 1600
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .private
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        var rows: [String] = []
+        for count in counts {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = count + 8
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 5))
+            let board = BoardRect(x: 0, y: 0, width: 2.317, height: 1.506)
+            let obstacles = ObstacleSnapshot(timestamp: 0, displays: [DisplayRegion(id: 1, frame: board)], windows: [])
+            var commands: [WorldCommand] = assets.map { .registerMesh($0) }
+            for k in 0..<count {
+                let shape = BalloonShape(rawValue: assets[k % assets.count].shape) ?? .round
+                commands.append(.addBalloon(shape: shape, color: [BalloonColor.ice, .rose, .cream][k % 3], count: 1))
+            }
+            var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            for _ in 0..<Int(count / 2 + 120) { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            var samples: [Double] = []
+            let frames = Int(seconds * 60)
+            for _ in 0..<frames {
+                snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+                renderer.render(texture: texture, balloons: snapshot.balloons, windows: [],
+                                origin: Vector2(x: board.minX, y: board.minY),
+                                sizeMeters: Vector2(x: board.width, y: board.height))
+                samples.append(renderer.lastGPUSeconds * 1000)
+            }
+            samples.sort()
+            let median = samples[samples.count / 2]
+            let p99 = samples[Int(Double(samples.count) * 0.99)]
+            let worst = samples.last ?? 0
+            let triangles = snapshot.balloons.reduce(0) { sum, b in
+                sum + (assets.first { $0.shape == b.shape.rawValue }.map { BalloonRenderMesh.build(asset: $0, level: renderer.subdivisionLevel).indices.count / 3 } ?? 0)
+            }
+            rows.append(String(format: "| %d | %.3f | %.3f | %.3f | %d |", count, median, p99, worst, triangles))
+            print(String(format: "count %d: GPU中位数 %.3f ms, 99分位 %.3f ms, 最大 %.3f ms, 三角形 %d", count, median, p99, worst, triangles))
+        }
+        let text = """
+        # Metal渲染GPU耗时（P3验收：60 Hz下20只 ≤ 3 ms）
+
+        - 机器与构建：Apple M5, 16 GB, macOS 26.5.1, `swift build -c release`
+        - 场景：离屏2560×1600，N只气球（七个形状轮流）在13.6英寸1:8等效区域内密排，逐帧由`PhysicsWorld`推进后渲染
+        - 指标：`MTLCommandBuffer`的GPU时间戳（`gpuEndTime - gpuStartTime`），轮廓细分级\(renderer.subdivisionLevel)、预平滑\(renderer.smoothingPasses)遍
+
+        | 气球数 | GPU中位数 ms | 99分位 ms | 最大 ms | 三角形总数 |
+        |---|---|---|---|---|
+        """ + rows.joined(separator: "\n") + "\n"
+        let url = URL(fileURLWithPath: outputDirectory).appendingPathComponent("render-gpu-2026-09-15.md")
+        try? fm_write(text.replacingOccurrences(of: "        ", with: ""), to: url)
+        print("写入 \(url.path)")
+    }
+
+    private static func fm_write(_ text: String, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    static func run(outputDirectory: String) {
+        guard let renderer = BalloonRenderer() else {
+            print("没有可用的Metal设备")
+            return
+        }
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        if assets.isEmpty {
+            print("没找到Resources/meshes/*.balloonmesh")
+            return
+        }
+        for asset in assets { renderer.register(asset: asset) }
+
+        let width = 900, height = 900
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+
+        print("| 形状 | 状态 | 顶点数（含插入点） | 三角形 | 细分级 |")
+        print("|---|---|---|---|---|")
+        for asset in assets {
+            guard let shape = BalloonShape(rawValue: asset.shape) else { continue }
+            for (label, mode, frames) in [("standard", InflateMode?.none, 0),
+                                          ("max", .some(.toMax), 480),
+                                          ("deflated", .some(.toEmpty), 480)] {
+                guard let snapshot = settle(asset: asset, shape: shape, mode: mode, frames: frames) else { continue }
+                // 相机：把气球包围盒放进画面，留一成边
+                var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+                for v in snapshot.vertices {
+                    minX = min(minX, Double(v.x)); maxX = max(maxX, Double(v.x))
+                    minY = min(minY, Double(v.y)); maxY = max(maxY, Double(v.y))
+                }
+                let span = max(maxX - minX, maxY - minY) * 1.2
+                let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+                renderer.render(texture: texture, balloons: [snapshot], windows: [],
+                                origin: origin, sizeMeters: Vector2(x: span, y: span))
+                let url = URL(fileURLWithPath: "\(outputDirectory)/\(asset.shape)-\(label).png")
+                write(texture: texture, width: width, height: height, to: url)
+                let mesh = BalloonRenderMesh.build(asset: asset, level: renderer.subdivisionLevel)
+                print("| \(asset.shape) | \(label) | \(mesh.vertexCount) | \(mesh.indices.count / 3) | \(mesh.level) |")
+            }
+        }
+        print("\n写入 \(outputDirectory)")
+    }
+
+    /// 让气球在无重力世界里稳定到指定状态，取快照。
+    private static func settle(asset: BalloonMeshAsset, shape: BalloonShape, mode: InflateMode?, frames: Int) -> BalloonSnapshot? {
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.overInflationRecoverySlider = 0
+        settings.gravity = 0
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+                                         displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
+                                         windows: [])
+        let dt = 1.0 / 60.0
+        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+                                  commands: [.registerMesh(asset), .addBalloon(shape: shape, color: .ice, count: 1)])
+        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        guard let id = snapshot.balloons.first?.id else { return nil }
+        if let mode {
+            var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: mode, cursor: nil)]
+            for _ in 0..<frames {
+                snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+                commands = []
+            }
+        }
+        return snapshot.balloons.first
+    }
+
+    private static func loadAssets() -> [BalloonMeshAsset] {
+        let fm = FileManager.default
+        for root in [URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/meshes"),
+                     Bundle.main.resourceURL?.appendingPathComponent("meshes")].compactMap({ $0 }) {
+            guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { continue }
+            let assets = names.sorted().filter { $0.hasSuffix(".balloonmesh") }.compactMap { name -> BalloonMeshAsset? in
+                guard let data = try? Data(contentsOf: root.appendingPathComponent(name)) else { return nil }
+                return try? BalloonMeshAsset.load(data)
+            }
+            if !assets.isEmpty { return assets }
+        }
+        return []
+    }
+
+    /// 把纹理读回并写PNG（白底合成，方便看半透明的球皮）。
+    private static func write(texture: MTLTexture, width: Int, height: Int, to url: URL) {
+        var raw = [UInt8](repeating: 0, count: width * height * 4)
+        raw.withUnsafeMutableBytes { buffer in
+            texture.getBytes(buffer.baseAddress!, bytesPerRow: width * 4,
+                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        // BGRA预乘 → RGBA非预乘、白底合成
+        var rgba = [UInt8](repeating: 255, count: width * height * 4)
+        for i in 0..<(width * height) {
+            let b = Double(raw[4 * i]) / 255, g = Double(raw[4 * i + 1]) / 255
+            let r = Double(raw[4 * i + 2]) / 255, a = Double(raw[4 * i + 3]) / 255
+            // 预乘色 + 白底(1 - a)
+            rgba[4 * i] = UInt8(max(0, min(255, (r + (1 - a)) * 255)))
+            rgba[4 * i + 1] = UInt8(max(0, min(255, (g + (1 - a)) * 255)))
+            rgba[4 * i + 2] = UInt8(max(0, min(255, (b + (1 - a)) * 255)))
+            rgba[4 * i + 3] = 255
+        }
+        guard let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                  bytesPerRow: width * 4, space: cs,
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+              let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+    }
+}

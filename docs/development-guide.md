@@ -320,6 +320,19 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
     - 力度默认值`surfaceForceNewtons`是标定量而非物理常数：换求解器后必须用`scripts/dev/press_main.swift --quasi`重新反推「2 cm内陷对应多少牛顿」并更新，同时更新决策79与Q44的实测表。
     - 抗塌缩基线（`CollapseResistanceTests`四项）、`AssetRuntimeTests`、参考对照与密排基准是换求解器的验收集合。
 
+81. **Metal渲染管线与轮廓平滑（P3外围，2026-09-15）。** `Sources/BalloonBoard/BalloonRenderer.swift`消费`BalloonMeshBuffers`与新增的`BalloonRenderMesh`，把每显示器每层的气球画进对应的`CAMetalLayer`；着色器源码内联在渲染器里（运行时编译，不引入.metal资源）。CoreGraphics占位绘制随之归档到`__deprecated/Sources/BalloonBoard/PlaceholderLayer.swift`。
+
+    **轮廓平滑分两步**（决策65、72，是资产审核通过的前提）：
+    - 预平滑：对渲染用的边界顶点副本做2遍轻微拉普拉斯平滑（权重0.35）。Catmull-Rom是插值样条、会穿过折角顶点，单靠细分去不掉「颈根带末端的宽度折角」；预平滑把折角削平，光滑处的位移正比于该点矢高（圆弧上只有零点几毫米），实测外接半径变化在1%以内。物理位置不受影响。
+    - 细分：每条边界边按Catmull-Rom插3个点（级2）。拓扑上只把该边所属的那一个三角形按插入点数拆开，不新起一圈、不留缝：一个三角形可能同时有两条甚至三条边界边（耳三角形），所以按三角形收集它全部边上的插入点再扇形三角化，逐边替换会漏掉其中一条（实测少2到6个三角形）。气嘴结口处的两条退化边（结顶点对重合）在三角化里找不到所属三角形，跳过不细分。
+    - 用「细分后的环另起一圈、与原环之间补裙边」的做法会在凹处自重叠，半透明填充会出现双重混合，不要走这条路。
+
+    **着色**：逐顶点透明度由拉伸比给出（球皮厚度t = t0/λ²，越薄越透，clamp到0.20到0.92），到边界距离再压暗一档做出鼓起的体积感；预乘alpha的source-over混合。连接线（橡皮筋与气嘴绑定）用同一管线画成1.5 pt宽的细长四边形。正式光照在P7。
+
+    **性能**（`BalloonBoard --render-bench`，离屏2560×1600，M5）：20 / 60 / 200只GPU中位数0.350 / 0.690 / 1.827 ms，三角形16486 / 50018 / 166938，**满足「60 Hz下20只GPU ≤ 3 ms」的验收**，数据见`data/perf/render-gpu-2026-09-15.md`。关键是一帧只用一个顶点缓冲：早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态，也把20只的GPU中位数从0.35 ms推到4.05 ms）。
+
+    **离屏验证**：`BalloonBoard --render-preview <目录>`不开窗口，把七个形状的三个状态渲染成PNG（`data/assets/render-preview/`）。用于没有录屏权限时核对着色器与轮廓，也给需求方看实际渲染结果。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
@@ -456,7 +469,10 @@ python3 scripts/dev/amalgamate.py --harness scripts/dev/press_main.swift -o /tmp
 # 资产管线：由balloon-assets/*.svg生成Resources/meshes/*.balloonmesh、data/assets/preview/*.png与data/assets/balloonc-report.md
 swift build -c release && .build/release/balloonc --all
 .build/release/balloonc treble --trace                                   # 单个形状并逐帧打印极限形态生成的面积、压力、边λ
-# App（P3接入版：软体世界 + 占位绘制 + 追踪线程）；构建、打包、启动
+# Metal渲染：离屏预览（七个形状×三状态的PNG）与GPU耗时基准
+swift build -c release && .build/release/BalloonBoard --render-preview data/assets/render-preview
+.build/release/BalloonBoard --render-bench 20,60,200 data/perf
+# App（P3接入版：软体世界 + Metal渲染 + 资产 + 追踪线程）；构建、打包、启动
 ./scripts/run_app.sh
 # Q31实测：只跑窗口追踪线程60 s并把CPU占用写到data/perf/tracking-<mode>-<日期>.csv（event需先在系统设置授权辅助功能）
 ./scripts/build_app.sh debug && build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking polling 60
