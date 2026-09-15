@@ -6,7 +6,7 @@
 
 2026-09-14到15 核心模块agent（Claude Code模式）完成P1本机验证与P1.3到P1.10。
 
-P1完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。App目标仍是Spike A原型（用`LegacyPhysicsWorld`），接入软体世界属P3。下一步：P2核心（`BalloonMeshKit`：骨架、区域划分、三帧形态、面积表、均值坐标）、P3几何层核心、P6窗口追踪事件模式；模块开发agent可按指引第9节领取P2外围、P4、P5（见「后续入口」）。
+P1完成，P2核心（`BalloonMeshKit`）完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发指引10.1契约，v1.0冻结）、气体网络、附着与连接、层级分组碰撞、退避状态机、密排基准工具；`swift test --disable-sandbox`48项全部通过（本机debug约12 s）；Swift参考试验A到E与Python逐位一致（`data/tests/p1-reference-comparison.md`，67项通过）；20只、60只、200只密排60 s试验已实测（`data/perf/dense-pack-summary-2026-09-15.md`）。`Sources/BalloonMeshKit/`已含资产管线核心（重采样、划分、三帧形态、面积表、三角化与均值坐标、`balloonmesh`v1.1结构与加载），6项测试通过（含加载后60 s悬停）；总计54项测试通过。App目标仍是Spike A原型（用`LegacyPhysicsWorld`），接入软体世界属P3。下一步：P3几何层核心（`BalloonMeshBuffers`、资产接入世界）、P6窗口追踪事件模式；模块开发agent可按指引第9节领取P2外围（`balloonc`）、P4、P5（见「后续入口」）。
 
 ## 本次产出（2026-09-14，核心模块agent，Claude Code模式）
 
@@ -19,7 +19,8 @@ P1完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发
 7. P1.8：`SpatialHash`、`ContactSolver`（按层级分组、顶点对胶囊取最近特征、自碰撞对称推开、库仑摩擦、修正限幅、共享气嘴邻域排除）、深度重叠整体分离；两球正碰动量守恒到1e-6，不同层级零接触。
 8. P1.9：`balloonbench`可执行目标（release构建，20/60/200只密排60 s，逐帧csv与汇总Markdown写`data/perf/`）；结论见下节。
 9. P1.10：对照报告生成流程写入指引11节；试验B的XCTest恢复60 s全程。
-10. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
+10. P2核心（2026-09-15）：`BalloonMeshKit`库目标（划分、三帧、面积表、三角化、均值坐标、资产结构与加载），`SoftBalloon`多环与三帧混合形状匹配；6项测试；文档见指引4.1决策39、40与10.3、技术架构第6节v1.1。
+11. 文档：开发指引v1.3（4.1第二批文件表、决策8到38、10.1契约v1.0冻结记录、11节命令）、算法设计v1.4（第6节Swift复现列、5.2漏气推力修正、5.6接触补充、7.1实测）、技术架构（模块对应、测试策略、P1完成）、口径清单H节Q36、Q37、`PROJECT_MAP.md`。
 
 ## 密排试验与耗时（P1.9实测）
 
@@ -36,6 +37,7 @@ P1完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发
 ## 测试记录
 
 - 2026-09-14 20:21 `swift test --disable-sandbox`：12项通过（首次本机运行，含参考对照）。
+- 2026-09-15 09:01 `swift test --disable-sandbox`：54项通过，17.1 s（新增`MeshKitTests`6项）。
 - 2026-09-15 08:33 `swift test --disable-sandbox`：48项通过，12.6 s（`LegacyPhysicsWorldTests`5、`ReferenceExperimentTests`7、`ShapeBuilderTests`2、`GasNetworkTests`11、`ContactTests`4、`HydrostaticsTests`3、`AttachmentTests`5、`WorldTests`11）。
 - 2026-09-14 `scripts/dev/compare_reference.py`：67项通过（`data/tests/p1-reference-comparison.md`），试验A到E与Python参考逐位一致。
 
@@ -94,7 +96,7 @@ P1完成。`Sources/BalloonCore/`已含完整软体世界`PhysicsWorld`（开发
 ## 后续入口
 
 1. 核心模块agent（Claude Code模式，启动提示词见`docs/handoff/claude-code-startup-prompt.md`，先读指引第1节清单）：P2核心`BalloonMeshKit`（指引第5节与10.3：`partition`骨架与腔/喉道划分、`generateKeyframes`三帧准静态生成、`buildAreaTables`、`buildInterior`均值坐标；round与donut先行），随后P3几何层核心（10.2 `BalloonMeshBuffers`、每显示器每层`CAMetalLayer`归属），然后P6窗口追踪事件模式与双层迁移（含Q31事件模式与轮询各60 s的CPU对比实测）。P1遗留的优化项（A_eq每子步一次并复用、Newton、接触候选按需重建、L1休眠）在P3接入App后按实测决定优先级。
-2. 模块开发agent（10.1已冻结，可立即开始）：先读指引第1节与第9、10节，在契约内工作。可领取：P4交互与菜单（`InputRouter`按`BalloonSnapshot.vertices`命中测试、`ContextMenuController`、命令发送；右键抓取在菜单关闭时释放）；P5设置与持久化（`SettingsStore`产出`PhysicsSettings`并经`WorldCommand.applySettings`整包传入、`AppSettings`、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`（命令名与`WorldCommand`一致，`PhysicsSettings`与`WorldCommand`均`Codable`）、`Localization`）；P2外围（SVG解析、命令行、预览PNG、覆盖JSON）等`BalloonMeshKit`接口冻结后接手；`data/perf/`记录与文档维护全程。契约缺项在本文件「接口变更请求」小节登记（IF-1起）。
+2. 模块开发agent（10.1已冻结，10.3的`BalloonMeshKit`API可用，可立即开始）：先读指引第1节与第9、10节，在契约内工作。可领取：P2外围`balloonc`可执行目标（SVG解析成米制外环与孔、结口装饰path取`NozzleHint`、覆盖JSON成`PartitionOverrides`、调用`MeshPipeline.build`、写`Resources/meshes/<shape>.balloonmesh`、预览PNG；round与donut先行，treble预计需覆盖）；P4交互与菜单（`InputRouter`按`BalloonSnapshot.vertices`命中测试、`ContextMenuController`、命令发送；右键抓取在菜单关闭时释放）；P5设置与持久化（`SettingsStore`产出`PhysicsSettings`并经`WorldCommand.applySettings`整包传入、`AppSettings`、校验、两个新增过渡时长设置项、窗口障碍物过滤与追踪模式设置项、`HotkeyManager`、`IPCServer`与`balloonctl`（命令名与`WorldCommand`一致，`PhysicsSettings`与`WorldCommand`均`Codable`）、`Localization`）；P2外围（SVG解析、命令行、预览PNG、覆盖JSON）等`BalloonMeshKit`接口冻结后接手；`data/perf/`记录与文档维护全程。契约缺项在本文件「接口变更请求」小节登记（IF-1起）。
 3. P6由核心模块agent做窗口追踪事件模式、双层迁移、退避接入（`WindowTracker`须把矩形换算成米并填`layer`与`cornerRadius`，见`ObstacleSnapshot`）；模块开发agent做多显示器区域、性能监视与警报行为。
 4. P7最后；菜单栏图标问题在P6集中排查。
 

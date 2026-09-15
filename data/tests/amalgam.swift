@@ -241,6 +241,15 @@ public final class SharedNozzleNode {
         c *= 1.0 / mSum
         let maxStep = maxApproachSpeed * dt
         var allClose = true
+        // 合并后的共同速度：成员结顶点的质量加权平均（共享粒子语义）
+        var vSum = Vector2.zero
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            for v in [nz.knotA, nz.knotB] {
+                vSum += (b.positions[v] - b.previousPositions[v]) * (b.masses[v] / dt)
+            }
+        }
+        let vMean = vSum * (1.0 / mSum)
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
             for v in [nz.knotA, nz.knotB] {
@@ -248,7 +257,7 @@ public final class SharedNozzleNode {
                 let d = c - p
                 let len = d.length
                 if isMerged || len <= maxStep {
-                    b.setVertex(v, position: c)
+                    b.teleport(vertex: v, to: c, velocity: vMean, dt: dt)
                 } else {
                     allClose = false
                     let target = p + d * (maxStep / len)
@@ -375,6 +384,7 @@ public struct ContactSolver {
     public mutating func buildCandidates(balloons: [SoftBalloon], layers: [BalloonLayer],
                                          excluded: (Int, Int) -> Bool = { _, _ in false },
                                          excludedVertices: [Set<Int>]? = nil,
+                                         skipLayers: Set<BalloonLayer> = [],
                                          frameDt: Double) -> [ContactCandidate] {
         var out: [ContactCandidate] = []
         // 全局边编号
@@ -392,7 +402,7 @@ public struct ContactSolver {
             }
             speedMargin[bi] = min(vMax * frameDt, maxSpeedMargin)
         }
-        for layer in BalloonLayer.allCases {
+        for layer in BalloonLayer.allCases where !skipLayers.contains(layer) {
             let members = balloons.indices.filter { layers[$0] == layer && !skipped[$0] }
             if members.isEmpty { continue }
             if members.count == 1 && !selfCollision { continue }
@@ -431,8 +441,10 @@ public struct ContactSolver {
                 let b = balloons[bi]
                 let r = capsuleRadius + margin + speedMargin[bi]
                 let n = b.vertexCount
+                let pos = b.positions
+                let nxt = b.nextVertex
                 for e in 0..<n {
-                    let p = b.positions[e], q = b.positions[(e + 1) % n]
+                    let p = pos[e], q = pos[nxt[e]]
                     let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
                     let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
                     for ix in x0...x1 { for iy in y0...y1 { cellCounts[iy * nx + ix] += 1; insertions += 1 } }
@@ -447,8 +459,10 @@ public struct ContactSolver {
                 let r = capsuleRadius + margin + speedMargin[bi]
                 let n = b.vertexCount
                 let base = offsets[bi]
+                let pos = b.positions
+                let nxt = b.nextVertex
                 for e in 0..<n {
-                    let p = b.positions[e], q = b.positions[(e + 1) % n]
+                    let p = pos[e], q = pos[nxt[e]]
                     let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
                     let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
                     let g = Int32(base + e)
@@ -461,14 +475,16 @@ public struct ContactSolver {
                     }
                 }
             }
-            // 3. 逐顶点查询
+            // 3. 逐顶点查询（各气球位置数组先取到局部，避免每个元素访问都做类属性的动态独占检查）
+            let positionsOf = balloons.map { $0.positions }
+            let counts = balloons.map { $0.vertexCount }
             for bi in members {
-                let b = balloons[bi]
-                let n = b.vertexCount
+                let n = counts[bi]
                 let qr = capsuleRadius + speedMargin[bi]
+                let myPos = positionsOf[bi]
                 for v in 0..<n {
                     if let ex = excludedVertices, ex[bi].contains(v) { continue }
-                    let p = b.positions[v]
+                    let p = myPos[v]
                     stamp &+= 1
                     if stamp == Int32.max { stamp = 1; for i in 0..<totalEdges { stamps[i] = 0 } }
                     hits.removeAll(keepingCapacity: true)
@@ -495,19 +511,21 @@ public struct ContactSolver {
                                     ob = lo
                                 }
                                 let edge = g - offsets[ob]
+                                let otherCount = counts[ob]
+                                let other = balloons[ob]
                                 if ob == bi {
                                     if !selfCollision { continue }
-                                    let dist = min(positiveModulo(edge - v, n), positiveModulo(v - edge, n))
+                                    let dist = other.ringDistance(v, edge)
                                     if dist <= 3 { continue }
                                 } else {
                                     if excluded(bi, ob) { continue }
                                     if let ex = excludedVertices {
-                                        let other = balloons[ob]
-                                        if ex[ob].contains(edge) || ex[ob].contains((edge + 1) % other.vertexCount) { continue }
+                                        if ex[ob].contains(edge) || ex[ob].contains(other.nextVertex[edge]) { continue }
                                     }
                                 }
-                                let other = balloons[ob]
-                                let a = other.positions[edge], cpt = other.positions[(edge + 1) % other.vertexCount]
+                                _ = otherCount
+                                let otherPos = positionsOf[ob]
+                                let a = otherPos[edge], cpt = otherPos[other.nextVertex[edge]]
                                 let q = PolygonMath.closestPoint(on: a, cpt, to: p)
                                 let d = q.distance(to: p)
                                 if d <= capsuleRadius + margin + speedMargin[bi] + speedMargin[ob] {
@@ -558,13 +576,14 @@ public struct ContactSolver {
             let isSelf = c.vertexBalloon == c.edgeBalloon
             let p = a.positions[c.vertex]
             let nB = b.vertexCount
+            _ = nB
             // 1. 最近特征
             var bestEdge = -1
             var bestT = 0.0
             var bestQ = Vector2.zero
             var bestDist = Double.infinity
             for e in c.edges {
-                let pa = b.positions[e], pb = b.positions[(e + 1) % nB]
+                let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
                 let ab = pb - pa
                 let l2 = ab.lengthSquared
                 if l2 < 1e-24 { continue }
@@ -580,7 +599,7 @@ public struct ContactSolver {
                 }
             }
             if bestEdge < 0 { continue }
-            let e0 = bestEdge, e1 = (bestEdge + 1) % nB
+            let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
             let pa = b.positions[e0], pb = b.positions[e1]
             let ab = pb - pa
             let len = ab.length
@@ -590,7 +609,7 @@ public struct ContactSolver {
             var featureNormal = outward
             if bestT <= 0 || bestT >= 1 {
                 let k = bestT <= 0 ? e0 : e1
-                let prev = b.positions[positiveModulo(k - 1, nB)], next = b.positions[(k + 1) % nB]
+                let prev = b.positions[b.prevVertex[k]], next = b.positions[b.nextVertex[k]]
                 let e = next - prev
                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
             }
@@ -834,6 +853,8 @@ public struct SolverOptions: Equatable, Sendable {
     public var tensionScale: Double = 1.0
     /// 速度每秒保留比例（Q29：0.4，即0.985^60）；1.0为不加阻尼（参考试验用）。
     public var velocityRetentionPerSecond: Double = 1.0
+    /// 腔面积约束开关（默认开；资产管线的未充气松弛只用膜边与弯曲平滑时关闭）。
+    public var areaConstraintEnabled: Bool = true
     /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，
     /// 一次投影会把每个顶点推出几厘米并与接触互相拉扯到发散；限幅后面积在多个子步内恢复，正常运行时远不触及。
     public var maxAreaCorrection: Double = .infinity
@@ -1092,6 +1113,17 @@ public final class GasNetwork {
             self.links = links
         } else {
             var inferred: [Link] = []
+            // 直接相邻的腔（环形扇区，共享≥2个顶点且之间没有喉道）：导通率取大值（10倍口径）
+            for (k, a) in chamberIndices.enumerated() {
+                for b in chamberIndices[(k + 1)...] {
+                    let shared = Set(regions[a].vertexIDs).intersection(regions[b].vertexIDs).count
+                    if shared >= 2 {
+                        let vRef = min(regions[a].standardVolume, regions[b].standardVolume)
+                        let nQuarter = 0.25 * PhysicsConstants.standardAtmosphere * vRef / rt
+                        inferred.append(Link(chamberA: a, chamberB: b, throat: nil, baseConductance: conductanceScale * 10.0 * nQuarter / 500.0))
+                    }
+                }
+            }
             for (ti, throat) in regions.enumerated() where throat.isThroat {
                 let tset = Set(throat.vertexIDs)
                 let touching = chamberIndices.filter { ci in regions[ci].vertexIDs.contains { tset.contains($0) } }
@@ -2641,7 +2673,7 @@ public final class PhysicsWorld {
             quiet.gravityEnabled = false
             quiet.buoyancyEnabled = false
             soft.substep(dt: PhysicsWorld.substepDuration, env: env, options: quiet)
-            soft.projectKnot()
+            soft.projectKnot(dt: PhysicsWorld.substepDuration)
         }
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
@@ -2849,7 +2881,8 @@ public final class PhysicsWorld {
     public private(set) var l3ActiveLayers: Set<BalloonLayer> = []
     /// 本帧深度重叠的气球对（数组下标，i<j）。
     private var deepPairs: [(Int, Int)] = []
-    private var deepPairSet: Set<Int> = []
+    /// n×n布尔矩阵（i*n+j），供候选生成的排除闭包无哈希查询。
+    private var deepPairMatrix: [Bool] = []
     private var frameWalls: [HalfPlaneWall] = []
     private var frameWindows: [(obstacle: WindowObstacle, sdf: RoundedRectSDF, movement: Vector2)] = []
     private var firstSubstepOfFrame = false
@@ -2889,12 +2922,15 @@ public final class PhysicsWorld {
         for (ni, node) in sharedNodes.enumerated() { for id in node.members { nodeOf[id] = ni } }
         for (bi, b) in balloons.enumerated() where nodeOf[b.id] != nil {
             if let nz = b.body.nozzle {
-                let n = b.body.vertexCount
-                for k in -2...2 {
-                    excludedVertexSets[bi].insert(positiveModulo(nz.knotA + k, n))
-                    excludedVertexSets[bi].insert(positiveModulo(nz.knotB + k, n))
-                    excludedVertexSets[bi].insert(positiveModulo(nz.lipA + k, n))
-                    excludedVertexSets[bi].insert(positiveModulo(nz.lipB + k, n))
+                for seed in [nz.knotA, nz.knotB, nz.lipA, nz.lipB] {
+                    var f = seed, bk = seed
+                    excludedVertexSets[bi].insert(seed)
+                    for _ in 0..<2 {
+                        f = b.body.nextVertex[f]
+                        bk = b.body.prevVertex[bk]
+                        excludedVertexSets[bi].insert(f)
+                        excludedVertexSets[bi].insert(bk)
+                    }
                 }
             }
         }
@@ -2903,7 +2939,11 @@ public final class PhysicsWorld {
         // 深度重叠对：顶点对胶囊接触只能解算边界附近约3.5 cm的穿透，更深的重叠（出生拥挤、200只密排）用整体分离，
         // 否则被推出的只有靠近对方边界的一圈顶点，气球会被撕开（本机复现）
         deepPairs.removeAll(keepingCapacity: true)
-        deepPairSet.removeAll(keepingCapacity: true)
+        if deepPairMatrix.count != bodies.count * bodies.count {
+            deepPairMatrix = [Bool](repeating: false, count: bodies.count * bodies.count)
+        } else {
+            for k in 0..<deepPairMatrix.count { deepPairMatrix[k] = false }
+        }
         let radii = bodies.map { b -> Double in
             var a = 0.0
             for r in b.regions where !r.isThroat { a += max(r.area, 0) }
@@ -2930,18 +2970,18 @@ public final class PhysicsWorld {
                 let ratio = l3Layers.contains(layers[i]) ? 1.0 : PhysicsWorld.deepOverlapRatio
                 if d < ratio * (radii[i] + radii[j]) {
                     deepPairs.append((i, j))
-                    deepPairSet.insert(i * n + j)
+                    deepPairMatrix[i * n + j] = true
+                    deepPairMatrix[j * n + i] = true
                 }
             }
         }
         let count = n
+        let matrix = deepPairMatrix
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
-            excluded: { i, j in
-                let a = min(i, j), b = max(i, j)
-                return self.deepPairSet.contains(a * count + b)
-            },
+            excluded: { i, j in matrix[i * count + j] },
             excludedVertices: nodeOf.isEmpty ? nil : excludedVertexSets,
+            skipLayers: l3Layers,
             frameDt: frameDt)
         firstSubstepOfFrame = true
     }
@@ -2988,17 +3028,18 @@ public final class PhysicsWorld {
             b.body.translate(by: e)
         }
 
-        // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间
+        // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
         for b in balloons {
             let dragged = (drag?.id == b.id) || (grab?.balloonID == b.id)
             let skipWalls = b.isRemoving || (settings.boundaryMode == .soft && dragged)
+            let rigid = l3ActiveLayers.contains(b.layer)
             if !skipWalls {
                 for wall in frameWalls {
-                    projectWallRecording(wall, on: b, dt: dt)
+                    if rigid { projectWallRigid(wall, on: b, dt: dt) } else { projectWallRecording(wall, on: b, dt: dt) }
                 }
             }
             if b.layer == .normal {
-                projectWindows(on: b, dt: dt)
+                if rigid { projectWindowsRigid(on: b, dt: dt) } else { projectWindows(on: b, dt: dt) }
             }
         }
         if !frameCandidates.isEmpty {
@@ -3064,7 +3105,7 @@ public final class PhysicsWorld {
                 band.project(balloonA: a.body, anchorA: anchorA, balloonB: nil, anchorB: nil, fixedPoint: p, dt: dt)
             }
         }
-        for b in balloons { b.body.projectKnot() }
+        for b in balloons { b.body.projectKnot(dt: dt) }
         for node in sharedNodes { node.project(balloons: byID, dt: dt) }
 
         // 7. 速度回算与阻尼
@@ -3126,6 +3167,52 @@ public final class PhysicsWorld {
         }
         if touched && !b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == wall.normal }) {
             b.frameContacts.append(WindowContactObservation(normal: wall.normal, windowID: nil))
+        }
+    }
+
+    /// L3：把整只气球当作包围圆（等效半径）沿法向整体推出，位移当作搬运，接近的法向速度改为接触体速度（非弹性）。
+    private func pushOutRigid(_ b: BalloonInstance, normal n: Vector2, penetration d: Double, bodyVelocity: Vector2, dt: Double) {
+        if d >= 0 { return }
+        let body = b.body
+        let shift = n * (-d)
+        for i in 0..<body.vertexCount {
+            body.shiftPrevious(vertex: i, by: shift)
+            let vn = (body.velocities[i] - bodyVelocity).dot(n)
+            if vn < 0 { body.shiftPrevious(vertex: i, by: n * (vn * dt)) }
+        }
+        body.translate(by: shift)
+    }
+
+    private func equivalentRadius(_ body: SoftBalloon) -> Double {
+        var a = 0.0
+        for r in body.regions where !r.isThroat { a += max(r.area, 0) }
+        return (a / Double.pi).squareRoot()
+    }
+
+    private func projectWallRigid(_ wall: HalfPlaneWall, on b: BalloonInstance, dt: Double) {
+        let body = b.body
+        let c = body.centroid
+        let d = c.dot(wall.normal) - wall.offset - equivalentRadius(body)
+        if d < 0 {
+            pushOutRigid(b, normal: wall.normal, penetration: d, bodyVelocity: wall.velocity, dt: dt)
+            if !b.frameContacts.contains(where: { $0.windowID == nil && $0.normal == wall.normal }) {
+                b.frameContacts.append(WindowContactObservation(normal: wall.normal, windowID: nil))
+            }
+        }
+    }
+
+    private func projectWindowsRigid(on b: BalloonInstance, dt: Double) {
+        let body = b.body
+        for (w, sdf, _) in frameWindows where w.layer == b.layer {
+            let c = body.centroid
+            let (dist, n) = sdf.evaluate(c)
+            let d = dist - equivalentRadius(body)
+            if d < 0 {
+                pushOutRigid(b, normal: n, penetration: d, bodyVelocity: w.velocity, dt: dt)
+                if !b.frameContacts.contains(where: { $0.windowID == w.id }) {
+                    b.frameContacts.append(WindowContactObservation(normal: n, windowID: w.id))
+                }
+            }
         }
     }
 
@@ -3207,7 +3294,7 @@ public final class PhysicsWorld {
             if lateral > x * tanHalf { continue }
             let v = jet.speed * min(1.0, 6.0 * jet.orificeDiameter / x)
             // 顶点外法向（相邻两边法向平均）朝向喷流来向才受力
-            let prev = target.positions[positiveModulo(i - 1, n)], next = target.positions[(i + 1) % n]
+            let prev = target.positions[target.prevVertex[i]], next = target.positions[target.nextVertex[i]]
             let e = next - prev
             let outward = Vector2(x: e.y, y: -e.x).normalized(or: jet.axis)
             if outward.dot(jet.axis) >= 0 { continue }
@@ -4269,6 +4356,49 @@ public struct NozzleDescriptor: Equatable, Sendable {
     }
 }
 
+/// 三帧关键形态与逐区域面积表（设计5.5）：形状匹配目标按区域目标面积在面积表上反查s_key，再对关键形态分段线性插值。
+public struct KeyframeSet: Equatable, Sendable {
+    public var deflated: [Vector2]
+    public var standard: [Vector2]
+    public var max: [Vector2]
+    /// 与`SoftBalloon.regions`同序的65点面积表（空数组表示该区域退回按√(A_target/A_rest)缩放）。
+    public var areaTables: [[Double]]
+
+    public init(deflated: [Vector2], standard: [Vector2], max: [Vector2], areaTables: [[Double]]) {
+        self.deflated = deflated
+        self.standard = standard
+        self.max = max
+        self.areaTables = areaTables
+    }
+
+    /// 由目标面积反查s_key（分段线性，截到[-1,1]）。
+    public static func shapeParameter(table: [Double], area a: Double) -> Double {
+        let n = table.count
+        if n < 2 { return 0 }
+        if a <= table[0] { return -1 }
+        if a >= table[n - 1] { return 1 }
+        var lo = 0, hi = n - 1
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if table[mid] <= a { lo = mid } else { hi = mid }
+        }
+        let f = (a - table[lo]) / Swift.max(table[hi] - table[lo], 1e-18)
+        let sLo = -1.0 + 2.0 * Double(lo) / Double(n - 1)
+        let sHi = -1.0 + 2.0 * Double(hi) / Double(n - 1)
+        return sLo + (sHi - sLo) * f
+    }
+
+    /// 顶点i在形态参数s处的位置。
+    @inline(__always)
+    public func position(_ i: Int, s: Double) -> Vector2 {
+        if s <= 0 {
+            let t = s + 1.0
+            return deflated[i] + (standard[i] - deflated[i]) * t
+        }
+        return standard[i] + (max[i] - standard[i]) * s
+    }
+}
+
 /// 一只软体气球：顶点环 + 区域（腔与喉道区）+ XPBD子步求解。
 ///
 /// 对应算法设计5.1、5.3、5.4、5.5与试验脚本`xpbd_ring_experiment.py`v5的`Balloon`类。
@@ -4307,9 +4437,18 @@ public final class SoftBalloon {
     public var nozzle: NozzleDescriptor?
     /// 气嘴是否打结。
     public var isTied: Bool = true
+    /// 三帧关键形态（资产形状）；nil时形状匹配目标为参考形状按√(A_target/A_rest)缩放（程序化形状与参考试验）。
+    public var keyframeSet: KeyframeSet?
+    /// 顶点环拓扑：膜边i从顶点i指向`nextVertex[i]`；带孔形状（donut）有多个环，每个环各自闭合。
+    public let nextVertex: [Int]
+    public let prevVertex: [Int]
+    /// 每个顶点所属的环编号与各环的起止（起点、顶点数）。
+    public let loopOfVertex: [Int]
+    public let loopRanges: [(start: Int, count: Int)]
 
+    /// - Parameter loops: 各环的顶点数，按顶点数组顺序排列；nil表示单环。外环逆时针，孔环顺时针（都使膜的外法向指向气球外部）。
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil) {
+                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -4321,9 +4460,31 @@ public final class SoftBalloon {
         self.nozzle = nozzle
         let n = positions.count
 
+        let loopCounts = loops ?? [n]
+        precondition(loopCounts.reduce(0, +) == n, "loop vertex counts must sum to the vertex count")
+        var next = [Int](repeating: 0, count: n)
+        var prev = [Int](repeating: 0, count: n)
+        var loopOf = [Int](repeating: 0, count: n)
+        var ranges: [(start: Int, count: Int)] = []
+        var start = 0
+        for (li, count) in loopCounts.enumerated() {
+            ranges.append((start, count))
+            for k in 0..<count {
+                let i = start + k
+                next[i] = start + (k + 1) % count
+                prev[i] = start + (k - 1 + count) % count
+                loopOf[i] = li
+            }
+            start += count
+        }
+        self.nextVertex = next
+        self.prevVertex = prev
+        self.loopOfVertex = loopOf
+        self.loopRanges = ranges
+
         var l0 = [Double](repeating: 0, count: n)
         for i in 0..<n {
-            let j = (i + 1) % n
+            let j = next[i]
             l0[i] = positions[i].distance(to: positions[j])
         }
         var regionOfVertex = [Int](repeating: -1, count: n)
@@ -4337,16 +4498,20 @@ public final class SoftBalloon {
             for k in 0..<ids.count {
                 let i = ids[k]
                 let j = ids[(k + 1) % ids.count]
-                if positiveModulo(j - i, n) == 1 {
+                if next[i] == j {
                     edges.append(i)
                     edgeOwner[i] = ci
+                } else if prev[i] == j && loopOf[i] != 0 {
+                    // 孔环在区域多边形里按反向遍历（区域多边形保持逆时针），膜边仍按环方向记为j→i
+                    edges.append(j)
+                    edgeOwner[j] = ci
                 }
             }
             region.edgeIDs = edges
         }
         for region in regions {
             for e in region.edgeIDs {
-                let j = (e + 1) % n
+                let j = next[e]
                 l0[e] = positions[e].distance(to: positions[j]) / region.lambdaStd
             }
             region.perimeter0 = region.edgeIDs.reduce(0.0) { $0 + l0[$1] }
@@ -4358,8 +4523,8 @@ public final class SoftBalloon {
         let totalL0 = l0.reduce(0.0, +)
         var latexMasses = [Double](repeating: 0, count: n)
         for i in 0..<n {
-            let prev = l0[positiveModulo(i - 1, n)]
-            latexMasses[i] = latexMass * (prev + l0[i]) / (2.0 * totalL0)
+            let prevL = l0[prev[i]]
+            latexMasses[i] = latexMass * (prevL + l0[i]) / (2.0 * totalL0)
         }
         self.latexMassPerVertex = latexMasses
         self.masses = latexMasses
@@ -4402,7 +4567,16 @@ public final class SoftBalloon {
     }
 
     public func edgeLength(_ i: Int) -> Double {
-        positions[i].distance(to: positions[(i + 1) % vertexCount])
+        positions[i].distance(to: positions[nextVertex[i]])
+    }
+
+    /// 两个顶点沿环的最短步数；不在同一环时返回Int.max。
+    public func ringDistance(_ a: Int, _ b: Int) -> Int {
+        if loopOfVertex[a] != loopOfVertex[b] { return Int.max }
+        let r = loopRanges[loopOfVertex[a]]
+        let ia = a - r.start, ib = b - r.start
+        let d = positiveModulo(ia - ib, r.count)
+        return min(d, r.count - d)
     }
 
     public func regionPerimeter(_ region: Region) -> Double {
@@ -4539,6 +4713,8 @@ public final class SoftBalloon {
         for wall in walls { projectWall(wall, dt: dt) }
         contactProjection?(self, dt)
         projectInternalConstraints(dt: dt, env: env, options: options)
+        // 附着约束位：打结（有气嘴且打结时；参考试验几何无气嘴，不受影响）
+        projectKnot(dt: dt)
         endSubstep(dt: dt, options: options)
     }
 
@@ -4594,11 +4770,11 @@ public final class SoftBalloon {
     func applyDragImplicit(dt: Double, env: GasEnvironment, options: SolverOptions) {
         let cd = options.dragCoefficient
         for i in 0..<vertexCount {
-            let j = (i + 1) % vertexCount
+            let j = nextVertex[i]
             let e = positions[j] - positions[i]
             let len = e.length
             if len < 1e-9 { continue }
-            let normal = Vector2(x: e.y / len, y: -e.x / len)  // 逆时针多边形外法向
+            let normal = Vector2(x: e.y / len, y: -e.x / len)  // 逆时针外环（孔环顺时针）的外法向
             let owner = edgeOwner[i]
             let depth = owner >= 0 ? regions[owner].depth() : 0.05
             for vid in [i, j] {
@@ -4779,6 +4955,7 @@ public final class SoftBalloon {
             let aTarget = region.equilibriumArea(perimeterNow: p, areaNow: max(a, 1e-9), env: env, law: law,
                                                  tensionScale: options.tensionScale)
             region.targetArea = aTarget
+            if !options.areaConstraintEnabled { continue }
             let c = a - aTarget
             if c > 0 && aTarget <= region.deflatedArea * (1.0 + 1e-5) { continue }
             var grads = [Vector2](repeating: .zero, count: count)
@@ -4808,7 +4985,7 @@ public final class SoftBalloon {
     func projectEdges(dt: Double, options: SolverOptions) {
         let dt2 = dt * dt
         for i in 0..<vertexCount {
-            let j = (i + 1) % vertexCount
+            let j = nextVertex[i]
             let d = positions[j] - positions[i]
             let len = d.length
             if len < 1e-12 { continue }
@@ -4876,7 +5053,19 @@ public final class SoftBalloon {
                 aGoal = region.equilibriumArea(perimeterNow: max(region.perimeter, 1e-9), areaNow: max(region.area, 1e-9),
                                                env: env, law: law, tensionScale: options.tensionScale)
             }
-            let scale = (max(aGoal, region.deflatedArea) / restAreas[ci]).squareRoot()
+            // 目标形状：有关键形态时按面积表反查s_key并插值（长度随面积开方，所以在面积表上反查）；否则参考形状按面积比开方缩放
+            var scale = 1.0
+            var sKey = 0.0
+            var useKeyframes = false
+            if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
+                useKeyframes = true
+                sKey = KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea))
+            } else {
+                scale = (max(aGoal, region.deflatedArea) / restAreas[ci]).squareRoot()
+            }
+            @inline(__always) func goalRest(_ i: Int) -> Vector2 {
+                useKeyframes ? keyframeSet!.position(i, s: sKey) : restPositions[i]
+            }
             var mSum = 0.0
             var c = Vector2.zero
             var q0 = Vector2.zero
@@ -4884,14 +5073,14 @@ public final class SoftBalloon {
                 let m = masses[i]
                 mSum += m
                 c += positions[i] * m
-                q0 += restPositions[i] * m
+                q0 += goalRest(i) * m
             }
             c *= 1.0 / mSum
             q0 *= 1.0 / mSum
             var a11 = 0.0, a12 = 0.0, a21 = 0.0, a22 = 0.0
             for i in ids {
                 let p = positions[i] - c
-                let q = (restPositions[i] - q0) * scale
+                let q = (goalRest(i) - q0) * scale
                 let m = masses[i]
                 a11 += m * p.x * q.x
                 a12 += m * p.x * q.y
@@ -4902,7 +5091,7 @@ public final class SoftBalloon {
             let cs = cos(ang)
             let sn = sin(ang)
             for i in ids {
-                let q = (restPositions[i] - q0) * scale
+                let q = (goalRest(i) - q0) * scale
                 let g = Vector2(x: c.x + cs * q.x - sn * q.y, y: c.y + sn * q.x + cs * q.y)
                 goalSum[i] += g
                 goalCount[i] += 1
@@ -4937,12 +5126,23 @@ public final class SoftBalloon {
         }
     }
 
-    /// 打结约束：结顶点对零距离（质量加权投影到共同点）。属固定顺序中的附着约束位。
-    public func projectKnot() {
+    /// 打结约束：结顶点对零距离（质量加权投影到共同点），并把两者的速度并成质量加权平均（共享粒子语义）。
+    /// 只合位置不合速度时，膜边每子步把结顶点拉开半毫米再被投影合回，速度读数会留下约0.1 m/s的伪抖动。属固定顺序中的附着约束位。
+    public func projectKnot(dt: Double) {
         guard isTied, let nz = nozzle else { return }
         let a = nz.knotA, b = nz.knotB
-        let wa = 1.0 / masses[a], wb = 1.0 / masses[b]
-        let target = (positions[a] * wb + positions[b] * wa) * (1.0 / (wa + wb))
+        let ma = masses[a], mb = masses[b]
+        let target = (positions[a] * ma + positions[b] * mb) * (1.0 / (ma + mb))
+        if dt > 0 {
+            let va = (positions[a] - previousPositions[a]) * (1.0 / dt)
+            let vb = (positions[b] - previousPositions[b]) * (1.0 / dt)
+            let vMean = (va * ma + vb * mb) * (1.0 / (ma + mb))
+            previousPositions[a] = target - vMean * dt
+            previousPositions[b] = target - vMean * dt
+            // 在endSubstep之后调用时velocities已回算完成，同步改写
+            velocities[a] = vMean
+            velocities[b] = vMean
+        }
         positions[a] = target
         positions[b] = target
     }
@@ -4987,10 +5187,12 @@ public final class SoftBalloon {
                 let lamC = regionLambda[chamber]
                 let lamT = regionLambda[ci]
                 out[corner] = lamC
+                var forward = corner, backward = corner
                 for step in 1...2 {
                     let w = Double(step) / 3.0
-                    for dir in [-1, 1] {
-                        let v = positiveModulo(corner + dir * step, vertexCount)
+                    forward = nextVertex[forward]
+                    backward = prevVertex[backward]
+                    for v in [forward, backward] {
                         if ids.contains(v) && regionOfVertex[v] == ci {
                             out[v] = lamC * (1.0 - w) + lamT * w
                         }

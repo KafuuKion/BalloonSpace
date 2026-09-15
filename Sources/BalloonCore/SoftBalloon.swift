@@ -21,6 +21,49 @@ public struct NozzleDescriptor: Equatable, Sendable {
     }
 }
 
+/// 三帧关键形态与逐区域面积表（设计5.5）：形状匹配目标按区域目标面积在面积表上反查s_key，再对关键形态分段线性插值。
+public struct KeyframeSet: Equatable, Sendable {
+    public var deflated: [Vector2]
+    public var standard: [Vector2]
+    public var max: [Vector2]
+    /// 与`SoftBalloon.regions`同序的65点面积表（空数组表示该区域退回按√(A_target/A_rest)缩放）。
+    public var areaTables: [[Double]]
+
+    public init(deflated: [Vector2], standard: [Vector2], max: [Vector2], areaTables: [[Double]]) {
+        self.deflated = deflated
+        self.standard = standard
+        self.max = max
+        self.areaTables = areaTables
+    }
+
+    /// 由目标面积反查s_key（分段线性，截到[-1,1]）。
+    public static func shapeParameter(table: [Double], area a: Double) -> Double {
+        let n = table.count
+        if n < 2 { return 0 }
+        if a <= table[0] { return -1 }
+        if a >= table[n - 1] { return 1 }
+        var lo = 0, hi = n - 1
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if table[mid] <= a { lo = mid } else { hi = mid }
+        }
+        let f = (a - table[lo]) / Swift.max(table[hi] - table[lo], 1e-18)
+        let sLo = -1.0 + 2.0 * Double(lo) / Double(n - 1)
+        let sHi = -1.0 + 2.0 * Double(hi) / Double(n - 1)
+        return sLo + (sHi - sLo) * f
+    }
+
+    /// 顶点i在形态参数s处的位置。
+    @inline(__always)
+    public func position(_ i: Int, s: Double) -> Vector2 {
+        if s <= 0 {
+            let t = s + 1.0
+            return deflated[i] + (standard[i] - deflated[i]) * t
+        }
+        return standard[i] + (max[i] - standard[i]) * s
+    }
+}
+
 /// 一只软体气球：顶点环 + 区域（腔与喉道区）+ XPBD子步求解。
 ///
 /// 对应算法设计5.1、5.3、5.4、5.5与试验脚本`xpbd_ring_experiment.py`v5的`Balloon`类。
@@ -59,9 +102,18 @@ public final class SoftBalloon {
     public var nozzle: NozzleDescriptor?
     /// 气嘴是否打结。
     public var isTied: Bool = true
+    /// 三帧关键形态（资产形状）；nil时形状匹配目标为参考形状按√(A_target/A_rest)缩放（程序化形状与参考试验）。
+    public var keyframeSet: KeyframeSet?
+    /// 顶点环拓扑：膜边i从顶点i指向`nextVertex[i]`；带孔形状（donut）有多个环，每个环各自闭合。
+    public let nextVertex: [Int]
+    public let prevVertex: [Int]
+    /// 每个顶点所属的环编号与各环的起止（起点、顶点数）。
+    public let loopOfVertex: [Int]
+    public let loopRanges: [(start: Int, count: Int)]
 
+    /// - Parameter loops: 各环的顶点数，按顶点数组顺序排列；nil表示单环。外环逆时针，孔环顺时针（都使膜的外法向指向气球外部）。
     public init(positions: [Vector2], regions: [Region], law: LatexLaw = .calibrated,
-                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil) {
+                latexMass: Double = PhysicsConstants.latexMass, nozzle: NozzleDescriptor? = nil, loops: [Int]? = nil) {
         self.law = law
         self.vertexCount = positions.count
         self.positions = positions
@@ -73,9 +125,31 @@ public final class SoftBalloon {
         self.nozzle = nozzle
         let n = positions.count
 
+        let loopCounts = loops ?? [n]
+        precondition(loopCounts.reduce(0, +) == n, "loop vertex counts must sum to the vertex count")
+        var next = [Int](repeating: 0, count: n)
+        var prev = [Int](repeating: 0, count: n)
+        var loopOf = [Int](repeating: 0, count: n)
+        var ranges: [(start: Int, count: Int)] = []
+        var start = 0
+        for (li, count) in loopCounts.enumerated() {
+            ranges.append((start, count))
+            for k in 0..<count {
+                let i = start + k
+                next[i] = start + (k + 1) % count
+                prev[i] = start + (k - 1 + count) % count
+                loopOf[i] = li
+            }
+            start += count
+        }
+        self.nextVertex = next
+        self.prevVertex = prev
+        self.loopOfVertex = loopOf
+        self.loopRanges = ranges
+
         var l0 = [Double](repeating: 0, count: n)
         for i in 0..<n {
-            let j = (i + 1) % n
+            let j = next[i]
             l0[i] = positions[i].distance(to: positions[j])
         }
         var regionOfVertex = [Int](repeating: -1, count: n)
@@ -89,16 +163,20 @@ public final class SoftBalloon {
             for k in 0..<ids.count {
                 let i = ids[k]
                 let j = ids[(k + 1) % ids.count]
-                if positiveModulo(j - i, n) == 1 {
+                if next[i] == j {
                     edges.append(i)
                     edgeOwner[i] = ci
+                } else if prev[i] == j && loopOf[i] != 0 {
+                    // 孔环在区域多边形里按反向遍历（区域多边形保持逆时针），膜边仍按环方向记为j→i
+                    edges.append(j)
+                    edgeOwner[j] = ci
                 }
             }
             region.edgeIDs = edges
         }
         for region in regions {
             for e in region.edgeIDs {
-                let j = (e + 1) % n
+                let j = next[e]
                 l0[e] = positions[e].distance(to: positions[j]) / region.lambdaStd
             }
             region.perimeter0 = region.edgeIDs.reduce(0.0) { $0 + l0[$1] }
@@ -110,8 +188,8 @@ public final class SoftBalloon {
         let totalL0 = l0.reduce(0.0, +)
         var latexMasses = [Double](repeating: 0, count: n)
         for i in 0..<n {
-            let prev = l0[positiveModulo(i - 1, n)]
-            latexMasses[i] = latexMass * (prev + l0[i]) / (2.0 * totalL0)
+            let prevL = l0[prev[i]]
+            latexMasses[i] = latexMass * (prevL + l0[i]) / (2.0 * totalL0)
         }
         self.latexMassPerVertex = latexMasses
         self.masses = latexMasses
@@ -154,7 +232,16 @@ public final class SoftBalloon {
     }
 
     public func edgeLength(_ i: Int) -> Double {
-        positions[i].distance(to: positions[(i + 1) % vertexCount])
+        positions[i].distance(to: positions[nextVertex[i]])
+    }
+
+    /// 两个顶点沿环的最短步数；不在同一环时返回Int.max。
+    public func ringDistance(_ a: Int, _ b: Int) -> Int {
+        if loopOfVertex[a] != loopOfVertex[b] { return Int.max }
+        let r = loopRanges[loopOfVertex[a]]
+        let ia = a - r.start, ib = b - r.start
+        let d = positiveModulo(ia - ib, r.count)
+        return min(d, r.count - d)
     }
 
     public func regionPerimeter(_ region: Region) -> Double {
@@ -291,6 +378,8 @@ public final class SoftBalloon {
         for wall in walls { projectWall(wall, dt: dt) }
         contactProjection?(self, dt)
         projectInternalConstraints(dt: dt, env: env, options: options)
+        // 附着约束位：打结（有气嘴且打结时；参考试验几何无气嘴，不受影响）
+        projectKnot(dt: dt)
         endSubstep(dt: dt, options: options)
     }
 
@@ -346,11 +435,11 @@ public final class SoftBalloon {
     func applyDragImplicit(dt: Double, env: GasEnvironment, options: SolverOptions) {
         let cd = options.dragCoefficient
         for i in 0..<vertexCount {
-            let j = (i + 1) % vertexCount
+            let j = nextVertex[i]
             let e = positions[j] - positions[i]
             let len = e.length
             if len < 1e-9 { continue }
-            let normal = Vector2(x: e.y / len, y: -e.x / len)  // 逆时针多边形外法向
+            let normal = Vector2(x: e.y / len, y: -e.x / len)  // 逆时针外环（孔环顺时针）的外法向
             let owner = edgeOwner[i]
             let depth = owner >= 0 ? regions[owner].depth() : 0.05
             for vid in [i, j] {
@@ -531,6 +620,7 @@ public final class SoftBalloon {
             let aTarget = region.equilibriumArea(perimeterNow: p, areaNow: max(a, 1e-9), env: env, law: law,
                                                  tensionScale: options.tensionScale)
             region.targetArea = aTarget
+            if !options.areaConstraintEnabled { continue }
             let c = a - aTarget
             if c > 0 && aTarget <= region.deflatedArea * (1.0 + 1e-5) { continue }
             var grads = [Vector2](repeating: .zero, count: count)
@@ -560,7 +650,7 @@ public final class SoftBalloon {
     func projectEdges(dt: Double, options: SolverOptions) {
         let dt2 = dt * dt
         for i in 0..<vertexCount {
-            let j = (i + 1) % vertexCount
+            let j = nextVertex[i]
             let d = positions[j] - positions[i]
             let len = d.length
             if len < 1e-12 { continue }
@@ -628,7 +718,19 @@ public final class SoftBalloon {
                 aGoal = region.equilibriumArea(perimeterNow: max(region.perimeter, 1e-9), areaNow: max(region.area, 1e-9),
                                                env: env, law: law, tensionScale: options.tensionScale)
             }
-            let scale = (max(aGoal, region.deflatedArea) / restAreas[ci]).squareRoot()
+            // 目标形状：有关键形态时按面积表反查s_key并插值（长度随面积开方，所以在面积表上反查）；否则参考形状按面积比开方缩放
+            var scale = 1.0
+            var sKey = 0.0
+            var useKeyframes = false
+            if let kf = keyframeSet, ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 {
+                useKeyframes = true
+                sKey = KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: max(aGoal, region.deflatedArea))
+            } else {
+                scale = (max(aGoal, region.deflatedArea) / restAreas[ci]).squareRoot()
+            }
+            @inline(__always) func goalRest(_ i: Int) -> Vector2 {
+                useKeyframes ? keyframeSet!.position(i, s: sKey) : restPositions[i]
+            }
             var mSum = 0.0
             var c = Vector2.zero
             var q0 = Vector2.zero
@@ -636,14 +738,14 @@ public final class SoftBalloon {
                 let m = masses[i]
                 mSum += m
                 c += positions[i] * m
-                q0 += restPositions[i] * m
+                q0 += goalRest(i) * m
             }
             c *= 1.0 / mSum
             q0 *= 1.0 / mSum
             var a11 = 0.0, a12 = 0.0, a21 = 0.0, a22 = 0.0
             for i in ids {
                 let p = positions[i] - c
-                let q = (restPositions[i] - q0) * scale
+                let q = (goalRest(i) - q0) * scale
                 let m = masses[i]
                 a11 += m * p.x * q.x
                 a12 += m * p.x * q.y
@@ -654,7 +756,7 @@ public final class SoftBalloon {
             let cs = cos(ang)
             let sn = sin(ang)
             for i in ids {
-                let q = (restPositions[i] - q0) * scale
+                let q = (goalRest(i) - q0) * scale
                 let g = Vector2(x: c.x + cs * q.x - sn * q.y, y: c.y + sn * q.x + cs * q.y)
                 goalSum[i] += g
                 goalCount[i] += 1
@@ -689,12 +791,23 @@ public final class SoftBalloon {
         }
     }
 
-    /// 打结约束：结顶点对零距离（质量加权投影到共同点）。属固定顺序中的附着约束位。
-    public func projectKnot() {
+    /// 打结约束：结顶点对零距离（质量加权投影到共同点），并把两者的速度并成质量加权平均（共享粒子语义）。
+    /// 只合位置不合速度时，膜边每子步把结顶点拉开半毫米再被投影合回，速度读数会留下约0.1 m/s的伪抖动。属固定顺序中的附着约束位。
+    public func projectKnot(dt: Double) {
         guard isTied, let nz = nozzle else { return }
         let a = nz.knotA, b = nz.knotB
-        let wa = 1.0 / masses[a], wb = 1.0 / masses[b]
-        let target = (positions[a] * wb + positions[b] * wa) * (1.0 / (wa + wb))
+        let ma = masses[a], mb = masses[b]
+        let target = (positions[a] * ma + positions[b] * mb) * (1.0 / (ma + mb))
+        if dt > 0 {
+            let va = (positions[a] - previousPositions[a]) * (1.0 / dt)
+            let vb = (positions[b] - previousPositions[b]) * (1.0 / dt)
+            let vMean = (va * ma + vb * mb) * (1.0 / (ma + mb))
+            previousPositions[a] = target - vMean * dt
+            previousPositions[b] = target - vMean * dt
+            // 在endSubstep之后调用时velocities已回算完成，同步改写
+            velocities[a] = vMean
+            velocities[b] = vMean
+        }
         positions[a] = target
         positions[b] = target
     }
@@ -739,10 +852,12 @@ public final class SoftBalloon {
                 let lamC = regionLambda[chamber]
                 let lamT = regionLambda[ci]
                 out[corner] = lamC
+                var forward = corner, backward = corner
                 for step in 1...2 {
                     let w = Double(step) / 3.0
-                    for dir in [-1, 1] {
-                        let v = positiveModulo(corner + dir * step, vertexCount)
+                    forward = nextVertex[forward]
+                    backward = prevVertex[backward]
+                    for v in [forward, backward] {
                         if ids.contains(v) && regionOfVertex[v] == ci {
                             out[v] = lamC * (1.0 - w) + lamT * w
                         }

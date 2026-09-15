@@ -159,6 +159,8 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 坐标为标准形态下的世界米；不同形状按其标准面积与圆形12英寸的面积比确定尺寸，也允许资产声明自身的现实尺寸。
 
+**v1.1（2026-09-15，P2核心实现时定稿，以`Sources/BalloonMeshKit/MeshTypes.swift`的`BalloonMeshAsset`（`Codable`）为准）**与上面草案的差异：`schema`为`balloonmesh/1.1`；`loops`每项为`{kind: outer | hole, start, count}`，孔环顶点顺时针排在外环之后；腔（`chambers`）用`vertexIDs`多边形顶点序列（逆时针，含与喉道共享的角点，环形扇区含孔环一段）而不是区间，另有`kind: blob | ringSector`、`adjacentThroats`、`adjacentChambers`；喉道（`throats`）有`vertexIDs`、`sideRanges`、`neighbors`、`isNozzle`，气嘴区本身是一个`isNozzle`喉道；`nozzle`为`{regionName, vertices[6], lips[2], knot[2], axis}`；面积表单独放在`areaTables: [{regionName, values[65]}]`；`interior`含`triangles`、`interiorPoints`（标准形态）、`meanValueWeights`（`indices`与`weights`）、`boundaryDistance`（边界0、最深内部点1）、`uv`；`unstretchedEdgeLength`每条膜边一项（边i从顶点i到该环的下一个顶点）；`source`拆成`sourceSVG`与`sourceSHA256`；`decor`留给外围（未定义）。
+
 ## 7. 权限与隐私
 
 - 辅助功能：可选但推荐；首次运行用一页说明解释用途后请求；未授权时退回30 Hz轮询并在设置提供再次授权入口（Q31）。

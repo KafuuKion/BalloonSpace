@@ -234,6 +234,17 @@ public final class GasNetwork {
             self.links = links
         } else {
             var inferred: [Link] = []
+            // 直接相邻的腔（环形扇区，共享≥2个顶点且之间没有喉道）：导通率取大值（10倍口径）
+            for (k, a) in chamberIndices.enumerated() {
+                for b in chamberIndices[(k + 1)...] {
+                    let shared = Set(regions[a].vertexIDs).intersection(regions[b].vertexIDs).count
+                    if shared >= 2 {
+                        let vRef = min(regions[a].standardVolume, regions[b].standardVolume)
+                        let nQuarter = 0.25 * PhysicsConstants.standardAtmosphere * vRef / rt
+                        inferred.append(Link(chamberA: a, chamberB: b, throat: nil, baseConductance: conductanceScale * 10.0 * nQuarter / 500.0))
+                    }
+                }
+            }
             for (ti, throat) in regions.enumerated() where throat.isThroat {
                 let tset = Set(throat.vertexIDs)
                 let touching = chamberIndices.filter { ci in regions[ci].vertexIDs.contains { tset.contains($0) } }

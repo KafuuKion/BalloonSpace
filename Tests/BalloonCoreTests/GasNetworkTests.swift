@@ -42,7 +42,7 @@ final class GasNetworkTests: XCTestCase {
                 perSubstep?(Self.dt)
                 gas.update(dt: Self.dt, env: env, settings: settings, tensionScale: 1.0, nozzleOpen: nozzleOpen)
                 balloon.substep(dt: Self.dt, env: env, options: opts)
-                balloon.projectKnot()
+                balloon.projectKnot(dt: Self.dt)
             }
         }
     }

@@ -7,10 +7,12 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "BalloonBoard", targets: ["BalloonBoard"]),
+        .library(name: "BalloonMeshKit", targets: ["BalloonMeshKit"]),
         .executable(name: "balloonbench", targets: ["balloonbench"])
     ],
     targets: [
         .target(name: "BalloonCore"),
+        .target(name: "BalloonMeshKit", dependencies: ["BalloonCore"]),
         .executableTarget(
             name: "BalloonBoard",
             dependencies: ["BalloonCore"]
@@ -23,6 +25,10 @@ let package = Package(
             name: "BalloonCoreTests",
             dependencies: ["BalloonCore"],
             resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "BalloonMeshKitTests",
+            dependencies: ["BalloonMeshKit", "BalloonCore"]
         )
     ]
 )

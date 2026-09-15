@@ -261,7 +261,7 @@ public final class PhysicsWorld {
             quiet.gravityEnabled = false
             quiet.buoyancyEnabled = false
             soft.substep(dt: PhysicsWorld.substepDuration, env: env, options: quiet)
-            soft.projectKnot()
+            soft.projectKnot(dt: PhysicsWorld.substepDuration)
         }
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
@@ -510,12 +510,15 @@ public final class PhysicsWorld {
         for (ni, node) in sharedNodes.enumerated() { for id in node.members { nodeOf[id] = ni } }
         for (bi, b) in balloons.enumerated() where nodeOf[b.id] != nil {
             if let nz = b.body.nozzle {
-                let n = b.body.vertexCount
-                for k in -2...2 {
-                    excludedVertexSets[bi].insert(positiveModulo(nz.knotA + k, n))
-                    excludedVertexSets[bi].insert(positiveModulo(nz.knotB + k, n))
-                    excludedVertexSets[bi].insert(positiveModulo(nz.lipA + k, n))
-                    excludedVertexSets[bi].insert(positiveModulo(nz.lipB + k, n))
+                for seed in [nz.knotA, nz.knotB, nz.lipA, nz.lipB] {
+                    var f = seed, bk = seed
+                    excludedVertexSets[bi].insert(seed)
+                    for _ in 0..<2 {
+                        f = b.body.nextVertex[f]
+                        bk = b.body.prevVertex[bk]
+                        excludedVertexSets[bi].insert(f)
+                        excludedVertexSets[bi].insert(bk)
+                    }
                 }
             }
         }
@@ -690,7 +693,7 @@ public final class PhysicsWorld {
                 band.project(balloonA: a.body, anchorA: anchorA, balloonB: nil, anchorB: nil, fixedPoint: p, dt: dt)
             }
         }
-        for b in balloons { b.body.projectKnot() }
+        for b in balloons { b.body.projectKnot(dt: dt) }
         for node in sharedNodes { node.project(balloons: byID, dt: dt) }
 
         // 7. 速度回算与阻尼
@@ -879,7 +882,7 @@ public final class PhysicsWorld {
             if lateral > x * tanHalf { continue }
             let v = jet.speed * min(1.0, 6.0 * jet.orificeDiameter / x)
             // 顶点外法向（相邻两边法向平均）朝向喷流来向才受力
-            let prev = target.positions[positiveModulo(i - 1, n)], next = target.positions[(i + 1) % n]
+            let prev = target.positions[target.prevVertex[i]], next = target.positions[target.nextVertex[i]]
             let e = next - prev
             let outward = Vector2(x: e.y, y: -e.x).normalized(or: jet.axis)
             if outward.dot(jet.axis) >= 0 { continue }

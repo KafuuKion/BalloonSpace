@@ -155,8 +155,9 @@ public struct ContactSolver {
                 let r = capsuleRadius + margin + speedMargin[bi]
                 let n = b.vertexCount
                 let pos = b.positions
+                let nxt = b.nextVertex
                 for e in 0..<n {
-                    let p = pos[e], q = pos[(e + 1) % n]
+                    let p = pos[e], q = pos[nxt[e]]
                     let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
                     let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
                     for ix in x0...x1 { for iy in y0...y1 { cellCounts[iy * nx + ix] += 1; insertions += 1 } }
@@ -172,8 +173,9 @@ public struct ContactSolver {
                 let n = b.vertexCount
                 let base = offsets[bi]
                 let pos = b.positions
+                let nxt = b.nextVertex
                 for e in 0..<n {
-                    let p = pos[e], q = pos[(e + 1) % n]
+                    let p = pos[e], q = pos[nxt[e]]
                     let x0 = cx(min(p.x, q.x) - r), x1 = cx(max(p.x, q.x) + r)
                     let y0 = cy(min(p.y, q.y) - r), y1 = cy(max(p.y, q.y) + r)
                     let g = Int32(base + e)
@@ -223,18 +225,20 @@ public struct ContactSolver {
                                 }
                                 let edge = g - offsets[ob]
                                 let otherCount = counts[ob]
+                                let other = balloons[ob]
                                 if ob == bi {
                                     if !selfCollision { continue }
-                                    let dist = min(positiveModulo(edge - v, n), positiveModulo(v - edge, n))
+                                    let dist = other.ringDistance(v, edge)
                                     if dist <= 3 { continue }
                                 } else {
                                     if excluded(bi, ob) { continue }
                                     if let ex = excludedVertices {
-                                        if ex[ob].contains(edge) || ex[ob].contains((edge + 1) % otherCount) { continue }
+                                        if ex[ob].contains(edge) || ex[ob].contains(other.nextVertex[edge]) { continue }
                                     }
                                 }
+                                _ = otherCount
                                 let otherPos = positionsOf[ob]
-                                let a = otherPos[edge], cpt = otherPos[(edge + 1) % otherCount]
+                                let a = otherPos[edge], cpt = otherPos[other.nextVertex[edge]]
                                 let q = PolygonMath.closestPoint(on: a, cpt, to: p)
                                 let d = q.distance(to: p)
                                 if d <= capsuleRadius + margin + speedMargin[bi] + speedMargin[ob] {
@@ -285,13 +289,14 @@ public struct ContactSolver {
             let isSelf = c.vertexBalloon == c.edgeBalloon
             let p = a.positions[c.vertex]
             let nB = b.vertexCount
+            _ = nB
             // 1. 最近特征
             var bestEdge = -1
             var bestT = 0.0
             var bestQ = Vector2.zero
             var bestDist = Double.infinity
             for e in c.edges {
-                let pa = b.positions[e], pb = b.positions[(e + 1) % nB]
+                let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
                 let ab = pb - pa
                 let l2 = ab.lengthSquared
                 if l2 < 1e-24 { continue }
@@ -307,7 +312,7 @@ public struct ContactSolver {
                 }
             }
             if bestEdge < 0 { continue }
-            let e0 = bestEdge, e1 = (bestEdge + 1) % nB
+            let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
             let pa = b.positions[e0], pb = b.positions[e1]
             let ab = pb - pa
             let len = ab.length
@@ -317,7 +322,7 @@ public struct ContactSolver {
             var featureNormal = outward
             if bestT <= 0 || bestT >= 1 {
                 let k = bestT <= 0 ? e0 : e1
-                let prev = b.positions[positiveModulo(k - 1, nB)], next = b.positions[(k + 1) % nB]
+                let prev = b.positions[b.prevVertex[k]], next = b.positions[b.nextVertex[k]]
                 let e = next - prev
                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
             }

@@ -223,7 +223,8 @@ public final class SharedNozzleNode {
         return m
     }
 
-    /// 投影：所有成员结顶点移向质量加权平均点；未到齐时每子步最多移动`maxApproachSpeed·dt`，到齐后直接重合。
+    /// 投影：所有成员结顶点移向质量加权平均点。未到齐时整只气球每子步最多平移`maxApproachSpeed·dt`（当作搬运，不注入速度；
+    /// 只搬结顶点会被本体膜边拉回而原地振荡），到齐后结顶点重合并统一为质量加权平均速度（共享粒子语义）。
     public func project(balloons: [BalloonID: SoftBalloon], dt: Double) {
         var mSum = 0.0
         var c = Vector2.zero
@@ -239,20 +240,26 @@ public final class SharedNozzleNode {
         c *= 1.0 / mSum
         let maxStep = maxApproachSpeed * dt
         var allClose = true
+        var vSum = Vector2.zero
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
             for v in [nz.knotA, nz.knotB] {
-                let p = b.positions[v]
-                let d = c - p
-                let len = d.length
-                if isMerged || len <= maxStep {
-                    b.setVertex(v, position: c)
-                } else {
-                    allClose = false
-                    let target = p + d * (maxStep / len)
-                    // 靠拢过程当作搬运，不注入速度
-                    b.teleport(vertex: v, to: target, velocity: b.velocities[v], dt: dt)
-                }
+                vSum += (b.positions[v] - b.previousPositions[v]) * (b.masses[v] / dt)
+            }
+        }
+        let vMean = vSum * (1.0 / mSum)
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            let d = c - knotMid
+            let len = d.length
+            if isMerged || len <= maxStep {
+                for v in [nz.knotA, nz.knotB] { b.teleport(vertex: v, to: c, velocity: vMean, dt: dt) }
+            } else {
+                allClose = false
+                let step = d * (maxStep / len)
+                for v in 0..<b.vertexCount { b.shiftPrevious(vertex: v, by: step) }
+                b.translate(by: step)
             }
         }
         if allClose { isMerged = true }
