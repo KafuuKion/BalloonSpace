@@ -6,7 +6,7 @@ import QuartzCore
 /// App生命周期（P3接入 + P6核心）：软体`PhysicsWorld`在物理线程按60 Hz推进，窗口追踪线程提供米制障碍物快照，
 /// 主线程按显示刷新把最新世界快照交给`LayerManager`绘制。命令经带锁队列进入物理线程（UI层P4接入时复用）。
 /// 启动参数`--measure-tracking <polling|event|auto> <秒>`只跑追踪线程并把CPU占用写到`data/perf/`后退出（Q31实测）。
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let displays = DisplayManager()
     private let tracker = WindowTracker()
     private let layers = LayerManager()
@@ -502,6 +502,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quit() { NSApplication.shared.terminate(nil) }
 
+    // MARK: 菜单栏动作（需求方2026-09-17需求5）
+
+    private func allBalloonIDs() -> [BalloonID] {
+        lock.lock(); defer { lock.unlock() }
+        return latestSnapshot?.balloons.map { $0.id } ?? []
+    }
+
+    @objc private func deflateAllOnce() {
+        enqueue(allBalloonIDs().map { .inflate(id: $0, mode: .deflateOnce, cursor: nil) })
+    }
+
+    @objc private func deflateAllToEmpty() {
+        enqueue(allBalloonIDs().map { .inflate(id: $0, mode: .toEmpty, cursor: nil) })
+    }
+
+    @objc private func disableAutoInflateAll() {
+        enqueue(allBalloonIDs().map { .autoInflate(id: $0, on: false) })
+    }
+
+    @objc private func removeAllBalloons() {
+        enqueue(allBalloonIDs().map { .removeBalloon(id: $0) })
+    }
+
+    @objc private func setGasAll(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let species = GasSpecies(rawValue: raw) else { return }
+        enqueue(allBalloonIDs().map { .setGas(id: $0, species: species) })
+    }
+
+    @objc private func setNextGasAll(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let species = GasSpecies(rawValue: raw) else { return }
+        enqueue([.setNextGas(species: species)])
+    }
+
+    @objc private func addBalloonFromMenu(_ sender: NSMenuItem) {
+        guard let pair = sender.representedObject as? [String], pair.count == 2,
+              let shape = BalloonShape(rawValue: pair[0]) else { return }
+        let color = settingsStore.balloonColors.first { $0.key == pair[1] } ?? .ice
+        enqueue([.addBalloon(shape: shape, color: color, count: 1)])
+    }
+
+    @objc private func togglePause() {
+        lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
+        enqueue([paused ? .resume : .pause])
+    }
+
+    /// 勾选项改的是设置本身，改完存回`SettingsStore`，设置界面与菜单栏看到的是同一份。
+    private func mutateSettings(_ body: (inout AppSettings) -> Void) {
+        settingsStore.update(body)
+    }
+
+    @objc private func toggleOverInflation() { mutateSettings { $0.allowOverInflation.toggle() } }
+    @objc private func toggleOverInflationRecovery() { mutateSettings { $0.overInflationRecoveryEnabled.toggle() } }
+    @objc private func toggleGlobalHotkeys() { mutateSettings { $0.globalHotkeys.toggle() } }
+    @objc private func toggleRetreatBehind() { mutateSettings { $0.retreatBehindEnabled.toggle() } }
+    @objc private func toggleRetreatFront() { mutateSettings { $0.retreatFrontEnabled.toggle() } }
+
     /// 打开设置窗口（需求4.1.4）。
     @objc func openSettings() {
         if settingsWindow == nil {
@@ -817,28 +873,139 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return item
     }
 
+    /// 菜单栏图标（需求方2026-09-17需求5）。宽度用`squareLength`（＝菜单栏厚度）而不是固定26 pt：
+    /// 那是能放下一个图标的最小方形，再窄图标就会被裁。图标另按16 pt画，左右不再多留空白。
     private func configureStatusItem() {
-        statusItem = NSStatusBar.system.statusItem(withLength: 26)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.isVisible = true
         if let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") {
             symbol.isTemplate = true
+            symbol.size = NSSize(width: 16, height: 16)
             statusItem.button?.image = symbol
         }
         statusItem.button?.imagePosition = .imageOnly
-        statusItem.button?.toolTip = "BalloonSpace P3接入"
+        statusItem.button?.toolTip = "BalloonSpace"
         let menu = NSMenu()
-        let metricsItem = NSMenuItem(title: L("正在读取性能数据…"), action: nil, keyEquivalent: "")
-        metricsItem.isEnabled = false
-        statusMetricsItem = metricsItem
-        menu.addItem(metricsItem)
-        menu.addItem(.separator())
-        menu.addItem(menuItem(L("新增气球"), #selector(addBalloon), ""))
-        menu.addItem(menuItem(L("全部充气一次"), #selector(inflateAll), ""))
-        menu.addItem(menuItem(L("重置气球"), #selector(resetBalloons), ""))
+        menu.delegate = self
+        statusItem.menu = menu
+        rebuildStatusMenu()
+    }
+
+    /// 是否显示调试信息（需求方2026-09-17需求5：「默认移除debug信息，仅在提供启动参数时、
+    /// 或option+左键点击菜单时才显示」）。option的状态要在菜单**即将弹出**时读，所以放在`menuWillOpen`里。
+    private var showsDebugInfo: Bool {
+        CommandLine.arguments.contains("--debug-menu") || NSEvent.modifierFlags.contains(.option)
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        guard menu === statusItem?.menu else { return }
+        rebuildStatusMenu()
+    }
+
+    /// 重建菜单栏左键菜单（需求方2026-09-17需求5的三级结构）。
+    private func rebuildStatusMenu() {
+        guard let menu = statusItem?.menu else { return }
+        menu.removeAllItems()
+        if showsDebugInfo {
+            let metricsItem = NSMenuItem(title: statusMetricsItem?.title ?? L("正在读取性能数据…"),
+                                         action: nil, keyEquivalent: "")
+            metricsItem.isEnabled = false
+            statusMetricsItem = metricsItem
+            menu.addItem(metricsItem)
+            menu.addItem(.separator())
+        }
+        menu.addItem(submenu(L("气球操作"), items: balloonActionItems()))
+        menu.addItem(submenu(L("系统操作"), items: systemActionItems()))
         menu.addItem(.separator())
         menu.addItem(menuItem(L("设置…"), #selector(openSettings), ""))
         menu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), ""))
-        statusItem.menu = menu
+    }
+
+    private func submenu(_ title: String, items: [NSMenuItem]) -> NSMenuItem {
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let sub = NSMenu(title: title)
+        for item in items { sub.addItem(item) }
+        parent.submenu = sub
+        return parent
+    }
+
+    /// 把一个快捷键动作包成菜单项（复用`runHotkey`，不另写一套命令）。
+    private func hotkeyItem(_ title: String, _ action: HotkeyAction) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(runHotkeyFromMenu(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = action.rawValue
+        return item
+    }
+
+    @objc private func runHotkeyFromMenu(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let action = HotkeyAction(rawValue: raw) else { return }
+        runHotkey(action)
+    }
+
+    /// 勾选项：读一份设置、点了就取反并存回。
+    private func checkItem(_ title: String, isOn: Bool, _ selector: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: selector, keyEquivalent: "")
+        item.target = self
+        item.state = isOn ? .on : .off
+        return item
+    }
+
+    private func balloonActionItems() -> [NSMenuItem] {
+        let s = settingsStore.settings
+        var items: [NSMenuItem] = [
+            hotkeyItem(L("全部充气一次"), .inflateAllToStandard),
+            hotkeyItem(L("全部极限充气"), .inflateAllToMax),
+            menuItem(L("全部放气一次"), #selector(deflateAllOnce), ""),
+            menuItem(L("全部完全放气"), #selector(deflateAllToEmpty), ""),
+            hotkeyItem(L("解除全部连接"), .disconnectAll),
+            hotkeyItem(L("全部解开气嘴"), .openAllNozzles),
+            submenu(L("全部更换气体"), items: gasItems(#selector(setGasAll(_:)))),
+            submenu(L("全部更换充气气体"), items: gasItems(#selector(setNextGasAll(_:)))),
+            hotkeyItem(L("全部启用自动充气"), .autoInflateAll),
+            menuItem(L("全部禁用自动充气"), #selector(disableAutoInflateAll), ""),
+            submenu(L("新增气球"), items: addBalloonItems()),
+            menuItem(L("移除全部气球"), #selector(removeAllBalloons), ""),
+            .separator(),
+            checkItem(L("启用过充"), isOn: s.allowOverInflation, #selector(toggleOverInflation)),
+            checkItem(L("启用过充恢复"), isOn: s.overInflationRecoveryEnabled, #selector(toggleOverInflationRecovery)),
+        ]
+        items.removeAll { $0.title.isEmpty && !$0.isSeparatorItem }
+        return items
+    }
+
+    private func systemActionItems() -> [NSMenuItem] {
+        let s = settingsStore.settings
+        lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
+        return [
+            menuItem(paused ? L("解除暂停") : L("暂停"), #selector(togglePause), ""),
+            checkItem(L("全局快捷键"), isOn: s.globalHotkeys, #selector(toggleGlobalHotkeys)),
+            checkItem(L("允许向窗口后方退避"), isOn: s.retreatBehindEnabled, #selector(toggleRetreatBehind)),
+            checkItem(L("允许向窗口前方退避"), isOn: s.retreatFrontEnabled, #selector(toggleRetreatFront)),
+            menuItem(L("重启渲染"), #selector(restartRendering), ""),
+        ]
+    }
+
+    private func gasItems(_ selector: Selector) -> [NSMenuItem] {
+        GasSpecies.allCases.map { species in
+            let item = NSMenuItem(title: L(species.displayName), action: selector, keyEquivalent: "")
+            item.target = self
+            item.representedObject = species.rawValue
+            return item
+        }
+    }
+
+    /// 「新增气球」三级菜单：布局与气球右键菜单一致（形状一层，颜色一层）。
+    private func addBalloonItems() -> [NSMenuItem] {
+        let colors = settingsStore.balloonColors
+        return registeredShapes.map { shape in
+            let colorItems = colors.map { color -> NSMenuItem in
+                let item = NSMenuItem(title: color.key, action: #selector(addBalloonFromMenu(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = [shape.rawValue, color.key]
+                return item
+            }
+            return submenu(shape.displayName, items: colorItems)
+        }
     }
 
     private func updateFrameStatistics() {
