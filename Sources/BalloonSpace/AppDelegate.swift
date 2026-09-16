@@ -78,8 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         applyAppearanceSettings()
-        displays.mode = settingsStore.settings.multiDisplayMode
-        displays.selectedDisplayIDs = settingsStore.settings.selectedDisplayIDs
+        applyDisplaySelection()
         displays.refresh()
         backfillDefaultBalloonSize()
         configureWorld()
@@ -612,6 +611,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.isVisible = s.showMenuBarIcon
     }
 
+    /// 哪些显示器参与渲染与演算（需求方2026-09-16追加）：默认只有主显示器，
+    /// 关掉「仅在主显示器上运行」之后「多显示器行为」的五种模式才真正起作用。
+    private func applyDisplaySelection() {
+        let s = settingsStore.settings
+        displays.mainOnly = s.mainDisplayOnly
+        displays.mode = s.multiDisplayMode
+        displays.selectedDisplayIDs = s.selectedDisplayIDs
+    }
+
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
     private func applyLightingSettings() {
         let s = settingsStore.settings
@@ -666,9 +674,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 显示相关：多显示器模式、选定显示器、默认气球大小
         if previous?.multiDisplayMode != s.multiDisplayMode
             || previous?.selectedDisplayIDs != s.selectedDisplayIDs
+            || previous?.mainDisplayOnly != s.mainDisplayOnly
             || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent {
-            displays.mode = s.multiDisplayMode
-            displays.selectedDisplayIDs = s.selectedDisplayIDs
+            applyDisplaySelection()
             applyDisplayScale()
             displays.refresh()
             layers.rebuild(displays: displays)

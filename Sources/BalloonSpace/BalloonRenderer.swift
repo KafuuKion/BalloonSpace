@@ -32,7 +32,8 @@ final class BalloonRenderer {
         var indexCount: Int
     }
 
-    private let device: MTLDevice
+    /// 建`CAMetalLayer`的表面要用同一个设备（不设`device`时`nextDrawable()`直接返回nil，一帧都画不出来）。
+    let device: MTLDevice
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
     /// 每形状的索引缓冲与细分网格（资产注册时建一次）。

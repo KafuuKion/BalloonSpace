@@ -53,6 +53,8 @@ final class LayerManager {
     var windowsAsLightSources = false
     var windowLighting = false
     private let windowSampler = WindowLightSampler()
+    private var consecutiveEmptyDraws = 0
+    private var reportedDrawFailure = false
     /// 本帧的窗口障碍物（渲染阶段的窗口矩形外投影要用，指引3.2第12条）。
     var windows: [WindowObstacle] = []
     /// 交互分发（P4）。
@@ -68,6 +70,24 @@ final class LayerManager {
 
     /// 资产注册：世界与渲染器各建一份（渲染器额外建轮廓细分网格与索引缓冲）。
     func register(asset: BalloonMeshAsset) { renderer?.register(asset: asset) }
+
+    /// 覆盖层用的`CAMetalLayer`。
+    ///
+    /// **必须绑定Metal设备**：不设`device`时`nextDrawable()`一律返回nil（系统日志里是
+    /// 「[CAMetalLayer nextDrawable] returning nil because device is nil」），于是每帧绘制都被静默跳过、
+    /// 屏幕上一只气球也看不到。离屏纹理路径不走`nextDrawable`，所以离屏预览、GPU基准与全部测试都正常，
+    /// 这个缺陷从决策81落地起一直没暴露，直到需求方2026-09-16从Finder启动才发现（决策98）。
+    static func makeMetalLayer(device: MTLDevice?, bounds: NSRect, scale: CGFloat) -> CAMetalLayer {
+        let metal = CAMetalLayer()
+        metal.device = device ?? MTLCreateSystemDefaultDevice()
+        metal.frame = bounds
+        metal.isOpaque = false
+        metal.pixelFormat = .bgra8Unorm
+        metal.framebufferOnly = true
+        metal.contentsScale = scale
+        metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        return metal
+    }
 
     /// 供渲染管线取用的Metal层（每显示器每层一个）。
     func metalLayer(displayID: Int, layer: BalloonLayer) -> CAMetalLayer? {
@@ -104,11 +124,8 @@ final class LayerManager {
         view.manager = self
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor.clear.cgColor
-        let metal = CAMetalLayer()
-        metal.frame = view.bounds
-        metal.isOpaque = false
-        metal.pixelFormat = .bgra8Unorm
-        metal.contentsScale = screen.backingScaleFactor
+        let metal = LayerManager.makeMetalLayer(device: renderer?.device, bounds: view.bounds,
+                                                scale: screen.backingScaleFactor)
         let marquee = CAShapeLayer()
         marquee.frame = view.bounds
         marquee.fillColor = NSColor.selectedContentBackgroundColor.withAlphaComponent(0.15).cgColor
@@ -208,10 +225,21 @@ final class LayerManager {
             // 本帧与上帧都空时不提交（整屏透明层的提交也要花电）
             if list.isEmpty && lines.isEmpty && glows.isEmpty && !s.hadContent { continue }
             let world = displays.toWorld(s.screenFrame)
-            _ = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
-                                origin: Vector2(x: world.minX, y: world.minY),
-                                sizeMeters: Vector2(x: world.width, y: world.height),
-                                connections: lines, connectionHalfWidth: halfWidth, glows: glows)
+            let drew = renderer.render(layer: s.metalLayer, balloons: list, windows: windows,
+                                       origin: Vector2(x: world.minX, y: world.minY),
+                                       sizeMeters: Vector2(x: world.width, y: world.height),
+                                       connections: lines, connectionHalfWidth: halfWidth, glows: glows)
+            // 有东西要画却一直画不出来时出声：`nextDrawable()`返回nil这类问题本身没有任何可见反馈，
+            // 屏幕上只是一片空（决策98）。只报一次，避免刷屏。
+            if !list.isEmpty && !drew {
+                consecutiveEmptyDraws += 1
+                if consecutiveEmptyDraws == 120 && !reportedDrawFailure {
+                    reportedDrawFailure = true
+                    NSLog("BalloonSpace: 连续120帧有气球要画却没画出来（检查CAMetalLayer的device与drawableSize）")
+                }
+            } else if drew {
+                consecutiveEmptyDraws = 0
+            }
             surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
     }

@@ -196,6 +196,10 @@ struct GeneralSettingsTab: View {
                 }
             }
             Section(L("多显示器行为")) {
+                Toggle(L("仅在主显示器上运行"), isOn: $model.settings.mainDisplayOnly)
+                Text(L("关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Picker("", selection: $model.settings.multiDisplayMode) {
                     Text(L("硬边界")).tag(BoundaryMode.hard)
                     Text(L("软边界")).tag(BoundaryMode.soft)
@@ -205,7 +209,8 @@ struct GeneralSettingsTab: View {
                 }
                 .pickerStyle(.radioGroup)
                 .labelsHidden()
-                if model.settings.multiDisplayMode == .selectedDisplays {
+                .disabled(model.settings.mainDisplayOnly)
+                if !model.settings.mainDisplayOnly && model.settings.multiDisplayMode == .selectedDisplays {
                     DisplayPicker(model: model)
                 }
             }

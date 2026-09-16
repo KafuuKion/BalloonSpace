@@ -1,4 +1,5 @@
 import XCTest
+import AppKit
 import BalloonCore
 @testable import BalloonSpace
 
@@ -91,6 +92,19 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(c.maxBalloonCount, 200)
         XCTAssertEqual(c.softness, 0)
         XCTAssertEqual(c.retreatFrontProbability, 30, "两者都启用时前方 = 100 - 后方（需求4.1.4.3）")
+    }
+
+    /// 多显示器默认只用主屏（需求方2026-09-16追加），其余显示器要在设置里显式启用。
+    func testMainDisplayOnlyIsDefault() {
+        XCTAssertTrue(AppSettings().mainDisplayOnly)
+        let manager = DisplayManager()
+        manager.mainOnly = true
+        manager.refresh()
+        XCTAssertLessThanOrEqual(manager.displays.count, 1, "只用主屏时最多一个显示器参与")
+        manager.mainOnly = false
+        manager.mode = .hard
+        manager.refresh()
+        XCTAssertEqual(manager.displays.count, NSScreen.screens.count, "关掉之后全部显示器参与")
     }
 
     func testEmptyListsFallBackToDefaults() {

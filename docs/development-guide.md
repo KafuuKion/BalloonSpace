@@ -392,6 +392,16 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
     **状态与结论**：新求解器代码已入库并保持默认关闭（`SolverOptions.membraneSolver`加`.implicitArea`、加`implicitMaxStride`一个旋钮；`balloonbench --solver/--maxstride`与`press_main.swift --implicit/--implicit-area/--maxstride`可复现全部数字）。默认路径不变，参考对照A到E逐位一致、121项测试全通过。**建议**：首发之后若要提刚度，`implicit`加`implicitMaxStride = 4`是与现行同耗时的直接替换（低力度下硬22%：5 N内陷15.52对19.89 mm；20 N两者相当），可先在下一个迭代里按决策80列出的口径重跑决策8到79的全部基线再切换；全跨度版本（刚度2倍）要先解决密排下持续偏高的边λ。接触改活动集尚未进行，前置条件是先把全跨度的密排行为查清，否则把接触并进来只会放大同一个问题。
 
+98. **覆盖层的`CAMetalLayer`没绑定Metal设备，屏幕上一只气球也看不到（首发后的现场缺陷）。** 需求方2026-09-16从Finder启动首发构建，状态栏图标与设置窗口都正常，但看不到任何气球。`balloonctl list`显示世界里有3只、物理在跑（5.1 ms），`balloonctl metrics`的`gpuPercent`为0；系统日志里以约60 Hz重复「[CAMetalLayer nextDrawable] returning nil because device is nil」。根因是`LayerManager.makeSurface`建了`CAMetalLayer`但从未给它`device`，于是`nextDrawable()`一律返回nil，`BalloonRenderer.render(layer:)`在第一行guard就返回false，每帧绘制被**静默**跳过。
+
+    **为什么一直没暴露**：离屏纹理路径（`render(texture:)`）不走`nextDrawable`，所以`--render-preview`、`--lighting-preview`、`--render-bench`与全部测试都正常；而本机此前几轮联调时屏幕都处于休眠，显示链不触发，问题表现为「GPU占用为0」被误判成休眠的正常现象。
+
+    **修法**：把层的建立抽成`LayerManager.makeMetalLayer(device:bounds:scale:)`，显式绑定`renderer?.device ?? MTLCreateSystemDefaultDevice()`，同时设`framebufferOnly`与`drawableSize`。修复后`gpuPercent`由0变成8.1，截图确认气球上屏。**同时把静默失败变成可见告警**：`LayerManager.render`里若连续120帧「有气球要画却一帧没画出来」，记一次日志（这类问题本身没有任何可见反馈，屏幕只是一片空）。**回归防护**：`RenderSurfaceTests`五项，直接对着「层能不能真的给出drawable」断言，并把失败模式本身钉住（没有device的层取不到drawable）。**验收流程补一条**：渲染相关改动必须在屏幕唤醒状态下真机确认一次，离屏预览与GPU基准都不覆盖`nextDrawable`这条路径。
+
+    附带修掉一处开发流程问题：`scripts/build_app.sh`会覆盖并重签正在运行的实例所执行的二进制，之后那个进程会卡在退出流程里（套接字已删、渲染已停但进程不退）。脚本改为先请旧实例退出、等不到就报错，不强杀。
+
+99. **多显示器默认只用主显示器（需求方2026-09-16追加）。** 原先`DisplayManager`在五种模式下都让全部显示器参与，需求方要求改为「默认情况下仅在主屏渲染，用户可在设置中启用其他显示器加入渲染范围」。新增设置项`mainDisplayOnly`（默认开），开着时只有主显示器建覆盖表面、只有主屏区域进物理；关掉之后需求4.1.4.1的五种多显示器模式才真正起作用，其中「选定显示器」再叠加逐显示器的多选。设置界面在「多显示器行为」一节顶部加勾选项，勾上时下面的模式单选禁用。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。

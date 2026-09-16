@@ -133,6 +133,9 @@ struct AppSettings: Codable, Equatable {
     var captureHz = 60
     /// 物理演算频率，1到1000，默认60。
     var physicsHz = 60
+    /// 仅在主显示器上渲染与演算（需求方2026-09-16追加，默认开）：关掉后其他显示器才加入渲染范围，
+    /// 此时「多显示器行为」的五种模式才真正起作用。
+    var mainDisplayOnly = true
     var multiDisplayMode: BoundaryMode = .hard
     /// 「选定显示器」模式下参与的显示器ID；空表示全部。
     var selectedDisplayIDs: [Int] = []
@@ -258,6 +261,7 @@ struct AppSettings: Codable, Equatable {
         d.maxRenderFPS = get(.maxRenderFPS, d.maxRenderFPS)
         d.captureHz = get(.captureHz, d.captureHz)
         d.physicsHz = get(.physicsHz, d.physicsHz)
+        d.mainDisplayOnly = get(.mainDisplayOnly, d.mainDisplayOnly)
         d.multiDisplayMode = get(.multiDisplayMode, d.multiDisplayMode)
         d.selectedDisplayIDs = get(.selectedDisplayIDs, d.selectedDisplayIDs)
         d.performanceAlertNotify = get(.performanceAlertNotify, d.performanceAlertNotify)

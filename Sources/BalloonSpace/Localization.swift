@@ -142,6 +142,9 @@ enum Localization {
         "BalloonSpace 设置": "BalloonSpace Settings",
         "只": "", "秒": "s", "秒（0表示不恢复）": "s (0 = no recovery)",
         "倍": "×", "显示器": "Display", "未设置": "Not set", "按下快捷键…": "Press shortcut…",
+        "仅在主显示器上运行": "Main Display Only",
+        "关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。":
+            "Turn this off to let other displays join; the modes below take effect only then.",
         "鼠标修饰键": "Mouse Modifiers", "左键一律是抓住；下面的修饰键决定按住左键时做什么。":
             "The left button always grabs. The modifiers below decide what holding it does.",
         "按压": "Press", "拉扯": "Pull", "加力": "Boost", "充气一次": "Inflate Once",
@@ -274,6 +277,9 @@ enum Localization {
         "BalloonSpace 设置": "BalloonSpace 設定",
         "只": "個", "秒": "秒", "秒（0表示不恢复）": "秒（0は回復しない）",
         "倍": "倍", "显示器": "ディスプレイ", "未设置": "未設定", "按下快捷键…": "ショートカットを入力…",
+        "仅在主显示器上运行": "メインディスプレイのみ",
+        "关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。":
+            "オフにすると他のディスプレイも対象になり、下のモードが有効になります。",
         "鼠标修饰键": "マウスの修飾キー", "左键一律是抓住；下面的修饰键决定按住左键时做什么。":
             "左ボタンは常に掴む操作です。押している間の動作は下の修飾キーで決まります。",
         "按压": "押す", "拉扯": "引く", "加力": "強化", "充气一次": "1回膨らませる",

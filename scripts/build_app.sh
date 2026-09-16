@@ -18,6 +18,22 @@ if [[ ! -x "$EXECUTABLE" ]]; then
   exit 1
 fi
 
+# 旧实例还活着时不能覆盖它正在执行的二进制：覆盖并重签之后进程会卡在退出流程里（本机实测，2026-09-16）。
+# 先请它自己退出，等不到就报错让人工处理，不强杀。
+if pgrep -f "BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1; then
+  echo "检测到正在运行的BalloonSpace，先请它退出…"
+  CTL="$BIN_DIR/balloonctl"
+  [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true
+  for _ in $(seq 1 100); do
+    pgrep -f "BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1 || break
+    sleep 0.1
+  done
+  if pgrep -f "BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1; then
+    echo "BalloonSpace仍在运行，请先退出后重试（覆盖正在运行的二进制会让它卡死）" >&2
+    exit 1
+  fi
+fi
+
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$EXECUTABLE" "$MACOS/BalloonSpace"
 cp "$ROOT/packaging/Info.plist" "$CONTENTS/Info.plist"
