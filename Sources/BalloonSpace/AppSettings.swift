@@ -262,8 +262,10 @@ struct AppSettings: Codable, Equatable {
     // MARK: 光照（需求4.2.3.3，P7）
     /// 气球之间的反射与透射光。默认开。
     var lightingEnabled = true
-    /// 光照强度倍率，0到1。
-    var lightingGain: Double = 0.55
+    /// 散射光强度倍率，0到1。0.5对应实际散射增益0.18（需求方2026-09-16实测的合适值）。
+    var lightingGain: Double = 0.5
+    /// 镜面高光强度倍率，0到1（需求方2026-09-16：与散射分开控制）。
+    var specularGain: Double = 0.45
     /// 每只气球上最多参与光照演算的光源数，0到8。需求要求实测后给默认值：
     /// 本机60只时GPU无差别（0.178对0.182 ms），CPU每帧装配1.14到1.62 ms，取4为默认。
     var maxLightsPerBalloon = 4
@@ -345,6 +347,7 @@ struct AppSettings: Codable, Equatable {
         d.singlePuffSmoothingSeconds = get(.singlePuffSmoothingSeconds, d.singlePuffSmoothingSeconds)
         d.lightingEnabled = get(.lightingEnabled, d.lightingEnabled)
         d.lightingGain = get(.lightingGain, d.lightingGain)
+        d.specularGain = get(.specularGain, d.specularGain)
         d.maxLightsPerBalloon = get(.maxLightsPerBalloon, d.maxLightsPerBalloon)
         d.windowsAsLightSources = get(.windowsAsLightSources, d.windowsAsLightSources)
         d.windowLighting = get(.windowLighting, d.windowLighting)
@@ -388,6 +391,7 @@ struct AppSettings: Codable, Equatable {
         s.singlePuffSmoothingSeconds = max(s.singlePuffSmoothingSeconds, 0)
         s.defaultBalloonSizePercent = min(max(s.defaultBalloonSizePercent, 0.1), 100)
         s.lightingGain = min(max(s.lightingGain, 0), 1)
+        s.specularGain = min(max(s.specularGain, 0), 1)
         s.maxLightsPerBalloon = min(max(s.maxLightsPerBalloon, 0), 8)
         s.surfaceForceNewtons = min(max(s.surfaceForceNewtons, 0), 20)
         s.surfaceForceBoostMultiplier = min(max(s.surfaceForceBoostMultiplier, 1), 5)

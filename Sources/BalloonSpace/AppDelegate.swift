@@ -685,6 +685,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyLightingSettings() {
         let s = settingsStore.settings
         layers.renderer?.lightingGain = s.lightingEnabled ? Float(s.lightingGain) : 0
+        layers.renderer?.specularGain = Float(s.specularGain)
         layers.renderer?.maxLightsPerBalloon = s.lightingEnabled ? s.maxLightsPerBalloon : 0
         layers.windowsAsLightSources = s.lightingEnabled && s.windowsAsLightSources
         layers.windowLighting = s.lightingEnabled && s.windowLighting

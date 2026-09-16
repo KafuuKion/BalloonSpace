@@ -318,8 +318,9 @@ struct PhysicsSettingsTab: View {
             }
             Section(L("光照")) {
                 Toggle(L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)
-                SliderWithField(title: L("光照强度"), value: $model.settings.lightingGain, range: 0...1,
+                SliderWithField(title: L("散射光强度"), value: $model.settings.lightingGain, range: 0...1,
                                 enabled: model.settings.lightingEnabled)
+                SliderWithField(title: L("高光强度"), value: $model.settings.specularGain, range: 0...1)
                 HStack {
                     Text(L("每只气球最大光照演算数量")).frame(width: 220, alignment: .leading)
                     ValidatedIntField(title: L("每只气球最大光照演算数量"),

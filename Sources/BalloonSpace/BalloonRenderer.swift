@@ -212,7 +212,13 @@ final class BalloonRenderer {
     var registeredShapes: Set<String> { Set(assets.keys) }
 
     /// 光照总强度（0关闭）。由设置注入。
-    var lightingGain: Float = 0.55
+    /// 散射光强度（滑块值0到1）。实际用的是`lightingGain * diffuseGainAtFullSlider`：
+    /// 需求方2026-09-16实测0.18是合适的散射强度，因此把滑块0.5映射到0.18（决策132）。
+    var lightingGain: Float = 0.5
+    /// 滑块打满时的散射增益。滑块0.5 → 0.18。
+    static let diffuseGainAtFullSlider: Float = 0.36
+    /// 镜面高光强度（滑块值0到1），与散射分开控制（需求方2026-09-16：高光过强且不受光照强度滑块控制）。
+    var specularGain: Float = 0.45
     /// 高光的主光方向（世界坐标的xy，屏幕左上方来光）。固定不变，否则气球一转高光就跳（决策128）。
     static let keyLightDirection = SIMD2<Float>(-0.62, 0.62)
     /// 每只气球最多参与光照演算的光源数（需求4.2.3.3要求可设置；着色器上限8）。
@@ -346,8 +352,9 @@ final class BalloonRenderer {
                     guard let resources = shapes[d.shape] else { continue }
                     uniforms.color = d.color
                     uniforms.material = d.material
-                    uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count), lightingGain)
-                    uniforms.extra = SIMD4(d.material.x, BalloonRenderer.keyLightDirection.x,
+                    uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count),
+                                                     lightingGain * BalloonRenderer.diffuseGainAtFullSlider)
+                    uniforms.extra = SIMD4(d.material.x * specularGain, BalloonRenderer.keyLightDirection.x,
                                            BalloonRenderer.keyLightDirection.y, 0)
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots

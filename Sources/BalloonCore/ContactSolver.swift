@@ -285,7 +285,15 @@ public struct ContactSolver {
     /// 投影全部候选一轮（Jacobi累加）：每组取最近的边作为接触特征，法向与摩擦修正先累加到每个顶点，
     /// 再按`maxCorrection`限幅一次施加。多个邻球同时压同一顶点或同一条边时，逐个顺序施加会把该顶点在一个子步内搬走几厘米并撕开膜面。
     /// 速度处理：顶点沿修正方向的接近速度所对应的位移进入速度回算，其余当作搬运（非弹性接触，不注入速度）。
+    /// 逐球记录「来自别的气球」的接触法向（决策133）。退避判据要用它区分「被窗口夹」与「被别的气球夹」。
+    public private(set) var balloonContactNormals: [[Vector2]] = []
+
     public mutating func project(_ candidates: [ContactCandidate], balloons: [SoftBalloon], friction: Double, dt: Double) {
+        if balloonContactNormals.count != balloons.count {
+            balloonContactNormals = Array(repeating: [], count: balloons.count)
+        } else {
+            for i in balloonContactNormals.indices { balloonContactNormals[i].removeAll(keepingCapacity: true) }
+        }
         let rPair = capsuleRadius
         let rSelf = selfCapsuleRadius > 0 ? selfCapsuleRadius : capsuleRadius
         if accumOffsets.count != balloons.count + 1 {
@@ -434,6 +442,15 @@ public struct ContactSolver {
             accum[accumOffsets[c.vertexBalloon] + c.vertex] += dP
             accum[accumOffsets[c.edgeBalloon] + e0] += dA
             accum[accumOffsets[c.edgeBalloon] + e1] += dB
+            if !isSelf {
+                // 每只球最多留8个方向，够退避判据找「方向相反的两处」了
+                if balloonContactNormals[c.vertexBalloon].count < 8 {
+                    balloonContactNormals[c.vertexBalloon].append(n)
+                }
+                if balloonContactNormals[c.edgeBalloon].count < 8 {
+                    balloonContactNormals[c.edgeBalloon].append(n * -1.0)
+                }
+            }
             // 深穿透：抵消相对接近速度所需的部分进入速度回算，其余当作搬运；三个顶点用同一比例，动量守恒不受影响
             let vEdge = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
             let approach = max(0.0, -(a.velocities[c.vertex] - vEdge).dot(n))

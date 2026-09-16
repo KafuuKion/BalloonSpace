@@ -1166,6 +1166,10 @@ func parseCommonOptions() {
     if let v = optionValue("--unfoldrate") { PhysicsWorld.unfoldRate = v }
     if let v = optionValue("--pinchdamp") { PhysicsWorld.pinchedRigidDamping = v }
     if let v = optionValue("--grablocal") { PointAttachment.grabLocalFraction = v }
+    if argv.contains("--nograbspring") { PhysicsWorld.grabSpringEnabled = false }
+    if let v = optionValue("--grabfreq") { PhysicsWorld.grabAngularFrequency = v }
+    if let v = optionValue("--grabforce") { PhysicsWorld.grabMaxForce = v }
+    if let v = optionValue("--grabbody") { PhysicsWorld.grabBodyShare = v }
     if let v = optionValue("--unfoldfloor") { PhysicsWorld.unfoldFloor = v }
     if let v = optionValue("--untangleminring") {
         PhysicsWorld.untangleMinRing = Int(v)
@@ -1582,6 +1586,16 @@ func windowSqueezeDiagnostics(speed: Double, seconds: Double) {
                                  previousFrame: nil, velocity: Vector2(x: -speed, y: 0), layer: .normal, cornerRadius: 0.0012)
         let obstacles = ObstacleSnapshot(timestamp: Double(f) / 60.0, displays: [display], windows: [win])
         snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        if CommandLine.arguments.contains("--hotspot"), f >= frames - 40 {
+            var fi = 0
+            for i in 0..<b.vertexCount where b.velocities[i].length > b.velocities[fi].length { fi = i }
+            let r = b.regionOfVertex[fi]
+            let v = b.velocities[fi]
+            print(String(format: "帧%d 顶点%d(%@) v=(%.2f, %.2f) |v|=%.2f  λ=%.2f",
+                         f, fi, r >= 0 ? b.regions[r].name : "无", v.x, v.y, v.length,
+                         b.edgeLambdas()[fi]))
+            continue
+        }
         guard (f + 1) % 15 == 0 else { continue }
         let box = b.boundingBox
         let gap = windowX - display.frame.minX

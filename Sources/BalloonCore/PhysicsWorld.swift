@@ -112,6 +112,16 @@ public final class PhysicsWorld {
     /// 最大顶点速度涨到3.76 m/s，但质心速度始终只有0.014到0.034 m/s——抖的不是刚体，
     /// 而是顶点42到44那一小撮局部（决策129的否定结论）。开关留着以便再验。
     public static var pinchedRigidDamping = 1.0
+    /// 抓取弹簧（决策131）：开关、角频率（rad/s，决定跟手时间）、阻尼比、力上限（N）、
+    /// 以及合力里「按质量摊到全身」的比例（其余按锚点权重局部施加）。
+    public static var grabSpringEnabled = true
+    public static var grabAngularFrequency = 26.0
+    public static var grabDampingRatio = 0.9
+    public static var grabMaxForce = 2.0
+    public static var grabBodyShare = 0.6
+    /// 拥挤/遮盖退避的驻留时间（s）与「确实被压着」的面积亏空门槛（决策133）。
+    public static var crowdRetreatDelay = 0.6
+    public static var retreatMinCompression = 0.06
     /// 自碰撞专用胶囊半径，m（决策122）。
     public static var selfCapsuleRadius = 0.016
     public static var selfRadiusNearRing = 12.0
@@ -273,7 +283,7 @@ public final class PhysicsWorld {
             // 松手要把动量交还给气球（需求方2026-09-16「让用户可以把气球丢出去，然后让空气阻力do the work」）：
             // 抓取是位置约束，快速拖动时超过单步上限的部分按搬运处理、不进速度回算，
             // 因此松手瞬间气球的速度几乎是零，观感是直接垂直掉下去。
-            if let g = grab, let b = instance(g.balloonID) {
+            if let g = grab, let b = instance(g.balloonID), !PhysicsWorld.grabSpringEnabled {
                 let throwSpeed = Swift.min(grabTargetVelocity.length, PhysicsWorld.maxThrowSpeed)
                 if throwSpeed > 1e-6 {
                     let target = grabTargetVelocity * (throwSpeed / grabTargetVelocity.length)
@@ -491,6 +501,16 @@ public final class PhysicsWorld {
         return false
     }
 
+    /// 各腔面积相对目标的亏空（0为没被压，0.1表示掉了一成）。
+    private func compressionRatio(_ b: BalloonInstance) -> Double {
+        var area = 0.0, target = 0.0
+        for r in b.body.regions where !r.isThroat {
+            area += Swift.max(r.area, 0)
+            target += Swift.max(r.targetArea ?? r.standardArea, 0)
+        }
+        return target > 1e-12 ? Swift.max(1.0 - area / target, 0) : 0
+    }
+
     private func limitRetreatSpeed(_ b: BalloonInstance) {
         let vMax = Swift.max(settings.retreatMaxSpeed, 1e-3)
         for i in 0..<b.body.vertexCount {
@@ -696,6 +716,50 @@ public final class PhysicsWorld {
 
     /// 诊断用：当前受力面（顶点与权重）。
     func surfaceForcePatchForDiagnostics() -> [(Int, Double)] { surfaceForce?.patch ?? [] }
+
+    /// 抓取的有限刚度弹簧（决策131）。
+    ///
+    /// 硬附着（原来的做法）每子步把「锚点到光标」的误差**归零**，带来两个连锁问题：
+    /// 一是拖拽**根本不产生形变**——整只球原样跟着走，谈不上气体转移，拖一只兔耳时另一只既不会
+    /// 被撑大、相对质心看还像在缩（需求方多次反馈）；二是它的力没有上限，把球拖向墙时会一路压坏。
+    /// 改成弹簧之后：力有上限，拉不动就只能把球拉长，面积约束再把体积挤到别处；拉到上限还跟不上，
+    /// 气球就自然从手里滑脱——这正是需求方要的「逐渐脱离鼠标拖拽」，不必再另做一套。
+    ///
+    /// 刚度按总质量缩放（k = ω²·m），于是轻重气球的跟手时间一致——放空的气球质量小，
+    /// 用固定刚度会软得拖不动（需求方2026-09-16「放气后的bunny难以拖拽」）。
+    /// 合力按质量摊到全身的那一份让整只球跟着走，按锚点权重施加的那一份制造局部拉伸；两份合计等于弹簧力，
+    /// 因此不会凭空注入动量。
+    private func applyGrabSpring(dt: Double) {
+        guard PhysicsWorld.grabSpringEnabled, dt > 0,
+              let g = grab, let b = instance(g.balloonID), pins[g.balloonID] == nil else { return }
+        let body = b.body
+        var mass = 0.0
+        for i in 0..<body.vertexCount { mass += body.masses[i] }
+        guard mass > 1e-9 else { return }
+        let p = g.anchor.position(in: body)
+        var v = Vector2.zero
+        for i in 0..<body.vertexCount where g.anchor.weights[i] != 0 {
+            v += body.velocities[i] * g.anchor.weights[i]
+        }
+        let omega = PhysicsWorld.grabAngularFrequency
+        let k = omega * omega * mass
+        let c = 2.0 * PhysicsWorld.grabDampingRatio * omega * mass
+        // 阻尼只针对锚点的**绝对**速度，不减去光标速度：光标一帧内跳一大段时
+        // `grabTargetVelocity`会冲到几十m/s，阻尼项反过来变成驱动力，气球被甩飞
+        // （`testGrabFollowsCursor`实测锚点偏离目标1.07 m）。跟手由弹簧项负责就够了。
+        var f = (g.target - p) * k - v * c
+        // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里
+        let mag = f.length
+        let limit = PhysicsWorld.grabMaxForce
+        if mag > limit { f = f * (limit / mag) }
+        let bodyShare = Swift.min(Swift.max(PhysicsWorld.grabBodyShare, 0.0), 1.0)
+        for i in 0..<body.vertexCount {
+            var fi = f * (bodyShare * body.masses[i] / mass)
+            let w = g.anchor.weights[i]
+            if w != 0 { fi += f * ((1.0 - bodyShare) * w) }
+            body.externalForces[i] += fi
+        }
+    }
 
     private func applySurfaceForce(dt: Double) {
         guard var state = surfaceForce, let b = instance(state.balloonID) else { return }
@@ -1126,15 +1190,23 @@ public final class PhysicsWorld {
     /// 拥挤与包裹的退避判定（需求方2026-09-16）。**必须在子步之前**：判定放在帧末时，
     /// 窗口出现的那一帧气球已经在子步里被压坏了（本机复现：全屏窗口压上来的第一帧面积比掉到0.006、
     /// 甚至多边形翻转成负面积，退避之后也回不来）。这里在任何接触解算之前就把它们挪走。
-    private func applyCrowdingRetreat() {
+    private func applyCrowdingRetreat(frameDt: Double) {
         guard settings.retreatEnabled else { return }
         let crowded = windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal {
             // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
             let engulfer = engulfingWindowID(b)
-            guard crowded || engulfer != nil else { continue }
+            // 遮盖那条还要求它**确实被压着**（决策133）：窗口只是盖过来、气球还能被推开时，
+            // 应该让它变形、被推走，而不是立刻退避——需求方反馈「只有同时关掉前后方退避才看得到形变」。
+            let covered = engulfer != nil && compressionRatio(b) >= PhysicsWorld.retreatMinCompression
+            guard crowded || covered else {
+                b.retreat.decayCrowd(frameDt)
+                continue
+            }
+            // 条件要连续成立一段时间才退避：原来是瞬时触发，窗口一压上来就退，来不及变形
+            guard b.retreat.tickCrowd(frameDt, delay: PhysicsWorld.crowdRetreatDelay) else { continue }
             b.retreat.forceRetreat(blockers: engulfer.map { Set([$0]) } ?? [],
-                                   crowded: crowded, covered: !crowded && engulfer != nil,
+                                   crowded: crowded, covered: !crowded && covered,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
             limitRetreatSpeed(b)
@@ -1142,7 +1214,7 @@ public final class PhysicsWorld {
     }
 
     private func beginFrame(frameDt: Double) {
-        applyCrowdingRetreat()
+        applyCrowdingRetreat(frameDt: frameDt)
         // 刚体模式冻结/解冻
         let rigid = isRigid
         for b in balloons {
@@ -1304,6 +1376,7 @@ public final class PhysicsWorld {
         }
 
         applySurfaceForce(dt: dt)
+        applyGrabSpring(dt: dt)
         // 角动量逐阶段收支（诊断用，决策91）：定位「哪个阶段在往气球里注入转动」。
         // 默认关闭，只在`press_main.swift`一类的诊断程序里打开。
         var debugL = 0.0
@@ -1347,6 +1420,15 @@ public final class PhysicsWorld {
         }
         if !frameCandidates.isEmpty {
             contactSolver.project(frameCandidates, balloons: bodies, friction: settings.balloonFriction, dt: dt)
+            // 把球间接触也记进本帧观测（决策133）：原来只有窗口与墙进得来，于是「气球之间的
+            // 最大挤压量」那条设置实际管的是墙，设成100也拦不住真正的触发源（需求方2026-09-16）。
+            for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
+                for n in contactSolver.balloonContactNormals[bi] {
+                    if !b.frameContacts.contains(where: { $0.isBalloon && $0.normal.dot(n) > 0.9 }) {
+                        b.frameContacts.append(WindowContactObservation(normal: n, windowID: nil, isBalloon: true))
+                    }
+                }
+            }
         }
         // 深度重叠的整体分离：沿质心连线按质量比例把两球推开（当作搬运，不注入速度），每对每子步最多deepOverlapStep，
         // 每只气球累计后限幅到deepOverlapTotalStep
@@ -1392,7 +1474,7 @@ public final class PhysicsWorld {
         noteAngular("面积+边+形状")
 
         // 6. 附着：抓取、贴住、橡皮筋、打结、共享气嘴粒子
-        if let g = grab, let b = instance(g.balloonID) {
+        if let g = grab, let b = instance(g.balloonID), !PhysicsWorld.grabSpringEnabled {
             // 濒临塌缩时给拖拽渐进阻力（需求方2026-09-16）：拖向屏幕边缘时继续精确跟随只会把气球压塌，
             // 这里让被拖的点逐渐跟不上，拖拽状态与光标位置都不变，回到正常范围即刻恢复精确跟随。
             let brake = PhysicsWorld.dragBrakeEnabled

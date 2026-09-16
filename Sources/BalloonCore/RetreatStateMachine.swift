@@ -3,12 +3,16 @@ import Foundation
 /// 单只气球的窗口接触观测（每帧汇总）。
 public struct WindowContactObservation: Equatable, Sendable {
     public var normal: Vector2
-    /// 窗口编号；边界墙接触为nil。
+    /// 窗口编号；边界墙与气球接触为nil。
     public var windowID: Int?
+    /// 这处接触来自另一只气球（决策133）。原来只记窗口与墙，于是「气球之间的最大挤压量」
+    /// 那条设置实际管的是墙、而不是气球，设成100也拦不住真正的触发源（需求方2026-09-16）。
+    public var isBalloon: Bool
 
-    public init(normal: Vector2, windowID: Int?) {
+    public init(normal: Vector2, windowID: Int?, isBalloon: Bool = false) {
         self.normal = normal
         self.windowID = windowID
+        self.isBalloon = isBalloon
     }
 }
 
@@ -35,6 +39,19 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var isCovered: Bool = false
     /// 退避后的限速剩余时间，s。
     public private(set) var speedLimitRemaining: Double = 0
+    /// 拥挤/遮盖条件已经连续成立的时长，s（决策133）。
+    public private(set) var crowdDuration: Double = 0
+
+    /// 拥挤/遮盖条件成立时累计计时，达到`delay`返回true。
+    public mutating func tickCrowd(_ dt: Double, delay: Double) -> Bool {
+        crowdDuration += dt
+        return crowdDuration >= delay
+    }
+
+    /// 条件不再成立时快速回落。
+    public mutating func decayCrowd(_ dt: Double) {
+        crowdDuration = Swift.max(0, crowdDuration - dt * 3)
+    }
 
     public init() {}
 
@@ -49,13 +66,16 @@ public struct RetreatStateMachine: Equatable, Sendable {
         }
         // 对侧是窗口还是气球，阈值分开（决策125）：拖动时球撞球本来就该先变形，
         // 用窗口那一档的阈值会让它过早退避（需求方2026-09-16）。
+        // 主接触可以是窗口，也可以是另一只气球（决策133）：原来只认窗口，
+        // 纯粹被别的气球夹住时这条根本不触发，「气球之间的最大挤压量」也就无从生效。
         var opposedNormal: Vector2? = nil
-        var opposedIsWindow = false
-        outer: for (i, a) in contacts.enumerated() where a.windowID != nil {
+        var opposedIsBalloon = false
+        outer: for (i, a) in contacts.enumerated() where a.windowID != nil || a.isBalloon {
             for (j, b) in contacts.enumerated() where j != i {
                 if a.normal.dot(b.normal) < -0.55 {
                     opposedNormal = a.normal
-                    opposedIsWindow = b.windowID != nil
+                    // 两处接触里只要有一处来自气球，就按「气球之间」那档阈值走
+                    opposedIsBalloon = a.isBalloon || b.isBalloon
                     break outer
                 }
             }
@@ -64,7 +84,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
             decay(dt)
             return false
         }
-        let threshold = opposedIsWindow ? squeezeThreshold : balloonThreshold
+        let threshold = opposedIsBalloon ? balloonThreshold : squeezeThreshold
         if threshold.isInfinite {
             decay(dt)
             return false
@@ -122,6 +142,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
         blockerIDs = blockers
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
+        crowdDuration = 0
         speedLimitRemaining = speedLimitSeconds
     }
 

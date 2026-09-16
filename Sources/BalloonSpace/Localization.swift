@@ -155,7 +155,7 @@ enum Localization {
         "放气一次": "Deflate Once", "右键菜单附加键": "Context Menu Modifier",
         "修饰键冲突：": "Modifier conflict: ",
         "光照": "Lighting", "气球之间的反射与透射光": "Reflected and Transmitted Light Between Balloons",
-        "光照强度": "Lighting Intensity", "每只气球最大光照演算数量": "Max Light Sources per Balloon",
+        "光照强度": "Lighting Intensity", "散射光强度": "Diffuse Intensity", "高光强度": "Specular Intensity", "每只气球最大光照演算数量": "Max Light Sources per Balloon",
         "窗口参与光照计算": "Windows as Light Sources", "窗口光照": "Window Lighting",
         "需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。":
             "Requires Screen Recording permission: captures the screen at low resolution and uses each window's average color as a light source.",
@@ -294,7 +294,7 @@ enum Localization {
         "放气一次": "1回しぼませる", "右键菜单附加键": "コンテキストメニューの修飾キー",
         "修饰键冲突：": "修飾キーの競合：",
         "光照": "照明", "气球之间的反射与透射光": "風船どうしの反射光と透過光",
-        "光照强度": "照明の強さ", "每只气球最大光照演算数量": "風船1つあたりの光源数の上限",
+        "光照强度": "照明の強さ", "散射光强度": "拡散光の強さ", "高光强度": "ハイライトの強さ", "每只气球最大光照演算数量": "風船1つあたりの光源数の上限",
         "窗口参与光照计算": "ウインドウを光源にする", "窗口光照": "ウインドウへの照明",
         "需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。":
             "画面収録の権限が必要です。低解像度で画面を取得し、各ウインドウの平均色を光源にします。",
