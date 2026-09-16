@@ -216,12 +216,14 @@ final class WindowTracker {
             else { continue }
             if !filter.fullScreenWindows && isFullScreen(cgBounds) { continue }
             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
-            // 内缩（决策139）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见区域之外
-            // 还有一圈**透明的阴影留白**，这圈留白也算在bounds里，于是物理上的窗口比看到的大一圈——
-            // 气球还没碰到窗口就开始变形（需求方2026-09-16截图）。这圈留白每个窗口不同、系统不给，
-            // 所以做成可调；0表示按系统给的边界原样用。
-            let inset = boundsInsetPoints
-            var insetBounds = cgBounds.insetBy(dx: inset, dy: inset)
+            // 内缩（决策139、140）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见
+            // 区域之外还有一圈**透明的阴影留白**，这圈留白也算在bounds里，于是物理上的窗口比看到的
+            // 大一圈——气球还没碰到窗口就开始变形（需求方2026-09-16截图）。
+            // 首选由`WindowBoundsProbe`单独抓这个窗口、扫alpha量出真实可见边界（逐边、逐窗口，
+            // 只在首次出现或尺寸变化时测一次）；拿不到屏幕录制权限时退回可调的统一内缩值。
+            // 抓图量真实可见边界这条路**不能走**：ScreenCaptureKit的任何捕获都会点亮录屏指示器，
+            // 而「无录屏指示器」是本项目从Spike A起的验收项（决策140）。这里只用可调的统一内缩。
+            var insetBounds = cgBounds.insetBy(dx: boundsInsetPoints, dy: boundsInsetPoints)
             if insetBounds.width < 1 || insetBounds.height < 1 { insetBounds = cgBounds }
             let pointsFrame = NSRect(x: insetBounds.minX, y: mainScreenTop - insetBounds.maxY,
                                      width: insetBounds.width, height: insetBounds.height)

@@ -17,6 +17,27 @@ extension AppDelegate {
             return ["pong": .bool(true), "version": .string(IPCProtocol.version),
                     "build": .string(buildRevision)]
 
+        case "windows":
+            // 诊断（决策140）：把物理当前看到的窗口矩形按**屏幕点**打出来，供需求方与肉眼所见对照。
+            // 「窗口判定比看到的大一圈」到底是系统给的边界本身偏大、还是别处，用这条直接对齐，
+            // 不需要抓图、也就不会点亮录屏指示器。
+            lock.lock()
+            let obstacles = latestObstacles
+            lock.unlock()
+            let list: [IPCValue] = obstacles.windows.map { w in
+                let r = displays.toPoints(Vector2(x: w.frame.minX, y: w.frame.minY))
+                let size = displays.toPoints(Vector2(x: w.frame.width, y: w.frame.height))
+                return .object([
+                    "id": .number(Double(w.id)),
+                    "layer": .string(w.layer.rawValue),
+                    "x": .number(Double(r.x)), "y": .number(Double(r.y)),
+                    "width": .number(Double(size.x)), "height": .number(Double(size.y)),
+                ])
+            }
+            return ["windows": .array(list),
+                    "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
+                    "count": .number(Double(list.count))]
+
         case "help":
             return ["commands": .array(IPCProtocol.commandNames.map { .string($0) })]
 
@@ -186,7 +207,7 @@ extension AppDelegate {
 enum IPCProtocol {
     static let version = "1"
     static let commandNames = [
-        "ping", "help", "list", "metrics",
+        "ping", "help", "windows", "list", "metrics",
         "add", "remove", "inflate", "deflate", "gas", "color", "autoinflate", "nozzle",
         "pause", "resume", "settings.get", "settings.set", "settings.open", "settings.reset", "quit"
     ]

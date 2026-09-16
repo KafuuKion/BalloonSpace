@@ -481,6 +481,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 139. **窗口的判定范围比看到的大一圈（需求方2026-09-16截图：气球还没碰到窗口就开始变形）。** 排查顺序与结论：圆角矩形SDF本身是精确的，没有外扩；渲染侧的拉普拉斯平滑确实会收缩轮廓，但量级只有零点几毫米（R=150 mm、100个边界点、每轮收缩约w×0.074 mm），解释不了几十点的间隙。剩下的来源是`kCGWindowBounds`：它给的是**窗口图层边界**，而很多带圆角的面板在可见区域之外还有一圈**透明的阴影留白**，这圈留白也算在bounds里。这圈留白每个窗口不同、系统不提供，只能做成可调：新增`windowBoundsInset`（设置页「窗口边界内缩（点）」，0到60，默认0表示按系统边界原样用），在`WindowTracker`换算成世界坐标之前内缩。**默认没有改成非0**：内缩猜大了气球会陷进真窗口里，需要需求方按自己常用的窗口样式标定一个值。
 
+140. **「抓窗口本体测真实边界」这条路不能走：任何屏幕捕获都会点亮录屏指示器（需求方2026-09-16提问）。** macOS截图工具按住option能只截窗口本体，背后是ScreenCaptureKit单独抓一个窗口、阴影区留透明，扫alpha就能求出真实可见边界——实现上可行（代码写过一版：`SCContentFilter(desktopIndependentWindow:)` + `config.backgroundColor = .clear`，只在窗口首次出现或尺寸变化时测一次、按窗口ID缓存四边内缩）。**但ScreenCaptureKit的任何捕获，包括一次性的`SCScreenshotManager.captureImage`，都会点亮录屏指示器**，这是系统的隐私保证，没有豁免路径；而「无录屏指示器」是本项目从Spike A v0.1起的验收项。现有的「窗口作为光源」也用SCK，但那是用户自己开的可选高级功能，把捕获变成常驻的边界探测则会让指示器一直亮。已撤销该实现。**不触发指示器的替代都不成立**：辅助功能API（`kAXPosition`/`kAXSize`）给的是窗口frame，和`kCGWindowBounds`一样不含窗口服务器画的阴影，恢复不了「应用自己在透明窗口里画阴影」那种留白；`CGWindowListCreateImage`同样要屏幕录制权限且已废弃。**改为可验证的诊断**：新增IPC命令`windows`，把物理当前看到的窗口矩形按屏幕点打出来，需求方可与肉眼所见直接对照，从而分清是「系统给的边界本身偏大」还是别的成因——这条不抓图，也就不会点亮指示器。
+
 **待办（需求方2026-09-16排队）：EDR高光，Liquid Glass最后。** 镜面高光已实施（决策124）。下一步是EDR：`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让决策124的高光亮过1.0。必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。
 
 **（原文留档）待办：气球的亮面感 —— 先做镜面高光，再做EDR，Liquid Glass最后。** 需求方指出气球「整体比较平，没有真实气球的光滑的亮面感」。根因是着色器**根本没有镜面项**，只有邻球面光源的漫射贡献。第一步不需要任何系统组件：从`boundaryDistance`合成伪法线（把气球当鼓起的曲面，法线z分量取√boundaryDistance、xy取指向轮廓的梯度），对全局光源算Blinn-Phong高光，得到一个小而锐的高光斑加一圈宽边缘光。纯着色器改动、无额外依赖、Windows可移植。之后再接EDR让高光亮过1.0。

@@ -7,14 +7,14 @@ import QuartzCore
 /// 主线程按显示刷新把最新世界快照交给`LayerManager`绘制。命令经带锁队列进入物理线程（UI层P4接入时复用）。
 /// 启动参数`--measure-tracking <polling|event|auto> <秒>`只跑追踪线程并把CPU占用写到`data/perf/`后退出（Q31实测）。
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let displays = DisplayManager()
+    let displays = DisplayManager()
     private let tracker = WindowTracker()
     private let layers = LayerManager()
     private var world: PhysicsWorld!
     private var physicsThread: Thread?
     private var running = true
-    private let lock = NSLock()
-    private var latestObstacles = ObstacleSnapshot.empty
+    let lock = NSLock()
+    var latestObstacles = ObstacleSnapshot.empty
     private var pendingCommands: [WorldCommand] = []
     private var latestSnapshot: WorldSnapshot?
     private var trackingMetrics = WindowTrackingMetrics(mode: .auto, effectiveMode: .polling, sampleRateHz: 0, queryDurationMilliseconds: 0, cpuSeconds: 0, accessibilityTrusted: false)
