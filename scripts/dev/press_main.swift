@@ -893,8 +893,17 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
     if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
-    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
-                          commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    // 形状可选（需求方2026-09-16：notes与bunny受外力后腔体交错）
+    let shapeName = CommandLine.arguments.firstIndex(of: "--shape")
+        .flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil } ?? "round"
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
     let id = snap.balloons.last!.id
     world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
     world.setVelocity(of: id, .zero)
@@ -925,14 +934,40 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
         point = point + Vector2(x: 0, y: stepY)
         _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                        commands: [.grabMove(worldPoint: point), .surfaceForceMove(worldPoint: point)])
-        guard (f + 1) % Swift.max(frames / 8, 1) == 0 else { continue }
+        guard CommandLine.arguments.contains("--everyframe") || (f + 1) % Swift.max(frames / 8, 1) == 0 else { continue }
         let b = world.body(of: id)!
         var a = 0.0, std = 0.0
         for r in b.regions { a += r.area; std += r.standardArea }
         let bb = b.boundingBox
-        print(String(format: "%d\t%.3f\t%.2f\t%.2f\t%.1f\t%.0f", f + 1, std > 0 ? a / std : 0,
-                     b.edgeLambdas().max() ?? 0, b.maxSpeed(), (b.centroid - start).y * 1000,
-                     Swift.max(bb.width, bb.height) * 1000))
+        var crossings = 0
+        for i in 0..<b.vertexCount {
+            let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
+            var j = i + 3
+            while j < b.vertexCount {
+                if b.nextVertex[j] != i && Swift.min(abs(i - j), b.vertexCount - abs(i - j)) > 2 {
+                    let b1 = b.positions[j], b2 = b.positions[b.nextVertex[j]]
+                    let ri = b.regionOfVertex[i], rj = b.regionOfVertex[j]
+                    let bothThroat = ri >= 0 && rj >= 0 && b.regions[ri].isThroat && b.regions[rj].isThroat
+                    if !bothThroat && segmentsCross(a1, a2, b1, b2) {
+                        crossings += 1
+                        if crossings <= 2 {
+                            FileHandle.standardError.write(Data(String(format: "    边%d(%@)×边%d(%@) 环距%d 距离%.1fmm\n",
+                                i, ri >= 0 ? b.regions[ri].name : "无", j, rj >= 0 ? b.regions[rj].name : "无",
+                                Swift.min(abs(i - j), b.vertexCount - abs(i - j)),
+                                a1.distance(to: b1) * 1000).utf8))
+                        }
+                    }
+                }
+                j += 1
+            }
+        }
+        let lams = b.edgeLambdas()
+        var mi = 0
+        for k in lams.indices where lams[k] > lams[mi] { mi = k }
+        let mr = b.regionOfVertex[mi]
+        print(String(format: "%d\t%.3f\t%.2f(边%d %@)\t%.2f\t%.1f\t%.0f\t自交%d", f + 1, std > 0 ? a / std : 0,
+                     lams[mi], mi, mr >= 0 ? b.regions[mr].name : "无", b.maxSpeed(), (b.centroid - start).y * 1000,
+                     Swift.max(bb.width, bb.height) * 1000, crossings))
     }
 }
 
@@ -1084,10 +1119,200 @@ func parseCommonOptions() {
         PhysicsWorld.implicitMaxStride = v
     }
     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
+    if argv.contains("--nodragclamp") { PhysicsWorld.dragAngularClamp = false }
+    if let k = argv.firstIndex(of: "--capsule"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.diagnosticsCapsuleRadius = v / 1000.0
+    }
+}
+
+/// 放气追踪（需求方2026-09-16：donut放气到一半后继续放气无效）：逐腔气量随放气次数的变化。
+func deflateTraceDiagnostics(shapeName: String, deflations: Int) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    guard let gas = world.gasNetwork(of: id) else { print("无气体网络"); return }
+    let body = world.body(of: id)!
+    print("形状\(shapeName)：腔\(gas.chamberIndices.count)个，喉道连接\(gas.links.count)条，气嘴所连腔c\(gas.nozzleChamber)")
+    print("  腔下标 \(gas.chamberIndices)，喉道区 \(body.regions.indices.filter { body.regions[$0].isThroat })")
+    for link in gas.links { print("  连接 c\(link.chamberA)-c\(link.chamberB) 经喉道\(link.throat.map { "r\($0)" } ?? "无") 导通\(String(format: "%.3g", link.baseConductance))") }
+    func line(_ tag: String) {
+        let per = gas.chamberIndices.map { ci -> String in
+            let n = gas.mixtures[ci].totalMoles
+            let std = gas.standardMolesPerChamber[ci]
+            return "c\(ci)=\(String(format: "%.2f", std > 0 ? n / std * 100 : 0))%"
+        }
+        print("\(tag) 总气量\(String(format: "%.0f", gas.standardMoles > 0 ? gas.totalMoles / gas.standardMoles * 100 : 0))%  \(per.joined(separator: " "))")
+    }
+    line("初始   ")
+    if CommandLine.arguments.contains("--flowdebug") { GasNetwork.debugFlow = true }
+    for k in 1...deflations {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                       commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        for _ in 0..<45 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        line("放气\(k)次")
+    }
+    // 静置观察是否靠腔间流动缓慢均衡
+    for k in 1...10 {
+        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        line("静置\(k)s ")
+    }
+    print("  腔平衡压差 " + gas.chamberIndices.map { "c\($0)=\(String(format: "%.0f", gas.chamberPressures[$0]))Pa" }.joined(separator: " "))
+}
+
+/// 拽耳朵（需求方2026-09-16：拖一只耳朵时整体被压扁，而非气体转移把另一只耳朵撑大）。
+/// 记录腔面积、目标面积A_eq、周长，以及两只耳尖相对质心的高度。
+func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let b = world.body(of: id)!
+    let ci = 0
+    // 耳尖：质心左右两侧各取最高点
+    func earTips() -> (Int, Int) {
+        let c = b.centroid
+        var l = -1, r = -1
+        var ly = -Double.infinity, ry = -Double.infinity
+        for i in 0..<b.vertexCount {
+            let p = b.positions[i]
+            if p.x < c.x { if p.y > ly { ly = p.y; l = i } } else { if p.y > ry { ry = p.y; r = i } }
+        }
+        return (l, r)
+    }
+    let (left, right) = earTips()
+    let squeeze = CommandLine.arguments.contains("--squeezeear")
+    let c0 = b.centroid
+    print("形状\(shapeName)：左耳尖顶点\(left) 高\(String(format: "%.1f", (b.positions[left].y - c0.y) * 1000))mm，右耳尖顶点\(right) 高\(String(format: "%.1f", (b.positions[right].y - c0.y) * 1000))mm")
+    let region = b.regions[ci]
+    let area0 = region.area, peri0 = region.perimeter
+    let aEq0 = region.targetArea ?? region.standardArea
+    // 用过质心的竖直线把腔多边形切成左右两半，量各自面积（判断气有没有转到另一只耳朵）
+    func halfArea(_ keepLeft: Bool, splitX: Double) -> Double {
+        let poly = region.vertexIDs.map { b.positions[$0] }
+        var out: [Vector2] = []
+        func inside(_ p: Vector2) -> Bool { keepLeft ? p.x <= splitX : p.x >= splitX }
+        for i in 0..<poly.count {
+            let a = poly[i], c = poly[(i + 1) % poly.count]
+            let ia = inside(a), ic = inside(c)
+            if ia { out.append(a) }
+            if ia != ic {
+                let t = (splitX - a.x) / (c.x - a.x)
+                out.append(Vector2(x: splitX, y: a.y + (c.y - a.y) * t))
+            }
+        }
+        var s2 = 0.0
+        for i in 0..<out.count { let a = out[i], c = out[(i + 1) % out.count]; s2 += a.x * c.y - c.x * a.y }
+        return abs(s2) * 0.5
+    }
+    let splitX0 = c0.x
+    let lArea0 = halfArea(true, splitX: splitX0), rArea0 = halfArea(false, splitX: splitX0)
+    // 旋转无关量：耳尖到质心的距离
+    let lr0 = b.positions[left].distance(to: c0), rr0 = b.positions[right].distance(to: c0)
+    let baseVec = b.positions[right] - b.positions[left]
+    let baseAngle = atan2(baseVec.y, baseVec.x)
+    print("t_s\t左耳距比\t右耳距比\t腔面积比\tA_eq比\t周长比\t转角_deg")
+    // 抓住左耳尖往下拖
+    var point = b.positions[left]
+    var commands: [WorldCommand] = squeeze
+        ? [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+        : [.grabBegin(id: id, worldPoint: point)]
+    let frames = Int(seconds * 60)
+    for f in 0..<frames {
+        point = b.positions[left]
+        let target = Vector2(x: point.x, y: b.positions[left].y - travel / Double(frames))
+        commands.append(squeeze ? .surfaceForceMove(worldPoint: target) : .grabMove(worldPoint: target))
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+        if f % 15 == 14 || f == frames - 1 {
+            let c = b.centroid
+            let aEq = region.targetArea ?? region.standardArea
+            // 转角：两耳尖连线相对初始的夹角
+            let v0 = b.positions[right] - b.positions[left]
+            let ang = atan2(v0.y, v0.x) - baseAngle
+            print(String(format: "%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.1f",
+                         Double(f + 1) / 60.0,
+                         b.positions[left].distance(to: c) / lr0, b.positions[right].distance(to: c) / rr0,
+                         region.area / area0, aEq / aEq0, region.perimeter / peri0,
+                         ang * 180.0 / Double.pi))
+        }
+    }
+    // 松手后：转动会不会自己停下来（需求方2026-09-16「持续自行滚动」）
+    _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                   commands: [squeeze ? .surfaceForceEnd : .grabEnd])
+    let releaseCentroid = b.centroid
+    print("--- 松手后 ---")
+    if CommandLine.arguments.contains("--angular") {
+        // 先静置1 s让拖拽的瞬态过去，再记录2 s的角动量预算
+        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        PhysicsWorld.debugAngularBudget = true
+        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        PhysicsWorld.debugAngularBudget = false
+        return
+    }
+    var prev = Double.nan
+    for k in 1...8 {
+        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        let c = b.centroid
+        let v0 = b.positions[right] - b.positions[left]
+        let ang = (atan2(v0.y, v0.x) - baseAngle) * 180.0 / Double.pi
+        let rate = prev.isNaN ? 0 : ang - prev
+        prev = ang
+        var vsum = Vector2.zero, msum = 0.0
+        for i in 0..<b.vertexCount { vsum += b.velocities[i] * b.masses[i]; msum += b.masses[i] }
+        let vc = msum > 0 ? vsum * (1.0 / msum) : .zero
+        print(String(format: "%ds\t转角%.1f deg\t本秒转速%.1f deg/s\t面积比%.4f\t质心位移%.1f mm\t质心速度%.2f mm/s",
+                     k, ang, rate, region.area / area0,
+                     c.distance(to: releaseCentroid) * 1000, vc.length * 1000))
+    }
 }
 
 func runPressHarness() {
     parseCommonOptions()
+    if CommandLine.arguments.contains("--eardrag") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--eardrag").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "bunny"
+        let t = argv.firstIndex(of: "--travel").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 0.12
+        earDragDiagnostics(shapeName: name, travel: t, seconds: 1.5)
+        return
+    }
+    if CommandLine.arguments.contains("--deflatetrace") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--deflatetrace").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "donut"
+        let n = argv.firstIndex(of: "--deflate").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 25
+        deflateTraceDiagnostics(shapeName: name, deflations: n)
+        return
+    }
     if CommandLine.arguments.contains("--dragedge") {
         let argv = CommandLine.arguments
         let o = argv.firstIndex(of: "--dragedge").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 0.3

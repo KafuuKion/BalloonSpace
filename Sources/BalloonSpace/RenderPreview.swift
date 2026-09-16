@@ -341,17 +341,15 @@ extension RenderPreview {
             // 渲染网格里三角形定向翻转的个数：均值坐标插出的内部顶点一旦翻折，这个数就不为零
             let buffers = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: [], indices: [])
             var flipped = 0
-            var i = 0
-            while i + 2 < asset.triangleIndices.count {
-                let a = Int(asset.triangleIndices[i]), bb = Int(asset.triangleIndices[i + 1])
-                let c = Int(asset.triangleIndices[i + 2])
-                if a < buffers.vertices.count && bb < buffers.vertices.count && c < buffers.vertices.count {
-                    let p0 = buffers.vertices[a].position, p1 = buffers.vertices[bb].position
-                    let p2 = buffers.vertices[c].position
-                    let cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)
-                    if cross <= 0 { flipped += 1 }
-                }
-                i += 3
+            for tri in asset.interior.triangles where tri.count >= 3 {
+                let a = tri[0], bb = tri[1], c = tri[2]
+                guard a < buffers.vertices.count, bb < buffers.vertices.count, c < buffers.vertices.count else { continue }
+                let p0 = buffers.vertices[a].position
+                let p1 = buffers.vertices[bb].position
+                let p2 = buffers.vertices[c].position
+                let e1x = Double(p1.x - p0.x), e1y = Double(p1.y - p0.y)
+                let e2x = Double(p2.x - p0.x), e2y = Double(p2.y - p0.y)
+                if e1x * e2y - e1y * e2x <= 0 { flipped += 1 }
             }
             print(String(format: "| %@ | %.3f | %.2f | %.2f | %d |", asset.shape, std > 0 ? area / std : 0,
                          body.edgeLambdas().max() ?? 0, body.maxSpeed(), flipped))

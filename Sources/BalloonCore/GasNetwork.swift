@@ -124,6 +124,9 @@ struct GasRamp: Equatable {
     }
 
     var isFinished: Bool { duration <= 0 || elapsed >= duration }
+
+    /// 已生效的份额（duration为0的一次性斜坡在施加前记作0）。
+    var progress: Double { duration <= 0 ? 0 : min(elapsed / duration, 1.0) }
 }
 
 /// 喷流状态（供世界对他球施加喷流阻力，5.2）。
@@ -163,6 +166,9 @@ public final class GasNetwork {
 
     public let balloon: SoftBalloon
     public let law: LatexLaw
+
+    /// 诊断开关：打印腔间流动线性化的内部量。
+    public static var debugFlow = false
     /// 各区域的内容物（喉道区恒为空）。
     public private(set) var mixtures: [GasMixture]
     public private(set) var links: [Link]
@@ -367,17 +373,68 @@ public final class GasNetwork {
     }
 
     /// 单次放气（负斜坡）。返回是否从气嘴向外放（带推力）。
+    ///
+    /// 出气口恒在气嘴，但气「从哪个腔来」不能只认气嘴腔：气嘴腔放空后，剩余的量若仍记在它头上，
+    /// 会被addProportionally静默夹掉，用户持续放气毫无反应（决策111）。此处按当前气量把超出的部分
+    /// 摊到其余腔：物理上等价于本体的气经喉道补到气嘴，只是不必等喉道那点导通率慢慢搬。
     public func removePuff(volume: Double, placement: DeflatePlacement, cursorChamber: Int?, env: GasEnvironment, smoothing: Double) {
         if env.pressure <= 0 { return }
         let n = env.pressure * volume / env.rt
-        let gp: GasPlacement
         switch placement {
-        case .nozzleRemove, .nozzleVent: gp = .nozzle
-        case .cursor: gp = .cursor
-        case .uniform: gp = .uniform
+        case .nozzleRemove, .nozzleVent:
+            drawDown(moles: n, from: nozzleChamber, duration: smoothing, vented: placement == .nozzleVent)
+        case .cursor:
+            drawDown(moles: n, from: cursorChamber ?? nozzleChamber, duration: smoothing, vented: false)
+        case .uniform:
+            distribute(deltaMoles: -n, species: nil, placement: .uniform, cursorChamber: nil, duration: smoothing)
         }
-        distribute(deltaMoles: -n, species: nil, placement: gp, cursorChamber: cursorChamber, duration: smoothing,
-                   vented: placement == .nozzleVent)
+    }
+
+    /// 从主腔扣气：主腔优先，但不把它的充气比压到其余腔之下；超出的量按各腔现有气量摊开。
+    ///
+    /// donut一次放气的量相当于单个扇区容量的约七成，只认气嘴腔就会把那一个扇区抽瘪（用户看到的「气嘴内缩」），
+    /// 而扣不动的部分被addProportionally静默夹掉，于是持续放气毫无反应。腔间流动救不了场：膜张力定律下
+    /// 各腔可以在同一平衡压差上停在不同λ（双气球问题），Δp相等就没有驱动力（本机实测六腔同为4381 Pa）。
+    /// 单腔气球（round等）其余腔为空，全部由主腔承担，行为不变。
+    private func drawDown(moles n: Double, from primary: Int, duration: Double, vented: Bool) {
+        func available(_ ci: Int) -> Double { max(mixtures[ci].totalMoles - pendingRemoval(chamber: ci), 0) }
+        func fill(_ ci: Int) -> Double {
+            let std = standardMolesPerChamber[ci]
+            return std > 0 ? available(ci) / std : 0
+        }
+        let others = chamberIndices.filter { $0 != primary }
+        // 主腔可先扣到与其余腔最低充气比持平为止
+        var headroom = available(primary)
+        if let lowest = others.map(fill).min(), standardMolesPerChamber[primary] > 0 {
+            headroom = max(available(primary) - lowest * standardMolesPerChamber[primary], 0)
+        }
+        let fromPrimary = min(n, headroom)
+        var shares: [(Int, Double)] = fromPrimary > 0 ? [(primary, fromPrimary)] : []
+        let rest = n - fromPrimary
+        if rest > 1e-18 {
+            var pool = 0.0
+            for ci in chamberIndices { pool += available(ci) }
+            pool -= fromPrimary
+            if pool > 0 {
+                let take = min(rest, pool)
+                for ci in chamberIndices {
+                    let a = available(ci) - (ci == primary ? fromPrimary : 0)
+                    if a > 0 { shares.append((ci, take * a / pool)) }
+                }
+            }
+        }
+        for (ci, amount) in shares {
+            var r = GasRamp(deltaMoles: -amount, species: nil, deltaLiquid: 0, duration: max(duration, 0), elapsed: 0)
+            if vented { r.species = .liquidWater }  // 借用字段标记「向外放气带推力」；见advanceRamps
+            ramps[ci].append(r)
+        }
+    }
+
+    /// 某腔尚未生效的扣减量（正数）。
+    private func pendingRemoval(chamber ci: Int) -> Double {
+        var s = 0.0
+        for r in ramps[ci] where r.deltaMoles < 0 { s += -r.deltaMoles * (1.0 - r.progress) }
+        return s
     }
 
     /// 大幅气量变更（标准充气、完全充气、完全放气）：各腔按目标气量线性过渡（Q20）。
@@ -674,11 +731,19 @@ public final class GasNetwork {
             rhs[b] -= c * (dp[b] - dp[a])
         }
         guard var delta = GasNetwork.solveLinear(m, rhs) else { return }
+        if GasNetwork.debugFlow {
+            print("  flow dp=" + (0..<k).map { String(format: "%.0f", dp[$0]) }.joined(separator: ",")
+                  + " sens=" + (0..<k).map { String(format: "%.3g", sens[$0]) }.joined(separator: ",")
+                  + " delta=" + (0..<k).map { String(format: "%.3g", delta[$0]) }.joined(separator: ",")
+                  + " n=" + chamberIndices.map { String(format: "%.3g", balloon.regions[$0].moles) }.joined(separator: ","))
+        }
         // 保护：任一腔不能扣掉超过95%的气量，整体等比例缩小
+        // 空腔本来就出不了气（逐连接的take会夹住），不能因为它出现在「要失去气体」的名单里就把整网流动清零：
+        // 否则气嘴腔被放空后，邻腔的气再也流不进来，放气就此卡死（决策111）。
         var scale = 1.0
         for (i, ci) in chamberIndices.enumerated() where delta[i] < 0 {
             let n = balloon.regions[ci].moles
-            if n <= 0 { scale = 0; break }
+            if n <= 0 { continue }
             scale = min(scale, 0.95 * n / -delta[i])
         }
         if scale < 1.0 { for i in 0..<k { delta[i] *= scale } }

@@ -518,7 +518,9 @@ public final class SoftBalloon {
     /// 在全部约束之后再走两轮硬性回拉，按质量分摊、当作搬运（同步移动子步起点），因此不注入速度。
     func clampEdgeStretch(_ limit: Double) {
         guard limit.isFinite, limit > 1 else { return }
-        for _ in 0..<2 {
+        // 链式传播：夹住一条边会把邻边拉长，2轮扫掠在被强拉的轮廓上收敛不了
+        // （实测5 N单点按压后notes仍有λ=8.85、treble 11.28，上限本该是6.75）。见决策113。
+        for _ in 0..<8 {
             var moved = false
             for i in 0..<vertexCount {
                 let j = nextVertex[i]
@@ -793,6 +795,11 @@ public final class SoftBalloon {
     /// 逐边迎风二次阻力，隐式更新v_n ← v_n/(1 + c|v_n|dt)。
     func applyDragImplicit(dt: Double, env: GasEnvironment, options: SolverOptions) {
         let cd = options.dragCoefficient
+        // 阻力只作用于「向外运动」的顶点（下面的vn <= 0跳过），这是个单边力场：
+        // 外形不规则时，同一转动在一部分边上是向外、另一部分是向内，只damp向外的那半就成了棘轮，
+        // 会把气球越转越快（bunny松手8 s后从1 deg/s升到4.7 deg/s，关掉阻力则恒定不变；本机实测）。
+        // 静止空气里的阻力不可能增大角动量，这里记下投放前的读数，事后把多出来的部分扣回去（决策112）。
+        let lBefore = options.dragAngularClamp ? velocityAngularMomentum() : 0
         for i in 0..<vertexCount {
             let j = nextVertex[i]
             let e = positions[j] - positions[i]
@@ -808,6 +815,47 @@ public final class SoftBalloon {
                 let vnNew = vn / (1.0 + c * vn * dt)
                 velocities[vid] += normal * (vnNew - vn)
             }
+        }
+        if options.dragAngularClamp { clampAngularMomentum(notBeyond: lBefore) }
+    }
+
+    /// 速度场相对质心的角动量（与`angularMomentum(dt:)`同口径，但直接读速度）。
+    func velocityAngularMomentum() -> Double {
+        var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
+        for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i]; p += velocities[i] * masses[i] }
+        guard mSum > 1e-12 else { return 0 }
+        com *= 1.0 / mSum
+        let vc = p * (1.0 / mSum)
+        var l = 0.0
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            let v = velocities[i] - vc
+            l += masses[i] * (r.x * v.y - r.y * v.x)
+        }
+        return l
+    }
+
+    /// 把角动量拉回不超过`limit`（同号且更大时拉回limit，反号时拉到0），靠叠加一个刚体转动实现。
+    func clampAngularMomentum(notBeyond limit: Double) {
+        let now = velocityAngularMomentum()
+        let target: Double
+        if now * limit < 0 { target = 0 }
+        else if abs(now) > abs(limit) { target = limit }
+        else { return }
+        var mSum = 0.0, com = Vector2.zero
+        for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i] }
+        guard mSum > 1e-12 else { return }
+        com *= 1.0 / mSum
+        var inertia = 0.0
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            inertia += masses[i] * (r.x * r.x + r.y * r.y)
+        }
+        guard inertia > 1e-12 else { return }
+        let dOmega = (target - now) / inertia
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            velocities[i] += Vector2(x: -dOmega * r.y, y: dOmega * r.x)
         }
     }
 

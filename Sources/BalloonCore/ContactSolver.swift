@@ -75,6 +75,9 @@ public struct ContactSolver {
     public var cellSize: Double = 0.02
     /// 是否做自碰撞。
     public var selfCollision: Bool = true
+    /// 推测式接触（决策110）：按这一子步的接近速度预判接触，避免高速时直接穿过3 mm的胶囊带。
+    /// 默认关闭以保持参考试验逐位不变；世界打开。
+    public var speculative: Bool = false
     /// 速度余量上限，m：一帧内相对位移超过它的接触可能漏检（穿越），但避免高速或发散状态把每条边插进上千个格子。
     public var maxSpeedMargin: Double = 0.05
     /// 单个接触单子步的最大法向修正，m：深度重叠分多个子步推开，而不是一次搬几厘米。
@@ -326,6 +329,7 @@ public struct ContactSolver {
                 let e = next - prev
                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
             }
+            let t0 = bestT
             let side = dvec.dot(featureNormal)
             var n: Vector2
             var dist: Double
@@ -338,6 +342,18 @@ public struct ContactSolver {
             } else {
                 dist = -bestDist
                 n = featureNormal
+            }
+            // 推测式接触（需求方2026-09-16：notes受外力时两侧轮廓直接穿过去、且穿过之后再也回不来）。
+            // 原来只在距离已经小于胶囊半径3 mm时才推，而一个顶点单子步最多能走25 mm
+            // （速度上限6 m/s、子步1/240 s），那条3 mm的带子会被整个跨过去；一旦穿过，
+            // 自碰撞的内外判定就翻了，接触反而把它们越推越远。
+            // 这里按「这一子步的接近速度」预判：预计这一步就会压进去的，现在就开始推。
+            // 修正量仍受`maxCorrection`约束，因此不会因为预判而一次搬很远。
+            if speculative {
+                let vP = a.velocities[c.vertex]
+                let vE = b.velocities[e0] * (1.0 - t0) + b.velocities[e1] * t0
+                let closing = (vP - vE).dot(n)
+                if closing < 0 { dist = Swift.min(dist, dist + closing * dt) }
             }
             var pen = dist - r
             if pen >= 0 { continue }

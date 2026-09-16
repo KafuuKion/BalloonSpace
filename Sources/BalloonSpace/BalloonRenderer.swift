@@ -88,18 +88,17 @@ final class BalloonRenderer {
         // 球皮厚度t = t0 / λ²：越薄越透。λ_std≈4.35处约为0.6，极限处更透。
         float lambda = max(v.lambda, 1.0);
         float thickness = 1.0 / (lambda * lambda);
-        // 不透明度随球皮厚度走（需求4.2.3.1：未充气几乎看不透、越拉伸越透）。
-        // 曲线由0.18 + 11t（标准状态只有0.76）抬到0.40 + 9t（标准状态0.88）：原来太透，
-        // 用户选的颜色有四成饱和度被背景冲掉，屏幕上显得灰暗（本机实测源色饱和度61%、渲染出来只剩37%；
-        // 需求方2026-09-16反馈）。仍然保留「未充气几乎不透明、极限拉伸更透」的走向。
-        float alpha = clamp(0.40 + 9.0 * thickness, 0.40, 0.95) * u.color.a * u.material.x;
-        // 用户指定的透明度只作用于气球中间部分，轮廓边缘保持不透明（需求4.1.4.2）
+        // 基础不透明度随球皮厚度走（需求4.2.3.1：未充气几乎看不透、越拉伸越透）。曲线沿用首发口径。
+        float baseAlpha = clamp(0.18 + 11.0 * thickness, 0.20, 0.92) * u.color.a * u.material.x;
         float centerness = clamp(v.boundaryDistance, 0.0, 1.0);
+        // 体积感由**不透明度**做，而不是把边缘的RGB调暗：
+        // 调暗会让颜色发灰发脏（需求方2026-09-16「整体显得气球脏脏的」），而且与需求4.2.3.1的说法正好一致——
+        // 靠近轮廓的球皮质量更集中，那里应当更不透明，中间更透。
+        float alpha = baseAlpha * mix(u.material.y, u.material.z, centerness);
+        // 用户指定的透明度只作用于气球中间部分，轮廓边缘保持不透明（需求4.1.4.2）
         alpha *= mix(1.0, u.material.w, centerness);
         alpha = clamp(alpha, 0.0, 1.0);
-        // 边缘压暗：到边界距离越小越暗，做出鼓起的体积感。上下限由材质给出。
-        float shade = mix(u.material.y, u.material.z, centerness);
-        float3 rgb = u.color.rgb * shade;
+        float3 rgb = u.color.rgb;
         // 气球之间的反射与透射光（需求4.2.3.3）：邻近气球（与可选的窗口）作为面光源，
         // 朝向光源的一侧受光最强，近轮廓处最明显（球皮在那里最薄、也最贴近对方）。
         int lightCount = int(u.centerAndLights.z);
@@ -211,15 +210,16 @@ final class BalloonRenderer {
         return sum / Float(b.vertices.count)
     }
 
-    /// 材质到着色参数（需求4.1.4.2的四选一；正式光照在P7，这里只调不透明度与明暗曲线）。
-    /// 返回(不透明度倍率, 边缘压暗下限, 中心提亮上限, 用户透明度)。
+    /// 材质到着色参数（需求4.1.4.2的四选一；正式光照在P7）。
+    /// 返回(不透明度倍率, **轮廓处**不透明度倍率, **中心**不透明度倍率, 用户透明度)。
+    /// 后两项做体积感：轮廓更不透明、中心更透。早先这两项是RGB的明暗上下限，颜色因此发灰（决策109）。
     static func materialParameters(_ material: String, alpha: Double) -> SIMD4<Float> {
         let a = Float(min(max(alpha, 0), 1))
         switch material {
-        case "pearl":  return SIMD4(1.10, 0.80, 1.12, a)
-        case "metal":  return SIMD4(1.35, 0.55, 1.25, a)
-        case "matte":  return SIMD4(1.25, 0.88, 1.00, a)
-        default:       return SIMD4(1.00, 0.72, 1.06, a)   // crystal
+        case "pearl":  return SIMD4(1.08, 1.12, 0.88, a)
+        case "metal":  return SIMD4(1.20, 1.25, 0.90, a)
+        case "matte":  return SIMD4(1.12, 1.05, 0.96, a)
+        default:       return SIMD4(1.00, 1.18, 0.86, a)   // crystal
         }
     }
 

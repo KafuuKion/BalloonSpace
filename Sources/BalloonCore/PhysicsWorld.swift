@@ -99,7 +99,14 @@ public final class PhysicsWorld {
     private var lastObstacles = ObstacleSnapshot.empty
     /// 上一tick见过的窗口矩形：同一障碍物快照被连续两个tick消费（追踪30 Hz、物理60 Hz）时不重复做扫掠。
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
-    private var contactSolver = ContactSolver()
+    /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
+    static var diagnosticsCapsuleRadius: Double = 0.003
+    private var contactSolver: ContactSolver = {
+        var c = ContactSolver()
+        // 产品路径打开推测式接触（决策110）；参考试验用默认的关闭状态，逐位不变
+        c.speculative = true
+        return c
+    }()
     private var lastStepDuration = 0.0
     /// 按住持续充放气的状态（需求方2026-09-16）。
     private var inflateHold: (id: BalloonID, deflate: Bool, cursor: Vector2?)?
@@ -235,6 +242,9 @@ public final class PhysicsWorld {
             surfaceForce = nil
         case let .grabBegin(id, point):
             if let b = instance(id) {
+                // 点中正在退避的气球就把它提到最前层（需求方2026-09-16）：用户既然点得到它，
+                // 就该能直接操作，不该还被压在窗口后面。退避状态保留，松手之后按原来的条件决定回不回去。
+                if b.layer != .normal && pins[id] == nil { b.layer = .front }
                 grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
                 grabTargetVelocity = .zero
                 lastGrabTarget = point
@@ -246,6 +256,19 @@ public final class PhysicsWorld {
             lastGrabTarget = point
             grab?.target = point
         case .grabEnd:
+            // 松手要把动量交还给气球（需求方2026-09-16「让用户可以把气球丢出去，然后让空气阻力do the work」）：
+            // 抓取是位置约束，快速拖动时超过单步上限的部分按搬运处理、不进速度回算，
+            // 因此松手瞬间气球的速度几乎是零，观感是直接垂直掉下去。
+            if let g = grab, let b = instance(g.balloonID) {
+                let throwSpeed = Swift.min(grabTargetVelocity.length, PhysicsWorld.maxThrowSpeed)
+                if throwSpeed > 1e-6 {
+                    let target = grabTargetVelocity * (throwSpeed / grabTargetVelocity.length)
+                    let delta = target - b.body.centerVelocity
+                    for i in 0..<b.body.vertexCount {
+                        b.body.setVertex(i, velocity: b.body.velocities[i] + delta)
+                    }
+                }
+            }
             grab = nil
         case let .dragBegin(id, point):
             if let b = instance(id) {
@@ -335,6 +358,8 @@ public final class PhysicsWorld {
 
     /// 退避后的限速时长，s。
     static let retreatSpeedLimitSeconds = 0.35
+    /// 松手时交还给气球的最大速度，m/s（需求方2026-09-16「把气球丢出去」）。
+    static let maxThrowSpeed = 4.0
 
     /// 某个窗口盖住了这只气球的大半（需求方2026-09-16：窗口面积不足以安全容纳它时应当退避）。
     /// 判据是包围盒与窗口的重叠面积占包围盒的比例超过`windowEngulfFraction`：这时它往哪个方向都出不去，
@@ -372,6 +397,17 @@ public final class PhysicsWorld {
     private func retreatLayer(for b: BalloonInstance) -> BalloonLayer {
         if grab?.balloonID == b.id || drag?.id == b.id { return .front }
         return rng.nextUnitDouble() < settings.behindRetreatChance ? .behind : .front
+    }
+
+    /// 逐只气球的速度上限：气量低时收紧（需求方2026-09-16「未充气或气量少的气球拖到屏幕边缘时边缘异常跳动」）。
+    /// 瘪气球的球皮是松弛的，被墙或窗口一顶，边界顶点就在接触面上来回弹；它本身也不该有快的运动。
+    /// 气量到`surfaceForceFullFill`以上给足上限，以下按比例收紧，最低到四分之一。
+    func vertexSpeedLimit(for b: BalloonInstance) -> Double {
+        let base = PhysicsWorld.maxVertexSpeed
+        guard base.isFinite, b.gas.standardMoles > 0 else { return base }
+        let fill = b.gas.totalMoles / b.gas.standardMoles
+        let k = Swift.min(Swift.max(fill / PhysicsWorld.surfaceForceFullFill, 0.25), 1.0)
+        return base * k
     }
 
     /// 不可恢复状态的兜底：退到后方、复位形状、把气体按各腔标准量重新分布（需求方2026-09-16）。
@@ -953,6 +989,8 @@ public final class PhysicsWorld {
     static var diagnosticsDisableDrag = false
     /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
     static var debugAngularBudget = false
+    /// 空气阻力不得增大角动量（决策112）。
+    public static var dragAngularClamp = true
     public static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
     public static var membraneFullQualityCount: Int = 24
@@ -978,6 +1016,7 @@ public final class PhysicsWorld {
         o.maxAreaCorrection = PhysicsWorld.maxAreaCorrectionPerSubstep
         // 膜张力弯曲约束（决策79）：产品路径按物理量级开启；参考试验与资产管线保持v1.3口径（默认0）
         o.membraneBendingScale = PhysicsWorld.membraneBendingScale
+        o.dragAngularClamp = PhysicsWorld.dragAngularClamp
         o.maxBendingCorrection = PhysicsWorld.maxBendingCorrection
         // 膜求解的扫掠次数随气球数降级（架构7.2的L梯度）：局部刚度靠多轮扫掠收敛，代价与轮数成正比
         // （20只时4轮4.85 ms、2轮约3.2 ms、1轮约2.3 ms，实测见data/perf/）。
@@ -1152,6 +1191,7 @@ public final class PhysicsWorld {
         }
         let count = n
         let matrix = deepPairMatrix
+        contactSolver.capsuleRadius = PhysicsWorld.diagnosticsCapsuleRadius
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
             excluded: { i, j in matrix[i * count + j] },
@@ -1304,9 +1344,21 @@ public final class PhysicsWorld {
         for b in balloons { b.body.projectKnot(dt: dt) }
         for node in sharedNodes { node.project(balloons: byID, dt: dt) }
 
+        // 6.5 附着之后再夹一次逐边拉伸：`projectInternalConstraints`末尾那道兜底在附着之前，
+        // 抓取与按压会把边重新拉开，实测5 N单点按压下notes最大边λ到11.06、treble到16.50（λ_max只有4.5），
+        // 被拉长的那段轮廓直接扫过对面的轮廓造成自交，且穿过之后接触的内外判定翻转，再也回不来（决策113）。
+        if opts.maxEdgeStretch.isFinite {
+            for b in balloons { b.body.clampEdgeStretch(opts.maxEdgeStretch) }
+        }
+
         // 7. 速度回算与阻尼
         noteAngular("附着")
-        for b in balloons { b.body.endSubstep(dt: dt, options: opts) }
+        for b in balloons {
+            // 速度上限逐只给：气量低的气球收紧，避免松弛的球皮被墙顶得边缘乱跳（需求方2026-09-16）
+            var o = opts
+            o.maxVertexSpeed = vertexSpeedLimit(for: b)
+            b.body.endSubstep(dt: dt, options: o)
+        }
         clampSurfaceForceSpeed()
 
         // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
