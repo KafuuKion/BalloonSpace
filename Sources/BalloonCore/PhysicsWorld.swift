@@ -101,6 +101,8 @@ public final class PhysicsWorld {
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
     static var diagnosticsCapsuleRadius: Double = 0.003
+    /// 拥挤判据的安全余量（决策117）：空闲面积要能装下最大的那只气球的这个倍数。
+    public static var crowdingSafetyFactor = 2.0
     private var contactSolver = ContactSolver()
     private var lastStepDuration = 0.0
     /// 按住持续充放气的状态（需求方2026-09-16）。
@@ -431,6 +433,37 @@ public final class PhysicsWorld {
     }
 
     /// 退避期间的速度上限。
+    /// 让因遮盖而退避的气球沿最短方向滑出致盖窗口，直到遮盖比例降到返回阈值以下。
+    /// 速度取退避限速的一半，观感是「被窗口挤到一边」而不是瞬移；被拖动中的气球不干预。
+    private func driftOutOfCover(_ b: BalloonInstance, windowID: Int?, dt: Double) {
+        guard dt > 0, grab?.balloonID != b.id, drag?.id != b.id else { return }
+        guard let wid = windowID, let w = lastObstacles.windows.first(where: { $0.id == wid }) else { return }
+        let box = b.body.boundingBox
+        let c = Vector2(x: box.minX + box.width * 0.5, y: box.minY + box.height * 0.5)
+        // 四个方向的脱离距离，取最短；目标是让包围盒整体离开窗口矩形
+        let left = c.x - (w.frame.minX - box.width * 0.5)
+        let right = (w.frame.maxX + box.width * 0.5) - c.x
+        let down = c.y - (w.frame.minY - box.height * 0.5)
+        let up = (w.frame.maxY + box.height * 0.5) - c.y
+        var dir = Vector2.zero
+        var best = Double.infinity
+        for (d, v) in [(left, Vector2(x: -1, y: 0)), (right, Vector2(x: 1, y: 0)),
+                       (down, Vector2(x: 0, y: -1)), (up, Vector2(x: 0, y: 1))] where d > 0 && d < best {
+            best = d
+            dir = v
+        }
+        guard best.isFinite, best > 0 else { return }
+        // 别滑出可用区域：出了显示器范围就换成反方向
+        if let bounds = lastObstacles.allowedBounds {
+            let target = c + dir * best
+            if target.x < bounds.minX || target.x > bounds.maxX || target.y < bounds.minY || target.y > bounds.maxY {
+                dir = dir * -1
+            }
+        }
+        let speed = Swift.max(settings.retreatMaxSpeed, 1e-3) * 0.5
+        b.body.translate(by: dir * (speed * dt))
+    }
+
     private func limitRetreatSpeed(_ b: BalloonInstance) {
         let vMax = Swift.max(settings.retreatMaxSpeed, 1e-3)
         for i in 0..<b.body.vertexCount {
@@ -990,6 +1023,11 @@ public final class PhysicsWorld {
     public static var throatTargetSmoothing = 0.20
     /// 喉道目标面积重解的压差死区（决策114）。
     public static var throatPressureDeadband = 0.03
+    /// 喉道目标λ按腔的充气程度封顶（决策118）。
+    public static var throatFollowsChamberInflation = true
+    /// 振动阻尼（决策118）。
+    public static var vibrationDamping = 0.40
+    public static var vibrationDampingTau = 0.08
     public static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
     public static var membraneFullQualityCount: Int = 24
@@ -1018,6 +1056,9 @@ public final class PhysicsWorld {
         o.dragAngularClamp = PhysicsWorld.dragAngularClamp
         o.throatTargetSmoothing = PhysicsWorld.throatTargetSmoothing
         o.throatPressureDeadband = PhysicsWorld.throatPressureDeadband
+        o.throatFollowsChamberInflation = PhysicsWorld.throatFollowsChamberInflation
+        o.vibrationDamping = PhysicsWorld.vibrationDamping
+        o.vibrationDampingTau = PhysicsWorld.vibrationDampingTau
         o.maxBendingCorrection = PhysicsWorld.maxBendingCorrection
         // 膜求解的扫掠次数随气球数降级（架构7.2的L梯度）：局部刚度靠多轮扫掠收敛，代价与轮数成正比
         // （20只时4轮4.85 ms、2轮约3.2 ms、1轮约2.3 ms，实测见data/perf/）。
@@ -1392,13 +1433,19 @@ public final class PhysicsWorld {
             if x1 > x0 && y1 > y0 { covered += (x1 - x0) * (y1 - y0) }
         }
         let free = Swift.max(regionArea - Swift.min(covered, regionArea), 0)
-        // 分母要包含「想待在窗口层的气球」，也就是当前在普通层的，加上已经因为拥挤退走的。
-        // 只数普通层的话，它们一退走分母就归零、判据立刻解除，下一帧又被退避，层级每帧来回跳（本机实测）。
-        var needed = 0.0
+        // 需求方的口径是「如果窗口面积不足以安全容纳**任何**气球，则让它们退避」——「任何一只」，
+        // 不是「全部一起铺满」。原来按所有气球标准面积之和判定，几只球配一个大窗口就会让全体退避，
+        // 而且分母里的已退避者一直计入，判据再也解除不了，气球永久回不到窗口层
+        // （需求方2026-09-16「退避后倾向于不回归窗口层」）。改为按最大的那只算，留一倍余量。
+        // 仍然把已退避者算进候选集合：只看普通层的话它们一退走判据立刻解除、下一帧又退避，层级每帧来回跳（本机实测）。
+        var largest = 0.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil
             && (b.layer == .normal || (b.retreat.isRetreated && b.retreat.isCrowded)) {
-            for r in b.body.regions where !r.isThroat { needed += r.standardArea }
+            var own = 0.0
+            for r in b.body.regions where !r.isThroat { own += r.standardArea }
+            largest = Swift.max(largest, own)
         }
+        let needed = largest * PhysicsWorld.crowdingSafetyFactor
         if needed <= 0 { return 0 }
         if free <= 1e-9 { return .infinity }
         return needed / free
@@ -1418,10 +1465,15 @@ public final class PhysicsWorld {
                     limitRetreatSpeed(b)
                 }
             } else if b.retreat.isRetreated {
+                // 退避只换层级、不挪位置：气球留在窗口下面，三条返回判据（致压窗口离开安全区、遮盖比例降下来、
+                // 拥挤解除）没有一条会自己成立，于是永久回不来（需求方2026-09-16「退避后倾向于不回归窗口层」）。
+                // 退避层不与窗口碰撞，没有任何力推得动它，必须显式给一个脱离方向。三条路径都要。
+                driftOutOfCover(b, windowID: windowCoverage(of: b).windowID, dt: frameDt)
                 if b.retreat.isCrowded {
                     if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
                 } else if b.retreat.isCovered {
-                    if b.retreat.observeCoverageRelease(coverage: windowCoverage(of: b).coverage,
+                    let cover = windowCoverage(of: b)
+                    if b.retreat.observeCoverageRelease(coverage: cover.coverage,
                                                         threshold: settings.retreatCoverageThreshold,
                                                         hysteresis: settings.retreatCoverageHysteresis) {
                         b.layer = .normal
@@ -1679,6 +1731,13 @@ public final class PhysicsWorld {
 
     /// 只读访问某只气球的软体（诊断与基准；渲染与UI应只用快照）。
     public func debugBody(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
+    /// 诊断：某球的退避成因（"挤压"/"遮盖"/"拥挤"/"无"）。
+    func debugRetreatReason(of id: BalloonID) -> String {
+        guard let b = instance(id), b.retreat.isRetreated else { return "无" }
+        if b.retreat.isCrowded { return "拥挤" }
+        if b.retreat.isCovered { return "遮盖" }
+        return "挤压"
+    }
     /// 诊断：本帧的接触候选数（用于判断抖动是不是接触引起的）。
     var debugCandidateCount: Int { frameCandidates.count }
 

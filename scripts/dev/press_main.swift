@@ -846,12 +846,13 @@ func windowCoverageDiagnostics(count: Int, coverage: Double) {
                              previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [win])
     print(String(format: "窗口覆盖%.0f%%（%.3f×%.3f m），气球%d只", coverage * 100, w, h, count))
-    print("帧\t普通层\t后方\t前方\t最大挤压量\t最大顶点速度\t最小面积比\t最大边λ\t最大单帧位移mm")
+    print("帧\t普通层\t后方\t前方\t最大挤压量\t最大顶点速度\t最小面积比\t最大边λ\t最大单帧位移mm\t退避成因")
     var previousCentroids: [BalloonID: Vector2] = [:]
     // 后120帧撤走窗口：看退避的气球能不能回到普通层
     let empty2 = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
     for f in 0..<540 {
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: f < 420 ? obstacles : empty2, commands: [])
+        let keep = CommandLine.arguments.contains("--keepwindow")
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: (keep || f < 420) ? obstacles : empty2, commands: [])
         var jump = 0.0
         for b in snap.balloons {
             let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
@@ -875,8 +876,14 @@ func windowCoverageDiagnostics(count: Int, coverage: Double) {
             if std > 0 { minArea = Swift.min(minArea, a / std) }
             maxSqueeze = Swift.max(maxSqueeze, world.retreatState(of: b.id)?.lastSqueeze ?? 0)
         }
-        print(String(format: "%d\t%d\t%d\t%d\t%.3f\t%.2f\t%.3f\t%.2f\t%.1f", f, normal, behind, front,
-                     maxSqueeze, maxSpeed, minArea.isFinite ? minArea : 0, maxLambda, jump * 1000))
+        var reasons: [String: Int] = [:]
+        for b in snap.balloons {
+            let r = world.debugRetreatReason(of: b.id)
+            if r != "无" { reasons[r, default: 0] += 1 }
+        }
+        let reasonText = reasons.isEmpty ? "无" : reasons.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined(separator: " ")
+        print(String(format: "%d\t%d\t%d\t%d\t%.3f\t%.2f\t%.3f\t%.2f\t%.1f\t%@", f, normal, behind, front,
+                     maxSqueeze, maxSpeed, minArea.isFinite ? minArea : 0, maxLambda, jump * 1000, reasonText))
         jump = 0
     }
 }
@@ -1120,6 +1127,10 @@ func parseCommonOptions() {
     }
     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
     if argv.contains("--nodragclamp") { PhysicsWorld.dragAngularClamp = false }
+    if argv.contains("--nothroatcap") { PhysicsWorld.throatFollowsChamberInflation = false }
+    if let k = argv.firstIndex(of: "--vibdamp"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.vibrationDamping = v
+    }
     if let k = argv.firstIndex(of: "--throatgrowth"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
         PhysicsWorld.throatTargetGrowthLimit = v
     }
@@ -1187,7 +1198,10 @@ func deflateTraceDiagnostics(shapeName: String, deflations: Int) {
 /// 拽耳朵（需求方2026-09-16：拖一只耳朵时整体被压扁，而非气体转移把另一只耳朵撑大）。
 /// 记录腔面积、目标面积A_eq、周长，以及两只耳尖相对质心的高度。
 func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
-    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    // --edge：用真实屏幕尺寸并一直拖向下边界，让外力持续累积（需求方2026-09-16的耳朵异常收缩截图）
+    let edge = CommandLine.arguments.contains("--edge")
+    let display = edge ? DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+                       : DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
@@ -1203,7 +1217,7 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
     var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
     while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
     let id = snap.balloons.last!.id
-    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.translate(id: id, by: (edge ? Vector2(x: 1.15, y: 0.9) : Vector2(x: 10, y: 10)) - world.body(of: id)!.centroid)
     world.setVelocity(of: id, .zero)
     for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
     let b = world.body(of: id)!
@@ -1250,7 +1264,7 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
     let lr0 = b.positions[left].distance(to: c0), rr0 = b.positions[right].distance(to: c0)
     let baseVec = b.positions[right] - b.positions[left]
     let baseAngle = atan2(baseVec.y, baseVec.x)
-    print("t_s\t左耳距比\t右耳距比\t腔面积比\tA_eq比\t周长比\t转角_deg")
+    print("t_s\t左耳距比\t右耳距比\t腔面积比\tA_eq比\t周长比\t转角_deg\t喉道目标λ/实际λ")
     // 抓住左耳尖往下拖
     var point = b.positions[left]
     var commands: [WorldCommand] = squeeze
@@ -1269,11 +1283,19 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
             // 转角：两耳尖连线相对初始的夹角
             let v0 = b.positions[right] - b.positions[left]
             let ang = atan2(v0.y, v0.x) - baseAngle
+            var th = ""
+            for ti in b.regions.indices where b.regions[ti].isThroat {
+                let r = b.regions[ti]
+                let aT = Swift.max(r.targetArea ?? r.deflatedArea, r.deflatedArea)
+                th += String(format: "\t%@:%.2f/%.2f", r.name,
+                             (aT / Swift.max(r.deflatedArea, 1e-12)).squareRoot(),
+                             (r.area / Swift.max(r.deflatedArea, 1e-12)).squareRoot())
+            }
             print(String(format: "%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.1f",
                          Double(f + 1) / 60.0,
                          b.positions[left].distance(to: c) / lr0, b.positions[right].distance(to: c) / rr0,
                          region.area / area0, aEq / aEq0, region.perimeter / peri0,
-                         ang * 180.0 / Double.pi))
+                         ang * 180.0 / Double.pi) + th)
         }
     }
     // 松手后：转动会不会自己停下来（需求方2026-09-16「持续自行滚动」）

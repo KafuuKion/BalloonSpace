@@ -50,6 +50,9 @@ final class LayerManager {
     /// Metal渲染管线（无可用设备时为nil，退回占位绘制）。
     private(set) var renderer = BalloonRenderer()
     /// 窗口作为光源与窗口边缘光照的开关（需求4.2.3.3，由设置注入）。
+    /// 全局光源（未开启窗口取色时的默认照明，需求方2026-09-16）：屏幕左上角。
+    var globalLightEnabled = true
+    var globalLightIntensity = 0.9
     var windowsAsLightSources = false
     var windowLighting = false
     private let windowSampler = WindowLightSampler()
@@ -170,6 +173,16 @@ final class LayerManager {
     }
 
     /// 帧边界：按快照把每只气球分派到「所在显示器 × 层级」的表面，交给Metal渲染管线。
+    /// 全局光源：屏幕左上角，半径取整屏对角线，使全屏衰减平缓（接近平行光）。
+    private func globalLight(displays: DisplayManager)
+        -> [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)] {
+        guard globalLightEnabled, let first = displays.displays.first else { return [] }
+        let f = first.frame
+        let diagonal = (f.width * f.width + f.height * f.height).squareRoot()
+        return [(position: Vector2(x: f.minX, y: f.maxY), radius: diagonal,
+                 intensity: globalLightIntensity, color: SIMD3<Float>(1.0, 0.98, 0.94))]
+    }
+
     func render(_ snapshot: WorldSnapshot, displays: DisplayManager) {
         guard let renderer else { return }
         let registered = renderer.registeredShapes
@@ -202,8 +215,10 @@ final class LayerManager {
                                                     height: rect.height * displays.pointsPerMeter)
                                          })
             renderer.extraLights = windowSampler.lights(for: windows, intensity: 0.8)
-        } else if !renderer.extraLights.isEmpty {
-            renderer.extraLights = []
+        } else {
+            // 未开启窗口取色时给一个全局光源（需求方2026-09-16）：置于屏幕左上角，半径取对角线，
+            // 这样整屏的衰减平缓、更接近平行光，气球朝左上的一侧受光。
+            renderer.extraLights = globalLight(displays: displays)
         }
         // 窗口光照：气球颜色透射到窗口边缘，只画在前方层（在窗口之上，且点击穿透）
         var glowsByKey: [String: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)]] = [:]

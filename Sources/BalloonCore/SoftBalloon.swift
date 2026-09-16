@@ -658,6 +658,46 @@ public final class SoftBalloon {
     }
 
     /// 绕质量中心的角动量（由子步内的隐含速度(x - x_prev)/dt算，用于逐阶段核对角动量收支）。
+    /// 振动阻尼用的慢分量（决策118），只存形变速度，不含刚体运动。
+    private var smoothedDeformation: [Vector2] = []
+
+    /// 只阻尼形变的高频分量：先扣掉刚体平移与转动，剩下的低通出慢分量、把高频残差按γ扣掉，再把刚体分量原样加回。
+    /// **刚体分量必须排除**：直接对总速度做同样的事，滤波的滞后会把空气阻力刚减掉的速度又加回去，
+    /// 抛掷后8 s还剩323 mm/s（本机实测，正常应衰减到0.7 mm/s）。
+    private func dampVibration(dt: Double, gamma: Double, tau: Double) {
+        var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
+        for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i]; p += velocities[i] * masses[i] }
+        guard mSum > 1e-12 else { return }
+        com *= 1.0 / mSum
+        let vc = p * (1.0 / mSum)
+        var l = 0.0, inertia = 0.0
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            let v = velocities[i] - vc
+            l += masses[i] * (r.x * v.y - r.y * v.x)
+            inertia += masses[i] * (r.x * r.x + r.y * r.y)
+        }
+        let omega = inertia > 1e-12 ? l / inertia : 0.0
+        if smoothedDeformation.count != vertexCount {
+            smoothedDeformation = [Vector2](repeating: .zero, count: vertexCount)
+            for i in 0..<vertexCount {
+                let r = positions[i] - com
+                smoothedDeformation[i] = velocities[i] - vc - Vector2(x: -omega * r.y, y: omega * r.x)
+            }
+            return
+        }
+        let k = 1.0 - Foundation.exp(-dt / tau)
+        let g = Swift.min(Swift.max(gamma, 0.0), 1.0)
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
+            var def = velocities[i] - rigid
+            smoothedDeformation[i] += (def - smoothedDeformation[i]) * k
+            def -= (def - smoothedDeformation[i]) * g
+            velocities[i] = rigid + def
+        }
+    }
+
     public func angularMomentum(dt: Double) -> Double {
         var mSum = 0.0, com = Vector2.zero
         for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i] }
@@ -780,6 +820,13 @@ public final class SoftBalloon {
         if options.velocityRetentionPerSecond < 1.0 {
             let k = pow(options.velocityRetentionPerSecond, dt)
             for i in 0..<vertexCount { velocities[i] *= k }
+        }
+        // 振动阻尼（决策118）：约束之间解不完的残差会激起一个不衰减的交换模态——
+        // bunny两只耳朵的喉道在守恒的腔面积里互相抢，反相振荡7帧一个周期、静置3 s也不停
+        // （实测充1次后仍有0.52 m/s）。整体阻尼压不掉它（那会连正常运动一起压），
+        // 这里只压「比τ快的那一部分」：低通出慢分量，把高频残差按γ扣掉，刚体运动与慢形变原样保留。
+        if options.vibrationDamping > 0, options.vibrationDampingTau > 0, dt > 0 {
+            dampVibration(dt: dt, gamma: options.vibrationDamping, tau: options.vibrationDampingTau)
         }
         if options.maxVertexSpeed.isFinite {
             let vMax = Swift.max(options.maxVertexSpeed, 1e-3)
@@ -1008,6 +1055,24 @@ public final class SoftBalloon {
 
     /// 腔面积零柔度硬约束，目标A_eq；喉道区只更新目标面积。
     func projectGasArea(dt: Double, env: GasEnvironment, options: SolverOptions) {
+        // 腔的充气程度（决策118）：喉道按压差定尺寸，而压差在膜的平台段几乎与气量无关——
+        // bunny只充到8%时腔压仍有4540 Pa，喉道据此认定自己该是λ=4.52，可腔里的面积只够λ≈2.9。
+        // 于是每个喉道都挂着一个永远满足不了的约束，两只耳朵在守恒的腔面积里来回抢，
+        // 形成7帧周期的反相振荡（实测bunny充1次后静置3 s仍有0.52 m/s）。这里用腔的充气程度给喉道封顶。
+        var chamberInflation = 1.0
+        if options.throatFollowsChamberInflation {
+            var aNow = 0.0, aDefl = 0.0, aStd = 0.0
+            for r in regions where !r.isThroat {
+                aNow += Swift.max(r.targetArea ?? r.area, r.deflatedArea)
+                aDefl += r.deflatedArea
+                aStd += r.standardArea
+            }
+            if aDefl > 1e-12 && aStd > aDefl {
+                let lamNow = (aNow / aDefl).squareRoot()
+                let lamStd = (aStd / aDefl).squareRoot()
+                chamberInflation = lamStd > 1.0 ? Swift.min(Swift.max((lamNow - 1.0) / (lamStd - 1.0), 0.0), 1.0) : 1.0
+            }
+        }
         for region in regions {
             let ids = region.vertexIDs
             let count = ids.count
@@ -1028,6 +1093,15 @@ public final class SoftBalloon {
                     region.targetPressureReference = solvePressure
                 }
                 var target = region.area(atPressure: solvePressure, law: law, tensionScale: options.tensionScale)
+                // 按腔的充气程度给喉道目标封顶（决策118）：腔瘪着时喉道也该瘪着
+                // 只管「被拉伸的附肢」（耳、脚、腔间细颈，锚λ在4上下），气嘴的锚λ只有1.15、走的是低分支，
+                // 一起封顶会把它压得更小、反而更不稳（heart的抖动就在气嘴，实测封顶后0.193升到0.447）。
+                if options.throatFollowsChamberInflation, region.deflatedArea > 1e-12,
+                   let anchor = region.branchLambda, anchor > 2.0 {
+                    // 只在腔明显瘪着时才封顶（充气程度0.6以上完全放开），免得影响高气量下的正常形态
+                    let cap = 1.0 + (anchor - 1.0) * Swift.min(chamberInflation / 0.6, 1.0)
+                    target = Swift.min(target, region.deflatedArea * cap * cap)
+                }
                 // 一阶低通（决策114）：喉道的λ(dp)在λ≈1.5到3.5之间近乎平坦，读瞬时压差时dλ/dp极大，
                 // 腔压1.2%的纹波会被放大成目标面积80%的摆动；与下面的速率限幅一起就成了bang-bang反馈，
                 // 形成5到6帧周期的极限环（耳朵一收一放：rabbit-cookie静置3 s后仍有1.1 m/s，本机实测）。
