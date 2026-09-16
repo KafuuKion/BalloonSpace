@@ -26,6 +26,11 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var isRetreated: Bool = false
     /// 最近一次计算的挤压量（诊断）。
     public private(set) var lastSqueeze: Double = 0
+    /// 因「可用面积装不下」而退避（需求方2026-09-16）：这种退避与具体某个窗口无关，
+    /// 因此返回条件不是「致压窗口离开安全区」而是「拥挤解除」。
+    public private(set) var isCrowded: Bool = false
+    /// 退避后的限速剩余时间，s。
+    public private(set) var speedLimitRemaining: Double = 0
 
     public init() {}
 
@@ -77,7 +82,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
 
     /// 退避中每帧观测。返回true表示应当返回普通层。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
-        if !isRetreated { return false }
+        if !isRetreated || isCrowded { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         var stillBlocked = false
         for w in windows where blockerIDs.contains(w.id) {
@@ -92,6 +97,31 @@ public struct RetreatStateMachine: Equatable, Sendable {
             return true
         }
         return false
+    }
+
+    /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
+    public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, speedLimitSeconds: Double) {
+        isRetreated = true
+        isCrowded = crowded
+        blockerIDs = blockers
+        compressionDuration = 0
+        compressionBlockerIDs.removeAll()
+        speedLimitRemaining = speedLimitSeconds
+    }
+
+    /// 退避后的限速倒计时。
+    public mutating func tickSpeedLimit(_ dt: Double) {
+        if speedLimitRemaining > 0 { speedLimitRemaining = Swift.max(0, speedLimitRemaining - dt) }
+    }
+
+    /// 拥挤退避的返回判定：拥挤解除才回去（需求方2026-09-16「在窗口面积回到合理状态前，不回到原层」）。
+    public mutating func observeCrowdRelease(stillCrowded: Bool) -> Bool {
+        guard isRetreated, isCrowded else { return false }
+        if stillCrowded { return false }
+        isRetreated = false
+        isCrowded = false
+        blockerIDs.removeAll()
+        return true
     }
 
     /// 外部强制复位（贴住解除、移除等）。

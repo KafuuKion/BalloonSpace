@@ -93,10 +93,15 @@ final class ColorPickerBridge: NSObject {
     static let shared = ColorPickerBridge()
     private var handler: ((NSColor) -> Void)?
 
-    func pick(_ handler: @escaping (NSColor) -> Void) {
+    /// `current`是打开时要回填的当前颜色（需求方2026-09-16：不传的话取色器停在上一次的颜色上，没法微调）。
+    func pick(current: NSColor?, _ handler: @escaping (NSColor) -> Void) {
         self.handler = handler
         let panel = NSColorPanel.shared
         panel.showsAlpha = true
+        // 先断开回调再回填，否则回填本身会立刻触发一次changed、把当前颜色又写回去（无害但多余）
+        panel.setTarget(nil)
+        panel.setAction(nil)
+        if let current { panel.color = current }
         panel.setTarget(self)
         panel.setAction(#selector(changed(_:)))
         panel.makeKeyAndOrderFront(nil)

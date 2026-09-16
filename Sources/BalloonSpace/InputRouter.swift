@@ -25,6 +25,8 @@ final class InputRouter {
         /// 球皮外力手势当前的方向与加力（中途改修饰键时更新）。
         var mode: SurfaceForceMode?
         var boosted: Bool = false
+        /// 按住持续充放气中（需求方2026-09-16：option系列改成按住持续，不再步进）。nil表示不在充放气。
+        var puffDeflate: Bool?
     }
 
     /// 发命令给世界。
@@ -97,12 +99,15 @@ final class InputRouter {
             }
             return
         }
-        // 左键：一律抓住，按下即生效；带修饰键时同时充放气一次（决策86）
+        // 左键：一律抓住，按下即生效；带修饰键时同时按住持续充放气（决策86，速率见需求方2026-09-16）
+        let puff = bindings.puffAction(modifiers: m)
+        let deflate = puff.map { $0 == .deflateOnce }
         gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
-                          startTime: Date.timeIntervalSinceReferenceDate, moved: false)
+                          startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                          puffDeflate: deflate)
         var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: world)]
-        if let puff = bindings.puffAction(modifiers: m) {
-            commands.append(.inflate(id: id, mode: puff, cursor: world))
+        if let deflate {
+            commands.append(.inflateHoldBegin(id: id, deflate: deflate, cursor: world))
         }
         send(commands)
     }
@@ -114,7 +119,11 @@ final class InputRouter {
         gesture = g
         switch g.kind {
         case .grab:
-            if !menuOpen { send([.grabMove(worldPoint: world)]) }
+            if !menuOpen {
+                send(g.puffDeflate != nil
+                     ? [.grabMove(worldPoint: world), .inflateHoldBegin(id: g.balloonID ?? -1, deflate: g.puffDeflate!, cursor: world)]
+                     : [.grabMove(worldPoint: world)])
+            }
         case .surfaceForce:
             send([.grabMove(worldPoint: world), .surfaceForceMove(worldPoint: world)])
         case .marquee:
@@ -129,7 +138,7 @@ final class InputRouter {
         switch g.kind {
         case .grab:
             if menuOpen { return }  // 右键：等菜单关闭
-            send([.grabEnd])
+            send(g.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
         case .surfaceForce:
             send([.surfaceForceEnd, .grabEnd])
         case .marquee:
@@ -147,6 +156,17 @@ final class InputRouter {
     /// 修饰键在手势进行中变化（需求方2026-09-15）：option改力度、shift改按压与拉扯，都即时生效且不重开手势
     /// （不重置斜坡与受力面）。只作用于已经在进行的球皮外力手势；普通抓取不会因为中途按下command变成按压。
     func flagsChanged(_ modifiers: NSEvent.ModifierFlags) {
+        // 按住持续充放气时，shift的按下与松开即时切换方向（需求方2026-09-16）
+        if var g = gesture, g.puffDeflate != nil {
+            let m = InteractionModifiers(nsFlags: modifiers)
+            let deflate = bindings.puffAction(modifiers: m).map { $0 == .deflateOnce } ?? g.puffDeflate!
+            if deflate != g.puffDeflate {
+                g.puffDeflate = deflate
+                gesture = g
+                send([.inflateHoldSet(deflate: deflate)])
+            }
+            return
+        }
         guard var g = gesture, g.kind == .surfaceForce else { return }
         let m = InteractionModifiers(nsFlags: modifiers)
         // 修饰键全松开时也保持当前动作，直到松开左键（需求方：松开左键才算结束）

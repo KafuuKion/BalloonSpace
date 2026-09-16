@@ -514,6 +514,124 @@ public final class SoftBalloon {
         return hi - lo
     }
 
+    /// 逐边长度的兜底上限（需求方2026-09-16）：任何一段球皮都不该被拉到不真实的长度。
+    /// 在全部约束之后再走两轮硬性回拉，按质量分摊、当作搬运（同步移动子步起点），因此不注入速度。
+    func clampEdgeStretch(_ limit: Double) {
+        guard limit.isFinite, limit > 1 else { return }
+        for _ in 0..<2 {
+            var moved = false
+            for i in 0..<vertexCount {
+                let j = nextVertex[i]
+                let l0 = restEdgeLengths[i]
+                guard l0 > 1e-12 else { continue }
+                let d = positions[j] - positions[i]
+                let len = d.length
+                let cap = l0 * limit
+                guard len > cap, len > 1e-12 else { continue }
+                let wi = 1.0 / masses[i], wj = 1.0 / masses[j]
+                let w = wi + wj
+                guard w > 1e-18 else { continue }
+                let n = d * (1.0 / len)
+                let excess = len - cap
+                let di = n * (excess * wi / w)
+                let dj = n * (-excess * wj / w)
+                positions[i] += di
+                previousPositions[i] += di
+                positions[j] += dj
+                previousPositions[j] += dj
+                moved = true
+            }
+            if !moved { break }
+        }
+    }
+
+    /// 是否已经进入不可恢复的状态（需求方2026-09-16的兜底判定）：
+    /// 任一腔面积非正（多边形翻转）、出现非有限坐标或速度、或总面积掉到目标的2%以下。
+    public var isUnrecoverable: Bool {
+        for p in positions where !p.x.isFinite || !p.y.isFinite { return true }
+        for v in velocities where !v.x.isFinite || !v.y.isFinite { return true }
+        var area = 0.0, target = 0.0
+        for r in regions where !r.isThroat {
+            if r.area <= 0 { return true }
+            area += r.area
+            target += Swift.max(r.targetArea ?? r.standardArea, 0)
+        }
+        if target > 1e-12 && area / target < 0.02 { return true }
+        // 质点跑到离质心过远的位置：靠约束已经拉不回来了（需求方2026-09-16）
+        let c = centroid
+        var radius = 0.0
+        for p in restPositions { radius = Swift.max(radius, p.distance(to: .zero)) }
+        if radius > 1e-9 {
+            let limit = radius * 8.0
+            for p in positions where p.distance(to: c) > limit { return true }
+        }
+        return false
+    }
+
+    /// 把形状复位成「参考形状按目标面积缩放」，保持当前质心，速度清零（需求方2026-09-16的兜底）。
+    /// 已经翻转的多边形靠约束是拉不回来的，只能整体重置。
+    public func resetShapeToGoal() {
+        guard vertexCount > 0 else { return }
+        var c = Vector2.zero
+        var restCenter = Vector2.zero
+        var finite = 0
+        for p in positions where p.x.isFinite && p.y.isFinite { c += p; finite += 1 }
+        c = finite > 0 ? c * (1.0 / Double(finite)) : Vector2.zero
+        for p in restPositions { restCenter += p }
+        restCenter *= 1.0 / Double(vertexCount)
+        var aGoal = 0.0, aRest = 0.0
+        for (ci, r) in regions.enumerated() {
+            aGoal += Swift.max(r.targetArea ?? r.standardArea, r.deflatedArea)
+            aRest += restAreas[ci]
+        }
+        let scale = aRest > 1e-12 ? Swift.max((aGoal / aRest).squareRoot(), 1e-3) : 1.0
+        for i in 0..<vertexCount {
+            let p = c + (restPositions[i] - restCenter) * scale
+            positions[i] = p
+            previousPositions[i] = p
+            velocities[i] = .zero
+        }
+        updateRegionGeometry()
+    }
+
+    /// 沿方向n的「当前宽度 / 目标宽度」。目标宽度与当前凹凸无关（只随气量变），
+    /// 因此这是一个不会被自身形变污染的形变口径（需求方2026-09-16）。
+    public func widthRatio(along n: Vector2) -> Double {
+        let goal = goalWidth(along: n)
+        guard goal > 1e-9 else { return 1 }
+        return projectedWidth(along: n) / goal
+    }
+
+    /// 形变濒危度，0为健康、1为已到异常寸前（需求方2026-09-16）。
+    ///
+    /// 取两项里更危险的一项：一是x、y两轴上「被压掉的宽度比例」相对`limit`的占比，
+    /// 二是各腔面积之和相对目标的亏空（掉到目标的一半就算满格）。
+    /// 外力与拖拽都按它做渐进阻力：直接硬限幅会让手感突变，渐进阻力只在濒危时才出现。
+    public func deformationRisk(limit: Double) -> Double {
+        guard limit > 0 else { return 0 }
+        var worst = 0.0
+        for n in [Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)] {
+            let ratio = widthRatio(along: n)
+            worst = Swift.max(worst, (1.0 - ratio) / limit)
+        }
+        var area = 0.0, target = 0.0
+        for r in regions where !r.isThroat {
+            area += Swift.max(r.area, 0)
+            target += Swift.max(r.targetArea ?? r.standardArea, 0)
+        }
+        if target > 1e-12 { worst = Swift.max(worst, (1.0 - area / target) / 0.5) }
+        return Swift.min(Swift.max(worst, 0), 1)
+    }
+
+    /// 濒危度对应的渐进阻力系数，1为不打折、0为完全挡住（需求方2026-09-16）。
+    /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
+    /// （早先从0就线性介入，按压标定点被削掉15%，5 N内陷由19.89 mm掉到17.83 mm）。
+    public func deformationBrake(limit: Double, onset: Double = 0.7) -> Double {
+        let risk = deformationRisk(limit: limit)
+        guard risk > onset, onset < 1 else { return 1 }
+        return Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
+    }
+
     /// 形状匹配目标（参考形状按√(ΣA_target/ΣA_rest)缩放）沿方向n的投影宽度，退避挤压量用。
     public func goalWidth(along n: Vector2) -> Double {
         var aGoal = 0.0
@@ -643,12 +761,14 @@ public final class SoftBalloon {
         }
     }
 
-    /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配。
+    /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配 → 逐边拉伸兜底。
     /// 膜跨度与弯曲（决策79）在`beginSubstep`末尾、接触之前投影，保持既有的优先级：面积 > 接触 > 膜。
     public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
         projectGasArea(dt: dt, env: env, options: options)
         projectEdges(dt: dt, options: options)
         if options.shapeMatchingBeta > 0 { projectShapeMatching(beta: options.shapeMatchingBeta, env: env, options: options) }
+        // 逐边拉伸兜底放在最后：约束系统在重载荷下解不完，个别边会被拉到不真实的长度（需求方2026-09-16）
+        clampEdgeStretch(options.maxEdgeStretch)
     }
 
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
@@ -658,6 +778,13 @@ public final class SoftBalloon {
         if options.velocityRetentionPerSecond < 1.0 {
             let k = pow(options.velocityRetentionPerSecond, dt)
             for i in 0..<vertexCount { velocities[i] *= k }
+        }
+        if options.maxVertexSpeed.isFinite {
+            let vMax = Swift.max(options.maxVertexSpeed, 1e-3)
+            for i in 0..<vertexCount {
+                let speed = velocities[i].length
+                if speed > vMax { velocities[i] *= vMax / speed }
+            }
         }
         updateRegionGeometry()
         updateVirialPressure(options: options)

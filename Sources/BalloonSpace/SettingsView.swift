@@ -65,7 +65,9 @@ struct SettingsView: View {
             PhysicsSettingsTab(model: model).tabItem { Label(L("物理配置"), systemImage: "atom") }
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
         }
-        .frame(width: 620, height: 560)
+        // 不写死尺寸：写死时页签栏与窗口内容区尺寸打架，栏位会错位（需求方2026-09-16）
+        .frame(minWidth: 620, minHeight: 520)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

@@ -56,6 +56,14 @@ public struct SolverOptions: Equatable, Sendable {
     public var tensionScale: Double = 1.0
     /// 速度每秒保留比例（Q29：0.4，即0.985^60）；1.0为不加阻尼（参考试验用）。
     public var velocityRetentionPerSecond: Double = 1.0
+    /// 逐边长度相对未拉伸长度的硬上限（需求方2026-09-16：避免局部被拉到不真实的长度）。
+    /// 默认无限大，参考试验因此逐位不变；世界按产品值注入。约束系统在重载荷下解不完，
+    /// 个别边会被拉到λ二三十（口径见决策95），观感是球皮被扯出一条线。
+    public var maxEdgeStretch: Double = .infinity
+    /// 顶点速度上限，m/s（需求方2026-09-16：避免瞬移）。默认无限大，参考试验因此逐位不变；世界按产品值注入。
+    /// 气球本身是轻的、受阻力限制的，正常运动远低于这个量级（挤压回弹的峰值只有0.58 m/s）；
+    /// 会冲到十几二十米每秒的只有「窗口突然压上来」这类瞬态，观感就是瞬移。
+    public var maxVertexSpeed: Double = .infinity
     /// 腔面积约束开关（默认开；资产管线的未充气松弛只用膜边与弯曲平滑时关闭）。
     public var areaConstraintEnabled: Bool = true
     /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，

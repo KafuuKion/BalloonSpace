@@ -93,7 +93,11 @@ struct ColorSettingsTab: View {
     }
 
     private func pickColor(for id: UUID) {
-        ColorPickerBridge.shared.pick { color in
+        let now = model.settings.colors.first { $0.id == id }
+        let current = now.map {
+            NSColor(srgbRed: $0.red, green: $0.green, blue: $0.blue, alpha: $0.alpha)
+        }
+        ColorPickerBridge.shared.pick(current: current) { color in
             guard let index = model.settings.colors.firstIndex(where: { $0.id == id }),
                   let rgb = color.usingColorSpace(.sRGB) else { return }
             model.settings.colors[index].red = Double(rgb.redComponent)
@@ -190,6 +194,10 @@ struct BalloonSettingsTab: View {
             }
             Section(L("退避与柔软程度")) {
                 SliderWithField(title: L("最大挤压量"), value: $model.settings.maxSqueeze, range: 0...100)
+                SliderWithField(title: L("退避遮盖阈值"), value: $model.settings.retreatCoverage, range: 5...100, suffix: "%")
+                Text(L("窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Toggle(L("允许向窗口后方退避"), isOn: $model.settings.retreatBehindEnabled)
                 SliderWithField(title: L("窗口后方退避概率"), value: $model.settings.retreatBehindProbability, range: 0...100,
                                 suffix: "%", enabled: model.settings.retreatBehindEnabled)

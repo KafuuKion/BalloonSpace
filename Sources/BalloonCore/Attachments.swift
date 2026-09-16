@@ -95,9 +95,12 @@ public struct PointAttachment: Equatable, Sendable {
     /// 把气球视为质量M、转动惯量I的刚体，在锚点施加冲量使锚点位移等于误差，得到整体平移加绕质心转动
     /// （算法设计5.8「刚体框架」）。局部形变由随后的形状匹配与惯性产生，而不是把附着处的几个顶点撕出去；
     /// 单点约束不锁定转动（Q23）。
-    public func project(balloon: SoftBalloon, dt: Double) {
+    /// `brake`为1时精确跟随，小于1时按比例保留误差（需求方2026-09-16的「静默渐进阻碍」）：
+    /// 把气球拖向屏幕边缘这类退无可退的地方时，继续精确跟随只会把它压塌；这里让被拖的点逐渐跟不上，
+    /// 但**不解除拖拽**，光标位置也不动，用户之后往正常范围移动时立刻恢复精确跟随。
+    public func project(balloon: SoftBalloon, dt: Double, brake: Double = 1.0) {
         let p = anchor.position(in: balloon)
-        var e = target - p
+        var e = (target - p) * Swift.min(Swift.max(brake, 0), 1)
         let len = e.length
         if len < 1e-12 { return }
         let maxStep = maxFollowSpeed * dt

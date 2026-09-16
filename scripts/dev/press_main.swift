@@ -821,6 +821,171 @@ func loadAllAssets() -> [BalloonMeshAsset] {
     return out
 }
 
+/// 窗口占满屏幕时的退避复现（需求方2026-09-16）：给定覆盖比例的窗口压在显示器上，
+/// 报告每只气球的层级、挤压量、速度与形态，看退避是否触发、有没有瞬移与异常形态。
+func windowCoverageDiagnostics(count: Int, coverage: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var settings = PhysicsSettings()
+    settings.maxBalloonCount = 200
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260916))
+    // 先在没有窗口时出生并稳定
+    let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = []
+    let assets = loadAllAssets()
+    spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    for _ in 0..<count { spawn.append(.addBalloon(shape: .round, color: .ice, count: 1)) }
+    _ = world.step(realElapsed: 0, obstacles: empty, commands: spawn)
+    while world.balloonCount < count { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+    // 再压上窗口
+    let side = coverage.squareRoot()
+    let w = display.frame.width * side, h = display.frame.height * side
+    let win = WindowObstacle(id: 900, frame: BoardRect(x: display.frame.minX + (display.frame.width - w) / 2,
+                                                       y: display.frame.minY + (display.frame.height - h) / 2,
+                                                       width: w, height: h),
+                             previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [win])
+    print(String(format: "窗口覆盖%.0f%%（%.3f×%.3f m），气球%d只", coverage * 100, w, h, count))
+    print("帧\t普通层\t后方\t前方\t最大挤压量\t最大顶点速度\t最小面积比\t最大边λ\t最大单帧位移mm")
+    var previousCentroids: [BalloonID: Vector2] = [:]
+    for f in 0..<420 {
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        var jump = 0.0
+        for b in snap.balloons {
+            let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+            if let prev = previousCentroids[b.id] { jump = Swift.max(jump, prev.distance(to: c)) }
+            previousCentroids[b.id] = c
+        }
+        guard f % 30 == 0 || f == 419 else { continue }
+        var normal = 0, behind = 0, front = 0
+        var maxSqueeze = 0.0, maxSpeed = 0.0, minArea = Double.infinity, maxLambda = 0.0
+        for b in snap.balloons {
+            switch b.layer {
+            case .normal: normal += 1
+            case .behind: behind += 1
+            case .front: front += 1
+            }
+            guard let body = world.debugBody(of: b.id) else { continue }
+            maxSpeed = Swift.max(maxSpeed, body.maxSpeed())
+            maxLambda = Swift.max(maxLambda, body.edgeLambdas().max() ?? 0)
+            var a = 0.0, std = 0.0
+            for r in body.regions { a += r.area; std += r.standardArea }
+            if std > 0 { minArea = Swift.min(minArea, a / std) }
+            maxSqueeze = Swift.max(maxSqueeze, world.retreatState(of: b.id)?.lastSqueeze ?? 0)
+        }
+        print(String(format: "%d\t%d\t%d\t%d\t%.3f\t%.2f\t%.3f\t%.2f\t%.1f", f, normal, behind, front,
+                     maxSqueeze, maxSpeed, minArea.isFinite ? minArea : 0, maxLambda, jump * 1000))
+        jump = 0
+    }
+}
+
+/// 按压中拖动的健康度（需求方2026-09-16：command+左键拖动时气球塌缩+发散，少量充气时接近100%复现）。
+/// 报告面积比、最大边λ、最大顶点速度随时间的走向。
+func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seconds: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    s.surfaceForceNewtons = newtons
+    if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                          commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    // 放气到「少量充气」
+    for _ in 0..<deflations {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                       commands: [.inflate(id: id, mode: .deflateOnce, cursor: nil)])
+        for _ in 0..<45 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    }
+    for _ in 0..<120 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let fill0 = snap.balloons[0].fillRatio
+    let body = world.body(of: id)!
+    let c0 = body.centroid
+    var best = -Double.infinity
+    for i in 0..<body.vertexCount { best = Swift.max(best, (body.positions[i] - c0).x) }
+    var point = c0 + Vector2(x: best - 0.005, y: 0)
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                    .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+    for _ in 0..<45 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands); commands = [] }
+    print(String(format: "力度%.1f N，放气%d次（气量%.0f%%），光标%.0f mm用%.1f s",
+                 newtons, deflations, Double(fill0) * 100, travel * 1000, seconds))
+    print("帧\t面积比\t最大边λ\t最大顶点速度\t质心跟随mm\t包围盒mm")
+    let frames = Swift.max(Int(seconds * 60), 1)
+    let stepY = travel / Double(frames)
+    let start = world.body(of: id)!.centroid
+    for f in 0..<frames {
+        point = point + Vector2(x: 0, y: stepY)
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                       commands: [.grabMove(worldPoint: point), .surfaceForceMove(worldPoint: point)])
+        guard (f + 1) % Swift.max(frames / 8, 1) == 0 else { continue }
+        let b = world.body(of: id)!
+        var a = 0.0, std = 0.0
+        for r in b.regions { a += r.area; std += r.standardArea }
+        let bb = b.boundingBox
+        print(String(format: "%d\t%.3f\t%.2f\t%.2f\t%.1f\t%.0f", f + 1, std > 0 ? a / std : 0,
+                     b.edgeLambdas().max() ?? 0, b.maxSpeed(), (b.centroid - start).y * 1000,
+                     Swift.max(bb.width, bb.height) * 1000))
+    }
+}
+
+/// 把气球拖向屏幕硬边缘（需求方2026-09-16）：看它是被压塌还是渐进受阻。
+func dragEdgeDiagnostics(overshoot: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                          commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 1.15, y: 0.75) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    var point = world.body(of: id)!.centroid
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
+    if CommandLine.arguments.contains("--press") {
+        commands.append(.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: true))
+    }
+    // 往左边界外拖，越过边界overshoot米；`--corner`时拖向左下角（两面墙夹住）
+    let corner = CommandLine.arguments.contains("--corner")
+    let targetX = display.frame.minX - overshoot
+    let targetY = corner ? display.frame.minY - overshoot : point.y
+    var frames = CommandLine.arguments.contains("--fast") ? 45 : 180
+    if let k = CommandLine.arguments.firstIndex(of: "--frames"), k + 1 < CommandLine.arguments.count,
+       let v = Int(CommandLine.arguments[k + 1]) { frames = v }
+    let step = (targetX - point.x) / Double(frames)
+    let stepY = (targetY - point.y) / Double(frames)
+    print(String(format: "拖向左边界外%.0f mm，共%d帧", overshoot * 1000, frames))
+    print("帧\t光标x_mm\t质心x_mm\t锚点误差mm\t面积比\t最小宽度比\t最大边λ\t阻力系数")
+    for f in 0..<(frames + 120) {
+        if f < frames { point = Vector2(x: point.x + step, y: point.y + stepY) }
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                       commands: f == 0 ? commands
+                           : (CommandLine.arguments.contains("--press")
+                              ? [.grabMove(worldPoint: point), .surfaceForceMove(worldPoint: point)]
+                              : [.grabMove(worldPoint: point)]))
+        commands = []
+        guard f % 30 == 0 || f == frames + 119 else { continue }
+        let b = world.body(of: id)!
+        var a = 0.0, t = 0.0
+        for r in b.regions where !r.isThroat { a += r.area; t += r.targetArea ?? r.standardArea }
+        let wx = b.widthRatio(along: Vector2(x: 1, y: 0)), wy = b.widthRatio(along: Vector2(x: 0, y: 1))
+        let g = world.grabDiagnostics()
+        let err = g.map { ($0.anchor - $0.target).length } ?? 0
+        print(String(format: "%d\t%.0f\t%.0f\t%.1f\t%.3f\t%.3f\t%.2f\t%.3f", f, point.x * 1000,
+                     b.centroid.x * 1000, err * 1000, t > 0 ? a / t : 0, Swift.min(wx, wy),
+                     b.edgeLambdas().max() ?? 0, b.deformationBrake(limit: 0.45)))
+    }
+}
+
 /// 公共参数解析。必须在任何模式分发之前调用：原先它排在各模式的`return`之后，
 /// 于是`--slip`等模式全部跑在默认设置上，参数扫描互相无差别（本机曾据此得出错误结论）。
 func parseCommonOptions() {
@@ -857,6 +1022,27 @@ func parseCommonOptions() {
 
 func runPressHarness() {
     parseCommonOptions()
+    if CommandLine.arguments.contains("--dragedge") {
+        let argv = CommandLine.arguments
+        let o = argv.firstIndex(of: "--dragedge").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 0.3
+        if argv.contains("--nobrake") { PhysicsWorld.dragBrakeEnabled = false }
+        dragEdgeDiagnostics(overshoot: o)
+        return
+    }
+    if CommandLine.arguments.contains("--pressdrag") {
+        let argv = CommandLine.arguments
+        let f = argv.firstIndex(of: "--pressdrag").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 5
+        let d = argv.firstIndex(of: "--deflate").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 0
+        pressDragDiagnostics(newtons: f, deflations: d, travel: 0.4, seconds: 1.5)
+        return
+    }
+    if CommandLine.arguments.contains("--coverage") {
+        let argv = CommandLine.arguments
+        let cov = argv.firstIndex(of: "--coverage").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 1.0
+        let n = argv.firstIndex(of: "--count").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 6
+        windowCoverageDiagnostics(count: n, coverage: cov)
+        return
+    }
     if CommandLine.arguments.contains("--densepack") {
         _ = 0
         let argv = CommandLine.arguments

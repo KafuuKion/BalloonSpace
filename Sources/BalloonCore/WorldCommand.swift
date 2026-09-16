@@ -85,6 +85,12 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
     case setGas(id: BalloonID, species: GasSpecies)
     case setNextGas(species: GasSpecies)
+    /// 按住持续充放气（需求方2026-09-16，IF-3）：按下时开始、松开时结束，速率为每0.5 s一次「单次充气量」。
+    /// 与`inflate(mode:.once)`的区别是它是连续的：每帧按实际时长加量，不再是一步一跳。
+    case inflateHoldBegin(id: BalloonID, deflate: Bool, cursor: Vector2?)
+    /// 按住期间切换充放气方向（shift的按下与松开）。
+    case inflateHoldSet(deflate: Bool)
+    case inflateHoldEnd
     case autoInflate(id: BalloonID, on: Bool)
     case openNozzle(id: BalloonID)
     case tieNozzle(id: BalloonID)

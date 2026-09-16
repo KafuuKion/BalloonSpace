@@ -97,9 +97,12 @@ public struct PointAttachment: Equatable, Sendable {
     /// 把气球视为质量M、转动惯量I的刚体，在锚点施加冲量使锚点位移等于误差，得到整体平移加绕质心转动
     /// （算法设计5.8「刚体框架」）。局部形变由随后的形状匹配与惯性产生，而不是把附着处的几个顶点撕出去；
     /// 单点约束不锁定转动（Q23）。
-    public func project(balloon: SoftBalloon, dt: Double) {
+    /// `brake`为1时精确跟随，小于1时按比例保留误差（需求方2026-09-16的「静默渐进阻碍」）：
+    /// 把气球拖向屏幕边缘这类退无可退的地方时，继续精确跟随只会把它压塌；这里让被拖的点逐渐跟不上，
+    /// 但**不解除拖拽**，光标位置也不动，用户之后往正常范围移动时立刻恢复精确跟随。
+    public func project(balloon: SoftBalloon, dt: Double, brake: Double = 1.0) {
         let p = anchor.position(in: balloon)
-        var e = target - p
+        var e = (target - p) * Swift.min(Swift.max(brake, 0), 1)
         let len = e.length
         if len < 1e-12 { return }
         let maxStep = maxFollowSpeed * dt
@@ -1120,6 +1123,14 @@ public struct SolverOptions: Equatable, Sendable {
     public var tensionScale: Double = 1.0
     /// 速度每秒保留比例（Q29：0.4，即0.985^60）；1.0为不加阻尼（参考试验用）。
     public var velocityRetentionPerSecond: Double = 1.0
+    /// 逐边长度相对未拉伸长度的硬上限（需求方2026-09-16：避免局部被拉到不真实的长度）。
+    /// 默认无限大，参考试验因此逐位不变；世界按产品值注入。约束系统在重载荷下解不完，
+    /// 个别边会被拉到λ二三十（口径见决策95），观感是球皮被扯出一条线。
+    public var maxEdgeStretch: Double = .infinity
+    /// 顶点速度上限，m/s（需求方2026-09-16：避免瞬移）。默认无限大，参考试验因此逐位不变；世界按产品值注入。
+    /// 气球本身是轻的、受阻力限制的，正常运动远低于这个量级（挤压回弹的峰值只有0.58 m/s）；
+    /// 会冲到十几二十米每秒的只有「窗口突然压上来」这类瞬态，观感就是瞬移。
+    public var maxVertexSpeed: Double = .infinity
     /// 腔面积约束开关（默认开；资产管线的未充气松弛只用膜边与弯曲平滑时关闭）。
     public var areaConstraintEnabled: Bool = true
     /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，
@@ -3250,6 +3261,14 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 向窗口前方退避：开关与概率[0,100]。两者都启用时前方 = 100 - 后方（C3）。
     public var retreatFrontEnabled: Bool = true
     public var retreatFrontProbability: Double = 10
+    /// 退避的窗口遮盖阈值[0,1]（需求方2026-09-16）：窗口盖住一只气球包围盒的这个比例时，它就退避。
+    /// 0.5表示被盖住一半即退避（需求方2026-09-16：先前写的0.75口径有误，按0.5）。
+    /// 另有一条无条件规则：该层可用面积（允许区域减去窗口覆盖）装不下这一层的气球时，全部退避
+    /// （「窗口面积不足以安全容纳任何气球」）。挤压量`maxSqueezeSlider`那条触发仍然保留，三者取先满足的。
+    public var retreatCoverageThreshold: Double = 0.5
+    /// 退避瞬间与随后0.3 s内的顶点速度上限，m/s（需求方2026-09-16）：
+    /// 不限时窗口突然压上来会把气球弹出去，观感是瞬移（本机实测顶点速度到30.85 m/s）。
+    public var retreatMaxSpeed: Double = 0.9
 
     // MARK: 数量与边界
     /// 最大气球数量，1到200。
@@ -3403,6 +3422,8 @@ public final class PhysicsWorld {
     public static let throatTargetGrowthLimit = 1.05
     /// 每tick最多出生的气球数：「新增N只」分多个tick出现，让接触约束有时间推开重叠。
     public static let maxSpawnsPerTick = 2
+    /// 外力给足所需的最低气量（相对标准状态）。低于它按比例淡出，见`applySurfaceForce`。
+    public static let surfaceForceFullFill = 0.35
     /// 深度重叠判定：两球质心距离小于等效半径之和的该比例时，改用整体（刚体）分离，不做顶点对胶囊接触。
     public static let deepOverlapRatio = 0.85
     /// 深度重叠整体分离的单子步最大位移（每对），m，与每只气球每子步的总位移上限。
@@ -3453,6 +3474,11 @@ public final class PhysicsWorld {
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     private var contactSolver = ContactSolver()
     private var lastStepDuration = 0.0
+    /// 按住持续充放气的状态（需求方2026-09-16）。
+    private var inflateHold: (id: BalloonID, deflate: Bool, cursor: Vector2?)?
+    /// 「一次单次充气量」对应的按住时长，s。
+    public static let inflateHoldPeriod = 0.5
+
     /// 待出生队列（形状、颜色、可选的恢复状态）。
     private var spawnQueue: [(BalloonShape, BalloonColor, RestoreState?)] = []
 
@@ -3492,6 +3518,29 @@ public final class PhysicsWorld {
         }
         let scale = settings.effectiveTimeScale
         let delta = max(realElapsed, 0) * scale
+        // 按住持续充放气（需求方2026-09-16）：按实际时长连续加减量，速率为每0.5 s一次「单次充气量」
+        if let hold = inflateHold, delta > 0, let b = instance(hold.id) {
+            let share = delta / PhysicsWorld.inflateHoldPeriod
+            let env = currentEnvironment
+            let cursorChamber = hold.cursor.flatMap { chamber(of: b.body, containing: $0) }
+            if hold.deflate {
+                b.gas.removePuff(volume: settings.singleDeflateVolume * share, placement: settings.deflatePlacement,
+                                 cursorChamber: cursorChamber, env: env, smoothing: 0)
+            } else {
+                if settings.autoTieOnInflate && !b.body.isTied {
+                    b.body.isTied = true
+                    b.autoUntieArmed = false
+                }
+                b.gas.addPuff(volume: settings.singleInflateVolume * share,
+                              species: nextGas.isLiquid ? .air : nextGas,
+                              placement: settings.inflatePlacement, cursorChamber: cursorChamber, env: env,
+                              smoothing: 0, allowOverInflation: settings.allowOverInflation)
+                if nextGas.isLiquid {
+                    addLiquid(b, volume: settings.singleInflateVolume * share,
+                              placement: settings.inflatePlacement, cursorChamber: cursorChamber)
+                }
+            }
+        }
         if !isPaused && delta > 0 {
             var n = Int((delta / PhysicsWorld.substepDuration).rounded(.up))
             n = max(1, min(n, PhysicsWorld.maxSubsteps))
@@ -3528,6 +3577,12 @@ public final class PhysicsWorld {
             }
         case let .setNextGas(species):
             nextGas = species
+        case let .inflateHoldBegin(id, deflate, cursor):
+            if instance(id) != nil { inflateHold = (id, deflate, cursor) }
+        case let .inflateHoldSet(deflate):
+            if var h = inflateHold { h.deflate = deflate; inflateHold = h }
+        case .inflateHoldEnd:
+            inflateHold = nil
         case let .autoInflate(id, on):
             if let b = instance(id) {
                 b.gas.autoInflateEnabled = on
@@ -3639,6 +3694,7 @@ public final class PhysicsWorld {
 
     private func releaseAttachments(of id: BalloonID) {
         if grab?.balloonID == id { grab = nil }
+        if inflateHold?.id == id { inflateHold = nil }
         if surfaceForce?.balloonID == id {
             instance(id)?.body.extraVertexMass = []
             surfaceForce = nil
@@ -3648,6 +3704,71 @@ public final class PhysicsWorld {
         rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
         for node in sharedNodes { node.remove(id) }
         sharedNodes.removeAll { $0.members.count < 2 }
+    }
+
+    /// 退避后的限速时长，s。
+    static let retreatSpeedLimitSeconds = 0.35
+
+    /// 某个窗口盖住了这只气球的大半（需求方2026-09-16：窗口面积不足以安全容纳它时应当退避）。
+    /// 判据是包围盒与窗口的重叠面积占包围盒的比例超过`windowEngulfFraction`：这时它往哪个方向都出不去，
+    /// 继续按逐顶点接触解算只会把它撕开（本机复现：窗口覆盖70%时出现那一帧面积比变成-0.086、顶点速度49.85 m/s）。
+    /// 返回盖住它的那个窗口编号（没有则nil）。**必须把编号记成致压窗口**：
+    /// 帧初的接触表刚被清空，若记成空集，同一帧末的返回判定会认为「没有窗口挡着」而立刻回到普通层，
+    /// 层级每帧来回跳、退避等于没生效（本机实测覆盖85%时6只全部留在普通层）。
+    private func engulfingWindowID(_ b: BalloonInstance) -> Int? {
+        let box = b.body.boundingBox
+        let area = box.width * box.height
+        guard area > 1e-12 else { return nil }
+        let threshold = Swift.min(Swift.max(settings.retreatCoverageThreshold, 0.05), 1.0)
+        for w in lastObstacles.windows where w.layer == .normal {
+            let x0 = Swift.max(w.frame.minX, box.minX), x1 = Swift.min(w.frame.maxX, box.maxX)
+            let y0 = Swift.max(w.frame.minY, box.minY), y1 = Swift.min(w.frame.maxY, box.maxY)
+            guard x1 > x0, y1 > y0 else { continue }
+            if (x1 - x0) * (y1 - y0) / area >= threshold { return w.id }
+        }
+        return nil
+    }
+
+    /// 退避到哪一层：被拖动中的气球退到窗口前方（需求方2026-09-16：顶撞窗口时允许退避且不丢拖拽焦点），
+    /// 其余按前后方概率抽签。
+    private func retreatLayer(for b: BalloonInstance) -> BalloonLayer {
+        if grab?.balloonID == b.id || drag?.id == b.id { return .front }
+        return rng.nextUnitDouble() < settings.behindRetreatChance ? .behind : .front
+    }
+
+    /// 不可恢复状态的兜底：退到后方、复位形状、把气体按各腔标准量重新分布（需求方2026-09-16）。
+    /// 总气量保持不变，只是重新摊开：翻转的多边形靠约束拉不回来，气体分布也可能已经跑偏。
+    private func recoverCollapsedBalloon(_ b: BalloonInstance) {
+        let gas = b.gas
+        let total = gas.totalMoles
+        let species = gas.dominantSpecies.isLiquid ? GasSpecies.air : gas.dominantSpecies
+        let standard = gas.standardMolesPerChamber
+        let sum = standard.reduce(0.0, +)
+        if sum > 1e-18 && total.isFinite && total > 0 {
+            for ci in 0..<gas.mixtures.count {
+                gas.setMixture(GasMixture(species: species, moles: total * standard[ci] / sum), chamber: ci)
+            }
+        }
+        gas.syncRegions()
+        b.body.resetShapeToGoal()
+        b.body.rescaleToGas(env: currentEnvironment, options: currentOptions())
+        b.body.setUniformVelocity(.zero)
+        if pins[b.id] == nil {
+            b.retreat.forceRetreat(blockers: [], crowded: false,
+                                   speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            b.layer = .behind
+        }
+        NSLog("BalloonSpace: 气球%d进入不可恢复状态，已复位并退避到后方", b.id)
+    }
+
+    /// 退避期间的速度上限。
+    private func limitRetreatSpeed(_ b: BalloonInstance) {
+        let vMax = Swift.max(settings.retreatMaxSpeed, 1e-3)
+        for i in 0..<b.body.vertexCount {
+            let v = b.body.velocities[i]
+            let speed = v.length
+            if speed > vMax { b.body.setVertex(i, velocity: v * (vMax / speed)) }
+        }
     }
 
     /// 贴住后所在层级（Q36）：按退避概率设置抽签；两者都未启用时留在普通层。
@@ -3872,16 +3993,21 @@ public final class PhysicsWorld {
 
         let ramp = settings.surfaceForceRampSeconds > 0
             ? min(state.elapsed / settings.surfaceForceRampSeconds, 1.0) : 1.0
-        // 深度上限：受力点相对初始半径的位移超过上限时力衰减到零（最后20%线性淡出）
+        // 深度上限（需求方2026-09-16重做口径）：原来用「受力点到质心的初始距离」做参考，
+        // 而`surfaceForceMove`每次都会重建受力面并把参考半径清掉，于是参考值每帧都跟着已经压凹的形状走，
+        // 上限永远不触发：7.5 N压在几乎放空的气球上会把球皮压穿、多边形翻转，本机复现到λ 1671、顶点速度1880 m/s。
+        // 改用与形变无关的口径：沿受力方向的「当前宽度 / 目标宽度」，目标宽度只随气量变、与凹凸无关。
         var depthFade = 1.0
-        if let r0 = state.referenceRadius, r0 > 1e-6 {
-            let limit = max(settings.surfaceForceMaxDepthFraction, 0) * r0
-            let travelled = state.mode == .press ? (r0 - rNow) : (rNow - r0)
-            if limit > 0 {
-                let t = travelled / limit
-                depthFade = t <= 0.8 ? 1.0 : max(0.0, (1.0 - t) / 0.2)
-            }
+        let limit = max(settings.surfaceForceMaxDepthFraction, 0)
+        if limit > 0 {
+            let ratio = body.widthRatio(along: normal)
+            let travelled = state.mode == .press ? (1.0 - ratio) : (ratio - 1.0)
+            let t = travelled / limit
+            depthFade = t <= 0.8 ? 1.0 : max(0.0, (1.0 - t) / 0.2)
         }
+        // 兜底：整只气球已经濒临异常时把外力收掉，不论方向。上面那条只看受力方向，
+        // 顶到屏幕边缘或另一只气球时危险方向可能是别的轴。
+        depthFade *= body.deformationBrake(limit: max(settings.surfaceForceMaxDepthFraction, 0.05))
         // 速度调节器：受力面沿受力方向的平均速度接近上限时衰减外力，让自碰撞来得及挡住
         var speedFade = 1.0
         let vMax = max(settings.surfaceForceMaxSpeed, 1e-3)
@@ -3891,8 +4017,13 @@ public final class PhysicsWorld {
             let v = vAlong / wAll
             if v > 0.5 * vMax { speedFade = max(0.0, (vMax - v) / (0.5 * vMax)) }
         }
+        // 气量淡出（需求方2026-09-16）：气量很低时球皮松弛、内压几乎为零，整只气球撑不住物理量级的外力。
+        // 本机复现：放气18次（气量约5%）时7.5 N把球皮压穿并翻转，面积变负、λ到1671、顶点速度1880 m/s；
+        // 同样气量下2 N与4 N都稳定，纯拖动分毫不动。现实里瘪气球本来就是一按就折，不该吃满「按实的手劲」。
+        let fill = b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 1.0
+        let fillFade = min(max(fill / PhysicsWorld.surfaceForceFullFill, 0.0), 1.0)
         let total = settings.surfaceForceNewtons * (state.boosted ? settings.surfaceForceBoostMultiplier : 1.0)
-            * ramp * depthFade * speedFade
+            * ramp * depthFade * speedFade * fillFade
         guard total > 0, wAll > 0 else { return }
         var applied = [Vector2](repeating: .zero, count: n)
         let damping = max(settings.surfaceForceDamping, 0)
@@ -4173,6 +4304,13 @@ public final class PhysicsWorld {
     public static var membraneSolver: SolverOptions.MembraneSolver = .iterative
     /// 隐式解的最大跨度（决策97探索用），0为全部跨度。
     public static var implicitMaxStride: Int = 0
+    /// 拖拽的渐进阻力开关（诊断用，默认开）。
+    public static var dragBrakeEnabled = true
+    /// 产品路径的顶点速度上限，m/s（需求方2026-09-16：避免瞬移）。参考试验不走这条路径。
+    public static var maxVertexSpeed: Double = 6.0
+    /// 产品路径的逐边拉伸上限，相对未拉伸长度（需求方2026-09-16：避免局部被拉到不真实的长度）。
+    /// 取λ_max的1.5倍：健康运行时最大边λ在6.5以下，重载荷下会到二三十（决策95），这个值只挡后者。
+    public static var maxEdgeStretch: Double = BalloonCalibration.lambdaMax * 1.5
     /// 诊断开关：关掉阻力（只用于定位角动量来源）。
     static var diagnosticsDisableDrag = false
     /// 角动量逐阶段收支的诊断开关（决策91）。默认关闭。
@@ -4213,6 +4351,8 @@ public final class PhysicsWorld {
             : (count <= PhysicsWorld.membraneHalfQualityCount ? max(PhysicsWorld.membraneIterations / 2, 2)
                                                               : max(PhysicsWorld.membraneIterations / 4, 2))
         o.membraneIterations = iterations
+        o.maxVertexSpeed = PhysicsWorld.maxVertexSpeed
+        o.maxEdgeStretch = PhysicsWorld.maxEdgeStretch
         o.membraneSolver = PhysicsWorld.membraneSolver
         o.implicitMaxStride = PhysicsWorld.implicitMaxStride
         o.removeShapeMatchingSpin = true
@@ -4237,7 +4377,26 @@ public final class PhysicsWorld {
     private var firstSubstepOfFrame = false
     private var excludedVertexSets: [Set<Int>] = []
 
+    /// 拥挤与包裹的退避判定（需求方2026-09-16）。**必须在子步之前**：判定放在帧末时，
+    /// 窗口出现的那一帧气球已经在子步里被压坏了（本机复现：全屏窗口压上来的第一帧面积比掉到0.006、
+    /// 甚至多边形翻转成负面积，退避之后也回不来）。这里在任何接触解算之前就把它们挪走。
+    private func applyCrowdingRetreat() {
+        guard settings.retreatEnabled else { return }
+        let crowded = windowLayerCrowding() > 1.0
+        for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal {
+            // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
+            let engulfer = engulfingWindowID(b)
+            guard crowded || engulfer != nil else { continue }
+            b.retreat.forceRetreat(blockers: engulfer.map { Set([$0]) } ?? [],
+                                   crowded: crowded,
+                                   speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            b.layer = retreatLayer(for: b)
+            limitRetreatSpeed(b)
+        }
+    }
+
     private func beginFrame(frameDt: Double) {
+        applyCrowdingRetreat()
         // 刚体模式冻结/解冻
         let rigid = isRigid
         for b in balloons {
@@ -4480,7 +4639,13 @@ public final class PhysicsWorld {
         noteAngular("面积+边+形状")
 
         // 6. 附着：抓取、贴住、橡皮筋、打结、共享气嘴粒子
-        if let g = grab, let b = instance(g.balloonID) { g.project(balloon: b.body, dt: dt) }
+        if let g = grab, let b = instance(g.balloonID) {
+            // 濒临塌缩时给拖拽渐进阻力（需求方2026-09-16）：拖向屏幕边缘时继续精确跟随只会把气球压塌，
+            // 这里让被拖的点逐渐跟不上，拖拽状态与光标位置都不变，回到正常范围即刻恢复精确跟随。
+            let brake = PhysicsWorld.dragBrakeEnabled
+                ? b.body.deformationBrake(limit: max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
+            g.project(balloon: b.body, dt: dt, brake: brake)
+        }
         for (id, pin) in pins.sorted(by: { $0.key < $1.key }) {
             if let b = instance(id) { pin.project(balloon: b.body, dt: dt) }
         }
@@ -4521,22 +4686,62 @@ public final class PhysicsWorld {
         firstSubstepOfFrame = false
     }
 
+    /// 窗口层的拥挤度（需求方2026-09-16）：该层气球标准面积之和除以可用面积（允许区域减去窗口覆盖）。
+    /// 超过1即「可用面积装不下这一层的气球」，触发无条件退避。
+    /// 窗口覆盖按裁剪到区域后的矩形面积求和，重叠会被重复计，因此对并集是偏大的估计，判据偏保守（更早退避），
+    /// 这正是需要的方向。没有显示器时返回0。
+    private func windowLayerCrowding() -> Double {
+        guard let bounds = lastObstacles.allowedBounds else { return 0 }
+        let regionArea = bounds.width * bounds.height
+        guard regionArea > 1e-9 else { return 0 }
+        var covered = 0.0
+        for w in lastObstacles.windows where w.layer == .normal {
+            let x0 = Swift.max(w.frame.minX, bounds.minX), x1 = Swift.min(w.frame.maxX, bounds.maxX)
+            let y0 = Swift.max(w.frame.minY, bounds.minY), y1 = Swift.min(w.frame.maxY, bounds.maxY)
+            if x1 > x0 && y1 > y0 { covered += (x1 - x0) * (y1 - y0) }
+        }
+        let free = Swift.max(regionArea - Swift.min(covered, regionArea), 0)
+        // 分母要包含「想待在窗口层的气球」，也就是当前在普通层的，加上已经因为拥挤退走的。
+        // 只数普通层的话，它们一退走分母就归零、判据立刻解除，下一帧又被退避，层级每帧来回跳（本机实测）。
+        var needed = 0.0
+        for b in balloons where !b.isRemoving && pins[b.id] == nil
+            && (b.layer == .normal || (b.retreat.isRetreated && b.retreat.isCrowded)) {
+            for r in b.body.regions where !r.isThroat { needed += r.standardArea }
+        }
+        if needed <= 0 { return 0 }
+        if free <= 1e-9 { return .infinity }
+        return needed / free
+    }
+
     private func endFrame(frameDt: Double) {
         // 退避状态机与返回
+        let crowded = settings.retreatEnabled && windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil {
+            b.retreat.tickSpeedLimit(frameDt)
             if b.layer == .normal {
                 let threshold = settings.retreatEnabled ? settings.squeezeThreshold : Double.infinity
                 if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt, squeezeThreshold: threshold) {
-                    b.layer = rng.nextUnitDouble() < settings.behindRetreatChance ? .behind : .front
-                    // 退避瞬间衰减速度（Spike A口径0.55）
-                    for i in 0..<b.body.vertexCount { b.body.setVertex(i, velocity: b.body.velocities[i] * 0.55) }
+                    b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
+                                           speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                    b.layer = retreatLayer(for: b)
+                    limitRetreatSpeed(b)
                 }
             } else if b.retreat.isRetreated {
-                if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
+                if b.retreat.isCrowded {
+                    if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
+                } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
                     b.layer = .normal
                 }
             }
+            // 退避后的限速：不限时窗口突然压上来会把气球弹出去，观感是瞬移（实测顶点速度到30.85 m/s）
+            if b.retreat.speedLimitRemaining > 0 { limitRetreatSpeed(b) }
         }
+        // 兜底（需求方2026-09-16）：已经进入不可恢复状态（面积变负、坐标非有限、面积塌到目标的2%以下）的气球，
+        // 直接退避到后方、复位形状与气体分布，让用户感知不到这是个bug。
+        for b in balloons where !b.isRemoving && b.body.isUnrecoverable {
+            recoverCollapsedBalloon(b)
+        }
+
         // 移除中的气球：AABB离开所有显示器后销毁
         balloons.removeAll { b in
             guard b.isRemoving else { return false }
@@ -5660,6 +5865,11 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var isRetreated: Bool = false
     /// 最近一次计算的挤压量（诊断）。
     public private(set) var lastSqueeze: Double = 0
+    /// 因「可用面积装不下」而退避（需求方2026-09-16）：这种退避与具体某个窗口无关，
+    /// 因此返回条件不是「致压窗口离开安全区」而是「拥挤解除」。
+    public private(set) var isCrowded: Bool = false
+    /// 退避后的限速剩余时间，s。
+    public private(set) var speedLimitRemaining: Double = 0
 
     public init() {}
 
@@ -5711,7 +5921,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
 
     /// 退避中每帧观测。返回true表示应当返回普通层。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
-        if !isRetreated { return false }
+        if !isRetreated || isCrowded { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         var stillBlocked = false
         for w in windows where blockerIDs.contains(w.id) {
@@ -5726,6 +5936,31 @@ public struct RetreatStateMachine: Equatable, Sendable {
             return true
         }
         return false
+    }
+
+    /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
+    public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, speedLimitSeconds: Double) {
+        isRetreated = true
+        isCrowded = crowded
+        blockerIDs = blockers
+        compressionDuration = 0
+        compressionBlockerIDs.removeAll()
+        speedLimitRemaining = speedLimitSeconds
+    }
+
+    /// 退避后的限速倒计时。
+    public mutating func tickSpeedLimit(_ dt: Double) {
+        if speedLimitRemaining > 0 { speedLimitRemaining = Swift.max(0, speedLimitRemaining - dt) }
+    }
+
+    /// 拥挤退避的返回判定：拥挤解除才回去（需求方2026-09-16「在窗口面积回到合理状态前，不回到原层」）。
+    public mutating func observeCrowdRelease(stillCrowded: Bool) -> Bool {
+        guard isRetreated, isCrowded else { return false }
+        if stillCrowded { return false }
+        isRetreated = false
+        isCrowded = false
+        blockerIDs.removeAll()
+        return true
     }
 
     /// 外部强制复位（贴住解除、移除等）。
@@ -6393,6 +6628,124 @@ public final class SoftBalloon {
         return hi - lo
     }
 
+    /// 逐边长度的兜底上限（需求方2026-09-16）：任何一段球皮都不该被拉到不真实的长度。
+    /// 在全部约束之后再走两轮硬性回拉，按质量分摊、当作搬运（同步移动子步起点），因此不注入速度。
+    func clampEdgeStretch(_ limit: Double) {
+        guard limit.isFinite, limit > 1 else { return }
+        for _ in 0..<2 {
+            var moved = false
+            for i in 0..<vertexCount {
+                let j = nextVertex[i]
+                let l0 = restEdgeLengths[i]
+                guard l0 > 1e-12 else { continue }
+                let d = positions[j] - positions[i]
+                let len = d.length
+                let cap = l0 * limit
+                guard len > cap, len > 1e-12 else { continue }
+                let wi = 1.0 / masses[i], wj = 1.0 / masses[j]
+                let w = wi + wj
+                guard w > 1e-18 else { continue }
+                let n = d * (1.0 / len)
+                let excess = len - cap
+                let di = n * (excess * wi / w)
+                let dj = n * (-excess * wj / w)
+                positions[i] += di
+                previousPositions[i] += di
+                positions[j] += dj
+                previousPositions[j] += dj
+                moved = true
+            }
+            if !moved { break }
+        }
+    }
+
+    /// 是否已经进入不可恢复的状态（需求方2026-09-16的兜底判定）：
+    /// 任一腔面积非正（多边形翻转）、出现非有限坐标或速度、或总面积掉到目标的2%以下。
+    public var isUnrecoverable: Bool {
+        for p in positions where !p.x.isFinite || !p.y.isFinite { return true }
+        for v in velocities where !v.x.isFinite || !v.y.isFinite { return true }
+        var area = 0.0, target = 0.0
+        for r in regions where !r.isThroat {
+            if r.area <= 0 { return true }
+            area += r.area
+            target += Swift.max(r.targetArea ?? r.standardArea, 0)
+        }
+        if target > 1e-12 && area / target < 0.02 { return true }
+        // 质点跑到离质心过远的位置：靠约束已经拉不回来了（需求方2026-09-16）
+        let c = centroid
+        var radius = 0.0
+        for p in restPositions { radius = Swift.max(radius, p.distance(to: .zero)) }
+        if radius > 1e-9 {
+            let limit = radius * 8.0
+            for p in positions where p.distance(to: c) > limit { return true }
+        }
+        return false
+    }
+
+    /// 把形状复位成「参考形状按目标面积缩放」，保持当前质心，速度清零（需求方2026-09-16的兜底）。
+    /// 已经翻转的多边形靠约束是拉不回来的，只能整体重置。
+    public func resetShapeToGoal() {
+        guard vertexCount > 0 else { return }
+        var c = Vector2.zero
+        var restCenter = Vector2.zero
+        var finite = 0
+        for p in positions where p.x.isFinite && p.y.isFinite { c += p; finite += 1 }
+        c = finite > 0 ? c * (1.0 / Double(finite)) : Vector2.zero
+        for p in restPositions { restCenter += p }
+        restCenter *= 1.0 / Double(vertexCount)
+        var aGoal = 0.0, aRest = 0.0
+        for (ci, r) in regions.enumerated() {
+            aGoal += Swift.max(r.targetArea ?? r.standardArea, r.deflatedArea)
+            aRest += restAreas[ci]
+        }
+        let scale = aRest > 1e-12 ? Swift.max((aGoal / aRest).squareRoot(), 1e-3) : 1.0
+        for i in 0..<vertexCount {
+            let p = c + (restPositions[i] - restCenter) * scale
+            positions[i] = p
+            previousPositions[i] = p
+            velocities[i] = .zero
+        }
+        updateRegionGeometry()
+    }
+
+    /// 沿方向n的「当前宽度 / 目标宽度」。目标宽度与当前凹凸无关（只随气量变），
+    /// 因此这是一个不会被自身形变污染的形变口径（需求方2026-09-16）。
+    public func widthRatio(along n: Vector2) -> Double {
+        let goal = goalWidth(along: n)
+        guard goal > 1e-9 else { return 1 }
+        return projectedWidth(along: n) / goal
+    }
+
+    /// 形变濒危度，0为健康、1为已到异常寸前（需求方2026-09-16）。
+    ///
+    /// 取两项里更危险的一项：一是x、y两轴上「被压掉的宽度比例」相对`limit`的占比，
+    /// 二是各腔面积之和相对目标的亏空（掉到目标的一半就算满格）。
+    /// 外力与拖拽都按它做渐进阻力：直接硬限幅会让手感突变，渐进阻力只在濒危时才出现。
+    public func deformationRisk(limit: Double) -> Double {
+        guard limit > 0 else { return 0 }
+        var worst = 0.0
+        for n in [Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)] {
+            let ratio = widthRatio(along: n)
+            worst = Swift.max(worst, (1.0 - ratio) / limit)
+        }
+        var area = 0.0, target = 0.0
+        for r in regions where !r.isThroat {
+            area += Swift.max(r.area, 0)
+            target += Swift.max(r.targetArea ?? r.standardArea, 0)
+        }
+        if target > 1e-12 { worst = Swift.max(worst, (1.0 - area / target) / 0.5) }
+        return Swift.min(Swift.max(worst, 0), 1)
+    }
+
+    /// 濒危度对应的渐进阻力系数，1为不打折、0为完全挡住（需求方2026-09-16）。
+    /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
+    /// （早先从0就线性介入，按压标定点被削掉15%，5 N内陷由19.89 mm掉到17.83 mm）。
+    public func deformationBrake(limit: Double, onset: Double = 0.7) -> Double {
+        let risk = deformationRisk(limit: limit)
+        guard risk > onset, onset < 1 else { return 1 }
+        return Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
+    }
+
     /// 形状匹配目标（参考形状按√(ΣA_target/ΣA_rest)缩放）沿方向n的投影宽度，退避挤压量用。
     public func goalWidth(along n: Vector2) -> Double {
         var aGoal = 0.0
@@ -6522,12 +6875,14 @@ public final class SoftBalloon {
         }
     }
 
-    /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配。
+    /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配 → 逐边拉伸兜底。
     /// 膜跨度与弯曲（决策79）在`beginSubstep`末尾、接触之前投影，保持既有的优先级：面积 > 接触 > 膜。
     public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
         projectGasArea(dt: dt, env: env, options: options)
         projectEdges(dt: dt, options: options)
         if options.shapeMatchingBeta > 0 { projectShapeMatching(beta: options.shapeMatchingBeta, env: env, options: options) }
+        // 逐边拉伸兜底放在最后：约束系统在重载荷下解不完，个别边会被拉到不真实的长度（需求方2026-09-16）
+        clampEdgeStretch(options.maxEdgeStretch)
     }
 
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
@@ -6537,6 +6892,13 @@ public final class SoftBalloon {
         if options.velocityRetentionPerSecond < 1.0 {
             let k = pow(options.velocityRetentionPerSecond, dt)
             for i in 0..<vertexCount { velocities[i] *= k }
+        }
+        if options.maxVertexSpeed.isFinite {
+            let vMax = Swift.max(options.maxVertexSpeed, 1e-3)
+            for i in 0..<vertexCount {
+                let speed = velocities[i].length
+                if speed > vMax { velocities[i] *= vMax / speed }
+            }
         }
         updateRegionGeometry()
         updateVirialPressure(options: options)
@@ -7726,6 +8088,12 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
     case setGas(id: BalloonID, species: GasSpecies)
     case setNextGas(species: GasSpecies)
+    /// 按住持续充放气（需求方2026-09-16，IF-3）：按下时开始、松开时结束，速率为每0.5 s一次「单次充气量」。
+    /// 与`inflate(mode:.once)`的区别是它是连续的：每帧按实际时长加量，不再是一步一跳。
+    case inflateHoldBegin(id: BalloonID, deflate: Bool, cursor: Vector2?)
+    /// 按住期间切换充放气方向（shift的按下与松开）。
+    case inflateHoldSet(deflate: Bool)
+    case inflateHoldEnd
     case autoInflate(id: BalloonID, on: Bool)
     case openNozzle(id: BalloonID)
     case tieNozzle(id: BalloonID)

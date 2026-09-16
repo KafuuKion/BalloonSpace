@@ -35,7 +35,7 @@ final class SettingsStore {
     private static func load(from url: URL) -> AppSettings {
         guard let data = try? Data(contentsOf: url) else { return AppSettings() }
         do {
-            return try JSONDecoder().decode(AppSettings.self, from: data).clamped()
+            return migrate(try JSONDecoder().decode(AppSettings.self, from: data)).clamped()
         } catch {
             // 损坏的配置不静默丢弃：改名保留，方便事后排查
             let backup = url.deletingPathExtension().appendingPathExtension("corrupt.json")
@@ -44,6 +44,17 @@ final class SettingsStore {
             NSLog("BalloonSpace: 设置文件无法解析（%@），已保留为%@并回到默认值", String(describing: error), backup.lastPathComponent)
             return AppSettings()
         }
+    }
+
+    /// 旧版本配置的迁移。只改结构体里的默认值对已经存过盘的用户不生效，需要在这里显式改写。
+    private static func migrate(_ loaded: AppSettings) -> AppSettings {
+        var s = loaded
+        if s.schemaVersion < 2 {
+            // 默认气球尺寸整体缩小30%（需求方2026-09-16）：置0让启动时按新公式重新回填
+            s.defaultBalloonSizePercent = 0
+        }
+        s.schemaVersion = AppSettings.currentSchemaVersion
+        return s
     }
 
     private func save() {
@@ -100,6 +111,7 @@ final class SettingsStore {
         p.autoInflatePlacement = s.autoInflatePlacement
         p.autoInflateRate = s.autoInflateRateML * 1e-6
         p.maxSqueezeSlider = s.maxSqueeze
+        p.retreatCoverageThreshold = s.retreatCoverage / 100.0
         p.retreatBehindEnabled = s.retreatBehindEnabled
         p.retreatBehindProbability = s.retreatBehindProbability
         p.retreatFrontEnabled = s.retreatFrontEnabled
@@ -137,11 +149,14 @@ final class SettingsStore {
 
     // MARK: - 默认气球大小
 
-    /// 默认显示比例1:8对应的「占屏幕宽度百分比」：12英寸气球在屏幕上1.5英寸。
+    /// 默认气球尺寸占屏幕宽度的百分比。基准是1:8显示比例（12英寸气球在屏幕上1.5英寸），
+    /// 再按需求方2026-09-16的意见整体缩小30%（窗口占屏幕面积大时原尺寸太容易被挤住）。
     /// 需要屏幕物理尺寸才能算，因此由`DisplayManager`在首次刷新后回填。
+    static let defaultSizeShrink = 0.7
+
     static func defaultBalloonSizePercent(screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double {
-        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return 4.0 }
-        let balloonDiameterMM = 12.0 * 25.4 / 8.0   // 12英寸的八分之一
+        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return 4.0 * defaultSizeShrink }
+        let balloonDiameterMM = 12.0 * 25.4 / 8.0 * defaultSizeShrink
         return min(max(balloonDiameterMM / screenWidthMillimeters * 100.0, 0.1), 100)
     }
 

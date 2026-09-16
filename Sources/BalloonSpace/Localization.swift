@@ -142,6 +142,9 @@ enum Localization {
         "BalloonSpace 设置": "BalloonSpace Settings",
         "只": "", "秒": "s", "秒（0表示不恢复）": "s (0 = no recovery)",
         "倍": "×", "显示器": "Display", "未设置": "Not set", "按下快捷键…": "Press shortcut…",
+        "退避遮盖阈值": "Retreat Coverage Threshold",
+        "窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。":
+            "A balloon retreats once a window covers this share of it. There is also an unconditional rule: when the window layer has no room left for the balloons, they all retreat.",
         "仅在主显示器上运行": "Main Display Only",
         "关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。":
             "Turn this off to let other displays join; the modes below take effect only then.",
@@ -277,6 +280,9 @@ enum Localization {
         "BalloonSpace 设置": "BalloonSpace 設定",
         "只": "個", "秒": "秒", "秒（0表示不恢复）": "秒（0は回復しない）",
         "倍": "倍", "显示器": "ディスプレイ", "未设置": "未設定", "按下快捷键…": "ショートカットを入力…",
+        "退避遮盖阈值": "退避する被覆率",
+        "窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。":
+            "ウインドウが風船をこの割合だけ覆うと退避します。もう一つ無条件の規則として、ウインドウ層に空きがなくなるとすべて退避します。",
         "仅在主显示器上运行": "メインディスプレイのみ",
         "关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。":
             "オフにすると他のディスプレイも対象になり、下のモードが有効になります。",

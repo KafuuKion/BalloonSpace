@@ -77,11 +77,13 @@ struct ColorPreset: Codable, Equatable, Identifiable {
                      material: material.rawValue)
     }
 
-    /// 默认三色取自当前素材库（需求4.1.4.2「默认颜色为当前素材库中的3种颜色」）。
+    /// 默认三色（需求4.1.4.2「默认颜色为当前素材库中的3种颜色」）。色相沿用素材库的青、粉、暖黄，
+    /// 但饱和度与明度按需求方2026-09-16的意见提高：素材库原色（#BBDDE3、#E6BBCD、#E3D9C6）饱和度只有一成多，
+    /// 经球皮的厚度透明度与边缘压暗之后在屏幕上显得灰暗。
     static let defaults: [ColorPreset] = [
-        ColorPreset(name: "浅青色", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0),
-        ColorPreset(name: "浅粉色", red: 0xE6 / 255.0, green: 0xBB / 255.0, blue: 0xCD / 255.0),
-        ColorPreset(name: "米色", red: 0xE3 / 255.0, green: 0xD9 / 255.0, blue: 0xC6 / 255.0)
+        ColorPreset(name: "青色", red: 0x5C / 255.0, green: 0xD2 / 255.0, blue: 0xEC / 255.0),
+        ColorPreset(name: "粉色", red: 0xFF / 255.0, green: 0x92 / 255.0, blue: 0xBE / 255.0),
+        ColorPreset(name: "暖黄", red: 0xFF / 255.0, green: 0xD1 / 255.0, blue: 0x66 / 255.0)
     ]
 }
 
@@ -122,6 +124,12 @@ struct HotkeyBinding: Codable, Equatable {
 /// 应用层设置（需求4.1.4五个页签）。物理相关字段经`SettingsStore.physicsSettings`换算成`PhysicsSettings`。
 /// 全部字段都有默认值，且`Codable`解码时缺字段回退到默认值，因此旧配置文件可以直接读。
 struct AppSettings: Codable, Equatable {
+    /// 配置结构版本。**新增一条「需要改写已有配置」的默认值时要加一版**，并在`SettingsStore`里写迁移：
+    /// 只改结构体里的默认值对已经存过盘的用户不生效（默认气球尺寸缩小30%时就踩到过，界面上仍是旧值）。
+    /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%（需求方2026-09-16）。
+    static let currentSchemaVersion = 2
+    var schemaVersion = AppSettings.currentSchemaVersion
+
     // MARK: 通用
     var launchAtLogin = false
     var showDockIcon = false
@@ -184,6 +192,8 @@ struct AppSettings: Codable, Equatable {
     var autoInflateRateML: Double = 514.08
     /// 最大挤压量，0到100。
     var maxSqueeze: Double = 50
+    /// 退避的窗口遮盖阈值，0到100（需求方2026-09-16）：窗口盖住一只气球这个比例时它就退避。
+    var retreatCoverage: Double = 50
     var retreatBehindEnabled = true
     var retreatBehindProbability: Double = 90
     var retreatFrontEnabled = true
@@ -254,6 +264,8 @@ struct AppSettings: Codable, Equatable {
         func get<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
             (try? c.decodeIfPresent(T.self, forKey: key)) .flatMap { $0 } ?? fallback
         }
+        // 缺这个键说明是首发时存的配置，按1处理，交给`SettingsStore`迁移
+        d.schemaVersion = get(.schemaVersion, 1)
         d.launchAtLogin = get(.launchAtLogin, d.launchAtLogin)
         d.showDockIcon = get(.showDockIcon, d.showDockIcon)
         d.showMenuBarIcon = get(.showMenuBarIcon, d.showMenuBarIcon)
@@ -292,6 +304,7 @@ struct AppSettings: Codable, Equatable {
         d.autoInflatePlacement = get(.autoInflatePlacement, d.autoInflatePlacement)
         d.autoInflateRateML = get(.autoInflateRateML, d.autoInflateRateML)
         d.maxSqueeze = get(.maxSqueeze, d.maxSqueeze)
+        d.retreatCoverage = get(.retreatCoverage, d.retreatCoverage)
         d.retreatBehindEnabled = get(.retreatBehindEnabled, d.retreatBehindEnabled)
         d.retreatBehindProbability = get(.retreatBehindProbability, d.retreatBehindProbability)
         d.retreatFrontEnabled = get(.retreatFrontEnabled, d.retreatFrontEnabled)
@@ -340,6 +353,7 @@ struct AppSettings: Codable, Equatable {
         s.nozzleLeakRateML = max(s.nozzleLeakRateML, 1e-6)
         s.autoInflateRateML = max(s.autoInflateRateML, 1e-6)
         s.maxSqueeze = min(max(s.maxSqueeze, 0), 100)
+        s.retreatCoverage = min(max(s.retreatCoverage, 5), 100)
         s.retreatBehindProbability = min(max(s.retreatBehindProbability, 0), 100)
         s.retreatFrontProbability = min(max(s.retreatFrontProbability, 0), 100)
         s.softness = min(max(s.softness, 0), 100)

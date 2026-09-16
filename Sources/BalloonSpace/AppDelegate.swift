@@ -44,8 +44,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
     private var slowDownFactor = 1
 
+    /// 只跑诊断、不进主循环的启动参数。这些模式下必须把激活策略设成`.prohibited`：
+    /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
+    /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
+    private static let diagnosticArguments = [
+        "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview"
+    ]
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
+        if args.contains(where: { AppDelegate.diagnosticArguments.contains($0) }) {
+            NSApp.setActivationPolicy(.prohibited)
+        }
         if let idx = args.firstIndex(of: "--measure-tracking") {
             let mode = WindowTracker.Mode(rawValue: args.count > idx + 1 ? args[idx + 1] : "auto") ?? .auto
             let seconds = args.count > idx + 2 ? Double(args[idx + 2]) ?? 60 : 60
@@ -279,7 +289,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         router.interceptClick = { [weak self] point in self?.completeConnect(at: point) ?? false }
         contextMenu.pickCustomColor = { [weak self] id in self?.pickColor(for: id) }
-        // 全局鼠标移动：决定覆盖窗口这一刻是否吃事件
+        // 全局鼠标移动：决定覆盖窗口这一刻是否吃事件。
+        // 只靠它不行：`addGlobalMonitorForEvents`**只收其他应用的事件**，一旦覆盖窗口变成可交互、
+        // 光标落在它上面，鼠标移动就归本应用，这个监视器不再触发，穿透永远关不回去，
+        // 此后所有点击都被覆盖窗口吃掉，用户只能用command+tab切走（需求方2026-09-16）。
+        // 因此真正的判定放在每帧的`frameTick`里轮询光标位置，这个监视器只是让离开气球时反应更快。
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]) { [weak self] _ in
             guard let self else { return }
             self.layers.updateClickThrough(at: NSEvent.mouseLocation)
@@ -320,7 +334,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 取色器换色。
     private func pickColor(for id: BalloonID) {
+        // 传入这只气球当前的颜色，方便微调（需求方2026-09-16）
+        lock.lock()
+        let now = latestSnapshot?.balloons.first { $0.id == id }?.color
+        lock.unlock()
         let panel = NSColorPanel.shared
+        panel.showsAlpha = true
+        panel.setTarget(nil)
+        panel.setAction(nil)
+        if let now {
+            panel.color = NSColor(srgbRed: now.red, green: now.green, blue: now.blue, alpha: now.alpha)
+        }
         panel.setTarget(self)
         panel.setAction(#selector(colorPanelChanged(_:)))
         colorTargetID = id
@@ -330,7 +354,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func colorPanelChanged(_ sender: NSColorPanel) {
         guard let id = colorTargetID, let rgb = sender.color.usingColorSpace(.sRGB) else { return }
         enqueue([.setColor(id: id, color: BalloonColor(key: "custom", red: Double(rgb.redComponent),
-                                                       green: Double(rgb.greenComponent), blue: Double(rgb.blueComponent)))])
+                                                       green: Double(rgb.greenComponent), blue: Double(rgb.blueComponent),
+                                                       alpha: Double(rgb.alphaComponent)))])
     }
 
     private func startPhysicsThread() {
@@ -379,6 +404,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if now - lastRenderTime < minInterval - 1e-4 { return }
         if lastRenderTime > 0 { lastFrameInterval = now - lastRenderTime }
         lastRenderTime = now
+        // 每帧按光标位置更新点击穿透：全局监视器收不到本应用自己的事件，只靠它会把穿透永远关着
+        layers.updateClickThrough(at: NSEvent.mouseLocation)
         if renderingSuspended { return }
         lock.lock()
         let snapshot = latestSnapshot

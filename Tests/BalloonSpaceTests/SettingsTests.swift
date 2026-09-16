@@ -174,6 +174,21 @@ final class SettingsTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    /// 旧配置的迁移（需求方2026-09-16改默认尺寸时踩到）：只改结构体默认值对已存盘的用户不生效。
+    func testOldSettingsAreMigrated() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // 首发时存下的配置：没有schemaVersion，且默认尺寸是旧公式的值
+        let old = #"{"defaultBalloonSizePercent": 12.657807308970098, "softness": 33}"#
+        try Data(old.utf8).write(to: dir.appendingPathComponent("settings.json"))
+        let store = SettingsStore(directory: dir)
+        XCTAssertEqual(store.settings.schemaVersion, AppSettings.currentSchemaVersion)
+        XCTAssertEqual(store.settings.defaultBalloonSizePercent, 0.1, accuracy: 1e-9,
+                       "旧尺寸应被清零，交给启动时按新公式回填（clamped的下限是0.1）")
+        XCTAssertEqual(store.settings.softness, 33, "其余字段不动")
+        try? FileManager.default.removeItem(at: dir)
+    }
+
     func testDecodingToleratesMissingFields() throws {
         let json = Data(#"{"softness": 12}"#.utf8)
         let s = try JSONDecoder().decode(AppSettings.self, from: json)
@@ -182,10 +197,12 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(s.colors.count, ColorPreset.defaults.count)
     }
 
+    /// 默认尺寸：1:8显示比例再按需求方2026-09-16的意见整体缩小30%。
     func testDefaultBalloonSizePercent() {
-        // 13.6英寸屏约301 mm宽，12英寸气球在1:8下直径38.1 mm，约占12.7%
         let percent = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 1512, screenWidthMillimeters: 301)
-        XCTAssertEqual(percent, 12.0 * 25.4 / 8.0 / 301 * 100, accuracy: 1e-6)
-        XCTAssertEqual(SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 0, screenWidthMillimeters: 0), 4.0)
+        XCTAssertEqual(percent, 12.0 * 25.4 / 8.0 * SettingsStore.defaultSizeShrink / 301 * 100, accuracy: 1e-6)
+        XCTAssertEqual(SettingsStore.defaultSizeShrink, 0.7, accuracy: 1e-12)
+        XCTAssertEqual(SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 0, screenWidthMillimeters: 0),
+                       4.0 * SettingsStore.defaultSizeShrink, accuracy: 1e-12)
     }
 }

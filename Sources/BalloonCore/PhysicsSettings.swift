@@ -96,6 +96,14 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 向窗口前方退避：开关与概率[0,100]。两者都启用时前方 = 100 - 后方（C3）。
     public var retreatFrontEnabled: Bool = true
     public var retreatFrontProbability: Double = 10
+    /// 退避的窗口遮盖阈值[0,1]（需求方2026-09-16）：窗口盖住一只气球包围盒的这个比例时，它就退避。
+    /// 0.5表示被盖住一半即退避（需求方2026-09-16：先前写的0.75口径有误，按0.5）。
+    /// 另有一条无条件规则：该层可用面积（允许区域减去窗口覆盖）装不下这一层的气球时，全部退避
+    /// （「窗口面积不足以安全容纳任何气球」）。挤压量`maxSqueezeSlider`那条触发仍然保留，三者取先满足的。
+    public var retreatCoverageThreshold: Double = 0.5
+    /// 退避瞬间与随后0.3 s内的顶点速度上限，m/s（需求方2026-09-16）：
+    /// 不限时窗口突然压上来会把气球弹出去，观感是瞬移（本机实测顶点速度到30.85 m/s）。
+    public var retreatMaxSpeed: Double = 0.9
 
     // MARK: 数量与边界
     /// 最大气球数量，1到200。
