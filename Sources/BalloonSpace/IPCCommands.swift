@@ -14,7 +14,8 @@ extension AppDelegate {
     func runIPC(command: String, args: [String: IPCValue]) throws -> [String: IPCValue] {
         switch command {
         case "ping":
-            return ["pong": .bool(true), "version": .string(IPCProtocol.version)]
+            return ["pong": .bool(true), "version": .string(IPCProtocol.version),
+                    "build": .string(buildRevision)]
 
         case "help":
             return ["commands": .array(IPCProtocol.commandNames.map { .string($0) })]

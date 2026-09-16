@@ -28,6 +28,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var physicsThreadCPU: Double = 0
     private var physicsMachThread: thread_t = 0
     let settingsStore = SettingsStore.shared
+    /// 本次运行的构建版本（`Resources/BuildInfo.txt`里的git短号）。
+    /// 做成可见的是为了立刻看出「跑的是不是刚打的包」：需求方2026-09-16遇到过「改动已提交但bundle没重新打包，
+    /// 于是跑的是旧版本」，从界面上完全看不出来。状态栏菜单与`balloonctl ping`都会报它。
+    let buildRevision: String = {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("BuildInfo.txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return "未打包" }
+        for line in text.split(separator: "\n") where line.hasPrefix("revision=") {
+            return String(line.dropFirst("revision=".count))
+        }
+        return "未知"
+    }()
     private let hotkeys = HotkeyManager()
     private var settingsWindow: SettingsWindowController?
     private var loadedAssets: [BalloonMeshAsset] = []
@@ -808,7 +819,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fps = Int((Double(frameCount) / elapsed).rounded())
         let sorted = durations.sorted()
         let median = sorted.isEmpty ? 0 : sorted[sorted.count / 2] * 1000
-        let text = String(format: "%d只 · 渲染%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
+        let text = String(format: "%@ · %d只 · 渲染%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
+                          buildRevision,
                           count, fps, median, metrics.effectiveMode.rawValue, metrics.sampleRateHz, metrics.queryDurationMilliseconds,
                           metrics.accessibilityTrusted ? "辅助功能已授权" : "未授权（轮询）", l3.isEmpty ? "" : " · L3")
         statusMetricsItem?.title = text
