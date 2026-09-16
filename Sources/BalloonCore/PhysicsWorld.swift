@@ -1124,6 +1124,10 @@ public final class PhysicsWorld {
     public static var throatFollowsChamberInflation = true
     /// 振动阻尼（决策118）。
     public static var vibrationDamping = 0.40
+    /// 轮廓环流阻尼（决策142）。**实测更糟，默认关闭**：堆叠抖动由0.20升到0.54、由0.16升到0.45，
+    /// 而窗口挤压的热点纹丝不动（3.763对3.761）——那个热点是**局部**切向流动，环上平均切向速度接近0，
+    /// 这条判据根本看不见它。开关留着以便再验。
+    public static var contourCirculationDamping = 0.0
     public static var vibrationDampingTau = 0.08
     public static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
@@ -1155,6 +1159,7 @@ public final class PhysicsWorld {
         o.throatPressureDeadband = PhysicsWorld.throatPressureDeadband
         o.throatFollowsChamberInflation = PhysicsWorld.throatFollowsChamberInflation
         o.vibrationDamping = PhysicsWorld.vibrationDamping
+        o.contourCirculationDamping = PhysicsWorld.contourCirculationDamping
         o.vibrationDampingTau = PhysicsWorld.vibrationDampingTau
         o.maxBendingCorrection = PhysicsWorld.maxBendingCorrection
         // 膜求解的扫掠次数随气球数降级（架构7.2的L梯度）：局部刚度靠多轮扫掠收敛，代价与轮数成正比

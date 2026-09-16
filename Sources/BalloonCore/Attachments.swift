@@ -263,19 +263,34 @@ public final class SharedNozzleNode {
     /// 投影：所有成员结顶点移向质量加权平均点。未到齐时整只气球每子步最多平移`maxApproachSpeed·dt`（当作搬运，不注入速度；
     /// 只搬结顶点会被本体膜边拉回而原地振荡），到齐后结顶点重合并统一为质量加权平均速度（共享粒子语义）。
     public func project(balloons: [BalloonID: SoftBalloon], dt: Double) {
+        // 汇合点按**整球质量**加权（决策143）：靠拢阶段搬动的是整只气球，所以决定谁走多远的应当是
+        // 整球质量，而不是结顶点那两个粒子的质量。原来只按结点质量加权，重球被轻球拽着跑
+        // （需求方2026-09-16：放空的bunny把标准状态的donut吸过去；实测两球各走1280与1253 mm，
+        // 而donut总质量是bunny的5倍，本该只走六分之一）。
         var mSum = 0.0
         var c = Vector2.zero
+        var bodyMass: [BalloonID: Double] = [:]
         for id in members {
             guard let b = balloons[id], let nz = b.nozzle else { continue }
-            for v in [nz.knotA, nz.knotB] {
-                let m = b.masses[v]
-                mSum += m
-                c += b.positions[v] * m
-            }
+            var m = 0.0
+            for i in 0..<b.vertexCount { m += b.masses[i] }
+            bodyMass[id] = m
+            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            mSum += m
+            c += knotMid * m
         }
         if mSum <= 0 { return }
         c *= 1.0 / mSum
         let maxStep = maxApproachSpeed * dt
+        // 各自的步长与「自己还要走多远」成正比（决策143）：由于c是质量加权的，各自要走的距离本来
+        // 就与质量成反比，让它们**同时到达**即等价于动量守恒。原来每只都走同样长的一步，
+        // 于是轻重不分、一起对着走。
+        var farthest = 0.0
+        for id in members {
+            guard let b = balloons[id], let nz = b.nozzle else { continue }
+            let knotMid = (b.positions[nz.knotA] + b.positions[nz.knotB]) * 0.5
+            farthest = Swift.max(farthest, c.distance(to: knotMid))
+        }
         var allClose = true
         var vSum = Vector2.zero
         for id in members {
@@ -294,7 +309,9 @@ public final class SharedNozzleNode {
                 for v in [nz.knotA, nz.knotB] { b.teleport(vertex: v, to: c, velocity: vMean, dt: dt) }
             } else {
                 allClose = false
-                let step = d * (maxStep / len)
+                // 步长按「自己要走的距离 / 最远的那个要走的距离」缩放，使所有成员同时到达
+                let share = farthest > 1e-9 ? len / farthest : 1.0
+                let step = d * (Swift.min(maxStep * share, len) / len)
                 for v in 0..<b.vertexCount { b.shiftPrevious(vertex: v, by: step) }
                 b.translate(by: step)
             }

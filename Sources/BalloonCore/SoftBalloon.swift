@@ -744,6 +744,64 @@ public final class SoftBalloon {
         return (com, vc, inertia > 1e-12 ? l / inertia : 0)
     }
 
+    /// 轮廓环（由`nextVertex`走出来），首次用到时算一次。
+    private var cachedLoops: [[Int]]?
+    private var contourLoops: [[Int]] {
+        if let c = cachedLoops { return c }
+        var seen = [Bool](repeating: false, count: vertexCount)
+        var loops: [[Int]] = []
+        for start in 0..<vertexCount where !seen[start] {
+            var loop: [Int] = []
+            var i = start
+            while !seen[i] {
+                seen[i] = true
+                loop.append(i)
+                i = nextVertex[i]
+                if loop.count > vertexCount { break }
+            }
+            if loop.count >= 3 { loops.append(loop) }
+        }
+        cachedLoops = loops
+        return loops
+    }
+
+    /// 抑制轮廓的「传送带」模态（决策142）。
+    ///
+    /// 沿闭合环**均匀切向滑动**同时保持所有边长与各腔面积不变——它整个落在边长约束与面积约束的
+    /// **零空间**里，唯一能把材料点拴住的是形状匹配，而柔软程度越高它越弱。于是柔软度75时堆叠抖动
+    /// 明显加重（0.20到0.40 m/s，需求方2026-09-16），窗口挤压时也会出现「形状不变、网格在流动」的
+    /// 局部热点（速度单调涨到3.76 m/s、方向从不翻转、λ全程健康，见决策129）。
+    /// 这里按环算质量加权的平均切向速度，再从每个顶点沿其切向扣掉一部分：
+    /// 只拿掉整体环流，正常的局部形变（切向速度沿环有正有负、均值接近0）几乎不受影响。
+    func dampContourCirculation(_ gamma: Double) {
+        let g = Swift.min(Swift.max(gamma, 0.0), 1.0)
+        guard g > 0 else { return }
+        // 逐顶点的切向滑移（决策142修正）：按环取平均看不见**局部**的快速切向流动
+        // （窗口挤压的热点实测环上均值接近0，均值判据完全无感）。这里改量「该顶点相对其两侧邻居
+        // 的切向滑移速率」——材料点本该跟着邻居走，滑移就是它在沿轮廓往前蹿。
+        // 修正按动量守恒摊回两侧邻居，不凭空改变整体运动。
+        for loop in contourLoops {
+            let n = loop.count
+            var delta = [Vector2](repeating: .zero, count: n)
+            for k in 0..<n {
+                let i = loop[k], p = loop[(k + n - 1) % n], q = loop[(k + 1) % n]
+                let t = (positions[q] - positions[p]).normalized(or: .zero)
+                if t.lengthSquared < 0.5 { continue }
+                let vn = (velocities[p] + velocities[q]) * 0.5
+                let slip = (velocities[i] - vn).dot(t)
+                if abs(slip) < 1e-9 { continue }
+                let corr = t * (slip * g)
+                // 顶点扣掉，邻居各补一半（同一质量口径下动量守恒）
+                let mi = masses[i], mp = masses[p], mq = masses[q]
+                delta[k] -= corr
+                let share = mi * 0.5
+                delta[(k + n - 1) % n] += corr * (share / Swift.max(mp, 1e-12))
+                delta[(k + 1) % n] += corr * (share / Swift.max(mq, 1e-12))
+            }
+            for k in 0..<n { velocities[loop[k]] += delta[k] }
+        }
+    }
+
     /// 按`factor`衰减速度场的**刚体**分量（平移与转动），形变速度原样保留。
     /// 用在「被两侧接触夹住」的气球上：夹住时两侧接触轮流推整只球，表现为刚体来回跳，
     /// 而决策118的振动阻尼按设计把刚体分量排除在外，压不住它（需求方2026-09-16「只有整体抖动」）。
@@ -919,6 +977,7 @@ public final class SoftBalloon {
         // 于是4 m/s的抛掷在松手那一刻就被夹掉；又因为是逐顶点夹总速度，快慢不同的顶点被夹的比例不同，
         // 速度场被扭曲，观感是「突然减速并向随机方向改向」（需求方2026-09-16）。
         // 刚体平移与转动另按一个固定的绝对上限兜底，防整体飞出去。
+        if options.contourCirculationDamping > 0 { dampContourCirculation(options.contourCirculationDamping) }
         if options.maxVertexSpeed.isFinite {
             let vMax = Swift.max(options.maxVertexSpeed, 1e-3)
             let (com, vc, omega) = rigidVelocity()

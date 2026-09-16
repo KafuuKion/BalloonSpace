@@ -1167,6 +1167,7 @@ func parseCommonOptions() {
     if let v = optionValue("--pinchdamp") { PhysicsWorld.pinchedRigidDamping = v }
     if let v = optionValue("--contactdamp") { PhysicsWorld.contactNormalDamping = v }
     if let v = optionValue("--vibtau") { PhysicsWorld.vibrationDampingTau = v }
+    if let v = optionValue("--circdamp") { PhysicsWorld.contourCirculationDamping = v }
     if let v = optionValue("--grablocal") { PointAttachment.grabLocalFraction = v }
     if argv.contains("--nograbspring") { PhysicsWorld.grabSpringEnabled = false }
     if let v = optionValue("--grabfreq") { PhysicsWorld.grabAngularFrequency = v }
@@ -1500,7 +1501,17 @@ func throwDiagnostics(shapeName: String, puffs: Int) {
     s.nozzleLeakEnabled = false
     s.gravity = 0
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
-    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    // --withwindows：屏幕上放几个窗口（需求方2026-09-16：有窗口时抛掷路径异常，无窗口时正常）
+    var windows: [WindowObstacle] = []
+    if CommandLine.arguments.contains("--withwindows") {
+        for (k, r) in [BoardRect(x: 1.0, y: 2.0, width: 3.0, height: 2.0),
+                       BoardRect(x: 7.0, y: 6.0, width: 4.0, height: 3.0),
+                       BoardRect(x: 2.0, y: 13.0, width: 5.0, height: 2.5)].enumerated() {
+            windows.append(WindowObstacle(id: 100 + k, frame: r, previousFrame: nil, velocity: .zero,
+                                          layer: .normal, cornerRadius: 0.0012))
+        }
+    }
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
     var spawn: [WorldCommand] = []
     if shapeName != "round" {
         let assets = loadAllAssets()
@@ -1709,6 +1720,124 @@ func pileJitterDiagnostics(count: Int, seconds: Double, softness: Double) {
     }
 }
 
+/// 「永远在一起」（需求方2026-09-16：deflated bunny 与 standard donut 绑定后，bunny把donut吸过去、二者一起抖）。
+func sharedKnotDiagnostics() {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 6, height: 5))
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    settings.gravity = 0
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 4))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = loadAllAssets().map { .registerMesh($0) }
+    spawn.append(.addBalloon(shape: .bunny, color: .ice, count: 1))
+    spawn.append(.addBalloon(shape: .donut, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.count < 2 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let bun = snap.balloons[0].id, don = snap.balloons[1].id
+    let bBun = world.body(of: bun)!, bDon = world.body(of: don)!
+    world.translate(id: bun, by: Vector2(x: 1.6, y: 2.5) - bBun.centroid)
+    world.translate(id: don, by: Vector2(x: 4.2, y: 2.5) - bDon.centroid)
+    world.setVelocity(of: bun, .zero)
+    world.setVelocity(of: don, .zero)
+    // bunny放空、donut保持标准
+    var cmds: [WorldCommand] = [.tieNozzle(id: bun), .tieNozzle(id: don), .inflate(id: bun, mode: .toEmpty, cursor: nil)]
+    for _ in 0..<420 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds); cmds = [] }
+    func knotMass(_ b: SoftBalloon) -> Double {
+        guard let nz = b.nozzle else { return 0 }
+        return b.masses[nz.knotA] + b.masses[nz.knotB]
+    }
+    func totalMass(_ b: SoftBalloon) -> Double {
+        var m = 0.0
+        for i in 0..<b.vertexCount { m += b.masses[i] }
+        return m
+    }
+    print(String(format: "绑定前：bunny气量%.0f%% 结点质量%.3e 总质量%.3e；donut气量%.0f%% 结点质量%.3e 总质量%.3e",
+                 snap.balloons[0].fillRatio * 100, knotMass(bBun), totalMass(bBun),
+                 snap.balloons[1].fillRatio * 100, knotMass(bDon), totalMass(bDon)))
+    let startBun = bBun.centroid, startDon = bDon.centroid
+    _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.bindForever(ids: [bun, don])])
+    print("t_s\tbunny移动mm\tdonut移动mm\tbunny最大速度\tdonut最大速度\t结点间距mm")
+    for f in 0..<600 {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        guard (f + 1) % 60 == 0 else { continue }
+        let nzB = bBun.nozzle!, nzD = bDon.nozzle!
+        let kb = (bBun.positions[nzB.knotA] + bBun.positions[nzB.knotB]) * 0.5
+        let kd = (bDon.positions[nzD.knotA] + bDon.positions[nzD.knotB]) * 0.5
+        print(String(format: "%.0f\t%.0f\t%.0f\t%.3f\t%.3f\t%.1f", Double(f + 1) / 60.0,
+                     bBun.centroid.distance(to: startBun) * 1000,
+                     bDon.centroid.distance(to: startDon) * 1000,
+                     bBun.maxSpeed(), bDon.maxSpeed(), kb.distance(to: kd) * 1000))
+    }
+}
+
+/// notes专项（需求方多轮反馈：一旦受外力就两腔交错并自行滚动；气嘴还会向右收缩）。
+/// 用**弹簧抓取**（与产品一致）在屏幕内来回拖，逐秒报告腔间自交、转角与气嘴区形态。
+func notesDiagnostics(shapeName: String, seconds: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    settings.gravity = 0
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = loadAllAssets().map { .registerMesh($0) }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .notes, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    let b = world.body(of: id)!
+    world.translate(id: id, by: Vector2(x: 1.15, y: 0.75) - b.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    func bodyCrossings() -> Int {
+        var n = 0
+        for i in 0..<b.vertexCount {
+            let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
+            var j = i + 3
+            while j < b.vertexCount {
+                let ring = Swift.min(abs(i - j), b.vertexCount - abs(i - j))
+                if ring > 3 {
+                    let ri = b.regionOfVertex[i], rj = b.regionOfVertex[j]
+                    let nozzle = (ri >= 0 && b.regions[ri].name == "nozzle") || (rj >= 0 && b.regions[rj].name == "nozzle")
+                    if !nozzle && segmentsCross(a1, a2, b.positions[j], b.positions[b.nextVertex[j]]) { n += 1 }
+                }
+                j += 1
+            }
+        }
+        return n
+    }
+    let nz = b.nozzle!
+    let base0 = b.positions[nz.knotA].distance(to: b.positions[nz.lipA])
+    var baseAngle = 0.0
+    do {
+        let v = b.positions[nz.lipA] - b.positions[nz.knotA]
+        baseAngle = atan2(v.y, v.x)
+    }
+    // 抓住质心附近，沿一个来回的路径拖
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: b.centroid)]
+    print("形状\(shapeName)（弹簧抓取，来回拖拽）")
+    print("t_s\t腔间自交\t转角_deg\t气嘴长度比\t气嘴朝向变化_deg\t最大顶点速度")
+    let frames = Int(seconds * 60)
+    let start = b.centroid
+    for f in 0..<frames {
+        let phase = Double(f) / 60.0
+        let target = start + Vector2(x: 0.35 * sin(phase * 1.6), y: 0.22 * sin(phase * 2.3))
+        commands.append(.grabMove(worldPoint: target))
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+        guard (f + 1) % 60 == 0 else { continue }
+        let v = b.positions[nz.lipA] - b.positions[nz.knotA]
+        var da = atan2(v.y, v.x) - baseAngle
+        while da > .pi { da -= 2 * .pi }
+        while da < -.pi { da += 2 * .pi }
+        print(String(format: "%.0f\t%d\t%.1f\t%.3f\t%+.1f\t%.3f", Double(f + 1) / 60.0,
+                     bodyCrossings(), 0.0,
+                     b.positions[nz.knotA].distance(to: b.positions[nz.lipA]) / Swift.max(base0, 1e-9),
+                     da * 180.0 / Double.pi, b.maxSpeed()))
+    }
+}
+
 func runPressHarness() {
     parseCommonOptions()
     if CommandLine.arguments.contains(where: { $0 == "--windowsqueeze" || $0.hasPrefix("--windowsqueeze=") }) {
@@ -1725,6 +1854,16 @@ func runPressHarness() {
         let n = Int(optionValue("--pilejitter") ?? 6)
         let soft = optionValue("--softness") ?? -1
         pileJitterDiagnostics(count: n, seconds: 12, softness: soft)
+        return
+    }
+    if CommandLine.arguments.contains("--notes") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--notes").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "notes"
+        notesDiagnostics(shapeName: name, seconds: 10)
+        return
+    }
+    if CommandLine.arguments.contains("--sharedknot") {
+        sharedKnotDiagnostics()
         return
     }
     if CommandLine.arguments.contains("--throwtest") {
