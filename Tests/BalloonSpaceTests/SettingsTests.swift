@@ -309,6 +309,48 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(decoded.nameIsCustom, "老配置里的名称一律当作用户命名")
     }
 
+    /// 决策157之三：过充恢复由「时间为0表示不恢复」拆成独立开关，老配置里的0要迁移成「开关关闭」。
+    func testSchema7SplitsOverInflationRecoveryToggle() throws {
+        var old = AppSettings()
+        old.schemaVersion = 6
+        old.overInflationRecoverySeconds = 0
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertFalse(migrated.overInflationRecoveryEnabled, "存着0的老配置语义是「关掉恢复」")
+        XCTAssertEqual(migrated.overInflationRecoverySeconds, AppSettings().overInflationRecoverySeconds,
+                       accuracy: 1e-9, "时长要还原成默认值，不能留着被夹到0.01的数")
+    }
+
+    /// 设过非零恢复时间的用户不受影响。
+    func testSchema7KeepsANonZeroRecoveryTime() throws {
+        var old = AppSettings()
+        old.schemaVersion = 6
+        old.overInflationRecoverySeconds = 120
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertTrue(migrated.overInflationRecoveryEnabled)
+        XCTAssertEqual(migrated.overInflationRecoverySeconds, 120, accuracy: 1e-9)
+    }
+
+    /// 决策157之一：`WindowObstacleFilter`加了`dock`字段，老配置缺这个键时**不能**整份解不出来，
+    /// 否则用户自己调过的过滤开关会被`try?`悄悄换成全套默认（`ColorPreset`踩过同一个坑）。
+    func testObstacleFilterDecodesWithoutTheDockKey() throws {
+        let json = Data(#"{"normalWindows":false,"floatingWindows":false,"desktopWidgets":true,"fullScreenWindows":true,"systemUI":true}"#.utf8)
+        let decoded = try JSONDecoder().decode(WindowObstacleFilter.self, from: json)
+        XCTAssertFalse(decoded.normalWindows, "用户调过的值要保住")
+        XCTAssertTrue(decoded.desktopWidgets)
+        XCTAssertTrue(decoded.dock, "缺这个键时按新默认（开），需求方要的就是Dock能与气球交互")
+    }
+
+    /// 决策157之二：全局尺寸倍率乘在逐形状倍率之上，合成后仍夹在0.25到4。
+    func testGlobalSizeScaleMultipliesPerShape() {
+        var p = PhysicsSettings()
+        p.shapeSizeScale = ["round": 2.0]
+        p.globalSizeScale = 1.5
+        XCTAssertEqual(p.sizeScale(for: "round"), 3.0, accuracy: 1e-9)
+        XCTAssertEqual(p.sizeScale(for: "heart"), 1.5, accuracy: 1e-9, "没有逐形状倍率时就是全局倍率")
+        p.globalSizeScale = 4.0
+        XCTAssertEqual(p.sizeScale(for: "round"), 4.0, accuracy: 1e-9, "两个都拉满也要夹回4倍")
+    }
+
     /// 明确选了旧行为的用户，迁移不能把他改回去。
     func testSchema5KeepsAnExplicitLegacyChoice() throws {
         var old = AppSettings()

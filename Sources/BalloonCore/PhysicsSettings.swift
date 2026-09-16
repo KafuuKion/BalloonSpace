@@ -206,9 +206,14 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
 
     /// 按形状的尺寸倍率（Q41，需求方2026-09-15确认）：键为`BalloonShape.rawValue`，缺省1.0；限制在0.25到4。出生时作用于资产三帧与面积表。
     public var shapeSizeScale: [String: Double] = [:]
+    /// 全局尺寸倍率（需求方2026-09-17需求3之二）：乘在逐形状倍率之上，同样限制在0.25到4。
+    public var globalSizeScale: Double = 1.0
     public func sizeScale(for shape: String) -> Double {
         let s = shapeSizeScale[shape] ?? 1.0
-        return s.isFinite ? min(max(s, 0.25), 4.0) : 1.0
+        let g = globalSizeScale.isFinite ? min(max(globalSizeScale, 0.25), 4.0) : 1.0
+        let perShape = s.isFinite ? min(max(s, 0.25), 4.0) : 1.0
+        // 合成之后再夹一次：两个都取到4倍时会到16倍，出生几何会大到离谱
+        return min(max(perShape * g, 0.25), 4.0)
     }
     /// 退避挤压门限q_th = 滑块/100；滑块100永不退避（返回无限大）。
     /// 球间挤压的退避阈值（决策125）。

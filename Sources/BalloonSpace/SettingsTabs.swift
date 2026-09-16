@@ -149,6 +149,14 @@ struct BalloonSettingsTab: View {
 
     var body: some View {
         Form {
+            // 子项6：这两个按钮移到面板最开头（需求方2026-09-17）
+            Section {
+                HStack {
+                    Button(L("增加1只气球")) { model.send([.addBalloon(shape: randomShape(), color: randomColor(), count: 1)]) }
+                    Button(L("移除所有气球")) { model.send([]) ; removeAll() }
+                    Spacer()
+                }
+            }
             Section {
                 ValidatedIntField(title: L("默认气球数量"), value: $model.settings.defaultBalloonCount, range: 0...200, suffix: L("只"))
                 ValidatedIntField(title: L("最大气球数量"), value: $model.settings.maxBalloonCount, range: 1...200, suffix: L("只"))
@@ -159,12 +167,25 @@ struct BalloonSettingsTab: View {
                     Text(L("占屏幕宽度的百分比")).tag(BalloonSizeUnit.percentOfScreenWidth)
                 }
                 ValidatedDoubleField(title: L("默认气球大小"), value: $model.settings.defaultBalloonSizePercent,
-                                     range: 0.1...100, suffix: "%", format: "%.2f")
+                                     range: 0.1...100, suffix: "%")
+                SectionResetButton(model: model) { d, s in
+                    s.defaultBalloonCount = d.defaultBalloonCount
+                    s.maxBalloonCount = d.maxBalloonCount
+                    s.resetCountOnLaunch = d.resetCountOnLaunch
+                    s.randomColorOnLaunch = d.randomColorOnLaunch
+                    s.randomShapeOnLaunch = d.randomShapeOnLaunch
+                    s.sizeUnit = d.sizeUnit
+                    s.defaultBalloonSizePercent = d.defaultBalloonSizePercent
+                }
             }
             Section(L("气量")) {
                 Toggle(L("启用过充"), isOn: $model.settings.allowOverInflation)
+                // 需求方2026-09-17需求3之三：原来靠「0表示不恢复」表达关闭，不直观，拆成独立开关
+                Toggle(L("启用过充恢复"), isOn: $model.settings.overInflationRecoveryEnabled)
                 ValidatedDoubleField(title: L("过充恢复时间"), value: $model.settings.overInflationRecoverySeconds,
-                                     range: 0...86400, suffix: L("秒（0表示不恢复）"), format: "%g")
+                                     range: 0.01...86400, suffix: L("秒"))
+                    .disabled(!model.settings.overInflationRecoveryEnabled)
+                    .opacity(model.settings.overInflationRecoveryEnabled ? 1 : 0.5)
                 Picker(L("过充恢复位置"), selection: $model.settings.overInflationRecoveryLocation) {
                     Text(L("球皮（均匀漏气）")).tag(RecoveryLocation.skin)
                     Text(L("气嘴（有气体矢量）")).tag(RecoveryLocation.nozzle)
@@ -185,6 +206,17 @@ struct BalloonSettingsTab: View {
                     Text(L("均匀")).tag(DeflatePlacement.uniform)
                 }
                 Toggle(L("充气时自动打结"), isOn: $model.settings.autoTieOnInflate)
+                SectionResetButton(model: model) { d, s in
+                    s.allowOverInflation = d.allowOverInflation
+                    s.overInflationRecoveryEnabled = d.overInflationRecoveryEnabled
+                    s.overInflationRecoverySeconds = d.overInflationRecoverySeconds
+                    s.overInflationRecoveryLocation = d.overInflationRecoveryLocation
+                    s.singleInflateVolumeML = d.singleInflateVolumeML
+                    s.singleDeflateVolumeML = d.singleDeflateVolumeML
+                    s.inflatePlacement = d.inflatePlacement
+                    s.deflatePlacement = d.deflatePlacement
+                    s.autoTieOnInflate = d.autoTieOnInflate
+                }
             }
             Section(L("漏气与自动充气")) {
                 Toggle(L("球皮自然漏气"), isOn: $model.settings.skinLeakEnabled)
@@ -199,6 +231,14 @@ struct BalloonSettingsTab: View {
                 }
                 SliderWithField(title: L("自动充气速率"), value: $model.settings.autoInflateRateML,
                                 range: 0.000001...5000, suffix: "mL/s")
+                SectionResetButton(model: model) { d, s in
+                    s.skinLeakEnabled = d.skinLeakEnabled
+                    s.skinLeakRateML = d.skinLeakRateML
+                    s.nozzleLeakEnabled = d.nozzleLeakEnabled
+                    s.nozzleLeakRateML = d.nozzleLeakRateML
+                    s.autoInflatePlacement = d.autoInflatePlacement
+                    s.autoInflateRateML = d.autoInflateRateML
+                }
             }
             Section(L("退避与柔软程度")) {
                 SliderWithField(title: L("窗口边界内缩（点）"), value: $model.settings.windowBoundsInset, range: 0...60)
@@ -217,6 +257,17 @@ struct BalloonSettingsTab: View {
                                 suffix: "%",
                                 enabled: model.settings.retreatFrontEnabled && !model.settings.retreatBehindEnabled)
                 SliderWithField(title: L("全局气球柔软程度"), value: $model.settings.softness, range: 0...100)
+                SectionResetButton(model: model) { d, s in
+                    s.windowBoundsInset = d.windowBoundsInset
+                    s.maxSqueeze = d.maxSqueeze
+                    s.maxBalloonSqueeze = d.maxBalloonSqueeze
+                    s.retreatCoverage = d.retreatCoverage
+                    s.retreatBehindEnabled = d.retreatBehindEnabled
+                    s.retreatBehindProbability = d.retreatBehindProbability
+                    s.retreatFrontEnabled = d.retreatFrontEnabled
+                    s.retreatFrontProbability = d.retreatFrontProbability
+                    s.softness = d.softness
+                }
             }
             Section(L("按压与拉扯")) {
                 Picker(L("球皮手势"), selection: $model.settings.surfaceGestureStyle) {
@@ -232,6 +283,14 @@ struct BalloonSettingsTab: View {
                 SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm")
                 SliderWithField(title: L("力度斜坡时长"), value: $model.settings.surfaceForceRampSeconds, range: 0...5, suffix: L("秒"))
                 SliderWithField(title: L("最大内陷比例"), value: $model.settings.surfaceForceMaxDepthFraction, range: 0.05...0.9)
+                SectionResetButton(model: model) { d, s in
+                    s.surfaceGestureStyle = d.surfaceGestureStyle
+                    s.surfaceForceNewtons = d.surfaceForceNewtons
+                    s.surfaceForceBoostMultiplier = d.surfaceForceBoostMultiplier
+                    s.surfaceForcePatchWidthMM = d.surfaceForcePatchWidthMM
+                    s.surfaceForceRampSeconds = d.surfaceForceRampSeconds
+                    s.surfaceForceMaxDepthFraction = d.surfaceForceMaxDepthFraction
+                }
             }
             Section(L("鼠标修饰键")) {
                 Text(L("左键一律是抓住；下面的修饰键决定按住左键时做什么。"))
@@ -245,15 +304,14 @@ struct BalloonSettingsTab: View {
                 if let clash = model.bindingConflict {
                     Text(clash).font(.callout).foregroundStyle(.orange)
                 }
-            }
-            Section {
-                HStack {
-                    Button(L("增加1只气球")) { model.send([.addBalloon(shape: randomShape(), color: randomColor(), count: 1)]) }
-                    Button(L("移除所有气球")) { model.send([]) ; removeAll() }
-                    Spacer()
-                }
+                SectionResetButton(model: model) { d, s in s.interactionBindings = d.interactionBindings }
             }
             Section(L("气球类型配置")) {
+                // 子项2：全局尺寸modifier，放在类型配置最上方（需求方2026-09-17）
+                SliderWithField(title: L("全局尺寸倍率"), value: $model.settings.globalSizeScale,
+                                range: 0.25...4, suffix: L("倍"))
+                Text(L("乘在每个类型的尺寸倍率之上；「默认气球大小」只决定基准，不再逐球生效。"))
+                    .font(.callout).foregroundStyle(.secondary)
                 ForEach(BalloonShape.allCases, id: \.self) { shape in
                     Toggle(isOn: Binding(
                         get: { model.settings.enabledShapes.contains(shape) },
@@ -272,6 +330,11 @@ struct BalloonSettingsTab: View {
                     SliderWithField(title: L("　尺寸倍率"), value: Binding(
                         get: { model.settings.shapeSizeScale[shape.rawValue] ?? 1.0 },
                         set: { model.settings.shapeSizeScale[shape.rawValue] = $0 }), range: 0.25...4, suffix: L("倍"))
+                }
+                SectionResetButton(model: model) { d, s in
+                    s.globalSizeScale = d.globalSizeScale
+                    s.enabledShapes = d.enabledShapes
+                    s.shapeSizeScale = d.shapeSizeScale
                 }
             }
         }
@@ -314,12 +377,24 @@ struct PhysicsSettingsTab: View {
                 SliderWithField(title: L("时间速度"), value: $model.settings.timeScalePercent, range: 0...1000, suffix: "%")
                 SliderWithField(title: L("气球间摩擦力"), value: $model.settings.balloonFriction, range: 0...100)
                 SliderWithField(title: L("窗口摩擦力"), value: $model.settings.windowFriction, range: 0...100)
+                SectionResetButton(model: model) { d, s in
+                    s.gravity = d.gravity
+                    s.ambientPressure = d.ambientPressure
+                    s.ambientMedium = d.ambientMedium
+                    s.timeScalePercent = d.timeScalePercent
+                    s.balloonFriction = d.balloonFriction
+                    s.windowFriction = d.windowFriction
+                }
             }
             Section(L("过渡")) {
                 ValidatedDoubleField(title: L("大幅变更过渡时长"), value: $model.settings.majorChangeTransitionSeconds,
                                      range: 0.5...600, suffix: L("秒"))
                 ValidatedDoubleField(title: L("单次充气平滑时长"), value: $model.settings.singlePuffSmoothingSeconds,
                                      range: 0...60, suffix: L("秒"))
+                SectionResetButton(model: model) { d, s in
+                    s.majorChangeTransitionSeconds = d.majorChangeTransitionSeconds
+                    s.singlePuffSmoothingSeconds = d.singlePuffSmoothingSeconds
+                }
             }
             Section(L("气体类型配置")) {
                 Text(L("当前版本提供下列内置气体与液体，参数由物理常数表给出；自定义气体待后续迭代（见口径清单Q46）。"))
@@ -352,6 +427,14 @@ struct PhysicsSettingsTab: View {
                     .disabled(!model.settings.lightingEnabled)
                 Text(L("把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。"))
                     .font(.callout).foregroundStyle(.secondary)
+                SectionResetButton(model: model) { d, s in
+                    s.lightingEnabled = d.lightingEnabled
+                    s.lightingGain = d.lightingGain
+                    s.specularGain = d.specularGain
+                    s.maxLightsPerBalloon = d.maxLightsPerBalloon
+                    s.windowsAsLightSources = d.windowsAsLightSources
+                    s.windowLighting = d.windowLighting
+                }
             }
             Section(L("球皮拉伸性质")) {
                 Text(L("使用标定后的默认值（2.8 g的12英寸加厚气球）；自定义曲线待后续迭代加入绘图工具。"))
@@ -373,8 +456,12 @@ struct HotkeySettingsTab: View {
                 .padding(.horizontal)
             Text(L("勾选后快捷键在任何应用中都响应。开启时会做一次冲突检查，冲突项在下方高亮，本次只注册未冲突的快捷键。"))
                 .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
-            List {
-                ForEach(HotkeyAction.allCases, id: \.self) { action in
+            // 分组并改用与其他页签一致的`Form`加`Section`（需求方2026-09-17需求3之五）：
+            // 原来是一整条不分段的`List`，24个动作平铺，密度高且与别的面板长得不一样
+            Form {
+                ForEach(HotkeyAction.Category.allCases, id: \.self) { category in
+                    Section(L(category.rawValue)) {
+                ForEach(HotkeyAction.allCases.filter { $0.category == category }, id: \.self) { action in
                     HStack {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(action.displayName)
@@ -398,7 +485,16 @@ struct HotkeySettingsTab: View {
                     }
                     .padding(.vertical, 1)
                 }
+                    }
+                }
+                Section {
+                    SectionResetButton(model: model) { d, s in
+                        s.globalHotkeys = d.globalHotkeys
+                        s.hotkeys = d.hotkeys
+                    }
+                }
             }
+            .formStyle(.grouped)
         }
     }
 }

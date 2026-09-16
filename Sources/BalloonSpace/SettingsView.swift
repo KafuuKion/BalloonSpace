@@ -114,7 +114,9 @@ struct ValidatedDoubleField: View {
     @Binding var value: Double
     var range: ClosedRange<Double>
     var suffix: String = ""
-    var format: String = "%g"
+    /// 浮点一律两位小数（需求方2026-09-17需求3之四：「浮点数配置位数太多」）。
+    /// 个别需要更多位的（例如很小的速率）可以单独传format覆盖。
+    var format: String = "%.2f"
     @State private var text: String = ""
     @FocusState private var focused: Bool
 
@@ -146,6 +148,27 @@ struct ValidatedDoubleField: View {
     private func commit() {
         if let v = SettingsInput.number(text, in: range) { value = v }
         text = String(format: format, value)
+    }
+}
+
+/// 「恢复默认值」按钮（需求方2026-09-17需求3之七）：**只**还原本段的字段，其余一律不动。
+///
+/// 每一段自己列出要还原哪些字段（`apply`把一份出厂设置里的对应值抄过来），
+/// 这样加了新字段忘记登记时最坏是「这一项还原不到」，而不是把别的段一起改掉。
+struct SectionResetButton: View {
+    @ObservedObject var model: SettingsModel
+    let apply: (AppSettings, inout AppSettings) -> Void
+
+    var body: some View {
+        HStack {
+            Spacer()
+            Button(L("恢复默认值")) {
+                var s = model.settings
+                apply(AppSettings(), &s)
+                model.settings = s
+            }
+            .controlSize(.small)
+        }
     }
 }
 
@@ -186,6 +209,12 @@ struct GeneralSettingsTab: View {
                     Text("English").tag(AppLanguage.en)
                     Text(L("日本語")).tag(AppLanguage.ja)
                 }
+                SectionResetButton(model: model) { d, s in
+                    s.launchAtLogin = d.launchAtLogin
+                    s.showDockIcon = d.showDockIcon
+                    s.showMenuBarIcon = d.showMenuBarIcon
+                    s.language = d.language
+                }
             }
             Section {
                 ValidatedIntField(title: L("最大渲染帧率"), value: $model.settings.maxRenderFPS, range: 1...1000, suffix: "FPS")
@@ -195,6 +224,12 @@ struct GeneralSettingsTab: View {
                     Text(L("自动")).tag(TrackingModeSetting.auto)
                     Text(L("辅助功能事件")).tag(TrackingModeSetting.event)
                     Text(L("轮询")).tag(TrackingModeSetting.polling)
+                }
+                SectionResetButton(model: model) { d, s in
+                    s.maxRenderFPS = d.maxRenderFPS
+                    s.captureHz = d.captureHz
+                    s.physicsHz = d.physicsHz
+                    s.trackingMode = d.trackingMode
                 }
             }
             Section(L("多显示器行为")) {
@@ -215,13 +250,20 @@ struct GeneralSettingsTab: View {
                 if !model.settings.mainDisplayOnly && model.settings.multiDisplayMode == .selectedDisplays {
                     DisplayPicker(model: model)
                 }
+                SectionResetButton(model: model) { d, s in
+                    s.mainDisplayOnly = d.mainDisplayOnly
+                    s.multiDisplayMode = d.multiDisplayMode
+                    s.selectedDisplayIDs = d.selectedDisplayIDs
+                }
             }
             Section(L("窗口障碍物过滤")) {
                 Toggle(L("普通应用窗口"), isOn: $model.settings.windowObstacleFilter.normalWindows)
                 Toggle(L("浮动窗口与面板"), isOn: $model.settings.windowObstacleFilter.floatingWindows)
                 Toggle(L("桌面部件"), isOn: $model.settings.windowObstacleFilter.desktopWidgets)
                 Toggle(L("全屏窗口"), isOn: $model.settings.windowObstacleFilter.fullScreenWindows)
-                Toggle(L("菜单、Dock与系统界面"), isOn: $model.settings.windowObstacleFilter.systemUI)
+                Toggle(L("Dock"), isOn: $model.settings.windowObstacleFilter.dock)
+                Toggle(L("菜单与系统界面"), isOn: $model.settings.windowObstacleFilter.systemUI)
+                SectionResetButton(model: model) { d, s in s.windowObstacleFilter = d.windowObstacleFilter }
             }
             Section(L("性能警报")) {
                 Toggle(L("性能警报通知"), isOn: $model.settings.performanceAlertNotify)
@@ -233,6 +275,12 @@ struct GeneralSettingsTab: View {
                     Text(L("减速")).tag(PerformanceAction.slowDown)
                     Text(L("中止")).tag(PerformanceAction.suspendRender)
                     Text(L("退出")).tag(PerformanceAction.quit)
+                }
+                SectionResetButton(model: model) { d, s in
+                    s.performanceAlertNotify = d.performanceAlertNotify
+                    s.performanceAlertBufferSeconds = d.performanceAlertBufferSeconds
+                    s.performanceActionNotify = d.performanceActionNotify
+                    s.performanceAction = d.performanceAction
                 }
             }
             Section {

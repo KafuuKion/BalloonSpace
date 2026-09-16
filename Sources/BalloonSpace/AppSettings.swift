@@ -44,8 +44,31 @@ struct WindowObstacleFilter: Codable, Equatable {
     var desktopWidgets = false
     /// 全屏窗口。
     var fullScreenWindows = false
-    /// 菜单、Dock与系统UI。
+    /// 菜单与系统UI（**不含Dock**，Dock自决策157起单列）。
     var systemUI = false
+    /// Dock（需求方2026-09-17需求3之一：「把Dock拆成单独开关」）。
+    /// 默认开：Dock是屏幕上最显眼的常驻元素，需求方明确要求气球能与它交互，
+    /// 包括自动隐藏时被唤起或收回的那一下——追踪线程每帧读窗口表，Dock滑入滑出时
+    /// 它的矩形在动，扫掠逻辑照常生效。
+    var dock = true
+
+    init() {}
+
+    /// 缺字段回退（决策157）：合成的Codable**要求每个键都在**，属性默认值救不了解码。
+    /// 直接加`dock`会让老配置里的`windowObstacleFilter`整份解不出来，再被
+    /// `AppSettings.init(from:)`的`try?`吞掉、退回全套默认——用户自己调过的过滤开关就全没了。
+    /// 这是`ColorPreset`（决策153）踩过的同一个坑。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = WindowObstacleFilter()
+        normalWindows = try c.decodeIfPresent(Bool.self, forKey: .normalWindows) ?? d.normalWindows
+        floatingWindows = try c.decodeIfPresent(Bool.self, forKey: .floatingWindows) ?? d.floatingWindows
+        desktopWidgets = try c.decodeIfPresent(Bool.self, forKey: .desktopWidgets) ?? d.desktopWidgets
+        fullScreenWindows = try c.decodeIfPresent(Bool.self, forKey: .fullScreenWindows) ?? d.fullScreenWindows
+        systemUI = try c.decodeIfPresent(Bool.self, forKey: .systemUI) ?? d.systemUI
+        // 老配置没有这个键，按新默认（开）处理：需求方要的就是「Dock要与气球有交互」
+        dock = try c.decodeIfPresent(Bool.self, forKey: .dock) ?? d.dock
+    }
 }
 
 /// 一条颜色配置（需求4.1.4.2）。
@@ -207,8 +230,8 @@ struct AppSettings: Codable, Equatable {
     /// 只改结构体里的默认值对已经存过盘的用户不生效（默认气球尺寸缩小30%时就踩到过，界面上仍是旧值）。
     /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%。3：预设颜色提高饱和度与明度（均为需求方2026-09-16）。
     /// 4：渐进阻力深度口径由0.45收到0.20（决策144）。5：球皮手势默认改为「拉扯光标处的点」（决策152）。
-    /// 6：出厂预设颜色由三色扩到七色（决策153）。
-    static let currentSchemaVersion = 6
+    /// 6：出厂预设颜色由三色扩到七色（决策153）。7：过充恢复拆成独立开关（决策157）。
+    static let currentSchemaVersion = 7
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -255,6 +278,8 @@ struct AppSettings: Codable, Equatable {
     var defaultBalloonSizePercent: Double = 0
     var allowOverInflation = true
     /// 过充恢复：从极限回到标准所需秒数，0表示不恢复（Q40需求方确认改用秒数输入）。默认60 s。
+    /// 过充是否会自行恢复（需求方2026-09-17需求3之三：原来靠「恢复时间为0」表达关闭，不直观）。
+    var overInflationRecoveryEnabled = true
     var overInflationRecoverySeconds: Double = 60
     var overInflationRecoveryLocation: RecoveryLocation = .skin
     /// 单次充气量，mL。
@@ -323,6 +348,9 @@ struct AppSettings: Codable, Equatable {
     /// 内陷或外凸的深度上限，相对受力点到质心的初始距离，0到0.9。
     /// 渐进阻力的深度口径（决策144）：0.20，需求方2026-09-16要求加重「逐渐脱离拖拽」的机制。
     var surfaceForceMaxDepthFraction: Double = 0.20
+    /// 全局尺寸倍率（需求方2026-09-17需求3之二）。乘在每个类型的`shapeSizeScale`之上。
+    /// 原来「默认气球大小」那一项被锁在0.10%且**不生效**，现在它只作为基准口径，逐球缩放由这里给。
+    var globalSizeScale: Double = 1.0
     /// 球皮手势（决策152，需求方2026-09-16「command+左键按压改成选项」）。
     /// `cursorPull`是新默认：抓住光标按下时压住的那片球皮，之后鼠标移动就是把它拉向光标，
     /// 方向隐含在光标怎么走里，因此这一档下shift不再切换按压与拉扯。
@@ -385,6 +413,7 @@ struct AppSettings: Codable, Equatable {
         d.sizeUnit = get(.sizeUnit, d.sizeUnit)
         d.defaultBalloonSizePercent = get(.defaultBalloonSizePercent, d.defaultBalloonSizePercent)
         d.allowOverInflation = get(.allowOverInflation, d.allowOverInflation)
+        d.overInflationRecoveryEnabled = get(.overInflationRecoveryEnabled, d.overInflationRecoveryEnabled)
         d.overInflationRecoverySeconds = get(.overInflationRecoverySeconds, d.overInflationRecoverySeconds)
         d.overInflationRecoveryLocation = get(.overInflationRecoveryLocation, d.overInflationRecoveryLocation)
         d.singleInflateVolumeML = get(.singleInflateVolumeML, d.singleInflateVolumeML)
@@ -428,6 +457,7 @@ struct AppSettings: Codable, Equatable {
         d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)
         d.surfaceForceRampSeconds = get(.surfaceForceRampSeconds, d.surfaceForceRampSeconds)
         d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
+        d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)
         d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)
         d.globalHotkeys = get(.globalHotkeys, d.globalHotkeys)
@@ -444,7 +474,7 @@ struct AppSettings: Codable, Equatable {
         s.performanceAlertBufferSeconds = max(s.performanceAlertBufferSeconds, 0)
         s.maxBalloonCount = min(max(s.maxBalloonCount, 1), 200)
         s.defaultBalloonCount = max(s.defaultBalloonCount, 0)
-        s.overInflationRecoverySeconds = max(s.overInflationRecoverySeconds, 0)
+        s.overInflationRecoverySeconds = max(s.overInflationRecoverySeconds, 0.01)
         s.singleInflateVolumeML = max(s.singleInflateVolumeML, 1e-6)
         s.singleDeflateVolumeML = max(s.singleDeflateVolumeML, 1e-6)
         s.skinLeakRateML = max(s.skinLeakRateML, 1e-6)

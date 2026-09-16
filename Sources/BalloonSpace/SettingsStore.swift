@@ -83,6 +83,15 @@ final class SettingsStore {
             // （决策108、144都栽在同一处）。
             if ColorPreset.matchesThreeColourDefaults(s.colors) { s.colors = ColorPreset.defaults }
         }
+        if s.schemaVersion < 7 {
+            // 过充恢复由「恢复时间为0表示不恢复」拆成独立开关（决策157）。
+            // 老配置里存着0的，语义是「关掉恢复」，迁移成开关关闭并把时长还原成默认值，
+            // 否则新界面会显示一个被夹到0.01秒的时长、看起来像坏了。
+            if s.overInflationRecoverySeconds <= 0 {
+                s.overInflationRecoveryEnabled = false
+                s.overInflationRecoverySeconds = AppSettings().overInflationRecoverySeconds
+            }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }
@@ -128,7 +137,9 @@ final class SettingsStore {
         p.majorChangeTransitionDuration = s.majorChangeTransitionSeconds
         p.singlePuffSmoothingDuration = s.singlePuffSmoothingSeconds
         p.allowOverInflation = s.allowOverInflation
-        p.overInflationRecoverySlider = SettingsStore.recoverySlider(seconds: s.overInflationRecoverySeconds)
+        // 关掉恢复时映射成0（世界那边的口径就是「0表示不恢复」），需求方2026-09-17需求3之三
+        p.overInflationRecoverySlider = s.overInflationRecoveryEnabled
+            ? SettingsStore.recoverySlider(seconds: s.overInflationRecoverySeconds) : 0
         p.overInflationRecoveryLocation = s.overInflationRecoveryLocation
         p.singleInflateVolume = s.singleInflateVolumeML * 1e-6
         p.singleDeflateVolume = s.singleDeflateVolumeML * 1e-6
@@ -153,6 +164,7 @@ final class SettingsStore {
         p.windowFrictionSlider = s.windowFriction
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
+        p.globalSizeScale = s.globalSizeScale
         p.surfaceForceNewtons = s.surfaceForceNewtons
         p.surfaceForceBoostMultiplier = s.surfaceForceBoostMultiplier
         p.surfaceForcePatchWidth = s.surfaceForcePatchWidthMM * 1e-3

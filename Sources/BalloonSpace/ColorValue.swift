@@ -130,6 +130,37 @@ extension BalloonShape {
 }
 
 extension HotkeyAction {
+    /// 快捷键分组（需求方2026-09-17需求3之五：「视觉密度太高、布局与其他面板不同，需要给快捷键分类」）。
+    /// 分组名要与既有的菜单项文案错开：本地化表是字典字面量，键重了会在启动时直接崩
+    /// （「充气」「放气」「连接」「气嘴」都已经被右键菜单用掉了）。
+    enum Category: String, CaseIterable {
+        case add = "增删气球动作"
+        case inflate = "充气动作"
+        case deflate = "放气动作"
+        case connect = "连接与解除"
+        case nozzle = "气嘴动作"
+        case auto = "自动充气动作"
+    }
+
+    var category: Category {
+        switch self {
+        case .addRandomBalloon, .addSelectedCountBalloons, .removeRandomBalloon, .removeSelectedBalloons:
+            return .add
+        case .inflateRandomOnce, .inflateSelectedOnce, .inflateSelectedToStandard, .inflateAllToStandard,
+             .inflateRandomToMax, .inflateSelectedToMax, .inflateAllToMax:
+            return .inflate
+        case .deflateRandomOnce, .deflateSelectedOnce:
+            return .deflate
+        case .connectSelected, .bindSelectedForever, .disconnectAll,
+             .disconnectAllBalloonToBalloon, .disconnectAllBalloonToWindow:
+            return .connect
+        case .openRandomNozzle, .openSelectedNozzle, .openAllNozzles:
+            return .nozzle
+        case .autoInflateRandom, .autoInflateSelected, .autoInflateAll:
+            return .auto
+        }
+    }
+
     var displayName: String {
         switch self {
         case .addRandomBalloon: return L("添加1只随机气球")

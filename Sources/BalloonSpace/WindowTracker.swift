@@ -173,10 +173,13 @@ final class WindowTracker {
     }
 
     /// 窗口层级到过滤类别（Q32）。CGWindowLevel：0普通窗口，桌面部件为负，浮动窗口与系统UI为正。
-    private func accepts(layer: Int) -> Bool {
+    /// Dock单独一档（决策157）：它按层级属于「系统UI」，但需求方要它能独立开关。
+    /// 判据用`kCGWindowOwnerName`而不是层级——Dock与菜单栏在同一层级上分不开。
+    private func accepts(layer: Int, ownerName: String?) -> Bool {
+        if ownerName == "Dock" { return filter.dock }
         if layer == 0 { return filter.normalWindows }
         if layer < 0 { return filter.desktopWidgets }
-        // 正层级里，Dock与菜单栏在很高的层级，浮动面板紧贴普通窗口之上
+        // 正层级里，菜单栏在很高的层级，浮动面板紧贴普通窗口之上
         let floatingUpperBound = Int(CGWindowLevelForKey(.floatingWindow))
         return layer <= floatingUpperBound ? filter.floatingWindows : filter.systemUI
     }
@@ -205,7 +208,7 @@ final class WindowTracker {
         for info in rawWindows {
             guard
                 let layer = (info[kCGWindowLayer as String] as? NSNumber)?.intValue,
-                accepts(layer: layer),
+                accepts(layer: layer, ownerName: info[kCGWindowOwnerName as String] as? String),
                 let ownerPID = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                 ownerPID != ownPID,
                 let windowID = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
