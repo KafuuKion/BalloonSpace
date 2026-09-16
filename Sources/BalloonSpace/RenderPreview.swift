@@ -119,6 +119,15 @@ enum RenderPreview {
                                 origin: origin, sizeMeters: Vector2(x: span, y: span))
                 let url = URL(fileURLWithPath: "\(outputDirectory)/\(asset.shape)-\(label).png")
                 write(texture: texture, width: width, height: height, to: url)
+                // 选中描边的对照图（决策135）
+                if label == "standard" {
+                    var picked = snapshot
+                    picked.isSelected = true
+                    renderer.render(texture: texture, balloons: [picked], windows: [],
+                                    origin: origin, sizeMeters: Vector2(x: span, y: span))
+                    write(texture: texture, width: width, height: height,
+                          to: URL(fileURLWithPath: "\(outputDirectory)/\(asset.shape)-selected.png"))
+                }
                 let mesh = BalloonRenderMesh.build(asset: asset, level: renderer.subdivisionLevel)
                 print("| \(asset.shape) | \(label) | \(mesh.vertexCount) | \(mesh.indices.count / 3) | \(mesh.level) |")
             }

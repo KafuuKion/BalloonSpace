@@ -31,6 +31,8 @@ final class InputRouter {
         var pendingMenu: Bool = false
         /// 按下时的屏幕坐标，用来判定「移动超过阈值」。
         var startScreen: NSPoint = .zero
+        /// 这个手势是右键发起的（框选结束后要弹菜单）。
+        var fromRightButton: Bool = false
     }
 
     /// 右键按下后移动超过这么多点就判定为框选、不弹菜单（决策126）。
@@ -55,6 +57,8 @@ final class InputRouter {
 
     private var gesture: Gesture?
     private var menuOpen = false
+    /// 框选过程中上一次发出的选中集合，避免每帧重复发命令。
+    private var lastMarqueeSelection: [BalloonID] = []
 
     /// 光标是否落在某只气球上（覆盖窗口据此开关穿透）。
     func balloon(at screenPoint: NSPoint) -> BalloonID? {
@@ -76,7 +80,8 @@ final class InputRouter {
         guard let id = balloon(at: screenPoint) else {
             if rightButton {
                 // 不在气球上的右键拖动：框选（需求4.1.1「在气球上右键拖动」是框选，空白处右键拖动同样给框选更实用；决策84）
-                gesture = Gesture(kind: .marquee, balloonID: nil, startWorld: world, startTime: Date.timeIntervalSinceReferenceDate, moved: false)
+                gesture = Gesture(kind: .marquee, balloonID: nil, startWorld: world,
+                                  startTime: Date.timeIntervalSinceReferenceDate, moved: false, fromRightButton: true)
             }
             return
         }
@@ -127,6 +132,7 @@ final class InputRouter {
                 g.pendingMenu = false
                 g.kind = .marquee
                 g.balloonID = nil
+                g.fromRightButton = true
                 gesture = g
                 onMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
                                     width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
@@ -144,8 +150,18 @@ final class InputRouter {
         case .surfaceForce:
             send([.grabMove(worldPoint: world), .surfaceForceMove(worldPoint: world)])
         case .marquee:
-            onMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
-                                width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
+            let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
+                                 width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
+            onMarquee(rect)
+            // 实时更新选中集合（决策135）：拖框过程中就让被框住的气球描边，
+            // 否则要松手之后才知道选中了谁（需求方2026-09-16）。
+            if let snap = snapshot() {
+                let ids = BalloonHitTest.selection(in: snap.balloons, rect: rect)
+                if ids != lastMarqueeSelection {
+                    lastMarqueeSelection = ids
+                    send([.selectionChanged(ids: ids)])
+                }
+            }
         }
     }
 
@@ -173,9 +189,22 @@ final class InputRouter {
             let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
                                  width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
             onMarquee(nil)
+            var selected: [BalloonID] = []
             if let snap = snapshot() {
-                let ids = BalloonHitTest.selection(in: snap.balloons, rect: rect)
-                send([.selectionChanged(ids: ids)])
+                selected = BalloonHitTest.selection(in: snap.balloons, rect: rect)
+                send([.selectionChanged(ids: selected)])
+            }
+            lastMarqueeSelection = []
+            // 松开右键立刻弹菜单（需求方2026-09-16）：框选完还要再点一次才有菜单太绕。
+            // 菜单作用于当前选中集合，传第一只作为代表（`ContextMenuController`按选中集合构建）。
+            if g.fromRightButton, !selected.isEmpty {
+                menuOpen = true
+                openContextMenu(selected[0], screenPoint) { [weak self] in
+                    guard let self else { return }
+                    self.menuOpen = false
+                    self.gesture = nil
+                }
+                return
             }
         }
         gesture = nil

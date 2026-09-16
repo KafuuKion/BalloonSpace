@@ -604,6 +604,20 @@ public final class SoftBalloon {
         return projectedWidth(along: n) / goal
     }
 
+    /// **退避判据的统一口径**（决策134）：沿某个方向被压掉的宽度比例，0为没被压、0.5为压掉一半。
+    /// 与`RetreatStateMachine.observe`里算的`q`同一个式子；遮盖与拥挤两条路径也改用它，
+    /// 以免三条触发各用一套口径、谁先到谁说了算（需求方2026-09-16「需要统一阈值设置方式和口径」）。
+    public func squeezeFraction(along n: Vector2) -> Double {
+        let goal = goalWidth(along: n)
+        guard goal > 1e-9 else { return 0 }
+        return Swift.max(1.0 - projectedWidth(along: n) / goal, 0)
+    }
+
+    /// 两个主轴上被压得最狠的那一个方向的挤压量。没有具体受压方向时（遮盖、拥挤）用它。
+    public func worstSqueezeFraction() -> Double {
+        Swift.max(squeezeFraction(along: Vector2(x: 1, y: 0)), squeezeFraction(along: Vector2(x: 0, y: 1)))
+    }
+
     /// 形变濒危度，0为健康、1为已到异常寸前（需求方2026-09-16）。
     ///
     /// 取两项里更危险的一项：一是x、y两轴上「被压掉的宽度比例」相对`limit`的占比，

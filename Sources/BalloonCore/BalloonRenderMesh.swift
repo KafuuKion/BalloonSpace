@@ -146,7 +146,8 @@ public struct BalloonRenderMesh: Sendable {
                 uv: v1.uv + (v2.uv - v1.uv) * t,
                 lambda: v1.lambda + (v2.lambda - v1.lambda) * t,
                 boundaryDistance: 0,
-                regionShape: v1.regionShape + (v2.regionShape - v1.regionShape) * t))
+                regionShape: v1.regionShape + (v2.regionShape - v1.regionShape) * t,
+                inPlaneNormal: v1.inPlaneNormal + (v2.inPlaneNormal - v1.inPlaneNormal) * t))
         }
     }
 }

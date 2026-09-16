@@ -119,9 +119,9 @@ public final class PhysicsWorld {
     public static var grabDampingRatio = 0.9
     public static var grabMaxForce = 2.0
     public static var grabBodyShare = 0.6
-    /// 拥挤/遮盖退避的驻留时间（s）与「确实被压着」的面积亏空门槛（决策133）。
+    /// 拥挤/遮盖退避的驻留时间（s，决策133）。「压到什么程度」的门槛统一走
+    /// `settings.squeezeThreshold`（决策134），不再另设硬编码值。
     public static var crowdRetreatDelay = 0.6
-    public static var retreatMinCompression = 0.06
     /// 自碰撞专用胶囊半径，m（决策122）。
     public static var selfCapsuleRadius = 0.016
     public static var selfRadiusNearRing = 12.0
@@ -499,16 +499,6 @@ public final class PhysicsWorld {
             for j in (i + 1)..<c.count where a.normal.dot(c[j].normal) < -0.55 { return true }
         }
         return false
-    }
-
-    /// 各腔面积相对目标的亏空（0为没被压，0.1表示掉了一成）。
-    private func compressionRatio(_ b: BalloonInstance) -> Double {
-        var area = 0.0, target = 0.0
-        for r in b.body.regions where !r.isThroat {
-            area += Swift.max(r.area, 0)
-            target += Swift.max(r.targetArea ?? r.standardArea, 0)
-        }
-        return target > 1e-12 ? Swift.max(1.0 - area / target, 0) : 0
     }
 
     private func limitRetreatSpeed(_ b: BalloonInstance) {
@@ -1196,9 +1186,16 @@ public final class PhysicsWorld {
         for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal {
             // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
             let engulfer = engulfingWindowID(b)
-            // 遮盖那条还要求它**确实被压着**（决策133）：窗口只是盖过来、气球还能被推开时，
-            // 应该让它变形、被推走，而不是立刻退避——需求方反馈「只有同时关掉前后方退避才看得到形变」。
-            let covered = engulfer != nil && compressionRatio(b) >= PhysicsWorld.retreatMinCompression
+            // 遮盖与拥挤都改用**与挤压路径同一个口径**（决策134）：被压掉的宽度比例，
+            // 阈值直接取「最大挤压量（窗口）」那条滑块。原来这里用的是「面积亏空≥6%」的硬编码，
+            // 6%远早于挤压路径的50%，于是遮盖那条永远先触发，气球还没怎么变形就退走了
+            // （需求方2026-09-16「窗口压到气球上，退避前的形变仍然太弱」「阈值需要跟着设置走」）。
+            let squeeze = b.body.worstSqueezeFraction()
+            let threshold = settings.squeezeThreshold
+            let squeezedEnough = threshold.isFinite && squeeze >= threshold
+            let covered = engulfer != nil && squeezedEnough
+            // 拥挤那条是「这一层根本装不下任何一只球」，属结构性条件，不要求压到位；
+            // 遮盖那条则必须先压到滑块给的程度。
             guard crowded || covered else {
                 b.retreat.decayCrowd(frameDt)
                 continue

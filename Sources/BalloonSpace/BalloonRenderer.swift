@@ -74,6 +74,7 @@ final class BalloonRenderer {
         float lambda;
         float boundaryDistance;
         float regionShape;
+        float2 inPlaneNormal;
     };
 
     struct VertexOut {
@@ -84,6 +85,8 @@ final class BalloonRenderer {
         float3 normal;
         float3 lightDir;
         float specular;
+        /// 到边界的归一化距离，片元里用它的屏幕空间梯度求面内法向（决策136）。
+        float boundary;
     };
 
     vertex VertexOut balloonVertex(uint vid [[vertex_id]],
@@ -101,7 +104,8 @@ final class BalloonRenderer {
         float baseAlpha = clamp(0.18 + 11.0 * thickness, 0.20, 1.00) * u.color.a * u.material.x;
         // 曲线加陡（需求方2026-09-16「透明度低的部分更接近边缘，让主体显得更鼓」）：
         // 0.45次幂让centerness离开轮廓后迅速升高，于是不透明的那圈变窄、主体大面积透亮。
-        float centerness = pow(clamp(v.boundaryDistance, 0.0, 1.0), 0.45);
+        float cn = clamp(v.boundaryDistance, 0.0, 1.0);
+        float centerness = pow(cn, 0.45);
         // 体积感由**不透明度**做，而不是把边缘的RGB调暗：
         // 调暗会让颜色发灰发脏（需求方2026-09-16「整体显得气球脏脏的」），而且与需求4.2.3.1的说法正好一致——
         // 靠近轮廓的球皮质量更集中，那里应当更不透明，中间更透。
@@ -110,6 +114,7 @@ final class BalloonRenderer {
         alpha *= mix(1.0, u.material.w, centerness);
         alpha = clamp(alpha, 0.0, 1.0);
         float3 rgb = u.color.rgb;
+
         // 气球之间的反射与透射光（需求4.2.3.3）：邻近气球（与可选的窗口）作为面光源，
         // 朝向光源的一侧受光最强，近轮廓处最明显（球皮在那里最薄、也最贴近对方）。
         int lightCount = int(u.centerAndLights.z);
@@ -137,12 +142,12 @@ final class BalloonRenderer {
         // 伪法线：nz随centerness升高，面内分量沿外向方向。轮廓处nz=0（掠射），中心处nz=1（正对观察者）。
         // nz用centerness的平方根再过一道smoothstep：平方根让法线离开轮廓后更快转向观察者、高光斑紧凑
         // （线性时会拖成彗尾），smoothstep抹掉网格插值带来的折痕（需求方2026-09-16「高光有涂抹感」）。
-        float cn = clamp(centerness, 0.0, 1.0);
-        float nz = smoothstep(0.0, 1.0, sqrt(cn));
-        float2 outward2 = v.position - u.centerAndLights.xy;
-        float ol = max(length(outward2), 1e-5);
-        outward2 /= ol;
-        out.normal = normalize(float3(outward2 * sqrt(max(1.0 - nz * nz, 0.0)), nz));
+        float nz = smoothstep(0.0, 1.0, sqrt(clamp(centerness, 0.0, 1.0)));
+        // 面内分量留到片元里按boundaryDistance的梯度求（决策136）：
+        // 这里原来用「相对质心的外向」，孔洞内圈的外向恰好相反（指向质心），
+        // 于是donut内圈的明暗整个翻过来，看着像气球内陷（需求方2026-09-16截图）。
+        out.normal = float3(v.inPlaneNormal * sqrt(max(1.0 - nz * nz, 0.0)), nz);
+        out.boundary = cn;
         // 向光方向取**固定的世界方向**（由全局光源给出，存在extra.yz）。
         // 原来取lightPositions[0]，而那个列表是按距离排序的**邻近气球**：最近的邻居一换，
         // 光源方向就翻，高光瞬移到气球另一边（需求方2026-09-16）。邻球的光仍然按漫射项参与，
@@ -155,7 +160,9 @@ final class BalloonRenderer {
     }
 
     fragment float4 balloonFragment(VertexOut in [[stage_in]]) {
-        float3 n = normalize(in.normal);
+        // 面内法向由顶点属性插值而来（决策136）：它是 -∇boundaryDistance，
+        // 外圈朝外、孔洞内圈朝内都对；片元里用dfdx现算会逐三角形常量化，表面出现三角面片感。
+        float3 n = normalize(float3(in.normal.xy, max(in.normal.z, 1e-3)));
         float3 l = normalize(in.lightDir);
         float3 viewDir = float3(0.0, 0.0, 1.0);
         float3 h = normalize(l + viewDir);
@@ -322,7 +329,7 @@ final class BalloonRenderer {
         // 一帧一个顶点缓冲：所有气球的顶点先拼进暂存数组再一次上传，按偏移分别绘制。
         // 早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态也白白上传）。
         scratch.removeAll(keepingCapacity: true)
-        var draws: [(offset: Int, shape: String, color: SIMD4<Float>, material: SIMD4<Float>,
+        var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>, material: SIMD4<Float>,
                      center: SIMD2<Float>,
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)])] = []
         for b in balloons {
@@ -333,7 +340,7 @@ final class BalloonRenderer {
             scratch.append(contentsOf: buffers.vertices)
             resources.mesh.smoothBoundary(&scratch, from: offset, passes: smoothingPasses, weight: smoothingWeight)
             resources.mesh.appendInserted(to: &scratch, from: offset)
-            draws.append((offset, b.shape.rawValue,
+            draws.append((offset, b.shape.rawValue, b.isSelected,
                           SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
                                 b.isSelected ? 1.0 : 0.94),
                           BalloonRenderer.materialParameters(b.color.material, alpha: b.color.alpha),
@@ -355,7 +362,7 @@ final class BalloonRenderer {
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count),
                                                      lightingGain * BalloonRenderer.diffuseGainAtFullSlider)
                     uniforms.extra = SIMD4(d.material.x * specularGain, BalloonRenderer.keyLightDirection.x,
-                                           BalloonRenderer.keyLightDirection.y, 0)
+                                           BalloonRenderer.keyLightDirection.y, d.selected ? 1 : 0)
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
                     withUnsafeMutableBytes(of: &positions) { rawP in
@@ -379,6 +386,51 @@ final class BalloonRenderer {
             }
         }
         // 连接线（橡皮筋与气嘴绑定）：与气球同一管线，画成细长四边形
+        // 选中描边（决策135）：沿轮廓画一圈线段，而不是在着色器里按boundaryDistance加亮——
+        // 那个量在网格上本身是分面的，幂次一放大就是明显的锯齿（离屏出图实测）。
+        // 线宽按气球自身尺寸给（连接线那条1.5 pt在气球尺度上不足一像素，画出来看不见）
+        var selectionStrokes: [(a: Vector2, b: Vector2, half: Double)] = []
+        for b in balloons where b.isSelected {
+            let half = Swift.max(Double(BalloonRenderer.equivalentRadius(b)) * 0.028, connectionHalfWidth)
+            var start = 0
+            for count in b.loopSizes where count >= 2 {
+                for k in 0..<count {
+                    let p = b.vertices[start + k]
+                    let q = b.vertices[start + (k + 1) % count]
+                    selectionStrokes.append((Vector2(x: Double(p.x), y: Double(p.y)),
+                                             Vector2(x: Double(q.x), y: Double(q.y)), half))
+                }
+                start += count
+            }
+        }
+        if !selectionStrokes.isEmpty {
+            var strokeVertices: [BalloonMeshBuffers.Vertex] = []
+            strokeVertices.reserveCapacity(selectionStrokes.count * 6)
+            for (a, b, half) in selectionStrokes {
+                let d = b - a
+                let len = d.length
+                if len < 1e-9 { continue }
+                let n = Vector2(x: -d.y / len, y: d.x / len) * half
+                let corners = [a + n, a - n, b + n, b - n]
+                let quad = [0, 1, 2, 2, 1, 3].map { k -> BalloonMeshBuffers.Vertex in
+                    BalloonMeshBuffers.Vertex(position: SIMD2(Float(corners[k].x), Float(corners[k].y)),
+                                              uv: SIMD2(0, 0), lambda: 1, boundaryDistance: 1, regionShape: 0)
+                }
+                strokeVertices.append(contentsOf: quad)
+            }
+            let bytes = strokeVertices.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
+            if !strokeVertices.isEmpty,
+               let vb = device.makeBuffer(bytes: strokeVertices, length: bytes, options: .storageModeShared) {
+                uniforms.color = SIMD4(1.0, 1.0, 1.0, 1.0)
+                uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
+                uniforms.extra = SIMD4(0, 0, 0, 0)
+                uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
+                encoder.setVertexBuffer(vb, offset: 0, index: 0)
+                encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: strokeVertices.count)
+                drew = true
+            }
+        }
         if !connections.isEmpty {
             var lineVertices: [BalloonMeshBuffers.Vertex] = []
             lineVertices.reserveCapacity(connections.count * 6)
@@ -399,7 +451,6 @@ final class BalloonRenderer {
                 if let vb = device.makeBuffer(bytes: lineVertices, length: bytes, options: .storageModeShared) {
                     uniforms.color = SIMD4(0.95, 0.95, 0.98, 0.75)
                     uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
-            uniforms.extra = SIMD4(0, 0, 0, 0)
                     uniforms.extra = SIMD4(0, 0, 0, 0)   // 连接线不打高光
                     uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
                     encoder.setVertexBuffer(vb, offset: 0, index: 0)
