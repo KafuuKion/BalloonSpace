@@ -70,6 +70,13 @@ final class SettingsStore {
                 s.surfaceForceMaxDepthFraction = 0.20
             }
         }
+        if s.schemaVersion < 5 {
+            // 球皮手势默认改为「拉扯光标处的点」（决策152）。**不需要改写任何值**：
+            // 老配置里没有这个键，Codable缺字段就回退到新默认，所以已有用户开箱就是新行为——
+            // 这正是需求方要的（「新默认」）。反过来把老用户钉在旧行为上才是错的：
+            // 需求方自己就有一份存过盘的配置，那样他永远看不到这次改动（决策108踩过同一个坑）。
+            // 这一版号只为留档，不做值改写。
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }
@@ -145,6 +152,7 @@ final class SettingsStore {
         p.surfaceForcePatchWidth = s.surfaceForcePatchWidthMM * 1e-3
         p.surfaceForceRampSeconds = s.surfaceForceRampSeconds
         p.surfaceForceMaxDepthFraction = s.surfaceForceMaxDepthFraction
+        p.surfaceGestureStyle = s.surfaceGestureStyle
         return p
     }
 

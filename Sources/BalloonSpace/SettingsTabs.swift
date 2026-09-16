@@ -211,6 +211,14 @@ struct BalloonSettingsTab: View {
                 SliderWithField(title: L("全局气球柔软程度"), value: $model.settings.softness, range: 0...100)
             }
             Section(L("按压与拉扯")) {
+                Picker(L("球皮手势"), selection: $model.settings.surfaceGestureStyle) {
+                    Text(L("拉扯光标处的球皮")).tag(SurfaceGestureStyle.cursorPull)
+                    Text(L("沿法向按压或拉扯")).tag(SurfaceGestureStyle.normalPress)
+                }
+                Text(model.settings.surfaceGestureStyle == .cursorPull
+                     ? L("抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。")
+                     : L("力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。"))
+                    .font(.callout).foregroundStyle(.secondary)
                 SliderWithField(title: L("按压力度"), value: $model.settings.surfaceForceNewtons, range: 0...20, suffix: "N")
                 SliderWithField(title: L("加力键倍率"), value: $model.settings.surfaceForceBoostMultiplier, range: 1...5, suffix: L("倍"))
                 SliderWithField(title: L("受力面宽度"), value: $model.settings.surfaceForcePatchWidthMM, range: 1...500, suffix: "mm")

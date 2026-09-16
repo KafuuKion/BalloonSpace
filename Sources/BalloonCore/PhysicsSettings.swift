@@ -37,6 +37,15 @@ public enum RecoveryLocation: String, Codable, Sendable, CaseIterable {
 
 /// 物理层设置：与技术架构第5节映射表一一对应的值类型，全部SI单位。由`SettingsStore`换算后整包传入`PhysicsWorld.step`，
 /// 与上次不同时，环境类字段（气压、重力、柔软程度、介质密度）按「大幅变更过渡时长」线性过渡（Q20、Q21）。
+/// 球皮手势的风格（决策152）。
+public enum SurfaceGestureStyle: String, Codable, CaseIterable, Sendable {
+    /// **新默认**：抓住光标按下时压住的那一片球皮，之后鼠标移动就是**把这个点拉向光标**。
+    /// 方向由光标往哪走隐含决定，所以不需要shift再去切「按压／拉扯」。
+    case cursorPull
+    /// 旧行为：力沿受力面法向，shift切换向内按压与向外拉扯，受力面随光标每次移动重选。
+    case normalPress
+}
+
 public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 环境（变更时过渡）
     /// 环境气压p_env，Pa，≥0。
@@ -163,6 +172,8 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// （-10.9%，质心漂移同时由134.86降到88.94 mm）——决策144原记的「20 N 58.44 mm一字不差」有误，
     /// 已在决策149更正。内陷变浅、漂移变小正是加重阻力想要的方向，不是回归。
     public var surfaceForceMaxDepthFraction: Double = 0.20
+    /// 球皮手势的风格（决策152，需求方2026-09-16「command+左键按压改成选项」）。
+    public var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
     /// 橡皮筋的松弛量（决策150）：链长相对自然长度的富余，决定垂坠幅度。
     /// 自然长度取的是建连那一刻的两端距离，不给富余的话新建出来是一条绷直的线。
     /// 0.15是**代理定的初值，待需求方确认**：给大了两球靠近时绳子会垂出一大坨。

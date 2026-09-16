@@ -11,6 +11,9 @@ final class ImplicitSolverTests: XCTestCase {
         s.skinLeakEnabled = false
         s.nozzleLeakEnabled = false
         s.gravity = 0
+        // 这一组量的是膜求解器的刚度，探针是「光标钉死不动的法向按压」，与手势风格无关，
+        // 因此显式钉在旧档（决策152）。默认的光标拉扯档下光标不动就没有超前量、也就没有内陷。
+        s.surfaceGestureStyle = .normalPress
         let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])

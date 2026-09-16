@@ -255,4 +255,25 @@ final class SettingsTests: XCTestCase {
         let migrated = SettingsStore.migrateForTests(old)
         XCTAssertEqual(migrated.surfaceForceMaxDepthFraction, 0.6, accuracy: 1e-9)
     }
+
+    /// 配置版本5：球皮手势默认改为「拉扯光标处的点」（决策152）。
+    /// 老配置里没有这个键，解码就回退到新默认，所以已有用户开箱即是新行为——
+    /// 这正是需求方要的「新默认」。反过来把老用户钉在旧行为上才是错的（决策108踩过同一个坑）。
+    func testSchema5GivesEveryoneTheNewGestureDefault() throws {
+        let json = Data(#"{"schemaVersion":4,"surfaceForceNewtons":5.0}"#.utf8)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(decoded.surfaceGestureStyle, .cursorPull, "缺字段应当回退到新默认")
+        let migrated = SettingsStore.migrateForTests(decoded)
+        XCTAssertEqual(migrated.surfaceGestureStyle, .cursorPull, "迁移不该把老用户钉回旧行为")
+        XCTAssertEqual(migrated.schemaVersion, AppSettings.currentSchemaVersion)
+    }
+
+    /// 明确选了旧行为的用户，迁移不能把他改回去。
+    func testSchema5KeepsAnExplicitLegacyChoice() throws {
+        var old = AppSettings()
+        old.schemaVersion = 4
+        old.surfaceGestureStyle = .normalPress
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertEqual(migrated.surfaceGestureStyle, .normalPress)
+    }
 }

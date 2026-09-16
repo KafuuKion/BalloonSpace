@@ -48,10 +48,14 @@ final class SurfaceForceTests: XCTestCase {
     }
 
     /// 施加一段时间外力后，受力点相对质心的径向位移（按压为正）。
-    /// 口径是产品手势（需求方2026-09-15：左键一律抓住，按压与拉扯同时带抓取，光标落在球面上）。
+    ///
+    /// **这一组量的是「沿法向按压／拉扯」那条力法则**（5 N对19.9 mm的标定基准），所以显式钉在
+    /// `.normalPress`（决策152）。默认手势自决策152起是「拉扯光标处的球皮」，方向由受力面指向光标决定，
+    /// 而这里光标固定落在球面上——那一档下「按N牛顿」不是良定义的动作，量出来是外鼓（实测5 N为-7.86 mm）。
+    /// 新手势另有`testCursorPullDragsTheSkinTowardTheCursor`等用例。
     func indent(force mode: SurfaceForceMode, boosted: Bool = false, frames: Int = 240,
                 release: Int = 0, grab: Bool = true) -> (depth: Double, drift: Double, area: Double) {
-        let (world, id) = makeFloating()
+        let (world, id) = makeFloating { $0.surfaceGestureStyle = .normalPress }
         let dir = Vector2(x: 1, y: 0)
         let body = world.body(of: id)!
         let c0 = body.centroid
@@ -148,8 +152,112 @@ final class SurfaceForceTests: XCTestCase {
     }
 
     /// 按住期间同时拖动（需求方2026-09-15）：抓取与按压同时生效，气球跟着光标走且保持内陷，不发散。
+    // MARK: 光标拉扯（决策152的新默认）
+
+    /// 抓住光标下的那片球皮，以`offset`为**每秒速度**持续拖动，返回受力点相对质心的径向变化（向外为正）。
+    ///
+    /// 必须是**持续**拖动：形变来自「球皮落在光标后面」的超前量，而抓取弹簧会把整只球拉到光标处，
+    /// 光标一停下来球就追上、超前量归零、形变也随之回弹（决策152）。这与真实的手感一致——
+    /// 捏住球皮不动，球皮当然会松回去。
+    func cursorPull(offset: Vector2, mode: SurfaceForceMode = .press, frames: Int = 240)
+        -> (radial: Double, drift: Double, area: Double) {
+        let (world, id) = makeFloating { $0.surfaceGestureStyle = .cursorPull }
+        let dir = Vector2(x: 1, y: 0)
+        let body = world.body(of: id)!
+        let c0 = body.centroid
+        let point = c0 + dir * (radius(world, id, towards: dir) - 0.005)
+        let p = probe(world, id, near: point)
+        let r0 = body.positions[p].distance(to: body.centroid)
+        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                        .surfaceForceBegin(id: id, worldPoint: point, mode: mode, boosted: false)]
+        for k in 0..<frames {
+            let target = point + offset * (Double(k + 1) / 60.0)
+            commands.append(contentsOf: [.grabMove(worldPoint: target), .surfaceForceMove(worldPoint: target)])
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: commands)
+            commands = []
+        }
+        let b = world.body(of: id)!
+        return (b.positions[p].distance(to: b.centroid) - r0,
+                b.centroid.distance(to: c0), b.regions[0].area / b.regions[0].standardArea)
+    }
+
+    /// 持续往球外拉，受力点相对质心变远；持续往球里推，变近。**方向只由光标怎么走决定**。
+    func testCursorPullFollowsTheCursorInBothDirections() {
+        // 0.3 m/s是「甩一下」的量级。圆球的侧面很硬，80 mm/s那种慢拖只有0.05 mm，肉眼看不见——
+        // 形变来自球体落在光标后面的超前量，拖得越快超前量越大（决策152）。
+        let out = cursorPull(offset: Vector2(x: 0.3, y: 0))
+        let into = cursorPull(offset: Vector2(x: -0.3, y: 0))
+        XCTAssertGreaterThan(out.radial, 0.002, "往外拉应当把球皮拉出去，实测\(out.radial * 1000) mm")
+        XCTAssertLessThan(into.radial, -0.002, "往里推应当把球皮压进去，实测\(into.radial * 1000) mm")
+        XCTAssertEqual(out.area, 1.0, accuracy: 0.05)
+        XCTAssertEqual(into.area, 1.0, accuracy: 0.05)
+    }
+
+    /// 光标停住之后形变回弹：球追上来、超前量归零（决策152的直接后果，也是真实手感）。
+    func testCursorPullRelaxesWhenTheCursorStops() {
+        let (world, id) = makeFloating { $0.surfaceGestureStyle = .cursorPull }
+        let dir = Vector2(x: 1, y: 0)
+        let body = world.body(of: id)!
+        let point = body.centroid + dir * (radius(world, id, towards: dir) - 0.005)
+        let p = probe(world, id, near: point)
+        let r0 = body.positions[p].distance(to: body.centroid)
+        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point),
+                                        .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+        var moving = 0.0
+        for k in 0..<240 {
+            let target = point + dir * (0.3 * Swift.min(Double(k + 1) / 60.0, 1.0))
+            commands.append(contentsOf: [.grabMove(worldPoint: target), .surfaceForceMove(worldPoint: target)])
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(), commands: commands)
+            commands = []
+            if k == 59 {
+                let b = world.body(of: id)!
+                moving = b.positions[p].distance(to: b.centroid) - r0
+            }
+        }
+        let b = world.body(of: id)!
+        let stopped = b.positions[p].distance(to: b.centroid) - r0
+        XCTAssertGreaterThan(moving, 0.002, "拖动中应当有形变，实测\(moving * 1000) mm")
+        XCTAssertLessThan(abs(stopped), abs(moving) * 0.5,
+                          "停住三秒后应当明显回弹（\(moving * 1000) → \(stopped * 1000) mm）")
+    }
+
+    /// 这一档下shift（`mode`）不该再改变方向：方向隐含在光标往哪走里。
+    func testCursorPullIgnoresTheShiftModifier() {
+        let asPress = cursorPull(offset: Vector2(x: 0.08, y: 0), mode: .press)
+        let asPull = cursorPull(offset: Vector2(x: 0.08, y: 0), mode: .pull)
+        XCTAssertEqual(asPress.radial, asPull.radial, accuracy: 1e-9,
+                       "光标拉扯档不看mode，两次应当逐位相同")
+    }
+
+    /// 「抓住鼠标位置的那个点」：受力面在按下那一刻固定，光标移动不重选。
+    /// 法向档相反，它每次移动都重选（决策85的原行为）。
+    func testCursorPullKeepsTheGrabbedPatch() throws {
+        func patchAfterMove(_ style: SurfaceGestureStyle) -> (before: [Int], after: [Int]) {
+            let (world, id) = makeFloating { $0.surfaceGestureStyle = style }
+            let dir = Vector2(x: 1, y: 0)
+            let body = world.body(of: id)!
+            let point = body.centroid + dir * (radius(world, id, towards: dir) - 0.005)
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+                           commands: [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)])
+            let before = world.surfaceForcePatchForDiagnostics().map { $0.0 }
+            // 沿切向把光标挪开大半个受力面宽度，法向档会因此换一片球皮
+            let moved = point + Vector2(x: 0, y: 0.05)
+            for _ in 0..<30 {
+                _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles(),
+                               commands: [.surfaceForceMove(worldPoint: moved)])
+            }
+            return (before, world.surfaceForcePatchForDiagnostics().map { $0.0 })
+        }
+        let cursor = patchAfterMove(.cursorPull)
+        XCTAssertFalse(cursor.before.isEmpty)
+        XCTAssertEqual(cursor.before, cursor.after, "光标拉扯档：抓住的那片球皮不换")
+        let normal = patchAfterMove(.normalPress)
+        XCTAssertNotEqual(normal.before, normal.after, "法向档：受力面随光标重选")
+    }
+
     func testPressWhileDragging() {
-        let (world, id) = makeFloating()
+        // 「按压＋拖动同时进行」是法向按压那一档的语义（决策152把它做成了选项）
+        let (world, id) = makeFloating { $0.surfaceGestureStyle = .normalPress }
         let body = world.body(of: id)!
         let c0 = body.centroid
         let point = c0 + Vector2(x: radius(world, id, towards: Vector2(x: 1, y: 0)) + 0.02, y: 0)
@@ -176,7 +284,8 @@ final class SurfaceForceTests: XCTestCase {
 
     /// 手势中途切换方向（需求方2026-09-15）：`surfaceForceSet`不重开手势，内陷应翻成外凸。
     func testSurfaceForceSetSwitchesDirection() {
-        let (world, id) = makeFloating()
+        // shift切换按压与拉扯只在法向那一档有意义：光标拉扯档的方向由光标怎么走隐含决定（决策152）
+        let (world, id) = makeFloating { $0.surfaceGestureStyle = .normalPress }
         let dir = Vector2(x: 1, y: 0)
         let body = world.body(of: id)!
         let point = body.centroid + dir * (radius(world, id, towards: dir) + 0.02)

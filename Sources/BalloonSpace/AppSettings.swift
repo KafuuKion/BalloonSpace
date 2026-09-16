@@ -145,7 +145,8 @@ struct AppSettings: Codable, Equatable {
     /// 配置结构版本。**新增一条「需要改写已有配置」的默认值时要加一版**，并在`SettingsStore`里写迁移：
     /// 只改结构体里的默认值对已经存过盘的用户不生效（默认气球尺寸缩小30%时就踩到过，界面上仍是旧值）。
     /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%。3：预设颜色提高饱和度与明度（均为需求方2026-09-16）。
-    static let currentSchemaVersion = 4
+    /// 4：渐进阻力深度口径由0.45收到0.20（决策144）。5：球皮手势默认改为「拉扯光标处的点」（决策152）。
+    static let currentSchemaVersion = 5
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -260,6 +261,10 @@ struct AppSettings: Codable, Equatable {
     /// 内陷或外凸的深度上限，相对受力点到质心的初始距离，0到0.9。
     /// 渐进阻力的深度口径（决策144）：0.20，需求方2026-09-16要求加重「逐渐脱离拖拽」的机制。
     var surfaceForceMaxDepthFraction: Double = 0.20
+    /// 球皮手势（决策152，需求方2026-09-16「command+左键按压改成选项」）。
+    /// `cursorPull`是新默认：抓住光标按下时压住的那片球皮，之后鼠标移动就是把它拉向光标，
+    /// 方向隐含在光标怎么走里，因此这一档下shift不再切换按压与拉扯。
+    var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
     /// 鼠标交互的修饰键绑定（决策76、84、86）。
     var interactionBindings = InteractionBindings()
 
@@ -361,6 +366,7 @@ struct AppSettings: Codable, Equatable {
         d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)
         d.surfaceForceRampSeconds = get(.surfaceForceRampSeconds, d.surfaceForceRampSeconds)
         d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
+        d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)
         d.globalHotkeys = get(.globalHotkeys, d.globalHotkeys)
         d.hotkeys = get(.hotkeys, d.hotkeys)

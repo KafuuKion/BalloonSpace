@@ -85,6 +85,8 @@ public final class PhysicsWorld {
         var normal: Vector2?
         var worldPoint: Vector2
         var boosted: Bool
+        /// 按下那一刻的光标世界坐标（决策152）：光标拉扯档用「自按下以来的移动方向」定方向。
+        var origin: Vector2?
         var elapsed: Double = 0
         /// 按下瞬间受力点到质心的距离，作为深度上限的基准。
         var referenceRadius: Double?
@@ -266,11 +268,14 @@ public final class PhysicsWorld {
             instance(id)?.body.isTied = true
         case let .surfaceForceBegin(id, point, mode, boosted):
             if instance(id) != nil {
-                surfaceForce = SurfaceForceState(balloonID: id, mode: mode, worldPoint: point, boosted: boosted)
+                surfaceForce = SurfaceForceState(balloonID: id, mode: mode, worldPoint: point,
+                                                 boosted: boosted, origin: point)
             }
         case let .surfaceForceMove(point):
             surfaceForce?.worldPoint = point
-            surfaceForce?.patch = []
+            // 法向风格下受力面随光标重选（原行为）；光标风格下**不重选**——
+            // 「抓住鼠标位置的那个点」意味着那片球皮从按下起就固定，光标只是它的目标（决策152）
+            if settings.surfaceGestureStyle == .normalPress { surfaceForce?.patch = [] }
         case let .surfaceForceSet(mode, boosted):
             // 只换方向与力度：受力面、斜坡进度、参考半径都保留（决策85）
             surfaceForce?.mode = mode
@@ -866,10 +871,32 @@ public final class PhysicsWorld {
         }
         state.elapsed += dt
         guard let first = state.patch.first?.0, let last = state.patch.last?.0 else { return }
-        // 方向：受力面两端弦的法向（外环逆时针，右转90度朝外）
-        let chord = body.positions[last] - body.positions[first]
-        var normal = Vector2(x: chord.y, y: -chord.x).normalized(or: Vector2(x: 0, y: 1))
-        if state.mode == .press { normal = normal * -1 }
+        // 受力面的当前位置（按权重平均），光标风格下它是被拉的那个「点」
+        var patchCenter = Vector2.zero, patchWeight = 0.0
+        for (i, w) in state.patch { patchCenter += body.positions[i] * w; patchWeight += w }
+        if patchWeight > 0 { patchCenter *= 1.0 / patchWeight }
+        // 方向。法向风格：受力面两端弦的法向（外环逆时针，右转90度朝外），shift切换内外。
+        // 光标风格（决策152）：直接指向光标——「之后的鼠标移动是拉扯这个点」，
+        // 往球里推就是按压、往外拉就是拉扯，方向隐含在光标怎么走里，不需要shift。
+        var normal: Vector2
+        var pullScale = 1.0
+        switch settings.surfaceGestureStyle {
+        case .normalPress:
+            let chord = body.positions[last] - body.positions[first]
+            normal = Vector2(x: chord.y, y: -chord.x).normalized(or: Vector2(x: 0, y: 1))
+            if state.mode == .press { normal = normal * -1 }
+        case .cursorPull:
+            // 方向取「光标自按下以来走的方向」，而**不是**瞬时的受力面到光标的连线。
+            // 后者不行：抓取弹簧会把整只球拖到光标处，受力面往往越过光标一点点，
+            // 连线于是翻转成朝内，静止时反而把球皮往里按（本机实测受力面心1.4309对光标1.4272，
+            // 内陷4.15 mm）。改成沿拖动方向取**超前量**：球皮落在光标后面才拉，追上了就不再施力。
+            let travel = state.worldPoint - (state.origin ?? state.worldPoint)
+            let pullDir = travel.normalized(or: Vector2(x: 0, y: 1))
+            let lead = (state.worldPoint - patchCenter).dot(pullDir)
+            let reference = Swift.max(settings.surfaceForcePatchWidth * 0.5, 1e-4)
+            normal = pullDir
+            pullScale = Swift.max(0.0, Swift.min(lead / reference, 1.0))
+        }
         state.normal = normal
         let centerIndex = state.patch[state.patch.count / 2].0
         let centroidNow = body.centroid
@@ -887,7 +914,10 @@ public final class PhysicsWorld {
         let limit = max(settings.surfaceForceMaxDepthFraction, 0)
         if limit > 0 {
             let ratio = body.widthRatio(along: normal)
-            let travelled = state.mode == .press ? (1.0 - ratio) : (ratio - 1.0)
+            // 光标风格下没有「按压还是拉扯」之分（方向隐含在光标怎么走里），压扁与拉长都要衰减
+            let travelled = settings.surfaceGestureStyle == .cursorPull
+                ? Swift.abs(1.0 - ratio)
+                : (state.mode == .press ? (1.0 - ratio) : (ratio - 1.0))
             let t = travelled / limit
             depthFade = t <= 0.8 ? 1.0 : max(0.0, (1.0 - t) / 0.2)
         }
@@ -909,6 +939,7 @@ public final class PhysicsWorld {
         let fill = b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 1.0
         let fillFade = min(max(fill / PhysicsWorld.surfaceForceFullFill, 0.0), 1.0)
         let total = settings.surfaceForceNewtons * (state.boosted ? settings.surfaceForceBoostMultiplier : 1.0)
+            * pullScale
             * ramp * depthFade * speedFade * fillFade
         guard total > 0, wAll > 0 else { return }
         var applied = [Vector2](repeating: .zero, count: n)

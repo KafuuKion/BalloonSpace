@@ -17,6 +17,7 @@ var bodyDamp = -1.0
 func pressRunMakeWorld() -> (PhysicsWorld, BalloonID, DisplayRegion) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: bigBoard ? 20 : 2.4, height: bigBoard ? 20 : 1.6))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -58,6 +59,10 @@ func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .
     -> (depth: Double, drift: Double, areaRatio: Double, maxSpeed: Double, maxLambda: Double) {
     let (world, id, display) = pressRunMakeWorld()
     var s = world.settings
+    // 按压标定量的是**法向按压**那条力法则（5 N对19.89 mm），与手势风格无关，因此这里钉死（决策152）。
+    // 光标拉扯风格下「光标钉在原地、按N牛顿」不是良定义的动作：方向由受力面指向光标决定，
+    // 光标落在球面上时方向朝外，量出来是外鼓（实测5 N为-7.86 mm）。
+    s.surfaceGestureStyle = .normalPress
     s.surfaceForceNewtons = newtons
     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
     _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.applySettings(s)])
@@ -123,6 +128,7 @@ func pressMeasure(newtons: Double, frames: Int = 420, mode: SurfaceForceMode = .
 func idleCheck(seconds: Double = 5.0) -> (maxSpeed: Double, areaRatio: Double, maxLambda: Double, drift: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -167,6 +173,7 @@ func loadMeshAsset(_ shape: String) -> BalloonMeshAsset? {
 func bendingDiagnostics(shapeName: String = "round", useAsset: Bool = false) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -225,6 +232,7 @@ func bendingDiagnostics(shapeName: String = "round", useAsset: Bool = false) {
 func bendingTrace(scale: Double, frames: Int = 120, shapeName: String = "round", useAsset: Bool = false) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -260,6 +268,7 @@ func bendingTrace(scale: Double, frames: Int = 120, shapeName: String = "round",
 func pressProfile(newtons: Double, frames: Int = 180) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -333,6 +342,7 @@ func stiffnessCurve(depths: [Double]) {
     for depth in depths {
         let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
         var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
         s.skinLeakEnabled = false
         s.nozzleLeakEnabled = false
         s.gravity = 0
@@ -404,6 +414,7 @@ func stiffnessCurve(depths: [Double]) {
 func bounceScenario() {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -464,6 +475,7 @@ func inflateCycle(shapeName: String) {
         print("缺少资产\(shapeName)"); return
     }
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     settings.overInflationRecoverySlider = 0
@@ -510,6 +522,7 @@ func keyframeDeviation(shapeName: String) {
         print("缺少资产\(shapeName)"); return
     }
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     settings.overInflationRecoverySlider = 0
@@ -563,6 +576,7 @@ func keyframeDeviation(shapeName: String) {
 /// 复现WorldTests的持续挤压退避场景，逐帧打印挤压量与位置。
 func squeezeScenario() {
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.gravity = 0
     s.maxSqueezeSlider = 20
     s.retreatBehindEnabled = true
@@ -596,6 +610,7 @@ func squeezeScenario() {
 /// 复现WorldTests.testSnapshotFields：贴左边界的气球是否报告接触法向。
 func wallContactScenario() {
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 5))
@@ -617,6 +632,7 @@ func wallContactScenario() {
 func slipDiagnostics(newtons: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -678,6 +694,7 @@ func slipDiagnostics(newtons: Double) {
 func dragFollowDiagnostics(newtons: Double, travel: Double, seconds: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -739,6 +756,7 @@ func densePackDiagnostics(count: Int, windowCount: Int, useAssets: Bool) {
     }
     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.maxBalloonCount = 200
     let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260914))
     var spawn: [WorldCommand] = []
@@ -827,6 +845,7 @@ func loadAllAssets() -> [BalloonMeshAsset] {
 func windowCoverageDiagnostics(count: Int, coverage: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.maxBalloonCount = 200
     let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260916))
     // 先在没有窗口时出生并稳定
@@ -894,6 +913,7 @@ func windowCoverageDiagnostics(count: Int, coverage: Double) {
 func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seconds: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1014,6 +1034,7 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
 func dragEdgeDiagnostics(overshoot: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1066,6 +1087,7 @@ func dragEdgeDiagnostics(overshoot: Double) {
 func spawnHealthDiagnostics(shapeName: String) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
@@ -1142,12 +1164,16 @@ func optionValue(_ name: String) -> Double? {
 /// 诊断用：`surfaceForceMaxDepthFraction`（渐进阻力的深度口径），-1表示不改。
 var depthFraction: Double = -1
 
+/// 诊断用：`--normalpress`切回旧的法向按压风格（决策152）。默认跟产品一致，是光标拉扯。
+var diagnosticGestureStyle: SurfaceGestureStyle = .cursorPull
+
 func parseCommonOptions() {
     let argv = Array(CommandLine.arguments)
     func num(_ key: String) -> Double? {
         guard let k = argv.firstIndex(of: key), k + 1 < argv.count else { return nil }
         return Double(argv[k + 1])
     }
+    if argv.contains("--normalpress") { diagnosticGestureStyle = .normalPress }
     if let v = num("--scale") { PhysicsWorld.membraneBendingScale = v }
     if let v = num("--iters") { PhysicsWorld.membraneIterations = Int(v) }
     if let v = num("--relax") { PhysicsWorld.membraneRelax = v }
@@ -1225,6 +1251,7 @@ func parseCommonOptions() {
 func deflateTraceDiagnostics(shapeName: String, deflations: Int) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1279,6 +1306,7 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
     let display = edge ? DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
                        : DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1424,6 +1452,7 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
 func inflateJitterDiagnostics(shapeName: String, puffs: Int) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1514,6 +1543,7 @@ func inflateJitterDiagnostics(shapeName: String, puffs: Int) {
 func throwDiagnostics(shapeName: String, puffs: Int) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1605,6 +1635,7 @@ func throwDiagnostics(shapeName: String, puffs: Int) {
 func throwCrowdDiagnostics(shapeName: String) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var s = PhysicsSettings()
+    s.surfaceGestureStyle = diagnosticGestureStyle
     s.skinLeakEnabled = false
     s.nozzleLeakEnabled = false
     s.gravity = 0
@@ -1667,6 +1698,7 @@ func throwCrowdDiagnostics(shapeName: String) {
 func windowSqueezeDiagnostics(speed: Double, seconds: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     settings.gravity = 0
@@ -1740,6 +1772,7 @@ func centerVel(_ body: SoftBalloon) -> Vector2 {
 func twoBallDiagnostics(approach: Double, seconds: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 3))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     settings.gravity = 0
@@ -1787,6 +1820,7 @@ func twoBallDiagnostics(approach: Double, seconds: Double) {
 func pileJitterDiagnostics(count: Int, seconds: Double, softness: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     if softness >= 0 { settings.softness = softness }
@@ -1827,6 +1861,7 @@ func pileJitterDiagnostics(count: Int, seconds: Double, softness: Double) {
 func sharedKnotDiagnostics() {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 6, height: 5))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     settings.gravity = 0
@@ -1879,6 +1914,7 @@ func sharedKnotDiagnostics() {
 func notesDiagnostics(shapeName: String, seconds: Double) {
     let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
     settings.skinLeakEnabled = false
     settings.nozzleLeakEnabled = false
     settings.gravity = 0

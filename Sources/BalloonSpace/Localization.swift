@@ -130,6 +130,13 @@ enum Localization {
         "更换气体": "Change Gas", "更换充气气体": "Change Gas for Inflation",
         "更换颜色": "Change Color", "新增气球": "Add Balloon", "数量": "Count", "颜色": "Color",
         "贴住": "Pin", "你们永远在一起吧": "Stay Together Forever",
+        "球皮手势": "Skin Gesture",
+        "拉扯光标处的球皮": "Drag the skin under the cursor",
+        "沿法向按压或拉扯": "Press or pull along the surface normal",
+        "抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。":
+            "Grabs the patch of skin under the cursor when you press; moving the mouse drags that patch toward the cursor. Push inward to press, pull outward to stretch. No shift needed.",
+        "力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。":
+            "The force follows the surface normal; hold shift to switch between pressing inward and pulling outward. The patch is re-picked as the cursor moves.",
         "解除全部连接": "Disconnect All", "充气": "Inflate", "极限充气": "Inflate Fully",
         "标准充气": "Inflate to Standard", "放气": "Deflate", "完全放气": "Deflate Fully",
         "移除气球": "Remove Balloon", "自定颜色…": "Custom Color…", "随机气球": "Random Balloon",
@@ -269,6 +276,13 @@ enum Localization {
         "更换气体": "気体を変更", "更换充气气体": "充填する気体を変更",
         "更换颜色": "色を変更", "新增气球": "風船を追加", "数量": "個数", "颜色": "色",
         "贴住": "固定", "你们永远在一起吧": "ずっと一緒に",
+        "球皮手势": "表面のジェスチャ",
+        "拉扯光标处的球皮": "カーソル位置の表面を引っぱる",
+        "沿法向按压或拉扯": "法線方向に押す・引く",
+        "抓住按下时压住的那片球皮，之后鼠标移动就是把它拉向光标；往球里推是按压、往外拉是拉扯，不用再按shift。":
+            "押した瞬間にカーソル下の表面をつかみ、以降はマウスの動きでその点をカーソルへ引き寄せます。内側へ押せば圧迫、外側へ引けば伸長で、shiftは不要です。",
+        "力沿受力面法向，按住shift在向内按压与向外拉扯之间切换；受力面随光标移动重新选取。":
+            "力は法線方向にかかり、shiftで内側への圧迫と外側への伸長を切り替えます。作用面はカーソルの移動に合わせて選び直されます。",
         "解除全部连接": "接続をすべて解除", "充气": "膨らませる", "极限充气": "限界まで膨らませる",
         "标准充气": "標準まで膨らませる", "放气": "しぼませる", "完全放气": "完全にしぼませる",
         "移除气球": "風船を削除", "自定颜色…": "カスタムカラー…", "随机气球": "ランダムな風船",
