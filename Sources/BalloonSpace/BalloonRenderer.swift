@@ -135,23 +135,22 @@ final class BalloonRenderer {
         }
         out.color = float4(min(rgb, float3(1.0)), alpha);
         // 伪法线：nz随centerness升高，面内分量沿外向方向。轮廓处nz=0（掠射），中心处nz=1（正对观察者）。
-        // nz用centerness的平方根：法线离开轮廓后更快转向观察者，高光斑更紧凑，
-        // 否则会拖成一条彗尾（用线性centerness时实测如此）。
-        float nz = sqrt(clamp(centerness, 0.0, 1.0));
+        // nz用centerness的平方根再过一道smoothstep：平方根让法线离开轮廓后更快转向观察者、高光斑紧凑
+        // （线性时会拖成彗尾），smoothstep抹掉网格插值带来的折痕（需求方2026-09-16「高光有涂抹感」）。
+        float cn = clamp(centerness, 0.0, 1.0);
+        float nz = smoothstep(0.0, 1.0, sqrt(cn));
         float2 outward2 = v.position - u.centerAndLights.xy;
         float ol = max(length(outward2), 1e-5);
         outward2 /= ol;
         out.normal = normalize(float3(outward2 * sqrt(max(1.0 - nz * nz, 0.0)), nz));
-        // 向光方向：取最近的一个光源（没有光源时取左上方的默认方向）
-        float3 L = float3(-0.55, 0.55, 0.63);
-        if (int(u.centerAndLights.z) > 0) {
-            float2 toLight = u.lightPositions[0].xy - v.position;
-            float ll = max(length(toLight), 1e-5);
-            L = normalize(float3(toLight / ll * 0.78, 0.63));
-        }
-        out.lightDir = L;
-        // 高光强度随材质走：水晶最锐、哑光几乎没有
-        out.specular = u.extra.x;
+        // 向光方向取**固定的世界方向**（由全局光源给出，存在extra.yz）。
+        // 原来取lightPositions[0]，而那个列表是按距离排序的**邻近气球**：最近的邻居一换，
+        // 光源方向就翻，高光瞬移到气球另一边（需求方2026-09-16）。邻球的光仍然按漫射项参与，
+        // 只是不再决定高光的位置。
+        out.lightDir = normalize(float3(u.extra.y, u.extra.z, 0.63));
+        // 高光强度随材质与**拉伸程度**走：未拉伸的乳胶厚而哑，反光本来就弱（需求方2026-09-16）。
+        float stretch = smoothstep(1.35, 3.0, max(v.lambda, 1.0));
+        out.specular = u.extra.x * stretch;
         return out;
     }
 
@@ -214,6 +213,8 @@ final class BalloonRenderer {
 
     /// 光照总强度（0关闭）。由设置注入。
     var lightingGain: Float = 0.55
+    /// 高光的主光方向（世界坐标的xy，屏幕左上方来光）。固定不变，否则气球一转高光就跳（决策128）。
+    static let keyLightDirection = SIMD2<Float>(-0.62, 0.62)
     /// 每只气球最多参与光照演算的光源数（需求4.2.3.3要求可设置；着色器上限8）。
     var maxLightsPerBalloon = 4
     /// 额外光源（窗口作为光源，需求4.2.3.3的可选高级功能）：位置、半径、强度与颜色。
@@ -346,7 +347,8 @@ final class BalloonRenderer {
                     uniforms.color = d.color
                     uniforms.material = d.material
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count), lightingGain)
-                    uniforms.extra = SIMD4(d.material.x, 0, 0, 0)
+                    uniforms.extra = SIMD4(d.material.x, BalloonRenderer.keyLightDirection.x,
+                                           BalloonRenderer.keyLightDirection.y, 0)
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
                     withUnsafeMutableBytes(of: &positions) { rawP in

@@ -49,7 +49,7 @@ final class ContextMenuTests: XCTestCase {
         let titles = menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
         XCTAssertEqual(titles, [
             "贴住", "连接", "你们永远在一起吧", "解除连接", "—",
-            "充气", "完全充气", "标准充气", "放气", "完全放气", "—",
+            "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
             "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "—",
             "新增气球", "移除气球", "—", "暂停"
         ])

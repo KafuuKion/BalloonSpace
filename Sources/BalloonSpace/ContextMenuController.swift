@@ -86,7 +86,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .once, cursor: nil)])
         }
-        add(menu, L("完全充气"), enabled: hasBalloon) { [weak self] in
+        add(menu, L("极限充气"), enabled: hasBalloon) { [weak self] in
             guard let id = b?.id else { return }
             self?.send([.inflate(id: id, mode: .toMax, cursor: nil)])
         }

@@ -108,6 +108,10 @@ public final class PhysicsWorld {
     /// 翻转区兜底（决策123）：每子步向静息形状的刚体拟合靠拢的比例，以及触发的面积比门槛。
     public static var unfoldRate = 0.20
     public static var unfoldFloor = 0.03
+    /// 被夹住时的刚体速度保留率（每秒）。**实测无效，默认关闭**：窗口以40 mm/s推一只球顶到边界后，
+    /// 最大顶点速度涨到3.76 m/s，但质心速度始终只有0.014到0.034 m/s——抖的不是刚体，
+    /// 而是顶点42到44那一小撮局部（决策129的否定结论）。开关留着以便再验。
+    public static var pinchedRigidDamping = 1.0
     /// 自碰撞专用胶囊半径，m（决策122）。
     public static var selfCapsuleRadius = 0.016
     public static var selfRadiusNearRing = 12.0
@@ -475,6 +479,16 @@ public final class PhysicsWorld {
         }
         let speed = Swift.max(settings.retreatMaxSpeed, 1e-3) * 0.5
         b.body.translate(by: dir * (speed * dt))
+    }
+
+    /// 本帧是否存在方向大致相反的两处接触（被夹住）。
+    private func hasOpposingContacts(_ b: BalloonInstance) -> Bool {
+        let c = b.frameContacts
+        guard c.count >= 2 else { return false }
+        for (i, a) in c.enumerated() {
+            for j in (i + 1)..<c.count where a.normal.dot(c[j].normal) < -0.55 { return true }
+        }
+        return false
     }
 
     private func limitRetreatSpeed(_ b: BalloonInstance) {
@@ -1513,6 +1527,14 @@ public final class PhysicsWorld {
                     b.layer = .normal
                 }
             }
+            // 被两侧接触夹住时给刚体阻尼（决策129）：夹住的气球没处可去，两侧接触轮流把整只球推来推去，
+            // 表现为「没有可见形变、只有整体抖动」（需求方2026-09-16）。实测窗口以40 mm/s推一只球顶到
+            // 屏幕边界后，最大顶点速度由0.5一路涨到3.76 m/s——比驱动速度快了近百倍。
+            // 决策118的振动阻尼按设计把刚体分量排除在外，压不住这个；这里只在夹住时补一道。
+            if PhysicsWorld.pinchedRigidDamping < 1.0, hasOpposingContacts(b) {
+                let k = pow(PhysicsWorld.pinchedRigidDamping, frameDt)
+                b.body.dampRigidVelocity(factor: k)
+            }
             // 退避后的限速：不限时窗口突然压上来会把气球弹出去，观感是瞬移（实测顶点速度到30.85 m/s）
             if b.retreat.speedLimitRemaining > 0 { limitRetreatSpeed(b) }
         }
@@ -1762,6 +1784,11 @@ public final class PhysicsWorld {
 
     /// 只读访问某只气球的软体（诊断与基准；渲染与UI应只用快照）。
     public func debugBody(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
+    /// 诊断：本帧的接触观测数与是否「被夹住」。
+    func debugContactInfo(of id: BalloonID) -> (count: Int, pinched: Bool) {
+        guard let b = instance(id) else { return (0, false) }
+        return (b.frameContacts.count, hasOpposingContacts(b))
+    }
     /// 诊断：某球的退避成因（"挤压"/"遮盖"/"拥挤"/"无"）。
     func debugRetreatReason(of id: BalloonID) -> String {
         guard let b = instance(id), b.retreat.isRetreated else { return "无" }

@@ -1164,6 +1164,8 @@ func parseCommonOptions() {
     if argv.contains("--noselfcapsule") { PhysicsWorld.selfCapsuleRadius = 0 }
     if argv.contains("--nounfold") { PhysicsWorld.unfoldRate = 0 }
     if let v = optionValue("--unfoldrate") { PhysicsWorld.unfoldRate = v }
+    if let v = optionValue("--pinchdamp") { PhysicsWorld.pinchedRigidDamping = v }
+    if let v = optionValue("--grablocal") { PointAttachment.grabLocalFraction = v }
     if let v = optionValue("--unfoldfloor") { PhysicsWorld.unfoldFloor = v }
     if let v = optionValue("--untangleminring") {
         PhysicsWorld.untangleMinRing = Int(v)
@@ -1540,8 +1542,70 @@ func throwDiagnostics(shapeName: String, puffs: Int) {
     }
 }
 
+/// 窗口缓慢挤压（需求方2026-09-16：窗口推着气球跑而不让它变形，空间不足时整体抖动）。
+/// 气球贴着左边界，窗口从右侧缓慢推进；报告沿挤压轴的宽度、质心、残余速度与层级。
+func windowSqueezeDiagnostics(speed: Double, seconds: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    settings.gravity = 0
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
+    let shapeName = CommandLine.arguments.firstIndex(of: "--shape")
+        .flatMap { $0 + 1 < CommandLine.arguments.count ? CommandLine.arguments[$0 + 1] : nil } ?? "round"
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    let empty = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+    let id = snap.balloons.last!.id
+    let b = world.body(of: id)!
+    // 贴到左边界
+    world.translate(id: id, by: Vector2(x: 0.28, y: 0.75) - b.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+    let width0 = b.boundingBox.width
+    print("形状\(shapeName)  窗口推进\(String(format: "%.0f", speed * 1000)) mm/s，初始宽度\(String(format: "%.0f", width0 * 1000)) mm")
+    print("t_s\t宽度比\t质心x_mm\t间隙_mm\t最大顶点速度\t质心速度\t最快顶点\t接触\t退避成因")
+    let frames = Int(seconds * 60)
+    // 从气球右沿再往右10 cm处起推，免得空跑几十秒
+    var windowX = b.boundingBox.maxX + 0.10
+    for f in 0..<frames {
+        windowX -= speed / 60.0
+        let win = WindowObstacle(id: 5, frame: BoardRect(x: windowX, y: display.frame.minY,
+                                                         width: display.frame.maxX - windowX + 0.5,
+                                                         height: display.frame.height),
+                                 previousFrame: nil, velocity: Vector2(x: -speed, y: 0), layer: .normal, cornerRadius: 0.0012)
+        let obstacles = ObstacleSnapshot(timestamp: Double(f) / 60.0, displays: [display], windows: [win])
+        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        guard (f + 1) % 15 == 0 else { continue }
+        let box = b.boundingBox
+        let gap = windowX - display.frame.minX
+        var vsum = Vector2.zero, msum = 0.0
+        for i in 0..<b.vertexCount { vsum += b.velocities[i] * b.masses[i]; msum += b.masses[i] }
+        let vc = msum > 0 ? vsum * (1.0 / msum) : .zero
+        var fi = 0
+        for i in 0..<b.vertexCount where b.velocities[i].length > b.velocities[fi].length { fi = i }
+        let info = world.debugContactInfo(of: id)
+        print(String(format: "%.2f\t%.3f\t%.0f\t%.0f\t%.3f\t%.3f\t顶点%d\t接触%d%@\t%@",
+                     Double(f + 1) / 60.0, box.width / width0, b.centroid.x * 1000,
+                     gap * 1000, b.maxSpeed(), vc.length, fi,
+                     info.count, info.pinched ? "(夹住)" : "",
+                     world.debugRetreatReason(of: id)))
+    }
+}
+
 func runPressHarness() {
     parseCommonOptions()
+    if CommandLine.arguments.contains(where: { $0 == "--windowsqueeze" || $0.hasPrefix("--windowsqueeze=") }) {
+        let v = optionValue("--windowsqueeze") ?? 30
+        windowSqueezeDiagnostics(speed: v / 1000.0, seconds: 8)
+        return
+    }
     if CommandLine.arguments.contains("--throwtest") {
         let argv = CommandLine.arguments
         let name = argv.firstIndex(of: "--throwtest").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "round"

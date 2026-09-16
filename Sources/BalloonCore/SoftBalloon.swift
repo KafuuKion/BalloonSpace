@@ -730,6 +730,22 @@ public final class SoftBalloon {
         return (com, vc, inertia > 1e-12 ? l / inertia : 0)
     }
 
+    /// 按`factor`衰减速度场的**刚体**分量（平移与转动），形变速度原样保留。
+    /// 用在「被两侧接触夹住」的气球上：夹住时两侧接触轮流推整只球，表现为刚体来回跳，
+    /// 而决策118的振动阻尼按设计把刚体分量排除在外，压不住它（需求方2026-09-16「只有整体抖动」）。
+    /// 只在夹住时生效，自由飞行的抛掷不受影响——否则会把空气阻力的减速也一起抵消（见决策120的教训）。
+    func dampRigidVelocity(factor: Double) {
+        let f = Swift.min(Swift.max(factor, 0.0), 1.0)
+        if f >= 1.0 { return }
+        let (com, vc, omega) = rigidVelocity()
+        let dvc = vc * (f - 1.0)
+        let dOmega = omega * (f - 1.0)
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            velocities[i] += dvc + Vector2(x: -dOmega * r.y, y: dOmega * r.x)
+        }
+    }
+
     /// 只阻尼形变的高频分量：先扣掉刚体平移与转动，剩下的低通出慢分量、把高频残差按γ扣掉，再把刚体分量原样加回。
     /// **刚体分量必须排除**：直接对总速度做同样的事，滤波的滞后会把空气阻力刚减掉的速度又加回去，
     /// 抛掷后8 s还剩323 mm/s（本机实测，正常应衰减到0.7 mm/s）。

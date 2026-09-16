@@ -79,6 +79,8 @@ public struct PointAttachment: Equatable, Sendable {
     }
     public var balloonID: BalloonID
     public var kind: Kind
+    /// 抓取修正里「按锚点权重局部施加」的比例（决策130）。0为纯整体平移（旧行为）。
+    public static var grabLocalFraction: Double = 0.5
     public var anchor: SoftAnchor
     public var target: Vector2
     /// 锚点每秒最大追赶速度，m/s：光标跳变（如抓住瞬间或跨屏移动）时气球以有限速度跟上，而不是把附着处的顶点瞬移撕裂。
@@ -111,12 +113,24 @@ public struct PointAttachment: Equatable, Sendable {
             teleport = true
         }
         if kind == .grab {
-            // 抓住只做整体平移，不带转动（决策90）：带转动的刚体响应会与「被按出的凹坑改变最佳刚体拟合」
-            // 形成传送带，抓取每子步补偿一点转动，按住不放时气球绕锚点越转越远（本机实测4 s转出0.6 rad）。
-            // 气球仍然可以被其他物理（阻力、碰撞、附着）转动，只是抓取本身不再拧它。
+            // 抓住不带转动（决策90）：带转动的刚体响应会与「被按出的凹坑改变最佳刚体拟合」形成传送带，
+            // 抓取每子步补偿一点转动，按住不放时气球绕锚点越转越远（本机实测4 s转出0.6 rad）。
+            //
+            // 但**纯整体平移意味着拖拽根本不产生形变**，也就谈不上气体转移：拖住一只兔耳往下拽，
+            // 整只球原样跟着走，另一只耳朵不会被撑大反而看着在缩（需求方多次反馈）。
+            // 这里把修正拆成两份（决策130）：一份仍是整体平移，一份按锚点的高斯权重局部施加。
+            // 于是被抓的那一点精确跟手、远处只跟一部分，球被拉长，面积约束再把体积挤到别处去。
+            let local = Swift.min(Swift.max(PointAttachment.grabLocalFraction, 0.0), 1.0)
+            let bodyShare = e * (1.0 - local)
+            var wMax = 0.0
+            if local > 0 { for w in anchor.weights where w > wMax { wMax = w } }
             for i in 0..<balloon.vertexCount {
-                balloon.displace(vertex: i, by: e)
-                if teleport { balloon.shiftPrevious(vertex: i, by: e) }
+                var d = bodyShare
+                if local > 0, wMax > 0 {
+                    d += e * (local * Swift.min(anchor.weights[i] / wMax, 1.0))
+                }
+                balloon.displace(vertex: i, by: d)
+                if teleport { balloon.shiftPrevious(vertex: i, by: d) }
             }
             return
         }

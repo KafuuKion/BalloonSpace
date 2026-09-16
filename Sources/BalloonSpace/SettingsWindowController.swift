@@ -16,6 +16,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                               backing: .buffered, defer: false)
         window.title = L("BalloonSpace 设置")
         window.level = .normal
+        // 设置窗口跟着当前Space走，不要把用户拽回去（需求方2026-09-16）：
+        // 气球覆盖层是`.canJoinAllSpaces`，在任何Space点到气球都会激活本应用；
+        // 而激活时macOS会把应用的普通窗口带到前面——设置窗口若钉在原来的Space，
+        // 整个桌面就被切回去了。`.moveToActiveSpace`让它改为移动到当前Space。
+        window.collectionBehavior.insert(.moveToActiveSpace)
         window.isReleasedWhenClosed = false
         window.setFrameAutosaveName("BalloonSpaceSettings")
         self.init(window: window)
