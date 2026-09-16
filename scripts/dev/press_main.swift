@@ -1166,6 +1166,7 @@ func parseCommonOptions() {
     if let v = optionValue("--unfoldrate") { PhysicsWorld.unfoldRate = v }
     if let v = optionValue("--pinchdamp") { PhysicsWorld.pinchedRigidDamping = v }
     if let v = optionValue("--contactdamp") { PhysicsWorld.contactNormalDamping = v }
+    if let v = optionValue("--vibtau") { PhysicsWorld.vibrationDampingTau = v }
     if let v = optionValue("--grablocal") { PointAttachment.grabLocalFraction = v }
     if argv.contains("--nograbspring") { PhysicsWorld.grabSpringEnabled = false }
     if let v = optionValue("--grabfreq") { PhysicsWorld.grabAngularFrequency = v }
@@ -1667,6 +1668,47 @@ func twoBallDiagnostics(approach: Double, seconds: Double) {
     }
 }
 
+/// 堆叠持续接触（需求方2026-09-16澄清：不是单次回弹，而是**反复持续**抖动）。
+/// 若干只球在重力下堆到底边，静置后逐秒报告残余运动。
+func pileJitterDiagnostics(count: Int, seconds: Double, softness: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    if softness >= 0 { settings.softness = softness }
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                          commands: [.addBalloon(shape: .round, color: .ice, count: count)])
+    while snap.balloons.count < count { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let ids = snap.balloons.map { $0.id }
+    // 排成一排放到底边上方，让它们自己落下去挤在一起
+    for (k, id) in ids.enumerated() {
+        guard let body = world.body(of: id) else { continue }
+        let x = 0.5 + Double(k % 4) * 0.28
+        let y = 0.35 + Double(k / 4) * 0.30
+        world.translate(id: id, by: Vector2(x: x, y: y) - body.centroid)
+        world.setVelocity(of: id, .zero)
+    }
+    print(String(format: "%d只球，柔软程度%.0f，重力%.2f m/s²", count, softness >= 0 ? softness : 50,
+                 settings.gravity))
+    print("t_s\t最大顶点速度\t总动能\t质心最大速度\t接触对数")
+    let frames = Int(seconds * 60)
+    for f in 0..<frames {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        guard (f + 1) % 60 == 0 else { continue }
+        var maxV = 0.0, ke = 0.0, maxCenter = 0.0, pairs = 0
+        for id in ids {
+            guard let body = world.body(of: id) else { continue }
+            maxV = Swift.max(maxV, body.maxSpeed())
+            ke += body.kineticEnergy()
+            maxCenter = Swift.max(maxCenter, centerVel(body).length)
+            pairs += world.debugContactInfo(of: id).count
+        }
+        print(String(format: "%.0f\t%.4f\t%.3e\t%.4f\t%d", Double(f + 1) / 60.0, maxV, ke, maxCenter, pairs))
+    }
+}
+
 func runPressHarness() {
     parseCommonOptions()
     if CommandLine.arguments.contains(where: { $0 == "--windowsqueeze" || $0.hasPrefix("--windowsqueeze=") }) {
@@ -1677,6 +1719,12 @@ func runPressHarness() {
     if CommandLine.arguments.contains(where: { $0 == "--twoball" || $0.hasPrefix("--twoball=") }) {
         let v = optionValue("--twoball") ?? 80
         twoBallDiagnostics(approach: v / 1000.0, seconds: 6)
+        return
+    }
+    if CommandLine.arguments.contains(where: { $0 == "--pilejitter" || $0.hasPrefix("--pilejitter=") }) {
+        let n = Int(optionValue("--pilejitter") ?? 6)
+        let soft = optionValue("--softness") ?? -1
+        pileJitterDiagnostics(count: n, seconds: 12, softness: soft)
         return
     }
     if CommandLine.arguments.contains("--throwtest") {

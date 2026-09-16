@@ -469,9 +469,13 @@ public struct ContactSolver {
             // 让接触接近完全非弹性；靠近的那部分不动，免得干扰上面的穿透处理。
             // PBD的速度是由位置差回算的，所以要改的是子步起点而不是velocities。
             if contactNormalDamping > 0 {
-                let separating = (a.velocities[c.vertex] - vEdge).dot(n)
-                if separating > 0 {
-                    let kill = n * (separating * Swift.min(contactNormalDamping, 1.0) * dt)
+                // 不分方向都吃：只吃「正在分离」的那部分实测完全无效（持续接触时这个条件几乎不成立），
+                // 而堆在一起的球会一直抖——6只球实测最大顶点速度稳定在0.20 m/s、9秒不衰减，
+                // 柔软程度75时升到0.40（需求方2026-09-16「反复持续抖动」）。接触本身没有任何耗散，
+                // 这里给它一点粘性：相对法向速度按比例扣掉，接触就能安定下来。
+                let vRel = (a.velocities[c.vertex] - vEdge).dot(n)
+                if abs(vRel) > 1e-9 {
+                    let kill = n * (vRel * Swift.min(contactNormalDamping, 1.0) * dt)
                     let wP2 = 1.0 / a.masses[c.vertex]
                     let wA2 = (1.0 - t) / b.masses[e0]
                     let wB2 = t / b.masses[e1]
