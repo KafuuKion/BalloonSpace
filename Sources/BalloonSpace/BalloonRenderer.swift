@@ -18,6 +18,8 @@ final class BalloonRenderer {
         var material: SIMD4<Float>
         /// xy：本只气球的质心（米）；z：有效光源数；w：光照总强度（0为关闭）。
         var centerAndLights: SIMD4<Float>
+        /// x：镜面高光增益（决策124）。辉光与连接线取0，否则它们也会被打上高光。
+        var extra: SIMD4<Float>
         /// 光源位置与半径：xy位置（米）、z影响半径（米）、w强度。
         var lightPositions: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
                              SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
@@ -61,6 +63,7 @@ final class BalloonRenderer {
         float4 color;
         float4 material;
         float4 centerAndLights;
+        float4 extra;          // x = 镜面高光增益（辉光与连接线取0）
         float4 lightPositions[8];
         float4 lightColors[8];
     };
@@ -148,7 +151,7 @@ final class BalloonRenderer {
         }
         out.lightDir = L;
         // 高光强度随材质走：水晶最锐、哑光几乎没有
-        out.specular = u.material.x;
+        out.specular = u.extra.x;
         return out;
     }
 
@@ -305,6 +308,7 @@ final class BalloonRenderer {
                                 color: SIMD4(1, 1, 1, 1),
                                 material: BalloonRenderer.materialParameters("crystal", alpha: 1),
                                 centerAndLights: SIMD4(0, 0, 0, 0),
+                                extra: SIMD4(0, 0, 0, 0),
                                 lightPositions: BalloonRenderer.emptyLightSlots,
                                 lightColors: BalloonRenderer.emptyLightSlots)
         var drew = false
@@ -342,6 +346,7 @@ final class BalloonRenderer {
                     uniforms.color = d.color
                     uniforms.material = d.material
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count), lightingGain)
+                    uniforms.extra = SIMD4(d.material.x, 0, 0, 0)
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
                     withUnsafeMutableBytes(of: &positions) { rawP in
@@ -385,6 +390,8 @@ final class BalloonRenderer {
                 if let vb = device.makeBuffer(bytes: lineVertices, length: bytes, options: .storageModeShared) {
                     uniforms.color = SIMD4(0.95, 0.95, 0.98, 0.75)
                     uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
+            uniforms.extra = SIMD4(0, 0, 0, 0)
+                    uniforms.extra = SIMD4(0, 0, 0, 0)   // 连接线不打高光
                     uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
                     encoder.setVertexBuffer(vb, offset: 0, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
@@ -402,18 +409,35 @@ final class BalloonRenderer {
                 let length = d.length
                 guard length > 1e-6 else { continue }
                 let n = Vector2(x: -d.y / length, y: d.x / length) * glow.halfWidth
-                let corners = [glow.a + n, glow.a - n, glow.b - n, glow.a + n, glow.b - n, glow.b + n]
-                // boundaryDistance沿宽度方向从0到1再回0：辉光中间亮、两侧淡出
-                let edge: [Float] = [0, 0, 0, 0, 0, 0]
+                let along = d * (1.0 / length) * glow.halfWidth
+                // 3×3网格：边界上boundaryDistance为0、中心为1，于是辉光四周淡出、中间最亮。
+                // 原来六个角点全取0，画出来是一块实心矩形——需求方2026-09-16「叠层都是块状的」（决策127）。
+                // 两端也各外扩一个半宽，让长度方向同样有淡出，不再是被切齐的两道硬边。
+                let u0 = glow.a - along, u1 = (glow.a + glow.b) * 0.5, u2 = glow.b + along
+                let cols = [u0, u1, u2]
+                let rows: [Double] = [1, 0, -1]
+                var grid: [BalloonMeshBuffers.Vertex] = []
+                for (ci, base) in cols.enumerated() {
+                    for (ri, w) in rows.enumerated() {
+                        let p = base + n * w
+                        let fade = Float((1.0 - abs(Double(ci) - 1.0)) * (1.0 - abs(Double(ri) - 1.0)))
+                        grid.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)),
+                                                              uv: .zero, lambda: 1,
+                                                              boundaryDistance: fade, regionShape: 0))
+                    }
+                }
                 var quad: [BalloonMeshBuffers.Vertex] = []
-                for (i, c) in corners.enumerated() {
-                    quad.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(c.x), Float(c.y)),
-                                                          uv: .zero, lambda: 1,
-                                                          boundaryDistance: edge[i], regionShape: 0))
+                for ci in 0..<2 {
+                    for ri in 0..<2 {
+                        let i00 = ci * 3 + ri, i01 = ci * 3 + ri + 1
+                        let i10 = (ci + 1) * 3 + ri, i11 = (ci + 1) * 3 + ri + 1
+                        quad.append(contentsOf: [grid[i00], grid[i10], grid[i11], grid[i00], grid[i11], grid[i01]])
+                    }
                 }
                 let bytes = quad.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
                 guard let vb = device.makeBuffer(bytes: quad, length: bytes, options: .storageModeShared) else { continue }
                 uniforms.color = glow.color
+                uniforms.extra = SIMD4(0, 0, 0, 0)
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
                 encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: quad.count)
