@@ -47,6 +47,9 @@ final class SettingsStore {
     }
 
     /// 旧版本配置的迁移。只改结构体里的默认值对已经存过盘的用户不生效，需要在这里显式改写。
+    /// 测试入口。
+    static func migrateForTests(_ loaded: AppSettings) -> AppSettings { migrate(loaded) }
+
     private static func migrate(_ loaded: AppSettings) -> AppSettings {
         var s = loaded
         if s.schemaVersion < 2 {
@@ -58,6 +61,14 @@ final class SettingsStore {
             // 用户自己调过的不动。不做这一步的话，装过旧版本的用户永远看不到新颜色
             // （需求方就是先用旧包启动过一次，旧默认色被写进配置，新包读到的仍是旧色）。
             if ColorPreset.matchesLegacyDefaults(s.colors) { s.colors = ColorPreset.defaults }
+        }
+        if s.schemaVersion < 4 {
+            // 渐进阻力的深度口径由0.45收到0.20（决策144）。只替换「还是旧出厂值」的那一份，
+            // 用户自己调过的不动。不做这一步的话，已有配置的用户仍然是0.45、看不到改善
+            // （颜色那次就是栽在这里，见决策108）。
+            if abs(s.surfaceForceMaxDepthFraction - 0.45) < 1e-9 {
+                s.surfaceForceMaxDepthFraction = 0.20
+            }
         }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s

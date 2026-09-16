@@ -236,4 +236,23 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(store.settings.colors.map { $0.name }, ["我的颜色"], "自定义颜色不该被覆盖")
         try? FileManager.default.removeItem(at: dir)
     }
+
+    /// 配置版本4：渐进阻力深度口径由0.45收到0.20（决策144），只替换还是旧出厂值的那一份。
+    func testSchema4MigratesDepthFraction() throws {
+        var old = AppSettings()
+        old.schemaVersion = 3
+        old.surfaceForceMaxDepthFraction = 0.45
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertEqual(migrated.surfaceForceMaxDepthFraction, 0.20, accuracy: 1e-9)
+        XCTAssertEqual(migrated.schemaVersion, AppSettings.currentSchemaVersion)
+    }
+
+    /// 用户自己调过的值不该被迁移覆盖。
+    func testSchema4KeepsUserTunedDepthFraction() throws {
+        var old = AppSettings()
+        old.schemaVersion = 3
+        old.surfaceForceMaxDepthFraction = 0.6
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertEqual(migrated.surfaceForceMaxDepthFraction, 0.6, accuracy: 1e-9)
+    }
 }

@@ -682,6 +682,7 @@ func dragFollowDiagnostics(newtons: Double, travel: Double, seconds: Double) {
     s.nozzleLeakEnabled = false
     s.gravity = 0
     s.surfaceForceNewtons = newtons
+    if depthFraction >= 0 { s.surfaceForceMaxDepthFraction = depthFraction }
     if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
     if handMass >= 0 { s.surfaceForceHandMass = handMass }
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
@@ -897,6 +898,7 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
     s.nozzleLeakEnabled = false
     s.gravity = 0
     s.surfaceForceNewtons = newtons
+    if depthFraction >= 0 { s.surfaceForceMaxDepthFraction = depthFraction }
     if bodyDamp >= 0 { s.surfaceForceBodyDamping = bodyDamp }
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
@@ -948,6 +950,8 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
         let bb = b.boundingBox
         var crossings = 0
         var bodyCrossings = 0
+        // 环距分布：桶宽4（0到3、4到7、8到11 …），最后一桶是「32以上」
+        var ringHistogram = [Int](repeating: 0, count: 9)
         for i in 0..<b.vertexCount {
             let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
             var j = i + 3
@@ -961,7 +965,10 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
                         // 混在总数里会掩盖真实改善，单独计（需求方关心的是腔体之间交错）。
                         let ring = Swift.min(abs(i - j), b.vertexCount - abs(i - j))
                         let involvesNozzle = (ri >= 0 && b.regions[ri].name == "nozzle") || (rj >= 0 && b.regions[rj].name == "nozzle")
-                        if ring > 3 && !involvesNozzle { bodyCrossings += 1 }
+                        if ring > 3 && !involvesNozzle {
+                            bodyCrossings += 1
+                            ringHistogram[Swift.min(ring / 4, ringHistogram.count - 1)] += 1
+                        }
                         crossings += 1
                         if crossings <= 2 {
                             // 交叉的这两条边，接触求解到底有没有为它们生成候选？（需求方2026-09-16的notes交错）
@@ -997,7 +1004,9 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
         let mr = b.regionOfVertex[mi]
         print(String(format: "%d\t%.3f\tλ%.2f\t%.2f\t%.1f\t%.0f\t自交%d\t腔间%d", f + 1, std > 0 ? a / std : 0,
                      lams[mi], b.maxSpeed(), (b.centroid - start).y * 1000,
-                     Swift.max(bb.width, bb.height) * 1000, crossings, bodyCrossings))
+                     Swift.max(bb.width, bb.height) * 1000, crossings, bodyCrossings)
+              + "\t环距" + ringHistogram.enumerated().filter { $0.element > 0 }
+                  .map { "\($0.offset * 4)+:\($0.element)" }.joined(separator: ","))
     }
 }
 
@@ -1082,6 +1091,8 @@ func spawnHealthDiagnostics(shapeName: String) {
         // 自交：同一环上非相邻的两条边相交
         var crossings = 0
         var bodyCrossings = 0
+        // 环距分布：桶宽4（0到3、4到7、8到11 …），最后一桶是「32以上」
+        var ringHistogram = [Int](repeating: 0, count: 9)
         for i in 0..<b.vertexCount {
             let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
             var j = i + 2
@@ -1127,6 +1138,9 @@ func optionValue(_ name: String) -> Double? {
     for a in argv where a.hasPrefix(name + "=") { return Double(a.dropFirst(name.count + 1)) }
     return nil
 }
+
+/// 诊断用：`surfaceForceMaxDepthFraction`（渐进阻力的深度口径），-1表示不改。
+var depthFraction: Double = -1
 
 func parseCommonOptions() {
     let argv = Array(CommandLine.arguments)
@@ -1181,6 +1195,9 @@ func parseCommonOptions() {
     if let v = optionValue("--untanglerelax") {
         PhysicsWorld.untangleRelaxation = v
     }
+    if let v = optionValue("--nearring") { PhysicsWorld.selfRadiusNearRing = v }
+    if let v = optionValue("--farring") { PhysicsWorld.selfRadiusFarRing = v }
+    if let v = optionValue("--depthfrac") { depthFraction = v }
     if let v = optionValue("--selfcapsule") {
         PhysicsWorld.selfCapsuleRadius = v / 1000.0
     }

@@ -145,7 +145,7 @@ struct AppSettings: Codable, Equatable {
     /// 配置结构版本。**新增一条「需要改写已有配置」的默认值时要加一版**，并在`SettingsStore`里写迁移：
     /// 只改结构体里的默认值对已经存过盘的用户不生效（默认气球尺寸缩小30%时就踩到过，界面上仍是旧值）。
     /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%。3：预设颜色提高饱和度与明度（均为需求方2026-09-16）。
-    static let currentSchemaVersion = 3
+    static let currentSchemaVersion = 4
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -258,7 +258,8 @@ struct AppSettings: Codable, Equatable {
     /// 力度斜坡时长，s：力不是瞬时加满。
     var surfaceForceRampSeconds: Double = 0.15
     /// 内陷或外凸的深度上限，相对受力点到质心的初始距离，0到0.9。
-    var surfaceForceMaxDepthFraction: Double = 0.45
+    /// 渐进阻力的深度口径（决策144）：0.20，需求方2026-09-16要求加重「逐渐脱离拖拽」的机制。
+    var surfaceForceMaxDepthFraction: Double = 0.20
     /// 鼠标交互的修饰键绑定（决策76、84、86）。
     var interactionBindings = InteractionBindings()
 
