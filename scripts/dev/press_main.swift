@@ -1128,6 +1128,9 @@ func parseCommonOptions() {
     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
     if argv.contains("--nodragclamp") { PhysicsWorld.dragAngularClamp = false }
     if argv.contains("--nothroatcap") { PhysicsWorld.throatFollowsChamberInflation = false }
+    if let k = argv.firstIndex(of: "--grabsoft"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.grabFollowUnderSurfaceForce = v
+    }
     if let k = argv.firstIndex(of: "--vibdamp"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
         PhysicsWorld.vibrationDamping = v
     }
@@ -1264,16 +1267,21 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
     let lr0 = b.positions[left].distance(to: c0), rr0 = b.positions[right].distance(to: c0)
     let baseVec = b.positions[right] - b.positions[left]
     let baseAngle = atan2(baseVec.y, baseVec.x)
-    print("t_s\t左耳距比\t右耳距比\t腔面积比\tA_eq比\t周长比\t转角_deg\t喉道目标λ/实际λ")
+    let startCentroid = b.centroid
+    print("t_s\t左耳距比\t右耳距比\t腔面积比\t质心位移mm\t光标位移mm\t转角_deg\t喉道目标λ/实际λ")
     // 抓住左耳尖往下拖
     var point = b.positions[left]
+    // 应用层的command+左键是「抓取 + 球皮外力」一起发（InputRouter），这里照抄，否则测不出汇聚问题
     var commands: [WorldCommand] = squeeze
-        ? [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+        ? [.grabBegin(id: id, worldPoint: point),
+           .surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
         : [.grabBegin(id: id, worldPoint: point)]
     let frames = Int(seconds * 60)
+    let cursorStart = point
     for f in 0..<frames {
-        point = b.positions[left]
-        let target = Vector2(x: point.x, y: b.positions[left].y - travel / Double(frames))
+        // 光标按固定路径走，不要相对当前耳朵位置递推（那会一路追着耳朵下去，测不出真实位移）
+        let target = cursorStart - Vector2(x: 0, y: travel * Double(f + 1) / Double(frames))
+        if squeeze { commands.append(.grabMove(worldPoint: target)) }
         commands.append(squeeze ? .surfaceForceMove(worldPoint: target) : .grabMove(worldPoint: target))
         _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
         commands = []
@@ -1291,10 +1299,13 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
                              (aT / Swift.max(r.deflatedArea, 1e-12)).squareRoot(),
                              (r.area / Swift.max(r.deflatedArea, 1e-12)).squareRoot())
             }
-            print(String(format: "%.2f\t%.4f\t%.4f\t%.4f\t%.4f\t%.4f\t%.1f",
+            _ = aEq
+            print(String(format: "%.2f\t%.4f\t%.4f\t%.4f\t%.1f\t%.1f\t%.1f",
                          Double(f + 1) / 60.0,
                          b.positions[left].distance(to: c) / lr0, b.positions[right].distance(to: c) / rr0,
-                         region.area / area0, aEq / aEq0, region.perimeter / peri0,
+                         region.area / area0,
+                         c.distance(to: startCentroid) * 1000,
+                         travel * Double(f + 1) / Double(frames) * 1000,
                          ang * 180.0 / Double.pi) + th)
         }
     }
@@ -1418,8 +1429,72 @@ func inflateJitterDiagnostics(shapeName: String, puffs: Int) {
     }
 }
 
+/// 抛掷（需求方2026-09-16：惯性运动出现路径修正、突然减速或随机改向）。
+/// 拖着气球横向快速移动后松手，记录松手后质心速度的大小与方向。
+func throwDiagnostics(shapeName: String, puffs: Int) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 4, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    var cmds: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toEmpty, cursor: nil)]
+    for _ in 0..<420 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds); cmds = [] }
+    for _ in 0..<puffs {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.inflate(id: id, mode: .once, cursor: nil)])
+        for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    }
+    let b = world.body(of: id)!
+    // 抓住质心附近的点，横向甩0.5 s
+    var point = b.centroid
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
+    for _ in 0..<30 {
+        point = point + Vector2(x: 0.05, y: 0)
+        commands.append(.grabMove(worldPoint: point))
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+    }
+    snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
+    print("形状\(shapeName) 充气\(puffs)次（气量\(Int(snap.balloons[0].fillRatio * 100))%）")
+    print("t_s\t质心速度_m每s\t方向_deg\t本段速度变化%\t本段方向变化_deg")
+    var prevSpeed = Double.nan, prevAngle = Double.nan
+    for k in 1...16 {
+        for _ in 0..<15 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        var vsum = Vector2.zero, msum = 0.0
+        for i in 0..<b.vertexCount { vsum += b.velocities[i] * b.masses[i]; msum += b.masses[i] }
+        let vc = msum > 0 ? vsum * (1.0 / msum) : .zero
+        let speed = vc.length
+        let ang = atan2(vc.y, vc.x) * 180.0 / Double.pi
+        let dS = prevSpeed.isNaN || prevSpeed <= 0 ? 0 : (speed - prevSpeed) / prevSpeed * 100
+        var dA = prevAngle.isNaN ? 0 : ang - prevAngle
+        while dA > 180 { dA -= 360 }
+        while dA < -180 { dA += 360 }
+        prevSpeed = speed; prevAngle = ang
+        print(String(format: "%.2f\t%.4f\t%.1f\t%+.1f\t%+.1f", Double(k) * 0.25, speed, ang, dS, dA))
+    }
+}
+
 func runPressHarness() {
     parseCommonOptions()
+    if CommandLine.arguments.contains("--throwtest") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--throwtest").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "round"
+        let n = argv.firstIndex(of: "--puffs").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 2
+        throwDiagnostics(shapeName: name, puffs: n)
+        return
+    }
     if CommandLine.arguments.contains("--inflatejitter") {
         let argv = CommandLine.arguments
         let name = argv.firstIndex(of: "--inflatejitter").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "notes"

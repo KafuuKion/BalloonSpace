@@ -622,6 +622,18 @@ public final class SoftBalloon {
             target += Swift.max(r.targetArea ?? r.standardArea, 0)
         }
         if target > 1e-12 { worst = Swift.max(worst, (1.0 - area / target) / 0.5) }
+        // 逐区最薄弱的一处，**含喉道区**（决策121）：整球的投影宽度与总面积都看不出「某一只耳朵被压瘪」，
+        // 而按压恰恰是局部的——实测command+左键挤压兔耳时t0与气嘴区面积直接变负（多边形翻转，λ算出nan），
+        // 全局判据全程毫无反应。参照取**未充气面积**而不是目标面积：翻转发生在面积过零处，未充气面积是
+        // 自然的标尺；用目标面积会把「打结的气嘴静止时就只有参照的21%」也算成濒危，刹车全程满格、耳朵压不动。
+        // 气嘴区本来就被扎住闭合，单独排除。
+        // 气嘴区被扎住、静止时本来就只剩未充气面积的两成，而且它翻转的成因是打结约束而非外力，
+        // 纳入判据只会让刹车全程满格却拦不住（实测纳入后耳朵完全压不动，气嘴照样翻转），单独排除。
+        let nozzleRegion = nozzle?.regionIndex ?? -1
+        for (ri, r) in regions.enumerated() where ri != nozzleRegion && r.deflatedArea > 1e-12 {
+            let ratio = r.area / r.deflatedArea
+            if ratio < 0.6 { worst = Swift.max(worst, (0.6 - ratio) / 0.6) }
+        }
         return Swift.min(Swift.max(worst, 0), 1)
     }
 
@@ -661,13 +673,11 @@ public final class SoftBalloon {
     /// 振动阻尼用的慢分量（决策118），只存形变速度，不含刚体运动。
     private var smoothedDeformation: [Vector2] = []
 
-    /// 只阻尼形变的高频分量：先扣掉刚体平移与转动，剩下的低通出慢分量、把高频残差按γ扣掉，再把刚体分量原样加回。
-    /// **刚体分量必须排除**：直接对总速度做同样的事，滤波的滞后会把空气阻力刚减掉的速度又加回去，
-    /// 抛掷后8 s还剩323 mm/s（本机实测，正常应衰减到0.7 mm/s）。
-    private func dampVibration(dt: Double, gamma: Double, tau: Double) {
+    /// 速度场的刚体分量：质心、质心速度、角速度。
+    func rigidVelocity() -> (com: Vector2, vc: Vector2, omega: Double) {
         var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
         for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i]; p += velocities[i] * masses[i] }
-        guard mSum > 1e-12 else { return }
+        guard mSum > 1e-12 else { return (.zero, .zero, 0) }
         com *= 1.0 / mSum
         let vc = p * (1.0 / mSum)
         var l = 0.0, inertia = 0.0
@@ -677,7 +687,14 @@ public final class SoftBalloon {
             l += masses[i] * (r.x * v.y - r.y * v.x)
             inertia += masses[i] * (r.x * r.x + r.y * r.y)
         }
-        let omega = inertia > 1e-12 ? l / inertia : 0.0
+        return (com, vc, inertia > 1e-12 ? l / inertia : 0)
+    }
+
+    /// 只阻尼形变的高频分量：先扣掉刚体平移与转动，剩下的低通出慢分量、把高频残差按γ扣掉，再把刚体分量原样加回。
+    /// **刚体分量必须排除**：直接对总速度做同样的事，滤波的滞后会把空气阻力刚减掉的速度又加回去，
+    /// 抛掷后8 s还剩323 mm/s（本机实测，正常应衰减到0.7 mm/s）。
+    private func dampVibration(dt: Double, gamma: Double, tau: Double) {
+        let (com, vc, omega) = rigidVelocity()
         if smoothedDeformation.count != vertexCount {
             smoothedDeformation = [Vector2](repeating: .zero, count: vertexCount)
             for i in 0..<vertexCount {
@@ -828,11 +845,27 @@ public final class SoftBalloon {
         if options.vibrationDamping > 0, options.vibrationDampingTau > 0, dt > 0 {
             dampVibration(dt: dt, gamma: options.vibrationDamping, tau: options.vibrationDampingTau)
         }
+        // 顶点速度上限只夹**形变**速度（决策120）：原来夹的是总速度，而上限按气量缩放、低气量时只有1.5 m/s，
+        // 于是4 m/s的抛掷在松手那一刻就被夹掉；又因为是逐顶点夹总速度，快慢不同的顶点被夹的比例不同，
+        // 速度场被扭曲，观感是「突然减速并向随机方向改向」（需求方2026-09-16）。
+        // 刚体平移与转动另按一个固定的绝对上限兜底，防整体飞出去。
         if options.maxVertexSpeed.isFinite {
             let vMax = Swift.max(options.maxVertexSpeed, 1e-3)
+            let (com, vc, omega) = rigidVelocity()
+            var rigidSpeed = vc.length
+            var vcClamped = vc
+            let rigidMax = Swift.max(options.maxRigidSpeed, vMax)
+            if rigidSpeed > rigidMax {
+                vcClamped = vc * (rigidMax / rigidSpeed)
+                rigidSpeed = rigidMax
+            }
             for i in 0..<vertexCount {
-                let speed = velocities[i].length
-                if speed > vMax { velocities[i] *= vMax / speed }
+                let r = positions[i] - com
+                let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
+                var def = velocities[i] - rigid
+                let speed = def.length
+                if speed > vMax { def *= vMax / speed }
+                velocities[i] = vcClamped + Vector2(x: -omega * r.y, y: omega * r.x) + def
             }
         }
         updateRegionGeometry()

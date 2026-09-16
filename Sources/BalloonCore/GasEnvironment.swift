@@ -76,6 +76,8 @@ public struct SolverOptions: Equatable, Sendable {
     /// 空气阻力不得增大角动量（决策112）。参考试验与资产管线保持false，产品路径开启。
     public var dragAngularClamp: Bool = false
     public var maxVertexSpeed: Double = .infinity
+    /// 刚体运动的绝对速度上限，m/s（决策120）：顶点上限只夹形变，整体平移另按这个兜底。
+    public var maxRigidSpeed: Double = .infinity
     /// 腔面积约束开关（默认开；资产管线的未充气松弛只用膜边与弯曲平滑时关闭）。
     public var areaConstraintEnabled: Bool = true
     /// 腔面积约束单子步每顶点最大修正位移，m（无限大为不限制，参考试验用）。密排深度重叠时面积误差可达一半，

@@ -101,6 +101,8 @@ public final class PhysicsWorld {
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
     static var diagnosticsCapsuleRadius: Double = 0.003
+    /// 球皮外力生效期间抓取的跟随比例（决策121）。
+    public static var grabFollowUnderSurfaceForce = 0.25
     /// 拥挤判据的安全余量（决策117）：空闲面积要能装下最大的那只气球的这个倍数。
     public static var crowdingSafetyFactor = 2.0
     private var contactSolver = ContactSolver()
@@ -1364,7 +1366,12 @@ public final class PhysicsWorld {
             // 这里让被拖的点逐渐跟不上，拖拽状态与光标位置都不变，回到正常范围即刻恢复精确跟随。
             let brake = PhysicsWorld.dragBrakeEnabled
                 ? b.body.deformationBrake(limit: max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
-            g.project(balloon: b.body, dt: dt, brake: brake)
+            // 外力生效期间把抓取放软（决策121）：command+左键同时发了抓取与球皮外力（2026-09-15的澄清
+            // 「按住期间同时视为抓住」），而抓取做的是**整只球的刚体平移**，硬附着必然赢过局部外力：
+            // 按到窗口或屏幕边界时，整只球被平移压到墙上，观感是「其他部分向挤压点汇聚」而不是远端鼓起
+            // （需求方2026-09-16）。放软之后仍然能拖着走，只是拖不赢局部形变。
+            let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
+            g.project(balloon: b.body, dt: dt, brake: brake * soft)
         }
         for (id, pin) in pins.sorted(by: { $0.key < $1.key }) {
             if let b = instance(id) { pin.project(balloon: b.body, dt: dt) }
@@ -1399,6 +1406,7 @@ public final class PhysicsWorld {
             // 速度上限逐只给：气量低的气球收紧，避免松弛的球皮被墙顶得边缘乱跳（需求方2026-09-16）
             var o = opts
             o.maxVertexSpeed = vertexSpeedLimit(for: b)
+            o.maxRigidSpeed = PhysicsWorld.maxVertexSpeed
             b.body.endSubstep(dt: dt, options: o)
         }
         clampSurfaceForceSpeed()
