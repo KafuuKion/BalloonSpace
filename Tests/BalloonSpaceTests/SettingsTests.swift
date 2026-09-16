@@ -268,6 +268,47 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(migrated.schemaVersion, AppSettings.currentSchemaVersion)
     }
 
+    /// 配置版本6：出厂预设由三色扩到七色（决策153），只在颜色表还是原样三色时替换。
+    func testSchema6ExtendsTheFactoryPalette() throws {
+        var old = AppSettings()
+        old.schemaVersion = 5
+        old.colors = Array(ColorPreset.defaults.prefix(3))
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertEqual(migrated.colors.count, 7)
+        XCTAssertEqual(migrated.colors.map { $0.name }.suffix(4), ["蓝色", "紫色", "红色", "青绿"])
+    }
+
+    /// 用户增删改过颜色表就不动它。
+    func testSchema6KeepsAUserEditedPalette() throws {
+        var old = AppSettings()
+        old.schemaVersion = 5
+        old.colors = [ColorPreset(name: "我的颜色", red: 0.1, green: 0.2, blue: 0.3)]
+        let migrated = SettingsStore.migrateForTests(old)
+        XCTAssertEqual(migrated.colors.map { $0.name }, ["我的颜色"])
+    }
+
+    /// 决策153：自动命名的颜色改完色值就重算名字，用户自己命名过的不动。
+    func testAutomaticColourNameFollowsTheValue() {
+        var auto = ColorPreset(name: "浅蓝色", red: 0.44, green: 0.62, blue: 0.98, nameIsCustom: false)
+        auto.red = 0.98; auto.green = 0.44; auto.blue = 0.44
+        auto.refreshNameIfAutomatic()
+        XCTAssertEqual(auto.name, "浅红色", "自动命名应当跟着色值走")
+
+        var named = ColorPreset(name: "我的蓝", red: 0.44, green: 0.62, blue: 0.98)
+        named.red = 0.98; named.green = 0.44; named.blue = 0.44
+        named.refreshNameIfAutomatic()
+        XCTAssertEqual(named.name, "我的蓝", "用户命名过的不该被覆盖")
+    }
+
+    /// 老配置里没有`nameIsCustom`，不能因此整份解不出来（那会把用户的颜色配置全丢掉）。
+    func testColorPresetDecodesWithoutTheCustomNameFlag() throws {
+        let json = Data(#"{"name":"旧色","red":0.1,"green":0.2,"blue":0.3}"#.utf8)
+        let decoded = try JSONDecoder().decode(ColorPreset.self, from: json)
+        XCTAssertEqual(decoded.name, "旧色")
+        XCTAssertEqual(decoded.alpha, 1.0, accuracy: 1e-9)
+        XCTAssertTrue(decoded.nameIsCustom, "老配置里的名称一律当作用户命名")
+    }
+
     /// 明确选了旧行为的用户，迁移不能把他改回去。
     func testSchema5KeepsAnExplicitLegacyChoice() throws {
         var old = AppSettings()

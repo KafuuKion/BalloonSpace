@@ -30,7 +30,12 @@ struct ColorSettingsTab: View {
                 ForEach($model.settings.colors) { $item in
                     HStack(spacing: 8) {
                         TextField("", text: Binding(get: { item.name },
-                                                    set: { item.name = String($0.prefix(100)) }))
+                                                    set: {
+                                                        let trimmed = String($0.prefix(100))
+                                                        // 用户动过名字就不再自动重算（决策153）
+                                                        if trimmed != item.name { item.nameIsCustom = true }
+                                                        item.name = trimmed
+                                                    }))
                             .frame(width: 150)
                         Button {
                             pickColor(for: item.id)
@@ -80,9 +85,10 @@ struct ColorSettingsTab: View {
         let hue = Double.random(in: 0..<1)
         let brightness = Double.random(in: 0.55...0.95)
         let color = NSColor(hue: hue, saturation: 0.35, brightness: brightness, alpha: 1).usingColorSpace(.sRGB)!
+        // 自动命名的颜色标成「非用户命名」：之后改色值会跟着重算名字（决策153）
         let preset = ColorPreset(name: ColorNaming.name(hue: hue, brightness: brightness),
                                  red: Double(color.redComponent), green: Double(color.greenComponent),
-                                 blue: Double(color.blueComponent))
+                                 blue: Double(color.blueComponent), nameIsCustom: false)
         model.settings.colors.append(preset)
     }
 
@@ -104,6 +110,7 @@ struct ColorSettingsTab: View {
             model.settings.colors[index].green = Double(rgb.greenComponent)
             model.settings.colors[index].blue = Double(rgb.blueComponent)
             model.settings.colors[index].alpha = Double(rgb.alphaComponent)
+            model.settings.colors[index].refreshNameIfAutomatic()
         }
     }
 }
@@ -129,6 +136,7 @@ struct ColorValueField: View {
             preset.green = parsed.green
             preset.blue = parsed.blue
             preset.alpha = parsed.alpha
+            preset.refreshNameIfAutomatic()
         }
         text = ColorValueParser.format(preset)
     }

@@ -77,6 +77,12 @@ final class SettingsStore {
             // 需求方自己就有一份存过盘的配置，那样他永远看不到这次改动（决策108踩过同一个坑）。
             // 这一版号只为留档，不做值改写。
         }
+        if s.schemaVersion < 6 {
+            // 出厂预设由三色扩到七色（决策153）。只在「颜色表还是原样的三色」时替换，
+            // 用户增删改过的一律不动。不做这一步的话，已有配置的用户永远看不到新增的四色
+            // （决策108、144都栽在同一处）。
+            if ColorPreset.matchesThreeColourDefaults(s.colors) { s.colors = ColorPreset.defaults }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }

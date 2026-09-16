@@ -59,16 +59,57 @@ struct ColorPreset: Codable, Equatable, Identifiable {
     var blue: Double
     var alpha: Double
     var material: BalloonMaterialKind
+    /// 名称是不是用户自己起的（决策153，需求方2026-09-16）。
+    /// 自动生成的名称在色值改动后要跟着重算，用户自己改过的就不再动。
+    /// 出厂预设的名称是手写的（「暖黄」不是任何算法能生成的），所以一律算用户命名。
+    var nameIsCustom: Bool
 
     init(id: UUID = UUID(), name: String, red: Double, green: Double, blue: Double,
-         alpha: Double = 1.0, material: BalloonMaterialKind = .crystal) {
+         alpha: Double = 1.0, material: BalloonMaterialKind = .crystal, nameIsCustom: Bool = true) {
         self.id = id
         self.name = name
+        self.nameIsCustom = nameIsCustom
         self.red = red
         self.green = green
         self.blue = blue
         self.alpha = alpha
         self.material = material
+    }
+
+    /// 缺字段回退（决策153）：合成的Codable**要求每个键都在**，属性默认值救不了解码。
+    /// 老配置里没有`nameIsCustom`，若直接用合成实现，整份`colors`解不出来，
+    /// 又会被`AppSettings.init(from:)`的`try?`吞掉，用户的全部颜色配置就没了
+    /// （`InteractionBindings`至今还留着同一个隐患，加字段前务必先补这个）。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decode(String.self, forKey: .name)
+        red = try c.decode(Double.self, forKey: .red)
+        green = try c.decode(Double.self, forKey: .green)
+        blue = try c.decode(Double.self, forKey: .blue)
+        alpha = try c.decodeIfPresent(Double.self, forKey: .alpha) ?? 1.0
+        material = try c.decodeIfPresent(BalloonMaterialKind.self, forKey: .material) ?? .crystal
+        // 老配置里的名称一律当作用户命名：分不清是手起的还是自动生成的，
+        // 保守起见不去动它，免得用户下次调色时名字突然变了
+        nameIsCustom = try c.decodeIfPresent(Bool.self, forKey: .nameIsCustom) ?? true
+    }
+
+    /// 改完色值之后按新的色相与明度重算名称；用户自己命名过的不动（需求方2026-09-16，决策153）。
+    mutating func refreshNameIfAutomatic() {
+        guard !nameIsCustom else { return }
+        // 不用NSColor：这个文件是纯模型层、不引AppKit。HSB的色相与明度换算就几行。
+        let maxC = Swift.max(red, Swift.max(green, blue))
+        let minC = Swift.min(red, Swift.min(green, blue))
+        let delta = maxC - minC
+        var hue = 0.0
+        if delta > 1e-9 {
+            if maxC == red { hue = (green - blue) / delta }
+            else if maxC == green { hue = 2 + (blue - red) / delta }
+            else { hue = 4 + (red - green) / delta }
+            hue /= 6
+            if hue < 0 { hue += 1 }
+        }
+        name = ColorNaming.name(hue: hue, brightness: maxC)
     }
 
     /// 传给世界与渲染的颜色。`key`用名称，保证快照里能回指到这条配置。
@@ -98,10 +139,30 @@ struct ColorPreset: Codable, Equatable, Identifiable {
         return true
     }
 
+    /// 后四色由需求方2026-09-16追加：蓝、紫、红，以及`#39c5bb`的色相。
+    /// 取值口径是「照现有三色的饱和度与明度」：三色的HSB均值为饱和度0.546、明度0.975，
+    /// 色相分别取蓝220度、紫275度、红0度、青绿175.7度（`#39c5bb`实测色相）。
+    /// 青绿没叫「青色」是因为前面已经有一个，命名表里175.7度也落在青色那一档。
+    /// 需求方2026-09-16追加四色之前的出厂三色。迁移时用它判断「用户有没有增删改过颜色表」。
+    static func matchesThreeColourDefaults(_ colors: [ColorPreset]) -> Bool {
+        let three = Array(ColorPreset.defaults.prefix(3))
+        guard colors.count == three.count else { return false }
+        for (c, d) in zip(colors, three) {
+            if abs(c.red - d.red) > 1e-6 || abs(c.green - d.green) > 1e-6 || abs(c.blue - d.blue) > 1e-6 {
+                return false
+            }
+        }
+        return true
+    }
+
     static let defaults: [ColorPreset] = [
         ColorPreset(name: "青色", red: 0x5C / 255.0, green: 0xD2 / 255.0, blue: 0xEC / 255.0),
         ColorPreset(name: "粉色", red: 0xFF / 255.0, green: 0x92 / 255.0, blue: 0xBE / 255.0),
-        ColorPreset(name: "暖黄", red: 0xFF / 255.0, green: 0xD1 / 255.0, blue: 0x66 / 255.0)
+        ColorPreset(name: "暖黄", red: 0xFF / 255.0, green: 0xD1 / 255.0, blue: 0x66 / 255.0),
+        ColorPreset(name: "蓝色", red: 0x71 / 255.0, green: 0x9E / 255.0, blue: 0xF9 / 255.0),
+        ColorPreset(name: "紫色", red: 0xC0 / 255.0, green: 0x71 / 255.0, blue: 0xF9 / 255.0),
+        ColorPreset(name: "红色", red: 0xF9 / 255.0, green: 0x71 / 255.0, blue: 0x71 / 255.0),
+        ColorPreset(name: "青绿", red: 0x71 / 255.0, green: 0xF9 / 255.0, blue: 0xEF / 255.0)
     ]
 }
 
@@ -146,7 +207,8 @@ struct AppSettings: Codable, Equatable {
     /// 只改结构体里的默认值对已经存过盘的用户不生效（默认气球尺寸缩小30%时就踩到过，界面上仍是旧值）。
     /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%。3：预设颜色提高饱和度与明度（均为需求方2026-09-16）。
     /// 4：渐进阻力深度口径由0.45收到0.20（决策144）。5：球皮手势默认改为「拉扯光标处的点」（决策152）。
-    static let currentSchemaVersion = 5
+    /// 6：出厂预设颜色由三色扩到七色（决策153）。
+    static let currentSchemaVersion = 6
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
