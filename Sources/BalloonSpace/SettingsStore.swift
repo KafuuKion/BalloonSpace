@@ -53,6 +53,12 @@ final class SettingsStore {
             // 默认气球尺寸整体缩小30%（需求方2026-09-16）：置0让启动时按新公式重新回填
             s.defaultBalloonSizePercent = 0
         }
+        if s.schemaVersion < 3 {
+            // 预设颜色提高饱和度与明度（需求方2026-09-16）。只替换「还是旧出厂色」的那一份，
+            // 用户自己调过的不动。不做这一步的话，装过旧版本的用户永远看不到新颜色
+            // （需求方就是先用旧包启动过一次，旧默认色被写进配置，新包读到的仍是旧色）。
+            if ColorPreset.matchesLegacyDefaults(s.colors) { s.colors = ColorPreset.defaults }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }
@@ -154,10 +160,19 @@ final class SettingsStore {
     /// 需要屏幕物理尺寸才能算，因此由`DisplayManager`在首次刷新后回填。
     static let defaultSizeShrink = 0.7
 
+    /// 1:8显示比例对应的百分比（**不含**缩小）。它是「显示比例1:8」这个基准点，
+    /// `AppDelegate.applyDisplayScale`拿用户设定的百分比除以它得到相对基准的倍率。
+    static func baselineBalloonSizePercent(screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double {
+        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return 4.0 }
+        return min(max(12.0 * 25.4 / 8.0 / screenWidthMillimeters * 100.0, 0.1), 100)
+    }
+
+    /// 出厂默认的百分比：基准再乘缩小系数。
+    /// **基准与默认值必须分开**：早先两者都乘了0.7，`applyDisplayScale`里一除就抵消，缩小根本没生效。
     static func defaultBalloonSizePercent(screenWidthPoints: Double, screenWidthMillimeters: Double) -> Double {
-        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return 4.0 * defaultSizeShrink }
-        let balloonDiameterMM = 12.0 * 25.4 / 8.0 * defaultSizeShrink
-        return min(max(balloonDiameterMM / screenWidthMillimeters * 100.0, 0.1), 100)
+        let baseline = baselineBalloonSizePercent(screenWidthPoints: screenWidthPoints,
+                                                  screenWidthMillimeters: screenWidthMillimeters)
+        return min(max(baseline * defaultSizeShrink, 0.1), 100)
     }
 
     // MARK: - 登录项

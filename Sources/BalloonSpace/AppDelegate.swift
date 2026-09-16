@@ -59,7 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
     private static let diagnosticArguments = [
-        "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview"
+        "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
+        "--gravity-preview"
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -89,6 +90,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let idx = args.firstIndex(of: "--lighting-preview") {
             let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/lighting-preview"
             RenderPreview.lighting(outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--gravity-preview") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/gravity-preview"
+            RenderPreview.gravityRender(outputDirectory: out)
             NSApp.terminate(nil)
             return
         }
@@ -679,8 +686,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// （需求4.1.4.3明确「该设置不改变物理演算」）。
     private func applyDisplayScale() {
         let s = settingsStore.settings
-        let baseline = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
-                                                              screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        // 基准是「显示比例1:8」那个点，不能用含缩小系数的出厂默认值：两边都含0.7的话一除就抵消，缩小没生效
+        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
+                                                               screenWidthMillimeters: displays.mainScreenWidthMillimeters)
         guard baseline > 0, s.defaultBalloonSizePercent > 0 else { return }
         displays.displayScale = (1.0 / 8.0) * (s.defaultBalloonSizePercent / baseline)
     }

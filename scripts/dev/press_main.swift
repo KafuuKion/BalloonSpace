@@ -848,15 +848,17 @@ func windowCoverageDiagnostics(count: Int, coverage: Double) {
     print(String(format: "窗口覆盖%.0f%%（%.3f×%.3f m），气球%d只", coverage * 100, w, h, count))
     print("帧\t普通层\t后方\t前方\t最大挤压量\t最大顶点速度\t最小面积比\t最大边λ\t最大单帧位移mm")
     var previousCentroids: [BalloonID: Vector2] = [:]
-    for f in 0..<420 {
-        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+    // 后120帧撤走窗口：看退避的气球能不能回到普通层
+    let empty2 = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    for f in 0..<540 {
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: f < 420 ? obstacles : empty2, commands: [])
         var jump = 0.0
         for b in snap.balloons {
             let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
             if let prev = previousCentroids[b.id] { jump = Swift.max(jump, prev.distance(to: c)) }
             previousCentroids[b.id] = c
         }
-        guard f % 30 == 0 || f == 419 else { continue }
+        guard f % 60 == 0 || f == 419 || f == 539 else { continue }
         var normal = 0, behind = 0, front = 0
         var maxSqueeze = 0.0, maxSpeed = 0.0, minArea = Double.infinity, maxLambda = 0.0
         for b in snap.balloons {
@@ -986,6 +988,70 @@ func dragEdgeDiagnostics(overshoot: Double) {
     }
 }
 
+/// 单只气球出生后的健康度（需求方2026-09-16：notes刷出后左右两边立刻重叠交错）。
+func spawnHealthDiagnostics(shapeName: String) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    let assets = loadAllAssets()
+    guard let shape = BalloonShape(rawValue: shapeName) else { print("未知形状"); return }
+    var commands: [WorldCommand] = assets.map { .registerMesh($0) }
+    commands.append(.addBalloon(shape: shape, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons[0].id
+    print("形状\(shapeName)")
+    print("帧\t面积比\t最大边λ\t最大速度\t自交边对数\t包围盒mm\t最小腔面积比")
+    for f in 0..<360 {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        guard f % 30 == 0 || f == 359 else { continue }
+        guard let b = world.debugBody(of: id) else { continue }
+        var area = 0.0, std = 0.0, minRatio = Double.infinity
+        for r in b.regions where !r.isThroat {
+            area += r.area; std += r.standardArea
+            if r.standardArea > 0 { minRatio = Swift.min(minRatio, r.area / r.standardArea) }
+        }
+        // 自交：同一环上非相邻的两条边相交
+        var crossings = 0
+        for i in 0..<b.vertexCount {
+            let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
+            var j = i + 2
+            while j < b.vertexCount {
+                if b.nextVertex[j] != i {
+                    let b1 = b.positions[j], b2 = b.positions[b.nextVertex[j]]
+                    if segmentsCross(a1, a2, b1, b2) {
+                        crossings += 1
+                        if crossings <= 3 {
+                            let ri = b.regionOfVertex[i], rj = b.regionOfVertex[j]
+                            FileHandle.standardError.write(Data(String(format: "    帧%d 边%d(区域%@)×边%d(区域%@) 间隔%d\n",
+                                f, i, ri >= 0 ? b.regions[ri].name : "无", j, rj >= 0 ? b.regions[rj].name : "无",
+                                Swift.min(abs(i - j), b.vertexCount - abs(i - j))).utf8))
+                        }
+                    }
+                }
+                j += 1
+            }
+        }
+        let bb = b.boundingBox
+        print(String(format: "%d\t%.3f\t%.2f\t%.2f\t%d\t%.0f\t%.3f", f, std > 0 ? area / std : 0,
+                     b.edgeLambdas().max() ?? 0, b.maxSpeed(), crossings,
+                     Swift.max(bb.width, bb.height) * 1000, minRatio.isFinite ? minRatio : 0))
+    }
+}
+
+/// 两条线段是否相交（自交检测用）。
+func segmentsCross(_ p1: Vector2, _ p2: Vector2, _ p3: Vector2, _ p4: Vector2) -> Bool {
+    func orient(_ a: Vector2, _ b: Vector2, _ c: Vector2) -> Double {
+        (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+    }
+    let d1 = orient(p3, p4, p1), d2 = orient(p3, p4, p2)
+    let d3 = orient(p1, p2, p3), d4 = orient(p1, p2, p4)
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+}
+
 /// 公共参数解析。必须在任何模式分发之前调用：原先它排在各模式的`return`之后，
 /// 于是`--slip`等模式全部跑在默认设置上，参数扫描互相无差别（本机曾据此得出错误结论）。
 func parseCommonOptions() {
@@ -1034,6 +1100,12 @@ func runPressHarness() {
         let f = argv.firstIndex(of: "--pressdrag").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 5
         let d = argv.firstIndex(of: "--deflate").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 0
         pressDragDiagnostics(newtons: f, deflations: d, travel: 0.4, seconds: 1.5)
+        return
+    }
+    if CommandLine.arguments.contains("--spawnhealth") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--spawnhealth").flatMap { $0 + 1 < argv.count ? argv[$0 + 1] : nil } ?? "notes"
+        spawnHealthDiagnostics(shapeName: name)
         return
     }
     if CommandLine.arguments.contains("--coverage") {

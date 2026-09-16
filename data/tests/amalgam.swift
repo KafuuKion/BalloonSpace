@@ -3262,10 +3262,15 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     public var retreatFrontEnabled: Bool = true
     public var retreatFrontProbability: Double = 10
     /// 退避的窗口遮盖阈值[0,1]（需求方2026-09-16）：窗口盖住一只气球包围盒的这个比例时，它就退避。
-    /// 0.5表示被盖住一半即退避（需求方2026-09-16：先前写的0.75口径有误，按0.5）。
+    /// 0.9表示被盖住九成才退避。这条规则的用意是「窗口面积不足以安全容纳它」，也就是**被整个包住**；
+    /// 定得太低会把正常的挤压也判成退避：本机实测阈值0.5时，一个覆盖60%屏幕的窗口就会让3只里2只
+    /// 永久停在退避层、再也不与窗口交互（需求方2026-09-16反馈「窗口挤压失效」）。
+    /// 介于两者之间的挤压仍由`maxSqueezeSlider`那条负责。
     /// 另有一条无条件规则：该层可用面积（允许区域减去窗口覆盖）装不下这一层的气球时，全部退避
     /// （「窗口面积不足以安全容纳任何气球」）。挤压量`maxSqueezeSlider`那条触发仍然保留，三者取先满足的。
-    public var retreatCoverageThreshold: Double = 0.5
+    public var retreatCoverageThreshold: Double = 0.9
+    /// 遮盖退避的返回回滞：遮盖比例降到`阈值 - 回滞`以下才回普通层，避免在阈值附近来回跳。
+    public var retreatCoverageHysteresis: Double = 0.15
     /// 退避瞬间与随后0.3 s内的顶点速度上限，m/s（需求方2026-09-16）：
     /// 不限时窗口突然压上来会把气球弹出去，观感是瞬移（本机实测顶点速度到30.85 m/s）。
     public var retreatMaxSpeed: Double = 0.9
@@ -3716,17 +3721,28 @@ public final class PhysicsWorld {
     /// 帧初的接触表刚被清空，若记成空集，同一帧末的返回判定会认为「没有窗口挡着」而立刻回到普通层，
     /// 层级每帧来回跳、退避等于没生效（本机实测覆盖85%时6只全部留在普通层）。
     private func engulfingWindowID(_ b: BalloonInstance) -> Int? {
+        let threshold = Swift.min(Swift.max(settings.retreatCoverageThreshold, 0.05), 1.0)
+        let (coverage, id) = windowCoverage(of: b)
+        return coverage >= threshold ? id : nil
+    }
+
+    /// 单个窗口对这只气球包围盒的最大遮盖比例，以及那个窗口的编号。
+    /// 用「单个窗口」而不是并集：这条规则问的是「有没有哪个窗口把它整个盖住了」，
+    /// 被两个窗口各盖一半时它仍然有地方可去，属正常挤压。
+    private func windowCoverage(of b: BalloonInstance) -> (coverage: Double, windowID: Int?) {
         let box = b.body.boundingBox
         let area = box.width * box.height
-        guard area > 1e-12 else { return nil }
-        let threshold = Swift.min(Swift.max(settings.retreatCoverageThreshold, 0.05), 1.0)
+        guard area > 1e-12 else { return (0, nil) }
+        var best = 0.0
+        var bestID: Int?
         for w in lastObstacles.windows where w.layer == .normal {
             let x0 = Swift.max(w.frame.minX, box.minX), x1 = Swift.min(w.frame.maxX, box.maxX)
             let y0 = Swift.max(w.frame.minY, box.minY), y1 = Swift.min(w.frame.maxY, box.maxY)
             guard x1 > x0, y1 > y0 else { continue }
-            if (x1 - x0) * (y1 - y0) / area >= threshold { return w.id }
+            let ratio = (x1 - x0) * (y1 - y0) / area
+            if ratio > best { best = ratio; bestID = w.id }
         }
-        return nil
+        return (best, bestID)
     }
 
     /// 退避到哪一层：被拖动中的气球退到窗口前方（需求方2026-09-16：顶撞窗口时允许退避且不丢拖拽焦点），
@@ -4388,7 +4404,7 @@ public final class PhysicsWorld {
             let engulfer = engulfingWindowID(b)
             guard crowded || engulfer != nil else { continue }
             b.retreat.forceRetreat(blockers: engulfer.map { Set([$0]) } ?? [],
-                                   crowded: crowded,
+                                   crowded: crowded, covered: !crowded && engulfer != nil,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
             limitRetreatSpeed(b)
@@ -4729,6 +4745,12 @@ public final class PhysicsWorld {
             } else if b.retreat.isRetreated {
                 if b.retreat.isCrowded {
                     if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
+                } else if b.retreat.isCovered {
+                    if b.retreat.observeCoverageRelease(coverage: windowCoverage(of: b).coverage,
+                                                        threshold: settings.retreatCoverageThreshold,
+                                                        hysteresis: settings.retreatCoverageHysteresis) {
+                        b.layer = .normal
+                    }
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
                     b.layer = .normal
                 }
@@ -5868,6 +5890,10 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 因「可用面积装不下」而退避（需求方2026-09-16）：这种退避与具体某个窗口无关，
     /// 因此返回条件不是「致压窗口离开安全区」而是「拥挤解除」。
     public private(set) var isCrowded: Bool = false
+    /// 因「被窗口盖住大半」而退避：返回条件是遮盖比例降下来。
+    /// 不能沿用「致压窗口离开安全区」那一套：退避之后气球不再与窗口碰撞、也就不会被推出去，
+    /// 窗口不动的话它会永远留在窗口里，于是永远回不来（需求方2026-09-16反馈的「窗口挤压失效」）。
+    public private(set) var isCovered: Bool = false
     /// 退避后的限速剩余时间，s。
     public private(set) var speedLimitRemaining: Double = 0
 
@@ -5921,7 +5947,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
 
     /// 退避中每帧观测。返回true表示应当返回普通层。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
-        if !isRetreated || isCrowded { return false }
+        if !isRetreated || isCrowded || isCovered { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         var stillBlocked = false
         for w in windows where blockerIDs.contains(w.id) {
@@ -5939,9 +5965,11 @@ public struct RetreatStateMachine: Equatable, Sendable {
     }
 
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
-    public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, speedLimitSeconds: Double) {
+    public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, covered: Bool = false,
+                                      speedLimitSeconds: Double) {
         isRetreated = true
         isCrowded = crowded
+        isCovered = covered
         blockerIDs = blockers
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
@@ -5959,6 +5987,17 @@ public struct RetreatStateMachine: Equatable, Sendable {
         if stillCrowded { return false }
         isRetreated = false
         isCrowded = false
+        isCovered = false
+        blockerIDs.removeAll()
+        return true
+    }
+
+    /// 遮盖退避的返回判定：遮盖比例降到`阈值 - 回滞`以下才回去。
+    public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
+        guard isRetreated, isCovered, !isCrowded else { return false }
+        if coverage >= Swift.max(threshold - hysteresis, 0) { return false }
+        isRetreated = false
+        isCovered = false
         blockerIDs.removeAll()
         return true
     }

@@ -34,7 +34,8 @@ enum RenderPreview {
             var commands: [WorldCommand] = assets.map { .registerMesh($0) }
             for k in 0..<count {
                 let shape = BalloonShape(rawValue: assets[k % assets.count].shape) ?? .round
-                commands.append(.addBalloon(shape: shape, color: [BalloonColor.ice, .rose, .cream][k % 3], count: 1))
+                let palette = ColorPreset.defaults.map { $0.balloonColor }
+                commands.append(.addBalloon(shape: shape, color: palette[k % palette.count], count: 1))
             }
             var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
             for _ in 0..<Int(count / 2 + 120) { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
@@ -138,7 +139,9 @@ enum RenderPreview {
                                          windows: [])
         let dt = 1.0 / 60.0
         var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
-                                  commands: [.registerMesh(asset), .addBalloon(shape: shape, color: .ice, count: 1)])
+                                  commands: [.registerMesh(asset),
+                                             .addBalloon(shape: shape,
+                                                         color: ColorPreset.defaults[0].balloonColor, count: 1)])
         for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
         guard let id = snapshot.balloons.first?.id else { return nil }
         if let mode {
@@ -287,6 +290,82 @@ extension RenderPreview {
                 print(String(format: "| %d | %d | %.3f | %.3f |", dsnap.balloons.count, maxLights,
                              gpuSamples[gpuSamples.count / 2], cpuSamples[cpuSamples.count / 2]))
             }
+        }
+        print("\n写入 \(outputDirectory)")
+    }
+}
+
+extension RenderPreview {
+    /// 运行时形态渲染（需求方2026-09-16反馈notes左右重叠）：**带重力、带地板**地让气球落下并稳定，再渲染。
+    /// 既有的`--render-preview`是在无重力、无障碍的世界里稳定到关键形态，形状几乎不偏离参考形状，
+    /// 正好避开了「内部顶点由均值坐标插出、凹形处可能翻折」这条渲染侧的失效路径。
+    static func gravityRender(outputDirectory: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备")
+            return
+        }
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        guard !assets.isEmpty else { print("没找到Resources/meshes/*.balloonmesh"); return }
+        for asset in assets { renderer.register(asset: asset) }
+
+        let width = 700, height = 700
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width,
+                                                                  height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+
+        print("| 形状 | 面积比 | 最大边λ | 最大速度 | 内部顶点翻折数 |")
+        print("|---|---|---|---|---|")
+        for asset in assets {
+            guard let shape = BalloonShape(rawValue: asset.shape) else { continue }
+            var settings = PhysicsSettings()
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
+            let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1.2, height: 1.0))
+            let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                  commands: [.registerMesh(asset),
+                                             .addBalloon(shape: shape,
+                                                         color: ColorPreset.defaults[0].balloonColor, count: 1)])
+            while snap.balloons.isEmpty {
+                snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            }
+            for _ in 0..<300 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            guard let b = snap.balloons.first, let body = world.debugBody(of: b.id) else { continue }
+            var area = 0.0, std = 0.0
+            for r in body.regions where !r.isThroat { area += r.area; std += r.standardArea }
+            // 渲染网格里三角形定向翻转的个数：均值坐标插出的内部顶点一旦翻折，这个数就不为零
+            let buffers = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: [], indices: [])
+            var flipped = 0
+            var i = 0
+            while i + 2 < asset.triangleIndices.count {
+                let a = Int(asset.triangleIndices[i]), bb = Int(asset.triangleIndices[i + 1])
+                let c = Int(asset.triangleIndices[i + 2])
+                if a < buffers.vertices.count && bb < buffers.vertices.count && c < buffers.vertices.count {
+                    let p0 = buffers.vertices[a].position, p1 = buffers.vertices[bb].position
+                    let p2 = buffers.vertices[c].position
+                    let cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)
+                    if cross <= 0 { flipped += 1 }
+                }
+                i += 3
+            }
+            print(String(format: "| %@ | %.3f | %.2f | %.2f | %d |", asset.shape, std > 0 ? area / std : 0,
+                         body.edgeLambdas().max() ?? 0, body.maxSpeed(), flipped))
+            var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+            for v in b.vertices {
+                minX = min(minX, Double(v.x)); maxX = max(maxX, Double(v.x))
+                minY = min(minY, Double(v.y)); maxY = max(maxY, Double(v.y))
+            }
+            let span = max(maxX - minX, maxY - minY) * 1.25
+            let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+            renderer.render(texture: texture, balloons: [b], windows: [],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span))
+            write(texture: texture, width: width, height: height,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/\(asset.shape)-gravity.png"))
         }
         print("\n写入 \(outputDirectory)")
     }

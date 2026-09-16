@@ -198,11 +198,42 @@ final class SettingsTests: XCTestCase {
     }
 
     /// 默认尺寸：1:8显示比例再按需求方2026-09-16的意见整体缩小30%。
+    /// **基准与默认值必须分开**：早先两者都乘了0.7，`applyDisplayScale`里一除就抵消，缩小根本没生效。
     func testDefaultBalloonSizePercent() {
+        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: 1512, screenWidthMillimeters: 301)
+        XCTAssertEqual(baseline, 12.0 * 25.4 / 8.0 / 301 * 100, accuracy: 1e-6, "基准不含缩小")
         let percent = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 1512, screenWidthMillimeters: 301)
-        XCTAssertEqual(percent, 12.0 * 25.4 / 8.0 * SettingsStore.defaultSizeShrink / 301 * 100, accuracy: 1e-6)
-        XCTAssertEqual(SettingsStore.defaultSizeShrink, 0.7, accuracy: 1e-12)
-        XCTAssertEqual(SettingsStore.defaultBalloonSizePercent(screenWidthPoints: 0, screenWidthMillimeters: 0),
-                       4.0 * SettingsStore.defaultSizeShrink, accuracy: 1e-12)
+        XCTAssertEqual(percent, baseline * SettingsStore.defaultSizeShrink, accuracy: 1e-9)
+        XCTAssertEqual(percent / baseline, 0.7, accuracy: 1e-9, "出厂值相对基准应当正好是0.7，缩小才会真的生效")
+    }
+
+    /// 颜色迁移（需求方2026-09-16）：装过旧版本的用户配置里存着旧出厂色，只改结构体默认值对他们不生效。
+    func testLegacyColorsAreMigrated() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var legacy = AppSettings()
+        legacy.schemaVersion = 2
+        legacy.colors = ColorPreset.legacyDefaults.enumerated().map {
+            ColorPreset(name: "旧\($0.offset)", red: $0.element.0, green: $0.element.1, blue: $0.element.2)
+        }
+        try JSONEncoder().encode(legacy).write(to: dir.appendingPathComponent("settings.json"))
+        let store = SettingsStore(directory: dir)
+        XCTAssertEqual(store.settings.schemaVersion, AppSettings.currentSchemaVersion)
+        XCTAssertEqual(store.settings.colors.map { $0.name }, ColorPreset.defaults.map { $0.name },
+                       "还是旧出厂色的应当被换成新出厂色")
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// 用户自己调过的颜色不能被迁移覆盖。
+    func testCustomColorsSurviveMigration() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var custom = AppSettings()
+        custom.schemaVersion = 2
+        custom.colors = [ColorPreset(name: "我的颜色", red: 0.2, green: 0.4, blue: 0.6)]
+        try JSONEncoder().encode(custom).write(to: dir.appendingPathComponent("settings.json"))
+        let store = SettingsStore(directory: dir)
+        XCTAssertEqual(store.settings.colors.map { $0.name }, ["我的颜色"], "自定义颜色不该被覆盖")
+        try? FileManager.default.removeItem(at: dir)
     }
 }

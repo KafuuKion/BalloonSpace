@@ -343,17 +343,28 @@ public final class PhysicsWorld {
     /// 帧初的接触表刚被清空，若记成空集，同一帧末的返回判定会认为「没有窗口挡着」而立刻回到普通层，
     /// 层级每帧来回跳、退避等于没生效（本机实测覆盖85%时6只全部留在普通层）。
     private func engulfingWindowID(_ b: BalloonInstance) -> Int? {
+        let threshold = Swift.min(Swift.max(settings.retreatCoverageThreshold, 0.05), 1.0)
+        let (coverage, id) = windowCoverage(of: b)
+        return coverage >= threshold ? id : nil
+    }
+
+    /// 单个窗口对这只气球包围盒的最大遮盖比例，以及那个窗口的编号。
+    /// 用「单个窗口」而不是并集：这条规则问的是「有没有哪个窗口把它整个盖住了」，
+    /// 被两个窗口各盖一半时它仍然有地方可去，属正常挤压。
+    private func windowCoverage(of b: BalloonInstance) -> (coverage: Double, windowID: Int?) {
         let box = b.body.boundingBox
         let area = box.width * box.height
-        guard area > 1e-12 else { return nil }
-        let threshold = Swift.min(Swift.max(settings.retreatCoverageThreshold, 0.05), 1.0)
+        guard area > 1e-12 else { return (0, nil) }
+        var best = 0.0
+        var bestID: Int?
         for w in lastObstacles.windows where w.layer == .normal {
             let x0 = Swift.max(w.frame.minX, box.minX), x1 = Swift.min(w.frame.maxX, box.maxX)
             let y0 = Swift.max(w.frame.minY, box.minY), y1 = Swift.min(w.frame.maxY, box.maxY)
             guard x1 > x0, y1 > y0 else { continue }
-            if (x1 - x0) * (y1 - y0) / area >= threshold { return w.id }
+            let ratio = (x1 - x0) * (y1 - y0) / area
+            if ratio > best { best = ratio; bestID = w.id }
         }
-        return nil
+        return (best, bestID)
     }
 
     /// 退避到哪一层：被拖动中的气球退到窗口前方（需求方2026-09-16：顶撞窗口时允许退避且不丢拖拽焦点），
@@ -1015,7 +1026,7 @@ public final class PhysicsWorld {
             let engulfer = engulfingWindowID(b)
             guard crowded || engulfer != nil else { continue }
             b.retreat.forceRetreat(blockers: engulfer.map { Set([$0]) } ?? [],
-                                   crowded: crowded,
+                                   crowded: crowded, covered: !crowded && engulfer != nil,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
             limitRetreatSpeed(b)
@@ -1356,6 +1367,12 @@ public final class PhysicsWorld {
             } else if b.retreat.isRetreated {
                 if b.retreat.isCrowded {
                     if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
+                } else if b.retreat.isCovered {
+                    if b.retreat.observeCoverageRelease(coverage: windowCoverage(of: b).coverage,
+                                                        threshold: settings.retreatCoverageThreshold,
+                                                        hysteresis: settings.retreatCoverageHysteresis) {
+                        b.layer = .normal
+                    }
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
                     b.layer = .normal
                 }

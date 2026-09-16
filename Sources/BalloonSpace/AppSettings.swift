@@ -80,6 +80,24 @@ struct ColorPreset: Codable, Equatable, Identifiable {
     /// 默认三色（需求4.1.4.2「默认颜色为当前素材库中的3种颜色」）。色相沿用素材库的青、粉、暖黄，
     /// 但饱和度与明度按需求方2026-09-16的意见提高：素材库原色（#BBDDE3、#E6BBCD、#E3D9C6）饱和度只有一成多，
     /// 经球皮的厚度透明度与边缘压暗之后在屏幕上显得灰暗。
+    /// 首发时的出厂三色（素材库原色）。迁移时用它判断「用户有没有改过颜色」。
+    static let legacyDefaults: [(Double, Double, Double)] = [
+        (0xBB / 255.0, 0xDD / 255.0, 0xE3 / 255.0),
+        (0xE6 / 255.0, 0xBB / 255.0, 0xCD / 255.0),
+        (0xE3 / 255.0, 0xD9 / 255.0, 0xC6 / 255.0)
+    ]
+
+    /// 这批颜色是否原封不动就是首发的出厂三色。
+    static func matchesLegacyDefaults(_ colors: [ColorPreset]) -> Bool {
+        guard colors.count == legacyDefaults.count else { return false }
+        for (c, old) in zip(colors, legacyDefaults) {
+            if abs(c.red - old.0) > 1e-6 || abs(c.green - old.1) > 1e-6 || abs(c.blue - old.2) > 1e-6 {
+                return false
+            }
+        }
+        return true
+    }
+
     static let defaults: [ColorPreset] = [
         ColorPreset(name: "青色", red: 0x5C / 255.0, green: 0xD2 / 255.0, blue: 0xEC / 255.0),
         ColorPreset(name: "粉色", red: 0xFF / 255.0, green: 0x92 / 255.0, blue: 0xBE / 255.0),
@@ -126,8 +144,8 @@ struct HotkeyBinding: Codable, Equatable {
 struct AppSettings: Codable, Equatable {
     /// 配置结构版本。**新增一条「需要改写已有配置」的默认值时要加一版**，并在`SettingsStore`里写迁移：
     /// 只改结构体里的默认值对已经存过盘的用户不生效（默认气球尺寸缩小30%时就踩到过，界面上仍是旧值）。
-    /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%（需求方2026-09-16）。
-    static let currentSchemaVersion = 2
+    /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%。3：预设颜色提高饱和度与明度（均为需求方2026-09-16）。
+    static let currentSchemaVersion = 3
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -193,7 +211,7 @@ struct AppSettings: Codable, Equatable {
     /// 最大挤压量，0到100。
     var maxSqueeze: Double = 50
     /// 退避的窗口遮盖阈值，0到100（需求方2026-09-16）：窗口盖住一只气球这个比例时它就退避。
-    var retreatCoverage: Double = 50
+    var retreatCoverage: Double = 90
     var retreatBehindEnabled = true
     var retreatBehindProbability: Double = 90
     var retreatFrontEnabled = true

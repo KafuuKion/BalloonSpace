@@ -88,7 +88,11 @@ final class BalloonRenderer {
         // 球皮厚度t = t0 / λ²：越薄越透。λ_std≈4.35处约为0.6，极限处更透。
         float lambda = max(v.lambda, 1.0);
         float thickness = 1.0 / (lambda * lambda);
-        float alpha = clamp(0.18 + 11.0 * thickness, 0.20, 0.92) * u.color.a * u.material.x;
+        // 不透明度随球皮厚度走（需求4.2.3.1：未充气几乎看不透、越拉伸越透）。
+        // 曲线由0.18 + 11t（标准状态只有0.76）抬到0.40 + 9t（标准状态0.88）：原来太透，
+        // 用户选的颜色有四成饱和度被背景冲掉，屏幕上显得灰暗（本机实测源色饱和度61%、渲染出来只剩37%；
+        // 需求方2026-09-16反馈）。仍然保留「未充气几乎不透明、极限拉伸更透」的走向。
+        float alpha = clamp(0.40 + 9.0 * thickness, 0.40, 0.95) * u.color.a * u.material.x;
         // 用户指定的透明度只作用于气球中间部分，轮廓边缘保持不透明（需求4.1.4.2）
         float centerness = clamp(v.boundaryDistance, 0.0, 1.0);
         alpha *= mix(1.0, u.material.w, centerness);
