@@ -94,6 +94,8 @@ public final class PhysicsWorld {
     private var drag: (id: BalloonID, anchor: SoftAnchor, target: Vector2)?
     private var pins: [BalloonID: PointAttachment] = [:]
     private var rubberBands: [RubberBand] = []
+    /// 每根橡皮筋的珠子链，按band编号（决策150）。只影响连接线的画法，不进子步、不推气球。
+    private var chains: [Int: RopeChain] = [:]
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
@@ -115,6 +117,10 @@ public final class PhysicsWorld {
     /// 最大顶点速度涨到3.76 m/s，但质心速度始终只有0.014到0.034 m/s——抖的不是刚体，
     /// 而是顶点42到44那一小撮局部（决策129的否定结论）。开关留着以便再验。
     public static var pinchedRigidDamping = 1.0
+    /// 橡皮筋珠子链（决策150）：中间珠子数与每帧的松弛迭代轮数。
+    /// 8颗珠子、12轮，代价是每根每帧约108次两点投影，与一只64顶点气球跑一次`projectEdges`同量级。
+    public static var ropeBeadCount = 8
+    public static var ropeIterations = 12
     /// 抓取弹簧（决策131）：开关、角频率（rad/s，决定跟手时间）、阻尼比、力上限（N）、
     /// 以及合力里「按质量摊到全身」的比例（其余按锚点权重局部施加）。
     public static var grabSpringEnabled = true
@@ -397,6 +403,48 @@ public final class PhysicsWorld {
         if kinds.contains(.sharedNozzle) {
             for node in sharedNodes { for id in set { node.remove(id) } }
             sharedNodes.removeAll { $0.members.count < 2 }
+        }
+        pruneChains()
+    }
+
+    /// 只保留还存在的橡皮筋的珠子链。
+    private func pruneChains() {
+        let alive = Set(rubberBands.map { $0.id })
+        if chains.count != alive.count { chains = chains.filter { alive.contains($0.key) } }
+    }
+
+    /// 某根橡皮筋两端的世界坐标。窗口端在窗口不在追踪列表时返回nil。
+    private func bandAnchors(_ band: RubberBand) -> (a: Vector2, b: Vector2)? {
+        guard let a = instance(band.balloonA) else { return nil }
+        let pa = SoftAnchor.knotMidpoint(balloon: a.body).position(in: a.body)
+        switch band.endpoint {
+        case let .balloon(idB):
+            guard let bb = instance(idB) else { return nil }
+            return (pa, SoftAnchor.knotMidpoint(balloon: bb.body).position(in: bb.body))
+        case let .window(wid, offset):
+            guard let w = lastObstacles.windows.first(where: { $0.id == wid }) else { return nil }
+            return (pa, Vector2(x: w.frame.x + offset.x, y: w.frame.y + offset.y))
+        }
+    }
+
+    /// 某根橡皮筋的珠子链中间点，供快照带给渲染层。
+    private func ropePoints(_ band: RubberBand) -> [SIMD2<Float>] {
+        guard let chain = chains[band.id] else { return [] }
+        return chain.beads.map { SIMD2(Float($0.x), Float($0.y)) }
+    }
+
+    /// 每帧推进全部珠子链（决策150）。放在帧末、子步之外：绳子只由两端锚点驱动，不参与约束求解。
+    private func stepRopes(frameDt: Double) {
+        guard frameDt > 0, !rubberBands.isEmpty else { return }
+        let env = currentEnvironment
+        let opts = currentOptions()
+        let gravity = opts.gravityEnabled ? env.gravity : .zero
+        let retention = opts.velocityRetentionPerSecond
+        for band in rubberBands {
+            guard let chain = chains[band.id], let (pa, pb) = bandAnchors(band) else { continue }
+            chain.step(anchorA: pa, anchorB: pb, restLength: band.restLength,
+                       slack: settings.rubberBandSlack, gravity: gravity, dt: frameDt,
+                       retentionPerSecond: retention, iterations: PhysicsWorld.ropeIterations)
         }
     }
 
@@ -1060,6 +1108,7 @@ public final class PhysicsWorld {
         let pb = SoftAnchor.knotMidpoint(balloon: b.body).position(in: b.body)
         rubberBands.append(RubberBand(id: nextBandID, balloonA: idA, endpoint: .balloon(idB),
                                       restLength: pa.distance(to: pb), stiffness: settings.rubberBandStiffness))
+        chains[nextBandID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: pa, to: pb)
         nextBandID += 1
     }
 
@@ -1072,6 +1121,7 @@ public final class PhysicsWorld {
         let offset = Vector2(x: hit.x - w.frame.x, y: hit.y - w.frame.y)
         rubberBands.append(RubberBand(id: nextBandID, balloonA: id, endpoint: .window(id: windowID, localOffset: offset),
                                       restLength: knot.distance(to: hit), stiffness: settings.rubberBandStiffness))
+        chains[nextBandID] = RopeChain(count: PhysicsWorld.ropeBeadCount, from: knot, to: hit)
         nextBandID += 1
     }
 
@@ -1623,6 +1673,7 @@ public final class PhysicsWorld {
     }
 
     private func endFrame(frameDt: Double) {
+        stepRopes(frameDt: frameDt)
         // 退避状态机与返回
         let crowded = settings.retreatEnabled && windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil {
@@ -1888,13 +1939,13 @@ public final class PhysicsWorld {
                 let pb = SoftAnchor.knotMidpoint(balloon: bb.body).position(in: bb.body)
                 conns.append(ConnectionSnapshot(kind: .rubberBandBalloon, balloonA: band.balloonA, balloonB: idB, windowID: nil,
                                                 endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
-                                                isActive: true))
+                                                isActive: true, points: ropePoints(band)))
             case let .window(wid, offset):
                 let w = lastObstacles.windows.first { $0.id == wid }
                 let pb = w.map { Vector2(x: $0.frame.x + offset.x, y: $0.frame.y + offset.y) } ?? pa
                 conns.append(ConnectionSnapshot(kind: .rubberBandWindow, balloonA: band.balloonA, balloonB: nil, windowID: wid,
                                                 endpointA: SIMD2(Float(pa.x), Float(pa.y)), endpointB: SIMD2(Float(pb.x), Float(pb.y)),
-                                                isActive: w != nil))
+                                                isActive: w != nil, points: w != nil ? ropePoints(band) : []))
             }
         }
         let byID: [BalloonID: SoftBalloon] = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) })

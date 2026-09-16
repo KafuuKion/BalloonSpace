@@ -114,6 +114,63 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
     }
 
+    /// 决策150：橡皮筋的珠子链要垂坠，且垂坠量随松弛量单调增。
+    /// 链是**单向**的（只在拉长时投影），所以松弛量就是垂坠的唯一来源。
+    func testRopeSagsAndDeepensWithSlack() throws {
+        /// 连一根橡皮筋跑若干秒，返回「中间珠子相对两端连线的最大下垂量」（米）。
+        func sag(slack: Double) throws -> Double {
+            let (world, obstacles) = makeWorld { $0.rubberBandSlack = slack }
+            var snap = run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+            let ids = snap.balloons.map { $0.id }.sorted()
+            XCTAssertEqual(ids.count, 2)
+            // 把两只球拉开摆平，免得它们叠在一起
+            let a = try XCTUnwrap(world.debugBody(of: ids[0])), b = try XCTUnwrap(world.debugBody(of: ids[1]))
+            world.translate(id: ids[0], by: Vector2(x: 0.7, y: 1.1) - a.centroid)
+            world.translate(id: ids[1], by: Vector2(x: 1.7, y: 1.1) - b.centroid)
+            world.setVelocity(of: ids[0], .zero)
+            world.setVelocity(of: ids[1], .zero)
+            // 两端都贴住：自然长度是建连那一刻的两端距离，球要是自己飘走，绳子会因为「两端靠近」而松，
+            // 那就不是松弛量在起作用了（第一版对照组正是栽在这里：不给富余也垂了146 mm）
+            snap = run(world, obstacles, seconds: 2.0, commands: [
+                .pin(id: ids[0], worldPoint: Vector2(x: 0.7, y: 1.1)),
+                .pin(id: ids[1], worldPoint: Vector2(x: 1.7, y: 1.1)),
+                .connect(idA: ids[0], idB: ids[1]),
+            ])
+            let c = try XCTUnwrap(snap.connections.first)
+            XCTAssertFalse(c.points.isEmpty, "快照要带珠子")
+            let pa = c.endpointA, pb = c.endpointB
+            var worst = 0.0
+            for (k, p) in c.points.enumerated() {
+                let t = Double(k + 1) / Double(c.points.count + 1)
+                let chordY = Double(pa.y) + (Double(pb.y) - Double(pa.y)) * t
+                worst = Swift.max(worst, chordY - Double(p.y))
+            }
+            return worst
+        }
+
+        let tight = try sag(slack: 0.0)
+        let loose = try sag(slack: 0.15)
+        let looser = try sag(slack: 0.40)
+        XCTAssertGreaterThan(loose, tight, "给了富余就该垂下来")
+        XCTAssertGreaterThan(looser, loose, "富余越大垂得越多")
+        XCTAssertGreaterThan(looser - tight, 0.05, "0.40与0的差要看得出来")
+    }
+
+    /// 决策150的核心承诺：珠子链是单向的，气球轨迹不受它影响。
+    /// 同一个种子跑两遍，一遍连橡皮筋一遍不连，气球顶点应当逐位相同。
+    func testRopeDoesNotMoveTheBalloons() throws {
+        func vertices(connected: Bool) -> [SIMD2<Float>] {
+            let (world, obstacles) = makeWorld()
+            var snap = run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+            let ids = snap.balloons.map { $0.id }.sorted()
+            let commands: [WorldCommand] = connected ? [.connect(idA: ids[0], idB: ids[1])] : []
+            snap = run(world, obstacles, seconds: 2.0, commands: commands)
+            return snap.balloons.sorted { $0.id < $1.id }.flatMap { $0.vertices }
+        }
+        XCTAssertEqual(vertices(connected: false), vertices(connected: true),
+                       "珠子链不进子步、不推气球，轨迹必须逐位相同")
+    }
+
     /// IF-4：按种类解除。原来`disconnect(id:)`逐球一刀切，
     /// 「解除所有气球与气球的连接」会连同一只球的窗口橡皮筋与「永远在一起」一起抹掉。
     func testDisconnectOnlyRemovesRequestedKinds() throws {

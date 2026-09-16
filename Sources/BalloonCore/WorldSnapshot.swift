@@ -105,12 +105,16 @@ public struct ConnectionSnapshot: Equatable, Sendable {
     public var windowID: Int?
     public var endpointA: SIMD2<Float>
     public var endpointB: SIMD2<Float>
+    /// 珠子链的中间点（决策150），不含两端；空表示按直线画。
+    public var points: [SIMD2<Float>] = []
     /// 当前是否施力（窗口不在追踪列表时保留连接但不施力，Q10）。
     public var isActive: Bool
 
     /// 逐字段构造（IF-2）：单元测试要能造可控的连接快照。
     public init(kind: Kind, balloonA: BalloonID, balloonB: BalloonID?, windowID: Int?,
-                endpointA: SIMD2<Float>, endpointB: SIMD2<Float>, isActive: Bool) {
+                endpointA: SIMD2<Float>, endpointB: SIMD2<Float>, isActive: Bool,
+                points: [SIMD2<Float>] = []) {
+        self.points = points
         self.kind = kind
         self.balloonA = balloonA
         self.balloonB = balloonB

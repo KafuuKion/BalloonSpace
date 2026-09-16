@@ -126,6 +126,34 @@ final class ContextMenuTests: XCTestCase {
         }
     }
 
+    /// 决策150：多选时「连接」直接把右键点中的那一只连向其余选中的球，不进拾取模式；
+    /// 未多选时仍走原来的「点下一个目标」拾取流程。
+    func testConnectFansOutToTheWholeSelection() throws {
+        var sent: [WorldCommand] = []
+        var picked: [BalloonID] = []
+        let multi = controller(snapshot(selected: 3))
+        multi.send = { sent.append(contentsOf: $0) }
+        multi.beginConnectPicking = { picked.append($0) }
+        let item = try XCTUnwrap(multi.build(for: 1).items.first { $0.title == "连接" })
+        _ = item.target?.perform(item.action, with: item)
+        XCTAssertTrue(picked.isEmpty, "多选时不该进拾取模式")
+        let pairs: [(BalloonID, BalloonID)] = sent.compactMap {
+            if case let .connect(a, b) = $0 { return (a, b) } else { return nil }
+        }
+        XCTAssertEqual(pairs.count, 2)
+        XCTAssertTrue(pairs.allSatisfy { $0.0 == 1 }, "都从右键点中的那一只发出")
+        XCTAssertEqual(Set(pairs.map { $0.1 }), [2, 3])
+
+        sent.removeAll()
+        let single = controller(snapshot(selected: 1))
+        single.send = { sent.append(contentsOf: $0) }
+        single.beginConnectPicking = { picked.append($0) }
+        let one = try XCTUnwrap(single.build(for: 1).items.first { $0.title == "连接" })
+        _ = one.target?.perform(one.action, with: one)
+        XCTAssertEqual(picked, [1], "未多选时进拾取模式")
+        XCTAssertTrue(sent.isEmpty)
+    }
+
     /// 二级菜单：气体五项、颜色为配置里的全部加自定颜色、新增气球为数量加颜色加形状。
     func testSubmenus() {
         let menu = controller(snapshot()).build(for: 1)

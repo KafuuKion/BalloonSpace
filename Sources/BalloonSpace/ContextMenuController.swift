@@ -63,9 +63,19 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             guard let id = b?.id, let self else { return }
             self.send([.pin(id: id, worldPoint: Vector2(x: Double(b!.centroid.x), y: Double(b!.centroid.y)))])
         }
+        // 一只气球连多只（需求方2026-09-16「现在似乎只能连一只」，决策150）：
+        // 物理侧从来没有数量限制，卡住的是拾取流程——每次只能点一个目标、点完就退出模式。
+        // 多选时直接把右键点中的那一只连向其余选中的球（与下一行「你们永远在一起吧」同一口径），
+        // 不引入「模式一直开着、所有点击都被吃掉」的状态（那是既有注释记过的事故形态）。
+        let connectTargets = selectedIDs.filter { $0 != b?.id }
+        let multiConnect = selectedIDs.count > 1 && b.map { selectedIDs.contains($0.id) } ?? false
         add(menu, L("连接"), enabled: hasBalloon) { [weak self] in
-            guard let id = b?.id else { return }
-            self?.beginConnectPicking(id)
+            guard let self, let id = b?.id else { return }
+            if multiConnect, !connectTargets.isEmpty {
+                self.send(connectTargets.map { .connect(idA: id, idB: $0) })
+            } else {
+                self.beginConnectPicking(id)
+            }
         }
         add(menu, L("你们永远在一起吧"), enabled: selectedIDs.count > 1) { [weak self] in
             guard let self else { return }

@@ -60,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
+        "--rope-preview",
         "--gravity-preview", "--puff-preview"
     ]
 
@@ -109,6 +110,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let idx = args.firstIndex(of: "--render-preview") {
             let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/render-preview"
             RenderPreview.run(outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
+        // 橡皮筋预览（决策150）：逐个松弛量出一张图，同时打印下垂量
+        if let idx = args.firstIndex(of: "--rope-preview") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/rope-preview"
+            for slack in [0.0, 0.15, 0.40] { RenderPreview.ropePreview(outputDirectory: out, slack: slack) }
             NSApp.terminate(nil)
             return
         }

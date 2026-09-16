@@ -219,7 +219,13 @@ final class LayerManager {
                 ?? surfaces.first(where: { $0.layer == b.layer }) else { continue }
             byKey["\(surface.displayID)/\(surface.layer.rawValue)", default: []].append(b)
         }
-        var linesByKey: [String: [(Vector2, Vector2)]] = [:]
+        var linesByKey: [String: [BalloonRenderer.ConnectionLine]] = [:]
+        // 绳色取两端气球本色、不透明度随各自的用户透明度走（决策150「透明度与气球接近」的口径）；
+        // 与窗口的连接另一端没有气球，两端同色、不渐变
+        func ropeColor(_ b: BalloonSnapshot) -> SIMD4<Float> {
+            SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
+                  Float(b.color.alpha * BalloonRenderer.connectionAlphaScale))
+        }
         for c in snapshot.connections where c.isActive {
             guard let a = snapshot.balloons.first(where: { $0.id == c.balloonA }) else { continue }
             let center = displays.toPoints(a.centroid)
@@ -227,7 +233,12 @@ final class LayerManager {
                 ?? surfaces.first(where: { $0.layer == a.layer }) else { continue }
             let pa = Vector2(x: Double(c.endpointA.x), y: Double(c.endpointA.y))
             let pb = Vector2(x: Double(c.endpointB.x), y: Double(c.endpointB.y))
-            linesByKey["\(surface.displayID)/\(surface.layer.rawValue)", default: []].append((pa, pb))
+            // 珠子链的中间点（决策150）；快照没带就退回直线
+            let middle = c.points.map { Vector2(x: Double($0.x), y: Double($0.y)) }
+            let colorA = ropeColor(a)
+            let colorB = c.balloonB.flatMap { id in snapshot.balloons.first { $0.id == id } }.map(ropeColor) ?? colorA
+            linesByKey["\(surface.displayID)/\(surface.layer.rawValue)", default: []]
+                .append(BalloonRenderer.ConnectionLine(points: [pa] + middle + [pb], colorA: colorA, colorB: colorB))
         }
         // 连接线半宽取1.5 pt
         let halfWidth = displays.metersFromPoints(1.5)

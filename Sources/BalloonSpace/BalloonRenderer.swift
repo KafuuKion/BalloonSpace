@@ -14,6 +14,9 @@ final class BalloonRenderer {
     private struct Uniforms {
         var originAndScale: SIMD4<Float>  // xy：该表面左下角的世界坐标（米）；zw：米到NDC的比例
         var color: SIMD4<Float>           // rgb：气球颜色；a：整体不透明度倍率
+        /// 渐变的另一端颜色（决策150）：着色器按顶点`uv.x`在`color`与`colorB`之间混合。
+        /// 除连接线外一律与`color`相同，此时`mix`恒等于`color`，其余路径逐位不变。
+        var colorB: SIMD4<Float>
         /// 材质参数（IF-1）：x不透明度倍率、y边缘压暗下限、z中心提亮上限、w用户指定的透明度。
         var material: SIMD4<Float>
         /// xy：本只气球的质心（米）；z：有效光源数；w：光照总强度（0为关闭）。
@@ -27,6 +30,18 @@ final class BalloonRenderer {
         var lightColors: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
                           SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
     }
+
+    /// 一根连接线（决策150）：折线（含两端锚点）加两端颜色，着色器按弧长在两端之间渐变。
+    struct ConnectionLine {
+        var points: [Vector2]
+        var colorA: SIMD4<Float>
+        var colorB: SIMD4<Float>
+    }
+
+    /// 连接线的最终不透明度相对气球自身透明度的倍率（决策150）。
+    /// 0.85贴近标准气球轮廓处的观感（约0.87），**是代理定的初值、待需求方确认**；
+    /// 透明的气球拿到透明的绳子，这是「透明度与气球接近」的一种读法。
+    static var connectionAlphaScale = 0.85
 
     private struct ShapeResources {
         var mesh: BalloonRenderMesh
@@ -61,6 +76,7 @@ final class BalloonRenderer {
     struct Uniforms {
         float4 originAndScale;
         float4 color;
+        float4 colorB;         // 渐变另一端（决策150）；非渐变路径与color相同
         float4 material;
         float4 centerAndLights;
         float4 extra;          // x = 镜面高光增益（辉光与连接线取0）
@@ -101,7 +117,9 @@ final class BalloonRenderer {
         float thickness = 1.0 / (lambda * lambda);
         // 基础不透明度随球皮厚度走（需求4.2.3.1：未充气几乎看不透、越拉伸越透）。曲线沿用首发口径。
         // 上限由0.92抬到1.00：完全放气的球皮厚而不透，真实气球未充气时几乎看不透（需求方2026-09-16）。
-        float baseAlpha = clamp(0.18 + 11.0 * thickness, 0.20, 1.00) * u.color.a * u.material.x;
+        // 两端渐变（决策150）：连接线把沿弧长的归一化参数写进uv.x，其余路径colorB与color相同、mix恒等
+        float4 tint = mix(u.color, u.colorB, clamp(v.uv.x, 0.0, 1.0));
+        float baseAlpha = clamp(0.18 + 11.0 * thickness, 0.20, 1.00) * tint.a * u.material.x;
         // 曲线加陡（需求方2026-09-16「透明度低的部分更接近边缘，让主体显得更鼓」）：
         // 0.45次幂让centerness离开轮廓后迅速升高，于是不透明的那圈变窄、主体大面积透亮。
         float cn = clamp(v.boundaryDistance, 0.0, 1.0);
@@ -113,7 +131,7 @@ final class BalloonRenderer {
         // 用户指定的透明度只作用于气球中间部分，轮廓边缘保持不透明（需求4.1.4.2）
         alpha *= mix(1.0, u.material.w, centerness);
         alpha = clamp(alpha, 0.0, 1.0);
-        float3 rgb = u.color.rgb;
+        float3 rgb = tint.rgb;
 
         // 气球之间的反射与透射光（需求4.2.3.3）：邻近气球（与可选的窗口）作为面光源，
         // 朝向光源的一侧受光最强，近轮廓处最明显（球皮在那里最薄、也最贴近对方）。
@@ -260,6 +278,49 @@ final class BalloonRenderer {
         return candidates.prefix(Swift.min(maxLightsPerBalloon, 8)).map { $0.value }
     }
 
+    /// 沿一条**开口折线**铺一条居中的带子（两侧各`halfWidth`），拐角用miter（决策150）。
+    /// 每个顶点的`uv.x`写沿弧长的归一化参数，着色器据此在两端颜色之间混合。
+    /// 与`selectionBand`的区别：那条是单侧带、闭合环；这条居中、不闭合，所以两端顶点直接用相邻段法向。
+    static func polylineBand(_ pts: [Vector2], halfWidth: Double) -> [BalloonMeshBuffers.Vertex] {
+        guard pts.count >= 2, halfWidth > 0 else { return [] }
+        let n = pts.count
+        var normal = [Vector2](repeating: .zero, count: n - 1)
+        var arc = [Double](repeating: 0, count: n)
+        for k in 0..<(n - 1) {
+            let d = pts[k + 1] - pts[k]
+            let len = d.length
+            normal[k] = len < 1e-12 ? .zero : Vector2(x: -d.y / len, y: d.x / len)
+            arc[k + 1] = arc[k] + len
+        }
+        let total = arc[n - 1]
+        guard total > 1e-12 else { return [] }
+        var offset = [Vector2](repeating: .zero, count: n)
+        for k in 0..<n {
+            if k == 0 { offset[0] = normal[0] * halfWidth; continue }
+            if k == n - 1 { offset[k] = normal[n - 2] * halfWidth; continue }
+            var m = normal[k - 1] + normal[k]
+            let mLen = m.length
+            if mLen < 1e-9 { m = normal[k] } else { m = m * (1.0 / mLen) }
+            let cosHalf = m.dot(normal[k])
+            let scale = cosHalf > 1e-3 ? Swift.min(1.0 / cosHalf, 3.0) : 3.0
+            offset[k] = m * (halfWidth * scale)
+        }
+        var out: [BalloonMeshBuffers.Vertex] = []
+        out.reserveCapacity((n - 1) * 6)
+        func vertex(_ p: Vector2, _ t: Double) -> BalloonMeshBuffers.Vertex {
+            BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)),
+                                      uv: SIMD2(Float(t), 0), lambda: 1, boundaryDistance: 1, regionShape: 0)
+        }
+        for k in 0..<(n - 1) {
+            let t0 = arc[k] / total, t1 = arc[k + 1] / total
+            let a0 = pts[k] - offset[k], a1 = pts[k] + offset[k]
+            let b0 = pts[k + 1] - offset[k + 1], b1 = pts[k + 1] + offset[k + 1]
+            out.append(contentsOf: [vertex(a0, t0), vertex(a1, t0), vertex(b0, t1),
+                                    vertex(b0, t1), vertex(a1, t0), vertex(b1, t1)])
+        }
+        return out
+    }
+
     /// 选中描边（决策148）：内层白色的最终不透明度、外层（气球本色）的最终不透明度。
     /// 描边用全1材质，所以这两个数就是着色器算出来的alpha，不需要再除材质倍率。
     static var selectionInnerAlpha = 0.80
@@ -353,7 +414,7 @@ final class BalloonRenderer {
     @discardableResult
     func render(layer: CAMetalLayer, balloons: [BalloonSnapshot], windows: [WindowObstacle],
                 origin: Vector2, sizeMeters: Vector2,
-                connections: [(Vector2, Vector2)] = [], connectionHalfWidth: Double = 0.002,
+                connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002,
                 glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
         guard sizeMeters.x > 0, sizeMeters.y > 0, let drawable = layer.nextDrawable() else { return false }
         return draw(texture: drawable.texture, present: drawable, balloons: balloons, windows: windows,
@@ -364,13 +425,16 @@ final class BalloonRenderer {
     /// 离屏渲染（验证与预览用）：画到给定纹理，不present。
     @discardableResult
     func render(texture: MTLTexture, balloons: [BalloonSnapshot], windows: [WindowObstacle],
-                origin: Vector2, sizeMeters: Vector2) -> Bool {
-        draw(texture: texture, present: nil, balloons: balloons, windows: windows, origin: origin, sizeMeters: sizeMeters)
+                origin: Vector2, sizeMeters: Vector2,
+                connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002) -> Bool {
+        draw(texture: texture, present: nil, balloons: balloons, windows: windows,
+             origin: origin, sizeMeters: sizeMeters,
+             connections: connections, connectionHalfWidth: connectionHalfWidth)
     }
 
     @discardableResult
     private func draw(texture: MTLTexture, present: MTLDrawable?, balloons: [BalloonSnapshot], windows: [WindowObstacle],
-                      origin: Vector2, sizeMeters: Vector2, connections: [(Vector2, Vector2)] = [],
+                      origin: Vector2, sizeMeters: Vector2, connections: [ConnectionLine] = [],
                       connectionHalfWidth: Double = 0.002,
                       glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
         guard sizeMeters.x > 0, sizeMeters.y > 0 else { return false }
@@ -385,6 +449,7 @@ final class BalloonRenderer {
         var uniforms = Uniforms(originAndScale: SIMD4(Float(origin.x), Float(origin.y),
                                                       Float(1.0 / sizeMeters.x), Float(1.0 / sizeMeters.y)),
                                 color: SIMD4(1, 1, 1, 1),
+                                colorB: SIMD4(1, 1, 1, 1),
                                 material: BalloonRenderer.materialParameters("crystal", alpha: 1),
                                 centerAndLights: SIMD4(0, 0, 0, 0),
                                 extra: SIMD4(0, 0, 0, 0),
@@ -423,6 +488,7 @@ final class BalloonRenderer {
                 for d in draws {
                     guard let resources = shapes[d.shape] else { continue }
                     uniforms.color = d.color
+                    uniforms.colorB = d.color
                     uniforms.material = d.material
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count),
                                                      lightingGain * BalloonRenderer.diffuseGainAtFullSlider)
@@ -486,12 +552,14 @@ final class BalloonRenderer {
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
                 if innerCount > 0 {
                     uniforms.color = SIMD4(1, 1, 1, Float(BalloonRenderer.selectionInnerAlpha))
+                    uniforms.colorB = uniforms.color
                     encoder.setVertexBufferOffset(innerStart * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: innerCount)
                 }
                 for r in outerRanges {
                     uniforms.color = r.color
+                    uniforms.colorB = r.color
                     encoder.setVertexBufferOffset(r.start * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
@@ -500,30 +568,32 @@ final class BalloonRenderer {
             }
         }
         if !connections.isEmpty {
+            // 珠子链折线加两端渐变（决策150）。一次上传、按偏移逐根画：每根要自己的两个端点色。
             var lineVertices: [BalloonMeshBuffers.Vertex] = []
-            lineVertices.reserveCapacity(connections.count * 6)
-            for (a, b) in connections {
-                let d = b - a
-                let len = d.length
-                if len < 1e-9 { continue }
-                let n = Vector2(x: -d.y / len, y: d.x / len) * connectionHalfWidth
-                let corners = [a + n, a - n, b + n, b - n]
-                let quad = [0, 1, 2, 2, 1, 3].map { k -> BalloonMeshBuffers.Vertex in
-                    BalloonMeshBuffers.Vertex(position: SIMD2(Float(corners[k].x), Float(corners[k].y)),
-                                              uv: SIMD2(0, 0), lambda: 1, boundaryDistance: 1, regionShape: 0)
-                }
-                lineVertices.append(contentsOf: quad)
+            var lineRanges: [(a: SIMD4<Float>, b: SIMD4<Float>, start: Int, count: Int)] = []
+            for line in connections {
+                let start = lineVertices.count
+                lineVertices.append(contentsOf: BalloonRenderer.polylineBand(line.points, halfWidth: connectionHalfWidth))
+                let n = lineVertices.count - start
+                if n > 0 { lineRanges.append((line.colorA, line.colorB, start, n)) }
             }
             if !lineVertices.isEmpty {
-                let bytes = lineVertices.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
+                let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
+                let bytes = lineVertices.count * stride
                 if let vb = device.makeBuffer(bytes: lineVertices, length: bytes, options: .storageModeShared) {
-                    uniforms.color = SIMD4(0.95, 0.95, 0.98, 0.75)
-                    uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
+                    // 与选中描边同一理由（决策148）：全1材质让着色器算出来的alpha就等于写进去的color.a，
+                    // 不用再由材质倍率倒推魔数
+                    uniforms.material = SIMD4(1, 1, 1, 1)
                     uniforms.extra = SIMD4(0, 0, 0, 0)   // 连接线不打高光
                     uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
                     encoder.setVertexBuffer(vb, offset: 0, index: 0)
-                    encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: lineVertices.count)
+                    for r in lineRanges {
+                        uniforms.color = r.a
+                        uniforms.colorB = r.b
+                        encoder.setVertexBufferOffset(r.start * stride, index: 0)
+                        encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
+                    }
                     drew = true
                 }
             }
@@ -565,6 +635,7 @@ final class BalloonRenderer {
                 let bytes = quad.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
                 guard let vb = device.makeBuffer(bytes: quad, length: bytes, options: .storageModeShared) else { continue }
                 uniforms.color = glow.color
+                uniforms.colorB = glow.color
                 uniforms.extra = SIMD4(0, 0, 0, 0)
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
                 encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)

@@ -222,6 +222,68 @@ public struct RubberBand: Equatable, Sendable {
     }
 }
 
+/// 橡皮筋的珠子链（决策150）：让连接线有重量、会垂坠、会滞后与摆动。
+///
+/// **v1是单向的**：珠子受重力与阻尼、被两端锚点牵着走，但**不反过来推气球**。
+/// 于是没有橡皮筋的世界逐位不变，有橡皮筋的世界气球轨迹也逐位不变，需求方可以先只评观感；
+/// 绳重要不要压住气球（氦气球尤其明显）留作后续开关。也因此它在`endFrame`里每帧推进一次，
+/// 不进子步的约束顺序——这样「不影响气球」是结构上成立的，不需要靠论证。
+///
+/// 珠子之间是**单向**距离约束（只在拉长时投影），与`RubberBand.project`同一口径：绳子可以松、不能抻长。
+/// 段长上限取`restLength * (1 + slack) / (count + 1)`，`slack`就是垂坠量的来源——
+/// 自然长度取的是建连那一刻的两端距离（见`PhysicsWorld.connectBalloons`），不给富余的话新建出来是绷直的。
+public final class RopeChain {
+    /// 中间珠子的世界坐标，不含两端锚点。
+    public private(set) var beads: [Vector2]
+    private var previous: [Vector2]
+
+    public init(count: Int, from a: Vector2, to b: Vector2) {
+        let n = Swift.max(count, 1)
+        var pts: [Vector2] = []
+        pts.reserveCapacity(n)
+        for k in 1...n {
+            let t = Double(k) / Double(n + 1)
+            pts.append(a + (b - a) * t)
+        }
+        beads = pts
+        previous = pts
+    }
+
+    /// 推进一帧。`retentionPerSecond`是每秒速度保留率（与气球的空气阻尼同一口径）。
+    public func step(anchorA a: Vector2, anchorB b: Vector2, restLength: Double, slack: Double,
+                     gravity: Vector2, dt: Double, retentionPerSecond: Double, iterations: Int) {
+        guard dt > 0, !beads.isEmpty else { return }
+        let n = beads.count
+        let damp = retentionPerSecond < 1.0 ? Foundation.pow(Swift.max(retentionPerSecond, 0), dt) : 1.0
+        for i in 0..<n {
+            let v = (beads[i] - previous[i]) * (1.0 / dt) * damp + gravity * dt
+            previous[i] = beads[i]
+            beads[i] = beads[i] + v * dt
+        }
+        // 段长上限：n+1段平分「自然长度加富余」
+        let maxSegment = Swift.max(restLength * (1 + Swift.max(slack, 0)) / Double(n + 1), 1e-6)
+        for _ in 0..<Swift.max(iterations, 1) {
+            for k in 0...n {
+                let p0 = k == 0 ? a : beads[k - 1]
+                let p1 = k == n ? b : beads[k]
+                let d = p1 - p0
+                let len = d.length
+                if len <= maxSegment || len < 1e-12 { continue }
+                let correction = d * ((len - maxSegment) / len)
+                // 两端锚点是钉死的（气球不受绳子影响），所以修正量全落在自由的那一头
+                if k == 0 {
+                    beads[0] -= correction
+                } else if k == n {
+                    beads[n - 1] += correction
+                } else {
+                    beads[k - 1] += correction * 0.5
+                    beads[k] -= correction * 0.5
+                }
+            }
+        }
+    }
+}
+
 /// 「永远在一起」共享气嘴粒子（Q11）：成员气球的结顶点每子步投影到同一点（质量加权），等价于把它们合并为一个质量相加的粒子。
 public final class SharedNozzleNode {
     public private(set) var members: [BalloonID]

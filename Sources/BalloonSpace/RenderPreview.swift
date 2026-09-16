@@ -362,6 +362,82 @@ extension RenderPreview {
     /// 运行时形态渲染（需求方2026-09-16反馈notes左右重叠）：**带重力、带地板**地让气球落下并稳定，再渲染。
     /// 既有的`--render-preview`是在无重力、无障碍的世界里稳定到关键形态，形状几乎不偏离参考形状，
     /// 正好避开了「内部顶点由均值坐标插出、凹形处可能翻折」这条渲染侧的失效路径。
+    /// 橡皮筋预览（决策150）：两只贴住的气球连一根，出图看垂坠与两端渐变。
+    /// 走的是带`connections`的离屏重载——那个重载原来根本不接连接线，所以离屏出图里画不出任何绳子。
+    static func ropePreview(outputDirectory: String, slack: Double) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备")
+            return
+        }
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let width = 900, height = 600
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width,
+                                                                  height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+
+        // 不注册资产的话`shapes[.round]`查不到，气球整个画不出来，图上只剩一根绳子
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.rubberBandSlack = slack
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 23))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        // 两端取对比明显的两个预设色，好看出渐变
+        let colors = ColorPreset.defaults
+        let cA = colors.first?.balloonColor ?? .ice
+        let cB = colors.count > 1 ? colors[1].balloonColor : .rose
+        // 用`restoreBalloon`直接指定出生位置（IF-2），免得去动BalloonCore的internal测试钩子
+        func restore(_ color: BalloonColor, at p: Vector2) -> WorldCommand {
+            .restoreBalloon(shape: .round, color: color, position: p, fill: 1.0,
+                            species: .air, tied: true, autoInflating: false, layer: .normal)
+        }
+        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                              commands: assets.map { .registerMesh($0) }
+                                  + [restore(cA, at: Vector2(x: 0.7, y: 1.15)),
+                                     restore(cB, at: Vector2(x: 1.7, y: 1.15))])
+        while snap.balloons.count < 2 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        let ids = snap.balloons.map { $0.id }.sorted()
+        var commands: [WorldCommand] = [
+            .pin(id: ids[0], worldPoint: Vector2(x: 0.7, y: 1.15)),
+            .pin(id: ids[1], worldPoint: Vector2(x: 1.7, y: 1.15)),
+            .connect(idA: ids[0], idB: ids[1]),
+        ]
+        for _ in 0..<180 {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            commands = []
+        }
+        guard let c = snap.connections.first else { print("没有连接"); return }
+        func ropeColor(_ b: BalloonSnapshot) -> SIMD4<Float> {
+            SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
+                  Float(b.color.alpha * BalloonRenderer.connectionAlphaScale))
+        }
+        let pa = Vector2(x: Double(c.endpointA.x), y: Double(c.endpointA.y))
+        let pb = Vector2(x: Double(c.endpointB.x), y: Double(c.endpointB.y))
+        let middle = c.points.map { Vector2(x: Double($0.x), y: Double($0.y)) }
+        let line = BalloonRenderer.ConnectionLine(points: [pa] + middle + [pb],
+                                                  colorA: ropeColor(snap.balloons[0]),
+                                                  colorB: ropeColor(snap.balloons[1]))
+        var sag = 0.0
+        for (k, p) in c.points.enumerated() {
+            let t = Double(k + 1) / Double(c.points.count + 1)
+            sag = Swift.max(sag, (pa.y + (pb.y - pa.y) * t) - Double(p.y))
+        }
+        print(String(format: "松弛量%.2f：珠子%d颗，最大下垂%.1f mm，两端距离%.0f mm",
+                     slack, c.points.count, sag * 1000, pa.distance(to: pb) * 1000))
+        let origin = Vector2(x: 0.2, y: 0.35)
+        renderer.render(texture: texture, balloons: snap.balloons, windows: [],
+                        origin: origin, sizeMeters: Vector2(x: 2.0, y: 1.333),
+                        connections: [line], connectionHalfWidth: 0.004)
+        write(texture: texture, width: width, height: height,
+              to: URL(fileURLWithPath: String(format: "%@/rope-slack-%.2f.png", outputDirectory, slack)))
+    }
+
     static func gravityRender(outputDirectory: String) {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备")
