@@ -75,6 +75,19 @@ public struct ContactSolver {
     public var cellSize: Double = 0.02
     /// 是否做自碰撞。
     public var selfCollision: Bool = true
+    /// 自碰撞专用的胶囊半径，m（决策122）。<=0表示沿用`capsuleRadius`。
+    /// 球皮折到自己身上时两层膜之间还隔着空气，缓冲本该比球与球之间厚；而球间半径是按标定定的，不能一起动
+    /// （实测把公共半径加到16 mm，20只密排的动能由8.0e-3升到1.9e-2、面积比由0.999掉到0.985）。
+    public var selfCapsuleRadius: Double = 0
+    /// 自碰撞半径按环距过渡的起止（决策122）：环距到`near`为止用球间口径，到`far`达到`selfCapsuleRadius`。
+    public var selfRadiusNearRing: Double = 12
+    public var selfRadiusFarRing: Double = 26
+    /// 自碰撞是否做解缠（决策122）。参考试验保持false，产品路径开启。
+    public var selfCollisionUntangle: Bool = false
+    /// 解缠每子步只走这个比例：一次推到位会让顶点途中穿过别的边、制造新交叉（实测bunny总自交0→7）。
+    public var untangleRelaxation: Double = 0.25
+    /// 解缠的最小环距（决策122）：低于它的交叉当作正常折叠，不解缠。
+    public var untangleMinRing: Int = 12
     /// 推测式接触（决策110）：按这一子步的接近速度预判接触，避免高速时直接穿过3 mm的胶囊带。
     /// 速度余量上限，m：一帧内相对位移超过它的接触可能漏检（穿越），但避免高速或发散状态把每条边插进上千个格子。
     public var maxSpeedMargin: Double = 0.05
@@ -129,7 +142,7 @@ public struct ContactSolver {
                 minY = min(minY, bb.minY); maxY = max(maxY, bb.maxY)
             }
             if !minX.isFinite { continue }
-            let pad = capsuleRadius + margin + maxSpeedMargin
+            let pad = Swift.max(capsuleRadius, selfCapsuleRadius) + margin + maxSpeedMargin
             minX -= pad; minY -= pad; maxX += pad; maxY += pad
             var cell = cellSize
             var nx = max(Int((maxX - minX) / cell) + 1, 1)
@@ -242,7 +255,8 @@ public struct ContactSolver {
                                 let a = otherPos[edge], cpt = otherPos[other.nextVertex[edge]]
                                 let q = PolygonMath.closestPoint(on: a, cpt, to: p)
                                 let d = q.distance(to: p)
-                                if d <= capsuleRadius + margin + speedMargin[bi] + speedMargin[ob] {
+                                let rBand = (ob == bi ? Swift.max(capsuleRadius, selfCapsuleRadius) : capsuleRadius)
+                                if d <= rBand + margin + speedMargin[bi] + speedMargin[ob] {
                                     hits.append((ob, edge))
                                 }
                             }
@@ -272,7 +286,8 @@ public struct ContactSolver {
     /// 再按`maxCorrection`限幅一次施加。多个邻球同时压同一顶点或同一条边时，逐个顺序施加会把该顶点在一个子步内搬走几厘米并撕开膜面。
     /// 速度处理：顶点沿修正方向的接近速度所对应的位移进入速度回算，其余当作搬运（非弹性接触，不注入速度）。
     public mutating func project(_ candidates: [ContactCandidate], balloons: [SoftBalloon], friction: Double, dt: Double) {
-        let r = capsuleRadius
+        let rPair = capsuleRadius
+        let rSelf = selfCapsuleRadius > 0 ? selfCapsuleRadius : capsuleRadius
         if accumOffsets.count != balloons.count + 1 {
             accumOffsets = [Int](repeating: 0, count: balloons.count + 1)
         }
@@ -314,6 +329,15 @@ public struct ContactSolver {
             }
             if bestEdge < 0 { continue }
             let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
+            // 自碰撞半径随环距增长（决策122）：按压凹坑的两侧在环上是**相邻**的，缓冲厚了坑就压不深
+            // （实测自碰撞半径一律16 mm时，5 N按压内陷由19.89 mm掉到13.45 mm）；而缠绕发生在环上相距
+            // 很远的两段之间（notes实测环距17到37），那里才需要厚缓冲。近处用球间口径，远处线性过渡到厚口径。
+            var r = rPair
+            if isSelf, rSelf > rPair {
+                let ring = Double(a.ringDistance(c.vertex, e0))
+                let k = Swift.min(Swift.max((ring - selfRadiusNearRing) / Swift.max(selfRadiusFarRing - selfRadiusNearRing, 1), 0), 1)
+                r = rPair + (rSelf - rPair) * k
+            }
             let pa = b.positions[e0], pb = b.positions[e1]
             let ab = pb - pa
             let len = ab.length
@@ -331,6 +355,41 @@ public struct ContactSolver {
             let side = dvec.dot(featureNormal)
             var n: Vector2
             var dist: Double
+            // 自碰撞原本没有内外判定（P1起就是如此，无注释说明），只取正距离、按「当前分开的方向」排斥。
+            // 那只是个近距排斥：轮廓一旦穿过去超过胶囊半径，dist为正、pen = dist - r ≥ 0，直接continue，
+            // 一点修正都不做；而在3 mm带子里时，「当前分开的方向」在穿过之后恰恰是继续往里穿。
+            // 于是notes受外力一穿就永远交错（需求方多次反馈），加大胶囊半径反而更糟（更用力地推错方向）。
+            //
+            // 不能改用球间接触那套外法向半平面判据：闭合凸轮廓上，环上远处的顶点**天然**都在任一条边
+            // 外法向的内侧，判据在这里没有意义，会凭空造出接触（实测round自交0→1、bunny 0→5）。
+            // 改用拓扑判据（决策122）：直接看该顶点的相邻轮廓边是否真的与目标边相交。相交了就解缠——
+            // 两个端点必然分居目标边所在直线的两侧，把**越过去较浅**的那个推回另一侧，位移最小且必然收敛。
+            // 注意要在候选的**全部**边里找交叉，不能只看最近的那条：真正穿过去的边往往不是最近的
+            // （实测notes只看最近边时腔间自交2→3，遍历全部边后降到0）。
+            // 解缠只管环上相距较远的两段（决策122）：按压凹坑的两壁在环上是相邻的，它们贴合时出现的浅交叉
+            // 是正常折叠，被当成缠绕往「另一侧」推只会把坑越推越深——实测不设门槛时5 N按压内陷由19.89 mm
+            // 涨到38.57 mm（球变软一倍）。真正的缠绕发生在环距十几到几十之间（notes实测17到37）。
+            var crossHit: (normal: Vector2, depth: Double)?
+            if isSelf, selfCollisionUntangle, a.ringDistance(c.vertex, e0) >= untangleMinRing {
+                for e in c.edges where a.ringDistance(c.vertex, e) >= untangleMinRing {
+                    if let hit = ContactSolver.untangleTarget(balloon: a, vertex: c.vertex,
+                                                             edge0: e, edge1: a.nextVertex[e]) {
+                        crossHit = hit
+                        break
+                    }
+                }
+            }
+            if let cross = crossHit {
+                // 直接累加解缠修正，帧末与其余修正一起施加。
+                // 走通用的质量加权路径反而更差（maxCorrection夹在pen上、再被摩擦项拖住，实测treble 14→19）；
+                // 自己立即位移则让解变成顺序相关、多处交叉互相打架（bunny 0→7、treble 15→20）。
+                var d = cross.normal * ((cross.depth + r) * untangleRelaxation)
+                let l = d.length
+                if l > maxCorrection { d = d * (maxCorrection / l) }
+                accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
+                touched = true
+                continue
+            }
             if isSelf {
                 dist = bestDist
                 if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
@@ -401,5 +460,30 @@ public struct ContactSolver {
                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale) }
             }
         }
+    }
+
+    /// 解缠判据（决策122）：顶点`v`的相邻轮廓边若与边(e0,e1)真的相交，给出把`v`推回正确一侧的方向与深度。
+    /// 相交时v与其相邻端点必然分居(e0,e1)所在直线两侧，正确的一侧就是相邻端点那一侧；
+    /// 只在v是「越过去较浅」的那个时才报，深的那个由它自己的候选处理，位移最小。nil表示没交叉。
+    static func untangleTarget(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int)
+        -> (normal: Vector2, depth: Double)? {
+        if v == e0 || v == e1 { return nil }
+        let pa = b.positions[e0], pb = b.positions[e1]
+        let ab = pb - pa
+        let len = ab.length
+        if len < 1e-12 { return nil }
+        let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+        let pv = b.positions[v]
+        let sv = (pv - pa).dot(nrm)
+        for w in [b.nextVertex[v], b.prevVertex[v]] {
+            if w == e0 || w == e1 { continue }
+            let pw = b.positions[w]
+            if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
+            let sw = (pw - pa).dot(nrm)
+            if sv * sw >= 0 { continue }
+            if Swift.abs(sv) > Swift.abs(sw) { continue }
+            return (sw > 0 ? nrm : nrm * -1.0, Swift.abs(sv))
+        }
+        return nil
     }
 }

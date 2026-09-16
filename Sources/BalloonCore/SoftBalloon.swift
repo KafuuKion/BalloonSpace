@@ -609,6 +609,9 @@ public final class SoftBalloon {
     /// 取两项里更危险的一项：一是x、y两轴上「被压掉的宽度比例」相对`limit`的占比，
     /// 二是各腔面积之和相对目标的亏空（掉到目标的一半就算满格）。
     /// 外力与拖拽都按它做渐进阻力：直接硬限幅会让手感突变，渐进阻力只在濒危时才出现。
+    /// 诊断开关：逐区濒危项（决策121）。
+    public static var perRegionRiskEnabled = true
+
     public func deformationRisk(limit: Double) -> Double {
         guard limit > 0 else { return 0 }
         var worst = 0.0
@@ -630,7 +633,7 @@ public final class SoftBalloon {
         // 气嘴区被扎住、静止时本来就只剩未充气面积的两成，而且它翻转的成因是打结约束而非外力，
         // 纳入判据只会让刹车全程满格却拦不住（实测纳入后耳朵完全压不动，气嘴照样翻转），单独排除。
         let nozzleRegion = nozzle?.regionIndex ?? -1
-        for (ri, r) in regions.enumerated() where ri != nozzleRegion && r.deflatedArea > 1e-12 {
+        for (ri, r) in regions.enumerated() where SoftBalloon.perRegionRiskEnabled && ri != nozzleRegion && r.deflatedArea > 1e-12 {
             let ratio = r.area / r.deflatedArea
             if ratio < 0.6 { worst = Swift.max(worst, (0.6 - ratio) / 0.6) }
         }
@@ -672,6 +675,43 @@ public final class SoftBalloon {
     /// 绕质量中心的角动量（由子步内的隐含速度(x - x_prev)/dt算，用于逐阶段核对角动量收支）。
     /// 振动阻尼用的慢分量（决策118），只存形变速度，不含刚体运动。
     private var smoothedDeformation: [Vector2] = []
+
+    /// 翻转区的兜底（决策123）：多边形面积变负就没有任何约束能把它拉回来——面积约束只认面积大小、
+    /// 接触只在薄带里起作用、渐进阻力只能减小外力却救不了已经翻过去的区。实测边界挤压兔耳时
+    /// bunny的耳根t1面积比到-29.9、气嘴区在所有形状上都翻转（λ算出nan，需求方看到的「负宽度」）。
+    /// 这里按该区**自身静息形状的刚体最佳拟合**把它逐步掰回来：只解翻转，形状与面积随后由既有约束接管。
+    /// 修正当作搬运（同步移动子步起点），不注入速度。
+    func unfoldInvertedRegions(rate: Double, floor: Double) {
+        guard rate > 0 else { return }
+        for r in regions where r.deflatedArea > 1e-12 {
+            let ids = r.vertexIDs
+            if ids.count < 3 { continue }
+            let area = PolygonMath.signedArea(of: positions, indices: ids)
+            if area > r.deflatedArea * floor { continue }
+            var cNow = Vector2.zero, cRest = Vector2.zero
+            for i in ids { cNow += positions[i]; cRest += restPositions[i] }
+            let inv = 1.0 / Double(ids.count)
+            cNow *= inv
+            cRest *= inv
+            var sxx = 0.0, sxy = 0.0
+            for i in ids {
+                let q = restPositions[i] - cRest
+                let p = positions[i] - cNow
+                sxx += p.x * q.x + p.y * q.y
+                sxy += p.y * q.x - p.x * q.y
+            }
+            let len = (sxx * sxx + sxy * sxy).squareRoot()
+            let cs = len > 1e-12 ? sxx / len : 1.0
+            let sn = len > 1e-12 ? sxy / len : 0.0
+            for i in ids {
+                let q = restPositions[i] - cRest
+                let goal = cNow + Vector2(x: cs * q.x - sn * q.y, y: sn * q.x + cs * q.y)
+                let d = (goal - positions[i]) * rate
+                positions[i] += d
+                previousPositions[i] += d
+            }
+        }
+    }
 
     /// 速度场的刚体分量：质心、质心速度、角速度。
     func rigidVelocity() -> (com: Vector2, vc: Vector2, omega: Double) {

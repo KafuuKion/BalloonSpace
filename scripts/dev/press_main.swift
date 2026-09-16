@@ -947,6 +947,7 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
         for r in b.regions { a += r.area; std += r.standardArea }
         let bb = b.boundingBox
         var crossings = 0
+        var bodyCrossings = 0
         for i in 0..<b.vertexCount {
             let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
             var j = i + 3
@@ -956,12 +957,34 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
                     let ri = b.regionOfVertex[i], rj = b.regionOfVertex[j]
                     let bothThroat = ri >= 0 && rj >= 0 && b.regions[ri].isThroat && b.regions[rj].isThroat
                     if !bothThroat && segmentsCross(a1, a2, b1, b2) {
+                        // 环距≤3的、以及涉及气嘴区的交叉，自碰撞本来就排除在外（打结的气嘴贴着本体是常态），
+                        // 混在总数里会掩盖真实改善，单独计（需求方关心的是腔体之间交错）。
+                        let ring = Swift.min(abs(i - j), b.vertexCount - abs(i - j))
+                        let involvesNozzle = (ri >= 0 && b.regions[ri].name == "nozzle") || (rj >= 0 && b.regions[rj].name == "nozzle")
+                        if ring > 3 && !involvesNozzle { bodyCrossings += 1 }
                         crossings += 1
                         if crossings <= 2 {
-                            FileHandle.standardError.write(Data(String(format: "    边%d(%@)×边%d(%@) 环距%d 距离%.1fmm\n",
+                            // 交叉的这两条边，接触求解到底有没有为它们生成候选？（需求方2026-09-16的notes交错）
+                            let cands = world.debugCandidates
+                            let nj = b.nextVertex[j], ni = b.nextVertex[i]
+                            let hasIJ = cands.contains { c in
+                                c.vertexBalloon == c.edgeBalloon && (c.vertex == i || c.vertex == ni) && c.edges.contains(j)
+                            }
+                            let hasJI = cands.contains { c in
+                                c.vertexBalloon == c.edgeBalloon && (c.vertex == j || c.vertex == nj) && c.edges.contains(i)
+                            }
+                            // 解缠判据对这一对触没触发？
+                            let ut = ContactSolver.untangleTarget(balloon: b, vertex: i, edge0: j, edge1: nj) != nil
+                                || ContactSolver.untangleTarget(balloon: b, vertex: ni, edge0: j, edge1: nj) != nil
+                                || ContactSolver.untangleTarget(balloon: b, vertex: j, edge0: i, edge1: ni) != nil
+                                || ContactSolver.untangleTarget(balloon: b, vertex: nj, edge0: i, edge1: ni) != nil
+                            FileHandle.standardError.write(Data(String(format: "    解缠%@ 边%d(%@)×边%d(%@) 环距%d 距离%.1fmm 候选[i→j:%@ j→i:%@] 自碰撞候选总数%d\n",
+                                ut ? "触发" : "未触发",
                                 i, ri >= 0 ? b.regions[ri].name : "无", j, rj >= 0 ? b.regions[rj].name : "无",
                                 Swift.min(abs(i - j), b.vertexCount - abs(i - j)),
-                                a1.distance(to: b1) * 1000).utf8))
+                                a1.distance(to: b1) * 1000,
+                                hasIJ ? "有" : "无", hasJI ? "有" : "无",
+                                cands.filter { $0.vertexBalloon == $0.edgeBalloon }.count).utf8))
                         }
                     }
                 }
@@ -972,9 +995,9 @@ func pressDragDiagnostics(newtons: Double, deflations: Int, travel: Double, seco
         var mi = 0
         for k in lams.indices where lams[k] > lams[mi] { mi = k }
         let mr = b.regionOfVertex[mi]
-        print(String(format: "%d\t%.3f\t%.2f(边%d %@)\t%.2f\t%.1f\t%.0f\t自交%d", f + 1, std > 0 ? a / std : 0,
-                     lams[mi], mi, mr >= 0 ? b.regions[mr].name : "无", b.maxSpeed(), (b.centroid - start).y * 1000,
-                     Swift.max(bb.width, bb.height) * 1000, crossings))
+        print(String(format: "%d\t%.3f\tλ%.2f\t%.2f\t%.1f\t%.0f\t自交%d\t腔间%d", f + 1, std > 0 ? a / std : 0,
+                     lams[mi], b.maxSpeed(), (b.centroid - start).y * 1000,
+                     Swift.max(bb.width, bb.height) * 1000, crossings, bodyCrossings))
     }
 }
 
@@ -1058,6 +1081,7 @@ func spawnHealthDiagnostics(shapeName: String) {
         }
         // 自交：同一环上非相邻的两条边相交
         var crossings = 0
+        var bodyCrossings = 0
         for i in 0..<b.vertexCount {
             let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
             var j = i + 2
@@ -1096,6 +1120,14 @@ func segmentsCross(_ p1: Vector2, _ p2: Vector2, _ p3: Vector2, _ p4: Vector2) -
 
 /// 公共参数解析。必须在任何模式分发之前调用：原先它排在各模式的`return`之后，
 /// 于是`--slip`等模式全部跑在默认设置上，参数扫描互相无差别（本机曾据此得出错误结论）。
+/// 取 `--名字 值` 或 `--名字=值`。默认力度扫描会把裸数字当力度列表，所以核对标定时要用等号形式。
+func optionValue(_ name: String) -> Double? {
+    let argv = CommandLine.arguments
+    if let k = argv.firstIndex(of: name), k + 1 < argv.count, let v = Double(argv[k + 1]) { return v }
+    for a in argv where a.hasPrefix(name + "=") { return Double(a.dropFirst(name.count + 1)) }
+    return nil
+}
+
 func parseCommonOptions() {
     let argv = Array(CommandLine.arguments)
     func num(_ key: String) -> Double? {
@@ -1128,22 +1160,37 @@ func parseCommonOptions() {
     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
     if argv.contains("--nodragclamp") { PhysicsWorld.dragAngularClamp = false }
     if argv.contains("--nothroatcap") { PhysicsWorld.throatFollowsChamberInflation = false }
-    if let k = argv.firstIndex(of: "--grabsoft"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+    if argv.contains("--nountangle") { PhysicsWorld.selfCollisionUntangle = false }
+    if argv.contains("--noselfcapsule") { PhysicsWorld.selfCapsuleRadius = 0 }
+    if argv.contains("--nounfold") { PhysicsWorld.unfoldRate = 0 }
+    if let v = optionValue("--unfoldrate") { PhysicsWorld.unfoldRate = v }
+    if let v = optionValue("--unfoldfloor") { PhysicsWorld.unfoldFloor = v }
+    if let v = optionValue("--untangleminring") {
+        PhysicsWorld.untangleMinRing = Int(v)
+    }
+    if argv.contains("--noregionrisk") { SoftBalloon.perRegionRiskEnabled = false }
+    if let v = optionValue("--untanglerelax") {
+        PhysicsWorld.untangleRelaxation = v
+    }
+    if let v = optionValue("--selfcapsule") {
+        PhysicsWorld.selfCapsuleRadius = v / 1000.0
+    }
+    if let v = optionValue("--grabsoft") {
         PhysicsWorld.grabFollowUnderSurfaceForce = v
     }
-    if let k = argv.firstIndex(of: "--vibdamp"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+    if let v = optionValue("--vibdamp") {
         PhysicsWorld.vibrationDamping = v
     }
-    if let k = argv.firstIndex(of: "--throatgrowth"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+    if let v = optionValue("--throatgrowth") {
         PhysicsWorld.throatTargetGrowthLimit = v
     }
-    if let k = argv.firstIndex(of: "--deadband"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+    if let v = optionValue("--deadband") {
         PhysicsWorld.throatPressureDeadband = v
     }
-    if let k = argv.firstIndex(of: "--throatsmooth"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+    if let v = optionValue("--throatsmooth") {
         PhysicsWorld.throatTargetSmoothing = v
     }
-    if let k = argv.firstIndex(of: "--capsule"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+    if let v = optionValue("--capsule") {
         PhysicsWorld.diagnosticsCapsuleRadius = v / 1000.0
     }
 }
@@ -1278,7 +1325,11 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
         : [.grabBegin(id: id, worldPoint: point)]
     let frames = Int(seconds * 60)
     let cursorStart = point
+    var minAreaRatio = [Double](repeating: .infinity, count: b.regions.count)
     for f in 0..<frames {
+        for i in b.regions.indices where b.regions[i].deflatedArea > 1e-12 {
+            minAreaRatio[i] = Swift.min(minAreaRatio[i], b.regions[i].area / b.regions[i].deflatedArea)
+        }
         // 光标按固定路径走，不要相对当前耳朵位置递推（那会一路追着耳朵下去，测不出真实位移）
         let target = cursorStart - Vector2(x: 0, y: travel * Double(f + 1) / Double(frames))
         if squeeze { commands.append(.grabMove(worldPoint: target)) }
@@ -1312,6 +1363,9 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
     // 松手后：转动会不会自己停下来（需求方2026-09-16「持续自行滚动」）
     _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                    commands: [squeeze ? .surfaceForceEnd : .grabEnd])
+    print("最小面积比 " + b.regions.indices.filter { minAreaRatio[$0].isFinite }.map { i in
+        "\(b.regions[i].name):\(String(format: "%.3f", minAreaRatio[i]))"
+    }.joined(separator: " "))
     let releaseCentroid = b.centroid
     print("--- 松手后 ---")
     if CommandLine.arguments.contains("--angular") {

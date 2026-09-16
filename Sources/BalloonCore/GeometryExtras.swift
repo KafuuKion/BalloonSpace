@@ -72,6 +72,16 @@ public enum PolygonMath {
     }
 
     /// 点到线段最近点。
+    /// 两条线段是否真相交（共端点、共线退化都算不相交）。自碰撞解缠用（决策122）。
+    public static func segmentsIntersect(_ p1: Vector2, _ p2: Vector2, _ p3: Vector2, _ p4: Vector2) -> Bool {
+        func cross(_ o: Vector2, _ a: Vector2, _ b: Vector2) -> Double {
+            (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+        }
+        let d1 = cross(p3, p4, p1), d2 = cross(p3, p4, p2)
+        let d3 = cross(p1, p2, p3), d4 = cross(p1, p2, p4)
+        return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+    }
+
     public static func closestPoint(on a: Vector2, _ b: Vector2, to p: Vector2) -> Vector2 {
         let ab = b - a
         let l2 = ab.lengthSquared

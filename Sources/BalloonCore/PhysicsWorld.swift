@@ -101,6 +101,17 @@ public final class PhysicsWorld {
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
     static var diagnosticsCapsuleRadius: Double = 0.003
+    /// 自碰撞解缠（决策122）。
+    public static var selfCollisionUntangle = true
+    public static var untangleRelaxation = 0.10
+    public static var untangleMinRing = 8
+    /// 翻转区兜底（决策123）：每子步向静息形状的刚体拟合靠拢的比例，以及触发的面积比门槛。
+    public static var unfoldRate = 0.20
+    public static var unfoldFloor = 0.03
+    /// 自碰撞专用胶囊半径，m（决策122）。
+    public static var selfCapsuleRadius = 0.016
+    public static var selfRadiusNearRing = 12.0
+    public static var selfRadiusFarRing = 26.0
     /// 球皮外力生效期间抓取的跟随比例（决策121）。
     public static var grabFollowUnderSurfaceForce = 0.25
     /// 拥挤判据的安全余量（决策117）：空闲面积要能装下最大的那只气球的这个倍数。
@@ -1236,6 +1247,12 @@ public final class PhysicsWorld {
         let count = n
         let matrix = deepPairMatrix
         contactSolver.capsuleRadius = PhysicsWorld.diagnosticsCapsuleRadius
+        contactSolver.selfCollisionUntangle = PhysicsWorld.selfCollisionUntangle
+        contactSolver.untangleRelaxation = PhysicsWorld.untangleRelaxation
+        contactSolver.untangleMinRing = PhysicsWorld.untangleMinRing
+        contactSolver.selfCapsuleRadius = PhysicsWorld.selfCapsuleRadius
+        contactSolver.selfRadiusNearRing = PhysicsWorld.selfRadiusNearRing
+        contactSolver.selfRadiusFarRing = PhysicsWorld.selfRadiusFarRing
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
             excluded: { i, j in matrix[i * count + j] },
@@ -1398,6 +1415,10 @@ public final class PhysicsWorld {
         // 被拉长的那段轮廓直接扫过对面的轮廓造成自交，且穿过之后接触的内外判定翻转，再也回不来（决策113）。
         if opts.maxEdgeStretch.isFinite {
             for b in balloons { b.body.clampEdgeStretch(opts.maxEdgeStretch) }
+        }
+        // 翻转区兜底（决策123）：面积变负后没有任何既有约束救得回来
+        if PhysicsWorld.unfoldRate > 0 {
+            for b in balloons { b.body.unfoldInvertedRegions(rate: PhysicsWorld.unfoldRate, floor: PhysicsWorld.unfoldFloor) }
         }
 
         // 7. 速度回算与阻尼
@@ -1748,6 +1769,8 @@ public final class PhysicsWorld {
     }
     /// 诊断：本帧的接触候选数（用于判断抖动是不是接触引起的）。
     var debugCandidateCount: Int { frameCandidates.count }
+    /// 诊断：本帧的接触候选明细。
+    var debugCandidates: [ContactCandidate] { frameCandidates }
 
     // MARK: - 测试与诊断入口（internal）
 
