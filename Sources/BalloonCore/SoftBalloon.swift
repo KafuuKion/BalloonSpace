@@ -1240,7 +1240,9 @@ public final class SoftBalloon {
             if aDefl > 1e-12 && aStd > aDefl {
                 let lamNow = (aNow / aDefl).squareRoot()
                 let lamStd = (aStd / aDefl).squareRoot()
-                chamberInflation = lamStd > 1.0 ? Swift.min(Swift.max((lamNow - 1.0) / (lamStd - 1.0), 0.0), 1.0) : 1.0
+                // 上限不截（决策155）：截到1.0之后过充时这个量恒为1，下面的封顶就恒等于anchor，
+                // 喉道**永远超不过标准面积**——耳朵、脚这类被拉伸的附肢在极限充气时一点也长不大
+                chamberInflation = lamStd > 1.0 ? Swift.max((lamNow - 1.0) / (lamStd - 1.0), 0.0) : 1.0
             }
         }
         for region in regions {
@@ -1268,8 +1270,10 @@ public final class SoftBalloon {
                 // 一起封顶会把它压得更小、反而更不稳（heart的抖动就在气嘴，实测封顶后0.193升到0.447）。
                 if options.throatFollowsChamberInflation, region.deflatedArea > 1e-12,
                    let anchor = region.branchLambda, anchor > 2.0 {
-                    // 只在腔明显瘪着时才封顶（充气程度0.6以上完全放开），免得影响高气量下的正常形态
-                    let cap = 1.0 + (anchor - 1.0) * Swift.min(chamberInflation / 0.6, 1.0)
+                    // 只在腔明显瘪着时才封顶（充气程度0.6起逐步放开），免得影响高气量下的正常形态。
+                    // 这里的比例**不再截到1**（决策155）：截了之后「放开」是假的——充气程度到0.6以上
+                    // cap就恒等于anchor，也就是恒等于标准面积，过充时喉道被死死按在标准尺寸上。
+                    let cap = 1.0 + (anchor - 1.0) * (chamberInflation / 0.6)
                     target = Swift.min(target, region.deflatedArea * cap * cap)
                 }
                 // 一阶低通（决策114）：喉道的λ(dp)在λ≈1.5到3.5之间近乎平坦，读瞬时压差时dλ/dp极大，

@@ -17,6 +17,41 @@ final class AssetRuntimeTests: XCTestCase {
         return try BalloonMeshAsset.load(try Data(contentsOf: url))
     }
 
+    /// 决策155：极限充气时，被拉伸的附肢（耳、脚这类喉道）应当**长过标准面积**。
+    /// 决策118给喉道目标加的封顶原本把「充气程度」截到1.0，于是封顶恒等于标准面积，
+    /// 附肢在过充时一点也长不大——rabbit-cookie的极限尺寸因此比资产帧小6.8%。
+    func testStretchedThroatsGrowPastStandardAtMaxInflation() throws {
+        // 这两个形状的附肢（兔耳、饼干脚）正是被封住的那一类：锚λ在4上下
+        for shape in ["bunny", "rabbit-cookie"] {
+            let asset = try loadAsset(shape)
+            guard let shapeID = BalloonShape(rawValue: asset.shape) else { continue }
+            var settings = PhysicsSettings()
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            settings.overInflationRecoverySlider = 0
+            settings.gravity = 0
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+            let obstacles = ObstacleSnapshot(timestamp: 0,
+                                             displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))],
+                                             windows: [])
+            let dt = 1.0 / 60.0
+            var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+                                      commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
+            for _ in 0..<120 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            guard let id = snapshot.balloons.first?.id else { XCTFail("\(shape) 未出生"); continue }
+            _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [.inflate(id: id, mode: .toMax, cursor: nil)])
+            for _ in 0..<900 { _ = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            guard let body = world.debugBody(of: id) else { XCTFail("\(shape) 取不到本体"); continue }
+            // 被拉伸的附肢：锚λ大于2的喉道（气嘴的锚λ只有1.15，走的是另一条分支）
+            let stretched = body.regions.filter { $0.isThroat && ($0.branchLambda ?? 0) > 2.0 }
+            XCTAssertFalse(stretched.isEmpty, "\(shape) 应当有被拉伸的附肢")
+            for r in stretched {
+                XCTAssertGreaterThan(r.area, r.standardArea * 1.05,
+                                     "\(shape) 的\(r.name)极限时应当明显长过标准面积，实测比值\(r.area / r.standardArea)")
+            }
+        }
+    }
+
     /// 充放气全程快照连续：单帧位移不超过2 cm，拉伸比不越界，形态参数不跳变。
     func testInflateDeflateSnapshotsAreContinuous() throws {
         for shape in Self.shapes {
