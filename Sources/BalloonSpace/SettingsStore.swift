@@ -117,6 +117,7 @@ final class SettingsStore {
         p.autoInflatePlacement = s.autoInflatePlacement
         p.autoInflateRate = s.autoInflateRateML * 1e-6
         p.maxSqueezeSlider = s.maxSqueeze
+        p.maxBalloonSqueezeSlider = s.maxBalloonSqueeze
         p.retreatCoverageThreshold = s.retreatCoverage / 100.0
         p.retreatBehindEnabled = s.retreatBehindEnabled
         p.retreatBehindProbability = s.retreatBehindProbability

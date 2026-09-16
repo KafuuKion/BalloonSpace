@@ -40,17 +40,22 @@ public struct RetreatStateMachine: Equatable, Sendable {
 
     /// 普通层每帧观测。返回true表示应当退避（调用方抽签决定前后层）。
     public mutating func observe(contacts: [WindowContactObservation], balloon: SoftBalloon, dt: Double,
-                                 squeezeThreshold: Double) -> Bool {
+                                 squeezeThreshold: Double, balloonSqueezeThreshold: Double? = nil) -> Bool {
         if isRetreated { return false }
-        if squeezeThreshold.isInfinite || contacts.isEmpty {
+        let balloonThreshold = balloonSqueezeThreshold ?? squeezeThreshold
+        if (squeezeThreshold.isInfinite && balloonThreshold.isInfinite) || contacts.isEmpty {
             decay(dt)
             return false
         }
+        // 对侧是窗口还是气球，阈值分开（决策125）：拖动时球撞球本来就该先变形，
+        // 用窗口那一档的阈值会让它过早退避（需求方2026-09-16）。
         var opposedNormal: Vector2? = nil
+        var opposedIsWindow = false
         outer: for (i, a) in contacts.enumerated() where a.windowID != nil {
             for (j, b) in contacts.enumerated() where j != i {
                 if a.normal.dot(b.normal) < -0.55 {
                     opposedNormal = a.normal
+                    opposedIsWindow = b.windowID != nil
                     break outer
                 }
             }
@@ -59,11 +64,16 @@ public struct RetreatStateMachine: Equatable, Sendable {
             decay(dt)
             return false
         }
+        let threshold = opposedIsWindow ? squeezeThreshold : balloonThreshold
+        if threshold.isInfinite {
+            decay(dt)
+            return false
+        }
         let width = balloon.projectedWidth(along: n)
         let free = balloon.goalWidth(along: n)
         let q = free > 0 ? 1.0 - width / free : 0.0
         lastSqueeze = q
-        if q >= squeezeThreshold {
+        if q >= threshold {
             compressionDuration += dt
             for c in contacts { if let id = c.windowID { compressionBlockerIDs.insert(id) } }
         } else {

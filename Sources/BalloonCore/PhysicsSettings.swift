@@ -90,6 +90,9 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 退避
     /// 最大挤压量滑块[0,100]；100永不退避。需求未给默认值，见Q37（暂取50）。
     public var maxSqueezeSlider: Double = 50
+    /// 气球之间挤压的最大挤压量滑块[0,100]；100表示球间挤压永不触发退避（需求方2026-09-16）。
+    /// 与窗口挤压分开：拖动时球撞球本来就该先变形，用同一个阈值会让它过早退避。默认放宽到80。
+    public var maxBalloonSqueezeSlider: Double = 80
     /// 向窗口后方退避：开关与概率[0,100]。需求方2026-09-15确认默认后方90%、前方10%（Q37）。
     public var retreatBehindEnabled: Bool = true
     public var retreatBehindProbability: Double = 90
@@ -187,6 +190,11 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
         return s.isFinite ? min(max(s, 0.25), 4.0) : 1.0
     }
     /// 退避挤压门限q_th = 滑块/100；滑块100永不退避（返回无限大）。
+    /// 球间挤压的退避阈值（决策125）。
+    public var balloonSqueezeThreshold: Double {
+        maxBalloonSqueezeSlider >= 100 ? Double.infinity : max(0.0, maxBalloonSqueezeSlider) / 100.0
+    }
+
     public var squeezeThreshold: Double {
         maxSqueezeSlider >= 100 ? Double.infinity : max(0.0, maxSqueezeSlider) / 100.0
     }

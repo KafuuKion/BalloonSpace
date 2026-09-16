@@ -27,7 +27,14 @@ final class InputRouter {
         var boosted: Bool = false
         /// 按住持续充放气中（需求方2026-09-16：option系列改成按住持续，不再步进）。nil表示不在充放气。
         var puffDeflate: Bool?
+        /// 在气球上按下右键但还没决定是弹菜单还是框选（决策126）。
+        var pendingMenu: Bool = false
+        /// 按下时的屏幕坐标，用来判定「移动超过阈值」。
+        var startScreen: NSPoint = .zero
     }
+
+    /// 右键按下后移动超过这么多点就判定为框选、不弹菜单（决策126）。
+    static let menuDragThresholdPoints: CGFloat = 5
 
     /// 发命令给世界。
     var send: ([WorldCommand]) -> Void = { _ in }
@@ -86,17 +93,13 @@ final class InputRouter {
             return
         }
         if rightButton {
-            // 右键：抓住并开菜单，菜单关闭后才放开
+            // 右键按在气球上：**先不弹菜单**（决策126）。按下即弹会把右键拖拽整个吞掉，
+            // 用户没法框选多只气球、也就没法测连接与捆绑（需求方2026-09-16）。
+            // 松开时若没怎么移动就弹菜单，移动超过阈值则转成框选。
             gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
-                              startTime: Date.timeIntervalSinceReferenceDate, moved: false)
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                              pendingMenu: true, startScreen: screenPoint)
             send([.grabBegin(id: id, worldPoint: world)])
-            menuOpen = true
-            openContextMenu(id, screenPoint) { [weak self] in
-                guard let self else { return }
-                self.menuOpen = false
-                if self.gesture?.kind == .grab { self.send([.grabEnd]) }
-                self.gesture = nil
-            }
             return
         }
         // 左键：一律抓住，按下即生效；带修饰键时同时按住持续充放气（决策86，速率见需求方2026-09-16）
@@ -116,6 +119,20 @@ final class InputRouter {
         guard var g = gesture else { return }
         let world = toWorld(screenPoint)
         if world.distance(to: g.startWorld) > 0 { g.moved = true }
+        // 右键按在气球上、又拖开了：放掉抓取，转成框选（决策126）
+        if g.pendingMenu {
+            let dx = screenPoint.x - g.startScreen.x, dy = screenPoint.y - g.startScreen.y
+            if (dx * dx + dy * dy).squareRoot() > InputRouter.menuDragThresholdPoints {
+                send([.grabEnd])
+                g.pendingMenu = false
+                g.kind = .marquee
+                g.balloonID = nil
+                gesture = g
+                onMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
+                                    width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
+                return
+            }
+        }
         gesture = g
         switch g.kind {
         case .grab:
@@ -138,6 +155,17 @@ final class InputRouter {
         switch g.kind {
         case .grab:
             if menuOpen { return }  // 右键：等菜单关闭
+            if g.pendingMenu, let id = g.balloonID {
+                // 没怎么移动，按右键的本意弹菜单；抓取保持到菜单关闭（沿用既有行为）
+                menuOpen = true
+                openContextMenu(id, screenPoint) { [weak self] in
+                    guard let self else { return }
+                    self.menuOpen = false
+                    if self.gesture?.kind == .grab { self.send([.grabEnd]) }
+                    self.gesture = nil
+                }
+                return
+            }
             send(g.puffDeflate != nil ? [.inflateHoldEnd, .grabEnd] : [.grabEnd])
         case .surfaceForce:
             send([.surfaceForceEnd, .grabEnd])

@@ -1487,7 +1487,9 @@ public final class PhysicsWorld {
             b.retreat.tickSpeedLimit(frameDt)
             if b.layer == .normal {
                 let threshold = settings.retreatEnabled ? settings.squeezeThreshold : Double.infinity
-                if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt, squeezeThreshold: threshold) {
+                let balloonThreshold = settings.retreatEnabled ? settings.balloonSqueezeThreshold : Double.infinity
+                if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt,
+                                     squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
                                            speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
                     b.layer = retreatLayer(for: b)

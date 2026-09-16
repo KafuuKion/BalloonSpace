@@ -76,6 +76,11 @@ final class BalloonRenderer {
     struct VertexOut {
         float4 position [[position]];
         float4 color;
+        // 伪法线与向光方向（决策124）：把气球当成鼓起的曲面，轮廓处法线躺平朝外、中心处朝向观察者。
+        // 放到片元里插值再算高光，放在顶点里算会因为网格分辨率而出现明显的刻面。
+        float3 normal;
+        float3 lightDir;
+        float specular;
     };
 
     vertex VertexOut balloonVertex(uint vid [[vertex_id]],
@@ -126,11 +131,44 @@ final class BalloonRenderer {
             rgb += received * lightGain;
         }
         out.color = float4(min(rgb, float3(1.0)), alpha);
+        // 伪法线：nz随centerness升高，面内分量沿外向方向。轮廓处nz=0（掠射），中心处nz=1（正对观察者）。
+        // nz用centerness的平方根：法线离开轮廓后更快转向观察者，高光斑更紧凑，
+        // 否则会拖成一条彗尾（用线性centerness时实测如此）。
+        float nz = sqrt(clamp(centerness, 0.0, 1.0));
+        float2 outward2 = v.position - u.centerAndLights.xy;
+        float ol = max(length(outward2), 1e-5);
+        outward2 /= ol;
+        out.normal = normalize(float3(outward2 * sqrt(max(1.0 - nz * nz, 0.0)), nz));
+        // 向光方向：取最近的一个光源（没有光源时取左上方的默认方向）
+        float3 L = float3(-0.55, 0.55, 0.63);
+        if (int(u.centerAndLights.z) > 0) {
+            float2 toLight = u.lightPositions[0].xy - v.position;
+            float ll = max(length(toLight), 1e-5);
+            L = normalize(float3(toLight / ll * 0.78, 0.63));
+        }
+        out.lightDir = L;
+        // 高光强度随材质走：水晶最锐、哑光几乎没有
+        out.specular = u.material.x;
         return out;
     }
 
     fragment float4 balloonFragment(VertexOut in [[stage_in]]) {
-        return float4(in.color.rgb * in.color.a, in.color.a);
+        float3 n = normalize(in.normal);
+        float3 l = normalize(in.lightDir);
+        float3 viewDir = float3(0.0, 0.0, 1.0);
+        float3 h = normalize(l + viewDir);
+        // 主高光：小而锐的亮斑
+        float nh = max(dot(n, h), 0.0);
+        float spec = pow(nh, 40.0) * 0.62;
+        // 宽一档的次高光：让整个受光面有过渡，而不是一个孤立的点
+        spec += pow(nh, 8.0) * 0.13;
+        // 边缘光：掠射处（nz小）更亮，真实气球的轮廓一圈就是这么亮起来的
+        float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.18 * max(dot(n, l) * 0.5 + 0.5, 0.0);
+        float gain = (spec + rim) * in.specular;
+        // 高光是加在已经预乘过的颜色上的加性光：它让球皮更亮，但不改变遮挡关系
+        float a = in.color.a;
+        float3 rgb = in.color.rgb * a + float3(gain) * (0.35 + 0.65 * a);
+        return float4(min(rgb, float3(1.0)), min(a + gain * 0.35, 1.0));
     }
     """
 

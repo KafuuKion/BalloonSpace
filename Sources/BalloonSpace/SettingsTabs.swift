@@ -193,7 +193,8 @@ struct BalloonSettingsTab: View {
                                 range: 0.000001...5000, suffix: "mL/s")
             }
             Section(L("退避与柔软程度")) {
-                SliderWithField(title: L("最大挤压量"), value: $model.settings.maxSqueeze, range: 0...100)
+                SliderWithField(title: L("最大挤压量（窗口）"), value: $model.settings.maxSqueeze, range: 0...100)
+                SliderWithField(title: L("最大挤压量（气球之间）"), value: $model.settings.maxBalloonSqueeze, range: 0...100)
                 SliderWithField(title: L("退避遮盖阈值"), value: $model.settings.retreatCoverage, range: 5...100, suffix: "%")
                 Text(L("窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。"))
                     .font(.callout).foregroundStyle(.secondary)
