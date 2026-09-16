@@ -294,6 +294,10 @@ public enum MeshInstantiation {
                                                   lipA: nozzle.lips[0], lipB: nozzle.lips[1])
                 let rootWidth = positions[th.vertexIDs[0]].distance(to: positions[th.vertexIDs[th.vertexIDs.count - 1]])
                 descriptor.transitionLength = nozzle.transitionLength ?? rootWidth * MeshInstantiation.nozzleTransitionLengthRatio
+                // 结口宽度（决策154）：按**未打结**的唇宽折算，于是它随气球尺寸缩放、逐形状自适应。
+                // 真实气球打结后是一小团橡胶，量级是唇宽的三成左右。
+                let lipWidth = positions[nozzle.lips[0]].distance(to: positions[nozzle.lips[1]])
+                descriptor.knotWidth = lipWidth * MeshInstantiation.knotWidthRatio
                 nozzleDescriptor = descriptor
             }
         }
@@ -322,6 +326,9 @@ public enum MeshInstantiation {
     public static let nozzleMaxStretchRatio = 2.0
     /// 颈根过渡带长度 = 颈根宽×此倍数（决策61）。覆盖`nozzleTransitionLength`（米）。
     public static let nozzleTransitionLengthRatio = 2.0
+    /// 打结后保留的结口宽度相对**未打结唇宽**的比例（决策154）。
+    /// 0.35是照真实气球的结口团估的，**待需求方在屏幕上确认**；设为0即退回「捏成一个点」的原行为。
+    public static var knotWidthRatio: Double = 0.35
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,

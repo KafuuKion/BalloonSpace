@@ -468,7 +468,11 @@ final class BalloonRenderer {
             let offset = scratch.count
             let buffers = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: windows, indices: [])
             scratch.append(contentsOf: buffers.vertices)
-            resources.mesh.smoothBoundary(&scratch, from: offset, passes: smoothingPasses, weight: smoothingWeight)
+            // 气嘴顶点不参与平滑（决策154）：平滑是为削掉颈根折角加的（决策72），
+            // 但它会把打结后本就只剩1 mm高的小三角一起磨掉
+            resources.mesh.smoothBoundary(&scratch, from: offset, passes: smoothingPasses,
+                                          weight: smoothingWeight,
+                                          skipping: Set(asset.nozzle.vertices))
             resources.mesh.appendInserted(to: &scratch, from: offset)
             draws.append((offset, b.shape.rawValue, b.isSelected,
                           SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),

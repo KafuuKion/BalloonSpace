@@ -234,7 +234,13 @@ final class AttachmentTests: XCTestCase {
         let id = snap.balloons[0].id
         let body = try XCTUnwrap(world.body(of: id))
         XCTAssertTrue(snap.balloons[0].nozzle.isTied)
-        XCTAssertLessThan(body.positions[body.nozzle!.knotA].distance(to: body.positions[body.nozzle!.knotB]), 1e-9)
+        // 打结后结口保留宽度而不是捏成一个点（决策154）：真实气球打结后是一小团橡胶，
+        // 捏成一点之后气嘴只剩一根刺，notes那种共线尖端还会因为零面积而站不住
+        let nz = try XCTUnwrap(body.nozzle)
+        let gap = body.positions[nz.knotA].distance(to: body.positions[nz.knotB])
+        XCTAssertGreaterThan(nz.knotWidth, 0, "资产应当给出结口宽度")
+        XCTAssertEqual(gap, nz.knotWidth, accuracy: nz.knotWidth * 0.05,
+                       "打结约束应当把两点稳在`knotWidth`上")
         snap = run(world, obstacles, seconds: 1.5, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
         XCTAssertFalse(snap.balloons[0].nozzle.isTied, "Q24: auto untie below 1% standard moles")
         XCTAssertLessThan(snap.balloons[0].totalMoles, 0.01 * (world.gasNetwork(of: id)?.standardMoles ?? 1))

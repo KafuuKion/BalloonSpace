@@ -12,6 +12,10 @@ public struct NozzleDescriptor: Equatable, Sendable {
     public var lipB: Int
     /// 颈根过渡带长度（米，沿外环从气嘴角点向主体两侧量）：带内主体膜边的λ_std从气嘴的λ_std平滑过渡到主体的λ_std（决策61）。0表示不设。
     public var transitionLength: Double = 0
+    /// 打结后两个结顶点之间保留的宽度（米，决策154）。**0是原行为**：两点投影到同一点。
+    /// 真实气球打结后是一小团橡胶、不是一个点；捏成一点之后气嘴只剩一根刺，
+    /// 需求方2026-09-16「结口现在只收敛成一个点，需恢复真实气球打结后的小三角形状」。
+    public var knotWidth: Double = 0
 
     public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
         self.regionIndex = regionIndex
@@ -1986,8 +1990,17 @@ public final class SoftBalloon {
             let ga = goalSum[nz.knotA] * (1.0 / Double(goalCount[nz.knotA]))
             let gb = goalSum[nz.knotB] * (1.0 / Double(goalCount[nz.knotB]))
             let g = (ga + gb) * 0.5
-            goalSum[nz.knotA] = g
-            goalSum[nz.knotB] = g
+            // 保留结口宽度时目标也要分开同样的量（决策154），否则形状匹配每子步把两点往一起拽、
+            // 打结约束再分开，又变成原来那种拉锯
+            var half = Vector2.zero
+            if nz.knotWidth > 0 {
+                let d = gb - ga
+                let len = d.length
+                let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
+                half = dir * (nz.knotWidth * 0.5)
+            }
+            goalSum[nz.knotA] = g - half
+            goalSum[nz.knotB] = g + half
             goalCount[nz.knotA] = 1
             goalCount[nz.knotB] = 1
         }
@@ -2021,19 +2034,36 @@ public final class SoftBalloon {
         guard isTied, let nz = nozzle else { return }
         let a = nz.knotA, b = nz.knotB
         let ma = masses[a], mb = masses[b]
-        let target = (positions[a] * ma + positions[b] * mb) * (1.0 / (ma + mb))
+        let center = (positions[a] * ma + positions[b] * mb) * (1.0 / (ma + mb))
+        // 保留结口宽度（决策154）：宽度为0时`half`为零向量，逐位退化成原来的「投影到同一点」。
+        // 分开的方向取两点当前连线；退化时退回气嘴轴的法向，免得方向无定义。
+        var half = Vector2.zero
+        if nz.knotWidth > 0 {
+            let d = positions[b] - positions[a]
+            let len = d.length
+            let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
+            half = dir * (nz.knotWidth * 0.5)
+        }
+        let targetA = center - half, targetB = center + half
         if dt > 0 {
             let va = (positions[a] - previousPositions[a]) * (1.0 / dt)
             let vb = (positions[b] - previousPositions[b]) * (1.0 / dt)
             let vMean = (va * ma + vb * mb) * (1.0 / (ma + mb))
-            previousPositions[a] = target - vMean * dt
-            previousPositions[b] = target - vMean * dt
+            previousPositions[a] = targetA - vMean * dt
+            previousPositions[b] = targetB - vMean * dt
             // 在endSubstep之后调用时velocities已回算完成，同步改写
             velocities[a] = vMean
             velocities[b] = vMean
         }
-        positions[a] = target
-        positions[b] = target
+        positions[a] = targetA
+        positions[b] = targetB
+    }
+
+    /// 两个结顶点重合时分不出方向，退回「唇连线」，再退回气嘴轴的法向。
+    private func knotFallbackDirection(_ nz: NozzleDescriptor) -> Vector2 {
+        let lip = positions[nz.lipB] - positions[nz.lipA]
+        if lip.length > 1e-9 { return lip.normalized(or: Vector2(x: 1, y: 0)) }
+        return Vector2(x: 1, y: 0)
     }
 
     /// 均匀张力virial压差读数与腔平均拉伸比。

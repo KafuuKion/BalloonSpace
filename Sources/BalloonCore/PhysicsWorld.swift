@@ -655,6 +655,9 @@ public final class PhysicsWorld {
                                               lipA: geometry.lipA, lipB: geometry.lipB)
             descriptor.transitionLength = geometry.points[geometry.nozzleIDs[0]].distance(to: geometry.points[geometry.nozzleIDs[geometry.nozzleIDs.count - 1]])
                 * MeshInstantiation.nozzleTransitionLengthRatio
+            // 程序化圆球也要有结口宽度（决策154），否则它与资产气球的气嘴长得不一样
+            descriptor.knotWidth = geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB])
+                * MeshInstantiation.knotWidthRatio
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
             gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
                              initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)

@@ -105,14 +105,18 @@ public struct BalloonRenderMesh: Sendable {
     /// 轮廓预平滑（决策72）：Catmull-Rom是插值样条、会穿过折角顶点，单靠细分去不掉「颈根带末端的宽度折角」。
     /// 先对边界顶点做一遍轻微的拉普拉斯平滑（p ← p + w·(前 + 后 - 2p)/2），折角被削平、光滑处几乎不动
     /// （平滑量正比于该处的矢高，圆弧上只有零点几毫米）。只作用于渲染用的副本，物理位置不受影响。
+    /// `skipping`里的边界顶点不参与平滑（决策154）：这道平滑本来只为削掉「颈根带末端的宽度折角」，
+    /// 但它对气嘴那几个顶点同样有效——实测2遍0.35会把round的唇宽由9.96 mm压到3.06 mm（-69%），
+    /// 打结后本就只剩1 mm高的小三角被磨没，观感就是「结口收敛成一个点」。颈根仍然要平滑，所以只跳气嘴。
     public func smoothBoundary(_ vertices: inout [BalloonMeshBuffers.Vertex], from base: Int = 0,
-                               passes: Int, weight: Float) {
+                               passes: Int, weight: Float, skipping: Set<Int> = []) {
         guard passes > 0, weight > 0, vertices.count >= base + boundaryCount else { return }
         var buffer = [SIMD2<Float>](repeating: .zero, count: boundaryCount)
         for _ in 0..<passes {
             for loop in loops where loop.count >= 3 {
                 for k in 0..<loop.count {
                     let i = loop.start + k
+                    if skipping.contains(i) { buffer[i] = vertices[base + i].position; continue }
                     let p = loop.start + (k - 1 + loop.count) % loop.count
                     let q = loop.start + (k + 1) % loop.count
                     let mid = (vertices[base + p].position + vertices[base + q].position) * 0.5

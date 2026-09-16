@@ -1174,6 +1174,7 @@ func parseCommonOptions() {
         return Double(argv[k + 1])
     }
     if argv.contains("--normalpress") { diagnosticGestureStyle = .normalPress }
+    if let v = num("--knotwidth") { MeshInstantiation.knotWidthRatio = v }
     if let v = num("--scale") { PhysicsWorld.membraneBendingScale = v }
     if let v = num("--iters") { PhysicsWorld.membraneIterations = Int(v) }
     if let v = num("--relax") { PhysicsWorld.membraneRelax = v }
