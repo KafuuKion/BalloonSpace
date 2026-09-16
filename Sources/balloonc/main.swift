@@ -33,6 +33,9 @@ struct OverridesFile: Codable {
     /// 合成颈的根宽与长度（米）；默认根宽 = 结口装饰宽，长 = 装饰高×1.5。
     var neckWidth: Double?
     var neckLength: Double?
+    /// 极限气量对应的λ占λ_max的比例（决策156）。给了就写进资产的每个腔，
+    /// 极限与标准的线性尺寸比 = 这个值 × λ_max/λ_std。不给则按腔类型取默认。
+    var maxLambdaFraction: Double?
     var note: String?
 }
 
@@ -174,6 +177,11 @@ for shape in options.shapes {
         if let th = ov?.thicknessByRegion {
             for i in plan.chambers.indices { plan.chambers[i].thicknessScale = th[plan.chambers[i].name] }
             for i in plan.throats.indices { plan.throats[i].thicknessScale = th[plan.throats[i].name] }
+        }
+        // 极限λ比例（决策156）：必须在`KeyframeGenerator.generate`之前写进plan，
+        // 极限帧才会按新比例生成；运行期读同一个字段，两边才对得上
+        if let f = ov?.maxLambdaFraction {
+            for i in plan.chambers.indices { plan.chambers[i].maxLambdaFraction = f }
         }
         let kf = KeyframeGenerator.generate(plan: plan)
         let allPts = kf.deflated + kf.standard + kf.max

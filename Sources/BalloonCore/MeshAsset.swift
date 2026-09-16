@@ -41,6 +41,11 @@ public struct PlannedChamber: Equatable, Codable, Sendable {
     public var thicknessScale: Double?
     /// 为true表示`lambdaStd`是人工覆盖值，运行时不再按压力一致推导（决策55）。
     public var lambdaStdExplicit: Bool?
+    /// 极限气量对应的λ占λ_max的比例（决策156）。nil时按腔类型取默认：团块0.985、环形扇区
+    /// `MeshInstantiation.ringSectorMaxLambdaFraction`。极限与标准的线性尺寸比恒等于
+    /// 这个比例乘`λ_max/λ_std`，所以它就是「极限充气尺寸」那条需求的唯一旋钮。
+    /// 是可选字段，老资产缺这个键时合成的解码器按nil处理，**不影响既有资产**。
+    public var maxLambdaFraction: Double?
 
     public init(name: String, kind: Kind, vertexIDs: [Int], lambdaStd: Double, adjacentThroats: [String], adjacentChambers: [String]) {
         self.name = name
@@ -258,7 +263,14 @@ public enum MeshInstantiation {
         for ch in chambers {
             let a = PolygonMath.signedArea(of: positions, indices: ch.vertexIDs)
             let region = Region(name: ch.name, kind: .chamber, vertexIDs: ch.vertexIDs, standardArea: a, lambdaStd: ch.lambdaStd)
-            if ch.kind == .ringSector { region.volumeModel = .tube; region.maxLambdaFraction = 0.9 }
+            if ch.kind == .ringSector { region.volumeModel = .tube }
+            // 极限气量的λ比例（决策156）：资产给了就用资产的，否则按腔类型取默认。
+            // `generateMax`与运行期走的是同一条`makeRegions`，所以两边天然一致。
+            if let f = ch.maxLambdaFraction {
+                region.maxLambdaFraction = f
+            } else if ch.kind == .ringSector {
+                region.maxLambdaFraction = MeshInstantiation.ringSectorMaxLambdaFraction
+            }
             if let t = ch.thicknessScale { region.thicknessScale = t }
             // 只对团块腔按压力一致推导λ_std（决策60）：环形扇区是同一根管子的任意切片，各自推导出略不同的λ_std后
             // 极限轮廓在扇区边界出现台阶（donut极限预览复现），扇区共用标定值或覆盖值。
@@ -326,6 +338,11 @@ public enum MeshInstantiation {
     public static let nozzleMaxStretchRatio = 2.0
     /// 颈根过渡带长度 = 颈根宽×此倍数（决策61）。覆盖`nozzleTransitionLength`（米）。
     public static let nozzleTransitionLengthRatio = 2.0
+    /// 环形扇区（donut、treble）极限气量的λ占λ_max的默认比例。
+    /// 0.9是决策47留下的：当年扇区在整λ_max的气量下1.5 s内发散。决策156实测该理由已不成立
+    /// （donut在0.985下末速比0.9更小），但treble会顶到`maxEdgeStretch`，所以默认保持0.9，
+    /// 逐形状用资产里的`maxLambdaFraction`覆盖。
+    public static var ringSectorMaxLambdaFraction: Double = 0.9
     /// 打结后保留的结口宽度相对**未打结唇宽**的比例（决策154）。
     /// 0.35是照真实气球的结口团估的，**待需求方在屏幕上确认**；设为0即退回「捏成一个点」的原行为。
     public static var knotWidthRatio: Double = 0.35
