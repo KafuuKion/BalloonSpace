@@ -105,6 +105,9 @@ public final class PhysicsWorld {
     public static var selfCollisionUntangle = true
     public static var untangleRelaxation = 0.10
     public static var untangleMinRing = 8
+    /// 接触的法向阻尼（决策141）。**实测无效，默认关闭**：持续接触时「正在分离」这个条件几乎不成立，
+    /// 两球贴上之后的摆动来自膜自身的弹性回弹（周期约0.3 s），不是接触的弹性恢复。开关留着以便再验。
+    public static var contactNormalDamping = 0.0
     /// 翻转区兜底（决策123）：每子步向静息形状的刚体拟合靠拢的比例，以及触发的面积比门槛。
     public static var unfoldRate = 0.20
     public static var unfoldFloor = 0.03
@@ -1346,6 +1349,7 @@ public final class PhysicsWorld {
         contactSolver.selfCollisionUntangle = PhysicsWorld.selfCollisionUntangle
         contactSolver.untangleRelaxation = PhysicsWorld.untangleRelaxation
         contactSolver.untangleMinRing = PhysicsWorld.untangleMinRing
+        contactSolver.contactNormalDamping = PhysicsWorld.contactNormalDamping
         contactSolver.selfCapsuleRadius = PhysicsWorld.selfCapsuleRadius
         contactSolver.selfRadiusNearRing = PhysicsWorld.selfRadiusNearRing
         contactSolver.selfRadiusFarRing = PhysicsWorld.selfRadiusFarRing

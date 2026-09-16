@@ -84,6 +84,8 @@ public struct ContactSolver {
     public var selfRadiusFarRing: Double = 26
     /// 自碰撞是否做解缠（决策122）。参考试验保持false，产品路径开启。
     public var selfCollisionUntangle: Bool = false
+    /// 接触的法向阻尼（决策141）：把正在分离的相对法向速度吃掉这个比例。0为关闭，参考试验保持0。
+    public var contactNormalDamping: Double = 0
     /// 解缠每子步只走这个比例：一次推到位会让顶点途中穿过别的边、制造新交叉（实测bunny总自交0→7）。
     public var untangleRelaxation: Double = 0.25
     /// 解缠的最小环距（决策122）：低于它的交叉当作正常折叠，不解缠。
@@ -460,6 +462,26 @@ public struct ContactSolver {
                 accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += dP * f
                 accumShift[accumOffsets[c.edgeBalloon] + e0] += dA * f
                 accumShift[accumOffsets[c.edgeBalloon] + e1] += dB * f
+            }
+            // 法向阻尼（决策141）：接触本身没有任何耗散，两只球贴上之后相对法向速度会在±0.02 m/s
+            // 之间来回摆、间距在6.6到8.0 mm之间震荡着收敛——观感就是「一接触就互相小幅弹开」
+            // （需求方2026-09-16）。这里把**正在分离**的那部分相对法向速度按比例吃掉，
+            // 让接触接近完全非弹性；靠近的那部分不动，免得干扰上面的穿透处理。
+            // PBD的速度是由位置差回算的，所以要改的是子步起点而不是velocities。
+            if contactNormalDamping > 0 {
+                let separating = (a.velocities[c.vertex] - vEdge).dot(n)
+                if separating > 0 {
+                    let kill = n * (separating * Swift.min(contactNormalDamping, 1.0) * dt)
+                    let wP2 = 1.0 / a.masses[c.vertex]
+                    let wA2 = (1.0 - t) / b.masses[e0]
+                    let wB2 = t / b.masses[e1]
+                    let sum = wP2 + wA2 + wB2
+                    if sum > 0 {
+                        accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += kill * (wP2 / sum)
+                        accumShift[accumOffsets[c.edgeBalloon] + e0] -= kill * (wA2 / sum)
+                        accumShift[accumOffsets[c.edgeBalloon] + e1] -= kill * (wB2 / sum)
+                    }
+                }
             }
             touched = true
         }

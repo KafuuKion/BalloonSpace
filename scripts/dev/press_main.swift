@@ -1165,6 +1165,7 @@ func parseCommonOptions() {
     if argv.contains("--nounfold") { PhysicsWorld.unfoldRate = 0 }
     if let v = optionValue("--unfoldrate") { PhysicsWorld.unfoldRate = v }
     if let v = optionValue("--pinchdamp") { PhysicsWorld.pinchedRigidDamping = v }
+    if let v = optionValue("--contactdamp") { PhysicsWorld.contactNormalDamping = v }
     if let v = optionValue("--grablocal") { PointAttachment.grabLocalFraction = v }
     if argv.contains("--nograbspring") { PhysicsWorld.grabSpringEnabled = false }
     if let v = optionValue("--grabfreq") { PhysicsWorld.grabAngularFrequency = v }
@@ -1613,11 +1614,69 @@ func windowSqueezeDiagnostics(speed: Double, seconds: Double) {
     }
 }
 
+/// 两球接触（需求方2026-09-16：两只气球一旦接触就互相小幅弹开）。
+/// 甲球以给定速度匀速靠近静止的乙球，报告间距、相对速度与接触数。
+func centerVel(_ body: SoftBalloon) -> Vector2 {
+    var v = Vector2.zero, m = 0.0
+    for i in 0..<body.vertexCount { v += body.velocities[i] * body.masses[i]; m += body.masses[i] }
+    return m > 0 ? v * (1.0 / m) : .zero
+}
+
+func twoBallDiagnostics(approach: Double, seconds: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 3))
+    var settings = PhysicsSettings()
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    settings.gravity = 0
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 5))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                          commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+    while snap.balloons.count < 2 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let a = snap.balloons[0].id, b = snap.balloons[1].id
+    let bodyA = world.body(of: a)!, bodyB = world.body(of: b)!
+    world.translate(id: a, by: Vector2(x: 1.2, y: 1.5) - bodyA.centroid)
+    world.translate(id: b, by: Vector2(x: 1.2 + bodyA.boundingBox.width + 0.05, y: 1.5) - bodyB.centroid)
+    world.setVelocity(of: a, .zero)
+    world.setVelocity(of: b, .zero)
+    for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    // 甲球匀速靠近
+    world.setVelocity(of: a, Vector2(x: approach, y: 0))
+    print(String(format: "两球接近速度%.0f mm/s", approach * 1000))
+    print("t_s\t间距mm\t甲速度\t乙速度\t相对接近速度\t甲最大顶点速度\t乙最大顶点速度")
+    let frames = Int(seconds * 60)
+    for f in 0..<frames {
+        // 每帧把甲球的整体速度补回设定值，免得空气阻力先把它停住（我们要看的是接触本身）
+        let cur = centerVel(bodyA)
+        let delta = Vector2(x: approach, y: 0) - cur
+        for i in 0..<bodyA.vertexCount { bodyA.setVertex(i, velocity: bodyA.velocities[i] + delta) }
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        guard (f + 1) % 10 == 0 else { continue }
+        // 两球轮廓之间的最短距离
+        var gap = Double.infinity
+        for i in 0..<bodyA.vertexCount {
+            let p = bodyA.positions[i]
+            for j in 0..<bodyB.vertexCount {
+                gap = Swift.min(gap, p.distance(to: bodyB.positions[j]))
+            }
+        }
+        let va = centerVel(bodyA), vb = centerVel(bodyB)
+        print(String(format: "%.2f\t%.1f\t%+.3f\t%+.3f\t%+.3f\t%.3f\t%.3f",
+                     Double(f + 1) / 60.0, gap * 1000, va.x, vb.x, (va - vb).x,
+                     bodyA.maxSpeed(), bodyB.maxSpeed()))
+    }
+}
+
 func runPressHarness() {
     parseCommonOptions()
     if CommandLine.arguments.contains(where: { $0 == "--windowsqueeze" || $0.hasPrefix("--windowsqueeze=") }) {
         let v = optionValue("--windowsqueeze") ?? 30
         windowSqueezeDiagnostics(speed: v / 1000.0, seconds: 8)
+        return
+    }
+    if CommandLine.arguments.contains(where: { $0 == "--twoball" || $0.hasPrefix("--twoball=") }) {
+        let v = optionValue("--twoball") ?? 80
+        twoBallDiagnostics(approach: v / 1000.0, seconds: 6)
         return
     }
     if CommandLine.arguments.contains("--throwtest") {

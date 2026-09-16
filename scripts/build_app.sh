@@ -36,6 +36,10 @@ fi
 
 mkdir -p "$MACOS" "$RESOURCES"
 cp "$EXECUTABLE" "$MACOS/BalloonSpace"
+# balloonctl一起放进包里：它是独立的可执行目标，不放进来的话用户得记住`.build/release/`那个路径
+if [[ -x "$BIN_DIR/balloonctl" ]]; then
+  cp "$BIN_DIR/balloonctl" "$MACOS/balloonctl"
+fi
 cp "$ROOT/packaging/Info.plist" "$CONTENTS/Info.plist"
 chmod +x "$MACOS/BalloonSpace"
 
