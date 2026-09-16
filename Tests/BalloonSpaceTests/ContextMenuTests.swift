@@ -48,7 +48,7 @@ final class ContextMenuTests: XCTestCase {
         let menu = controller(snapshot()).build(for: 1)
         let titles = menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
         XCTAssertEqual(titles, [
-            "贴住", "连接", "你们永远在一起吧", "解除连接", "—",
+            "贴住", "连接", "你们永远在一起吧", "解除全部连接", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
             "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "—",
             "新增气球", "移除气球", "—", "暂停"
@@ -84,14 +84,46 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertTrue(controller(snapshot(paused: true)).build(for: 1).items.contains { $0.title == "解除暂停" })
     }
 
-    /// 「你们永远在一起吧」只在多选时可用；「解除连接」只在有连接时可用。
+    /// 「你们永远在一起吧」只在多选时可用；「解除全部连接」只在有连接时可用。
     func testMultiSelectAndConnectionGating() {
         let single = controller(snapshot(selected: 1)).build(for: 1)
         XCTAssertEqual(single.items.first { $0.title == "你们永远在一起吧" }?.isEnabled, false)
-        XCTAssertEqual(single.items.first { $0.title == "解除连接" }?.isEnabled, false)
+        XCTAssertEqual(single.items.first { $0.title == "解除全部连接" }?.isEnabled, false)
         let multi = controller(snapshot(selected: 3, connected: true)).build(for: 1)
         XCTAssertEqual(multi.items.first { $0.title == "你们永远在一起吧" }?.isEnabled, true)
-        XCTAssertEqual(multi.items.first { $0.title == "解除连接" }?.isEnabled, true)
+        XCTAssertEqual(multi.items.first { $0.title == "解除全部连接" }?.isEnabled, true)
+    }
+
+    /// 需求方2026-09-16「解除全部连接」：多选时要把选区内**所有**气球的连接一并解除；
+    /// 未多选时只解除右键点中的那一只（决策146）。
+    func testDisconnectAllCoversWholeSelection() throws {
+        /// 点一下「解除全部连接」，把它发出的命令收回来。
+        func fire(_ c: ContextMenuController, target: BalloonID) throws -> [WorldCommand] {
+            var sent: [WorldCommand] = []
+            c.send = { sent.append(contentsOf: $0) }
+            let item = try XCTUnwrap(c.build(for: target).items.first { $0.title == "解除全部连接" })
+            XCTAssertTrue(item.isEnabled)
+            _ = item.target?.perform(item.action, with: item)
+            return sent
+        }
+
+        // 多选：覆盖选区内所有气球
+        let multi = try fire(controller(snapshot(selected: 3, connected: true)), target: 1)
+        XCTAssertEqual(multi.count, 1)
+        if case let .disconnect(ids, kinds) = try XCTUnwrap(multi.first) {
+            XCTAssertEqual(ids, [1, 2, 3], "多选范围内所有气球")
+            XCTAssertEqual(kinds, .all, "橡皮筋与「永远在一起」两类都覆盖")
+        } else {
+            XCTFail("应当发出disconnect命令，实际为\(multi)")
+        }
+
+        // 未多选：只解除右键点中的那一只
+        let single = try fire(controller(snapshot(selected: 1, connected: true)), target: 1)
+        if case let .disconnect(ids, _) = try XCTUnwrap(single.first) {
+            XCTAssertEqual(ids, [1])
+        } else {
+            XCTFail("应当发出disconnect命令，实际为\(single)")
+        }
     }
 
     /// 二级菜单：气体五项、颜色为配置里的全部加自定颜色、新增气球为数量加颜色加形状。

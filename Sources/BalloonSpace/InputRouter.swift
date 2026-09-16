@@ -72,6 +72,29 @@ final class InputRouter {
         captureEverything || gesture != nil || menuOpen || balloon(at: screenPoint) != nil
     }
 
+    /// 点到选中范围之外就解除选择（需求方2026-09-16「左键点到被选气球之外即解除选择」，决策148）。
+    /// 返回要**先于**本次手势发出的命令。点在已选中的球上时什么都不做，否则多选拖动会在按下瞬间掉选。
+    /// 右键不走这里：菜单要对当前选中集合生效（「你们永远在一起吧」「解除全部连接」），清了就废了。
+    private func clearSelectionIfOutside(_ id: BalloonID?) -> [WorldCommand] {
+        guard let snap = snapshot() else { return [] }
+        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
+        if selected.isEmpty { return [] }
+        if let id, selected.contains(id) { return [] }
+        return [.selectionChanged(ids: [])]
+    }
+
+    /// 点在气球之外的桌面上（由`AppDelegate`的全局监视器转来）。
+    ///
+    /// 不能走`mouseDown`：光标不在气球上时覆盖窗口是穿透的（`shouldCapture`为false），
+    /// 事件根本到不了`InteractiveView`。全局监视器是被动旁观、不吞事件，系统原生动作照旧。
+    /// 它需要辅助功能授权，没授权时静默失效——退路是「点到另一只未选中的气球」与「空框选」，两条都不依赖授权。
+    func backgroundClick(at screenPoint: NSPoint) {
+        guard !captureEverything, gesture == nil, !menuOpen else { return }
+        guard balloon(at: screenPoint) == nil else { return }
+        let commands = clearSelectionIfOutside(nil)
+        if !commands.isEmpty { send(commands) }
+    }
+
     // MARK: - 事件
 
     func mouseDown(at screenPoint: NSPoint, modifiers: NSEvent.ModifierFlags, rightButton: Bool) {
@@ -93,8 +116,9 @@ final class InputRouter {
                               startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                               mode: mode, boosted: boosted)
             // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
-            send([.grabBegin(id: id, worldPoint: world),
-                  .surfaceForceBegin(id: id, worldPoint: world, mode: mode, boosted: boosted)])
+            send(clearSelectionIfOutside(id)
+                 + [.grabBegin(id: id, worldPoint: world),
+                    .surfaceForceBegin(id: id, worldPoint: world, mode: mode, boosted: boosted)])
             return
         }
         if rightButton {
@@ -113,7 +137,8 @@ final class InputRouter {
         gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                           puffDeflate: deflate)
-        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: world)]
+        var commands: [WorldCommand] = clearSelectionIfOutside(id)
+        commands.append(.grabBegin(id: id, worldPoint: world))
         if let deflate {
             commands.append(.inflateHoldBegin(id: id, deflate: deflate, cursor: world))
         }

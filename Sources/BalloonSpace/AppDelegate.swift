@@ -203,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let router = InputRouter()
     private let contextMenu = ContextMenuController()
     private var mouseMonitor: Any?
+    private var backgroundClickMonitor: Any?
     private var flagsMonitor: Any?
     private var localFlagsMonitor: Any?
     /// 「连接」拾取模式：等用户点下一个目标（另一只气球或一个窗口）。
@@ -332,6 +333,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged]) { [weak self] _ in
             guard let self else { return }
             self.layers.updateClickThrough(at: NSEvent.mouseLocation)
+        }
+        // 点到气球之外解除选择（决策148）。必须走全局监视器：光标不在气球上时覆盖窗口是穿透的，
+        // 本地事件根本到不了。监视器只旁观、不吞事件，所以系统原生动作不受影响（需求4.1.1的底线）。
+        // 全局监视器给的`locationInWindow`没有本应用的窗口可依，直接取屏幕坐标
+        backgroundClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
+            self?.router.backgroundClick(at: NSEvent.mouseLocation)
         }
         // 修饰键中途变化（需求方2026-09-15）：全局监视器需要辅助功能授权，没授权时退化为「按下时定方向」
         flagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged]) { [weak self] event in
@@ -623,24 +630,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let ids = hotkeyTargets(selectedOnly: true)
             if ids.count > 1 { enqueue([.bindForever(ids: ids)]) }
         case .disconnectAll, .disconnectAllBalloonToBalloon, .disconnectAllBalloonToWindow:
-            // 世界的`disconnect`按气球解除其全部连接；三个动作的差别由这里筛选连接种类
-            lock.lock()
-            let snap = latestSnapshot
-            lock.unlock()
-            guard let snap else { return }
-            let wanted = snap.connections.filter { c in
-                switch action {
-                case .disconnectAllBalloonToBalloon: return c.kind == .rubberBandBalloon
-                case .disconnectAllBalloonToWindow: return c.kind == .rubberBandWindow
-                default: return true
-                }
+            // 三个动作的对象都是全部气球，差别只在连接种类（IF-4的`kinds`）。
+            // 原来靠「挑出有该类连接的气球、再逐球全解」来近似，会误伤同一只球的另一类连接。
+            let kinds: ConnectionKinds
+            switch action {
+            case .disconnectAllBalloonToBalloon: kinds = .rubberBandBalloon
+            case .disconnectAllBalloonToWindow: kinds = .rubberBandWindow
+            default: kinds = .all
             }
-            var ids = Set(wanted.map { $0.balloonA })
-            if action != .disconnectAllBalloonToWindow {
-                for c in wanted { if let b = c.balloonB { ids.insert(b) } }
-            }
-            if action == .disconnectAll { for n in snap.sharedNozzleNodes { ids.formUnion(n.members) } }
-            enqueue(ids.sorted().map { .disconnect(id: $0) })
+            enqueue([.disconnect(ids: hotkeyTargets(selectedOnly: false), kinds: kinds)])
         case .openRandomNozzle:
             if let id = randomBalloonID() { enqueue([.openNozzle(id: id)]) }
         case .openSelectedNozzle:

@@ -322,10 +322,8 @@ public final class PhysicsWorld {
             connectToWindow(id, windowID: windowID, localPoint: localPoint)
         case let .bindForever(ids):
             bindForever(ids)
-        case let .disconnect(id):
-            rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
-            for node in sharedNodes { node.remove(id) }
-            sharedNodes.removeAll { $0.members.count < 2 }
+        case let .disconnect(ids, kinds):
+            disconnect(ids: ids, kinds: kinds)
         case let .setColor(id, color):
             instance(id)?.color = color
         case let .applySettings(newSettings):
@@ -378,9 +376,28 @@ public final class PhysicsWorld {
         }
         if drag?.id == id { drag = nil }
         pins.removeValue(forKey: id)
-        rubberBands.removeAll { $0.balloonA == id || $0.endpoint == .balloon(id) }
-        for node in sharedNodes { node.remove(id) }
-        sharedNodes.removeAll { $0.members.count < 2 }
+        disconnect(ids: [id], kinds: .all)
+    }
+
+    /// 解除一批气球的连接（IF-4）。按`kinds`筛选种类：橡皮筋两端任一在集合里就断（气球与气球），
+    /// 窗口橡皮筋只看气球端，共享气嘴把成员逐个摘掉、成员不足两只的节点整个撤销。
+    private func disconnect(ids: [BalloonID], kinds: ConnectionKinds) {
+        let set = Set(ids)
+        if set.isEmpty || kinds.isEmpty { return }
+        rubberBands.removeAll { band in
+            switch band.endpoint {
+            case let .balloon(other):
+                guard kinds.contains(.rubberBandBalloon) else { return false }
+                return set.contains(band.balloonA) || set.contains(other)
+            case .window:
+                guard kinds.contains(.rubberBandWindow) else { return false }
+                return set.contains(band.balloonA)
+            }
+        }
+        if kinds.contains(.sharedNozzle) {
+            for node in sharedNodes { for id in set { node.remove(id) } }
+            sharedNodes.removeAll { $0.members.count < 2 }
+        }
     }
 
     /// 退避后的限速时长，s。
@@ -475,35 +492,44 @@ public final class PhysicsWorld {
         NSLog("BalloonSpace: 气球%d进入不可恢复状态，已复位并退避到后方", b.id)
     }
 
-    /// 退避期间的速度上限。
-    /// 让因遮盖而退避的气球沿最短方向滑出致盖窗口，直到遮盖比例降到返回阈值以下。
+    /// 让因遮盖而退避的气球滑出致盖窗口，直到遮盖比例降到返回阈值以下。
     /// 速度取退避限速的一半，观感是「被窗口挤到一边」而不是瞬移；被拖动中的气球不干预。
+    ///
+    /// 注意它改的是**位置**不是速度：`translate`不动`previousPositions`，而`beginSubstep`开头就
+    /// `previousPositions = positions`，所以这段位移永远不进速度回算。对一只抛出去的球，它表现为
+    /// 「速度读数照常衰减、位置却走不动甚至往回退」——需求方说的「惯性运动不合理、出现路径修正」
+    /// 就是这么来的（决策147）。因此下面两道闸都必须有：够不着的方向不推，它自己走得动就不代劳。
     private func driftOutOfCover(_ b: BalloonInstance, windowID: Int?, dt: Double) {
         guard dt > 0, grab?.balloonID != b.id, drag?.id != b.id else { return }
         guard let wid = windowID, let w = lastObstacles.windows.first(where: { $0.id == wid }) else { return }
         let box = b.body.boundingBox
         let c = Vector2(x: box.minX + box.width * 0.5, y: box.minY + box.height * 0.5)
-        // 四个方向的脱离距离，取最短；目标是让包围盒整体离开窗口矩形
+        // 四个方向的脱离距离，取**目标仍在可用区域内**的那些里最短的；目标是让包围盒整体离开窗口矩形。
+        // 原来是先取最短、再对「目标出界」整个反向（决策147修正）：窗口铺满整屏时四个方向的目标全都出界，
+        // 反向之后既到不了任何出口、又保留着另一条轴算出来的距离，等于每帧把球往回按。
+        // 实测窗口盖住屏幕96%时，抛出的球前进103 mm就停死在1.60 m不动、y在706到729 mm之间来回抖。
+        // 一个可达方向都没有说明它是真被困住了，这时什么都不做，让它按自己的惯性飞。
         let left = c.x - (w.frame.minX - box.width * 0.5)
         let right = (w.frame.maxX + box.width * 0.5) - c.x
         let down = c.y - (w.frame.minY - box.height * 0.5)
         let up = (w.frame.maxY + box.height * 0.5) - c.y
+        let bounds = lastObstacles.allowedBounds
         var dir = Vector2.zero
         var best = Double.infinity
         for (d, v) in [(left, Vector2(x: -1, y: 0)), (right, Vector2(x: 1, y: 0)),
                        (down, Vector2(x: 0, y: -1)), (up, Vector2(x: 0, y: 1))] where d > 0 && d < best {
+            if let bounds {
+                let target = c + v * d
+                if target.x < bounds.minX || target.x > bounds.maxX
+                    || target.y < bounds.minY || target.y > bounds.maxY { continue }
+            }
             best = d
             dir = v
         }
         guard best.isFinite, best > 0 else { return }
-        // 别滑出可用区域：出了显示器范围就换成反方向
-        if let bounds = lastObstacles.allowedBounds {
-            let target = c + dir * best
-            if target.x < bounds.minX || target.x > bounds.maxX || target.y < bounds.minY || target.y > bounds.maxY {
-                dir = dir * -1
-            }
-        }
         let speed = Swift.max(settings.retreatMaxSpeed, 1e-3) * 0.5
+        // 它自己已经在往这个方向走、而且不比drift慢，就不用代劳（决策147）
+        if b.body.rigidVelocity().vc.dot(dir) >= speed { return }
         b.body.translate(by: dir * (speed * dt))
     }
 
@@ -518,12 +544,13 @@ public final class PhysicsWorld {
     }
 
     private func limitRetreatSpeed(_ b: BalloonInstance) {
-        let vMax = Swift.max(settings.retreatMaxSpeed, 1e-3)
-        for i in 0..<b.body.vertexCount {
-            let v = b.body.velocities[i]
-            let speed = v.length
-            if speed > vMax { b.body.setVertex(i, velocity: v * (vMax / speed)) }
-        }
+        // 只夹**形变**速度（决策147）：原来夹的是每个顶点的总速度，于是一只抛出去的球只要触发退避，
+        // 刚体速度就被拉到0.9 m/s；而且逐顶点按各自速度缩放不同比例，刚体分量被重新加权、方向也会漂。
+        // 这正是决策120在`endSubstep`里修掉的那个形态，退避这条路径上漏了一份。
+        // 限速本来要防的是「窗口突然压上来把气球弹出去」（实测顶点30.85 m/s），那是形变速度，夹形变就够；
+        // 刚体分量按全局兜底上限`maxVertexSpeed`收着，防整体飞出去。
+        b.body.clampSpeeds(deformationMax: Swift.max(settings.retreatMaxSpeed, 1e-3),
+                           rigidMax: PhysicsWorld.maxVertexSpeed)
     }
 
     /// 贴住后所在层级（Q36）：按退避概率设置抽签；两者都未启用时留在普通层。

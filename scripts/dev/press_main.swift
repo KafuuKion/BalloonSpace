@@ -1528,6 +1528,20 @@ func throwDiagnostics(shapeName: String, puffs: Int) {
                                           layer: .normal, cornerRadius: 0.0012))
         }
     }
+    // --pathwindow：把一个窗口正好放在抛掷路径上。球从(4,10)向+x飞，上面那三个窗口全在路径之外，
+    // 包围盒不重叠，`windowCoverage`返回nil，退避与drift一条也不触发，因此之前测出来与无窗口逐位相同。
+    if CommandLine.arguments.contains("--pathwindow") {
+        windows.append(WindowObstacle(id: 200, frame: BoardRect(x: 5.6, y: 9.4, width: 2.2, height: 2.0),
+                                      previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012))
+    }
+    // --coverwindow：一条盖住整条抛掷路径的窗口。球在静置阶段就被盖住而退避（层级离开normal），
+    // 用户随后抓起它抛出——`grabBegin`把层级提到.front但**保留退避状态**，于是松手后
+    // `endFrame`每帧都走退避分支：`driftOutOfCover`平移位置、`limitRetreatSpeed`夹速度。
+    // 退避层不与普通层窗口碰撞，所以不会弹开，能干净地量出「路径修正」。
+    if CommandLine.arguments.contains("--coverwindow") {
+        windows.append(WindowObstacle(id: 201, frame: BoardRect(x: 3.2, y: 9.2, width: 4.4, height: 1.8),
+                                      previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012))
+    }
     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
     var spawn: [WorldCommand] = []
     if shapeName != "round" {
@@ -1558,8 +1572,9 @@ func throwDiagnostics(shapeName: String, puffs: Int) {
     }
     snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
     print("形状\(shapeName) 充气\(puffs)次（气量\(Int(snap.balloons[0].fillRatio * 100))%）")
-    print("t_s\t质心速度_m每s\t方向_deg\t本段速度变化%\t本段方向变化_deg")
+    print("t_s\t质心速度_m每s\t方向_deg\t本段速度变化%\t本段方向变化_deg\t质心x_m\t质心y_m\t层级")
     var prevSpeed = Double.nan, prevAngle = Double.nan
+    var maxTurn = 0.0, maxDrop = 0.0
     for k in 1...16 {
         for _ in 0..<15 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         var vsum = Vector2.zero, msum = 0.0
@@ -1572,8 +1587,79 @@ func throwDiagnostics(shapeName: String, puffs: Int) {
         while dA > 180 { dA -= 360 }
         while dA < -180 { dA += 360 }
         prevSpeed = speed; prevAngle = ang
-        print(String(format: "%.2f\t%.4f\t%.1f\t%+.1f\t%+.1f", Double(k) * 0.25, speed, ang, dS, dA))
+        if k > 1 { maxTurn = Swift.max(maxTurn, abs(dA)); maxDrop = Swift.max(maxDrop, -dS) }
+        let c = b.centroid
+        print(String(format: "%.2f\t%.4f\t%.1f\t%+.1f\t%+.1f\t%.3f\t%.3f\t%@",
+                     Double(k) * 0.25, speed, ang, dS, dA, c.x, c.y, "\(snap.balloons[0].layer)"))
     }
+    print(String(format: "汇总：最大单段方向变化%.1f deg，最大单段掉速%.1f%%", maxTurn, maxDrop))
+}
+
+/// 有窗口时的抛掷路径（需求方2026-09-16「有窗口时抛掷路径异常」，队列第2项）。
+///
+/// 复现条件要对：退避靠「拥挤」触发（`windowLayerCrowding() > 1`），需要窗口把屏幕盖到
+/// 只剩不足「最大一只气球标准面积的两倍」；遮盖那条还要求同时压到`squeezeThreshold`，
+/// 自由飞行的球压不到，所以在大画布上放几个小窗口是测不出来的。
+/// 这里用真实屏幕尺寸加一个近乎铺满的窗口：球先因拥挤退避，再被抓起抛出，
+/// 松手后`endFrame`每帧走退避分支（`driftOutOfCover`平移位置、`limitRetreatSpeed`夹速度）。
+func throwCrowdDiagnostics(shapeName: String) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 5))
+    // 盖住屏幕96%：3.489 m²的画布留不到0.146 m²（round标准面积0.073的两倍），拥挤判据成立
+    let window = WindowObstacle(id: 300, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.45),
+                                previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display],
+                                     windows: CommandLine.arguments.contains("--nowindow") ? [] : [window])
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" { spawn.append(contentsOf: loadAllAssets().map { .registerMesh($0) }) }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    var cmds: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toStandard, cursor: nil)]
+    for _ in 0..<240 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds); cmds = [] }
+    world.translate(id: id, by: Vector2(x: 0.45, y: 0.75) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<120 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    print("形状\(shapeName) 气量\(Int(snap.balloons[0].fillRatio * 100))% 抛掷前层级\(snap.balloons[0].layer) 退避成因\(world.debugRetreatReason(of: id))")
+    let b = world.body(of: id)!
+    // 抓住质心，以1.2 m/s向+x甩0.5 s后松手
+    var point = b.centroid
+    var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
+    for _ in 0..<30 {
+        point = point + Vector2(x: 0.02, y: 0)
+        commands.append(.grabMove(worldPoint: point))
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        commands = []
+    }
+    snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.grabEnd])
+    print("t_s\t质心速度_m每s\t方向_deg\t本段速度变化%\t本段方向变化_deg\t质心x_m\t质心y_m\t层级")
+    var prevSpeed = Double.nan, prevAngle = Double.nan
+    var maxTurn = 0.0, maxDrop = 0.0, releaseSpeed = 0.0
+    for k in 1...12 {
+        for _ in 0..<15 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        var vsum = Vector2.zero, msum = 0.0
+        for i in 0..<b.vertexCount { vsum += b.velocities[i] * b.masses[i]; msum += b.masses[i] }
+        let vc = msum > 0 ? vsum * (1.0 / msum) : .zero
+        let speed = vc.length
+        if k == 1 { releaseSpeed = speed }
+        let ang = atan2(vc.y, vc.x) * 180.0 / Double.pi
+        let dS = prevSpeed.isNaN || prevSpeed <= 0 ? 0 : (speed - prevSpeed) / prevSpeed * 100
+        var dA = prevAngle.isNaN ? 0 : ang - prevAngle
+        while dA > 180 { dA -= 360 }
+        while dA < -180 { dA += 360 }
+        prevSpeed = speed; prevAngle = ang
+        if k > 1 { maxTurn = Swift.max(maxTurn, abs(dA)); maxDrop = Swift.max(maxDrop, -dS) }
+        let c = b.centroid
+        print(String(format: "%.2f\t%.4f\t%.1f\t%+.1f\t%+.1f\t%.3f\t%.3f\t%@",
+                     Double(k) * 0.25, speed, ang, dS, dA, c.x, c.y, "\(snap.balloons[0].layer)"))
+    }
+    print(String(format: "汇总：松手0.25 s速度%.4f m/s，最大单段方向变化%.1f deg，最大单段掉速%.1f%%",
+                 releaseSpeed, maxTurn, maxDrop))
 }
 
 /// 窗口缓慢挤压（需求方2026-09-16：窗口推着气球跑而不让它变形，空间不足时整体抖动）。
@@ -1881,6 +1967,12 @@ func runPressHarness() {
     }
     if CommandLine.arguments.contains("--sharedknot") {
         sharedKnotDiagnostics()
+        return
+    }
+    if CommandLine.arguments.contains("--throwcrowd") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--throwcrowd").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "round"
+        throwCrowdDiagnostics(shapeName: name)
         return
     }
     if CommandLine.arguments.contains("--throwtest") {

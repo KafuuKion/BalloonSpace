@@ -112,7 +112,8 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case connect(idA: BalloonID, idB: BalloonID)
     case connectToWindow(id: BalloonID, windowID: Int, localPoint: Vector2)
     case bindForever(ids: [BalloonID])
-    case disconnect(id: BalloonID)
+    /// 解除连接（IF-4）：一次给一批气球，`kinds`筛选要解除的连接种类。
+    case disconnect(ids: [BalloonID], kinds: ConnectionKinds)
     case setColor(id: BalloonID, color: BalloonColor)
     /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
     case applySettings(PhysicsSettings)
@@ -121,6 +122,23 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case pause
     case resume
     case selectionChanged(ids: [BalloonID])
+}
+
+/// 解除连接时要覆盖的连接种类（IF-4）。
+///
+/// 原来的`disconnect(id:)`按气球一刀切，三个「解除所有…」热键只能靠在应用层挑气球来近似，
+/// 结果「解除所有气球与气球的连接」会把同一只球的窗口橡皮筋与「永远在一起」一并抹掉。
+public struct ConnectionKinds: OptionSet, Equatable, Hashable, Codable, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    /// 气球与气球之间的橡皮筋。
+    public static let rubberBandBalloon = ConnectionKinds(rawValue: 1 << 0)
+    /// 气球与窗口之间的橡皮筋。
+    public static let rubberBandWindow = ConnectionKinds(rawValue: 1 << 1)
+    /// 「永远在一起」的共享气嘴。
+    public static let sharedNozzle = ConnectionKinds(rawValue: 1 << 2)
+    /// 全部三类。
+    public static let all: ConnectionKinds = [.rubberBandBalloon, .rubberBandWindow, .sharedNozzle]
 }
 
 public extension BalloonColor {

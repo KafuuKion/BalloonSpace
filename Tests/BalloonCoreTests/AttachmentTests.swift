@@ -110,7 +110,64 @@ final class AttachmentTests: XCTestCase {
         let node = SharedNozzleNode(members: ids)
         let expected = a.masses[a.nozzle!.knotA] + a.masses[a.nozzle!.knotB] + b.masses[b.nozzle!.knotA] + b.masses[b.nozzle!.knotB]
         XCTAssertEqual(node.mass(balloons: [ids[0]: a, ids[1]: b]), expected, accuracy: 1e-12)
-        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(id: ids[0])])
+        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .all)])
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
+    }
+
+    /// IF-4：按种类解除。原来`disconnect(id:)`逐球一刀切，
+    /// 「解除所有气球与气球的连接」会连同一只球的窗口橡皮筋与「永远在一起」一起抹掉。
+    func testDisconnectOnlyRemovesRequestedKinds() throws {
+        let (world, _) = makeWorld()
+        let window = WindowObstacle(id: 5, frame: BoardRect(x: 2.0, y: 0.05, width: 0.3, height: 0.3), cornerRadius: 0.01)
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+                                         displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))],
+                                         windows: [window])
+        var snap = run(world, obstacles, seconds: 0.5, commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+        let ids = snap.balloons.map { $0.id }
+        XCTAssertEqual(ids.count, 2)
+        snap = run(world, obstacles, seconds: 0.1, commands: [
+            .connect(idA: ids[0], idB: ids[1]),
+            .connectToWindow(id: ids[0], windowID: 5, localPoint: Vector2(x: 0.15, y: 0.15)),
+            .bindForever(ids: ids),
+        ])
+        XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandBalloon }.count, 1)
+        XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandWindow }.count, 1)
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
+
+        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandBalloon)])
+        XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandBalloon }.count, 0)
+        XCTAssertEqual(snap.connections.filter { $0.kind == .rubberBandWindow }.count, 1, "窗口橡皮筋不该被误伤")
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 1, "「永远在一起」不该被误伤")
+
+        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .rubberBandWindow)])
+        XCTAssertEqual(snap.connections.count, 0)
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
+
+        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0]], kinds: .sharedNozzle)])
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
+    }
+
+    /// 需求方2026-09-16「解除全部连接」：多选执行时要覆盖选区内所有气球的所有连接，
+    /// 而且橡皮筋的**两端**都算（只看`balloonA`会漏掉作为对端的那一只）。
+    func testDisconnectCoversEverySelectedBalloonAndBothBandEnds() throws {
+        let (world, obstacles) = makeWorld()
+        var snap = run(world, obstacles, seconds: 1.0, commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
+        let ids = snap.balloons.map { $0.id }.sorted()
+        XCTAssertEqual(ids.count, 4)
+        snap = run(world, obstacles, seconds: 0.1, commands: [
+            .connect(idA: ids[0], idB: ids[1]),
+            .connect(idA: ids[2], idB: ids[3]),
+            .bindForever(ids: [ids[0], ids[2]]),
+        ])
+        XCTAssertEqual(snap.connections.count, 2)
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
+
+        // 只点名两根橡皮筋的**对端**：两根都该断，共享气嘴不受影响
+        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[1], ids[3]], kinds: .all)])
+        XCTAssertEqual(snap.connections.count, 0)
+        XCTAssertEqual(snap.sharedNozzleNodes.count, 1)
+
+        snap = run(world, obstacles, seconds: 0.1, commands: [.disconnect(ids: [ids[0], ids[2]], kinds: .all)])
         XCTAssertEqual(snap.sharedNozzleNodes.count, 0)
     }
 

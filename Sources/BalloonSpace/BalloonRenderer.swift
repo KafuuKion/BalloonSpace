@@ -260,6 +260,71 @@ final class BalloonRenderer {
         return candidates.prefix(Swift.min(maxLightsPerBalloon, 8)).map { $0.value }
     }
 
+    /// 选中描边（决策148）：内层白色的最终不透明度、外层（气球本色）的最终不透明度。
+    /// 描边用全1材质，所以这两个数就是着色器算出来的alpha，不需要再除材质倍率。
+    static var selectionInnerAlpha = 0.80
+    static var selectionOuterAlpha = 0.80
+    /// 单层带宽相对等效半径的比例。原来是单层0.028、骑在轮廓线上、总宽0.056R；
+    /// 现在两层各0.018、总宽0.036R，比原来细（需求方2026-09-16「比现在再细一点」）。
+    static var selectionBandFraction = 0.018
+
+    /// 单层带宽（米）。下限**逐层各自生效**，免得小气球上两层一起塌到下限、看不出层次。
+    static func selectionBandWidth(_ b: BalloonSnapshot, minimum: Double) -> Double {
+        Swift.max(Double(BalloonRenderer.equivalentRadius(b)) * BalloonRenderer.selectionBandFraction, minimum)
+    }
+
+    /// 沿气球的每个闭合环铺一条宽`width`的连续带。`side`为+1铺向材料侧（球内）、-1铺向球外。
+    ///
+    /// 方向不需要判绕向：资产约定外环逆时针、孔环顺时针（`MeshTypes`），而`(-dy, dx)`对两者
+    /// 一律是材料侧法向（`Partitioner.materialNormal`），所以+1永远朝球内、-1永远朝球外。
+    ///
+    /// 拐角用相邻两条边法向的角平分（miter），而不是逐段独立的四边形：独立四边形在凸角留楔形缺口、
+    /// 在凹角重叠，原来不透明度0.9856时看不出来，降到0.80之后凹角的双重混合会变成肉眼可见的亮块。
+    /// miter长度设上限，锐角处退化成斜接，免得尖角甩出一根长刺。
+    static func selectionBand(_ b: BalloonSnapshot, width: Double, side: Double) -> [BalloonMeshBuffers.Vertex] {
+        var out: [BalloonMeshBuffers.Vertex] = []
+        var start = 0
+        for count in b.loopSizes {
+            defer { start += count }
+            guard count >= 3, start + count <= b.vertices.count else { continue }
+            let pts = (0..<count).map { k -> Vector2 in
+                let v = b.vertices[start + k]
+                return Vector2(x: Double(v.x), y: Double(v.y))
+            }
+            // 每条边的材料侧单位法向
+            var edgeNormal = [Vector2](repeating: .zero, count: count)
+            for k in 0..<count {
+                let d = pts[(k + 1) % count] - pts[k]
+                let len = d.length
+                edgeNormal[k] = len < 1e-12 ? .zero : Vector2(x: -d.y / len, y: d.x / len)
+            }
+            // 每个顶点的偏移：前后两条边法向的角平分，长度按1/cos(半角)伸长，上限3倍带宽
+            var offset = [Vector2](repeating: .zero, count: count)
+            for k in 0..<count {
+                let nPrev = edgeNormal[(k + count - 1) % count]
+                let nNext = edgeNormal[k]
+                var m = nPrev + nNext
+                let mLen = m.length
+                if mLen < 1e-9 { m = nNext } else { m = m * (1.0 / mLen) }
+                let cosHalf = m.dot(nNext)
+                let scale = cosHalf > 1e-3 ? Swift.min(1.0 / cosHalf, 3.0) : 3.0
+                offset[k] = m * (width * scale * side)
+            }
+            out.reserveCapacity(out.count + count * 6)
+            for k in 0..<count {
+                let j = (k + 1) % count
+                let a0 = pts[k], a1 = pts[k] + offset[k]
+                let b0 = pts[j], b1 = pts[j] + offset[j]
+                for c in [a0, a1, b0, b0, a1, b1] {
+                    out.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(c.x), Float(c.y)),
+                                                         uv: SIMD2(0, 0), lambda: 1,
+                                                         boundaryDistance: 1, regionShape: 0))
+                }
+            }
+        }
+        return out
+    }
+
     /// 等效半径：顶点到质心的平均距离，够用且是O(n)。
     static func equivalentRadius(_ b: BalloonSnapshot) -> Float {
         guard !b.vertices.isEmpty else { return 0.1 }
@@ -389,45 +454,48 @@ final class BalloonRenderer {
         // 选中描边（决策135）：沿轮廓画一圈线段，而不是在着色器里按boundaryDistance加亮——
         // 那个量在网格上本身是分面的，幂次一放大就是明显的锯齿（离屏出图实测）。
         // 线宽按气球自身尺寸给（连接线那条1.5 pt在气球尺度上不足一像素，画出来看不见）
-        var selectionStrokes: [(a: Vector2, b: Vector2, half: Double)] = []
+        // 两层（决策148）：内层白色沿轮廓向**球内**铺，外层取该球当前颜色向**球外**铺。
+        // 一次上传、按偏移分批：内层全是同一个白色画一次，外层逐球一次（要各自的颜色）。
+        var strokeVertices: [BalloonMeshBuffers.Vertex] = []
+        var outerRanges: [(color: SIMD4<Float>, start: Int, count: Int)] = []
+        let innerStart = 0
         for b in balloons where b.isSelected {
-            let half = Swift.max(Double(BalloonRenderer.equivalentRadius(b)) * 0.028, connectionHalfWidth)
-            var start = 0
-            for count in b.loopSizes where count >= 2 {
-                for k in 0..<count {
-                    let p = b.vertices[start + k]
-                    let q = b.vertices[start + (k + 1) % count]
-                    selectionStrokes.append((Vector2(x: Double(p.x), y: Double(p.y)),
-                                             Vector2(x: Double(q.x), y: Double(q.y)), half))
-                }
-                start += count
+            let w = BalloonRenderer.selectionBandWidth(b, minimum: connectionHalfWidth)
+            strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: 1))
+        }
+        let innerCount = strokeVertices.count
+        for b in balloons where b.isSelected {
+            let w = BalloonRenderer.selectionBandWidth(b, minimum: connectionHalfWidth)
+            let start = strokeVertices.count
+            strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: -1))
+            let n = strokeVertices.count - start
+            if n > 0 {
+                outerRanges.append((SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
+                                          Float(BalloonRenderer.selectionOuterAlpha)), start, n))
             }
         }
-        if !selectionStrokes.isEmpty {
-            var strokeVertices: [BalloonMeshBuffers.Vertex] = []
-            strokeVertices.reserveCapacity(selectionStrokes.count * 6)
-            for (a, b, half) in selectionStrokes {
-                let d = b - a
-                let len = d.length
-                if len < 1e-9 { continue }
-                let n = Vector2(x: -d.y / len, y: d.x / len) * half
-                let corners = [a + n, a - n, b + n, b - n]
-                let quad = [0, 1, 2, 2, 1, 3].map { k -> BalloonMeshBuffers.Vertex in
-                    BalloonMeshBuffers.Vertex(position: SIMD2(Float(corners[k].x), Float(corners[k].y)),
-                                              uv: SIMD2(0, 0), lambda: 1, boundaryDistance: 1, regionShape: 0)
-                }
-                strokeVertices.append(contentsOf: quad)
-            }
-            let bytes = strokeVertices.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
-            if !strokeVertices.isEmpty,
-               let vb = device.makeBuffer(bytes: strokeVertices, length: bytes, options: .storageModeShared) {
-                uniforms.color = SIMD4(1.0, 1.0, 1.0, 1.0)
-                uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
+        if !strokeVertices.isEmpty {
+            let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
+            let bytes = strokeVertices.count * stride
+            if let vb = device.makeBuffer(bytes: strokeVertices, length: bytes, options: .storageModeShared) {
+                // 描边不走`materialParameters`：那条会把不透明度乘上材质的边缘与中心倍率（matte是1.12×0.88＝0.9856），
+                // 想要「白色80%」就得填0.8117这种魔数。全1的材质让着色器算出来的alpha恰好等于color.a。
+                uniforms.material = SIMD4(1, 1, 1, 1)
                 uniforms.extra = SIMD4(0, 0, 0, 0)
                 uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
-                encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: strokeVertices.count)
+                if innerCount > 0 {
+                    uniforms.color = SIMD4(1, 1, 1, Float(BalloonRenderer.selectionInnerAlpha))
+                    encoder.setVertexBufferOffset(innerStart * stride, index: 0)
+                    encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: innerCount)
+                }
+                for r in outerRanges {
+                    uniforms.color = r.color
+                    encoder.setVertexBufferOffset(r.start * stride, index: 0)
+                    encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
+                }
                 drew = true
             }
         }

@@ -8,7 +8,8 @@ import BalloonCore
 final class InputRouterTests: XCTestCase {
     private func makeRouter(sent: @escaping ([WorldCommand]) -> Void,
                             menuOpened: @escaping (BalloonID?) -> Void,
-                            marquee: @escaping (BoardRect?) -> Void) -> InputRouter {
+                            marquee: @escaping (BoardRect?) -> Void,
+                            selected: Set<BalloonID> = []) -> InputRouter {
         let router = InputRouter()
         router.send = sent
         router.onMarquee = marquee
@@ -18,17 +19,20 @@ final class InputRouterTests: XCTestCase {
         }
         // 1 pt = 1 mm，方便按点数推算世界坐标
         router.toWorld = { Vector2(x: Double($0.x) / 1000.0, y: Double($0.y) / 1000.0) }
-        // 一只覆盖(0,0)到(1,1)的方形气球，保证命中测试落在它身上
-        let q: [SIMD2<Float>] = [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 1), SIMD2(0, 1)]
-        let balloon = BalloonSnapshot(
-            id: 7, shape: .round, color: .ice, layer: .normal,
-            vertices: q, loopSizes: [4], lambdaPerVertex: [1, 1, 1, 1], regionShape: [0],
-            nozzle: NozzleSnapshot(base: SIMD2(0.5, 0), axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
-            contactNormals: [], isSelected: false, isGrabbed: false, isPinned: false,
-            isAutoInflating: false, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
-            dominantSpecies: .air, centroid: SIMD2(0.5, 0.5))
-        let snap = WorldSnapshot(tick: 0, simTime: 0, balloons: [balloon], connections: [],
-                                 sharedNozzleNodes: [], isPaused: false, effectiveTimeScale: 1, stepDuration: 0)
+        // 两只方形气球：7号覆盖(0,0)到(1,1)，8号覆盖(2,0)到(3,1)（远到不影响既有用例的命中测试）
+        func square(id: BalloonID, x: Float) -> BalloonSnapshot {
+            let q: [SIMD2<Float>] = [SIMD2(x, 0), SIMD2(x + 1, 0), SIMD2(x + 1, 1), SIMD2(x, 1)]
+            return BalloonSnapshot(
+                id: id, shape: .round, color: .ice, layer: .normal,
+                vertices: q, loopSizes: [4], lambdaPerVertex: [1, 1, 1, 1], regionShape: [0],
+                nozzle: NozzleSnapshot(base: SIMD2(x + 0.5, 0), axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
+                contactNormals: [], isSelected: selected.contains(id), isGrabbed: false, isPinned: false,
+                isAutoInflating: false, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
+                dominantSpecies: .air, centroid: SIMD2(x + 0.5, 0.5))
+        }
+        let snap = WorldSnapshot(tick: 0, simTime: 0, balloons: [square(id: 7, x: 0), square(id: 8, x: 2)],
+                                 connections: [], sharedNozzleNodes: [], isPaused: false,
+                                 effectiveTimeScale: 1, stepDuration: 0)
         router.snapshot = { snap }
         return router
     }
@@ -79,5 +83,85 @@ final class InputRouterTests: XCTestCase {
         router.mouseDragged(to: NSPoint(x: 102, y: 101), modifiers: [])
         router.mouseUp(at: NSPoint(x: 102, y: 101), modifiers: [])
         XCTAssertEqual(opened.count, 1)
+    }
+
+    // MARK: - 点到外部解除选择（决策148）
+
+    /// 只看有没有发出「清空选择」。
+    private func cleared(_ commands: [WorldCommand]) -> Int {
+        commands.filter { if case let .selectionChanged(ids) = $0 { return ids.isEmpty } else { return false } }.count
+    }
+
+    /// 桌面空白处的左键（由全局监视器转来）：有选中就清掉。
+    func testBackgroundClickClearsSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7, 8])
+        router.backgroundClick(at: NSPoint(x: 5000, y: 5000))
+        XCTAssertEqual(cleared(commands), 1)
+        XCTAssertEqual(commands.count, 1, "除了清空不该发别的")
+    }
+
+    /// 本来就没有选中：一条命令都不发，免得每次点桌面都往队列里灌。
+    func testBackgroundClickWithoutSelectionSendsNothing() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in }, marquee: { _ in })
+        router.backgroundClick(at: NSPoint(x: 5000, y: 5000))
+        XCTAssertTrue(commands.isEmpty)
+    }
+
+    /// 点在气球上时不走这条路（那是`mouseDown`的事），拾取模式与手势进行中也不清。
+    func testBackgroundClickIgnoredOnBalloonOrDuringGesture() {
+        var commands: [WorldCommand] = []
+        let onBalloon = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                   marquee: { _ in }, selected: [7])
+        onBalloon.backgroundClick(at: NSPoint(x: 100, y: 100))
+        XCTAssertTrue(commands.isEmpty, "点在气球上不该走桌面分支")
+
+        commands.removeAll()
+        let picking = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                 marquee: { _ in }, selected: [7])
+        picking.captureEverything = true
+        picking.backgroundClick(at: NSPoint(x: 5000, y: 5000))
+        XCTAssertTrue(commands.isEmpty, "「连接」拾取模式下不该清选择")
+
+        commands.removeAll()
+        let busy = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                              marquee: { _ in }, selected: [7])
+        busy.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: true)
+        commands.removeAll()
+        busy.backgroundClick(at: NSPoint(x: 5000, y: 5000))
+        XCTAssertTrue(commands.isEmpty, "手势进行中不该清选择")
+    }
+
+    /// 左键点到**未选中**的气球：先清空旧选择，再抓住它。
+    func testLeftClickOnUnselectedBalloonClearsSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7])
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        XCTAssertEqual(cleared(commands), 1)
+        guard case .selectionChanged = commands.first else {
+            return XCTFail("清空要排在抓取之前，实际为\(commands)")
+        }
+        XCTAssertTrue(commands.contains { if case let .grabBegin(id, _) = $0 { return id == 8 } else { return false } })
+    }
+
+    /// 左键点到**已选中**的气球：选择保持（否则多选拖动会在按下瞬间掉选）。
+    func testLeftClickOnSelectedBalloonKeepsSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7, 8])
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: false)
+        XCTAssertEqual(cleared(commands), 0)
+    }
+
+    /// 右键绝不清空：菜单要对当前选中集合生效（「你们永远在一起吧」「解除全部连接」）。
+    func testRightClickNeverClearsSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7])
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: true)
+        XCTAssertEqual(cleared(commands), 0)
     }
 }

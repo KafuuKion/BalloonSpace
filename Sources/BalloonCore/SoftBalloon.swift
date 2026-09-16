@@ -979,26 +979,30 @@ public final class SoftBalloon {
         // 刚体平移与转动另按一个固定的绝对上限兜底，防整体飞出去。
         if options.contourCirculationDamping > 0 { dampContourCirculation(options.contourCirculationDamping) }
         if options.maxVertexSpeed.isFinite {
-            let vMax = Swift.max(options.maxVertexSpeed, 1e-3)
-            let (com, vc, omega) = rigidVelocity()
-            var rigidSpeed = vc.length
-            var vcClamped = vc
-            let rigidMax = Swift.max(options.maxRigidSpeed, vMax)
-            if rigidSpeed > rigidMax {
-                vcClamped = vc * (rigidMax / rigidSpeed)
-                rigidSpeed = rigidMax
-            }
-            for i in 0..<vertexCount {
-                let r = positions[i] - com
-                let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
-                var def = velocities[i] - rigid
-                let speed = def.length
-                if speed > vMax { def *= vMax / speed }
-                velocities[i] = vcClamped + Vector2(x: -omega * r.y, y: omega * r.x) + def
-            }
+            clampSpeeds(deformationMax: options.maxVertexSpeed, rigidMax: options.maxRigidSpeed)
         }
         updateRegionGeometry()
         updateVirialPressure(options: options)
+    }
+
+    /// 只夹**形变**速度，刚体平移与转动另按`rigidMax`兜底（决策120的口径）。
+    /// 逐顶点夹总速度会按各自的速度大小缩放不同比例，速度场被扭曲，观感是「突然减速并向随机方向改向」。
+    /// `endSubstep`与退避限速（决策147）都走这里。
+    func clampSpeeds(deformationMax: Double, rigidMax: Double) {
+        let vMax = Swift.max(deformationMax, 1e-3)
+        let (com, vc, omega) = rigidVelocity()
+        let rigidSpeed = vc.length
+        var vcClamped = vc
+        let cap = Swift.max(rigidMax, vMax)
+        if rigidSpeed > cap { vcClamped = vc * (cap / rigidSpeed) }
+        for i in 0..<vertexCount {
+            let r = positions[i] - com
+            let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
+            var def = velocities[i] - rigid
+            let speed = def.length
+            if speed > vMax { def *= vMax / speed }
+            velocities[i] = vcClamped + Vector2(x: -omega * r.y, y: omega * r.x) + def
+        }
     }
 
     /// 逐边迎风二次阻力，隐式更新v_n ← v_n/(1 + c|v_n|dt)。

@@ -18,6 +18,33 @@ final class RetreatCoverageTests: XCTestCase {
         ObstacleSnapshot(timestamp: 0, displays: [display], windows: windows)
     }
 
+    /// 决策147：窗口铺满整屏时，抛出去的球应当按惯性飞，而不是被`driftOutOfCover`每帧按回原地。
+    /// 断言的是**位移**不是速度：`translate`只改`positions`，速度回算看不到它，
+    /// 所以病征恰恰是「速度读数正常、位置却走不动」，只看速度会漏掉。
+    func testThrownBalloonKeepsItsPathUnderFullScreenWindow() throws {
+        let world = makeWorld { $0.gravity = 0 }
+        let empty = obstacles([])
+        var snap = world.step(realElapsed: 0, obstacles: empty,
+                              commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        let id = snap.balloons[0].id
+        // 盖住屏幕96%：可用面积小于「最大一只球标准面积的两倍」，拥挤判据成立
+        let cover = WindowObstacle(id: 901, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.45),
+                                   previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+        let obs = obstacles([cover])
+        for _ in 0..<180 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
+        XCTAssertNotEqual(snap.balloons[0].layer, .normal, "窗口铺满时应当因拥挤退避")
+
+        let body = try XCTUnwrap(world.debugBody(of: id))
+        world.translate(id: id, by: Vector2(x: 0.45, y: 0.75) - body.centroid)
+        world.setVelocity(of: id, Vector2(x: 0.8, y: 0))
+        let start = body.centroid
+        for _ in 0..<180 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obs, commands: []) }
+        let travelled = body.centroid.x - start.x
+        XCTAssertGreaterThan(travelled, 0.3, "改动前只前进0.1 m就停死并往回退（本机实测103 mm）")
+        XCTAssertLessThan(abs(body.centroid.y - start.y), 0.1, "不该被drift横向推走")
+    }
+
     /// 覆盖整个显示器的窗口：全部退避，且形态与速度都健康。
     func testFullScreenWindowMakesEveryoneRetreat() {
         let world = makeWorld()

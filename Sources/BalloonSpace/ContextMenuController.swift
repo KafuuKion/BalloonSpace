@@ -71,14 +71,17 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             guard let self else { return }
             self.send([.bindForever(ids: self.selectedIDs)])
         }
+        // 多选时覆盖选区内**所有**气球的**所有**连接（需求方2026-09-16「解除全部连接」）；
+        // 未多选时退回右键点中的那一只。目标在建菜单时定下，保证「能点」与「点了解除谁」一致
+        let targets = Set(selectedIDs.isEmpty ? (b.map { [$0.id] } ?? []) : selectedIDs).sorted()
+        let touched = Set(targets)
         let connected = snap?.connections.contains { c in
-            guard let id = b?.id else { return false }
-            return c.balloonA == id || c.balloonB == id
+            touched.contains(c.balloonA) || (c.balloonB.map { touched.contains($0) } ?? false)
         } ?? false
-        let shared = snap?.sharedNozzleNodes.contains { $0.members.contains(b?.id ?? -1) } ?? false
-        add(menu, L("解除连接"), enabled: connected || shared) { [weak self] in
-            guard let id = b?.id else { return }
-            self?.send([.disconnect(id: id)])
+        let shared = snap?.sharedNozzleNodes.contains { $0.members.contains { touched.contains($0) } } ?? false
+        add(menu, L("解除全部连接"), enabled: connected || shared) { [weak self] in
+            guard !targets.isEmpty else { return }
+            self?.send([.disconnect(ids: targets, kinds: .all)])
         }
         menu.addItem(.separator())
 
