@@ -46,6 +46,45 @@ public enum SurfaceGestureStyle: String, Codable, CaseIterable, Sendable {
     case normalPress
 }
 
+/// 球皮拉伸性质（决策159）：一只气球的几何与材料，λ_std、λ_max、未拉伸厚度都由它们推出来。
+/// 默认值＝需求方2026-09-14提供的平铺尺寸与12英寸／16英寸口径，与`BalloonCalibration`逐位一致。
+public struct LatexProperties: Equatable, Codable, Sendable {
+    /// 平铺主体宽度、长度、含气嘴全长、气嘴宽度，m。
+    public var flatBodyWidth: Double = BalloonCalibration.flatBodyWidth
+    public var flatBodyLength: Double = BalloonCalibration.flatBodyLength
+    public var flatTotalLength: Double = BalloonCalibration.flatTotalLength
+    public var flatNeckWidth: Double = BalloonCalibration.flatNeckWidth
+    /// 标准与极限状态的主体剪影宽度，m（出厂为12英寸与16英寸）。
+    public var standardBodyWidth: Double = BalloonCalibration.standardBodyWidth
+    public var maxBodyWidth: Double = BalloonCalibration.maxBodyWidth
+    /// 乳胶密度，kg/m³，与整只气球的乳胶质量，kg。
+    public var latexDensity: Double = BalloonCalibration.latexDensity
+    public var latexMass: Double = PhysicsConstants.latexMass
+    /// Mooney-Rivlin两项系数，Pa，以及有限拉伸硬化指数。
+    public var c1: Double = 0.18e6
+    public var c2: Double = 0.018e6
+    public var hardenExponent: Double = 4.0
+
+    public init() {}
+
+    /// 剪影方向的标准与极限拉伸比。
+    public var lambdaStd: Double { standardBodyWidth / max(flatBodyWidth, 1e-9) }
+    public var lambdaMax: Double { maxBodyWidth / max(flatBodyWidth, 1e-9) }
+    /// 未拉伸乳胶双层面积，m²：主体按椭圆、气嘴按矩形（与`BalloonCalibration`同一口径）。
+    public var unstretchedAreaTwoLayers: Double {
+        let body = Double.pi / 4.0 * flatBodyLength * flatBodyWidth
+        let neck = max(flatTotalLength - flatBodyLength, 0) * flatNeckWidth
+        return 2.0 * (body + neck)
+    }
+    public var unstretchedThickness: Double {
+        latexMass / max(latexDensity, 1e-9) / max(unstretchedAreaTwoLayers, 1e-12)
+    }
+    /// 按这组性质造律。全部取默认时与`LatexLaw.calibrated`逐位相同。
+    public var law: LatexLaw {
+        LatexLaw(c1: c1, c2: c2, t0: unstretchedThickness, lambdaMax: lambdaMax, hardenExponent: hardenExponent)
+    }
+}
+
 public struct PhysicsSettings: Equatable, Codable, Sendable {
     // MARK: 环境（变更时过渡）
     /// 环境气压p_env，Pa，≥0。
@@ -172,6 +211,12 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// （-10.9%，质心漂移同时由134.86降到88.94 mm）——决策144原记的「20 N 58.44 mm一字不差」有误，
     /// 已在决策149更正。内陷变浅、漂移变小正是加重阻力想要的方向，不是回归。
     public var surfaceForceMaxDepthFraction: Double = 0.20
+    /// 球皮拉伸性质（决策159，需求方2026-09-17需求6）。默认值就是2026-09-14按实测平铺尺寸做的标定，
+    /// 所以不改任何一项时与`LatexLaw.calibrated`逐位相同、参考对照不动。
+    public var latex = LatexProperties()
+    /// 逐气体的摩尔质量覆盖（决策159），kg/mol。键为`GasSpecies.rawValue`，缺省用内置值。
+    /// **新增气体种类是接口级改动**（`GasSpecies`是枚举，被命令、快照与IPC绑着），已登记为IF-5。
+    public var gasMolarMass: [String: Double] = [:]
     /// 球皮手势的风格（决策152，需求方2026-09-16「command+左键按压改成选项」）。
     public var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
     /// 橡皮筋的松弛量（决策150）：链长相对自然长度的富余，决定垂坠幅度。

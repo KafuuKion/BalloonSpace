@@ -359,6 +359,12 @@ struct BalloonSettingsTab: View {
 struct PhysicsSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
+    /// 米制字段在界面上用毫米（决策159）：平铺尺寸是几十毫米，用米填会是0.07这种数。
+    private func mmBinding(_ path: WritableKeyPath<LatexProperties, Double>) -> Binding<Double> {
+        Binding(get: { model.settings.latex[keyPath: path] * 1000 },
+                set: { model.settings.latex[keyPath: path] = $0 * 1e-3 })
+    }
+
     var body: some View {
         Form {
             Section {
@@ -397,16 +403,23 @@ struct PhysicsSettingsTab: View {
                 }
             }
             Section(L("气体类型配置")) {
-                Text(L("当前版本提供下列内置气体与液体，参数由物理常数表给出；自定义气体待后续迭代（见口径清单Q46）。"))
+                Text(L("摩尔质量可改；改了立刻对所有气球生效（压差、浮力与喷流都读这个量）。新增气体种类属接口级改动，见IF-5。"))
                     .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 ForEach(GasSpecies.allCases, id: \.self) { species in
                     HStack {
-                        Text(L(species.displayName)).frame(width: 120, alignment: .leading)
-                        Text(species.isLiquid ? L("液体") : L("气体")).foregroundStyle(.secondary).frame(width: 60, alignment: .leading)
-                        Text(L("摩尔质量") + String(format: " %.2f g/mol", species.molarMass * 1000))
-                            .foregroundStyle(.secondary)
+                        Text(L(species.displayName)).frame(width: 110, alignment: .leading)
+                        Text(species.isLiquid ? L("液体") : L("气体")).foregroundStyle(.secondary).frame(width: 48, alignment: .leading)
+                        ValidatedDoubleField(title: L("摩尔质量"), value: Binding(
+                            get: { model.settings.gasMolarMassGramsPerMole[species.rawValue]
+                                    ?? species.builtInMolarMass * 1000 },
+                            set: { model.settings.gasMolarMassGramsPerMole[species.rawValue] = $0 }),
+                            range: 0.01...1000, suffix: "g/mol", showsTitle: false)
+                        Text(String(format: L("出厂") + " %.2f", species.builtInMolarMass * 1000))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                SectionResetButton(model: model) { d, s in s.gasMolarMassGramsPerMole = d.gasMolarMassGramsPerMole }
             }
             Section(L("光照")) {
                 Toggle(L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)
@@ -437,8 +450,33 @@ struct PhysicsSettingsTab: View {
                 }
             }
             Section(L("球皮拉伸性质")) {
-                Text(L("使用标定后的默认值（2.8 g的12英寸加厚气球）；自定义曲线待后续迭代加入绘图工具。"))
+                Text(L("出厂值是2.8 g的12英寸加厚气球实测标定。λ_std、λ_max与未拉伸厚度都由下面几项推出来；改动只对之后出生的气球生效，已有气球要重置才会采用新性质。"))
                     .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ValidatedDoubleField(title: L("平铺主体宽度"), value: mmBinding(\.flatBodyWidth), range: 1...2000, suffix: "mm")
+                ValidatedDoubleField(title: L("平铺主体长度"), value: mmBinding(\.flatBodyLength), range: 1...2000, suffix: "mm")
+                ValidatedDoubleField(title: L("平铺全长（含气嘴）"), value: mmBinding(\.flatTotalLength), range: 1...2000, suffix: "mm")
+                ValidatedDoubleField(title: L("平铺气嘴宽度"), value: mmBinding(\.flatNeckWidth), range: 0.1...2000, suffix: "mm")
+                ValidatedDoubleField(title: L("标准状态主体宽度"), value: mmBinding(\.standardBodyWidth), range: 1...5000, suffix: "mm")
+                ValidatedDoubleField(title: L("极限状态主体宽度"), value: mmBinding(\.maxBodyWidth), range: 1...5000, suffix: "mm")
+                ValidatedDoubleField(title: L("乳胶质量"), value: Binding(
+                    get: { model.settings.latex.latexMass * 1000 },
+                    set: { model.settings.latex.latexMass = $0 * 1e-3 }), range: 0.01...1000, suffix: "g")
+                ValidatedDoubleField(title: L("乳胶密度"), value: $model.settings.latex.latexDensity,
+                                     range: 100...5000, suffix: "kg/m³")
+                ValidatedDoubleField(title: L("Mooney-Rivlin C1"), value: Binding(
+                    get: { model.settings.latex.c1 / 1e6 },
+                    set: { model.settings.latex.c1 = $0 * 1e6 }), range: 0.001...100, suffix: "MPa")
+                ValidatedDoubleField(title: L("Mooney-Rivlin C2"), value: Binding(
+                    get: { model.settings.latex.c2 / 1e6 },
+                    set: { model.settings.latex.c2 = $0 * 1e6 }), range: 0.0001...100, suffix: "MPa")
+                ValidatedDoubleField(title: L("有限拉伸硬化指数"), value: $model.settings.latex.hardenExponent,
+                                     range: 1...20)
+                Text(String(format: L("推出：λ_std %.3f，λ_max %.3f，未拉伸厚度 %.3f mm"),
+                            model.settings.latex.lambdaStd, model.settings.latex.lambdaMax,
+                            model.settings.latex.unstretchedThickness * 1000))
+                    .font(.callout).foregroundStyle(.secondary)
+                SectionResetButton(model: model) { d, s in s.latex = d.latex }
             }
         }
         .formStyle(.grouped)

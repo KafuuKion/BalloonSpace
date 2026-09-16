@@ -63,7 +63,9 @@ public final class PhysicsWorld {
     public private(set) var settings: PhysicsSettings
     private var environment: EnvironmentTransition
     private var rng: RandomSource
-    private let law = LatexLaw.calibrated
+    /// 球皮拉伸性质造出来的律（决策159）。改动**只对之后出生的气球生效**：
+    /// `SoftBalloon`与`GasNetwork`都把它存成`let`，已有气球要重置才会采用新性质。
+    private var law = LatexLaw.calibrated
     private var balloons: [BalloonInstance] = []
     private var nextID: BalloonID = 1
     private var tick = 0
@@ -361,6 +363,9 @@ public final class PhysicsWorld {
         if newSettings == settings { return }
         let needsTransition = newSettings.needsEnvironmentTransition(from: settings)
         settings = newSettings
+        // 球皮拉伸性质与气体摩尔质量（决策159）：律只对之后出生的气球生效，摩尔质量立刻生效
+        law = newSettings.latex.law
+        GasSpecies.molarMassOverride = newSettings.gasMolarMass
         if needsTransition { environment.retarget(settings: newSettings) }
     }
 

@@ -348,6 +348,11 @@ struct AppSettings: Codable, Equatable {
     /// 内陷或外凸的深度上限，相对受力点到质心的初始距离，0到0.9。
     /// 渐进阻力的深度口径（决策144）：0.20，需求方2026-09-16要求加重「逐渐脱离拖拽」的机制。
     var surfaceForceMaxDepthFraction: Double = 0.20
+    /// 球皮拉伸性质（需求方2026-09-17需求6）。默认值就是2026-09-14的实测标定。
+    var latex = LatexProperties()
+    /// 逐气体摩尔质量覆盖（需求方2026-09-17需求6），g/mol。键为`GasSpecies.rawValue`；
+    /// 界面用g/mol、映射到物理时换算成kg/mol。缺省或非法时用出厂值。
+    var gasMolarMassGramsPerMole: [String: Double] = [:]
     /// 全局尺寸倍率（需求方2026-09-17需求3之二）。乘在每个类型的`shapeSizeScale`之上。
     /// 原来「默认气球大小」那一项被锁在0.10%且**不生效**，现在它只作为基准口径，逐球缩放由这里给。
     var globalSizeScale: Double = 1.0
@@ -457,6 +462,8 @@ struct AppSettings: Codable, Equatable {
         d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)
         d.surfaceForceRampSeconds = get(.surfaceForceRampSeconds, d.surfaceForceRampSeconds)
         d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
+        d.latex = get(.latex, d.latex)
+        d.gasMolarMassGramsPerMole = get(.gasMolarMassGramsPerMole, d.gasMolarMassGramsPerMole)
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)
         d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)

@@ -165,6 +165,8 @@ final class SettingsStore {
         p.autoTieOnInflate = s.autoTieOnInflate
         p.shapeSizeScale = s.shapeSizeScale
         p.globalSizeScale = s.globalSizeScale
+        p.latex = s.latex
+        p.gasMolarMass = s.gasMolarMassGramsPerMole.compactMapValues { $0.isFinite && $0 > 0 ? $0 * 1e-3 : nil }
         p.surfaceForceNewtons = s.surfaceForceNewtons
         p.surfaceForceBoostMultiplier = s.surfaceForceBoostMultiplier
         p.surfaceForcePatchWidth = s.surfaceForcePatchWidthMM * 1e-3
