@@ -136,7 +136,12 @@ public final class PhysicsWorld {
     public static var selfRadiusNearRing = 12.0
     public static var selfRadiusFarRing = 26.0
     /// 球皮外力生效期间抓取的跟随比例（决策121）。
-    public static var grabFollowUnderSurfaceForce = 0.25
+    /// 外力生效期间把抓取放软（决策121的想法）。**默认1.0＝关闭，实测这条路走不通**（决策151）：
+    /// 它原本写在一段从未执行过的死代码里（决策149），真的接到弹簧路径上之后逐档扫描，
+    /// 0.90与0.75与关闭时几乎逐位相同（左耳距比0.5877／0.5881对0.5876），
+    /// 0.50直接失稳（质心飞490 mm、转角-77度、耳朵一点没被压到），0.25更糟（腔面积比0.865、喉道λ掉到0.22）。
+    /// 也就是说没有可用窗口：有效的档位都会把球甩飞，不甩飞的档位都等于没开。开关留着以便再验。
+    public static var grabFollowUnderSurfaceForce = 1.0
     /// 拥挤判据的安全余量（决策117）：空闲面积要能装下最大的那只气球的这个倍数。
     public static var crowdingSafetyFactor = 2.0
     private var contactSolver = ContactSolver()
@@ -828,7 +833,14 @@ public final class PhysicsWorld {
         // 阻尼只针对锚点的**绝对**速度，不减去光标速度：光标一帧内跳一大段时
         // `grabTargetVelocity`会冲到几十m/s，阻尼项反过来变成驱动力，气球被甩飞
         // （`testGrabFollowsCursor`实测锚点偏离目标1.07 m）。跟手由弹簧项负责就够了。
-        var f = (g.target - p) * k - v * c
+        // 渐进阻力与「外力生效时放软抓取」（决策151）：这两样原本写在一段被`!grabSpringEnabled`
+        // 挡着的死代码里（决策149），自决策131开弹簧起就从未执行过——也就是说决策101/144给拖拽的
+        // 渐进阻力、以及决策121那个「挤压时别把整只球平移压到墙上」的修复，都还没真正生效过。
+        // 搬到弹簧路径上：两者都是**对合力打折**，打完折再过力上限。
+        let brake = PhysicsWorld.dragBrakeEnabled
+            ? body.deformationBrake(limit: Swift.max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
+        let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
+        var f = ((g.target - p) * k - v * c) * (brake * soft)
         // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里
         let mag = f.length
         let limit = PhysicsWorld.grabMaxForce
@@ -1569,19 +1581,10 @@ public final class PhysicsWorld {
         for b in balloons { b.body.projectInternalConstraints(dt: dt, env: env, options: opts) }
         noteAngular("面积+边+形状")
 
-        // 6. 附着：抓取、贴住、橡皮筋、打结、共享气嘴粒子
-        if let g = grab, let b = instance(g.balloonID), !PhysicsWorld.grabSpringEnabled {
-            // 濒临塌缩时给拖拽渐进阻力（需求方2026-09-16）：拖向屏幕边缘时继续精确跟随只会把气球压塌，
-            // 这里让被拖的点逐渐跟不上，拖拽状态与光标位置都不变，回到正常范围即刻恢复精确跟随。
-            let brake = PhysicsWorld.dragBrakeEnabled
-                ? b.body.deformationBrake(limit: max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
-            // 外力生效期间把抓取放软（决策121）：command+左键同时发了抓取与球皮外力（2026-09-15的澄清
-            // 「按住期间同时视为抓住」），而抓取做的是**整只球的刚体平移**，硬附着必然赢过局部外力：
-            // 按到窗口或屏幕边界时，整只球被平移压到墙上，观感是「其他部分向挤压点汇聚」而不是远端鼓起
-            // （需求方2026-09-16）。放软之后仍然能拖着走，只是拖不赢局部形变。
-            let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
-            g.project(balloon: b.body, dt: dt, brake: brake * soft)
-        }
+        // 6. 附着：贴住、橡皮筋、打结、共享气嘴粒子
+        // 抓取不在这里：自决策131改成弹簧之后走的是`applyGrabSpring`（每子步在约束之前施力）。
+        // 原来这里还留着一段位置式投影，条件是`!grabSpringEnabled`，也就是从未执行过（决策149）；
+        // 它携带的渐进阻力与「外力生效时放软」已搬进`applyGrabSpring`（决策151），这段已删除。
         for (id, pin) in pins.sorted(by: { $0.key < $1.key }) {
             if let b = instance(id) { pin.project(balloon: b.body, dt: dt) }
         }
