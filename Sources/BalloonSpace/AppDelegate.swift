@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
-        "--gravity-preview"
+        "--gravity-preview", "--puff-preview"
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -92,6 +92,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             RenderPreview.lighting(outputDirectory: out)
             NSApp.terminate(nil)
             return
+        }
+        if let idx = args.firstIndex(of: "--puff-preview") {
+            let dir = idx + 1 < args.count ? args[idx + 1] : FileManager.default.currentDirectoryPath
+            let shape = idx + 2 < args.count ? args[idx + 2] : "rabbit-cookie"
+            let puffs = idx + 3 < args.count ? (Int(args[idx + 3]) ?? 3) : 3
+            RenderPreview.puffPreview(outputDirectory: dir, shapeName: shape, puffs: puffs)
+            exit(0)
         }
         if let idx = args.firstIndex(of: "--gravity-preview") {
             let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/gravity-preview"

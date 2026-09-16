@@ -1120,6 +1120,15 @@ func parseCommonOptions() {
     }
     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
     if argv.contains("--nodragclamp") { PhysicsWorld.dragAngularClamp = false }
+    if let k = argv.firstIndex(of: "--throatgrowth"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.throatTargetGrowthLimit = v
+    }
+    if let k = argv.firstIndex(of: "--deadband"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.throatPressureDeadband = v
+    }
+    if let k = argv.firstIndex(of: "--throatsmooth"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        PhysicsWorld.throatTargetSmoothing = v
+    }
     if let k = argv.firstIndex(of: "--capsule"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
         PhysicsWorld.diagnosticsCapsuleRadius = v / 1000.0
     }
@@ -1297,8 +1306,105 @@ func earDragDiagnostics(shapeName: String, travel: Double, seconds: Double) {
     }
 }
 
+/// 充气抖动（需求方2026-09-16：notes从未充气逐次充气都不稳定，左右两部分碰到之后立刻开始跳）。
+/// 从未充气起逐次充气，每次充完静置，报告最大顶点速度、动能与自交数。
+func inflateJitterDiagnostics(shapeName: String, puffs: Int) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+    var s = PhysicsSettings()
+    s.skinLeakEnabled = false
+    s.nozzleLeakEnabled = false
+    s.gravity = 0
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = []
+    if shapeName != "round" {
+        let assets = loadAllAssets()
+        spawn.append(contentsOf: assets.map { .registerMesh($0) })
+    }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .round, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    world.translate(id: id, by: Vector2(x: 10, y: 10) - world.body(of: id)!.centroid)
+    world.setVelocity(of: id, .zero)
+    // 完全放气到未充气
+    var cmds: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toEmpty, cursor: nil)]
+    for _ in 0..<420 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: cmds); cmds = [] }
+    let b = world.body(of: id)!
+    func crossings() -> Int {
+        var n = 0
+        for i in 0..<b.vertexCount {
+            let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
+            var j = i + 3
+            while j < b.vertexCount {
+                if b.nextVertex[j] != i && Swift.min(abs(i - j), b.vertexCount - abs(i - j)) > 2 {
+                    let b1 = b.positions[j], b2 = b.positions[b.nextVertex[j]]
+                    let ri = b.regionOfVertex[i], rj = b.regionOfVertex[j]
+                    let bothThroat = ri >= 0 && rj >= 0 && b.regions[ri].isThroat && b.regions[rj].isThroat
+                    if !bothThroat && segmentsCross(a1, a2, b1, b2) { n += 1 }
+                }
+                j += 1
+            }
+        }
+        return n
+    }
+    print("形状\(shapeName)")
+    if CommandLine.arguments.contains("--throattrace") {
+        // 喉道区逐帧追踪：施加压差、目标λ、实际λ（判断分支跳变）
+        let puffTarget = CommandLine.arguments.firstIndex(of: "--puffs").flatMap { $0 + 1 < CommandLine.arguments.count ? Int(CommandLine.arguments[$0 + 1]) : nil } ?? 5
+        for _ in 0..<puffTarget {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.inflate(id: id, mode: .once, cursor: nil)])
+            for _ in 0..<45 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        }
+        let throats = b.regions.indices.filter { b.regions[$0].isThroat }
+        print("喉道区 " + throats.map { "r\($0)(\(b.regions[$0].name)) 锚λ=\(String(format: "%.2f", b.regions[$0].branchLambda ?? 0))" }.joined(separator: "  "))
+        print("帧\t最大速度\t" + throats.map { "r\($0)压差/目标λ/实际λ" }.joined(separator: "\t"))
+        for f in 0..<90 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            var line = String(format: "%d\t%.3f", f, b.maxSpeed())
+            for ti in throats {
+                let r = b.regions[ti]
+                let aT = Swift.max(r.targetArea ?? r.deflatedArea, r.deflatedArea)
+                let lamT = (aT / Swift.max(r.deflatedArea, 1e-12)).squareRoot()
+                let lamNow = (r.area / Swift.max(r.deflatedArea, 1e-12)).squareRoot()
+                line += String(format: "\t%.0f/%.2f/%.2f", r.imposedPressure, lamT, lamNow)
+            }
+            print(line)
+        }
+        return
+    }
+    print("充气次数\t气量\t静置后最大速度\t峰值\t动能\t自交\t最快顶点\t接触候选")
+    for k in 0...puffs {
+        if k > 0 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                           commands: [.inflate(id: id, mode: .once, cursor: nil)])
+        }
+        var peak = 0.0
+        var cand = 0
+        for _ in 0..<180 {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            peak = Swift.max(peak, b.maxSpeed())
+            cand = Swift.max(cand, world.debugCandidateCount)
+        }
+        var fi = 0
+        for i in 0..<b.vertexCount where b.velocities[i].length > b.velocities[fi].length { fi = i }
+        let fr = b.regionOfVertex[fi]
+        let lam = b.edgeLambdas()
+        print(String(format: "%d\t%.0f%%\t%.3f\t%.3f\t%.3e\t%d\t顶点%d(%@) λ=%.2f\t候选%d", k,
+                     snap.balloons[0].fillRatio * 100, b.maxSpeed(), peak, b.kineticEnergy(), crossings(),
+                     fi, fr >= 0 ? b.regions[fr].name : "无", lam[fi], cand))
+    }
+}
+
 func runPressHarness() {
     parseCommonOptions()
+    if CommandLine.arguments.contains("--inflatejitter") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--inflatejitter").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "notes"
+        let n = argv.firstIndex(of: "--puffs").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 8
+        inflateJitterDiagnostics(shapeName: name, puffs: n)
+        return
+    }
     if CommandLine.arguments.contains("--eardrag") {
         let argv = CommandLine.arguments
         let name = argv.firstIndex(of: "--eardrag").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "bunny"

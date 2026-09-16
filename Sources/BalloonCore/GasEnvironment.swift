@@ -63,6 +63,10 @@ public struct SolverOptions: Equatable, Sendable {
     /// 顶点速度上限，m/s（需求方2026-09-16：避免瞬移）。默认无限大，参考试验因此逐位不变；世界按产品值注入。
     /// 气球本身是轻的、受阻力限制的，正常运动远低于这个量级（挤压回弹的峰值只有0.58 m/s）；
     /// 会冲到十几二十米每秒的只有「窗口突然压上来」这类瞬态，观感就是瞬移。
+    /// 喉道目标面积重解的压差死区（相对值，决策114）。0为关闭；参考试验与资产管线保持0。
+    public var throatPressureDeadband: Double = 0
+    /// 喉道目标面积的一阶低通时间常数，s（决策114）。0为关闭；参考试验与资产管线保持0。
+    public var throatTargetSmoothing: Double = 0
     /// 空气阻力不得增大角动量（决策112）。参考试验与资产管线保持false，产品路径开启。
     public var dragAngularClamp: Bool = false
     public var maxVertexSpeed: Double = .infinity

@@ -1016,7 +1016,26 @@ public final class SoftBalloon {
             let p = regionPerimeter(region)
             region.perimeter = p
             if region.isThroat {
-                var target = region.area(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                // 压差死区（决策114）：喉道的λ(dp)在λ≈1.5到3.5之间近乎平坦，dλ/dp极大——实测腔压1.8%的
+                // 纹波被放大成目标λ 56%的摆动（增益约30倍）。读瞬时压差必然与「目标变→喉道动→腔压变」
+                // 构成极限环（rabbit-cookie耳朵一收一放，静置3 s后仍有1.1 m/s）。压差相对上次求解时
+                // 变化不超过死区就沿用旧目标，纹波直接被挡在环外；真实的压差变化照样穿过死区。
+                var solvePressure = region.imposedPressure
+                if options.throatPressureDeadband > 0, let ref = region.targetPressureReference,
+                   abs(solvePressure - ref) <= options.throatPressureDeadband * Swift.max(abs(ref), 1.0) {
+                    solvePressure = ref
+                } else {
+                    region.targetPressureReference = solvePressure
+                }
+                var target = region.area(atPressure: solvePressure, law: law, tensionScale: options.tensionScale)
+                // 一阶低通（决策114）：喉道的λ(dp)在λ≈1.5到3.5之间近乎平坦，读瞬时压差时dλ/dp极大，
+                // 腔压1.2%的纹波会被放大成目标面积80%的摆动；与下面的速率限幅一起就成了bang-bang反馈，
+                // 形成5到6帧周期的极限环（耳朵一收一放：rabbit-cookie静置3 s后仍有1.1 m/s，本机实测）。
+                // 低通只压高频纹波，持续的压差变化（充放气、挤压）照样跟得上。
+                if options.throatTargetSmoothing > 0, dt > 0, let previous = region.targetArea, previous > 0 {
+                    let k = 1.0 - Foundation.exp(-dt / options.throatTargetSmoothing)
+                    target = previous + (target - previous) * k
+                }
                 if region.targetGrowthLimitPerSubstep.isFinite, let previous = region.targetArea, previous > 0 {
                     let limit = region.targetGrowthLimitPerSubstep
                     target = min(max(target, previous / limit), previous * limit)
@@ -1025,7 +1044,7 @@ public final class SoftBalloon {
                 if !region.edgeThicknessFactors.isEmpty {
                     // 加厚边：按dp/f反推（不限幅），再以cap/√f限幅。T(λ)·k0/λ在λ≈1.5到3.5之间几乎平坦（峰谷差约5%），
                     // 极限气压下整个气嘴都在高分支，若各边共用同一上限则极限时没有锥度；上限随厚度开方递减保证结口端始终比颈根细。
-                    let base = region.lambda(atPressure: region.imposedPressure, law: law, tensionScale: options.tensionScale)
+                    let base = region.lambda(atPressure: solvePressure, law: law, tensionScale: options.tensionScale)
                     region.tipLambdaScale.removeAll(keepingCapacity: true)
                     for (e, f) in region.edgeThicknessFactors where f > 0 && f != 1 {
                         let raw = region.lambda(atPressure: region.imposedPressure / f, law: law, tensionScale: options.tensionScale, applyCap: false)

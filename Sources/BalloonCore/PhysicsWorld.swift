@@ -46,7 +46,7 @@ public final class PhysicsWorld {
     /// 曾试过5 mm限幅，60只以上密排在几十帧内塌缩到负面积。
     public static let maxAreaCorrectionPerSubstep = Double.infinity
     /// 喉道区目标面积单子步最大变化倍率（世界用）：越过压力峰值时「脖子鼓起」约0.2 s完成。
-    public static let throatTargetGrowthLimit = 1.05
+    public static var throatTargetGrowthLimit = 1.05
     /// 每tick最多出生的气球数：「新增N只」分多个tick出现，让接触约束有时间推开重叠。
     public static let maxSpawnsPerTick = 2
     /// 外力给足所需的最低气量（相对标准状态）。低于它按比例淡出，见`applySurfaceForce`。
@@ -101,12 +101,7 @@ public final class PhysicsWorld {
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
     static var diagnosticsCapsuleRadius: Double = 0.003
-    private var contactSolver: ContactSolver = {
-        var c = ContactSolver()
-        // 产品路径打开推测式接触（决策110）；参考试验用默认的关闭状态，逐位不变
-        c.speculative = true
-        return c
-    }()
+    private var contactSolver = ContactSolver()
     private var lastStepDuration = 0.0
     /// 按住持续充放气的状态（需求方2026-09-16）。
     private var inflateHold: (id: BalloonID, deflate: Bool, cursor: Vector2?)?
@@ -991,6 +986,10 @@ public final class PhysicsWorld {
     static var debugAngularBudget = false
     /// 空气阻力不得增大角动量（决策112）。
     public static var dragAngularClamp = true
+    /// 喉道目标面积的一阶低通时间常数，s（决策114）。
+    public static var throatTargetSmoothing = 0.20
+    /// 喉道目标面积重解的压差死区（决策114）。
+    public static var throatPressureDeadband = 0.03
     public static var membraneIterations: Int = 4
     /// 膜求解满质量的气球数上限，超过后扫掠次数减半、再超过降到1轮。
     public static var membraneFullQualityCount: Int = 24
@@ -1017,6 +1016,8 @@ public final class PhysicsWorld {
         // 膜张力弯曲约束（决策79）：产品路径按物理量级开启；参考试验与资产管线保持v1.3口径（默认0）
         o.membraneBendingScale = PhysicsWorld.membraneBendingScale
         o.dragAngularClamp = PhysicsWorld.dragAngularClamp
+        o.throatTargetSmoothing = PhysicsWorld.throatTargetSmoothing
+        o.throatPressureDeadband = PhysicsWorld.throatPressureDeadband
         o.maxBendingCorrection = PhysicsWorld.maxBendingCorrection
         // 膜求解的扫掠次数随气球数降级（架构7.2的L梯度）：局部刚度靠多轮扫掠收敛，代价与轮数成正比
         // （20只时4轮4.85 ms、2轮约3.2 ms、1轮约2.3 ms，实测见data/perf/）。
@@ -1678,6 +1679,8 @@ public final class PhysicsWorld {
 
     /// 只读访问某只气球的软体（诊断与基准；渲染与UI应只用快照）。
     public func debugBody(of id: BalloonID) -> SoftBalloon? { instance(id)?.body }
+    /// 诊断：本帧的接触候选数（用于判断抖动是不是接触引起的）。
+    var debugCandidateCount: Int { frameCandidates.count }
 
     // MARK: - 测试与诊断入口（internal）
 

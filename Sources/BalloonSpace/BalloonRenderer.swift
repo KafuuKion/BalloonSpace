@@ -89,7 +89,8 @@ final class BalloonRenderer {
         float lambda = max(v.lambda, 1.0);
         float thickness = 1.0 / (lambda * lambda);
         // 基础不透明度随球皮厚度走（需求4.2.3.1：未充气几乎看不透、越拉伸越透）。曲线沿用首发口径。
-        float baseAlpha = clamp(0.18 + 11.0 * thickness, 0.20, 0.92) * u.color.a * u.material.x;
+        // 上限由0.92抬到1.00：完全放气的球皮厚而不透，真实气球未充气时几乎看不透（需求方2026-09-16）。
+        float baseAlpha = clamp(0.18 + 11.0 * thickness, 0.20, 1.00) * u.color.a * u.material.x;
         float centerness = clamp(v.boundaryDistance, 0.0, 1.0);
         // 体积感由**不透明度**做，而不是把边缘的RGB调暗：
         // 调暗会让颜色发灰发脏（需求方2026-09-16「整体显得气球脏脏的」），而且与需求4.2.3.1的说法正好一致——
@@ -216,10 +217,12 @@ final class BalloonRenderer {
     static func materialParameters(_ material: String, alpha: Double) -> SIMD4<Float> {
         let a = Float(min(max(alpha, 0), 1))
         switch material {
-        case "pearl":  return SIMD4(1.08, 1.12, 0.88, a)
-        case "metal":  return SIMD4(1.20, 1.25, 0.90, a)
-        case "matte":  return SIMD4(1.12, 1.05, 0.96, a)
-        default:       return SIMD4(1.00, 1.18, 0.86, a)   // crystal
+        // 边缘与中心的不透明度差就是体积感的全部来源：决策109只做了边缘更实，中心不够透，
+        // 观感偏平（需求方2026-09-16「体积感降低了」）。这里把中心倍率进一步压低、边缘略抬。
+        case "pearl":  return SIMD4(1.08, 1.16, 0.72, a)
+        case "metal":  return SIMD4(1.20, 1.28, 0.74, a)
+        case "matte":  return SIMD4(1.12, 1.08, 0.88, a)
+        default:       return SIMD4(1.00, 1.22, 0.66, a)   // crystal
         }
     }
 

@@ -127,6 +127,60 @@ enum RenderPreview {
     }
 
     /// 让气球在无重力世界里稳定到指定状态，取快照。
+    /// 从未充气起充N次后的形态（需求方2026-09-16：rabbit-cookie充一次后右耳有锯齿与切角）。
+    static func puffPreview(outputDirectory: String, shapeName: String, puffs: Int) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        try? FileManager.default.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        guard let asset = assets.first(where: { $0.shape == shapeName }),
+              let shape = BalloonShape(rawValue: shapeName) else { print("没找到形状\(shapeName)"); return }
+        let width = 900, height = 900
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.gravity = 0
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+                                         displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
+                                         windows: [])
+        let dt = 1.0 / 60.0
+        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+                                  commands: [.registerMesh(asset),
+                                             .addBalloon(shape: shape, color: ColorPreset.defaults[0].balloonColor, count: 1)])
+        for _ in 0..<240 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        guard let id = snapshot.balloons.first?.id else { return }
+        var commands: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toEmpty, cursor: nil)]
+        for _ in 0..<420 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: commands); commands = [] }
+        for k in 0...puffs {
+            if k > 0 {
+                snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+                                      commands: [.inflate(id: id, mode: .once, cursor: nil)])
+            }
+            for _ in 0..<180 { snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            guard let b = snapshot.balloons.first else { continue }
+            var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+            for v in b.vertices {
+                minX = min(minX, Double(v.x)); maxX = max(maxX, Double(v.x))
+                minY = min(minY, Double(v.y)); maxY = max(maxY, Double(v.y))
+            }
+            let span = max(maxX - minX, maxY - minY) * 1.2
+            let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+            renderer.render(texture: texture, balloons: [b], windows: [],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span))
+            write(texture: texture, width: width, height: height,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/\(shapeName)-puff\(k).png"))
+            print("充气\(k)次 气量\(Int(b.fillRatio * 100))%")
+        }
+        print("写入 \(outputDirectory)")
+    }
+
     private static func settle(asset: BalloonMeshAsset, shape: BalloonShape, mode: InflateMode?, frames: Int) -> BalloonSnapshot? {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false

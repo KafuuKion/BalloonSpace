@@ -90,6 +90,8 @@ public final class Region {
     /// 喉道区目标面积单子步最大变化倍率（默认无限大，即目标随施加压差瞬时跳变，与Python参考一致）。
     /// 世界对气嘴区设1.05：越过压力峰值时目标面积一步跳12倍会让气嘴顶点达到约5 m/s，限幅后约0.2 s内完成「脖子鼓起」。
     public var targetGrowthLimitPerSubstep: Double = .infinity
+    /// 上次真正求解目标面积时所用的施加压差（决策114的死区参考值）。
+    public var targetPressureReference: Double?
 
     public var isThroat: Bool { kind == .throat }
 
