@@ -28,6 +28,8 @@ final class WindowTracker {
     /// 窗口捕获频率，Hz（需求4.1.4.1，默认60）。改动后需要`restart(mode:)`才生效。
     var captureHz: Double = 60
     /// 障碍物过滤（Q32）：哪些窗口参与物理。自身表面始终排除。
+    /// 窗口边界内缩，点（决策139）。
+    var boundsInsetPoints: CGFloat = 0
     var filter = WindowObstacleFilter()
 
     private(set) var mode: Mode = .auto
@@ -214,7 +216,15 @@ final class WindowTracker {
             else { continue }
             if !filter.fullScreenWindows && isFullScreen(cgBounds) { continue }
             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
-            let pointsFrame = NSRect(x: cgBounds.minX, y: mainScreenTop - cgBounds.maxY, width: cgBounds.width, height: cgBounds.height)
+            // 内缩（决策139）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见区域之外
+            // 还有一圈**透明的阴影留白**，这圈留白也算在bounds里，于是物理上的窗口比看到的大一圈——
+            // 气球还没碰到窗口就开始变形（需求方2026-09-16截图）。这圈留白每个窗口不同、系统不给，
+            // 所以做成可调；0表示按系统给的边界原样用。
+            let inset = boundsInsetPoints
+            var insetBounds = cgBounds.insetBy(dx: inset, dy: inset)
+            if insetBounds.width < 1 || insetBounds.height < 1 { insetBounds = cgBounds }
+            let pointsFrame = NSRect(x: insetBounds.minX, y: mainScreenTop - insetBounds.maxY,
+                                     width: insetBounds.width, height: insetBounds.height)
             let frame = convert(pointsFrame)
             var velocity = Vector2.zero
             if let previous = previousFrames[windowID] {

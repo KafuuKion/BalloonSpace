@@ -142,6 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         configureInteraction()
         applyLightingSettings()
         tracker.captureHz = Double(settingsStore.settings.captureHz)
+        tracker.boundsInsetPoints = CGFloat(settingsStore.settings.windowBoundsInset)
         tracker.filter = settingsStore.settings.windowObstacleFilter
         tracker.start(mode: trackerMode())
         startPhysicsThread()
@@ -751,10 +752,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if previous?.trackingMode != s.trackingMode || previous?.captureHz != s.captureHz {
             tracker.stop()
             tracker.captureHz = Double(s.captureHz)
+            tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
             tracker.filter = s.windowObstacleFilter
             tracker.start(mode: trackerMode())
         } else if previous?.windowObstacleFilter != s.windowObstacleFilter {
             tracker.filter = s.windowObstacleFilter
+        }
+        if previous?.windowBoundsInset != s.windowBoundsInset {
+            tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
         }
     }
 

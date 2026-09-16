@@ -47,6 +47,11 @@ final class LayerManager {
     }
 
     private var surfaces: [Surface] = []
+    /// 诊断：当前表面数与「每个表面的Metal层都绑了设备」。切换显示器选择后气球整个消失时用它定位
+    /// （需求方2026-09-16：关掉「仅在主显示器上运行」后气球全没了，重开应用才恢复）。
+    var debugSurfaceReport: (count: Int, allHaveDevice: Bool) {
+        (surfaces.count, surfaces.allSatisfy { $0.metalLayer.device != nil })
+    }
     /// Metal渲染管线（无可用设备时为nil，退回占位绘制）。
     private(set) var renderer = BalloonRenderer()
     /// 窗口作为光源与窗口边缘光照的开关（需求4.2.3.3，由设置注入）。
@@ -57,6 +62,8 @@ final class LayerManager {
     var windowLighting = false
     private let windowSampler = WindowLightSampler()
     private var consecutiveEmptyDraws = 0
+    private var missingSurfaceFrames = 0
+    private var reportedMissingSurfaces = false
     private var reportedDrawFailure = false
     /// 本帧的窗口障碍物（渲染阶段的窗口矩形外投影要用，指引3.2第12条）。
     var windows: [WindowObstacle] = []
@@ -185,6 +192,25 @@ final class LayerManager {
 
     func render(_ snapshot: WorldSnapshot, displays: DisplayManager) {
         guard let renderer else { return }
+        // 自愈（需求方2026-09-16：关掉「仅在主显示器上运行」后气球全消失、只能重开应用）：
+        // 有气球要画却一个表面都没有，说明上一次`rebuild`没建出东西。与其让用户重开应用，
+        // 不如当场重建一次；连续失败才报警，避免每帧刷屏。
+        if surfaces.isEmpty && !snapshot.balloons.isEmpty {
+            rebuild(displays: displays)
+            if surfaces.isEmpty {
+                missingSurfaceFrames += 1
+                if missingSurfaceFrames == 60 && !reportedMissingSurfaces {
+                    reportedMissingSurfaces = true
+                    NSLog("BalloonSpace: 有气球却建不出覆盖层表面（显示器选择：mainOnly=\(displays.mainOnly) 屏幕数=\(NSScreen.screens.count)）")
+                }
+                return
+            }
+            missingSurfaceFrames = 0
+        }
+        // 表面存在但层没绑设备时同样自愈：没设备的层`nextDrawable()`一律返回nil，画了也看不见（决策98）
+        if surfaces.contains(where: { $0.metalLayer.device == nil }) {
+            rebuild(displays: displays)
+        }
         let registered = renderer.registeredShapes
         var byKey: [String: [BalloonSnapshot]] = [:]
         for b in snapshot.balloons where registered.contains(b.shape.rawValue) {

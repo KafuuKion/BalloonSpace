@@ -419,8 +419,21 @@ public final class PhysicsWorld {
     /// 退避到哪一层：被拖动中的气球退到窗口前方（需求方2026-09-16：顶撞窗口时允许退避且不丢拖拽焦点），
     /// 其余按前后方概率抽签。
     private func retreatLayer(for b: BalloonInstance) -> BalloonLayer {
+        // 必须尊重「向前方退避」「向后方退避」两个开关（决策138）：原来两处都不看开关——
+        // 被拖动中的球直接返回`.front`，其余按概率抽签也只在前后之间选，
+        // 于是用户关掉了前方退避，气球照样往前退（需求方2026-09-16）。
+        let front = settings.retreatFrontEnabled
+        let behind = settings.retreatBehindEnabled
+        if front && !behind { return .front }
+        if behind && !front { return .behind }
+        if !front && !behind { return .normal }   // 两个都关：不该退避，调用方已被`canRetreat`拦住
         if grab?.balloonID == b.id || drag?.id == b.id { return .front }
         return rng.nextUnitDouble() < settings.behindRetreatChance ? .behind : .front
+    }
+
+    /// 两个退避方向都关掉时，整套退避都不该发生。
+    private var canRetreat: Bool {
+        settings.retreatEnabled && (settings.retreatFrontEnabled || settings.retreatBehindEnabled)
     }
 
     /// 逐只气球的速度上限：气量低时收紧（需求方2026-09-16「未充气或气量少的气球拖到屏幕边缘时边缘异常跳动」）。
@@ -1181,7 +1194,7 @@ public final class PhysicsWorld {
     /// 窗口出现的那一帧气球已经在子步里被压坏了（本机复现：全屏窗口压上来的第一帧面积比掉到0.006、
     /// 甚至多边形翻转成负面积，退避之后也回不来）。这里在任何接触解算之前就把它们挪走。
     private func applyCrowdingRetreat(frameDt: Double) {
-        guard settings.retreatEnabled else { return }
+        guard canRetreat else { return }
         let crowded = windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal {
             // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
@@ -1579,8 +1592,8 @@ public final class PhysicsWorld {
         for b in balloons where !b.isRemoving && pins[b.id] == nil {
             b.retreat.tickSpeedLimit(frameDt)
             if b.layer == .normal {
-                let threshold = settings.retreatEnabled ? settings.squeezeThreshold : Double.infinity
-                let balloonThreshold = settings.retreatEnabled ? settings.balloonSqueezeThreshold : Double.infinity
+                let threshold = canRetreat ? settings.squeezeThreshold : Double.infinity
+                let balloonThreshold = canRetreat ? settings.balloonSqueezeThreshold : Double.infinity
                 if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt,
                                      squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,

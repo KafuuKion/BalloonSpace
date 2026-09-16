@@ -208,6 +208,9 @@ struct AppSettings: Codable, Equatable {
     var autoInflatePlacement: GasPlacement = .nozzle
     /// 自动充气速率，mL/s。
     var autoInflateRateML: Double = 514.08
+    /// 窗口边界内缩，点（需求方2026-09-16）：系统给的窗口边界含一圈透明的阴影留白，
+    /// 内缩之后接触才发生在看得见的边缘上。0为按系统边界原样用。
+    var windowBoundsInset: Double = 0
     /// 最大挤压量，0到100。
     var maxSqueeze: Double = 50
     /// 气球之间的最大挤压量，0到100（需求方2026-09-16）：与窗口挤压分开，
@@ -326,6 +329,7 @@ struct AppSettings: Codable, Equatable {
         d.nozzleLeakRateML = get(.nozzleLeakRateML, d.nozzleLeakRateML)
         d.autoInflatePlacement = get(.autoInflatePlacement, d.autoInflatePlacement)
         d.autoInflateRateML = get(.autoInflateRateML, d.autoInflateRateML)
+        d.windowBoundsInset = get(.windowBoundsInset, d.windowBoundsInset)
         d.maxSqueeze = get(.maxSqueeze, d.maxSqueeze)
         d.maxBalloonSqueeze = get(.maxBalloonSqueeze, d.maxBalloonSqueeze)
         d.retreatCoverage = get(.retreatCoverage, d.retreatCoverage)
@@ -377,6 +381,7 @@ struct AppSettings: Codable, Equatable {
         s.skinLeakRateML = max(s.skinLeakRateML, 1e-6)
         s.nozzleLeakRateML = max(s.nozzleLeakRateML, 1e-6)
         s.autoInflateRateML = max(s.autoInflateRateML, 1e-6)
+        s.windowBoundsInset = min(max(s.windowBoundsInset, 0), 60)
         s.maxSqueeze = min(max(s.maxSqueeze, 0), 100)
         s.maxBalloonSqueeze = min(max(s.maxBalloonSqueeze, 0), 100)
         s.retreatCoverage = min(max(s.retreatCoverage, 5), 100)
