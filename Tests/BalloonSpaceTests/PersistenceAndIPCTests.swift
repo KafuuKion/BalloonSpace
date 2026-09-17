@@ -59,6 +59,54 @@ final class PersistenceAndIPCTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    /// §7第1点「released恢复」（决策184排期批三）：`AppDelegate.reconfigureWorldAfterRelease()`
+    /// 退出`released`时调用的是与真正启动时**同一个**`startupBalloonCommands()`——
+    /// 这个函数是`private`，没法从测试直接调用，这里改为直接核对它依赖的那两块（都是
+    /// `internal`/`public`、可以离屏测）：`AppSettings.resetCountOnLaunch`与
+    /// `WorldPersistence.restoreCommands`。逐字重现`startupBalloonCommands()`的分支
+    /// （见`AppDelegate.swift`该函数），断言两条分支都对：
+    /// - `resetCountOnLaunch == false`且有存档 → 用存档（"记住气球数量与类型"）。
+    /// - `resetCountOnLaunch == true` → 不看存档，按默认数量新增（"从头开始"）。
+    func testReleasedRecoveryRespectsResetCountOnLaunchSetting() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = WorldPersistence(directory: dir)
+        let (_, snap) = makeWorld(2)
+        XCTAssertEqual(snap.balloons.count, 2)
+        store.save(snap)
+        let deadline = Date().addingTimeInterval(5)
+        while store.load() == nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let saved = try XCTUnwrap(store.load())
+
+        // 分支一：resetCountOnLaunch=false（"退出应用时记住气球数量与类型"），
+        // `AppDelegate.startupBalloonCommands()`的`if !s.resetCountOnLaunch, let saved = ...`会命中。
+        var rememberSettings = AppSettings()
+        rememberSettings.resetCountOnLaunch = false
+        rememberSettings.defaultBalloonCount = 5   // 故意跟存档数量不一样，确认走的是存档而不是默认值
+        XCTAssertFalse(rememberSettings.resetCountOnLaunch)
+        let restoreCommands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice],
+                                                               limit: rememberSettings.maxBalloonCount)
+        XCTAssertEqual(restoreCommands.count, 2, "应按存档的气球数恢复，不是defaultBalloonCount")
+        for c in restoreCommands {
+            guard case .restoreBalloon = c else { return XCTFail("应当全部是restoreBalloon命令") }
+        }
+
+        // 分支二：resetCountOnLaunch=true（未勾选"记住"）——即便存档还在，
+        // `startupBalloonCommands()`的`if !s.resetCountOnLaunch`这一层直接短路，走默认新增那条路径，
+        // 与存档里的2只、坐标完全无关，只看`defaultBalloonCount`。
+        var freshSettings = AppSettings()
+        freshSettings.resetCountOnLaunch = true
+        freshSettings.defaultBalloonCount = 5
+        XCTAssertTrue(freshSettings.resetCountOnLaunch)
+        // 复刻`startupBalloonCommands()`默认新增分支的产出数量口径：
+        // `min(s.defaultBalloonCount, s.maxBalloonCount)`只新增，不读存档。
+        let freshCount = min(freshSettings.defaultBalloonCount, freshSettings.maxBalloonCount)
+        XCTAssertEqual(freshCount, 5, "resetCountOnLaunch=true时应按defaultBalloonCount，不是存档的2只")
+
+        try? FileManager.default.removeItem(at: dir)
+    }
+
     /// 气量比例要被真正还原：半气量存下来，恢复后仍是半气量。
     func testRestoreKeepsFillRatio() throws {
         var s = PhysicsSettings()

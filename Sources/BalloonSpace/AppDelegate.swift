@@ -2,6 +2,9 @@ import AppKit
 import BalloonCore
 import BalloonMeshKit
 import QuartzCore
+// 「使用电池时自动启用」节能模式（§5三个触发条件之一）要查"现在是不是在用电池供电"，
+// 标准做法是IOKit的电源信息API（只读查询、不需要任何权限）——见`isOnBatteryPower()`。
+import IOKit.ps
 
 /// 图案叠加设置变了之后要不要重建纹理数组/预解析（图案批次5，`AppDelegate.applyOverlaySettings`用）。
 ///
@@ -140,6 +143,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// §4「热压力」定时兜底复查的间隔：状态没变化时也要靠时间推进本身触发复查
     /// （"持续够久了没有"是累计出来的结论，不能只靠`thermalStateDidChangeNotification`这类边沿事件）。
     private static let thermalPollIntervalSeconds: TimeInterval = 5
+
+    // MARK: 节能仲裁批三新增状态（决策184排期批三，`docs/power-saving-design.md`§5/§6/§7）
+
+    /// 「使用电池时自动启用」缓存值：IOKit的电源查询有真实成本（不像`isLowPowerModeEnabled`
+    /// 那样是一次属性读取），不适合在`reevaluatePower()`里每次都现查——`reevaluatePower()`
+    /// 可能被`frameTick()`每帧调用。改成定时轮询（`powerSourcePollIntervalSeconds`）写这个缓存，
+    /// `reevaluatePower()`只读缓存。只在主线程读写。
+    private var isOnBatteryPowerCached = false
+    private static let powerSourcePollIntervalSeconds: TimeInterval = 5
+
+    /// 「冻结并隐藏」的覆盖层隐藏状态去抖（`LayerManager.setOverlayHidden(_:)`），
+    /// 与`appliedLevel`（idle/reduced专属速率动作的去抖）分开管，互不影响。
+    private var overlayHiddenForPowerSaving = false
+
+    /// §5「降低速率」附带三项降级的去抖，各自独立（用户可以只开其中一项）。
+    private var reducedLightingOverrideActive = false
+    private var reducedSubdivisionOverrideActive = false
+    private var reducedSweepOverrideActive = false
+
+    /// §1.1「released」是否已经把世界丢弃（§7第1点，`teardownWorldForRelease()`/
+    /// `reconfigureWorldAfterRelease()`成对维护）。只在主线程读写。
+    private var worldReleased = false
 
     /// 只跑诊断、不进主循环的启动参数。这些模式下必须把激活策略设成`.prohibited`：
     /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
@@ -344,6 +369,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Timer.scheduledTimer(withTimeInterval: AppDelegate.thermalPollIntervalSeconds, repeats: true) { [weak self] _ in
             self?.checkThermalPressure()
         }
+        // 决策184排期批三：节能模式「使用电池时自动启用」（§5）。电源状态没有公开的"变了"通知
+        // （不像低电量模式有`NSProcessInfoPowerStateDidChange`），只能轮询——理由与轮询间隔见
+        // `isOnBatteryPowerCached`的注释。低电量模式本身不轮询：`reevaluatePower()`已经在
+        // `frameTick()`里被高频调用，直接现读`ProcessInfo.processInfo.isLowPowerModeEnabled`
+        // 成本可忽略，另外挂一条通知让它在被冻结、`frameTick`没有在跑时也能立刻反应。
+        isOnBatteryPowerCached = AppDelegate.isOnBatteryPower()
+        Timer.scheduledTimer(withTimeInterval: AppDelegate.powerSourcePollIntervalSeconds, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let onBattery = AppDelegate.isOnBatteryPower()
+            guard onBattery != self.isOnBatteryPowerCached else { return }
+            self.isOnBatteryPowerCached = onBattery
+            self.reevaluatePower()
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(reevaluatePowerFromNotification),
+                                               name: NSNotification.Name.NSProcessInfoPowerStateDidChange,
+                                               object: nil)
+        // 热压力/节能模式相关设置由`PowerPolicy`/`powerState`承载，启动时先按当前设置回填一次
+        // （`settingsChanged`之后每次设置变更也会重新回填，见该方法）。
+        thermalMonitor.policy = settingsStore.powerPolicy
         let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
         link?.preferredFrameRateRange = AppDelegate.fullFrameRateRange
         link?.add(to: .main, forMode: .common)
@@ -651,7 +695,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // 真实`elapsed`（"2秒保险"），防止漏气这类缓慢过程因为世界内部时钟被搁置太久而
                 // 看起来"卡住"——这只追平"最近一轮"的真实时间，不是把idle期间累积的全部时间差补齐，
                 // 与设计原文"代价是0.5 Hz，可以忽略"的说法一致（这是保险，不是精确重新同步）。
+                // 批三：`reduced`档用真实`elapsed`但把`maxSubsteps`封顶在4——与`idle`那套
+                // "喂固定小dt"是两种不同的对策（`reduced`不能像`idle`那样让世界慢动作，见
+                // `PowerBench.measureReducedReal`顶注同一段理由），4正是`full`档正常状态下的
+                // 子步数，只是"不让它随外层Hz降低、`delta`变大而升高"，不是"降低子步数"
+                // （§5明确不建议做的是把它降到4以下）。
                 let realElapsedForStep: Double
+                let maxSubstepsForStep: Int?
                 if level == .idle {
                     if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
                         lastQuietCatchUp = now
@@ -659,18 +709,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     } else {
                         realElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
                     }
+                    maxSubstepsForStep = nil
+                } else if level == .reduced {
+                    lastQuietCatchUp = now
+                    realElapsedForStep = elapsed
+                    maxSubstepsForStep = 4
                 } else {
                     lastQuietCatchUp = now
                     realElapsedForStep = elapsed
+                    maxSubstepsForStep = nil
                 }
 
-                let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles, commands: commands)
+                let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
+                                               commands: commands, maxSubsteps: maxSubstepsForStep)
 
                 // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
                 // 球皮外力/拖拽/按住充放气看`gestureCommandActive`（没有对应的快照字段，只能从
                 // 命令流的Begin/End推断），框选看`activeMarquee`，「连接」拾取模式看`connectSource`。
                 let interactionActive = self.gestureCommandActive || self.router.activeMarquee != nil
                     || self.connectSource != nil || snapshot.balloons.contains { $0.isGrabbed }
+                // 批三：静止判据的持续时间阈值开放成设置项（§6「静止时降频开关与阈值」）。
+                // 只在这条线程里写`quietDetector`（既有的单一写者约定，见该属性的注释），
+                // 直接读`settingsStore.settings`是既有跨线程只读约定（与`physicsHz`同样的用法）。
+                self.quietDetector.persistenceSeconds = self.settingsStore.settings.quietMotionPersistenceSeconds
                 let quiet = self.quietDetector.observe(balloons: snapshot.balloons, now: now,
                                                        windowsChanged: windowsChanged,
                                                        interactionActive: interactionActive)
@@ -691,8 +752,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
                 }
 
-                // 「物理演算频率」与「减速」后行为都作用在这里；idle档改用§1.1写死的5 Hz。
-                let targetHz = level == .idle ? PowerGovernor.idlePhysicsHz : Double(self.settingsStore.settings.physicsHz)
+                // 「物理演算频率」与「减速」后行为都作用在这里；idle档用§1.1写死的5 Hz，
+                // reduced档用§5可配的演算Hz（批三新增，默认20）。
+                let targetHz: Double
+                switch level {
+                case .idle: targetHz = PowerGovernor.idlePhysicsHz
+                case .reduced: targetHz = Double(max(self.settingsStore.settings.energySavingReducedPhysicsHz, 1))
+                default: targetHz = Double(self.settingsStore.settings.physicsHz)
+                }
                 let tick = Double(self.slowDownFactor) / Double(max(targetHz, 1))
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
@@ -734,7 +801,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // 批一只在「出生」命令时才重新求值（避免冻结时队列里的出生命令没人处理）；批二起改成
         // 任何命令都重新求值——§3唤醒条件本来就是「收到任何命令」，开销也小
-        // （`reevaluatePower()`只在状态真的变了时才动`powerRuntime`/`applyIdleSpecificActions`）。
+        // （`reevaluatePower()`只在状态真的变了时才动`powerRuntime`/`applyRateSpecificActions`）。
         reevaluatePower()
     }
 
@@ -769,41 +836,96 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
             return
         }
-        powerState.noBalloons = computeNoBalloons()
+        // §6「逐项开关」：总开关（`idlePowerSavingEnabled`）关闭时，下面五条批一二的理由全部
+        // 不参与仲裁，行为等价于批一二没有这些设置项之前——这是"全部默认开启，逐位不变"的由来
+        // （每个子开关默认true，总开关默认true）。
+        let s = settingsStore.settings
+        let globalOn = s.idlePowerSavingEnabled
+        powerState.noBalloonsSavingEnabled = globalOn && s.powerSavingNoBalloonsEnabled
+        powerState.screenLockSavingEnabled = globalOn && s.powerSavingScreenLockEnabled
+        powerState.quietMotionSavingEnabled = globalOn && s.powerSavingQuietMotionEnabled
+        powerState.spaceHiddenSavingEnabled = globalOn && s.powerSavingSpaceHiddenEnabled
+        powerState.fullscreenSavingEnabled = globalOn && s.powerSavingFullscreenEnabled
+        // `worldReleased`时世界被故意清空（`teardownWorldForRelease()`），`computeNoBalloons()`
+        // 会照实返回true——如果让它参与仲裁，`noBalloons`这条理由自己就会要求`frozen`，
+        // 而`released`一旦退到`frozen`就不再`< .frozen`，`reconfigureWorldAfterRelease()`
+        // 永远等不到触发的那一刻，变成死锁（"因为没气球所以冻结，因为冻结所以一直没气球"）。
+        // `released`本身已经由energySaving那条理由单独把关，不需要`noBalloons`这条重复兜底。
+        powerState.noBalloons = worldReleased ? false : computeNoBalloons()
         // §3「静止时降频」：结论由物理线程算好（`quietDetector`只在那条线程上被读写），这里只取数——
         // `powerState`本身保持"只在主线程写"的既有约定。§4的`spaceHidden`/`thermalSustained`
         // 由`activeSpaceChanged()`/`checkThermalPressure()`直接在主线程写，不需要在这里重算。
         lock.lock()
         powerState.allQuiet = allQuietFlag
         lock.unlock()
+        // §5节能模式的三个触发条件：手动镜像设置本身；电池/低电量在"这条触发是否打开"与
+        // "现在是否真的成立"之间相与——与`thermalSustained`同样"外部记账、内部纯函数"的约定，
+        // `PowerGovernor`不需要认识`AppSettings`。
+        powerState.energySavingManual = s.energySavingModeManualEnabled
+        powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
+        powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
+        powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
+
         let decision = PowerGovernor.evaluate(powerState)
+
+        // §7第1点「released恢复」：要在物理线程被`powerRuntime.apply`重新起动**之前**把世界/表面
+        // 准备好，否则线程会先摸到还没重建的`world`。用`< .frozen`（而不是`< .released`）判断
+        // "是不是该恢复了"：`frozen`/`frozenHidden`/`released`都是"世界不需要真的跑"的状态，
+        // 世界可以放心地留在丢弃状态直到真正要恢复渲染/演算那一刻，避免"released退到frozen但
+        // 仍然锁屏"这种中间态里出现一次没有意义的重建。
+        if worldReleased && decision.level < .frozen {
+            reconfigureWorldAfterRelease()
+            worldReleased = false
+        }
+
         powerRuntime.apply(level: decision.level)
         lock.lock()
         currentPowerLevel = decision.level
         lock.unlock()
-        applyIdleSpecificActions(level: decision.level)
+        applyRateSpecificActions(level: decision.level)
+        applyOverlayHiddenState(level: decision.level)
+        applyReducedDegradeActions(level: decision.level)
+
+        // 世界的丢弃要在物理线程"停"之后——`powerRuntime.apply`在`decision.level >= .frozen`时
+        // 已经同步停完物理线程/`CADisplayLink`/追踪线程（`released >= frozen`必然触发这一分支），
+        // 所以这里可以放心地把`world`换掉。
+        if !worldReleased && decision.level >= .released {
+            teardownWorldForRelease()
+            worldReleased = true
+        }
     }
 
-    /// idle档专属的运行时动作（§4「捕获自适应降频」「暂停CADisplayLink」，决策184排期批二）。
-    /// 与`PowerRuntimeController`分开管——那个类只认"冻结与否"这个二元状态（批一），`idle`是介于
-    /// `full`/`reduced`与`frozen`之间的一档，需要的是"调低速率"而不是"停掉"，所以单独按档位
-    /// 变化去抖，避免每次`reevaluatePower()`都重复停起追踪线程。
-    private func applyIdleSpecificActions(level: PowerLevel) {
+    /// idle/reduced专属的运行时动作（§4「捕获自适应降频」「暂停CADisplayLink」批二；
+    /// §5「降低速率」的三个可配速率批三新增）。与`PowerRuntimeController`分开管——那个类只认
+    /// "冻结与否"这个二元状态（批一），idle/reduced是介于`full`与`frozen`之间的档位，需要的是
+    /// "调低速率"而不是"停掉"，所以单独按档位变化去抖，避免每次`reevaluatePower()`都重复停起
+    /// 追踪线程。（原名`applyIdleSpecificActions`，批三加了`reduced`分支后改名。）
+    private func applyRateSpecificActions(level: PowerLevel) {
         guard level != appliedLevel else { return }
         defer { appliedLevel = level }
         // frozen及以上：物理线程/`CADisplayLink`/追踪线程已经被`powerRuntime`整体停下，这里的
         // 降频动作没有意义；离开frozen时`makePowerRuntimeController()`里"起"的那几个闭包已经把
-        // captureHz设回用户设置，不需要在这里重复处理，等下一次真正落在`full`或`idle`时
-        // 这个函数自然会被再调用一次（`level != appliedLevel`）来决定这两个值该是什么。
+        // captureHz设回用户设置，不需要在这里重复处理，等下一次真正落在`full`/`idle`/`reduced`时
+        // 这个函数自然会被再调用一次（`level != appliedLevel`）来决定这些值该是什么。
         guard level < .frozen else { return }
-        if level == .idle {
+        let s = settingsStore.settings
+        switch level {
+        case .idle:
             tracker.stop()
             tracker.captureHz = PowerGovernor.idleCaptureHz
             tracker.start(mode: trackerMode())
             displayLink?.preferredFrameRateRange = AppDelegate.idleFrameRateRange
-        } else {
+        case .reduced:
+            // §5建议默认15/20/10（演算Hz走`startPhysicsThread()`里的`targetHz`分支，这里管
+            // 渲染fps与捕获Hz）。
             tracker.stop()
-            tracker.captureHz = Double(settingsStore.settings.captureHz)
+            tracker.captureHz = Double(s.energySavingReducedCaptureHz)
+            tracker.start(mode: trackerMode())
+            let fps = Float(max(s.energySavingReducedRenderFPS, 1))
+            displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: 1, maximum: fps, preferred: fps)
+        default:
+            tracker.stop()
+            tracker.captureHz = Double(s.captureHz)
             tracker.start(mode: trackerMode())
             displayLink?.preferredFrameRateRange = AppDelegate.fullFrameRateRange
         }
@@ -829,6 +951,106 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard sustained != powerState.thermalSustained else { return }
         powerState.thermalSustained = sustained
         reevaluatePower()
+    }
+
+    // MARK: §5 节能模式（决策184排期批三，`docs/power-saving-design.md`§5/§6/§7）
+
+    /// `NSProcessInfoPowerStateDidChange`（低电量模式变化）的桥接——`reevaluatePower()`本身
+    /// 不是`@objc`（很多调用点不需要走选择器），这里包一层。
+    @objc private func reevaluatePowerFromNotification() { reevaluatePower() }
+
+    /// 「使用电池时自动启用」（§5）要查的电源状态：取第一个电源的`kIOPSPowerSourceStateKey`，
+    /// 等于`kIOPSBatteryPowerValue`即为电池供电。只读查询，不需要任何权限/entitlement。
+    /// 查不到任何电源（例如台式机没有电池）时保守地当作"不在用电池"——不应该无缘无故触发节能模式。
+    private static func isOnBatteryPower() -> Bool {
+        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else { return false }
+        guard let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return false }
+        for source in sources {
+            guard let description = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: AnyObject]
+            else { continue }
+            if let state = description[kIOPSPowerSourceStateKey] as? String {
+                return state == kIOPSBatteryPowerValue
+            }
+        }
+        return false
+    }
+
+    /// 节能模式「冻结并隐藏」的额外动作（§1.1`frozenHidden`，批三）：`powerRuntime`只认
+    /// `>= .frozen`这一个二元阈值（物理线程/`CADisplayLink`/追踪线程已经被它停掉），
+    /// 这里单独管"要不要额外把覆盖窗口隐藏"，独立去抖（`overlayHiddenForPowerSaving`），
+    /// 不跟`appliedLevel`（idle/reduced专属速率动作用的去抖）混在一起。
+    /// `released`不需要在这里隐藏——`teardownWorldForRelease()`会把表面整个销毁，
+    /// 比"隐藏"更彻底，也不需要再额外调用`setOverlayHidden`。
+    private func applyOverlayHiddenState(level: PowerLevel) {
+        let shouldHide = level == .frozenHidden
+        guard shouldHide != overlayHiddenForPowerSaving else { return }
+        overlayHiddenForPowerSaving = shouldHide
+        layers.setOverlayHidden(shouldHide)
+    }
+
+    /// §5「降低速率」附带的三项降级（关光照/降细分/固定扫掠），每项默认关、用户手动开启（定案）。
+    /// 只在`level == .reduced`时生效；离开`reduced`（不论去到哪个档位）都要恢复到用户原本的设置。
+    private func applyReducedDegradeActions(level: PowerLevel) {
+        let active = level == .reduced
+        let s = settingsStore.settings
+        let lightingOff = active && s.energySavingReducedDisableLighting
+        if lightingOff != reducedLightingOverrideActive {
+            reducedLightingOverrideActive = lightingOff
+            applyLightingSettings()
+        }
+        let lowerSubdivision = active && s.energySavingReducedLowerSubdivision
+        if lowerSubdivision != reducedSubdivisionOverrideActive {
+            reducedSubdivisionOverrideActive = lowerSubdivision
+            layers.renderer?.setSubdivisionLevel(lowerSubdivision ? 1 : 2)
+            layers.invalidateFrameCache()
+        }
+        let fixedSweep = active && s.energySavingReducedFixedSweep
+        if fixedSweep != reducedSweepOverrideActive {
+            reducedSweepOverrideActive = fixedSweep
+            // `PhysicsWorld.membraneIterations`是`Sources/BalloonCore`里的`public static var`
+            // （批二"架构7.2的L梯度"已经在用它算每子步扫掠次数），从这里改不需要碰`BalloonCore`
+            // 任何文件。2是决策95实测的安全下限（1会发散），4是默认——不是"降低子步数"
+            // （§5不建议做的是子步数本身，这里动的是膜约束的扫掠次数，是两个不同的旋钮）。
+            PhysicsWorld.membraneIterations = fixedSweep ? 2 : 4
+        }
+    }
+
+    /// 进入`released`（节能模式「释放所有资源」，§1.1）：世界被丢弃，界面文案
+    /// 「等同于重新启动一次应用」。**在物理线程已经被`powerRuntime.apply`停下之后才调用**
+    /// （`reevaluatePower()`保证了这个顺序），不会有线程还在跑、`world`却被换掉的竞态。
+    private func teardownWorldForRelease() {
+        // 按最新状态落盘一份：若用户开了「退出应用时记住气球数量与类型」（`resetCountOnLaunch
+        // == false`），退出节能模式时`startupBalloonCommands()`会读这一份、而不是启动时那份旧存档。
+        saveWorldState()
+        layers.teardown()
+        lock.lock()
+        latestSnapshot = nil
+        deferredStartupCommands = nil
+        world = PhysicsWorld(settings: settingsStore.physicsSettings,
+                             rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
+        // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
+        // 各自独立（`configureWorld()`启动时就是这样接的）。不重发一遍的话，接下来
+        // `reconfigureWorldAfterRelease()`发的出生命令会因为"形状未注册"悄悄失败。
+        // 直接进`pendingCommands`（不走`deferredStartupCommands`那条要等窗口表的队列）：
+        // 物理线程重启后的第一轮循环就该处理它们，早于要等第一份窗口表才放出来的出生命令。
+        pendingCommands.append(contentsOf: loadedAssets.map { WorldCommand.registerMesh($0) })
+        lock.unlock()
+    }
+
+    /// 离开`released`：按「启动时的气球」同一套规则重新出生（§7第1点「遵守用户的设置」）——
+    /// 复用`startupBalloonCommands()`（若用户开了「退出应用时记住气球数量与类型」就从
+    /// `WorldPersistence`恢复，否则按「默认气球数量」等启动默认新增）与`deferredStartupCommands`
+    /// 的延迟出生机制（决策164：等第一份真窗口表才出生，避免生在窗口里）——与应用真正启动时
+    /// 走的是完全同一条代码路径，不是另写一套。**必须在`powerRuntime.apply`重启物理线程/
+    /// 追踪线程之前调用**（`reevaluatePower()`保证了这个顺序），否则物理线程会在表面/世界
+    /// 重建完成之前就摸到它们。
+    private func reconfigureWorldAfterRelease() {
+        lock.lock()
+        latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
+        deferredStartupCommands = startupBalloonCommands()
+        lock.unlock()
+        worldConfiguredAt = Date()
+        layers.rebuild(displays: displays)
     }
 
     /// 组装`PowerRuntimeController`：把「停」「起」接到真正的物理线程/`CADisplayLink`/`WindowTracker`。
@@ -873,9 +1095,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 冻结时才会跑到（`CADisplayLink`那三条冻结原因一旦成立，`isPaused = true`之后这个回调
         // 根本不会被调用），而这几条本来就还在跑，多这一次求值的开销可以忽略。
         reevaluatePower()
-        // 「最大渲染帧率」：跳帧使间隔≥1/f（架构第5节）
+        // 「最大渲染帧率」：跳帧使间隔≥1/f（架构第5节）。`reduced`档用§5可配的渲染fps
+        // （批三新增，默认15），其余档位不变——`displayLink.preferredFrameRateRange`
+        // 已经在`applyRateSpecificActions`里跟着降了，这里是双保险（与`idle`档一贯的做法一致，
+        // `idle`没有单独的渲染fps设置，那条路径只靠`preferredFrameRateRange`）。
         let now = ProcessInfo.processInfo.systemUptime
-        let minInterval = Double(slowDownFactor) / Double(max(settingsStore.settings.maxRenderFPS, 1))
+        lock.lock(); let levelForRender = currentPowerLevel; lock.unlock()
+        let renderFPS = levelForRender == .reduced ? settingsStore.settings.energySavingReducedRenderFPS
+                                                   : settingsStore.settings.maxRenderFPS
+        let minInterval = Double(slowDownFactor) / Double(max(renderFPS, 1))
         if now - lastRenderTime < minInterval - 1e-4 { return }
         if lastRenderTime > 0 { lastFrameInterval = now - lastRenderTime }
         lastRenderTime = now
@@ -1314,11 +1542,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
     private func applyLightingSettings() {
         let s = settingsStore.settings
-        layers.renderer?.lightingGain = s.lightingEnabled ? Float(s.lightingGain) : 0
+        // §5「降低速率」附带降级之一「关闭气球间的反射与透射光」（`reducedLightingOverrideActive`，
+        // 批三，`applyReducedDegradeActions`维护）：与`lightingEnabled`本身相与，
+        // 用户自己关掉光照时这里恒为false，两者不冲突。只影响"气球之间"的光照装配
+        // （决策94实测CPU每帧1.136 ms那部分），不碰`specularGain`（自身镜面高光，不是决策94测的那部分）。
+        let lightingOn = s.lightingEnabled && !reducedLightingOverrideActive
+        layers.renderer?.lightingGain = lightingOn ? Float(s.lightingGain) : 0
         layers.renderer?.specularGain = Float(s.specularGain)
-        layers.renderer?.maxLightsPerBalloon = s.lightingEnabled ? s.maxLightsPerBalloon : 0
-        layers.windowsAsLightSources = s.lightingEnabled && s.windowsAsLightSources
-        layers.windowLighting = s.lightingEnabled && s.windowLighting
+        layers.renderer?.maxLightsPerBalloon = lightingOn ? s.maxLightsPerBalloon : 0
+        layers.windowsAsLightSources = lightingOn && s.windowsAsLightSources
+        layers.windowLighting = lightingOn && s.windowLighting
         // EDR高光开关注入`LayerManager`：只是把值传过去，`settingsChanged`里那条判据变化时
         // 触发的`rebuild(displays:)`才是真正按新值建表面的地方（像素格式建表面时钉死，改值本身不生效）。
         layers.edrHighlightsEnabled = s.edrHighlightsEnabled
@@ -1456,6 +1689,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 都强制重绘一帧——世界静止时这本来就是稀有事件（用户在动设置界面），多画一帧的代价
         // 可以忽略，换来的是不会有"改了设置但气球画面没跟上"这类回归。
         layers.invalidateFrameCache()
+
+        // 批三：热压力策略的三个参数（§4新增待办二）现在来自设置，不再是`ThermalPressureMonitor()`
+        // 默认构造的写死值——每次设置变更都重新回填，用户改「从哪一档开始」或「持续多久」立刻生效。
+        thermalMonitor.policy = settingsStore.powerPolicy
+        // 节能模式「降低速率」的三个可配速率数字（§5）变了时，若此刻已经处于`reduced`/`idle`，
+        // 要当场生效——`applyRateSpecificActions`按"档位是否变了"去抖，不知道"同一档位下的
+        // 目标值变了"，这里把去抖状态重置一下，逼它在下面的`reevaluatePower()`里重新走一遍。
+        lock.lock(); let appliedBeforeSettingsChange = currentPowerLevel; lock.unlock()
+        if appliedBeforeSettingsChange == .idle || appliedBeforeSettingsChange == .reduced {
+            appliedLevel = .full
+        }
+        // §6/§5新增的一批开关（逐项开关、节能模式三个触发、四个行为）都可能让仲裁结果当场变化，
+        // 不能只等下一次通知/帧回调才生效。
+        reevaluatePower()
     }
 
     /// 当前世界快照（IPC与设置界面用）。
@@ -1625,9 +1872,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             checkItem(L("全局快捷键"), isOn: s.globalHotkeys, #selector(toggleGlobalHotkeys)),
             checkItem(L("允许向窗口后方退避"), isOn: s.retreatBehindEnabled, #selector(toggleRetreatBehind)),
             checkItem(L("允许向窗口前方退避"), isOn: s.retreatFrontEnabled, #selector(toggleRetreatFront)),
+            // 节能模式的菜单栏两项（`docs/power-saving-design.md`§6理由4，需求方指定）：
+            // 「节能模式」镜像「立即启用」，「使用电池时启用节能模式」镜像同名勾选——两者都
+            // 直接镜像设置本身（决策158口径：菜单栏勾选不做只在菜单里生效的override）。
+            checkItem(L("节能模式"), isOn: s.energySavingModeManualEnabled, #selector(toggleEnergySavingManual)),
+            checkItem(L("使用电池时启用节能模式"), isOn: s.energySavingModeOnBatteryEnabled, #selector(toggleEnergySavingOnBattery)),
             menuItem(L("重启渲染"), #selector(restartRendering), ""),
         ]
     }
+
+    @objc private func toggleEnergySavingManual() { mutateSettings { $0.energySavingModeManualEnabled.toggle() } }
+    @objc private func toggleEnergySavingOnBattery() { mutateSettings { $0.energySavingModeOnBatteryEnabled.toggle() } }
 
     private func gasItems(_ selector: Selector) -> [NSMenuItem] {
         GasSpecies.allCases.map { species in

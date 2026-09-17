@@ -233,6 +233,17 @@ final class LayerManager {
         surfaces.contains { $0.window.isOnActiveSpace }
     }
 
+    /// 节能模式「冻结并隐藏」用（§1.1`frozenHidden`，批三）：只把覆盖窗口本身隐藏/放回，
+    /// **不碰`surfaces`数组或Metal层**——与`teardown()`/`rebuild(displays:)`（`released`用，
+    /// 真正销毁并重建表面）是两个不同代价的操作：`frozenHidden`要能快速、无损地往返
+    /// （节能模式的四档里只有`released`是不可逆的一档，见方案§1.1），`orderOut`/
+    /// `orderFrontRegardless`是幂等的，重复调用不会有副作用。
+    func setOverlayHidden(_ hidden: Bool) {
+        for s in surfaces {
+            if hidden { s.window.orderOut(nil) } else { s.window.orderFrontRegardless() }
+        }
+    }
+
     private func makeSurface(screen: NSScreen, displayID: Int, layer: BalloonLayer) -> Surface {
         let window = OverlayWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: screen)
         window.isOpaque = false

@@ -311,6 +311,8 @@ struct GeneralSettingsTab: View {
                     s.performanceAction = d.performanceAction
                 }
             }
+            IdlePowerSavingSection(model: model)
+            EnergySavingModeSection(model: model)
             Section {
                 HStack {
                     Button(model.isPaused ? L("解除暂停") : L("暂停")) {
@@ -322,6 +324,112 @@ struct GeneralSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+// MARK: - 节能设置（`docs/power-saving-design.md`§6，排期批三）
+
+/// 「空闲时自动节能」：批一二那几条全局节能逻辑的总开关加逐项开关（§6理由5：保留逐项开关）。
+/// 六个子项默认全部开着——关闭总开关或某个子项，只是让对应的`PowerGovernor.Reason`不再参与
+/// 仲裁，行为回退到"批一二这些设置项还不存在"时的样子。
+struct IdlePowerSavingSection: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        Section(L("空闲时自动节能")) {
+            Toggle(L("空闲时自动节能"), isOn: $model.settings.idlePowerSavingEnabled)
+            Text(L("没有气球、锁屏、显示器休眠或气球静止时自动降低能耗，不影响观感。"))
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                Toggle(L("没有气球时暂停"), isOn: $model.settings.powerSavingNoBalloonsEnabled)
+                Toggle(L("锁屏或显示器休眠时暂停"), isOn: $model.settings.powerSavingScreenLockEnabled)
+                // §2判据仍是骨架（未接运行时探测，见`FullscreenPauseEvaluator`顶注）：开关先留着，
+                // 打开也暂时不会有可感知的行为变化。
+                Toggle(L("有窗口铺满屏幕时暂停"), isOn: $model.settings.powerSavingFullscreenEnabled)
+                Toggle(L("气球静止时降低演算频率"), isOn: $model.settings.powerSavingQuietMotionEnabled)
+                ValidatedDoubleField(title: L("静止判定所需持续时间"), value: $model.settings.quietMotionPersistenceSeconds,
+                                    range: 0.1...3600, suffix: L("秒"))
+                    .disabled(!model.settings.powerSavingQuietMotionEnabled)
+                    .opacity(model.settings.powerSavingQuietMotionEnabled ? 1 : 0.5)
+                Toggle(L("切到其他Space时暂停渲染"), isOn: $model.settings.powerSavingSpaceHiddenEnabled)
+                Toggle(L("设备发热时降低速率"), isOn: $model.settings.powerSavingThermalEnabled)
+                Picker(L("从哪一档开始"), selection: $model.settings.powerSavingThermalStartLevel) {
+                    Text(L("较热")).tag(ThermalStartLevel.serious)
+                    Text(L("很热")).tag(ThermalStartLevel.critical)
+                }
+                .disabled(!model.settings.powerSavingThermalEnabled)
+                .opacity(model.settings.powerSavingThermalEnabled ? 1 : 0.5)
+                ValidatedDoubleField(title: L("持续多久才生效"), value: $model.settings.powerSavingThermalPersistenceSeconds,
+                                    range: 0...86400, suffix: L("秒"))
+                    .disabled(!model.settings.powerSavingThermalEnabled)
+                    .opacity(model.settings.powerSavingThermalEnabled ? 1 : 0.5)
+            }
+            .disabled(!model.settings.idlePowerSavingEnabled)
+            .opacity(model.settings.idlePowerSavingEnabled ? 1 : 0.5)
+            SectionResetButton(model: model) { d, s in
+                s.idlePowerSavingEnabled = d.idlePowerSavingEnabled
+                s.powerSavingNoBalloonsEnabled = d.powerSavingNoBalloonsEnabled
+                s.powerSavingScreenLockEnabled = d.powerSavingScreenLockEnabled
+                s.powerSavingFullscreenEnabled = d.powerSavingFullscreenEnabled
+                s.powerSavingQuietMotionEnabled = d.powerSavingQuietMotionEnabled
+                s.quietMotionPersistenceSeconds = d.quietMotionPersistenceSeconds
+                s.powerSavingSpaceHiddenEnabled = d.powerSavingSpaceHiddenEnabled
+                s.powerSavingThermalEnabled = d.powerSavingThermalEnabled
+                s.powerSavingThermalStartLevel = d.powerSavingThermalStartLevel
+                s.powerSavingThermalPersistenceSeconds = d.powerSavingThermalPersistenceSeconds
+            }
+        }
+    }
+}
+
+/// 「节能模式」：三个触发条件（可同时成立，方案§6理由2）加「启用时」四选一（方案§6理由3：
+/// 互斥，单选而不是并列勾选）。菜单栏两项镜像前两个触发（`AppDelegate.systemActionItems()`）。
+struct EnergySavingModeSection: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        Section(L("节能模式")) {
+            Toggle(L("立即启用"), isOn: $model.settings.energySavingModeManualEnabled)
+            // 文案与菜单栏那一项完全同名（方案§6理由4：「镜像同名勾选」），
+            // 不是"使用电池时自动启用"这个更短的写法——两处一字不差才谈得上"同名"。
+            Toggle(L("使用电池时启用节能模式"), isOn: $model.settings.energySavingModeOnBatteryEnabled)
+            Toggle(L("系统低电量模式时自动启用"), isOn: $model.settings.energySavingModeLowPowerEnabled)
+            Picker(L("启用时"), selection: $model.settings.energySavingBehavior) {
+                Text(L("降低速率")).tag(EnergySavingBehavior.reduced)
+                Text(L("冻结当前状态")).tag(EnergySavingBehavior.freeze)
+                Text(L("冻结并隐藏")).tag(EnergySavingBehavior.freezeHidden)
+                Text(L("释放所有资源")).tag(EnergySavingBehavior.release)
+            }
+            if model.settings.energySavingBehavior == .reduced {
+                ValidatedIntField(title: L("渲染帧率"), value: $model.settings.energySavingReducedRenderFPS, range: 1...1000, suffix: "FPS")
+                ValidatedIntField(title: L("演算频率"), value: $model.settings.energySavingReducedPhysicsHz, range: 1...1000, suffix: "Hz")
+                ValidatedIntField(title: L("捕获频率"), value: $model.settings.energySavingReducedCaptureHz, range: 1...1000, suffix: "Hz")
+                Text(L("以下三项默认关闭，都不影响「物理符合认知、气球完好」，可按需单独开启："))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle(L("关闭气球间的反射与透射光"), isOn: $model.settings.energySavingReducedDisableLighting)
+                Toggle(L("降低轮廓细分级别"), isOn: $model.settings.energySavingReducedLowerSubdivision)
+                Toggle(L("膜约束扫掠固定在下限"), isOn: $model.settings.energySavingReducedFixedSweep)
+            }
+            if model.settings.energySavingBehavior == .release {
+                Text(L("释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            SectionResetButton(model: model) { d, s in
+                s.energySavingModeManualEnabled = d.energySavingModeManualEnabled
+                s.energySavingModeOnBatteryEnabled = d.energySavingModeOnBatteryEnabled
+                s.energySavingModeLowPowerEnabled = d.energySavingModeLowPowerEnabled
+                s.energySavingBehavior = d.energySavingBehavior
+                s.energySavingReducedRenderFPS = d.energySavingReducedRenderFPS
+                s.energySavingReducedPhysicsHz = d.energySavingReducedPhysicsHz
+                s.energySavingReducedCaptureHz = d.energySavingReducedCaptureHz
+                s.energySavingReducedDisableLighting = d.energySavingReducedDisableLighting
+                s.energySavingReducedLowerSubdivision = d.energySavingReducedLowerSubdivision
+                s.energySavingReducedFixedSweep = d.energySavingReducedFixedSweep
+            }
+        }
     }
 }
 

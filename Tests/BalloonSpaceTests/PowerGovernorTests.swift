@@ -150,6 +150,122 @@ final class PowerGovernorTests: XCTestCase {
         XCTAssertLessThan(PowerLevel.reduced, .idle)
         XCTAssertLessThan(PowerLevel.idle, .frozen)
         XCTAssertLessThan(PowerLevel.frozen, .released)
+        // 批三新增`frozenHidden`，插在frozen与released之间。
+        XCTAssertLessThan(PowerLevel.frozen, .frozenHidden)
+        XCTAssertLessThan(PowerLevel.frozenHidden, .released)
+    }
+
+    // MARK: - 批三：§6逐项开关（默认true=与批一二逐位不变）
+
+    func testSavingSubTogglesDefaultToTrueAndDoNotChangeExistingBehavior() {
+        // 不传任何新参数，行为要跟批一二写的用例完全一样——default必须是true。
+        let state = PowerGovernor.State(noBalloons: true)
+        XCTAssertEqual(PowerGovernor.evaluate(state).level, .frozen, "子开关默认true，不应该改变既有行为")
+    }
+
+    func testNoBalloonsSubToggleOffSuppressesReason() {
+        let state = PowerGovernor.State(noBalloons: true, noBalloonsSavingEnabled: false)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .full, "关掉「没有气球时暂停」子开关后，这条理由不该再参与仲裁")
+        XCTAssertEqual(decision.allActive, [])
+    }
+
+    func testScreenLockSubToggleOffSuppressesAllThreeReasons() {
+        for state in [
+            PowerGovernor.State(screenLocked: true, screenLockSavingEnabled: false),
+            PowerGovernor.State(displayAsleep: true, screenLockSavingEnabled: false),
+            PowerGovernor.State(systemAsleep: true, screenLockSavingEnabled: false)
+        ] {
+            XCTAssertEqual(PowerGovernor.evaluate(state).level, .full,
+                          "关掉「锁屏或显示器休眠时暂停」子开关后，锁屏/休眠/会话切换三条理由都不该参与仲裁")
+        }
+    }
+
+    func testQuietMotionSubToggleOffSuppressesAllQuiet() {
+        let state = PowerGovernor.State(allQuiet: true, quietMotionSavingEnabled: false)
+        XCTAssertEqual(PowerGovernor.evaluate(state).level, .full)
+    }
+
+    func testSpaceHiddenSubToggleOffSuppressesSpaceHidden() {
+        let state = PowerGovernor.State(spaceHidden: true, spaceHiddenSavingEnabled: false)
+        XCTAssertEqual(PowerGovernor.evaluate(state).level, .full)
+    }
+
+    // MARK: - 批三：§2全屏判据骨架（`fullscreenCovered`目前恒为false，这里只测纯值逻辑）
+
+    func testFullscreenWindowReasonRequiresFrozenHiddenWhenCoveredAndEnabled() {
+        let state = PowerGovernor.State(fullscreenSavingEnabled: true, fullscreenCovered: true)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .frozenHidden)
+        XCTAssertEqual(decision.reasons, [.fullscreenWindow])
+    }
+
+    func testFullscreenWindowReasonSuppressedWhenSubToggleOff() {
+        let state = PowerGovernor.State(fullscreenSavingEnabled: false, fullscreenCovered: true)
+        XCTAssertEqual(PowerGovernor.evaluate(state).level, .full)
+    }
+
+    func testFullscreenWindowReasonDefaultsToNotCovered() {
+        // 批三骨架：`AppDelegate`目前恒传`fullscreenCovered = false`（未接运行时探测），
+        // 默认构造的State不应该无缘无故要求frozenHidden。
+        XCTAssertEqual(PowerGovernor.evaluate(PowerGovernor.State()).level, .full)
+    }
+
+    // MARK: - 批三：§5节能模式三个触发条件与「启用时」四选一
+
+    func testEnergySavingManualTriggersConfiguredBehaviorLevel() {
+        for level in [PowerLevel.reduced, .frozen, .frozenHidden, .released] {
+            let state = PowerGovernor.State(energySavingManual: true, energySavingBehaviorLevel: level)
+            let decision = PowerGovernor.evaluate(state)
+            XCTAssertEqual(decision.level, level)
+            XCTAssertEqual(decision.reasons, [.energySavingManual])
+        }
+    }
+
+    func testEnergySavingBatteryTriggerRequiresBothEnableAndActualCondition() {
+        // `energySavingBattery`已经是"触发开关 && 真的在用电池"相与之后的结果（调用方算好才写进来，
+        // 与`thermalSustained`同样的约定），这里只测"这条理由自己的开关"（`false`时不参与仲裁）。
+        let off = PowerGovernor.State(energySavingBattery: false, energySavingBehaviorLevel: .reduced)
+        XCTAssertEqual(PowerGovernor.evaluate(off).level, .full)
+        let on = PowerGovernor.State(energySavingBattery: true, energySavingBehaviorLevel: .reduced)
+        let decision = PowerGovernor.evaluate(on)
+        XCTAssertEqual(decision.level, .reduced)
+        XCTAssertEqual(decision.reasons, [.energySavingBattery])
+    }
+
+    func testEnergySavingLowPowerTrigger() {
+        let state = PowerGovernor.State(energySavingLowPower: true, energySavingBehaviorLevel: .frozenHidden)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .frozenHidden)
+        XCTAssertEqual(decision.reasons, [.energySavingLowPower])
+    }
+
+    /// 三个触发条件"任一成立即启用"（§5）：手动关着、电池触发成立，仍然要启用。
+    func testAnyEnergySavingTriggerIsEnoughRegardlessOfOthers() {
+        let state = PowerGovernor.State(energySavingManual: false, energySavingBattery: true,
+                                        energySavingLowPower: false, energySavingBehaviorLevel: .released)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .released)
+        XCTAssertEqual(decision.reasons, [.energySavingBattery])
+    }
+
+    /// 多个触发同时成立时，`reasons`列出全部（它们都要求同一个档位，`allActive`与`reasons`应该相同）。
+    func testMultipleEnergySavingTriggersAllListedWhenSameLevel() {
+        let state = PowerGovernor.State(energySavingManual: true, energySavingBattery: true,
+                                        energySavingLowPower: true, energySavingBehaviorLevel: .frozen)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .frozen)
+        XCTAssertEqual(Set(decision.reasons), [.energySavingManual, .energySavingBattery, .energySavingLowPower])
+    }
+
+    /// 节能模式（reduced）与更强的批一二理由（frozen）同时成立时，取max——与§1架构一致，
+    /// 不需要节能模式自己再判一次"有没有更紧急的理由"。
+    func testEnergySavingModeLosesToStrongerExistingReason() {
+        let state = PowerGovernor.State(noBalloons: true, energySavingManual: true, energySavingBehaviorLevel: .reduced)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .frozen)
+        XCTAssertEqual(decision.reasons, [.noBalloons])
+        XCTAssertEqual(Set(decision.allActive.map { $0.reason }), [.noBalloons, .energySavingManual])
     }
 
     // MARK: - 「会出生」的命令（§7无气球恢复的判据）
