@@ -223,6 +223,11 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ## 交接状态（2026-09-17，写给接手的同事）
 
+### 负一、代码在哪：两个分支
+
+- **`main`**（`5623c52`）：可信。全量260项，退出码1，**唯一失败是 `DragBrakeOrientationTests` 里那条故意留红的决策180 验收件**，除它之外全绿。0.10.0 的 dev 包（`build/BalloonSpaceDev.app`，修订号 `730b508`）就是从这条线出的。
+- **`wip/retreat-and-notes-2026-09-17`**：**未验收，不要直接合。** 放着两条 agent 的核心改动（退避三条单向阀的修复、解缠守恒化）与三个离屏探针（`band_main.swift`、`notes_spawn_main.swift`、`neck_main.swift`）。**这些改动没跑完全量测试**，而且 notes 那条有一处未确认的代价（band:0.82 常驻窗口档尾交错 5.00→5.67）。接手第一步就是在这个分支上跑 `swift test --disable-sandbox --parallel --scratch-path <独立目录>`，重点核对 `CoveredScreenTests` 的 `testExtremeCoverageStillRetreats`（0.96全退）与 `testCrushedRetreatDoesNotOscillate`，以及 `AssetRuntimeTests`、`CollapseResistanceTests`。测过了再合。
+
 ### 零、交接后建议的头三件事
 
 1. **实施决策180**（见下面第一节）。真因已证明、改法已设计、代码未动，一条解释需求方报的两件事，优先级最高。
