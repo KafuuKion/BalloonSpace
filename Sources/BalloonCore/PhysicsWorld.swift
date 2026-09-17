@@ -146,6 +146,11 @@ public final class PhysicsWorld {
     /// （决策166 之前是靠`driftOutOfCover`碰巧绕开了这件事，而需求方要求关掉那个漂移）。
     /// 也不能「躲够久就无条件回去」：那会回到窗口内部，一帧之内被接触求解弹出382 mm。
     public static var crushReleaseMaxOverlap = 0.25
+    /// 「挤压」这一条退避的返回门限，也用同一个重叠比例（需求方2026-09-17）。
+    /// 原来它用的是另一套判据（「致压窗口离开AABB外扩18 mm的安全区」），
+    /// 那条对**比气球大的窗口永远不成立**：最大化的窗口从不离开气球的邻域，
+    /// 于是挤压退避一旦成立就再也回不来（本机复现：退避后840帧窗口接触数恒为0）。
+    /// 两条退避的语义本来就一样——「窗口还压着我吗」——没有理由用两套口径。
     /// 自碰撞专用胶囊半径，m（决策122）。
     public static var selfCapsuleRadius = 0.016
     public static var selfRadiusNearRing = 12.0
@@ -295,12 +300,22 @@ public final class PhysicsWorld {
             surfaceForce?.boosted = boosted
         case .surfaceForceEnd:
             if let state = surfaceForce, let b = instance(state.balloonID) { b.body.extraVertexMass = [] }
+            // 球皮外力那条路径按下时也会发`grabBegin`（`InputRouter`），所以这里同样要还层级
+            if let state = surfaceForce { restoreGrabPromotedLayer(state.balloonID) }
             surfaceForce = nil
         case let .grabBegin(id, point):
             if let b = instance(id) {
                 // 点中正在退避的气球就把它提到最前层（需求方2026-09-16）：用户既然点得到它，
-                // 就该能直接操作，不该还被压在窗口后面。退避状态保留，松手之后按原来的条件决定回不回去。
-                if b.layer != .normal && pins[id] == nil { b.layer = .front }
+                // 就该能直接操作，不该还被压在窗口后面。
+                // **前移只能是一次，不能是锁死**（需求方2026-09-17原话「预期行为是，这个前移仅一次，而不锁死」）：
+                // 右键点在气球上也会先发`grabBegin`（决策126：按下即弹菜单会吞掉右键拖拽），
+                // 于是右键点一下一只已退避的气球，它就被永久提到前层，而前层不与窗口碰撞（决策166），
+                // 窗口从此再也碰不到它。原来这里的注释写着「松手之后按原来的条件决定回不回去」，
+                // 但`grabEnd`既没有还层级、也没有记住被顶替掉的那一层，那句承诺没有实现。
+                if b.layer != .normal && pins[id] == nil {
+                    layerBeforeGrabPromotion[id] = b.layer
+                    b.layer = .front
+                }
                 grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
                 grabTargetVelocity = .zero
                 lastGrabTarget = point
@@ -325,6 +340,7 @@ public final class PhysicsWorld {
                     }
                 }
             }
+            if let g = grab { restoreGrabPromotedLayer(g.balloonID) }
             grab = nil
         case let .dragBegin(id, point):
             if let b = instance(id) {
@@ -337,11 +353,14 @@ public final class PhysicsWorld {
         case let .pin(id, point):
             if let b = instance(id) {
                 pins[id] = PointAttachment(balloonID: id, kind: .pin, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
+                // 贴住是显式摆放层级，放弃抓取前移的归还，否则松手会把贴住那一层撤销
+                layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = pinnedLayer()
                 b.retreat.reset()
             }
         case let .unpin(id):
             if pins.removeValue(forKey: id) != nil, let b = instance(id) {
+                layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = .normal
                 b.retreat.reset()
             }
@@ -358,6 +377,9 @@ public final class PhysicsWorld {
             // 顺手把残留的退避状态清掉，否则下一帧退避的返回判据可能把它拽回普通层。
             for id in ids {
                 guard let b = instance(id), !b.isRemoving else { continue }
+                // 显式选择优先于抓取前移的归还：菜单里点了层级项就以它为准，
+                // 否则松开右键（菜单关闭时才发`grabEnd`）会把用户刚选的层级撤销
+                layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.retreat.reset()
                 b.layer = layer
             }
@@ -632,8 +654,22 @@ public final class PhysicsWorld {
     /// 复用退避那条限速：0.35秒内把形变速度夹在`retreatMaxSpeed`以内，让它「挤出来」而不是「弹出去」。
     private func returnToNormal(_ b: BalloonInstance) {
         b.layer = .normal
+        // 已经自己回到普通层了，抓取前移那笔归还作废（否则松手会把它按原层级又押回去）
+        layerBeforeGrabPromotion.removeValue(forKey: b.id)
         b.retreat.beginSpeedLimit(seconds: PhysicsWorld.retreatSpeedLimitSeconds)
         limitRetreatSpeed(b)
+    }
+
+    /// 抓取把退避中的气球提到前层之前，它原来在哪一层。
+    /// 键不存在＝这只球没有待归还的前移，或者用户已经显式摆过层级（`setLayer`/`pin`/`unpin`会把它清掉）。
+    private var layerBeforeGrabPromotion: [BalloonID: BalloonLayer] = [:]
+    /// 松手时把抓取前移顶替掉的层级还回去（需求方2026-09-17「这个前移仅一次，而不锁死」）。
+    /// 只在「层级还是前移留下的那个`.front`、而且退避仍然成立」时归还：
+    /// 期间若退避已经解除（`returnToNormal`会把记录清掉）或用户显式摆过层级，就什么都不做。
+    private func restoreGrabPromotedLayer(_ id: BalloonID) {
+        guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
+        guard let b = instance(id), pins[id] == nil, b.layer == .front, b.retreat.isRetreated else { return }
+        b.layer = original
     }
 
     private func limitRetreatSpeed(_ b: BalloonInstance) {
@@ -1867,6 +1903,7 @@ public final class PhysicsWorld {
         let crowded = settings.retreatEnabled && windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil {
             b.retreat.tickSpeedLimit(frameDt)
+            b.retreat.tickRetreated(frameDt)
             if b.layer == .normal {
                 let threshold = canRetreat ? settings.squeezeThreshold : Double.infinity
                 let balloonThreshold = canRetreat ? settings.balloonSqueezeThreshold : Double.infinity
@@ -1887,8 +1924,8 @@ public final class PhysicsWorld {
                 if b.retreat.isCrowded {
                     if b.retreat.observeCrowdRelease(stillCrowded: crowded) { returnToNormal(b) }
                 } else if b.retreat.isCrushed {
-                    // 身上没有窗口压着了就回普通层；等不到就按`crushRetryAfter`定时回去重试（决策169）。
-                    // 重试是必须的：退避层不与窗口碰撞，静止的窗口永远不会「让开」。
+                    // 窗口盖住的比例降到门限以下就回普通层。**没有定时重试**：
+                    // 决策169 的注释承诺过一条，但它从未实现，而且本轮实测有害（见`observeCrushRelease`）。
                     if b.retreat.observeCrushRelease(windows: lastObstacles.windows,
                                                      boundingBox: b.body.boundingBox,
                                                      maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
@@ -1901,7 +1938,8 @@ public final class PhysicsWorld {
                                                         hysteresis: settings.retreatCoverageHysteresis) {
                         returnToNormal(b)
                     }
-                } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
+                } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox,
+                                                     maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
                     returnToNormal(b)
                 }
             }
@@ -1929,6 +1967,9 @@ public final class PhysicsWorld {
             let box = b.body.boundingBox
             return !lastObstacles.displays.contains { rectsIntersect($0.frame, box) }
         }
+        // 编号可以被新出生的气球复用，待归还的层级要跟着销毁
+        let alive = Set(balloons.map { $0.id })
+        layerBeforeGrabPromotion = layerBeforeGrabPromotion.filter { alive.contains($0.key) }
     }
 
     // MARK: - 接触细节
@@ -2181,11 +2222,14 @@ public final class PhysicsWorld {
         guard let b = instance(id) else { return (0, false) }
         return (b.frameContacts.count, hasOpposingContacts(b))
     }
-    /// 诊断：某球的退避成因（"挤压"/"遮盖"/"拥挤"/"无"）。
+    /// 诊断：某球的退避成因（"挤压"/"遮盖"/"拥挤"/"压扁"/"无"）。
+    /// 「压扁」要单列：它与「挤压」的成立条件、驻留期与返回判据三样全都不同，
+    /// 混成一类的话诊断输出里分不出是哪一条在触发（排查这一轮缺陷时就被它误导过）。
     func debugRetreatReason(of id: BalloonID) -> String {
         guard let b = instance(id), b.retreat.isRetreated else { return "无" }
         if b.retreat.isCrowded { return "拥挤" }
         if b.retreat.isCovered { return "遮盖" }
+        if b.retreat.isCrushed { return "压扁" }
         return "挤压"
     }
     /// 诊断：本帧的接触候选数（用于判断抖动是不是接触引起的）。

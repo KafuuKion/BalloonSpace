@@ -75,6 +75,26 @@ public struct ContactSolver {
     public var cellSize: Double = 0.02
     /// 是否做自碰撞。
     public var selfCollision: Bool = true
+    /// 自碰撞的**诊断用**全局覆盖：nil时按实例的`selfCollision`。
+    /// 世界每帧只覆写一批接触参数、不覆写`selfCollision`（它的持有者`PhysicsWorld.contactSolver`是私有的），
+    /// 所以离屏诊断工具没有别的入口去做「自碰撞开／关」的A/B。产品路径永远是nil，逐位不变。
+    public static var diagnosticSelfCollision: Bool? = nil
+    /// 本次求解实际是否做自碰撞。
+    var selfCollisionEffective: Bool { ContactSolver.diagnosticSelfCollision ?? selfCollision }
+    /// 候选余量与单子步最大修正的**诊断用**全局覆盖（同上，世界不覆写这两项，外部无入口）。
+    /// 用来回答「候选带宽够不够覆盖一帧内的接触位移」这个A/B。产品路径永远是nil，逐位不变。
+    public static var diagnosticMargin: Double? = nil
+    public static var diagnosticMaxCorrection: Double? = nil
+    /// **诊断计数**（默认不累计，`diagnosticCounters`为true时才动）：
+    /// 自碰撞候选数、解缠实际命中数、被最小环距挡掉的自碰撞候选数。
+    /// 用来回答「解缠到底有没有在干活」——`notes`卡死时它一次都不触发，这条就是靠它量出来的。
+    public static var diagnosticCounters = false
+    public static var diagnosticSelfCandidates = 0
+    public static var diagnosticUntangleHits = 0
+    public static var diagnosticRingBlocked = 0
+    public static var diagnosticSelfPenetrating = 0
+    var marginEffective: Double { ContactSolver.diagnosticMargin ?? margin }
+    var maxCorrectionEffective: Double { ContactSolver.diagnosticMaxCorrection ?? maxCorrection }
     /// 自碰撞专用的胶囊半径，m（决策122）。<=0表示沿用`capsuleRadius`。
     /// 球皮折到自己身上时两层膜之间还隔着空气，缓冲本该比球与球之间厚；而球间半径是按标定定的，不能一起动
     /// （实测把公共半径加到16 mm，20只密排的动能由8.0e-3升到1.9e-2、面积比由0.999掉到0.985）。
@@ -134,7 +154,7 @@ public struct ContactSolver {
         for layer in BalloonLayer.allCases where !skipLayers.contains(layer) {
             let members = balloons.indices.filter { layers[$0] == layer && !skipped[$0] }
             if members.isEmpty { continue }
-            if members.count == 1 && !selfCollision { continue }
+            if members.count == 1 && !selfCollisionEffective { continue }
             // 1. 场景外接矩形与格长
             var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
             for bi in members {
@@ -144,7 +164,7 @@ public struct ContactSolver {
                 minY = min(minY, bb.minY); maxY = max(maxY, bb.maxY)
             }
             if !minX.isFinite { continue }
-            let pad = Swift.max(capsuleRadius, selfCapsuleRadius) + margin + maxSpeedMargin
+            let pad = Swift.max(capsuleRadius, selfCapsuleRadius) + marginEffective + maxSpeedMargin
             minX -= pad; minY -= pad; maxX += pad; maxY += pad
             var cell = cellSize
             var nx = max(Int((maxX - minX) / cell) + 1, 1)
@@ -168,7 +188,7 @@ public struct ContactSolver {
             var insertions = 0
             for bi in members {
                 let b = balloons[bi]
-                let r = capsuleRadius + margin + speedMargin[bi]
+                let r = capsuleRadius + marginEffective + speedMargin[bi]
                 let n = b.vertexCount
                 let pos = b.positions
                 let nxt = b.nextVertex
@@ -185,7 +205,7 @@ public struct ContactSolver {
             for i in 0..<cellCount { cellCounts[i] = cellStart[i] }  // 复用为写指针
             for bi in members {
                 let b = balloons[bi]
-                let r = capsuleRadius + margin + speedMargin[bi]
+                let r = capsuleRadius + marginEffective + speedMargin[bi]
                 let n = b.vertexCount
                 let base = offsets[bi]
                 let pos = b.positions
@@ -243,7 +263,7 @@ public struct ContactSolver {
                                 let otherCount = counts[ob]
                                 let other = balloons[ob]
                                 if ob == bi {
-                                    if !selfCollision { continue }
+                                    if !selfCollisionEffective { continue }
                                     let dist = other.ringDistance(v, edge)
                                     if dist <= 3 { continue }
                                 } else {
@@ -258,7 +278,7 @@ public struct ContactSolver {
                                 let q = PolygonMath.closestPoint(on: a, cpt, to: p)
                                 let d = q.distance(to: p)
                                 let rBand = (ob == bi ? Swift.max(capsuleRadius, selfCapsuleRadius) : capsuleRadius)
-                                if d <= rBand + margin + speedMargin[bi] + speedMargin[ob] {
+                                if d <= rBand + marginEffective + speedMargin[bi] + speedMargin[ob] {
                                     hits.append((ob, edge))
                                 }
                             }
@@ -385,24 +405,61 @@ public struct ContactSolver {
             // 解缠只管环上相距较远的两段（决策122）：按压凹坑的两壁在环上是相邻的，它们贴合时出现的浅交叉
             // 是正常折叠，被当成缠绕往「另一侧」推只会把坑越推越深——实测不设门槛时5 N按压内陷由19.89 mm
             // 涨到38.57 mm（球变软一倍）。真正的缠绕发生在环距十几到几十之间（notes实测17到37）。
-            var crossHit: (normal: Vector2, depth: Double)?
+            var crossHit: (normal: Vector2, depth: Double, edge: Int)?
+            if ContactSolver.diagnosticCounters, isSelf {
+                ContactSolver.diagnosticSelfCandidates += 1
+                if a.ringDistance(c.vertex, e0) < untangleMinRing { ContactSolver.diagnosticRingBlocked += 1 }
+            }
             if isSelf, selfCollisionUntangle, a.ringDistance(c.vertex, e0) >= untangleMinRing {
                 for e in c.edges where a.ringDistance(c.vertex, e) >= untangleMinRing {
                     if let hit = ContactSolver.untangleTarget(balloon: a, vertex: c.vertex,
                                                              edge0: e, edge1: a.nextVertex[e]) {
-                        crossHit = hit
+                        crossHit = (hit.normal, hit.depth, e)
                         break
                     }
                 }
             }
+            if ContactSolver.diagnosticCounters, isSelf, crossHit != nil { ContactSolver.diagnosticUntangleHits += 1 }
             if let cross = crossHit {
-                // 直接累加解缠修正，帧末与其余修正一起施加。
-                // 走通用的质量加权路径反而更差（maxCorrection夹在pen上、再被摩擦项拖住，实测treble 14→19）；
-                // 自己立即位移则让解变成顺序相关、多处交叉互相打架（bunny 0→7、treble 15→20）。
-                var d = cross.normal * ((cross.depth + r) * untangleRelaxation)
-                let l = d.length
-                if l > maxCorrection { d = d * (maxCorrection / l) }
-                accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
+                // 累加解缠修正，帧末与其余修正一起施加（不自己立即位移：那会让解变成顺序相关、
+                // 多处交叉互相打架，实测bunny 0→7、treble 15→20）。
+                //
+                // **修正要给目标边两个顶点反作用、并按质量加权**（本条2026-09-17加，见下面的实测）。
+                // 原来这里只把位移加在`c.vertex`一个顶点上、不给边上的两个顶点任何反作用，
+                // 于是它既不守恒线动量也不守恒角动量。平时看不出来，因为交叉会被解开、修正随之停止；
+                // 可是**解不开的交叉会让它永远推下去**：notes出生时被窗口压出「左杆穿过右头」这种
+                // 「线穿过环」的拓扑，局部法向修正原理上解不开它（本机把解缠松弛、环距门限、候选余量、
+                // 单子步修正上限都扫过，尾段交错恒为2.00对），解缠于是每帧命中约16次、连续15秒不停，
+                // 两处命中点又分居质心两侧 —— 单边推法就成了一台棘轮，持续往气球里灌角动量。
+                // 实测（出生挤压1帧后撤走窗口、跑900帧）：单边推法尾段|ω| **1.0984 rad/s**、
+                // 质心漂移229 mm/s、15秒累计自转-995.8度（2.77圈），把解缠整块关掉则|ω|降到**0.0138**
+                // （与从不挤压的对照0.0137同级）—— 也就是说那股自转**全部**来自这里。
+                // 需求方多次报的「notes交错之后气球开始自行旋转滚动」就是它。
+                // 决策170 留过同一类错误的档：形状匹配的目标改写「只扣净力、不扣净力矩」。
+                //
+                // 质量加权的分配口径与上面的通用接触路径完全一致（顶点拿wP、边两端按(1-t)与t分反作用），
+                // 所以`m_v·dP + m_e0·dA + m_e1·dB = 0`，力矩也在垂足处平衡。
+                // `maxCorrection`改夹在**相对位移**上：要解开交叉靠的是两侧的相对接近量，
+                // 夹单个顶点的位移会让分配之后的实际闭合速度随质量比例漂。
+                let ce0 = cross.edge, ce1 = a.nextVertex[cross.edge]
+                let ca = a.positions[ce0], cb = a.positions[ce1]
+                let cab = cb - ca
+                let cl2 = cab.lengthSquared
+                var ct = cl2 > 1e-24 ? (p - ca).dot(cab) / cl2 : 0.5
+                ct = Swift.min(Swift.max(ct, 0.0), 1.0)
+                var target = (cross.depth + r) * untangleRelaxation
+                if target > maxCorrectionEffective { target = maxCorrectionEffective }
+                let uP = 1.0 / a.masses[c.vertex]
+                let uA = (1.0 - ct) * (1.0 - ct) / a.masses[ce0]
+                let uB = ct * ct / a.masses[ce1]
+                let usum = uP + uA + uB
+                if usum > 0 {
+                    let base = accumOffsets[c.vertexBalloon]
+                    let lam = target / usum
+                    accum[base + c.vertex] += cross.normal * (lam * uP)
+                    accum[base + ce0] -= cross.normal * (lam * (1.0 - ct) / a.masses[ce0])
+                    accum[base + ce1] -= cross.normal * (lam * ct / a.masses[ce1])
+                }
                 touched = true
                 continue
             }
@@ -418,7 +475,7 @@ public struct ContactSolver {
             }
             var pen = dist - r
             if pen >= 0 { continue }
-            if -pen > maxCorrection { pen = -maxCorrection }
+            if -pen > maxCorrectionEffective { pen = -maxCorrectionEffective }
             let t = bestT
             let wP = 1.0 / a.masses[c.vertex]
             let wA = (1.0 - t) * (1.0 - t) / b.masses[e0]
@@ -514,7 +571,7 @@ public struct ContactSolver {
                 let d = accum[base + v]
                 let len = d.length
                 if len <= 0 { continue }
-                let scale = len > maxCorrection ? maxCorrection / len : 1.0
+                let scale = len > maxCorrectionEffective ? maxCorrectionEffective / len : 1.0
                 b.displace(vertex: v, by: d * scale)
                 let s = accumShift[base + v]
                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale) }
