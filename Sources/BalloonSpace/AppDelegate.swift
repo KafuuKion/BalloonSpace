@@ -69,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
         "--rope-preview", "--material-preview", "--pattern-stability", "--overlay-preview",
-        "--gravity-preview", "--puff-preview"
+        "--overlay-stability", "--gravity-preview", "--puff-preview"
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -113,6 +113,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let shape = args.count > idx + 1 ? args[idx + 1] : "round"
             let pattern = args.count > idx + 2 ? args[idx + 2] : "agate"
             RenderPreview.patternStability(shapeName: shape, patternName: pattern)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--overlay-stability") {
+            let shape = args.count > idx + 1 ? args[idx + 1] : "round"
+            RenderPreview.overlayStability(shapeName: shape)
             NSApp.terminate(nil)
             return
         }
@@ -384,7 +390,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return self.latestSnapshot
         }
         router.toWorld = { [displays] point in displays.toWorld(point) }
-        router.pointsToMeters = 1.0 / max(displays.pointsPerMeter, 1e-9)
+        syncRouterScale()
         router.onMarquee = { [weak self] rect in
             guard let self else { return }
             DispatchQueue.main.async { self.layers.showMarquee(rect, displays: self.displays) }
@@ -933,6 +939,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return (1.0 / 8.0) * (percent / baseline)
     }
 
+    /// `InputRouter.pointsToMeters`的换算系数（决策184归1）：抽成纯函数是因为`AppDelegate`本身
+    /// 不好直接实例化去测——`configureInteraction()`只在启动时设过一次这个值，`settingsChanged`的
+    /// 显示分支把`pointsPerMeter`换了之后从来没跟着更新，命中判定与拖拽增益按旧比例算，
+    /// 差值正好是新旧`pointsPerMeter`之比。
+    static func routerPointsToMeters(pointsPerMeter: Double) -> Double {
+        1.0 / max(pointsPerMeter, 1e-9)
+    }
+
+    /// 把`router.pointsToMeters`同步到`displays.pointsPerMeter`的当前值。启动路径（`configureInteraction`）
+    /// 与设置变更路径（`settingsChanged`显示分支，`displays.refresh()`之后）都必须调用同一份，
+    /// 否则两处各算一次、比例改了只有一处跟着变。
+    private func syncRouterScale() {
+        router.pointsToMeters = AppDelegate.routerPointsToMeters(pointsPerMeter: displays.pointsPerMeter)
+    }
+
     /// 「默认气球大小」到显示比例：百分比越大，同样的世界尺寸在屏幕上越大，等价于缩小演算区域再放大到屏幕
     /// （需求4.1.4.3明确「该设置不改变物理演算」）。
     private func applyDisplayScale() {
@@ -979,6 +1000,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             backfillDefaultBalloonSize()
             applyDisplayScale()
             displays.refresh()
+            // `pointsPerMeter`到这里已经是新值。两个陈旧持有者都在这一步之后同步（决策184归1、归2）：
+            // 路由器的点→米换算系数只在启动时设过一次，不跟着更新会导致命中判定与拖拽增益按旧比例算；
+            // 追踪线程的米制帧历史（`previousFrames`）若不清空，同一个窗口的中心点被两种比例换算出
+            // 不同的米坐标，差分出的「速度」是比例跳变造出来的假象，足以把气球一巴掌打飞。
+            syncRouterScale()
+            tracker.resetVelocityHistory()
             layers.rebuild(displays: displays)
             lock.lock()
             latestObstacles.displays = displays.regions

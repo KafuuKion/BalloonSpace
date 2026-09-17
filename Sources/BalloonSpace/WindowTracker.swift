@@ -193,6 +193,32 @@ final class WindowTracker {
         return false
     }
 
+    /// 两次采样之间同一窗口的中心点差分出速度，越界（`cap`）截断。抽成纯函数是因为`refresh()`读的是
+    /// 真实`CGWindowListCopyWindowInfo`，离屏测试摆不出真窗口；这个函数不关心窗口从哪来，
+    /// 只按传入的`BoardRect`算差分，可以直接喂两帧编出来的坐标（决策184归2）。
+    static func velocity(from previous: BoardRect?, to frame: BoardRect, elapsed: Double, cap: Double = 40.0) -> Vector2 {
+        guard let previous else { return .zero }
+        let raw = Vector2(x: (frame.center.x - previous.center.x) / elapsed, y: (frame.center.y - previous.center.y) / elapsed)
+        return Vector2(x: raw.x.clamped(to: -cap ... cap), y: raw.y.clamped(to: -cap ... cap))
+    }
+
+    /// 换算比例（`DisplayManager.pointsPerMeter`）变了之后调用：清空米制帧历史，让下一次`refresh()`
+    /// 对每个窗口都是`previousFrame == nil`、速度重新从零起算。不清空的话，同一个窗口的屏幕位置没动，
+    /// 但新旧比例换算出的米坐标不同，差分会把这个换算跳变误判成窗口在移动，速度假到能把气球弹飞
+    /// （决策184归2）。调用来自主线程（`AppDelegate.settingsChanged`），`refresh()`本身跑在追踪线程
+    /// 自己的运行循环上——`captureHz`/`filter`/`boundsInsetPoints`已经是同样的跨线程直接赋值方式，
+    /// 这里跟随既有约定，不额外加锁。
+    func resetVelocityHistory() {
+        previousFrames = [:]
+    }
+
+    /// 仅供测试：注入历史帧，验证「比例变了、历史没清空」会算出假速度，以及`resetVelocityHistory()`
+    /// 确实把它清空。产品代码从不调这个方法。
+    func setPreviousFramesForTesting(_ frames: [Int: BoardRect]) { previousFrames = frames }
+
+    /// 仅供测试：读回历史帧。
+    func previousFramesForTesting() -> [Int: BoardRect] { previousFrames }
+
     private func refresh() {
         let queryStart = ProcessInfo.processInfo.systemUptime
         let elapsed = max(queryStart - previousSampleTime, 0.001)
@@ -231,14 +257,10 @@ final class WindowTracker {
             let pointsFrame = NSRect(x: insetBounds.minX, y: mainScreenTop - insetBounds.maxY,
                                      width: insetBounds.width, height: insetBounds.height)
             let frame = convert(pointsFrame)
-            var velocity = Vector2.zero
-            if let previous = previousFrames[windowID] {
-                velocity = Vector2(x: (frame.center.x - previous.center.x) / elapsed, y: (frame.center.y - previous.center.y) / elapsed)
-                let cap = 40.0  // m/s（3000 pt/s量级）
-                velocity = Vector2(x: velocity.x.clamped(to: -cap ... cap), y: velocity.y.clamped(to: -cap ... cap))
-            }
+            let previous = previousFrames[windowID]
+            let velocity = WindowTracker.velocity(from: previous, to: frame, elapsed: elapsed)
             nextFrames[windowID] = frame
-            obstacles.append(WindowObstacle(id: windowID, frame: frame, previousFrame: previousFrames[windowID], velocity: velocity,
+            obstacles.append(WindowObstacle(id: windowID, frame: frame, previousFrame: previous, velocity: velocity,
                                             layer: .normal, cornerRadius: cornerRadius))
         }
         previousFrames = nextFrames

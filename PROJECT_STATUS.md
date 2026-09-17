@@ -256,7 +256,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 1. **实施决策180**（见下面第一节）。真因已证明、改法已设计、代码未动，一条解释需求方报的两件事，优先级最高。
 2. **量 `ContactSolver` 路径上的颈根与颈长**（见下面第六节）。需求方2026-09-17 也收到了同一条建议任务「量窗口挤压路径会不会把颈根撑坏」，他确认**需要做，但本会话额度不足**，因此明确要求记进交接。这一次测量同时回答两件事：颈在窗口／气球挤压下到底伸不伸长（需求方更正后的口径就是这一路），以及纯挤压把颈根边λ冲到6.7到8.2、**越过材料上限λ_max=5.81** 这条附带发现在产品路径上会不会真的发生。鼠标手势到不了那一档（7.5 N时颈根只宽7.2%、λ只到4.87，健康），但窗口挤压与气球互碰走的是另一条力路径，**从来没人量过颈根**。
-3. **图案批次3 收尾**：`--overlay-stability` 还没接进参数分派（见下面第五节），接上之后跑出数据落 `data/tests/`。
+3. ~~**图案批次3 收尾**~~ **已做（2026-09-17 夜间，见决策184 末段）**：`--overlay-stability` 已接线，数据在 `data/tests/overlay-stability-2026-09-17.md`；放空段的 Jaccard 归零一条未裁定，留给批次4 到 5。
 
 ### 一、~~下一步做什么：先实施决策180~~ **已实施（2026-09-17 夜间，见第二十八批）**
 
@@ -297,7 +297,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 已完成：`BalloonMeshAsset.uv(atStandardPoint:)`、`standardBoundingBox`、`bboxAspect`、`uvCentroid`、`CurvedSurfaceMapping`（`MeshAsset.swift` 末尾）；渲染器 CPU 侧的平摊到弧面换算、图像高宽比修正、旋转与着色模式透传（`TestOverlay` 已扩成完整的一层，批次4 的逐类型配置填同一个结构）；`RenderPreview.overlayStability`。
 
-**未完成**：`--overlay-stability` 还没接进 `AppDelegate` 的参数分派（`AppDelegate.swift` 第71行的 `diagnosticArguments` 清单与第99行起的分派各加一处即可），以及跑出实测数据落 `data/tests/`。
+**~~未完成~~ 已于 2026-09-17 夜间接线并出数据（决策184 末段）**。原文：`--overlay-stability` 还没接进 `AppDelegate` 的参数分派（`AppDelegate.swift` 第71行的 `diagnosticArguments` 清单与第99行起的分派各加一处即可），以及跑出实测数据落 `data/tests/`。
 
 **一处对方案的有意偏离，要记住**：`docs/pattern-overlay-design.md` §3.4 写的是「存盘的锚点存弧面坐标」，实现改成了**存平摊坐标加锚点处的 `boundaryDistance`**，每次填 `Uniforms` 时现算弧面量。理由是弧面换算要乘一个与 `patternCurvature` 有关的系数，而那是**用户可调的滑杆**；把弧面坐标烘进存档，用户一动滑杆所有人的图案位置就跟着挪。批次4 的 `OverlaySlot` 要按实现来（存平摊量），不要按方案原文。
 
@@ -417,6 +417,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 ### wip 分支的处置（第二件事）：只合退避那一半
 
 `efc1216` 快照全量 260 项 2255 秒：退避半的 `CoveredScreenTests` 9 项、`RetreatCoverageTests` 5、`ContactTests` 4、`SurfaceForceTests` 13 全绿；notes 半让 `AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous` 回归（0.461 大于 0.35，main 快照同套件全绿）。两半无代码依赖，退避半合进 main（`PhysicsWorld`、`RetreatStateMachine`、三个探针），`ContactSolver` 留在分支另派根因。`notes_spawn_main.swift` 依赖分支上 `ContactSolver` 的 `diagnostic*` 静态量，在 main 上编不过，随 ContactSolver 那条轨一起处理。
+
+### 决策184：比例变更后三处没跟上（两处已修，第三处随 EDR 轨）
+
+`router.pointsToMeters` 与 `WindowTracker.previousFrames` 在显示设置变更后不跟着比例走：前者命中与拖拽增益按旧比例算，后者在 642.857→450 那一帧造出 36.1 m/s 的假窗口速度。两处都抽成纯函数加同步调用，改后系数跟随、假速度归 0；新增 `ScaleChangeFollowersTests` 5 项，应用层 144 项 0 失败。顺带把 `--overlay-stability` 接进分派并跑出数据（图案批次3 收尾），放空段 Jaccard 归零一条未裁定。
 
 ### 决策183：0.10.0 显示回归的真因查明并修复（第一件事）
 
