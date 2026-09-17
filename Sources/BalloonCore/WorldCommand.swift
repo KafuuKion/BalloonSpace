@@ -11,9 +11,15 @@ public enum BalloonShape: String, Codable, Sendable, CaseIterable {
     case rabbitCookie = "rabbit-cookie"
 }
 
-/// 气球颜色：预设键、sRGB分量[0,1]、透明度与材质。世界只透传给渲染（IF-1）。
+/// 气球颜色：预设键、sRGB分量[0,1]、透明度、材质与花纹。世界只透传给渲染（IF-1）。
 /// 透明度按需求4.1.4.2只作用于气球中间部分，轮廓边缘保持不透明，这一分配在渲染层完成。
-/// 材质是需求4.1.4.2的四选一（crystal、pearl、metal、matte），P7光照落地前只影响高光强度。
+///
+/// **材质与花纹是两个正交的轴**（决策162，需求方2026-09-17确认）：
+/// 珠光、哑光、金属、水晶是**表面处理**（工厂配方与表面粗糙度），玛瑙、彩云是**花纹**
+/// （浸胶时多色乳胶混流，改的是球皮里的体色分布）。工艺上是不同工序，
+/// 市面上确实有「哑光玛瑙」「珠光玛瑙」，所以它们不能挤在一个单选里。
+/// - `material`：crystal、pearl、metal、matte
+/// - `pattern`：none、agate（玛瑙）、cloud（彩云，即多色玛瑙）
 public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
     public var key: String
     public var red: Double
@@ -21,15 +27,17 @@ public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
     public var blue: Double
     public var alpha: Double
     public var material: String
+    public var pattern: String
 
     public init(key: String, red: Double, green: Double, blue: Double,
-                alpha: Double = 1.0, material: String = "crystal") {
+                alpha: Double = 1.0, material: String = "crystal", pattern: String = "none") {
         self.key = key
         self.red = red
         self.green = green
         self.blue = blue
         self.alpha = alpha
         self.material = material
+        self.pattern = pattern
     }
 
     /// 缺字段回退到默认值：旧快照与旧配置文件仍可解码。
@@ -41,6 +49,7 @@ public struct BalloonColor: Equatable, Hashable, Codable, Sendable {
         blue = try c.decode(Double.self, forKey: .blue)
         alpha = try c.decodeIfPresent(Double.self, forKey: .alpha) ?? 1.0
         material = try c.decodeIfPresent(String.self, forKey: .material) ?? "crystal"
+        pattern = try c.decodeIfPresent(String.self, forKey: .pattern) ?? "none"
     }
 
     public static let ice = BalloonColor(key: "ice", red: 0xBB / 255.0, green: 0xDD / 255.0, blue: 0xE3 / 255.0)

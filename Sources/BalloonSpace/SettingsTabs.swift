@@ -55,7 +55,16 @@ struct ColorSettingsTab: View {
                             Text(L("哑光")).tag(BalloonMaterialKind.matte)
                         }
                         .labelsHidden()
-                        .frame(minWidth: 110)
+                        .frame(minWidth: 96)
+                        // 花纹与材质是两个正交的轴（决策162）：市面上确实有「哑光玛瑙」，
+                        // 挤进一个单选就没法组合，也与需求后半段「图案与材质不冲突」的结构对不上
+                        Picker("", selection: $item.pattern) {
+                            Text(L("无花纹")).tag(BalloonPatternKind.none)
+                            Text(L("玛瑙")).tag(BalloonPatternKind.agate)
+                            Text(L("彩云")).tag(BalloonPatternKind.cloud)
+                        }
+                        .labelsHidden()
+                        .frame(minWidth: 96)
                         Spacer(minLength: 0)
                     }
                     .padding(.vertical, 3)

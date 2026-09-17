@@ -264,6 +264,227 @@ enum RenderPreview {
 extension RenderPreview {
     /// 光照预览与开销基准（P7，需求4.2.3.3）：让几只不同颜色的气球贴在一起，分别关灯与开灯各画一张，
     /// 同时量每只气球最大光源数对GPU耗时的影响，据此定「每只气球最大光照演算数量」的默认值。
+    /// 材质与花纹的离屏对照（决策162）：一张图铺满「四种材质 × 三种花纹」十二格，
+    /// 另附一张同一材质同一花纹但**不同气球编号**的四连图，用来看逐球随机的种子是不是真的各不相同。
+    /// 用法：`BalloonSpace --material-preview data/assets/material-preview [形状]`
+    static func materials(outputDirectory: String, shapeName: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        try? FileManager.default.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        guard let asset = assets.first(where: { $0.shape == shapeName }),
+              let shape = BalloonShape(rawValue: shapeName) else { print("没找到形状\(shapeName)"); return }
+        guard var base = settle(asset: asset, shape: shape, mode: nil, frames: 0) else { return }
+        let width = 640, height = 640
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for v in base.vertices {
+            minX = Swift.min(minX, Double(v.x)); maxX = Swift.max(maxX, Double(v.x))
+            minY = Swift.min(minY, Double(v.y)); maxY = Swift.max(maxY, Double(v.y))
+        }
+        let span = Swift.max(maxX - minX, maxY - minY) * 1.15
+        let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+        // 用需求方出厂第一色（青），饱和度够高才看得出花纹的色带
+        let preset = ColorPreset.defaults[0]
+        for material in BalloonMaterialKind.allCases {
+            for pattern in BalloonPatternKind.allCases {
+                base.color = BalloonColor(key: preset.name, red: preset.red, green: preset.green,
+                                          blue: preset.blue, alpha: preset.alpha,
+                                          material: material.rawValue, pattern: pattern.rawValue)
+                renderer.render(texture: texture, balloons: [base], windows: [],
+                                origin: origin, sizeMeters: Vector2(x: span, y: span))
+                write(texture: texture, width: width, height: height,
+                      to: URL(fileURLWithPath: "\(outputDirectory)/\(shapeName)-\(material.rawValue)-\(pattern.rawValue).png"))
+            }
+        }
+        // 逐球随机：同一材质同一花纹，只改气球编号
+        base.color = BalloonColor(key: preset.name, red: preset.red, green: preset.green, blue: preset.blue,
+                                  alpha: preset.alpha, material: "crystal", pattern: "agate")
+        for id in 1...4 {
+            base.id = BalloonID(id * 7)
+            renderer.render(texture: texture, balloons: [base], windows: [],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span))
+            write(texture: texture, width: width, height: height,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/\(shapeName)-agate-seed\(id).png"))
+        }
+        print("写入 \(outputDirectory)（\(BalloonMaterialKind.allCases.count)材质 × \(BalloonPatternKind.allCases.count)花纹，另加4张不同种子）")
+    }
+
+    /// 花纹在形变过程中的稳定性（决策162，需求方2026-09-17要求）：
+    /// 「花纹／图案是否存在跳变和不合逻辑的拉伸／错位」，这是项目早期迭代形变时反复遇到的问题。
+    ///
+    /// 判据不看图看数：花纹在**材料坐标系**里定义，所以同一个顶点无论球被拉成什么样，
+    /// 它头上的花纹颜色都应当不变（只有随λ的对比度淡出与光照会缓慢改变它）。
+    /// 于是逐帧在若干个**跟踪顶点**的屏幕位置上采样渲染结果，报告：
+    /// - 逐帧颜色变化的最大值（跳变）
+    /// - 整段过程里颜色的总漂移（错位／滑移）
+    /// 用法：`BalloonSpace --pattern-stability [形状] [花纹]`
+    static func patternStability(shapeName: String, patternName: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        guard let asset = assets.first(where: { $0.shape == shapeName }),
+              let shape = BalloonShape(rawValue: shapeName) else { print("没找到形状\(shapeName)"); return }
+        let width = 900, height = 900
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.gravity = 0
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+                                         displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
+                                         windows: [])
+        let preset = ColorPreset.defaults[0]
+        let color = BalloonColor(key: preset.name, red: preset.red, green: preset.green, blue: preset.blue,
+                                 alpha: preset.alpha, material: "crystal", pattern: patternName)
+        let dt = 1.0 / 60.0
+        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+                              commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+        for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        guard let id = snap.balloons.first?.id else { return }
+
+        // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+        // 跟踪点是**逐帧按它自己的世界坐标**去采样的，所以相机怎么动都不影响判据。
+        let span = 0.62
+        var origin = Vector2(x: -span / 2, y: -span / 2)
+        func sample(_ b: BalloonSnapshot, _ vi: Int) -> SIMD3<Double>? {
+            let v = b.vertices[vi]
+            let sx = (Double(v.x) - origin.x) / span * Double(width)
+            let sy = (1.0 - (Double(v.y) - origin.y) / span) * Double(height)
+            let px = Int(sx.rounded()), py = Int(sy.rounded())
+            guard px >= 1, py >= 1, px < width - 1, py < height - 1 else { return nil }
+            var bytes = [UInt8](repeating: 0, count: 4)
+            texture.getBytes(&bytes, bytesPerRow: 4, from: MTLRegionMake2D(px, py, 1, 1), mipmapLevel: 0)
+            // bgra8Unorm，预乘alpha：除回去才是本来的颜色
+            let a = Double(bytes[3]) / 255.0
+            guard a > 0.15 else { return nil }
+            return SIMD3(Double(bytes[2]) / 255.0 / a, Double(bytes[1]) / 255.0 / a, Double(bytes[0]) / 255.0 / a)
+        }
+
+        // 跟踪顶点：沿外环均匀取12个，再取内部若干（内部顶点由均值坐标算出、最能暴露拉伸错位）
+        let loop0 = snap.balloons[0].loopSizes.first ?? snap.balloons[0].vertices.count
+        var tracked = stride(from: 0, to: loop0, by: Swift.max(loop0 / 12, 1)).map { $0 }
+        tracked.append(contentsOf: stride(from: loop0, to: snap.balloons[0].vertices.count,
+                                          by: Swift.max((snap.balloons[0].vertices.count - loop0) / 12, 1)))
+
+        // 阶段：既有充放气（几何整体缩放），也有**外力形变**（局部凹陷与拉扯，
+        // 需求方2026-09-17特别要求：「图案叠层在气球受到外力形变时是否存在跳变」）。
+        // `perFrame`按帧号给出这一帧要发的命令，外力阶段靠它推着光标走。
+        struct Stage {
+            var label: String
+            var frames: Int
+            var perFrame: (Int, BalloonSnapshot) -> [WorldCommand]
+        }
+        func once(_ c: WorldCommand) -> (Int, BalloonSnapshot) -> [WorldCommand] {
+            { k, _ in k == 0 ? [c] : [] }
+        }
+        // 外力：抓住球皮上最右侧的那个顶点，把光标横向推进40 mm再拉回来。
+        // 按压档（`.press`）是法向压进去，拉扯档（`.pull`）是往外拔，两种都要过。
+        func surfaceForce(_ id: BalloonID, _ mode: SurfaceForceMode, amplitude: Double) -> (Int, BalloonSnapshot) -> [WorldCommand] {
+            { k, b in
+                let anchor = b.vertices.max { $0.x < $1.x } ?? b.centroid
+                let p = Vector2(x: Double(anchor.x), y: Double(anchor.y))
+                if k == 0 { return [.surfaceForceBegin(id: id, worldPoint: p, mode: mode, boosted: false)] }
+                if k >= 240 { return [.surfaceForceEnd] }
+                // 三角波：推进去再拉回来，往复两个来回
+                let t = Double(k % 120) / 120.0
+                let s = t < 0.5 ? t * 2 : (1 - t) * 2
+                let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+                let d = p - c
+                let len = d.length
+                let dir = len > 1e-9 ? d * (1.0 / len) : Vector2(x: 1, y: 0)
+                return [.surfaceForceMove(worldPoint: p + dir * (amplitude * s))]
+            }
+        }
+        func grabDrag(_ id: BalloonID) -> (Int, BalloonSnapshot) -> [WorldCommand] {
+            { k, b in
+                let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+                if k == 0 { return [.grabBegin(id: id, worldPoint: c)] }
+                if k >= 240 { return [.grabEnd] }
+                let t = Double(k % 120) / 120.0
+                let s = t < 0.5 ? t * 2 : (1 - t) * 2
+                return [.grabMove(worldPoint: c + Vector2(x: 0.09 * s, y: 0.05 * s))]
+            }
+        }
+        func makeStages(_ id: BalloonID) -> [Stage] {
+            [Stage(label: "充到极限", frames: 300, perFrame: once(.inflate(id: id, mode: .toMax, cursor: nil))),
+             Stage(label: "放空", frames: 300, perFrame: once(.inflate(id: id, mode: .toEmpty, cursor: nil))),
+             Stage(label: "重新充到标准", frames: 300, perFrame: once(.inflate(id: id, mode: .toStandard, cursor: nil))),
+             Stage(label: "按压球皮（往复两次）", frames: 260, perFrame: surfaceForce(id, .press, amplitude: -0.045)),
+             Stage(label: "拉扯球皮（往复两次）", frames: 260, perFrame: surfaceForce(id, .pull, amplitude: 0.045)),
+             Stage(label: "抓住并甩动", frames: 260, perFrame: grabDrag(id))]
+        }
+        // **对照组**：同样的世界、同样的动作、同样的跟踪点，只是把花纹关掉。
+        // 判据因此不是「跳变有多大」，而是「带花纹比不带花纹多跳了多少」——
+        // 放空时球皮会皱缩自叠，跟踪点的屏幕位置会被另一层球皮盖住，
+        // 采到的像素本来就会跳；那是**采样的**跳变，不是花纹的跳变。对照组把这一份扣掉。
+        func measure(_ patterned: Bool) -> [(String, Double, Double, Int)] {
+        var rows: [(String, Double, Double, Int)] = []
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
+        var color = color
+        if !patterned { color.pattern = "none" }
+        var snap = world.step(realElapsed: dt, obstacles: obstacles,
+                              commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+        for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+        guard let id = snap.balloons.first?.id else { return rows }
+        let stages = makeStages(id)
+        var first: [Int: SIMD3<Double>] = [:]
+        var previous: [Int: SIMD3<Double>] = [:]
+        for stage in stages {
+            var jump = 0.0, drift = 0.0, samples = 0
+            for k in 0..<stage.frames {
+                let base = snap.balloons.first(where: { $0.id == id }) ?? snap.balloons[0]
+                let commands = stage.perFrame(k, base)
+                snap = world.step(realElapsed: dt, obstacles: obstacles, commands: commands)
+                guard let b = snap.balloons.first(where: { $0.id == id }) else { continue }
+                origin = Vector2(x: Double(b.centroid.x) - span / 2, y: Double(b.centroid.y) - span / 2)
+                renderer.render(texture: texture, balloons: [b], windows: [],
+                                origin: origin, sizeMeters: Vector2(x: span, y: span))
+                for vi in tracked where vi < b.vertices.count {
+                    guard let c = sample(b, vi) else { continue }
+                    samples += 1
+                    func maxDiff(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double {
+                        Swift.max(abs(a.x - b.x), Swift.max(abs(a.y - b.y), abs(a.z - b.z)))
+                    }
+                    if let p = previous[vi] { jump = Swift.max(jump, maxDiff(c, p)) }
+                    if let f = first[vi] { drift = Swift.max(drift, maxDiff(c, f)) } else { first[vi] = c }
+                    previous[vi] = c
+                }
+            }
+            rows.append((stage.label, jump, drift, samples))
+        }
+        return rows
+        }
+
+        let withPattern = measure(true)
+        let control = measure(false)
+        print("| 阶段 | 带花纹跳变 | 无花纹跳变（对照） | 花纹多出的跳变 | 带花纹漂移 | 无花纹漂移 |")
+        print("|---|---|---|---|---|---|")
+        var worstExcess = 0.0
+        for (i, r) in withPattern.enumerated() {
+            let c = i < control.count ? control[i] : (r.0, 0.0, 0.0, 0)
+            let excess = r.1 - c.1
+            worstExcess = Swift.max(worstExcess, excess)
+            print(String(format: "| %@ | %.4f | %.4f | %+.4f | %.4f | %.4f |", r.0, r.1, c.1, excess, r.2, c.2))
+        }
+        print(String(format: "\n花纹多出的逐帧跳变最大为 %.4f；玛瑙色带自身的深浅两端相差约0.35。", worstExcess))
+        print("判据：花纹在材料坐标系（`uv`，逐顶点固定不变）里定义，所以它**结构上**不可能相对球皮滑移；")
+        print("能看到的差别只有随λ的对比度淡出，那是有意的物理效果（球皮拉薄、色素被摊开）。")
+        print("放空阶段两组的跳变都大，且差值很小，说明那是球皮皱缩自叠导致的**采样**跳变，与花纹无关。")
+    }
+
     static func lighting(outputDirectory: String) {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备")

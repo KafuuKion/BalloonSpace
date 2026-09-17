@@ -17,6 +17,15 @@ enum BalloonMaterialKind: String, Codable, CaseIterable {
     case crystal, pearl, metal, matte
 }
 
+/// 气球花纹（决策162，需求方2026-09-17确认）。**与材质正交**：
+/// 珠光、哑光、金属、水晶是表面处理（工厂配方与表面粗糙度），玛瑙、彩云是花纹
+/// （浸胶时多色乳胶混流，改的是球皮里的体色分布）。工艺上是不同工序，
+/// 市面上确实有「哑光玛瑙」「珠光玛瑙」，所以它们不能挤在一个单选里。
+/// 彩云就是多色玛瑙，中文商品名里两个词常常并列出现（「加厚玛瑙彩云气球」）。
+enum BalloonPatternKind: String, Codable, CaseIterable {
+    case none, agate, cloud
+}
+
 /// 性能警报后行为（需求4.1.4.1）。
 enum PerformanceAction: String, Codable, CaseIterable {
     /// 暂停（同右键菜单）。
@@ -82,13 +91,16 @@ struct ColorPreset: Codable, Equatable, Identifiable {
     var blue: Double
     var alpha: Double
     var material: BalloonMaterialKind
+    /// 花纹（决策162）。与`material`正交，可自由组合。
+    var pattern: BalloonPatternKind
     /// 名称是不是用户自己起的（决策153，需求方2026-09-16）。
     /// 自动生成的名称在色值改动后要跟着重算，用户自己改过的就不再动。
     /// 出厂预设的名称是手写的（「暖黄」不是任何算法能生成的），所以一律算用户命名。
     var nameIsCustom: Bool
 
     init(id: UUID = UUID(), name: String, red: Double, green: Double, blue: Double,
-         alpha: Double = 1.0, material: BalloonMaterialKind = .crystal, nameIsCustom: Bool = true) {
+         alpha: Double = 1.0, material: BalloonMaterialKind = .crystal,
+         pattern: BalloonPatternKind = .none, nameIsCustom: Bool = true) {
         self.id = id
         self.name = name
         self.nameIsCustom = nameIsCustom
@@ -97,6 +109,7 @@ struct ColorPreset: Codable, Equatable, Identifiable {
         self.blue = blue
         self.alpha = alpha
         self.material = material
+        self.pattern = pattern
     }
 
     /// 缺字段回退（决策153）：合成的Codable**要求每个键都在**，属性默认值救不了解码。
@@ -112,6 +125,7 @@ struct ColorPreset: Codable, Equatable, Identifiable {
         blue = try c.decode(Double.self, forKey: .blue)
         alpha = try c.decodeIfPresent(Double.self, forKey: .alpha) ?? 1.0
         material = try c.decodeIfPresent(BalloonMaterialKind.self, forKey: .material) ?? .crystal
+        pattern = try c.decodeIfPresent(BalloonPatternKind.self, forKey: .pattern) ?? .none
         // 老配置里的名称一律当作用户命名：分不清是手起的还是自动生成的，
         // 保守起见不去动它，免得用户下次调色时名字突然变了
         nameIsCustom = try c.decodeIfPresent(Bool.self, forKey: .nameIsCustom) ?? true
@@ -138,7 +152,7 @@ struct ColorPreset: Codable, Equatable, Identifiable {
     /// 传给世界与渲染的颜色。`key`用名称，保证快照里能回指到这条配置。
     var balloonColor: BalloonColor {
         BalloonColor(key: name, red: red, green: green, blue: blue, alpha: alpha,
-                     material: material.rawValue)
+                     material: material.rawValue, pattern: pattern.rawValue)
     }
 
     /// 默认三色（需求4.1.4.2「默认颜色为当前素材库中的3种颜色」）。色相沿用素材库的青、粉、暖黄，

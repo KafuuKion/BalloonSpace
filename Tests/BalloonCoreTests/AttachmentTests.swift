@@ -238,10 +238,24 @@ final class AttachmentTests: XCTestCase {
         // 捏成一点之后气嘴只剩一根刺，notes那种共线尖端还会因为零面积而站不住
         let nz = try XCTUnwrap(body.nozzle)
         let gap = body.positions[nz.knotA].distance(to: body.positions[nz.knotB])
-        XCTAssertGreaterThan(nz.knotWidth, 0, "资产应当给出结口宽度")
-        XCTAssertEqual(gap, nz.knotWidth, accuracy: nz.knotWidth * 0.05,
-                       "打结约束应当把两点稳在`knotWidth`上")
+        XCTAssertGreaterThan(nz.knotWidthRatio, 0, "资产应当给出结口宽度比例")
+        let want = nz.knotWidth(body.positions)
+        XCTAssertEqual(gap, want, accuracy: want * 0.05, "打结约束应当把两点稳在结口宽度上")
+        // 结口宽度是**当前唇宽**的比例而不是固定米数（决策163）：
+        // 气嘴放空时缩到标准态的约四分之一，固定米数会把结口撑得比周围的气嘴还宽、区域翻转。
+        // 需求方2026-09-17口径是「小三角宽度就是气嘴本身的宽度」，所以比例约为1。
+        let lip = body.positions[nz.lipA].distance(to: body.positions[nz.lipB])
+        XCTAssertEqual(want / lip, nz.knotWidthRatio, accuracy: 1e-9)
+        // round实测：结顶点在参考几何里的间距是唇宽的1.5倍（唇是被捏尖的末端，结环比它宽），
+        // 再乘`MeshInstantiation.knotWidthRatio`（0.90，决策163）。
+        XCTAssertGreaterThan(nz.knotWidthRatio, 1.0, "结口应当比被捏尖的唇宽")
+        XCTAssertLessThan(nz.knotWidthRatio, 2.0)
         snap = run(world, obstacles, seconds: 1.5, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
+        // 放空后结口宽度必须跟着气嘴一起缩小，否则会把气嘴撑翻
+        if let empty = world.body(of: id), let nz2 = empty.nozzle {
+            XCTAssertLessThan(nz2.knotWidth(empty.positions), want,
+                              "放空后结口宽度要随唇宽一起缩")
+        }
         XCTAssertFalse(snap.balloons[0].nozzle.isTied, "Q24: auto untie below 1% standard moles")
         XCTAssertLessThan(snap.balloons[0].totalMoles, 0.01 * (world.gasNetwork(of: id)?.standardMoles ?? 1))
         snap = run(world, obstacles, seconds: 0.1, commands: [.tieNozzle(id: id)])

@@ -306,10 +306,17 @@ public enum MeshInstantiation {
                                                   lipA: nozzle.lips[0], lipB: nozzle.lips[1])
                 let rootWidth = positions[th.vertexIDs[0]].distance(to: positions[th.vertexIDs[th.vertexIDs.count - 1]])
                 descriptor.transitionLength = nozzle.transitionLength ?? rootWidth * MeshInstantiation.nozzleTransitionLengthRatio
-                // 结口宽度（决策154）：按**未打结**的唇宽折算，于是它随气球尺寸缩放、逐形状自适应。
-                // 真实气球打结后是一小团橡胶，量级是唇宽的三成左右。
+                // 结口宽度（决策154，口径由需求方2026-09-17改定，见决策163）：
+                // 取**两个结顶点自己在参考几何里的间距**，而不是唇宽的某个折算。
+                // 需求方口径「打结后的小三角宽度就是气嘴本身的宽度」，而气嘴在结口那个高度上的宽度
+                // 正是这两点的间距（合成气嘴把它定在唇宽的0.85倍处）。
+                // 这样取还有一个关键好处：约束**恰好是中性的**，不会每子步把结顶点往外撑或往里捏。
+                // 实测按唇宽折算时，0.70与1.00两档都会让treble放空的单帧位移从32 mm冲到84到104 mm
+                // （越过60 mm的连续性上限），而中性的这一档是32.1 mm。
+                let naturalKnot = positions[nozzle.knot[0]].distance(to: positions[nozzle.knot[1]])
                 let lipWidth = positions[nozzle.lips[0]].distance(to: positions[nozzle.lips[1]])
-                descriptor.knotWidth = lipWidth * MeshInstantiation.knotWidthRatio
+                descriptor.knotWidthRatio = lipWidth > 1e-9
+                    ? naturalKnot / lipWidth * MeshInstantiation.knotWidthRatio : 0
                 nozzleDescriptor = descriptor
             }
         }
@@ -343,9 +350,15 @@ public enum MeshInstantiation {
     /// （donut在0.985下末速比0.9更小），但treble会顶到`maxEdgeStretch`，所以默认保持0.9，
     /// 逐形状用资产里的`maxLambdaFraction`覆盖。
     public static var ringSectorMaxLambdaFraction: Double = 0.9
-    /// 打结后保留的结口宽度相对**未打结唇宽**的比例（决策154）。
-    /// 0.35是照真实气球的结口团估的，**待需求方在屏幕上确认**；设为0即退回「捏成一个点」的原行为。
-    public static var knotWidthRatio: Double = 0.35
+    /// 打结后保留的结口宽度，相对**气嘴在结口处自身的宽度**（两个结顶点在参考几何里的间距）的比例。
+    /// 需求方2026-09-17口径：「现实中的气球，打结后的小三角宽度就是气嘴本身的宽度」，即1.0；
+    /// 同时给了退路「若1难以实现且确认不是算法原理问题，接近1的其他数值（≥0.8）也可接受」。
+    /// **取0.90**，理由见决策163：treble放空在**debug档**上于0.95到1.00之间进入混沌
+    /// （0.92对32.1 mm、0.95对86.5、0.97对88.2、0.99又回到32.1、1.00对98.9，不单调），
+    /// 0.99能过是撞上了混沌边界的好的那一侧，靠不住。0.90是进入混沌区之前留足余量的取值，
+    /// 两个构建档位上都稳定在基线的31.9到32.1 mm。视觉上比1.0窄一成，在17 px的小三角上约1.7 px。
+    /// 设为0即退回决策154之前「捏成一个点」的原行为。
+    public static var knotWidthRatio: Double = 0.90
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,

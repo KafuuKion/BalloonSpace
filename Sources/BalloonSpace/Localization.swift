@@ -54,6 +54,7 @@ enum Localization {
         "应用按这里配置的颜色给气球着色。指定透明度时只调整气球中间部分，轮廓边缘保持不透明。":
             "Balloons are tinted with the colors configured here. Alpha affects only the middle of a balloon; the outline stays opaque.",
         "水晶": "Crystal", "珠光": "Pearl", "金属": "Metal", "哑光": "Matte",
+        "无花纹": "Plain", "玛瑙": "Agate", "彩云": "Rainbow agate",
         "占屏幕宽度的百分比": "Percent of Screen Width",
         "球皮（均匀漏气）": "Skin (uniform leak)", "气嘴（有气体矢量）": "Nozzle (with gas vector)",
         "气嘴": "Nozzle", "鼠标位置": "Cursor", "均匀": "Uniform",
@@ -233,6 +234,7 @@ enum Localization {
         "应用按这里配置的颜色给气球着色。指定透明度时只调整气球中间部分，轮廓边缘保持不透明。":
             "ここで設定した色で風船を着色します。不透明度は風船の中央部分にのみ適用され、輪郭は不透明のままです。",
         "水晶": "クリスタル", "珠光": "パール", "金属": "メタル", "哑光": "マット",
+        "无花纹": "無地", "玛瑙": "アゲート", "彩云": "レインボーアゲート",
         "占屏幕宽度的百分比": "画面幅に対する百分率",
         "球皮（均匀漏气）": "ゴム（均一に漏れる）", "气嘴（有气体矢量）": "口金（気体ベクトルあり）",
         "气嘴": "口金", "鼠标位置": "カーソル位置", "均匀": "均一",

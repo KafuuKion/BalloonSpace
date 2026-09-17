@@ -12,10 +12,21 @@ public struct NozzleDescriptor: Equatable, Sendable {
     public var lipB: Int
     /// 颈根过渡带长度（米，沿外环从气嘴角点向主体两侧量）：带内主体膜边的λ_std从气嘴的λ_std平滑过渡到主体的λ_std（决策61）。0表示不设。
     public var transitionLength: Double = 0
-    /// 打结后两个结顶点之间保留的宽度（米，决策154）。**0是原行为**：两点投影到同一点。
+    /// 打结后两个结顶点之间保留的宽度，按**当前唇宽**的比例给（决策154、163）。**0是原行为**：两点投影到同一点。
     /// 真实气球打结后是一小团橡胶、不是一个点；捏成一点之后气嘴只剩一根刺，
     /// 需求方2026-09-16「结口现在只收敛成一个点，需恢复真实气球打结后的小三角形状」。
-    public var knotWidth: Double = 0
+    ///
+    /// **是比例而不是固定米数**（决策163）：气嘴整体在三帧关键形态之间缩放，放空时会缩到标准态的约1/4，
+    /// 而固定米数的结口宽度不跟着缩，于是结口被撑得比它周围的气嘴还宽、区域翻转，
+    /// 触发决策123的刚体拟合兜底与「不可恢复状态」复位——实测treble放空的单帧位移会从32 mm冲到84 mm，
+    /// 越过`AssetRuntimeTests`的60 mm连续性上限。按比例给就自动跟着缩。
+    public var knotWidthRatio: Double = 0
+
+    /// 这一刻的结口保留宽度（米）：当前唇宽乘比例。
+    public func knotWidth(_ positions: [Vector2]) -> Double {
+        guard knotWidthRatio > 0, lipA < positions.count, lipB < positions.count else { return 0 }
+        return positions[lipA].distance(to: positions[lipB]) * knotWidthRatio
+    }
 
     public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
         self.regionIndex = regionIndex
@@ -1997,11 +2008,12 @@ public final class SoftBalloon {
             // 保留结口宽度时目标也要分开同样的量（决策154），否则形状匹配每子步把两点往一起拽、
             // 打结约束再分开，又变成原来那种拉锯
             var half = Vector2.zero
-            if nz.knotWidth > 0 {
+            let knotWidth = nz.knotWidth(positions)
+            if knotWidth > 0 {
                 let d = gb - ga
                 let len = d.length
                 let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
-                half = dir * (nz.knotWidth * 0.5)
+                half = dir * (knotWidth * 0.5)
             }
             goalSum[nz.knotA] = g - half
             goalSum[nz.knotB] = g + half
@@ -2042,11 +2054,12 @@ public final class SoftBalloon {
         // 保留结口宽度（决策154）：宽度为0时`half`为零向量，逐位退化成原来的「投影到同一点」。
         // 分开的方向取两点当前连线；退化时退回气嘴轴的法向，免得方向无定义。
         var half = Vector2.zero
-        if nz.knotWidth > 0 {
+        let knotWidth = nz.knotWidth(positions)
+        if knotWidth > 0 {
             let d = positions[b] - positions[a]
             let len = d.length
             let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
-            half = dir * (nz.knotWidth * 0.5)
+            half = dir * (knotWidth * 0.5)
         }
         let targetA = center - half, targetB = center + half
         if dt > 0 {

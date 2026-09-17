@@ -23,12 +23,38 @@ final class BalloonRenderer {
         var centerAndLights: SIMD4<Float>
         /// x：镜面高光增益（决策124）。辉光与连接线取0，否则它们也会被打上高光。
         var extra: SIMD4<Float>
+        /// 表面处理之一（决策162）：x窄瓣指数、y窄瓣增益、z宽瓣指数、w宽瓣增益。
+        var surfaceA: SIMD4<Float>
+        /// 表面处理之二（决策162）：x轮廓光指数、y轮廓光增益、z掺白量、w色偏增益（珠光是干涉、金属是Schlick染色）。
+        var surfaceB: SIMD4<Float>
+        /// 花纹之一（决策162）：xy条带频率向量、z噪声频率、w域扭曲强度。
+        var patternA: SIMD4<Float>
+        /// 花纹之二（决策162）：xy逐球随机种子、z条带锐度、w花纹类型（0无、1玛瑙、2彩云）。
+        var patternB: SIMD4<Float>
+        /// 花纹色：玛瑙用`tint0`（纹路色）；彩云三个都用。a未使用。
+        var tint0: SIMD4<Float>
+        var tint1: SIMD4<Float>
+        var tint2: SIMD4<Float>
         /// 光源位置与半径：xy位置（米）、z影响半径（米）、w强度。
         var lightPositions: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
                              SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
         /// 光源颜色（rgb）。
         var lightColors: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
                           SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+
+        /// 非气球路径（描边、外发光、连接线、窗口辉光）用：把材质与花纹一并归中性。
+        /// **必须归零花纹与掺白**，否则最后一只气球的玛瑙纹与哑光的掺白会印到描边与连接线上——
+        /// 这几处共用同一条管线、`uniforms`是逐draw覆盖的，漏一个字段就串色。
+        mutating func makeNeutral() {
+            material = SIMD4(1, 1, 1, 1)
+            extra = SIMD4(0, 0, 0, 0)
+            centerAndLights = SIMD4(0, 0, 0, 0)
+            surfaceA = SIMD4(40, 0.62, 8, 0.13)
+            surfaceB = SIMD4(3, 0.18, 0, 0)
+            patternA = .zero
+            patternB = .zero
+            tint0 = .zero; tint1 = .zero; tint2 = .zero
+        }
     }
 
     /// 一根连接线（决策150）：折线（含两端锚点）加两端颜色，着色器按弧长在两端之间渐变。
@@ -80,6 +106,13 @@ final class BalloonRenderer {
         float4 material;
         float4 centerAndLights;
         float4 extra;          // x = 镜面高光增益（辉光与连接线取0）
+        float4 surfaceA;       // x窄瓣指数 y窄瓣增益 z宽瓣指数 w宽瓣增益
+        float4 surfaceB;       // x轮廓光指数 y轮廓光增益 z掺白量 w色偏增益
+        float4 patternA;       // xy条带频率 z噪声频率 w域扭曲强度
+        float4 patternB;       // xy种子 z条带锐度 w花纹类型（0无 1玛瑙 2彩云）
+        float4 tint0;          // 花纹色1
+        float4 tint1;          // 花纹色2（彩云）
+        float4 tint2;          // 花纹色3（彩云）
         float4 lightPositions[8];
         float4 lightColors[8];
     };
@@ -103,7 +136,77 @@ final class BalloonRenderer {
         float specular;
         /// 到边界的归一化距离，片元里用它的屏幕空间梯度求面内法向（决策136）。
         float boundary;
+        /// 材料坐标系的uv（决策162）：花纹**必须在片元里**按它现算。
+        /// 放在顶点里算会沿三角形线性插值，八百来个顶点的网格上条带边界会变成肉眼可见的阶梯（离屏出图实测）。
+        float2 uvPattern;
+        /// 未上花纹、未掺白的底色，以及邻球打来的散射光（两者分开，花纹只换底色、不该把光一起换掉）。
+        float3 tintRGB;
+        float3 lightAdd;
+        /// 花纹随拉伸的淡出系数。
+        float patFade;
+        /// 逐材质的表面参数（决策162）：常量，放在这里只是为了片元里少读一次uniform。
+        float specExpN;
+        float specGainN;
+        float specExpW;
+        float specGainW;
+        float rimPow;
+        float rimGain;
+        float iridGain;
     };
+
+    // ---- 花纹（决策162）：全部在**材料坐标系**`uv`里算 ----
+    // 玛瑙的色素是和乳胶一起硫化进球皮的，不是贴在表面，所以纹路必须随顶点位移被动拉伸。
+    // `uv`是资产参考三角化的包围盒归一化坐标、逐顶点固定不变，正好就是「画在橡胶上」。
+    float pHash(float2 p) {
+        p = fract(p * float2(127.1, 311.7));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y * 43758.5453);
+    }
+
+    float pNoise(float2 p) {
+        float2 i = floor(p), f = fract(p);
+        float2 u = f * f * (3.0 - 2.0 * f);     // smoothstep插值，免得出现格子状折线
+        float a = pHash(i), b = pHash(i + float2(1, 0));
+        float c = pHash(i + float2(0, 1)), d = pHash(i + float2(1, 1));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+    }
+
+    // 每层之间转一个不整齐的角：不转的话所有倍频共用同一条格子线，
+    // 低频那一层的方格会整片透出来，观感是被子的绗缝格而不是石纹（离屏出图实测）。
+    constant float2x2 pRot = float2x2(0.8038, 0.5951, -0.5951, 0.8038);   // 约36.5度
+
+    float pFbm(float2 p) {
+        float v = 0.0, amp = 0.5;
+        for (int i = 0; i < 5; ++i) { v += amp * pNoise(p); p = pRot * p * 2.03; amp *= 0.5; }
+        return v;
+    }
+
+    /// 湍流：取绝对值让脊线变尖。石纹的细丝就是这些脊线，纯fbm只会得到起伏的云。
+    float pTurb(float2 p) {
+        float v = 0.0, amp = 0.5;
+        for (int i = 0; i < 5; ++i) { v += amp * abs(pNoise(p) * 2.0 - 1.0); p = pRot * p * 2.03; amp *= 0.5; }
+        return v;
+    }
+
+    /// 玛瑙／大理石：条带相位 + 域扭曲后的湍流。
+    /// **域扭曲是必须的**：只给相位加湍流，条带只会原地抖；先把采样点本身推开，
+    /// 纹路才会「流」，也才有实物那种一条宽带旁边贴着几根细丝的形态。
+    /// 返回[0,1]，`sharp`越小条带边界越锐。
+    float pMarble(float2 uv, float2 seed, float2 bandFreq, float noiseFreq, float warp, float sharp) {
+        float2 p = uv * noiseFreq + seed;
+        float2 q = float2(pFbm(p), pFbm(p + float2(3.7, 8.3)));
+        float2 w = p + 1.6 * (q - 0.5) * 2.0;
+        float turb = pTurb(w);
+        float e = max(sharp, 1e-3);
+        // 宽带
+        float wide = smoothstep(-e, e, sin((dot(uv, bandFreq) + turb * warp) * 6.2831853));
+        // 细丝：频率高三倍、边界锐得多，但只占两成权重。
+        // 两层叠加才同时有「大片的washes」与「几根线」，任何单层做不到——
+        // 锐了整片posterize，软了糊成一团（离屏出图逐档试过）。
+        float fine = smoothstep(-0.18, 0.18,
+                                sin((dot(uv, bandFreq * 3.1) + turb * warp * 1.7) * 6.2831853));
+        return clamp(wide * 0.78 + fine * 0.22, 0.0, 1.0);
+    }
 
     vertex VertexOut balloonVertex(uint vid [[vertex_id]],
                                    const device VertexIn *vertices [[buffer(0)]],
@@ -137,6 +240,7 @@ final class BalloonRenderer {
         // 朝向光源的一侧受光最强，近轮廓处最明显（球皮在那里最薄、也最贴近对方）。
         int lightCount = int(u.centerAndLights.z);
         float lightGain = u.centerAndLights.w;
+        float3 lightAdd = float3(0.0);
         if (lightCount > 0 && lightGain > 0.0) {
             float2 outward = v.position - u.centerAndLights.xy;
             float outwardLength = max(length(outward), 1e-5);
@@ -154,8 +258,14 @@ final class BalloonRenderer {
                 float rim = mix(1.0, 0.35, centerness);
                 received += u.lightColors[i].rgb * (falloff * facing * rim * light.w);
             }
-            rgb += received * lightGain;
+            lightAdd = received * lightGain;
         }
+        out.tintRGB = rgb;
+        out.lightAdd = lightAdd;
+        out.uvPattern = v.uv;
+        // 花纹的对比度随拉伸下降：球皮被拉薄、色素被摊开，
+        // 吹到极限的玛瑙球确实会变成淡色宽带（这一条是免费的真实感，λ本来就有）
+        out.patFade = clamp(1.0 - 0.35 * (lambda - 1.0) / 4.0, 0.45, 1.0);
         out.color = float4(min(rgb, float3(1.0)), alpha);
         // 伪法线：nz随centerness升高，面内分量沿外向方向。轮廓处nz=0（掠射），中心处nz=1（正对观察者）。
         // nz用centerness的平方根再过一道smoothstep：平方根让法线离开轮廓后更快转向观察者、高光斑紧凑
@@ -174,27 +284,62 @@ final class BalloonRenderer {
         // 高光强度随材质与**拉伸程度**走：未拉伸的乳胶厚而哑，反光本来就弱（需求方2026-09-16）。
         float stretch = smoothstep(1.35, 3.0, max(v.lambda, 1.0));
         out.specular = u.extra.x * stretch;
+        out.specExpN = u.surfaceA.x;
+        out.specGainN = u.surfaceA.y;
+        out.specExpW = u.surfaceA.z;
+        out.specGainW = u.surfaceA.w;
+        out.rimPow = u.surfaceB.x;
+        out.rimGain = u.surfaceB.y;
+        out.iridGain = u.surfaceB.w;
         return out;
     }
 
-    fragment float4 balloonFragment(VertexOut in [[stage_in]]) {
+    fragment float4 balloonFragment(VertexOut in [[stage_in]],
+                                    constant Uniforms &u [[buffer(1)]]) {
         // 面内法向由顶点属性插值而来（决策136）：它是 -∇boundaryDistance，
         // 外圈朝外、孔洞内圈朝内都对；片元里用dfdx现算会逐三角形常量化，表面出现三角面片感。
+        // 花纹（决策162）：在**材料坐标系**里把体色换掉。`uv`是资产参考三角化的包围盒归一化坐标、
+        // 逐顶点固定不变，所以纹路是「画在橡胶上」的，随形变被动拉伸，不需要任何额外状态。
+        float3 base = in.tintRGB;
+        int patternKind = int(u.patternB.w + 0.5);
+        if (patternKind > 0) {
+            float m = pMarble(in.uvPattern, u.patternB.xy, u.patternA.xy,
+                              u.patternA.z, u.patternA.w, u.patternB.z);
+            // 玛瑙与彩云走**同一条**三段色带，三个色由Swift侧按不同规则推出来：
+            // 玛瑙取「同色系更深、本色、接近白」，彩云取三个色相不同的兄弟色。
+            // 实物照片里两者的纹路几何一样（同一道浸胶工艺），差别只在用了几种颜色的乳胶。
+            float3 lo = mix(u.tint0.rgb, u.tint1.rgb, smoothstep(0.0, 0.58, m));
+            float3 veined = mix(lo, u.tint2.rgb, smoothstep(0.42, 1.0, m));
+            base = mix(base, veined, in.patFade);
+        }
+        // 掺白（决策162）：哑光与珠光的粉体与云母有遮盖力，把纯色抬亮抬灰。
+        // 不做这一步，哑光出来像「暗的塑料」而不是「哑光乳胶」。
+        base = min(mix(base, float3(1.0), clamp(u.surfaceB.z, 0.0, 1.0)) + in.lightAdd, float3(1.0));
         float3 n = normalize(float3(in.normal.xy, max(in.normal.z, 1e-3)));
         float3 l = normalize(in.lightDir);
         float3 viewDir = float3(0.0, 0.0, 1.0);
         float3 h = normalize(l + viewDir);
-        // 主高光：小而锐的亮斑
+        // 双瓣高光，指数与增益都逐材质给（决策162）。
+        // 粗糙度上升的物理后果是「更宽**并且**更暗」：只降指数会得到一坨发灰的大亮斑，像塑料。
         float nh = max(dot(n, h), 0.0);
-        float spec = pow(nh, 40.0) * 0.62;
-        // 宽一档的次高光：让整个受光面有过渡，而不是一个孤立的点
-        spec += pow(nh, 8.0) * 0.13;
-        // 边缘光：掠射处（nz小）更亮，真实气球的轮廓一圈就是这么亮起来的
-        float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.18 * max(dot(n, l) * 0.5 + 0.5, 0.0);
+        float spec = pow(nh, max(in.specExpN, 1.0)) * in.specGainN;
+        spec += pow(nh, max(in.specExpW, 1.0)) * in.specGainW;
+        // 边缘光：掠射处（nz小）更亮，真实气球的轮廓一圈就是这么亮起来的。
+        // 哑光也保留它——Fresnel在掠射角升高是所有电介质共有的，粗糙只是把它摊平，不是把它删掉。
+        float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), max(in.rimPow, 1.0)) * in.rimGain
+                  * max(dot(n, l) * 0.5 + 0.5, 0.0);
         float gain = (spec + rim) * in.specular;
+        // 色偏（决策162）：珠光是云母片的薄膜干涉，只在掠射处显现且必须很弱——
+        // 乳胶球做强彩虹会立刻不像乳胶（那是铝箔球的观感）。用Fresnel当遮罩。
+        float3 gainRGB = float3(gain);
+        if (in.iridGain > 0.0) {
+            float fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0);
+            float3 shift = float3(0.5 + 0.5 * cos(6.2831853 * (fres * 1.6 + float3(0.0, 0.33, 0.67))));
+            gainRGB = mix(gainRGB, gainRGB * shift * 1.6, clamp(in.iridGain * fres, 0.0, 1.0));
+        }
         // 高光是加在已经预乘过的颜色上的加性光：它让球皮更亮，但不改变遮挡关系
         float a = in.color.a;
-        float3 rgb = in.color.rgb * a + float3(gain) * (0.35 + 0.65 * a);
+        float3 rgb = base * a + gainRGB * (0.35 + 0.65 * a);
         return float4(min(rgb, float3(1.0)), min(a + gain * 0.35, 1.0));
     }
     """
@@ -421,18 +566,156 @@ final class BalloonRenderer {
         return sum / Float(b.vertices.count)
     }
 
-    /// 材质到着色参数（需求4.1.4.2的四选一；正式光照在P7）。
-    /// 返回(不透明度倍率, **轮廓处**不透明度倍率, **中心**不透明度倍率, 用户透明度)。
-    /// 后两项做体积感：轮廓更不透明、中心更透。早先这两项是RGB的明暗上下限，颜色因此发灰（决策109）。
-    static func materialParameters(_ material: String, alpha: Double) -> SIMD4<Float> {
+    /// 一种表面处理的全部着色参数（决策162）。
+    ///
+    /// **材质与花纹是两个正交的轴**：这里只管表面处理（水晶、珠光、哑光、金属），
+    /// 玛瑙与彩云是花纹、走`patternParameters`。工艺上是不同工序，
+    /// 市面上确实有「哑光玛瑙」，所以两者必须能自由组合。
+    struct MaterialSurface {
+        /// 对应着色器的`material`：x不透明度倍率、y**轮廓处**倍率、z**中心**倍率、w用户透明度。
+        /// y与z的差就是体积感的全部来源；越不透明的材质，这两个越接近。
+        var opacity: SIMD4<Float>
+        /// 对应`surfaceA`：窄瓣指数、窄瓣增益、宽瓣指数、宽瓣增益。
+        var surfaceA: SIMD4<Float>
+        /// 对应`surfaceB`：轮廓光指数、轮廓光增益、掺白量、色偏增益。
+        var surfaceB: SIMD4<Float>
+        /// 乘在`extra.x`（镜面高光增益）上。
+        var specularScale: Float
+    }
+
+    /// 取值依据见`docs/research/balloon-materials-2026-09-17.md`（中英双语调研加实物图判读）。
+    /// **水晶这一档与决策124到132的数值逐位相同**，所以不选材质的既有气球观感不变。
+    static func materialSurface(_ material: String, alpha: Double) -> MaterialSurface {
         let a = Float(min(max(alpha, 0), 1))
         switch material {
-        // 边缘与中心的不透明度差就是体积感的全部来源：决策109只做了边缘更实，中心不够透，
-        // 观感偏平（需求方2026-09-16「体积感降低了」）。这里把中心倍率进一步压低、边缘略抬。
-        case "pearl":  return SIMD4(1.08, 1.16, 0.72, a)
-        case "metal":  return SIMD4(1.20, 1.28, 0.74, a)
-        case "matte":  return SIMD4(1.12, 1.08, 0.88, a)
-        default:       return SIMD4(1.00, 1.22, 0.66, a)   // crystal
+        case "pearl":
+            // 珠光：不透明的底色罩一层更亮的绸缎柔光。**宽瓣是主角**，窄瓣同时降指数与降增益，
+            // 否则会变成一个锐利白核（那是水晶）。中心倍率抬到接近轮廓，珠光球背面不该透出来。
+            // 干涉色只给0.10：乳胶球做强彩虹立刻不像乳胶，那是铝箔球的观感。
+            return MaterialSurface(opacity: SIMD4(1.15, 1.16, 1.05, a),
+                                   surfaceA: SIMD4(30, 0.42, 5, 0.26),
+                                   surfaceB: SIMD4(2.2, 0.30, 0.08, 0.10),
+                                   specularScale: 1.15)
+        case "matte":
+            // 哑光：磨砂雾面，没有刺眼反光点但有一层天鹅绒微光。两个坑都避开了——
+            // (一)指数与增益**一起**降（只降指数会得到一坨发灰的大亮斑，像塑料）；
+            // (二)**保留轮廓光**（Fresnel在掠射角升高与粗糙度无关，粗糙只是把它摊平）。
+            // 掺白0.14是必须的：哑光的物理是往球皮里掺散射粉体，不掺白会像「暗的塑料」。
+            return MaterialSurface(opacity: SIMD4(1.20, 1.10, 1.12, a),
+                                   surfaceA: SIMD4(8, 0.07, 2.5, 0.05),
+                                   surfaceB: SIMD4(1.8, 0.06, 0.14, 0),
+                                   specularScale: 1.0)
+        case "metal":
+            // 金属：完全不透明、反光紧凑锐利。**2D无环境贴图下这一档做不好**，
+            // 真金属的观感一多半来自它照出来的环境；这里只能给「很亮很紧的一个点加一圈强轮廓光」。
+            return MaterialSurface(opacity: SIMD4(1.25, 1.15, 1.15, a),
+                                   surfaceA: SIMD4(90, 1.10, 16, 0.30),
+                                   surfaceB: SIMD4(4.5, 0.55, 0, 0.06),
+                                   specularScale: 1.30)
+        default:
+            // 水晶：现状，一个数都没动
+            return MaterialSurface(opacity: SIMD4(1.00, 1.22, 0.66, a),
+                                   surfaceA: SIMD4(40, 0.62, 8, 0.13),
+                                   surfaceB: SIMD4(3, 0.18, 0, 0),
+                                   specularScale: 1.0)
+        }
+    }
+
+    /// 旧签名：只取不透明度那四个分量。描边与辉光还在用它。
+    static func materialParameters(_ material: String, alpha: Double) -> SIMD4<Float> {
+        materialSurface(material, alpha: alpha).opacity
+    }
+
+    /// 一种花纹的全部着色参数（决策162）。
+    struct PatternSurface {
+        /// 对应`patternA`：xy条带频率向量、z噪声频率、w域扭曲强度。
+        var patternA: SIMD4<Float>
+        /// 对应`patternB`：xy种子、z条带锐度、w类型（0无、1玛瑙、2彩云）。
+        var patternB: SIMD4<Float>
+        /// 三段色带。玛瑙是「同色系更深、本色、接近白」，彩云是三个色相不同的兄弟色。
+        var tints: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        var isPatterned: Bool { patternB.w > 0.5 }
+    }
+
+    /// 条带频率给成**向量**而不是标量：实物照片里玛瑙的纹路沿**经线**走（从结口往上越过球冠），
+    /// 因为色素是随浸胶的流体拖曳出来的，再被充气沿拉伸方向拉长。
+    /// `uv`是资产参考几何的包围盒归一化坐标、气嘴在下方，所以沿x取高频、沿y取低频就得到这个走向。
+    static var agateBandFrequency = SIMD2<Float>(2.2, 0.35)
+    static var agateNoiseFrequency: Float = 1.35
+    static var agateWarp: Float = 2.4
+    static var agateSharpness: Float = 0.78
+
+    /// 逐**气球**给种子，不是逐颜色预设：真实玛瑙球每一只的花纹都不一样，
+    /// 同一个预设出生的两只球长得一模一样会立刻露馅。用气球编号做确定性散列，
+    /// 于是同一只球在重启与存档恢复后花纹不变。
+    static func patternSeed(for id: BalloonID) -> SIMD2<Float> {
+        var h = UInt64(bitPattern: Int64(id)) &* 0x9E3779B97F4A7C15
+        h ^= h >> 30; h = h &* 0xBF58476D1CE4E5B9
+        h ^= h >> 27; h = h &* 0x94D049BB133111EB
+        h ^= h >> 31
+        let x = Float(h & 0xFFFF) / Float(0xFFFF) * 64.0
+        let y = Float((h >> 16) & 0xFFFF) / Float(0xFFFF) * 64.0
+        return SIMD2(x, y)
+    }
+
+    static func patternSurface(_ pattern: String, base: SIMD4<Float>, id: BalloonID) -> PatternSurface {
+        let none = PatternSurface(patternA: .zero, patternB: .zero,
+                                  tints: (.zero, .zero, .zero))
+        guard pattern == "agate" || pattern == "cloud" else { return none }
+        let seed = patternSeed(for: id)
+        let kind: Float = pattern == "agate" ? 1 : 2
+        let a = SIMD4(agateBandFrequency.x, agateBandFrequency.y, agateNoiseFrequency, agateWarp)
+        let b = SIMD4(seed.x, seed.y, agateSharpness, kind)
+        let rgb = SIMD3(base.x, base.y, base.z)
+        func lighten(_ c: SIMD3<Float>, _ t: Float) -> SIMD4<Float> {
+            let m = c + (SIMD3<Float>(1, 1, 1) - c) * t
+            return SIMD4(m.x, m.y, m.z, 1)
+        }
+        if pattern == "agate" {
+            // 玛瑙：同一颜色的深浅。实物是「底色 + 白／同色系更深」的宽带夹细丝，
+            // 主色与纹路色是同色系而不是对比色，所以只动明度不动色相。
+            return PatternSurface(patternA: a, patternB: b,
+                                  tints: (SIMD4(rgb.x * 0.78, rgb.y * 0.78, rgb.z * 0.78, 1),
+                                          SIMD4(rgb.x, rgb.y, rgb.z, 1),
+                                          lighten(rgb, 0.72)))
+        }
+        // 彩云（多色玛瑙）：颜色从**用户选的那一个色**推出来，不另外要一张配色表——
+        // 与决策153给预设配色用的是同一招（固定饱和度明度、只转色相）。
+        let h0 = BalloonRenderer.hue(rgb)
+        func sibling(_ delta: Float, _ light: Float) -> SIMD4<Float> {
+            let c = BalloonRenderer.rotateHue(rgb, to: h0 + delta)
+            return lighten(c, light)
+        }
+        return PatternSurface(patternA: a, patternB: b,
+                              tints: (sibling(-0.08, 0.22), sibling(0.07, 0.42), sibling(0.17, 0.62)))
+    }
+
+    /// HSB的色相（0到1）。只为彩云推兄弟色用，够用且不引入AppKit依赖。
+    static func hue(_ c: SIMD3<Float>) -> Float {
+        let mx = max(c.x, max(c.y, c.z)), mn = min(c.x, min(c.y, c.z))
+        let d = mx - mn
+        guard d > 1e-6 else { return 0 }
+        var h: Float
+        if mx == c.x { h = (c.y - c.z) / d + (c.y < c.z ? 6 : 0) }
+        else if mx == c.y { h = (c.z - c.x) / d + 2 }
+        else { h = (c.x - c.y) / d + 4 }
+        return h / 6
+    }
+
+    /// 保持饱和度与明度、只把色相转到`h`。
+    static func rotateHue(_ c: SIMD3<Float>, to h: Float) -> SIMD3<Float> {
+        let mx = max(c.x, max(c.y, c.z)), mn = min(c.x, min(c.y, c.z))
+        let v = mx, sat = mx > 1e-6 ? (mx - mn) / mx : 0
+        let hh = (h - floor(h)) * 6
+        let i = Int(floor(hh)), f = hh - floor(hh)
+        let p = v * (1 - sat), q = v * (1 - sat * f), t = v * (1 - sat * (1 - f))
+        switch i % 6 {
+        case 0: return SIMD3(v, t, p)
+        case 1: return SIMD3(q, v, p)
+        case 2: return SIMD3(p, v, t)
+        case 3: return SIMD3(p, q, v)
+        case 4: return SIMD3(t, p, v)
+        default: return SIMD3(v, p, q)
         }
     }
 
@@ -480,13 +763,18 @@ final class BalloonRenderer {
                                 material: BalloonRenderer.materialParameters("crystal", alpha: 1),
                                 centerAndLights: SIMD4(0, 0, 0, 0),
                                 extra: SIMD4(0, 0, 0, 0),
+                                surfaceA: SIMD4(40, 0.62, 8, 0.13),
+                                surfaceB: SIMD4(3, 0.18, 0, 0),
+                                patternA: .zero, patternB: .zero,
+                                tint0: .zero, tint1: .zero, tint2: .zero,
                                 lightPositions: BalloonRenderer.emptyLightSlots,
                                 lightColors: BalloonRenderer.emptyLightSlots)
         var drew = false
         // 一帧一个顶点缓冲：所有气球的顶点先拼进暂存数组再一次上传，按偏移分别绘制。
         // 早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态也白白上传）。
         scratch.removeAll(keepingCapacity: true)
-        var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>, material: SIMD4<Float>,
+        var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>,
+                     surface: MaterialSurface, pattern: PatternSurface,
                      center: SIMD2<Float>,
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)])] = []
         for b in balloons {
@@ -501,10 +789,16 @@ final class BalloonRenderer {
                                           weight: smoothingWeight,
                                           skipping: Set(asset.nozzle.vertices))
             resources.mesh.appendInserted(to: &scratch, from: offset)
-            draws.append((offset, b.shape.rawValue, b.isSelected,
-                          SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
-                                b.isSelected ? 1.0 : 0.94),
-                          BalloonRenderer.materialParameters(b.color.material, alpha: b.color.alpha),
+            let rgba = SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
+                             b.isSelected ? Float(1.0) : Float(0.94))
+            var surface = BalloonRenderer.materialSurface(b.color.material, alpha: b.color.alpha)
+            let pattern = BalloonRenderer.patternSurface(b.color.pattern, base: rgba, id: b.id)
+            if pattern.isPatterned {
+                // 花纹层是含色素的乳胶，遮盖力比透明球皮强：中心稍微收一点透，
+                // 否则纹路会被后面的桌面透上来的光冲淡。只动中心那一档，轮廓不动。
+                surface.opacity.z = Swift.min(surface.opacity.z * 1.25, surface.opacity.y)
+            }
+            draws.append((offset, b.shape.rawValue, b.isSelected, rgba, surface, pattern,
                           b.centroid,
                           lights(for: b, among: balloons)))
         }
@@ -520,10 +814,18 @@ final class BalloonRenderer {
                     guard let resources = shapes[d.shape] else { continue }
                     uniforms.color = d.color
                     uniforms.colorB = d.color
-                    uniforms.material = d.material
+                    uniforms.material = d.surface.opacity
+                    uniforms.surfaceA = d.surface.surfaceA
+                    uniforms.surfaceB = d.surface.surfaceB
+                    uniforms.patternA = d.pattern.patternA
+                    uniforms.patternB = d.pattern.patternB
+                    uniforms.tint0 = d.pattern.tints.0
+                    uniforms.tint1 = d.pattern.tints.1
+                    uniforms.tint2 = d.pattern.tints.2
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count),
                                                      lightingGain * BalloonRenderer.diffuseGainAtFullSlider)
-                    uniforms.extra = SIMD4(d.material.x * specularGain, BalloonRenderer.keyLightDirection.x,
+                    uniforms.extra = SIMD4(d.surface.opacity.x * specularGain * d.surface.specularScale,
+                                           BalloonRenderer.keyLightDirection.x,
                                            BalloonRenderer.keyLightDirection.y, d.selected ? 1 : 0)
                     var positions = BalloonRenderer.emptyLightSlots
                     var colors = BalloonRenderer.emptyLightSlots
@@ -541,6 +843,7 @@ final class BalloonRenderer {
                     uniforms.lightColors = colors
                     encoder.setVertexBufferOffset(d.offset * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawIndexedPrimitives(type: .triangle, indexCount: resources.indexCount,
                                                   indexType: .uint32, indexBuffer: resources.indexBuffer, indexBufferOffset: 0)
                 }
@@ -596,9 +899,7 @@ final class BalloonRenderer {
             if let vb = device.makeBuffer(bytes: strokeVertices, length: bytes, options: .storageModeShared) {
                 // 描边不走`materialParameters`：那条会把不透明度乘上材质的边缘与中心倍率（matte是1.12×0.88＝0.9856），
                 // 想要「白色80%」就得填0.8117这种魔数。全1的材质让着色器算出来的alpha恰好等于color.a。
-                uniforms.material = SIMD4(1, 1, 1, 1)
-                uniforms.extra = SIMD4(0, 0, 0, 0)
-                uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
+                uniforms.makeNeutral()
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
                 // 外发光：同色、alpha由`selectionGlowAlpha`线性降到0（靠`uv.x`与`colorB`，见`selectionBand`）
                 for r in glowRanges {
@@ -606,6 +907,7 @@ final class BalloonRenderer {
                     uniforms.colorB = SIMD4(r.color.x, r.color.y, r.color.z, 0)
                     encoder.setVertexBufferOffset(r.start * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
                 }
                 for r in outerRanges {
@@ -613,6 +915,7 @@ final class BalloonRenderer {
                     uniforms.colorB = r.color
                     encoder.setVertexBufferOffset(r.start * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
                 }
                 if innerCount > 0 {
@@ -620,6 +923,7 @@ final class BalloonRenderer {
                     uniforms.colorB = uniforms.color
                     encoder.setVertexBufferOffset(innerStart * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: innerCount)
                 }
                 drew = true
@@ -641,15 +945,14 @@ final class BalloonRenderer {
                 if let vb = device.makeBuffer(bytes: lineVertices, length: bytes, options: .storageModeShared) {
                     // 与选中描边同一理由（决策148）：全1材质让着色器算出来的alpha就等于写进去的color.a，
                     // 不用再由材质倍率倒推魔数
-                    uniforms.material = SIMD4(1, 1, 1, 1)
-                    uniforms.extra = SIMD4(0, 0, 0, 0)   // 连接线不打高光
-                    uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
+                    uniforms.makeNeutral()               // 连接线不打高光、不带材质与花纹
                     encoder.setVertexBuffer(vb, offset: 0, index: 0)
                     for r in lineRanges {
                         uniforms.color = r.a
                         uniforms.colorB = r.b
                         encoder.setVertexBufferOffset(r.start * stride, index: 0)
                         encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
                     }
                     drew = true
@@ -692,11 +995,12 @@ final class BalloonRenderer {
                 }
                 let bytes = quad.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
                 guard let vb = device.makeBuffer(bytes: quad, length: bytes, options: .storageModeShared) else { continue }
+                uniforms.makeNeutral()
                 uniforms.color = glow.color
                 uniforms.colorB = glow.color
-                uniforms.extra = SIMD4(0, 0, 0, 0)
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
                 encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                 encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: quad.count)
                 drew = true
             }

@@ -31,6 +31,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 本次运行的构建版本（`Resources/BuildInfo.txt`里的git短号）。
     /// 做成可见的是为了立刻看出「跑的是不是刚打的包」：需求方2026-09-16遇到过「改动已提交但bundle没重新打包，
     /// 于是跑的是旧版本」，从界面上完全看不出来。状态栏菜单与`balloonctl ping`都会报它。
+    /// 发行版本号，`CFBundleShortVersionString`加`CFBundleVersion`（例如「0.5.0 (5)」）。
+    /// 需求方2026-09-17：option点菜单栏图标看到的那行只有git短号，版本号也要显示进来。
+    let appVersion: String = {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "v\(short) (\(build))"
+    }()
     let buildRevision: String = {
         guard let url = Bundle.main.resourceURL?.appendingPathComponent("BuildInfo.txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return "未打包" }
@@ -60,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
-        "--rope-preview",
+        "--rope-preview", "--material-preview", "--pattern-stability",
         "--gravity-preview", "--puff-preview"
     ]
 
@@ -85,6 +93,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let idx = args.firstIndex(of: "--settings-preview") {
             let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/settings-preview"
             SettingsPreview.run(outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--material-preview") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "data/assets/material-preview"
+            let shape = args.count > idx + 2 ? args[idx + 2] : "round"
+            RenderPreview.materials(outputDirectory: out, shapeName: shape)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--pattern-stability") {
+            let shape = args.count > idx + 1 ? args[idx + 1] : "round"
+            let pattern = args.count > idx + 2 ? args[idx + 2] : "agate"
+            RenderPreview.patternStability(shapeName: shape, patternName: pattern)
             NSApp.terminate(nil)
             return
         }
@@ -880,17 +902,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func configureStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.isVisible = true
-        if let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") {
-            symbol.isTemplate = true
-            symbol.size = NSSize(width: 16, height: 16)
-            statusItem.button?.image = symbol
-        }
+        statusItem.button?.image = AppDelegate.statusBarIcon()
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.toolTip = "BalloonSpace"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
         rebuildStatusMenu()
+    }
+
+    /// 菜单栏图标。16 pt见方是能放进`squareLength`（约22 pt）而不被裁的最大尺寸（决策158）。
+    ///
+    /// **视觉居中**（需求方2026-09-17「菜单栏图标视觉上有点偏上」）：`balloon.fill`这个字形的
+    /// 可见部分在外接框里偏上（下面留给那根小尾巴的空白比上面多），按外接框居中时看着就偏高。
+    /// 直接改按钮的frame没用，AppKit每次布局都会盖回去；把偏移**画进图像**才稳。
+    ///
+    /// 这是**临时**的：需求方要求做应用图标时一并用rabbit-cookie的轮廓重做菜单栏图标（决策164记录），
+    /// 那时整个函数换成自绘轮廓，这个偏移一起去掉。
+    static func statusBarIcon(nudgeDown: CGFloat = 1) -> NSImage? {
+        guard let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") else {
+            return nil
+        }
+        symbol.isTemplate = true
+        let side: CGFloat = 16
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            symbol.draw(in: NSRect(x: rect.minX, y: rect.minY - nudgeDown, width: side, height: side),
+                        from: .zero, operation: .sourceOver, fraction: 1)
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 
     /// 是否显示调试信息（需求方2026-09-17需求5：「默认移除debug信息，仅在提供启动参数时、
@@ -1024,8 +1065,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let fps = Int((Double(frameCount) / elapsed).rounded())
         let sorted = durations.sorted()
         let median = sorted.isEmpty ? 0 : sorted[sorted.count / 2] * 1000
-        let text = String(format: "%@ · %d只 · 渲染%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
-                          buildRevision,
+        let text = String(format: "%@ · %@ · %d只 · 渲染%d fps · 物理中位%.2f ms · 追踪%@ %.0f Hz %.1f ms · %@%@",
+                          appVersion, buildRevision,
                           count, fps, median, metrics.effectiveMode.rawValue, metrics.sampleRateHz, metrics.queryDurationMilliseconds,
                           metrics.accessibilityTrusted ? "辅助功能已授权" : "未授权（轮询）", l3.isEmpty ? "" : " · L3")
         statusMetricsItem?.title = text
