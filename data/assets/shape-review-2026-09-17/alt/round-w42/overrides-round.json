@@ -1,0 +1,7 @@
+{
+  "maxLambdaFraction": 0.995,
+  "neckWidth": 0.042,
+  "neckLength": 0.048,
+  "deflatedEllipseAxisRatio": 1.35,
+  "note": "备选：颈宽取参考区间下沿15%（42.0 mm）／中间档（34.0 mm）。其余同正式版。"
+}

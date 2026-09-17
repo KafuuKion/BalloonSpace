@@ -20,6 +20,11 @@ public enum KeyframeGenerator {
         public var deflatedNeckBandMinRatio: Double = 3.0
         public var maxNeckSmoothing: Double = 0.1
         public var maxNeckSmoothingBandRatio: Double = 3.0
+        /// 放气态团块腔的椭圆目标：长短轴比（长轴沿颈轴）。nil时逐位保持「按1/λ_std等比缩小」的原行为。
+        /// 只对「单团块腔、除气嘴外无喉道」的形状生效（round），别的形状即使给了也不动。
+        public var deflatedEllipseAxisRatio: Double?
+        /// 椭圆化的过渡带：从颈根（肩）起算，再走这么多倍颈根宽权重才升到1。
+        public var deflatedEllipseRampRatio: Double = 2.0
         public var substepsPerFrame: Int = 4
         public var fps: Double = 60
 
@@ -84,26 +89,32 @@ public enum KeyframeGenerator {
     /// 设计5.9第6步的「向骨架脚点收缩」对真实轮廓不稳健：内向弦在颈根与尖角处落点跳变，收缩后的多边形自交、松弛无法解开（本机复现）；
     /// 团块腔按1/λ整体缩小与平铺气球的剪影一致（12英寸球平铺7 cm），细长部位的进一步压扁留给美术覆盖。
     public static func generateDeflated(plan: RegionPlan, law: LatexLaw = .calibrated, options: Options = Options()) -> [Vector2] {
-        var start = plan.positions
+        // 椭圆化（需求方「round放气态应接近椭圆」）：`ref`是椭圆化之后的标准形态，只在本函数内部当参考几何用；
+        // 资产的标准帧与极限帧仍走未椭圆化的`plan.positions`。`options.deflatedEllipseAxisRatio`为nil时
+        // `ref`就是`plan.positions`本身，下面每一处算术逐位不变。
+        let ref = options.deflatedEllipseAxisRatio.flatMap {
+            ellipsedStandard(plan: plan, ratio: $0, rampRatio: options.deflatedEllipseRampRatio)
+        } ?? plan.positions
+        var start = ref
         let nozzleSet = Set(plan.nozzle.vertices)
         func centroid(_ ids: [Int]) -> Vector2 {
             var c = Vector2.zero
-            for i in ids { c += plan.positions[i] }
+            for i in ids { c += ref[i] }
             return c * (1.0 / Double(max(ids.count, 1)))
         }
         // 各区域的λ_std取运行时推导值（压力一致的腔、按厚度反推的气嘴，见Region.derivesLambdaStdFromThickness）；区域顺序 = 腔后接喉道
-        let (balloon, _) = makeBalloon(plan: plan, law: law)
+        let (balloon, _) = makeBalloon(plan: plan, law: law, positions: ref)
         func lambdaOf(_ index: Int) -> Double { balloon.regions[index].lambdaStd }
         // 先腔后喉道（共享角点取喉道的位置），气嘴最后
         for (ci, ch) in plan.chambers.enumerated() {
             let c = centroid(ch.vertexIDs)
             let lam = lambdaOf(ci)
-            for v in ch.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / lam) }
+            for v in ch.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (ref[v] - c) * (1.0 / lam) }
         }
         for (ti, th) in plan.throats.enumerated() where !th.isNozzle {
             let c = centroid(th.vertexIDs)
             let lam = lambdaOf(plan.chambers.count + ti)
-            for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (plan.positions[v] - c) * (1.0 / lam) }
+            for v in th.vertexIDs where !nozzleSet.contains(v) { start[v] = c + (ref[v] - c) * (1.0 / lam) }
         }
         // 气嘴与颈根带（决策66）：气嘴是厚橡胶，未充气时几乎不收缩（λ_std,气嘴≈1.05），真实平铺气球正是「全尺寸的颈 + 摊平的身体」。
         // 主体按1/λ_std,主体缩到1/4.35后，颈根附近的身体比颈还窄（round：颈16.3 mm，身体在颈根外一个颈宽处只有12.4 mm），
@@ -117,18 +128,18 @@ public enum KeyframeGenerator {
             let lamBody = lambdaOf(ci), lamNozzle = balloon.nozzle.map { lambdaOf($0.regionIndex) } ?? 1.05
             let sNozzle = 1.0 / lamNozzle
             let c = centroid(plan.chambers[ci].vertexIDs)
-            let baseStd = (plan.positions[cA] + plan.positions[cB]) * 0.5
+            let baseStd = (ref[cA] + ref[cB]) * 0.5
             let baseDefl = c + (baseStd - c) * (1.0 / lamBody)
-            for v in nozzleIDs { start[v] = baseDefl + (plan.positions[v] - baseStd) * sNozzle }
+            for v in nozzleIDs { start[v] = baseDefl + (ref[v] - baseStd) * sNozzle }
             // 颈坐标系：轴向为标准形态的颈方向（外为正），垂向为其法线
-            let axis = ((plan.positions[nozzleIDs[2]] + plan.positions[nozzleIDs[3]]) * 0.5 - baseStd).normalized(or: Vector2(x: 0, y: -1))
+            let axis = ((ref[nozzleIDs[2]] + ref[nozzleIDs[3]]) * 0.5 - baseStd).normalized(or: Vector2(x: 0, y: -1))
             let perp = Vector2(x: -axis.y, y: axis.x)
-            let halfW = plan.positions[cA].distance(to: plan.positions[cB]) * sNozzle * 0.5
-            let maxBand = plan.positions[cA].distance(to: plan.positions[cB]) * options.deflatedNeckBandRatio
+            let halfW = ref[cA].distance(to: ref[cB]) * sNozzle * 0.5
+            let maxBand = ref[cA].distance(to: ref[cB]) * options.deflatedNeckBandRatio
             let dist = neckBandDistances(plan: plan, length: maxBand)
             // 带的实际长度：走到主体自身半宽超过颈半宽1.3倍处为止（再远就没必要加宽了）
             // 下限：细长颈（rabbit-cookie颈宽9.3 mm）在很近处就超过1.3倍颈半宽，带太短会在颈根留折角
-            let minBand = plan.positions[cA].distance(to: plan.positions[cB]) * options.deflatedNeckBandMinRatio
+            let minBand = ref[cA].distance(to: ref[cB]) * options.deflatedNeckBandMinRatio
             var bandLength = maxBand
             for (v, d) in dist.sorted(by: { $0.value < $1.value }) where d >= minBand {
                 if abs((start[v] - baseDefl).dot(perp)) >= halfW * 1.3 { bandLength = d; break }
@@ -171,6 +182,105 @@ public enum KeyframeGenerator {
             }
         }
         return balloon.positions
+    }
+
+    /// 放气态的椭圆目标（需求方「round放气态应接近椭圆」，队列第1项）。
+    ///
+    /// **成因**：`generateDeflated`把团块腔按1/λ_std**等比**缩小，水滴形缩小之后还是水滴形；
+    /// 而真实乳胶气球放空平铺是一个**椭圆**——充气时颈根一侧被主体撑成锥面，放空后这条锥面摊平，
+    /// 剪影两头一样圆。等比缩小永远得不到这个结果，必须改形状本身。
+    ///
+    /// **为什么动的是「标准形态」而不是直接改放气帧**：放气帧是准静态松弛出来的，松弛里开着形状匹配
+    /// （`projectShapeMatching`，目标 = `restPositions`按面积比缩放后的刚体拟合）。只把起始位置椭圆化，
+    /// 形状匹配每子步都会把它拽回水滴形。这里返回一份椭圆化的标准形态，`generateDeflated`拿它同时当
+    /// **起点的来源**和**形状匹配的参考几何**，两边才一致。资产的标准帧与极限帧不受影响。
+    ///
+    /// **面积守恒**：椭圆半轴先按等面积给（πab = A_腔），再对半轴整体做一次二分，使椭圆化之后
+    /// 腔多边形的面积精确回到A。放气面积`A_defl = A_std/λ_std²`是运行期的账本基准，不能因为换形状而漂移。
+    ///
+    /// **颈不动**：权重按「到气嘴角点的环距」给——肩（颈根）以内为0，再走`rampRatio`倍颈根宽升到1
+    /// （smoothstep）。肩的判据是「到颈轴的垂距超过气嘴角点自身垂距的1.5倍」：合成颈是近乎平行的窄条
+    /// （`NozzleSynthesis`的唇宽 = 根宽×0.9），主体在肩处才开始外扩，所以这一处越界就是肩。
+    ///
+    /// 只对**单团块腔、单环、除气嘴外无喉道**的形状生效（round），别的形状返回nil、逐位走原路径。
+    static func ellipsedStandard(plan: RegionPlan, ratio: Double, rampRatio: Double) -> [Vector2]? {
+        guard ratio > 0, rampRatio > 0, plan.loops.count == 1, plan.chambers.count == 1,
+              plan.throats.allSatisfy({ $0.isNozzle }), let n0 = plan.loops.first?.count, n0 > 0 else { return nil }
+        let ids = plan.nozzle.vertices
+        guard ids.count >= 2 else { return nil }
+        let cA = ids[0], cB = ids[ids.count - 1]
+        let rootWidth = plan.positions[cA].distance(to: plan.positions[cB])
+        guard rootWidth > 1e-9 else { return nil }
+        let axis = plan.nozzle.axis.normalized(or: Vector2(x: 0, y: -1))
+        let perp = Vector2(x: -axis.y, y: axis.x)
+        let base = (plan.positions[cA] + plan.positions[cB]) * 0.5
+        // 逐侧找肩，取两侧里更远的那个环距（对称形状两侧几乎一样）。
+        // 判据用「相对**角点自身**垂距的1.5倍」而不是「相对上一个顶点跳增1.35倍」：颈越粗、肩越平缓，
+        // 逐顶点的跳增判据在粗颈上根本不触发（28 mm颈实测最大跳增只有1.32倍），整条就静默退化成不椭圆化。
+        var shoulder = 0.0
+        for (startV, step) in [(cA, -1), (cB, 1)] {
+            var d = 0.0, v = startV
+            let w0 = abs((plan.positions[startV] - base).dot(perp))
+            guard w0 > 1e-9 else { return nil }
+            var found = false
+            for _ in 0..<(n0 / 4) {
+                let nx = (v + step + n0) % n0
+                if abs((plan.positions[nx] - base).dot(perp)) > w0 * 1.5 { found = true; break }
+                d += plan.positions[nx].distance(to: plan.positions[v])
+                v = nx
+            }
+            guard found else { return nil }
+            shoulder = Swift.max(shoulder, d)
+        }
+        // 权重：环距在[肩, 肩 + ramp]之间smoothstep，之外为1（环距表查不到的顶点离颈更远）
+        let ramp = rootWidth * rampRatio
+        let dist = neckBandDistances(plan: plan, length: shoulder + ramp)
+        let chamber = plan.chambers[0].vertexIDs
+        var weight = [Int: Double]()
+        for v in chamber {
+            let d = dist[v] ?? .infinity
+            let t = Swift.min(Swift.max((d - shoulder) / ramp, 0.0), 1.0)
+            weight[v] = t * t * (3.0 - 2.0 * t)
+        }
+        for v in ids { weight[v] = 0.0 }
+        guard weight.values.contains(where: { $0 > 0 }) else { return nil }
+        // 腔的面积与形心（多边形形心，不是顶点平均：顶点在高曲率处加密，平均会被拽偏）
+        let area = abs(PolygonMath.signedArea(of: plan.positions, indices: chamber))
+        guard area > 1e-12 else { return nil }
+        var cx = 0.0, cy = 0.0, a2 = 0.0
+        for k in chamber.indices {
+            let p = plan.positions[chamber[k]], q = plan.positions[chamber[(k + 1) % chamber.count]]
+            let cr = p.x * q.y - q.x * p.y
+            a2 += cr; cx += (p.x + q.x) * cr; cy += (p.y + q.y) * cr
+        }
+        guard abs(a2) > 1e-15 else { return nil }
+        let center = Vector2(x: cx / (3 * a2), y: cy / (3 * a2))
+        let a0 = (area / (Double.pi * ratio)).squareRoot()   // 短半轴（垂直于颈轴）
+        // 半轴整体缩放k，使椭圆化之后的腔面积回到area
+        func morph(_ k: Double) -> [Vector2] {
+            let a = a0 * k, b = a0 * ratio * k
+            var out = plan.positions
+            for v in chamber {
+                let w = weight[v] ?? 0
+                if w <= 0 { continue }
+                let rel = plan.positions[v] - center
+                let x = rel.dot(perp), y = rel.dot(axis)
+                let r = (x * x + y * y).squareRoot()
+                guard r > 1e-12 else { continue }
+                let denom = ((b * x / r) * (b * x / r) + (a * y / r) * (a * y / r)).squareRoot()
+                guard denom > 1e-12 else { continue }
+                let re = a * b / denom
+                let target = center + perp * (x / r * re) + axis * (y / r * re)
+                out[v] = plan.positions[v] + (target - plan.positions[v]) * w
+            }
+            return out
+        }
+        var lo = 0.5, hi = 2.0
+        for _ in 0..<40 {
+            let mid = (lo + hi) * 0.5
+            if abs(PolygonMath.signedArea(of: morph(mid), indices: chamber)) < area { lo = mid } else { hi = mid }
+        }
+        return morph((lo + hi) * 0.5)
     }
 
     /// 颈根带：外环上离气嘴两个角点环距不超过颈根宽×ratio的主体顶点（不含气嘴顶点与角点）。

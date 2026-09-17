@@ -1,0 +1,42 @@
+Test Case '-[BalloonMeshKitTests.WorldMeshTests testRegisteredMeshDrivesSpawnAndHovers]' started.
+Test Case '-[BalloonMeshKitTests.WorldMeshTests testRegisteredMeshDrivesSpawnAndHovers]' passed (4.192 seconds).
+Test Suite 'WorldMeshTests' passed at 2026-09-18 01:26:11.569.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 5.021 (5.021) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-18 01:26:11.569.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 381.534 (381.537) seconds
+Test Suite 'Selected tests' passed at 2026-09-18 01:26:11.569.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 381.534 (381.540) seconds
+  round 充到极限: 形变位移17.8 mm/帧 形态跳变0.107(区域0) λ最大5.81
+  round 充到标准: 形变位移8.1 mm/帧 形态跳变0.100(区域0) λ最大5.77
+  round 放空: 形变位移21.5 mm/帧 形态跳变0.103(区域0) λ最大4.32
+  round 重新打结后充到标准: 形变位移29.5 mm/帧 形态跳变0.104(区域0) λ最大4.37
+  heart 充到极限: 形变位移15.1 mm/帧 形态跳变0.057(区域0) λ最大5.74
+  heart 充到标准: 形变位移4.3 mm/帧 形态跳变0.056(区域0) λ最大5.71
+  heart 放空: 形变位移19.6 mm/帧 形态跳变0.103(区域0) λ最大4.32
+  heart 重新打结后充到标准: 形变位移32.3 mm/帧 形态跳变0.104(区域0) λ最大4.37
+  bunny 充到极限: 形变位移11.7 mm/帧 形态跳变0.055(区域0) λ最大5.72
+  bunny 充到标准: 形变位移10.0 mm/帧 形态跳变0.055(区域0) λ最大5.71
+  bunny 放空: 形变位移25.1 mm/帧 形态跳变0.103(区域0) λ最大4.36
+  bunny 重新打结后充到标准: 形变位移30.1 mm/帧 形态跳变0.104(区域0) λ最大4.38
+  donut 充到极限: 形变位移10.1 mm/帧 形态跳变0.063(区域0) λ最大5.73
+  donut 充到标准: 形变位移4.1 mm/帧 形态跳变0.063(区域0) λ最大5.72
+  donut 放空: 形变位移22.5 mm/帧 形态跳变0.183(区域0) λ最大4.33
+  donut 重新打结后充到标准: 形变位移37.9 mm/帧 形态跳变0.183(区域0) λ最大4.51
+  treble 充到极限: 形变位移16.8 mm/帧 形态跳变0.063(区域0) λ最大5.72
+  treble 充到标准: 形变位移7.3 mm/帧 形态跳变0.062(区域0) λ最大5.71
+  treble 放空: 形变位移25.8 mm/帧 形态跳变0.103(区域0) λ最大5.66
+  treble 重新打结后充到标准: 形变位移48.3 mm/帧 形态跳变1.002(区域1) λ最大5.61
+  notes 充到极限: 形变位移8.0 mm/帧 形态跳变0.065(区域0) λ最大5.72
+  notes 充到标准: 形变位移9.6 mm/帧 形态跳变0.064(区域0) λ最大5.71
+  notes 放空: 形变位移23.4 mm/帧 形态跳变0.104(区域0) λ最大4.28
+  notes 重新打结后充到标准: 形变位移30.1 mm/帧 形态跳变0.103(区域0) λ最大4.30
+  rabbit-cookie 充到极限: 形变位移9.0 mm/帧 形态跳变0.055(区域0) λ最大5.73
+  rabbit-cookie 充到标准: 形变位移5.2 mm/帧 形态跳变0.054(区域0) λ最大5.71
+  rabbit-cookie 放空: 形变位移18.1 mm/帧 形态跳变0.104(区域0) λ最大4.34
+  rabbit-cookie 重新打结后充到标准: 形变位移30.9 mm/帧 形态跳变0.115(区域3) λ最大4.36
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+[exited with code 0]

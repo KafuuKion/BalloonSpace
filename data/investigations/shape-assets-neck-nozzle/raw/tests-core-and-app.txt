@@ -1,0 +1,62 @@
+Test Case '-[BalloonCoreTests.GrabAnchorTests testAnchorSpanIsComparableAcrossShapes]' passed (0.122 seconds).
+Test Case '-[BalloonCoreTests.GrabAnchorTests testDragFollowsTheCursorForEveryShape]' passed (51.452 seconds).
+Test Case '-[BalloonCoreTests.GrabAnchorTests testHittableAreaIsNotVanishinglySmall]' passed (32.108 seconds).
+Test Suite 'GrabAnchorTests' passed at 2026-09-18 01:29:25.681.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 83.683 (83.683) seconds
+Test Case '-[BalloonSpaceTests.MaterialTests testAgateAndCloudAreDistinctKinds]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testAgateTintsShareTheHue]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testBalloonColorDecodesWithoutThePatternKey]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testCloudTintsSpreadTheHueButStayInFamily]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testCrystalIsUnchanged]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testEveryKindIsSelectable]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testInkCoefficientDefaults]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testLegacyParametersStillReturnOpacityOnly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testMatteDimsAndWidensTogetherButKeepsRimLight]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testMetalIsTheTightestAndBrightest]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testNoPatternMeansNoPattern]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testOpaqueMaterialsFlattenTheEdgeToCentreGap]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPatternAndMaterialAreOrthogonal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPatternCIsFilledEvenWithoutAPattern]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPresetCarriesBothAxesToTheWorld]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testSeedIsPerBalloonAndDeterministic]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testUserAlphaPassesThroughUntouched]' passed (0.000 seconds).
+Test Suite 'MaterialTests' passed at 2026-09-18 01:29:25.690.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Case '-[BalloonCoreTests.NeckRootStretchTests testWindowPressDoesNotStretchNeckRootPastLambdaMax]' passed (36.112 seconds).
+Test Suite 'NeckRootStretchTests' passed at 2026-09-18 01:30:01.802.
+	 Executed 1 test, with 0 failures (0 unexpected) in 36.112 (36.112) seconds
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testAnchorAtCentreDoesNotMove]' passed (0.001 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testBBoxAspectAgreesWithTheUVTable]' passed (0.126 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testCurvatureZeroIsExactlyFlat]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testHoleInteriorIsOutside]' passed (0.031 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testOutOfRangeInputsAreClamped]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testPointsOutsideReturnNil]' passed (0.119 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testStretchIsMonotonicTowardTheSilhouette]' passed (0.003 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testStretchMatchesHandComputedValues]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testUVCentroidIsTheRealCentroid]' passed (0.117 seconds).
+Test Case '-[BalloonCoreTests.OverlayPlacementTests testUVRoundTripsAtEveryVertex]' passed (0.381 seconds).
+Test Suite 'OverlayPlacementTests' passed at 2026-09-18 01:30:02.581.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.777 (0.778) seconds
+Test Case '-[BalloonCoreTests.SurfaceForceTests testBoostDeepensIndentation]' passed (11.771 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testCursorPullFollowsTheCursorInBothDirections]' passed (11.989 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testCursorPullIgnoresTheShiftModifier]' passed (11.748 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testCursorPullKeepsTheGrabbedPatch]' passed (5.000 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testCursorPullRelaxesWhenTheCursorStops]' passed (6.143 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testForceDoesNotMoveBalloon]' passed (3.983 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testForceRampsUp]' passed (8.923 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testPressDoesNotSpinBalloon]' passed (5.903 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testPressIndentsAboutTwoCentimetres]' passed (6.277 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testPressWhileDragging]' passed (4.745 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testPullBulgesOutward]' passed (5.669 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testReleaseRestoresShape]' passed (6.913 seconds).
+Test Case '-[BalloonCoreTests.SurfaceForceTests testSurfaceForceSetSwitchesDirection]' passed (9.252 seconds).
+Test Suite 'SurfaceForceTests' passed at 2026-09-18 01:31:40.900.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 98.316 (98.319) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-18 01:31:40.900.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 219.543 (219.550) seconds
+Test Suite 'Selected tests' passed at 2026-09-18 01:31:40.900.
+	 Executed 52 tests, with 0 failures (0 unexpected) in 219.543 (219.557) seconds
+
+[exited with code 0]

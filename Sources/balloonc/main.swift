@@ -30,6 +30,10 @@ struct OverridesFile: Codable {
     var nozzleDirection: [Double]?
     /// 卷边起点在颈长上的位置（默认0.85，即只有末端15%是加厚的吹嘴）。
     var nozzleKnotPosition: Double?
+    /// 唇（卷边）宽与结处腰身宽相对颈根宽的比例（默认0.9、0.85，见`NozzleSynthesis.NeckSpec`）。
+    /// 逐形状可调是为了让细颈形状（rabbit-cookie）的唇不至于收成针尖。
+    var nozzleLipWidthRatio: Double?
+    var nozzleKnotWidthRatio: Double?
     /// 覆盖米每像素（默认按总面积等于12英寸圆）。
     var metersPerPixel: Double?
     /// 合成颈的根宽与长度（米）；默认根宽 = 结口装饰宽，长 = 装饰高×1.5。
@@ -38,6 +42,9 @@ struct OverridesFile: Codable {
     /// 极限气量对应的λ占λ_max的比例（决策156）。给了就写进资产的每个腔，
     /// 极限与标准的线性尺寸比 = 这个值 × λ_max/λ_std。不给则按腔类型取默认。
     var maxLambdaFraction: Double?
+    /// 放气态团块腔的椭圆目标：长短轴比（长轴沿颈轴）。给了就把「按1/λ_std等比缩小」换成
+    /// 「按主轴比拉成等面积椭圆」（需求方原话「round放气态应接近椭圆」）。不给则逐位保持原行为。
+    var deflatedEllipseAxisRatio: Double?
     var note: String?
 }
 
@@ -129,7 +136,7 @@ if options.trace {
 let fm = FileManager.default
 for dir in [options.out, options.preview] { try? fm.createDirectory(atPath: dir, withIntermediateDirectories: true) }
 let standardCircleArea = Double.pi * 0.1524 * 0.1524
-var report = "# balloonc运行报告\n\n- 日期：\(ISO8601DateFormatter().string(from: Date()))\n- 尺寸口径：默认把主体材料面积（外环减孔）缩放到12英寸圆的面积\(String(format: "%.4f", standardCircleArea)) m²，覆盖文件可给`metersPerPixel`。\n\n| 形状 | 顶点 | 环 | 腔 | 喉道 | 气嘴顶点 | 标准面积 m² | 极限/标准面积比 | 未充气/标准面积比 | 内部顶点 | 三角形 | 警告 | 结果 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+var report = "# balloonc运行报告\n\n- 日期：\(ISO8601DateFormatter().string(from: Date()))\n- 尺寸口径：默认把主体材料面积（外环减孔）缩放到12英寸圆的面积\(String(format: "%.4f", standardCircleArea)) m²，覆盖文件可给`metersPerPixel`。\n\n| 形状 | 顶点 | 环 | 腔 | 喉道 | 气嘴顶点 | 合成颈 | 标准面积 m² | 极限/标准面积比 | 未充气/标准面积比 | 内部顶点 | 三角形 | 警告 | 结果 |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 var failures = 0
 for shape in options.shapes {
     let svgPath = "\(options.assets)/\(shape)-\(options.color)-front.svg"
@@ -155,17 +162,19 @@ for shape in options.shapes {
         var hint = NozzleHint(base: ex.nozzleBase * metersPerPixel, direction: ex.nozzleDirection)
         if let nd = ov?.nozzleDirection, nd.count == 2 { hint.direction = Vector2(x: nd[0], y: nd[1]).normalized(or: ex.nozzleDirection) }
         // 合成短颈（资产只有小尖与结口装饰）：根宽 = 装饰宽（覆盖可改），长 = 装饰高×1.5
+        var neckNote = "无合成颈"
         if ex.decalFound {
             let neckWidth = (ov?.neckWidth ?? (ex.decalWidthPx ?? 20) * metersPerPixel)
             let neckLength = (ov?.neckLength ?? (ex.decalHeightPx ?? 30) * metersPerPixel * 1.5)
-            let synthesized = NozzleSynthesis.insertNeck(outline: outer, base: hint.base, direction: hint.direction,
-                                                         spec: {
-                                                             var spec = NozzleSynthesis.NeckSpec(rootWidth: neckWidth, length: neckLength)
-                                                             if let kp = ov?.nozzleKnotPosition { spec.knotPosition = min(max(kp, 0.2), 0.95) }
-                                                             return spec
-                                                         }())
+            var spec = NozzleSynthesis.NeckSpec(rootWidth: neckWidth, length: neckLength)
+            if let kp = ov?.nozzleKnotPosition { spec.knotPosition = min(max(kp, 0.2), 0.95) }
+            if let lr = ov?.nozzleLipWidthRatio { spec.lipWidthRatio = min(max(lr, 0.2), 1.0) }
+            if let kr = ov?.nozzleKnotWidthRatio { spec.knotWidthRatio = min(max(kr, 0.2), 1.0) }
+            let synthesized = NozzleSynthesis.insertNeck(outline: outer, base: hint.base, direction: hint.direction, spec: spec)
             outer = synthesized.outline
             hint = synthesized.hint
+            neckNote = String(format: "根%.1f 唇%.1f 长%.1f mm%@", spec.rootWidth * 1000, spec.rootWidth * spec.lipWidthRatio * 1000,
+                              spec.length * 1000, (ov?.neckWidth != nil || ov?.neckLength != nil) ? "（覆盖）" : "")
         }
         let input = OutlineInput(outer: outer, holes: holes, nozzle: hint)
         let sha = (try? Data(contentsOf: URL(fileURLWithPath: svgPath))).map { d -> String in
@@ -186,7 +195,9 @@ for shape in options.shapes {
         if let f = ov?.maxLambdaFraction {
             for i in plan.chambers.indices { plan.chambers[i].maxLambdaFraction = f }
         }
-        let kf = KeyframeGenerator.generate(plan: plan)
+        var kfOptions = KeyframeGenerator.Options()
+        kfOptions.deflatedEllipseAxisRatio = ov?.deflatedEllipseAxisRatio
+        let kf = KeyframeGenerator.generate(plan: plan, options: kfOptions)
         let allPts = kf.deflated + kf.standard + kf.max
         let b = Preview.bounds(allPts)
         try Preview.regions(plan: plan, to: URL(fileURLWithPath: "\(options.preview)/\(shape)-regions.png"))
@@ -226,14 +237,14 @@ for shape in options.shapes {
                                      areaTables: tables, interior: interior)
         try asset.jsonData().write(to: URL(fileURLWithPath: "\(options.out)/\(shape).balloonmesh"))
         let warn = (plan.warnings + (ex.decalFound ? [] : ["no knot decal found; nozzle at lowest point"])).joined(separator: "；")
-        report += String(format: "| %@ | %d | %d | %d | %d | %@ | %.4f | %.2f | %.3f | %d | %d | %@ | 生成 |\n", shape, asset.vertexCount, asset.loops.count,
-                         asset.chambers.count, asset.throats.count - 1, "\(asset.nozzle.vertices)", aStd, aMax / max(aStd, 1e-12), aDefl / max(aStd, 1e-12),
+        report += String(format: "| %@ | %d | %d | %d | %d | %@ | %@ | %.4f | %.2f | %.3f | %d | %d | %@ | 生成 |\n", shape, asset.vertexCount, asset.loops.count,
+                         asset.chambers.count, asset.throats.count - 1, "\(asset.nozzle.vertices)", neckNote, aStd, aMax / max(aStd, 1e-12), aDefl / max(aStd, 1e-12),
                          asset.interior.interiorPoints.count, asset.interior.triangles.count, warn.isEmpty ? "无" : warn)
         _ = regionNote
         FileHandle.standardError.write("\(shape): ok (\(asset.chambers.count) chambers, \(asset.throats.count - 1) throats, warnings: \(plan.warnings.count))\n".data(using: .utf8)!)
     } catch {
         failures += 1
-        report += "| \(shape) | | | | | | | | | | | \(error) | **失败** |\n"
+        report += "| \(shape) | | | | | | | | | | | | \(error) | **失败** |\n"
         FileHandle.standardError.write("\(shape): FAILED \(error)\n".data(using: .utf8)!)
     }
 }
