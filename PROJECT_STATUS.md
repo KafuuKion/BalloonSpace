@@ -422,6 +422,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 `efc1216` 快照全量 260 项 2255 秒：退避半的 `CoveredScreenTests` 9 项、`RetreatCoverageTests` 5、`ContactTests` 4、`SurfaceForceTests` 13 全绿；notes 半让 `AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous` 回归（0.461 大于 0.35，main 快照同套件全绿）。两半无代码依赖，退避半合进 main（`PhysicsWorld`、`RetreatStateMachine`、三个探针），`ContactSolver` 留在分支另派根因。`notes_spawn_main.swift` 依赖分支上 `ContactSolver` 的 `diagnostic*` 静态量，在 main 上编不过，随 ContactSolver 那条轨一起处理。
 
+### BalloonBoard 旧称：现在时引用已改（队尾项）
+
+`PROJECT_MAP.md` 50 处根路径、`README.md` 6 处、`data/physics/derived-defaults.md` 标题 1 处改为 BalloonSpace；`PROJECT_MAP.md` 第43行原写 `__deprecated/Sources/BalloonSpace/` 的一处既有错误改回真实旧目录名 `BalloonBoard`。**保留不改**：`docs/requirements/`、`docs/spike-*`、`docs/reviews/`、`data/tests/`、`data/research/`、`__deprecated/`、`docs/pattern-overlay-design.md` 文末「改动摘要」里那 14 处某次任务的绝对路径留痕、更名决策82 本身的原文。改历史等于篡改记录。
+
 ### 决策185：EDR 高光渲染侧落地（默认关），globalLight 单位错误查明但保留
 
 双管线 SDR/EDR 按 drawable 像素格式二选一，CAMetalLayer 是唯一事实来源；片元在 EDR 下不钳 rgb。离屏实测默认增益下 pearl 1.21、metal 1.95 越过 1.0，crystal/matte 不到 1.0；开关关时 44 张 PNG md5 逐字节相同；应用层 149 项 0 失败。设置项 `edrHighlightsEnabled` 默认关（显示侧今晚验不了）。`globalLight` 把点当米（夸大 736 倍、等于均匀光）已查明，修正会让远角落降到一半、改变已验收观感，故不改，两条路等需求方定。

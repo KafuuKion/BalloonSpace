@@ -1,4 +1,4 @@
-# BalloonBoard默认数值推导结果
+# BalloonSpace默认数值推导结果
 
 生成脚本：`scripts/physics/derive_defaults.py`。数值随脚本参数变化，本文件由脚本覆盖生成，不要手工编辑。
 

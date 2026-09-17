@@ -1,4 +1,4 @@
-# BalloonBoard
+# BalloonSpace
 
 macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管线（`BalloonMeshKit`算法与`balloonc`命令行）与P3几何层核心已完成并接入App；七个形状的网格资产已生成在`Resources/meshes/`；渲染仍是CoreGraphics占位（Metal管线待接入），交互与设置界面待P4、P5。当前状态与后续入口见`PROJECT_STATUS.md`，开发者先读`docs/development-guide.md`；启动提示词在`docs/handoff/`（开发代理与美术代理各一份）。
 
@@ -11,10 +11,10 @@ macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管�
 ## 启动
 
 ```bash
-~/Documents/Dev/BalloonBoard/scripts/run_app.sh
+~/Documents/Dev/BalloonSpace/scripts/run_app.sh
 ```
 
-脚本重新构建、打包到`build/BalloonBoard.app`并启动。退出用菜单栏气球图标菜单或`Command-Q`。
+脚本重新构建、打包到`build/BalloonSpace.app`并启动。退出用菜单栏气球图标菜单或`Command-Q`。
 
 ## 测试与测量
 
@@ -26,8 +26,8 @@ swift build -c release && .build/release/balloonc --all
 # 参考对照A到E与密排基准：见docs/development-guide.md第11节
 # 窗口追踪线程CPU占用（Q31）：轮询 / 事件（事件需先在系统设置授权辅助功能）
 ./scripts/build_app.sh debug
-build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking polling 60
-build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking event 60
+build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking polling 60
+build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 ```
 
 ## 目录
@@ -37,7 +37,7 @@ build/BalloonBoard.app/Contents/MacOS/BalloonBoard --measure-tracking event 60
 - `Sources/balloonc/`：资产管线命令行（SVG解析、气嘴颈合成调用、预览PNG、覆盖JSON、报告）。
 - `balloon-assets/`：美术源SVG与覆盖JSON。
 - `Resources/meshes/`：生成的`*.balloonmesh`资产。
-- `Sources/BalloonBoard/`：AppKit应用。
+- `Sources/BalloonSpace/`：AppKit应用。
 - `Sources/balloonbench/`：密排试验与耗时基准。
 - `docs/`：需求、口径清单、算法设计、技术架构、开发指引。
 - `data/`：物理数据、试验结果、对照报告、性能记录、人工实测记录、资产预览与报告（`data/assets/`）。
