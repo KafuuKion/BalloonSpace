@@ -201,6 +201,30 @@ extension AppDelegate {
             enqueue(ids.map { .setColor(id: $0, color: color) })
             return ["affected": .number(Double(ids.count))]
 
+        case "decor":
+            // 图案批次6，IF-8：与`color`同一口径，走`WorldCommand.setDecor`。`--none true`清空图案；
+            // 否则要给`--slots`（下标数组，逗号分隔，`balloonctl`已把它解析成JSON数组），
+            // `--tints`可省略（各位按0，即固定色/跟随球色时渲染侧本就不看这个下标），`--seed`默认0。
+            let ids = try resolveIDs(args, allowAll: true)
+            let decor: BalloonDecor
+            if args["none"]?.boolValue == true {
+                decor = .none
+            } else {
+                guard case let .array(slotValues)? = args["slots"] else {
+                    throw IPCError("需要参数slots（逗号分隔的下标数组）或none:true")
+                }
+                let slots = slotValues.compactMap { $0.intValue }.map { UInt8(clamping: $0) }
+                let tints: [UInt8]
+                if case let .array(tintValues)? = args["tints"] {
+                    tints = tintValues.compactMap { $0.intValue }.map { UInt8(clamping: $0) }
+                } else {
+                    tints = Array(repeating: 0, count: slots.count)
+                }
+                decor = BalloonDecor(slots: slots, tints: tints, seed: UInt32(truncatingIfNeeded: args["seed"]?.intValue ?? 0))
+            }
+            enqueue(ids.map { .setDecor(id: $0, decor: decor) })
+            return ["affected": .number(Double(ids.count))]
+
         case "autoinflate":
             let ids = try resolveIDs(args, allowAll: true)
             let on = args["on"]?.boolValue ?? true
@@ -301,7 +325,7 @@ enum IPCProtocol {
     static let version = "1"
     static let commandNames = [
         "ping", "help", "windows", "displays", "list", "metrics",
-        "add", "remove", "inflate", "deflate", "gas", "color", "autoinflate", "nozzle",
+        "add", "remove", "inflate", "deflate", "gas", "color", "decor", "autoinflate", "nozzle",
         "pause", "resume", "settings.get", "settings.set", "settings.open", "settings.reset", "quit"
     ]
 }

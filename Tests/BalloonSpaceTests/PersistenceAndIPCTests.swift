@@ -344,6 +344,126 @@ final class PersistenceAndIPCTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    // MARK: 图案批次6：`setDecor`（IF-8）与叠加位重排修正
+
+    /// `WorldCommand.setDecor`要能过`Codable`往返（`balloonctl`的IPC要用，与其余命令同一口径）。
+    func testSetDecorCommandCodecRoundTrip() throws {
+        let command = WorldCommand.setDecor(id: 7, decor: BalloonDecor(slots: [1, 3], tints: [0, 2], seed: 0x1234))
+        let data = try JSONEncoder().encode(command)
+        let back = try JSONDecoder().decode(WorldCommand.self, from: data)
+        XCTAssertEqual(back, command)
+    }
+
+    /// `setDecor`只换`decor`、原样透传，不碰物理：与「不发这条命令」的对照世界（同种子、同一路
+    /// 命令序列，只在最后一步多一条`setDecor`）逐位比较，`WorldSnapshot`/`BalloonSnapshot`都是
+    /// `Equatable`，能直接钉住「除了被改的那一位`decor`，其余每个字段（含另一只球的全部状态、
+    /// 目标球自己的物理量）都不该变」——不用容差比较，避免拿「同一世界连续两步之间物理本身就会
+    /// 演化」这种正常噪声误判成本命令的副作用（两个世界分叉前先断言逐位相同，保证对照有效）。
+    func testSetDecorReplacesDecorWithoutAffectingPhysics() throws {
+        var s = PhysicsSettings()
+        s.gravity = 0
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+
+        // `stepDuration`是这一tick的真实墙钟耗时（性能监视用，注释明写「不影响确定性」），
+        // 两个世界分开跑，这个字段本来就不会相等；比较前把它抹平，不然会被这条与本测试无关的
+        // 噪声源误伤。
+        func normalized(_ snap: WorldSnapshot) -> WorldSnapshot {
+            var s = snap
+            s.stepDuration = 0
+            return s
+        }
+
+        func spawnTwo(_ world: PhysicsWorld) -> WorldSnapshot {
+            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                  commands: [.addBalloon(shape: .round, color: .ice,
+                                                         decor: BalloonDecor(slots: [0], tints: [0], seed: 1), count: 2)])
+            for _ in 0..<20 where snap.balloons.count < 2 {
+                snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            }
+            return snap
+        }
+
+        let worldA = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+        let worldB = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+        let snapA0 = spawnTwo(worldA)
+        let snapB0 = spawnTwo(worldB)
+        XCTAssertEqual(snapA0.balloons.count, 2)
+        XCTAssertEqual(normalized(snapA0), normalized(snapB0),
+                       "同种子同命令序列，分叉前两个世界应逐位相同——这是下面对照的前提")
+
+        let target = snapA0.balloons[0].id
+        let newDecor = BalloonDecor(slots: [2, 3], tints: [1, 1], seed: 99)
+        let snapA1 = worldA.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                 commands: [.setDecor(id: target, decor: newDecor)])
+        let snapB1 = worldB.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+
+        let changed = try XCTUnwrap(snapA1.balloons.first { $0.id == target })
+        XCTAssertEqual(changed.decor, newDecor)
+
+        // 把对照世界里同一只球的decor手动改成期望值之后，两份快照应当逐位相同——
+        // 换句话说，`setDecor`这一步对世界唯一的可观察效果就是这一个字段。
+        var expected = snapB1
+        if let i = expected.balloons.firstIndex(where: { $0.id == target }) {
+            expected.balloons[i].decor = newDecor
+        }
+        XCTAssertEqual(normalized(snapA1), normalized(expected),
+                       "setDecor只应改这一个字段，其余状态（含物理）应与不发这条命令时逐位相同")
+    }
+
+    /// 未知气球id：`setDecor`静默忽略，不崩（与`setColor`同一口径，`instance(id)`查不到时`?.`短路）。
+    func testSetDecorIgnoresUnknownBalloonID() throws {
+        var s = PhysicsSettings()
+        s.gravity = 0
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 4))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        XCTAssertNoThrow(world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                   commands: [.setDecor(id: 999, decor: BalloonDecor(slots: [0], tints: [0], seed: 1))]))
+    }
+
+    /// `OverlaySlotEditor.indexRemap`：重排/删除后「旧下标→新下标」的搬家表（方案§5.3，批次6接的口）。
+    ///
+    /// 返回值类型是`[Int: Int?]`：对`before.indices`里每个下标都有一条记录（key必定存在），
+    /// value是`nil`表示这个叠加位在`after`里已经删掉了。用`flat`把双层`Int??`收成`Int?`方便断言。
+    func testOverlaySlotIndexRemapReordersAndDrops() {
+        func flat(_ v: Int??) -> Int? { v ?? nil }
+        let a = OverlaySlot(name: "a", imageID: UUID())
+        let b = OverlaySlot(name: "b", imageID: UUID())
+        let c = OverlaySlot(name: "c", imageID: UUID())
+
+        // 上移下移：只是顺序变了，三个id都还在
+        let reordered = OverlaySlotEditor.indexRemap(before: [a, b, c], after: [b, a, c])
+        XCTAssertEqual(flat(reordered[0]), 1, "a从0号位挪到了1号位")
+        XCTAssertEqual(flat(reordered[1]), 0, "b从1号位挪到了0号位")
+        XCTAssertEqual(flat(reordered[2]), 2, "c没动")
+
+        // 删除中间一个：b的映射应为nil（删掉），c的下标跟着往前挪
+        let afterDelete = OverlaySlotEditor.indexRemap(before: [a, b, c], after: [a, c])
+        XCTAssertEqual(flat(afterDelete[0]), 0)
+        XCTAssertNil(flat(afterDelete[1]), "b已被删除，映射应为nil")
+        XCTAssertEqual(flat(afterDelete[2]), 1, "c从2号位挪到了1号位")
+    }
+
+    /// `OverlaySlotEditor.remapDecor`：命中映射表的下标改写，映射不到（含旧下标越界）的连同`tint`一起摘掉。
+    func testOverlaySlotRemapDecorAppliesMapping() {
+        let map: [Int: Int?] = [0: 1, 1: 0, 2: nil]
+        let decor = BalloonDecor(slots: [0, 1, 2], tints: [9, 8, 7], seed: 55)
+        let fixed = OverlaySlotEditor.remapDecor(decor, using: map)
+        XCTAssertEqual(fixed.slots, [1, 0], "0号位改写成1、1号位改写成0，2号位（已删除）整位摘掉")
+        XCTAssertEqual(fixed.tints, [9, 8], "tint跟着同一位一起摘/留")
+        XCTAssertEqual(fixed.seed, 55, "种子不受重排影响")
+
+        // 旧下标越界（不在`before`范围内，`map`里查不到）同样按摘掉处理，不崩
+        let outOfRange = BalloonDecor(slots: [5], tints: [0], seed: 1)
+        XCTAssertEqual(OverlaySlotEditor.remapDecor(outOfRange, using: [:]), BalloonDecor(slots: [], tints: [], seed: 1))
+
+        // 空decor原样返回（没有图案的球不该因为这套逻辑凭空长出`.none`以外的东西）
+        XCTAssertEqual(OverlaySlotEditor.remapDecor(.none, using: map), .none)
+    }
+
     func testHotkeyDisplayString() {
         // ⌘⇧ + N（虚拟键码45）
         let binding = HotkeyBinding(keyCode: 45, modifiers: NSEvent.ModifierFlags([.command, .shift]).rawValue)

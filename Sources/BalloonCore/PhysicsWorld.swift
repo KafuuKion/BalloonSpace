@@ -407,6 +407,9 @@ public final class PhysicsWorld {
             }
         case let .setColor(id, color):
             instance(id)?.color = color
+        case let .setDecor(id, decor):
+            // IF-8：只透传，不解析、不校验（下标越界或配置已改时渲染侧自己退回「没有图案」）。
+            instance(id)?.decor = decor
         case let .applySettings(newSettings):
             updateSettings(newSettings)
         case let .registerMesh(asset):

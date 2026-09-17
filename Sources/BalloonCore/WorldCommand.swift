@@ -134,6 +134,17 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 直到用户再选一次（同层再选一次即回到普通层）或退避把它接管。
     case setLayer(ids: [BalloonID], layer: BalloonLayer)
     case setColor(id: BalloonID, color: BalloonColor)
+    /// 更换已出生气球的图案叠加（需求1下半，图案批次6，**IF-8**）。
+    ///
+    /// 起因：批次5把叠加位的上移/下移/置顶/置底做成了纯粹的「编辑配置」，**不会**修正已出生气球
+    /// `BalloonDecor.slots`里存的下标（那是按`ShapeOverlayConfig.slots`数组下标记的，配置重排后
+    /// 下标指向的叠加位就变了，见`docs/pattern-overlay-design.md` §5.3「叠加位重排让已有气球错位」
+    /// 与决策197「批次6要接的口」）。本命令补上应用层用来修正下标、以及右键菜单「更换图案」共用的落点。
+    ///
+    /// 与`setColor`同一口径：世界只替换该气球的`decor`字段，原样透传给下一帧快照，不解析、不校验、
+    /// 不参与物理——挑叠加位、抽颜色下标这些解析工作都在应用层的`OverlayResolver`（核心不认识
+    /// `ShapeOverlayConfig`，那是`BalloonSpace`模块的类型）。走`Codable`是因为`balloonctl`的IPC要用。
+    case setDecor(id: BalloonID, decor: BalloonDecor)
     /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
     case applySettings(PhysicsSettings)
     /// 登记某形状的`balloonmesh`资产；之后`addBalloon`该形状用资产几何（未登记的形状退回程序化圆形）。

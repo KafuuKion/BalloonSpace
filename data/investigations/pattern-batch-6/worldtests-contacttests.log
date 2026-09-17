@@ -1,0 +1,53 @@
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.08s)
+Test Suite 'Selected tests' started at 2026-09-18 03:39:58.842.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-18 03:39:58.842.
+Test Suite 'ContactTests' started at 2026-09-18 03:39:58.842.
+Test Case '-[BalloonCoreTests.ContactTests testDifferentLayersDoNotContact]' started.
+Test Case '-[BalloonCoreTests.ContactTests testDifferentLayersDoNotContact]' passed (0.003 seconds).
+Test Case '-[BalloonCoreTests.ContactTests testHeadOnCollisionConservesMomentum]' started.
+Test Case '-[BalloonCoreTests.ContactTests testHeadOnCollisionConservesMomentum]' passed (0.191 seconds).
+Test Case '-[BalloonCoreTests.ContactTests testRoundedRectContactKeepsVerticesOutside]' started.
+Test Case '-[BalloonCoreTests.ContactTests testRoundedRectContactKeepsVerticesOutside]' passed (0.033 seconds).
+Test Case '-[BalloonCoreTests.ContactTests testSelfCollisionExcludesNeighbors]' started.
+Test Case '-[BalloonCoreTests.ContactTests testSelfCollisionExcludesNeighbors]' passed (0.001 seconds).
+Test Suite 'ContactTests' passed at 2026-09-18 03:39:59.071.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.228 (0.229) seconds
+Test Suite 'WorldTests' started at 2026-09-18 03:39:59.071.
+Test Case '-[BalloonCoreTests.WorldTests testApplySettingsTransitionsAmbientPressure]' started.
+Test Case '-[BalloonCoreTests.WorldTests testApplySettingsTransitionsAmbientPressure]' passed (0.665 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testAutoTieKeepsGasIn]' started.
+Test Case '-[BalloonCoreTests.WorldTests testAutoTieKeepsGasIn]' passed (4.074 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testAutoTieOnInflate]' started.
+Test Case '-[BalloonCoreTests.WorldTests testAutoTieOnInflate]' passed (4.688 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testBalloonBouncesAtBoardEdge]' started.
+Test Case '-[BalloonCoreTests.WorldTests testBalloonBouncesAtBoardEdge]' passed (0.660 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testDeterministicTrajectories]' started.
+Test Case '-[BalloonCoreTests.WorldTests testDeterministicTrajectories]' passed (7.914 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testMaxCountAndRemoval]' started.
+Test Case '-[BalloonCoreTests.WorldTests testMaxCountAndRemoval]' passed (0.147 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testPauseAndTimeScale]' started.
+Test Case '-[BalloonCoreTests.WorldTests testPauseAndTimeScale]' passed (0.021 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testSingleDeepSampleDoesNotImmediatelyRetreat]' started.
+Test Case '-[BalloonCoreTests.WorldTests testSingleDeepSampleDoesNotImmediatelyRetreat]' passed (0.020 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testSnapshotFields]' started.
+Test Case '-[BalloonCoreTests.WorldTests testSnapshotFields]' passed (0.110 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testSpawnAvoidsWindowsAndStartsAtRest]' started.
+Test Case '-[BalloonCoreTests.WorldTests testSpawnAvoidsWindowsAndStartsAtRest]' passed (0.037 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testSustainedCompressionRetreatsThenReturns]' started.
+Test Case '-[BalloonCoreTests.WorldTests testSustainedCompressionRetreatsThenReturns]' passed (0.193 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testWindowCollisionPushesBalloonAway]' started.
+Test Case '-[BalloonCoreTests.WorldTests testWindowCollisionPushesBalloonAway]' passed (0.674 seconds).
+Test Case '-[BalloonCoreTests.WorldTests testWindowCrossingBetweenSamplesProducesCollisionImpulse]' started.
+Test Case '-[BalloonCoreTests.WorldTests testWindowCrossingBetweenSamplesProducesCollisionImpulse]' passed (0.018 seconds).
+Test Suite 'WorldTests' passed at 2026-09-18 03:40:18.293.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 19.221 (19.222) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-18 03:40:18.293.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 19.449 (19.451) seconds
+Test Suite 'Selected tests' passed at 2026-09-18 03:40:18.293.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 19.449 (19.451) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -46,6 +46,8 @@ func usage() -> String {
       deflate    (目标) [--mode deflateOnce|toEmpty]
       gas        (目标) --species air|helium|hydrogen|carbonDioxide|liquidWater
       color      (目标) --color 颜色名
+      decor      (目标) (--slots 0,1 [--tints 0,0] [--seed N] | --none true)
+                                           更换已出生气球的图案叠加（图案批次6，IF-8）
       autoinflate (目标) [--on true|false]
       nozzle     (目标) [--tie true|false]
       pause | resume | quit
@@ -76,7 +78,8 @@ func parseArguments(_ argv: [String]) -> [String: Any] {
             continue
         }
         let raw = argv[i + 1]
-        if key == "ids" {
+        // `--slots`/`--tints`（图案批次6`decor`命令的下标数组）与`--ids`同一口径：逗号分隔转数组。
+        if key == "ids" || key == "slots" || key == "tints" {
             args[key] = raw.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
         } else if let v = Int(raw) {
             args[key] = v

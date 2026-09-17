@@ -53,7 +53,7 @@ final class ContextMenuTests: XCTestCase {
             // 手动摆放层级自成一组（IF-6，决策165）
             "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
-            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "—",
+            "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "—",
             "新增气球", "移除气球", "—", "暂停"
         ])
     }
@@ -315,5 +315,102 @@ extension ContextMenuTests {
         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
         XCTAssertEqual(decor, .none)
+    }
+}
+
+// MARK: - 已有气球「图案」子菜单（图案批次6，IF-8，方案§9批次6、Q49第二档）
+
+extension ContextMenuTests {
+    private func makePatternConfig() -> ShapeOverlayConfig {
+        ShapeOverlayConfig(enabled: true, slots: [
+            OverlaySlot(name: "胸前", imageID: UUID()),
+            OverlaySlot(name: "背后", imageID: UUID()),
+        ], selection: .randomSubset(lower: 1, upper: 2))
+    }
+
+    /// 「图案」子菜单存在，且与「更换颜色」同级（本身就是本测试的一部分，
+    /// `testMenuItemsMatchRequirement`已经把它钉进逐项顺序）；没有点在气球上时禁用。
+    /// 没有配置这一类型的图案时，不列出叠加位，但「随机换一组」「无图案」两个通用项仍在。
+    func testPatternMenuExistsAndDisabledWithoutBalloon() {
+        let menu = controller(snapshot()).build(for: nil)
+        let pattern = try! XCTUnwrap(menu.items.first { $0.title == "图案" })
+        XCTAssertEqual(pattern.isEnabled, false)
+        let titles = pattern.submenu?.items.map { $0.isSeparatorItem ? "—" : $0.title } ?? []
+        XCTAssertEqual(titles, ["随机换一组", "无图案"], "没有配置时不列出叠加位，但两个通用项仍在")
+    }
+
+    /// 勾选状态反映当前`decor.slots`；点击某一位后，按`.fixed(ids)`（顺序与配置里的叠加位顺序一致）
+    /// 经`resolveDecorForSelection`解析，再发`setDecor`——这是「用OverlayResolver按选择解析」的落点。
+    func testPatternMenuListsSlotsAndTogglingSendsSetDecor() {
+        let config = makePatternConfig()
+        var snap = snapshot()
+        snap.balloons[0].decor = BalloonDecor(slots: [0], tints: [0], seed: 1)
+        let c = controller(snap)
+        c.overlayConfig = { _ in config }
+        var sent: [WorldCommand] = []
+        c.send = { sent.append(contentsOf: $0) }
+        var capturedShape: BalloonShape?
+        var capturedSelection: OverlaySelection?
+        c.resolveDecorForSelection = { shape, selection in
+            capturedShape = shape
+            capturedSelection = selection
+            return .none
+        }
+
+        let menu = c.build(for: 1)
+        let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+        let front = try! XCTUnwrap(sub.items.first { $0.title == "胸前" })
+        let back = try! XCTUnwrap(sub.items.first { $0.title == "背后" })
+        XCTAssertEqual(front.state, .on, "decor里已有下标0，对应「胸前」")
+        XCTAssertEqual(back.state, .off)
+
+        back.target?.perform(back.action, with: back)
+        guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+        XCTAssertEqual(id, 1)
+        XCTAssertEqual(capturedShape, .round)
+        XCTAssertEqual(capturedSelection, .fixed([config.slots[0].id, config.slots[1].id]),
+                       "勾上「背后」之后两位都在，顺序跟配置里的叠加位顺序走")
+    }
+
+    /// 「随机换一组」按配置本身的`selection`重新解析；「无图案」直接发`.none`，不经`resolveDecorForSelection`。
+    func testPatternMenuRandomReshuffleAndNoPatternActions() {
+        let config = makePatternConfig()
+        let c = controller(snapshot())
+        c.overlayConfig = { _ in config }
+        var sent: [WorldCommand] = []
+        c.send = { sent.append(contentsOf: $0) }
+        var capturedSelection: OverlaySelection?
+        let rerolled = BalloonDecor(slots: [1], tints: [0], seed: 42)
+        c.resolveDecorForSelection = { _, selection in
+            capturedSelection = selection
+            return rerolled
+        }
+
+        let menu = c.build(for: 1)
+        let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+        let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+        random.target?.perform(random.action, with: random)
+        XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+        guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+        XCTAssertEqual(decor, rerolled)
+
+        sent.removeAll()
+        let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+        none.target?.perform(none.action, with: none)
+        guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+        XCTAssertEqual(decor2, .none)
+    }
+
+    /// 菜单深度不超过现有层级（Q49，编排者定案「与颜色子菜单同级」）：与「更换颜色」一样，
+    /// 子菜单里的叶子项不再挂下一级子菜单。
+    func testPatternMenuDepthMatchesColorMenu() {
+        let config = makePatternConfig()
+        let c = controller(snapshot())
+        c.overlayConfig = { _ in config }
+        let menu = c.build(for: 1)
+        let colorLeaves = try! XCTUnwrap(menu.items.first { $0.title == "更换颜色" }?.submenu).items
+        XCTAssertTrue(colorLeaves.allSatisfy { $0.submenu == nil }, "颜色子菜单本身没有更深一级")
+        let patternLeaves = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu).items
+        XCTAssertTrue(patternLeaves.allSatisfy { $0.submenu == nil }, "图案子菜单同样不该有更深一级")
     }
 }

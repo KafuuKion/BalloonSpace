@@ -115,11 +115,13 @@ enum PatternLibraryEditor {
 ///
 /// **重排的已知代价**（方案§5.3，决策195记过一次）：`BalloonDecor.slots`存的是下标，不是`id`；
 /// 重排会让**已经生成**的气球引用到错的下标，图案对错位。方案原文建议「上移下移时同步修正
-/// 世界里已有气球的decor」，做法是发一批`setDecor`命令——但`WorldCommand`目前没有这个命令，
-/// 新增它属于改`BalloonCore`的接口级改动（IF流程），不在本批次「设置界面」的任务与文件归属范围内。
-/// **批次5就地不做这个修正**：只提供上移/下移/置顶/置底，行为限定为「编辑配置」，
-/// 已出生气球的图案可能因此错位，直到它们被移除重新生成——这是明确写在案的未完成项，
-/// 留给批次6接`setDecor`类命令时一并解决（另见`docs/development-guide.md`本批次决策条目）。
+/// 世界里已有气球的decor」，做法是发一批`setDecor`命令——批次5时`WorldCommand`还没有这个命令，
+/// 新增它属于改`BalloonCore`的接口级改动（IF流程），当时不在「设置界面」的任务与文件归属范围内，
+/// 就地记为未完成项留给批次6。
+///
+/// **批次6接上**：`WorldCommand.setDecor`（IF-8）落地后，`indexRemap`/`remapDecor`这两个纯函数
+/// 就是修正逻辑本身；调用方是`AppDelegate.fixupOverlayIndices(previous:current:)`，在设置变更时
+/// 对比新旧`shapeOverlays`，把受影响形状的每只已出生气球的`decor`按新下标重发一遍`setDecor`。
 enum OverlaySlotEditor {
     static func addSlot(_ config: inout ShapeOverlayConfig, imageID: UUID, name: String) {
         config.slots.append(OverlaySlot(name: name, imageID: imageID))
@@ -152,6 +154,39 @@ enum OverlaySlotEditor {
     static func moveToBack(_ config: inout ShapeOverlayConfig, id: UUID) {
         guard let i = config.slots.firstIndex(where: { $0.id == id }), i != 0 else { return }
         config.slots.insert(config.slots.remove(at: i), at: 0)
+    }
+
+    /// 「旧下标 → 新下标」的搬家表（批次6，`setDecor`修正用，方案§5.3）。
+    ///
+    /// 按`id`对齐`before`/`after`两份叠加位数组：同一个`id`在两份数组里的下标分别就是修正前后的
+    /// 下标；`before`里有、`after`里已经删掉的`id`，映射到`nil`（调用方据此把这一位从`decor`里摘掉）。
+    /// 纯函数，不读取气球状态，可在无屏环境下单独验证「重排/删除算出的映射对不对」，
+    /// 不必connect到真实的`PhysicsWorld`或`NSMenu`。
+    static func indexRemap(before: [OverlaySlot], after: [OverlaySlot]) -> [Int: Int?] {
+        var newIndexByID: [UUID: Int] = [:]
+        for (i, slot) in after.enumerated() { newIndexByID[slot.id] = i }
+        var map: [Int: Int?] = [:]
+        for (oldIndex, slot) in before.enumerated() {
+            map[oldIndex] = newIndexByID[slot.id]
+        }
+        return map
+    }
+
+    /// 用`indexRemap`算出的映射修正一只气球的`decor`：命中的下标改写成新下标，
+    /// 映射不到的（对应叠加位已被删除，或旧下标本就越界）连同同一位的`tint`一起摘掉。
+    /// `slots`比`tints`长（容缺解码留下的旧数据）时缺的`tint`按0处理，不崩。
+    static func remapDecor(_ decor: BalloonDecor, using map: [Int: Int?]) -> BalloonDecor {
+        guard !decor.slots.isEmpty else { return decor }
+        var slots: [UInt8] = []
+        var tints: [UInt8] = []
+        for (i, raw) in decor.slots.enumerated() {
+            // `map[Int(raw)]`是`Int??`：外层nil＝旧下标不在`before`范围内（越界，直接摘掉）；
+            // 内层nil＝这一位在`after`里已经被删除（同样摘掉）；`?? nil`把两种情况合并成一种。
+            guard let newIndex = map[Int(raw)] ?? nil else { continue }
+            slots.append(UInt8(clamping: newIndex))
+            tints.append(i < decor.tints.count ? decor.tints[i] : 0)
+        }
+        return BalloonDecor(slots: slots, tints: tints, seed: decor.seed)
     }
 }
 

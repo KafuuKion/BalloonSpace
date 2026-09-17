@@ -20,6 +20,14 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 没配置时退回`.none`，与`AppDelegate.resolveOverlayDecor`同一份`OverlayResolver`调用，
     /// 只是经由闭包传进来——本类本身不持有设置或应用层的随机源。
     var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
+    /// 已有气球「图案」子菜单用（图案批次6）：这一类气球的图案配置，据此列出叠加位与勾选状态。
+    /// 与`resolveDecor`一样经闭包注入，本类不持有`AppSettings`。
+    var overlayConfig: (BalloonShape) -> ShapeOverlayConfig? = { _ in nil }
+    /// 已有气球「更换图案」（IF-8）：把这一类气球的配置换成给定的`selection`后解析一次——
+    /// 右键菜单里勾选/取消某一位时传`.fixed(ids)`，「随机换一组」传配置本身的`selection`。
+    /// 与`resolveDecor`分开是因为出生解析用配置自带的选择策略，这里要按用户当场的操作临时覆盖它；
+    /// 两者最终都调同一份`OverlayResolver.resolve`与应用层随机源（`AppDelegate.resolveOverlayDecor(shape:selection:)`）。
+    var resolveDecorForSelection: (BalloonShape, OverlaySelection) -> BalloonDecor = { _, _ in .none }
 
     /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
     private var onClose: (() -> Void)?
@@ -157,6 +165,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             self?.send([.autoInflate(id: id, on: !auto)])
         }
         menu.addItem(colorMenu(for: b))
+        menu.addItem(patternMenu(for: b))
         menu.addItem(.separator())
 
         menu.addItem(addBalloonMenu())
@@ -196,6 +205,49 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         add(sub, L("自定颜色…"), enabled: b != nil) { [weak self] in
             guard let id = b?.id else { return }
             self?.pickCustomColor(id)
+        }
+        item.submenu = sub
+        item.isEnabled = b != nil
+        return item
+    }
+
+    /// 已有气球的「图案」子菜单（图案批次6，方案§9批次6、Q49第二档「已有气球…按类型配置／无／逐叠加位」）。
+    /// 列出这一类气球配置里的叠加位（勾选＝当前`decor`含它，点击即切换）、「随机换一组」（按配置本身的
+    /// 选择策略重新解析一次）、「无图案」（清空）。**与`colorMenu`同一层级**——都是「顶层条目→一层子菜单
+    /// →叶子项」，不比现有最深的子菜单更深（Q49：编排者定案「与颜色子菜单同级」，深度不因本批次增加）。
+    private func patternMenu(for b: BalloonSnapshot?) -> NSMenuItem {
+        let item = NSMenuItem(title: L("图案"), action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        sub.autoenablesItems = false
+        let config = b.flatMap { overlayConfig($0.shape) }
+        if let b, let config, !config.slots.isEmpty {
+            // 勾选状态按`decor.slots`（下标）反查`config.slots`（同一次构建里取到的顺序）对应的`id`，
+            // 越界的下标（配置在别处已经改过、还没轮到这只球被修正）当作「不在」处理，不崩。
+            let onIDs = Set(b.decor.slots.compactMap { raw -> UUID? in
+                let i = Int(raw)
+                return config.slots.indices.contains(i) ? config.slots[i].id : nil
+            })
+            for slot in config.slots {
+                let title = slot.name.isEmpty ? L("图案") : slot.name
+                add(sub, title, enabled: true, checked: onIDs.contains(slot.id)) { [weak self] in
+                    guard let self else { return }
+                    var next = onIDs
+                    if next.contains(slot.id) { next.remove(slot.id) } else { next.insert(slot.id) }
+                    // 按`config.slots`本来的顺序过滤出「打勾的那些」，与`OverlayResolver.resolve`
+                    // 的`.fixed(ids)`分支同一口径（chosen顺序跟`ids`走，这里`ids`就是配置顺序）
+                    let ids = config.slots.map { $0.id }.filter { next.contains($0) }
+                    self.send([.setDecor(id: b.id, decor: self.resolveDecorForSelection(b.shape, .fixed(ids)))])
+                }
+            }
+            sub.addItem(.separator())
+        }
+        add(sub, L("随机换一组"), enabled: b != nil) { [weak self] in
+            guard let b, let self else { return }
+            self.send([.setDecor(id: b.id, decor: self.resolveDecorForSelection(b.shape, config?.selection ?? .all))])
+        }
+        add(sub, L("无图案"), enabled: b != nil) { [weak self] in
+            guard let b, let self else { return }
+            self.send([.setDecor(id: b.id, decor: .none)])
         }
         item.submenu = sub
         item.isEnabled = b != nil

@@ -514,6 +514,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
         // 出生解析接到右键菜单的「新增气球」（图案批次5，见`resolveOverlayDecor`的文档）
         contextMenu.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
+        // 已有气球「图案」子菜单与「更换图案」（图案批次6，IF-8）
+        contextMenu.overlayConfig = { [weak self] shape in self?.settingsStore.settings.shapeOverlays[shape.rawValue] }
+        contextMenu.resolveDecorForSelection = { [weak self] shape, selection in
+            self?.resolveOverlayDecor(shape: shape, selection: selection) ?? .none
+        }
         // 设置页「颜色配置」每行的「增加1个此颜色的气球」（决策167）
         AddOneBalloonButton.send = { [weak self] commands in self?.enqueue(commands) }
         AddOneBalloonButton.shapes = { [weak self] in self?.registeredShapes ?? [] }
@@ -992,6 +997,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleRetreatBehind() { mutateSettings { $0.retreatBehindEnabled.toggle() } }
     @objc private func toggleRetreatFront() { mutateSettings { $0.retreatFrontEnabled.toggle() } }
 
+    /// 菜单栏「图案配置…」（图案批次6，Q49第一档的姊妹入口）：打开设置页并跳到图案页签。
+    /// 不设`patternJumpShape`——菜单栏没有选中的气球，不知道该跳哪个形状；「气球配置」里
+    /// 逐形状的「图案…」按钮才会设具体`shape`（`SettingsTabs.swift`，批次5已接）。
+    @objc private func openPatternSettings() {
+        openSettings()
+        settingsWindow?.model.selectedTab = .patterns
+    }
+
     /// 打开设置窗口（需求4.1.4）。
     @objc func openSettings() {
         if settingsWindow == nil {
@@ -1197,6 +1210,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                 library: settingsStore.settings.patternImages, random: &overlayRNG)
     }
 
+    /// 已有气球「更换图案」的入口（图案批次6，IF-8；`ContextMenuController.resolveDecorForSelection`）。
+    ///
+    /// 与出生解析共用同一份`OverlayResolver`与应用层随机源`overlayRNG`，只是把这一类型配置的
+    /// `selection`换成调用方给的`selection`（右键菜单勾选/取消某一位时传`.fixed(ids)`，
+    /// 「随机换一组」传配置本身的`selection`）——这样`tint`的抽取（随机颜色列表）仍然走
+    /// `OverlayResolver.resolve`本来那段逻辑，不必在`ContextMenuController`里另写一份，也不需要
+    /// 另开一份随机源。**`enabled`强制置真**：这是用户对着某一只球的显式操作，不受类型级「要不要
+    /// 叠图案」开关影响——用户在右键菜单里勾了某一位，就该看到它，即便这一类型整体没打开图案。
+    /// 没有配置时退回一个空配置（没有可用叠加位，`OverlayResolver.resolve`本就会返回`.none`）。
+    func resolveOverlayDecor(shape: BalloonShape, selection: OverlaySelection) -> BalloonDecor {
+        var config = settingsStore.settings.shapeOverlays[shape.rawValue] ?? ShapeOverlayConfig()
+        config.enabled = true
+        config.selection = selection
+        return OverlayResolver.resolve(shape: shape, config: config,
+                                       library: settingsStore.settings.patternImages, random: &overlayRNG)
+    }
+
+    /// 叠加位重排/删除后修正已出生气球的`decor`下标（图案批次6，方案§5.3、决策197「批次6要接的口」）。
+    ///
+    /// `OverlaySlotEditor.moveUp`/`moveDown`/`moveToFront`/`moveToBack`/`removeSlot`（`SettingsTabs.swift`
+    /// 调用）改的只是`AppSettings.shapeOverlays`这份配置本身；已经出生、`decor.slots`里存着旧下标的
+    /// 气球不会跟着变——`settingsChanged`每次设置变更都会调用本函数，对比新旧`shapeOverlays`，
+    /// 对受影响形状的每只气球用`OverlaySlotEditor.indexRemap`/`remapDecor`算出修正后的`decor`，
+    /// 与当前值不同才发`setDecor`（大多数设置变更这一形状的叠加位数组根本没变，映射是恒等的，
+    /// 不必对着没变的球发空命令）。`previous == nil`（启动路径）没有旧配置可比，直接跳过——
+    /// 场上原本就没有气球，无需修正。
+    private func fixupOverlayIndices(previous: AppSettings?, current: AppSettings) {
+        guard let previous, previous.shapeOverlays != current.shapeOverlays else { return }
+        let balloons = latestSnapshot?.balloons ?? []
+        var commands: [WorldCommand] = []
+        for shape in BalloonShape.allCases {
+            let before = previous.shapeOverlays[shape.rawValue]?.slots ?? []
+            let after = current.shapeOverlays[shape.rawValue]?.slots ?? []
+            guard before != after else { continue }
+            let map = OverlaySlotEditor.indexRemap(before: before, after: after)
+            for b in balloons where b.shape == shape && !b.decor.slots.isEmpty {
+                let fixed = OverlaySlotEditor.remapDecor(b.decor, using: map)
+                if fixed != b.decor { commands.append(.setDecor(id: b.id, decor: fixed)) }
+            }
+        }
+        if !commands.isEmpty { enqueue(commands) }
+    }
+
     func runHotkey(_ action: HotkeyAction) {
         switch action {
         case .addRandomBalloon:
@@ -1390,6 +1446,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyAppearanceSettings()
         applyLightingSettings()
         applyOverlaySettings(previous: previous)
+        fixupOverlayIndices(previous: previous, current: s)
         enqueue([.applySettings(settingsStore.physicsSettings)])
         router.bindings = s.interactionBindings
         hotkeys.apply(settings: s)
@@ -1609,6 +1666,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menuItem(L("全部禁用自动充气"), #selector(disableAutoInflateAll), ""),
             submenu(L("新增气球"), items: addBalloonItems()),
             menuItem(L("移除全部气球"), #selector(removeAllBalloons), ""),
+            // 图案批次6、Q49第一档的姊妹入口：菜单栏不知道选中哪只气球，做不了逐气球的「更换图案」
+            // （那是右键菜单的事），只给一条「打开设置页并跳到图案页签」的快捷方式。
+            menuItem(L("图案配置…"), #selector(openPatternSettings), ""),
             .separator(),
             checkItem(L("启用过充"), isOn: s.allowOverInflation, #selector(toggleOverInflation)),
             checkItem(L("启用过充恢复"), isOn: s.overInflationRecoveryEnabled, #selector(toggleOverInflationRecovery)),

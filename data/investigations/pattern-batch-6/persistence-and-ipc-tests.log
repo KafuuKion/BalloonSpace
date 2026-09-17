@@ -1,0 +1,61 @@
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[4/5] Emitting module BalloonSpaceTests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.71s)
+Test Suite 'Selected tests' started at 2026-09-18 03:39:46.522.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-18 03:39:46.523.
+Test Suite 'PersistenceAndIPCTests' started at 2026-09-18 03:39:46.523.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testBalloonDecorCodecRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testBalloonDecorCodecRoundTrip]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testHotkeyDisplayString]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testHotkeyDisplayString]' passed (0.033 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoding]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoding]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoercion]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoercion]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationFallsBackToChinese]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationFallsBackToChinese]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationTablesCoverSameKeys]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationTablesCoverSameKeys]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverIsReproducibleGivenSameRandomSeed]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverIsReproducibleGivenSameRandomSeed]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverReturnsNoneWithoutUsableConfig]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverReturnsNoneWithoutUsableConfig]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotIndexRemapReordersAndDrops]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotIndexRemapReordersAndDrops]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotRemapDecorAppliesMapping]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotRemapDecorAppliesMapping]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreFallsBackForMissingShape]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreFallsBackForMissingShape]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreKeepsFillRatio]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreKeepsFillRatio]' passed (1.116 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreRespectsLimit]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreRespectsLimit]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSavedBalloonDecodesWithoutDecorKey]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSavedBalloonDecodesWithoutDecorKey]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorCommandCodecRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorCommandCodecRoundTrip]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorIgnoresUnknownBalloonID]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorIgnoresUnknownBalloonID]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorReplacesDecorWithoutAffectingPhysics]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorReplacesDecorWithoutAffectingPhysics]' passed (0.083 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSettingsSurviveIPCEncoding]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSettingsSurviveIPCEncoding]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSpawnTwentySaveRestoreDecorRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSpawnTwentySaveRestoreDecorRoundTrip]' passed (2.539 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorldStateRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorldStateRoundTrip]' passed (2.256 seconds).
+Test Suite 'PersistenceAndIPCTests' passed at 2026-09-18 03:39:52.555.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 6.030 (6.032) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-18 03:39:52.555.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 6.030 (6.032) seconds
+Test Suite 'Selected tests' passed at 2026-09-18 03:39:52.555.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 6.030 (6.033) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
