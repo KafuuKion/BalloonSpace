@@ -724,13 +724,12 @@ public final class PhysicsWorld {
     /// 每只球出生时只扫一次，代价可以忽略。
     public static var spawnFallbackGridSteps = 48
     /// 「被压扁」退避的面积亏空门限（决策164）：相对标准面积亏空这么多、且持续满驻留期就退避。
-    /// 0.28的来历：决策133实测常规接触要压到面积比0.58（亏空42%）才由挤压路径退避，
-    /// 所以这条只要低于42%就能接住挤压路径够不着的情形。**先取0.35，实测偏高**——
-    /// 90%覆盖下总有一两只球稳定停在0.349这个位置，差一点点够不着、于是永远退不掉，
-    /// 而35%的面积亏空持续十秒正是需求方说的「形态异常」。降到0.28之后那几只被接住，
-    /// 而80%覆盖（末态亏空21%）仍然一只都不退，说明它没有误伤常规接触。
-    /// 设为无穷大即关掉这一条。
-    public static var retreatAreaDeficitThreshold = 0.28
+    /// 退避后是否还主动往空处漂（决策147加的`driftOutOfCover`）。**默认关闭**（决策166）：
+    /// 需求方2026-09-17「退避后气球仍自行逃离到有空间的地方，不符合『已经退避到后层、
+    /// 后层没有窗口推着它们走』的认知」。四条返回判据本来就都只看**窗口有没有让开**，
+    /// 不需要气球自己挪；留着它还会让前方层的球也跟着跑（那一层压根不与窗口碰撞）。
+    /// 决策147当初加它是为了解决「退避后永久回不来」，而那个问题真正的解在返回判据上。
+    public static var driftOutOfCoverEnabled = false
     /// 退避判据的诊断计数。**默认关闭**：它是跨实例的静态量，多个世界并行跑时会互相污染，
     /// 产品路径与测试都不该写它。只有`press_main`的`--coverspawn`会打开。
     public static var diagnosticRetreatCountsEnabled = false
@@ -1424,7 +1423,7 @@ public final class PhysicsWorld {
             // 实测常规接触远到不了这个数：决策133那组「6只球配90%覆盖的窗口」先压到面积比0.58（亏空42%）
             // 才由挤压路径退避，而本条要在同样的亏空上再等满驻留期。
             let areaDeficit = b.body.standardAreaDeficit()
-            let crushed = areaDeficit >= PhysicsWorld.retreatAreaDeficitThreshold
+            let crushed = areaDeficit >= settings.areaDeficitThreshold
             if PhysicsWorld.diagnosticRetreatCountsEnabled {
                 PhysicsWorld.diagnosticWorstDeficit = Swift.max(PhysicsWorld.diagnosticWorstDeficit, areaDeficit)
                 if crowded { PhysicsWorld.diagnosticRetreatCounts["拥挤成立", default: 0] += 1 }
@@ -1439,7 +1438,7 @@ public final class PhysicsWorld {
                 // 每次回落一帧都把0.6秒的驻留计时清零，于是永远攒不满、永远退不掉
                 // （debug档实测20只里有2只卡在0.353这个位置）。回落到门限的八成以内只是**不再累加**，
                 // 不清零；真的松开了才清。
-                if areaDeficit < PhysicsWorld.retreatAreaDeficitThreshold * 0.8 {
+                if areaDeficit < settings.areaDeficitThreshold * 0.8 {
                     b.retreat.decayCrowd(frameDt)
                 }
                 continue
@@ -1838,7 +1837,9 @@ public final class PhysicsWorld {
                 // 退避只换层级、不挪位置：气球留在窗口下面，三条返回判据（致压窗口离开安全区、遮盖比例降下来、
                 // 拥挤解除）没有一条会自己成立，于是永久回不来（需求方2026-09-16「退避后倾向于不回归窗口层」）。
                 // 退避层不与窗口碰撞，没有任何力推得动它，必须显式给一个脱离方向。三条路径都要。
-                driftOutOfCover(b, windowID: windowCoverage(of: b).windowID, dt: frameDt)
+                if PhysicsWorld.driftOutOfCoverEnabled {
+                    driftOutOfCover(b, windowID: windowCoverage(of: b).windowID, dt: frameDt)
+                }
                 if b.retreat.isCrowded {
                     if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
                 } else if b.retreat.isCrushed {

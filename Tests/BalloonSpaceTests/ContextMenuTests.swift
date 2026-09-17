@@ -167,15 +167,50 @@ final class ContextMenuTests: XCTestCase {
         XCTAssertEqual(colors?.items.last?.title, "自定颜色…")
         let add = menu.items.first { $0.title == "新增气球" }?.submenu
         let addTitles = add?.items.map { $0.isSeparatorItem ? "—" : $0.title } ?? []
-        XCTAssertEqual(addTitles, ["数量", "颜色", "—", "随机气球", "圆形", "心形"])
+        // 与菜单栏统一成「形状 → 颜色 → 花纹」（决策167）：原来是「颜色多选 + 形状一级」
+        XCTAssertEqual(addTitles, ["数量", "—", "随机气球", "圆形", "心形"])
         XCTAssertNotNil(add?.items.first?.view, "「数量」这一行是输入框加滑块的自定义视图（需求4.1.3）")
         let countRow = add?.items.first?.view
         XCTAssertTrue(countRow?.subviews.contains { $0 is NSSlider } ?? false, "需求要求数量滑块")
         XCTAssertTrue(countRow?.subviews.contains { $0 is NSTextField } ?? false, "需求要求数量输入框")
-        // 颜色多选：点了不关菜单
-        let colorSub = add?.items.first { $0.title == "颜色" }?.submenu
-        XCTAssertEqual(colorSub?.items.count, ColorPreset.defaults.count)
-        XCTAssertEqual(colorSub?.items.first?.state, .off)
+    }
+
+    /// 「新增气球 → 形状 → 颜色 → 花纹」三级（决策167，需求方2026-09-17）。
+    func testAddBalloonHasShapeThenColourThenPattern() {
+        let menu = controller(snapshot()).build(for: 1)
+        let add = try! XCTUnwrap(menu.items.first { $0.title == "新增气球" }?.submenu)
+        let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+        // 颜色那层：随机颜色 + 分隔线 + 每个预设
+        let colourTitles = round.items.map { $0.isSeparatorItem ? "—" : $0.title }
+        XCTAssertEqual(colourTitles.first, "随机颜色")
+        XCTAssertEqual(colourTitles[1], "—")
+        XCTAssertEqual(colourTitles.count, ColorPreset.defaults.count + 2)
+        // 花纹那层：按颜色配置 + 分隔线 + 三种花纹
+        let firstColour = try! XCTUnwrap(round.items.last?.submenu)
+        let patternTitles = firstColour.items.map { $0.isSeparatorItem ? "—" : $0.title }
+        XCTAssertEqual(patternTitles, ["按颜色配置", "—", "无花纹", "玛瑙", "彩云"])
+    }
+
+    /// 选了花纹就要覆盖预设里存着的那个；选「按颜色配置」则不覆盖。
+    func testPatternChoiceOverridesThePresetPattern() {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot())
+        c.send = { sent.append(contentsOf: $0) }
+        let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+        let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+        let colour = try! XCTUnwrap(round.items.last?.submenu)
+        func fire(_ title: String) {
+            let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+            it.target?.perform(it.action, with: it)
+        }
+        fire("玛瑙")
+        guard case let .addBalloon(_, agate, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        XCTAssertEqual(agate.pattern, "agate")
+        sent.removeAll()
+        fire("按颜色配置")
+        guard case let .addBalloon(_, asIs, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        XCTAssertEqual(asIs.pattern, ColorPreset.defaults.last!.pattern.rawValue,
+                       "「按颜色配置」不该覆盖预设里存着的花纹")
     }
 }
 

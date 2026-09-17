@@ -315,6 +315,8 @@ struct AppSettings: Codable, Equatable {
     var windowBoundsInset: Double = 0
     /// 最大挤压量，0到100。
     var maxSqueeze: Double = 50
+    /// 「被压扁」退避的面积亏空滑块（决策166，需求方2026-09-17要求做成可调）。100表示这一条不触发退避。
+    var maxAreaDeficit: Double = 28
     /// 气球之间的最大挤压量，0到100（需求方2026-09-16）：与窗口挤压分开，
     /// 拖动时球撞球本来就该先变形，用同一阈值会让它过早退避。100表示球间挤压永不退避。
     var maxBalloonSqueeze: Double = 80
@@ -447,6 +449,7 @@ struct AppSettings: Codable, Equatable {
         d.autoInflateRateML = get(.autoInflateRateML, d.autoInflateRateML)
         d.windowBoundsInset = get(.windowBoundsInset, d.windowBoundsInset)
         d.maxSqueeze = get(.maxSqueeze, d.maxSqueeze)
+        d.maxAreaDeficit = get(.maxAreaDeficit, d.maxAreaDeficit)
         d.maxBalloonSqueeze = get(.maxBalloonSqueeze, d.maxBalloonSqueeze)
         d.retreatCoverage = get(.retreatCoverage, d.retreatCoverage)
         d.retreatBehindEnabled = get(.retreatBehindEnabled, d.retreatBehindEnabled)
@@ -503,6 +506,7 @@ struct AppSettings: Codable, Equatable {
         s.autoInflateRateML = max(s.autoInflateRateML, 1e-6)
         s.windowBoundsInset = min(max(s.windowBoundsInset, 0), 60)
         s.maxSqueeze = min(max(s.maxSqueeze, 0), 100)
+        s.maxAreaDeficit = min(max(s.maxAreaDeficit, 0), 100)
         s.maxBalloonSqueeze = min(max(s.maxBalloonSqueeze, 0), 100)
         s.retreatCoverage = min(max(s.retreatCoverage, 5), 100)
         s.retreatBehindProbability = min(max(s.retreatBehindProbability, 0), 100)

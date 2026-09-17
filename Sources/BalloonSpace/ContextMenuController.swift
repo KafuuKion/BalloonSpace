@@ -22,7 +22,6 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     private var targetID: BalloonID?
     /// 「新增气球」二级菜单里暂存的数量与颜色勾选（点形状那一行才真正新增，需求4.1.3）。
     private var addCount = 1
-    private var addColorKeys: Set<String> = []
 
     func show(for id: BalloonID?, at screenPoint: NSPoint, onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -231,25 +230,15 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         countItem.view = container
         sub.addItem(countItem)
 
-        let colorItem = NSMenuItem(title: L("颜色"), action: nil, keyEquivalent: "")
-        let colorSub = NSMenu()
-        colorSub.autoenablesItems = false
-        for color in colors() {
-            let ci = NSMenuItem(title: color.key, action: #selector(toggleAddColor(_:)), keyEquivalent: "")
-            ci.target = self
-            ci.representedObject = color.key
-            ci.state = addColorKeys.contains(color.key) ? .on : .off
-            ci.isEnabled = true
-            colorSub.addItem(ci)
-        }
-        colorItem.submenu = colorSub
-        sub.addItem(colorItem)
         sub.addItem(.separator())
 
-        // 随机气球 + 每个可选形状
-        add(sub, L("随机气球"), enabled: true) { [weak self] in self?.performAdd(shape: nil) }
+        // 与菜单栏统一成「形状 → 颜色 → 花纹」（决策167，需求方2026-09-17
+        // 「右键菜单中可选的颜色和菜单栏中的不一样，需要统一成菜单栏的样子」）。
+        // 原来这里是「颜色多选 + 形状一级」，与菜单栏的「形状 → 颜色」对不上，
+        // 而且「从选中的几个颜色里随机」这个语义在菜单栏那边根本不存在。
+        add(sub, L("随机气球"), enabled: true) { [weak self] in self?.performAdd(shape: nil, color: nil, pattern: nil) }
         for shape in shapes() {
-            add(sub, L(shape.displayName), enabled: true) { [weak self] in self?.performAdd(shape: shape) }
+            sub.addItem(colorAndPatternMenu(title: L(shape.displayName), shape: shape))
         }
         item.submenu = sub
         return item
@@ -267,20 +256,51 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         if let field = sender.superview?.subviews.first(where: { $0.tag == 2 }) as? NSTextField { field.integerValue = addCount }
     }
 
-    /// 颜色多选：点了不关菜单（需求4.1.3明确）。
-    @objc private func toggleAddColor(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
-        if addColorKeys.contains(key) { addColorKeys.remove(key) } else { addColorKeys.insert(key) }
-        sender.state = addColorKeys.contains(key) ? .on : .off
+
+    /// 一个形状下的「颜色 → 花纹」两级子菜单（决策167）。
+    /// 颜色那层第一项是「随机颜色」，花纹那层第一项是「按颜色配置」（用该颜色预设里存着的花纹）。
+    func colorAndPatternMenu(title: String, shape: BalloonShape?) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        add(menu, L("随机颜色"), enabled: true) { [weak self] in
+            self?.performAdd(shape: shape, color: nil, pattern: nil)
+        }
+        menu.addItem(.separator())
+        for color in colors() {
+            let ci = NSMenuItem(title: color.key, action: nil, keyEquivalent: "")
+            let patterns = NSMenu()
+            patterns.autoenablesItems = false
+            add(patterns, L("按颜色配置"), enabled: true) { [weak self] in
+                self?.performAdd(shape: shape, color: color, pattern: nil)
+            }
+            patterns.addItem(.separator())
+            for (key, name) in ContextMenuController.patternChoices {
+                add(patterns, name, enabled: true) { [weak self] in
+                    self?.performAdd(shape: shape, color: color, pattern: key)
+                }
+            }
+            ci.submenu = patterns
+            ci.isEnabled = true
+            menu.addItem(ci)
+        }
+        item.submenu = menu
+        return item
     }
 
-    private func performAdd(shape: BalloonShape?) {
+    /// 花纹可选项。用字符串是因为`BalloonColor.pattern`本身就是字符串（内核不认识App层的枚举）。
+    static let patternChoices: [(String, String)] = [
+        ("none", L("无花纹")), ("agate", L("玛瑙")), ("cloud", L("彩云")),
+    ]
+
+    private func performAdd(shape: BalloonShape?, color: BalloonColor?, pattern: String?) {
         let available = shapes()
-        let pool = colors().filter { addColorKeys.isEmpty || addColorKeys.contains($0.key) }
+        let pool = colors()
         var commands: [WorldCommand] = []
         for _ in 0..<addCount {
             let s = shape ?? (available.isEmpty ? .round : available[Int.random(in: 0..<available.count)])
-            let c = pool.isEmpty ? BalloonColor.ice : pool[Int.random(in: 0..<pool.count)]
+            var c = color ?? (pool.isEmpty ? BalloonColor.ice : pool[Int.random(in: 0..<pool.count)])
+            if let pattern { c.pattern = pattern }
             commands.append(.addBalloon(shape: s, color: c, count: 1))
         }
         send(commands)

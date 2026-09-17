@@ -1,0 +1,780 @@
+diff --git a/Sources/BalloonCore/ContactSolver.swift b/Sources/BalloonCore/ContactSolver.swift
+index 908903c..136cef0 100644
+--- a/Sources/BalloonCore/ContactSolver.swift
++++ b/Sources/BalloonCore/ContactSolver.swift
+@@ -423,6 +423,8 @@ public struct ContactSolver {
+             var dP = n * (lambda * wP)
+             var dA = n * (-lambda * (1.0 - t) / b.masses[e0])
+             var dB = n * (-lambda * t / b.masses[e1])
++            // 法向部分单独留一份：A/B「搬运只搬法向、摩擦切向不搬」要用（产品口径是连摩擦一起搬）
++            let dPn = dP, dAn = dA, dBn = dB
+             // 库仑摩擦：切向相对位移限制在μ·|穿透|内
+             if friction > 0 {
+                 let tan = Vector2(x: -n.y, y: n.x)
+@@ -457,11 +459,19 @@ public struct ContactSolver {
+             let vEdge = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
+             let approach = max(0.0, -(a.velocities[c.vertex] - vEdge).dot(n))
+             let allowed = approach * dt
+-            if -pen > allowed {
+-                let f = (-pen - allowed) / -pen
+-                accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += dP * f
+-                accumShift[accumOffsets[c.edgeBalloon] + e0] += dA * f
+-                accumShift[accumOffsets[c.edgeBalloon] + e1] += dB * f
++            var f = 0.0
++            if let frac = SoftBalloon.contactTransportFraction {
++                f = SoftBalloon.pairContactTransportEnabled ? frac : 0
++            } else if SoftBalloon.pairContactTransportEnabled, -pen > allowed {
++                f = (-pen - allowed) / -pen
++            }
++            if f > 0 {
++                let sP = SoftBalloon.contactTransportSkipsFriction ? dPn : dP
++                let sA = SoftBalloon.contactTransportSkipsFriction ? dAn : dA
++                let sB = SoftBalloon.contactTransportSkipsFriction ? dBn : dB
++                accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += sP * f
++                accumShift[accumOffsets[c.edgeBalloon] + e0] += sA * f
++                accumShift[accumOffsets[c.edgeBalloon] + e1] += sB * f
+             }
+             // 法向阻尼（决策141）：接触本身没有任何耗散，两只球贴上之后相对法向速度会在±0.02 m/s
+             // 之间来回摆、间距在6.6到8.0 mm之间震荡着收敛——观感就是「一接触就互相小幅弹开」
+diff --git a/Sources/BalloonCore/PhysicsWorld.swift b/Sources/BalloonCore/PhysicsWorld.swift
+index f3b0cf2..66a5b28 100644
+--- a/Sources/BalloonCore/PhysicsWorld.swift
++++ b/Sources/BalloonCore/PhysicsWorld.swift
+@@ -1266,6 +1266,11 @@ public final class PhysicsWorld {
+     public static var membraneHalfQualityCount: Int = 60
+     static var membraneRelax: Double = 0.3
+     static var membraneTransport: Double = 0.25
++    /// 能量审计A/B用的覆盖旋钮（诊断专用，产品路径为nil/默认值，逐位不变）。
++    public static var abVelocityRetention: Double?
++    public static var abShapeMatchingBeta: Double?
++    public static var abAreaConstraint = true
++    public static var abFriction: Double?
+ 
+     private func currentOptions() -> SolverOptions {
+         var o = SolverOptions()
+@@ -1280,7 +1285,9 @@ public final class PhysicsWorld {
+             o.shapeMatchingBeta = SoftnessMapping.shapeMatchingBeta(s)
+             o.tensionScale = SoftnessMapping.tensionScale(s)
+         }
+-        o.velocityRetentionPerSecond = 0.4
++        o.velocityRetentionPerSecond = PhysicsWorld.abVelocityRetention ?? 0.4
++        if let b = PhysicsWorld.abShapeMatchingBeta { o.shapeMatchingBeta = b }
++        o.areaConstraintEnabled = PhysicsWorld.abAreaConstraint
+         if PhysicsWorld.diagnosticsDisableDrag { o.dragEnabled = false }
+         o.maxAreaCorrection = PhysicsWorld.maxAreaCorrectionPerSubstep
+         // 膜张力弯曲约束（决策79）：产品路径按物理量级开启；参考试验与资产管线保持v1.3口径（默认0）
+@@ -1504,6 +1511,7 @@ public final class PhysicsWorld {
+         let opts = currentOptions()
+         let bodies = balloons.map { $0.body }
+         let byID: [BalloonID: SoftBalloon] = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0.body) })
++        EnergyAudit.beginSubstep(bodies: bodies, dt: dt)
+ 
+         // 1. 气体网络（含喷射推力）、喷流对他球、广域吸引
+         for b in balloons {
+@@ -1525,8 +1533,11 @@ public final class PhysicsWorld {
+             }
+         }
+ 
++        EnergyAudit.probe("气体网络与喷流")
+         applySurfaceForce(dt: dt)
++        EnergyAudit.probe("按压外力")
+         applyGrabSpring(dt: dt)
++        EnergyAudit.probe("抓取弹簧")
+         // 角动量逐阶段收支（诊断用，决策91）：定位「哪个阶段在往气球里注入转动」。
+         // 默认关闭，只在`press_main.swift`一类的诊断程序里打开。
+         var debugL = 0.0
+@@ -1553,6 +1564,7 @@ public final class PhysicsWorld {
+             }
+             b.body.translate(by: e)
+         }
++        EnergyAudit.probe("拖动平移")
+ 
+         // 4. 接触：边界 → 窗口（SDF与扫掠）→ 气球间。L3层（超容量）用包围圆整体推出，不做逐顶点接触
+         for b in balloons {
+@@ -1568,8 +1580,9 @@ public final class PhysicsWorld {
+                 if rigid { projectWindowsRigid(on: b, dt: dt) } else { projectWindows(on: b, dt: dt) }
+             }
+         }
++        EnergyAudit.probe("墙与窗口接触")
+         if !frameCandidates.isEmpty {
+-            contactSolver.project(frameCandidates, balloons: bodies, friction: settings.balloonFriction, dt: dt)
++            contactSolver.project(frameCandidates, balloons: bodies, friction: PhysicsWorld.abFriction ?? settings.balloonFriction, dt: dt)
+             // 把球间接触也记进本帧观测（决策133）：原来只有窗口与墙进得来，于是「气球之间的
+             // 最大挤压量」那条设置实际管的是墙，设成100也拦不住真正的触发源（需求方2026-09-16）。
+             for (bi, b) in balloons.enumerated() where bi < contactSolver.balloonContactNormals.count {
+@@ -1580,6 +1593,7 @@ public final class PhysicsWorld {
+                 }
+             }
+         }
++        EnergyAudit.probe("球间接触求解")
+         // 深度重叠的整体分离：沿质心连线按质量比例把两球推开（当作搬运，不注入速度），每对每子步最多deepOverlapStep，
+         // 每只气球累计后限幅到deepOverlapTotalStep
+         if !deepPairs.isEmpty {
+@@ -1618,6 +1632,8 @@ public final class PhysicsWorld {
+             }
+         }
+ 
++        EnergyAudit.probe("深度重叠分离")
++
+         // 5. 腔面积 → 逐边 → 形状匹配
+         noteAngular("接触")
+         for b in balloons { b.body.projectInternalConstraints(dt: dt, env: env, options: opts) }
+@@ -1646,6 +1662,7 @@ public final class PhysicsWorld {
+         }
+         for b in balloons { b.body.projectKnot(dt: dt) }
+         for node in sharedNodes { node.project(balloons: byID, dt: dt) }
++        EnergyAudit.probe("附着（贴住/橡皮筋/打结/共享气嘴）")
+ 
+         // 6.5 附着之后再夹一次逐边拉伸：`projectInternalConstraints`末尾那道兜底在附着之前，
+         // 抓取与按压会把边重新拉开，实测5 N单点按压下notes最大边λ到11.06、treble到16.50（λ_max只有4.5），
+@@ -1653,10 +1670,12 @@ public final class PhysicsWorld {
+         if opts.maxEdgeStretch.isFinite {
+             for b in balloons { b.body.clampEdgeStretch(opts.maxEdgeStretch) }
+         }
++        EnergyAudit.probe("附着后边拉伸兜底")
+         // 翻转区兜底（决策123）：面积变负后没有任何既有约束救得回来
+         if PhysicsWorld.unfoldRate > 0 {
+             for b in balloons { b.body.unfoldInvertedRegions(rate: PhysicsWorld.unfoldRate, floor: PhysicsWorld.unfoldFloor) }
+         }
++        EnergyAudit.probe("翻转区兜底")
+ 
+         // 7. 速度回算与阻尼
+         noteAngular("附着")
+@@ -1668,6 +1687,8 @@ public final class PhysicsWorld {
+             b.body.endSubstep(dt: dt, options: o)
+         }
+         clampSurfaceForceSpeed()
++        EnergyAudit.probe("受力面限速")
++        EnergyAudit.probeGhost()
+ 
+         // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
+         for b in balloons {
+diff --git a/Sources/BalloonCore/SoftBalloon.swift b/Sources/BalloonCore/SoftBalloon.swift
+index e25104a..303c2dc 100644
+--- a/Sources/BalloonCore/SoftBalloon.swift
++++ b/Sources/BalloonCore/SoftBalloon.swift
+@@ -858,6 +858,69 @@ public final class SoftBalloon {
+         }
+     }
+ 
++    // MARK: - 能量审计（诊断用，见EnergyAudit.swift）
++
++    /// 当前所处的审计区间：位置积分之前读`velocities`，之后读`(p - p_prev)/dt`。
++    var auditPhase: EnergyPhase = .velocity
++    /// 子步开始时的位置副本（诊断用）：用来区分「真实几何位移」与「速度回算读到的位移」。
++    /// 两者之差全部来自各阶段对`previousPositions`的搬运（`shiftPrevious`、膜的`membraneTransport`）。
++    var auditStart: [Vector2] = []
++    /// A/B旋钮（诊断专用，默认true即产品行为）：接触的「深穿透修正当作搬运」那一段。
++    public static var contactTransportEnabled = true
++    /// A/B旋钮（诊断专用，默认nil即产品口径）：把接触法向修正的**固定比例**当作搬运，
++    /// 取代产品的「只搬超出接近速度所需的那部分」。0 = 完全不搬；1 = 全部当搬运。
++    /// 同时作用于墙与窗口接触（`resolveContact`）与球间接触（`ContactSolver.project`）。
++    public static var contactTransportFraction: Double? = nil
++    /// A/B旋钮：球间接触（`ContactSolver.project`）的搬运总开关，默认true即产品行为。
++    public static var pairContactTransportEnabled = true
++    /// A/B旋钮：球间接触的搬运是否只搬法向部分（产品口径把库仑摩擦的切向修正也一起搬走了）。
++    public static var contactTransportSkipsFriction = false
++    /// A/B旋钮（候选改法）：墙与窗口接触的「超出部分当搬运」只在**障碍物自己在动**时才用。
++    /// 决策中这条手法是为「突然出现或跳变的窗口」加的；静止的地板与墙上，被搬运的那一份
++    /// 恰好是上一子步留下的驻留穿透，于是变成一个永不衰减的直流假速度。
++    public static var contactTransportRequiresMovingObstacle = false
++
++    /// 审计口径的速度场：`.velocity`区间读速度数组，`.implied`区间读位置差。
++    func auditVelocity(_ i: Int, dt: Double) -> Vector2 {
++        switch auditPhase {
++        case .velocity: return velocities[i]
++        case .implied: return (positions[i] - previousPositions[i]) * (1.0 / dt)
++        }
++    }
++
++    /// 动能，拆成刚体（平移+转动）与形变两份（决策118、120：这两份必须分开看）。
++    /// 交叉项按构造恒为0，所以 total = rigid + deform 是精确的。
++    func auditEnergy(dt: Double) -> EnergyTriple {
++        var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
++        for i in 0..<vertexCount {
++            mSum += masses[i]
++            com += positions[i] * masses[i]
++            p += auditVelocity(i, dt: dt) * masses[i]
++        }
++        guard mSum > 1e-12, dt > 0 else { return EnergyTriple() }
++        com *= 1.0 / mSum
++        let vc = p * (1.0 / mSum)
++        var l = 0.0, inertia = 0.0
++        for i in 0..<vertexCount {
++            let r = positions[i] - com
++            let v = auditVelocity(i, dt: dt) - vc
++            l += masses[i] * (r.x * v.y - r.y * v.x)
++            inertia += masses[i] * (r.x * r.x + r.y * r.y)
++        }
++        let omega = inertia > 1e-12 ? l / inertia : 0
++        var total = 0.0, deform = 0.0
++        for i in 0..<vertexCount {
++            let v = auditVelocity(i, dt: dt)
++            total += 0.5 * masses[i] * v.lengthSquared
++            let r = positions[i] - com
++            let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
++            let d = v - rigid
++            deform += 0.5 * masses[i] * d.lengthSquared
++        }
++        let rigidE = 0.5 * mSum * vc.lengthSquared + 0.5 * inertia * omega * omega
++        return EnergyTriple(total: total, rigid: rigidE, deform: deform)
++    }
++
+     public func angularMomentum(dt: Double) -> Double {
+         var mSum = 0.0, com = Vector2.zero
+         for i in 0..<vertexCount { mSum += masses[i]; com += positions[i] * masses[i] }
+@@ -930,6 +993,8 @@ public final class SoftBalloon {
+     /// 子步第一段：质量更新、外力（重力、浮力、静压、累加外力）、隐式阻力、位置积分。
+     public func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions) {
+         updateMasses(env: env, options: options)
++        EnergyAudit.probe("质量更新")
++        if EnergyAudit.enabled { auditStart = positions }
+         previousPositions = positions
+         if options.gravityEnabled { accumulateHydrostaticForces(env: env) }
+         for i in 0..<vertexCount {
+@@ -951,8 +1016,12 @@ public final class SoftBalloon {
+             velocities[i] += f * (dt / m)
+             externalForces[i] = .zero
+         }
++        EnergyAudit.probe("外力与重力积分")
+         if options.dragEnabled { applyDragImplicit(dt: dt, env: env, options: options) }
++        EnergyAudit.probe("空气阻力")
+         for i in 0..<vertexCount { positions[i] += velocities[i] * dt }
++        auditPhase = .implied
++        EnergyAudit.probe("位置积分（口径切换）")
+         updateRegionGeometry()
+         // 膜跨度与弯曲（决策79、80）：放在接触之前，让接触与腔面积仍是最后的硬约束。
+         // 放在接触之后时，膜会把接触的修正顶回去：0.20 m宽的窗口缝里气球停在0.259 m宽，窗口直接插进球皮3 cm
+@@ -961,26 +1030,34 @@ public final class SoftBalloon {
+         case .iterative: projectMembraneBending(dt: dt, options: options)
+         case .implicit, .implicitArea: projectMembraneImplicit(dt: dt, options: options)
+         }
++        EnergyAudit.probe("膜跨度与弯曲")
+     }
+ 
+     /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配 → 逐边拉伸兜底。
+     /// 膜跨度与弯曲（决策79）在`beginSubstep`末尾、接触之前投影，保持既有的优先级：面积 > 接触 > 膜。
+     public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
+         projectGasArea(dt: dt, env: env, options: options)
++        EnergyAudit.probe("腔面积约束")
+         projectEdges(dt: dt, options: options)
++        EnergyAudit.probe("逐边均匀化与上限")
+         if options.shapeMatchingBeta > 0 { projectShapeMatching(beta: options.shapeMatchingBeta, env: env, options: options) }
++        EnergyAudit.probe("形状匹配")
+         // 逐边拉伸兜底放在最后：约束系统在重载荷下解不完，个别边会被拉到不真实的长度（需求方2026-09-16）
+         clampEdgeStretch(options.maxEdgeStretch)
++        EnergyAudit.probe("边拉伸兜底")
+     }
+ 
+     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
+     public func endSubstep(dt: Double, options: SolverOptions) {
+         let invDt = 1.0 / dt
+         for i in 0..<vertexCount { velocities[i] = (positions[i] - previousPositions[i]) * invDt }
++        auditPhase = .velocity
++        EnergyAudit.probe("速度回算（口径切换）")
+         if options.velocityRetentionPerSecond < 1.0 {
+             let k = pow(options.velocityRetentionPerSecond, dt)
+             for i in 0..<vertexCount { velocities[i] *= k }
+         }
++        EnergyAudit.probe("全局速度保留阻尼")
+         // 振动阻尼（决策118）：约束之间解不完的残差会激起一个不衰减的交换模态——
+         // bunny两只耳朵的喉道在守恒的腔面积里互相抢，反相振荡7帧一个周期、静置3 s也不停
+         // （实测充1次后仍有0.52 m/s）。整体阻尼压不掉它（那会连正常运动一起压），
+@@ -988,14 +1065,17 @@ public final class SoftBalloon {
+         if options.vibrationDamping > 0, options.vibrationDampingTau > 0, dt > 0 {
+             dampVibration(dt: dt, gamma: options.vibrationDamping, tau: options.vibrationDampingTau)
+         }
++        EnergyAudit.probe("振动阻尼（高频形变）")
+         // 顶点速度上限只夹**形变**速度（决策120）：原来夹的是总速度，而上限按气量缩放、低气量时只有1.5 m/s，
+         // 于是4 m/s的抛掷在松手那一刻就被夹掉；又因为是逐顶点夹总速度，快慢不同的顶点被夹的比例不同，
+         // 速度场被扭曲，观感是「突然减速并向随机方向改向」（需求方2026-09-16）。
+         // 刚体平移与转动另按一个固定的绝对上限兜底，防整体飞出去。
+         if options.contourCirculationDamping > 0 { dampContourCirculation(options.contourCirculationDamping) }
++        EnergyAudit.probe("环流阻尼")
+         if options.maxVertexSpeed.isFinite {
+             clampSpeeds(deformationMax: options.maxVertexSpeed, rigidMax: options.maxRigidSpeed)
+         }
++        EnergyAudit.probe("子步末限速")
+         updateRegionGeometry()
+         updateVirialPressure(options: options)
+     }
+@@ -1200,7 +1280,13 @@ public final class SoftBalloon {
+         let approach = max(0.0, -(velocities[i] - bodyVelocity).dot(n))
+         let allowed = approach * dt
+         let excess = -d - allowed
+-        if excess > 0 { previousPositions[i] += n * excess }
++        if let frac = SoftBalloon.contactTransportFraction {
++            // A/B：固定比例口径（0 = 不搬，1 = 全部当搬运）
++            if frac > 0 { previousPositions[i] += n * (-d * frac) }
++        } else if excess > 0 && SoftBalloon.contactTransportEnabled
++                    && !(SoftBalloon.contactTransportRequiresMovingObstacle && bodyVelocity.lengthSquared <= 1e-18) {
++            previousPositions[i] += n * excess
++        }
+         let t = Vector2(x: -n.y, y: n.x)
+         let relT = (velocities[i] - bodyVelocity).dot(t)
+         let slide = relT * dt
+diff --git a/scripts/dev/press_main.swift b/scripts/dev/press_main.swift
+index c587601..edea79e 100644
+--- a/scripts/dev/press_main.swift
++++ b/scripts/dev/press_main.swift
+@@ -1199,6 +1199,8 @@ func parseCommonOptions() {
+         PhysicsWorld.implicitMaxStride = v
+     }
+     if argv.contains("--nodrag") { PhysicsWorld.diagnosticsDisableDrag = true }
++    if argv.contains("--movingonly") { SoftBalloon.contactTransportRequiresMovingObstacle = true }
++    if argv.contains("--notransport") { SoftBalloon.contactTransportEnabled = false }
+     if argv.contains("--nodragclamp") { PhysicsWorld.dragAngularClamp = false }
+     if argv.contains("--nothroatcap") { PhysicsWorld.throatFollowsChamberInflation = false }
+     if argv.contains("--nountangle") { PhysicsWorld.selfCollisionUntangle = false }
+@@ -1985,6 +1987,14 @@ func runPressHarness() {
+         windowSqueezeDiagnostics(speed: v / 1000.0, seconds: 8)
+         return
+     }
++    if CommandLine.arguments.contains(where: { $0 == "--energyaudit" || $0.hasPrefix("--energyaudit=") }) {
++        let secs = optionValue("--energyaudit") ?? 30
++        let approach = (optionValue("--approach") ?? 20) / 1000.0
++        let argv = CommandLine.arguments
++        if let k = argv.firstIndex(of: "--scene"), k + 1 < argv.count { auditScene = argv[k + 1] }
++        energyAblationSuite(seconds: secs, approach: approach)
++        return
++    }
+     if CommandLine.arguments.contains(where: { $0 == "--twoball" || $0.hasPrefix("--twoball=") }) {
+         let v = optionValue("--twoball") ?? 80
+         twoBallDiagnostics(approach: v / 1000.0, seconds: 6)
+@@ -2209,3 +2219,436 @@ func runPressHarness() {
+ }
+ 
+ runPressHarness()
++
++// MARK: - 逐阶段能量收支审计（需求方2026-09-17：持续接触时为什么相对运动不衰减到零）
++
++/// 残余运动的模态分解读数。
++struct ModeSample {
++    var rigidTrans = 0.0      // 刚体平移动能
++    var rigidRot = 0.0        // 刚体转动动能
++    var defNormal = 0.0       // 形变速度的法向（垂直于轮廓）分量
++    var defTanCoherent = 0.0  // 形变速度的切向分量里「整环同向」的那一份（传送带式环流，决策129/142）
++    var defTanLocal = 0.0     // 切向分量里局部的那一份
++    var total = 0.0
++    static func += (a: inout ModeSample, b: ModeSample) {
++        a.rigidTrans += b.rigidTrans; a.rigidRot += b.rigidRot
++        a.defNormal += b.defNormal; a.defTanCoherent += b.defTanCoherent
++        a.defTanLocal += b.defTanLocal; a.total += b.total
++    }
++    static func * (a: ModeSample, k: Double) -> ModeSample {
++        var r = a
++        r.rigidTrans *= k; r.rigidRot *= k; r.defNormal *= k
++        r.defTanCoherent *= k; r.defTanLocal *= k; r.total *= k
++        return r
++    }
++}
++
++func modeDecompose(_ b: SoftBalloon) -> ModeSample {
++    var s = ModeSample()
++    var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
++    for i in 0..<b.vertexCount { mSum += b.masses[i]; com += b.positions[i] * b.masses[i]; p += b.velocities[i] * b.masses[i] }
++    guard mSum > 1e-12 else { return s }
++    com *= 1.0 / mSum
++    let vc = p * (1.0 / mSum)
++    var l = 0.0, inertia = 0.0
++    for i in 0..<b.vertexCount {
++        let r = b.positions[i] - com
++        let v = b.velocities[i] - vc
++        l += b.masses[i] * (r.x * v.y - r.y * v.x)
++        inertia += b.masses[i] * (r.x * r.x + r.y * r.y)
++    }
++    let omega = inertia > 1e-12 ? l / inertia : 0
++    s.rigidTrans = 0.5 * mSum * vc.lengthSquared
++    s.rigidRot = 0.5 * inertia * omega * omega
++    for i in 0..<b.vertexCount { s.total += 0.5 * b.masses[i] * b.velocities[i].lengthSquared }
++    var tanMean = 0.0, massSum = 0.0
++    var defTan = [Double](repeating: 0, count: b.vertexCount)
++    var defNorm = [Double](repeating: 0, count: b.vertexCount)
++    for i in 0..<b.vertexCount {
++        let r = b.positions[i] - com
++        let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
++        let d = b.velocities[i] - rigid
++        let pPrev = b.positions[b.prevVertex[i]], pNext = b.positions[b.nextVertex[i]]
++        let t = (pNext - pPrev).normalized(or: Vector2(x: 1, y: 0))
++        let n = Vector2(x: t.y, y: -t.x)
++        defTan[i] = d.dot(t)
++        defNorm[i] = d.dot(n)
++        tanMean += defTan[i] * b.masses[i]
++        massSum += b.masses[i]
++    }
++    tanMean = massSum > 0 ? tanMean / massSum : 0
++    for i in 0..<b.vertexCount {
++        s.defNormal += 0.5 * b.masses[i] * defNorm[i] * defNorm[i]
++        s.defTanCoherent += 0.5 * b.masses[i] * tanMean * tanMean
++        let local = defTan[i] - tanMean
++        s.defTanLocal += 0.5 * b.masses[i] * local * local
++    }
++    return s
++}
++
++func printEnergyTable(_ label: String, seconds: Double) {
++    let n = Swift.max(EnergyAudit.substeps, 1)
++    var srcSum = 0.0, sinkSum = 0.0
++    for k in EnergyAudit.order {
++        let v = EnergyAudit.sums[k]!.total
++        if v > 0 { srcSum += v } else { sinkSum += v }
++    }
++    print("")
++    print("=== 能量收支表：\(label)（\(String(format: "%.1f", seconds)) s，\(n) 个子步）===")
++    print("阶段\t每子步平均dE(J)\t累计dE(J)\t占源比\t占汇比\t累计dE刚体\t累计dE形变\t正向累加\t负向累加\t搬运总距离mm\t接触顶点每子步法向位移mm")
++    for k in EnergyAudit.order {
++        let t = EnergyAudit.sums[k]!
++        let share = t.total > 0 ? t.total / Swift.max(srcSum, 1e-300) : 0
++        let shareSink = t.total < 0 ? t.total / Swift.min(sinkSum, -1e-300) : 0
++        print(String(format: "%@\t%+.4e\t%+.4e\t%5.1f%%\t%5.1f%%\t%+.3e\t%+.3e\t%+.3e\t%+.3e\t%.1f\t%+.5f",
++                     k, t.total / Double(n), t.total, share * 100, shareSink * 100,
++                     t.rigid, t.deform,
++                     EnergyAudit.positives[k]!, EnergyAudit.negatives[k]!,
++                     (EnergyAudit.transport[k] ?? 0) * 1000,
++                     (EnergyAudit.watchMove[k] ?? 0) / Double(n) * 1000))
++    }
++    if EnergyAudit.trueReadSamples > 0 {
++        let n2 = Double(EnergyAudit.trueReadSamples)
++        print(String(format: "子步末动能均值：真实几何位移口径%.4e J，速度回算口径%.4e J，回算比真实=%.1f倍",
++                     EnergyAudit.trueKE / n2, EnergyAudit.readKE / n2,
++                     EnergyAudit.readKE / Swift.max(EnergyAudit.trueKE, 1e-300)))
++    }
++    print(String(format: "合计源\t\t%+.4e", srcSum))
++    print(String(format: "合计汇\t\t%+.4e", sinkSum))
++    print(String(format: "净\t\t%+.4e", srcSum + sinkSum))
++}
++
++/// 两只round标准气球，无重力、无窗口、墙很远，轻轻靠在一起后不再施加任何外力。
++/// 场景：free2 = 两球自由相向（需求方要求的最干净口径，无重力无墙）；
++/// stack2 = 两球在重力下叠在地板上（持续接触、静载荷、无驱动）；pileN = N只球堆叠（决策141的复现场景）。
++var auditScene = "free2"
++
++func energyAuditDiagnostics(seconds: Double, approach: Double, label: String,
++                            table: Bool, single: Bool) {
++    let scene = single ? "single" : auditScene
++    let gravityOn = scene.hasPrefix("stack") || scene.hasPrefix("pile") || scene.hasPrefix("floor")
++    // box2：无重力，把两只球夹在两面竖墙之间，得到「静载荷下的持续接触」。宽度先按标准球宽估，下面再按实测重建。
++    var display = gravityOn
++        ? DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
++        : DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 6, height: 5))
++    var settings = PhysicsSettings()
++    settings.surfaceGestureStyle = diagnosticGestureStyle
++    settings.skinLeakEnabled = false
++    settings.nozzleLeakEnabled = false
++    if !gravityOn { settings.gravity = 0 }
++    if let s = optionValue("--softness") { settings.softness = s }
++    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
++    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
++    var count = 2
++    if scene == "single" || scene == "floor1" { count = 1 }
++    if scene.hasPrefix("pile") { count = Int(scene.dropFirst(4)) ?? 6 }
++    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
++                          commands: [.addBalloon(shape: .round, color: .ice, count: count)])
++    while snap.balloons.count < count { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
++    let ids = snap.balloons.map { $0.id }
++    let bodies = ids.compactMap { world.body(of: $0) }
++    let w = bodies[0].boundingBox.width
++    switch scene {
++    case "single":
++        world.translate(id: ids[0], by: Vector2(x: 3.0, y: 2.5) - bodies[0].centroid)
++    case "floor1":
++        world.translate(id: ids[0], by: Vector2(x: 1.15, y: 0.16) - bodies[0].centroid)
++    case "box2":
++        break  // 位置在重建世界之后再摆
++    case "stack2":
++        // 下球贴地板，上球正压其上：持续接触、载荷恒定、没有任何驱动
++        world.translate(id: ids[0], by: Vector2(x: 1.15, y: 0.16) - bodies[0].centroid)
++        world.translate(id: ids[1], by: Vector2(x: 1.15, y: 0.16 + w + 0.01) - bodies[1].centroid)
++    default:
++        if scene.hasPrefix("pile") {
++            for (k, id) in ids.enumerated() {
++                guard let body = world.body(of: id) else { continue }
++                let x = 0.5 + Double(k % 4) * 0.28
++                let y = 0.35 + Double(k / 4) * 0.30
++                world.translate(id: id, by: Vector2(x: x, y: y) - body.centroid)
++            }
++        } else {
++            world.translate(id: ids[0], by: Vector2(x: 3.0 - (w + 0.012) * 0.5, y: 2.5) - bodies[0].centroid)
++            world.translate(id: ids[1], by: Vector2(x: 3.0 + (w + 0.012) * 0.5, y: 2.5) - bodies[1].centroid)
++        }
++    }
++    // box2：按实测球宽把画布收窄，两只球被左右墙各挤进squeeze的一半
++    var obstaclesUse = obstacles
++    if scene == "box2" {
++        let squeeze = optionValue("--squeezemm") ?? 20
++        let boardW = 2 * w - squeeze / 1000.0
++        display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: boardW, height: 3))
++        obstaclesUse = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
++        world.translate(id: ids[0], by: Vector2(x: boardW * 0.25, y: 1.5) - bodies[0].centroid)
++        world.translate(id: ids[1], by: Vector2(x: boardW * 0.75, y: 1.5) - bodies[1].centroid)
++    }
++    for id in ids { world.setVelocity(of: id, .zero) }
++    if !gravityOn {
++        for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstaclesUse, commands: []) }
++        if scene == "free2" {
++            world.setVelocity(of: ids[0], Vector2(x: approach * 0.5, y: 0))
++            world.setVelocity(of: ids[1], Vector2(x: -approach * 0.5, y: 0))
++        }
++    }
++
++    EnergyAudit.enabled = true
++    EnergyAudit.reset()
++    if gravityOn {
++        // 盯住最靠近地板的5个顶点，法向取墙的外法向（向上）
++        let b0 = bodies[0]
++        let idx = (0..<b0.vertexCount).sorted { b0.positions[$0].y < b0.positions[$1].y }.prefix(5)
++        EnergyAudit.watchBody = b0
++        EnergyAudit.watchVertices = Array(idx)
++        EnergyAudit.watchNormal = Vector2(x: 0, y: 1)
++    }
++    let frames = Int(seconds * 60)
++    let settleFrames = 300
++    var modeAcc = ModeSample()
++    var modeFrames = 0
++    var tanNet = [[Double]](repeating: [], count: bodies.count)
++    var tanAbs = [[Double]](repeating: [], count: bodies.count)
++    var normNet = [[Double]](repeating: [], count: bodies.count)
++    var normAbs = [[Double]](repeating: [], count: bodies.count)
++    var normFlips = [[Int]](repeating: [], count: bodies.count)
++    var lastNorm = [[Double]](repeating: [], count: bodies.count)
++    var relLo = [[Vector2]](repeating: [], count: bodies.count)
++    var relHi = [[Vector2]](repeating: [], count: bodies.count)
++    for (k, b) in bodies.enumerated() {
++        tanNet[k] = [Double](repeating: 0, count: b.vertexCount)
++        tanAbs[k] = [Double](repeating: 0, count: b.vertexCount)
++        normNet[k] = [Double](repeating: 0, count: b.vertexCount)
++        normAbs[k] = [Double](repeating: 0, count: b.vertexCount)
++        normFlips[k] = [Int](repeating: 0, count: b.vertexCount)
++        lastNorm[k] = [Double](repeating: 0, count: b.vertexCount)
++        relLo[k] = [Vector2](repeating: Vector2(x: 1e18, y: 1e18), count: b.vertexCount)
++        relHi[k] = [Vector2](repeating: Vector2(x: -1e18, y: -1e18), count: b.vertexCount)
++    }
++    var relGapMin = Double.infinity, relGapMax = -Double.infinity
++    var relVelMin = Double.infinity, relVelMax = -Double.infinity
++    var relVelFlips = 0
++    var lastRelVel = 0.0
++    if table { print("t_s\t最大顶点速度\t总动能J\t刚体平移J\t刚体转动J\t形变J\t质心相对速度\t质心间距mm") }
++    for f in 0..<frames {
++        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstaclesUse, commands: [])
++        if f == settleFrames - 1 {
++            if table { printEnergyTable("\(label)：贴上的瞬态 0到5 s", seconds: 5) }
++            EnergyAudit.reset()
++        }
++        if f >= frames - 600 {
++            var s = ModeSample()
++            for b in bodies { s += modeDecompose(b) }
++            modeAcc += s
++            modeFrames += 1
++            for (k, b) in bodies.enumerated() {
++                var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
++                for i in 0..<b.vertexCount { mSum += b.masses[i]; com += b.positions[i] * b.masses[i]; p += b.velocities[i] * b.masses[i] }
++                com *= 1.0 / Swift.max(mSum, 1e-12)
++                let vc = p * (1.0 / Swift.max(mSum, 1e-12))
++                var l = 0.0, inertia = 0.0
++                for i in 0..<b.vertexCount {
++                    let r = b.positions[i] - com
++                    let v = b.velocities[i] - vc
++                    l += b.masses[i] * (r.x * v.y - r.y * v.x)
++                    inertia += b.masses[i] * (r.x * r.x + r.y * r.y)
++                }
++                let omega = inertia > 1e-12 ? l / inertia : 0
++                for i in 0..<b.vertexCount {
++                    let r = b.positions[i] - com
++                    let rigid = vc + Vector2(x: -omega * r.y, y: omega * r.x)
++                    let d = b.velocities[i] - rigid
++                    let t = (b.positions[b.nextVertex[i]] - b.positions[b.prevVertex[i]]).normalized(or: Vector2(x: 1, y: 0))
++                    let nrm = Vector2(x: t.y, y: -t.x)
++                    let vt = d.dot(t) / 60.0
++                    tanNet[k][i] += vt
++                    tanAbs[k][i] += Swift.abs(vt)
++                    let vn = d.dot(nrm) / 60.0
++                    normNet[k][i] += vn
++                    normAbs[k][i] += Swift.abs(vn)
++                    if vn * lastNorm[k][i] < 0 { normFlips[k][i] += 1 }
++                    lastNorm[k][i] = vn
++                    let rel = b.positions[i] - com
++                    relLo[k][i] = Vector2(x: Swift.min(relLo[k][i].x, rel.x), y: Swift.min(relLo[k][i].y, rel.y))
++                    relHi[k][i] = Vector2(x: Swift.max(relHi[k][i].x, rel.x), y: Swift.max(relHi[k][i].y, rel.y))
++                }
++            }
++        }
++        if bodies.count >= 2 && f >= settleFrames {
++            let axis = (bodies[1].centroid - bodies[0].centroid).normalized(or: Vector2(x: 1, y: 0))
++            let rv = (centerVel(bodies[1]) - centerVel(bodies[0])).dot(axis)
++            let gap = (bodies[1].centroid - bodies[0].centroid).length
++            relGapMin = Swift.min(relGapMin, gap); relGapMax = Swift.max(relGapMax, gap)
++            relVelMin = Swift.min(relVelMin, rv); relVelMax = Swift.max(relVelMax, rv)
++            if rv * lastRelVel < 0 { relVelFlips += 1 }
++            lastRelVel = rv
++        }
++        guard table, (f + 1) % 60 == 0 else { continue }
++        var maxV = 0.0
++        var s = ModeSample()
++        for b in bodies { maxV = Swift.max(maxV, b.maxSpeed()); s += modeDecompose(b) }
++        let rel = bodies.count < 2 ? 0 : (centerVel(bodies[1]).x - centerVel(bodies[0]).x)
++        let gap = bodies.count < 2 ? 0 : (bodies[1].centroid - bodies[0].centroid).length
++        print(String(format: "%.0f\t%.4f\t%.4e\t%.3e\t%.3e\t%.3e\t%+.5f\t%.2f",
++                     Double(f + 1) / 60.0, maxV, s.total, s.rigidTrans, s.rigidRot,
++                     s.defNormal + s.defTanCoherent + s.defTanLocal, rel, gap * 1000))
++    }
++    if table {
++        printEnergyTable("\(label)：稳态 5到\(Int(seconds)) s", seconds: seconds - 5)
++    }
++    var maxV = 0.0, ke = 0.0, maxCenter = 0.0
++    for b in bodies { maxV = Swift.max(maxV, b.maxSpeed()); ke += b.kineticEnergy(); maxCenter = Swift.max(maxCenter, centerVel(b).length) }
++    let m = modeAcc * (1.0 / Double(Swift.max(modeFrames, 1)))
++    print("")
++    // 驻留穿透深度：稳态下每个子步开头顶点已经陷在墙里多少（接触把它当作「搬运」推出去，
++    // 于是速度回算永远读到 -深度/dt 的向内速度）。地板在y=0。
++    var deepest = 0.0
++    var deepestV = -1
++    for b in bodies {
++        for i in 0..<b.vertexCount where b.positions[i].y < deepest { deepest = b.positions[i].y; deepestV = i }
++    }
++    if deepestV >= 0 {
++        print(String(format: "[%@] 驻留穿透：最深%.4f mm（顶点%d），折算 深度/dt = %.4f m/s",
++                     label, -deepest * 1000, deepestV, -deepest * 240.0))
++    }
++    let gn = Double(Swift.max(EnergyAudit.trueReadSamples, 1))
++    print(String(format: "[%@] 残余：最大顶点速度%.4f m/s，总动能%.4e J，最大质心速度%.5f m/s；子步末动能 真实几何%.4e J 速度回算%.4e J 回算比真实%.1f倍",
++                 label, maxV, ke, maxCenter,
++                 EnergyAudit.trueKE / gn, EnergyAudit.readKE / gn,
++                 EnergyAudit.readKE / Swift.max(EnergyAudit.trueKE, 1e-300)))
++    if table {
++        print(String(format: "[%@] 末10 s模态均值(J)：刚体平移%.4e 刚体转动%.4e 形变法向%.4e 形变切向整环%.4e 形变切向局部%.4e 总%.4e",
++                     label, m.rigidTrans, m.rigidRot, m.defNormal, m.defTanCoherent, m.defTanLocal, m.total))
++        let tot = Swift.max(m.total, 1e-300)
++        print(String(format: "[%@] 末10 s模态占比：刚体平移%.2f%% 刚体转动%.2f%% 形变法向%.2f%% 切向整环%.2f%% 切向局部%.2f%%",
++                     label, m.rigidTrans / tot * 100, m.rigidRot / tot * 100,
++                     m.defNormal / tot * 100, m.defTanCoherent / tot * 100, m.defTanLocal / tot * 100))
++        for (k, b) in bodies.enumerated() {
++            var worstRatio = 0.0, worstIdx = -1, sumNet = 0.0, sumAbs = 0.0
++            for i in 0..<b.vertexCount {
++                sumNet += Swift.abs(tanNet[k][i]); sumAbs += tanAbs[k][i]
++                let r = tanAbs[k][i] > 1e-9 ? Swift.abs(tanNet[k][i]) / tanAbs[k][i] : 0
++                if tanAbs[k][i] > 1e-4 && r > worstRatio { worstRatio = r; worstIdx = i }
++            }
++            var nNet = 0.0, nAbs = 0.0, maxPP = 0.0, maxPPIdx = -1, maxFlips = 0, maxFlipIdx = -1
++            for i in 0..<b.vertexCount {
++                nNet += Swift.abs(normNet[k][i]); nAbs += normAbs[k][i]
++                let pp = Vector2(x: relHi[k][i].x - relLo[k][i].x, y: relHi[k][i].y - relLo[k][i].y).length
++                if pp > maxPP { maxPP = pp; maxPPIdx = i }
++                if normFlips[k][i] > maxFlips { maxFlips = normFlips[k][i]; maxFlipIdx = i }
++            }
++            print(String(format: "[%@] 球%d 法向10 s：净位移和%.2f mm，总行程和%.2f mm，净比总=%.3f；相对质心的位置峰峰最大%.3f mm（顶点%d）；法向速度换向最多%d次每10 s（顶点%d，约%.1f Hz）",
++                         label, k, nNet * 1000, nAbs * 1000, nAbs > 1e-12 ? nNet / nAbs : 0,
++                         maxPP * 1000, maxPPIdx, maxFlips, maxFlipIdx, Double(maxFlips) / 20.0))
++            print(String(format: "[%@] 球%d 切向10 s：净位移和%.2f mm，总行程和%.2f mm，净比总=%.3f；最漂顶点%d 净比总=%.3f",
++                         label, k, sumNet * 1000, sumAbs * 1000,
++                         sumAbs > 1e-9 ? sumNet / sumAbs : 0, worstIdx, worstRatio))
++            var e = [Double](repeating: 0, count: b.vertexCount)
++            var mSum = 0.0, com = Vector2.zero, p = Vector2.zero
++            for i in 0..<b.vertexCount { mSum += b.masses[i]; com += b.positions[i] * b.masses[i]; p += b.velocities[i] * b.masses[i] }
++            com *= 1.0 / mSum
++            let vc = p * (1.0 / mSum)
++            for i in 0..<b.vertexCount {
++                let d = b.velocities[i] - vc
++                e[i] = 0.5 * b.masses[i] * d.lengthSquared
++            }
++            let totE = e.reduce(0, +)
++            let sorted = e.enumerated().sorted { $0.element > $1.element }
++            let top1 = sorted.prefix(1).reduce(0.0) { $0 + $1.element }
++            let top5 = sorted.prefix(5).reduce(0.0) { $0 + $1.element }
++            let top16 = sorted.prefix(16).reduce(0.0) { $0 + $1.element }
++            print(String(format: "[%@] 球%d 形变动能集中度：共%d顶点 top1=%.1f%% top5=%.1f%% top16=%.1f%%，最热顶点%d",
++                         label, k, b.vertexCount, top1 / Swift.max(totE, 1e-300) * 100,
++                         top5 / Swift.max(totE, 1e-300) * 100, top16 / Swift.max(totE, 1e-300) * 100,
++                         sorted.first?.offset ?? -1))
++        }
++        if bodies.count >= 2 {
++            print(String(format: "[%@] 质心相对：间距%.2f到%.2f mm 峰峰%.2f，相对速度%+.5f到%+.5f m/s，换向%d次每%.0f s",
++                         label, relGapMin * 1000, relGapMax * 1000, (relGapMax - relGapMin) * 1000,
++                         relVelMin, relVelMax, relVelFlips, seconds - 5))
++        }
++    }
++    EnergyAudit.enabled = false
++}
++
++func energyAblationSuite(seconds: Double, approach: Double) {
++    let names = (CommandLine.arguments.contains("--ablate-all") || CommandLine.arguments.contains("--ablate")) ? [
++        "基线", "关接触法向阻尼", "关振动阻尼", "关全局速度保留", "关形状匹配",
++        "关膜跨度与弯曲", "关膜搬运", "膜搬运1.0", "关空气阻力", "关子步末限速",
++        "关边拉伸兜底", "关接触摩擦", "关翻转区兜底", "关腔面积约束",
++        "关接触搬运", "关膜搬运且关接触搬运", "关膜且关形状匹配", "单球对照",
++        // 本轮新增（假设：接触修正没有对应的速度处理）
++        "接触全搬运1.0", "接触全搬运0.75", "接触全搬运0.5", "接触全搬运0.25",
++        "接触搬运0全关", "关球间接触搬运", "墙与球间搬运全关", "摩擦不搬运",
++        "接触全搬运1.0且关膜搬运", "接触全搬运1.0且关限速", "搬运只在障碍物运动时",
++    ] : ["基线"]
++    var scenes = names.filter { $0 != "单球对照" || auditScene == "free2" }
++    // --ablate 名字,名字 只跑指定几项（-Onone对照时用，跑全套太慢）
++    let av = CommandLine.arguments
++    if let k = av.firstIndex(of: "--ablate"), k + 1 < av.count {
++        let want = Set(av[k + 1].split(separator: ",").map(String.init))
++        scenes = names.filter { want.contains($0) }
++    }
++    for n in scenes {
++        // 每轮都从产品默认值出发
++        PhysicsWorld.contactNormalDamping = 0.5
++        PhysicsWorld.vibrationDamping = 0.40
++        PhysicsWorld.abVelocityRetention = nil
++        PhysicsWorld.abShapeMatchingBeta = nil
++        PhysicsWorld.abAreaConstraint = true
++        PhysicsWorld.abFriction = nil
++        PhysicsWorld.membraneBendingScale = 1.0
++        PhysicsWorld.membraneTransport = 0.25
++        PhysicsWorld.diagnosticsDisableDrag = false
++        PhysicsWorld.maxVertexSpeed = 6.0
++        PhysicsWorld.maxEdgeStretch = BalloonCalibration.lambdaMax * 1.5
++        PhysicsWorld.unfoldRate = 0.20
++        SoftBalloon.contactTransportEnabled = true
++        SoftBalloon.pairContactTransportEnabled = true
++        SoftBalloon.contactTransportFraction = nil
++        SoftBalloon.contactTransportSkipsFriction = false
++        SoftBalloon.contactTransportRequiresMovingObstacle = false
++        var single = false
++        switch n {
++        case "关接触法向阻尼": PhysicsWorld.contactNormalDamping = 0
++        case "关振动阻尼": PhysicsWorld.vibrationDamping = 0
++        case "关全局速度保留": PhysicsWorld.abVelocityRetention = 1.0
++        case "关形状匹配": PhysicsWorld.abShapeMatchingBeta = 0
++        case "关膜跨度与弯曲": PhysicsWorld.membraneBendingScale = 0
++        case "关膜搬运": PhysicsWorld.membraneTransport = 0
++        case "膜搬运1.0": PhysicsWorld.membraneTransport = 1.0
++        case "关空气阻力": PhysicsWorld.diagnosticsDisableDrag = true
++        case "关子步末限速": PhysicsWorld.maxVertexSpeed = .infinity
++        case "关边拉伸兜底": PhysicsWorld.maxEdgeStretch = .infinity
++        case "关接触摩擦": PhysicsWorld.abFriction = 0
++        case "关翻转区兜底": PhysicsWorld.unfoldRate = 0
++        case "关腔面积约束": PhysicsWorld.abAreaConstraint = false
++        case "关接触搬运": SoftBalloon.contactTransportEnabled = false
++        case "接触全搬运1.0": SoftBalloon.contactTransportFraction = 1.0
++        case "接触全搬运0.75": SoftBalloon.contactTransportFraction = 0.75
++        case "接触全搬运0.5": SoftBalloon.contactTransportFraction = 0.5
++        case "接触全搬运0.25": SoftBalloon.contactTransportFraction = 0.25
++        case "接触搬运0全关": SoftBalloon.contactTransportFraction = 0.0
++        case "关球间接触搬运": SoftBalloon.pairContactTransportEnabled = false
++        case "墙与球间搬运全关":
++            SoftBalloon.contactTransportEnabled = false
++            SoftBalloon.pairContactTransportEnabled = false
++        case "摩擦不搬运": SoftBalloon.contactTransportSkipsFriction = true
++        case "搬运只在障碍物运动时": SoftBalloon.contactTransportRequiresMovingObstacle = true
++        case "接触全搬运1.0且关膜搬运":
++            SoftBalloon.contactTransportFraction = 1.0
++            PhysicsWorld.membraneTransport = 0
++        case "接触全搬运1.0且关限速":
++            SoftBalloon.contactTransportFraction = 1.0
++            PhysicsWorld.maxVertexSpeed = .infinity
++        case "关膜搬运且关接触搬运":
++            PhysicsWorld.membraneTransport = 0
++            SoftBalloon.contactTransportEnabled = false
++        case "关膜且关形状匹配":
++            PhysicsWorld.membraneBendingScale = 0
++            PhysicsWorld.abShapeMatchingBeta = 0
++        case "单球对照": single = true
++        default: break
++        }
++        energyAuditDiagnostics(seconds: seconds, approach: approach, label: n,
++                               table: n == scenes.first, single: single)
++    }
++}

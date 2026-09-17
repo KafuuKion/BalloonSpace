@@ -374,6 +374,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.snapshot = router.snapshot
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        // 设置页「颜色配置」每行的「增加1个此颜色的气球」（决策167）
+        AddOneBalloonButton.send = { [weak self] commands in self?.enqueue(commands) }
+        AddOneBalloonButton.shapes = { [weak self] in self?.registeredShapes ?? [] }
         contextMenu.maxBalloonCount = { [weak self] in self?.world.settings.maxBalloonCount ?? 20 }
         contextMenu.beginConnectPicking = { [weak self] id in
             self?.connectSource = id
@@ -588,9 +591,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func addBalloonFromMenu(_ sender: NSMenuItem) {
-        guard let pair = sender.representedObject as? [String], pair.count == 2,
-              let shape = BalloonShape(rawValue: pair[0]) else { return }
-        let color = settingsStore.balloonColors.first { $0.key == pair[1] } ?? .ice
+        guard let parts = sender.representedObject as? [String], parts.count >= 2,
+              let shape = BalloonShape(rawValue: parts[0]) else { return }
+        var color = settingsStore.balloonColors.first { $0.key == parts[1] } ?? .ice
+        // 第三项是花纹；空串表示「按颜色配置」，即不覆盖预设里存着的那个（决策167）
+        if parts.count >= 3, !parts[2].isEmpty { color.pattern = parts[2] }
         enqueue([.addBalloon(shape: shape, color: color, count: 1)])
     }
 
@@ -941,25 +946,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 菜单栏图标。16 pt见方是能放进`squareLength`（约22 pt）而不被裁的最大尺寸（决策158）。
     ///
-    /// **视觉居中**（需求方2026-09-17「菜单栏图标视觉上有点偏上」）：`balloon.fill`这个字形的
-    /// 可见部分在外接框里偏上（下面留给那根小尾巴的空白比上面多），按外接框居中时看着就偏高。
-    /// 直接改按钮的frame没用，AppKit每次布局都会盖回去；把偏移**画进图像**才稳。
-    ///
-    /// 这是**临时**的：需求方要求做应用图标时一并用rabbit-cookie的轮廓重做菜单栏图标（决策164记录），
-    /// 那时整个函数换成自绘轮廓，这个偏移一起去掉。
-    static func statusBarIcon(nudgeDown: CGFloat = 1) -> NSImage? {
+    /// **不要再试图在这里做垂直微调**（决策166）：2026-09-17试过把符号画进同尺寸画布再下移1 pt，
+    /// 结果是画布下沿把图标切掉一条，需求方看到的是「气球被压扁」。
+    /// 画布外的部分会被裁掉，要下移就得同时把画布加高，而画布一加高`squareLength`又会把它缩回去，
+    /// 等于什么也没动。需求方2026-09-17的结论是**回退，等做应用图标时用rabbit-cookie的轮廓整个换掉**。
+    static func statusBarIcon() -> NSImage? {
         guard let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") else {
             return nil
         }
         symbol.isTemplate = true
-        let side: CGFloat = 16
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            symbol.draw(in: NSRect(x: rect.minX, y: rect.minY - nudgeDown, width: side, height: side),
-                        from: .zero, operation: .sourceOver, fraction: 1)
-            return true
-        }
-        image.isTemplate = true
-        return image
+        symbol.size = NSSize(width: 16, height: 16)
+        return symbol
     }
 
     /// 是否显示调试信息（需求方2026-09-17需求5：「默认移除debug信息，仅在提供启动参数时、
@@ -1065,14 +1062,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// 「新增气球」三级菜单：布局与气球右键菜单一致（形状一层，颜色一层）。
+    /// 「新增气球」：形状一层、颜色一层、**花纹一层**（决策167）。
+    /// 布局与气球右键菜单一致——需求方2026-09-17要求两处统一，右键那边已经改成同一结构。
     private func addBalloonItems() -> [NSMenuItem] {
         let colors = settingsStore.balloonColors
         return registeredShapes.map { shape in
             let colorItems = colors.map { color -> NSMenuItem in
-                let item = NSMenuItem(title: color.key, action: #selector(addBalloonFromMenu(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = [shape.rawValue, color.key]
+                let item = NSMenuItem(title: color.key, action: nil, keyEquivalent: "")
+                var patternItems: [NSMenuItem] = []
+                // 第一项沿用该颜色配置里存着的花纹，其余是当场指定
+                let asConfigured = NSMenuItem(title: L("按颜色配置"), action: #selector(addBalloonFromMenu(_:)), keyEquivalent: "")
+                asConfigured.target = self
+                asConfigured.representedObject = [shape.rawValue, color.key, ""]
+                patternItems.append(asConfigured)
+                patternItems.append(.separator())
+                for (key, name) in ContextMenuController.patternChoices {
+                    let pi = NSMenuItem(title: name, action: #selector(addBalloonFromMenu(_:)), keyEquivalent: "")
+                    pi.target = self
+                    pi.representedObject = [shape.rawValue, color.key, key]
+                    patternItems.append(pi)
+                }
+                item.submenu = NSMenu()
+                for p in patternItems { item.submenu?.addItem(p) }
+                item.submenu?.autoenablesItems = false
                 return item
             }
             return submenu(shape.displayName, items: colorItems)

@@ -65,6 +65,11 @@ struct ColorSettingsTab: View {
                         }
                         .labelsHidden()
                         .frame(minWidth: 96)
+                        // 「增加1个此颜色的气球」（决策167，需求方2026-09-17）：
+                        // 左键直接用随机形状，右键弹形状菜单。做成一个自绘的`NSView`是因为
+                        // SwiftUI的`Button`收不到右键，而这一行要区分左右键。
+                        AddOneBalloonButton(preset: item)
+                            .frame(width: 24, height: 20)
                         Spacer(minLength: 0)
                     }
                     .padding(.vertical, 3)
@@ -252,6 +257,9 @@ struct BalloonSettingsTab: View {
             Section(L("退避与柔软程度")) {
                 SliderWithField(title: L("窗口边界内缩（点）"), value: $model.settings.windowBoundsInset, range: 0...60)
                 SliderWithField(title: L("最大挤压量（窗口）"), value: $model.settings.maxSqueeze, range: 0...100)
+                // 与上面那条量的不是同一件事：上面是被压掉的宽度比例，这条是面积亏空。
+                // 半进半出的气球宽度只被压掉一点点，却已经丢了一半面积（决策164、166）。
+                SliderWithField(title: L("最大面积亏空（窗口）"), value: $model.settings.maxAreaDeficit, range: 0...100)
                 SliderWithField(title: L("最大挤压量（气球之间）"), value: $model.settings.maxBalloonSqueeze, range: 0...100)
                 SliderWithField(title: L("退避遮盖阈值"), value: $model.settings.retreatCoverage, range: 5...100, suffix: "%")
                 Text(L("窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。"))
@@ -269,6 +277,7 @@ struct BalloonSettingsTab: View {
                 SectionResetButton(model: model) { d, s in
                     s.windowBoundsInset = d.windowBoundsInset
                     s.maxSqueeze = d.maxSqueeze
+                    s.maxAreaDeficit = d.maxAreaDeficit
                     s.maxBalloonSqueeze = d.maxBalloonSqueeze
                     s.retreatCoverage = d.retreatCoverage
                     s.retreatBehindEnabled = d.retreatBehindEnabled
@@ -564,6 +573,71 @@ struct ModifierComboRow: View {
             if combo.isEmpty {
                 Text(L("未设置")).font(.caption).foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+
+// MARK: - 颜色配置每行的「增加1个此颜色的气球」（决策167）
+
+/// 左键新增一只随机形状、右键弹出形状菜单。
+/// 用`NSViewRepresentable`而不是SwiftUI的`Button`：`Button`只认左键，收不到`rightMouseDown`。
+struct AddOneBalloonButton: NSViewRepresentable {
+    let preset: ColorPreset
+
+    /// 由`AppDelegate`在启动时接上：把命令发给世界，并提供当前已注册的形状。
+    static var send: ([WorldCommand]) -> Void = { _ in }
+    static var shapes: () -> [BalloonShape] = { [] }
+
+    func makeNSView(context: Context) -> NSView { ClickView(preset: preset) }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        (view as? ClickView)?.preset = preset
+    }
+
+    final class ClickView: NSView {
+        var preset: ColorPreset
+
+        init(preset: ColorPreset) {
+            self.preset = preset
+            super.init(frame: .zero)
+            toolTip = L("增加1个此颜色的气球")
+        }
+        required init?(coder: NSCoder) { nil }
+
+        override func draw(_ dirtyRect: NSRect) {
+            let symbol = NSImage(systemSymbolName: "plus.circle", accessibilityDescription: L("增加1个此颜色的气球"))
+            symbol?.isTemplate = true
+            let side = min(bounds.width, bounds.height) - 2
+            let r = NSRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+            NSColor.secondaryLabelColor.set()
+            symbol?.draw(in: r)
+        }
+
+        private func add(shape: BalloonShape?) {
+            let available = AddOneBalloonButton.shapes()
+            let s = shape ?? (available.isEmpty ? .round : available[Int.random(in: 0..<available.count)])
+            AddOneBalloonButton.send([.addBalloon(shape: s, color: preset.balloonColor, count: 1)])
+        }
+
+        override func mouseDown(with event: NSEvent) { add(shape: nil) }
+
+        override func rightMouseDown(with event: NSEvent) {
+            let menu = NSMenu()
+            menu.autoenablesItems = false
+            for shape in AddOneBalloonButton.shapes() {
+                let item = NSMenuItem(title: L(shape.displayName), action: #selector(pick(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = shape.rawValue
+                menu.addItem(item)
+            }
+            if menu.items.isEmpty { return }
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: bounds.height), in: self)
+        }
+
+        @objc private func pick(_ sender: NSMenuItem) {
+            guard let raw = sender.representedObject as? String else { return }
+            add(shape: BalloonShape(rawValue: raw))
         }
     }
 }

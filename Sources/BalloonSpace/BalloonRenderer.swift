@@ -31,6 +31,8 @@ final class BalloonRenderer {
         var patternA: SIMD4<Float>
         /// 花纹之二（决策162）：xy逐球随机种子、z条带锐度、w花纹类型（0无、1玛瑙、2彩云）。
         var patternB: SIMD4<Float>
+        /// 花纹之三（决策167）：xy花纹的uv中心、z弧面映射强度、w未用。
+        var patternC: SIMD4<Float>
         /// 花纹色：玛瑙用`tint0`（纹路色）；彩云三个都用。a未使用。
         var tint0: SIMD4<Float>
         var tint1: SIMD4<Float>
@@ -53,6 +55,7 @@ final class BalloonRenderer {
             surfaceB = SIMD4(3, 0.18, 0, 0)
             patternA = .zero
             patternB = .zero
+            patternC = .zero
             tint0 = .zero; tint1 = .zero; tint2 = .zero
         }
     }
@@ -86,6 +89,8 @@ final class BalloonRenderer {
     /// 复用的顶点暂存与GPU缓冲（每帧重写，避免每帧分配）。
     private var scratch: [BalloonMeshBuffers.Vertex] = []
     private var vertexBuffers: [MTLBuffer] = []
+    /// 逐形状的材料坐标系重心（决策167）。
+    private var uvCentres: [String: SIMD2<Float>] = [:]
     private var bufferIndex = 0
     /// 上一帧的GPU耗时（秒），供性能记录用。
     private(set) var lastGPUSeconds: Double = 0
@@ -110,6 +115,7 @@ final class BalloonRenderer {
         float4 surfaceB;       // x轮廓光指数 y轮廓光增益 z掺白量 w色偏增益
         float4 patternA;       // xy条带频率 z噪声频率 w域扭曲强度
         float4 patternB;       // xy种子 z条带锐度 w花纹类型（0无 1玛瑙 2彩云）
+        float4 patternC;       // xy花纹的uv中心 z弧面映射强度
         float4 tint0;          // 花纹色1
         float4 tint1;          // 花纹色2（彩云）
         float4 tint2;          // 花纹色3（彩云）
@@ -303,7 +309,22 @@ final class BalloonRenderer {
         float3 base = in.tintRGB;
         int patternKind = int(u.patternB.w + 0.5);
         if (patternKind > 0) {
-            float m = pMarble(in.uvPattern, u.patternB.xy, u.patternA.xy,
+            // **弧面映射**（决策167，需求方2026-09-17「花纹仅仅是平面平铺，与真实世界中看到的弧面不一致」）。
+            // `uv`是材料坐标系里的**平摊**坐标，直接拿它采样等于把花纹印在一张平纸上再剪成气球的形状；
+            // 真实气球是鼓起来的曲面，正交投影下画在曲面上的花纹**在轮廓附近会被压缩**。
+            //
+            // 伪法线的z正好是「视线与表面法线夹角」的余弦：中心处1（正对观察者）、轮廓处0（掠射）。
+            // 于是「曲面弧长 ÷ 投影半径」= θ/sin(θ)，θ = acos(nz)。把采样点沿「离开uv中心」的方向
+            // 按这个比例**拉开**，采样就落在等弧长的位置上，画出来才像贴在球面上。
+            // 中心处比例为1（不动），轮廓处为π/2≈1.571（拉开五成半），中间连续。
+            float cn2 = clamp(in.boundary, 0.0, 1.0);
+            float nzp = smoothstep(0.0, 1.0, sqrt(clamp(pow(cn2, 0.45), 0.0, 1.0)));
+            float sinT = sqrt(max(1.0 - nzp * nzp, 0.0));
+            // θ/sin(θ)在θ→0时的极限是1，但直接算是0/0，要显式挡住
+            float stretch = sinT < 1e-3 ? 1.0 : acos(nzp) / sinT;
+            float2 puv = u.patternC.xy + (in.uvPattern - u.patternC.xy)
+                       * mix(1.0, stretch, clamp(u.patternC.z, 0.0, 1.0));
+            float m = pMarble(puv, u.patternB.xy, u.patternA.xy,
                               u.patternA.z, u.patternA.w, u.patternB.z);
             // 玛瑙与彩云走**同一条**三段色带，三个色由Swift侧按不同规则推出来：
             // 玛瑙取「同色系更深、本色、接近白」，彩云取三个色相不同的兄弟色。
@@ -377,6 +398,14 @@ final class BalloonRenderer {
         guard bytes > 0, let buffer = device.makeBuffer(bytes: mesh.indices, length: bytes, options: .storageModeShared) else { return }
         shapes[asset.shape] = ShapeResources(mesh: mesh, indexBuffer: buffer, indexCount: mesh.indices.count)
         assets[asset.shape] = asset
+        // 材料坐标系里的重心，弧面映射要用（决策167）。uv是参考三角化包围盒的归一化坐标，
+        // 团块形状的重心在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实算一遍。
+        if !asset.interior.uv.isEmpty {
+            var sx = 0.0, sy = 0.0
+            for p in asset.interior.uv { sx += p.x; sy += p.y }
+            let n = Double(asset.interior.uv.count)
+            uvCentres[asset.shape] = SIMD2(Float(sx / n), Float(sy / n))
+        }
     }
 
     var registeredShapes: Set<String> { Set(assets.keys) }
@@ -632,6 +661,8 @@ final class BalloonRenderer {
         var patternA: SIMD4<Float>
         /// 对应`patternB`：xy种子、z条带锐度、w类型（0无、1玛瑙、2彩云）。
         var patternB: SIMD4<Float>
+        /// 对应`patternC`：xy花纹的uv中心、z弧面映射强度。
+        var patternC: SIMD4<Float>
         /// 三段色带。玛瑙是「同色系更深、本色、接近白」，彩云是三个色相不同的兄弟色。
         var tints: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
         var isPatterned: Bool { patternB.w > 0.5 }
@@ -658,14 +689,21 @@ final class BalloonRenderer {
         return SIMD2(x, y)
     }
 
-    static func patternSurface(_ pattern: String, base: SIMD4<Float>, id: BalloonID) -> PatternSurface {
-        let none = PatternSurface(patternA: .zero, patternB: .zero,
+    /// 弧面映射强度（决策167）：1为完整的θ/sin(θ)，0退回决策162那种平面平铺。
+    static var patternCurvature: Float = 1.0
+
+    /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
+    /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
+    static func patternSurface(_ pattern: String, base: SIMD4<Float>, id: BalloonID,
+                               uvCentre: SIMD2<Float> = SIMD2(0.5, 0.5)) -> PatternSurface {
+        let none = PatternSurface(patternA: .zero, patternB: .zero, patternC: .zero,
                                   tints: (.zero, .zero, .zero))
         guard pattern == "agate" || pattern == "cloud" else { return none }
         let seed = patternSeed(for: id)
         let kind: Float = pattern == "agate" ? 1 : 2
         let a = SIMD4(agateBandFrequency.x, agateBandFrequency.y, agateNoiseFrequency, agateWarp)
         let b = SIMD4(seed.x, seed.y, agateSharpness, kind)
+        let c = SIMD4(uvCentre.x, uvCentre.y, patternCurvature, 0)
         let rgb = SIMD3(base.x, base.y, base.z)
         func lighten(_ c: SIMD3<Float>, _ t: Float) -> SIMD4<Float> {
             let m = c + (SIMD3<Float>(1, 1, 1) - c) * t
@@ -674,7 +712,7 @@ final class BalloonRenderer {
         if pattern == "agate" {
             // 玛瑙：同一颜色的深浅。实物是「底色 + 白／同色系更深」的宽带夹细丝，
             // 主色与纹路色是同色系而不是对比色，所以只动明度不动色相。
-            return PatternSurface(patternA: a, patternB: b,
+            return PatternSurface(patternA: a, patternB: b, patternC: c,
                                   tints: (SIMD4(rgb.x * 0.78, rgb.y * 0.78, rgb.z * 0.78, 1),
                                           SIMD4(rgb.x, rgb.y, rgb.z, 1),
                                           lighten(rgb, 0.72)))
@@ -686,7 +724,7 @@ final class BalloonRenderer {
             let c = BalloonRenderer.rotateHue(rgb, to: h0 + delta)
             return lighten(c, light)
         }
-        return PatternSurface(patternA: a, patternB: b,
+        return PatternSurface(patternA: a, patternB: b, patternC: c,
                               tints: (sibling(-0.08, 0.22), sibling(0.07, 0.42), sibling(0.17, 0.62)))
     }
 
@@ -765,7 +803,7 @@ final class BalloonRenderer {
                                 extra: SIMD4(0, 0, 0, 0),
                                 surfaceA: SIMD4(40, 0.62, 8, 0.13),
                                 surfaceB: SIMD4(3, 0.18, 0, 0),
-                                patternA: .zero, patternB: .zero,
+                                patternA: .zero, patternB: .zero, patternC: .zero,
                                 tint0: .zero, tint1: .zero, tint2: .zero,
                                 lightPositions: BalloonRenderer.emptyLightSlots,
                                 lightColors: BalloonRenderer.emptyLightSlots)
@@ -792,7 +830,8 @@ final class BalloonRenderer {
             let rgba = SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
                              b.isSelected ? Float(1.0) : Float(0.94))
             var surface = BalloonRenderer.materialSurface(b.color.material, alpha: b.color.alpha)
-            let pattern = BalloonRenderer.patternSurface(b.color.pattern, base: rgba, id: b.id)
+            let pattern = BalloonRenderer.patternSurface(b.color.pattern, base: rgba, id: b.id,
+                                                        uvCentre: uvCentres[b.shape.rawValue] ?? SIMD2(0.5, 0.5))
             if pattern.isPatterned {
                 // 花纹层是含色素的乳胶，遮盖力比透明球皮强：中心稍微收一点透，
                 // 否则纹路会被后面的桌面透上来的光冲淡。只动中心那一档，轮廓不动。
@@ -819,6 +858,7 @@ final class BalloonRenderer {
                     uniforms.surfaceB = d.surface.surfaceB
                     uniforms.patternA = d.pattern.patternA
                     uniforms.patternB = d.pattern.patternB
+                    uniforms.patternC = d.pattern.patternC
                     uniforms.tint0 = d.pattern.tints.0
                     uniforms.tint1 = d.pattern.tints.1
                     uniforms.tint2 = d.pattern.tints.2
