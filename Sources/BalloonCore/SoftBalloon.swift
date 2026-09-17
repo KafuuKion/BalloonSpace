@@ -708,7 +708,48 @@ public final class SoftBalloon {
         return Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
     }
 
+    /// 形变判据的旋转不变化（决策180）。关掉即回到2026-09-17之前的行为，只为A/B保留。
+    ///
+    /// 为什么要这条：`goalWidth`投的是`restPositions`，也就是**参考朝向下**的静息形状，
+    /// 而分子`projectedWidth`投的是当前位置。气球整体转过一个角度，分子换了、分母没换，
+    /// **纯刚体旋转**（形变量按定义为零）就被读成「被压扁」。实测treble转90度濒危度由0.000跳到1.000，
+    /// 而`PhysicsWorld.applyGrabSpring`把`deformationBrake`整体乘在抓取合力上，合力被乘成零，
+    /// 观感就是需求方报的「横躺就拖不动、转回去又抓住」。同一个`goalWidth`也是退避挤压量的分母。
+    public static var rotationInvariantWidthEnabled = true
+
+    /// 当前形状相对静息形状的刚体最佳拟合转角，按质量加权的2D Kabsch：
+    /// `θ = atan2(Σ m_i (r_i × p_i), Σ m_i (r_i · p_i))`，r、p分别是静息与当前位置相对**各自质心**的偏移。
+    /// 返回(cosθ, sinθ)，退化时返回恒等。只做旋转，不含缩放与形变——缩放已由`goalWidth`里的s承担。
+    func restFrameRotation() -> (cos: Double, sin: Double) {
+        var mSum = 0.0, cNow = Vector2.zero, cRest = Vector2.zero
+        for i in 0..<vertexCount {
+            let m = masses[i]
+            mSum += m
+            cNow += positions[i] * m
+            cRest += restPositions[i] * m
+        }
+        guard mSum > 1e-12 else { return (1, 0) }
+        cNow *= 1.0 / mSum
+        cRest *= 1.0 / mSum
+        var dot = 0.0, crs = 0.0
+        for i in 0..<vertexCount {
+            let r = restPositions[i] - cRest
+            let p = positions[i] - cNow
+            dot += masses[i] * (r.x * p.x + r.y * p.y)
+            crs += masses[i] * (r.x * p.y - r.y * p.x)
+        }
+        let len = (dot * dot + crs * crs).squareRoot()
+        guard len > 1e-18, len.isFinite else { return (1, 0) }
+        return (dot / len, crs / len)
+    }
+
     /// 形状匹配目标（参考形状按√(ΣA_target/ΣA_rest)缩放）沿方向n的投影宽度，退避挤压量用。
+    ///
+    /// 探测方向n先被转回静息坐标系（R⁻¹·n）再投影`restPositions`，于是分子分母量的是**同一块材料方向**，
+    /// 语义仍是「这个方向相对同一块材料方向被压掉了多少」，旋转不变性由构造保证（决策180）。
+    /// 这条口径故意放在`goalWidth`自己身上，而不是放在某个调用者身上：交互侧（`widthRatio`、
+    /// `squeezeFraction`、`deformationRisk`）与退避侧（`RetreatStateMachine.observe`直接调本函数）
+    /// 因此必然共用同一条口径，不会再出现一边改了一边没改。
     public func goalWidth(along n: Vector2) -> Double {
         var aGoal = 0.0
         var aRest = 0.0
@@ -717,10 +758,16 @@ public final class SoftBalloon {
             aRest += restAreas[ci]
         }
         let s = aRest > 0 ? (aGoal / aRest).squareRoot() : 1.0
+        var d = n
+        if SoftBalloon.rotationInvariantWidthEnabled {
+            let r = restFrameRotation()
+            // R⁻¹·n：按-θ转，R把静息转到当前，所以要反着转回去
+            d = Vector2(x: r.cos * n.x + r.sin * n.y, y: -r.sin * n.x + r.cos * n.y)
+        }
         var lo = Double.infinity, hi = -Double.infinity
         for p in restPositions {
-            let d = p.dot(n) * s
-            lo = min(lo, d); hi = max(hi, d)
+            let t = p.dot(d) * s
+            lo = min(lo, t); hi = max(hi, t)
         }
         return hi - lo
     }

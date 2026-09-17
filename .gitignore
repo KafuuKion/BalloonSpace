@@ -15,3 +15,6 @@ __pycache__/
 
 # dev 变体的独立构建目录（决策175）
 .build-dev/
+
+# 夜间并行 agent 的独立构建目录（每个 agent 一个 --scratch-path，避免抢 .build 锁）
+.build-agent-*/

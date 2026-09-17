@@ -653,7 +653,7 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 **负坐标那条是干净的。** 我原本最怀疑「主屏在右、副屏origin.x为负」会被某处「假定origin为0」的写法弄错，实测在屏幕选择、`pointsPerMeter`换算、区域生成、表面归属四处都正确。留档，免得以后再查一遍。
 
-180. **形变判据不是旋转不变的：拖拽刹车与退避口径共用的一处老账（需求方2026-09-17实机报告，决策180，真因已证明，改法已设计，**待实施**）。**
+180. **形变判据不是旋转不变的：拖拽刹车与退避口径共用的一处老账（需求方2026-09-17实机报告，决策180，真因已证明，**已实施**，见本条末段）。**
 
 需求方原话：「treble刚出生的时候拖得动，但稳定后就拖不动了。此时点得出右键菜单，已经尝试各部位都一样。其他气球碰撞treble可以使它移动。treble竖立时也可以，但横躺就拖不动。持续拖动着treble等它旋转，一旦转到横躺就丢失拖拽点、开始下落；光标不放、它继续转到非横躺时，又能被拖拽点抓住。」
 
@@ -684,6 +684,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 **但这条缺陷确实会在非默认设置下污染退避**：把「最大挤压量」滑块调到40以下时，treble 变成纯旋转即可触发退避。所以修它仍然必要，只是它的收益主要在拖拽手感，不在退避。
 
 **改法（已设计，未实施）**：让宽度项旋转不变——把探测方向按「当前形状相对静息形状的刚体最佳拟合转角」转过去再投影 `restPositions`，即 `widthRatio(along: n) = projectedWidth(along: n) / goalWidth(along: R⁻¹·n)`。转角用2D Kabsch按质量加权：`θ = atan2(Σ m_i (r_i × p_i), Σ m_i (r_i · p_i))`，`r`与`p`分别是静息与当前位置相对各自质心的偏移。语义不变（「这个方向相对**同一块材料方向**被压掉了多少」），旋转不变性由构造保证。**必须加 `SoftBalloon.rotationInvariantWidthEnabled` 开关做A/B**，因为它同时改变退避行为：要出的数字是「窗口能不能压扁气球」「一次窗口扫过会不会误退避」「覆盖0.96时是否仍然全部退避」，以及参考对照A到E是否逐位不变（`goalWidth`只被交互与退避路径调用，预期不变，但必须证明）。判据就是上面那张表里「濒危度 90度」一列必须等于「濒危度 0度」一列。
+
+**已实施（2026-09-17 夜间，无人值守）**。改在 `SoftBalloon.goalWidth(along:)` 自己身上而不是调用者身上：探测方向先按 `restFrameRotation()`（质量加权 2D Kabsch）转回静息坐标系再投影 `restPositions`；开关 `SoftBalloon.rotationInvariantWidthEnabled` 默认开。放在 `goalWidth` 上是因为 `RetreatStateMachine.observe` **直接调 `goalWidth`** 自己算挤压量、不经 `squeezeFraction`，放在任一调用者上都会漏掉退避侧。**实测（改前/改后）**：7 个形状 90 度濒危度由 round 1.000、treble 1.000、bunny 1.000、rabbit-cookie 0.886、notes 0.807、heart 0.367、donut 0.094 **全部归 0.000**，拖拽刹车 90 度全部回到 1.000；treble 逐 15 度扫描的刹车由乱跳变成 0 到 180 度全 1.00；`band_main.swift --rotate` 下纯刚体旋转的 `worstSqueezeFraction()` 由 treble 0.402、round 0.283、bunny 0.336、rabbit-cookie 0.307、notes 0.159、heart 0.069、donut 0.063 降到 0.000 到 0.002（与 0 度那一格同量级，是 180 帧演化的真实微形变）。**退避没被改坏**：`CoveredScreenTests` 9 项全过，含 0.96 全退与「普通窗口压扁但不退避、0.8 覆盖下亏空仍大于 0.05」两条正向判据。**参考对照 A 到 E 逐位不变**：开关开、开关关、仓库基线三份 JSON 去掉 `elapsedSeconds` 后 md5 全同，`compare_reference.py` 68 项 0 失败。共跑 57 个用例 0 失败（CoveredScreenTests 9、RetreatCoverageTests 5、SurfaceForceTests 13、GrabAnchorTests 3、ContactTests 4、WorldTests 与 LegacyPhysicsWorldTests 18、DragBrakeOrientationTests 2、新增 RotationInvariantWidthReportTests 3）。**一个跑法上的坑**：`--filter RetreatTests` 匹配不到任何用例（类名是 `RetreatCoverageTests`），会出 `Executed 0 tests` 且退出码 0，极易误判为通过。性能未 profile（每次 `goalWidth` 多约 3 次 O(N) 遍历，未见测试耗时异常）。需求方那条「拖 treble 转到横躺」的实机手感待解锁后复测。原始数据在 `data/investigations/decision-180-rotation-invariant-width/README.md`。
 
 181. **单帧位移上限，而不是刚体速度上限（需求方2026-09-17定案，决策181，**待实施**）。** 我提的改法是「在退避的0.35秒限速窗口内把刚体速度也夹到 `retreatMaxSpeed`」，并指出它与决策147 冲突（那条说刚体分量不该夹，理由是抛出去的球会被拉到0.9 m/s）。**需求方换了个量：「能否专门针对单帧大量位移设置刚体速度上限？正常抛掷不会一帧跳大半个屏幕。」这个框法比我的改法对，理由有两条。**
 
