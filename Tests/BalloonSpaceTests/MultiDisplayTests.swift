@@ -228,6 +228,22 @@ final class MultiDisplayTests: XCTestCase {
         }
     }
 
+    /// §4「显示器断开时释放该屏的表面」（决策184排期批二）：`AppDelegate.screensChanged()`在
+    /// `NSScreen.screens.isEmpty`时显式调用`layers.teardown()`，但即使不加那条显式分支，
+    /// `layers.rebuild(displays:)`本来就会因为`DisplayManager.select`对零块屏幕老实返回空
+    /// 而建出零表面——这里钉住这一层最底下的纯函数行为，不需要真的拔掉显示器。
+    func testSelectWithNoScreensReturnsEmptyRegardlessOfMode() {
+        for mode in BoundaryMode.allCases {
+            let selected = DisplayManager.select(screens: [], mainOnly: false, mode: mode,
+                                                 selectedDisplayIDs: [], mainDisplayID: 1)
+            XCTAssertTrue(selected.isEmpty, "\(mode.rawValue)：零块屏幕时不该选出任何屏幕")
+        }
+        let mainOnlySelected = DisplayManager.select(screens: [], mainOnly: true, mode: .hard,
+                                                     selectedDisplayIDs: [], mainDisplayID: 1)
+        XCTAssertTrue(mainOnlySelected.isEmpty, "「仅在主显示器上运行」开着但没有屏幕时同样该是空")
+        XCTAssertTrue(DisplayManager.regions(screens: [], pointsPerMeter: 642.86).isEmpty)
+    }
+
     /// 「仅在主显示器上运行」开着时只有主屏参与，关掉后全部参与；主屏在右（副屏负坐标）时
     /// 选出来的必须仍是原点在(0,0)那块，而不是`screens[0]`碰巧是谁。
     func testMainOnlySelectsTheOriginScreen() {

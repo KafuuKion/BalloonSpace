@@ -50,6 +50,30 @@ final class LayerManager {
     }
 
     private var surfaces: [Surface] = []
+    /// 「不提交相同帧」（§4，决策184排期批二）：与上一次实际提交的内容逐位比较，相同则整帧跳过
+    /// （连`nextDrawable`都不取，静止时GPU完全不工作）。只比较`render(_:displays:)`真正读取的
+    /// 三样东西——`WorldSnapshot.balloons`/`connections`都是`Equatable`（顶点/颜色/层级/λ等全字段
+    /// 参与比较），`windows`（`WindowObstacle`）同样`Equatable`；`tick`/`simTime`故意不参与比较——
+    /// §3「静止时降频」为了绕开子步数暴涨会让世界内部时钟继续走，这两个字段因此逐帧变化，
+    /// 但视觉上什么都没变过。`nil`表示"还没提交过第一帧"，这时必须走一次完整路径。
+    private var lastRenderedBalloons: [BalloonSnapshot]?
+    private var lastRenderedConnections: [ConnectionSnapshot] = []
+    private var lastRenderedWindows: [WindowObstacle] = []
+    /// 诊断/测试用的计数器（`SameFrameSkipTests`）：因为内容与上一帧逐位相同而跳过的帧数、
+    /// 与实际提交的帧数。
+    private(set) var skippedIdenticalFrameCount = 0
+    private(set) var committedFrameCount = 0
+    /// 连续跳过的次数（用来触发下面的强制提交上限）；只要提交了一帧（不管是正常提交还是被
+    /// 上限强制提交）就清零。
+    private var consecutiveIdenticalFrameSkips = 0
+    /// 「相同帧跳过」的兜底（回归修复，决策184排期批二）：`render(_:displays:)`只比较它的三个
+    /// 直接输入（`balloons`/`connections`/`windows`），但影响画面的输入不止这些——选中集合的
+    /// 描边、框选矩形、光照/材质/图案配置、显示比例、表面重建都不在这三者里。这些入口各自在
+    /// 改动时调用`invalidateFrameCache()`（见下面`didSet`与`AppDelegate`里的调用点），但为了防止
+    /// 漏接某个入口导致画面永久卡住，这里再加一层朴素的兜底：连续跳过超过这个次数就无论如何
+    /// 强制提交一帧。60次约等于`frameTick`满速（60 Hz）下的1秒——idle档渲染频率更低时自愈
+    /// 所需的实际时间会更长，但仍然是有限的，不会永远不刷新。
+    static let maxConsecutiveIdenticalFrameSkips = 60
     /// 诊断：当前表面数与「每个表面的Metal层都绑了设备」。切换显示器选择后气球整个消失时用它定位
     /// （需求方2026-09-16：关掉「仅在主显示器上运行」后气球全没了，重开应用才恢复）。
     var debugSurfaceReport: (count: Int, allHaveDevice: Bool) {
@@ -81,15 +105,18 @@ final class LayerManager {
     private(set) var renderer = BalloonRenderer()
     /// 窗口作为光源与窗口边缘光照的开关（需求4.2.3.3，由设置注入）。
     /// 全局光源（未开启窗口取色时的默认照明，需求方2026-09-16）：屏幕左上角。
-    var globalLightEnabled = true
-    var globalLightIntensity = 0.9
-    var windowsAsLightSources = false
-    var windowLighting = false
+    /// 这几个都带`didSet`调`invalidateFrameCache()`（回归修复，决策184排期批二）：它们改变画面，
+    /// 但不在`render(_:displays:)`"相同帧跳过"比较的三个输入（`balloons`/`connections`/`windows`）
+    /// 里，不invalidate的话在世界静止期间改光照/EDR开关，画面会卡在改之前的样子直到气球再动。
+    var globalLightEnabled = true { didSet { invalidateFrameCache() } }
+    var globalLightIntensity = 0.9 { didSet { invalidateFrameCache() } }
+    var windowsAsLightSources = false { didSet { invalidateFrameCache() } }
+    var windowLighting = false { didSet { invalidateFrameCache() } }
     /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
     /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
     /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。**显示侧未经实机验证**：
     /// 非HDR屏与桌面合成窗口下的实际表现要等需求方解锁设备后复测，今晚没有屏幕可看。
-    var edrHighlightsEnabled = false
+    var edrHighlightsEnabled = false { didSet { invalidateFrameCache() } }
     private let windowSampler = WindowLightSampler()
     private var consecutiveEmptyDraws = 0
     private var missingSurfaceFrames = 0
@@ -112,7 +139,13 @@ final class LayerManager {
     }
 
     /// 资产注册：世界与渲染器各建一份（渲染器额外建轮廓细分网格与索引缓冲）。
-    func register(asset: BalloonMeshAsset) { renderer?.register(asset: asset) }
+    /// 注册新资产可能让此前因为「形状未注册」而画不出来的气球从此刻起可以画了（`render(_:displays:)`
+    /// 按`renderer.registeredShapes`过滤）——即使`snapshot.balloons`本身没变，可画性变了，
+    /// 要作废缓存（回归修复，决策184排期批二）。
+    func register(asset: BalloonMeshAsset) {
+        renderer?.register(asset: asset)
+        invalidateFrameCache()
+    }
 
     /// 覆盖层用的`CAMetalLayer`。
     ///
@@ -157,9 +190,13 @@ final class LayerManager {
     }
 
     /// 「中止」与「重启渲染」（需求4.1.4.1）：销毁全部覆盖表面与Metal资源。
+    /// 断屏时也走这条（§4「显示器断开时释放该屏的表面」，`AppDelegate.screensChanged()`）。
     func teardown() {
         surfaces.forEach { $0.window.orderOut(nil) }
         surfaces.removeAll()
+        // 新表面重建后第一帧必须整个走完（哪怕内容与断屏前逐位相同），否则新层还没画过
+        // 任何东西就被「相同帧跳过」拦住，屏幕上会一直是空的。
+        invalidateFrameCache()
     }
 
     func rebuild(displays: DisplayManager) {
@@ -171,6 +208,29 @@ final class LayerManager {
                 surfaces.append(makeSurface(screen: screen, displayID: id, layer: layer))
             }
         }
+        // 理由同`teardown()`：新表面是空的，不能被「相同帧跳过」拦住第一帧。
+        invalidateFrameCache()
+    }
+
+    /// 让下一帧强制走完整提交路径，不管内容跟上一帧比起来是否逐位相同（回归修复，决策184排期批二）。
+    ///
+    /// 「相同帧跳过」只比较`render(_:displays:)`的三个直接输入——`WorldSnapshot.balloons`/
+    /// `connections`与`windows`——但影响最终画面的输入不止这些：选中集合的多选描边（如果某条
+    /// 路径不经`WorldCommand.selectionChanged`就改了选中状态）、框选矩形、光照/材质/图案配置、
+    /// 显示比例（`pointsPerMeter`）、`surfaces`本身的重建，都不在这三者的比较范围内。这些入口各自
+    /// 在改动时调用这个方法（`globalLightEnabled`等属性的`didSet`、`showMarquee`、`register(asset:)`、
+    /// `teardown`/`rebuild`，以及`AppDelegate.settingsChanged`末尾的无条件调用），逼下一次`render`
+    /// 跳过"看起来没变"这一步、老老实实画一次。是幂等的：连续调用多次也只是让下一帧多余地整帧提交，
+    /// 不会有副作用；调用本身不触发渲染，只在下一次`render(_:displays:)`被调用时才真正生效。
+    func invalidateFrameCache() {
+        lastRenderedBalloons = nil
+        consecutiveIdenticalFrameSkips = 0
+    }
+
+    /// 覆盖层是否在当前Space可见（§4「切到别的Space降到idle」判据用，`NSWindow.isOnActiveSpace`）。
+    /// 没有表面时（断屏/中止）按"不可见"处理——不需要因为看不见的东西而保持`full`。
+    var isOnActiveSpace: Bool {
+        surfaces.contains { $0.window.isOnActiveSpace }
     }
 
     private func makeSurface(screen: NSScreen, displayID: Int, layer: BalloonLayer) -> Surface {
@@ -217,6 +277,11 @@ final class LayerManager {
 
     /// 框选矩形（世界坐标，nil表示收起）。
     func showMarquee(_ rect: BoardRect?, displays: DisplayManager) {
+        // 框选矩形画在独立的`CAShapeLayer`上（不经`render(_:displays:)`的Metal提交路径），本身
+        // 不受"相同帧跳过"影响；这里仍然作废一次缓存（回归修复，决策184排期批二）是为了保险——
+        // 万一将来框选反馈并入Metal管线，或者框选期间恰好有别的判据把画面判成"没变"，这一步都不会
+        // 漏掉一次强制提交，代价可忽略（顶多多提交一帧）。
+        invalidateFrameCache()
         for s in surfaces {
             guard let rect else {
                 if !s.marquee.isHidden { s.marquee.isHidden = true }
@@ -250,6 +315,23 @@ final class LayerManager {
 
     func render(_ snapshot: WorldSnapshot, displays: DisplayManager) {
         guard let renderer else { return }
+        // 「不提交相同帧」（§4，决策184排期批二）：整帧内容与上一次实际提交的逐位相同就直接返回，
+        // 连自愈检查、`surfaceIndex`分派都不做——静止时最常见的一帧，成本要压到最低。
+        // 加了一层上限（回归修复）：连续跳过次数到了`maxConsecutiveIdenticalFrameSkips`就不再跳过，
+        // 无论内容是否真的相同都强制走一次完整提交——防止某个会改变画面但忘了调
+        // `invalidateFrameCache()`的入口，把画面永久卡在旧帧上。
+        if let last = lastRenderedBalloons, snapshot.balloons == last,
+           snapshot.connections == lastRenderedConnections, windows == lastRenderedWindows,
+           consecutiveIdenticalFrameSkips < LayerManager.maxConsecutiveIdenticalFrameSkips {
+            skippedIdenticalFrameCount += 1
+            consecutiveIdenticalFrameSkips += 1
+            return
+        }
+        consecutiveIdenticalFrameSkips = 0
+        committedFrameCount += 1
+        lastRenderedBalloons = snapshot.balloons
+        lastRenderedConnections = snapshot.connections
+        lastRenderedWindows = windows
         // 自愈（需求方2026-09-16：关掉「仅在主显示器上运行」后气球全消失、只能重开应用）：
         // 有气球要画却一个表面都没有，说明上一次`rebuild`没建出东西。与其让用户重开应用，
         // 不如当场重建一次；连续失败才报警，避免每帧刷屏。

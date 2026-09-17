@@ -74,13 +74,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 等这个信号量之后再确认旧线程已经跑完当前一轮，才能安全地起新线程（避免短暂的两条线程同时读写`world`）。
     private var physicsThreadDone: DispatchSemaphore?
 
+    // MARK: 节能仲裁批二新增状态（决策184排期批二，`docs/power-saving-design.md`§3/§4）
+
+    /// §3静止判据的状态机；只在物理线程里读写（`observe()`/`reset()`）——保持单一写者，
+    /// 跨线程的"该唤醒了"请求走`pendingQuietWake`（下面，`lock`保护），不直接暴露给别的线程改，
+    /// 避免两个线程同时改同一个结构体。
+    private var quietDetector = QuietMotionDetector()
+    /// 由`enqueue(_:)`（可能来自主线程或`IPCServer`的队列）置位，物理线程每轮循环检查一次、
+    /// 消费后清零、再对`quietDetector`调用一次`wake()`（`lock`保护，与`pendingCommands`同一把锁）。
+    private var pendingQuietWake = false
+    /// 「有交互进行中」信号之一（§3「没有进行中的交互」：抓取/球皮外力/拖拽/按住持续充放气）。
+    /// `enqueue(_:)`按看到的命令Begin/End维护；框选看`router.activeMarquee`、「连接」拾取模式看
+    /// `connectSource`，物理线程直接读这三处——都是简单值类型，与`settingsStore.settings.physicsHz`
+    /// 同样的既有跨线程只读约定，最坏情况晚一个tick才看到变化，不影响正确性。
+    private var gestureCommandActive = false
+    /// governor最新求出的档位；物理线程按它决定喂给`world.step`的`realElapsed`该怎么算
+    /// （§3「必须处理的一个细节」）。`reevaluatePower()`在主线程写，物理线程每轮循环随
+    /// `latestObstacles`一起读，同一把`lock`。
+    private var currentPowerLevel: PowerLevel = .full
+    /// 「安静」是否成立，由物理线程按`quietDetector`的结论写、`reevaluatePower()`读，同一把`lock`——
+    /// `powerState`本身保持"只在主线程写"的既有约定不被打破。
+    private var allQuietFlag = false
+    /// idle专属动作（捕获降频、DisplayLink分频）的去抖：记录上一次真正应用到位的档位。
+    /// `PowerRuntimeController.isFrozen`只管"冻结与否"这个二元状态，`idle`这一档本批新增的动作
+    /// 需要单独一层去抖，否则每次`reevaluatePower()`都会重复停起追踪线程。
+    private var appliedLevel: PowerLevel = .full
+    /// 热压力监测（§4，默认关；`PowerPolicy`三个参数本批写死默认值，见类型定义处的注释）。
+    /// 只在主线程（通知回调与轮询定时器）读写，不需要跨线程保护。
+    private var thermalMonitor = ThermalPressureMonitor()
+    /// `CADisplayLink.preferredFrameRateRange`：`full`/`reduced`维持现状的60档，`idle`降到接近
+    /// 静止画面该有的速率（§4「暂停CADisplayLink」，macOS 14起的API）；`frozen`已经在批一里整条
+    /// `isPaused`，不需要再管速率。
+    private static let fullFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
+    private static let idleFrameRateRange = CAFrameRateRange(minimum: 1, maximum: 10, preferred: Float(PowerGovernor.idleDisplayHz))
+    /// §4「热压力」定时兜底复查的间隔：状态没变化时也要靠时间推进本身触发复查
+    /// （"持续够久了没有"是累计出来的结论，不能只靠`thermalStateDidChangeNotification`这类边沿事件）。
+    private static let thermalPollIntervalSeconds: TimeInterval = 5
+
     /// 只跑诊断、不进主循环的启动参数。这些模式下必须把激活策略设成`.prohibited`：
     /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
         "--rope-preview", "--material-preview", "--pattern-stability", "--overlay-preview",
-        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench"
+        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench", "--icon-render"
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -105,6 +142,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let seconds = args.count > idx + 1 ? (Double(args[idx + 1]) ?? 5) : 5
             let out = args.count > idx + 2 ? args[idx + 2] : "data/perf"
             PowerBench.run(seconds: seconds, outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--icon-render") {
+            let out = args.count > idx + 1 ? args[idx + 1] : "Resources/AppIcon/layers"
+            let shape = args.count > idx + 2 ? args[idx + 2] : "rabbit-cookie"
+            let colorName = args.count > idx + 3 ? args[idx + 3] : "蓝色"
+            let material = args.count > idx + 4 ? args[idx + 4] : "crystal"
+            let size = args.count > idx + 5 ? (Int(args[idx + 5]) ?? 1024) : 1024
+            RenderPreview.renderIcon(shapeName: shape, colorPresetName: colorName, material: material,
+                                     sizePixels: size, outputDirectory: out)
             NSApp.terminate(nil)
             return
         }
@@ -258,8 +306,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ws.addObserver(self, selector: #selector(sessionDidBecomeActive), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(screenDidLock), name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
         DistributedNotificationCenter.default().addObserver(self, selector: #selector(screenDidUnlock), name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
+        // 决策184排期批二：切到别的Space降到idle（§4）、热压力默认关但仍接上判据（§4，新增待办二）。
+        ws.addObserver(self, selector: #selector(activeSpaceChanged), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(checkThermalPressure),
+                                               name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+        Timer.scheduledTimer(withTimeInterval: AppDelegate.thermalPollIntervalSeconds, repeats: true) { [weak self] _ in
+            self?.checkThermalPressure()
+        }
         let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
-        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
+        link?.preferredFrameRateRange = AppDelegate.fullFrameRateRange
         link?.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -519,28 +574,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         running = true
         let done = DispatchSemaphore(value: 0)
         physicsThreadDone = done
+        // 每次重开物理线程都是"重新出生"的语境（批一：新`Thread`、`last`重取`systemUptime`，
+        // 冻结期间的时间天然丢弃）；静止计时同理清零，不带着上一段的"已经静止多久"继续算
+        // （§7第3点同一精神）。这里安全：调用点保证旧线程（如果有）已经通过
+        // `stopPhysicsThreadForPowerSaving()`的信号量确认完全退出。
+        quietDetector.reset()
         let t = Thread { [weak self] in
             guard let self else { done.signal(); return }
             self.physicsMachThread = mach_thread_self()
             var last = ProcessInfo.processInfo.systemUptime
+            // 以下两个只在这条线程自己手里，不需要锁：`previousWindows`给§3"窗口表变了没有"判据用，
+            // `lastQuietCatchUp`给§3"2秒保险"用。线程重开时自然清零，与`quietDetector.reset()`一致。
+            var previousWindows: [WindowObstacle] = []
+            var lastQuietCatchUp = ProcessInfo.processInfo.systemUptime
+            var lastReportedQuiet = false
             while self.running {
                 let now = ProcessInfo.processInfo.systemUptime
                 var elapsed = now - last
                 last = now
                 elapsed = min(elapsed, 0.1)
+
                 self.lock.lock()
+                let level = self.currentPowerLevel
                 let obstacles = self.latestObstacles
                 let commands = self.pendingCommands
                 self.pendingCommands.removeAll()
+                let forcedWake = self.pendingQuietWake
+                self.pendingQuietWake = false
                 self.lock.unlock()
-                let snapshot = self.world.step(realElapsed: elapsed, obstacles: obstacles, commands: commands)
+                if forcedWake { self.quietDetector.wake() }
+
+                let windowsChanged = obstacles.windows != previousWindows
+                previousWindows = obstacles.windows
+
+                // §3「必须处理的一个细节」+ 决策188的真实发现：子步数按`ceil(delta/substepDuration)`
+                // 现算，5 Hz时`delta`会被这条线程自己的`min(elapsed,0.1)`封顶到100 ms、算出24子步
+                // （60 Hz是4步），单次贵6倍抵消掉大半降频收益。`idle`档改喂full档固定的`1/physicsHz`
+                // 当`realElapsed`：子步数稳定在4步、与full档同价，调用频率仍按idle目标Hz降下来，
+                // 净效果才接近§8要的"降到约1/12"。世界因此以约1/12倍速流逝——静止的气球看不出来，
+                // 一动就会被下面的`quietDetector`判定"不静止"，governor下一轮就会把档位收回`full`，
+                // 那时候喂的又是真实`elapsed`。每隔`PowerGovernor.quietCatchUpInterval`秒改喂一次
+                // 真实`elapsed`（"2秒保险"），防止漏气这类缓慢过程因为世界内部时钟被搁置太久而
+                // 看起来"卡住"——这只追平"最近一轮"的真实时间，不是把idle期间累积的全部时间差补齐，
+                // 与设计原文"代价是0.5 Hz，可以忽略"的说法一致（这是保险，不是精确重新同步）。
+                let realElapsedForStep: Double
+                if level == .idle {
+                    if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
+                        lastQuietCatchUp = now
+                        realElapsedForStep = elapsed
+                    } else {
+                        realElapsedForStep = 1.0 / Double(max(self.settingsStore.settings.physicsHz, 1))
+                    }
+                } else {
+                    lastQuietCatchUp = now
+                    realElapsedForStep = elapsed
+                }
+
+                let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles, commands: commands)
+
+                // §3「没有进行中的交互」：抓取看快照（`isGrabbed`对物理有真正的持久状态），
+                // 球皮外力/拖拽/按住充放气看`gestureCommandActive`（没有对应的快照字段，只能从
+                // 命令流的Begin/End推断），框选看`activeMarquee`，「连接」拾取模式看`connectSource`。
+                let interactionActive = self.gestureCommandActive || self.router.activeMarquee != nil
+                    || self.connectSource != nil || snapshot.balloons.contains { $0.isGrabbed }
+                let quiet = self.quietDetector.observe(balloons: snapshot.balloons, now: now,
+                                                       windowsChanged: windowsChanged,
+                                                       interactionActive: interactionActive)
+
                 self.lock.lock()
                 self.latestSnapshot = snapshot
+                self.allQuietFlag = quiet
                 self.physicsStepDurations.append(snapshot.stepDuration)
                 if self.physicsStepDurations.count > 600 { self.physicsStepDurations.removeFirst(self.physicsStepDurations.count - 600) }
                 self.lock.unlock()
-                // 「物理演算频率」与「减速」后行为都作用在这里
-                let tick = Double(self.slowDownFactor) / Double(max(self.settingsStore.settings.physicsHz, 1))
+
+                // 「安静」结论翻转时才主动请主线程重新求值（边沿触发）：`full`档下气球通常一直在动，
+                // 这条几乎不会触发，不给§8要求"不变"的full路径添加每tick一次的主线程派发开销；
+                // `idle`档下这是退出idle最主要的通路，不能只靠被压低速率的`CADisplayLink`兜底
+                // （那条路径在idle下可能被降到每秒几次，达不到"立刻回full"的要求）。
+                if quiet != lastReportedQuiet {
+                    lastReportedQuiet = quiet
+                    DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
+                }
+
+                // 「物理演算频率」与「减速」后行为都作用在这里；idle档改用§1.1写死的5 Hz。
+                let targetHz = level == .idle ? PowerGovernor.idlePhysicsHz : Double(self.settingsStore.settings.physicsHz)
+                let tick = Double(self.slowDownFactor) / Double(max(targetHz, 1))
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
             }
@@ -564,12 +683,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func enqueue(_ commands: [WorldCommand]) {
+        guard !commands.isEmpty else { return }
         lock.lock()
         pendingCommands.append(contentsOf: commands)
+        // §3唤醒条件「收到任何命令」：交给物理线程自己在下一轮循环里对`quietDetector`调用
+        // `wake()`（见`startPhysicsThread()`），这里只置一个跨线程安全的标志，不直接碰
+        // `quietDetector`本身（那是个结构体，两个线程同时改会互相踩）。
+        pendingQuietWake = true
         lock.unlock()
-        // 「无气球」恢复的入口（§7）：收到任何会出生的命令就立刻重新求值。物理线程冻结时
-        // 不会有人再去消费`pendingCommands`，不主动唤醒的话这条命令会永远躺在队列里。
-        if commands.contains(where: PowerGovernor.isSpawnCommand) { reevaluatePower() }
+        // 抓取/球皮外力/拖拽/按住充放气这几类手势的Begin/End维护「有交互进行中」标志
+        // （§3判据用，物理线程侧会读它）。`gestureCommandActive`是跨线程读写的简单Bool，
+        // 与`slowDownFactor`同样的既有约定，不额外加锁。
+        for command in commands {
+            if PowerGovernor.isInteractionBeginCommand(command) { gestureCommandActive = true }
+            if PowerGovernor.isInteractionEndCommand(command) { gestureCommandActive = false }
+        }
+        // 批一只在「出生」命令时才重新求值（避免冻结时队列里的出生命令没人处理）；批二起改成
+        // 任何命令都重新求值——§3唤醒条件本来就是「收到任何命令」，开销也小
+        // （`reevaluatePower()`只在状态真的变了时才动`powerRuntime`/`applyIdleSpecificActions`）。
+        reevaluatePower()
     }
 
     // MARK: 节能仲裁的求值与接线（决策184排期批一）
@@ -604,8 +736,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         powerState.noBalloons = computeNoBalloons()
+        // §3「静止时降频」：结论由物理线程算好（`quietDetector`只在那条线程上被读写），这里只取数——
+        // `powerState`本身保持"只在主线程写"的既有约定。§4的`spaceHidden`/`thermalSustained`
+        // 由`activeSpaceChanged()`/`checkThermalPressure()`直接在主线程写，不需要在这里重算。
+        lock.lock()
+        powerState.allQuiet = allQuietFlag
+        lock.unlock()
         let decision = PowerGovernor.evaluate(powerState)
         powerRuntime.apply(level: decision.level)
+        lock.lock()
+        currentPowerLevel = decision.level
+        lock.unlock()
+        applyIdleSpecificActions(level: decision.level)
+    }
+
+    /// idle档专属的运行时动作（§4「捕获自适应降频」「暂停CADisplayLink」，决策184排期批二）。
+    /// 与`PowerRuntimeController`分开管——那个类只认"冻结与否"这个二元状态（批一），`idle`是介于
+    /// `full`/`reduced`与`frozen`之间的一档，需要的是"调低速率"而不是"停掉"，所以单独按档位
+    /// 变化去抖，避免每次`reevaluatePower()`都重复停起追踪线程。
+    private func applyIdleSpecificActions(level: PowerLevel) {
+        guard level != appliedLevel else { return }
+        defer { appliedLevel = level }
+        // frozen及以上：物理线程/`CADisplayLink`/追踪线程已经被`powerRuntime`整体停下，这里的
+        // 降频动作没有意义；离开frozen时`makePowerRuntimeController()`里"起"的那几个闭包已经把
+        // captureHz设回用户设置，不需要在这里重复处理，等下一次真正落在`full`或`idle`时
+        // 这个函数自然会被再调用一次（`level != appliedLevel`）来决定这两个值该是什么。
+        guard level < .frozen else { return }
+        if level == .idle {
+            tracker.stop()
+            tracker.captureHz = PowerGovernor.idleCaptureHz
+            tracker.start(mode: trackerMode())
+            displayLink?.preferredFrameRateRange = AppDelegate.idleFrameRateRange
+        } else {
+            tracker.stop()
+            tracker.captureHz = Double(settingsStore.settings.captureHz)
+            tracker.start(mode: trackerMode())
+            displayLink?.preferredFrameRateRange = AppDelegate.fullFrameRateRange
+        }
+    }
+
+    // MARK: §4 Space切换与热压力（决策184排期批二）
+
+    /// 切到别的Space降到`idle`（§4）：判断覆盖层是否还在当前Space可见
+    /// （`LayerManager.isOnActiveSpace`，`NSWindow.isOnActiveSpace`）。真实时间的"丢弃"不需要
+    /// 额外代码——`idle`档本来就是靠§3那套"固定小dt"实现的，物理线程本身从没停过，`last`一直
+    /// 跟着真实时钟走，没有"跳过的时间"需要补偿（§7第3点在这里是结构上自动满足）。
+    @objc private func activeSpaceChanged() {
+        powerState.spaceHidden = !layers.isOnActiveSpace
+        reevaluatePower()
+    }
+
+    /// §4「热压力」（默认关，新增待办二）：由`ProcessInfo.thermalStateDidChangeNotification`
+    /// 触发立刻复查，另外每隔`thermalPollIntervalSeconds`兜底复查——"持续够久了没有"是时间
+    /// 累计出来的结论，状态没变化时也需要靠时间推进本身触发复查，不能只靠边沿事件。
+    @objc private func checkThermalPressure() {
+        let sustained = thermalMonitor.observe(state: ProcessInfo.processInfo.thermalState,
+                                               now: ProcessInfo.processInfo.systemUptime)
+        guard sustained != powerState.thermalSustained else { return }
+        powerState.thermalSustained = sustained
+        reevaluatePower()
     }
 
     /// 组装`PowerRuntimeController`：把「停」「起」接到真正的物理线程/`CADisplayLink`/`WindowTracker`。
@@ -845,7 +1034,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func screensChanged() {
         displays.refresh()
-        layers.rebuild(displays: displays)
+        // 断屏释放表面（§4「显示器断开时释放该屏的表面」，决策184排期批二）：没有屏幕就没有地方画，
+        // 留着Metal层空耗资源。`rebuild(displays:)`在零屏幕时本来就会因为`selectedScreens`为空
+        // 而建出零表面，这里显式分支只是让"断屏"这个意图在代码里读得出来，不依赖
+        // "重建凑巧建不出东西"这个隐含结论；屏幕回来时走`rebuild(displays:)`正常重建。
+        if NSScreen.screens.isEmpty {
+            layers.teardown()
+        } else {
+            layers.rebuild(displays: displays)
+        }
         lock.lock()
         latestObstacles.displays = displays.regions
         lock.unlock()
@@ -1166,6 +1363,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if previous?.windowBoundsInset != s.windowBoundsInset {
             tracker.boundsInsetPoints = CGFloat(s.windowBoundsInset)
         }
+        // 「不提交相同帧」的回归修复（决策184排期批二）：设置里影响画面的字段很多——光照增益、
+        // 镜面高光、材质与图案相关的渲染器uniforms——都不在`LayerManager.render(_:displays:)`
+        // 比较的三个输入里，且大多落在`BalloonRenderer`（不在本批文件归属内，没法逐个加`didSet`）。
+        // 与其在这里枚举"这次到底改了哪个会影响画面的字段"，不如老实认了：任何一次设置变更之后
+        // 都强制重绘一帧——世界静止时这本来就是稀有事件（用户在动设置界面），多画一帧的代价
+        // 可以忽略，换来的是不会有"改了设置但气球画面没跟上"这类回归。
+        layers.invalidateFrameCache()
     }
 
     /// 当前世界快照（IPC与设置界面用）。

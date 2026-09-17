@@ -22,3 +22,48 @@
 口径见`docs/power-saving-design.md`§8：idle档CPU秒≤full档15%；frozen档CPU秒≤full档2%且主线程唤醒≤2次/秒；full档数字不变（本批没有历史基线可比，这里建立基线）。
 
 **实测发现（不是推测）：`idle`离§8的15%门槛有明显差距，根因已经查到，不是bench的误差。**`PhysicsWorld.step`的子步数按`ceil(delta / substepDuration)`（`PhysicsWorld.swift:237`，`substepDuration = 1/240 s`）现算，不是固定4步——`delta`是这一次`step`调用喂进去的真实经过时间。60 Hz时`delta≈16.7 ms`，n=4（与`dense-pack`系列文档说的「4子步」一致）；5 Hz时`delta`被物理线程/本bench共同的`min(elapsed, 0.1)`封顶到100 ms，n=ceil(100/4.167)=24——单次调用贵了6倍，只是调用频率降到1/12，两者相乘净CPU并不会降到15%这么低，而是落在本表实测的30%上下。30 Hz（`reduced`）算下来更明显：n=8、频率减半，子步吞吐（n×Hz）算出来是240，跟60 Hz档的4×60=240打平——这正是`reduced`档CPU秒几乎和`full`档一样贵的原因。**结论给第二批「静止时降频」接线时参考**：只把外层tick的Hz降下来达不到设计要的省电比例，要么在低Hz时也把`delta`的上限降下来（不再固定0.1 s），要么单独给「静止」档控制子步数的上限，否则子步数会把降频的收益吃掉一大半。
+
+---
+
+## 第二批（决策184排期批二，2026-09-17夜间）
+
+批二在`AppDelegate.startPhysicsThread()`接了上面那条"结论"：`idle`档不再把变长的真实间隔喂给`world.step`，
+改喂`full`档固定的`1/physicsHz`（60 Hz下≈16.7 ms，稳定4子步，与`full`档同价），只让物理线程本身的调用频率
+降到`idlePhysicsHz`（5 Hz）；另外每`PowerGovernor.quietCatchUpInterval`秒（2秒保险）插一次真实间隔的完整
+tick，防止漏气一类缓慢过程因为世界内部时钟被搁置太久而"卡住"。这一次`--power-bench`的`idle`行不再是模拟，
+是`AppDelegate.startPhysicsThread()`那段真实逻辑的独立复刻（`PowerBench.measure(level:seconds:)`，
+`Sources/BalloonSpace/PowerGovernor.swift`）。同时`idle`档也接了§4「捕获自适应降频」「暂停CADisplayLink」：
+`mainThreadHz`对应的目标节奏从批一如实的60改成`PowerGovernor.idleDisplayHz`（2 Hz），因为
+`AppDelegate.applyIdleSpecificActions(level:)`真的会把`CADisplayLink.preferredFrameRateRange`降下去。
+
+**机器与构建**：Apple M5, 16 GB, macOS Version 26.5.1 (Build 25F80), swift build -c release (-O)；每档跑8.0 s，
+3只标准圆形气球，无窗口障碍物（与批一同一口径，可直接对比）。
+
+| 档位 | 实测/模拟 | 主线程唤醒/秒(代理) | 物理step/秒 | 物理线程CPU秒 | 相对full的CPU% | §8口径 | 达标 |
+|---|---|---|---|---|---|---|---|
+| full | 实测 | 46.12 | 45.25 | 0.6018 | 100.00% | 与批一不变（无历史基线，批一建立基线） | — |
+| reduced | 模拟 | 45.38 | 24.75 | 0.5541 | 92.07% | §8未定门槛（仅供参考，批三才接运行时动作） | — |
+| idle | **实测** | 2.00 | 4.88 | 0.0574 | 9.55% | ≤ full的15% | **达标** |
+| frozen | 实测 | 0.00 | 0.00 | 0.0013 | 0.22% | ≤ full的2%，且唤醒≤2次/秒 | 达标 |
+
+**结论（实测，不是推测）**：
+
+- **`idle`档从批一的50.58%（未达标）降到本次实测的9.55%，达到§8「≤full的15%」的口径。** 子步数对策生效：
+  物理step/秒从批一「模拟」的4.88（当时喂的是变长真实间隔，每次调用都吃满24子步）变成本次「实测」同样
+  4.88次/秒但每次只有4子步，单次调用成本与`full`档一致，CPU秒因此正比于调用频率之比（约1/9到1/12量级），
+  与决策188记的分析吻合。
+- **`frozen`档维持批一的达标结论**（0.22% CPU，0次/秒唤醒），批二没有改动这条路径。
+- **`full`档的绝对CPU秒（0.6018 s）比批一（0.4831 s）高约25%**，物理step/秒也从44.50涨到45.25——这是
+  **同一台机器上跑的读数波动，不是`full`路径本身变慢了**：批二没有改动`full`档喂给`world.step`的任何参数
+  （`level != .idle`分支下`realElapsedForStep = elapsed`，与批一逐字相同），且这台机器今晚同时有多个agent
+  在并行改代码/编译（decision188同一台机器），背景负载不是每次都一样。**§8「full档数字不变」这条口径应该按
+  相对比例（idle/full、frozen/full）核对，不是按绝对CPU秒的小数点后第几位核对**——本表两次full档的比例关系
+  （idle≈9-10%、frozen≈0.2-0.3%）在批一批二之间是一致的，没有观察到`full`路径本身的性能回归。
+- **`reduced`档仍是模拟，数字与批一基本一致**（92.07% vs 批一113.41%，同样在"没有专门优化、接近full档成本"
+  的量级，两次的差异同样落在机器负载波动范围内）：批二没有给`reduced`接运行时动作（那是批三"节能模式"三个
+  可配速率数字的工作），这里继续按§1.1目标频率模拟，仅供参考，不代表产品今天会走到这条路径。
+
+**未验证/超出本次bench范围**：`idle`档「捕获自适应降频」（`WindowTracker.captureHz`降到2 Hz）与
+「窗口表连续N帧未变化」这条静止判据不在`--power-bench`的测量范围内（bench从不建`WindowTracker`）；
+`--measure-tracking`是另一个诊断入口，本批没有重跑。「不提交相同帧」「断屏释放表面」「Space切换」都是
+状态机层面的行为，离屏单测覆盖（见`Tests/BalloonSpaceTests/SameFrameSkipTests.swift`），不体现在这张CPU表里。

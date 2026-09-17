@@ -44,11 +44,65 @@ final class PowerGovernorTests: XCTestCase {
     }
 
     func testSpaceHiddenRequiresIdleOnly() {
-        // §4：切到别的Space只降到`idle`，不是`frozen`——这一条批一只接了输入，没有真探测器，
-        // 但仲裁逻辑本身要先测对。
+        // §4：切到别的Space只降到`idle`，不是`frozen`——批二已经接上真探测器
+        // （`AppDelegate.activeSpaceChanged()`/`LayerManager.isOnActiveSpace`），仲裁逻辑本身
+        // 不变，这里继续按批一的写法测「给定输入求出什么档位」。
         let decision = PowerGovernor.evaluate(PowerGovernor.State(spaceHidden: true))
         XCTAssertEqual(decision.level, .idle)
         XCTAssertEqual(decision.reasons, [.spaceHidden])
+    }
+
+    // MARK: - 批二新增理由：allQuiet（§3）、thermal（§4）
+
+    func testAllQuietRequiresIdleOnly() {
+        let decision = PowerGovernor.evaluate(PowerGovernor.State(allQuiet: true))
+        XCTAssertEqual(decision.level, .idle)
+        XCTAssertEqual(decision.reasons, [.allQuiet])
+    }
+
+    func testThermalSustainedRequiresReducedOnly() {
+        let decision = PowerGovernor.evaluate(PowerGovernor.State(thermalSustained: true))
+        XCTAssertEqual(decision.level, .reduced)
+        XCTAssertEqual(decision.reasons, [.thermal])
+    }
+
+    /// allQuiet与noBalloons同时成立：noBalloons更强（frozen > idle），但allQuiet仍应出现在allActive里。
+    func testAllQuietLosesToNoBalloonsButStillRecorded() {
+        let state = PowerGovernor.State(noBalloons: true, allQuiet: true)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .frozen)
+        XCTAssertEqual(decision.reasons, [.noBalloons])
+        XCTAssertEqual(Set(decision.allActive.map { $0.reason }), [.noBalloons, .allQuiet])
+    }
+
+    /// thermal（reduced）与allQuiet（idle）同时成立：idle更强，reasons只列allQuiet。
+    func testAllQuietBeatsThermalWhenBothActive() {
+        let state = PowerGovernor.State(allQuiet: true, thermalSustained: true)
+        let decision = PowerGovernor.evaluate(state)
+        XCTAssertEqual(decision.level, .idle)
+        XCTAssertEqual(decision.reasons, [.allQuiet])
+        XCTAssertEqual(Set(decision.allActive.map { $0.reason }), [.allQuiet, .thermal])
+    }
+
+    // MARK: - 批二：交互命令的Begin/End判据（`QuietMotionDetector`的`interactionActive`输入用）
+
+    func testInteractionBeginCommandDetection() {
+        XCTAssertTrue(PowerGovernor.isInteractionBeginCommand(.grabBegin(id: 1, worldPoint: .zero)))
+        XCTAssertTrue(PowerGovernor.isInteractionBeginCommand(
+            .surfaceForceBegin(id: 1, worldPoint: .zero, mode: .press, boosted: false)))
+        XCTAssertTrue(PowerGovernor.isInteractionBeginCommand(.dragBegin(id: 1, worldPoint: .zero)))
+        XCTAssertTrue(PowerGovernor.isInteractionBeginCommand(.inflateHoldBegin(id: 1, deflate: false, cursor: nil)))
+        XCTAssertFalse(PowerGovernor.isInteractionBeginCommand(.pause))
+        XCTAssertFalse(PowerGovernor.isInteractionBeginCommand(.grabEnd))
+    }
+
+    func testInteractionEndCommandDetection() {
+        XCTAssertTrue(PowerGovernor.isInteractionEndCommand(.grabEnd))
+        XCTAssertTrue(PowerGovernor.isInteractionEndCommand(.surfaceForceEnd))
+        XCTAssertTrue(PowerGovernor.isInteractionEndCommand(.dragEnd))
+        XCTAssertTrue(PowerGovernor.isInteractionEndCommand(.inflateHoldEnd))
+        XCTAssertFalse(PowerGovernor.isInteractionEndCommand(.resume))
+        XCTAssertFalse(PowerGovernor.isInteractionEndCommand(.grabBegin(id: 1, worldPoint: .zero)))
     }
 
     // MARK: - 多条理由同时成立：取max，弱理由被盖过但仍能在allActive里查到

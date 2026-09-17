@@ -17,6 +17,18 @@ import BalloonCore
 // （批一的文件归属不含它，另一位代理在改），所以批一把「锁屏/显示器休眠/会话切换」先收敛成
 // `frozen`（停线程、画面停在最后一帧、不隐藏），批三接`LayerManager`时把这三条改回`frozenHidden`
 // 是唯一要动的地方。
+//
+// 批二（`docs/power-saving-design.md`§3/§4，排期第二批）新增四样东西，都在本文件：
+// 4. `QuietMotionDetector`：§3「静止时降频」的判据，纯值状态机（喂快照序列吐"是否已静止满
+//    持续时间阈值"），不碰系统API，可离屏单测（`Tests/BalloonSpaceTests/QuietMotionDetectorTests.swift`）。
+//    真正的接线（物理线程侧读快照喂给它、`idle`档改用固定dt绕开子步数暴涨）在`AppDelegate.swift`。
+// 5. `ThermalPressureMonitor`+`PowerPolicy`：§4「热压力」（默认关）的判据与三个可配参数，
+//    同样是"外部记账、内部纯函数"——`PowerGovernor.evaluate`本身仍然不含任何计时器状态。
+// 6. `PowerGovernor.isInteractionBeginCommand`/`isInteractionEndCommand`：给`QuietMotionDetector`
+//    判"是否有交互进行中"用（抓取/球皮外力/拖拽/按住充放气），因为这几类手势没有对应的
+//    `WorldSnapshot`字段（`isGrabbed`除外），只能从命令流的Begin/End配对推断。
+// 7. `PowerGovernor.idlePhysicsHz`/`idleCaptureHz`/`quietCatchUpInterval`：§1.1/§3写死的目标频率
+//    与保险间隔，不是用户可配项（跟热压力的三个参数不同），所以直接做成常量。
 
 /// 节能档位（§1.1）。数值越大要求越激进，仲裁时取参与理由里最大的那个。
 enum PowerLevel: Int, Comparable, CaseIterable, CustomStringConvertible {
@@ -65,20 +77,28 @@ enum PowerGovernor {
         /// 世界里一只气球都没有，且没有排队等出生的命令（§1.2 `noBalloons`；口径见
         /// `AppDelegate.computeNoBalloons()`的注释）。
         var noBalloons = false
+        /// 世界「静止」判据已经持续满§3的持续时间阈值（决策184排期批二）。由`QuietMotionDetector`
+        /// 在物理线程侧算好，这里只接收结论——`PowerGovernor.evaluate`本身仍然不含任何计时器状态。
+        var allQuiet = false
+        /// 热压力已经在配置的起始档以上持续满配置的秒数（§4「热压力」，默认关，新增待办二）。
+        /// 由`ThermalPressureMonitor`按`PowerPolicy`算好；策略关闭时这个字段恒为`false`。
+        var thermalSustained = false
 
         init(screenLocked: Bool = false, displayAsleep: Bool = false, systemAsleep: Bool = false,
-             spaceHidden: Bool = false, noBalloons: Bool = false) {
+             spaceHidden: Bool = false, noBalloons: Bool = false, allQuiet: Bool = false,
+             thermalSustained: Bool = false) {
             self.screenLocked = screenLocked
             self.displayAsleep = displayAsleep
             self.systemAsleep = systemAsleep
             self.spaceHidden = spaceHidden
             self.noBalloons = noBalloons
+            self.allQuiet = allQuiet
+            self.thermalSustained = thermalSustained
         }
 
-        // 以下是§1.2/§4其余理由的占位，留给第二、三批（全屏覆盖、静止、热压力、节能模式三个
-        // 触发条件）。不在这里加字段是因为还没有真探测器——加了也验证不出行为差异，
-        // 只会造成「有字段没人置位」的假象；接的时候在这个类型上加字段、在`Reason`里加一条
-        // 判据就是全部要做的事。
+        // 以下是§1.2/§4其余理由的占位，留给第三批（全屏覆盖、节能模式三个触发条件）。
+        // 不在这里加字段是因为还没有真探测器——加了也验证不出行为差异，只会造成
+        // 「有字段没人置位」的假象；接的时候在这个类型上加字段、在`Reason`里加一条判据就是全部要做的事。
     }
 
     /// §1.2理由表的一条。顺序只影响`Decision.explanation`里的书写顺序，仲裁本身（取max）与顺序无关。
@@ -88,6 +108,8 @@ enum PowerGovernor {
         case displayAsleep
         case systemAsleep
         case spaceHidden
+        case allQuiet
+        case thermal
 
         /// 这条理由此刻要求的档位；`nil`表示此刻不成立，不参与仲裁的max。
         func level(for state: State) -> PowerLevel? {
@@ -107,6 +129,13 @@ enum PowerGovernor {
                 return active ? .frozen : nil
             case .spaceHidden:
                 return state.spaceHidden ? .idle : nil
+            case .allQuiet:
+                // §3「静止时降频」：批二新增，见`QuietMotionDetector`。
+                return state.allQuiet ? .idle : nil
+            case .thermal:
+                // §4「热压力」：默认关（`PowerPolicy.thermalMitigationEnabled`），
+                // 关闭时`state.thermalSustained`恒为false，这条理由天然不参与仲裁。
+                return state.thermalSustained ? .reduced : nil
             }
         }
     }
@@ -149,6 +178,194 @@ enum PowerGovernor {
         switch command {
         case .addBalloon, .restoreBalloon: return true
         default: return false
+        }
+    }
+
+    /// §3「没有进行中的交互」判据用（决策184排期批二）：这些命令标记着一段持续手势的**开始**
+    /// （抓取、球皮外力、拖拽、按住持续充放气）。之所以要从命令流推断而不是看`WorldSnapshot`，
+    /// 是因为这几类手势里只有「抓取」在快照上留了痕迹（`BalloonSnapshot.isGrabbed`），
+    /// 球皮外力/拖拽/按住充放气都是`PhysicsWorld`内部状态，没有对外的快照字段——
+    /// `AppDelegate.enqueue(_:)`按这一对判据维护一个「手势进行中」标志，与`isGrabbed`一起
+    /// 喂给`QuietMotionDetector`的`interactionActive`。
+    static func isInteractionBeginCommand(_ command: WorldCommand) -> Bool {
+        switch command {
+        case .grabBegin, .surfaceForceBegin, .dragBegin, .inflateHoldBegin: return true
+        default: return false
+        }
+    }
+
+    /// 上面那一类手势的**结束**。两者不对称也没关系——`gestureCommandActive`只在看到过
+    /// begin之后才可能是true，看到end就清；从没见过begin的end（理论上不该发生）清成false也无害。
+    static func isInteractionEndCommand(_ command: WorldCommand) -> Bool {
+        switch command {
+        case .grabEnd, .surfaceForceEnd, .dragEnd, .inflateHoldEnd: return true
+        default: return false
+        }
+    }
+
+    /// idle档目标频率（§1.1写死，不是用户可配项，与热压力的三个参数不同）：物理5 Hz、捕获2 Hz。
+    static let idlePhysicsHz: Double = 5
+    static let idleCaptureHz: Double = 2
+    /// idle档`CADisplayLink.preferredFrameRateRange`的首选帧率（§4「暂停CADisplayLink」）。
+    static let idleDisplayHz: Double = 2
+    /// §3「一条保险」：即使判定静止，也每隔这么久强制用真实经过时间跑一次完整tick
+    /// （而不是`idle`档平时喂的固定小dt），防止判据本身漏判的缓慢过程（例如极慢的漏气）
+    /// 因为「世界时间以约1/12倍速流逝」被无限期搁置。
+    static let quietCatchUpInterval: Double = 2
+}
+
+// MARK: - §4 热压力（默认关，新增待办二）
+
+/// 热压力降级的三个参数（§4「热压力升高降到reduced」，需求方定案「新增待办二」）。
+/// 本批不加设置界面（排期批三），默认值先按需求方定案的那组写死；批三接设置项时把这个值换成
+/// 从`AppSettings`换算来的，不需要再碰`PowerGovernor`或`ThermalPressureMonitor`本体。
+struct PowerPolicy: Equatable {
+    /// 「设备发热时降低速率」，默认**关**。
+    var thermalMitigationEnabled: Bool = false
+    /// 「从哪一档开始」：`.serious`或`.critical`，默认`.serious`。
+    var thermalStartLevel: ProcessInfo.ThermalState = .serious
+    /// 「持续多久才生效」，秒，默认30（避免一次短暂的编译把它触发）。
+    var thermalPersistenceSeconds: Double = 30
+
+    init(thermalMitigationEnabled: Bool = false, thermalStartLevel: ProcessInfo.ThermalState = .serious,
+         thermalPersistenceSeconds: Double = 30) {
+        self.thermalMitigationEnabled = thermalMitigationEnabled
+        self.thermalStartLevel = thermalStartLevel
+        self.thermalPersistenceSeconds = thermalPersistenceSeconds
+    }
+}
+
+/// 热压力的「持续够久了没有」计时（§4，新增待办二）：`ProcessInfo.thermalState`只有四档、
+/// 没有温度数值，能配的只是"从哪一档开始"与"持续多久"。这个类型只做记账，
+/// 不碰`ProcessInfo`本身——真实的轮询在`AppDelegate`（`ProcessInfo.processInfo.thermalState`），
+/// 这里传入的`state`可以是真实值也可以是测试构造的假值，因此可以离屏单测
+/// （`Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift`）。
+struct ThermalPressureMonitor: Equatable {
+    var policy: PowerPolicy
+    private var elevatedSince: Double?
+
+    init(policy: PowerPolicy = PowerPolicy()) { self.policy = policy }
+
+    /// `now`是单调递增的时钟秒数（产品代码传`ProcessInfo.processInfo.systemUptime`，测试可以随意构造）。
+    /// 返回「现在是否应当要求`reduced`」。
+    mutating func observe(state: ProcessInfo.ThermalState, now: Double) -> Bool {
+        guard policy.thermalMitigationEnabled else { elevatedSince = nil; return false }
+        guard ThermalPressureMonitor.rank(state) >= ThermalPressureMonitor.rank(policy.thermalStartLevel) else {
+            elevatedSince = nil
+            return false
+        }
+        let since = elevatedSince ?? now
+        elevatedSince = since
+        return now - since >= policy.thermalPersistenceSeconds
+    }
+
+    private static func rank(_ state: ProcessInfo.ThermalState) -> Int {
+        switch state {
+        case .nominal: return 0
+        case .fair: return 1
+        case .serious: return 2
+        case .critical: return 3
+        @unknown default: return 0
+        }
+    }
+}
+
+// MARK: - §3 静止时降频
+
+/// 「静止时降频」的判据（§3，决策184排期批二）：纯值状态机，喂连续的`BalloonSnapshot`数组
+/// （即`WorldSnapshot.balloons`）与两个外部布尔（窗口表是否变化、有没有交互进行中），
+/// 吐出「这一刻是否已经静止满`persistenceSeconds`」。不碰任何系统API、不持有线程/锁，
+/// 因此可以用构造出来的快照序列离屏单测（`Tests/BalloonSpaceTests/QuietMotionDetectorTests.swift`），
+/// 不需要真的跑物理线程或建窗口。
+///
+/// 判据（全部成立才算「这一刻静止」）：
+/// - 每只气球顶点的最大位移换算出的速度 < `velocityThresholdMetersPerSecond`
+/// - 每只气球`totalMoles`的变化率 < `gasChangeFractionPerSecond`（相对上一次采样值）
+/// - 没有交互进行中
+/// - 窗口表没变
+///
+/// 持续满足以上条件超过`persistenceSeconds`（编排者口径2秒，方案没给具体数）才认为「已经静止」；
+/// 期间只要有一条不成立就立刻清零——「收到任何命令」这条唤醒条件不在这里判（那是瞬时事件，
+/// 由`AppDelegate.enqueue(_:)`调`wake()`直接清零，不需要等下一次`observe`才发现）。
+struct QuietMotionDetector {
+    /// 5 mm/s：编排者口径（方案§3建议2 mm/s「屏幕上约0.25 px/s」，任务把默认值定为5 mm/s，
+    /// 这里以任务口径为准并记录差异）。
+    var velocityThresholdMetersPerSecond: Double
+    /// 0.1%/s：§3原文给的数（"气量变化率<标准气量的0.1%/s"；这里用「相对上一次采样值的变化率」
+    /// 近似"标准气量"，因为在应用层拿不到"标准气量"这个参考值，只有`totalMoles`当前值可比）。
+    var gasChangeFractionPerSecond: Double
+    /// 2秒：编排者口径（方案没给具体数）。
+    var persistenceSeconds: Double
+
+    private var quietSince: Double?
+    private var previous: [BalloonID: BalloonSnapshot]?
+    private var previousTime: Double?
+
+    init(velocityThresholdMetersPerSecond: Double = 0.005,
+         gasChangeFractionPerSecond: Double = 0.001,
+         persistenceSeconds: Double = 2.0) {
+        self.velocityThresholdMetersPerSecond = velocityThresholdMetersPerSecond
+        self.gasChangeFractionPerSecond = gasChangeFractionPerSecond
+        self.persistenceSeconds = persistenceSeconds
+    }
+
+    /// 重开物理线程（离开`frozen`）时调用：批一之前的约定是「冻结期间的时间被丢弃」，
+    /// 静止计时同理清空成「还不确定」，不能带着冻结前的记忆继续计时。
+    mutating func reset() {
+        quietSince = nil
+        previous = nil
+        previousTime = nil
+    }
+
+    /// 收到任何命令/新气球时立刻调用（§3唤醒条件「收到任何命令」）：清零静止计时，
+    /// 但不清空`previous`——下一次`observe`仍然可以正常比较位移，只是"已经静止多久"重新起算。
+    mutating func wake() {
+        quietSince = nil
+    }
+
+    /// 每次拿到新快照调用一次。`now`是单调递增的时钟秒数。返回"这一刻是否已经静止满`persistenceSeconds`"。
+    @discardableResult
+    mutating func observe(balloons: [BalloonSnapshot], now: Double,
+                          windowsChanged: Bool, interactionActive: Bool) -> Bool {
+        defer {
+            previous = Dictionary(uniqueKeysWithValues: balloons.map { ($0.id, $0) })
+            previousTime = now
+        }
+        guard let prevMap = previous, let prevTime = previousTime, now > prevTime else {
+            // 第一次采样，或时钟没有前进（重复调用/测试没有推进时间）：证据不足，既不能确认静止
+            // 也不该武断地清零已经积累的计时——直接按当前计时状态回答，不新增任何判断。
+            return quietSince.map { now - $0 >= persistenceSeconds } ?? false
+        }
+        let dt = now - prevTime
+        var stillQuiet = !windowsChanged && !interactionActive
+        if stillQuiet {
+            outer: for b in balloons {
+                guard let p = prevMap[b.id], p.vertices.count == b.vertices.count else {
+                    // 新出现的气球：正常情况下`noBalloons`/出生命令已经会把governor直接打回full，
+                    // 这里只是保险，不假设"新气球=静止"。
+                    stillQuiet = false
+                    break outer
+                }
+                var maxDisplacementSquared: Float = 0
+                for i in 0..<b.vertices.count {
+                    let d = b.vertices[i] - p.vertices[i]
+                    let distSq = d.x * d.x + d.y * d.y
+                    if distSq > maxDisplacementSquared { maxDisplacementSquared = distSq }
+                }
+                let speed = Double(maxDisplacementSquared.squareRoot()) / dt
+                if speed >= velocityThresholdMetersPerSecond { stillQuiet = false; break outer }
+                let molesChange = abs(b.totalMoles - p.totalMoles)
+                let rate = p.totalMoles > 1e-9 ? (molesChange / p.totalMoles) / dt : 0
+                if rate >= gasChangeFractionPerSecond { stillQuiet = false; break outer }
+            }
+        }
+        if stillQuiet {
+            let since = quietSince ?? now
+            quietSince = since
+            return now - since >= persistenceSeconds
+        } else {
+            quietSince = nil
+            return false
         }
     }
 }
@@ -215,10 +432,16 @@ final class PowerRuntimeController {
 /// 就是「不开任何线程」本身（批一的`PowerRuntimeController`对`frozen`的动作就是不留线程），
 /// 这里直接测量那段时间里进程的CPU秒增量。
 ///
-/// **`reduced`/`idle`是按§1.1给定的目标频率直接构造的模拟**：批一的`PowerRuntimeController`
-/// 还没有给这两档接运行时动作（那是第二批「静止时降频」的工作），所以产品代码今天不会真的
-/// 进到这两档。这里跑的是「假设真的按这个频率跑，CPU长什么样」，用来验证§8给的15%/2%数字
-/// 站不站得住——**不代表这两档今天已经在产品里触发**。报告里会把这一点写清楚。
+/// **批二（决策184排期批二）更新：`idle`现在也是真实代码路径的实测。**
+/// `AppDelegate.startPhysicsThread()`已经接了§3「静止时降频」的运行时动作——`idle`档喂给
+/// `world.step`的`realElapsed`不再是变长的真实间隔，而是`full`档固定的`1/physicsHz`
+/// （每`PowerGovernor.quietCatchUpInterval`秒插一次真实间隔的"2秒保险"），这里原样复刻同一套
+/// 逻辑，所以量出来的就是产品今天真的会走到的样子，不再是"假设"。
+///
+/// **`reduced`仍然是按§1.1目标频率的模拟**：`reduced`档的物理/渲染/捕获频率是「节能模式」
+/// 三个可配数字（§5，建议默认15/20/10），要等排期批三接设置项才会有真实值，本批`PowerPolicy`
+/// 只接了热压力会把governor决策打到`reduced`这个结论，还没有对应的运行时动作
+/// （`AppDelegate.applyIdleSpecificActions(level:)`只处理`idle`，`reduced`留给批三）。
 enum PowerBench {
     struct Row {
         var level: PowerLevel
@@ -230,12 +453,14 @@ enum PowerBench {
     }
 
     /// 目标节奏（Hz）。`reduced`取现有「减速」机制第一档（`slowDownFactor = 2`）的口径，
-    /// `idle`取§1.1写死的5 Hz。
-    private static let physicsHz: [PowerLevel: Double] = [.full: 60, .reduced: 30, .idle: 5]
-    /// 主线程「唤醒」代理的节奏。批一没有让`idle`/`reduced`降低渲染节奏（§4那条DisplayLink暂停是
-    /// 第二批的事），如实按今天的值（`maxRenderFPS`默认60）不变；`frozen`是真行为（`isPaused = true`
-    /// 之后回调根本不会被调用），如实记0。
-    private static let mainThreadHz: [PowerLevel: Double] = [.full: 60, .reduced: 60, .idle: 60, .frozen: 0]
+    /// `idle`取§1.1写死的5 Hz（`PowerGovernor.idlePhysicsHz`）。
+    private static let physicsHz: [PowerLevel: Double] = [.full: 60, .reduced: 30, .idle: PowerGovernor.idlePhysicsHz]
+    /// 主线程「唤醒」代理的节奏。`idle`档批二起真的把`CADisplayLink.preferredFrameRateRange`降到
+    /// `PowerGovernor.idleDisplayHz`（`AppDelegate.applyIdleSpecificActions(level:)`），这里跟着改；
+    /// `reduced`还没有运行时动作，如实按今天的值（`maxRenderFPS`默认60）不变；`frozen`是真行为
+    /// （`isPaused = true`之后回调根本不会被调用），如实记0。
+    private static let mainThreadHz: [PowerLevel: Double] = [.full: 60, .reduced: 60,
+                                                             .idle: PowerGovernor.idleDisplayHz, .frozen: 0]
 
     static func run(seconds: Double, outputDirectory: String) {
         let fm = FileManager.default
@@ -265,13 +490,15 @@ enum PowerBench {
         var md = "# 节能档位离屏实测（--power-bench，\(dateTag)）\n\n"
         md += "- 机器与构建：\(hostDescription())\n"
         md += "- 每档跑\(String(format: "%.1f", seconds)) s，3只标准圆形气球，无窗口障碍物。\n"
-        md += "- **`full`/`frozen`是批一真实代码路径的实测**：`full`是产品默认60 Hz整步；`frozen`是「不开任何线程」本身\n"
-        md += "  （批一`PowerRuntimeController`对`frozen`的动作就是把物理线程停、`CADisplayLink`暂停、`WindowTracker`停），\n"
-        md += "  这里直接测那段时间的进程CPU秒增量。\n"
-        md += "- **`reduced`/`idle`是按§1.1目标频率的模拟，不是产品今天会走到的路径**（第二批才把「静止时降频」接进\n"
-        md += "  `PowerGovernor`的运行时动作）：这里验证的是「按这个频率跑，CPU长什么样」，用来确认§8的15%/2%数字站得住脚。\n"
+        md += "- **`full`/`idle`/`frozen`是真实代码路径的实测**：`full`是产品默认60 Hz整步；`idle`复刻\n"
+        md += "  `AppDelegate.startPhysicsThread()`批二接的运行时动作（固定小`realElapsed`+2秒保险，§3）；\n"
+        md += "  `frozen`是「不开任何线程」本身（`PowerRuntimeController`对`frozen`的动作就是把物理线程停、\n"
+        md += "  `CADisplayLink`暂停、`WindowTracker`停），这里直接测那段时间的进程CPU秒增量。\n"
+        md += "- **`reduced`仍是按§1.1目标频率的模拟**：「节能模式」的三个可配速率数字要等批三接设置项才有真实值，\n"
+        md += "  本批只接了热压力会把governor决策打到`reduced`这个结论，还没有对应的运行时动作。\n"
         md += "- 「主线程唤醒/秒」不是真`CADisplayLink`计数：今晚显示器可能休眠，真`CADisplayLink`本来就可能不发tick，\n"
-        md += "  这里用一条同频`sleep`循环代替，量的是等效节奏（仍是进程真实的主线程唤醒，只是不由`CADisplayLink`驱动）。\n"
+        md += "  这里用一条同频`sleep`循环代替，量的是等效节奏（仍是进程真实的主线程唤醒，只是不由`CADisplayLink`驱动）；\n"
+        md += "  `idle`档的目标节奏跟着`PowerGovernor.idleDisplayHz`（批二`CADisplayLink.preferredFrameRateRange`降到的首选帧率）。\n"
         md += "  **`full`档的吞吐口径按物理线程的`step`计数，不用这个代理值**——`frozen`档的这一列如实记0，因为\n"
         md += "  `isPaused = true`之后回调确实不会被调用，这一条是真实行为。\n\n"
         md += "| 档位 | 实测/模拟 | 主线程唤醒/秒(代理) | 物理step/秒 | 物理线程CPU秒 | 相对full的CPU% | §8口径 | 达标 |\n"
@@ -285,17 +512,14 @@ enum PowerBench {
                         criterion, pass)
         }
         md += "\n口径见`docs/power-saving-design.md`§8：idle档CPU秒≤full档15%；frozen档CPU秒≤full档2%且主线程唤醒≤2次/秒；full档数字不变（本批没有历史基线可比，这里建立基线）。\n\n"
-        md += "**实测发现（不是推测）：`idle`离§8的15%门槛有明显差距，根因已经查到，不是bench的误差。**"
-        md += "`PhysicsWorld.step`的子步数按`ceil(delta / substepDuration)`（`PhysicsWorld.swift:237`，"
-        md += "`substepDuration = 1/240 s`）现算，不是固定4步——`delta`是这一次`step`调用喂进去的真实经过时间。"
-        md += "60 Hz时`delta≈16.7 ms`，n=4（与`dense-pack`系列文档说的「4子步」一致）；"
-        md += "5 Hz时`delta`被物理线程/本bench共同的`min(elapsed, 0.1)`封顶到100 ms，n=ceil(100/4.167)=24——"
-        md += "单次调用贵了6倍，只是调用频率降到1/12，两者相乘净CPU并不会降到15%这么低，"
-        md += "而是落在本表实测的30%上下。30 Hz（`reduced`）算下来更明显：n=8、频率减半，"
-        md += "子步吞吐（n×Hz）算出来是240，跟60 Hz档的4×60=240打平——这正是`reduced`档CPU秒几乎和`full`档一样贵的原因。"
-        md += "**结论给第二批「静止时降频」接线时参考**：只把外层tick的Hz降下来达不到设计要的省电比例，"
-        md += "要么在低Hz时也把`delta`的上限降下来（不再固定0.1 s），要么单独给「静止」档控制子步数的上限，"
-        md += "否则子步数会把降频的收益吃掉一大半。\n"
+        md += "**批二结论：`idle`档改喂固定小`realElapsed`（§3那条子步数对策）之后是否达到§8的15%门槛，见上表`idle`行的「达标」列。**"
+        md += "批一记的根因是`PhysicsWorld.step`的子步数按`ceil(delta / substepDuration)`（`PhysicsWorld.swift:237`，"
+        md += "`substepDuration = 1/240 s`）现算，不是固定4步；批一的`idle`模拟直接把变长的真实间隔（5 Hz下被"
+        md += "`min(elapsed, 0.1)`封顶到100 ms）喂给`step`，算出n=ceil(100/4.167)=24子步，单次贵6倍，"
+        md += "抵消掉大半降频收益，实测卡在30%上下。批二的对策（`AppDelegate.startPhysicsThread()`）：`idle`档不再喂真实间隔，"
+        md += "改喂full档固定的`1/physicsHz`（60 Hz下≈16.7 ms，n=4，与full档同价），只让调用频率本身降到`idlePhysicsHz`（5 Hz）；"
+        md += "另外每`PowerGovernor.quietCatchUpInterval`秒（2秒保险）插一次真实间隔的完整tick，防止漏气一类缓慢过程被无限期搁置。"
+        md += "`reduced`（30 Hz模拟）维持批一的现象没有变——它还没有接运行时动作，此表继续按§1.1目标频率模拟仅供参考。\n"
 
         let path = "\(outputDirectory)/power-bench-\(dateTag).md"
         try? md.write(toFile: path, atomically: true, encoding: .utf8)
@@ -342,11 +566,28 @@ enum PowerBench {
             var last = ProcessInfo.processInfo.systemUptime
             let deadline = last + seconds
             let tick = 1.0 / hz
+            var lastQuietCatchUp = last
             while ProcessInfo.processInfo.systemUptime < deadline {
                 let now = ProcessInfo.processInfo.systemUptime
                 let elapsed = min(now - last, 0.1)
                 last = now
-                _ = world.step(realElapsed: elapsed, obstacles: obstacles, commands: [])
+                // 批二起`idle`档复刻`AppDelegate.startPhysicsThread()`真实接的运行时动作：喂给
+                // `world.step`的不是变长的真实间隔，而是full档固定的`1/physicsHz`，每
+                // `PowerGovernor.quietCatchUpInterval`秒插一次真实间隔（"2秒保险"）——与生产代码
+                // 同一段逻辑，这里独立复制一份是因为bench故意不依赖`AppDelegate`（离屏、不建应用）。
+                let realElapsedForStep: Double
+                if level == .idle {
+                    if now - lastQuietCatchUp >= PowerGovernor.quietCatchUpInterval {
+                        lastQuietCatchUp = now
+                        realElapsedForStep = elapsed
+                    } else {
+                        realElapsedForStep = 1.0 / (physicsHz[.full] ?? 60)
+                    }
+                } else {
+                    lastQuietCatchUp = now
+                    realElapsedForStep = elapsed
+                }
+                _ = world.step(realElapsed: realElapsedForStep, obstacles: obstacles, commands: [])
                 steps += 1
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
@@ -372,7 +613,8 @@ enum PowerBench {
         }
         physicsDone.wait()
         let cpu = measuredCPU
-        return Row(level: level, real: level == .full, mainThreadWakesPerSecond: Double(mainWakes) / seconds,
+        return Row(level: level, real: level == .full || level == .idle,
+                  mainThreadWakesPerSecond: Double(mainWakes) / seconds,
                   stepsPerSecond: Double(steps) / seconds, cpuSeconds: cpu, cpuPercent: cpu / seconds * 100)
     }
 
