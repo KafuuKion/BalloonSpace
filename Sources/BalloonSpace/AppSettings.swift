@@ -245,7 +245,8 @@ struct AppSettings: Codable, Equatable {
     /// 1：首发。2：默认气球尺寸在1:8基础上整体缩小30%。3：预设颜色提高饱和度与明度（均为需求方2026-09-16）。
     /// 4：渐进阻力深度口径由0.45收到0.20（决策144）。5：球皮手势默认改为「拉扯光标处的点」（决策152）。
     /// 6：出厂预设颜色由三色扩到七色（决策153）。7：过充恢复拆成独立开关（决策157）。
-    static let currentSchemaVersion = 7
+    /// 8：把被`clamped()`钉在下限0.1%的「默认气球大小」放回哨兵值重新回填（决策183，0.10.0 的显示回归）。
+    static let currentSchemaVersion = 8
     var schemaVersion = AppSettings.currentSchemaVersion
 
     // MARK: 通用
@@ -518,7 +519,15 @@ struct AppSettings: Codable, Equatable {
         s.windowFriction = min(max(s.windowFriction, 0), 100)
         s.majorChangeTransitionSeconds = max(s.majorChangeTransitionSeconds, 0.5)
         s.singlePuffSmoothingSeconds = max(s.singlePuffSmoothingSeconds, 0)
-        s.defaultBalloonSizePercent = min(max(s.defaultBalloonSizePercent, 0.1), 100)
+        // **0是「还没回填」的哨兵值，不能被夹到下限**（决策183）。原来这里无条件夹，
+        // 而`SettingsStore.load`是`migrate(...).clamped()`：`migrate`刚把哨兵置0，
+        // `clamped()`当场把它抬到0.1，于是`AppDelegate.backfillDefaultBalloonSize`的
+        // 「<=0才回填」判据对**任何已经有settings.json的用户**永远不成立，百分比被钉死在0.1%。
+        // 0.9.0／0.10.1 启动时不调`applyDisplayScale`，这个0.1%一直是死的；
+        // 0.10.0 把它挪到启动路径上，0.1%当场变成pointsPerMeter 4.96、一只球1.5点宽——
+        // 需求方报的「一只气球都看不到」。设置界面「恢复默认」也走同一条路（写回0）。
+        s.defaultBalloonSizePercent = s.defaultBalloonSizePercent > 0
+            ? min(max(s.defaultBalloonSizePercent, 0.1), 100) : 0
         s.lightingGain = min(max(s.lightingGain, 0), 1)
         s.specularGain = min(max(s.specularGain, 0), 1)
         s.maxLightsPerBalloon = min(max(s.maxLightsPerBalloon, 0), 8)

@@ -139,6 +139,9 @@ struct DisplayAnomaly: Equatable {
 
 enum DisplayDiagnostics {
 
+    /// 「小到看不见」的门限（点）。见`analyze`里`balloonTooSmallToSee`那一条。
+    static let minVisibleBalloonPoints = 4.0
+
     // MARK: 归属判定（产品代码与测试共用同一份）
 
     /// 气球画在哪张表面上：先找「同层级且屏幕矩形包含质心」的，找不到退回**距离最近**的同层级表面。
@@ -297,6 +300,20 @@ enum DisplayDiagnostics {
                     + "的表面（\(fmt(picked.screenFrame))），会被那块屏幕的边缘裁掉"
                 if outsideIsByDesign { warn("balloonOnFallbackSurface", detail) }
                 else { fatal("balloonOnFallbackSurface", detail) }
+            }
+        }
+        // 「归属正确、区域正确，但屏幕上根本看不见」这一形态原来一条判据都盖不到：气球在区域内、
+        // 在正确的表面上，只是被换算得只有一两个点宽（0.10.0 实机就是这样，`displayScale`被
+        // 老配置里钉住的「默认气球大小0.1%」算成4.96 pt/m，一只球1.5点）。门限取4点：
+        // 比这更小的球在retina屏上只剩几个像素、又是半透明的，等于没画。
+        for b in s.balloons where s.pointsPerMeter > 0 {
+            let w = b.boxWorld.width * s.pointsPerMeter
+            let h = b.boxWorld.height * s.pointsPerMeter
+            guard w > 0 || h > 0 else { continue }
+            if max(w, h) < DisplayDiagnostics.minVisibleBalloonPoints {
+                fatal("balloonTooSmallToSee",
+                      String(format: "气球%d在屏幕上只有%.2f×%.2f点（换算比例%.4f pt/m、默认气球大小%.4f%%），肉眼看不见",
+                             b.id, w, h, s.pointsPerMeter, s.defaultBalloonSizePercent))
             }
         }
         if !s.balloons.isEmpty && !s.registeredShapes.isEmpty {

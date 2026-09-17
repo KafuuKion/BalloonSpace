@@ -161,13 +161,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyDisplaySelection()
         displays.refresh()
         backfillDefaultBalloonSize()
-        // **决策179 的这一步已回退（0.10.0 实机全屏无气球，需求方2026-09-17）。**
-        // 原意是消掉「第一次改显示设置时换算比例整体跳变384.8点」那个缺陷，改法是把
-        // `applyDisplayScale()` 提到启动路径上。但它同时把启动时的 `pointsPerMeter`
-        // 由642.86 改成450.00，而 `configureWorld()` 紧随其后按这个值建世界——
-        // 实机结果是一只气球都看不到。**真因未查明**，所以这里先恢复0.9.0 的行为：
-        // 启动时不调 `applyDisplayScale()`，`displayScale` 维持出厂的1/8。
-        // 那个384.8点的跳变因此仍然存在，已登记，要连同真因一起重做。
+        // 启动时也要按「默认气球大小」定显示比例，否则启动用的是出厂的1/8、而**任何一次**涉及显示的
+        // 设置变更（包括拨「仅在主显示器上运行」这个开关本身）都会改用按百分比算出来的那一份，
+        // 换算比例整体跳变一次：已有气球的屏幕位置与大小当场变，实测最大横向跳变384.8点。
+        // 顺序必须在`refresh()`之后再`refresh()`一次，因为`pointsPerMeter`是在`refresh`里按`displayScale`算的。
+        //
+        // 决策179 第一次加这两行时炸了（0.10.0 实机一只气球都看不到，已回退成0.10.1）。
+        // 真因不在这里，在配置迁移：老配置的「默认气球大小」被`AppSettings.clamped()`钉死在下限0.1%
+        // （见决策183 与`clamped()`里的注释），这两行只是第一个把那个0.1%换算出来的地方——
+        // 换出来的`pointsPerMeter`是4.96，一只球在屏幕上1.5点宽。哨兵值修好之后这两行才是安全的，
+        // `StartupDisplayScaleTests`守着这一条。
+        applyDisplayScale()
+        displays.refresh()
         configureWorld()
         configureMainMenu()
         configureStatusItem()
@@ -716,11 +721,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 按当前设置**应当**是多少显示比例，用来抓`applyDisplayScale`没被调用这类漂移。
     private var expectedDisplayScale: Double? {
-        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
-                                                               screenWidthMillimeters: displays.mainScreenWidthMillimeters)
-        let percent = settingsStore.settings.defaultBalloonSizePercent
-        guard baseline > 0, percent > 0 else { return nil }
-        return (1.0 / 8.0) * (percent / baseline)
+        AppDelegate.displayScale(percent: settingsStore.settings.defaultBalloonSizePercent,
+                                 screenWidthPoints: displays.mainScreenWidthPoints,
+                                 screenWidthMillimeters: displays.mainScreenWidthMillimeters)
     }
 
     /// 抓一份显示器与覆盖层的完整状态。`balloonctl displays`与自动落盘走同一条路径。
@@ -898,21 +901,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 「默认气球大小」首次运行时按1:8显示比例反推成屏幕宽度百分比（需求4.1.4.3）。
     private func backfillDefaultBalloonSize() {
-        guard settingsStore.settings.defaultBalloonSizePercent <= 0 else { return }
-        let percent = SettingsStore.defaultBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
-                                                              screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        guard let percent = AppDelegate.backfillPercent(current: settingsStore.settings.defaultBalloonSizePercent,
+                                                        screenWidthPoints: displays.mainScreenWidthPoints,
+                                                        screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        else { return }
         settingsStore.update { $0.defaultBalloonSizePercent = percent }
+    }
+
+    /// 要不要回填「默认气球大小」、回填成多少；nil表示这次不回填。
+    ///
+    /// **抽成纯函数是因为0.10.0 的显示回归正是栽在这条判据上**：哨兵值0在`SettingsStore.load`里
+    /// 被`clamped()`抬到下限0.1，判据于是永远不成立，老配置的百分比被钉死在0.1%，
+    /// 而0.10.0 把`applyDisplayScale`挪到启动路径之后，这个0.1%当场变成4.96 pt/m、气球1.5点宽。
+    /// 现在这条判据可以被离屏测试直接驱动。
+    static func backfillPercent(current: Double, screenWidthPoints: Double,
+                                screenWidthMillimeters: Double) -> Double? {
+        guard current <= 0 else { return nil }
+        // 读不到屏幕物理尺寸时**不能**回填：那会把兜底值（4%，与这块屏无关）永久写进配置，
+        // 而回填判据只认「还没有值」，写进去之后再也不会重算。
+        guard screenWidthPoints > 0, screenWidthMillimeters > 0 else { return nil }
+        return SettingsStore.defaultBalloonSizePercent(screenWidthPoints: screenWidthPoints,
+                                                       screenWidthMillimeters: screenWidthMillimeters)
+    }
+
+    /// 「默认气球大小」到显示比例的换算；nil表示保持当前比例不动。启动与设置变更走同一份。
+    static func displayScale(percent: Double, screenWidthPoints: Double,
+                             screenWidthMillimeters: Double) -> Double? {
+        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: screenWidthPoints,
+                                                                screenWidthMillimeters: screenWidthMillimeters)
+        guard baseline > 0, percent > 0 else { return nil }
+        return (1.0 / 8.0) * (percent / baseline)
     }
 
     /// 「默认气球大小」到显示比例：百分比越大，同样的世界尺寸在屏幕上越大，等价于缩小演算区域再放大到屏幕
     /// （需求4.1.4.3明确「该设置不改变物理演算」）。
     private func applyDisplayScale() {
-        let s = settingsStore.settings
         // 基准是「显示比例1:8」那个点，不能用含缩小系数的出厂默认值：两边都含0.7的话一除就抵消，缩小没生效
-        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
-                                                               screenWidthMillimeters: displays.mainScreenWidthMillimeters)
-        guard baseline > 0, s.defaultBalloonSizePercent > 0 else { return }
-        displays.displayScale = (1.0 / 8.0) * (s.defaultBalloonSizePercent / baseline)
+        guard let scale = AppDelegate.displayScale(percent: settingsStore.settings.defaultBalloonSizePercent,
+                                                   screenWidthPoints: displays.mainScreenWidthPoints,
+                                                   screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        else { return }
+        displays.displayScale = scale
     }
 
     @objc private func settingsChanged(_ note: Notification) {
@@ -945,6 +974,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || previous?.mainDisplayOnly != s.mainDisplayOnly
             || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent {
             applyDisplaySelection()
+            // 设置界面「恢复默认」把百分比写回哨兵值0，这里要当场重新回填，
+            // 否则要等下一次启动才有值，中间这段时间`applyDisplayScale`直接return、比例停在旧的那一份。
+            backfillDefaultBalloonSize()
             applyDisplayScale()
             displays.refresh()
             layers.rebuild(displays: displays)

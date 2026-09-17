@@ -183,8 +183,10 @@ final class SettingsTests: XCTestCase {
         try Data(old.utf8).write(to: dir.appendingPathComponent("settings.json"))
         let store = SettingsStore(directory: dir)
         XCTAssertEqual(store.settings.schemaVersion, AppSettings.currentSchemaVersion)
-        XCTAssertEqual(store.settings.defaultBalloonSizePercent, 0.1, accuracy: 1e-9,
-                       "旧尺寸应被清零，交给启动时按新公式回填（clamped的下限是0.1）")
+        // 决策183：这里原来断言的是0.1，还在注释里把「clamped的下限是0.1」当成正常行为写下来——
+        // 那正是0.10.0「一只气球都看不到」的真因。哨兵值0必须原样活到启动回填那一步。
+        XCTAssertEqual(store.settings.defaultBalloonSizePercent, 0, accuracy: 1e-12,
+                       "旧尺寸应被清零并**保持**为0，交给启动时按新公式回填；被clamped抬到0.1就再也不会回填了")
         XCTAssertEqual(store.settings.softness, 33, "其余字段不动")
         try? FileManager.default.removeItem(at: dir)
     }

@@ -92,6 +92,14 @@ final class SettingsStore {
                 s.overInflationRecoverySeconds = AppSettings().overInflationRecoverySeconds
             }
         }
+        if s.schemaVersion < 8 {
+            // 「默认气球大小」被钉在下限0.1%的配置，放回哨兵值让启动重新回填（决策183）。
+            // 上面`schemaVersion < 2`那一步只对还没迁移过的配置有效；2到7之间启动过的用户，
+            // 0.1%已经被写进文件，`<2`再也不会跑，非得单独修一次不可。
+            // 只认**恰好等于下限**的那一份，与决策108、144、153「只替换还是旧出厂值的那一份」同口径：
+            // 用户自己把它调到0.1%的情形罕见，而0.1%在屏幕上只有1.5点宽、本来也用不了。
+            if abs(s.defaultBalloonSizePercent - 0.1) < 1e-9 { s.defaultBalloonSizePercent = 0 }
+        }
         s.schemaVersion = AppSettings.currentSchemaVersion
         return s
     }

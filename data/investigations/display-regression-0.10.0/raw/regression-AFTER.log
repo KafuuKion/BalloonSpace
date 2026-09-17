@@ -1,0 +1,61 @@
+[0/1] Planning build
+Building for production...
+[0/8] Write sources
+[1/8] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonSpaceTests ConnectionBandTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:233:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+231 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+232 | 
+233 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+234 |                                                           with: item("移动到所有窗口后面", menu))
+235 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:247:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+245 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+246 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+247 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+248 |                                                           with: item("移动到所有窗口后面", menu))
+249 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+[4/6] Compiling BalloonSpacePackageTests runner.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (6.24s)
+Test Suite 'Selected tests' started at 2026-09-17 21:33:20.767.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-17 21:33:20.768.
+Test Suite 'StartupDisplayScaleTests' started at 2026-09-17 21:33:20.768.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testBackfillWaitsForPhysicalScreenSize]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testBackfillWaitsForPhysicalScreenSize]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStartupKeepsBalloonsVisible]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStartupKeepsBalloonsVisible]' passed (0.105 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStillTriggerBackfill]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStillTriggerBackfill]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testMeasureScaleJumpOnFirstSettingsChange]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testMeasureScaleJumpOnFirstSettingsChange]' passed (0.070 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testStartupAndSettingsChangeAgreeOnScale]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testStartupAndSettingsChangeAgreeOnScale]' passed (0.004 seconds).
+Test Suite 'StartupDisplayScaleTests' passed at 2026-09-17 21:33:20.951.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.183 (0.183) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-17 21:33:20.951.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.183 (0.183) seconds
+Test Suite 'Selected tests' passed at 2026-09-17 21:33:20.952.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.183 (0.184) seconds
+
+== 老配置加决策179 启动序列（双屏加仅主屏） ==
+老配置走决策179 的启动序列：默认气球大小=9.0714%、displayScale=0.08750000、pointsPerMeter=450.0000、最宽的气球只有137.80点、区域宽3.36 m。致命项：（无）
+
+== 第一次改显示设置时的比例跳变（0.10.1 的行为） ==
+启动pointsPerMeter=642.86 → 设置变更后=450.00；已有气球最大横向跳变384.8点
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
