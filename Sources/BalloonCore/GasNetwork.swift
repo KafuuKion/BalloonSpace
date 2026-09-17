@@ -1,16 +1,20 @@
 import Foundation
 
-/// 腔内容物的物种向量记账（算法设计5.2）：四种气体的摩尔数与液体体积。
+/// 腔内容物的物种向量记账（算法设计5.2）：各气体的摩尔数与液体体积。
+///
+/// IF-5之前`moles`是四格定长数组、下标写死为空气/氦/氢/二氧化碳；现在长度跟着
+/// `GasSpecies.gasSlots`（内置四种在前、自定义气体按注册顺序接在后面）走。内置四种的下标没动，
+/// 所以只有内置气体时每一次累加的次序与项数都与改动前一致，物理逐位不变。
 public struct GasMixture: Equatable, Codable, Sendable {
-    /// 气体物种顺序（`moles`下标）。
-    public static let gases: [GasSpecies] = [.air, .helium, .hydrogen, .carbonDioxide]
+    /// 气体物种顺序（`moles`下标）。注册新气体时在末尾追加，见`GasSpecies.gasSlots`。
+    public static var gases: [GasSpecies] { GasSpecies.gasSlots }
 
     public var moles: [Double]
     /// 液体体积V_liq，m³。
     public var liquidVolume: Double
 
     public init() {
-        moles = [0, 0, 0, 0]
+        moles = [Double](repeating: 0, count: GasSpecies.gasSlots.count)
         liquidVolume = 0
     }
 
@@ -20,7 +24,13 @@ public struct GasMixture: Equatable, Codable, Sendable {
     }
 
     public static func index(of species: GasSpecies) -> Int? {
-        gases.firstIndex(of: species)
+        GasSpecies.slotIndex(of: species)
+    }
+
+    /// 补齐到当前槽位数。用户新增气体时既有的混合物还是老长度，任何按下标写的操作前都要过一遍；
+    /// 补出来的是0，因此对`totalMoles`、`meanMolarMass`与主内容物判定都没有影响。
+    private mutating func growToSlots(_ count: Int = GasSpecies.gasSlots.count) {
+        if moles.count < count { moles.append(contentsOf: [Double](repeating: 0, count: count - moles.count)) }
     }
 
     public var totalMoles: Double { moles.reduce(0.0, +) }
@@ -31,7 +41,9 @@ public struct GasMixture: Equatable, Codable, Sendable {
         let n = totalMoles
         if n <= 0 { return PhysicsConstants.molarMassAir }
         var m = 0.0
-        for (i, s) in GasMixture.gases.enumerated() { m += moles[i] * s.molarMass }
+        let mm = GasSpecies.slotMolarMass
+        let c = min(moles.count, mm.count)
+        for i in 0..<c { m += moles[i] * mm[i] }
         return m / n
     }
 
@@ -41,12 +53,16 @@ public struct GasMixture: Equatable, Codable, Sendable {
         if n <= 0 { return liquidVolume > 0 ? .liquidWater : .air }
         var best = 0
         for i in 1..<moles.count where moles[i] > moles[best] { best = i }
-        return GasMixture.gases[best]
+        let slots = GasSpecies.gasSlots
+        return best < slots.count ? slots[best] : .air
     }
 
     public mutating func add(species: GasSpecies, moles n: Double) {
         if species.isLiquid { return }
-        if let i = GasMixture.index(of: species) { moles[i] = max(moles[i] + n, 0) }
+        if let i = GasMixture.index(of: species) {
+            growToSlots(i + 1)
+            moles[i] = max(moles[i] + n, 0)
+        }
     }
 
     /// 按当前成分比例加减总摩尔数（负值为扣减，最多扣到0）。返回实际变化量。
@@ -54,7 +70,7 @@ public struct GasMixture: Equatable, Codable, Sendable {
     public mutating func addProportionally(_ dn: Double) -> Double {
         let n = totalMoles
         if dn >= 0 {
-            if n <= 0 { moles[0] += dn; return dn }
+            if n <= 0 { growToSlots(1); moles[0] += dn; return dn }
             let f = 1.0 + dn / n
             for i in 0..<moles.count { moles[i] *= f }
             return dn
@@ -71,6 +87,7 @@ public struct GasMixture: Equatable, Codable, Sendable {
         var out = GasMixture()
         let n = totalMoles
         if n <= 0 || amount <= 0 { return out }
+        out.growToSlots(moles.count)
         let a = min(amount, n)
         let f = a / n
         for i in 0..<moles.count {
@@ -81,7 +98,8 @@ public struct GasMixture: Equatable, Codable, Sendable {
     }
 
     public mutating func merge(_ other: GasMixture) {
-        for i in 0..<moles.count { moles[i] += other.moles[i] }
+        growToSlots(other.moles.count)
+        for i in 0..<other.moles.count { moles[i] += other.moles[i] }
         liquidVolume += other.liquidVolume
     }
 
@@ -90,7 +108,7 @@ public struct GasMixture: Equatable, Codable, Sendable {
         let n = totalMoles
         if species.isLiquid {
             liquidVolume += max(currentGasVolume, 0)
-            moles = [0, 0, 0, 0]
+            moles = [Double](repeating: 0, count: moles.count)
             return
         }
         var total = n
@@ -98,7 +116,7 @@ public struct GasMixture: Equatable, Codable, Sendable {
             total += env.pressure * liquidVolume / env.rt
         }
         liquidVolume = 0
-        moles = [0, 0, 0, 0]
+        moles = [Double](repeating: 0, count: moles.count)
         add(species: species, moles: total)
     }
 }
@@ -200,6 +218,18 @@ public final class GasNetwork {
         var sum = GasMixture()
         for m in mixtures { sum.merge(m) }
         return sum.dominantSpecies
+    }
+
+    /// 这只气球里当前真正存在的内容物，按槽位顺序（IF-5）。
+    /// 设置页据此禁止删除还被用着的自定义气体——主内容物不够用，混气时少数派也要算在内。
+    public var speciesInUse: [GasSpecies] {
+        var sum = GasMixture()
+        for m in mixtures { sum.merge(m) }
+        let slots = GasSpecies.gasSlots
+        var out: [GasSpecies] = []
+        for i in 0..<min(sum.moles.count, slots.count) where sum.moles[i] > 0 { out.append(slots[i]) }
+        if sum.liquidVolume > 0 { out.append(.liquidWater) }
+        return out
     }
 
     /// 气嘴所连腔下标（无气嘴时取第一个腔）。

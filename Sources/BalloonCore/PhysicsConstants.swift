@@ -33,38 +33,5 @@ public enum PhysicsConstants {
     }
 }
 
-/// 气体与液体物种。
-public enum GasSpecies: String, CaseIterable, Codable, Sendable {
-    case air, helium, hydrogen, carbonDioxide, liquidWater
-
-    /// 逐气体的摩尔质量覆盖（决策159，需求方2026-09-17需求6「气体类型配置」），kg/mol。
-    /// 键为`rawValue`。由`PhysicsWorld.updateSettings`从设置同步过来；非法值忽略。
-    /// 做成静态而不是逐次传参，是因为`GasMixture.meanMolarMass`是值类型上的计算属性、
-    /// 被压差、喷流、质量份额等多处直接读，逐处传表会把这条改动摊到整个气体子系统上。
-    public static var molarMassOverride: [String: Double] = [:]
-
-    /// 摩尔质量，kg/mol。液态水按H2O摩尔质量记，但作为内容物时按体积记账。
-    public var molarMass: Double {
-        if let v = GasSpecies.molarMassOverride[rawValue], v.isFinite, v > 0 { return v }
-        return builtInMolarMass
-    }
-
-    /// 内置标称值（不受覆盖影响，界面上要能显示「出厂值」）。
-    public var builtInMolarMass: Double {
-        switch self {
-        case .air: return 28.97e-3
-        case .helium: return 4.0026e-3
-        case .hydrogen: return 2.016e-3
-        case .carbonDioxide: return 44.01e-3
-        case .liquidWater: return 18.015e-3
-        }
-    }
-
-    public var isLiquid: Bool { self == .liquidWater }
-
-    /// 作为环境介质时的密度，kg/m³。气体按理想气体律随环境压强变化。
-    public func environmentDensity(pressure: Double, temperature: Double) -> Double {
-        if isLiquid { return PhysicsConstants.waterDensity }
-        return pressure * molarMass / (PhysicsConstants.gasConstant * temperature)
-    }
-}
+// 气体与液体物种`GasSpecies`与它的注册表在`GasRegistry.swift`（IF-5：由枚举改成值类型，
+// 种类从「写死在类型里」变成「注册表里的数据」，用户可以新增）。

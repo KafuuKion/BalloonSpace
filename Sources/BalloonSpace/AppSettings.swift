@@ -80,6 +80,103 @@ struct WindowObstacleFilter: Codable, Equatable {
     }
 }
 
+/// 一种用户自定义的气体（IF-5，需求方2026-09-17需求6「气体类型配置」里的「新增气体种类」）。
+///
+/// **名字就是标识**：`balloonctl gas --species <名字>`、存档里的气体名、核心注册表的键用的都是它。
+/// 因此改名等价于「删掉一种、新增一种」，界面上在它还被气球用着时既不让改名也不让删
+/// （判据见`AppSettings.customGasBlockingReason`），免得核心里留下悬空的气体标识。
+struct CustomGas: Codable, Equatable {
+    /// 名字（同时是标识）。去首尾空白、长度≤40、不能与内置五种或别的自定义气体重名。
+    var name: String
+    /// 摩尔质量，g/mol（界面口径；映射到物理时乘1e-3）。
+    var molarMassGramsPerMole: Double
+    /// 颜色标记（只给界面认人用，不参与物理，也不是气球的颜色）。
+    var hasColorTag: Bool
+    var red: Double
+    var green: Double
+    var blue: Double
+
+    init(name: String, molarMassGramsPerMole: Double, hasColorTag: Bool = false,
+         red: Double = 0.55, green: Double = 0.72, blue: Double = 0.88) {
+        self.name = name
+        self.molarMassGramsPerMole = molarMassGramsPerMole
+        self.hasColorTag = hasColorTag
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    /// 缺字段回退（同`ColorPreset`的理由）：合成的`Codable`要求每个键都在，属性默认值救不了解码，
+    /// 少一个键会让整份`customGases`解不出来、又被`AppSettings.init(from:)`的`try?`吞掉。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        molarMassGramsPerMole = try c.decodeIfPresent(Double.self, forKey: .molarMassGramsPerMole) ?? 28.97
+        hasColorTag = try c.decodeIfPresent(Bool.self, forKey: .hasColorTag) ?? false
+        red = try c.decodeIfPresent(Double.self, forKey: .red) ?? 0.55
+        green = try c.decodeIfPresent(Double.self, forKey: .green) ?? 0.72
+        blue = try c.decodeIfPresent(Double.self, forKey: .blue) ?? 0.88
+    }
+
+    /// 核心注册表用的定义（摩尔质量换算成kg/mol）。
+    var definition: GasDefinition {
+        GasDefinition(id: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                      name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                      molarMass: molarMassGramsPerMole * 1e-3,
+                      isLiquid: false,
+                      colorTag: hasColorTag ? GasColorTag(red: red, green: green, blue: blue) : nil)
+    }
+}
+
+extension AppSettings {
+    /// 自定义气体名字的毛病（IF-5）；nil表示可用。**模型层判据**，界面只负责把它显示出来。
+    func customGasNameIssue(at index: Int) -> String? {
+        guard customGases.indices.contains(index) else { return nil }
+        let name = customGases[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { return "名字不能为空" }
+        if GasSpecies.builtInDefinitions.contains(where: { $0.id == name }) { return "与内置气体重名" }
+        for (i, g) in customGases.enumerated()
+        where i != index && g.name.trimmingCharacters(in: .whitespacesAndNewlines) == name {
+            return "与另一种自定义气体重名"
+        }
+        return nil
+    }
+
+    /// 不能删除（也不能改名）的理由（IF-5）；nil表示可以。`inUse`是世界里还装着的气体名。
+    ///
+    /// 编排者定的口径：**禁止删除仍被使用的气体**。删掉还在用的气体会让核心里留下一个
+    /// 谁都查不到定义的标识，主内容物、摩尔质量与菜单勾选全都对不上人。
+    func customGasBlockingReason(at index: Int, inUse: Set<String>) -> String? {
+        guard customGases.indices.contains(index) else { return nil }
+        let name = customGases[index].name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if inUse.contains(name) { return "还有气球装着这种气体" }
+        if ambientMedium.rawValue == name { return "正被用作环境介质" }
+        return nil
+    }
+
+    /// 删除一种自定义气体；仍被使用时拒绝并返回理由（IF-5）。
+    @discardableResult
+    mutating func removeCustomGas(at index: Int, inUse: Set<String>) -> String? {
+        guard customGases.indices.contains(index) else { return nil }
+        if let reason = customGasBlockingReason(at: index, inUse: inUse) { return reason }
+        customGases.remove(at: index)
+        return nil
+    }
+
+    /// 新增一种自定义气体，名字自动避开已有的（IF-5）。
+    mutating func addCustomGas() {
+        let taken = Set(GasSpecies.builtInDefinitions.map { $0.id })
+            .union(customGases.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) })
+        var name = L("新气体")
+        var n = 2
+        while taken.contains(name) {
+            name = L("新气体") + "\(n)"
+            n += 1
+        }
+        customGases.append(CustomGas(name: name, molarMassGramsPerMole: 28.97))
+    }
+}
+
 /// 一条颜色配置（需求4.1.4.2）。
 struct ColorPreset: Codable, Equatable, Identifiable {
     var id = UUID()
@@ -400,7 +497,11 @@ struct AppSettings: Codable, Equatable {
     var latex = LatexProperties()
     /// 逐气体摩尔质量覆盖（需求方2026-09-17需求6），g/mol。键为`GasSpecies.rawValue`；
     /// 界面用g/mol、映射到物理时换算成kg/mol。缺省或非法时用出厂值。
+    /// **只给内置五种用**：自定义气体的摩尔质量直接存在`customGases`里，
+    /// 否则改名之后这张表里会留下一条对不上人的孤儿记录。
     var gasMolarMassGramsPerMole: [String: Double] = [:]
+    /// 用户自定义的气体（IF-5）。空表示只有内置五种。
+    var customGases: [CustomGas] = []
     /// 全局尺寸倍率（需求方2026-09-17需求3之二）。乘在每个类型的`shapeSizeScale`之上。
     /// 原来「默认气球大小」那一项被锁在0.10%且**不生效**，现在它只作为基准口径，逐球缩放由这里给。
     var globalSizeScale: Double = 1.0
@@ -526,6 +627,7 @@ struct AppSettings: Codable, Equatable {
         d.surfaceForceMaxDepthFraction = get(.surfaceForceMaxDepthFraction, d.surfaceForceMaxDepthFraction)
         d.latex = get(.latex, d.latex)
         d.gasMolarMassGramsPerMole = get(.gasMolarMassGramsPerMole, d.gasMolarMassGramsPerMole)
+        d.customGases = get(.customGases, d.customGases)
         d.globalSizeScale = get(.globalSizeScale, d.globalSizeScale)
         d.surfaceGestureStyle = get(.surfaceGestureStyle, d.surfaceGestureStyle)
         d.interactionBindings = get(.interactionBindings, d.interactionBindings)
@@ -598,6 +700,25 @@ struct AppSettings: Codable, Equatable {
         if s.colors.isEmpty { s.colors = ColorPreset.defaults }
         if s.enabledShapes.isEmpty { s.enabledShapes = BalloonShape.allCases }
         s.shapeSizeScale = s.shapeSizeScale.mapValues { min(max($0.isFinite ? $0 : 1, 0.25), 4) }
+        // 自定义气体（IF-5）：**只夹范围、不删行**。名字空了或重名了是界面上要提示的事，
+        // 在这里顺手删掉会把用户正在改名的那一行吞掉（每敲一个字都会走一遍`clamped()`）；
+        // 非法的行由`GasSpecies.registerCustomGases`在同步注册表时忽略。
+        s.customGases = s.customGases.map { g in
+            var g = g
+            g.name = String(g.name.prefix(40))
+            let m = g.molarMassGramsPerMole
+            g.molarMassGramsPerMole = min(max(m.isFinite ? m : 28.97, 0.01), 1000)
+            g.red = min(max(g.red, 0), 1)
+            g.green = min(max(g.green, 0), 1)
+            g.blue = min(max(g.blue, 0), 1)
+            return g
+        }
+        // 环境介质可能指向一种已经被删掉的气体，容缺退回空气（存档那条路见`WorldPersistence`）。
+        // 判据取「内置五种加这份设置自己的自定义气体」而不是核心注册表：`clamped()`在读配置文件时
+        // 就要跑，那时注册表还没同步过，问注册表会把用户自己设的环境介质当成非法值抹掉。
+        let knownGases = Set(GasSpecies.builtInDefinitions.map { $0.id })
+            .union(s.customGases.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) })
+        if !knownGases.contains(s.ambientMedium.rawValue) { s.ambientMedium = .air }
         // 「后方」与「前方」都勾选时，前方概率由后方实时算出（需求4.1.4.3）
         if s.retreatBehindEnabled && s.retreatFrontEnabled {
             s.retreatFrontProbability = 100 - s.retreatBehindProbability

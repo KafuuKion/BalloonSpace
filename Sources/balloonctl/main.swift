@@ -44,7 +44,8 @@ func usage() -> String {
       remove     (--id N | --ids N,M | --selected | --all)
       inflate    (目标) [--mode once|toStandard|toMax]
       deflate    (目标) [--mode deflateOnce|toEmpty]
-      gas        (目标) --species air|helium|hydrogen|carbonDioxide|liquidWater
+      gas        (目标) --species 名字            内置五种是air|helium|hydrogen|carbonDioxide|liquidWater，
+                                           另外可以用设置里已注册的自定义气体名（IF-5）
       color      (目标) --color 颜色名
       decor      (目标) (--slots 0,1 [--tints 0,0] [--seed N] | --none true)
                                            更换已出生气球的图案叠加（图案批次6，IF-8）

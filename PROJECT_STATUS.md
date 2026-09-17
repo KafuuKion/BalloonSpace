@@ -144,7 +144,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 6. **【需求1·新，原文留档】材质**：颜色配置里的材质选项目前**无效果**。现有观感即「水晶」，视为已完成。需**上网调研图像**后实现：珠光、哑光、玛瑙（可能需随机生成 texture 并 map 到气球、与形变匹配）、彩云（多色玛瑙）。
     完成后进入下半部分：新增勾选项**「图案」**，允许在各类气球上叠加数个自选图像（支持导入透明底图像，类似印刷气球），与形变匹配；允许为每类气球配置每个叠加图像的**名称**，可视化配置其**位置与颜色**，或指定**随机颜色列表**；单个气球种类可设置多个叠加图像，生成时可选随机或指定。与材质选择**不冲突**，可自由组合
 7. **【需求7·新】应用图标**：**已做（决策189）**，原文（需在所有需求完成并验收通过后做）：主体是 **rabbit-cookie 的蓝色 regular 形态、水晶材质**的渲染结果；图标的具体观感（层级／装饰等）由代理设计。**不要用生成图像的能力**，要做出**设计源文件**。需求方装有 Affinity，PSD 亦可；若无法生成 PSD，则做好几个 PNG 图层供其自行组装
-8. **【需求·新】新增气体种类（IF-5）**：需求方指示放在其他需求全部完成之后
+8. **【需求·新】新增气体种类（IF-5）**：**已实施（决策199）**，设置页排版待需求方目检；原文：需求方指示放在其他需求全部完成之后
 9. Liquid Glass：**暂定结案**（结论见指引待办，不可用于气球轮廓）
 
 ### 代理的工作约定（需求方2026-09-16授权自行决策期间）
@@ -441,6 +441,10 @@ rabbit-cookie 蓝色 regular 水晶的离屏渲染（透明背景）加程序化
 ### 决策181 已实施：单帧位移上限（作用域收窄有数字支撑）
 
 `clampFrameDisplacement` 帧末夹质心位移到 `maxFrameDisplacement`（默认 40 mm/帧，可调，夹住记日志与计数），positions 与 previousPositions 同步平移。先量合法运动：抛掷 3／6／12 m/s 松手 43.6／82.9／83.6 mm、拖动 166 mm 都越过 40 mm，全局夹会压出决策147 判过的刚体闸，因此只作用于退避限速窗口与刚进普通层的 0.35 秒，抓取豁免。退避成立那一帧 97.5→40.0 mm，决策169 场景 141.7→40.0；退避后 30 帧仍飞约 1 m（刚体速度没动，留需求方定）。正常抛掷逐字节相同；A 到 E 逐位不变；新增 `FrameDisplacementCapTests` 6 项，核心 63 项 0 失败。
+
+### 决策199：IF-5 新增气体种类已实施并合入
+
+`GasSpecies` 改值类型只存 `rawValue`，内置五种同名同串、IPC／存档／设置键逐字节兼容；注册表 `GasDefinition` 承载摩尔质量等；`GasMixture` 槽位只增不减；`PhysicsSettings.customGases` 同步注册表；`WorldSnapshot.gasSpeciesInUse` 供禁止删除在用气体。设置页「自定义气体」一节、`balloonctl gas --species` 接受自定义名、三语文案补齐。分支 149 项加合并态 253 项应用层全套 0 失败，A 到 E 逐位不变。排版待需求方目检。
 
 ### 决策198：图案批次6 落地（setDecor IF-8、右键图案子菜单、菜单栏入口、重排修正），图案需求六批全部完成
 
@@ -1084,7 +1088,7 @@ Q48（决策172）落地后需求方报「角落抖动目前未观测到」。�
 **IF-7 气球图案叠加透传通道 `BalloonDecor`（2026-09-18，图案批次4 按方案 §5.3 提出，**已实施**，决策195）。** 需求1 下半要求「一只气球可叠加数个自选图案、生成时可随机或指定」，这类信息既不属于 `BalloonColor`（颜色是逐颜色轴、图案配置按气球类型给，维度对不上；`BalloonColor` 逐帧拷进快照，变长数组会让参考对照的「逐位相同」断言变脆），也没有其他透传通道。变更：新增 `public struct BalloonDecor`（`Sources/BalloonCore/BalloonDecor.swift`）含 `slots: [UInt8]`（该气球生效的叠加位在其类型配置里的下标）、`tints: [UInt8]`（颜色候选下标）、`seed: UInt32`（花纹与图案共用的随机种子，随存档持久化）；`WorldCommand.addBalloon`／`restoreBalloon` 各加 `decor: BalloonDecor = .none`（既有构造点不受影响）；`BalloonSnapshot` 加 `decor`（默认 `.none`）。`PhysicsWorld` 只透传不读取。一并处理决策162 遗留的隐患：花纹种子原按不落盘的 `BalloonID` 现算散列，删球重启会全场错位，现在由 `BalloonDecor.seed` 出生时解析一次并持久化（`patternSeed(fromDecorSeed:)` 新重载，`id:` 原签名保留、内部转发）。物理不受影响：A 到 E 在只覆盖这 4 个核心文件的隔离快照里与干净 HEAD 逐字段深度相等，`compare_reference.py` 67 项全过。
 
 
-**IF-5 自定义气体种类（2026-09-17，需求6「补全气体类型配置」时提出，**未实施**）。** 需求方要求补全「气体类型配置」。已实施的部分是**逐气体的摩尔质量可改**（`GasSpecies.molarMassOverride`静态表，由设置同步，立刻对压差、浮力与喷流生效）。**未实施的是「新增气体种类」**，因为`GasSpecies`是枚举、被全仓42处引用，其中包括`WorldCommand.setGas(species:)`与`setNextGas(species:)`、`BalloonSnapshot.dominantSpecies`、`GasMixture.gases`的固定下标数组、以及`balloonctl`的IPC协议——这些都是指引10.1的契约。要支持自定义气体，需要把`GasSpecies`从枚举换成「内置若干 + 用户定义若干」的值类型（至少要有稳定标识、摩尔质量、是否液体、环境密度），并把`GasMixture`的定长数组换成按标识索引。**建议做法**：新增`public struct GasKind: Hashable, Codable { var id: String; var molarMass: Double; var isLiquid: Bool }`，`GasSpecies`保留为内置常量集合，命令与快照改用`GasKind.id`；`GasMixture`改成`[String: Double]`。影响面覆盖气体子系统、快照、IPC与设置，需要一次完整回归与参考对照。**待需求方确认是否要做**——如果「气体类型配置」的本意只是让内置气体的参数可调，那么已完成。
+**IF-5 自定义气体种类（2026-09-17 提出，**已实施**，2026-09-18 决策199，契约见指引 §10.6 v1.3）。** 原文：（需求6「补全气体类型配置」时提出，未实施）。 需求方要求补全「气体类型配置」。已实施的部分是**逐气体的摩尔质量可改**（`GasSpecies.molarMassOverride`静态表，由设置同步，立刻对压差、浮力与喷流生效）。**未实施的是「新增气体种类」**，因为`GasSpecies`是枚举、被全仓42处引用，其中包括`WorldCommand.setGas(species:)`与`setNextGas(species:)`、`BalloonSnapshot.dominantSpecies`、`GasMixture.gases`的固定下标数组、以及`balloonctl`的IPC协议——这些都是指引10.1的契约。要支持自定义气体，需要把`GasSpecies`从枚举换成「内置若干 + 用户定义若干」的值类型（至少要有稳定标识、摩尔质量、是否液体、环境密度），并把`GasMixture`的定长数组换成按标识索引。**建议做法**：新增`public struct GasKind: Hashable, Codable { var id: String; var molarMass: Double; var isLiquid: Bool }`，`GasSpecies`保留为内置常量集合，命令与快照改用`GasKind.id`；`GasMixture`改成`[String: Double]`。影响面覆盖气体子系统、快照、IPC与设置，需要一次完整回归与参考对照。**待需求方确认是否要做**——如果「气体类型配置」的本意只是让内置气体的参数可调，那么已完成。
 
 **IF-4 解除连接按种类分档（2026-09-16，队首「解除全部连接」实施时提出，已实施）。** 原来`WorldCommand.disconnect(id: BalloonID)`对一只气球一刀切地解除其全部连接，无法表达「只解除某一类」，于是三个「解除所有…」热键在应用层只能靠挑气球来近似，会误伤同一只球的其他类连接（详见指引4.1决策146）。变更内容：改为`disconnect(ids: [BalloonID], kinds: ConnectionKinds)`，并新增`ConnectionKinds`（`OptionSet`，`rubberBandBalloon`／`rubberBandWindow`／`sharedNozzle`／`all`，为IPC而`Codable`）。这是**既有case的签名变更**，不是新增：全部调用点已同步（`PhysicsWorld.releaseAttachments`、右键菜单、三个热键、`AttachmentTests`）。物理求解不受影响，参考对照逐位不变。
 

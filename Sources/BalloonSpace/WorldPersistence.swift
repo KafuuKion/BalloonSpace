@@ -93,9 +93,16 @@ final class WorldPersistence {
             let shape = BalloonShape(rawValue: b.shape).flatMap { available.contains($0) ? $0 : nil } ?? available[0]
             let color = colors.first { $0.key == b.color.key } ?? b.color
             let layer = BalloonLayer(rawValue: b.layer) ?? .normal
+            // 气体名容缺（IF-5）：存档里可能是用户后来删掉的自定义气体，退回空气而不是丢掉这只气球。
+            // `GasSpecies`的解码是不校验注册表的，正是为了在这里还能把原来的名字打进日志。
+            var species = b.species
+            if !GasSpecies.isRegistered(species.rawValue) {
+                NSLog("BalloonSpace: 存档里的气体「%@」这次启动没有注册，按空气恢复", species.rawValue)
+                species = .air
+            }
             out.append(.restoreBalloon(shape: shape, color: color,
                                        position: Vector2(x: b.x, y: b.y), fill: b.fill,
-                                       species: b.species, tied: b.tied,
+                                       species: species, tied: b.tied,
                                        autoInflating: b.autoInflating, layer: layer,
                                        // 原样使用存档里的选择，不重新解析（方案§5.4末段：
                                        // 「重启后图案与颜色一字不变」全部的机制就在这一行）

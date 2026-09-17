@@ -192,16 +192,11 @@ public extension BalloonShape {
 }
 
 public extension GasSpecies {
-    /// 用户可选的内容物（需求4.1.3「更换气体」二级菜单）。
-    static let selectable: [GasSpecies] = [.air, .helium, .hydrogen, .carbonDioxide, .liquidWater]
+    /// 用户可选的内容物（需求4.1.3「更换气体」二级菜单）。IF-5之后是「当前注册表」，
+    /// 内置五种加用户自定义的若干；菜单与设置页都按它生成。
+    static var selectable: [GasSpecies] { allCases }
 
-    var displayName: String {
-        switch self {
-        case .air: return "地球大气（空气）"
-        case .helium: return "氦气"
-        case .hydrogen: return "氢气"
-        case .carbonDioxide: return "二氧化碳"
-        case .liquidWater: return "液体水"
-        }
-    }
+    /// 菜单与设置里显示的名称。内置气体是中文名（界面再过`L()`），自定义气体是用户输入的原文；
+    /// 未注册的名字（存档里留下的）退到显示它自己，免得菜单上出现空白项。
+    var displayName: String { definition?.name ?? rawValue }
 }

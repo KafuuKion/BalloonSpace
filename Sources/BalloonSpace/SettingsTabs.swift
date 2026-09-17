@@ -395,6 +395,19 @@ struct BalloonSettingsTab: View {
 struct PhysicsSettingsTab: View {
     @ObservedObject var model: SettingsModel
 
+    /// 自定义气体的颜色标记取色（IF-5）。只给界面认人用，不参与任何物理。
+    private func pickGasColor(at index: Int) {
+        guard model.settings.customGases.indices.contains(index) else { return }
+        let g = model.settings.customGases[index]
+        ColorPickerBridge.shared.pick(current: NSColor(srgbRed: g.red, green: g.green, blue: g.blue, alpha: 1)) { color in
+            guard model.settings.customGases.indices.contains(index),
+                  let rgb = color.usingColorSpace(.sRGB) else { return }
+            model.settings.customGases[index].red = Double(rgb.redComponent)
+            model.settings.customGases[index].green = Double(rgb.greenComponent)
+            model.settings.customGases[index].blue = Double(rgb.blueComponent)
+        }
+    }
+
     /// 米制字段在界面上用毫米（决策159）：平铺尺寸是几十毫米，用米填会是0.07这种数。
     private func mmBinding(_ path: WritableKeyPath<LatexProperties, Double>) -> Binding<Double> {
         Binding(get: { model.settings.latex[keyPath: path] * 1000 },
@@ -439,23 +452,65 @@ struct PhysicsSettingsTab: View {
                 }
             }
             Section(L("气体类型配置")) {
-                Text(L("摩尔质量可改；改了立刻对所有气球生效（压差、浮力与喷流都读这个量）。新增气体种类属接口级改动，见IF-5。"))
+                Text(L("摩尔质量可改；改了立刻对所有气球生效（压差、浮力与喷流都读这个量）。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(GasSpecies.allCases, id: \.self) { species in
+                // 内置五种：只能改摩尔质量，不能删也不能改名（IPC协议、存档与设置键都认它们的名字）
+                ForEach(GasSpecies.builtInDefinitions, id: \.id) { d in
+                    let species = GasSpecies(rawValue: d.id) ?? .air
                     HStack {
-                        Text(L(species.displayName)).frame(width: 110, alignment: .leading)
-                        Text(species.isLiquid ? L("液体") : L("气体")).foregroundStyle(.secondary).frame(width: 48, alignment: .leading)
+                        Text(L(d.name)).frame(width: 110, alignment: .leading)
+                        Text(d.isLiquid ? L("液体") : L("气体")).foregroundStyle(.secondary).frame(width: 48, alignment: .leading)
                         ValidatedDoubleField(title: L("摩尔质量"), value: Binding(
-                            get: { model.settings.gasMolarMassGramsPerMole[species.rawValue]
-                                    ?? species.builtInMolarMass * 1000 },
-                            set: { model.settings.gasMolarMassGramsPerMole[species.rawValue] = $0 }),
+                            get: { model.settings.gasMolarMassGramsPerMole[d.id] ?? d.molarMass * 1000 },
+                            set: { model.settings.gasMolarMassGramsPerMole[d.id] = $0 }),
                             range: 0.01...1000, suffix: "g/mol", showsTitle: false)
                         Text(String(format: L("出厂") + " %.2f", species.builtInMolarMass * 1000))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 SectionResetButton(model: model) { d, s in s.gasMolarMassGramsPerMole = d.gasMolarMassGramsPerMole }
+            }
+            Section(L("自定义气体")) {
+                Text(L("名字就是标识：右键菜单、菜单栏与balloonctl的gas --species都用它。还有气球装着的气体不能删、也不能改名。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                // 用下标做ForEach的身份：名字本身就是标识，拿它当id的话每敲一个字这一行就会被当成新行重建，
+                // 输入框当场失去焦点（颜色页那边用的是稳定的UUID，这里没有这样一个东西）
+                ForEach(model.settings.customGases.indices, id: \.self) { i in
+                    let blocked = model.settings.customGasBlockingReason(at: i, inUse: model.gasSpeciesInUse())
+                    let issue = model.settings.customGasNameIssue(at: i)
+                    HStack {
+                        TextField("", text: Binding(get: { model.settings.customGases[i].name },
+                                                    set: { model.settings.customGases[i].name = $0 }))
+                            .frame(width: 110)
+                            .disabled(blocked != nil)
+                        ValidatedDoubleField(title: L("摩尔质量"),
+                                             value: $model.settings.customGases[i].molarMassGramsPerMole,
+                                             range: 0.01...1000, suffix: "g/mol", showsTitle: false)
+                        Toggle(L("颜色标记"), isOn: $model.settings.customGases[i].hasColorTag)
+                        Button {
+                            pickGasColor(at: i)
+                        } label: {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color(.sRGB, red: model.settings.customGases[i].red,
+                                            green: model.settings.customGases[i].green,
+                                            blue: model.settings.customGases[i].blue, opacity: 1))
+                                .frame(width: 32, height: 16)
+                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!model.settings.customGases[i].hasColorTag)
+                        // 按钮已经按`blocked`禁用了，这里再走一次模型层判据：真正的口径在模型里，
+                        // 界面只是把它显示出来（禁用状态是照着上一帧快照算的，中间这一下气体可能又被用上了）
+                        Button(L("删除")) { model.settings.removeCustomGas(at: i, inUse: model.gasSpeciesInUse()) }
+                            .disabled(blocked != nil)
+                        if let text = blocked ?? issue {
+                            Text(L(text)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Button(L("新增气体")) { model.settings.addCustomGas() }
             }
             Section(L("光照")) {
                 Toggle(L("气球之间的反射与透射光"), isOn: $model.settings.lightingEnabled)

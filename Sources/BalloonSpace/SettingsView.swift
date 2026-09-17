@@ -25,6 +25,10 @@ final class SettingsModel: ObservableObject {
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
+    /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
+    /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，
+    /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。
+    var gasSpeciesInUse: () -> Set<String> = { [] }
     var restartRendering: () -> Void = {}
     /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
     @Published var selectedTab: SettingsTabID = .general

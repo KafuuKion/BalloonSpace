@@ -1014,6 +1014,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.model.availableShapes = registeredShapes
             controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
+            // 还在用的内容物（IF-5）：设置页据此禁止删除仍被使用的自定义气体
+            controller.model.gasSpeciesInUse = { [weak self] in
+                guard let self else { return [] }
+                self.lock.lock(); defer { self.lock.unlock() }
+                return Set((self.latestSnapshot?.gasSpeciesInUse ?? []).map { $0.rawValue })
+            }
             controller.restoreActivationPolicy = { [weak self] in
                 guard let self else { return }
                 // 设置窗口关闭后按「显示Dock栏图标」切回去（需求4.1.2与4.1.4.1）
