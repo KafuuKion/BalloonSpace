@@ -489,14 +489,16 @@ struct HotkeySettingsTab: View {
     @ObservedObject var model: SettingsModel
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Toggle(L("全局快捷键"), isOn: $model.settings.globalHotkeys)
-                .padding(.horizontal)
-            Text(L("勾选后快捷键在任何应用中都响应。开启时会做一次冲突检查，冲突项在下方高亮，本次只注册未冲突的快捷键。"))
-                .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
-            // 分组并改用与其他页签一致的`Form`加`Section`（需求方2026-09-17需求3之五）：
-            // 原来是一整条不分段的`List`，24个动作平铺，密度高且与别的面板长得不一样
-            Form {
+        // 分组并改用与其他页签一致的`Form`加`Section`（需求方2026-09-17需求3之五）：
+        // 原来是一整条不分段的`List`，24个动作平铺，密度高且与别的面板长得不一样。
+        // 「全局快捷键」原来在`Form`之外，于是它不随列表滚动、上方也没有分段间距
+        // （需求方2026-09-17：「无需浮动，正常放在列表最上方即可」）。现在它就是列表的第一段。
+        Form {
+            Section {
+                Toggle(L("全局快捷键"), isOn: $model.settings.globalHotkeys)
+                Text(L("勾选后快捷键在任何应用中都响应。开启时会做一次冲突检查，冲突项在下方高亮，本次只注册未冲突的快捷键。"))
+                    .font(.callout).foregroundStyle(.secondary)
+            }
                 ForEach(HotkeyAction.Category.allCases, id: \.self) { category in
                     Section(L(category.rawValue)) {
                 ForEach(HotkeyAction.allCases.filter { $0.category == category }, id: \.self) { action in
@@ -531,9 +533,8 @@ struct HotkeySettingsTab: View {
                         s.hotkeys = d.hotkeys
                     }
                 }
-            }
-            .formStyle(.grouped)
         }
+        .formStyle(.grouped)
     }
 }
 

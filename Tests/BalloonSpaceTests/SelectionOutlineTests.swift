@@ -60,20 +60,48 @@ final class SelectionOutlineTests: XCTestCase {
         }
     }
 
-    /// 带宽比原来细：原来单层0.028R骑在轮廓线上、总宽0.056R，现在两层各0.018R、总宽0.036R。
-    func testBandIsThinnerThanTheOldSingleStroke() {
+    /// 带宽：原来单层0.028R骑在轮廓线上、总宽0.056R。决策148改成两层各0.018R、总宽0.036R，
+    /// 决策160按需求方2026-09-17实机验收把**内层白带**单独加宽到0.032R，总宽0.050R，仍比原来窄。
+    func testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke() {
         let b = snapshot()
         let r = Double(BalloonRenderer.equivalentRadius(b))
-        let w = BalloonRenderer.selectionBandWidth(b, minimum: 0)
-        XCTAssertEqual(w, r * 0.018, accuracy: 1e-9)
-        XCTAssertLessThan(2 * w, 2 * r * 0.028, "总宽要比原来窄")
-        // 下限逐层各自生效：小气球上不该两层一起塌到下限
+        let inner = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionInnerBandFraction, minimum: 0)
+        let outer = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionOuterBandFraction, minimum: 0)
+        XCTAssertEqual(inner, r * 0.032, accuracy: 1e-9)
+        XCTAssertEqual(outer, r * 0.018, accuracy: 1e-9)
+        XCTAssertGreaterThan(inner, outer, "白色描边要比外层本色带宽（需求方2026-09-17）")
+        XCTAssertLessThan(inner + outer, 2 * r * 0.028, "总宽仍要比决策148之前的单层0.028R骑线窄")
+        // 旧签名仍取外层实带，下限逐层各自生效：小气球上不该几层一起塌到下限
+        XCTAssertEqual(BalloonRenderer.selectionBandWidth(b, minimum: 0), outer, accuracy: 1e-9)
         XCTAssertEqual(BalloonRenderer.selectionBandWidth(b, minimum: 1.0), 1.0, accuracy: 1e-9)
+    }
+
+    /// 外发光（决策160）：整条都在外层实带**之外**，所以实带的不透明度仍精确等于`selectionOuterAlpha`；
+    /// 靠轮廓那侧`uv.x`为0、外侧为1，着色器里既有的`mix(color, colorB, uv.x)`于是变成一条淡出。
+    func testGlowSitsOutsideTheSolidBandAndFadesOutward() {
+        let b = snapshot()
+        let solid = 0.1, glow = 0.3
+        let band = BalloonRenderer.selectionBand(b, width: glow, side: -1, from: solid, fadeOutward: true)
+        XCTAssertEqual(band.count, 8 * 6)
+        // 每条边六个顶点[a0, a1, b0, b0, a1, b1]：下标0是靠轮廓那侧、下标1是外侧
+        for k in stride(from: 0, to: band.count, by: 6) {
+            XCTAssertEqual(band[k].uv.x, 0, accuracy: 1e-6, "靠轮廓那侧取0")
+            XCTAssertEqual(band[k + 1].uv.x, 1, accuracy: 1e-6, "外侧取1")
+        }
+        // 外环第一条边起点(0,0)，miter把偏移拉长到√2倍：内缘落在(-0.1,-0.1)、外缘落在(-0.4,-0.4)
+        XCTAssertEqual(band[0].position.x, -0.1, accuracy: 1e-5)
+        XCTAssertEqual(band[0].position.y, -0.1, accuracy: 1e-5)
+        XCTAssertEqual(band[1].position.x, -0.4, accuracy: 1e-5)
+        XCTAssertEqual(band[1].position.y, -0.4, accuracy: 1e-5)
+        // 不加`fadeOutward`时uv恒为0，`mix`恒等，旧行为逐位不变
+        let plain = BalloonRenderer.selectionBand(b, width: 0.1, side: -1)
+        for v in plain { XCTAssertEqual(v.uv.x, 0, accuracy: 1e-9) }
     }
 
     /// 不透明度直接就是着色器算出来的alpha：描边用全1材质，不再乘材质的边缘与中心倍率。
     func testAlphaIsUsedVerbatim() {
         XCTAssertEqual(BalloonRenderer.selectionInnerAlpha, 0.80, accuracy: 1e-9)
         XCTAssertEqual(BalloonRenderer.selectionOuterAlpha, 0.80, accuracy: 1e-9)
+        XCTAssertEqual(BalloonRenderer.selectionGlowAlpha, 0.65, accuracy: 1e-9)
     }
 }

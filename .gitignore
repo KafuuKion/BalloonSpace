@@ -9,3 +9,6 @@ DerivedData/
 # Python
 __pycache__/
 *.pyc
+
+# 子代理的隔离工作树（Workflow的isolation: worktree）
+.claude/worktrees/

@@ -165,3 +165,76 @@ final class InputRouterTests: XCTestCase {
         XCTAssertEqual(cleared(commands), 0)
     }
 }
+
+// MARK: - 框选矩形的收起（决策161）
+
+/// 需求方2026-09-17：「多选的选框在右键松开后**有概率**不消失，需要重新尝试多选。」
+/// 两条可证的路径，各一个用例；外加一条每帧兜底。
+extension InputRouterTests {
+    /// 造一个「菜单不会自己关」的路由器：`openContextMenu`把`done`存下来，由用例决定何时调用。
+    private func makeDeferredMenuRouter(marquee: @escaping (BoardRect?) -> Void,
+                                        hold: @escaping (@escaping () -> Void) -> Void) -> InputRouter {
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: marquee)
+        router.openContextMenu = { _, _, done in hold(done) }
+        return router
+    }
+
+    /// 路径一：右键框选还没松手，中途来了一次左键按下。
+    /// 原来`mouseDown`直接覆盖`gesture`，框选矩形再也没人收起。
+    func testLeftClickDuringMarqueeStillHidesTheRect() {
+        var marquees: [BoardRect?] = []
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { marquees.append($0) })
+        router.mouseDown(at: NSPoint(x: 500, y: 500), modifiers: [], rightButton: true)
+        router.mouseDragged(to: NSPoint(x: 2100, y: 1100), modifiers: [])
+        XCTAssertNotNil(marquees.last ?? nil, "拖开之后应当有矩形")
+        XCTAssertNotNil(router.activeMarquee)
+        // 还按着右键，又按下左键
+        router.mouseDown(at: NSPoint(x: 500, y: 500), modifiers: [], rightButton: false)
+        XCTAssertNil(router.activeMarquee, "开新手势前必须把残留的框选收起")
+        XCTAssertNil(marquees.last ?? nil)
+    }
+
+    /// 路径二：框选松手弹出菜单，菜单还没关就又开了一次框选，
+    /// 旧菜单的关闭回调原来无条件`gesture = nil`，把**新**手势清掉，
+    /// 新手势的`mouseUp`于是提前返回、矩形留在屏幕上。
+    func testStaleMenuCloseDoesNotKillTheNextMarquee() {
+        var marquees: [BoardRect?] = []
+        var pendingDone: (() -> Void)?
+        let router = makeDeferredMenuRouter(marquee: { marquees.append($0) },
+                                            hold: { pendingDone = $0 })
+        // 第一次框选：从7号球上右键拖到8号球，松手弹菜单（菜单先不关）
+        router.mouseDown(at: NSPoint(x: 500, y: 500), modifiers: [], rightButton: true)
+        router.mouseDragged(to: NSPoint(x: 2100, y: 1100), modifiers: [])
+        router.mouseUp(at: NSPoint(x: 2100, y: 1100), modifiers: [])
+        XCTAssertNotNil(pendingDone, "应当弹出了菜单")
+        XCTAssertNil(router.activeMarquee, "第一次框选的矩形已经收起")
+        // 菜单还开着，用户又按下右键并拖出第二个框
+        router.mouseDown(at: NSPoint(x: 500, y: 500), modifiers: [], rightButton: true)
+        router.mouseDragged(to: NSPoint(x: 2100, y: 1100), modifiers: [])
+        XCTAssertNotNil(router.activeMarquee, "第二次框选的矩形应当在")
+        // 这时第一个菜单才关闭：它不该动第二个手势
+        pendingDone?()
+        XCTAssertNotNil(router.activeMarquee, "过期的菜单回调不得清掉新手势")
+        // 第二次正常松手，矩形收起
+        router.mouseUp(at: NSPoint(x: 2100, y: 1100), modifiers: [])
+        XCTAssertNil(router.activeMarquee)
+    }
+
+    /// 兜底：不管矩形是怎么留下的，只要手势已经不是框选，下一帧一定收起。
+    func testReconcileHidesAnOrphanedRect() {
+        var marquees: [BoardRect?] = []
+        let router = makeRouter(sent: { _ in }, menuOpened: { _ in }, marquee: { marquees.append($0) })
+        router.mouseDown(at: NSPoint(x: 500, y: 500), modifiers: [], rightButton: true)
+        router.mouseDragged(to: NSPoint(x: 2100, y: 1100), modifiers: [])
+        XCTAssertNotNil(router.activeMarquee)
+        // 手势进行中，兜底不该动它
+        router.reconcileMarquee()
+        XCTAssertNotNil(router.activeMarquee, "框选手势还在进行时不能收起")
+        // 模拟「收起回调丢了」：手势结束但矩形还挂着
+        router.forceEndGestureKeepingMarqueeForTesting()
+        XCTAssertNotNil(router.activeMarquee)
+        router.reconcileMarquee()
+        XCTAssertNil(router.activeMarquee, "下一帧必须纠正回来")
+        XCTAssertNil(marquees.last ?? nil)
+    }
+}

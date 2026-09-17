@@ -321,17 +321,34 @@ final class BalloonRenderer {
         return out
     }
 
-    /// 选中描边（决策148）：内层白色的最终不透明度、外层（气球本色）的最终不透明度。
+    /// 选中描边（决策148、160）：内层白色的最终不透明度、外层（气球本色）的最终不透明度。
     /// 描边用全1材质，所以这两个数就是着色器算出来的alpha，不需要再除材质倍率。
     static var selectionInnerAlpha = 0.80
     static var selectionOuterAlpha = 0.80
-    /// 单层带宽相对等效半径的比例。原来是单层0.028、骑在轮廓线上、总宽0.056R；
-    /// 现在两层各0.018、总宽0.036R，比原来细（需求方2026-09-16「比现在再细一点」）。
-    static var selectionBandFraction = 0.018
+    /// 外发光靠气球那一侧的不透明度（向外线性淡出到0）。
+    static var selectionGlowAlpha = 0.65
+    /// 内层白带相对等效半径的比例。决策148把它从单层0.028降到两层各0.018，
+    /// 需求方2026-09-17实机验收后要求「白色描边还是需要宽一些」，于是内层单独加宽（决策160）。
+    static var selectionInnerBandFraction = 0.032
+    /// 外层本色实带的比例（决策148的值，未动）。
+    static var selectionOuterBandFraction = 0.018
+    /// 外发光的宽度比例：从**外层实带之外**再往外铺这么宽，一路淡出到全透明。
+    static var selectionGlowFraction = 0.075
 
-    /// 单层带宽（米）。下限**逐层各自生效**，免得小气球上两层一起塌到下限、看不出层次。
+    /// 兼容旧名：单层带宽比例（= 外层实带）。
+    static var selectionBandFraction: Double {
+        get { selectionOuterBandFraction }
+        set { selectionOuterBandFraction = newValue }
+    }
+
+    /// 单层带宽（米）。下限**逐层各自生效**，免得小气球上各层一起塌到下限、看不出层次。
+    static func selectionBandWidth(_ b: BalloonSnapshot, fraction: Double, minimum: Double) -> Double {
+        Swift.max(Double(BalloonRenderer.equivalentRadius(b)) * fraction, minimum)
+    }
+
+    /// 旧签名：取外层实带的宽度。
     static func selectionBandWidth(_ b: BalloonSnapshot, minimum: Double) -> Double {
-        Swift.max(Double(BalloonRenderer.equivalentRadius(b)) * BalloonRenderer.selectionBandFraction, minimum)
+        selectionBandWidth(b, fraction: selectionOuterBandFraction, minimum: minimum)
     }
 
     /// 沿气球的每个闭合环铺一条宽`width`的连续带。`side`为+1铺向材料侧（球内）、-1铺向球外。
@@ -342,7 +359,13 @@ final class BalloonRenderer {
     /// 拐角用相邻两条边法向的角平分（miter），而不是逐段独立的四边形：独立四边形在凸角留楔形缺口、
     /// 在凹角重叠，原来不透明度0.9856时看不出来，降到0.80之后凹角的双重混合会变成肉眼可见的亮块。
     /// miter长度设上限，锐角处退化成斜接，免得尖角甩出一根长刺。
-    static func selectionBand(_ b: BalloonSnapshot, width: Double, side: Double) -> [BalloonMeshBuffers.Vertex] {
+    /// `fadeOutward`为真时把「弧长参数」`uv.x`写成轮廓侧0、偏移侧1，
+    /// 于是着色器里那条既有的`mix(color, colorB, uv.x)`（决策150的两端渐变）直接变成一条横跨带宽的淡出。
+    /// 不需要新的管线或新的着色器分支；`fadeOutward`为假时`uv.x`恒为0、`mix`恒等，行为逐位不变。
+    /// `from`是带子靠轮廓那一侧离轮廓的距离（米）：0就是贴着轮廓，正数是一条悬空的环带，
+    /// 外发光用它让自己整条都在实带之外，于是实带的不透明度仍然精确等于`selectionOuterAlpha`。
+    static func selectionBand(_ b: BalloonSnapshot, width: Double, side: Double,
+                              from: Double = 0, fadeOutward: Bool = false) -> [BalloonMeshBuffers.Vertex] {
         var out: [BalloonMeshBuffers.Vertex] = []
         var start = 0
         for count in b.loopSizes {
@@ -360,7 +383,8 @@ final class BalloonRenderer {
                 edgeNormal[k] = len < 1e-12 ? .zero : Vector2(x: -d.y / len, y: d.x / len)
             }
             // 每个顶点的偏移：前后两条边法向的角平分，长度按1/cos(半角)伸长，上限3倍带宽
-            var offset = [Vector2](repeating: .zero, count: count)
+            var near = [Vector2](repeating: .zero, count: count)
+            var far = [Vector2](repeating: .zero, count: count)
             for k in 0..<count {
                 let nPrev = edgeNormal[(k + count - 1) % count]
                 let nNext = edgeNormal[k]
@@ -369,16 +393,19 @@ final class BalloonRenderer {
                 if mLen < 1e-9 { m = nNext } else { m = m * (1.0 / mLen) }
                 let cosHalf = m.dot(nNext)
                 let scale = cosHalf > 1e-3 ? Swift.min(1.0 / cosHalf, 3.0) : 3.0
-                offset[k] = m * (width * scale * side)
+                near[k] = m * (from * scale * side)
+                far[k] = m * ((from + width) * scale * side)
             }
             out.reserveCapacity(out.count + count * 6)
             for k in 0..<count {
                 let j = (k + 1) % count
-                let a0 = pts[k], a1 = pts[k] + offset[k]
-                let b0 = pts[j], b1 = pts[j] + offset[j]
-                for c in [a0, a1, b0, b0, a1, b1] {
+                let a0 = pts[k] + near[k], a1 = pts[k] + far[k]
+                let b0 = pts[j] + near[j], b1 = pts[j] + far[j]
+                // 轮廓上的点取0、偏移出去的点取1；三角形顺序是[a0, a1, b0, b0, a1, b1]
+                let t: [Float] = fadeOutward ? [0, 1, 0, 0, 1, 1] : [0, 0, 0, 0, 0, 0]
+                for (i, c) in [a0, a1, b0, b0, a1, b1].enumerated() {
                     out.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(c.x), Float(c.y)),
-                                                         uv: SIMD2(0, 0), lambda: 1,
+                                                         uv: SIMD2(t[i], 0), lambda: 1,
                                                          boundaryDistance: 1, regionShape: 0))
                 }
             }
@@ -526,16 +553,28 @@ final class BalloonRenderer {
         // 线宽按气球自身尺寸给（连接线那条1.5 pt在气球尺度上不足一像素，画出来看不见）
         // 两层（决策148）：内层白色沿轮廓向**球内**铺，外层取该球当前颜色向**球外**铺。
         // 一次上传、按偏移分批：内层全是同一个白色画一次，外层逐球一次（要各自的颜色）。
+        // 三层（决策160）：最外一层是气球本色的**外发光**（向外线性淡出到全透明），
+        // 中间是气球本色的实带，最内是白带。发光画在最先，实带与白带压在它上面。
         var strokeVertices: [BalloonMeshBuffers.Vertex] = []
+        var glowRanges: [(color: SIMD4<Float>, start: Int, count: Int)] = []
         var outerRanges: [(color: SIMD4<Float>, start: Int, count: Int)] = []
-        let innerStart = 0
         for b in balloons where b.isSelected {
-            let w = BalloonRenderer.selectionBandWidth(b, minimum: connectionHalfWidth)
-            strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: 1))
+            let solid = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionOuterBandFraction,
+                                                           minimum: connectionHalfWidth)
+            let w = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionGlowFraction,
+                                                       minimum: connectionHalfWidth * 3)
+            let start = strokeVertices.count
+            strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: -1,
+                                                                           from: solid, fadeOutward: true))
+            let n = strokeVertices.count - start
+            if n > 0 {
+                glowRanges.append((SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
+                                         Float(BalloonRenderer.selectionGlowAlpha)), start, n))
+            }
         }
-        let innerCount = strokeVertices.count
         for b in balloons where b.isSelected {
-            let w = BalloonRenderer.selectionBandWidth(b, minimum: connectionHalfWidth)
+            let w = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionOuterBandFraction,
+                                                       minimum: connectionHalfWidth)
             let start = strokeVertices.count
             strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: -1))
             let n = strokeVertices.count - start
@@ -544,6 +583,13 @@ final class BalloonRenderer {
                                           Float(BalloonRenderer.selectionOuterAlpha)), start, n))
             }
         }
+        let innerStart = strokeVertices.count
+        for b in balloons where b.isSelected {
+            let w = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionInnerBandFraction,
+                                                       minimum: connectionHalfWidth)
+            strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: 1))
+        }
+        let innerCount = strokeVertices.count - innerStart
         if !strokeVertices.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
             let bytes = strokeVertices.count * stride
@@ -554,12 +600,13 @@ final class BalloonRenderer {
                 uniforms.extra = SIMD4(0, 0, 0, 0)
                 uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
                 encoder.setVertexBuffer(vb, offset: 0, index: 0)
-                if innerCount > 0 {
-                    uniforms.color = SIMD4(1, 1, 1, Float(BalloonRenderer.selectionInnerAlpha))
-                    uniforms.colorB = uniforms.color
-                    encoder.setVertexBufferOffset(innerStart * stride, index: 0)
+                // 外发光：同色、alpha由`selectionGlowAlpha`线性降到0（靠`uv.x`与`colorB`，见`selectionBand`）
+                for r in glowRanges {
+                    uniforms.color = r.color
+                    uniforms.colorB = SIMD4(r.color.x, r.color.y, r.color.z, 0)
+                    encoder.setVertexBufferOffset(r.start * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: innerCount)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
                 }
                 for r in outerRanges {
                     uniforms.color = r.color
@@ -567,6 +614,13 @@ final class BalloonRenderer {
                     encoder.setVertexBufferOffset(r.start * stride, index: 0)
                     encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
+                }
+                if innerCount > 0 {
+                    uniforms.color = SIMD4(1, 1, 1, Float(BalloonRenderer.selectionInnerAlpha))
+                    uniforms.colorB = uniforms.color
+                    encoder.setVertexBufferOffset(innerStart * stride, index: 0)
+                    encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: innerCount)
                 }
                 drew = true
             }

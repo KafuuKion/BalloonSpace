@@ -456,6 +456,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastRenderTime = now
         // 每帧按光标位置更新点击穿透：全局监视器收不到本应用自己的事件，只靠它会把穿透永远关着
         layers.updateClickThrough(at: NSEvent.mouseLocation)
+        // 框选矩形每帧兜底（决策161）：一次性的收起回调会被嵌套的菜单事件循环与表面重建丢掉
+        router.reconcileMarquee()
         if renderingSuspended { return }
         lock.lock()
         let snapshot = latestSnapshot

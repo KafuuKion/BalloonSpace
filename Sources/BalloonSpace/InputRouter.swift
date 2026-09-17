@@ -59,6 +59,41 @@ final class InputRouter {
     private var menuOpen = false
     /// 框选过程中上一次发出的选中集合，避免每帧重复发命令。
     private var lastMarqueeSelection: [BalloonID] = []
+    /// 手势代号（决策161）：每开一个手势加一。右键菜单关闭的回调只清「当时那一个」手势，
+    /// 否则菜单还没关就又按下右键时，回调会把**新**手势清掉，新手势的`mouseUp`于是提前返回、
+    /// 框选矩形再也没人收起（需求方2026-09-17「选框在右键松开后有概率不消失」）。
+    private var gestureGeneration = 0
+    /// 当前应当显示的框选矩形，nil表示不显示。`onMarquee`每次变化时发一次，
+    /// 另由`reconcileMarquee()`每帧兜底一次（决策161）。
+    private(set) var activeMarquee: BoardRect?
+
+    /// 开一个新手势。任何残留的框选先收起，免得旧手势的矩形留在屏幕上。
+    private func begin(_ g: Gesture) {
+        if activeMarquee != nil { setMarquee(nil) }
+        gestureGeneration &+= 1
+        gesture = g
+    }
+
+    /// 结束当前手势。
+    private func endGesture() {
+        gesture = nil
+        if activeMarquee != nil { setMarquee(nil) }
+    }
+
+    private func setMarquee(_ rect: BoardRect?) {
+        activeMarquee = rect
+        onMarquee(rect)
+    }
+
+    /// 只给测试用：把手势丢掉但**故意**不收矩形，模拟「一次性回调丢了」这种状态。
+    func forceEndGestureKeepingMarqueeForTesting() { gesture = nil }
+
+    /// 每帧兜底（决策161）：把矩形的显示状态与手势状态对齐。
+    /// 一次性回调会因为嵌套的菜单事件循环、表面重建、异步派发而丢掉，这里保证下一帧一定纠正回来。
+    func reconcileMarquee() {
+        let want: BoardRect? = (gesture?.kind == .marquee) ? activeMarquee : nil
+        if want == nil && activeMarquee != nil { setMarquee(nil) }
+    }
 
     /// 光标是否落在某只气球上（覆盖窗口据此开关穿透）。
     func balloon(at screenPoint: NSPoint) -> BalloonID? {
@@ -103,8 +138,10 @@ final class InputRouter {
         guard let id = balloon(at: screenPoint) else {
             if rightButton {
                 // 不在气球上的右键拖动：框选（需求4.1.1「在气球上右键拖动」是框选，空白处右键拖动同样给框选更实用；决策84）
-                gesture = Gesture(kind: .marquee, balloonID: nil, startWorld: world,
-                                  startTime: Date.timeIntervalSinceReferenceDate, moved: false, fromRightButton: true)
+                begin(Gesture(kind: .marquee, balloonID: nil, startWorld: world,
+                              startTime: Date.timeIntervalSinceReferenceDate, moved: false, fromRightButton: true))
+            } else {
+                endGesture()
             }
             return
         }
@@ -112,9 +149,9 @@ final class InputRouter {
         let mode = bindings.surfaceForceMode(modifiers: m)
         if !rightButton, let mode {
             let boosted = bindings.isBoosted(modifiers: InteractionModifiers(nsFlags: modifiers))
-            gesture = Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
-                              startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                              mode: mode, boosted: boosted)
+            begin(Gesture(kind: .surfaceForce, balloonID: id, startWorld: world,
+                          startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                          mode: mode, boosted: boosted))
             // 按住期间同时视为抓住：移动鼠标就拖动气球（需求方2026-09-15澄清）
             send(clearSelectionIfOutside(id)
                  + [.grabBegin(id: id, worldPoint: world),
@@ -125,18 +162,18 @@ final class InputRouter {
             // 右键按在气球上：**先不弹菜单**（决策126）。按下即弹会把右键拖拽整个吞掉，
             // 用户没法框选多只气球、也就没法测连接与捆绑（需求方2026-09-16）。
             // 松开时若没怎么移动就弹菜单，移动超过阈值则转成框选。
-            gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
-                              startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                              pendingMenu: true, startScreen: screenPoint)
+            begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
+                          startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                          pendingMenu: true, startScreen: screenPoint))
             send([.grabBegin(id: id, worldPoint: world)])
             return
         }
         // 左键：一律抓住，按下即生效；带修饰键时同时按住持续充放气（决策86，速率见需求方2026-09-16）
         let puff = bindings.puffAction(modifiers: m)
         let deflate = puff.map { $0 == .deflateOnce }
-        gesture = Gesture(kind: .grab, balloonID: id, startWorld: world,
-                          startTime: Date.timeIntervalSinceReferenceDate, moved: false,
-                          puffDeflate: deflate)
+        begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
+                      startTime: Date.timeIntervalSinceReferenceDate, moved: false,
+                      puffDeflate: deflate))
         var commands: [WorldCommand] = clearSelectionIfOutside(id)
         commands.append(.grabBegin(id: id, worldPoint: world))
         if let deflate {
@@ -159,8 +196,8 @@ final class InputRouter {
                 g.balloonID = nil
                 g.fromRightButton = true
                 gesture = g
-                onMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
-                                    width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
+                setMarquee(BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
+                                     width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y)))
                 return
             }
         }
@@ -177,7 +214,7 @@ final class InputRouter {
         case .marquee:
             let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
                                  width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
-            onMarquee(rect)
+            setMarquee(rect)
             // 实时更新选中集合（决策135）：拖框过程中就让被框住的气球描边，
             // 否则要松手之后才知道选中了谁（需求方2026-09-16）。
             if let snap = snapshot() {
@@ -199,11 +236,15 @@ final class InputRouter {
             if g.pendingMenu, let id = g.balloonID {
                 // 没怎么移动，按右键的本意弹菜单；抓取保持到菜单关闭（沿用既有行为）
                 menuOpen = true
+                let generation = gestureGeneration
                 openContextMenu(id, screenPoint) { [weak self] in
                     guard let self else { return }
                     self.menuOpen = false
+                    // 只清「开菜单时的那一个」手势：菜单还开着时又按下鼠标会开出新手势，
+                    // 无条件清会把新手势连同它的框选矩形一起丢掉（决策161）
+                    guard self.gestureGeneration == generation else { return }
                     if self.gesture?.kind == .grab { self.send([.grabEnd]) }
-                    self.gesture = nil
+                    self.endGesture()
                 }
                 return
             }
@@ -213,7 +254,7 @@ final class InputRouter {
         case .marquee:
             let rect = BoardRect(x: min(g.startWorld.x, world.x), y: min(g.startWorld.y, world.y),
                                  width: abs(world.x - g.startWorld.x), height: abs(world.y - g.startWorld.y))
-            onMarquee(nil)
+            setMarquee(nil)
             var selected: [BalloonID] = []
             if let snap = snapshot() {
                 selected = BalloonHitTest.selection(in: snap.balloons, rect: rect)
@@ -224,15 +265,17 @@ final class InputRouter {
             // 菜单作用于当前选中集合，传第一只作为代表（`ContextMenuController`按选中集合构建）。
             if g.fromRightButton, !selected.isEmpty {
                 menuOpen = true
+                let generation = gestureGeneration
                 openContextMenu(selected[0], screenPoint) { [weak self] in
                     guard let self else { return }
                     self.menuOpen = false
-                    self.gesture = nil
+                    guard self.gestureGeneration == generation else { return }
+                    self.endGesture()
                 }
                 return
             }
         }
-        gesture = nil
+        endGesture()
     }
 
     /// 修饰键在手势进行中变化（需求方2026-09-15）：option改力度、shift改按压与拉扯，都即时生效且不重开手势
