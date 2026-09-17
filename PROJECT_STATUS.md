@@ -231,6 +231,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 - **退避那一半（`PhysicsWorld` + `RetreatStateMachine`）：`CoveredScreenTests` 9项全过、零失败**（939秒，跑在 `agent-crush` 的独立构建目录上，二进制编自这些改动）。逐项：`testCrushedBalloonComesBackWithoutTeleporting` 134秒过、`testCrushedRetreatDoesNotOscillate` 159秒过、**`testExtremeCoverageStillRetreats` 160秒过**（0.96全退那条验收判据守住了）、`testOrdinaryWindowCoverageSquashesButDoesNotRetreat` 484秒过、`testSetLayerSticksAndIsNotUndoneByRetreat` 过（显式层级不被误归还）、另加4项快的。**这是最相关的那一组，结论是正面的。**
 - **notes 那一半（`ContactSolver`）：仍然没有任何 `swift test` 覆盖。** 只做过 `press_main` 的改前改后对跑（按压守门20.09 mm逐位相同、`--pressdrag` 六个形状逐位相同、bunny 面积比0.980→0.977）。它还有一处**未确认的代价**（band:0.82 常驻窗口档尾交错5.00→5.67），落之前要跑 `AssetRuntimeTests` 与 `CollapseResistanceTests`。
 - **两处都没跑过全量。**
+- **一条覆盖空洞，实施决策181 之前要知道**：`testCrushedBalloonComesBackWithoutTeleporting` 虽然有0.12 m 的单帧位移闸门，但它量的是**窗口撤走之后**的位移，而本次量到的96到123 mm 发生在**退避成立的那一帧**。也就是说这条缺陷**不被任何现有用例覆盖**，决策181 改完不会有测试替你守着，必须同时补一条量「退避成立那一帧的质心位移」的判据。
 
 **另记一条踩过的坑**：退避那一轨曾报告「全量 `swift test`、退出码0」，而那一次**实际只执行了1个用例**（`xctest` 打的是 `Test Suite 'Selected tests'`，不知为何带了筛选，跑的还是与它无关的 `DragBrakeOrientationTests`）。**退出码0 不等于覆盖到了改动**——本会话两次栽在这一类上（另一次是测试在编辑之前就启动、结果不覆盖改动）。判断覆盖面要看「执行了几个用例、是哪几个」，不要只看退出码。**这些改动没跑完全量测试**，而且 notes 那条有一处未确认的代价（band:0.82 常驻窗口档尾交错 5.00→5.67）。接手第一步就是在这个分支上跑 `swift test --disable-sandbox --parallel --scratch-path <独立目录>`，重点核对 `CoveredScreenTests` 的 `testExtremeCoverageStillRetreats`（0.96全退）与 `testCrushedRetreatDoesNotOscillate`，以及 `AssetRuntimeTests`、`CollapseResistanceTests`。测过了再合。
 
