@@ -14,6 +14,7 @@ final class SettingsStore {
     private(set) var settings: AppSettings {
         didSet {
             guard settings != oldValue else { return }
+            syncGasRegistry()
             save()
             NotificationCenter.default.post(name: SettingsStore.didChange, object: self,
                                             userInfo: ["previous": oldValue])
@@ -30,6 +31,16 @@ final class SettingsStore {
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         fileURL = base.appendingPathComponent("settings.json")
         settings = SettingsStore.load(from: fileURL)
+        syncGasRegistry()
+    }
+
+    /// 自定义气体同步进核心注册表（IF-5）。
+    ///
+    /// 走这一条而不是只靠`applySettings`命令：右键菜单、菜单栏与设置页都直接读`GasSpecies.allCases`，
+    /// 世界还没起来（或这次启动根本没有气球）时它们也得列得出用户自己加的气体。
+    /// 核心那边`PhysicsWorld.updateSettings`另有一次同步，两次给的是同一份数据，幂等。
+    private func syncGasRegistry() {
+        GasSpecies.registerCustomGases(settings.customGases.map { $0.definition })
     }
 
     private static func load(from url: URL) -> AppSettings {
@@ -176,7 +187,13 @@ final class SettingsStore {
         p.shapeSizeScale = s.shapeSizeScale
         p.globalSizeScale = s.globalSizeScale
         p.latex = s.latex
-        p.gasMolarMass = s.gasMolarMassGramsPerMole.compactMapValues { $0.isFinite && $0 > 0 ? $0 * 1e-3 : nil }
+        // 覆盖表只认内置五种（IF-5）：自定义气体的摩尔质量在`customGases`里，
+        // 两边都写会让改过名的旧条目反过来盖住新定义
+        let builtInIDs = Set(GasSpecies.builtInDefinitions.map { $0.id })
+        p.gasMolarMass = s.gasMolarMassGramsPerMole
+            .filter { builtInIDs.contains($0.key) }
+            .compactMapValues { $0.isFinite && $0 > 0 ? $0 * 1e-3 : nil }
+        p.customGases = s.customGases.map { $0.definition }
         p.surfaceForceNewtons = s.surfaceForceNewtons
         p.surfaceForceBoostMultiplier = s.surfaceForceBoostMultiplier
         p.surfaceForcePatchWidth = s.surfaceForcePatchWidthMM * 1e-3

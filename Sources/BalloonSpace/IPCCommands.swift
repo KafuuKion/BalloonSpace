@@ -180,6 +180,7 @@ extension AppDelegate {
         case "gas":
             let ids = try resolveIDs(args, allowAll: true)
             guard let name = args["species"]?.stringValue, let species = GasSpecies(rawValue: name) else {
+                // 取值表按当前注册表生成（IF-5）：内置五种加用户已注册的自定义气体名
                 throw IPCError("需要参数species，取值：\(GasSpecies.allCases.map { $0.rawValue }.joined(separator: "、"))")
             }
             enqueue(ids.map { .setGas(id: $0, species: species) })

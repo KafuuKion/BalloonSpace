@@ -230,8 +230,10 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 所以不改任何一项时与`LatexLaw.calibrated`逐位相同、参考对照不动。
     public var latex = LatexProperties()
     /// 逐气体的摩尔质量覆盖（决策159），kg/mol。键为`GasSpecies.rawValue`，缺省用内置值。
-    /// **新增气体种类是接口级改动**（`GasSpecies`是枚举，被命令、快照与IPC绑着），已登记为IF-5。
     public var gasMolarMass: [String: Double] = [:]
+    /// 用户自定义的气体（IF-5）。世界在`updateSettings`里同步进`GasSpecies`的注册表，
+    /// 之后命令、快照与IPC都能用这些名字；空表示只有内置五种。
+    public var customGases: [GasDefinition] = []
     /// 球皮手势的风格（决策152，需求方2026-09-16「command+左键按压改成选项」）。
     public var surfaceGestureStyle: SurfaceGestureStyle = .cursorPull
     /// 橡皮筋的松弛量（决策150）：链长相对自然长度的富余，决定垂坠幅度。

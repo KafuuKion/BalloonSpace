@@ -202,6 +202,10 @@ public final class PhysicsWorld {
         self.settings = settings
         self.environment = EnvironmentTransition(settings: settings)
         self.rng = rng
+        // 出生时也要同步一次（IF-5）：`updateSettings`只在设置**变了**的时候跑，
+        // 构造时给进来的自定义气体不会经过它，否则第一条`setGas`就找不到这个名字
+        GasSpecies.registerCustomGases(settings.customGases)
+        GasSpecies.molarMassOverride = settings.gasMolarMass
     }
 
     /// 当前有效环境（过渡中的值）。
@@ -418,7 +422,11 @@ public final class PhysicsWorld {
         settings = newSettings
         // 球皮拉伸性质与气体摩尔质量（决策159）：律只对之后出生的气球生效，摩尔质量立刻生效
         law = newSettings.latex.law
+        // 先同步注册表再同步覆盖表（IF-5）：覆盖表的setter会按注册表重算摩尔质量缓存
+        GasSpecies.registerCustomGases(newSettings.customGases)
         GasSpecies.molarMassOverride = newSettings.gasMolarMass
+        // 「下一次充入的气体」可能被用户从设置里删掉了，退回空气而不是留一个悬空的名字
+        if !GasSpecies.isRegistered(nextGas.rawValue) { nextGas = .air }
         if needsTransition { environment.retarget(settings: newSettings) }
     }
 
@@ -2340,10 +2348,17 @@ public final class PhysicsWorld {
             return SharedNozzleNodeSnapshot(members: node.members, position: SIMD2(Float(p.x), Float(p.y)))
         }
         _ = env; _ = opts
+        // 还被用着的内容物（IF-5）：设置页据此禁用「删除」，避免核心里出现悬空的气体标识
+        var inUse: [GasSpecies] = []
+        var seenSpecies = Set<String>()
+        for b in balloons {
+            for s in b.gas.speciesInUse where seenSpecies.insert(s.rawValue).inserted { inUse.append(s) }
+        }
         return WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
                              isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
                              stepDuration: lastStepDuration,
-                             frameDisplacementClampCount: frameDisplacementClampCount)
+                             frameDisplacementClampCount: frameDisplacementClampCount,
+                             gasSpeciesInUse: inUse)
     }
 
     // MARK: - 诊断入口（公开只读；基准工具与调试用，不改变状态）

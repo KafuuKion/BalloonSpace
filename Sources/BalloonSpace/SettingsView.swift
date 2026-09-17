@@ -17,6 +17,10 @@ final class SettingsModel: ObservableObject {
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
+    /// 世界里还装着的内容物名字（IF-5）：气体页签据此禁用「删除」。
+    /// 做成闭包而不是`@Published`快照拷贝：设置窗口开着时用户随时会换气体，
+    /// 每次画界面现问最新快照比按帧往界面里推一份省事，也不会有推漏的时刻。
+    var gasSpeciesInUse: () -> Set<String> = { [] }
     var restartRendering: () -> Void = {}
 
     /// 修饰键绑定的冲突说明（两项设成同一组合时给出，nil表示没有冲突）。
