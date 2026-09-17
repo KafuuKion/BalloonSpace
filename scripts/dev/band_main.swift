@@ -149,7 +149,8 @@ func bandDiagnostics() {
     print(String(format: "设置：后方退避%@ 前方退避%@ 挤压门限%.2f 亏空门限%.2f 驻留期(压扁)%.1fs 返回重叠门限%.2f",
                  settings.retreatBehindEnabled ? "开" : "关", settings.retreatFrontEnabled ? "开" : "关",
                  settings.squeezeThreshold, settings.areaDeficitThreshold,
-                 PhysicsWorld.crushRetreatDelay, PhysicsWorld.crushReleaseMaxOverlap))
+                 PhysicsWorld.crushRetreatDelay, PhysicsWorld.crushReleaseMaxOverlap)
+          + String(format: " 挤压返回门限%.2f", RetreatStateMachine.squeezeReleaseMaxOverlap))
 
     var retreatFrame: [BalloonID: Int] = [:]
     var retreatReason: [BalloonID: String] = [:]
@@ -324,6 +325,7 @@ func bandGrowDiagnostics() {
     var frames = Int(seconds * 60) + 600
     if let k = argv.firstIndex(of: "--frames"), k + 1 < argv.count, let d = Int(argv[k + 1]) { frames = d }
     var previous: BoardRect? = nil
+    print(String(format: "挤压返回门限%.2f", RetreatStateMachine.squeezeReleaseMaxOverlap))
     print(String(format: "横带下边缘由60%%长到%.0f%%（%.1fs），气球压在底墙上；挤压门限%.2f 亏空门限%.2f%@",
                  target * 100, seconds, settings.squeezeThreshold, settings.areaDeficitThreshold,
                  rightClickAt >= 0 ? "；第\(rightClickAt)帧右键一次" : ""))
@@ -744,7 +746,222 @@ func bandDisplacementCapDiagnostics() {
     print(String(format: "（一帧=%.2f ms；40 mm/帧等效2.40 m/s）", frameMs))
 }
 
-if CommandLine.arguments.contains("--dispcap") {
+// MARK: - 「挤压」返回门限的一档扫描（`--squeeze-release`）
+
+/// 「落定」判据：质心速度低于这个值（m/s）连续30帧。可用 `--calm` 改，`--settle-cap` 改上限帧数。
+var squeezeCalmSpeed = 0.01
+var squeezeSettleCap = 900
+var squeezeTraceSettle = false
+
+/// `Resources/meshes` 下的全部资产（treble、notes 这些非内置形状要先注册才能出生）。
+func bandLoadMeshes() -> [BalloonMeshAsset] {
+    let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/meshes")
+    var assets: [BalloonMeshAsset] = []
+    if let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) {
+        for name in names.sorted() where name.hasSuffix(".balloonmesh") {
+            if let data = try? Data(contentsOf: root.appendingPathComponent(name)),
+               let a = try? BalloonMeshAsset.load(data) { assets.append(a) }
+        }
+    }
+    return assets
+}
+
+/// 一次「挤压退避已成立 → 致压窗口缩回到只盖住包围盒 X% → 看它回不回来」的读数。
+struct SqueezeReleaseRun {
+    var retreatFrame = -1
+    var retreatReason = "-"
+    /// 缩窗那一帧的返回重叠比。判据直接比的就是这个量，它的分母是包围盒外扩18 mm 的安全区面积，
+    /// 所以与「盖住包围盒 X%」不是同一个数（round 上约为 0.05 + 0.90·X）。
+    var overlapAtShrink = 0.0
+    /// 返回帧（相对缩窗帧的偏移）。-1 表示在观察窗口内从未返回。
+    var returnDelay = -1
+    /// 返回后120帧内的最大面积亏空与最大挤压量：判「窗口是不是又在挤它」。
+    var peakDeficit = 0.0
+    var peakSqueeze = 0.0
+    /// 返回后120帧内窗口接触数的峰值（0 表示窗口根本没碰到它）。
+    var peakWindowContacts = 0
+    /// 返回后300帧内的再退避帧（相对返回帧），-1 表示没有。
+    var reRetreatDelay = -1
+    /// 返回之后的换层次数（振荡判据：正常是0，回去又被赶走就不是0）。
+    var flipsAfterReturn = 0
+    /// 从退避成立到「落定」用了多少帧；-1 表示这一档根本没走到退避、或在 `--settle-cap` 帧内没落定，整行作废。
+    var settleFrames = 0
+}
+
+/// 一次扫描。`coverX` 是缩回后窗口盖住气球包围盒的比例，`threshold` 是返回门限。
+/// 几何沿用 `--grow --pin-top`：横带的下边缘往下压，把停在底墙上的气球对夹——
+/// 这是唯一会走到「挤压」那条退避的构造（居中生长太柔和，只会走「压扁」，见 `bandGrowDiagnostics`）。
+func squeezeReleaseRun(shape: BalloonShape, assets: [BalloonMeshAsset],
+                       coverX: Double, threshold: Double,
+                       holdFrames: Int = 30, observeFrames: Int = 420) -> SqueezeReleaseRun {
+    // 第一段（把球压到退避）一律用「永不返回」，好让各档门限在缩窗之前走的是**同一条轨迹**；
+    // 门限只在缩窗那一刻才置成被扫的值。负数即永不返回（`overlap / area` 恒 ≥ 0）。
+    func setThreshold(_ v: Double) {
+        PhysicsWorld.crushReleaseMaxOverlap = v
+        RetreatStateMachine.squeezeReleaseMaxOverlap = v
+    }
+    // 存下产品默认值再改，免得这里写死一份、内核改了默认值之后两边对不上
+    let savedCrush = PhysicsWorld.crushReleaseMaxOverlap
+    let savedSqueeze = RetreatStateMachine.squeezeReleaseMaxOverlap
+    setThreshold(-1)
+    defer {
+        PhysicsWorld.crushReleaseMaxOverlap = savedCrush
+        RetreatStateMachine.squeezeReleaseMaxOverlap = savedSqueeze
+    }
+    var settings = PhysicsSettings()
+    settings.maxBalloonCount = 8
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
+    let empty = ObstacleSnapshot(timestamp: 0, displays: [bandDisplay], windows: [])
+    var commands: [WorldCommand] = assets.map { .registerMesh($0) }
+    commands.append(.addBalloon(shape: shape, color: .ice, count: 1))
+    _ = world.step(realElapsed: 0, obstacles: empty, commands: commands)
+    while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+    let id = world.allIDs[0]
+    guard let body = world.debugBody(of: id) else { return SqueezeReleaseRun() }
+    world.translate(id: id, by: Vector2(x: bandDisplay.frame.width / 2, y: 0.20) - body.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+
+    var out = SqueezeReleaseRun()
+    let f = bandDisplay.frame
+    let top = f.minY + (f.height + f.height * 0.60) / 2   // `--pin-top`：上边缘钉住，只有下边缘往下走
+    let seconds = 4.0
+    var previous: BoardRect? = nil
+    var frozen: BoardRect? = nil                          // 退避成立之后窗口不再继续长，免得多一个变量
+    var layer: BalloonLayer? = nil
+    var flips = 0
+
+    // 第一段：把窗口压下来，等「挤压」退避成立，再**等它落定**。
+    // 不能只等固定帧数：退避那一刻球还带着压强，30帧里能飞掉约1 m（PROJECT_STATUS 第八节，
+    // 决策181 的位移上限只消掉单帧瞬移、不消掉那股速度），此时量到的包围盒在半空中，
+    // 按它摆窗口就等于「窗口追着飞行中的球」，缩窗之后球一落地就自己掉出窗口、门限形同虚设。
+    // 判据取「质心速度连续30帧低于 `--calm`（默认10 mm/s）」，上限 `--settle-cap` 帧（默认900）。
+    var k = 0
+    var calm = 0
+    while out.retreatFrame < 0 || k < out.retreatFrame + holdFrames || calm < 30 {
+        let rect: BoardRect
+        if let fr = frozen {
+            rect = fr
+        } else {
+            let t = Swift.min(Double(k) / (seconds * 60), 1.0)
+            let h = f.height * (0.60 + (0.95 - 0.60) * t)
+            rect = BoardRect(x: f.minX, y: top - h, width: f.width, height: h)
+        }
+        let win = WindowObstacle(id: 701, frame: rect, previousFrame: previous,
+                                 velocity: Vector2(x: 0, y: previous.map { (rect.minY - $0.minY) * 60 } ?? 0),
+                                 layer: .normal, cornerRadius: 0.0012)
+        previous = rect
+        let snap = world.step(realElapsed: 1.0 / 60.0,
+                              obstacles: ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [bandDisplay], windows: [win]),
+                              commands: [])
+        if let b = snap.balloons.first {
+            if let pl = layer, pl != b.layer { flips += 1 }
+            layer = b.layer
+        }
+        let reason = world.bandReason(id)
+        if reason != "-" && out.retreatFrame < 0 {
+            out.retreatFrame = k
+            out.retreatReason = reason
+            frozen = rect
+        }
+        if out.retreatFrame >= 0, let v = world.debugBody(of: id)?.centerVelocity.length {
+            calm = v < squeezeCalmSpeed ? calm + 1 : 0
+            if squeezeTraceSettle && k % 30 == 0 {
+                print(String(format: "  [落定追踪] 帧%d 速度%.4f m/s 连续静止%d", k, v, calm))
+            }
+        }
+        k += 1
+        if k > squeezeSettleCap { out.settleFrames = -1; return out }   // 落不定的场景整行作废，settleFrames=-1
+    }
+    out.settleFrames = k - out.retreatFrame
+
+    // 第二段：窗口缩回到只盖住包围盒 coverX。上边缘不动、只把下边缘往上收，
+    // `previousFrame` 填成与当前相同即「窗口早就在这儿」，让接触在返回那一帧全额施加（更严的一侧）。
+    guard let box = world.debugBody(of: id)?.boundingBox else { return out }
+    let bottom = box.maxY - coverX * box.height
+    let shrunk = BoardRect(x: f.minX, y: bottom, width: f.width, height: Swift.max(top - bottom, 1e-4))
+    let shrunkWindow = WindowObstacle(id: 701, frame: shrunk, previousFrame: shrunk, velocity: .zero,
+                                      layer: .normal, cornerRadius: 0.0012)
+    let after = ObstacleSnapshot(timestamp: 99, displays: [bandDisplay], windows: [shrunkWindow])
+    // 缩窗那一刻的重叠比：按判据自己的口径（包围盒外扩安全余量后的面积）现算，
+    // 不能等步进完再读——门限一旦放行，球就已经动起来了，读到的是返回之后的几何。
+    let zone = box.expanded(by: RetreatStateMachine.safetyMargin)
+    let ox0 = Swift.max(shrunk.minX, zone.minX), ox1 = Swift.min(shrunk.maxX, zone.maxX)
+    let oy0 = Swift.max(shrunk.minY, zone.minY), oy1 = Swift.min(shrunk.maxY, zone.maxY)
+    out.overlapAtShrink = (ox1 > ox0 && oy1 > oy0 ? (ox1 - ox0) * (oy1 - oy0) : 0)
+        / Swift.max(zone.width * zone.height, 1e-12)
+    setThreshold(threshold)
+    var returned = -1
+    for j in 0..<observeFrames {
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: after, commands: [])
+        guard let p = world.bandProbe(id), let b = snap.balloons.first else { continue }
+        if let pl = layer, pl != b.layer { flips += 1; if returned >= 0 { out.flipsAfterReturn += 1 } }
+        layer = b.layer
+        let reason = world.bandReason(id)
+        if returned < 0 {
+            if reason == "-" { returned = j; out.returnDelay = j }
+        } else {
+            if j - returned <= 120 {
+                out.peakDeficit = Swift.max(out.peakDeficit, p.deficit)
+                out.peakSqueeze = Swift.max(out.peakSqueeze, p.squeeze)
+                out.peakWindowContacts = Swift.max(out.peakWindowContacts, p.windowContacts)
+            }
+            if reason != "-" && out.reRetreatDelay < 0 && j - returned <= 300 { out.reRetreatDelay = j - returned }
+        }
+    }
+    return out
+}
+
+/// 门限 × 缩回比例 × 形状的全组合。`--truth` 只跑门限1.0 那一列（地面真相：窗口到底还挤不挤它）。
+func squeezeReleaseDiagnostics() {
+    let argv = CommandLine.arguments
+    func value(_ name: String) -> String? {
+        guard let k = argv.firstIndex(of: name), k + 1 < argv.count else { return nil }
+        return argv[k + 1]
+    }
+    let assets = bandLoadMeshes()
+    var shapes: [BalloonShape] = ["round", "treble", "notes"].compactMap { BalloonShape(rawValue: $0) }
+    if let v = value("--shapes") { shapes = v.split(separator: ",").compactMap { BalloonShape(rawValue: String($0)) } }
+    var covers = [0.0, 0.10, 0.20, 0.25, 0.30, 0.40, 0.50, 0.60, 0.70]
+    if let v = value("--covers") { covers = v.split(separator: ",").compactMap { Double($0) } }
+    var thresholds = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50]
+    if let v = value("--thresholds") { thresholds = v.split(separator: ",").compactMap { Double($0) } }
+    if argv.contains("--truth") { thresholds = [1.0] }
+    if let v = value("--calm"), let d = Double(v) { squeezeCalmSpeed = d }
+    if let v = value("--settle-cap"), let d = Int(v) { squeezeSettleCap = d }
+    squeezeTraceSettle = argv.contains("--trace-settle")
+    let s = PhysicsSettings()
+    print(String(format: "挤压门限%.2f 亏空门限%.2f；判据(a)「已松开」＝返回后120帧亏空<%.3f 且挤压<%.3f",
+                 s.squeezeThreshold, s.areaDeficitThreshold, s.areaDeficitThreshold / 2, s.squeezeThreshold / 2))
+    print("形状\t缩回X\t门限\t重叠比\t退避帧\t成因\t落定帧\t返回延迟\t峰值亏空\t峰值挤压\t窗口接触\t再退避\t返回后换层")
+    for shape in shapes {
+        for x in covers {
+            for t in thresholds {
+                let r = squeezeReleaseRun(shape: shape, assets: assets, coverX: x, threshold: t)
+                print(String(format: "%@\t%.2f\t%.2f\t%.3f\t%@\t%@\t%@\t%@\t%.3f\t%.3f\t%d\t%@\t%d",
+                             shape.rawValue, x, t, r.overlapAtShrink,
+                             r.retreatFrame >= 0 ? "\(r.retreatFrame)" : "从未", r.retreatReason,
+                             r.settleFrames >= 0 ? "\(r.settleFrames)" : "落不定",
+                             r.returnDelay >= 0 ? "\(r.returnDelay)" : "从未",
+                             r.peakDeficit, r.peakSqueeze, r.peakWindowContacts,
+                             r.reRetreatDelay >= 0 ? "\(r.reRetreatDelay)" : "无", r.flipsAfterReturn))
+                fflush(stdout)
+            }
+        }
+    }
+}
+
+// 全局：`--squeeze-threshold <x>` 把「挤压」这条的返回门限设成 x。
+// A/B 对照要的就是「同一条命令、只换这一个数」，所以放在模式分发之前。
+// （`--squeeze-release` 自己逐格设门限，不看这个值。）
+if let k = CommandLine.arguments.firstIndex(of: "--squeeze-threshold"), k + 1 < CommandLine.arguments.count,
+   let d = Double(CommandLine.arguments[k + 1]) {
+    RetreatStateMachine.squeezeReleaseMaxOverlap = d
+}
+
+if CommandLine.arguments.contains("--squeeze-release") {
+    squeezeReleaseDiagnostics()
+} else if CommandLine.arguments.contains("--dispcap") {
     bandDisplacementCapDiagnostics()
 } else if CommandLine.arguments.contains("--rotate") {
     bandRotationDiagnostics()

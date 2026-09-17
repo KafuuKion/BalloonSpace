@@ -364,7 +364,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 ### 九、还没做完的（承接第七、八节）
 
 1. **`swift test` 未跑完**（600秒内只走到编译阶段）。从重跑开始，重点核对 `Tests/BalloonCoreTests/CoveredScreenTests.swift` 的 `testExtremeCoverageStillRetreats`（0.96全退，实测数据显示未受影响）与 `testCrushedRetreatDoesNotOscillate`（改动不新增换层）。
-2. `observeRetreated` 的门限沿用了 `crushReleaseMaxOverlap = 0.25`，**没有为「挤压」这条单独标定**。0.25 对挤压可能偏严（盖住30%的窗口其实已经不挤它了），需要一档扫描。
+2. ~~`observeRetreated` 的门限沿用了 `crushReleaseMaxOverlap = 0.25`，**没有为「挤压」这条单独标定**。~~ **已标定为 0.30（决策194），`PhysicsWorld` 调用点那一行随合并落。** 原文：0.25 对挤压可能偏严（盖住30%的窗口其实已经不挤它了），需要一档扫描。
 3. ~~**决策180 的 A/B 未做**~~ **已做，见第二十八批**。原文：`rotationInvariantWidthEnabled` 开关还没落地；`band_main.swift --rotate` 模式已就绪，开关一到直接跑同一条命令即可对照。
 
 ### 十、notes 腔体交错：复现成功，自转已修，交错本身是算法能力边界
@@ -439,6 +439,10 @@ rabbit-cookie 蓝色 regular 水晶的离屏渲染（透明背景）加程序化
 ### 决策181 已实施：单帧位移上限（作用域收窄有数字支撑）
 
 `clampFrameDisplacement` 帧末夹质心位移到 `maxFrameDisplacement`（默认 40 mm/帧，可调，夹住记日志与计数），positions 与 previousPositions 同步平移。先量合法运动：抛掷 3／6／12 m/s 松手 43.6／82.9／83.6 mm、拖动 166 mm 都越过 40 mm，全局夹会压出决策147 判过的刚体闸，因此只作用于退避限速窗口与刚进普通层的 0.35 秒，抓取豁免。退避成立那一帧 97.5→40.0 mm，决策169 场景 141.7→40.0；退避后 30 帧仍飞约 1 m（刚体速度没动，留需求方定）。正常抛掷逐字节相同；A 到 E 逐位不变；新增 `FrameDisplacementCapTests` 6 项，核心 63 项 0 失败。
+
+### 决策194：挤压返回门限单独标定为 0.30
+
+43 格扫描（7 形状 × 缩回比例）里 0.25 漏返回 7 格、0.30 漏 1 误 1、0.35 误 7，0.30 唯一两侧各只剩一格；盖住包围盒 30% 的窗口实测仍在挤（挤压量 0.22 到 0.29），分界在 25% 到 30%。压扁那条 0.25 不动，横带基线逐位相同。新增 2 条守门，隔离快照 39 项 0 失败，A 到 E 不变。`PhysicsWorld.observeRetreated` 调用点改传新常量的一行等 decor 轨交出文件后随合并落。
 
 ### 决策193：逐形状颈宽颈长与气嘴、round 放气态椭圆（overrides，留需求方目检）
 

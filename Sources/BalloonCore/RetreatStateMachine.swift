@@ -24,6 +24,29 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public static let retreatDelay: Double = 0.16
     public static let safetyMargin: Double = 0.018
 
+    /// 「挤压」这一条退避的返回门限：致压窗口盖住安全区的比例降到这个值以下才回普通层。
+    ///
+    /// **与「压扁」那条（`PhysicsWorld.crushReleaseMaxOverlap`）分成两个常量，因为两条退避问的不是同一件事。**
+    /// 决策187 把挤压的返回判据改成重叠比时直接沿用了压扁的0.25，当时没有标定过。
+    /// 压扁的成因是「窗口整片压在身上，把面积挤掉」，它要求窗口几乎全部让开；
+    /// 挤压的成因是「窗口边缘把球顶在另一侧障碍上」，只要那条边缘退到球身之外就已经不挤它了，
+    /// 此时窗口仍可能盖着包围盒的一大截——用压扁那档口径会把这种「其实已经松开」的局面判成还压着。
+    ///
+    /// **0.30 是扫描定出来的**（原始数据 `data/investigations/squeeze-release-threshold/README.md`）：
+    /// round／treble／notes 走满「缩回比例 X（窗口只盖住包围盒 X，9档）× 门限0.15到0.50（7档）」，
+    /// 另外4个形状在0.25／0.30／0.35 三档上复核，共253格。
+    /// 地面真相取「放回普通层之后120帧的挤压量峰值」（这条退避的触发量就是它，门限0.50，
+    /// 取一半0.25 当回滞，与 `observeCoverageRelease` 的「阈值减回滞」同口径）。
+    /// 实测：X=0.20 时挤压峰0.15到0.23（松开了），X=0.25 时0.24到0.26（临界），X=0.30 时0.22到0.29（还压着）。
+    /// 逐档计分（7形状那43格）：0.25 有7格「该返回却没返回」、0.35 有7格「不该返回却返回」，
+    /// **只有0.30 两侧各只剩1格临界**，且全表返回后换层0次、300帧内再退避0次。
+    /// 注意分母是包围盒**外扩18 mm 安全区**的面积，所以与「盖住包围盒 X」差一截常数项
+    /// （实测最小二乘：重叠比 = 0.047 + 0.906·X，残差最大0.010），0.30 对应「盖住包围盒约27%」。
+    ///
+    /// **偏严的一侧是安全的一侧**：放回去时窗口还压着，就是决策169 那条「回到窗口内部被一帧撕平」的入口。
+    /// 本次扫描在0.35、0.40 上没量到再退避，但那只是这一种几何，不足以支持再放宽。
+    public static var squeezeReleaseMaxOverlap: Double = 0.30
+
     public private(set) var compressionDuration: Double = 0
     public private(set) var compressionBlockerIDs: Set<Int> = []
     /// 退避中时记录致压窗口。
@@ -138,8 +161,10 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// （单帧质心位移164 mm，之后约30帧里飞掉1.5 m）——正是需求方报的「瞬间拉扯到整屏高度再瞬移」。
     /// 重叠比一直不降说明那里真的没有它的位置，安静地待着是对的；窗口一动判据就成立，并不锁死
     /// （实测：横带由95%缩回55%时，6只全部在缩窗那一帧回到普通层）。
+    ///
+    /// `maxOverlap` 默认取 `squeezeReleaseMaxOverlap`——这一条自己的门限，不再与「压扁」共用，理由见那个常量。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
-                                          maxOverlap: Double = 0) -> Bool {
+                                          maxOverlap: Double = RetreatStateMachine.squeezeReleaseMaxOverlap) -> Bool {
         if !isRetreated || isCrowded || isCovered || isCrushed { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         let area = Swift.max(zone.width * zone.height, 1e-12)
