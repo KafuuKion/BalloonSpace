@@ -237,22 +237,40 @@ public enum Partitioner {
             chambers.append(PlannedChamber(name: name, kind: .blob, vertexIDs: dedup, lambdaStd: lam, adjacentThroats: [], adjacentChambers: []))
             chambers[chambers.count - 1].lambdaStdExplicit = overrides.lambdaStdByRegion[name] != nil
         }
-        // 孔环顶点归属（决策171）：团块上的小孔走到这条路径上来，而上面的弧只来自**外环**，
-        // 孔顶点因此一个腔都不属于。按「离哪个腔的顶点最近」整环归给同一个腔——
-        // **整环一起归**而不是逐点归：孔是一条闭合边界，拆给两个腔会让它们各自的面积账本都不闭合。
+        // 孔环顶点归属（决策171、177）：团块上的小孔走到这条路径上来，而上面的弧只来自**外环**，
+        // 孔顶点因此一个腔都不属于。整环归给离它最近的那个腔——**整环一起归**而不是逐点归：
+        // 孔是一条闭合边界，拆给两个腔会让它们各自的面积账本都不闭合。
+        //
+        // **接法是「钥匙孔」：桥接边要走两遍、方向相反**（决策177）。
+        // `Region.area` 是对 `vertexIDs` 顺序做 shoelace，直接把孔环**追加到末尾**的话，
+        // 「外环末→孔首」与「孔末→外环首」是两条**不同**的边，它们夹出一小块楔形：
+        // 面积多算了那一块，`balloonc` 的预览把腔当一条闭合路径填充时还会露出一条白楔
+        // （离屏出图可见，旧的扇区版本没有）。
+        // 把孔环插在「离孔最近的那个外环顶点」处、并让入口顶点首尾各出现一次，
+        // 桥接边就被正反各走一遍、面积精确抵消，孔也仍然被减掉（孔环是顺时针）。
         if loops.count > 1 && !chambers.isEmpty {
             for hole in loops where hole.kind == .hole {
-                var best = 0
+                let holeIDs = (0..<hole.count).map { hole.start + $0 }
+                // 找「哪个腔的哪个顶点」离孔最近，作为桥接点
+                var bestChamber = 0, bestOuterIndex = 0, bestHoleIndex = 0
                 var bestDistance = Double.infinity
                 for (ci, ch) in chambers.enumerated() {
-                    var d = Double.infinity
-                    for k in 0..<hole.count {
-                        let hp = positions[hole.start + k]
-                        for v in ch.vertexIDs { d = Swift.min(d, (hp - positions[v]).lengthSquared) }
+                    for (oi, v) in ch.vertexIDs.enumerated() {
+                        for (hi, h) in holeIDs.enumerated() {
+                            let d = (positions[h] - positions[v]).lengthSquared
+                            if d < bestDistance {
+                                bestDistance = d; bestChamber = ci; bestOuterIndex = oi; bestHoleIndex = hi
+                            }
+                        }
                     }
-                    if d < bestDistance { bestDistance = d; best = ci }
                 }
-                chambers[best].vertexIDs.append(contentsOf: (0..<hole.count).map { hole.start + $0 })
+                // 孔环从桥接点起绕一圈再回到桥接点；外环那一侧的桥接顶点也重复一次
+                var ring: [Int] = []
+                for k in 0...hole.count { ring.append(holeIDs[(bestHoleIndex + k) % hole.count]) }
+                var ids = chambers[bestChamber].vertexIDs
+                let bridge = ids[bestOuterIndex]
+                ids.insert(contentsOf: ring + [bridge], at: bestOuterIndex + 1)
+                chambers[bestChamber].vertexIDs = ids
             }
         }
         // 喉道区：sideA(环序) + sideB(环序)，邻腔 = arcBefore(a)所在腔与arcAfter(a)所在腔

@@ -12,3 +12,6 @@ __pycache__/
 
 # 子代理的隔离工作树（Workflow的isolation: worktree）
 .claude/worktrees/
+
+# dev 变体的独立构建目录（决策175）
+.build-dev/

@@ -17,8 +17,14 @@ MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
 
 cd "$ROOT"
-swift build --disable-sandbox -c "$CONFIGURATION"
-BIN_DIR="$(swift build --disable-sandbox -c "$CONFIGURATION" --show-bin-path)"
+# dev 变体用独立的构建目录（决策175）：`swift test` 与 `swift build` 抢同一个 `.build` 锁，
+# 边跑测试边打 dev 包会把测试进程打断（实测被 SIGTERM 杀在 50/217）。
+SCRATCH_ARGS=()
+if [[ "$VARIANT" == "dev" ]]; then
+  SCRATCH_ARGS=(--scratch-path "$ROOT/.build-dev")
+fi
+swift build --disable-sandbox -c "$CONFIGURATION" "${SCRATCH_ARGS[@]}"
+BIN_DIR="$(swift build --disable-sandbox -c "$CONFIGURATION" "${SCRATCH_ARGS[@]}" --show-bin-path)"
 EXECUTABLE="$BIN_DIR/BalloonSpace"
 
 if [[ ! -x "$EXECUTABLE" ]]; then
