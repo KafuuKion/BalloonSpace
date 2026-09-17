@@ -161,14 +161,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyDisplaySelection()
         displays.refresh()
         backfillDefaultBalloonSize()
-        // 启动时也要按「默认气球大小」定显示比例。原先这里没有这一步，`applyDisplayScale`只在
-        // `settingsChanged`里调用，于是启动后`displayScale`一直是出厂的1/8，而**任何一次**
-        // 涉及显示的设置变更（包括拨「仅在主显示器上运行」这个开关本身）都会把它改成
-        // 1/8 ×（默认气球大小/基准）= 1/8 × 0.7。`pointsPerMeter`随之变到七成，
-        // 米到点的换算整体缩放一次：已有气球的屏幕位置与大小当场跳变，允许区域在世界里同时涨到1.43倍。
-        // 顺序必须在`refresh()`之后再`refresh()`一次，因为`pointsPerMeter`是在`refresh`里按`displayScale`算的。
-        applyDisplayScale()
-        displays.refresh()
+        // **决策179 的这一步已回退（0.10.0 实机全屏无气球，需求方2026-09-17）。**
+        // 原意是消掉「第一次改显示设置时换算比例整体跳变384.8点」那个缺陷，改法是把
+        // `applyDisplayScale()` 提到启动路径上。但它同时把启动时的 `pointsPerMeter`
+        // 由642.86 改成450.00，而 `configureWorld()` 紧随其后按这个值建世界——
+        // 实机结果是一只气球都看不到。**真因未查明**，所以这里先恢复0.9.0 的行为：
+        // 启动时不调 `applyDisplayScale()`，`displayScale` 维持出厂的1/8。
+        // 那个384.8点的跳变因此仍然存在，已登记，要连同真因一起重做。
         configureWorld()
         configureMainMenu()
         configureStatusItem()
