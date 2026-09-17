@@ -1174,6 +1174,7 @@ func parseCommonOptions() {
         return Double(argv[k + 1])
     }
     if argv.contains("--normalpress") { diagnosticGestureStyle = .normalPress }
+    if argv.contains("--oldspawn") { PhysicsWorld.spawnLeastOverlapFallback = false }
     if let v = num("--knotwidth") { MeshInstantiation.knotWidthRatio = v }
     if let v = num("--scale") { PhysicsWorld.membraneBendingScale = v }
     if let v = num("--iters") { PhysicsWorld.membraneIterations = Int(v) }
@@ -2060,6 +2061,14 @@ func runPressHarness() {
         spawnHealthDiagnostics(shapeName: name)
         return
     }
+    if CommandLine.arguments.contains("--coverspawn") {
+        let argv = CommandLine.arguments
+        let cov = argv.firstIndex(of: "--coverspawn").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? Double(argv[$0 + 1]) : nil } ?? 0.90
+        let n = argv.firstIndex(of: "--count").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 20
+        let race = argv.firstIndex(of: "--race").flatMap { $0 + 1 < argv.count ? Int(argv[$0 + 1]) : nil } ?? 0
+        coverSpawnDiagnostics(count: n, coverage: cov, raceFrames: race)
+        return
+    }
     if CommandLine.arguments.contains("--coverage") {
         let argv = CommandLine.arguments
         let cov = argv.firstIndex(of: "--coverage").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 1.0
@@ -2209,3 +2218,81 @@ func runPressHarness() {
 }
 
 runPressHarness()
+
+// MARK: - 出生在被窗口盖满的屏幕上（决策164）
+
+/// 复现需求方2026-09-17报的「启动时几乎占满的显示器上，随机位置刷出的气球高速闪烁」。
+/// 窗口先在场（`race`为0）或前若干帧窗口表为空（模拟`WindowTracker`第一份快照还没到）。
+/// 用法：`press --coverspawn [覆盖率] [--count N] [--race F]`
+func coverSpawnDiagnostics(count: Int, coverage: Double, raceFrames: Int) {
+    PhysicsWorld.diagnosticRetreatCountsEnabled = true
+    PhysicsWorld.diagnosticRetreatCounts.removeAll()
+    PhysicsWorld.diagnosticWorstDeficit = 0
+    guard let asset = loadMeshAsset("round"), let shapeID = BalloonShape(rawValue: asset.shape) else {
+        print("缺少round资产"); return
+    }
+    var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
+    settings.maxBalloonCount = count + 4
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
+    // 13.6英寸1:8等效区域，与密排试验同口径
+    let board = BoardRect(x: 0, y: 0, width: 2.317, height: 1.506)
+    let side = coverage.squareRoot()
+    let w = board.width * side, h = board.height * side
+    let window = WindowObstacle(id: 1, frame: BoardRect(x: (board.width - w) / 2, y: (board.height - h) / 2,
+                                                        width: w, height: h),
+                                velocity: .zero, layer: .normal, cornerRadius: 0.01)
+    let displays = [DisplayRegion(id: 1, frame: board)]
+    func obstacles(_ frame: Int) -> ObstacleSnapshot {
+        ObstacleSnapshot(timestamp: Double(frame) / 60.0, displays: displays,
+                         windows: frame < raceFrames ? [] : [window])
+    }
+    let dt = 1.0 / 60.0
+    var commands: [WorldCommand] = [.registerMesh(asset),
+                                    .addBalloon(shape: shapeID, color: .ice, count: count)]
+    var snapshot = world.step(realElapsed: dt, obstacles: obstacles(0), commands: commands)
+    commands = []
+    // 出生穿透：每只球的包围盒与窗口的重叠深度
+    func penetration(_ b: BalloonSnapshot) -> Double {
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for v in b.vertices {
+            minX = min(minX, Double(v.x)); maxX = max(maxX, Double(v.x))
+            minY = min(minY, Double(v.y)); maxY = max(maxY, Double(v.y))
+        }
+        let ox = min(maxX, window.frame.maxX) - max(minX, window.frame.minX)
+        let oy = min(maxY, window.frame.maxY) - max(minY, window.frame.minY)
+        return ox > 0 && oy > 0 ? min(ox, oy) * 1000 : 0
+    }
+    var previous: [BalloonID: SIMD2<Float>] = [:]
+    var worstPenetration = 0.0, worstStep = 0.0, worstSpeed = 0.0, worstAreaLoss = 0.0
+    var stuckInNormal = 0
+    for f in 1...600 {
+        snapshot = world.step(realElapsed: dt, obstacles: obstacles(f), commands: commands)
+        for b in snapshot.balloons {
+            if f <= max(raceFrames, 1) + count { worstPenetration = max(worstPenetration, penetration(b)) }
+            if let p = previous[b.id] {
+                let dx = Double(b.centroid.x - p.x), dy = Double(b.centroid.y - p.y)
+                worstStep = max(worstStep, (dx * dx + dy * dy).squareRoot() * 1000)
+            }
+            previous[b.id] = b.centroid
+            var vmax = 0.0
+            if let body = world.body(of: b.id) {
+                for v in body.velocities { vmax = max(vmax, v.length) }
+            }
+            worstSpeed = max(worstSpeed, vmax)
+        }
+    }
+    for b in snapshot.balloons {
+        if b.layer == .normal { stuckInNormal += 1 }
+        if let body = world.body(of: b.id) {
+            var area = 0.0, std = 0.0
+            for r in body.regions where !r.isThroat { area += r.area; std += r.standardArea }
+            if std > 1e-9 { worstAreaLoss = max(worstAreaLoss, 1 - area / std) }
+        }
+    }
+    let counts = PhysicsWorld.diagnosticRetreatCounts.sorted { $0.key < $1.key }
+        .map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+    print("  判据计数：\(counts)  过程中见过的最大亏空\(Int(PhysicsWorld.diagnosticWorstDeficit * 100))%")
+    print(String(format: "覆盖%.2f 只数%d 竞态%d帧：出生穿透最深%.1f mm，单帧质心位移最大%.1f mm，顶点速度峰值%.2f m/s，末态仍在普通层%d只，末态最大面积亏空%.0f%%",
+                 coverage, count, raceFrames, worstPenetration, worstStep, worstSpeed, stuckInNormal, worstAreaLoss * 100))
+}

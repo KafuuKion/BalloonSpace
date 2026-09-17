@@ -37,6 +37,8 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 不能沿用「致压窗口离开安全区」那一套：退避之后气球不再与窗口碰撞、也就不会被推出去，
     /// 窗口不动的话它会永远留在窗口里，于是永远回不来（需求方2026-09-16反馈的「窗口挤压失效」）。
     public private(set) var isCovered: Bool = false
+    /// 因「被压扁」而退避（决策164）：成因是面积亏空，返回也要看面积亏空。
+    public private(set) var isCrushed: Bool = false
     /// 退避后的限速剩余时间，s。
     public private(set) var speedLimitRemaining: Double = 0
     /// 拥挤/遮盖条件已经连续成立的时长，s（决策133）。
@@ -116,7 +118,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
 
     /// 退避中每帧观测。返回true表示应当返回普通层。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
-        if !isRetreated || isCrowded || isCovered { return false }
+        if !isRetreated || isCrowded || isCovered || isCrushed { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         var stillBlocked = false
         for w in windows where blockerIDs.contains(w.id) {
@@ -135,10 +137,11 @@ public struct RetreatStateMachine: Equatable, Sendable {
 
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
     public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, covered: Bool = false,
-                                      speedLimitSeconds: Double) {
+                                      crushed: Bool = false, speedLimitSeconds: Double) {
         isRetreated = true
         isCrowded = crowded
         isCovered = covered
+        isCrushed = crushed
         blockerIDs = blockers
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
@@ -158,13 +161,33 @@ public struct RetreatStateMachine: Equatable, Sendable {
         isRetreated = false
         isCrowded = false
         isCovered = false
+        isCrushed = false
+        blockerIDs.removeAll()
+        return true
+    }
+
+    /// 「被压扁」退避的返回判定（决策164）：**身上没有窗口压着了**才回普通层。
+    ///
+    /// **必须自成一条，而且判据不能是面积**。这条退避的成因恰恰是「遮盖比与被压宽度都够不着门限」，
+    /// 若沿用`observeCoverageRelease`，遮盖比本来就低于门限，气球退避后下一帧就被放回去。
+    /// 改用「面积恢复了才回去」同样不行：退避层不与窗口碰撞，一退避面积立刻就恢复，
+    /// 于是回到普通层、又被压扁、又等满驻留期、又退避——实测600帧里来回301次，
+    /// 而每次换层都会把气球画到另一个覆盖窗口上，**换层本身就是一种闪烁**。
+    /// 唯一稳定的判据是看外因：压着它的那些窗口还在不在它身上。
+    public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
+        guard isRetreated, isCrushed, !isCrowded else { return false }
+        let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
+        for w in windows where w.layer == .normal && rectsIntersect(w.frame, zone) { return false }
+        isRetreated = false
+        isCrushed = false
+        isCovered = false
         blockerIDs.removeAll()
         return true
     }
 
     /// 遮盖退避的返回判定：遮盖比例降到`阈值 - 回滞`以下才回去。
     public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
-        guard isRetreated, isCovered, !isCrowded else { return false }
+        guard isRetreated, isCovered, !isCrowded, !isCrushed else { return false }
         if coverage >= Swift.max(threshold - hysteresis, 0) { return false }
         isRetreated = false
         isCovered = false

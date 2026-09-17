@@ -10,13 +10,14 @@ final class ContextMenuTests: XCTestCase {
         Localization.current = .zh
     }
 
-    private func snapshot(autoInflating: Bool = false, tied: Bool = true, paused: Bool = false,
-                          selected: Int = 1, connected: Bool = false) -> WorldSnapshot {
+    fileprivate func snapshot(autoInflating: Bool = false, tied: Bool = true, paused: Bool = false,
+                              selected: Int = 1, connected: Bool = false,
+                              layer: BalloonLayer = .normal) -> WorldSnapshot {
         var balloons: [BalloonSnapshot] = []
         for k in 0..<max(selected, 1) {
             let p = SIMD2<Float>(Float(k) * 0.3, 0)
             balloons.append(BalloonSnapshot(
-                id: k + 1, shape: .round, color: .ice, layer: .normal,
+                id: k + 1, shape: .round, color: .ice, layer: layer,
                 vertices: [p, p + SIMD2(0.1, 0), p + SIMD2(0, 0.1)], loopSizes: [3],
                 lambdaPerVertex: [1, 1, 1], regionShape: [0],
                 nozzle: NozzleSnapshot(base: p, axis: SIMD2(0, -1), isTied: tied, lipWidth: 0.01),
@@ -34,7 +35,7 @@ final class ContextMenuTests: XCTestCase {
                              sharedNozzleNodes: [], isPaused: paused, effectiveTimeScale: 1, stepDuration: 0)
     }
 
-    private func controller(_ snap: WorldSnapshot) -> ContextMenuController {
+    fileprivate func controller(_ snap: WorldSnapshot) -> ContextMenuController {
         let c = ContextMenuController()
         c.snapshot = { snap }
         c.shapes = { [.round, .heart] }
@@ -49,6 +50,8 @@ final class ContextMenuTests: XCTestCase {
         let titles = menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
         XCTAssertEqual(titles, [
             "贴住", "连接", "你们永远在一起吧", "解除全部连接", "—",
+            // 手动摆放层级自成一组（IF-6，决策165）
+            "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
             "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "—",
             "新增气球", "移除气球", "—", "暂停"
@@ -173,5 +176,42 @@ final class ContextMenuTests: XCTestCase {
         let colorSub = add?.items.first { $0.title == "颜色" }?.submenu
         XCTAssertEqual(colorSub?.items.count, ColorPreset.defaults.count)
         XCTAssertEqual(colorSub?.items.first?.state, .off)
+    }
+}
+
+// MARK: - 手动摆放层级（IF-6，决策165）
+
+extension ContextMenuTests {
+    /// 做成勾选项：显示当前在哪一层，再点一次已勾选的那项就回到普通层。
+    func testLayerItemsAreCheckableAndToggleBackToNormal() {
+        var sent: [WorldCommand] = []
+        var snap = snapshot()
+        let c = controller(snap)
+        c.send = { sent.append(contentsOf: $0) }
+
+        // 普通层：两项都不勾选
+        var menu = c.build(for: 1)
+        func item(_ title: String, _ m: NSMenu) -> NSMenuItem? { m.items.first { $0.title == title } }
+        XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .off)
+        XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+
+        item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+                                                          with: item("移动到所有窗口后面", menu))
+        guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+        XCTAssertEqual(ids, [1])
+        XCTAssertEqual(layer, .behind)
+
+        // 已经在后方层：那一项勾上，再点一次应当回到普通层
+        snap = snapshot(layer: .behind)
+        let c2 = controller(snap)
+        sent.removeAll()
+        c2.send = { sent.append(contentsOf: $0) }
+        menu = c2.build(for: 1)
+        XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+        XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+        item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+                                                          with: item("移动到所有窗口后面", menu))
+        guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+        XCTAssertEqual(back, .normal, "再点一次已勾选的那项要回到普通层")
     }
 }

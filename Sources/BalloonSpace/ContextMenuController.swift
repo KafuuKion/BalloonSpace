@@ -54,6 +54,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     }
 
     func build(for id: BalloonID?) -> NSMenu {
+        // `selectedIDs`读的是`targetID`，而`show(for:)`之外也有人直接调`build(for:)`；
+        // 不在这里同步一次的话那条路径上`selectedIDs`永远是空的（决策165落地时被测试撞出来）。
+        targetID = id
         let menu = NSMenu()
         let b = snapshotBalloon(id)
         let snap = snapshot()
@@ -92,6 +95,21 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         add(menu, L("解除全部连接"), enabled: connected || shared) { [weak self] in
             guard !targets.isEmpty else { return }
             self?.send([.disconnect(ids: targets, kinds: .all)])
+        }
+        menu.addItem(.separator())
+
+        // 手动摆放层级（IF-6，需求方2026-09-17）。做成**勾选项**而不是一次性动作：
+        // 菜单里只有「后面」「前面」两项，没有「回到普通层」；做成勾选之后，
+        // 再点一次已勾选的那项就回到普通层，既能看出当前在哪一层，也有路回去。
+        for (layer, title) in [(BalloonLayer.behind, L("移动到所有窗口后面")),
+                               (BalloonLayer.front, L("移动到所有窗口前面"))] {
+            let ids = selectedIDs
+            let allThere = !ids.isEmpty && ids.allSatisfy { id in
+                snap?.balloons.first { $0.id == id }?.layer == layer
+            }
+            add(menu, title, enabled: hasBalloon, checked: allThere) { [weak self] in
+                self?.send([.setLayer(ids: ids, layer: allThere ? .normal : layer)])
+            }
         }
         menu.addItem(.separator())
 
@@ -270,8 +288,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     // MARK: - 小工具
 
-    private func add(_ menu: NSMenu, _ title: String, enabled: Bool, action: @escaping () -> Void) {
+    private func add(_ menu: NSMenu, _ title: String, enabled: Bool, checked: Bool = false,
+                     action: @escaping () -> Void) {
         let item = NSMenuItem(title: title, action: #selector(MenuAction.fire(_:)), keyEquivalent: "")
+        item.state = checked ? .on : .off
         let box = MenuAction(action)
         item.target = box
         item.representedObject = box  // 保住引用

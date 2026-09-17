@@ -123,6 +123,12 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     case bindForever(ids: [BalloonID])
     /// 解除连接（IF-4）：一次给一批气球，`kinds`筛选要解除的连接种类。
     case disconnect(ids: [BalloonID], kinds: ConnectionKinds)
+    /// 手动把气球放到指定层级（IF-6，需求方2026-09-17「在气球右键菜单中添加：移动到所有窗口后面／前面」）。
+    ///
+    /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；
+    /// 这条是**用户的显式摆放**，不进退避状态机，所以它会一直留在那一层，
+    /// 直到用户再选一次（同层再选一次即回到普通层）或退避把它接管。
+    case setLayer(ids: [BalloonID], layer: BalloonLayer)
     case setColor(id: BalloonID, color: BalloonColor)
     /// 设置整包更新（由`SettingsStore`换算后传入）；环境类字段变化触发过渡，其余立即生效。
     case applySettings(PhysicsSettings)

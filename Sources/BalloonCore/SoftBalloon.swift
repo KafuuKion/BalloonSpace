@@ -1003,6 +1003,15 @@ public final class SoftBalloon {
     /// 只夹**形变**速度，刚体平移与转动另按`rigidMax`兜底（决策120的口径）。
     /// 逐顶点夹总速度会按各自的速度大小缩放不同比例，速度场被扭曲，观感是「突然减速并向随机方向改向」。
     /// `endSubstep`与退避限速（决策147）都走这里。
+    /// 相对标准面积的亏空比例（0到1）。只算腔，不算喉道（喉道本来就随附肢伸缩）。
+    /// 退避的「被压扁」判据用它（决策164）。
+    public func standardAreaDeficit() -> Double {
+        var area = 0.0, std = 0.0
+        for r in regions where !r.isThroat { area += r.area; std += r.standardArea }
+        guard std > 1e-12 else { return 0 }
+        return Swift.max(0, 1 - area / std)
+    }
+
     func clampSpeeds(deformationMax: Double, rigidMax: Double) {
         let vMax = Swift.max(deformationMax, 1e-3)
         let (com, vc, omega) = rigidVelocity()

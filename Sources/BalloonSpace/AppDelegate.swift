@@ -168,6 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.latestObstacles = obstacles
             self.trackingMetrics = metrics
             self.lock.unlock()
+            // 第一份真窗口表到了，这才让启动气球出生（决策164）
+            self.releaseStartupBalloonsIfReady(gotWindowSnapshot: true)
         }
         configureInteraction()
         applyLightingSettings()
@@ -240,6 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var connectSource: BalloonID?
 
     private func configureWorld() {
+        worldConfiguredAt = Date()
         world = PhysicsWorld(settings: settingsStore.physicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
@@ -248,8 +251,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         pendingCommands.append(contentsOf: assets.map { WorldCommand.registerMesh($0) })
         registeredShapes = assets.compactMap { BalloonShape(rawValue: $0.shape) }
         loadedAssets = assets
-        pendingCommands.append(contentsOf: startupBalloonCommands())
+        // **出生要等第一份真窗口表**（决策164）。原来这里紧接着就把启动气球压进队列，
+        // 而`tracker.start`还没调用、第一份快照要等一个采样周期才回调，于是这段时间里
+        // `spawnPosition`看到的`windows`是空的，那64次过滤全部通过、第一个随机点直接返回——
+        // 气球就生在窗口里。实测出生穿透384到711 mm、单帧质心位移492 mm（合29.5 m/s）,
+        // 比「窗口表已到齐」的同一场景还要差2.4倍。这正是「启动时才闪烁」的由来。
+        // 默认每tick出生2只，6只要3个tick、20只要10个tick，全落在那段空窗期里。
+        deferredStartupCommands = startupBalloonCommands()
         lock.unlock()
+    }
+
+    /// 等第一份真窗口表到达后才发的启动出生命令（决策164）。nil表示已经发过。
+    private var deferredStartupCommands: [WorldCommand]?
+    /// 兜底：等不到窗口表也不能永远不出生（没授权、没窗口、追踪线程起不来都可能）。
+    private static let startupSpawnGraceSeconds = 1.5
+    private var worldConfiguredAt = Date()
+
+    /// 把延后的启动出生命令放出去。由第一份追踪回调触发，超时后由`frameTick`兜底。
+    private func releaseStartupBalloonsIfReady(gotWindowSnapshot: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let commands = deferredStartupCommands else { return }
+        let timedOut = Date().timeIntervalSince(worldConfiguredAt) > AppDelegate.startupSpawnGraceSeconds
+        guard gotWindowSnapshot || timedOut else { return }
+        deferredStartupCommands = nil
+        pendingCommands.append(contentsOf: commands)
     }
 
     /// 启动时的气球（需求4.1.4.3）：「启动时重置气球数量」勾选时按「默认气球数量」新增，
@@ -480,6 +506,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layers.updateClickThrough(at: NSEvent.mouseLocation)
         // 框选矩形每帧兜底（决策161）：一次性的收起回调会被嵌套的菜单事件循环与表面重建丢掉
         router.reconcileMarquee()
+        // 启动出生的超时兜底（决策164）：等不到窗口表也不能永远不出生
+        releaseStartupBalloonsIfReady(gotWindowSnapshot: false)
         if renderingSuspended { return }
         lock.lock()
         let snapshot = latestSnapshot

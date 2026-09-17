@@ -342,6 +342,14 @@ public final class PhysicsWorld {
             bindForever(ids)
         case let .disconnect(ids, kinds):
             disconnect(ids: ids, kinds: kinds)
+        case let .setLayer(ids, layer):
+            // 用户的显式摆放（IF-6，决策165）：不进退避状态机，所以它会一直留在那一层。
+            // 顺手把残留的退避状态清掉，否则下一帧退避的返回判据可能把它拽回普通层。
+            for id in ids {
+                guard let b = instance(id), !b.isRemoving else { continue }
+                b.retreat.reset()
+                b.layer = layer
+            }
         case let .setColor(id, color):
             instance(id)?.color = color
         case let .applySettings(newSettings):
@@ -712,6 +720,25 @@ public final class PhysicsWorld {
 
     /// Q22：允许区域内随机选不与任何被追踪窗口相交的位置（标准包围盒），最多32次，找不到退回全区域随机。
     /// 同时尽量避开已有普通层气球的包围盒（深度重叠出生会超出顶点对胶囊接触的解算范围）；避不开时只避窗口。
+    /// 出生兜底扫描的网格分辨率（决策164）。48档在2.3 m宽的屏幕上约48 mm一格，
+    /// 每只球出生时只扫一次，代价可以忽略。
+    public static var spawnFallbackGridSteps = 48
+    /// 「被压扁」退避的面积亏空门限（决策164）：相对标准面积亏空这么多、且持续满驻留期就退避。
+    /// 0.28的来历：决策133实测常规接触要压到面积比0.58（亏空42%）才由挤压路径退避，
+    /// 所以这条只要低于42%就能接住挤压路径够不着的情形。**先取0.35，实测偏高**——
+    /// 90%覆盖下总有一两只球稳定停在0.349这个位置，差一点点够不着、于是永远退不掉，
+    /// 而35%的面积亏空持续十秒正是需求方说的「形态异常」。降到0.28之后那几只被接住，
+    /// 而80%覆盖（末态亏空21%）仍然一只都不退，说明它没有误伤常规接触。
+    /// 设为无穷大即关掉这一条。
+    public static var retreatAreaDeficitThreshold = 0.28
+    /// 退避判据的诊断计数。**默认关闭**：它是跨实例的静态量，多个世界并行跑时会互相污染，
+    /// 产品路径与测试都不该写它。只有`press_main`的`--coverspawn`会打开。
+    public static var diagnosticRetreatCountsEnabled = false
+    public static var diagnosticRetreatCounts: [String: Int] = [:]
+    public static var diagnosticWorstDeficit: Double = 0
+    /// 关掉它即退回决策164之前的行为（兜底返回第0次随机点），只给诊断做A/B用。
+    public static var spawnLeastOverlapFallback = true
+
     private func spawnPosition(halfWidth: Double, halfHeight: Double) -> Vector2 {
         guard let bounds = lastObstacles.allowedBounds else { return .zero }
         let minX = bounds.minX + halfWidth, maxX = max(bounds.maxX - halfWidth, minX)
@@ -745,7 +772,45 @@ public final class PhysicsWorld {
             if others.contains(where: { rectsIntersect($0, box) }) { continue }
             return c
         }
-        return windowClearCandidate ?? fallback
+        if let clear = windowClearCandidate { return clear }
+        // 一个不压窗口的位置都找不到（屏幕几乎被窗口盖满，决策164）。
+        // 原来这里退回的是**第0次随机抽到的那个点**，也就是在整块区域上均匀随机——
+        // 覆盖96%时屏幕只剩二十几毫米的边条，而一只标准round球半宽141 mm，
+        // 于是气球必然生在窗口正中，实测出生穿透最深736 mm，接触求解下一帧要把它一次推平：
+        // 单帧质心位移92 mm、顶点速度8到11 m/s、腔面积被压到标准的0.5%、边λ到57.9，
+        // 屏幕上就是需求方报的「高速闪烁」。改为退回「与窗口重叠面积最小」的位置。
+        return leastOverlappingSpawn(minX: minX, maxX: maxX, minY: minY, maxY: maxY,
+                                     halfWidth: halfWidth, halfHeight: halfHeight,
+                                     windows: windows, fallback: fallback)
+    }
+
+    /// 出生兜底（决策164）：在允许区域上扫一遍网格，取「与所有普通层窗口的重叠面积之和」最小的位置。
+    /// 只在`spawnPosition`两轮都找不到空位时才会走到，所以覆盖率不高的常规场景逐位不变。
+    private func leastOverlappingSpawn(minX: Double, maxX: Double, minY: Double, maxY: Double,
+                                       halfWidth: Double, halfHeight: Double,
+                                       windows: [WindowObstacle], fallback: Vector2) -> Vector2 {
+        guard PhysicsWorld.spawnLeastOverlapFallback, !windows.isEmpty else { return fallback }
+        func overlapArea(_ a: BoardRect, _ b: BoardRect) -> Double {
+            let w = Swift.min(a.maxX, b.maxX) - Swift.max(a.minX, b.minX)
+            let h = Swift.min(a.maxY, b.maxY) - Swift.max(a.minY, b.minY)
+            return w > 0 && h > 0 ? w * h : 0
+        }
+        let steps = PhysicsWorld.spawnFallbackGridSteps
+        var best = fallback
+        var bestScore = Double.infinity
+        for iy in 0...steps {
+            let y = maxY > minY ? minY + (maxY - minY) * Double(iy) / Double(steps) : minY
+            for ix in 0...steps {
+                let x = maxX > minX ? minX + (maxX - minX) * Double(ix) / Double(steps) : minX
+                let box = BoardRect(x: x - halfWidth, y: y - halfHeight,
+                                    width: 2 * halfWidth, height: 2 * halfHeight)
+                var score = 0.0
+                for w in windows { score += overlapArea(w.frame, box) }
+                if score < bestScore { bestScore = score; best = Vector2(x: x, y: y) }
+            }
+            if bestScore <= 0 { break }
+        }
+        return best
     }
 
     private func rectsIntersect(_ a: BoardRect, _ b: BoardRect) -> Bool {
@@ -1346,16 +1411,52 @@ public final class PhysicsWorld {
             let threshold = settings.squeezeThreshold
             let squeezedEnough = threshold.isFinite && squeeze >= threshold
             let covered = engulfer != nil && squeezedEnough
-            // 拥挤那条是「这一层根本装不下任何一只球」，属结构性条件，不要求压到位；
-            // 遮盖那条则必须先压到滑块给的程度。
-            guard crowded || covered else {
-                b.retreat.decayCrowd(frameDt)
+            // 第三条：**持续的面积亏空**（决策164）。前两条都有同一个盲区：
+            // 气球被接触求解推到窗口边界上之后处于「半进半出」，单窗口对包围盒的遮盖比只剩0.26到0.56
+            // （门限0.90，`engulfer`直接判nil），被压掉的宽度比例只有0.06到0.45（门限0.5），
+            // 而这一层的空闲面积又还装得下一只球（`crowded`为false）——三条一条都不成立，
+            // 气球于是被窗口与屏幕边界对夹着**永远退不掉**，末态面积只剩标准的一半
+            // （需求方2026-09-17「始终退避不成功，被挤压到屏幕边缘的极小空隙中，形态异常」）。
+            //
+            // 这一条直接量**结果**而不是成因：不管是哪个几何关系造成的，只要球被压掉这么多面积
+            // 且持续到驻留期满，就该退避。门限取得很高（默认亏空35%）正是为了不重蹈决策134的覆辙——
+            // 当年那条硬编码的「面积亏空6%」远早于挤压路径的50%，于是遮盖那条永远先触发。
+            // 实测常规接触远到不了这个数：决策133那组「6只球配90%覆盖的窗口」先压到面积比0.58（亏空42%）
+            // 才由挤压路径退避，而本条要在同样的亏空上再等满驻留期。
+            let areaDeficit = b.body.standardAreaDeficit()
+            let crushed = areaDeficit >= PhysicsWorld.retreatAreaDeficitThreshold
+            if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                PhysicsWorld.diagnosticWorstDeficit = Swift.max(PhysicsWorld.diagnosticWorstDeficit, areaDeficit)
+                if crowded { PhysicsWorld.diagnosticRetreatCounts["拥挤成立", default: 0] += 1 }
+                if covered { PhysicsWorld.diagnosticRetreatCounts["遮盖成立", default: 0] += 1 }
+                if crushed { PhysicsWorld.diagnosticRetreatCounts["压扁成立", default: 0] += 1 }
+            }
+            guard crowded || covered || crushed else {
+                if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                    PhysicsWorld.diagnosticRetreatCounts["三条都不成立", default: 0] += 1
+                }
+                // 施密特触发（决策164）：亏空刚好压在门限上的球会在门限两侧抖，
+                // 每次回落一帧都把0.6秒的驻留计时清零，于是永远攒不满、永远退不掉
+                // （debug档实测20只里有2只卡在0.353这个位置）。回落到门限的八成以内只是**不再累加**，
+                // 不清零；真的松开了才清。
+                if areaDeficit < PhysicsWorld.retreatAreaDeficitThreshold * 0.8 {
+                    b.retreat.decayCrowd(frameDt)
+                }
                 continue
             }
             // 条件要连续成立一段时间才退避：原来是瞬时触发，窗口一压上来就退，来不及变形
-            guard b.retreat.tickCrowd(frameDt, delay: PhysicsWorld.crowdRetreatDelay) else { continue }
+            guard b.retreat.tickCrowd(frameDt, delay: PhysicsWorld.crowdRetreatDelay) else {
+                if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                    PhysicsWorld.diagnosticRetreatCounts["驻留期未满", default: 0] += 1
+                }
+                continue
+            }
+            if PhysicsWorld.diagnosticRetreatCountsEnabled {
+                PhysicsWorld.diagnosticRetreatCounts["真的退避了", default: 0] += 1
+            }
             b.retreat.forceRetreat(blockers: engulfer.map { Set([$0]) } ?? [],
                                    crowded: crowded, covered: !crowded && covered,
+                                   crushed: !crowded && !covered && crushed,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
             limitRetreatSpeed(b)
@@ -1740,6 +1841,12 @@ public final class PhysicsWorld {
                 driftOutOfCover(b, windowID: windowCoverage(of: b).windowID, dt: frameDt)
                 if b.retreat.isCrowded {
                     if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
+                } else if b.retreat.isCrushed {
+                    // 身上没有窗口压着了才回普通层（决策164）
+                    if b.retreat.observeCrushRelease(windows: lastObstacles.windows,
+                                                     boundingBox: b.body.boundingBox) {
+                        b.layer = .normal
+                    }
                 } else if b.retreat.isCovered {
                     let cover = windowCoverage(of: b)
                     if b.retreat.observeCoverageRelease(coverage: cover.coverage,
