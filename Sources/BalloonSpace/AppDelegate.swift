@@ -3,6 +3,30 @@ import BalloonCore
 import BalloonMeshKit
 import QuartzCore
 
+/// 图案叠加设置变了之后要不要重建纹理数组/预解析（图案批次5，`AppDelegate.applyOverlaySettings`用）。
+///
+/// 抽成不依赖`AppDelegate`/`NSWindow`/真实渲染器的纯函数，是为了能在无屏环境下单独验证这条判据——
+/// 「哪些字段变化触发哪一步重建」是这次接线里唯一有分支、值得单独钉住的逻辑，其余都是直传赋值。
+enum OverlaySettingsSync {
+    struct Decision: Equatable {
+        /// 图像库变了：要重新栅格化每张图、重建纹理数组（`BalloonRenderer.setPatternImages`）。
+        var rebuildTextures: Bool
+        /// 图像库、逐类型配置或颜色预设三者之一变了：要重新预解析（`BalloonRenderer.setShapeOverlays`）。
+        /// 图像库变了也要重新预解析，因为预解析里的片索引来自`inkSliceOf`，那份映射由
+        /// `setPatternImages`重建，旧的预解析会指向错的片。
+        var rebuildPrepared: Bool
+    }
+
+    /// `previous == nil`表示启动路径（没有"上一次"设置可比较），两项都做一次。
+    static func decide(previous: AppSettings?, current: AppSettings) -> Decision {
+        let imagesChanged = previous == nil || previous?.patternImages != current.patternImages
+        let preparedChanged = imagesChanged
+            || previous?.shapeOverlays != current.shapeOverlays
+            || previous?.colors != current.colors
+        return Decision(rebuildTextures: imagesChanged, rebuildPrepared: preparedChanged)
+    }
+}
+
 /// App生命周期（P3接入 + P6核心）：软体`PhysicsWorld`在物理线程按60 Hz推进，窗口追踪线程提供米制障碍物快照，
 /// 主线程按显示刷新把最新世界快照交给`LayerManager`绘制。命令经带锁队列进入物理线程（UI层P4接入时复用）。
 /// 启动参数`--measure-tracking <polling|event|auto> <秒>`只跑追踪线程并把CPU占用写到`data/perf/`后退出（Q31实测）。
@@ -269,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         configureInteraction()
         applyLightingSettings()
+        applyOverlaySettings(previous: nil)
         tracker.captureHz = Double(settingsStore.settings.captureHz)
         tracker.boundsInsetPoints = CGFloat(settingsStore.settings.windowBoundsInset)
         tracker.filter = settingsStore.settings.windowObstacleFilter
@@ -404,7 +429,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return (0..<count).map { k in
             let shape = s.randomShapeOnLaunch ? shapes[Int.random(in: 0..<shapes.count)] : shapes[k % shapes.count]
             let color = s.randomColorOnLaunch ? colors[Int.random(in: 0..<colors.count)] : colors[k % colors.count]
-            return WorldCommand.addBalloon(shape: shape, color: color, count: 1)
+            return WorldCommand.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
         }
     }
 
@@ -487,9 +512,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.snapshot = router.snapshot
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        // 出生解析接到右键菜单的「新增气球」（图案批次5，见`resolveOverlayDecor`的文档）
+        contextMenu.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
         // 设置页「颜色配置」每行的「增加1个此颜色的气球」（决策167）
         AddOneBalloonButton.send = { [weak self] commands in self?.enqueue(commands) }
         AddOneBalloonButton.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        AddOneBalloonButton.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
         contextMenu.maxBalloonCount = { [weak self] in self?.world.settings.maxBalloonCount ?? 20 }
         contextMenu.beginConnectPicking = { [weak self] id in
             self?.connectSource = id
@@ -876,12 +904,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let ids = latestSnapshot?.balloons.map { $0.id } ?? []
         lock.unlock()
         let shape = registeredShapes.first ?? .round
-        enqueue(ids.map { .removeBalloon(id: $0) } + [.addBalloon(shape: shape, color: .ice, count: 3)])
+        let decor = resolveOverlayDecor(shape: shape)
+        enqueue(ids.map { .removeBalloon(id: $0) } + [.addBalloon(shape: shape, color: .ice, decor: decor, count: 3)])
     }
 
     @objc private func addBalloon() {
         let shape = registeredShapes.isEmpty ? .round : registeredShapes[Int.random(in: 0..<registeredShapes.count)]
-        enqueue([.addBalloon(shape: shape, color: [BalloonColor.ice, .rose, .cream][Int.random(in: 0..<3)], count: 1)])
+        let color = [BalloonColor.ice, .rose, .cream][Int.random(in: 0..<3)]
+        enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
     }
 
     @objc private func inflateAll() {
@@ -943,7 +973,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var color = settingsStore.balloonColors.first { $0.key == parts[1] } ?? .ice
         // 第三项是花纹；空串表示「按颜色配置」，即不覆盖预设里存着的那个（决策167）
         if parts.count >= 3, !parts[2].isEmpty { color.pattern = parts[2] }
-        enqueue([.addBalloon(shape: shape, color: color, count: 1)])
+        enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
     }
 
     @objc private func togglePause() {
@@ -967,7 +997,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if settingsWindow == nil {
             let controller = SettingsWindowController()
             controller.model.send = { [weak self] commands in self?.enqueue(commands) }
+            controller.model.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
             controller.model.availableShapes = registeredShapes
+            controller.model.meshAssets = meshAssetsByShape
             controller.model.restartRendering = { [weak self] in self?.restartRendering() }
             controller.restoreActivationPolicy = { [weak self] in
                 guard let self else { return }
@@ -981,7 +1013,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         settingsWindow?.model.conflicts = hotkeys.conflicts
         settingsWindow?.model.availableShapes = registeredShapes
+        settingsWindow?.model.meshAssets = meshAssetsByShape
         settingsWindow?.show()
+    }
+
+    /// 已注册资产按形状建的索引（图案批次5）：`OverlayCanvasView`画标准态轮廓要用，
+    /// 与`registeredShapes`同一份来源（`loadedAssets`），只是多带了顶点数据。
+    private var meshAssetsByShape: [String: BalloonMeshAsset] {
+        Dictionary(uniqueKeysWithValues: loadedAssets.map { ($0.shape, $0) })
     }
 
     /// 性能警报后行为（需求4.1.4.1四选一）。
@@ -1144,11 +1183,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let colors = settingsStore.balloonColors
         let shape = shapes[Int.random(in: 0..<shapes.count)]
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
-        // 图案批次4的出生解析（方案§5.4）：按这一类气球的配置解析出叠加位与颜色的选择，
-        // 没配置时`OverlayResolver.resolve`直接返回`.none`，行为与批次4之前完全一致。
-        let decor = OverlayResolver.resolve(shape: shape, config: settingsStore.settings.shapeOverlays[shape.rawValue],
-                                            library: settingsStore.settings.patternImages, random: &overlayRNG)
-        return .addBalloon(shape: shape, color: color, decor: decor, count: 1)
+        return .addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
+    }
+
+    /// 出生解析的唯一入口（方案§5.4，图案批次4；批次5把它接到所有「新增气球」的路径上）。
+    ///
+    /// 按这一类气球的配置解析出叠加位与颜色的选择，没配置时`OverlayResolver.resolve`直接返回
+    /// `.none`，行为与图案系统接入之前完全一致。**所有构造`.addBalloon`命令的地方都必须经过
+    /// 这一个函数**，不能各自散落一份判断——批次4就是因为只接了`randomBalloonCommand()`一处，
+    /// 从菜单或右键新增的球永远没有图案，而且这种缺口不报错、只是「看起来没起作用」，很不容易查。
+    func resolveOverlayDecor(shape: BalloonShape) -> BalloonDecor {
+        OverlayResolver.resolve(shape: shape, config: settingsStore.settings.shapeOverlays[shape.rawValue],
+                                library: settingsStore.settings.patternImages, random: &overlayRNG)
     }
 
     func runHotkey(_ action: HotkeyAction) {
@@ -1236,6 +1282,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         displays.selectedDisplayIDs = s.selectedDisplayIDs
     }
 
+    /// 图案叠加设置到渲染层（图案批次5，把批次1到4一直没接的口补上）。
+    ///
+    /// **批次4之前这里什么都没有**：`BalloonRenderer.setPatternImages`／`setShapeOverlays`从批次1
+    /// 起就存在，却从没被任何调用点触发过——图案系统在真实App里完全不生效，只有离屏诊断命令
+    /// （直接塞`overlayForTesting`）能看到效果。现在启动路径与`settingsChanged`都调用本函数。
+    ///
+    /// 纹理数组与预解析（`setPatternImages`／`setShapeOverlays`）只在图像库、逐类型配置或颜色预设
+    /// 真的变了时才重建——纹理装配要重新栅格化每张图，代价比其余几个标量高得多，不值得每次设置
+    /// 变更（哪怕是改一下按压力度）都做一遍。`previous == nil`（启动路径）时无条件跑一次。
+    /// 弧面强度/墨遮盖力/拉伸淡出/层数上限只是几个标量赋值，每次都同步，省不了几行代码。
+    private func applyOverlaySettings(previous: AppSettings?) {
+        let s = settingsStore.settings
+        BalloonRenderer.patternCurvature = Float(s.patternCurvature)
+        BalloonRenderer.overlayInkCoverage = Float(s.overlayInkCoverage)
+        BalloonRenderer.overlayStretchFade = Float(s.overlayStretchFade)
+        OverlayResolver.defaultMaxLayers = s.maxOverlayLayers
+        guard let renderer = layers.renderer else { return }
+        let decision = OverlaySettingsSync.decide(previous: previous, current: s)
+        // 必须先重建纹理数组再重建预解析：`setShapeOverlays`要用`inkSliceOf`把`imageID`换成片索引，
+        // 图像库变了（新增/删除/替换）之后片索引的映射跟着变，顺序反了的话`setShapeOverlays`
+        // 用的是上一版的映射，图案会短暂对错纹理。
+        if decision.rebuildTextures {
+            renderer.setPatternImages(s.patternImages)
+        }
+        if decision.rebuildPrepared {
+            renderer.setShapeOverlays(s.shapeOverlays, images: s.patternImages, colorPresets: s.colors)
+        }
+    }
+
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
     private func applyLightingSettings() {
         let s = settingsStore.settings
@@ -1314,6 +1389,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let s = settingsStore.settings
         applyAppearanceSettings()
         applyLightingSettings()
+        applyOverlaySettings(previous: previous)
         enqueue([.applySettings(settingsStore.physicsSettings)])
         router.bindings = s.interactionBindings
         hotkeys.apply(settings: s)

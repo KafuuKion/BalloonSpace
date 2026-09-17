@@ -12,8 +12,8 @@ import BalloonCore
 /// 对照立即失效。`AppDelegate`持有一份独立的`RandomSource`专供这里使用。
 enum OverlayResolver {
     /// 一只气球最多叠几层图案（方案§2.2「一只气球最多叠几张」的批次4默认值，与着色器循环上限一致）。
-    /// 尚未在`AppSettings`里开放成可调项——批次4的任务范围只要求新增`shapeOverlays`，
-    /// 可调的「一只气球最多叠几层」留给批次5的设置界面（真正接入UI之前先按方案初值写死）。
+    /// 批次5起由`AppSettings.maxOverlayLayers`驱动：`AppDelegate.applyOverlaySettings`在启动与
+    /// 每次设置变更时把它同步过来；离屏诊断与还没接设置的调用点用这个默认值4。
     static var defaultMaxLayers = 4
 
     /// 解析出生时的图案叠加选择（方案§5.4）。

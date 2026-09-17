@@ -288,6 +288,24 @@ struct AppSettings: Codable, Equatable {
     var patternImages: [PatternImage] = []
     /// 逐气球类型的图案配置，键为`BalloonShape.rawValue`（图案批次4，方案§5.1）。
     var shapeOverlays: [String: ShapeOverlayConfig] = [:]
+    /// 弧面映射强度（决策167）：与花纹共用同一个开关（方案§3.4）。批次5把它从
+    /// `BalloonRenderer.patternCurvature`那个静态量开放成设置项，默认值就是原来的静态量初值，
+    /// 因此新装的这批用户看到的行为与批次4之前逐位相同。`settingsChanged`里同步回渲染器。
+    var patternCurvature: Double = 1.0
+    /// 墨的遮盖力（Q50需求方定案的初值0.75，代理定的，需要实机再看一眼）。默认值同样取原静态量
+    /// `BalloonRenderer.overlayInkCoverage`。
+    var overlayInkCoverage: Double = 0.75
+    /// 墨随拉伸淡出的系数（Q50，与花纹同口径）。默认值取原静态量`BalloonRenderer.overlayStretchFade`。
+    var overlayStretchFade: Double = 0.35
+    /// 一只气球最多叠几层图案。
+    ///
+    /// **方案§5.1原文写的是1到8，这里开放成1到4**：`BalloonRenderer.Uniforms`的
+    /// `overlayPlacement`/`overlayShape`/`overlayTint`三个字段都是定长4元组（决策178：
+    /// 「必须是定长元组，不能用数组」），渲染路径物理上只能处理4层，界面上给到8只会出现
+    /// 「调到5层，第5层永远不生效」这种查不出原因的偶发问题。真要撑到8层需要同时改
+    /// `Uniforms`布局与MSL的循环展开，是比这一批更大的改动，留给以后。默认值取原静态量
+    /// `OverlayResolver.defaultMaxLayers`（=4）。
+    var maxOverlayLayers: Int = 4
 
     // MARK: 气球
     /// 默认气球数量，≥0，默认3。超过最大数量时静默截断。
@@ -447,6 +465,10 @@ struct AppSettings: Codable, Equatable {
         d.colors = get(.colors, d.colors)
         d.patternImages = get(.patternImages, d.patternImages)
         d.shapeOverlays = get(.shapeOverlays, d.shapeOverlays)
+        d.patternCurvature = get(.patternCurvature, d.patternCurvature)
+        d.overlayInkCoverage = get(.overlayInkCoverage, d.overlayInkCoverage)
+        d.overlayStretchFade = get(.overlayStretchFade, d.overlayStretchFade)
+        d.maxOverlayLayers = get(.maxOverlayLayers, d.maxOverlayLayers)
         d.defaultBalloonCount = get(.defaultBalloonCount, d.defaultBalloonCount)
         d.maxBalloonCount = get(.maxBalloonCount, d.maxBalloonCount)
         d.resetCountOnLaunch = get(.resetCountOnLaunch, d.resetCountOnLaunch)
@@ -559,6 +581,11 @@ struct AppSettings: Codable, Equatable {
         s.surfaceForcePatchWidthMM = min(max(s.surfaceForcePatchWidthMM, 1), 500)
         s.surfaceForceRampSeconds = min(max(s.surfaceForceRampSeconds, 0), 5)
         s.surfaceForceMaxDepthFraction = min(max(s.surfaceForceMaxDepthFraction, 0.05), 0.9)
+        s.patternCurvature = min(max(s.patternCurvature, 0), 1)
+        s.overlayInkCoverage = min(max(s.overlayInkCoverage, 0), 1)
+        s.overlayStretchFade = min(max(s.overlayStretchFade, 0), 1)
+        // 硬顶4（见上面字段的注释：`Uniforms`的三个逐层字段是定长4元组）
+        s.maxOverlayLayers = min(max(s.maxOverlayLayers, 1), 4)
         s.colors = s.colors.map { c in
             var c = c
             c.name = String(c.name.prefix(100))

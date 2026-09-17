@@ -16,6 +16,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     var beginConnectPicking: (BalloonID) -> Void = { _ in }
     /// 打开取色器为气球换色。
     var pickCustomColor: (BalloonID) -> Void = { _ in }
+    /// 出生解析（图案批次5，接到`performAdd`）：按这一类气球的图案配置解析出叠加位与颜色选择，
+    /// 没配置时退回`.none`，与`AppDelegate.resolveOverlayDecor`同一份`OverlayResolver`调用，
+    /// 只是经由闭包传进来——本类本身不持有设置或应用层的随机源。
+    var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
 
     /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
     private var onClose: (() -> Void)?
@@ -301,7 +305,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             let s = shape ?? (available.isEmpty ? .round : available[Int.random(in: 0..<available.count)])
             var c = color ?? (pool.isEmpty ? BalloonColor.ice : pool[Int.random(in: 0..<pool.count)])
             if let pattern { c.pattern = pattern }
-            commands.append(.addBalloon(shape: s, color: c, count: 1))
+            commands.append(.addBalloon(shape: s, color: c, decor: resolveDecor(s), count: 1))
         }
         send(commands)
     }

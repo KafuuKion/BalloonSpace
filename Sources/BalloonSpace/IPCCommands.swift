@@ -157,10 +157,17 @@ extension AppDelegate {
                 guard let found = colors.first(where: { $0.key == name }) else { throw IPCError("未知的颜色：\(name)") }
                 color = found
             }
-            let commands: [WorldCommand] = (0..<max(count, 0)).map { _ in
-                let s = shape ?? shapes[Int.random(in: 0..<shapes.count)]
-                let c = color ?? (colors.isEmpty ? .ice : colors[Int.random(in: 0..<colors.count)])
-                return .addBalloon(shape: s, color: c, count: 1)
+            // 出生解析（图案批次5）：`resolveOverlayDecor`要读写`overlayRNG`（`AppDelegate`的一份可变状态，
+            // 只在主线程用），而IPC命令跑在自己的队列上（`IPCServer`那条私有`DispatchQueue`）——
+            // 不经`onMain`直接从这条队列调用会与主线程（菜单、快捷键都会摸同一份`overlayRNG`）出现
+            // 数据竞争。本函数其余分支处理设置变更时也是同一个理由用`DispatchQueue.main.async`，
+            // 这里需要结果所以用`onMain`同步等一次，不会死锁（主线程从不反过来等IPC队列）。
+            let commands: [WorldCommand] = onMain {
+                (0..<max(count, 0)).map { _ in
+                    let s = shape ?? shapes[Int.random(in: 0..<shapes.count)]
+                    let c = color ?? (colors.isEmpty ? .ice : colors[Int.random(in: 0..<colors.count)])
+                    return .addBalloon(shape: s, color: c, decor: resolveOverlayDecor(shape: s), count: 1)
+                }
             }
             enqueue(commands)
             return ["added": .number(Double(commands.count))]

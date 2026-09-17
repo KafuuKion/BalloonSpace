@@ -265,3 +265,55 @@ extension ContextMenuTests {
         XCTAssertEqual(item("移动到所有窗口前面")?.state, .off, "不该被误显示为在前面")
     }
 }
+
+// MARK: - 出生解析接到右键菜单「新增气球」（图案批次5，`ContextMenuController.resolveDecor`）
+
+extension ContextMenuTests {
+    /// 配置非空（`resolveDecor`闭包返回非`.none`）时，从右键菜单新增的气球要带上解析出的`decor`。
+    /// 批次4只接了`randomBalloonCommand()`一处，右键菜单这条路径当时仍是`decor: .none`；
+    /// 批次5补上`ContextMenuController.resolveDecor`这道口子（`AppDelegate`用它注入`resolveOverlayDecor`）。
+    func testAddBalloonFromContextMenuUsesResolvedDecor() {
+        let expectedDecor = BalloonDecor(slots: [0, 1], tints: [0, 2], seed: 99)
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot())
+        c.send = { sent.append(contentsOf: $0) }
+        c.resolveDecor = { _ in expectedDecor }
+        let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+        let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+        randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+        guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        XCTAssertEqual(decor, expectedDecor)
+    }
+
+    /// 具体到某个形状那一档（「圆形→随机颜色」）同样要走`resolveDecor`，按点的那个形状取值。
+    func testAddBalloonForSpecificShapeUsesResolvedDecorForThatShape() {
+        var resolvedFor: [BalloonShape] = []
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot())
+        c.send = { sent.append(contentsOf: $0) }
+        c.resolveDecor = { shape in
+            resolvedFor.append(shape)
+            return BalloonDecor(slots: [0], tints: [0], seed: 1)
+        }
+        let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+        let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+        let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+        randomColour.target?.perform(randomColour.action, with: randomColour)
+        XCTAssertEqual(resolvedFor, [.round])
+        guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        XCTAssertEqual(shape, .round)
+        XCTAssertNotEqual(decor, .none)
+    }
+
+    /// 默认闭包（未接线时）退回`.none`：不该无中生有地叠加图案。
+    func testAddBalloonDefaultsToNoDecorWithoutResolveDecorWired() {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot())
+        c.send = { sent.append(contentsOf: $0) }
+        let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+        let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+        randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+        guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        XCTAssertEqual(decor, .none)
+    }
+}

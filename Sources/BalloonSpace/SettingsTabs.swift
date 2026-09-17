@@ -166,7 +166,11 @@ struct BalloonSettingsTab: View {
             // 子项6：这两个按钮移到面板最开头（需求方2026-09-17）
             Section {
                 HStack {
-                    Button(L("增加1只气球")) { model.send([.addBalloon(shape: randomShape(), color: randomColor(), count: 1)]) }
+                    Button(L("增加1只气球")) {
+                        let shape = randomShape()
+                        model.send([.addBalloon(shape: shape, color: randomColor(),
+                                                decor: model.resolveDecor(shape), count: 1)])
+                    }
                     Button(L("移除所有气球")) { model.send([]) ; removeAll() }
                     Spacer()
                 }
@@ -349,6 +353,14 @@ struct BalloonSettingsTab: View {
                             if !model.availableShapes.contains(shape) {
                                 Text(L("缺少资产")).font(.caption).foregroundStyle(.secondary)
                             }
+                            Spacer()
+                            // 两处入口、一份数据（方案§6.1）：点了直接切到「图案配置」页签并选中该形状，
+                            // 不重复一份图案编辑UI在这里。
+                            Button(L("图案") + "…") {
+                                model.patternJumpShape = shape
+                                model.selectedTab = .patterns
+                            }
+                            .buttonStyle(.link)
                         }
                     }
                     SliderWithField(title: L("　尺寸倍率"), value: Binding(
@@ -567,6 +579,576 @@ struct HotkeySettingsTab: View {
     }
 }
 
+// MARK: - 图案配置（图案批次5，方案`docs/pattern-overlay-design.md`§6）
+
+/// 「图案配置」页签：图像库、逐类型叠加位列表、可视化拖拽画布（方案§6.2三块布局）。
+///
+/// 与「颜色配置」不冲突：材质/花纹是`ColorSettingsTab`管的正交轴，图案是印在球皮外面的图像，
+/// 位置按每类气球配置（方案§6.1顶部说明）。今晚的环境限制（锁屏、无`NSWindow`）意味着
+/// 这个页签的**排版没法截图确认**，但下面这些能确认：编译通过、`OverlayCanvasGeometry`的坐标
+/// 往返、`OverlaySlotEditor`/`PatternLibraryEditor`的增删改逻辑（见`Tests/BalloonSpaceTests`）。
+struct PatternSettingsTab: View {
+    @ObservedObject var model: SettingsModel
+    @State private var selectedShape: BalloonShape = .round
+    @State private var selectedImageID: UUID?
+    @State private var selectedSlotID: UUID?
+    @State private var importError: String?
+    @State private var pendingRemoval: PatternImage?
+
+    private enum TintKind: Hashable { case fixed, randomList, followBalloon }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。"))
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal)
+            HSplitView {
+                leftColumn.frame(minWidth: 300)
+                rightColumn.frame(minWidth: 340)
+            }
+        }
+        .padding(.top, 10)
+        // 「气球配置」页签的「图案…」按钮跳转过来时选中对应形状（方案§6.1「两处入口，一份数据」）
+        .onChange(of: model.patternJumpShape) { _, shape in
+            guard let shape else { return }
+            selectedShape = shape
+            selectedSlotID = nil
+            model.patternJumpShape = nil
+        }
+        .onAppear {
+            if let shape = model.patternJumpShape {
+                selectedShape = shape
+                model.patternJumpShape = nil
+            }
+        }
+    }
+
+    // MARK: 左栏：全局参数、图像库、气球类型
+
+    private var leftColumn: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                globalTuningSection
+                Divider()
+                imageLibrarySection
+                Divider()
+                shapeListSection
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 12)
+        }
+    }
+
+    /// 弧面映射强度/墨遮盖力/拉伸淡出/层数上限（批次5从`BalloonRenderer`的静态量开放成设置项，见
+    /// `AppSettings.patternCurvature`等字段的文档）。
+    private var globalTuningSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L("全局参数")).font(.headline)
+            SliderWithField(title: L("弧面映射强度"), value: $model.settings.patternCurvature, range: 0...1)
+            SliderWithField(title: L("墨的遮盖力"), value: $model.settings.overlayInkCoverage, range: 0...1)
+            SliderWithField(title: L("随拉伸淡出"), value: $model.settings.overlayStretchFade, range: 0...1)
+            ValidatedIntField(title: L("最多叠几层"), value: $model.settings.maxOverlayLayers, range: 1...4, suffix: L("层"))
+            SectionResetButton(model: model) { d, s in
+                s.patternCurvature = d.patternCurvature
+                s.overlayInkCoverage = d.overlayInkCoverage
+                s.overlayStretchFade = d.overlayStretchFade
+                s.maxOverlayLayers = d.maxOverlayLayers
+            }
+        }
+    }
+
+    private var imageLibrarySection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L("图像库")).font(.headline)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(model.settings.patternImages) { image in
+                        imageRow(image)
+                            .padding(.vertical, 3).padding(.horizontal, 6)
+                            .background(selectedImageID == image.id ? Color.accentColor.opacity(0.18) : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 5))
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedImageID = image.id }
+                    }
+                }
+            }
+            .frame(minHeight: 110, maxHeight: 160)
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.25)))
+            HStack {
+                Button(L("导入图像…")) { importImage() }
+                Button(L("移除")) { requestRemoveSelectedImage() }
+                    .disabled(selectedImageID == nil)
+                Spacer()
+            }
+            if let importError {
+                Text(importError).font(.caption).foregroundStyle(.red)
+            }
+            SectionResetButton(model: model) { d, s in s.patternImages = d.patternImages }
+        }
+        .alert(item: $pendingRemoval) { image in
+            let shapes = PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays)
+            return Alert(title: Text(L("移除图像？")),
+                         message: Text(shapes.isEmpty ? "" :
+                            L("以下类型仍在引用它，一并移除对应叠加位：")
+                            + shapes.map { displayName(forShapeRawValue: $0) }.joined(separator: "、")),
+                         primaryButton: .destructive(Text(L("移除"))) { removeImage(image) },
+                         secondaryButton: .cancel(Text(L("取消"))))
+        }
+    }
+
+    private func imageRow(_ image: PatternImage) -> some View {
+        HStack(spacing: 8) {
+            thumbnail(for: image).frame(width: 28, height: 28)
+            TextField("", text: Binding(
+                get: { image.name },
+                set: { newValue in
+                    var images = model.settings.patternImages
+                    PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
+                    model.settings.patternImages = images
+                }))
+                .frame(minWidth: 90)
+            Text("\(image.pixelWidth)×\(image.pixelHeight)")
+                .font(.caption).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
+            Text(image.isMonochrome ? L("单色，可换色") : L("多色"))
+                .font(.caption).foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
+            let refCount = PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays).count
+            Text("\(refCount)" + L("个类型引用"))
+                .font(.caption).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder
+    private func thumbnail(for image: PatternImage) -> some View {
+        if let ns = NSImage(contentsOf: PatternImageLibrary.fileURL(for: image.id)) {
+            Image(nsImage: ns).resizable().aspectRatio(contentMode: .fit)
+        } else {
+            // 文件被删后加载退回「缺图像」而不是崩（方案§8「导入与落盘」同一口径）
+            Image(systemName: "photo").foregroundStyle(.secondary)
+        }
+    }
+
+    private func displayName(forShapeRawValue raw: String) -> String {
+        BalloonShape(rawValue: raw)?.displayName ?? raw
+    }
+
+    private func importImage() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK else { return }
+        var images = model.settings.patternImages
+        var errors: [String] = []
+        for url in panel.urls {
+            switch PatternImageLibrary.importImage(from: url, existing: images) {
+            case let .imported(entry):
+                images.append(entry)
+                selectedImageID = entry.id
+            case let .alreadyPresent(entry):
+                selectedImageID = entry.id
+            case let .failed(message):
+                errors.append("\(url.lastPathComponent)：\(message)")
+            }
+        }
+        model.settings.patternImages = images
+        importError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+    }
+
+    private func requestRemoveSelectedImage() {
+        guard let id = selectedImageID, let image = model.settings.patternImages.first(where: { $0.id == id }) else { return }
+        if PatternLibraryEditor.shapesReferencing(id, in: model.settings.shapeOverlays).isEmpty {
+            removeImage(image)
+        } else {
+            pendingRemoval = image
+        }
+    }
+
+    private func removeImage(_ image: PatternImage) {
+        var images = model.settings.patternImages
+        var overlays = model.settings.shapeOverlays
+        PatternLibraryEditor.remove(imageID: image.id, images: &images, overlays: &overlays)
+        model.settings.patternImages = images
+        model.settings.shapeOverlays = overlays
+        // 顺手把落盘的PNG也删掉，不然图像库目录只增不减（方案§2.1「图像原文件拷进App Support」）
+        try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: image.id))
+        if selectedImageID == image.id { selectedImageID = nil }
+    }
+
+    // MARK: 气球类型 + 逐类型叠加位列表
+
+    private var shapeListSection: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(L("气球类型")).font(.headline)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(BalloonShape.allCases, id: \.self) { shape in
+                    shapeRow(shape)
+                }
+            }
+            SectionResetButton(model: model) { d, s in s.shapeOverlays = d.shapeOverlays }
+        }
+    }
+
+    private func configBinding(for shape: BalloonShape) -> Binding<ShapeOverlayConfig> {
+        Binding(
+            get: { model.settings.shapeOverlays[shape.rawValue] ?? ShapeOverlayConfig() },
+            set: { model.settings.shapeOverlays[shape.rawValue] = $0 })
+    }
+
+    @ViewBuilder
+    private func shapeRow(_ shape: BalloonShape) -> some View {
+        let config = configBinding(for: shape)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Toggle("", isOn: config.enabled).labelsHidden()
+                Button {
+                    selectedShape = shape
+                    selectedSlotID = nil
+                } label: {
+                    Text(shape.displayName).fontWeight(selectedShape == shape ? .semibold : .regular)
+                        .foregroundStyle(.primary)
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Text("\(config.wrappedValue.slots.count)" + L("个叠加位"))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 2).padding(.horizontal, 4)
+            .background(selectedShape == shape ? Color.accentColor.opacity(0.12) : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+
+            if selectedShape == shape {
+                selectionPicker(config: config)
+                    .padding(.leading, 20)
+                ForEach(config.slots) { $slot in
+                    slotRow(config: config, slot: $slot)
+                        .padding(.leading, 20)
+                }
+                HStack {
+                    Button(L("添加叠加位")) { addSlot(config: config) }
+                        .disabled(model.settings.patternImages.isEmpty)
+                    Spacer()
+                }
+                .padding(.leading, 20)
+            }
+        }
+    }
+
+    private enum SelectionMode: Hashable { case all, randomOne, randomSubset, fixed }
+
+    private func selectionMode(_ s: OverlaySelection) -> SelectionMode {
+        switch s {
+        case .all: return .all
+        case .randomOne: return .randomOne
+        case .randomSubset: return .randomSubset
+        case .fixed: return .fixed
+        }
+    }
+
+    private func makeSelection(_ mode: SelectionMode, previous: OverlaySelection, slotCount: Int) -> OverlaySelection {
+        switch mode {
+        case .all: return .all
+        case .randomOne: return .randomOne
+        case .randomSubset:
+            if case .randomSubset = previous { return previous }
+            return .randomSubset(lower: Swift.min(1, slotCount), upper: Swift.max(1, slotCount))
+        case .fixed:
+            if case .fixed = previous { return previous }
+            return .fixed([])
+        }
+    }
+
+    @ViewBuilder
+    private func selectionPicker(config: Binding<ShapeOverlayConfig>) -> some View {
+        Picker(L("生成时"), selection: Binding(
+            get: { selectionMode(config.wrappedValue.selection) },
+            set: { mode in
+                config.wrappedValue.selection = makeSelection(mode, previous: config.wrappedValue.selection,
+                                                               slotCount: config.wrappedValue.slots.count)
+            })) {
+            Text(L("全部叠加")).tag(SelectionMode.all)
+            Text(L("随机一个")).tag(SelectionMode.randomOne)
+            Text(L("随机若干")).tag(SelectionMode.randomSubset)
+            Text(L("指定")).tag(SelectionMode.fixed)
+        }
+        .pickerStyle(.segmented)
+        if case let .randomSubset(lower, upper) = config.wrappedValue.selection {
+            HStack {
+                Text(L("数量范围")).font(.caption)
+                Stepper(value: Binding(
+                    get: { lower },
+                    set: { config.wrappedValue.selection = .randomSubset(lower: $0, upper: Swift.max($0, upper)) }),
+                    in: 0...Swift.max(config.wrappedValue.slots.count, 1)) { Text("\(lower)") }
+                Text("–")
+                Stepper(value: Binding(
+                    get: { upper },
+                    set: { config.wrappedValue.selection = .randomSubset(lower: Swift.min(lower, $0), upper: $0) }),
+                    in: 0...Swift.max(config.wrappedValue.slots.count, 1)) { Text("\(upper)") }
+            }
+        }
+    }
+
+    private func addSlot(config: Binding<ShapeOverlayConfig>) {
+        let image = model.settings.patternImages.first { $0.id == selectedImageID } ?? model.settings.patternImages.first
+        guard let image else { return }
+        var c = config.wrappedValue
+        OverlaySlotEditor.addSlot(&c, imageID: image.id, name: image.name)
+        config.wrappedValue = c
+        selectedSlotID = c.slots.last?.id
+    }
+
+    @ViewBuilder
+    private func slotRow(config: Binding<ShapeOverlayConfig>, slot: Binding<OverlaySlot>) -> some View {
+        HStack(spacing: 6) {
+            if case .fixed = config.wrappedValue.selection {
+                Toggle("", isOn: Binding(
+                    get: {
+                        if case let .fixed(ids) = config.wrappedValue.selection { return ids.contains(slot.wrappedValue.id) }
+                        return false
+                    },
+                    set: { on in
+                        guard case var .fixed(ids) = config.wrappedValue.selection else { return }
+                        if on { if !ids.contains(slot.wrappedValue.id) { ids.append(slot.wrappedValue.id) } }
+                        else { ids.removeAll { $0 == slot.wrappedValue.id } }
+                        config.wrappedValue.selection = .fixed(ids)
+                    })).labelsHidden()
+            }
+            Text(slot.wrappedValue.name.isEmpty ? L("图案") : slot.wrappedValue.name)
+                .fontWeight(selectedSlotID == slot.wrappedValue.id ? .semibold : .regular)
+            Spacer()
+            Button {
+                var c = config.wrappedValue
+                OverlaySlotEditor.moveUp(&c, id: slot.wrappedValue.id)
+                config.wrappedValue = c
+            } label: { Image(systemName: "chevron.up") }.buttonStyle(.plain)
+            Button {
+                var c = config.wrappedValue
+                OverlaySlotEditor.moveDown(&c, id: slot.wrappedValue.id)
+                config.wrappedValue = c
+            } label: { Image(systemName: "chevron.down") }.buttonStyle(.plain)
+            Button {
+                var c = config.wrappedValue
+                OverlaySlotEditor.removeSlot(&c, id: slot.wrappedValue.id)
+                config.wrappedValue = c
+                if selectedSlotID == slot.wrappedValue.id { selectedSlotID = nil }
+            } label: { Image(systemName: "trash") }.buttonStyle(.plain)
+        }
+        .padding(.vertical, 2).padding(.horizontal, 4)
+        .background(selectedSlotID == slot.wrappedValue.id ? Color.accentColor.opacity(0.15) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .contentShape(Rectangle())
+        .onTapGesture { selectedSlotID = slot.wrappedValue.id }
+    }
+
+    // MARK: 右栏：可视化拖拽画布 + 属性面板
+
+    private var rightColumn: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("可视化配置")).font(.headline).padding(.horizontal)
+            Text(L("位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。"))
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal)
+            OverlayCanvasRepresentable(
+                asset: model.meshAssets[selectedShape.rawValue],
+                slots: configBinding(for: selectedShape).wrappedValue.slots,
+                selectedSlotID: selectedSlotID,
+                onSelect: { selectedSlotID = $0 },
+                onMove: { id, u, v, bd in
+                    let binding = configBinding(for: selectedShape)
+                    var c = binding.wrappedValue
+                    guard let idx = c.slots.firstIndex(where: { $0.id == id }) else { return }
+                    c.slots[idx].anchorU = u
+                    c.slots[idx].anchorV = v
+                    c.slots[idx].boundaryDistance = bd
+                    binding.wrappedValue = c
+                },
+                onDelete: { id in
+                    let binding = configBinding(for: selectedShape)
+                    var c = binding.wrappedValue
+                    OverlaySlotEditor.removeSlot(&c, id: id)
+                    binding.wrappedValue = c
+                    if selectedSlotID == id { selectedSlotID = nil }
+                },
+                onReorder: { id, front in
+                    let binding = configBinding(for: selectedShape)
+                    var c = binding.wrappedValue
+                    if front { OverlaySlotEditor.moveToFront(&c, id: id) } else { OverlaySlotEditor.moveToBack(&c, id: id) }
+                    binding.wrappedValue = c
+                })
+                .frame(minWidth: 320, minHeight: 320)
+                .border(Color.secondary.opacity(0.3))
+                .padding(.horizontal)
+
+            if let id = selectedSlotID, let binding = slotBinding(shape: selectedShape, id: id) {
+                slotPropertyPanel(binding)
+            } else {
+                Text(L("在画布上选中一个叠加位以编辑属性。"))
+                    .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
+            }
+            Spacer()
+        }
+    }
+
+    private func slotBinding(shape: BalloonShape, id: UUID) -> Binding<OverlaySlot>? {
+        guard model.settings.shapeOverlays[shape.rawValue]?.slots.contains(where: { $0.id == id }) == true else { return nil }
+        return Binding(
+            get: { model.settings.shapeOverlays[shape.rawValue]?.slots.first { $0.id == id } ?? OverlaySlot(name: "", imageID: UUID()) },
+            set: { newValue in
+                guard var config = model.settings.shapeOverlays[shape.rawValue],
+                      let idx = config.slots.firstIndex(where: { $0.id == id }) else { return }
+                config.slots[idx] = newValue
+                model.settings.shapeOverlays[shape.rawValue] = config
+            })
+    }
+
+    private func slotPropertyPanel(_ slot: Binding<OverlaySlot>) -> some View {
+        Form {
+            Section {
+                TextField(L("名称"), text: slot.name)
+                Picker(L("图像"), selection: slot.imageID) {
+                    ForEach(model.settings.patternImages) { image in
+                        Text(image.name).tag(image.id)
+                    }
+                }
+                HStack {
+                    ValidatedDoubleField(title: L("位置") + " U", value: slot.anchorU, range: 0...1)
+                    ValidatedDoubleField(title: "V", value: slot.anchorV, range: 0...1)
+                }
+                SliderWithField(title: L("大小"), value: slot.halfWidth, range: 0.01...1)
+                SliderWithField(title: L("旋转"), value: slot.rotationDegrees, range: -180...180, suffix: "°")
+                SliderWithField(title: L("不透明度"), value: slot.opacity, range: 0...1)
+                Picker(L("着色"), selection: slot.tintMode) {
+                    Text(L("原色")).tag(OverlayTintMode.original)
+                    Text(L("乘色")).tag(OverlayTintMode.multiply)
+                    Text(L("蒙版")).tag(OverlayTintMode.stencil)
+                }
+                tintSourceEditor(slot.tint)
+                Toggle(L("启用"), isOn: slot.enabled)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func tintKind(_ t: OverlayTintSource) -> TintKind {
+        switch t {
+        case .fixed: return .fixed
+        case .randomList: return .randomList
+        case .followBalloon: return .followBalloon
+        }
+    }
+
+    private func makeTint(_ kind: TintKind, previous: OverlayTintSource) -> OverlayTintSource {
+        switch kind {
+        case .fixed:
+            if case .fixed = previous { return previous }
+            return .fixed(.white)
+        case .randomList:
+            if case .randomList = previous { return previous }
+            return .randomList([])
+        case .followBalloon:
+            if case .followBalloon = previous { return previous }
+            return .followBalloon(lighten: 0.3)
+        }
+    }
+
+    @ViewBuilder
+    private func tintSourceEditor(_ tint: Binding<OverlayTintSource>) -> some View {
+        Picker(L("颜色来源"), selection: Binding(
+            get: { tintKind(tint.wrappedValue) },
+            set: { kind in tint.wrappedValue = makeTint(kind, previous: tint.wrappedValue) })) {
+            Text(L("固定颜色")).tag(TintKind.fixed)
+            Text(L("随机颜色列表")).tag(TintKind.randomList)
+            Text(L("取气球色")).tag(TintKind.followBalloon)
+        }
+        if case .fixed = tint.wrappedValue {
+            fixedColorSwatch(tint)
+        }
+        if case .randomList = tint.wrappedValue {
+            randomListEditor(tint)
+        }
+        if case let .followBalloon(lighten) = tint.wrappedValue {
+            SliderWithField(title: L("掺白比例"),
+                            value: Binding(get: { lighten }, set: { tint.wrappedValue = .followBalloon(lighten: $0) }),
+                            range: 0...1)
+        }
+    }
+
+    @ViewBuilder
+    private func fixedColorSwatch(_ tint: Binding<OverlayTintSource>) -> some View {
+        if case let .fixed(rgba) = tint.wrappedValue {
+            Button {
+                let current = NSColor(srgbRed: rgba.red, green: rgba.green, blue: rgba.blue, alpha: 1)
+                ColorPickerBridge.shared.pick(current: current) { color in
+                    guard let rgb = color.usingColorSpace(.sRGB) else { return }
+                    tint.wrappedValue = .fixed(OverlayRGBA(red: Double(rgb.redComponent), green: Double(rgb.greenComponent),
+                                                           blue: Double(rgb.blueComponent)))
+                }
+            } label: {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color(.sRGB, red: rgba.red, green: rgba.green, blue: rgba.blue, opacity: 1))
+                    .frame(width: 48, height: 18)
+                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+            }.buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private func randomListEditor(_ tint: Binding<OverlayTintSource>) -> some View {
+        if case let .randomList(candidates) = tint.wrappedValue {
+            ForEach(Array(candidates.enumerated()), id: \.offset) { idx, candidate in
+                candidateRow(candidate, idx: idx, tint: tint)
+            }
+        }
+        addCandidateMenu(tint)
+    }
+
+    @ViewBuilder
+    private func candidateRow(_ candidate: OverlayTintCandidate, idx: Int, tint: Binding<OverlayTintSource>) -> some View {
+        HStack {
+            switch candidate {
+            case let .preset(name):
+                Text(name)
+            case let .literal(rgba):
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(Color(.sRGB, red: rgba.red, green: rgba.green, blue: rgba.blue, opacity: 1))
+                    .frame(width: 24, height: 14)
+            }
+            Spacer()
+            Button {
+                if case var .randomList(list) = tint.wrappedValue, idx < list.count {
+                    list.remove(at: idx)
+                    tint.wrappedValue = .randomList(list)
+                }
+            } label: { Image(systemName: "xmark.circle") }.buttonStyle(.plain)
+        }
+    }
+
+    private func appendCandidate(_ candidate: OverlayTintCandidate, to tint: Binding<OverlayTintSource>) {
+        guard case var .randomList(list) = tint.wrappedValue else { return }
+        list.append(candidate)
+        tint.wrappedValue = .randomList(list)
+    }
+
+    @ViewBuilder
+    private func addCandidateMenu(_ tint: Binding<OverlayTintSource>) -> some View {
+        Menu(L("添加候选颜色")) {
+            ForEach(model.settings.colors) { preset in
+                Button(preset.name) { appendCandidate(.preset(preset.name), to: tint) }
+            }
+            Button(L("自定颜色…")) {
+                ColorPickerBridge.shared.pick(current: .white) { color in
+                    guard let rgb = color.usingColorSpace(.sRGB) else { return }
+                    appendCandidate(.literal(OverlayRGBA(red: Double(rgb.redComponent), green: Double(rgb.greenComponent),
+                                                         blue: Double(rgb.blueComponent))), to: tint)
+                }
+            }
+        }
+    }
+}
+
 
 /// 一行修饰键组合（需求方2026-09-15：交互修饰键需可在设置里修改）。
 struct ModifierComboRow: View {
@@ -599,6 +1181,8 @@ struct AddOneBalloonButton: NSViewRepresentable {
     /// 由`AppDelegate`在启动时接上：把命令发给世界，并提供当前已注册的形状。
     static var send: ([WorldCommand]) -> Void = { _ in }
     static var shapes: () -> [BalloonShape] = { [] }
+    /// 出生解析（图案批次5）：与`ContextMenuController.resolveDecor`同一份`OverlayResolver`调用。
+    static var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
 
     func makeNSView(context: Context) -> NSView { ClickView(preset: preset) }
 
@@ -628,7 +1212,8 @@ struct AddOneBalloonButton: NSViewRepresentable {
         private func add(shape: BalloonShape?) {
             let available = AddOneBalloonButton.shapes()
             let s = shape ?? (available.isEmpty ? .round : available[Int.random(in: 0..<available.count)])
-            AddOneBalloonButton.send([.addBalloon(shape: s, color: preset.balloonColor, count: 1)])
+            AddOneBalloonButton.send([.addBalloon(shape: s, color: preset.balloonColor,
+                                                  decor: AddOneBalloonButton.resolveDecor(s), count: 1)])
         }
 
         override func mouseDown(with event: NSEvent) { add(shape: nil) }

@@ -968,10 +968,14 @@ final class BalloonRenderer {
     }
 
     /// 弧面映射强度（决策167）：1为完整的θ/sin(θ)，0退回决策162那种平面平铺。
+    /// 批次5起由`AppDelegate.applyOverlaySettings`按`AppSettings.patternCurvature`同步（与
+    /// `lightingGain`/`specularGain`那两个实例属性不同，这三个仍是**静态**量——`patternSurface`
+    /// 与花纹共用它们，且是在`draw`之外的纯函数里读取，改成实例属性要牵一批调用点，留到真正
+    /// 需要多渲染器实例各自独立取值时再做）。
     static var patternCurvature: Float = 1.0
-    /// 墨的遮盖力（需求方对Q50的定案：初值0.75，实机再看）。
+    /// 墨的遮盖力（需求方对Q50的定案：初值0.75，实机再看）。同上由设置同步。
     static var overlayInkCoverage: Float = 0.75
-    /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。
+    /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。同上由设置同步。
     static var overlayStretchFade: Float = 0.35
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。

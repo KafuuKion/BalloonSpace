@@ -2,6 +2,11 @@ import SwiftUI
 import AppKit
 import BalloonCore
 
+/// 设置窗口的六个页签（图案批次5新增「图案配置」）。
+enum SettingsTabID: Hashable {
+    case general, colors, balloons, patterns, physics, hotkeys
+}
+
 /// 设置界面的共享状态：包着`SettingsStore`，让SwiftUI能观察变更。
 final class SettingsModel: ObservableObject {
     @Published var settings: AppSettings {
@@ -14,10 +19,21 @@ final class SettingsModel: ObservableObject {
     @Published var conflicts: Set<HotkeyAction> = []
     /// 界面按钮要发的世界命令。
     var send: ([WorldCommand]) -> Void = { _ in }
+    /// 出生解析（图案批次5）：设置界面里任何「新增气球」的按钮都要经过它，
+    /// 与`AppDelegate.resolveOverlayDecor`同一份`OverlayResolver`调用。
+    var resolveDecor: (BalloonShape) -> BalloonDecor = { _ in .none }
     /// 暂停状态与可用形状由App回填。
     @Published var isPaused = false
     @Published var availableShapes: [BalloonShape] = BalloonShape.allCases
     var restartRendering: () -> Void = {}
+    /// 当前选中的页签（图案批次5：「气球配置」页签的「图案…」按钮要跳转到「图案配置」页签）。
+    @Published var selectedTab: SettingsTabID = .general
+    /// 跳转目标形状：非nil时`PatternSettingsTab`据此选中对应的形状行，用完立刻清空，
+    /// 不然下次单纯点开「图案配置」页签也会被强制跳一次选中。
+    @Published var patternJumpShape: BalloonShape?
+    /// 已注册的资产，键为`BalloonShape.rawValue`（图案批次5）：`OverlayCanvasView`画标准态轮廓要用，
+    /// 由`AppDelegate`在打开设置窗口时回填（与`availableShapes`同一个来源，只是多带了顶点数据）。
+    @Published var meshAssets: [String: BalloonMeshAsset] = [:]
 
     /// 修饰键绑定的冲突说明（两项设成同一组合时给出，nil表示没有冲突）。
     var bindingConflict: String? {
@@ -58,12 +74,24 @@ struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
     var body: some View {
-        TabView {
+        // `selection`绑到`model.selectedTab`：批次5要让「气球配置」页签的「图案…」按钮能跳转到
+        // 「图案配置」页签，原来的`TabView`没有绑定选择，程序没法切页签。
+        TabView(selection: $model.selectedTab) {
             GeneralSettingsTab(model: model).tabItem { Label(L("通用"), systemImage: "gearshape") }
+                .tag(SettingsTabID.general)
             ColorSettingsTab(model: model).tabItem { Label(L("颜色配置"), systemImage: "paintpalette") }
+                .tag(SettingsTabID.colors)
+            // 新增页签：「图案配置」，排在「颜色配置」之后、「气球配置」之前（方案§6.1：
+            // 可视化编辑器需要一整块面积，塞进「气球配置」已有的八个Section会滚动过长；
+            // 图案与颜色配置里的材质/花纹并列成气球外观的两个维度，独立页签与需求原文一致）。
+            PatternSettingsTab(model: model).tabItem { Label(L("图案配置"), systemImage: "photo.on.rectangle") }
+                .tag(SettingsTabID.patterns)
             BalloonSettingsTab(model: model).tabItem { Label(L("气球配置"), systemImage: "balloon") }
+                .tag(SettingsTabID.balloons)
             PhysicsSettingsTab(model: model).tabItem { Label(L("物理配置"), systemImage: "atom") }
+                .tag(SettingsTabID.physics)
             HotkeySettingsTab(model: model).tabItem { Label(L("快捷键"), systemImage: "keyboard") }
+                .tag(SettingsTabID.hotkeys)
         }
         // 不写死尺寸：写死时页签栏与窗口内容区尺寸打架，栏位会错位（需求方2026-09-16）
         .frame(minWidth: 620, minHeight: 520)

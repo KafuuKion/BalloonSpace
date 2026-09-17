@@ -218,7 +218,31 @@ enum Localization {
         "深": "Dark ", "浅": "Light ",
         "地球大气（空气）": "Earth Air", "氦气": "Helium", "氢气": "Hydrogen",
         "二氧化碳": "Carbon Dioxide", "液体水": "Liquid Water", "气体": "Gas", "液体": "Liquid",
-        "摩尔质量": "Molar mass"
+        "摩尔质量": "Molar mass",
+
+        // MARK: 图案配置（图案批次5，方案`docs/pattern-overlay-design.md`§6）
+        "图案配置": "Patterns", "名称": "Name", "位置": "Position", "导入": "Import",
+        "图像": "Image", "大小": "Size", "旋转": "Rotation", "不透明度": "Opacity", "单色": "Monochrome",
+        "启用": "Enabled", "删除": "Delete", "全部叠加": "All Enabled", "随机一个": "Random One",
+        "随机若干": "Random Subset", "指定": "Fixed Selection", "图像库": "Image Library",
+        "叠加位": "Overlay Slot", "气球类型": "Balloon Types", "全局参数": "Global Parameters",
+        "弧面映射强度": "Curved-Surface Mapping Strength", "墨的遮盖力": "Ink Coverage Strength",
+        "随拉伸淡出": "Fade with Stretch", "最多叠几层": "Max Overlay Layers", "层": " layer(s)",
+        "生成时": "When Spawned", "数量范围": "Count Range", "颜色来源": "Tint Source",
+        "固定颜色": "Fixed Color", "随机颜色列表": "Random Color List", "取气球色": "Follow Balloon Color",
+        "原色": "Original", "乘色": "Multiply", "蒙版": "Stencil", "掺白比例": "Lighten Amount",
+        "添加候选颜色": "Add Candidate Color", "移除图像？": "Remove Image?",
+        "以下类型仍在引用它，一并移除对应叠加位：": "The following types still reference it; their overlay slots will be removed too: ",
+        "在画布上选中一个叠加位以编辑属性。": "Select an overlay slot on the canvas to edit its properties.",
+        "没有可用的资产": "No asset available", "添加叠加位": "Add Overlay Slot", "取消": "Cancel",
+        "置顶": "Bring to Front", "置底": "Send to Back",
+        "个类型引用": " type(s) reference it", "个叠加位": " overlay slot(s)",
+        "单色，可换色": "Monochrome, recolorable", "多色": "Multi-color", "导入图像…": "Import Image…",
+        "图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。":
+            "Patterns don't conflict with the material or veining in \u{201c}Colors\u{201d} and can be freely combined: material sets the skin's sheen, veining sets the body-color distribution inside the skin, and a pattern is an image printed on the outside of the skin. Position is configured per balloon type, independent of color.",
+        "位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。":
+            "Position is configured against the standard-inflation shape; the pattern stretches together with the skin as the balloon inflates, deflates, or deforms under force.",
+        "可视化配置": "Visual Editor"
     ]
 
     static let japanese: [String: String] = [
@@ -409,7 +433,31 @@ enum Localization {
         "深": "濃い", "浅": "薄い",
         "地球大气（空气）": "地球の大気（空気）", "氦气": "ヘリウム", "氢气": "水素",
         "二氧化碳": "二酸化炭素", "液体水": "水", "气体": "気体", "液体": "液体",
-        "摩尔质量": "モル質量"
+        "摩尔质量": "モル質量",
+
+        // MARK: 图案配置（图案批次5，方案`docs/pattern-overlay-design.md`§6）
+        "图案配置": "柄", "名称": "名前", "位置": "位置", "导入": "インポート",
+        "图像": "画像", "大小": "サイズ", "旋转": "回転", "不透明度": "不透明度", "单色": "単色",
+        "启用": "有効", "删除": "削除", "全部叠加": "すべて重ねる", "随机一个": "ランダムに1つ",
+        "随机若干": "ランダムに複数", "指定": "指定", "图像库": "画像ライブラリ",
+        "叠加位": "オーバーレイ", "气球类型": "風船の種類", "全局参数": "全体設定",
+        "弧面映射强度": "曲面マッピングの強さ", "墨的遮盖力": "インクの被覆力",
+        "随拉伸淡出": "伸びに応じて薄くなる度合い", "最多叠几层": "最大レイヤー数", "层": "層",
+        "生成时": "生成時", "数量范围": "個数の範囲", "颜色来源": "色の由来",
+        "固定颜色": "固定色", "随机颜色列表": "ランダム色リスト", "取气球色": "風船の色に合わせる",
+        "原色": "そのまま", "乘色": "乗算", "蒙版": "マスク", "掺白比例": "白を混ぜる割合",
+        "添加候选颜色": "候補色を追加", "移除图像？": "画像を削除しますか？",
+        "以下类型仍在引用它，一并移除对应叠加位：": "以下の種類がまだ参照しています。対応するオーバーレイも一緒に削除されます：",
+        "在画布上选中一个叠加位以编辑属性。": "キャンバス上でオーバーレイを選ぶと属性を編集できます。",
+        "没有可用的资产": "利用できるアセットがありません", "添加叠加位": "オーバーレイを追加", "取消": "キャンセル",
+        "置顶": "最前面へ", "置底": "最背面へ",
+        "个类型引用": "種類が参照", "个叠加位": "個のオーバーレイ",
+        "单色，可换色": "単色（色を変更可）", "多色": "多色", "导入图像…": "画像をインポート…",
+        "图案与「颜色配置」里的材质、花纹互不冲突，可自由组合：材质决定球皮的光泽，花纹决定球皮里的体色分布，图案是印在球皮外面的图像。位置按每类气球配置，与颜色无关。":
+            "柄は「色設定」の材質や模様と競合せず、自由に組み合わせられます。材質は表面の光沢、模様は皮の中の色分布を決め、柄は皮の外側に印刷された画像です。位置は風船の種類ごとに設定し、色とは無関係です。",
+        "位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。":
+            "位置は標準膨張状態を基準に設定します。膨らませたりしぼませたり、力で変形したりすると、柄も皮と一緒に伸び縮みします。",
+        "可视化配置": "ビジュアルエディタ"
     ]
 }
 
