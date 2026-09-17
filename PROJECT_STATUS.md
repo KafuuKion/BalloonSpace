@@ -226,7 +226,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 ### 负一、代码在哪：两个分支
 
 - **`main`**（`5623c52`）：可信。全量260项，退出码1，**唯一失败是 `DragBrakeOrientationTests` 里那条故意留红的决策180 验收件**，除它之外全绿。0.10.0 的 dev 包（`build/BalloonSpaceDev.app`，修订号 `730b508`）就是从这条线出的。
-- **`wip/retreat-and-notes-2026-09-17`**：**未验收，不要直接合。** 放着两条 agent 的核心改动（退避三条单向阀的修复、解缠守恒化）与三个离屏探针（`band_main.swift`、`notes_spawn_main.swift`、`neck_main.swift`）。**这些改动没跑完全量测试**，而且 notes 那条有一处未确认的代价（band:0.82 常驻窗口档尾交错 5.00→5.67）。接手第一步就是在这个分支上跑 `swift test --disable-sandbox --parallel --scratch-path <独立目录>`，重点核对 `CoveredScreenTests` 的 `testExtremeCoverageStillRetreats`（0.96全退）与 `testCrushedRetreatDoesNotOscillate`，以及 `AssetRuntimeTests`、`CollapseResistanceTests`。测过了再合。
+- **`wip/retreat-and-notes-2026-09-17`**：**未验收，不要直接合。** 放着两条 agent 的核心改动（退避三条单向阀的修复、解缠守恒化）与三个离屏探针（`band_main.swift`、`notes_spawn_main.swift`、`neck_main.swift`）。**这两处核心改动到交接时为止是零测试覆盖**——退避那一轨报告过一次「全量 `swift test`、退出码0」，但那一次**实际只执行了1个用例**（而且是我新加的 `DragBrakeOrientationTests`，与它改的两个文件无关，`xctest` 打的是 `Test Suite 'Selected tests'`，不知为何带了筛选）；它后来补跑的 `--filter CoveredScreenTests` 在交接时仍未结束，输出还没落盘（结果管道接了 `grep`，行缓冲要等进程结束）。**接手时请当作「完全没测过」来对待**，而不是「测了一部分」。`ContactSolver` 那条只做过 `press_main` 的改前改后对跑（按压守门20.09 mm逐位相同、`--pressdrag` 六个形状逐位相同、bunny 面积比0.980→0.977），没跑过 `swift test`。**这些改动没跑完全量测试**，而且 notes 那条有一处未确认的代价（band:0.82 常驻窗口档尾交错 5.00→5.67）。接手第一步就是在这个分支上跑 `swift test --disable-sandbox --parallel --scratch-path <独立目录>`，重点核对 `CoveredScreenTests` 的 `testExtremeCoverageStillRetreats`（0.96全退）与 `testCrushedRetreatDoesNotOscillate`，以及 `AssetRuntimeTests`、`CollapseResistanceTests`。测过了再合。
 
 ### 零、交接后建议的头三件事
 
