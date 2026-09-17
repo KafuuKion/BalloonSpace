@@ -27,6 +27,10 @@ final class BalloonInstance {
     /// 埋在窗口里的穿透从这一帧起才变成真的，正是决策169 那382 mm 的机理。
     /// 走`returnToNormal`时`retreat.speedLimitRemaining`本来就点着，这一份是给显式`setLayer`用的。
     var normalLayerEntryRemaining: Double = 0
+    /// 「出生时留白装不下」的观察窗口还剩几帧（编排者2026-09-18 定案）。
+    /// 大于0表示这只球出生时哪一维都塞不进留白，接下来每帧末查一次真自交；
+    /// 查出来就换到后方层，查不出来就当它扛得住、留在普通层被压扁。归零即不再查。
+    var spawnFitWatchFramesRemaining: Int = 0
     /// 出生时刻（世界时间，s）。窗口接触斜坡的起点要取「窗口首次出现」与它的较晚者：
     /// 决策173 的斜坡只认**新出现的窗口**，而需求方那条复现里窗口早就在、新的是气球，
     /// 于是接触在第0帧全额施加（交接段第十节怀疑2，人为让斜坡生效后首交错帧 0→2或3）。
@@ -668,6 +672,105 @@ public final class PhysicsWorld {
         return false
     }
 
+    // MARK: - 出生时装不下的球：事后自交判定（编排者2026-09-18 定案）
+
+    /// 每帧末查一次：出生时哪一维都塞不进留白的球，是不是真被压出了自交。
+    /// 是就换到后方层并记`spawnedBehind`（返回路径沿用`observeSpawnBehindRelease`）；
+    /// 观察窗口（`spawnSelfIntersectionCheckFrames`帧）走完还没自交，就当这个形状扛得住，
+    /// 留在普通层继续被压扁——需求方已验收的正是这条（决策169）。
+    ///
+    /// **每只球最多判一次**：换过层或者窗口走完，`spawnFitWatchFramesRemaining`就归零，
+    /// 之后再也不进这段。所以 O(n²) 的自交检测每只球最多做`spawnSelfIntersectionCheckFrames`次。
+    /// 代价（notes 96 顶点、环距>3 且排除气嘴区）：一帧约 4.3 千对线段求交、10 帧约 4.3 万对，
+    /// 只在「出生时装不下」这一支发生；常规出生（找得到空位）连一次都不做。
+    ///
+    /// 放在退避那一整段**之后**、`clampFrameDisplacement`之前：
+    /// 之后，是为了不让本帧的返回判据（`observeSpawnBehindRelease`）在同一帧把它又放回普通层；
+    /// 之前，是为了让这次换层和退避换层一样被单帧位移上限看见（决策181）。
+    private func applySpawnSelfIntersectionWatch() {
+        for b in balloons where b.spawnFitWatchFramesRemaining > 0 {
+            b.spawnFitWatchFramesRemaining -= 1
+            // 已经被别的路径接管（退避、抓取前移、用户显式摆放、贴住、被删）就不再管它；
+            // **手上正抓着或拖着的球也不动**：换层加形状复位发生在用户手里是一种瞬变，
+            // 与`driftOutOfCover`不碰被拖动气球是同一条理由（决策147）。
+            guard !b.isRemoving, b.layer == .normal, !b.retreat.isRetreated, pins[b.id] == nil,
+                  grab?.balloonID != b.id, drag?.id != b.id, surfaceForce?.balloonID != b.id else {
+                b.spawnFitWatchFramesRemaining = 0
+                continue
+            }
+            guard hasTrueSelfIntersection(b.body) else { continue }
+            b.spawnFitWatchFramesRemaining = 0
+            b.layer = .behind
+            b.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
+                                   speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            // 换层只是把压力撤掉，**已经形成的交错不会自己散开**——这一点是实测的：
+            // 只换层不复位时，后方层里跑满2秒（120帧）之后那2对交错一位不动。
+            // 状态文件第十节真因(c) 已经判过：「线穿过环」的拓扑不是局部法向修正能拆的，
+            // 出路是「刚体拟合兜底一次性复位」（决策123 那条路）。这里正是它最合适的落点：
+            // 球刚出生不到10帧，没有任何用户交互落在它身上，形状复位在观感上等于「它本来就是这样生出来的」，
+            // 而`resetShapeToGoal`保持质心、把速度清零，也不会造成位移或者弹开。
+            if PhysicsWorld.spawnBehindResetsShape {
+                b.body.resetShapeToGoal()
+                b.body.rescaleToGas(env: currentEnvironment, options: currentOptions())
+                b.body.setUniformVelocity(.zero)
+                keepInsideAllowedBounds(b)
+            }
+            limitRetreatSpeed(b)
+            if PhysicsWorld.diagnosticRetreatCountsEnabled { PhysicsWorld.diagnosticSpawnedBehindCount += 1 }
+        }
+    }
+
+    /// 复位之后把气球整体挪回允许区域内（只平移，不改形状）。
+    ///
+    /// **为什么必须有**（实测）：`resetShapeToGoal`是围绕**当前质心**把静息形状放回去的，
+    /// 而被压扁的球质心常常已经贴到边上——band:0.90 那一档复位后包围盒上沿越过天花板约22 mm，
+    /// 下一帧墙把那几个顶点推回来，单帧顶点速度冲到2.6 m/s，第3帧就重新折出2对自交
+    /// （`--gravity 0` 对照同样如此，所以不是重力，就是这道墙）。挪回来之后没有这一下。
+    /// `translate`不动`previousPositions`，而每个子步开头会把`previousPositions`对齐到`positions`，
+    /// 所以这段位移不会变成速度（与决策147 记下的那条性质同源）。
+    private func keepInsideAllowedBounds(_ b: BalloonInstance) {
+        guard let bounds = lastObstacles.allowedBounds else { return }
+        let box = b.body.boundingBox
+        var d = Vector2.zero
+        if box.maxX > bounds.maxX { d.x = bounds.maxX - box.maxX }
+        if box.minX + d.x < bounds.minX { d.x = bounds.minX - box.minX }
+        if box.maxY > bounds.maxY { d.y = bounds.maxY - box.maxY }
+        if box.minY + d.y < bounds.minY { d.y = bounds.minY - box.minY }
+        if d.x != 0 || d.y != 0 { b.body.translate(by: d) }
+    }
+
+    /// 轮廓上有没有**真自交**：两条边真正相交（不是靠近）。
+    ///
+    /// 口径与`scripts/dev/press_main.swift`、`scripts/dev/notes_spawn_main.swift`里的`bodyCrossings`
+    /// 完全一致：环距大于`spawnSelfIntersectionMinRing`（相邻边共享顶点，必然「相交」），
+    /// 并且排除气嘴区（气嘴被揉在一起是常态，不是缺陷）。
+    /// 判到第一对就返回，不数总数——调用方只关心有没有。
+    ///
+    /// 写在这里而不是`SoftBalloon`/`ContactSolver`上：那两个文件这一轮归别的轨，
+    /// 本轨不碰。要挪过去是纯搬运，没有依赖。
+    private func hasTrueSelfIntersection(_ b: SoftBalloon) -> Bool {
+        let n = b.vertexCount
+        guard n > 5 else { return false }
+        func isNozzle(_ v: Int) -> Bool {
+            let r = b.regionOfVertex[v]
+            return r >= 0 && b.regions[r].name == "nozzle"
+        }
+        let minRing = PhysicsWorld.spawnSelfIntersectionMinRing
+        for i in 0..<n where !isNozzle(i) {
+            let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
+            var j = i + minRing
+            while j < n {
+                let d = abs(i - j)
+                if Swift.min(d, n - d) > minRing, !isNozzle(j),
+                   PolygonMath.segmentsIntersect(a1, a2, b.positions[j], b.positions[b.nextVertex[j]]) {
+                    return true
+                }
+                j += 1
+            }
+        }
+        return false
+    }
+
     /// 回到普通层（决策169）。**必须和退避那一刻一样限速**：回去的瞬间球可能正埋在窗口里，
     /// 而普通层是与窗口碰撞的，接触求解会在**一帧**里把整个穿透推平——
     /// 实测90%覆盖的场景下单帧质心位移冲到382 mm，屏幕上就是需求方报的
@@ -880,10 +983,10 @@ public final class PhysicsWorld {
         // 恢复时用保存的质心，落在允许区域外（换了显示器配置）则退回随机出生位置
         let picked = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
         var center = picked.center
-        var bornBehind = !picked.fits && PhysicsWorld.spawnBehindWhenNoRoom && restore == nil
+        var watchForSelfIntersection = !picked.fits && PhysicsWorld.spawnBehindWhenNoRoom && restore == nil
         if let restore, let bounds = lastObstacles.allowedBounds, bounds.contains(restore.position) {
             center = restore.position
-            bornBehind = false
+            watchForSelfIntersection = false
         }
         soft.translate(by: center - soft.centroid)
         if let restore {
@@ -911,19 +1014,20 @@ public final class PhysicsWorld {
         if let restore {
             inst.layer = restore.layer
             soft.isTied = restore.tied
-        } else if bornBehind {
-            // 留白装不下：直接生在后方层（交接段第十一节）。后层不与窗口碰撞，也就压不穿；
-            // 生在普通层的代价是实测的——82%覆盖的横带下 notes 第0帧就有5对真交错、永不自解。
-            // 借退避状态机记一条`spawnedBehind`，窗口让开后按决策187 的重叠比判据回普通层。
+        } else if watchForSelfIntersection {
+            // 留白装不下：**先照样生在普通层**，只挂一个观察窗口（编排者2026-09-18 定案）。
             //
-            // **故意不看`retreatBehindEnabled`**（与决策138「必须尊重开关」的口径不同，这里是有意的）：
-            // 那个开关管的是「已经在场的球要不要躲开窗口」，而这里是「新球生在哪儿」——
-            // 关掉它只会让新球重新生进窗口里被压穿，用户拿不到任何好处。要退回旧行为请用
-            // `spawnBehindWhenNoRoom`。这条口径是编排者可以推翻的选择，不是物理结论。
-            inst.layer = .behind
-            inst.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
-                                      speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
-            if PhysicsWorld.diagnosticRetreatCountsEnabled { PhysicsWorld.diagnosticSpawnedBehindCount += 1 }
+            // 一开始这里是「装不下就直接生到后方层」，被一条既有验收挡住：
+            // `CoveredScreenTests.testOrdinaryWindowCoverageSquashesButDoesNotRetreat`要求
+            // 覆盖0.8的居中窗口下20只round「被压扁但一只都不退避」，而那一档留白122×79 mm
+            // 同样装不下281 mm的round——纯几何判据会把它们全部送到后层，把需求方已验收的
+            // 「窗口压得动气球」又弄没了（决策169 那条回归）。实测两者的排序还是反的：
+            // 必须走后层的 notes 0.63 只压掉9%，必须留在普通层的 round 0.8 压掉56%。
+            // 真正的区别是**形状扛不扛得住**，那要看结果，不是看留白。
+            //
+            // 所以判据改成事后的：装不下的球在出生后的前`spawnSelfIntersectionCheckFrames`帧里
+            // 每帧末查一次真自交，**自交了才**换到后方层（见`endFrame`里的`applySpawnSelfIntersectionWatch`）。
+            inst.spawnFitWatchFramesRemaining = PhysicsWorld.spawnSelfIntersectionCheckFrames
         }
         nextID += 1
         balloons.append(inst)
@@ -958,9 +1062,30 @@ public final class PhysicsWorld {
     /// 而重叠比的最大差是1 → 权重 ≥ 1/0.065 ≈ 15.4，取 **16**。
     /// 网格加密或屏幕尺寸大改时这个数要跟着重算（算式就在上面一行）。
     public static var spawnFitPenaltyWeight = 16.0
-    /// 两段式都找不到放得下的位置时，直接出生到后方层（交接段第十一节；与决策166 同口径：
-    /// 后层没有窗口推着它们走，压不穿）。关掉它即退回「生在普通层最小重叠处」的决策164 行为。
+    /// 两段式都放不下、**并且出生后真的把自己压出了自交**时，把这只球换到后方层
+    /// （与决策166 同口径：后层没有窗口推着它们走，压不穿）。
+    /// 关掉它即退回决策164 的行为：一律生在普通层的最小重叠处，压穿了也不管。
+    ///
+    /// **注意语义**（编排者2026-09-18 定案）：不是「装不下就生到后层」。纯几何判据会把
+    /// 覆盖0.8 居中窗口下的 round 也送到后层，与需求方已验收的「窗口压得动气球」冲突，
+    /// 理由与数字见`spawn`里的注释与`data/investigations/notes-spawn-two-stage/README.md`。
     public static var spawnBehindWhenNoRoom = true
+    /// 「装不下」的球出生后查多少帧真自交（编排者2026-09-18 定案取 **10**）。
+    ///
+    /// **依据（实测）**：改前在 band:0.82 那一档量的七个形状里，首次真交错最晚的是 bunny 的**第9帧**
+    /// （notes/treble/rabbit-cookie 都在第0帧，round/heart/donut 从不），10 帧刚好把它盖住。
+    /// 加上出生斜坡之后交错还会再晚一点点出现（0.82 档 notes 由第0帧推到第2帧），仍在窗口内。
+    /// 再往后就不该算「出生挤压」了：那时窗口斜坡已满、气球也稳态了，
+    /// 那种自交属于运行期问题，归退避那几条判据管。
+    public static var spawnSelfIntersectionCheckFrames = 10
+    /// 换到后方层的同时把形状复位（决策123 的刚体拟合兜底那一路）。**默认开**：
+    /// 只换层不复位时，已经形成的交错在后方层里跑满2秒也一位不动（实测），
+    /// 因为那是「线穿过环」的拓扑，局部法向修正拆不开（状态文件第十节真因 c）。
+    /// 关掉它即「只换层、交错留着」，给 A/B 用。
+    public static var spawnBehindResetsShape = true
+    /// 真自交判据的环距下限（与`press_main`／`notes_spawn_main`的`bodyCrossings`同口径）：
+    /// 相邻几条边共享顶点、按线段求交必然「相交」，环距要大于它才算数。
+    public static var spawnSelfIntersectionMinRing = 3
     /// 诊断：至今有多少只球因为「留白装不下」直接生在了后方层。
     /// 挂在`diagnosticRetreatCountsEnabled`那个开关下、默认不写，理由与它相同：
     /// 这是跨实例的静态量，多个世界并行跑时会互相污染，产品路径与测试都不该依赖它。
@@ -2202,6 +2327,8 @@ public final class PhysicsWorld {
             // 退避后的限速：不限时窗口突然压上来会把气球弹出去，观感是瞬移（实测顶点速度到30.85 m/s）
             if b.retreat.speedLimitRemaining > 0 { limitRetreatSpeed(b) }
         }
+        // 出生时装不下的球：查真自交，压穿了才换后方层（编排者2026-09-18 定案）
+        applySpawnSelfIntersectionWatch()
         // 单帧位移上限（决策181）：放在退避那一整段之后，`driftOutOfCover`的平移也才算得进去
         clampFrameDisplacement()
         // 兜底（需求方2026-09-16）：已经进入不可恢复状态（面积变负、坐标非有限、面积塌到目标的2%以下）的气球，
@@ -2502,6 +2629,8 @@ public final class PhysicsWorld {
     func gasNetwork(of id: BalloonID) -> GasNetwork? { instance(id)?.gas }
     func layer(of id: BalloonID) -> BalloonLayer? { instance(id)?.layer }
     func retreatState(of id: BalloonID) -> RetreatStateMachine? { instance(id)?.retreat }
+    /// 「出生时装不下」的自交观察窗口还剩几帧（0＝已经判过或从来没挂过）。
+    func spawnFitWatchFrames(of id: BalloonID) -> Int { instance(id)?.spawnFitWatchFramesRemaining ?? 0 }
     var allIDs: [BalloonID] { balloons.map { $0.id } }
     var sharedNodeCount: Int { sharedNodes.count }
     var rubberBandCount: Int { rubberBands.count }

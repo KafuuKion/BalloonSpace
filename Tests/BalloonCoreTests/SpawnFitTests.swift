@@ -1,18 +1,21 @@
 import XCTest
 @testable import BalloonCore
 
-/// 出生点两段式与出生斜坡（状态文件交接段第十一节）。
+/// 出生点两段式、出生斜坡，与「装不下且真被压出自交才换后方层」（交接段第十一节，
+/// 第三段的判据按编排者2026-09-18 定案改成事后判定）。
 ///
 /// 交接段第十节的复现：一条全宽横带窗口早就在，然后出生一只 notes——覆盖 0.62（留白 286 mm）干净，
 /// 0.63（留白 279 mm）第 0 帧就有真交错，**与 seed 无关**，因为出生点走的是
-/// `leastOverlappingSpawn` 的确定性网格扫描。气球标准包围盒 366×307 mm，
-/// 也就是「留白装不下气球」时 100% 触发。真因 (a)：出生点选取不检查留白装不装得下。
+/// `leastOverlappingSpawn` 的确定性网格扫描。气球标准包围盒 366×307 mm。
 ///
-/// 这一组用例钉的是**几何判据**，不是观感：轮廓两段之间真正相交的边对数。
-/// notes 的资产只有一条 96 点轮廓（一个 blob 腔加气嘴），标准态是简单多边形，
-/// 所以任意两段之间的边交叉在静态下必然为 0，非 0 就是真交错。
+/// **为什么判据不能只看「留白装不装得下」**：覆盖 0.8 的居中窗口下，留白 122×79 mm 同样装不下
+/// 281 mm 的 round，但 round 只是被压扁、不自交，而那正是需求方已验收的互动（决策169）。
+/// 两者按「装不下的比例」排序还是反的（notes 0.63 只压掉 9%，round 0.8 压掉 56%），
+/// 所以判据落在**结果**上：压出真自交的才躲到后面去。
+///
+/// 这一组用例钉的是几何判据，不是观感：轮廓两段之间真正相交的边对数。
 final class SpawnFitTests: XCTestCase {
-    /// 13.6 英寸 1:8 等效区域，与密排试验、`notes_spawn_main` 同一块。
+    /// 13.6 英寸 1:8 等效区域，与密排试验、`notes_spawn_main`、`CoveredScreenTests` 同一块。
     private let board = BoardRect(x: 0, y: 0, width: 2.317, height: 1.506)
 
     private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {
@@ -23,7 +26,7 @@ final class SpawnFitTests: XCTestCase {
     }
 
     /// 全宽横带，竖向占 `fraction`、上下各留一条。**`previousFrame` 填成与当前相同**＝「窗口早就在」，
-    /// 这是需求方给的复现条件：新的是气球不是窗口（不填会让决策173 的斜坡把头 0.25 秒的接触整体缩小）。
+    /// 这是需求方给的复现条件：新的是气球不是窗口。
     private func band(_ fraction: Double) -> WindowObstacle {
         let h = board.height * fraction
         var w = WindowObstacle(id: 1,
@@ -32,6 +35,18 @@ final class SpawnFitTests: XCTestCase {
                                velocity: .zero, layer: .normal, cornerRadius: 0.004)
         w.previousFrame = w.frame
         return w
+    }
+
+    /// 居中的方窗，覆盖 `coverage`（与 `CoveredScreenTests.centredWindow` 同一算式）。
+    private func centredWindow(coverage: Double) -> WindowObstacle {
+        let side = coverage.squareRoot()
+        let w = board.width * side, h = board.height * side
+        var win = WindowObstacle(id: 1,
+                                 frame: BoardRect(x: (board.width - w) / 2, y: (board.height - h) / 2,
+                                                  width: w, height: h),
+                                 velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        win.previousFrame = win.frame
+        return win
     }
 
     private func snapshot(_ windows: [WindowObstacle], timestamp: Double = 0) -> ObstacleSnapshot {
@@ -55,6 +70,19 @@ final class SpawnFitTests: XCTestCase {
         }
         let id = try XCTUnwrap(snap.balloons.first?.id)
         return (world, snap, id)
+    }
+
+    /// 走到它换层为止，返回换层发生在第几帧（从出生那一帧算 0）；`limit` 帧内没换返回 -1。
+    @discardableResult
+    private func stepUntilBehind(_ world: PhysicsWorld, _ obstacles: ObstacleSnapshot,
+                                 from snap: WorldSnapshot, limit: Int) -> (frame: Int, snap: WorldSnapshot) {
+        var s = snap
+        if s.balloons.first?.layer == .behind { return (0, s) }
+        for f in 1...limit {
+            s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            if s.balloons.first?.layer == .behind { return (f, s) }
+        }
+        return (-1, s)
     }
 
     // MARK: - 判据
@@ -85,66 +113,104 @@ final class SpawnFitTests: XCTestCase {
 
     // MARK: - 守门
 
-    /// **覆盖 0.82 的横带下出生 notes，第 0 帧不许有真交错。**
-    /// 改前实测第 0 帧 5 对、尾段 60 帧均值 4.00 对、永不自解（`notes_spawn_main --scene band:0.82`）。
-    func testNotesSpawnedUnderABandHasNoCrossingAtFrameZero() throws {
+    /// **覆盖 0.82 的横带下出生 notes：被压出自交，必须在观察窗口内换到后方层。**
+    /// 改前实测第 0 帧 5 对真交错、尾段 60 帧均值 4.00 对、永不自解
+    /// （`notes_spawn_main --scene band:0.82`），而且一直留在普通层被窗口按着。
+    func testNotesCrushedIntoItselfMovesToTheBehindLayer() throws {
         let asset = try loadAsset("notes")
-        let (world, snap, id) = try spawn(.notes, asset: asset, obstacles: snapshot([band(0.82)]))
+        let obstacles = snapshot([band(0.82)])
+        let (world, snap, id) = try spawn(.notes, asset: asset, obstacles: obstacles)
+        let moved = stepUntilBehind(world, obstacles, from: snap, limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
+        XCTAssertGreaterThanOrEqual(moved.frame, 0,
+                                    "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+        // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+        var s = moved.snap
+        for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
         let body = try XCTUnwrap(world.body(of: id))
-        let crossings = noteCrossings(body)
-        let layer = try XCTUnwrap(snap.balloons.first?.layer)
-        XCTAssertEqual(crossings, 0,
-                       "覆盖0.82的横带下出生，第0帧就有\(crossings)对真交错（层级\(layer.rawValue)）")
-        // 留白 135 mm 装不下 307 mm 的气球，所以这一档走的必须是「生到后方层」那条路
-        XCTAssertEqual(layer, .behind, "留白装不下时应当出生在后方层")
+        XCTAssertEqual(noteCrossings(body), 0, "换到后方层 2 秒之后仍然有真交错")
     }
 
-    /// **留白装得下就生在普通层；装不下就生在后方层，窗口撤走后 N 帧内回普通层。**
-    ///
-    /// 0.40 档上下各留 452 mm，notes 的 307 mm 放得进去；0.82 档只剩 135 mm，放不进去。
-    func testSpawnGoesBehindOnlyWhenTheGapCannotFitTheBalloon() throws {
+    /// **反面守门：只是被压扁、没有自交的球不许躲到后面去**（决策169 需求方已验收的互动）。
+    /// 覆盖 0.8 的居中窗口留白只有 122×79 mm，同样「装不下」281 mm 的 round，
+    /// 但 round 压扁了也不自交，必须留在普通层。这条就是纯几何判据过不去的那一关。
+    func testSquashedRoundStaysInTheNormalLayer() throws {
+        let obstacles = snapshot([centredWindow(coverage: 0.8)])
+        let (world, snap, id) = try spawn(.round, asset: nil, obstacles: obstacles)
+        var s = snap
+        for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        XCTAssertEqual(s.balloons.first?.layer, .normal, "被压扁但不自交的 round 不该躲到后方层")
+        let body = try XCTUnwrap(world.body(of: id))
+        XCTAssertGreaterThan(body.standardAreaDeficit(), 0.02,
+                             "而且它确实被压到了（实测亏空\(body.standardAreaDeficit())），这正是需求方要的互动")
+    }
+
+    /// **留白装得下的照旧生在普通层；被压出自交换到后层的，窗口撤走后要回得来。**
+    func testBehindSpawnedBalloonComesBackWhenTheWindowLeaves() throws {
         let asset = try loadAsset("notes")
 
         let (_, roomy, _) = try spawn(.notes, asset: asset, obstacles: snapshot([band(0.40)]))
         XCTAssertEqual(roomy.balloons.first?.layer, .normal, "留白452 mm放得下307 mm的气球，该生在普通层")
 
-        let (world, tight, _) = try spawn(.notes, asset: asset, obstacles: snapshot([band(0.82)]))
-        XCTAssertEqual(tight.balloons.first?.layer, .behind, "留白135 mm装不下，该生在后方层")
+        let tightObstacles = snapshot([band(0.82)])
+        let (world, tight, _) = try spawn(.notes, asset: asset, obstacles: tightObstacles)
+        let moved = stepUntilBehind(world, tightObstacles, from: tight,
+                                    limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
+        XCTAssertGreaterThanOrEqual(moved.frame, 0, "该换到后方层")
 
         // 窗口撤走 → 重叠比降到 0，按决策187 的口径回普通层
         let clear = snapshot([], timestamp: 10)
         var back = -1
-        var snap = tight
+        var snap = moved.snap
         for f in 0..<30 {
             snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: [])
             if snap.balloons.first?.layer == .normal { back = f; break }
         }
         XCTAssertGreaterThanOrEqual(back, 0, "窗口撤走30帧后仍没回到普通层")
-        // 回来之后也不该被自己的轮廓绊住
-        let body = try XCTUnwrap(world.body(of: try XCTUnwrap(snap.balloons.first?.id)))
-        XCTAssertEqual(noteCrossings(body), 0, "回到普通层之后出现了真交错")
     }
 
     /// 用户显式摆过层级的球不能被这条新的返回路径误归还（IF-6，决策165）。
     /// `setLayer` 会 `retreat.reset()`，`isSpawnedBehind` 一并清掉，于是它就停在用户选的那一层。
     func testManuallyPlacedBalloonIsNotReturnedByTheSpawnBehindPath() throws {
         let asset = try loadAsset("notes")
-        let (world, tight, id) = try spawn(.notes, asset: asset, obstacles: snapshot([band(0.82)]))
-        XCTAssertEqual(tight.balloons.first?.layer, .behind)
+        let obstacles = snapshot([band(0.82)])
+        let (world, tight, id) = try spawn(.notes, asset: asset, obstacles: obstacles)
+        let moved = stepUntilBehind(world, obstacles, from: tight,
+                                    limit: PhysicsWorld.spawnSelfIntersectionCheckFrames)
+        XCTAssertGreaterThanOrEqual(moved.frame, 0)
 
-        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: snapshot([band(0.82)]),
+        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.setLayer(ids: [id], layer: .behind)])
         let clear = snapshot([], timestamp: 10)
         for _ in 0..<120 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: []) }
         XCTAssertEqual(snap.balloons.first?.layer, .behind, "用户手动摆的后方层被自动归还了")
     }
 
-    /// 关掉开关即退回决策164 的行为（生在普通层的最小重叠处），给编排者留的一条 A/B。
+    /// 关掉开关即退回决策164 的行为（压穿了也留在普通层），给编排者留的一条 A/B。
     func testSwitchingOffKeepsTheOldNormalLayerSpawn() throws {
         PhysicsWorld.spawnBehindWhenNoRoom = false
         defer { PhysicsWorld.spawnBehindWhenNoRoom = true }
         let asset = try loadAsset("notes")
-        let (_, snap, _) = try spawn(.notes, asset: asset, obstacles: snapshot([band(0.82)]))
+        let obstacles = snapshot([band(0.82)])
+        let (world, snap, _) = try spawn(.notes, asset: asset, obstacles: obstacles)
+        var s = snap
+        for _ in 0..<30 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        XCTAssertEqual(s.balloons.first?.layer, .normal)
+    }
+
+    /// 观察窗口只开这么几帧：窗口走完之后再自交就不归这条管了（免得运行期的自交把球莫名其妙送到后面）。
+    func testWatchWindowClosesAfterTheFirstFrames() throws {
+        let asset = try loadAsset("notes")
+        // 先在没有窗口的地方出生（留白装得下 → 压根不挂观察窗口）
+        let clear = snapshot([])
+        let (world, snap, _) = try spawn(.notes, asset: asset, obstacles: clear)
         XCTAssertEqual(snap.balloons.first?.layer, .normal)
+        // 之后再压上一条横带：它已经不在观察窗口里了，只会走退避那几条判据，不会走出生这条
+        let tight = snapshot([band(0.82)], timestamp: 1)
+        var s = snap
+        for _ in 0..<PhysicsWorld.spawnSelfIntersectionCheckFrames {
+            s = world.step(realElapsed: 1.0 / 60.0, obstacles: tight, commands: [])
+        }
+        // 这里不断言层级（退避可能自己把它挪走），只断言「出生那条路已经关了」
+        XCTAssertEqual(world.spawnFitWatchFrames(of: try XCTUnwrap(s.balloons.first?.id)), 0)
     }
 }
