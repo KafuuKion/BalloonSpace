@@ -17,6 +17,16 @@ final class BalloonInstance {
     var frameContacts: [WindowContactObservation] = []
     /// 本帧接触法向（逐顶点，渲染外投影用）。
     var contactNormals: [Int: ContactNormalSnapshot] = [:]
+    /// 本帧开始时的质心（决策181 的单帧位移上限拿它做基准）。
+    /// 在`beginFrame`最开头登记，那时`applyCrowdingRetreat`还没换层、子步也还没跑。
+    var frameStartCentroid: Vector2 = .zero
+    /// 上一帧末的层级。换层要与它比，而不是与帧首层级比：`setLayer`在命令处理阶段就生效，
+    /// 那时`beginFrame`还没登记帧首状态。
+    var lastFrameEndLayer: BalloonLayer = .normal
+    /// 「刚进普通层」的剩余计时，s（决策181）。进普通层是窗口碰撞由关到开的那一刻，
+    /// 埋在窗口里的穿透从这一帧起才变成真的，正是决策169 那382 mm 的机理。
+    /// 走`returnToNormal`时`retreat.speedLimitRemaining`本来就点着，这一份是给显式`setLayer`用的。
+    var normalLayerEntryRemaining: Double = 0
 
     init(id: BalloonID, shape: BalloonShape, color: BalloonColor, body: SoftBalloon, gas: GasNetwork) {
         self.id = id
@@ -670,6 +680,117 @@ public final class PhysicsWorld {
         guard let original = layerBeforeGrabPromotion.removeValue(forKey: id) else { return }
         guard let b = instance(id), pins[id] == nil, b.layer == .front, b.retreat.isRetreated else { return }
         b.layer = original
+    }
+
+    // MARK: - 单帧位移上限（决策181）
+
+    /// 一次「夹住」的来路。这道闸是兜底、不是物理规则，所以每次响都意味着有一条位置修正路径值得看一眼。
+    public enum FrameDisplacementCause: String, Sendable {
+        /// 这一帧刚退避换层（普通层 → 后方/前方）。
+        case retreatLayerChange
+        /// 这一帧刚回到普通层（`returnToNormal`，决策169 那条路径）。
+        case returnToNormal
+        /// 层级没动，但仍在退避的限速窗口内——多半是接触求解或别的位置修正。
+        case positionCorrection
+    }
+
+    /// 一次夹住的记录：哪一帧、哪只球、哪条来路、夹掉多少米（决策181 的第三条硬要求）。
+    public struct FrameDisplacementClampRecord: Sendable, Equatable {
+        /// 帧序号，与`WorldSnapshot.tick`同一口径。
+        public var tick: Int
+        public var balloonID: BalloonID
+        public var cause: FrameDisplacementCause
+        /// 夹之前这一帧走过的质心距离，米。
+        public var rawDisplacement: Double
+        /// 被夹掉的部分，米（＝`rawDisplacement`减去上限）。
+        public var clamped: Double
+    }
+
+    /// 记录数组的长度上限：这是诊断用的滚动窗口，不能无界增长。
+    /// 是`var`只为测试能把它调小去验证截断，产品路径不改它。
+    public static var maxFrameDisplacementClampLog = 256
+    /// 最近若干次夹住的记录（超出长度时丢最早的）。
+    public private(set) var frameDisplacementClampLog: [FrameDisplacementClampRecord] = []
+    /// 开机以来一共夹了多少次（快照带出去，应用层日后能读）。
+    public private(set) var frameDisplacementClampCount: Int = 0
+
+    /// 帧末把「这一帧质心走过的距离」夹回`settings.maxFrameDisplacement`以内（决策181）。
+    ///
+    /// **作用域是两个窄窗口，不是全局兜底**：一是「正在退避中」的那0.35秒限速窗口，
+    /// 二是「刚进普通层」的0.35秒（后者见循环里的注释）。决策181 原文取的是全局，依据是「正常抛掷25.3 mm/帧、
+    /// 40 mm 还留58%余量」——但那只是决策120 一次抛掷的读数，合法运动的峰值此前没人扫过。
+    /// 本次实测（`scripts/dev/band_main.swift --dispcap`，真实屏幕口径）：自由落体13.3 mm/帧、
+    /// 落地弹跳12.4 mm/帧、参考试验A到E 最大2.13 mm/帧，这些都远在40 mm 以内；
+    /// 但抛掷与拖动**会越过**：光标3 m/s 时松手后43.6 mm/帧（握住期49.1），光标6 m/s 时82.9（握住期100.4），
+    /// 拖动跟随最高166.3 mm/帧。全局夹40 mm/帧等于给刚体平移加了一道2.4 m/s 的闸，
+    /// 而那正是决策147 判过不能加的东西（内核自己的刚体上限`maxVertexSpeed`是6.0 m/s，合100 mm/帧）。
+    /// 退避限速窗口内本来就有一道限速（`limitRetreatSpeed`），在那里再加一道位置闸不改变既有契约；
+    /// 本次要拦的三处都落在这两个窗口里：退避成立那一帧实测97.5 mm、返回普通层那一帧57.8 mm、
+    /// 显式`setLayer`把埋在窗口下的球摆回普通层141.7 mm，改后一律夹到40.0 mm。
+    ///
+    /// **夹住当作搬运**（决策181 第一条硬要求，也是决策147、169 两次栽的地方）：
+    /// `positions`与`previousPositions`一起平移，夹这一下本身不产生假速度。
+    /// 本引擎在帧末这个位置上`velocities`已经是`endSubstep`回算好的独立数组，只动`positions`就已经不改速度，
+    /// 同步动`previousPositions`是为了守住口径（`beginSubstep`开头会把它覆盖掉，那之前不留下不一致的一对）。
+    /// 夹的是**刚体**位移：按顶点整体平移，不改形状、不改相对速度场。
+    ///
+    /// 放在`recoverCollapsedBalloon`之前：那条是显式复位（`resetShapeToGoal`加重新分布气体），
+    /// 它的位移是有意的搬运，不该被这道闸当成异常。
+    private func clampFrameDisplacement() {
+        let cap = settings.maxFrameDisplacement
+        for b in balloons where !b.isRemoving {
+            // 层级的帐要先记，且**对每只球都记**（下面的豁免分支不能把它漏掉）。
+            // 比的是「上一帧末的层级」而不是帧首层级：`setLayer`在`step`最开头的命令处理里就生效了，
+            // 那时`beginFrame`还没跑，拿帧首层级去比永远看不到显式摆放这条（这一版写错过一次，实测就是拦不住）。
+            let previousLayer = b.lastFrameEndLayer
+            b.lastFrameEndLayer = b.layer
+            // 第二道入口：这一帧刚进普通层。进普通层是窗口碰撞由关到开的那一刻，
+            // 埋在窗口里的穿透从这一帧起才变成真的，正是决策169 那382 mm 的机理。
+            // `returnToNormal`那条已经被限速窗口盖住了，这一份是给**显式`setLayer`**用的——
+            // 右键菜单把一只埋在窗口下的球摆回普通层，接触求解同样要在一帧里推平整份穿透（改前实测141.7 mm），
+            // 而它`retreat.reset()`过、点不起限速窗口。
+            // 只认「进普通层」而不是「任何换层」，是为了不碰抓取那条：`grabBegin`把退避中的球提到`.front`、
+            // `restoreGrabPromotedLayer`还回`.behind`/`.front`，两者都不会把层级设成`.normal`，
+            // 于是抛掷的刚体运动一如决策147 所要求的，不被这道闸碰到。
+            if b.layer == .normal && previousLayer != .normal {
+                b.normalLayerEntryRemaining = PhysicsWorld.retreatSpeedLimitSeconds
+            }
+            guard cap.isFinite, cap > 0 else { continue }
+            // 贴住的球跟着窗口走、被抓住或拖动的球跟着光标走，这两种位移都是用户要的，不夹。
+            // 尤其是抓取：退避中的球被点中会提到前层，随后的抛掷正是决策147 说的「不该被夹的刚体运动」。
+            guard pins[b.id] == nil, grab?.balloonID != b.id, drag?.id != b.id else { continue }
+            // 作用域：**正在退避中**的限速窗口，或者刚进普通层的那0.35秒。
+            // 「退避中」这个限定不能省：`retreat.speedLimitRemaining`在退避解除之后还会亮着，
+            // 而实测有一种同帧内「退避又马上返回」的情形（气量近零的球在空屏幕上就会这样：
+            // 亏空恒在门限之上，攒够驻留期就退，退避层里返回判据当场又成立），
+            // 它会让限速窗口在一只**完全正常飞行**的球上亮起0.35秒。
+            // 不加这个限定时，`press_main.swift --throwtest round --puffs 2` 的抛掷被夹了5帧、
+            // 共19.3 mm（速度与方向逐位不变，位置整体偏移19 mm）——那正是决策147 说的不该碰的刚体运动。
+            guard (b.retreat.isRetreated && b.retreat.speedLimitRemaining > 0)
+                    || b.normalLayerEntryRemaining > 0 else { continue }
+            let d = b.body.centroid - b.frameStartCentroid
+            let len = d.length
+            guard len.isFinite, len > cap else { continue }
+            let back = d * ((cap - len) / len)
+            b.body.translate(by: back)
+            for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: back) }
+            let cause: FrameDisplacementCause
+            if b.layer == previousLayer {
+                cause = .positionCorrection
+            } else if b.layer == .normal {
+                cause = .returnToNormal
+            } else {
+                cause = .retreatLayerChange
+            }
+            frameDisplacementClampCount += 1
+            // `tick`在`step`末尾才自增，这里加1才与快照里那一帧的编号对得上
+            frameDisplacementClampLog.append(FrameDisplacementClampRecord(
+                tick: tick + 1, balloonID: b.id, cause: cause, rawDisplacement: len, clamped: len - cap))
+            if frameDisplacementClampLog.count > PhysicsWorld.maxFrameDisplacementClampLog {
+                frameDisplacementClampLog.removeFirst(
+                    frameDisplacementClampLog.count - PhysicsWorld.maxFrameDisplacementClampLog)
+            }
+        }
     }
 
     private func limitRetreatSpeed(_ b: BalloonInstance) {
@@ -1536,6 +1657,12 @@ public final class PhysicsWorld {
     }
 
     private func beginFrame(frameDt: Double) {
+        // 单帧位移上限的基准（决策181）：必须在`applyCrowdingRetreat`换层与子步开跑之前登记，
+        // 否则帧首那条退避路径造成的位移就落在基准之外、量不到。
+        for b in balloons {
+            b.frameStartCentroid = b.body.centroid
+            b.normalLayerEntryRemaining = Swift.max(0, b.normalLayerEntryRemaining - frameDt)
+        }
         applyCrowdingRetreat(frameDt: frameDt)
         // 刚体模式冻结/解冻
         let rigid = isRigid
@@ -1954,6 +2081,8 @@ public final class PhysicsWorld {
             // 退避后的限速：不限时窗口突然压上来会把气球弹出去，观感是瞬移（实测顶点速度到30.85 m/s）
             if b.retreat.speedLimitRemaining > 0 { limitRetreatSpeed(b) }
         }
+        // 单帧位移上限（决策181）：放在退避那一整段之后，`driftOutOfCover`的平移也才算得进去
+        clampFrameDisplacement()
         // 兜底（需求方2026-09-16）：已经进入不可恢复状态（面积变负、坐标非有限、面积塌到目标的2%以下）的气球，
         // 直接退避到后方、复位形状与气体分布，让用户感知不到这是个bug。
         for b in balloons where !b.isRemoving && b.body.isUnrecoverable {
@@ -2210,7 +2339,8 @@ public final class PhysicsWorld {
         _ = env; _ = opts
         return WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
                              isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
-                             stepDuration: lastStepDuration)
+                             stepDuration: lastStepDuration,
+                             frameDisplacementClampCount: frameDisplacementClampCount)
     }
 
     // MARK: - 诊断入口（公开只读；基准工具与调试用，不改变状态）

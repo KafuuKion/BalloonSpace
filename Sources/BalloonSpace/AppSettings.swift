@@ -323,6 +323,9 @@ struct AppSettings: Codable, Equatable {
     var maxBalloonSqueeze: Double = 80
     /// 退避的窗口遮盖阈值，0到100（需求方2026-09-16）：窗口盖住一只气球这个比例时它就退避。
     var retreatCoverage: Double = 90
+    /// 单帧位移上限，毫米/帧（决策181）。只在退避换层后的限速窗口内生效，60 Hz下40 mm/帧等效2.4 m/s。
+    /// 界面用毫米是因为需求方看的就是「一帧跳了多远」；内核那边是米（`PhysicsSettings.maxFrameDisplacement`）。
+    var maxFrameDisplacementMM: Double = 40
     var retreatBehindEnabled = true
     var retreatBehindProbability: Double = 90
     var retreatFrontEnabled = true
@@ -458,6 +461,7 @@ struct AppSettings: Codable, Equatable {
         d.maxAreaDeficit = get(.maxAreaDeficit, d.maxAreaDeficit)
         d.maxBalloonSqueeze = get(.maxBalloonSqueeze, d.maxBalloonSqueeze)
         d.retreatCoverage = get(.retreatCoverage, d.retreatCoverage)
+        d.maxFrameDisplacementMM = get(.maxFrameDisplacementMM, d.maxFrameDisplacementMM)
         d.retreatBehindEnabled = get(.retreatBehindEnabled, d.retreatBehindEnabled)
         d.retreatBehindProbability = get(.retreatBehindProbability, d.retreatBehindProbability)
         d.retreatFrontEnabled = get(.retreatFrontEnabled, d.retreatFrontEnabled)
@@ -516,6 +520,7 @@ struct AppSettings: Codable, Equatable {
         s.maxAreaDeficit = min(max(s.maxAreaDeficit, 0), 100)
         s.maxBalloonSqueeze = min(max(s.maxBalloonSqueeze, 0), 100)
         s.retreatCoverage = min(max(s.retreatCoverage, 5), 100)
+        s.maxFrameDisplacementMM = min(max(s.maxFrameDisplacementMM, 1), 1000)
         s.retreatBehindProbability = min(max(s.retreatBehindProbability, 0), 100)
         s.retreatFrontProbability = min(max(s.retreatFrontProbability, 0), 100)
         s.softness = min(max(s.softness, 0), 100)

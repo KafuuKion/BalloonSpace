@@ -163,6 +163,7 @@ final class SettingsStore {
         p.maxAreaDeficitSlider = s.maxAreaDeficit
         p.maxBalloonSqueezeSlider = s.maxBalloonSqueeze
         p.retreatCoverageThreshold = s.retreatCoverage / 100.0
+        p.maxFrameDisplacement = s.maxFrameDisplacementMM * 1e-3
         p.retreatBehindEnabled = s.retreatBehindEnabled
         p.retreatBehindProbability = s.retreatBehindProbability
         p.retreatFrontEnabled = s.retreatFrontEnabled

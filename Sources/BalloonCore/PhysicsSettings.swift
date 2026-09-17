@@ -166,6 +166,15 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 退避瞬间与随后0.3 s内的顶点速度上限，m/s（需求方2026-09-16）：
     /// 不限时窗口突然压上来会把气球弹出去，观感是瞬移（本机实测顶点速度到30.85 m/s）。
     public var retreatMaxSpeed: Double = 0.9
+    /// 单帧质心位移上限，米/帧（决策181，需求方2026-09-17「能否专门针对单帧大量位移设置刚体速度上限？
+    /// 正常抛掷不会一帧跳大半个屏幕」）。60 Hz下0.040 m/帧等效2.4 m/s。
+    ///
+    /// **它只在两个窄窗口内生效**，不是全局兜底：一是「正在退避中」的限速窗口
+    /// （与`retreatMaxSpeed`同一个0.35 s窗口），二是「刚进普通层」之后的0.35 s。
+    /// 定它为可调是决策181 的硬要求之一：旁边已经有一个可调的同类判据（`retreatMaxSpeed`）时，
+    /// 新判据也必须可调，否则它会悄悄盖过用户的设置。取无穷大即关掉这道闸。
+    /// 作用域为什么不是全局，见`PhysicsWorld.clampFrameDisplacement`的注释与那里列的实测数字。
+    public var maxFrameDisplacement: Double = 0.040
 
     // MARK: 数量与边界
     /// 最大气球数量，1到200。

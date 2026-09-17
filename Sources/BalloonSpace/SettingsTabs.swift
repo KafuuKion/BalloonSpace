@@ -265,6 +265,11 @@ struct BalloonSettingsTab: View {
                 Text(L("窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。"))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                SliderWithField(title: L("单帧位移上限"), value: $model.settings.maxFrameDisplacementMM,
+                                range: 1...1000, suffix: "mm")
+                Text(L("只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。"))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Toggle(L("允许向窗口后方退避"), isOn: $model.settings.retreatBehindEnabled)
                 SliderWithField(title: L("窗口后方退避概率"), value: $model.settings.retreatBehindProbability, range: 0...100,
                                 suffix: "%", enabled: model.settings.retreatBehindEnabled)
@@ -280,6 +285,7 @@ struct BalloonSettingsTab: View {
                     s.maxAreaDeficit = d.maxAreaDeficit
                     s.maxBalloonSqueeze = d.maxBalloonSqueeze
                     s.retreatCoverage = d.retreatCoverage
+                    s.maxFrameDisplacementMM = d.maxFrameDisplacementMM
                     s.retreatBehindEnabled = d.retreatBehindEnabled
                     s.retreatBehindProbability = d.retreatBehindProbability
                     s.retreatFrontEnabled = d.retreatFrontEnabled

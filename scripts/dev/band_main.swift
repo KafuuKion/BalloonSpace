@@ -68,6 +68,14 @@ extension PhysicsWorld {
                 b.retreat.crowdDuration, b.body.bandFitAngleDegrees())
     }
 
+    /// 决策181 排查用：这道位移闸是被哪一条点起来的。
+    func bandRetreatState(_ id: BalloonID) -> (layer: BalloonLayer, retreated: Bool, speedLimit: Double,
+                                               normalEntry: Double, contacts: Int)? {
+        guard let b = balloons.first(where: { $0.id == id }) else { return nil }
+        return (b.layer, b.retreat.isRetreated, b.retreat.speedLimitRemaining,
+                b.normalLayerEntryRemaining, b.frameContacts.count)
+    }
+
     /// 退避成因（含「压扁」，`debugRetreatReason`把压扁和挤压混成了一类）。
     func bandReason(_ id: BalloonID) -> String {
         guard let b = balloons.first(where: { $0.id == id }), b.retreat.isRetreated else { return "-" }
@@ -450,7 +458,295 @@ func bandRotationDiagnostics() {
                  PhysicsSettings().squeezeThreshold))
 }
 
-if CommandLine.arguments.contains("--rotate") {
+// MARK: - 决策181：单帧位移上限的作用域测量（`--dispcap`）
+
+/// 逐帧质心位移的峰值记录。位移取`SoftBalloon.centroid`（Double），不走快照的Float。
+struct BandJumpPeak {
+    var peak = 0.0
+    var peakFrame = -1
+    var previous: [BalloonID: Vector2] = [:]
+
+    mutating func observe(_ world: PhysicsWorld, frame: Int, ids: [BalloonID]) {
+        for id in ids {
+            guard let c = world.debugBody(of: id)?.centroid else { continue }
+            if let p = previous[id] {
+                let d = p.distance(to: c)
+                if d > peak { peak = d; peakFrame = frame }
+            }
+            previous[id] = c
+        }
+    }
+}
+
+/// 决策181 拿 40 mm/帧做全局兜底，理由只有「正常抛掷 25.3 mm/帧」这一个数。
+/// 但自由落体、落地弹跳、握住拖动、更快的抛掷这些**合法**运动的单帧位移峰值此前没人量过，
+/// 而作用域（全局兜底 vs 只挂在退避限速窗口内）完全取决于这些数会不会越过 40 mm。
+/// 这个模式逐场景量一个峰值，单位毫米；异常侧（退避成立那一帧、决策169 的构造瞬移）一并量，作对照。
+func bandDisplacementCapDiagnostics() {
+    let argv = CommandLine.arguments
+    let onlyScene = argv.firstIndex(of: "--scene").flatMap { $0 + 1 < argv.count ? argv[$0 + 1] : nil }
+    func wants(_ name: String) -> Bool { onlyScene == nil || onlyScene == name }
+    let frameMs = 1000.0 / 60.0
+    print("场景\t峰值mm\t等效m每s\t峰值帧\t备注")
+    func report(_ name: String, _ peak: Double, _ frame: Int, _ note: String) {
+        print(String(format: "%@\t%.1f\t%.2f\t%d\t%@", name, peak * 1000, peak * 60, frame, note))
+    }
+
+    // --- 场景一、二：自由落体与落地弹跳（真实屏幕口径，默认设置，无窗口）---
+    if wants("fall") {
+        var s = PhysicsSettings()
+        s.maxBalloonCount = 4
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 1811))
+        let empty = ObstacleSnapshot(timestamp: 0, displays: [bandDisplay], windows: [])
+        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        let id = world.allIDs[0]
+        for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        guard let body = world.debugBody(of: id) else { return }
+        // 摆到屏幕顶端、速度清零，让它从最高处自由落下
+        let box = body.boundingBox
+        world.translate(id: id, by: Vector2(x: bandDisplay.frame.width * 0.5,
+                                            y: bandDisplay.frame.maxY - box.height * 0.5 - 0.002)
+                                  - body.centroid)
+        world.setVelocity(of: id, .zero)
+        var fall = BandJumpPeak(), bounce = BandJumpPeak()
+        var landed = false
+        var maxSpeed = 0.0
+        for f in 0..<1200 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [])
+            guard let b = world.debugBody(of: id) else { break }
+            maxSpeed = Swift.max(maxSpeed, b.centerVelocity.length)
+            if !landed && b.boundingBox.minY <= bandDisplay.frame.minY + 0.003 { landed = true }
+            if landed { bounce.observe(world, frame: f, ids: [id]) } else { fall.observe(world, frame: f, ids: [id]) }
+        }
+        report("自由落体", fall.peak, fall.peakFrame, String(format: "触地前；全程最大质心速度%.2f m/s", maxSpeed))
+        report("落地弹跳", bounce.peak, bounce.peakFrame, "触地后1200帧内")
+    }
+
+    // --- 场景三：抛掷（握住期与松手后分开计）---
+    // 世界是真实屏幕的8倍尺度（2.317 m 对应13.6英寸屏），所以光标在物理屏上1 m/s ≈ 世界8 m/s。
+    // 逐档扫光标速度，既要看松手后的自由飞行（决策120 量的就是这一段），也要看握住期本身。
+    if wants("throw") {
+        for step in [0.02, 0.05, 0.10, 0.20] {
+            var s = PhysicsSettings()
+            s.maxBalloonCount = 4
+            let big = DisplayRegion(id: 9, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+            let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 1812))
+            let empty = ObstacleSnapshot(timestamp: 0, displays: [big], windows: [])
+            _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+            while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+            let id = world.allIDs[0]
+            world.translate(id: id, by: Vector2(x: 4, y: 10) - world.debugBody(of: id)!.centroid)
+            world.setVelocity(of: id, .zero)
+            for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+            var point = world.debugBody(of: id)!.centroid
+            var held = BandJumpPeak(), flight = BandJumpPeak()
+            var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
+            for f in 0..<30 {
+                point = point + Vector2(x: step, y: 0)
+                commands.append(.grabMove(worldPoint: point))
+                _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: commands)
+                commands = []
+                held.observe(world, frame: f, ids: [id])
+            }
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [.grabEnd])
+            var releaseSpeed = 0.0
+            for f in 0..<240 {
+                _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [])
+                if f == 0 { releaseSpeed = world.debugBody(of: id)?.centerVelocity.length ?? 0 }
+                flight.observe(world, frame: f, ids: [id])
+            }
+            let label = String(format: "%.0f", step * 60)
+            report("抛掷握住期(光标\(label)m每s)", held.peak, held.peakFrame, "光标每帧走\(Int(step * 1000)) mm")
+            report("抛掷松手后(光标\(label)m每s)", flight.peak, flight.peakFrame,
+                   String(format: "松手瞬间质心速度%.2f m/s", releaseSpeed))
+        }
+    }
+
+    // --- 场景四：拖动跟随（`dragBegin`那条路径，子步内另有10 m/s·dt的限幅）---
+    if wants("drag") {
+        for step in [0.05, 0.20] {
+            var s = PhysicsSettings()
+            s.maxBalloonCount = 4
+            let big = DisplayRegion(id: 9, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+            let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 1813))
+            let empty = ObstacleSnapshot(timestamp: 0, displays: [big], windows: [])
+            _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+            while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+            let id = world.allIDs[0]
+            world.translate(id: id, by: Vector2(x: 4, y: 10) - world.debugBody(of: id)!.centroid)
+            world.setVelocity(of: id, .zero)
+            for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+            var point = world.debugBody(of: id)!.centroid
+            var held = BandJumpPeak()
+            var commands: [WorldCommand] = [.dragBegin(id: id, worldPoint: point)]
+            for f in 0..<40 {
+                point = point + Vector2(x: step, y: 0)
+                commands.append(.dragMove(worldPoint: point))
+                _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: commands)
+                commands = []
+                held.observe(world, frame: f, ids: [id])
+            }
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [.dragEnd])
+            report(String(format: "拖动跟随(光标%.0fm每s)", step * 60), held.peak, held.peakFrame,
+                   "光标每帧走\(Int(step * 1000)) mm")
+        }
+    }
+
+    // --- 场景五：退避成立那一帧（异常侧，PROJECT_STATUS 第八节量到96到123 mm）---
+    // 复现口径与 `data/investigations/wip-merge-retreat-half/README.md` 同一条：`--band 0.95`，
+    // 250帧内4只球因「压扁」退避、普通层最大亏空0.723、最大单帧质心位移97.5 mm。
+    // `--shrink-at` 之后窗口缩到半带，退避解除走的是产品里真正的 `returnToNormal`（决策169 那条路径）。
+    if wants("retreat") {
+        var s = PhysicsSettings()
+        s.maxBalloonCount = 200
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 20260917))
+        let empty = ObstacleSnapshot(timestamp: 0, displays: [bandDisplay], windows: [])
+        let obstacles = ObstacleSnapshot(timestamp: 1, displays: [bandDisplay], windows: bandWindows(band: 0.95, cols: 3))
+        let shrunk = ObstacleSnapshot(timestamp: 2, displays: [bandDisplay], windows: bandWindows(band: 0.30, cols: 3))
+        let shrinkAt = 400
+        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
+        while world.balloonCount < 6 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        var previous: [BalloonID: Vector2] = [:]
+        var onsetFrame: [BalloonID: Int] = [:]
+        var onsetDeficit: [BalloonID: Double] = [:]
+        var onsetPeak: [BalloonID: Double] = [:]
+        var onsetTravel: [BalloonID: Vector2] = [:]
+        var backFrame: [BalloonID: Int] = [:]
+        var backPeak: [BalloonID: Double] = [:]
+        var lastDeficit: [BalloonID: Double] = [:]
+        var peak = 0.0, peakFrame = -1
+        var backOverall = 0.0, backOverallFrame = -1
+        for id in world.allIDs { previous[id] = world.debugBody(of: id)?.centroid }
+        for f in 0..<600 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: f >= shrinkAt ? shrunk : obstacles, commands: [])
+            for id in world.allIDs {
+                guard let c = world.debugBody(of: id)?.centroid, let p = world.bandProbe(id) else { continue }
+                let d = previous[id].map { $0.distance(to: c) } ?? 0
+                previous[id] = c
+                let retreated = world.bandReason(id) != "-"
+                if retreated && onsetFrame[id] == nil {
+                    onsetFrame[id] = f
+                    onsetDeficit[id] = lastDeficit[id] ?? p.deficit
+                    onsetTravel[id] = c
+                }
+                if !retreated, onsetFrame[id] != nil, backFrame[id] == nil, f > shrinkAt { backFrame[id] = f }
+                lastDeficit[id] = p.deficit
+                // 退避成立那一帧起算的30帧窗口：换层发生在帧末，压强骤释的位移出现在随后几帧
+                if let of = onsetFrame[id], f >= of, f <= of + 30 {
+                    onsetPeak[id] = Swift.max(onsetPeak[id] ?? 0, d)
+                    if d > peak { peak = d; peakFrame = f }
+                }
+                if let bf = backFrame[id], f >= bf, f <= bf + 30 {
+                    backPeak[id] = Swift.max(backPeak[id] ?? 0, d)
+                    if d > backOverall { backOverall = d; backOverallFrame = f }
+                }
+                // 退避后30帧飞了多远（PROJECT_STATUS：约30帧飞掉1.5 m）
+                if let of = onsetFrame[id], f == of + 30, let start = onsetTravel[id] {
+                    print(String(format: "  球%d 退避后30帧飞行距离%.0f mm", id, start.distance(to: c) * 1000))
+                }
+            }
+        }
+        for id in world.allIDs.sorted() {
+            print(String(format: "  球%d 退避帧%@ 退避时亏空%@ 退避起30帧内峰值%.1f mm；返回帧%@ 返回起30帧内峰值%.1f mm", id,
+                         onsetFrame[id].map { "\($0)" } ?? "从未",
+                         onsetDeficit[id].map { String(format: "%.3f", $0) } ?? "-",
+                         (onsetPeak[id] ?? 0) * 1000,
+                         backFrame[id].map { "\($0)" } ?? "从未",
+                         (backPeak[id] ?? 0) * 1000))
+        }
+        report("退避成立那一帧", peak, peakFrame, "横带95%、3窗、6球；退避起30帧窗口内的最大值")
+        report("返回普通层那一帧", backOverall, backOverallFrame, "窗口缩到30%后走 returnToNormal")
+    }
+
+    // --- 场景六：决策169 的382 mm 构造（球埋在窗口里被送回普通层）---
+    // 现产品路径不再无条件回层（决策169 改成了重叠门限），所以用显式`setLayer`把同一个几何构造出来：
+    // 埋在窗口正中的球一回普通层，接触求解就要在一帧里推平整份穿透。
+    if wants("teleport") {
+        var s = PhysicsSettings()
+        s.maxBalloonCount = 4
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 1814))
+        let f = bandDisplay.frame
+        let window = WindowObstacle(id: 900, frame: BoardRect(x: f.minX, y: f.minY, width: f.width, height: f.height * 0.9),
+                                    previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+        let obstacles = ObstacleSnapshot(timestamp: 1, displays: [bandDisplay], windows: [window])
+        let empty = ObstacleSnapshot(timestamp: 0, displays: [bandDisplay], windows: [])
+        _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while world.balloonCount < 1 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        let id = world.allIDs[0]
+        for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        // 先送到后方层，再摆进窗口正中央，让它安静地埋着
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.setLayer(ids: [id], layer: .behind)])
+        world.translate(id: id, by: Vector2(x: window.frame.minX + window.frame.width * 0.5,
+                                            y: window.frame.minY + window.frame.height * 0.5)
+                                  - world.debugBody(of: id)!.centroid)
+        world.setVelocity(of: id, .zero)
+        for _ in 0..<120 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        var jump = BandJumpPeak()
+        jump.previous[id] = world.debugBody(of: id)!.centroid
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [.setLayer(ids: [id], layer: .normal)])
+        jump.observe(world, frame: 0, ids: [id])
+        for k in 1..<120 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+            jump.observe(world, frame: k, ids: [id])
+        }
+        report("决策169构造", jump.peak, jump.peakFrame, "埋在90%窗口正中的球被送回普通层")
+    }
+    // --- 场景七：`press_main.swift --throwtest` 的同一条序列，用来查这道闸有没有碰到抛掷 ---
+    // 决策120 的验收数字就是从那条序列出来的，必须逐位不变，所以要能把「哪一帧被夹了」打出来。
+    if wants("throwtest") {
+        let big = DisplayRegion(id: 9, frame: BoardRect(x: 0, y: 0, width: 20, height: 20))
+        var s = PhysicsSettings()
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        s.gravity = 0
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+        let empty = ObstacleSnapshot(timestamp: 0, displays: [big], windows: [])
+        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: empty,
+                              commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+        while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        let id = snap.balloons.last!.id
+        world.translate(id: id, by: Vector2(x: 4, y: 10) - world.debugBody(of: id)!.centroid)
+        world.setVelocity(of: id, .zero)
+        var cmds: [WorldCommand] = [.tieNozzle(id: id), .inflate(id: id, mode: .toEmpty, cursor: nil)]
+        for _ in 0..<420 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: cmds); cmds = [] }
+        for _ in 0..<2 {
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [.inflate(id: id, mode: .once, cursor: nil)])
+            for _ in 0..<60 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: []) }
+        }
+        var point = world.debugBody(of: id)!.centroid
+        var commands: [WorldCommand] = [.grabBegin(id: id, worldPoint: point)]
+        for _ in 0..<30 {
+            point = point + Vector2(x: 0.05, y: 0)
+            commands.append(.grabMove(worldPoint: point))
+            _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: commands)
+            commands = []
+        }
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [.grabEnd])
+        let verbose = argv.contains("--verbose")
+        for k in 0..<240 {
+            let sn = world.step(realElapsed: 1.0 / 60.0, obstacles: empty, commands: [])
+            // `--verbose`：松手后逐帧打退避状态。查「这道闸是被哪一条点起来的」时用，
+            // 本次就是靠它查出「气量近零的球会同帧退避又返回、把限速窗口点亮0.35秒」。
+            if verbose, k < 12, let st = world.bandRetreatState(id) {
+                print(String(format: "   松手后%d帧 tick%d 层=%@ 退避=%@ 限速余%.3f 进普通层余%.3f 接触%d",
+                             k, sn.tick, st.layer.rawValue, st.retreated ? "是" : "否",
+                             st.speedLimit, st.normalEntry, st.contacts))
+            }
+        }
+        print(String(format: "  抛掷序列：夹住%d次", world.frameDisplacementClampCount))
+        for r in world.frameDisplacementClampLog.prefix(12) {
+            print(String(format: "   帧%d 球%d 来路%@ 原始%.1f mm 夹掉%.1f mm",
+                         r.tick, r.balloonID, r.cause.rawValue, r.rawDisplacement * 1000, r.clamped * 1000))
+        }
+    }
+    print(String(format: "（一帧=%.2f ms；40 mm/帧等效2.40 m/s）", frameMs))
+}
+
+if CommandLine.arguments.contains("--dispcap") {
+    bandDisplacementCapDiagnostics()
+} else if CommandLine.arguments.contains("--rotate") {
     bandRotationDiagnostics()
 } else if CommandLine.arguments.contains("--sweep") {
     bandSweepDiagnostics()

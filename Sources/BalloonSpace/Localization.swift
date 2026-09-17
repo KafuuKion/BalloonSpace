@@ -192,6 +192,9 @@ enum Localization {
         "退避遮盖阈值": "Retreat Coverage Threshold",
         "窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。":
             "A balloon retreats once a window covers this share of it. There is also an unconditional rule: when the window layer has no room left for the balloons, they all retreat.",
+        "单帧位移上限": "Per-Frame Displacement Cap",
+        "只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。":
+            "Applies only during the fraction of a second after a balloon changes layer to retreat: it is still under pressure at that moment, and the release can throw it a long way in a single frame. Raise it to loosen the cap; the maximum turns it off.",
         "仅在主显示器上运行": "Main Display Only",
         "关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。":
             "Turn this off to let other displays join; the modes below take effect only then.",
@@ -380,6 +383,9 @@ enum Localization {
         "退避遮盖阈值": "退避する被覆率",
         "窗口盖住气球的这个比例时它就退避。另有一条无条件规则：窗口层可用面积装不下这些气球时全部退避。":
             "ウインドウが風船をこの割合だけ覆うと退避します。もう一つ無条件の規則として、ウインドウ層に空きがなくなるとすべて退避します。",
+        "单帧位移上限": "1フレームあたりの移動量上限",
+        "只在退避换层之后的那零点几秒内生效：那一下气球还带着压强，松开时会一帧跳出去很远。调大即放宽，调到最大等于关掉。":
+            "退避で層を移った直後の数百ミリ秒だけ効きます。その瞬間の風船はまだ圧がかかっていて、解放されると1フレームで大きく飛びます。値を上げると緩くなり、最大にすると無効になります。",
         "仅在主显示器上运行": "メインディスプレイのみ",
         "关掉后其他显示器才加入渲染范围，下面的模式也才真正起作用。":
             "オフにすると他のディスプレイも対象になり、下のモードが有効になります。",

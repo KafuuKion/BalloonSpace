@@ -143,10 +143,16 @@ public struct WorldSnapshot: Equatable, Sendable {
     public var effectiveTimeScale: Double
     /// 本tick物理耗时，秒（性能监视用，不影响确定性）。
     public var stepDuration: Double
+    /// 开机以来「单帧位移上限」一共夹住过多少次（决策181）。
+    /// 这道闸是兜底不是物理规则，每次响都意味着有一条我们还不知道的位置修正路径，
+    /// 所以计数要能被应用层读到；逐次的明细（哪一帧、哪只球、哪条来路、夹掉多少米）在
+    /// `PhysicsWorld.frameDisplacementClampLog`里。默认值让既有的构造点不必改。
+    public var frameDisplacementClampCount: Int = 0
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，界面与菜单的单元测试要能造可控输入。
     public init(tick: Int, simTime: Double, balloons: [BalloonSnapshot], connections: [ConnectionSnapshot],
                 sharedNozzleNodes: [SharedNozzleNodeSnapshot], isPaused: Bool,
-                effectiveTimeScale: Double, stepDuration: Double) {
+                effectiveTimeScale: Double, stepDuration: Double,
+                frameDisplacementClampCount: Int = 0) {
         self.tick = tick
         self.simTime = simTime
         self.balloons = balloons
@@ -155,6 +161,7 @@ public struct WorldSnapshot: Equatable, Sendable {
         self.isPaused = isPaused
         self.effectiveTimeScale = effectiveTimeScale
         self.stepDuration = stepDuration
+        self.frameDisplacementClampCount = frameDisplacementClampCount
     }
 
 }
