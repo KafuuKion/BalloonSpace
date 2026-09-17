@@ -85,6 +85,11 @@ final class LayerManager {
     var globalLightIntensity = 0.9
     var windowsAsLightSources = false
     var windowLighting = false
+    /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
+    /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
+    /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。**显示侧未经实机验证**：
+    /// 非HDR屏与桌面合成窗口下的实际表现要等需求方解锁设备后复测，今晚没有屏幕可看。
+    var edrHighlightsEnabled = false
     private let windowSampler = WindowLightSampler()
     private var consecutiveEmptyDraws = 0
     private var missingSurfaceFrames = 0
@@ -115,15 +120,34 @@ final class LayerManager {
     /// 「[CAMetalLayer nextDrawable] returning nil because device is nil」），于是每帧绘制都被静默跳过、
     /// 屏幕上一只气球也看不到。离屏纹理路径不走`nextDrawable`，所以离屏预览、GPU基准与全部测试都正常，
     /// 这个缺陷从决策81落地起一直没暴露，直到需求方2026-09-16从Finder启动才发现（决策98）。
-    static func makeMetalLayer(device: MTLDevice?, bounds: NSRect, scale: CGFloat) -> CAMetalLayer {
+    ///
+    /// `pixelFormat`默认`.bgra8Unorm`（既有测试`RenderSurfaceTests.testMetalLayerFactoryBindsDevice`
+    /// 钉着这个默认值不能变）；EDR高光开启时`makeSurface`会传`.rgba16Float`。**这是像素格式的唯一
+    /// 事实来源**：`BalloonRenderer.draw(texture:...)`不单独存一份「EDR开没开」，而是照读
+    /// `layer.nextDrawable()!.texture.pixelFormat`来选管线（决策184EDR渲染侧待办），
+    /// 所以这里传什么、渲染管线就用什么，两边不可能对不上。
+    static func makeMetalLayer(device: MTLDevice?, bounds: NSRect, scale: CGFloat,
+                               pixelFormat: MTLPixelFormat = .bgra8Unorm) -> CAMetalLayer {
         let metal = CAMetalLayer()
         metal.device = device ?? MTLCreateSystemDefaultDevice()
         metal.frame = bounds
         metal.isOpaque = false
-        metal.pixelFormat = .bgra8Unorm
+        metal.pixelFormat = pixelFormat
         metal.framebufferOnly = true
         metal.contentsScale = scale
         metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        if pixelFormat == .rgba16Float {
+            // 以下几行只能设、不能验（机器锁屏/显示器休眠，今晚没有屏幕可看；决策184EDR渲染侧待办）：
+            // `wantsExtendedDynamicRangeContent`是否真的在透明覆盖窗口合成到桌面时保留了头空间、
+            // 非HDR屏幕上是钳回1.0还是整体变暗，都要等需求方解锁设备后用真机复测。
+            metal.wantsExtendedDynamicRangeContent = true
+            if let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) {
+                metal.colorspace = space
+            }
+            // HDR10静态元数据：峰值亮度是猜的保守值（消费级HDR显示器常见的一档），
+            // 不是从这块屏实测出来的——真实设备上的观感要等解锁后再核实与调整。
+            metal.edrMetadata = CAEDRMetadata.hdr10(minLuminance: 0, maxLuminance: 400, opticalOutputScale: 100)
+        }
         return metal
     }
 
@@ -163,7 +187,8 @@ final class LayerManager {
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor.clear.cgColor
         let metal = LayerManager.makeMetalLayer(device: renderer?.device, bounds: view.bounds,
-                                                scale: screen.backingScaleFactor)
+                                                scale: screen.backingScaleFactor,
+                                                pixelFormat: edrHighlightsEnabled ? .rgba16Float : .bgra8Unorm)
         let marquee = CAShapeLayer()
         marquee.frame = view.bounds
         marquee.fillColor = NSColor.selectedContentBackgroundColor.withAlphaComponent(0.15).cgColor
@@ -212,6 +237,11 @@ final class LayerManager {
     private func globalLight(displays: DisplayManager)
         -> [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)] {
         guard globalLightEnabled, let first = displays.displays.first else { return [] }
+        // **已知的单位错误，故意保留（决策185）**：`first.frame`是点、这里当米用，而着色器的
+        // `falloff = 1/(1+(distance/radius)^2)`要的是米。光源位置与半径因此被夸大约736倍
+        // （本机1710×1112点、735.7 pt/m：半径2039.8「米」对应正确值2.77米），衰减实质失效、等于均匀光。
+        // 2026-09-17夜间已查明并写出修正（改用`first.region.frame`，米制），但修正会让远角落的全局光
+        // 降到一半、改变需求方已验收的光照观感；他不在场，编排者决定不替他改，两条路摆在指引决策185里等他定。
         let f = first.frame
         let diagonal = (f.width * f.width + f.height * f.height).squareRoot()
         return [(position: Vector2(x: f.minX, y: f.maxY), radius: diagonal,

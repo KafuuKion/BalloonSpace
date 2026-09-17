@@ -207,6 +207,9 @@ enum Localization {
             "Requires Screen Recording permission: captures the screen at low resolution and uses each window's average color as a light source.",
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "Transmits balloon colors onto window edges, drawn on the click-through front overlay.",
+        "EDR高光": "EDR Highlights",
+        "需要HDR显示器；显示侧尚未实机验证，非HDR屏幕或显示器不支持时可能没有可见效果。":
+            "Requires an HDR display; the display-side behavior has not been verified on real hardware yet, and may have no visible effect on a non-HDR screen or unsupported display.",
         "红色": "Red", "橙色": "Orange", "黄色": "Yellow", "绿色": "Green", "青色": "Cyan",
         "蓝色": "Blue", "紫色": "Purple", "品红色": "Magenta", "灰色": "Gray",
         "深": "Dark ", "浅": "Light ",
@@ -392,6 +395,9 @@ enum Localization {
             "画面収録の権限が必要です。低解像度で画面を取得し、各ウインドウの平均色を光源にします。",
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "風船の色をウインドウの縁に透過させ、クリックが素通りする前面レイヤーに描画します。",
+        "EDR高光": "EDRハイライト",
+        "需要HDR显示器；显示侧尚未实机验证，非HDR屏幕或显示器不支持时可能没有可见效果。":
+            "HDR対応ディスプレイが必要です。表示側は実機でまだ検証しておらず、非HDR画面や非対応ディスプレイでは効果が見えないことがあります。",
         "红色": "赤", "橙色": "オレンジ", "黄色": "黄", "绿色": "緑", "青色": "シアン",
         "蓝色": "青", "紫色": "紫", "品红色": "マゼンタ", "灰色": "グレー",
         "深": "濃い", "浅": "薄い",

@@ -140,7 +140,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 2. ~~**treble 腔划分**~~：**已解决（决策177）**。原登记的「需人工覆盖」前提是错的——treble 没有可配对的颈，正确形态是单腔团块
 3. **【需求1·新】材质与图案**：材质**已完成**（决策162、167）；图案批次1与2 **已完成**（决策176、178），批次3到6 **进行中**。需求方2026-09-17 明确「默认全做，但优先做不可砍的」，因此这一项实际排在 EDR 之前
 4. **【需求·新】节能三批**（需求方2026-09-17把它从队尾移到 EDR 之前）：方案见`docs/power-saving-design.md`，已定案，分三批
-5. **EDR 高光**（让决策124的高光亮过1.0，需真机 HDR 屏实测）
+5. **EDR 高光**：**渲染侧已做（决策185，默认关）**，显示侧待需求方解锁后在 HDR 屏实测
 6. **【需求1·新，原文留档】材质**：颜色配置里的材质选项目前**无效果**。现有观感即「水晶」，视为已完成。需**上网调研图像**后实现：珠光、哑光、玛瑙（可能需随机生成 texture 并 map 到气球、与形变匹配）、彩云（多色玛瑙）。
     完成后进入下半部分：新增勾选项**「图案」**，允许在各类气球上叠加数个自选图像（支持导入透明底图像，类似印刷气球），与形变匹配；允许为每类气球配置每个叠加图像的**名称**，可视化配置其**位置与颜色**，或指定**随机颜色列表**；单个气球种类可设置多个叠加图像，生成时可选随机或指定。与材质选择**不冲突**，可自由组合
 7. **【需求7·新】应用图标**（需在所有需求完成并验收通过后做）：主体是 **rabbit-cookie 的蓝色 regular 形态、水晶材质**的渲染结果；图标的具体观感（层级／装饰等）由代理设计。**不要用生成图像的能力**，要做出**设计源文件**。需求方装有 Affinity，PSD 亦可；若无法生成 PSD，则做好几个 PNG 图层供其自行组装
@@ -417,6 +417,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 ### wip 分支的处置（第二件事）：只合退避那一半
 
 `efc1216` 快照全量 260 项 2255 秒：退避半的 `CoveredScreenTests` 9 项、`RetreatCoverageTests` 5、`ContactTests` 4、`SurfaceForceTests` 13 全绿；notes 半让 `AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous` 回归（0.461 大于 0.35，main 快照同套件全绿）。两半无代码依赖，退避半合进 main（`PhysicsWorld`、`RetreatStateMachine`、三个探针），`ContactSolver` 留在分支另派根因。`notes_spawn_main.swift` 依赖分支上 `ContactSolver` 的 `diagnostic*` 静态量，在 main 上编不过，随 ContactSolver 那条轨一起处理。
+
+### 决策185：EDR 高光渲染侧落地（默认关），globalLight 单位错误查明但保留
+
+双管线 SDR/EDR 按 drawable 像素格式二选一，CAMetalLayer 是唯一事实来源；片元在 EDR 下不钳 rgb。离屏实测默认增益下 pearl 1.21、metal 1.95 越过 1.0，crystal/matte 不到 1.0；开关关时 44 张 PNG md5 逐字节相同；应用层 149 项 0 失败。设置项 `edrHighlightsEnabled` 默认关（显示侧今晚验不了）。`globalLight` 把点当米（夸大 736 倍、等于均匀光）已查明，修正会让远角落降到一半、改变已验收观感，故不改，两条路等需求方定。
 
 ### 决策186：ContactSolver 路径颈根测量（第零节第2条）
 

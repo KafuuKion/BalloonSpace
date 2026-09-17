@@ -31,7 +31,11 @@ final class BalloonRenderer {
         var patternA: SIMD4<Float>
         /// 花纹之二（决策162）：xy逐球随机种子、z条带锐度、w花纹类型（0无、1玛瑙、2彩云）。
         var patternB: SIMD4<Float>
-        /// 花纹之三（决策167）：xy花纹的uv中心、z弧面映射强度、w未用。
+        /// 花纹之三（决策167）：xy花纹的uv中心、z弧面映射强度。
+        /// w：EDR高光免钳位标记（决策184渲染侧待办，非0时片元最后一步跳过`min(rgb,1.0)`）。
+        /// 原文档写"未用"，这是当时唯一空着的分量；由`draw(texture:...)`按渲染目标的实际像素格式
+        /// （`.rgba16Float`即EDR）逐draw填，不是一个常驻设置——像素格式才是唯一事实来源，
+        /// 这个标记只是把它从「纹理格式」转译成着色器能读的一个数。
         var patternC: SIMD4<Float>
         /// 图案叠加（需求1下半，决策178）：x层数（0到4）、y墨的遮盖力、z参考包围盒宽高比W/H、w随拉伸淡出系数。
         var overlayInfo: SIMD4<Float>
@@ -98,7 +102,12 @@ final class BalloonRenderer {
     /// 建`CAMetalLayer`的表面要用同一个设备（不设`device`时`nextDrawable()`直接返回nil，一帧都画不出来）。
     let device: MTLDevice
     private let queue: MTLCommandQueue
-    private let pipeline: MTLRenderPipelineState
+    /// 两条管线只有颜色附件的像素格式不同（其余描述符逐字段相同）。
+    /// **像素格式的唯一事实来源是渲染目标本身**：`draw(texture:...)`按`texture.pixelFormat`
+    /// 二选一，不读任何独立存的「EDR开关」——`LayerManager`的`CAMetalLayer.pixelFormat`
+    /// 与这里的选择永远不可能对不上，因为两边看的是同一份`MTLTexture`（决策184EDR渲染侧待办）。
+    private let pipelineSDR: MTLRenderPipelineState
+    private let pipelineEDR: MTLRenderPipelineState
     /// 每形状的索引缓冲与细分网格（资产注册时建一次）。
     private var shapes: [String: ShapeResources] = [:]
     /// 每形状的资产（供`BalloonMeshBuffers.build`用）。
@@ -185,7 +194,7 @@ final class BalloonRenderer {
         float4 surfaceB;       // x轮廓光指数 y轮廓光增益 z掺白量 w色偏增益
         float4 patternA;       // xy条带频率 z噪声频率 w域扭曲强度
         float4 patternB;       // xy种子 z条带锐度 w花纹类型（0无 1玛瑙 2彩云）
-        float4 patternC;       // xy花纹的uv中心 z弧面映射强度
+        float4 patternC;       // xy花纹的uv中心 z弧面映射强度 w=EDR免钳位标记（非0时最后跳过min(rgb,1.0)）
         float4 overlayInfo;        // x层数 y遮盖力 z包围盒宽高比 w随拉伸淡出
         float4 overlayPlacement[4];// xy锚点 z半宽 w旋转
         float4 overlayShape[4];    // x半高 y片索引 z不透明度 w着色模式
@@ -496,7 +505,15 @@ final class BalloonRenderer {
         // 高光是加在已经预乘过的颜色上的加性光：它让球皮更亮，但不改变遮挡关系
         float a = in.color.a;
         float3 rgb = base * a + gainRGB * (0.35 + 0.65 * a);
-        return float4(min(rgb, float3(1.0)), min(a + gain * 0.35, 1.0));
+        // alpha永远不能超过1（无论SDR还是EDR，预乘alpha的source-over合成都要求这一条）；
+        // rgb在EDR渲染目标（rgba16Float，u.patternC.w非0）上不钳到1.0，
+        // 让决策124的镜面高光能亮过白色上限（EDR渲染侧待办）——
+        // 关掉开关时u.patternC.w恒为0，这一分支不会被走到，输出与改前逐位相同。
+        float alphaOut = min(a + gain * 0.35, 1.0);
+        if (u.patternC.w > 0.5) {
+            return float4(rgb, alphaOut);
+        }
+        return float4(min(rgb, float3(1.0)), alphaOut);
     }
     """
 
@@ -506,20 +523,25 @@ final class BalloonRenderer {
         self.queue = queue
         do {
             let library = try device.makeLibrary(source: BalloonRenderer.shaderSource, options: nil)
-            let descriptor = MTLRenderPipelineDescriptor()
-            descriptor.vertexFunction = library.makeFunction(name: "balloonVertex")
-            descriptor.fragmentFunction = library.makeFunction(name: "balloonFragment")
-            let attachment = descriptor.colorAttachments[0]!
-            attachment.pixelFormat = .bgra8Unorm
-            // 预乘alpha的source-over：片元已经乘好alpha
-            attachment.isBlendingEnabled = true
-            attachment.rgbBlendOperation = .add
-            attachment.alphaBlendOperation = .add
-            attachment.sourceRGBBlendFactor = .one
-            attachment.sourceAlphaBlendFactor = .one
-            attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
-            attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-            self.pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+            // 两条管线共用同一份描述符，只在建管线状态前把颜色附件的像素格式换一下（决策184EDR渲染侧待办）。
+            func makePipeline(pixelFormat: MTLPixelFormat) throws -> MTLRenderPipelineState {
+                let descriptor = MTLRenderPipelineDescriptor()
+                descriptor.vertexFunction = library.makeFunction(name: "balloonVertex")
+                descriptor.fragmentFunction = library.makeFunction(name: "balloonFragment")
+                let attachment = descriptor.colorAttachments[0]!
+                attachment.pixelFormat = pixelFormat
+                // 预乘alpha的source-over：片元已经乘好alpha
+                attachment.isBlendingEnabled = true
+                attachment.rgbBlendOperation = .add
+                attachment.alphaBlendOperation = .add
+                attachment.sourceRGBBlendFactor = .one
+                attachment.sourceAlphaBlendFactor = .one
+                attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+                return try device.makeRenderPipelineState(descriptor: descriptor)
+            }
+            self.pipelineSDR = try makePipeline(pixelFormat: .bgra8Unorm)
+            self.pipelineEDR = try makePipeline(pixelFormat: .rgba16Float)
         } catch {
             NSLog("BalloonRenderer: 管线创建失败 \\(error)")
             return nil
@@ -944,7 +966,11 @@ final class BalloonRenderer {
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         pass.colorAttachments[0].storeAction = .store
         guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
-        encoder.setRenderPipelineState(pipeline)
+        // 像素格式唯一事实来源就是这张`texture`本身：CAMetalLayer的drawable纹理格式由
+        // `LayerManager.makeMetalLayer`按EDR开关定，离屏预览/测试的纹理格式由调用方的
+        // `MTLTextureDescriptor`定，这里只是照实读，不会有第二份「EDR开没开」的独立状态。
+        let edrTarget = texture.pixelFormat == .rgba16Float
+        encoder.setRenderPipelineState(edrTarget ? pipelineEDR : pipelineSDR)
 
         var uniforms = Uniforms(originAndScale: SIMD4(Float(origin.x), Float(origin.y),
                                                       Float(1.0 / sizeMeters.x), Float(1.0 / sizeMeters.y)),
@@ -1017,6 +1043,9 @@ final class BalloonRenderer {
                     uniforms.patternA = d.pattern.patternA
                     uniforms.patternB = d.pattern.patternB
                     uniforms.patternC = d.pattern.patternC
+                    // 只有气球本身允许高光免钳位（决策184EDR渲染侧待办）：`makeNeutral()`会把
+                    // 连接线／辉光／描边的`patternC`整个清零，这个标记不会漏到那些路径上。
+                    if edrTarget { uniforms.patternC.w = 1 }
                     uniforms.tint0 = d.pattern.tints.0
                     uniforms.tint1 = d.pattern.tints.1
                     uniforms.tint2 = d.pattern.tints.2

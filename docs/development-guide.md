@@ -728,7 +728,13 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 **顺带完成图案批次3 的收尾**：`--overlay-stability` 接进 `AppDelegate.diagnosticArguments` 与分派（形状取下一个参数，默认 round），离屏跑 round 一次（128 秒），数据落 `data/tests/overlay-stability-2026-09-17.md`。结论：充气、重充、按压、拉扯、甩动五段「图案相对网格多出的跳变」均为 +0.0000，在方案 §8 口径内；**放空段例外**，多出跳变 +0.1719、最差 Jaccard 0.000，即放空到极小时图案贴片与其前一帧几乎不重叠。这一条**未裁定**：放空态本来就把气球缩到几十像素、贴片在材料坐标里不动而屏幕上被压成一条，Jaccard 归零可能是度量本身在极小面积下失效，也可能是真实的位置漂移。留给图案批次4 到 5 的实施者在 `RenderPreview.overlayStability` 里补一条「按面积归一化」的对照后再定，不阻塞批次4。`OverlayPlacementTests` 10 项全绿。
 
-185. **（占位，见 EDR 渲染侧那一条落地后补全：像素格式单一来源、`edrHighlightsEnabled` 默认关、`LayerManager.globalLight` 点当米修正。）**
+185. **EDR 高光的渲染侧已落地、显示侧待需求方复测；`globalLight` 单位错误查明但故意保留（2026-09-17 夜间，决策185）。** 需求方要求今晚只做渲染侧。**做法**：`BalloonRenderer` 拆成 `pipelineSDR`（`bgra8Unorm`）与 `pipelineEDR`（`rgba16Float`）两条管线，`draw()` 按渲染目标纹理的 `pixelFormat` 二选一，不另存开关；`LayerManager.makeMetalLayer` 加 `pixelFormat` 参数（默认 `bgra8Unorm` 不变），`rgba16Float` 时设 `wantsExtendedDynamicRangeContent`、`extendedLinearSRGB` 色彩空间与 `CAEDRMetadata.hdr10(maxLuminance: 400)`（400 nits 是保守猜测，不是实测）。**像素格式的唯一事实来源是 CAMetalLayer**，管线照读 drawable 的格式，两边不可能对不上。片元着色器在 EDR 标记（复用 `Uniforms.patternC.w` 那个原本未用的分量）非零时跳过 `min(rgb, 1.0)`，alpha 仍钳 1。**编排者的决定（需求方不在场）**：加设置项 `edrHighlightsEnabled`，**默认关**，放「光照」页签，文案写明「需要 HDR 显示器；显示侧尚未实机验证」；理由是显示侧今晚无法验证、1.0.0 要交给需求方实测，不能冒覆盖窗口变黑的险。切换开关走 `settingsChanged` 显示分支重建表面（`AppDelegate` 两处接线随节能第一批那条轨一起落地）。
+
+**渲染侧实测（离屏，round 标准态，出厂 `specularGain = 0.45`，未调增益）**：高光峰值通道 rgba16Float 对 bgra8Unorm：crystal 0.9326 对 0.9333、**pearl 1.2148 对 1.0000**、**metal 1.9482 对 1.0000**、matte 0.9619 对 0.9608。pearl 与 metal 在默认增益下已越过 1.0，渲染侧成立；crystal 与 matte 在这个场景本就不到 1.0，如实记录。机制验证（增益故意调到 5.0）：metal 12.2891 对 1.0000，证明管线在任意亮度下都是「EDR 不钳、SDR 钳」。**回归**：开关关时 `--render-preview` 28 张与 `--material-preview round` 16 张 PNG 与改前 md5 **逐字节相同**。应用层 149 项 0 失败（MaterialTests 19、RenderSurfaceTests 5、SettingsTests 29、新增 EDRHighlightTests 3）。
+
+**待需求方解锁后复测（显示侧，今晚未做也不该做）**：透明覆盖窗口合成到桌面时头空间是否保留；非 HDR 屏上是钳回 1.0 还是整体变暗；`NSScreen.maximumExtendedDynamicRangeColorComponentValue` 真实读数；400 nits 元数据是否要按真机重标；开关切换后的真实观感。都过了再考虑把默认改成开。
+
+**`globalLight` 把点当米（决策184 归3）：查明，故意不改。** `LayerManager.globalLight` 拿 `first.frame`（点）当米用，而着色器 `falloff = 1/(1+(distance/radius)^2)` 要米：本机 1710×1112 点、735.7 pt/m 下光源位置 (0, 1112)「米」、半径 2039.8「米」，正确值是 (0, 1.51) 米、半径 2.77 米，夸大约 736 倍，衰减实质失效、等于均匀光。**修正会让屏幕远角落的全局光降到一半**（距离等于半径时 falloff = 0.5），改变需求方已验收的光照观感，编排者不替他改。**两条路等他定**：(甲) 接受修正后「左上角光源、远角落减半」的观感（修正代码已写出并验过，改一行 `first.frame` 为 `first.region.frame`）；(乙) 承认现在的观感就是想要的，把 `globalLight` 明确改成无衰减的均匀光、删掉半径口径。`--render-preview`／`--material-preview` 不经过 `globalLight`，两条路都不影响它们的 md5。原始数据 `data/investigations/edr-render-side/README.md`。
 
 186. **`ContactSolver` 路径的颈根测量：颈是伸了，但伸成喇叭口；颈根 λ 几乎一接触就越过 λ_max（2026-09-17 夜间实测，决策186，测量结论，未改代码）。** 交接段第零节第2条要求的那次测量已做，工具 `scripts/dev/neck_contact_main.swift`（754 行，在 `efc1216` 干净快照上 amalgamate 加 `swiftc -O` 编），7 形状 × 3 场景（窗口从上压、从侧压、两球被夹）× 7 档，退避关、窗口 200 点/秒，另有 600 点/秒、退避开、漏气开关、4 mm/s 准静态门限扫描、15 秒长观察各一组。全量数据 `data/investigations/neck-contact-path/README.md`。
 
@@ -750,7 +756,7 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 **接下来要做的是修颈根本身（新立项，编排者决定今晚就派）**：颈根边在窗口接触下被逐顶点推开、直接顶到 `maxEdgeStretch` 兜底，说明接触修正没有把气嘴区当成一段有刚度的材料。方向：在 `ContactSolver` 或 `SoftBalloon` 的约束顺序里让颈根／气嘴区的边约束在接触修正之后再投影一次（或给这几条边更硬的拉伸约束、更多迭代），验收就用 `neck_contact_main` 同一组场景：λ 颈根峰回到 λ_max 以内、notes 撤走后回落、A 到 E 逐位不变、`AssetRuntimeTests`／`CollapseResistanceTests`／`SurfaceForceTests` 全过。**未做**：产品速度下的越界门限扫描（只扫了 4 mm/s）、被窗口直推那一只的逐档记录、喇叭口在屏幕上的渲染确认。接触力是由驻留穿透反推的（位置法无显式力），已标注口径。
 
-**待办（需求方2026-09-16排队）：EDR高光，Liquid Glass最后。** 镜面高光已实施（决策124）。下一步是EDR：`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让决策124的高光亮过1.0。必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。
+**~~待办（需求方2026-09-16排队）：EDR高光，Liquid Glass最后。~~ EDR 渲染侧已做（决策185），显示侧待复测。** 镜面高光已实施（决策124）。下一步是EDR：`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让决策124的高光亮过1.0。必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。
 
 **（原文留档）待办：气球的亮面感 —— 先做镜面高光，再做EDR，Liquid Glass最后。** 需求方指出气球「整体比较平，没有真实气球的光滑的亮面感」。根因是着色器**根本没有镜面项**，只有邻球面光源的漫射贡献。第一步不需要任何系统组件：从`boundaryDistance`合成伪法线（把气球当鼓起的曲面，法线z分量取√boundaryDistance、xy取指向轮廓的梯度），对全局光源算Blinn-Phong高光，得到一个小而锐的高光斑加一圈宽边缘光。纯着色器改动、无额外依赖、Windows可移植。之后再接EDR让高光亮过1.0。
 

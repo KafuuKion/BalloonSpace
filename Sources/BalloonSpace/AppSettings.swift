@@ -394,6 +394,11 @@ struct AppSettings: Codable, Equatable {
     var windowsAsLightSources = false
     /// 高级：窗口光照（气球颜色透射到窗口边缘）。默认关。
     var windowLighting = false
+    /// EDR高光（需求方2026-09-16排队，决策184渲染侧待办）：开启后镜面高光可以亮过白色上限，
+    /// 像素格式改用`.rgba16Float`并让`CAMetalLayer`打开`wantsExtendedDynamicRangeContent`。
+    /// **默认关**：显示侧（透明覆盖窗口合成到桌面时头空间是否保留、非HDR屏上的实际表现）
+    /// 今晚没有屏幕可看、无法实机验证，1.0.0前要交给需求方在真机上确认，不能冒「覆盖窗口变黑」的险。
+    var edrHighlightsEnabled = false
 
     // MARK: 快捷键
     var globalHotkeys = false
@@ -475,6 +480,7 @@ struct AppSettings: Codable, Equatable {
         d.maxLightsPerBalloon = get(.maxLightsPerBalloon, d.maxLightsPerBalloon)
         d.windowsAsLightSources = get(.windowsAsLightSources, d.windowsAsLightSources)
         d.windowLighting = get(.windowLighting, d.windowLighting)
+        d.edrHighlightsEnabled = get(.edrHighlightsEnabled, d.edrHighlightsEnabled)
         d.surfaceForceNewtons = get(.surfaceForceNewtons, d.surfaceForceNewtons)
         d.surfaceForceBoostMultiplier = get(.surfaceForceBoostMultiplier, d.surfaceForceBoostMultiplier)
         d.surfaceForcePatchWidthMM = get(.surfaceForcePatchWidthMM, d.surfaceForcePatchWidthMM)

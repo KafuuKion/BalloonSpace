@@ -458,6 +458,10 @@ struct PhysicsSettingsTab: View {
                     .disabled(!model.settings.lightingEnabled)
                 Text(L("把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。"))
                     .font(.callout).foregroundStyle(.secondary)
+                Toggle(L("EDR高光"), isOn: $model.settings.edrHighlightsEnabled)
+                    .disabled(!model.settings.lightingEnabled)
+                Text(L("需要HDR显示器；显示侧尚未实机验证，非HDR屏幕或显示器不支持时可能没有可见效果。"))
+                    .font(.callout).foregroundStyle(.secondary)
                 SectionResetButton(model: model) { d, s in
                     s.lightingEnabled = d.lightingEnabled
                     s.lightingGain = d.lightingGain
@@ -465,6 +469,7 @@ struct PhysicsSettingsTab: View {
                     s.maxLightsPerBalloon = d.maxLightsPerBalloon
                     s.windowsAsLightSources = d.windowsAsLightSources
                     s.windowLighting = d.windowLighting
+                    s.edrHighlightsEnabled = d.edrHighlightsEnabled
                 }
             }
             Section(L("球皮拉伸性质")) {
