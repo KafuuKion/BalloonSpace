@@ -293,6 +293,54 @@ func ncDump(_ world: PhysicsWorld, id: BalloonID, asset: BalloonMeshAsset, label
 }
 
 /// 一次「压到某一档再撤走窗口」的结果。
+// MARK: - 逐阶段读数（--stage）
+
+/// 一个子步内部各阶段的边λ读数。用来回答「哪一阶段把颈根边拉过去、哪一阶段又没拉回来」。
+/// `PhysicsWorld`把子步的各阶段拆开逐球调用，从外面只能看到帧末，中间态要靠`SoftBalloon.diagnosticStageHook`。
+final class NCStageRec {
+    var body: SoftBalloon?
+    var neckEdges: [Int] = []
+    var lambdaMax = 5.81
+    var fallback = 8.715
+    var active = false
+    var substep = 0
+    var rows: [(substep: Int, stage: String, root: Double, whole: Double, overMax: Int, overFallback: Int, track: Double, argmax: Int, top: String)] = []
+    /// 跟踪的那一条边（取上一帧颈根λ最大的那条）。
+    var track = -1
+    var lastArgmax = -1
+}
+let ncStageRec = NCStageRec()
+
+func ncInstallStageHook() {
+    SoftBalloon.diagnosticStageHook = { stage, b in
+        guard ncStageRec.active, b === ncStageRec.body else { return }
+        if stage.hasPrefix("1") { ncStageRec.substep += 1 }
+        let lam = b.edgeLambdas()
+        var root = 0.0
+        for e in ncStageRec.neckEdges where e < lam.count { root = max(root, lam[e]) }
+        var whole = 0.0, overMax = 0, overFallback = 0, argmax = -1
+        for (i, l) in lam.enumerated() {
+            if l > whole { whole = l; argmax = i }
+            if l > ncStageRec.lambdaMax { overMax += 1 }
+            if l > ncStageRec.fallback { overFallback += 1 }
+        }
+        ncStageRec.lastArgmax = argmax
+        let track = (ncStageRec.track >= 0 && ncStageRec.track < lam.count) ? lam[ncStageRec.track] : 0
+        var top = lam.enumerated().map { ($0.offset, $0.element) }
+        top.sort { $0.1 > $1.1 }
+        let topStr = top.prefix(5).map { String(format: "%d:%.3f", $0.0, $0.1) }.joined(separator: " ")
+        ncStageRec.rows.append((ncStageRec.substep, stage, root, whole, overMax, overFallback, track, argmax, topStr))
+    }
+}
+
+func ncPrintStage() {
+    print("子步\t阶段\t\tλ颈根峰\tλ全球峰\t最大边\t越λ_max边数\t越兜底边数\t跟踪边λ\t前5大边λ")
+    for r in ncStageRec.rows {
+        print(String(format: "%d\t%@\t%.3f\t%.3f\t%d\t%d\t%d\t%.3f\t%@",
+                     r.substep, r.stage, r.root, r.whole, r.argmax, r.overMax, r.overFallback, r.track, r.top))
+    }
+}
+
 struct NCRun {
     var shape = ""
     var scenario = ""
@@ -340,7 +388,7 @@ func ncSettings(retreat: Bool) -> PhysicsSettings {
 /// 主试验。`scenario`取"top"/"side"/"pair"。
 func ncRun(asset: BalloonMeshAsset, scenario: String, target: Double, speed: Double,
            retreat: Bool, leak: Bool, trace: Bool, dump: Bool = false,
-           releaseFrames: Int = 120) -> NCRun? {
+           releaseFrames: Int = 120, stage: Bool = false) -> NCRun? {
     guard let shapeID = BalloonShape(rawValue: asset.shape) else { return nil }
     var out = NCRun()
     out.shape = asset.shape
@@ -449,9 +497,30 @@ func ncRun(asset: BalloonMeshAsset, scenario: String, target: Double, speed: Dou
     var hold: [NCSample] = []
     var lastRatio = 1.0
     for k in 0..<(controlFrames + freezeFrames) {
+        // `--stage`：冻结段（准静态平衡）里挑一帧，把子步内部各阶段的λ读出来
+        if stage && k == controlFrames + 100 {
+            ncStageRec.body = world.body(of: id)
+            ncStageRec.neckEdges = neckEdges
+            ncStageRec.lambdaMax = law.lambdaMax
+            ncStageRec.fallback = law.lambdaMax * 1.5
+            let lam = world.body(of: id)!.edgeLambdas()
+            var best = -1, bestL = -1.0
+            for e in neckEdges where lam[e] > bestL { bestL = lam[e]; best = e }
+            ncStageRec.track = best
+            ncStageRec.substep = 0
+            ncStageRec.rows.removeAll()
+            ncStageRec.active = true
+        }
         let win = makeWindow(edge)
         let obs = ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [ncDisplay], windows: [win])
         _ = world.step(realElapsed: dt, obstacles: obs, commands: [])
+        if stage && ncStageRec.active {
+            ncStageRec.active = false
+            print(String(format: "—— %@/%@ 冻结段第%d帧，跟踪边%d，面积比%.4f",
+                         asset.shape, scenario, k, ncStageRec.track,
+                         (world.body(of: id).map { b in b.regions.filter { !$0.isThroat }.map { $0.area }.max() ?? 0 } ?? 0) / baseArea))
+            ncPrintStage()
+        }
         let m = sample()
         recordPeaks(m)
         let ratio = m.chamberArea / baseArea
@@ -717,6 +786,37 @@ func ncMain() {
     let leak = argv.contains("--leak")
     let trace = argv.contains("--trace")
     let dump = argv.contains("--dump")
+    let stage = argv.contains("--stage")
+    if stage { ncInstallStageHook() }
+
+    // 颈根修法的候选开关（2026-09-17）。`off`＝改前行为，用来出同一张表的对照列。
+    let fix = value("--fix") ?? "neck"
+    SoftBalloon.neckStretchRing = Int(value("--ring") ?? "") ?? 2
+    let sweeps = Int(value("--sweeps") ?? "") ?? 8
+    SoftBalloon.clampSweeps = Int(value("--clamp-sweeps") ?? "") ?? 8
+    // 只做诊断：把决策123 的翻转区兜底关掉，验证「兜底之后还有谁在拉长颈根边」
+    if let u = Double(value("--unfold") ?? "") { PhysicsWorld.unfoldRate = u }
+    switch fix {
+    case "off":
+        SoftBalloon.neckStretchClamp = .off
+    case "neck":
+        SoftBalloon.neckStretchClamp = .neck
+    case "global":
+        SoftBalloon.neckStretchClamp = .global
+    case "iter":
+        SoftBalloon.neckStretchClamp = .off
+        SoftBalloon.neckEdgeExtraSweeps = sweeps
+    case "damp":
+        SoftBalloon.neckStretchClamp = .off
+        SoftBalloon.contactLambdaFalloff = true
+        SoftBalloon.contactFalloffOnset = Double(value("--onset") ?? "") ?? 0.8
+    case "neck+damp":
+        SoftBalloon.neckStretchClamp = .neck
+        SoftBalloon.contactLambdaFalloff = true
+    default:
+        print("未知 --fix \(fix)；可用 off / neck / global / iter / damp / neck+damp"); return
+    }
+    print("修法：--fix \(fix)（颈根窗口 ring=\(SoftBalloon.neckStretchRing)，额外扫掠 \(SoftBalloon.neckEdgeExtraSweeps)，接触衰减 \(SoftBalloon.contactLambdaFalloff)）")
     let releaseFrames = Int(value("--release") ?? "") ?? 120
 
     print(String(format: "窗口速度%.3f m/s（%.0f 点/秒，pointsPerMeter=%.2f）；退避%@；漏气%@；屏幕%.3f×%.3f m",
@@ -733,17 +833,17 @@ func ncMain() {
         ncThreshold(shapes: shapes, scenarios: scenarios, creep: creep, retreat: retreat)
         return
     }
-    if !trace && !dump { ncPrintHeader() }
+    if !trace && !dump && !stage { ncPrintHeader() }
     for name in shapes {
         guard let asset = ncLoadAsset(name) else { print("缺少资产\(name)"); continue }
         for sc in scenarios {
             for t in targets {
                 guard let r = ncRun(asset: asset, scenario: sc, target: t, speed: speed,
                                     retreat: retreat, leak: leak, trace: trace, dump: dump,
-                                    releaseFrames: releaseFrames) else {
+                                    releaseFrames: releaseFrames, stage: stage) else {
                     print("\(name)/\(sc)/\(t)：试验没建起来"); continue
                 }
-                if trace || dump {
+                if trace || dump || stage {
                     print("—— \(name)/\(sc)/目标\(t)：\(r.stopReason)，保持面积比\(String(format: "%.4f", r.heldRatio))，峰值λ颈根\(String(format: "%.2f", r.peakLambdaRoot))")
                 } else { ncPrintRun(r) }
             }

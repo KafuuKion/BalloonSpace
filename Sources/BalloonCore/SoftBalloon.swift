@@ -191,6 +191,11 @@ public final class SoftBalloon {
     /// 膜约束按充气程度淡出的阈值：目标面积低于标准面积的这个比例时线性淡出到0（决策79）。
     static let slackAreaFraction = 0.6
     static var debugImplicit = false
+    /// 逐阶段诊断钩子（默认nil，产品路径每子步只多几次nil判断）。
+    /// 为什么要它：颈根边在接触下顶到兜底线`maxEdgeStretch`，而`projectEdges`里明明已经有一条
+    /// λ_max 的硬帽（`len > cap`那一支、柔度为0）。要分清「哪一阶段把边拉过去、哪一阶段又没拉回来」，
+    /// 只能在子步内部逐阶段读数——`PhysicsWorld`把各阶段拆开逐球调用，从外面看不到中间态。
+    public static var diagnosticStageHook: ((String, SoftBalloon) -> Void)?
     var debugMaxEdge = 0.0
     var debugMaxBend = 0.0
     var debugEdgeAt = -1
@@ -559,21 +564,155 @@ public final class SoftBalloon {
         return hi - lo
     }
 
+    /// 颈根／气嘴区在接触下被撑成喇叭口的修法（2026-09-17）。
+    ///
+    /// **根因（`--stage` 逐阶段实测，round/top 压到面积比 0.95 的准静态平衡）**：
+    /// 接触本身**没有**把颈根边拉长（接触前后 λ颈根 10.596 → 10.596，个别边还被压短了 8.14 → 6.72）。
+    /// 真正拉开它的是紧随其后的腔面积零柔度硬约束：窗口把主腔压扁，`projectGasArea` 必须把面积还回来，
+    /// 而整只球唯一还能外扩的地方就是颈——一个阶段就把 λ颈根 从 10.6 推到 **33.7**（notes 49.9、treble 18.9）。
+    /// `projectEdges` 里本来就有一条 λ_max 的硬帽（`len > cap` 那一支柔度为 0），可它**只扫一遍高斯-赛德尔**：
+    /// 在一整串都超限的轮廓上，夹住一条边就把相邻那条拉得更长，实测只从 33.7 收到 **16.3**，
+    /// 而且峰值**换了一条边**（边 91 在面积阶段还进不了前五，边阶段之后成了最大的 16.272）。
+    /// 于是全流程里唯一收敛的限幅器只剩 `clampEdgeStretch`（8 轮扫掠、带链式传播），
+    /// 它的上限却是 1.5×λ_max 的兜底线 8.71——**颈根就停在兜底线上，而不是材料上限上**。
+    ///
+    /// 修法就是「让 λ ≤ λ_max 这条约束也收敛一次」：复用这里已经写好的链式 8 轮扫掠，
+    /// 在兜底那一轮之后，对颈根／气嘴区的边再按 λ_max 硬投影一遍，超出部分按质量分回两端、当作搬运。
+    /// `.neck` 只作用于气嘴区顶点沿环外扩 `neckStretchRing` 步围出的那些边，因此
+    /// **参考试验 A 到 E（`nozzle` 为 nil）逐位不进这条路**；`.global` 是对全部边做同样的事，留作 A/B。
+    public enum NeckStretchClamp: Sendable {
+        /// 2026-09-17 之前的行为：只有 1.5×λ_max 的兜底。
+        case off
+        /// 只夹颈根／气嘴区（默认）。
+        case neck
+        /// 全部边都夹到 λ_max（A/B 用；会改变 notes 的自由态，它的全球最大边本来就是 6.03 > λ_max）。
+        case global
+    }
+    public static var neckStretchClamp: NeckStretchClamp = .neck
+    /// 颈根窗口：从气嘴区顶点沿环再往主体走几步。2 对应探针「站 0 到 4」的口径。
+    public static var neckStretchRing = 2
+    /// 硬投影的扫掠轮数（决策113 定的 8 轮；标定时可改）。
+    public static var clampSweeps = 8
+    /// 候选乙：颈根／气嘴区的边约束额外扫几遍（0 为关）。与 `.neck` 独立，可单独 A/B。
+    public static var neckEdgeExtraSweeps = 0
+    /// 候选丙：接触修正在颈根附近按「该顶点所在边的当前 λ」衰减（false 为关）。
+    /// λ 到达 `contactFalloffOnset`×λ_max 开始衰减，到 λ_max 时衰减到 0。
+    public static var contactLambdaFalloff = false
+    public static var contactFalloffOnset = 0.8
+
+    /// 候选丙的衰减系数：取该顶点两条相邻边里更大的那个 λ，越接近 λ_max 推得越少，
+    /// 到 λ_max 完全不推（位移就留给别的顶点，相当于把它转给邻居）。1 表示不衰减。
+    @inline(__always)
+    static func contactFalloff(_ b: SoftBalloon, vertex i: Int) -> Double {
+        let lamMax = b.law.lambdaMax
+        guard lamMax > 1 else { return 1 }
+        let onset = lamMax * SoftBalloon.contactFalloffOnset
+        guard lamMax > onset else { return 1 }
+        let a = b.restEdgeLengths[i] > 1e-12 ? b.edgeLength(i) / b.restEdgeLengths[i] : 0
+        let pi = b.prevVertex[i]
+        let c = b.restEdgeLengths[pi] > 1e-12 ? b.edgeLength(pi) / b.restEdgeLengths[pi] : 0
+        let lam = Swift.max(a, c)
+        if lam <= onset { return 1 }
+        if lam >= lamMax { return 0 }
+        return 1 - (lam - onset) / (lamMax - onset)
+    }
+
+    /// 颈根／气嘴区的边掩码（拓扑量，只随 `nozzle` 与 `neckStretchRing` 变，缓存到本体上）。
+    private var neckMaskCache: [Bool] = []
+    private var neckMaskRing = -1
+    private var neckMaskNozzle: NozzleDescriptor?
+    /// 本子步最近一次 `clampEdgeStretch` 用的兜底线（`SolverOptions.maxEdgeStretch`）。
+    /// 翻转区兜底之后补夹时要用它当松的那一档，见 `clampNeckStretch`。
+    private var lastEdgeStretchLimit = Double.infinity
+    func neckClampMask() -> [Bool] {
+        if neckMaskRing == SoftBalloon.neckStretchRing, neckMaskNozzle == nozzle,
+           neckMaskCache.count == vertexCount { return neckMaskCache }
+        var inNeck = [Bool](repeating: false, count: vertexCount)
+        if let nz = nozzle {
+            if nz.regionIndex >= 0, nz.regionIndex < regions.count {
+                for v in regions[nz.regionIndex].vertexIDs where v >= 0 && v < vertexCount { inNeck[v] = true }
+            }
+            for v in [nz.lipA, nz.lipB, nz.knotA, nz.knotB, nz.rootA, nz.rootB]
+            where v >= 0 && v < vertexCount { inNeck[v] = true }
+            for _ in 0..<Swift.max(SoftBalloon.neckStretchRing, 0) {
+                var next = inNeck
+                for v in 0..<vertexCount where inNeck[v] {
+                    next[nextVertex[v]] = true
+                    next[prevVertex[v]] = true
+                }
+                inNeck = next
+            }
+        }
+        var mask = [Bool](repeating: false, count: vertexCount)
+        for e in 0..<vertexCount where inNeck[e] && inNeck[nextVertex[e]] { mask[e] = true }
+        neckMaskCache = mask
+        neckMaskRing = SoftBalloon.neckStretchRing
+        neckMaskNozzle = nozzle
+        return mask
+    }
+
     /// 逐边长度的兜底上限（需求方2026-09-16）：任何一段球皮都不该被拉到不真实的长度。
     /// 在全部约束之后再走两轮硬性回拉，按质量分摊、当作搬运（同步移动子步起点），因此不注入速度。
     func clampEdgeStretch(_ limit: Double) {
+        lastEdgeStretchLimit = limit
+        switch SoftBalloon.neckStretchClamp {
+        case .off:
+            clampEdgeStretchPass(limit, tightLimit: 0, tightMask: nil)
+        case .neck:
+            // A 到 E 没有气嘴，掩码全假，这一路等于不存在
+            clampEdgeStretchPass(limit, tightLimit: law.lambdaMax,
+                                 tightMask: nozzle != nil ? neckClampMask() : nil)
+        case .global:
+            clampEdgeStretchPass(Swift.min(limit, law.lambdaMax), tightLimit: 0, tightMask: nil)
+        }
+    }
+
+    /// 颈根／气嘴区那一档单独再夹一次。
+    ///
+    /// `PhysicsWorld`在 6.5 的逐边兜底**之后**还有一步翻转区兜底（决策123，`unfoldInvertedRegions`），
+    /// 它按刚体拟合把翻转的区域拉回参考形状，会重新拉长颈根边——实测 round/top 0.95 档
+    /// 「兜底后 5.806 → 翻转兜底之后 6.370」，把 `PhysicsWorld.unfoldRate` 设成 0 时全档回到 5.81，
+    /// 是逐位可分离的一项。那一步的调用顺序在 `PhysicsWorld` 里，不归这条轨改，所以在它自己末尾补一次。
+    func clampNeckStretch() {
+        switch SoftBalloon.neckStretchClamp {
+        case .off:
+            return
+        case .neck:
+            guard nozzle != nil else { return }
+            // 两档一起夹：只夹紧的那一档会把超出部分挤到窗口外的邻边上，实测 round/top 的
+            // 全球最大边会从 8.71 反而涨到 9.18。`lastEdgeStretchLimit` 是本子步刚用过的兜底线。
+            if lastEdgeStretchLimit.isFinite {
+                clampEdgeStretchPass(lastEdgeStretchLimit, tightLimit: law.lambdaMax, tightMask: neckClampMask())
+            } else {
+                clampEdgeStretchPass(law.lambdaMax, tightLimit: 0, tightMask: neckClampMask(), maskedOnly: true)
+            }
+        case .global:
+            clampEdgeStretchPass(law.lambdaMax, tightLimit: 0, tightMask: nil)
+        }
+    }
+
+    /// 两档上限在**同一组扫掠**里一起夹（而不是先夹松的再夹紧的）。
+    /// 分两轮跑过：紧的那一轮把超出部分挤给窗口外的邻边，而松的那一轮已经跑完了，没人再管它——
+    /// 实测 round/top 0.95 档颈根回到 5.806，紧挨着窗口外的边 90 却被顶到 **14.677**，
+    /// 只是把喇叭口往外挪了一格。合在一起扫，链式传播才会把两档上限同时满足。
+    private func clampEdgeStretchPass(_ limit: Double, tightLimit: Double, tightMask: [Bool]?,
+                                      maskedOnly: Bool = false) {
         guard limit.isFinite, limit > 1 else { return }
+        let tight = (tightMask != nil && tightLimit > 1) ? tightLimit : 0
         // 链式传播：夹住一条边会把邻边拉长，2轮扫掠在被强拉的轮廓上收敛不了
         // （实测5 N单点按压后notes仍有λ=8.85、treble 11.28，上限本该是6.75）。见决策113。
-        for _ in 0..<8 {
+        for _ in 0..<SoftBalloon.clampSweeps {
             var moved = false
             for i in 0..<vertexCount {
+                if maskedOnly, let m = tightMask, !m[i] { continue }
                 let j = nextVertex[i]
                 let l0 = restEdgeLengths[i]
                 guard l0 > 1e-12 else { continue }
                 let d = positions[j] - positions[i]
                 let len = d.length
-                let cap = l0 * limit
+                var lim = limit
+                if tight > 0, let m = tightMask, m[i] { lim = tight }
+                let cap = l0 * lim
                 guard len > cap, len > 1e-12 else { continue }
                 let wi = 1.0 / masses[i], wj = 1.0 / masses[j]
                 let w = wi + wj
@@ -789,6 +928,8 @@ public final class SoftBalloon {
     /// 修正当作搬运（同步移动子步起点），不注入速度。
     func unfoldInvertedRegions(rate: Double, floor: Double) {
         guard rate > 0 else { return }
+        var unfolded = false
+        defer { if unfolded { clampNeckStretch() } }
         for r in regions where r.deflatedArea > 1e-12 {
             let ids = r.vertexIDs
             if ids.count < 3 { continue }
@@ -816,6 +957,7 @@ public final class SoftBalloon {
                 positions[i] += d
                 previousPositions[i] += d
             }
+            unfolded = true
         }
     }
 
@@ -1038,16 +1180,22 @@ public final class SoftBalloon {
         case .iterative: projectMembraneBending(dt: dt, options: options)
         case .implicit, .implicitArea: projectMembraneImplicit(dt: dt, options: options)
         }
+        SoftBalloon.diagnosticStageHook?("1预测+膜", self)
     }
 
     /// 子步第二段（接触之后）：腔面积 → 逐边均匀化与上限 → 分簇形状匹配 → 逐边拉伸兜底。
     /// 膜跨度与弯曲（决策79）在`beginSubstep`末尾、接触之前投影，保持既有的优先级：面积 > 接触 > 膜。
     public func projectInternalConstraints(dt: Double, env: GasEnvironment, options: SolverOptions) {
+        SoftBalloon.diagnosticStageHook?("2接触后", self)
         projectGasArea(dt: dt, env: env, options: options)
+        SoftBalloon.diagnosticStageHook?("3面积后", self)
         projectEdges(dt: dt, options: options)
+        SoftBalloon.diagnosticStageHook?("4边后", self)
         if options.shapeMatchingBeta > 0 { projectShapeMatching(beta: options.shapeMatchingBeta, env: env, options: options) }
+        SoftBalloon.diagnosticStageHook?("5形状后", self)
         // 逐边拉伸兜底放在最后：约束系统在重载荷下解不完，个别边会被拉到不真实的长度（需求方2026-09-16）
         clampEdgeStretch(options.maxEdgeStretch)
+        SoftBalloon.diagnosticStageHook?("6兜底后", self)
     }
 
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
@@ -1058,6 +1206,7 @@ public final class SoftBalloon {
     var penetrationNow: [Double] = []
 
     public func endSubstep(dt: Double, options: SolverOptions) {
+        SoftBalloon.diagnosticStageHook?("7附着+再兜底后", self)
         // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
@@ -1292,6 +1441,9 @@ public final class SoftBalloon {
     public func resolveContact(vertex i: Int, penetration d: Double, normal n: Vector2, bodyVelocity: Vector2,
                                friction: Double, dt: Double) {
         if d >= 0 { return }
+        var d = d
+        if SoftBalloon.contactLambdaFalloff { d *= SoftBalloon.contactFalloff(self, vertex: i) }
+        if d >= 0 { return }
         positions[i] -= n * d
         let approach = max(0.0, -(velocities[i] - bodyVelocity).dot(n))
         let allowed = approach * dt
@@ -1459,12 +1611,26 @@ public final class SoftBalloon {
     /// 隐式膜解（决策80）接管边长之后，这里只保留λ_max硬上限：两者对同一条边给出不同目标（均匀化的目标跟着当前周长走，
     /// 隐式解的目标是目标形状按面积缩放后的长度），两个都是硬约束时会互相拉锯并逐子步放大（本机实测几子步内边λ到50）。
     func projectEdges(dt: Double, options: SolverOptions) {
+        projectEdgeSweep(dt: dt, options: options, mask: nil)
+        // 候选乙：颈根／气嘴区的边约束额外扫几遍（默认0，产品路径不变）。
+        // 单遍高斯-赛德尔在一整串超限的轮廓上只会把违约挪给邻边（见`NeckStretchClamp`的注释），
+        // 这里让同一条约束在颈根那一段多扫几遍，看它自己能不能收敛。
+        if SoftBalloon.neckEdgeExtraSweeps > 0, nozzle != nil {
+            let mask = neckClampMask()
+            for _ in 0..<SoftBalloon.neckEdgeExtraSweeps {
+                projectEdgeSweep(dt: dt, options: options, mask: mask)
+            }
+        }
+    }
+
+    private func projectEdgeSweep(dt: Double, options: SolverOptions, mask: [Bool]?) {
         // 隐式膜解只接管它真正约束的边（喉道区与气嘴不在其内）；其余边仍由均匀化负责，
         // 否则气嘴与颈根既没有均匀化也没有隐式解，成为整只气球唯一的自由处，形变全部跑过去（实测边残差26 mm）。
         let implicitOwnsEdges = options.membraneSolver == .implicit && options.membraneBendingScale > 0
             && bendingLineStretch.count == vertexCount
         let dt2 = dt * dt
         for i in 0..<vertexCount {
+            if let m = mask, !m[i] { continue }
             let j = nextVertex[i]
             let d = positions[j] - positions[i]
             let len = d.length

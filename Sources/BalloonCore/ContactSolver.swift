@@ -472,6 +472,15 @@ public struct ContactSolver {
             var pen = dist - r
             if pen >= 0 { continue }
             if -pen > maxCorrectionEffective { pen = -maxCorrectionEffective }
+            // 候选丙（2026-09-17，默认关）：球间接触也按「该顶点所在边的当前λ」衰减，
+            // 与`SoftBalloon.resolveContact`同一套系数，免得只有窗口那一路被衰减、`pair`场景对不上。
+            if SoftBalloon.contactLambdaFalloff {
+                let f = Swift.min(SoftBalloon.contactFalloff(a, vertex: c.vertex),
+                                  Swift.min(SoftBalloon.contactFalloff(b, vertex: e0),
+                                            SoftBalloon.contactFalloff(b, vertex: e1)))
+                pen *= f
+                if pen >= 0 { continue }
+            }
             let t = bestT
             let wP = 1.0 / a.masses[c.vertex]
             let wA = (1.0 - t) * (1.0 - t) / b.masses[e0]
