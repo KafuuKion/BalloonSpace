@@ -11,7 +11,7 @@ import BalloonCore
 /// - 左键按下：一律以光标位置为锚点抓住气球，按下即生效；拖动时锚点跟随光标（需求把「按住」与「拖动」都写成
 ///   「以光标位置为中心点」，因此是同一个抓取手势，不另外走整体平移；决策84）。
 /// - option + 左键：抓住的同时充气一次；shift + option + 左键：放气一次（决策86，避免与抓取冲突）。
-/// - 右键按下：抓住并打开右键菜单，菜单关闭后才放开（需求明确）。
+/// - 右键按下：不抓取（决策182），只记手势；松开且未怎么移动才打开右键菜单，菜单关闭后手势才结束。
 /// - 右键拖动：绘制矩形选框多选（框选只做UI，选中结果经`selectionChanged`告诉世界）。
 /// - 修饰键按`InteractionBindings`（决策76）：按command按压球皮，shift+command拉扯，再加option加力。
 final class InputRouter {
@@ -162,10 +162,17 @@ final class InputRouter {
             // 右键按在气球上：**先不弹菜单**（决策126）。按下即弹会把右键拖拽整个吞掉，
             // 用户没法框选多只气球、也就没法测连接与捆绑（需求方2026-09-16）。
             // 松开时若没怎么移动就弹菜单，移动超过阈值则转成框选。
+            //
+            // 决策182：这条分支**不发** `.grabBegin`，手势只在路由器这边记`balloonID`与`pendingMenu`。
+            // 为什么：`grabBegin`会把已退避的球提到`.front`（`PhysicsWorld.swift:303`），
+            // 于是菜单打开之前层级就已经变了——`ContextMenuController`读的是打开时的快照，
+            // 「移动到所有窗口前面」因此总是打勾，误导用户以为有机制强制前移。
+            // 需求方2026-09-17已定案接受代价「菜单打开期间球不再被握住」（不发grabBegin就没有可放的抓取）。
+            // 「右键拖拽转框选」（决策126的存在理由）不受影响：那一步在`mouseDragged`里只看
+            // 屏幕位移是否过阈值，不依赖世界侧有没有抓取。
             begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                           pendingMenu: true, startScreen: screenPoint))
-            send([.grabBegin(id: id, worldPoint: world)])
             return
         }
         // 左键：一律抓住，按下即生效；带修饰键时同时按住持续充放气（决策86，速率见需求方2026-09-16）
@@ -186,11 +193,11 @@ final class InputRouter {
         guard var g = gesture else { return }
         let world = toWorld(screenPoint)
         if world.distance(to: g.startWorld) > 0 { g.moved = true }
-        // 右键按在气球上、又拖开了：放掉抓取，转成框选（决策126）
+        // 右键按在气球上、又拖开了：转成框选（决策126）；决策182起这条路径本就没抓取可放
         if g.pendingMenu {
             let dx = screenPoint.x - g.startScreen.x, dy = screenPoint.y - g.startScreen.y
             if (dx * dx + dy * dy).squareRoot() > InputRouter.menuDragThresholdPoints {
-                send([.grabEnd])
+                // 转框选：不发`.grabEnd`（决策182起这条手势从没发过`.grabBegin`，发了反而是孤儿）。
                 g.pendingMenu = false
                 g.kind = .marquee
                 g.balloonID = nil
@@ -234,7 +241,7 @@ final class InputRouter {
         case .grab:
             if menuOpen { return }  // 右键：等菜单关闭
             if g.pendingMenu, let id = g.balloonID {
-                // 没怎么移动，按右键的本意弹菜单；抓取保持到菜单关闭（沿用既有行为）
+                // 没怎么移动，按右键的本意弹菜单；决策182起没有抓取要保持，球在菜单开着期间照常受物理影响
                 menuOpen = true
                 let generation = gestureGeneration
                 openContextMenu(id, screenPoint) { [weak self] in
@@ -243,7 +250,7 @@ final class InputRouter {
                     // 只清「开菜单时的那一个」手势：菜单还开着时又按下鼠标会开出新手势，
                     // 无条件清会把新手势连同它的框选矩形一起丢掉（决策161）
                     guard self.gestureGeneration == generation else { return }
-                    if self.gesture?.kind == .grab { self.send([.grabEnd]) }
+                    // 不发`.grabEnd`：这条手势（决策182起）从没发过`.grabBegin`，没有可放的抓取。
                     self.endGesture()
                 }
                 return

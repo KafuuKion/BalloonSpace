@@ -249,4 +249,17 @@ extension ContextMenuTests {
         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
         XCTAssertEqual(back, .normal, "再点一次已勾选的那项要回到普通层")
     }
+
+    /// 决策182：右键不再发`grabBegin`把已退避的球提到`.front`，所以菜单读到的快照层级
+    /// 就是真实层级——已退避（`.behind`）的球，菜单里「后面」勾上、「前面」不勾。
+    /// 在决策182之前，`InputRouter`的右键分支会先发`grabBegin`把它提到`.front`，
+    /// 于是这里会错误地看到「前面」勾上——这正是需求方被误导的那一条。
+    func testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182() {
+        let snap = snapshot(layer: .behind)
+        let c = controller(snap)
+        let menu = c.build(for: 1)
+        func item(_ title: String) -> NSMenuItem? { menu.items.first { $0.title == title } }
+        XCTAssertEqual(item("移动到所有窗口后面")?.state, .on, "真实层级是.behind，该项要勾上")
+        XCTAssertEqual(item("移动到所有窗口前面")?.state, .off, "不该被误显示为在前面")
+    }
 }

@@ -702,13 +702,15 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 **落地时必须同时补一条守门判据，否则改完是裸的。** 现有的 `testCrushedBalloonComesBackWithoutTeleporting` 有一道0.12 m 的单帧位移闸门，但它量的是**窗口撤走之后**的位移，而本次量到的96到123 mm 发生在**退避成立的那一帧**——所以这条缺陷**不被任何现有用例覆盖**，改完不会有任何测试替你守着。补的判据要明确量「退避成立那一帧的质心位移」，而不是「返回普通层之后的位移」。
 
-182. **右键不再发 `grabBegin`（需求方2026-09-17定案，决策182，**待实施**）。** 右键按在气球上会先发 `.grabBegin`（`InputRouter.swift:168`，决策126 故意如此：按下即弹菜单会吞掉右键拖拽，用户没法框选多只气球），而 `grabBegin` 会把已退避的球提到 `.front`，于是菜单打开前层级就已经变了——需求方看到「移动到所有窗口前面」总是打勾，正是被这个误导的。两条路线摆给需求方后，**他选了「右键那条路径不发 `grabBegin`」，并明确接受代价：「目前接受『菜单打开期间球不再被握住』」。**
+182. **右键不再发 `grabBegin`（需求方2026-09-17定案，决策182，**已实施**，见本条末段）。** 右键按在气球上会先发 `.grabBegin`（`InputRouter.swift:168`，决策126 故意如此：按下即弹菜单会吞掉右键拖拽，用户没法框选多只气球），而 `grabBegin` 会把已退避的球提到 `.front`，于是菜单打开前层级就已经变了——需求方看到「移动到所有窗口前面」总是打勾，正是被这个误导的。两条路线摆给需求方后，**他选了「右键那条路径不发 `grabBegin`」，并明确接受代价：「目前接受『菜单打开期间球不再被握住』」。**
 
 **改动**：`InputRouter.swift:168` 那条分支去掉 `send([.grabBegin(...)])`，手势本身仍然记 `balloonID` 与 `pendingMenu`，松开时照旧弹菜单、拖开超过阈值照旧转框选——**决策126 的目的不受影响**，因为「右键拖拽转框选」那一步在路由器里做，不依赖世界里的抓取。
 
 **顺带解决与仍需保留的**：这条一并修掉菜单勾选项显示错层级的问题（不再有「菜单打开前就已前移」这回事），因此不必再改 `openContextMenu` 的闭包签名。但 `restoreGrabPromotedLayer`（在分支 `wip/retreat-and-notes-2026-09-17` 上）**仍然要保留**：左键抓取与球皮外力仍会前移，而需求方对那条的口径是「前移仅一次，而不锁死」。
 
 **要重新验收的**：菜单打开期间气球不再被握住，因此它会在菜单开着的时候继续受重力与接触作用（掉落、被窗口推走）。这是需求方已接受的代价，但**右键拖拽转框选**这一条必须实机复测，它是决策126 的存在理由。
+
+**已实施（2026-09-17 夜间）**：`InputRouter.swift` 右键按下分支去掉 `send([.grabBegin])`，并一并去掉两处与之配对的孤儿 `.grabEnd`（拖过阈值转框选处、菜单关闭回调处；`PhysicsWorld` 的 `.grabEnd` 分支在 `grab == nil` 时是空操作，孤儿本身无害，去掉是为了命令序列可读可测）。`ContextMenuController` 未改。**命令序列改前/改后（单测断言实测）**：右键点在气球上原地松开 `[.grabBegin, 菜单开, .grabEnd]` → `[]`（菜单照常弹一次）；右键拖过阈值转框选 `[.grabBegin, .grabEnd, .selectionChanged×N]` → `[.selectionChanged×N]`；左键抓取不变 `[.grabBegin, .grabMove…, .grabEnd]`。新增 `testRightClickOnRetreatedBalloonDoesNotSendGrabBegin`（InputRouterTests）与 `testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182`（ContextMenuTests：`.behind` 的球右键，「后面」为 on、「前面」为 off）。`BalloonSpaceTests` 全套 139 项 0 失败（InputRouterTests 12、ContextMenuTests 13）。**未做**：右键拖拽转框选的实机复测（决策126 的存在理由），待需求方解锁后做。
 
 183. **0.10.0「一只气球都看不到」的真因：老配置的「默认气球大小」被 `clamped()` 钉死在 0.1%（2026-09-17 夜间查明并修复，决策183）。** 需求方环境双屏加「仅主屏」，0.9.0 正常、0.10.0 全不可见、0.10.1 回退决策179 那两行后恢复。**真因不在那两行，在配置迁移**：`AppSettings.clamped()` 把「还没回填」的哨兵值 0 无条件夹到下限 0.1，而 `SettingsStore.load` 是 `migrate(...).clamped()`，`migrate` 刚把哨兵置 0、`clamped()` 当场抬成 0.1，于是 `backfillDefaultBalloonSize` 的「小于等于 0 才回填」判据对**任何已有 settings.json 的用户**永远不成立，「默认气球大小」被钉在 0.1%。0.9.0 与 0.10.1 启动时不调 `applyDisplayScale()`，这个 0.1% 是死的；0.10.0 把它挪到启动路径上，0.1% 当场算出 `pointsPerMeter = 4.96`、**一只球在屏幕上 1.51 点宽**，归属正确、区域正确、`drew` 为 true，就是看不见。同一条链也解释了长期未破的「关掉『仅主屏』后气球全消失、只能重开应用」：`settingsChanged` 是 0.9.0 里唯一会把 0.1% 换算出来的地方，重开回到 1/8 就又好了。
 

@@ -5,11 +5,16 @@ import BalloonCore
 
 /// 右键在气球上的行为（决策126）：按下不弹菜单，松开时才决定弹菜单还是框选。
 /// 在此之前按下即弹，右键拖拽被整个吞掉，用户没法框选多只气球去测连接与捆绑（需求方2026-09-16）。
+///
+/// 决策182：右键这条路径**不发** `.grabBegin`/`.grabEnd`。原因见`InputRouter.swift`里
+/// 该分支的注释——`grabBegin`会把已退避的球提到`.front`，导致右键菜单打开前层级就变了，
+/// 「移动到所有窗口前面」因此总是打勾、误导用户。
 final class InputRouterTests: XCTestCase {
     private func makeRouter(sent: @escaping ([WorldCommand]) -> Void,
                             menuOpened: @escaping (BalloonID?) -> Void,
                             marquee: @escaping (BoardRect?) -> Void,
-                            selected: Set<BalloonID> = []) -> InputRouter {
+                            selected: Set<BalloonID> = [],
+                            layers: [BalloonID: BalloonLayer] = [:]) -> InputRouter {
         let router = InputRouter()
         router.send = sent
         router.onMarquee = marquee
@@ -23,7 +28,7 @@ final class InputRouterTests: XCTestCase {
         func square(id: BalloonID, x: Float) -> BalloonSnapshot {
             let q: [SIMD2<Float>] = [SIMD2(x, 0), SIMD2(x + 1, 0), SIMD2(x + 1, 1), SIMD2(x, 1)]
             return BalloonSnapshot(
-                id: id, shape: .round, color: .ice, layer: .normal,
+                id: id, shape: .round, color: .ice, layer: layers[id] ?? .normal,
                 vertices: q, loopSizes: [4], lambdaPerVertex: [1, 1, 1, 1], regionShape: [0],
                 nozzle: NozzleSnapshot(base: SIMD2(x + 0.5, 0), axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
                 contactNormals: [], isSelected: selected.contains(id), isGrabbed: false, isPinned: false,
@@ -37,7 +42,7 @@ final class InputRouterTests: XCTestCase {
         return router
     }
 
-    /// 在气球上右键按下、原地松开：弹菜单。
+    /// 在气球上右键按下、原地松开：弹菜单，且命令序列里没有`.grabBegin`（决策182）。
     func testRightClickWithoutDragOpensMenu() {
         var commands: [WorldCommand] = []
         var opened: [BalloonID?] = []
@@ -48,14 +53,35 @@ final class InputRouterTests: XCTestCase {
         let p = NSPoint(x: 100, y: 100)
         router.mouseDown(at: p, modifiers: [], rightButton: true)
         XCTAssertTrue(opened.isEmpty, "按下时不应该弹菜单")
-        XCTAssertTrue(commands.contains { if case .grabBegin = $0 { return true } else { return false } })
+        XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } },
+                       "决策182：右键按下不该发grabBegin")
         router.mouseUp(at: p, modifiers: [])
         XCTAssertEqual(opened.count, 1)
         XCTAssertEqual(opened.first ?? nil, 7)
         XCTAssertTrue(marquees.isEmpty, "没移动就不该有框选")
+        XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } },
+                       "决策182：整个手势（含菜单关闭）都不该发grabBegin")
+        XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } },
+                       "没发过grabBegin，就不该发孤儿grabEnd")
     }
 
-    /// 在气球上右键按下、拖开超过阈值：放掉抓取、转成框选，且不弹菜单。
+    /// 右键点在**已退避**（`.behind`）的气球上：同样不发`.grabBegin`，
+    /// 因此不会把它提到`.front`——这正是决策182要修的「菜单勾选项显示错层级」的根源。
+    func testRightClickOnRetreatedBalloonDoesNotSendGrabBegin() {
+        var commands: [WorldCommand] = []
+        var opened: [BalloonID?] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) },
+                                menuOpened: { opened.append($0) },
+                                marquee: { _ in }, layers: [7: .behind])
+        let p = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: p, modifiers: [], rightButton: true)
+        router.mouseUp(at: p, modifiers: [])
+        XCTAssertEqual(opened.first ?? nil, 7)
+        XCTAssertTrue(commands.isEmpty, "右键点退避球开菜单：不该发出任何WorldCommand（无grabBegin也无grabEnd）")
+    }
+
+    /// 在气球上右键按下、拖开超过阈值：转成框选，不弹菜单，且始终没有`.grabBegin`/`.grabEnd`
+    /// （决策182：这条手势从没抓取过，没有可放的东西）。
     func testRightDragFromBalloonBecomesMarquee() {
         var commands: [WorldCommand] = []
         var opened: [BalloonID?] = []
@@ -67,8 +93,10 @@ final class InputRouterTests: XCTestCase {
         router.mouseDown(at: start, modifiers: [], rightButton: true)
         let far = NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 140)
         router.mouseDragged(to: far, modifiers: [])
-        XCTAssertTrue(commands.contains { if case .grabEnd = $0 { return true } else { return false } },
-                      "转成框选时要先放掉抓取")
+        XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } },
+                       "决策182：右键这条路径从没发过grabBegin")
+        XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } },
+                       "没有grabBegin就不需要配对的grabEnd")
         XCTAssertFalse(marquees.isEmpty, "应该开始画框选矩形")
         router.mouseUp(at: far, modifiers: [])
         XCTAssertTrue(opened.isEmpty, "拖开之后不该再弹菜单")
