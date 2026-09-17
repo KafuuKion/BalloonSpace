@@ -1018,3 +1018,172 @@ extension RenderPreview {
         print("\n写入 \(outputDirectory)")
     }
 }
+
+extension RenderPreview {
+    /// 应用图标（需求7）：指定形状/颜色/材质的**regular形态**离屏渲染，1024×1024，**透明背景**。
+    /// 出三张PNG供`scripts/dev/compose_icon.py`合成：气球本体（含高光，单趟着色器天然长在一起）、
+    /// alpha遮罩（给投影模糊用）、以及一张单独提出来的高光近似图（供设计侧在Affinity里做强度微调参考，
+    /// **不叠进最终合成**——叠进去会把同一份高光算两遍，过曝）。
+    ///
+    /// 帧数口径：与`settle(mode: nil, frames: 0)`同一套先跑240帧（无重力世界，靠内部阻尼收敛到规则形态），
+    /// 图标再加`extraSettleFrames`帧（默认120＝2秒@60Hz）确认速度已经降到看不出手——
+    /// 图标只要一张静止的图，不能让「刚好在哪一帧截的」这种噪声带来两次运行画出两个形状。
+    ///
+    /// 取景：气球包围盒的长边占画布`balloonFraction`（默认0.74，落在需求的70%-78%区间），
+    /// 相机中心比气球几何中心低`verticalBiasFraction * span`（世界坐标y向上），
+    /// 于是气球在画面里居中偏上，下方多留一点给结口——**不是**裁切气球本身。
+    ///
+    /// 命令行入口未接（`AppDelegate.swift`不在本次改动范围内，见交付说明里给出的hunk）；
+    /// 本函数由`Tests/BalloonSpaceTests/AppIconRenderTests.swift`或一次性harness离屏驱动。
+    static func renderIcon(shapeName: String, colorPresetName: String, material: String,
+                            sizePixels: Int, outputDirectory: String,
+                            extraSettleFrames: Int = 120,
+                            balloonFraction: Double = 0.74,
+                            verticalBiasFraction: Double = 0.03) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        try? FileManager.default.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        guard let asset = assets.first(where: { $0.shape == shapeName }),
+              let shape = BalloonShape(rawValue: shapeName) else { print("没找到形状\(shapeName)"); return }
+        guard let preset = ColorPreset.defaults.first(where: { $0.name == colorPresetName }) else {
+            print("没找到颜色预设\(colorPresetName)"); return
+        }
+        let color = BalloonColor(key: preset.name, red: preset.red, green: preset.green, blue: preset.blue,
+                                 alpha: preset.alpha, material: material, pattern: "none")
+
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.overInflationRecoverySlider = 0
+        settings.gravity = 0
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+                                         displays: [DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 4, height: 4))],
+                                         windows: [])
+        let dt = 1.0 / 60.0
+        var snapshot = world.step(realElapsed: dt, obstacles: obstacles,
+                                  commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+        // 240帧与其余`settle(mode:...)`调用点同一套口径，之后再加`extraSettleFrames`帧稳定（regular形态，不充放气）
+        for _ in 0..<(240 + extraSettleFrames) {
+            snapshot = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+        }
+        guard var balloon = snapshot.balloons.first else { print("气球没出生"); return }
+        balloon.color = color
+
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for v in balloon.vertices {
+            minX = Swift.min(minX, Double(v.x)); maxX = Swift.max(maxX, Double(v.x))
+            minY = Swift.min(minY, Double(v.y)); maxY = Swift.max(maxY, Double(v.y))
+        }
+        let boundsSpan = Swift.max(maxX - minX, maxY - minY)
+        let span = boundsSpan / balloonFraction
+        let cx = (minX + maxX) / 2
+        let cy = (minY + maxY) / 2 - span * verticalBiasFraction
+        let origin = Vector2(x: cx - span / 2, y: cy - span / 2)
+
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                  width: sizePixels, height: sizePixels, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+
+        renderer.render(texture: texture, balloons: [balloon], windows: [],
+                        origin: origin, sizeMeters: Vector2(x: span, y: span))
+        writeStraightAlpha(texture: texture, width: sizePixels, height: sizePixels,
+                           to: URL(fileURLWithPath: "\(outputDirectory)/02-balloon.png"))
+        writeAlphaMask(texture: texture, width: sizePixels, height: sizePixels,
+                      to: URL(fileURLWithPath: "\(outputDirectory)/balloon-alpha-mask.png"))
+
+        // 高光单独提取：`BalloonRenderer.swift`片元着色器里高光是**加性光**叠在体色上
+        // （约505行：`rgb = base*a + gainRGB*(0.35+0.65*a)`）。把体色换成近黑（不是纯黑，
+        // 避免个别材质对rgb=0做特殊化）重画一遍，rgb就几乎只剩`gainRGB`本身——
+        // 不需要改`BalloonRenderer.swift`，只是换一次调用时传入的颜色。
+        var highlightBalloon = balloon
+        highlightBalloon.color = BalloonColor(key: preset.name, red: 0.0008, green: 0.0008, blue: 0.0008,
+                                              alpha: 1.0, material: material, pattern: "none")
+        renderer.render(texture: texture, balloons: [highlightBalloon], windows: [],
+                        origin: origin, sizeMeters: Vector2(x: span, y: span))
+        writeHighlightLayer(texture: texture, width: sizePixels, height: sizePixels,
+                            to: URL(fileURLWithPath: "\(outputDirectory)/03-highlight.png"))
+
+        print("写入 \(outputDirectory)（\(sizePixels)×\(sizePixels)，长边占比\(Int(balloonFraction * 100))%，"
+            + "稳定帧数\(240 + extraSettleFrames)）")
+    }
+
+    /// bgra8Unorm纹理（预乘alpha）读回并按**直通alpha**写PNG（不铺白底、不写死255）。
+    /// 是`write(texture:width:height:to:)`的姊妹函数：那个把预乘色合成到白底给人眼核对着色器用，
+    /// 这个是给图标/设计交付用的透明层——PNG不支持预乘存储，落盘前要把预乘色除回直通色。
+    private static func writeStraightAlpha(texture: MTLTexture, width: Int, height: Int, to url: URL) {
+        var raw = [UInt8](repeating: 0, count: width * height * 4)
+        raw.withUnsafeMutableBytes { buffer in
+            texture.getBytes(buffer.baseAddress!, bytesPerRow: width * 4,
+                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        var rgba = [UInt8](repeating: 0, count: width * height * 4)
+        for i in 0..<(width * height) {
+            let a = raw[4 * i + 3]
+            guard a > 0 else { continue }
+            let af = Double(a) / 255.0
+            let b = Double(raw[4 * i]) / 255.0 / af
+            let g = Double(raw[4 * i + 1]) / 255.0 / af
+            let r = Double(raw[4 * i + 2]) / 255.0 / af
+            rgba[4 * i] = UInt8(max(0, min(255, r * 255)))
+            rgba[4 * i + 1] = UInt8(max(0, min(255, g * 255)))
+            rgba[4 * i + 2] = UInt8(max(0, min(255, b * 255)))
+            rgba[4 * i + 3] = a
+        }
+        writeRGBA(rgba, width: width, height: height, straightAlpha: true, to: url)
+    }
+
+    /// 气球轮廓的alpha遮罩：灰度，白=不透明、黑=透明，供投影层做高斯模糊用。
+    private static func writeAlphaMask(texture: MTLTexture, width: Int, height: Int, to url: URL) {
+        var raw = [UInt8](repeating: 0, count: width * height * 4)
+        raw.withUnsafeMutableBytes { buffer in
+            texture.getBytes(buffer.baseAddress!, bytesPerRow: width * 4,
+                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        var rgba = [UInt8](repeating: 0, count: width * height * 4)
+        for i in 0..<(width * height) {
+            let a = raw[4 * i + 3]
+            rgba[4 * i] = a; rgba[4 * i + 1] = a; rgba[4 * i + 2] = a; rgba[4 * i + 3] = 255
+        }
+        writeRGBA(rgba, width: width, height: height, straightAlpha: false, to: url)
+    }
+
+    /// 从「体色涂近黑」的第二次渲染里取高光：亮度当「这里有多少高光」重算alpha，
+    /// 黑色（无高光）处alpha记0，这样才能单独当一层看，而不会把气球蒙黑。
+    private static func writeHighlightLayer(texture: MTLTexture, width: Int, height: Int, to url: URL) {
+        var raw = [UInt8](repeating: 0, count: width * height * 4)
+        raw.withUnsafeMutableBytes { buffer in
+            texture.getBytes(buffer.baseAddress!, bytesPerRow: width * 4,
+                             from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+        }
+        var rgba = [UInt8](repeating: 0, count: width * height * 4)
+        for i in 0..<(width * height) {
+            let b = Double(raw[4 * i]) / 255.0, g = Double(raw[4 * i + 1]) / 255.0, r = Double(raw[4 * i + 2]) / 255.0
+            let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+            let alpha = max(0.0, min(1.0, luminance * 1.6))
+            rgba[4 * i] = UInt8(max(0, min(255, r * 255)))
+            rgba[4 * i + 1] = UInt8(max(0, min(255, g * 255)))
+            rgba[4 * i + 2] = UInt8(max(0, min(255, b * 255)))
+            rgba[4 * i + 3] = UInt8(max(0, min(255, alpha * 255)))
+        }
+        writeRGBA(rgba, width: width, height: height, straightAlpha: true, to: url)
+    }
+
+    private static func writeRGBA(_ rgba: [UInt8], width: Int, height: Int, straightAlpha: Bool, to url: URL) {
+        let alphaInfo: CGImageAlphaInfo = straightAlpha ? .last : .noneSkipLast
+        guard let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                                  bytesPerRow: width * 4, space: cs,
+                                  bitmapInfo: CGBitmapInfo(rawValue: alphaInfo.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+              let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
+        CGImageDestinationAddImage(dest, image, nil)
+        CGImageDestinationFinalize(dest)
+    }
+}

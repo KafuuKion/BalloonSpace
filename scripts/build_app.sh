@@ -63,6 +63,11 @@ if [[ -d "$ROOT/Resources/meshes" ]]; then
   cp "$ROOT"/Resources/meshes/*.balloonmesh "$RESOURCES/meshes/" 2>/dev/null || true
 fi
 
+# 应用图标（需求7）：Info.plist里的CFBundleIconFile=AppIcon要求Contents/Resources下有AppIcon.icns
+if [[ -f "$ROOT/Resources/AppIcon.icns" ]]; then
+  cp "$ROOT/Resources/AppIcon.icns" "$RESOURCES/AppIcon.icns"
+fi
+
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\n' \
   "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" \
