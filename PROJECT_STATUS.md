@@ -138,7 +138,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
    - rabbit-cookie：气嘴太细（太尖）
    - **optional**：极限充气的最后阶段颈部鼓起最明显（主体已无处可去，气被挤向口径较小的颈部）。非刚需
 2. ~~**treble 腔划分**~~：**已解决（决策177）**。原登记的「需人工覆盖」前提是错的——treble 没有可配对的颈，正确形态是单腔团块
-3. **【需求1·新】材质与图案**：材质**已完成**（决策162、167）；图案批次1与2 **已完成**（决策176、178），批次3到6 **进行中**。需求方2026-09-17 明确「默认全做，但优先做不可砍的」，因此这一项实际排在 EDR 之前
+3. **【需求1·新】材质与图案**：材质**已完成**（决策162、167）；图案批次1到4 **已完成**（决策176、178、184 末段、195），批次5、6 **进行中**。需求方2026-09-17 明确「默认全做，但优先做不可砍的」，因此这一项实际排在 EDR 之前
 4. **【需求·新】节能三批**（需求方2026-09-17把它从队尾移到 EDR 之前）：方案见`docs/power-saving-design.md`，已定案，分三批；**第一、二批已做（决策188、192）**，第三批待做
 5. **EDR 高光**：**渲染侧已做（决策185，默认关）**，显示侧待需求方解锁后在 HDR 屏实测
 6. **【需求1·新，原文留档】材质**：颜色配置里的材质选项目前**无效果**。现有观感即「水晶」，视为已完成。需**上网调研图像**后实现：珠光、哑光、玛瑙（可能需随机生成 texture 并 map 到气球、与形变匹配）、彩云（多色玛瑙）。
@@ -439,6 +439,10 @@ rabbit-cookie 蓝色 regular 水晶的离屏渲染（透明背景）加程序化
 ### 决策181 已实施：单帧位移上限（作用域收窄有数字支撑）
 
 `clampFrameDisplacement` 帧末夹质心位移到 `maxFrameDisplacement`（默认 40 mm/帧，可调，夹住记日志与计数），positions 与 previousPositions 同步平移。先量合法运动：抛掷 3／6／12 m/s 松手 43.6／82.9／83.6 mm、拖动 166 mm 都越过 40 mm，全局夹会压出决策147 判过的刚体闸，因此只作用于退避限速窗口与刚进普通层的 0.35 秒，抓取豁免。退避成立那一帧 97.5→40.0 mm，决策169 场景 141.7→40.0；退避后 30 帧仍飞约 1 m（刚体速度没动，留需求方定）。正常抛掷逐字节相同；A 到 E 逐位不变；新增 `FrameDisplacementCapTests` 6 项，核心 63 项 0 失败。
+
+### 决策195：图案批次4 落地（数据结构、BalloonDecor 透传 IF-7、出生解析、种子持久化）
+
+`OverlaySlot`／`ShapeOverlayConfig`／`OverlaySelection`／`OverlayTintSource` 容缺解码进 `AppSettings.shapeOverlays`（并补上批次1 漏掉的 `patternImages`）；`BalloonDecor` 经命令、世界、快照、存档透传（IF-7），`OverlayResolver` 纯函数解析出生选择，花纹种子随存档持久化（修掉决策162 的删球重启全场错位隐患）。108 项 0 失败，20 只出生存档恢复逐位相同，A 到 E 不变，PNG 24/28 加 3/3 相同（rabbit-cookie 4 张是既有的运行间不确定性）。**批次5 关键接口**：`setPatternImages`／`setShapeOverlays` 从批次1 起就没人调用，图案系统在真实 App 里尚未生效；菜单新增气球仍无 decor。
 
 ### 决策194：挤压返回门限单独标定为 0.30
 
@@ -1060,6 +1064,9 @@ Q48（决策172）落地后需求方报「角落抖动目前未观测到」。�
 4. P7光照最后；菜单栏图标问题在P6集中排查。
 
 ## 接口变更请求
+
+**IF-7 气球图案叠加透传通道 `BalloonDecor`（2026-09-18，图案批次4 按方案 §5.3 提出，**已实施**，决策195）。** 需求1 下半要求「一只气球可叠加数个自选图案、生成时可随机或指定」，这类信息既不属于 `BalloonColor`（颜色是逐颜色轴、图案配置按气球类型给，维度对不上；`BalloonColor` 逐帧拷进快照，变长数组会让参考对照的「逐位相同」断言变脆），也没有其他透传通道。变更：新增 `public struct BalloonDecor`（`Sources/BalloonCore/BalloonDecor.swift`）含 `slots: [UInt8]`（该气球生效的叠加位在其类型配置里的下标）、`tints: [UInt8]`（颜色候选下标）、`seed: UInt32`（花纹与图案共用的随机种子，随存档持久化）；`WorldCommand.addBalloon`／`restoreBalloon` 各加 `decor: BalloonDecor = .none`（既有构造点不受影响）；`BalloonSnapshot` 加 `decor`（默认 `.none`）。`PhysicsWorld` 只透传不读取。一并处理决策162 遗留的隐患：花纹种子原按不落盘的 `BalloonID` 现算散列，删球重启会全场错位，现在由 `BalloonDecor.seed` 出生时解析一次并持久化（`patternSeed(fromDecorSeed:)` 新重载，`id:` 原签名保留、内部转发）。物理不受影响：A 到 E 在只覆盖这 4 个核心文件的隔离快照里与干净 HEAD 逐字段深度相等，`compare_reference.py` 67 项全过。
+
 
 **IF-5 自定义气体种类（2026-09-17，需求6「补全气体类型配置」时提出，**未实施**）。** 需求方要求补全「气体类型配置」。已实施的部分是**逐气体的摩尔质量可改**（`GasSpecies.molarMassOverride`静态表，由设置同步，立刻对压差、浮力与喷流生效）。**未实施的是「新增气体种类」**，因为`GasSpecies`是枚举、被全仓42处引用，其中包括`WorldCommand.setGas(species:)`与`setNextGas(species:)`、`BalloonSnapshot.dominantSpecies`、`GasMixture.gases`的固定下标数组、以及`balloonctl`的IPC协议——这些都是指引10.1的契约。要支持自定义气体，需要把`GasSpecies`从枚举换成「内置若干 + 用户定义若干」的值类型（至少要有稳定标识、摩尔质量、是否液体、环境密度），并把`GasMixture`的定长数组换成按标识索引。**建议做法**：新增`public struct GasKind: Hashable, Codable { var id: String; var molarMass: Double; var isLiquid: Bool }`，`GasSpecies`保留为内置常量集合，命令与快照改用`GasKind.id`；`GasMixture`改成`[String: Double]`。影响面覆盖气体子系统、快照、IPC与设置，需要一次完整回归与参考对照。**待需求方确认是否要做**——如果「气体类型配置」的本意只是让内置气体的参数可调，那么已完成。
 

@@ -204,11 +204,13 @@ final class ContextMenuTests: XCTestCase {
             it.target?.perform(it.action, with: it)
         }
         fire("玛瑙")
-        guard case let .addBalloon(_, agate, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        // 图案批次4给`.addBalloon`加了`decor`（第三个关联值，默认`.none`，IF-7）：
+        // 这里的下划线数要跟着关联值总数走，与菜单逻辑本身无关，纯粹是枚举关联值的个数变了。
+        guard case let .addBalloon(_, agate, _, _)? = sent.last else { return XCTFail("没发出addBalloon") }
         XCTAssertEqual(agate.pattern, "agate")
         sent.removeAll()
         fire("按颜色配置")
-        guard case let .addBalloon(_, asIs, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        guard case let .addBalloon(_, asIs, _, _)? = sent.last else { return XCTFail("没发出addBalloon") }
         XCTAssertEqual(asIs.pattern, ColorPreset.defaults.last!.pattern.rawValue,
                        "「按颜色配置」不该覆盖预设里存着的花纹")
     }

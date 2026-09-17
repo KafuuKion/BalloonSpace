@@ -63,6 +63,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var dominantSpecies: GasSpecies
     /// 顶点算术中心。
     public var centroid: SIMD2<Float>
+    /// 图案叠加选择（需求1下半，图案批次4，IF-7）。世界只透传给渲染，与`color`并列。
+    /// 默认`.none`：既有构造点（世界自己造快照、既有单元测试）不受影响。
+    public var decor: BalloonDecor
 
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
     public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,
@@ -70,7 +73,7 @@ public struct BalloonSnapshot: Equatable, Sendable {
                 nozzle: NozzleSnapshot, contactNormals: [ContactNormalSnapshot],
                 isSelected: Bool, isGrabbed: Bool, isPinned: Bool, isAutoInflating: Bool,
                 pressureDeltaPa: Double, totalMoles: Double, fillRatio: Double,
-                dominantSpecies: GasSpecies, centroid: SIMD2<Float>) {
+                dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none) {
         self.id = id
         self.shape = shape
         self.color = color
@@ -90,6 +93,7 @@ public struct BalloonSnapshot: Equatable, Sendable {
         self.fillRatio = fillRatio
         self.dominantSpecies = dominantSpecies
         self.centroid = centroid
+        self.decor = decor
     }
 }
 

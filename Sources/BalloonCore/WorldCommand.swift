@@ -84,11 +84,15 @@ public enum InflateMode: String, Codable, Sendable, CaseIterable {
 
 /// UI层与IPC层向世界发出的命令。UI不得绕过命令直接改状态（开发指引10.1）。
 public enum WorldCommand: Equatable, Codable, Sendable {
-    case addBalloon(shape: BalloonShape, color: BalloonColor, count: Int)
+    /// `decor`：图案叠加系统的出生解析结果（需求1下半，图案批次4，IF-7）。默认`.none`，
+    /// 既有构造点不受影响；世界只透传给渲染，不参与任何物理计算。
+    case addBalloon(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, count: Int)
     /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
     /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
+    /// `decor`同上（IF-7）：恢复时不重新解析，原样使用存档里的选择，这是「重启后图案与颜色一字不变」的机制。
     case restoreBalloon(shape: BalloonShape, color: BalloonColor, position: Vector2, fill: Double,
-                        species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer)
+                        species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer,
+                        decor: BalloonDecor = .none)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)

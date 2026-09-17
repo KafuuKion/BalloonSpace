@@ -102,7 +102,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         ], connections: [])
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         XCTAssertEqual(commands.count, 1)
-        if case let .restoreBalloon(shape, _, _, _, _, _, _, _) = commands[0] {
+        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _) = commands[0] {
             XCTAssertEqual(shape, .round, "缺资产的形状应退回可用形状")
         } else {
             XCTFail("应当是restoreBalloon命令")
@@ -173,6 +173,175 @@ final class PersistenceAndIPCTests: XCTestCase {
         let ja = Set(Localization.japanese.keys)
         XCTAssertEqual(en.subtracting(ja), [], "日文表缺少这些键")
         XCTAssertEqual(ja.subtracting(en), [], "英文表缺少这些键")
+    }
+
+    // MARK: 图案叠加系统（需求1下半，图案批次4，IF-7）
+
+    /// `BalloonDecor`直接落进`world.json`，容缺解码要单独钉住（决策153/157同款坑）。
+    func testBalloonDecorCodecRoundTrip() throws {
+        let decor = BalloonDecor(slots: [0, 2], tints: [1, 0], seed: 0xABCD1234)
+        let data = try JSONEncoder().encode(decor)
+        let back = try JSONDecoder().decode(BalloonDecor.self, from: data)
+        XCTAssertEqual(back, decor)
+
+        // 缺字段回退：老存档、或者手改过的配置文件
+        let partial = try JSONDecoder().decode(BalloonDecor.self, from: Data(#"{"slots":[3]}"#.utf8))
+        XCTAssertEqual(partial.slots, [3])
+        XCTAssertEqual(partial.tints, [])
+        XCTAssertEqual(partial.seed, 0)
+        XCTAssertNoThrow(try JSONDecoder().decode(BalloonDecor.self, from: Data("{}".utf8)))
+        XCTAssertEqual(try JSONDecoder().decode(BalloonDecor.self, from: Data("{}".utf8)), .none)
+    }
+
+    /// 老存档没有`decor`这个键：`SavedBalloon`必须仍能整份解出来（`decor`退回`nil`），
+    /// 而不是让`decodeIfPresent`因为嵌套解码失败牵连到整个`SavedWorld`。
+    ///
+    /// 不手写JSON字符串（`Date`与枚举的编码细节容易对不上`WorldPersistence`实际用的编解码器）：
+    /// 用一份`decor`为`nil`（默认值）的`SavedBalloon`编码出来，验证输出本就不带`decor`键
+    /// （合成`Encodable`对`Optional`属性走`encodeIfPresent`，nil时整个键都不写），
+    /// 再原样模拟一次「拿到这份没有`decor`键的旧文件」的解码。
+    func testSavedBalloonDecodesWithoutDecorKey() throws {
+        let plain = WorldPersistence.SavedBalloon(shape: "round", color: .ice, x: 0.1, y: 0.2, fill: 1,
+                                                  species: .air, tied: true, autoInflating: false, layer: "normal")
+        XCTAssertNil(plain.decor, "默认构造不带decor")
+        let saved = WorldPersistence.SavedWorld(savedAt: Date(), balloons: [plain], connections: [])
+        let data = try JSONEncoder().encode(saved)
+        let text = String(data: data, encoding: .utf8) ?? ""
+        XCTAssertFalse(text.contains("\"decor\""), "没有decor时编码不应该带出这个键，这才是老存档的真实样子")
+
+        let back = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: data)
+        XCTAssertEqual(back.balloons.count, 1)
+        XCTAssertNil(back.balloons[0].decor, "老存档没有这个键，应当解出nil而不是整份失败")
+        // `restoreCommands`要把nil当`.none`处理，不能崩
+        let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor) = commands[0] else {
+            return XCTFail("应当是restoreBalloon命令")
+        }
+        XCTAssertEqual(decor, .none)
+    }
+
+    /// 没有配置（或配置未启用）时直接返回`.none`：方案§5.4第1步，也是「花纹种子退回按ID现算散列」
+    /// 这条口径的开关。
+    func testOverlayResolverReturnsNoneWithoutUsableConfig() {
+        var rng = RandomSource(seed: 1)
+        XCTAssertEqual(OverlayResolver.resolve(shape: .round, config: nil, library: [], random: &rng), .none)
+
+        let disabled = ShapeOverlayConfig(enabled: false, slots: [
+            OverlaySlot(name: "a", imageID: UUID())
+        ], selection: .all)
+        XCTAssertEqual(OverlayResolver.resolve(shape: .round, config: disabled, library: [], random: &rng), .none)
+
+        // 启用了，但引用的图像已经不在库里：也应退回`.none`，而不是选中一个查不到纹理的位
+        let img = PatternImage(name: "x", pixelWidth: 8, pixelHeight: 8, sha256: "s",
+                               isMonochrome: true, hasAlpha: true)
+        let missingImage = ShapeOverlayConfig(enabled: true, slots: [
+            OverlaySlot(name: "a", imageID: UUID())  // 与`img.id`不同
+        ], selection: .all)
+        XCTAssertEqual(OverlayResolver.resolve(shape: .round, config: missingImage, library: [img], random: &rng), .none)
+    }
+
+    /// 给定同一个随机源起点，两次解析结果必须逐位相同——这是「参考对照A到E不受影响」的前提：
+    /// 出生解析用的是应用层自己的`RandomSource`实例，不碰核心那份，因此这里的可复现性只取决于
+    /// `RandomSource`本身的确定性,与`OverlayResolver`是纯函数这一点。
+    func testOverlayResolverIsReproducibleGivenSameRandomSeed() {
+        let img = PatternImage(name: "x", pixelWidth: 8, pixelHeight: 8, sha256: "s",
+                               isMonochrome: true, hasAlpha: true)
+        let config = ShapeOverlayConfig(enabled: true, slots: [
+            OverlaySlot(name: "a", imageID: img.id, tint: .randomList([
+                .literal(OverlayRGBA(red: 1, green: 0, blue: 0)),
+                .literal(OverlayRGBA(red: 0, green: 1, blue: 0))
+            ])),
+            OverlaySlot(name: "b", imageID: img.id)
+        ], selection: .randomSubset(lower: 1, upper: 2))
+
+        var rngA = RandomSource(seed: 777)
+        var rngB = RandomSource(seed: 777)
+        var resultsA: [BalloonDecor] = []
+        var resultsB: [BalloonDecor] = []
+        for _ in 0..<10 {
+            resultsA.append(OverlayResolver.resolve(shape: .round, config: config, library: [img], random: &rngA))
+            resultsB.append(OverlayResolver.resolve(shape: .round, config: config, library: [img], random: &rngB))
+        }
+        XCTAssertEqual(resultsA, resultsB)
+        // 不该是「永远选同一个结果」这种平凡的可复现——真的在用随机源
+        XCTAssertTrue(Set(resultsA).count > 1, "10次解析应当出现不止一种选择，否则测试没有实际验证随机性")
+    }
+
+    /// 离屏「出生20只、存档、重启恢复」：逐球`decor`（图案叠加选择）与颜色一字不变。
+    ///
+    /// 这是图案批次4的核心验收项：`WorldPersistence`按数组下标（不是`BalloonID`）保存与恢复，
+    /// 所以只要保存顺序与快照顺序一致、恢复顺序与保存顺序一致，「重启后同一只球的图案不变」
+    /// 就是结构性成立的，不依赖`BalloonID`（决策162遗留、批次4一并处理的那个隐患）。
+    func testSpawnTwentySaveRestoreDecorRoundTrip() throws {
+        let image = PatternImage(name: "花", pixelWidth: 16, pixelHeight: 16, sha256: "seed-image",
+                                 isMonochrome: true, hasAlpha: true)
+        let config = ShapeOverlayConfig(enabled: true, slots: [
+            OverlaySlot(name: "胸前", imageID: image.id, tint: .randomList([
+                .literal(OverlayRGBA(red: 1, green: 0, blue: 0)),
+                .literal(OverlayRGBA(red: 0, green: 1, blue: 0)),
+                .literal(OverlayRGBA(red: 0, green: 0, blue: 1))
+            ])),
+            OverlaySlot(name: "背后", imageID: image.id, tint: .followBalloon(lighten: 0.4))
+        ], selection: .randomSubset(lower: 1, upper: 2))
+        let library = [image]
+
+        var rng = RandomSource(seed: 2026_09_18)
+        let decors = (0..<20).map { _ in
+            OverlayResolver.resolve(shape: .round, config: config, library: library, random: &rng)
+        }
+        XCTAssertTrue(decors.contains { $0 != .none }, "配置已启用，至少应有一部分球解析出图案")
+        XCTAssertTrue(Set(decors.map { $0.slots }).count > 1 || Set(decors.map { $0.tints }).count > 1,
+                     "20次独立解析应当出现选择或颜色上的差异，否则测试没有实际覆盖随机路径")
+
+        var s = PhysicsSettings()
+        s.gravity = 0
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 13))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                              commands: [.addBalloon(shape: .round, color: .ice, decor: decors[0], count: 1)])
+        for decor in decors.dropFirst() {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                              commands: [.addBalloon(shape: .round, color: .ice, decor: decor, count: 1)])
+        }
+        for _ in 0..<40 where snap.balloons.count < 20 {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        }
+        XCTAssertEqual(snap.balloons.count, 20)
+        let originalDecors = snap.balloons.map { $0.decor }
+        let originalColors = snap.balloons.map { $0.color }
+
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = WorldPersistence(directory: dir)
+        store.save(snap)
+        let deadline = Date().addingTimeInterval(5)
+        while store.load() == nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let saved = try XCTUnwrap(store.load())
+        XCTAssertEqual(saved.balloons.count, 20)
+        // 保存这一侧：逐球decor与颜色一字不变（数组顺序与快照顺序相同，WorldPersistence按下标存取）
+        for i in 0..<20 {
+            XCTAssertEqual(saved.balloons[i].decor ?? .none, originalDecors[i], "第\(i)只保存的图案选择应与快照一致")
+            XCTAssertEqual(saved.balloons[i].color, originalColors[i], "第\(i)只保存的颜色应与快照一致")
+        }
+
+        let fresh = PhysicsWorld(settings: s, rng: RandomSource(seed: 29))
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        XCTAssertEqual(commands.count, 20)
+        var restored = fresh.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        for _ in 0..<40 where restored.balloons.count < 20 {
+            restored = fresh.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        }
+        XCTAssertEqual(restored.balloons.count, 20)
+        // 恢复这一侧：逐球decor与颜色一字不变，且与出生时的顺序一一对应
+        for i in 0..<20 {
+            XCTAssertEqual(restored.balloons[i].decor, originalDecors[i], "第\(i)只恢复后的图案选择应与出生时一致")
+            XCTAssertEqual(restored.balloons[i].color, originalColors[i], "第\(i)只恢复后的颜色应与出生时一致")
+        }
+        try? FileManager.default.removeItem(at: dir)
     }
 
     func testHotkeyDisplayString() {

@@ -28,6 +28,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var physicsThreadCPU: Double = 0
     private var physicsMachThread: thread_t = 0
     let settingsStore = SettingsStore.shared
+    /// 图案叠加系统出生解析用的应用层随机源（图案批次4，IF-7）。
+    ///
+    /// **独立于`configureWorld()`里传给`PhysicsWorld`的那份`RandomSource`**：那份决定物理的
+    /// 随机序列，参考对照A到E靠的就是它；这一份只喂给`OverlayResolver.resolve`，消耗多少次
+    /// 都不影响物理，核心的确定性因此不受影响。用系统随机播种，不需要跨启动可复现。
+    private var overlayRNG = RandomSource(seed: UInt64.random(in: UInt64.min...UInt64.max))
     /// 本次运行的构建版本（`Resources/BuildInfo.txt`里的git短号）。
     /// 做成可见的是为了立刻看出「跑的是不是刚打的包」：需求方2026-09-16遇到过「改动已提交但bundle没重新打包，
     /// 于是跑的是旧版本」，从界面上完全看不出来。状态栏菜单与`balloonctl ping`都会报它。
@@ -1138,7 +1144,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let colors = settingsStore.balloonColors
         let shape = shapes[Int.random(in: 0..<shapes.count)]
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
-        return .addBalloon(shape: shape, color: color, count: 1)
+        // 图案批次4的出生解析（方案§5.4）：按这一类气球的配置解析出叠加位与颜色的选择，
+        // 没配置时`OverlayResolver.resolve`直接返回`.none`，行为与批次4之前完全一致。
+        let decor = OverlayResolver.resolve(shape: shape, config: settingsStore.settings.shapeOverlays[shape.rawValue],
+                                            library: settingsStore.settings.patternImages, random: &overlayRNG)
+        return .addBalloon(shape: shape, color: color, decor: decor, count: 1)
     }
 
     func runHotkey(_ action: HotkeyAction) {

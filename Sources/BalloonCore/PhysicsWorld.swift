@@ -5,6 +5,8 @@ final class BalloonInstance {
     let id: BalloonID
     var shape: BalloonShape
     var color: BalloonColor
+    /// 图案叠加选择（需求1下半，图案批次4，IF-7）：与`color`同一口径，世界只透传给渲染。
+    var decor: BalloonDecor = .none
     var layer: BalloonLayer = .normal
     let body: SoftBalloon
     let gas: GasNetwork
@@ -181,8 +183,8 @@ public final class PhysicsWorld {
     /// 「一次单次充气量」对应的按住时长，s。
     public static let inflateHoldPeriod = 0.5
 
-    /// 待出生队列（形状、颜色、可选的恢复状态）。
-    private var spawnQueue: [(BalloonShape, BalloonColor, RestoreState?)] = []
+    /// 待出生队列（形状、颜色、图案叠加选择、可选的恢复状态）。
+    private var spawnQueue: [(BalloonShape, BalloonColor, BalloonDecor, RestoreState?)] = []
 
     /// 从持久化快照恢复一只气球时要还原的状态（IF-2）。
     struct RestoreState {
@@ -213,9 +215,9 @@ public final class PhysicsWorld {
         for c in commands { apply(c) }
         var spawned = 0
         while !spawnQueue.isEmpty && spawned < PhysicsWorld.maxSpawnsPerTick {
-            let (shape, color, restore) = spawnQueue.removeFirst()
+            let (shape, color, decor, restore) = spawnQueue.removeFirst()
             if balloons.count + 0 >= settings.maxBalloonCount { spawnQueue.removeAll(); break }
-            spawn(shape: shape, color: color, restore: restore)
+            spawn(shape: shape, color: color, decor: decor, restore: restore)
             spawned += 1
         }
         let scale = settings.effectiveTimeScale
@@ -261,10 +263,10 @@ public final class PhysicsWorld {
 
     private func apply(_ command: WorldCommand) {
         switch command {
-        case let .addBalloon(shape, color, count):
-            for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, nil)) }
-        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer):
-            spawnQueue.append((shape, color, RestoreState(position: position, fill: fill, species: species,
+        case let .addBalloon(shape, color, decor, count):
+            for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, decor, nil)) }
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor):
+            spawnQueue.append((shape, color, decor, RestoreState(position: position, fill: fill, species: species,
                                                           tied: tied, autoInflating: autoInflating, layer: layer)))
         case let .removeBalloon(id):
             if let b = instance(id) {
@@ -811,7 +813,7 @@ public final class PhysicsWorld {
 
     // MARK: - 出生
 
-    private func spawn(shape: BalloonShape, color: BalloonColor, restore: RestoreState? = nil) {
+    private func spawn(shape: BalloonShape, color: BalloonColor, decor: BalloonDecor = .none, restore: RestoreState? = nil) {
         let soft: SoftBalloon
         let gas: GasNetwork
         if let asset = meshes[shape] {
@@ -894,6 +896,7 @@ public final class PhysicsWorld {
         }
         soft.setUniformVelocity(.zero)
         let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
+        inst.decor = decor
         if let restore {
             inst.layer = restore.layer
             soft.isTied = restore.tied
@@ -2310,7 +2313,7 @@ public final class PhysicsWorld {
                 totalMoles: b.gas.totalMoles,
                 fillRatio: b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 0,
                 dominantSpecies: b.gas.dominantSpecies,
-                centroid: SIMD2(Float(c.x), Float(c.y))))
+                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor))
         }
         var conns: [ConnectionSnapshot] = []
         for band in rubberBands {

@@ -361,4 +361,110 @@ final class SettingsTests: XCTestCase {
         let migrated = SettingsStore.migrateForTests(old)
         XCTAssertEqual(migrated.surfaceGestureStyle, .normalPress)
     }
+
+    // MARK: 图案叠加系统的配置数据结构（需求1下半，图案批次4）
+
+    /// 与`ColorPreset`／`PatternImage`同款坑（方案§5.2第1条）：合成的`Codable`要求每个键都在，
+    /// 属性默认值救不了解码；不写容缺`init(from:)`的话，下次加一个字段就会让老配置里的
+    /// `shapeOverlays`整份解不出来。
+    func testOverlaySlotDecodesWithMissingKeys() throws {
+        let id = UUID()
+        let json = Data(#"{"imageID":"\#(id.uuidString)"}"#.utf8)
+        let slot = try JSONDecoder().decode(OverlaySlot.self, from: json)
+        XCTAssertEqual(slot.imageID, id)
+        XCTAssertEqual(slot.name, "图案")
+        XCTAssertEqual(slot.anchorU, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(slot.anchorV, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(slot.boundaryDistance, 1, accuracy: 1e-9, "默认在重心处，k=1")
+        XCTAssertEqual(slot.halfWidth, 0.12, accuracy: 1e-9)
+        XCTAssertEqual(slot.tintMode, .original)
+        XCTAssertEqual(slot.tint, .fixed(OverlayRGBA.white))
+        XCTAssertTrue(slot.enabled)
+        // 完全空的对象也不该抛（`imageID`缺失时给一个随机UUID兜底，不崩但也不会误指到别的图）
+        XCTAssertNoThrow(try JSONDecoder().decode(OverlaySlot.self, from: Data("{}".utf8)))
+    }
+
+    /// 去掉整个`shapeOverlays`键时其余设置不受影响——决策153那个坑在`AppSettings`这一层的版本。
+    func testShapeOverlayConfigDecodesWithMissingKeys() throws {
+        let config = try JSONDecoder().decode(ShapeOverlayConfig.self, from: Data("{}".utf8))
+        XCTAssertFalse(config.enabled)
+        XCTAssertEqual(config.slots, [])
+        XCTAssertEqual(config.selection, .all)
+    }
+
+    /// 手写的扁平`Codable`（方案§5.2第4条）：`balloonctl settings`查询与人工改配置要能看懂这个格式，
+    /// 不是合成实现那种嵌套单键对象。
+    func testOverlaySelectionIsFlatJSONAndFallsBackToAll() throws {
+        let subset = OverlaySelection.randomSubset(lower: 1, upper: 3)
+        let data = try JSONEncoder().encode(subset)
+        let text = try XCTUnwrap(String(data: data, encoding: .utf8))
+        XCTAssertTrue(text.contains(#""mode":"randomSubset""#), text)
+        XCTAssertTrue(text.contains(#""lower":1"#), text)
+        let back = try JSONDecoder().decode(OverlaySelection.self, from: data)
+        XCTAssertEqual(back, subset)
+
+        XCTAssertEqual(try JSONDecoder().decode(OverlaySelection.self, from: Data(#"{"mode":"randomOne"}"#.utf8)),
+                      .randomOne)
+        let fixedIDs = [UUID(), UUID()]
+        let fixedData = try JSONEncoder().encode(OverlaySelection.fixed(fixedIDs))
+        XCTAssertEqual(try JSONDecoder().decode(OverlaySelection.self, from: fixedData), .fixed(fixedIDs))
+        // 不认识的mode（未来版本新增、或手改坏了）退回`.all`，不抛
+        XCTAssertEqual(try JSONDecoder().decode(OverlaySelection.self, from: Data(#"{"mode":"future"}"#.utf8)), .all)
+        XCTAssertEqual(try JSONDecoder().decode(OverlaySelection.self, from: Data("{}".utf8)), .all)
+    }
+
+    /// 同上，`OverlayTintSource`／`OverlayTintCandidate`：扁平格式、容缺回退。
+    func testOverlayTintSourceIsFlatJSONAndFallsBackToFixed() throws {
+        let list = OverlayTintSource.randomList([
+            .literal(OverlayRGBA(red: 0.1, green: 0.2, blue: 0.3)),
+            .preset("暖黄")
+        ])
+        let data = try JSONEncoder().encode(list)
+        let back = try JSONDecoder().decode(OverlayTintSource.self, from: data)
+        XCTAssertEqual(back, list)
+
+        let follow = OverlayTintSource.followBalloon(lighten: 0.4)
+        let followData = try JSONEncoder().encode(follow)
+        XCTAssertEqual(try JSONDecoder().decode(OverlayTintSource.self, from: followData), follow)
+
+        // 不认识的kind、或完全空的对象，都退回固定白色，不抛
+        XCTAssertEqual(try JSONDecoder().decode(OverlayTintSource.self, from: Data("{}".utf8)),
+                      .fixed(.white))
+
+        // 候选项：预设名称（跟着`ColorPreset`改）与写死的色值
+        let presetData = try JSONEncoder().encode(OverlayTintCandidate.preset("暖黄"))
+        let presetText = try XCTUnwrap(String(data: presetData, encoding: .utf8))
+        XCTAssertTrue(presetText.contains(#""kind":"preset""#), presetText)
+        XCTAssertEqual(try JSONDecoder().decode(OverlayTintCandidate.self, from: presetData),
+                      .preset("暖黄"))
+    }
+
+    /// 批次1遗留的接入缺口：批次4把`patternImages`挂上`AppSettings`。去掉这个键（老配置，
+    /// 或者是批次4之前存的文件）时，其余设置一切照常——这是决策153那个坑的又一处钉子。
+    func testAppSettingsDecodesWithoutPatternFields() throws {
+        let json = Data(#"{"schemaVersion":8,"softness":77}"#.utf8)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(decoded.softness, 77, accuracy: 1e-9)
+        XCTAssertEqual(decoded.patternImages, [])
+        XCTAssertTrue(decoded.shapeOverlays.isEmpty)
+    }
+
+    /// 图案批次4的核心配置整体过一遍JSON往返：图像库与逐类型叠加位都要能原样收回来。
+    func testAppSettingsShapeOverlaysRoundTripThroughJSON() throws {
+        let image = PatternImage(name: "兔子", pixelWidth: 256, pixelHeight: 256, sha256: "abc",
+                                 isMonochrome: true, hasAlpha: true)
+        var settings = AppSettings()
+        settings.patternImages = [image]
+        settings.shapeOverlays = [
+            BalloonShape.round.rawValue: ShapeOverlayConfig(enabled: true, slots: [
+                OverlaySlot(name: "胸前", imageID: image.id, tint: .randomList([
+                    .preset("暖黄"), .literal(OverlayRGBA(red: 1, green: 1, blue: 1))
+                ]))
+            ], selection: .randomSubset(lower: 1, upper: 1))
+        ]
+        let data = try JSONEncoder().encode(settings)
+        let back = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(back.patternImages, settings.patternImages)
+        XCTAssertEqual(back.shapeOverlays, settings.shapeOverlays)
+    }
 }

@@ -279,6 +279,16 @@ struct AppSettings: Codable, Equatable {
     // MARK: 颜色
     var colors: [ColorPreset] = ColorPreset.defaults
 
+    // MARK: 图案（需求1下半部分）
+    /// 导入的图案图像库（批次1，决策176，`PatternImageLibrary.swift`）。
+    /// **补批次1遗留的接入缺口**：批次1做出了`PatternImage`／`PatternImageLibrary`本身，
+    /// 但没有把库的元数据挂到`AppSettings`上——`name`（用户可改）、`isMonochrome`等统计量
+    /// 不是从PNG文件本身能全部推回来的（`name`尤其不能），不挂在这里就没地方持久化。
+    /// 图案批次4需要这份库来解析生成时的选择，本批次一并补上。
+    var patternImages: [PatternImage] = []
+    /// 逐气球类型的图案配置，键为`BalloonShape.rawValue`（图案批次4，方案§5.1）。
+    var shapeOverlays: [String: ShapeOverlayConfig] = [:]
+
     // MARK: 气球
     /// 默认气球数量，≥0，默认3。超过最大数量时静默截断。
     var defaultBalloonCount = 3
@@ -435,6 +445,8 @@ struct AppSettings: Codable, Equatable {
         d.trackingMode = get(.trackingMode, d.trackingMode)
         d.windowObstacleFilter = get(.windowObstacleFilter, d.windowObstacleFilter)
         d.colors = get(.colors, d.colors)
+        d.patternImages = get(.patternImages, d.patternImages)
+        d.shapeOverlays = get(.shapeOverlays, d.shapeOverlays)
         d.defaultBalloonCount = get(.defaultBalloonCount, d.defaultBalloonCount)
         d.maxBalloonCount = get(.maxBalloonCount, d.maxBalloonCount)
         d.resetCountOnLaunch = get(.resetCountOnLaunch, d.resetCountOnLaunch)

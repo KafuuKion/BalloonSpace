@@ -125,6 +125,10 @@ final class BalloonRenderer {
     /// 而着色器的层循环是运行时条件、编译器不保证不取纹理——不能赌「层数是0所以不会采样」。
     private(set) var inkTextures: MTLTexture?
     private(set) var inkSliceOf: [UUID: Int] = [:]
+    /// 逐类型图案配置的**已解析**形式（图案批次4，方案§5.4末段）：锚点、半宽半高、旋转、片索引、
+    /// 着色候选都算好，键是`BalloonShape.rawValue`、值按`ShapeOverlayConfig.slots`同序排列。
+    /// 只在`setShapeOverlays`被调用时重建（设置变更时），不在渲染路径上翻字典查字符串或查颜色预设名。
+    private var preparedOverlays: [String: [PreparedOverlaySlot]] = [:]
 
     /// 装配图案纹理。`images`为空时也会建出那张占位片。
     func setPatternImages(_ images: [PatternImage]) {
@@ -135,6 +139,106 @@ final class BalloonRenderer {
 
     /// 只给离屏验证用（`--overlay-preview`）：直接塞一张纹理数组，绕过图像库。
     func setPatternTextureForTesting(_ texture: MTLTexture) { inkTextures = texture }
+
+    /// 逐类型图案配置（图案批次4）：设置变更时调用一次（与`setPatternImages`同一节奏），
+    /// 调用方须**先**调过一次`setPatternImages`（本方法要用`inkSliceOf`把`imageID`换成片索引）。
+    ///
+    /// `colorPresets`只用来解析`OverlayTintSource.randomList`里的`.preset(name)`——
+    /// 与`BalloonColor.key`按名称找`ColorPreset`同一口径，预设改了色值、下次设置变更通知
+    /// 重新调用本方法后，场上气球的图案颜色跟着变（方案§5.4末段）。
+    func setShapeOverlays(_ configs: [String: ShapeOverlayConfig], images: [PatternImage], colorPresets: [ColorPreset]) {
+        let imagesByID = Dictionary(uniqueKeysWithValues: images.map { ($0.id, $0) })
+        var out: [String: [PreparedOverlaySlot]] = [:]
+        for (shape, config) in configs {
+            out[shape] = config.slots.map { prepareOverlaySlot($0, imagesByID: imagesByID, colorPresets: colorPresets) }
+        }
+        preparedOverlays = out
+    }
+
+    private func prepareOverlaySlot(_ slot: OverlaySlot, imagesByID: [UUID: PatternImage],
+                                    colorPresets: [ColorPreset]) -> PreparedOverlaySlot {
+        let image = imagesByID[slot.imageID]
+        let slice = image.flatMap { inkSliceOf[$0.id] } ?? 0
+        var candidates: [SIMD4<Float>] = []
+        var isFollowBalloon = false
+        var followLighten: Float = 0.3
+        switch slot.tint {
+        case let .fixed(rgba):
+            candidates = [SIMD4(Float(rgba.red), Float(rgba.green), Float(rgba.blue), 1)]
+        case let .randomList(list):
+            candidates = list.map { candidate -> SIMD4<Float> in
+                switch candidate {
+                case let .literal(rgba):
+                    return SIMD4(Float(rgba.red), Float(rgba.green), Float(rgba.blue), 1)
+                case let .preset(name):
+                    guard let p = colorPresets.first(where: { $0.name == name }) else { return SIMD4(1, 1, 1, 1) }
+                    return SIMD4(Float(p.red), Float(p.green), Float(p.blue), 1)
+                }
+            }
+            if candidates.isEmpty { candidates = [SIMD4(1, 1, 1, 1)] }
+        case let .followBalloon(lighten):
+            isFollowBalloon = true
+            followLighten = Float(lighten)
+            candidates = [SIMD4(1, 1, 1, 1)]
+        }
+        return PreparedOverlaySlot(anchor: SIMD2(Float(slot.anchorU), Float(slot.anchorV)),
+                                   boundaryDistance: Float(slot.boundaryDistance),
+                                   halfWidth: Float(slot.halfWidth),
+                                   imageAspect: Swift.max(Float(image?.aspect ?? 1), 1e-4),
+                                   rotation: Float(slot.rotationDegrees) * .pi / 180,
+                                   slice: slice, tintMode: Int(slot.tintMode.shaderIndex),
+                                   opacity: Float(slot.opacity), tintCandidates: candidates,
+                                   isFollowBalloon: isFollowBalloon, followLighten: followLighten)
+    }
+
+    /// 一个叠加位解析后的、渲染路径可以直接用的形态（图案批次4）。
+    private struct PreparedOverlaySlot {
+        var anchor: SIMD2<Float>
+        var boundaryDistance: Float
+        var halfWidth: Float
+        var imageAspect: Float
+        var rotation: Float
+        var slice: Int
+        var tintMode: Int
+        var opacity: Float
+        /// 着色候选：按`BalloonDecor.tints[i]`取下标；`isFollowBalloon`时改用气球自身颜色，不看候选。
+        var tintCandidates: [SIMD4<Float>]
+        var isFollowBalloon: Bool
+        var followLighten: Float
+    }
+
+    /// 把一只气球的`decor`换算成`draw(...)`要用的`[TestOverlay]`。
+    ///
+    /// **`decor == .none`时退回`overlayForTesting`**：这是批次2、3遗留的测试注入口，
+    /// `--overlay-preview`与既有的`MaterialTests`／`RenderSurfaceTests`都靠它直接摆一层图案、
+    /// 不经过设置与图像库。只要调用方没有给这只球解析过`decor`（没有配置，或者是走`--render-preview`
+    /// 这类完全不知道图案系统存在的旧路径），行为与批次4之前逐字节相同。
+    /// `decor`不是`.none`时才走真正的配置——即使解析结果是空（比如配置被删掉了），也不再退回
+    /// `overlayForTesting`，否则「这只球明明没配图案」会被测试注入的图案污染。
+    private func resolvedOverlays(shape: String, decor: BalloonDecor, balloonColor: SIMD4<Float>) -> [TestOverlay] {
+        guard decor != BalloonDecor.none else { return overlayForTesting }
+        guard let prepared = preparedOverlays[shape], !prepared.isEmpty else { return [] }
+        var result: [TestOverlay] = []
+        for (i, raw) in decor.slots.enumerated() where result.count < 4 {
+            let idx = Int(raw)
+            guard idx >= 0, idx < prepared.count else { continue }
+            let p = prepared[idx]
+            let tint: SIMD4<Float>
+            if p.isFollowBalloon {
+                let base = SIMD3(balloonColor.x, balloonColor.y, balloonColor.z)
+                let lightened = base + (SIMD3<Float>(1, 1, 1) - base) * p.followLighten
+                tint = SIMD4(lightened.x, lightened.y, lightened.z, 1)
+            } else {
+                let tintIndex = i < decor.tints.count ? Int(decor.tints[i]) : 0
+                let clamped = Swift.min(Swift.max(tintIndex, 0), p.tintCandidates.count - 1)
+                tint = p.tintCandidates.isEmpty ? SIMD4(1, 1, 1, 1) : p.tintCandidates[clamped]
+            }
+            result.append(TestOverlay(anchor: p.anchor, halfWidth: p.halfWidth, slice: p.slice,
+                                      boundaryDistance: p.boundaryDistance, imageAspect: p.imageAspect,
+                                      rotation: p.rotation, tint: tint, tintMode: p.tintMode, opacity: p.opacity))
+        }
+        return result
+    }
     /// 一层图案的**已解析**放置。批次3把它扩成完整的一层，批次4的逐类型配置会填同一个结构。
     ///
     /// **锚点与半宽存的是「平摊」量，不是弧面量。** 方案原文写的是存弧面坐标，我改了：
@@ -844,7 +948,17 @@ final class BalloonRenderer {
     /// 同一个预设出生的两只球长得一模一样会立刻露馅。用气球编号做确定性散列，
     /// 于是同一只球在重启与存档恢复后花纹不变。
     static func patternSeed(for id: BalloonID) -> SIMD2<Float> {
-        var h = UInt64(bitPattern: Int64(id)) &* 0x9E3779B97F4A7C15
+        hashToPatternSeed(UInt64(bitPattern: Int64(id)))
+    }
+
+    /// 图案批次4：`decor.seed`随世界快照持久化，不再靠`BalloonID`现算（`BalloonID`单调递增、不落盘，
+    /// 决策162遗留的隐患见`BalloonDecor.seed`的文档）。同一套散列，只是喂进去的原始值换了来源。
+    static func patternSeed(fromDecorSeed raw: UInt32) -> SIMD2<Float> {
+        hashToPatternSeed(UInt64(raw))
+    }
+
+    private static func hashToPatternSeed(_ raw: UInt64) -> SIMD2<Float> {
+        var h = raw &* 0x9E3779B97F4A7C15
         h ^= h >> 30; h = h &* 0xBF58476D1CE4E5B9
         h ^= h >> 27; h = h &* 0x94D049BB133111EB
         h ^= h >> 31
@@ -862,7 +976,16 @@ final class BalloonRenderer {
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
     /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
+    /// 保留原签名不变（`id:`标签）：批次4之前的调用点与测试直接按`BalloonID`现算种子，不能破。
+    /// 内部转发到按`seed:`取值的版本——两个重载的唯一差别是种子的来源。
     static func patternSurface(_ pattern: String, base: SIMD4<Float>, id: BalloonID,
+                               uvCentre: SIMD2<Float> = SIMD2(0.5, 0.5)) -> PatternSurface {
+        patternSurface(pattern, base: base, seed: patternSeed(for: id), uvCentre: uvCentre)
+    }
+
+    /// 图案批次4新增：种子由调用方给定，而不是从`BalloonID`现算。
+    /// 渲染路径按`decor == .none`二选一喂哪个种子进来，见`draw(...)`里的调用点。
+    static func patternSurface(_ pattern: String, base: SIMD4<Float>, seed: SIMD2<Float>,
                                uvCentre: SIMD2<Float> = SIMD2(0.5, 0.5)) -> PatternSurface {
         // **`patternC` 与有没有花纹无关**（决策178）：uv重心与弧面映射强度是**图案也要用**的，
         // 只在有花纹时才填的话，无花纹的球拿到的重心是(0,0)、曲率是0，
@@ -872,7 +995,6 @@ final class BalloonRenderer {
         let none = PatternSurface(patternA: .zero, patternB: .zero, patternC: centre,
                                   tints: (.zero, .zero, .zero))
         guard pattern == "agate" || pattern == "cloud" else { return none }
-        let seed = patternSeed(for: id)
         let kind: Float = pattern == "agate" ? 1 : 2
         let a = SIMD4(agateBandFrequency.x, agateBandFrequency.y, agateNoiseFrequency, agateWarp)
         let b = SIMD4(seed.x, seed.y, agateSharpness, kind)
@@ -995,7 +1117,7 @@ final class BalloonRenderer {
         scratch.removeAll(keepingCapacity: true)
         var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>,
                      surface: MaterialSurface, pattern: PatternSurface,
-                     center: SIMD2<Float>,
+                     center: SIMD2<Float>, decor: BalloonDecor,
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)])] = []
         for b in balloons {
             guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue] else { continue }
@@ -1012,7 +1134,12 @@ final class BalloonRenderer {
             let rgba = SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
                              b.isSelected ? Float(1.0) : Float(0.94))
             var surface = BalloonRenderer.materialSurface(b.color.material, alpha: b.color.alpha)
-            let pattern = BalloonRenderer.patternSurface(b.color.pattern, base: rgba, id: b.id,
+            // 花纹与图案共用的随机种子（决策162、方案§4.2）：`decor`不是`.none`时说明这只球的类型
+            // 配置了图案叠加，用它随存档持久化的种子；否则退回按`BalloonID`现算的散列——
+            // 这正是「没有decor的旧存档／旧命令走原哈希」，既有PNG输出因此逐位不变。
+            let seed = b.decor == BalloonDecor.none ? BalloonRenderer.patternSeed(for: b.id)
+                                                    : BalloonRenderer.patternSeed(fromDecorSeed: b.decor.seed)
+            let pattern = BalloonRenderer.patternSurface(b.color.pattern, base: rgba, seed: seed,
                                                         uvCentre: uvCentres[b.shape.rawValue] ?? SIMD2(0.5, 0.5))
             if pattern.isPatterned {
                 // 花纹层是含色素的乳胶，遮盖力比透明球皮强：中心稍微收一点透，
@@ -1020,7 +1147,7 @@ final class BalloonRenderer {
                 surface.opacity.z = Swift.min(surface.opacity.z * 1.25, surface.opacity.y)
             }
             draws.append((offset, b.shape.rawValue, b.isSelected, rgba, surface, pattern,
-                          b.centroid,
+                          b.centroid, b.decor,
                           lights(for: b, among: balloons)))
         }
         if !draws.isEmpty {
@@ -1049,26 +1176,34 @@ final class BalloonRenderer {
                     uniforms.tint0 = d.pattern.tints.0
                     uniforms.tint1 = d.pattern.tints.1
                     uniforms.tint2 = d.pattern.tints.2
-                    // 图案（批次2：放置先由`overlayForTesting`给，正式配置在批次4）
-                    if overlayForTesting.isEmpty {
+                    // 图案（批次4：数据来源换成每只球的`decor`+图像库片映射；`decor == .none`时
+                    // 退回`overlayForTesting`那个测试注入口，批次2/3的既有行为逐位不变）
+                    let overlays = resolvedOverlays(shape: d.shape, decor: d.decor, balloonColor: d.color)
+                    if overlays.isEmpty {
                         uniforms.overlayInfo = .zero
                     } else {
                         let bbox = bboxAspects[d.shape] ?? 1
-                        uniforms.overlayInfo = SIMD4(Float(Swift.min(overlayForTesting.count, 4)),
+                        uniforms.overlayInfo = SIMD4(Float(Swift.min(overlays.count, 4)),
                                                      BalloonRenderer.overlayInkCoverage, bbox,
                                                      BalloonRenderer.overlayStretchFade)
                         var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var tint4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         let centre = uvCentres[d.shape] ?? SIMD2(0.5, 0.5)
-                        let curvature = Double(BalloonRenderer.overlayCurvatureForTesting)
+                        // 曲率来源：走`overlayForTesting`兜底路径（`decor == .none`）时用批次2/3遗留的
+                        // 测试专用开关`overlayCurvatureForTesting`，与既有`--overlay-preview`／单元测试
+                        // 的既定行为逐位不变；走真正解析出的`decor`时用生产口径`patternCurvature`
+                        // （方案§3.4：花纹与图案共用同一个强度开关，不能有第二个各管各的）。
+                        let curvature = d.decor == BalloonDecor.none
+                            ? Double(BalloonRenderer.overlayCurvatureForTesting)
+                            : Double(BalloonRenderer.patternCurvature)
                         withUnsafeMutableBytes(of: &place) { rp in
                             withUnsafeMutableBytes(of: &shape4) { rs in
                                 withUnsafeMutableBytes(of: &tint4) { rt in
                                     let p = rp.bindMemory(to: SIMD4<Float>.self)
                                     let q = rs.bindMemory(to: SIMD4<Float>.self)
                                     let t = rt.bindMemory(to: SIMD4<Float>.self)
-                                    for (i, o) in overlayForTesting.enumerated() where i < 4 {
+                                    for (i, o) in overlays.enumerated() where i < 4 {
                                         // 平摊 → 弧面：片元在平摊位置x处采样的是c + (x - c)·k(x)，
                                         // 要让贴片中心出现在用户拖到的那个平摊位置p，存盘的锚点就得先正向算一遍。
                                         // 闭式解，不需要迭代求逆。

@@ -18,6 +18,14 @@ final class WorldPersistence {
         var tied: Bool
         var autoInflating: Bool
         var layer: String
+        /// 图案叠加选择（需求1下半，图案批次4，IF-7）。
+        ///
+        /// **`Optional`而不是手写容缺`init(from:)`**：`SavedBalloon`本身靠合成的`Codable`，
+        /// Swift为`Optional`属性生成的解码固定走`decodeIfPresent`——老存档没有这个键时解出`nil`，
+        /// 不会像非`Optional`必填字段那样让`decodeIfPresent<SavedBalloon>`因为嵌套抛错而勾连到
+        /// 整个`SavedWorld`（`connections`同一个文件里的`indexB: Int?`就是这个原理）。
+        /// `BalloonDecor`自己也有容缺`init(from:)`：万一将来它加了字段，旧`decor`块也不会解不出来。
+        var decor: BalloonDecor? = nil
     }
 
     struct SavedConnection: Codable {
@@ -60,7 +68,7 @@ final class WorldPersistence {
                                          x: Double(b.centroid.x), y: Double(b.centroid.y),
                                          fill: b.fillRatio, species: b.dominantSpecies,
                                          tied: b.nozzle.isTied, autoInflating: b.isAutoInflating,
-                                         layer: b.layer.rawValue))
+                                         layer: b.layer.rawValue, decor: b.decor))
         }
         let connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -88,7 +96,10 @@ final class WorldPersistence {
             out.append(.restoreBalloon(shape: shape, color: color,
                                        position: Vector2(x: b.x, y: b.y), fill: b.fill,
                                        species: b.species, tied: b.tied,
-                                       autoInflating: b.autoInflating, layer: layer))
+                                       autoInflating: b.autoInflating, layer: layer,
+                                       // 原样使用存档里的选择，不重新解析（方案§5.4末段：
+                                       // 「重启后图案与颜色一字不变」全部的机制就在这一行）
+                                       decor: b.decor ?? .none))
         }
         return out
     }
