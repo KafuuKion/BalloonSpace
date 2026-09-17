@@ -27,13 +27,19 @@ final class BalloonInstance {
     /// 埋在窗口里的穿透从这一帧起才变成真的，正是决策169 那382 mm 的机理。
     /// 走`returnToNormal`时`retreat.speedLimitRemaining`本来就点着，这一份是给显式`setLayer`用的。
     var normalLayerEntryRemaining: Double = 0
+    /// 出生时刻（世界时间，s）。窗口接触斜坡的起点要取「窗口首次出现」与它的较晚者：
+    /// 决策173 的斜坡只认**新出现的窗口**，而需求方那条复现里窗口早就在、新的是气球，
+    /// 于是接触在第0帧全额施加（交接段第十节怀疑2，人为让斜坡生效后首交错帧 0→2或3）。
+    let bornAt: Double
 
-    init(id: BalloonID, shape: BalloonShape, color: BalloonColor, body: SoftBalloon, gas: GasNetwork) {
+    init(id: BalloonID, shape: BalloonShape, color: BalloonColor, body: SoftBalloon, gas: GasNetwork,
+         bornAt: Double = 0) {
         self.id = id
         self.shape = shape
         self.color = color
         self.body = body
         self.gas = gas
+        self.bornAt = bornAt
     }
 }
 
@@ -207,7 +213,12 @@ public final class PhysicsWorld {
 
     // MARK: - step
 
-    public func step(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand]) -> WorldSnapshot {
+    /// 走一帧。`maxSubsteps`是这一帧的子步数上限（决策192 的建议 hunk）：
+    /// 传 nil（默认）＝用全局`PhysicsWorld.maxSubsteps`，与原来逐位相同。
+    /// 节能档要的是「世界慢下来」而不是「一帧里补算24个子步」——`delta`一大子步数就顶到封顶，
+    /// CPU 反而更高（决策188 量到 idle 档 51%），当时是靠喂固定小 dt 绕开的，这里给一条干净的入口。
+    public func step(realElapsed: Double, obstacles: ObstacleSnapshot, commands: [WorldCommand],
+                     maxSubsteps: Int? = nil) -> WorldSnapshot {
         let t0 = DispatchTime.now().uptimeNanoseconds
         lastObstacles = obstacles
         for c in commands { apply(c) }
@@ -245,7 +256,7 @@ public final class PhysicsWorld {
         }
         if !isPaused && delta > 0 {
             var n = Int((delta / PhysicsWorld.substepDuration).rounded(.up))
-            n = max(1, min(n, PhysicsWorld.maxSubsteps))
+            n = max(1, min(n, maxSubsteps ?? PhysicsWorld.maxSubsteps))
             let dt = delta / Double(n)
             beginFrame(frameDt: delta)
             for _ in 0..<n { substep(dt: dt) }
@@ -867,9 +878,12 @@ public final class PhysicsWorld {
         soft.rescaleToGas(env: env, options: opts)
         let box = soft.boundingBox
         // 恢复时用保存的质心，落在允许区域外（换了显示器配置）则退回随机出生位置
-        var center = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
+        let picked = spawnPosition(halfWidth: box.width / 2, halfHeight: box.height / 2)
+        var center = picked.center
+        var bornBehind = !picked.fits && PhysicsWorld.spawnBehindWhenNoRoom && restore == nil
         if let restore, let bounds = lastObstacles.allowedBounds, bounds.contains(restore.position) {
             center = restore.position
+            bornBehind = false
         }
         soft.translate(by: center - soft.centroid)
         if let restore {
@@ -893,10 +907,23 @@ public final class PhysicsWorld {
             soft.substep(dt: PhysicsWorld.substepDuration, env: env, options: quiet)
         }
         soft.setUniformVelocity(.zero)
-        let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas)
+        let inst = BalloonInstance(id: nextID, shape: shape, color: color, body: soft, gas: gas, bornAt: simTime)
         if let restore {
             inst.layer = restore.layer
             soft.isTied = restore.tied
+        } else if bornBehind {
+            // 留白装不下：直接生在后方层（交接段第十一节）。后层不与窗口碰撞，也就压不穿；
+            // 生在普通层的代价是实测的——82%覆盖的横带下 notes 第0帧就有5对真交错、永不自解。
+            // 借退避状态机记一条`spawnedBehind`，窗口让开后按决策187 的重叠比判据回普通层。
+            //
+            // **故意不看`retreatBehindEnabled`**（与决策138「必须尊重开关」的口径不同，这里是有意的）：
+            // 那个开关管的是「已经在场的球要不要躲开窗口」，而这里是「新球生在哪儿」——
+            // 关掉它只会让新球重新生进窗口里被压穿，用户拿不到任何好处。要退回旧行为请用
+            // `spawnBehindWhenNoRoom`。这条口径是编排者可以推翻的选择，不是物理结论。
+            inst.layer = .behind
+            inst.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
+                                      speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            if PhysicsWorld.diagnosticRetreatCountsEnabled { PhysicsWorld.diagnosticSpawnedBehindCount += 1 }
         }
         nextID += 1
         balloons.append(inst)
@@ -921,9 +948,27 @@ public final class PhysicsWorld {
     public static var diagnosticWorstDeficit: Double = 0
     /// 关掉它即退回决策164之前的行为（兜底返回第0次随机点），只给诊断做A/B用。
     public static var spawnLeastOverlapFallback = true
+    /// 出生点两段式（交接段第十一节）第二段的惩罚项权重。打分是两个**无量纲**量相加：
+    /// 重叠面积比（重叠面积 ÷ 包围盒面积，0到1）＋ 权重 × 装不下的长度比（惩罚长度 ÷ 包围盒对角线）。
+    ///
+    /// **权重的依据**：这一项要表达「宁可多压掉一点面积，也不要哪一维根本装不下」，
+    /// 也就是任何「差一格留白」的点都必须输给「装得下」的点，哪怕后者的重叠比差满一整档。
+    /// 网格是`spawnFallbackGridSteps`档（48），2.317×1.506 m 的屏幕上一格约31 mm，
+    /// notes 的包围盒对角线约478 mm，于是一格的惩罚差约 31/478 = 0.065，
+    /// 而重叠比的最大差是1 → 权重 ≥ 1/0.065 ≈ 15.4，取 **16**。
+    /// 网格加密或屏幕尺寸大改时这个数要跟着重算（算式就在上面一行）。
+    public static var spawnFitPenaltyWeight = 16.0
+    /// 两段式都找不到放得下的位置时，直接出生到后方层（交接段第十一节；与决策166 同口径：
+    /// 后层没有窗口推着它们走，压不穿）。关掉它即退回「生在普通层最小重叠处」的决策164 行为。
+    public static var spawnBehindWhenNoRoom = true
+    /// 诊断：至今有多少只球因为「留白装不下」直接生在了后方层。
+    /// 挂在`diagnosticRetreatCountsEnabled`那个开关下、默认不写，理由与它相同：
+    /// 这是跨实例的静态量，多个世界并行跑时会互相污染，产品路径与测试都不该依赖它。
+    public static var diagnosticSpawnedBehindCount = 0
 
-    private func spawnPosition(halfWidth: Double, halfHeight: Double) -> Vector2 {
-        guard let bounds = lastObstacles.allowedBounds else { return .zero }
+    /// 出生点与「这个位置放得下吗」。`fits == false` 表示两段式扫完仍然哪一维都塞不进。
+    private func spawnPosition(halfWidth: Double, halfHeight: Double) -> (center: Vector2, fits: Bool) {
+        guard let bounds = lastObstacles.allowedBounds else { return (.zero, true) }
         let minX = bounds.minX + halfWidth, maxX = max(bounds.maxX - halfWidth, minX)
         let minY = bounds.minY + halfHeight, maxY = max(bounds.maxY - halfHeight, minY)
         let windows = lastObstacles.windows.filter { $0.layer == .normal }
@@ -940,7 +985,7 @@ public final class PhysicsWorld {
             if windows.contains(where: { rectsIntersect($0.frame, box) }) { continue }
             if windowClearCandidate == nil { windowClearCandidate = c }
             if others.contains(where: { rectsIntersect($0, box) }) { continue }
-            return c
+            return (c, true)
         }
         // 随机失败后按半格点阵（带随机相位）逐格找空位，避免密集时全部落在重叠处
         let stepX = halfWidth + 0.005, stepY = halfHeight + 0.005
@@ -953,9 +998,9 @@ public final class PhysicsWorld {
             if windows.contains(where: { rectsIntersect($0.frame, box) }) { continue }
             if windowClearCandidate == nil { windowClearCandidate = c }
             if others.contains(where: { rectsIntersect($0, box) }) { continue }
-            return c
+            return (c, true)
         }
-        if let clear = windowClearCandidate { return clear }
+        if let clear = windowClearCandidate { return (clear, true) }
         // 一个不压窗口的位置都找不到（屏幕几乎被窗口盖满，决策164）。
         // 原来这里退回的是**第0次随机抽到的那个点**，也就是在整块区域上均匀随机——
         // 覆盖96%时屏幕只剩二十几毫米的边条，而一只标准round球半宽141 mm，
@@ -967,33 +1012,99 @@ public final class PhysicsWorld {
                                      windows: windows, fallback: fallback)
     }
 
-    /// 出生兜底（决策164）：在允许区域上扫一遍网格，取「与所有普通层窗口的重叠面积之和」最小的位置。
+    /// 出生兜底（决策164，交接段第十一节改成两段式）：在允许区域上扫网格。
     /// 只在`spawnPosition`两轮都找不到空位时才会走到，所以覆盖率不高的常规场景逐位不变。
+    ///
+    /// **第一段**：找「以该点为中心、包围盒能完整放进的连续空白」（与任何普通层窗口都不重叠）。
+    /// 找到就直接返回，与决策164 的老行为逐位相同（老代码在`bestScore <= 0`时也是返回这个点）。
+    ///
+    /// **第二段**：一个都没有时，打分由「纯重叠面积」改成「重叠面积比 + 权重 × 装不下的长度比」。
+    /// 只按重叠面积挑，选出来的往往是「某一维被压掉一大半」的点：交接段第十节量到
+    /// 82%覆盖的横带下，307 mm高的气球被生进135 mm的留白里，窗口接触在第0帧就把左杆压穿右头。
+    /// 惩罚项 `max(0, 高 - 竖向可用留白) + max(0, 宽 - 横向可用留白)` 让它优先选
+    /// 「哪一维都不至于被压掉一半」的点（权重依据见`spawnFitPenaltyWeight`）。
+    ///
+    /// **第三段**（返回`fits == false`，调用方处理）：连第二段的最优点都还有惩罚，
+    /// 说明这块屏幕上**真的没有它的位置**，生在普通层必然被压穿。
     private func leastOverlappingSpawn(minX: Double, maxX: Double, minY: Double, maxY: Double,
                                        halfWidth: Double, halfHeight: Double,
-                                       windows: [WindowObstacle], fallback: Vector2) -> Vector2 {
-        guard PhysicsWorld.spawnLeastOverlapFallback, !windows.isEmpty else { return fallback }
+                                       windows: [WindowObstacle], fallback: Vector2) -> (center: Vector2, fits: Bool) {
+        guard PhysicsWorld.spawnLeastOverlapFallback, !windows.isEmpty else { return (fallback, true) }
         func overlapArea(_ a: BoardRect, _ b: BoardRect) -> Double {
             let w = Swift.min(a.maxX, b.maxX) - Swift.max(a.minX, b.minX)
             let h = Swift.min(a.maxY, b.maxY) - Swift.max(a.minY, b.minY)
             return w > 0 && h > 0 ? w * h : 0
         }
         let steps = PhysicsWorld.spawnFallbackGridSteps
+        func gridPoint(_ ix: Int, _ iy: Int) -> Vector2 {
+            Vector2(x: maxX > minX ? minX + (maxX - minX) * Double(ix) / Double(steps) : minX,
+                    y: maxY > minY ? minY + (maxY - minY) * Double(iy) / Double(steps) : minY)
+        }
+        func boxAt(_ c: Vector2) -> BoardRect {
+            BoardRect(x: c.x - halfWidth, y: c.y - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight)
+        }
+        // 第一段：整只放得进去的点。扫描顺序与老代码相同（先y后x，严格小于取先到的），
+        // 所以「存在零重叠点」这一支的出生点逐位不变。
+        for iy in 0...steps {
+            for ix in 0...steps {
+                let c = gridPoint(ix, iy)
+                let box = boxAt(c)
+                var overlap = 0.0
+                for w in windows { overlap += overlapArea(w.frame, box) }
+                if overlap <= 0 { return (c, true) }
+            }
+        }
+        // 第二段：都放不进去，按「重叠比 + 权重 × 装不下的长度比」挑一个损失最小的
+        let boxW = 2 * halfWidth, boxH = 2 * halfHeight
+        let boxArea = Swift.max(boxW * boxH, 1e-12)
+        let diagonal = Swift.max((boxW * boxW + boxH * boxH).squareRoot(), 1e-12)
         var best = fallback
         var bestScore = Double.infinity
+        var bestPenalty = Double.infinity
         for iy in 0...steps {
-            let y = maxY > minY ? minY + (maxY - minY) * Double(iy) / Double(steps) : minY
             for ix in 0...steps {
-                let x = maxX > minX ? minX + (maxX - minX) * Double(ix) / Double(steps) : minX
-                let box = BoardRect(x: x - halfWidth, y: y - halfHeight,
-                                    width: 2 * halfWidth, height: 2 * halfHeight)
-                var score = 0.0
-                for w in windows { score += overlapArea(w.frame, box) }
-                if score < bestScore { bestScore = score; best = Vector2(x: x, y: y) }
+                let c = gridPoint(ix, iy)
+                let box = boxAt(c)
+                var overlap = 0.0
+                for w in windows { overlap += overlapArea(w.frame, box) }
+                let free = freeSpans(at: box, minX: minX - halfWidth, maxX: maxX + halfWidth,
+                                     minY: minY - halfHeight, maxY: maxY + halfHeight, windows: windows)
+                let penalty = Swift.max(0, boxH - free.y) + Swift.max(0, boxW - free.x)
+                let score = overlap / boxArea + PhysicsWorld.spawnFitPenaltyWeight * penalty / diagonal
+                if score < bestScore {
+                    bestScore = score
+                    bestPenalty = penalty
+                    best = c
+                }
             }
-            if bestScore <= 0 { break }
         }
-        return best
+        return (best, bestPenalty <= 0)
+    }
+
+    /// 这个候选位置的「可用留白」：以包围盒中心为准，竖向与横向各自那段连续空白的长度（m）。
+    ///
+    /// 只有**横向与包围盒有重叠**的窗口才挡得住竖向（反之亦然）：一个在屏幕另一半的窗口
+    /// 不影响这一列能不能放下气球。区间边界取允许区域（已按半宽半高外扩回原始边界）。
+    private func freeSpans(at box: BoardRect, minX: Double, maxX: Double, minY: Double, maxY: Double,
+                           windows: [WindowObstacle]) -> (x: Double, y: Double) {
+        /// 一维：在[lo, hi]里去掉若干闭区间后，包含`p`的那段连续空白有多长。
+        func freeSpan(_ lo: Double, _ hi: Double, _ p: Double, _ blocked: [(Double, Double)]) -> Double {
+            var low = lo, high = hi
+            for (a, b) in blocked {
+                if b <= p { low = Swift.max(low, b) }        // 整段在p下方：抬高下界
+                else if a >= p { high = Swift.min(high, a) } // 整段在p上方：压低上界
+                else { return 0 }                            // p落在窗口里：这一维没有留白
+            }
+            return Swift.max(0, high - low)
+        }
+        let cx = box.minX + box.width / 2, cy = box.minY + box.height / 2
+        var blockedY: [(Double, Double)] = []
+        var blockedX: [(Double, Double)] = []
+        for w in windows {
+            if w.frame.minX < box.maxX && box.minX < w.frame.maxX { blockedY.append((w.frame.minY, w.frame.maxY)) }
+            if w.frame.minY < box.maxY && box.minY < w.frame.maxY { blockedX.append((w.frame.minX, w.frame.maxX)) }
+        }
+        return (freeSpan(minX, maxX, cx, blockedX), freeSpan(minY, maxY, cy, blockedY))
     }
 
     private func rectsIntersect(_ a: BoardRect, _ b: BoardRect) -> Bool {
@@ -2065,6 +2176,16 @@ public final class PhysicsWorld {
                                                         hysteresis: settings.retreatCoverageHysteresis) {
                         returnToNormal(b)
                     }
+                } else if b.retreat.isSpawnedBehind {
+                    // 出生时留白装不下、直接生在后层的球（交接段第十一节）：窗口让开就回普通层。
+                    // 它没有致压窗口可记，所以看的是所有普通层窗口的重叠比，与「压扁」同口径。
+                    // 用户显式`setLayer`摆过的球走不到这里：`setLayer`会`retreat.reset()`，
+                    // 状态机里不再有任何退避原因，这一整段都跳过（`testSetLayerSticks…`钉的就是这条）。
+                    if b.retreat.observeSpawnBehindRelease(windows: lastObstacles.windows,
+                                                           boundingBox: b.body.boundingBox,
+                                                           maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
+                        returnToNormal(b)
+                    }
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox,
                                                      maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
                     returnToNormal(b)
@@ -2169,21 +2290,27 @@ public final class PhysicsWorld {
     /// 刚出现的窗口把接触修正从0渐进到满的时长（秒，决策173）。设0即退回原行为。
     public static var newWindowRampSeconds = 0.25
 
-    /// 这个窗口此刻的接触修正倍率：刚出现时接近0，`newWindowRampSeconds`之后为1。
-    private func windowContactRamp(_ w: WindowObstacle) -> Double {
+    /// 这只气球与这个窗口此刻的接触修正倍率：这一对**刚成为一对**时接近0，`newWindowRampSeconds`之后为1。
+    ///
+    /// 起点取「窗口首次出现」与「气球出生」的**较晚者**（交接段第十一节）。
+    /// 原来只看窗口：`previousFrame != nil` 就直接全额，于是需求方那条复现——窗口早就在、
+    /// 新的是气球——接触在第0帧全额施加，正是出生交错的入口（交接段第十节怀疑2：
+    /// 人为让斜坡生效后首交错帧 0→2或3、峰交错 9→5）。这是**缓解不是根治**，
+    /// 与两段式出生点配合才有意义。已经在场的球不受影响（`simTime - bornAt`早就越过斜坡）。
+    private func windowContactRamp(_ w: WindowObstacle, bornAt: Double) -> Double {
         let ramp = PhysicsWorld.newWindowRampSeconds
         guard ramp > 0 else { return 1 }
-        // 有`previousFrame`说明它上一次采样就在，不是刚出现的，照常全额处理
-        if w.previousFrame != nil { return 1 }
-        guard let first = windowFirstSeen[w.id] else { return 1 }
-        return Swift.min(1, Swift.max(0, (simTime - first) / ramp))
+        // 有`previousFrame`说明这个窗口上一次采样就在，不是刚出现的；这时起点只由气球出生时刻决定
+        var start = bornAt
+        if w.previousFrame == nil, let first = windowFirstSeen[w.id] { start = Swift.max(start, first) }
+        return Swift.min(1, Swift.max(0, (simTime - start) / ramp))
     }
 
     private func projectWindows(on b: BalloonInstance, dt: Double) {
         let body = b.body
         let mu = settings.windowFriction
         for (w, sdf, movement) in frameWindows where w.layer == b.layer {
-            let ramp = windowContactRamp(w)
+            let ramp = windowContactRamp(w, bornAt: b.bornAt)
             var touchedNormal: Vector2? = nil
             let sweep = movement.length > 0.01
             let dir = sweep ? movement * (1.0 / movement.length) : .zero
