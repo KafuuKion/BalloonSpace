@@ -143,7 +143,7 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 两者互不覆盖——半进半出的球宽度只被压掉0.06到0.45，却已经丢了一半面积。
     /// **做成滑块是需求方2026-09-17要求的**：原来它是个写死的0.28，
     /// 于是用户把挤压滑块调到激进值想看气球被压扁时，这一条仍然在28%就把球退避走了。
-    public var maxAreaDeficitSlider: Double = 28
+    public var maxAreaDeficitSlider: Double = 45
     /// 气球之间挤压的最大挤压量滑块[0,100]；100表示球间挤压永不触发退避（需求方2026-09-16）。
     /// 与窗口挤压分开：拖动时球撞球本来就该先变形，用同一个阈值会让它过早退避。默认放宽到80。
     public var maxBalloonSqueezeSlider: Double = 80

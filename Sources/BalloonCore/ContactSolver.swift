@@ -282,6 +282,10 @@ public struct ContactSolver {
 
     private var accum: [Vector2] = []
     private var accumShift: [Vector2] = []
+    /// 上一子步 / 本子步的球间穿透深度（决策172）：对比给出「新增穿透」，只有新增的才当搬运。
+    /// 按`accumOffsets`索引，与`accum`同一套编号。
+    private var lastPairPenetration: [Double] = []
+    private var pairPenetrationNow: [Double] = []
     private var accumOffsets: [Int] = []
 
     /// 投影全部候选一轮（Jacobi累加）：每组取最近的边作为接触特征，法向与摩擦修正先累加到每个顶点，
@@ -306,8 +310,10 @@ public struct ContactSolver {
         if accum.count < total {
             accum = [Vector2](repeating: .zero, count: total)
             accumShift = [Vector2](repeating: .zero, count: total)
+            lastPairPenetration = [Double](repeating: 0, count: total)
+            pairPenetrationNow = [Double](repeating: 0, count: total)
         }
-        for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero }
+        for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
         var touched = false
         for c in candidates {
             let a = balloons[c.vertexBalloon]
@@ -453,12 +459,23 @@ public struct ContactSolver {
                     balloonContactNormals[c.edgeBalloon].append(n * -1.0)
                 }
             }
-            // 深穿透：抵消相对接近速度所需的部分进入速度回算，其余当作搬运；三个顶点用同一比例，动量守恒不受影响
+            // 深穿透：抵消相对接近速度所需的部分进入速度回算，其余当作搬运；三个顶点用同一比例，动量守恒不受影响。
+            //
+            // **只搬「本子步新增」的那份穿透**（决策172，与`SoftBalloon.resolveContact`同一口径）。
+            // 原来搬的是当前穿透里超出接近速度所需的全部，而两只球贴在一起时**驻留穿透每个子步都满足它**，
+            // 于是每子步搬走一份固定的δ，速度回算读到一个 -δ/dt 的直流假速度，
+            // 表现为「持续接触时持续抖动、不收敛到相对静止」（需求方2026-09-17，Q48）。
+            // 能量审计实测那份速度读数有83%到95%是假的：顶点10秒只真的动了0.101 mm。
             let vEdge = b.velocities[e0] * (1.0 - t) + b.velocities[e1] * t
             let approach = max(0.0, -(a.velocities[c.vertex] - vEdge).dot(n))
             let allowed = approach * dt
-            if -pen > allowed {
-                let f = (-pen - allowed) / -pen
+            let depth = -pen
+            let key = accumOffsets[c.vertexBalloon] + c.vertex
+            let previousDepth = SoftBalloon.transportOnlyNewPenetration ? lastPairPenetration[key] : 0
+            let newlyAdded = Swift.max(0, depth - previousDepth)
+            pairPenetrationNow[key] = Swift.max(pairPenetrationNow[key], depth)
+            if newlyAdded > allowed, depth > 1e-12 {
+                let f = (newlyAdded - allowed) / depth
                 accumShift[accumOffsets[c.vertexBalloon] + c.vertex] += dP * f
                 accumShift[accumOffsets[c.edgeBalloon] + e0] += dA * f
                 accumShift[accumOffsets[c.edgeBalloon] + e1] += dB * f
@@ -502,6 +519,10 @@ public struct ContactSolver {
                 let s = accumShift[base + v]
                 if s.lengthSquared > 0 { b.shiftPrevious(vertex: v, by: s * scale) }
             }
+        }
+        // 滚动球间穿透记录（决策172）：没接触到的顶点自然归零，接触解除后不留陈值
+        if lastPairPenetration.count >= total {
+            for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }
         }
     }
 

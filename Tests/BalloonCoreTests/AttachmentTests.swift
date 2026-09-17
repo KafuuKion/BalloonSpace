@@ -241,15 +241,13 @@ final class AttachmentTests: XCTestCase {
         XCTAssertGreaterThan(nz.knotWidthRatio, 0, "资产应当给出结口宽度比例")
         let want = nz.knotWidth(body.positions)
         XCTAssertEqual(gap, want, accuracy: want * 0.05, "打结约束应当把两点稳在结口宽度上")
-        // 结口宽度是**当前唇宽**的比例而不是固定米数（决策163）：
-        // 气嘴放空时缩到标准态的约四分之一，固定米数会把结口撑得比周围的气嘴还宽、区域翻转。
-        // 需求方2026-09-17口径是「小三角宽度就是气嘴本身的宽度」，所以比例约为1。
-        let lip = body.positions[nz.lipA].distance(to: body.positions[nz.lipB])
-        XCTAssertEqual(want / lip, nz.knotWidthRatio, accuracy: 1e-9)
-        // round实测：结顶点在参考几何里的间距是唇宽的1.5倍（唇是被捏尖的末端，结环比它宽），
-        // 再乘`MeshInstantiation.knotWidthRatio`（0.90，决策163）。
-        XCTAssertGreaterThan(nz.knotWidthRatio, 1.0, "结口应当比被捏尖的唇宽")
-        XCTAssertLessThan(nz.knotWidthRatio, 2.0)
+        // 结口宽度是**比例**而不是固定米数（决策163）：气嘴放空时缩到标准态的约四分之一，
+        // 固定米数会把结口撑得比周围的气嘴还宽、区域翻转。
+        // **基准由唇宽改成颈根宽**（决策168）：唇端也要能被约束之后，拿唇宽当基准就成了自指。
+        let root = nz.rootWidth(body.positions)
+        XCTAssertEqual(want / root, nz.knotWidthRatio, accuracy: 1e-9)
+        XCTAssertGreaterThan(nz.knotWidthRatio, 0.4, "round实测结口约为颈根宽的0.68倍")
+        XCTAssertLessThan(nz.knotWidthRatio, 1.2)
         snap = run(world, obstacles, seconds: 1.5, commands: [.inflate(id: id, mode: .toEmpty, cursor: nil)])
         // 放空后结口宽度必须跟着气嘴一起缩小，否则会把气嘴撑翻
         if let empty = world.body(of: id), let nz2 = empty.nozzle {
@@ -260,5 +258,46 @@ final class AttachmentTests: XCTestCase {
         XCTAssertLessThan(snap.balloons[0].totalMoles, 0.01 * (world.gasNetwork(of: id)?.standardMoles ?? 1))
         snap = run(world, obstacles, seconds: 0.1, commands: [.tieNozzle(id: id)])
         XCTAssertTrue(snap.balloons[0].nozzle.isTied)
+    }
+}
+
+// MARK: - 结口的软性三角形：机制可用但默认关闭（决策170）
+
+extension AttachmentTests {
+    /// 需求方2026-09-17：「结口宽度符合预期，但我没有看到结口处的软性三角形」。
+    /// 成因查明：决策154 只让两个**结**顶点分开，结之外的唇端没人管，气压把它撑成平头方桩。
+    ///
+    /// **用硬位置约束收唇端的做法已经证伪并回退**（决策170）：物理上三角确实做出来了
+    /// （颈根16.11 mm、结口10.88 mm、唇端2.42 mm），但它让notes在外力下自转不停
+    /// （角动量21倍增长、松手后还继续涨3秒、最后停在-1.68 rad/s）。注入点在**形状匹配的目标改写**，
+    /// 那条路径只扣净力、不扣净力矩。所以`knotTipRatio`默认为0，三角改走几何路线（气嘴末端加厚）。
+    ///
+    /// 这个用例钉的是**当前的真实状态**：机制在、默认关、开启时确实能收出三角。
+    func testKnotTipConstraintIsAvailableButOffByDefault() throws {
+        XCTAssertEqual(MeshInstantiation.knotTipRatio, 0,
+                       "默认必须关闭，否则notes在外力下会自转（决策170）")
+
+        let (world, obstacles) = makeWorld()
+        let snap = run(world, obstacles, seconds: 0.6,
+                       commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
+        let body = try XCTUnwrap(world.body(of: snap.balloons[0].id))
+        let nz = try XCTUnwrap(body.nozzle)
+        XCTAssertGreaterThanOrEqual(nz.rootA, 0, "颈根顶点要给出来，两条宽度约束都以它为基准")
+        XCTAssertGreaterThan(nz.knotWidthRatio, 0, "结口宽度（决策154、163）仍然生效")
+        XCTAssertEqual(nz.tipWidthRatio, 0, "唇端约束默认不生效")
+        XCTAssertEqual(nz.tipWidth(body.positions), 0)
+
+        // 机制本身可用：临时打开就能收出三角。跑完恢复默认值，别污染同进程的其他用例。
+        let saved = MeshInstantiation.knotTipRatio
+        MeshInstantiation.knotTipRatio = 0.30
+        defer { MeshInstantiation.knotTipRatio = saved }
+        let (w2, o2) = makeWorld()
+        let s2 = run(w2, o2, seconds: 0.6, commands: [.addBalloon(shape: .round, color: .cream, count: 1)])
+        let b2 = try XCTUnwrap(w2.body(of: s2.balloons[0].id))
+        let nz2 = try XCTUnwrap(b2.nozzle)
+        let knot = b2.positions[nz2.knotA].distance(to: b2.positions[nz2.knotB])
+        let tip = b2.positions[nz2.lipA].distance(to: b2.positions[nz2.lipB])
+        XCTAssertGreaterThan(nz2.tipWidthRatio, 0)
+        XCTAssertLessThan(tip, knot * 0.6, "打开后唇端要明显窄于结口（实测约2.4 mm对10.9 mm）")
     }
 }

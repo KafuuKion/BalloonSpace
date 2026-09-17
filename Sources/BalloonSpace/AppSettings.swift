@@ -316,7 +316,7 @@ struct AppSettings: Codable, Equatable {
     /// 最大挤压量，0到100。
     var maxSqueeze: Double = 50
     /// 「被压扁」退避的面积亏空滑块（决策166，需求方2026-09-17要求做成可调）。100表示这一条不触发退避。
-    var maxAreaDeficit: Double = 28
+    var maxAreaDeficit: Double = 45
     /// 气球之间的最大挤压量，0到100（需求方2026-09-16）：与窗口挤压分开，
     /// 拖动时球撞球本来就该先变形，用同一阈值会让它过早退避。100表示球间挤压永不退避。
     var maxBalloonSqueeze: Double = 80

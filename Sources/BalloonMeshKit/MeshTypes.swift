@@ -34,12 +34,16 @@ public struct PartitionOverrides: Equatable, Sendable {
     public var throatSides: [[ClosedRange<Int>]]?
     /// 环形腔扇区数（有孔时），默认按顶点数取4或6。
     public var sectorCount: Int?
+    /// 强制（或强制不）走扇区划分（决策171）。nil表示按「环形度」自动判定。
+    public var forceSectorPartition: Bool?
     /// 按区域名指定预拉伸比（设计5.9第4步），未指定的用默认值。
     public var lambdaStdByRegion: [String: Double]
 
-    public init(throatSides: [[ClosedRange<Int>]]? = nil, sectorCount: Int? = nil, lambdaStdByRegion: [String: Double] = [:]) {
+    public init(throatSides: [[ClosedRange<Int>]]? = nil, sectorCount: Int? = nil,
+                forceSectorPartition: Bool? = nil, lambdaStdByRegion: [String: Double] = [:]) {
         self.throatSides = throatSides
         self.sectorCount = sectorCount
+        self.forceSectorPartition = forceSectorPartition
         self.lambdaStdByRegion = lambdaStdByRegion
     }
 

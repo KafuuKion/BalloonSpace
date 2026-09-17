@@ -313,10 +313,17 @@ public enum MeshInstantiation {
                 // 这样取还有一个关键好处：约束**恰好是中性的**，不会每子步把结顶点往外撑或往里捏。
                 // 实测按唇宽折算时，0.70与1.00两档都会让treble放空的单帧位移从32 mm冲到84到104 mm
                 // （越过60 mm的连续性上限），而中性的这一档是32.1 mm。
+                // 两条宽度都以**颈根宽**为基准（决策168）：唇端也要被约束之后，
+                // 再拿唇宽当基准就成了自指，一收就收到零。颈根这两个顶点不受这两条约束。
+                descriptor.rootA = th.vertexIDs[0]
+                descriptor.rootB = th.vertexIDs[th.vertexIDs.count - 1]
+                let root = positions[descriptor.rootA].distance(to: positions[descriptor.rootB])
                 let naturalKnot = positions[nozzle.knot[0]].distance(to: positions[nozzle.knot[1]])
-                let lipWidth = positions[nozzle.lips[0]].distance(to: positions[nozzle.lips[1]])
-                descriptor.knotWidthRatio = lipWidth > 1e-9
-                    ? naturalKnot / lipWidth * MeshInstantiation.knotWidthRatio : 0
+                let naturalTip = positions[nozzle.lips[0]].distance(to: positions[nozzle.lips[1]])
+                descriptor.knotWidthRatio = root > 1e-9
+                    ? naturalKnot / root * MeshInstantiation.knotWidthRatio : 0
+                descriptor.tipWidthRatio = root > 1e-9
+                    ? naturalTip / root * MeshInstantiation.knotTipRatio : 0
                 nozzleDescriptor = descriptor
             }
         }
@@ -359,6 +366,17 @@ public enum MeshInstantiation {
     /// 两个构建档位上都稳定在基线的31.9到32.1 mm。视觉上比1.0窄一成，在17 px的小三角上约1.7 px。
     /// 设为0即退回决策154之前「捏成一个点」的原行为。
     public static var knotWidthRatio: Double = 0.90
+    /// 打结后**唇端**宽度相对它自己参考几何宽度的比例（决策168）。
+    /// 小于1就把唇端收拢，结口宽、唇端窄，中间那一小截就是需求方要的「软性三角形」。
+    /// 设为0即不约束唇端，逐位退化成决策163 的行为（那时唇端被气压撑成一个平头方桩）。
+    /// **默认0（关闭）**，见决策170：用硬位置约束收唇端会注入角动量。
+    /// notes被外力把两腔挤到一起后，角动量21倍增长、松手后还继续涨3秒，
+    /// 最后停在-1.68 rad/s自转不停——正是需求方2026-09-17报的「然后开始自动旋转」。
+    /// A/B很干净：这一项设0时角动量在松手后衰减到5.6e-07，设0.30时停在-9.9e-04。
+    /// 两种速度写法（质量加权平均、纯搬运）都一样，所以注入不在速度写法上，
+    /// 而在**形状匹配的目标改写**：那条路径只扣净力、不扣净力矩，改写唇端目标就造出了净力矩。
+    /// 三角形改走几何路线（气嘴末端加厚，见决策170），不用运行期约束。
+    public static var knotTipRatio: Double = 0
 
     /// - Parameter sizeScale: 尺寸倍率（Q41，按形状由设置给出）：三帧坐标乘s，面积表乘s²，其余口径不变。
     public static func makeBalloon(asset: BalloonMeshAsset, law: LatexLaw = .calibrated, conductanceScale: Double = 1.0,

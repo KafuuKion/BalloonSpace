@@ -88,67 +88,104 @@ final class CoveredScreenTests: XCTestCase {
 
     // MARK: - 「被压扁」退避（决策164）
 
-    /// 半进半出的盲区：球被推到窗口边界上之后，遮盖比与被压宽度都够不着门限，
-    /// 而这一层又还装得下一只球，于是三条判据一条都不成立、永远退不掉。
-    /// 第三条判据直接量结果（面积亏空），把这个盲区补上。
-    func testCrushedBalloonRetreatsEvenWhenCoverageAndSqueezeAreBothBelowThreshold() {
+    /// **窗口要能把气球压扁，而不是一碰就把它退避走**（决策169，需求方2026-09-17实机报告
+    /// 「开启后方退避时，窗口完全和气球没有任何互动了」）。
+    ///
+    /// 这是决策164 那条「被压扁」判据引入的回归：驻留期只有0.6秒、门限只有28%，
+    /// 于是一个窗口扫过去就足以把球退避到后方层，而后方层不与窗口碰撞、又回不来，
+    /// 于是「再也没有互动」。日常覆盖率下**一只都不该退避**。
+    func testOrdinaryWindowCoverageSquashesButDoesNotRetreat() {
+        for coverage in [0.5, 0.8] {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 24
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
+            let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
+                                             windows: [centredWindow(coverage: coverage)])
+            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 20)])
+            for _ in 0..<360 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            let retreated = snap.balloons.filter { $0.layer != .normal }
+            XCTAssertTrue(retreated.isEmpty,
+                          "覆盖\(coverage)属于日常情形，不该有球退避（实测退避\(retreated.count)只）")
+            // 而且它们确实被压到了：这正是需求方要看的互动
+            let worst = snap.balloons.compactMap { world.body(of: $0.id)?.standardAreaDeficit() }.max() ?? 0
+            if coverage >= 0.8 {
+                XCTAssertGreaterThan(worst, 0.05, "覆盖0.8下应当看得出被压扁（实测最大亏空\(worst)）")
+            }
+        }
+    }
+
+    /// 极端覆盖（96%，屏幕只剩几十毫米的边条）下仍然要退避，否则球会被永久对夹成一半面积。
+    func testExtremeCoverageStillRetreats() {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 24
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
         let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
-                                         windows: [centredWindow(coverage: 0.90)])
+                                         windows: [centredWindow(coverage: 0.96)])
         var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 20)])
-        for _ in 0..<360 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
-        let stuck = snap.balloons.filter { $0.layer == .normal }
-        XCTAssertTrue(stuck.isEmpty, "90%覆盖下不该还有球卡在普通层被对夹（实测卡住\(stuck.count)只）")
+        for _ in 0..<600 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        XCTAssertTrue(snap.balloons.allSatisfy { $0.layer != .normal }, "96%覆盖下应当全部退避")
         for b in snap.balloons {
             let body = try! XCTUnwrap(world.body(of: b.id))
-            XCTAssertLessThan(body.standardAreaDeficit(), 0.2,
-                              "退避之后面积应当恢复（气球\(b.id)仍亏空\(body.standardAreaDeficit())）")
+            XCTAssertLessThan(body.standardAreaDeficit(), 0.2, "退避之后面积应当恢复")
         }
     }
 
-    /// 退避之后不能来回抖：退避层不与窗口碰撞，面积一退避就恢复，
-    /// 若返回判据看面积，球会立刻被放回普通层、又被压扁、又退避（实测600帧里301次）。
-    /// 所以返回判据看的是**外因**：压着它的窗口还在不在身上。
+    /// 退避之后不能来回抖。
     func testCrushedRetreatDoesNotOscillate() {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 24
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
         let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
-                                         windows: [centredWindow(coverage: 0.90)])
+                                         windows: [centredWindow(coverage: 0.96)])
         var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
                               commands: [.addBalloon(shape: .round, color: .ice, count: 20)])
         var previousLayer: [BalloonID: BalloonLayer] = [:]
         var flips = 0
-        for _ in 0..<360 {
+        for _ in 0..<600 {
             snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
             for b in snap.balloons {
                 if let p = previousLayer[b.id], p != b.layer { flips += 1 }
                 previousLayer[b.id] = b.layer
             }
         }
-        // 每只球换一次层是应该的（普通层到退避层）；来回抖会远超这个数
-        XCTAssertLessThanOrEqual(flips, 40, "6秒里一共换了\(flips)次层，说明在两层之间来回抖")
+        XCTAssertLessThanOrEqual(flips, 40, "10秒里一共换了\(flips)次层，说明在两层之间来回抖")
     }
 
-    /// 撤走窗口之后要能回到普通层。
-    func testCrushedBalloonComesBackWhenTheWindowLeaves() {
+    /// 撤走窗口之后要能回到普通层，**而且不能瞬移**。
+    ///
+    /// 「不能瞬移」是需求方2026-09-17报的第二条：「移开窗口，气球会瞬间拉扯到整个屏幕高度
+    /// 然后瞬移到另一边」。成因是回到普通层那一刻球还埋在窗口里，而普通层与窗口碰撞，
+    /// 接触求解在一帧里把整个穿透推平。**限速拦不住它**（那是位置修正不是速度，同决策147）。
+    func testCrushedBalloonComesBackWithoutTeleporting() {
         var settings = PhysicsSettings()
         settings.maxBalloonCount = 24
         let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
         let covered = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
-                                       windows: [centredWindow(coverage: 0.90)])
+                                       windows: [centredWindow(coverage: 0.96)])
         var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered,
-                              commands: [.addBalloon(shape: .round, color: .ice, count: 20)])
-        for _ in 0..<360 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
+                              commands: [.addBalloon(shape: .round, color: .ice, count: 12)])
+        for _ in 0..<600 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: covered, commands: []) }
         XCTAssertTrue(snap.balloons.allSatisfy { $0.layer != .normal }, "先要都退避掉")
+
         let clear = ObstacleSnapshot(timestamp: 20, displays: [DisplayRegion(id: 1, frame: board)], windows: [])
-        for _ in 0..<360 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: []) }
+        var previous: [BalloonID: SIMD2<Float>] = [:]
+        for b in snap.balloons { previous[b.id] = b.centroid }
+        var worstStep = 0.0
+        for _ in 0..<600 {
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: [])
+            for b in snap.balloons {
+                if let p = previous[b.id] {
+                    let dx = Double(b.centroid.x - p.x), dy = Double(b.centroid.y - p.y)
+                    worstStep = Swift.max(worstStep, (dx * dx + dy * dy).squareRoot())
+                }
+                previous[b.id] = b.centroid
+            }
+        }
         let back = snap.balloons.filter { $0.layer == .normal }.count
-        XCTAssertGreaterThan(back, snap.balloons.count / 2,
-                             "窗口撤走6秒后大部分球该回到普通层（只回来\(back)只）")
+        XCTAssertGreaterThan(back, snap.balloons.count / 2, "窗口撤走后大部分球该回到普通层（只回来\(back)只）")
+        XCTAssertLessThan(worstStep, 0.12, "回来的过程中单帧质心位移\(worstStep * 1000) mm，是瞬移")
     }
 
     // MARK: - 手动摆放层级（IF-6，决策165）

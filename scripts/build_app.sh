@@ -3,7 +3,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIGURATION="${1:-debug}"
-APP="$ROOT/build/BalloonSpace.app"
+# 第二个参数给 dev 时打到另一个包名（决策168）：需求方常常正开着 build/BalloonSpace.app 在验收，
+# 而离屏出图、跑基准这些只需要一个能跑的包。打到 BalloonSpaceDev.app 就不会碰他那一份，
+# 也不必为了出一张图去结束他的实例。
+VARIANT="${2:-}"
+if [[ "$VARIANT" == "dev" ]]; then
+  APP="$ROOT/build/BalloonSpaceDev.app"
+else
+  APP="$ROOT/build/BalloonSpace.app"
+fi
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
 RESOURCES="$CONTENTS/Resources"
@@ -20,7 +28,7 @@ fi
 
 # 旧实例还活着时不能覆盖它正在执行的二进制：覆盖并重签之后进程会卡在退出流程里（本机实测，2026-09-16）。
 # 先请它自己退出，等不到就报错让人工处理，不强杀。
-if pgrep -f "BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1; then
+if [[ "$VARIANT" != "dev" ]] && pgrep -f "/BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1; then
   echo "检测到正在运行的BalloonSpace，先请它退出…"
   CTL="$BIN_DIR/balloonctl"
   [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true

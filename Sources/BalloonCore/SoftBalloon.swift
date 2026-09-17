@@ -10,6 +10,10 @@ public struct NozzleDescriptor: Equatable, Sendable {
     public var knotB: Int
     public var lipA: Int
     public var lipB: Int
+    /// 颈根那两个顶点（气嘴区与主体相接处）。结口与唇端的宽度都以它们的间距为基准（决策168）。
+    /// -1表示没给，此时两条宽度约束都不生效。
+    public var rootA: Int = -1
+    public var rootB: Int = -1
     /// 颈根过渡带长度（米，沿外环从气嘴角点向主体两侧量）：带内主体膜边的λ_std从气嘴的λ_std平滑过渡到主体的λ_std（决策61）。0表示不设。
     public var transitionLength: Double = 0
     /// 打结后两个结顶点之间保留的宽度，按**当前唇宽**的比例给（决策154、163）。**0是原行为**：两点投影到同一点。
@@ -21,11 +25,35 @@ public struct NozzleDescriptor: Equatable, Sendable {
     /// 触发决策123的刚体拟合兜底与「不可恢复状态」复位——实测treble放空的单帧位移会从32 mm冲到84 mm，
     /// 越过`AssetRuntimeTests`的60 mm连续性上限。按比例给就自动跟着缩。
     public var knotWidthRatio: Double = 0
+    /// 打结后**唇端**保留的宽度，同样相对颈根宽（决策168）。0表示不约束唇端。
+    ///
+    /// 决策154 只让两个**结**顶点分开，唇端（结之外那一小截）没人管，于是气压把它撑成一个
+    /// **平头的方桩**而不是三角形（需求方2026-09-17「没有看到结口处的软性三角形」）。
+    /// 真实气球打结后，结之下是一小片被捏扁的橡胶，从结口宽度收到近乎一点。
+    /// 把唇端也约束到一个更小的宽度，结口到唇端之间自然就是那个三角。
+    public var tipWidthRatio: Double = 0
 
-    /// 这一刻的结口保留宽度（米）：当前唇宽乘比例。
+    /// 这一刻的颈根宽（米）：气嘴两端与主体相接的那两个顶点的间距。
+    ///
+    /// **两个宽度都以它为基准，而不是以唇宽为基准**（决策168）。决策163 当时用的是唇宽，
+    /// 那时唇端不受约束所以没问题；现在唇端也要约束，再拿唇宽当基准就成了自指
+    /// （唇宽决定结口宽度、结口宽度又决定唇宽），一收就收到零。颈根这两个顶点不受这两条约束，
+    /// 是这条链上唯一干净的基准。
+    public func rootWidth(_ positions: [Vector2]) -> Double {
+        guard rootA >= 0, rootB >= 0, rootA < positions.count, rootB < positions.count else { return 0 }
+        return positions[rootA].distance(to: positions[rootB])
+    }
+
+    /// 这一刻的结口保留宽度（米）。
     public func knotWidth(_ positions: [Vector2]) -> Double {
-        guard knotWidthRatio > 0, lipA < positions.count, lipB < positions.count else { return 0 }
-        return positions[lipA].distance(to: positions[lipB]) * knotWidthRatio
+        guard knotWidthRatio > 0 else { return 0 }
+        return rootWidth(positions) * knotWidthRatio
+    }
+
+    /// 这一刻的唇端保留宽度（米）。
+    public func tipWidth(_ positions: [Vector2]) -> Double {
+        guard tipWidthRatio > 0 else { return 0 }
+        return rootWidth(positions) * tipWidthRatio
     }
 
     public init(regionIndex: Int, chamberIndex: Int, knotA: Int, knotB: Int, lipA: Int, lipB: Int) {
@@ -205,6 +233,8 @@ public final class SoftBalloon {
         self.prevVertex = prev
         self.loopOfVertex = loopOf
         self.loopRanges = ranges
+        self.lastPenetration = [Double](repeating: 0, count: n)
+        self.penetrationNow = [Double](repeating: 0, count: n)
 
         var l0 = [Double](repeating: 0, count: n)
         for i in 0..<n {
@@ -974,7 +1004,17 @@ public final class SoftBalloon {
     }
 
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
+    /// 关掉即退回决策172 之前的行为（搬运整份驻留穿透），只给诊断做A/B用。
+    public static var transportOnlyNewPenetration = true
+    /// 上一子步各顶点的穿透深度，与本子步的对比给出「新增穿透」（决策172）。
+    var lastPenetration: [Double] = []
+    var penetrationNow: [Double] = []
+
     public func endSubstep(dt: Double, options: SolverOptions) {
+        // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
+        if lastPenetration.count == vertexCount {
+            for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
+        }
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { velocities[i] = (positions[i] - previousPositions[i]) * invDt }
         if options.velocityRetentionPerSecond < 1.0 {
@@ -1208,7 +1248,23 @@ public final class SoftBalloon {
         positions[i] -= n * d
         let approach = max(0.0, -(velocities[i] - bodyVelocity).dot(n))
         let allowed = approach * dt
-        let excess = -d - allowed
+        // 只搬运**本子步新增**的那份穿透（决策172）。
+        //
+        // 原来搬的是`-d - allowed`，也就是「当前穿透里超出接近速度所需的全部」。
+        // 这条规则的本意（见上面的文档注释）是「突然出现或跳变的窗口不要把顶点弹到每秒数十米」，
+        // 可是**静置接触的驻留穿透每个子步都满足它**：一只球静静躺在地板上，
+        // 每个子步都有一份固定的驻留穿透δ被搬走，速度回算于是读到一个 -δ/dt 的**直流假速度**。
+        // 能量审计实测：一只球静置地板20秒，最大顶点速度0.1243 m/s**从第13秒到第20秒每一位都不变**，
+        // 而顶点相对质心在10秒里只动了0.101 mm——那0.12 m/s有95%是假的。
+        // 需求方2026-09-17「持续接触的过程中持续抖动、弹开，不收敛到相对静止」就是它。
+        //
+        // 改为只搬「这一子步比上一子步**多陷进去**的那一部分」：静置接触下增量为0，什么都不搬；
+        // 窗口跳变时增量就是跳变量，原本要防的事照样防住。
+        let depth = -d
+        let newlyAdded = SoftBalloon.transportOnlyNewPenetration
+            ? Swift.max(0, depth - lastPenetration[i]) : depth
+        penetrationNow[i] = Swift.max(penetrationNow[i], depth)
+        let excess = newlyAdded - allowed
         if excess > 0 { previousPositions[i] += n * excess }
         let t = Vector2(x: -n.y, y: n.x)
         let relT = (velocities[i] - bodyVelocity).dot(t)
@@ -2029,6 +2085,23 @@ public final class SoftBalloon {
             goalCount[nz.knotA] = 1
             goalCount[nz.knotB] = 1
         }
+        // 唇端同理（决策168）：`projectNozzleTip`把两个唇顶点收到一起，而形状匹配的目标仍在参考形状
+        // 那个宽度上，于是每子步一收一放，唇端在屏幕上仍然是个平头方桩——第一版就是漏了这一段，
+        // 出图看不出任何变化，查下来是形状匹配每子步把它撑回去。
+        if isTied, let nz = nozzle, nz.tipWidthRatio > 0,
+           goalCount[nz.lipA] > 0, goalCount[nz.lipB] > 0 {
+            let ga = goalSum[nz.lipA] * (1.0 / Double(goalCount[nz.lipA]))
+            let gb = goalSum[nz.lipB] * (1.0 / Double(goalCount[nz.lipB]))
+            let g = (ga + gb) * 0.5
+            let d = gb - ga
+            let len = d.length
+            let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
+            let half = dir * (nz.tipWidth(positions) * 0.5)
+            goalSum[nz.lipA] = g - half
+            goalSum[nz.lipB] = g + half
+            goalCount[nz.lipA] = 1
+            goalCount[nz.lipB] = 1
+        }
         var disp = [Vector2](repeating: .zero, count: vertexCount)
         var momentum = Vector2.zero
         var mTotal = 0.0
@@ -2070,6 +2143,7 @@ public final class SoftBalloon {
             let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
             half = dir * (knotWidth * 0.5)
         }
+        projectNozzleTip(nz, dt: dt)
         let targetA = center - half, targetB = center + half
         if dt > 0 {
             let va = (positions[a] - previousPositions[a]) * (1.0 / dt)
@@ -2086,6 +2160,40 @@ public final class SoftBalloon {
     }
 
     /// 两个结顶点重合时分不出方向，退回「唇连线」，再退回气嘴轴的法向。
+    /// 唇端收拢（决策168）：与`projectKnot`同一套做法，把两个唇顶点投影到共同中点两侧各`tipWidth/2`处。
+    /// 结口宽、唇端窄，两者之间那一小截就是需求方要的「软性三角形」。
+    /// `tipWidthRatio`为0时整条不执行，逐位退化成决策163 的行为。
+    private func projectNozzleTip(_ nz: NozzleDescriptor, dt: Double) {
+        let tipWidth = nz.tipWidth(positions)
+        guard tipWidth > 0 else { return }
+        let a = nz.lipA, b = nz.lipB
+        guard a < vertexCount, b < vertexCount else { return }
+        let ma = masses[a], mb = masses[b]
+        guard ma + mb > 1e-12 else { return }
+        let center = (positions[a] * ma + positions[b] * mb) * (1.0 / (ma + mb))
+        let d = positions[b] - positions[a]
+        let len = d.length
+        let dir = len > 1e-9 ? d * (1.0 / len) : knotFallbackDirection(nz)
+        let half = dir * (tipWidth * 0.5)
+        let targetA = center - half, targetB = center + half
+        // **纯搬运：位置与`previousPositions`同步移动，速度一点都不动**（决策170）。
+        //
+        // 第一版照抄了`projectKnot`那套「速度并成质量加权平均」，结果是每子步把这两个顶点的
+        // 相对转动抹掉，而它们离质心有力臂，抹掉的那份角动量算在整只球头上——
+        // 实测notes被外力挤压后**角动量21倍增长、松手后还继续涨3秒**，最后稳定在-1.68 rad/s
+        // 自转不停（需求方2026-09-17「只要有外力把左右两个腔体推／拉到一起……然后开始自动旋转」）。
+        // A/B很干净：把这条关掉，角动量在松手后衰减到5.6e-07；开着则停在-9.9e-04。
+        //
+        // `projectKnot`用平均速度没出问题，是因为它把两点**分开**到参考几何本来的宽度附近，
+        // 每子步的修正量很小；而收拢唇端每子步都要把它们拉近好几毫米，修正量大得多。
+        if dt > 0 {
+            previousPositions[a] += targetA - positions[a]
+            previousPositions[b] += targetB - positions[b]
+        }
+        positions[a] = targetA
+        positions[b] = targetB
+    }
+
     private func knotFallbackDirection(_ nz: NozzleDescriptor) -> Vector2 {
         let lip = positions[nz.lipB] - positions[nz.lipA]
         if lip.length > 1e-9 { return lip.normalized(or: Vector2(x: 1, y: 0)) }

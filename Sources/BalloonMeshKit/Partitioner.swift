@@ -19,6 +19,13 @@ public enum Partitioner {
         public var minThroatEdges: Int = 3
         /// 曲率加密强度。
         public var curvatureBoost: Double = 0.5
+        /// **环形度**门限（决策171）：外环顶点里有这么大比例的内向弦打在孔环上时，才按「环形体」走扇区划分。
+        ///
+        /// 原来的判据是`loops.count > 1`——**只要有孔就无条件走扇区，而且排在喉道检测之前**。
+        /// treble是「一个带小孔的团块」而不是环形体，于是被按孔做角度均分，得到6个大小悬殊的扇区
+        /// （顶点数54/20/23/13/11/31），这正是决策156 说的「各扇区大小悬殊、外接半径被非均匀膨胀放大」。
+        /// 实测「内向弦打到孔环」的比例：**donut 91.7%、treble 26.0%**，0.6两边都有巨大余量。
+        public var ringHoleVisibility: Double = 0.6
 
         public init() {}
     }
@@ -117,11 +124,25 @@ public enum Partitioner {
             feet[i] = positions[i]
         }
 
-        // 有孔：扇区模式
+        // 有孔**且确实是环形体**才走扇区模式（决策171）。判据是「环形度」而不是「有没有孔」：
+        // 环形体的每个外环顶点向内看过去都是孔，团块上的小孔只有它附近那一小段看得见。
+        // `hitEdge[i]`记的正是内向弦打在哪条边上，直接拿它统计即可，不需要额外几何计算。
         if loops.count > 1 {
-            let plan = try sectorPartition(positions: positions, loops: loops, nozzle: nozzle, nozzleThroat: nozzleThroat,
-                                           overrides: overrides, options: options, feet: feet, widths: widths, warnings: &warnings)
-            return plan
+            let holeStart = loops.first(where: { $0.kind == .hole })?.start ?? Int.max
+            var seen = 0, hitsHole = 0
+            for i in 0..<n where hitEdge[i] >= 0 {
+                seen += 1
+                if hitEdge[i] >= holeStart { hitsHole += 1 }
+            }
+            let ringness = seen > 0 ? Double(hitsHole) / Double(seen) : 0
+            let forced = overrides.forceSectorPartition
+            if forced ?? (ringness >= options.ringHoleVisibility) {
+                let plan = try sectorPartition(positions: positions, loops: loops, nozzle: nozzle, nozzleThroat: nozzleThroat,
+                                               overrides: overrides, options: options, feet: feet, widths: widths, warnings: &warnings)
+                return plan
+            }
+            warnings.append(String(format: "ringness %.3f < %.3f: 按团块划分，孔顶点归入最近的腔",
+                                   ringness, options.ringHoleVisibility))
         }
 
         // 喉道检测
@@ -215,6 +236,24 @@ public enum Partitioner {
             let lam = overrides.lambdaStdByRegion[name] ?? options.defaultLambdaStd
             chambers.append(PlannedChamber(name: name, kind: .blob, vertexIDs: dedup, lambdaStd: lam, adjacentThroats: [], adjacentChambers: []))
             chambers[chambers.count - 1].lambdaStdExplicit = overrides.lambdaStdByRegion[name] != nil
+        }
+        // 孔环顶点归属（决策171）：团块上的小孔走到这条路径上来，而上面的弧只来自**外环**，
+        // 孔顶点因此一个腔都不属于。按「离哪个腔的顶点最近」整环归给同一个腔——
+        // **整环一起归**而不是逐点归：孔是一条闭合边界，拆给两个腔会让它们各自的面积账本都不闭合。
+        if loops.count > 1 && !chambers.isEmpty {
+            for hole in loops where hole.kind == .hole {
+                var best = 0
+                var bestDistance = Double.infinity
+                for (ci, ch) in chambers.enumerated() {
+                    var d = Double.infinity
+                    for k in 0..<hole.count {
+                        let hp = positions[hole.start + k]
+                        for v in ch.vertexIDs { d = Swift.min(d, (hp - positions[v]).lengthSquared) }
+                    }
+                    if d < bestDistance { bestDistance = d; best = ci }
+                }
+                chambers[best].vertexIDs.append(contentsOf: (0..<hole.count).map { hole.start + $0 })
+            }
         }
         // 喉道区：sideA(环序) + sideB(环序)，邻腔 = arcBefore(a)所在腔与arcAfter(a)所在腔
         var throats: [PlannedThroat] = []

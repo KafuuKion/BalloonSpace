@@ -135,6 +135,17 @@ public final class PhysicsWorld {
     /// 拥挤/遮盖退避的驻留时间（s，决策133）。「压到什么程度」的门槛统一走
     /// `settings.squeezeThreshold`（决策134），不再另设硬编码值。
     public static var crowdRetreatDelay = 0.6
+    /// 「被压扁」这一条的驻留期（秒，决策169）。**比其他两条长得多，而且必须长**：
+    /// 拥挤与遮盖都是结构性条件（这一层装不下、被整个盖住），成立了就该退；
+    /// 而「被压扁」在日常使用里**天天发生**——一个窗口扫过去就会把气球压瘪一下，
+    /// 那正是需求方想看到的互动，不是要退避的信号。只有**一直**压着不放才说明它被卡住了。
+    /// 0.6秒时需求方实测「开启后方退避后窗口完全和气球没有任何互动了」。
+    public static var crushRetreatDelay = 3.0
+    /// 因「被压扁」退避的球，重叠比例降到这个值以下就回普通层（决策169）。
+    /// 不能取0：静止的窗口永远不会完全让开，取0等于球一退避就永远消失
+    /// （决策166 之前是靠`driftOutOfCover`碰巧绕开了这件事，而需求方要求关掉那个漂移）。
+    /// 也不能「躲够久就无条件回去」：那会回到窗口内部，一帧之内被接触求解弹出382 mm。
+    public static var crushReleaseMaxOverlap = 0.25
     /// 自碰撞专用胶囊半径，m（决策122）。
     public static var selfCapsuleRadius = 0.016
     public static var selfRadiusNearRing = 12.0
@@ -614,6 +625,17 @@ public final class PhysicsWorld {
         return false
     }
 
+    /// 回到普通层（决策169）。**必须和退避那一刻一样限速**：回去的瞬间球可能正埋在窗口里，
+    /// 而普通层是与窗口碰撞的，接触求解会在**一帧**里把整个穿透推平——
+    /// 实测90%覆盖的场景下单帧质心位移冲到382 mm，屏幕上就是需求方报的
+    /// 「移开窗口后气球瞬间拉扯到整个屏幕高度然后瞬移到另一边」。
+    /// 复用退避那条限速：0.35秒内把形变速度夹在`retreatMaxSpeed`以内，让它「挤出来」而不是「弹出去」。
+    private func returnToNormal(_ b: BalloonInstance) {
+        b.layer = .normal
+        b.retreat.beginSpeedLimit(seconds: PhysicsWorld.retreatSpeedLimitSeconds)
+        limitRetreatSpeed(b)
+    }
+
     private func limitRetreatSpeed(_ b: BalloonInstance) {
         // 只夹**形变**速度（决策147）：原来夹的是每个顶点的总速度，于是一只抛出去的球只要触发退避，
         // 刚体速度就被拉到0.9 m/s；而且逐顶点按各自速度缩放不同比例，刚体分量被重新加权、方向也会漂。
@@ -670,10 +692,15 @@ public final class PhysicsWorld {
                 * MeshInstantiation.nozzleTransitionLengthRatio
             // 程序化圆球也要有结口宽度（决策154），否则它与资产气球的气嘴长得不一样。
             // 同决策163：取两个结顶点自身的间距，约束才是中性的
-            let procLip = geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB])
-            descriptor.knotWidthRatio = procLip > 1e-9
-                ? geometry.points[geometry.knotA].distance(to: geometry.points[geometry.knotB]) / procLip
+            descriptor.rootA = geometry.nozzleIDs[0]
+            descriptor.rootB = geometry.nozzleIDs[geometry.nozzleIDs.count - 1]
+            let procRoot = geometry.points[descriptor.rootA].distance(to: geometry.points[descriptor.rootB])
+            descriptor.knotWidthRatio = procRoot > 1e-9
+                ? geometry.points[geometry.knotA].distance(to: geometry.points[geometry.knotB]) / procRoot
                   * MeshInstantiation.knotWidthRatio : 0
+            descriptor.tipWidthRatio = procRoot > 1e-9
+                ? geometry.points[geometry.lipA].distance(to: geometry.points[geometry.lipB]) / procRoot
+                  * MeshInstantiation.knotTipRatio : 0
             soft = SoftBalloon(positions: geometry.points, regions: [body, nozzle], law: law, nozzle: descriptor)
             gas = GasNetwork(balloon: soft, law: law, conductanceScale: settings.gasFlowConductanceScale,
                              initialSpecies: nextGas.isLiquid ? .air : nextGas, initialFill: 1.0)
@@ -1390,6 +1417,13 @@ public final class PhysicsWorld {
     /// 判定两个显示器是否相邻的容差，m（约1 mm世界尺度）。
     static let displayTouchTolerance = 1e-3
     private var frameWindows: [(obstacle: WindowObstacle, sdf: RoundedRectSDF, movement: Vector2)] = []
+    /// 每个窗口第一次被看到的模拟时刻（决策173）。**刚出现的窗口要把接触修正渐进加上**：
+    /// 窗口表是按`captureHz`采样的，一个窗口可能在它第一次出现的那一帧就已经整个盖住气球，
+    /// 而那一帧没有`previousFrame`、走不了采样间扫掠，于是`resolveContact`在**一帧之内**
+    /// 把每个顶点都推到窗口边界上——气球被压成一条，实测第0帧最小面积比只有**0.059**
+    /// （需求方留档：「窗口快照30 Hz导致『出现那一帧就已压进气球』」）。
+    /// 渐进加上之后气球有几帧时间挤出去或被推开，而不是当场拍扁。
+    private var windowFirstSeen: [Int: Double] = [:]
     private var firstSubstepOfFrame = false
     private var excludedVertexSets: [Set<Int>] = []
 
@@ -1444,7 +1478,10 @@ public final class PhysicsWorld {
                 continue
             }
             // 条件要连续成立一段时间才退避：原来是瞬时触发，窗口一压上来就退，来不及变形
-            guard b.retreat.tickCrowd(frameDt, delay: PhysicsWorld.crowdRetreatDelay) else {
+            // 「被压扁」单独用一个长得多的驻留期（决策169）
+            let delay = (crushed && !crowded && !covered)
+                ? PhysicsWorld.crushRetreatDelay : PhysicsWorld.crowdRetreatDelay
+            guard b.retreat.tickCrowd(frameDt, delay: delay) else {
                 if PhysicsWorld.diagnosticRetreatCountsEnabled {
                     PhysicsWorld.diagnosticRetreatCounts["驻留期未满", default: 0] += 1
                 }
@@ -1514,6 +1551,13 @@ public final class PhysicsWorld {
             if frameWallsPerDisplay.count == 1 { frameWalls = frameWallsPerDisplay[0] }
         }
         // 窗口SDF与扫掠位移（只对本tick新出现的矩形变化做扫掠）
+        // 记下每个窗口第一次被看到的时刻，并丢掉已经消失的（决策173）
+        var seenNow = Set<Int>()
+        for w in lastObstacles.windows {
+            seenNow.insert(w.id)
+            if windowFirstSeen[w.id] == nil { windowFirstSeen[w.id] = simTime }
+        }
+        windowFirstSeen = windowFirstSeen.filter { seenNow.contains($0.key) }
         frameWindows = lastObstacles.windows.map { w in
             var movement = Vector2.zero
             if let prev = w.previousFrame, lastSeenWindowFrames[w.id] != w.frame { movement = w.frame.center - prev.center }
@@ -1841,22 +1885,24 @@ public final class PhysicsWorld {
                     driftOutOfCover(b, windowID: windowCoverage(of: b).windowID, dt: frameDt)
                 }
                 if b.retreat.isCrowded {
-                    if b.retreat.observeCrowdRelease(stillCrowded: crowded) { b.layer = .normal }
+                    if b.retreat.observeCrowdRelease(stillCrowded: crowded) { returnToNormal(b) }
                 } else if b.retreat.isCrushed {
-                    // 身上没有窗口压着了才回普通层（决策164）
+                    // 身上没有窗口压着了就回普通层；等不到就按`crushRetryAfter`定时回去重试（决策169）。
+                    // 重试是必须的：退避层不与窗口碰撞，静止的窗口永远不会「让开」。
                     if b.retreat.observeCrushRelease(windows: lastObstacles.windows,
-                                                     boundingBox: b.body.boundingBox) {
-                        b.layer = .normal
+                                                     boundingBox: b.body.boundingBox,
+                                                     maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
+                        returnToNormal(b)
                     }
                 } else if b.retreat.isCovered {
                     let cover = windowCoverage(of: b)
                     if b.retreat.observeCoverageRelease(coverage: cover.coverage,
                                                         threshold: settings.retreatCoverageThreshold,
                                                         hysteresis: settings.retreatCoverageHysteresis) {
-                        b.layer = .normal
+                        returnToNormal(b)
                     }
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox) {
-                    b.layer = .normal
+                    returnToNormal(b)
                 }
             }
             // 被两侧接触夹住时给刚体阻尼（决策129）：夹住的气球没处可去，两侧接触轮流把整只球推来推去，
@@ -1950,10 +1996,24 @@ public final class PhysicsWorld {
         }
     }
 
+    /// 刚出现的窗口把接触修正从0渐进到满的时长（秒，决策173）。设0即退回原行为。
+    public static var newWindowRampSeconds = 0.25
+
+    /// 这个窗口此刻的接触修正倍率：刚出现时接近0，`newWindowRampSeconds`之后为1。
+    private func windowContactRamp(_ w: WindowObstacle) -> Double {
+        let ramp = PhysicsWorld.newWindowRampSeconds
+        guard ramp > 0 else { return 1 }
+        // 有`previousFrame`说明它上一次采样就在，不是刚出现的，照常全额处理
+        if w.previousFrame != nil { return 1 }
+        guard let first = windowFirstSeen[w.id] else { return 1 }
+        return Swift.min(1, Swift.max(0, (simTime - first) / ramp))
+    }
+
     private func projectWindows(on b: BalloonInstance, dt: Double) {
         let body = b.body
         let mu = settings.windowFriction
         for (w, sdf, movement) in frameWindows where w.layer == b.layer {
+            let ramp = windowContactRamp(w)
             var touchedNormal: Vector2? = nil
             let sweep = movement.length > 0.01
             let dir = sweep ? movement * (1.0 / movement.length) : .zero
@@ -1978,7 +2038,7 @@ public final class PhysicsWorld {
                 }
                 let (d, n) = sdf.evaluate(p)
                 if d < 0 {
-                    body.resolveContact(vertex: i, penetration: d, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt)
+                    body.resolveContact(vertex: i, penetration: d * ramp, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt)
                     if touchedNormal == nil { touchedNormal = n }
                     b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
                 }

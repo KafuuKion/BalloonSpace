@@ -149,6 +149,11 @@ public struct RetreatStateMachine: Equatable, Sendable {
         speedLimitRemaining = speedLimitSeconds
     }
 
+    /// 重新开始限速倒计时（决策169）：回到普通层那一刻也要限速，理由见`PhysicsWorld.returnToNormal`。
+    public mutating func beginSpeedLimit(seconds: Double) {
+        speedLimitRemaining = Swift.max(speedLimitRemaining, seconds)
+    }
+
     /// 退避后的限速倒计时。
     public mutating func tickSpeedLimit(_ dt: Double) {
         if speedLimitRemaining > 0 { speedLimitRemaining = Swift.max(0, speedLimitRemaining - dt) }
@@ -174,10 +179,27 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 于是回到普通层、又被压扁、又等满驻留期、又退避——实测600帧里来回301次，
     /// 而每次换层都会把气球画到另一个覆盖窗口上，**换层本身就是一种闪烁**。
     /// 唯一稳定的判据是看外因：压着它的那些窗口还在不在它身上。
-    public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
+    /// `maxOverlap`是回去时允许的**最大重叠比例**（相对包围盒面积）。
+    ///
+    /// **判据是「重叠够小」而不是「重叠为零」，也不是「躲够久了就回去」**（决策169）。三条都试过：
+    /// 「重叠为零」在静止窗口下永远不成立，球一退避就永远消失（需求方实测「开启后方退避后
+    /// 窗口完全和气球没有任何互动了」）；「躲够久就无条件回去」则会**回到窗口内部**，
+    /// 而普通层是与窗口碰撞的，接触求解在**一帧**里把整个穿透推平——实测单帧质心位移382 mm，
+    /// 屏幕上就是需求方报的「瞬间拉扯到整个屏幕高度然后瞬移到另一边」。
+    /// **注意这一下限速拦不住**：它是位置修正不是速度，与决策147 那次是同一类错误。
+    /// 取一个小而非零的门限，日常那种会移动的窗口一让开就回去，而铺满不动的窗口下它安静地待着。
+    public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect,
+                                             maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
-        for w in windows where w.layer == .normal && rectsIntersect(w.frame, zone) { return false }
+        let area = Swift.max(zone.width * zone.height, 1e-12)
+        var overlap = 0.0
+        for w in windows where w.layer == .normal {
+            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
+            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
+            if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
+        }
+        if overlap / area > maxOverlap { return false }
         isRetreated = false
         isCrushed = false
         isCovered = false

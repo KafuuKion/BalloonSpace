@@ -1175,7 +1175,10 @@ func parseCommonOptions() {
     }
     if argv.contains("--normalpress") { diagnosticGestureStyle = .normalPress }
     if argv.contains("--oldspawn") { PhysicsWorld.spawnLeastOverlapFallback = false }
+    if argv.contains("--oldtransport") { SoftBalloon.transportOnlyNewPenetration = false }
+    if argv.contains("--noramp") { PhysicsWorld.newWindowRampSeconds = 0 }
     if let v = num("--knotwidth") { MeshInstantiation.knotWidthRatio = v }
+    if let v = num("--tipratio") { MeshInstantiation.knotTipRatio = v }
     if let v = num("--scale") { PhysicsWorld.membraneBendingScale = v }
     if let v = num("--iters") { PhysicsWorld.membraneIterations = Int(v) }
     if let v = num("--relax") { PhysicsWorld.membraneRelax = v }
@@ -1997,6 +2000,14 @@ func runPressHarness() {
         pileJitterDiagnostics(count: n, seconds: 12, softness: soft)
         return
     }
+    if CommandLine.arguments.contains("--notespinch") {
+        let argv = CommandLine.arguments
+        let name = argv.firstIndex(of: "--notespinch").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "notes"
+        let secs = argv.firstIndex(of: "--seconds").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 8
+        let force = argv.firstIndex(of: "--force").flatMap { $0 + 1 < argv.count ? Double(argv[$0 + 1]) : nil } ?? 20
+        notesPinchDiagnostics(shapeName: name, seconds: secs, newtons: force)
+        return
+    }
     if CommandLine.arguments.contains("--notes") {
         let argv = CommandLine.arguments
         let name = argv.firstIndex(of: "--notes").flatMap { $0 + 1 < argv.count && !argv[$0 + 1].hasPrefix("--") ? argv[$0 + 1] : nil } ?? "notes"
@@ -2295,4 +2306,167 @@ func coverSpawnDiagnostics(count: Int, coverage: Double, raceFrames: Int) {
     print("  判据计数：\(counts)  过程中见过的最大亏空\(Int(PhysicsWorld.diagnosticWorstDeficit * 100))%")
     print(String(format: "覆盖%.2f 只数%d 竞态%d帧：出生穿透最深%.1f mm，单帧质心位移最大%.1f mm，顶点速度峰值%.2f m/s，末态仍在普通层%d只，末态最大面积亏空%.0f%%",
                  coverage, count, raceFrames, worstPenetration, worstStep, worstSpeed, stuckInNormal, worstAreaLoss * 100))
+}
+
+// MARK: - notes：外力把两个腔体推到一起（决策170）
+
+/// 需求方2026-09-17：「只要有外力把左右两个腔体推／拉到一起，就还是会交错叠加，然后开始自动旋转。」
+/// 决策145 用的是弹簧抓取拖动，那个场景已经干净；这里复现的是**集中外力把两腔挤到一起**。
+/// 做法：在最左侧的球皮上按压，方向朝向质心，把左腔推向右腔，逐秒报告腔间自交与角速度。
+/// 用法：`press --notespinch [形状] [--seconds N] [--force N]`
+func notesPinchDiagnostics(shapeName: String, seconds: Double, newtons: Double) {
+    let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    var settings = PhysicsSettings()
+    settings.surfaceGestureStyle = diagnosticGestureStyle
+    settings.skinLeakEnabled = false
+    settings.nozzleLeakEnabled = false
+    // 默认保留重力（产品默认）：Q48 的能量审计已经表明，很多接触类现象**需要一个持续压住的外力**
+    // 才会出现，零重力场景答的是另一个问题。`--nogravity`可关。
+    if CommandLine.arguments.contains("--nogravity") { settings.gravity = 0 }
+    settings.surfaceForceNewtons = newtons
+    let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+    let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+    var spawn: [WorldCommand] = loadAllAssets().map { .registerMesh($0) }
+    spawn.append(.addBalloon(shape: BalloonShape(rawValue: shapeName) ?? .notes, color: .ice, count: 1))
+    var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: spawn)
+    while snap.balloons.isEmpty { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+    let id = snap.balloons.last!.id
+    guard let body = world.body(of: id) else { print("没建出气球"); return }
+    world.translate(id: id, by: Vector2(x: 1.15, y: 0.75) - body.centroid)
+    world.setVelocity(of: id, .zero)
+    for _ in 0..<180 { _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+
+    /// 腔间自交：两条**不属于同一个腔**的边相交
+    func chamberCrossings() -> Int {
+        guard let b = world.body(of: id) else { return 0 }
+        var regionOf = [Int](repeating: -1, count: b.vertexCount)
+        for (ri, r) in b.regions.enumerated() where !r.isThroat {
+            for v in r.vertexIDs where v < regionOf.count { regionOf[v] = ri }
+        }
+        // 边界边：用每个区域自己的顶点环走不出全局环，改用「同一环上相邻」——
+        // `nextVertex`是`SoftBalloon`内部的，诊断这边按区域顶点表近似：
+        // 腔的顶点表本身就是沿轮廓连续的一段，取它的相邻对即可
+        var edges: [(Int, Int)] = []
+        for r in b.regions where !r.isThroat {
+            let ids = r.vertexIDs
+            guard ids.count >= 2 else { continue }
+            for k in 0..<(ids.count - 1) { edges.append((ids[k], ids[k + 1])) }
+        }
+        var n = 0
+        for i in 0..<edges.count {
+            for j in (i + 1)..<edges.count {
+                let (a0, a1) = edges[i], (b0, b1) = edges[j]
+                if a0 == b0 || a0 == b1 || a1 == b0 || a1 == b1 { continue }
+                let ra = regionOf[a0], rb = regionOf[b0]
+                if ra < 0 || rb < 0 || ra == rb { continue }
+                if PolygonMath.segmentsIntersect(b.positions[a0], b.positions[a1], b.positions[b0], b.positions[b1]) { n += 1 }
+            }
+        }
+        return n
+    }
+
+    func angularSpeed() -> Double {
+        guard let b = world.body(of: id) else { return 0 }
+        var m = 0.0, com = Vector2.zero
+        for i in 0..<b.vertexCount { m += b.masses[i]; com += b.positions[i] * b.masses[i] }
+        guard m > 1e-12 else { return 0 }
+        com *= 1.0 / m
+        let vc = b.centerVelocity
+        var l = 0.0, inertia = 0.0
+        for i in 0..<b.vertexCount {
+            let r = b.positions[i] - com
+            let rel = b.velocities[i] - vc
+            l += b.masses[i] * (r.x * rel.y - r.y * rel.x)
+            inertia += b.masses[i] * r.lengthSquared
+        }
+        return inertia > 1e-12 ? l / inertia : 0
+    }
+
+    /// 角动量与转动惯量分开报：ω = L / I，ω变大既可能是L被注入，也可能只是形状变紧、I变小。
+    func angularMomentumAndInertia() -> (l: Double, i: Double) {
+        guard let b = world.body(of: id) else { return (0, 0) }
+        var m = 0.0, com = Vector2.zero
+        for k in 0..<b.vertexCount { m += b.masses[k]; com += b.positions[k] * b.masses[k] }
+        guard m > 1e-12 else { return (0, 0) }
+        com *= 1.0 / m
+        let vc = b.centerVelocity
+        var l = 0.0, inertia = 0.0
+        for k in 0..<b.vertexCount {
+            let r = b.positions[k] - com
+            let rel = b.velocities[k] - vc
+            l += b.masses[k] * (r.x * rel.y - r.y * rel.x)
+            inertia += b.masses[k] * r.lengthSquared
+        }
+        return (l, inertia)
+    }
+
+    // 最左侧顶点上按压，方向朝质心，把左腔推向右腔
+    guard let b0 = world.body(of: id) else { return }
+    var com = Vector2.zero
+    var mTot = 0.0
+    for i in 0..<b0.vertexCount { mTot += b0.masses[i]; com += b0.positions[i] * b0.masses[i] }
+    com *= 1.0 / max(mTot, 1e-12)
+    var leftmost = 0
+    for i in 0..<b0.vertexCount where b0.positions[i].x < b0.positions[leftmost].x { leftmost = i }
+    let anchor = b0.positions[leftmost]
+
+    // `--whip`：改用产品同款的**弹簧抓取**大幅甩动（需求方2026-09-17：
+    // 「导致交错的外力可能比较大，但仍然是鼠标左键拖拽就能造成的程度」）。
+    // 决策145 当年只在屏幕内「来回拖」，幅度与速度都不够，所以没复现出来。
+    let whip = CommandLine.arguments.contains("--whip")
+    let corner = CommandLine.arguments.contains("--corner")
+    let amplitude = CommandLine.arguments.firstIndex(of: "--amp")
+        .flatMap { $0 + 1 < CommandLine.arguments.count ? Double(CommandLine.arguments[$0 + 1]) : nil } ?? 0.45
+    let period = CommandLine.arguments.firstIndex(of: "--period")
+        .flatMap { $0 + 1 < CommandLine.arguments.count ? Double(CommandLine.arguments[$0 + 1]) : nil } ?? 0.7
+    if whip {
+        print(String(format: "弹簧抓取甩动：幅度%.0f mm，周期%.2f s（峰值光标速度约%.2f m/s）",
+                     amplitude * 1000, period, 2 * Double.pi * amplitude / period))
+    } else {
+        print("力度\(Int(newtons)) N，从最左侧朝质心按压")
+    }
+    print("t_s\t腔间自交\t角速度rad/s\t角动量L\t\t转动惯量I\t最小腔面积比")
+    var commands: [WorldCommand] = (whip || corner)
+        ? [.grabBegin(id: id, worldPoint: anchor)]
+        : [.surfaceForceBegin(id: id, worldPoint: anchor, mode: .press, boosted: false)]
+    let frames = Int(seconds * 60)
+    for f in 0..<frames {
+        let target: Vector2
+        if corner {
+            // 抓住一侧，把整只球拖进屏幕角落并顶住：墙把另一侧顶回来，两腔被对夹
+            let t = Swift.min(Double(f) / 90.0, 1.0)
+            target = anchor + (Vector2(x: 0.02, y: 0.02) - anchor) * t
+        } else if whip {
+            // 沿「锚点到质心」这条轴来回甩：抓着左腔快速左右拉，右腔甩过来撞上去
+            let axis = (com - anchor)
+            let len = axis.length
+            let dir = len > 1e-9 ? axis * (1.0 / len) : Vector2(x: 1, y: 0)
+            let phase = Double(f) / 60.0 / period * 2 * Double.pi
+            target = anchor + dir * (amplitude * sin(phase))
+        } else {
+            // 光标沿「锚点到质心」方向持续推进，模拟用户把两腔挤到一起
+            let t = min(Double(f) / Double(frames) * 1.4, 1.0)
+            target = anchor + (com - anchor) * (t * 0.55)
+        }
+        if f > 0 { commands = (whip || corner) ? [.grabMove(worldPoint: target)] : [.surfaceForceMove(worldPoint: target)] }
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        if (f + 1) % 60 == 0, let b = world.body(of: id) {
+            var worst = 1.0
+            for r in b.regions where !r.isThroat { worst = min(worst, r.area / max(r.standardArea, 1e-9)) }
+            let (l, inertia) = angularMomentumAndInertia()
+            print(String(format: "%.0f\t%d\t\t%.3f\t\t%.3e\t%.3e\t%.3f",
+                         Double(f + 1) / 60.0, chamberCrossings(), angularSpeed(), l, inertia, worst))
+        }
+    }
+    _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                   commands: (whip || corner) ? [.grabEnd] : [.surfaceForceEnd])
+    // 松手后看它会不会自己转起来
+    for k in 0..<Int(5 * 60) {
+        _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
+        if (k + 1) % 60 == 0 {
+            let (l, inertia) = angularMomentumAndInertia()
+            print(String(format: "松手+%.0f\t%d\t\t%.3f\t\t%.3e\t%.3e",
+                         Double(k + 1) / 60.0, chamberCrossings(), angularSpeed(), l, inertia))
+        }
+    }
 }
