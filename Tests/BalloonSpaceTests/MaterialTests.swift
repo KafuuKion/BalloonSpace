@@ -208,3 +208,34 @@ final class MaterialTests: XCTestCase {
                        ["none", "agate", "cloud"])
     }
 }
+
+// MARK: - 图案叠加（需求1下半的批次2，决策178）
+
+extension MaterialTests {
+    /// **`patternC` 与有没有花纹无关**：uv重心与弧面映射强度是图案也要用的。
+    /// 只在有花纹时才填的话，无花纹的球拿到的重心是(0,0)、曲率是0，
+    /// 图案就按「以uv原点为中心、不做弧面映射」采样——离屏出图时表现为
+    /// 「平铺与弧面两张一模一样」，而且弧面压缩的方向是错的（本批就是这么被抓出来的）。
+    func testPatternCIsFilledEvenWithoutAPattern() {
+        let centre = SIMD2<Float>(0.42, 0.58)
+        for name in ["none", "", "没这个花纹"] {
+            let p = BalloonRenderer.patternSurface(name, base: cyan, id: 3, uvCentre: centre)
+            XCTAssertFalse(p.isPatterned, name)
+            XCTAssertEqual(p.patternC.x, centre.x, accuracy: 1e-6, "无花纹也要带uv重心（\(name)）")
+            XCTAssertEqual(p.patternC.y, centre.y, accuracy: 1e-6)
+            XCTAssertEqual(p.patternC.z, BalloonRenderer.patternCurvature, accuracy: 1e-6,
+                           "无花纹也要带弧面映射强度")
+        }
+        // 有花纹时是同一份
+        let agate = BalloonRenderer.patternSurface("agate", base: cyan, id: 3, uvCentre: centre)
+        XCTAssertEqual(agate.patternC.x, centre.x, accuracy: 1e-6)
+        XCTAssertEqual(agate.patternC.z, BalloonRenderer.patternCurvature, accuracy: 1e-6)
+    }
+
+    /// 墨层的两个系数（需求方对Q50的定案：随拉伸淡出与花纹同口径、遮盖力初值0.75）。
+    func testInkCoefficientDefaults() {
+        XCTAssertEqual(BalloonRenderer.overlayInkCoverage, 0.75, accuracy: 1e-6)
+        XCTAssertEqual(BalloonRenderer.overlayStretchFade, 0.35, accuracy: 1e-6,
+                       "与花纹的淡出系数同一个数（决策162 里那条0.35）")
+    }
+}

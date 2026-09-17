@@ -485,6 +485,87 @@ extension RenderPreview {
         print("放空阶段两组的跳变都大，且差值很小，说明那是球皮皱缩自叠导致的**采样**跳变，与花纹无关。")
     }
 
+    /// 图案叠加的离屏验证（需求1下半的批次2，决策178）。
+    /// 造一张合成测试图（同心方格环，便于看出弧面压缩与高宽比），印到round上，
+    /// 分别出「平铺」与「弧面映射」两张，另出一张同时带玛瑙花纹与哑光材质的，验证三轴自由组合。
+    /// 用法：`BalloonSpace --overlay-preview <输出目录>`
+    static func overlayPreview(outputDirectory: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        try? FileManager.default.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        guard let asset = assets.first(where: { $0.shape == "round" }),
+              let shape = BalloonShape(rawValue: "round") else { print("没找到round"); return }
+
+        // 合成测试图：同心方格环，透明底。方格能一眼看出「靠轮廓处被压缩」与「有没有被拉扁」。
+        let side = 256
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        for y in 0..<side {
+            for x in 0..<side {
+                let dx = Double(x) - Double(side) / 2, dy = Double(y) - Double(side) / 2
+                let r = (dx * dx + dy * dy).squareRoot() / (Double(side) / 2)
+                guard r <= 0.95 else { continue }
+                let ring = Int(r * 6)
+                let quad = ((x / 16) + (y / 16)) % 2
+                let on = (ring % 2 == 0) != (quad == 0)
+                let i = (y * side + x) * 4
+                let v: UInt8 = on ? 250 : 40
+                pixels[i] = v; pixels[i + 1] = v; pixels[i + 2] = v; pixels[i + 3] = 255
+            }
+        }
+        let d = MTLTextureDescriptor()
+        d.textureType = .type2DArray
+        d.pixelFormat = .rgba8Unorm
+        d.width = side; d.height = side; d.arrayLength = 2
+        d.usage = [.shaderRead]
+        d.storageMode = .managed
+        guard let ink = device.makeTexture(descriptor: d) else { return }
+        ink.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: 0,
+                    withBytes: [UInt8](repeating: 0, count: side * side * 4),
+                    bytesPerRow: side * 4, bytesPerImage: side * side * 4)
+        ink.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: 1,
+                    withBytes: pixels, bytesPerRow: side * 4, bytesPerImage: side * side * 4)
+        renderer.setPatternTextureForTesting(ink)
+
+        let width = 900, height = 900
+        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        td.usage = [.renderTarget, .shaderRead]
+        td.storageMode = .shared
+        guard let target = device.makeTexture(descriptor: td) else { return }
+        guard var snap = settle(asset: asset, shape: shape, mode: nil, frames: 0) else { return }
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for v in snap.vertices {
+            minX = Swift.min(minX, Double(v.x)); maxX = Swift.max(maxX, Double(v.x))
+            minY = Swift.min(minY, Double(v.y)); maxY = Swift.max(maxY, Double(v.y))
+        }
+        let span = Swift.max(maxX - minX, maxY - minY) * 1.2
+        let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+        let preset = ColorPreset.defaults[0]
+
+        for (label, curvature, material, pattern) in [("flat", Float(0), "crystal", "none"),
+                                                      ("curved", Float(1), "crystal", "none"),
+                                                      ("matte-agate", Float(1), "matte", "agate")] {
+            BalloonRenderer.patternCurvature = curvature
+            BalloonRenderer.overlayCurvatureForTesting = curvature
+            snap.color = BalloonColor(key: preset.name, red: preset.red, green: preset.green,
+                                      blue: preset.blue, alpha: preset.alpha,
+                                      material: material, pattern: pattern)
+            // 锚点故意**偏心**放到靠左轮廓处：弧面映射的效果只在轮廓附近显出来，
+            // 摆在正中两张图会一模一样，看不出这一条到底有没有生效。
+            renderer.overlayForTesting = [BalloonRenderer.TestOverlay(anchor: SIMD2(0.26, 0.55),
+                                                                      halfWidth: 0.22, slice: 1)]
+            renderer.render(texture: target, balloons: [snap], windows: [],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span))
+            write(texture: target, width: width, height: height,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/overlay-\(label).png"))
+        }
+        BalloonRenderer.patternCurvature = 1
+        renderer.overlayForTesting = []
+        print("写入 \(outputDirectory)（flat=平铺对照、curved=弧面映射、matte-agate=三轴组合）")
+    }
+
     static func lighting(outputDirectory: String) {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             print("没有可用的Metal设备")

@@ -33,6 +33,17 @@ final class BalloonRenderer {
         var patternB: SIMD4<Float>
         /// 花纹之三（决策167）：xy花纹的uv中心、z弧面映射强度、w未用。
         var patternC: SIMD4<Float>
+        /// 图案叠加（需求1下半，决策178）：x层数（0到4）、y墨的遮盖力、z参考包围盒宽高比W/H、w随拉伸淡出系数。
+        var overlayInfo: SIMD4<Float>
+        /// 逐层放置：xy弧面坐标系里的锚点、z贴片在u方向的半宽（uv单位）、w旋转（弧度）。
+        ///
+        /// **必须是定长元组，不能用数组**：`setFragmentBytes`拷的是内存快照，
+        /// Swift数组在结构体里只是一个指针，GPU会读到垃圾。`lightPositions`已经是这个写法。
+        var overlayPlacement: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        /// 逐层形态：x贴片在v方向的半高、y纹理数组的片索引、z整层不透明度、w着色模式（0原色、1乘色、2蒙版）。
+        var overlayShape: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        /// 逐层颜色：rgb着色、a着色强度。
+        var overlayTint: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
         /// 花纹色：玛瑙用`tint0`（纹路色）；彩云三个都用。a未使用。
         var tint0: SIMD4<Float>
         var tint1: SIMD4<Float>
@@ -56,6 +67,12 @@ final class BalloonRenderer {
             patternA = .zero
             patternB = .zero
             patternC = .zero
+            // 图案也必须归零（决策162 已经在这一处栽过一次：漏掉花纹与掺白，
+            // 最后一只气球的玛瑙纹印到了描边上）。`uniforms`是逐draw覆盖的，漏一项就串。
+            overlayInfo = .zero
+            overlayPlacement = (.zero, .zero, .zero, .zero)
+            overlayShape = (.zero, .zero, .zero, .zero)
+            overlayTint = (.zero, .zero, .zero, .zero)
             tint0 = .zero; tint1 = .zero; tint2 = .zero
         }
     }
@@ -91,6 +108,34 @@ final class BalloonRenderer {
     private var vertexBuffers: [MTLBuffer] = []
     /// 逐形状的材料坐标系重心（决策167）。
     private var uvCentres: [String: SIMD2<Float>] = [:]
+    /// 逐形状的参考包围盒宽高比W/H（决策178）。
+    private var bboxAspects: [String: Float] = [:]
+    /// 图案纹理数组与「图像id到片索引」（决策178）。库为空时`inkTextures`是那张1×1全透明占位。
+    ///
+    /// **占位不能省**：Metal对未绑定纹理的采样是未定义行为，不同驱动上表现不同，
+    /// 而着色器的层循环是运行时条件、编译器不保证不取纹理——不能赌「层数是0所以不会采样」。
+    private(set) var inkTextures: MTLTexture?
+    private(set) var inkSliceOf: [UUID: Int] = [:]
+
+    /// 装配图案纹理。`images`为空时也会建出那张占位片。
+    func setPatternImages(_ images: [PatternImage]) {
+        guard let built = PatternImageLibrary.buildTextureArray(device: device, images: images) else { return }
+        inkTextures = built.texture
+        inkSliceOf = built.sliceOf
+    }
+
+    /// 只给离屏验证用（`--overlay-preview`）：直接塞一张纹理数组，绕过图像库。
+    func setPatternTextureForTesting(_ texture: MTLTexture) { inkTextures = texture }
+    /// 只给离屏验证用：一层图案的放置。正式的逐类型配置在批次4。
+    struct TestOverlay { var anchor: SIMD2<Float>; var halfWidth: Float; var slice: Int }
+    var overlayForTesting: [TestOverlay] = []
+    static var overlayCurvatureForTesting: Float = 1
+
+    /// 兜底：`init`没建纹理时，第一次绘制前建一张最小的占位。
+    private func ensureInkTexture() {
+        guard inkTextures == nil else { return }
+        setPatternImages([])
+    }
     private var bufferIndex = 0
     /// 上一帧的GPU耗时（秒），供性能记录用。
     private(set) var lastGPUSeconds: Double = 0
@@ -116,6 +161,10 @@ final class BalloonRenderer {
         float4 patternA;       // xy条带频率 z噪声频率 w域扭曲强度
         float4 patternB;       // xy种子 z条带锐度 w花纹类型（0无 1玛瑙 2彩云）
         float4 patternC;       // xy花纹的uv中心 z弧面映射强度
+        float4 overlayInfo;        // x层数 y遮盖力 z包围盒宽高比 w随拉伸淡出
+        float4 overlayPlacement[4];// xy锚点 z半宽 w旋转
+        float4 overlayShape[4];    // x半高 y片索引 z不透明度 w着色模式
+        float4 overlayTint[4];     // rgb着色 a强度
         float4 tint0;          // 花纹色1
         float4 tint1;          // 花纹色2（彩云）
         float4 tint2;          // 花纹色3（彩云）
@@ -150,6 +199,8 @@ final class BalloonRenderer {
         float3 lightAdd;
         /// 花纹随拉伸的淡出系数。
         float patFade;
+        /// 拉伸比，墨层的淡出要用（与花纹同口径，需求方对Q50的定案）。
+        float lambdaForInk;
         /// 逐材质的表面参数（决策162）：常量，放在这里只是为了片元里少读一次uniform。
         float specExpN;
         float specGainN;
@@ -272,6 +323,7 @@ final class BalloonRenderer {
         // 花纹的对比度随拉伸下降：球皮被拉薄、色素被摊开，
         // 吹到极限的玛瑙球确实会变成淡色宽带（这一条是免费的真实感，λ本来就有）
         out.patFade = clamp(1.0 - 0.35 * (lambda - 1.0) / 4.0, 0.45, 1.0);
+        out.lambdaForInk = lambda;
         out.color = float4(min(rgb, float3(1.0)), alpha);
         // 伪法线：nz随centerness升高，面内分量沿外向方向。轮廓处nz=0（掠射），中心处nz=1（正对观察者）。
         // nz用centerness的平方根再过一道smoothstep：平方根让法线离开轮廓后更快转向观察者、高光斑紧凑
@@ -300,16 +352,36 @@ final class BalloonRenderer {
         return out;
     }
 
+    constexpr sampler inkSampler(filter::linear, address::clamp_to_zero);
+
     fragment float4 balloonFragment(VertexOut in [[stage_in]],
-                                    constant Uniforms &u [[buffer(1)]]) {
+                                    constant Uniforms &u [[buffer(1)]],
+                                    texture2d_array<float> inkTextures [[texture(0)]]) {
         // 面内法向由顶点属性插值而来（决策136）：它是 -∇boundaryDistance，
         // 外圈朝外、孔洞内圈朝内都对；片元里用dfdx现算会逐三角形常量化，表面出现三角面片感。
         // 花纹（决策162）：在**材料坐标系**里把体色换掉。`uv`是资产参考三角化的包围盒归一化坐标、
         // 逐顶点固定不变，所以纹路是「画在橡胶上」的，随形变被动拉伸，不需要任何额外状态。
         float3 base = in.tintRGB;
+        // **弧面映射**（决策167，需求方2026-09-17「花纹仅仅是平面平铺，与真实世界中看到的弧面不一致」）。
+        // `uv`是材料坐标系里的**平摊**坐标，直接拿它采样等于把花纹印在一张平纸上再剪成气球的形状；
+        // 真实气球是鼓起来的曲面，正交投影下画在曲面上的花纹**在轮廓附近会被压缩**。
+        //
+        // 伪法线的z正好是「视线与表面法线夹角」的余弦：中心处1（正对观察者）、轮廓处0（掠射）。
+        // 于是「曲面弧长 ÷ 投影半径」= θ/sin(θ)，θ = acos(nz)。把采样点沿「离开uv中心」的方向
+        // 按这个比例**拉开**，采样就落在等弧长的位置上，画出来才像贴在球面上。
+        // 中心处比例为1（不动），轮廓处为π/2≈1.571（拉开五成半），中间连续。
+        //
+        // **花纹与图案共用这一份**（决策178）：需求方明确要求图案也走同一套弧面映射，
+        // 而两者都在材料坐标系里定义，算一次就够。
+        float cnShared = clamp(in.boundary, 0.0, 1.0);
+        float nzShared = smoothstep(0.0, 1.0, sqrt(clamp(pow(cnShared, 0.45), 0.0, 1.0)));
+        float sinShared = sqrt(max(1.0 - nzShared * nzShared, 0.0));
+        // θ/sin(θ)在θ→0时的极限是1，但直接算是0/0，要显式挡住
+        float stretchShared = sinShared < 1e-3 ? 1.0 : acos(nzShared) / sinShared;
+        float2 puv = u.patternC.xy + (in.uvPattern - u.patternC.xy)
+                   * mix(1.0, stretchShared, clamp(u.patternC.z, 0.0, 1.0));
         int patternKind = int(u.patternB.w + 0.5);
         if (patternKind > 0) {
-            // **弧面映射**（决策167，需求方2026-09-17「花纹仅仅是平面平铺，与真实世界中看到的弧面不一致」）。
             // `uv`是材料坐标系里的**平摊**坐标，直接拿它采样等于把花纹印在一张平纸上再剪成气球的形状；
             // 真实气球是鼓起来的曲面，正交投影下画在曲面上的花纹**在轮廓附近会被压缩**。
             //
@@ -317,13 +389,6 @@ final class BalloonRenderer {
             // 于是「曲面弧长 ÷ 投影半径」= θ/sin(θ)，θ = acos(nz)。把采样点沿「离开uv中心」的方向
             // 按这个比例**拉开**，采样就落在等弧长的位置上，画出来才像贴在球面上。
             // 中心处比例为1（不动），轮廓处为π/2≈1.571（拉开五成半），中间连续。
-            float cn2 = clamp(in.boundary, 0.0, 1.0);
-            float nzp = smoothstep(0.0, 1.0, sqrt(clamp(pow(cn2, 0.45), 0.0, 1.0)));
-            float sinT = sqrt(max(1.0 - nzp * nzp, 0.0));
-            // θ/sin(θ)在θ→0时的极限是1，但直接算是0/0，要显式挡住
-            float stretch = sinT < 1e-3 ? 1.0 : acos(nzp) / sinT;
-            float2 puv = u.patternC.xy + (in.uvPattern - u.patternC.xy)
-                       * mix(1.0, stretch, clamp(u.patternC.z, 0.0, 1.0));
             float m = pMarble(puv, u.patternB.xy, u.patternA.xy,
                               u.patternA.z, u.patternA.w, u.patternB.z);
             // 玛瑙与彩云走**同一条**三段色带，三个色由Swift侧按不同规则推出来：
@@ -336,6 +401,51 @@ final class BalloonRenderer {
         // 掺白（决策162）：哑光与珠光的粉体与云母有遮盖力，把纯色抬亮抬灰。
         // 不做这一步，哑光出来像「暗的塑料」而不是「哑光乳胶」。
         base = min(mix(base, float3(1.0), clamp(u.surfaceB.z, 0.0, 1.0)) + in.lightAdd, float3(1.0));
+
+        // **图案墨层**（需求1下半，决策178）。合成顺序按**工艺顺序**：
+        // 体色 → 花纹换体色 → 掺白 → 邻球散射光 → **图案** → 镜面高光与轮廓光。
+        // 高光必须在图案**之后**：印刷的墨在球皮表面之下，所以「哑光玛瑙球上印一只白兔子，
+        // 兔子上仍然有那道宽而暗的高光」。反过来放，图案会像贴在高光上的一张纸。
+        //
+        // **一次draw、这里循环采样**，不逐图一次draw call：气球本身是半透明的，
+        // 第二次用同一份几何再画一遍会把已经合成好的球当背景再混一次，
+        // 图案的alpha就乘在了球皮的alpha上（观感是「图案透出后面的桌面」），
+        // 而且第二遍拿不到第一遍的高光。
+        int overlayCount = int(u.overlayInfo.x + 0.5);
+        float inkCoverage = u.overlayInfo.y;
+        float bboxAspect = u.overlayInfo.z > 1e-6 ? u.overlayInfo.z : 1.0;
+        // 墨随拉伸淡出，与花纹同口径（需求方对Q50的定案）
+        float inkFade = clamp(1.0 - u.overlayInfo.w * (max(in.lambdaForInk, 1.0) - 1.0) / 4.0, 0.3, 1.0);
+        for (int L = 0; L < 4; ++L) {
+            if (L >= overlayCount) break;
+            float4 place = u.overlayPlacement[L];
+            float4 shape = u.overlayShape[L];
+            float halfU = place.z, halfV = shape.x;
+            if (halfU <= 0.0 || halfV <= 0.0) continue;
+            // 贴片局部坐标：先平移到锚点，再按旋转转回贴片自己的轴。
+            // **u方向要乘包围盒宽高比**：uv是包围盒归一化的，u与v的物理尺度不同，
+            // 不修正的话一个圆形图案在宽扁形状上会被压成椭圆。
+            float2 d = puv - place.xy;
+            d.x *= bboxAspect;
+            float cs = cos(-place.w), sn = sin(-place.w);
+            float2 local = float2(d.x * cs - d.y * sn, d.x * sn + d.y * cs);
+            float2 st = float2(local.x / halfU, local.y / halfV) * 0.5 + 0.5;
+            if (st.x < 0.0 || st.x > 1.0 || st.y < 0.0 || st.y > 1.0) continue;
+            float4 ink = inkTextures.sample(inkSampler, st, uint(shape.y + 0.5));
+            if (ink.a <= 0.001) continue;
+            // 纹理是预乘的，除回去再按着色模式处理
+            float3 inkRGB = ink.rgb / max(ink.a, 1e-4);
+            int mode = int(shape.w + 0.5);
+            float4 tint = u.overlayTint[L];
+            if (mode == 1) {
+                inkRGB = mix(inkRGB, inkRGB * tint.rgb, tint.a);      // 乘色：浅处染上色、深处基本不动
+            } else if (mode == 2) {
+                inkRGB = mix(inkRGB, tint.rgb, tint.a);               // 蒙版：拿alpha当形状，整张换色
+            }
+            float cover = clamp(ink.a * shape.z * inkCoverage * inkFade, 0.0, 1.0);
+            base = mix(base, inkRGB, cover);
+        }
+
         float3 n = normalize(float3(in.normal.xy, max(in.normal.z, 1e-3)));
         float3 l = normalize(in.lightDir);
         float3 viewDir = float3(0.0, 0.0, 1.0);
@@ -400,6 +510,13 @@ final class BalloonRenderer {
         assets[asset.shape] = asset
         // 材料坐标系里的重心，弧面映射要用（决策167）。uv是参考三角化包围盒的归一化坐标，
         // 团块形状的重心在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实算一遍。
+        // 参考包围盒的宽高比：贴片的u方向要按它修正，否则圆形图案在宽扁形状上会被压成椭圆
+        var bminX = Double.infinity, bmaxX = -Double.infinity, bminY = Double.infinity, bmaxY = -Double.infinity
+        for p in asset.keyframes.standard {
+            bminX = Swift.min(bminX, p.x); bmaxX = Swift.max(bmaxX, p.x)
+            bminY = Swift.min(bminY, p.y); bmaxY = Swift.max(bmaxY, p.y)
+        }
+        if bmaxY > bminY { bboxAspects[asset.shape] = Float((bmaxX - bminX) / (bmaxY - bminY)) }
         if !asset.interior.uv.isEmpty {
             var sx = 0.0, sy = 0.0
             for p in asset.interior.uv { sx += p.x; sy += p.y }
@@ -691,19 +808,28 @@ final class BalloonRenderer {
 
     /// 弧面映射强度（决策167）：1为完整的θ/sin(θ)，0退回决策162那种平面平铺。
     static var patternCurvature: Float = 1.0
+    /// 墨的遮盖力（需求方对Q50的定案：初值0.75，实机再看）。
+    static var overlayInkCoverage: Float = 0.75
+    /// 墨随拉伸淡出的系数，与花纹同口径（需求方对Q50的定案）。
+    static var overlayStretchFade: Float = 0.35
 
     /// `uvCentre`是该形状在材料坐标系里的重心，弧面映射沿「离开它」的方向拉开采样点。
     /// 由`register(asset:)`算好存起来，团块形状约在(0.5, 0.5)附近。
     static func patternSurface(_ pattern: String, base: SIMD4<Float>, id: BalloonID,
                                uvCentre: SIMD2<Float> = SIMD2(0.5, 0.5)) -> PatternSurface {
-        let none = PatternSurface(patternA: .zero, patternB: .zero, patternC: .zero,
+        // **`patternC` 与有没有花纹无关**（决策178）：uv重心与弧面映射强度是**图案也要用**的，
+        // 只在有花纹时才填的话，无花纹的球拿到的重心是(0,0)、曲率是0，
+        // 图案就会按「以uv原点为中心、不做弧面映射」采样——离屏出图时表现为
+        // 「平铺与弧面两张一模一样」，而且图案的弧面压缩方向是错的。
+        let centre = SIMD4(uvCentre.x, uvCentre.y, patternCurvature, 0)
+        let none = PatternSurface(patternA: .zero, patternB: .zero, patternC: centre,
                                   tints: (.zero, .zero, .zero))
         guard pattern == "agate" || pattern == "cloud" else { return none }
         let seed = patternSeed(for: id)
         let kind: Float = pattern == "agate" ? 1 : 2
         let a = SIMD4(agateBandFrequency.x, agateBandFrequency.y, agateNoiseFrequency, agateWarp)
         let b = SIMD4(seed.x, seed.y, agateSharpness, kind)
-        let c = SIMD4(uvCentre.x, uvCentre.y, patternCurvature, 0)
+        let c = centre
         let rgb = SIMD3(base.x, base.y, base.z)
         func lighten(_ c: SIMD3<Float>, _ t: Float) -> SIMD4<Float> {
             let m = c + (SIMD3<Float>(1, 1, 1) - c) * t
@@ -786,6 +912,7 @@ final class BalloonRenderer {
                       connectionHalfWidth: Double = 0.002,
                       glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
         guard sizeMeters.x > 0, sizeMeters.y > 0 else { return false }
+        ensureInkTexture()
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
         pass.colorAttachments[0].loadAction = .clear
@@ -804,6 +931,10 @@ final class BalloonRenderer {
                                 surfaceA: SIMD4(40, 0.62, 8, 0.13),
                                 surfaceB: SIMD4(3, 0.18, 0, 0),
                                 patternA: .zero, patternB: .zero, patternC: .zero,
+                                overlayInfo: .zero,
+                                overlayPlacement: (.zero, .zero, .zero, .zero),
+                                overlayShape: (.zero, .zero, .zero, .zero),
+                                overlayTint: (.zero, .zero, .zero, .zero),
                                 tint0: .zero, tint1: .zero, tint2: .zero,
                                 lightPositions: BalloonRenderer.emptyLightSlots,
                                 lightColors: BalloonRenderer.emptyLightSlots)
@@ -849,6 +980,8 @@ final class BalloonRenderer {
                     vertexBuffer.contents().copyMemory(from: raw.baseAddress!, byteCount: bytes)
                 }
                 encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
+                // 纹理**绑一次**：气球、描边、连接线、辉光全都共用这一次绑定（决策178）
+                if let ink = inkTextures { encoder.setFragmentTexture(ink, index: 0) }
                 for d in draws {
                     guard let resources = shapes[d.shape] else { continue }
                     uniforms.color = d.color
@@ -862,6 +995,31 @@ final class BalloonRenderer {
                     uniforms.tint0 = d.pattern.tints.0
                     uniforms.tint1 = d.pattern.tints.1
                     uniforms.tint2 = d.pattern.tints.2
+                    // 图案（批次2：放置先由`overlayForTesting`给，正式配置在批次4）
+                    if overlayForTesting.isEmpty {
+                        uniforms.overlayInfo = .zero
+                    } else {
+                        let bbox = bboxAspects[d.shape] ?? 1
+                        uniforms.overlayInfo = SIMD4(Float(Swift.min(overlayForTesting.count, 4)),
+                                                     BalloonRenderer.overlayInkCoverage, bbox,
+                                                     BalloonRenderer.overlayStretchFade)
+                        var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
+                        var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
+                        withUnsafeMutableBytes(of: &place) { rp in
+                            withUnsafeMutableBytes(of: &shape4) { rs in
+                                let p = rp.bindMemory(to: SIMD4<Float>.self)
+                                let q = rs.bindMemory(to: SIMD4<Float>.self)
+                                for (i, o) in overlayForTesting.enumerated() where i < 4 {
+                                    p[i] = SIMD4(o.anchor.x, o.anchor.y, o.halfWidth, 0)
+                                    // 半高按图像高宽比算（贴片是正方的片、图原比例居中，两处都拉一次就错两次）
+                                    q[i] = SIMD4(o.halfWidth, Float(o.slice), 1, 0)
+                                }
+                            }
+                        }
+                        uniforms.overlayPlacement = place
+                        uniforms.overlayShape = shape4
+                        uniforms.overlayTint = (.zero, .zero, .zero, .zero)
+                    }
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count),
                                                      lightingGain * BalloonRenderer.diffuseGainAtFullSlider)
                     uniforms.extra = SIMD4(d.surface.opacity.x * specularGain * d.surface.specularScale,
