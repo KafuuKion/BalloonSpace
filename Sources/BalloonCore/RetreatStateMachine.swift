@@ -18,7 +18,8 @@ public struct WindowContactObservation: Equatable, Sendable {
 
 /// 退避状态机（算法设计5.7，沿用Spike A四态机与0.16 s门限，Q12）。
 /// 触发：存在方向相反的两个接触（至少一个来自窗口）且挤压量q = 1 - w_n/w_n,free ≥ q_th持续0.16 s。
-/// 退避后致压窗口全部离开安全区（AABB外扩18世界毫米）才返回。
+/// 退避后**致压窗口盖住的比例降到门限以下**才返回（原来是「致压窗口全部离开AABB外扩18 mm的安全区」，
+/// 那条对比气球大的窗口永远不成立，见`observeRetreated`）。
 public struct RetreatStateMachine: Equatable, Sendable {
     public static let retreatDelay: Double = 0.16
     public static let safetyMargin: Double = 0.018
@@ -43,6 +44,13 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var speedLimitRemaining: Double = 0
     /// 拥挤/遮盖条件已经连续成立的时长，s（决策133）。
     public private(set) var crowdDuration: Double = 0
+    /// 本次退避已经持续的时长，s（诊断用；返回判据一律看几何，不看时间，理由见`observeRetreated`）。
+    public private(set) var retreatedDuration: Double = 0
+
+    /// 本次退避的计时。
+    public mutating func tickRetreated(_ dt: Double) {
+        if isRetreated { retreatedDuration += dt }
+    }
 
     /// 拥挤/遮盖条件成立时累计计时，达到`delay`返回true。
     public mutating func tickCrowd(_ dt: Double, delay: Double) -> Bool {
@@ -116,23 +124,34 @@ public struct RetreatStateMachine: Equatable, Sendable {
         if compressionDuration == 0 { compressionBlockerIDs.removeAll() }
     }
 
-    /// 退避中每帧观测。返回true表示应当返回普通层。
-    public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect) -> Bool {
+    /// 退避中每帧观测（「挤压」这一条）。返回true表示应当返回普通层。
+    ///
+    /// **判据是「致压窗口盖住的比例降下来了」，不是「致压窗口不再与包围盒相交」**（需求方2026-09-17）。
+    /// 原来那条不相交判据对**比气球大的窗口永远不成立**：气球退到那条窄留白里，包围盒仍然伸进窗口，
+    /// 于是致压窗口哪怕挪了位置、只要还在附近就算「还挡着」，而最大化的窗口从不离开气球的邻域。
+    /// 本机复现：窗口往下压到81%屏高时第159帧按挤压退避，此后840帧窗口接触数恒为0、永不返回。
+    /// 改用与「压扁」同一个口径（重叠比例≤`maxOverlap`）之后，窗口一让开或者一挪走就回去。
+    ///
+    /// **不要在这里加定时重试**（试过，量过，有害）：「躲够久就回普通层看一眼」在铺满的横带下
+    /// 等于把气球放回窗口内部，SDF把各顶点推向各自最近的那条边、把球撕平，
+    /// 实测6帧内面积亏空从0.000冲到0.997，0.25秒后再次退避、随即以6.65 m/s弹开
+    /// （单帧质心位移164 mm，之后约30帧里飞掉1.5 m）——正是需求方报的「瞬间拉扯到整屏高度再瞬移」。
+    /// 重叠比一直不降说明那里真的没有它的位置，安静地待着是对的；窗口一动判据就成立，并不锁死
+    /// （实测：横带由95%缩回55%时，6只全部在缩窗那一帧回到普通层）。
+    public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
+                                          maxOverlap: Double = 0) -> Bool {
         if !isRetreated || isCrowded || isCovered || isCrushed { return false }
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
-        var stillBlocked = false
+        let area = Swift.max(zone.width * zone.height, 1e-12)
+        var overlap = 0.0
         for w in windows where blockerIDs.contains(w.id) {
-            if rectsIntersect(w.frame, zone) {
-                stillBlocked = true
-                break
-            }
+            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
+            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
+            if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
         }
-        if !stillBlocked {
-            isRetreated = false
-            blockerIDs.removeAll()
-            return true
-        }
-        return false
+        if overlap / area > maxOverlap { return false }
+        finishRetreat()
+        return true
     }
 
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
@@ -146,7 +165,18 @@ public struct RetreatStateMachine: Equatable, Sendable {
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
         crowdDuration = 0
+        retreatedDuration = 0
         speedLimitRemaining = speedLimitSeconds
+    }
+
+    /// 解除退避的公共收尾。四条返回判据各自的条件不同，清的东西是同一套。
+    private mutating func finishRetreat() {
+        isRetreated = false
+        isCrowded = false
+        isCovered = false
+        isCrushed = false
+        blockerIDs.removeAll()
+        retreatedDuration = 0
     }
 
     /// 重新开始限速倒计时（决策169）：回到普通层那一刻也要限速，理由见`PhysicsWorld.returnToNormal`。
@@ -163,11 +193,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeCrowdRelease(stillCrowded: Bool) -> Bool {
         guard isRetreated, isCrowded else { return false }
         if stillCrowded { return false }
-        isRetreated = false
-        isCrowded = false
-        isCovered = false
-        isCrushed = false
-        blockerIDs.removeAll()
+        finishRetreat()
         return true
     }
 
@@ -181,13 +207,20 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 唯一稳定的判据是看外因：压着它的那些窗口还在不在它身上。
     /// `maxOverlap`是回去时允许的**最大重叠比例**（相对包围盒面积）。
     ///
-    /// **判据是「重叠够小」而不是「重叠为零」，也不是「躲够久了就回去」**（决策169）。三条都试过：
+    /// **判据是「重叠够小」而不是「重叠为零」，也不是「躲够久了就无条件回去」**（决策169）。三条都试过：
     /// 「重叠为零」在静止窗口下永远不成立，球一退避就永远消失（需求方实测「开启后方退避后
     /// 窗口完全和气球没有任何互动了」）；「躲够久就无条件回去」则会**回到窗口内部**，
     /// 而普通层是与窗口碰撞的，接触求解在**一帧**里把整个穿透推平——实测单帧质心位移382 mm，
     /// 屏幕上就是需求方报的「瞬间拉扯到整个屏幕高度然后瞬移到另一边」。
     /// **注意这一下限速拦不住**：它是位置修正不是速度，与决策147 那次是同一类错误。
-    /// 取一个小而非零的门限，日常那种会移动的窗口一让开就回去，而铺满不动的窗口下它安静地待着。
+    /// 取一个小而非零的门限，日常那种会移动的窗口一让开就回去。
+    ///
+    /// **决策169 的注释里还承诺过一条「等不到就定时回去重试」，那个机制从来没有实现过，而且不该实现。**
+    /// 实测（本轮，band 0.92的横带）：把它做出来之后，重试那一刻气球被放回窗口内部，
+    /// SDF把各顶点推向各自最近的那条边、把球撕平，6帧内面积亏空由0.000冲到0.997，
+    /// 0.25秒后再次退避、随即以6.65 m/s弹开——单帧质心位移164 mm、约30帧里飞掉1.5 m，
+    /// 正是需求方报的「瞬间拉扯到整屏高度再瞬移」。`returnToNormalRampSeconds`只能压住位置修正那一下，
+    /// 压不住「深埋在大矩形里被逐顶点撕开」。重叠比一直不降说明那里真的没有它的位置。
     public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                              maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
@@ -200,10 +233,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
             if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
         }
         if overlap / area > maxOverlap { return false }
-        isRetreated = false
-        isCrushed = false
-        isCovered = false
-        blockerIDs.removeAll()
+        finishRetreat()
         return true
     }
 
@@ -211,9 +241,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
         guard isRetreated, isCovered, !isCrowded, !isCrushed else { return false }
         if coverage >= Swift.max(threshold - hysteresis, 0) { return false }
-        isRetreated = false
-        isCovered = false
-        blockerIDs.removeAll()
+        finishRetreat()
         return true
     }
 

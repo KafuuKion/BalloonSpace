@@ -240,6 +240,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ### 负一、代码在哪：两个分支
 
+**2026-09-17 夜间的处置（编排者决定，依据全量实测）**：在 `efc1216` 快照上跑全量 260 项、2255 秒，除决策180 那条预期红之外**还有一项意外失败**：`AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous`（treble 放空后重新打结、再充到标准，腔形态参数跳变 0.461 大于门限 0.35），main 快照同套件全绿，**确认是 notes 那一半（`ContactSolver` 解缠守恒化）引入的回归**。两半无代码依赖（`PhysicsWorld`／`RetreatStateMachine` 不引用 `ContactSolver` 新增的任何静态量）。**因此只合退避那一半**（`PhysicsWorld.swift`、`RetreatStateMachine.swift` 加三个探针），`ContactSolver.swift` 的改动留在分支上，另派根因：为什么质量加权三点分配会让 treble 重新打结收敛变差。分支与标签 `handoff-2026-09-17` 保留不删。全量日志与两半改动清单见 `data/investigations/wip-validation-2026-09-17/README.md`。下面是当时的原文，留档。
+
 - **`main`**（`5623c52`）：可信。全量260项，退出码1，**唯一失败是 `DragBrakeOrientationTests` 里那条故意留红的决策180 验收件**，除它之外全绿。0.10.0 的 dev 包（`build/BalloonSpaceDev.app`，修订号 `730b508`）就是从这条线出的。
 - **`wip/retreat-and-notes-2026-09-17`**：**未验收，不要直接合。** 放着两条 agent 的核心改动（退避三条单向阀的修复、解缠守恒化）与三个离屏探针（`band_main.swift`、`notes_spawn_main.swift`、`neck_main.swift`）。**两处改动的测试覆盖不一样，要分开看：**
 
@@ -411,6 +413,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 ## 第二十八批（2026-09-17 夜间，无人值守，编排者自行决策并逐条记录）
 
 需求方锁屏离席，授权编排者按交接段顺序推进到 1.0.0。本批每一项都写明做了什么、做到什么程度、跑了什么测试；需要需求方定夺而他不在场的，记下编排者的决定与理由。
+
+### wip 分支的处置（第二件事）：只合退避那一半
+
+`efc1216` 快照全量 260 项 2255 秒：退避半的 `CoveredScreenTests` 9 项、`RetreatCoverageTests` 5、`ContactTests` 4、`SurfaceForceTests` 13 全绿；notes 半让 `AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous` 回归（0.461 大于 0.35，main 快照同套件全绿）。两半无代码依赖，退避半合进 main（`PhysicsWorld`、`RetreatStateMachine`、三个探针），`ContactSolver` 留在分支另派根因。`notes_spawn_main.swift` 依赖分支上 `ContactSolver` 的 `diagnostic*` 静态量，在 main 上编不过，随 ContactSolver 那条轨一起处理。
 
 ### 决策183：0.10.0 显示回归的真因查明并修复（第一件事）
 
