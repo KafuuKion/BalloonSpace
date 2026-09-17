@@ -275,9 +275,12 @@ EDR 显示侧（头空间保留、非 HDR 屏表现、`maximumExtendedDynamicRan
 - **保留的分支**（都已合进 main，留档可删）：`wip/retreat-and-notes-2026-09-17`（退避半已合，notes 半被决策190 另法取代、作废；标签 `handoff-2026-09-17`）、`worktree-agent-aa0b1b1c3db90515e`（决策196，`5c33263` 第一版留档、`15b465a` 定案版）、`worktree-agent-a9d7a16537d6635b2`（IF-5，`dced76d`）、`worktree-agent-af801c3e82eb162ef`（节能第三批，`883a1ce`）。`.claude/worktrees/` 下的目录可整个删掉。
 - 每条决策的原始数据在 `data/investigations/<主题>/README.md`；渲染验收材料在 `data/assets/shape-review-2026-09-17/`；性能表在 `data/perf/`。
 
-### 七、最终数字（收尾时填）
+### 七、最终数字
 
-（待填：最终提交号、全量 `swift test` 执行数与失败数及失败清单、`build_app.sh release` 的产物与 BuildInfo。）
+- **全量 `swift test`（主工作树，含全部本夜改动，2026-09-18 04:25 到 04:58）**：`Executed 442 tests, with 0 failures`，56 个套件全过，harness 计时 1965.4 秒（约 33 分）。日志 `data/tests/full-swift-test-2026-09-18.log`，套件表 `data/tests/full-swift-test-2026-09-18.md`。对照上一轮交接时的 260 项（1 红），本夜新增 182 项测试。唯一的既有红 `RenderMeshTests.testSmoothingReducesKinks` 已按决策193 后记修正采样对象（排除气嘴顶点、容差不动）后转绿。
+- **release 出包**：`build/BalloonSpace.app`，`CFBundleShortVersionString 1.0.0`、`CFBundleVersion 12`、`CFBundleIconFile AppIcon`；`AppIcon.icns` 在；七个 `.balloonmesh` 与仓库逐字节相同；`MacOS/BalloonSpace` 与 `balloonctl` 均 `codesign -dv` 通过（adhoc）；release 二进制离屏 `--render-preview` 跑通 28 张。`Resources/BuildInfo.txt` 的 `revision` 应等于本文件所在提交（收尾时用最终 HEAD 重打了一次）。dev 包 `build/BalloonSpaceDev.app` 也打通。
+- **一处收尾时踩到的脚本 bug 已修**：`scripts/build_app.sh` 在系统自带 `/bin/bash` 3.2 下会因 `set -u` 加空数组展开报 `unbound variable`、在 `swift build` 之前就退出（此前的出包都是用 Homebrew bash 5 跑的，所以没人撞到）；已改成 `${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}`，你直接 `bash scripts/build_app.sh release` 就能跑。
+- **最终提交**：`git log -1` 所示；本夜自 `d7d83e7`（0.10.1）起共 28 条以上提交，只 commit 未 push。
 
 ## 交接状态（2026-09-17，写给接手的同事）
 

@@ -1,0 +1,32 @@
+[153/159] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[154/159] Compiling BalloonSpaceTests SelectionOutlineTests.swift
+[155/159] Compiling BalloonSpaceTests SettingsTests.swift
+[156/159] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[157/159] Compiling BalloonSpaceTests ThermalPressureMonitorTests.swift
+[158/161] Emitting module BalloonSpacePackageTests
+[159/161] Compiling BalloonSpacePackageTests runner.swift
+[159/161] Write Objects.LinkFileList
+[160/161] Linking BalloonSpacePackageTests
+Build complete! (23.54s)
+Test Suite 'Selected tests' started at 2026-09-18 03:05:24.661.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-18 03:05:24.662.
+Test Suite 'RenderMeshTests' started at 2026-09-18 03:05:24.662.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSmoothingReducesKinks]' started.
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/fd1780dc-7d0a-410a-8b36-5715d930bf73/scratchpad/snap/9ea0bd5/Tests/BalloonCoreTests/RenderMeshTests.swift:65: error: -[BalloonCoreTests.RenderMeshTests testSmoothingReducesKinks] : XCTAssertEqualWithAccuracy failed: ("0.989108682847993") is not equal to ("1.0") +/- ("0.01") - 预平滑把轮廓缩小了
+Test Case '-[BalloonCoreTests.RenderMeshTests testSmoothingReducesKinks]' failed (0.168 seconds).
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionPreservesArea]' started.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionPreservesArea]' passed (0.022 seconds).
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionTopology]' started.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionTopology]' passed (0.067 seconds).
+Test Suite 'RenderMeshTests' failed at 2026-09-18 03:05:24.920.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 0.258 (0.258) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-18 03:05:24.920.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 0.258 (0.258) seconds
+Test Suite 'Selected tests' failed at 2026-09-18 03:05:24.920.
+	 Executed 3 tests, with 1 failure (0 unexpected) in 0.258 (0.259) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+[exited with code 0]

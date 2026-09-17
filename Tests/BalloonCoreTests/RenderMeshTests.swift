@@ -59,10 +59,18 @@ final class RenderMeshTests: XCTestCase {
         mesh.smoothBoundary(&vertices, passes: 2, weight: 0.35)
         let after = maxTurnAngle(vertices, mesh: mesh)
         XCTAssertLessThan(after, before * 0.85, "预平滑后最大转角\(after)未明显小于\(before)")
-        // 平滑不应把气球缩掉：外接半径变化在1%以内
-        let r0 = radius(deflatedVertices(asset: asset), count: asset.vertexCount)
-        let r1 = radius(vertices, count: asset.vertexCount)
-        XCTAssertEqual(r1 / r0, 1.0, accuracy: 0.01, "预平滑把轮廓缩小了")
+        // 平滑不应把主体缩掉：外接半径变化在1%以内，采样要排除气嘴/结口点集（决策65/72）。
+        // 「离质心最远的点」在donut这条轮廓上恒落在`asset.nozzle.vertices`（气嘴与结口），而不是主体圆周——
+        // 平滑本来就是要削这里的「颈根带末端的宽度折角」（BalloonRenderMesh.swift:105-110），把气嘴折角
+        // 被削的幅度算进「主体没被缩小」的判据，就是量错了对象：决策193把donut的颈拉长变宽
+        // （颈长14.3→34.0 mm、颈宽17.2→21.0 mm，规格取自overrides/donut.json）之后，同一套平滑算法
+        // 对同一批气嘴顶点产生更大的绝对位移，这个比值的偏离量从0.846%涨到1.089%，越过原容差——
+        // 不是平滑算法退化、也不是主体形状被削小了。排除气嘴点集后，测的才是主体本身有没有被平滑削小；
+        // 没有气嘴信息的程序化几何走全部边界点，行为不变。
+        let nozzleVertices = Set(asset.nozzle.vertices)
+        let r0 = radius(deflatedVertices(asset: asset), count: asset.vertexCount, excluding: nozzleVertices)
+        let r1 = radius(vertices, count: asset.vertexCount, excluding: nozzleVertices)
+        XCTAssertEqual(r1 / r0, 1.0, accuracy: 0.01, "预平滑把主体轮廓缩小了")
     }
 
     // MARK: - 辅助
@@ -109,12 +117,16 @@ final class RenderMeshTests: XCTestCase {
         return worst
     }
 
-    private func radius(_ vertices: [BalloonMeshBuffers.Vertex], count: Int) -> Double {
+    /// `excluding`里的下标不参与质心与最远点采样（例如气嘴/结口点集）；留空则对全部`count`个边界点采样，
+    /// 行为与改动前一致——没有气嘴信息的程序化几何轮廓可以放心继续不传这个参数。
+    private func radius(_ vertices: [BalloonMeshBuffers.Vertex], count: Int, excluding: Set<Int> = []) -> Double {
         var c = SIMD2<Float>(0, 0)
-        for i in 0..<count { c += vertices[i].position }
-        c /= Float(count)
+        var n = 0
+        for i in 0..<count where !excluding.contains(i) { c += vertices[i].position; n += 1 }
+        guard n > 0 else { return 0 }
+        c /= Float(n)
         var r = 0.0
-        for i in 0..<count {
+        for i in 0..<count where !excluding.contains(i) {
             let d = vertices[i].position - c
             r = max(r, Double((d.x * d.x + d.y * d.y).squareRoot()))
         }

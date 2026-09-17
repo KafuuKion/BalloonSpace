@@ -1,0 +1,42 @@
+249 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+[139/155] Emitting module BalloonSpaceTests
+[140/155] Compiling BalloonSpaceTests MaterialTests.swift
+[141/155] Compiling BalloonSpaceTests MultiDisplayTests.swift
+[142/155] Compiling BalloonSpaceTests PatternImageTests.swift
+[143/155] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[144/155] Compiling BalloonSpaceTests PowerGovernorTests.swift
+[145/155] Compiling BalloonSpaceTests PowerRuntimeControllerTests.swift
+[146/155] Compiling BalloonSpaceTests QuietMotionDetectorTests.swift
+[147/155] Compiling BalloonSpaceTests RenderSurfaceTests.swift
+[148/155] Compiling BalloonSpaceTests SameFrameSkipTests.swift
+[149/155] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[150/155] Compiling BalloonSpaceTests SelectionOutlineTests.swift
+[151/155] Compiling BalloonSpaceTests SettingsTests.swift
+[152/155] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[153/155] Compiling BalloonSpaceTests ThermalPressureMonitorTests.swift
+[154/157] Compiling BalloonSpacePackageTests runner.swift
+[155/157] Emitting module BalloonSpacePackageTests
+[155/157] Write Objects.LinkFileList
+[156/157] Linking BalloonSpacePackageTests
+Build complete! (22.61s)
+Test Suite 'Selected tests' started at 2026-09-18 03:01:57.882.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-18 03:01:57.883.
+Test Suite 'RenderMeshTests' started at 2026-09-18 03:01:57.883.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSmoothingReducesKinks]' started.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSmoothingReducesKinks]' passed (0.049 seconds).
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionPreservesArea]' started.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionPreservesArea]' passed (0.017 seconds).
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionTopology]' started.
+Test Case '-[BalloonCoreTests.RenderMeshTests testSubdivisionTopology]' passed (0.057 seconds).
+Test Suite 'RenderMeshTests' passed at 2026-09-18 03:01:58.007.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.123 (0.124) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-18 03:01:58.007.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.123 (0.124) seconds
+Test Suite 'Selected tests' passed at 2026-09-18 03:01:58.007.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.123 (0.125) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+[exited with code 0]

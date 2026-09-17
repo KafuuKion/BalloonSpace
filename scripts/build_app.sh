@@ -23,8 +23,11 @@ SCRATCH_ARGS=()
 if [[ "$VARIANT" == "dev" ]]; then
   SCRATCH_ARGS=(--scratch-path "$ROOT/.build-dev")
 fi
-swift build --disable-sandbox -c "$CONFIGURATION" "${SCRATCH_ARGS[@]}"
-BIN_DIR="$(swift build --disable-sandbox -c "$CONFIGURATION" "${SCRATCH_ARGS[@]}" --show-bin-path)"
+# `${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}` 而不是 `"${SCRATCH_ARGS[@]}"`：系统自带的 /bin/bash 是 3.2，
+# 在 `set -u` 下展开空数组会报 unbound variable（bash 4.4 起才修），需求方直接跑 `scripts/build_app.sh release`
+# 走的就是 /bin/bash（2026-09-18 收尾时实测踩到）。
+swift build --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"}
+BIN_DIR="$(swift build --disable-sandbox -c "$CONFIGURATION" ${SCRATCH_ARGS[@]+"${SCRATCH_ARGS[@]}"} --show-bin-path)"
 EXECUTABLE="$BIN_DIR/BalloonSpace"
 
 if [[ ! -x "$EXECUTABLE" ]]; then
