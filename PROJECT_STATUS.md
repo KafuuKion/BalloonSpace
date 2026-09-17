@@ -240,6 +240,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ### 负一、代码在哪：两个分支
 
+**后记（同夜）**：notes 那一半的根因已查明并以另一种改法落地（决策190，刚体动量补偿），分支上的 `ContactSolver.swift` 改动作废。
+
 **2026-09-17 夜间的处置（编排者决定，依据全量实测）**：在 `efc1216` 快照上跑全量 260 项、2255 秒，除决策180 那条预期红之外**还有一项意外失败**：`AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous`（treble 放空后重新打结、再充到标准，腔形态参数跳变 0.461 大于门限 0.35），main 快照同套件全绿，**确认是 notes 那一半（`ContactSolver` 解缠守恒化）引入的回归**。两半无代码依赖（`PhysicsWorld`／`RetreatStateMachine` 不引用 `ContactSolver` 新增的任何静态量）。**因此只合退避那一半**（`PhysicsWorld.swift`、`RetreatStateMachine.swift` 加三个探针），`ContactSolver.swift` 的改动留在分支上，另派根因：为什么质量加权三点分配会让 treble 重新打结收敛变差。分支与标签 `handoff-2026-09-17` 保留不删。全量日志与两半改动清单见 `data/investigations/wip-validation-2026-09-17/README.md`。下面是当时的原文，留档。
 
 - **`main`**（`5623c52`）：可信。全量260项，退出码1，**唯一失败是 `DragBrakeOrientationTests` 里那条故意留红的决策180 验收件**，除它之外全绿。0.10.0 的 dev 包（`build/BalloonSpaceDev.app`，修订号 `730b508`）就是从这条线出的。
@@ -433,6 +435,10 @@ rabbit-cookie 蓝色 regular 水晶的离屏渲染（透明背景）加程序化
 ### BalloonBoard 旧称：现在时引用已改（队尾项）
 
 `PROJECT_MAP.md` 50 处根路径、`README.md` 6 处、`data/physics/derived-defaults.md` 标题 1 处改为 BalloonSpace；`PROJECT_MAP.md` 第43行原写 `__deprecated/Sources/BalloonSpace/` 的一处既有错误改回真实旧目录名 `BalloonBoard`。**保留不改**：`docs/requirements/`、`docs/spike-*`、`docs/reviews/`、`data/tests/`、`data/research/`、`__deprecated/`、`docs/pattern-overlay-design.md` 文末「改动摘要」里那 14 处某次任务的绝对路径留痕、更名决策82 本身的原文。改历史等于篡改记录。
+
+### 决策190：解缠自转改用刚体动量补偿，分支上的三点分配作废
+
+根因：分支的三点分配里「给目标边两端发反作用」那半在 treble 一次充满的瞬时浅交叉阶段形成正反馈（命中 24→244、单帧位移 3 倍），让 AssetRuntimeTests 回归到 0.4608；钳制口径那半是空操作。采用（丙）刚体动量补偿：帧末用平移加绕质心旋转的刚体场抵掉解缠注入的净动量与角动量，局部形状零代价。notes A/B ｜ω｜ 1.8075→0.0015，treble 跳变 0.1581（门限 0.35），bunny 0.980，守门 20.09 不变，42 项核心用例 0 失败，A 到 E 逐位不变。分支上那半 ContactSolver 改动作废；`notes_spawn_main` 在 main 上能编了。band 0.90 常驻档 0.39→0.50 未确认是否抖动。
 
 ### 决策185：EDR 高光渲染侧落地（默认关），globalLight 单位错误查明但保留
 
