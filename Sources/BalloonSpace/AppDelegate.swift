@@ -63,13 +63,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 「减速」性能警报后行为可多次触发，这里记累计的分频倍数。
     private var slowDownFactor = 1
 
+    // MARK: 节能仲裁（决策184排期批一，`PowerGovernor.swift`）
+
+    /// 喂给`PowerGovernor`的当前系统状态。只有通知回调与`computeNoBalloons()`会写它，
+    /// `reevaluatePower()`读它求值——单一写入路径，不需要额外加锁（都在主线程，见`reevaluatePower()`顶部的判断）。
+    private var powerState = PowerGovernor.State()
+    /// 「停/起」编排；`Action`闭包在`makePowerRuntimeController()`里接到真正的物理线程/`CADisplayLink`/`WindowTracker`。
+    private lazy var powerRuntime = makePowerRuntimeController()
+    /// 物理线程「join」的等价物：`Thread`没有公开的join API，改用信号量——停线程前置`running = false`，
+    /// 等这个信号量之后再确认旧线程已经跑完当前一轮，才能安全地起新线程（避免短暂的两条线程同时读写`world`）。
+    private var physicsThreadDone: DispatchSemaphore?
+
     /// 只跑诊断、不进主循环的启动参数。这些模式下必须把激活策略设成`.prohibited`：
     /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
     private static let diagnosticArguments = [
         "--measure-tracking", "--render-bench", "--render-preview", "--lighting-preview", "--settings-preview",
         "--rope-preview", "--material-preview", "--pattern-stability", "--overlay-preview",
-        "--overlay-stability", "--gravity-preview", "--puff-preview"
+        "--overlay-stability", "--gravity-preview", "--puff-preview", "--power-bench"
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -87,6 +98,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let counts = (args.count > idx + 1 ? args[idx + 1] : "20,60,200").split(separator: ",").compactMap { Int($0) }
             let out = args.count > idx + 2 ? args[idx + 2] : "data/perf"
             RenderPreview.bench(counts: counts, seconds: 10, outputDirectory: out)
+            NSApp.terminate(nil)
+            return
+        }
+        if let idx = args.firstIndex(of: "--power-bench") {
+            let seconds = args.count > idx + 1 ? (Double(args[idx + 1]) ?? 5) : 5
+            let out = args.count > idx + 2 ? args[idx + 2] : "data/perf"
+            PowerBench.run(seconds: seconds, outputDirectory: out)
             NSApp.terminate(nil)
             return
         }
@@ -228,14 +246,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        // Q34：锁屏、屏幕休眠、会话切换期间暂停物理与绘制（Mission Control无公开通知，不处理）
+        // Q34：锁屏、屏幕休眠、会话切换期间暂停物理与绘制（Mission Control无公开通知，不处理）。
+        // 决策184排期批一：这六个通知原来共用`pauseForSystem`/`resumeFromSystem`两个选择器，只发
+        // `.pause`/`.resume`；现在拆成各自的选择器，每个先置`powerState`里对应的那一位、
+        // 再调用同样的`pauseForSystem()`/`resumeFromSystem()`发命令（语义不变，见那两个方法的注释），
+        // 最后`reevaluatePower()`——`PowerGovernor`才能按理由表分清「因为哪一条」而不是笼统的一条。
         let ws = NSWorkspace.shared.notificationCenter
-        ws.addObserver(self, selector: #selector(pauseForSystem), name: NSWorkspace.screensDidSleepNotification, object: nil)
-        ws.addObserver(self, selector: #selector(resumeFromSystem), name: NSWorkspace.screensDidWakeNotification, object: nil)
-        ws.addObserver(self, selector: #selector(pauseForSystem), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
-        ws.addObserver(self, selector: #selector(resumeFromSystem), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
-        DistributedNotificationCenter.default().addObserver(self, selector: #selector(pauseForSystem), name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
-        DistributedNotificationCenter.default().addObserver(self, selector: #selector(resumeFromSystem), name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
+        ws.addObserver(self, selector: #selector(displayDidSleep), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        ws.addObserver(self, selector: #selector(displayDidWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        ws.addObserver(self, selector: #selector(sessionDidResign), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        ws.addObserver(self, selector: #selector(sessionDidBecomeActive), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(screenDidLock), name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(screenDidUnlock), name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
         let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
         link?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 60)
         link?.add(to: .main, forMode: .common)
@@ -489,9 +511,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                        alpha: Double(rgb.alphaComponent)))])
     }
 
+    /// 起物理线程。决策184批一之后这个方法不再只在启动时调一次——`PowerRuntimeController`
+    /// 离开`frozen`时也会调它（「起」这一层动作）。每次调用都是一条全新的`Thread`：
+    /// `last`在闭包顶部重新取一次`systemUptime`，冻结期间跳过的时间因此天然被丢弃
+    /// （§7第3点），不需要另外记账「冻结了多久」再补偿。
     private func startPhysicsThread() {
+        running = true
+        let done = DispatchSemaphore(value: 0)
+        physicsThreadDone = done
         let t = Thread { [weak self] in
-            guard let self else { return }
+            guard let self else { done.signal(); return }
             self.physicsMachThread = mach_thread_self()
             var last = ProcessInfo.processInfo.systemUptime
             while self.running {
@@ -515,6 +544,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let spent = ProcessInfo.processInfo.systemUptime - now
                 if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
             }
+            done.signal()
         }
         t.name = "BalloonSpace.Physics"
         t.qualityOfService = .userInteractive
@@ -522,13 +552,104 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         t.start()
     }
 
+    /// 真正停物理线程（决策184批一，§7）：`running`置假，等旧线程跑完当前一轮再返回——
+    /// `Thread`没有公开的join API，用信号量顶替。返回之后再调`startPhysicsThread()`
+    /// 是安全的：旧的`while self.running`循环这时一定已经退出，不会有两条线程同时读写`world`。
+    private func stopPhysicsThreadForPowerSaving() {
+        guard running else { return }
+        running = false
+        physicsThreadDone?.wait()
+        physicsThreadDone = nil
+        physicsThread = nil
+    }
+
     func enqueue(_ commands: [WorldCommand]) {
         lock.lock()
         pendingCommands.append(contentsOf: commands)
         lock.unlock()
+        // 「无气球」恢复的入口（§7）：收到任何会出生的命令就立刻重新求值。物理线程冻结时
+        // 不会有人再去消费`pendingCommands`，不主动唤醒的话这条命令会永远躺在队列里。
+        if commands.contains(where: PowerGovernor.isSpawnCommand) { reevaluatePower() }
+    }
+
+    // MARK: 节能仲裁的求值与接线（决策184排期批一）
+
+    /// 「无气球」的口径（§7）：世界里一只气球都没有，且没有排队等出生的命令。
+    ///
+    /// 两者都要看：只看气球数的话，「刚发出出生命令、物理线程还没来得及消费」的一瞬间会被
+    /// 误判成无气球，把线程停下——线程一旦停了，队列里那条命令就再也没人处理，气球永远生不出来。
+    /// 启动时的出生命令还压在`deferredStartupCommands`里、没搬进`pendingCommands`那段窗口
+    /// （决策164，等第一份真窗口表）同样按「有命令待发」处理，否则应用会在出生第一只气球之前
+    /// 就把自己冻住。
+    private func computeNoBalloons() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if deferredStartupCommands != nil { return false }
+        let hasBalloons = !(latestSnapshot?.balloons.isEmpty ?? true)
+        if hasBalloons { return false }
+        let hasPendingSpawn = pendingCommands.contains(where: PowerGovernor.isSpawnCommand)
+        return !hasPendingSpawn
+    }
+
+    /// 把当前系统状态喂给`PowerGovernor`，把结论接到`powerRuntime`这一层。由通知回调
+    /// （锁屏/休眠/会话切换）与`frameTick`（兜底探测「无气球」）共同触发，也由`enqueue(_:)`
+    /// 在收到出生命令时触发。是幂等的——重复用同样的状态调用不会重复停/起
+    /// （`PowerRuntimeController.apply`按`isFrozen`去抖）。
+    ///
+    /// 只在主线程执行：`IPCServer`跑在自己的队列上，`enqueue(_:)`可能从那条队列触发这里，
+    /// 而这里最终会碰`displayLink`（AppKit/CoreAnimation对象）与`tracker`，都要求主线程。
+    private func reevaluatePower() {
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { [weak self] in self?.reevaluatePower() }
+            return
+        }
+        powerState.noBalloons = computeNoBalloons()
+        let decision = PowerGovernor.evaluate(powerState)
+        powerRuntime.apply(level: decision.level)
+    }
+
+    /// 组装`PowerRuntimeController`：把「停」「起」接到真正的物理线程/`CADisplayLink`/`WindowTracker`。
+    /// 停的顺序是物理线程→`CADisplayLink`→追踪线程；起是反过来（追踪线程先恢复，物理与渲染
+    /// 起来时窗口障碍物已经是新的，不会有一瞬间的空障碍物快照）。
+    private func makePowerRuntimeController() -> PowerRuntimeController {
+        let physics = PowerRuntimeController.Action(
+            name: "physicsThread",
+            stop: { [weak self] in self?.stopPhysicsThreadForPowerSaving() },
+            start: { [weak self] in self?.startPhysicsThread() }
+        )
+        let display = PowerRuntimeController.Action(
+            name: "displayLink",
+            stop: { [weak self] in self?.displayLink?.isPaused = true },
+            start: { [weak self] in
+                guard let self else { return }
+                // 丢弃冻结期间的时间（§7第3点）：`lastRenderTime`清零后，`frameTick`里
+                // `if lastRenderTime > 0 { lastFrameInterval = ... }`的判据天然跳过这次冻结期间的
+                // 巨大假间隔，不需要另开一条特判分支。
+                self.lastRenderTime = 0
+                self.displayLink?.isPaused = false
+            }
+        )
+        let tracker = PowerRuntimeController.Action(
+            name: "windowTracker",
+            stop: { [weak self] in self?.tracker.stop() },
+            start: { [weak self] in
+                guard let self else { return }
+                self.tracker.captureHz = Double(self.settingsStore.settings.captureHz)
+                self.tracker.start(mode: self.trackerMode())
+                // 冻结期间窗口可能真的动了；不清空的话第一份差分会拿冻结前的旧帧算速度。
+                // 量级上不会炸——分母（冻结时长）同样巨大，算出来的速度反而趋于0——但仍按
+                // §7「丢弃冻结期间的时间」的精神清一次，让恢复后的第一份快照干净。
+                self.tracker.resetVelocityHistory()
+            }
+        )
+        return PowerRuntimeController(actions: [physics, display, tracker])
     }
 
     @objc private func frameTick(_ link: CADisplayLink) {
+        // 「无气球」这一条没有系统通知可监听，靠这里兜底探测（决策184批一）：只在没被锁屏/休眠
+        // 冻结时才会跑到（`CADisplayLink`那三条冻结原因一旦成立，`isPaused = true`之后这个回调
+        // 根本不会被调用），而这几条本来就还在跑，多这一次求值的开销可以忽略。
+        reevaluatePower()
         // 「最大渲染帧率」：跳帧使间隔≥1/f（架构第5节）
         let now = ProcessInfo.processInfo.systemUptime
         let minInterval = Double(slowDownFactor) / Double(max(settingsStore.settings.maxRenderFPS, 1))
@@ -706,8 +827,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
     }
 
+    /// 世界层面的暂停/恢复（`PhysicsWorld.isPaused`）。语义与决策184批一之前完全一样——照发
+    /// `.pause`/`.resume`，不管其他理由怎么样（这是既有行为，批一没有改它；§7第2点「手动暂停
+    /// 不能被系统事件解除」是设计文档里记的一个已知缺陷，不在批一范围内）。批一只是在这两条之外
+    /// **另加了一层**：`reevaluatePower()`决定要不要真的把物理线程/`CADisplayLink`/`WindowTracker`停下来。
     @objc private func pauseForSystem() { enqueue([.pause]) }
     @objc private func resumeFromSystem() { enqueue([.resume]) }
+
+    // MARK: 节能仲裁的系统状态入口（决策184排期批一）
+
+    @objc private func displayDidSleep() { powerState.displayAsleep = true; pauseForSystem(); reevaluatePower() }
+    @objc private func displayDidWake() { powerState.displayAsleep = false; resumeFromSystem(); reevaluatePower() }
+    @objc private func sessionDidResign() { powerState.systemAsleep = true; pauseForSystem(); reevaluatePower() }
+    @objc private func sessionDidBecomeActive() { powerState.systemAsleep = false; resumeFromSystem(); reevaluatePower() }
+    @objc private func screenDidLock() { powerState.screenLocked = true; pauseForSystem(); reevaluatePower() }
+    @objc private func screenDidUnlock() { powerState.screenLocked = false; resumeFromSystem(); reevaluatePower() }
 
     @objc private func screensChanged() {
         displays.refresh()
@@ -903,6 +1037,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         layers.renderer?.maxLightsPerBalloon = s.lightingEnabled ? s.maxLightsPerBalloon : 0
         layers.windowsAsLightSources = s.lightingEnabled && s.windowsAsLightSources
         layers.windowLighting = s.lightingEnabled && s.windowLighting
+        // EDR高光开关注入`LayerManager`：只是把值传过去，`settingsChanged`里那条判据变化时
+        // 触发的`rebuild(displays:)`才是真正按新值建表面的地方（像素格式建表面时钉死，改值本身不生效）。
+        layers.edrHighlightsEnabled = s.edrHighlightsEnabled
     }
 
     /// 「默认气球大小」首次运行时按1:8显示比例反推成屏幕宽度百分比（需求4.1.4.3）。
@@ -989,11 +1126,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 openSettings()
             }
         }
-        // 显示相关：多显示器模式、选定显示器、默认气球大小
+        // 显示相关：多显示器模式、选定显示器、默认气球大小、EDR高光开关
+        // （最后一条切的是像素格式`.rgba16Float`/`.bgra8Unorm`——`CAMetalLayer`的像素格式在建表面时钉死，
+        // 运行中改不了，只能靠这里触发的`layers.rebuild(displays:)`整块重建表面）
         if previous?.multiDisplayMode != s.multiDisplayMode
             || previous?.selectedDisplayIDs != s.selectedDisplayIDs
             || previous?.mainDisplayOnly != s.mainDisplayOnly
-            || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent {
+            || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent
+            || previous?.edrHighlightsEnabled != s.edrHighlightsEnabled {
             applyDisplaySelection()
             // 设置界面「恢复默认」把百分比写回哨兵值0，这里要当场重新回填，
             // 否则要等下一次启动才有值，中间这段时间`applyDisplayScale`直接return、比例停在旧的那一份。

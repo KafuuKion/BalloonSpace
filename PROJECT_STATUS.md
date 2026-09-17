@@ -139,7 +139,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
    - **optional**：极限充气的最后阶段颈部鼓起最明显（主体已无处可去，气被挤向口径较小的颈部）。非刚需
 2. ~~**treble 腔划分**~~：**已解决（决策177）**。原登记的「需人工覆盖」前提是错的——treble 没有可配对的颈，正确形态是单腔团块
 3. **【需求1·新】材质与图案**：材质**已完成**（决策162、167）；图案批次1与2 **已完成**（决策176、178），批次3到6 **进行中**。需求方2026-09-17 明确「默认全做，但优先做不可砍的」，因此这一项实际排在 EDR 之前
-4. **【需求·新】节能三批**（需求方2026-09-17把它从队尾移到 EDR 之前）：方案见`docs/power-saving-design.md`，已定案，分三批
+4. **【需求·新】节能三批**（需求方2026-09-17把它从队尾移到 EDR 之前）：方案见`docs/power-saving-design.md`，已定案，分三批；**第一批已做（决策188）**，第二、三批进行中
 5. **EDR 高光**：**渲染侧已做（决策185，默认关）**，显示侧待需求方解锁后在 HDR 屏实测
 6. **【需求1·新，原文留档】材质**：颜色配置里的材质选项目前**无效果**。现有观感即「水晶」，视为已完成。需**上网调研图像**后实现：珠光、哑光、玛瑙（可能需随机生成 texture 并 map 到气球、与形变匹配）、彩云（多色玛瑙）。
     完成后进入下半部分：新增勾选项**「图案」**，允许在各类气球上叠加数个自选图像（支持导入透明底图像，类似印刷气球），与形变匹配；允许为每类气球配置每个叠加图像的**名称**，可视化配置其**位置与颜色**，或指定**随机颜色列表**；单个气球种类可设置多个叠加图像，生成时可选随机或指定。与材质选择**不冲突**，可自由组合
@@ -421,6 +421,10 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 **记录更正**：合并实际随提交 `e56ef29` 进入 main（agent 的 `git checkout` 把文件留在索引、编排者的文档提交一并带入），内容与预定 diff 逐位一致；验证在其后完成：合并态 `CoveredScreenTests` 9、`AssetRuntimeTests` 2 等共 61 项 0 失败，A 到 E md5 不变。
 
 `efc1216` 快照全量 260 项 2255 秒：退避半的 `CoveredScreenTests` 9 项、`RetreatCoverageTests` 5、`ContactTests` 4、`SurfaceForceTests` 13 全绿；notes 半让 `AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous` 回归（0.461 大于 0.35，main 快照同套件全绿）。两半无代码依赖，退避半合进 main（`PhysicsWorld`、`RetreatStateMachine`、三个探针），`ContactSolver` 留在分支另派根因。`notes_spawn_main.swift` 依赖分支上 `ContactSolver` 的 `diagnostic*` 静态量，在 main 上编不过，随 ContactSolver 那条轨一起处理。
+
+### 决策188：节能第一批落地
+
+`PowerGovernor` 仲裁者加理由表、`PowerRuntimeController` 停起状态机；锁屏、显示器休眠、系统休眠、会话切走、无气球时真正停物理线程、暂停 DisplayLink、停追踪线程，恢复时丢弃冻结期间的时间。`--power-bench`（release）：`frozen` CPU 0.3%、唤醒 0/秒，达 §8；`idle` 模拟只到 51%，根因是 `PhysicsWorld.step` 子步数随 `delta` 封顶到 24 子步，第二批必须一起处理。边角面积：`allowedBounds` 用 `frame`，菜单栏留白装不下未压扁的气球，判据口径建议见指引。新增 3 个测试文件，应用层 167 项 0 失败。顺带落地决策185 的两处 AppDelegate 接线。
 
 ### BalloonBoard 旧称：现在时引用已改（队尾项）
 
