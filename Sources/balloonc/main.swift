@@ -13,6 +13,8 @@ struct OverridesFile: Codable {
     var vertexCount: Int?
     var holeVertexCount: Int?
     var sectorCount: Int?
+    /// 强制（或强制不）走扇区划分（决策171、174）。nil表示按「环形度」自动判定。
+    var forceSectorPartition: Bool?
     /// 每个喉道两侧的顶点区间（重采样后外环编号，含角点）：[[[a, b], [c, d]], ...]
     var throatSides: [[[Int]]]?
     var lambdaStdByRegion: [String: Double]?
@@ -143,6 +145,7 @@ for shape in options.shapes {
             if let v = ov.vertexCount { partOpts.vertexCount = v }
             if let v = ov.holeVertexCount { partOpts.holeVertexCount = v }
             overrides.sectorCount = ov.sectorCount
+            overrides.forceSectorPartition = ov.forceSectorPartition
             if let ts = ov.throatSides { overrides.throatSides = ts.map { $0.map { ($0[0])...($0[1]) } } }
             overrides.lambdaStdByRegion = ov.lambdaStdByRegion ?? [:]
             if let m = ov.metersPerPixel { metersPerPixel = m }
