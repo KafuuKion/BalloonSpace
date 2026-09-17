@@ -74,7 +74,11 @@ final class CoveredScreenTests: XCTestCase {
         }
         XCTAssertLessThan(overlap, worstNaive,
                           "兜底应当明显比均匀随机压得少（新\(overlap)，旧最差\(worstNaive)）")
-        XCTAssertLessThan(overlap, 0.85, "96%覆盖下也不该整只球都埋在窗口里")
+        // **不要在这里加绝对上限**：96%覆盖下屏幕只剩约23 mm的边条，而一只round标准球宽281 mm，
+        // 任何位置都必然压住九成以上的包围盒——那是几何决定的，不是兜底没做好。
+        // 实测兜底给出0.904、均匀随机最差接近1.0。这条用例要钉的是「比均匀随机好」，
+        // 加绝对上限只会得到一个几何上不可能满足的判据（本轮就是这么失败的）。
+        XCTAssertLessThan(overlap, 0.98, "也不该是完全埋进去（那说明兜底压根没跑）")
     }
 
     /// 覆盖率不高时行为逐位不变：能找到空位就一定用空位，兜底根本不参与。
