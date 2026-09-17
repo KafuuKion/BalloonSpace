@@ -331,6 +331,8 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ### 七、窗口压不动气球：三条单向阀，与两条我自己被推翻的判断
 
+**2026-09-17 夜间：这一半已合进 main（决策187），合并态 61 项核心用例 0 失败、A 到 E 逐位不变。** 下面是当时的原文，留档。
+
 离屏复现工具是新增的 `scripts/dev/band_main.swift`（四个模式：`--band` 静态横带、`--grow` 窗口边缘往里长、`--sweep` 横扫、`--rotate` 纯刚体旋转）。**改动留在工作树、未提交、测试未跑完。**
 
 **先记两条我自己被数字推翻的判断，免得接手的人沿着错的方向走：**
@@ -414,7 +416,9 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 需求方锁屏离席，授权编排者按交接段顺序推进到 1.0.0。本批每一项都写明做了什么、做到什么程度、跑了什么测试；需要需求方定夺而他不在场的，记下编排者的决定与理由。
 
-### wip 分支的处置（第二件事）：只合退避那一半
+### wip 分支的处置（第二件事）：只合退避那一半（决策187）
+
+**记录更正**：合并实际随提交 `e56ef29` 进入 main（agent 的 `git checkout` 把文件留在索引、编排者的文档提交一并带入），内容与预定 diff 逐位一致；验证在其后完成：合并态 `CoveredScreenTests` 9、`AssetRuntimeTests` 2 等共 61 项 0 失败，A 到 E md5 不变。
 
 `efc1216` 快照全量 260 项 2255 秒：退避半的 `CoveredScreenTests` 9 项、`RetreatCoverageTests` 5、`ContactTests` 4、`SurfaceForceTests` 13 全绿；notes 半让 `AssetRuntimeTests.testInflateDeflateSnapshotsAreContinuous` 回归（0.461 大于 0.35，main 快照同套件全绿）。两半无代码依赖，退避半合进 main（`PhysicsWorld`、`RetreatStateMachine`、三个探针），`ContactSolver` 留在分支另派根因。`notes_spawn_main.swift` 依赖分支上 `ContactSolver` 的 `diagnostic*` 静态量，在 main 上编不过，随 ContactSolver 那条轨一起处理。
 
