@@ -253,7 +253,42 @@ enum Localization {
             "Patterns don't conflict with the material or veining in \u{201c}Colors\u{201d} and can be freely combined: material sets the skin's sheen, veining sets the body-color distribution inside the skin, and a pattern is an image printed on the outside of the skin. Position is configured per balloon type, independent of color.",
         "位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。":
             "Position is configured against the standard-inflation shape; the pattern stretches together with the skin as the balloon inflates, deflates, or deforms under force.",
-        "可视化配置": "Visual Editor"
+        "可视化配置": "Visual Editor",
+
+        // 节能设置（排期批三，`docs/power-saving-design.md`§6）
+        "空闲时自动节能": "Auto Power Saving When Idle",
+        "没有气球、锁屏、显示器休眠或气球静止时自动降低能耗，不影响观感。":
+            "Automatically reduces power use when there are no balloons, the screen is locked or asleep, or balloons are still \u{2014} with no visible effect.",
+        "没有气球时暂停": "Pause When No Balloons",
+        "锁屏或显示器休眠时暂停": "Pause When Screen Locked or Asleep",
+        "有窗口铺满屏幕时暂停": "Pause When a Window Fills the Screen",
+        "气球静止时降低演算频率": "Lower Simulation Rate When Still",
+        "静止判定所需持续时间": "Stillness Duration Threshold",
+        "切到其他Space时暂停渲染": "Pause Rendering on Other Spaces",
+        "设备发热时降低速率": "Slow Down When Device Is Hot",
+        "从哪一档开始": "Starting Level",
+        "较热": "Serious",
+        "很热": "Critical",
+        "持续多久才生效": "Sustained Duration Before Taking Effect",
+        "节能模式": "Power Saving Mode",
+        "立即启用": "Enable Now",
+        "使用电池时启用节能模式": "Enable on Battery Power",
+        "系统低电量模式时自动启用": "Enable in Low Power Mode",
+        "启用时": "When Enabled",
+        "降低速率": "Reduce Rate",
+        "冻结当前状态": "Freeze Current State",
+        "冻结并隐藏": "Freeze and Hide",
+        "释放所有资源": "Release All Resources",
+        "渲染帧率": "Render Frame Rate",
+        "演算频率": "Simulation Rate",
+        "捕获频率": "Capture Rate",
+        "以下三项默认关闭，都不影响「物理符合认知、气球完好」，可按需单独开启：":
+            "The following three are off by default; none affect \u{201c}physically sensible, intact balloons\u{201d} and can be turned on individually as needed:",
+        "关闭气球间的反射与透射光": "Disable Reflection and Transmission Between Balloons",
+        "降低轮廓细分级别": "Lower Outline Subdivision Level",
+        "膜约束扫掠固定在下限": "Pin Membrane Constraint Sweeps to the Floor",
+        "释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。":
+            "Releasing all resources is equivalent to restarting the app: if \u{201c}Reset Balloon Count at Launch\u{201d} on the Balloons tab is off, exiting power saving mode restores balloons from the record saved before exit; if it's on, balloons spawn from the launch defaults instead."
     ]
 
     static let japanese: [String: String] = [
@@ -479,7 +514,42 @@ enum Localization {
             "柄は「色設定」の材質や模様と競合せず、自由に組み合わせられます。材質は表面の光沢、模様は皮の中の色分布を決め、柄は皮の外側に印刷された画像です。位置は風船の種類ごとに設定し、色とは無関係です。",
         "位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。":
             "位置は標準膨張状態を基準に設定します。膨らませたりしぼませたり、力で変形したりすると、柄も皮と一緒に伸び縮みします。",
-        "可视化配置": "ビジュアルエディタ"
+        "可视化配置": "ビジュアルエディタ",
+
+        // 节能设置（排期批三，`docs/power-saving-design.md`§6）
+        "空闲时自动节能": "アイドル時に自動節電",
+        "没有气球、锁屏、显示器休眠或气球静止时自动降低能耗，不影响观感。":
+            "風船がない、画面がロック/スリープ、または風船が静止しているときに自動的に消費電力を下げます。見た目には影響しません。",
+        "没有气球时暂停": "風船がないとき一時停止",
+        "锁屏或显示器休眠时暂停": "画面ロックまたはスリープ時に一時停止",
+        "有窗口铺满屏幕时暂停": "ウインドウが画面を覆っているとき一時停止",
+        "气球静止时降低演算频率": "静止時に演算頻度を下げる",
+        "静止判定所需持续时间": "静止と判定するまでの継続時間",
+        "切到其他Space时暂停渲染": "他のSpaceに切り替えたとき描画を一時停止",
+        "设备发热时降低速率": "発熱時に速度を下げる",
+        "从哪一档开始": "開始する段階",
+        "较热": "深刻（serious）",
+        "很热": "危機的（critical）",
+        "持续多久才生效": "効果が出るまでの継続時間",
+        "节能模式": "省電力モード",
+        "立即启用": "今すぐ有効化",
+        "使用电池时启用节能模式": "バッテリー使用時に省電力モードを有効化",
+        "系统低电量模式时自动启用": "低電力モード時に自動的に有効化",
+        "启用时": "有効化時の動作",
+        "降低速率": "速度を下げる",
+        "冻结当前状态": "現在の状態で固定",
+        "冻结并隐藏": "固定して非表示",
+        "释放所有资源": "すべてのリソースを解放",
+        "渲染帧率": "描画フレームレート",
+        "演算频率": "演算頻度",
+        "捕获频率": "キャプチャ頻度",
+        "以下三项默认关闭，都不影响「物理符合认知、气球完好」，可按需单独开启：":
+            "以下の3項目は既定でオフです。いずれも「物理的な自然さ・風船の健全性」に影響しません。必要に応じて個別にオンにできます：",
+        "关闭气球间的反射与透射光": "風船同士の反射・透過光をオフ",
+        "降低轮廓细分级别": "輪郭の分割レベルを下げる",
+        "膜约束扫掠固定在下限": "膜制約のスイープ回数を下限に固定",
+        "释放所有资源等同于重新启动一次应用：若「气球配置」页签的「启动时重置气球数量」未勾选，退出节能模式后会按退出前的记录恢复；已勾选则按启动默认重新出生。":
+            "すべてのリソースを解放するのはアプリを再起動するのと同じです。「風船」タブの「起動時に個数をリセット」がオフなら、省電力モード終了後は終了前の記録から復元されます。オンならば起動時の既定値で生成し直されます。"
     ]
 }
 

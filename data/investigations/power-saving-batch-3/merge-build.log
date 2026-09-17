@@ -1,0 +1,219 @@
+Building for debugging...
+[0/23] Write sources
+[3/23] Write balloonctl-entitlement.plist
+[3/23] Write balloonc-entitlement.plist
+[4/23] Write balloonbench-entitlement.plist
+[6/23] Write sources
+[7/23] Write BalloonSpace-entitlement.plist
+[9/23] Write sources
+[10/23] Write swift-version--58304C5D6DBC2206.txt
+[12/48] Compiling BalloonCore GasRegistry.swift
+[13/48] Compiling BalloonCore Geometry.swift
+[14/48] Compiling BalloonCore GeometryExtras.swift
+[15/48] Compiling BalloonCore HitTest.swift
+[16/48] Compiling BalloonCore InteractionBindings.swift
+[17/48] Compiling BalloonCore LatexLaw.swift
+[18/48] Compiling BalloonCore LegacyPhysicsWorld.swift
+[19/55] Emitting module BalloonCore
+[20/55] Compiling BalloonCore Attachments.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[21/55] Compiling BalloonCore BalloonDecor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[22/55] Compiling BalloonCore BalloonMeshBuffers.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[23/55] Compiling BalloonCore BalloonRenderMesh.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[24/55] Compiling BalloonCore ContactSolver.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[25/55] Compiling BalloonCore DefaultDerivation.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[26/55] Compiling BalloonCore GasEnvironment.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[27/55] Compiling BalloonCore GasNetwork.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonCore/ContactSolver.swift:410:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+408 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+409 |             }
+410 |             let t0 = bestT
+    |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+411 |             let side = dvec.dot(featureNormal)
+412 |             var n: Vector2
+[28/55] Compiling balloonctl main.swift
+[29/55] Emitting module balloonctl
+[29/55] Write Objects.LinkFileList
+[31/55] Compiling BalloonCore MeshAsset.swift
+[32/55] Compiling BalloonCore Obstacles.swift
+[33/55] Compiling BalloonCore PhysicsConstants.swift
+[34/55] Compiling BalloonCore PhysicsSettings.swift
+[35/55] Compiling BalloonCore PhysicsWorld.swift
+[36/55] Compiling BalloonCore RandomSource.swift
+[37/55] Compiling BalloonCore ReferenceExperiments.swift
+[37/55] Linking balloonctl
+[38/55] Applying balloonctl
+[40/55] Compiling BalloonCore Region.swift
+[41/55] Compiling BalloonCore RetreatStateMachine.swift
+[42/55] Compiling BalloonCore ShapeBuilders.swift
+[43/55] Compiling BalloonCore SoftBalloon.swift
+[44/55] Compiling BalloonCore Transition.swift
+[45/55] Compiling BalloonCore WorldCommand.swift
+[46/55] Compiling BalloonCore WorldSnapshot.swift
+[47/62] Compiling BalloonMeshKit Partitioner.swift
+[48/62] Compiling BalloonMeshKit Resampler.swift
+[49/62] Compiling BalloonMeshKit MeshTypes.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:38:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+36 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+37 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+38 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+39 |         _ = afterIdx
+40 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[50/62] Compiling BalloonMeshKit NozzleSynthesis.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonMeshKit/NozzleSynthesis.swift:38:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+36 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+37 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+38 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+39 |         _ = afterIdx
+40 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[51/62] Emitting module BalloonMeshKit
+[52/62] Compiling BalloonMeshKit KeyframeGenerator.swift
+[53/62] Compiling BalloonMeshKit MeshPipeline.swift
+[54/63] Compiling BalloonMeshKit Triangulator.swift
+[55/92] Emitting module balloonbench
+[56/92] Compiling balloonbench main.swift
+[56/92] Write Objects.LinkFileList
+[58/92] Compiling balloonc RuntimePreview.swift
+[59/92] Compiling balloonc Preview.swift
+[60/92] Emitting module balloonc
+[61/92] Compiling balloonc SVGOutline.swift
+[61/93] Linking balloonbench
+[62/93] Applying balloonbench
+[64/93] Compiling balloonc main.swift
+[64/93] Write Objects.LinkFileList
+[65/93] Linking balloonc
+[66/93] Applying balloonc
+[68/93] Emitting module BalloonSpace
+[69/100] Compiling BalloonSpace IPCCommands.swift
+[70/100] Compiling BalloonSpace IPCServer.swift
+[71/100] Compiling BalloonSpace InputRouter.swift
+[72/100] Compiling BalloonSpace LayerManager.swift
+[73/100] Compiling BalloonSpace Localization.swift
+[74/100] Compiling BalloonSpace OverlayCanvasView.swift
+[75/100] Compiling BalloonSpace OverlayConfig.swift
+[76/100] Compiling BalloonSpace OverlayResolver.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[77/100] Compiling BalloonSpace PatternImageLibrary.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[78/100] Compiling BalloonSpace PerformanceMonitor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[79/100] Compiling BalloonSpace PowerGovernor.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[80/100] Compiling BalloonSpace RenderPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[81/100] Compiling BalloonSpace SettingsPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[82/100] Compiling BalloonSpace SettingsStore.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:356:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 354 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 355 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 356 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 357 | 
+ 358 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[83/100] Compiling BalloonSpace AppDelegate.swift
+[84/100] Compiling BalloonSpace AppSettings.swift
+[85/100] Compiling BalloonSpace BalloonRenderer.swift
+[86/100] Compiling BalloonSpace ColorValue.swift
+[87/100] Compiling BalloonSpace ContextMenuController.swift
+[88/100] Compiling BalloonSpace DisplayDiagnostics.swift
+[89/100] Compiling BalloonSpace DisplayManager.swift
+[90/100] Compiling BalloonSpace HotkeyManager.swift
+[91/100] Compiling BalloonSpace SettingsTabs.swift
+[92/100] Compiling BalloonSpace SettingsView.swift
+[93/100] Compiling BalloonSpace SettingsWindowController.swift
+[94/100] Compiling BalloonSpace WindowLighting.swift
+[95/100] Compiling BalloonSpace WindowTracker.swift
+[96/100] Compiling BalloonSpace WorldPersistence.swift
+[97/100] Compiling BalloonSpace main.swift
+[97/100] Write Objects.LinkFileList
+[98/100] Linking BalloonSpace
+[99/100] Applying BalloonSpace
+Build complete! (12.74s)
+EXIT=0

@@ -467,4 +467,112 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(back.patternImages, settings.patternImages)
         XCTAssertEqual(back.shapeOverlays, settings.shapeOverlays)
     }
+
+    // MARK: 节能设置（决策184排期批三，`docs/power-saving-design.md`§5/§6）
+
+    /// 老配置（批三之前存的，没有任何节能字段）解出来应当拿到"逐位不变"的默认值：
+    /// 总开关与六个子开关默认true（批一二行为不变），节能模式三个触发默认false，
+    /// 热压力默认关，三项降级默认关——与决策188/192的"全部默认开启/默认关"定案一致。
+    /// **schemaVersion不升**：不需要迁移，缺字段回退到默认值即可。
+    func testPowerSavingFieldsDecodeWithDefaultsWhenMissing() throws {
+        let json = Data(#"{"schemaVersion":8,"softness":42}"#.utf8)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(decoded.schemaVersion, 8, "本批不升schemaVersion")
+        XCTAssertTrue(decoded.idlePowerSavingEnabled)
+        XCTAssertTrue(decoded.powerSavingNoBalloonsEnabled)
+        XCTAssertTrue(decoded.powerSavingScreenLockEnabled)
+        XCTAssertTrue(decoded.powerSavingFullscreenEnabled)
+        XCTAssertTrue(decoded.powerSavingQuietMotionEnabled)
+        XCTAssertTrue(decoded.powerSavingSpaceHiddenEnabled)
+        XCTAssertFalse(decoded.powerSavingThermalEnabled)
+        XCTAssertEqual(decoded.powerSavingThermalStartLevel, .serious)
+        XCTAssertEqual(decoded.powerSavingThermalPersistenceSeconds, 30, accuracy: 1e-9)
+        XCTAssertEqual(decoded.quietMotionPersistenceSeconds, 2.0, accuracy: 1e-9)
+        XCTAssertFalse(decoded.energySavingModeManualEnabled)
+        XCTAssertFalse(decoded.energySavingModeOnBatteryEnabled)
+        XCTAssertFalse(decoded.energySavingModeLowPowerEnabled)
+        XCTAssertEqual(decoded.energySavingBehavior, .reduced)
+        XCTAssertEqual(decoded.energySavingReducedRenderFPS, 15)
+        XCTAssertEqual(decoded.energySavingReducedPhysicsHz, 20)
+        XCTAssertEqual(decoded.energySavingReducedCaptureHz, 10)
+        XCTAssertFalse(decoded.energySavingReducedDisableLighting)
+        XCTAssertFalse(decoded.energySavingReducedLowerSubdivision)
+        XCTAssertFalse(decoded.energySavingReducedFixedSweep)
+    }
+
+    /// 全部节能字段过一遍JSON往返，确认没有漏挂任何键（合成`Codable`的通病：漏一个键，
+    /// 那个字段解出来会退回默认值而不是报错，容易悄悄丢用户设置）。
+    func testPowerSavingFieldsRoundTripThroughJSON() throws {
+        var s = AppSettings()
+        s.idlePowerSavingEnabled = false
+        s.powerSavingNoBalloonsEnabled = false
+        s.powerSavingScreenLockEnabled = false
+        s.powerSavingFullscreenEnabled = false
+        s.powerSavingQuietMotionEnabled = false
+        s.powerSavingSpaceHiddenEnabled = false
+        s.powerSavingThermalEnabled = true
+        s.powerSavingThermalStartLevel = .critical
+        s.powerSavingThermalPersistenceSeconds = 45
+        s.quietMotionPersistenceSeconds = 3.5
+        s.energySavingModeManualEnabled = true
+        s.energySavingModeOnBatteryEnabled = true
+        s.energySavingModeLowPowerEnabled = true
+        s.energySavingBehavior = .release
+        s.energySavingReducedRenderFPS = 24
+        s.energySavingReducedPhysicsHz = 30
+        s.energySavingReducedCaptureHz = 12
+        s.energySavingReducedDisableLighting = true
+        s.energySavingReducedLowerSubdivision = true
+        s.energySavingReducedFixedSweep = true
+        let data = try JSONEncoder().encode(s)
+        let back = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(back, s.clamped())
+    }
+
+    /// `clamped()`夹范围：持续时间不能为负，Hz落在1到1000。
+    func testPowerSavingFieldsAreClamped() {
+        var s = AppSettings()
+        s.powerSavingThermalPersistenceSeconds = -5
+        s.quietMotionPersistenceSeconds = 0
+        s.energySavingReducedRenderFPS = 0
+        s.energySavingReducedPhysicsHz = 5000
+        let c = s.clamped()
+        XCTAssertEqual(c.powerSavingThermalPersistenceSeconds, 0)
+        XCTAssertEqual(c.quietMotionPersistenceSeconds, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(c.energySavingReducedRenderFPS, 1)
+        XCTAssertEqual(c.energySavingReducedPhysicsHz, 1000)
+    }
+
+    /// `EnergySavingBehavior`到`PowerGovernor.PowerLevel`的映射（§5，`PowerGovernor.swift`
+    /// 不需要认识`AppSettings`，靠这个映射解耦）。
+    func testEnergySavingBehaviorMapsToPowerLevel() {
+        XCTAssertEqual(EnergySavingBehavior.reduced.powerLevel, .reduced)
+        XCTAssertEqual(EnergySavingBehavior.freeze.powerLevel, .frozen)
+        XCTAssertEqual(EnergySavingBehavior.freezeHidden.powerLevel, .frozenHidden)
+        XCTAssertEqual(EnergySavingBehavior.release.powerLevel, .released)
+    }
+
+    /// `ThermalStartLevel`到`ProcessInfo.ThermalState`的映射（新增待办二：只能配"从哪一档开始"）。
+    func testThermalStartLevelMapsToProcessInfoThermalState() {
+        XCTAssertEqual(ThermalStartLevel.serious.processInfoValue, .serious)
+        XCTAssertEqual(ThermalStartLevel.critical.processInfoValue, .critical)
+    }
+
+    /// `SettingsStore.powerPolicy`：批三把`PowerPolicy`的三个参数从写死值换成从设置读，
+    /// 这里核对换算没有接错（尤其是`thermalStartLevel`要经过`ThermalStartLevel.processInfoValue`）。
+    func testSettingsStorePowerPolicyReflectsSettings() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = SettingsStore(directory: dir)
+        store.update {
+            $0.powerSavingThermalEnabled = true
+            $0.powerSavingThermalStartLevel = .critical
+            $0.powerSavingThermalPersistenceSeconds = 12
+        }
+        let policy = store.powerPolicy
+        XCTAssertTrue(policy.thermalMitigationEnabled)
+        XCTAssertEqual(policy.thermalStartLevel, .critical)
+        XCTAssertEqual(policy.thermalPersistenceSeconds, 12, accuracy: 1e-9)
+        try? FileManager.default.removeItem(at: dir)
+    }
 }

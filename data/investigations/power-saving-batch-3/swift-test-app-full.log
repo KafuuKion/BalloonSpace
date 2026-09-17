@@ -1,0 +1,1500 @@
+[0/1] Planning build
+Building for debugging...
+[0/8] Write sources
+[2/8] ~/Documents/Dev/BalloonSpace/.build-agent-z2/arm64-apple-macosx/debug/BalloonSpacePackageTests.derived/runner.swift
+[3/17] Write sources
+[5/17] Copying Fixtures
+[6/17] Write swift-version--58304C5D6DBC2206.txt
+[8/55] Emitting module BalloonCoreTests
+[9/61] Emitting module BalloonSpaceTests
+[10/67] Compiling BalloonMeshKitTests MeshKitTests.swift
+[11/67] Emitting module BalloonMeshKitTests
+[12/67] Compiling BalloonMeshKitTests PatternUVStabilityTests.swift
+[13/67] Compiling BalloonMeshKitTests AssetRuntimeTests.swift
+[14/68] Compiling BalloonCoreTests GasRegistryTests.swift
+[15/68] Compiling BalloonCoreTests GrabAnchorTests.swift
+[16/68] Compiling BalloonCoreTests HitTestTests.swift
+[17/68] Compiling BalloonCoreTests HydrostaticsTests.swift
+[18/68] Compiling BalloonCoreTests ImplicitSolverTests.swift
+[19/68] Compiling BalloonSpaceTests SameFrameSkipTests.swift
+[20/68] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[21/68] Compiling BalloonMeshKitTests WorldMeshTests.swift
+[22/68] Compiling BalloonCoreTests NeckRootStretchTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[23/68] Compiling BalloonCoreTests OverlayPlacementTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[24/68] Compiling BalloonCoreTests ReferenceExperimentTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[25/68] Compiling BalloonCoreTests RenderMeshTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[26/68] Compiling BalloonCoreTests RetreatTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[27/68] Compiling BalloonCoreTests RotationInvariantWidthReportTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[28/68] Compiling BalloonCoreTests ShapeBuilderTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[29/68] Compiling BalloonCoreTests AttachmentTests.swift
+[30/68] Compiling BalloonCoreTests CollapseResistanceTests.swift
+[31/68] Compiling BalloonCoreTests ContactTests.swift
+[32/68] Compiling BalloonCoreTests CoveredScreenTests.swift
+[33/68] Compiling BalloonCoreTests DragBrakeOrientationTests.swift
+[34/68] Compiling BalloonCoreTests FrameDisplacementCapTests.swift
+[35/68] Compiling BalloonCoreTests GasNetworkTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:204:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+202 |         func fire(_ title: String) {
+203 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+204 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+205 |         }
+206 |         fire("玛瑙")
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:235:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+233 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+234 | 
+235 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+236 |                                                           with: item("移动到所有窗口后面", menu))
+237 |         guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:249:60: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+247 |         XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
+248 |         XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
+249 |         item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
+    |                                          `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+250 |                                                           with: item("移动到所有窗口后面", menu))
+251 |         guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:283:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+281 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+282 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+283 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+284 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+285 |         XCTAssertEqual(decor, expectedDecor)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:301:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+299 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+300 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+301 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+302 |         XCTAssertEqual(resolvedFor, [.round])
+303 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:315:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+313 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+314 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+315 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+316 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+317 |         XCTAssertEqual(decor, .none)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:367:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+365 |         XCTAssertEqual(back.state, .off)
+366 | 
+367 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+368 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+369 |         XCTAssertEqual(id, 1)
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:392:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+390 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+391 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+392 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+393 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+394 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ContextMenuTests.swift:399:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+397 |         sent.removeAll()
+398 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+399 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+400 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+401 |         XCTAssertEqual(decor2, .none)
+[48/68] Compiling BalloonSpaceTests SelectionOutlineTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[49/68] Compiling BalloonSpaceTests SettingsTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[50/68] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[51/68] Compiling BalloonSpaceTests ThermalPressureMonitorTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[52/68] Compiling BalloonCoreTests WorldTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[53/68] Compiling BalloonCoreTests resource_bundle_accessor.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[67/70] Compiling BalloonSpacePackageTests runner.swift
+[68/70] Emitting module BalloonSpacePackageTests
+[68/70] Write Objects.LinkFileList
+[69/70] Linking BalloonSpacePackageTests
+Build complete! (7.06s)
+Test Suite 'Selected tests' started at 2026-09-18 04:16:10.087.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-18 04:16:10.089.
+Test Suite 'AppIconRenderTests' started at 2026-09-18 04:16:10.089.
+Test Case '-[BalloonSpaceTests.AppIconRenderTests testAlphaMaskIsOpaqueGrayscale]' started.
+Test Case '-[BalloonSpaceTests.AppIconRenderTests testAlphaMaskIsOpaqueGrayscale]' passed (3.208 seconds).
+Test Case '-[BalloonSpaceTests.AppIconRenderTests testRenderIconProducesTransparentBalloonLayer]' started.
+Test Case '-[BalloonSpaceTests.AppIconRenderTests testRenderIconProducesTransparentBalloonLayer]' passed (3.103 seconds).
+Test Suite 'AppIconRenderTests' passed at 2026-09-18 04:16:16.400.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 6.311 (6.311) seconds
+Test Suite 'ConnectionBandTests' started at 2026-09-18 04:16:16.400.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testAlphaScaleIsApplied]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testAlphaScaleIsApplied]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testBandIsCentredWithMitreCorner]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testBandIsCentredWithMitreCorner]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testGradientParameterFollowsArcLength]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testGradientParameterFollowsArcLength]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testVertexCount]' started.
+Test Case '-[BalloonSpaceTests.ConnectionBandTests testVertexCount]' passed (0.000 seconds).
+Test Suite 'ConnectionBandTests' passed at 2026-09-18 04:16:16.401.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ContextMenuTests' started at 2026-09-18 04:16:16.401.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonDefaultsToNoDecorWithoutResolveDecorWired]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonDefaultsToNoDecorWithoutResolveDecorWired]' passed (0.088 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonForSpecificShapeUsesResolvedDecorForThatShape]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonForSpecificShapeUsesResolvedDecorForThatShape]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonFromContextMenuUsesResolvedDecor]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonFromContextMenuUsesResolvedDecor]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonHasShapeThenColourThenPattern]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAddBalloonHasShapeThenColourThenPattern]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAutoInflateRenamesAndDisablesFullDeflate]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testAutoInflateRenamesAndDisablesFullDeflate]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testConnectFansOutToTheWholeSelection]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testConnectFansOutToTheWholeSelection]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testDisconnectAllCoversWholeSelection]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testDisconnectAllCoversWholeSelection]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testItemsDisabledWithoutBalloon]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testItemsDisabledWithoutBalloon]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testLayerItemsAreCheckableAndToggleBackToNormal]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testLayerItemsAreCheckableAndToggleBackToNormal]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testMenuItemsMatchRequirement]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testMenuItemsMatchRequirement]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testMultiSelectAndConnectionGating]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testMultiSelectAndConnectionGating]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testNozzleItemFlips]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testNozzleItemFlips]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternChoiceOverridesThePresetPattern]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternChoiceOverridesThePresetPattern]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuDepthMatchesColorMenu]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuDepthMatchesColorMenu]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuExistsAndDisabledWithoutBalloon]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuExistsAndDisabledWithoutBalloon]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuListsSlotsAndTogglingSendsSetDecor]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuListsSlotsAndTogglingSendsSetDecor]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuRandomReshuffleAndNoPatternActions]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPatternMenuRandomReshuffleAndNoPatternActions]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPauseItemFlips]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testPauseItemFlips]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.ContextMenuTests testSubmenus]' started.
+Test Case '-[BalloonSpaceTests.ContextMenuTests testSubmenus]' passed (0.001 seconds).
+Test Suite 'ContextMenuTests' passed at 2026-09-18 04:16:16.520.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.119 (0.120) seconds
+Test Suite 'CustomGasTests' started at 2026-09-18 04:16:16.520.
+Test Case '-[BalloonSpaceTests.CustomGasTests testAddCustomGasPicksAFreeName]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testAddCustomGasPicksAFreeName]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testClampingKeepsRowsAndFixesNumbers]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testClampingKeepsRowsAndFixesNumbers]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testCustomGasReachesTheCoreRegistry]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testCustomGasReachesTheCoreRegistry]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testDeletingAGasInUseIsRejected]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testDeletingAGasInUseIsRejected]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testDeletingTheAmbientMediumIsRejected]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testDeletingTheAmbientMediumIsRejected]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testIPCGasCommandAcceptsACustomName]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testIPCGasCommandAcceptsACustomName]' passed (0.230 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testLegacySettingsFileIsUnchanged]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testLegacySettingsFileIsUnchanged]' passed (0.004 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testLegacyWorldFileIsUnchanged]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testLegacyWorldFileIsUnchanged]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testNameIssues]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testNameIssues]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testOverrideTableOnlyCarriesBuiltIns]' started.
+Test Case '-[BalloonSpaceTests.CustomGasTests testOverrideTableOnlyCarriesBuiltIns]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.CustomGasTests testWorldStateRoundTripWithACustomGas]' started.
+2026-09-18 04:16:16.757 xctest[43801:11963442] BalloonSpace: 存档里的气体「氙气」这次启动没有注册，按空气恢复
+Test Case '-[BalloonSpaceTests.CustomGasTests testWorldStateRoundTripWithACustomGas]' passed (0.000 seconds).
+Test Suite 'CustomGasTests' passed at 2026-09-18 04:16:16.757.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.236 (0.237) seconds
+Test Suite 'DisplayRebuildTests' started at 2026-09-18 04:16:16.757.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRebuildKeepsSurfacesAcrossDisplaySelection]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRebuildKeepsSurfacesAcrossDisplaySelection]' passed (0.053 seconds).
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRenderRebuildsWhenSurfacesVanish]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRenderRebuildsWhenSurfacesVanish]' passed (0.014 seconds).
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRepeatedRebuildIsStable]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testRepeatedRebuildIsStable]' passed (0.054 seconds).
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testSurfaceProbesReflectTheRealSurfaces]' started.
+Test Case '-[BalloonSpaceTests.DisplayRebuildTests testSurfaceProbesReflectTheRealSurfaces]' passed (0.006 seconds).
+Test Suite 'DisplayRebuildTests' passed at 2026-09-18 04:16:16.884.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.126 (0.126) seconds
+Test Suite 'EDRHighlightTests' started at 2026-09-18 04:16:16.884.
+Test Case '-[BalloonSpaceTests.EDRHighlightTests testEDRTargetActuallyExceedsOneWhileSDRClamps]' started.
+Test Case '-[BalloonSpaceTests.EDRHighlightTests testEDRTargetActuallyExceedsOneWhileSDRClamps]' passed (2.724 seconds).
+Test Case '-[BalloonSpaceTests.EDRHighlightTests testPeakHighlightPerMaterialAtDefaultGain]' started.
+Test Case '-[BalloonSpaceTests.EDRHighlightTests testPeakHighlightPerMaterialAtDefaultGain]' passed (10.855 seconds).
+Test Case '-[BalloonSpaceTests.EDRHighlightTests testSDRTargetNeverSetsTheEDRFlag]' started.
+Test Case '-[BalloonSpaceTests.EDRHighlightTests testSDRTargetNeverSetsTheEDRFlag]' passed (2.697 seconds).
+Test Suite 'EDRHighlightTests' passed at 2026-09-18 04:16:33.160.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 16.276 (16.276) seconds
+Test Suite 'FullscreenCornerAreaTests' started at 2026-09-18 04:16:33.160.
+Test Case '-[BalloonSpaceTests.FullscreenCornerAreaTests testCornerAreaVersusBalloonSize]' started.
+Test Case '-[BalloonSpaceTests.FullscreenCornerAreaTests testCornerAreaVersusBalloonSize]' passed (0.056 seconds).
+Test Suite 'FullscreenCornerAreaTests' passed at 2026-09-18 04:16:33.216.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.056 (0.056) seconds
+Test Suite 'FullscreenPauseEvaluatorTests' started at 2026-09-18 04:16:33.216.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testBalloonCentroidInMenuBarStripPreventsQualification]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testBalloonCentroidInMenuBarStripPreventsQualification]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testBalloonCentroidInsideVisibleFrameDoesNotPreventQualification]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testBalloonCentroidInsideVisibleFrameDoesNotPreventQualification]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testBehindLayerBalloonDoesNotPreventQualification]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testBehindLayerBalloonDoesNotPreventQualification]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testCoverageComfortablyAboveThresholdQualifies]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testCoverageComfortablyAboveThresholdQualifies]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testCoverageComfortablyBelowThresholdDoesNotQualify]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testCoverageComfortablyBelowThresholdDoesNotQualify]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testDegenerateScreenNeverQualifies]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testDegenerateScreenNeverQualifies]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testDoesNotQualifyWhenNoWindowCoversEnough]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testDoesNotQualifyWhenNoWindowCoversEnough]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testFrontLayerBalloonPreventsQualification]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testFrontLayerBalloonPreventsQualification]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testNoNormalWindowsMeansNotQualified]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testNoNormalWindowsMeansNotQualified]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testQualifiesWhenWindowFullyCoversFrameAndNoFrontBalloon]' started.
+Test Case '-[BalloonSpaceTests.FullscreenPauseEvaluatorTests testQualifiesWhenWindowFullyCoversFrameAndNoFrontBalloon]' passed (0.000 seconds).
+Test Suite 'FullscreenPauseEvaluatorTests' passed at 2026-09-18 04:16:33.217.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'InputRouterTests' started at 2026-09-18 04:16:33.217.
+Test Case '-[BalloonSpaceTests.InputRouterTests testBackgroundClickClearsSelection]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testBackgroundClickClearsSelection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testBackgroundClickIgnoredOnBalloonOrDuringGesture]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testBackgroundClickIgnoredOnBalloonOrDuringGesture]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testBackgroundClickWithoutSelectionSendsNothing]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testBackgroundClickWithoutSelectionSendsNothing]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testLeftClickDuringMarqueeStillHidesTheRect]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testLeftClickDuringMarqueeStillHidesTheRect]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testLeftClickOnSelectedBalloonKeepsSelection]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testLeftClickOnSelectedBalloonKeepsSelection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testLeftClickOnUnselectedBalloonClearsSelection]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testLeftClickOnUnselectedBalloonClearsSelection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testReconcileHidesAnOrphanedRect]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testReconcileHidesAnOrphanedRect]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightClickNeverClearsSelection]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightClickNeverClearsSelection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightClickOnRetreatedBalloonDoesNotSendGrabBegin]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightClickOnRetreatedBalloonDoesNotSendGrabBegin]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightClickWithoutDragOpensMenu]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightClickWithoutDragOpensMenu]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightDragFromBalloonBecomesMarquee]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testRightDragFromBalloonBecomesMarquee]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testStaleMenuCloseDoesNotKillTheNextMarquee]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testStaleMenuCloseDoesNotKillTheNextMarquee]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.InputRouterTests testTinyJitterStillOpensMenu]' started.
+Test Case '-[BalloonSpaceTests.InputRouterTests testTinyJitterStillOpensMenu]' passed (0.000 seconds).
+Test Suite 'InputRouterTests' passed at 2026-09-18 04:16:33.219.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'LightingTests' started at 2026-09-18 04:16:33.219.
+Test Case '-[BalloonSpaceTests.LightingTests testEquivalentRadius]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testEquivalentRadius]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.LightingTests testExtraLightsJoinTheList]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testExtraLightsJoinTheList]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.LightingTests testGlowAppearsOnNearestEdge]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testGlowAppearsOnNearestEdge]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.LightingTests testGlowClampsToWindowEdge]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testGlowClampsToWindowEdge]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.LightingTests testGlowFadesWithDistanceAndDisappearsBeyondReach]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testGlowFadesWithDistanceAndDisappearsBeyondReach]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.LightingTests testLightingDisabledYieldsNoLights]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testLightingDisabledYieldsNoLights]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.LightingTests testLightSelectionPrefersNearestAndRespectsCap]' started.
+Test Case '-[BalloonSpaceTests.LightingTests testLightSelectionPrefersNearestAndRespectsCap]' passed (0.001 seconds).
+Test Suite 'LightingTests' passed at 2026-09-18 04:16:33.222.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'MaterialTests' started at 2026-09-18 04:16:33.222.
+Test Case '-[BalloonSpaceTests.MaterialTests testAgateAndCloudAreDistinctKinds]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testAgateAndCloudAreDistinctKinds]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testAgateTintsShareTheHue]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testAgateTintsShareTheHue]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testBalloonColorDecodesWithoutThePatternKey]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testBalloonColorDecodesWithoutThePatternKey]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testCloudTintsSpreadTheHueButStayInFamily]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testCloudTintsSpreadTheHueButStayInFamily]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testColorPresetDecodesWithoutThePatternKeyAndNeedsNoMigration]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testCrystalIsUnchanged]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testCrystalIsUnchanged]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testEveryKindIsSelectable]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testEveryKindIsSelectable]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testInkCoefficientDefaults]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testInkCoefficientDefaults]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testLegacyParametersStillReturnOpacityOnly]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testLegacyParametersStillReturnOpacityOnly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testMatteDimsAndWidensTogetherButKeepsRimLight]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testMatteDimsAndWidensTogetherButKeepsRimLight]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testMetalIsTheTightestAndBrightest]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testMetalIsTheTightestAndBrightest]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testNoPatternMeansNoPattern]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testNoPatternMeansNoPattern]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testOpaqueMaterialsFlattenTheEdgeToCentreGap]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testOpaqueMaterialsFlattenTheEdgeToCentreGap]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPatternAndMaterialAreOrthogonal]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testPatternAndMaterialAreOrthogonal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPatternCIsFilledEvenWithoutAPattern]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testPatternCIsFilledEvenWithoutAPattern]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testPearlLeadsWithTheWideLobeAndOnlyAWhisperOfIridescence]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testPresetCarriesBothAxesToTheWorld]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testPresetCarriesBothAxesToTheWorld]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testSeedIsPerBalloonAndDeterministic]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testSeedIsPerBalloonAndDeterministic]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MaterialTests testUserAlphaPassesThroughUntouched]' started.
+Test Case '-[BalloonSpaceTests.MaterialTests testUserAlphaPassesThroughUntouched]' passed (0.000 seconds).
+Test Suite 'MaterialTests' passed at 2026-09-18 04:16:33.224.
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'MultiDisplayTests' started at 2026-09-18 04:16:33.225.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testBalloonsStayInsideSomeRegionForEveryArrangementAndMode]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testBalloonsStayInsideSomeRegionForEveryArrangementAndMode]' passed (13.275 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testBoundingBoxDeadZonePerArrangement]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testBoundingBoxDeadZonePerArrangement]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testDisplayScaleJumpMovesBalloonsOnScreen]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testDisplayScaleJumpMovesBalloonsOnScreen]' passed (1.825 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testFallbackSurfaceIsReportedAsAnomaly]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testFallbackSurfaceIsReportedAsAnomaly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testMainOnlySelectsTheOriginScreen]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testMainOnlySelectsTheOriginScreen]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testNoSurfacesWithBalloonsIsFatal]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testNoSurfacesWithBalloonsIsFatal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testRegionsAndSurfacesMatchScreensInEveryArrangement]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testRegionsAndSurfacesMatchScreensInEveryArrangement]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testRegionsGoEmptyThenComeBack]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testRegionsGoEmptyThenComeBack]' passed (50.343 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testReportWritesToFile]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testReportWritesToFile]' passed (0.004 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testSelectWithNoScreensReturnsEmptyRegardlessOfMode]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testSelectWithNoScreensReturnsEmptyRegardlessOfMode]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testSpawnIntoDeadZone]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testSpawnIntoDeadZone]' passed (26.564 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testSurfaceHealthAnomalies]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testSurfaceHealthAnomalies]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testTogglingMainOnlyKeepsEveryBalloonInsideSomeRegion]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testTogglingMainOnlyKeepsEveryBalloonInsideSomeRegion]' passed (27.903 seconds).
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testWideAreaLeavesBalloonsInTheDeadZone]' started.
+Test Case '-[BalloonSpaceTests.MultiDisplayTests testWideAreaLeavesBalloonsInTheDeadZone]' passed (44.222 seconds).
+Test Suite 'MultiDisplayTests' passed at 2026-09-18 04:19:17.363.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 164.138 (164.139) seconds
+Test Suite 'OverlayEditorTests' started at 2026-09-18 04:19:17.363.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testAddOneBalloonButtonUsesResolvedDecor]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testAddOneBalloonButtonUsesResolvedDecor]' passed (0.005 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testAddSlotAppendsWithGivenImageAndName]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testAddSlotAppendsWithGivenImageAndName]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testCanvasPixelRoundTripForAllShapes]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testCanvasPixelRoundTripForAllShapes]' passed (0.070 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testMoveToFrontAndBack]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testMoveToFrontAndBack]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testMoveUpAndDownRespectBoundaries]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testMoveUpAndDownRespectBoundaries]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncRebuildsBothOnFirstLaunch]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncRebuildsBothOnFirstLaunch]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncRebuildsPreparedOnlyWhenShapeOverlaysOrColorsChange]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncRebuildsPreparedOnlyWhenShapeOverlaysOrColorsChange]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncRebuildsTexturesAndPreparedWhenImagesChange]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncRebuildsTexturesAndPreparedWhenImagesChange]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncSkipsWhenNothingRelevantChanged]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testOverlaySettingsSyncSkipsWhenNothingRelevantChanged]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testRemoveImageAlsoRemovesReferencingSlotsOnly]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testRemoveImageAlsoRemovesReferencingSlotsOnly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testRemoveSlotAlsoCleansFixedSelection]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testRemoveSlotAlsoCleansFixedSelection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testRenameTruncatesTo100Characters]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testRenameTruncatesTo100Characters]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testSetPatternImagesBuildsTextureArrayAndSliceMap]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testSetPatternImagesBuildsTextureArrayAndSliceMap]' passed (0.004 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testSetShapeOverlaysMakesConfiguredPatternVisibleInRender]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testSetShapeOverlaysMakesConfiguredPatternVisibleInRender]' passed (5.483 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testShapesReferencingFindsAllTypesUsingAnImage]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testShapesReferencingFindsAllTypesUsingAnImage]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testStandardPointAtUVRecoversVertexPositions]' started.
+Test Case '-[BalloonSpaceTests.OverlayEditorTests testStandardPointAtUVRecoversVertexPositions]' passed (0.062 seconds).
+Test Suite 'OverlayEditorTests' passed at 2026-09-18 04:19:22.990.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 5.626 (5.627) seconds
+Test Suite 'PatternImageTests' started at 2026-09-18 04:19:22.990.
+Test Case '-[BalloonSpaceTests.PatternImageTests testAspectIsWidthOverHeight]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testAspectIsWidthOverHeight]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testDecodesWithMissingKeys]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testDecodesWithMissingKeys]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testGreyscaleCountsAsMonochrome]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testGreyscaleCountsAsMonochrome]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testHueWrapAroundDoesNotBreakTheJudgement]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testHueWrapAroundDoesNotBreakTheJudgement]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testImportRefusesWhenLibraryIsFull]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testImportRefusesWhenLibraryIsFull]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testImportRejectsNonImageAndDetectsDuplicates]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testImportRejectsNonImageAndDetectsDuplicates]' passed (0.003 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testOpaqueImageIsDetected]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testOpaqueImageIsDetected]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testOppositeHuesAreNotMonochrome]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testOppositeHuesAreNotMonochrome]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testSHA256MatchesKnownVectors]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testSHA256MatchesKnownVectors]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testSingleHueCountsAsMonochrome]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testSingleHueCountsAsMonochrome]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testSliceSideFollowsTheLargestImage]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testSliceSideFollowsTheLargestImage]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PatternImageTests testTextureBytesIsReported]' started.
+Test Case '-[BalloonSpaceTests.PatternImageTests testTextureBytesIsReported]' passed (0.000 seconds).
+Test Suite 'PatternImageTests' passed at 2026-09-18 04:19:22.999.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+Test Suite 'PersistenceAndIPCTests' started at 2026-09-18 04:19:22.999.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testBalloonDecorCodecRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testBalloonDecorCodecRoundTrip]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testHotkeyDisplayString]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testHotkeyDisplayString]' passed (0.016 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoding]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoding]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoercion]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testIPCValueCoercion]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationFallsBackToChinese]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationFallsBackToChinese]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationTablesCoverSameKeys]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testLocalizationTablesCoverSameKeys]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverIsReproducibleGivenSameRandomSeed]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverIsReproducibleGivenSameRandomSeed]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverReturnsNoneWithoutUsableConfig]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlayResolverReturnsNoneWithoutUsableConfig]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotIndexRemapReordersAndDrops]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotIndexRemapReordersAndDrops]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotRemapDecorAppliesMapping]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testOverlaySlotRemapDecorAppliesMapping]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testReleasedRecoveryRespectsResetCountOnLaunchSetting]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testReleasedRecoveryRespectsResetCountOnLaunchSetting]' passed (1.381 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreFallsBackForMissingShape]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreFallsBackForMissingShape]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreKeepsFillRatio]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreKeepsFillRatio]' passed (1.185 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreRespectsLimit]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testRestoreRespectsLimit]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSavedBalloonDecodesWithoutDecorKey]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSavedBalloonDecodesWithoutDecorKey]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorCommandCodecRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorCommandCodecRoundTrip]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorIgnoresUnknownBalloonID]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorIgnoresUnknownBalloonID]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorReplacesDecorWithoutAffectingPhysics]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSetDecorReplacesDecorWithoutAffectingPhysics]' passed (0.086 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSettingsSurviveIPCEncoding]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSettingsSurviveIPCEncoding]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSpawnTwentySaveRestoreDecorRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testSpawnTwentySaveRestoreDecorRoundTrip]' passed (2.611 seconds).
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorldStateRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.PersistenceAndIPCTests testWorldStateRoundTrip]' passed (2.260 seconds).
+Test Suite 'PersistenceAndIPCTests' passed at 2026-09-18 04:19:30.544.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 7.544 (7.545) seconds
+Test Suite 'PowerGovernorTests' started at 2026-09-18 04:19:30.544.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietBeatsThermalWhenBothActive]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietBeatsThermalWhenBothActive]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietGivesFullWithNoReasons]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietGivesFullWithNoReasons]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietLosesToNoBalloonsButStillRecorded]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietLosesToNoBalloonsButStillRecorded]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietRequiresIdleOnly]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAllQuietRequiresIdleOnly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAnyEnergySavingTriggerIsEnoughRegardlessOfOthers]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testAnyEnergySavingTriggerIsEnoughRegardlessOfOthers]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testDisplayAsleepRequiresFrozen]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testDisplayAsleepRequiresFrozen]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingBatteryTriggerRequiresBothEnableAndActualCondition]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingBatteryTriggerRequiresBothEnableAndActualCondition]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingLowPowerTrigger]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingLowPowerTrigger]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingManualTriggersConfiguredBehaviorLevel]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingManualTriggersConfiguredBehaviorLevel]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingModeLosesToStrongerExistingReason]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testEnergySavingModeLosesToStrongerExistingReason]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testFullscreenWindowReasonDefaultsToNotCovered]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testFullscreenWindowReasonDefaultsToNotCovered]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testFullscreenWindowReasonRequiresFrozenHiddenWhenCoveredAndEnabled]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testFullscreenWindowReasonRequiresFrozenHiddenWhenCoveredAndEnabled]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testFullscreenWindowReasonSuppressedWhenSubToggleOff]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testFullscreenWindowReasonSuppressedWhenSubToggleOff]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testInteractionBeginCommandDetection]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testInteractionBeginCommandDetection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testInteractionEndCommandDetection]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testInteractionEndCommandDetection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testLevelOrdering]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testLevelOrdering]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testMultipleEnergySavingTriggersAllListedWhenSameLevel]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testMultipleEnergySavingTriggersAllListedWhenSameLevel]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testNoBalloonsRequiresFrozen]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testNoBalloonsRequiresFrozen]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testNoBalloonsSubToggleOffSuppressesReason]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testNoBalloonsSubToggleOffSuppressesReason]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testQuietMotionSubToggleOffSuppressesAllQuiet]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testQuietMotionSubToggleOffSuppressesAllQuiet]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testReasonNoLongerHoldingDropsOutWithoutBookkeeping]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testReasonNoLongerHoldingDropsOutWithoutBookkeeping]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSameStateAlwaysYieldsSameDecision]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSameStateAlwaysYieldsSameDecision]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSavingSubTogglesDefaultToTrueAndDoNotChangeExistingBehavior]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSavingSubTogglesDefaultToTrueAndDoNotChangeExistingBehavior]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testScreenLockedRequiresFrozen]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testScreenLockedRequiresFrozen]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testScreenLockSubToggleOffSuppressesAllThreeReasons]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testScreenLockSubToggleOffSuppressesAllThreeReasons]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSpaceHiddenRequiresIdleOnly]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSpaceHiddenRequiresIdleOnly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSpaceHiddenSubToggleOffSuppressesSpaceHidden]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSpaceHiddenSubToggleOffSuppressesSpaceHidden]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSpawnCommandDetection]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSpawnCommandDetection]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testStrongerReasonWinsButWeakerStillRecorded]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testStrongerReasonWinsButWeakerStillRecorded]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSystemAsleepRequiresFrozen]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testSystemAsleepRequiresFrozen]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testThermalSustainedRequiresReducedOnly]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testThermalSustainedRequiresReducedOnly]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testTwoReasonsAtSameLevelBothListed]' started.
+Test Case '-[BalloonSpaceTests.PowerGovernorTests testTwoReasonsAtSameLevelBothListed]' passed (0.000 seconds).
+Test Suite 'PowerGovernorTests' passed at 2026-09-18 04:19:30.548.
+	 Executed 32 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'PowerRuntimeControllerTests' started at 2026-09-18 04:19:30.548.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testFreezeStopsAllActionsInOrder]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testFreezeStopsAllActionsInOrder]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testReleasedAlsoTriggersStop]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testReleasedAlsoTriggersStop]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testRepeatedFreezeIsIdempotent]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testRepeatedFreezeIsIdempotent]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testRepeatedResumeIsIdempotent]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testRepeatedResumeIsIdempotent]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testResumeHookFiresExactlyOnceOnTransitionOutOfFrozen]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testResumeHookFiresExactlyOnceOnTransitionOutOfFrozen]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testResumeStartsAllActionsInReverseOrder]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testResumeStartsAllActionsInReverseOrder]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testStartsUnfrozenAndFullIsNoOp]' started.
+Test Case '-[BalloonSpaceTests.PowerRuntimeControllerTests testStartsUnfrozenAndFullIsNoOp]' passed (0.000 seconds).
+Test Suite 'PowerRuntimeControllerTests' passed at 2026-09-18 04:19:30.549.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'QuietMotionDetectorTests' started at 2026-09-18 04:19:30.549.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testFastMovingBalloonNeverQuiet]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testFastMovingBalloonNeverQuiet]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testGasChangeBelowThresholdDoesNotBlockQuiet]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testGasChangeBelowThresholdDoesNotBlockQuiet]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testGasChangeRateAboveThresholdBlocksQuiet]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testGasChangeRateAboveThresholdBlocksQuiet]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testInteractionActiveBlocksQuietEvenIfNothingMoved]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testInteractionActiveBlocksQuietEvenIfNothingMoved]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testMovementInterruptsAnAlreadyAccumulatingQuietPeriod]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testMovementInterruptsAnAlreadyAccumulatingQuietPeriod]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testNewBalloonAppearingIsNotTreatedAsQuiet]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testNewBalloonAppearingIsNotTreatedAsQuiet]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testResetClearsHistorySoNextObserveIsAgainInconclusive]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testResetClearsHistorySoNextObserveIsAgainInconclusive]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testStationaryBalloonBecomesQuietOnlyAfterPersistenceWindow]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testStationaryBalloonBecomesQuietOnlyAfterPersistenceWindow]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testWakeClearsTimerButKeepsComparisonHistory]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testWakeClearsTimerButKeepsComparisonHistory]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testWindowsChangedBlocksQuietEvenIfNothingMoved]' started.
+Test Case '-[BalloonSpaceTests.QuietMotionDetectorTests testWindowsChangedBlocksQuietEvenIfNothingMoved]' passed (0.000 seconds).
+Test Suite 'QuietMotionDetectorTests' passed at 2026-09-18 04:19:30.550.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'RenderSurfaceTests' started at 2026-09-18 04:19:30.550.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerProducesDrawable]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerProducesDrawable]' passed (0.006 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerWithoutDeviceHasNoDrawable]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testLayerWithoutDeviceHasNoDrawable]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryBindsDevice]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryBindsDevice]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryFallsBackToSystemDevice]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testMetalLayerFactoryFallsBackToSystemDevice]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testRendererExposesDevice]' started.
+Test Case '-[BalloonSpaceTests.RenderSurfaceTests testRendererExposesDevice]' passed (0.001 seconds).
+Test Suite 'RenderSurfaceTests' passed at 2026-09-18 04:19:30.558.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.008 (0.008) seconds
+Test Suite 'SameFrameSkipTests' started at 2026-09-18 04:19:30.558.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testConsecutiveIdenticalFramesForceCommitAfterCap]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testConsecutiveIdenticalFramesForceCommitAfterCap]' passed (0.011 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testContentChangeResumesCommitting]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testContentChangeResumesCommitting]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIdenticalContentSkipsSecondRender]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIdenticalContentSkipsSecondRender]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testInvalidateFrameCacheForcesNextRenderToCommitEvenWithIdenticalContent]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testInvalidateFrameCacheForcesNextRenderToCommitEvenWithIdenticalContent]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceFalseWithoutAnySurfaces]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceFalseWithoutAnySurfaces]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceTrueAfterRebuildBecauseOverlaysJoinAllSpaces]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testIsOnActiveSpaceTrueAfterRebuildBecauseOverlaysJoinAllSpaces]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testLightingPropertyChangeAutomaticallyInvalidatesCache]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testLightingPropertyChangeAutomaticallyInvalidatesCache]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testTeardownInvalidatesCacheSoNextFrameAlwaysCommits]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testTeardownInvalidatesCacheSoNextFrameAlwaysCommits]' passed (0.014 seconds).
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testWindowChangeAloneBreaksTheSkip]' started.
+Test Case '-[BalloonSpaceTests.SameFrameSkipTests testWindowChangeAloneBreaksTheSkip]' passed (0.005 seconds).
+Test Suite 'SameFrameSkipTests' passed at 2026-09-18 04:19:30.624.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.066 (0.066) seconds
+Test Suite 'ScaleChangeFollowersTests' started at 2026-09-18 04:19:30.624.
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testRouterPointsToMetersFollowsDisplayScale]' started.
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testRouterPointsToMetersFollowsDisplayScale]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testRouterPointsToMetersGuardsAgainstZero]' started.
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testRouterPointsToMetersGuardsAgainstZero]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testStaleFrameHistoryProducesFakeVelocityAfterScaleChange]' started.
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testStaleFrameHistoryProducesFakeVelocityAfterScaleChange]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testVelocityClampsToCap]' started.
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testVelocityClampsToCap]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testVelocityWithNoPreviousFrameIsZero]' started.
+Test Case '-[BalloonSpaceTests.ScaleChangeFollowersTests testVelocityWithNoPreviousFrameIsZero]' passed (0.000 seconds).
+Test Suite 'ScaleChangeFollowersTests' passed at 2026-09-18 04:19:30.625.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'SelectionOutlineTests' started at 2026-09-18 04:19:30.625.
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testAlphaIsUsedVerbatim]' started.
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testAlphaIsUsedVerbatim]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testBandCoversEveryEdgeOfEveryLoop]' started.
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testBandCoversEveryEdgeOfEveryLoop]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testGlowSitsOutsideTheSolidBandAndFadesOutward]' started.
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testGlowSitsOutsideTheSolidBandAndFadesOutward]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke]' started.
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testInnerBandIsWiderThanOuterButTotalStaysUnderTheOldStroke]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testInnerGoesInwardAndOuterGoesOutward]' started.
+Test Case '-[BalloonSpaceTests.SelectionOutlineTests testInnerGoesInwardAndOuterGoesOutward]' passed (0.000 seconds).
+Test Suite 'SelectionOutlineTests' passed at 2026-09-18 04:19:30.626.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'SettingsTests' started at 2026-09-18 04:19:30.626.
+Test Case '-[BalloonSpaceTests.SettingsTests testAppSettingsDecodesWithoutPatternFields]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testAppSettingsDecodesWithoutPatternFields]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testAppSettingsShapeOverlaysRoundTripThroughJSON]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testAppSettingsShapeOverlaysRoundTripThroughJSON]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testAutomaticColourNameFollowsTheValue]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testAutomaticColourNameFollowsTheValue]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testClampingAndRetreatCoupling]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testClampingAndRetreatCoupling]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testColorNaming]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testColorNaming]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testColorPresetDecodesWithoutTheCustomNameFlag]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testColorPresetDecodesWithoutTheCustomNameFlag]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testColorValueParsesFunctions]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testColorValueParsesFunctions]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testColorValueParsesHex]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testColorValueParsesHex]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testColorValueRoundTrip]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testColorValueRoundTrip]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testCustomColorsSurviveMigration]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testCustomColorsSurviveMigration]' passed (0.002 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testDecodingToleratesMissingFields]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testDecodingToleratesMissingFields]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testDefaultBalloonSizePercent]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testDefaultBalloonSizePercent]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testEmptyListsFallBackToDefaults]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testEmptyListsFallBackToDefaults]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testEnergySavingBehaviorMapsToPowerLevel]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testEnergySavingBehaviorMapsToPowerLevel]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testGlobalSizeScaleMultipliesPerShape]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testGlobalSizeScaleMultipliesPerShape]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testIntegerInputAcceptsFullWidthDigits]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testIntegerInputAcceptsFullWidthDigits]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testIntegerInputRejectsInvalid]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testIntegerInputRejectsInvalid]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testLegacyColorsAreMigrated]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testLegacyColorsAreMigrated]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testMainDisplayOnlyIsDefault]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testMainDisplayOnlyIsDefault]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testNumberInputHandlesFullWidthPunctuation]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testNumberInputHandlesFullWidthPunctuation]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testObstacleFilterDecodesWithoutTheDockKey]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testObstacleFilterDecodesWithoutTheDockKey]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testOldSettingsAreMigrated]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testOldSettingsAreMigrated]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testOverlaySelectionIsFlatJSONAndFallsBackToAll]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testOverlaySelectionIsFlatJSONAndFallsBackToAll]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testOverlaySlotDecodesWithMissingKeys]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testOverlaySlotDecodesWithMissingKeys]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testOverlayTintSourceIsFlatJSONAndFallsBackToFixed]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testOverlayTintSourceIsFlatJSONAndFallsBackToFixed]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testPhysicsMapping]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testPhysicsMapping]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testPowerSavingFieldsAreClamped]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testPowerSavingFieldsAreClamped]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testPowerSavingFieldsDecodeWithDefaultsWhenMissing]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testPowerSavingFieldsDecodeWithDefaultsWhenMissing]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testPowerSavingFieldsRoundTripThroughJSON]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testPowerSavingFieldsRoundTripThroughJSON]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema4KeepsUserTunedDepthFraction]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema4KeepsUserTunedDepthFraction]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema4MigratesDepthFraction]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema4MigratesDepthFraction]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema5GivesEveryoneTheNewGestureDefault]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema5GivesEveryoneTheNewGestureDefault]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema5KeepsAnExplicitLegacyChoice]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema5KeepsAnExplicitLegacyChoice]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema6ExtendsTheFactoryPalette]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema6ExtendsTheFactoryPalette]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema6KeepsAUserEditedPalette]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema6KeepsAUserEditedPalette]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema7KeepsANonZeroRecoveryTime]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema7KeepsANonZeroRecoveryTime]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema7SplitsOverInflationRecoveryToggle]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSchema7SplitsOverInflationRecoveryToggle]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSettingsStorePowerPolicyReflectsSettings]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSettingsStorePowerPolicyReflectsSettings]' passed (0.001 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testSettingsSurviveReload]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testSettingsSurviveReload]' passed (0.030 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testShapeOverlayConfigDecodesWithMissingKeys]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testShapeOverlayConfigDecodesWithMissingKeys]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.SettingsTests testThermalStartLevelMapsToProcessInfoThermalState]' started.
+Test Case '-[BalloonSpaceTests.SettingsTests testThermalStartLevelMapsToProcessInfoThermalState]' passed (0.000 seconds).
+Test Suite 'SettingsTests' passed at 2026-09-18 04:19:30.670.
+	 Executed 41 tests, with 0 failures (0 unexpected) in 0.043 (0.045) seconds
+Test Suite 'StartupDisplayScaleTests' started at 2026-09-18 04:19:30.670.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testBackfillWaitsForPhysicalScreenSize]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testBackfillWaitsForPhysicalScreenSize]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStartupKeepsBalloonsVisible]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStartupKeepsBalloonsVisible]' passed (2.925 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStillTriggerBackfill]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testLegacySettingsStillTriggerBackfill]' passed (0.007 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testMeasureScaleJumpOnFirstSettingsChange]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testMeasureScaleJumpOnFirstSettingsChange]' passed (1.896 seconds).
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testStartupAndSettingsChangeAgreeOnScale]' started.
+Test Case '-[BalloonSpaceTests.StartupDisplayScaleTests testStartupAndSettingsChangeAgreeOnScale]' passed (0.004 seconds).
+Test Suite 'StartupDisplayScaleTests' passed at 2026-09-18 04:19:35.503.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 4.833 (4.833) seconds
+Test Suite 'ThermalPressureMonitorTests' started at 2026-09-18 04:19:35.503.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testAtStartLevelButNotYetPersistedIsNotSustained]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testAtStartLevelButNotYetPersistedIsNotSustained]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testBelowStartLevelNeverSustains]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testBelowStartLevelNeverSustains]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDefaultPolicyMatchesOrchestratorDecision]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDefaultPolicyMatchesOrchestratorDecision]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisabledByDefaultNeverSustains]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisabledByDefaultNeverSustains]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisablingMidwayClearsAccumulatedTimer]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisablingMidwayClearsAccumulatedTimer]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDroppingBelowStartLevelResetsTimer]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDroppingBelowStartLevelResetsTimer]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testStartLevelCriticalRequiresCriticalNotSerious]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testStartLevelCriticalRequiresCriticalNotSerious]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testSustainedPastPersistenceSecondsBecomesTrue]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testSustainedPastPersistenceSecondsBecomesTrue]' passed (0.000 seconds).
+Test Suite 'ThermalPressureMonitorTests' passed at 2026-09-18 04:19:35.504.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-18 04:19:35.504.
+	 Executed 284 tests, with 0 failures (0 unexpected) in 205.402 (205.415) seconds
+Test Suite 'Selected tests' passed at 2026-09-18 04:19:35.504.
+	 Executed 284 tests, with 0 failures (0 unexpected) in 205.402 (205.417) seconds
+写入 /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/AppIconRenderTests-BF1AB9DB-47F6-4476-9565-3F360AFF68C7（128×128，长边占比74%，稳定帧数270）
+写入 /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/AppIconRenderTests-8C6E8F79-FB13-4138-99D1-DAC8C5D9619B（256×256，长边占比74%，稳定帧数270）
+机制验证（specularGain=5.0，非出厂值，仅用于证明管线不钳位）：rgba16Float峰值12.2734，bgra8Unorm峰值1.0000
+EDR高光峰值（出厂默认specularGain=0.45，未做任何调整）：
+| 材质 | rgba16Float峰值 | bgra8Unorm峰值 |
+|---|---|---|
+| crystal | 0.9468 | 0.9451 |
+| pearl | 1.2158 | 1.0000 |
+| metal | 1.9473 | 1.0000 |
+| matte | 0.9653 | 0.9647 |
+
+== 布局 × 边界模式（4只、150帧） ==
+布局	模式	结论
+单屏	hard	2只：干净
+单屏	soft	2只：干净
+单屏	connected	2只：干净
+单屏	wideArea	2只：干净
+单屏	selectedDisplays	2只：干净
+两屏分辨率不同（副屏在右、更高）	hard	2只：干净
+两屏分辨率不同（副屏在右、更高）	soft	2只：干净
+两屏分辨率不同（副屏在右、更高）	connected	2只：干净
+两屏分辨率不同（副屏在右、更高）	wideArea	2只：干净
+两屏分辨率不同（副屏在右、更高）	selectedDisplays	2只：干净
+两屏对角相邻（只在角上接触）	hard	2只：干净
+两屏对角相邻（只在角上接触）	soft	2只：干净
+两屏对角相邻（只在角上接触）	connected	2只：干净
+两屏对角相邻（只在角上接触）	wideArea	2只：区域外1只（最远0.071 m），表面退回1只
+两屏对角相邻（只在角上接触）	selectedDisplays	2只：干净
+
+== 各布局的外接矩形死区 ==
+布局	区域面积（m²）	死区面积（m²）	死区占比
+单屏	3.5928	0.0000	0.0%
+两屏左右相邻（同高）	7.1856	0.0000	0.0%
+两屏上下相邻（同宽）	7.1856	0.0000	0.0%
+两屏分辨率不同（副屏在右、更高）	12.5130	1.6757	13.4%
+主屏在右、副屏负坐标（同高）	8.1551	0.0000	0.0%
+主屏在右、副屏负坐标且更高	12.5130	1.6757	13.4%
+两屏对角相邻（只在角上接触）	7.1856	7.1856	100.0%
+
+== displayScale漂移 ==
+启动pointsPerMeter=642.86，设置变更后=450.00（70%）；已有气球最大横向跳变384.8点
+把比例放大一倍后，按旧世界坐标换算落到所有屏幕之外的气球：0／4
+
+== 报告样例 ==
+BalloonSpace 显示器状态快照
+时间：2026-09-18 04:17:38.669
+原因：单元测试
+版本：　构建：
+
+== 结论 ==
+[可疑] boundingBoxDeadZone：各屏外接矩形比各屏面积之和多1.676 m²（占13.4%）。出生位置在外接矩形上随机，落进死区的气球不属于任何显示器，屏幕上看不到（`PhysicsWorld.spawnPosition`用的是`allowedBounds`）
+
+== 设置 ==
+仅在主显示器上运行：开
+多显示器行为：hard　世界边界模式：hard
+选定显示器（设置）：（空，表示全部）
+默认气球大小：0.0000%
+displayScale：0.125000
+pointsPerMeter：642.8571
+渲染中止：否　世界暂停：否　追踪到的窗口：0
+已注册形状：（无）
+
+== NSScreen（2块） ==
+displayID=1（主）　frame=(0.0, 0.0, 1512.0×982.0)　visibleFrame=(0.0, 0.0, 1512.0×982.0)　backingScale=2.00　物理宽=294.0 mm
+displayID=2　frame=(1512.0, -229.0, 2560.0×1440.0)　visibleFrame=(1512.0, -229.0, 2560.0×1440.0)　backingScale=1.00　物理宽=597.0 mm
+
+== 参与的显示器与允许区域（2个） ==
+参与的displayID：1、2
+region id=1　frame（米）=(0.0000, 0.0000, 2.3520×1.5276)　面积=3.5928 m²
+region id=2　frame（米）=(2.3520, -0.3562, 3.9822×2.2400)　面积=8.9202 m²
+外接矩形死区面积：1.6757 m²
+
+== 覆盖表面（6张） ==
+显示器1／behind　screenFrame=(0.0, 0.0, 1512.0×982.0)　window=(0.0, 0.0, 1512.0×982.0)　visible=true　level=0　穿透=true　device=(离屏构造)　drawableSize=3024×1964　contentsScale=2.00　上帧有内容=false
+显示器1／normal　screenFrame=(0.0, 0.0, 1512.0×982.0)　window=(0.0, 0.0, 1512.0×982.0)　visible=true　level=0　穿透=true　device=(离屏构造)　drawableSize=3024×1964　contentsScale=2.00　上帧有内容=false
+显示器1／front　screenFrame=(0.0, 0.0, 1512.0×982.0)　window=(0.0, 0.0, 1512.0×982.0)　visible=true　level=0　穿透=true　device=(离屏构造)　drawableSize=3024×1964　contentsScale=2.00　上帧有内容=false
+显示器2／behind　screenFrame=(1512.0, -229.0, 2560.0×1440.0)　window=(1512.0, -229.0, 2560.0×1440.0)　visible=true　level=0　穿透=true　device=(离屏构造)　drawableSize=2560×1440　contentsScale=1.00　上帧有内容=false
+显示器2／normal　screenFrame=(1512.0, -229.0, 2560.0×1440.0)　window=(1512.0, -229.0, 2560.0×1440.0)　visible=true　level=0　穿透=true　device=(离屏构造)　drawableSize=2560×1440　contentsScale=1.00　上帧有内容=false
+显示器2／front　screenFrame=(1512.0, -229.0, 2560.0×1440.0)　window=(1512.0, -229.0, 2560.0×1440.0)　visible=true　level=0　穿透=true　device=(离屏构造)　drawableSize=2560×1440　contentsScale=1.00　上帧有内容=false
+
+== 气球（0只） ==
+编号	形状	层级	质心（米）	质心（点）	所在region	画到哪张表面
+
+
+== 死区出生（分辨率不同的两屏，8个种子×8只） ==
+出生当帧在区域外：0／8（0.0%）
+300帧后仍在区域外：0
+
+== 广域模式的死区留驻（已复现） ==
+布局	区域外／总数	最远距离（m）	是否都退回到最近的表面
+两屏分辨率不同（副屏在右、更高）	2／6	0.215	是
+主屏在右、副屏负坐标且更高	2／6	0.215	是
+两屏对角相邻（只在角上接触）	2／6	1.386	是
+合计：6／18只停在死区
+
+== 老配置加决策179 启动序列（双屏加仅主屏） ==
+老配置走决策179 的启动序列：默认气球大小=9.0714%、displayScale=0.08750000、pointsPerMeter=450.0000、最宽的气球只有137.80点、区域宽3.36 m。致命项：（无）
+
+== 第一次改显示设置时的比例跳变（0.10.1 的行为） ==
+启动pointsPerMeter=642.86 → 设置变更后=450.00；已有气球最大横向跳变384.8点
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

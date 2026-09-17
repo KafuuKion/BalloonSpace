@@ -214,6 +214,15 @@ final class SettingsStore {
         slider <= 0 ? 0 : 100.0 * 0.2 / slider
     }
 
+    /// 热压力策略（`docs/power-saving-design.md`§4新增待办二，批三把原来写死在`PowerPolicy`里的
+    /// 三个参数换成从这里读——`PowerGovernor`/`ThermalPressureMonitor`因此不需要认识`AppSettings`。
+    var powerPolicy: PowerPolicy {
+        let s = settings
+        return PowerPolicy(thermalMitigationEnabled: s.powerSavingThermalEnabled,
+                           thermalStartLevel: s.powerSavingThermalStartLevel.processInfoValue,
+                           thermalPersistenceSeconds: s.powerSavingThermalPersistenceSeconds)
+    }
+
     /// 可用颜色（世界与菜单用）。
     var balloonColors: [BalloonColor] { settings.colors.map { $0.balloonColor } }
 

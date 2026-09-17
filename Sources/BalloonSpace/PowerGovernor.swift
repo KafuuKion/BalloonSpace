@@ -15,8 +15,12 @@ import BalloonCore
 // §1.1 的六档里，这一批只真正驱动`frozen`（真正停线程）；`reduced`/`idle`/`frozenHidden`/`released`
 // 留着接口但运行时动作是空的——`frozenHidden`本该额外隐藏覆盖层，但那要改`LayerManager`
 // （批一的文件归属不含它，另一位代理在改），所以批一把「锁屏/显示器休眠/会话切换」先收敛成
-// `frozen`（停线程、画面停在最后一帧、不隐藏），批三接`LayerManager`时把这三条改回`frozenHidden`
-// 是唯一要动的地方。
+// `frozen`（停线程、画面停在最后一帧、不隐藏）。
+//
+// **批三更新**：`LayerManager`已经在批三的文件归属里，`frozenHidden`因此真正落地成独立档位
+// （见下面`PowerLevel`），但只给**节能模式**新增的「冻结并隐藏」用——批一/二那三条
+// （锁屏/显示器休眠/会话切换）按原文档留在`frozen`，不在批三任务范围内顺带升级
+// （升级它们是额外变更，任务没有要求，不做，避免给已经测试过的批一行为引入不必要的风险）。
 //
 // 批二（`docs/power-saving-design.md`§3/§4，排期第二批）新增四样东西，都在本文件：
 // 4. `QuietMotionDetector`：§3「静止时降频」的判据，纯值状态机（喂快照序列吐"是否已静止满
@@ -29,6 +33,23 @@ import BalloonCore
 //    `WorldSnapshot`字段（`isGrabbed`除外），只能从命令流的Begin/End配对推断。
 // 7. `PowerGovernor.idlePhysicsHz`/`idleCaptureHz`/`quietCatchUpInterval`：§1.1/§3写死的目标频率
 //    与保险间隔，不是用户可配项（跟热压力的三个参数不同），所以直接做成常量。
+//
+// 批三（`docs/power-saving-design.md`§5/§6/§7，排期第三批）新增：
+// 8. `PowerLevel.frozenHidden`：节能模式「冻结并隐藏」用（见上方顶注）。
+// 9. `State`新增：`fullscreenCovered`+`fullscreenSavingEnabled`（§2全屏判据，**骨架，未接线**——
+//    见`FullscreenPauseEvaluator`顶注）；`noBalloonsSavingEnabled`/`screenLockSavingEnabled`/
+//    `quietMotionSavingEnabled`/`spaceHiddenSavingEnabled`（§6「逐项开关」，默认true=与批一二
+//    行为逐位相同）；`energySavingManual`/`energySavingBattery`/`energySavingLowPower`+
+//    `energySavingBehaviorLevel`（§5节能模式的三个触发条件与「启用时」四选一）。
+//    这批新增字段全部默认在"不改变既有行为"的那一侧（开关默认true、触发默认false），
+//    因此`PowerGovernorTests`里批一二写的用例不用改一个字符就应该继续通过。
+// 10. `FullscreenPauseEvaluator`：§2判据的纯值实现（新增待办一的结论：`allowedBounds`用`frame`，
+//     判据要加"气球质心不在菜单栏/Dock留白内"兜底）。**只实现判据本身，不接运行时探测**——
+//     真正判断"这块屏此刻是否被铺满"需要遍历`NSScreen`与实时窗口表，属于跨系统API的胶水代码，
+//     而本次交付机器锁屏、无法开窗口验证渲染是否符合预期，为了不引入一段无法肉眼核实的运行时
+//     路径，这里只把纯值判据写清楚、测清楚，`AppDelegate`侧的`powerState.fullscreenCovered`
+//     恒为默认值`false`（`Reason.fullscreenWindow`因此天然不参与仲裁），留给下一批接线。
+// 11. `EnergySavingBehavior`（`AppSettings.swift`）到`PowerLevel`的映射：见该文件。
 
 /// 节能档位（§1.1）。数值越大要求越激进，仲裁时取参与理由里最大的那个。
 enum PowerLevel: Int, Comparable, CaseIterable, CustomStringConvertible {
@@ -36,8 +57,11 @@ enum PowerLevel: Int, Comparable, CaseIterable, CustomStringConvertible {
     case reduced
     case idle
     case frozen
-    /// 释放所有资源（§1.1「released」）。这一批没有任何理由会打到这一档
-    /// （节能模式的四选一行为是第三批的事），先把值留着，级别顺序不用等它接线才定。
+    /// 冻结且隐藏覆盖层（§1.1「frozenHidden」）：批三新增，节能模式「冻结并隐藏」落在这一档
+    /// （批一二那三条锁屏/休眠/会话切换原样留在`frozen`，见本文件顶注）。
+    case frozenHidden
+    /// 释放所有资源（§1.1「released」）：批三接上——节能模式「释放所有资源」落在这一档，
+    /// 恢复逻辑见`AppDelegate.applyReleaseLifecycleActions(level:)`。
     case released
 
     static func < (lhs: PowerLevel, rhs: PowerLevel) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -48,6 +72,7 @@ enum PowerLevel: Int, Comparable, CaseIterable, CustomStringConvertible {
         case .reduced: return "reduced"
         case .idle: return "idle"
         case .frozen: return "frozen"
+        case .frozenHidden: return "frozenHidden"
         case .released: return "released"
         }
     }
@@ -84,9 +109,44 @@ enum PowerGovernor {
         /// 由`ThermalPressureMonitor`按`PowerPolicy`算好；策略关闭时这个字段恒为`false`。
         var thermalSustained = false
 
+        // MARK: 批三新增——§6「逐项开关」（默认true=与批一二行为逐位相同，不额外记账）
+
+        /// 「没有气球时暂停」子开关。
+        var noBalloonsSavingEnabled = true
+        /// 「锁屏或显示器休眠时暂停」子开关，同时管`screenLocked`/`displayAsleep`/`systemAsleep`三条。
+        var screenLockSavingEnabled = true
+        /// 「气球静止时降低演算频率」子开关。
+        var quietMotionSavingEnabled = true
+        /// 「切到其他Space时暂停渲染」子开关。
+        var spaceHiddenSavingEnabled = true
+        /// 「有窗口铺满屏幕时暂停」子开关（§2，**骨架**：`fullscreenCovered`恒为false，见文件顶注）。
+        var fullscreenSavingEnabled = true
+        /// §2全屏覆盖判据的结论（**未接线**，恒为`false`——`FullscreenPauseEvaluator`只实现纯值判据，
+        /// 真实探测留给下一批）。
+        var fullscreenCovered = false
+
+        // MARK: 批三新增——§5节能模式的三个触发条件与「启用时」四选一
+
+        /// 「立即启用」（手动触发，镜像设置与菜单栏勾选）。
+        var energySavingManual = false
+        /// 「使用电池时自动启用」：调用方已经把「这条触发是否打开」与「现在是否真的在用电池」
+        /// 相与算好才写进来（与`thermalSustained`同样的"外部记账、内部纯函数"约定）。
+        var energySavingBattery = false
+        /// 「系统低电量模式时自动启用」：同上，调用方已经把触发开关与
+        /// `ProcessInfo.isLowPowerModeEnabled`相与算好。
+        var energySavingLowPower = false
+        /// 节能模式启用时的「四选一」行为（§5：降低速率/冻结当前状态/冻结并隐藏/释放所有资源）。
+        /// 三个触发条件里任一成立，仲裁要求的档位就是这个值。
+        var energySavingBehaviorLevel: PowerLevel = .reduced
+
         init(screenLocked: Bool = false, displayAsleep: Bool = false, systemAsleep: Bool = false,
              spaceHidden: Bool = false, noBalloons: Bool = false, allQuiet: Bool = false,
-             thermalSustained: Bool = false) {
+             thermalSustained: Bool = false,
+             noBalloonsSavingEnabled: Bool = true, screenLockSavingEnabled: Bool = true,
+             quietMotionSavingEnabled: Bool = true, spaceHiddenSavingEnabled: Bool = true,
+             fullscreenSavingEnabled: Bool = true, fullscreenCovered: Bool = false,
+             energySavingManual: Bool = false, energySavingBattery: Bool = false,
+             energySavingLowPower: Bool = false, energySavingBehaviorLevel: PowerLevel = .reduced) {
             self.screenLocked = screenLocked
             self.displayAsleep = displayAsleep
             self.systemAsleep = systemAsleep
@@ -94,11 +154,17 @@ enum PowerGovernor {
             self.noBalloons = noBalloons
             self.allQuiet = allQuiet
             self.thermalSustained = thermalSustained
+            self.noBalloonsSavingEnabled = noBalloonsSavingEnabled
+            self.screenLockSavingEnabled = screenLockSavingEnabled
+            self.quietMotionSavingEnabled = quietMotionSavingEnabled
+            self.spaceHiddenSavingEnabled = spaceHiddenSavingEnabled
+            self.fullscreenSavingEnabled = fullscreenSavingEnabled
+            self.fullscreenCovered = fullscreenCovered
+            self.energySavingManual = energySavingManual
+            self.energySavingBattery = energySavingBattery
+            self.energySavingLowPower = energySavingLowPower
+            self.energySavingBehaviorLevel = energySavingBehaviorLevel
         }
-
-        // 以下是§1.2/§4其余理由的占位，留给第三批（全屏覆盖、节能模式三个触发条件）。
-        // 不在这里加字段是因为还没有真探测器——加了也验证不出行为差异，只会造成
-        // 「有字段没人置位」的假象；接的时候在这个类型上加字段、在`Reason`里加一条判据就是全部要做的事。
     }
 
     /// §1.2理由表的一条。顺序只影响`Decision.explanation`里的书写顺序，仲裁本身（取max）与顺序无关。
@@ -110,15 +176,22 @@ enum PowerGovernor {
         case spaceHidden
         case allQuiet
         case thermal
+        /// §2「全屏窗口时暂停」（骨架，`state.fullscreenCovered`恒为false，见文件顶注）。
+        case fullscreenWindow
+        /// §5节能模式的三个触发条件。
+        case energySavingManual
+        case energySavingBattery
+        case energySavingLowPower
 
         /// 这条理由此刻要求的档位；`nil`表示此刻不成立，不参与仲裁的max。
         func level(for state: State) -> PowerLevel? {
             switch self {
             case .noBalloons:
-                return state.noBalloons ? .frozen : nil
+                return (state.noBalloonsSavingEnabled && state.noBalloons) ? .frozen : nil
             case .screenLocked, .displayAsleep, .systemAsleep:
                 // 设计上这三条该是`frozenHidden`（§1.1，另把覆盖层隐藏），批一收敛成`frozen`，
-                // 理由见本文件顶注——隐藏覆盖层要改`LayerManager`，不在批一的文件归属里。
+                // 理由见本文件顶注——升级成`frozenHidden`不在批三任务范围内，不做。
+                guard state.screenLockSavingEnabled else { return nil }
                 let active: Bool
                 switch self {
                 case .screenLocked: active = state.screenLocked
@@ -128,14 +201,24 @@ enum PowerGovernor {
                 }
                 return active ? .frozen : nil
             case .spaceHidden:
-                return state.spaceHidden ? .idle : nil
+                return (state.spaceHiddenSavingEnabled && state.spaceHidden) ? .idle : nil
             case .allQuiet:
                 // §3「静止时降频」：批二新增，见`QuietMotionDetector`。
-                return state.allQuiet ? .idle : nil
+                return (state.quietMotionSavingEnabled && state.allQuiet) ? .idle : nil
             case .thermal:
                 // §4「热压力」：默认关（`PowerPolicy.thermalMitigationEnabled`），
                 // 关闭时`state.thermalSustained`恒为false，这条理由天然不参与仲裁。
                 return state.thermalSustained ? .reduced : nil
+            case .fullscreenWindow:
+                // §2骨架：`fullscreenCovered`目前恒为false（未接线），这条理由天然不参与仲裁；
+                // 子开关`fullscreenSavingEnabled`仍然写全，接线时不需要再碰这一段。
+                return (state.fullscreenSavingEnabled && state.fullscreenCovered) ? .frozenHidden : nil
+            case .energySavingManual:
+                return state.energySavingManual ? state.energySavingBehaviorLevel : nil
+            case .energySavingBattery:
+                return state.energySavingBattery ? state.energySavingBehaviorLevel : nil
+            case .energySavingLowPower:
+                return state.energySavingLowPower ? state.energySavingBehaviorLevel : nil
             }
         }
     }
@@ -212,6 +295,70 @@ enum PowerGovernor {
     /// （而不是`idle`档平时喂的固定小dt），防止判据本身漏判的缓慢过程（例如极慢的漏气）
     /// 因为「世界时间以约1/12倍速流逝」被无限期搁置。
     static let quietCatchUpInterval: Double = 2
+}
+
+// MARK: - §2 全屏窗口时暂停（批三骨架，未接线——见文件顶注第10条）
+
+/// §2判据的纯值实现：给定一块屏幕的`frame`（含菜单栏/Dock）与`visibleFrame`（不含）、
+/// 该屏上`.normal`层窗口的矩形列表、以及该屏上全部气球的质心与层级，判断"这块屏此刻是否
+/// 应该按§2暂停"。
+///
+/// 判据（§2原文 + 新增待办一的结论，全部成立才算"应该暂停"）：
+/// - 某个`.normal`层窗口的矩形覆盖该屏`frame`面积的≥`coverageThreshold`（98%，§2建议值）——
+///   用`frame`而不是`visibleFrame`，是因为`data/perf/fullscreen-corner-area-2026-09-17.md`
+///   （批一新增待办一）实测确认`ObstacleSnapshot.allowedBounds`今天用的就是`frame`
+///   （`DisplayManager.refresh()`传的是`screen.frame`），判据要在同一口径下做才不会
+///   "以为铺满了，其实允许区域还留着一整条菜单栏"。
+/// - 这块屏上没有`.front`层气球（§2需求方接受的例外：前方层的气球画在窗口之上，暂停会被感知到）。
+/// - 没有气球的质心落在菜单栏/Dock那条留白里（`frame`减去`visibleFrame`的差集）——这是
+///   新增待办一报告建议的兜底：菜单栏留白本身装不下一只**完整**的气球（高度差6到8倍），
+///   但**被压扁**之后有可能装得下，那种情形下气球其实看得见，不能被判定"全屏、可以暂停"。
+///
+/// **这个类型只实现判据，不接运行时探测**：真正判断"现在是哪块屏、上面有哪些窗口/气球"
+/// 需要遍历`NSScreen.screens`与最新的`ObstacleSnapshot`/`WorldSnapshot`，属于`AppDelegate`
+/// 层的胶水代码；本次交付机器锁屏、无法开窗口肉眼验证渲染是否符合预期，为了不引入一段
+/// 无法核实的运行时路径，这里只保证判据本身正确（`FullscreenPauseEvaluatorTests`离屏单测），
+/// `PowerGovernor.State.fullscreenCovered`留给下一批接线时调用这个类型来求值。
+enum FullscreenPauseEvaluator {
+    /// 一块屏幕的两种边界口径。
+    struct Screen: Equatable {
+        /// 含菜单栏/Dock（`ObstacleSnapshot.allowedBounds`今天用的口径）。
+        var frame: BoardRect
+        /// 不含菜单栏/Dock（`NSScreen.visibleFrame`）。
+        var visibleFrame: BoardRect
+    }
+
+    /// 这块屏上的一只气球：质心+层级。
+    struct BalloonOnScreen: Equatable {
+        var centroid: Vector2
+        var layer: BalloonLayer
+    }
+
+    /// §2建议的覆盖率门限。
+    static let coverageThreshold = 0.98
+
+    static func screenQualifiesForPause(screen: Screen, normalWindowFrames: [BoardRect],
+                                        balloons: [BalloonOnScreen]) -> Bool {
+        guard screen.frame.width > 0, screen.frame.height > 0 else { return false }
+        guard normalWindowFrames.contains(where: { coverageRatio(window: $0, screen: screen.frame) >= coverageThreshold })
+        else { return false }
+        guard !balloons.contains(where: { $0.layer == .front }) else { return false }
+        // 兜底：质心落在frame里但visibleFrame外（菜单栏/Dock留白），说明这只球其实看得见
+        for b in balloons where screen.frame.contains(b.centroid) && !screen.visibleFrame.contains(b.centroid) {
+            return false
+        }
+        return true
+    }
+
+    /// 窗口矩形覆盖屏幕`frame`面积的比例（交集面积 / 屏幕面积）。
+    private static func coverageRatio(window: BoardRect, screen: BoardRect) -> Double {
+        let ix0 = max(window.minX, screen.minX), iy0 = max(window.minY, screen.minY)
+        let ix1 = min(window.maxX, screen.maxX), iy1 = min(window.maxY, screen.maxY)
+        let iw = max(0, ix1 - ix0), ih = max(0, iy1 - iy0)
+        let screenArea = screen.width * screen.height
+        guard screenArea > 0 else { return 0 }
+        return (iw * ih) / screenArea
+    }
 }
 
 // MARK: - §4 热压力（默认关，新增待办二）
@@ -438,10 +585,11 @@ final class PowerRuntimeController {
 /// （每`PowerGovernor.quietCatchUpInterval`秒插一次真实间隔的"2秒保险"），这里原样复刻同一套
 /// 逻辑，所以量出来的就是产品今天真的会走到的样子，不再是"假设"。
 ///
-/// **`reduced`仍然是按§1.1目标频率的模拟**：`reduced`档的物理/渲染/捕获频率是「节能模式」
-/// 三个可配数字（§5，建议默认15/20/10），要等排期批三接设置项才会有真实值，本批`PowerPolicy`
-/// 只接了热压力会把governor决策打到`reduced`这个结论，还没有对应的运行时动作
-/// （`AppDelegate.applyIdleSpecificActions(level:)`只处理`idle`，`reduced`留给批三）。
+/// **批三更新：`reduced`档现在也有真运行时动作了**（见下面`measureReducedReal`），
+/// `AppDelegate.applyRateSpecificActions(level:)`（原名`applyIdleSpecificActions`）已经把
+/// 「节能模式」三个可配数字（§5，默认15/20/10）接进`reduced`分支——下表里`reduced`一行仍是
+/// 按§1.1目标频率（30 Hz）的历史模拟，留着与批一二数字可比；新增的
+/// `reduced（批三真运行时动作，maxSubsteps=4）`一行才是产品今天真的会走到的路径。
 enum PowerBench {
     struct Row {
         var level: PowerLevel
@@ -450,14 +598,19 @@ enum PowerBench {
         var stepsPerSecond: Double
         var cpuSeconds: Double
         var cpuPercent: Double
+        /// 表格显示用的标签，默认空串时退回`level.description`。批三加这个字段是因为
+        /// `reducedReal`（真运行时动作）与既有`reduced`（模拟）同一个`level`，需要在同一张表里
+        /// 分开显示、又不改变`verdict(row:)`按`level`分支判口径的逻辑（两行都还是"§8未定门槛"）。
+        var label: String = ""
     }
 
     /// 目标节奏（Hz）。`reduced`取现有「减速」机制第一档（`slowDownFactor = 2`）的口径，
     /// `idle`取§1.1写死的5 Hz（`PowerGovernor.idlePhysicsHz`）。
     private static let physicsHz: [PowerLevel: Double] = [.full: 60, .reduced: 30, .idle: PowerGovernor.idlePhysicsHz]
     /// 主线程「唤醒」代理的节奏。`idle`档批二起真的把`CADisplayLink.preferredFrameRateRange`降到
-    /// `PowerGovernor.idleDisplayHz`（`AppDelegate.applyIdleSpecificActions(level:)`），这里跟着改；
-    /// `reduced`还没有运行时动作，如实按今天的值（`maxRenderFPS`默认60）不变；`frozen`是真行为
+    /// `PowerGovernor.idleDisplayHz`（`AppDelegate.applyRateSpecificActions(level:)`），这里跟着改；
+    /// 这张表里的`reduced`（模拟）行如实按今天的历史值（`maxRenderFPS`默认60）不变，批三新增的
+    /// `measureReducedReal`另有自己的主线程唤醒目标（见该函数）；`frozen`是真行为
     /// （`isPaused = true`之后回调根本不会被调用），如实记0。
     private static let mainThreadHz: [PowerLevel: Double] = [.full: 60, .reduced: 60,
                                                              .idle: PowerGovernor.idleDisplayHz, .frozen: 0]
@@ -481,7 +634,12 @@ enum PowerBench {
         let reduced = measure(level: .reduced, seconds: seconds)
         let idle = measure(level: .idle, seconds: seconds)
         let frozen = measureFrozen(seconds: seconds)
-        let rows = [full, reduced, idle, frozen]
+        // 批三新增：`reduced`档真运行时动作的实测（§1「节能模式、四种行为」，`AppDelegate`侧的
+        // 实现见`startPhysicsThread()`里`level == .reduced`分支——真实`elapsed`+`maxSubsteps`
+        // 封顶在4，理由见`measureReducedReal`顶注）。与上面`reduced`（仍按§1.1目标频率模拟）
+        // 并列一行，`level`相同、`label`不同，方便同表对比"模拟"与"真运行时动作"的差距。
+        let reducedReal = measureReducedReal(seconds: seconds)
+        let rows = [full, reduced, reducedReal, idle, frozen]
 
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd"
@@ -494,8 +652,10 @@ enum PowerBench {
         md += "  `AppDelegate.startPhysicsThread()`批二接的运行时动作（固定小`realElapsed`+2秒保险，§3）；\n"
         md += "  `frozen`是「不开任何线程」本身（`PowerRuntimeController`对`frozen`的动作就是把物理线程停、\n"
         md += "  `CADisplayLink`暂停、`WindowTracker`停），这里直接测那段时间的进程CPU秒增量。\n"
-        md += "- **`reduced`仍是按§1.1目标频率的模拟**：「节能模式」的三个可配速率数字要等批三接设置项才有真实值，\n"
-        md += "  本批只接了热压力会把governor决策打到`reduced`这个结论，还没有对应的运行时动作。\n"
+        md += "- **`reduced`一行仍是按§1.1目标频率（30 Hz）的模拟**，留着与批一二的历史数字可比；\n"
+        md += "  **`reduced（批三真运行时动作，maxSubsteps=4）`是批三新增的真实路径**，Hz取自\n"
+        md += "  `AppSettings`默认值（§5建议15/20/10），与`AppDelegate.startPhysicsThread()`的\n"
+        md += "  `level == .reduced`分支同一套逻辑（真实elapsed+`maxSubsteps`封顶4，见该函数注释）。\n"
         md += "- 「主线程唤醒/秒」不是真`CADisplayLink`计数：今晚显示器可能休眠，真`CADisplayLink`本来就可能不发tick，\n"
         md += "  这里用一条同频`sleep`循环代替，量的是等效节奏（仍是进程真实的主线程唤醒，只是不由`CADisplayLink`驱动）；\n"
         md += "  `idle`档的目标节奏跟着`PowerGovernor.idleDisplayHz`（批二`CADisplayLink.preferredFrameRateRange`降到的首选帧率）。\n"
@@ -507,7 +667,7 @@ enum PowerBench {
             let relativePercent = full.cpuSeconds > 0 ? row.cpuSeconds / full.cpuSeconds * 100 : 0
             let (criterion, pass) = verdict(row: row, full: full, relativePercent: relativePercent)
             md += String(format: "| %@ | %@ | %.2f | %.2f | %.4f | %.2f%% | %@ | %@ |\n",
-                        row.level.description, row.real ? "实测" : "模拟",
+                        row.label.isEmpty ? row.level.description : row.label, row.real ? "实测" : "模拟",
                         row.mainThreadWakesPerSecond, row.stepsPerSecond, row.cpuSeconds, relativePercent,
                         criterion, pass)
         }
@@ -519,7 +679,9 @@ enum PowerBench {
         md += "抵消掉大半降频收益，实测卡在30%上下。批二的对策（`AppDelegate.startPhysicsThread()`）：`idle`档不再喂真实间隔，"
         md += "改喂full档固定的`1/physicsHz`（60 Hz下≈16.7 ms，n=4，与full档同价），只让调用频率本身降到`idlePhysicsHz`（5 Hz）；"
         md += "另外每`PowerGovernor.quietCatchUpInterval`秒（2秒保险）插一次真实间隔的完整tick，防止漏气一类缓慢过程被无限期搁置。"
-        md += "`reduced`（30 Hz模拟）维持批一的现象没有变——它还没有接运行时动作，此表继续按§1.1目标频率模拟仅供参考。\n"
+        md += "`reduced`（30 Hz模拟）维持批一的现象没有变——它只是历史对照，不是产品今天会走到的路径。"
+        md += "**`reduced（批三真运行时动作，maxSubsteps=4）`是产品今天真会走到的路径**，"
+        md += "见上表该行的CPU秒/相对full的比值；§8没有给`reduced`定门槛，这里只报数字供参考。\n"
 
         let path = "\(outputDirectory)/power-bench-\(dateTag).md"
         try? md.write(toFile: path, atomically: true, encoding: .utf8)
@@ -538,8 +700,8 @@ enum PowerBench {
         case .frozen:
             let ok = relativePercent <= 2 && row.mainThreadWakesPerSecond <= 2 && row.stepsPerSecond <= 2
             return ("≤ full的2%，且唤醒≤2次/秒", ok ? "达标" : "未达标")
-        case .released:
-            return ("批一未接线", "—")
+        case .frozenHidden, .released:
+            return ("PowerBench不测这一档（不开线程/不建表面，与frozen同价）", "—")
         }
     }
 
@@ -616,6 +778,76 @@ enum PowerBench {
         return Row(level: level, real: level == .full || level == .idle,
                   mainThreadWakesPerSecond: Double(mainWakes) / seconds,
                   stepsPerSecond: Double(steps) / seconds, cpuSeconds: cpu, cpuPercent: cpu / seconds * 100)
+    }
+
+    /// 批三：`reduced`档真运行时动作的实测（任务项5）。
+    ///
+    /// **为什么不能照抄`idle`那套"喂固定小dt"**：`idle`允许世界以慢动作流逝（判据已经是"静止"，
+    /// 慢动作看不出来），但`reduced`是节能模式手动/电池/低电量/热压力触发的，气球此刻很可能正在动
+    /// （吹气、下落、被拖拽），§5原文把"降低速率"和"冻结当前状态"分成两档不同的行为，
+    /// 暗含"降低速率"仍然是**真实时间**的模拟——用户预期看到的是"更新更少、但速度不变"，
+    /// 不是"更新更少、而且世界变慢了"。
+    ///
+    /// **所以这里喂真实`elapsed`，但把`maxSubsteps`封顶在4**（决策196/决策188给核心轨的建议
+    /// hunk，`PhysicsWorld.step(...,maxSubsteps:)`）：60 Hz下`delta≈16.7ms`本来就算出4子步，
+    /// 4并不是"降低子步数"（§5明确不建议做的是把它降到4以下），只是**不让**它随外层Hz降低、
+    /// `delta`变大而按`ceil(delta/substepDuration)`线性升高（决策188记的批一根因：5 Hz下不封顶
+    /// 会算出24子步，单次贵6倍，抵消掉大半降频收益）。用4作为上限意味着每次调用的成本
+    /// 与`full`档打平，总成本正比于调用频率之比（约`reducedPhysicsHz/physicsHz`），
+    /// 这正是`AppDelegate.startPhysicsThread()`里`level == .reduced`分支实际使用的同一套逻辑，
+    /// 这里独立复刻一份（bench故意不依赖`AppDelegate`，离屏、不建应用）。
+    ///
+    /// 目标Hz直接读`AppSettings()`的默认值（§5建议的15/20/10），不在这里另写一份数字：
+    /// 默认值将来改动时这份bench会自动跟着变，不需要两处同步。
+    private static func measureReducedReal(seconds: Double) -> Row {
+        let hz = Double(AppSettings().energySavingReducedPhysicsHz)
+        let mainHz = max(Double(AppSettings().energySavingReducedRenderFPS), 1)
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        let world = PhysicsWorld(settings: PhysicsSettings(), rng: RandomSource(seed: 20260917))
+        _ = world.step(realElapsed: 0, obstacles: obstacles, commands: [.addBalloon(shape: .round, color: .ice, count: 3)])
+        while world.balloonCount < 3 {
+            _ = world.step(realElapsed: 1.0 / hz, obstacles: obstacles, commands: [], maxSubsteps: 4)
+        }
+
+        var steps = 0
+        var measuredCPU: Double = 0
+        let physicsDone = DispatchSemaphore(value: 0)
+        let thread = Thread {
+            let machThread = mach_thread_self()
+            var last = ProcessInfo.processInfo.systemUptime
+            let deadline = last + seconds
+            let tick = 1.0 / hz
+            while ProcessInfo.processInfo.systemUptime < deadline {
+                let now = ProcessInfo.processInfo.systemUptime
+                let elapsed = min(now - last, 0.1)
+                last = now
+                _ = world.step(realElapsed: elapsed, obstacles: obstacles, commands: [], maxSubsteps: 4)
+                steps += 1
+                let spent = ProcessInfo.processInfo.systemUptime - now
+                if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
+            }
+            measuredCPU = threadCPUSeconds(machThread)
+            physicsDone.signal()
+        }
+        thread.name = "PowerBench.Physics.reducedReal"
+        thread.qualityOfService = .userInteractive
+        thread.start()
+
+        var mainWakes = 0
+        let mainTick = 1.0 / mainHz
+        let mainStart = ProcessInfo.processInfo.systemUptime
+        while ProcessInfo.processInfo.systemUptime - mainStart < seconds {
+            mainWakes += 1
+            let now = ProcessInfo.processInfo.systemUptime
+            let spent = ProcessInfo.processInfo.systemUptime - now
+            if spent < mainTick { Thread.sleep(forTimeInterval: mainTick - spent) }
+        }
+        physicsDone.wait()
+        let cpu = measuredCPU
+        return Row(level: .reduced, real: true, mainThreadWakesPerSecond: Double(mainWakes) / seconds,
+                  stepsPerSecond: Double(steps) / seconds, cpuSeconds: cpu, cpuPercent: cpu / seconds * 100,
+                  label: "reduced（批三真运行时动作，maxSubsteps=4）")
     }
 
     /// `frozen`：真行为——不开任何线程，直接量这段时间里进程本身的CPU秒增量。

@@ -43,6 +43,42 @@ enum TrackingModeSetting: String, Codable, CaseIterable {
     case auto, event, polling
 }
 
+/// 热压力「从哪一档开始」（`docs/power-saving-design.md`§4新增待办二）。
+/// `ProcessInfo.ThermalState`本身不是`Codable`（系统枚举），这里自己包一层能持久化的版本，
+/// 使用处按需要换算成`ProcessInfo.ThermalState`（`SettingsStore.powerPolicy`）。
+enum ThermalStartLevel: String, Codable, CaseIterable {
+    case serious, critical
+
+    var processInfoValue: ProcessInfo.ThermalState {
+        switch self {
+        case .serious: return .serious
+        case .critical: return .critical
+        }
+    }
+}
+
+/// 节能模式启用时的「四选一」行为（`docs/power-saving-design.md`§5，需求方定案单选而不是并列勾选）。
+enum EnergySavingBehavior: String, Codable, CaseIterable {
+    /// 降低速率：展开三个数字框（渲染fps/演算Hz/捕获Hz）。
+    case reduced
+    /// 冻结当前状态：画面停在最后一帧，一切计算停止。
+    case freeze
+    /// 冻结并隐藏：同上，另把覆盖层隐藏。
+    case freezeHidden
+    /// 释放所有资源：退出渲染、销毁表面、丢弃世界（界面文案「等同于重新启动一次应用」，§7第1点）。
+    case release
+
+    /// 到`PowerGovernor.PowerLevel`的映射——`PowerGovernor.swift`因此不需要认识`AppSettings`。
+    var powerLevel: PowerLevel {
+        switch self {
+        case .reduced: return .reduced
+        case .freeze: return .frozen
+        case .freezeHidden: return .frozenHidden
+        case .release: return .released
+        }
+    }
+}
+
 /// 窗口障碍物过滤（Q32）：哪些窗口参与物理。自身表面始终排除。
 struct WindowObstacleFilter: Codable, Equatable {
     /// 普通应用窗口。
@@ -373,6 +409,52 @@ struct AppSettings: Codable, Equatable {
     /// 窗口障碍物过滤（Q32）。
     var windowObstacleFilter = WindowObstacleFilter()
 
+    // MARK: 节能设置（`docs/power-saving-design.md`§6，排期批三）
+    //
+    // 命名前缀区分两组独立的机制（方案§1「全局节能逻辑」与「节能模式」是两件事，见方案§6理由1）：
+    // `powerSaving*`是"空闲时自动节能"总开关下的逐项开关（默认全部true=与批一二行为逐位相同，
+    // 用户可感知不到）；`energySaving*`是"节能模式"（用户可感知，默认全部关闭/三个触发默认关）。
+
+    /// 「空闲时自动节能」总开关（§6顶层）：关闭时下面六个子开关全部不生效
+    /// （`AppDelegate.reevaluatePower()`在写`PowerGovernor.State`前会先跟这个总开关相与）。
+    var idlePowerSavingEnabled = true
+    /// 「没有气球时暂停」。
+    var powerSavingNoBalloonsEnabled = true
+    /// 「锁屏或显示器休眠时暂停」。
+    var powerSavingScreenLockEnabled = true
+    /// 「有窗口铺满屏幕时暂停」（§2，**骨架**：判据未接运行时探测，见`FullscreenPauseEvaluator`顶注）。
+    var powerSavingFullscreenEnabled = true
+    /// 「气球静止时降低演算频率」。
+    var powerSavingQuietMotionEnabled = true
+    /// 「切到其他Space时暂停渲染」。
+    var powerSavingSpaceHiddenEnabled = true
+    /// 「设备发热时降低速率」，默认**关**（§4/新增待办二定案）。
+    var powerSavingThermalEnabled = false
+    /// 热压力「从哪一档开始」，默认`.serious`（新增待办二定案）。
+    var powerSavingThermalStartLevel: ThermalStartLevel = .serious
+    /// 热压力「持续多久才生效」，秒，默认30（新增待办二定案）。
+    var powerSavingThermalPersistenceSeconds: Double = 30
+    /// 「气球静止」判据的持续时间阈值，秒（§3，默认2，与`QuietMotionDetector`原先写死的
+    /// 编排者口径一致——开放成设置项不改变默认行为）。
+    var quietMotionPersistenceSeconds: Double = 2.0
+
+    /// 「立即启用」（节能模式手动触发，菜单栏「节能模式」勾选镜像它）。
+    var energySavingModeManualEnabled = false
+    /// 「使用电池时自动启用」（菜单栏第二项镜像它）。
+    var energySavingModeOnBatteryEnabled = false
+    /// 「系统低电量模式时自动启用」。
+    var energySavingModeLowPowerEnabled = false
+    /// 启用时的行为（§5单选）。
+    var energySavingBehavior: EnergySavingBehavior = .reduced
+    /// 「降低速率」展开的三个数字框，默认15/20/10（§5建议值）。
+    var energySavingReducedRenderFPS = 15
+    var energySavingReducedPhysicsHz = 20
+    var energySavingReducedCaptureHz = 10
+    /// 「降低速率」附带的三项降级，**每项默认关**，用户手动开启（§5/定案）。
+    var energySavingReducedDisableLighting = false
+    var energySavingReducedLowerSubdivision = false
+    var energySavingReducedFixedSweep = false
+
     // MARK: 颜色
     var colors: [ColorPreset] = ColorPreset.defaults
 
@@ -563,6 +645,26 @@ struct AppSettings: Codable, Equatable {
         d.performanceAction = get(.performanceAction, d.performanceAction)
         d.trackingMode = get(.trackingMode, d.trackingMode)
         d.windowObstacleFilter = get(.windowObstacleFilter, d.windowObstacleFilter)
+        d.idlePowerSavingEnabled = get(.idlePowerSavingEnabled, d.idlePowerSavingEnabled)
+        d.powerSavingNoBalloonsEnabled = get(.powerSavingNoBalloonsEnabled, d.powerSavingNoBalloonsEnabled)
+        d.powerSavingScreenLockEnabled = get(.powerSavingScreenLockEnabled, d.powerSavingScreenLockEnabled)
+        d.powerSavingFullscreenEnabled = get(.powerSavingFullscreenEnabled, d.powerSavingFullscreenEnabled)
+        d.powerSavingQuietMotionEnabled = get(.powerSavingQuietMotionEnabled, d.powerSavingQuietMotionEnabled)
+        d.powerSavingSpaceHiddenEnabled = get(.powerSavingSpaceHiddenEnabled, d.powerSavingSpaceHiddenEnabled)
+        d.powerSavingThermalEnabled = get(.powerSavingThermalEnabled, d.powerSavingThermalEnabled)
+        d.powerSavingThermalStartLevel = get(.powerSavingThermalStartLevel, d.powerSavingThermalStartLevel)
+        d.powerSavingThermalPersistenceSeconds = get(.powerSavingThermalPersistenceSeconds, d.powerSavingThermalPersistenceSeconds)
+        d.quietMotionPersistenceSeconds = get(.quietMotionPersistenceSeconds, d.quietMotionPersistenceSeconds)
+        d.energySavingModeManualEnabled = get(.energySavingModeManualEnabled, d.energySavingModeManualEnabled)
+        d.energySavingModeOnBatteryEnabled = get(.energySavingModeOnBatteryEnabled, d.energySavingModeOnBatteryEnabled)
+        d.energySavingModeLowPowerEnabled = get(.energySavingModeLowPowerEnabled, d.energySavingModeLowPowerEnabled)
+        d.energySavingBehavior = get(.energySavingBehavior, d.energySavingBehavior)
+        d.energySavingReducedRenderFPS = get(.energySavingReducedRenderFPS, d.energySavingReducedRenderFPS)
+        d.energySavingReducedPhysicsHz = get(.energySavingReducedPhysicsHz, d.energySavingReducedPhysicsHz)
+        d.energySavingReducedCaptureHz = get(.energySavingReducedCaptureHz, d.energySavingReducedCaptureHz)
+        d.energySavingReducedDisableLighting = get(.energySavingReducedDisableLighting, d.energySavingReducedDisableLighting)
+        d.energySavingReducedLowerSubdivision = get(.energySavingReducedLowerSubdivision, d.energySavingReducedLowerSubdivision)
+        d.energySavingReducedFixedSweep = get(.energySavingReducedFixedSweep, d.energySavingReducedFixedSweep)
         d.colors = get(.colors, d.colors)
         d.patternImages = get(.patternImages, d.patternImages)
         d.shapeOverlays = get(.shapeOverlays, d.shapeOverlays)
@@ -643,6 +745,11 @@ struct AppSettings: Codable, Equatable {
         s.captureHz = min(max(s.captureHz, 1), 1000)
         s.physicsHz = min(max(s.physicsHz, 1), 1000)
         s.performanceAlertBufferSeconds = max(s.performanceAlertBufferSeconds, 0)
+        s.powerSavingThermalPersistenceSeconds = max(s.powerSavingThermalPersistenceSeconds, 0)
+        s.quietMotionPersistenceSeconds = min(max(s.quietMotionPersistenceSeconds, 0.1), 3600)
+        s.energySavingReducedRenderFPS = min(max(s.energySavingReducedRenderFPS, 1), 1000)
+        s.energySavingReducedPhysicsHz = min(max(s.energySavingReducedPhysicsHz, 1), 1000)
+        s.energySavingReducedCaptureHz = min(max(s.energySavingReducedCaptureHz, 1), 1000)
         s.maxBalloonCount = min(max(s.maxBalloonCount, 1), 200)
         s.defaultBalloonCount = max(s.defaultBalloonCount, 0)
         s.overInflationRecoverySeconds = max(s.overInflationRecoverySeconds, 0.01)

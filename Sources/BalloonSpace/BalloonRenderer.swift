@@ -678,6 +678,20 @@ final class BalloonRenderer {
 
     var registeredShapes: Set<String> { Set(assets.keys) }
 
+    /// 节能模式「降低速率」附带降级之一：轮廓细分级别由2降到1（`docs/power-saving-design.md`§5，
+    /// 决策定案默认关，用户手动开启）。**重建全部已注册资产的网格**——细分是"建一次"的产物
+    /// （`register(asset:)`顶注），改`subdivisionLevel`本身不会让已经建好的`ShapeResources`
+    /// 跟着变，必须对每个已注册资产重新走一遍`register(asset:)`。
+    ///
+    /// 先把`assets.values`拍成数组再遍历：`register(asset:)`会写`assets[asset.shape]`，
+    /// 边遍历字典边改它的值有触发"字典在被遍历时改动"运行时错误的风险（即使只是覆盖同一个键），
+    /// 拍一份快照更安全。
+    func setSubdivisionLevel(_ level: Int) {
+        guard level != subdivisionLevel else { return }
+        subdivisionLevel = level
+        for asset in Array(assets.values) { register(asset: asset) }
+    }
+
     /// 光照总强度（0关闭）。由设置注入。
     /// 散射光强度（滑块值0到1）。实际用的是`lightingGain * diffuseGainAtFullSlider`：
     /// 需求方2026-09-16实测0.18是合适的散射强度，因此把滑块0.5映射到0.18（决策132）。
