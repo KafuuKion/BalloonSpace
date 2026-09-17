@@ -285,6 +285,8 @@ struct NotesOptions {
     var relax: Double? = nil         // 解缠松弛
     var shape = "notes"              // 对照别的形状：交错是不是notes独有
     var removeAt = -1                // 第几帧撤走全部窗口：验「交错是几何锁死还是求解器锁死」
+    var spawnBehind = true           // false＝两段式打分与出生斜坡照做，但不生到后层（隔离第三段的A/B）
+    var bornRamp = true              // false＝出生斜坡按旧口径（只认新出现的窗口），隔离第二条改动
 }
 
 func notesParse() -> NotesOptions {
@@ -311,6 +313,8 @@ func notesParse() -> NotesOptions {
     if a.contains("--no-self-collision") { o.selfCollision = false }
     if a.contains("--no-untangle") { o.untangle = false }
     if a.contains("--no-retreat") { o.retreat = false }
+    if a.contains("--no-spawn-behind") { o.spawnBehind = false }
+    if a.contains("--no-born-ramp") { o.bornRamp = false }
     if a.contains("--quiet") { o.quiet = true }
     return o
 }
@@ -346,6 +350,10 @@ func runNotesSpawn() {
     ContactSolver.diagnosticMaxCorrection = o.maxCorrection
     if let n = o.minRing { PhysicsWorld.untangleMinRing = n }
     if let r = o.relax { PhysicsWorld.untangleRelaxation = r }
+    // 出生点两段式的第三段（交接段第十一节）：关掉它即退回「生在普通层的最小重叠处」
+    PhysicsWorld.spawnBehindWhenNoRoom = o.spawnBehind
+    // 出生斜坡：这些场景里窗口都是「早就在」的，把斜坡时长设成0就等于退回只认新窗口的旧口径
+    if !o.bornRamp { PhysicsWorld.newWindowRampSeconds = 0 }
 
     let base = notesNozzleBaseline()
 
@@ -362,18 +370,19 @@ func runNotesSpawn() {
         s.retreatCoverageThreshold = 1.1
     }
     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: o.seed))
-    // **窗口必须是「早就在那儿」的**：`windowContactRamp`只在`previousFrame == nil`时才给斜坡，
-    // 而需求方的入口是「窗口早就在，气球新出生」。不填`previousFrame`会让决策173 的斜坡
-    // 在头0.25秒里把窗口接触整体缩小，基线就不是产品实际跑的那条路了（本工具第一版犯过这个错）。
+    // **窗口必须是「早就在那儿」的**：需求方的入口是「窗口早就在，气球新出生」，
+    // 不填`previousFrame`的话窗口自己就成了「刚出现的」，那是另一条路（本工具第一版犯过这个错）。
+    // 注意口径已经变了：交接段第十一节之后，`windowContactRamp`的起点取
+    // 「窗口首次出现」与「气球出生」的较晚者，所以**这里填了`previousFrame`，斜坡照样对新生球生效**。
+    // 要退回只认新窗口的旧口径，用 `--no-born-ramp`（它把`newWindowRampSeconds`设成0）。
     let windows = notesWindows(o.scene).map { w -> WindowObstacle in
         var w = w
         w.previousFrame = w.frame   // 与当前矩形相同 → 位移为0，不触发采样间扫掠
         return w
     }
     var obstacles = ObstacleSnapshot(timestamp: 0, displays: [notesDisplay], windows: windows)
-    // 出生斜坡A/B（决策173 只给「刚出现的窗口」加斜坡，出生在已有窗口里的球走不到那条路）：
-    // 把窗口伪装成「本帧刚出现」，让`windowContactRamp`对它生效。这是「给新生气球也加斜坡」的**代用品**
-    // （真正的改法应当按气球出生时刻计时，而不是按窗口出现时刻），但足以回答「斜坡能不能拦住交错」。
+    // 出生斜坡A/B 的旧代用品：把窗口伪装成「本帧刚出现」，顺带把斜坡时长改成给定值。
+    // 交接段第十一节把真正的改法做进了核心（按气球出生时刻计时），这条开关只剩「改斜坡时长」这一个用处。
     if o.spawnRamp > 0 {
         PhysicsWorld.newWindowRampSeconds = o.spawnRamp
         obstacles.windows = windows.map {
@@ -389,6 +398,7 @@ func runNotesSpawn() {
     print("场景=\(o.scene) 窗口=\(windows.count) 覆盖=\(String(format: "%.1f%%", coverage(windows) * 100)) " +
           "seed=\(o.seed) transportOnlyNew=\(o.transportOnlyNew) selfCollision=\(o.selfCollision) " +
           "untangle=\(o.untangle) spawnRamp=\(o.spawnRamp) retreat=\(o.retreat) " +
+          "spawnBehind=\(o.spawnBehind) bornRamp=\(o.bornRamp) " +
           "margin=\(o.margin.map { String($0) } ?? "默认0.015") maxCorr=\(o.maxCorrection.map { String($0) } ?? "默认0.01") " +
           "minRing=\(PhysicsWorld.untangleMinRing) relax=\(PhysicsWorld.untangleRelaxation)")
     print("气嘴基线：长度\(String(format: "%.4f", base.length)) m 朝向\(String(format: "%.1f", base.angle * 180 / .pi))度")

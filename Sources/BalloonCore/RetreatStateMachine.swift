@@ -63,6 +63,12 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var isCovered: Bool = false
     /// 因「被压扁」而退避（决策164）：成因是面积亏空，返回也要看面积亏空。
     public private(set) var isCrushed: Bool = false
+    /// 出生时留白装不下气球，**直接生在后方层**（交接段第十一节）。
+    /// 它不是「退避」——这只球从来没进过普通层，也就没有任何致压窗口可记，`blockerIDs`是空的。
+    /// 但返回路径必须与退避同一套：留在后层等窗口让开，让开了就回普通层。
+    /// 因此借用同一个状态机，只是多一条原因；返回判据与决策187 的「挤压」「压扁」同口径
+    /// （包围盒与所有普通层窗口的重叠比降到`maxOverlap`以下），见`observeSpawnBehindRelease`。
+    public private(set) var isSpawnedBehind: Bool = false
     /// 退避后的限速剩余时间，s。
     public private(set) var speedLimitRemaining: Double = 0
     /// 拥挤/遮盖条件已经连续成立的时长，s（决策133）。
@@ -165,27 +171,37 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// `maxOverlap` 默认取 `squeezeReleaseMaxOverlap`——这一条自己的门限，不再与「压扁」共用，理由见那个常量。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
                                           maxOverlap: Double = RetreatStateMachine.squeezeReleaseMaxOverlap) -> Bool {
-        if !isRetreated || isCrowded || isCovered || isCrushed { return false }
-        let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
-        let area = Swift.max(zone.width * zone.height, 1e-12)
-        var overlap = 0.0
-        for w in windows where blockerIDs.contains(w.id) {
-            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
-            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
-            if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
-        }
-        if overlap / area > maxOverlap { return false }
+        if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind { return false }
+        if overlapRatio(windows: windows, boundingBox: boundingBox,
+                        include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
 
+    /// 包围盒外扩安全区被这些窗口盖住的面积比。三条返回判据（挤压、压扁、出生在后层）
+    /// 用的是同一套算式，只有「算哪些窗口」不同，抽出来免得三份各自漂移。
+    private func overlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
+                              include: (WindowObstacle) -> Bool) -> Double {
+        let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
+        let area = Swift.max(zone.width * zone.height, 1e-12)
+        var overlap = 0.0
+        for w in windows where include(w) {
+            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
+            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
+            if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
+        }
+        return overlap / area
+    }
+
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
     public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, covered: Bool = false,
-                                      crushed: Bool = false, speedLimitSeconds: Double) {
+                                      crushed: Bool = false, spawnedBehind: Bool = false,
+                                      speedLimitSeconds: Double) {
         isRetreated = true
         isCrowded = crowded
         isCovered = covered
         isCrushed = crushed
+        isSpawnedBehind = spawnedBehind
         blockerIDs = blockers
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
@@ -200,6 +216,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
         isCrowded = false
         isCovered = false
         isCrushed = false
+        isSpawnedBehind = false
         blockerIDs.removeAll()
         retreatedDuration = 0
     }
@@ -249,22 +266,30 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                              maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
-        let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
-        let area = Swift.max(zone.width * zone.height, 1e-12)
-        var overlap = 0.0
-        for w in windows where w.layer == .normal {
-            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
-            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
-            if x1 > x0 && y1 > y0 { overlap += (x1 - x0) * (y1 - y0) }
-        }
-        if overlap / area > maxOverlap { return false }
+        if overlapRatio(windows: windows, boundingBox: boundingBox,
+                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        finishRetreat()
+        return true
+    }
+
+    /// 「出生时留白装不下」那条的返回判定（交接段第十一节）：窗口让开了就回普通层。
+    ///
+    /// 口径与`observeCrushRelease`**完全一致**（决策187 定的重叠比门限，看的是所有普通层窗口，
+    /// 而不是`blockerIDs`——这只球从没进过普通层，压根没有致压窗口可记）。
+    /// 沿用同一条而不是另立新判据的理由与决策187 第二条相同：
+    /// 「不相交」对比气球大的窗口永远不成立，「躲够久就回去」会把球放回窗口内部再被一帧撕平。
+    public mutating func observeSpawnBehindRelease(windows: [WindowObstacle], boundingBox: BoardRect,
+                                                   maxOverlap: Double = 0) -> Bool {
+        guard isRetreated, isSpawnedBehind, !isCrowded, !isCrushed, !isCovered else { return false }
+        if overlapRatio(windows: windows, boundingBox: boundingBox,
+                        include: { $0.layer == .normal }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
 
     /// 遮盖退避的返回判定：遮盖比例降到`阈值 - 回滞`以下才回去。
     public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
-        guard isRetreated, isCovered, !isCrowded, !isCrushed else { return false }
+        guard isRetreated, isCovered, !isCrowded, !isCrushed, !isSpawnedBehind else { return false }
         if coverage >= Swift.max(threshold - hysteresis, 0) { return false }
         finishRetreat()
         return true
