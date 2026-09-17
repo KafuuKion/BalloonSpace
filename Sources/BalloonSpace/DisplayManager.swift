@@ -28,33 +28,81 @@ final class DisplayManager {
         let screens = NSScreen.screens
         guard let main = screens.first(where: { $0.frame.origin == .zero }) ?? screens.first else { return }
         let mainID = displayID(of: main)
-        let physical = CGDisplayScreenSize(mainID)
-        if physical.width > 0 {
-            let pointsPerMM = Double(main.frame.width) / Double(physical.width)
-            pointsPerMeter = pointsPerMM * displayScale * 1000.0
-            usedFallbackScale = false
-        } else {
-            pointsPerMeter = Double(main.frame.width) / 2.317
-            usedFallbackScale = true
+        let probes = screens.map { screen -> ScreenProbe in
+            let id = displayID(of: screen)
+            return ScreenProbe(displayID: Int(id), frame: screen.frame, visibleFrame: screen.visibleFrame,
+                               backingScaleFactor: Double(screen.backingScaleFactor),
+                               physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width))
         }
-        var selected: [NSScreen] = screens
-        if mainOnly {
-            selected = [main]
-        } else if mode == .selectedDisplays && !selectedDisplayIDs.isEmpty {
-            let wanted = Set(selectedDisplayIDs)
-            let picked = screens.filter { wanted.contains(Int(displayID(of: $0))) }
-            selected = picked.isEmpty ? [main] : picked
-        }
-        displays = selected.map { screen in
+        let mainProbe = probes.first { $0.displayID == Int(mainID) } ?? probes[0]
+        let scale = DisplayManager.pointsPerMeter(main: mainProbe, displayScale: displayScale)
+        pointsPerMeter = scale.value
+        usedFallbackScale = scale.usedFallback
+        let selectedIDs = Set(DisplayManager.select(screens: probes, mainOnly: mainOnly, mode: mode,
+                                                   selectedDisplayIDs: selectedDisplayIDs,
+                                                   mainDisplayID: mainProbe.displayID).map { $0.displayID })
+        // 按`NSScreen.screens`的顺序保留被选中的那些。**要去重**：镜像显示器可能共用一个displayID，
+        // 重复的话每块屏会建出两组表面与两个同id的区域，`LayerManager`的表面数判据也会对不上。
+        var seen = Set<Int>()
+        displays = screens.compactMap { screen in
             let id = Int(displayID(of: screen))
+            guard selectedIDs.contains(id), seen.insert(id).inserted else { return nil }
             return DisplayInfo(id: id, frame: screen.frame, region: DisplayRegion(id: id, frame: toWorld(screen.frame)))
+        }
+    }
+
+    // MARK: 纯函数（产品与离屏测试共用）
+    //
+    // 多屏路径在本机（单屏）复现不了，把「哪些屏幕参与」「米到点的比例」「屏幕矩形到允许区域」
+    // 三步抽成纯函数之后，测试可以用构造出来的`ScreenProbe`数组跑任意布局（左右相邻、上下相邻、
+    // 分辨率不同、主屏在右的负坐标……），而跑的是产品代码本身，不是测试里另写的一份。
+
+    /// 每米世界对应的点数：按主屏的物理宽度定；无EDID时退回「屏宽当作13.6英寸屏的2.317 m」（Q7）。
+    static func pointsPerMeter(main: ScreenProbe, displayScale: Double) -> (value: Double, usedFallback: Bool) {
+        if main.physicalWidthMillimeters > 0 {
+            let pointsPerMM = Double(main.frame.width) / main.physicalWidthMillimeters
+            return (pointsPerMM * displayScale * 1000.0, false)
+        }
+        return (Double(main.frame.width) / 2.317, true)
+    }
+
+    /// 哪些屏幕参与（需求4.1.4.1 + 决策99）：「仅在主显示器上运行」优先，其次才是五种模式，
+    /// 其中只有「选定显示器」会再筛一遍。
+    static func select(screens: [ScreenProbe], mainOnly: Bool, mode: BoundaryMode,
+                       selectedDisplayIDs: [Int], mainDisplayID: Int) -> [ScreenProbe] {
+        guard !screens.isEmpty else { return [] }
+        let main = screens.first { $0.displayID == mainDisplayID } ?? screens[0]
+        if mainOnly { return [main] }
+        if mode == .selectedDisplays && !selectedDisplayIDs.isEmpty {
+            let wanted = Set(selectedDisplayIDs)
+            let picked = screens.filter { wanted.contains($0.displayID) }
+            return picked.isEmpty ? [main] : picked
+        }
+        return screens
+    }
+
+    /// 屏幕矩形（点）到允许区域（米）。
+    static func regions(screens: [ScreenProbe], pointsPerMeter: Double) -> [DisplayRegion] {
+        guard pointsPerMeter > 0 else { return [] }
+        return screens.map { s in
+            DisplayRegion(id: s.displayID,
+                          frame: BoardRect(x: Double(s.frame.minX) / pointsPerMeter,
+                                           y: Double(s.frame.minY) / pointsPerMeter,
+                                           width: Double(s.frame.width) / pointsPerMeter,
+                                           height: Double(s.frame.height) / pointsPerMeter))
         }
     }
 
     /// 当前选中的屏幕（表面只建在这些屏幕上）。
     var selectedScreens: [NSScreen] {
+        // 必须与`displays`一一对应（同样去重）：`LayerManager.rebuild`按这个列表建表面，
+        // 多出一块就会多出三张表面，诊断里的`surfaceCountMismatch`正是守这条。
         let ids = Set(displays.map { $0.id })
-        return NSScreen.screens.filter { ids.contains(Int(displayID(of: $0))) }
+        var seen = Set<Int>()
+        return NSScreen.screens.filter { screen in
+            let id = Int(displayID(of: screen))
+            return ids.contains(id) && seen.insert(id).inserted
+        }
     }
 
     func displayID(of screen: NSScreen) -> CGDirectDisplayID {

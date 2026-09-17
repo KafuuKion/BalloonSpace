@@ -45,6 +45,50 @@ final class DisplayRebuildTests: XCTestCase {
         XCTAssertTrue(report.allHaveDevice)
     }
 
+    /// 真机路径上的诊断探针（决策168）：本机是单屏，这条只核对「探针报出来的量与真实对象一致」，
+    /// 多屏布局的判据由离屏的`MultiDisplayTests`覆盖。跑的是`DisplayRebuildTests`已有的那套表面，
+    /// 不额外往屏幕上开窗口（需求方要求测试一律离屏，决策106）。
+    func testSurfaceProbesReflectTheRealSurfaces() throws {
+        let (layers, displays) = try makeManagers()
+        defer { layers.teardown() }
+        displays.mainOnly = true
+        displays.refresh()
+        layers.rebuild(displays: displays)
+
+        let probes = layers.surfaceProbes
+        XCTAssertEqual(probes.count, layers.debugSurfaceReport.count)
+        XCTAssertEqual(probes.count, BalloonLayer.allCases.count, "单屏三张表面")
+        for p in probes {
+            XCTAssertTrue(p.hasMetalDevice, "\(p.layer.rawValue)：没绑设备的层nextDrawable恒为nil（决策98）")
+            XCTAssertGreaterThan(p.drawableSize.width, 0)
+            XCTAssertGreaterThan(p.drawableSize.height, 0)
+            XCTAssertEqual(p.windowFrame.origin.x, p.screenFrame.origin.x, accuracy: 1,
+                           "覆盖窗口必须真的盖在它该盖的屏幕上（多屏下这条是关键判据）")
+            XCTAssertEqual(p.windowFrame.origin.y, p.screenFrame.origin.y, accuracy: 1)
+            XCTAssertEqual(p.windowFrame.width, p.screenFrame.width, accuracy: 1)
+            XCTAssertEqual(p.windowFrame.height, p.screenFrame.height, accuracy: 1)
+            XCTAssertEqual(p.drawableSize.width, p.screenFrame.width * p.contentsScale, accuracy: 1)
+        }
+        XCTAssertEqual(Set(probes.map { $0.layer }), Set(BalloonLayer.allCases))
+
+        // 同一份探针交给分析：单屏健康配置不该报出致命项
+        var snapshot = DisplayStateSnapshot()
+        snapshot.screens = NSScreen.screens.map { screen in
+            let id = displays.displayID(of: screen)
+            return ScreenProbe(displayID: Int(id), frame: screen.frame, visibleFrame: screen.visibleFrame,
+                               backingScaleFactor: Double(screen.backingScaleFactor),
+                               physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width))
+        }
+        snapshot.selectedDisplayIDs = displays.displays.map { $0.id }
+        snapshot.regions = displays.regions
+        snapshot.surfaces = probes
+        snapshot.pointsPerMeter = displays.pointsPerMeter
+        snapshot.displayScale = displays.displayScale
+        snapshot.usedFallbackScale = displays.usedFallbackScale
+        let fatal = DisplayDiagnostics.analyze(snapshot).filter { $0.severity == .fatal }
+        XCTAssertTrue(fatal.isEmpty, "本机健康配置报出了致命项：\(fatal.map { "\($0.code)：\($0.detail)" })")
+    }
+
     /// 连续重建多次不应当泄漏或清空表面（设置页里反复拨开关）。
     func testRepeatedRebuildIsStable() throws {
         let (layers, displays) = try makeManagers()

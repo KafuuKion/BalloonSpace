@@ -37,6 +37,9 @@ func usage() -> String {
       help                                 列出应用支持的命令
       list                                 列出当前所有气球
       metrics                              当前性能指标
+      displays   [--write false]           显示器、允许区域、覆盖表面与气球归属的完整快照，
+                                           同时写~/Library/Logs/BalloonSpace/display-state-<时间>.log
+                                           （多屏下「气球全消失」时跑这一条，把那个文件发出来）
       add        [--shape 类型] [--color 颜色] [--count 数量]
       remove     (--id N | --ids N,M | --selected | --all)
       inflate    (目标) [--mode once|toStandard|toMax]
@@ -133,6 +136,15 @@ func send(_ request: [String: Any]) -> [String: Any] {
 
 /// 人类可读的输出。
 func present(_ command: String, _ result: [String: Any]) -> String {
+    // `displays`的正文由应用侧排好版，这里原样打出来再补一行文件路径，需求方复制粘贴或直接发文件都行
+    if command == "displays", let report = result["report"] as? String {
+        var lines = [report]
+        if let log = result["log"] as? String {
+            lines.append("已写入：\(log)")
+            lines.append("（把这个文件发给开发即可，不必去Console里翻日志。）")
+        }
+        return lines.joined(separator: "\n")
+    }
     if command == "list", let balloons = result["balloons"] as? [[String: Any]] {
         if balloons.isEmpty { return "当前没有气球" }
         var lines = ["编号\t类型\t颜色\t层级\t气量\t气体\t打结"]

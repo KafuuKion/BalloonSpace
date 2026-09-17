@@ -35,7 +35,7 @@ final class LayerManager {
         }
     }
 
-    private struct Surface {
+    private struct Surface: SurfaceProbeLike {
         var window: OverlayWindow
         var metalLayer: CAMetalLayer
         var marquee: CAShapeLayer
@@ -44,6 +44,9 @@ final class LayerManager {
         var layer: BalloonLayer
         /// 上一帧画过东西（空了要再清一次，之后就不必每帧提交）。
         var hadContent = false
+
+        var probeLayer: BalloonLayer { layer }
+        var probeScreenFrame: NSRect { screenFrame }
     }
 
     private var surfaces: [Surface] = []
@@ -51,6 +54,28 @@ final class LayerManager {
     /// （需求方2026-09-16：关掉「仅在主显示器上运行」后气球全没了，重开应用才恢复）。
     var debugSurfaceReport: (count: Int, allHaveDevice: Bool) {
         (surfaces.count, surfaces.allSatisfy { $0.metalLayer.device != nil })
+    }
+
+    /// 诊断：把每张表面的全部可观测量抓成纯值（`DisplayDiagnostics`用）。
+    var surfaceProbes: [SurfaceProbe] {
+        surfaces.map { s in
+            SurfaceProbe(displayID: s.displayID, layer: s.layer, screenFrame: s.screenFrame,
+                         windowFrame: s.window.frame, windowIsVisible: s.window.isVisible,
+                         windowLevel: s.window.level.rawValue,
+                         ignoresMouseEvents: s.window.ignoresMouseEvents,
+                         hasMetalDevice: s.metalLayer.device != nil,
+                         metalDeviceName: s.metalLayer.device?.name ?? "nil",
+                         drawableSize: s.metalLayer.drawableSize,
+                         metalLayerFrame: s.metalLayer.frame,
+                         contentsScale: Double(s.metalLayer.contentsScale),
+                         hadContent: s.hadContent)
+        }
+    }
+
+    /// 气球（或连接线、窗口边缘光）画到哪张表面：与`DisplayDiagnostics.surfaceIndex`同一份判据。
+    /// 退回分支（质心不在任何同层级表面里、只好用第一张）会被诊断标成致命项，因为那等于画到屏幕外。
+    private func surfaceIndex(centerPoints: NSPoint, layer: BalloonLayer) -> Int? {
+        DisplayDiagnostics.surfaceIndex(centerPoints: centerPoints, layer: layer, surfaces: surfaces).index
     }
     /// Metal渲染管线（无可用设备时为nil，退回占位绘制）。
     private(set) var renderer = BalloonRenderer()
@@ -69,6 +94,9 @@ final class LayerManager {
     var windows: [WindowObstacle] = []
     /// 交互分发（P4）。
     weak var router: InputRouter?
+    /// 渲染层自己发现「画不出来」时请上层抓一份显示器状态快照并落盘（决策137的后续）。
+    /// 渲染层看不到设置与世界快照，所以只报原因，由`AppDelegate`组装。
+    var onDiagnosticNeeded: ((String) -> Void)?
     /// 每层的窗口级别：后方在桌面之上，窗口层在普通窗口之上（浮动），前方在浮动面板之上、菜单栏之下。
     static func windowLevel(for layer: BalloonLayer) -> NSWindow.Level {
         switch layer {
@@ -202,6 +230,7 @@ final class LayerManager {
                 if missingSurfaceFrames == 60 && !reportedMissingSurfaces {
                     reportedMissingSurfaces = true
                     NSLog("BalloonSpace: 有气球却建不出覆盖层表面（显示器选择：mainOnly=\(displays.mainOnly) 屏幕数=\(NSScreen.screens.count)）")
+                    onDiagnosticNeeded?("自愈失败：有气球却建不出覆盖层表面（连续60帧）")
                 }
                 return
             }
@@ -215,8 +244,8 @@ final class LayerManager {
         var byKey: [String: [BalloonSnapshot]] = [:]
         for b in snapshot.balloons where registered.contains(b.shape.rawValue) {
             let center = displays.toPoints(b.centroid)
-            guard let surface = surfaces.first(where: { $0.layer == b.layer && $0.screenFrame.contains(center) })
-                ?? surfaces.first(where: { $0.layer == b.layer }) else { continue }
+            guard let index = surfaceIndex(centerPoints: center, layer: b.layer) else { continue }
+            let surface = surfaces[index]
             byKey["\(surface.displayID)/\(surface.layer.rawValue)", default: []].append(b)
         }
         var linesByKey: [String: [BalloonRenderer.ConnectionLine]] = [:]
@@ -229,8 +258,8 @@ final class LayerManager {
         for c in snapshot.connections where c.isActive {
             guard let a = snapshot.balloons.first(where: { $0.id == c.balloonA }) else { continue }
             let center = displays.toPoints(a.centroid)
-            guard let surface = surfaces.first(where: { $0.layer == a.layer && $0.screenFrame.contains(center) })
-                ?? surfaces.first(where: { $0.layer == a.layer }) else { continue }
+            guard let index = surfaceIndex(centerPoints: center, layer: a.layer) else { continue }
+            let surface = surfaces[index]
             let pa = Vector2(x: Double(c.endpointA.x), y: Double(c.endpointA.y))
             let pb = Vector2(x: Double(c.endpointB.x), y: Double(c.endpointB.y))
             // 珠子链的中间点（决策150）；快照没带就退回直线
@@ -264,9 +293,8 @@ final class LayerManager {
             let glows = WindowEdgeLighting.glows(balloons: snapshot.balloons, windows: windows, reach: reach)
             for glow in glows {
                 let center = displays.toPoints(Vector2(x: (glow.a.x + glow.b.x) / 2, y: (glow.a.y + glow.b.y) / 2))
-                guard let surface = surfaces.first(where: { $0.layer == .front && $0.screenFrame.contains(center) })
-                    ?? surfaces.first(where: { $0.layer == .front }) else { continue }
-                glowsByKey["\(surface.displayID)/front", default: []].append(glow)
+                guard let index = surfaceIndex(centerPoints: center, layer: .front) else { continue }
+                glowsByKey["\(surfaces[index].displayID)/front", default: []].append(glow)
             }
         }
         for (index, s) in surfaces.enumerated() {
@@ -288,6 +316,7 @@ final class LayerManager {
                 if consecutiveEmptyDraws == 120 && !reportedDrawFailure {
                     reportedDrawFailure = true
                     NSLog("BalloonSpace: 连续120帧有气球要画却没画出来（检查CAMetalLayer的device与drawableSize）")
+                    onDiagnosticNeeded?("连续120帧有气球要画却没画出来")
                 }
             } else if drew {
                 consecutiveEmptyDraws = 0

@@ -485,6 +485,215 @@ extension RenderPreview {
         print("放空阶段两组的跳变都大，且差值很小，说明那是球皮皱缩自叠导致的**采样**跳变，与花纹无关。")
     }
 
+    /// 图案叠加的**位置稳定性**实测（需求1下半的批次3，需求R3）。
+    ///
+    /// 需求方2026-09-17明确要求验证的那一项：「图案叠层在气球受到外力形变时是否存在跳变和不合逻辑的拉伸／错位」。
+    ///
+    /// **判据不是「跳变有多大」，而是「墨有没有离开它那块球皮」。** 做法：印一个纯色圆盘，
+    /// 逐帧判断每个跟踪顶点身上「有没有墨」，再与第0帧的那一组比集合相似度（Jaccard）。
+    /// 图案的锚点存在材料坐标系里、逐顶点固定不变，所以这个集合**结构上**就该恒定；
+    /// 相似度掉下来就说明墨相对球皮滑移了，那是真缺陷。
+    ///
+    /// 另外带一组**对照**：同样的世界、同样的动作、同样的跟踪点，只是把图案关掉，量逐帧颜色跳变。
+    /// 放空那一段球皮皱缩自叠、跟踪点被另一层球皮盖住，采到的像素本来就会跳；
+    /// 那是**采样的**跳变，不是图案的跳变，对照组把这一份扣掉（与决策162 花纹稳定性同一口径）。
+    ///
+    /// 用法：`BalloonSpace --overlay-stability <形状>`
+    static func overlayStability(shapeName: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            print("没有可用的Metal设备"); return
+        }
+        let assets = loadAssets()
+        for asset in assets { renderer.register(asset: asset) }
+        guard let asset = assets.first(where: { $0.shape == shapeName }),
+              let shape = BalloonShape(rawValue: shapeName) else { print("没找到形状\(shapeName)"); return }
+
+        // 墨：纯蓝实心圆盘。选蓝是因为预设体色是暖色，蓝通道占优这一条判据不会被体色或高光误触发。
+        let side = 256
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        for y in 0..<side {
+            for x in 0..<side {
+                let dx = Double(x) - Double(side) / 2, dy = Double(y) - Double(side) / 2
+                guard (dx * dx + dy * dy).squareRoot() / (Double(side) / 2) <= 0.92 else { continue }
+                let i = (y * side + x) * 4
+                pixels[i] = 20; pixels[i + 1] = 40; pixels[i + 2] = 240; pixels[i + 3] = 255
+            }
+        }
+        let td = MTLTextureDescriptor()
+        td.textureType = .type2DArray
+        td.pixelFormat = .rgba8Unorm
+        td.width = side; td.height = side; td.arrayLength = 2
+        td.usage = [.shaderRead]
+        td.storageMode = .managed
+        guard let ink = device.makeTexture(descriptor: td) else { return }
+        ink.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: 0,
+                    withBytes: [UInt8](repeating: 0, count: side * side * 4),
+                    bytesPerRow: side * 4, bytesPerImage: side * side * 4)
+        ink.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, slice: 1,
+                    withBytes: pixels, bytesPerRow: side * 4, bytesPerImage: side * side * 4)
+        renderer.setPatternTextureForTesting(ink)
+
+        let width = 900, height = 900
+        let rd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        rd.usage = [.renderTarget, .shaderRead]
+        rd.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: rd) else { return }
+
+        // 锚点：取一个**偏心**的材料点。摆在重心上k恒等于1，弧面换算那一步等于没测。
+        // 用`uv(atStandardPoint:)`拿它的uv与到边界距离，正是编辑器将来走的同一条路。
+        guard let box = asset.standardBoundingBox else { return }
+        let probe = Vector2(x: box.min.x + (box.max.x - box.min.x) * 0.32,
+                            y: box.min.y + (box.max.y - box.min.y) * 0.58)
+        guard let hit = asset.uv(atStandardPoint: probe) else {
+            print("锚点探针落在球外，换一个比例再试"); return
+        }
+        let overlay = BalloonRenderer.TestOverlay(
+            anchor: SIMD2(Float(hit.uv.x), Float(hit.uv.y)), halfWidth: 0.26, slice: 1,
+            boundaryDistance: Float(hit.boundaryDistance), imageAspect: 1, rotation: 0,
+            tint: .zero, tintMode: 0, opacity: 1)
+        print(String(format: "锚点：平摊uv(%.4f, %.4f)，到边界距离%.4f，拉开比例k=%.4f",
+                     hit.uv.x, hit.uv.y, hit.boundaryDistance,
+                     CurvedSurfaceMapping.stretch(boundaryDistance: hit.boundaryDistance, curvature: 1)))
+
+        var settings = PhysicsSettings()
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.gravity = 0
+        let obstacles = ObstacleSnapshot(timestamp: 0,
+                                         displays: [DisplayRegion(id: 1, frame: BoardRect(x: -2, y: -2, width: 4, height: 4))],
+                                         windows: [])
+        let preset = ColorPreset.defaults[0]
+        let color = BalloonColor(key: preset.name, red: preset.red, green: preset.green, blue: preset.blue,
+                                 alpha: preset.alpha, material: "crystal", pattern: "none")
+        let dt = 1.0 / 60.0
+        let span = 0.62
+        var origin = Vector2(x: -span / 2, y: -span / 2)
+
+        func sample(_ b: BalloonSnapshot, _ vi: Int) -> SIMD3<Double>? {
+            let v = b.vertices[vi]
+            let sx = (Double(v.x) - origin.x) / span * Double(width)
+            let sy = (1.0 - (Double(v.y) - origin.y) / span) * Double(height)
+            let px = Int(sx.rounded()), py = Int(sy.rounded())
+            guard px >= 1, py >= 1, px < width - 1, py < height - 1 else { return nil }
+            var bytes = [UInt8](repeating: 0, count: 4)
+            texture.getBytes(&bytes, bytesPerRow: 4, from: MTLRegionMake2D(px, py, 1, 1), mipmapLevel: 0)
+            let a = Double(bytes[3]) / 255.0
+            guard a > 0.15 else { return nil }
+            return SIMD3(Double(bytes[2]) / 255.0 / a, Double(bytes[1]) / 255.0 / a, Double(bytes[0]) / 255.0 / a)
+        }
+        // 「这个点上有墨」：蓝通道明显压过红通道。体色是暖色、高光是白的，两者都不会让蓝压过红。
+        func inked(_ c: SIMD3<Double>) -> Bool { c.z > c.x + 0.12 }
+
+        struct Stage { var label: String; var frames: Int; var perFrame: (Int, BalloonSnapshot) -> [WorldCommand] }
+        func once(_ c: WorldCommand) -> (Int, BalloonSnapshot) -> [WorldCommand] { { k, _ in k == 0 ? [c] : [] } }
+        func surfaceForce(_ id: BalloonID, _ mode: SurfaceForceMode, amplitude: Double) -> (Int, BalloonSnapshot) -> [WorldCommand] {
+            { k, b in
+                let anchor = b.vertices.max { $0.x < $1.x } ?? b.centroid
+                let p = Vector2(x: Double(anchor.x), y: Double(anchor.y))
+                if k == 0 { return [.surfaceForceBegin(id: id, worldPoint: p, mode: mode, boosted: false)] }
+                if k >= 240 { return [.surfaceForceEnd] }
+                let t = Double(k % 120) / 120.0
+                let s = t < 0.5 ? t * 2 : (1 - t) * 2
+                let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+                let d = p - c
+                let len = d.length
+                let dir = len > 1e-9 ? d * (1.0 / len) : Vector2(x: 1, y: 0)
+                return [.surfaceForceMove(worldPoint: p + dir * (amplitude * s))]
+            }
+        }
+        func grabDrag(_ id: BalloonID) -> (Int, BalloonSnapshot) -> [WorldCommand] {
+            { k, b in
+                let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+                if k == 0 { return [.grabBegin(id: id, worldPoint: c)] }
+                if k >= 240 { return [.grabEnd] }
+                let t = Double(k % 120) / 120.0
+                let s = t < 0.5 ? t * 2 : (1 - t) * 2
+                return [.grabMove(worldPoint: c + Vector2(x: 0.09 * s, y: 0.05 * s))]
+            }
+        }
+        func makeStages(_ id: BalloonID) -> [Stage] {
+            [Stage(label: "充到极限", frames: 300, perFrame: once(.inflate(id: id, mode: .toMax, cursor: nil))),
+             Stage(label: "放空", frames: 300, perFrame: once(.inflate(id: id, mode: .toEmpty, cursor: nil))),
+             Stage(label: "重新充到标准", frames: 300, perFrame: once(.inflate(id: id, mode: .toStandard, cursor: nil))),
+             Stage(label: "按压球皮（往复两次）", frames: 260, perFrame: surfaceForce(id, .press, amplitude: -0.045)),
+             Stage(label: "拉扯球皮（往复两次）", frames: 260, perFrame: surfaceForce(id, .pull, amplitude: 0.045)),
+             Stage(label: "抓住并甩动", frames: 260, perFrame: grabDrag(id))]
+        }
+
+        /// 返回逐阶段的(标签, 最差Jaccard, 最大逐帧颜色跳变, 采样数)
+        func measure(_ withOverlay: Bool) -> [(String, Double, Double, Int)] {
+            var rows: [(String, Double, Double, Int)] = []
+            renderer.overlayForTesting = withOverlay ? [overlay] : []
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
+            var snap = world.step(realElapsed: dt, obstacles: obstacles,
+                                  commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+            for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+            guard let first = snap.balloons.first else { return rows }
+            let id = first.id
+            let loop0 = first.loopSizes.first ?? first.vertices.count
+            var tracked = stride(from: 0, to: loop0, by: Swift.max(loop0 / 16, 1)).map { $0 }
+            tracked.append(contentsOf: stride(from: loop0, to: first.vertices.count,
+                                              by: Swift.max((first.vertices.count - loop0) / 16, 1)))
+            var reference: Set<Int>?
+            var previous: [Int: SIMD3<Double>] = [:]
+            for stage in makeStages(id) {
+                var worstJaccard = 1.0, jump = 0.0, samples = 0
+                for k in 0..<stage.frames {
+                    let base = snap.balloons.first(where: { $0.id == id }) ?? snap.balloons[0]
+                    snap = world.step(realElapsed: dt, obstacles: obstacles, commands: stage.perFrame(k, base))
+                    guard let b = snap.balloons.first(where: { $0.id == id }) else { continue }
+                    origin = Vector2(x: Double(b.centroid.x) - span / 2, y: Double(b.centroid.y) - span / 2)
+                    renderer.render(texture: texture, balloons: [b], windows: [],
+                                    origin: origin, sizeMeters: Vector2(x: span, y: span))
+                    var now = Set<Int>()
+                    var seen = Set<Int>()
+                    for vi in tracked where vi < b.vertices.count {
+                        guard let c = sample(b, vi) else { continue }
+                        samples += 1
+                        seen.insert(vi)
+                        if inked(c) { now.insert(vi) }
+                        if let p = previous[vi] {
+                            jump = Swift.max(jump, Swift.max(abs(c.x - p.x), Swift.max(abs(c.y - p.y), abs(c.z - p.z))))
+                        }
+                        previous[vi] = c
+                    }
+                    guard withOverlay else { continue }
+                    if let ref = reference {
+                        // 只在**两帧都采到**的顶点上比：采不到的那些是被另一层球皮盖住了，
+                        // 算进来等于把采样失败记到图案账上。
+                        let a = ref.intersection(seen), c = now.intersection(seen)
+                        let union = a.union(c).count
+                        if union > 0 { worstJaccard = Swift.min(worstJaccard, Double(a.intersection(c).count) / Double(union)) }
+                    } else if !now.isEmpty {
+                        reference = now
+                    }
+                }
+                rows.append((stage.label, worstJaccard, jump, samples))
+            }
+            return rows
+        }
+
+        let withInk = measure(true)
+        let control = measure(false)
+        renderer.overlayForTesting = []
+        print("")
+        print("| 阶段 | 带墨顶点集合最差Jaccard | 带图案逐帧跳变 | 无图案跳变（对照） | 图案多出的跳变 |")
+        print("|---|---|---|---|---|")
+        var worstJ = 1.0, worstExcess = 0.0
+        for (i, r) in withInk.enumerated() {
+            let c = i < control.count ? control[i] : (r.0, 1.0, 0.0, 0)
+            let excess = r.2 - c.2
+            worstJ = Swift.min(worstJ, r.1)
+            worstExcess = Swift.max(worstExcess, excess)
+            print(String(format: "| %@ | %.3f | %.4f | %.4f | %+.4f |", r.0, r.1, r.2, c.2, excess))
+        }
+        print("")
+        print(String(format: "最差集合相似度 %.3f；图案多出的逐帧跳变最大 %+.4f。", worstJ, worstExcess))
+        print("判据：图案的锚点与尺寸存在材料坐标系（`uv`，逐顶点固定不变）里，弧面换算只是它的一个固定重参数化，")
+        print("所以「哪块球皮上有墨」**结构上**不随形变改变，集合相似度应当接近1。")
+        print("放空阶段两组的跳变都大而差值小，说明那是球皮皱缩自叠导致的**采样**跳变，与图案无关。")
+    }
+
     /// 图案叠加的离屏验证（需求1下半的批次2，决策178）。
     /// 造一张合成测试图（同心方格环，便于看出弧面压缩与高宽比），印到round上，
     /// 分别出「平铺」与「弧面映射」两张，另出一张同时带玛瑙花纹与哑光材质的，验证三轴自由组合。

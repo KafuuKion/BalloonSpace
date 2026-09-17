@@ -161,6 +161,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyDisplaySelection()
         displays.refresh()
         backfillDefaultBalloonSize()
+        // 启动时也要按「默认气球大小」定显示比例。原先这里没有这一步，`applyDisplayScale`只在
+        // `settingsChanged`里调用，于是启动后`displayScale`一直是出厂的1/8，而**任何一次**
+        // 涉及显示的设置变更（包括拨「仅在主显示器上运行」这个开关本身）都会把它改成
+        // 1/8 ×（默认气球大小/基准）= 1/8 × 0.7。`pointsPerMeter`随之变到七成，
+        // 米到点的换算整体缩放一次：已有气球的屏幕位置与大小当场跳变，允许区域在世界里同时涨到1.43倍。
+        // 顺序必须在`refresh()`之后再`refresh()`一次，因为`pointsPerMeter`是在`refresh`里按`displayScale`算的。
+        applyDisplayScale()
+        displays.refresh()
         configureWorld()
         configureMainMenu()
         configureStatusItem()
@@ -347,6 +355,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// P4：把鼠标事件接到`InputRouter`，并用全局监视器按命中测试开关点击穿透。
     private func configureInteraction() {
         layers.router = router
+        // 渲染层发现「画不出来」时抓快照（决策137的后续）：以前这里只有一条NSLog，需求方要去Console里翻，
+        // 实际上从来没抓到过。现在同一时刻直接写一个文件，把文件发过来就够。
+        layers.onDiagnosticNeeded = { [weak self] reason in
+            guard let self else { return }
+            DispatchQueue.main.async { self.writeDisplayState(reason: reason) }
+        }
         router.send = { [weak self] commands in
             guard let self else { return }
             // 记住「最后选择的气球」，快捷键在无选中时以它为对象（需求4.1.4.5）
@@ -527,6 +541,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lock.unlock()
             layers.render(snapshot, displays: displays)
         }
+        checkDisplayHealth()
         updateFrameStatistics()
     }
 
@@ -690,6 +705,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         latestObstacles.displays = displays.regions
         lock.unlock()
+        writeDisplayState(reason: "屏幕参数变化（NSApplication.didChangeScreenParametersNotification）")
+    }
+
+    // MARK: 显示器状态诊断（决策137的后续）
+
+    /// 上一次落盘的时刻与已落盘的份数（异常触发的那条要限流，否则每秒一份）。
+    private var lastDisplayStateWrite: Date?
+    private var displayStateWriteCount = 0
+    private var healthCheckFrame = 0
+
+    /// 按当前设置**应当**是多少显示比例，用来抓`applyDisplayScale`没被调用这类漂移。
+    private var expectedDisplayScale: Double? {
+        let baseline = SettingsStore.baselineBalloonSizePercent(screenWidthPoints: displays.mainScreenWidthPoints,
+                                                               screenWidthMillimeters: displays.mainScreenWidthMillimeters)
+        let percent = settingsStore.settings.defaultBalloonSizePercent
+        guard baseline > 0, percent > 0 else { return nil }
+        return (1.0 / 8.0) * (percent / baseline)
+    }
+
+    /// 抓一份显示器与覆盖层的完整状态。`balloonctl displays`与自动落盘走同一条路径。
+    func captureDisplayState(reason: String) -> DisplayStateSnapshot {
+        lock.lock()
+        let snapshot = latestSnapshot
+        let windowCount = latestObstacles.windows.count
+        lock.unlock()
+        return DisplayDiagnostics.capture(reason: reason, displays: displays, layers: layers,
+                                         snapshot: snapshot, settings: settingsStore.settings,
+                                         boundaryMode: settingsStore.physicsSettings.boundaryMode,
+                                         renderingSuspended: renderingSuspended,
+                                         trackedWindowCount: windowCount,
+                                         appVersion: appVersion, buildRevision: buildRevision,
+                                         expectedDisplayScale: expectedDisplayScale)
+    }
+
+    /// 抓一份并写到`~/Library/Logs/BalloonSpace/display-state-<时间>.log`。返回文件路径。
+    @discardableResult
+    func writeDisplayState(reason: String) -> (url: URL?, anomalies: [DisplayAnomaly]) {
+        let snapshot = captureDisplayState(reason: reason)
+        let anomalies = DisplayDiagnostics.analyze(snapshot)
+        let url = DisplayDiagnostics.write(snapshot, anomalies: anomalies)
+        lastDisplayStateWrite = Date()
+        displayStateWriteCount += 1
+        if let url {
+            NSLog("BalloonSpace: 显示器状态快照已写到%@（异常%d项：%@）", url.path, anomalies.count,
+                  anomalies.map { $0.code }.joined(separator: "、"))
+        }
+        return (url, anomalies)
+    }
+
+    /// 每秒一次的自检：一旦分析出致命项就落盘（限流：至少间隔30秒、一次运行最多20份）。
+    /// 这样即使需求方没来得及跑`balloonctl displays`，文件也已经在那里了。
+    private func checkDisplayHealth() {
+        healthCheckFrame += 1
+        guard healthCheckFrame % 60 == 0 else { return }
+        guard displayStateWriteCount < 20 else { return }
+        if let last = lastDisplayStateWrite, Date().timeIntervalSince(last) < 30 { return }
+        let snapshot = captureDisplayState(reason: "自检发现异常")
+        let anomalies = DisplayDiagnostics.analyze(snapshot)
+        guard anomalies.contains(where: { $0.severity == .fatal }) else { return }
+        if let url = DisplayDiagnostics.write(snapshot, anomalies: anomalies) {
+            NSLog("BalloonSpace: 自检发现%d项显示器异常，快照写到%@（%@）", anomalies.count, url.path,
+                  anomalies.map { $0.code }.joined(separator: "、"))
+        }
+        lastDisplayStateWrite = Date()
+        displayStateWriteCount += 1
     }
 
     // MARK: 快捷键动作（需求4.1.4.5逐项）
@@ -872,6 +952,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lock.lock()
             latestObstacles.displays = displays.regions
             lock.unlock()
+            // 「关掉『仅在主显示器上运行』后气球全消失」就发生在这一步之后，无条件落盘一份（决策137的后续）
+            writeDisplayState(reason: "显示相关设置变更（mainDisplayOnly=\(s.mainDisplayOnly) 模式=\(s.multiDisplayMode.rawValue)）")
         }
         // 追踪线程：模式或频率变了要重启
         if previous?.trackingMode != s.trackingMode || previous?.captureHz != s.captureHz {

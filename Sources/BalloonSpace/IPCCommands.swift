@@ -38,6 +38,82 @@ extension AppDelegate {
                     "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
                     "count": .number(Double(list.count))]
 
+        case "displays":
+            // 诊断（决策137的后续）：当场抓一份「屏幕 × 允许区域 × 覆盖表面 × 气球归属」的完整快照，
+            // 同时写一个文件。多屏下「气球全消失」复现不了的根因就靠这条抓：需求方复现时跑一次
+            // `balloonctl displays`，把返回的`log`那个文件发过来即可。
+            // `NSScreen`与`NSWindow`只能在主线程读，IPC在自己的队列上，所以整段同步回主线程。
+            let write = args["write"]?.boolValue ?? true
+            let snapshot = onMain { self.captureDisplayState(reason: "balloonctl displays") }
+            let anomalies = DisplayDiagnostics.analyze(snapshot)
+            var result: [String: IPCValue] = [
+                "report": .string(DisplayDiagnostics.report(snapshot, anomalies: anomalies)),
+                "anomalies": .array(anomalies.map {
+                    .object(["severity": .string($0.severity.rawValue), "code": .string($0.code),
+                             "detail": .string($0.detail)])
+                }),
+                "screens": .array(snapshot.screens.map { s in
+                    .object(["displayID": .number(Double(s.displayID)), "main": .bool(s.isMain),
+                             "x": .number(Double(s.frame.minX)), "y": .number(Double(s.frame.minY)),
+                             "width": .number(Double(s.frame.width)), "height": .number(Double(s.frame.height)),
+                             "visibleX": .number(Double(s.visibleFrame.minX)), "visibleY": .number(Double(s.visibleFrame.minY)),
+                             "visibleWidth": .number(Double(s.visibleFrame.width)), "visibleHeight": .number(Double(s.visibleFrame.height)),
+                             "backingScaleFactor": .number(s.backingScaleFactor),
+                             "physicalWidthMillimeters": .number(s.physicalWidthMillimeters)])
+                }),
+                "regions": .array(snapshot.regions.map { r in
+                    .object(["displayID": .number(Double(r.id)),
+                             "x": .number(r.frame.minX), "y": .number(r.frame.minY),
+                             "width": .number(r.frame.width), "height": .number(r.frame.height)])
+                }),
+                "surfaces": .array(snapshot.surfaces.map { f in
+                    .object(["displayID": .number(Double(f.displayID)), "layer": .string(f.layer.rawValue),
+                             "screenFrameX": .number(Double(f.screenFrame.minX)),
+                             "screenFrameY": .number(Double(f.screenFrame.minY)),
+                             "screenFrameWidth": .number(Double(f.screenFrame.width)),
+                             "screenFrameHeight": .number(Double(f.screenFrame.height)),
+                             "windowX": .number(Double(f.windowFrame.minX)),
+                             "windowY": .number(Double(f.windowFrame.minY)),
+                             "windowVisible": .bool(f.windowIsVisible),
+                             "windowLevel": .number(Double(f.windowLevel)),
+                             "ignoresMouseEvents": .bool(f.ignoresMouseEvents),
+                             "hasMetalDevice": .bool(f.hasMetalDevice),
+                             "metalDevice": .string(f.metalDeviceName),
+                             "drawableWidth": .number(Double(f.drawableSize.width)),
+                             "drawableHeight": .number(Double(f.drawableSize.height)),
+                             "contentsScale": .number(f.contentsScale),
+                             "hadContent": .bool(f.hadContent)])
+                }),
+                "balloons": .array(snapshot.balloons.map { b in
+                    let region = snapshot.regions.first { $0.frame.contains(b.centroidWorld) }
+                    let pick = DisplayDiagnostics.surfaceIndex(centerPoints: b.centroidPoints, layer: b.layer,
+                                                               surfaces: snapshot.surfaces)
+                    return .object(["id": .number(Double(b.id)), "shape": .string(b.shape),
+                                    "layer": .string(b.layer.rawValue),
+                                    "x": .number(b.centroidWorld.x), "y": .number(b.centroidWorld.y),
+                                    "pointX": .number(Double(b.centroidPoints.x)),
+                                    "pointY": .number(Double(b.centroidPoints.y)),
+                                    // null表示质心不在任何允许区域里
+                                    "regionID": region.map { IPCValue.number(Double($0.id)) } ?? .null,
+                                    "surfaceDisplayID": pick.index.map { IPCValue.number(Double(snapshot.surfaces[$0].displayID)) } ?? .null,
+                                    "surfaceFallback": .bool(pick.usedFallback)])
+                }),
+                "mainDisplayOnly": .bool(snapshot.mainDisplayOnly),
+                "multiDisplayMode": .string(snapshot.multiDisplayMode.rawValue),
+                "boundaryMode": .string(snapshot.boundaryMode.rawValue),
+                "pointsPerMeter": .number(snapshot.pointsPerMeter),
+                "displayScale": .number(snapshot.displayScale),
+                "expectedDisplayScale": snapshot.expectedDisplayScale.map { IPCValue.number($0) } ?? .null,
+                "usedFallbackScale": .bool(snapshot.usedFallbackScale),
+                "renderingSuspended": .bool(snapshot.renderingSuspended),
+                "trackedWindowCount": .number(Double(snapshot.trackedWindowCount)),
+                "registeredShapes": .array(snapshot.registeredShapes.sorted().map { .string($0) })
+            ]
+            if write, let url = DisplayDiagnostics.write(snapshot, anomalies: anomalies) {
+                result["log"] = .string(url.path)
+            }
+            return result
+
         case "help":
             return ["commands": .array(IPCProtocol.commandNames.map { .string($0) })]
 
@@ -180,6 +256,12 @@ extension AppDelegate {
         }
     }
 
+    /// 同步回主线程取值。`NSScreen`、`NSWindow`与`CAMetalLayer`都只能在主线程读，而IPC跑在自己的队列上。
+    /// 主线程从不反过来等IPC队列，所以这里`sync`不会死锁。
+    private func onMain<T>(_ body: () -> T) -> T {
+        Thread.isMainThread ? body() : DispatchQueue.main.sync(execute: body)
+    }
+
     /// 解析目标气球：`id`单个、`ids`多个、`all`为全部、`selected`为当前选中。
     private func resolveIDs(_ args: [String: IPCValue], allowAll: Bool) throws -> [BalloonID] {
         let snap = currentSnapshot()
@@ -207,7 +289,7 @@ extension AppDelegate {
 enum IPCProtocol {
     static let version = "1"
     static let commandNames = [
-        "ping", "help", "windows", "list", "metrics",
+        "ping", "help", "windows", "displays", "list", "metrics",
         "add", "remove", "inflate", "deflate", "gas", "color", "autoinflate", "nozzle",
         "pause", "resume", "settings.get", "settings.set", "settings.open", "settings.reset", "quit"
     ]

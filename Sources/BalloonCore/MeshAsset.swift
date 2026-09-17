@@ -399,3 +399,133 @@ public enum MeshInstantiation {
         return (balloon, gas)
     }
 }
+
+// MARK: - 材料坐标查询与弧面换算（图案叠加的批次3）
+
+extension BalloonMeshAsset {
+    /// 参考三角化里某个顶点在标准形态下的位置。
+    /// 编号规则与`interior.triangles`一致：小于`vertexCount`的是边界顶点，取`keyframes.standard`；
+    /// 其余的是内部顶点，取`interior.interiorPoints`。
+    public func standardPosition(ofVertex index: Int) -> Vector2? {
+        if index < 0 { return nil }
+        if index < vertexCount {
+            return index < keyframes.standard.count ? keyframes.standard[index] : nil
+        }
+        let k = index - vertexCount
+        return k < interior.interiorPoints.count ? interior.interiorPoints[k] : nil
+    }
+
+    /// 标准形态的参考包围盒。**只取边界顶点**，与`Triangulator`算`uv`时用的是同一个集合
+    /// （`Triangulator.swift`第201行按`positions`求，第253行拿它归一化）。
+    /// 内部顶点都在边界以内，算进来不会改变结果，但口径必须写死在一处，
+    /// 否则将来谁改了三角化的取点，`uv`与包围盒就会悄悄对不上。
+    public var standardBoundingBox: (min: Vector2, max: Vector2)? {
+        guard !keyframes.standard.isEmpty else { return nil }
+        var lo = keyframes.standard[0], hi = keyframes.standard[0]
+        for p in keyframes.standard {
+            lo.x = Swift.min(lo.x, p.x); lo.y = Swift.min(lo.y, p.y)
+            hi.x = Swift.max(hi.x, p.x); hi.y = Swift.max(hi.y, p.y)
+        }
+        return (lo, hi)
+    }
+
+    /// 参考包围盒的宽高比`W/H`。
+    /// `uv`是**包围盒**归一化的，u与v方向的物理尺度不同（除非包围盒恰好是正方形），
+    /// 所以任何在`uv`里画的等尺寸图形都要按它修正，不修正的话圆形图案在宽扁形状上会被压成椭圆。
+    public var bboxAspect: Double {
+        guard let box = standardBoundingBox else { return 1 }
+        let h = box.max.y - box.min.y
+        guard h > 1e-12 else { return 1 }
+        return (box.max.x - box.min.x) / h
+    }
+
+    /// 材料坐标系的重心。弧面映射沿「离开它」的方向拉开采样点，所以编辑器与渲染器必须用同一份。
+    /// 团块形状的重心落在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实按`interior.uv`算。
+    public var uvCentroid: Vector2 {
+        guard !interior.uv.isEmpty else { return Vector2(x: 0.5, y: 0.5) }
+        var s = Vector2.zero
+        for p in interior.uv { s = s + p }
+        return s * (1.0 / Double(interior.uv.count))
+    }
+
+    /// 标准形态下的世界点 → 材料坐标。落在球外返回`nil`（编辑器据此拒绝放置、把手柄吸回球内）。
+    ///
+    /// 为什么要这个函数：图案的锚点必须存成`uv`量。`uv`是参考三角化包围盒的归一化坐标、
+    /// **逐顶点固定不变**，所以存在`uv`里的东西等于「画在橡胶上」，随形变被动拉伸，
+    /// 不需要任何额外状态、不需要每帧更新、充放气时也不会跳变。
+    /// 而用户在画布上拖的是**世界坐标**，两者之间就差这一次点定位。
+    ///
+    /// 一并返回`boundaryDistance`：弧面换算要用它算拉开比例，而在这里插值是免费的
+    /// （重心权重已经算出来了），让调用方自己再查一遍就会多写一份插值代码、多一处可以对不上的地方。
+    ///
+    /// 线性扫描：三角形数量在千级，一次拖拽扫一遍完全够用，不值得为它建加速结构。
+    public func uv(atStandardPoint point: Vector2) -> (uv: Vector2, boundaryDistance: Double)? {
+        guard !interior.triangles.isEmpty else { return nil }
+        for t in interior.triangles where t.count >= 3 {
+            guard let a = standardPosition(ofVertex: t[0]),
+                  let b = standardPosition(ofVertex: t[1]),
+                  let c = standardPosition(ofVertex: t[2]) else { continue }
+            let v0 = b - a, v1 = c - a, v2 = point - a
+            let den = v0.x * v1.y - v1.x * v0.y
+            // 退化三角形（三点共线）没有内部，跳过。不跳的话下面要除以零。
+            guard abs(den) > 1e-18 else { continue }
+            let w1 = (v2.x * v1.y - v1.x * v2.y) / den
+            let w2 = (v0.x * v2.y - v2.x * v0.y) / den
+            let w0 = 1 - w1 - w2
+            // 容差取相对值：顶点位置的量级是米（12寸球直径0.3048），
+            // 落在两个三角形公共边上的点在任一侧都该命中，所以允许微小的负重心。
+            let eps = -1e-9
+            guard w0 >= eps, w1 >= eps, w2 >= eps else { continue }
+            guard t[0] < interior.uv.count, t[1] < interior.uv.count, t[2] < interior.uv.count,
+                  t[0] < interior.boundaryDistance.count, t[1] < interior.boundaryDistance.count,
+                  t[2] < interior.boundaryDistance.count else { continue }
+            let uv = interior.uv[t[0]] * w0 + interior.uv[t[1]] * w1 + interior.uv[t[2]] * w2
+            let bd = interior.boundaryDistance[t[0]] * w0
+                   + interior.boundaryDistance[t[1]] * w1
+                   + interior.boundaryDistance[t[2]] * w2
+            return (uv, bd)
+        }
+        return nil
+    }
+}
+
+/// 平摊的材料坐标与弧面采样坐标之间的换算（决策167 的映射，图案与花纹共用）。
+///
+/// 为什么必须有一份CPU侧的实现：片元在平摊位置`x`处采样的是`y(x) = c + (x - c)·k(x)`。
+/// 想让贴片的中心出现在用户拖到的那个平摊位置`p`，存盘的锚点就得先正向算一遍`c + (p - c)·k(p)`。
+/// 这一步是闭式解，不需要迭代求逆。
+///
+/// **这里的公式必须与着色器里那一段逐字一致**（`BalloonRenderer.shaderSource` 里`stretchShared`那几行）。
+/// 两边各写一份是没办法的事（一份是Swift、一份是MSL），所以用单元测试把两边的采样点对齐钉住。
+public enum CurvedSurfaceMapping {
+    /// MSL的`smoothstep(0, 1, x)`。Swift标准库没有，照抄一份。
+    @inlinable
+    public static func smoothstep01(_ x: Double) -> Double {
+        let t = Swift.min(Swift.max(x, 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// 拉开比例`k = θ/sin(θ)`。
+    ///
+    /// 伪法线的z正好是「视线与表面法线夹角」的余弦：中心处1（正对观察者）、轮廓处0（掠射）。
+    /// 于是「曲面弧长 ÷ 投影半径」= θ/sin(θ)，θ = acos(nz)。中心处1、轮廓处π/2≈1.5708。
+    ///
+    /// `boundaryDistance`来自资产、逐顶点固定不变，所以`k`只是**材料点的函数**，
+    /// 与气球当前形状无关——这是整套映射能放在材料坐标系里的前提。
+    public static func stretch(boundaryDistance: Double, curvature: Double) -> Double {
+        let cn = Swift.min(Swift.max(boundaryDistance, 0), 1)
+        let nz = smoothstep01((pow(cn, 0.45)).squareRoot())
+        let sinT = Swift.max(1 - nz * nz, 0).squareRoot()
+        // θ→0 时是0/0，极限为1，必须显式挡住
+        let k = sinT < 1e-3 ? 1 : acos(nz) / sinT
+        let strength = Swift.min(Swift.max(curvature, 0), 1)
+        return 1 + (k - 1) * strength
+    }
+
+    /// 平摊锚点 → 弧面锚点。`centre`用`asset.uvCentroid`。
+    public static func anchor(flat: Vector2, centre: Vector2,
+                             boundaryDistance: Double, curvature: Double) -> Vector2 {
+        let k = stretch(boundaryDistance: boundaryDistance, curvature: curvature)
+        return centre + (flat - centre) * k
+    }
+}

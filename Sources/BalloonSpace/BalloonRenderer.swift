@@ -126,8 +126,33 @@ final class BalloonRenderer {
 
     /// 只给离屏验证用（`--overlay-preview`）：直接塞一张纹理数组，绕过图像库。
     func setPatternTextureForTesting(_ texture: MTLTexture) { inkTextures = texture }
-    /// 只给离屏验证用：一层图案的放置。正式的逐类型配置在批次4。
-    struct TestOverlay { var anchor: SIMD2<Float>; var halfWidth: Float; var slice: Int }
+    /// 一层图案的**已解析**放置。批次3把它扩成完整的一层，批次4的逐类型配置会填同一个结构。
+    ///
+    /// **锚点与半宽存的是「平摊」量，不是弧面量。** 方案原文写的是存弧面坐标，我改了：
+    /// 弧面换算要乘一个与`patternCurvature`有关的系数，而那是一个**用户可调的滑杆**——
+    /// 把弧面坐标烘进存档，用户一动滑杆所有人的图案位置就跟着挪。
+    /// 存平摊量加锚点处的`boundaryDistance`（编辑器一次点定位就一并拿到），
+    /// 每次填`Uniforms`时现算，滑杆怎么动图案都待在用户摆的那块球皮上。
+    struct TestOverlay {
+        /// 平摊材料坐标（`uv`）里的锚点。
+        var anchor: SIMD2<Float>
+        /// u方向半宽，单位是「参考包围盒高度的比例」——与着色器里`d.x`乘过`bboxAspect`之后的尺度一致，
+        /// 所以正方形的图给出的贴片就是正方形的。
+        var halfWidth: Float
+        /// 纹理数组的片索引。
+        var slice: Int
+        /// 锚点处的到边界归一化距离，弧面换算要用。默认1（重心处，k=1、不挪动）。
+        var boundaryDistance: Float = 1
+        /// 图像自身的宽高比（宽/高）。半高按它算，不乘的话非方图会被拉成方的。
+        var imageAspect: Float = 1
+        /// 贴片自转，弧度。
+        var rotation: Float = 0
+        /// 着色：`tintMode` 0原色、1乘色、2蒙版；`tint.w`是强度。
+        var tint: SIMD4<Float> = .zero
+        var tintMode: Int = 0
+        /// 这一层自己的不透明度倍率。
+        var opacity: Float = 1
+    }
     var overlayForTesting: [TestOverlay] = []
     static var overlayCurvatureForTesting: Float = 1
 
@@ -1005,20 +1030,38 @@ final class BalloonRenderer {
                                                      BalloonRenderer.overlayStretchFade)
                         var place = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
                         var shape4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
+                        var tint4 = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
+                        let centre = uvCentres[d.shape] ?? SIMD2(0.5, 0.5)
+                        let curvature = Double(BalloonRenderer.overlayCurvatureForTesting)
                         withUnsafeMutableBytes(of: &place) { rp in
                             withUnsafeMutableBytes(of: &shape4) { rs in
-                                let p = rp.bindMemory(to: SIMD4<Float>.self)
-                                let q = rs.bindMemory(to: SIMD4<Float>.self)
-                                for (i, o) in overlayForTesting.enumerated() where i < 4 {
-                                    p[i] = SIMD4(o.anchor.x, o.anchor.y, o.halfWidth, 0)
-                                    // 半高按图像高宽比算（贴片是正方的片、图原比例居中，两处都拉一次就错两次）
-                                    q[i] = SIMD4(o.halfWidth, Float(o.slice), 1, 0)
+                                withUnsafeMutableBytes(of: &tint4) { rt in
+                                    let p = rp.bindMemory(to: SIMD4<Float>.self)
+                                    let q = rs.bindMemory(to: SIMD4<Float>.self)
+                                    let t = rt.bindMemory(to: SIMD4<Float>.self)
+                                    for (i, o) in overlayForTesting.enumerated() where i < 4 {
+                                        // 平摊 → 弧面：片元在平摊位置x处采样的是c + (x - c)·k(x)，
+                                        // 要让贴片中心出现在用户拖到的那个平摊位置p，存盘的锚点就得先正向算一遍。
+                                        // 闭式解，不需要迭代求逆。
+                                        let k = Float(CurvedSurfaceMapping.stretch(
+                                            boundaryDistance: Double(o.boundaryDistance), curvature: curvature))
+                                        let arc = centre + (o.anchor - centre) * k
+                                        // 尺寸同乘k：不乘的话贴在轮廓附近的图案会比摆的时候小一大截
+                                        // （轮廓处k到π/2≈1.571，差五成半）
+                                        let halfU = o.halfWidth * k
+                                        // 半高按图像自身的高宽比算。贴片是正方的片、图原比例居中，
+                                        // 两处都拉一次就会错两次，所以只在这里拉一次。
+                                        let halfV = halfU / Swift.max(o.imageAspect, 1e-4)
+                                        p[i] = SIMD4(arc.x, arc.y, halfU, o.rotation)
+                                        q[i] = SIMD4(halfV, Float(o.slice), o.opacity, Float(o.tintMode))
+                                        t[i] = o.tint
+                                    }
                                 }
                             }
                         }
                         uniforms.overlayPlacement = place
                         uniforms.overlayShape = shape4
-                        uniforms.overlayTint = (.zero, .zero, .zero, .zero)
+                        uniforms.overlayTint = tint4
                     }
                     uniforms.centerAndLights = SIMD4(d.center.x, d.center.y, Float(d.lights.count),
                                                      lightingGain * BalloonRenderer.diffuseGainAtFullSlider)
