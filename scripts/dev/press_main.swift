@@ -1174,6 +1174,10 @@ func parseCommonOptions() {
         return Double(argv[k + 1])
     }
     if argv.contains("--normalpress") { diagnosticGestureStyle = .normalPress }
+    // 耳朵吸入那条轨的候选修法 A/B（需求方 2026-09-18 缺陷 7）：守门数字要在同一个二进制里对照。
+    if let k = argv.firstIndex(of: "--earfix"), k + 1 < argv.count { ContactSolver.earFixMode = argv[k + 1] }
+    if let v = num("--wrapmin") { ContactSolver.earWrapMinVertices = Int(v) }
+    if let v = num("--wrapagree") { ContactSolver.earWrapMaxAgreement = v }
     if argv.contains("--oldspawn") { PhysicsWorld.spawnLeastOverlapFallback = false }
     if argv.contains("--oldtransport") { SoftBalloon.transportOnlyNewPenetration = false }
     if argv.contains("--noramp") { PhysicsWorld.newWindowRampSeconds = 0 }

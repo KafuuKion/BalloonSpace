@@ -2199,6 +2199,43 @@ public final class PhysicsWorld {
                 }
             }
         }
+        // 缠绕兜底（耳朵吸入，需求方 2026-09-18 缺陷 7 的候选丙；默认关）：
+        // 下面那条深重叠判据用的是「质心距 < 0.85 ×（两球等面积圆半径之和）」，而**耳朵伸出质心的距离
+        // 远超等效半径**——球被耳朵卷住时实测质心距 183 mm、门限只有 138 mm，永远判不成深重叠对；
+        // 逐顶点接触这时也救不了：耳朵把球围成一圈，各顶点的最近墙法向指向四面八方，
+        // 每帧几百毫米修正的合力却接近零（实测方向一致度 0.02 到 0.18）。
+        // 所以这里按接触求解器认定的「缠绕对」再走一次整体分离，口径与下面那段完全一样（搬运，不注入速度）。
+        if ContactSolver.earFixMode == "c" || ContactSolver.earFixMode == "ac",
+           !contactSolver.wrappedPairs.isEmpty {
+            var shift = [Vector2](repeating: .zero, count: bodies.count)
+            let centroids = bodies.map { $0.centroid }
+            var seen = Set<Int>()
+            for (i, j) in contactSolver.wrappedPairs {
+                guard i < bodies.count, j < bodies.count else { continue }
+                let key = Swift.min(i, j) * bodies.count + Swift.max(i, j)
+                if !seen.insert(key).inserted { continue }
+                var dir = centroids[i] - centroids[j]
+                let d = dir.length
+                if d < 1e-9 {
+                    dir = Vector2(x: cos(Double(i * 7 + j)), y: sin(Double(i * 7 + j)))
+                } else {
+                    dir = dir * (1.0 / d)
+                }
+                // 方向取「被缠住的那只（顶点方）离开对方质心」的一侧，与 `ContactSolver` 认定时用的一致。
+                let ma = bodies[i].totalMass, mb = bodies[j].totalMass
+                let fa = mb / Swift.max(ma + mb, 1e-12), fb = ma / Swift.max(ma + mb, 1e-12)
+                shift[i] += dir * (PhysicsWorld.deepOverlapStep * fa)
+                shift[j] += dir * (-PhysicsWorld.deepOverlapStep * fb)
+            }
+            for (k, body) in bodies.enumerated() {
+                var s = shift[k]
+                let len = s.length
+                if len <= 0 { continue }
+                if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
+                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                body.translate(by: s)
+            }
+        }
         // 深度重叠的整体分离：沿质心连线按质量比例把两球推开（当作搬运，不注入速度），每对每子步最多deepOverlapStep，
         // 每只气球累计后限幅到deepOverlapTotalStep
         if !deepPairs.isEmpty {
