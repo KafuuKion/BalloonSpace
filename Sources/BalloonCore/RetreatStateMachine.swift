@@ -183,16 +183,34 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
                                           maxOverlap: Double = RetreatStateMachine.squeezeReleaseMaxOverlap) -> Bool {
         if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind || isManualOnce { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
+        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
+                             include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
 
+    /// 「仅移动一次」这一下**能不能留住**：普通层窗口盖住包围盒安全区的比例还在门限之上。
+    ///
+    /// 纯函数，`observeManualMoveRelease`调的就是它（返回true＝还压着＝不归还），
+    /// 菜单那边也调它来决定父项是否置灰（需求方2026-09-18：身上没有窗口时「仅移动一次」
+    /// 同一帧就被归还、看起来像没反应，那种情况直接置灰）。
+    ///
+    /// **必须是同一份代码而不是「同样的算法」**：两处一旦各写一遍，就会出现
+    /// 「能点但当帧归还」或者「置灰但其实能留住」——判据与置灰条件必须逐位同源。
+    /// 静态、无状态：菜单只有快照（包围盒与窗口表），没有、也不该有状态机实例。
+    public static func canHoldManualMove(windows: [WindowObstacle], boundingBox: BoardRect,
+                                         maxOverlap: Double) -> Bool {
+        overlapRatio(windows: windows, boundingBox: boundingBox,
+                     include: { $0.layer == .normal }) > maxOverlap
+    }
+
     /// 包围盒外扩安全区被这些窗口盖住的面积比。三条返回判据（挤压、压扁、出生在后层）
     /// 用的是同一套算式，只有「算哪些窗口」不同，抽出来免得三份各自漂移。
-    private func overlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
-                              include: (WindowObstacle) -> Bool) -> Double {
+    ///
+    /// 写成静态的（本身就不读实例状态，`include`要用`blockerIDs`的那一处由调用方闭包捕获），
+    /// 这样`canHoldManualMove`那条纯函数能与四条返回判据共用同一份算式。
+    private static func overlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
+                                     include: (WindowObstacle) -> Bool) -> Double {
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         let area = Swift.max(zone.width * zone.height, 1e-12)
         var overlap = 0.0
@@ -280,8 +298,8 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                              maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
+                             include: { $0.layer == .normal }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
@@ -295,8 +313,8 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeSpawnBehindRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                                    maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isSpawnedBehind, !isCrowded, !isCrushed, !isCovered else { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
+                             include: { $0.layer == .normal }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
@@ -310,11 +328,12 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// **一个已知的退化情形**：身上压根没有窗口时重叠比就是0，于是「移动一次」在下一帧就被归还。
     /// 这是语义本身决定的（「之后退避与返回逻辑照常」＝没有理由待在那一层就回来），
     /// 不是判据取错；若需求方要「先待够一会儿」，那是另加一条驻留期，不是改这里的门限。
+    /// **需求方2026-09-18定案**：这种情况在菜单那一侧直接把父项置灰，而不是让用户点了没反应——
+    /// 菜单调的是下面这条`canHoldManualMove`，与这里同一份代码，不会出现「能点但当帧归还」。
     public mutating func observeManualMoveRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                                   maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isManualOnce, !isCrowded, !isCrushed, !isCovered, !isSpawnedBehind else { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        if Self.canHoldManualMove(windows: windows, boundingBox: boundingBox, maxOverlap: maxOverlap) { return false }
         finishRetreat()
         return true
     }

@@ -28,6 +28,10 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     /// 与`resolveDecor`分开是因为出生解析用配置自带的选择策略，这里要按用户当场的操作临时覆盖它；
     /// 两者最终都调同一份`OverlayResolver.resolve`与应用层随机源（`AppDelegate.resolveOverlayDecor(shape:selection:)`）。
     var resolveDecorForSelection: (BalloonShape, OverlaySelection) -> BalloonDecor = { _, _ in .none }
+    /// 最新的窗口表（`WindowTracker`采到的那一份，`AppDelegate.latestObstacles.windows`）。
+    /// 「仅移动一次」的置灰判据要用它（见`MenuStructure.canMoveOnce`）。与`snapshot`一样经闭包注入：
+    /// 本类不持有`WindowTracker`，也不该自己去采窗口——菜单只消费别人采好的那一份。
+    var windows: () -> [WindowObstacle] = { [] }
 
     /// 菜单关闭回调（右键抓取在菜单关闭时才放开，需求4.1.1）。
     private var onClose: (() -> Void)?
@@ -123,6 +127,12 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         // 手动摆放层级（IF-6，需求方2026-09-17；2026-09-18改成两级）。
         // 父项可点＝仅单次移动（挪一次，之后退避与返回逻辑照常）；二级「保持在前／后方」＝
         // 显式锁定，也就是 IF-6 原来那个勾选项——已经在那一层时勾上，再点一次回普通层。
+        //
+        // 选中的球身上都没有窗口时**父项置灰**（需求方2026-09-18定案）：那一下会被同一帧归还，
+        // 点了看起来像没反应。判据与世界侧的返回判据同源，见`MenuStructure.canMoveOnce`。
+        // 与层级无关（前后两条问的是同一句「身上有没有普通层窗口」），所以只算一次。
+        let moveTargets = selectedIDs.compactMap { id in snap?.balloons.first { $0.id == id } }
+        let canMoveOnce = MenuStructure.canMoveOnce(balloons: moveTargets, windows: windows())
         for layer in [BalloonLayer.behind, .front] {
             let ids = selectedIDs
             let allThere = !ids.isEmpty && ids.allSatisfy { id in
@@ -130,6 +140,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             }
             menu.addItem(MenuStructure.layerMoveItem(
                 layer: layer, all: false, enabled: hasBalloon, isCurrentLayer: allThere,
+                canMoveOnce: canMoveOnce,
                 once: { [weak self] in self?.send([.setLayer(ids: ids, layer: layer, sticky: false)]) },
                 keep: { [weak self] target in self?.send([.setLayer(ids: ids, layer: target, sticky: true)]) }))
         }

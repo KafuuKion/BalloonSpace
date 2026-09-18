@@ -595,6 +595,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.snapshot = router.snapshot
+        // 「仅移动一次」的置灰判据要最新的窗口表（需求方2026-09-18定案）。
+        // 与`snapshot`同一把锁；这里单独一个闭包而不是把两者合成一个，是因为菜单在同一次构建里
+        // 只读一次窗口表，`ContextMenuController`自己会把结果算好再传给`MenuStructure`。
+        contextMenu.windows = { [weak self] in
+            guard let self else { return [] }
+            self.lock.lock(); defer { self.lock.unlock() }
+            return self.latestObstacles.windows
+        }
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
         // 颜色列表接到设置里的颜色配置（需求方2026-09-18菜单变更第1项「补齐到与菜单栏一致」）。
         // 在此之前这条线**从来没接过**，右键菜单一直用`ContextMenuController`里那个默认闭包
@@ -2170,14 +2178,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 菜单栏的「全部移动到所有窗口前面／后面」（需求方2026-09-18菜单变更第3项）。
     /// 勾选状态按「全部气球都在那一层」判定，与右键菜单多选时同一口径。
+    ///
+    /// 「全部气球都没有窗口盖着」时父项置灰（需求方2026-09-18定案），判据与右键那一侧同一个
+    /// `MenuStructure.canMoveOnce`，也就是世界侧`observeManualMoveRelease`的那一份。
+    /// 快照与窗口表在**同一把锁的同一段临界区**里取：分两次取会读到两个时刻的世界，
+    /// 极端情形下「气球在这儿、窗口表是上一帧的」，置灰就会与实际差一帧。
     private func layerMoveAllItem(_ layer: BalloonLayer) -> NSMenuItem {
         lock.lock()
         let balloons = latestSnapshot?.balloons ?? []
+        let windows = latestObstacles.windows
         lock.unlock()
         let ids = balloons.map { $0.id }
         let allThere = !ids.isEmpty && balloons.allSatisfy { $0.layer == layer }
         return MenuStructure.layerMoveItem(
             layer: layer, all: true, enabled: !ids.isEmpty, isCurrentLayer: allThere,
+            canMoveOnce: MenuStructure.canMoveOnce(balloons: balloons, windows: windows),
             once: { [weak self] in self?.enqueue([.setLayer(ids: ids, layer: layer, sticky: false)]) },
             keep: { [weak self] target in self?.enqueue([.setLayer(ids: ids, layer: target, sticky: true)]) })
     }

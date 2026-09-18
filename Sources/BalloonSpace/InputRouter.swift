@@ -12,6 +12,7 @@ import BalloonCore
 ///   「以光标位置为中心点」，因此是同一个抓取手势，不另外走整体平移；决策84）。
 /// - option + 左键：抓住的同时充气一次；shift + option + 左键：放气一次（决策86，避免与抓取冲突）。
 /// - 右键按下：不抓取（决策182），只记手势；松开且未怎么移动才打开右键菜单，菜单关闭后手势才结束。
+///   按下那一刻若这只球还没被选中，就把选择换成仅它一只（需求方2026-09-18，见`selectForContextMenu`）。
 /// - 右键拖动：绘制矩形选框多选（框选只做UI，选中结果经`selectionChanged`告诉世界）。
 /// - 修饰键按`InteractionBindings`（决策76）：按command按压球皮，shift+command拉扯，再加option加力。
 final class InputRouter {
@@ -139,6 +140,23 @@ final class InputRouter {
         return [.selectionChanged(ids: [])]
     }
 
+    /// 右键按在气球上时的选中（需求方2026-09-18：「右键弹菜单时立刻给涉及的气球加选中高亮」）。
+    /// 返回要在开手势那一刻发出的命令，没有要改的就是空数组。
+    ///
+    /// **按 macOS 惯例分两种**：这只球不在当前选中集合里＝选择**换成**仅它一只（用户指的是它，
+    /// 不是之前选的那些）；它已经在集合里＝集合原样不动（多选之后右键要能对整个选区动作）。
+    /// 集合不变时**一条命令都不发**：`selectionChanged`会进命令队列、触发世界写与快照变化，
+    /// 每次右键都灌一条等值命令没有意义。
+    ///
+    /// 不用`clearSelectionIfOutside`那条：它只会把选择清空，清空之后菜单就没有作用对象了
+    /// （`ContextMenuController.selectedIDs`在选中不足两只时退回右键点中的那一只，但描边不会出现）。
+    private func selectForContextMenu(_ id: BalloonID) -> [WorldCommand] {
+        guard let snap = snapshot() else { return [] }
+        let selected = snap.balloons.filter { $0.isSelected }.map { $0.id }
+        if selected.contains(id) { return [] }
+        return [.selectionChanged(ids: [id])]
+    }
+
     /// 点在气球之外的桌面上（由`AppDelegate`的全局监视器转来）。
     ///
     /// 不能走`mouseDown`：光标不在气球上时覆盖窗口是穿透的（`shouldCapture`为false），
@@ -194,6 +212,16 @@ final class InputRouter {
             begin(Gesture(kind: .grab, balloonID: id, startWorld: world,
                           startTime: Date.timeIntervalSinceReferenceDate, moved: false,
                           pendingMenu: true, startScreen: screenPoint))
+            // 按下这一刻就把菜单要作用的球标成选中（需求方2026-09-18定案）。
+            // 在此之前右键只记`pendingMenu`、选中集合原封不动（决策182起连`grabBegin`也不发），
+            // 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
+            // **macOS 惯例**：右键点在未选中项上＝选择**换成**仅该项；右键点在已选中集合里的一项上＝
+            // 集合保持不变（多选后右键要能对整个选区动作，「你们永远在一起吧」「解除全部连接」靠它）。
+            // 这也是`clearSelectionIfOutside`「右键绝不清空」那条注释的正确读法：不清空**别人的**
+            // 选择去换成空集，而是换成这一只——菜单作用范围与屏幕上的描边始终一致。
+            // 拖过阈值转框选（决策126）照旧：`mouseDragged`那条路径会用框住的集合再发一次。
+            let commands = selectForContextMenu(id)
+            if !commands.isEmpty { send(commands) }
             return
         }
         // 左键：一律抓住，按下即生效；带修饰键时同时按住持续充放气（决策86，速率见需求方2026-09-16）
