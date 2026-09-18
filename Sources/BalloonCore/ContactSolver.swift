@@ -160,6 +160,50 @@ public struct ContactSolver {
     public static var grabPenetrationFade = true
     /// 候选乙的衰减底线：预测到穿透时合力最多衰减到这个比例，不至于让抓取彻底失灵。
     public static var grabPenetrationFadeFloor = 0.0
+    /// **衰减的触发口径**（2026-09-18 夜，需求方反馈第 6、17 条的真因所在）。
+    ///
+    /// 决策204 乙原来的判据是「本子步的靠近量 > 到**胶囊面**还剩的间距」。
+    /// 问题出在「到胶囊面还剩多少」这一句上：**持续贴合**的两层膜被接触屏障顶在胶囊面上，
+    /// `bestDist ≈ r`，于是 `gap = max(bestDist - r, 0) ≈ 0`，任何一点点靠近都满足判据，
+    /// 衰减系数掉到 `gap/closing ≈ 0`。可是那里离真的穿透还差整整一个胶囊半径
+    /// （环距大处 15.1 mm，240 Hz 下相当于 3.6 m/s 的靠近速度），根本没有穿透危险。
+    /// 后果有两条，都被实机报了回来：
+    /// 一是**放气态／贴着东西的球抓不动**（球皮到处自贴合，衰减常驻 0，抓取合力恒为 0）；
+    /// 二是**被拖处的膜高频抽动**：贴合面每个子步「接触推开 → 抓取压回」循环一次，
+    /// 判据跟着在成立与不成立之间跳，合力在 0 与满额之间来回切（heart 实测衰减翻转占 71% 的帧、
+    /// 合力极差满量程 2.0 N、抓点邻域位移二阶差 6.74 mm）。
+    ///
+    /// 取值：
+    /// - `"barrier"`（**采用**，默认）：只有在本子步**屏障真的被冲过**时才衰减，
+    ///   也就是连续碰撞检测或解缠在这只球上命中过。实测持续贴合的那些场景
+    ///   CCD 与解缠命中都是每帧 0.00，而 notes 贴墙掰折那一路 CCD 每帧都在命中。
+    /// - `"skin"`：判据里的剩余间距改用到**膜本身**的距离 `bestDist`，不再减去胶囊半径。
+    /// - `"always"`：决策204 乙的原样。
+    ///
+    /// **实测结论**：`"barrier"` 与 `"skin"` 都**守不住** notes 贴墙掰折那道门
+    /// （30 格贴墙扫描交错 22 格与 8 格，`"always"` 是 0 格），因为屏障被冲过时再减力已经晚了一个子步。
+    /// 所以触发口径保持 `"always"`，抓不动与抽动改由**方向化**（`grabFadeDirectional`）解决。
+    public static var grabFadeGate = "always"
+    /// **衰减只作用在闭合方向上**（2026-09-18 夜，采用）。
+    ///
+    /// 决策204 乙把系数乘在抓取**合力**上，于是「两层膜正贴着、合力却是沿着膜面拖」这种情形
+    /// 也被整体清零：球拖不动（第 6 条），而且贴合面每子步「推开→压回」一次、判据跟着跳，
+    /// 合力在 0 与满额之间来回切，被拖处的膜高频抽动（第 17 条）。
+    /// 改成只缩**合力沿闭合方向的那一个分量**：压紧两层膜的那一份照样被按 `gap/closing` 减掉
+    /// （notes 贴墙掰折那一路的力几乎全在闭合方向上，逐格扫描仍是 0 交错），
+    /// 而沿膜面的那一份原样保留，拖动照旧、也不再随判据跳。
+    /// 关掉即回到乘在合力上的原样，只为 A/B 保留。
+    public static var grabFadeDirectional = false
+    /// **判据的死区**（2026-09-18 夜，采用）：剩余间距不小于这个值才开始算「快要穿过去」，m。
+    ///
+    /// 决策204 乙的 `gap = max(bestDist - r, 0)` 在**持续贴合**时恒为 0（接触屏障就是把两层膜
+    /// 顶在胶囊面上的），于是任何一点点靠近都让系数掉到 0。加一个死区之后，
+    /// 判据变成「本子步的靠近量要大过这个死区才算危险」：
+    /// 常规拖动一子步只靠近零点几毫米（0.3 m/s 在 240 Hz 下是 1.25 mm），够不着死区，衰减不触发；
+    /// 而 notes 贴墙掰折那一路一个子步合拢 14.3 mm（决策204 实测），远在死区之上，照样被减力。
+    /// 取值由 notes 贴墙 30 格扫描定：0／0.0005／0.001 三档交错都是 0 格，0.002 起涨到 13 格，
+    /// 所以取能守住门的最大值 0.001 m（240 Hz 下相当于 0.24 m/s 的闭合速度阈）。
+    public static var grabFadeGapFloor = 0.001
     /// 兜底夹持的最大趟数与每趟往回夹的比例。0.5 的六趟把位移夹到原来的 1.6%，
     /// 等价于「夹回子步起点」，而前几趟通常就够了（实测多数子步 1 到 2 趟即无新交叉）。
     public static var selfCCDPasses = 6
@@ -370,6 +414,11 @@ public struct ContactSolver {
     private var untangleNetHit: [Bool] = []
     /// 候选乙：本子步每只球的「自穿透预测」衰减系数，帧末写回`SoftBalloon.selfPenetrationFade`。
     private var penFade: [Double] = []
+    /// 与`penFade`配套的**分离方向**（方向化衰减用），取产生最小系数的那一对的分离方向。
+    private var penFadeDir: [Vector2] = []
+    /// `grabFadeGate == "barrier"` 用：本子步这只球的自碰撞屏障有没有真的被冲过
+    /// （连续碰撞检测或解缠命中）。没冲过就不写回衰减，见`grabFadeGate`的长注释。
+    private var barrierOverrun: [Bool] = []
 
     // MARK: - 耳朵吸入（需求方 2026-09-18 缺陷 7）
 
@@ -412,6 +461,37 @@ public struct ContactSolver {
     /// 再往紧收（顶点数 16 以上）耳朵这边直接退步，32/0.20 时比改前还差。
     public static var earWrapMinVertices = 8
     public static var earWrapMaxAgreement = 0.35
+    /// 第三条门槛：**陷进去的顶点占自己顶点总数的比例**（2026-09-18 夜加）。
+    ///
+    /// 前两条门槛是在「放气球被兔耳围住」这一个场景上扫出来的，那里被围的球**整只**在对方里面
+    /// （实测陷入顶点 79 到 93，占 96 个顶点的 82% 到 97%）。可是「两只放气态的球碰在一起」
+    /// 同样满足前两条：皱成一团的轮廓互相插进去十几个顶点，最近边法向指向四面八方，
+    /// 一致度实测 0.038 到 0.186，正落在门槛里面。于是统一侧推开在两只放气球之间被误触发，
+    /// 而质心连线对「只碰到一角的两团皱皮」根本不是分离方向，两只球被互相推着乱跑：
+    /// 实测 600 帧里质心路程 913→2259 mm（heart）、771→1898 mm（notes），峰值质心速度冲到 5.6 m/s
+    /// （需求方反馈第 8 条「两只以上放气态气球放一起有非常激烈的异常移动」，且「比先前更严重」）。
+    ///
+    /// **实测不成立，默认 0（关）**：两只放气球互相插进去的占比实测 0.688 到 0.771，与被围住那一族
+    /// （0.82 到 0.97）挨得太近；门槛取 0.5 时 96 例耳朵扫描的「未分离」由 2 涨到 10（9 例退步、1 例改善）。
+    /// 分开两族的是下面那条（围人的球自己得撑着），留旗子备查。
+    public static var earWrapMinEnclosedFraction = 0.0
+    /// 第四条门槛：**围人的那只球自己必须是撑起来的**（2026-09-18 夜加）。
+    ///
+    /// 决策209 自己记的必要条件里就有「目标球放气态」这一句：会围人的是**默认态**球的细长附肢
+    /// （兔耳），它要有内压才卷得成闭环。两只都放气的球是两团皱皮，谁也围不住谁，
+    /// 统一侧推开在它们之间只会乱推。判据取**两只球里较撑的那一只**的球皮松弛度
+    /// （`SoftBalloon.membraneSlack()`，0 为放空、1 为标准及以上）：只要有一只撑着，缠绕就可能成立，
+    /// 两只都松弛就一定不成立。只看被撞那一只（`edgeBalloon`）会把「bunny 的顶点陷进放气球」
+    /// 这个方向也关掉，96 例扫描的未分离由 2 涨到 4。
+    public static var earWrapMinHostSlack = 0.5
+    /// 诊断：被认定缠绕的那些对里，陷入顶点占比的最大值与最小值。
+    public static var diagnosticWrapMaxFraction = 0.0
+    public static var diagnosticWrapMinFraction = 1.0
+    /// 诊断计数（挂在`diagnosticCounters`下）：认定为缠绕的有序对出现了多少次、
+    /// 所有「陷入对」里最小的方向一致度、陷入对总数。用来回答「放气态两只球是不是被当成缠绕对了」。
+    public static var diagnosticWrapHits = 0
+    public static var diagnosticIntrusionPairs = 0
+    public static var diagnosticMinAgreement = 1.0
 
     /// 本子步认定为缠绕的有序对（`PhysicsWorld` 的深重叠兜底要读它，候选丙）。
     public private(set) var wrappedPairs: [(a: Int, b: Int)] = []
@@ -444,9 +524,29 @@ public struct ContactSolver {
         }
         for i in intrusions.indices {
             let s = intrusions[i]
+            if ContactSolver.diagnosticCounters {
+                ContactSolver.diagnosticIntrusionPairs += 1
+                if s.sumDepth > 1e-12 {
+                    ContactSolver.diagnosticMinAgreement =
+                        Swift.min(ContactSolver.diagnosticMinAgreement, s.sumNormal.length / s.sumDepth)
+                }
+            }
             guard s.count >= ContactSolver.earWrapMinVertices, s.sumDepth > 1e-12 else { continue }
             let agreement = s.sumNormal.length / s.sumDepth
             guard agreement < ContactSolver.earWrapMaxAgreement else { continue }
+            // 第三条门槛：整只球陷进去的才算缠绕，碰一角的不算（见`earWrapMinEnclosedFraction`）
+            let total = Swift.max(balloons[s.vertexBalloon].vertexCount, 1)
+            let enclosed = Double(s.count) / Double(total)
+            if ContactSolver.diagnosticCounters {
+                ContactSolver.diagnosticWrapMaxFraction = Swift.max(ContactSolver.diagnosticWrapMaxFraction, enclosed)
+                ContactSolver.diagnosticWrapMinFraction = Swift.min(ContactSolver.diagnosticWrapMinFraction, enclosed)
+            }
+            guard enclosed >= ContactSolver.earWrapMinEnclosedFraction else { continue }
+            // 第四条：两只球里至少有一只是撑起来的（见`earWrapMinHostSlack`）
+            let hostSlack = Swift.max(balloons[s.edgeBalloon].membraneSlack(),
+                                      balloons[s.vertexBalloon].membraneSlack())
+            guard hostSlack >= ContactSolver.earWrapMinHostSlack else { continue }
+            if ContactSolver.diagnosticCounters { ContactSolver.diagnosticWrapHits += 1 }
             // 统一推开方向取「对方质心指向自己质心」：耳朵卷成一圈围住球时，逐顶点的最近边法向
             // 指向四面八方、合力为零，只有这一条方向对整只球是一致的，也是离开对方本体最短的一路。
             let a = balloons[s.vertexBalloon], b = balloons[s.edgeBalloon]
@@ -560,9 +660,18 @@ public struct ContactSolver {
             untangleNetL = [Double](repeating: 0, count: balloons.count)
             untangleNetHit = [Bool](repeating: false, count: balloons.count)
             penFade = [Double](repeating: 1, count: balloons.count)
+            barrierOverrun = [Bool](repeating: false, count: balloons.count)
+            penFadeDir = [Vector2](repeating: .zero, count: balloons.count)
+        }
+        if barrierOverrun.count < balloons.count {
+            barrierOverrun = [Bool](repeating: false, count: balloons.count)
+        }
+        if penFadeDir.count < balloons.count {
+            penFadeDir = [Vector2](repeating: .zero, count: balloons.count)
         }
         for i in 0..<balloons.count {
-            untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false; penFade[i] = 1
+            untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false
+            penFade[i] = 1; barrierOverrun[i] = false; penFadeDir[i] = .zero
         }
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
         // 缠绕认定的预扫（耳朵吸入）：只在候选修法开启时跑，关闭时下面的算术与改前逐位相同。
@@ -662,7 +771,11 @@ public struct ContactSolver {
             // 环距门槛与 CCD 一致：正常按压折叠不该被减力。
             if isSelf, ContactSolver.grabPenetrationFade,
                a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
-                let gap = Swift.max(bestDist - r, 0)
+                // `"skin"` 口径：剩余间距量到**膜本身**而不是胶囊面，持续贴合时不再恒为 0。
+                // 死区 `grabFadeGapFloor`：贴合时 `bestDist - r` 恒为 0，不给死区就任何靠近都触发。
+                let gap = ContactSolver.grabFadeGate == "skin"
+                    ? Swift.max(bestDist, ContactSolver.grabFadeGapFloor)
+                    : Swift.max(bestDist - r, ContactSolver.grabFadeGapFloor)
                 let dv = a.positions[c.vertex] - a.previousPositions[c.vertex]
                 let de = (b.positions[e0] - b.previousPositions[e0]) * (1.0 - bestT)
                     + (b.positions[e1] - b.previousPositions[e1]) * bestT
@@ -670,7 +783,11 @@ public struct ContactSolver {
                 let closing = -(dv - de).dot(sepDir)
                 if closing > 1e-9, closing > gap {
                     let f = Swift.max(ContactSolver.grabPenetrationFadeFloor, Swift.min(gap / closing, 1.0))
-                    penFade[c.vertexBalloon] = Swift.min(penFade[c.vertexBalloon], f)
+                    if f < penFade[c.vertexBalloon] {
+                        penFade[c.vertexBalloon] = f
+                        // 记下这一对的**分离方向**：方向化衰减只缩合力在它反向上的分量。
+                        penFadeDir[c.vertexBalloon] = sepDir
+                    }
                 }
             }
             // 1.5 自碰撞的**连续碰撞检测**（候选甲，2026-09-18）。
@@ -732,6 +849,7 @@ public struct ContactSolver {
                         // 不进搬运：拦下来的这段位移本来就不该留在速度里（非弹性接触）。
                         // 留在速度里的话下一子步会以同样的速度再撞一次，屏障变成一台弹簧。
                         if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDHits += 1 }
+                        barrierOverrun[c.vertexBalloon] = true
                         touched = true
                         continue
                     }
@@ -755,6 +873,7 @@ public struct ContactSolver {
                 if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
                 accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
                 if ContactSolver.diagnosticCounters { ContactSolver.diagnosticUntangleHits += 1 }
+                barrierOverrun[c.vertexBalloon] = true
                 if ContactSolver.untangleRigidCompensation {
                     // 记下这份单边位移注入的动量与角动量，帧末（2.5步）用刚体场抵掉。见`untangleRigidCompensation`。
                     let m = a.masses[c.vertex]
@@ -937,8 +1056,13 @@ public struct ContactSolver {
         }
         // 候选乙的系数写回球上（要在`touched`早退之前：只预测、没有真修正的那些子步也得衰减）
         if ContactSolver.grabPenetrationFade {
+            let gateOnBarrier = ContactSolver.grabFadeGate == "barrier"
             for (bi, b) in balloons.enumerated() where penFade[bi] < 1 {
-                b.selfPenetrationFade = Swift.min(b.selfPenetrationFade, penFade[bi])
+                if gateOnBarrier && !barrierOverrun[bi] { continue }
+                if penFade[bi] < b.selfPenetrationFade {
+                    b.selfPenetrationFade = penFade[bi]
+                    b.selfPenetrationFadeDirection = penFadeDir[bi]
+                }
             }
         }
         if !touched { return }

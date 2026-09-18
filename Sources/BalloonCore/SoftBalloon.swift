@@ -810,12 +810,44 @@ public final class SoftBalloon {
     /// 诊断开关：逐区濒危项（决策121）。
     public static var perRegionRiskEnabled = true
 
+    /// 形变濒危度的**宽度项按松弛度淡出**（2026-09-18 夜）。关掉即回到淡出之前的行为，只为 A/B 保留。
+    ///
+    /// 球皮松弛（气量接近放空）时，2D 剪影上的跨度不再由膜决定，而是由球躺在什么上面决定：
+    /// 放气球落在屏幕下沿就会自然摊平，实测 bunny／notes 放气态贴地时 y 轴宽度比只剩 0.79、0.79，
+    /// 濒危度的宽度项直接顶满，`deformationBrake` 恒为 0、抓取合力恒为 0（需求方反馈第 6 条）。
+    /// 而「摊平」对放气球根本不是危险：它没有气压可失，真正的危险（区域面积过零、多边形翻转）
+    /// 由逐区项（`area/deflatedArea < 0.6`）看着，那一项与气量无关。
+    /// 淡出用的是`updateBendingGoal`里已经在用的同一条 slack smoothstep（同样的理由、同样的式子）。
+    public static var riskWidthSlackFade = true
+
+    /// 球皮松弛度（0＝放空、1＝标准及以上），按非喉道区的标准面积加权。
+    /// 与`updateBendingGoal`里逐区的 slack 同一条式子。
+    func membraneSlack() -> Double {
+        var sum = 0.0, weight = 0.0
+        for region in regions where !region.isThroat {
+            let span = Swift.max(region.standardArea * SoftBalloon.slackAreaFraction - region.deflatedArea, 1e-12)
+            var s = Swift.min(Swift.max((region.targetArea ?? region.standardArea) - region.deflatedArea, 0.0) / span, 1.0)
+            s = s * s * (3.0 - 2.0 * s)
+            let w = Swift.max(region.standardArea, 0)
+            sum += s * w
+            weight += w
+        }
+        return weight > 1e-15 ? sum / weight : 1.0
+    }
+
     public func deformationRisk(limit: Double) -> Double {
         guard limit > 0 else { return 0 }
         var worst = 0.0
-        for n in [Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)] {
-            let ratio = widthRatio(along: n)
-            worst = Swift.max(worst, (1.0 - ratio) / limit)
+        // 分母用关键形态插值出来的目标宽度（见`deflatedGoalWidthEnabled`）：
+        // 放气态的目标形状是未充气关键形态，不是标准形态的等比缩小。
+        // 宽度项再按松弛度淡出（见`riskWidthSlackFade`）：球皮松弛时剪影跨度不由膜决定。
+        let widthWeight = SoftBalloon.riskWidthSlackFade ? membraneSlack() : 1.0
+        if widthWeight > 0 {
+            for n in [Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)] {
+                let goal = deformationGoalWidth(along: n)
+                let ratio = goal > 1e-9 ? projectedWidth(along: n) / goal : 1
+                worst = Swift.max(worst, (1.0 - ratio) / limit * widthWeight)
+            }
         }
         var area = 0.0, target = 0.0
         for r in regions where !r.isThroat {
@@ -861,6 +893,12 @@ public final class SoftBalloon {
     /// `ContactSolver.project`写入，`deformationBrake`把它乘进抓取／球皮外力的合力里。
     /// 每个子步开头归1（`beginSubstep`），所以读到的永远是「上一子步的预测」，不会跨帧留陈值。
     public var selfPenetrationFade: Double = 1.0
+    /// 抓取形变刹车的**限速状态**（见`PhysicsWorld.grabBrakeSlewPerSecond`）：上一子步实际用的刹车值。
+    /// `grabBegin` 时复位为 1。
+    public var grabBrakeState: Double = 1.0
+    /// 与`selfPenetrationFade`配套的**分离方向**（单位向量，由接触面指向被推的顶点）。
+    /// `applyGrabSpring` 的方向化衰减只缩合力在它反向上的分量，见`ContactSolver.grabFadeDirectional`。
+    public var selfPenetrationFadeDirection: Vector2 = .zero
 
     /// 濒危度对应的渐进阻力系数，1为不打折、0为完全挡住（需求方2026-09-16）。
     /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
@@ -901,6 +939,100 @@ public final class SoftBalloon {
         var dot = 0.0, crs = 0.0
         for i in 0..<vertexCount {
             let r = restPositions[i] - cRest
+            let p = positions[i] - cNow
+            dot += masses[i] * (r.x * p.x + r.y * p.y)
+            crs += masses[i] * (r.x * p.y - r.y * p.x)
+        }
+        let len = (dot * dot + crs * crs).squareRoot()
+        guard len > 1e-18, len.isFinite else { return (1, 0) }
+        return (dot / len, crs / len)
+    }
+
+    /// 形变判据专用的目标宽度：目标形状取**关键形态插值**而不是静息形状的等比缩放（2026-09-18 夜）。
+    ///
+    /// **为什么必须分出这一条**（需求方反馈第 6 条「放气态 bunny 拖不动」的真因，实测支持）：
+    /// `goalWidth` 把静息（＝标准关键形态）等比缩放 √(A_goal/A_rest) 当目标。放气态的真实目标形状
+    /// 是**未充气关键形态**，它不是标准形态的等比缩小：气球放空会摊平。于是放气态即使完好无损，
+    /// 两个主轴上的 `widthRatio` 一个远大于 1、一个远小于 1（bunny 躺在屏幕下沿实测 x 轴宽度项 -1.612、
+    /// y 轴 +1.150），`deformationRisk` 读成「被压扁到极限」并返回 1，`deformationBrake` 于是恒为 0，
+    /// 而 `PhysicsWorld.applyGrabSpring` 把它整体乘在抓取合力上 —— 合力恒为 0，球拖不动。
+    /// 实测七个形状里 bunny、donut、notes 的放气态在贴地场景下刹车就是 0.000，跟随率 0.00。
+    ///
+    /// 改法：目标形状逐区按 `keyframeSet.position(v, s)` 取（s 由该区的目标面积在面积表里反查，
+    /// 与 `updateBendingGoal` 的形状匹配目标同一套算法），再整体缩放到目标面积。
+    /// 没有关键形态集（程序化几何、参考试验）时原样退回 `goalWidth`，那些路径逐位不变。
+    ///
+    /// **只给形变判据用**：退避的 `squeezeFraction` 与 `RetreatStateMachine` 仍走 `goalWidth`，
+    /// 免得顺手改掉已验收的退避行为（属另一条轨）。两条口径的差别记在
+    /// `data/investigations/deflated-contact-and-grab/README.md`。
+    public static var deflatedGoalWidthEnabled = true
+
+    /// 关键形态插值出来的目标形状（逐顶点），没有关键形态集时返回 nil。
+    func keyframeGoalPositions() -> [Vector2]? {
+        guard let kf = keyframeSet, kf.deflated.count == vertexCount,
+              kf.standard.count == vertexCount, kf.max.count == vertexCount else { return nil }
+        var goal = restPositions
+        var used = false
+        // 环形扇区共用整环的形态参数，与`updateBendingGoal`同口径（决策47）
+        var tubeSum = 0.0, tubeRest = 0.0
+        for (ci, region) in regions.enumerated() where region.volumeModel == .tube {
+            guard ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 else { continue }
+            let aGoal = Swift.max(region.targetArea ?? region.standardArea, region.deflatedArea)
+            tubeSum += KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: aGoal) * restAreas[ci]
+            tubeRest += restAreas[ci]
+        }
+        for (ci, region) in regions.enumerated() {
+            guard ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 else { continue }
+            let aT = Swift.max(region.targetArea ?? region.standardArea, region.deflatedArea)
+            let sk = region.volumeModel == .tube && tubeRest > 0
+                ? tubeSum / tubeRest
+                : KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: aT)
+            for v in region.vertexIDs where v >= 0 && v < vertexCount { goal[v] = kf.position(v, s: sk) }
+            used = true
+        }
+        return used ? goal : nil
+    }
+
+    /// 目标形状（关键形态插值）沿方向n的投影宽度。
+    func deformationGoalWidth(along n: Vector2) -> Double {
+        guard SoftBalloon.deflatedGoalWidthEnabled, let goal = keyframeGoalPositions() else {
+            return goalWidth(along: n)
+        }
+        // 面积对齐：关键形态本身已经接近目标面积，这一步只是把插值残差抹掉
+        var aGoal = 0.0, aShape = 0.0
+        for region in regions {
+            aGoal += Swift.max(region.targetArea ?? region.area, region.deflatedArea)
+            aShape += Swift.abs(PolygonMath.signedArea(of: goal, indices: region.vertexIDs))
+        }
+        let s = aShape > 1e-15 ? (aGoal / aShape).squareRoot() : 1.0
+        var d = n
+        if SoftBalloon.rotationInvariantWidthEnabled {
+            let r = rotationTo(goal)
+            d = Vector2(x: r.cos * n.x + r.sin * n.y, y: -r.sin * n.x + r.cos * n.y)
+        }
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in goal {
+            let t = p.dot(d) * s
+            lo = Swift.min(lo, t); hi = Swift.max(hi, t)
+        }
+        return (hi - lo).isFinite ? hi - lo : goalWidth(along: n)
+    }
+
+    /// 当前形状相对给定参考形状的刚体最佳拟合转角（与`restFrameRotation`同一套 2D Kabsch，参考形状可换）。
+    func rotationTo(_ reference: [Vector2]) -> (cos: Double, sin: Double) {
+        var mSum = 0.0, cNow = Vector2.zero, cRef = Vector2.zero
+        for i in 0..<vertexCount {
+            let m = masses[i]
+            mSum += m
+            cNow += positions[i] * m
+            cRef += reference[i] * m
+        }
+        guard mSum > 1e-12 else { return (1, 0) }
+        cNow *= 1.0 / mSum
+        cRef *= 1.0 / mSum
+        var dot = 0.0, crs = 0.0
+        for i in 0..<vertexCount {
+            let r = reference[i] - cRef
             let p = positions[i] - cNow
             dot += masses[i] * (r.x * p.x + r.y * p.y)
             crs += masses[i] * (r.x * p.y - r.y * p.x)
@@ -1180,6 +1312,7 @@ public final class SoftBalloon {
         // 候选乙的系数每子步归1：`applyGrabSpring`在本方法**之前**执行，所以外力读到的
         // 永远是上一子步自碰撞求解写下的那份预测，归零点放这里既不跨帧留陈值也不会自己吃掉自己。
         selfPenetrationFade = 1.0
+        selfPenetrationFadeDirection = .zero
         selfCCDWatch.removeAll(keepingCapacity: true)
         previousPositions = positions
         if options.gravityEnabled { accumulateHydrostaticForces(env: env) }

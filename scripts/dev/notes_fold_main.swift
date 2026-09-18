@@ -159,6 +159,14 @@ func foldParse() -> FoldOptions {
     if a.contains("--rigid") { o.rigidFallback = true }
     if a.contains("--dump") { o.dump = true }
     if a.contains("--csv") { o.csv = true }
+    // 抓取力衰减的触发口径与底线（2026-09-18 夜，需求方反馈第 6、17 条的修法 A/B）
+    if let v = val("--gate") { ContactSolver.grabFadeGate = v }
+    if let v = val("--gapfloor"), let d = Double(v) { ContactSolver.grabFadeGapFloor = d }
+    if a.contains("--nodirfade") { ContactSolver.grabFadeDirectional = false }
+    if a.contains("--dirfade") { ContactSolver.grabFadeDirectional = true }
+    if let v = val("--fadefloor"), let d = Double(v) { ContactSolver.grabPenetrationFadeFloor = d }
+    if a.contains("--nogoalwidth") { SoftBalloon.deflatedGoalWidthEnabled = false }
+    if a.contains("--noslackfade") { SoftBalloon.riskWidthSlackFade = false }
     return o
 }
 
