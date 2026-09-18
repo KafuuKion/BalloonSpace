@@ -73,7 +73,46 @@ final class RenderMeshTests: XCTestCase {
         XCTAssertEqual(r1 / r0, 1.0, accuracy: 0.01, "预平滑把主体轮廓缩小了")
     }
 
+    /// 预平滑不把主体削小：七个形状的**边界多边形面积**在平滑前后相差不超过2%，且只会小不会大。
+    ///
+    /// 这条与上面`testSmoothingReducesKinks`里那句「外接半径变化在1%以内」量的是同一个意图，
+    /// 但换成面积、并且七个形状全量，因为**外接半径那句量不到主体**：
+    /// 气嘴是从主体上支出去的一截，「离质心最远的边界点」在七个形状上恒落在颈上
+    /// （放气帧实测：排除集从`nozzle.vertices`扩到气嘴±1／±2／±3／±4，最远点仍是 v88 到 v92、v6、v7 这些颈顶点），
+    /// 于是那个比值反映的是「颈上的折角被削掉多少」，随气嘴几何大幅摆动——
+    /// 1.0.0 的 bunny 在同一套口径下就是 1.826%（只因为那条用例只跑 donut 才没被发现）。
+    /// 面积是全周积分，不被单个顶点的极值牵着走：实测七个形状标准帧都在 -1.3% 到 -0.25% 之间。
+    /// 这里只增不改，`testSmoothingReducesKinks` 的判据一个字没动。
+    func testSmoothingKeepsBoundaryArea() throws {
+        for shape in ["round", "heart", "bunny", "donut", "treble", "notes", "rabbit-cookie"] {
+            let asset = try loadAsset(shape)
+            let mesh = BalloonRenderMesh.build(asset: asset, level: 1)
+            var vertices = standardVertices(asset: asset)
+            let before = boundaryArea(vertices, mesh: mesh)
+            mesh.smoothBoundary(&vertices, passes: 2, weight: 0.35)
+            let after = boundaryArea(vertices, mesh: mesh)
+            XCTAssertGreaterThan(before, 0, "\(shape) 边界面积")
+            XCTAssertEqual(after / before, 1.0, accuracy: 0.02, "\(shape) 预平滑把主体面积改动过大")
+            XCTAssertLessThanOrEqual(after, before * 1.0001, "\(shape) 预平滑反而把主体撑大了")
+        }
+    }
+
     // MARK: - 辅助
+
+    /// 各环有向面积之和（外环正、孔环负），米²。
+    private func boundaryArea(_ vertices: [BalloonMeshBuffers.Vertex], mesh: BalloonRenderMesh) -> Double {
+        var total = 0.0
+        for loop in mesh.loops where loop.count >= 3 {
+            var sub = 0.0
+            for k in 0..<loop.count {
+                let p = vertices[loop.start + k].position
+                let q = vertices[loop.start + (k + 1) % loop.count].position
+                sub += Double(p.x * q.y - q.x * p.y)
+            }
+            total += sub / 2
+        }
+        return total
+    }
 
     func standardVertices(asset: BalloonMeshAsset) -> [BalloonMeshBuffers.Vertex] {
         make(asset: asset, positions: asset.keyframes.standard)

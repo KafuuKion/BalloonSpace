@@ -60,6 +60,8 @@ struct Options {
     /// 只跑运行时形态对照预览（决策79验收用），不重跑资产管线。
     var runtimePreview = false
     var runtimePreviewOut = "data/assets/preview-runtime"
+    /// 只量结口小三角的几何，不重跑资产管线（见`KnotReport`）。
+    var knotReport = false
 }
 
 func parseArgs() -> Options {
@@ -79,6 +81,7 @@ func parseArgs() -> Options {
         case "--trace": o.trace = true
         case "--runtime-preview": o.runtimePreview = true
         case "--runtime-preview-out": o.runtimePreviewOut = args.removeFirst()
+        case "--knot-report": o.knotReport = true
         default: o.shapes.append(a)
         }
     }
@@ -87,6 +90,10 @@ func parseArgs() -> Options {
 }
 
 let options = parseArgs()
+if options.knotReport {
+    KnotReport.run(shapes: options.shapes, meshDir: options.out)
+    exit(0)
+}
 if options.runtimePreview {
     let fm = FileManager.default
     try? fm.createDirectory(atPath: options.runtimePreviewOut, withIntermediateDirectories: true)
