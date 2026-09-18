@@ -47,7 +47,11 @@ final class PerformanceMonitor {
         notifiedAction = false
     }
 
-    private func sample() {
+    /// 单次采样与判定。原来是`private`，只能由内部的`Timer`按1 Hz驱动；改成internal是为了让
+    /// `PerformanceMonitorTests`能在不等真实1秒的前提下，用可控的`gpuSample`/`settings`直接
+    /// 驱动一轮判定（第三十批第19条要求「选『无』时到期不执行任何动作、通知照旧」有单测覆盖）。
+    /// 这一步只放宽了访问级别，判定逻辑一个字没动。
+    func sample() {
         let now = ProcessInfo.processInfo.systemUptime
         let cpu = PerformanceMonitor.processCPUSeconds()
         let wall = max(now - lastSampleTime, 1e-6)
@@ -79,6 +83,13 @@ final class PerformanceMonitor {
                 notifiedAction = true
                 notify(title: "BalloonSpace 即将执行性能警报后行为", body: actionName(s.performanceAction))
             }
+            // 「无」（第三十批第19条）：警报本身的通知在上面`alertStarted == nil`那一段已经按
+            // `performanceAlertNotify`发过，不受这里影响；这一句只是不再把动作转发给
+            // `performAction`（也就是`AppDelegate.applyPerformanceAction`），到期什么都不做。
+            if s.performanceAction == .none {
+                reset()
+                return
+            }
             performAction(s.performanceAction)
             reset()
         }
@@ -90,10 +101,16 @@ final class PerformanceMonitor {
         case .slowDown: return "减速（渲染、捕获、演算频率减半）"
         case .suspendRender: return "中止（关闭渲染窗口，保留主进程）"
         case .quit: return "退出"
+        case .none: return "无（不执行任何动作）"
         }
     }
 
     // MARK: - 通知
+
+    /// 测试用的通知拦截钩子（第三十批第19条：单测要验证「无」到期时通知仍照旧按
+    /// `performanceAlertNotify`／`performanceActionNotify`走）。非nil时优先于
+    /// `UNUserNotificationCenter`／`NSLog`；生产环境不设置，行为不变。
+    var notifyOverride: ((_ title: String, _ body: String) -> Void)?
 
     private func requestNotificationAuthorization() {
         guard Bundle.main.bundleIdentifier != nil else { return }
@@ -101,6 +118,10 @@ final class PerformanceMonitor {
     }
 
     private func notify(title: String, body: String) {
+        if let notifyOverride {
+            notifyOverride(title, body)
+            return
+        }
         // 未打包运行（无bundle id）时`UNUserNotificationCenter`会抛异常，退回日志
         guard Bundle.main.bundleIdentifier != nil else {
             NSLog("BalloonSpace: %@ %@", title, body)

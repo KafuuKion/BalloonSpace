@@ -1390,9 +1390,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Dictionary(uniqueKeysWithValues: loadedAssets.map { ($0.shape, $0) })
     }
 
-    /// 性能警报后行为（需求4.1.4.1四选一）。
+    /// 性能警报后行为（需求4.1.4.1四选一，第三十批第19条加「无」）。
     private func applyPerformanceAction(_ action: PerformanceAction) {
         switch action {
+        case .none:
+            // 「无」在`PerformanceMonitor.sample()`里已经直接return，不会走到这里；
+            // 留这一支只是让`PerformanceAction`新增case后这个switch仍然穷尽（轨六新增，
+            // 是本轨唯一touch这个文件的一行，其余逻辑未动）。
+            break
         case .pause:
             enqueue([.pause])
         case .slowDown:

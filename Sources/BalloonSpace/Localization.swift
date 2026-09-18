@@ -36,6 +36,7 @@ enum Localization {
         "硬边界": "Hard Edges", "软边界": "Soft Edges", "连接": "Connected",
         "广域": "Wide Area", "选定显示器": "Selected Displays",
         "暂停": "Pause", "解除暂停": "Resume", "减速": "Slow Down", "中止": "Suspend", "退出": "Quit",
+        "无": "None",
         "通用": "General", "颜色配置": "Colors", "气球配置": "Balloons",
         "物理配置": "Physics", "快捷键": "Shortcuts",
         "开机启动": "Launch at Login", "显示Dock栏图标": "Show Dock Icon",
@@ -225,6 +226,9 @@ enum Localization {
         "窗口参与光照计算": "Windows as Light Sources", "窗口光照": "Window Lighting",
         "需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。":
             "Requires Screen Recording permission: captures the screen at low resolution and uses each window's average color as a light source.",
+        "窗口光源倍率": "Window Light Multiplier",
+        "浅色窗口效果不明显时调大；只放大窗口光自己的份量，不影响气球之间的光照。":
+            "Increase this when light-colored windows barely show an effect; it only scales the window light itself, not lighting between balloons.",
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "Transmits balloon colors onto window edges, drawn on the click-through front overlay.",
         "EDR高光": "EDR Highlights",
@@ -311,6 +315,7 @@ enum Localization {
         "硬边界": "ハード境界", "软边界": "ソフト境界", "连接": "連結",
         "广域": "広域", "选定显示器": "指定ディスプレイ",
         "暂停": "一時停止", "解除暂停": "再開", "减速": "減速", "中止": "描画停止", "退出": "終了",
+        "无": "なし",
         "通用": "一般", "颜色配置": "カラー", "气球配置": "風船",
         "物理配置": "物理", "快捷键": "ショートカット",
         "开机启动": "ログイン時に起動", "显示Dock栏图标": "Dockアイコンを表示",
@@ -500,6 +505,9 @@ enum Localization {
         "窗口参与光照计算": "ウインドウを光源にする", "窗口光照": "ウインドウへの照明",
         "需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。":
             "画面収録の権限が必要です。低解像度で画面を取得し、各ウインドウの平均色を光源にします。",
+        "窗口光源倍率": "ウインドウ光源の倍率",
+        "浅色窗口效果不明显时调大；只放大窗口光自己的份量，不影响气球之间的光照。":
+            "明るい色のウインドウで効果が分かりにくいときに上げてください。ウインドウ光そのものだけを拡大し、風船どうしの照明には影響しません。",
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "風船の色をウインドウの縁に透過させ、クリックが素通りする前面レイヤーに描画します。",
         "EDR高光": "EDRハイライト",

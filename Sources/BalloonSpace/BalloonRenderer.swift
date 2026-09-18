@@ -775,22 +775,37 @@ final class BalloonRenderer {
         Float(pow(Swift.max(fade, 0.0), 1.0 / 0.45))
     }
 
-    /// 铺一块光斑：长轴沿`tangent`、从窗口边沿`normal`向窗口内铺`depth`。
-    /// 局部坐标`(u, v)`，`u ∈ [-halfLength, halfLength]`、`v ∈ [0, depth]`；
-    /// 淡出按椭圆归一化的半径`sqrt((u/halfLength)² + (v/depth)²)`算，于是斑是圆的、不是菱形的
-    /// （逐轴取`1 - |u|`这类可分离的写法会在对角线上留下四个角，看着仍然像块）。
+    /// 向窗口外铺出的比例（相对`depth`，第三十批第14条「光照没有投在窗口边缘而是内部」的修法）：
+    /// 改前`spotMesh`只往`+normal`方向铺（`v ∈ [0, depth]`），峰值虽然写在`v = 0`（入射点），
+    /// 但那其实是斑的**起点**：整块可见面积100%落在窗口内部，从窗口外（气球那一侧）看不到任何
+    /// 过渡，读出来像凭空出现在窗口内部一整块，而不是「光落在边缘」。这个常数让`v`跨过0向两侧铺，
+    /// 边线本身仍是峰值所在、两侧各自归一化衰减，视觉上才读作「贴在边缘」。
+    /// `WindowEdgeLighting.glows`返回的`halfWidth`字段含义没变（纯朝内的深度），这个比例只在
+    /// 渲染时于本函数内部生效，不影响`glows`的返回值形状，`LayerManager`与
+    /// `testGlowSpotIsFullyContainedInTheWindow`都不用跟着改。
+    /// 数字来自离屏对照，`data/investigations/window-lighting-visibility/README.md`有取值过程。
+    static let spotOutwardFraction = 0.5
+
+    /// 铺一块光斑：长轴沿`tangent`、以窗口边（`center`）为心，向窗口内铺`depth`、向窗口外铺`outward`
+    /// （默认0，纯朝内，与改前调用方式和既有测试`testSpotMeshPeaksAtTheIncidentEdgeAndFadesToZero`
+    /// 逐位相同）。局部坐标`(u, v)`，`u ∈ [-halfLength, halfLength]`、`v ∈ [-outward, depth]`；
+    /// 淡出按椭圆归一化的半径`sqrt((u/halfLength)² + (v/depth或outward)²)`算，`v`的两侧各自除以
+    /// 自己那一侧的跨度归一化，于是斑仍然是圆的（不是菱形），且边线`v = 0`两侧对称过渡。
     static func spotMesh(center: Vector2, tangent: Vector2, normal: Vector2,
-                         halfLength: Double, depth: Double) -> [BalloonMeshBuffers.Vertex] {
-        guard halfLength > 0, depth > 0 else { return [] }
+                         halfLength: Double, depth: Double, outward: Double = 0) -> [BalloonMeshBuffers.Vertex] {
+        guard halfLength > 0, depth > 0 || outward > 0 else { return [] }
         let cols = BalloonRenderer.spotColumns, rows = BalloonRenderer.spotRows
         var grid: [BalloonMeshBuffers.Vertex] = []
         grid.reserveCapacity((cols + 1) * (rows + 1))
         for ci in 0...cols {
             let u = (Double(ci) / Double(cols) * 2.0 - 1.0) * halfLength
             for ri in 0...rows {
-                let v = Double(ri) / Double(rows) * depth
+                // t从0到1；outward=0时v = t×depth，与改前完全一致
+                let t = Double(ri) / Double(rows)
+                let v = -outward + t * (depth + outward)
                 let p = center + tangent * u + normal * v
-                let s = ((u / halfLength) * (u / halfLength) + (v / depth) * (v / depth)).squareRoot()
+                let vNorm = v >= 0 ? (depth > 1e-9 ? v / depth : 0) : (outward > 1e-9 ? v / outward : 0)
+                let s = ((u / halfLength) * (u / halfLength) + vNorm * vNorm).squareRoot()
                 grid.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)),
                                                       uv: .zero, lambda: 1,
                                                       boundaryDistance: spotBoundaryDistance(fade: spotFalloff(s)),
@@ -1612,9 +1627,11 @@ final class BalloonRenderer {
                 // 所以渲染器不需要认识窗口矩形就知道该往哪一侧铺——「裁在窗口内」是那边构造出来的。
                 let normal = Vector2(x: -tangent.y, y: tangent.x)
                 let start = spotVertices.count
+                // 第14条：往窗口外也铺一段，光斑跨在边线上而不是整块塞进窗口内部
+                let outward = glow.halfWidth * BalloonRenderer.spotOutwardFraction
                 spotVertices.append(contentsOf:
                     BalloonRenderer.spotMesh(center: (glow.a + glow.b) * 0.5, tangent: tangent, normal: normal,
-                                             halfLength: length * 0.5, depth: glow.halfWidth))
+                                             halfLength: length * 0.5, depth: glow.halfWidth, outward: outward))
                 let count = spotVertices.count - start
                 if count > 0 { spotRanges.append((glow.color, start, count)) }
             }

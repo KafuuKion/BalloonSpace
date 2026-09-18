@@ -527,6 +527,10 @@ struct PhysicsSettingsTab: View {
                     .disabled(!model.settings.lightingEnabled)
                 Text(L("需要屏幕录制权限：低分辨率捕捉屏幕，取各窗口的平均颜色作为光源。"))
                     .font(.callout).foregroundStyle(.secondary)
+                SliderWithField(title: L("窗口光源倍率"), value: $model.settings.windowLightingMultiplier, range: 0.5...6,
+                                enabled: model.settings.lightingEnabled && model.settings.windowsAsLightSources)
+                Text(L("浅色窗口效果不明显时调大；只放大窗口光自己的份量，不影响气球之间的光照。"))
+                    .font(.callout).foregroundStyle(.secondary)
                 Toggle(L("窗口光照"), isOn: $model.settings.windowLighting)
                     .disabled(!model.settings.lightingEnabled)
                 Text(L("把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。"))
@@ -542,6 +546,7 @@ struct PhysicsSettingsTab: View {
                     s.specularGain = d.specularGain
                     s.maxLightsPerBalloon = d.maxLightsPerBalloon
                     s.windowsAsLightSources = d.windowsAsLightSources
+                    s.windowLightingMultiplier = d.windowLightingMultiplier
                     s.windowLighting = d.windowLighting
                     s.edrHighlightsEnabled = d.edrHighlightsEnabled
                 }
