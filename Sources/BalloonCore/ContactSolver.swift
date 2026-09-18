@@ -93,6 +93,31 @@ public struct ContactSolver {
     public static var diagnosticUntangleHits = 0
     public static var diagnosticRingBlocked = 0
     public static var diagnosticSelfPenetrating = 0
+    /// **球间诊断计数**（同一个`diagnosticCounters`开关）：球间候选数、球间接触实际施加的修正总量（m，
+    /// 三个顶点的位移模之和）、球间最大穿透深度（m）。
+    /// 用来回答「顶点陷得比候选带宽还深之后，候选还在不在、修正还剩多少」——耳朵吸入那条轨的核心判据。
+    public static var diagnosticPairCandidates = 0
+    public static var diagnosticPairCorrection = 0.0
+    public static var diagnosticPairMaxPenetration = 0.0
+    /// 「默认态 bunny 的耳朵把放气态的球吸进去缠住、不恢复」的修法开关（需求方 2026-09-18 缺陷 7）。
+    ///
+    /// **根因**：一只球陷进对方的**细长附肢**（兔耳）以后，耳朵会卷成一个闭环把它围住。
+    /// 这时逐顶点接触仍在工作——实测每帧 444 个候选、785 mm 修正——可是每个顶点各自按
+    /// 「自己最近那堵墙的外法向」推，而围成一圈的墙法向指向四面八方，**合力接近零**
+    /// （方向一致度 |Σn·d|/Σd 实测 0.018 到 0.174，正常浅接触是 0.86 到 1.00）：
+    /// 球被两侧的墙对着拔河，600 帧一位不动。`PhysicsWorld` 的深重叠兜底也救不了，
+    /// 因为它的判据是「质心距 < 0.85 ×（等面积圆半径之和）」，而耳朵伸出质心远超等效半径
+    /// （卡住时质心距 183 mm、门限只有 138 mm，从来判不成深重叠对）。
+    ///
+    /// 取值：
+    /// - `"a"`（**采用**，默认）：认定缠绕的那一对，陷进去的顶点**统一往同一侧推**（见 `collectIntrusions`），
+    ///   不再各推各的最近墙。门槛之外的一切接触逐位不变。
+    /// - `"off"`：改前行为，只为 A/B 保留。
+    /// - `"b"`：连续碰撞回推（见 `entryBacktrack`），实测只把门限挪了一档（96 例里 8 例仍被吸住）。
+    /// - `"c"`／`"ac"`：缠绕对再走一次整体分离（在 `PhysicsWorld` 里），实测 96 例里 2 例仍被吸住，
+    ///   且**两次把气球推进「不可恢复状态」触发复位**，所以没采用。
+    ///   乙与丙的这几个数是在门槛 8／0.5 下量的（见 `earWrapMinVertices`），没有按定案门槛重跑。
+    public static var earFixMode = "a"
     var marginEffective: Double { ContactSolver.diagnosticMargin ?? margin }
     var maxCorrectionEffective: Double { ContactSolver.diagnosticMaxCorrection ?? maxCorrection }
     /// 自碰撞专用的胶囊半径，m（决策122）。<=0表示沿用`capsuleRadius`。
@@ -322,6 +347,165 @@ public struct ContactSolver {
     private var untangleNetL: [Double] = []
     private var untangleNetHit: [Bool] = []
 
+    // MARK: - 耳朵吸入（需求方 2026-09-18 缺陷 7）
+
+    /// 一只球陷进另一只球里的统计（有序对：`vertexBalloon` 陷进 `edgeBalloon`）。
+    /// 每子步由 `collectIntrusions` 重算，只在 `earFixMode != "off"` 时才算。
+    struct PairIntrusion {
+        var vertexBalloon: Int
+        var edgeBalloon: Int
+        /// 判在对方**内侧**（`side < 0`）的顶点数。
+        var count: Int
+        /// 这些顶点的穿透深度之和，m。
+        var sumDepth: Double
+        /// 穿透深度加权的「最近边外法向」之和：模长除以 `sumDepth` 就是**方向一致度**。
+        var sumNormal: Vector2
+        /// 被认定为「缠绕」（各顶点往不同侧推、合力抵消）时的统一推开方向。
+        var escape: Vector2
+        var wrapped: Bool
+    }
+
+    /// 认定「缠绕」的两条门槛：陷进去的顶点数，与方向一致度的上限。
+    /// 一致度 = |Σ n_i·depth_i| / Σ depth_i：1 是所有顶点都往同一侧推（正常的浅接触），
+    /// 0 是互相完全抵消（耳朵把球围成一圈，每帧几百毫米修正、合力却是零）。
+    /// 实测：缠住时一致度 0.005 到 0.26、陷入顶点 79 到 93；
+    /// 正常两球相撞（放气球撞 bunny 身体、默认态相撞）一致度 0.86 到 1.00、陷入顶点 0 到 6。
+    ///
+    /// **两条门槛是扫出来的**，两组场景一起看（耳朵 96 例扫描 ／ 60 只密排 900 帧
+    /// `press_main --densepack 60 --assets`）：
+    ///
+    /// | 顶点数／一致度 | 耳朵吸住 | 密排末态最大边 λ | 「不可恢复状态」复位 |
+    /// |---|---|---|---|
+    /// | 改前 | 9/96 | 4.676 | 0 |
+    /// | 8 / 0.50 | 1/96 | **7.526** | 0 |
+    /// | **8 / 0.35（采用）** | **1/96** | **4.674** | 0 |
+    /// | 16 / 0.35 | 2/96 | 4.676 | 1 |
+    /// | 24 / 0.25 | 6/96 | 4.680 | 1 |
+    /// | 32 / 0.20 | 10/96 | 4.675 | 0 |
+    ///
+    /// 一致度放到 0.5 时，密排里会有一只球的一条边**长期停在 λ=7.53**（材料上限 λ_max 5.806，
+    /// 正是决策191 治的那类「永久过拉」）——统一方向推得太频繁，把膜拉住了；收到 0.35 就回到改前。
+    /// 再往紧收（顶点数 16 以上）耳朵这边直接退步，32/0.20 时比改前还差。
+    public static var earWrapMinVertices = 8
+    public static var earWrapMaxAgreement = 0.35
+
+    /// 本子步认定为缠绕的有序对（`PhysicsWorld` 的深重叠兜底要读它，候选丙）。
+    public private(set) var wrappedPairs: [(a: Int, b: Int)] = []
+    private var intrusions: [PairIntrusion] = []
+
+    /// 预扫一遍球间候选，统计「谁陷进了谁、陷得多深、各顶点想往哪推」。
+    /// 这一遍只在候选修法开启时跑；关闭时 `project` 的算术与改前逐位相同。
+    private mutating func collectIntrusions(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) {
+        intrusions.removeAll(keepingCapacity: true)
+        wrappedPairs.removeAll(keepingCapacity: true)
+        let rPair = capsuleRadius
+        for c in candidates where c.vertexBalloon != c.edgeBalloon {
+            let a = balloons[c.vertexBalloon]
+            let b = balloons[c.edgeBalloon]
+            let p = a.positions[c.vertex]
+            guard let f = ContactSolver.nearestFeature(point: p, on: b, edges: c.edges) else { continue }
+            if f.side >= 0 { continue }
+            let depth = f.distance + rPair
+            var k = -1
+            for (i, s) in intrusions.enumerated()
+            where s.vertexBalloon == c.vertexBalloon && s.edgeBalloon == c.edgeBalloon { k = i; break }
+            if k < 0 {
+                intrusions.append(PairIntrusion(vertexBalloon: c.vertexBalloon, edgeBalloon: c.edgeBalloon,
+                                                count: 0, sumDepth: 0, sumNormal: .zero, escape: .zero, wrapped: false))
+                k = intrusions.count - 1
+            }
+            intrusions[k].count += 1
+            intrusions[k].sumDepth += depth
+            intrusions[k].sumNormal += f.normal * depth
+        }
+        for i in intrusions.indices {
+            let s = intrusions[i]
+            guard s.count >= ContactSolver.earWrapMinVertices, s.sumDepth > 1e-12 else { continue }
+            let agreement = s.sumNormal.length / s.sumDepth
+            guard agreement < ContactSolver.earWrapMaxAgreement else { continue }
+            // 统一推开方向取「对方质心指向自己质心」：耳朵卷成一圈围住球时，逐顶点的最近边法向
+            // 指向四面八方、合力为零，只有这一条方向对整只球是一致的，也是离开对方本体最短的一路。
+            let a = balloons[s.vertexBalloon], b = balloons[s.edgeBalloon]
+            let u = (a.centroid - b.centroid).normalized(or: s.sumNormal.normalized(or: Vector2(x: 0, y: 1)))
+            intrusions[i].escape = u
+            intrusions[i].wrapped = true
+            wrappedPairs.append((s.vertexBalloon, s.edgeBalloon))
+        }
+    }
+
+    /// 已认定缠绕的有序对的统一推开方向；不是缠绕对时返回 nil。
+    private func wrappedEscape(_ vertexBalloon: Int, _ edgeBalloon: Int) -> Vector2? {
+        for s in intrusions where s.wrapped && s.vertexBalloon == vertexBalloon && s.edgeBalloon == edgeBalloon {
+            return s.escape
+        }
+        return nil
+    }
+
+    /// 顶点对一组候选边的最近特征（与 `project` 里第 1、2 步同一套算法，供预扫复用）。
+    static func nearestFeature(point p: Vector2, on b: SoftBalloon, edges: [Int])
+        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+        var bestEdge = -1
+        var bestT = 0.0
+        var bestQ = Vector2.zero
+        var bestDist = Double.infinity
+        for e in edges {
+            let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
+            let ab = pb - pa
+            let l2 = ab.lengthSquared
+            if l2 < 1e-24 { continue }
+            var t = (p - pa).dot(ab) / l2
+            t = Swift.min(Swift.max(t, 0.0), 1.0)
+            let q = pa + ab * t
+            let d = q.distance(to: p)
+            if d < bestDist { bestDist = d; bestEdge = e; bestT = t; bestQ = q }
+        }
+        if bestEdge < 0 { return nil }
+        let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
+        let pa = b.positions[e0], pb = b.positions[e1]
+        let ab = pb - pa
+        let len = ab.length
+        if len < 1e-12 { return nil }
+        let outward = Vector2(x: ab.y / len, y: -ab.x / len)
+        var featureNormal = outward
+        if bestT <= 0 || bestT >= 1 {
+            let k = bestT <= 0 ? e0 : e1
+            let prev = b.positions[b.prevVertex[k]], next = b.positions[b.nextVertex[k]]
+            let e = next - prev
+            featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+        }
+        let side = (p - bestQ).dot(featureNormal)
+        return (bestEdge, bestT, bestDist, featureNormal, side)
+    }
+
+    /// 候选乙（连续碰撞回推）：顶点从上一子步位置走到当前位置的那一段，如果真的穿过了候选里的某条边，
+    /// 就回推到**进入点**外侧，而不是按「当前最近边的外法向」推——后者在薄特征（耳朵）里会把顶点
+    /// 推到对面那堵墙上去，方向恰好是继续往里钻。返回的是要加到该顶点上的位移。
+    static func entryBacktrack(balloonA a: SoftBalloon, vertex v: Int, balloonB b: SoftBalloon,
+                               edges: [Int], radius: Double) -> Vector2? {
+        let p = a.positions[v]
+        let q = a.previousPositions[v]
+        if q.distance(to: p) < 1e-9 { return nil }
+        var best: (point: Vector2, normal: Vector2, t: Double)?
+        for e in edges {
+            let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
+            guard PolygonMath.segmentsIntersect(q, p, pa, pb) else { continue }
+            let ab = pb - pa
+            let len = ab.length
+            if len < 1e-12 { continue }
+            let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+            // 交点参数：沿 q→p 的比例，取**最早**穿过的那条边
+            let denom = (p - q).dot(nrm)
+            if Swift.abs(denom) < 1e-15 { continue }
+            let t = (pa - q).dot(nrm) / denom
+            if t < 0 || t > 1 { continue }
+            if best == nil || t < best!.t {
+                best = (q + (p - q) * t, (p - q).dot(nrm) > 0 ? nrm * -1.0 : nrm, t)
+            }
+        }
+        guard let hit = best else { return nil }
+        return hit.point + hit.normal * radius - p
+    }
+
     /// 投影全部候选一轮（Jacobi累加）：每组取最近的边作为接触特征，法向与摩擦修正先累加到每个顶点，
     /// 再按`maxCorrection`限幅一次施加。多个邻球同时压同一顶点或同一条边时，逐个顺序施加会把该顶点在一个子步内搬走几厘米并撕开膜面。
     /// 速度处理：顶点沿修正方向的接近速度所对应的位移进入速度回算，其余当作搬运（非弹性接触，不注入速度）。
@@ -354,6 +538,15 @@ public struct ContactSolver {
         }
         for i in 0..<balloons.count { untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false }
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
+        // 缠绕认定的预扫（耳朵吸入）：只在候选修法开启时跑，关闭时下面的算术与改前逐位相同。
+        // 模式在进循环前解成两个布尔：`earFixMode` 是字符串，逐候选比字符串会进热路径。
+        let fixConsistentSide = ContactSolver.earFixMode == "a" || ContactSolver.earFixMode == "ac"
+        let fixBacktrack = ContactSolver.earFixMode == "b"
+        if ContactSolver.earFixMode != "off" {
+            collectIntrusions(candidates, balloons: balloons)
+        } else if !wrappedPairs.isEmpty {
+            wrappedPairs.removeAll(keepingCapacity: true)
+        }
         var touched = false
         for c in candidates {
             let a = balloons[c.vertexBalloon]
@@ -426,6 +619,7 @@ public struct ContactSolver {
             // 是正常折叠，被当成缠绕往「另一侧」推只会把坑越推越深——实测不设门槛时5 N按压内陷由19.89 mm
             // 涨到38.57 mm（球变软一倍）。真正的缠绕发生在环距十几到几十之间（notes实测17到37）。
             var crossHit: (normal: Vector2, depth: Double)?
+            if ContactSolver.diagnosticCounters, !isSelf { ContactSolver.diagnosticPairCandidates += 1 }
             if ContactSolver.diagnosticCounters, isSelf {
                 ContactSolver.diagnosticSelfCandidates += 1
                 if a.ringDistance(c.vertex, e0) < untangleMinRing { ContactSolver.diagnosticRingBlocked += 1 }
@@ -468,6 +662,27 @@ public struct ContactSolver {
             } else {
                 dist = -bestDist
                 n = featureNormal
+                // 耳朵吸入的两个候选（默认 `"off"`，走上面那行改前行为）：
+                // 甲＝这一对已被认定缠绕时，整只球按同一个方向推，不再各推各的最近墙；
+                // 乙＝顶点这一子步真的穿过了某条边时，回推到进入点，而不是按当前最近墙的外法向推。
+                if fixConsistentSide {
+                    if let u = wrappedEscape(c.vertexBalloon, c.edgeBalloon) { n = u }
+                } else if fixBacktrack {
+                    if let back = ContactSolver.entryBacktrack(balloonA: a, vertex: c.vertex, balloonB: b,
+                                                               edges: c.edges, radius: r) {
+                        var d = back
+                        let l = d.length
+                        if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
+                        accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
+                        if ContactSolver.diagnosticCounters {
+                            ContactSolver.diagnosticPairCorrection += d.length
+                            ContactSolver.diagnosticPairMaxPenetration =
+                                Swift.max(ContactSolver.diagnosticPairMaxPenetration, bestDist + r)
+                        }
+                        touched = true
+                        continue
+                    }
+                }
             }
             var pen = dist - r
             if pen >= 0 { continue }
@@ -512,6 +727,10 @@ public struct ContactSolver {
             accum[accumOffsets[c.vertexBalloon] + c.vertex] += dP
             accum[accumOffsets[c.edgeBalloon] + e0] += dA
             accum[accumOffsets[c.edgeBalloon] + e1] += dB
+            if ContactSolver.diagnosticCounters, !isSelf {
+                ContactSolver.diagnosticPairCorrection += dP.length + dA.length + dB.length
+                ContactSolver.diagnosticPairMaxPenetration = Swift.max(ContactSolver.diagnosticPairMaxPenetration, -pen)
+            }
             if !isSelf {
                 // 每只球最多留8个方向，够退避判据找「方向相反的两处」了
                 if balloonContactNormals[c.vertexBalloon].count < 8 {
