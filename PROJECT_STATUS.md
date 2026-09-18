@@ -291,6 +291,12 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 **要需求方定夺的**（都有默认值，不定也能出包）：(a) 水球抓取上限是否随自重标定（`grabMaxForceWeightMultiple`，建议 1）；(b) 水排空 1 到 2 分钟按物理，还是 `liquidOrificeAreaScale` 调快；(c) 结口与三角区各形状统一要不要做（要重算资产、作废 A/B 基线）；(d) 水位可视化渲染侧要不要做（1 到 1.5 天）；(e) notes 「特别硬」是否接受；(f) 温度释放迟滞 2 °C（上一批遗留）。
 
+**需求方 2026-09-19 凌晨定案（只记录，额度不足，本轮不实施；下一轮开工时逐条落地）**：(a) 随自重标定，`grabMaxForceWeightMultiple` 取 1；(b) 用喷口面积倍率调快，真实水球排空也就十秒左右，`liquidOrificeAreaScale` 按「约 10 s 排空」标定（轨七量到 8.7 倍对应 12 s）；(c) 结口与三角区各形状统一**要做**（重算资产、重扫 rabbit-cookie 分区门槛、出三帧预览、重建 A/B 基线）；(d) 水位可视化渲染侧**要做**（IF-10 已在快照里，顶点到区域映射要补）；(e) notes「特别硬」只能作为后备方案，理想仍是软的，即要在不换回交错的前提下把 CCD 的刚度代价降下来；(f) 温度释放迟滞做成可配置项。
+
+**需求方 2026-09-19 凌晨排好的下一轮流程（额度恢复、需求方回来叫开工后再做，当前不做）**：这一版 release 出包之后，先同步好项目文件夹里的信息，然后在对话里报告：改了什么、要测试什么、项目里还有多少待做事项、每个事项大约耗多少额度；再把建议的开发方案与思路写进项目文件夹。周额度剩余不多，需求方会把一部分大额度任务转交给其他 agent。
+
+**合并状态（2026-09-19 凌晨，合并 agent 被会话额度上限中止时的现场）**：八个分支已按顺序全部合入 main（`cbb8d6b` 轨七 → `8d41272` 轨一 → `dc14218` 轨二 → `79d65c4` 轨三 → `5e5fe8a` 轨四 → `399b342` 轨六 → `5961849` 轨五 → `39f3cc5` 轨八），每步的套件用例数与各轨回报逐项一致、A 到 E 两口径 md5 都对上，均写在各合并提交信息里；`a24a72e` 在合并态重新生成 `amalgam.swift` 并重跑 A 到 E。**没做完的**：合并态全量 `swift test` 跑出**两条失败**，agent 在开始二分之前被中止，失败名字未知；第 2 步探针交叉核对（`press_main`、`neck_contact_main`、`deflated_main`、`notes_fold_main`、`ear_capture_main`、`retreat_flicker_main`、`liquid_main`、`--knot-report`）未出表；离屏出图核对与 dev 包烟雾未做；`data/tests/full-swift-test-2026-09-18-night-integration.{log,md}` 未写。工作树里 `data/investigations/outline-and-silhouette-aliasing/` 下二十余张 PNG 与三份 md 被 `OutlineAndSilhouetteAliasingInvestigationTests` 在合并态重新生成而处于已修改未提交状态（与 `FullscreenCornerAreaTests` 同类的运行期副作用，也是同一条设计瑕疵），留给下一轮判断是提交还是复原。**下一轮开工第一件事**：派一个 agent 在 `.build-merge` 上重跑合并态全量、定位那两条失败并判断是合并相互作用还是判据问题，再补齐交叉核对表与 dev 包烟雾。
+
 
 ## 交接状态（2026-09-18 晚，1.1.0，写给需求方）
 
