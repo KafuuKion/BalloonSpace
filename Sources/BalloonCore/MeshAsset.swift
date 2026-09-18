@@ -324,6 +324,9 @@ public enum MeshInstantiation {
                     ? naturalKnot / root * MeshInstantiation.knotWidthRatio : 0
                 descriptor.tipWidthRatio = root > 1e-9
                     ? naturalTip / root * MeshInstantiation.knotTipRatio : 0
+                // 参考颈根宽（第三十批第2条）：挤压时颈根被撑成喇叭口，结口宽按当前颈根宽算会跟着涨。
+                // 记下标准帧这一刻的值，`SoftBalloon.knotWidthBasisClamped` 打开时当上限用。
+                descriptor.referenceRootWidth = root
                 nozzleDescriptor = descriptor
             }
         }
