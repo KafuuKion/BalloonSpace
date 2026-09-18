@@ -838,13 +838,44 @@ public final class SoftBalloon {
         return Swift.min(Swift.max(worst, 0), 1)
     }
 
+    /// 交错事后兜底（2026-09-18，候选丙）：见`foldRigidFallbackTick`。默认关，只为 A/B 与守门测试保留。
+    public static var foldRigidFallbackEnabled = false
+    /// 真自交连续存在多少个**子步**才触发兜底复位。240 Hz 下 24 个子步 = 0.1 秒，
+    /// 足够让 CCD 与解缠先自己解开（实测能自解的形状都在两三个子步内解开）。
+    public static var foldRigidFallbackSubsteps = 24
+    /// 真自交判据的最小环距，与`PhysicsWorld.hasTrueSelfIntersection`同一口径。
+    public static var foldSelfIntersectionMinRing = 3
+    /// 诊断计数：兜底复位触发了几次。
+    public static var diagnosticFoldResets = 0
+    /// 真自交已经连续存在几个子步。
+    private var foldCrossSubsteps = 0
+    /// 兜底夹持的标记缓冲（复用，避免每子步分配）。
+    private lazy var clampFlags: [Bool] = [Bool](repeating: false, count: vertexCount)
+
+    /// 候选甲的兜底夹持要检查的自碰撞候选对（顶点, 边），由`ContactSolver.project`每子步递过来。
+    /// 每个子步开头清空（`beginSubstep`）。参考试验那条独立的`substep`路径不走接触求解，
+    /// 这里永远是空的，所以那条路径逐位不变。
+    public var selfCCDWatch: [(Int32, Int32)] = []
+
+    /// 候选乙的当前系数（0到1）：本子步自碰撞预测到「继续推就会穿过对侧边」时由
+    /// `ContactSolver.project`写入，`deformationBrake`把它乘进抓取／球皮外力的合力里。
+    /// 每个子步开头归1（`beginSubstep`），所以读到的永远是「上一子步的预测」，不会跨帧留陈值。
+    public var selfPenetrationFade: Double = 1.0
+
     /// 濒危度对应的渐进阻力系数，1为不打折、0为完全挡住（需求方2026-09-16）。
     /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
     /// （早先从0就线性介入，按压标定点被削掉15%，5 N内陷由19.89 mm掉到17.83 mm）。
     public func deformationBrake(limit: Double, onset: Double = 0.7) -> Double {
+        // 候选乙（2026-09-18）：自穿透预测的衰减也从这里出去。
+        // 这是`PhysicsWorld.applyGrabSpring`唯一的「对合力打折」入口（`:1349-1350`），
+        // 而 `PhysicsWorld.swift` 本轮归另一位 agent，所以先挂在这里做 A/B；
+        // 真正该落的位置是 `applyGrabSpring` 里那一行乘法（回报里给了精确 hunk）。
+        // 没有预测到穿透时`selfPenetrationFade`恒为1，`DragBrakeOrientationTests`一类
+        // 直接调用本方法的用例读到的值逐位不变。
+        let fade = ContactSolver.grabPenetrationFade ? selfPenetrationFade : 1.0
         let risk = deformationRisk(limit: limit)
-        guard risk > onset, onset < 1 else { return 1 }
-        return Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
+        guard risk > onset, onset < 1 else { return fade }
+        return fade * Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
     }
 
     /// 形变判据的旋转不变化（决策180）。关掉即回到2026-09-17之前的行为，只为A/B保留。
@@ -1149,6 +1180,10 @@ public final class SoftBalloon {
     /// 子步第一段：质量更新、外力（重力、浮力、静压、累加外力）、隐式阻力、位置积分。
     public func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions) {
         updateMasses(env: env, options: options)
+        // 候选乙的系数每子步归1：`applyGrabSpring`在本方法**之前**执行，所以外力读到的
+        // 永远是上一子步自碰撞求解写下的那份预测，归零点放这里既不跨帧留陈值也不会自己吃掉自己。
+        selfPenetrationFade = 1.0
+        selfCCDWatch.removeAll(keepingCapacity: true)
         previousPositions = positions
         if options.gravityEnabled { accumulateHydrostaticForces(env: env) }
         for i in 0..<vertexCount {
@@ -1195,7 +1230,134 @@ public final class SoftBalloon {
         SoftBalloon.diagnosticStageHook?("5形状后", self)
         // 逐边拉伸兜底放在最后：约束系统在重载荷下解不完，个别边会被拉到不真实的长度（需求方2026-09-16）
         clampEdgeStretch(options.maxEdgeStretch)
+        if SoftBalloon.foldRigidFallbackEnabled { foldRigidFallbackTick(env: env, options: options) }
         SoftBalloon.diagnosticStageHook?("6兜底后", self)
+    }
+
+    /// 本子步新形成的自交，按位移比例往回夹（候选甲的兜底，2026-09-18）。
+    ///
+    /// **为什么必须放在子步的最末端**：自碰撞求解跑在子步的接触位，而腔面积、逐边、形状匹配、
+    /// 附着、逐边拉伸兜底全都跑在它之后。实测（隔离快照的逐阶段读数，
+    /// data/investigations/notes-drag-intersection）「2接触后」已经是 0 对、间距 1.14 mm 的子步，
+    /// 被紧随其后的 `projectGasArea` 重新压出 2 对——接触求解再怎么加强也管不到它后面的事。
+    /// 这里是子步里最后一个还能动位置、而速度尚未回算的位置（`endSubstep`开头）。
+    ///
+    /// **判据**：候选对里「现在相交、子步起点不相交」的那些，就是本子步新做出来的穿入。
+    /// 已经在子步起点就相交的是旧账（真的缠住了），归解缠与候选丙管，这里不碰——
+    /// 不然会把解缠刚推开一点的进展也一起夹回去。
+    ///
+    /// **做法**：把这两条边的四个顶点的**本子步位移**乘以 `1 - selfCCDClampStep`，重复到没有新交叉。
+    /// 子步起点的构型不交叉，所以最坏情况夹回起点，必然收敛。不动 `previousPositions`，
+    /// 被夹掉的位移因此不会留在速度里——顶点是真的被挡住，而不是被瞬移。
+    ///
+    /// **动量**：单边夹会往球里灌线动量与角动量（决策190 为解缠的单边推付过一次代价），
+    /// 所以每趟夹完做一次刚体补偿——刚体场不改变任何两点的相对位置，只抵掉整体平动与自转。
+    func clampFreshSelfCrossings() {
+        guard !selfCCDWatch.isEmpty else { return }
+        for _ in 0..<ContactSolver.selfCCDPasses {
+            var any = false
+            for k in 0..<vertexCount { clampFlags[k] = false }
+            for (vi, ei) in selfCCDWatch {
+                let v = Int(vi), e = Int(ei)
+                let e1 = nextVertex[e]
+                for w in [nextVertex[v], prevVertex[v]] {
+                    if v == e || v == e1 || w == e || w == e1 { continue }
+                    if !PolygonMath.segmentsIntersect(positions[v], positions[w],
+                                                      positions[e], positions[e1]) { continue }
+                    if PolygonMath.segmentsIntersect(previousPositions[v], previousPositions[w],
+                                                     previousPositions[e], previousPositions[e1]) { continue }
+                    clampFlags[v] = true; clampFlags[w] = true
+                    clampFlags[e] = true; clampFlags[e1] = true
+                    any = true
+                }
+            }
+            if !any { return }
+            var netP = Vector2.zero
+            var netL = 0.0
+            for v in 0..<vertexCount where clampFlags[v] {
+                let d = (positions[v] - previousPositions[v]) * -ContactSolver.selfCCDClampStep
+                if d.lengthSquared < 1e-24 { continue }
+                positions[v] += d
+                let m = masses[v]
+                netP += d * m
+                netL += m * (positions[v].x * d.y - positions[v].y * d.x)
+            }
+            if ContactSolver.untangleRigidCompensation {
+                var mass = 0.0
+                var com = Vector2.zero
+                for v in 0..<vertexCount { let m = masses[v]; mass += m; com += positions[v] * m }
+                if mass > 0 {
+                    com = com * (1.0 / mass)
+                    var inertia = 0.0
+                    for v in 0..<vertexCount { inertia += masses[v] * (positions[v] - com).lengthSquared }
+                    let netLc = netL - (com.x * netP.y - com.y * netP.x)
+                    let dv = netP * (-1.0 / mass)
+                    let omega = inertia > 1e-18 ? netLc / inertia : 0.0
+                    for v in 0..<vertexCount {
+                        let rv = positions[v] - com
+                        positions[v] += dv + Vector2(x: omega * rv.y, y: -omega * rv.x)
+                    }
+                }
+            }
+            if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDClamps += 1 }
+        }
+        updateRegionGeometry()
+    }
+
+    /// 轮廓上有没有**真自交**（两条边真正相交，不是靠近）。
+    /// 口径与`PhysicsWorld.hasTrueSelfIntersection`、`scripts/dev/*_main.swift`的`bodyCrossings`一致：
+    /// 环距大于`foldSelfIntersectionMinRing`，并排除气嘴区（气嘴被揉在一起是常态）。
+    /// 判到第一对就返回。
+    public func hasTrueSelfIntersection() -> Bool {
+        let n = vertexCount
+        guard n > 5 else { return false }
+        let minRing = SoftBalloon.foldSelfIntersectionMinRing
+        for i in 0..<n {
+            let ri = regionOfVertex[i]
+            if ri >= 0 && regions[ri].name == "nozzle" { continue }
+            let a1 = positions[i], a2 = positions[nextVertex[i]]
+            var j = i + minRing
+            while j < n {
+                let d = abs(i - j)
+                if Swift.min(d, n - d) > minRing {
+                    let rj = regionOfVertex[j]
+                    if !(rj >= 0 && regions[rj].name == "nozzle"),
+                       PolygonMath.segmentsIntersect(a1, a2, positions[j], positions[nextVertex[j]]) {
+                        return true
+                    }
+                }
+                j += 1
+            }
+        }
+        return false
+    }
+
+    /// 交错的第二道防线（候选丙，2026-09-18）：真自交连续存在超过`foldRigidFallbackSubsteps`个子步，
+    /// 就走决策123 的刚体拟合兜底一次性复位——与决策196 给「出生压穿」用的是同一口径
+    /// （`resetShapeToGoal` + `rescaleToGas` + 速度清零）。
+    ///
+    /// 为什么必须是非局部的：状态文件第十节真因(c) 已经判过，「线穿过环」的拓扑原理上不是
+    /// 局部法向修正能拆的——决策196 实测只换层不复位时，已形成的 2 对交错在无外力的后方层里
+    /// 跑满 2 秒一位不动。所以一旦真的形成，唯一的出路就是整体复位。
+    ///
+    /// 这是**兜底**不是主修法：正路是 1.5 步的连续碰撞检测先把它拦在外面，
+    /// 这里只负责「万一还是漏过去了，不要永久卡死」。默认关，由产品路径显式打开。
+    func foldRigidFallbackTick(env: GasEnvironment, options: SolverOptions) {
+        if hasTrueSelfIntersection() {
+            foldCrossSubsteps += 1
+        } else {
+            foldCrossSubsteps = 0
+            return
+        }
+        guard foldCrossSubsteps >= SoftBalloon.foldRigidFallbackSubsteps else { return }
+        foldCrossSubsteps = 0
+        resetShapeToGoal()
+        rescaleToGas(env: env, options: options)
+        setUniformVelocity(.zero)
+        // `resetShapeToGoal`把`previousPositions`也对齐到新位置，所以这次复位不会变成速度；
+        // `rescaleToGas`之后再对齐一次，缩放那一下同样不进速度回算。
+        for i in 0..<vertexCount { previousPositions[i] = positions[i] }
+        SoftBalloon.diagnosticFoldResets += 1
     }
 
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
@@ -1207,6 +1369,8 @@ public final class SoftBalloon {
 
     public func endSubstep(dt: Double, options: SolverOptions) {
         SoftBalloon.diagnosticStageHook?("7附着+再兜底后", self)
+        if ContactSolver.selfCCDEnabled { clampFreshSelfCrossings() }
+        SoftBalloon.diagnosticStageHook?("7.5夹持后", self)
         // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }

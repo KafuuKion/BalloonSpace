@@ -1,0 +1,13 @@
+Test Case '-[BalloonCoreTests.FoldThroughTests testFreeSpaceFoldStaysClean]' started.
+Test Case '-[BalloonCoreTests.FoldThroughTests testFreeSpaceFoldStaysClean]' passed (3.789 seconds).
+Test Case '-[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect]' started.
+Test Case '-[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect]' passed (16.305 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 20.093 (20.094) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 20.093 (20.094) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 20.093 (20.095) seconds
+自由空间 1.00 m/s × 200 mm：首交错从不 峰0对 末0对
+| 光标 m/s | 幅度 mm | 首交错帧 | 峰对数 | 末帧对数 |
+|---|---|---|---|---|
+| 0.30 | 150 | 从不 | 0 | 0 |
+| 1.00 | 200 | 从不 | 0 | 0 |
+| 1.50 | 300 | 从不 | 0 | 0 |

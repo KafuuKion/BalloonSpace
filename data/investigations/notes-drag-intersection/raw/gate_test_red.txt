@@ -1,0 +1,16 @@
+Test Case '-[BalloonCoreTests.FoldThroughTests testFreeSpaceFoldStaysClean]' started.
+Test Case '-[BalloonCoreTests.FoldThroughTests testFreeSpaceFoldStaysClean]' passed (4.038 seconds).
+Test Case '-[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect]' started.
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/fd1780dc-7d0a-410a-8b36-5715d930bf73/scratchpad/snap/Tests/BalloonCoreTests/FoldThroughTests.swift:146: error: -[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect] : XCTAssertEqual failed: ("2") is not equal to ("0") - 光标0.30 m/s × 150 mm 贴墙掰折掰出了2对真交错（首次第29帧）
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/fd1780dc-7d0a-410a-8b36-5715d930bf73/scratchpad/snap/Tests/BalloonCoreTests/FoldThroughTests.swift:146: error: -[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect] : XCTAssertEqual failed: ("6") is not equal to ("0") - 光标1.00 m/s × 200 mm 贴墙掰折掰出了6对真交错（首次第12帧）
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/fd1780dc-7d0a-410a-8b36-5715d930bf73/scratchpad/snap/Tests/BalloonCoreTests/FoldThroughTests.swift:146: error: -[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect] : XCTAssertEqual failed: ("4") is not equal to ("0") - 光标1.50 m/s × 300 mm 贴墙掰折掰出了4对真交错（首次第9帧）
+Test Case '-[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect]' failed (12.607 seconds).
+	 Executed 2 tests, with 3 failures (0 unexpected) in 16.645 (16.645) seconds
+	 Executed 2 tests, with 3 failures (0 unexpected) in 16.645 (16.646) seconds
+	 Executed 2 tests, with 3 failures (0 unexpected) in 16.645 (16.647) seconds
+自由空间 1.00 m/s × 200 mm：首交错从不 峰0对 末0对
+| 光标 m/s | 幅度 mm | 首交错帧 | 峰对数 | 末帧对数 |
+|---|---|---|---|---|
+| 0.30 | 150 | 29 | 2 | 2 |
+| 1.00 | 200 | 12 | 6 | 2 |
+| 1.50 | 300 | 9 | 4 | 2 |

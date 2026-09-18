@@ -120,6 +120,28 @@ public struct ContactSolver {
     /// 刚体场不改变任何两点间的相对位置，所以解缠的收敛行为、腔形态、自交、穿透都不受影响，
     /// 被抵掉的只有整体平动与自转。决策170 留过同一类错误的档（约束注入角动量，且只扣净力不扣净力矩）。
     public static var untangleRigidCompensation = true
+    /// 自碰撞的**连续碰撞检测**（2026-09-18，候选甲）：见`project`里 1.5 步的长注释。
+    /// 关掉即回到 2026-09-18 之前的行为，只为 A/B 保留。
+    public static var selfCCDEnabled = true
+    /// 连续碰撞检测的最小环距。与`untangleMinRing`同一个口径、同一个默认值：
+    /// 环上相邻的两段贴合是正常折叠（按压凹坑的两壁），拦住它会把球压不动。
+    public static var selfCCDMinRing = 8
+    /// 连续碰撞检测夹回去之后至少留出的间隙，m。夹回「子步起点的间距」时那个间距可能本来就接近0，
+    /// 留一点余量免得下一子步又从零开始判。
+    public static var selfCCDMinSkin = 0.0005
+    /// 候选乙：抓取／球皮外力的合力在「本子步就要压出自穿透」时按预测衰减。
+    /// 真正的乘法在`SoftBalloon.deformationBrake`里（那是`applyGrabSpring`唯一的打折口），
+    /// 这里只放开关与每只球的当前系数，由`project`写、`SoftBalloon`读。
+    public static var grabPenetrationFade = true
+    /// 候选乙的衰减底线：预测到穿透时合力最多衰减到这个比例，不至于让抓取彻底失灵。
+    public static var grabPenetrationFadeFloor = 0.0
+    /// 兜底夹持的最大趟数与每趟往回夹的比例。0.5 的六趟把位移夹到原来的 1.6%，
+    /// 等价于「夹回子步起点」，而前几趟通常就够了（实测多数子步 1 到 2 趟即无新交叉）。
+    public static var selfCCDPasses = 6
+    public static var selfCCDClampStep = 0.5
+    /// 诊断计数：连续碰撞检测本子步拦下多少次穿越、兜底夹持跑了多少趟。
+    public static var diagnosticCCDHits = 0
+    public static var diagnosticCCDClamps = 0
     /// 推测式接触（决策110）：按这一子步的接近速度预判接触，避免高速时直接穿过3 mm的胶囊带。
     /// 速度余量上限，m：一帧内相对位移超过它的接触可能漏检（穿越），但避免高速或发散状态把每条边插进上千个格子。
     public var maxSpeedMargin: Double = 0.05
@@ -321,6 +343,8 @@ public struct ContactSolver {
     private var untangleNetP: [Vector2] = []
     private var untangleNetL: [Double] = []
     private var untangleNetHit: [Bool] = []
+    /// 候选乙：本子步每只球的「自穿透预测」衰减系数，帧末写回`SoftBalloon.selfPenetrationFade`。
+    private var penFade: [Double] = []
 
     /// 投影全部候选一轮（Jacobi累加）：每组取最近的边作为接触特征，法向与摩擦修正先累加到每个顶点，
     /// 再按`maxCorrection`限幅一次施加。多个邻球同时压同一顶点或同一条边时，逐个顺序施加会把该顶点在一个子步内搬走几厘米并撕开膜面。
@@ -351,8 +375,11 @@ public struct ContactSolver {
             untangleNetP = [Vector2](repeating: .zero, count: balloons.count)
             untangleNetL = [Double](repeating: 0, count: balloons.count)
             untangleNetHit = [Bool](repeating: false, count: balloons.count)
+            penFade = [Double](repeating: 1, count: balloons.count)
         }
-        for i in 0..<balloons.count { untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false }
+        for i in 0..<balloons.count {
+            untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false; penFade[i] = 1
+        }
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
         var touched = false
         for c in candidates {
@@ -430,6 +457,92 @@ public struct ContactSolver {
                 ContactSolver.diagnosticSelfCandidates += 1
                 if a.ringDistance(c.vertex, e0) < untangleMinRing { ContactSolver.diagnosticRingBlocked += 1 }
             }
+            // 1.4 候选乙（2026-09-18）：自穿透**预测**对外力合力的衰减。
+            //
+            // 判据是「本子步这一对之间靠近了多少」比「还剩多少间距」：靠近量大于剩余间距，
+            // 就说明照这个劲头再走一个子步一定穿过去，于是把抓取／球皮外力按 剩余/靠近 打折。
+            // 为什么不能用现成的`deformationBrake`：它读的是**整体**形变（投影宽度比），
+            // 而「一瓣折到另一瓣上」在两个主轴上的投影宽度几乎不变——实测首次交错那一帧
+            // 刹车读数一路是 1.000（隔离快照，见 data/investigations/notes-drag-intersection）。
+            // 系数写在球上、由`SoftBalloon.deformationBrake`乘出去，见那里的注释。
+            // 环距门槛与 CCD 一致：正常按压折叠不该被减力。
+            if isSelf, ContactSolver.grabPenetrationFade,
+               a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
+                let gap = Swift.max(bestDist - r, 0)
+                let dv = a.positions[c.vertex] - a.previousPositions[c.vertex]
+                let de = (b.positions[e0] - b.previousPositions[e0]) * (1.0 - bestT)
+                    + (b.positions[e1] - b.previousPositions[e1]) * bestT
+                let sepDir = bestDist > 1e-12 ? dvec * (1.0 / bestDist) : featureNormal
+                let closing = -(dv - de).dot(sepDir)
+                if closing > 1e-9, closing > gap {
+                    let f = Swift.max(ContactSolver.grabPenetrationFadeFloor, Swift.min(gap / closing, 1.0))
+                    penFade[c.vertexBalloon] = Swift.min(penFade[c.vertexBalloon], f)
+                }
+            }
+            // 1.5 自碰撞的**连续碰撞检测**（候选甲，2026-09-18）。
+            //
+            // 上面那段注释交代了自碰撞没有内外判定、只有一个「按当前间距排斥」的近距屏障。
+            // 需求方报的「贴着屏幕边缘把一瓣往另一瓣掰」实测就卡在这条屏障的时间分辨率上：
+            // 贴墙时墙吃掉平移，抓取弹簧的跟随误差一路涨到力上限（`grabMaxForce` 2 N 满额），
+            // 于是**一个子步里**两瓣之间的间距从 14.3 mm 直接合到 0（隔离快照实测，
+            // `SoftBalloon.diagnosticStageHook` 逐阶段读数，见 data/investigations/notes-drag-intersection）。
+            // 屏障半径在环距25 处才 15.1 mm，而屏障只在**子步末位置**上采样一次：
+            // 子步开始时 pen 只有 -0.75 mm（几乎不修正），子步结束时已经穿过去了——
+            // 屏障从来没有机会在「正在靠近」的那一刻看见它。加大半径或加大 maxCorrection 都不解决
+            // 时间分辨率问题（状态文件第十节已经扫过参数），要补的是**时间维**上的判定。
+            //
+            // 这里补的正是这一维：顶点在本子步内从边的一侧走到了另一侧，就把它夹回起始那一侧的
+            // 胶囊面上。判定用「边的子步起点位置」对起点、「边的当前位置」对终点，所以边自己在动
+            // （另一瓣被甩过来撞上静止的顶点）也一样判得出。
+            // 响应走**与普通接触完全相同的三点质量加权**，而不是解缠那种单边推：
+            // 单边推既不守恒线动量也不守恒角动量，决策190 已经为此付过一次代价。
+            // 作用范围与解缠一致（环距 >= `selfCCDMinRing`）：环上相邻的两段贴合是正常折叠，
+            // 拦住它等于把按压凹坑封死（决策122 记过，5 N 按压内陷会从 19.89 mm 掉下去）。
+            if isSelf, ContactSolver.selfCCDEnabled, a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
+                var best: (normal: Vector2, separation: Double, t: Double, edge: Int)?
+                for e in c.edges where a.ringDistance(c.vertex, e) >= ContactSolver.selfCCDMinRing {
+                    // 两条判据合起来才盖得全「本子步内新出现的穿越」：
+                    // `sweptSelfContact`盖的是「顶点换了边的一侧」（正面扎进去）；
+                    // `freshCrossTarget`盖的是「顶点没换侧、但轮廓边横着滑进来把边跨住了」
+                    // （从边的端点外面滑进展布之内，两个端点自始至终各在一侧）。
+                    // 只做前一条时实测首交错只是从第12帧推到第20帧、并没有拦住（隔离快照 A/B）。
+                    var hit = ContactSolver.sweptSelfContact(balloon: a, vertex: c.vertex,
+                                                             edge0: e, edge1: a.nextVertex[e], skin: r)
+                    if hit == nil {
+                        hit = ContactSolver.freshCrossTarget(balloon: a, vertex: c.vertex,
+                                                             edge0: e, edge1: a.nextVertex[e], skin: r)
+                    }
+                    guard let h = hit else { continue }
+                    // 同时穿过好几条边时取需要推回最远的那条（最深的那次穿越）
+                    if best == nil || Swift.abs(h.separation) > Swift.abs(best!.separation) {
+                        best = (h.normal, h.separation, h.t, e)
+                    }
+                }
+                if let hit = best {
+                    let g0 = hit.edge, g1 = a.nextVertex[hit.edge]
+                    let tc = hit.t
+                    var sep = hit.separation
+                    if Swift.abs(sep) > maxCorrectionEffective {
+                        sep = sep > 0 ? maxCorrectionEffective : -maxCorrectionEffective
+                    }
+                    let wPc = 1.0 / a.masses[c.vertex]
+                    let wAc = (1.0 - tc) * (1.0 - tc) / a.masses[g0]
+                    let wBc = tc * tc / a.masses[g1]
+                    let wsumc = wPc + wAc + wBc
+                    if wsumc > 0 {
+                        let lam = sep / wsumc
+                        let base = accumOffsets[c.vertexBalloon]
+                        accum[base + c.vertex] += hit.normal * (lam * wPc)
+                        accum[base + g0] += hit.normal * (-lam * (1.0 - tc) / a.masses[g0])
+                        accum[base + g1] += hit.normal * (-lam * tc / a.masses[g1])
+                        // 不进搬运：拦下来的这段位移本来就不该留在速度里（非弹性接触）。
+                        // 留在速度里的话下一子步会以同样的速度再撞一次，屏障变成一台弹簧。
+                        if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDHits += 1 }
+                        touched = true
+                        continue
+                    }
+                }
+            }
             if isSelf, selfCollisionUntangle, a.ringDistance(c.vertex, e0) >= untangleMinRing {
                 for e in c.edges where a.ringDistance(c.vertex, e) >= untangleMinRing {
                     if let hit = ContactSolver.untangleTarget(balloon: a, vertex: c.vertex,
@@ -460,8 +573,29 @@ public struct ContactSolver {
                 continue
             }
             if isSelf {
-                dist = bestDist
-                if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
+                // **自碰撞的内外判定来自时间方向**（候选甲的主体，2026-09-18）。
+                //
+                // 上面那段注释说清了这条屏障一直缺内外判定：只取正距离、按「当前分开的方向」排斥，
+                // 于是轮廓一旦被推过去，`dvec`就翻向，屏障**反过来把它往里推**——成了一台棘轮。
+                // 实测（隔离快照逐阶段读数）：交错形成之后两瓣之间的间距被这台棘轮压到 0.03 mm，
+                // 而屏障半径在那个环距上是 15 mm，等于完全失效；解缠每子步只走 10%，推不过它。
+                // 闭合凸轮廓上没法用外法向半平面判内外（决策122 已经判过，会凭空造接触），
+                // 但**时间方向上有**：子步起点的构型是不交叉的（这一点由子步末端的兜底夹持保证），
+                // 所以「子步起点时顶点在边的哪一侧」就是正确的一侧。
+                // 把法向按那一侧定向、距离取**带符号**的，屏障就有了方向：穿过去时距离为负、
+                // 穿透量 = dist - r 更负，修正把它往回推，而不是往里推。
+                var signedNormal: Vector2? = nil
+                if ContactSolver.selfCCDEnabled, a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing,
+                   let sgn = ContactSolver.signedSelfSide(balloon: a, vertex: c.vertex, edge0: e0, edge1: e1) {
+                    signedNormal = outward * sgn
+                }
+                if let sn = signedNormal {
+                    n = sn
+                    dist = (p - pa).dot(sn)
+                } else {
+                    dist = bestDist
+                    if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
+                }
             } else if side >= 0 {
                 dist = bestDist
                 n = dist > 1e-12 ? dvec * (1.0 / dist) : featureNormal
@@ -568,6 +702,26 @@ public struct ContactSolver {
             }
             touched = true
         }
+        // 候选甲的第三条：把「环距够远的自碰撞候选对」交给`SoftBalloon.endSubstep`末端的兜底夹持。
+        // 为什么不在这里夹：自碰撞求解跑在子步的**接触**位（第4步），而腔面积、逐边、形状匹配
+        // 跑在它**之后**（第5步）——实测接触后已经解干净（0对、间距1.14 mm）的子步，
+        // 被`projectGasArea`重新压出2对（隔离快照逐阶段读数）。夹持必须放在子步真正的末尾，
+        // 而那里（`endSubstep`）看不到候选表，所以候选对由这里递过去。
+        if ContactSolver.selfCCDEnabled {
+            let minRing = ContactSolver.selfCCDMinRing
+            for c in candidates where c.vertexBalloon == c.edgeBalloon {
+                let a = balloons[c.vertexBalloon]
+                for e in c.edges where a.ringDistance(c.vertex, e) >= minRing {
+                    a.selfCCDWatch.append((Int32(c.vertex), Int32(e)))
+                }
+            }
+        }
+        // 候选乙的系数写回球上（要在`touched`早退之前：只预测、没有真修正的那些子步也得衰减）
+        if ContactSolver.grabPenetrationFade {
+            for (bi, b) in balloons.enumerated() where penFade[bi] < 1 {
+                b.selfPenetrationFade = Swift.min(b.selfPenetrationFade, penFade[bi])
+            }
+        }
         if !touched { return }
         // 2.5 解缠的刚体动量补偿（见`untangleRigidCompensation`）：
         // 位移场 dv - ω×r 满足 Σ m_i·d_i = -P 且 Σ m_i(r_i×d_i) = -L，
@@ -614,6 +768,126 @@ public struct ContactSolver {
         if lastPairPenetration.count >= total {
             for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }
         }
+    }
+
+    /// 自碰撞的内外判定（候选甲的主体，2026-09-18）：顶点`v`在**子步起点**时位于边(e0,e1)的哪一侧。
+    ///
+    /// 返回 +1 / -1，乘在边的当前外法向上就得到「指向正确一侧」的法向。
+    /// 子步起点的构型由子步末端的兜底夹持保证不交叉，所以那一侧就是正确的一侧。
+    /// 起点时垂足落在边的展布之外太远（拐角外侧）时符号没有几何意义，返回 nil 退回旧行为。
+    static func signedSelfSide(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int) -> Double? {
+        if v == e0 || v == e1 { return nil }
+        let a0 = b.previousPositions[e0], a1 = b.previousPositions[e1]
+        let ab = a1 - a0
+        let len2 = ab.lengthSquared
+        if len2 < 1e-24 { return nil }
+        let t = (b.previousPositions[v] - a0).dot(ab) / len2
+        if t < -0.5 || t > 1.5 { return nil }
+        let len = len2.squareRoot()
+        let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+        let s = (b.previousPositions[v] - a0).dot(nrm)
+        if Swift.abs(s) < 1e-9 { return nil }
+        // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号
+        let cb = b.positions[e1] - b.positions[e0]
+        let lNow = cb.length
+        if lNow < 1e-12 { return nil }
+        let nNow = Vector2(x: cb.y / lNow, y: -cb.x / lNow)
+        if nrm.dot(nNow) <= 0 { return nil }
+        return s > 0 ? 1.0 : -1.0
+    }
+
+    /// 连续碰撞判据（候选甲，2026-09-18）：顶点`v`在本子步内有没有**穿过**边(e0,e1)。
+    ///
+    /// 与`untangleTarget`的差别是时间维：那条看的是「现在已经交叉了没有」（事后解缠），
+    /// 这条看的是「子步起点在这一侧、子步终点在另一侧」（事前拦截）。
+    /// 边自己也在动，所以起点侧拿边的`previousPositions`判、终点侧拿边的当前位置判——
+    /// 「另一瓣被甩过来撞上静止的顶点」与「顶点被推向静止的另一瓣」两种情形都能判出来。
+    ///
+    /// 返回(边的当前外法向, 需要沿该法向补的位移, 边上的落点参数t)。
+    /// 目标位置是「退回**子步起点那一侧**、间距不超过子步起点原有的那个值、也不超过胶囊半径`skin`」，
+    /// 理由见函数体里那段注释。nil 表示本子步没有穿越。
+    static func sweptSelfContact(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
+                                 skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
+        if v == e0 || v == e1 { return nil }
+        let a0 = b.previousPositions[e0], a1 = b.previousPositions[e1]
+        let c0 = b.positions[e0], c1 = b.positions[e1]
+        let abPrev = a1 - a0, abNow = c1 - c0
+        let lPrev = abPrev.length, lNow = abNow.length
+        if lPrev < 1e-12 || lNow < 1e-12 { return nil }
+        let nPrev = Vector2(x: abPrev.y / lPrev, y: -abPrev.x / lPrev)
+        let nNow = Vector2(x: abNow.y / lNow, y: -abNow.x / lNow)
+        // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号，交给事后解缠
+        if nPrev.dot(nNow) <= 0 { return nil }
+        let p0 = b.previousPositions[v], p1 = b.positions[v]
+        let sStart = (p0 - a0).dot(nPrev)
+        let sEnd = (p1 - c0).dot(nNow)
+        if sStart == 0 { return nil }
+        if sStart * sEnd > 0 { return nil }
+        // 落点要落在边的展布之内，否则是从端点外面绕过去的，不算穿越
+        // （端点外面本来就有相邻边接着判，在这里当穿越会把正常的绕行也拦下来）
+        let t = (p1 - c0).dot(abNow) / (lNow * lNow)
+        if t < -0.1 || t > 1.1 { return nil }
+        let tc = Swift.min(Swift.max(t, 0.0), 1.0)
+        // 目标位置＝「退回子步起点那一侧的接触面」，但**不推得比子步起点还远**。
+        // 一律推到胶囊面(skin)是行不通的：一个子步里同一小片轮廓上常常同时有十来条这样的约束
+        // （实测一个子步 11 次命中），Jacobi 同时解、每个顶点又要过 `maxCorrection` 的总量限幅，
+        // 目标定得越远互相打架越厉害，实测反而拦不住（尾段仍 2.00 对）。
+        // 夹回起点那一侧是连续碰撞检测的本义（「把位移夹到接触面」），位移最小、不可能注入能量。
+        let back = Swift.min(Swift.max(Swift.abs(sStart), ContactSolver.selfCCDMinSkin), skin)
+        let goal = (sStart > 0 ? 1.0 : -1.0) * back
+        return (nNow, goal - sEnd, tc)
+    }
+
+    /// 「本子步刚形成的交叉」判据（候选甲的第二条，2026-09-18）。
+    ///
+    /// 与`untangleTarget`用的是同一个几何测试（顶点`v`的相邻轮廓边与边(e0,e1)真相交），
+    /// 只多问一句：**子步起点上这一对相交了没有**。没有，就说明这个交叉是本子步刚做出来的，
+    /// 那它就还是「穿入」而不是「已经缠住」——可以按全额推回去，而不必像解缠那样
+    /// 每子步只走`untangleRelaxation`（0.10）那一点点。
+    ///
+    /// 为什么光有`sweptSelfContact`不够：两条边也可以**横着滑进来**相交——
+    /// 顶点自始至终待在边所在直线的同一侧，只是落点参数 t 从展布外滑进了 [0,1]。
+    /// 这时没有任何一个顶点「换过边」，换侧判据看不见它（实测这正是 CCD 单独上阵时
+    /// 仍然在第20帧交错的那条路径）。
+    ///
+    /// 返回口径与`sweptSelfContact`一致：(边的当前外法向, 沿法向要补的位移, 落点参数)。
+    /// 目标位置取「相邻端点所在的那一侧、离边`skin`远」——相交时两端必然分居两侧，
+    /// 相邻端点那一侧就是正确的一侧（与决策122 的推理同源）。
+    /// 与解缠一样只处理「越过去较浅」的那个顶点，深的那个由它自己的候选处理，位移最小。
+    static func freshCrossTarget(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
+                                 skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
+        if v == e0 || v == e1 { return nil }
+        let pa = b.positions[e0], pb = b.positions[e1]
+        let ab = pb - pa
+        let len = ab.length
+        if len < 1e-12 { return nil }
+        let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+        let pv = b.positions[v]
+        let sv = (pv - pa).dot(nrm)
+        for w in [b.nextVertex[v], b.prevVertex[v]] {
+            if w == e0 || w == e1 { continue }
+            let pw = b.positions[w]
+            if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
+            // 子步起点上就已经相交＝旧账，交给解缠慢慢解，这里不插手
+            if PolygonMath.segmentsIntersect(b.previousPositions[v], b.previousPositions[w],
+                                             b.previousPositions[e0], b.previousPositions[e1]) { continue }
+            let sw = (pw - pa).dot(nrm)
+            if sv * sw >= 0 { continue }
+            if Swift.abs(sv) > Swift.abs(sw) { continue }
+            let t = Swift.min(Swift.max((pv - pa).dot(ab) / (len * len), 0.0), 1.0)
+            // 与`sweptSelfContact`同一条：只夹回子步起点时的间距，不推到胶囊面。
+            let abPrev = b.previousPositions[e1] - b.previousPositions[e0]
+            let lPrev = abPrev.length
+            var sPrev = Swift.abs(sv)
+            if lPrev > 1e-12 {
+                let nPrev = Vector2(x: abPrev.y / lPrev, y: -abPrev.x / lPrev)
+                sPrev = Swift.abs((b.previousPositions[v] - b.previousPositions[e0]).dot(nPrev))
+            }
+            let back = Swift.min(Swift.max(sPrev, ContactSolver.selfCCDMinSkin), skin)
+            let goal = (sw > 0 ? 1.0 : -1.0) * back
+            return (nrm, goal - sv, t)
+        }
+        return nil
     }
 
     /// 解缠判据（决策122）：顶点`v`的相邻轮廓边若与边(e0,e1)真的相交，给出把`v`推回正确一侧的方向与深度。
