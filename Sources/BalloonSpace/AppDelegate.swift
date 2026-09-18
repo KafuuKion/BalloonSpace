@@ -130,6 +130,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 信号计数不会堆积：`request()`保证「未消费的唤醒请求至多对应一次未处理的信号」，
     /// 最坏情况是物理线程多跑一轮正常的tick。
     private let physicsWakeSignal = DispatchSemaphore(value: 0)
+    /// 障碍物快照出现了一次**不连续**（需求方2026-09-18 第10条）：换算比例变了、或追踪线程刚从
+    /// 冻结中恢复。这两处同时会调`tracker.resetVelocityHistory()`——同一个不连续，
+    /// 物理线程侧的`WindowFrameInterpolator`也必须跟着丢状态，否则它会拿旧比例下的「上一帧呈现位置」
+    /// 当新一段插值的起点，把一次比例跳变摊成一段几十帧的假移动。
+    /// 与上面那个唤醒闩同一条约定：主线程置位、物理线程消费后清零，`lock`保护。
+    /// （合并时改的一处引用：这条原来写的是`pendingQuietWake`，退避轨已把它换成`QuietWakeLatch`。）
+    private var pendingObstacleDiscontinuity = false
     /// 「有交互进行中」信号之一（§3「没有进行中的交互」：抓取/球皮外力/拖拽/按住持续充放气）。
     /// `enqueue(_:)`按看到的命令Begin/End维护；框选看`router.activeMarquee`、「连接」拾取模式看
     /// `connectSource`，物理线程直接读这三处——都是简单值类型，与`settingsStore.settings.physicsHz`
@@ -699,6 +706,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var previousWindows: [WindowObstacle] = []
             var lastQuietCatchUp = ProcessInfo.processInfo.systemUptime
             var lastReportedQuiet = false
+            // 窗口帧插值（需求方2026-09-18 第10条）。与上面两个一样只在这条线程手里，不需要锁；
+            // 线程重开时天然是空的，等于一次`reset()`——与`quietDetector.reset()`同一个精神。
+            var windowInterpolator = WindowFrameInterpolator()
             while self.running {
                 let now = ProcessInfo.processInfo.systemUptime
                 var elapsed = now - last
@@ -707,15 +717,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
                 self.lock.lock()
                 let level = self.currentPowerLevel
-                let obstacles = self.latestObstacles
+                // `raw`＝`WindowTracker`按`captureHz`采样的**原始**快照。物理要吃的是下面插值过的那一份，
+                // 但「窗口有没有在动」这个判据必须看原始的（缺陷B(2)，见`windowsChanged`那一行）。
+                let raw = self.latestObstacles
                 let commands = self.pendingCommands
                 self.pendingCommands.removeAll()
                 let forcedWake = self.quietWakeLatch.consume()
+                let discontinuity = self.pendingObstacleDiscontinuity
+                self.pendingObstacleDiscontinuity = false
                 self.lock.unlock()
                 if forcedWake { self.quietDetector.wake() }
+                if discontinuity { windowInterpolator.reset() }
 
-                let windowsChanged = obstacles.windows != previousWindows
-                previousWindows = obstacles.windows
+                // 「没有窗口在动」（§3静止判据的一项）必须按**插值前**的真实量算，两条都要（缺陷B(2)）：
+                // 一是窗口表逐位变了没有，二是`WindowTracker`差分出的真实速度还在不在。
+                // 只看第一条不够：静止档把采样降到2 Hz之后，同一份快照要被30个物理帧消费，
+                // 其中29帧「窗口表没变」，静止判据于是在窗口**正在被拖动**的时候成立，
+                // 采样再降一档、位移再乘一档——需求方看到的「缓慢移窗时隔几帧才更新、变化大就瞬移」
+                // 有一半是这么来的。只看第二条也不够：窗口瞬间跳位（换Space、显示器重排）时
+                // 差分速度可能恰好落在epsilon以内，但窗口表实实在在变了。
+                let windowsChanged = raw.windows != previousWindows
+                    || WindowFrameInterpolator.anyWindowMoving(raw.windows)
+                previousWindows = raw.windows
 
                 // §3「必须处理的一个细节」+ 决策188的真实发现：子步数按`ceil(delta/substepDuration)`
                 // 现算，5 Hz时`delta`会被这条线程自己的`min(elapsed,0.1)`封顶到100 ms、算出24子步
@@ -752,6 +775,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     maxSubstepsForStep = nil
                 }
 
+                // 窗口帧插值（缺陷B(1)）：`dt`用喂给世界的那一份`realElapsedForStep`而不是墙上时钟的
+                // `elapsed`——插值推进的是**世界时间**，与`world.step`看到的时间必须同一把尺子，
+                // 否则`idle`档的慢动作世界里窗口会按真实时间跑，一帧走的比世界该走的多十几倍。
+                let obstacles = windowInterpolator.step(raw: raw, dt: realElapsedForStep)
                 let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                                commands: commands, maxSubsteps: maxSubstepsForStep)
 
@@ -1136,6 +1163,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // 量级上不会炸——分母（冻结时长）同样巨大，算出来的速度反而趋于0——但仍按
                 // §7「丢弃冻结期间的时间」的精神清一次，让恢复后的第一份快照干净。
                 self.tracker.resetVelocityHistory()
+                // 同一次不连续，插值器也要丢状态（见`pendingObstacleDiscontinuity`注释）
+                self.lock.lock()
+                self.pendingObstacleDiscontinuity = true
+                self.lock.unlock()
             }
         )
         return PowerRuntimeController(actions: [physics, display, tracker])
@@ -1158,6 +1189,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if now - lastRenderTime < minInterval - 1e-4 { return }
         if lastRenderTime > 0 { lastFrameInterval = now - lastRenderTime }
         lastRenderTime = now
+        // 窗口表要在`updateClickThrough`**之前**刷新：分层穿透判据（需求方2026-09-18 第6条）
+        // 要拿它判断「光标点是不是落在某个普通层窗口里」。原来只在下面的渲染分支里刷，
+        // `renderingSuspended`时它会一直停在旧值上，点击穿透就会按过时的窗口位置判。
+        lock.lock()
+        layers.windows = latestObstacles.windows
+        lock.unlock()
         // 每帧按光标位置更新点击穿透：全局监视器收不到本应用自己的事件，只靠它会把穿透永远关着
         layers.updateClickThrough(at: NSEvent.mouseLocation)
         // 框选矩形每帧兜底（决策161）：一次性的收起回调会被嵌套的菜单事件循环与表面重建丢掉
@@ -1169,9 +1206,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let snapshot = latestSnapshot
         lock.unlock()
         if let snapshot {
-            lock.lock()
-            layers.windows = latestObstacles.windows
-            lock.unlock()
             layers.render(snapshot, displays: displays)
         }
         checkDisplayHealth()
@@ -1819,6 +1853,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             layers.rebuild(displays: displays)
             lock.lock()
             latestObstacles.displays = displays.regions
+            // 比例换了＝窗口矩形的米坐标整体跳变，插值器的「上一帧呈现位置」作废（见该字段注释）
+            pendingObstacleDiscontinuity = true
             lock.unlock()
             // 「关掉『仅在主显示器上运行』后气球全消失」就发生在这一步之后，无条件落盘一份（决策137的后续）
             writeDisplayState(reason: "显示相关设置变更（mainDisplayOnly=\(s.mainDisplayOnly) 模式=\(s.multiDisplayMode.rawValue)）")

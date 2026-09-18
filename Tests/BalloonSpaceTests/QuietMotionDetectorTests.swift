@@ -142,4 +142,69 @@ final class QuietMotionDetectorTests: XCTestCase {
         XCTAssertFalse(detector.observe(balloons: [balloon(id: 1), balloon(id: 2)], now: 1.5,
                                         windowsChanged: false, interactionActive: false))
     }
+
+    // MARK: - 「窗口在动时不进静止档」（需求方2026-09-18 第10条，缺陷B(2)）
+
+    /// `AppDelegate`物理线程里那一行判据的离屏复现：`windowsChanged`必须由**插值前**的原始快照算，
+    /// 而且「窗口表逐位变了没有」与「`WindowTracker`差分出的速度还在不在」两条都要。
+    private func windowsChanged(raw: [WindowObstacle], previous: [WindowObstacle]) -> Bool {
+        raw != previous || WindowFrameInterpolator.anyWindowMoving(raw)
+    }
+
+    private func movingWindow(x: Double, speed: Double) -> WindowObstacle {
+        WindowObstacle(id: 1, frame: BoardRect(x: x, y: 0, width: 0.5, height: 0.5),
+                       previousFrame: BoardRect(x: x - speed * 0.5, y: 0, width: 0.5, height: 0.5),
+                       velocity: Vector2(x: speed, y: 0), layer: .normal)
+    }
+
+    /// 缺陷本身：静止档把采样降到2 Hz之后，同一份快照要被30个物理帧重复消费，
+    /// 只看「窗口表变了没有」的话其中29帧都答"没变"——窗口**正在被拖动**，静止判据却成立。
+    func testWindowTableComparisonAloneGoesQuietWhileAWindowIsBeingDragged() {
+        var detector = makeDetector()
+        let still = balloon()
+        let held = [movingWindow(x: 1.0, speed: 0.5)]
+        var previous: [WindowObstacle] = held
+        var quiet = false
+        // 2 Hz采样：一份快照连喂30帧（0.5秒），这里连喂三份的时长看结论
+        for f in 0..<180 {
+            let changedOldWay = held != previous
+            previous = held
+            quiet = detector.observe(balloons: [still], now: Double(f) / 60.0,
+                                     windowsChanged: changedOldWay, interactionActive: false)
+        }
+        XCTAssertTrue(quiet, "只比窗口表的旧判据会在窗口拖动期间判定静止——这正是要修的那一条")
+    }
+
+    /// 改后：同一条时间线，判据加上「原始速度非零」这一条，全程不进静止档。
+    func testRawVelocityKeepsTheWorldOutOfTheQuietBandWhileAWindowMoves() {
+        var detector = makeDetector()
+        let still = balloon()
+        let held = [movingWindow(x: 1.0, speed: 0.5)]
+        var previous: [WindowObstacle] = held
+        for f in 0..<180 {
+            let changed = windowsChanged(raw: held, previous: previous)
+            previous = held
+            XCTAssertFalse(detector.observe(balloons: [still], now: Double(f) / 60.0,
+                                            windowsChanged: changed, interactionActive: false),
+                           "第\(f)帧：窗口还在动，不该进静止档")
+        }
+    }
+
+    /// 窗口停下来之后要能正常进静止档：修这条不能把降频整个关死。
+    func testQuietStillReachableOnceWindowsStop() {
+        var detector = makeDetector()
+        let still = balloon()
+        let stopped = [WindowObstacle(id: 1, frame: BoardRect(x: 1.0, y: 0, width: 0.5, height: 0.5),
+                                      previousFrame: BoardRect(x: 1.0, y: 0, width: 0.5, height: 0.5),
+                                      velocity: .zero, layer: .normal)]
+        var previous: [WindowObstacle] = []
+        var quiet = false
+        for f in 0..<300 {
+            let changed = windowsChanged(raw: stopped, previous: previous)
+            previous = stopped
+            quiet = detector.observe(balloons: [still], now: Double(f) / 60.0,
+                                     windowsChanged: changed, interactionActive: false)
+        }
+        XCTAssertTrue(quiet, "窗口静止且气球不动时仍然要能降档")
+    }
 }

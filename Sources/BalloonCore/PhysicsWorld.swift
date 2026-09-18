@@ -857,6 +857,10 @@ public final class PhysicsWorld {
         case returnToNormal
         /// 层级没动，但仍在退避的限速窗口内——多半是接触求解或别的位置修正。
         case positionCorrection
+        /// 窗口接触把球一口气推了太远（需求方2026-09-18 第10条）。
+        /// 与上面三条**不是同一道闸**：这条来自`settings.maxContactTransportPerFrame`，
+        /// 作用域是「这一帧与窗口接触过」，与决策181 的两个窄窗口互不重叠。
+        case contactTransport
     }
 
     /// 一次夹住的记录：哪一帧、哪只球、哪条来路、夹掉多少米（决策181 的第三条硬要求）。
@@ -931,8 +935,7 @@ public final class PhysicsWorld {
             // 它会让限速窗口在一只**完全正常飞行**的球上亮起0.35秒。
             // 不加这个限定时，`press_main.swift --throwtest round --puffs 2` 的抛掷被夹了5帧、
             // 共19.3 mm（速度与方向逐位不变，位置整体偏移19 mm）——那正是决策147 说的不该碰的刚体运动。
-            guard (b.retreat.isRetreated && b.retreat.speedLimitRemaining > 0)
-                    || b.normalLayerEntryRemaining > 0 else { continue }
+            guard isInFrameDisplacementClampScope(b) else { continue }
             let d = b.body.centroid - b.frameStartCentroid
             let len = d.length
             guard len.isFinite, len > cap else { continue }
@@ -947,14 +950,83 @@ public final class PhysicsWorld {
             } else {
                 cause = .retreatLayerChange
             }
-            frameDisplacementClampCount += 1
-            // `tick`在`step`末尾才自增，这里加1才与快照里那一帧的编号对得上
-            frameDisplacementClampLog.append(FrameDisplacementClampRecord(
-                tick: tick + 1, balloonID: b.id, cause: cause, rawDisplacement: len, clamped: len - cap))
-            if frameDisplacementClampLog.count > PhysicsWorld.maxFrameDisplacementClampLog {
-                frameDisplacementClampLog.removeFirst(
-                    frameDisplacementClampLog.count - PhysicsWorld.maxFrameDisplacementClampLog)
+            recordDisplacementClamp(b, cause: cause, rawDisplacement: len, cap: cap)
+        }
+    }
+
+    /// 决策181 那道闸的作用域判据，单独抽出来是因为下面那道（接触搬运）要用它来**避开**这一段，
+    /// 两道闸的口径必须由同一处定义，不能各写一份、日后改歪。
+    private func isInFrameDisplacementClampScope(_ b: BalloonInstance) -> Bool {
+        (b.retreat.isRetreated && b.retreat.speedLimitRemaining > 0) || b.normalLayerEntryRemaining > 0
+    }
+
+    /// 帧末第二道闸（需求方2026-09-18 第10条）：这一帧**与窗口接触过**的球，质心搬运量夹回
+    /// `settings.maxContactTransportPerFrame`。
+    ///
+    /// **为什么要单开一道，而不是把决策181 那道的作用域放宽**：决策181 的作用域是需求方已经验收过的
+    /// 契约（只管换层那一下，抛掷与拖动一律不碰，见`clampFrameDisplacement`顶注列的实测数字：
+    /// 光标6 m/s 抛掷82.9 mm/帧、拖动跟随166.3 mm/帧，放宽成全局等于给刚体平移加一道2.4 m/s 的闸，
+    /// 正是决策147 判过不能加的东西）。把它改宽会连带改掉那些路径的行为、并使A到E与throwtest 变位。
+    /// 这里的「与窗口接触过」是一个**不相交**的窄口径：球在普通层被窗口推着走这一条，
+    /// 决策181 那道压根够不着（`retreat.isRetreated`为假、`normalLayerEntryRemaining`为0）。
+    ///
+    /// 放在`clampFrameDisplacement()`之后：被那道夹过的球位移已经≤40 mm，这里量到的自然在闸内，
+    /// 不会被夹第二次、也不会重复记账。
+    ///
+    /// **实际用的上限是「设定值」与「这一帧接触到的窗口自己走过的距离」取大者**，不是死的40 mm。
+    /// 理由：贴着窗口走的球本来就可以跟窗口一样快，这是合法的搬运，不是缺陷；
+    /// 要拦的是「位置一口气跳了一大段，而窗口报出来的速度根本没那么快」——采样间搬运的特征正是
+    /// 位移远大于`velocity × frameDt`（2 Hz静止档下差15倍）。取大者之后：
+    /// - 产品里30 Hz采样、窗口600点每秒时，一次采样的位移是27 mm，本来就在40 mm以内，这道闸不响；
+    /// - 静止档2 Hz同样速度时一次采样的位移是204 mm，而`velocity × frameDt`只有6.8 mm，夹到40 mm；
+    /// - `WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse`那种构造
+    ///   （窗口54 m/s、一帧跨过0.9 m）是决策172 采样间扫掠的既有契约，`velocity × frameDt`＝900 mm，
+    ///   上限随之放开，顶点照样被搬到窗口前沿之外，契约不变。
+    private func clampContactTransport(frameDt: Double) {
+        let cap = settings.maxContactTransportPerFrame
+        guard cap.isFinite, cap > 0 else { return }
+        for b in balloons where !b.isRemoving {
+            // 贴住／抓住／拖动的球跟着用户走，与决策181 同一条豁免。
+            guard pins[b.id] == nil, grab?.balloonID != b.id, drag?.id != b.id else { continue }
+            // **两道闸严格互斥**：决策181 管得着的那两段（退避限速窗口内、刚进普通层的0.35 s）
+            // 一律不插手，哪怕它那一档被用户调成无穷大（等于用户明确关掉了那道闸，
+            // 这道闸不能悄悄替它把退避那一下夹住——`FrameDisplacementCapTests` 的
+            // `testRetreatOnsetTeleportsWhenCapIsOff`钉的就是这个语义）。
+            guard !isInFrameDisplacementClampScope(b) else { continue }
+            // 只认窗口接触：`windowID == nil`的那些是屏幕边墙与气球间接触，
+            // 边墙把球顶回屏内是合法的刚体运动（自由落体落地那一帧实测12.4 mm，本来也够不着闸）。
+            guard b.frameContacts.contains(where: { $0.windowID != nil }) else { continue }
+            // 这一帧接触到的窗口自己走了多远（见函数顶注）
+            var windowTravel = 0.0
+            for c in b.frameContacts {
+                guard let wid = c.windowID,
+                      let w = lastObstacles.windows.first(where: { $0.id == wid }) else { continue }
+                windowTravel = Swift.max(windowTravel, w.velocity.length * Swift.max(frameDt, 0))
             }
+            let effectiveCap = Swift.max(cap, windowTravel)
+            let d = b.body.centroid - b.frameStartCentroid
+            let len = d.length
+            guard len.isFinite, len > effectiveCap else { continue }
+            let back = d * ((effectiveCap - len) / len)
+            // 「夹住当作搬运」：与决策181 同一条口径，`positions`与`previousPositions`一起平移，
+            // 夹这一下本身不产生假速度。
+            b.body.translate(by: back)
+            for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: back) }
+            recordDisplacementClamp(b, cause: .contactTransport, rawDisplacement: len, cap: effectiveCap)
+        }
+    }
+
+    /// 两道闸共用的记账（决策181 的第三条硬要求：哪一帧、哪只球、哪条来路、夹掉多少米）。
+    private func recordDisplacementClamp(_ b: BalloonInstance, cause: FrameDisplacementCause,
+                                         rawDisplacement: Double, cap: Double) {
+        frameDisplacementClampCount += 1
+        // `tick`在`step`末尾才自增，这里加1才与快照里那一帧的编号对得上
+        frameDisplacementClampLog.append(FrameDisplacementClampRecord(
+            tick: tick + 1, balloonID: b.id, cause: cause,
+            rawDisplacement: rawDisplacement, clamped: rawDisplacement - cap))
+        if frameDisplacementClampLog.count > PhysicsWorld.maxFrameDisplacementClampLog {
+            frameDisplacementClampLog.removeFirst(
+                frameDisplacementClampLog.count - PhysicsWorld.maxFrameDisplacementClampLog)
         }
     }
 
@@ -2497,6 +2569,8 @@ public final class PhysicsWorld {
         applySpawnSelfIntersectionWatch()
         // 单帧位移上限（决策181）：放在退避那一整段之后，`driftOutOfCover`的平移也才算得进去
         clampFrameDisplacement()
+        // 窗口接触搬运上限（需求方2026-09-18 第10条）：紧跟在上一道之后，口径互不重叠，见函数顶注
+        clampContactTransport(frameDt: frameDt)
         // 兜底（需求方2026-09-16）：已经进入不可恢复状态（面积变负、坐标非有限、面积塌到目标的2%以下）的气球，
         // 直接退避到后方、复位形状与气体分布，让用户感知不到这是个bug。
         for b in balloons where !b.isRemoving && b.body.isUnrecoverable {
@@ -2865,6 +2939,12 @@ public final class PhysicsWorld {
     func debugContactInfo(of id: BalloonID) -> (count: Int, pinched: Bool) {
         guard let b = instance(id) else { return (0, false) }
         return (b.frameContacts.count, hasOpposingContacts(b))
+    }
+    /// 诊断：本帧**与窗口**的接触观测数（`windowID != nil`）。屏幕边墙与气球间接触不算——
+    /// `clampContactTransport`的作用域正是按这个口径划的，测试要能拿到同一个数才能对得上账。
+    func debugWindowContactCount(of id: BalloonID) -> Int {
+        guard let b = instance(id) else { return 0 }
+        return b.frameContacts.filter { $0.windowID != nil }.count
     }
     /// 诊断：某球的退避成因（"挤压"/"遮盖"/"拥挤"/"压扁"/"无"）。
     /// 「压扁」要单列：它与「挤压」的成立条件、驻留期与返回判据三样全都不同，

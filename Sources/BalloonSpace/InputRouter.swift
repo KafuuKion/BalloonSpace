@@ -102,9 +102,30 @@ final class InputRouter {
         return BalloonHitTest.topmost(in: snap.balloons, point: SIMD2(Float(w.x), Float(w.y)))
     }
 
+    /// 光标下最上面那只球的层级（点击穿透的分层判据用，需求方2026-09-18 第6条）。
+    /// 与`balloon(at:)`走同一个`BalloonHitTest.topmost`，不另起一套命中口径。
+    func balloonLayer(at screenPoint: NSPoint) -> BalloonLayer? {
+        guard let snap = snapshot() else { return nil }
+        let w = toWorld(screenPoint)
+        let p = SIMD2(Float(w.x), Float(w.y))
+        guard let id = BalloonHitTest.topmost(in: snap.balloons, point: p) else { return nil }
+        return snap.balloons.first { $0.id == id }?.layer
+    }
+
+    /// 与光标下有没有球无关、必须收事件的那几种状态：拾取模式、手势进行中、右键菜单开着。
+    /// 单独拆出来是因为分层判据只能否决「因为光标下有球」这一条理由——
+    /// 手势一旦开始就必须收到它的`mouseDragged`/`mouseUp`，否则球会永远粘在光标上。
+    var capturesRegardlessOfHit: Bool {
+        captureEverything || gesture != nil || menuOpen
+    }
+
     /// 是否应该吃掉这次点击（光标在气球上，或正在进行一个手势）。
+    ///
+    /// **不分层级**，因此不能单独用来开关覆盖窗口的穿透：后方层的球被窗口挡着也算命中，
+    /// 拿它去开普通层/前层表面就会抢走本该给窗口的点击（需求方2026-09-18 第6条）。
+    /// 覆盖窗口那一侧走`LayerManager.clickThroughFlags`。
     func shouldCapture(at screenPoint: NSPoint) -> Bool {
-        captureEverything || gesture != nil || menuOpen || balloon(at: screenPoint) != nil
+        capturesRegardlessOfHit || balloon(at: screenPoint) != nil
     }
 
     /// 点到选中范围之外就解除选择（需求方2026-09-16「左键点到被选气球之外即解除选择」，决策148）。

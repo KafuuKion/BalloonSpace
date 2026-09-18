@@ -9,6 +9,135 @@ import Foundation
 /// 显示器口径与其他诊断一致（13.6英寸、1:8等效）。
 let bandDisplay = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
 
+/// 屏上「点」与世界「米」的换算（本机实测口径，与`LayerManager.globalLight`注释里那一行同一个数）。
+/// 需求方按点每秒描述窗口速度（100/300/600 点每秒），这里据此换成世界速度。
+let bandPointsPerMeter = 735.7
+
+/// 「窗口快照按`captureHz`采样、物理按60 Hz推进」的复现器（需求方2026-09-18 第10条）。
+///
+/// 产品里这两个频率天生不同（`WindowTracker`默认30 Hz，节能静止档降到2 Hz；物理60 Hz），
+/// 而既有的`--sweep`/`--grow`每个物理帧都现造一份新窗口矩形，等于**采样与物理同频**，
+/// 于是复现不出需求方看到的「隔几帧才更新挤压态、变化大就瞬移」。
+/// 这个类型把采样握住：只有到了采样间隔才换一份新快照（`previousFrame`与`velocity`都按
+/// **相邻两次采样**差分，与`WindowTracker.refresh()`同一口径），其余物理帧重复喂同一份。
+/// `interpolate`打开时再过一道`WindowFrameInterpolator`，也就是本次的改法。
+struct BandCapture {
+    var captureHz: Double = 60
+    var interpolate = false
+    var cornerRadius = 0.0012
+    private var previousSampled: [Int: BoardRect] = [:]
+    private var held: ObstacleSnapshot?
+    private var lastSampleTime: Double?
+    private var interpolator = WindowFrameInterpolator()
+    /// 上一物理帧真正喂给世界的矩形，用来数「喂进去的窗口位置多少帧才变一次」。
+    private var lastPresented: [Int: BoardRect] = [:]
+    /// 上一物理帧窗口的**真实**位置，用来只在「窗口确实在动」的那些帧上统计更新间隔——
+    /// `--grow`的窗口只在前几百毫秒里长，后面几百帧一动不动，把静止段算进去会把间隔冲淡成一个
+    /// 与缺陷无关的数（改前7.10、改后3.55，比值对但绝对值没有意义）。
+    private var lastTruth: [Int: BoardRect] = [:]
+    /// 窗口真在动的那些帧里，呈现矩形发生变化的次数与这些帧的总数。
+    private(set) var presentedChangeCount = 0
+    private(set) var movingFrameCount = 0
+    /// 这一物理帧窗口的真实位置变了没有。调用方据此把统计分成「窗口在动」与「窗口停了」两段——
+    /// `--grow`里退避与返回发生在窗口停下之后，那一下的位移属决策181 管的范围，
+    /// 与本次要修的「搬运一口气施加」不是同一回事，混在一起量会把两者的数字搅在一块。
+    private(set) var truthMovedThisFrame = false
+
+    /// - Parameters:
+    ///   - truth: 这一物理帧窗口**真正**在哪（连续运动的解析值），id → 矩形。
+    ///   - now: 世界时间，秒。
+    ///   - dt: 这一个物理帧的时长，秒。
+    /// - Returns: 这一帧喂给`PhysicsWorld.step`的障碍物快照。
+    mutating func step(truth: [Int: BoardRect], displays: [DisplayRegion],
+                       now: Double, dt: Double) -> ObstacleSnapshot {
+        let interval = 1.0 / Swift.max(captureHz, 1e-9)
+        if lastSampleTime == nil || now - lastSampleTime! >= interval - 1e-9 {
+            let elapsed = lastSampleTime.map { Swift.max(now - $0, 1e-9) } ?? interval
+            var windows: [WindowObstacle] = []
+            for id in truth.keys.sorted() {
+                let f = truth[id]!
+                let prev = previousSampled[id]
+                let v = prev.map { Vector2(x: (f.center.x - $0.center.x) / elapsed,
+                                           y: (f.center.y - $0.center.y) / elapsed) } ?? .zero
+                windows.append(WindowObstacle(id: id, frame: f, previousFrame: prev, velocity: v,
+                                              layer: .normal, cornerRadius: cornerRadius))
+            }
+            previousSampled = truth
+            lastSampleTime = now
+            held = ObstacleSnapshot(timestamp: now, displays: displays, windows: windows)
+        }
+        var out = held ?? ObstacleSnapshot(timestamp: now, displays: displays, windows: [])
+        if interpolate { out = interpolator.step(raw: out, dt: dt) }
+        let moving = !lastTruth.isEmpty && truth != lastTruth
+        lastTruth = truth
+        truthMovedThisFrame = moving
+        let presented = Dictionary(uniqueKeysWithValues: out.windows.map { ($0.id, $0.frame) })
+        if moving {
+            movingFrameCount += 1
+            if !lastPresented.isEmpty && presented != lastPresented { presentedChangeCount += 1 }
+        }
+        lastPresented = presented
+        return out
+    }
+
+    /// 窗口真在动的那一段里，喂进物理的窗口位置平均多少帧才变一次。1.00＝每个物理帧都在变（目标）。
+    var presentedUpdateIntervalFrames: Double {
+        presentedChangeCount > 0 ? Double(movingFrameCount) / Double(presentedChangeCount) : Double(movingFrameCount)
+    }
+
+    /// 命令行开关：`--capture-hz N`（默认60＝与物理同频，等于既有行为）、`--interpolate`。
+    static func fromArguments() -> BandCapture {
+        var c = BandCapture()
+        let argv = CommandLine.arguments
+        if let k = argv.firstIndex(of: "--capture-hz"), k + 1 < argv.count, let d = Double(argv[k + 1]) { c.captureHz = d }
+        c.interpolate = argv.contains("--interpolate")
+        return c
+    }
+}
+
+/// 逐帧质心位移的峰值与均值（毫米），以及「>上限」的尖峰计数。
+struct BandTransportStats {
+    var peak = 0.0
+    var peakFrame = -1
+    private var sum = 0.0
+    private var count = 0
+    private var spikes = 0
+    /// 数尖峰用的阈值，米（决策181 与新增的接触搬运上限同为40 mm）。
+    var spikeThreshold = 0.040
+    private var previous: Vector2?
+
+    mutating func observe(centroid: Vector2, frame: Int) {
+        defer { previous = centroid }
+        guard let p = previous else { return }
+        let d = p.distance(to: centroid)
+        sum += d
+        count += 1
+        // 乘1.001 是为了不把「被闸夹到正好等于上限」的那些帧算成尖峰（夹完的值在浮点上会略大于上限）
+        if d > spikeThreshold * 1.001 { spikes += 1 }
+        if d > peak { peak = d; peakFrame = frame }
+    }
+
+    /// 只更新「上一帧质心」而不计入统计：分段统计时用，免得跨过被跳过的那一段再算一次大位移。
+    mutating func skip(centroid: Vector2) { previous = centroid }
+
+    var meanMillimeters: Double { count > 0 ? sum / Double(count) * 1000 : 0 }
+    var peakMillimeters: Double { peak * 1000 }
+    var spikeCount: Int { spikes }
+    var sampleCount: Int { count }
+}
+
+/// `--transport-cap <毫米|inf>`：改前改后对照用，把接触搬运上限调开或关掉。
+func bandApplyTransportCap(_ settings: inout PhysicsSettings) {
+    let argv = CommandLine.arguments
+    guard let k = argv.firstIndex(of: "--transport-cap"), k + 1 < argv.count else { return }
+    let raw = argv[k + 1]
+    if raw == "inf" || raw == "off" {
+        settings.maxContactTransportPerFrame = .infinity
+    } else if let d = Double(raw) {
+        settings.maxContactTransportPerFrame = d / 1000.0
+    }
+}
+
 /// 中间横带的窗口组：`band`是横带占屏高的比例，`cols`是横向铺几个窗口。
 func bandWindows(band: Double, cols: Int) -> [WindowObstacle] {
     let f = bandDisplay.frame
@@ -250,10 +379,15 @@ func bandSweepDiagnostics() {
     var aggressive = false
     let argv = CommandLine.arguments
     if let k = argv.firstIndex(of: "--speed"), k + 1 < argv.count, let d = Double(argv[k + 1]) { speed = d }
+    // 需求方按屏上「点每秒」描述窗口速度（100/300/600），换成世界速度
+    if let k = argv.firstIndex(of: "--speed-points"), k + 1 < argv.count, let d = Double(argv[k + 1]) {
+        speed = d / bandPointsPerMeter
+    }
     aggressive = argv.contains("--aggressive")
     var settings = PhysicsSettings()
     settings.maxBalloonCount = 8
     if aggressive { settings.maxSqueezeSlider = 100; settings.maxAreaDeficitSlider = 100 }
+    bandApplyTransportCap(&settings)
     let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
     let empty = ObstacleSnapshot(timestamp: 0, displays: [bandDisplay], windows: [])
     _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
@@ -266,23 +400,36 @@ func bandSweepDiagnostics() {
 
     let wWidth = bandDisplay.frame.width * 0.45
     let wHeight = bandDisplay.frame.height * 0.6
-    var x = -wWidth
-    var previous: BoardRect? = nil
-    print(String(format: "窗口%.0f×%.0f mm以%.2f m/s横扫；挤压门限%.2f 亏空门限%.2f",
-                 wWidth * 1000, wHeight * 1000, speed, settings.squeezeThreshold, settings.areaDeficitThreshold))
+    var capture = BandCapture.fromArguments()
+    var stats = BandTransportStats()
+    var squeezeChanges = 0
+    var previousSqueeze: Double?
+    // 三档速度要**等位移**比才有意义：帧数固定时快档的窗口会整个扫出屏幕、把球埋进去再从
+    // 另一侧挤出来（那一下的峰值是脱困后的自由飞行，属决策147 说的刚体运动，两道闸都不该管）。
+    // `--frames`让调用方按`位移 ÷ 速度`把三档对齐。
+    var sweepFrames = 600
+    if let k = argv.firstIndex(of: "--frames"), k + 1 < argv.count, let d = Int(argv[k + 1]) { sweepFrames = d }
+    print(String(format: "窗口%.0f×%.0f mm以%.3f m/s（屏上%.0f 点每秒）横扫%d帧；采样%.0f Hz 插值%@ 搬运上限%@；挤压门限%.2f 亏空门限%.2f",
+                 wWidth * 1000, wHeight * 1000, speed, speed * bandPointsPerMeter, sweepFrames,
+                 capture.captureHz, capture.interpolate ? "开" : "关",
+                 settings.maxContactTransportPerFrame.isFinite
+                    ? String(format: "%.0f mm", settings.maxContactTransportPerFrame * 1000) : "关",
+                 settings.squeezeThreshold, settings.areaDeficitThreshold))
     print("帧\t层级\t亏空\t挤压\t遮盖\t驻留s\t成因")
     var retreated = false
-    for f in 0..<600 {
-        let frame = BoardRect(x: x, y: bandDisplay.frame.minY + (bandDisplay.frame.height - wHeight) / 2,
+    for f in 0..<sweepFrames {
+        let now = Double(f) / 60.0
+        // 窗口的**真实**位置是时间的连续函数；采样由`BandCapture`负责握住
+        let frame = BoardRect(x: -wWidth + speed * now,
+                              y: bandDisplay.frame.minY + (bandDisplay.frame.height - wHeight) / 2,
                               width: wWidth, height: wHeight)
-        let win = WindowObstacle(id: 800, frame: frame, previousFrame: previous,
-                                 velocity: Vector2(x: speed, y: 0), layer: .normal, cornerRadius: 0.0012)
-        previous = frame
-        x += speed / 60.0
-        let snap = world.step(realElapsed: 1.0 / 60.0,
-                              obstacles: ObstacleSnapshot(timestamp: Double(f) / 60.0, displays: [bandDisplay], windows: [win]),
-                              commands: [])
+        let obstacles = capture.step(truth: [800: frame], displays: [bandDisplay], now: now, dt: 1.0 / 60.0)
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: [])
         guard let p = world.bandProbe(id), let b = snap.balloons.first else { continue }
+        stats.spikeThreshold = Swift.min(settings.maxFrameDisplacement, 0.040)
+        stats.observe(centroid: Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y)), frame: f)
+        if let ps = previousSqueeze, abs(ps - p.squeeze) > 1e-9 { squeezeChanges += 1 }
+        previousSqueeze = p.squeeze
         let reason = world.bandReason(id)
         if reason != "-" { retreated = true }
         if f % 30 == 0 || (reason != "-" && f % 5 == 0) {
@@ -291,6 +438,15 @@ func bandSweepDiagnostics() {
         }
     }
     print(retreated ? "结论：扫过程中发生了退避" : "结论：扫过程中没有退避（期望）")
+    print(String(format: "搬运：单帧质心位移峰值%.1f mm(第%d帧)、均值%.2f mm、>40 mm尖峰%d次；呈现窗口更新间隔%.2f 帧；挤压值变化间隔%.2f 帧；位移闸夹住%d次",
+                 stats.peakMillimeters, stats.peakFrame, stats.meanMillimeters, stats.spikeCount,
+                 capture.presentedUpdateIntervalFrames,
+                 squeezeChanges > 0 ? Double(sweepFrames - 1) / Double(squeezeChanges) : Double(sweepFrames),
+                 world.frameDisplacementClampCount))
+    for r in world.frameDisplacementClampLog.suffix(8) {
+        print(String(format: "  夹：帧%d 球%d 来路%@ 原始%.1f mm 夹掉%.1f mm",
+                     r.tick, r.balloonID, r.cause.rawValue, r.rawDisplacement * 1000, r.clamped * 1000))
+    }
 }
 
 /// 「用户把窗口往下拖，把停在屏幕底边的气球压住」——这是日常最容易发生的一种挤压。
@@ -311,6 +467,15 @@ func bandGrowDiagnostics() {
     var settings = PhysicsSettings()
     settings.maxBalloonCount = 8
     if aggressive { settings.maxSqueezeSlider = 100; settings.maxAreaDeficitSlider = 100 }
+    bandApplyTransportCap(&settings)
+    // 需求方按屏上「点每秒」描述窗口速度：下边缘以这个速度往下走，`seconds`据此反算。
+    // 这一档隐含`--pin-top`（上边缘不动、只有下边缘往下压），也就是「把窗口往下拖压住底边的球」。
+    var pinTop = argv.contains("--pin-top")
+    if let k = argv.firstIndex(of: "--edge-speed-points"), k + 1 < argv.count, let pts = Double(argv[k + 1]) {
+        pinTop = true
+        let travel = bandDisplay.frame.height * (target - 0.60)
+        seconds = travel / (pts / bandPointsPerMeter)
+    }
     let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260917))
     let empty = ObstacleSnapshot(timestamp: 0, displays: [bandDisplay], windows: [])
     _ = world.step(realElapsed: 0, obstacles: empty, commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
@@ -324,10 +489,19 @@ func bandGrowDiagnostics() {
     let f = bandDisplay.frame
     var frames = Int(seconds * 60) + 600
     if let k = argv.firstIndex(of: "--frames"), k + 1 < argv.count, let d = Int(argv[k + 1]) { frames = d }
-    var previous: BoardRect? = nil
+    var capture = BandCapture.fromArguments()
+    var stats = BandTransportStats()
+    var movingStats = BandTransportStats()
+    var squeezeChanges = 0
+    var previousSqueeze: Double?
     print(String(format: "挤压返回门限%.2f", RetreatStateMachine.squeezeReleaseMaxOverlap))
-    print(String(format: "横带下边缘由60%%长到%.0f%%（%.1fs），气球压在底墙上；挤压门限%.2f 亏空门限%.2f%@",
-                 target * 100, seconds, settings.squeezeThreshold, settings.areaDeficitThreshold,
+    print(String(format: "横带下边缘由60%%长到%.0f%%（%.2fs，边缘%.0f 点每秒），气球压在底墙上；采样%.0f Hz 插值%@ 搬运上限%@；挤压门限%.2f 亏空门限%.2f%@",
+                 target * 100, seconds,
+                 seconds > 0 ? bandDisplay.frame.height * (target - 0.60) / seconds * bandPointsPerMeter : 0,
+                 capture.captureHz, capture.interpolate ? "开" : "关",
+                 settings.maxContactTransportPerFrame.isFinite
+                    ? String(format: "%.0f mm", settings.maxContactTransportPerFrame * 1000) : "关",
+                 settings.squeezeThreshold, settings.areaDeficitThreshold,
                  rightClickAt >= 0 ? "；第\(rightClickAt)帧右键一次" : ""))
     print("帧\t层级\t亏空\t挤压\t遮盖\t拥挤\t驻留s\t窗口接触\t返回重叠\t成因\t位移mm\t最大顶点速度\t转角度")
     var retreatedAt = -1, returnedAt = -1
@@ -345,14 +519,10 @@ func bandGrowDiagnostics() {
         // 横带默认居中（需求方描述的「中间横向部分」），上下留白同步变窄；
         // `--pin-top`改成「只有下边缘往下走」，也就是用户把一个窗口往下拖压住底边的球——
         // 这一档才会走到「挤压」那条退避（居中生长太柔和，只会走「压扁」）
-        let top = argv.contains("--pin-top")
+        let top = pinTop
             ? f.minY + (f.height + f.height * 0.60) / 2
             : f.minY + (f.height + h) / 2
         let frame = BoardRect(x: f.minX, y: top - h, width: f.width, height: h)
-        let win = WindowObstacle(id: 701, frame: frame, previousFrame: previous,
-                                 velocity: Vector2(x: 0, y: previous.map { (frame.minY - $0.minY) * 60 } ?? 0),
-                                 layer: .normal, cornerRadius: 0.0012)
-        previous = frame
         var commands: [WorldCommand] = []
         if rightClickAt >= 0 && k == rightClickAt && !rightClicked {
             rightClicked = true
@@ -364,10 +534,16 @@ func bandGrowDiagnostics() {
             rightClickReleased = true
             commands.append(.grabEnd)
         }
-        let snap = world.step(realElapsed: 1.0 / 60.0,
-                              obstacles: ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [bandDisplay], windows: [win]),
-                              commands: commands)
+        let obstacles = capture.step(truth: [701: frame], displays: [bandDisplay],
+                                     now: Double(k) / 60.0, dt: 1.0 / 60.0)
+        let snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
         guard let p = world.bandProbe(id), let b = snap.balloons.first else { continue }
+        let c0 = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+        stats.observe(centroid: c0, frame: k)
+        // 窗口真在动的那一段单列：退避与返回那一下发生在窗口停下之后，归决策181 管（见`truthMovedThisFrame`）
+        if capture.truthMovedThisFrame { movingStats.observe(centroid: c0, frame: k) } else { movingStats.skip(centroid: c0) }
+        if let ps = previousSqueeze, abs(ps - p.squeeze) > 1e-9 { squeezeChanges += 1 }
+        previousSqueeze = p.squeeze
         let reason = world.bandReason(id)
         if reason != "-" && retreatedAt < 0 { retreatedAt = k }
         if retreatedAt >= 0 && reason == "-" && returnedAt < 0 { returnedAt = k }
@@ -397,6 +573,18 @@ func bandGrowDiagnostics() {
                  returnedAt >= 0 ? "\(returnedAt)" : "从未",
                  world.layer(of: id)?.rawValue ?? "-", frames, flips, worstJump * 1000, worstJumpFrame))
     print("换层记录：" + layerLog.map { "\($0.0)→\($0.1.rawValue)" }.joined(separator: " "))
+    print(String(format: "搬运(全程)：单帧质心位移峰值%.1f mm(第%d帧)、均值%.2f mm、>40 mm尖峰%d次；呈现窗口更新间隔%.2f 帧；挤压值变化间隔%.2f 帧；位移闸夹住%d次",
+                 stats.peakMillimeters, stats.peakFrame, stats.meanMillimeters, stats.spikeCount,
+                 capture.presentedUpdateIntervalFrames,
+                 squeezeChanges > 0 ? Double(frames - 1) / Double(squeezeChanges) : Double(frames),
+                 world.frameDisplacementClampCount))
+    print(String(format: "搬运(窗口在动的%d帧)：峰值%.1f mm(第%d帧)、均值%.2f mm、>40 mm尖峰%d次",
+                 movingStats.sampleCount, movingStats.peakMillimeters, movingStats.peakFrame,
+                 movingStats.meanMillimeters, movingStats.spikeCount))
+    for r in world.frameDisplacementClampLog.suffix(8) {
+        print(String(format: "  夹：帧%d 球%d 来路%@ 原始%.1f mm 夹掉%.1f mm",
+                     r.tick, r.balloonID, r.cause.rawValue, r.rawDisplacement * 1000, r.clamped * 1000))
+    }
 }
 
 extension SoftBalloon {
