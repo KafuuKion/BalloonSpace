@@ -120,4 +120,4 @@ swift test --disable-sandbox --jobs 3 --filter "LightingTests|WindowLightSampler
 
 ## 分支与提交
 
-分支：`worktree-agent-a5fa54fe74a13a76b`。提交号见本次提交历史（`git log`）。
+分支：`worktree-agent-a5fa54fe74a13a76b`（从main `85b90cb`分出），提交`4ad11b8`。
