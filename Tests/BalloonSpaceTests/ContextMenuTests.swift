@@ -12,7 +12,8 @@ final class ContextMenuTests: XCTestCase {
 
     fileprivate func snapshot(autoInflating: Bool = false, tied: Bool = true, paused: Bool = false,
                               selected: Int = 1, connected: Bool = false,
-                              layer: BalloonLayer = .normal) -> WorldSnapshot {
+                              layer: BalloonLayer = .normal,
+                              retreatDisabled: Bool = false) -> WorldSnapshot {
         var balloons: [BalloonSnapshot] = []
         for k in 0..<max(selected, 1) {
             let p = SIMD2<Float>(Float(k) * 0.3, 0)
@@ -23,7 +24,7 @@ final class ContextMenuTests: XCTestCase {
                 nozzle: NozzleSnapshot(base: p, axis: SIMD2(0, -1), isTied: tied, lipWidth: 0.01),
                 contactNormals: [], isSelected: selected > 1, isGrabbed: false, isPinned: false,
                 isAutoInflating: autoInflating, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
-                dominantSpecies: .air, centroid: p))
+                dominantSpecies: .air, centroid: p, retreatDisabled: retreatDisabled))
         }
         var connections: [ConnectionSnapshot] = []
         if connected {
@@ -50,8 +51,8 @@ final class ContextMenuTests: XCTestCase {
         let titles = menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
         XCTAssertEqual(titles, [
             "贴住", "连接", "你们永远在一起吧", "解除全部连接", "—",
-            // 手动摆放层级自成一组（IF-6，决策165）
-            "移动到所有窗口后面", "移动到所有窗口前面", "—",
+            // 逐球「禁用退避」与手动摆放层级自成一组（IF-6 决策165；IF-9 需求方2026-09-18）
+            "禁用退避", "移动到所有窗口后面", "移动到所有窗口前面", "—",
             "充气", "极限充气", "标准充气", "放气", "完全放气", "—",
             "解开气嘴", "更换气体", "更换充气气体", "启用自动充气", "更换颜色", "图案", "—",
             "新增气球", "移除气球", "—", "暂停"
@@ -216,53 +217,273 @@ final class ContextMenuTests: XCTestCase {
     }
 }
 
-// MARK: - 手动摆放层级（IF-6，决策165）
+// MARK: - 手动摆放层级（IF-6 决策165；两级结构为需求方2026-09-18菜单变更第2项）
 
 extension ContextMenuTests {
-    /// 做成勾选项：显示当前在哪一层，再点一次已勾选的那项就回到普通层。
-    func testLayerItemsAreCheckableAndToggleBackToNormal() {
+    /// 点某一项（顶层或子菜单里的）并把它发出的命令收回来。
+    fileprivate func fire(_ item: NSMenuItem?) {
+        guard let item, let action = item.action else { return XCTFail("菜单项没有动作") }
+        _ = item.target?.perform(action, with: item)
+    }
+
+    /// 两级结构：父项＝「仅移动一次」（`sticky: false`），二级第一项与父项同一个动作，
+    /// 二级「保持在后方」＝显式锁定（`sticky: true`）。
+    func testLayerMoveIsTwoLevelAndSendsBothKindsOfCommand() throws {
         var sent: [WorldCommand] = []
-        var snap = snapshot()
-        let c = controller(snap)
+        let c = controller(snapshot())
         c.send = { sent.append(contentsOf: $0) }
+        let menu = c.build(for: 1)
+        let parent = try XCTUnwrap(menu.items.first { $0.title == "移动到所有窗口后面" })
+        let sub = try XCTUnwrap(parent.submenu)
+        XCTAssertEqual(sub.items.map { $0.title }, ["仅移动一次", "保持在后方"])
 
-        // 普通层：两项都不勾选
-        var menu = c.build(for: 1)
-        func item(_ title: String, _ m: NSMenu) -> NSMenuItem? { m.items.first { $0.title == title } }
-        XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .off)
-        XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
-
-        item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
-                                                          with: item("移动到所有窗口后面", menu))
-        guard case let .setLayer(ids, layer)? = sent.last else { return XCTFail("没发出setLayer") }
+        // 父项本身：仅单次移动
+        fire(parent)
+        guard case let .setLayer(ids, layer, sticky)? = sent.last else { return XCTFail("没发出setLayer") }
         XCTAssertEqual(ids, [1])
         XCTAssertEqual(layer, .behind)
+        XCTAssertFalse(sticky, "点父项＝仅单次移动，不锁定")
 
-        // 已经在后方层：那一项勾上，再点一次应当回到普通层
-        snap = snapshot(layer: .behind)
-        let c2 = controller(snap)
+        // 二级第一项与父项等价（父项可点做不稳时的原生退路）
         sent.removeAll()
-        c2.send = { sent.append(contentsOf: $0) }
-        menu = c2.build(for: 1)
-        XCTAssertEqual(item("移动到所有窗口后面", menu)?.state, .on, "当前在后方层，该项要勾上")
-        XCTAssertEqual(item("移动到所有窗口前面", menu)?.state, .off)
-        item("移动到所有窗口后面", menu)?.target?.perform(item("移动到所有窗口后面", menu)?.action,
-                                                          with: item("移动到所有窗口后面", menu))
-        guard case let .setLayer(_, back)? = sent.last else { return XCTFail("没发出setLayer") }
+        fire(sub.items.first)
+        guard case let .setLayer(_, onceLayer, onceSticky)? = sent.last else { return XCTFail("没发出setLayer") }
+        XCTAssertEqual(onceLayer, .behind)
+        XCTAssertFalse(onceSticky)
+
+        // 二级「保持在后方」：显式锁定
+        sent.removeAll()
+        fire(sub.items.last)
+        guard case let .setLayer(_, keepLayer, keepSticky)? = sent.last else { return XCTFail("没发出setLayer") }
+        XCTAssertEqual(keepLayer, .behind)
+        XCTAssertTrue(keepSticky, "「保持在后方」＝IF-6 原来的显式锁定")
+    }
+
+    /// 勾选与「再点一次回普通层」搬到二级之后仍然成立（IF-6 决策165 的语义不变）。
+    func testKeepItemIsCheckableAndTogglesBackToNormal() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(layer: .behind))
+        c.send = { sent.append(contentsOf: $0) }
+        let menu = c.build(for: 1)
+        func keepItem(_ parentTitle: String) throws -> NSMenuItem {
+            let parent = try XCTUnwrap(menu.items.first { $0.title == parentTitle })
+            return try XCTUnwrap(parent.submenu?.items.last)
+        }
+        XCTAssertEqual(try keepItem("移动到所有窗口后面").state, .on, "当前在后方层，该项要勾上")
+        XCTAssertEqual(try keepItem("移动到所有窗口前面").state, .off)
+        fire(try keepItem("移动到所有窗口后面"))
+        guard case let .setLayer(_, back, sticky)? = sent.last else { return XCTFail("没发出setLayer") }
         XCTAssertEqual(back, .normal, "再点一次已勾选的那项要回到普通层")
+        XCTAssertTrue(sticky, "回普通层同样是显式摆放")
     }
 
     /// 决策182：右键不再发`grabBegin`把已退避的球提到`.front`，所以菜单读到的快照层级
-    /// 就是真实层级——已退避（`.behind`）的球，菜单里「后面」勾上、「前面」不勾。
+    /// 就是真实层级——已退避（`.behind`）的球，「保持在后方」勾上、「保持在前方」不勾。
     /// 在决策182之前，`InputRouter`的右键分支会先发`grabBegin`把它提到`.front`，
     /// 于是这里会错误地看到「前面」勾上——这正是需求方被误导的那一条。
-    func testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182() {
-        let snap = snapshot(layer: .behind)
-        let c = controller(snap)
+    func testRetreatedBalloonMenuReflectsTrueLayerAfterDecision182() throws {
+        let menu = controller(snapshot(layer: .behind)).build(for: 1)
+        func keep(_ parentTitle: String) throws -> NSMenuItem {
+            try XCTUnwrap(XCTUnwrap(menu.items.first { $0.title == parentTitle }).submenu?.items.last)
+        }
+        XCTAssertEqual(try keep("移动到所有窗口后面").state, .on, "真实层级是.behind，该项要勾上")
+        XCTAssertEqual(try keep("移动到所有窗口前面").state, .off, "不该被误显示为在前面")
+    }
+}
+
+// MARK: - 逐球「禁用退避」（IF-9，需求方2026-09-18菜单变更第2项）
+
+extension ContextMenuTests {
+    /// 勾选状态直接反映快照里的`retreatDisabled`（菜单只认快照，指引10.1）；
+    /// 点一下发出取反后的`setRetreatDisabled`。
+    func testRetreatDisabledReflectsSnapshotAndToggles() throws {
+        var sent: [WorldCommand] = []
+        let off = controller(snapshot())
+        off.send = { sent.append(contentsOf: $0) }
+        let offItem = try XCTUnwrap(off.build(for: 1).items.first { $0.title == "禁用退避" })
+        XCTAssertEqual(offItem.state, .off)
+        XCTAssertTrue(offItem.isEnabled)
+        fire(offItem)
+        guard case let .setRetreatDisabled(id, disabled)? = sent.last else {
+            return XCTFail("应当发出setRetreatDisabled，实际为\(sent)")
+        }
+        XCTAssertEqual(id, 1)
+        XCTAssertTrue(disabled)
+
+        sent.removeAll()
+        let on = controller(snapshot(retreatDisabled: true))
+        on.send = { sent.append(contentsOf: $0) }
+        let onItem = try XCTUnwrap(on.build(for: 1).items.first { $0.title == "禁用退避" })
+        XCTAssertEqual(onItem.state, .on, "快照里已经禁用，菜单要勾上")
+        fire(onItem)
+        guard case let .setRetreatDisabled(_, undo)? = sent.last else { return XCTFail("没发出setRetreatDisabled") }
+        XCTAssertFalse(undo, "再点一次是取消禁用")
+    }
+
+    /// 多选时一只一条（`setRetreatDisabled`一次一只，与`setColor`同口径）；
+    /// 没点在气球上时禁用。
+    func testRetreatDisabledCoversWholeSelectionAndIsDisabledWithoutBalloon() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(selected: 3))
+        c.send = { sent.append(contentsOf: $0) }
+        fire(try XCTUnwrap(c.build(for: 1).items.first { $0.title == "禁用退避" }))
+        let ids: [BalloonID] = sent.compactMap {
+            if case let .setRetreatDisabled(id, on) = $0 { return on ? id : nil } else { return nil }
+        }
+        XCTAssertEqual(ids, [1, 2, 3])
+
+        let none = controller(snapshot()).build(for: nil)
+        XCTAssertEqual(none.items.first { $0.title == "禁用退避" }?.isEnabled, false)
+    }
+}
+
+// MARK: - 父项可点与颜色列表（需求方2026-09-18菜单变更第1项）
+
+extension ContextMenuTests {
+    /// 「新增气球」父项与「新增气球→圆形」父项都挂着自绘视图，并且**自己也能点**：
+    /// 父项＝随机类型随机颜色，形状那一行＝该类型随机颜色。
+    func testAddBalloonParentItemsAreClickable() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot())
+        c.send = { sent.append(contentsOf: $0) }
+        let add = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" })
+        XCTAssertNotNil(add.submenu, "父项仍然有二级菜单")
+        let view = try XCTUnwrap(add.view as? ClickableMenuItemView,
+                                 "父项可点靠自绘视图实现（AppKit不给带submenu的项派发action）")
+        // 走视图这一条（真实点击的路径），不是直接perform
+        view.fire()
+        guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点父项应当新增气球") }
+        XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+        XCTAssertEqual(count, 1)
+
+        sent.removeAll()
+        let round = try XCTUnwrap(add.submenu?.items.first { $0.title == "圆形" })
+        let roundView = try XCTUnwrap(round.view as? ClickableMenuItemView)
+        XCTAssertNotNil(round.submenu, "形状那一行仍然有颜色二级菜单")
+        roundView.fire()
+        guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状父项应当新增该类型") }
+        XCTAssertEqual(fixed, .round)
+    }
+
+    /// 颜色随机、**图案不额外随机**：按该类型的图案配置解析（`resolveDecor`）。
+    func testClickingShapeParentUsesResolvedDecorForThatShape() throws {
+        let expected = BalloonDecor(slots: [1], tints: [0], seed: 7)
+        var resolvedFor: [BalloonShape] = []
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot())
+        c.send = { sent.append(contentsOf: $0) }
+        c.resolveDecor = { shape in resolvedFor.append(shape); return expected }
+        let add = try XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" })
+        let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+        try XCTUnwrap(heart.view as? ClickableMenuItemView).fire()
+        XCTAssertEqual(resolvedFor, [.heart])
+        guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+        XCTAssertEqual(decor, expected)
+    }
+
+    /// 颜色列表统一到注入的那一份（需求方2026-09-18「补齐到与菜单栏一致」）：
+    /// 「更换颜色」与「新增气球→形状」两处颜色层用的都是`colors()`，而`AppDelegate`把它接到
+    /// `settingsStore.balloonColors`——也就是菜单栏用的同一份。这里用一份**非默认**的颜色表验证
+    /// 两处都跟着走，把「右键那边写死三色」那种分叉挡在回归测试里。
+    func testBothColourListsFollowTheInjectedColours() throws {
+        let custom = [BalloonColor(key: "甲", red: 1, green: 0, blue: 0, alpha: 1),
+                      BalloonColor(key: "乙", red: 0, green: 1, blue: 0, alpha: 1),
+                      BalloonColor(key: "丙", red: 0, green: 0, blue: 1, alpha: 1),
+                      BalloonColor(key: "丁", red: 1, green: 1, blue: 0, alpha: 1)]
+        let c = controller(snapshot())
+        c.colors = { custom }
         let menu = c.build(for: 1)
-        func item(_ title: String) -> NSMenuItem? { menu.items.first { $0.title == title } }
-        XCTAssertEqual(item("移动到所有窗口后面")?.state, .on, "真实层级是.behind，该项要勾上")
-        XCTAssertEqual(item("移动到所有窗口前面")?.state, .off, "不该被误显示为在前面")
+        let change = try XCTUnwrap(menu.items.first { $0.title == "更换颜色" }?.submenu)
+        XCTAssertEqual(change.items.prefix(custom.count).map { $0.title }, custom.map { $0.key })
+        let add = try XCTUnwrap(menu.items.first { $0.title == "新增气球" }?.submenu)
+        let round = try XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+        // 随机颜色 + 分隔线 + 每个预设
+        XCTAssertEqual(round.items.dropFirst(2).map { $0.title }, custom.map { $0.key })
+    }
+}
+
+// MARK: - 菜单栏共用结构（需求方2026-09-18菜单变更第3、4项）
+
+/// 菜单栏那一侧的结构住在`MenuStructure`里（`AppDelegate`只负责把动作接上去），
+/// 所以这里核对的是那一份，不需要造一个会起线程、开表面的`AppDelegate`。
+final class MenuStructureTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        Localization.current = .zh
+    }
+
+    /// 顶层三项：暂停随快照改名；「释放所有资源」在已释放时禁用并勾上；
+    /// 「启动渲染」**仅已释放时可用**（需求原文）。
+    func testTopLevelRuntimeItems() {
+        let running = MenuStructure.topLevelRuntimeItems(paused: false, released: false,
+                                                         togglePause: {}, release: {}, startRendering: {})
+        XCTAssertEqual(running.map { $0.title }, ["暂停", "释放所有资源", "启动渲染"])
+        XCTAssertEqual(running[1].isEnabled, true)
+        XCTAssertEqual(running[2].isEnabled, false, "没释放时「启动渲染」不可用")
+
+        let released = MenuStructure.topLevelRuntimeItems(paused: true, released: true,
+                                                          togglePause: {}, release: {}, startRendering: {})
+        XCTAssertEqual(released.map { $0.title }, ["解除暂停", "释放所有资源", "启动渲染"])
+        XCTAssertEqual(released[1].isEnabled, false)
+        XCTAssertEqual(released[1].state, .on, "已释放时勾上，让状态在菜单上看得见")
+        XCTAssertEqual(released[2].isEnabled, true)
+    }
+
+    /// 顶层三项各自接到自己的动作上。
+    func testTopLevelRuntimeItemsFireTheirActions() throws {
+        var fired: [String] = []
+        let items = MenuStructure.topLevelRuntimeItems(paused: false, released: true,
+                                                       togglePause: { fired.append("pause") },
+                                                       release: { fired.append("release") },
+                                                       startRendering: { fired.append("start") })
+        for item in items {
+            let action = try XCTUnwrap(item.action)
+            _ = item.target?.perform(action, with: item)
+        }
+        XCTAssertEqual(fired, ["pause", "release", "start"])
+    }
+
+    /// 菜单栏那一侧的「全部移动到所有窗口前面／后面」与右键那一侧是同一个构造函数，
+    /// 只是标题加「全部」、作用范围是全部气球。两级与两种命令的语义在这里再钉一次。
+    func testMenuBarLayerMoveSharesTheSameTwoLevelStructure() throws {
+        var once = 0
+        var kept: [BalloonLayer] = []
+        let item = MenuStructure.layerMoveItem(layer: .front, all: true, enabled: true, isCurrentLayer: false,
+                                               once: { once += 1 }, keep: { kept.append($0) })
+        XCTAssertEqual(item.title, "全部移动到所有窗口前面")
+        let sub = try XCTUnwrap(item.submenu)
+        XCTAssertEqual(sub.items.map { $0.title }, ["仅移动一次", "保持在前方"])
+        XCTAssertNotNil(item.view as? ClickableMenuItemView, "父项可点")
+        try XCTUnwrap(item.view as? ClickableMenuItemView).fire()
+        XCTAssertEqual(once, 1)
+        let keep = try XCTUnwrap(sub.items.last)
+        _ = keep.target?.perform(try XCTUnwrap(keep.action), with: keep)
+        XCTAssertEqual(kept, [.front])
+    }
+
+    /// 已经在那一层时二级项勾上，点它是回普通层（与右键那一侧同一套切换语义）。
+    func testMenuBarKeepItemTogglesBackToNormal() throws {
+        var kept: [BalloonLayer] = []
+        let item = MenuStructure.layerMoveItem(layer: .behind, all: true, enabled: true, isCurrentLayer: true,
+                                               once: {}, keep: { kept.append($0) })
+        let keep = try XCTUnwrap(item.submenu?.items.last)
+        XCTAssertEqual(keep.state, .on)
+        _ = keep.target?.perform(try XCTUnwrap(keep.action), with: keep)
+        XCTAssertEqual(kept, [.normal])
+    }
+
+    /// 禁用时父项与二级项一起禁用，自绘视图的点击也不生效（不然看着灰、点了却有反应）。
+    func testDisabledClickableParentDoesNotFire() throws {
+        var fired = 0
+        let item = MenuStructure.layerMoveItem(layer: .front, all: false, enabled: false, isCurrentLayer: false,
+                                               once: { fired += 1 }, keep: { _ in })
+        XCTAssertFalse(item.isEnabled)
+        XCTAssertTrue(item.submenu?.items.allSatisfy { !$0.isEnabled } ?? false)
+        let view = try XCTUnwrap(item.view as? ClickableMenuItemView)
+        view.mouseUp(with: NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [],
+                                              timestamp: 0, windowNumber: 0, context: nil,
+                                              eventNumber: 0, clickCount: 1, pressure: 1)!)
+        XCTAssertEqual(fired, 0)
     }
 }
 

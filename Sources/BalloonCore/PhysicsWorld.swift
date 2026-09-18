@@ -24,6 +24,9 @@ final class BalloonInstance {
     /// 重算一遍是白花O(顶点数)。退避中的球帧首不走那一段，诊断时再补算。
     var frameAreaDeficit: Double = 0
     var frameWorstSqueeze: Double = 0
+    /// 用户在菜单里给这一只勾了「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。
+    /// 逐球开关，与全局的「允许向前／后方退避」两个设置是两个轴，随存档持久化。
+    var retreatDisabled = false
     var isSelected = false
     var isRemoving = false
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
@@ -217,6 +220,8 @@ public final class PhysicsWorld {
         var layer: BalloonLayer
         /// 见`WorldCommand.restoreBalloon`：false（含老存档）时世界给它一份可返回的退避状态。
         var layerIsExplicit: Bool
+        /// 逐球「禁用退避」（IF-9）。存档里没有这个键时为false，与改动前逐位相同。
+        var retreatDisabled: Bool = false
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -305,10 +310,12 @@ public final class PhysicsWorld {
         switch command {
         case let .addBalloon(shape, color, decor, count):
             for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, decor, nil)) }
-        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor, layerIsExplicit):
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor,
+                                 layerIsExplicit, retreatDisabled):
             spawnQueue.append((shape, color, decor, RestoreState(position: position, fill: fill, species: species,
                                                           tied: tied, autoInflating: autoInflating, layer: layer,
-                                                          layerIsExplicit: layerIsExplicit)))
+                                                          layerIsExplicit: layerIsExplicit,
+                                                          retreatDisabled: retreatDisabled)))
         case let .removeBalloon(id):
             if let b = instance(id) {
                 b.isRemoving = true
@@ -431,7 +438,7 @@ public final class PhysicsWorld {
             bindForever(ids)
         case let .disconnect(ids, kinds):
             disconnect(ids: ids, kinds: kinds)
-        case let .setLayer(ids, layer):
+        case let .setLayer(ids, layer, sticky):
             // 用户的显式摆放（IF-6，决策165）：不进退避状态机，所以它会一直留在那一层。
             // 顺手把残留的退避状态清掉，否则下一帧退避的返回判据可能把它拽回普通层。
             for id in ids {
@@ -443,8 +450,34 @@ public final class PhysicsWorld {
                 b.layer = layer
                 // 存档要能把这一层与「退避退出来的层」分开（需求方2026-09-18）：
                 // 只有走到这里的层级才是用户点出来的，下次启动照原样摆回去、不归还。
-                b.layerIsExplicit = (layer != .normal)
+                //
+                // 合并时定的口径（退避轨的存档字段 × 菜单轨的两级移动）：**只有 `sticky` 才算显式**。
+                // 「仅单次移动」本来就该被退避的返回判据收回去，存成显式层级会让它重启之后
+                // 永远留在那一层——正是退避轨这个字段要治的那个毛病。
+                b.layerIsExplicit = sticky && (layer != .normal)
                 b.retreatEnteredTick = -1
+                // 「仅单次移动」（需求方2026-09-18菜单变更第2项）：挪这一次，但不锁定。
+                // 登记成一次「用户手动触发的退避」，返回判据与「压扁」同口径，窗口让开就自己回来。
+                // 回普通层这一档不登记：`.normal`本来就是返回的终点，再挂一个返回判据没有意义。
+                if !sticky && layer != .normal {
+                    b.retreat.forceRetreat(blockers: [], crowded: false, manualOnce: true,
+                                           speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                    // 与其余几处 `forceRetreat` 同一口径：进退避就记帧号（诊断量）
+                    b.retreatEnteredTick = tick
+                }
+            }
+        case let .setRetreatDisabled(id, disabled):
+            // IF-9：逐球「不参与任何退避原因」。触发侧的四处判断见`applyCrowdingRetreat`、
+            // `endFrame`（挤压）、出生装不下那条观察窗口、`recoverCollapsedBalloon`。
+            guard let b = instance(id), !b.isRemoving else { break }
+            b.retreatDisabled = disabled
+            // 勾上那一刻正退避中的球要立刻回来，否则它会停在退避层直到用户取消勾选——
+            // 退避层不与窗口碰撞，没有任何力推得动它（决策169 那条老坑）。
+            // 走`returnToNormal`而不是直接赋值是为了拿到那0.35秒限速：回去的瞬间它可能正埋在窗口里。
+            // 显式`setLayer(sticky: true)`摆过的球`isRetreated`为假，这里不动它——显式摆放优先。
+            if disabled && b.retreat.isRetreated && pins[id] == nil {
+                b.retreat.reset()
+                returnToNormal(b)
             }
         case let .setColor(id, color):
             instance(id)?.color = color
@@ -658,7 +691,9 @@ public final class PhysicsWorld {
         b.body.resetShapeToGoal()
         b.body.rescaleToGas(env: currentEnvironment, options: currentOptions())
         b.body.setUniformVelocity(.zero)
-        if pins[b.id] == nil {
+        // 勾了「禁用退避」的球**只复位、不换层**（IF-9，需求原文「不参与任何退避原因」）：
+        // 复位是把翻转的多边形救回来，与层级无关；换层才是退避。两件事在这里拆开。
+        if pins[b.id] == nil && !b.retreatDisabled {
             b.retreat.forceRetreat(blockers: [], crowded: false,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = .behind
@@ -740,7 +775,9 @@ public final class PhysicsWorld {
             // 已经被别的路径接管（退避、抓取前移、用户显式摆放、贴住、被删）就不再管它；
             // **手上正抓着或拖着的球也不动**：换层加形状复位发生在用户手里是一种瞬变，
             // 与`driftOutOfCover`不碰被拖动气球是同一条理由（决策147）。
+            // `!b.retreatDisabled`：逐球「禁用退避」也盖住这一条（IF-9，它同样是「自动换层」）
             guard !b.isRemoving, b.layer == .normal, !b.retreat.isRetreated, pins[b.id] == nil,
+                  !b.retreatDisabled,
                   grab?.balloonID != b.id, drag?.id != b.id, surfaceForce?.balloonID != b.id else {
                 b.spawnFitWatchFramesRemaining = 0
                 continue
@@ -1153,11 +1190,19 @@ public final class PhysicsWorld {
             // 借`spawnedBehind`这条原因而不是另立一条：它问的正是「这只球没有致压窗口可记，
             // 等所有普通层窗口让开就回去」（`observeSpawnBehindRelease`，决策196），
             // 与「从存档回来的球不知道当初是被谁压的」是同一件事。
+            //
+            // 合并时定的口径：这一段**不看`retreatDisabled`**。`retreatDisabled`关的是退避的四个
+            // **触发**原因（拥挤／遮盖／压扁、挤压、出生装不下、不可恢复兜底），而这里挂上去的是
+            // 一条**返回**路径——存档里那只球已经在后层了，禁用退避不该让它连回来的路都没有
+            // （那正是这段代码要治的毛病）。真要构造出「禁用退避且存在非显式的非普通层」还得绕过
+            // `setRetreatDisabled`里「勾上就立刻回普通层」那一条。
             if !inst.layerIsExplicit && restore.layer != .normal {
                 inst.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
                                           speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
                 inst.retreatEnteredTick = tick
             }
+            // 逐球「禁用退避」随存档回来（IF-9）：旧存档没有这个键时为false，行为逐位不变。
+            inst.retreatDisabled = restore.retreatDisabled
         } else if watchForSelfIntersection {
             // 留白装不下：**先照样生在普通层**，只挂一个观察窗口（编排者2026-09-18 定案）。
             //
@@ -1970,7 +2015,8 @@ public final class PhysicsWorld {
     private func applyCrowdingRetreat(frameDt: Double) {
         guard canRetreat else { return }
         let crowded = windowLayerCrowding() > 1.0
-        for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal {
+        // `!b.retreatDisabled`：逐球「禁用退避」在这里拦掉拥挤、遮盖、压扁三条（IF-9）
+        for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal && !b.retreatDisabled {
             // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
             let engulfer = engulfingWindowID(b)
             // 遮盖与拥挤都改用**与挤压路径同一个口径**（决策134）：被压掉的宽度比例，
@@ -2504,8 +2550,11 @@ public final class PhysicsWorld {
             b.retreat.tickSpeedLimit(frameDt)
             b.retreat.tickRetreated(frameDt)
             if b.layer == .normal {
-                let threshold = canRetreat ? settings.squeezeThreshold : Double.infinity
-                let balloonThreshold = canRetreat ? settings.balloonSqueezeThreshold : Double.infinity
+                // 逐球「禁用退避」与全局两个开关同一个出口：把阈值置为无穷，`observe`就只走`decay`
+                // 那一支，计时器不会攒起来（IF-9）。
+                let allowed = canRetreat && !b.retreatDisabled
+                let threshold = allowed ? settings.squeezeThreshold : Double.infinity
+                let balloonThreshold = allowed ? settings.balloonSqueezeThreshold : Double.infinity
                 if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt,
                                      squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
@@ -2537,6 +2586,14 @@ public final class PhysicsWorld {
                     if b.retreat.observeCoverageRelease(coverage: cover.coverage,
                                                         threshold: settings.retreatCoverageThreshold,
                                                         hysteresis: settings.retreatCoverageHysteresis) {
+                        returnToNormal(b)
+                    }
+                } else if b.retreat.isManualOnce {
+                    // 「仅单次移动」（需求方2026-09-18菜单变更第2项）：与「出生在后层」同一条判据，
+                    // 窗口让开就回普通层。显式锁定（`sticky: true`）的球走不到这里——它`retreat.reset()`过。
+                    if b.retreat.observeManualMoveRelease(windows: lastObstacles.windows,
+                                                          boundingBox: b.body.boundingBox,
+                                                          maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
                         returnToNormal(b)
                     }
                 } else if b.retreat.isSpawnedBehind {
@@ -2804,7 +2861,8 @@ public final class PhysicsWorld {
                 totalMoles: b.gas.totalMoles,
                 fillRatio: b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 0,
                 dominantSpecies: b.gas.dominantSpecies,
-                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor)
+                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor,
+                retreatDisabled: b.retreatDisabled)
             snapshot.layerIsExplicit = b.layerIsExplicit
             out.append(snapshot)
         }

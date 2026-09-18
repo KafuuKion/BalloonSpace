@@ -192,6 +192,54 @@ final class CoveredScreenTests: XCTestCase {
         XCTAssertLessThan(worstStep, 0.12, "回来的过程中单帧质心位移\(worstStep * 1000) mm，是瞬移")
     }
 
+    // MARK: - 逐球「禁用退避」（IF-9，需求方2026-09-18菜单变更第2项）
+
+    /// 96%覆盖（`testExtremeCoverageStillRetreats`证明这一档**必然**全部退避）下，
+    /// 勾了「禁用退避」的球一只都不该换层——这是「不参与任何退避原因」的 A/B 对照：
+    /// 同一种子、同一场景、同样的帧数，只差一条`setRetreatDisabled`。
+    func testRetreatDisabledKeepsBalloonsInTheNormalLayer() {
+        func run(disable: Bool) -> Int {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 10
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
+            let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
+                                             windows: [centredWindow(coverage: 0.96)])
+            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 6)])
+            // 每tick最多出生2只，先让6只都到齐再下命令
+            for _ in 0..<10 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            let commands: [WorldCommand] = disable
+                ? snap.balloons.map { .setRetreatDisabled(id: $0.id, disabled: true) } : []
+            snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+            if disable {
+                XCTAssertTrue(snap.balloons.allSatisfy { $0.retreatDisabled }, "勾选状态要出现在快照上")
+            }
+            for _ in 0..<360 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+            return snap.balloons.filter { $0.layer != .normal }.count
+        }
+        XCTAssertGreaterThan(run(disable: false), 0, "对照组：这一档本来是会退避的")
+        XCTAssertEqual(run(disable: true), 0, "勾了「禁用退避」的球不该参与任何退避原因")
+    }
+
+    /// 勾上那一刻正退避中的球要立刻回普通层：退避层不与窗口碰撞，没有任何力推得动它，
+    /// 不主动接回来的话它会停在那一层直到用户取消勾选（决策169 那条老坑）。
+    func testCheckingRetreatDisabledBringsARetreatedBalloonBack() {
+        var settings = PhysicsSettings()
+        settings.maxBalloonCount = 10
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
+        let obstacles = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)],
+                                         windows: [centredWindow(coverage: 0.96)])
+        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                              commands: [.addBalloon(shape: .round, color: .ice, count: 4)])
+        for _ in 0..<360 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        let retreated = snap.balloons.filter { $0.layer != .normal }.map { $0.id }
+        XCTAssertFalse(retreated.isEmpty, "前置条件：这一档应当先退避")
+        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                          commands: retreated.map { .setRetreatDisabled(id: $0, disabled: true) })
+        XCTAssertTrue(snap.balloons.filter { retreated.contains($0.id) }.allSatisfy { $0.layer == .normal },
+                      "勾上之后当帧就该回到普通层")
+    }
+
     // MARK: - 手动摆放层级（IF-6，决策165）
 
     /// 用户显式摆放不进退避状态机，所以它会一直留在那一层。
@@ -226,8 +274,69 @@ final class CoveredScreenTests: XCTestCase {
         let command = WorldCommand.setLayer(ids: [1, 2, 3], layer: .behind)
         let data = try JSONEncoder().encode(command)
         let back = try JSONDecoder().decode(WorldCommand.self, from: data)
-        guard case let .setLayer(ids, layer) = back else { return XCTFail("解码成了别的命令") }
+        guard case let .setLayer(ids, layer, sticky) = back else { return XCTFail("解码成了别的命令") }
         XCTAssertEqual(ids, [1, 2, 3])
         XCTAssertEqual(layer, .behind)
+        XCTAssertTrue(sticky, "不带`sticky`构造时默认显式锁定，与本命令2026-09-18之前的语义逐位相同")
+    }
+
+    /// 「仅单次移动」的反面用例（需求方2026-09-18菜单变更第2项，`sticky: false`）：
+    /// 上面那条钉的是「显式锁定不会被自动逻辑改回去」，这一条钉的是**另一半**——
+    /// 不锁定的那次移动**会**被归还，否则「之后退避与返回逻辑照常」这句话就落不了地。
+    ///
+    /// **场景要有一个真正压在气球身上的窗口**：`observeManualMoveRelease`看的是重叠比，
+    /// 身上没有窗口时重叠比就是0，于是`apply`当帧移过去、同一帧的`endFrame`就把它还回来
+    /// （实测：覆盖0.10 的小窗口离气球很远，这一条最初写成那样时当帧就退回了普通层，
+    /// 断言「这一次移动本身要生效」直接红）。那是语义本身决定的退化情形，不是判据取错，
+    /// 见`RetreatStateMachine.observeManualMoveRelease`的注释——但要验「移过去→留住→归还」
+    /// 这条链，就必须构造一个有理由留在那一层的场景。
+    ///
+    /// `retreatEnabled = false`：本条只看「仅单次移动」这一条路径，不让世界自己判出来的退避混进来。
+    /// A/B 只差一个`sticky`：`true` 那一支到最后都不该回来（与`testSetLayerSticks…`同一个结论，
+    /// 这里是在**同一个场景**里再钉一次，避免两条结论靠不同场景对照）。
+    func testNonStickyLayerMoveIsHandedBackWhenTheWindowLeaves() {
+        /// 返回值：窗口还压着的时候在哪一层、窗口撤走之后在哪一层。
+        func run(sticky: Bool) -> (whilePressed: BalloonLayer?, afterClear: BalloonLayer?) {
+            var settings = PhysicsSettings()
+            settings.maxBalloonCount = 5
+            // `PhysicsSettings.retreatEnabled`是这两个开关的或，没有独立的存储项
+            settings.retreatBehindEnabled = false
+            settings.retreatFrontEnabled = false
+            // 重力与漏气关掉：后方层不与窗口碰撞，开着重力的话球会在这一秒里掉出窗口范围，
+            // 重叠比自己降到门限以下——那样验的就不是「窗口撤走才归还」了（第一版就是这么红的）。
+            settings.gravity = 0
+            settings.skinLeakEnabled = false
+            settings.nozzleLeakEnabled = false
+            let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 9))
+            let clear = ObstacleSnapshot(timestamp: 1, displays: [DisplayRegion(id: 1, frame: board)], windows: [])
+            var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear,
+                                  commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+            for _ in 0..<10 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: []) }
+            let b = try! XCTUnwrap(snap.balloons.first)
+            // 一个正压在它身上的窗口（包围盒四周各外扩100 mm，保证`observeManualMoveRelease`
+            // 的重叠比在它撤走之前一直在门限之上）
+            let box = boundingBox(b)
+            let onTop = ObstacleSnapshot(
+                timestamp: 2, displays: [DisplayRegion(id: 1, frame: board)],
+                windows: [WindowObstacle(id: 1,
+                                         frame: BoardRect(x: box.minX - 0.1, y: box.minY - 0.1,
+                                                          width: box.width + 0.2, height: box.height + 0.2),
+                                         velocity: .zero, layer: .normal, cornerRadius: 0.01)])
+            var s = world.step(realElapsed: 1.0 / 60.0, obstacles: onTop,
+                               commands: [.setLayer(ids: [b.id], layer: .behind, sticky: sticky)])
+            XCTAssertEqual(s.balloons.first?.layer, .behind, "这一次移动本身要生效（sticky=\(sticky)）")
+            for _ in 0..<60 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: onTop, commands: []) }
+            let whilePressed = s.balloons.first?.layer
+            for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: clear, commands: []) }
+            return (whilePressed, s.balloons.first?.layer)
+        }
+
+        let once = run(sticky: false)
+        XCTAssertEqual(once.whilePressed, .behind, "窗口还压着，仅单次移动的球先留在那一层")
+        XCTAssertEqual(once.afterClear, .normal, "窗口撤走后应当被返回判据接管，自己回普通层")
+
+        let locked = run(sticky: true)
+        XCTAssertEqual(locked.whilePressed, .behind)
+        XCTAssertEqual(locked.afterClear, .behind, "显式锁定的球在同一个场景里不该被归还")
     }
 }

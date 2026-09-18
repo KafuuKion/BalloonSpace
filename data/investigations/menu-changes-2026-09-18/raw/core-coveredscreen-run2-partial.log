@@ -1,0 +1,26 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.52s)
+Test Suite 'Selected tests' started at 2026-09-18 13:00:14.048.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-18 13:00:14.050.
+Test Suite 'CoveredScreenTests' started at 2026-09-18 13:00:14.050.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCheckingRetreatDisabledBringsARetreatedBalloonBack]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCheckingRetreatDisabledBringsARetreatedBalloonBack]' passed (43.187 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCrushedBalloonComesBackWithoutTeleporting]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCrushedBalloonComesBackWithoutTeleporting]' passed (362.529 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCrushedRetreatDoesNotOscillate]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCrushedRetreatDoesNotOscillate]' passed (385.709 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testExtremeCoverageStillRetreats]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testExtremeCoverageStillRetreats]' passed (373.225 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testLowCoverageSpawnIsUnchanged]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testLowCoverageSpawnIsUnchanged]' passed (0.023 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testNonStickyLayerMoveIsHandedBackWhenTheWindowLeaves]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testNonStickyLayerMoveIsHandedBackWhenTheWindowLeaves]' passed (4.693 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testOrdinaryWindowCoverageSquashesButDoesNotRetreat]' started.
+Test Case '-[BalloonCoreTests.CoveredScreenTests testOrdinaryWindowCoverageSquashesButDoesNotRetreat]' passed (702.323 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testRetreatDisabledKeepsBalloonsInTheNormalLayer]' started.
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

@@ -150,7 +150,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         ], connections: [])
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         XCTAssertEqual(commands.count, 1)
-        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _, _) = commands[0] {
+        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _, _, _) = commands[0] {
             XCTAssertEqual(shape, .round, "缺资产的形状应退回可用形状")
         } else {
             XCTFail("应当是restoreBalloon命令")
@@ -262,7 +262,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         XCTAssertNil(back.balloons[0].decor, "老存档没有这个键，应当解出nil而不是整份失败")
         // `restoreCommands`要把nil当`.none`处理，不能崩
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor, _) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor, _, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertEqual(decor, .none)
@@ -548,7 +548,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         var sawExplicitBehind = false
         for c in commands {
-            guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit) = c else {
+            guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit, _) = c else {
                 return XCTFail("应当是restoreBalloon命令")
             }
             if layer == .behind && explicit { sawExplicitBehind = true }
@@ -566,11 +566,69 @@ final class PersistenceAndIPCTests: XCTestCase {
         XCTAssertNil(saved.balloons[0].layerIsExplicit, "老存档没有这个键，应当解出nil而不是让整份存档解不出来")
 
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertEqual(layer, .behind)
         XCTAssertFalse(explicit, "缺字段要按「退避层级」处理，否则老存档里的球永远回不来")
+    }
+
+    // MARK: 需求方2026-09-18菜单变更：`setRetreatDisabled`（IF-9）与`setLayer(sticky:)`
+
+    /// 新命令要能过`Codable`往返（`WorldCommand`走IPC，与其余命令同一口径）。
+    func testRetreatDisabledCommandCodecRoundTrip() throws {
+        for disabled in [true, false] {
+            let command = WorldCommand.setRetreatDisabled(id: 7, disabled: disabled)
+            let back = try JSONDecoder().decode(WorldCommand.self, from: JSONEncoder().encode(command))
+            XCTAssertEqual(back, command)
+        }
+    }
+
+    /// `setLayer`的新`sticky`同样要往返，且**不带它构造时默认`true`**——
+    /// 那是2026-09-18之前这条命令唯一的语义，默认值一变老调用点的行为就全变了。
+    func testSetLayerStickyRoundTripsAndDefaultsToTrue() throws {
+        for sticky in [true, false] {
+            let command = WorldCommand.setLayer(ids: [1, 2], layer: .front, sticky: sticky)
+            let back = try JSONDecoder().decode(WorldCommand.self, from: JSONEncoder().encode(command))
+            XCTAssertEqual(back, command)
+        }
+        XCTAssertEqual(WorldCommand.setLayer(ids: [1], layer: .front),
+                       .setLayer(ids: [1], layer: .front, sticky: true))
+    }
+
+    /// 存档往返：勾了「禁用退避」的球存下去、读回来还是勾着的。
+    func testRetreatDisabledSurvivesTheSaveFile() throws {
+        let on = WorldPersistence.SavedBalloon(shape: "round", color: .ice, x: 0.1, y: 0.2, fill: 1,
+                                               species: .air, tied: true, autoInflating: false,
+                                               layer: "normal", retreatDisabled: true)
+        let saved = WorldPersistence.SavedWorld(savedAt: Date(), balloons: [on], connections: [])
+        let back = try JSONDecoder().decode(WorldPersistence.SavedWorld.self,
+                                            from: JSONEncoder().encode(saved))
+        XCTAssertEqual(back.balloons[0].retreatDisabled, true)
+        let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, disabled) = commands[0] else {
+            return XCTFail("应当是restoreBalloon命令")
+        }
+        XCTAssertTrue(disabled)
+    }
+
+    /// 存档**容缺**（与`decor`同一条理由）：老存档没有`retreatDisabled`这个键，
+    /// 要整份照常解出来、按「没禁用」恢复，而不是让这只球甚至整份存档解不出来。
+    func testSavedBalloonDecodesWithoutRetreatDisabledKey() throws {
+        let plain = WorldPersistence.SavedBalloon(shape: "round", color: .ice, x: 0.1, y: 0.2, fill: 1,
+                                                  species: .air, tied: true, autoInflating: false, layer: "normal")
+        XCTAssertNil(plain.retreatDisabled, "默认构造不带这个键")
+        let data = try JSONEncoder().encode(WorldPersistence.SavedWorld(savedAt: Date(), balloons: [plain],
+                                                                        connections: []))
+        XCTAssertFalse(String(data: data, encoding: .utf8)?.contains("\"retreatDisabled\"") ?? true,
+                       "没禁用时编码不该带出这个键，这才是老存档的真实样子")
+        let back = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: data)
+        XCTAssertNil(back.balloons[0].retreatDisabled)
+        let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, _, _, disabled) = commands[0] else {
+            return XCTFail("应当是restoreBalloon命令")
+        }
+        XCTAssertFalse(disabled, "缺键＝没禁用，旧存档恢复出来的行为逐位不变")
     }
 
     func testHotkeyDisplayString() {

@@ -71,6 +71,15 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 因此借用同一个状态机，只是多一条原因；返回判据与决策187 的「挤压」「压扁」同口径
     /// （包围盒与所有普通层窗口的重叠比降到`maxOverlap`以下），见`observeSpawnBehindRelease`。
     public private(set) var isSpawnedBehind: Bool = false
+    /// 用户从菜单「仅单次移动」把它挪到了别的层（需求方2026-09-18菜单变更第2项，
+    /// `WorldCommand.setLayer(sticky: false)`）。
+    ///
+    /// 它同样不是「世界判出来的退避」——没有致压窗口可记，`blockerIDs`是空的。
+    /// 借用这个状态机的唯一理由是**返回路径**：需求原文「挪一次、之后退避与返回逻辑照常」，
+    /// 而四条返回判据都要求`isRetreated`，不登记的话这只球会永久停在那一层（与显式锁定无从区分）。
+    /// 返回判据与「压扁」「出生在后层」同口径（所有普通层窗口对包围盒的重叠比降到门限以下），
+    /// 见`observeManualMoveRelease`。
+    public private(set) var isManualOnce: Bool = false
     /// 退避后的限速剩余时间，s。
     public private(set) var speedLimitRemaining: Double = 0
     /// 拥挤/遮盖条件已经连续成立的时长，s（决策133）。
@@ -173,7 +182,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// `maxOverlap` 默认取 `squeezeReleaseMaxOverlap`——这一条自己的门限，不再与「压扁」共用，理由见那个常量。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
                                           maxOverlap: Double = RetreatStateMachine.squeezeReleaseMaxOverlap) -> Bool {
-        if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind { return false }
+        if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind || isManualOnce { return false }
         if overlapRatio(windows: windows, boundingBox: boundingBox,
                         include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
         finishRetreat()
@@ -198,12 +207,14 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
     public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, covered: Bool = false,
                                       crushed: Bool = false, spawnedBehind: Bool = false,
+                                      manualOnce: Bool = false,
                                       speedLimitSeconds: Double) {
         isRetreated = true
         isCrowded = crowded
         isCovered = covered
         isCrushed = crushed
         isSpawnedBehind = spawnedBehind
+        isManualOnce = manualOnce
         blockerIDs = blockers
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
@@ -219,6 +230,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
         isCovered = false
         isCrushed = false
         isSpawnedBehind = false
+        isManualOnce = false
         blockerIDs.removeAll()
         retreatedDuration = 0
     }
@@ -283,6 +295,24 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeSpawnBehindRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                                    maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isSpawnedBehind, !isCrowded, !isCrushed, !isCovered else { return false }
+        if overlapRatio(windows: windows, boundingBox: boundingBox,
+                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        finishRetreat()
+        return true
+    }
+
+    /// 「仅单次移动」的返回判定（需求方2026-09-18菜单变更第2项）。
+    ///
+    /// 口径与`observeSpawnBehindRelease`**逐字相同**（所有普通层窗口对包围盒外扩安全区的重叠比），
+    /// 理由也相同：这只球没有致压窗口可记；「不相交」对比气球大的窗口永远不成立；
+    /// 「躲够久就回去」会把球放回窗口内部再被一帧撕平（决策169 实测）。
+    ///
+    /// **一个已知的退化情形**：身上压根没有窗口时重叠比就是0，于是「移动一次」在下一帧就被归还。
+    /// 这是语义本身决定的（「之后退避与返回逻辑照常」＝没有理由待在那一层就回来），
+    /// 不是判据取错；若需求方要「先待够一会儿」，那是另加一条驻留期，不是改这里的门限。
+    public mutating func observeManualMoveRelease(windows: [WindowObstacle], boundingBox: BoardRect,
+                                                  maxOverlap: Double = 0) -> Bool {
+        guard isRetreated, isManualOnce, !isCrowded, !isCrushed, !isCovered, !isSpawnedBehind else { return false }
         if overlapRatio(windows: windows, boundingBox: boundingBox,
                         include: { $0.layer == .normal }) > maxOverlap { return false }
         finishRetreat()

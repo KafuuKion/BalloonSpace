@@ -38,6 +38,10 @@ final class WorldPersistence {
         /// 而把老存档一律当成「显式」正是这条缺陷本身。代价是：真在旧版本里手动摆过层级的用户，
         /// 升级后那一摆会在窗口让开时归还一次，之后再摆就存得下了。
         var layerIsExplicit: Bool? = nil
+        /// 逐球「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。
+        /// 与`decor`同一条容缺理由：`Optional`让合成的`Codable`走`decodeIfPresent`，
+        /// 老存档没有这个键时解出`nil`（＝没禁用），不会因为缺键把整只气球甚至整份存档拖垮。
+        var retreatDisabled: Bool? = nil
     }
 
     struct SavedConnection: Codable {
@@ -81,7 +85,8 @@ final class WorldPersistence {
                                          fill: b.fillRatio, species: b.dominantSpecies,
                                          tied: b.nozzle.isTied, autoInflating: b.isAutoInflating,
                                          layer: b.layer.rawValue, decor: b.decor,
-                                         layerIsExplicit: b.layerIsExplicit))
+                                         layerIsExplicit: b.layerIsExplicit,
+                                         retreatDisabled: b.retreatDisabled))
         }
         let connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -121,7 +126,9 @@ final class WorldPersistence {
                                        // 「重启后图案与颜色一字不变」全部的机制就在这一行）
                                        decor: b.decor ?? .none,
                                        // 缺字段（老存档）按「退避层级」处理，理由见`SavedBalloon.layerIsExplicit`
-                                       layerIsExplicit: b.layerIsExplicit ?? false))
+                                       layerIsExplicit: b.layerIsExplicit ?? false,
+                                       // IF-9 同上：缺键＝没禁用，旧存档恢复出来的行为逐位不变
+                                       retreatDisabled: b.retreatDisabled ?? false))
         }
         return out
     }
