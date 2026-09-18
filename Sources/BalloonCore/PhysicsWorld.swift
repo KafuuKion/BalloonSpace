@@ -857,6 +857,22 @@ public final class PhysicsWorld {
         return false
     }
 
+    /// 「把这只球按**静止形状**放回当前位置」的外框（需求方1.1.0 实机第4、5条）。
+    ///
+    /// 边长取`goalWidth`——未受力时这只球在该轴上的自由宽度，与`observe`里算挤压量用的分母同一个量；
+    /// 中心取当前包围盒的中心。取`max(goalWidth, 当前包围盒)`是因为退避层里球虽然舒展，
+    /// 但`driftOutOfCover`推着它走时形状仍可能有残余变形，两者取大的那个，框只会更严不会更松。
+    ///
+    /// 只在`RetreatStateMachine.restShapeReleaseEnabled`打开时被判据真正用到；关着时白算一次
+    /// （每帧每只球两次`goalWidth`，退避中的球才走到这里，代价可忽略）。
+    private func restReleaseBox(_ b: BalloonInstance) -> BoardRect {
+        let box = b.body.boundingBox
+        let w = Swift.max(b.body.goalWidth(along: Vector2(x: 1, y: 0)), box.width)
+        let h = Swift.max(b.body.goalWidth(along: Vector2(x: 0, y: 1)), box.height)
+        let c = box.center
+        return BoardRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)
+    }
+
     /// 回到普通层（决策169）。**必须和退避那一刻一样限速**：回去的瞬间球可能正埋在窗口里，
     /// 而普通层是与窗口碰撞的，接触求解会在**一帧**里把整个穿透推平——
     /// 实测90%覆盖的场景下单帧质心位移冲到382 mm，屏幕上就是需求方报的
@@ -2582,6 +2598,7 @@ public final class PhysicsWorld {
                     // 决策169 的注释承诺过一条，但它从未实现，而且本轮实测有害（见`observeCrushRelease`）。
                     if b.retreat.observeCrushRelease(windows: lastObstacles.windows,
                                                      boundingBox: b.body.boundingBox,
+                                                     restBox: restReleaseBox(b),
                                                      maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
                         returnToNormal(b)
                     }
@@ -2611,6 +2628,7 @@ public final class PhysicsWorld {
                         returnToNormal(b)
                     }
                 } else if b.retreat.observeRetreated(windows: lastObstacles.windows, boundingBox: b.body.boundingBox,
+                                                     restBox: restReleaseBox(b),
                                                      maxOverlap: RetreatStateMachine.squeezeReleaseMaxOverlap) {
                     returnToNormal(b)
                 }

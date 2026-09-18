@@ -65,16 +65,53 @@ final class LayerManager {
     private var hasLingeringSurfaceCopies = false
     /// 诊断/测试用：上一次提交时每张表面各画了哪些气球（`ClickFlickerTests`按这个判交接）。
     private(set) var lastFrameAssignment: [String: [BalloonID]] = [:]
+    /// 诊断/测试用：上一次提交时各表面的实际提交顺序（原子换层要求「先加后清」）。
+    private(set) var lastCommitOrder: [String] = []
+
+    /// **原子换层**（需求方1.1.0 实机第4条，2026-09-18 夜）：任意一帧、任意一只球，只画在一张表面上。
+    ///
+    /// 关掉这个旗子就回到决策203 的做法：换表面那一帧新旧两张都画，下一帧旧的那份自然消失。
+    /// 那一版的注释写着「只持续一帧，看不出来」——**需求方看出来了**：两张表面是两个
+    /// `NSWindow`，各自半透明、由 WindowServer 叠加合成，同一只球画两遍就是
+    /// 「透明度加倍」（用户透明度 α 的球叠成 1-(1-α)²，α=0.5 时由 0.50 变 0.75），
+    /// 原话「能看到两帧共同绘制、透明度加倍」。换层越频繁，这一下越显眼。
+    ///
+    /// 换成原子切换之后，决策203 要躲的那个反向风险（两张表面都还没画上它、漏出一帧空白）
+    /// 由**提交顺序**兜住：`render`把「这一帧新拿到球的表面」排在「这一帧要把球交出去的表面」
+    /// 之前提交（见下面的`surfaceCommitOrder`）。两次`present`落在同一个合成周期里时顺序无关紧要；
+    /// 落在不同周期里时，先加后清意味着最坏情况是**多画一帧**而不是**少画一帧**，
+    /// 而多画一帧的代价只有那一帧的透明度，比空白帧轻。
+    ///
+    /// 这不是「测得出闪没闪」的事（谁先呈现是合成器的账，离屏测不了），能测的是
+    /// **分派表上每只球每帧只出现一次**，以及**提交顺序里加在清之前**，两条都有测试钉着。
+    static var atomicSurfaceHandover = true
 
     /// 一只气球这一帧要画在哪几张表面上（纯函数，交接规则的全部内容）。
     ///
-    /// 换表面的那一帧**新旧两张都画**，下一帧`previous`已经等于`current`，旧表面上那份自然消失
-    /// ——等价于「延后一帧从旧表面移除」，但不需要额外的帧计数。代价是交接帧里这只球被画了两遍
-    /// （两张表面各一份，位置相同、完全重合），只持续一帧，看不出来。
     /// `existing`用来挡住已经不存在的表面（断屏/重建之后旧键可能已经没有对应表面）。
     static func handoverKeys(current: String, previous: String?, existing: Set<String>) -> [String] {
+        if atomicSurfaceHandover { return [current] }
         guard let previous, previous != current, existing.contains(previous) else { return [current] }
         return [current, previous]
+    }
+
+    /// 这一帧各表面的提交顺序：**先提交拿到球的表面，再提交交出球的表面**（原子换层的另一半）。
+    ///
+    /// 纯函数，入参是「上一帧的分派」与「这一帧的分派」（键是`显示器/层级`）。
+    /// 排序稳定：没有换层发生时返回的就是原下标序，逐位等于改前。
+    static func surfaceCommitOrder(keys: [String], previous: [String: [BalloonID]],
+                                   current: [String: [BalloonID]]) -> [Int] {
+        func rank(_ key: String) -> Int {
+            let before = Set(previous[key] ?? [])
+            let after = Set(current[key] ?? [])
+            if !after.subtracting(before).isEmpty { return 0 }   // 这一帧拿到了球：先提交
+            if !before.subtracting(after).isEmpty { return 2 }   // 这一帧交出了球：后提交
+            return 1
+        }
+        return keys.indices.sorted { a, b in
+            let ra = rank(keys[a]), rb = rank(keys[b])
+            return ra == rb ? a < b : ra < rb
+        }
     }
 
     /// 「不提交相同帧」（§4，决策184排期批二）：与上一次实际提交的内容逐位比较，相同则整帧跳过
@@ -583,8 +620,15 @@ final class LayerManager {
                 glowsByKey["\(surfaces[index].displayID)/front", default: []].append(glow)
             }
         }
-        for (index, s) in surfaces.enumerated() {
-            let key = "\(s.displayID)/\(s.layer.rawValue)"
+        // 原子换层的另一半：这一帧拿到球的表面排在交出球的表面之前提交（见`surfaceCommitOrder`）。
+        let surfaceKeys = surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" }
+        let assignmentNow = byKey.mapValues { $0.map { $0.id } }
+        let order = LayerManager.atomicSurfaceHandover
+            ? LayerManager.surfaceCommitOrder(keys: surfaceKeys, previous: lastFrameAssignment, current: assignmentNow)
+            : Array(surfaces.indices)
+        for index in order {
+            let s = surfaces[index]
+            let key = surfaceKeys[index]
             let list = byKey[key] ?? []
             let lines = linesByKey[key] ?? []
             let glows = glowsByKey[key] ?? []
@@ -609,6 +653,7 @@ final class LayerManager {
             }
             surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
-        lastFrameAssignment = byKey.mapValues { $0.map { $0.id } }
+        lastFrameAssignment = assignmentNow
+        lastCommitOrder = order.map { surfaceKeys[$0] }
     }
 }

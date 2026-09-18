@@ -155,6 +155,8 @@ final class RetreatRestoreTests: XCTestCase {
         for threshold in [0.05, 0.10, 0.15] {
             var m = RetreatStateMachine()
             m.forceRetreat(blockers: [], crowded: false, covered: true, speedLimitSeconds: 0)
+            // 最短停留时间（需求方1.1.0 第4条新增的滞回）先走满：这条量的是**返回线**、不是滞回。
+            m.tickRetreated(RetreatStateMachine.minRetreatDwellSeconds + 0.01)
             XCTAssertTrue(m.observeCoverageRelease(coverage: 0.0, threshold: threshold, hysteresis: 0.15),
                           "阈值\(threshold)、遮盖比0（窗口已经完全让开）时仍不返回")
             XCTAssertFalse(m.isRetreated)
