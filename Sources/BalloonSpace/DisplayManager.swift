@@ -93,6 +93,67 @@ final class DisplayManager {
         }
     }
 
+    // MARK: 屏幕重配（轨八，需求方2026-09-18 第21条）
+    //
+    // 三条判据全部做成纯函数，理由与上面那三条相同：插拔显示器在本机复现不了，但把
+    // 「多条通知怎么合并」「气球位置怎么从旧布局落到新布局」「什么时候该放弃正路走兜底」
+    // 抽出来之后，测试可以用构造的区域序列（双屏→镜像单屏→单屏、1x↔2x、主屏换位）
+    // 直接驱动产品代码本身。
+
+    /// 主屏那一块允许区域（米）。AppKit 里主屏的 frame 原点恒为 (0, 0)，区域只是 frame 除以
+    /// `pointsPerMeter`，所以主屏区域就是原点在 (0, 0) 的那一块；找不到时退回第一块
+    /// （`refresh()` 找主屏用的也是同一条口径）。
+    static func mainRegion(of regions: [DisplayRegion]) -> BoardRect? {
+        let main = regions.first { abs($0.frame.minX) < 1e-9 && abs($0.frame.minY) < 1e-9 }
+        return (main ?? regions.first)?.frame
+    }
+
+    /// 屏幕重配后气球位置的映射规则（**一句话**：按在旧主屏区域里的相对位置，两轴各自归一化，
+    /// 落到新主屏区域的同一相对位置，再夹回新区域内、四边各留 `margin`）。
+    ///
+    /// 为什么按相对位置而不是保留米坐标：允许区域的米数跟着主屏的**物理宽度**走
+    /// （`pointsPerMeter` 由 `CGDisplayScreenSize` 定），换一块屏幕时区域会整体缩放一次
+    /// （需求方实测那一次是 3.32×1.87 m 变成 3.32×2.16 m，接外接 4K 那一次差 4.14 倍）。
+    /// 保留米坐标的话，屏幕变小时一大半气球落到区域外（诊断里的 `balloonOutsideAllRegions`），
+    /// 屏幕变大时全部挤在左下角。按相对位置映射之后「原来在右上角的还在右上角」。
+    ///
+    /// `margin` 取气球自身的半宽：夹回来的球整只在可见区域里，而不是贴着边缘露一半。
+    /// 旧区域退化（宽或高 ≤ 0，例如上一次就是零屏）时该轴取正中，不产生 NaN。
+    static func remap(point: Vector2, from old: BoardRect, to new: BoardRect, margin: Double = 0) -> Vector2 {
+        func axis(_ v: Double, _ oldMin: Double, _ oldSize: Double, _ newMin: Double, _ newSize: Double) -> Double {
+            let ratio = oldSize > 0 ? min(max((v - oldMin) / oldSize, 0), 1) : 0.5
+            let mapped = newMin + ratio * newSize
+            // 区域本身比两倍 margin 还窄时（极端小屏）退回正中，不做负宽度的夹取
+            let m = newSize > 2 * margin ? margin : 0
+            return min(max(mapped, newMin + m), newMin + newSize - m)
+        }
+        return Vector2(x: axis(point.x, old.minX, old.width, new.minX, new.width),
+                       y: axis(point.y, old.minY, old.height, new.minY, new.height))
+    }
+
+    /// 两块区域是否已经等价（差在浮点噪声以内）。相等时重配不必动气球位置——需求方那一次插拔
+    /// 实测连发了四条通知，其中三条的几何完全一样，每条都重映射一次会把球越推越偏。
+    static func regionsEquivalent(_ a: BoardRect?, _ b: BoardRect?, tolerance: Double = 1e-6) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return abs(a.minX - b.minX) < tolerance && abs(a.minY - b.minY) < tolerance
+            && abs(a.width - b.width) < tolerance && abs(a.height - b.height) < tolerance
+    }
+
+    /// 正路走完之后，这一份几何是不是「其实没重建成」——是就走兜底（保持世界、整套重开渲染）。
+    ///
+    /// 三条：有屏幕却没算出允许区域、有屏幕却没建出表面、表面数对不上「屏数×层数」或者有层没绑
+    /// Metal 设备（没绑设备时 `nextDrawable()` 恒为 nil，画了也看不见，决策98）。
+    /// 零屏幕（合盖、切换中的一瞬间）不算失败：那时本来就该没有表面，屏幕回来时还有下一条通知。
+    static func needsFallbackRestart(screenCount: Int, regionCount: Int,
+                                     surfaceCount: Int, allSurfacesHaveDevice: Bool,
+                                     layerCount: Int = BalloonLayer.allCases.count) -> Bool {
+        guard screenCount > 0 else { return false }
+        if regionCount == 0 { return true }
+        if surfaceCount == 0 { return true }
+        if surfaceCount != regionCount * layerCount { return true }
+        return !allSurfacesHaveDevice
+    }
+
     /// 当前选中的屏幕（表面只建在这些屏幕上）。
     var selectedScreens: [NSScreen] {
         // 必须与`displays`一一对应（同样去重）：`LayerManager.rebuild`按这个列表建表面，
@@ -141,5 +202,34 @@ final class DisplayManager {
     var mainScreenWidthPoints: Double {
         guard let main = NSScreen.screens.first(where: { $0.frame.origin == .zero }) ?? NSScreen.screens.first else { return 0 }
         return Double(main.frame.width)
+    }
+}
+
+/// 屏幕参数变化通知的合并（去抖，轨八）。
+///
+/// **为什么要合并**：macOS 在一次插拔里会连发多条 `didChangeScreenParametersNotification`。
+/// 需求方 2026-09-18 那一次实测连发四条（21:23:56 / 21:24:04 / 21:24:13 / 21:24:16，
+/// 日志在 `data/investigations/display-reconfiguration/`），其中前一条读到的还是旧几何、
+/// 中间还可能出现「零屏」的一瞬间。每条都完整重建一次表面，既在中间态上建出错的几何，
+/// 又要连着丢弃几次 Metal 层。
+///
+/// 规则做成纯值就是一句话：**最后一条为准**——一条通知到达后先等 `quietWindow` 秒，
+/// 这段时间里再来一条就重新计时，静下来才真正执行一次。与实现里那个
+/// 「取消并重排 `DispatchWorkItem`」的定时器逐条等价，所以测试测的就是产品行为。
+enum ScreenChangeCoalescer {
+    /// 去抖窗口（秒）。需求给的范围是 200 到 500 ms；取 0.4 s：比 macOS 一次插拔里相邻两条
+    /// 通知的常见间隔（几十毫秒到一两百毫秒）宽，又远小于需求方实测那四条之间的 3 到 9 秒
+    /// ——那四条是四次真正的几何变化，本来就该各执行一次。
+    static let quietWindow: Double = 0.4
+
+    /// 给一串通知时刻（秒，单调递增），返回真正该执行重配的时刻。
+    static func executionTimes(notifications: [Double], quietWindow: Double = quietWindow) -> [Double] {
+        var out: [Double] = []
+        for (i, t) in notifications.enumerated() {
+            let next = i + 1 < notifications.count ? notifications[i + 1] : Double.infinity
+            // 下一条在静默窗口之内就会把这一次取消重排，只有窗口内没有后续的那一条才落地
+            if next - t > quietWindow { out.append(t + quietWindow) }
+        }
+        return out
     }
 }

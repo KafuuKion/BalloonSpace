@@ -442,6 +442,25 @@ final class LayerManager {
         }
     }
 
+    /// 无条件把三张表面全部放回「穿透」（轨八，需求方2026-09-18 第21条后半）。
+    ///
+    /// **这是「设置窗口挡住别的应用点击」那一条的修复落点**。`updateClickThrough`在正常运行时
+    /// 每帧被`frameTick`调一次，全局鼠标监视器只是让离开气球时反应更快——而`addGlobalMonitorForEvents`
+    /// **只收其他应用的事件**：覆盖窗口一旦变成可交互、光标又落在它上面，鼠标移动就归本应用，
+    /// 监视器不再触发（`AppDelegate.configureInteraction()`里那段注释写的就是这条）。
+    /// 于是帧循环一停（分辨率变更后`CADisplayLink`不再回调），`ignoresMouseEvents`就**永久**停在
+    /// 当时那一刻的值上；如果那一刻光标正好在某只气球上，普通层与前方层两张整屏表面
+    /// （level 3 与 24，盖在所有普通窗口之上）就一直吃掉全屏的点击，用户看到的是「点哪个应用都点不进去」。
+    /// 表面本身是透明的、气球又因为帧循环停了而没画出来，所以用户只会归咎于当时开着的设置窗口。
+    ///
+    /// 帧循环看门狗与屏幕重配两条路径都调它，把穿透强行恢复成安全值；下一帧
+    /// `updateClickThrough`会按真实光标位置重新判定，不会因此少收该收的事件。
+    func releaseClickCapture() {
+        for s in surfaces where !s.window.ignoresMouseEvents {
+            s.window.ignoresMouseEvents = true
+        }
+    }
+
     /// 框选矩形（世界坐标，nil表示收起）。
     func showMarquee(_ rect: BoardRect?, displays: DisplayManager) {
         // 框选矩形画在独立的`CAShapeLayer`上（不经`render(_:displays:)`的Metal提交路径），本身
