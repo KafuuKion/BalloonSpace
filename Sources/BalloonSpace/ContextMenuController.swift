@@ -124,13 +124,16 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             self?.send(retreatTargets.map { .setRetreatDisabled(id: $0, disabled: !allRetreatDisabled) })
         }
 
-        // 手动摆放层级（IF-6，需求方2026-09-17；2026-09-18改成两级）。
-        // 父项可点＝仅单次移动（挪一次，之后退避与返回逻辑照常）；二级「保持在前／后方」＝
-        // 显式锁定，也就是 IF-6 原来那个勾选项——已经在那一层时勾上，再点一次回普通层。
+        // 手动摆放层级（IF-6，需求方2026-09-17；2026-09-18改成两级，同日第12条改回原生父项）。
+        // 父项回到原生带二级菜单的普通项；二级第一项「仅移动一次」（挪一次，之后退避与返回逻辑照常）；
+        // 二级第二项「保持在前／后方」＝显式锁定，也就是 IF-6 原来那个勾选项——
+        // 已经在那一层时勾上，再点一次回普通层。
         //
-        // 选中的球身上都没有窗口时**父项置灰**（需求方2026-09-18定案）：那一下会被同一帧归还，
-        // 点了看起来像没反应。判据与世界侧的返回判据同源，见`MenuStructure.canMoveOnce`。
+        // 选中的球身上都没有窗口时**二级「仅移动一次」置灰**（需求方2026-09-18定案）：那一下会被
+        // 同一帧归还，点了看起来像没反应。判据与世界侧的返回判据同源，见`MenuStructure.canMoveOnce`。
         // 与层级无关（前后两条问的是同一句「身上有没有普通层窗口」），所以只算一次。
+        // 父项本身不受这条置灰影响（`enabled`只看有没有目标气球），决策213 那条 AppKit 连坐
+        // 因此不再需要绕：父项`isEnabled`与二级「仅移动一次」的`isEnabled`各自独立设置即可。
         let moveTargets = selectedIDs.compactMap { id in snap?.balloons.first { $0.id == id } }
         let canMoveOnce = MenuStructure.canMoveOnce(balloons: moveTargets, windows: windows())
         for layer in [BalloonLayer.behind, .front] {
@@ -277,7 +280,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
     }
 
     /// 「新增气球」：数量只是暂存，点形状那一行才真正新增（需求4.1.3）；
-    /// 2026-09-18起**父项本身也能点**，等于「随机气球」（随机类型、随机颜色，图案按该类型配置解析）。
+    /// 父项回到原生带二级菜单的普通项（需求方2026-09-18第12条，弃用自绘父项），
+    /// 「随机气球」＝随机类型随机颜色（图案按该类型配置解析），固定放二级菜单第一位。
     private func addBalloonMenu() -> NSMenuItem {
         let sub = NSMenu()
         sub.autoenablesItems = false
@@ -318,9 +322,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         for shape in shapes() {
             sub.addItem(colorAndPatternMenu(title: L(shape.displayName), shape: shape))
         }
-        return MenuStructure.clickableParent(L("新增气球"), submenu: sub, enabled: true) { [weak self] in
-            self?.performAdd(shape: nil, color: nil, pattern: nil)
-        }
+        return MenuStructure.submenuParent(L("新增气球"), submenu: sub, enabled: true)
     }
 
     @objc private func countFieldChanged(_ sender: NSTextField) {
@@ -338,7 +340,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     /// 一个形状下的「颜色 → 花纹」两级子菜单（决策167）。
     /// 颜色那层第一项是「随机颜色」，花纹那层第一项是「按颜色配置」（用该颜色预设里存着的花纹）。
-    /// 2026-09-18起**形状这一行本身也能点**，等于「随机颜色」（需求方菜单变更第1项）。
+    /// 形状这一行是原生带二级菜单的普通项（需求方2026-09-18第12条，弃用自绘父项）；
+    /// 「随机颜色」固定放二级第一位。
     func colorAndPatternMenu(title: String, shape: BalloonShape?) -> NSMenuItem {
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -363,9 +366,7 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             ci.isEnabled = true
             menu.addItem(ci)
         }
-        return MenuStructure.clickableParent(title, submenu: menu, enabled: true) { [weak self] in
-            self?.performAdd(shape: shape, color: nil, pattern: nil)
-        }
+        return MenuStructure.submenuParent(title, submenu: menu, enabled: true)
     }
 
     /// 花纹可选项。用字符串是因为`BalloonColor.pattern`本身就是字符串（内核不认识App层的枚举）。

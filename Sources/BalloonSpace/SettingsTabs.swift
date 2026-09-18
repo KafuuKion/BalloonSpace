@@ -664,12 +664,23 @@ enum PatternSettingsLayout {
     /// 画布最小边长（方案§6.1原文写360，但那是在没有宽度上限的前提下；
     /// 加了上限之后按右栏最小宽度减去两侧留白取值，需求方在场时可再调）。
     static let canvasMinSide: CGFloat = 260
+    /// 画布最大边长（第16条第1、2项同一次实测新加）：`GeometryReader`包着的画布默认会贪婪地
+    /// 占满`rightColumn`让给它的全部高度，与标题、属性表这些「按内容定高」的兄弟节点抢空间时，
+    /// 窗口矮的时候会把它们的可用高度挤没（620×600下标题整段消失，620×900下正常，逐档试出来的）。
+    /// 给一个上限之后画布不再无限长大，右栏整体改包`ScrollView`兜底（见`rightColumn`）。
+    static let canvasMaxSide: CGFloat = 420
     /// 属性表里标题列与数字输入框的宽度。默认的150+96在300点的右栏里排不下，
-    /// 滑杆被挤成零宽、后面的输入框整个溢出到可视区之外（第3条「属性表显示不全」）。
+    /// 滑杆被挤成零宽、后面的输入框整个溢出到可视区之外（第3条「属性表显示不全」；
+    /// 第16条第6项按620点窗口重新核对过一遍，见`PatternCanvasPreviewTests`）。
     static let formTitleWidth: CGFloat = 86
     static let formFieldWidth: CGFloat = 58
-    /// 属性表的高度上限：超过就在自己的`ScrollView`里滚（第3条「没有滚动条」）。
-    static let propertyPanelMaxHeight: CGFloat = 300
+    /// 属性表的最小高度（第16条第5项新加：属性面板持续显示之后，「没有叠加位」的占位提示
+    /// 不该比「有叠加位」的表单矮太多，切换时才不突兀）。右栏改整体滚动之后（见`rightColumn`），
+    /// 表单本身不再需要一个独立的高度上限与内层`ScrollView`。
+    static let propertyPanelMinHeight: CGFloat = 120
+    /// 右栏标题区（标题+说明文字）的最小高度：给个下限兜底，配合`rightColumn`整栏可滚，
+    /// 双重保证「可视化配置」这行标题不会在窗口矮的时候被挤没（第16条第1、2项）。
+    static let rightTitleMinHeight: CGFloat = 92
 }
 
 /// 图像库列表的一行（需求方2026-09-18实测第2条）。
@@ -727,12 +738,12 @@ struct PatternImageLibraryRow: View {
     }
 }
 
-/// 「图案配置」页签：图像库、逐类型叠加位列表、可视化拖拽画布（方案§6.2三块布局）。
+/// 「图案配置」页签：图像库、逐类型叠加位列表、可视化画布（方案§6.2三块布局）。
 ///
 /// 与「颜色配置」不冲突：材质/花纹是`ColorSettingsTab`管的正交轴，图案是印在球皮外面的图像，
-/// 位置按每类气球配置（方案§6.1顶部说明）。今晚的环境限制（锁屏、无`NSWindow`）意味着
-/// 这个页签的**排版没法截图确认**，但下面这些能确认：编译通过、`OverlayCanvasGeometry`的坐标
-/// 往返、`OverlaySlotEditor`/`PatternLibraryEditor`的增删改逻辑（见`Tests/BalloonSpaceTests`）。
+/// 位置按每类气球配置（方案§6.1顶部说明）。第30批第16条七小条实测缺陷（左栏显示不全、
+/// 标题在展开菜单时截断、去十字手柄、真管线预览、属性面板常驻、属性面板宽度、颜色可选）
+/// 都在这个类型里，逐条改动见各自的注释。
 struct PatternSettingsTab: View {
     @ObservedObject var model: SettingsModel
     @State private var selectedShape: BalloonShape = .round
@@ -740,6 +751,15 @@ struct PatternSettingsTab: View {
     @State private var selectedSlotID: UUID?
     @State private var importError: String?
     @State private var pendingRemoval: PatternImage?
+    /// 「预览颜色」（第16条第7项：原来画布上没法选气球颜色看实际渲染效果）。
+    /// 默认取「颜色配置」第一个预设；找不到时`requestPreviewRender()`退回`BalloonColor.ice`。
+    @State private var previewColorName: String?
+    /// 真管线离屏渲染结果（第16条第4、7项，`PatternRenderPreview`）。nil时画布退回线稿+2D近似。
+    @State private var previewImage: CGImage?
+    /// 画布当前的实际尺寸（由`rightColumn`里的`GeometryReader`回填）：渲染纹理要按同一尺寸开，
+    /// 与`OverlayCanvasGeometry`用的是同一份`viewSize`，画面与点选命中的相机参数才对得上。
+    @State private var canvasSize: CGSize = CGSize(width: PatternSettingsLayout.canvasMinSide,
+                                                    height: PatternSettingsLayout.canvasMinSide)
 
     private enum TintKind: Hashable { case fixed, randomList, followBalloon }
 
@@ -756,20 +776,75 @@ struct PatternSettingsTab: View {
                            maxWidth: PatternSettingsLayout.leftColumnMaxWidth)
                 rightColumn.frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
             }
+            // 第16条第1项：`HSplitView`必须真正撑满页签的可用高度，两栏各自的`ScrollView`才会在
+            // 内部滚动，而不是把自己的「理想高度」报成内容的全部高度、把整个页签越撑越高——
+            // 不加这一条，`shapeListSection`选中形状展开之后，后面的形状行会被推到窗口外面、
+            // 永远够不到（需求方2026-09-18实测第1项：SwiftUI的`ScrollView`嵌在`HSplitView`里
+            // 若没有显式的`maxHeight`，会向上报告内容高度而不是接受容器给的高度，
+            // 于是「有多少内容就要多高」，容器本身反而没有机会对它做内部裁切+滚动）。
+            .frame(maxHeight: .infinity)
         }
         .padding(.top, 10)
+        .frame(maxHeight: .infinity)
         // 「气球配置」页签的「图案…」按钮跳转过来时选中对应形状（方案§6.1「两处入口，一份数据」）
         .onChange(of: model.patternJumpShape) { _, shape in
             guard let shape else { return }
             selectedShape = shape
-            selectedSlotID = nil
+            syncSelection()
             model.patternJumpShape = nil
         }
+        .onChange(of: selectedShape) { _, _ in syncSelection() }
+        .onChange(of: model.settings.shapeOverlays[selectedShape.rawValue]) { _, _ in
+            syncSelection()
+            requestPreviewRender()
+        }
+        .onChange(of: previewColorName) { _, _ in requestPreviewRender() }
+        .onChange(of: model.settings.patternImages) { _, _ in requestPreviewRender() }
+        .onChange(of: model.settings.patternCurvature) { _, _ in requestPreviewRender() }
+        .onChange(of: model.settings.overlayInkCoverage) { _, _ in requestPreviewRender() }
+        .onChange(of: model.settings.overlayStretchFade) { _, _ in requestPreviewRender() }
+        .onChange(of: canvasSize) { _, _ in requestPreviewRender() }
         .onAppear {
             if let shape = model.patternJumpShape {
                 selectedShape = shape
                 model.patternJumpShape = nil
             }
+            if previewColorName == nil { previewColorName = model.settings.colors.first?.name }
+            syncSelection()
+            requestPreviewRender()
+        }
+    }
+
+    /// 保证「已叠加」有内容时属性面板总有东西可显示（第16条第5项：属性面板持续显示，
+    /// 不再隐藏／出现）：当前选中项若不在这一形状的叠加位里（刚切换了形状、或选中的那位被删了），
+    /// 补选第一个叠加位；这一形状压根没有叠加位时才留空（属性面板此时显示既有的占位提示）。
+    private func syncSelection() {
+        let slots = model.settings.shapeOverlays[selectedShape.rawValue]?.slots ?? []
+        if let id = selectedSlotID, slots.contains(where: { $0.id == id }) { return }
+        selectedSlotID = slots.first?.id
+    }
+
+    /// 请求一次真管线预览（第16条第4、7项）。节流与后台渲染都在`PatternRenderPreview`内部做，
+    /// 这里只负责把「当前该渲染什么」拼成一份`Request`；资产还没回填时（`model.meshAssets`
+    /// 由`AppDelegate`在打开设置窗口时填，理论上应当已经有）直接清空预览、退回线稿+2D近似。
+    private func requestPreviewRender() {
+        guard let asset = model.meshAssets[selectedShape.rawValue] else {
+            previewImage = nil
+            return
+        }
+        let config = model.settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig()
+        let presets = model.settings.colors
+        let color = presets.first { $0.name == previewColorName }?.balloonColor
+            ?? presets.first?.balloonColor ?? BalloonColor.ice
+        let request = PatternRenderPreview.Request(shape: selectedShape, asset: asset, color: color, config: config,
+                                                   images: model.settings.patternImages, colorPresets: presets,
+                                                   viewSize: canvasSize)
+        let requestedShape = selectedShape
+        PatternRenderPreview.shared.requestRender(request) { image in
+            // 请求发出之后用户可能已经换了形状：那份结果对当前画面已经不适用，丢弃即可，
+            // 下一次`requestPreviewRender()`（`selectedShape`的`onChange`触发）会补上正确的一份。
+            guard self.selectedShape == requestedShape else { return }
+            self.previewImage = image
         }
     }
 
@@ -1105,63 +1180,91 @@ struct PatternSettingsTab: View {
 
     // MARK: 右栏：可视化拖拽画布 + 属性面板
 
+    /// **整栏套一层`ScrollView`**（第16条第1、2项同一类问题在右栏的版本，实测确认）：
+    /// 最初按`VStack`直接摆标题＋画布（`GeometryReader`包着，天然贪婪、没有上限）＋属性表，
+    /// 窗口矮到620×600（最小宽度、常见高度）时标题整段消失不见——不是截断一行，是完全没画出来。
+    /// 逐档试高度（620×600不见、620×900能看见）证明这是「总高度不够时`VStack`把最不贪婪的
+    /// 标题块压没了」，不是`Picker`展开触发的瞬时重算（那是最初的怀疑，按现在这版实测结果
+    /// 应当撤回，但仍然按`rightTitleMinHeight`给标题留一个最小高度兜底，双保险）。
+    /// 与`leftColumn`同一个解法：整栏包`ScrollView`，装不下就滚，不再让`VStack`去猜「该压缩谁」。
     private var rightColumn: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(L("可视化配置")).font(.headline).padding(.horizontal)
-            Text(L("位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。"))
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal)
-            OverlayCanvasRepresentable(
-                asset: model.meshAssets[selectedShape.rawValue],
-                slots: configBinding(for: selectedShape).wrappedValue.slots,
-                // 第4条：画布要真的把图画出来，所以图像库与颜色预设都得交给它
-                images: model.settings.patternImages,
-                colorPresets: model.settings.colors,
-                selectedSlotID: selectedSlotID,
-                onSelect: { selectedSlotID = $0 },
-                onMove: { id, u, v, bd in
-                    let binding = configBinding(for: selectedShape)
-                    var c = binding.wrappedValue
-                    guard let idx = c.slots.firstIndex(where: { $0.id == id }) else { return }
-                    c.slots[idx].anchorU = u
-                    c.slots[idx].anchorV = v
-                    c.slots[idx].boundaryDistance = bd
-                    binding.wrappedValue = c
-                },
-                onDelete: { id in
-                    let binding = configBinding(for: selectedShape)
-                    var c = binding.wrappedValue
-                    OverlaySlotEditor.removeSlot(&c, id: id)
-                    binding.wrappedValue = c
-                    if selectedSlotID == id { selectedSlotID = nil }
-                },
-                onReorder: { id, front in
-                    let binding = configBinding(for: selectedShape)
-                    var c = binding.wrappedValue
-                    if front { OverlaySlotEditor.moveToFront(&c, id: id) } else { OverlaySlotEditor.moveToBack(&c, id: id) }
-                    binding.wrappedValue = c
-                })
-                // 只给最小边长、宽度随栏走：给死`minWidth: 320`加上属性表自身的宽度需求，
-                // 右栏被顶到400点以上，窗口放不下就开始变形（第3条）。
-                .frame(minWidth: PatternSettingsLayout.canvasMinSide,
-                       minHeight: PatternSettingsLayout.canvasMinSide)
-                .border(Color.secondary.opacity(0.3))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("可视化配置")).font(.headline)
+                    Text(L("位置按标准充气状态配置；气球充放气与受力变形时，图案随球皮一起拉伸。"))
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(minHeight: PatternSettingsLayout.rightTitleMinHeight, alignment: .topLeading)
                 .padding(.horizontal)
 
-            if let id = selectedSlotID, let binding = slotBinding(shape: selectedShape, id: id) {
-                // 属性表自己滚（第3条「下方属性表显示不全且没有滚动条」）：
-                // 右栏整体是`VStack`，画布已经占掉最小260点，剩下的高度装不下十来行属性表，
-                // 不套`ScrollView`的话最后几行（着色、颜色来源、启用）直接被裁掉且没法滚到。
-                ScrollView {
-                    slotPropertyPanel(binding)
+                // 「预览颜色」（第16条第7项）：原来画布上没法选颜色看实际渲染效果，
+                // 真管线预览接上之后这里才有意义——2D近似不区分气球本体颜色。
+                Picker(L("预览颜色"), selection: $previewColorName) {
+                    ForEach(model.settings.colors) { preset in
+                        Text(preset.name).tag(Optional(preset.name))
+                    }
                 }
-                .frame(maxHeight: PatternSettingsLayout.propertyPanelMaxHeight)
-            } else {
-                Text(L("在画布上选中一个叠加位以编辑属性。"))
-                    .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(maxWidth: PatternSettingsLayout.rightColumnMinWidth, alignment: .leading)
+                .padding(.horizontal)
+
+                GeometryReader { proxy in
+                    OverlayCanvasRepresentable(
+                        asset: model.meshAssets[selectedShape.rawValue],
+                        slots: configBinding(for: selectedShape).wrappedValue.slots,
+                        // 第4条：画布要真的把图画出来，所以图像库与颜色预设都得交给它
+                        images: model.settings.patternImages,
+                        colorPresets: model.settings.colors,
+                        selectedSlotID: selectedSlotID,
+                        // 第4、7项：真管线离屏渲染结果，非nil时画布背景整张换成这张图
+                        realPreviewImage: previewImage,
+                        onSelect: { selectedSlotID = $0 },
+                        onDelete: { id in
+                            let binding = configBinding(for: selectedShape)
+                            var c = binding.wrappedValue
+                            OverlaySlotEditor.removeSlot(&c, id: id)
+                            binding.wrappedValue = c
+                            syncSelection()
+                        },
+                        onReorder: { id, front in
+                            let binding = configBinding(for: selectedShape)
+                            var c = binding.wrappedValue
+                            if front { OverlaySlotEditor.moveToFront(&c, id: id) } else { OverlaySlotEditor.moveToBack(&c, id: id) }
+                            binding.wrappedValue = c
+                        })
+                        .onAppear { canvasSize = proxy.size }
+                        .onChange(of: proxy.size) { _, newSize in canvasSize = newSize }
+                }
+                    // 给上限（`canvasMaxSide`）而不是任其无限贪婪：`GeometryReader`默认会占满
+                    // 父容器让给它的全部空间，与标题、属性表这些「按内容定高」的兄弟节点竞争时
+                    // 正是这个无上限的贪婪把它们的可用高度挤没了（本条注释顶部那次实测）。
+                    .frame(minWidth: PatternSettingsLayout.canvasMinSide,
+                           minHeight: PatternSettingsLayout.canvasMinSide,
+                           maxHeight: PatternSettingsLayout.canvasMaxSide)
+                    .border(Color.secondary.opacity(0.3))
+                    .padding(.horizontal)
+
+                // 第16条第5项：属性面板持续显示，不再随选中状态隐藏／出现——`syncSelection()`
+                // 保证只要这一形状还有叠加位，`selectedSlotID`就总有值，这个分支绝大多数时候
+                // 走的是`slotPropertyPanel`；真的一位都没有时才落到占位提示，两个分支给同一个
+                // 最小高度，切换时不会有明显的「面板忽然变矮」。
+                // **不再单独包一层`ScrollView`**：那是矮到装不下时的另一个「局部滚动」方案，
+                // 与整栏滚动叠在一起会有两层同向滚动区域抢事件的问题；交给整栏的`ScrollView`
+                // 统一处理，装不下就滚整栏，行为更好预测。
+                Group {
+                    if let id = selectedSlotID, let binding = slotBinding(shape: selectedShape, id: id) {
+                        slotPropertyPanel(binding)
+                    } else {
+                        Text(L("在画布上选中一个叠加位以编辑属性。"))
+                            .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
+                    }
+                }
+                .frame(minHeight: PatternSettingsLayout.propertyPanelMinHeight, alignment: .top)
             }
-            Spacer(minLength: 0)
+            .padding(.bottom, 12)
         }
     }
 

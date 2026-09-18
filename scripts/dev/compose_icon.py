@@ -77,7 +77,7 @@ SHADOW_OFFSET = (-14, 30)
 SHADOW_OPACITY = 0.18
 SHADOW_TINT = (0x1C, 0x3F, 0x47)
 
-# 菜单栏图标（需求方2026-09-18需求2：换成rabbit-cookie标准态剪影的模板图）：
+# 菜单栏图标（需求方2026-09-18需求2；同日夜第30批第15条「能否放大一点」重新量过一次）：
 # 源直接用`balloon-alpha-mask.png`（同一次`--icon-render`落盘的产物，见上方「输入」注释），
 # 不重新截图/重新画——项目原则是"全部图像来自本项目渲染加程序化合成"，菜单栏图标不例外。
 # 该mask的灰度值是crystal材质本身的alpha（半透明、边缘因Fresnel而更亮），直接当轮廓alpha用
@@ -86,9 +86,50 @@ SHADOW_TINT = (0x1C, 0x3F, 0x47)
 # 缩小这一步的LANCZOS重采样自然产生平滑的抗锯齿边缘，不需要再手工羽化。
 # 18pt和36pt(@2x)各自独立从1024px源做一次缩放（不是把18pt再放大2倍），这样@2x在视网膜屏上
 # 才是真正更清晰而不是被放大糊掉的18pt。
+#
+# **第15条三候选的量法与结论**（`data/investigations/pattern-ui-round-2/menubar/README.md`）：
+# rabbit-cookie裁剪框是754×592（宽高比1.27，横向的耳朵拉宽了包围盒），在方形画布里贴图
+# 天然吃亏在纵向。系统同类「整个剪影即图标」的菜单栏图标（输入法方格图标，实测非SF Symbol细线
+# 那一类）纵向占状态栏22pt的约73%；旧参数（0.08留白）只有约59%。仅调`MENU_BAR_PADDING_FRAC`
+# （候选甲）或仅加大画布到20/22pt（候选乙）都受756×592这个固有宽高比限制，量出来分别只能到
+# 约62%与68%，够不到73%。改用候选丙：`MENU_BAR_CHAMBER_STRETCH`把肩线（两耳与主腔的分界，
+# `MENU_BAR_CHAMBER_PIVOT_FRAC`定位置）以下的主腔部分沿纵向按非线性映射向下拉伸，
+# 耳朵原样不动、只在肩线附近渐入拉伸量，避免断层；配合把留白从0.08收到0.05，
+# 18pt下有效包围盒从16×13升到16×15，纵向占状态栏22pt约68.2%，肉眼判断两耳仍可辨、
+# 主腔更圆润饱满，比单纯留白/画布两条路更接近参照，取为默认。
 MENU_BAR_MASK_THRESHOLD = 2
-MENU_BAR_PADDING_FRAC = 0.08  # 留白比例：0会让剪影贴满整个画布显得局促，0.08在18pt下两耳仍可辨
+MENU_BAR_PADDING_FRAC = 0.05  # 留白比例：候选丙定案值（原0.08，见上方量法）
+MENU_BAR_CHAMBER_STRETCH = 1.28  # 主腔向下拉伸的倍率（候选丙）
+MENU_BAR_CHAMBER_PIVOT_FRAC = 0.30  # 肩线位置：裁剪框顶部往下的比例，以上（耳朵）不参与拉伸
 MENU_BAR_SIZES = ((18, "MenuBarIcon.png"), (36, "MenuBarIcon@2x.png"))
+
+
+def _stretch_menu_bar_chamber(solid: np.ndarray, stretch: float, pivot_frac: float) -> np.ndarray:
+    """候选丙：把二值化剪影「肩线」以下的主腔部分沿纵向拉伸，模拟「主腔向下拉圆一点」。
+
+    只对`make_menu_bar_icon`这一条路径生效，不影响应用图标（`compose()`用的仍是原始
+    `02-balloon.png`/`balloon-alpha-mask.png`，气球本体渲染与合成一个字不改）。
+    `pivot_frac`以上（耳朵、上半身）原样保留；以下按`y_out -> pivot + (y_out-pivot)/stretch`
+    反向映射取原图对应行（双线性插值），越往下被压缩得越靠近原图更浅处，
+    即整体向下拉长、越靠下拉伸感越明显，肩线两侧因为是同一个映射函数的极限值
+    （`stretch`趋近1处）而没有断层。"""
+    ys, xs = np.where(solid > 0)
+    x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    crop = solid[y0:y1, x0:x1].astype(np.float64)
+    h, w = crop.shape
+    pivot_y = h * pivot_frac
+    extra = (stretch - 1) * (h - pivot_y)
+    new_h = int(round(h + extra))
+    out = np.zeros((new_h, w), dtype=np.float64)
+    for y_out in range(new_h):
+        y_in = y_out if y_out < pivot_y else pivot_y + (y_out - pivot_y) / stretch
+        y_in = min(max(y_in, 0), h - 1 - 1e-6)
+        y0i = int(np.floor(y_in))
+        frac = y_in - y0i
+        out[y_out] = crop[y0i] * (1 - frac) + crop[min(y0i + 1, h - 1)] * frac
+    full = np.zeros((solid.shape[0] + (new_h - h), solid.shape[1]), dtype=np.uint8)
+    full[y0:y0 + new_h, x0:x1] = np.clip(out, 0, 255).astype(np.uint8)
+    return full
 
 
 def rounded_rect_mask(size: tuple[int, int], rect: tuple[int, int, int, int], radius: int) -> Image.Image:
@@ -193,6 +234,8 @@ def make_menu_bar_icon() -> pathlib.Path:
     mask = Image.open(mask_path).convert("L")
     arr = np.array(mask)
     solid = np.where(arr > MENU_BAR_MASK_THRESHOLD, 255, 0).astype(np.uint8)
+    # 候选丙定案（第15条）：主腔向下拉圆一点，只影响这一条菜单栏图标路径，见上方常量注释
+    solid = _stretch_menu_bar_chamber(solid, MENU_BAR_CHAMBER_STRETCH, MENU_BAR_CHAMBER_PIVOT_FRAC)
     ys, xs = np.where(solid > 0)
     if len(xs) == 0:
         sys.exit(f"{mask_path}里没有找到气球轮廓（全零）")

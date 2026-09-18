@@ -1,13 +1,22 @@
 import AppKit
 import BalloonCore
 
-/// 右键菜单与菜单栏共用的文案、结构与控件（需求方2026-09-18「四项菜单变更」）。
+/// 右键菜单与菜单栏共用的文案、结构与控件（需求方2026-09-18「四项菜单变更」，第12条追加改回原生）。
 ///
 /// **为什么单独一个文件**：这四项里有三项要求「两处菜单长一样」，而这两处菜单本来是互不相识的
 /// 两套代码——`ContextMenuController`发`WorldCommand`、`AppDelegate`用`@objc`选择器改设置。
 /// 共用的是**结构与文案**，不是行为：同一个`layerMoveItem`在右键那边作用于选中的球、在菜单栏那边
 /// 作用于全部球，两边各自把闭包接到自己的目标上。文案也集中在这里，改一处两处一起改，
 /// 「颜色列表不一致」那类分头维护出来的偏差不会再发生。
+///
+/// **「父项可点」已弃用（需求方2026-09-18第12条定案）**：决策207 曾给「新增气球」「移动到前／后方」
+/// 等父项装自绘`view`（`ClickableMenuItemView`，已删除），让点父项本身等价于二级第一项，
+/// 图的是「不用展开二级也能直接触发」。需求方实机验收后认为**观感与原生差太多**（高亮区、右侧箭头
+/// 都不一样），且做不到与原生像素级一致，**弃用整条自绘路线**：所有带二级菜单的父项一律回到
+/// `submenuParent`——原生`NSMenuItem`挂`submenu`、不设`action`，点它只展开二级，
+/// 等价动作固定放在二级菜单第一项（「随机气球」「随机颜色」「仅移动一次」）。
+/// 这也顺带让决策213 那条「父项`isEnabled = false`会连坐二级菜单」的 AppKit 事实不再是问题：
+/// 父项不再需要「灰但二级仍可用」这种自绘态，`isEnabled`只看有没有目标气球，与`canMoveOnce`无关。
 enum MenuStructure {
 
     // MARK: - 文案
@@ -36,28 +45,18 @@ enum MenuStructure {
     /// 菜单栏一级：从`released`恢复（决策200 `reconfigureWorldAfterRelease`），仅已释放时可用。
     static var startRenderingTitle: String { L("启动渲染") }
 
-    // MARK: - 「移动到所有窗口前面／后面」两级（需求第2、3项）
+    // MARK: - 「移动到所有窗口前面／后面」两级（需求第2、3项；2026-09-18第12条改回原生父项）
 
-    /// 两级结构：**父项可点＝仅单次移动**（`sticky: false`），二级「保持在前／后方」＝显式锁定
-    /// （`sticky: true`）。二级那一项是勾选项——已经在那一层时勾上，再点一次回普通层，
-    /// 这是 IF-6（决策165）定下来的「既能看出当前在哪一层，也有路回去」，本次只是把它挪深了一级。
-    ///
-    /// 二级第一项「仅移动一次」与父项是同一个动作。**故意重复**：父项可点是自绘视图撑起来的
-    /// （见`ClickableMenuItemView`），万一在某台机器上的观感或命中不如预期，这一项是原生的退路。
+    /// 两级结构，**原生带二级菜单的普通项**（需求方2026-09-18第12条：自绘父项弃用，见文件顶注）。
+    /// 二级第一项「仅移动一次」（`sticky: false`），第二项「保持在前／后方」＝显式锁定
+    /// （`sticky: true`，勾选项）——已经在那一层时勾上，再点一次回普通层，
+    /// 这是 IF-6（决策165）定下来的「既能看出当前在哪一层，也有路回去」，这里挪深了一级。
     ///
     /// `canMoveOnce`＝「这一下移过去能不能留住」（需求方2026-09-18定案，见`canMoveOnce(balloons:windows:)`）。
-    /// 留不住时**父项这一行与二级「仅移动一次」一起置灰，二级「保持在前／后方」照常可用**。
-    /// 两项一起灰是因为它们是同一个动作：只灰父项、留着「原生退路」那一项，用户从那里点下去
-    /// 照样当帧被归还，「看起来像没反应」这个缺陷就没修掉。
-    ///
-    /// **父项的`isEnabled`必须留在`true`**（实测，AppKit 行为，非本项目选择）：
-    /// `NSMenuItem.isEnabled`的**读取**会连坐——父项为false时，它二级菜单里的项无论构造时设成什么，
-    /// 读回来一律是false，二级菜单本身也打不开。于是「父项`isEnabled = false`」与
-    /// 「二级『保持在前／后方』照常可用」这两条**在 AppKit 里不可能同时成立**。
-    /// 需求方两条都提了，这里保住的是**能力**那一条：父项这一行由`ClickableMenuItemView`自绘，
-    /// 传`actionEnabled: false`就已经是灰字、点了不派发（观感与真置灰一致），
-    /// 而「保持在前／后方」——它与窗口有没有压着无关，是 IF-6 的显式摆放，本来就该一直能用——不受牵连。
-    /// 若需求方坚持`isEnabled = false`那一条字面，代价是没有窗口时**够不到**「保持在前／后方」。
+    /// 留不住时**只灰二级「仅移动一次」，父项与二级「保持在前／后方」都照常可用**——
+    /// 决策213 那条「父项`isEnabled = false`会连坐二级菜单」的 AppKit 事实，在弃用自绘父项之后
+    /// **不再是问题**：父项的`isEnabled`只看`enabled`（有没有目标气球），与`canMoveOnce`无关，
+    /// 不需要再为了「父项灰、二级『保持』仍可用」这两条同时成立而发明自绘视图。
     static func layerMoveItem(layer: BalloonLayer, all: Bool, enabled: Bool, isCurrentLayer: Bool,
                               canMoveOnce: Bool = true,
                               once: @escaping () -> Void,
@@ -69,8 +68,7 @@ enum MenuStructure {
             // 已经在那一层就回普通层，与 IF-6 原来的单级勾选同一套切换语义
             keep(isCurrentLayer ? .normal : layer)
         })
-        return clickableParent(moveTitle(layer, all: all), submenu: sub, enabled: enabled,
-                               actionEnabled: canMoveOnce, action: once)
+        return submenuParent(moveTitle(layer, all: all), submenu: sub, enabled: enabled)
     }
 
     /// 「仅移动一次」这一下能不能留住（需求方2026-09-18定案的置灰判据）。
@@ -150,140 +148,16 @@ enum MenuStructure {
         return item
     }
 
-    /// **父项可点**的带二级菜单项（需求第1、2、3项都要它）。
+    /// 带二级菜单的**原生**父项（需求第1、2、3项都要它；2026-09-18第12条改回原生，见文件顶注）。
     ///
     /// AppKit 的规矩：`NSMenuItem`一旦挂了`submenu`，它的`action`就不再被派发——点父项只会展开
-    /// 二级菜单。要做出「点父项也生效」的原生观感，只能把这一行的绘制与命中整个接管过来：
-    /// 给它一个自定义`view`，在`mouseUp`里先`cancelTracking()`收菜单、再派发`action`
-    /// （见`ClickableMenuItemView`）。`view`会把系统画的那一行连同小三角一起替换掉，
-    /// 所以三角与高亮都要自己画。
-    ///
-    /// `target`/`action`仍然照常设上：AppKit不会用它，但自绘视图与单元测试都经由它派发，
-    /// 于是「点父项」在测试里与点任何一个普通项写法完全一样。
-    ///
-    /// **两个开关是两件事，不能合并**（实测，见`layerMoveItem`）：
-    /// - `enabled`＝这一行整体可不可用，写进`item.isEnabled`。**它会连坐二级菜单**：
-    ///   AppKit 的`NSMenuItem.isEnabled`读取时会看父项，父项为false时二级项无论怎么设都读回false，
-    ///   二级菜单也打不开。
-    /// - `actionEnabled`＝父项**这个动作**可不可用，只作用于自绘视图（灰字、点了不派发）。
-    ///   要「父项看着灰、二级仍然能用」时传它。默认跟随`enabled`。
-    static func clickableParent(_ title: String, submenu: NSMenu, enabled: Bool,
-                                actionEnabled: Bool? = nil,
-                                action: @escaping () -> Void) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: #selector(ActionBox.fire(_:)), keyEquivalent: "")
-        let box = ActionBox(action)
-        item.target = box
-        item.representedObject = box
+    /// 二级菜单，高亮区与二级小三角完全是系统画的。父项本身**不带动作**：需要「点这一类等价于
+    /// 随机/仅一次」的地方，把等价动作放在二级菜单第一项（`ContextMenuController`的
+    /// 「随机气球」「随机颜色」、这里`layerMoveItem`的「仅移动一次」），而不是让父项本身可点。
+    static func submenuParent(_ title: String, submenu: NSMenu, enabled: Bool) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = enabled
         item.submenu = submenu
-        item.view = ClickableMenuItemView(title: title, enabled: enabled && (actionEnabled ?? enabled))
         return item
-    }
-}
-
-/// 「父项可点」那一行的自绘视图（见`MenuStructure.clickableParent`的注释）。
-///
-/// 只画三样东西：高亮底、标题、二级菜单的小三角。字体用`NSFont.menuFont`、左边距用系统菜单
-/// 有勾选列时的21 pt、高亮用`selectedContentBackgroundColor`画圆角条——这几个值就是「原生观感」
-/// 的全部，与 macOS 11 起菜单项高亮的画法一致。**没有实机截图验证**（本轨不开窗口）。
-final class ClickableMenuItemView: NSView {
-    /// 文字左边距：系统在有勾选列的菜单里就是这个缩进，与同一菜单里的普通项对齐。
-    static let titleInset: CGFloat = 21
-    /// 右侧留给二级菜单小三角的宽度。
-    static let arrowInset: CGFloat = 18
-    static let rowHeight: CGFloat = 22
-
-    private let titleText: String
-    /// 这一行的**动作**可不可用。与`NSMenuItem.isEnabled`分开（见`MenuStructure.clickableParent`）：
-    /// 父项的`isEnabled`会连坐二级菜单，所以「父项置灰、二级仍可用」只能靠这一个标志。
-    /// 灰字与「点了不派发」都看它；置灰的核对也看它（`isEnabled`那边读不出父项自己的状态）。
-    let isActionEnabled: Bool
-    /// 鼠标是否在这一行上。view-based 菜单项的高亮不会自动重绘，靠追踪区自己记。
-    private var hovered = false
-
-    init(title: String, enabled: Bool) {
-        titleText = title
-        isActionEnabled = enabled
-        let width = ClickableMenuItemView.titleInset + title.size(withAttributes: [.font: ClickableMenuItemView.font]).width
-            + ClickableMenuItemView.arrowInset + 8
-        super.init(frame: NSRect(x: 0, y: 0, width: ceil(width), height: ClickableMenuItemView.rowHeight))
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:)未使用") }
-
-    private static var font: NSFont { NSFont.menuFont(ofSize: 0) }
-
-    override var intrinsicContentSize: NSSize { frame.size }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        for area in trackingAreas { removeTrackingArea(area) }
-        addTrackingArea(NSTrackingArea(rect: .zero,
-                                       options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-                                       owner: self, userInfo: nil))
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        hovered = true
-        needsDisplay = true
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        hovered = false
-        needsDisplay = true
-    }
-
-    /// 菜单弹出时这一行要能直接接第一下点击（菜单本身不是key窗口）。
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func mouseUp(with event: NSEvent) {
-        guard isActionEnabled else { return }
-        fire()
-    }
-
-    /// 派发父项自己的动作。单元测试也走这一条（没有真实鼠标事件）。
-    ///
-    /// **先收菜单再派发**：`cancelTracking()`之后AppKit不会再去展开这一项的二级菜单，
-    /// 观感与点一个普通菜单项一样；顺序反过来的话世界命令会在菜单还开着的时候生效，
-    /// 而右键菜单关闭时才放开抓取（需求4.1.1），中间那一段状态是不该被看见的。
-    ///
-    /// 灰掉的那一行在这里也挡一道：这是父项动作的**唯一**派发点（AppKit 不会自己派发挂了
-    /// 二级菜单的项），挡在这里就不会有「看着灰、点了却有反应」的路径漏出去。
-    func fire() {
-        guard isActionEnabled else { return }
-        guard let item = enclosingMenuItem else { return }
-        item.menu?.cancelTracking()
-        guard let action = item.action else { return }
-        _ = item.target?.perform(action, with: item)
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let highlighted = isActionEnabled && (hovered || enclosingMenuItem?.isHighlighted == true)
-        if highlighted {
-            NSColor.selectedContentBackgroundColor.setFill()
-            NSBezierPath(roundedRect: bounds.insetBy(dx: 5, dy: 1), xRadius: 4, yRadius: 4).fill()
-        }
-        let color: NSColor = !isActionEnabled ? .disabledControlTextColor
-            : (highlighted ? .selectedMenuItemTextColor : .labelColor)
-        let attrs: [NSAttributedString.Key: Any] = [.font: ClickableMenuItemView.font, .foregroundColor: color]
-        let size = titleText.size(withAttributes: attrs)
-        titleText.draw(at: NSPoint(x: ClickableMenuItemView.titleInset,
-                                   y: (bounds.height - size.height) / 2), withAttributes: attrs)
-        drawSubmenuArrow(color: color)
-    }
-
-    /// 二级菜单的小三角。系统那一个是模板图，尺寸随字号走；这里按同样的观感手画一个等腰三角。
-    private func drawSubmenuArrow(color: NSColor) {
-        let x = bounds.maxX - 13
-        let midY = bounds.midY
-        let half: CGFloat = 4
-        let path = NSBezierPath()
-        path.move(to: NSPoint(x: x, y: midY - half))
-        path.line(to: NSPoint(x: x + 4.5, y: midY))
-        path.line(to: NSPoint(x: x, y: midY + half))
-        path.close()
-        color.setFill()
-        path.fill()
     }
 }

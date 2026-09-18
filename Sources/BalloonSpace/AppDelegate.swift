@@ -1577,7 +1577,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// 指定类型、随机颜色（需求方2026-09-18菜单变更第1项：颜色随机，**图案不额外随机**，
-    /// 按该类型的图案配置由`resolveOverlayDecor`解析）。菜单栏「新增气球→某形状」父项可点用。
+    /// 按该类型的图案配置由`resolveOverlayDecor`解析）。菜单栏「新增气球→某形状→随机颜色」用。
     private func randomColorBalloonCommand(shape: BalloonShape) -> WorldCommand {
         let colors = settingsStore.balloonColors
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
@@ -2148,21 +2148,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             submenu(L("全部更换充气气体"), items: gasItems(#selector(setNextGasAll(_:)))),
             hotkeyItem(L("全部启用自动充气"), .autoInflateAll),
             menuItem(L("全部禁用自动充气"), #selector(disableAutoInflateAll), ""),
-            // 「新增气球」父项可点＝随机类型随机颜色（需求方2026-09-18菜单变更第1项），
-            // 与右键菜单同一个`MenuStructure.clickableParent`
-            MenuStructure.clickableParent(L("新增气球"), submenu: menu(of: addBalloonItems()),
-                                          enabled: true) { [weak self] in
-                guard let self else { return }
-                self.enqueue([self.randomBalloonCommand()])
-            },
+            // 「新增气球」父项回到原生（需求方2026-09-18第12条，弃用自绘父项），
+            // 「随机气球」放二级菜单第一位（`addBalloonItems()`），与右键菜单同一个`MenuStructure.submenuParent`
+            MenuStructure.submenuParent(L("新增气球"), submenu: menu(of: addBalloonItems()), enabled: true),
             menuItem(L("移除全部气球"), #selector(removeAllBalloons), ""),
             // 图案批次6、Q49第一档的姊妹入口：菜单栏不知道选中哪只气球，做不了逐气球的「更换图案」
             // （那是右键菜单的事），只给一条「打开设置页并跳到图案页签」的快捷方式。
             menuItem(L("图案配置…"), #selector(openPatternSettings), ""),
             .separator(),
             // 「移动到所有窗口前面／后面」两级，作用于全部气球（需求方2026-09-18菜单变更第3项）。
-            // 结构与右键菜单共用`MenuStructure.layerMoveItem`：父项可点＝仅单次移动，
-            // 二级「保持在前／后方」＝显式锁定。
+            // 结构与右键菜单共用`MenuStructure.layerMoveItem`：父项回到原生，二级第一项「仅移动一次」，
+            // 二级第二项「保持在前／后方」＝显式锁定（第12条改回原生父项）。
             layerMoveAllItem(.behind),
             layerMoveAllItem(.front),
             .separator(),
@@ -2173,7 +2169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return items
     }
 
-    /// 把一组菜单项装进一个`NSMenu`（`submenu(_:items:)`要的是菜单项，`clickableParent`要的是菜单）。
+    /// 把一组菜单项装进一个`NSMenu`（`submenu(_:items:)`要的是菜单项，`MenuStructure.submenuParent`要的是菜单）。
     private func menu(of items: [NSMenuItem]) -> NSMenu {
         let m = NSMenu()
         m.autoenablesItems = false
@@ -2237,12 +2233,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// 「新增气球」：形状一层、颜色一层、**花纹一层**（决策167）。
-    /// 布局与气球右键菜单一致——需求方2026-09-17要求两处统一，右键那边已经改成同一结构。
+    /// 「新增气球」：一个「随机气球」叶子项 + 形状一层、颜色一层、**花纹一层**（决策167）。
+    /// 布局与气球右键菜单一致——需求方2026-09-17要求两处统一；父项回到原生（需求方2026-09-18
+    /// 第12条），「随机气球」「随机颜色」各自固定放所在二级菜单第一位，取代原来的父项可点。
     private func addBalloonItems() -> [NSMenuItem] {
         let colors = settingsStore.balloonColors
-        return registeredShapes.map { shape in
-            let colorItems = colors.map { color -> NSMenuItem in
+        var items: [NSMenuItem] = [randomBalloonMenuItem()]
+        items.append(contentsOf: registeredShapes.map { shape in
+            var colorItems: [NSMenuItem] = [randomColorMenuItem(shape: shape)]
+            colorItems.append(contentsOf: colors.map { color -> NSMenuItem in
                 let item = NSMenuItem(title: color.key, action: nil, keyEquivalent: "")
                 var patternItems: [NSMenuItem] = []
                 // 第一项沿用该颜色配置里存着的花纹，其余是当场指定
@@ -2261,14 +2260,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 for p in patternItems { item.submenu?.addItem(p) }
                 item.submenu?.autoenablesItems = false
                 return item
-            }
-            // 形状这一行本身也能点＝该类型、随机颜色、图案按该类型配置解析
-            // （需求方2026-09-18菜单变更第1项），与右键菜单同一个`clickableParent`。
-            return MenuStructure.clickableParent(shape.displayName, submenu: menu(of: colorItems),
-                                                 enabled: true) { [weak self] in
-                guard let self else { return }
-                self.enqueue([self.randomColorBalloonCommand(shape: shape)])
-            }
+            })
+            return MenuStructure.submenuParent(shape.displayName, submenu: menu(of: colorItems), enabled: true)
+        })
+        return items
+    }
+
+    /// 「新增气球」二级第一项：随机类型随机颜色（需求方2026-09-18第12条，取代原来的父项可点）。
+    private func randomBalloonMenuItem() -> NSMenuItem {
+        MenuStructure.actionItem(L("随机气球"), enabled: true) { [weak self] in
+            guard let self else { return }
+            self.enqueue([self.randomBalloonCommand()])
+        }
+    }
+
+    /// 「新增气球→形状」二级第一项：该类型、随机颜色，图案按该类型配置解析
+    /// （需求方2026-09-18菜单变更第1项；第12条起改放二级第一位，取代原来的形状行可点）。
+    private func randomColorMenuItem(shape: BalloonShape) -> NSMenuItem {
+        MenuStructure.actionItem(L("随机颜色"), enabled: true) { [weak self] in
+            guard let self else { return }
+            self.enqueue([self.randomColorBalloonCommand(shape: shape)])
         }
     }
 
