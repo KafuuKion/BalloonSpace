@@ -430,7 +430,12 @@ struct AppSettings: Codable, Equatable {
     var powerSavingSpaceHiddenEnabled = true
     /// 「设备发热时降低速率」，默认**关**（§4/新增待办二定案）。
     var powerSavingThermalEnabled = false
-    /// 热压力「从哪一档开始」，默认`.serious`（新增待办二定案）。
+    /// 热压力「温度阈值」，摄氏度，默认85（需求方2026-09-18变更：改为用户输入明确的温度数值）。
+    /// 依据与范围见`PowerPolicy.thermalThresholdCelsius`；`clamped()`夹到40到110。
+    var powerSavingThermalThresholdCelsius: Double = 85
+    /// 热压力**回退档**：本机读不到温度时沿用的`ProcessInfo.thermalState`起始档，默认`.serious`。
+    /// 2026-09-18变更前它是主判据（「从哪一档开始」），变更后降级成回退，字段保留、**不改名**，
+    /// 旧配置文件里存的值继续有效（schemaVersion因此不升）。
     var powerSavingThermalStartLevel: ThermalStartLevel = .serious
     /// 热压力「持续多久才生效」，秒，默认30（新增待办二定案）。
     var powerSavingThermalPersistenceSeconds: Double = 30
@@ -652,6 +657,7 @@ struct AppSettings: Codable, Equatable {
         d.powerSavingQuietMotionEnabled = get(.powerSavingQuietMotionEnabled, d.powerSavingQuietMotionEnabled)
         d.powerSavingSpaceHiddenEnabled = get(.powerSavingSpaceHiddenEnabled, d.powerSavingSpaceHiddenEnabled)
         d.powerSavingThermalEnabled = get(.powerSavingThermalEnabled, d.powerSavingThermalEnabled)
+        d.powerSavingThermalThresholdCelsius = get(.powerSavingThermalThresholdCelsius, d.powerSavingThermalThresholdCelsius)
         d.powerSavingThermalStartLevel = get(.powerSavingThermalStartLevel, d.powerSavingThermalStartLevel)
         d.powerSavingThermalPersistenceSeconds = get(.powerSavingThermalPersistenceSeconds, d.powerSavingThermalPersistenceSeconds)
         d.quietMotionPersistenceSeconds = get(.quietMotionPersistenceSeconds, d.quietMotionPersistenceSeconds)
@@ -746,6 +752,9 @@ struct AppSettings: Codable, Equatable {
         s.physicsHz = min(max(s.physicsHz, 1), 1000)
         s.performanceAlertBufferSeconds = max(s.performanceAlertBufferSeconds, 0)
         s.powerSavingThermalPersistenceSeconds = max(s.powerSavingThermalPersistenceSeconds, 0)
+        // 温度阈值夹到40到110：低于40的阈值在室温下就长期成立（等于把降速变成常开），
+        // 高于110已经越过常见的硬件保护温度，设了也不会先于系统降频生效。
+        s.powerSavingThermalThresholdCelsius = min(max(s.powerSavingThermalThresholdCelsius, 40), 110)
         s.quietMotionPersistenceSeconds = min(max(s.quietMotionPersistenceSeconds, 0.1), 3600)
         s.energySavingReducedRenderFPS = min(max(s.energySavingReducedRenderFPS, 1), 1000)
         s.energySavingReducedPhysicsHz = min(max(s.energySavingReducedPhysicsHz, 1), 1000)

@@ -485,6 +485,10 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(decoded.powerSavingQuietMotionEnabled)
         XCTAssertTrue(decoded.powerSavingSpaceHiddenEnabled)
         XCTAssertFalse(decoded.powerSavingThermalEnabled)
+        // 需求方2026-09-18变更新增的字段：老配置里当然没有，缺了要退回默认85而不是0
+        // （0落在`clamped()`的下限之下，真解成0又忘了夹，等于"室温就一直在降速"）。
+        XCTAssertEqual(decoded.powerSavingThermalThresholdCelsius, 85, accuracy: 1e-9,
+                       "缺`powerSavingThermalThresholdCelsius`时应退回默认85")
         XCTAssertEqual(decoded.powerSavingThermalStartLevel, .serious)
         XCTAssertEqual(decoded.powerSavingThermalPersistenceSeconds, 30, accuracy: 1e-9)
         XCTAssertEqual(decoded.quietMotionPersistenceSeconds, 2.0, accuracy: 1e-9)
@@ -511,6 +515,7 @@ final class SettingsTests: XCTestCase {
         s.powerSavingQuietMotionEnabled = false
         s.powerSavingSpaceHiddenEnabled = false
         s.powerSavingThermalEnabled = true
+        s.powerSavingThermalThresholdCelsius = 92.5
         s.powerSavingThermalStartLevel = .critical
         s.powerSavingThermalPersistenceSeconds = 45
         s.quietMotionPersistenceSeconds = 3.5
@@ -527,9 +532,12 @@ final class SettingsTests: XCTestCase {
         let data = try JSONEncoder().encode(s)
         let back = try JSONDecoder().decode(AppSettings.self, from: data)
         XCTAssertEqual(back, s.clamped())
+        // 上面的整体相等已经覆盖了，这里再单点一次：温度阈值是2026-09-18新加的键，
+        // 合成`Codable`漏键时它会静默退回85而不是报错，单独断言让失败信息直接指到这个字段。
+        XCTAssertEqual(back.powerSavingThermalThresholdCelsius, 92.5, accuracy: 1e-9)
     }
 
-    /// `clamped()`夹范围：持续时间不能为负，Hz落在1到1000。
+    /// `clamped()`夹范围：持续时间不能为负，Hz落在1到1000，温度阈值落在40到110。
     func testPowerSavingFieldsAreClamped() {
         var s = AppSettings()
         s.powerSavingThermalPersistenceSeconds = -5
@@ -541,6 +549,33 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(c.quietMotionPersistenceSeconds, 0.1, accuracy: 1e-9)
         XCTAssertEqual(c.energySavingReducedRenderFPS, 1)
         XCTAssertEqual(c.energySavingReducedPhysicsHz, 1000)
+    }
+
+    /// 温度阈值的夹范围（需求方2026-09-18变更）：40到110。
+    ///
+    /// 为什么要夹而不是只在界面上限范围：`AppSettings`可以从磁盘上的JSON来
+    /// （用户手改、旧版本写的、文件损坏），界面的`ValidatedDoubleField(range:)`拦不住这条路。
+    /// 下限40——低于它在室温下就长期成立，等于把「发热时降速」变成常开；
+    /// 上限110——已经越过常见的硬件保护温度，设了也不可能先于系统降频生效。
+    func testThermalThresholdIsClampedToUsableRange() {
+        var low = AppSettings()
+        low.powerSavingThermalThresholdCelsius = -300   // 绝对零度以下这种脏值也不能让它过去
+        XCTAssertEqual(low.clamped().powerSavingThermalThresholdCelsius, 40, accuracy: 1e-9)
+
+        var high = AppSettings()
+        high.powerSavingThermalThresholdCelsius = 999
+        XCTAssertEqual(high.clamped().powerSavingThermalThresholdCelsius, 110, accuracy: 1e-9)
+
+        // 区间内的值原样保留，包括带小数的（界面显示一位小数，但存的是Double）。
+        var inside = AppSettings()
+        inside.powerSavingThermalThresholdCelsius = 77.5
+        XCTAssertEqual(inside.clamped().powerSavingThermalThresholdCelsius, 77.5, accuracy: 1e-9)
+
+        // 默认值本身必须是夹范围内的不动点，否则每存一次设置就会被改一次。
+        XCTAssertEqual(AppSettings().clamped().powerSavingThermalThresholdCelsius,
+                       AppSettings().powerSavingThermalThresholdCelsius, accuracy: 1e-9)
+        XCTAssertEqual(AppSettings().powerSavingThermalThresholdCelsius, 85, accuracy: 1e-9,
+                       "需求方定案的默认温度阈值")
     }
 
     /// `EnergySavingBehavior`到`PowerGovernor.PowerLevel`的映射（§5，`PowerGovernor.swift`
@@ -558,21 +593,47 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(ThermalStartLevel.critical.processInfoValue, .critical)
     }
 
-    /// `SettingsStore.powerPolicy`：批三把`PowerPolicy`的三个参数从写死值换成从设置读，
+    /// `SettingsStore.powerPolicy`：批三把`PowerPolicy`的参数从写死值换成从设置读，
     /// 这里核对换算没有接错（尤其是`thermalStartLevel`要经过`ThermalStartLevel.processInfoValue`）。
+    /// 2026-09-18变更后多一个`thermalThresholdCelsius`（主判据），一并核对。
     func testSettingsStorePowerPolicyReflectsSettings() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let store = SettingsStore(directory: dir)
         store.update {
             $0.powerSavingThermalEnabled = true
+            $0.powerSavingThermalThresholdCelsius = 78
             $0.powerSavingThermalStartLevel = .critical
             $0.powerSavingThermalPersistenceSeconds = 12
         }
         let policy = store.powerPolicy
         XCTAssertTrue(policy.thermalMitigationEnabled)
+        XCTAssertEqual(policy.thermalThresholdCelsius, 78, accuracy: 1e-9)
         XCTAssertEqual(policy.thermalStartLevel, .critical)
         XCTAssertEqual(policy.thermalPersistenceSeconds, 12, accuracy: 1e-9)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// 设置存盘再读回来，温度阈值不丢（`SettingsStore`走的是自己那套读写，不是裸`JSONDecoder`）。
+    /// 与上面的JSON往返分开测：那条验的是`Codable`挂没挂上键，这条验的是落盘这条路。
+    func testThermalThresholdSurvivesStoreReload() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = SettingsStore(directory: dir)
+        store.update {
+            $0.powerSavingThermalEnabled = true
+            $0.powerSavingThermalThresholdCelsius = 66.5
+        }
+        // 写盘是异步的（与`testSettingsSurviveReload`同样的等待口径）：先等文件出现，
+        // 再重读到拿到新值为止——只等"文件存在"会读到刚创建还没写完的半截文件。
+        let deadline = Date().addingTimeInterval(5)
+        var reloaded = SettingsStore(directory: dir)
+        while reloaded.settings.powerSavingThermalThresholdCelsius != 66.5 && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            reloaded = SettingsStore(directory: dir)
+        }
+        XCTAssertTrue(reloaded.settings.powerSavingThermalEnabled)
+        XCTAssertEqual(reloaded.settings.powerSavingThermalThresholdCelsius, 66.5, accuracy: 1e-9)
         try? FileManager.default.removeItem(at: dir)
     }
 }

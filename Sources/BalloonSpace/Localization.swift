@@ -266,6 +266,11 @@ enum Localization {
         "静止判定所需持续时间": "Stillness Duration Threshold",
         "切到其他Space时暂停渲染": "Pause Rendering on Other Spaces",
         "设备发热时降低速率": "Slow Down When Device Is Hot",
+        "温度阈值": "Temperature Threshold",
+        "当前温度：": "Current temperature: ",
+        "本机无法读取温度，按系统档位判断":
+            "Temperature cannot be read on this device; the system thermal level is used instead.",
+        "读不到温度时的起始档": "Level Used When Temperature Is Unavailable",
         "从哪一档开始": "Starting Level",
         "较热": "Serious",
         "很热": "Critical",
@@ -527,6 +532,11 @@ enum Localization {
         "静止判定所需持续时间": "静止と判定するまでの継続時間",
         "切到其他Space时暂停渲染": "他のSpaceに切り替えたとき描画を一時停止",
         "设备发热时降低速率": "発熱時に速度を下げる",
+        "温度阈值": "温度しきい値",
+        "当前温度：": "現在の温度：",
+        "本机无法读取温度，按系统档位判断":
+            "この端末では温度を取得できないため、システムの発熱段階で判定します。",
+        "读不到温度时的起始档": "温度を取得できない場合の開始段階",
         "从哪一档开始": "開始する段階",
         "较热": "深刻（serious）",
         "很热": "危機的（critical）",
