@@ -971,6 +971,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         currentPowerLevel = decision.level
         lock.unlock()
         applyRateSpecificActions(level: decision.level)
+        // 窗口取色跟着档位走（`WindowLightSampler`在`idle`及以上停止抓屏）
+        layers.powerLevel = decision.level
         applyOverlayHiddenState(level: decision.level)
         applyReducedDegradeActions(level: decision.level)
 

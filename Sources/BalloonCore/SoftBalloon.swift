@@ -866,16 +866,13 @@ public final class SoftBalloon {
     /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
     /// （早先从0就线性介入，按压标定点被削掉15%，5 N内陷由19.89 mm掉到17.83 mm）。
     public func deformationBrake(limit: Double, onset: Double = 0.7) -> Double {
-        // 候选乙（2026-09-18）：自穿透预测的衰减也从这里出去。
-        // 这是`PhysicsWorld.applyGrabSpring`唯一的「对合力打折」入口（`:1349-1350`），
-        // 而 `PhysicsWorld.swift` 本轮归另一位 agent，所以先挂在这里做 A/B；
-        // 真正该落的位置是 `applyGrabSpring` 里那一行乘法（回报里给了精确 hunk）。
-        // 没有预测到穿透时`selfPenetrationFade`恒为1，`DragBrakeOrientationTests`一类
-        // 直接调用本方法的用例读到的值逐位不变。
-        let fade = ContactSolver.grabPenetrationFade ? selfPenetrationFade : 1.0
+        // 本方法是**纯形变口径**：只读濒危度，不再乘候选乙的`selfPenetrationFade`
+        // （2026-09-18 集成时按 notes 轨 README §8 的 hunk 搬走了那一乘法）。
+        // 自穿透预测的衰减现在显式写在`PhysicsWorld.applyGrabSpring`里，只作用于抓取合力；
+        // `applySurfaceForce`也调本方法，搬走之后球皮外力**不再**吃这份衰减。
         let risk = deformationRisk(limit: limit)
-        guard risk > onset, onset < 1 else { return fade }
-        return fade * Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
+        guard risk > onset, onset < 1 else { return 1.0 }
+        return Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
     }
 
     /// 形变判据的旋转不变化（决策180）。关掉即回到2026-09-17之前的行为，只为A/B保留。

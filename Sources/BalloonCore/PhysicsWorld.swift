@@ -1526,8 +1526,12 @@ public final class PhysicsWorld {
         // 挡着的死代码里（决策149），自决策131开弹簧起就从未执行过——也就是说决策101/144给拖拽的
         // 渐进阻力、以及决策121那个「挤压时别把整只球平移压到墙上」的修复，都还没真正生效过。
         // 搬到弹簧路径上：两者都是**对合力打折**，打完折再过力上限。
-        let brake = PhysicsWorld.dragBrakeEnabled
+        var brake = PhysicsWorld.dragBrakeEnabled
             ? body.deformationBrake(limit: Swift.max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
+        // 自穿透预测的衰减（2026-09-18 候选乙）：`deformationBrake`读的是整体形变（投影宽度比），
+        // 而「贴着墙把一瓣折到另一瓣上」几乎不改变投影宽度——实测首次交错之前刹车一路 1.000。
+        // 这个系数由`ContactSolver.project`每子步按「本子步靠近量 vs 剩余间距」算出来写在球上。
+        if ContactSolver.grabPenetrationFade { brake *= body.selfPenetrationFade }
         let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
         var f = ((g.target - p) * k - v * c) * (brake * soft)
         // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里

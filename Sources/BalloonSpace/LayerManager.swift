@@ -147,6 +147,11 @@ final class LayerManager {
     /// `extendedSRGB`。非HDR屏本身没有头空间，高于纸白的高光看不到，这一点由设置文案说明。
     var edrHighlightsEnabled = false { didSet { invalidateFrameCache() } }
     private let windowSampler = WindowLightSampler()
+    /// 当前节能档位，转发给窗口取色（决策184 §1.1）。`idle`及以上时`WindowLightSampler`停止抓屏。
+    /// 由`AppDelegate.reevaluatePower()`写；只在主线程写，`WindowLightSampler`那侧自己上锁。
+    /// **不要**加`didSet { invalidateFrameCache() }`：档位变化本身不改画面，加了会把`idle`档下
+    /// 省下来的提交又还回去。
+    var powerLevel: PowerLevel = .full
     private var consecutiveEmptyDraws = 0
     private var missingSurfaceFrames = 0
     private var reportedMissingSurfaces = false
@@ -447,8 +452,27 @@ final class LayerManager {
         return [LayerManager.globalLight(regionFrame: first.region.frame, intensity: globalLightIntensity)]
     }
 
+    /// 窗口取色（需求4.2.3.3「窗口参与光照计算」）。矩形换算在**主线程**做完再交给采样器，
+    /// 采样器那边的异步段就不必再碰`DisplayManager`。
+    private func sampleWindowColours(displays: DisplayManager) {
+        guard windowsAsLightSources, let first = displays.displays.first else { return }
+        windowSampler.powerLevel = powerLevel
+        windowSampler.sampleIfNeeded(displayID: CGDirectDisplayID(first.id), windows: windows,
+                                     toPoints: { rect in
+                                         NSRect(x: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).x,
+                                                y: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).y,
+                                                width: rect.width * displays.pointsPerMeter,
+                                                height: rect.height * displays.pointsPerMeter)
+                                     })
+    }
+
     func render(_ snapshot: WorldSnapshot, displays: DisplayManager) {
         guard let renderer else { return }
+        // 窗口取色必须在「不提交相同帧」的早退**之前**（需求方1.0.0实机第11条后半「开启后看不出效果」）：
+        // 世界静止时这一帧逐位相同、早退生效，`sampleIfNeeded`一次也不会被调到，于是`colors`永远空。
+        // 而窗口配色恰恰是在气球不动的时候才变（用户在看网页、切标签页），采色跟画面变不变本来就无关。
+        // 采色自己带背压与档位闸门（`WindowLightSampler`），放到这里不会提高抓屏频率。
+        sampleWindowColours(displays: displays)
         // 「不提交相同帧」（§4，决策184排期批二）：整帧内容与上一次实际提交的逐位相同就直接返回，
         // 连自愈检查、`surfaceIndex`分派都不做——静止时最常见的一帧，成本要压到最低。
         // 加了一层上限（回归修复）：连续跳过次数到了`maxConsecutiveIdenticalFrameSkips`就不再跳过，
@@ -538,21 +562,16 @@ final class LayerManager {
         }
         // 连接线半宽取1.5 pt
         let halfWidth = displays.metersFromPoints(1.5)
-        // 窗口作为光源（需求4.2.3.3的高级功能）：低分辨率抓屏取各窗口平均色，2 Hz更新
-        if windowsAsLightSources, let first = displays.displays.first {
-            windowSampler.sampleIfNeeded(displayID: CGDirectDisplayID(first.id), windows: windows,
-                                         toPoints: { [displays] rect in
-                                             NSRect(x: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).x,
-                                                    y: displays.toPoints(Vector2(x: rect.minX, y: rect.minY)).y,
-                                                    width: rect.width * displays.pointsPerMeter,
-                                                    height: rect.height * displays.pointsPerMeter)
-                                         })
-            renderer.extraLights = windowSampler.lights(for: windows, intensity: 0.8)
-        } else {
-            // 未开启窗口取色时给一个全局光源（需求方2026-09-16）：置于屏幕左上角，半径取对角线，
-            // 这样整屏的衰减平缓、更接近平行光，气球朝左上的一侧受光。
-            renderer.extraLights = globalLight(displays: displays)
+        // 全局光**永远**在（需求方2026-09-16定的那一盏：屏幕左上角、半径取对角线，整屏衰减平缓、
+        // 更接近平行光）；窗口光（需求4.2.3.3，低分辨率抓屏取各窗口平均色）是**叠加**上去的，不是替换。
+        // 改前是二选一，于是「开启窗口参与光照」在采不到颜色时（没权限、刚开启还没采到第一张）
+        // 连全局光一起关掉，屏幕只会更暗——正是需求方说的「开启后看不出效果」。
+        // 抓屏本身在`render`开头的`sampleWindowColours`里做（必须在「不提交相同帧」早退之前）。
+        var extra = globalLight(displays: displays)
+        if windowsAsLightSources {
+            extra += windowSampler.lights(for: windows, intensity: 0.8)
         }
+        renderer.extraLights = extra
         // 窗口光照：气球颜色透射到窗口边缘，只画在前方层（在窗口之上，且点击穿透）
         var glowsByKey: [String: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)]] = [:]
         if windowLighting, !windows.isEmpty {
