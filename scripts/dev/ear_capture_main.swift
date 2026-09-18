@@ -430,6 +430,9 @@ func runEarHarness() {
     if let v = value("--maxcorr"), let d = Double(v) { ContactSolver.diagnosticMaxCorrection = d }
     // 候选修法的开关（默认全关＝改前行为）
     if let v = value("--fix") { ContactSolver.earFixMode = v }
+    // 2026-09-18 夜新加的第三、四条门槛（陷入占比、围人那只球的松弛度），0 表示不设门槛（改前行为）
+    if let v = value("--wrapfrac"), let d = Double(v) { ContactSolver.earWrapMinEnclosedFraction = d }
+    if let v = value("--hostslack"), let d = Double(v) { ContactSolver.earWrapMinHostSlack = d }
     if let v = value("--wrapmin"), let d = Int(v) { ContactSolver.earWrapMinVertices = d }
     if let v = value("--wrapagree"), let d = Double(v) { ContactSolver.earWrapMaxAgreement = d }
     if argv.contains("--fix-list") {

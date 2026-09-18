@@ -379,6 +379,7 @@ public final class PhysicsWorld {
                 grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
                 grabTargetVelocity = .zero
                 lastGrabTarget = point
+                b.body.grabBrakeState = 1.0
             }
         case let .grabMove(point):
             if let last = lastGrabTarget, lastFrameDuration > 0 {
@@ -1492,6 +1493,25 @@ public final class PhysicsWorld {
     /// 诊断用：当前受力面（顶点与权重）。
     func surfaceForcePatchForDiagnostics() -> [(Int, Double)] { surfaceForce?.patch ?? [] }
 
+    /// 抓取形变刹车的变化率上限（每秒），**默认关**：候选丙，实测无效，留旗子备查。
+    /// 4.0 表示刹车从 1 掉到 0 至少要 0.25 s，稳态值不受影响。
+    /// 实测（贴地把最高点压进主腔、深度 0.9、七形状）：bunny 抓点邻域二阶差 1.66→2.08（更差），
+    /// rabbit-cookie 0.178→0.266，只有 rabbit-cookie 的 RMS 从 1.10 降到 0.86，其余五个形状一位不变。
+    /// 原因是刹车并没有在 0 与 1 之间跳（bunny 刹车<1 的帧占比开关前后都是 0.337），
+    /// 它是一条连续曲线，限速只是让它跟不上真实形变。
+    public static var grabBrakeSlewEnabled = false
+    public static var grabBrakeSlewPerSecond = 4.0
+
+    /// 抓取力上限按自重放大的倍数（0 表示关，默认关）。见`applyGrabSpring`里那段注释与
+    /// `data/investigations/deflated-contact-and-grab/README.md` §6 的水球表。
+    public static var grabMaxForceWeightMultiple = 0.0
+
+    /// 抓取合力被打的两道折与限幅后的力（诊断用，只写不读）：形变刹车、自穿透预测衰减、合力（N）。
+    /// 每子步由`applyGrabSpring`写入，离屏探针每帧读一次。产品路径不读，逐位不变。
+    public static var diagnosticGrabDeformBrake = 1.0
+    public static var diagnosticGrabPenFade = 1.0
+    public static var diagnosticGrabForce = 0.0
+
     /// 抓取的有限刚度弹簧（决策131）。
     ///
     /// 硬附着（原来的做法）每子步把「锚点到光标」的误差**归零**，带来两个连锁问题：
@@ -1526,18 +1546,58 @@ public final class PhysicsWorld {
         // 挡着的死代码里（决策149），自决策131开弹簧起就从未执行过——也就是说决策101/144给拖拽的
         // 渐进阻力、以及决策121那个「挤压时别把整只球平移压到墙上」的修复，都还没真正生效过。
         // 搬到弹簧路径上：两者都是**对合力打折**，打完折再过力上限。
-        var brake = PhysicsWorld.dragBrakeEnabled
+        let rawBrake = PhysicsWorld.dragBrakeEnabled
             ? body.deformationBrake(limit: Swift.max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
+        var brake = rawBrake
+        // 刹车限速（2026-09-18 夜）：`deformationRisk` 是瞬时形状读数，被拖到濒危度门槛附近时
+        // 它每个子步都在 `onset` 两侧来回穿，刹车跟着在 0 与 1 之间跳，抓取合力满量程抽动
+        // （bunny 贴地把耳朵压进主腔实测刹车<1 的帧占 34%、合力极差 1.98 N）。
+        // 这里只限它的**变化率**：稳态值一位不变，只把跳变摊到几十个子步上。
+        if PhysicsWorld.grabBrakeSlewEnabled, PhysicsWorld.grabBrakeSlewPerSecond > 0 {
+            let step = PhysicsWorld.grabBrakeSlewPerSecond * dt
+            let prev = body.grabBrakeState
+            brake = Swift.min(Swift.max(brake, prev - step), prev + step)
+            body.grabBrakeState = brake
+        }
         // 自穿透预测的衰减（2026-09-18 候选乙）：`deformationBrake`读的是整体形变（投影宽度比），
         // 而「贴着墙把一瓣折到另一瓣上」几乎不改变投影宽度——实测首次交错之前刹车一路 1.000。
         // 这个系数由`ContactSolver.project`每子步按「本子步靠近量 vs 剩余间距」算出来写在球上。
-        if ContactSolver.grabPenetrationFade { brake *= body.selfPenetrationFade }
+        // 自穿透衰减：方向化时只缩「闭合方向」上的那个分量（见`ContactSolver.grabFadeDirectional`），
+        // 非方向化时按决策204 乙原样乘在合力上。
+        let penFade = ContactSolver.grabPenetrationFade ? body.selfPenetrationFade : 1.0
+        let directionalFade = ContactSolver.grabPenetrationFade && ContactSolver.grabFadeDirectional
+        if ContactSolver.grabPenetrationFade && !ContactSolver.grabFadeDirectional { brake *= penFade }
+        // 诊断读数（只写不读，产品路径的算术一位不变）：把抓取合力被打的两道折分别记下来，
+        // 离屏探针据此回答「拖不动是形变刹车还是自穿透衰减造成的」。
+        PhysicsWorld.diagnosticGrabDeformBrake = rawBrake
+        PhysicsWorld.diagnosticGrabPenFade = body.selfPenetrationFade
         let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
         var f = ((g.target - p) * k - v * c) * (brake * soft)
+        if directionalFade, penFade < 1 {
+            let d = body.selfPenetrationFadeDirection
+            if d.lengthSquared > 0.25 {
+                // d 是分离方向；合力沿 -d 的分量才是在压紧两层膜，只缩它
+                let along = f.dot(d)
+                if along < 0 { f -= d * (along * (1.0 - penFade)) }
+            } else {
+                // 没记到方向（理论上不会）：退回乘在合力上，宁可保守
+                f = f * penFade
+            }
+        }
         // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里
         let mag = f.length
-        let limit = PhysicsWorld.grabMaxForce
+        // 抓取力上限按**自重**放大（2026-09-18 夜，默认关，需求方定夺）：
+        // `grabMaxForce` 2 N 是按空气球标定的（标准态 13.9 到 30.9 g、自重 0.14 到 0.30 N）。
+        // 内容物换成液体水之后质量是空气球的 428 到 488 倍（5.93 到 14.97 kg、自重 58.1 到 146.8 N），
+        // 2 N 连自重的 1/29 都不到，七个形状实测跟随率 -0.02 到 0.17：拖不动是**质量量级的物理必然**，
+        // 与接触、衰减、刹车都无关（合力全程顶在 2.000 N 上限）。
+        // 把上限改成 `max(grabMaxForce, 倍数 × m·g)` 就能按自重标定；倍数为 0 表示保持原样。
+        var limit = PhysicsWorld.grabMaxForce
+        if PhysicsWorld.grabMaxForceWeightMultiple > 0 {
+            limit = Swift.max(limit, PhysicsWorld.grabMaxForceWeightMultiple * mass * settings.gravity)
+        }
         if mag > limit { f = f * (limit / mag) }
+        PhysicsWorld.diagnosticGrabForce = f.length
         let bodyShare = Swift.min(Swift.max(PhysicsWorld.grabBodyShare, 0.0), 1.0)
         for i in 0..<body.vertexCount {
             var fi = f * (bodyShare * body.masses[i] / mass)
