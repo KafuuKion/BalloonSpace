@@ -147,7 +147,8 @@ identical     True
 - 菜单的**观感**一概未验证（不开窗口、不截屏）：父项灰字与真 `isEnabled = false` 的系统画法
   是否一致、置灰后悬停能否展开二级菜单，都只有代码推理。决策207 记的「自绘行与系统画法是否一致」
   这条最大未验证假设**依旧未验证**，本轮还在它上面加了一个「灰态自绘」的分支。
-- `PatternCanvasPreviewTests` 那条既有失败**没有修**（不在本轨范围，且是图案画布那一摊的事）。
+- `PatternCanvasPreviewTests` 那条既有失败**已在本 worktree 追加查修**，见
+  `data/investigations/pattern-canvas-opacity-red/README.md`。
 - `CoveredScreenTests`（1200 秒量级）未跑；`ContactTests`／`SurfaceForceTests` 未跑。
   理由：核心改动是「私有实例方法改静态 + 加一个纯函数」，没有行为改动，A 到 E 逐位不变，
   退避四条返回判据的套件（RetreatCoverage／RetreatRestore／SqueezeReleaseThreshold／SpawnFit）全过。
