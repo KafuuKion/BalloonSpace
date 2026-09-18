@@ -78,6 +78,11 @@ final class SettingsModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
+    /// 设置窗口的最小宽度。抽成常量是因为「图案配置」的左右两栏各有宽度下限，
+    /// 两者之和不许超过它（`PatternSettingsLayout`，有单测守着，需求方2026-09-18实测第2、3条）。
+    static let minimumWindowWidth: CGFloat = 620
+    static let minimumWindowHeight: CGFloat = 520
+
     var body: some View {
         // `selection`绑到`model.selectedTab`：批次5要让「气球配置」页签的「图案…」按钮能跳转到
         // 「图案配置」页签，原来的`TabView`没有绑定选择，程序没法切页签。
@@ -99,7 +104,7 @@ struct SettingsView: View {
                 .tag(SettingsTabID.hotkeys)
         }
         // 不写死尺寸：写死时页签栏与窗口内容区尺寸打架，栏位会错位（需求方2026-09-16）
-        .frame(minWidth: 620, minHeight: 520)
+        .frame(minWidth: SettingsView.minimumWindowWidth, minHeight: SettingsView.minimumWindowHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -112,6 +117,9 @@ struct ValidatedIntField: View {
     @Binding var value: Int
     var range: ClosedRange<Int>
     var suffix: String = ""
+    /// 输入框宽度。默认96；窄栏（「图案配置」的左右两栏）里传小一点，
+    /// 不然一行排不下、后面的控件整个溢出到可视区之外（需求方2026-09-18实测第3条）。
+    var fieldWidth: CGFloat = 96
     @State private var text: String = ""
     @FocusState private var focused: Bool
 
@@ -122,7 +130,7 @@ struct ValidatedIntField: View {
             Spacer(minLength: 8)
             TextField("", text: $text)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 96)
+                .frame(width: fieldWidth)
                 .focused($focused)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
@@ -150,6 +158,8 @@ struct ValidatedDoubleField: View {
     /// 浮点一律两位小数（需求方2026-09-17需求3之四：「浮点数配置位数太多」）。
     /// 个别需要更多位的（例如很小的速率）可以单独传format覆盖。
     var format: String = "%.2f"
+    /// 输入框宽度，理由同`ValidatedIntField.fieldWidth`。
+    var fieldWidth: CGFloat = 96
     @State private var text: String = ""
     @FocusState private var focused: Bool
 
@@ -164,7 +174,7 @@ struct ValidatedDoubleField: View {
             }
             TextField("", text: $text)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 96)
+                .frame(width: fieldWidth)
                 .focused($focused)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
@@ -212,13 +222,19 @@ struct SliderWithField: View {
     var range: ClosedRange<Double>
     var suffix: String = ""
     var enabled = true
+    /// 标题列宽度。默认150；窄栏里传小一点，理由同`ValidatedIntField.fieldWidth`
+    /// （标题150加输入框96就占去246点，「图案配置」的右栏下限只有300点，滑杆会被挤成零宽）。
+    var titleWidth: CGFloat = 150
+    /// 数字输入框宽度，透传给`ValidatedDoubleField`。
+    var fieldWidth: CGFloat = 96
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(title).frame(width: 150, alignment: .leading)
+            Text(title).frame(width: titleWidth, alignment: .leading)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             Slider(value: $value, in: range).disabled(!enabled)
-            ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix, showsTitle: false)
+            ValidatedDoubleField(title: title, value: $value, range: range, suffix: suffix,
+                                 fieldWidth: fieldWidth, showsTitle: false)
                 .disabled(!enabled)
         }
         .opacity(enabled ? 1 : 0.5)

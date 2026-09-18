@@ -1,4 +1,6 @@
 import AppKit
+import CoreGraphics
+import ImageIO
 import SwiftUI
 import BalloonCore
 
@@ -33,10 +35,28 @@ struct OverlayCanvasGeometry: Equatable {
         let w = box.max.x - box.min.x, h = box.max.y - box.min.y
         guard w > 1e-9, h > 1e-9 else { return nil }
         let pad = Swift.max(w, h) * margin
-        origin = Vector2(x: box.min.x - pad, y: box.min.y - pad)
-        span = Vector2(x: w + 2 * pad, y: h + 2 * pad)
+        // **aspectFit，不是铺满**（需求方2026-09-18实测第1条）：原来把`w + 2·pad`直接映射到画布宽、
+        // `h + 2·pad`直接映射到画布高，x与y的「每米多少点」就是两个不同的数——画布不是正方形时
+        // 轮廓当场被拉成面板的比例（donut竖向拉长成椭圆环、round变长条）。
+        // 这里两个方向取同一个比例（短边那个），长边方向把`span`补足到整块画布、内容居中，
+        // 于是`worldPoint`/`pixel`那两行公式一个字不用改，就自动成了「等比居中、四周留边」。
+        let contentW = w + 2 * pad, contentH = h + 2 * pad
+        let scale = Swift.min(Double(viewSize.width) / contentW, Double(viewSize.height) / contentH)
+        let spanX = Double(viewSize.width) / scale
+        let spanY = Double(viewSize.height) / scale
+        let cx = (box.min.x + box.max.x) / 2, cy = (box.min.y + box.max.y) / 2
+        origin = Vector2(x: cx - spanX / 2, y: cy - spanY / 2)
+        span = Vector2(x: spanX, y: spanY)
         self.viewSize = viewSize
     }
+
+    /// 每米多少画布点。`aspectFit`之后x、y同一个值（这正是第1条的判据），
+    /// 贴图预览按它把世界尺寸换成画布尺寸。
+    var pixelsPerMeter: Double { Double(viewSize.width) / span.x }
+
+    /// 纵向的「每米多少点」。与`pixelsPerMeter`相等是`aspectFit`成立的充要条件，
+    /// 单独留一个访问器是为了让测试能把两个方向分别量出来比。
+    var pixelsPerMeterVertical: Double { Double(viewSize.height) / span.y }
 
     /// 方案§3.3步骤②：画布像素 → 标准态世界坐标。
     /// `wx = originX + px/canvasWidth*spanX`；`wy = originY + (1 - py/canvasHeight)*spanY`
@@ -84,6 +104,122 @@ extension BalloonMeshAsset {
     }
 }
 
+// MARK: - 1b. 贴图预览：一张图在画布上占哪一块、上什么色
+
+/// 一张贴图在画布上的位置与大小（画布像素）。纯值，可在无屏环境下单测。
+struct OverlayPatchGeometry: Equatable {
+    /// 贴片中心，画布像素（画布`isFlipped`，y向下）。
+    var center: CGPoint
+    /// 贴片自身坐标轴上的半宽半高，画布像素（旋转之前）。
+    var halfWidth: CGFloat
+    var halfHeight: CGFloat
+    /// 画布坐标系里的旋转角，弧度。世界是y向上、画布是y向下，所以它与`rotationDegrees`反号。
+    var rotation: CGFloat
+}
+
+/// 画布上的**实际贴图预览**（需求方2026-09-18实测第4条：原来只画了一个粉色圆加十字的标记点，
+/// 加了叠加位也看不到图案，改位置/大小/不透明度/着色/颜色来源/启用都没有任何反馈）。
+///
+/// **是2D近似，不是真管线**：方案§6.3原文要求画布背景走`BalloonRenderer`的离屏渲染，
+/// 需求方2026-09-18把这一条放宽成「平摊坐标、2D近似即可，不必走Metal」。所以这里在平摊
+/// 材料坐标里摆贴片，不做弧面映射（`CurvedSurfaceMapping`那一层）——好处是贴片中心与用户拖的
+/// 手柄严格重合；代价是球边缘附近的贴片在真机上会比预览里稍大一点、并向外挪一点。
+enum OverlayPatternPreview {
+    /// 贴图解码缓存：拖一次手柄要重画几十帧，每帧对每一位重新解一遍PNG会明显卡顿。
+    /// 键是`PatternImage.id`，与落盘文件名一一对应。
+    private static var decoded: [UUID: CGImage] = [:]
+
+    /// 图像库变化（导入、移除、换图）后要清一次：文件可能已经换成另一张图。
+    static func invalidateCache() { decoded.removeAll() }
+
+    static func image(for id: UUID) -> CGImage? {
+        if let hit = decoded[id] { return hit }
+        guard let data = try? Data(contentsOf: PatternImageLibrary.fileURL(for: id)),
+              let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        decoded[id] = image
+        return image
+    }
+
+    /// 贴片在画布上的几何。
+    ///
+    /// **尺寸口径必须与着色器一致**（`BalloonRenderer.shaderSource`里`d.x *= bboxAspect`那一段）：
+    /// `halfWidth`的单位是「参考包围盒**高度**的比例」——着色器先把u方向乘上`bboxAspect = W/H`
+    /// 再与`halfU`比，等价于在世界里量出半宽`halfWidth × H`。半高再除图像自身的宽高比，
+    /// 正方形的图给出的就是正方形的贴片。两处各算一遍会错两遍，所以这里照抄那一份。
+    static func patchGeometry(slot: OverlaySlot, imageAspect: Double,
+                              asset: BalloonMeshAsset, geo: OverlayCanvasGeometry) -> OverlayPatchGeometry? {
+        guard let box = asset.standardBoundingBox,
+              let world = asset.standardPoint(atUV: Vector2(x: slot.anchorU, y: slot.anchorV)) else { return nil }
+        let boxHeight = box.max.y - box.min.y
+        guard boxHeight > 1e-9 else { return nil }
+        let halfWWorld = slot.halfWidth * boxHeight
+        let halfHWorld = halfWWorld / Swift.max(imageAspect, 1e-4)
+        let ppm = geo.pixelsPerMeter
+        return OverlayPatchGeometry(center: geo.pixel(fromWorld: world),
+                                    halfWidth: CGFloat(halfWWorld * ppm),
+                                    halfHeight: CGFloat(halfHWorld * ppm),
+                                    rotation: CGFloat(-slot.rotationDegrees * Double.pi / 180))
+    }
+
+    /// 预览用的着色颜色。运行时是逐球抽的（`OverlayResolver`按`decor.tints`挑候选），
+    /// 编辑器里没有具体某只球，所以：固定色用它本身；随机列表取**第一个**候选（用户看得见自己配的
+    /// 第一项，比随机跳色好判断）；取气球色用第一个颜色预设按`lighten`掺白，没有预设时用中性灰。
+    static func tintColor(_ source: OverlayTintSource, presets: [ColorPreset]) -> OverlayRGBA {
+        switch source {
+        case let .fixed(rgba):
+            return rgba
+        case let .randomList(candidates):
+            guard let first = candidates.first else { return .white }
+            switch first {
+            case let .literal(rgba): return rgba
+            case let .preset(name):
+                guard let p = presets.first(where: { $0.name == name }) else { return .white }
+                return OverlayRGBA(red: p.red, green: p.green, blue: p.blue)
+            }
+        case let .followBalloon(lighten):
+            let base = presets.first.map { OverlayRGBA(red: $0.red, green: $0.green, blue: $0.blue) }
+                ?? OverlayRGBA(red: 0.5, green: 0.5, blue: 0.5)
+            let k = Swift.min(Swift.max(lighten, 0), 1)
+            return OverlayRGBA(red: base.red + (1 - base.red) * k,
+                               green: base.green + (1 - base.green) * k,
+                               blue: base.blue + (1 - base.blue) * k)
+        }
+    }
+
+    /// 按着色模式给贴图上色，返回一张新的`CGImage`。口径与着色器的三档一致
+    /// （0原色、1乘色、2蒙版，见`OverlayTintMode.shaderIndex`）。
+    static func inked(_ image: CGImage, mode: OverlayTintMode, tint: OverlayRGBA) -> CGImage? {
+        guard mode != .original else { return image }
+        let w = image.width, h = image.height
+        guard w > 0, h > 0,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: w, height: h)
+        let color = CGColor(srgbRed: tint.red, green: tint.green, blue: tint.blue, alpha: 1)
+        ctx.draw(image, in: rect)
+        ctx.setFillColor(color)
+        switch mode {
+        case .multiply:
+            ctx.setBlendMode(.multiply)
+            ctx.fill(rect)
+            // `.multiply`在dst全透明处的结果是src本身（分离式混合的Porter-Duff外壳），
+            // 不补这一步，图案外那一圈透明区会被整块填成实色。`.destinationIn`把alpha拿回来。
+            ctx.setBlendMode(.destinationIn)
+            ctx.draw(image, in: rect)
+        case .stencil:
+            // `.sourceIn`：结果 = 新颜色 × 原alpha，正好是「拿alpha当形状、整张换色」。
+            ctx.setBlendMode(.sourceIn)
+            ctx.fill(rect)
+        case .original:
+            break
+        }
+        return ctx.makeImage()
+    }
+}
+
 // MARK: - 2. 纯数据操作：图像库与叠加位列表的增删改
 
 /// 图像库的增删改（不依赖`NSWindow`，供`PatternSettingsTab`调用，也是`--视图模型层的增删改--`单测的对象）。
@@ -96,11 +232,25 @@ enum PatternLibraryEditor {
     /// 真正执行删除：摘掉库条目，并把所有类型里引用它的叠加位一并删掉。
     /// 不清理的话界面上会留着一堆「图像已找不到」的叠加位条目——`OverlayResolver.resolve`本身
     /// 会把它们当不可用位跳过、不会崩，但配置里留死引用不如干净地一起摘掉。
-    static func remove(imageID: UUID, images: inout [PatternImage], overlays: inout [String: ShapeOverlayConfig]) {
+    ///
+    /// **走的是`OverlaySlotEditor.removeSlot`这条唯一的删除路径**（需求方2026-09-18实测第6条）：
+    /// 原来这里直接`slots.removeAll`，`selection == .fixed(ids)`里那几个id就留成了死引用——
+    /// 用「删叠加位」按钮删同一位会一并清掉，用「移除图像」删却不会，两条路径行为不一致。
+    /// 一并返回被摘掉的叠加位id，调用方据此清当前选中项。
+    @discardableResult
+    static func remove(imageID: UUID, images: inout [PatternImage],
+                       overlays: inout [String: ShapeOverlayConfig]) -> Set<UUID> {
         images.removeAll { $0.id == imageID }
+        var removed: Set<UUID> = []
         for key in overlays.keys {
-            overlays[key]?.slots.removeAll { $0.imageID == imageID }
+            guard var config = overlays[key] else { continue }
+            for slot in config.slots where slot.imageID == imageID {
+                removed.insert(slot.id)
+                OverlaySlotEditor.removeSlot(&config, id: slot.id)
+            }
+            overlays[key] = config
         }
+        return removed
     }
 
     /// 改名。长度裁到100（与`ColorPreset.name`同一口径,`AppSettings.clamped()`没有覆盖这个字段，
@@ -190,6 +340,49 @@ enum OverlaySlotEditor {
     }
 }
 
+// MARK: - 2b. 叠加位行上的删除动作（第5条崩溃点）
+
+/// 叠加位列表行上那几个按钮的动作，抽成**不依赖`View`**的一份。
+///
+/// **为什么要抽出来**（需求方2026-09-18实测第5条「删除已添加的叠加位时应用立即崩溃」）：
+/// 崩溃点不在数据结构里，而在调用顺序上。`PatternSettingsTab.slotRow`原来的删除按钮是
+///
+/// ```swift
+/// var c = config.wrappedValue
+/// OverlaySlotEditor.removeSlot(&c, id: slot.wrappedValue.id)
+/// config.wrappedValue = c                                       // 数组在这一行变短
+/// if selectedSlotID == slot.wrappedValue.id { ... }             // 这一行再读已经越界的元素绑定
+/// ```
+///
+/// 而`slot`来自`ForEach(config.slots) { $slot in ... }`——**绑定集合版的`ForEach`给出的元素绑定
+/// 是按下标读数组的**（`Data == LazyMapSequence<C.Indices, (C.Index, ID)>`，闭包收到的绑定
+/// `get`就是`array[index]`）。用户「添加叠加位」后数组只有一个元素，删掉它之后最后那一行读的是
+/// `slots[0]`——数组已空，当场trap，进程signal 5。这正是需求方看到的「立即崩溃」。
+///
+/// 修法两道：(一) 本函数**先把id取出来再动数组**，写回之后一次都不再读那条元素绑定；
+/// (二) 列表改用按值的`ForEach` + 按id现查的绑定（`PatternSettingsTab.slotBinding`），
+/// 连「按下标读的元素绑定」本身都不再存在。测试走的是本函数，与界面同一条路径。
+enum OverlaySlotRowAction {
+    static func delete(config: Binding<ShapeOverlayConfig>, slot: Binding<OverlaySlot>,
+                       selection: Binding<UUID?>) {
+        // 这一行必须在写回之前：写回之后`slot`这条按下标读的绑定就越界了
+        let id = slot.wrappedValue.id
+        var c = config.wrappedValue
+        OverlaySlotEditor.removeSlot(&c, id: id)
+        config.wrappedValue = c
+        if selection.wrappedValue == id { selection.wrappedValue = nil }
+    }
+
+    /// 上移/下移同理：`move`之后数组顺序变了，再读按下标的元素绑定拿到的是**别人**那一位
+    /// （不越界、不崩，但会把上移点成「上移另一位」）。所以id同样先取。
+    static func move(config: Binding<ShapeOverlayConfig>, slot: Binding<OverlaySlot>, up: Bool) {
+        let id = slot.wrappedValue.id
+        var c = config.wrappedValue
+        if up { OverlaySlotEditor.moveUp(&c, id: id) } else { OverlaySlotEditor.moveDown(&c, id: id) }
+        config.wrappedValue = c
+    }
+}
+
 // MARK: - 3. NSView：可视化拖拽（只能验编译，排版待需求方在场时看）
 
 /// 画布上的一次拖拽结束事件：把画布点换成平摊uv+boundaryDistance之后回调给SwiftUI一侧提交。
@@ -197,6 +390,10 @@ typealias OverlayCanvasMoveHandler = (_ id: UUID, _ anchorU: Double, _ anchorV: 
 
 /// 标准态轮廓 + 可拖拽手柄。用`NSView`而不是SwiftUI（方案§6.3）：右键菜单、重叠手柄的命中测试
 /// 「最上层先命中」都要靠自己实现，`Button`/`DragGesture`收不到右键、也不方便控制命中优先级。
+///
+/// **2026-09-18起画的是「轮廓线稿 + 真实贴图」**：需求方实测第4条要求画布把图案画出来，
+/// 于是`drawPatterns`按`OverlaySlot`的参数在平摊坐标里摆贴片（2D近似，见`OverlayPatternPreview`）。
+/// 球皮本身仍是线稿，材质与花纹仍然看不到——那一半要真管线。
 ///
 /// **背景简化为标准态轮廓线稿，不是真管线渲染**：方案§6.3原文要求画布背景走真正的Metal管线
 /// （材质/花纹/图案的所见即所得）。批次5按编排者的任务描述简化成「读`MeshAsset`的标准态顶点
@@ -207,6 +404,11 @@ final class OverlayCanvasNSView: NSView {
     var asset: BalloonMeshAsset? { didSet { needsDisplay = true } }
     var slots: [OverlaySlot] = [] { didSet { needsDisplay = true } }
     var selectedSlotID: UUID? { didSet { needsDisplay = true } }
+    /// 图像库（第4条）：贴图预览要按`OverlaySlot.imageID`查到这张图的宽高比与落盘文件。
+    var images: [PatternImage] = [] { didSet { needsDisplay = true } }
+    /// 颜色预设（第4条）：`OverlayTintSource.randomList`里的`.preset(name)`要按名字查色值，
+    /// 与`BalloonRenderer.setShapeOverlays`同一口径。
+    var colorPresets: [ColorPreset] = [] { didSet { needsDisplay = true } }
     var onSelect: (UUID?) -> Void = { _ in }
     var onMove: OverlayCanvasMoveHandler = { _, _, _, _ in }
     var onDelete: (UUID) -> Void = { _ in }
@@ -235,7 +437,8 @@ final class OverlayCanvasNSView: NSView {
             drawPlaceholder()
             return
         }
-        drawOutline(asset: asset, geo: geo)
+        let outline = drawOutline(asset: asset, geo: geo)
+        drawPatterns(asset: asset, geo: geo, outline: outline)
         drawHandles(asset: asset, geo: geo)
     }
 
@@ -248,7 +451,8 @@ final class OverlayCanvasNSView: NSView {
 
     /// 标准态轮廓：逐环连成闭合折线，even-odd填充让donut一类的孔正确镂空
     /// （`LoopInfo.kind`分`outer`/`hole`，even-odd不需要额外区分方向就能镂空）。
-    private func drawOutline(asset: BalloonMeshAsset, geo: OverlayCanvasGeometry) {
+    @discardableResult
+    private func drawOutline(asset: BalloonMeshAsset, geo: OverlayCanvasGeometry) -> NSBezierPath {
         let standard = asset.keyframes.standard
         let path = NSBezierPath()
         path.windingRule = .evenOdd
@@ -265,6 +469,38 @@ final class OverlayCanvasNSView: NSView {
         NSColor.secondaryLabelColor.setStroke()
         path.lineWidth = 1.5
         path.stroke()
+        return path
+    }
+
+    /// 按叠加位参数把**真正的贴图**画出来（第4条）。
+    ///
+    /// 裁到轮廓之内：图案是印在球皮上的墨，球外不该有；这也让「拖到球边」时的观感与运行时一致。
+    /// 画的顺序就是数组顺序（末尾最上，与`moveToFront`、`hitTest`同一口径）。
+    /// `enabled == false`的位直接不画——需求方要的就是「改启用看得到预览变化」。
+    private func drawPatterns(asset: BalloonMeshAsset, geo: OverlayCanvasGeometry, outline: NSBezierPath) {
+        guard !slots.isEmpty, let ctx = NSGraphicsContext.current?.cgContext else { return }
+        let byID = Dictionary(images.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for slot in slots where slot.enabled && slot.opacity > 0.001 {
+            guard let entry = byID[slot.imageID],
+                  let source = OverlayPatternPreview.image(for: slot.imageID),
+                  let patch = OverlayPatternPreview.patchGeometry(slot: slot, imageAspect: entry.aspect,
+                                                                  asset: asset, geo: geo),
+                  patch.halfWidth > 0.25, patch.halfHeight > 0.25,
+                  let ink = OverlayPatternPreview.inked(
+                    source, mode: slot.tintMode,
+                    tint: OverlayPatternPreview.tintColor(slot.tint, presets: colorPresets)) else { continue }
+            ctx.saveGState()
+            outline.addClip()
+            ctx.setAlpha(CGFloat(Swift.min(Swift.max(slot.opacity, 0), 1)))
+            ctx.translateBy(x: patch.center.x, y: patch.center.y)
+            ctx.rotate(by: patch.rotation)
+            // 画布`isFlipped`，CTM已经翻过一次y；`CGContext.draw`按y向上摆图，不再翻一次就是倒的。
+            // 贴片矩形以原点为中心，所以翻转之后矩形本身落回原处，只有图内容正过来。
+            ctx.scaleBy(x: 1, y: -1)
+            ctx.draw(ink, in: CGRect(x: -patch.halfWidth, y: -patch.halfHeight,
+                                     width: patch.halfWidth * 2, height: patch.halfHeight * 2))
+            ctx.restoreGState()
+        }
     }
 
     private func drawHandles(asset: BalloonMeshAsset, geo: OverlayCanvasGeometry) {
@@ -378,6 +614,8 @@ final class OverlayCanvasNSView: NSView {
 struct OverlayCanvasRepresentable: NSViewRepresentable {
     var asset: BalloonMeshAsset?
     var slots: [OverlaySlot]
+    var images: [PatternImage] = []
+    var colorPresets: [ColorPreset] = []
     var selectedSlotID: UUID?
     var onSelect: (UUID?) -> Void
     var onMove: OverlayCanvasMoveHandler
@@ -397,6 +635,8 @@ struct OverlayCanvasRepresentable: NSViewRepresentable {
     private func apply(to view: OverlayCanvasNSView) {
         view.asset = asset
         view.slots = slots
+        view.images = images
+        view.colorPresets = colorPresets
         view.selectedSlotID = selectedSlotID
         view.onSelect = onSelect
         view.onMove = onMove
