@@ -256,9 +256,12 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 全穿越 600 点每秒的窗口仍有 13 次 >40 mm 尖峰（判为球被挤出后的刚体自由飞行，与决策147 那条未决同源）；bunny 耳朵「整只扎进耳间槽」一族仍会吸；`testSmoothingReducesKinks` 只跑 donut 的判据问题未处理；图案预览球皮仍是线稿；`wideArea` 外接矩形死区 14.47% 未修；上下双屏未真机验证（只在构造布局与真机只读枚举下验）；热压力端到端未验。
 
-### 五、最终数字（收尾时填）
+### 五、最终数字
 
-（待填：合并态全量执行数与失败数、release 出包核对、最终提交号。）
+- **合并态整体全量**（主工作树，`7b1db04`，2026-09-18 18:44 到 19:42，58 分）：`Executed 606 tests, with 1 test skipped and 1 failure`，71 个套件；对照 1.0.0 的 442 项净增 164 项。唯一失败是 `PatternCanvasPreviewTests.testCanvasPreviewFollowsEverySlotParameter`，已查明是判据量错对象（深色外观下判不出 alpha，决策213），随后修正后 9/9 绿；跳过的 1 项 `testWindowInitInterpretsContentRectInScreenSpace` 需要第二块屏。`CoveredScreenTests` 12 项一次跑齐 0 失败（1382 秒）。日志 `data/tests/full-swift-test-2026-09-18-integration.{log,md}`。
+- **合入最后一条小修（决策213，`08f89f6`）后重跑受影响十套件**：ContextMenu 33、InputRouter 18、MenuStructure 7、PersistenceAndIPC 27、PatternCanvasPreview 9、OverlayEditor 29、RetreatCoverage 5、RetreatRestore 8、SpawnFit 6、CoveredScreen 12（1380 秒），共 154 项 0 失败；A 到 E md5 `5f3d81379cfd2a76207b7d702f27de96` 逐位不变（`data/tests/amalgam.swift` 已随之更新）。
+- **1.1.0 release 出包**（`/bin/bash` 3.2 跑 `scripts/build_app.sh release`）：`build/BalloonSpace.app`，`CFBundleShortVersionString 1.1.0`、`CFBundleVersion 13`、`CFBundleIconFile AppIcon`，`BuildInfo.txt` `revision=08f89f6`、`configuration=release`；`AppIcon.icns` 与两张 `MenuBarIcon` 在；七个 `.balloonmesh` 与仓库逐字节相同；`codesign -dv` 通过；release 二进制离屏 `--render-preview` 跑通。出包日志 `d2a7a32`。此后的提交只有本文件，代码与包一致。
+- **本轮提交**：自 1.0.0 的 `a4322fc` 起 34 条（六轨 `b3d52f2` 到 `9092fa7`、五次合并、两处 hunk、小修合并、决策 201 到 213 登记）。只 commit 未 push。保留的分支：`worktree-agent-{a1eb7ab2…,a193d177…,aefed3c7…,aec6f1cb…,a0edadd2…,ac6c53ad…}` 六条均已合入，`.claude/worktrees/` 下目录可整个删。
 
 ## 第二十九批（2026-09-18 白天）：需求方实机验收 1.0.0 的反馈与处置
 
@@ -290,7 +293,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 **2026-09-18 下午的处置**：六条主工作树轨已按显式路径分六条提交（`b3d52f2` 光照、`03b353b` 退避、`4ecd313` 双屏、`d8062b5` notes、`9f5c7c9` 结口与颈根宽、`9092fa7` 图标），决策 201 到 206 登记在指引；五个分支已全部合入（`f3d923b` 温度、`7b52ffc` bunny 耳朵、`5c33c1f` 点击穿透加挤压、`2f6ddf6` 菜单、`47a55d7` 图案设置窗口六条缺陷）加两处 hunk `af25abb`，决策 207 到 212 登记在指引；版本号改 1.1.0（build 13）。剩「仅移动一次」无窗口置灰与右键立刻高亮一条小修，随后整体全量与 release 出包。性能复核按需求方要求不做，由他测 release 包。
 
-**恢复手册（若会话再次被中断，按此重派续做；写于 2026-09-18 中午，十路 agent 处于需求方要求的 30 分钟暂停中）**
+**恢复手册（已失效：十条轨全部合入 main，见上面「1.1.0 交接状态」；留档）**（若会话再次被中断，按此重派续做；写于 2026-09-18 中午，十路 agent 处于需求方要求的 30 分钟暂停中）**
 
 | 轨 | 位置 | 调查目录（进度笔记） | 半成品在哪 |
 |---|---|---|---|
