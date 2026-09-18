@@ -1,0 +1,301 @@
+import XCTest
+import AppKit
+import SwiftUI
+import UniformTypeIdentifiers
+import BalloonCore
+@testable import BalloonSpace
+
+/// 「图案配置」页签2026-09-18实测六条缺陷里**能在无屏环境验证**的那两类：
+/// 画布真的把贴图画出来了（第4条），左右两栏的宽度不随内容变（第2、3条）。
+///
+/// **口径**：不开可见窗口、不`orderFront`、不截屏。
+/// - 画布是自绘的`NSView`，`bitmapImageRepForCachingDisplay` + `cacheDisplay`就能离屏出位图，
+///   连窗口都不需要（`NSHostingView`那条路要窗口，见`SettingsPreview`顶注，本文件不走那条）。
+/// - 布局只量`NSHostingView.fittingSize`，那是Auto Layout算出来的尺寸，同样不需要窗口。
+///
+/// **仍然验不了的**：观感。颜色好不好看、间距舒不舒服、拖拽手感，要需求方在场看。
+final class PatternCanvasPreviewTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        Localization.current = .zh
+        // 贴图解码有缓存，用例之间会互相带脏（同一个id在不同用例里写了不同的图）
+        OverlayPatternPreview.invalidateCache()
+    }
+
+    override func tearDown() {
+        OverlayPatternPreview.invalidateCache()
+        super.tearDown()
+    }
+
+    // MARK: - 夹具
+
+    private func loadAsset(_ shape: BalloonShape) throws -> BalloonMeshAsset {
+        let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Resources/meshes/\(shape.rawValue).balloonmesh")
+        return try BalloonMeshAsset.load(try Data(contentsOf: url))
+    }
+
+    /// 写一张**带alpha**的纯色PNG到图像库目录（画布预览读的就是这个位置）。
+    /// 用完由调用方在`defer`里精确删掉这一个文件，不碰目录里其他内容——
+    /// 这是用户真实的图像库落盘位置（`OverlayEditorTests`同一条注意事项）。
+    @discardableResult
+    private func writeSolidPNG(id: UUID, width: Int, height: Int,
+                               red: CGFloat, green: CGFloat, blue: CGFloat) throws -> PatternImage {
+        let space = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw XCTSkip("建不出CGContext")
+        }
+        ctx.setFillColor(CGColor(red: red, green: green, blue: blue, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        guard let cg = ctx.makeImage() else { throw XCTSkip("出不了图") }
+        let rep = NSBitmapImageRep(cgImage: cg)
+        guard let data = rep.representation(using: .png, properties: [:]) else { throw XCTSkip("编不出PNG") }
+        try FileManager.default.createDirectory(at: PatternImageLibrary.directory, withIntermediateDirectories: true)
+        try data.write(to: PatternImageLibrary.fileURL(for: id))
+        return PatternImage(id: id, name: "测试图", pixelWidth: width, pixelHeight: height,
+                            sha256: "\(id.uuidString)", isMonochrome: true, hasAlpha: true)
+    }
+
+    /// 离屏把画布画进位图。不挂窗口、不`orderFront`。
+    private func render(size: CGSize, configure: (OverlayCanvasNSView) -> Void) throws -> NSBitmapImageRep {
+        let view = OverlayCanvasNSView(frame: NSRect(origin: .zero, size: size))
+        configure(view)
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds), "建不出缓存位图")
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
+    /// 统计「明显偏某个通道」的像素数与包围盒。用来回答「贴图区域有没有非零像素、有多大、在哪」。
+    private func inkPixels(_ rep: NSBitmapImageRep,
+                           match: (CGFloat, CGFloat, CGFloat) -> Bool) -> (count: Int, box: CGRect) {
+        var count = 0
+        var minX = Int.max, minY = Int.max, maxX = Int.min, maxY = Int.min
+        for y in 0..<rep.pixelsHigh {
+            for x in 0..<rep.pixelsWide {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                guard match(c.redComponent, c.greenComponent, c.blueComponent) else { continue }
+                count += 1
+                minX = Swift.min(minX, x); maxX = Swift.max(maxX, x)
+                minY = Swift.min(minY, y); maxY = Swift.max(maxY, y)
+            }
+        }
+        guard count > 0 else { return (0, .zero) }
+        return (count, CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1))
+    }
+
+    private func isRed(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> Bool { r > 0.45 && g < 0.35 && b < 0.35 }
+    private func isBlue(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> Bool { b > 0.45 && r < 0.35 && g < 0.35 }
+
+    // MARK: - 第4条：加了叠加位，预览里真的出现了图案
+
+    func testCanvasDrawsConfiguredPatternPixels() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        let image = try writeSolidPNG(id: id, width: 32, height: 32, red: 1, green: 0, blue: 0)
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+
+        let slot = OverlaySlot(name: "胸前", imageID: id, halfWidth: 0.25)
+        let withSlot = try render(size: CGSize(width: 300, height: 300)) {
+            $0.asset = asset; $0.images = [image]; $0.slots = [slot]
+        }
+        let without = try render(size: CGSize(width: 300, height: 300)) {
+            $0.asset = asset; $0.images = [image]; $0.slots = []
+        }
+        let inked = inkPixels(withSlot, match: isRed)
+        XCTAssertEqual(inkPixels(without, match: isRed).count, 0, "没有叠加位时画布上不该有红色像素")
+        XCTAssertGreaterThan(inked.count, 200,
+            "加了叠加位之后画布上应当出现成片的贴图像素（实测\(inked.count)个），改前只画了标记点")
+    }
+
+    /// 「参数一变即重绘」：大小、位置、旋转、不透明度、着色、颜色来源、启用，逐项都要让像素跟着变。
+    func testCanvasPreviewFollowsEverySlotParameter() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        // 非正方形的图：旋转与宽高比才看得出来
+        let image = try writeSolidPNG(id: id, width: 64, height: 16, red: 1, green: 0, blue: 0)
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+        let size = CGSize(width: 300, height: 300)
+        let base = OverlaySlot(name: "胸前", imageID: id, halfWidth: 0.2)
+
+        func draw(_ slot: OverlaySlot, presets: [ColorPreset] = []) throws -> NSBitmapImageRep {
+            try render(size: size) {
+                $0.asset = asset; $0.images = [image]; $0.colorPresets = presets; $0.slots = [slot]
+            }
+        }
+
+        let baseInk = inkPixels(try draw(base), match: isRed)
+        XCTAssertGreaterThan(baseInk.count, 100)
+
+        // 大小
+        var bigger = base; bigger.halfWidth = 0.4
+        let biggerInk = inkPixels(try draw(bigger), match: isRed)
+        XCTAssertGreaterThan(biggerInk.count, baseInk.count * 2, "半宽翻倍，面积应当明显变大")
+
+        // 位置：包围盒整体挪走
+        var moved = base; moved.anchorU = 0.3
+        let movedInk = inkPixels(try draw(moved), match: isRed)
+        XCTAssertGreaterThan(abs(movedInk.box.midX - baseInk.box.midX), 10, "改U之后贴图应当横向挪位")
+
+        // 旋转：长条竖过来，包围盒的宽高互换
+        var turned = base; turned.rotationDegrees = 90
+        let turnedInk = inkPixels(try draw(turned), match: isRed)
+        XCTAssertGreaterThan(turnedInk.box.height, turnedInk.box.width,
+            "64×16的长条转90°之后应当是竖的（实测\(turnedInk.box)）")
+        XCTAssertGreaterThan(baseInk.box.width, baseInk.box.height, "不转时是横的")
+
+        // 不透明度：半透明之后判据里那个「够红」的像素数应当下降
+        var faded = base; faded.opacity = 0.35
+        XCTAssertLessThan(inkPixels(try draw(faded), match: isRed).count, baseInk.count,
+                          "不透明度降下来，纯红像素应当变少")
+        var invisible = base; invisible.opacity = 0
+        XCTAssertEqual(inkPixels(try draw(invisible), match: isRed).count, 0, "不透明度0应当整层不见")
+
+        // 着色 + 颜色来源：蒙版档拿alpha当形状整张换色，红图应当被换成蓝
+        var stencil = base
+        stencil.tintMode = .stencil
+        stencil.tint = .fixed(OverlayRGBA(red: 0, green: 0, blue: 1))
+        let stencilRep = try draw(stencil)
+        XCTAssertEqual(inkPixels(stencilRep, match: isRed).count, 0, "蒙版档之后不该再有红色")
+        XCTAssertGreaterThan(inkPixels(stencilRep, match: isBlue).count, 100, "蒙版档应当整张换成着色色")
+
+        // 颜色来源：随机颜色列表取第一个候选（按预设名查色值）
+        var fromList = base
+        fromList.tintMode = .stencil
+        fromList.tint = .randomList([.preset("测试蓝")])
+        let listRep = try draw(fromList, presets: [ColorPreset(name: "测试蓝", red: 0, green: 0, blue: 1)])
+        XCTAssertGreaterThan(inkPixels(listRep, match: isBlue).count, 100, "随机列表的第一个候选应当生效")
+
+        // 启用
+        var off = base; off.enabled = false
+        XCTAssertEqual(inkPixels(try draw(off), match: isRed).count, 0, "取消启用之后预览里不该还有这一层")
+    }
+
+    /// 贴图裁在轮廓之内：把锚点摆到球边上，红色像素不许跑到轮廓外面去。
+    /// 用画布四个角采样当判据——`round`的轮廓是个圆，四角一定在球外。
+    func testCanvasClipsPatternToBalloonOutline() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        let image = try writeSolidPNG(id: id, width: 32, height: 32, red: 1, green: 0, blue: 0)
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+        // 半宽给到很大，不裁的话整块画布都会被染红
+        let slot = OverlaySlot(name: "满铺", imageID: id, halfWidth: 0.9)
+        let rep = try render(size: CGSize(width: 240, height: 240)) {
+            $0.asset = asset; $0.images = [image]; $0.slots = [slot]
+        }
+        for (x, y) in [(2, 2), (237, 2), (2, 237), (237, 237)] {
+            let c = try XCTUnwrap(rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
+            XCTAssertFalse(isRed(c.redComponent, c.greenComponent, c.blueComponent),
+                           "画布角落(\(x),\(y))被染红了，说明贴图没有裁在轮廓之内")
+        }
+        XCTAssertGreaterThan(inkPixels(rep, match: isRed).count, 1000, "球内仍应有大片贴图")
+    }
+
+    /// 画布不是正方形时贴图同样不变形（第1条与第4条的交叉）：
+    /// 正方形的图画出来在画布上的包围盒也应当接近正方形。
+    func testPatternIsNotStretchedOnNonSquareCanvas() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        let image = try writeSolidPNG(id: id, width: 32, height: 32, red: 1, green: 0, blue: 0)
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+        let slot = OverlaySlot(name: "方图", imageID: id, halfWidth: 0.18)
+        let rep = try render(size: CGSize(width: 420, height: 260)) {
+            $0.asset = asset; $0.images = [image]; $0.slots = [slot]
+        }
+        let box = inkPixels(rep, match: isRed).box
+        XCTAssertGreaterThan(box.width, 8)
+        XCTAssertEqual(Double(box.width), Double(box.height), accuracy: 2.0,
+            "420×260的画布上，正方形的图画出来仍应当是方的（实测\(box)）")
+    }
+
+    /// 缺图像文件（用户把库目录里的PNG删了）时只是不画这一层，不崩。
+    func testMissingImageFileDrawsNothingAndDoesNotCrash() throws {
+        let asset = try loadAsset(.round)
+        let missing = PatternImage(id: UUID(), name: "没有文件", pixelWidth: 8, pixelHeight: 8,
+                                   sha256: "none", isMonochrome: true, hasAlpha: true)
+        let rep = try render(size: CGSize(width: 200, height: 200)) {
+            $0.asset = asset
+            $0.images = [missing]
+            $0.slots = [OverlaySlot(name: "x", imageID: missing.id)]
+        }
+        XCTAssertEqual(inkPixels(rep, match: isRed).count, 0)
+    }
+
+    // MARK: - 第2、3条：两栏的宽度不随内容变
+
+    /// 图像库列表行：名称再长、尺寸位数再多、引用的类型再多，行的理想宽度都不许变，
+    /// 也不许超过左栏上限。改前一行是平铺的五段（含两段定宽70/90与不限宽的引用数），
+    /// 最少要400点上下，左栏`minWidth: 300`被当场撑开。
+    func testImageLibraryRowWidthIsIndependentOfContent() {
+        func width(_ image: PatternImage, refs: Int) -> CGFloat {
+            let host = NSHostingView(rootView: PatternImageLibraryRow(image: image, referenceCount: refs,
+                                                                      rename: { _ in }))
+            return host.fittingSize.width
+        }
+        let short = PatternImage(name: "兔", pixelWidth: 8, pixelHeight: 8,
+                                 sha256: "a", isMonochrome: true, hasAlpha: true)
+        let long = PatternImage(name: String(repeating: "很长的图像名称", count: 12),
+                                pixelWidth: 4096, pixelHeight: 4096,
+                                sha256: "b", isMonochrome: false, hasAlpha: true)
+        let narrow = width(short, refs: 0)
+        let wide = width(long, refs: 7)
+        XCTAssertEqual(narrow, wide, accuracy: 1,
+            "行宽随内容变了（短名\(narrow)点、长名\(wide)点）——这正是左栏被撑开的原因")
+        XCTAssertLessThanOrEqual(wide, PatternSettingsLayout.leftRowMaxWidth,
+            "行宽\(wide)点超过左栏内容上限\(PatternSettingsLayout.leftRowMaxWidth)点")
+    }
+
+    /// 叠加位列表行：名称是用户自己起的、长度不限，行宽同样不许随它变。
+    func testSlotRowWidthIsIndependentOfName() {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("BalloonSpaceTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = SettingsModel(store: SettingsStore(directory: dir))
+        let tab = PatternSettingsTab(model: model)
+
+        func width(name: String) -> CGFloat {
+            var config = ShapeOverlayConfig(enabled: true, slots: [OverlaySlot(name: name, imageID: UUID())])
+            let configBinding = Binding(get: { config }, set: { config = $0 })
+            let slotBinding = Binding(get: { config.slots[0] }, set: { config.slots[0] = $0 })
+            return NSHostingView(rootView: tab.slotRow(config: configBinding, slot: slotBinding)).fittingSize.width
+        }
+        let narrow = width(name: "胸前")
+        let wide = width(name: String(repeating: "很长的叠加位名称", count: 10))
+        XCTAssertEqual(narrow, wide, accuracy: 1,
+            "叠加位行宽随名称变了（短名\(narrow)点、长名\(wide)点）")
+        XCTAssertLessThanOrEqual(wide, PatternSettingsLayout.slotRowMaxWidth)
+    }
+
+    /// 属性表（名称／图像／位置UV／大小／旋转／不透明度／着色／颜色来源／启用）
+    /// 要在右栏最小宽度里排得下。改前`SliderWithField`的标题列150点加输入框96点，
+    /// 一行就占去246点，滑杆被挤成零宽、后面的控件整个溢出（需求方截图里的「显示不全」）。
+    func testSlotPropertyPanelFitsInRightColumnMinimumWidth() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("BalloonSpaceTests-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let model = SettingsModel(store: SettingsStore(directory: dir))
+        let imageID = UUID()
+        model.settings.patternImages = [PatternImage(id: imageID, name: "兔子饼干", pixelWidth: 512, pixelHeight: 512,
+                                                     sha256: "a", isMonochrome: true, hasAlpha: true)]
+        var slot = OverlaySlot(name: String(repeating: "长名称", count: 10), imageID: imageID)
+        slot.tint = .randomList([.literal(.white), .literal(OverlayRGBA(red: 1, green: 0, blue: 0))])
+        let binding = Binding(get: { slot }, set: { slot = $0 })
+        let panel = PatternSettingsTab(model: model).slotPropertyPanel(binding)
+        let host = NSHostingView(rootView: panel)
+        XCTAssertLessThanOrEqual(host.fittingSize.width, PatternSettingsLayout.rightColumnMinWidth,
+            "属性表要\(host.fittingSize.width)点宽，右栏最小宽度只有\(PatternSettingsLayout.rightColumnMinWidth)点")
+    }
+
+    /// 两栏的硬性宽度需求必须落在窗口最小宽度以内，否则窗口一缩到最小两栏就打架。
+    func testColumnWidthBudgetFitsMinimumWindow() {
+        let budget = PatternSettingsLayout.leftColumnMaxWidth + PatternSettingsLayout.rightColumnMinWidth
+        XCTAssertLessThanOrEqual(budget, SettingsView.minimumWindowWidth,
+            "左栏上限\(PatternSettingsLayout.leftColumnMaxWidth)加右栏下限\(PatternSettingsLayout.rightColumnMinWidth)"
+            + "已经是\(budget)点，超过窗口最小宽度\(SettingsView.minimumWindowWidth)点")
+        XCTAssertLessThanOrEqual(PatternSettingsLayout.canvasMinSide, PatternSettingsLayout.rightColumnMinWidth,
+            "画布的最小边长不许超过右栏的最小宽度")
+        XCTAssertLessThanOrEqual(PatternSettingsLayout.leftRowMaxWidth, PatternSettingsLayout.leftColumnMaxWidth)
+        XCTAssertLessThanOrEqual(PatternSettingsLayout.slotRowMaxWidth, PatternSettingsLayout.leftRowMaxWidth,
+            "叠加位行缩进在图像库行之下，宽度上限不许反过来更大")
+    }
+}

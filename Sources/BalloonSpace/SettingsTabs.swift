@@ -637,6 +637,91 @@ struct HotkeySettingsTab: View {
 
 // MARK: - 图案配置（图案批次5，方案`docs/pattern-overlay-design.md`§6）
 
+/// 「图案配置」页签的宽度口径（需求方2026-09-18实测第2、3条：左右两栏都被内容撑开）。
+///
+/// **写成常量而不是散在各处的字面量**，是因为这一条要能被离屏布局测试直接量：
+/// 测试把行视图与属性表塞进`NSHostingView`量`fittingSize`，与这里的上限比。
+/// 散成字面量的话测试只能抄一份魔数，改了一处忘了另一处就没人发现。
+enum PatternSettingsLayout {
+    /// 左栏宽度区间。上限存在的意义：列表行再长也不许把分栏推宽。
+    /// **上限加右栏下限必须落在窗口最小宽度以内**（`SettingsView.minimumWindowWidth`，有单测守着），
+    /// 否则窗口一缩到最小，两栏的硬性需求就互相打架，谁也排不下。
+    static let leftColumnMinWidth: CGFloat = 240
+    static let leftColumnMaxWidth: CGFloat = 300
+    /// 左栏内容（去掉两侧`padding(.horizontal)`各12点）能占的最大宽度，也是图像库行宽的上限。
+    static let leftRowMaxWidth: CGFloat = leftColumnMaxWidth - 24
+    /// 叠加位行的宽度上限：它在气球类型行之下、缩进20点，所以比图像库行再窄20点。
+    static let slotRowMaxWidth: CGFloat = leftRowMaxWidth - 20
+    /// 叠加位名称的宽度上限。名称是用户自己起的、长度不限，行里还要留下三个按钮的位置。
+    static let slotRowNameMaxWidth: CGFloat = slotRowMaxWidth - 90
+    /// 右栏最小宽度：画布与属性表都要在这个宽度里排得下。
+    static let rightColumnMinWidth: CGFloat = 300
+    /// 画布最小边长（方案§6.1原文写360，但那是在没有宽度上限的前提下；
+    /// 加了上限之后按右栏最小宽度减去两侧留白取值，需求方在场时可再调）。
+    static let canvasMinSide: CGFloat = 260
+    /// 属性表里标题列与数字输入框的宽度。默认的150+96在300点的右栏里排不下，
+    /// 滑杆被挤成零宽、后面的输入框整个溢出到可视区之外（第3条「属性表显示不全」）。
+    static let formTitleWidth: CGFloat = 86
+    static let formFieldWidth: CGFloat = 58
+    /// 属性表的高度上限：超过就在自己的`ScrollView`里滚（第3条「没有滚动条」）。
+    static let propertyPanelMaxHeight: CGFloat = 300
+}
+
+/// 图像库列表的一行（需求方2026-09-18实测第2条）。
+///
+/// **原来是一整行平铺**：缩略图、名称输入框（`minWidth: 90`）、尺寸（定宽70）、单色判定（定宽90）、
+/// 「N个类型引用」（不限宽），加上间距最少要400点上下，而左栏`minWidth`只有300——
+/// 行把`HSplitView`的左栏整个撑开，右栏被挤，画布跟着变形。
+///
+/// 改成两行：第一行名称（可改），第二行尺寸、单色判定、引用数拼成一条`caption`，单行截断；
+/// 外层`frame`把这一行的**理想宽度**钉死在上限以内（只给`maxWidth`不够，见下面那条注释），
+/// 于是行宽不再随内容变——这正是离屏测试量的那个量。
+struct PatternImageLibraryRow: View {
+    let image: PatternImage
+    let referenceCount: Int
+    let rename: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            thumbnail.frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                TextField("", text: Binding(get: { image.name }, set: rename))
+                    .lineLimit(1)
+                    .frame(maxWidth: 200)
+                Text(summary)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.tail)
+                    .frame(maxWidth: 220, alignment: .leading)
+            }
+            Spacer(minLength: 0)
+        }
+        // `idealWidth`与`maxWidth`都钉死：只给`maxWidth`时**理想**宽度仍随文字长度走
+        // （本机离屏实测：短名182点、长名236点），`HSplitView`看的正是理想宽度，
+        // 于是长名字照样把左栏推宽。`minWidth: 0`保证栏被拖窄时行跟着压缩（文字截断）而不是溢出。
+        .frame(minWidth: 0,
+               idealWidth: PatternSettingsLayout.leftRowMaxWidth,
+               maxWidth: PatternSettingsLayout.leftRowMaxWidth,
+               alignment: .leading)
+    }
+
+    /// 尺寸、单色判定、引用数拼一条。三段各自定宽会再次把行撑开，拼成一条再统一截断最省宽度。
+    private var summary: String {
+        "\(image.pixelWidth)×\(image.pixelHeight)"
+            + " · " + (image.isMonochrome ? L("单色，可换色") : L("多色"))
+            + " · \(referenceCount)" + L("个类型引用")
+    }
+
+    @ViewBuilder
+    private var thumbnail: some View {
+        if let ns = NSImage(contentsOf: PatternImageLibrary.fileURL(for: image.id)) {
+            Image(nsImage: ns).resizable().aspectRatio(contentMode: .fit)
+        } else {
+            // 文件被删后加载退回「缺图像」而不是崩（方案§8「导入与落盘」同一口径）
+            Image(systemName: "photo").foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// 「图案配置」页签：图像库、逐类型叠加位列表、可视化拖拽画布（方案§6.2三块布局）。
 ///
 /// 与「颜色配置」不冲突：材质/花纹是`ColorSettingsTab`管的正交轴，图案是印在球皮外面的图像，
@@ -660,8 +745,11 @@ struct PatternSettingsTab: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal)
             HSplitView {
-                leftColumn.frame(minWidth: 300)
-                rightColumn.frame(minWidth: 340)
+                // 左栏给上限（第2条）、右栏只给下限：左栏的内容是定宽的列表，右栏的画布越宽越好用。
+                leftColumn
+                    .frame(minWidth: PatternSettingsLayout.leftColumnMinWidth,
+                           maxWidth: PatternSettingsLayout.leftColumnMaxWidth)
+                rightColumn.frame(minWidth: PatternSettingsLayout.rightColumnMinWidth)
             }
         }
         .padding(.top, 10)
@@ -693,6 +781,12 @@ struct PatternSettingsTab: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 12)
+            // 内容宽度钉在左栏上限以内：不钉的话`ScrollView`会把子视图的理想宽度往外报，
+            // `HSplitView`照着理想宽度把左栏推宽（第2条的直接表现）。
+            .frame(minWidth: 0,
+                   idealWidth: PatternSettingsLayout.leftRowMaxWidth,
+                   maxWidth: PatternSettingsLayout.leftRowMaxWidth,
+                   alignment: .leading)
         }
     }
 
@@ -701,10 +795,18 @@ struct PatternSettingsTab: View {
     private var globalTuningSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L("全局参数")).font(.headline)
-            SliderWithField(title: L("弧面映射强度"), value: $model.settings.patternCurvature, range: 0...1)
-            SliderWithField(title: L("墨的遮盖力"), value: $model.settings.overlayInkCoverage, range: 0...1)
-            SliderWithField(title: L("随拉伸淡出"), value: $model.settings.overlayStretchFade, range: 0...1)
-            ValidatedIntField(title: L("最多叠几层"), value: $model.settings.maxOverlayLayers, range: 1...4, suffix: L("层"))
+            // 窄栏口径（第2、3条）：默认的150点标题列加96点输入框在左栏里排不下
+            SliderWithField(title: L("弧面映射强度"), value: $model.settings.patternCurvature, range: 0...1,
+                            titleWidth: PatternSettingsLayout.formTitleWidth,
+                            fieldWidth: PatternSettingsLayout.formFieldWidth)
+            SliderWithField(title: L("墨的遮盖力"), value: $model.settings.overlayInkCoverage, range: 0...1,
+                            titleWidth: PatternSettingsLayout.formTitleWidth,
+                            fieldWidth: PatternSettingsLayout.formFieldWidth)
+            SliderWithField(title: L("随拉伸淡出"), value: $model.settings.overlayStretchFade, range: 0...1,
+                            titleWidth: PatternSettingsLayout.formTitleWidth,
+                            fieldWidth: PatternSettingsLayout.formFieldWidth)
+            ValidatedIntField(title: L("最多叠几层"), value: $model.settings.maxOverlayLayers, range: 1...4,
+                              suffix: L("层"), fieldWidth: PatternSettingsLayout.formFieldWidth)
             SectionResetButton(model: model) { d, s in
                 s.patternCurvature = d.patternCurvature
                 s.overlayInkCoverage = d.overlayInkCoverage
@@ -754,35 +856,14 @@ struct PatternSettingsTab: View {
     }
 
     private func imageRow(_ image: PatternImage) -> some View {
-        HStack(spacing: 8) {
-            thumbnail(for: image).frame(width: 28, height: 28)
-            TextField("", text: Binding(
-                get: { image.name },
-                set: { newValue in
-                    var images = model.settings.patternImages
-                    PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
-                    model.settings.patternImages = images
-                }))
-                .frame(minWidth: 90)
-            Text("\(image.pixelWidth)×\(image.pixelHeight)")
-                .font(.caption).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
-            Text(image.isMonochrome ? L("单色，可换色") : L("多色"))
-                .font(.caption).foregroundStyle(.secondary).frame(width: 90, alignment: .leading)
-            let refCount = PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays).count
-            Text("\(refCount)" + L("个类型引用"))
-                .font(.caption).foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-    }
-
-    @ViewBuilder
-    private func thumbnail(for image: PatternImage) -> some View {
-        if let ns = NSImage(contentsOf: PatternImageLibrary.fileURL(for: image.id)) {
-            Image(nsImage: ns).resizable().aspectRatio(contentMode: .fit)
-        } else {
-            // 文件被删后加载退回「缺图像」而不是崩（方案§8「导入与落盘」同一口径）
-            Image(systemName: "photo").foregroundStyle(.secondary)
-        }
+        PatternImageLibraryRow(
+            image: image,
+            referenceCount: PatternLibraryEditor.shapesReferencing(image.id, in: model.settings.shapeOverlays).count,
+            rename: { newValue in
+                var images = model.settings.patternImages
+                PatternLibraryEditor.rename(&images, id: image.id, to: newValue)
+                model.settings.patternImages = images
+            })
     }
 
     private func displayName(forShapeRawValue raw: String) -> String {
@@ -810,6 +891,9 @@ struct PatternSettingsTab: View {
             }
         }
         model.settings.patternImages = images
+        // 画布的贴图预览按`PatternImage.id`缓存解码结果；导入会往库目录写新文件，清一次缓存
+        // 才能保证「同一个id换了一张图」也跟着变（第4条「参数一变即重绘」的同款要求）。
+        OverlayPatternPreview.invalidateCache()
         importError = errors.isEmpty ? nil : errors.joined(separator: "\n")
     }
 
@@ -825,12 +909,16 @@ struct PatternSettingsTab: View {
     private func removeImage(_ image: PatternImage) {
         var images = model.settings.patternImages
         var overlays = model.settings.shapeOverlays
-        PatternLibraryEditor.remove(imageID: image.id, images: &images, overlays: &overlays)
+        // 与「删叠加位」同一条删除路径（第6条）：`remove`内部逐位调`OverlaySlotEditor.removeSlot`，
+        // `.fixed(ids)`里的死引用也一并清掉；返回被摘掉的叠加位id用来清当前选中项。
+        let removedSlotIDs = PatternLibraryEditor.remove(imageID: image.id, images: &images, overlays: &overlays)
         model.settings.patternImages = images
         model.settings.shapeOverlays = overlays
         // 顺手把落盘的PNG也删掉，不然图像库目录只增不减（方案§2.1「图像原文件拷进App Support」）
         try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: image.id))
+        OverlayPatternPreview.invalidateCache()
         if selectedImageID == image.id { selectedImageID = nil }
+        if let id = selectedSlotID, removedSlotIDs.contains(id) { selectedSlotID = nil }
     }
 
     // MARK: 气球类型 + 逐类型叠加位列表
@@ -878,9 +966,16 @@ struct PatternSettingsTab: View {
             if selectedShape == shape {
                 selectionPicker(config: config)
                     .padding(.leading, 20)
-                ForEach(config.slots) { $slot in
-                    slotRow(config: config, slot: $slot)
-                        .padding(.leading, 20)
+                // **按值遍历、绑定按id现查**（第5条崩溃的第二道修法）：
+                // 原来是`ForEach(config.slots) { $slot in ... }`——绑定集合版的`ForEach`，
+                // 它给出的元素绑定按**下标**读数组，删掉一位之后任何一次再读都可能越界。
+                // 换成按值遍历（`Identifiable`按id认身份）加`slotBinding(shape:id:)`，
+                // 后者查不到就返回nil，删除中间项也不会串到别人那一位。
+                ForEach(config.wrappedValue.slots) { slot in
+                    if let bound = slotBinding(shape: shape, id: slot.id) {
+                        slotRow(config: config, slot: bound)
+                            .padding(.leading, 20)
+                    }
                 }
                 HStack {
                     Button(L("添加叠加位")) { addSlot(config: config) }
@@ -955,8 +1050,9 @@ struct PatternSettingsTab: View {
         selectedSlotID = c.slots.last?.id
     }
 
+    /// 内部可见（不是`private`）：离屏布局测试要单独量它的宽度（第2条，与图像库行同一条判据）。
     @ViewBuilder
-    private func slotRow(config: Binding<ShapeOverlayConfig>, slot: Binding<OverlaySlot>) -> some View {
+    func slotRow(config: Binding<ShapeOverlayConfig>, slot: Binding<OverlaySlot>) -> some View {
         HStack(spacing: 6) {
             if case .fixed = config.wrappedValue.selection {
                 Toggle("", isOn: Binding(
@@ -971,24 +1067,23 @@ struct PatternSettingsTab: View {
                         config.wrappedValue.selection = .fixed(ids)
                     })).labelsHidden()
             }
+            // 单行截断加宽度上限：叠加位的名称是用户自己起的、长度不限，
+            // 不截断的话它的理想宽度直接把左栏顶开（与图像库行同一个坑，第2条）
             Text(slot.wrappedValue.name.isEmpty ? L("图案") : slot.wrappedValue.name)
                 .fontWeight(selectedSlotID == slot.wrappedValue.id ? .semibold : .regular)
-            Spacer()
+                .lineLimit(1).truncationMode(.tail)
+                .frame(maxWidth: PatternSettingsLayout.slotRowNameMaxWidth, alignment: .leading)
+            Spacer(minLength: 0)
+            // 三个按钮的动作都走`OverlaySlotRowAction`：那里先取id再动数组，
+            // 写回之后一次都不再读元素绑定（第5条的崩溃点），测试走的是同一条路径。
             Button {
-                var c = config.wrappedValue
-                OverlaySlotEditor.moveUp(&c, id: slot.wrappedValue.id)
-                config.wrappedValue = c
+                OverlaySlotRowAction.move(config: config, slot: slot, up: true)
             } label: { Image(systemName: "chevron.up") }.buttonStyle(.plain)
             Button {
-                var c = config.wrappedValue
-                OverlaySlotEditor.moveDown(&c, id: slot.wrappedValue.id)
-                config.wrappedValue = c
+                OverlaySlotRowAction.move(config: config, slot: slot, up: false)
             } label: { Image(systemName: "chevron.down") }.buttonStyle(.plain)
             Button {
-                var c = config.wrappedValue
-                OverlaySlotEditor.removeSlot(&c, id: slot.wrappedValue.id)
-                config.wrappedValue = c
-                if selectedSlotID == slot.wrappedValue.id { selectedSlotID = nil }
+                OverlaySlotRowAction.delete(config: config, slot: slot, selection: $selectedSlotID)
             } label: { Image(systemName: "trash") }.buttonStyle(.plain)
         }
         .padding(.vertical, 2).padding(.horizontal, 4)
@@ -996,6 +1091,11 @@ struct PatternSettingsTab: View {
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .contentShape(Rectangle())
         .onTapGesture { selectedSlotID = slot.wrappedValue.id }
+        // 与图像库行同一条口径：理想宽度钉死，行宽不随名称长度变（第2条）
+        .frame(minWidth: 0,
+               idealWidth: PatternSettingsLayout.slotRowMaxWidth,
+               maxWidth: PatternSettingsLayout.slotRowMaxWidth,
+               alignment: .leading)
     }
 
     // MARK: 右栏：可视化拖拽画布 + 属性面板
@@ -1010,6 +1110,9 @@ struct PatternSettingsTab: View {
             OverlayCanvasRepresentable(
                 asset: model.meshAssets[selectedShape.rawValue],
                 slots: configBinding(for: selectedShape).wrappedValue.slots,
+                // 第4条：画布要真的把图画出来，所以图像库与颜色预设都得交给它
+                images: model.settings.patternImages,
+                colorPresets: model.settings.colors,
                 selectedSlotID: selectedSlotID,
                 onSelect: { selectedSlotID = $0 },
                 onMove: { id, u, v, bd in
@@ -1034,17 +1137,26 @@ struct PatternSettingsTab: View {
                     if front { OverlaySlotEditor.moveToFront(&c, id: id) } else { OverlaySlotEditor.moveToBack(&c, id: id) }
                     binding.wrappedValue = c
                 })
-                .frame(minWidth: 320, minHeight: 320)
+                // 只给最小边长、宽度随栏走：给死`minWidth: 320`加上属性表自身的宽度需求，
+                // 右栏被顶到400点以上，窗口放不下就开始变形（第3条）。
+                .frame(minWidth: PatternSettingsLayout.canvasMinSide,
+                       minHeight: PatternSettingsLayout.canvasMinSide)
                 .border(Color.secondary.opacity(0.3))
                 .padding(.horizontal)
 
             if let id = selectedSlotID, let binding = slotBinding(shape: selectedShape, id: id) {
-                slotPropertyPanel(binding)
+                // 属性表自己滚（第3条「下方属性表显示不全且没有滚动条」）：
+                // 右栏整体是`VStack`，画布已经占掉最小260点，剩下的高度装不下十来行属性表，
+                // 不套`ScrollView`的话最后几行（着色、颜色来源、启用）直接被裁掉且没法滚到。
+                ScrollView {
+                    slotPropertyPanel(binding)
+                }
+                .frame(maxHeight: PatternSettingsLayout.propertyPanelMaxHeight)
             } else {
                 Text(L("在画布上选中一个叠加位以编辑属性。"))
                     .font(.callout).foregroundStyle(.secondary).padding(.horizontal)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
     }
 
@@ -1060,7 +1172,9 @@ struct PatternSettingsTab: View {
             })
     }
 
-    private func slotPropertyPanel(_ slot: Binding<OverlaySlot>) -> some View {
+    /// 内部可见（不是`private`）：离屏布局测试要把它单独塞进`NSHostingView`量宽度，
+    /// 这是第3条「属性表在给定宽度内排得下」的唯一可验证判据（排版观感仍要需求方在场看）。
+    func slotPropertyPanel(_ slot: Binding<OverlaySlot>) -> some View {
         Form {
             Section {
                 TextField(L("名称"), text: slot.name)
@@ -1069,13 +1183,22 @@ struct PatternSettingsTab: View {
                         Text(image.name).tag(image.id)
                     }
                 }
+                // 窄栏口径（第3条）：U/V两个输入框并排，默认96点宽在300点的右栏里必然溢出
                 HStack {
-                    ValidatedDoubleField(title: L("位置") + " U", value: slot.anchorU, range: 0...1)
-                    ValidatedDoubleField(title: "V", value: slot.anchorV, range: 0...1)
+                    ValidatedDoubleField(title: L("位置") + " U", value: slot.anchorU, range: 0...1,
+                                         fieldWidth: PatternSettingsLayout.formFieldWidth)
+                    ValidatedDoubleField(title: "V", value: slot.anchorV, range: 0...1,
+                                         fieldWidth: PatternSettingsLayout.formFieldWidth)
                 }
-                SliderWithField(title: L("大小"), value: slot.halfWidth, range: 0.01...1)
-                SliderWithField(title: L("旋转"), value: slot.rotationDegrees, range: -180...180, suffix: "°")
-                SliderWithField(title: L("不透明度"), value: slot.opacity, range: 0...1)
+                SliderWithField(title: L("大小"), value: slot.halfWidth, range: 0.01...1,
+                                titleWidth: PatternSettingsLayout.formTitleWidth,
+                                fieldWidth: PatternSettingsLayout.formFieldWidth)
+                SliderWithField(title: L("旋转"), value: slot.rotationDegrees, range: -180...180, suffix: "°",
+                                titleWidth: PatternSettingsLayout.formTitleWidth,
+                                fieldWidth: PatternSettingsLayout.formFieldWidth)
+                SliderWithField(title: L("不透明度"), value: slot.opacity, range: 0...1,
+                                titleWidth: PatternSettingsLayout.formTitleWidth,
+                                fieldWidth: PatternSettingsLayout.formFieldWidth)
                 Picker(L("着色"), selection: slot.tintMode) {
                     Text(L("原色")).tag(OverlayTintMode.original)
                     Text(L("乘色")).tag(OverlayTintMode.multiply)
@@ -1086,6 +1209,9 @@ struct PatternSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+        // 理想宽度钉在右栏最小宽度以内（第3条）：不钉的话`Form`会把内部控件的理想宽度
+        // 往外报，`HSplitView`跟着把右栏推宽，画布再次被拉变形。
+        .frame(maxWidth: PatternSettingsLayout.rightColumnMinWidth)
     }
 
     private func tintKind(_ t: OverlayTintSource) -> TintKind {
@@ -1128,7 +1254,9 @@ struct PatternSettingsTab: View {
         if case let .followBalloon(lighten) = tint.wrappedValue {
             SliderWithField(title: L("掺白比例"),
                             value: Binding(get: { lighten }, set: { tint.wrappedValue = .followBalloon(lighten: $0) }),
-                            range: 0...1)
+                            range: 0...1,
+                            titleWidth: PatternSettingsLayout.formTitleWidth,
+                            fieldWidth: PatternSettingsLayout.formFieldWidth)
         }
     }
 
