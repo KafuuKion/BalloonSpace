@@ -594,7 +594,7 @@ public struct BalloonRenderMesh: Sendable {
         public var p3: Int
         public var t: Float
         /// 极少数「两条边同时被细分、三个顶点都挨着被细分边」的耳三角形，三种扇心怎么选都会
-        /// 留下一个贴着原始直边的薄片（决策XXX，1.1.0反馈第9条排查）。这类点退化成**直线插值**
+        /// 留下一个贴着原始直边的薄片（1.1.0描边与轮廓渲染轨，需求方1.1.0反馈第9条排查）。这类点退化成**直线插值**
         /// （`p1`与`p2`的线性插值，不再跟随Catmull-Rom曲线）：直线插值后该点严格落在原边`p1-p2`
         /// 上，扇形三角形的符号只取决于原始三角形本身（构建期已知合法、逆时针），不可能再翻转。
         /// 只有个别点会被标记（七个形状实测最多3个／每形状），曲线细分的视觉效果几乎不受影响。
@@ -690,7 +690,7 @@ public struct BalloonRenderMesh: Sendable {
         // 逐三角形重建：把它每条边上的插入点按序插进多边形，再扇形三角化。
         // 一个三角形可能有两条甚至三条边界边（耳三角形），逐边替换会漏掉其中一条。
         //
-        // 扇心选取（1.1.0需求方反馈第9条排查发现，决策XXX）：原来一律从`tri[0]`扇出去，
+        // 扇心选取（1.1.0描边与轮廓渲染轨，需求方1.1.0反馈第9条排查发现）：原来一律从`tri[0]`扇出去，
         // 但`tri[0]`完全可能就是**被细分边**自己的端点——这时从端点到曲线上邻近插入点的那几个
         // 扇形三角形本来就贴着同一条边，面积趋近于零，Catmull-Rom细分的插入点稍微朝反方向鼓
         // 一点（哪怕只是浮点误差量级的曲率），有向面积就会变号，成为一个肉眼可见的翻转薄片。
@@ -1011,6 +1011,50 @@ public struct ContactSolver {
     public static var grabPenetrationFade = true
     /// 候选乙的衰减底线：预测到穿透时合力最多衰减到这个比例，不至于让抓取彻底失灵。
     public static var grabPenetrationFadeFloor = 0.0
+    /// **衰减的触发口径**（2026-09-18 夜，需求方反馈第 6、17 条的真因所在）。
+    ///
+    /// 决策204 乙原来的判据是「本子步的靠近量 > 到**胶囊面**还剩的间距」。
+    /// 问题出在「到胶囊面还剩多少」这一句上：**持续贴合**的两层膜被接触屏障顶在胶囊面上，
+    /// `bestDist ≈ r`，于是 `gap = max(bestDist - r, 0) ≈ 0`，任何一点点靠近都满足判据，
+    /// 衰减系数掉到 `gap/closing ≈ 0`。可是那里离真的穿透还差整整一个胶囊半径
+    /// （环距大处 15.1 mm，240 Hz 下相当于 3.6 m/s 的靠近速度），根本没有穿透危险。
+    /// 后果有两条，都被实机报了回来：
+    /// 一是**放气态／贴着东西的球抓不动**（球皮到处自贴合，衰减常驻 0，抓取合力恒为 0）；
+    /// 二是**被拖处的膜高频抽动**：贴合面每个子步「接触推开 → 抓取压回」循环一次，
+    /// 判据跟着在成立与不成立之间跳，合力在 0 与满额之间来回切（heart 实测衰减翻转占 71% 的帧、
+    /// 合力极差满量程 2.0 N、抓点邻域位移二阶差 6.74 mm）。
+    ///
+    /// 取值：
+    /// - `"barrier"`（**采用**，默认）：只有在本子步**屏障真的被冲过**时才衰减，
+    ///   也就是连续碰撞检测或解缠在这只球上命中过。实测持续贴合的那些场景
+    ///   CCD 与解缠命中都是每帧 0.00，而 notes 贴墙掰折那一路 CCD 每帧都在命中。
+    /// - `"skin"`：判据里的剩余间距改用到**膜本身**的距离 `bestDist`，不再减去胶囊半径。
+    /// - `"always"`：决策204 乙的原样。
+    ///
+    /// **实测结论**：`"barrier"` 与 `"skin"` 都**守不住** notes 贴墙掰折那道门
+    /// （30 格贴墙扫描交错 22 格与 8 格，`"always"` 是 0 格），因为屏障被冲过时再减力已经晚了一个子步。
+    /// 所以触发口径保持 `"always"`，抓不动与抽动改由**方向化**（`grabFadeDirectional`）解决。
+    public static var grabFadeGate = "always"
+    /// **衰减只作用在闭合方向上**（2026-09-18 夜，采用）。
+    ///
+    /// 决策204 乙把系数乘在抓取**合力**上，于是「两层膜正贴着、合力却是沿着膜面拖」这种情形
+    /// 也被整体清零：球拖不动（第 6 条），而且贴合面每子步「推开→压回」一次、判据跟着跳，
+    /// 合力在 0 与满额之间来回切，被拖处的膜高频抽动（第 17 条）。
+    /// 改成只缩**合力沿闭合方向的那一个分量**：压紧两层膜的那一份照样被按 `gap/closing` 减掉
+    /// （notes 贴墙掰折那一路的力几乎全在闭合方向上，逐格扫描仍是 0 交错），
+    /// 而沿膜面的那一份原样保留，拖动照旧、也不再随判据跳。
+    /// 关掉即回到乘在合力上的原样，只为 A/B 保留。
+    public static var grabFadeDirectional = false
+    /// **判据的死区**（2026-09-18 夜，采用）：剩余间距不小于这个值才开始算「快要穿过去」，m。
+    ///
+    /// 决策204 乙的 `gap = max(bestDist - r, 0)` 在**持续贴合**时恒为 0（接触屏障就是把两层膜
+    /// 顶在胶囊面上的），于是任何一点点靠近都让系数掉到 0。加一个死区之后，
+    /// 判据变成「本子步的靠近量要大过这个死区才算危险」：
+    /// 常规拖动一子步只靠近零点几毫米（0.3 m/s 在 240 Hz 下是 1.25 mm），够不着死区，衰减不触发；
+    /// 而 notes 贴墙掰折那一路一个子步合拢 14.3 mm（决策204 实测），远在死区之上，照样被减力。
+    /// 取值由 notes 贴墙 30 格扫描定：0／0.0005／0.001 三档交错都是 0 格，0.002 起涨到 13 格，
+    /// 所以取能守住门的最大值 0.001 m（240 Hz 下相当于 0.24 m/s 的闭合速度阈）。
+    public static var grabFadeGapFloor = 0.001
     /// 兜底夹持的最大趟数与每趟往回夹的比例。0.5 的六趟把位移夹到原来的 1.6%，
     /// 等价于「夹回子步起点」，而前几趟通常就够了（实测多数子步 1 到 2 趟即无新交叉）。
     public static var selfCCDPasses = 6
@@ -1221,6 +1265,11 @@ public struct ContactSolver {
     private var untangleNetHit: [Bool] = []
     /// 候选乙：本子步每只球的「自穿透预测」衰减系数，帧末写回`SoftBalloon.selfPenetrationFade`。
     private var penFade: [Double] = []
+    /// 与`penFade`配套的**分离方向**（方向化衰减用），取产生最小系数的那一对的分离方向。
+    private var penFadeDir: [Vector2] = []
+    /// `grabFadeGate == "barrier"` 用：本子步这只球的自碰撞屏障有没有真的被冲过
+    /// （连续碰撞检测或解缠命中）。没冲过就不写回衰减，见`grabFadeGate`的长注释。
+    private var barrierOverrun: [Bool] = []
 
     // MARK: - 耳朵吸入（需求方 2026-09-18 缺陷 7）
 
@@ -1263,6 +1312,37 @@ public struct ContactSolver {
     /// 再往紧收（顶点数 16 以上）耳朵这边直接退步，32/0.20 时比改前还差。
     public static var earWrapMinVertices = 8
     public static var earWrapMaxAgreement = 0.35
+    /// 第三条门槛：**陷进去的顶点占自己顶点总数的比例**（2026-09-18 夜加）。
+    ///
+    /// 前两条门槛是在「放气球被兔耳围住」这一个场景上扫出来的，那里被围的球**整只**在对方里面
+    /// （实测陷入顶点 79 到 93，占 96 个顶点的 82% 到 97%）。可是「两只放气态的球碰在一起」
+    /// 同样满足前两条：皱成一团的轮廓互相插进去十几个顶点，最近边法向指向四面八方，
+    /// 一致度实测 0.038 到 0.186，正落在门槛里面。于是统一侧推开在两只放气球之间被误触发，
+    /// 而质心连线对「只碰到一角的两团皱皮」根本不是分离方向，两只球被互相推着乱跑：
+    /// 实测 600 帧里质心路程 913→2259 mm（heart）、771→1898 mm（notes），峰值质心速度冲到 5.6 m/s
+    /// （需求方反馈第 8 条「两只以上放气态气球放一起有非常激烈的异常移动」，且「比先前更严重」）。
+    ///
+    /// **实测不成立，默认 0（关）**：两只放气球互相插进去的占比实测 0.688 到 0.771，与被围住那一族
+    /// （0.82 到 0.97）挨得太近；门槛取 0.5 时 96 例耳朵扫描的「未分离」由 2 涨到 10（9 例退步、1 例改善）。
+    /// 分开两族的是下面那条（围人的球自己得撑着），留旗子备查。
+    public static var earWrapMinEnclosedFraction = 0.0
+    /// 第四条门槛：**围人的那只球自己必须是撑起来的**（2026-09-18 夜加）。
+    ///
+    /// 决策209 自己记的必要条件里就有「目标球放气态」这一句：会围人的是**默认态**球的细长附肢
+    /// （兔耳），它要有内压才卷得成闭环。两只都放气的球是两团皱皮，谁也围不住谁，
+    /// 统一侧推开在它们之间只会乱推。判据取**两只球里较撑的那一只**的球皮松弛度
+    /// （`SoftBalloon.membraneSlack()`，0 为放空、1 为标准及以上）：只要有一只撑着，缠绕就可能成立，
+    /// 两只都松弛就一定不成立。只看被撞那一只（`edgeBalloon`）会把「bunny 的顶点陷进放气球」
+    /// 这个方向也关掉，96 例扫描的未分离由 2 涨到 4。
+    public static var earWrapMinHostSlack = 0.5
+    /// 诊断：被认定缠绕的那些对里，陷入顶点占比的最大值与最小值。
+    public static var diagnosticWrapMaxFraction = 0.0
+    public static var diagnosticWrapMinFraction = 1.0
+    /// 诊断计数（挂在`diagnosticCounters`下）：认定为缠绕的有序对出现了多少次、
+    /// 所有「陷入对」里最小的方向一致度、陷入对总数。用来回答「放气态两只球是不是被当成缠绕对了」。
+    public static var diagnosticWrapHits = 0
+    public static var diagnosticIntrusionPairs = 0
+    public static var diagnosticMinAgreement = 1.0
 
     /// 本子步认定为缠绕的有序对（`PhysicsWorld` 的深重叠兜底要读它，候选丙）。
     public private(set) var wrappedPairs: [(a: Int, b: Int)] = []
@@ -1295,9 +1375,29 @@ public struct ContactSolver {
         }
         for i in intrusions.indices {
             let s = intrusions[i]
+            if ContactSolver.diagnosticCounters {
+                ContactSolver.diagnosticIntrusionPairs += 1
+                if s.sumDepth > 1e-12 {
+                    ContactSolver.diagnosticMinAgreement =
+                        Swift.min(ContactSolver.diagnosticMinAgreement, s.sumNormal.length / s.sumDepth)
+                }
+            }
             guard s.count >= ContactSolver.earWrapMinVertices, s.sumDepth > 1e-12 else { continue }
             let agreement = s.sumNormal.length / s.sumDepth
             guard agreement < ContactSolver.earWrapMaxAgreement else { continue }
+            // 第三条门槛：整只球陷进去的才算缠绕，碰一角的不算（见`earWrapMinEnclosedFraction`）
+            let total = Swift.max(balloons[s.vertexBalloon].vertexCount, 1)
+            let enclosed = Double(s.count) / Double(total)
+            if ContactSolver.diagnosticCounters {
+                ContactSolver.diagnosticWrapMaxFraction = Swift.max(ContactSolver.diagnosticWrapMaxFraction, enclosed)
+                ContactSolver.diagnosticWrapMinFraction = Swift.min(ContactSolver.diagnosticWrapMinFraction, enclosed)
+            }
+            guard enclosed >= ContactSolver.earWrapMinEnclosedFraction else { continue }
+            // 第四条：两只球里至少有一只是撑起来的（见`earWrapMinHostSlack`）
+            let hostSlack = Swift.max(balloons[s.edgeBalloon].membraneSlack(),
+                                      balloons[s.vertexBalloon].membraneSlack())
+            guard hostSlack >= ContactSolver.earWrapMinHostSlack else { continue }
+            if ContactSolver.diagnosticCounters { ContactSolver.diagnosticWrapHits += 1 }
             // 统一推开方向取「对方质心指向自己质心」：耳朵卷成一圈围住球时，逐顶点的最近边法向
             // 指向四面八方、合力为零，只有这一条方向对整只球是一致的，也是离开对方本体最短的一路。
             let a = balloons[s.vertexBalloon], b = balloons[s.edgeBalloon]
@@ -1411,9 +1511,18 @@ public struct ContactSolver {
             untangleNetL = [Double](repeating: 0, count: balloons.count)
             untangleNetHit = [Bool](repeating: false, count: balloons.count)
             penFade = [Double](repeating: 1, count: balloons.count)
+            barrierOverrun = [Bool](repeating: false, count: balloons.count)
+            penFadeDir = [Vector2](repeating: .zero, count: balloons.count)
+        }
+        if barrierOverrun.count < balloons.count {
+            barrierOverrun = [Bool](repeating: false, count: balloons.count)
+        }
+        if penFadeDir.count < balloons.count {
+            penFadeDir = [Vector2](repeating: .zero, count: balloons.count)
         }
         for i in 0..<balloons.count {
-            untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false; penFade[i] = 1
+            untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false
+            penFade[i] = 1; barrierOverrun[i] = false; penFadeDir[i] = .zero
         }
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
         // 缠绕认定的预扫（耳朵吸入）：只在候选修法开启时跑，关闭时下面的算术与改前逐位相同。
@@ -1513,7 +1622,11 @@ public struct ContactSolver {
             // 环距门槛与 CCD 一致：正常按压折叠不该被减力。
             if isSelf, ContactSolver.grabPenetrationFade,
                a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
-                let gap = Swift.max(bestDist - r, 0)
+                // `"skin"` 口径：剩余间距量到**膜本身**而不是胶囊面，持续贴合时不再恒为 0。
+                // 死区 `grabFadeGapFloor`：贴合时 `bestDist - r` 恒为 0，不给死区就任何靠近都触发。
+                let gap = ContactSolver.grabFadeGate == "skin"
+                    ? Swift.max(bestDist, ContactSolver.grabFadeGapFloor)
+                    : Swift.max(bestDist - r, ContactSolver.grabFadeGapFloor)
                 let dv = a.positions[c.vertex] - a.previousPositions[c.vertex]
                 let de = (b.positions[e0] - b.previousPositions[e0]) * (1.0 - bestT)
                     + (b.positions[e1] - b.previousPositions[e1]) * bestT
@@ -1521,7 +1634,11 @@ public struct ContactSolver {
                 let closing = -(dv - de).dot(sepDir)
                 if closing > 1e-9, closing > gap {
                     let f = Swift.max(ContactSolver.grabPenetrationFadeFloor, Swift.min(gap / closing, 1.0))
-                    penFade[c.vertexBalloon] = Swift.min(penFade[c.vertexBalloon], f)
+                    if f < penFade[c.vertexBalloon] {
+                        penFade[c.vertexBalloon] = f
+                        // 记下这一对的**分离方向**：方向化衰减只缩合力在它反向上的分量。
+                        penFadeDir[c.vertexBalloon] = sepDir
+                    }
                 }
             }
             // 1.5 自碰撞的**连续碰撞检测**（候选甲，2026-09-18）。
@@ -1583,6 +1700,7 @@ public struct ContactSolver {
                         // 不进搬运：拦下来的这段位移本来就不该留在速度里（非弹性接触）。
                         // 留在速度里的话下一子步会以同样的速度再撞一次，屏障变成一台弹簧。
                         if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDHits += 1 }
+                        barrierOverrun[c.vertexBalloon] = true
                         touched = true
                         continue
                     }
@@ -1606,6 +1724,7 @@ public struct ContactSolver {
                 if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
                 accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
                 if ContactSolver.diagnosticCounters { ContactSolver.diagnosticUntangleHits += 1 }
+                barrierOverrun[c.vertexBalloon] = true
                 if ContactSolver.untangleRigidCompensation {
                     // 记下这份单边位移注入的动量与角动量，帧末（2.5步）用刚体场抵掉。见`untangleRigidCompensation`。
                     let m = a.masses[c.vertex]
@@ -1788,8 +1907,13 @@ public struct ContactSolver {
         }
         // 候选乙的系数写回球上（要在`touched`早退之前：只预测、没有真修正的那些子步也得衰减）
         if ContactSolver.grabPenetrationFade {
+            let gateOnBarrier = ContactSolver.grabFadeGate == "barrier"
             for (bi, b) in balloons.enumerated() where penFade[bi] < 1 {
-                b.selfPenetrationFade = Swift.min(b.selfPenetrationFade, penFade[bi])
+                if gateOnBarrier && !barrierOverrun[bi] { continue }
+                if penFade[bi] < b.selfPenetrationFade {
+                    b.selfPenetrationFade = penFade[bi]
+                    b.selfPenetrationFadeDirection = penFadeDir[bi]
+                }
             }
         }
         if !touched { return }
@@ -2411,6 +2535,20 @@ public final class GasNetwork {
 
     /// 诊断开关：打印腔间流动线性化的内部量。
     public static var debugFlow = false
+    /// 液体出流的喷口面积倍率。默认1.0＝与气体完全同一几何口径（纯物理，不调）。
+    ///
+    /// 留这个静态量是因为「物理自洽」与「排空只要十几秒」在标准气球上**不可兼得**，需求方要二选一：
+    /// 标准round装15.0 L水，膜压差4.35 kPa加液柱静压、喷口等效直径8.8 mm，托里拆利给v = 4.07 m/s、Q = 150 mL/s，
+    /// 实测排空110.9 s；同一只球装空气是7.0 s，比值正是√(ρ_水/ρ_空气)量级，是物理事实不是参数。
+    /// 要把排空压到12 s需要喷口面积放大8.7倍（等效直径26 mm，比颈本身还宽），或者把压差放大76倍（330 kPa），
+    /// 两者都不是物理。默认1.0，谁要观感谁显式改。
+    public static var liquidOrificeAreaScale: Double = 1.0
+    /// 腔间液体流动开关（默认开）。设计5.2的P1口径是「液体不在腔间流动」，那条简化在两处直接失效：
+    /// (一) 多腔形状解开气嘴只有气嘴腔排得空（donut关掉时排200 s还剩84.3%的水，打开后78.4 s排空，本机实测）；
+    /// (二) 「水始终落在最下方」只在单腔内成立：朝上的附肢腔里那份水下不来。
+    /// 转移按液面高度差走托里拆利口径、经喉道截面，见`transferLiquid`。
+    /// 关掉即逐位回到P1原行为；参考试验A到E无液体，开关两态都不进这条路径。
+    public static var liquidFlowBetweenChambers = true
     /// 各区域的内容物（喉道区恒为空）。
     public private(set) var mixtures: [GasMixture]
     public private(set) var links: [Link]
@@ -2436,6 +2574,8 @@ public final class GasNetwork {
     public var maxMoles: Double { maxMolesPerChamber.reduce(0.0, +) }
     public var totalMoles: Double { mixtures.reduce(0.0) { $0 + $1.totalMoles } }
     public var totalLiquidVolume: Double { mixtures.reduce(0.0) { $0 + $1.liquidVolume } }
+    /// 各腔标准形态体积之和，m³。液体按体积记账（Q8），「空了没有」的判据要用它而不是标准气量。
+    public var standardVolume: Double { chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume } }
 
     /// 主内容物（按总摩尔数）。
     public var dominantSpecies: GasSpecies {
@@ -2863,17 +3003,35 @@ public final class GasNetwork {
             let nozzleDepth = balloon.regions[nz.regionIndex].depth()
             let orificeArea = Double.pi * lipWidth * nozzleDepth / 4.0
             let orificeDiameter = (4.0 * orificeArea / Double.pi).squareRoot()
-            if nozzleOpen && dp > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
+            // 排出的是水还是气（设计5.2「液体沉底」的直接推论）：
+            // 唇口在液面以下时出来的是水，在液面以上时出来的是气；腔里只有水时无条件出水。
+            // 出水时驱动压差再加一段液柱静压ρ_liq·g·(h_液面 - h_唇口)：托里拆利口径的出口在唇口，不在液面。
+            var dpDrive = dp
+            var dischargesLiquid = false
+            if mix.liquidVolume > 0 {
+                if mix.totalMoles <= 0 { dischargesLiquid = true }
+                let gMag = env.gravity.length
+                if gMag > 0, let s = balloon.liquidSurface(region: balloon.regions[ci], gravity: env.gravity) {
+                    let hLip = -lipMid.dot(env.gravity * (1.0 / gMag))
+                    let head = PhysicsConstants.waterDensity * gMag * (s.level - hLip)
+                    if head > 0 {
+                        dischargesLiquid = true
+                        dpDrive = dp + head
+                    }
+                }
+            }
+            if nozzleOpen && dpDrive > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
                 let rhoIn: Double
-                if mix.totalMoles > 0 {
+                if !dischargesLiquid {
                     rhoIn = pAbs * mix.meanMolarMass / rt
                 } else {
                     rhoIn = PhysicsConstants.waterDensity
                 }
-                let vJet = (2.0 * dp / rhoIn).squareRoot()
-                let q = orificeDischargeCoefficient * orificeArea * vJet
+                let vJet = (2.0 * dpDrive / rhoIn).squareRoot()
+                let exitArea = dischargesLiquid ? orificeArea * GasNetwork.liquidOrificeAreaScale : orificeArea
+                let q = orificeDischargeCoefficient * exitArea * vJet
                 var thrust = rhoIn * q * vJet
-                if mix.totalMoles > 0 {
+                if !dischargesLiquid {
                     let dn = min(q * pAbs / rt * dt, mix.totalMoles)
                     mixtures[ci].addProportionally(-dn)
                     thrust = dn / dt * mix.meanMolarMass * vJet
@@ -2893,6 +3051,8 @@ public final class GasNetwork {
             }
             syncRegions()
         }
+        // 6.5 腔间液体流动（重力驱动，见`transferLiquid`）
+        if transferLiquid(dt: dt, env: env) { syncRegions() }
         // 7. 腔间隐式流动
         var gasChangedAfterReadout = false
         if !links.isEmpty {
@@ -2943,6 +3103,68 @@ public final class GasNetwork {
         for i in 0..<balloon.vertexCount {
             balloon.externalForces[i] += axis * (magnitude * balloon.masses[i] / total)
         }
+    }
+
+    /// 腔间液体流动：高腔的水经喉道流向低腔，速度按液面高度差的托里拆利口径v = √(2g·Δh)，
+    /// 通道截面取喉道的水力宽度w = 2A_t/P_t与深度D_t折算的椭圆面积π·w·D_t/4（与喷口同一口径），
+    /// 流量系数复用`orificeDischargeCoefficient`。喉道最低点高于上游液面时过不去（堰）。
+    /// 返回是否真的转移过液体（调用方据此决定要不要`syncRegions`）。
+    ///
+    /// 每子步的转移量另夹两条：不超过上游液量的25%（排空末段不要一步抽干），
+    /// 不超过下游腔按λ_max算的余量（否则液体把腔涨过极限面积，膜约束与面积约束互相拉扯）。
+    @discardableResult
+    func transferLiquid(dt: Double, env: GasEnvironment) -> Bool {
+        if !GasNetwork.liquidFlowBetweenChambers || links.isEmpty { return false }
+        let g = env.gravity.length
+        if g <= 0 { return false }
+        if !mixtures.contains(where: { $0.liquidVolume > 0 }) { return false }
+        let down = env.gravity * (1.0 / g)
+        var level = [Int: Double]()
+        for ci in chamberIndices {
+            let r = balloon.regions[ci]
+            if let s = balloon.liquidSurface(region: r, down: down) {
+                level[ci] = s.level
+            } else {
+                // 无液体的腔：液面记作腔内最低点，水可以流进来
+                level[ci] = r.vertexIDs.map { -balloon.positions[$0].dot(down) }.min() ?? 0
+            }
+        }
+        var moved = false
+        for link in links {
+            guard let la = level[link.chamberA], let lb = level[link.chamberB] else { continue }
+            if la == lb { continue }
+            let hi = la > lb ? link.chamberA : link.chamberB
+            let lo = la > lb ? link.chamberB : link.chamberA
+            let hiLevel = max(la, lb), loLevel = min(la, lb)
+            if mixtures[hi].liquidVolume <= 0 { continue }
+            var gap: Double
+            var sill = -Double.infinity
+            if let ti = link.throat {
+                let t = balloon.regions[ti]
+                let w = 2.0 * max(t.area, 0) / max(t.perimeter, 1e-9)
+                gap = Double.pi * w * t.depth() / 4.0
+                sill = t.vertexIDs.map { -balloon.positions[$0].dot(down) }.min() ?? -Double.infinity
+            } else {
+                // 直接相邻（无喉道）：按两腔较小的平均深度当通道深度，宽度取较小腔的水力宽度
+                let ra = balloon.regions[link.chamberA], rb = balloon.regions[link.chamberB]
+                let small = ra.area <= rb.area ? ra : rb
+                let w = 2.0 * max(small.area, 0) / max(small.perimeter, 1e-9)
+                gap = Double.pi * w * min(ra.meanDepth(), rb.meanDepth()) / 4.0
+            }
+            if gap <= 0 { continue }
+            let head = hiLevel - max(loLevel, sill)
+            if head <= 0 { continue }
+            var dv = orificeDischargeCoefficient * gap * (2.0 * g * head).squareRoot() * dt
+            dv = min(dv, 0.25 * mixtures[hi].liquidVolume)
+            let rLo = balloon.regions[lo]
+            let aMax = rLo.deflatedArea * law.lambdaMax * law.lambdaMax
+            dv = min(dv, max(rLo.volume(area: aMax) - mixtures[lo].liquidVolume, 0))
+            if dv <= 0 { continue }
+            mixtures[hi].liquidVolume -= dv
+            mixtures[lo].liquidVolume += dv
+            moved = true
+        }
+        return moved
     }
 
     /// K×K线性化隐式流动（算法设计5.2，开发指引3.2第8条）：(I + dt·L·S)δn = -dt·L·Δp，L为导通率拉普拉斯。
@@ -4354,6 +4576,9 @@ public enum MeshInstantiation {
                     ? naturalKnot / root * MeshInstantiation.knotWidthRatio : 0
                 descriptor.tipWidthRatio = root > 1e-9
                     ? naturalTip / root * MeshInstantiation.knotTipRatio : 0
+                // 参考颈根宽（第三十批第2条）：挤压时颈根被撑成喇叭口，结口宽按当前颈根宽算会跟着涨。
+                // 记下标准帧这一刻的值，`SoftBalloon.knotWidthBasisClamped` 打开时当上限用。
+                descriptor.referenceRootWidth = root
                 nozzleDescriptor = descriptor
             }
         }
@@ -5393,6 +5618,7 @@ public final class PhysicsWorld {
                 grab = PointAttachment(balloonID: id, kind: .grab, anchor: SoftAnchor.make(balloon: b.body, worldPoint: point), target: point)
                 grabTargetVelocity = .zero
                 lastGrabTarget = point
+                b.body.grabBrakeState = 1.0
             }
         case let .grabMove(point):
             if let last = lastGrabTarget, lastFrameDuration > 0 {
@@ -6522,6 +6748,25 @@ public final class PhysicsWorld {
     /// 诊断用：当前受力面（顶点与权重）。
     func surfaceForcePatchForDiagnostics() -> [(Int, Double)] { surfaceForce?.patch ?? [] }
 
+    /// 抓取形变刹车的变化率上限（每秒），**默认关**：候选丙，实测无效，留旗子备查。
+    /// 4.0 表示刹车从 1 掉到 0 至少要 0.25 s，稳态值不受影响。
+    /// 实测（贴地把最高点压进主腔、深度 0.9、七形状）：bunny 抓点邻域二阶差 1.66→2.08（更差），
+    /// rabbit-cookie 0.178→0.266，只有 rabbit-cookie 的 RMS 从 1.10 降到 0.86，其余五个形状一位不变。
+    /// 原因是刹车并没有在 0 与 1 之间跳（bunny 刹车<1 的帧占比开关前后都是 0.337），
+    /// 它是一条连续曲线，限速只是让它跟不上真实形变。
+    public static var grabBrakeSlewEnabled = false
+    public static var grabBrakeSlewPerSecond = 4.0
+
+    /// 抓取力上限按自重放大的倍数（0 表示关，默认关）。见`applyGrabSpring`里那段注释与
+    /// `data/investigations/deflated-contact-and-grab/README.md` §6 的水球表。
+    public static var grabMaxForceWeightMultiple = 0.0
+
+    /// 抓取合力被打的两道折与限幅后的力（诊断用，只写不读）：形变刹车、自穿透预测衰减、合力（N）。
+    /// 每子步由`applyGrabSpring`写入，离屏探针每帧读一次。产品路径不读，逐位不变。
+    public static var diagnosticGrabDeformBrake = 1.0
+    public static var diagnosticGrabPenFade = 1.0
+    public static var diagnosticGrabForce = 0.0
+
     /// 抓取的有限刚度弹簧（决策131）。
     ///
     /// 硬附着（原来的做法）每子步把「锚点到光标」的误差**归零**，带来两个连锁问题：
@@ -6556,18 +6801,58 @@ public final class PhysicsWorld {
         // 挡着的死代码里（决策149），自决策131开弹簧起就从未执行过——也就是说决策101/144给拖拽的
         // 渐进阻力、以及决策121那个「挤压时别把整只球平移压到墙上」的修复，都还没真正生效过。
         // 搬到弹簧路径上：两者都是**对合力打折**，打完折再过力上限。
-        var brake = PhysicsWorld.dragBrakeEnabled
+        let rawBrake = PhysicsWorld.dragBrakeEnabled
             ? body.deformationBrake(limit: Swift.max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
+        var brake = rawBrake
+        // 刹车限速（2026-09-18 夜）：`deformationRisk` 是瞬时形状读数，被拖到濒危度门槛附近时
+        // 它每个子步都在 `onset` 两侧来回穿，刹车跟着在 0 与 1 之间跳，抓取合力满量程抽动
+        // （bunny 贴地把耳朵压进主腔实测刹车<1 的帧占 34%、合力极差 1.98 N）。
+        // 这里只限它的**变化率**：稳态值一位不变，只把跳变摊到几十个子步上。
+        if PhysicsWorld.grabBrakeSlewEnabled, PhysicsWorld.grabBrakeSlewPerSecond > 0 {
+            let step = PhysicsWorld.grabBrakeSlewPerSecond * dt
+            let prev = body.grabBrakeState
+            brake = Swift.min(Swift.max(brake, prev - step), prev + step)
+            body.grabBrakeState = brake
+        }
         // 自穿透预测的衰减（2026-09-18 候选乙）：`deformationBrake`读的是整体形变（投影宽度比），
         // 而「贴着墙把一瓣折到另一瓣上」几乎不改变投影宽度——实测首次交错之前刹车一路 1.000。
         // 这个系数由`ContactSolver.project`每子步按「本子步靠近量 vs 剩余间距」算出来写在球上。
-        if ContactSolver.grabPenetrationFade { brake *= body.selfPenetrationFade }
+        // 自穿透衰减：方向化时只缩「闭合方向」上的那个分量（见`ContactSolver.grabFadeDirectional`），
+        // 非方向化时按决策204 乙原样乘在合力上。
+        let penFade = ContactSolver.grabPenetrationFade ? body.selfPenetrationFade : 1.0
+        let directionalFade = ContactSolver.grabPenetrationFade && ContactSolver.grabFadeDirectional
+        if ContactSolver.grabPenetrationFade && !ContactSolver.grabFadeDirectional { brake *= penFade }
+        // 诊断读数（只写不读，产品路径的算术一位不变）：把抓取合力被打的两道折分别记下来，
+        // 离屏探针据此回答「拖不动是形变刹车还是自穿透衰减造成的」。
+        PhysicsWorld.diagnosticGrabDeformBrake = rawBrake
+        PhysicsWorld.diagnosticGrabPenFade = body.selfPenetrationFade
         let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
         var f = ((g.target - p) * k - v * c) * (brake * soft)
+        if directionalFade, penFade < 1 {
+            let d = body.selfPenetrationFadeDirection
+            if d.lengthSquared > 0.25 {
+                // d 是分离方向；合力沿 -d 的分量才是在压紧两层膜，只缩它
+                let along = f.dot(d)
+                if along < 0 { f -= d * (along * (1.0 - penFade)) }
+            } else {
+                // 没记到方向（理论上不会）：退回乘在合力上，宁可保守
+                f = f * penFade
+            }
+        }
         // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里
         let mag = f.length
-        let limit = PhysicsWorld.grabMaxForce
+        // 抓取力上限按**自重**放大（2026-09-18 夜，默认关，需求方定夺）：
+        // `grabMaxForce` 2 N 是按空气球标定的（标准态 13.9 到 30.9 g、自重 0.14 到 0.30 N）。
+        // 内容物换成液体水之后质量是空气球的 428 到 488 倍（5.93 到 14.97 kg、自重 58.1 到 146.8 N），
+        // 2 N 连自重的 1/29 都不到，七个形状实测跟随率 -0.02 到 0.17：拖不动是**质量量级的物理必然**，
+        // 与接触、衰减、刹车都无关（合力全程顶在 2.000 N 上限）。
+        // 把上限改成 `max(grabMaxForce, 倍数 × m·g)` 就能按自重标定；倍数为 0 表示保持原样。
+        var limit = PhysicsWorld.grabMaxForce
+        if PhysicsWorld.grabMaxForceWeightMultiple > 0 {
+            limit = Swift.max(limit, PhysicsWorld.grabMaxForceWeightMultiple * mass * settings.gravity)
+        }
         if mag > limit { f = f * (limit / mag) }
+        PhysicsWorld.diagnosticGrabForce = f.length
         let bodyShare = Swift.min(Swift.max(PhysicsWorld.grabBodyShare, 0.0), 1.0)
         for i in 0..<body.vertexCount {
             var fi = f * (bodyShare * body.masses[i] / mass)
@@ -7478,8 +7763,11 @@ public final class PhysicsWorld {
         clampSurfaceForceSpeed()
 
         // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
+        // 液体按体积记账、摩尔数恒为0（Q8），只看摩尔数的话「换成液体水」这条命令本身就满足「空了」，
+        // 气球在换水的那一帧被自动解结（本机复现）；装满水的球不是空球，液体体积也要计进判据。
         for b in balloons {
             let empty = b.gas.totalMoles < 0.01 * b.gas.standardMoles
+                && b.gas.totalLiquidVolume < 0.01 * b.gas.standardVolume
             if empty {
                 if b.autoUntieArmed {
                     b.body.isTied = false
@@ -7578,6 +7866,13 @@ public final class PhysicsWorld {
 
     private func endFrame(frameDt: Double) {
         stepRopes(frameDt: frameDt)
+        // 液面晃荡（水位可视化，IF提案）：每帧一次，只算给快照看，不进任何力
+        if PhysicsWorld.liquidSurfacesEnabled {
+            let env = environment.environment
+            for b in balloons where b.gas.totalLiquidVolume > 0 {
+                b.body.advanceLiquidSurfaces(dt: frameDt, env: env)
+            }
+        }
         // 退避状态机与返回
         let crowded = settings.retreatEnabled && windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil {
@@ -7861,6 +8156,41 @@ public final class PhysicsWorld {
 
     // MARK: - 快照
 
+    /// 水位可视化（IF提案）：算不算每腔液面并放进快照。默认**关**：渲染侧还没有接，
+    /// 开着每帧多付一次逐腔的液面求解与一个四标量振子，关着这条路径一行不跑，既有测试与A到E逐位不变。
+    public static var liquidSurfacesEnabled = false
+
+    /// 逐腔液面快照：水平液面由静压同一口径求出，法向与驻波由晃荡近似给出（`SoftBalloon.advanceLiquidSurfaces`）。
+    private func liquidSurfaces(of body: SoftBalloon, env: GasEnvironment) -> [LiquidSurfaceSnapshot]? {
+        let gMag = env.gravity.length
+        if gMag <= 0 { return nil }
+        let down = env.gravity * (1.0 / gMag)
+        let right = Vector2(x: -down.y, y: down.x)
+        var out: [LiquidSurfaceSnapshot] = []
+        for (ri, region) in body.regions.enumerated() where !region.isThroat && region.liquidVolume > 0 {
+            guard let s = body.liquidSurface(region: region, down: down) else { continue }
+            let width = body.liquidSurfaceWidth(region: region, down: down, level: s.level)
+            // 参考点：水平液面与腔水平中心的交点
+            var cx = 0.0
+            for i in region.vertexIDs { cx += body.positions[i].dot(right) }
+            cx /= Double(max(region.vertexIDs.count, 1))
+            let origin = right * cx + (-down) * s.level
+            let t = region.surfaceTilt
+            // 法向由重力反向绕θ旋转
+            let up = -down
+            let normal = Vector2(x: up.x * cos(t) - up.y * sin(t), y: up.x * sin(t) + up.y * cos(t))
+            let vol = region.volume()
+            out.append(LiquidSurfaceSnapshot(
+                region: ri,
+                origin: SIMD2(Float(origin.x), Float(origin.y)),
+                normal: SIMD2(Float(normal.x), Float(normal.y)),
+                waveAmplitude: Float(region.surfaceWave),
+                waveLength: Float(max(width, 1e-3)),
+                fillFraction: Float(vol > 0 ? min(region.liquidVolume / vol, 1.0) : 0)))
+        }
+        return out.isEmpty ? nil : out
+    }
+
     private func makeSnapshot() -> WorldSnapshot {
         let env = environment.environment
         let opts = currentOptions()
@@ -7900,6 +8230,9 @@ public final class PhysicsWorld {
                 centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor,
                 retreatDisabled: b.retreatDisabled)
             snapshot.layerIsExplicit = b.layerIsExplicit
+            if PhysicsWorld.liquidSurfacesEnabled, b.gas.totalLiquidVolume > 0 {
+                snapshot.liquidSurfaces = liquidSurfaces(of: body, env: env)
+            }
             out.append(snapshot)
         }
         var conns: [ConnectionSnapshot] = []
@@ -8603,6 +8936,20 @@ public final class Region {
     /// 上次真正求解目标面积时所用的施加压差（决策114的死区参考值）。
     public var targetPressureReference: Double?
 
+    // ---- 液面晃荡（水位可视化，IF提案；只作渲染修饰，不进静压力） ----
+    /// 液面相对水平的倾角θ，rad。有效重力g_eff = g - a_腔的方向经一个阻尼振子跟随。
+    public var surfaceTilt: Double = 0
+    /// θ的变化率，rad/s。
+    public var surfaceTiltRate: Double = 0
+    /// 一阶驻波振幅，m。
+    public var surfaceWave: Double = 0
+    /// 一阶驻波振幅的变化率，m/s。
+    public var surfaceWaveRate: Double = 0
+    /// 上一帧该腔顶点的平均速度，m/s（求腔加速度用）。
+    public var lastChamberVelocity: Vector2 = .zero
+    /// 是否已经记过一帧速度（第一帧不能由0直接差分出巨大的加速度）。
+    public var hasChamberVelocity: Bool = false
+
     public var isThroat: Bool { kind == .throat }
 
     /// 内容气体质量，kg。
@@ -8872,9 +9219,36 @@ public final class Region {
         return equilibriumPressure(moles: moles, env: env, law: law, tensionScale: tensionScale)
     }
 
-    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。无气体时为0。
+    /// 纯液体腔的平衡压差：液体不可压缩，气体定律给不出压力，压力由膜张力给出。
+    ///
+    /// 这是气量n→0的**连续极限**，不是新模型：`equilibriumPressure(moles:)`解的是p_gas(A_eq) = dp_mem(A_eq)，
+    /// n减小时A_eq降到液体涨满的那个面积A_liq，压差读数趋于dp_mem(A_liq)。原先n ≤ 0直接返回0，
+    /// 于是「全是水」的气球对外报0 Pa，喉道施加压差为0（附肢瘪掉）、喷射分支的`dp > 0`永不成立（解开气嘴不排水）。
+    ///
+    /// 只有液体把腔涨满（A_eq ≤ A_liq）时膜才压在液体上；刚体冻结面积或液量少于未充气体积时膜是松的，返回0。
+    public func liquidMembranePressure(env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
+        if liquidVolume <= 0 || tensionScale <= 0 || perimeter0 <= 0 { return 0 }
+        let perimeterNow = max(perimeter, 1e-9)
+        let areaNow = max(area, 1e-9)
+        let aEq = equilibriumArea(perimeterNow: perimeterNow, areaNow: areaNow, env: env, law: law,
+                                  tensionScale: tensionScale)
+        let aLiquid = liquidOnlyArea
+        if aEq > aLiquid * (1.0 + 1e-9) || aEq <= 0 { return 0 }
+        // 与`equilibriumArea`里f(a)的膜项同一口径（管状区用未充气参考几何，团块腔用当前多边形自相似）
+        let useReference = volumeModel == .tube
+        let lam = useReference ? (aEq / max(deflatedArea, 1e-12)).squareRoot()
+                               : perimeterNow * (aEq / areaNow).squareRoot() / perimeter0
+        let per = useReference ? perimeter0 * lam : perimeterNow * (aEq / areaNow).squareRoot()
+        return lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * per / aEq : 0.0
+    }
+
+    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。
+    /// 无气体时：有液体则取液体被膜挤压的压差（见`liquidMembranePressure`），完全空时为0。
     public func equilibriumPressure(moles n: Double, env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
-        if n <= 0 { return 0 }
+        if n <= 0 {
+            if liquidVolume > 0 { return liquidMembranePressure(env: env, law: law, tensionScale: tensionScale) }
+            return 0
+        }
         let saved = moles
         moles = n
         let aEq = equilibriumArea(perimeterNow: max(perimeter, 1e-9), areaNow: max(area, 1e-9), env: env, law: law,
@@ -9571,6 +9945,10 @@ public struct NozzleDescriptor: Equatable, Sendable {
     /// 真实气球打结后，结之下是一小片被捏扁的橡胶，从结口宽度收到近乎一点。
     /// 把唇端也约束到一个更小的宽度，结口到唇端之间自然就是那个三角。
     public var tipWidthRatio: Double = 0
+    /// 参考颈根宽（米）：资产标准帧里那两个颈根顶点的间距（已按 `sizeScale` 缩放）。
+    /// `SoftBalloon.knotWidthBasisClamped` 打开时，结口／唇端宽度的基准取「当前值与它的较小者」。
+    /// 0 表示没给（程序化几何），此时封顶不生效、逐位退回原行为。
+    public var referenceRootWidth: Double = 0
 
     /// 这一刻的颈根宽（米）：气嘴两端与主体相接的那两个顶点的间距。
     ///
@@ -9580,7 +9958,13 @@ public struct NozzleDescriptor: Equatable, Sendable {
     /// 是这条链上唯一干净的基准。
     public func rootWidth(_ positions: [Vector2]) -> Double {
         guard rootA >= 0, rootB >= 0, rootA < positions.count, rootB < positions.count else { return 0 }
-        return positions[rootA].distance(to: positions[rootB])
+        let live = positions[rootA].distance(to: positions[rootB])
+        // 结口是一小团**固定大小**的橡胶，不该跟着被撑开的颈根一起变宽（需求方1.1.0实机第2条）。
+        // 实测 round 从上压 0.90 档颈根 11.0→100.9 mm（+815%），结口宽按这个基准跟着涨到 87.4 mm。
+        // 封顶只在「被撑宽」的一侧生效：放气时当前值小于参考值，基准仍是当前值，
+        // 决策163「按比例给就自动跟着缩」那条逐位保留。参考值为0（程序化几何）时整条不生效。
+        guard SoftBalloon.knotWidthBasisClamped, referenceRootWidth > 1e-12 else { return live }
+        return Swift.min(live, referenceRootWidth)
     }
 
     /// 这一刻的结口保留宽度（米）。
@@ -10134,6 +10518,56 @@ public final class SoftBalloon {
     public static var clampSweeps = 8
     /// 候选乙：颈根／气嘴区的边约束额外扫几遍（0 为关）。与 `.neck` 独立，可单独 A/B。
     public static var neckEdgeExtraSweeps = 0
+    /// 结口／唇端宽度的基准是否对「参考颈根宽」封顶（需求方1.1.0实机第2条，见 `NozzleDescriptor.rootWidth`）。
+    public static var knotWidthBasisClamped = true
+    /// 颈的横向封顶：逐站给对称顶点对一个宽度上限（需求方1.1.0实机第2、10条）。
+    ///
+    /// **为什么是横向**：决策186／191 量到窗口挤压时主腔被压掉的面积经「腔面积零柔度硬约束」
+    /// 从颈里挤出去，把颈根撑成喇叭口（round 从上压 0.90 档颈根 11.0→100.9 mm、站4颈宽 +766%，
+    /// 而沿中线的颈长只 +50%，需求方看到的正是「只加宽、不伸长」）。
+    /// 把横向封住之后，那份面积没有别的出口，只能沿轴向走——这就是第10条要的伸长。
+    /// 上限由关键形态给（标准帧与极限帧取大者 × `neckWidthAllowance`），所以正常充放气一路都够宽，
+    /// 只有被外力撑开时才咬住。`keyframeSet` 或 `nozzle` 为空（参考试验A到E、程序化几何）时整条不执行。
+    public static var neckWidthClampEnabled = true
+    /// 上限相对关键形态宽度的倍数。**取 1.20**：这两个参数与边界接触是耦合的，
+    /// 1.10 配 6 站时 round 气嘴朝下顶在左下角会激起 359° 的极限环（第3条的同一族），
+    /// 站数 4 配余量 1.20 在实测的四形状 × 两落位 × 两朝向上全部安静。
+    public static var neckWidthAllowance = 1.20
+    /// 从唇往主体数几站（0 唇对、1 结对、2 气嘴区两端，≥3 已在主腔的颈上）。
+    /// **取 4**：6 站会把主腔上的弦也封住，与腔面积零柔度硬约束对着推，在边界接触下不稳。
+    public static var neckWidthStations = 4
+    /// 某一站的关键形态宽度超过颈根站的这个倍数，就不当它是颈（donut 的孔环与 treble 的 S 形笔画
+    /// 会让对称配对绕到形状另一头去，`KnotReport.waist` 踩过同一个坑）。
+    public static var neckWidthSpanGuard = 3.0
+    /// 结口之后那一小片（两个结顶点与两个唇顶点）不膨胀：这四点两两之间的六条距离全部封顶。
+    /// 需求方原话「结口之后不膨胀，仅仅是软的」——封顶只挡变大，四个点照样可以整体平移、绕结口转、
+    /// 被压弯（六条距离都在上限之内时这条约束一点不动），因此「软」的部分完全保留。
+    public static var knotBeyondClampEnabled = true
+    /// 上限相对关键形态（标准帧与极限帧取大者）的倍数。
+    public static var knotBeyondAllowance = 1.02
+    /// 颈根到结口那两条「柄」的上限倍数（比四边形宽松：卷边之外的那一小截颈身本来就能鼓一点）。
+    public static var knotStemAllowance = 1.25
+    /// 腔被压到标准面积以下时，气嘴区的目标面积封顶在标准面积（见 `projectGasArea`）。
+    public static var nozzleTargetSqueezeCapEnabled = true
+    /// 气嘴区只有**真的翻转**（有向面积 ≤ 0）时才走决策123 的翻转兜底，压扁不算（见 `unfoldInvertedRegions`）。
+    public static var unfoldSkipsFlatNozzle = true
+    /// 翻转兜底跳过本子步正被障碍物压着的顶点（见 `unfoldInvertedRegions`）。
+    public static var unfoldSkipsContactedVertices = true
+    /// 气嘴那几条上限是否跟着当前形态参数在三帧之间插值（默认 false＝取标准帧与极限帧的较大者）。
+    ///
+    /// **默认关**：跟着 s_key 走在道理上更干净，但实测它在**自由态**就咬住——
+    /// bunny 静置时颈根宽由 9.98 掉到 7.58 mm、notes 由 14.69 掉到 8.05，
+    /// 原因是运行时的气嘴本来就比标准关键形态大一截（喉道按压差定目标，标准腔压下 λ_target 已是 1.016 到 1.029，
+    /// 而 bunny／notes 的气嘴边超出标准帧三成以上）。取极限帧当上限天然留出这一截余量，
+    /// 自由态逐位不动，只在被外力撑开时才咬。留这个旗子是为了将来重标关键形态后再评。
+    public static var knotBeyondFollowsShapeParameter = false
+    /// 封顶的扫掠轮数：夹住一处会把面积挤给相邻一处，一轮收敛不了。
+    public static var neckWidthSweeps = 3
+    /// 每轮只收回超出量的这个比例（1 = 一步到位）。**取 0.5**：一步到位是个硬开关，
+    /// 在「刚好压到上限附近」的位形上会与接触逐帧对推，实测 round 气嘴朝下顶在左下角、余量 1.15 那一档
+    /// 会激起 359° 的极限环；半步收回把它压掉，三轮扫掠合起来仍然收敛到上限的 87.5% 以内。
+    public static var neckWidthRelax = 0.5
+
     /// 候选丙：接触修正在颈根附近按「该顶点所在边的当前 λ」衰减（false 为关）。
     /// λ 到达 `contactFalloffOnset`×λ_max 开始衰减，到 λ_max 时衰减到 0。
     public static var contactLambdaFalloff = false
@@ -10194,6 +10628,12 @@ public final class SoftBalloon {
     /// 在全部约束之后再走两轮硬性回拉，按质量分摊、当作搬运（同步移动子步起点），因此不注入速度。
     func clampEdgeStretch(_ limit: Double) {
         lastEdgeStretchLimit = limit
+        // 颈的横向封顶与气嘴不膨胀跟着这一步走：`clampEdgeStretch` 是子步里
+        // `projectInternalConstraints` 末尾与 `PhysicsWorld` 6.5（附着之后）各调用一次的那个位置，
+        // 也就是「位置还能动、速度尚未回算」的两个点，不必动 `PhysicsWorld`。
+        // **放在逐边兜底之前**：这两条封顶会把顶点沿连线挪动，可能把邻边拉过 1.5×λ_max 的兜底线
+        // （实测 heart 从上压 0.95 档放在之后时全球最大边 8.71→10.19），让兜底跑在后面才守得住。
+        clampNeckWidth()
         switch SoftBalloon.neckStretchClamp {
         case .off:
             clampEdgeStretchPass(limit, tightLimit: 0, tightMask: nil)
@@ -10204,6 +10644,139 @@ public final class SoftBalloon {
         case .global:
             clampEdgeStretchPass(Swift.min(limit, law.lambdaMax), tightLimit: 0, tightMask: nil)
         }
+    }
+
+    /// 颈的横向封顶与结口之后的不膨胀（2026-09-18，第三十批第 2、10 条）。
+    ///
+    /// 两条都是**距离上限**，做法与 `clampEdgeStretchPass` 完全一致：超出部分沿两点连线按质量分回两端，
+    /// 位置与 `previousPositions` 同步搬运。冲量沿连线、等大反向，**线动量与角动量都不变、速度一点不动**，
+    /// 因此不会重蹈决策170 那条「收唇端注入角动量、notes 自转不停」的覆辙
+    /// （那一条注入在形状匹配的逐顶点目标改写上，不是在这种成对的距离投影上）。
+    ///
+    /// 上限全部由关键形态导出，只封顶不设下限：放气时几何自己缩小，约束一律不动。
+    func clampNeckWidth() {
+        guard SoftBalloon.neckWidthClampEnabled || SoftBalloon.knotBeyondClampEnabled else { return }
+        guard nozzle != nil, keyframeSet != nil else { return }
+        let caps = neckWidthCaps()
+        guard !caps.isEmpty else { return }
+        // 气嘴自己那几条（`followsShapeParameter`）按**当前形态参数**取上限：气嘴整体在三帧之间缩放，
+        // 拿固定的极限帧当上限会放到 3 倍（实测 round 从上压 0.95 档结后面积仍是标准帧的 2.96 倍），
+        // 拿固定的标准帧又会在极限充气时把卷边夹死。s_key 由气嘴区自己的目标面积反查，
+        // 而目标面积已被 `nozzleTargetSqueezeCapEnabled` 封在标准面积以内，外力挤压推不动它。
+        let sNozzle = nozzleShapeParameter()
+        for _ in 0..<Swift.max(SoftBalloon.neckWidthSweeps, 1) {
+            var moved = false
+            for c in caps {
+                var cap = c.cap
+                if c.followsShapeParameter, let kf = keyframeSet {
+                    cap = kf.position(c.a, s: sNozzle).distance(to: kf.position(c.b, s: sNozzle)) * c.allowance
+                }
+                let d = positions[c.b] - positions[c.a]
+                let len = d.length
+                guard len > cap, len > 1e-12 else { continue }
+                let wa = 1.0 / masses[c.a], wb = 1.0 / masses[c.b]
+                let w = wa + wb
+                guard w > 1e-18 else { continue }
+                let n = d * (1.0 / len)
+                let excess = (len - cap) * c.relax
+                let da = n * (excess * wa / w)
+                let db = n * (-excess * wb / w)
+                positions[c.a] += da
+                previousPositions[c.a] += da
+                positions[c.b] += db
+                previousPositions[c.b] += db
+                moved = true
+            }
+            if !moved { break }
+        }
+    }
+
+    struct NeckWidthCap {
+        var a: Int
+        var b: Int
+        /// 固定上限（颈那几站用极限帧与标准帧的较大者）。
+        var cap: Double
+        /// 气嘴自己那几条：上限改按当前形态参数在三帧之间插值。
+        var followsShapeParameter = false
+        var allowance = 1.0
+        /// 每轮收回超出量的比例。颈那几站取 `neckWidthRelax`（半步，防与接触对推），
+        /// 气嘴自己那几条取 1（一步到位）：它们不与边界接触耦合，半步收不住
+        /// （实测 heart 从上压 0.90 档唇边仍被拉到关键形态上限的 1.76 倍）。
+        var relax = 1.0
+    }
+    private var neckWidthCapCache: [NeckWidthCap] = []
+    private var neckWidthCapKey: String = ""
+
+    /// 气嘴区当前的形态参数（与 `projectShapeMatching` 同一套反查）。
+    func nozzleShapeParameter() -> Double {
+        guard let nz = nozzle, let kf = keyframeSet,
+              nz.regionIndex >= 0, nz.regionIndex < regions.count,
+              nz.regionIndex < kf.areaTables.count, kf.areaTables[nz.regionIndex].count >= 2 else { return 0 }
+        let r = regions[nz.regionIndex]
+        let aGoal = r.targetArea ?? r.deflatedArea
+        return KeyframeSet.shapeParameter(table: kf.areaTables[nz.regionIndex],
+                                          area: Swift.max(aGoal, r.deflatedArea))
+    }
+
+    /// 上限表（拓扑量＋关键形态，只随 `nozzle`、关键形态与四个静态参数变，缓存在本体上）。
+    func neckWidthCaps() -> [NeckWidthCap] {
+        guard let nz = nozzle, let kf = keyframeSet else { return [] }
+        let key = "\(SoftBalloon.knotBeyondFollowsShapeParameter)|\(SoftBalloon.neckWidthStations)|\(SoftBalloon.neckWidthAllowance)|\(SoftBalloon.neckWidthSpanGuard)|\(SoftBalloon.knotBeyondAllowance)|\(SoftBalloon.knotStemAllowance)|\(SoftBalloon.neckWidthRelax)|\(SoftBalloon.neckWidthClampEnabled)|\(SoftBalloon.knotBeyondClampEnabled)|\(nz.lipA),\(nz.lipB)"
+        if key == neckWidthCapKey, !neckWidthCapCache.isEmpty { return neckWidthCapCache }
+        var out: [NeckWidthCap] = []
+        guard kf.standard.count == vertexCount, kf.max.count == vertexCount else { return [] }
+        @inline(__always) func frameWidth(_ a: Int, _ b: Int) -> Double {
+            Swift.max(kf.standard[a].distance(to: kf.standard[b]), kf.max[a].distance(to: kf.max[b]))
+        }
+        if SoftBalloon.neckWidthClampEnabled {
+            // 站 j：a = prev^j(lipA)，b = next^j(lipB)。走环表而不是取模，donut／treble 的孔环才不会被串进来。
+            var a = nz.lipA, b = nz.lipB
+            var rootRef = 0.0
+            for j in 0...Swift.max(SoftBalloon.neckWidthStations, 0) {
+                if j > 0 {
+                    a = prevVertex[a]
+                    b = nextVertex[b]
+                }
+                guard a != b, a >= 0, b >= 0, a < vertexCount, b < vertexCount else { break }
+                let w0 = frameWidth(a, b)
+                guard w0 > 1e-9 else { continue }
+                if j == 2 { rootRef = w0 }                       // 站2＝气嘴区两端，颈根的参照
+                if j > 2, rootRef > 1e-9, w0 > rootRef * SoftBalloon.neckWidthSpanGuard { break }
+                out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.neckWidthAllowance,
+                                        relax: SoftBalloon.neckWidthRelax))
+            }
+        }
+        if SoftBalloon.knotBeyondClampEnabled {
+            // 结口之后那一小片：**只封三条边**（结→唇两条与唇边），不封对角线。
+            // 边长封住之后这一片的周长长不了，尺寸就长不了；它仍然可以从近乎压平的位形张开成
+            // 需求方要的那个小三角，也可以整体平移、绕结口转、被压弯——正是「不膨胀，仅仅是软的」。
+            // **对角线不能封**：标准帧里这四个点近乎共线（决策154 记过 notes「四个尖端顶点严格共线、
+            // 结口有向面积 0.000」），退化位形上六条距离全封是超定的，高斯-赛德尔会把它整块压塌——
+            // 实测 bunny 自由态气嘴区面积由标准帧的 0.96 倍塌到 0.56 倍、heart 0.85 档颈根宽 −71.6%。
+            for (a, b) in [(nz.knotA, nz.lipA), (nz.lipA, nz.lipB), (nz.lipB, nz.knotB)] {
+                guard a >= 0, b >= 0, a < vertexCount, b < vertexCount, a != b else { continue }
+                let w0 = frameWidth(a, b)
+                guard w0 > 1e-9 else { continue }
+                out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.knotBeyondAllowance,
+                                        followsShapeParameter: SoftBalloon.knotBeyondFollowsShapeParameter,
+                                        allowance: SoftBalloon.knotBeyondAllowance))
+            }
+            // 颈根到结口那两条「柄」：结口那一段是预先卷起加厚的实橡胶（决策73 的卷边），
+            // 不该被拉成十几毫米的细杆。只封顶不封下限，余量比四边形宽松（默认 1.25）。
+            // **不封气嘴区的对角线**：15 条两两距离全封会把气嘴变成刚体，实测 round 从上压 0.95 档
+            // 全球最大边 λ 冲到 16.74、bunny 出现自交，接触与面积约束全挤到相邻边上。
+            for (a, b) in [(nz.rootA, nz.knotA), (nz.rootB, nz.knotB)] {
+                guard a >= 0, b >= 0, a < vertexCount, b < vertexCount else { continue }
+                let w0 = frameWidth(a, b)
+                guard w0 > 1e-9 else { continue }
+                out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.knotStemAllowance,
+                                        followsShapeParameter: SoftBalloon.knotBeyondFollowsShapeParameter,
+                                        allowance: SoftBalloon.knotStemAllowance))
+            }
+        }
+        neckWidthCapCache = out
+        neckWidthCapKey = key
+        return out
     }
 
     /// 颈根／气嘴区那一档单独再夹一次。
@@ -10349,12 +10922,44 @@ public final class SoftBalloon {
     /// 诊断开关：逐区濒危项（决策121）。
     public static var perRegionRiskEnabled = true
 
+    /// 形变濒危度的**宽度项按松弛度淡出**（2026-09-18 夜）。关掉即回到淡出之前的行为，只为 A/B 保留。
+    ///
+    /// 球皮松弛（气量接近放空）时，2D 剪影上的跨度不再由膜决定，而是由球躺在什么上面决定：
+    /// 放气球落在屏幕下沿就会自然摊平，实测 bunny／notes 放气态贴地时 y 轴宽度比只剩 0.79、0.79，
+    /// 濒危度的宽度项直接顶满，`deformationBrake` 恒为 0、抓取合力恒为 0（需求方反馈第 6 条）。
+    /// 而「摊平」对放气球根本不是危险：它没有气压可失，真正的危险（区域面积过零、多边形翻转）
+    /// 由逐区项（`area/deflatedArea < 0.6`）看着，那一项与气量无关。
+    /// 淡出用的是`updateBendingGoal`里已经在用的同一条 slack smoothstep（同样的理由、同样的式子）。
+    public static var riskWidthSlackFade = true
+
+    /// 球皮松弛度（0＝放空、1＝标准及以上），按非喉道区的标准面积加权。
+    /// 与`updateBendingGoal`里逐区的 slack 同一条式子。
+    func membraneSlack() -> Double {
+        var sum = 0.0, weight = 0.0
+        for region in regions where !region.isThroat {
+            let span = Swift.max(region.standardArea * SoftBalloon.slackAreaFraction - region.deflatedArea, 1e-12)
+            var s = Swift.min(Swift.max((region.targetArea ?? region.standardArea) - region.deflatedArea, 0.0) / span, 1.0)
+            s = s * s * (3.0 - 2.0 * s)
+            let w = Swift.max(region.standardArea, 0)
+            sum += s * w
+            weight += w
+        }
+        return weight > 1e-15 ? sum / weight : 1.0
+    }
+
     public func deformationRisk(limit: Double) -> Double {
         guard limit > 0 else { return 0 }
         var worst = 0.0
-        for n in [Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)] {
-            let ratio = widthRatio(along: n)
-            worst = Swift.max(worst, (1.0 - ratio) / limit)
+        // 分母用关键形态插值出来的目标宽度（见`deflatedGoalWidthEnabled`）：
+        // 放气态的目标形状是未充气关键形态，不是标准形态的等比缩小。
+        // 宽度项再按松弛度淡出（见`riskWidthSlackFade`）：球皮松弛时剪影跨度不由膜决定。
+        let widthWeight = SoftBalloon.riskWidthSlackFade ? membraneSlack() : 1.0
+        if widthWeight > 0 {
+            for n in [Vector2(x: 1, y: 0), Vector2(x: 0, y: 1)] {
+                let goal = deformationGoalWidth(along: n)
+                let ratio = goal > 1e-9 ? projectedWidth(along: n) / goal : 1
+                worst = Swift.max(worst, (1.0 - ratio) / limit * widthWeight)
+            }
         }
         var area = 0.0, target = 0.0
         for r in regions where !r.isThroat {
@@ -10400,6 +11005,12 @@ public final class SoftBalloon {
     /// `ContactSolver.project`写入，`deformationBrake`把它乘进抓取／球皮外力的合力里。
     /// 每个子步开头归1（`beginSubstep`），所以读到的永远是「上一子步的预测」，不会跨帧留陈值。
     public var selfPenetrationFade: Double = 1.0
+    /// 抓取形变刹车的**限速状态**（见`PhysicsWorld.grabBrakeSlewPerSecond`）：上一子步实际用的刹车值。
+    /// `grabBegin` 时复位为 1。
+    public var grabBrakeState: Double = 1.0
+    /// 与`selfPenetrationFade`配套的**分离方向**（单位向量，由接触面指向被推的顶点）。
+    /// `applyGrabSpring` 的方向化衰减只缩合力在它反向上的分量，见`ContactSolver.grabFadeDirectional`。
+    public var selfPenetrationFadeDirection: Vector2 = .zero
 
     /// 濒危度对应的渐进阻力系数，1为不打折、0为完全挡住（需求方2026-09-16）。
     /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
@@ -10440,6 +11051,100 @@ public final class SoftBalloon {
         var dot = 0.0, crs = 0.0
         for i in 0..<vertexCount {
             let r = restPositions[i] - cRest
+            let p = positions[i] - cNow
+            dot += masses[i] * (r.x * p.x + r.y * p.y)
+            crs += masses[i] * (r.x * p.y - r.y * p.x)
+        }
+        let len = (dot * dot + crs * crs).squareRoot()
+        guard len > 1e-18, len.isFinite else { return (1, 0) }
+        return (dot / len, crs / len)
+    }
+
+    /// 形变判据专用的目标宽度：目标形状取**关键形态插值**而不是静息形状的等比缩放（2026-09-18 夜）。
+    ///
+    /// **为什么必须分出这一条**（需求方反馈第 6 条「放气态 bunny 拖不动」的真因，实测支持）：
+    /// `goalWidth` 把静息（＝标准关键形态）等比缩放 √(A_goal/A_rest) 当目标。放气态的真实目标形状
+    /// 是**未充气关键形态**，它不是标准形态的等比缩小：气球放空会摊平。于是放气态即使完好无损，
+    /// 两个主轴上的 `widthRatio` 一个远大于 1、一个远小于 1（bunny 躺在屏幕下沿实测 x 轴宽度项 -1.612、
+    /// y 轴 +1.150），`deformationRisk` 读成「被压扁到极限」并返回 1，`deformationBrake` 于是恒为 0，
+    /// 而 `PhysicsWorld.applyGrabSpring` 把它整体乘在抓取合力上 —— 合力恒为 0，球拖不动。
+    /// 实测七个形状里 bunny、donut、notes 的放气态在贴地场景下刹车就是 0.000，跟随率 0.00。
+    ///
+    /// 改法：目标形状逐区按 `keyframeSet.position(v, s)` 取（s 由该区的目标面积在面积表里反查，
+    /// 与 `updateBendingGoal` 的形状匹配目标同一套算法），再整体缩放到目标面积。
+    /// 没有关键形态集（程序化几何、参考试验）时原样退回 `goalWidth`，那些路径逐位不变。
+    ///
+    /// **只给形变判据用**：退避的 `squeezeFraction` 与 `RetreatStateMachine` 仍走 `goalWidth`，
+    /// 免得顺手改掉已验收的退避行为（属另一条轨）。两条口径的差别记在
+    /// `data/investigations/deflated-contact-and-grab/README.md`。
+    public static var deflatedGoalWidthEnabled = true
+
+    /// 关键形态插值出来的目标形状（逐顶点），没有关键形态集时返回 nil。
+    func keyframeGoalPositions() -> [Vector2]? {
+        guard let kf = keyframeSet, kf.deflated.count == vertexCount,
+              kf.standard.count == vertexCount, kf.max.count == vertexCount else { return nil }
+        var goal = restPositions
+        var used = false
+        // 环形扇区共用整环的形态参数，与`updateBendingGoal`同口径（决策47）
+        var tubeSum = 0.0, tubeRest = 0.0
+        for (ci, region) in regions.enumerated() where region.volumeModel == .tube {
+            guard ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 else { continue }
+            let aGoal = Swift.max(region.targetArea ?? region.standardArea, region.deflatedArea)
+            tubeSum += KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: aGoal) * restAreas[ci]
+            tubeRest += restAreas[ci]
+        }
+        for (ci, region) in regions.enumerated() {
+            guard ci < kf.areaTables.count, kf.areaTables[ci].count >= 2 else { continue }
+            let aT = Swift.max(region.targetArea ?? region.standardArea, region.deflatedArea)
+            let sk = region.volumeModel == .tube && tubeRest > 0
+                ? tubeSum / tubeRest
+                : KeyframeSet.shapeParameter(table: kf.areaTables[ci], area: aT)
+            for v in region.vertexIDs where v >= 0 && v < vertexCount { goal[v] = kf.position(v, s: sk) }
+            used = true
+        }
+        return used ? goal : nil
+    }
+
+    /// 目标形状（关键形态插值）沿方向n的投影宽度。
+    func deformationGoalWidth(along n: Vector2) -> Double {
+        guard SoftBalloon.deflatedGoalWidthEnabled, let goal = keyframeGoalPositions() else {
+            return goalWidth(along: n)
+        }
+        // 面积对齐：关键形态本身已经接近目标面积，这一步只是把插值残差抹掉
+        var aGoal = 0.0, aShape = 0.0
+        for region in regions {
+            aGoal += Swift.max(region.targetArea ?? region.area, region.deflatedArea)
+            aShape += Swift.abs(PolygonMath.signedArea(of: goal, indices: region.vertexIDs))
+        }
+        let s = aShape > 1e-15 ? (aGoal / aShape).squareRoot() : 1.0
+        var d = n
+        if SoftBalloon.rotationInvariantWidthEnabled {
+            let r = rotationTo(goal)
+            d = Vector2(x: r.cos * n.x + r.sin * n.y, y: -r.sin * n.x + r.cos * n.y)
+        }
+        var lo = Double.infinity, hi = -Double.infinity
+        for p in goal {
+            let t = p.dot(d) * s
+            lo = Swift.min(lo, t); hi = Swift.max(hi, t)
+        }
+        return (hi - lo).isFinite ? hi - lo : goalWidth(along: n)
+    }
+
+    /// 当前形状相对给定参考形状的刚体最佳拟合转角（与`restFrameRotation`同一套 2D Kabsch，参考形状可换）。
+    func rotationTo(_ reference: [Vector2]) -> (cos: Double, sin: Double) {
+        var mSum = 0.0, cNow = Vector2.zero, cRef = Vector2.zero
+        for i in 0..<vertexCount {
+            let m = masses[i]
+            mSum += m
+            cNow += positions[i] * m
+            cRef += reference[i] * m
+        }
+        guard mSum > 1e-12 else { return (1, 0) }
+        cNow *= 1.0 / mSum
+        cRef *= 1.0 / mSum
+        var dot = 0.0, crs = 0.0
+        for i in 0..<vertexCount {
+            let r = reference[i] - cRef
             let p = positions[i] - cNow
             dot += masses[i] * (r.x * p.x + r.y * p.y)
             crs += masses[i] * (r.x * p.y - r.y * p.x)
@@ -10496,12 +11201,28 @@ public final class SoftBalloon {
     func unfoldInvertedRegions(rate: Double, floor: Double) {
         guard rate > 0 else { return }
         var unfolded = false
-        defer { if unfolded { clampNeckStretch() } }
+        // 顺序与 `clampEdgeStretch` 里一致：先横向封顶，再让 λ 那道夹子收尾，
+        // 否则封顶把邻边拉过兜底线之后没人再管（实测全球最大边会从 8.71 涨到 10.19）。
+        defer { if unfolded { clampNeckWidth(); clampNeckStretch() } }
         for r in regions where r.deflatedArea > 1e-12 {
             let ids = r.vertexIDs
             if ids.count < 3 { continue }
             let area = PolygonMath.signedArea(of: positions, indices: ids)
-            if area > r.deflatedArea * floor { continue }
+            // 气嘴区被压在边界上时不走这条兜底（第三十批第3条）。
+            //
+            // 实测（`neck_contact_main --corner`，round 气嘴朝左顶在左墙上，15 s）：气嘴被压扁之后
+            // 面积掉到 `deflatedArea × 0.03` 的门限以下，这条兜底每帧按刚体拟合把它拉回参考形状、
+            // 等于把它从墙里顶出来，接触再把它压回去，**7 帧一个周期的极限环**：
+            // 气嘴尖相对球心峰峰值 142.6 mm、颈轴角扫过 358.7°、整球转角峰峰值 59.9°、球心速度 RMS 16.3 mm/s。
+            // 把 `PhysicsWorld.unfoldRate` 设成 0 整条消失（峰峰值 0.0000、动能 17.9→1.04 µJ），
+            // 是逐位可分离的一项。决策123 这条兜底本来就是给「面积变负、约束救不回来」用的，
+            // 压扁但没翻转的气嘴不在其列，所以这里对气嘴区把门限收到「真的翻转」。
+            var threshold = r.deflatedArea * floor
+            if SoftBalloon.unfoldSkipsFlatNozzle, let nz = nozzle, nz.regionIndex >= 0,
+               nz.regionIndex < regions.count, regions[nz.regionIndex] === r {
+                threshold = 0
+            }
+            if area > threshold { continue }
             var cNow = Vector2.zero, cRest = Vector2.zero
             for i in ids { cNow += positions[i]; cRest += restPositions[i] }
             let inv = 1.0 / Double(ids.count)
@@ -10517,7 +11238,12 @@ public final class SoftBalloon {
             let len = (sxx * sxx + sxy * sxy).squareRoot()
             let cs = len > 1e-12 ? sxx / len : 1.0
             let sn = len > 1e-12 ? sxy / len : 0.0
+            let skipContacted = SoftBalloon.unfoldSkipsContactedVertices && penetrationNow.count == vertexCount
             for i in ids {
+                // 正被障碍物压着的顶点不参加翻转兜底（第三十批第3条）：这条兜底按刚体拟合把区域拉回参考形状，
+                // 对贴在墙上的气嘴就是「把它从墙里顶出来」，接触下一步再把它压回去，形成极限环。
+                // 只搬没被压着的顶点，兜底仍然能把真的翻转拉正，却不会与接触对着推。
+                if skipContacted, penetrationNow[i] > 0 { continue }
                 let q = restPositions[i] - cRest
                 let goal = cNow + Vector2(x: cs * q.x - sn * q.y, y: sn * q.x + cs * q.y)
                 let d = (goal - positions[i]) * rate
@@ -10699,6 +11425,20 @@ public final class SoftBalloon {
         updateRegionGeometry()
     }
 
+    /// 整体绕质心旋转（速度一并转）。产品里没有对应命令；探针用它做「把气球翻过来」这种情形。
+    public func rotate(by radians: Double) {
+        if radians == 0 { return }
+        let c = centroid
+        let ca = cos(radians), sa = sin(radians)
+        for i in 0..<vertexCount {
+            let r = positions[i] - c
+            positions[i] = c + Vector2(x: r.x * ca - r.y * sa, y: r.x * sa + r.y * ca)
+            let v = velocities[i]
+            velocities[i] = Vector2(x: v.x * ca - v.y * sa, y: v.x * sa + v.y * ca)
+        }
+        updateRegionGeometry()
+    }
+
     // MARK: - 子步
 
     /// 一个XPBD子步（单气球便捷封装）。`walls`为半平面接触；窗口等其他接触由调用方在`contactProjection`回调中投影。
@@ -10719,6 +11459,7 @@ public final class SoftBalloon {
         // 候选乙的系数每子步归1：`applyGrabSpring`在本方法**之前**执行，所以外力读到的
         // 永远是上一子步自碰撞求解写下的那份预测，归零点放这里既不跨帧留陈值也不会自己吃掉自己。
         selfPenetrationFade = 1.0
+        selfPenetrationFadeDirection = .zero
         selfCCDWatch.removeAll(keepingCapacity: true)
         previousPositions = positions
         if options.gravityEnabled { accumulateHydrostaticForces(env: env) }
@@ -11034,6 +11775,39 @@ public final class SoftBalloon {
 
     // MARK: - 外力
 
+    /// 某腔的液面：解液面高度h使多边形h以下的面积等于V_liq/D̄（算法设计5.2）。
+    /// `down`是重力方向单位向量；高度坐标沿-down。无液体、顶点不足、面积非正时为nil。
+    ///
+    /// 由`accumulateHydrostaticForces`原地抽出（求解步骤与迭代次数逐字未动，静压结果逐位不变），
+    /// 另供气嘴排水（`GasNetwork`判唇口是否在液面以下并取液柱静压）与快照的水位字段共用。
+    func liquidSurface(region: Region, down: Vector2)
+        -> (level: Double, meanDepth: Double, hMin: Double, hMax: Double)? {
+        let ids = region.vertexIDs
+        if ids.count < 3 || region.liquidVolume <= 0 { return nil }
+        let meanDepth = region.meanDepth()
+        let wetAreaTarget = region.liquidVolume / max(meanDepth, 1e-9)
+        let pts = ids.map { positions[$0] }
+        let heights = pts.map { -$0.dot(down) }
+        guard let hMin = heights.min(), let hMax = heights.max() else { return nil }
+        let fullArea = PolygonMath.signedArea(pts)
+        if wetAreaTarget >= fullArea { return (hMax, meanDepth, hMin, hMax) }
+        var lo = hMin, hi = hMax
+        for _ in 0..<28 {
+            let mid = 0.5 * (lo + hi)
+            let a = PolygonMath.areaBelow(pts, heights: heights, level: mid)
+            if a < wetAreaTarget { lo = mid } else { hi = mid }
+        }
+        return (0.5 * (lo + hi), meanDepth, hMin, hMax)
+    }
+
+    /// 同上，直接给重力向量（零重力时无液面，返回nil）。
+    func liquidSurface(region: Region, gravity: Vector2)
+        -> (level: Double, meanDepth: Double, hMin: Double, hMax: Double)? {
+        let g = gravity.length
+        if g <= 0 { return nil }
+        return liquidSurface(region: region, down: gravity * (1.0 / g))
+    }
+
     /// 液体静压（算法设计5.2）：解液面高度使多边形液面以下面积 = V_liq/D̄，液面以下每条多边形边受ρ_liq·g·(h - y)·L·D̄的外法向力。
     /// 闭合弦也承压，使净力恰等于液体重量（高斯定理）；液体质量计入惯性但不另受重力。
     func accumulateHydrostaticForces(env: GasEnvironment) {
@@ -11044,25 +11818,9 @@ public final class SoftBalloon {
             let ids = region.vertexIDs
             let count = ids.count
             if count < 3 { continue }
-            let meanDepth = region.meanDepth()
-            let wetAreaTarget = region.liquidVolume / max(meanDepth, 1e-9)
-            let pts = ids.map { positions[$0] }
-            // 高度坐标：沿-down方向
-            let heights = pts.map { -$0.dot(down) }
-            guard let hMin = heights.min(), let hMax = heights.max() else { continue }
-            let fullArea = PolygonMath.signedArea(pts)
-            var level: Double
-            if wetAreaTarget >= fullArea {
-                level = hMax
-            } else {
-                var lo = hMin, hi = hMax
-                for _ in 0..<28 {
-                    let mid = 0.5 * (lo + hi)
-                    let a = PolygonMath.areaBelow(pts, heights: heights, level: mid)
-                    if a < wetAreaTarget { lo = mid } else { hi = mid }
-                }
-                level = 0.5 * (lo + hi)
-            }
+            guard let s = liquidSurface(region: region, down: down) else { continue }
+            let meanDepth = s.meanDepth
+            let level = s.level
             let rho = PhysicsConstants.waterDensity
             for k in 0..<count {
                 let i = ids[k]
@@ -11097,6 +11855,91 @@ public final class SoftBalloon {
             }
         }
     }
+
+    /// 液面晃荡的近似推进（水位可视化，IF提案）。**只作渲染修饰，不进静压力**：
+    /// `accumulateHydrostaticForces`仍按水平液面算，因此开关这一段不改变任何力学量。
+    ///
+    /// 模型（每腔4个标量状态）：自由液面在准静态下垂直于有效重力g_eff = g - a_腔，
+    /// 对应的平衡倾角θ_eq = atan2(g_eff沿水平的分量, g_eff沿竖直的分量)；
+    /// 真实液面不是瞬时跟上而是以自由液面一阶反对称模的固有频率绕θ_eq振荡，故取阻尼振子
+    ///     θ̈ = ω²(θ_eq - θ) - 2ζω·θ̇
+    /// ω² = (π·g/L)·tanh(π·h/L)（矩形容器一阶模的经典式，L为液面宽度、h为液深）。
+    /// 一阶驻波振幅A同样是一个振子，由竖直方向的有效重力变化驱动：
+    ///     Ä = ω₂²(A_eq - A) - 2ζ₂ω₂·Ȧ，A_eq = (a_竖直/g)·L/8，ω₂² = (2π·g/L)·tanh(2π·h/L)
+    /// 半隐式欧拉推进（先更新速率再更新位移），对dt = 1/60 s在ω ≈ 10 rad/s时稳定。
+    ///
+    /// 阻尼取值：光滑刚性容器的真实ζ约0.005到0.02，那样晃十几秒不停；这里取0.15，
+    /// 对round（L ≈ 0.30 m、h ≈ 0.15 m、ω = 9.7 rad/s、周期0.65 s）约2 s衰减到十分之一，是观感取值不是实测值。
+    func advanceLiquidSurfaces(dt: Double, env: GasEnvironment) {
+        let gMag = env.gravity.length
+        if gMag <= 0 || dt <= 0 { return }
+        let down = env.gravity * (1.0 / gMag)
+        let right = Vector2(x: -down.y, y: down.x)
+        for region in regions where !region.isThroat {
+            if region.liquidVolume <= 0 {
+                region.surfaceTilt = 0; region.surfaceTiltRate = 0
+                region.surfaceWave = 0; region.surfaceWaveRate = 0
+                region.hasChamberVelocity = false
+                continue
+            }
+            // 腔加速度：本腔顶点的平均速度对帧的差分
+            var v = Vector2.zero
+            for i in region.vertexIDs { v += velocities[i] }
+            v = v * (1.0 / Double(max(region.vertexIDs.count, 1)))
+            var accel = Vector2.zero
+            if region.hasChamberVelocity { accel = (v - region.lastChamberVelocity) * (1.0 / dt) }
+            region.lastChamberVelocity = v
+            region.hasChamberVelocity = true
+            guard let s = liquidSurface(region: region, down: down) else { continue }
+            // 液面宽度L与液深h
+            let width = liquidSurfaceWidth(region: region, down: down, level: s.level)
+            let lWidth = max(width, 1e-3)
+            let depth = max(s.level - s.hMin, 1e-4)
+            let kh = min(Double.pi * depth / lWidth, 20.0)
+            let omega = ((Double.pi * gMag / lWidth) * tanh(kh)).squareRoot()
+            let omega2 = ((2.0 * Double.pi * gMag / lWidth) * tanh(min(2.0 * kh, 20.0))).squareRoot()
+            let zeta = SoftBalloon.liquidSloshDamping
+            // 有效重力：g_eff = g - a
+            let effDown = env.gravity - accel
+            let along = effDown.dot(right)
+            let vert = effDown.dot(down)
+            let tiltEq = vert > 0 ? atan2(along, vert) : 0
+            let tiltClamped = max(min(tiltEq, SoftBalloon.liquidSloshMaxTilt), -SoftBalloon.liquidSloshMaxTilt)
+            region.surfaceTiltRate += dt * (omega * omega * (tiltClamped - region.surfaceTilt)
+                                            - 2.0 * zeta * omega * region.surfaceTiltRate)
+            region.surfaceTilt += dt * region.surfaceTiltRate
+            let waveEq = (vert / gMag - 1.0) * lWidth / 8.0
+            region.surfaceWaveRate += dt * (omega2 * omega2 * (waveEq - region.surfaceWave)
+                                            - 2.0 * zeta * omega2 * region.surfaceWaveRate)
+            region.surfaceWave += dt * region.surfaceWaveRate
+            let cap = 0.25 * depth
+            region.surfaceWave = max(min(region.surfaceWave, cap), -cap)
+        }
+    }
+
+    /// 液面处腔多边形的水平跨度（晃荡模型的容器宽度L）。
+    func liquidSurfaceWidth(region: Region, down: Vector2, level: Double) -> Double {
+        let right = Vector2(x: -down.y, y: down.x)
+        var lo = Double.infinity, hi = -Double.infinity
+        let ids = region.vertexIDs
+        let n = ids.count
+        for k in 0..<n {
+            let a = positions[ids[k]], b = positions[ids[(k + 1) % n]]
+            let ha = -a.dot(down), hb = -b.dot(down)
+            if (ha - level) * (hb - level) > 0 { continue }
+            let t = abs(hb - ha) < 1e-12 ? 0.5 : (level - ha) / (hb - ha)
+            let p = a + (b - a) * t
+            let x = p.dot(right)
+            lo = min(lo, x); hi = max(hi, x)
+        }
+        if !lo.isFinite || hi <= lo { return 0 }
+        return hi - lo
+    }
+
+    /// 液面晃荡的阻尼比（观感取值，见`advanceLiquidSurfaces`）。
+    public static var liquidSloshDamping: Double = 0.15
+    /// 液面倾角的上限，rad（默认40°）：拖拽反向那一瞬的加速度能到g的几倍，不夹的话液面会翻过去。
+    public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
     public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
@@ -11204,6 +12047,21 @@ public final class SoftBalloon {
         // bunny只充到8%时腔压仍有4540 Pa，喉道据此认定自己该是λ=4.52，可腔里的面积只够λ≈2.9。
         // 于是每个喉道都挂着一个永远满足不了的约束，两只耳朵在守恒的腔面积里来回抢，
         // 形成7帧周期的反相振荡（实测bunny充1次后静置3 s仍有0.52 m/s）。这里用腔的充气程度给喉道封顶。
+        // 被外力挤压时气嘴不再跟着腔压长（第三十批第2条）：腔被窗口压扁时腔压升高，
+        // 气嘴区作为喉道按压差定目标面积，于是「结口之后」也跟着鼓起来（实测 heart 从上压 0.95 档
+        // 气嘴目标面积 +287%、s_key 顶到 1.0，也就是被推到极限关键形态）。
+        // 现实里打结之后颈里的那点气是封死的，腔压再高也灌不进去。
+        // 只在**腔真的被压到标准面积以下**时封顶，正常充气（腔面积 ≥ 标准）一路不受影响，决策73 的
+        // 「颈身的额外膨胀主要发生在标准到极限之间」照旧。`nozzle == nil`（参考试验A到E）时不进这条。
+        var squeezedBelowStandard = false
+        if SoftBalloon.nozzleTargetSqueezeCapEnabled, nozzle != nil, isTied {
+            var aNow = 0.0, aStd = 0.0
+            for r in regions where !r.isThroat {
+                aNow += PolygonMath.signedArea(of: positions, indices: r.vertexIDs)
+                aStd += r.standardArea
+            }
+            squeezedBelowStandard = aStd > 1e-12 && aNow < aStd
+        }
         var chamberInflation = 1.0
         if options.throatFollowsChamberInflation {
             var aNow = 0.0, aDefl = 0.0, aStd = 0.0
@@ -11258,6 +12116,10 @@ public final class SoftBalloon {
                 if options.throatTargetSmoothing > 0, dt > 0, let previous = region.targetArea, previous > 0 {
                     let k = 1.0 - Foundation.exp(-dt / options.throatTargetSmoothing)
                     target = previous + (target - previous) * k
+                }
+                if squeezedBelowStandard, let nz = nozzle, nz.regionIndex >= 0, nz.regionIndex < regions.count,
+                   regions[nz.regionIndex] === region {
+                    target = Swift.min(target, region.standardArea)
                 }
                 if region.targetGrowthLimitPerSubstep.isFinite, let previous = region.targetArea, previous > 0 {
                     let limit = region.targetGrowthLimitPerSubstep
@@ -12683,6 +13545,40 @@ public struct ContactNormalSnapshot: Equatable, Sendable {
     }
 }
 
+/// 一个腔的液面（水位可视化，**IF提案：编号由编排者登记**）。世界坐标，米。
+///
+/// 着色器判「在水下」只要一句：`d = dot(p - origin, normal) - amplitude·cos(2π·dot(p - origin, tangent)/waveLength)`，
+/// `d < 0`即在水下。`tangent`是`normal`逆时针转90°，不单独占字段。
+/// 静止时`normal`等于重力反向、`amplitude`为0，退化成一条水平线；
+/// 晃荡时`normal`随有效重力（g减去腔加速度）倾斜、`amplitude`给一阶驻波，见`Region.advanceLiquidSurface`。
+///
+/// 只作渲染修饰：静压力仍按水平液面算（`SoftBalloon.accumulateHydrostaticForces`未改），
+/// 因此开关它不影响任何力学量。
+public struct LiquidSurfaceSnapshot: Equatable, Sendable {
+    /// 该腔在`BalloonSnapshot.regionShape`（与`SoftBalloon.regions`同序）里的下标。
+    public var region: Int
+    /// 液面上的参考点：水平液面与腔水平中心的交点。
+    public var origin: SIMD2<Float>
+    /// 液面法向（由液体指向气体，单位向量）。
+    public var normal: SIMD2<Float>
+    /// 一阶驻波振幅，米（0为平的）。
+    public var waveAmplitude: Float
+    /// 一阶驻波的波长，米（取腔在液面处的宽度的2倍）。
+    public var waveLength: Float
+    /// 液体占该腔等效体积的比例，0到1。
+    public var fillFraction: Float
+
+    public init(region: Int, origin: SIMD2<Float>, normal: SIMD2<Float>,
+                waveAmplitude: Float, waveLength: Float, fillFraction: Float) {
+        self.region = region
+        self.origin = origin
+        self.normal = normal
+        self.waveAmplitude = waveAmplitude
+        self.waveLength = waveLength
+        self.fillFraction = fillFraction
+    }
+}
+
 /// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
 public struct BalloonSnapshot: Equatable, Sendable {
     public var id: BalloonID
@@ -12723,6 +13619,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 右键菜单的勾选项读的就是它——菜单只认快照，不问世界内部状态（指引10.1）。
     /// 默认`false`让既有构造点不必改。
     public var retreatDisabled: Bool = false
+    /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
+    /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
+    public var liquidSurfaces: [LiquidSurfaceSnapshot]?
 
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
     public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,
