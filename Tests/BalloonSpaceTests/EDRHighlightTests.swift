@@ -174,8 +174,21 @@ final class EDRHighlightTests: XCTestCase {
     /// 它加上上面那条色彩空间断言，才是「开EDR不该让颜色变浅」的完整依据——
     /// **色彩空间本身是`CAMetalLayer`的属性，离屏纹理路径碰不到，无法在这里实测**，
     /// 显示侧的最终确认仍然要需求方在内置屏上看一眼。
+    ///
+    /// 强制单采样（1.1.0描边与轮廓渲染轨新增4×MSAA默认之后补的隔离）：这条断言验的是
+    /// **着色器clamp本身**，不是抗锯齿。MSAA打开后，镜面高光落在部分覆盖的边缘像素上会让这条
+    /// 断言的前提失真——`resolve`按覆盖率对4个采样做线性平均，SDR路径先把每个采样的原始高光值
+    /// 钳到1.0再平均、EDR路径不钳直接平均，覆盖率一衰减，**两条路径平均出来的最终值都可能落回
+    /// ≤1.0**（例如原始高光1.9、覆盖率0.5：EDR侧得0.95、SDR侧得0.5），此时最终值确实都≤1.0、
+    /// 但差值远超1/255，然而这不是「钳位钳错了」，是覆盖率把两条路径本来就不同的输入值都拉回了
+    /// 同一个区间，二者从一开始就不该相等。这与「两条管线只差最后一步钳位」这条断言的本意无关，
+    /// 所以在这一条测试里把采样数摁回1（关闭抗锯齿），拿掉MSAA这个混淆变量，其余测试与生产默认
+    /// 仍然是4×（这条测试之外没有任何地方读写`antialiasSampleCount`，不影响别处）。
     func testEDRAndSDRPixelsAgreeBelowOneWhileHighlightsSurvive() throws {
         guard let renderer = BalloonRenderer() else { throw XCTSkip("没有可用的Metal设备") }
+        let savedSamples = BalloonRenderer.antialiasSampleCount
+        BalloonRenderer.antialiasSampleCount = 1
+        defer { BalloonRenderer.antialiasSampleCount = savedSamples }
         let asset = try loadRoundAsset()
         renderer.register(asset: asset)
         let side = 240
