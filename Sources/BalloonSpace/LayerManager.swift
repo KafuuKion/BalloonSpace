@@ -275,14 +275,57 @@ final class LayerManager {
         return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame, displayID: displayID, layer: layer)
     }
 
+    /// 点击穿透的纯值判据（需求方2026-09-18 第6条的修复主体）。
+    ///
+    /// **改前**：`router.shouldCapture`只答「光标下有没有球」，不看那只球在哪一层
+    /// （`BalloonHitTest.topmost`的层序是前 → 普通 → 后，后方层的球照样算命中）。
+    /// 于是一只退避到窗口**后面**的球，只要光标落在它身上，就会把普通层与前层两张表面的
+    /// `ignoresMouseEvents`一起关掉——这两张表面盖在窗口**上面**，点击被它们吃掉、
+    /// 进`InputRouter.mouseDown`、`grabBegin`再把球提到前层挡住窗口，松开才回去。
+    /// 这就是「后层退避中的气球抢前方窗口点击」。
+    ///
+    /// **改后**：命中的是后方层的球、且光标点又落在某个普通层窗口里时，这条「因为有球」的理由
+    /// 不成立——三张表面全部保持穿透，点击原样落到窗口上。判据只否决这一条理由：
+    /// - 前层／普通层的球不受影响（它们本来就画在窗口之上，点它们天经地义）；
+    /// - 同一点若前层也有球，`topmost`先返回前层那只，以球为准（需求方口径「同一点前层有球以球为准」）；
+    /// - 手势进行中／右键菜单开着／「连接」拾取模式一律照收（`capturesRegardlessOfHit`），
+    ///   否则一个已经开始的拖动会在球跑到窗口后面的那一刻丢掉后续事件。
+    /// - 窗口表为空（还没拿到第一份采样、或全被设置过滤掉了）时不否决任何东西，
+    ///   等于回到改前行为：宁可偶尔多收一次事件，也不要在「其实没有窗口挡着」时点不到球。
+    ///
+    /// 纯值、可离屏单测（`ClickThroughLayerTests`）：输入是表面探针数组、光标的屏幕点与世界点、
+    /// 命中层级、普通层窗口表（世界坐标，米），输出是每张表面新的`ignoresMouseEvents`。
+    static func clickThroughFlags(surfaces: [SurfaceProbeLike],
+                                  screenPoint: NSPoint,
+                                  worldPoint: Vector2,
+                                  hitLayer: BalloonLayer?,
+                                  windows: [WindowObstacle],
+                                  capturesRegardlessOfHit: Bool) -> [Bool] {
+        var capture = capturesRegardlessOfHit || hitLayer != nil
+        if !capturesRegardlessOfHit, hitLayer == .behind {
+            // 只有普通层窗口才挡得住后方层的球（`WindowObstacle.layer`就是"这个窗口阻挡哪一层"）。
+            let covered = windows.contains { $0.layer == .normal && $0.frame.contains(worldPoint) }
+            if covered { capture = false }
+        }
+        return surfaces.map { s in
+            let interactive = capture && s.probeLayer != .behind && s.probeScreenFrame.contains(screenPoint)
+            return !interactive
+        }
+    }
+
     /// 点击穿透（P4）：光标落在气球上（或手势进行中）时才让覆盖窗口收事件，其余时刻完全穿透，
     /// 「不在气球上」的拖动照常走系统原生动作（需求4.1.1）。只对普通层与前方层开；后方层在窗口之下，不接受交互。
+    /// 分层判据见`clickThroughFlags`。
     func updateClickThrough(at screenPoint: NSPoint) {
         guard let router else { return }
-        let capture = router.shouldCapture(at: screenPoint)
-        for s in surfaces {
-            let interactive = capture && s.layer != .behind && s.screenFrame.contains(screenPoint)
-            if s.window.ignoresMouseEvents != !interactive { s.window.ignoresMouseEvents = !interactive }
+        let flags = LayerManager.clickThroughFlags(surfaces: surfaces,
+                                                   screenPoint: screenPoint,
+                                                   worldPoint: router.toWorld(screenPoint),
+                                                   hitLayer: router.balloonLayer(at: screenPoint),
+                                                   windows: windows,
+                                                   capturesRegardlessOfHit: router.capturesRegardlessOfHit)
+        for (s, ignores) in zip(surfaces, flags) {
+            if s.window.ignoresMouseEvents != ignores { s.window.ignoresMouseEvents = ignores }
         }
     }
 
