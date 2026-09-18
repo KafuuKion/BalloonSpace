@@ -187,6 +187,20 @@ public final class GasNetwork {
 
     /// 诊断开关：打印腔间流动线性化的内部量。
     public static var debugFlow = false
+    /// 液体出流的喷口面积倍率。默认1.0＝与气体完全同一几何口径（纯物理，不调）。
+    ///
+    /// 留这个静态量是因为「物理自洽」与「排空只要十几秒」在标准气球上**不可兼得**，需求方要二选一：
+    /// 标准round装15.0 L水，膜压差4.35 kPa加液柱静压、喷口等效直径8.8 mm，托里拆利给v = 4.07 m/s、Q = 150 mL/s，
+    /// 实测排空110.9 s；同一只球装空气是7.0 s，比值正是√(ρ_水/ρ_空气)量级，是物理事实不是参数。
+    /// 要把排空压到12 s需要喷口面积放大8.7倍（等效直径26 mm，比颈本身还宽），或者把压差放大76倍（330 kPa），
+    /// 两者都不是物理。默认1.0，谁要观感谁显式改。
+    public static var liquidOrificeAreaScale: Double = 1.0
+    /// 腔间液体流动开关（默认开）。设计5.2的P1口径是「液体不在腔间流动」，那条简化在两处直接失效：
+    /// (一) 多腔形状解开气嘴只有气嘴腔排得空（donut关掉时排200 s还剩84.3%的水，打开后78.4 s排空，本机实测）；
+    /// (二) 「水始终落在最下方」只在单腔内成立：朝上的附肢腔里那份水下不来。
+    /// 转移按液面高度差走托里拆利口径、经喉道截面，见`transferLiquid`。
+    /// 关掉即逐位回到P1原行为；参考试验A到E无液体，开关两态都不进这条路径。
+    public static var liquidFlowBetweenChambers = true
     /// 各区域的内容物（喉道区恒为空）。
     public private(set) var mixtures: [GasMixture]
     public private(set) var links: [Link]
@@ -212,6 +226,8 @@ public final class GasNetwork {
     public var maxMoles: Double { maxMolesPerChamber.reduce(0.0, +) }
     public var totalMoles: Double { mixtures.reduce(0.0) { $0 + $1.totalMoles } }
     public var totalLiquidVolume: Double { mixtures.reduce(0.0) { $0 + $1.liquidVolume } }
+    /// 各腔标准形态体积之和，m³。液体按体积记账（Q8），「空了没有」的判据要用它而不是标准气量。
+    public var standardVolume: Double { chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume } }
 
     /// 主内容物（按总摩尔数）。
     public var dominantSpecies: GasSpecies {
@@ -639,17 +655,35 @@ public final class GasNetwork {
             let nozzleDepth = balloon.regions[nz.regionIndex].depth()
             let orificeArea = Double.pi * lipWidth * nozzleDepth / 4.0
             let orificeDiameter = (4.0 * orificeArea / Double.pi).squareRoot()
-            if nozzleOpen && dp > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
+            // 排出的是水还是气（设计5.2「液体沉底」的直接推论）：
+            // 唇口在液面以下时出来的是水，在液面以上时出来的是气；腔里只有水时无条件出水。
+            // 出水时驱动压差再加一段液柱静压ρ_liq·g·(h_液面 - h_唇口)：托里拆利口径的出口在唇口，不在液面。
+            var dpDrive = dp
+            var dischargesLiquid = false
+            if mix.liquidVolume > 0 {
+                if mix.totalMoles <= 0 { dischargesLiquid = true }
+                let gMag = env.gravity.length
+                if gMag > 0, let s = balloon.liquidSurface(region: balloon.regions[ci], gravity: env.gravity) {
+                    let hLip = -lipMid.dot(env.gravity * (1.0 / gMag))
+                    let head = PhysicsConstants.waterDensity * gMag * (s.level - hLip)
+                    if head > 0 {
+                        dischargesLiquid = true
+                        dpDrive = dp + head
+                    }
+                }
+            }
+            if nozzleOpen && dpDrive > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
                 let rhoIn: Double
-                if mix.totalMoles > 0 {
+                if !dischargesLiquid {
                     rhoIn = pAbs * mix.meanMolarMass / rt
                 } else {
                     rhoIn = PhysicsConstants.waterDensity
                 }
-                let vJet = (2.0 * dp / rhoIn).squareRoot()
-                let q = orificeDischargeCoefficient * orificeArea * vJet
+                let vJet = (2.0 * dpDrive / rhoIn).squareRoot()
+                let exitArea = dischargesLiquid ? orificeArea * GasNetwork.liquidOrificeAreaScale : orificeArea
+                let q = orificeDischargeCoefficient * exitArea * vJet
                 var thrust = rhoIn * q * vJet
-                if mix.totalMoles > 0 {
+                if !dischargesLiquid {
                     let dn = min(q * pAbs / rt * dt, mix.totalMoles)
                     mixtures[ci].addProportionally(-dn)
                     thrust = dn / dt * mix.meanMolarMass * vJet
@@ -669,6 +703,8 @@ public final class GasNetwork {
             }
             syncRegions()
         }
+        // 6.5 腔间液体流动（重力驱动，见`transferLiquid`）
+        if transferLiquid(dt: dt, env: env) { syncRegions() }
         // 7. 腔间隐式流动
         var gasChangedAfterReadout = false
         if !links.isEmpty {
@@ -719,6 +755,68 @@ public final class GasNetwork {
         for i in 0..<balloon.vertexCount {
             balloon.externalForces[i] += axis * (magnitude * balloon.masses[i] / total)
         }
+    }
+
+    /// 腔间液体流动：高腔的水经喉道流向低腔，速度按液面高度差的托里拆利口径v = √(2g·Δh)，
+    /// 通道截面取喉道的水力宽度w = 2A_t/P_t与深度D_t折算的椭圆面积π·w·D_t/4（与喷口同一口径），
+    /// 流量系数复用`orificeDischargeCoefficient`。喉道最低点高于上游液面时过不去（堰）。
+    /// 返回是否真的转移过液体（调用方据此决定要不要`syncRegions`）。
+    ///
+    /// 每子步的转移量另夹两条：不超过上游液量的25%（排空末段不要一步抽干），
+    /// 不超过下游腔按λ_max算的余量（否则液体把腔涨过极限面积，膜约束与面积约束互相拉扯）。
+    @discardableResult
+    func transferLiquid(dt: Double, env: GasEnvironment) -> Bool {
+        if !GasNetwork.liquidFlowBetweenChambers || links.isEmpty { return false }
+        let g = env.gravity.length
+        if g <= 0 { return false }
+        if !mixtures.contains(where: { $0.liquidVolume > 0 }) { return false }
+        let down = env.gravity * (1.0 / g)
+        var level = [Int: Double]()
+        for ci in chamberIndices {
+            let r = balloon.regions[ci]
+            if let s = balloon.liquidSurface(region: r, down: down) {
+                level[ci] = s.level
+            } else {
+                // 无液体的腔：液面记作腔内最低点，水可以流进来
+                level[ci] = r.vertexIDs.map { -balloon.positions[$0].dot(down) }.min() ?? 0
+            }
+        }
+        var moved = false
+        for link in links {
+            guard let la = level[link.chamberA], let lb = level[link.chamberB] else { continue }
+            if la == lb { continue }
+            let hi = la > lb ? link.chamberA : link.chamberB
+            let lo = la > lb ? link.chamberB : link.chamberA
+            let hiLevel = max(la, lb), loLevel = min(la, lb)
+            if mixtures[hi].liquidVolume <= 0 { continue }
+            var gap: Double
+            var sill = -Double.infinity
+            if let ti = link.throat {
+                let t = balloon.regions[ti]
+                let w = 2.0 * max(t.area, 0) / max(t.perimeter, 1e-9)
+                gap = Double.pi * w * t.depth() / 4.0
+                sill = t.vertexIDs.map { -balloon.positions[$0].dot(down) }.min() ?? -Double.infinity
+            } else {
+                // 直接相邻（无喉道）：按两腔较小的平均深度当通道深度，宽度取较小腔的水力宽度
+                let ra = balloon.regions[link.chamberA], rb = balloon.regions[link.chamberB]
+                let small = ra.area <= rb.area ? ra : rb
+                let w = 2.0 * max(small.area, 0) / max(small.perimeter, 1e-9)
+                gap = Double.pi * w * min(ra.meanDepth(), rb.meanDepth()) / 4.0
+            }
+            if gap <= 0 { continue }
+            let head = hiLevel - max(loLevel, sill)
+            if head <= 0 { continue }
+            var dv = orificeDischargeCoefficient * gap * (2.0 * g * head).squareRoot() * dt
+            dv = min(dv, 0.25 * mixtures[hi].liquidVolume)
+            let rLo = balloon.regions[lo]
+            let aMax = rLo.deflatedArea * law.lambdaMax * law.lambdaMax
+            dv = min(dv, max(rLo.volume(area: aMax) - mixtures[lo].liquidVolume, 0))
+            if dv <= 0 { continue }
+            mixtures[hi].liquidVolume -= dv
+            mixtures[lo].liquidVolume += dv
+            moved = true
+        }
+        return moved
     }
 
     /// K×K线性化隐式流动（算法设计5.2，开发指引3.2第8条）：(I + dt·L·S)δn = -dt·L·Δp，L为导通率拉普拉斯。

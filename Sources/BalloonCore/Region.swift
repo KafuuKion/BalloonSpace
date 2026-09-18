@@ -93,6 +93,20 @@ public final class Region {
     /// 上次真正求解目标面积时所用的施加压差（决策114的死区参考值）。
     public var targetPressureReference: Double?
 
+    // ---- 液面晃荡（水位可视化，IF提案；只作渲染修饰，不进静压力） ----
+    /// 液面相对水平的倾角θ，rad。有效重力g_eff = g - a_腔的方向经一个阻尼振子跟随。
+    public var surfaceTilt: Double = 0
+    /// θ的变化率，rad/s。
+    public var surfaceTiltRate: Double = 0
+    /// 一阶驻波振幅，m。
+    public var surfaceWave: Double = 0
+    /// 一阶驻波振幅的变化率，m/s。
+    public var surfaceWaveRate: Double = 0
+    /// 上一帧该腔顶点的平均速度，m/s（求腔加速度用）。
+    public var lastChamberVelocity: Vector2 = .zero
+    /// 是否已经记过一帧速度（第一帧不能由0直接差分出巨大的加速度）。
+    public var hasChamberVelocity: Bool = false
+
     public var isThroat: Bool { kind == .throat }
 
     /// 内容气体质量，kg。
@@ -362,9 +376,36 @@ public final class Region {
         return equilibriumPressure(moles: moles, env: env, law: law, tensionScale: tensionScale)
     }
 
-    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。无气体时为0。
+    /// 纯液体腔的平衡压差：液体不可压缩，气体定律给不出压力，压力由膜张力给出。
+    ///
+    /// 这是气量n→0的**连续极限**，不是新模型：`equilibriumPressure(moles:)`解的是p_gas(A_eq) = dp_mem(A_eq)，
+    /// n减小时A_eq降到液体涨满的那个面积A_liq，压差读数趋于dp_mem(A_liq)。原先n ≤ 0直接返回0，
+    /// 于是「全是水」的气球对外报0 Pa，喉道施加压差为0（附肢瘪掉）、喷射分支的`dp > 0`永不成立（解开气嘴不排水）。
+    ///
+    /// 只有液体把腔涨满（A_eq ≤ A_liq）时膜才压在液体上；刚体冻结面积或液量少于未充气体积时膜是松的，返回0。
+    public func liquidMembranePressure(env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
+        if liquidVolume <= 0 || tensionScale <= 0 || perimeter0 <= 0 { return 0 }
+        let perimeterNow = max(perimeter, 1e-9)
+        let areaNow = max(area, 1e-9)
+        let aEq = equilibriumArea(perimeterNow: perimeterNow, areaNow: areaNow, env: env, law: law,
+                                  tensionScale: tensionScale)
+        let aLiquid = liquidOnlyArea
+        if aEq > aLiquid * (1.0 + 1e-9) || aEq <= 0 { return 0 }
+        // 与`equilibriumArea`里f(a)的膜项同一口径（管状区用未充气参考几何，团块腔用当前多边形自相似）
+        let useReference = volumeModel == .tube
+        let lam = useReference ? (aEq / max(deflatedArea, 1e-12)).squareRoot()
+                               : perimeterNow * (aEq / areaNow).squareRoot() / perimeter0
+        let per = useReference ? perimeter0 * lam : perimeterNow * (aEq / areaNow).squareRoot()
+        return lam > 1.0 ? law.tension(lam) * tensionScale * thicknessScale * per / aEq : 0.0
+    }
+
+    /// 假设气量为n时（形状不变）的平衡压差，用于流动的线性化。
+    /// 无气体时：有液体则取液体被膜挤压的压差（见`liquidMembranePressure`），完全空时为0。
     public func equilibriumPressure(moles n: Double, env: GasEnvironment, law: LatexLaw, tensionScale: Double) -> Double {
-        if n <= 0 { return 0 }
+        if n <= 0 {
+            if liquidVolume > 0 { return liquidMembranePressure(env: env, law: law, tensionScale: tensionScale) }
+            return 0
+        }
         let saved = moles
         moles = n
         let aEq = equilibriumArea(perimeterNow: max(perimeter, 1e-9), areaNow: max(area, 1e-9), env: env, law: law,
