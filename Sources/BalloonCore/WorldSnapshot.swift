@@ -66,6 +66,10 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 图案叠加选择（需求1下半，图案批次4，IF-7）。世界只透传给渲染，与`color`并列。
     /// 默认`.none`：既有构造点（世界自己造快照、既有单元测试）不受影响。
     public var decor: BalloonDecor
+    /// 这一只被用户禁用了退避（需求方2026-09-18菜单变更第2项，IF-9）。
+    /// 右键菜单的勾选项读的就是它——菜单只认快照，不问世界内部状态（指引10.1）。
+    /// 默认`false`让既有构造点不必改。
+    public var retreatDisabled: Bool = false
 
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
     public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,
@@ -73,7 +77,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
                 nozzle: NozzleSnapshot, contactNormals: [ContactNormalSnapshot],
                 isSelected: Bool, isGrabbed: Bool, isPinned: Bool, isAutoInflating: Bool,
                 pressureDeltaPa: Double, totalMoles: Double, fillRatio: Double,
-                dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none) {
+                dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none,
+                retreatDisabled: Bool = false) {
+        self.retreatDisabled = retreatDisabled
         self.id = id
         self.shape = shape
         self.color = color

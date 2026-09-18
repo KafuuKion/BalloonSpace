@@ -1,0 +1,24 @@
+第一次整套运行 CoveredScreenTests 的结果摘要。
+
+**这是转录，不是原始 stdout**：第一次运行写的是 core-coveredscreen.log，第二次整套运行
+重定向到同一个文件名把它截断覆盖了（操作失误，记在这里）。下面是当时从该文件 grep 出来的
+逐项结果原文，一字未改；失败的那一条是反面用例的第一版（场景取覆盖 0.10，窗口离气球太远，
+重叠比为 0 导致当帧就被归还），改法与两次实测纠正见 README。
+
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCheckingRetreatDisabledBringsARetreatedBalloonBack]' passed (31.909 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCrushedBalloonComesBackWithoutTeleporting]' passed (312.024 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testCrushedRetreatDoesNotOscillate]' passed (349.628 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testExtremeCoverageStillRetreats]' passed (359.535 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testLowCoverageSpawnIsUnchanged]' passed (0.031 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testNonStickyLayerMoveIsHandedBackByRetreatLogic]' failed (0.437 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testOrdinaryWindowCoverageSquashesButDoesNotRetreat]' passed (1075.922 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testRetreatDisabledKeepsBalloonsInTheNormalLayer]' passed (367.980 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testSetLayerAppliesToEveryGivenBalloon]' passed (0.719 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testSetLayerRoundTripsThroughCodable]' passed (0.008 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testSetLayerSticksAndIsNotUndoneByRetreat]' passed (5.461 seconds).
+Test Case '-[BalloonCoreTests.CoveredScreenTests testSpawnFallsBackToTheLeastOverlappingSpot]' passed (0.243 seconds).
+	 Executed 12 tests, with 1 failure (0 unexpected) in 2503.899 (2503.906) seconds
+
+失败详情（同样是当时的原文）：
+
+~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-aec6f1cba30048d7f/Tests/BalloonCoreTests/CoveredScreenTests.swift:294: error: -[BalloonCoreTests.CoveredScreenTests testNonStickyLayerMoveIsHandedBackByRetreatLogic] : XCTAssertEqual failed: ("Optional(BalloonCore.BalloonLayer.normal)") is not equal to ("Optional(BalloonCore.BalloonLayer.behind)") - 这一次移动本身要生效

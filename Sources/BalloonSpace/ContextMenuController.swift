@@ -109,18 +109,29 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        // 手动摆放层级（IF-6，需求方2026-09-17）。做成**勾选项**而不是一次性动作：
-        // 菜单里只有「后面」「前面」两项，没有「回到普通层」；做成勾选之后，
-        // 再点一次已勾选的那项就回到普通层，既能看出当前在哪一层，也有路回去。
-        for (layer, title) in [(BalloonLayer.behind, L("移动到所有窗口后面")),
-                               (BalloonLayer.front, L("移动到所有窗口前面"))] {
+        // 逐球「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。勾选状态读快照里的
+        // `retreatDisabled`——菜单只认快照，不问世界内部状态（指引10.1）。多选时对每一只各发一条
+        // （`setRetreatDisabled`一次一只，与`setColor`同口径），目标值按「只要还有没禁用的就全部禁用」。
+        let retreatTargets = selectedIDs
+        let allRetreatDisabled = !retreatTargets.isEmpty && retreatTargets.allSatisfy { id in
+            snap?.balloons.first { $0.id == id }?.retreatDisabled == true
+        }
+        add(menu, MenuStructure.retreatDisabledTitle, enabled: hasBalloon, checked: allRetreatDisabled) { [weak self] in
+            self?.send(retreatTargets.map { .setRetreatDisabled(id: $0, disabled: !allRetreatDisabled) })
+        }
+
+        // 手动摆放层级（IF-6，需求方2026-09-17；2026-09-18改成两级）。
+        // 父项可点＝仅单次移动（挪一次，之后退避与返回逻辑照常）；二级「保持在前／后方」＝
+        // 显式锁定，也就是 IF-6 原来那个勾选项——已经在那一层时勾上，再点一次回普通层。
+        for layer in [BalloonLayer.behind, .front] {
             let ids = selectedIDs
             let allThere = !ids.isEmpty && ids.allSatisfy { id in
                 snap?.balloons.first { $0.id == id }?.layer == layer
             }
-            add(menu, title, enabled: hasBalloon, checked: allThere) { [weak self] in
-                self?.send([.setLayer(ids: ids, layer: allThere ? .normal : layer)])
-            }
+            menu.addItem(MenuStructure.layerMoveItem(
+                layer: layer, all: false, enabled: hasBalloon, isCurrentLayer: allThere,
+                once: { [weak self] in self?.send([.setLayer(ids: ids, layer: layer, sticky: false)]) },
+                keep: { [weak self] target in self?.send([.setLayer(ids: ids, layer: target, sticky: true)]) }))
         }
         menu.addItem(.separator())
 
@@ -254,9 +265,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         return item
     }
 
-    /// 「新增气球」：数量与颜色勾选都只是暂存，点形状那一行才真正新增（需求4.1.3）。
+    /// 「新增气球」：数量只是暂存，点形状那一行才真正新增（需求4.1.3）；
+    /// 2026-09-18起**父项本身也能点**，等于「随机气球」（随机类型、随机颜色，图案按该类型配置解析）。
     private func addBalloonMenu() -> NSMenuItem {
-        let item = NSMenuItem(title: L("新增气球"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         sub.autoenablesItems = false
 
@@ -296,8 +307,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
         for shape in shapes() {
             sub.addItem(colorAndPatternMenu(title: L(shape.displayName), shape: shape))
         }
-        item.submenu = sub
-        return item
+        return MenuStructure.clickableParent(L("新增气球"), submenu: sub, enabled: true) { [weak self] in
+            self?.performAdd(shape: nil, color: nil, pattern: nil)
+        }
     }
 
     @objc private func countFieldChanged(_ sender: NSTextField) {
@@ -315,8 +327,8 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     /// 一个形状下的「颜色 → 花纹」两级子菜单（决策167）。
     /// 颜色那层第一项是「随机颜色」，花纹那层第一项是「按颜色配置」（用该颜色预设里存着的花纹）。
+    /// 2026-09-18起**形状这一行本身也能点**，等于「随机颜色」（需求方菜单变更第1项）。
     func colorAndPatternMenu(title: String, shape: BalloonShape?) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let menu = NSMenu()
         menu.autoenablesItems = false
         add(menu, L("随机颜色"), enabled: true) { [weak self] in
@@ -340,8 +352,9 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
             ci.isEnabled = true
             menu.addItem(ci)
         }
-        item.submenu = menu
-        return item
+        return MenuStructure.clickableParent(title, submenu: menu, enabled: true) { [weak self] in
+            self?.performAdd(shape: shape, color: nil, pattern: nil)
+        }
     }
 
     /// 花纹可选项。用字符串是因为`BalloonColor.pattern`本身就是字符串（内核不认识App层的枚举）。
@@ -366,18 +379,6 @@ final class ContextMenuController: NSObject, NSMenuDelegate {
 
     private func add(_ menu: NSMenu, _ title: String, enabled: Bool, checked: Bool = false,
                      action: @escaping () -> Void) {
-        let item = NSMenuItem(title: title, action: #selector(MenuAction.fire(_:)), keyEquivalent: "")
-        item.state = checked ? .on : .off
-        let box = MenuAction(action)
-        item.target = box
-        item.representedObject = box  // 保住引用
-        item.isEnabled = enabled
-        menu.addItem(item)
-    }
-
-    private final class MenuAction: NSObject {
-        let body: () -> Void
-        init(_ body: @escaping () -> Void) { self.body = body }
-        @objc func fire(_ sender: Any?) { body() }
+        menu.addItem(MenuStructure.actionItem(title, enabled: enabled, checked: checked, action: action))
     }
 }

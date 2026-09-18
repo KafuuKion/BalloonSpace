@@ -90,9 +90,10 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
     /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
     /// `decor`同上（IF-7）：恢复时不重新解析，原样使用存档里的选择，这是「重启后图案与颜色一字不变」的机制。
+    /// `retreatDisabled`同为容缺字段（IF-9）：逐球「禁用退避」随存档往返，默认false＝旧存档行为不变。
     case restoreBalloon(shape: BalloonShape, color: BalloonColor, position: Vector2, fill: Double,
                         species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer,
-                        decor: BalloonDecor = .none)
+                        decor: BalloonDecor = .none, retreatDisabled: Bool = false)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
@@ -132,7 +133,28 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；
     /// 这条是**用户的显式摆放**，不进退避状态机，所以它会一直留在那一层，
     /// 直到用户再选一次（同层再选一次即回到普通层）或退避把它接管。
-    case setLayer(ids: [BalloonID], layer: BalloonLayer)
+    ///
+    /// `sticky`（需求方2026-09-18菜单变更第2项，IF-9）区分两种语义，默认`true`＝上面那段原有行为：
+    /// - `true`「保持在前／后方」：显式锁定。`PhysicsWorld`会`retreat.reset()`，此后没有任何
+    ///   自动逻辑能把它挪回来（`CoveredScreenTests.testSetLayerSticksAndIsNotUndoneByRetreat`钉着）。
+    /// - `false`「仅单次移动」：只挪这一次，**不**标记为显式锁定。世界把它登记成一次
+    ///   「用户手动触发的退避」（`RetreatStateMachine.isManualOnce`），于是退避与返回逻辑照常——
+    ///   窗口让开到与「压扁」同一口径的重叠比以下时，它自己回普通层。
+    ///   做成「借用退避状态机」而不是「什么都不记」是因为后者会让球永久停在那一层：
+    ///   `applyCrowdingRetreat`只看普通层的球，四条返回判据又都要求`isRetreated`，
+    ///   两头都够不着，「之后退避与返回逻辑照常」这句话就落不了地。
+    case setLayer(ids: [BalloonID], layer: BalloonLayer, sticky: Bool = true)
+    /// 逐球「禁用退避」（需求方2026-09-18菜单变更第2项，**IF-9**）。
+    ///
+    /// 勾上之后这一只**不参与任何退避原因**：挤压（`RetreatStateMachine.observe`）、拥挤、遮盖、
+    /// 压扁（`applyCrowdingRetreat`三条）、出生时装不下转后层（决策196）、以及不可恢复状态的兜底退避
+    /// （`recoverCollapsedBalloon`，那条仍会复位形状，只是不再换层）全部跳过。
+    /// 勾上那一刻若正退避中，立即按`returnToNormal`的限速路径回普通层（不瞬移，理由见决策169）。
+    ///
+    /// **与设置里的「允许向窗口前／后方退避」是两个轴**：那两个开关是全局的，这条是逐球的，
+    /// 两者都不允许退避时以「不退避」为准。逐球状态随存档持久化（`WorldPersistence`，容缺）。
+    /// 一次一只，与`setColor`／`setDecor`／`autoInflate`同一口径；多选或「全部」由调用方发多条。
+    case setRetreatDisabled(id: BalloonID, disabled: Bool)
     case setColor(id: BalloonID, color: BalloonColor)
     /// 更换已出生气球的图案叠加（需求1下半，图案批次6，**IF-8**）。
     ///

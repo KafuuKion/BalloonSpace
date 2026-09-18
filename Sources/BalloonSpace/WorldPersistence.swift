@@ -26,6 +26,10 @@ final class WorldPersistence {
         /// 整个`SavedWorld`（`connections`同一个文件里的`indexB: Int?`就是这个原理）。
         /// `BalloonDecor`自己也有容缺`init(from:)`：万一将来它加了字段，旧`decor`块也不会解不出来。
         var decor: BalloonDecor? = nil
+        /// 逐球「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。
+        /// 与`decor`同一条容缺理由：`Optional`让合成的`Codable`走`decodeIfPresent`，
+        /// 老存档没有这个键时解出`nil`（＝没禁用），不会因为缺键把整只气球甚至整份存档拖垮。
+        var retreatDisabled: Bool? = nil
     }
 
     struct SavedConnection: Codable {
@@ -68,7 +72,8 @@ final class WorldPersistence {
                                          x: Double(b.centroid.x), y: Double(b.centroid.y),
                                          fill: b.fillRatio, species: b.dominantSpecies,
                                          tied: b.nozzle.isTied, autoInflating: b.isAutoInflating,
-                                         layer: b.layer.rawValue, decor: b.decor))
+                                         layer: b.layer.rawValue, decor: b.decor,
+                                         retreatDisabled: b.retreatDisabled))
         }
         let connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -106,7 +111,9 @@ final class WorldPersistence {
                                        autoInflating: b.autoInflating, layer: layer,
                                        // 原样使用存档里的选择，不重新解析（方案§5.4末段：
                                        // 「重启后图案与颜色一字不变」全部的机制就在这一行）
-                                       decor: b.decor ?? .none))
+                                       decor: b.decor ?? .none,
+                                       // IF-9 同上：缺键＝没禁用，旧存档恢复出来的行为逐位不变
+                                       retreatDisabled: b.retreatDisabled ?? false))
         }
         return out
     }

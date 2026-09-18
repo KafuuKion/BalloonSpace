@@ -166,6 +166,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `reconfigureWorldAfterRelease()`成对维护）。只在主线程读写。
     private var worldReleased = false
 
+    /// 用户在菜单栏一级点过「释放所有资源」（需求方2026-09-18菜单变更第4项）。
+    /// 与设置里那三个节能触发条件并列，作为`PowerGovernor`的又一条理由参与仲裁；
+    /// 点「启动渲染」时清掉。只在主线程读写（与`worldReleased`同一条约定）。
+    private var manualReleaseRequested = false
+
     /// 只跑诊断、不进主循环的启动参数。这些模式下必须把激活策略设成`.prohibited`：
     /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
@@ -556,6 +561,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         contextMenu.send = { [weak self] commands in self?.enqueue(commands) }
         contextMenu.snapshot = router.snapshot
         contextMenu.shapes = { [weak self] in self?.registeredShapes ?? [] }
+        // 颜色列表接到设置里的颜色配置（需求方2026-09-18菜单变更第1项「补齐到与菜单栏一致」）。
+        // 在此之前这条线**从来没接过**，右键菜单一直用`ContextMenuController`里那个默认闭包
+        // （`BalloonColor.presets`，硬编码三色），菜单栏用的却是`settingsStore.balloonColors`——
+        // 决策167 统一的是两处的**结构**，颜色**来源**的分叉一直留着，这一行才是真正的修复。
+        // 「更换颜色」子菜单读的是同一个闭包，一并跟着补齐。
+        contextMenu.colors = { [weak self] in self?.settingsStore.balloonColors ?? BalloonColor.presets }
         // 出生解析接到右键菜单的「新增气球」（图案批次5，见`resolveOverlayDecor`的文档）
         contextMenu.resolveDecor = { [weak self] shape in self?.resolveOverlayDecor(shape: shape) ?? .none }
         // 已有气球「图案」子菜单与「更换图案」（图案批次6，IF-8）
@@ -870,6 +881,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         powerState.energySavingBattery = s.energySavingModeOnBatteryEnabled && isOnBatteryPowerCached
         powerState.energySavingLowPower = s.energySavingModeLowPowerEnabled && ProcessInfo.processInfo.isLowPowerModeEnabled
         powerState.energySavingBehaviorLevel = s.energySavingBehavior.powerLevel
+        // 菜单栏一级「释放所有资源」（需求方2026-09-18菜单变更第4项）：与上面三个触发条件并列的
+        // 第四条理由，只是它要求的档位固定是`released`，不看「启用时」那个四选一。
+        powerState.manualRelease = manualReleaseRequested
 
         let decision = PowerGovernor.evaluate(powerState)
 
@@ -1143,7 +1157,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func addBalloon() {
         let shape = registeredShapes.isEmpty ? .round : registeredShapes[Int.random(in: 0..<registeredShapes.count)]
-        let color = [BalloonColor.ice, .rose, .cream][Int.random(in: 0..<3)]
+        // 颜色从设置里的颜色配置随机（需求方2026-09-18菜单变更第1项的同一条毛病：
+        // 这里原本硬编码`[.ice, .rose, .cream]`三色，用户在设置里加的颜色永远抽不到）。
+        // 形状仍按`registeredShapes`，不改成`availableShapes()`——那会顺带引入「只出生已启用类型」
+        // 这条本轮没要的行为变化。
+        let colors = settingsStore.balloonColors
+        let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
         enqueue([.addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)])
     }
 
@@ -1224,6 +1243,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleGlobalHotkeys() { mutateSettings { $0.globalHotkeys.toggle() } }
     @objc private func toggleRetreatBehind() { mutateSettings { $0.retreatBehindEnabled.toggle() } }
     @objc private func toggleRetreatFront() { mutateSettings { $0.retreatFrontEnabled.toggle() } }
+
+    /// 菜单栏「禁用退避」（需求方2026-09-18菜单变更第3项）：勾上＝两个方向都不许退避。
+    /// 取消勾选时两个一起打开（回到出厂状态）——只记住其中一个原来是关的，会让「取消禁用」
+    /// 之后仍然有一半不能退，与勾选项的字面意思对不上。
+    @objc private func toggleRetreatDisabledAll() {
+        mutateSettings { s in
+            let disabled = !s.retreatBehindEnabled && !s.retreatFrontEnabled
+            s.retreatBehindEnabled = disabled
+            s.retreatFrontEnabled = disabled
+        }
+    }
 
     /// 菜单栏「图案配置…」（图案批次6，Q49第一档的姊妹入口）：打开设置页并跳到图案页签。
     /// 不设`patternJumpShape`——菜单栏没有选中的气球，不知道该跳哪个形状；「气球配置」里
@@ -1427,8 +1457,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func randomBalloonCommand() -> WorldCommand {
         let shapes = availableShapes()
+        return randomColorBalloonCommand(shape: shapes[Int.random(in: 0..<shapes.count)])
+    }
+
+    /// 指定类型、随机颜色（需求方2026-09-18菜单变更第1项：颜色随机，**图案不额外随机**，
+    /// 按该类型的图案配置由`resolveOverlayDecor`解析）。菜单栏「新增气球→某形状」父项可点用。
+    private func randomColorBalloonCommand(shape: BalloonShape) -> WorldCommand {
         let colors = settingsStore.balloonColors
-        let shape = shapes[Int.random(in: 0..<shapes.count)]
         let color = colors.isEmpty ? BalloonColor.ice : colors[Int.random(in: 0..<colors.count)]
         return .addBalloon(shape: shape, color: color, decor: resolveOverlayDecor(shape: shape), count: 1)
     }
@@ -1856,7 +1891,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         rebuildStatusMenu()
     }
 
-    /// 重建菜单栏左键菜单（需求方2026-09-17需求5的三级结构）。
+    /// 重建菜单栏左键菜单（需求方2026-09-17需求5的三级结构；2026-09-18菜单变更第4项加了一级）。
+    ///
+    /// **推翻决策158 的「顶层只留两个子菜单加设置加退出」**（需求方2026-09-18原话）：
+    /// 「暂停」「释放所有资源」「启动渲染」三项提到一级。理由是这三项都是「现在就要用一下」的
+    /// 开关，埋在二级里每次要多走一层；「重启渲染」不同——它是出问题时才用的修复动作，留在
+    /// 「系统操作」里。顶层因此是：两个子菜单 / 暂停 / 释放所有资源 / 启动渲染 / 设置 / 退出。
     private func rebuildStatusMenu() {
         guard let menu = statusItem?.menu else { return }
         menu.removeAllItems()
@@ -1871,8 +1911,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(submenu(L("气球操作"), items: balloonActionItems()))
         menu.addItem(submenu(L("系统操作"), items: systemActionItems()))
         menu.addItem(.separator())
+        for item in topLevelRuntimeItems() { menu.addItem(item) }
+        menu.addItem(.separator())
         menu.addItem(menuItem(L("设置…"), #selector(openSettings), ""))
         menu.addItem(menuItem(L("退出 BalloonSpace"), #selector(quit), ""))
+    }
+
+    /// 顶层的三项运行时开关（需求方2026-09-18菜单变更第4项）。结构与启用条件都在
+    /// `MenuStructure`里，这里只把三个动作接上——单元测试核对的是那一份，不需要造一个`AppDelegate`。
+    private func topLevelRuntimeItems() -> [NSMenuItem] {
+        lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
+        return MenuStructure.topLevelRuntimeItems(
+            paused: paused, released: worldReleased,
+            togglePause: { [weak self] in self?.togglePause() },
+            release: { [weak self] in self?.releaseAllResources() },
+            startRendering: { [weak self] in self?.startRenderingFromRelease() })
+    }
+
+    /// 菜单栏一级「释放所有资源」（需求方2026-09-18菜单变更第4项）：把节能模式的`released`档
+    /// （决策200）从「由触发条件仲裁出来」改成也能由用户直接要求。真正干活的仍然是
+    /// `reevaluatePower()`里那对`teardownWorldForRelease()`/`reconfigureWorldAfterRelease()`——
+    /// 这里只置一个标志再求值一次，不绕过仲裁自己拆世界，否则锁屏、电池那些理由就会被架空。
+    @objc private func releaseAllResources() {
+        manualReleaseRequested = true
+        reevaluatePower()
+    }
+
+    /// 菜单栏一级「启动渲染」：撤掉上面那个标志。与「重启渲染」是两件事——那一条重建的是
+    /// 覆盖表面与Metal资源（`restartRendering()`），这一条退出的是`released`档。
+    @objc private func startRenderingFromRelease() {
+        manualReleaseRequested = false
+        reevaluatePower()
     }
 
     private func submenu(_ title: String, items: [NSMenuItem]) -> NSMenuItem {
@@ -1917,11 +1986,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             submenu(L("全部更换充气气体"), items: gasItems(#selector(setNextGasAll(_:)))),
             hotkeyItem(L("全部启用自动充气"), .autoInflateAll),
             menuItem(L("全部禁用自动充气"), #selector(disableAutoInflateAll), ""),
-            submenu(L("新增气球"), items: addBalloonItems()),
+            // 「新增气球」父项可点＝随机类型随机颜色（需求方2026-09-18菜单变更第1项），
+            // 与右键菜单同一个`MenuStructure.clickableParent`
+            MenuStructure.clickableParent(L("新增气球"), submenu: menu(of: addBalloonItems()),
+                                          enabled: true) { [weak self] in
+                guard let self else { return }
+                self.enqueue([self.randomBalloonCommand()])
+            },
             menuItem(L("移除全部气球"), #selector(removeAllBalloons), ""),
             // 图案批次6、Q49第一档的姊妹入口：菜单栏不知道选中哪只气球，做不了逐气球的「更换图案」
             // （那是右键菜单的事），只给一条「打开设置页并跳到图案页签」的快捷方式。
             menuItem(L("图案配置…"), #selector(openPatternSettings), ""),
+            .separator(),
+            // 「移动到所有窗口前面／后面」两级，作用于全部气球（需求方2026-09-18菜单变更第3项）。
+            // 结构与右键菜单共用`MenuStructure.layerMoveItem`：父项可点＝仅单次移动，
+            // 二级「保持在前／后方」＝显式锁定。
+            layerMoveAllItem(.behind),
+            layerMoveAllItem(.front),
             .separator(),
             checkItem(L("启用过充"), isOn: s.allowOverInflation, #selector(toggleOverInflation)),
             checkItem(L("启用过充恢复"), isOn: s.overInflationRecoveryEnabled, #selector(toggleOverInflationRecovery)),
@@ -1930,12 +2011,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return items
     }
 
+    /// 把一组菜单项装进一个`NSMenu`（`submenu(_:items:)`要的是菜单项，`clickableParent`要的是菜单）。
+    private func menu(of items: [NSMenuItem]) -> NSMenu {
+        let m = NSMenu()
+        m.autoenablesItems = false
+        for item in items { m.addItem(item) }
+        return m
+    }
+
+    /// 菜单栏的「全部移动到所有窗口前面／后面」（需求方2026-09-18菜单变更第3项）。
+    /// 勾选状态按「全部气球都在那一层」判定，与右键菜单多选时同一口径。
+    private func layerMoveAllItem(_ layer: BalloonLayer) -> NSMenuItem {
+        lock.lock()
+        let balloons = latestSnapshot?.balloons ?? []
+        lock.unlock()
+        let ids = balloons.map { $0.id }
+        let allThere = !ids.isEmpty && balloons.allSatisfy { $0.layer == layer }
+        return MenuStructure.layerMoveItem(
+            layer: layer, all: true, enabled: !ids.isEmpty, isCurrentLayer: allThere,
+            once: { [weak self] in self?.enqueue([.setLayer(ids: ids, layer: layer, sticky: false)]) },
+            keep: { [weak self] target in self?.enqueue([.setLayer(ids: ids, layer: target, sticky: true)]) })
+    }
+
     private func systemActionItems() -> [NSMenuItem] {
         let s = settingsStore.settings
-        lock.lock(); let paused = latestSnapshot?.isPaused ?? false; lock.unlock()
+        // 「暂停」已按需求方2026-09-18菜单变更第4项提到顶层（`topLevelRuntimeItems()`），这里不再重复。
         return [
-            menuItem(paused ? L("解除暂停") : L("暂停"), #selector(togglePause), ""),
             checkItem(L("全局快捷键"), isOn: s.globalHotkeys, #selector(toggleGlobalHotkeys)),
+            // 全局「禁用退避」（需求方2026-09-18菜单变更第3项）。按决策158 的口径**直接镜像设置本身**，
+            // 不做只在菜单里生效的override——设置里的「退避总开关」就是下面这两个「允许…退避」，
+            // 两个都关＝谁也退不了，所以勾选状态就是「两个都关」，点一下把两个一起翻过去。
+            // 与右键菜单那个逐球的`setRetreatDisabled`是**两个轴**（见`WorldCommand`的文档），
+            // 这里不额外给每只球发逐球命令，否则取消勾选时无从还原用户逐球勾过的那些。
+            checkItem(MenuStructure.retreatDisabledTitle,
+                      isOn: !s.retreatBehindEnabled && !s.retreatFrontEnabled, #selector(toggleRetreatDisabledAll)),
             checkItem(L("允许向窗口后方退避"), isOn: s.retreatBehindEnabled, #selector(toggleRetreatBehind)),
             checkItem(L("允许向窗口前方退避"), isOn: s.retreatFrontEnabled, #selector(toggleRetreatFront)),
             // 节能模式的菜单栏两项（`docs/power-saving-design.md`§6理由4，需求方指定）：
@@ -1984,7 +2093,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 item.submenu?.autoenablesItems = false
                 return item
             }
-            return submenu(shape.displayName, items: colorItems)
+            // 形状这一行本身也能点＝该类型、随机颜色、图案按该类型配置解析
+            // （需求方2026-09-18菜单变更第1项），与右键菜单同一个`clickableParent`。
+            return MenuStructure.clickableParent(shape.displayName, submenu: menu(of: colorItems),
+                                                 enabled: true) { [weak self] in
+                guard let self else { return }
+                self.enqueue([self.randomColorBalloonCommand(shape: shape)])
+            }
         }
     }
 
