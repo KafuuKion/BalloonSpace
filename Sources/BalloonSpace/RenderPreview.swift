@@ -128,11 +128,78 @@ enum RenderPreview {
                     write(texture: texture, width: width, height: height,
                           to: URL(fileURLWithPath: "\(outputDirectory)/\(asset.shape)-selected.png"))
                 }
+                if label == "standard" {
+                    knotCrops(renderer: renderer, device: device, balloon: snapshot,
+                              shapeName: asset.shape, outputDirectory: outputDirectory)
+                }
                 let mesh = BalloonRenderMesh.build(asset: asset, level: renderer.subdivisionLevel)
                 print("| \(asset.shape) | \(label) | \(mesh.vertexCount) | \(mesh.indices.count / 3) | \(mesh.level) |")
             }
         }
         print("\n写入 \(outputDirectory)")
+    }
+
+    /// 结口小三角的目检裁切（需求方 1.0.0 实机「结口小三角仍不可见」）。两张图：
+    ///   `<形状>-1x.png`  **产品尺度 1:1**：按 900 px/m 渲染（`pointsPerMeter` 450 × retina 2 倍，决策183），
+    ///                    图上一个像素就是需求方屏幕上的一个物理像素；
+    ///   `<形状>-knot4x.png` **结口区 4 倍**：拿 1:1 那张的像素做 4 倍**最近邻**放大，
+    ///                    看到的仍是屏幕上真实的那几十个像素（含锯齿），不是重画一张高分辨率图——
+    ///                    重画会把 1 px 的细节画成 4 px，正好掩盖掉「看不看得见」这个问题本身。
+    static let reviewPixelsPerMeter = 900.0
+    private static func knotCrops(renderer: BalloonRenderer, device: MTLDevice, balloon: BalloonSnapshot,
+                                  shapeName: String, outputDirectory: String) {
+        let side = 512
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for v in balloon.vertices {
+            minX = Swift.min(minX, Double(v.x)); maxX = Swift.max(maxX, Double(v.x))
+            minY = Swift.min(minY, Double(v.y)); maxY = Swift.max(maxY, Double(v.y))
+        }
+        let span = Double(side) / reviewPixelsPerMeter
+        let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                  width: side, height: side, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        renderer.render(texture: texture, balloons: [balloon], windows: [],
+                        origin: origin, sizeMeters: Vector2(x: span, y: span))
+        var raw = [UInt8](repeating: 0, count: side * side * 4)
+        raw.withUnsafeMutableBytes { buffer in
+            texture.getBytes(buffer.baseAddress!, bytesPerRow: side * 4,
+                             from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+        }
+        // BGRA 预乘 → RGBA 白底合成（与 `write(texture:…)` 同一口径）
+        var rgba = [UInt8](repeating: 255, count: side * side * 4)
+        for i in 0..<(side * side) {
+            let b = Double(raw[4 * i]) / 255, g = Double(raw[4 * i + 1]) / 255
+            let r = Double(raw[4 * i + 2]) / 255, a = Double(raw[4 * i + 3]) / 255
+            rgba[4 * i] = UInt8(Swift.max(0, Swift.min(255, (r + (1 - a)) * 255)))
+            rgba[4 * i + 1] = UInt8(Swift.max(0, Swift.min(255, (g + (1 - a)) * 255)))
+            rgba[4 * i + 2] = UInt8(Swift.max(0, Swift.min(255, (b + (1 - a)) * 255)))
+        }
+        writeRGBA(rgba, width: side, height: side, straightAlpha: false,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/\(shapeName)-1x.png"))
+
+        // 结口中心（`nozzle.base` 是两个结顶点的中点）。NDC 的 y 向上、纹理第 0 行在上，所以行号要翻过来。
+        let cx = (Double(balloon.nozzle.base.x) - origin.x) * reviewPixelsPerMeter
+        let cy = Double(side) - (Double(balloon.nozzle.base.y) - origin.y) * reviewPixelsPerMeter
+        let win = 100, zoom = 4
+        var x0 = Int(cx.rounded()) - win / 2, y0 = Int(cy.rounded()) - win / 2
+        x0 = Swift.max(0, Swift.min(side - win, x0))
+        y0 = Swift.max(0, Swift.min(side - win, y0))
+        let outSide = win * zoom
+        var big = [UInt8](repeating: 255, count: outSide * outSide * 4)
+        for y in 0..<outSide {
+            for x in 0..<outSide {
+                let sx = x0 + x / zoom, sy = y0 + y / zoom
+                let s = (sy * side + sx) * 4, d = (y * outSide + x) * 4
+                big[d] = rgba[s]; big[d + 1] = rgba[s + 1]; big[d + 2] = rgba[s + 2]; big[d + 3] = 255
+            }
+        }
+        writeRGBA(big, width: outSide, height: outSide, straightAlpha: false,
+                  to: URL(fileURLWithPath: "\(outputDirectory)/\(shapeName)-knot4x.png"))
+        print(String(format: "  %@ 结口裁切：1:1 %d×%d（900 px/m），结口在 (%.1f, %.1f) px，4 倍窗 %d px",
+                     shapeName, side, side, cx, cy, win))
     }
 
     /// 让气球在无重力世界里稳定到指定状态，取快照。
@@ -833,6 +900,10 @@ extension RenderPreview {
                   to: URL(fileURLWithPath: "\(outputDirectory)/lighting-\(label).png"))
         }
 
+        // 窗口光斑的对照图放在开销扫描**之前**：扫描那一段要跑十几分钟，
+        // 图是几秒钟的事，排在前面就不用为了看一眼图等完整条命令。
+        windowLightReview(outputDirectory: outputDirectory)
+
         // 开销：按气球数与每只最大光源数扫描，每档画120帧取中位数
         print("")
         print("| 气球数 | 每只最大光源数 | GPU中位_ms | 每帧CPU装配_ms |")
@@ -866,6 +937,233 @@ extension RenderPreview {
             }
         }
         print("\n写入 \(outputDirectory)")
+    }
+
+    /// 「窗口光照」的离屏对照（需求方1.0.0实机第11条「照到窗口上的光是矩形块」）。
+    ///
+    /// **这个函数本身改前改后一个字不差**：改的是`WindowEdgeLighting.glows`给出的几何口径与
+    /// `BalloonRenderer`里那一段的材质参数。把同一份代码放进改前的快照里再跑一次，
+    /// 两张图的差别就只可能来自那两处——这是「对照」两个字的全部意义。
+    ///
+    /// 图里把窗口画成一块浅灰矩形（桌面是白的），这样「光有没有漏到窗口外」一眼就能看见；
+    /// 同时把窗口内相邻像素的最大alpha跳变打出来——硬边在数字上就是一个大跳变，
+    /// 肉眼判断「没有硬边」需要有个能复核的数。
+    static func windowLightReview(outputDirectory: String) {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else { return }
+        let fm = FileManager.default
+        try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
+        let assets = loadAssets()
+        guard !assets.isEmpty else { return }
+        for asset in assets { renderer.register(asset: asset) }
+        renderer.lightingGain = 0
+        renderer.maxLightsPerBalloon = 0
+
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 11))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1.0, height: 1.0))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        let shape = BalloonShape(rawValue: assets[0].shape) ?? .round
+        let rose = BalloonColor(key: "rose", red: 0.93, green: 0.45, blue: 0.60)
+        var commands: [WorldCommand] = assets.map { .registerMesh($0) }
+        commands.append(.addBalloon(shape: shape, color: rose, count: 1))
+        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+        for _ in 0..<600 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        guard let balloon = snapshot.balloons.first else { return }
+
+        let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
+        let radius = Double(BalloonRenderer.equivalentRadius(balloon))
+        var bMinX = Double.infinity, bMinY = Double.infinity, bMaxX = -Double.infinity, bMaxY = -Double.infinity
+        for v in balloon.vertices {
+            bMinX = Swift.min(bMinX, Double(v.x)); bMaxX = Swift.max(bMaxX, Double(v.x))
+            bMinY = Swift.min(bMinY, Double(v.y)); bMaxY = Swift.max(bMaxY, Double(v.y))
+        }
+        // 需求方本机的口径：120 pt ÷ 735.7284 pt/m
+        let reach = 120.0 / 735.7284
+        // **`reach`是从质心量的**：1.0.0 的球约137点宽（等效半径约68点），
+        // 所以球面离窗口再远一点辉光就整条消失。这里把质心到窗口边取`0.45 × reach`，
+        // 落在「看得见又不贴死」的中段（fade = 0.55，峰值不透明度 0.35 × 0.55² ≈ 0.106）。
+        let gap = reach * 0.45
+
+        // 两个场次：正对一条边、以及斜对着一个角（角上最容易漏出窗口）
+        let cornerGap = reach * 0.32    // 斜对角时真实距离是 √2 倍，仍要留在 reach 以内
+        let cases: [(name: String, frame: BoardRect)] = [
+            ("edge", BoardRect(x: c.x + gap, y: c.y - radius * 2.2,
+                               width: radius * 5.0, height: radius * 4.4)),
+            ("corner", BoardRect(x: c.x + cornerGap, y: c.y + cornerGap,
+                                 width: radius * 5.0, height: radius * 4.4))
+        ]
+        for scene in cases {
+            let window = WindowObstacle(id: 7, frame: scene.frame, previousFrame: nil, velocity: .zero,
+                                        layer: .normal, cornerRadius: 0.01)
+            let glows = WindowEdgeLighting.glows(balloons: [balloon], windows: [window], reach: reach)
+            let side = 700
+            var minX = Swift.min(c.x - radius * 1.6, scene.frame.minX - radius * 0.6)
+            var minY = Swift.min(c.y - radius * 1.6, scene.frame.minY - radius * 0.6)
+            var maxX = Swift.max(c.x + radius * 1.6, scene.frame.maxX + radius * 0.6)
+            var maxY = Swift.max(c.y + radius * 1.6, scene.frame.maxY + radius * 0.6)
+            let span = Swift.max(maxX - minX, maxY - minY)
+            let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2
+            minX = cx - span / 2; maxX = cx + span / 2
+            minY = cy - span / 2; maxY = cy + span / 2
+            let origin = Vector2(x: minX, y: minY)
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                      width: side, height: side, mipmapped: false)
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .shared
+            guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+            renderer.render(texture: texture, balloons: [balloon], windows: [window],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span), glows: glows)
+            var raw = [UInt8](repeating: 0, count: side * side * 4)
+            raw.withUnsafeMutableBytes { buffer in
+                texture.getBytes(buffer.baseAddress!, bytesPerRow: side * 4,
+                                 from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+            }
+            // 像素中心的世界坐标：NDC的y向上、纹理第0行在上，所以行号要翻过来
+            func worldOf(_ x: Int, _ y: Int) -> Vector2 {
+                Vector2(x: minX + (Double(x) + 0.5) / Double(side) * span,
+                        y: minY + (Double(side - 1 - y) + 0.5) / Double(side) * span)
+            }
+            var rgba = [UInt8](repeating: 255, count: side * side * 4)
+            var alphaMap = [Double](repeating: 0, count: side * side)
+            var spilled = 0
+            for y in 0..<side {
+                for x in 0..<side {
+                    let i = y * side + x
+                    let b = Double(raw[4 * i]) / 255, g = Double(raw[4 * i + 1]) / 255
+                    let r = Double(raw[4 * i + 2]) / 255, a = Double(raw[4 * i + 3]) / 255
+                    alphaMap[i] = a
+                    let p = worldOf(x, y)
+                    let inside = p.x >= scene.frame.minX && p.x <= scene.frame.maxX
+                                 && p.y >= scene.frame.minY && p.y <= scene.frame.maxY
+                    // 桌面白、窗口浅灰；气球本体也画在同一张图上，所以`a`里混着球，
+                    // 「漏光」只统计窗口外**且不在球的包围盒里**的地方（包围盒按顶点实算，外放2 px）
+                    let base = inside ? 0.86 : 1.0
+                    let pad = span / Double(side) * 2
+                    let ballHere = p.x > bMinX - pad && p.x < bMaxX + pad && p.y > bMinY - pad && p.y < bMaxY + pad
+                    if !inside && !ballHere && a > 0.004 { spilled += 1 }
+                    rgba[4 * i] = UInt8(Swift.max(0, Swift.min(255, (r + base * (1 - a)) * 255)))
+                    rgba[4 * i + 1] = UInt8(Swift.max(0, Swift.min(255, (g + base * (1 - a)) * 255)))
+                    rgba[4 * i + 2] = UInt8(Swift.max(0, Swift.min(255, (b + base * (1 - a)) * 255)))
+                }
+            }
+            // 窗口边框描一条深灰线，方便对着看「裁到哪里」
+            for y in 0..<side {
+                for x in 0..<side {
+                    let p = worldOf(x, y)
+                    let dx = Swift.min(Swift.abs(p.x - scene.frame.minX), Swift.abs(p.x - scene.frame.maxX))
+                    let dy = Swift.min(Swift.abs(p.y - scene.frame.minY), Swift.abs(p.y - scene.frame.maxY))
+                    let onX = dx < span / Double(side) && p.y >= scene.frame.minY && p.y <= scene.frame.maxY
+                    let onY = dy < span / Double(side) && p.x >= scene.frame.minX && p.x <= scene.frame.maxX
+                    guard onX || onY else { continue }
+                    let i = y * side + x
+                    rgba[4 * i] = 110; rgba[4 * i + 1] = 110; rgba[4 * i + 2] = 110
+                }
+            }
+            writeRGBA(rgba, width: side, height: side, straightAlpha: false,
+                      to: URL(fileURLWithPath: "\(outputDirectory)/window-glow-\(scene.name).png"))
+
+            // 硬边的数字判据：窗口**内部**（离边框至少2 px、且避开气球本体）相邻像素的最大alpha跳变。
+            // 恒定不透明度的矩形在它自己的四条边上会给出一个等于峰值的跳变；柔和光斑给出的是
+            // 「峰值 ÷ 斑的像素跨度」这个量级的小数。
+            var maxJump = 0.0, peak = 0.0
+            for y in 2..<(side - 2) {
+                for x in 2..<(side - 2) {
+                    let p = worldOf(x, y)
+                    let margin = span / Double(side) * 2.5
+                    guard p.x > scene.frame.minX + margin, p.x < scene.frame.maxX - margin,
+                          p.y > scene.frame.minY + margin, p.y < scene.frame.maxY - margin else { continue }
+                    let pad = span / Double(side) * 2
+                    if p.x > bMinX - pad && p.x < bMaxX + pad && p.y > bMinY - pad && p.y < bMaxY + pad { continue }
+                    let i = y * side + x
+                    peak = Swift.max(peak, alphaMap[i])
+                    maxJump = Swift.max(maxJump, Swift.abs(alphaMap[i] - alphaMap[i + 1]))
+                    maxJump = Swift.max(maxJump, Swift.abs(alphaMap[i] - alphaMap[i + side]))
+                }
+            }
+            print(String(format: "窗口光斑 %@：峰值alpha %.4f，窗口内相邻像素最大alpha跳变 %.5f，漏到窗口外的像素 %d，四边形数 %d",
+                         scene.name, peak, maxJump, spilled, glows.count))
+        }
+
+        // 「窗口参与光照计算」的量级（需求方1.0.0实机第11条后半「开启后看不出效果」）。
+        // 这一段不改任何默认观感，只是把「一盏窗口光能给气球染上多少色」量出来：
+        // 同一只球、同一个视口，只换`extraLights`，比较球面像素的平均RGB。
+        // 三档分别是：一盏全局光（改后`LayerManager`应当保留的那一盏）、
+        // 只有窗口光（改前开启该功能后的实际状态）、两者相加（本轮建议的改法）。
+        let side = 512
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                  width: side, height: side, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        renderer.lightingGain = 0.55
+        renderer.maxLightsPerBalloon = 4
+        let span = radius * 3.0
+        let origin = Vector2(x: c.x - span / 2, y: c.y - span / 2)
+        // 全局光按修正后的口径：屏幕左上角、半径取对角线（本机 2.3242 × 1.5114 m）
+        let globalLight = (position: Vector2(x: 0, y: 1.5114), radius: 2.7724, intensity: 0.9,
+                           color: SIMD3<Float>(1, 1, 1))
+        // 窗口光：一块偏蓝的窗口贴在气球右侧，半径取短边的一半、强度0.8（与`LayerManager`同口径）。
+        // 两个尺寸：小窗口（约球半径的3 × 2.4）与**产品尺度**的600 × 400点窗口
+        // （÷735.7284 pt/m = 0.8155 × 0.5437 m）——半径按短边一半算，大窗口的光源半径大得多，
+        // 贡献也大得多，所以「量级」这件事必须分尺寸说。
+        let smallFrame = BoardRect(x: c.x + radius * 1.1, y: c.y - radius * 1.2,
+                                   width: radius * 3.0, height: radius * 2.4)
+        let bigFrame = BoardRect(x: c.x + radius * 1.1, y: c.y - 400.0 / 735.7284 / 2,
+                                 width: 600.0 / 735.7284, height: 400.0 / 735.7284)
+        let blue = SIMD3<Float>(0.18, 0.42, 0.95)
+        let windowLight = (position: smallFrame.center, radius: Swift.min(smallFrame.width, smallFrame.height) * 0.5,
+                           intensity: 0.8, color: blue)
+        let bigWindowLight = (position: bigFrame.center, radius: Swift.min(bigFrame.width, bigFrame.height) * 0.5,
+                              intensity: 0.8, color: blue)
+        func meanRGB(_ lights: [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)]) -> SIMD3<Double> {
+            renderer.extraLights = lights
+            renderer.render(texture: texture, balloons: [balloon], windows: [],
+                            origin: origin, sizeMeters: Vector2(x: span, y: span))
+            var raw = [UInt8](repeating: 0, count: side * side * 4)
+            raw.withUnsafeMutableBytes { buffer in
+                texture.getBytes(buffer.baseAddress!, bytesPerRow: side * 4,
+                                 from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+            }
+            var sum = SIMD3<Double>(0, 0, 0), n = 0.0
+            for i in 0..<(side * side) {
+                let a = Double(raw[4 * i + 3]) / 255
+                guard a > 0.5 else { continue }          // 只统计球皮不透明的那一片
+                sum += SIMD3(Double(raw[4 * i + 2]) / 255 / a, Double(raw[4 * i + 1]) / 255 / a,
+                             Double(raw[4 * i]) / 255 / a)
+                n += 1
+            }
+            return n > 0 ? sum / n : SIMD3(0, 0, 0)
+        }
+        func delta(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double {
+            ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)).squareRoot()
+        }
+        let none = meanRGB([])
+        let globalOnly = meanRGB([globalLight])
+        let rows: [(String, SIMD3<Double>)] = [
+            ("无", none),
+            ("只有全局光", globalOnly),
+            ("只有窗口光·小窗口（改前开启后的实况）", meanRGB([windowLight])),
+            ("只有窗口光·600×400点窗口", meanRGB([bigWindowLight])),
+            ("全局光 + 小窗口（建议）", meanRGB([globalLight, windowLight])),
+            ("全局光 + 600×400点窗口（建议）", meanRGB([globalLight, bigWindowLight]))
+        ]
+        print("")
+        print("| 光源 | 球面平均R | G | B | 相对「无光」的色距 |")
+        print("|---|---|---|---|---|")
+        for row in rows {
+            print(String(format: "| %@ | %.4f | %.4f | %.4f | %.4f |",
+                         row.0, row.1.x, row.1.y, row.1.z, delta(row.1, none)))
+        }
+        let globalDelta = delta(globalOnly, none)
+        for (label, value) in [("小窗口", rows[4].1), ("600×400点窗口", rows[5].1)] {
+            print(String(format: "窗口光（%@）在「已有全局光」之上再加的色距：%.4f（占全局光自身色距的 %.0f%%）",
+                         label, delta(value, globalOnly),
+                         globalDelta > 0 ? delta(value, globalOnly) / globalDelta * 100 : 0))
+        }
+        renderer.extraLights = []
     }
 }
 

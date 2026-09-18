@@ -734,6 +734,63 @@ final class BalloonRenderer {
         return candidates.prefix(Swift.min(maxLightsPerBalloon, 8)).map { $0.value }
     }
 
+    // MARK: 窗口光斑（需求4.2.3.3「窗口光照」，需求方1.0.0实机第11条「矩形块」）
+
+    /// 光斑沿长轴与进深各切几刀。淡出曲线是四次的，顶点间线性插值的误差按格数平方下降；
+    /// 16×10这一档实测（`LightingTests.testRenderedGlowHasNoHardEdge`）：峰值alpha 0.20 时，
+    /// 窗口内相邻像素的最大alpha跳变是 0.00784 = **2/255**，也就是已经压到8位量化本身的量级，
+    /// 再加密网格只会多画三角形、不会更平滑。
+    static let spotColumns = 16
+    static let spotRows = 10
+
+    /// 光斑的衰减曲线：`s`是归一化距离（0心、1缘）。
+    /// `(1 - s²)²`在`s = 1`处**值与一阶导都是0**，所以斑的外缘没有可见的收边——
+    /// 这正是改前那块矩形缺的东西（它在四条边上直接从满不透明度掉到0）。
+    static func spotFalloff(_ s: Double) -> Double {
+        let x = Swift.max(0.0, 1.0 - Swift.min(s, 1.0) * Swift.min(s, 1.0))
+        return x * x
+    }
+
+    /// 顶点着色器读的是`centerness = pow(boundaryDistance, 0.45)`，而我们要的是`alpha ∝ f`，
+    /// 所以往`boundaryDistance`里写的是`f`的`1/0.45`次幂。这一行是整个修法的转译点。
+    static func spotBoundaryDistance(fade: Double) -> Float {
+        Float(pow(Swift.max(fade, 0.0), 1.0 / 0.45))
+    }
+
+    /// 铺一块光斑：长轴沿`tangent`、从窗口边沿`normal`向窗口内铺`depth`。
+    /// 局部坐标`(u, v)`，`u ∈ [-halfLength, halfLength]`、`v ∈ [0, depth]`；
+    /// 淡出按椭圆归一化的半径`sqrt((u/halfLength)² + (v/depth)²)`算，于是斑是圆的、不是菱形的
+    /// （逐轴取`1 - |u|`这类可分离的写法会在对角线上留下四个角，看着仍然像块）。
+    static func spotMesh(center: Vector2, tangent: Vector2, normal: Vector2,
+                         halfLength: Double, depth: Double) -> [BalloonMeshBuffers.Vertex] {
+        guard halfLength > 0, depth > 0 else { return [] }
+        let cols = BalloonRenderer.spotColumns, rows = BalloonRenderer.spotRows
+        var grid: [BalloonMeshBuffers.Vertex] = []
+        grid.reserveCapacity((cols + 1) * (rows + 1))
+        for ci in 0...cols {
+            let u = (Double(ci) / Double(cols) * 2.0 - 1.0) * halfLength
+            for ri in 0...rows {
+                let v = Double(ri) / Double(rows) * depth
+                let p = center + tangent * u + normal * v
+                let s = ((u / halfLength) * (u / halfLength) + (v / depth) * (v / depth)).squareRoot()
+                grid.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)),
+                                                      uv: .zero, lambda: 1,
+                                                      boundaryDistance: spotBoundaryDistance(fade: spotFalloff(s)),
+                                                      regionShape: 0))
+            }
+        }
+        var out: [BalloonMeshBuffers.Vertex] = []
+        out.reserveCapacity(cols * rows * 6)
+        for ci in 0..<cols {
+            for ri in 0..<rows {
+                let i00 = ci * (rows + 1) + ri, i01 = ci * (rows + 1) + ri + 1
+                let i10 = (ci + 1) * (rows + 1) + ri, i11 = (ci + 1) * (rows + 1) + ri + 1
+                out.append(contentsOf: [grid[i00], grid[i10], grid[i11], grid[i00], grid[i11], grid[i01]])
+            }
+        }
+        return out
+    }
+
     /// 沿一条**开口折线**铺一条居中的带子（两侧各`halfWidth`），拐角用miter（决策150）。
     /// 每个顶点的`uv.x`写沿弧长的归一化参数，着色器据此在两端颜色之间混合。
     /// 与`selectionBand`的区别：那条是单侧带、闭合环；这条居中、不闭合，所以两端顶点直接用相邻段法向。
@@ -1087,10 +1144,11 @@ final class BalloonRenderer {
     @discardableResult
     func render(texture: MTLTexture, balloons: [BalloonSnapshot], windows: [WindowObstacle],
                 origin: Vector2, sizeMeters: Vector2,
-                connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002) -> Bool {
+                connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002,
+                glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
         draw(texture: texture, present: nil, balloons: balloons, windows: windows,
              origin: origin, sizeMeters: sizeMeters,
-             connections: connections, connectionHalfWidth: connectionHalfWidth)
+             connections: connections, connectionHalfWidth: connectionHalfWidth, glows: glows)
     }
 
     @discardableResult
@@ -1382,50 +1440,59 @@ final class BalloonRenderer {
                 }
             }
         }
-        // 窗口边缘辉光（需求4.2.3.3「窗口光照」）：与连接线同一条四边形路径，逐条自己的颜色与不透明度。
+        // 窗口边缘辉光（需求4.2.3.3「窗口光照」）：以入射点为心、按距离衰减的柔和光斑，整块裁在窗口内。
+        //
+        // 改前画出来是一块**恒定不透明度**的实心矩形（需求方1.0.0实机第11条「照到窗口上的光是矩形块，
+        // 截图为一条横跨窗口的硬边半透明带」）。真因不在上面那段3×3网格——它确实把淡出系数写进了
+        // `boundaryDistance`——而在紧接着的`uniforms.makeNeutral()`：它把`material`置成(1,1,1,1)，
+        // 于是顶点着色器里那两行
+        //     alpha  = baseAlpha * mix(u.material.y, u.material.z, centerness)
+        //     alpha *= mix(1.0, u.material.w, centerness)
+        // 的`mix`两端都是1、**恒等于1**，写进去的淡出系数一个字节都没用上（`makeNeutral()`在
+        // 描边与连接线那里是对的：那两处本来就要「写进去的alpha就是画出来的alpha」，决策148）。
+        //
+        // 修法**不动着色器**：动着色器就要重新验`--render-preview`／`--material-preview`的逐字节一致，
+        // 而这里要的东西用现成的材质参数就能表达。把`material`摆成 (x=1, y=0, z=1, w=1)，上面两行化简成
+        //     alpha = color.a * centerness，  centerness = pow(boundaryDistance, 0.45)
+        // 所以想让某个顶点的淡出系数是`f`，往`boundaryDistance`里写`f^(1/0.45)`即可。逐顶点淡出这才接上。
+        // （`extra`被`makeNeutral()`归零 ⇒ 高光增益为0 ⇒ 片元里`gain`恒为0，
+        //   最终 rgb = 气球色 × alpha、alphaOut = alpha，正好是预乘的source-over。）
         if !glows.isEmpty {
-            uniforms.centerAndLights = SIMD4(0, 0, 0, 0)
-            uniforms.material = BalloonRenderer.materialParameters("matte", alpha: 1)
+            var spotVertices: [BalloonMeshBuffers.Vertex] = []
+            var spotRanges: [(color: SIMD4<Float>, start: Int, count: Int)] = []
             for glow in glows {
-                let d = glow.b - glow.a
-                let length = d.length
-                guard length > 1e-6 else { continue }
-                let n = Vector2(x: -d.y / length, y: d.x / length) * glow.halfWidth
-                let along = d * (1.0 / length) * glow.halfWidth
-                // 3×3网格：边界上boundaryDistance为0、中心为1，于是辉光四周淡出、中间最亮。
-                // 原来六个角点全取0，画出来是一块实心矩形——需求方2026-09-16「叠层都是块状的」（决策127）。
-                // 两端也各外扩一个半宽，让长度方向同样有淡出，不再是被切齐的两道硬边。
-                let u0 = glow.a - along, u1 = (glow.a + glow.b) * 0.5, u2 = glow.b + along
-                let cols = [u0, u1, u2]
-                let rows: [Double] = [1, 0, -1]
-                var grid: [BalloonMeshBuffers.Vertex] = []
-                for (ci, base) in cols.enumerated() {
-                    for (ri, w) in rows.enumerated() {
-                        let p = base + n * w
-                        let fade = Float((1.0 - abs(Double(ci) - 1.0)) * (1.0 - abs(Double(ri) - 1.0)))
-                        grid.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)),
-                                                              uv: .zero, lambda: 1,
-                                                              boundaryDistance: fade, regionShape: 0))
+                let axis = glow.b - glow.a
+                let length = axis.length
+                guard length > 1e-6, glow.halfWidth > 1e-6 else { continue }
+                let tangent = axis * (1.0 / length)
+                // 内法向：切向逆时针转90°。`WindowEdgeLighting.glows`按这个约定摆a→b的次序，
+                // 所以渲染器不需要认识窗口矩形就知道该往哪一侧铺——「裁在窗口内」是那边构造出来的。
+                let normal = Vector2(x: -tangent.y, y: tangent.x)
+                let start = spotVertices.count
+                spotVertices.append(contentsOf:
+                    BalloonRenderer.spotMesh(center: (glow.a + glow.b) * 0.5, tangent: tangent, normal: normal,
+                                             halfLength: length * 0.5, depth: glow.halfWidth))
+                let count = spotVertices.count - start
+                if count > 0 { spotRanges.append((glow.color, start, count)) }
+            }
+            if !spotVertices.isEmpty {
+                let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
+                let bytes = spotVertices.count * stride
+                if let vb = device.makeBuffer(bytes: spotVertices, length: bytes, options: .storageModeShared) {
+                    uniforms.makeNeutral()
+                    // 见上：y=0、z=1让`mix`退化成`centerness`本身，逐顶点淡出才真的作用在alpha上
+                    uniforms.material = SIMD4(1, 0, 1, 1)
+                    encoder.setVertexBuffer(vb, offset: 0, index: 0)
+                    for r in spotRanges {
+                        uniforms.color = r.color
+                        uniforms.colorB = r.color
+                        encoder.setVertexBufferOffset(r.start * stride, index: 0)
+                        encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: r.count)
                     }
+                    drew = true
                 }
-                var quad: [BalloonMeshBuffers.Vertex] = []
-                for ci in 0..<2 {
-                    for ri in 0..<2 {
-                        let i00 = ci * 3 + ri, i01 = ci * 3 + ri + 1
-                        let i10 = (ci + 1) * 3 + ri, i11 = (ci + 1) * 3 + ri + 1
-                        quad.append(contentsOf: [grid[i00], grid[i10], grid[i11], grid[i00], grid[i11], grid[i01]])
-                    }
-                }
-                let bytes = quad.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride
-                guard let vb = device.makeBuffer(bytes: quad, length: bytes, options: .storageModeShared) else { continue }
-                uniforms.makeNeutral()
-                uniforms.color = glow.color
-                uniforms.colorB = glow.color
-                encoder.setVertexBuffer(vb, offset: 0, index: 0)
-                encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: quad.count)
-                drew = true
             }
         }
         encoder.endEncoding()

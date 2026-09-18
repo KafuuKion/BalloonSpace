@@ -6,74 +6,326 @@ import ScreenCaptureKit
 /// 把窗口当作面光源交给渲染器。
 ///
 /// 用ScreenCaptureKit（macOS 14起的正式接口；`CGWindowListCreateImage`已废弃且无权限时静默返回空图）。
-/// 采样频率低（默认2 Hz）：窗口配色变化慢，抓屏是这个功能里最贵的一步。
 /// 没有屏幕录制权限时`SCShareableContent`会抛错，这里只记一次日志并让功能静默失效，不影响其余部分。
+///
+/// **CPU卡死那条（需求方1.0.0实机第11条）的四条防护都在这个类里**，改法与理由逐条写在字段上：
+///
+/// 1. **真背压**：原来的`sampling`是一个跨线程无同步的`Bool`，而且`lastSample`是在**派发那一刻**
+///    打的戳。两件事叠起来的后果是：真实周期变成`max(interval, 往返耗时)`，而不是`interval`；
+///    并且两个线程同时读到`sampling == false`时会有两张图同时在飞。现在所有调度状态都在`lock`里，
+///    时间戳改在**完成时**打，于是「同一时刻最多一张在飞」是结构上的保证，不是靠运气。
+/// 2. **间隔与档位**：`interval`的语义也随之从「周期」变成「上一轮做完之后至少歇这么久」，
+///    真实周期 = 往返 + interval，占空比上限 = 往返 / (往返 + interval)，与往返耗时的抖动无关。
+///    默认0.6 s；`reduced`档乘2；`idle`及以上直接不采（`frozen`时渲染线程本来就停了，这里是双保险）。
+/// 3. **指数退避**：连续失败按`interval × 2^streak`退避，上限`maxBackoff`（30 s）；
+///    缺屏幕录制权限直接退到上限，并且只记一次诊断日志。
+/// 4. **分析不在主线程**：窗口矩形的点坐标换算留在调用方线程（那里本来就持有`DisplayManager`），
+///    抓屏与逐像素求平均整段在`Task.detached`里，主线程只付一次`map`的钱。
 final class WindowLightSampler {
-    /// 采样周期，秒。默认5 Hz：窗口配色变化慢，需求3.4的调研结论也建议5到15 Hz采色而不是跟着物理循环。
-    var interval: TimeInterval = 0.2
-    /// 捕捉的宽度（像素）：只要平均颜色，64像素宽足够，开销可以忽略。
+
+    // MARK: 抓屏这一步的接缝
+
+    /// 一轮抓屏的产物。把ScreenCaptureKit的类型挡在这个结构体外面，测试替身才能在
+    /// **不碰屏幕录制权限、不开任何窗口**的前提下，把调度（背压、退避、档位）整条跑完。
+    struct CapturedFrame {
+        var image: CGImage
+        /// 显示器在CoreGraphics全局点坐标里的矩形（左上原点、y向下）。
+        var displayFrame: CGRect
+        /// 显示器的**点**宽高（不是捕捉图像的像素宽高，后者从`image`自己读）。
+        var displayPointSize: CGSize
+    }
+
+    /// 可替换的抓屏实现；`nil`表示走真正的ScreenCaptureKit。
+    /// 换掉它就能拿一个假的「往返耗时」驱动整套调度，这是本轮所有调度数字的来源。
+    var captureProvider: ((CGDirectDisplayID) async throws -> CapturedFrame?)?
+
+    /// 诊断输出的接缝（默认`NSLog`）。测试用它数「权限缺失只记了一次」。
+    var onDiagnostic: ((String) -> Void)?
+
+    // MARK: 调度参数
+
+    /// **上一轮做完之后至少歇多久**（秒），不是周期。0.2 → 0.6：
+    /// 窗口配色变化慢，需求3.4的调研结论建议5到15 Hz采色；但那条结论算的是「采色」本身的成本，
+    /// 没算`SCShareableContent` + 整桌面重合成的代价（前一位实测单轮均值113 ms、p90 119、最大403 ms，
+    /// 代价落在WindowServer）。按「往返 + 间隔」算，0.6 s的间隔把占空比从约56%压到约16%。
+    var interval: TimeInterval = 0.6
+    /// 捕捉的宽度（像素）：只要平均颜色，96像素宽足够。
+    /// **注意这一项不是省电的抓手**：前一位实测缩小捕捉宽度不变快，代价在按`excludingWindows`
+    /// 重合成整个桌面，与输出分辨率基本无关。留着只是为了让回读与求平均便宜。
     var captureWidth = 96
+    /// 一轮最多取多少个窗口的颜色（按面积从大到小）。窗口越多，逐像素求平均的那一段越长；
+    /// 大窗口才真的决定一片区域的光色，小窗口给出的光源半径也小、贡献可以忽略。
+    var maxSampledWindows = 8
+    /// 退避上限（秒）。
+    var maxBackoff: TimeInterval = 30
+    /// `SCShareableContent`的缓存有效期（秒）。前一位实测这一步单独就要41 ms，而它给出的两样东西
+    /// （目标显示器、本应用自己的窗口列表）在几秒的尺度上都不变。失败时立刻作废，避免把一份
+    /// 过期的「自己的窗口」列表一直用下去——那会让覆盖层被采进去、气球自己给自己打光。
+    var contentTTL: TimeInterval = 2.0
+
+    /// 当前节能档位（§1.1）。`idle`及以上不采样。
+    /// 由`LayerManager`在主线程转发（见README里的hunk），而调度判断可能在后台线程上读，
+    /// 所以这一项走锁——「跨线程无同步的标志位」正是这次要修掉的那一类东西，不能再犯一次。
+    var powerLevel: PowerLevel {
+        get { lock.lock(); defer { lock.unlock() }; return powerLevelStorage }
+        set { lock.lock(); powerLevelStorage = newValue; lock.unlock() }
+    }
+
+    // MARK: 统计（harness与测试读，零成本）
+
+    struct Stats: Equatable {
+        /// 发起过多少轮。
+        var started = 0
+        /// 成功多少轮。
+        var succeeded = 0
+        /// 失败多少轮。
+        var failed = 0
+        /// 因为「上一轮还在飞」而被挡下来的次数（真背压生效的直接证据）。
+        var blockedInFlight = 0
+        /// 因为节能档位被挡下来的次数。
+        var blockedByPowerLevel = 0
+        /// 最近一轮的往返耗时（秒）。
+        var lastRoundSeconds = 0.0
+        /// 所有已完成轮次的往返耗时之和（秒），用来算占空比。
+        var totalRoundSeconds = 0.0
+        /// 当前连续失败次数。
+        var failureStreak = 0
+        /// 当前生效的退避（秒）；0表示没有在退避。
+        var currentBackoff = 0.0
+        /// 同一时刻在飞的最大张数。**这一项永远应当是1**，它就是背压的验收判据。
+        var maxConcurrent = 0
+    }
+
+    // MARK: 内部状态（一律在`lock`里读写）
+
+    private let lock = NSLock()
+    private var powerLevelStorage: PowerLevel = .full
+    private var colorTable: [Int: SIMD3<Float>] = [:]
+    private var inFlight = 0
+    /// 下一次**允许发起**的时刻（`systemUptime`）。完成时才写。
+    private var nextAllowed: TimeInterval = 0
+    private var failureStreak = 0
+    private var loggedPermissionFailure = false
+    private var statsStorage = Stats()
+    private var cachedContent: (content: SCShareableContent, stamp: TimeInterval)?
 
     /// 最近一次采样结果：窗口ID到平均颜色。
-    private(set) var colors: [Int: SIMD3<Float>] = [:]
-    private var lastSample: TimeInterval = 0
-    private var sampling = false
-    private var loggedFailure = false
-    private let lock = NSLock()
+    var colors: [Int: SIMD3<Float>] {
+        lock.lock(); defer { lock.unlock() }
+        return colorTable
+    }
+
+    var stats: Stats {
+        lock.lock(); defer { lock.unlock() }
+        return statsStorage
+    }
+
+    /// 下一次允许发起的时刻（测试读退避用）。
+    var nextAllowedTime: TimeInterval {
+        lock.lock(); defer { lock.unlock() }
+        return nextAllowed
+    }
+
+    // MARK: 调度
+
+    /// 这一档要求的「做完之后歇多久」。`idle`及以上返回`nil`表示根本不采。
+    static func gap(forLevel level: PowerLevel, interval: TimeInterval) -> TimeInterval? {
+        switch level {
+        case .full: return interval
+        // `reduced`是「降速率」那一档：渲染fps与窗口捕获Hz都已经减半量级，采色跟着走。
+        case .reduced: return interval * 2
+        // `idle`/`frozen`/`frozenHidden`/`released`：世界要么不动要么根本不在跑，
+        // 这时候还去重合成整个桌面是纯粹的浪费（也正是需求方看到的「CPU 90%到100%」的那种浪费）。
+        case .idle, .frozen, .frozenHidden, .released: return nil
+        }
+    }
+
+    /// 第`streak`次连续失败之后该退避多久（纯函数，测试直接验）。
+    /// `streak`从1起算：0.6 → 1.2 → 2.4 → 4.8 → 9.6 → 19.2 → 30（封顶）。
+    static func backoff(streak: Int, interval: TimeInterval, maximum: TimeInterval) -> TimeInterval {
+        guard streak > 0 else { return 0 }
+        // `pow`会在streak很大时溢出成`inf`，`min`能正确处理`inf`，但先夹一下更省事
+        let exponent = Double(min(streak, 40))
+        return Swift.min(maximum, interval * pow(2.0, exponent))
+    }
 
     /// 由渲染循环调用；到点才真正抓屏，其余时候直接返回上次结果。
-    func sampleIfNeeded(displayID: CGDirectDisplayID, windows: [WindowObstacle], toPoints: @escaping (BoardRect) -> NSRect) {
+    ///
+    /// `toPoints`在**调用方线程上同步用完**（那里本来就持有`DisplayManager`），
+    /// 换算结果随`Task`带走，因此这个闭包不需要是`@escaping`、也不会被跨线程调用。
+    func sampleIfNeeded(displayID: CGDirectDisplayID, windows: [WindowObstacle],
+                        toPoints: (BoardRect) -> NSRect) {
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastSample >= interval, !sampling else { return }
-        lastSample = now
-        sampling = true
-        Task { [weak self] in
+        lock.lock()
+        // 这里必须读`powerLevelStorage`而不是`powerLevel`：后者自己要拿同一把锁，
+        // 而`NSLock`不可重入，写成`powerLevel`就是一个必然的死锁。
+        guard let gap = WindowLightSampler.gap(forLevel: powerLevelStorage, interval: interval) else {
+            statsStorage.blockedByPowerLevel += 1
+            lock.unlock()
+            return
+        }
+        guard inFlight == 0 else {
+            statsStorage.blockedInFlight += 1
+            lock.unlock()
+            return
+        }
+        guard now >= nextAllowed else { lock.unlock(); return }
+        inFlight += 1
+        statsStorage.started += 1
+        statsStorage.maxConcurrent = Swift.max(statsStorage.maxConcurrent, inFlight)
+        let cap = maxSampledWindows
+        lock.unlock()
+
+        // 只留面积最大的几个：大窗口才真的决定一片区域的光色。
+        // 这一步与下面的`toPoints`都在调用方线程上做完，异步段只剩抓屏与逐像素求平均。
+        let picked = windows.sorted { $0.frame.width * $0.frame.height > $1.frame.width * $1.frame.height }
+                            .prefix(cap)
+        let rects: [(id: Int, rect: NSRect)] = picked.map { ($0.id, toPoints($0.frame)) }
+
+        Task.detached(priority: .utility) { [weak self] in
             guard let self else { return }
-            defer { self.sampling = false }
+            let started = ProcessInfo.processInfo.systemUptime
             do {
-                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-                guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else { return }
-                // 排除自己的覆盖窗口，否则采到的是气球自己的颜色
-                let ownPID = ProcessInfo.processInfo.processIdentifier
-                let excluded = content.windows.filter { $0.owningApplication?.processID == ownPID }
-                let filter = SCContentFilter(display: display, excludingWindows: excluded)
-                let config = SCStreamConfiguration()
-                let scale = Double(self.captureWidth) / Double(display.width)
-                config.width = self.captureWidth
-                config.height = max(Int(Double(display.height) * scale), 1)
-                config.showsCursor = false
-                config.capturesAudio = false
-                let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-                self.updateColors(from: image, display: display, windows: windows, toPoints: toPoints)
-            } catch {
-                if !self.loggedFailure {
-                    self.loggedFailure = true
-                    NSLog("BalloonSpace: 窗口光照采样失败（可能缺少屏幕录制权限）：%@", String(describing: error))
+                if let frame = try await self.captureFrame(displayID: displayID) {
+                    let next = WindowLightSampler.averageColors(frame: frame, rects: rects)
+                    self.finish(startedAt: started, colors: next, gap: gap)
+                } else {
+                    // 挑不出显示器：不算失败（显示器刚被拔掉这类情形），但也不要清空已有颜色
+                    self.finish(startedAt: started, colors: nil, gap: gap)
                 }
+            } catch {
+                self.invalidateContentCache()
+                self.reportFailure(error, startedAt: started, gap: gap)
             }
         }
     }
 
-    private func updateColors(from image: CGImage, display: SCDisplay, windows: [WindowObstacle],
-                              toPoints: (BoardRect) -> NSRect) {
-        guard let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return }
+    /// 完成时打戳：这是「真背压」的核心一行——`nextAllowed`记的是**做完之后**再歇`gap`，
+    /// 所以真实周期恒等于「往返 + gap」，无论往返抖到403 ms还是回落到80 ms。
+    private func finish(startedAt: TimeInterval, colors: [Int: SIMD3<Float>]?, gap: TimeInterval) {
+        let done = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        inFlight -= 1
+        statsStorage.lastRoundSeconds = done - startedAt
+        statsStorage.totalRoundSeconds += done - startedAt
+        statsStorage.succeeded += 1
+        failureStreak = 0
+        statsStorage.failureStreak = 0
+        statsStorage.currentBackoff = 0
+        if let colors { colorTable = colors }
+        nextAllowed = done + gap
+        lock.unlock()
+    }
+
+    private func reportFailure(_ error: Error, startedAt: TimeInterval, gap: TimeInterval) {
+        let done = ProcessInfo.processInfo.systemUptime
+        let permission = WindowLightSampler.isPermissionDenied(error)
+        var message: String?
+        lock.lock()
+        inFlight -= 1
+        statsStorage.lastRoundSeconds = done - startedAt
+        statsStorage.totalRoundSeconds += done - startedAt
+        statsStorage.failed += 1
+        failureStreak += 1
+        statsStorage.failureStreak = failureStreak
+        // 缺权限不是「偶发失败」，重试多少次都不会自己好：直接退到上限，等用户去系统设置里打开。
+        let delay = permission ? maxBackoff
+                               : WindowLightSampler.backoff(streak: failureStreak, interval: gap, maximum: maxBackoff)
+        statsStorage.currentBackoff = delay
+        nextAllowed = done + delay
+        if !loggedPermissionFailure {
+            loggedPermissionFailure = true
+            message = permission
+                ? "窗口光照采样失败：没有屏幕录制权限，功能静默关闭（系统设置 - 隐私与安全性 - 屏幕录制）"
+                : "窗口光照采样失败：\(String(describing: error))"
+        }
+        lock.unlock()
+        if let message {
+            if let onDiagnostic { onDiagnostic(message) } else { NSLog("BalloonSpace: %@", message) }
+        }
+    }
+
+    /// 屏幕录制权限被拒。`SCStreamError.Code.userDeclined`（-3801）是ScreenCaptureKit在
+    /// 没有TCC授权时抛的那一个。
+    static func isPermissionDenied(_ error: Error) -> Bool {
+        (error as NSError).code == SCStreamError.Code.userDeclined.rawValue
+    }
+
+    private func invalidateContentCache() {
+        lock.lock()
+        cachedContent = nil
+        lock.unlock()
+    }
+
+    // MARK: 真正的抓屏
+
+    private func captureFrame(displayID: CGDirectDisplayID) async throws -> CapturedFrame? {
+        if let captureProvider { return try await captureProvider(displayID) }
+        let content = try await shareableContent()
+        guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
+            return nil
+        }
+        // 排除自己的覆盖窗口，否则采到的是气球自己的颜色
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let excluded = content.windows.filter { $0.owningApplication?.processID == ownPID }
+        let filter = SCContentFilter(display: display, excludingWindows: excluded)
+        let config = SCStreamConfiguration()
+        let scale = Double(captureWidth) / Double(display.width)
+        config.width = captureWidth
+        config.height = Swift.max(Int(Double(display.height) * scale), 1)
+        config.showsCursor = false
+        config.capturesAudio = false
+        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        return CapturedFrame(image: image,
+                             displayFrame: CGRect(x: CGFloat(display.frame.origin.x), y: CGFloat(display.frame.origin.y),
+                                                  width: CGFloat(display.width), height: CGFloat(display.height)),
+                             displayPointSize: CGSize(width: CGFloat(display.width), height: CGFloat(display.height)))
+    }
+
+    /// `SCShareableContent`带TTL的缓存：前一位实测这一步单独41 ms，而它给出的两样东西
+    /// （目标显示器、本应用自己的窗口）在几秒尺度上都不变。
+    private func shareableContent() async throws -> SCShareableContent {
+        // 取／存分成两个**同步**方法：`NSLock`在`async`函数体里直接用会被判为
+        // 「unavailable from asynchronous contexts」（Swift 6里是错误），因为挂起点会换线程。
+        if let cached = cachedShareableContent() { return cached }
+        let fresh = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        storeShareableContent(fresh)
+        return fresh
+    }
+
+    private func cachedShareableContent() -> SCShareableContent? {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.lock(); defer { lock.unlock() }
+        guard let cached = cachedContent, now - cached.stamp < contentTTL else { return nil }
+        return cached.content
+    }
+
+    private func storeShareableContent(_ content: SCShareableContent) {
+        lock.lock()
+        cachedContent = (content, ProcessInfo.processInfo.systemUptime)
+        lock.unlock()
+    }
+
+    // MARK: 分析（纯函数，整段在后台线程上跑）
+
+    static func averageColors(frame: CapturedFrame, rects: [(id: Int, rect: NSRect)]) -> [Int: SIMD3<Float>] {
+        let image = frame.image
+        guard let data = image.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return [:] }
         let width = image.width, height = image.height
         let stride = image.bytesPerRow
         let components = image.bitsPerPixel / 8
-        guard components >= 3 else { return }
-        // 屏幕点坐标到捕捉图像像素：图像左上为原点、y向下
-        let displayFrame = CGRect(x: CGFloat(display.frame.origin.x), y: CGFloat(display.frame.origin.y),
-                                  width: CGFloat(display.width), height: CGFloat(display.height))
+        guard components >= 3, width > 0, height > 0 else { return [:] }
+        guard frame.displayPointSize.width > 0, frame.displayPointSize.height > 0 else { return [:] }
         var next: [Int: SIMD3<Float>] = [:]
-        for w in windows {
-            let rect = toPoints(w.frame)
+        for entry in rects {
+            let rect = entry.rect
             // AppKit全局坐标（左下原点）换成显示器内的左上原点坐标
-            let localX = rect.minX - displayFrame.minX
-            let localTop = displayFrame.maxY - rect.maxY
-            let sx = Double(width) / Double(display.width)
-            let sy = Double(height) / Double(display.height)
-            let x0 = max(Int(Double(localX) * sx), 0), x1 = min(Int(Double(localX + rect.width) * sx), width)
-            let y0 = max(Int(Double(localTop) * sy), 0), y1 = min(Int(Double(localTop + rect.height) * sy), height)
+            let localX = rect.minX - frame.displayFrame.minX
+            let localTop = frame.displayFrame.maxY - rect.maxY
+            let sx = Double(width) / Double(frame.displayPointSize.width)
+            let sy = Double(height) / Double(frame.displayPointSize.height)
+            let x0 = Swift.max(Int(Double(localX) * sx), 0), x1 = Swift.min(Int(Double(localX + rect.width) * sx), width)
+            let y0 = Swift.max(Int(Double(localTop) * sy), 0), y1 = Swift.min(Int(Double(localTop + rect.height) * sy), height)
             guard x1 > x0, y1 > y0 else { continue }
             var r = 0.0, g = 0.0, b = 0.0, n = 0.0
             var y = y0
@@ -90,23 +342,19 @@ final class WindowLightSampler {
                 y += 1
             }
             guard n > 0 else { continue }
-            next[w.id] = SIMD3(Float(r / n / 255.0), Float(g / n / 255.0), Float(b / n / 255.0))
+            next[entry.id] = SIMD3(Float(r / n / 255.0), Float(g / n / 255.0), Float(b / n / 255.0))
         }
-        lock.lock()
-        colors = next
-        lock.unlock()
+        return next
     }
 
     /// 窗口作为光源交给渲染器：位置取窗口中心，半径取短边的一半，强度按面积略微衰减（大窗口不至于压过气球）。
     func lights(for windows: [WindowObstacle], intensity: Double)
         -> [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)] {
-        lock.lock()
         let table = colors
-        lock.unlock()
         guard !table.isEmpty else { return [] }
         return windows.compactMap { w in
             guard let color = table[w.id] else { return nil }
-            let radius = min(w.frame.width, w.frame.height) * 0.5
+            let radius = Swift.min(w.frame.width, w.frame.height) * 0.5
             guard radius > 0 else { return nil }
             return (w.frame.center, radius, intensity, color)
         }
@@ -118,38 +366,89 @@ final class WindowLightSampler {
 /// 调研结论：可实现，且不需要额外的窗口。应用本来就有三张点击穿透的覆盖表面，
 /// 前方表面在窗口之上，把辉光画在那里即可；窗口矩形由`WindowTracker`已经提供，不需要再次抓屏。
 enum WindowEdgeLighting {
-    /// 生成要画的辉光四边形：沿着窗口离气球最近的那条边，长度按气球宽度，颜色取气球颜色。
-    /// 返回的每一项是(起点, 终点, 半宽, 颜色与不透明度)，交给渲染器的线段绘制路径。
+
+    /// 光斑的几何口径（需求方1.0.0实机第11条「照到窗口上的光是矩形块」）。
+    ///
+    /// 返回的每一项是`(a, b, halfWidth, color)`，含义与改前**不同**，逐项写清楚：
+    /// - `a`、`b`：光斑长轴的两个端点，**都落在窗口离气球最近的那条边上**。
+    ///   两点的中点就是入射点（窗口上离气球最近的那个点），`LayerManager`拿`(a+b)/2`
+    ///   选表面因此仍然成立。
+    /// - `halfWidth`：光斑从那条边**向窗口内**的进深（米），单侧。
+    ///   方向不另外存：`a → b` 的方向恒被摆成「逆时针转90°指向窗口内部」，
+    ///   于是渲染器只要把切向转一下就知道往哪边铺，不需要再认识窗口矩形。
+    /// - `color`：rgb取气球颜色，a是**峰值**不透明度（改前是整块四边形的**恒定**不透明度）。
+    ///
+    /// 这样定的原因：长轴半长与进深都由`WindowEdgeLighting`夹在窗口内，
+    /// 「裁到窗口内」是构造上的保证，渲染器不需要再做一次裁剪，也就不可能漏裁。
     static func glows(balloons: [BalloonSnapshot], windows: [WindowObstacle], reach: Double)
         -> [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] {
         var out: [(Vector2, Vector2, Double, SIMD4<Float>)] = []
         for w in windows {
+            guard w.frame.width > 1e-6, w.frame.height > 1e-6 else { continue }
             for balloon in balloons {
                 let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
                 // 最近的边：把质心夹到窗口矩形上，看落在哪条边
-                let clampedX = min(max(c.x, w.frame.minX), w.frame.maxX)
-                let clampedY = min(max(c.y, w.frame.minY), w.frame.maxY)
+                let clampedX = Swift.min(Swift.max(c.x, w.frame.minX), w.frame.maxX)
+                let clampedY = Swift.min(Swift.max(c.y, w.frame.minY), w.frame.maxY)
                 let distance = Vector2(x: clampedX, y: clampedY).distance(to: c)
                 guard distance < reach, distance > 1e-6 else { continue }
                 let fade = 1.0 - distance / reach
                 let radius = Double(BalloonRenderer.equivalentRadius(balloon))
-                // 沿最近边铺一段，长度约为气球直径
-                let dx = min(abs(c.x - w.frame.minX), abs(c.x - w.frame.maxX))
-                let dy = min(abs(c.y - w.frame.minY), abs(c.y - w.frame.maxY))
-                let vertical = c.x < w.frame.minX || c.x > w.frame.maxX || dx < dy
-                let a: Vector2, b: Vector2
-                if vertical {
-                    let x = c.x < w.frame.center.x ? w.frame.minX : w.frame.maxX
-                    a = Vector2(x: x, y: max(clampedY - radius, w.frame.minY))
-                    b = Vector2(x: x, y: min(clampedY + radius, w.frame.maxY))
+
+                // 哪条边：取「气球在窗口外的那个方向」里**更大**的那一个分量。
+                // 斜对着角落时（x、y都被夹过）光主要从溢出更多的那一侧过来。
+                let overshootX = c.x < w.frame.minX ? w.frame.minX - c.x : (c.x > w.frame.maxX ? c.x - w.frame.maxX : 0)
+                let overshootY = c.y < w.frame.minY ? w.frame.minY - c.y : (c.y > w.frame.maxY ? c.y - w.frame.maxY : 0)
+                // 切向`t`：摆放规则是`rot90CCW(t) = (-t.y, t.x)`必须指向窗口内部。
+                // 内法向本身不用存——渲染器把`b - a`转90°就得到它。
+                let t: Vector2, anchor: Vector2
+                var alongCenter: Double, alongMin: Double, alongMax: Double, depthLimit: Double
+                if overshootX >= overshootY {
+                    let left = c.x < w.frame.center.x
+                    // 左边：内部在 +x，需要 rot90CCW(t) = (1, 0) ⇒ t = (0, -1)
+                    t = Vector2(x: 0, y: left ? -1 : 1)
+                    anchor = Vector2(x: left ? w.frame.minX : w.frame.maxX, y: clampedY)
+                    alongCenter = 0
+                    // 沿边可走的范围（以anchor为原点、沿t为正）
+                    alongMin = left ? clampedY - w.frame.maxY : w.frame.minY - clampedY
+                    alongMax = left ? clampedY - w.frame.minY : w.frame.maxY - clampedY
+                    depthLimit = w.frame.width
                 } else {
-                    let y = c.y < w.frame.center.y ? w.frame.minY : w.frame.maxY
-                    a = Vector2(x: max(clampedX - radius, w.frame.minX), y: y)
-                    b = Vector2(x: min(clampedX + radius, w.frame.maxX), y: y)
+                    let below = c.y < w.frame.center.y
+                    // 下边：内部在 +y，需要 rot90CCW(t) = (0, 1) ⇒ t = (1, 0)
+                    t = Vector2(x: below ? 1 : -1, y: 0)
+                    anchor = Vector2(x: clampedX, y: below ? w.frame.minY : w.frame.maxY)
+                    alongCenter = 0
+                    alongMin = below ? w.frame.minX - clampedX : clampedX - w.frame.maxX
+                    alongMax = below ? w.frame.maxX - clampedX : clampedX - w.frame.minX
+                    depthLimit = w.frame.height
                 }
-                guard a.distance(to: b) > 1e-4 else { continue }
+
+                // 光斑尺度：点光源没有半影，**有尺寸**的光源在距离d外投出的斑约为「自身半径 + 距离」。
+                // 这一条既是物理的，也正好给出想要的观感：球越近，斑越小越紧；越远越大越淡。
+                let spot = radius + distance
+                // 长轴半长：夹在这条边可走的范围内，并且把中心沿边挪一下让光斑整块留在边上。
+                // 边本身太短（窗口比光斑还窄）时退化成「铺满整条边」。
+                let halfSpan = (alongMax - alongMin) * 0.5
+                // 入射点离这条边两端的余量。斜对着角落时其中一个是0，这时若还按满尺寸铺，
+                // 中心会被推开整整一个`spot`，看上去像光从边的中段照进来而不是从角上——
+                // 所以角落附近把斑缩小，位移随之降到`0.4 × spot`以内。
+                // （物理上也说得通：光源绕到角外面去了，窗口上被照亮的本来就该更小。）
+                let room = Swift.min(-alongMin, alongMax)
+                let halfLength = Swift.min(spot, halfSpan, Swift.max(room, spot * 0.4))
+                guard halfLength > 1e-6 else { continue }
+                alongCenter = Swift.min(Swift.max(alongCenter, alongMin + halfLength), alongMax - halfLength)
+                // 进深：同样夹在窗口内
+                let depth = Swift.min(spot, depthLimit)
+                guard depth > 1e-6 else { continue }
+
+                let a = anchor + t * (alongCenter - halfLength)
+                let b = anchor + t * (alongCenter + halfLength)
+                // 峰值不透明度沿用改前的口径（0.35 × fade²）。改前这是**整块**的恒定值，
+                // 现在它只出现在斑心那一点，四周按`BalloonRenderer`里的衰减曲线落到0——
+                // 也就是说观感只会更淡、不会更重，不存在「改完更抢眼」的风险。
                 let alpha = Float(0.35 * fade * fade)
-                out.append((a, b, max(radius * 0.35, 0.004),
+                out.append((a, b, depth,
                             SIMD4(Float(balloon.color.red), Float(balloon.color.green), Float(balloon.color.blue), alpha)))
             }
         }
