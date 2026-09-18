@@ -1,22 +1,53 @@
 import AppKit
 import SwiftUI
+import BalloonCore
 
 /// 设置界面的离屏预览（验收用，需求方要求优先离屏验证）：把每个页签渲染成PNG，不需要点亮屏幕。
 /// 用`NSHostingView`离屏布局后走`bitmapImageRepForCachingDisplay`取位图。
 enum SettingsPreview {
+    /// 按形状建的资产索引，供「图案配置」页签画布使用——与`AppDelegate.meshAssetsByShape`
+    /// 同一份来源（`Resources/meshes/*.balloonmesh`），离屏预览进程没有`AppDelegate`回填这一步，
+    /// 自己读一遍；读不到就留空字典，画布退回「没有可用的资产」占位（不崩，只是看不到轮廓）。
+    private static func loadMeshAssets() -> [String: BalloonMeshAsset] {
+        let fm = FileManager.default
+        let dir = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/meshes")
+        guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { return [:] }
+        var out: [String: BalloonMeshAsset] = [:]
+        for name in names where name.hasSuffix(".balloonmesh") {
+            guard let data = try? Data(contentsOf: dir.appendingPathComponent(name)),
+                  let asset = try? BalloonMeshAsset.load(data) else { continue }
+            out[asset.shape] = asset
+        }
+        return out
+    }
+
     static func run(outputDirectory: String) {
         let fm = FileManager.default
         try? fm.createDirectory(atPath: outputDirectory, withIntermediateDirectories: true)
         let model = SettingsModel()
+        model.meshAssets = loadMeshAssets()
         let size = NSSize(width: 640, height: 720)
         let tabs: [(String, AnyView)] = [
             ("general", AnyView(GeneralSettingsTab(model: model))),
             ("colors", AnyView(ColorSettingsTab(model: model))),
+            ("patterns", AnyView(PatternSettingsTab(model: model))),
             ("balloons", AnyView(BalloonSettingsTab(model: model))),
             ("physics", AnyView(PhysicsSettingsTab(model: model))),
             ("hotkeys", AnyView(HotkeySettingsTab(model: model))),
             ("all", AnyView(SettingsView(model: model)))
         ]
+        render(tabs: tabs, size: size, outputDirectory: outputDirectory)
+
+        // 「图案配置」页签额外按窗口最小尺寸（`SettingsView.minimumWindowWidth`×`minimumWindowHeight`，
+        // 620×520）单独截一份——需求方2026-09-18第16条几条缺陷（左栏显示不全、标题截断、
+        // 属性表宽度不足）在舒适尺寸下不一定重现，最小尺寸是最容易触发、也最该守住的那一档。
+        render(tabs: [("patterns-min", AnyView(PatternSettingsTab(model: model)))],
+              size: NSSize(width: SettingsView.minimumWindowWidth, height: SettingsView.minimumWindowHeight),
+              outputDirectory: outputDirectory)
+        print("写入 \(outputDirectory)")
+    }
+
+    private static func render(tabs: [(String, AnyView)], size: NSSize, outputDirectory: String) {
         for (name, view) in tabs {
             let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
             host.frame = NSRect(origin: .zero, size: size)
@@ -34,7 +65,11 @@ enum SettingsPreview {
             host.frame = window.contentView?.bounds ?? NSRect(origin: .zero, size: size)
             window.orderFront(nil)
             host.layoutSubtreeIfNeeded()
-            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            // 「图案配置」页签第一次为某个形状出真管线预览要先物理静置一次（`PatternRenderPreview`
+            // 按形状缓存，只有第一次贵；debug构建没有优化，实测能到5秒量级），多等一段时间，
+            // 不然离屏截图会截在「还没渲染完、仍是线稿」的那一帧。
+            let extra = name.contains("pattern") ? 8.0 : 0.6
+            RunLoop.current.run(until: Date().addingTimeInterval(extra))
             host.layoutSubtreeIfNeeded()
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
@@ -48,7 +83,33 @@ enum SettingsPreview {
             let url = URL(fileURLWithPath: "\(outputDirectory)/settings-\(name).png")
             try? png.write(to: url)
             print("\(name)：\(Int(size.width))×\(Int(size.height)) → \(url.lastPathComponent)")
+
+            // 第16条第1项的直接验证：把左栏（第一个找到的`NSScrollView`）滚到底，
+            // 再截一张——真的能滚到底部内容，才证明「整栏可滚」不是嘴上说说。
+            if name.contains("pattern"), let scrollView = firstScrollView(in: host) {
+                scrollView.documentView?.scroll(NSPoint(x: 0, y: scrollView.documentView?.bounds.maxY ?? 0))
+                window.orderFront(nil)
+                host.layoutSubtreeIfNeeded()
+                RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+                if let rep2 = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep2)
+                    if let png2 = rep2.representation(using: .png, properties: [:]) {
+                        let url2 = URL(fileURLWithPath: "\(outputDirectory)/settings-\(name)-scrolled.png")
+                        try? png2.write(to: url2)
+                        print("\(name)-scrolled：滚到底部后再截一张 → \(url2.lastPathComponent)")
+                    }
+                }
+                window.orderOut(nil)
+            }
         }
-        print("写入 \(outputDirectory)")
+    }
+
+    /// 深度优先找第一个`NSScrollView`（「图案配置」页签左栏最外层就是它）。
+    private static func firstScrollView(in view: NSView) -> NSScrollView? {
+        if let sv = view as? NSScrollView { return sv }
+        for sub in view.subviews {
+            if let found = firstScrollView(in: sub) { return found }
+        }
+        return nil
     }
 }

@@ -4,15 +4,16 @@ import ImageIO
 import SwiftUI
 import BalloonCore
 
-/// 图案批次5「设置界面」的可视化拖拽画布（方案§6.2/§6.3、决策195「批次5必须接的口」）。
+/// 图案批次5「设置界面」的可视化画布（方案§6.2/§6.3、决策195「批次5必须接的口」）。
 ///
-/// 本文件分三层，各自的可验证程度不同（今晚锁屏、没有`NSWindow`，见任务约束）：
+/// 本文件分三层，各自的可验证程度不同：
 /// 1. `OverlayCanvasGeometry`与`BalloonMeshAsset.standardPoint(atUV:)`：纯几何，**可以**在无屏环境
 ///    下单元测试（画布像素→世界→uv→世界→画布像素的往返误差）。
 /// 2. `OverlaySlotEditor`/`PatternLibraryEditor`：图像库与叠加位列表的增删改，纯数据操作，
 ///    不依赖`NSView`，同样可以单测。
-/// 3. `OverlayCanvasNSView`/`OverlayCanvasRepresentable`：真正的`NSView`与拖拽交互，
-///    只能验编译，排版与手感要等需求方解锁设备后现场看。
+/// 3. `OverlayCanvasNSView`/`OverlayCanvasRepresentable`：真正的`NSView`，负责点选、右键菜单
+///    与（图案批次7起）真管线预览图的显示；**不再支持拖拽改位置**（需求方2026-09-18第16条
+///    第3项删掉了十字手柄，位置改由属性面板的「位置 U／V」控制），排版观感仍要需求方在场看。
 
 // MARK: - 1. 纯几何：画布 ↔ 世界 ↔ uv
 
@@ -383,23 +384,21 @@ enum OverlaySlotRowAction {
     }
 }
 
-// MARK: - 3. NSView：可视化拖拽（只能验编译，排版待需求方在场时看）
+// MARK: - 3. NSView：画布点选（只能验编译，排版待需求方在场时看）
 
-/// 画布上的一次拖拽结束事件：把画布点换成平摊uv+boundaryDistance之后回调给SwiftUI一侧提交。
-typealias OverlayCanvasMoveHandler = (_ id: UUID, _ anchorU: Double, _ anchorV: Double, _ boundaryDistance: Double) -> Void
-
-/// 标准态轮廓 + 可拖拽手柄。用`NSView`而不是SwiftUI（方案§6.3）：右键菜单、重叠手柄的命中测试
+/// 标准态轮廓 + 图案本身。用`NSView`而不是SwiftUI（方案§6.3）：右键菜单、重叠贴图的命中测试
 /// 「最上层先命中」都要靠自己实现，`Button`/`DragGesture`收不到右键、也不方便控制命中优先级。
 ///
 /// **2026-09-18起画的是「轮廓线稿 + 真实贴图」**：需求方实测第4条要求画布把图案画出来，
 /// 于是`drawPatterns`按`OverlaySlot`的参数在平摊坐标里摆贴片（2D近似，见`OverlayPatternPreview`）。
-/// 球皮本身仍是线稿，材质与花纹仍然看不到——那一半要真管线。
+/// 球皮本身仍是线稿，材质与花纹仍然看不到——那一半要真管线（图案批次7另接`realPreviewImage`，见下）。
 ///
-/// **背景简化为标准态轮廓线稿，不是真管线渲染**：方案§6.3原文要求画布背景走真正的Metal管线
-/// （材质/花纹/图案的所见即所得）。批次5按编排者的任务描述简化成「读`MeshAsset`的标准态顶点
-/// 画轮廓」——今晚没有`NSWindow`，界面排版本来就要等需求方在场再看一遍，这一步简化不影响
-/// 「坐标换算对不对」这个能验证的部分，也不影响后续换成真管线背景（届时只需替换`draw(_:)`
-/// 里画轮廓的那几行，手柄与交互逻辑不用动）。真管线背景留给批次6或需求方在场时再补。
+/// **十字定位手柄已删除（需求方2026-09-18第16条第3项）**：原来在每个叠加位的锚点上画一个
+/// 圆点加十字，需求方实测认为「遮挡图案且没有实际作用」——画布只保留图案本身，位置改由
+/// 属性面板的「位置 U／V」两个数字框控制。**画布也不再支持拖拽改位置**：没有手柄这个抓手，
+/// 盲拖图案本身既不直观、也与「真管线预览需要节流重绘」不兼容（拖拽要求逐像素级即时反馈，
+/// 而真管线渲染有意做成节流+后台队列，两者矛盾）。画布现在只负责**点选**：点中某一位的图案
+/// （或没有可见贴图时点中其锚点附近）即选中它，与左侧「已叠加」列表同步；右键仍可置顶／置底／删除。
 final class OverlayCanvasNSView: NSView {
     var asset: BalloonMeshAsset? { didSet { needsDisplay = true } }
     var slots: [OverlaySlot] = [] { didSet { needsDisplay = true } }
@@ -409,16 +408,17 @@ final class OverlayCanvasNSView: NSView {
     /// 颜色预设（第4条）：`OverlayTintSource.randomList`里的`.preset(name)`要按名字查色值，
     /// 与`BalloonRenderer.setShapeOverlays`同一口径。
     var colorPresets: [ColorPreset] = [] { didSet { needsDisplay = true } }
+    /// 真管线离屏渲染结果（图案批次7，`PatternRenderPreview`）：非nil时背景整张换成这张图，
+    /// 不再画线稿轮廓与2D近似贴图；nil时（尚未渲染出来、或没有Metal设备）退回线稿+2D近似，
+    /// 不留空白。渲染图按`geometry()`同一套相机参数出图，所以镜头对得上，切换时画面不跳。
+    var realPreviewImage: CGImage? { didSet { needsDisplay = true } }
     var onSelect: (UUID?) -> Void = { _ in }
-    var onMove: OverlayCanvasMoveHandler = { _, _, _, _ in }
     var onDelete: (UUID) -> Void = { _ in }
     /// `true`置顶（挪到数组末尾），`false`置底。
     var onReorder: (_ id: UUID, _ bringToFront: Bool) -> Void = { _, _ in }
 
-    private var draggingID: UUID?
-    private var draggingLastValidUV: Vector2?
-    private var draggingBoundaryDistance: Double = 1
-    /// 命中判定半径（点），比画出来的手柄稍大一点，方便点中。
+    /// 没有可见贴图时的点选命中半径（点）：贴图本身按`OverlayPatchGeometry`精确命中，
+    /// 这个半径只用来兜底（禁用/不透明度0/缺图像的叠加位，画布上什么都没画，仍要点得中）。
     private static let hitRadius: CGFloat = 12
 
     /// 画布y向下（方案§3.3假设的方向），与`OverlayCanvasGeometry`的公式对应。
@@ -433,13 +433,25 @@ final class OverlayCanvasNSView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.textBackgroundColor.setFill()
         bounds.fill()
+        // 真管线整图优先于「有没有资产」判断：镜头与`geo`同一套参数
+        // （`PatternRenderPreview`按同一个包围盒出图），有这张图就直接铺满画布，
+        // 不需要再画线稿轮廓或2D近似贴图，也不必等`asset`/`geometry()`齐了才画。
+        if let realPreviewImage {
+            if let ctx = NSGraphicsContext.current?.cgContext {
+                ctx.saveGState()
+                ctx.translateBy(x: 0, y: bounds.height)
+                ctx.scaleBy(x: 1, y: -1)
+                ctx.draw(realPreviewImage, in: CGRect(origin: .zero, size: bounds.size))
+                ctx.restoreGState()
+            }
+            return
+        }
         guard let asset, let geo = geometry() else {
             drawPlaceholder()
             return
         }
         let outline = drawOutline(asset: asset, geo: geo)
         drawPatterns(asset: asset, geo: geo, outline: outline)
-        drawHandles(asset: asset, geo: geo)
     }
 
     private func drawPlaceholder() {
@@ -503,32 +515,25 @@ final class OverlayCanvasNSView: NSView {
         }
     }
 
-    private func drawHandles(asset: BalloonMeshAsset, geo: OverlayCanvasGeometry) {
-        for slot in slots {
-            guard let world = asset.standardPoint(atUV: Vector2(x: slot.anchorU, y: slot.anchorV)) else { continue }
-            let p = geo.pixel(fromWorld: world)
-            let selected = slot.id == selectedSlotID
-            let radius: CGFloat = selected ? 8 : 6
-            let rect = NSRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)
-            (selected ? NSColor.controlAccentColor : NSColor.systemOrange).setFill()
-            NSBezierPath(ovalIn: rect).fill()
-            let ring = NSBezierPath(ovalIn: rect)
-            ring.lineWidth = 1
-            NSColor.white.setStroke()
-            ring.stroke()
-            // 中心十字：圆点本身有半径，容易被误当成"锚点在圆周上"
-            let cross = NSBezierPath()
-            cross.move(to: CGPoint(x: p.x - radius - 3, y: p.y)); cross.line(to: CGPoint(x: p.x + radius + 3, y: p.y))
-            cross.move(to: CGPoint(x: p.x, y: p.y - radius - 3)); cross.line(to: CGPoint(x: p.x, y: p.y + radius + 3))
-            cross.lineWidth = 1
-            NSColor.labelColor.setStroke()
-            cross.stroke()
-        }
-    }
-
-    /// 重叠手柄「最上面的先命中」：数组末尾视为最上层（与`OverlaySlotEditor.moveToFront`同一口径）。
+    /// 命中测试：优先按贴图的真实几何（`OverlayPatchGeometry`，旋转矩形）判定，
+    /// 与画出来的图案严格重合；贴图没画出来的位（禁用、不透明度0、缺图像文件）退回锚点附近
+    /// 一个固定半径的兜底，否则那一位在画布上什么都没有、永远点不中（第16条第3项：删掉手柄之后
+    /// 点选靠的就是图案本身，兜底半径保证「看不见的位」依然选得中，能在属性面板里重新启用它）。
+    /// 重叠时「最上面的先命中」：数组末尾视为最上层（与`OverlaySlotEditor.moveToFront`同一口径）。
     private func hitTest(at point: NSPoint, asset: BalloonMeshAsset, geo: OverlayCanvasGeometry) -> UUID? {
+        let byID = Dictionary(images.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for slot in slots.reversed() {
+            if let entry = byID[slot.imageID],
+               let patch = OverlayPatternPreview.patchGeometry(slot: slot, imageAspect: entry.aspect,
+                                                               asset: asset, geo: geo),
+               slot.enabled, slot.opacity > 0.001, patch.halfWidth > 0.25, patch.halfHeight > 0.25 {
+                // 转到贴片局部坐标系（先平移到中心，再按贴片旋转角的相反方向转回来）判断是否落在矩形内
+                let dx = Double(point.x - patch.center.x), dy = Double(point.y - patch.center.y)
+                let cosA = Foundation.cos(Double(-patch.rotation)), sinA = Foundation.sin(Double(-patch.rotation))
+                let localX = dx * cosA - dy * sinA, localY = dx * sinA + dy * cosA
+                if abs(localX) <= Double(patch.halfWidth), abs(localY) <= Double(patch.halfHeight) { return slot.id }
+                continue
+            }
             guard let world = asset.standardPoint(atUV: Vector2(x: slot.anchorU, y: slot.anchorV)) else { continue }
             let p = geo.pixel(fromWorld: world)
             let dx = point.x - p.x, dy = point.y - p.y
@@ -544,35 +549,7 @@ final class OverlayCanvasNSView: NSView {
             onSelect(nil)
             return
         }
-        draggingID = hit
         onSelect(hit)
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard let draggingID, let asset, let geo = geometry() else { return }
-        let point = convert(event.locationInWindow, from: nil)
-        let world = geo.worldPoint(fromPixel: point)
-        // 落在球外：`uv(atStandardPoint:)`返回nil，手柄留在最后一个合法位置，不跟着光标飞出去
-        // （方案§3.3第③步的既定行为：「编辑器据此拒绝放置、把手柄吸回球内」）。
-        guard let (uv, bd) = asset.uv(atStandardPoint: world) else { return }
-        draggingLastValidUV = uv
-        draggingBoundaryDistance = bd
-        // 拖拽过程中只更新本地视图状态做即时反馈，不逐像素回调`onMove`：那会在每一次鼠标移动
-        // 事件里都写一次`AppSettings`、触发一次`SettingsStore.didChange`通知与一次纹理/预解析
-        // 重建（`AppDelegate.applyOverlaySettings`），拖一下手柄没必要付这个代价。真正提交
-        // 在`mouseUp`里做一次。
-        if let idx = slots.firstIndex(where: { $0.id == draggingID }) {
-            slots[idx].anchorU = uv.x
-            slots[idx].anchorV = uv.y
-            slots[idx].boundaryDistance = bd
-            needsDisplay = true
-        }
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        defer { draggingID = nil; draggingLastValidUV = nil }
-        guard let draggingID, let uv = draggingLastValidUV else { return }
-        onMove(draggingID, uv.x, uv.y, draggingBoundaryDistance)
     }
 
     override func rightMouseDown(with event: NSEvent) {
@@ -610,15 +587,17 @@ final class OverlayCanvasNSView: NSView {
     }
 }
 
-/// 桥接进SwiftUI（方案§6.3：可视化拖拽必须是`NSView`，用`NSViewRepresentable`包一层）。
+/// 桥接进SwiftUI（方案§6.3：右键菜单与重叠命中测试必须是`NSView`，用`NSViewRepresentable`包一层）。
+/// 位置改由属性面板的「位置 U／V」控制（第16条第3项），画布不再需要拖拽回调。
 struct OverlayCanvasRepresentable: NSViewRepresentable {
     var asset: BalloonMeshAsset?
     var slots: [OverlaySlot]
     var images: [PatternImage] = []
     var colorPresets: [ColorPreset] = []
     var selectedSlotID: UUID?
+    /// 真管线离屏预览（图案批次7）：非nil时画布背景整张换成这张渲染图。
+    var realPreviewImage: CGImage?
     var onSelect: (UUID?) -> Void
-    var onMove: OverlayCanvasMoveHandler
     var onDelete: (UUID) -> Void
     var onReorder: (_ id: UUID, _ bringToFront: Bool) -> Void
 
@@ -638,8 +617,8 @@ struct OverlayCanvasRepresentable: NSViewRepresentable {
         view.images = images
         view.colorPresets = colorPresets
         view.selectedSlotID = selectedSlotID
+        view.realPreviewImage = realPreviewImage
         view.onSelect = onSelect
-        view.onMove = onMove
         view.onDelete = onDelete
         view.onReorder = onReorder
     }

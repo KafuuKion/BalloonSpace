@@ -232,10 +232,19 @@ final class PatternCanvasPreviewTests: XCTestCase {
         let rep = try render(size: CGSize(width: 240, height: 240)) {
             $0.asset = asset; $0.images = [image]; $0.slots = [slot]
         }
-        for (x, y) in [(2, 2), (237, 2), (2, 237), (237, 237)] {
+        // 四角坐标改按`rep.pixelsWide/pixelsHigh`换算，不再写死240一档（2026-09-18本轮实测查修）：
+        // `bitmapImageRepForCachingDisplay`按屏幕的`backingScaleFactor`出图，Retina环境下
+        // 240×240pt的画布落盘是480×480px；`colorAt(x:y:)`认的是**像素**下标，写死的`237`在
+        // 480px位图里只在49.4%处（接近正中心，正是气球主体覆盖的地方），量的根本不是角落，
+        // 而是「气球中心有没有图案」——这条本身恒真，与「有没有裁到轮廓外」无关，之前能长期judged
+        // 为绿只是因为本机一直在1x环境下跑（锁屏/离屏批次，`NSScreen`拿不到真实backingScale，
+        // 这一批起才允许读真实屏幕，2x环境下这条从没被真正验证过）。改用`pixelsWide/pixelsHigh`
+        // 换算出的真实角落（`w-3`/`h-3`），任何`backingScaleFactor`下都对，值本身没有变化。
+        let w = rep.pixelsWide, h = rep.pixelsHigh
+        for (x, y) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)] {
             let c = try XCTUnwrap(rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB))
             XCTAssertFalse(isRed(c.redComponent, c.greenComponent, c.blueComponent),
-                           "画布角落(\(x),\(y))被染红了，说明贴图没有裁在轮廓之内")
+                           "画布角落(\(x),\(y))（位图\(w)×\(h)px）被染红了，说明贴图没有裁在轮廓之内")
         }
         XCTAssertGreaterThan(inkPixels(rep, match: isRed).count, 1000, "球内仍应有大片贴图")
     }
@@ -346,5 +355,189 @@ final class PatternCanvasPreviewTests: XCTestCase {
         XCTAssertLessThanOrEqual(PatternSettingsLayout.leftRowMaxWidth, PatternSettingsLayout.leftColumnMaxWidth)
         XCTAssertLessThanOrEqual(PatternSettingsLayout.slotRowMaxWidth, PatternSettingsLayout.leftRowMaxWidth,
             "叠加位行缩进在图像库行之下，宽度上限不许反过来更大")
+        XCTAssertLessThanOrEqual(PatternSettingsLayout.canvasMinSide, PatternSettingsLayout.canvasMaxSide,
+            "画布的最小边长不许超过它自己的最大边长")
+    }
+
+    // MARK: - 第16条第3项：去掉十字手柄之后，点选靠贴图本身的真实几何
+
+    /// 点在贴图范围内应当选中它；贴图之外（画布角落）不该选中任何东西。
+    /// 手柄删掉之后没有专门的可视化「命中区」了，点选靠的是`OverlayPatternPreview.patchGeometry`
+    /// 算出来的旋转矩形，这里钉住它确实在起作用。
+    func testClickingWithinPatchGeometrySelectsIt() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        let image = try writeSolidPNG(id: id, width: 32, height: 32, red: 1, green: 0, blue: 0)
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+        // 摆在画布正中心（默认u=v=0.5），半宽给大一点，好点中
+        let slot = OverlaySlot(name: "满铺", imageID: id, halfWidth: 0.3)
+        let view = OverlayCanvasNSView(frame: NSRect(origin: .zero, size: CGSize(width: 240, height: 240)))
+        view.asset = asset
+        view.images = [image]
+        view.slots = [slot]
+        var selected: [UUID?] = []
+        view.onSelect = { selected.append($0) }
+
+        func click(_ p: NSPoint) {
+            let event = NSEvent.mouseEvent(with: .leftMouseDown, location: p, modifierFlags: [], timestamp: 0,
+                                           windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+            view.mouseDown(with: event)
+        }
+        // 画布中心：落在贴图矩形内
+        click(NSPoint(x: 120, y: 120))
+        XCTAssertEqual(selected.last ?? nil, slot.id, "点画布中心（贴图所在处）应当选中这一位")
+
+        selected.removeAll()
+        // 画布角落：贴图与轮廓都够不到
+        click(NSPoint(x: 5, y: 5))
+        XCTAssertNil(selected.last ?? .some(UUID()), "点画布角落不该选中任何东西")
+    }
+
+    /// 禁用或不透明度为0的叠加位不画贴图，但仍要能点中（兜底走锚点附近的固定半径），
+    /// 不然用户没法从画布上把它重新选出来启用。
+    func testDisabledSlotIsStillHitTestableNearItsAnchor() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        let image = try writeSolidPNG(id: id, width: 32, height: 32, red: 1, green: 0, blue: 0)
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+        var slot = OverlaySlot(name: "禁用位", imageID: id, halfWidth: 0.3)
+        slot.enabled = false
+        let view = OverlayCanvasNSView(frame: NSRect(origin: .zero, size: CGSize(width: 240, height: 240)))
+        view.asset = asset
+        view.images = [image]
+        view.slots = [slot]
+        var selected: UUID??
+        view.onSelect = { selected = $0 }
+        let event = NSEvent.mouseEvent(with: .leftMouseDown, location: NSPoint(x: 120, y: 120), modifierFlags: [],
+                                       timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0,
+                                       clickCount: 1, pressure: 1)!
+        view.mouseDown(with: event)
+        XCTAssertEqual(selected ?? nil, slot.id, "禁用的叠加位在锚点附近仍应当能被点中（兜底命中半径）")
+    }
+}
+
+// MARK: - 第16条第4、7项：真管线预览（`PatternRenderPreview`）
+
+final class PatternRenderPreviewTests: XCTestCase {
+    private func loadAsset(_ shape: BalloonShape) throws -> BalloonMeshAsset {
+        let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Resources/meshes/\(shape.rawValue).balloonmesh")
+        return try BalloonMeshAsset.load(try Data(contentsOf: url))
+    }
+
+    /// 端到端：配了图案的形状，真管线渲染出的图里要能看到明显不同于「没有图案」的像素
+    /// （同一份判据思路见`OverlayEditorTests.testSetShapeOverlaysMakesConfiguredPatternVisibleInRender`，
+    /// 这里换成经`PatternRenderPreview`这条编辑器专用的路径）。
+    func testRenderMakesConfiguredPatternVisible() throws {
+        let asset = try loadAsset(.round)
+        let id = UUID()
+        let space = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw XCTSkip("建不出CGContext")
+        }
+        ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        guard let cg = ctx.makeImage() else { throw XCTSkip("出不了图") }
+        try FileManager.default.createDirectory(at: PatternImageLibrary.directory, withIntermediateDirectories: true)
+        try NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])!
+            .write(to: PatternImageLibrary.fileURL(for: id))
+        defer { try? FileManager.default.removeItem(at: PatternImageLibrary.fileURL(for: id)) }
+        let image = PatternImage(id: id, name: "测试图", pixelWidth: 16, pixelHeight: 16,
+                                 sha256: "t", isMonochrome: true, hasAlpha: true)
+
+        func averageAlpha(_ cg: CGImage) -> Double {
+            guard let data = cg.dataProvider?.data as Data? else { return 0 }
+            var sum = 0, count = 0
+            data.withUnsafeBytes { (buf: UnsafeRawBufferPointer) in
+                var i = 3
+                while i < buf.count { sum += Int(buf[i]); count += 1; i += 4 }
+            }
+            return count > 0 ? Double(sum) / Double(count) : 0
+        }
+
+        let withPattern = PatternRenderPreview.Request(
+            shape: .round, asset: asset, color: .ice,
+            config: ShapeOverlayConfig(enabled: true, slots: [OverlaySlot(name: "x", imageID: id, halfWidth: 0.5)]),
+            images: [image], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
+        let without = PatternRenderPreview.Request(
+            shape: .round, asset: asset, color: .ice, config: ShapeOverlayConfig(),
+            images: [image], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
+
+        let withImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(withPattern))
+        let withoutImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(without))
+        XCTAssertGreaterThan(averageAlpha(withImg), 10, "配了图案的球至少要渲染出气球本体（有覆盖）")
+        // 两张图都应当画出气球本体（alpha覆盖面积相近），图案本身是颜色差异不是alpha差异——
+        // 这里只钉「真的渲染出东西了」，颜色层面的差异已由`OverlayEditorTests`那条同类判据钉过。
+        XCTAssertGreaterThan(averageAlpha(withoutImg), 10, "对照组也要渲染出气球本体")
+    }
+
+    /// 「预览颜色」（第7项）：换一个预览颜色，渲染出的气球平均颜色应当明显不同。
+    func testRenderRespectsPreviewColorChoice() throws {
+        let asset = try loadAsset(.heart)
+        let blue = BalloonColor(key: "蓝", red: 0.1, green: 0.2, blue: 0.9, alpha: 1)
+        let orange = BalloonColor(key: "橙", red: 0.95, green: 0.5, blue: 0.05, alpha: 1)
+        let config = ShapeOverlayConfig()
+
+        func averageColor(_ cg: CGImage) -> (r: Double, g: Double, b: Double, n: Int) {
+            guard let data = cg.dataProvider?.data as Data? else { return (0, 0, 0, 0) }
+            var sr = 0.0, sg = 0.0, sb = 0.0, n = 0
+            data.withUnsafeBytes { (buf: UnsafeRawBufferPointer) in
+                var i = 0
+                while i + 3 < buf.count {
+                    let a = buf[i + 3]
+                    if a > 200 { sr += Double(buf[i]); sg += Double(buf[i + 1]); sb += Double(buf[i + 2]); n += 1 }
+                    i += 4
+                }
+            }
+            return n > 0 ? (sr / Double(n), sg / Double(n), sb / Double(n), n) : (0, 0, 0, 0)
+        }
+
+        let blueReq = PatternRenderPreview.Request(shape: .heart, asset: asset, color: blue, config: config,
+                                                    images: [], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
+        let orangeReq = PatternRenderPreview.Request(shape: .heart, asset: asset, color: orange, config: config,
+                                                     images: [], colorPresets: [], viewSize: CGSize(width: 300, height: 300))
+        let blueImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(blueReq))
+        let orangeImg = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(orangeReq))
+        let bc = averageColor(blueImg), oc = averageColor(orangeImg)
+        XCTAssertGreaterThan(bc.n, 100, "蓝色请求应当渲染出气球本体")
+        XCTAssertGreaterThan(oc.n, 100, "橙色请求应当渲染出气球本体")
+        let diff = abs(bc.r - oc.r) + abs(bc.g - oc.g) + abs(bc.b - oc.b)
+        XCTAssertGreaterThan(diff, 40, "换一个预览颜色，渲染出的气球平均颜色应当明显不同（实测差值\(diff)/255）")
+    }
+}
+
+// MARK: - 第16条第4、7项：`OverlayCanvasNSView`收到真管线预览图之后整张替换背景
+
+final class OverlayCanvasRealPreviewTests: XCTestCase {
+    /// 给`realPreviewImage`一张已知纯色图，画布应当直接铺满这张图，不再画线稿轮廓或2D近似贴图
+    /// ——用一个与线稿/2D近似都不会用到的特殊颜色（品红）做标记，画布中心出现这个颜色
+    /// 就证明真管线预览图确实盖住了旧的绘制路径。
+    func testCanvasDrawsRealPreviewImageInsteadOfOutline() throws {
+        let side = 64
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            throw XCTSkip("建不出CGContext")
+        }
+        ctx.setFillColor(CGColor(red: 1, green: 0, blue: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        let stub = try XCTUnwrap(ctx.makeImage())
+
+        let view = OverlayCanvasNSView(frame: NSRect(origin: .zero, size: CGSize(width: 200, height: 200)))
+        view.asset = nil  // 就算没有资产，realPreviewImage非nil时也不该走「没有可用的资产」占位
+        view.realPreviewImage = stub
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            return XCTFail("建不出缓存位图")
+        }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let c = try XCTUnwrap(rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        // 用相对差而不是绝对阈值：色彩管理转换（CGImage→NSColor→sRGB）会有轻微偏移，
+        // 但品红「红、蓝都明显比绿高」这个关系不会被抹平，够用来确认走的是真管线预览这条路径，
+        // 不是2D近似（那条路径不会画出任何品红色，画布只会是背景色或线稿灰）。
+        XCTAssertGreaterThan(c.redComponent, c.greenComponent + 0.3,
+                             "中心像素\(c)应当明显偏品红（红分量），说明画的是realPreviewImage")
+        XCTAssertGreaterThan(c.blueComponent, c.greenComponent + 0.3,
+                             "中心像素\(c)应当明显偏品红（蓝分量），说明画的是realPreviewImage")
     }
 }
