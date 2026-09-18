@@ -33,6 +33,40 @@ public struct ContactNormalSnapshot: Equatable, Sendable {
     }
 }
 
+/// 一个腔的液面（水位可视化，**IF提案：编号由编排者登记**）。世界坐标，米。
+///
+/// 着色器判「在水下」只要一句：`d = dot(p - origin, normal) - amplitude·cos(2π·dot(p - origin, tangent)/waveLength)`，
+/// `d < 0`即在水下。`tangent`是`normal`逆时针转90°，不单独占字段。
+/// 静止时`normal`等于重力反向、`amplitude`为0，退化成一条水平线；
+/// 晃荡时`normal`随有效重力（g减去腔加速度）倾斜、`amplitude`给一阶驻波，见`Region.advanceLiquidSurface`。
+///
+/// 只作渲染修饰：静压力仍按水平液面算（`SoftBalloon.accumulateHydrostaticForces`未改），
+/// 因此开关它不影响任何力学量。
+public struct LiquidSurfaceSnapshot: Equatable, Sendable {
+    /// 该腔在`BalloonSnapshot.regionShape`（与`SoftBalloon.regions`同序）里的下标。
+    public var region: Int
+    /// 液面上的参考点：水平液面与腔水平中心的交点。
+    public var origin: SIMD2<Float>
+    /// 液面法向（由液体指向气体，单位向量）。
+    public var normal: SIMD2<Float>
+    /// 一阶驻波振幅，米（0为平的）。
+    public var waveAmplitude: Float
+    /// 一阶驻波的波长，米（取腔在液面处的宽度的2倍）。
+    public var waveLength: Float
+    /// 液体占该腔等效体积的比例，0到1。
+    public var fillFraction: Float
+
+    public init(region: Int, origin: SIMD2<Float>, normal: SIMD2<Float>,
+                waveAmplitude: Float, waveLength: Float, fillFraction: Float) {
+        self.region = region
+        self.origin = origin
+        self.normal = normal
+        self.waveAmplitude = waveAmplitude
+        self.waveLength = waveLength
+        self.fillFraction = fillFraction
+    }
+}
+
 /// 单只气球的渲染与UI快照。不可变值类型，米，世界坐标。
 public struct BalloonSnapshot: Equatable, Sendable {
     public var id: BalloonID
@@ -73,6 +107,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 右键菜单的勾选项读的就是它——菜单只认快照，不问世界内部状态（指引10.1）。
     /// 默认`false`让既有构造点不必改。
     public var retreatDisabled: Bool = false
+    /// 各腔的液面（水位可视化，**IF提案**）。`nil`＝没算（特性关着，`PhysicsWorld.liquidSurfacesEnabled`默认false）
+    /// 或这只球里没有液体；空数组不会出现。默认`nil`让既有构造点与旧存档、旧快照逐字段不变。
+    public var liquidSurfaces: [LiquidSurfaceSnapshot]?
 
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
     public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,

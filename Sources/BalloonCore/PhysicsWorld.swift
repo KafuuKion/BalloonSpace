@@ -2448,8 +2448,11 @@ public final class PhysicsWorld {
         clampSurfaceForceSpeed()
 
         // 8. 自动解结（Q24）：只在气量从≥1%降到<1%标准量的瞬间解结一次
+        // 液体按体积记账、摩尔数恒为0（Q8），只看摩尔数的话「换成液体水」这条命令本身就满足「空了」，
+        // 气球在换水的那一帧被自动解结（本机复现）；装满水的球不是空球，液体体积也要计进判据。
         for b in balloons {
             let empty = b.gas.totalMoles < 0.01 * b.gas.standardMoles
+                && b.gas.totalLiquidVolume < 0.01 * b.gas.standardVolume
             if empty {
                 if b.autoUntieArmed {
                     b.body.isTied = false
@@ -2548,6 +2551,13 @@ public final class PhysicsWorld {
 
     private func endFrame(frameDt: Double) {
         stepRopes(frameDt: frameDt)
+        // 液面晃荡（水位可视化，IF提案）：每帧一次，只算给快照看，不进任何力
+        if PhysicsWorld.liquidSurfacesEnabled {
+            let env = environment.environment
+            for b in balloons where b.gas.totalLiquidVolume > 0 {
+                b.body.advanceLiquidSurfaces(dt: frameDt, env: env)
+            }
+        }
         // 退避状态机与返回
         let crowded = settings.retreatEnabled && windowLayerCrowding() > 1.0
         for b in balloons where !b.isRemoving && pins[b.id] == nil {
@@ -2829,6 +2839,41 @@ public final class PhysicsWorld {
 
     // MARK: - 快照
 
+    /// 水位可视化（IF提案）：算不算每腔液面并放进快照。默认**关**：渲染侧还没有接，
+    /// 开着每帧多付一次逐腔的液面求解与一个四标量振子，关着这条路径一行不跑，既有测试与A到E逐位不变。
+    public static var liquidSurfacesEnabled = false
+
+    /// 逐腔液面快照：水平液面由静压同一口径求出，法向与驻波由晃荡近似给出（`SoftBalloon.advanceLiquidSurfaces`）。
+    private func liquidSurfaces(of body: SoftBalloon, env: GasEnvironment) -> [LiquidSurfaceSnapshot]? {
+        let gMag = env.gravity.length
+        if gMag <= 0 { return nil }
+        let down = env.gravity * (1.0 / gMag)
+        let right = Vector2(x: -down.y, y: down.x)
+        var out: [LiquidSurfaceSnapshot] = []
+        for (ri, region) in body.regions.enumerated() where !region.isThroat && region.liquidVolume > 0 {
+            guard let s = body.liquidSurface(region: region, down: down) else { continue }
+            let width = body.liquidSurfaceWidth(region: region, down: down, level: s.level)
+            // 参考点：水平液面与腔水平中心的交点
+            var cx = 0.0
+            for i in region.vertexIDs { cx += body.positions[i].dot(right) }
+            cx /= Double(max(region.vertexIDs.count, 1))
+            let origin = right * cx + (-down) * s.level
+            let t = region.surfaceTilt
+            // 法向由重力反向绕θ旋转
+            let up = -down
+            let normal = Vector2(x: up.x * cos(t) - up.y * sin(t), y: up.x * sin(t) + up.y * cos(t))
+            let vol = region.volume()
+            out.append(LiquidSurfaceSnapshot(
+                region: ri,
+                origin: SIMD2(Float(origin.x), Float(origin.y)),
+                normal: SIMD2(Float(normal.x), Float(normal.y)),
+                waveAmplitude: Float(region.surfaceWave),
+                waveLength: Float(max(width, 1e-3)),
+                fillFraction: Float(vol > 0 ? min(region.liquidVolume / vol, 1.0) : 0)))
+        }
+        return out.isEmpty ? nil : out
+    }
+
     private func makeSnapshot() -> WorldSnapshot {
         let env = environment.environment
         let opts = currentOptions()
@@ -2868,6 +2913,9 @@ public final class PhysicsWorld {
                 centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor,
                 retreatDisabled: b.retreatDisabled)
             snapshot.layerIsExplicit = b.layerIsExplicit
+            if PhysicsWorld.liquidSurfacesEnabled, b.gas.totalLiquidVolume > 0 {
+                snapshot.liquidSurfaces = liquidSurfaces(of: body, env: env)
+            }
             out.append(snapshot)
         }
         var conns: [ConnectionSnapshot] = []

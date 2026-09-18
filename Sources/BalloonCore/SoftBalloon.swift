@@ -1160,6 +1160,20 @@ public final class SoftBalloon {
         updateRegionGeometry()
     }
 
+    /// 整体绕质心旋转（速度一并转）。产品里没有对应命令；探针用它做「把气球翻过来」这种情形。
+    public func rotate(by radians: Double) {
+        if radians == 0 { return }
+        let c = centroid
+        let ca = cos(radians), sa = sin(radians)
+        for i in 0..<vertexCount {
+            let r = positions[i] - c
+            positions[i] = c + Vector2(x: r.x * ca - r.y * sa, y: r.x * sa + r.y * ca)
+            let v = velocities[i]
+            velocities[i] = Vector2(x: v.x * ca - v.y * sa, y: v.x * sa + v.y * ca)
+        }
+        updateRegionGeometry()
+    }
+
     // MARK: - 子步
 
     /// 一个XPBD子步（单气球便捷封装）。`walls`为半平面接触；窗口等其他接触由调用方在`contactProjection`回调中投影。
@@ -1495,6 +1509,39 @@ public final class SoftBalloon {
 
     // MARK: - 外力
 
+    /// 某腔的液面：解液面高度h使多边形h以下的面积等于V_liq/D̄（算法设计5.2）。
+    /// `down`是重力方向单位向量；高度坐标沿-down。无液体、顶点不足、面积非正时为nil。
+    ///
+    /// 由`accumulateHydrostaticForces`原地抽出（求解步骤与迭代次数逐字未动，静压结果逐位不变），
+    /// 另供气嘴排水（`GasNetwork`判唇口是否在液面以下并取液柱静压）与快照的水位字段共用。
+    func liquidSurface(region: Region, down: Vector2)
+        -> (level: Double, meanDepth: Double, hMin: Double, hMax: Double)? {
+        let ids = region.vertexIDs
+        if ids.count < 3 || region.liquidVolume <= 0 { return nil }
+        let meanDepth = region.meanDepth()
+        let wetAreaTarget = region.liquidVolume / max(meanDepth, 1e-9)
+        let pts = ids.map { positions[$0] }
+        let heights = pts.map { -$0.dot(down) }
+        guard let hMin = heights.min(), let hMax = heights.max() else { return nil }
+        let fullArea = PolygonMath.signedArea(pts)
+        if wetAreaTarget >= fullArea { return (hMax, meanDepth, hMin, hMax) }
+        var lo = hMin, hi = hMax
+        for _ in 0..<28 {
+            let mid = 0.5 * (lo + hi)
+            let a = PolygonMath.areaBelow(pts, heights: heights, level: mid)
+            if a < wetAreaTarget { lo = mid } else { hi = mid }
+        }
+        return (0.5 * (lo + hi), meanDepth, hMin, hMax)
+    }
+
+    /// 同上，直接给重力向量（零重力时无液面，返回nil）。
+    func liquidSurface(region: Region, gravity: Vector2)
+        -> (level: Double, meanDepth: Double, hMin: Double, hMax: Double)? {
+        let g = gravity.length
+        if g <= 0 { return nil }
+        return liquidSurface(region: region, down: gravity * (1.0 / g))
+    }
+
     /// 液体静压（算法设计5.2）：解液面高度使多边形液面以下面积 = V_liq/D̄，液面以下每条多边形边受ρ_liq·g·(h - y)·L·D̄的外法向力。
     /// 闭合弦也承压，使净力恰等于液体重量（高斯定理）；液体质量计入惯性但不另受重力。
     func accumulateHydrostaticForces(env: GasEnvironment) {
@@ -1505,25 +1552,9 @@ public final class SoftBalloon {
             let ids = region.vertexIDs
             let count = ids.count
             if count < 3 { continue }
-            let meanDepth = region.meanDepth()
-            let wetAreaTarget = region.liquidVolume / max(meanDepth, 1e-9)
-            let pts = ids.map { positions[$0] }
-            // 高度坐标：沿-down方向
-            let heights = pts.map { -$0.dot(down) }
-            guard let hMin = heights.min(), let hMax = heights.max() else { continue }
-            let fullArea = PolygonMath.signedArea(pts)
-            var level: Double
-            if wetAreaTarget >= fullArea {
-                level = hMax
-            } else {
-                var lo = hMin, hi = hMax
-                for _ in 0..<28 {
-                    let mid = 0.5 * (lo + hi)
-                    let a = PolygonMath.areaBelow(pts, heights: heights, level: mid)
-                    if a < wetAreaTarget { lo = mid } else { hi = mid }
-                }
-                level = 0.5 * (lo + hi)
-            }
+            guard let s = liquidSurface(region: region, down: down) else { continue }
+            let meanDepth = s.meanDepth
+            let level = s.level
             let rho = PhysicsConstants.waterDensity
             for k in 0..<count {
                 let i = ids[k]
@@ -1558,6 +1589,91 @@ public final class SoftBalloon {
             }
         }
     }
+
+    /// 液面晃荡的近似推进（水位可视化，IF提案）。**只作渲染修饰，不进静压力**：
+    /// `accumulateHydrostaticForces`仍按水平液面算，因此开关这一段不改变任何力学量。
+    ///
+    /// 模型（每腔4个标量状态）：自由液面在准静态下垂直于有效重力g_eff = g - a_腔，
+    /// 对应的平衡倾角θ_eq = atan2(g_eff沿水平的分量, g_eff沿竖直的分量)；
+    /// 真实液面不是瞬时跟上而是以自由液面一阶反对称模的固有频率绕θ_eq振荡，故取阻尼振子
+    ///     θ̈ = ω²(θ_eq - θ) - 2ζω·θ̇
+    /// ω² = (π·g/L)·tanh(π·h/L)（矩形容器一阶模的经典式，L为液面宽度、h为液深）。
+    /// 一阶驻波振幅A同样是一个振子，由竖直方向的有效重力变化驱动：
+    ///     Ä = ω₂²(A_eq - A) - 2ζ₂ω₂·Ȧ，A_eq = (a_竖直/g)·L/8，ω₂² = (2π·g/L)·tanh(2π·h/L)
+    /// 半隐式欧拉推进（先更新速率再更新位移），对dt = 1/60 s在ω ≈ 10 rad/s时稳定。
+    ///
+    /// 阻尼取值：光滑刚性容器的真实ζ约0.005到0.02，那样晃十几秒不停；这里取0.15，
+    /// 对round（L ≈ 0.30 m、h ≈ 0.15 m、ω = 9.7 rad/s、周期0.65 s）约2 s衰减到十分之一，是观感取值不是实测值。
+    func advanceLiquidSurfaces(dt: Double, env: GasEnvironment) {
+        let gMag = env.gravity.length
+        if gMag <= 0 || dt <= 0 { return }
+        let down = env.gravity * (1.0 / gMag)
+        let right = Vector2(x: -down.y, y: down.x)
+        for region in regions where !region.isThroat {
+            if region.liquidVolume <= 0 {
+                region.surfaceTilt = 0; region.surfaceTiltRate = 0
+                region.surfaceWave = 0; region.surfaceWaveRate = 0
+                region.hasChamberVelocity = false
+                continue
+            }
+            // 腔加速度：本腔顶点的平均速度对帧的差分
+            var v = Vector2.zero
+            for i in region.vertexIDs { v += velocities[i] }
+            v = v * (1.0 / Double(max(region.vertexIDs.count, 1)))
+            var accel = Vector2.zero
+            if region.hasChamberVelocity { accel = (v - region.lastChamberVelocity) * (1.0 / dt) }
+            region.lastChamberVelocity = v
+            region.hasChamberVelocity = true
+            guard let s = liquidSurface(region: region, down: down) else { continue }
+            // 液面宽度L与液深h
+            let width = liquidSurfaceWidth(region: region, down: down, level: s.level)
+            let lWidth = max(width, 1e-3)
+            let depth = max(s.level - s.hMin, 1e-4)
+            let kh = min(Double.pi * depth / lWidth, 20.0)
+            let omega = ((Double.pi * gMag / lWidth) * tanh(kh)).squareRoot()
+            let omega2 = ((2.0 * Double.pi * gMag / lWidth) * tanh(min(2.0 * kh, 20.0))).squareRoot()
+            let zeta = SoftBalloon.liquidSloshDamping
+            // 有效重力：g_eff = g - a
+            let effDown = env.gravity - accel
+            let along = effDown.dot(right)
+            let vert = effDown.dot(down)
+            let tiltEq = vert > 0 ? atan2(along, vert) : 0
+            let tiltClamped = max(min(tiltEq, SoftBalloon.liquidSloshMaxTilt), -SoftBalloon.liquidSloshMaxTilt)
+            region.surfaceTiltRate += dt * (omega * omega * (tiltClamped - region.surfaceTilt)
+                                            - 2.0 * zeta * omega * region.surfaceTiltRate)
+            region.surfaceTilt += dt * region.surfaceTiltRate
+            let waveEq = (vert / gMag - 1.0) * lWidth / 8.0
+            region.surfaceWaveRate += dt * (omega2 * omega2 * (waveEq - region.surfaceWave)
+                                            - 2.0 * zeta * omega2 * region.surfaceWaveRate)
+            region.surfaceWave += dt * region.surfaceWaveRate
+            let cap = 0.25 * depth
+            region.surfaceWave = max(min(region.surfaceWave, cap), -cap)
+        }
+    }
+
+    /// 液面处腔多边形的水平跨度（晃荡模型的容器宽度L）。
+    func liquidSurfaceWidth(region: Region, down: Vector2, level: Double) -> Double {
+        let right = Vector2(x: -down.y, y: down.x)
+        var lo = Double.infinity, hi = -Double.infinity
+        let ids = region.vertexIDs
+        let n = ids.count
+        for k in 0..<n {
+            let a = positions[ids[k]], b = positions[ids[(k + 1) % n]]
+            let ha = -a.dot(down), hb = -b.dot(down)
+            if (ha - level) * (hb - level) > 0 { continue }
+            let t = abs(hb - ha) < 1e-12 ? 0.5 : (level - ha) / (hb - ha)
+            let p = a + (b - a) * t
+            let x = p.dot(right)
+            lo = min(lo, x); hi = max(hi, x)
+        }
+        if !lo.isFinite || hi <= lo { return 0 }
+        return hi - lo
+    }
+
+    /// 液面晃荡的阻尼比（观感取值，见`advanceLiquidSurfaces`）。
+    public static var liquidSloshDamping: Double = 0.15
+    /// 液面倾角的上限，rad（默认40°）：拖拽反向那一瞬的加速度能到g的几倍，不夹的话液面会翻过去。
+    public static var liquidSloshMaxTilt: Double = 40.0 * Double.pi / 180.0
 
     /// 广域模式横向吸引：屏外顶点受F = -k·m·(x - x_edge)，k使跨越半屏约`crossingTime`秒（算法设计5.4）。
     public func accumulateLateralAttraction(minX: Double, maxX: Double, crossingTime: Double = 2.0) {
