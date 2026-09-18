@@ -108,6 +108,20 @@ final class BalloonRenderer {
     /// 与这里的选择永远不可能对不上，因为两边看的是同一份`MTLTexture`（决策184EDR渲染侧待办）。
     private let pipelineSDR: MTLRenderPipelineState
     private let pipelineEDR: MTLRenderPipelineState
+    /// 抗锯齿开启时用的4×MSAA管线（同一份描述符，只多设`rasterSampleCount`）。
+    /// 1.1.0需求方反馈第9条：放气态气球即使没有描边，轮廓锯齿感也很严重——
+    /// 管线原来完全没有多重采样（`rasterSampleCount`默认1），硬边三角形在贴近水平/垂直的浅角度
+    /// 边缘上必然出现锯齿，深凹形状（放气态）的折痕、颈根这类浅角度边特别多，观感最明显。
+    /// 见`data/investigations/outline-and-silhouette-aliasing/README.md`「归因(iii)」。
+    private let pipelineSDR4x: MTLRenderPipelineState
+    private let pipelineEDR4x: MTLRenderPipelineState
+    /// 抗锯齿采样数：1＝旧行为（关闭，逐位不变，供回归对照）、4＝默认（1.1.0新default）。
+    /// 只支持这两个值，其余取值按最接近的一档处理。
+    static var antialiasSampleCount: Int = 4
+    /// 4×MSAA的中间纹理（离屏也好、`CAMetalLayer`的drawable也好，最终都要`resolve`回调用方给的
+    /// 单采样纹理）：尺寸或像素格式变化时重建，避免每帧都新分配一块显存。
+    private var multisampleTexture: MTLTexture?
+    private var multisampleKey: (Int, Int, MTLPixelFormat)?
     /// 每形状的索引缓冲与细分网格（资产注册时建一次）。
     private var shapes: [String: ShapeResources] = [:]
     /// 每形状的资产（供`BalloonMeshBuffers.build`用）。
@@ -628,10 +642,12 @@ final class BalloonRenderer {
         do {
             let library = try device.makeLibrary(source: BalloonRenderer.shaderSource, options: nil)
             // 两条管线共用同一份描述符，只在建管线状态前把颜色附件的像素格式换一下（决策184EDR渲染侧待办）。
-            func makePipeline(pixelFormat: MTLPixelFormat) throws -> MTLRenderPipelineState {
+            // `sampleCount`同理再展开一份4×MSAA变体（1.1.0反馈第9条，见类型顶注）。
+            func makePipeline(pixelFormat: MTLPixelFormat, sampleCount: Int) throws -> MTLRenderPipelineState {
                 let descriptor = MTLRenderPipelineDescriptor()
                 descriptor.vertexFunction = library.makeFunction(name: "balloonVertex")
                 descriptor.fragmentFunction = library.makeFunction(name: "balloonFragment")
+                descriptor.rasterSampleCount = sampleCount
                 let attachment = descriptor.colorAttachments[0]!
                 attachment.pixelFormat = pixelFormat
                 // 预乘alpha的source-over：片元已经乘好alpha
@@ -644,8 +660,10 @@ final class BalloonRenderer {
                 attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
                 return try device.makeRenderPipelineState(descriptor: descriptor)
             }
-            self.pipelineSDR = try makePipeline(pixelFormat: .bgra8Unorm)
-            self.pipelineEDR = try makePipeline(pixelFormat: .rgba16Float)
+            self.pipelineSDR = try makePipeline(pixelFormat: .bgra8Unorm, sampleCount: 1)
+            self.pipelineEDR = try makePipeline(pixelFormat: .rgba16Float, sampleCount: 1)
+            self.pipelineSDR4x = try makePipeline(pixelFormat: .bgra8Unorm, sampleCount: 4)
+            self.pipelineEDR4x = try makePipeline(pixelFormat: .rgba16Float, sampleCount: 4)
         } catch {
             NSLog("BalloonRenderer: 管线创建失败 \\(error)")
             return nil
@@ -791,11 +809,93 @@ final class BalloonRenderer {
         return out
     }
 
-    /// 沿一条**开口折线**铺一条居中的带子（两侧各`halfWidth`），拐角用miter（决策150）。
-    /// 每个顶点的`uv.x`写沿弧长的归一化参数，着色器据此在两端颜色之间混合。
-    /// 与`selectionBand`的区别：那条是单侧带、闭合环；这条居中、不闭合，所以两端顶点直接用相邻段法向。
+    /// 拐角处理方案（1.1.0需求方实机反馈第7条：描边在拐角与尖角处甩出长刺、右下角甚至变成星形，
+    /// 需要平滑；见`data/investigations/outline-and-silhouette-aliasing/README.md`）。
+    /// 旧行为只有`miterCapped3x`一种：miter伸长量`1/cosHalf`封顶3倍带宽，锐角处这个封顶点仍会
+    /// 沿角平分线冲出去一截，多个连续锐角叠加就是实机看到的「刺」与「星」。
+    /// 三个候选连同旧行为一起留在这里，`cornerJoinStyle`选择生效的一种，改这个静态量就能复现
+    /// 调查里的每一张对照图，不需要重新编译出四份二进制。
+    enum CornerJoinStyle {
+        /// 旧行为（决策148/150）：miter伸长上限3倍带宽。留作基线对照，不作为候选。
+        case miterCapped3x
+        /// 候选一：把上限降到1.5倍带宽，其余不变。
+        case miterCapped1_5x
+        /// 候选二（默认，1.1.0采用）：miter伸长量超过`roundJoinTriggerScale`时改铺圆角扇形，
+        /// 扇形上每个点都精确落在半径处（不伸长），角度越尖分越多段，不会有单点甩出去的情况。
+        case roundJoin
+        /// 候选三：铺带前先对轮廓折线做`chaikinPreSmoothIterations`轮Chaikin角切细分，
+        /// 磨掉尖角本身，再按`miterCapped3x`铺带（细分后残留的角已经很钝，旧上限足够）。
+        case chaikinPreSmooth
+    }
+    /// 默认选`roundJoin`：三个候选的离屏对照与「顶点偏移/半带宽」数字见
+    /// `data/investigations/outline-and-silhouette-aliasing/README.md`。
+    static var cornerJoinStyle: CornerJoinStyle = .roundJoin
+    /// miter伸长量超过这个倍数时，`roundJoin`改用圆角扇形；`miterCapped1_5x`直接拿它当封顶。
+    /// 90度直角的miter伸长量是√2≈1.414，取1.5能让`SelectionOutlineTests`里那类直角矩形维持
+    /// 逐位不变的旧行为（低于门限，仍走单点miter），只有更尖的角会被圆角化。
+    static var roundJoinTriggerScale: Double = 1.5
+    /// 圆角扇形每个尖角切成的三角形数（不含前后共用的边）。越大越圆滑，默认3段够用肉眼分辨不出棱。
+    static var cornerJoinRoundSegments: Int = 3
+    /// `chaikinPreSmooth`候选的细分轮数：每轮把每条边替换成1/4、3/4两个新点。
+    static var chaikinPreSmoothIterations: Int = 1
+
+    /// Chaikin角切细分（闭合折线）：新顶点`0.75a+0.25b`、`0.25a+0.75b`替代原来的`a`，
+    /// 尖角被切成两个更钝的角，顶点数每轮翻倍。只用于`chaikinPreSmooth`候选。
+    static func chaikinClosed(_ pts: [Vector2], iterations: Int) -> [Vector2] {
+        var cur = pts
+        for _ in 0..<Swift.max(0, iterations) {
+            guard cur.count >= 3 else { break }
+            var next: [Vector2] = []
+            next.reserveCapacity(cur.count * 2)
+            for k in 0..<cur.count {
+                let a = cur[k], b = cur[(k + 1) % cur.count]
+                next.append(a * 0.75 + b * 0.25)
+                next.append(a * 0.25 + b * 0.75)
+            }
+            cur = next
+        }
+        return cur
+    }
+
+    /// 一个拐角在给定`style`下的偏移方向序列：多数情形只有一个方向（miter平分线，
+    /// 配一个伸长倍数`scale`）；`roundJoin`在超过门限时返回`cornerJoinRoundSegments+1`个方向，
+    /// 从`nPrev`到`nNext`按夹角均分，每个方向的`scale`恒为1（点精确落在半径处，不会甩刺）。
+    /// `nPrev`／`nNext`是拐角前后两条边的材料侧单位法向；调用方把返回的`dir*scale`乘上
+    /// 目标半径（`from`或`from+width`，`selectionBand`）或`halfWidth`（`polylineBand`）再用。
+    static func cornerOffsets(nPrev: Vector2, nNext: Vector2,
+                              style: CornerJoinStyle) -> [(dir: Vector2, scale: Double)] {
+        var m = nPrev + nNext
+        let mLen = m.length
+        if mLen < 1e-9 { m = nNext } else { m = m * (1.0 / mLen) }
+        let cosHalf = m.dot(nNext)
+        let rawScale = cosHalf > 1e-3 ? 1.0 / cosHalf : Double.infinity
+        switch style {
+        case .miterCapped3x, .chaikinPreSmooth:
+            return [(m, Swift.min(rawScale, 3.0))]
+        case .miterCapped1_5x:
+            return [(m, Swift.min(rawScale, roundJoinTriggerScale))]
+        case .roundJoin:
+            if rawScale <= roundJoinTriggerScale { return [(m, rawScale)] }
+            let angPrev = atan2(nPrev.y, nPrev.x)
+            let angNext0 = atan2(nNext.y, nNext.x)
+            var delta = angNext0 - angPrev
+            while delta > .pi { delta -= 2 * .pi }
+            while delta < -.pi { delta += 2 * .pi }
+            let steps = Swift.max(cornerJoinRoundSegments, 1)
+            return (0...steps).map { i in
+                let t = Double(i) / Double(steps)
+                let ang = angPrev + delta * t
+                return (Vector2(x: cos(ang), y: sin(ang)), 1.0)
+            }
+        }
+    }
+
+    /// 沿一条**开口折线**铺一条居中的带子（两侧各`halfWidth`），拐角处理按`cornerJoinStyle`（决策150、
+    /// 1.1.0反馈第7条）。每个顶点的`uv.x`写沿弧长的归一化参数，着色器据此在两端颜色之间混合。
+    /// 与`selectionBand`的区别：那条是单侧带、闭合环；这条居中、不闭合，两端点直接用相邻段法向、不参与圆角。
     static func polylineBand(_ pts: [Vector2], halfWidth: Double) -> [BalloonMeshBuffers.Vertex] {
         guard pts.count >= 2, halfWidth > 0 else { return [] }
+        let style = cornerJoinStyle
         let n = pts.count
         var normal = [Vector2](repeating: .zero, count: n - 1)
         var arc = [Double](repeating: 0, count: n)
@@ -807,29 +907,41 @@ final class BalloonRenderer {
         }
         let total = arc[n - 1]
         guard total > 1e-12 else { return [] }
-        var offset = [Vector2](repeating: .zero, count: n)
-        for k in 0..<n {
-            if k == 0 { offset[0] = normal[0] * halfWidth; continue }
-            if k == n - 1 { offset[k] = normal[n - 2] * halfWidth; continue }
-            var m = normal[k - 1] + normal[k]
-            let mLen = m.length
-            if mLen < 1e-9 { m = normal[k] } else { m = m * (1.0 / mLen) }
-            let cosHalf = m.dot(normal[k])
-            let scale = cosHalf > 1e-3 ? Swift.min(1.0 / cosHalf, 3.0) : 3.0
-            offset[k] = m * (halfWidth * scale)
+        // 每个顶点的偏移方向列表：端点固定用相邻段法向（scale=1，单方向）；
+        // 内部顶点按`style`可能是一个miter方向，也可能是圆角扇形的多个方向。
+        var offsets: [[(dir: Vector2, scale: Double)]] = []
+        offsets.reserveCapacity(n)
+        offsets.append([(normal[0], 1.0)])
+        for k in 1..<(n - 1) {
+            offsets.append(cornerOffsets(nPrev: normal[k - 1], nNext: normal[k], style: style))
         }
+        offsets.append([(normal[n - 2], 1.0)])
         var out: [BalloonMeshBuffers.Vertex] = []
         out.reserveCapacity((n - 1) * 6)
         func vertex(_ p: Vector2, _ t: Double) -> BalloonMeshBuffers.Vertex {
             BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)),
                                       uv: SIMD2(Float(t), 0), lambda: 1, boundaryDistance: 1, regionShape: 0)
         }
+        func offsetVector(_ o: (dir: Vector2, scale: Double)) -> Vector2 { o.dir * (halfWidth * o.scale) }
         for k in 0..<(n - 1) {
             let t0 = arc[k] / total, t1 = arc[k + 1] / total
-            let a0 = pts[k] - offset[k], a1 = pts[k] + offset[k]
-            let b0 = pts[k + 1] - offset[k + 1], b1 = pts[k + 1] + offset[k + 1]
+            let oK = offsets[k].last!, oJ = offsets[k + 1].first!
+            let aOff = offsetVector(oK), bOff = offsetVector(oJ)
+            let a0 = pts[k] - aOff, a1 = pts[k] + aOff
+            let b0 = pts[k + 1] - bOff, b1 = pts[k + 1] + bOff
             out.append(contentsOf: [vertex(a0, t0), vertex(a1, t0), vertex(b0, t1),
                                     vertex(b0, t1), vertex(a1, t0), vertex(b1, t1)])
+        }
+        // 圆角扇形：只有内部顶点触发`roundJoin`时列表才会有超过一个方向，逐段铺极小的三角形
+        // 填补miter留下的缺口（两侧各铺一份，因为居中带子两侧都要防甩刺）。
+        for k in 1..<(n - 1) where offsets[k].count > 1 {
+            let list = offsets[k]
+            let t = arc[k] / total
+            for i in 0..<(list.count - 1) {
+                let d0 = offsetVector(list[i]), d1 = offsetVector(list[i + 1])
+                out.append(contentsOf: [vertex(pts[k], t), vertex(pts[k] + d0, t), vertex(pts[k] + d1, t)])
+                out.append(contentsOf: [vertex(pts[k], t), vertex(pts[k] - d1, t), vertex(pts[k] - d0, t)])
+            }
         }
         return out
     }
@@ -869,9 +981,11 @@ final class BalloonRenderer {
     /// 方向不需要判绕向：资产约定外环逆时针、孔环顺时针（`MeshTypes`），而`(-dy, dx)`对两者
     /// 一律是材料侧法向（`Partitioner.materialNormal`），所以+1永远朝球内、-1永远朝球外。
     ///
-    /// 拐角用相邻两条边法向的角平分（miter），而不是逐段独立的四边形：独立四边形在凸角留楔形缺口、
-    /// 在凹角重叠，原来不透明度0.9856时看不出来，降到0.80之后凹角的双重混合会变成肉眼可见的亮块。
-    /// miter长度设上限，锐角处退化成斜接，免得尖角甩出一根长刺。
+    /// 拐角处理按`cornerJoinStyle`（1.1.0反馈第7条）：默认`roundJoin`用相邻两条边法向的角平分
+    /// （miter）铺大多数拐角，超过`roundJoinTriggerScale`的尖角改铺圆角扇形，不再有单点miter那样
+    /// 甩出一根长刺的可能——扇形上每个点都精确落在目标半径处。旧的`miterCapped3x`独立四边形在凸角
+    /// 留楔形缺口、在凹角重叠，原来不透明度0.9856时看不出来，降到0.80之后凹角的双重混合会变成肉眼
+    /// 可见的亮块，所以仍然按「同一个方向序列，近环与远环各自铺」处理，只是方向序列可能不止一个。
     /// `fadeOutward`为真时把「弧长参数」`uv.x`写成轮廓侧0、偏移侧1，
     /// 于是着色器里那条既有的`mix(color, colorB, uv.x)`（决策150的两端渐变）直接变成一条横跨带宽的淡出。
     /// 不需要新的管线或新的着色器分支；`fadeOutward`为假时`uv.x`恒为0、`mix`恒等，行为逐位不变。
@@ -879,47 +993,63 @@ final class BalloonRenderer {
     /// 外发光用它让自己整条都在实带之外，于是实带的不透明度仍然精确等于`selectionOuterAlpha`。
     static func selectionBand(_ b: BalloonSnapshot, width: Double, side: Double,
                               from: Double = 0, fadeOutward: Bool = false) -> [BalloonMeshBuffers.Vertex] {
+        let style = cornerJoinStyle
         var out: [BalloonMeshBuffers.Vertex] = []
         var start = 0
         for count in b.loopSizes {
             defer { start += count }
             guard count >= 3, start + count <= b.vertices.count else { continue }
-            let pts = (0..<count).map { k -> Vector2 in
+            var pts = (0..<count).map { k -> Vector2 in
                 let v = b.vertices[start + k]
                 return Vector2(x: Double(v.x), y: Double(v.y))
             }
+            // `chaikinPreSmooth`候选：铺带前先把这一圈轮廓做一轮角切细分，磨掉尖角本身
+            // （之后仍按`miterCapped3x`铺带，见`cornerOffsets`），顶点数因此可能比原环多。
+            if style == .chaikinPreSmooth { pts = chaikinClosed(pts, iterations: chaikinPreSmoothIterations) }
+            let n = pts.count
             // 每条边的材料侧单位法向
-            var edgeNormal = [Vector2](repeating: .zero, count: count)
-            for k in 0..<count {
-                let d = pts[(k + 1) % count] - pts[k]
+            var edgeNormal = [Vector2](repeating: .zero, count: n)
+            for k in 0..<n {
+                let d = pts[(k + 1) % n] - pts[k]
                 let len = d.length
                 edgeNormal[k] = len < 1e-12 ? .zero : Vector2(x: -d.y / len, y: d.x / len)
             }
-            // 每个顶点的偏移：前后两条边法向的角平分，长度按1/cos(半角)伸长，上限3倍带宽
-            var near = [Vector2](repeating: .zero, count: count)
-            var far = [Vector2](repeating: .zero, count: count)
-            for k in 0..<count {
-                let nPrev = edgeNormal[(k + count - 1) % count]
+            // 每个顶点的偏移方向列表：通常只有一个（miter平分线，带一个伸长倍数）；
+            // `roundJoin`触发时是从`nPrev`到`nNext`的圆角扇形，逐段铺两侧的近／远环。
+            var offsets: [[(dir: Vector2, scale: Double)]] = []
+            offsets.reserveCapacity(n)
+            for k in 0..<n {
+                let nPrev = edgeNormal[(k + n - 1) % n]
                 let nNext = edgeNormal[k]
-                var m = nPrev + nNext
-                let mLen = m.length
-                if mLen < 1e-9 { m = nNext } else { m = m * (1.0 / mLen) }
-                let cosHalf = m.dot(nNext)
-                let scale = cosHalf > 1e-3 ? Swift.min(1.0 / cosHalf, 3.0) : 3.0
-                near[k] = m * (from * scale * side)
-                far[k] = m * ((from + width) * scale * side)
+                offsets.append(cornerOffsets(nPrev: nPrev, nNext: nNext, style: style))
             }
-            out.reserveCapacity(out.count + count * 6)
-            for k in 0..<count {
-                let j = (k + 1) % count
-                let a0 = pts[k] + near[k], a1 = pts[k] + far[k]
-                let b0 = pts[j] + near[j], b1 = pts[j] + far[j]
-                // 轮廓上的点取0、偏移出去的点取1；三角形顺序是[a0, a1, b0, b0, a1, b1]
-                let t: [Float] = fadeOutward ? [0, 1, 0, 0, 1, 1] : [0, 0, 0, 0, 0, 0]
-                for (i, c) in [a0, a1, b0, b0, a1, b1].enumerated() {
-                    out.append(BalloonMeshBuffers.Vertex(position: SIMD2(Float(c.x), Float(c.y)),
-                                                         uv: SIMD2(t[i], 0), lambda: 1,
-                                                         boundaryDistance: 1, regionShape: 0))
+            func nearFar(_ p: Vector2, _ o: (dir: Vector2, scale: Double)) -> (Vector2, Vector2) {
+                (p + o.dir * (from * o.scale * side), p + o.dir * ((from + width) * o.scale * side))
+            }
+            func vtx(_ p: Vector2, _ t: Float) -> BalloonMeshBuffers.Vertex {
+                BalloonMeshBuffers.Vertex(position: SIMD2(Float(p.x), Float(p.y)), uv: SIMD2(t, 0),
+                                          lambda: 1, boundaryDistance: 1, regionShape: 0)
+            }
+            func quad(_ near0: Vector2, _ far0: Vector2, _ near1: Vector2, _ far1: Vector2) {
+                let farT: Float = fadeOutward ? 1 : 0
+                let a0 = vtx(near0, 0), a1 = vtx(far0, farT), b0 = vtx(near1, 0), b1 = vtx(far1, farT)
+                out.append(contentsOf: [a0, a1, b0, b0, a1, b1])
+            }
+            out.reserveCapacity(out.count + n * 6)
+            for k in 0..<n {
+                let j = (k + 1) % n
+                let (nearK, farK) = nearFar(pts[k], offsets[k].last!)
+                let (nearJ, farJ) = nearFar(pts[j], offsets[j].first!)
+                quad(nearK, farK, nearJ, farJ)
+            }
+            // 圆角扇形：只有触发`roundJoin`的顶点才会有超过一个方向，逐段铺极小的梯形
+            // 填补miter留下的缺口（近环与远环同时铺，两环之间不会露出缝）。
+            for k in 0..<n where offsets[k].count > 1 {
+                let list = offsets[k]
+                for i in 0..<(list.count - 1) {
+                    let (near0, far0) = nearFar(pts[k], list[i])
+                    let (near1, far1) = nearFar(pts[k], list[i + 1])
+                    quad(near0, far0, near1, far1)
                 }
             }
         }
@@ -1159,16 +1289,29 @@ final class BalloonRenderer {
         guard sizeMeters.x > 0, sizeMeters.y > 0 else { return false }
         ensureInkTexture()
         let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = texture
+        // 抗锯齿（1.1.0反馈第9条）：`antialiasSampleCount > 1`时画到一张私有的多重采样中间纹理，
+        // 交给`storeAction = .multisampleResolve`在提交时解析回调用方给的这张单采样`texture`——
+        // `CAMetalLayer`的drawable本身不支持多重采样，onscreen与offscreen两条路径因此必须共用
+        // 这一套「画到MS纹理、resolve回真正的渲染目标」，不能只在其中一条路径上做。
+        let sampleCount = BalloonRenderer.antialiasSampleCount > 1 ? 4 : 1
+        if sampleCount > 1, let ms = multisampleTexture(matching: texture, sampleCount: sampleCount) {
+            pass.colorAttachments[0].texture = ms
+            pass.colorAttachments[0].resolveTexture = texture
+            pass.colorAttachments[0].storeAction = .multisampleResolve
+        } else {
+            pass.colorAttachments[0].texture = texture
+            pass.colorAttachments[0].storeAction = .store
+        }
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        pass.colorAttachments[0].storeAction = .store
         guard let commands = queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return false }
         // 像素格式唯一事实来源就是这张`texture`本身：CAMetalLayer的drawable纹理格式由
         // `LayerManager.makeMetalLayer`按EDR开关定，离屏预览/测试的纹理格式由调用方的
         // `MTLTextureDescriptor`定，这里只是照实读，不会有第二份「EDR开没开」的独立状态。
         let edrTarget = texture.pixelFormat == .rgba16Float
-        encoder.setRenderPipelineState(edrTarget ? pipelineEDR : pipelineSDR)
+        let useMS = pass.colorAttachments[0].resolveTexture != nil
+        encoder.setRenderPipelineState(edrTarget ? (useMS ? pipelineEDR4x : pipelineEDR)
+                                                  : (useMS ? pipelineSDR4x : pipelineSDR))
 
         var uniforms = Uniforms(originAndScale: SIMD4(Float(origin.x), Float(origin.y),
                                                       Float(1.0 / sizeMeters.x), Float(1.0 / sizeMeters.y)),
@@ -1519,5 +1662,27 @@ final class BalloonRenderer {
             vertexBuffers[bufferIndex] = b
         }
         return vertexBuffers[bufferIndex]
+    }
+
+    /// 与`resolveTarget`同尺寸、同像素格式的多重采样中间纹理，尺寸或格式变了才重建（1.1.0描边与轮廓渲染轨抗锯齿）。
+    /// `CAMetalLayer`的drawable纹理不支持多重采样，所以这张纹理必须是独立分配的私有纹理，
+    /// 渲染结束时由`storeAction = .multisampleResolve`解析回`resolveTarget`。
+    private func multisampleTexture(matching resolveTarget: MTLTexture, sampleCount: Int) -> MTLTexture? {
+        let key = (resolveTarget.width, resolveTarget.height, resolveTarget.pixelFormat)
+        if let existing = multisampleTexture, let existingKey = multisampleKey, existingKey == key {
+            return existing
+        }
+        let descriptor = MTLTextureDescriptor()
+        descriptor.textureType = .type2DMultisample
+        descriptor.pixelFormat = resolveTarget.pixelFormat
+        descriptor.width = resolveTarget.width
+        descriptor.height = resolveTarget.height
+        descriptor.sampleCount = sampleCount
+        descriptor.storageMode = .private
+        descriptor.usage = [.renderTarget]
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+        multisampleTexture = texture
+        multisampleKey = key
+        return texture
     }
 }

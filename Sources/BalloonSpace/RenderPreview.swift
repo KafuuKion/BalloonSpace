@@ -257,7 +257,9 @@ enum RenderPreview {
         print("写入 \(outputDirectory)")
     }
 
-    private static func settle(asset: BalloonMeshAsset, shape: BalloonShape, mode: InflateMode?, frames: Int) -> BalloonSnapshot? {
+    /// 1.1.0描边与轮廓渲染轨的调查之前是`private`；调查测试`OutlineAndSilhouetteAliasingInvestigationTests`
+    /// 需要复用同一套「稳定到关键形态」的口径，改成`internal`即可，行为不变。
+    static func settle(asset: BalloonMeshAsset, shape: BalloonShape, mode: InflateMode?, frames: Int) -> BalloonSnapshot? {
         var settings = PhysicsSettings()
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
@@ -284,7 +286,8 @@ enum RenderPreview {
         return snapshot.balloons.first
     }
 
-    private static func loadAssets() -> [BalloonMeshAsset] {
+    /// 同上，改`internal`供调查测试复用。
+    static func loadAssets() -> [BalloonMeshAsset] {
         let fm = FileManager.default
         for root in [URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/meshes"),
                      Bundle.main.resourceURL?.appendingPathComponent("meshes")].compactMap({ $0 }) {
@@ -298,8 +301,8 @@ enum RenderPreview {
         return []
     }
 
-    /// 把纹理读回并写PNG（白底合成，方便看半透明的球皮）。
-    private static func write(texture: MTLTexture, width: Int, height: Int, to url: URL) {
+    /// 把纹理读回并写PNG（白底合成，方便看半透明的球皮）。同上改`internal`供调查测试复用。
+    static func write(texture: MTLTexture, width: Int, height: Int, to url: URL) {
         var raw = [UInt8](repeating: 0, count: width * height * 4)
         raw.withUnsafeMutableBytes { buffer in
             texture.getBytes(buffer.baseAddress!, bytesPerRow: width * 4,
