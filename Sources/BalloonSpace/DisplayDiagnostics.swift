@@ -24,17 +24,26 @@ struct ScreenProbe: Equatable {
     var backingScaleFactor: Double
     /// 物理宽度（毫米，`CGDisplayScreenSize`）；0表示无EDID。
     var physicalWidthMillimeters: Double
+    /// 这块屏是不是镜像组的一员（`CGDisplayIsInMirrorSet`，轨八新增）。
+    ///
+    /// 需求方第21条的原话是「接入或断开**镜像**的外接显示器」，而镜像时 `NSScreen.screens`
+    /// 可能只剩一块、两块屏也可能共用一个 `displayID`（`DisplayManager.refresh` 里那段去重就是
+    /// 为它写的）。2026-09-18 那一次的四份快照里只有一块屏、一个 id，**看不出**它到底是不是
+    /// 镜像态——记下这一位，下一次不必再猜。离屏构造的探针默认 false。
+    var isInMirrorSet: Bool
 
     /// AppKit里主显示器的frame原点恒为(0,0)，`DisplayManager.refresh`就是按这个找主屏的。
     var isMain: Bool { frame.origin == .zero }
 
     init(displayID: Int, frame: NSRect, visibleFrame: NSRect? = nil,
-         backingScaleFactor: Double = 2, physicalWidthMillimeters: Double = 0) {
+         backingScaleFactor: Double = 2, physicalWidthMillimeters: Double = 0,
+         isInMirrorSet: Bool = false) {
         self.displayID = displayID
         self.frame = frame
         self.visibleFrame = visibleFrame ?? frame
         self.backingScaleFactor = backingScaleFactor
         self.physicalWidthMillimeters = physicalWidthMillimeters
+        self.isInMirrorSet = isInMirrorSet
     }
 }
 
@@ -411,7 +420,8 @@ enum DisplayDiagnostics {
         for scr in s.screens {
             out.append("displayID=\(scr.displayID)\(scr.isMain ? "（主）" : "")"
                        + "　frame=\(fmt(scr.frame))　visibleFrame=\(fmt(scr.visibleFrame))"
-                       + String(format: "　backingScale=%.2f　物理宽=%.1f mm", scr.backingScaleFactor, scr.physicalWidthMillimeters))
+                       + String(format: "　backingScale=%.2f　物理宽=%.1f mm", scr.backingScaleFactor, scr.physicalWidthMillimeters)
+                       + (scr.isInMirrorSet ? "　**镜像组**" : ""))
         }
         out.append("")
 
@@ -559,7 +569,8 @@ extension DisplayDiagnostics {
             let id = displays.displayID(of: screen)
             return ScreenProbe(displayID: Int(id), frame: screen.frame, visibleFrame: screen.visibleFrame,
                                backingScaleFactor: Double(screen.backingScaleFactor),
-                               physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width))
+                               physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width),
+                               isInMirrorSet: CGDisplayIsInMirrorSet(id) != 0)
         }
         out.selectedDisplayIDs = displays.displays.map { $0.id }
         out.regions = displays.regions

@@ -1610,6 +1610,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let snapshot = latestSnapshot
         lock.unlock()
         guard let snapshot, !snapshot.balloons.isEmpty else { return }
+        // 两道「不做」的闸（代价大于收益时不动世界）：
+        //
+        // 1. **每只球都已经在新区域里**就不动。比例修好之后允许区域的**宽度**（米）其实与屏幕
+        //    无关——`displayScale`正比于主屏物理宽度，`pointsPerMeter = 点/毫米 × displayScale × 1000`
+        //    里的物理宽度因此约掉，区域宽恒等于 3.32 m（需求方两份日志里外接屏与内置屏都是
+        //    3.3203，正是这个道理），只有**高度**随宽高比变。所以绝大多数重配根本不需要动气球，
+        //    只有被新区域切掉的那几只才需要。
+        // 2. **有活着的连接时不动**。重生走的是「删掉再按存档恢复」，而连接的恢复要等新ID出来
+        //    （`WorldPersistence.connectionCommands`至今没有调用点，启动路径同样不恢复连接），
+        //    这时候重映射会把用户连好的绳子弄丢。宁可让被切掉的那几只球靠世界自己的硬边界
+        //    慢慢推回来，也不要为了位置更好看而丢掉连接。
+        if snapshot.balloons.allSatisfy({ new.contains(Vector2(x: Double($0.centroid.x),
+                                                               y: Double($0.centroid.y))) }) { return }
+        if snapshot.connections.contains(where: { $0.isActive }) {
+            NSLog("BalloonSpace: 屏幕重配后有气球落在新区域外，但世界里有活着的连接，跳过位置重映射（避免丢连接）")
+            return
+        }
         // 边距取气球外接框的半宽中位数的量级——直接用最大的那只的半宽，夹回来的球整只可见
         let halfWidth = snapshot.balloons.map { b -> Double in
             guard !b.vertices.isEmpty else { return 0 }

@@ -53,6 +53,11 @@ writeDisplayState(reason:)     ← 做了：落一份诊断
 | 点击穿透没强制复位 | 覆盖窗口的 `ignoresMouseEvents` 永久停在停摆那一刻的值 | §3 |
 | 气球位置没映射、重建失败没兜底 | 区域缩放后球落到区域外或挤在角落 | 21:21:32 那份的 `balloonOutsideAllRegions`（同一机制） |
 
+**镜像态无法从这批日志判断**：四份快照里始终是 1 块屏、1 个 displayID，而当时的日志格式里
+没有 `CGDisplayIsInMirrorSet`，所以「这是真镜像还是合盖/换主屏」看不出来。
+（`DisplayManager.refresh()` 里那段按 displayID 去重本来就是为镜像共用 id 写的，这条路径没问题。）
+本轮已经把这一位加进 `ScreenProbe` 与报告，下一次日志里会直接标「**镜像组**」。
+
 **没有出现的中间态**：四份快照里 `NSScreen` 都是 1 块，没有「0 块屏」那一瞬间，
 `layers.teardown()` 那条分支这次没走到。表面窗口的 `frame` 与 `screenFrame` 每次都对得上
 （`surfaceWindowOffScreen` 没报），`drawableSize`/`contentsScale` 也跟着屏幕换成了 3420×2224 @2.00
@@ -165,7 +170,18 @@ writeDisplayState(reason:)     ← 做了：落一份诊断
 
 实现走的是「当前快照 → `WorldPersistence.saved(from:)` → `remapped(_:from:to:margin:)` →
 `WorldPersistence.restoreCommands`」，与启动时从存档恢复**完全同一条代码路径**，不另写一套出生逻辑。
-主屏区域没变（需求方那次四条通知里有三条）时整段跳过。
+
+三道「不做」的闸：
+
+1. 主屏区域没变（需求方那次四条通知里有三条）；
+2. **每只球都已经在新区域里**。比例修好之后允许区域的**宽度**（米）其实与屏幕无关：
+   `displayScale` 正比于主屏物理宽度，`pointsPerMeter = 点/毫米 × displayScale × 1000` 里的物理宽度
+   因此约掉，区域宽恒等于 3.32 m——两份日志里外接 4K 与内置屏都是 3.3203，正是这个道理。
+   随屏幕变的只有**高度**（1.8677 对 2.1592，宽高比不同）。所以绝大多数重配根本不需要动气球，
+   只有被新区域切掉的那几只才需要；
+3. **世界里有活着的连接**。重生走的是「删掉再按存档恢复」，而连接的恢复要等新 ID 出来
+   （`WorldPersistence.connectionCommands` 至今没有调用点，启动路径同样不恢复连接），
+   这时候重映射会把用户连好的绳子弄丢。宁可让被切掉的那几只球靠世界自己的硬边界推回来。
 
 ## 六、去抖与兜底
 

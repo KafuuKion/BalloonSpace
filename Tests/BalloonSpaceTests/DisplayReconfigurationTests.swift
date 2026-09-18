@@ -87,6 +87,31 @@ final class DisplayReconfigurationTests: XCTestCase {
         XCTAssertEqual(fixedRegion.width, 3.32, accuracy: 0.02, "区域的米数只该跟着物理尺寸走，不跟分辨率走")
     }
 
+    /// **比例修好之后，允许区域的「宽度」（米）与屏幕无关**——这条是「位置重映射大多数时候
+    /// 不必做」那个闸的依据，也是需求方两份日志里外接 4K 与内置屏的区域宽都是 3.3203 的原因。
+    ///
+    /// 道理：`displayScale` 正比于主屏物理宽度（「默认气球大小」是屏宽的百分比、基准是
+    /// 12 英寸球占 1/8），而 `pointsPerMeter = 点/毫米 × displayScale × 1000` 里的物理宽度
+    /// 正好约掉，于是区域宽恒定。随屏幕变的只有**高度**（宽高比不同）。
+    func testRegionWidthInMetersIsIndependentOfTheScreenOnceScaleIsRecomputed() {
+        func regionOf(points: Double, heightPoints: Double, mm: Double) -> BoardRect {
+            let scale = AppDelegate.displayScale(percent: percent, screenWidthPoints: points,
+                                                 screenWidthMillimeters: mm)!
+            let p = probe(id: 1, points: points, heightPoints: heightPoints, mm: mm, scale: 1)
+            let ppm = DisplayManager.pointsPerMeter(main: p, displayScale: scale).value
+            return DisplayManager.regions(screens: [p], pointsPerMeter: ppm)[0].frame
+        }
+        let external = regionOf(points: externalPoints, heightPoints: 2160, mm: externalMM)
+        let builtin = regionOf(points: builtinPoints, heightPoints: 1112, mm: builtinMM)
+        XCTAssertEqual(external.width, 3.3203, accuracy: 0.002, "与实测日志一致")
+        XCTAssertEqual(builtin.width, 3.3203, accuracy: 0.002, "与实测日志一致")
+        XCTAssertEqual(external.width, builtin.width, accuracy: 1e-9, "区域宽度必须与屏幕无关")
+        // 高度确实跟着宽高比变（1.8677 对 2.1592，与两份日志一致）
+        XCTAssertEqual(external.height, 1.8677, accuracy: 0.002)
+        XCTAssertEqual(builtin.height, 2.1592, accuracy: 0.002)
+        XCTAssertNotEqual(external.height, builtin.height)
+    }
+
     /// 诊断能不能抓到这一条：既有的 `displayScaleDrift` 判据在重配后必须报致命项，
     /// 重算之后必须干净。需求方那份日志里它确实报了，只是没人在重配路径上修。
     func testDiagnosticsFlagsScaleDriftAfterReconfiguration() {
