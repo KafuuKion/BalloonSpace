@@ -215,10 +215,13 @@ final class SettingsStore {
     }
 
     /// 热压力策略（`docs/power-saving-design.md`§4新增待办二，批三把原来写死在`PowerPolicy`里的
-    /// 三个参数换成从这里读——`PowerGovernor`/`ThermalPressureMonitor`因此不需要认识`AppSettings`。
+    /// 参数换成从这里读——`PowerGovernor`/`ThermalPressureMonitor`因此不需要认识`AppSettings`。
+    /// 需求方2026-09-18变更后多一个`thermalThresholdCelsius`（主判据），
+    /// `thermalStartLevel`留作读不到温度时的回退档。
     var powerPolicy: PowerPolicy {
         let s = settings
         return PowerPolicy(thermalMitigationEnabled: s.powerSavingThermalEnabled,
+                           thermalThresholdCelsius: s.powerSavingThermalThresholdCelsius,
                            thermalStartLevel: s.powerSavingThermalStartLevel.processInfoValue,
                            thermalPersistenceSeconds: s.powerSavingThermalPersistenceSeconds)
     }

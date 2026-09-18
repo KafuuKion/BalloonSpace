@@ -1,0 +1,49 @@
+服务总数: 47
+有读数的传感器: 46
+  PMU tdie8    72.83  选中
+  PMU tdie1    70.51  选中
+  PMU tdie6    69.47  选中
+  PMU tdie3    66.51  选中
+  PMU tdie10    64.83  选中
+  PMU tdie7    64.28  选中
+  PMU tdie5    63.80  选中
+  PMU tdie2    63.40  选中
+  PMU tdie11    63.32  选中
+  PMU tdie13    63.24  选中
+  PMU tdie9    63.16  选中
+  PMU tdie4    63.08  选中
+  PMU tdie14    62.76  选中
+  PMU tdie12    62.68  选中
+  PMU2 tdev3    62.56  排除
+  PMU2 tdev4    60.79  排除
+  PMU tdev5    58.85  排除
+  PMU tdev2    56.50  排除
+  PMU tdev4    56.03  排除
+  PMU2 tdev5    56.00  排除
+  PMU2 tdie1    55.64  选中
+  PMU2 tdie8    54.76  选中
+  PMU2 tdie2    54.60  选中
+  PMU2 tdie6    54.12  选中
+  PMU2 tdie3    54.04  选中
+  NAND CH0 temp    54.00  排除
+  PMU2 tdie5    53.96  选中
+  PMU tdev8    53.90  排除
+  PMU2 tdie7    53.88  选中
+  PMU2 tdie4    53.88  选中
+  PMU2 tdie9    53.40  选中
+  PMU2 tdev2    53.12  排除
+  PMU2 tdie10    53.00  选中
+  PMU2 tcal    51.82  排除
+  PMU tcal    51.82  排除
+  PMU tdev7    50.57  排除
+  PMU tdev6    45.76  排除
+  PMU tdev3    43.02  排除
+  gas gauge battery    32.60  排除
+  gas gauge battery    32.60  排除
+  gas gauge battery    32.60  排除
+  gas gauge battery    32.00  排除
+  gas gauge battery    31.70  排除
+  gas gauge battery    31.00  排除
+  PMU tdev1   -21.70  排除
+  PMU2 tdev1   -21.77  排除
+—— die 口径最高: PMU tdie8 72.83 °C

@@ -26,7 +26,8 @@ import BalloonCore
 // 4. `QuietMotionDetector`：§3「静止时降频」的判据，纯值状态机（喂快照序列吐"是否已静止满
 //    持续时间阈值"），不碰系统API，可离屏单测（`Tests/BalloonSpaceTests/QuietMotionDetectorTests.swift`）。
 //    真正的接线（物理线程侧读快照喂给它、`idle`档改用固定dt绕开子步数暴涨）在`AppDelegate.swift`。
-// 5. `ThermalPressureMonitor`+`PowerPolicy`：§4「热压力」（默认关）的判据与三个可配参数，
+// 5. `ThermalPressureMonitor`+`PowerPolicy`：§4「热压力」（默认关）的判据与可配参数
+//    （需求方2026-09-18变更：判据从`thermalState`档位改成用户输入的温度数值，读不到温度时回退到档位），
 //    同样是"外部记账、内部纯函数"——`PowerGovernor.evaluate`本身仍然不含任何计时器状态。
 // 6. `PowerGovernor.isInteractionBeginCommand`/`isInteractionEndCommand`：给`QuietMotionDetector`
 //    判"是否有交互进行中"用（抓取/球皮外力/拖拽/按住充放气），因为这几类手势没有对应的
@@ -363,47 +364,118 @@ enum FullscreenPauseEvaluator {
 
 // MARK: - §4 热压力（默认关，新增待办二）
 
-/// 热压力降级的三个参数（§4「热压力升高降到reduced」，需求方定案「新增待办二」）。
-/// 本批不加设置界面（排期批三），默认值先按需求方定案的那组写死；批三接设置项时把这个值换成
-/// 从`AppSettings`换算来的，不需要再碰`PowerGovernor`或`ThermalPressureMonitor`本体。
+/// 热压力降级的参数（§4「热压力升高降到reduced」，需求方定案「新增待办二」）。
+/// 批三起这些值从`AppSettings`换算而来（`SettingsStore.powerPolicy`），
+/// `PowerGovernor`/`ThermalPressureMonitor`本体因此不需要认识`AppSettings`。
+///
+/// **需求方2026-09-18变更**：判据由「从哪一档开始」改成用户输入的温度数值
+/// （`thermalThresholdCelsius`）。`thermalStartLevel`没有删掉，降级成**回退档**——
+/// 本机读不到温度时（无传感器、私有接口失效、被沙箱挡住，见`TemperatureSource`顶注）
+/// 仍按变更之前那套`ProcessInfo.thermalState`档位判据走，默认仍是`.serious`。
 struct PowerPolicy: Equatable {
     /// 「设备发热时降低速率」，默认**关**。
     var thermalMitigationEnabled: Bool = false
-    /// 「从哪一档开始」：`.serious`或`.critical`，默认`.serious`。
+    /// 「温度阈值」，摄氏度，默认85。
+    ///
+    /// 依据：常见桌面／笔记本 SoC 的降频区间大致落在 90 到 100 °C 附近，超过就由系统自己开始
+    /// 压频率；85 留出约 5 到 15 °C 的余量，让应用**先于**系统降频把自己的负载降下来，
+    /// 这才是这条设置存在的意义（等系统降频了再降，画面已经先卡过一轮了）。
+    /// 具体机型差异很大，所以做成用户可改（界面范围 40 到 110），不写死。
+    var thermalThresholdCelsius: Double = 85
+    /// **回退档**：读不到温度时沿用的`ProcessInfo.thermalState`起始档，
+    /// `.serious`或`.critical`，默认`.serious`（与2026-09-18变更之前一致）。
     var thermalStartLevel: ProcessInfo.ThermalState = .serious
     /// 「持续多久才生效」，秒，默认30（避免一次短暂的编译把它触发）。
     var thermalPersistenceSeconds: Double = 30
 
-    init(thermalMitigationEnabled: Bool = false, thermalStartLevel: ProcessInfo.ThermalState = .serious,
+    init(thermalMitigationEnabled: Bool = false, thermalThresholdCelsius: Double = 85,
+         thermalStartLevel: ProcessInfo.ThermalState = .serious,
          thermalPersistenceSeconds: Double = 30) {
         self.thermalMitigationEnabled = thermalMitigationEnabled
+        self.thermalThresholdCelsius = thermalThresholdCelsius
         self.thermalStartLevel = thermalStartLevel
         self.thermalPersistenceSeconds = thermalPersistenceSeconds
     }
 }
 
-/// 热压力的「持续够久了没有」计时（§4，新增待办二）：`ProcessInfo.thermalState`只有四档、
-/// 没有温度数值，能配的只是"从哪一档开始"与"持续多久"。这个类型只做记账，
-/// 不碰`ProcessInfo`本身——真实的轮询在`AppDelegate`（`ProcessInfo.processInfo.thermalState`），
-/// 这里传入的`state`可以是真实值也可以是测试构造的假值，因此可以离屏单测
-/// （`Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift`）。
-struct ThermalPressureMonitor: Equatable {
+/// 热压力的「烫了没有」判定加「持续够久了没有」计时（§4，新增待办二，需求方2026-09-18变更）。
+///
+/// 判据有两套，按「这台机器读不读得到温度」二选一，每次`observe`现判：
+/// 1. **温度口径（首选）**：`temperatureSource`给出摄氏度，与`policy.thermalThresholdCelsius`比。
+///    这是需求方2026-09-18明确要的那套。
+/// 2. **档位口径（回退）**：温度源为 nil 或读不到（无传感器、私有接口失效，见`TemperatureSource`
+///    顶注）时，沿用变更之前的`ProcessInfo.thermalState`档位判据（`policy.thermalStartLevel`）。
+///
+/// 这个类型自己不碰`ProcessInfo`：传入的`state`可以是真实值也可以是测试构造的假值，
+/// 温度也从注入的`TemperatureSource`来（单测注`FixedTemperatureSource`），
+/// 因此整条判据可以离屏单测（`Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift`）。
+///
+/// 不再是`Equatable`：持有的`TemperatureSource`是协议存在值，合成不了`==`，而且全仓没有人比较过它。
+struct ThermalPressureMonitor {
     var policy: PowerPolicy
+    /// 温度来源。产品代码接`HIDTemperatureSource.shared`，单测接`FixedTemperatureSource`，
+    /// nil 表示「不提供温度」，等价于每次都读不到，直接走档位回退。
+    var temperatureSource: TemperatureSource?
     private var elevatedSince: Double?
+    /// 最近一次`observe`的温度读数，摄氏度；nil 表示那一次走的是档位回退。
+    /// 只给诊断与单测用，界面的「当前温度」自己读`HIDTemperatureSource.shared`
+    /// （策略关着的时候本类型不去读传感器，界面却仍要显示读不读得到）。
+    private(set) var lastTemperatureCelsius: Double?
+    /// 上一次`observe`的结论，只为下面那条**释放迟滞**服务。
+    private var isSustaining = false
 
-    init(policy: PowerPolicy = PowerPolicy()) { self.policy = policy }
+    /// 温度口径的释放迟滞，摄氏度：已经降速之后，要掉到`阈值 - 2`以下才恢复。
+    ///
+    /// 为什么2026-09-18变更**必须**加这个、而之前的档位口径不需要：
+    /// `ProcessInfo.thermalState`只有四档，系统自己已经把抖动吸收掉了，跨档是稀有事件；
+    /// 换成连续的温度数值之后，机身温度在负载下本来就在几度的范围里上下跳，采样又是5秒一次
+    /// （`AppDelegate.thermalPollIntervalSeconds`）。没有迟滞的话，温度贴着阈值来回过线会让
+    /// `reduced`与`full`每5秒切一次——**帧率来回跳比一直降速更难看**，而且每次切档都要
+    /// 重设`CADisplayLink`速率与物理步长，本身还有成本。
+    ///
+    /// 只做在**释放**这一侧，不做在进入侧：进入侧也放宽的话，温度贴着阈值时会提前触发降速；
+    /// 贴着阈值却攒不满持续时间阈值因而干脆不触发，是更保守、也更符合"用户填的就是这个数"的结果。
+    /// 2 °C 是相对常见 SoC 几度量级的温度抖动够用、又不至于让降速在明显凉下来之后还赖着不走的值；
+    /// 没做成可配项——多一个用户看不懂也调不动的数字，不如写死并在这里讲清楚。
+    static let releaseHysteresisCelsius: Double = 2
+
+    init(policy: PowerPolicy = PowerPolicy(), temperatureSource: TemperatureSource? = nil) {
+        self.policy = policy
+        self.temperatureSource = temperatureSource
+    }
 
     /// `now`是单调递增的时钟秒数（产品代码传`ProcessInfo.processInfo.systemUptime`，测试可以随意构造）。
     /// 返回「现在是否应当要求`reduced`」。
     mutating func observe(state: ProcessInfo.ThermalState, now: Double) -> Bool {
-        guard policy.thermalMitigationEnabled else { elevatedSince = nil; return false }
-        guard ThermalPressureMonitor.rank(state) >= ThermalPressureMonitor.rank(policy.thermalStartLevel) else {
+        guard policy.thermalMitigationEnabled else {
+            // 策略关着时连传感器都不去读：这是个私有接口调用，没必要为一个不生效的判据付成本。
             elevatedSince = nil
+            lastTemperatureCelsius = nil
+            isSustaining = false
+            return false
+        }
+        let elevated: Bool
+        if let celsius = temperatureSource?.currentTemperatureCelsius() {
+            lastTemperatureCelsius = celsius
+            // 已经在降速时用放宽后的门限判"还烫着没有"，见`releaseHysteresisCelsius`。
+            let threshold = isSustaining
+                ? policy.thermalThresholdCelsius - ThermalPressureMonitor.releaseHysteresisCelsius
+                : policy.thermalThresholdCelsius
+            elevated = celsius >= threshold
+        } else {
+            // 读不到温度：回退到2026-09-18变更之前的档位判据。档位本身已经够迟滞，不再叠加。
+            lastTemperatureCelsius = nil
+            elevated = ThermalPressureMonitor.rank(state) >= ThermalPressureMonitor.rank(policy.thermalStartLevel)
+        }
+        guard elevated else {
+            elevatedSince = nil
+            isSustaining = false
             return false
         }
         let since = elevatedSince ?? now
         elevatedSince = since
-        return now - since >= policy.thermalPersistenceSeconds
+        isSustaining = now - since >= policy.thermalPersistenceSeconds
+        return isSustaining
     }
 
     private static func rank(_ state: ProcessInfo.ThermalState) -> Int {

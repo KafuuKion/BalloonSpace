@@ -146,9 +146,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// `PowerRuntimeController.isFrozen`只管"冻结与否"这个二元状态，`idle`这一档本批新增的动作
     /// 需要单独一层去抖，否则每次`reevaluatePower()`都会重复停起追踪线程。
     private var appliedLevel: PowerLevel = .full
-    /// 热压力监测（§4，默认关；`PowerPolicy`三个参数本批写死默认值，见类型定义处的注释）。
+    /// 热压力监测（§4，默认关；`PowerPolicy`的参数来自设置，见`settingsChanged`里的回填）。
     /// 只在主线程（通知回调与轮询定时器）读写，不需要跨线程保护。
-    private var thermalMonitor = ThermalPressureMonitor()
+    ///
+    /// 需求方2026-09-18变更：判据从`ProcessInfo.thermalState`档位改成用户输入的温度数值，
+    /// 温度由`HIDTemperatureSource.shared`读（IOKit HID 私有接口）。这里注入的是共享实例，
+    /// 设置界面的「当前温度」读的是同一个，不会各开一个`IOHIDEventSystemClient`。
+    /// **私有接口读不到时不是故障**：`currentTemperatureCelsius()`返回 nil，
+    /// `ThermalPressureMonitor`自动回退到变更之前那套档位判据（风险与回退见`TemperatureSource.swift`顶注）。
+    private var thermalMonitor = ThermalPressureMonitor(temperatureSource: HIDTemperatureSource.shared)
     /// `CADisplayLink.preferredFrameRateRange`：`full`/`reduced`维持现状的60档，`idle`降到接近
     /// 静止画面该有的速率（§4「暂停CADisplayLink」，macOS 14起的API）；`frozen`已经在批一里整条
     /// `isPaused`，不需要再管速率。
@@ -156,6 +162,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let idleFrameRateRange = CAFrameRateRange(minimum: 1, maximum: 10, preferred: Float(PowerGovernor.idleDisplayHz))
     /// §4「热压力」定时兜底复查的间隔：状态没变化时也要靠时间推进本身触发复查
     /// （"持续够久了没有"是累计出来的结论，不能只靠`thermalStateDidChangeNotification`这类边沿事件）。
+    ///
+    /// 2026-09-18变更后这同时也是**温度采样间隔**：判据改成温度数值之后，
+    /// `thermalStateDidChangeNotification`不再够用（温度天天在变，档位可能一直停在`nominal`），
+    /// 真正推动判据的是这条定时器。5秒不改成更短：一次采样要跨进程把几十个传感器事件各拷一遍，
+    /// 而这是个**省电**功能；机身温度也不是几秒内会跳几十度的量，配合默认30秒的持续时间阈值，
+    /// 5秒的分辨率足够（阈值判定最多晚5秒生效）。
     private static let thermalPollIntervalSeconds: TimeInterval = 5
 
     // MARK: 节能仲裁批三新增状态（决策184排期批三，`docs/power-saving-design.md`§5/§6/§7）
@@ -980,6 +992,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// §4「热压力」（默认关，新增待办二）：由`ProcessInfo.thermalStateDidChangeNotification`
     /// 触发立刻复查，另外每隔`thermalPollIntervalSeconds`兜底复查——"持续够久了没有"是时间
     /// 累计出来的结论，状态没变化时也需要靠时间推进本身触发复查，不能只靠边沿事件。
+    ///
+    /// 2026-09-18变更后温度也在这里采（`thermalMonitor`内部向注入的`HIDTemperatureSource`要），
+    /// 所以这条定时器从"兜底"变成了主要推动力（见`thermalPollIntervalSeconds`）。
+    /// `state:`照旧传真实档位：温度读不到时`ThermalPressureMonitor`拿它走回退判据。
     @objc private func checkThermalPressure() {
         let sustained = thermalMonitor.observe(state: ProcessInfo.processInfo.thermalState,
                                                now: ProcessInfo.processInfo.systemUptime)
@@ -1828,8 +1844,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 可以忽略，换来的是不会有"改了设置但气球画面没跟上"这类回归。
         layers.invalidateFrameCache()
 
-        // 批三：热压力策略的三个参数（§4新增待办二）现在来自设置，不再是`ThermalPressureMonitor()`
-        // 默认构造的写死值——每次设置变更都重新回填，用户改「从哪一档开始」或「持续多久」立刻生效。
+        // 批三：热压力策略的参数（§4新增待办二）现在来自设置，不再是`ThermalPressureMonitor()`
+        // 默认构造的写死值——每次设置变更都重新回填，用户改「温度阈值」（2026-09-18变更）、
+        // 「读不到温度时的起始档」或「持续多久」都会落到这里。
+        // 只换策略、不重置计时：新阈值在下一次`checkThermalPressure()`（最多`thermalPollIntervalSeconds`
+        // 之后）参与判定，正在累积的那段持续时间**故意**保留——用户微调阈值不该让已经烫了两分钟的
+        // 机器从零重新计时。`temperatureSource`是构造时注入的，这里不动。
         thermalMonitor.policy = settingsStore.powerPolicy
         // 节能模式「降低速率」的三个可配速率数字（§5）变了时，若此刻已经处于`reduced`/`idle`，
         // 要当场生效——`applyRateSpecificActions`按"档位是否变了"去抖，不知道"同一档位下的

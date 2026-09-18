@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 import BalloonCore
 
 /// 设置窗口的六个页签（图案批次5新增「图案配置」）。
@@ -358,7 +359,16 @@ struct IdlePowerSavingSection: View {
                     .opacity(model.settings.powerSavingQuietMotionEnabled ? 1 : 0.5)
                 Toggle(L("切到其他Space时暂停渲染"), isOn: $model.settings.powerSavingSpaceHiddenEnabled)
                 Toggle(L("设备发热时降低速率"), isOn: $model.settings.powerSavingThermalEnabled)
-                Picker(L("从哪一档开始"), selection: $model.settings.powerSavingThermalStartLevel) {
+                // 需求方2026-09-18变更：主判据从「从哪一档开始」改成用户输入的温度数值。
+                // 下面的回退档选择器保留：本机读不到温度时仍按系统档位判断（见`CurrentTemperatureRow`）。
+                // 一位小数而不是默认的两位：这是个摄氏度，「85.00」比「85.0」多出来的那位没有意义
+                // （需求方2026-09-17需求3之四「浮点数配置位数太多」的同一条口径）。
+                ValidatedDoubleField(title: L("温度阈值"), value: $model.settings.powerSavingThermalThresholdCelsius,
+                                     range: 40...110, suffix: "°C", format: "%.1f")
+                    .disabled(!model.settings.powerSavingThermalEnabled)
+                    .opacity(model.settings.powerSavingThermalEnabled ? 1 : 0.5)
+                CurrentTemperatureRow()
+                Picker(L("读不到温度时的起始档"), selection: $model.settings.powerSavingThermalStartLevel) {
                     Text(L("较热")).tag(ThermalStartLevel.serious)
                     Text(L("很热")).tag(ThermalStartLevel.critical)
                 }
@@ -380,10 +390,42 @@ struct IdlePowerSavingSection: View {
                 s.quietMotionPersistenceSeconds = d.quietMotionPersistenceSeconds
                 s.powerSavingSpaceHiddenEnabled = d.powerSavingSpaceHiddenEnabled
                 s.powerSavingThermalEnabled = d.powerSavingThermalEnabled
+                s.powerSavingThermalThresholdCelsius = d.powerSavingThermalThresholdCelsius
                 s.powerSavingThermalStartLevel = d.powerSavingThermalStartLevel
                 s.powerSavingThermalPersistenceSeconds = d.powerSavingThermalPersistenceSeconds
             }
         }
+    }
+}
+
+/// 「当前温度」一行（需求方2026-09-18变更）：让用户当场看见这台机器读不读得到温度，
+/// 读得到就知道自己填的阈值离现在有多远，读不到就知道设的阈值不会生效、走的是档位回退。
+///
+/// 刻意**不**跟着「设备发热时降低速率」开关走：开关关着的时候用户也需要这条信息才判断得了
+/// 「打开它对我有没有用」。温度来源与`AppDelegate`的热压力轮询共用同一个
+/// `HIDTemperatureSource.shared`，不另开一个`IOHIDEventSystemClient`。
+///
+/// 采样只在设置窗口开着时跑，间隔与`AppDelegate.thermalPollIntervalSeconds`一样是5秒
+/// （为什么不更高频见`HIDTemperatureSource`的说明：一次采样要跨进程把几十个传感器事件
+/// 各拷一遍，而这是个**省电**功能，为了看一个数字反复唤醒 CPU 说不过去）。
+struct CurrentTemperatureRow: View {
+    /// 定时器做成存储属性而不是在`body`里现建：`Timer.publish(...).autoconnect()`每次求值
+    /// 都会产生一个新的发布者，写在`body`里等于每次重绘都换一条订阅（SwiftUI 的经典坑）。
+    private let ticker = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
+    @State private var celsius: Double?
+
+    var body: some View {
+        Group {
+            if let celsius {
+                Text(L("当前温度：") + String(format: "%.1f", celsius) + " °C")
+            } else {
+                Text(L("本机无法读取温度，按系统档位判断"))
+            }
+        }
+        .font(.callout).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { celsius = HIDTemperatureSource.shared.currentTemperatureCelsius() }
+        .onReceive(ticker) { _ in celsius = HIDTemperatureSource.shared.currentTemperatureCelsius() }
     }
 }
 
