@@ -90,9 +90,17 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
     /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
     /// `decor`同上（IF-7）：恢复时不重新解析，原样使用存档里的选择，这是「重启后图案与颜色一字不变」的机制。
+    ///
+    /// `layerIsExplicit` 区分「这一层是用户在右键菜单里显式选的」与「这一层是退避退出来的」
+    /// （需求方2026-09-18 的优先缺陷）。存档里只存层级、不存这个区别时，恢复出来的 `.behind`
+    /// 气球没有任何退避状态，`endFrame` 的四条返回判据一条都不进（那一整段的入口是
+    /// `b.retreat.isRetreated`），于是它被当成「用户手动摆的层级」永远留在窗口后面。
+    /// `true` 时照旧：用户显式摆的层级不归还。`false`（含老存档的缺省）时世界会给它
+    /// 一份可返回的退避状态，按 `observeSpawnBehindRelease` 的口径等窗口让开。
+    /// 默认值让既有调用点（`RenderPreview` 的离屏出图）不必改。
     case restoreBalloon(shape: BalloonShape, color: BalloonColor, position: Vector2, fill: Double,
                         species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer,
-                        decor: BalloonDecor = .none)
+                        decor: BalloonDecor = .none, layerIsExplicit: Bool = false)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)

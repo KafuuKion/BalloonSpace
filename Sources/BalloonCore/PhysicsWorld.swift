@@ -8,9 +8,22 @@ final class BalloonInstance {
     /// 图案叠加选择（需求1下半，图案批次4，IF-7）：与`color`同一口径，世界只透传给渲染。
     var decor: BalloonDecor = .none
     var layer: BalloonLayer = .normal
+    /// 这一层是不是**用户显式摆的**（右键菜单／IPC 的`setLayer`，决策165／IF-6）。
+    ///
+    /// 退避、抓取前移、贴住、回普通层都把它清成false。存在的理由只有一个：
+    /// 存档要能把「用户手动设的层级」与「退避退出来的层级」分开存、分开恢复
+    /// （需求方2026-09-18 的优先缺陷：恢复出来的`.behind`没有退避状态，四条返回判据一条都不进）。
+    var layerIsExplicit = false
     let body: SoftBalloon
     let gas: GasNetwork
     var retreat = RetreatStateMachine()
+    /// 本次退避是在哪一帧进去的（`PhysicsWorld.tick`）；-1＝当前没有退避。纯诊断量。
+    var retreatEnteredTick: Int = -1
+    /// 帧首算过的两个触发量，留给诊断读（`balloonctl retreat`）。
+    /// 存下来而不是诊断时重算：`applyCrowdingRetreat`每帧本来就对普通层的球算一次，
+    /// 重算一遍是白花O(顶点数)。退避中的球帧首不走那一段，诊断时再补算。
+    var frameAreaDeficit: Double = 0
+    var frameWorstSqueeze: Double = 0
     var isSelected = false
     var isRemoving = false
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
@@ -125,6 +138,9 @@ public final class PhysicsWorld {
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
+    /// `lastObstacles`里普通层窗口裁剪到允许区域后的**并集**面积，随窗口表一起更新（见`step`）。
+    /// 缓存而不是每次现算：`rectUnionArea`是 O(n² log n)，一帧要读三次。
+    private var lastWindowUnionArea: Double = 0
     /// 上一tick见过的窗口矩形：同一障碍物快照被连续两个tick消费（追踪30 Hz、物理60 Hz）时不重复做扫掠。
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
@@ -199,6 +215,8 @@ public final class PhysicsWorld {
         var tied: Bool
         var autoInflating: Bool
         var layer: BalloonLayer
+        /// 见`WorldCommand.restoreBalloon`：false（含老存档）时世界给它一份可返回的退避状态。
+        var layerIsExplicit: Bool
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -226,6 +244,14 @@ public final class PhysicsWorld {
                      maxSubsteps: Int? = nil) -> WorldSnapshot {
         let t0 = DispatchTime.now().uptimeNanoseconds
         lastObstacles = obstacles
+        // 并集面积一帧只算一次：`windowLayerCrowding()`一帧要被读三次
+        // （帧首`applyCrowdingRetreat`、帧末`endFrame`、出快照时的诊断），而窗口表一帧只换一次
+        if let bounds = obstacles.allowedBounds {
+            lastWindowUnionArea = PhysicsWorld.rectUnionArea(
+                obstacles.windows.filter { $0.layer == .normal }.map { $0.frame }, clippedTo: bounds)
+        } else {
+            lastWindowUnionArea = 0
+        }
         for c in commands { apply(c) }
         var spawned = 0
         while !spawnQueue.isEmpty && spawned < PhysicsWorld.maxSpawnsPerTick {
@@ -279,9 +305,10 @@ public final class PhysicsWorld {
         switch command {
         case let .addBalloon(shape, color, decor, count):
             for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, decor, nil)) }
-        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor):
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor, layerIsExplicit):
             spawnQueue.append((shape, color, decor, RestoreState(position: position, fill: fill, species: species,
-                                                          tied: tied, autoInflating: autoInflating, layer: layer)))
+                                                          tied: tied, autoInflating: autoInflating, layer: layer,
+                                                          layerIsExplicit: layerIsExplicit)))
         case let .removeBalloon(id):
             if let b = instance(id) {
                 b.isRemoving = true
@@ -383,12 +410,18 @@ public final class PhysicsWorld {
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = pinnedLayer()
                 b.retreat.reset()
+                // 贴住那一层是抽签抽出来的、不是用户点的，而且贴住本身不进存档
+                // （`WorldPersistence`不存`pins`）。存成「显式」会让下次启动永远留在那一层。
+                b.layerIsExplicit = false
+                b.retreatEnteredTick = -1
             }
         case let .unpin(id):
             if pins.removeValue(forKey: id) != nil, let b = instance(id) {
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = .normal
                 b.retreat.reset()
+                b.layerIsExplicit = false
+                b.retreatEnteredTick = -1
             }
         case let .connect(idA, idB):
             connectBalloons(idA, idB)
@@ -408,6 +441,10 @@ public final class PhysicsWorld {
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.retreat.reset()
                 b.layer = layer
+                // 存档要能把这一层与「退避退出来的层」分开（需求方2026-09-18）：
+                // 只有走到这里的层级才是用户点出来的，下次启动照原样摆回去、不归还。
+                b.layerIsExplicit = (layer != .normal)
+                b.retreatEnteredTick = -1
             }
         case let .setColor(id, color):
             instance(id)?.color = color
@@ -625,6 +662,8 @@ public final class PhysicsWorld {
             b.retreat.forceRetreat(blockers: [], crowded: false,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = .behind
+            b.layerIsExplicit = false
+            b.retreatEnteredTick = tick
         }
         NSLog("BalloonSpace: 气球%d进入不可恢复状态，已复位并退避到后方", b.id)
     }
@@ -709,8 +748,10 @@ public final class PhysicsWorld {
             guard hasTrueSelfIntersection(b.body) else { continue }
             b.spawnFitWatchFramesRemaining = 0
             b.layer = .behind
+            b.layerIsExplicit = false
             b.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            b.retreatEnteredTick = tick
             // 换层只是把压力撤掉，**已经形成的交错不会自己散开**——这一点是实测的：
             // 只换层不复位时，后方层里跑满2秒（120帧）之后那2对交错一位不动。
             // 状态文件第十节真因(c) 已经判过：「线穿过环」的拓扑不是局部法向修正能拆的，
@@ -786,6 +827,8 @@ public final class PhysicsWorld {
     /// 复用退避那条限速：0.35秒内把形变速度夹在`retreatMaxSpeed`以内，让它「挤出来」而不是「弹出去」。
     private func returnToNormal(_ b: BalloonInstance) {
         b.layer = .normal
+        b.layerIsExplicit = false
+        b.retreatEnteredTick = -1
         // 已经自己回到普通层了，抓取前移那笔归还作废（否则松手会把它按原层级又押回去）
         layerBeforeGrabPromotion.removeValue(forKey: b.id)
         b.retreat.beginSpeedLimit(seconds: PhysicsWorld.retreatSpeedLimitSeconds)
@@ -1022,7 +1065,27 @@ public final class PhysicsWorld {
         inst.decor = decor
         if let restore {
             inst.layer = restore.layer
+            inst.layerIsExplicit = restore.layerIsExplicit && restore.layer != .normal
             soft.isTied = restore.tied
+            // **存档恢复的非普通层要带一份可返回的退避状态**（需求方2026-09-18 的优先缺陷，
+            // 实测复现：需求方重启后气球一开始就在后层、此后永不返回）。
+            //
+            // 原来这里只有`inst.layer = restore.layer`一行。`endFrame`里整段返回判定的入口是
+            // `else if b.retreat.isRetreated`，而刚恢复的球状态机是全新的（`isRetreated == false`），
+            // 于是四条返回判据一条都不进——它被当成决策187 口径里的「用户显式摆的层级」，永不归还。
+            // 右键菜单（决策182 之后显示真实层级）照实打勾在「移动到所有窗口后面」上，
+            // 需求方看到的正是这一幕。触发它只需要「记住气球数量与类型」开着再重启一次；
+            // 节能模式的`released`恢复走的也是同一条（`AppDelegate.reconfigureWorldAfterRelease`
+            // 复用`startupBalloonCommands()`），连重启都不用。
+            //
+            // 借`spawnedBehind`这条原因而不是另立一条：它问的正是「这只球没有致压窗口可记，
+            // 等所有普通层窗口让开就回去」（`observeSpawnBehindRelease`，决策196），
+            // 与「从存档回来的球不知道当初是被谁压的」是同一件事。
+            if !inst.layerIsExplicit && restore.layer != .normal {
+                inst.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
+                                          speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                inst.retreatEnteredTick = tick
+            }
         } else if watchForSelfIntersection {
             // 留白装不下：**先照样生在普通层**，只挂一个观察窗口（编排者2026-09-18 定案）。
             //
@@ -1859,6 +1922,8 @@ public final class PhysicsWorld {
             // 实测常规接触远到不了这个数：决策133那组「6只球配90%覆盖的窗口」先压到面积比0.58（亏空42%）
             // 才由挤压路径退避，而本条要在同样的亏空上再等满驻留期。
             let areaDeficit = b.body.standardAreaDeficit()
+            b.frameWorstSqueeze = squeeze
+            b.frameAreaDeficit = areaDeficit
             let crushed = areaDeficit >= settings.areaDeficitThreshold
             if PhysicsWorld.diagnosticRetreatCountsEnabled {
                 PhysicsWorld.diagnosticWorstDeficit = Swift.max(PhysicsWorld.diagnosticWorstDeficit, areaDeficit)
@@ -1897,6 +1962,8 @@ public final class PhysicsWorld {
                                    crushed: !crowded && !covered && crushed,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
+            b.layerIsExplicit = false
+            b.retreatEnteredTick = tick
             limitRetreatSpeed(b)
         }
     }
@@ -2236,20 +2303,71 @@ public final class PhysicsWorld {
         firstSubstepOfFrame = false
     }
 
-    /// 窗口层的拥挤度（需求方2026-09-16）：该层气球标准面积之和除以可用面积（允许区域减去窗口覆盖）。
-    /// 超过1即「可用面积装不下这一层的气球」，触发无条件退避。
-    /// 窗口覆盖按裁剪到区域后的矩形面积求和，重叠会被重复计，因此对并集是偏大的估计，判据偏保守（更早退避），
-    /// 这正是需要的方向。没有显示器时返回0。
-    private func windowLayerCrowding() -> Double {
+    /// 一组矩形裁剪到`bounds`之后的**并集**面积。
+    ///
+    /// 存在的理由：窗口在真实桌面上**天然层层重叠**（浏览器压着编辑器压着终端），
+    /// 按面积求和会把同一块屏幕算好几遍。原来`windowLayerCrowding`就是这么算的，
+    /// 注释里写「偏大的估计、判据偏保守、这正是需要的方向」——在大屏上确实只是偏保守，
+    /// 在小屏上却会**恒真**：求和一旦越过屏幕面积，可用面积就被夹成0、拥挤度变成无穷大，
+    /// 气球常态就待在退避层（需求方2026-09-18 报的「仅主屏时窗口对气球完全不起作用」那台机器，
+    /// 主屏是 1512×982 的小屏）。量化见`WindowCrowdingUnionTests`。
+    ///
+    /// 算法是坐标压缩加逐竖条归并：按所有窗口的 x 边界把区域切成竖条，
+    /// 每条里把覆盖它的窗口的 y 区间排序合并，合并后的高度乘条宽就是这一条的并集面积。
+    /// 复杂度 O(n² log n)，n 是普通层窗口数（几十），而且一帧只算一次（`lastWindowUnionArea`缓存）。
+    static func rectUnionArea(_ rects: [BoardRect], clippedTo bounds: BoardRect) -> Double {
+        var clipped: [BoardRect] = []
+        clipped.reserveCapacity(rects.count)
+        for r in rects {
+            let x0 = Swift.max(r.minX, bounds.minX), x1 = Swift.min(r.maxX, bounds.maxX)
+            let y0 = Swift.max(r.minY, bounds.minY), y1 = Swift.min(r.maxY, bounds.maxY)
+            if x1 > x0 && y1 > y0 { clipped.append(BoardRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)) }
+        }
+        if clipped.isEmpty { return 0 }
+        if clipped.count == 1 { return clipped[0].width * clipped[0].height }
+        var xs: [Double] = []
+        xs.reserveCapacity(clipped.count * 2)
+        for r in clipped { xs.append(r.minX); xs.append(r.maxX) }
+        xs.sort()
+        var total = 0.0
+        var spans: [(lo: Double, hi: Double)] = []
+        spans.reserveCapacity(clipped.count)
+        for i in 0..<(xs.count - 1) {
+            let xa = xs[i], xb = xs[i + 1]
+            let stripWidth = xb - xa
+            if stripWidth <= 0 { continue }
+            // 取竖条中点判定「这个窗口盖不盖这一条」：中点落在窗口的 x 区间内就盖，
+            // 边界重合的情形因此不会两边都算（压缩后同一条要么整条在里、要么整条在外）
+            let mid = (xa + xb) * 0.5
+            spans.removeAll(keepingCapacity: true)
+            for r in clipped where r.minX <= mid && r.maxX >= mid { spans.append((r.minY, r.maxY)) }
+            if spans.isEmpty { continue }
+            spans.sort { $0.lo < $1.lo }
+            var height = 0.0
+            var lo = spans[0].lo, hi = spans[0].hi
+            for s in spans.dropFirst() {
+                if s.lo > hi {
+                    height += hi - lo
+                    lo = s.lo; hi = s.hi
+                } else {
+                    hi = Swift.max(hi, s.hi)
+                }
+            }
+            height += hi - lo
+            total += stripWidth * height
+        }
+        return total
+    }
+
+    /// 窗口层的拥挤度（需求方2026-09-16）：该层最大那只气球的标准面积（带余量）除以可用面积
+    /// （允许区域减去窗口覆盖的**并集**）。超过1即「可用面积装不下这一层的气球」，触发无条件退避。
+    /// 窗口覆盖走`rectUnionArea`，同一块屏幕不会因为被几个窗口叠着盖就算好几遍；
+    /// 理由与量化见`rectUnionArea`。没有显示器时返回0。
+    func windowLayerCrowding() -> Double {
         guard let bounds = lastObstacles.allowedBounds else { return 0 }
         let regionArea = bounds.width * bounds.height
         guard regionArea > 1e-9 else { return 0 }
-        var covered = 0.0
-        for w in lastObstacles.windows where w.layer == .normal {
-            let x0 = Swift.max(w.frame.minX, bounds.minX), x1 = Swift.min(w.frame.maxX, bounds.maxX)
-            let y0 = Swift.max(w.frame.minY, bounds.minY), y1 = Swift.min(w.frame.maxY, bounds.maxY)
-            if x1 > x0 && y1 > y0 { covered += (x1 - x0) * (y1 - y0) }
-        }
+        let covered = lastWindowUnionArea
         let free = Swift.max(regionArea - Swift.min(covered, regionArea), 0)
         // 需求方的口径是「如果窗口面积不足以安全容纳**任何**气球，则让它们退避」——「任何一只」，
         // 不是「全部一起铺满」。原来按所有气球标准面积之和判定，几只球配一个大窗口就会让全体退避，
@@ -2284,6 +2402,8 @@ public final class PhysicsWorld {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
                                            speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
                     b.layer = retreatLayer(for: b)
+                    b.layerIsExplicit = false
+                    b.retreatEnteredTick = tick
                     limitRetreatSpeed(b)
                 }
             } else if b.retreat.isRetreated {
@@ -2557,7 +2677,7 @@ public final class PhysicsWorld {
             }
             let pressure = b.gas.chamberPressures[b.gas.nozzleChamber]
             let c = body.centroid
-            out.append(BalloonSnapshot(
+            var snapshot = BalloonSnapshot(
                 id: b.id, shape: b.shape, color: b.color, layer: b.layer,
                 vertices: body.positions.map { SIMD2(Float($0.x), Float($0.y)) },
                 loopSizes: body.loopRanges.map { $0.count },
@@ -2573,7 +2693,9 @@ public final class PhysicsWorld {
                 totalMoles: b.gas.totalMoles,
                 fillRatio: b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 0,
                 dominantSpecies: b.gas.dominantSpecies,
-                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor))
+                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor)
+            snapshot.layerIsExplicit = b.layerIsExplicit
+            out.append(snapshot)
         }
         var conns: [ConnectionSnapshot] = []
         for band in rubberBands {
@@ -2606,11 +2728,96 @@ public final class PhysicsWorld {
         for b in balloons {
             for s in b.gas.speciesInUse where seenSpecies.insert(s.rawValue).inserted { inUse.append(s) }
         }
-        return WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
-                             isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
-                             stepDuration: lastStepDuration,
-                             frameDisplacementClampCount: frameDisplacementClampCount,
-                             gasSpeciesInUse: inUse)
+        var world = WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
+                                  isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
+                                  stepDuration: lastStepDuration,
+                                  frameDisplacementClampCount: frameDisplacementClampCount,
+                                  gasSpeciesInUse: inUse)
+        world.retreatDiagnostics = makeRetreatDiagnostics()
+        return world
+    }
+
+    /// 逐只气球的退避诊断（`balloonctl retreat`，需求方2026-09-18）。
+    ///
+    /// **每条返回判据的量都从产品路径同一批函数取**，不另算一份：诊断与真实判定一分岔，
+    /// 这种缺陷就再也抓不到了（这一轮排查里被自己写的另一份算式误导过一次）。
+    /// 代价：普通层且没退避的球只做两次矩形求和（O(窗口数)），面积亏空与最坏挤压量直接读
+    /// 帧首`applyCrowdingRetreat`存下的那一份；退避中的球才现算那两个 O(顶点数) 的量，
+    /// 而退避中的球通常是个位数。
+    private func makeRetreatDiagnostics() -> [RetreatDiagnostic] {
+        guard !balloons.isEmpty else { return [] }
+        let crowding = windowLayerCrowding()
+        let coverReleaseLine = RetreatStateMachine.coverageReleaseThreshold(
+            threshold: settings.retreatCoverageThreshold, hysteresis: settings.retreatCoverageHysteresis)
+        var out: [RetreatDiagnostic] = []
+        out.reserveCapacity(balloons.count)
+        for b in balloons {
+            let zone = b.body.boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
+            let zoneArea = Swift.max(zone.width * zone.height, 1e-12)
+            var allOverlap = 0.0
+            var blockerOverlap = 0.0
+            var tracked: [Int] = []
+            for w in lastObstacles.windows where w.layer == .normal {
+                let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
+                let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
+                let isBlocker = b.retreat.blockerIDs.contains(w.id)
+                if isBlocker { tracked.append(w.id) }
+                guard x1 > x0, y1 > y0 else { continue }
+                let area = (x1 - x0) * (y1 - y0)
+                allOverlap += area
+                if isBlocker { blockerOverlap += area }
+            }
+            allOverlap /= zoneArea
+            blockerOverlap /= zoneArea
+            let coverage = windowCoverage(of: b).coverage
+            let retreatedOrOffLayer = b.retreat.isRetreated || b.layer != .normal
+            let deficit = retreatedOrOffLayer ? b.body.standardAreaDeficit() : b.frameAreaDeficit
+            let squeeze = retreatedOrOffLayer ? b.body.worstSqueezeFraction() : b.frameWorstSqueeze
+            var reason = "无"
+            var released = false
+            if b.retreat.isRetreated {
+                if b.retreat.isCrowded {
+                    reason = "拥挤"; released = crowding <= 1.0
+                } else if b.retreat.isCovered {
+                    reason = "遮盖"; released = coverage < coverReleaseLine
+                } else if b.retreat.isCrushed {
+                    reason = "压扁"; released = allOverlap <= PhysicsWorld.crushReleaseMaxOverlap
+                } else if b.retreat.isSpawnedBehind {
+                    reason = "后层出生或存档恢复"; released = allOverlap <= PhysicsWorld.crushReleaseMaxOverlap
+                } else {
+                    reason = "挤压"; released = blockerOverlap <= RetreatStateMachine.squeezeReleaseMaxOverlap
+                }
+            }
+            let pinned = pins[b.id] != nil
+            var verdict: String
+            if b.layer == .normal {
+                verdict = "普通层，正常"
+            } else if pinned {
+                verdict = "贴住中：层级由贴住决定，不参与退避归还"
+            } else if b.layerIsExplicit {
+                verdict = "用户显式摆的层级：按设计永不自动归还（右键菜单选「跟随普通窗口」即可放开）"
+            } else if !b.retreat.isRetreated {
+                verdict = "**异常**：在非普通层却没有任何退避状态，四条返回判据都不会跑，它永远回不来"
+            } else if released {
+                verdict = "返回判据已成立，下一帧应当回普通层；仍停在这里就是缺陷"
+            } else {
+                verdict = "窗口还压着，按设计继续留在后层"
+            }
+            out.append(RetreatDiagnostic(
+                id: b.id, shape: b.shape, layer: b.layer, layerIsExplicit: b.layerIsExplicit,
+                isPinned: pinned, isRetreated: b.retreat.isRetreated, reason: reason,
+                enteredTick: b.retreatEnteredTick, retreatedSeconds: b.retreat.retreatedDuration,
+                blockerIDs: b.retreat.blockerIDs.sorted(), blockersStillTracked: tracked.sorted(),
+                coverage: coverage, coverageReleaseBelow: coverReleaseLine,
+                allWindowOverlap: allOverlap, allWindowOverlapLimit: PhysicsWorld.crushReleaseMaxOverlap,
+                blockerOverlap: blockerOverlap, blockerOverlapLimit: RetreatStateMachine.squeezeReleaseMaxOverlap,
+                crowding: crowding, crowdingReleaseBelow: 1.0,
+                areaDeficit: deficit, worstSqueeze: squeeze,
+                speedLimitRemaining: b.retreat.speedLimitRemaining,
+                normalLayerEntryRemaining: b.normalLayerEntryRemaining,
+                releaseSatisfied: released, verdict: verdict))
+        }
+        return out
     }
 
     // MARK: - 诊断入口（公开只读；基准工具与调试用，不改变状态）

@@ -26,6 +26,18 @@ final class WorldPersistence {
         /// 整个`SavedWorld`（`connections`同一个文件里的`indexB: Int?`就是这个原理）。
         /// `BalloonDecor`自己也有容缺`init(from:)`：万一将来它加了字段，旧`decor`块也不会解不出来。
         var decor: BalloonDecor? = nil
+        /// `layer`是**用户在右键菜单里显式选的**，还是退避退出来的（需求方2026-09-18 的优先缺陷）。
+        ///
+        /// 不存这一位时，恢复出来的`.behind`气球在世界里没有任何退避状态，
+        /// `PhysicsWorld.endFrame`那一整段返回判定的入口是`retreat.isRetreated`，于是一条都不进——
+        /// 它被当成「用户手动摆的层级」永远留在窗口后面（需求方原话「重启就在后面」）。
+        ///
+        /// **`Optional`的理由与`decor`同**：合成的`Codable`对`Optional`属性走`decodeIfPresent`，
+        /// 老存档没有这个键时解出`nil`，不会把整份`SavedWorld`带崩。
+        /// **`nil`按「退避层级」处理**（即恢复后可归还）：需求方从来没有手动把球放到后层过，
+        /// 而把老存档一律当成「显式」正是这条缺陷本身。代价是：真在旧版本里手动摆过层级的用户，
+        /// 升级后那一摆会在窗口让开时归还一次，之后再摆就存得下了。
+        var layerIsExplicit: Bool? = nil
     }
 
     struct SavedConnection: Codable {
@@ -68,7 +80,8 @@ final class WorldPersistence {
                                          x: Double(b.centroid.x), y: Double(b.centroid.y),
                                          fill: b.fillRatio, species: b.dominantSpecies,
                                          tied: b.nozzle.isTied, autoInflating: b.isAutoInflating,
-                                         layer: b.layer.rawValue, decor: b.decor))
+                                         layer: b.layer.rawValue, decor: b.decor,
+                                         layerIsExplicit: b.layerIsExplicit))
         }
         let connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
@@ -106,7 +119,9 @@ final class WorldPersistence {
                                        autoInflating: b.autoInflating, layer: layer,
                                        // 原样使用存档里的选择，不重新解析（方案§5.4末段：
                                        // 「重启后图案与颜色一字不变」全部的机制就在这一行）
-                                       decor: b.decor ?? .none))
+                                       decor: b.decor ?? .none,
+                                       // 缺字段（老存档）按「退避层级」处理，理由见`SavedBalloon.layerIsExplicit`
+                                       layerIsExplicit: b.layerIsExplicit ?? false))
         }
         return out
     }

@@ -34,8 +34,36 @@ extension AppDelegate {
                     "width": .number(Double(size.x)), "height": .number(Double(size.y)),
                 ])
             }
+            // 上下双屏下「窗口对气球完全不起作用」要靠这两项当场判（需求方2026-09-18）：
+            // `mainScreenTopPoints`是CG→AppKit那一步唯一的常数，它一错整张窗口表就整体平移；
+            // `regions`是参与的允许区域。把窗口矩形与区域摆在一起看，错位一眼就能认出来。
+            let probes = onMain { () -> [ScreenProbe] in
+                self.refreshScreenProbeCache()
+                return self.currentScreenProbes
+            }
             return ["windows": .array(list),
                     "boundsInsetPoints": .number(settingsStore.settings.windowBoundsInset),
+                    "mainScreenTopPoints": .number(Double(WindowTracker.mainScreenTopPoints(screens: probes))),
+                    "mainDisplayOnly": .bool(settingsStore.settings.mainDisplayOnly),
+                    "screens": .array(probes.map { p in
+                        .object(["displayID": .number(Double(p.displayID)), "main": .bool(p.isMain),
+                                 "x": .number(Double(p.frame.minX)), "y": .number(Double(p.frame.minY)),
+                                 "width": .number(Double(p.frame.width)), "height": .number(Double(p.frame.height))])
+                    }),
+                    "regions": .array(obstacles.displays.map { r in
+                        let origin = displays.toPoints(Vector2(x: r.frame.minX, y: r.frame.minY))
+                        let size = displays.toPoints(Vector2(x: r.frame.width, y: r.frame.height))
+                        return .object(["displayID": .number(Double(r.id)),
+                                        "x": .number(Double(origin.x)), "y": .number(Double(origin.y)),
+                                        "width": .number(Double(size.x)), "height": .number(Double(size.y))])
+                    }),
+                    // 落在任何允许区域之外的窗口数：仅主屏时这个数等于窗口总数，就说明换算错位了
+                    "windowsOutsideRegions": .number(Double(obstacles.windows.filter { w in
+                        !obstacles.displays.contains { r in
+                            w.frame.maxX > r.frame.minX && w.frame.minX < r.frame.maxX
+                                && w.frame.maxY > r.frame.minY && w.frame.minY < r.frame.maxY
+                        }
+                    }.count)),
                     "count": .number(Double(list.count))]
 
         case "displays":
@@ -113,6 +141,24 @@ extension AppDelegate {
                 result["log"] = .string(url.path)
             }
             return result
+
+        case "retreat":
+            // 诊断（需求方2026-09-18「退避到窗口后方之后不会自动返回普通层」）：逐只气球打出
+            // 层级、退避原因、进入退避的帧、各返回判据当前的量与门限，并写一个文件。
+            // 复现时跑一次`balloonctl retreat`，把返回的`log`那个文件发过来即可。
+            // 数据来自物理线程算好的`WorldSnapshot.retreatDiagnostics`，不在这条队列上碰世界。
+            let writeRetreat = args["write"]?.boolValue ?? true
+            let retreatSnapshot = captureRetreatState(reason: "balloonctl retreat")
+            var retreatResult: [String: IPCValue] = [
+                "report": .string(RetreatDiagnostics.report(retreatSnapshot)),
+                "count": .number(Double(retreatSnapshot.balloons.count)),
+                "suspicious": .number(Double(RetreatDiagnostics.suspicious(retreatSnapshot).count)),
+                "balloons": .array(retreatSnapshot.balloons.map { AppDelegate.retreatIPCValue($0) }),
+            ]
+            if writeRetreat, let url = RetreatDiagnostics.write(retreatSnapshot) {
+                retreatResult["log"] = .string(url.path)
+            }
+            return retreatResult
 
         case "help":
             return ["commands": .array(IPCProtocol.commandNames.map { .string($0) })]
@@ -292,6 +338,59 @@ extension AppDelegate {
         }
     }
 
+    /// 抓一份退避状态（`balloonctl retreat`与将来的自动落盘走同一条路径）。
+    /// 全部取自物理线程已经算好的`WorldSnapshot.retreatDiagnostics`，这条队列不碰世界。
+    func captureRetreatState(reason: String) -> RetreatDiagnostics.Snapshot {
+        let snapshot = currentSnapshot()
+        lock.lock()
+        let trackedWindows = latestObstacles.windows.count
+        lock.unlock()
+        let physics = settingsStore.physicsSettings
+        return RetreatDiagnostics.Snapshot(
+            reason: reason, appVersion: appVersion, buildRevision: buildRevision,
+            tick: snapshot?.tick ?? -1, simTime: snapshot?.simTime ?? 0,
+            isPaused: snapshot?.isPaused ?? false, trackedWindowCount: trackedWindows,
+            retreatBehindEnabled: physics.retreatBehindEnabled,
+            retreatFrontEnabled: physics.retreatFrontEnabled,
+            retreatCoverageThreshold: physics.retreatCoverageThreshold,
+            retreatCoverageHysteresis: physics.retreatCoverageHysteresis,
+            squeezeThreshold: physics.squeezeThreshold,
+            areaDeficitThreshold: physics.areaDeficitThreshold,
+            balloons: snapshot?.retreatDiagnostics ?? [])
+    }
+
+    /// 一只气球的退避诊断转成IPC值。**拆成独立函数**：写成一整个字面量时
+    /// 类型检查器在这条表达式上超时（"unable to type-check this expression in reasonable time"）。
+    static func retreatIPCValue(_ b: RetreatDiagnostic) -> IPCValue {
+        var o: [String: IPCValue] = [:]
+        o["id"] = .number(Double(b.id))
+        o["shape"] = .string(b.shape.rawValue)
+        o["layer"] = .string(b.layer.rawValue)
+        o["layerIsExplicit"] = .bool(b.layerIsExplicit)
+        o["pinned"] = .bool(b.isPinned)
+        o["retreated"] = .bool(b.isRetreated)
+        o["reason"] = .string(b.reason)
+        o["enteredTick"] = .number(Double(b.enteredTick))
+        o["retreatedSeconds"] = .number(b.retreatedSeconds)
+        o["blockerIDs"] = .array(b.blockerIDs.map { IPCValue.number(Double($0)) })
+        o["blockersStillTracked"] = .array(b.blockersStillTracked.map { IPCValue.number(Double($0)) })
+        o["coverage"] = .number(b.coverage)
+        o["coverageReleaseBelow"] = .number(b.coverageReleaseBelow)
+        o["allWindowOverlap"] = .number(b.allWindowOverlap)
+        o["allWindowOverlapLimit"] = .number(b.allWindowOverlapLimit)
+        o["blockerOverlap"] = .number(b.blockerOverlap)
+        o["blockerOverlapLimit"] = .number(b.blockerOverlapLimit)
+        o["crowding"] = .number(b.crowding)
+        o["crowdingReleaseBelow"] = .number(b.crowdingReleaseBelow)
+        o["areaDeficit"] = .number(b.areaDeficit)
+        o["worstSqueeze"] = .number(b.worstSqueeze)
+        o["speedLimitRemaining"] = .number(b.speedLimitRemaining)
+        o["normalLayerEntryRemaining"] = .number(b.normalLayerEntryRemaining)
+        o["releaseSatisfied"] = .bool(b.releaseSatisfied)
+        o["verdict"] = .string(b.verdict)
+        return .object(o)
+    }
+
     /// 同步回主线程取值。`NSScreen`、`NSWindow`与`CAMetalLayer`都只能在主线程读，而IPC跑在自己的队列上。
     /// 主线程从不反过来等IPC队列，所以这里`sync`不会死锁。
     private func onMain<T>(_ body: () -> T) -> T {
@@ -325,7 +424,7 @@ extension AppDelegate {
 enum IPCProtocol {
     static let version = "1"
     static let commandNames = [
-        "ping", "help", "windows", "displays", "list", "metrics",
+        "ping", "help", "windows", "displays", "retreat", "list", "metrics",
         "add", "remove", "inflate", "deflate", "gas", "color", "decor", "autoinflate", "nozzle",
         "pause", "resume", "settings.get", "settings.set", "settings.open", "settings.reset", "quit"
     ]

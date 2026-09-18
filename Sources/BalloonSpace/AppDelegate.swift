@@ -110,12 +110,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: 节能仲裁批二新增状态（决策184排期批二，`docs/power-saving-design.md`§3/§4）
 
     /// §3静止判据的状态机；只在物理线程里读写（`observe()`/`reset()`）——保持单一写者，
-    /// 跨线程的"该唤醒了"请求走`pendingQuietWake`（下面，`lock`保护），不直接暴露给别的线程改，
+    /// 跨线程的"该唤醒了"请求走`quietWakeLatch`（下面，`lock`保护），不直接暴露给别的线程改，
     /// 避免两个线程同时改同一个结构体。
     private var quietDetector = QuietMotionDetector()
     /// 由`enqueue(_:)`（可能来自主线程或`IPCServer`的队列）置位，物理线程每轮循环检查一次、
     /// 消费后清零、再对`quietDetector`调用一次`wake()`（`lock`保护，与`pendingCommands`同一把锁）。
-    private var pendingQuietWake = false
+    ///
+    /// 需求方2026-09-18：这个标志**还要参与档位求值**，见`QuietWakeLatch.effectiveQuiet`——
+    /// 只置位不参与求值时，事件入口那一次`reevaluatePower()`读到的仍是物理线程上一轮写的
+    /// 「静止」，档位留在`idle`，于是`grabBegin`要等物理线程那1/5秒的一觉睡完才被消费。
+    private var quietWakeLatch = QuietWakeLatch()
+    /// 打断物理线程那一觉用（需求方2026-09-18「点击气球过零点几秒才跟手」）。
+    ///
+    /// 物理线程每轮末尾要等到下一个tick才继续，`idle`档那是1/5秒。原来用`Thread.sleep`，
+    /// 睡下去就什么也叫不醒；改成可超时的信号量等待之后，`enqueue(_:)`在
+    /// `QuietWakeLatch.request()`说「需要叫醒」时发一次信号，把剩下的时间直接跳过。
+    /// 超时那条路径与原来的`sleep`等价（同样时长、同样不占CPU），所以`full`档行为逐位不变。
+    ///
+    /// 信号计数不会堆积：`request()`保证「未消费的唤醒请求至多对应一次未处理的信号」，
+    /// 最坏情况是物理线程多跑一轮正常的tick。
+    private let physicsWakeSignal = DispatchSemaphore(value: 0)
     /// 「有交互进行中」信号之一（§3「没有进行中的交互」：抓取/球皮外力/拖拽/按住持续充放气）。
     /// `enqueue(_:)`按看到的命令Begin/End维护；框选看`router.activeMarquee`、「连接」拾取模式看
     /// `connectSource`，物理线程直接读这三处——都是简单值类型，与`settingsStore.settings.physicsHz`
@@ -307,6 +321,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         tracker.pointsToMeters = { [displays] rect in displays.toWorld(rect) }
         tracker.displayRegions = { [displays] in displays.regions }
+        tracker.screenProbes = { [weak self] in self?.cachedScreenProbes ?? [] }
+        refreshScreenProbeCache()
         tracker.onUpdate = { [weak self] obstacles, metrics in
             guard let self else { return }
             self.lock.lock()
@@ -419,7 +435,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func configureWorld() {
         worldConfiguredAt = Date()
-        world = PhysicsWorld(settings: settingsStore.physicsSettings,
+        world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         let assets = loadMeshAssets()
         lock.lock()
@@ -682,8 +698,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let obstacles = self.latestObstacles
                 let commands = self.pendingCommands
                 self.pendingCommands.removeAll()
-                let forcedWake = self.pendingQuietWake
-                self.pendingQuietWake = false
+                let forcedWake = self.quietWakeLatch.consume()
                 self.lock.unlock()
                 if forcedWake { self.quietDetector.wake() }
 
@@ -767,7 +782,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 let tick = Double(self.slowDownFactor) / Double(max(targetHz, 1))
                 let spent = ProcessInfo.processInfo.systemUptime - now
-                if spent < tick { Thread.sleep(forTimeInterval: tick - spent) }
+                // **这一觉必须能被输入打断**（需求方2026-09-18「点击气球之后过零点几秒才跟手」）：
+                // `idle`档的tick是1/5秒，原来的`Thread.sleep`睡满了才会回到循环开头去看队列，
+                // 鼠标按下发出的`grabBegin`最坏就要压在队列里200 ms。改成可超时的信号量等待，
+                // `enqueue(_:)`收到命令时发一次信号把剩下的时间跳过；超时路径与`sleep`等价。
+                if spent < tick { _ = self.physicsWakeSignal.wait(timeout: .now() + (tick - spent)) }
             }
             done.signal()
         }
@@ -792,10 +811,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard !commands.isEmpty else { return }
         lock.lock()
         pendingCommands.append(contentsOf: commands)
-        // §3唤醒条件「收到任何命令」：交给物理线程自己在下一轮循环里对`quietDetector`调用
-        // `wake()`（见`startPhysicsThread()`），这里只置一个跨线程安全的标志，不直接碰
-        // `quietDetector`本身（那是个结构体，两个线程同时改会互相踩）。
-        pendingQuietWake = true
+        // §3唤醒条件「收到任何命令」：`quietDetector.wake()`本身仍旧交给物理线程在下一轮循环里
+        // 调（那是个结构体，两个线程同时改会互相踩），这里只置一个跨线程安全的标志。
+        // 需求方2026-09-18起这个标志**同时**参与下面`reevaluatePower()`的档位求值
+        // （`QuietWakeLatch.effectiveQuiet`），不再干等物理线程算出「不静止」再异步回来。
+        let needsPhysicsWake = quietWakeLatch.request()
         lock.unlock()
         // 抓取/球皮外力/拖拽/按住充放气这几类手势的Begin/End维护「有交互进行中」标志
         // （§3判据用，物理线程侧会读它）。`gestureCommandActive`是跨线程读写的简单Bool，
@@ -807,7 +827,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 批一只在「出生」命令时才重新求值（避免冻结时队列里的出生命令没人处理）；批二起改成
         // 任何命令都重新求值——§3唤醒条件本来就是「收到任何命令」，开销也小
         // （`reevaluatePower()`只在状态真的变了时才动`powerRuntime`/`applyRateSpecificActions`）。
+        //
+        // 这一次求值**当场**就会把档位打回`full`（`quietWakeLatch`已经置位，`effectiveQuiet`
+        // 因此返回false），`CADisplayLink`速率与捕获Hz也在这一次里恢复
+        // （`applyRateSpecificActions`）。从主线程进来时它是同步的，所以鼠标按下那一刻就生效。
         reevaluatePower()
+        // 叫醒物理线程必须排在`reevaluatePower()`**之后**：这样它一睁眼读到的`currentPowerLevel`
+        // 已经是`full`，第一步就用真实`elapsed`跑，而不是`idle`档那份固定的小dt。
+        if needsPhysicsWake { physicsWakeSignal.signal() }
     }
 
     // MARK: 节能仲裁的求值与接线（决策184排期批一）
@@ -861,7 +888,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // `powerState`本身保持"只在主线程写"的既有约定。§4的`spaceHidden`/`thermalSustained`
         // 由`activeSpaceChanged()`/`checkThermalPressure()`直接在主线程写，不需要在这里重算。
         lock.lock()
-        powerState.allQuiet = allQuietFlag
+        // 需求方2026-09-18：不能直接用`allQuietFlag`。那是物理线程上一轮写的，描述的是
+        // **这次输入到达之前**的世界；还挂着未消费的唤醒请求时它一定是过时的，
+        // 照用就会得出「还在静止，继续idle」，鼠标按下要等物理线程那一觉睡完才跟手。
+        powerState.allQuiet = quietWakeLatch.effectiveQuiet(physicsThreadQuiet: allQuietFlag)
         lock.unlock()
         // §5节能模式的三个触发条件：手动镜像设置本身；电池/低电量在"这条触发是否打开"与
         // "现在是否真的成立"之间相与——与`thermalSustained`同样"外部记账、内部纯函数"的约定，
@@ -1031,7 +1061,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         latestSnapshot = nil
         deferredStartupCommands = nil
-        world = PhysicsWorld(settings: settingsStore.physicsSettings,
+        world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
         // 各自独立（`configureWorld()`启动时就是这样接的）。不重发一遍的话，接下来
@@ -1324,7 +1354,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func screenDidLock() { powerState.screenLocked = true; pauseForSystem(); reevaluatePower() }
     @objc private func screenDidUnlock() { powerState.screenLocked = false; resumeFromSystem(); reevaluatePower() }
 
+    /// 屏幕几何的主线程缓存（`WindowTracker.screenProbes`读它）。
+    ///
+    /// **`NSScreen`只能在主线程读**，而追踪线程每帧都要用「主屏上沿」把CG窗口坐标翻成AppKit坐标
+    /// （`WindowTracker.mainScreenTopPoints`）。改动前那一行是在追踪线程上直接读`NSScreen.screens`
+    /// 与`NSScreen.main`的：既不线程安全，退路取的又是「键窗口所在的屏」而不是主屏。
+    /// 启动、屏幕参数变化、显示相关设置变更三处刷新，与`displays.refresh()`同步。
+    private var cachedScreenProbes: [ScreenProbe] = []
+
+    /// 只读访问（诊断用）。
+    var currentScreenProbes: [ScreenProbe] { cachedScreenProbes }
+
+    func refreshScreenProbeCache() {
+        cachedScreenProbes = NSScreen.screens.map { screen in
+            let id = displays.displayID(of: screen)
+            return ScreenProbe(displayID: Int(id), frame: screen.frame, visibleFrame: screen.visibleFrame,
+                               backingScaleFactor: Double(screen.backingScaleFactor),
+                               physicalWidthMillimeters: Double(CGDisplayScreenSize(id).width))
+        }
+    }
+
     @objc private func screensChanged() {
+        refreshScreenProbeCache()
         displays.refresh()
         // 断屏释放表面（§4「显示器断开时释放该屏的表面」，决策184排期批二）：没有屏幕就没有地方画，
         // 留着Metal层空耗资源。`rebuild(displays:)`在零屏幕时本来就会因为`selectedScreens`为空
@@ -1363,7 +1414,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.unlock()
         return DisplayDiagnostics.capture(reason: reason, displays: displays, layers: layers,
                                          snapshot: snapshot, settings: settingsStore.settings,
-                                         boundaryMode: settingsStore.physicsSettings.boundaryMode,
+                                         boundaryMode: effectivePhysicsSettings.boundaryMode,
                                          renderingSuspended: renderingSuspended,
                                          trackedWindowCount: windowCount,
                                          appVersion: appVersion, buildRevision: buildRevision,
@@ -1568,8 +1619,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func applyDisplaySelection() {
         let s = settingsStore.settings
         displays.mainOnly = s.mainDisplayOnly
-        displays.mode = s.multiDisplayMode
+        displays.mode = AppDelegate.effectiveBoundaryMode(s)
         displays.selectedDisplayIDs = s.selectedDisplayIDs
+    }
+
+    /// 世界与`DisplayManager`真正该用的边界模式（需求方2026-09-18）。
+    ///
+    /// **「仅在主显示器上运行」开着时一律按硬边界**，不管「多显示器行为」那一栏选的是什么。
+    /// 只有一块允许区域时，软边界的语义（被拖动中的气球不受边界约束，好让它跨到另一块屏上去）
+    /// 没有去处：拖出屏幕就是把球丢了，再也拿不回来。设置界面那一栏在仅主屏时本来就是灰的
+    /// （`SettingsView`的`.disabled(model.settings.mainDisplayOnly)`），但**存下来的值还在**——
+    /// 用户先选软边界、再打开仅主屏，界面看不出来、行为却照着软边界走，需求方报的正是这一幕。
+    ///
+    /// 所有把模式同步出去的地方都要经过这里：`applyDisplaySelection`（`displays.mode`）、
+    /// `effectivePhysicsSettings`（世界的`PhysicsSettings.boundaryMode`，覆盖启动建世界、
+    /// `released`恢复建世界、`settingsChanged`三条路径）、以及诊断快照。
+    static func effectiveBoundaryMode(_ s: AppSettings) -> BoundaryMode {
+        s.mainDisplayOnly ? .hard : s.multiDisplayMode
+    }
+
+    /// 送进`PhysicsWorld`的物理设置。**世界只该从这里拿设置**，不要直接用
+    /// `settingsStore.physicsSettings`——那一份照抄界面，没有「仅主屏强制硬边界」这一层。
+    var effectivePhysicsSettings: PhysicsSettings {
+        var p = settingsStore.physicsSettings
+        p.boundaryMode = AppDelegate.effectiveBoundaryMode(settingsStore.settings)
+        return p
     }
 
     /// 图案叠加设置到渲染层（图案批次5，把批次1到4一直没接的口补上）。
@@ -1686,7 +1760,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applyLightingSettings()
         applyOverlaySettings(previous: previous)
         fixupOverlayIndices(previous: previous, current: s)
-        enqueue([.applySettings(settingsStore.physicsSettings)])
+        enqueue([.applySettings(effectivePhysicsSettings)])
         router.bindings = s.interactionBindings
         hotkeys.apply(settings: s)
         if previous?.launchAtLogin != s.launchAtLogin {
@@ -1713,6 +1787,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             || previous?.mainDisplayOnly != s.mainDisplayOnly
             || previous?.defaultBalloonSizePercent != s.defaultBalloonSizePercent
             || previous?.edrHighlightsEnabled != s.edrHighlightsEnabled {
+            refreshScreenProbeCache()
             applyDisplaySelection()
             // 设置界面「恢复默认」把百分比写回哨兵值0，这里要当场重新回填，
             // 否则要等下一次启动才有值，中间这段时间`applyDisplayScale`直接return、比例停在旧的那一份。
@@ -1836,7 +1911,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 结果是画布下沿把图标切掉一条，需求方看到的是「气球被压扁」。
     /// 画布外的部分会被裁掉，要下移就得同时把画布加高，而画布一加高`squareLength`又会把它缩回去，
     /// 等于什么也没动。需求方2026-09-17的结论是**回退，等做应用图标时用rabbit-cookie的轮廓整个换掉**。
+    ///
+    /// 需求方2026-09-18：菜单栏图标换成 rabbit-cookie 标准态的**剪影**。资产由图标那条轨产出
+    /// （`Resources/MenuBar/MenuBarIcon.png` 与 `@2x`），`scripts/build_app.sh` 已经把它们按
+    /// `MenuBarIcon`、`MenuBarIcon@2x` 的标准倍率命名拷进 bundle 的 `Resources/`——
+    /// 这一行就是那条轨留下的、要落到本文件的接线（本轨持有 `AppDelegate`，顺手落掉）。
+    ///
+    /// **`isTemplate = true` 不能省**：模板图只用 alpha，由系统按浅色/深色菜单栏自己上色；
+    /// 不置位的话深色菜单栏上会是一块黑影。资产不在 bundle 里时（`swift run` 直接跑、
+    /// 没走打包脚本）退回原来的 SF Symbol，行为与改前逐位相同。
     static func statusBarIcon() -> NSImage? {
+        // **必须走`NSImage(named:)`**，不是`NSImage(contentsOf:)`：前者认`@2x`的倍率命名规则，
+        // 直接按URL读只会拿到18 px那一张，Retina上就糊了。资产是18 pt（18／36 px）。
+        if let image = NSImage(named: "MenuBarIcon") {
+            image.isTemplate = true
+            image.size = NSSize(width: 18, height: 18)
+            return image
+        }
         guard let symbol = NSImage(systemSymbolName: "balloon.fill", accessibilityDescription: "BalloonSpace") else {
             return nil
         }
@@ -2018,6 +2109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         displays.refresh()
         tracker.pointsToMeters = { [displays] rect in displays.toWorld(rect) }
         tracker.displayRegions = { [displays] in displays.regions }
+        tracker.screenProbes = { [weak self] in self?.cachedScreenProbes ?? [] }
         var samples = 0
         var lastMetrics: WindowTrackingMetrics?
         tracker.onUpdate = { [weak self] _, metrics in

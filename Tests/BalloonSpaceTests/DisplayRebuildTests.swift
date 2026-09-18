@@ -8,6 +8,21 @@ import BalloonCore
 /// 只能重开应用）。这条直接对着「重建之后还有没有表面、层有没有绑设备」断言。
 final class DisplayRebuildTests: XCTestCase {
 
+    /// 这几条会在**真实**屏幕上建表面，`makeSurface`默认会把覆盖窗口`orderFrontRegardless`到桌面上。
+    /// 决策106 定的是「测试一律离屏」，需求方又常常在同一台机器上实机测试，所以整个类关掉上屏
+    /// （`LayerManager.suppressesOrderFrontForTesting`）。窗口的`frame`不依赖有没有上屏，
+    /// 这几条要验的东西一个都没少；唯一的差别是`NSWindow.isVisible`为假，见下面对
+    /// `surfaceWindowHidden`的显式排除。
+    override func setUp() {
+        super.setUp()
+        LayerManager.suppressesOrderFrontForTesting = true
+    }
+
+    override func tearDown() {
+        LayerManager.suppressesOrderFrontForTesting = false
+        super.tearDown()
+    }
+
     private func makeManagers() throws -> (LayerManager, DisplayManager) {
         try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "没有可用的Metal设备")
         try XCTSkipIf(NSScreen.screens.isEmpty, "没有可用的屏幕")
@@ -85,7 +100,10 @@ final class DisplayRebuildTests: XCTestCase {
         snapshot.pointsPerMeter = displays.pointsPerMeter
         snapshot.displayScale = displays.displayScale
         snapshot.usedFallbackScale = displays.usedFallbackScale
-        let fatal = DisplayDiagnostics.analyze(snapshot).filter { $0.severity == .fatal }
+        // 排除`surfaceWindowHidden`：这个类故意不把覆盖窗口上屏（见`setUp`），`isVisible`因此为假。
+        // 其余判据一条不少，包括这次要守的`surfaceWindowOffScreen`。
+        let fatal = DisplayDiagnostics.analyze(snapshot)
+            .filter { $0.severity == .fatal && $0.code != "surfaceWindowHidden" }
         XCTAssertTrue(fatal.isEmpty, "本机健康配置报出了致命项：\(fatal.map { "\($0.code)：\($0.detail)" })")
     }
 

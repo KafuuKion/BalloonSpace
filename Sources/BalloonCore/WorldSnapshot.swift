@@ -39,6 +39,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var shape: BalloonShape
     public var color: BalloonColor
     public var layer: BalloonLayer
+    /// 这一层是不是用户在右键菜单／IPC 里显式选的（IF-6）。存档要用它把「用户摆的层级」
+    /// 与「退避退出来的层级」分开存（需求方2026-09-18）。默认值让既有构造点不必改。
+    public var layerIsExplicit: Bool = false
     /// 外环顶点（逆时针）。带孔形状的孔环顶点接在后面，分段见`loopSizes`。
     public var vertices: [SIMD2<Float>]
     /// 各环的顶点数（外环在前，孔环在后；单环形状为[顶点数]）。命中测试要用它把孔挖掉（10.1 v1.2）。
@@ -94,6 +97,84 @@ public struct BalloonSnapshot: Equatable, Sendable {
         self.dominantSpecies = dominantSpecies
         self.centroid = centroid
         self.decor = decor
+    }
+}
+
+/// 逐只气球的退避诊断（需求方2026-09-18：「下次复现时一条命令就能抓到状态」）。
+///
+/// 为什么走快照而不是给`PhysicsWorld`开一个公开读方法：世界只在物理线程上被碰，
+/// 应用层与IPC都在别的线程；既有的一切跨线程读都走`WorldSnapshot`（IF-2），这条跟随。
+/// 便宜的量（矩形相交）对每只球都算，贵的量（面积亏空、最坏挤压量）只对**非普通层或退避中**
+/// 的球现算，普通层的球直接读帧首`applyCrowdingRetreat`已经算过的那一份，不重复花钱。
+public struct RetreatDiagnostic: Equatable, Sendable {
+    public var id: BalloonID
+    public var shape: BalloonShape
+    public var layer: BalloonLayer
+    /// 用户显式摆的层级：这种不归还是**设计**，不是缺陷。
+    public var layerIsExplicit: Bool
+    public var isPinned: Bool
+    public var isRetreated: Bool
+    /// 「无」「拥挤」「遮盖」「压扁」「挤压」「后层出生或存档恢复」。
+    public var reason: String
+    /// 进入本次退避的帧号（`WorldSnapshot.tick`同一口径）；-1＝当前没有退避。
+    public var enteredTick: Int
+    public var retreatedSeconds: Double
+    /// 记下的致压窗口，与其中还留在窗口表里的那些。
+    public var blockerIDs: [Int]
+    public var blockersStillTracked: [Int]
+    /// 各返回判据当前的量与它们各自的门限。
+    public var coverage: Double
+    public var coverageReleaseBelow: Double
+    public var allWindowOverlap: Double
+    public var allWindowOverlapLimit: Double
+    public var blockerOverlap: Double
+    public var blockerOverlapLimit: Double
+    public var crowding: Double
+    public var crowdingReleaseBelow: Double
+    public var areaDeficit: Double
+    public var worstSqueeze: Double
+    public var speedLimitRemaining: Double
+    public var normalLayerEntryRemaining: Double
+    /// 当前这条原因对应的返回判据是不是已经成立。true 却还留在非普通层＝有别的东西挡着，是缺陷信号。
+    public var releaseSatisfied: Bool
+    /// 一句话结论，直接打给需求方看。
+    public var verdict: String
+
+    public init(id: BalloonID, shape: BalloonShape, layer: BalloonLayer, layerIsExplicit: Bool,
+                isPinned: Bool, isRetreated: Bool, reason: String, enteredTick: Int,
+                retreatedSeconds: Double, blockerIDs: [Int], blockersStillTracked: [Int],
+                coverage: Double, coverageReleaseBelow: Double,
+                allWindowOverlap: Double, allWindowOverlapLimit: Double,
+                blockerOverlap: Double, blockerOverlapLimit: Double,
+                crowding: Double, crowdingReleaseBelow: Double,
+                areaDeficit: Double, worstSqueeze: Double,
+                speedLimitRemaining: Double, normalLayerEntryRemaining: Double,
+                releaseSatisfied: Bool, verdict: String) {
+        self.id = id
+        self.shape = shape
+        self.layer = layer
+        self.layerIsExplicit = layerIsExplicit
+        self.isPinned = isPinned
+        self.isRetreated = isRetreated
+        self.reason = reason
+        self.enteredTick = enteredTick
+        self.retreatedSeconds = retreatedSeconds
+        self.blockerIDs = blockerIDs
+        self.blockersStillTracked = blockersStillTracked
+        self.coverage = coverage
+        self.coverageReleaseBelow = coverageReleaseBelow
+        self.allWindowOverlap = allWindowOverlap
+        self.allWindowOverlapLimit = allWindowOverlapLimit
+        self.blockerOverlap = blockerOverlap
+        self.blockerOverlapLimit = blockerOverlapLimit
+        self.crowding = crowding
+        self.crowdingReleaseBelow = crowdingReleaseBelow
+        self.areaDeficit = areaDeficit
+        self.worstSqueeze = worstSqueeze
+        self.speedLimitRemaining = speedLimitRemaining
+        self.normalLayerEntryRemaining = normalLayerEntryRemaining
+        self.releaseSatisfied = releaseSatisfied
+        self.verdict = verdict
     }
 }
 
@@ -156,6 +237,8 @@ public struct WorldSnapshot: Equatable, Sendable {
     /// 设置页据此禁止删除仍在使用的自定义气体：主内容物不够用，混气时的少数派也算在内。
     /// 默认值让既有的构造点不必改。
     public var gasSpeciesInUse: [GasSpecies] = []
+    /// 逐只气球的退避诊断（`balloonctl retreat`，需求方2026-09-18）。默认空让既有构造点不必改。
+    public var retreatDiagnostics: [RetreatDiagnostic] = []
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，界面与菜单的单元测试要能造可控输入。
     public init(tick: Int, simTime: Double, balloons: [BalloonSnapshot], connections: [ConnectionSnapshot],
                 sharedNozzleNodes: [SharedNozzleNodeSnapshot], isPaused: Bool,

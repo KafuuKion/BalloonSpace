@@ -63,8 +63,10 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var isCovered: Bool = false
     /// 因「被压扁」而退避（决策164）：成因是面积亏空，返回也要看面积亏空。
     public private(set) var isCrushed: Bool = false
-    /// 出生时留白装不下气球，**直接生在后方层**（交接段第十一节）。
-    /// 它不是「退避」——这只球从来没进过普通层，也就没有任何致压窗口可记，`blockerIDs`是空的。
+    /// 「没有致压窗口可记的后层状态」：出生时留白装不下（交接段第十一节、决策196），
+    /// 以及**从存档恢复的非显式后层**（需求方2026-09-18 的优先缺陷，见`PhysicsWorld.spawn`）。
+    /// 它不是「退避」——这只球从来没进过普通层（出生），或者进没进过已经无从知道（恢复），
+    /// 也就没有任何致压窗口可记，`blockerIDs`是空的。
     /// 但返回路径必须与退避同一套：留在后层等窗口让开，让开了就回普通层。
     /// 因此借用同一个状态机，只是多一条原因；返回判据与决策187 的「挤压」「压扁」同口径
     /// （包围盒与所有普通层窗口的重叠比降到`maxOverlap`以下），见`observeSpawnBehindRelease`。
@@ -290,9 +292,27 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 遮盖退避的返回判定：遮盖比例降到`阈值 - 回滞`以下才回去。
     public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
         guard isRetreated, isCovered, !isCrowded, !isCrushed, !isSpawnedBehind else { return false }
-        if coverage >= Swift.max(threshold - hysteresis, 0) { return false }
+        if coverage >= RetreatStateMachine.coverageReleaseThreshold(threshold: threshold, hysteresis: hysteresis) {
+            return false
+        }
         finishRetreat()
         return true
+    }
+
+    /// 遮盖退避真正用的返回线。
+    ///
+    /// **不能直接写`max(threshold - hysteresis, 0)`**：遮盖比按定义非负，一旦这条线落到0，
+    /// `coverage >= 0`就恒成立，这条退避**永远不返回**。而「退避遮盖阈值」是一条 5 到 100 的滑块
+    /// （`AppSettings.retreatCoverage`，`SettingsTabs.swift`），回滞却是固定的 0.15——
+    /// 用户把滑块调到 15% 及以下，遮盖退避就变成一条单向阀。
+    /// 实测（本轮离屏，喂 coverage = 0，即窗口已经完全让开）：阈值 0.05／0.10／0.15 三档
+    /// `observeCoverageRelease` 一律返回 false，0.20 起才 true。
+    ///
+    /// 改法是给回滞留一道地板：返回线不低于阈值的一半。阈值 ≥ 0.30 时`threshold - hysteresis`
+    /// 本来就不小于`threshold / 2`，所以**默认 0.90 与任何 ≥ 0.30 的设置逐位不变**（0.90 - 0.15 = 0.75）；
+    /// 只有原本会塌到 0 的那一段被抬起来。
+    public static func coverageReleaseThreshold(threshold: Double, hysteresis: Double) -> Double {
+        Swift.max(threshold - hysteresis, threshold * 0.5)
     }
 
     /// 外部强制复位（贴住解除、移除等）。

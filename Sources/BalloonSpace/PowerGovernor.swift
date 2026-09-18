@@ -517,6 +517,58 @@ struct QuietMotionDetector {
     }
 }
 
+/// 「收到输入就立刻回`full`」的闩（需求方2026-09-18：点击气球之后要过零点几秒才跟手，
+/// 把「气球静止时降低演算频率」关掉就正常）。
+///
+/// 改动前的唤醒通路是：`AppDelegate.enqueue(_:)`置一个跨线程标志 → **物理线程下一轮循环**
+/// 才对`QuietMotionDetector`调`wake()`、算出「不静止」、再异步回主线程重新求值。
+/// `idle`档的物理线程是5 Hz（`PowerGovernor.idlePhysicsHz`），那个「下一轮」最坏要等1/5秒——
+/// 需求方量到的「零点几秒」正是这一段：档位一直停在`idle`，鼠标按下发出的`grabBegin`
+/// 也就一直压在`pendingCommands`里没人消费。
+///
+/// **两条路径都得改，缺一条还是慢**：
+/// 1. **求值侧**：`reevaluatePower()`不能只读物理线程写下的那个「静止」结论——那一份算的是
+///    **这次输入到达之前**的世界。只要还有没被消费的唤醒请求，「静止」就一律按false算
+///    （`effectiveQuiet`），于是事件入口那一次`reevaluatePower()`当场把档位打回`full`，
+///    不必等物理线程醒来、更不必等它异步派发回主线程。
+/// 2. **执行侧**：物理线程在`idle`档是`sleep(1/5秒)`，档位在主线程变了它并不知道。
+///    `request()`返回「需要叫醒物理线程」时，`AppDelegate`给信号量发一下把那一觉打断。
+///
+/// 做成值类型是为了能离屏单测整条时序（`Tests/BalloonSpaceTests/QuietWakeLatchTests.swift`）；
+/// `AppDelegate`里那一份由`lock`保护，与`pendingCommands`同一把锁（它们本来就必须一起看：
+/// 「队列里有新命令」与「该唤醒了」是同一件事的两面）。
+struct QuietWakeLatch: Equatable {
+    /// 还没被物理线程消费掉的唤醒请求。
+    private(set) var isPending = false
+
+    /// 事件入口（任何命令到达）调用。返回**是否需要叫醒物理线程**。
+    ///
+    /// 已经置位过的不重复叫：它要么正在跑（下一轮循环开头自然会`consume()`），要么已经收到过
+    /// 信号在往醒里走。重复发信号会让信号量攒下多余的计数，物理线程随后白跑几轮空tick。
+    /// 这条保证了「未消费的唤醒请求至多对应一次未处理的信号」。
+    @discardableResult
+    mutating func request() -> Bool {
+        if isPending { return false }
+        isPending = true
+        return true
+    }
+
+    /// 物理线程每轮循环开头调用。返回true表示这一轮要对`QuietMotionDetector`调一次`wake()`。
+    mutating func consume() -> Bool {
+        defer { isPending = false }
+        return isPending
+    }
+
+    /// 送进`PowerGovernor.State.allQuiet`的值。
+    ///
+    /// **为什么必须与`isPending`相与**：`physicsThreadQuiet`是物理线程上一轮写下的，
+    /// 它描述的是这次输入到达**之前**的世界。请求还挂着就说明物理线程还没把这次输入算进去，
+    /// 这时拿那份旧结论去仲裁，得到的正是「还在静止，继续idle」——这条缺陷本身。
+    func effectiveQuiet(physicsThreadQuiet: Bool) -> Bool {
+        physicsThreadQuiet && !isPending
+    }
+}
+
 /// 停/起的编排（§7 四条恢复逻辑落地时共用的状态机）。
 ///
 /// 只负责「进入`frozen`（或更激进）时按什么顺序停、离开时按什么顺序起」，完全不知道「停」

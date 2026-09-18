@@ -150,7 +150,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         ], connections: [])
         let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
         XCTAssertEqual(commands.count, 1)
-        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _) = commands[0] {
+        if case let .restoreBalloon(shape, _, _, _, _, _, _, _, _, _) = commands[0] {
             XCTAssertEqual(shape, .round, "缺资产的形状应退回可用形状")
         } else {
             XCTFail("应当是restoreBalloon命令")
@@ -262,7 +262,7 @@ final class PersistenceAndIPCTests: XCTestCase {
         XCTAssertNil(back.balloons[0].decor, "老存档没有这个键，应当解出nil而不是整份失败")
         // `restoreCommands`要把nil当`.none`处理，不能崩
         let commands = WorldPersistence.restoreCommands(from: back, available: [.round], colors: [.ice], limit: 20)
-        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor) = commands[0] else {
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, _, decor, _) = commands[0] else {
             return XCTFail("应当是restoreBalloon命令")
         }
         XCTAssertEqual(decor, .none)
@@ -510,6 +510,67 @@ final class PersistenceAndIPCTests: XCTestCase {
 
         // 空decor原样返回（没有图案的球不该因为这套逻辑凭空长出`.none`以外的东西）
         XCTAssertEqual(OverlaySlotEditor.remapDecor(.none, using: map), .none)
+    }
+
+    // MARK: 层级归属的存档往返（需求方2026-09-18「重启就在后面」）
+
+    /// 存档要把「用户显式摆的层级」与「退避退出来的层级」分开存，
+    /// 否则恢复出来的`.behind`没有退避状态、四条返回判据一条都不进，它永远回不来。
+    func testLayerOwnershipRoundTrip() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = WorldPersistence(directory: dir)
+        var s = PhysicsSettings()
+        s.skinLeakEnabled = false
+        s.nozzleLeakEnabled = false
+        s.gravity = 0
+        s.retreatFrontEnabled = false
+        let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 31))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.4, height: 1.6))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                              commands: [.addBalloon(shape: .round, color: .ice, count: 2)])
+        while snap.balloons.count < 2 { snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        // 一只由用户显式摆到后层，一只留在普通层
+        let explicitID = snap.balloons[0].id
+        snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                          commands: [.setLayer(ids: [explicitID], layer: .behind)])
+        store.save(snap)
+        let deadline = Date().addingTimeInterval(5)
+        while store.load() == nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        let saved = try XCTUnwrap(store.load())
+        let explicitSaved = try XCTUnwrap(saved.balloons.first { $0.layer == "behind" })
+        XCTAssertEqual(explicitSaved.layerIsExplicit, true, "右键菜单摆的层级要存成「显式」")
+        let normalSaved = try XCTUnwrap(saved.balloons.first { $0.layer == "normal" })
+        XCTAssertEqual(normalSaved.layerIsExplicit, false)
+
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        var sawExplicitBehind = false
+        for c in commands {
+            guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit) = c else {
+                return XCTFail("应当是restoreBalloon命令")
+            }
+            if layer == .behind && explicit { sawExplicitBehind = true }
+        }
+        XCTAssertTrue(sawExplicitBehind, "恢复命令要把「显式」这一位带过去")
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    /// 老存档没有`layerIsExplicit`这个键：解出`nil`，按「退避层级」恢复（可归还）。
+    /// 需求方装1.0.0 时写下的正是这种存档，升级后必须能自己回来。
+    func testLegacyArchiveWithoutLayerOwnershipRestoresAsReturnable() throws {
+        let json = #"{"version":1,"savedAt":0,"balloons":[{"shape":"round","color":{"key":"ice","red":0.7,"green":0.8,"blue":0.9},"x":1.0,"y":0.8,"fill":1.0,"species":"air","tied":true,"autoInflating":false,"layer":"behind"}],"connections":[]}"#
+        let saved = try JSONDecoder().decode(WorldPersistence.SavedWorld.self, from: Data(json.utf8))
+        XCTAssertEqual(saved.balloons.count, 1)
+        XCTAssertNil(saved.balloons[0].layerIsExplicit, "老存档没有这个键，应当解出nil而不是让整份存档解不出来")
+
+        let commands = WorldPersistence.restoreCommands(from: saved, available: [.round], colors: [.ice], limit: 20)
+        guard case let .restoreBalloon(_, _, _, _, _, _, _, layer, _, explicit) = commands[0] else {
+            return XCTFail("应当是restoreBalloon命令")
+        }
+        XCTAssertEqual(layer, .behind)
+        XCTAssertFalse(explicit, "缺字段要按「退避层级」处理，否则老存档里的球永远回不来")
     }
 
     func testHotkeyDisplayString() {

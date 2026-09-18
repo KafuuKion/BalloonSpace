@@ -23,6 +23,13 @@ final class WindowTracker {
     /// 点 → 米换算（由`DisplayManager`提供），在追踪线程调用。
     var pointsToMeters: ((NSRect) -> BoardRect)?
     var displayRegions: (() -> [DisplayRegion])?
+    /// 屏幕几何（由`AppDelegate`在**主线程**抓好、缓存后供这里读，屏幕参数一变就刷新）。
+    ///
+    /// **不能在追踪线程上直接读`NSScreen`**：`NSScreen.screens`是主线程API，在别的线程上拿到的
+    /// 可能是旧的一份、甚至是空数组。这个值只用来算一个常数（主屏上沿），算错的后果却是
+    /// 整张窗口表在世界坐标里整体平移——窗口从此落在气球够不着的地方，表现就是
+    /// 「窗口对气球完全不起作用」（需求方2026-09-18，上下双屏、主屏在下）。
+    var screenProbes: (() -> [ScreenProbe])?
     /// 圆角半径，点。
     var cornerRadiusPoints: Double = 10
     /// 窗口捕获频率，Hz（需求4.1.4.1，默认60）。改动后需要`restart(mode:)`才生效。
@@ -184,13 +191,37 @@ final class WindowTracker {
         return layer <= floatingUpperBound ? filter.floatingWindows : filter.systemUI
     }
 
-    /// 全屏窗口判定：矩形与某个屏幕完全重合。
-    private func isFullScreen(_ cgBounds: CGRect) -> Bool {
-        for screen in NSScreen.screens {
-            let f = screen.frame
-            if abs(cgBounds.width - f.width) < 2 && abs(cgBounds.height - f.height) < 2 { return true }
+    /// 全屏窗口判定：矩形与某个屏幕完全重合。纯函数，供离屏测试按任意布局验。
+    static func isFullScreen(_ cgBounds: CGRect, screens: [ScreenProbe]) -> Bool {
+        for s in screens {
+            if abs(cgBounds.width - s.frame.width) < 2 && abs(cgBounds.height - s.frame.height) < 2 { return true }
         }
         return false
+    }
+
+    /// 主屏在AppKit全局坐标里的上沿（点）。`kCGWindowBounds`的原点是**主屏左上、y向下**，
+    /// AppKit全局坐标的原点是**主屏左下、y向上**，两者只差这一个常数。
+    ///
+    /// **退路不能用`NSScreen.main`**（改动前就是这么写的）：那是「键窗口所在的屏」，
+    /// 而本应用是菜单栏应用、常常一个键窗口都没有，这时它给出的是**光标所在的屏**。
+    /// 上下布局（主屏1512×982在下、副屏2560×1440在上）里，光标一挪到上面那块，
+    /// 这个常数就从982变成2422，整张窗口表在世界坐标里上移1440 pt——
+    /// 窗口全部落到主屏区域之外，气球再也碰不到它们，而且会随光标所在的屏时好时坏。
+    /// 屏幕列表为空时（追踪线程拿到旧的一份）返回0同样是灾难：所有窗口的y变成负的。
+    /// 这里改成只从屏幕列表本身推：原点在(0,0)的那块 → 包含原点的那块 → 最高的那块。
+    static func mainScreenTopPoints(screens: [ScreenProbe]) -> CGFloat {
+        if let main = screens.first(where: { $0.frame.origin == .zero }) { return main.frame.maxY }
+        if let containing = screens.first(where: { $0.frame.contains(NSPoint.zero) }) { return containing.frame.maxY }
+        return screens.map { $0.frame.maxY }.max() ?? 0
+    }
+
+    /// CG窗口矩形 → AppKit全局点矩形（含决策139的内缩）。
+    /// 抽成纯函数的理由与`velocity`相同：`refresh()`读的是真实`CGWindowListCopyWindowInfo`，
+    /// 离屏测试摆不出真窗口，但这一步的坐标口径必须能按任意屏幕布局逐条验。
+    static func pointsFrame(cgBounds: CGRect, mainScreenTop: CGFloat, insetPoints: CGFloat) -> NSRect {
+        var inset = cgBounds.insetBy(dx: insetPoints, dy: insetPoints)
+        if inset.width < 1 || inset.height < 1 { inset = cgBounds }
+        return NSRect(x: inset.minX, y: mainScreenTop - inset.maxY, width: inset.width, height: inset.height)
     }
 
     /// 两次采样之间同一窗口的中心点差分出速度，越界（`cap`）截断。抽成纯函数是因为`refresh()`读的是
@@ -226,7 +257,9 @@ final class WindowTracker {
         if elapsed >= 0.005 { smoothedSampleRate = smoothedSampleRate * 0.85 + (1.0 / elapsed) * 0.15 }
 
         guard let rawWindows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return }
-        let mainScreenTop = NSScreen.screens.first(where: { $0.frame.origin == .zero })?.frame.maxY ?? NSScreen.main?.frame.maxY ?? 0
+        // 屏幕几何只从主线程缓存好的那一份读，见`screenProbes`
+        let screens = screenProbes?() ?? []
+        let mainScreenTop = WindowTracker.mainScreenTopPoints(screens: screens)
         guard let convert = pointsToMeters else { return }
         let cornerRadius = convert(NSRect(x: 0, y: 0, width: cornerRadiusPoints, height: cornerRadiusPoints)).width
         var nextFrames: [Int: BoardRect] = [:]
@@ -243,7 +276,7 @@ final class WindowTracker {
                 cgBounds.width >= 48, cgBounds.height >= 48,
                 (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1 > 0.01
             else { continue }
-            if !filter.fullScreenWindows && isFullScreen(cgBounds) { continue }
+            if !filter.fullScreenWindows && WindowTracker.isFullScreen(cgBounds, screens: screens) { continue }
             // CG窗口坐标以主屏左上为原点、y向下；换成AppKit全局坐标（主屏左下、y向上）再换米
             // 内缩（决策139、140）：`kCGWindowBounds`给的是窗口图层边界，而很多带圆角的面板在可见
             // 区域之外还有一圈**透明的阴影留白**，这圈留白也算在bounds里，于是物理上的窗口比看到的
@@ -252,11 +285,9 @@ final class WindowTracker {
             // 只在首次出现或尺寸变化时测一次）；拿不到屏幕录制权限时退回可调的统一内缩值。
             // 抓图量真实可见边界这条路**不能走**：ScreenCaptureKit的任何捕获都会点亮录屏指示器，
             // 而「无录屏指示器」是本项目从Spike A起的验收项（决策140）。这里只用可调的统一内缩。
-            var insetBounds = cgBounds.insetBy(dx: boundsInsetPoints, dy: boundsInsetPoints)
-            if insetBounds.width < 1 || insetBounds.height < 1 { insetBounds = cgBounds }
-            let pointsFrame = NSRect(x: insetBounds.minX, y: mainScreenTop - insetBounds.maxY,
-                                     width: insetBounds.width, height: insetBounds.height)
-            let frame = convert(pointsFrame)
+            let pointsRect = WindowTracker.pointsFrame(cgBounds: cgBounds, mainScreenTop: mainScreenTop,
+                                                       insetPoints: boundsInsetPoints)
+            let frame = convert(pointsRect)
             let previous = previousFrames[windowID]
             let velocity = WindowTracker.velocity(from: previous, to: frame, elapsed: elapsed)
             nextFrames[windowID] = frame

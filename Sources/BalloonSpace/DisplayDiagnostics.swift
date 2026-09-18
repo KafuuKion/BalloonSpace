@@ -241,8 +241,13 @@ enum DisplayDiagnostics {
                          s.displayScale, s.defaultBalloonSizePercent, expected,
                          (s.displayScale / expected - 1) * 100))
         }
-        if s.multiDisplayMode != s.boundaryMode {
-            warn("boundaryModeMismatch", "设置里的多显示器模式是\(s.multiDisplayMode.rawValue)，世界在用的是\(s.boundaryMode.rawValue)")
+        // 仅主屏时世界一律按硬边界（`AppDelegate.effectiveBoundaryMode`，需求方2026-09-18），
+        // 与设置里那一栏不一致是**有意的**，不该报成异常。
+        let expectedBoundary: BoundaryMode = s.mainDisplayOnly ? .hard : s.multiDisplayMode
+        if expectedBoundary != s.boundaryMode {
+            warn("boundaryModeMismatch", "按设置应当用\(expectedBoundary.rawValue)边界"
+                 + (s.mainDisplayOnly ? "（仅主屏强制硬边界，界面选的是\(s.multiDisplayMode.rawValue)）" : "")
+                 + "，世界在用的是\(s.boundaryMode.rawValue)")
         }
         if s.regions.count != s.selectedDisplayIDs.count {
             fatal("regionCountMismatch", "允许区域\(s.regions.count)个，参与显示器\(s.selectedDisplayIDs.count)块")
@@ -350,7 +355,8 @@ enum DisplayDiagnostics {
 
         out.append("== 设置 ==")
         out.append("仅在主显示器上运行：\(s.mainDisplayOnly ? "开" : "关")")
-        out.append("多显示器行为：\(s.multiDisplayMode.rawValue)　世界边界模式：\(s.boundaryMode.rawValue)")
+        out.append("多显示器行为：\(s.multiDisplayMode.rawValue)　世界边界模式：\(s.boundaryMode.rawValue)"
+                   + (s.mainDisplayOnly ? "（仅主屏：强制硬边界）" : ""))
         out.append("选定显示器（设置）：\(s.configuredSelectedDisplayIDs.isEmpty ? "（空，表示全部）" : s.configuredSelectedDisplayIDs.map(String.init).joined(separator: "、"))")
         out.append(String(format: "默认气球大小：%.4f%%", s.defaultBalloonSizePercent))
         out.append(String(format: "displayScale：%.6f%@", s.displayScale,
@@ -416,6 +422,10 @@ enum DisplayDiagnostics {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Logs/BalloonSpace", isDirectory: true)
     }
+
+    /// 时间戳格式化（`RetreatDiagnostics`也用同一份，两种快照的抬头才是一致的）。
+    static func stamp(_ d: Date) -> String { stampFormatter.string(from: d) }
+    static func fileStamp(_ d: Date) -> String { fileStampFormatter.string(from: d) }
 
     private static let stampFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -532,5 +542,122 @@ extension DisplayDiagnostics {
                                 boxWorld: box, fillRatio: b.fillRatio)
         }
         return out
+    }
+}
+
+// MARK: - 退避诊断（需求方2026-09-18：「退避到窗口后方之后不会自动返回普通层」）
+
+/// `balloonctl retreat`的报告与落盘。与`DisplayDiagnostics`同一套风格与同一个目录，
+/// 需求方复现时跑一条命令、把文件发过来就够。
+///
+/// 数据全部来自`WorldSnapshot.retreatDiagnostics`（物理线程算好放进快照，IF-2），
+/// 这里只负责排版，不重算任何判据——诊断与真实判定一分岔，这类缺陷就再也抓不到了。
+enum RetreatDiagnostics {
+    struct Snapshot {
+        var capturedAt = Date()
+        var reason: String
+        var appVersion: String
+        var buildRevision: String
+        var tick: Int
+        var simTime: Double
+        var isPaused: Bool
+        var trackedWindowCount: Int
+        /// 退避相关的几条设置，照抄当前生效值。
+        var retreatBehindEnabled: Bool
+        var retreatFrontEnabled: Bool
+        var retreatCoverageThreshold: Double
+        var retreatCoverageHysteresis: Double
+        var squeezeThreshold: Double
+        var areaDeficitThreshold: Double
+        var balloons: [RetreatDiagnostic]
+    }
+
+    /// 需要人看一眼的行：非普通层、且不是「用户显式摆的」也不是「贴住」。
+    static func suspicious(_ s: Snapshot) -> [RetreatDiagnostic] {
+        s.balloons.filter { $0.layer != .normal && !$0.layerIsExplicit && !$0.isPinned }
+    }
+
+    static func report(_ s: Snapshot) -> String {
+        var out: [String] = []
+        out.append("BalloonSpace 退避状态快照")
+        out.append("时间：\(DisplayDiagnostics.stamp(s.capturedAt))")
+        out.append("原因：\(s.reason)")
+        out.append("版本：\(s.appVersion)　构建：\(s.buildRevision)")
+        out.append(String(format: "世界：tick=%d　simTime=%.3f s　暂停=%@　追踪到的窗口=%d",
+                          s.tick, s.simTime, s.isPaused ? "是" : "否", s.trackedWindowCount))
+        out.append("")
+
+        out.append("== 结论 ==")
+        let bad = suspicious(s)
+        if s.balloons.isEmpty {
+            out.append("当前没有气球。")
+        } else if bad.isEmpty {
+            out.append("没有停在非普通层的气球（显式摆放与贴住的不算）。")
+        } else {
+            for b in bad { out.append("气球\(b.id)（\(b.shape.rawValue)，\(b.layer.rawValue)）：\(b.verdict)") }
+        }
+        out.append("")
+
+        out.append("== 退避设置 ==")
+        out.append("向后方退避：\(s.retreatBehindEnabled ? "开" : "关")　向前方退避：\(s.retreatFrontEnabled ? "开" : "关")")
+        out.append(String(format: "遮盖阈值=%.3f　遮盖回滞=%.3f　→ 返回线（遮盖比低于它才回去）=%.3f",
+                          s.retreatCoverageThreshold, s.retreatCoverageHysteresis,
+                          RetreatStateMachine.coverageReleaseThreshold(threshold: s.retreatCoverageThreshold,
+                                                                       hysteresis: s.retreatCoverageHysteresis)))
+        out.append(String(format: "最大挤压量（窗口）=%@　面积亏空门限=%@",
+                          fmtLimit(s.squeezeThreshold), fmtLimit(s.areaDeficitThreshold)))
+        out.append(String(format: "返回门限：挤压=%.2f（致压窗口重叠比）　压扁／后层出生=%.2f（全部普通层窗口重叠比）　拥挤=1.00（拥挤度）",
+                          RetreatStateMachine.squeezeReleaseMaxOverlap, PhysicsWorld.crushReleaseMaxOverlap))
+        out.append("")
+
+        out.append("== 逐只气球（\(s.balloons.count)只） ==")
+        out.append("编号\t形状\t层级\t显式\t贴住\t退避\t原因\t进入帧\t已退避s\t致压窗\t仍在表\t遮盖比/线\t全窗重叠/限\t致压重叠/限\t拥挤度\t亏空\t挤压量\t判据已成立")
+        for b in s.balloons {
+            out.append([
+                "\(b.id)", b.shape.rawValue, b.layer.rawValue,
+                b.layerIsExplicit ? "是" : "否", b.isPinned ? "是" : "否", b.isRetreated ? "是" : "否",
+                b.reason, b.enteredTick < 0 ? "-" : "\(b.enteredTick)",
+                String(format: "%.2f", b.retreatedSeconds),
+                b.blockerIDs.isEmpty ? "-" : b.blockerIDs.map(String.init).joined(separator: ","),
+                b.blockersStillTracked.isEmpty ? "-" : b.blockersStillTracked.map(String.init).joined(separator: ","),
+                String(format: "%.3f/%.3f", b.coverage, b.coverageReleaseBelow),
+                String(format: "%.3f/%.2f", b.allWindowOverlap, b.allWindowOverlapLimit),
+                String(format: "%.3f/%.2f", b.blockerOverlap, b.blockerOverlapLimit),
+                String(format: "%.3f", b.crowding),
+                String(format: "%.3f", b.areaDeficit),
+                String(format: "%.3f", b.worstSqueeze),
+                b.isRetreated ? (b.releaseSatisfied ? "是" : "否") : "-",
+            ].joined(separator: "\t"))
+        }
+        out.append("")
+
+        out.append("== 逐只结论 ==")
+        for b in s.balloons { out.append("气球\(b.id)：\(b.verdict)") }
+        out.append("")
+        return out.joined(separator: "\n")
+    }
+
+    private static func fmtLimit(_ v: Double) -> String {
+        v.isFinite ? String(format: "%.3f", v) : "∞（这一条已关）"
+    }
+
+    /// 写成一个文件并返回路径，命名与`display-state-<时间>.log`同一口径。
+    @discardableResult
+    static func write(_ snapshot: Snapshot, directory: URL? = nil) -> URL? {
+        let dir = directory ?? DisplayDiagnostics.logDirectory
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
+            NSLog("BalloonSpace: 建不出诊断日志目录%@：%@", dir.path, String(describing: error))
+            return nil
+        }
+        let url = dir.appendingPathComponent("retreat-state-\(DisplayDiagnostics.fileStamp(snapshot.capturedAt)).log")
+        do {
+            try report(snapshot).data(using: .utf8)?.write(to: url, options: .atomic)
+        } catch {
+            NSLog("BalloonSpace: 写不出诊断日志%@：%@", url.path, String(describing: error))
+            return nil
+        }
+        return url
     }
 }
