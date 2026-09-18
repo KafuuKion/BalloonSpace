@@ -817,6 +817,31 @@ func ncMain() {
         print("未知 --fix \(fix)；可用 off / neck / global / iter / damp / neck+damp"); return
     }
     print("修法：--fix \(fix)（颈根窗口 ring=\(SoftBalloon.neckStretchRing)，额外扫掠 \(SoftBalloon.neckEdgeExtraSweeps)，接触衰减 \(SoftBalloon.contactLambdaFalloff)）")
+    // 第三十批（2026-09-18）三条新封顶的 A/B 开关。`--fix30 off` 一次全关＝改前行为。
+    if value("--fix30") == "off" {
+        SoftBalloon.knotWidthBasisClamped = false
+        SoftBalloon.neckWidthClampEnabled = false
+        SoftBalloon.knotBeyondClampEnabled = false
+        SoftBalloon.nozzleTargetSqueezeCapEnabled = false
+        SoftBalloon.unfoldSkipsFlatNozzle = false
+        SoftBalloon.unfoldSkipsContactedVertices = false
+    }
+    if value("--gascap") == "off" { SoftBalloon.nozzleTargetSqueezeCapEnabled = false }
+    if value("--knotbasis") == "off" { SoftBalloon.knotWidthBasisClamped = false }
+    if value("--neckwidth") == "off" { SoftBalloon.neckWidthClampEnabled = false }
+    if value("--beyond") == "off" { SoftBalloon.knotBeyondClampEnabled = false }
+    if let v = Double(value("--allow") ?? "") { SoftBalloon.neckWidthAllowance = v }
+    if let v = Int(value("--stations") ?? "") { SoftBalloon.neckWidthStations = v }
+    if let v = Double(value("--beyond-allow") ?? "") { SoftBalloon.knotBeyondAllowance = v }
+    if let v = Double(value("--stem-allow") ?? "") { SoftBalloon.knotStemAllowance = v }
+    // 第 3 条（边界姿态下的自激扭动）用的逐项 A/B 开关
+    if let v = Double(value("--knotw") ?? "") { MeshInstantiation.knotWidthRatio = v }
+    if value("--rotinv") == "off" { SoftBalloon.rotationInvariantWidthEnabled = false }
+    if value("--flatnozzle") == "off" { SoftBalloon.unfoldSkipsFlatNozzle = false }
+    if value("--unfold-contact") == "off" { SoftBalloon.unfoldSkipsContactedVertices = false }
+    if let v = Int(value("--width-sweeps") ?? "") { SoftBalloon.neckWidthSweeps = v }
+    if let v = Double(value("--width-relax") ?? "") { SoftBalloon.neckWidthRelax = v }
+    print("第三十批封顶：结口基准封顶 \(SoftBalloon.knotWidthBasisClamped)，颈横向封顶 \(SoftBalloon.neckWidthClampEnabled)（余量 \(SoftBalloon.neckWidthAllowance)，站数 \(SoftBalloon.neckWidthStations)），结后不膨胀 \(SoftBalloon.knotBeyondClampEnabled)（余量 \(SoftBalloon.knotBeyondAllowance)）")
     let releaseFrames = Int(value("--release") ?? "") ?? 120
 
     print(String(format: "窗口速度%.3f m/s（%.0f 点/秒，pointsPerMeter=%.2f）；退避%@；漏气%@；屏幕%.3f×%.3f m",
@@ -828,6 +853,19 @@ func ncMain() {
     print("      λ_max = \(String(format: "%.2f", PhysicsSettings().latex.law.lambdaMax))；接触力由驻留穿透反推 F = m·δ/dt_sub²，是推算量。")
     print("")
     if argv.contains("--baseline") { ncPrintBaselines(shapes); return }
+    if argv.contains("--knot") {
+        var ts = [0.95, 0.90, 0.85]
+        if let v = value("--target") { ts = v.split(separator: ",").compactMap { Double($0) } }
+        ncKnotScan(shapes: shapes, scenarios: scenarios, targets: ts, speed: speed, retreat: retreat)
+        return
+    }
+    if argv.contains("--corner") {
+        let spots = (value("--spots") ?? "bl,b,br,l,r,tl,t,tr").split(separator: ",").map(String.init)
+        let orients = (value("--orient") ?? "down,side").split(separator: ",").map(String.init)
+        let seconds = Double(value("--seconds") ?? "") ?? 15.0
+        ncCornerScan(shapes: shapes, spots: spots, orients: orients, seconds: seconds)
+        return
+    }
     if argv.contains("--threshold") {
         let creep = Double(value("--creep") ?? "") ?? 0.004
         ncThreshold(shapes: shapes, scenarios: scenarios, creep: creep, retreat: retreat)
@@ -849,6 +887,381 @@ func ncMain() {
             }
         }
     }
+}
+
+// MARK: - 结口与三角区（2026-09-18，第三十批第 2、3、10 条）
+
+/// 结口区的一组读数。全部沿「颈自己的坐标系」量，对整只球的平移与转动免疫。
+struct NCKnot {
+    var rootW = 0.0        // 气嘴区两端顶点间距（`nozzle.vertices[0]` 与 `[5]`）
+    var knotW = 0.0        // 两个结顶点间距
+    var lipW = 0.0         // 两个唇顶点间距
+    var neckAxial = 0.0    // 根中点到唇中点
+    var triW = 0.0         // 三角区宽度差（腰之后最宽的一对减腰）
+    var triH = 0.0         // 三角区高（腰到最宽处的轴向距离）
+    var beyondArea = 0.0   // 结口之后那一块四边形（knotA,lipA,lipB,knotB）的面积
+    var nozzleArea = 0.0   // 气嘴区六边形面积
+    var nozzleTarget = 0.0 // 气嘴区被要求的目标面积
+    var sKey = 0.0         // 气嘴区形态参数
+    var c8 = 0.0           // 沿中线整条颈长
+    var w4 = 0.0           // 站4宽（主腔那一侧的颈宽，喇叭口的读数）
+    var chamberArea = 0.0
+    var chamberDp = 0.0      // virial 读数（`region.virialPressure`），近 λ_max 处极敏感，只当定性用
+    var gasDp = 0.0          // 气体状态给的平衡压差（`GasNetwork.chamberPressures`），喉道就是按它定目标的
+    var lamBody = 0.0        // 全球最大边 λ
+    var nozzleArea0 = 0.0    // 资产标准帧的气嘴区面积（不随时间变，做分母用）
+    var beyondArea0 = 0.0
+    var selfInt = 0.0        // 是否自交（0/1）
+}
+
+func ncMeasureKnot(body: SoftBalloon, asset: BalloonMeshAsset, gas: GasNetwork? = nil) -> NCKnot {
+    var k = NCKnot()
+    let p = body.positions
+    let ids = asset.nozzle.vertices
+    guard ids.count == 6 else { return k }
+    let rootA = ids[0], rootB = ids[5]
+    let kA = asset.nozzle.knot[0], kB = asset.nozzle.knot[1]
+    let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
+    k.rootW = p[rootA].distance(to: p[rootB])
+    k.knotW = p[kA].distance(to: p[kB])
+    k.lipW = p[lA].distance(to: p[lB])
+    let rootMid = (p[rootA] + p[rootB]) * 0.5
+    let lipMid = (p[lA] + p[lB]) * 0.5
+    let knotMid = (p[kA] + p[kB]) * 0.5
+    k.neckAxial = rootMid.distance(to: lipMid)
+    let axis = (lipMid - rootMid).normalized(or: Vector2(x: 0, y: 1))
+    // 三角：从颈根往唇尖走，宽度的最大一次回升（与 `KnotReport.waist` 同口径，只取气嘴自己的三对）
+    let widths = [k.rootW, k.knotW, k.lipW]
+    let axials = [0.0, (knotMid - rootMid).dot(axis), (lipMid - rootMid).dot(axis)]
+    var best = -Double.infinity, wi = 0, fi = 0
+    for a in 0..<3 {
+        for b in (a + 1)..<3 where widths[b] - widths[a] > best {
+            best = widths[b] - widths[a]; wi = a; fi = b
+        }
+    }
+    k.triW = best
+    k.triH = axials[fi] - axials[wi]
+    k.beyondArea = abs(PolygonMath.signedArea(of: p, indices: [kA, lA, lB, kB]))
+    k.nozzleArea = abs(PolygonMath.signedArea(of: p, indices: ids))
+    let g = ncNeckGeometry(positions: p, asset: asset)
+    k.c8 = g.lengths.last ?? 0
+    k.w4 = g.widths.count > 3 ? g.widths[3] : 0
+    for (ri, r) in body.regions.enumerated() where r.name == asset.nozzle.regionName {
+        k.nozzleTarget = r.targetArea ?? r.standardArea
+        if let kf = body.keyframeSet, ri < kf.areaTables.count, kf.areaTables[ri].count >= 2 {
+            k.sKey = KeyframeSet.shapeParameter(table: kf.areaTables[ri],
+                                                area: max(k.nozzleTarget, r.deflatedArea))
+        }
+    }
+    if let mi = ncMainChamberIndex(body) {
+        k.chamberArea = body.regions[mi].area
+        k.chamberDp = body.regions[mi].virialPressure
+        if let g = gas, mi < g.chamberPressures.count { k.gasDp = g.chamberPressures[mi] }
+    }
+    k.nozzleArea0 = abs(PolygonMath.signedArea(of: asset.keyframes.standard, indices: ids))
+    k.beyondArea0 = abs(PolygonMath.signedArea(of: asset.keyframes.standard, indices: [kA, lA, lB, kB]))
+    k.lamBody = body.edgeLambdas().max() ?? 0
+    k.selfInt = body.hasTrueSelfIntersection() ? 1 : 0
+    return k
+}
+
+func ncAvgKnot(_ xs: [NCKnot]) -> NCKnot {
+    guard !xs.isEmpty else { return NCKnot() }
+    var o = NCKnot()
+    let c = 1.0 / Double(xs.count)
+    for x in xs {
+        o.rootW += x.rootW * c; o.knotW += x.knotW * c; o.lipW += x.lipW * c
+        o.neckAxial += x.neckAxial * c; o.triW += x.triW * c; o.triH += x.triH * c
+        o.beyondArea += x.beyondArea * c; o.nozzleArea += x.nozzleArea * c
+        o.nozzleTarget += x.nozzleTarget * c; o.sKey += x.sKey * c
+        o.c8 += x.c8 * c; o.w4 += x.w4 * c
+        o.chamberArea += x.chamberArea * c; o.chamberDp += x.chamberDp * c
+        o.nozzleArea0 = x.nozzleArea0; o.beyondArea0 = x.beyondArea0
+        o.gasDp += x.gasDp * c; o.lamBody = max(o.lamBody, x.lamBody); o.selfInt = max(o.selfInt, x.selfInt)
+    }
+    return o
+}
+
+struct NCKnotRun { var base = NCKnot(); var held = NCKnot(); var ratio = 1.0 }
+
+func ncPrintKnotRow(name: String, sc: String, tag: String, ratio: Double, m: NCKnot, b: NCKnot) {
+    func pct(_ a: Double, _ c: Double) -> Double { c > 1e-15 ? (a / c - 1) * 100 : 0 }
+    print(String(format: "%@\t%@\t%@\t%.4f\t%.2f\t%+.1f%%\t%.2f\t%+.1f%%\t%.2f\t%+.1f%%\t%.2f\t%.2f\t%+.1f%%\t%.2f\t%+.1f%%\t%.1f\t%+.1f%%\t%.1f\t%+.1f%%\t%.1f\t%+.1f%%\t%+.3f\t%.2f\t%+.1f%%\t%.2f\t%+.1f%%\t%.0f\t%+.1f%%\t%.0f\t%+.1f%%\t%.2f\t%.0f\t%.3f\t%.3f",
+                 name, sc, tag, ratio,
+                 m.rootW * 1000, pct(m.rootW, b.rootW),
+                 m.knotW * 1000, pct(m.knotW, b.knotW),
+                 m.lipW * 1000, pct(m.lipW, b.lipW),
+                 m.triW * 1000, m.triW * 900, pct(m.triW, b.triW),
+                 m.triH * 1000, pct(m.triH, b.triH),
+                 m.beyondArea * 1e6, pct(m.beyondArea, b.beyondArea),
+                 m.nozzleArea * 1e6, pct(m.nozzleArea, b.nozzleArea),
+                 m.nozzleTarget * 1e6, pct(m.nozzleTarget, b.nozzleTarget),
+                 m.sKey,
+                 m.c8 * 1000, pct(m.c8, b.c8),
+                 m.w4 * 1000, pct(m.w4, b.w4),
+                 m.chamberDp, pct(m.chamberDp, b.chamberDp),
+                 m.gasDp, pct(m.gasDp, b.gasDp), m.lamBody, m.selfInt,
+                 m.nozzleArea0 > 1e-15 ? m.nozzleArea / m.nozzleArea0 : 0,
+                 m.beyondArea0 > 1e-15 ? m.beyondArea / m.beyondArea0 : 0))
+}
+
+/// 结口扫描：自由态 + 三档挤压（0.95/0.90/0.85），量结口宽、三角区尺寸、颈根宽、结口之后的面积。
+func ncKnotScan(shapes: [String], scenarios: [String], targets: [Double], speed: Double, retreat: Bool) {
+    print("结口与三角区扫描：自由态与各档挤压；长度 mm，面积 mm²，px 按 900 px/m（决策183）")
+    print("形状\t场景\t档\t保持面积比\t颈根宽mm\t颈根宽%\t结口宽mm\t结口宽%\t唇宽mm\t唇宽%\t三角宽差mm\t三角宽差px\t三角宽差%\t三角高mm\t三角高%\t结后面积mm²\t结后面积%\t气嘴区面积mm²\t气嘴区面积%\t气嘴目标面积mm²\t气嘴目标%\ts_key气嘴\t颈长C8mm\t颈长C8%\t颈宽W4mm\t颈宽W4%\t主腔virialPa\tvirial%\t气体dpPa\t气体dp%\t全球最大λ\t自交\t气嘴区÷标准帧\t结后÷标准帧")
+    for name in shapes {
+        guard let asset = ncLoadAsset(name) else { print("缺少资产\(name)"); continue }
+        for sc in scenarios {
+            var baseK: NCKnot? = nil
+            for t in targets {
+                guard let r = ncKnotRun(asset: asset, scenario: sc, target: t, speed: speed, retreat: retreat) else {
+                    print("\(name)/\(sc)/\(t)：试验没建起来"); continue
+                }
+                if baseK == nil {
+                    baseK = r.base
+                    ncPrintKnotRow(name: name, sc: sc, tag: "自由", ratio: 1.0, m: r.base, b: r.base)
+                }
+                ncPrintKnotRow(name: name, sc: sc, tag: String(format: "%.2f", t), ratio: r.ratio, m: r.held, b: baseK!)
+            }
+        }
+    }
+}
+
+func ncKnotRun(asset: BalloonMeshAsset, scenario: String, target: Double, speed: Double, retreat: Bool) -> NCKnotRun? {
+    guard let shapeID = BalloonShape(rawValue: asset.shape) else { return nil }
+    var out = NCKnotRun()
+    let s = ncSettings(retreat: retreat)
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 20260918))
+    let f = ncDisplay.frame
+    let empty = ObstacleSnapshot(timestamp: 0, displays: [ncDisplay], windows: [])
+    let dt = 1.0 / 60.0
+    let count = scenario == "pair" ? 2 : 1
+    _ = world.step(realElapsed: dt, obstacles: empty,
+                   commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: count)])
+    var g = 0
+    while world.balloonCount < count && g < 300 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []); g += 1 }
+    guard world.balloonCount == count else { return nil }
+    let ids = world.allIDs.sorted()
+    for _ in 0..<240 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+    func box(_ id: BalloonID) -> BoardRect { world.body(of: id)!.boundingBox }
+    if scenario == "pair" {
+        let b0 = box(ids[0])
+        world.translate(id: ids[0], by: Vector2(x: f.minX + 0.002 - b0.minX, y: 0))
+        world.setVelocity(of: ids[0], .zero)
+        for _ in 0..<60 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+        let a = box(ids[0]), b1 = box(ids[1])
+        world.translate(id: ids[1], by: Vector2(x: a.maxX + 0.004 - b1.minX, y: a.minY - b1.minY))
+        world.setVelocity(of: ids[1], .zero)
+    } else {
+        let b0 = box(ids[0])
+        let dx = scenario == "side" ? f.minX + 0.002 - b0.minX : f.minX + f.width / 2 - (b0.minX + b0.width / 2)
+        world.translate(id: ids[0], by: Vector2(x: dx, y: 0))
+        world.setVelocity(of: ids[0], .zero)
+    }
+    for _ in 0..<180 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+    let id = ids[0]
+    guard let body = world.body(of: id) else { return nil }
+    var acc: [NCKnot] = []
+    for _ in 0..<60 {
+        _ = world.step(realElapsed: dt, obstacles: empty, commands: [])
+        acc.append(ncMeasureKnot(body: body, asset: asset, gas: world.gasNetwork(of: id)))
+    }
+    out.base = ncAvgKnot(acc)
+    let baseArea = max(out.base.chamberArea, 1e-18)
+
+    let pushedBox = box(scenario == "pair" ? ids[1] : ids[0])
+    var edge = scenario == "top" ? pushedBox.maxY + 0.02 : pushedBox.maxX + 0.02
+    let limit = scenario == "top" ? f.minY + 0.010 : f.minX + 0.010
+    var previous: BoardRect? = nil
+    let maxStep = speed / 60.0
+    let kp = 0.05
+    let controlFrames = 480, freezeFrames = 150
+    var hold: [NCKnot] = []
+    for k in 0..<(controlFrames + freezeFrames) {
+        let rect = scenario == "top"
+            ? BoardRect(x: f.minX, y: edge, width: f.width, height: max(f.maxY - edge, 0.001))
+            : BoardRect(x: edge, y: f.minY, width: max(f.maxX - edge, 0.001), height: f.height)
+        let v = previous.map { p in scenario == "top" ? Vector2(x: 0, y: (rect.minY - p.minY) * 60)
+                                                      : Vector2(x: (rect.minX - p.minX) * 60, y: 0) } ?? Vector2.zero
+        let win = WindowObstacle(id: 900, frame: rect, previousFrame: previous, velocity: v,
+                                 layer: .normal, cornerRadius: 0.0012)
+        previous = rect
+        _ = world.step(realElapsed: dt,
+                       obstacles: ObstacleSnapshot(timestamp: Double(k) / 60.0, displays: [ncDisplay], windows: [win]),
+                       commands: [])
+        let m = ncMeasureKnot(body: body, asset: asset, gas: world.gasNetwork(of: id))
+        let ratio = m.chamberArea / baseArea
+        if k >= controlFrames {
+            if k >= controlFrames + freezeFrames - 60 { hold.append(m) }
+            continue
+        }
+        let step = max(-maxStep, min(maxStep, kp * (ratio - target)))
+        edge -= step
+        if edge <= limit { edge = limit }
+    }
+    if hold.isEmpty { hold = [ncMeasureKnot(body: body, asset: asset, gas: world.gasNetwork(of: id))] }
+    out.held = ncAvgKnot(hold)
+    out.ratio = out.held.chamberArea / baseArea
+    return out
+}
+
+// MARK: - 边界姿态下的自激扭动（第三十批第 3 条）
+
+/// 八个落位：四角 bl/br/tl/tr 与四边 l/r/t/b。重力只压得住底边那三个，
+/// 其余五个用一块**静止窗口**当搁板把球托在该高度（窗口不动、速度为零，只提供接触）。
+/// 搁板是不是必需，看 bl/b/br 三个无窗口的行是不是也在抖。
+func ncCornerScan(shapes: [String], spots: [String], orients: [String], seconds: Double) {
+    let dt = 1.0 / 60.0
+    let settle = 300                       // 5 s 落位
+    let frames = Int(seconds * 60)
+    print(String(format: "边界姿态扫描：每例落位 %.1f s 后观测 %.1f s（统计取后 2/3）；搁板窗口静止；退避关",
+                 Double(settle) / 60, seconds))
+    print("形状\t落位\t搁板\t气嘴朝向\t球心速度RMS mm/s\t球心峰速 mm/s\t气嘴尖相对球心振幅RMS mm\t气嘴尖峰峰值 mm\t颈轴角峰峰值°\t颈轴角主周期帧\t整球转角峰峰值°\t球心漂移 mm\t动能均值 µJ\t最大边λ")
+    for name in shapes {
+        guard let asset = ncLoadAsset(name) else { print("缺少资产\(name)"); continue }
+        for spot in spots {
+            for o in orients {
+                guard let r = ncCornerRun(asset: asset, spot: spot, orient: o, settle: settle, frames: frames, dt: dt) else {
+                    print("\(name)/\(spot)/\(o)：没建起来"); continue
+                }
+                print(r)
+            }
+        }
+    }
+}
+
+func ncCornerRun(asset: BalloonMeshAsset, spot: String, orient: String, settle: Int, frames: Int, dt: Double) -> String? {
+    guard let shapeID = BalloonShape(rawValue: asset.shape) else { return nil }
+    let s = ncSettings(retreat: false)
+    let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 20260918))
+    let f = ncDisplay.frame
+    let empty = ObstacleSnapshot(timestamp: 0, displays: [ncDisplay], windows: [])
+    _ = world.step(realElapsed: dt, obstacles: empty,
+                   commands: [.registerMesh(asset), .addBalloon(shape: shapeID, color: .ice, count: 1)])
+    var g = 0
+    while world.balloonCount < 1 && g < 300 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []); g += 1 }
+    guard let id = world.allIDs.first, let body = world.body(of: id) else { return nil }
+    for _ in 0..<240 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+
+    // 姿态：绕自身质心刚体旋转（形状匹配用最佳拟合旋转，刚体转动不改变任何目标）
+    let angle: Double
+    switch orient {
+    case "down": angle = 0
+    case "side": angle = -Double.pi / 2
+    case "side2": angle = Double.pi / 2
+    case "up": angle = Double.pi
+    default: angle = 0
+    }
+    if angle != 0 {
+        var c = Vector2.zero
+        for p in body.positions { c += p }
+        c *= 1.0 / Double(body.vertexCount)
+        let cs = cos(angle), sn = sin(angle)
+        let rotated = body.positions.map { p -> Vector2 in
+            let d = p - c
+            return Vector2(x: c.x + cs * d.x - sn * d.y, y: c.y + sn * d.x + cs * d.y)
+        }
+        body.setPositions(rotated, resetVelocity: true)
+        for _ in 0..<60 { _ = world.step(realElapsed: dt, obstacles: empty, commands: []) }
+    }
+
+    // 落位：把包围盒摆到指定边界上；非底边的用一块静止窗口当搁板
+    let bb = body.boundingBox
+    let eps = 0.002
+    var shelfTop: Double? = nil
+    var dx = 0.0, dy = 0.0
+    switch spot {
+    case "bl": dx = f.minX + eps - bb.minX; dy = f.minY + eps - bb.minY
+    case "b":  dx = f.minX + f.width / 2 - (bb.minX + bb.width / 2); dy = f.minY + eps - bb.minY
+    case "br": dx = f.maxX - eps - bb.maxX; dy = f.minY + eps - bb.minY
+    case "l":  dx = f.minX + eps - bb.minX; dy = f.minY + f.height * 0.35 - bb.minY; shelfTop = f.minY + f.height * 0.35
+    case "r":  dx = f.maxX - eps - bb.maxX; dy = f.minY + f.height * 0.35 - bb.minY; shelfTop = f.minY + f.height * 0.35
+    case "tl": dx = f.minX + eps - bb.minX; dy = f.maxY - eps - bb.maxY; shelfTop = f.maxY - eps - bb.height
+    case "t":  dx = f.minX + f.width / 2 - (bb.minX + bb.width / 2); dy = f.maxY - eps - bb.maxY; shelfTop = f.maxY - eps - bb.height
+    case "tr": dx = f.maxX - eps - bb.maxX; dy = f.maxY - eps - bb.maxY; shelfTop = f.maxY - eps - bb.height
+    default: return nil
+    }
+    world.translate(id: id, by: Vector2(x: dx, y: dy))
+    world.setVelocity(of: id, .zero)
+    var obstacles = empty
+    if let top = shelfTop {
+        let shelf = WindowObstacle(id: 800, frame: BoardRect(x: f.minX, y: f.minY, width: f.width, height: max(top - f.minY, 0.001)),
+                                   previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.0012)
+        obstacles = ObstacleSnapshot(timestamp: 0, displays: [ncDisplay], windows: [shelf])
+    }
+    for _ in 0..<settle { _ = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+
+    let ids6 = asset.nozzle.vertices
+    let lA = asset.nozzle.lips[0], lB = asset.nozzle.lips[1]
+    let rootA = ids6[0], rootB = ids6[5]
+    var centroids: [Vector2] = [], tipRel: [Vector2] = [], neckAngle: [Double] = [], bodyAngle: [Double] = []
+    var energy = 0.0, lamMax = 0.0
+    let goal = asset.keyframes.standard
+    for _ in 0..<frames {
+        _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+        var c = Vector2.zero
+        for p in body.positions { c += p }
+        c *= 1.0 / Double(body.vertexCount)
+        centroids.append(c)
+        let lipMid = (body.positions[lA] + body.positions[lB]) * 0.5
+        let rootMid = (body.positions[rootA] + body.positions[rootB]) * 0.5
+        tipRel.append(lipMid - c)
+        let ax = lipMid - rootMid
+        neckAngle.append(atan2(ax.y, ax.x) * 180 / Double.pi)
+        // 整球最佳拟合转角
+        var cg = Vector2.zero
+        for p in goal { cg += p }
+        cg *= 1.0 / Double(goal.count)
+        var a11 = 0.0, a12 = 0.0, a21 = 0.0, a22 = 0.0
+        for i in 0..<body.vertexCount {
+            let p = body.positions[i] - c, q = goal[i] - cg
+            a11 += p.x * q.x; a12 += p.x * q.y; a21 += p.y * q.x; a22 += p.y * q.y
+        }
+        bodyAngle.append(atan2(a21 - a12, a11 + a22) * 180 / Double.pi)
+        energy += body.kineticEnergy()
+        lamMax = max(lamMax, body.edgeLambdas().max() ?? 0)
+    }
+    // 统计只取后 2/3（前 1/3 留给落位后的余振）
+    let s0 = frames / 3
+    func ppAngle(_ xs: [Double]) -> Double {
+        let seg = Array(xs[s0...])
+        return (seg.max() ?? 0) - (seg.min() ?? 0)
+    }
+    var vsum = 0.0, vmax = 0.0
+    for k in (s0 + 1)..<frames {
+        let v = centroids[k].distance(to: centroids[k - 1]) / dt
+        vsum += v * v; vmax = max(vmax, v)
+    }
+    let vrms = (vsum / Double(max(frames - s0 - 1, 1))).squareRoot()
+    var tm = Vector2.zero
+    for k in s0..<frames { tm += tipRel[k] }
+    tm *= 1.0 / Double(frames - s0)
+    var trms = 0.0, tpp = 0.0
+    for k in s0..<frames {
+        let d = (tipRel[k] - tm).length
+        trms += d * d; tpp = max(tpp, d)
+    }
+    trms = (trms / Double(frames - s0)).squareRoot()
+    // 主周期：对去均值的颈轴角序列做自相关，取第一个正峰
+    let seg = Array(neckAngle[s0...])
+    let mean = seg.reduce(0, +) / Double(seg.count)
+    let x = seg.map { $0 - mean }
+    var bestLag = 0, bestVal = -Double.infinity
+    let maxLag = min(240, x.count / 2)
+    if maxLag > 4 {
+        for lag in 3...maxLag {
+            var acc = 0.0
+            for i in 0..<(x.count - lag) { acc += x[i] * x[i + lag] }
+            acc /= Double(x.count - lag)
+            if acc > bestVal { bestVal = acc; bestLag = lag }
+        }
+    }
+    let drift = centroids[frames - 1].distance(to: centroids[s0])
+    return String(format: "%@\t%@\t%@\t%@\t%.3f\t%.3f\t%.4f\t%.4f\t%.3f\t%d\t%.3f\t%.2f\t%.3f\t%.3f",
+                  asset.shape, spot, shelfTop == nil ? "无" : "有", orient,
+                  vrms * 1000, vmax * 1000, trms * 1000, tpp * 1000,
+                  ppAngle(neckAngle), bestLag, ppAngle(bodyAngle), drift * 1000,
+                  energy / Double(frames) * 1e6, lamMax)
 }
 
 ncMain()

@@ -32,6 +32,10 @@ public struct NozzleDescriptor: Equatable, Sendable {
     /// 真实气球打结后，结之下是一小片被捏扁的橡胶，从结口宽度收到近乎一点。
     /// 把唇端也约束到一个更小的宽度，结口到唇端之间自然就是那个三角。
     public var tipWidthRatio: Double = 0
+    /// 参考颈根宽（米）：资产标准帧里那两个颈根顶点的间距（已按 `sizeScale` 缩放）。
+    /// `SoftBalloon.knotWidthBasisClamped` 打开时，结口／唇端宽度的基准取「当前值与它的较小者」。
+    /// 0 表示没给（程序化几何），此时封顶不生效、逐位退回原行为。
+    public var referenceRootWidth: Double = 0
 
     /// 这一刻的颈根宽（米）：气嘴两端与主体相接的那两个顶点的间距。
     ///
@@ -41,7 +45,13 @@ public struct NozzleDescriptor: Equatable, Sendable {
     /// 是这条链上唯一干净的基准。
     public func rootWidth(_ positions: [Vector2]) -> Double {
         guard rootA >= 0, rootB >= 0, rootA < positions.count, rootB < positions.count else { return 0 }
-        return positions[rootA].distance(to: positions[rootB])
+        let live = positions[rootA].distance(to: positions[rootB])
+        // 结口是一小团**固定大小**的橡胶，不该跟着被撑开的颈根一起变宽（需求方1.1.0实机第2条）。
+        // 实测 round 从上压 0.90 档颈根 11.0→100.9 mm（+815%），结口宽按这个基准跟着涨到 87.4 mm。
+        // 封顶只在「被撑宽」的一侧生效：放气时当前值小于参考值，基准仍是当前值，
+        // 决策163「按比例给就自动跟着缩」那条逐位保留。参考值为0（程序化几何）时整条不生效。
+        guard SoftBalloon.knotWidthBasisClamped, referenceRootWidth > 1e-12 else { return live }
+        return Swift.min(live, referenceRootWidth)
     }
 
     /// 这一刻的结口保留宽度（米）。
@@ -595,6 +605,56 @@ public final class SoftBalloon {
     public static var clampSweeps = 8
     /// 候选乙：颈根／气嘴区的边约束额外扫几遍（0 为关）。与 `.neck` 独立，可单独 A/B。
     public static var neckEdgeExtraSweeps = 0
+    /// 结口／唇端宽度的基准是否对「参考颈根宽」封顶（需求方1.1.0实机第2条，见 `NozzleDescriptor.rootWidth`）。
+    public static var knotWidthBasisClamped = true
+    /// 颈的横向封顶：逐站给对称顶点对一个宽度上限（需求方1.1.0实机第2、10条）。
+    ///
+    /// **为什么是横向**：决策186／191 量到窗口挤压时主腔被压掉的面积经「腔面积零柔度硬约束」
+    /// 从颈里挤出去，把颈根撑成喇叭口（round 从上压 0.90 档颈根 11.0→100.9 mm、站4颈宽 +766%，
+    /// 而沿中线的颈长只 +50%，需求方看到的正是「只加宽、不伸长」）。
+    /// 把横向封住之后，那份面积没有别的出口，只能沿轴向走——这就是第10条要的伸长。
+    /// 上限由关键形态给（标准帧与极限帧取大者 × `neckWidthAllowance`），所以正常充放气一路都够宽，
+    /// 只有被外力撑开时才咬住。`keyframeSet` 或 `nozzle` 为空（参考试验A到E、程序化几何）时整条不执行。
+    public static var neckWidthClampEnabled = true
+    /// 上限相对关键形态宽度的倍数。**取 1.20**：这两个参数与边界接触是耦合的，
+    /// 1.10 配 6 站时 round 气嘴朝下顶在左下角会激起 359° 的极限环（第3条的同一族），
+    /// 站数 4 配余量 1.20 在实测的四形状 × 两落位 × 两朝向上全部安静。
+    public static var neckWidthAllowance = 1.20
+    /// 从唇往主体数几站（0 唇对、1 结对、2 气嘴区两端，≥3 已在主腔的颈上）。
+    /// **取 4**：6 站会把主腔上的弦也封住，与腔面积零柔度硬约束对着推，在边界接触下不稳。
+    public static var neckWidthStations = 4
+    /// 某一站的关键形态宽度超过颈根站的这个倍数，就不当它是颈（donut 的孔环与 treble 的 S 形笔画
+    /// 会让对称配对绕到形状另一头去，`KnotReport.waist` 踩过同一个坑）。
+    public static var neckWidthSpanGuard = 3.0
+    /// 结口之后那一小片（两个结顶点与两个唇顶点）不膨胀：这四点两两之间的六条距离全部封顶。
+    /// 需求方原话「结口之后不膨胀，仅仅是软的」——封顶只挡变大，四个点照样可以整体平移、绕结口转、
+    /// 被压弯（六条距离都在上限之内时这条约束一点不动），因此「软」的部分完全保留。
+    public static var knotBeyondClampEnabled = true
+    /// 上限相对关键形态（标准帧与极限帧取大者）的倍数。
+    public static var knotBeyondAllowance = 1.02
+    /// 颈根到结口那两条「柄」的上限倍数（比四边形宽松：卷边之外的那一小截颈身本来就能鼓一点）。
+    public static var knotStemAllowance = 1.25
+    /// 腔被压到标准面积以下时，气嘴区的目标面积封顶在标准面积（见 `projectGasArea`）。
+    public static var nozzleTargetSqueezeCapEnabled = true
+    /// 气嘴区只有**真的翻转**（有向面积 ≤ 0）时才走决策123 的翻转兜底，压扁不算（见 `unfoldInvertedRegions`）。
+    public static var unfoldSkipsFlatNozzle = true
+    /// 翻转兜底跳过本子步正被障碍物压着的顶点（见 `unfoldInvertedRegions`）。
+    public static var unfoldSkipsContactedVertices = true
+    /// 气嘴那几条上限是否跟着当前形态参数在三帧之间插值（默认 false＝取标准帧与极限帧的较大者）。
+    ///
+    /// **默认关**：跟着 s_key 走在道理上更干净，但实测它在**自由态**就咬住——
+    /// bunny 静置时颈根宽由 9.98 掉到 7.58 mm、notes 由 14.69 掉到 8.05，
+    /// 原因是运行时的气嘴本来就比标准关键形态大一截（喉道按压差定目标，标准腔压下 λ_target 已是 1.016 到 1.029，
+    /// 而 bunny／notes 的气嘴边超出标准帧三成以上）。取极限帧当上限天然留出这一截余量，
+    /// 自由态逐位不动，只在被外力撑开时才咬。留这个旗子是为了将来重标关键形态后再评。
+    public static var knotBeyondFollowsShapeParameter = false
+    /// 封顶的扫掠轮数：夹住一处会把面积挤给相邻一处，一轮收敛不了。
+    public static var neckWidthSweeps = 3
+    /// 每轮只收回超出量的这个比例（1 = 一步到位）。**取 0.5**：一步到位是个硬开关，
+    /// 在「刚好压到上限附近」的位形上会与接触逐帧对推，实测 round 气嘴朝下顶在左下角、余量 1.15 那一档
+    /// 会激起 359° 的极限环；半步收回把它压掉，三轮扫掠合起来仍然收敛到上限的 87.5% 以内。
+    public static var neckWidthRelax = 0.5
+
     /// 候选丙：接触修正在颈根附近按「该顶点所在边的当前 λ」衰减（false 为关）。
     /// λ 到达 `contactFalloffOnset`×λ_max 开始衰减，到 λ_max 时衰减到 0。
     public static var contactLambdaFalloff = false
@@ -655,6 +715,12 @@ public final class SoftBalloon {
     /// 在全部约束之后再走两轮硬性回拉，按质量分摊、当作搬运（同步移动子步起点），因此不注入速度。
     func clampEdgeStretch(_ limit: Double) {
         lastEdgeStretchLimit = limit
+        // 颈的横向封顶与气嘴不膨胀跟着这一步走：`clampEdgeStretch` 是子步里
+        // `projectInternalConstraints` 末尾与 `PhysicsWorld` 6.5（附着之后）各调用一次的那个位置，
+        // 也就是「位置还能动、速度尚未回算」的两个点，不必动 `PhysicsWorld`。
+        // **放在逐边兜底之前**：这两条封顶会把顶点沿连线挪动，可能把邻边拉过 1.5×λ_max 的兜底线
+        // （实测 heart 从上压 0.95 档放在之后时全球最大边 8.71→10.19），让兜底跑在后面才守得住。
+        clampNeckWidth()
         switch SoftBalloon.neckStretchClamp {
         case .off:
             clampEdgeStretchPass(limit, tightLimit: 0, tightMask: nil)
@@ -665,6 +731,139 @@ public final class SoftBalloon {
         case .global:
             clampEdgeStretchPass(Swift.min(limit, law.lambdaMax), tightLimit: 0, tightMask: nil)
         }
+    }
+
+    /// 颈的横向封顶与结口之后的不膨胀（2026-09-18，第三十批第 2、10 条）。
+    ///
+    /// 两条都是**距离上限**，做法与 `clampEdgeStretchPass` 完全一致：超出部分沿两点连线按质量分回两端，
+    /// 位置与 `previousPositions` 同步搬运。冲量沿连线、等大反向，**线动量与角动量都不变、速度一点不动**，
+    /// 因此不会重蹈决策170 那条「收唇端注入角动量、notes 自转不停」的覆辙
+    /// （那一条注入在形状匹配的逐顶点目标改写上，不是在这种成对的距离投影上）。
+    ///
+    /// 上限全部由关键形态导出，只封顶不设下限：放气时几何自己缩小，约束一律不动。
+    func clampNeckWidth() {
+        guard SoftBalloon.neckWidthClampEnabled || SoftBalloon.knotBeyondClampEnabled else { return }
+        guard nozzle != nil, keyframeSet != nil else { return }
+        let caps = neckWidthCaps()
+        guard !caps.isEmpty else { return }
+        // 气嘴自己那几条（`followsShapeParameter`）按**当前形态参数**取上限：气嘴整体在三帧之间缩放，
+        // 拿固定的极限帧当上限会放到 3 倍（实测 round 从上压 0.95 档结后面积仍是标准帧的 2.96 倍），
+        // 拿固定的标准帧又会在极限充气时把卷边夹死。s_key 由气嘴区自己的目标面积反查，
+        // 而目标面积已被 `nozzleTargetSqueezeCapEnabled` 封在标准面积以内，外力挤压推不动它。
+        let sNozzle = nozzleShapeParameter()
+        for _ in 0..<Swift.max(SoftBalloon.neckWidthSweeps, 1) {
+            var moved = false
+            for c in caps {
+                var cap = c.cap
+                if c.followsShapeParameter, let kf = keyframeSet {
+                    cap = kf.position(c.a, s: sNozzle).distance(to: kf.position(c.b, s: sNozzle)) * c.allowance
+                }
+                let d = positions[c.b] - positions[c.a]
+                let len = d.length
+                guard len > cap, len > 1e-12 else { continue }
+                let wa = 1.0 / masses[c.a], wb = 1.0 / masses[c.b]
+                let w = wa + wb
+                guard w > 1e-18 else { continue }
+                let n = d * (1.0 / len)
+                let excess = (len - cap) * c.relax
+                let da = n * (excess * wa / w)
+                let db = n * (-excess * wb / w)
+                positions[c.a] += da
+                previousPositions[c.a] += da
+                positions[c.b] += db
+                previousPositions[c.b] += db
+                moved = true
+            }
+            if !moved { break }
+        }
+    }
+
+    struct NeckWidthCap {
+        var a: Int
+        var b: Int
+        /// 固定上限（颈那几站用极限帧与标准帧的较大者）。
+        var cap: Double
+        /// 气嘴自己那几条：上限改按当前形态参数在三帧之间插值。
+        var followsShapeParameter = false
+        var allowance = 1.0
+        /// 每轮收回超出量的比例。颈那几站取 `neckWidthRelax`（半步，防与接触对推），
+        /// 气嘴自己那几条取 1（一步到位）：它们不与边界接触耦合，半步收不住
+        /// （实测 heart 从上压 0.90 档唇边仍被拉到关键形态上限的 1.76 倍）。
+        var relax = 1.0
+    }
+    private var neckWidthCapCache: [NeckWidthCap] = []
+    private var neckWidthCapKey: String = ""
+
+    /// 气嘴区当前的形态参数（与 `projectShapeMatching` 同一套反查）。
+    func nozzleShapeParameter() -> Double {
+        guard let nz = nozzle, let kf = keyframeSet,
+              nz.regionIndex >= 0, nz.regionIndex < regions.count,
+              nz.regionIndex < kf.areaTables.count, kf.areaTables[nz.regionIndex].count >= 2 else { return 0 }
+        let r = regions[nz.regionIndex]
+        let aGoal = r.targetArea ?? r.deflatedArea
+        return KeyframeSet.shapeParameter(table: kf.areaTables[nz.regionIndex],
+                                          area: Swift.max(aGoal, r.deflatedArea))
+    }
+
+    /// 上限表（拓扑量＋关键形态，只随 `nozzle`、关键形态与四个静态参数变，缓存在本体上）。
+    func neckWidthCaps() -> [NeckWidthCap] {
+        guard let nz = nozzle, let kf = keyframeSet else { return [] }
+        let key = "\(SoftBalloon.knotBeyondFollowsShapeParameter)|\(SoftBalloon.neckWidthStations)|\(SoftBalloon.neckWidthAllowance)|\(SoftBalloon.neckWidthSpanGuard)|\(SoftBalloon.knotBeyondAllowance)|\(SoftBalloon.knotStemAllowance)|\(SoftBalloon.neckWidthRelax)|\(SoftBalloon.neckWidthClampEnabled)|\(SoftBalloon.knotBeyondClampEnabled)|\(nz.lipA),\(nz.lipB)"
+        if key == neckWidthCapKey, !neckWidthCapCache.isEmpty { return neckWidthCapCache }
+        var out: [NeckWidthCap] = []
+        guard kf.standard.count == vertexCount, kf.max.count == vertexCount else { return [] }
+        @inline(__always) func frameWidth(_ a: Int, _ b: Int) -> Double {
+            Swift.max(kf.standard[a].distance(to: kf.standard[b]), kf.max[a].distance(to: kf.max[b]))
+        }
+        if SoftBalloon.neckWidthClampEnabled {
+            // 站 j：a = prev^j(lipA)，b = next^j(lipB)。走环表而不是取模，donut／treble 的孔环才不会被串进来。
+            var a = nz.lipA, b = nz.lipB
+            var rootRef = 0.0
+            for j in 0...Swift.max(SoftBalloon.neckWidthStations, 0) {
+                if j > 0 {
+                    a = prevVertex[a]
+                    b = nextVertex[b]
+                }
+                guard a != b, a >= 0, b >= 0, a < vertexCount, b < vertexCount else { break }
+                let w0 = frameWidth(a, b)
+                guard w0 > 1e-9 else { continue }
+                if j == 2 { rootRef = w0 }                       // 站2＝气嘴区两端，颈根的参照
+                if j > 2, rootRef > 1e-9, w0 > rootRef * SoftBalloon.neckWidthSpanGuard { break }
+                out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.neckWidthAllowance,
+                                        relax: SoftBalloon.neckWidthRelax))
+            }
+        }
+        if SoftBalloon.knotBeyondClampEnabled {
+            // 结口之后那一小片：**只封三条边**（结→唇两条与唇边），不封对角线。
+            // 边长封住之后这一片的周长长不了，尺寸就长不了；它仍然可以从近乎压平的位形张开成
+            // 需求方要的那个小三角，也可以整体平移、绕结口转、被压弯——正是「不膨胀，仅仅是软的」。
+            // **对角线不能封**：标准帧里这四个点近乎共线（决策154 记过 notes「四个尖端顶点严格共线、
+            // 结口有向面积 0.000」），退化位形上六条距离全封是超定的，高斯-赛德尔会把它整块压塌——
+            // 实测 bunny 自由态气嘴区面积由标准帧的 0.96 倍塌到 0.56 倍、heart 0.85 档颈根宽 −71.6%。
+            for (a, b) in [(nz.knotA, nz.lipA), (nz.lipA, nz.lipB), (nz.lipB, nz.knotB)] {
+                guard a >= 0, b >= 0, a < vertexCount, b < vertexCount, a != b else { continue }
+                let w0 = frameWidth(a, b)
+                guard w0 > 1e-9 else { continue }
+                out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.knotBeyondAllowance,
+                                        followsShapeParameter: SoftBalloon.knotBeyondFollowsShapeParameter,
+                                        allowance: SoftBalloon.knotBeyondAllowance))
+            }
+            // 颈根到结口那两条「柄」：结口那一段是预先卷起加厚的实橡胶（决策73 的卷边），
+            // 不该被拉成十几毫米的细杆。只封顶不封下限，余量比四边形宽松（默认 1.25）。
+            // **不封气嘴区的对角线**：15 条两两距离全封会把气嘴变成刚体，实测 round 从上压 0.95 档
+            // 全球最大边 λ 冲到 16.74、bunny 出现自交，接触与面积约束全挤到相邻边上。
+            for (a, b) in [(nz.rootA, nz.knotA), (nz.rootB, nz.knotB)] {
+                guard a >= 0, b >= 0, a < vertexCount, b < vertexCount else { continue }
+                let w0 = frameWidth(a, b)
+                guard w0 > 1e-9 else { continue }
+                out.append(NeckWidthCap(a: a, b: b, cap: w0 * SoftBalloon.knotStemAllowance,
+                                        followsShapeParameter: SoftBalloon.knotBeyondFollowsShapeParameter,
+                                        allowance: SoftBalloon.knotStemAllowance))
+            }
+        }
+        neckWidthCapCache = out
+        neckWidthCapKey = key
+        return out
     }
 
     /// 颈根／气嘴区那一档单独再夹一次。
@@ -1089,12 +1288,28 @@ public final class SoftBalloon {
     func unfoldInvertedRegions(rate: Double, floor: Double) {
         guard rate > 0 else { return }
         var unfolded = false
-        defer { if unfolded { clampNeckStretch() } }
+        // 顺序与 `clampEdgeStretch` 里一致：先横向封顶，再让 λ 那道夹子收尾，
+        // 否则封顶把邻边拉过兜底线之后没人再管（实测全球最大边会从 8.71 涨到 10.19）。
+        defer { if unfolded { clampNeckWidth(); clampNeckStretch() } }
         for r in regions where r.deflatedArea > 1e-12 {
             let ids = r.vertexIDs
             if ids.count < 3 { continue }
             let area = PolygonMath.signedArea(of: positions, indices: ids)
-            if area > r.deflatedArea * floor { continue }
+            // 气嘴区被压在边界上时不走这条兜底（第三十批第3条）。
+            //
+            // 实测（`neck_contact_main --corner`，round 气嘴朝左顶在左墙上，15 s）：气嘴被压扁之后
+            // 面积掉到 `deflatedArea × 0.03` 的门限以下，这条兜底每帧按刚体拟合把它拉回参考形状、
+            // 等于把它从墙里顶出来，接触再把它压回去，**7 帧一个周期的极限环**：
+            // 气嘴尖相对球心峰峰值 142.6 mm、颈轴角扫过 358.7°、整球转角峰峰值 59.9°、球心速度 RMS 16.3 mm/s。
+            // 把 `PhysicsWorld.unfoldRate` 设成 0 整条消失（峰峰值 0.0000、动能 17.9→1.04 µJ），
+            // 是逐位可分离的一项。决策123 这条兜底本来就是给「面积变负、约束救不回来」用的，
+            // 压扁但没翻转的气嘴不在其列，所以这里对气嘴区把门限收到「真的翻转」。
+            var threshold = r.deflatedArea * floor
+            if SoftBalloon.unfoldSkipsFlatNozzle, let nz = nozzle, nz.regionIndex >= 0,
+               nz.regionIndex < regions.count, regions[nz.regionIndex] === r {
+                threshold = 0
+            }
+            if area > threshold { continue }
             var cNow = Vector2.zero, cRest = Vector2.zero
             for i in ids { cNow += positions[i]; cRest += restPositions[i] }
             let inv = 1.0 / Double(ids.count)
@@ -1110,7 +1325,12 @@ public final class SoftBalloon {
             let len = (sxx * sxx + sxy * sxy).squareRoot()
             let cs = len > 1e-12 ? sxx / len : 1.0
             let sn = len > 1e-12 ? sxy / len : 0.0
+            let skipContacted = SoftBalloon.unfoldSkipsContactedVertices && penetrationNow.count == vertexCount
             for i in ids {
+                // 正被障碍物压着的顶点不参加翻转兜底（第三十批第3条）：这条兜底按刚体拟合把区域拉回参考形状，
+                // 对贴在墙上的气嘴就是「把它从墙里顶出来」，接触下一步再把它压回去，形成极限环。
+                // 只搬没被压着的顶点，兜底仍然能把真的翻转拉正，却不会与接触对着推。
+                if skipContacted, penetrationNow[i] > 0 { continue }
                 let q = restPositions[i] - cRest
                 let goal = cNow + Vector2(x: cs * q.x - sn * q.y, y: sn * q.x + cs * q.y)
                 let d = (goal - positions[i]) * rate
@@ -1914,6 +2134,21 @@ public final class SoftBalloon {
         // bunny只充到8%时腔压仍有4540 Pa，喉道据此认定自己该是λ=4.52，可腔里的面积只够λ≈2.9。
         // 于是每个喉道都挂着一个永远满足不了的约束，两只耳朵在守恒的腔面积里来回抢，
         // 形成7帧周期的反相振荡（实测bunny充1次后静置3 s仍有0.52 m/s）。这里用腔的充气程度给喉道封顶。
+        // 被外力挤压时气嘴不再跟着腔压长（第三十批第2条）：腔被窗口压扁时腔压升高，
+        // 气嘴区作为喉道按压差定目标面积，于是「结口之后」也跟着鼓起来（实测 heart 从上压 0.95 档
+        // 气嘴目标面积 +287%、s_key 顶到 1.0，也就是被推到极限关键形态）。
+        // 现实里打结之后颈里的那点气是封死的，腔压再高也灌不进去。
+        // 只在**腔真的被压到标准面积以下**时封顶，正常充气（腔面积 ≥ 标准）一路不受影响，决策73 的
+        // 「颈身的额外膨胀主要发生在标准到极限之间」照旧。`nozzle == nil`（参考试验A到E）时不进这条。
+        var squeezedBelowStandard = false
+        if SoftBalloon.nozzleTargetSqueezeCapEnabled, nozzle != nil, isTied {
+            var aNow = 0.0, aStd = 0.0
+            for r in regions where !r.isThroat {
+                aNow += PolygonMath.signedArea(of: positions, indices: r.vertexIDs)
+                aStd += r.standardArea
+            }
+            squeezedBelowStandard = aStd > 1e-12 && aNow < aStd
+        }
         var chamberInflation = 1.0
         if options.throatFollowsChamberInflation {
             var aNow = 0.0, aDefl = 0.0, aStd = 0.0
@@ -1968,6 +2203,10 @@ public final class SoftBalloon {
                 if options.throatTargetSmoothing > 0, dt > 0, let previous = region.targetArea, previous > 0 {
                     let k = 1.0 - Foundation.exp(-dt / options.throatTargetSmoothing)
                     target = previous + (target - previous) * k
+                }
+                if squeezedBelowStandard, let nz = nozzle, nz.regionIndex >= 0, nz.regionIndex < regions.count,
+                   regions[nz.regionIndex] === region {
+                    target = Swift.min(target, region.standardArea)
                 }
                 if region.targetGrowthLimitPerSubstep.isFinite, let previous = region.targetArea, previous > 0 {
                     let limit = region.targetGrowthLimitPerSubstep
