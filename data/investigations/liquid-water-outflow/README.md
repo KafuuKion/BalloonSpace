@@ -274,4 +274,5 @@ d = dot(p - origin, normal) - waveAmplitude * cos(2π * dot(p - origin, tangent)
 
 - 参考对照 A 到 E：改前改后**逐位相同**。规范化口径 `json.dumps(sort_keys=True, separators=(",",":"))`、剔除 `elapsedSeconds`，md5 `5f3d81379cfd2a76207b7d702f27de96`；默认分隔符口径 `bdcf5a12deee0385682f45ed7305dacd`。两者都与仓库基线相同。
 - 新增 `Tests/BalloonCoreTests/LiquidOutflowTests.swift`，8 项。红跑（把源文件退回 `85b90cb`、去掉三个用到新 API 的用例）5 项全红，失败数字就是真因本身：`dp` 读数 `0.0` 不大于 `1000.0`、水量 `0.01478` 不小于 `0.01449`、`jet.isActive` 为假、上腔水量一位不动、换水后 `isTied` 为假。绿跑 8 项 0 失败。
-- 既有套件见 `PROJECT_STATUS.md` 本轨条目与回报。
+- 既有套件（`swift test --disable-sandbox --jobs 3`，一次跑完，806 s）：AssetRuntime 2、CollapseResistance 4、Contact 4、GasNetwork 11、GasRegistry 9、Hydrostatics 3、LatexProperties 4、LegacyPhysicsWorld 5、**LiquidOutflow 8（新增）**、ReferenceExperiment 7、SurfaceForce 13、World 13，共 **83 项 0 失败**。判据一条没改。
+- 未做：(1) 排空时间与「十几秒」的取舍留给需求方（`GasNetwork.liquidOrificeAreaScale`）；(2) 渲染侧要的顶点到区域映射没进快照（建议见第三节第 3 条）；(3) 晃荡不回灌静压力；(4) 放气命令（`inflate(mode:.deflateOnce/.toEmpty)`）只扣摩尔数、不扣液体体积，液体只能从解开的气嘴排；(5) 喉道区（bunny 的耳朵）不记账内容物，水进不去，属 P1 设计口径，没动；(6) `CoveredScreenTests` 与应用层套件未跑（本轨没碰 `Sources/BalloonSpace/`）。
