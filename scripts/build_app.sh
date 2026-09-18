@@ -71,6 +71,15 @@ if [[ -f "$ROOT/Resources/AppIcon.icns" ]]; then
   cp "$ROOT/Resources/AppIcon.icns" "$RESOURCES/AppIcon.icns"
 fi
 
+# 菜单栏图标（需求方2026-09-18需求2：换成rabbit-cookie标准态剪影的模板图）：
+# `statusBarIcon()`按文件名`MenuBarIcon`从bundle里找，@2x跟着标准倍率命名规则放同一目录即可
+if [[ -f "$ROOT/Resources/MenuBar/MenuBarIcon.png" ]]; then
+  cp "$ROOT/Resources/MenuBar/MenuBarIcon.png" "$RESOURCES/MenuBarIcon.png"
+fi
+if [[ -f "$ROOT/Resources/MenuBar/MenuBarIcon@2x.png" ]]; then
+  cp "$ROOT/Resources/MenuBar/MenuBarIcon@2x.png" "$RESOURCES/MenuBarIcon@2x.png"
+fi
+
 GIT_REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'uncommitted')"
 printf 'revision=%s\nbuilt_at=%s\nconfiguration=%s\n' \
   "$GIT_REVISION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$CONFIGURATION" \
