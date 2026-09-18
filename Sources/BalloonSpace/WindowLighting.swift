@@ -63,6 +63,22 @@ final class WindowLightSampler {
     /// 过期的「自己的窗口」列表一直用下去——那会让覆盖层被采进去、气球自己给自己打光。
     var contentTTL: TimeInterval = 2.0
 
+    /// 「窗口参与光照计算即使浅色窗口也不明显」（第三十批第13条，`AppSettings.windowLightingMultiplier`
+    /// 注入）的量级修法：放大`lights(for:intensity:)`返回的`intensity`，不动采样得到的颜色本身。
+    ///
+    /// **现状为什么不明显**（`data/investigations/window-lighting-visibility/README.md`有完整数字）：
+    /// 采样本身没问题（`averageColors`就是逐像素求平均，浅色窗口确实会得到接近(0.9,0.9,0.9)这样的
+    /// 浅色，不存在「被压回中性」的归一化）；真正的瓶颈在`BalloonRenderer`片元着色器那一行
+    /// `base = ... + in.lightAdd`：`lightAdd`是**加性**且被最终`min(rgb,1)`钳住，而窗口光只是
+    /// `centerAndLights.w`（`lightingGain × diffuseGainAtFullSlider`，默认0.5×0.36=0.18）与
+    /// 固定`intensity=0.8`（`LayerManager`里的调用参数，本轨不改这个文件）相乘后的一个加项——
+    /// 浅色窗口的光本来就接近白，一层弱的加性白光只会把气球轻微「冲淡」，人眼对这种整体性的
+    /// 微弱去饱和很不敏感（对比之下彩色/深色窗口因为改变的是色相而不只是亮度，更容易被看出来，
+    /// 但需求方也觉得不够）。`lightingGain`与`maxLightsPerBalloon`是气球互相打光共用的总闸，
+    /// 调它们连带会改变气球间打光的观感，不是需求方要的「只加窗口光的份量」，所以量级旋钮
+    /// 单独开在这里、只放大窗口光自己的`intensity`。
+    var colorMultiplier: Double = 5.0
+
     /// 当前节能档位（§1.1）。`idle`及以上不采样。
     /// 由`LayerManager`在主线程转发（见README里的hunk），而调度判断可能在后台线程上读，
     /// 所以这一项走锁——「跨线程无同步的标志位」正是这次要修掉的那一类东西，不能再犯一次。
@@ -348,15 +364,19 @@ final class WindowLightSampler {
     }
 
     /// 窗口作为光源交给渲染器：位置取窗口中心，半径取短边的一半，强度按面积略微衰减（大窗口不至于压过气球）。
+    /// `intensity`是调用方（`LayerManager`）给的基础强度；`colorMultiplier`是第13条加的用户旋钮，
+    /// 乘在基础强度上，两者不是一回事——前者是这份代码原有的「按窗口面积给强度」的口径，
+    /// 后者是需求方要的「效果不够就调大一点」。
     func lights(for windows: [WindowObstacle], intensity: Double)
         -> [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)] {
         let table = colors
         guard !table.isEmpty else { return [] }
+        let scaled = intensity * colorMultiplier
         return windows.compactMap { w in
             guard let color = table[w.id] else { return nil }
             let radius = Swift.min(w.frame.width, w.frame.height) * 0.5
             guard radius > 0 else { return nil }
-            return (w.frame.center, radius, intensity, color)
+            return (w.frame.center, radius, scaled, color)
         }
     }
 }
@@ -367,19 +387,39 @@ final class WindowLightSampler {
 /// 前方表面在窗口之上，把辉光画在那里即可；窗口矩形由`WindowTracker`已经提供，不需要再次抓屏。
 enum WindowEdgeLighting {
 
-    /// 光斑的几何口径（需求方1.0.0实机第11条「照到窗口上的光是矩形块」）。
+    /// 光斑的几何口径（需求方1.0.0实机第11条「照到窗口上的光是矩形块」；第三十批第14条
+    /// 「很难看到效果、投在内部不在边缘、覆盖到一定程度才突然出现」在这个函数与`BalloonRenderer`
+    /// 里画斑那一段一起修，README对照三句话逐条写了真因）。
     ///
     /// 返回的每一项是`(a, b, halfWidth, color)`，含义与改前**不同**，逐项写清楚：
     /// - `a`、`b`：光斑长轴的两个端点，**都落在窗口离气球最近的那条边上**。
     ///   两点的中点就是入射点（窗口上离气球最近的那个点），`LayerManager`拿`(a+b)/2`
     ///   选表面因此仍然成立。
-    /// - `halfWidth`：光斑从那条边**向窗口内**的进深（米），单侧。
+    /// - `halfWidth`：光斑从那条边**向窗口内**的进深（米），单侧。这个字段的含义本轮**没有变**：
+    ///   仍然是纯朝内的深度，「贴在边缘」的观感改由`BalloonRenderer`在渲染时另外往窗口外
+    ///   铺一段对称的辉光（第14条第二句），不动这里的返回值形状，`LayerManager`与既有测试
+    ///   （`testGlowSpotIsFullyContainedInTheWindow`）因此不用跟着改。
     ///   方向不另外存：`a → b` 的方向恒被摆成「逆时针转90°指向窗口内部」，
     ///   于是渲染器只要把切向转一下就知道往哪边铺，不需要再认识窗口矩形。
     /// - `color`：rgb取气球颜色，a是**峰值**不透明度（改前是整块四边形的**恒定**不透明度）。
     ///
     /// 这样定的原因：长轴半长与进深都由`WindowEdgeLighting`夹在窗口内，
     /// 「裁到窗口内」是构造上的保证，渲染器不需要再做一次裁剪，也就不可能漏裁。
+    ///
+    /// **第14条「只有窗口覆盖气球到一定程度才突然出现」的真因**（改前的代码，现已改掉）：
+    /// `distance`只用「质心到窗口矩形」的**无符号**距离，把质心夹到矩形上再量距离——质心一旦
+    /// 落进窗口内部，夹出来的点就是质心自己，距离恒为0，被`guard distance > 1e-6`整个挡掉。
+    /// 于是沿着「气球从窗口外挨近、跨过边界、继续陷进去」这条轨迹看：`fade = 1 - distance/reach`
+    /// 在质心即将进入窗口的那一刻趋于1（峰值不透明度0.35附近），下一帧质心一过界，`glows`直接
+    /// 不再产出这只气球的光斑——不透明度从接近峰值直接跳到0，跳变而不是渐变，读出来就是
+    /// 「盖住一截才突然出现／消失」。改法是把「到矩形的距离」换成标准的**带符号**box SDF：
+    /// 矩形外为正、矩形内为负、边界上连续过0，`distance`取绝对值、`fade`用同一条公式，
+    /// 峰值出现在恰好压在边线的那一刻，两侧都连续衰减到`reach`处的0——不再有台阶。
+    /// 这也顺带修了「只有退避到窗口后方才可见」：前层气球贴着窗口边缘经过时质心同样会
+    /// 短暂陷入窗口内部几毫米，改前这几毫米整个是空白（前层气球的glow更容易被跳过、
+    /// 表现为「不太出现」），改后同一段轨迹连续有光，front／behind两种层不再有本质差别
+    /// （见README「前层与后层」一节：这条到底解决了多少，取决于两层各自贴边停留的时长，
+    /// 已用探针给出前后对比，但没有实机复测，标注为推断）。
     static func glows(balloons: [BalloonSnapshot], windows: [WindowObstacle], reach: Double)
         -> [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] {
         var out: [(Vector2, Vector2, Double, SIMD4<Float>)] = []
@@ -387,23 +427,31 @@ enum WindowEdgeLighting {
             guard w.frame.width > 1e-6, w.frame.height > 1e-6 else { continue }
             for balloon in balloons {
                 let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
-                // 最近的边：把质心夹到窗口矩形上，看落在哪条边
                 let clampedX = Swift.min(Swift.max(c.x, w.frame.minX), w.frame.maxX)
                 let clampedY = Swift.min(Swift.max(c.y, w.frame.minY), w.frame.maxY)
-                let distance = Vector2(x: clampedX, y: clampedY).distance(to: c)
-                guard distance < reach, distance > 1e-6 else { continue }
+                // 标准box SDF（有符号）：`dx`、`dy`各自在越过对应轴的边界时为正，
+                // 两轴都在界内时为负（越靠中心越负）。矩形外时`length(max(dx,0),max(dy,0))`
+                // 就是普通的最近点距离；矩形内时两个`max(dx,0)`都是0，退化成
+                // `min(max(dx,dy),0)`：更接近0的那个轴就是最近的那条边，符号取负表示「在里面」。
+                let dx = Swift.max(w.frame.minX - c.x, c.x - w.frame.maxX)
+                let dy = Swift.max(w.frame.minY - c.y, c.y - w.frame.maxY)
+                let outsideDistance = Vector2(x: Swift.max(dx, 0), y: Swift.max(dy, 0)).length
+                let insideDepth = Swift.min(Swift.max(dx, dy), 0)
+                let distance = Swift.abs(outsideDistance + insideDepth)
+                guard distance < reach else { continue }
                 let fade = 1.0 - distance / reach
                 let radius = Double(BalloonRenderer.equivalentRadius(balloon))
 
-                // 哪条边：取「气球在窗口外的那个方向」里**更大**的那一个分量。
-                // 斜对着角落时（x、y都被夹过）光主要从溢出更多的那一侧过来。
-                let overshootX = c.x < w.frame.minX ? w.frame.minX - c.x : (c.x > w.frame.maxX ? c.x - w.frame.maxX : 0)
-                let overshootY = c.y < w.frame.minY ? w.frame.minY - c.y : (c.y > w.frame.maxY ? c.y - w.frame.maxY : 0)
+                // 哪条边最近：`dx`、`dy`谁更大（更接近0或为正）谁的轴就是最近边——
+                // 窗口外、窗口内是同一个比较（改前的`overshootX/Y`把「在窗口内」的分量强行按0处理，
+                // 只在窗口外成立，是「只有退到窗口后方才有光」的另一半原因：前层气球贴边时
+                // 质心哪怕只探进窗口半毫米，这两个变量就双双归0，退化成恒选x轴，边选错、
+                // 光斑摆错地方）。
                 // 切向`t`：摆放规则是`rot90CCW(t) = (-t.y, t.x)`必须指向窗口内部。
                 // 内法向本身不用存——渲染器把`b - a`转90°就得到它。
                 let t: Vector2, anchor: Vector2
                 var alongCenter: Double, alongMin: Double, alongMax: Double, depthLimit: Double
-                if overshootX >= overshootY {
+                if dx >= dy {
                     let left = c.x < w.frame.center.x
                     // 左边：内部在 +x，需要 rot90CCW(t) = (1, 0) ⇒ t = (0, -1)
                     t = Vector2(x: 0, y: left ? -1 : 1)

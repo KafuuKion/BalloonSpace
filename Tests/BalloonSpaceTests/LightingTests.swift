@@ -238,7 +238,16 @@ final class LightingTests: XCTestCase {
 
     /// 离屏把光斑真画一遍，验「柔和」这件事本身：
     /// 恒定不透明度的矩形在它自己的边上会给出一个等于峰值的alpha跳变（改前就是这样），
-    /// 柔和光斑给出的是「峰值 ÷ 斑的像素跨度」这个量级的小数。
+    /// 柔和光斑给出的是「峰值 ÷ 斑的像素跨度」这个量级的小数——这条对窗口内、窗口外两侧都成立。
+    ///
+    /// **判据改动说明（第三十批第14条）**：这条测试原来断言「窗口外必须一点都不漏
+    /// （`outsideMax == 0`）」，那是决策201时的口径（`WindowEdgeLighting.glows`整块裁在窗口内）。
+    /// 需求方第14条明确说效果应当读作「落在窗口边缘」而不是「整块塞在窗口内部」，
+    /// `BalloonRenderer.spotOutwardFraction`因此故意让光斑跨过边线、往窗口外铺出一段
+    /// （`WindowLighting.swift`里`WindowEdgeLighting.glows`的文档注释与
+    /// `data/investigations/window-lighting-visibility/README.md`有完整论证）。断言换成
+    /// 「边缘外`outward`那一段应当连续柔和地从接近峰值衰减、不超过窗口内的峰值；
+    /// `outward`再往外必须严格回到0」，把「贴边」与「不会无限泄漏出去」两件事都钉住。
     func testRenderedGlowHasNoHardEdge() throws {
         guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
             throw XCTSkip("没有可用的Metal设备")
@@ -254,6 +263,8 @@ final class LightingTests: XCTestCase {
         let b = balloon(id: 1, at: SIMD2(0.24, 0.5), radius: 0.06, color: .rose)
         let glows = WindowEdgeLighting.glows(balloons: [b], windows: [w], reach: 0.25)
         XCTAssertEqual(glows.count, 1)
+        // 气球在窗口左侧外面（0.24 < frame.minX=0.3），最近边是左边——`outward`只该往左边那一侧铺
+        let outward = glows[0].halfWidth * BalloonRenderer.spotOutwardFraction
         // 只画辉光，不画气球：这样读到的alpha就是光斑自己的
         XCTAssertTrue(renderer.render(texture: texture, balloons: [], windows: [w],
                                       origin: Vector2(x: 0, y: 0), sizeMeters: Vector2(x: 1, y: 1),
@@ -266,12 +277,13 @@ final class LightingTests: XCTestCase {
         func world(_ x: Int, _ y: Int) -> Vector2 {
             Vector2(x: (Double(x) + 0.5) / Double(side), y: (Double(side - 1 - y) + 0.5) / Double(side))
         }
-        var peak = 0.0, outsideMax = 0.0, insideJump = 0.0
+        var peak = 0.0, insideJump = 0.0
+        var bleedMax = 0.0, bleedJump = 0.0, farOutsideMax = 0.0
+        let margin = 2.5 / Double(side)
         for y in 0..<side {
             for x in 0..<side {
                 let a = Double(raw[(y * side + x) * 4 + 3]) / 255
                 let p = world(x, y)
-                let margin = 2.5 / Double(side)
                 let inside = p.x > frame.minX + margin && p.x < frame.maxX - margin
                           && p.y > frame.minY + margin && p.y < frame.maxY - margin
                 if inside {
@@ -282,17 +294,209 @@ final class LightingTests: XCTestCase {
                     if y + 1 < side {
                         insideJump = Swift.max(insideJump, abs(a - Double(raw[((y + 1) * side + x) * 4 + 3]) / 255))
                     }
-                } else if p.x < frame.minX - margin || p.x > frame.maxX + margin
-                       || p.y < frame.minY - margin || p.y > frame.maxY + margin {
-                    outsideMax = Swift.max(outsideMax, a)
+                    continue
+                }
+                // 只看左边那条边外侧、与窗口同一段y范围内的带状区域，避开另外三条边与角上的效应
+                guard p.y > frame.minY - margin, p.y < frame.maxY + margin else { continue }
+                if p.x < frame.minX - margin, p.x > frame.minX - outward + margin {
+                    bleedMax = Swift.max(bleedMax, a)
+                    if x + 1 < side {
+                        bleedJump = Swift.max(bleedJump, abs(a - Double(raw[(y * side + x + 1) * 4 + 3]) / 255))
+                    }
+                } else if p.x < frame.minX - outward - margin * 4 {
+                    farOutsideMax = Swift.max(farOutsideMax, a)
                 }
             }
         }
-        print(String(format: "[光斑] 峰值alpha %.4f，窗口内相邻像素最大alpha跳变 %.5f，窗口外最大alpha %.5f",
-                     peak, insideJump, outsideMax))
+        print(String(format: "[光斑] 峰值alpha %.4f，窗口内相邻像素最大alpha跳变 %.5f，"
+                            + "边外%.1fpx以内最大alpha %.5f、跳变 %.5f，再往外最大alpha %.5f",
+                     peak, insideJump, outward * Double(side), bleedMax, bleedJump, farOutsideMax))
         XCTAssertGreaterThan(peak, 0.02, "光斑本身要看得见")
-        XCTAssertEqual(outsideMax, 0, accuracy: 1.0 / 255, "一点都不该漏到窗口外")
         // 改前整块是恒定alpha，边上的跳变等于峰值本身；柔和光斑的逐像素跳变要小一个量级以上
-        XCTAssertLessThan(insideJump, peak * 0.1, "相邻像素跳变说明还有硬边")
+        XCTAssertLessThan(insideJump, peak * 0.1, "窗口内相邻像素跳变说明还有硬边")
+        XCTAssertGreaterThan(bleedMax, peak * 0.3, "第14条：边缘外必须真的看得到光，不能整块塞在窗口内部")
+        XCTAssertLessThanOrEqual(bleedMax, peak + 1.0 / 255, "边缘外不该比窗口内的峰值更亮")
+        XCTAssertLessThan(bleedJump, peak * 0.1, "边缘外这一小段也要柔和，不能是硬边")
+        XCTAssertEqual(farOutsideMax, 0, accuracy: 1.0 / 255, "outward以外必须严格回到0，不能无限泄漏")
+    }
+
+    // MARK: 第三十批第14条：四个探针位置的连续性（离屏出图见data/investigations/window-lighting-visibility/）
+
+    /// 改前（决策201版本）的公式逐字照抄，**只用来在这条测试里生成「改前」对照数字，不是被测代码**：
+    /// 质心到窗口矩形的距离先夹再量，质心一旦落进窗口内部（含恰好压在边线上，这时clamp是恒等函数、
+    /// 距离恰好为0）就被`guard distance > 1e-6`整个挡掉。
+    private func legacyGlowAlpha(balloonCentroid c: Vector2, window w: WindowObstacle, reach: Double) -> Double? {
+        let clampedX = Swift.min(Swift.max(c.x, w.frame.minX), w.frame.maxX)
+        let clampedY = Swift.min(Swift.max(c.y, w.frame.minY), w.frame.maxY)
+        let distance = Vector2(x: clampedX, y: clampedY).distance(to: c)
+        guard distance < reach, distance > 1e-6 else { return nil }
+        let fade = 1.0 - distance / reach
+        return 0.35 * fade * fade
+    }
+
+    /// 离屏画一张场景图：窗口画成浅灰矩形（描边框），气球与辉光按真实渲染管线画在上面，供人工核对。
+    /// 这条测试用的`renderer`没有`register(asset:)`过任何形状，所以`balloons:`参数传进
+    /// `BalloonRenderer.render`并不会真的画出气球（`draw()`里`guard let resources = shapes[...]`
+    /// 找不到网格直接跳过），跟`testRenderedGlowHasNoHardEdge`故意传`balloons: []`是同一回事，
+    /// 为了不引入资产加载。为了让PNG本身能看出气球在哪，这里手画一圈细描边当标记，
+    /// 不填充、不参与alpha合成，不会影响辉光本身的读数。
+    private func markBalloon(center: Vector2, radius: Double, viewport: BoardRect, side: Int, rgba: inout [UInt8]) {
+        func worldOf(_ x: Int, _ y: Int) -> Vector2 {
+            Vector2(x: viewport.minX + (Double(x) + 0.5) / Double(side) * viewport.width,
+                    y: viewport.minY + (Double(side - 1 - y) + 0.5) / Double(side) * viewport.height)
+        }
+        let ringWidth = viewport.width / Double(side) * 1.5
+        for y in 0..<side {
+            for x in 0..<side {
+                let p = worldOf(x, y)
+                let d = (p - center).length
+                guard abs(d - radius) < ringWidth else { continue }
+                let i = y * side + x
+                rgba[4 * i] = 140; rgba[4 * i + 1] = 30; rgba[4 * i + 2] = 60
+            }
+        }
+    }
+
+    private func writeSceneImage(window frame: BoardRect, balloon b: BalloonSnapshot,
+                                 glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)],
+                                 renderer: BalloonRenderer, device: MTLDevice, viewport: BoardRect, to url: URL) {
+        let side = 480
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                  width: side, height: side, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return }
+        _ = renderer.render(texture: texture, balloons: [b], windows: [],
+                            origin: Vector2(x: viewport.minX, y: viewport.minY),
+                            sizeMeters: Vector2(x: viewport.width, y: viewport.height), glows: glows)
+        var raw = [UInt8](repeating: 0, count: side * side * 4)
+        raw.withUnsafeMutableBytes { buf in
+            texture.getBytes(buf.baseAddress!, bytesPerRow: side * 4,
+                             from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+        }
+        func worldOf(_ x: Int, _ y: Int) -> Vector2 {
+            Vector2(x: viewport.minX + (Double(x) + 0.5) / Double(side) * viewport.width,
+                    y: viewport.minY + (Double(side - 1 - y) + 0.5) / Double(side) * viewport.height)
+        }
+        var rgba = [UInt8](repeating: 255, count: side * side * 4)
+        for y in 0..<side {
+            for x in 0..<side {
+                let i = y * side + x
+                let bch = Double(raw[4 * i]) / 255, gch = Double(raw[4 * i + 1]) / 255
+                let rch = Double(raw[4 * i + 2]) / 255, a = Double(raw[4 * i + 3]) / 255
+                let p = worldOf(x, y)
+                let inside = p.x >= frame.minX && p.x <= frame.maxX && p.y >= frame.minY && p.y <= frame.maxY
+                let base = inside ? 0.82 : 1.0
+                rgba[4 * i] = UInt8(Swift.max(0, Swift.min(255, (rch + base * (1 - a)) * 255)))
+                rgba[4 * i + 1] = UInt8(Swift.max(0, Swift.min(255, (gch + base * (1 - a)) * 255)))
+                rgba[4 * i + 2] = UInt8(Swift.max(0, Swift.min(255, (bch + base * (1 - a)) * 255)))
+                rgba[4 * i + 3] = 255
+            }
+        }
+        let px = viewport.width / Double(side)
+        for y in 0..<side {
+            for x in 0..<side {
+                let p = worldOf(x, y)
+                let onX = (abs(p.x - frame.minX) < px || abs(p.x - frame.maxX) < px)
+                        && p.y >= frame.minY - px && p.y <= frame.maxY + px
+                let onY = (abs(p.y - frame.minY) < px || abs(p.y - frame.maxY) < px)
+                        && p.x >= frame.minX - px && p.x <= frame.maxX + px
+                guard onX || onY else { continue }
+                let i = y * side + x
+                rgba[4 * i] = 120; rgba[4 * i + 1] = 120; rgba[4 * i + 2] = 120
+            }
+        }
+        markBalloon(center: Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y)),
+                   radius: Double(BalloonRenderer.equivalentRadius(b)), viewport: viewport, side: side, rgba: &rgba)
+        guard let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let cs = CGColorSpace(name: CGColorSpace.sRGB),
+              let cgImage = CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32,
+                                    bytesPerRow: side * 4, space: cs,
+                                    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                    provider: provider, decode: nil, shouldInterpolate: false,
+                                    intent: .defaultIntent) else { return }
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        guard let data = rep.representation(using: .png, properties: [:]) else { return }
+        try? data.write(to: url)
+    }
+
+    /// 第14条要求的四个探针位置：窗口外侧10 mm、跨边缘、窗口内侧10 mm、完全被盖住（远超`reach`）。
+    /// 同时生成改前／改后的数字对照表（打印到stdout，README摘抄）与离屏PNG（人工核对用）。
+    func testWindowLightingVisibilityFourScenarios() throws {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            throw XCTSkip("没有可用的Metal设备")
+        }
+        let frame = BoardRect(x: 0, y: 0, width: 0.3, height: 0.24)
+        let w = window(frame)
+        let reach = 0.02
+        let radius: Float = 0.04
+        let scenarios: [(name: String, x: Double)] = [
+            ("窗口外侧10mm", frame.minX - 0.01),
+            ("跨边缘", frame.minX),
+            ("窗口内侧10mm", frame.minX + 0.01),
+            ("完全被盖住", frame.center.x)
+        ]
+        let dir = "data/investigations/window-lighting-visibility"
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let viewport = BoardRect(x: frame.minX - 0.08, y: frame.minY - 0.04,
+                                 width: frame.width + 0.16, height: frame.height + 0.08)
+        var rows: [(name: String, legacy: Double?, current: Double?)] = []
+        for (name, x) in scenarios {
+            let c = Vector2(x: x, y: frame.center.y)
+            let b = balloon(id: 1, at: SIMD2(Float(x), Float(frame.center.y)), radius: radius, color: .rose)
+            let glows = WindowEdgeLighting.glows(balloons: [b], windows: [w], reach: reach)
+            let current = glows.first.map { Double($0.color.w) }
+            let legacy = legacyGlowAlpha(balloonCentroid: c, window: w, reach: reach)
+            rows.append((name, legacy, current))
+            writeSceneImage(window: frame, balloon: b, glows: glows, renderer: renderer, device: device,
+                           viewport: viewport, to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+        }
+        print("\n| 场景 | 改前alpha | 改后alpha |")
+        print("|---|---|---|")
+        for r in rows {
+            print("| \(r.name) | \(r.legacy.map { String(format: "%.4f", $0) } ?? "无光斑") "
+                + "| \(r.current.map { String(format: "%.4f", $0) } ?? "无光斑") |")
+        }
+        guard let outsideA = rows[0].current, let crossingA = rows[1].current, let insideA = rows[2].current else {
+            return XCTFail("改后「窗口外侧10mm」「跨边缘」「窗口内侧10mm」三档都应产生光斑")
+        }
+        // 改前的bug：质心一进窗口（或恰好压线）就直接判空——这正是第14条「投在内部」与
+        // 「突然出现」的根因，用改前公式复现一遍钉住，不依赖改后代码
+        XCTAssertNil(rows[1].legacy, "改前：恰好压线时距离判0，直接判空——「跨边缘」这一刻凭空消失")
+        XCTAssertNil(rows[2].legacy, "改前：窗口内侧完全没有光斑，这就是「投在内部」的反面（其实是「内部没有」）")
+        XCTAssertNotNil(rows[0].legacy, "改前：窗口外侧本来就能出光斑，第14条的问题不在这一侧")
+        XCTAssertNil(rows[3].legacy)
+        XCTAssertNil(rows[3].current, "完全被盖住（远超reach）不该有光斑：两版本一致，是正常的物理边界，不是bug")
+        XCTAssertGreaterThan(outsideA, 0)
+        XCTAssertGreaterThan(insideA, 0, "第14条：窗口内侧也必须连续地有光，不能一进窗口就消失")
+        XCTAssertEqual(crossingA, 0.35, accuracy: 0.02, "峰值应落在边线上，即「投在边缘」")
+        XCTAssertEqual(outsideA, insideA, accuracy: 1e-9, "对称：改后的距离是无符号的box SDF，边线两侧同样10mm应给出相同的alpha")
+
+        // 精细扫描：以1mm步长从外侧15mm走到内侧15mm，逐步比较相邻alpha——
+        // 改前在跨过边界(x=frame.minX)那一步会从接近峰值直接摔到0（下面单独钉住这个反例）；
+        // 改后每一步的变化都应当被同一条二次曲线的最大斜率夹住，不存在这种摔落。
+        var maxStep = 0.0
+        var previous: Double?
+        for mm in stride(from: -15, through: 15, by: 1) {
+            let x = frame.minX + Double(mm) / 1000.0
+            let b = balloon(id: 1, at: SIMD2(Float(x), Float(frame.center.y)), radius: radius, color: .rose)
+            let a = WindowEdgeLighting.glows(balloons: [b], windows: [w], reach: reach).first.map { Double($0.color.w) } ?? 0
+            if let previous { maxStep = Swift.max(maxStep, abs(a - previous)) }
+            previous = a
+        }
+        // 1mm步长、reach=20mm时，二次曲线`0.35×(1-d/reach)²`单步理论最大变化在d=0附近，约0.35×2/20=0.035；
+        // 留有余量夹到0.06。改前的「摔落」是完整的0.35（峰值到0），远超这个上限，两者差一个量级以上。
+        XCTAssertLessThan(maxStep, 0.06, "逐毫米扫描不该有台阶（改前跨界那一步会摔落整个峰值0.35）")
+
+        var legacyMaxStep = 0.0
+        var legacyPrevious: Double?
+        for mm in stride(from: -15, through: 15, by: 1) {
+            let x = frame.minX + Double(mm) / 1000.0
+            let a = legacyGlowAlpha(balloonCentroid: Vector2(x: x, y: frame.center.y), window: w, reach: reach) ?? 0
+            if let legacyPrevious { legacyMaxStep = Swift.max(legacyMaxStep, abs(a - legacyPrevious)) }
+            legacyPrevious = a
+        }
+        XCTAssertGreaterThan(legacyMaxStep, 0.3, "改前的同一次扫描应当摔落，佐证「突然出现/消失」不是推断而是可复现的台阶")
+        print(String(format: "逐毫米扫描（-15到+15mm，共31步）最大单步变化：改前 %.4f，改后 %.4f", legacyMaxStep, maxStep))
     }
 }

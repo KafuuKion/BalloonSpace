@@ -36,6 +36,10 @@ enum PerformanceAction: String, Codable, CaseIterable {
     case suspendRender
     /// 退出。
     case quit
+    /// 无：性能警报后什么都不执行（第三十批第19条）。警报本身的通知（`performanceAlertNotify`）
+    /// 不受这一项影响，仍按原开关走；只是到期后不再触发任何动作。新增case、旧存档没有这个
+    /// 取值时`init(from:)`按缺省的`.pause`回退（老字段不受影响），持久化因此向后兼容。
+    case none
 }
 
 /// 窗口追踪模式（Q31）。需求方2026-09-15确认默认用事件模式。
@@ -611,6 +615,12 @@ struct AppSettings: Codable, Equatable {
     var maxLightsPerBalloon = 4
     /// 高级：窗口参与光照计算（低分辨率屏幕捕捉，把窗口当作光源）。默认关。
     var windowsAsLightSources = false
+    /// 窗口光源的强度倍率（第三十批第13条，需求方：即使浅色窗口也不明显，除了调高默认值
+    /// 还要加一个倍率滑块）。范围0.5到6，默认5（`WindowLightSampler.lights`按这个值放大
+    /// 窗口光的`intensity`，见该类型文档注释里的实测表）。**只影响窗口光**，不改
+    /// `lightingGain`/`maxLightsPerBalloon`：那两项是气球间散射光与窗口光共用的总闸，
+    /// 调它们会连带改变气球互相打光的观感，不是需求方要的「只加窗口光的份量」。
+    var windowLightingMultiplier: Double = 5.0
     /// 高级：窗口光照（气球颜色透射到窗口边缘）。默认关。
     var windowLighting = false
     /// EDR高光（需求方2026-09-16排队，决策184渲染侧待办）：开启后镜面高光可以亮过白色上限，
@@ -726,6 +736,7 @@ struct AppSettings: Codable, Equatable {
         d.specularGain = get(.specularGain, d.specularGain)
         d.maxLightsPerBalloon = get(.maxLightsPerBalloon, d.maxLightsPerBalloon)
         d.windowsAsLightSources = get(.windowsAsLightSources, d.windowsAsLightSources)
+        d.windowLightingMultiplier = get(.windowLightingMultiplier, d.windowLightingMultiplier)
         d.windowLighting = get(.windowLighting, d.windowLighting)
         d.edrHighlightsEnabled = get(.edrHighlightsEnabled, d.edrHighlightsEnabled)
         d.surfaceForceNewtons = get(.surfaceForceNewtons, d.surfaceForceNewtons)
@@ -794,6 +805,7 @@ struct AppSettings: Codable, Equatable {
         s.lightingGain = min(max(s.lightingGain, 0), 1)
         s.specularGain = min(max(s.specularGain, 0), 1)
         s.maxLightsPerBalloon = min(max(s.maxLightsPerBalloon, 0), 8)
+        s.windowLightingMultiplier = min(max(s.windowLightingMultiplier, 0.5), 6.0)
         s.surfaceForceNewtons = min(max(s.surfaceForceNewtons, 0), 20)
         s.surfaceForceBoostMultiplier = min(max(s.surfaceForceBoostMultiplier, 1), 5)
         s.surfaceForcePatchWidthMM = min(max(s.surfaceForcePatchWidthMM, 1), 500)

@@ -1,5 +1,6 @@
 import XCTest
 import AppKit
+import Metal
 import BalloonCore
 import ScreenCaptureKit
 @testable import BalloonSpace
@@ -265,5 +266,197 @@ final class WindowLightSamplerTests: XCTestCase {
         let sampler = WindowLightSampler()
         XCTAssertTrue(sampler.lights(for: [window(1)], intensity: 0.8).isEmpty,
                       "还没采到颜色时不该凭空造光源")
+    }
+
+    // MARK: 第三十批第13条：窗口参与光照计算的量级（浅色窗口效果不明显 → colorMultiplier）
+
+    private func balloon(id: BalloonID, at p: SIMD2<Float>, radius: Float, color: BalloonColor) -> BalloonSnapshot {
+        var vertices: [SIMD2<Float>] = []
+        for k in 0..<16 {
+            let a = Float(k) / 16 * 2 * .pi
+            vertices.append(p + SIMD2(cos(a) * radius, sin(a) * radius))
+        }
+        return BalloonSnapshot(id: id, shape: .round, color: color, layer: .normal, vertices: vertices,
+                               loopSizes: [vertices.count], lambdaPerVertex: Array(repeating: 1, count: vertices.count),
+                               regionShape: [0], nozzle: NozzleSnapshot(base: p, axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
+                               contactNormals: [], isSelected: false, isGrabbed: false, isPinned: false,
+                               isAutoInflating: false, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
+                               dominantSpecies: .air, centroid: p)
+    }
+
+    /// 造一张纯色捕捉图，当某种配色窗口的替身：`averageColors`只关心矩形范围内的像素平均值，
+    /// 纯色图因此就是「这扇窗口是这个颜色」最简单、最不容置疑的替身（不存在「被压缩失真」一说）。
+    private func solidCapturedFrame(color: (r: UInt8, g: UInt8, b: UInt8),
+                                    displaySize: CGSize) -> WindowLightSampler.CapturedFrame {
+        let w = 96, h = 60
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) {
+            bytes[i * 4] = color.b; bytes[i * 4 + 1] = color.g; bytes[i * 4 + 2] = color.r; bytes[i * 4 + 3] = 255
+        }
+        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue
+                                | CGBitmapInfo.byteOrder32Little.rawValue)
+        let provider = CGDataProvider(data: Data(bytes) as CFData)!
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        let image = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+                            space: cs, bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: false,
+                            intent: .defaultIntent)!
+        return WindowLightSampler.CapturedFrame(image: image, displayFrame: CGRect(origin: .zero, size: displaySize),
+                                                displayPointSize: displaySize)
+    }
+
+    /// 走真实的调度路径（`sampleIfNeeded` + 假`captureProvider`）采出一份颜色表，最多等0.5 s——
+    /// 用假替身不是为了抄近道，是第13条问的是「采到颜色之后这份颜色够不够份量」，
+    /// 调度背压（第14批已经修过）不是这条要测的东西，量级测量没必要重新掺进退避与间隔。
+    ///
+    /// `toPoints`默认是本文件其它调度测试用的恒等映射（它们不关心`colors`本身，米当点无所谓）；
+    /// 这里两条新测试要真的采到非空的`colors`，`averageColors`按`toPoints`给出的矩形在
+    /// 96像素宽的捕捉图里求平均，恒等映射会把气球尺度的「米」（零点几）当成「点」传进去，
+    /// 缩放到96像素图上四舍五入成0像素宽，`guard x1 > x0`直接判空——所以这两条传入
+    /// 按`pointsPerMeter`换算的版本，不是抄近道，是补上恒等映射漏掉的这一步。
+    private func sampleSynchronously(_ sampler: WindowLightSampler, windows: [WindowObstacle],
+                                     toPoints: @escaping (BoardRect) -> NSRect) {
+        let start = ProcessInfo.processInfo.systemUptime
+        while sampler.colors.isEmpty && ProcessInfo.processInfo.systemUptime - start < 0.5 {
+            sampler.sampleIfNeeded(displayID: 1, windows: windows, toPoints: toPoints)
+            usleep(2000)
+        }
+    }
+
+    /// 米换算成点（本机口径735.7284，这里取整数700够用）：`sampleSynchronously`要用。
+    private func metersToPoints(_ rect: BoardRect, ppm: Double = 700) -> NSRect {
+        NSRect(x: rect.minX * ppm, y: rect.minY * ppm, width: rect.width * ppm, height: rect.height * ppm)
+    }
+
+    /// 直接验`colorMultiplier`接到了`lights(for:intensity:)`：颜色、位置、半径不变，只有强度按比例放大。
+    func testColorMultiplierScalesTheWindowLightIntensity() {
+        let sampler = WindowLightSampler()
+        sampler.captureProvider = { _ in
+            self.solidCapturedFrame(color: (200, 200, 200), displaySize: CGSize(width: 960, height: 600))
+        }
+        let windows = [window(1)]
+        sampleSynchronously(sampler, windows: windows, toPoints: { self.metersToPoints($0) })
+        XCTAssertFalse(sampler.colors.isEmpty, "应当已经采到颜色")
+        sampler.colorMultiplier = 1.0
+        let base = sampler.lights(for: windows, intensity: 0.8)
+        sampler.colorMultiplier = 3.0
+        let tripled = sampler.lights(for: windows, intensity: 0.8)
+        XCTAssertEqual(base.count, 1); XCTAssertEqual(tripled.count, 1)
+        XCTAssertEqual(tripled[0].intensity, base[0].intensity * 3.0, accuracy: 1e-9)
+        XCTAssertEqual(tripled[0].color, base[0].color, "倍率只放大强度，不改采到的颜色本身")
+        XCTAssertEqual(tripled[0].position, base[0].position)
+        XCTAssertEqual(tripled[0].radius, base[0].radius, accuracy: 1e-9)
+    }
+
+    /// 读工作树里的round网格，注册进`renderer`并用`PhysicsWorld`吹出一只真实气球——
+    /// `BalloonRenderer.draw()`要求`b.vertices.count == asset.vertexCount`（第一道过滤），
+    /// 拿16边形凑数的假顶点数组会被这道guard整个滤掉，画出来alpha恒为0，量出来的色距
+    /// 也会恒为0（这条测试第一版就是这样，`LightingTests.balloon(...)`那个16边形只够喂
+    /// `renderer.lights(for:among:)`这种纯CPU计算，喂不进真正的GPU绘制路径）。
+    private func realRoundBalloon(color: BalloonColor, renderer: BalloonRenderer) throws -> BalloonSnapshot {
+        let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Resources/meshes/round.balloonmesh")
+        guard let data = try? Data(contentsOf: url), let asset = try? BalloonMeshAsset.load(data) else {
+            throw XCTSkip("读不到 Resources/meshes/round.balloonmesh（工作目录 \(FileManager.default.currentDirectoryPath)）")
+        }
+        renderer.register(asset: asset)
+        var settings = PhysicsSettings()
+        settings.gravity = 0
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 5))
+        let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 1, height: 1))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+        var snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+                                  commands: [.registerMesh(asset), .addBalloon(shape: .round, color: color, count: 1)])
+        for _ in 0..<300 { snapshot = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+        guard let balloon = snapshot.balloons.first else { throw XCTSkip("没吹出气球") }
+        return balloon
+    }
+
+    /// 第13条的实测：白、黑、彩色三种「窗口配色」，比较倍率1（改前效果）与默认倍率
+    /// （`AppSettings.windowLightingMultiplier`默认3）下气球表面平均色相对「无光」的色距。
+    /// 数字与`data/investigations/window-lighting-visibility/README.md`「第13条」一节的表格一致
+    /// （那份文档摘抄这里跑出来的打印，不是另外手填的数字）。
+    func testWindowLightingMultiplierMakesLightWindowsPerceptible() throws {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            throw XCTSkip("没有可用的Metal设备")
+        }
+        let side = 300
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                  width: side, height: side, mipmapped: false)
+        descriptor.usage = [.renderTarget, .shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { throw XCTSkip("建不出纹理") }
+
+        // 浅色（近白）气球：第13条原话「即使是浅色窗口也不明显」，浅色气球上更容易被冲淡，是更严格的测法
+        let b = try realRoundBalloon(color: .ice, renderer: renderer)
+        renderer.lightingGain = 0.5
+        renderer.maxLightsPerBalloon = 4
+        let c = Vector2(x: Double(b.centroid.x), y: Double(b.centroid.y))
+        let radius = Double(BalloonRenderer.equivalentRadius(b))
+        let span = radius * 3.0
+        let origin = Vector2(x: c.x - span / 2, y: c.y - span / 2)
+
+        func meanRGB(_ lights: [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)]) -> SIMD3<Double> {
+            renderer.extraLights = lights
+            _ = renderer.render(texture: texture, balloons: [b], windows: [],
+                                origin: origin, sizeMeters: Vector2(x: span, y: span))
+            var raw = [UInt8](repeating: 0, count: side * side * 4)
+            raw.withUnsafeMutableBytes { buf in
+                texture.getBytes(buf.baseAddress!, bytesPerRow: side * 4,
+                                 from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+            }
+            var sum = SIMD3<Double>(0, 0, 0), n = 0.0
+            for i in 0..<(side * side) {
+                let a = Double(raw[4 * i + 3]) / 255
+                guard a > 0.5 else { continue }
+                sum += SIMD3(Double(raw[4 * i + 2]) / 255 / a, Double(raw[4 * i + 1]) / 255 / a, Double(raw[4 * i]) / 255 / a)
+                n += 1
+            }
+            return n > 0 ? sum / n : SIMD3(0, 0, 0)
+        }
+        func delta(_ x: SIMD3<Double>, _ y: SIMD3<Double>) -> Double {
+            ((x.x - y.x) * (x.x - y.x) + (x.y - y.y) * (x.y - y.y) + (x.z - y.z) * (x.z - y.z)).squareRoot()
+        }
+
+        // 窗口贴在气球右侧、不与球体重叠（决策201`windowLightReview`同一口径的「小窗口」）：
+        // 中心在c右侧`radius×1.1`处，短边取`radius×2.4`，半径（`lights(for:)`用短边一半）与
+        // 气球本身同量级，是「窗口光贡献不该被尺寸差异冲掉」的合理选择。
+        let windowFrame = BoardRect(x: c.x + radius * 1.1, y: c.y - radius * 1.2,
+                                    width: radius * 3.0, height: radius * 2.4)
+        let windowLight = WindowObstacle(id: 9, frame: windowFrame, previousFrame: nil, velocity: .zero,
+                                         layer: .normal, cornerRadius: 0.01)
+        let none = meanRGB([])
+        let cases: [(name: String, color: (r: UInt8, g: UInt8, b: UInt8))] = [
+            ("纯白窗口", (240, 240, 240)), ("纯黑窗口", (15, 15, 15)), ("彩色窗口（蓝）", (40, 90, 230))
+        ]
+        // 「默认倍率」直接读`AppSettings()`的默认值，不在这里另抄一份数字——
+        // 两处一旦不同步（比如以后又调整了默认值却忘了改这条测试），这里会立刻跟着变而不是悄悄过时。
+        let defaultMultiplier = AppSettings().windowLightingMultiplier
+        print("\n| 窗口配色 | 倍率1（改前）色距 | 默认倍率\(String(format: "%.0f", defaultMultiplier))色距 | 提升倍数 |")
+        print("|---|---|---|---|")
+        print(String(format: "[探针] 气球质心(%.4f,%.4f) 等效半径%.4f m，窗口(%.4f,%.4f,%.4f,%.4f) m",
+                     c.x, c.y, radius, windowFrame.minX, windowFrame.minY, windowFrame.width, windowFrame.height))
+        var beforeDeltas: [String: Double] = [:], afterDeltas: [String: Double] = [:]
+        for caseItem in cases {
+            let sampler = WindowLightSampler()
+            sampler.captureProvider = { _ in self.solidCapturedFrame(color: caseItem.color, displaySize: CGSize(width: 2000, height: 2000)) }
+            sampleSynchronously(sampler, windows: [windowLight], toPoints: { self.metersToPoints($0) })
+            XCTAssertFalse(sampler.colors.isEmpty, "\(caseItem.name)：应当已经采到颜色")
+            sampler.colorMultiplier = 1.0
+            let dBefore = delta(meanRGB(sampler.lights(for: [windowLight], intensity: 0.8)), none)
+            sampler.colorMultiplier = defaultMultiplier
+            let dAfter = delta(meanRGB(sampler.lights(for: [windowLight], intensity: 0.8)), none)
+            beforeDeltas[caseItem.name] = dBefore; afterDeltas[caseItem.name] = dAfter
+            print(String(format: "| %@ | %.4f | %.4f | %.2f× |", caseItem.name, dBefore, dAfter,
+                         dBefore > 1e-6 ? dAfter / dBefore : Double.infinity))
+        }
+        // 白窗口是第13条的原话：默认倍率必须让它的色距明显变大，且跨过一个「肉眼可辨」的门槛
+        // （沿用决策201同一张表格的数量级：改前「只有窗口光·小窗口」色距0.0486对「只有全局光」0.0056
+        // 是「暗89%」，这里反过来定门槛：0.02是保守取值，比0.0056大三倍多，不会把噪声当成效果）。
+        let whiteBefore = try XCTUnwrap(beforeDeltas["纯白窗口"])
+        let whiteAfter = try XCTUnwrap(afterDeltas["纯白窗口"])
+        XCTAssertGreaterThan(whiteAfter, whiteBefore * 1.5, "默认倍率应当让浅色窗口的效果明显变大")
+        XCTAssertGreaterThan(whiteAfter, 0.02, "默认倍率下浅色窗口应当跨过肉眼可辨的门槛")
     }
 }

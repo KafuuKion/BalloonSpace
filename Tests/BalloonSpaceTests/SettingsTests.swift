@@ -636,4 +636,54 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(reloaded.settings.powerSavingThermalThresholdCelsius, 66.5, accuracy: 1e-9)
         try? FileManager.default.removeItem(at: dir)
     }
+
+    // MARK: 第三十批第13条：窗口光源倍率
+
+    /// 默认值与范围：需求方要求「浅色窗口旁边肉眼可辨」，`data/investigations/window-lighting-visibility/`
+    /// README有实测表格；范围0.5到6，超界要被夹住。
+    func testWindowLightingMultiplierDefaultAndClamping() {
+        XCTAssertEqual(AppSettings().windowLightingMultiplier, 5.0, accuracy: 1e-9)
+        var s = AppSettings()
+        s.windowLightingMultiplier = 0.1
+        XCTAssertEqual(s.clamped().windowLightingMultiplier, 0.5, accuracy: 1e-9, "下限0.5")
+        s.windowLightingMultiplier = 99
+        XCTAssertEqual(s.clamped().windowLightingMultiplier, 6.0, accuracy: 1e-9, "上限6")
+        s.windowLightingMultiplier = 2.5
+        XCTAssertEqual(s.clamped().windowLightingMultiplier, 2.5, accuracy: 1e-9, "范围内不动")
+    }
+
+    /// 旧存档没有这个字段：新增字段用有默认值的可选解码（`get(.windowLightingMultiplier, ...)`），
+    /// 不升schema版本，缺字段的老配置解出来就是新默认值，不会变成0或者解码失败。
+    func testWindowLightingMultiplierDecodesWithDefaultWhenMissing() throws {
+        let json = Data(#"{"softness": 12}"#.utf8)
+        let s = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(s.windowLightingMultiplier, 5.0, accuracy: 1e-9)
+    }
+
+    // MARK: 第三十批第19条：性能警报后行为「无」
+
+    /// 新case本身：`PerformanceAction`是`String`背书的`Codable`枚举，`.none`是纯新增，
+    /// 不影响已有的`pause`/`slowDown`/`suspendRender`/`quit`四个rawValue。
+    func testPerformanceActionNoneRoundTripsThroughJSON() throws {
+        var s = AppSettings()
+        s.performanceAction = .none
+        let data = try JSONEncoder().encode(s)
+        let back = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(back.performanceAction, .none)
+    }
+
+    /// 向后兼容：旧存档没有`performanceAction`字段（或字段是老的四个值之一）时行为不变——
+    /// 缺字段回退到结构体默认值`.pause`，不会因为枚举新增了一个case就意外解码成`.none`
+    /// 或者解码失败。
+    func testPerformanceActionDecodesToPauseWhenMissing() throws {
+        let json = Data(#"{"softness": 12}"#.utf8)
+        let s = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(s.performanceAction, .pause)
+    }
+
+    func testPerformanceActionOldValueStillDecodes() throws {
+        let json = Data(#"{"performanceAction": "quit"}"#.utf8)
+        let s = try JSONDecoder().decode(AppSettings.self, from: json)
+        XCTAssertEqual(s.performanceAction, .quit, "老配置里已经存在的取值不受新增case影响")
+    }
 }
