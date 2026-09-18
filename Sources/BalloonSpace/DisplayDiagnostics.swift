@@ -125,6 +125,23 @@ struct DisplayStateSnapshot {
     var rendererHasDevice = true
     var registeredShapes: [String] = []
     var trackedWindowCount = 0
+
+    // MARK: 帧循环（轨八新增，需求方2026-09-18 第21条）
+    //
+    // 第21条查到最后，「渲染不可见」与「点击被挡住」两条症状的真因都是**帧循环停了**
+    // （`CADisplayLink`绑在被拔掉的那块屏上），而当时这份快照里**一个字段都看不出来**：
+    // 表面齐全、设备齐全、区域正确，全是绿的。判断只能靠"持续成立的致命项却再没有一份自检快照
+    // 落盘"这种间接推理。下面三个字段就是为了让下一次一眼可见。
+
+    /// 当前节能档位（`>= frozen`时`CADisplayLink`本来就是暂停的，不算异常）。
+    var powerLevel: PowerLevel = .full
+    /// 距上一次`frameTick`回调过去了多少秒。`nil`＝没有测量（离屏构造的快照）。
+    var secondsSinceLastFrameTick: Double?
+    /// `CADisplayLink`对象是否还在，以及它的`isPaused`。
+    var hasDisplayLink = true
+    var displayLinkPaused = false
+    /// 看门狗到目前为止重建过几次link。
+    var frameLoopStallCount = 0
 }
 
 // MARK: - 异常判据
@@ -328,6 +345,26 @@ enum DisplayDiagnostics {
                       "气球\(unknown.map { String($0.id) }.joined(separator: "、"))的形状没有在渲染器里注册，`render`会整只跳过")
             }
         }
+        // 4. 帧循环（轨八）。三条都只在**测量过**（`secondsSinceLastFrameTick != nil`）时才判，
+        //    离屏构造的快照默认不带这一项，既有判据一条不受影响。
+        if let idleSeconds = s.secondsSinceLastFrameTick, s.powerLevel < .frozen {
+            if !s.hasDisplayLink {
+                fatal("noDisplayLink", "没有CADisplayLink（`NSScreen.main`为nil时建不出来），帧循环整个不会跑")
+            } else if s.displayLinkPaused {
+                fatal("displayLinkPaused",
+                      "CADisplayLink处于isPaused，而当前档位是\(s.powerLevel.description)（<frozen，本该在跑）")
+            }
+            if idleSeconds > AppDelegate.frameLoopStallSeconds {
+                fatal("frameLoopStalled",
+                      String(format: "距上一次frameTick已经%.1f秒（档位%@，门限%.1f秒）。"
+                             + "渲染、点击穿透、自检落盘全挂在这条回调下面：它停了，屏幕上就一直是空的，"
+                             + "而覆盖窗口的ignoresMouseEvents会永久停在当时那一刻的值上",
+                             idleSeconds, s.powerLevel.description, AppDelegate.frameLoopStallSeconds))
+            }
+        }
+        if s.frameLoopStallCount > 0 {
+            warn("frameLoopStallRecovered", "看门狗已经重建过\(s.frameLoopStallCount)次CADisplayLink（帧循环曾经停摆）")
+        }
         if !s.rendererHasDevice { fatal("noRenderer", "渲染器没有Metal设备") }
         if s.renderingSuspended && !s.balloons.isEmpty { warn("renderingSuspended", "渲染处于「中止」状态（性能警报后行为），需要「重启渲染」") }
         return out
@@ -363,6 +400,10 @@ enum DisplayDiagnostics {
                           s.expectedDisplayScale.map { String(format: "（按设置应为%.6f）", $0) } ?? ""))
         out.append(String(format: "pointsPerMeter：%.4f%@", s.pointsPerMeter, s.usedFallbackScale ? "（无EDID兜底）" : ""))
         out.append("渲染中止：\(s.renderingSuspended ? "是" : "否")　世界暂停：\(s.isPaused ? "是" : "否")　追踪到的窗口：\(s.trackedWindowCount)")
+        out.append("节能档位：\(s.powerLevel.description)"
+                   + "　CADisplayLink：\(s.hasDisplayLink ? (s.displayLinkPaused ? "在但已暂停" : "在") : "**没有**")"
+                   + "　距上一帧：" + (s.secondsSinceLastFrameTick.map { String(format: "%.2f 秒", $0) } ?? "（未测量）")
+                   + "　看门狗重建次数：\(s.frameLoopStallCount)")
         out.append("已注册形状：\(s.registeredShapes.isEmpty ? "（无）" : s.registeredShapes.sorted().joined(separator: "、"))")
         out.append("")
 
@@ -499,9 +540,19 @@ extension DisplayDiagnostics {
                         snapshot: WorldSnapshot?, settings: AppSettings,
                         boundaryMode: BoundaryMode, renderingSuspended: Bool,
                         trackedWindowCount: Int, appVersion: String, buildRevision: String,
-                        expectedDisplayScale: Double?) -> DisplayStateSnapshot {
+                        expectedDisplayScale: Double?,
+                        frameLoop: (level: PowerLevel, secondsSinceLastTick: Double?,
+                                    hasLink: Bool, linkPaused: Bool, stallCount: Int)? = nil)
+        -> DisplayStateSnapshot {
         var out = DisplayStateSnapshot()
         out.reason = reason
+        if let frameLoop {
+            out.powerLevel = frameLoop.level
+            out.secondsSinceLastFrameTick = frameLoop.secondsSinceLastTick
+            out.hasDisplayLink = frameLoop.hasLink
+            out.displayLinkPaused = frameLoop.linkPaused
+            out.frameLoopStallCount = frameLoop.stallCount
+        }
         out.appVersion = appVersion
         out.buildRevision = buildRevision
         out.screens = NSScreen.screens.map { screen in

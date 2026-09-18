@@ -204,6 +204,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 点「启动渲染」时清掉。只在主线程读写（与`worldReleased`同一条约定）。
     private var manualReleaseRequested = false
 
+    // MARK: 屏幕重配与帧循环看门狗（轨八，需求方2026-09-18 第21条）
+
+    /// 上一次`frameTick(_:)`真正被调用的时刻（`systemUptime`）。看门狗与诊断快照读它。
+    private var lastFrameTickAt: Double = ProcessInfo.processInfo.systemUptime
+    /// 帧循环看门狗。**必须是`Timer`而不是`CADisplayLink`**：要监视的正是`CADisplayLink`本身
+    /// 不再回调这件事，监视器不能与被监视者同生共死。`Timer`挂在主线程run loop上，
+    /// 与显示器的存亡无关。
+    private var frameLoopWatchdog: Timer?
+    /// 看门狗判「帧循环停了」的门限（秒）。`idle`档的`preferredFrameRateRange`最低可到1 Hz
+    /// （`idleFrameRateRange`），3秒是它的三倍，留足余量又能在人眼可察觉的时间内自愈。
+    static let frameLoopStallSeconds: Double = 3.0
+    private var frameLoopStallCount = 0
+    /// 屏幕参数变化的去抖：一条通知先排一个延后的工作项，窗口期内再来就取消重排（最后一条为准）。
+    /// 口径与`ScreenChangeCoalescer`的纯函数逐条等价。
+    private var pendingScreenChange: DispatchWorkItem?
+    /// 上一次重配之后的主屏允许区域（米）。下一次重配按它把气球位置映射到新区域；
+    /// 几何没变时不动气球（需求方那一次插拔连发四条通知，其中三条几何完全一样）。
+    private var lastMainRegion: BoardRect?
+
     /// 只跑诊断、不进主循环的启动参数。这些模式下必须把激活策略设成`.prohibited`：
     /// `main.swift`默认是`.regular`，诊断模式又在`applyAppearanceSettings()`之前就返回，
     /// 于是会在Dock里冒出来甚至抢走焦点，打扰正在并行工作的人（需求方2026-09-16要求测试一律离屏）。
@@ -428,10 +447,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 热压力/节能模式相关设置由`PowerPolicy`/`powerState`承载，启动时先按当前设置回填一次
         // （`settingsChanged`之后每次设置变更也会重新回填，见该方法）。
         thermalMonitor.policy = settingsStore.powerPolicy
-        let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
-        link?.preferredFrameRateRange = AppDelegate.fullFrameRateRange
-        link?.add(to: .main, forMode: .common)
-        displayLink = link
+        rebuildDisplayLink()
+        lastMainRegion = DisplayManager.mainRegion(of: displays.regions)
+        // 帧循环看门狗（轨八）：`CADisplayLink`绑在某一块显示器上，那块屏没了就不再回调，
+        // 而渲染、点击穿透、自检落盘全都挂在它下面。用一条与显示器无关的`Timer`盯着它。
+        frameLoopWatchdog = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            self?.checkFrameLoopWatchdog()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -439,6 +461,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ipc.stop()
         running = false
         displayLink?.invalidate()
+        frameLoopWatchdog?.invalidate()
+        pendingScreenChange?.cancel()
         tracker.stop()
     }
 
@@ -1147,12 +1171,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 追踪线程之前调用**（`reevaluatePower()`保证了这个顺序），否则物理线程会在表面/世界
     /// 重建完成之前就摸到它们。
     private func reconfigureWorldAfterRelease() {
+        // 轨八：退出`released`要按**当前**几何重来一遍，不能只`rebuild`表面。
+        // 需求方第21条「选『释放所有资源』再『启动渲染』也不恢复」就栽在这里：
+        // 分辨率变更之后`displayScale`还是旧屏幕那一份、`CADisplayLink`还绑在已经拔掉的屏上，
+        // 于是新出生的气球要么大4倍要么小4倍，而且一帧也画不出来。
+        refreshScreenProbeCache()
+        applyDisplaySelection()
+        backfillDefaultBalloonSize()
+        applyDisplayScale()
+        displays.refresh()
+        syncRouterScale()
         lock.lock()
         latestObstacles = ObstacleSnapshot(timestamp: 0, displays: displays.regions, windows: [])
         deferredStartupCommands = startupBalloonCommands()
         lock.unlock()
         worldConfiguredAt = Date()
         layers.rebuild(displays: displays)
+        rebuildDisplayLink()
+        layers.releaseClickCapture()
+        lastMainRegion = DisplayManager.mainRegion(of: displays.regions)
     }
 
     /// 组装`PowerRuntimeController`：把「停」「起」接到真正的物理线程/`CADisplayLink`/`WindowTracker`。
@@ -1173,6 +1210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `if lastRenderTime > 0 { lastFrameInterval = ... }`的判据天然跳过这次冻结期间的
                 // 巨大假间隔，不需要另开一条特判分支。
                 self.lastRenderTime = 0
+                // 看门狗的计时也要一起清零（轨八）：冻结期间`lastFrameTickAt`一直停在冻结那一刻，
+                // 不清的话解冻后第一次看门狗必然误判成停摆、白重建一次link。
+                self.lastFrameTickAt = ProcessInfo.processInfo.systemUptime
                 self.displayLink?.isPaused = false
             }
         )
@@ -1197,6 +1237,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func frameTick(_ link: CADisplayLink) {
+        // 看门狗的心跳（轨八）：放在最前面，任何早退分支都已经记过这一帧。
+        lastFrameTickAt = ProcessInfo.processInfo.systemUptime
         // 「无气球」这一条没有系统通知可监听，靠这里兜底探测（决策184批一）：只在没被锁屏/休眠
         // 冻结时才会跑到（`CADisplayLink`那三条冻结原因一旦成立，`isPaused = true`之后这个回调
         // 根本不会被调用），而这几条本来就还在跑，多这一次求值的开销可以忽略。
@@ -1411,6 +1453,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// 「重启渲染」（需求4.1.4.1）：重建全部覆盖表面与Metal资源，同时解除减速与中止。
+    ///
+    /// 这也是第21条的**兜底**路径（需求方原话「做不到就在保持气球的前提下直接重开渲染」）。
+    /// 改前它在新几何上其实重建不到位，这正是需求方说「选『释放所有资源』再『启动渲染』也不恢复」的
+    /// 原因（那条走的是`reconfigureWorldAfterRelease()`，同样只`rebuild`不重算比例）：
+    /// - 没有重算`displayScale`：比例还停在旧屏幕的物理宽度上，气球要么4倍大要么1/4小；
+    /// - 没有重建`CADisplayLink`：帧循环已经因为原来那块屏被拔掉而停了，重建多少张表面都没人画。
+    /// 补上这两步之后它才真的「重开到新几何」。世界（气球）本身不动，符合「保持气球」。
     @objc func restartRendering() {
         renderingSuspended = false
         slowDownFactor = 1
@@ -1419,13 +1468,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tracker.start(mode: trackerMode())
         performance.reset()
         layers.teardown()
+        refreshScreenProbeCache()
+        applyDisplaySelection()
+        backfillDefaultBalloonSize()
+        applyDisplayScale()
         displays.refresh()
+        syncRouterScale()
+        tracker.resetVelocityHistory()
         layers.rebuild(displays: displays)
         for asset in loadedAssets { layers.register(asset: asset) }
         applyLightingSettings()
+        rebuildDisplayLink()
+        layers.releaseClickCapture()
         lock.lock()
         latestObstacles.displays = displays.regions
         lock.unlock()
+        lastMainRegion = DisplayManager.mainRegion(of: displays.regions)
     }
 
     /// 世界层面的暂停/恢复（`PhysicsWorld.isPaused`）。语义与决策184批一之前完全一样——照发
@@ -1464,22 +1522,171 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// 屏幕参数变化的入口：只负责去抖，真正的重配在`applyScreenReconfiguration(reason:)`。
+    ///
+    /// 改前这里是直接干活的，而且**只做了两件半事**：`refreshScreenProbeCache()`、
+    /// `displays.refresh()`、重建表面、把新区域推给世界。四样东西没做，正是需求方第21条的两条症状：
+    /// 1. **没有重算`displayScale`**——`applyDisplayScale()`只在启动与设置变更两处被调。
+    ///    `displayScale`是按**主屏物理宽度**定的（「默认气球大小」是屏宽的百分比），换一块屏
+    ///    就该重算。需求方 2026-09-18 21:24:04 的日志里`displayScaleDrift`是致命项：
+    ///    外接4K（1204.1 mm）换回内置屏（290.5 mm）之后`displayScale`还停在0.362660，
+    ///    `pointsPerMeter`因此是2134.55而不是515.01，差4.14倍——反方向（接上外接屏）则是
+    ///    气球缩到1/4、全部挤在左下角，看起来就是「整个渲染不可见」。
+    ///    `restartRendering()`与「释放所有资源→启动渲染」都没有重算这一项，所以两条都恢复不了。
+    /// 2. **没有重建`CADisplayLink`**——它是`NSScreen.main?.displayLink(...)`建的，绑在建它的
+    ///    那块显示器上；那块屏拔掉之后回调就不再来（实测：21:24:02 之后逐帧的抓屏取色彻底停止，
+    ///    进程还活着但再没有一条自检快照落盘，而当时`displayScaleDrift`是持续成立的致命项）。
+    ///    帧循环一停，`layers.render`与`updateClickThrough`都不再被调，(甲)(乙)两条症状同源。
+    /// 3. **没有恢复点击穿透**——见`LayerManager.releaseClickCapture()`的注释。
+    /// 4. **没有把气球位置映射到新布局**，也没有在重建失败时兜底。
     @objc private func screensChanged() {
+        pendingScreenChange?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            self?.pendingScreenChange = nil
+            self?.applyScreenReconfiguration(reason: "屏幕参数变化（NSApplication.didChangeScreenParametersNotification）")
+        }
+        pendingScreenChange = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + ScreenChangeCoalescer.quietWindow, execute: item)
+    }
+
+    /// 一次完整的屏幕重配（正路）。顺序不能改：比例 → 区域 → 表面 → 世界 → 帧循环 → 穿透。
+    func applyScreenReconfiguration(reason: String) {
+        let oldMain = lastMainRegion ?? DisplayManager.mainRegion(of: displays.regions)
+        // 1. 屏幕几何缓存与「哪些屏参与」。`applyDisplaySelection()`要在`refresh()`之前：
+        //    仅主屏/选定显示器这两档的筛选结果直接影响`displays`数组。
         refreshScreenProbeCache()
+        applyDisplaySelection()
+        // 2. **换算比例**。先回填百分比（哨兵值0的老配置），再按新主屏的物理宽度重算`displayScale`，
+        //    最后`refresh()`用它算出新的`pointsPerMeter`与允许区域。这三行就是(甲)的主修。
+        backfillDefaultBalloonSize()
+        applyDisplayScale()
         displays.refresh()
-        // 断屏释放表面（§4「显示器断开时释放该屏的表面」，决策184排期批二）：没有屏幕就没有地方画，
-        // 留着Metal层空耗资源。`rebuild(displays:)`在零屏幕时本来就会因为`selectedScreens`为空
-        // 而建出零表面，这里显式分支只是让"断屏"这个意图在代码里读得出来，不依赖
-        // "重建凑巧建不出东西"这个隐含结论；屏幕回来时走`rebuild(displays:)`正常重建。
+        // 3. 比例的两个陈旧持有者（决策184归1、归2）：设置变更路径上已经有这两行，重配路径漏了。
+        syncRouterScale()
+        tracker.resetVelocityHistory()
+        // 4. 表面。断屏释放表面（§4「显示器断开时释放该屏的表面」，决策184排期批二）：没有屏幕就
+        //    没有地方画，留着Metal层空耗资源。屏幕回来时下一条通知会正常重建。
         if NSScreen.screens.isEmpty {
             layers.teardown()
         } else {
             layers.rebuild(displays: displays)
         }
+        // 5. 世界：新的允许区域，以及把气球位置映射到新布局。
+        let newMain = DisplayManager.mainRegion(of: displays.regions)
         lock.lock()
         latestObstacles.displays = displays.regions
         lock.unlock()
-        writeDisplayState(reason: "屏幕参数变化（NSApplication.didChangeScreenParametersNotification）")
+        remapBalloonsForNewLayout(from: oldMain, to: newMain)
+        lastMainRegion = newMain
+        // 6. 帧循环：`CADisplayLink`可能绑在刚拔掉的那块屏上，无条件重建一次。
+        rebuildDisplayLink()
+        // 7. 点击穿透：先无条件放回穿透，再按当前光标重判一次，不等下一帧。
+        layers.releaseClickCapture()
+        layers.updateClickThrough(at: NSEvent.mouseLocation)
+        // 8. 兜底：正路没把几何真的重建出来时，走「保持世界、整套重开渲染」。
+        let report = layers.debugSurfaceReport
+        if DisplayManager.needsFallbackRestart(screenCount: NSScreen.screens.count,
+                                               regionCount: displays.regions.count,
+                                               surfaceCount: report.count,
+                                               allSurfacesHaveDevice: report.allHaveDevice) {
+            NSLog("BalloonSpace: 屏幕重配后几何没重建成（屏%d 区域%d 表面%d 设备齐全=%@），走兜底重开渲染",
+                  NSScreen.screens.count, displays.regions.count, report.count,
+                  report.allHaveDevice ? "是" : "否")
+            restartRendering()
+        }
+        writeDisplayState(reason: reason)
+    }
+
+    /// 把气球位置从旧主屏区域映射到新主屏区域（需求「合理、可靠地把断开前的气球位置与状态映射到
+    /// 新布局」）。走的是「当前快照→存档结构→映射位置→`WorldPersistence.restoreCommands`」，
+    /// 与启动时从存档恢复**完全同一条路径**，所以形状/颜色/气量/气体/打结/自动充气/层级/图案/
+    /// 显式层级/禁用退避一路跟着走；连接在重生后由既有的连接恢复机制补。
+    ///
+    /// 只在主屏区域真的变了时才做：几何没变的那几条通知（需求方那次四条里有三条）不动气球。
+    private func remapBalloonsForNewLayout(from old: BoardRect?, to new: BoardRect?) {
+        guard let old, let new, !DisplayManager.regionsEquivalent(old, new) else { return }
+        guard old.width > 0, old.height > 0, new.width > 0, new.height > 0 else { return }
+        lock.lock()
+        let snapshot = latestSnapshot
+        lock.unlock()
+        guard let snapshot, !snapshot.balloons.isEmpty else { return }
+        // 边距取气球外接框的半宽中位数的量级——直接用最大的那只的半宽，夹回来的球整只可见
+        let halfWidth = snapshot.balloons.map { b -> Double in
+            guard !b.vertices.isEmpty else { return 0 }
+            let xs = b.vertices.map { Double($0.x) }
+            return (xs.max()! - xs.min()!) / 2
+        }.max() ?? 0
+        let saved = WorldPersistence.saved(from: snapshot)
+        let moved = WorldPersistence.remapped(saved, from: old, to: new, margin: halfWidth)
+        let restore = WorldPersistence.restoreCommands(from: moved, available: availableShapes(),
+                                                       colors: settingsStore.balloonColors,
+                                                       limit: settingsStore.settings.maxBalloonCount)
+        guard !restore.isEmpty else { return }
+        NSLog("BalloonSpace: 屏幕重配，%d只气球按相对位置从%@映射到%@",
+              restore.count, DisplayDiagnostics.fmt(old), DisplayDiagnostics.fmt(new))
+        enqueue(snapshot.balloons.map { WorldCommand.removeBalloon(id: $0.id) } + restore)
+    }
+
+    /// 重建`CADisplayLink`（轨八）。
+    ///
+    /// `NSScreen.displayLink(target:selector:)`建出来的link绑在**那一块**显示器上；那块屏被拔掉、
+    /// 或者整组显示器被重配之后，回调不再来，而且没有任何API能问它「你还活着吗」。
+    /// 所以每次屏幕重配、每次「重启渲染」、以及看门狗发现帧循环停摆时都整条重建一次——
+    /// 重建的成本只是一个对象，远小于「渲染永久停摆、只能重开应用」。
+    ///
+    /// 重建后要把速率按当前档位重置（`applyRateSpecificActions`只在档位**变化**时才写速率，
+    /// 新link拿的是默认速率），并把看门狗的计时清零，否则新link还没来第一帧就被判成停摆。
+    private func rebuildDisplayLink() {
+        displayLink?.invalidate()
+        let link = NSScreen.main?.displayLink(target: self, selector: #selector(frameTick(_:)))
+        lock.lock(); let level = currentPowerLevel; lock.unlock()
+        link?.preferredFrameRateRange = frameRateRange(for: level)
+        link?.add(to: .main, forMode: .common)
+        link?.isPaused = level >= .frozen
+        displayLink = link
+        lastFrameTickAt = ProcessInfo.processInfo.systemUptime
+        lastRenderTime = 0
+        if link == nil { NSLog("BalloonSpace: 重建CADisplayLink失败（NSScreen.main为nil），看门狗会再试") }
+    }
+
+    /// 某个档位下`CADisplayLink`该用的速率。`applyRateSpecificActions(level:)`只在档位**变化**时
+    /// 才写速率，而`rebuildDisplayLink()`建出来的是一条全新的link（默认速率），
+    /// 档位没变时那条路径不会来补，所以这里单独给一份同口径的取值。
+    private func frameRateRange(for level: PowerLevel) -> CAFrameRateRange {
+        switch level {
+        case .idle: return AppDelegate.idleFrameRateRange
+        case .reduced:
+            let fps = Float(max(settingsStore.settings.energySavingReducedRenderFPS, 1))
+            return CAFrameRateRange(minimum: 1, maximum: fps, preferred: fps)
+        default: return AppDelegate.fullFrameRateRange
+        }
+    }
+
+    /// 帧循环停摆的判据（纯函数，看门狗与测试共用）。`>= .frozen`时`displayLink.isPaused`本来就是
+    /// true、不回调是**正常**的，不能报停摆。
+    static func frameLoopStalled(level: PowerLevel, secondsSinceLastTick: Double,
+                                 threshold: Double = AppDelegate.frameLoopStallSeconds) -> Bool {
+        guard level < .frozen else { return false }
+        return secondsSinceLastTick > threshold
+    }
+
+    /// 每秒一次的帧循环看门狗。这是「渲染再也不回来」的最后一道闸：不管`CADisplayLink`为什么
+    /// 不回调（拔屏、显示器重配、系统内部状态），只要该跑的档位下超过门限没有一帧，就重建link、
+    /// 顺手把点击穿透放回安全值，并落一份诊断快照（限流，只报前三次）。
+    private func checkFrameLoopWatchdog() {
+        lock.lock(); let level = currentPowerLevel; lock.unlock()
+        let idle = ProcessInfo.processInfo.systemUptime - lastFrameTickAt
+        guard AppDelegate.frameLoopStalled(level: level, secondsSinceLastTick: idle) else { return }
+        frameLoopStallCount += 1
+        // 限流：`NSScreen.main`长期为nil（全部显示器都不在）时这条会每3秒来一次，不刷屏
+        if frameLoopStallCount <= 10 {
+            NSLog("BalloonSpace: 帧循环已经%.1f秒没有回调（档位%@），重建CADisplayLink（第%d次）",
+                  idle, level.description, frameLoopStallCount)
+        }
+        // 穿透先放回去：帧循环停着的时候`updateClickThrough`没人调，覆盖窗口可能正吃着全屏点击
+        layers.releaseClickCapture()
+        rebuildDisplayLink()
+        if frameLoopStallCount <= 3 { writeDisplayState(reason: "帧循环停摆，已重建CADisplayLink") }
     }
 
     // MARK: 显示器状态诊断（决策137的后续）
@@ -1501,6 +1708,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         let snapshot = latestSnapshot
         let windowCount = latestObstacles.windows.count
+        let level = currentPowerLevel
         lock.unlock()
         return DisplayDiagnostics.capture(reason: reason, displays: displays, layers: layers,
                                          snapshot: snapshot, settings: settingsStore.settings,
@@ -1508,7 +1716,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                          renderingSuspended: renderingSuspended,
                                          trackedWindowCount: windowCount,
                                          appVersion: appVersion, buildRevision: buildRevision,
-                                         expectedDisplayScale: expectedDisplayScale)
+                                         expectedDisplayScale: expectedDisplayScale,
+                                         // 轨八：帧循环的四项。第21条查到最后真因就在这里，
+                                         // 而当时这份快照里一个字段都看不出来。
+                                         frameLoop: (level: level,
+                                                     secondsSinceLastTick: ProcessInfo.processInfo.systemUptime - lastFrameTickAt,
+                                                     hasLink: displayLink != nil,
+                                                     linkPaused: displayLink?.isPaused ?? false,
+                                                     stallCount: frameLoopStallCount))
     }
 
     /// 抓一份并写到`~/Library/Logs/BalloonSpace/display-state-<时间>.log`。返回文件路径。
@@ -1901,6 +2116,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // 比例换了＝窗口矩形的米坐标整体跳变，插值器的「上一帧呈现位置」作废（见该字段注释）
             pendingObstacleDiscontinuity = true
             lock.unlock()
+            // 轨八：这条路径同样会改`pointsPerMeter`（改「默认气球大小」就会），允许区域的米数
+            // 跟着变。不在这里同步的话，下一次屏幕重配会拿一份过时的「旧主屏区域」去算相对位置，
+            // 把气球映射到错的地方。
+            lastMainRegion = DisplayManager.mainRegion(of: displays.regions)
             // 「关掉『仅在主显示器上运行』后气球全消失」就发生在这一步之后，无条件落盘一份（决策137的后续）
             writeDisplayState(reason: "显示相关设置变更（mainDisplayOnly=\(s.mainDisplayOnly) 模式=\(s.multiDisplayMode.rawValue)）")
         }

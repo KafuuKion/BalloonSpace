@@ -76,6 +76,21 @@ final class WorldPersistence {
 
     /// 从世界快照提取要保存的内容。
     func save(_ snapshot: WorldSnapshot) {
+        let world = WorldPersistence.saved(from: snapshot)
+        let url = fileURL
+        queue.async {
+            guard let data = try? JSONEncoder().encode(world) else { return }
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// 快照到存档结构的纯换算（原来是`save(_:)`的前半段）。
+    ///
+    /// 抽出来是给屏幕重配用的（轨八）：重配后要「保持气球、只把位置映射到新布局」，
+    /// 走的就是「快照→存档结构→映射位置→`restoreCommands`」这条路——与启动时从存档恢复
+    /// **完全同一条代码路径**，不另写一份出生逻辑，形状/颜色/气量/气体/打结/自动充气/层级/
+    /// 图案/显式层级/禁用退避这九项因此逐字段跟着走。
+    static func saved(from snapshot: WorldSnapshot) -> SavedWorld {
         var index: [BalloonID: Int] = [:]
         var balloons: [SavedBalloon] = []
         for b in snapshot.balloons {
@@ -94,12 +109,24 @@ final class WorldPersistence {
             guard let other = c.balloonB, let b = index[other] else { return nil }
             return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: b)
         }
-        let world = SavedWorld(savedAt: Date(), balloons: balloons, connections: connections)
-        let url = fileURL
-        queue.async {
-            guard let data = try? JSONEncoder().encode(world) else { return }
-            try? data.write(to: url, options: .atomic)
+        return SavedWorld(savedAt: Date(), balloons: balloons, connections: connections)
+    }
+
+    /// 屏幕重配后把整份存档的气球位置从旧主屏区域映射到新主屏区域（轨八）。
+    ///
+    /// 只动 `x`/`y` 两个字段，其余原样带过去——「合理、可靠地把断开前的气球位置与状态映射到
+    /// 新布局」里的「状态」就是靠这一点保住的。映射规则本身在 `DisplayManager.remap`。
+    static func remapped(_ saved: SavedWorld, from old: BoardRect, to new: BoardRect,
+                         margin: Double) -> SavedWorld {
+        var out = saved
+        out.balloons = saved.balloons.map { b in
+            var copy = b
+            let p = DisplayManager.remap(point: Vector2(x: b.x, y: b.y), from: old, to: new, margin: margin)
+            copy.x = p.x
+            copy.y = p.y
+            return copy
         }
+        return out
     }
 
     /// 恢复命令。形状在本次启动没有资产、或颜色已从配置里删掉时，退回可用的第一项而不是丢弃这只气球。
