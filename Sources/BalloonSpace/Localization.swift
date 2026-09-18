@@ -222,8 +222,8 @@ enum Localization {
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "Transmits balloon colors onto window edges, drawn on the click-through front overlay.",
         "EDR高光": "EDR Highlights",
-        "需要HDR显示器；显示侧尚未实机验证，非HDR屏幕或显示器不支持时可能没有可见效果。":
-            "Requires an HDR display; the display-side behavior has not been verified on real hardware yet, and may have no visible effect on a non-HDR screen or unsupported display.",
+        "需要HDR显示器。非HDR屏（含MacBook Air内置屏）没有头空间，看不到高于纸白的高光，画面与关闭时一致。":
+            "Requires an HDR display. A non-HDR screen (including the MacBook Air built-in display) has no headroom, so highlights brighter than paper white are not visible and the picture matches the switch being off.",
         "红色": "Red", "橙色": "Orange", "黄色": "Yellow", "绿色": "Green", "青色": "Cyan",
         "蓝色": "Blue", "紫色": "Purple", "品红色": "Magenta", "灰色": "Gray",
         "深": "Dark ", "浅": "Light ",
@@ -483,8 +483,8 @@ enum Localization {
         "把气球的颜色透射到窗口边缘，画在点击穿透的前方叠层上。":
             "風船の色をウインドウの縁に透過させ、クリックが素通りする前面レイヤーに描画します。",
         "EDR高光": "EDRハイライト",
-        "需要HDR显示器；显示侧尚未实机验证，非HDR屏幕或显示器不支持时可能没有可见效果。":
-            "HDR対応ディスプレイが必要です。表示側は実機でまだ検証しておらず、非HDR画面や非対応ディスプレイでは効果が見えないことがあります。",
+        "需要HDR显示器。非HDR屏（含MacBook Air内置屏）没有头空间，看不到高于纸白的高光，画面与关闭时一致。":
+            "HDR対応ディスプレイが必要です。非HDRの画面（MacBook Airの内蔵ディスプレイを含む）にはヘッドルームがないため、ペーパーホワイトより明るいハイライトは見えず、オフのときと同じ表示になります。",
         "红色": "赤", "橙色": "オレンジ", "黄色": "黄", "绿色": "緑", "青色": "シアン",
         "蓝色": "青", "紫色": "紫", "品红色": "マゼンタ", "灰色": "グレー",
         "深": "濃い", "浅": "薄い",

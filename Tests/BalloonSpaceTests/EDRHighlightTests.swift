@@ -1,5 +1,7 @@
 import XCTest
+import AppKit
 import Metal
+import QuartzCore
 import BalloonCore
 @testable import BalloonSpace
 
@@ -139,6 +141,108 @@ final class EDRHighlightTests: XCTestCase {
         XCTAssertLessThanOrEqual(sdrPeak, 1.0 + 1e-6, "同一份场景在bgra8Unorm下必须仍然钳在1.0")
         print(String(format: "机制验证（specularGain=5.0，非出厂值，仅用于证明管线不钳位）："
                     + "rgba16Float峰值%.4f，bgra8Unorm峰值%.4f", edrPeak, sdrPeak))
+    }
+
+    // MARK: - 色彩空间修正（需求方2026-09-18 实机：内置屏开EDR后「所有气球颜色变浅」）
+
+    /// 覆盖层的EDR色彩空间必须是**非线性**的`extendedSRGB`，不能是`extendedLinearSRGB`。
+    ///
+    /// 真因：着色器从`BalloonColor`的分量一路算到输出，全程是**sRGB编码值**（拾色器里的 0 到 1，
+    /// 没有任何解码）。`extendedLinearSRGB`让合成器把缓冲当**线性光强**解读，再按sRGB传递函数
+    /// 编码去显示，等于多做了一次「线性到sRGB」的提亮（0.5 显示成 0.735），整屏发白。
+    /// `extendedSRGB`同样允许小于 0、大于 1（高光头空间照留），但传递函数与着色器输出一致。
+    func testEDRLayerUsesNonLinearExtendedSRGB() throws {
+        try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "没有可用的Metal设备")
+        let bounds = NSRect(x: 0, y: 0, width: 64, height: 64)
+        let edr = LayerManager.makeMetalLayer(device: MTLCreateSystemDefaultDevice(), bounds: bounds,
+                                              scale: 2, pixelFormat: .rgba16Float)
+        XCTAssertEqual(edr.pixelFormat, .rgba16Float)
+        XCTAssertTrue(edr.wantsExtendedDynamicRangeContent, "EDR层要开头空间")
+        XCTAssertEqual(edr.colorspace?.name as String?, CGColorSpace.extendedSRGB as String,
+                       "线性空间会让sRGB编码值被当线性解读，整屏发白（需求方2026-09-18 实机现象）")
+        XCTAssertNotEqual(edr.colorspace?.name as String?, CGColorSpace.extendedLinearSRGB as String)
+
+        let sdr = LayerManager.makeMetalLayer(device: MTLCreateSystemDefaultDevice(), bounds: bounds, scale: 2)
+        XCTAssertEqual(sdr.pixelFormat, .bgra8Unorm)
+        XCTAssertFalse(sdr.wantsExtendedDynamicRangeContent, "关EDR时不碰头空间与色彩空间")
+    }
+
+    /// 逐像素对照：EDR 与 SDR 两条渲染路径在 0 到 1 范围内必须给出**同一张图**（误差 ≤ 1/255），
+    /// 同时 EDR 路径上高于 1.0 的高光仍然保留。
+    ///
+    /// 这一条证的是**渲染侧**：两条管线只差最后一步钳位，所以缓冲里 0 到 1 那一段本来就该逐像素相同。
+    /// 它加上上面那条色彩空间断言，才是「开EDR不该让颜色变浅」的完整依据——
+    /// **色彩空间本身是`CAMetalLayer`的属性，离屏纹理路径碰不到，无法在这里实测**，
+    /// 显示侧的最终确认仍然要需求方在内置屏上看一眼。
+    func testEDRAndSDRPixelsAgreeBelowOneWhileHighlightsSurvive() throws {
+        guard let renderer = BalloonRenderer() else { throw XCTSkip("没有可用的Metal设备") }
+        let asset = try loadRoundAsset()
+        renderer.register(asset: asset)
+        let side = 240
+        var rows = ["| 材质 | 比较像素数 | 0到1内最大偏差(1/255) | >1.0像素数 | EDR峰值 |", "|---|---|---|---|---|"]
+        for material in ["crystal", "pearl", "metal", "matte"] {
+            guard let balloon = settledBalloon(asset: asset, material: material) else {
+                XCTFail("结不出\(material)的标准状态"); continue
+            }
+            guard let edr = renderRGBA(pixelFormat: .rgba16Float, renderer: renderer, balloon: balloon, side: side),
+                  let sdr = renderRGBA(pixelFormat: .bgra8Unorm, renderer: renderer, balloon: balloon, side: side)
+            else { XCTFail("\(material)没有画出东西"); continue }
+            XCTAssertEqual(edr.count, sdr.count)
+            var worst: Float = 0
+            var compared = 0
+            var aboveOne = 0
+            var peak: Float = 0
+            for i in 0..<edr.count {
+                peak = Swift.max(peak, edr[i])
+                if edr[i] > 1.0 { aboveOne += 1; continue }
+                compared += 1
+                worst = Swift.max(worst, abs(edr[i] - sdr[i]))
+            }
+            rows.append(String(format: "| %@ | %d | %.3f | %d | %.4f |",
+                               material, compared, worst * 255, aboveOne, peak))
+            XCTAssertLessThanOrEqual(worst, 1.0 / 255.0 + 1e-5,
+                                     "\(material)：0到1范围内两条路径的像素必须在 1/255 之内")
+            XCTAssertGreaterThan(compared, side * side, "\(material)：比较到的像素太少，场景可能是空的")
+        }
+        print("EDR 开／关逐像素对照（离屏，出厂默认 specularGain=0.45）：")
+        for row in rows { print(row) }
+    }
+
+    /// 读回整张纹理的四个通道（线性顺序 r, g, b, a），`.bgra8Unorm`按内存里的 BGRA 顺序换回来。
+    private func renderRGBA(pixelFormat: MTLPixelFormat, renderer: BalloonRenderer,
+                            balloon: BalloonSnapshot, side: Int) -> [Float]? {
+        guard let texture = makeTexture(device: renderer.device, pixelFormat: pixelFormat, side: side) else { return nil }
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for v in balloon.vertices {
+            minX = Swift.min(minX, Double(v.x)); maxX = Swift.max(maxX, Double(v.x))
+            minY = Swift.min(minY, Double(v.y)); maxY = Swift.max(maxY, Double(v.y))
+        }
+        let span = Swift.max(maxX - minX, maxY - minY) * 1.15
+        let origin = Vector2(x: (minX + maxX) / 2 - span / 2, y: (minY + maxY) / 2 - span / 2)
+        guard renderer.render(texture: texture, balloons: [balloon], windows: [],
+                              origin: origin, sizeMeters: Vector2(x: span, y: span)) else { return nil }
+        var out = [Float](repeating: 0, count: side * side * 4)
+        if pixelFormat == .rgba16Float {
+            var raw = [Float16](repeating: 0, count: side * side * 4)
+            raw.withUnsafeMutableBytes { buffer in
+                texture.getBytes(buffer.baseAddress!, bytesPerRow: side * 4 * MemoryLayout<Float16>.stride,
+                                 from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+            }
+            for i in 0..<(side * side * 4) { out[i] = Float(raw[i]) }
+        } else {
+            var raw = [UInt8](repeating: 0, count: side * side * 4)
+            raw.withUnsafeMutableBytes { buffer in
+                texture.getBytes(buffer.baseAddress!, bytesPerRow: side * 4,
+                                 from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+            }
+            for i in 0..<(side * side) {
+                out[4 * i + 0] = Float(raw[4 * i + 2]) / 255  // B G R A → r
+                out[4 * i + 1] = Float(raw[4 * i + 1]) / 255
+                out[4 * i + 2] = Float(raw[4 * i + 0]) / 255
+                out[4 * i + 3] = Float(raw[4 * i + 3]) / 255
+            }
+        }
+        return out
     }
 
     /// EDR开关关闭时（渲染目标是`.bgra8Unorm`）着色器最后一步走的必须是`min(rgb, float3(1.0))`那条老路径：

@@ -50,6 +50,33 @@ final class LayerManager {
     }
 
     private var surfaces: [Surface] = []
+
+    // MARK: - 换表面那一帧的交接（需求方2026-09-18「点击气球时闪烁一次」）
+
+    /// 上一次提交时每只气球画在哪张表面上（键是`显示器/层级`，与`byKey`同一份口径）。
+    ///
+    /// 为什么要记这个：每张表面是**独立**的`CAMetalLayer`，各自取自己的`nextDrawable()`、
+    /// 各自呈现，两张表面的呈现之间没有任何同步。气球换表面的那一帧，旧表面被画成空、
+    /// 新表面才刚画上，只要旧表面的「清空」先落到屏幕上、新表面的那一帧还没到，
+    /// 屏幕上就有一瞬间**两张表面都没有这只球**——观感就是极短地消失再出现。
+    private var lastSurfaceKeyByBalloon: [BalloonID: String] = [:]
+    /// 上一次提交里有气球正处在「新旧两张表面都画」的交接帧。
+    /// 下一帧必须真的提交（不能被「相同帧跳过」拦住），否则旧表面上那份多画的副本会一直留着。
+    private var hasLingeringSurfaceCopies = false
+    /// 诊断/测试用：上一次提交时每张表面各画了哪些气球（`ClickFlickerTests`按这个判交接）。
+    private(set) var lastFrameAssignment: [String: [BalloonID]] = [:]
+
+    /// 一只气球这一帧要画在哪几张表面上（纯函数，交接规则的全部内容）。
+    ///
+    /// 换表面的那一帧**新旧两张都画**，下一帧`previous`已经等于`current`，旧表面上那份自然消失
+    /// ——等价于「延后一帧从旧表面移除」，但不需要额外的帧计数。代价是交接帧里这只球被画了两遍
+    /// （两张表面各一份，位置相同、完全重合），只持续一帧，看不出来。
+    /// `existing`用来挡住已经不存在的表面（断屏/重建之后旧键可能已经没有对应表面）。
+    static func handoverKeys(current: String, previous: String?, existing: Set<String>) -> [String] {
+        guard let previous, previous != current, existing.contains(previous) else { return [current] }
+        return [current, previous]
+    }
+
     /// 「不提交相同帧」（§4，决策184排期批二）：与上一次实际提交的内容逐位比较，相同则整帧跳过
     /// （连`nextDrawable`都不取，静止时GPU完全不工作）。只比较`render(_:displays:)`真正读取的
     /// 三样东西——`WorldSnapshot.balloons`/`connections`都是`Equatable`（顶点/颜色/层级/λ等全字段
@@ -114,8 +141,10 @@ final class LayerManager {
     var windowLighting = false { didSet { invalidateFrameCache() } }
     /// EDR高光开关（需求方2026-09-16排队，决策184渲染侧待办）：默认关。由`AppDelegate`按
     /// `AppSettings.edrHighlightsEnabled`注入（与`windowLighting`同一模式），`rebuild(displays:)`
-    /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。**显示侧未经实机验证**：
-    /// 非HDR屏与桌面合成窗口下的实际表现要等需求方解锁设备后复测，今晚没有屏幕可看。
+    /// 建表面时读这个值决定`CAMetalLayer.pixelFormat`。**显示侧已实机跑过一轮**（需求方2026-09-18）：
+    /// 在MacBook Air内置屏上开EDR后「所有气球颜色变浅」，真因是色彩空间用了线性的
+    /// `extendedLinearSRGB`而着色器输出的是sRGB编码值，见`makeMetalLayer`里的注释；已改用
+    /// `extendedSRGB`。非HDR屏本身没有头空间，高于纸白的高光看不到，这一点由设置文案说明。
     var edrHighlightsEnabled = false { didSet { invalidateFrameCache() } }
     private let windowSampler = WindowLightSampler()
     private var consecutiveEmptyDraws = 0
@@ -170,11 +199,16 @@ final class LayerManager {
         metal.contentsScale = scale
         metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
         if pixelFormat == .rgba16Float {
-            // 以下几行只能设、不能验（机器锁屏/显示器休眠，今晚没有屏幕可看；决策184EDR渲染侧待办）：
-            // `wantsExtendedDynamicRangeContent`是否真的在透明覆盖窗口合成到桌面时保留了头空间、
-            // 非HDR屏幕上是钳回1.0还是整体变暗，都要等需求方解锁设备后用真机复测。
             metal.wantsExtendedDynamicRangeContent = true
-            if let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) {
+            // 色彩空间必须与着色器**实际输出的编码**对上（需求方2026-09-18 实机：内置屏开EDR后
+            // 「所有气球颜色变浅」）。原来用的是`extendedLinearSRGB`——那是**线性**空间，
+            // 合成器会把缓冲里的值当线性光强，再按sRGB传递函数编码去显示。而本工程的着色器
+            // 从颜色预设到最终输出全程走的是**sRGB编码值**（`BalloonColor`的分量就是拾色器里的
+            // 0到1，没有任何解码），把它当线性解读等于又做了一次「线性到sRGB」的提亮：
+            // 0.5会被显示成0.735，整体发白。改用`extendedSRGB`：同样是扩展范围（允许小于0、大于1，
+            // 高光头空间照留），但传递函数是sRGB，与着色器输出的编码一致，0到1这一段的显示结果
+            // 与`bgra8Unorm`路径相同。
+            if let space = CGColorSpace(name: CGColorSpace.extendedSRGB) {
                 metal.colorspace = space
             }
             // HDR10静态元数据：峰值亮度是猜的保守值（消费级HDR显示器常见的一档），
@@ -197,6 +231,7 @@ final class LayerManager {
         // 新表面重建后第一帧必须整个走完（哪怕内容与断屏前逐位相同），否则新层还没画过
         // 任何东西就被「相同帧跳过」拦住，屏幕上会一直是空的。
         invalidateFrameCache()
+        resetSurfaceHandover()
     }
 
     func rebuild(displays: DisplayManager) {
@@ -210,6 +245,7 @@ final class LayerManager {
         }
         // 理由同`teardown()`：新表面是空的，不能被「相同帧跳过」拦住第一帧。
         invalidateFrameCache()
+        resetSurfaceHandover()
     }
 
     /// 让下一帧强制走完整提交路径，不管内容跟上一帧比起来是否逐位相同（回归修复，决策184排期批二）。
@@ -225,6 +261,15 @@ final class LayerManager {
     func invalidateFrameCache() {
         lastRenderedBalloons = nil
         consecutiveIdenticalFrameSkips = 0
+    }
+
+    /// 表面被销毁重建后，「上一帧画在哪张表面」这份记录就作废了（旧表面已经不存在，
+    /// 新表面从来没画过东西）。不清掉的话重建后第一帧会往刚建好的表面上多画一份交接副本。
+    /// `teardown()`/`rebuild(displays:)`都要调。
+    private func resetSurfaceHandover() {
+        lastSurfaceKeyByBalloon.removeAll()
+        hasLingeringSurfaceCopies = false
+        lastFrameAssignment.removeAll()
     }
 
     /// 覆盖层是否在当前Space可见（§4「切到别的Space降到idle」判据用，`NSWindow.isOnActiveSpace`）。
@@ -244,8 +289,34 @@ final class LayerManager {
         }
     }
 
+    /// 测试专用：建表面时不把覆盖窗口调到最前。
+    ///
+    /// 为什么要这个开关：`DisplayRebuildTests`／`SameFrameSkipTests`会在**真实屏幕**上走一遍
+    /// `rebuild(displays:)`，而`makeSurface`末尾的`orderFrontRegardless()`会把覆盖窗口真的摆上桌面。
+    /// 决策106 定的是「测试一律离屏」，需求方又常常在同一台机器上实机测试，测试进程不该往他屏幕上
+    /// 放任何窗口。窗口的`frame`在初始化与`setFrame`时就已经定下来，**不依赖有没有上屏**
+    /// （2026-09-18 实测：未`orderFront`的窗口读回的`frame`与上屏后一致），所以关掉它不影响
+    /// 这几条测试真正要验的东西。唯一的副作用是`NSWindow.isVisible`为假，
+    /// 诊断里的`surfaceWindowHidden`会因此报出来，测试侧显式排除这一条。产品路径恒为`false`。
+    static var suppressesOrderFrontForTesting = false
+
     private func makeSurface(screen: NSScreen, displayID: Int, layer: BalloonLayer) -> Surface {
-        let window = OverlayWindow(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false, screen: screen)
+        // 覆盖窗口的矩形口径（2026-09-18 实测，决策179 推测甲**证实**）：
+        // `NSWindow(contentRect:styleMask:backing:defer:screen:)`带`screen:`时把`contentRect`
+        // 当作**该屏自己的坐标系**（原点在该屏左下）解释，因此传全局矩形等于把屏幕原点加了两遍。
+        // 本机上下双屏实测：上屏`frame`是(-462, 1112, 2560×1440)，原写法建出来的窗口落在
+        // (-924, 2224)——原点正好翻倍。主屏原点恒为(0, 0)，翻倍等于没动，所以这条缺陷只在副屏上
+        // 出现，单屏机器永远复现不了（决策179 当初只能列成推测就是这个原因）。
+        //
+        // 改法：`contentRect`按文档换成**屏内坐标**（原点(0, 0)、尺寸取该屏），再用`setFrame`
+        // 按全局矩形显式钉一次。两步分别实测都能给出与`screen.frame`逐位相同的`frame`
+        // （borderless 窗口没有标题栏，frame 与 contentRect 相等，`setFrame`也不会被
+        // `constrainFrameRect`挪动）。留着`setFrame`不是冗余：**「窗口 frame 严格等于该屏全局
+        // frame」是渲染原点、命中换算与`DisplayDiagnostics.surfaceWindowOffScreen`三处共用的口径**，
+        // 写成显式一行比依赖初始化方法的文档解释更不容易再错一次。
+        let window = OverlayWindow(contentRect: NSRect(origin: .zero, size: screen.frame.size),
+                                   styleMask: [.borderless], backing: .buffered, defer: false, screen: screen)
+        window.setFrame(screen.frame, display: false)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
@@ -269,7 +340,7 @@ final class LayerManager {
         view.layer?.addSublayer(metal)
         view.layer?.addSublayer(marquee)
         window.contentView = view
-        window.orderFrontRegardless()
+        if !LayerManager.suppressesOrderFrontForTesting { window.orderFrontRegardless() }
         metal.drawableSize = CGSize(width: view.bounds.width * screen.backingScaleFactor,
                                     height: view.bounds.height * screen.backingScaleFactor)
         return Surface(window: window, metalLayer: metal, marquee: marquee, screenFrame: screen.frame, displayID: displayID, layer: layer)
@@ -308,20 +379,29 @@ final class LayerManager {
         }
     }
 
+    /// 全局光源的几何（纯函数，测试与产品共用）：光源放在允许区域的左上角，半径取区域对角线，
+    /// 这样整屏的衰减平缓、更接近平行光。**入参与出参都是米**——着色器的
+    /// `falloff = 1/(1+(distance/radius)^2)`在世界坐标里算，传点进来就等于把衰减尺度放大
+    /// `pointsPerMeter`倍（那正是决策185 记的那个单位错误）。
+    static func globalLight(regionFrame f: BoardRect, intensity: Double)
+        -> (position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>) {
+        let diagonal = (f.width * f.width + f.height * f.height).squareRoot()
+        return (position: Vector2(x: f.minX, y: f.maxY), radius: diagonal,
+                intensity: intensity, color: SIMD3<Float>(1.0, 0.98, 0.94))
+    }
+
     /// 帧边界：按快照把每只气球分派到「所在显示器 × 层级」的表面，交给Metal渲染管线。
     /// 全局光源：屏幕左上角，半径取整屏对角线，使全屏衰减平缓（接近平行光）。
-    private func globalLight(displays: DisplayManager)
+    func globalLight(displays: DisplayManager)
         -> [(position: Vector2, radius: Double, intensity: Double, color: SIMD3<Float>)] {
         guard globalLightEnabled, let first = displays.displays.first else { return [] }
-        // **已知的单位错误，故意保留（决策185）**：`first.frame`是点、这里当米用，而着色器的
-        // `falloff = 1/(1+(distance/radius)^2)`要的是米。光源位置与半径因此被夸大约736倍
-        // （本机1710×1112点、735.7 pt/m：半径2039.8「米」对应正确值2.77米），衰减实质失效、等于均匀光。
-        // 2026-09-17夜间已查明并写出修正（改用`first.region.frame`，米制），但修正会让远角落的全局光
-        // 降到一半、改变需求方已验收的光照观感；他不在场，编排者决定不替他改，两条路摆在指引决策185里等他定。
-        let f = first.frame
-        let diagonal = (f.width * f.width + f.height * f.height).squareRoot()
-        return [(position: Vector2(x: f.minX, y: f.maxY), radius: diagonal,
-                 intensity: globalLightIntensity, color: SIMD3<Float>(1.0, 0.98, 0.94))]
+        // 单位修正（决策185 末段的甲案，需求方2026-09-18 定案接受）：用`first.region.frame`（**米**），
+        // 不是`first.frame`（点）。着色器的`falloff = 1/(1+(distance/radius)^2)`要的是米，
+        // 原来拿点当米，光源位置与半径被夸大`pointsPerMeter`倍（本机1710×1112点、735.7 pt/m：
+        // 位置(0, 1112)「米」、半径2039.8「米」，正确值是(0, 1.51)米、半径2.77米），
+        // 衰减实质失效、等于一盏均匀光。修正后屏幕远角落（距离等于半径处）的全局光降到一半，
+        // 这正是需求方接受的观感变化。
+        return [LayerManager.globalLight(regionFrame: first.region.frame, intensity: globalLightIntensity)]
     }
 
     func render(_ snapshot: WorldSnapshot, displays: DisplayManager) {
@@ -331,8 +411,13 @@ final class LayerManager {
         // 加了一层上限（回归修复）：连续跳过次数到了`maxConsecutiveIdenticalFrameSkips`就不再跳过，
         // 无论内容是否真的相同都强制走一次完整提交——防止某个会改变画面但忘了调
         // `invalidateFrameCache()`的入口，把画面永久卡在旧帧上。
+        // `!hasLingeringSurfaceCopies`（闪烁修复）：上一帧是换表面的交接帧、旧表面上多画了一份，
+        // 这一帧必须真的提交才能把那份副本清掉。内容逐位相同恰恰是最常见的情形——
+        // 按下之后光标不动，快照就不再变——跳过的话旧表面上那份会一直留到下次画面变化，
+        // 变成「按一下多出一只重影」。
         if let last = lastRenderedBalloons, snapshot.balloons == last,
            snapshot.connections == lastRenderedConnections, windows == lastRenderedWindows,
+           !hasLingeringSurfaceCopies,
            consecutiveIdenticalFrameSkips < LayerManager.maxConsecutiveIdenticalFrameSkips {
             skippedIdenticalFrameCount += 1
             consecutiveIdenticalFrameSkips += 1
@@ -365,12 +450,24 @@ final class LayerManager {
         }
         let registered = renderer.registeredShapes
         var byKey: [String: [BalloonSnapshot]] = [:]
+        // 交接（需求方2026-09-18「点击气球时闪烁一次」）：换表面的那一帧新旧两张表面都画。
+        // 上一帧的归属要先存下来再覆盖，下面的连接线也用同一份。
+        let previousKeys = lastSurfaceKeyByBalloon
+        let existingKeys = Set(surfaces.map { "\($0.displayID)/\($0.layer.rawValue)" })
+        var currentKeys: [BalloonID: String] = [:]
+        var lingering = false
         for b in snapshot.balloons where registered.contains(b.shape.rawValue) {
             let center = displays.toPoints(b.centroid)
             guard let index = surfaceIndex(centerPoints: center, layer: b.layer) else { continue }
             let surface = surfaces[index]
-            byKey["\(surface.displayID)/\(surface.layer.rawValue)", default: []].append(b)
+            let key = "\(surface.displayID)/\(surface.layer.rawValue)"
+            currentKeys[b.id] = key
+            let keys = LayerManager.handoverKeys(current: key, previous: previousKeys[b.id], existing: existingKeys)
+            for k in keys { byKey[k, default: []].append(b) }
+            if keys.count > 1 { lingering = true }
         }
+        lastSurfaceKeyByBalloon = currentKeys
+        hasLingeringSurfaceCopies = lingering
         var linesByKey: [String: [BalloonRenderer.ConnectionLine]] = [:]
         // 绳色取两端气球本色、不透明度随各自的用户透明度走（决策150「透明度与气球接近」的口径）；
         // 与窗口的连接另一端没有气球，两端同色、不渐变
@@ -389,8 +486,12 @@ final class LayerManager {
             let middle = c.points.map { Vector2(x: Double($0.x), y: Double($0.y)) }
             let colorA = ropeColor(a)
             let colorB = c.balloonB.flatMap { id in snapshot.balloons.first { $0.id == id } }.map(ropeColor) ?? colorA
-            linesByKey["\(surface.displayID)/\(surface.layer.rawValue)", default: []]
-                .append(BalloonRenderer.ConnectionLine(points: [pa] + middle + [pb], colorA: colorA, colorB: colorB))
+            let line = BalloonRenderer.ConnectionLine(points: [pa] + middle + [pb], colorA: colorA, colorB: colorB)
+            // 绳子跟着端点A的表面走，所以它和气球一样会在换表面那一帧断一下，用同一条交接规则。
+            let key = "\(surface.displayID)/\(surface.layer.rawValue)"
+            for k in LayerManager.handoverKeys(current: key, previous: previousKeys[a.id], existing: existingKeys) {
+                linesByKey[k, default: []].append(line)
+            }
         }
         // 连接线半宽取1.5 pt
         let halfWidth = displays.metersFromPoints(1.5)
@@ -446,5 +547,6 @@ final class LayerManager {
             }
             surfaces[index].hadContent = !list.isEmpty || !lines.isEmpty || !glows.isEmpty
         }
+        lastFrameAssignment = byKey.mapValues { $0.map { $0.id } }
     }
 }

@@ -14,6 +14,19 @@ import BalloonCore
 /// `CAMetalLayer`，不依赖屏幕上显示了什么。
 final class SameFrameSkipTests: XCTestCase {
 
+    /// 与`DisplayRebuildTests`同理：这几条在真实屏幕上建表面并提交帧，不能让覆盖窗口真的上屏
+    /// （决策106「测试一律离屏」，需求方可能正在同一台机器上实机测试）。
+    /// `isOnActiveSpace`不受影响（实测：未`orderFront`的`.canJoinAllSpaces`窗口仍返回 true）。
+    override func setUp() {
+        super.setUp()
+        LayerManager.suppressesOrderFrontForTesting = true
+    }
+
+    override func tearDown() {
+        LayerManager.suppressesOrderFrontForTesting = false
+        super.tearDown()
+    }
+
     private func makeManagers() throws -> (LayerManager, DisplayManager) {
         try XCTSkipIf(MTLCreateSystemDefaultDevice() == nil, "没有可用的Metal设备")
         try XCTSkipIf(NSScreen.screens.isEmpty, "没有可用的屏幕")
