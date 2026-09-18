@@ -77,7 +77,18 @@ final class InputRouterTests: XCTestCase {
         router.mouseDown(at: p, modifiers: [], rightButton: true)
         router.mouseUp(at: p, modifiers: [])
         XCTAssertEqual(opened.first ?? nil, 7)
-        XCTAssertTrue(commands.isEmpty, "右键点退避球开菜单：不该发出任何WorldCommand（无grabBegin也无grabEnd）")
+        // 需求方2026-09-18起这条路径会发一条`selectionChanged`（把选择换成被右键的那一只，
+        // 让描边立刻出现）。**层级不受影响**才是这个用例要钉的事：`selectionChanged`只改选中，
+        // 不像`grabBegin`那样把已退避的球提到`.front`。
+        XCTAssertEqual(commands.count, 1, "除了立刻选中之外不该发别的，实际为\(commands)")
+        guard case let .selectionChanged(ids) = commands[0] else {
+            return XCTFail("唯一那条命令应当是selectionChanged，实际为\(commands)")
+        }
+        XCTAssertEqual(ids, [7])
+        XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } },
+                       "决策182：不该发grabBegin（它会把退避球提到.front）")
+        XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } },
+                       "没发过grabBegin，就不该发孤儿grabEnd")
     }
 
     /// 在气球上右键按下、拖开超过阈值：转成框选，不弹菜单，且始终没有`.grabBegin`/`.grabEnd`
@@ -184,13 +195,93 @@ final class InputRouterTests: XCTestCase {
         XCTAssertEqual(cleared(commands), 0)
     }
 
-    /// 右键绝不清空：菜单要对当前选中集合生效（「你们永远在一起吧」「解除全部连接」）。
+    /// 右键绝不**清空**：菜单要有作用对象。点在未选中的球上时换成仅它一只（见下一组用例），
+    /// 但无论如何不会发出空集合。
     func testRightClickNeverClearsSelection() {
         var commands: [WorldCommand] = []
         let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
                                 marquee: { _ in }, selected: [7])
         router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: true)
         XCTAssertEqual(cleared(commands), 0)
+    }
+}
+
+// MARK: - 右键弹菜单时立刻加选中高亮（需求方2026-09-18对决策207 的定案）
+
+/// 在此之前右键只记`pendingMenu`、选中集合原封不动（决策182起连`grabBegin`也不发），
+/// 于是右键一只没选中的球时描边不出现，看不出菜单待会儿作用在谁身上。
+/// 定案：按下那一刻就把选择摆好——未选中的换成仅该项，已在集合里的保持集合（macOS 惯例）。
+extension InputRouterTests {
+    /// 只挑出`selectionChanged`，按顺序。
+    private func selections(_ commands: [WorldCommand]) -> [[BalloonID]] {
+        commands.compactMap { if case let .selectionChanged(ids) = $0 { return ids } else { return nil } }
+    }
+
+    /// 右键点**未选中**的球：按下那一刻就发`selectionChanged([该球])`，不等松开、不等菜单打开。
+    func testRightPressOnUnselectedBalloonSelectsItImmediately() {
+        var commands: [WorldCommand] = []
+        var opened: [BalloonID?] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) },
+                                menuOpened: { opened.append($0) }, marquee: { _ in }, selected: [7])
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands), [[8]], "选择换成仅被右键的那一只（macOS 惯例）")
+        XCTAssertTrue(opened.isEmpty, "选中要在按下那一刻就发出，不能等到菜单打开（决策126：按下不弹）")
+        router.mouseUp(at: NSPoint(x: 2500, y: 500), modifiers: [])
+        XCTAssertEqual(opened.first ?? nil, 8, "松开才弹菜单，作用于刚摆好的选中集合")
+        XCTAssertEqual(selections(commands), [[8]], "松开不再重复发一次")
+    }
+
+    /// 右键点**已在选中集合里**的球：集合原样不动，一条命令都不发
+    /// （多选之后右键要能对整个选区动作：「你们永远在一起吧」「解除全部连接」）。
+    func testRightPressOnSelectedBalloonKeepsTheWholeSelection() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7, 8])
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: true)
+        XCTAssertTrue(selections(commands).isEmpty, "集合不变就别往队列里灌等值命令，实际为\(commands)")
+        router.mouseUp(at: NSPoint(x: 100, y: 100), modifiers: [])
+        XCTAssertTrue(selections(commands).isEmpty)
+    }
+
+    /// 本来什么都没选：同样立刻选中被右键的那一只。
+    func testRightPressWithNothingSelectedStillSelects() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in })
+        router.mouseDown(at: NSPoint(x: 100, y: 100), modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands), [[7]])
+    }
+
+    /// 右键拖成框选（决策126）不受影响：先有「立刻选中那一只」，拖过阈值后由框选路径接管，
+    /// 菜单不弹、也没有`grabBegin`/`grabEnd`。
+    func testRightDragStillBecomesMarqueeAfterTheImmediateSelection() {
+        var commands: [WorldCommand] = []
+        var opened: [BalloonID?] = []
+        var marquees: [BoardRect?] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) },
+                                menuOpened: { opened.append($0) }, marquee: { marquees.append($0) })
+        let start = NSPoint(x: 100, y: 100)
+        router.mouseDown(at: start, modifiers: [], rightButton: true)
+        XCTAssertEqual(selections(commands).first ?? [], [7], "按下先把它选上")
+        router.mouseDragged(to: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 400),
+                            modifiers: [])
+        XCTAssertFalse(marquees.isEmpty, "拖过阈值转框选")
+        XCTAssertFalse(commands.contains { if case .grabBegin = $0 { return true } else { return false } })
+        XCTAssertFalse(commands.contains { if case .grabEnd = $0 { return true } else { return false } })
+        // 松开时框选路径按框住的集合再发一次，覆盖掉按下那一刻的单只选中——这正是要的语义
+        router.mouseUp(at: NSPoint(x: 100 + InputRouter.menuDragThresholdPoints + 20, y: 400), modifiers: [])
+        XCTAssertGreaterThan(selections(commands).count, 1, "框选结束要自己发一次选中集合")
+        XCTAssertNil(marquees.last ?? nil, "矩形要收起")
+    }
+
+    /// 左键路径一个字没改：点未选中的球仍然是「先清空、再抓住」（决策148）。
+    func testLeftClickPathIsUnchanged() {
+        var commands: [WorldCommand] = []
+        let router = makeRouter(sent: { commands.append(contentsOf: $0) }, menuOpened: { _ in },
+                                marquee: { _ in }, selected: [7])
+        router.mouseDown(at: NSPoint(x: 2500, y: 500), modifiers: [], rightButton: false)
+        XCTAssertEqual(selections(commands), [[]], "左键是清空，不是「换成这一只」")
+        XCTAssertTrue(commands.contains { if case let .grabBegin(id, _) = $0 { return id == 8 } else { return false } })
     }
 }
 

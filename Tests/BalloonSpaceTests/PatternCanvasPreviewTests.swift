@@ -87,6 +87,35 @@ final class PatternCanvasPreviewTests: XCTestCase {
     private func isRed(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> Bool { r > 0.45 && g < 0.35 && b < 0.35 }
     private func isBlue(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> Bool { b > 0.45 && r < 0.35 && g < 0.35 }
 
+    /// 这一层在画布上留下了多少痕迹：与「没有这一层」那张图逐像素求三通道差的绝对值之和。
+    ///
+    /// **为什么不透明度那一条不能用`inkPixels(match: isRed)`的像素数来判**（2026-09-18 查修，
+    /// 原判据「不透明度降下来，纯红像素应当变少」实测在深色外观下恒不成立）：
+    /// `isRed`是一条**固定门限**（`r > 0.45`），而画布底色是`NSColor.controlBackgroundColor`
+    /// ——浅色外观下是白(1,1,1)，深色外观下是0.118 的近黑。纯红以 alpha 0.35 压上去，
+    /// 浅色底得到的是(1, 0.70, 0.65)，绿蓝都超过0.35，`isRed`判false，像素数掉到0，判据成立；
+    /// 深色底得到的是**实测(0.485, 0.099, 0.081)**，红通道0.485 刚好还在0.45 那条线之上，
+    /// 于是每一个贴图像素仍然算「红」，像素数一个不少（7884 对 7884），判据恒不成立。
+    /// 也就是说**那条判据量的是「底色够不够暗」，不是「alpha 有没有生效」**——
+    /// 同一份实现在浅色外观下判绿、深色外观下判红（两种外观都实测过）。
+    ///
+    /// alpha 是生效的：同一批像素的红通道由1.0 降到0.485（`OverlayCanvasView.swift`的
+    /// `ctx.setAlpha(slot.opacity)`）。所以改的是判据，不是实现——
+    /// 「半透明＝更接近底色」这件事与底色是什么无关，两种外观下都成立，这里量的就是它。
+    private func inkDelta(_ rep: NSBitmapImageRep, against blank: NSBitmapImageRep) -> Double {
+        var total = 0.0
+        for y in 0..<min(rep.pixelsHigh, blank.pixelsHigh) {
+            for x in 0..<min(rep.pixelsWide, blank.pixelsWide) {
+                guard let a = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
+                      let b = blank.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                total += abs(a.redComponent - b.redComponent)
+                    + abs(a.greenComponent - b.greenComponent)
+                    + abs(a.blueComponent - b.blueComponent)
+            }
+        }
+        return total
+    }
+
     // MARK: - 第4条：加了叠加位，预览里真的出现了图案
 
     func testCanvasDrawsConfiguredPatternPixels() throws {
@@ -144,12 +173,32 @@ final class PatternCanvasPreviewTests: XCTestCase {
             "64×16的长条转90°之后应当是竖的（实测\(turnedInk.box)）")
         XCTAssertGreaterThan(baseInk.box.width, baseInk.box.height, "不转时是横的")
 
-        // 不透明度：半透明之后判据里那个「够红」的像素数应当下降
-        var faded = base; faded.opacity = 0.35
-        XCTAssertLessThan(inkPixels(try draw(faded), match: isRed).count, baseInk.count,
-                          "不透明度降下来，纯红像素应当变少")
-        var invisible = base; invisible.opacity = 0
-        XCTAssertEqual(inkPixels(try draw(invisible), match: isRed).count, 0, "不透明度0应当整层不见")
+        // 不透明度：这一层在画布上留下的**痕迹**应当变淡（判据换过，理由见`inkDelta`）。
+        // 明暗外观各验一遍：alpha 生效与否与画布底色无关，而这条判据在两种外观下都必须成立。
+        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+            func drawThemed(_ slot: OverlaySlot) throws -> NSBitmapImageRep {
+                try render(size: size) {
+                    $0.appearance = NSAppearance(named: appearance)
+                    $0.asset = asset; $0.images = [image]; $0.colorPresets = []; $0.slots = [slot]
+                }
+            }
+            // 参照系是**同一个叠加位、不透明度0**那一张，不是「没有叠加位」那一张：
+            // 手柄圆点是逐叠加位画的（`drawHandles`不看`enabled`与`opacity`），
+            // 拿「没有叠加位」当参照的话，差值里会混进手柄那一坨，量的就不是贴图本身了。
+            var invisible = base; invisible.opacity = 0
+            let blank = try drawThemed(invisible)
+            var faded = base; faded.opacity = 0.35
+            let full = inkDelta(try drawThemed(base), against: blank)
+            let dim = inkDelta(try drawThemed(faded), against: blank)
+            XCTAssertGreaterThan(full, 0, "\(appearance.rawValue)：不透明度1时这一层当然要看得见")
+            XCTAssertGreaterThan(dim, full * 0.05,
+                                 "\(appearance.rawValue)：0.35 还不至于看不见（实测\(dim)对\(full)）")
+            XCTAssertLessThan(dim, full * 0.8,
+                              "\(appearance.rawValue)：不透明度降到0.35，这一层留下的痕迹应当明显变淡（实测\(dim)对\(full)）")
+            // 不透明度0：贴图一笔都不画（判据用像素数就够，与底色无关——压根没有墨压上去）
+            XCTAssertEqual(inkPixels(blank, match: isRed).count, 0,
+                           "\(appearance.rawValue)：不透明度0应当整层不见")
+        }
 
         // 着色 + 颜色来源：蒙版档拿alpha当形状整张换色，红图应当被换成蓝
         var stencil = base

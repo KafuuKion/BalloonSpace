@@ -830,6 +830,31 @@ public struct ContactSolver {
     public static var diagnosticUntangleHits = 0
     public static var diagnosticRingBlocked = 0
     public static var diagnosticSelfPenetrating = 0
+    /// **球间诊断计数**（同一个`diagnosticCounters`开关）：球间候选数、球间接触实际施加的修正总量（m，
+    /// 三个顶点的位移模之和）、球间最大穿透深度（m）。
+    /// 用来回答「顶点陷得比候选带宽还深之后，候选还在不在、修正还剩多少」——耳朵吸入那条轨的核心判据。
+    public static var diagnosticPairCandidates = 0
+    public static var diagnosticPairCorrection = 0.0
+    public static var diagnosticPairMaxPenetration = 0.0
+    /// 「默认态 bunny 的耳朵把放气态的球吸进去缠住、不恢复」的修法开关（需求方 2026-09-18 缺陷 7）。
+    ///
+    /// **根因**：一只球陷进对方的**细长附肢**（兔耳）以后，耳朵会卷成一个闭环把它围住。
+    /// 这时逐顶点接触仍在工作——实测每帧 444 个候选、785 mm 修正——可是每个顶点各自按
+    /// 「自己最近那堵墙的外法向」推，而围成一圈的墙法向指向四面八方，**合力接近零**
+    /// （方向一致度 |Σn·d|/Σd 实测 0.018 到 0.174，正常浅接触是 0.86 到 1.00）：
+    /// 球被两侧的墙对着拔河，600 帧一位不动。`PhysicsWorld` 的深重叠兜底也救不了，
+    /// 因为它的判据是「质心距 < 0.85 ×（等面积圆半径之和）」，而耳朵伸出质心远超等效半径
+    /// （卡住时质心距 183 mm、门限只有 138 mm，从来判不成深重叠对）。
+    ///
+    /// 取值：
+    /// - `"a"`（**采用**，默认）：认定缠绕的那一对，陷进去的顶点**统一往同一侧推**（见 `collectIntrusions`），
+    ///   不再各推各的最近墙。门槛之外的一切接触逐位不变。
+    /// - `"off"`：改前行为，只为 A/B 保留。
+    /// - `"b"`：连续碰撞回推（见 `entryBacktrack`），实测只把门限挪了一档（96 例里 8 例仍被吸住）。
+    /// - `"c"`／`"ac"`：缠绕对再走一次整体分离（在 `PhysicsWorld` 里），实测 96 例里 2 例仍被吸住，
+    ///   且**两次把气球推进「不可恢复状态」触发复位**，所以没采用。
+    ///   乙与丙的这几个数是在门槛 8／0.5 下量的（见 `earWrapMinVertices`），没有按定案门槛重跑。
+    public static var earFixMode = "a"
     var marginEffective: Double { ContactSolver.diagnosticMargin ?? margin }
     var maxCorrectionEffective: Double { ContactSolver.diagnosticMaxCorrection ?? maxCorrection }
     /// 自碰撞专用的胶囊半径，m（决策122）。<=0表示沿用`capsuleRadius`。
@@ -857,6 +882,28 @@ public struct ContactSolver {
     /// 刚体场不改变任何两点间的相对位置，所以解缠的收敛行为、腔形态、自交、穿透都不受影响，
     /// 被抵掉的只有整体平动与自转。决策170 留过同一类错误的档（约束注入角动量，且只扣净力不扣净力矩）。
     public static var untangleRigidCompensation = true
+    /// 自碰撞的**连续碰撞检测**（2026-09-18，候选甲）：见`project`里 1.5 步的长注释。
+    /// 关掉即回到 2026-09-18 之前的行为，只为 A/B 保留。
+    public static var selfCCDEnabled = true
+    /// 连续碰撞检测的最小环距。与`untangleMinRing`同一个口径、同一个默认值：
+    /// 环上相邻的两段贴合是正常折叠（按压凹坑的两壁），拦住它会把球压不动。
+    public static var selfCCDMinRing = 8
+    /// 连续碰撞检测夹回去之后至少留出的间隙，m。夹回「子步起点的间距」时那个间距可能本来就接近0，
+    /// 留一点余量免得下一子步又从零开始判。
+    public static var selfCCDMinSkin = 0.0005
+    /// 候选乙：抓取／球皮外力的合力在「本子步就要压出自穿透」时按预测衰减。
+    /// 真正的乘法在`SoftBalloon.deformationBrake`里（那是`applyGrabSpring`唯一的打折口），
+    /// 这里只放开关与每只球的当前系数，由`project`写、`SoftBalloon`读。
+    public static var grabPenetrationFade = true
+    /// 候选乙的衰减底线：预测到穿透时合力最多衰减到这个比例，不至于让抓取彻底失灵。
+    public static var grabPenetrationFadeFloor = 0.0
+    /// 兜底夹持的最大趟数与每趟往回夹的比例。0.5 的六趟把位移夹到原来的 1.6%，
+    /// 等价于「夹回子步起点」，而前几趟通常就够了（实测多数子步 1 到 2 趟即无新交叉）。
+    public static var selfCCDPasses = 6
+    public static var selfCCDClampStep = 0.5
+    /// 诊断计数：连续碰撞检测本子步拦下多少次穿越、兜底夹持跑了多少趟。
+    public static var diagnosticCCDHits = 0
+    public static var diagnosticCCDClamps = 0
     /// 推测式接触（决策110）：按这一子步的接近速度预判接触，避免高速时直接穿过3 mm的胶囊带。
     /// 速度余量上限，m：一帧内相对位移超过它的接触可能漏检（穿越），但避免高速或发散状态把每条边插进上千个格子。
     public var maxSpeedMargin: Double = 0.05
@@ -1058,6 +1105,167 @@ public struct ContactSolver {
     private var untangleNetP: [Vector2] = []
     private var untangleNetL: [Double] = []
     private var untangleNetHit: [Bool] = []
+    /// 候选乙：本子步每只球的「自穿透预测」衰减系数，帧末写回`SoftBalloon.selfPenetrationFade`。
+    private var penFade: [Double] = []
+
+    // MARK: - 耳朵吸入（需求方 2026-09-18 缺陷 7）
+
+    /// 一只球陷进另一只球里的统计（有序对：`vertexBalloon` 陷进 `edgeBalloon`）。
+    /// 每子步由 `collectIntrusions` 重算，只在 `earFixMode != "off"` 时才算。
+    struct PairIntrusion {
+        var vertexBalloon: Int
+        var edgeBalloon: Int
+        /// 判在对方**内侧**（`side < 0`）的顶点数。
+        var count: Int
+        /// 这些顶点的穿透深度之和，m。
+        var sumDepth: Double
+        /// 穿透深度加权的「最近边外法向」之和：模长除以 `sumDepth` 就是**方向一致度**。
+        var sumNormal: Vector2
+        /// 被认定为「缠绕」（各顶点往不同侧推、合力抵消）时的统一推开方向。
+        var escape: Vector2
+        var wrapped: Bool
+    }
+
+    /// 认定「缠绕」的两条门槛：陷进去的顶点数，与方向一致度的上限。
+    /// 一致度 = |Σ n_i·depth_i| / Σ depth_i：1 是所有顶点都往同一侧推（正常的浅接触），
+    /// 0 是互相完全抵消（耳朵把球围成一圈，每帧几百毫米修正、合力却是零）。
+    /// 实测：缠住时一致度 0.005 到 0.26、陷入顶点 79 到 93；
+    /// 正常两球相撞（放气球撞 bunny 身体、默认态相撞）一致度 0.86 到 1.00、陷入顶点 0 到 6。
+    ///
+    /// **两条门槛是扫出来的**，两组场景一起看（耳朵 96 例扫描 ／ 60 只密排 900 帧
+    /// `press_main --densepack 60 --assets`）：
+    ///
+    /// | 顶点数／一致度 | 耳朵吸住 | 密排末态最大边 λ | 「不可恢复状态」复位 |
+    /// |---|---|---|---|
+    /// | 改前 | 9/96 | 4.676 | 0 |
+    /// | 8 / 0.50 | 1/96 | **7.526** | 0 |
+    /// | **8 / 0.35（采用）** | **1/96** | **4.674** | 0 |
+    /// | 16 / 0.35 | 2/96 | 4.676 | 1 |
+    /// | 24 / 0.25 | 6/96 | 4.680 | 1 |
+    /// | 32 / 0.20 | 10/96 | 4.675 | 0 |
+    ///
+    /// 一致度放到 0.5 时，密排里会有一只球的一条边**长期停在 λ=7.53**（材料上限 λ_max 5.806，
+    /// 正是决策191 治的那类「永久过拉」）——统一方向推得太频繁，把膜拉住了；收到 0.35 就回到改前。
+    /// 再往紧收（顶点数 16 以上）耳朵这边直接退步，32/0.20 时比改前还差。
+    public static var earWrapMinVertices = 8
+    public static var earWrapMaxAgreement = 0.35
+
+    /// 本子步认定为缠绕的有序对（`PhysicsWorld` 的深重叠兜底要读它，候选丙）。
+    public private(set) var wrappedPairs: [(a: Int, b: Int)] = []
+    private var intrusions: [PairIntrusion] = []
+
+    /// 预扫一遍球间候选，统计「谁陷进了谁、陷得多深、各顶点想往哪推」。
+    /// 这一遍只在候选修法开启时跑；关闭时 `project` 的算术与改前逐位相同。
+    private mutating func collectIntrusions(_ candidates: [ContactCandidate], balloons: [SoftBalloon]) {
+        intrusions.removeAll(keepingCapacity: true)
+        wrappedPairs.removeAll(keepingCapacity: true)
+        let rPair = capsuleRadius
+        for c in candidates where c.vertexBalloon != c.edgeBalloon {
+            let a = balloons[c.vertexBalloon]
+            let b = balloons[c.edgeBalloon]
+            let p = a.positions[c.vertex]
+            guard let f = ContactSolver.nearestFeature(point: p, on: b, edges: c.edges) else { continue }
+            if f.side >= 0 { continue }
+            let depth = f.distance + rPair
+            var k = -1
+            for (i, s) in intrusions.enumerated()
+            where s.vertexBalloon == c.vertexBalloon && s.edgeBalloon == c.edgeBalloon { k = i; break }
+            if k < 0 {
+                intrusions.append(PairIntrusion(vertexBalloon: c.vertexBalloon, edgeBalloon: c.edgeBalloon,
+                                                count: 0, sumDepth: 0, sumNormal: .zero, escape: .zero, wrapped: false))
+                k = intrusions.count - 1
+            }
+            intrusions[k].count += 1
+            intrusions[k].sumDepth += depth
+            intrusions[k].sumNormal += f.normal * depth
+        }
+        for i in intrusions.indices {
+            let s = intrusions[i]
+            guard s.count >= ContactSolver.earWrapMinVertices, s.sumDepth > 1e-12 else { continue }
+            let agreement = s.sumNormal.length / s.sumDepth
+            guard agreement < ContactSolver.earWrapMaxAgreement else { continue }
+            // 统一推开方向取「对方质心指向自己质心」：耳朵卷成一圈围住球时，逐顶点的最近边法向
+            // 指向四面八方、合力为零，只有这一条方向对整只球是一致的，也是离开对方本体最短的一路。
+            let a = balloons[s.vertexBalloon], b = balloons[s.edgeBalloon]
+            let u = (a.centroid - b.centroid).normalized(or: s.sumNormal.normalized(or: Vector2(x: 0, y: 1)))
+            intrusions[i].escape = u
+            intrusions[i].wrapped = true
+            wrappedPairs.append((s.vertexBalloon, s.edgeBalloon))
+        }
+    }
+
+    /// 已认定缠绕的有序对的统一推开方向；不是缠绕对时返回 nil。
+    private func wrappedEscape(_ vertexBalloon: Int, _ edgeBalloon: Int) -> Vector2? {
+        for s in intrusions where s.wrapped && s.vertexBalloon == vertexBalloon && s.edgeBalloon == edgeBalloon {
+            return s.escape
+        }
+        return nil
+    }
+
+    /// 顶点对一组候选边的最近特征（与 `project` 里第 1、2 步同一套算法，供预扫复用）。
+    static func nearestFeature(point p: Vector2, on b: SoftBalloon, edges: [Int])
+        -> (edge: Int, t: Double, distance: Double, normal: Vector2, side: Double)? {
+        var bestEdge = -1
+        var bestT = 0.0
+        var bestQ = Vector2.zero
+        var bestDist = Double.infinity
+        for e in edges {
+            let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
+            let ab = pb - pa
+            let l2 = ab.lengthSquared
+            if l2 < 1e-24 { continue }
+            var t = (p - pa).dot(ab) / l2
+            t = Swift.min(Swift.max(t, 0.0), 1.0)
+            let q = pa + ab * t
+            let d = q.distance(to: p)
+            if d < bestDist { bestDist = d; bestEdge = e; bestT = t; bestQ = q }
+        }
+        if bestEdge < 0 { return nil }
+        let e0 = bestEdge, e1 = b.nextVertex[bestEdge]
+        let pa = b.positions[e0], pb = b.positions[e1]
+        let ab = pb - pa
+        let len = ab.length
+        if len < 1e-12 { return nil }
+        let outward = Vector2(x: ab.y / len, y: -ab.x / len)
+        var featureNormal = outward
+        if bestT <= 0 || bestT >= 1 {
+            let k = bestT <= 0 ? e0 : e1
+            let prev = b.positions[b.prevVertex[k]], next = b.positions[b.nextVertex[k]]
+            let e = next - prev
+            featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+        }
+        let side = (p - bestQ).dot(featureNormal)
+        return (bestEdge, bestT, bestDist, featureNormal, side)
+    }
+
+    /// 候选乙（连续碰撞回推）：顶点从上一子步位置走到当前位置的那一段，如果真的穿过了候选里的某条边，
+    /// 就回推到**进入点**外侧，而不是按「当前最近边的外法向」推——后者在薄特征（耳朵）里会把顶点
+    /// 推到对面那堵墙上去，方向恰好是继续往里钻。返回的是要加到该顶点上的位移。
+    static func entryBacktrack(balloonA a: SoftBalloon, vertex v: Int, balloonB b: SoftBalloon,
+                               edges: [Int], radius: Double) -> Vector2? {
+        let p = a.positions[v]
+        let q = a.previousPositions[v]
+        if q.distance(to: p) < 1e-9 { return nil }
+        var best: (point: Vector2, normal: Vector2, t: Double)?
+        for e in edges {
+            let pa = b.positions[e], pb = b.positions[b.nextVertex[e]]
+            guard PolygonMath.segmentsIntersect(q, p, pa, pb) else { continue }
+            let ab = pb - pa
+            let len = ab.length
+            if len < 1e-12 { continue }
+            let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+            // 交点参数：沿 q→p 的比例，取**最早**穿过的那条边
+            let denom = (p - q).dot(nrm)
+            if Swift.abs(denom) < 1e-15 { continue }
+            let t = (pa - q).dot(nrm) / denom
+            if t < 0 || t > 1 { continue }
+            if best == nil || t < best!.t {
+                best = (q + (p - q) * t, (p - q).dot(nrm) > 0 ? nrm * -1.0 : nrm, t)
+            }
+        }
+        guard let hit = best else { return nil }
+        return hit.point + hit.normal * radius - p
+    }
 
     /// 投影全部候选一轮（Jacobi累加）：每组取最近的边作为接触特征，法向与摩擦修正先累加到每个顶点，
     /// 再按`maxCorrection`限幅一次施加。多个邻球同时压同一顶点或同一条边时，逐个顺序施加会把该顶点在一个子步内搬走几厘米并撕开膜面。
@@ -1088,9 +1296,21 @@ public struct ContactSolver {
             untangleNetP = [Vector2](repeating: .zero, count: balloons.count)
             untangleNetL = [Double](repeating: 0, count: balloons.count)
             untangleNetHit = [Bool](repeating: false, count: balloons.count)
+            penFade = [Double](repeating: 1, count: balloons.count)
         }
-        for i in 0..<balloons.count { untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false }
+        for i in 0..<balloons.count {
+            untangleNetP[i] = .zero; untangleNetL[i] = 0; untangleNetHit[i] = false; penFade[i] = 1
+        }
         for i in 0..<total { accum[i] = .zero; accumShift[i] = .zero; pairPenetrationNow[i] = 0 }
+        // 缠绕认定的预扫（耳朵吸入）：只在候选修法开启时跑，关闭时下面的算术与改前逐位相同。
+        // 模式在进循环前解成两个布尔：`earFixMode` 是字符串，逐候选比字符串会进热路径。
+        let fixConsistentSide = ContactSolver.earFixMode == "a" || ContactSolver.earFixMode == "ac"
+        let fixBacktrack = ContactSolver.earFixMode == "b"
+        if ContactSolver.earFixMode != "off" {
+            collectIntrusions(candidates, balloons: balloons)
+        } else if !wrappedPairs.isEmpty {
+            wrappedPairs.removeAll(keepingCapacity: true)
+        }
         var touched = false
         for c in candidates {
             let a = balloons[c.vertexBalloon]
@@ -1163,9 +1383,96 @@ public struct ContactSolver {
             // 是正常折叠，被当成缠绕往「另一侧」推只会把坑越推越深——实测不设门槛时5 N按压内陷由19.89 mm
             // 涨到38.57 mm（球变软一倍）。真正的缠绕发生在环距十几到几十之间（notes实测17到37）。
             var crossHit: (normal: Vector2, depth: Double)?
+            if ContactSolver.diagnosticCounters, !isSelf { ContactSolver.diagnosticPairCandidates += 1 }
             if ContactSolver.diagnosticCounters, isSelf {
                 ContactSolver.diagnosticSelfCandidates += 1
                 if a.ringDistance(c.vertex, e0) < untangleMinRing { ContactSolver.diagnosticRingBlocked += 1 }
+            }
+            // 1.4 候选乙（2026-09-18）：自穿透**预测**对外力合力的衰减。
+            //
+            // 判据是「本子步这一对之间靠近了多少」比「还剩多少间距」：靠近量大于剩余间距，
+            // 就说明照这个劲头再走一个子步一定穿过去，于是把抓取／球皮外力按 剩余/靠近 打折。
+            // 为什么不能用现成的`deformationBrake`：它读的是**整体**形变（投影宽度比），
+            // 而「一瓣折到另一瓣上」在两个主轴上的投影宽度几乎不变——实测首次交错那一帧
+            // 刹车读数一路是 1.000（隔离快照，见 data/investigations/notes-drag-intersection）。
+            // 系数写在球上、由`SoftBalloon.deformationBrake`乘出去，见那里的注释。
+            // 环距门槛与 CCD 一致：正常按压折叠不该被减力。
+            if isSelf, ContactSolver.grabPenetrationFade,
+               a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
+                let gap = Swift.max(bestDist - r, 0)
+                let dv = a.positions[c.vertex] - a.previousPositions[c.vertex]
+                let de = (b.positions[e0] - b.previousPositions[e0]) * (1.0 - bestT)
+                    + (b.positions[e1] - b.previousPositions[e1]) * bestT
+                let sepDir = bestDist > 1e-12 ? dvec * (1.0 / bestDist) : featureNormal
+                let closing = -(dv - de).dot(sepDir)
+                if closing > 1e-9, closing > gap {
+                    let f = Swift.max(ContactSolver.grabPenetrationFadeFloor, Swift.min(gap / closing, 1.0))
+                    penFade[c.vertexBalloon] = Swift.min(penFade[c.vertexBalloon], f)
+                }
+            }
+            // 1.5 自碰撞的**连续碰撞检测**（候选甲，2026-09-18）。
+            //
+            // 上面那段注释交代了自碰撞没有内外判定、只有一个「按当前间距排斥」的近距屏障。
+            // 需求方报的「贴着屏幕边缘把一瓣往另一瓣掰」实测就卡在这条屏障的时间分辨率上：
+            // 贴墙时墙吃掉平移，抓取弹簧的跟随误差一路涨到力上限（`grabMaxForce` 2 N 满额），
+            // 于是**一个子步里**两瓣之间的间距从 14.3 mm 直接合到 0（隔离快照实测，
+            // `SoftBalloon.diagnosticStageHook` 逐阶段读数，见 data/investigations/notes-drag-intersection）。
+            // 屏障半径在环距25 处才 15.1 mm，而屏障只在**子步末位置**上采样一次：
+            // 子步开始时 pen 只有 -0.75 mm（几乎不修正），子步结束时已经穿过去了——
+            // 屏障从来没有机会在「正在靠近」的那一刻看见它。加大半径或加大 maxCorrection 都不解决
+            // 时间分辨率问题（状态文件第十节已经扫过参数），要补的是**时间维**上的判定。
+            //
+            // 这里补的正是这一维：顶点在本子步内从边的一侧走到了另一侧，就把它夹回起始那一侧的
+            // 胶囊面上。判定用「边的子步起点位置」对起点、「边的当前位置」对终点，所以边自己在动
+            // （另一瓣被甩过来撞上静止的顶点）也一样判得出。
+            // 响应走**与普通接触完全相同的三点质量加权**，而不是解缠那种单边推：
+            // 单边推既不守恒线动量也不守恒角动量，决策190 已经为此付过一次代价。
+            // 作用范围与解缠一致（环距 >= `selfCCDMinRing`）：环上相邻的两段贴合是正常折叠，
+            // 拦住它等于把按压凹坑封死（决策122 记过，5 N 按压内陷会从 19.89 mm 掉下去）。
+            if isSelf, ContactSolver.selfCCDEnabled, a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
+                var best: (normal: Vector2, separation: Double, t: Double, edge: Int)?
+                for e in c.edges where a.ringDistance(c.vertex, e) >= ContactSolver.selfCCDMinRing {
+                    // 两条判据合起来才盖得全「本子步内新出现的穿越」：
+                    // `sweptSelfContact`盖的是「顶点换了边的一侧」（正面扎进去）；
+                    // `freshCrossTarget`盖的是「顶点没换侧、但轮廓边横着滑进来把边跨住了」
+                    // （从边的端点外面滑进展布之内，两个端点自始至终各在一侧）。
+                    // 只做前一条时实测首交错只是从第12帧推到第20帧、并没有拦住（隔离快照 A/B）。
+                    var hit = ContactSolver.sweptSelfContact(balloon: a, vertex: c.vertex,
+                                                             edge0: e, edge1: a.nextVertex[e], skin: r)
+                    if hit == nil {
+                        hit = ContactSolver.freshCrossTarget(balloon: a, vertex: c.vertex,
+                                                             edge0: e, edge1: a.nextVertex[e], skin: r)
+                    }
+                    guard let h = hit else { continue }
+                    // 同时穿过好几条边时取需要推回最远的那条（最深的那次穿越）
+                    if best == nil || Swift.abs(h.separation) > Swift.abs(best!.separation) {
+                        best = (h.normal, h.separation, h.t, e)
+                    }
+                }
+                if let hit = best {
+                    let g0 = hit.edge, g1 = a.nextVertex[hit.edge]
+                    let tc = hit.t
+                    var sep = hit.separation
+                    if Swift.abs(sep) > maxCorrectionEffective {
+                        sep = sep > 0 ? maxCorrectionEffective : -maxCorrectionEffective
+                    }
+                    let wPc = 1.0 / a.masses[c.vertex]
+                    let wAc = (1.0 - tc) * (1.0 - tc) / a.masses[g0]
+                    let wBc = tc * tc / a.masses[g1]
+                    let wsumc = wPc + wAc + wBc
+                    if wsumc > 0 {
+                        let lam = sep / wsumc
+                        let base = accumOffsets[c.vertexBalloon]
+                        accum[base + c.vertex] += hit.normal * (lam * wPc)
+                        accum[base + g0] += hit.normal * (-lam * (1.0 - tc) / a.masses[g0])
+                        accum[base + g1] += hit.normal * (-lam * tc / a.masses[g1])
+                        // 不进搬运：拦下来的这段位移本来就不该留在速度里（非弹性接触）。
+                        // 留在速度里的话下一子步会以同样的速度再撞一次，屏障变成一台弹簧。
+                        if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDHits += 1 }
+                        touched = true
+                        continue
+                    }
+                }
             }
             if isSelf, selfCollisionUntangle, a.ringDistance(c.vertex, e0) >= untangleMinRing {
                 for e in c.edges where a.ringDistance(c.vertex, e) >= untangleMinRing {
@@ -1197,14 +1504,56 @@ public struct ContactSolver {
                 continue
             }
             if isSelf {
-                dist = bestDist
-                if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
+                // **自碰撞的内外判定来自时间方向**（候选甲的主体，2026-09-18）。
+                //
+                // 上面那段注释说清了这条屏障一直缺内外判定：只取正距离、按「当前分开的方向」排斥，
+                // 于是轮廓一旦被推过去，`dvec`就翻向，屏障**反过来把它往里推**——成了一台棘轮。
+                // 实测（隔离快照逐阶段读数）：交错形成之后两瓣之间的间距被这台棘轮压到 0.03 mm，
+                // 而屏障半径在那个环距上是 15 mm，等于完全失效；解缠每子步只走 10%，推不过它。
+                // 闭合凸轮廓上没法用外法向半平面判内外（决策122 已经判过，会凭空造接触），
+                // 但**时间方向上有**：子步起点的构型是不交叉的（这一点由子步末端的兜底夹持保证），
+                // 所以「子步起点时顶点在边的哪一侧」就是正确的一侧。
+                // 把法向按那一侧定向、距离取**带符号**的，屏障就有了方向：穿过去时距离为负、
+                // 穿透量 = dist - r 更负，修正把它往回推，而不是往里推。
+                var signedNormal: Vector2? = nil
+                if ContactSolver.selfCCDEnabled, a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing,
+                   let sgn = ContactSolver.signedSelfSide(balloon: a, vertex: c.vertex, edge0: e0, edge1: e1) {
+                    signedNormal = outward * sgn
+                }
+                if let sn = signedNormal {
+                    n = sn
+                    dist = (p - pa).dot(sn)
+                } else {
+                    dist = bestDist
+                    if dist > 1e-12 { n = dvec * (1.0 / dist) } else { n = featureNormal }
+                }
             } else if side >= 0 {
                 dist = bestDist
                 n = dist > 1e-12 ? dvec * (1.0 / dist) : featureNormal
             } else {
                 dist = -bestDist
                 n = featureNormal
+                // 耳朵吸入的两个候选（默认 `"off"`，走上面那行改前行为）：
+                // 甲＝这一对已被认定缠绕时，整只球按同一个方向推，不再各推各的最近墙；
+                // 乙＝顶点这一子步真的穿过了某条边时，回推到进入点，而不是按当前最近墙的外法向推。
+                if fixConsistentSide {
+                    if let u = wrappedEscape(c.vertexBalloon, c.edgeBalloon) { n = u }
+                } else if fixBacktrack {
+                    if let back = ContactSolver.entryBacktrack(balloonA: a, vertex: c.vertex, balloonB: b,
+                                                               edges: c.edges, radius: r) {
+                        var d = back
+                        let l = d.length
+                        if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
+                        accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
+                        if ContactSolver.diagnosticCounters {
+                            ContactSolver.diagnosticPairCorrection += d.length
+                            ContactSolver.diagnosticPairMaxPenetration =
+                                Swift.max(ContactSolver.diagnosticPairMaxPenetration, bestDist + r)
+                        }
+                        touched = true
+                        continue
+                    }
+                }
             }
             var pen = dist - r
             if pen >= 0 { continue }
@@ -1249,6 +1598,10 @@ public struct ContactSolver {
             accum[accumOffsets[c.vertexBalloon] + c.vertex] += dP
             accum[accumOffsets[c.edgeBalloon] + e0] += dA
             accum[accumOffsets[c.edgeBalloon] + e1] += dB
+            if ContactSolver.diagnosticCounters, !isSelf {
+                ContactSolver.diagnosticPairCorrection += dP.length + dA.length + dB.length
+                ContactSolver.diagnosticPairMaxPenetration = Swift.max(ContactSolver.diagnosticPairMaxPenetration, -pen)
+            }
             if !isSelf {
                 // 每只球最多留8个方向，够退避判据找「方向相反的两处」了
                 if balloonContactNormals[c.vertexBalloon].count < 8 {
@@ -1305,6 +1658,26 @@ public struct ContactSolver {
             }
             touched = true
         }
+        // 候选甲的第三条：把「环距够远的自碰撞候选对」交给`SoftBalloon.endSubstep`末端的兜底夹持。
+        // 为什么不在这里夹：自碰撞求解跑在子步的**接触**位（第4步），而腔面积、逐边、形状匹配
+        // 跑在它**之后**（第5步）——实测接触后已经解干净（0对、间距1.14 mm）的子步，
+        // 被`projectGasArea`重新压出2对（隔离快照逐阶段读数）。夹持必须放在子步真正的末尾，
+        // 而那里（`endSubstep`）看不到候选表，所以候选对由这里递过去。
+        if ContactSolver.selfCCDEnabled {
+            let minRing = ContactSolver.selfCCDMinRing
+            for c in candidates where c.vertexBalloon == c.edgeBalloon {
+                let a = balloons[c.vertexBalloon]
+                for e in c.edges where a.ringDistance(c.vertex, e) >= minRing {
+                    a.selfCCDWatch.append((Int32(c.vertex), Int32(e)))
+                }
+            }
+        }
+        // 候选乙的系数写回球上（要在`touched`早退之前：只预测、没有真修正的那些子步也得衰减）
+        if ContactSolver.grabPenetrationFade {
+            for (bi, b) in balloons.enumerated() where penFade[bi] < 1 {
+                b.selfPenetrationFade = Swift.min(b.selfPenetrationFade, penFade[bi])
+            }
+        }
         if !touched { return }
         // 2.5 解缠的刚体动量补偿（见`untangleRigidCompensation`）：
         // 位移场 dv - ω×r 满足 Σ m_i·d_i = -P 且 Σ m_i(r_i×d_i) = -L，
@@ -1351,6 +1724,126 @@ public struct ContactSolver {
         if lastPairPenetration.count >= total {
             for i in 0..<total { lastPairPenetration[i] = pairPenetrationNow[i] }
         }
+    }
+
+    /// 自碰撞的内外判定（候选甲的主体，2026-09-18）：顶点`v`在**子步起点**时位于边(e0,e1)的哪一侧。
+    ///
+    /// 返回 +1 / -1，乘在边的当前外法向上就得到「指向正确一侧」的法向。
+    /// 子步起点的构型由子步末端的兜底夹持保证不交叉，所以那一侧就是正确的一侧。
+    /// 起点时垂足落在边的展布之外太远（拐角外侧）时符号没有几何意义，返回 nil 退回旧行为。
+    static func signedSelfSide(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int) -> Double? {
+        if v == e0 || v == e1 { return nil }
+        let a0 = b.previousPositions[e0], a1 = b.previousPositions[e1]
+        let ab = a1 - a0
+        let len2 = ab.lengthSquared
+        if len2 < 1e-24 { return nil }
+        let t = (b.previousPositions[v] - a0).dot(ab) / len2
+        if t < -0.5 || t > 1.5 { return nil }
+        let len = len2.squareRoot()
+        let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+        let s = (b.previousPositions[v] - a0).dot(nrm)
+        if Swift.abs(s) < 1e-9 { return nil }
+        // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号
+        let cb = b.positions[e1] - b.positions[e0]
+        let lNow = cb.length
+        if lNow < 1e-12 { return nil }
+        let nNow = Vector2(x: cb.y / lNow, y: -cb.x / lNow)
+        if nrm.dot(nNow) <= 0 { return nil }
+        return s > 0 ? 1.0 : -1.0
+    }
+
+    /// 连续碰撞判据（候选甲，2026-09-18）：顶点`v`在本子步内有没有**穿过**边(e0,e1)。
+    ///
+    /// 与`untangleTarget`的差别是时间维：那条看的是「现在已经交叉了没有」（事后解缠），
+    /// 这条看的是「子步起点在这一侧、子步终点在另一侧」（事前拦截）。
+    /// 边自己也在动，所以起点侧拿边的`previousPositions`判、终点侧拿边的当前位置判——
+    /// 「另一瓣被甩过来撞上静止的顶点」与「顶点被推向静止的另一瓣」两种情形都能判出来。
+    ///
+    /// 返回(边的当前外法向, 需要沿该法向补的位移, 边上的落点参数t)。
+    /// 目标位置是「退回**子步起点那一侧**、间距不超过子步起点原有的那个值、也不超过胶囊半径`skin`」，
+    /// 理由见函数体里那段注释。nil 表示本子步没有穿越。
+    static func sweptSelfContact(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
+                                 skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
+        if v == e0 || v == e1 { return nil }
+        let a0 = b.previousPositions[e0], a1 = b.previousPositions[e1]
+        let c0 = b.positions[e0], c1 = b.positions[e1]
+        let abPrev = a1 - a0, abNow = c1 - c0
+        let lPrev = abPrev.length, lNow = abNow.length
+        if lPrev < 1e-12 || lNow < 1e-12 { return nil }
+        let nPrev = Vector2(x: abPrev.y / lPrev, y: -abPrev.x / lPrev)
+        let nNow = Vector2(x: abNow.y / lNow, y: -abNow.x / lNow)
+        // 边在一个子步里转过90度以上就没法把两端的「同一侧」对上号，交给事后解缠
+        if nPrev.dot(nNow) <= 0 { return nil }
+        let p0 = b.previousPositions[v], p1 = b.positions[v]
+        let sStart = (p0 - a0).dot(nPrev)
+        let sEnd = (p1 - c0).dot(nNow)
+        if sStart == 0 { return nil }
+        if sStart * sEnd > 0 { return nil }
+        // 落点要落在边的展布之内，否则是从端点外面绕过去的，不算穿越
+        // （端点外面本来就有相邻边接着判，在这里当穿越会把正常的绕行也拦下来）
+        let t = (p1 - c0).dot(abNow) / (lNow * lNow)
+        if t < -0.1 || t > 1.1 { return nil }
+        let tc = Swift.min(Swift.max(t, 0.0), 1.0)
+        // 目标位置＝「退回子步起点那一侧的接触面」，但**不推得比子步起点还远**。
+        // 一律推到胶囊面(skin)是行不通的：一个子步里同一小片轮廓上常常同时有十来条这样的约束
+        // （实测一个子步 11 次命中），Jacobi 同时解、每个顶点又要过 `maxCorrection` 的总量限幅，
+        // 目标定得越远互相打架越厉害，实测反而拦不住（尾段仍 2.00 对）。
+        // 夹回起点那一侧是连续碰撞检测的本义（「把位移夹到接触面」），位移最小、不可能注入能量。
+        let back = Swift.min(Swift.max(Swift.abs(sStart), ContactSolver.selfCCDMinSkin), skin)
+        let goal = (sStart > 0 ? 1.0 : -1.0) * back
+        return (nNow, goal - sEnd, tc)
+    }
+
+    /// 「本子步刚形成的交叉」判据（候选甲的第二条，2026-09-18）。
+    ///
+    /// 与`untangleTarget`用的是同一个几何测试（顶点`v`的相邻轮廓边与边(e0,e1)真相交），
+    /// 只多问一句：**子步起点上这一对相交了没有**。没有，就说明这个交叉是本子步刚做出来的，
+    /// 那它就还是「穿入」而不是「已经缠住」——可以按全额推回去，而不必像解缠那样
+    /// 每子步只走`untangleRelaxation`（0.10）那一点点。
+    ///
+    /// 为什么光有`sweptSelfContact`不够：两条边也可以**横着滑进来**相交——
+    /// 顶点自始至终待在边所在直线的同一侧，只是落点参数 t 从展布外滑进了 [0,1]。
+    /// 这时没有任何一个顶点「换过边」，换侧判据看不见它（实测这正是 CCD 单独上阵时
+    /// 仍然在第20帧交错的那条路径）。
+    ///
+    /// 返回口径与`sweptSelfContact`一致：(边的当前外法向, 沿法向要补的位移, 落点参数)。
+    /// 目标位置取「相邻端点所在的那一侧、离边`skin`远」——相交时两端必然分居两侧，
+    /// 相邻端点那一侧就是正确的一侧（与决策122 的推理同源）。
+    /// 与解缠一样只处理「越过去较浅」的那个顶点，深的那个由它自己的候选处理，位移最小。
+    static func freshCrossTarget(balloon b: SoftBalloon, vertex v: Int, edge0 e0: Int, edge1 e1: Int,
+                                 skin: Double) -> (normal: Vector2, separation: Double, t: Double)? {
+        if v == e0 || v == e1 { return nil }
+        let pa = b.positions[e0], pb = b.positions[e1]
+        let ab = pb - pa
+        let len = ab.length
+        if len < 1e-12 { return nil }
+        let nrm = Vector2(x: ab.y / len, y: -ab.x / len)
+        let pv = b.positions[v]
+        let sv = (pv - pa).dot(nrm)
+        for w in [b.nextVertex[v], b.prevVertex[v]] {
+            if w == e0 || w == e1 { continue }
+            let pw = b.positions[w]
+            if !PolygonMath.segmentsIntersect(pv, pw, pa, pb) { continue }
+            // 子步起点上就已经相交＝旧账，交给解缠慢慢解，这里不插手
+            if PolygonMath.segmentsIntersect(b.previousPositions[v], b.previousPositions[w],
+                                             b.previousPositions[e0], b.previousPositions[e1]) { continue }
+            let sw = (pw - pa).dot(nrm)
+            if sv * sw >= 0 { continue }
+            if Swift.abs(sv) > Swift.abs(sw) { continue }
+            let t = Swift.min(Swift.max((pv - pa).dot(ab) / (len * len), 0.0), 1.0)
+            // 与`sweptSelfContact`同一条：只夹回子步起点时的间距，不推到胶囊面。
+            let abPrev = b.previousPositions[e1] - b.previousPositions[e0]
+            let lPrev = abPrev.length
+            var sPrev = Swift.abs(sv)
+            if lPrev > 1e-12 {
+                let nPrev = Vector2(x: abPrev.y / lPrev, y: -abPrev.x / lPrev)
+                sPrev = Swift.abs((b.previousPositions[v] - b.previousPositions[e0]).dot(nPrev))
+            }
+            let back = Swift.min(Swift.max(sPrev, ContactSolver.selfCCDMinSkin), skin)
+            let goal = (sw > 0 ? 1.0 : -1.0) * back
+            return (nrm, goal - sv, t)
+        }
+        return nil
     }
 
     /// 解缠判据（决策122）：顶点`v`的相邻轮廓边若与边(e0,e1)真的相交，给出把`v`推回正确一侧的方向与深度。
@@ -4254,6 +4747,20 @@ public struct PhysicsSettings: Equatable, Codable, Sendable {
     /// 新判据也必须可调，否则它会悄悄盖过用户的设置。取无穷大即关掉这道闸。
     /// 作用域为什么不是全局，见`PhysicsWorld.clampFrameDisplacement`的注释与那里列的实测数字。
     public var maxFrameDisplacement: Double = 0.040
+    /// 窗口接触造成的单帧质心搬运上限，米/帧（需求方2026-09-18 第10条）。默认与决策181 同为40 mm。
+    ///
+    /// **与`maxFrameDisplacement`是两道互不重叠的闸**，故意分成两个可调项：
+    /// 决策181 那道的作用域是「退避限速窗口内」与「刚进普通层的0.35 s」两段，为的是拦住**换层**
+    /// 那一下；它管不到「球一直在普通层、窗口把它推着走」这条路径，而需求方看到的瞬移正在这条路径上
+    /// （窗口快照30 Hz、物理60 Hz，两次采样之间的窗口位移被当成一次搬运一口气施加；节能静止档
+    /// 把采样降到2 Hz时再乘15倍）。真正的对策是逐帧插值（`WindowFrameInterpolator`），
+    /// 这道闸只是**兜底**——插值管不到的路径（采样真的断了一大段、窗口瞬间跳到别处、
+    /// 显示器重排导致窗口表整体平移）仍然会一口气推一大段，这时宁可夹住。
+    ///
+    /// 只在「这一帧确实与某个窗口接触过」时生效（`frameContacts`里有`windowID != nil`的观测），
+    /// 屏幕边墙那种`windowID == nil`的接触不算——那是决策147 明确不该碰的刚体运动的一部分。
+    /// 抓取／拖动／贴住的球同样豁免，理由与决策181 那道一致。取无穷大即关掉这道闸。
+    public var maxContactTransportPerFrame: Double = 0.040
 
     // MARK: 数量与边界
     /// 最大气球数量，1到200。
@@ -4401,9 +4908,25 @@ final class BalloonInstance {
     /// 图案叠加选择（需求1下半，图案批次4，IF-7）：与`color`同一口径，世界只透传给渲染。
     var decor: BalloonDecor = .none
     var layer: BalloonLayer = .normal
+    /// 这一层是不是**用户显式摆的**（右键菜单／IPC 的`setLayer`，决策165／IF-6）。
+    ///
+    /// 退避、抓取前移、贴住、回普通层都把它清成false。存在的理由只有一个：
+    /// 存档要能把「用户手动设的层级」与「退避退出来的层级」分开存、分开恢复
+    /// （需求方2026-09-18 的优先缺陷：恢复出来的`.behind`没有退避状态，四条返回判据一条都不进）。
+    var layerIsExplicit = false
     let body: SoftBalloon
     let gas: GasNetwork
     var retreat = RetreatStateMachine()
+    /// 本次退避是在哪一帧进去的（`PhysicsWorld.tick`）；-1＝当前没有退避。纯诊断量。
+    var retreatEnteredTick: Int = -1
+    /// 帧首算过的两个触发量，留给诊断读（`balloonctl retreat`）。
+    /// 存下来而不是诊断时重算：`applyCrowdingRetreat`每帧本来就对普通层的球算一次，
+    /// 重算一遍是白花O(顶点数)。退避中的球帧首不走那一段，诊断时再补算。
+    var frameAreaDeficit: Double = 0
+    var frameWorstSqueeze: Double = 0
+    /// 用户在菜单里给这一只勾了「禁用退避」（需求方2026-09-18菜单变更第2项，IF-9）。
+    /// 逐球开关，与全局的「允许向前／后方退避」两个设置是两个轴，随存档持久化。
+    var retreatDisabled = false
     var isSelected = false
     var isRemoving = false
     /// 自动解结的触发臂：气量≥1%标准量时上膛，降到1%以下时解结一次并放下；用户可在未充气状态重新打结（Q24）。
@@ -4518,6 +5041,9 @@ public final class PhysicsWorld {
     private var nextBandID = 1
     private var sharedNodes: [SharedNozzleNode] = []
     private var lastObstacles = ObstacleSnapshot.empty
+    /// `lastObstacles`里普通层窗口裁剪到允许区域后的**并集**面积，随窗口表一起更新（见`step`）。
+    /// 缓存而不是每次现算：`rectUnionArea`是 O(n² log n)，一帧要读三次。
+    private var lastWindowUnionArea: Double = 0
     /// 上一tick见过的窗口矩形：同一障碍物快照被连续两个tick消费（追踪30 Hz、物理60 Hz）时不重复做扫掠。
     private var lastSeenWindowFrames: [Int: BoardRect] = [:]
     /// 诊断口径：自碰撞胶囊半径（m）。用于区分「自交是探测带太窄」还是「修正方向不对」。
@@ -4592,6 +5118,10 @@ public final class PhysicsWorld {
         var tied: Bool
         var autoInflating: Bool
         var layer: BalloonLayer
+        /// 见`WorldCommand.restoreBalloon`：false（含老存档）时世界给它一份可返回的退避状态。
+        var layerIsExplicit: Bool
+        /// 逐球「禁用退避」（IF-9）。存档里没有这个键时为false，与改动前逐位相同。
+        var retreatDisabled: Bool = false
     }
     /// 已登记的资产（按形状）。
     private var meshes: [BalloonShape: BalloonMeshAsset] = [:]
@@ -4619,6 +5149,14 @@ public final class PhysicsWorld {
                      maxSubsteps: Int? = nil) -> WorldSnapshot {
         let t0 = DispatchTime.now().uptimeNanoseconds
         lastObstacles = obstacles
+        // 并集面积一帧只算一次：`windowLayerCrowding()`一帧要被读三次
+        // （帧首`applyCrowdingRetreat`、帧末`endFrame`、出快照时的诊断），而窗口表一帧只换一次
+        if let bounds = obstacles.allowedBounds {
+            lastWindowUnionArea = PhysicsWorld.rectUnionArea(
+                obstacles.windows.filter { $0.layer == .normal }.map { $0.frame }, clippedTo: bounds)
+        } else {
+            lastWindowUnionArea = 0
+        }
         for c in commands { apply(c) }
         var spawned = 0
         while !spawnQueue.isEmpty && spawned < PhysicsWorld.maxSpawnsPerTick {
@@ -4672,9 +5210,12 @@ public final class PhysicsWorld {
         switch command {
         case let .addBalloon(shape, color, decor, count):
             for _ in 0..<max(count, 0) { spawnQueue.append((shape, color, decor, nil)) }
-        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor):
+        case let .restoreBalloon(shape, color, position, fill, species, tied, autoInflating, layer, decor,
+                                 layerIsExplicit, retreatDisabled):
             spawnQueue.append((shape, color, decor, RestoreState(position: position, fill: fill, species: species,
-                                                          tied: tied, autoInflating: autoInflating, layer: layer)))
+                                                          tied: tied, autoInflating: autoInflating, layer: layer,
+                                                          layerIsExplicit: layerIsExplicit,
+                                                          retreatDisabled: retreatDisabled)))
         case let .removeBalloon(id):
             if let b = instance(id) {
                 b.isRemoving = true
@@ -4776,12 +5317,18 @@ public final class PhysicsWorld {
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = pinnedLayer()
                 b.retreat.reset()
+                // 贴住那一层是抽签抽出来的、不是用户点的，而且贴住本身不进存档
+                // （`WorldPersistence`不存`pins`）。存成「显式」会让下次启动永远留在那一层。
+                b.layerIsExplicit = false
+                b.retreatEnteredTick = -1
             }
         case let .unpin(id):
             if pins.removeValue(forKey: id) != nil, let b = instance(id) {
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.layer = .normal
                 b.retreat.reset()
+                b.layerIsExplicit = false
+                b.retreatEnteredTick = -1
             }
         case let .connect(idA, idB):
             connectBalloons(idA, idB)
@@ -4791,7 +5338,7 @@ public final class PhysicsWorld {
             bindForever(ids)
         case let .disconnect(ids, kinds):
             disconnect(ids: ids, kinds: kinds)
-        case let .setLayer(ids, layer):
+        case let .setLayer(ids, layer, sticky):
             // 用户的显式摆放（IF-6，决策165）：不进退避状态机，所以它会一直留在那一层。
             // 顺手把残留的退避状态清掉，否则下一帧退避的返回判据可能把它拽回普通层。
             for id in ids {
@@ -4801,6 +5348,36 @@ public final class PhysicsWorld {
                 layerBeforeGrabPromotion.removeValue(forKey: id)
                 b.retreat.reset()
                 b.layer = layer
+                // 存档要能把这一层与「退避退出来的层」分开（需求方2026-09-18）：
+                // 只有走到这里的层级才是用户点出来的，下次启动照原样摆回去、不归还。
+                //
+                // 合并时定的口径（退避轨的存档字段 × 菜单轨的两级移动）：**只有 `sticky` 才算显式**。
+                // 「仅单次移动」本来就该被退避的返回判据收回去，存成显式层级会让它重启之后
+                // 永远留在那一层——正是退避轨这个字段要治的那个毛病。
+                b.layerIsExplicit = sticky && (layer != .normal)
+                b.retreatEnteredTick = -1
+                // 「仅单次移动」（需求方2026-09-18菜单变更第2项）：挪这一次，但不锁定。
+                // 登记成一次「用户手动触发的退避」，返回判据与「压扁」同口径，窗口让开就自己回来。
+                // 回普通层这一档不登记：`.normal`本来就是返回的终点，再挂一个返回判据没有意义。
+                if !sticky && layer != .normal {
+                    b.retreat.forceRetreat(blockers: [], crowded: false, manualOnce: true,
+                                           speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                    // 与其余几处 `forceRetreat` 同一口径：进退避就记帧号（诊断量）
+                    b.retreatEnteredTick = tick
+                }
+            }
+        case let .setRetreatDisabled(id, disabled):
+            // IF-9：逐球「不参与任何退避原因」。触发侧的四处判断见`applyCrowdingRetreat`、
+            // `endFrame`（挤压）、出生装不下那条观察窗口、`recoverCollapsedBalloon`。
+            guard let b = instance(id), !b.isRemoving else { break }
+            b.retreatDisabled = disabled
+            // 勾上那一刻正退避中的球要立刻回来，否则它会停在退避层直到用户取消勾选——
+            // 退避层不与窗口碰撞，没有任何力推得动它（决策169 那条老坑）。
+            // 走`returnToNormal`而不是直接赋值是为了拿到那0.35秒限速：回去的瞬间它可能正埋在窗口里。
+            // 显式`setLayer(sticky: true)`摆过的球`isRetreated`为假，这里不动它——显式摆放优先。
+            if disabled && b.retreat.isRetreated && pins[id] == nil {
+                b.retreat.reset()
+                returnToNormal(b)
             }
         case let .setColor(id, color):
             instance(id)?.color = color
@@ -5014,10 +5591,14 @@ public final class PhysicsWorld {
         b.body.resetShapeToGoal()
         b.body.rescaleToGas(env: currentEnvironment, options: currentOptions())
         b.body.setUniformVelocity(.zero)
-        if pins[b.id] == nil {
+        // 勾了「禁用退避」的球**只复位、不换层**（IF-9，需求原文「不参与任何退避原因」）：
+        // 复位是把翻转的多边形救回来，与层级无关；换层才是退避。两件事在这里拆开。
+        if pins[b.id] == nil && !b.retreatDisabled {
             b.retreat.forceRetreat(blockers: [], crowded: false,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = .behind
+            b.layerIsExplicit = false
+            b.retreatEnteredTick = tick
         }
         NSLog("BalloonSpace: 气球%d进入不可恢复状态，已复位并退避到后方", b.id)
     }
@@ -5094,7 +5675,9 @@ public final class PhysicsWorld {
             // 已经被别的路径接管（退避、抓取前移、用户显式摆放、贴住、被删）就不再管它；
             // **手上正抓着或拖着的球也不动**：换层加形状复位发生在用户手里是一种瞬变，
             // 与`driftOutOfCover`不碰被拖动气球是同一条理由（决策147）。
+            // `!b.retreatDisabled`：逐球「禁用退避」也盖住这一条（IF-9，它同样是「自动换层」）
             guard !b.isRemoving, b.layer == .normal, !b.retreat.isRetreated, pins[b.id] == nil,
+                  !b.retreatDisabled,
                   grab?.balloonID != b.id, drag?.id != b.id, surfaceForce?.balloonID != b.id else {
                 b.spawnFitWatchFramesRemaining = 0
                 continue
@@ -5102,8 +5685,10 @@ public final class PhysicsWorld {
             guard hasTrueSelfIntersection(b.body) else { continue }
             b.spawnFitWatchFramesRemaining = 0
             b.layer = .behind
+            b.layerIsExplicit = false
             b.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            b.retreatEnteredTick = tick
             // 换层只是把压力撤掉，**已经形成的交错不会自己散开**——这一点是实测的：
             // 只换层不复位时，后方层里跑满2秒（120帧）之后那2对交错一位不动。
             // 状态文件第十节真因(c) 已经判过：「线穿过环」的拓扑不是局部法向修正能拆的，
@@ -5179,6 +5764,8 @@ public final class PhysicsWorld {
     /// 复用退避那条限速：0.35秒内把形变速度夹在`retreatMaxSpeed`以内，让它「挤出来」而不是「弹出去」。
     private func returnToNormal(_ b: BalloonInstance) {
         b.layer = .normal
+        b.layerIsExplicit = false
+        b.retreatEnteredTick = -1
         // 已经自己回到普通层了，抓取前移那笔归还作废（否则松手会把它按原层级又押回去）
         layerBeforeGrabPromotion.removeValue(forKey: b.id)
         b.retreat.beginSpeedLimit(seconds: PhysicsWorld.retreatSpeedLimitSeconds)
@@ -5207,6 +5794,10 @@ public final class PhysicsWorld {
         case returnToNormal
         /// 层级没动，但仍在退避的限速窗口内——多半是接触求解或别的位置修正。
         case positionCorrection
+        /// 窗口接触把球一口气推了太远（需求方2026-09-18 第10条）。
+        /// 与上面三条**不是同一道闸**：这条来自`settings.maxContactTransportPerFrame`，
+        /// 作用域是「这一帧与窗口接触过」，与决策181 的两个窄窗口互不重叠。
+        case contactTransport
     }
 
     /// 一次夹住的记录：哪一帧、哪只球、哪条来路、夹掉多少米（决策181 的第三条硬要求）。
@@ -5281,8 +5872,7 @@ public final class PhysicsWorld {
             // 它会让限速窗口在一只**完全正常飞行**的球上亮起0.35秒。
             // 不加这个限定时，`press_main.swift --throwtest round --puffs 2` 的抛掷被夹了5帧、
             // 共19.3 mm（速度与方向逐位不变，位置整体偏移19 mm）——那正是决策147 说的不该碰的刚体运动。
-            guard (b.retreat.isRetreated && b.retreat.speedLimitRemaining > 0)
-                    || b.normalLayerEntryRemaining > 0 else { continue }
+            guard isInFrameDisplacementClampScope(b) else { continue }
             let d = b.body.centroid - b.frameStartCentroid
             let len = d.length
             guard len.isFinite, len > cap else { continue }
@@ -5297,14 +5887,83 @@ public final class PhysicsWorld {
             } else {
                 cause = .retreatLayerChange
             }
-            frameDisplacementClampCount += 1
-            // `tick`在`step`末尾才自增，这里加1才与快照里那一帧的编号对得上
-            frameDisplacementClampLog.append(FrameDisplacementClampRecord(
-                tick: tick + 1, balloonID: b.id, cause: cause, rawDisplacement: len, clamped: len - cap))
-            if frameDisplacementClampLog.count > PhysicsWorld.maxFrameDisplacementClampLog {
-                frameDisplacementClampLog.removeFirst(
-                    frameDisplacementClampLog.count - PhysicsWorld.maxFrameDisplacementClampLog)
+            recordDisplacementClamp(b, cause: cause, rawDisplacement: len, cap: cap)
+        }
+    }
+
+    /// 决策181 那道闸的作用域判据，单独抽出来是因为下面那道（接触搬运）要用它来**避开**这一段，
+    /// 两道闸的口径必须由同一处定义，不能各写一份、日后改歪。
+    private func isInFrameDisplacementClampScope(_ b: BalloonInstance) -> Bool {
+        (b.retreat.isRetreated && b.retreat.speedLimitRemaining > 0) || b.normalLayerEntryRemaining > 0
+    }
+
+    /// 帧末第二道闸（需求方2026-09-18 第10条）：这一帧**与窗口接触过**的球，质心搬运量夹回
+    /// `settings.maxContactTransportPerFrame`。
+    ///
+    /// **为什么要单开一道，而不是把决策181 那道的作用域放宽**：决策181 的作用域是需求方已经验收过的
+    /// 契约（只管换层那一下，抛掷与拖动一律不碰，见`clampFrameDisplacement`顶注列的实测数字：
+    /// 光标6 m/s 抛掷82.9 mm/帧、拖动跟随166.3 mm/帧，放宽成全局等于给刚体平移加一道2.4 m/s 的闸，
+    /// 正是决策147 判过不能加的东西）。把它改宽会连带改掉那些路径的行为、并使A到E与throwtest 变位。
+    /// 这里的「与窗口接触过」是一个**不相交**的窄口径：球在普通层被窗口推着走这一条，
+    /// 决策181 那道压根够不着（`retreat.isRetreated`为假、`normalLayerEntryRemaining`为0）。
+    ///
+    /// 放在`clampFrameDisplacement()`之后：被那道夹过的球位移已经≤40 mm，这里量到的自然在闸内，
+    /// 不会被夹第二次、也不会重复记账。
+    ///
+    /// **实际用的上限是「设定值」与「这一帧接触到的窗口自己走过的距离」取大者**，不是死的40 mm。
+    /// 理由：贴着窗口走的球本来就可以跟窗口一样快，这是合法的搬运，不是缺陷；
+    /// 要拦的是「位置一口气跳了一大段，而窗口报出来的速度根本没那么快」——采样间搬运的特征正是
+    /// 位移远大于`velocity × frameDt`（2 Hz静止档下差15倍）。取大者之后：
+    /// - 产品里30 Hz采样、窗口600点每秒时，一次采样的位移是27 mm，本来就在40 mm以内，这道闸不响；
+    /// - 静止档2 Hz同样速度时一次采样的位移是204 mm，而`velocity × frameDt`只有6.8 mm，夹到40 mm；
+    /// - `WorldTests.testWindowCrossingBetweenSamplesProducesCollisionImpulse`那种构造
+    ///   （窗口54 m/s、一帧跨过0.9 m）是决策172 采样间扫掠的既有契约，`velocity × frameDt`＝900 mm，
+    ///   上限随之放开，顶点照样被搬到窗口前沿之外，契约不变。
+    private func clampContactTransport(frameDt: Double) {
+        let cap = settings.maxContactTransportPerFrame
+        guard cap.isFinite, cap > 0 else { return }
+        for b in balloons where !b.isRemoving {
+            // 贴住／抓住／拖动的球跟着用户走，与决策181 同一条豁免。
+            guard pins[b.id] == nil, grab?.balloonID != b.id, drag?.id != b.id else { continue }
+            // **两道闸严格互斥**：决策181 管得着的那两段（退避限速窗口内、刚进普通层的0.35 s）
+            // 一律不插手，哪怕它那一档被用户调成无穷大（等于用户明确关掉了那道闸，
+            // 这道闸不能悄悄替它把退避那一下夹住——`FrameDisplacementCapTests` 的
+            // `testRetreatOnsetTeleportsWhenCapIsOff`钉的就是这个语义）。
+            guard !isInFrameDisplacementClampScope(b) else { continue }
+            // 只认窗口接触：`windowID == nil`的那些是屏幕边墙与气球间接触，
+            // 边墙把球顶回屏内是合法的刚体运动（自由落体落地那一帧实测12.4 mm，本来也够不着闸）。
+            guard b.frameContacts.contains(where: { $0.windowID != nil }) else { continue }
+            // 这一帧接触到的窗口自己走了多远（见函数顶注）
+            var windowTravel = 0.0
+            for c in b.frameContacts {
+                guard let wid = c.windowID,
+                      let w = lastObstacles.windows.first(where: { $0.id == wid }) else { continue }
+                windowTravel = Swift.max(windowTravel, w.velocity.length * Swift.max(frameDt, 0))
             }
+            let effectiveCap = Swift.max(cap, windowTravel)
+            let d = b.body.centroid - b.frameStartCentroid
+            let len = d.length
+            guard len.isFinite, len > effectiveCap else { continue }
+            let back = d * ((effectiveCap - len) / len)
+            // 「夹住当作搬运」：与决策181 同一条口径，`positions`与`previousPositions`一起平移，
+            // 夹这一下本身不产生假速度。
+            b.body.translate(by: back)
+            for i in 0..<b.body.vertexCount { b.body.shiftPrevious(vertex: i, by: back) }
+            recordDisplacementClamp(b, cause: .contactTransport, rawDisplacement: len, cap: effectiveCap)
+        }
+    }
+
+    /// 两道闸共用的记账（决策181 的第三条硬要求：哪一帧、哪只球、哪条来路、夹掉多少米）。
+    private func recordDisplacementClamp(_ b: BalloonInstance, cause: FrameDisplacementCause,
+                                         rawDisplacement: Double, cap: Double) {
+        frameDisplacementClampCount += 1
+        // `tick`在`step`末尾才自增，这里加1才与快照里那一帧的编号对得上
+        frameDisplacementClampLog.append(FrameDisplacementClampRecord(
+            tick: tick + 1, balloonID: b.id, cause: cause,
+            rawDisplacement: rawDisplacement, clamped: rawDisplacement - cap))
+        if frameDisplacementClampLog.count > PhysicsWorld.maxFrameDisplacementClampLog {
+            frameDisplacementClampLog.removeFirst(
+                frameDisplacementClampLog.count - PhysicsWorld.maxFrameDisplacementClampLog)
         }
     }
 
@@ -5415,7 +6074,35 @@ public final class PhysicsWorld {
         inst.decor = decor
         if let restore {
             inst.layer = restore.layer
+            inst.layerIsExplicit = restore.layerIsExplicit && restore.layer != .normal
             soft.isTied = restore.tied
+            // **存档恢复的非普通层要带一份可返回的退避状态**（需求方2026-09-18 的优先缺陷，
+            // 实测复现：需求方重启后气球一开始就在后层、此后永不返回）。
+            //
+            // 原来这里只有`inst.layer = restore.layer`一行。`endFrame`里整段返回判定的入口是
+            // `else if b.retreat.isRetreated`，而刚恢复的球状态机是全新的（`isRetreated == false`），
+            // 于是四条返回判据一条都不进——它被当成决策187 口径里的「用户显式摆的层级」，永不归还。
+            // 右键菜单（决策182 之后显示真实层级）照实打勾在「移动到所有窗口后面」上，
+            // 需求方看到的正是这一幕。触发它只需要「记住气球数量与类型」开着再重启一次；
+            // 节能模式的`released`恢复走的也是同一条（`AppDelegate.reconfigureWorldAfterRelease`
+            // 复用`startupBalloonCommands()`），连重启都不用。
+            //
+            // 借`spawnedBehind`这条原因而不是另立一条：它问的正是「这只球没有致压窗口可记，
+            // 等所有普通层窗口让开就回去」（`observeSpawnBehindRelease`，决策196），
+            // 与「从存档回来的球不知道当初是被谁压的」是同一件事。
+            //
+            // 合并时定的口径：这一段**不看`retreatDisabled`**。`retreatDisabled`关的是退避的四个
+            // **触发**原因（拥挤／遮盖／压扁、挤压、出生装不下、不可恢复兜底），而这里挂上去的是
+            // 一条**返回**路径——存档里那只球已经在后层了，禁用退避不该让它连回来的路都没有
+            // （那正是这段代码要治的毛病）。真要构造出「禁用退避且存在非显式的非普通层」还得绕过
+            // `setRetreatDisabled`里「勾上就立刻回普通层」那一条。
+            if !inst.layerIsExplicit && restore.layer != .normal {
+                inst.retreat.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
+                                          speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+                inst.retreatEnteredTick = tick
+            }
+            // 逐球「禁用退避」随存档回来（IF-9）：旧存档没有这个键时为false，行为逐位不变。
+            inst.retreatDisabled = restore.retreatDisabled
         } else if watchForSelfIntersection {
             // 留白装不下：**先照样生在普通层**，只挂一个观察窗口（编排者2026-09-18 定案）。
             //
@@ -5739,8 +6426,12 @@ public final class PhysicsWorld {
         // 挡着的死代码里（决策149），自决策131开弹簧起就从未执行过——也就是说决策101/144给拖拽的
         // 渐进阻力、以及决策121那个「挤压时别把整只球平移压到墙上」的修复，都还没真正生效过。
         // 搬到弹簧路径上：两者都是**对合力打折**，打完折再过力上限。
-        let brake = PhysicsWorld.dragBrakeEnabled
+        var brake = PhysicsWorld.dragBrakeEnabled
             ? body.deformationBrake(limit: Swift.max(settings.surfaceForceMaxDepthFraction, 0.05)) : 1.0
+        // 自穿透预测的衰减（2026-09-18 候选乙）：`deformationBrake`读的是整体形变（投影宽度比），
+        // 而「贴着墙把一瓣折到另一瓣上」几乎不改变投影宽度——实测首次交错之前刹车一路 1.000。
+        // 这个系数由`ContactSolver.project`每子步按「本子步靠近量 vs 剩余间距」算出来写在球上。
+        if ContactSolver.grabPenetrationFade { brake *= body.selfPenetrationFade }
         let soft = surfaceForce?.balloonID == g.balloonID ? PhysicsWorld.grabFollowUnderSurfaceForce : 1.0
         var f = ((g.target - p) * k - v * c) * (brake * soft)
         // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里
@@ -6228,7 +6919,8 @@ public final class PhysicsWorld {
     private func applyCrowdingRetreat(frameDt: Double) {
         guard canRetreat else { return }
         let crowded = windowLayerCrowding() > 1.0
-        for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal {
+        // `!b.retreatDisabled`：逐球「禁用退避」在这里拦掉拥挤、遮盖、压扁三条（IF-9）
+        for b in balloons where !b.isRemoving && pins[b.id] == nil && b.layer == .normal && !b.retreatDisabled {
             // 被拖动中的气球默认退到窗口前方，且不打断拖拽（需求方2026-09-16）
             let engulfer = engulfingWindowID(b)
             // 遮盖与拥挤都改用**与挤压路径同一个口径**（决策134）：被压掉的宽度比例，
@@ -6252,6 +6944,8 @@ public final class PhysicsWorld {
             // 实测常规接触远到不了这个数：决策133那组「6只球配90%覆盖的窗口」先压到面积比0.58（亏空42%）
             // 才由挤压路径退避，而本条要在同样的亏空上再等满驻留期。
             let areaDeficit = b.body.standardAreaDeficit()
+            b.frameWorstSqueeze = squeeze
+            b.frameAreaDeficit = areaDeficit
             let crushed = areaDeficit >= settings.areaDeficitThreshold
             if PhysicsWorld.diagnosticRetreatCountsEnabled {
                 PhysicsWorld.diagnosticWorstDeficit = Swift.max(PhysicsWorld.diagnosticWorstDeficit, areaDeficit)
@@ -6290,6 +6984,8 @@ public final class PhysicsWorld {
                                    crushed: !crowded && !covered && crushed,
                                    speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
             b.layer = retreatLayer(for: b)
+            b.layerIsExplicit = false
+            b.retreatEnteredTick = tick
             limitRetreatSpeed(b)
         }
     }
@@ -6525,6 +7221,43 @@ public final class PhysicsWorld {
                 }
             }
         }
+        // 缠绕兜底（耳朵吸入，需求方 2026-09-18 缺陷 7 的候选丙；默认关）：
+        // 下面那条深重叠判据用的是「质心距 < 0.85 ×（两球等面积圆半径之和）」，而**耳朵伸出质心的距离
+        // 远超等效半径**——球被耳朵卷住时实测质心距 183 mm、门限只有 138 mm，永远判不成深重叠对；
+        // 逐顶点接触这时也救不了：耳朵把球围成一圈，各顶点的最近墙法向指向四面八方，
+        // 每帧几百毫米修正的合力却接近零（实测方向一致度 0.02 到 0.18）。
+        // 所以这里按接触求解器认定的「缠绕对」再走一次整体分离，口径与下面那段完全一样（搬运，不注入速度）。
+        if ContactSolver.earFixMode == "c" || ContactSolver.earFixMode == "ac",
+           !contactSolver.wrappedPairs.isEmpty {
+            var shift = [Vector2](repeating: .zero, count: bodies.count)
+            let centroids = bodies.map { $0.centroid }
+            var seen = Set<Int>()
+            for (i, j) in contactSolver.wrappedPairs {
+                guard i < bodies.count, j < bodies.count else { continue }
+                let key = Swift.min(i, j) * bodies.count + Swift.max(i, j)
+                if !seen.insert(key).inserted { continue }
+                var dir = centroids[i] - centroids[j]
+                let d = dir.length
+                if d < 1e-9 {
+                    dir = Vector2(x: cos(Double(i * 7 + j)), y: sin(Double(i * 7 + j)))
+                } else {
+                    dir = dir * (1.0 / d)
+                }
+                // 方向取「被缠住的那只（顶点方）离开对方质心」的一侧，与 `ContactSolver` 认定时用的一致。
+                let ma = bodies[i].totalMass, mb = bodies[j].totalMass
+                let fa = mb / Swift.max(ma + mb, 1e-12), fb = ma / Swift.max(ma + mb, 1e-12)
+                shift[i] += dir * (PhysicsWorld.deepOverlapStep * fa)
+                shift[j] += dir * (-PhysicsWorld.deepOverlapStep * fb)
+            }
+            for (k, body) in bodies.enumerated() {
+                var s = shift[k]
+                let len = s.length
+                if len <= 0 { continue }
+                if len > PhysicsWorld.deepOverlapTotalStep { s = s * (PhysicsWorld.deepOverlapTotalStep / len) }
+                for vi in 0..<body.vertexCount { body.shiftPrevious(vertex: vi, by: s) }
+                body.translate(by: s)
+            }
+        }
         // 深度重叠的整体分离：沿质心连线按质量比例把两球推开（当作搬运，不注入速度），每对每子步最多deepOverlapStep，
         // 每只气球累计后限幅到deepOverlapTotalStep
         if !deepPairs.isEmpty {
@@ -6629,20 +7362,71 @@ public final class PhysicsWorld {
         firstSubstepOfFrame = false
     }
 
-    /// 窗口层的拥挤度（需求方2026-09-16）：该层气球标准面积之和除以可用面积（允许区域减去窗口覆盖）。
-    /// 超过1即「可用面积装不下这一层的气球」，触发无条件退避。
-    /// 窗口覆盖按裁剪到区域后的矩形面积求和，重叠会被重复计，因此对并集是偏大的估计，判据偏保守（更早退避），
-    /// 这正是需要的方向。没有显示器时返回0。
-    private func windowLayerCrowding() -> Double {
+    /// 一组矩形裁剪到`bounds`之后的**并集**面积。
+    ///
+    /// 存在的理由：窗口在真实桌面上**天然层层重叠**（浏览器压着编辑器压着终端），
+    /// 按面积求和会把同一块屏幕算好几遍。原来`windowLayerCrowding`就是这么算的，
+    /// 注释里写「偏大的估计、判据偏保守、这正是需要的方向」——在大屏上确实只是偏保守，
+    /// 在小屏上却会**恒真**：求和一旦越过屏幕面积，可用面积就被夹成0、拥挤度变成无穷大，
+    /// 气球常态就待在退避层（需求方2026-09-18 报的「仅主屏时窗口对气球完全不起作用」那台机器，
+    /// 主屏是 1512×982 的小屏）。量化见`WindowCrowdingUnionTests`。
+    ///
+    /// 算法是坐标压缩加逐竖条归并：按所有窗口的 x 边界把区域切成竖条，
+    /// 每条里把覆盖它的窗口的 y 区间排序合并，合并后的高度乘条宽就是这一条的并集面积。
+    /// 复杂度 O(n² log n)，n 是普通层窗口数（几十），而且一帧只算一次（`lastWindowUnionArea`缓存）。
+    static func rectUnionArea(_ rects: [BoardRect], clippedTo bounds: BoardRect) -> Double {
+        var clipped: [BoardRect] = []
+        clipped.reserveCapacity(rects.count)
+        for r in rects {
+            let x0 = Swift.max(r.minX, bounds.minX), x1 = Swift.min(r.maxX, bounds.maxX)
+            let y0 = Swift.max(r.minY, bounds.minY), y1 = Swift.min(r.maxY, bounds.maxY)
+            if x1 > x0 && y1 > y0 { clipped.append(BoardRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)) }
+        }
+        if clipped.isEmpty { return 0 }
+        if clipped.count == 1 { return clipped[0].width * clipped[0].height }
+        var xs: [Double] = []
+        xs.reserveCapacity(clipped.count * 2)
+        for r in clipped { xs.append(r.minX); xs.append(r.maxX) }
+        xs.sort()
+        var total = 0.0
+        var spans: [(lo: Double, hi: Double)] = []
+        spans.reserveCapacity(clipped.count)
+        for i in 0..<(xs.count - 1) {
+            let xa = xs[i], xb = xs[i + 1]
+            let stripWidth = xb - xa
+            if stripWidth <= 0 { continue }
+            // 取竖条中点判定「这个窗口盖不盖这一条」：中点落在窗口的 x 区间内就盖，
+            // 边界重合的情形因此不会两边都算（压缩后同一条要么整条在里、要么整条在外）
+            let mid = (xa + xb) * 0.5
+            spans.removeAll(keepingCapacity: true)
+            for r in clipped where r.minX <= mid && r.maxX >= mid { spans.append((r.minY, r.maxY)) }
+            if spans.isEmpty { continue }
+            spans.sort { $0.lo < $1.lo }
+            var height = 0.0
+            var lo = spans[0].lo, hi = spans[0].hi
+            for s in spans.dropFirst() {
+                if s.lo > hi {
+                    height += hi - lo
+                    lo = s.lo; hi = s.hi
+                } else {
+                    hi = Swift.max(hi, s.hi)
+                }
+            }
+            height += hi - lo
+            total += stripWidth * height
+        }
+        return total
+    }
+
+    /// 窗口层的拥挤度（需求方2026-09-16）：该层最大那只气球的标准面积（带余量）除以可用面积
+    /// （允许区域减去窗口覆盖的**并集**）。超过1即「可用面积装不下这一层的气球」，触发无条件退避。
+    /// 窗口覆盖走`rectUnionArea`，同一块屏幕不会因为被几个窗口叠着盖就算好几遍；
+    /// 理由与量化见`rectUnionArea`。没有显示器时返回0。
+    func windowLayerCrowding() -> Double {
         guard let bounds = lastObstacles.allowedBounds else { return 0 }
         let regionArea = bounds.width * bounds.height
         guard regionArea > 1e-9 else { return 0 }
-        var covered = 0.0
-        for w in lastObstacles.windows where w.layer == .normal {
-            let x0 = Swift.max(w.frame.minX, bounds.minX), x1 = Swift.min(w.frame.maxX, bounds.maxX)
-            let y0 = Swift.max(w.frame.minY, bounds.minY), y1 = Swift.min(w.frame.maxY, bounds.maxY)
-            if x1 > x0 && y1 > y0 { covered += (x1 - x0) * (y1 - y0) }
-        }
+        let covered = lastWindowUnionArea
         let free = Swift.max(regionArea - Swift.min(covered, regionArea), 0)
         // 需求方的口径是「如果窗口面积不足以安全容纳**任何**气球，则让它们退避」——「任何一只」，
         // 不是「全部一起铺满」。原来按所有气球标准面积之和判定，几只球配一个大窗口就会让全体退避，
@@ -6670,13 +7454,18 @@ public final class PhysicsWorld {
             b.retreat.tickSpeedLimit(frameDt)
             b.retreat.tickRetreated(frameDt)
             if b.layer == .normal {
-                let threshold = canRetreat ? settings.squeezeThreshold : Double.infinity
-                let balloonThreshold = canRetreat ? settings.balloonSqueezeThreshold : Double.infinity
+                // 逐球「禁用退避」与全局两个开关同一个出口：把阈值置为无穷，`observe`就只走`decay`
+                // 那一支，计时器不会攒起来（IF-9）。
+                let allowed = canRetreat && !b.retreatDisabled
+                let threshold = allowed ? settings.squeezeThreshold : Double.infinity
+                let balloonThreshold = allowed ? settings.balloonSqueezeThreshold : Double.infinity
                 if b.retreat.observe(contacts: b.frameContacts, balloon: b.body, dt: frameDt,
                                      squeezeThreshold: threshold, balloonSqueezeThreshold: balloonThreshold) {
                     b.retreat.forceRetreat(blockers: b.retreat.blockerIDs, crowded: false,
                                            speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
                     b.layer = retreatLayer(for: b)
+                    b.layerIsExplicit = false
+                    b.retreatEnteredTick = tick
                     limitRetreatSpeed(b)
                 }
             } else if b.retreat.isRetreated {
@@ -6701,6 +7490,14 @@ public final class PhysicsWorld {
                     if b.retreat.observeCoverageRelease(coverage: cover.coverage,
                                                         threshold: settings.retreatCoverageThreshold,
                                                         hysteresis: settings.retreatCoverageHysteresis) {
+                        returnToNormal(b)
+                    }
+                } else if b.retreat.isManualOnce {
+                    // 「仅单次移动」（需求方2026-09-18菜单变更第2项）：与「出生在后层」同一条判据，
+                    // 窗口让开就回普通层。显式锁定（`sticky: true`）的球走不到这里——它`retreat.reset()`过。
+                    if b.retreat.observeManualMoveRelease(windows: lastObstacles.windows,
+                                                          boundingBox: b.body.boundingBox,
+                                                          maxOverlap: PhysicsWorld.crushReleaseMaxOverlap) {
                         returnToNormal(b)
                     }
                 } else if b.retreat.isSpawnedBehind {
@@ -6733,6 +7530,8 @@ public final class PhysicsWorld {
         applySpawnSelfIntersectionWatch()
         // 单帧位移上限（决策181）：放在退避那一整段之后，`driftOutOfCover`的平移也才算得进去
         clampFrameDisplacement()
+        // 窗口接触搬运上限（需求方2026-09-18 第10条）：紧跟在上一道之后，口径互不重叠，见函数顶注
+        clampContactTransport(frameDt: frameDt)
         // 兜底（需求方2026-09-16）：已经进入不可恢复状态（面积变负、坐标非有限、面积塌到目标的2%以下）的气球，
         // 直接退避到后方、复位形状与气体分布，让用户感知不到这是个bug。
         for b in balloons where !b.isRemoving && b.body.isUnrecoverable {
@@ -6950,7 +7749,7 @@ public final class PhysicsWorld {
             }
             let pressure = b.gas.chamberPressures[b.gas.nozzleChamber]
             let c = body.centroid
-            out.append(BalloonSnapshot(
+            var snapshot = BalloonSnapshot(
                 id: b.id, shape: b.shape, color: b.color, layer: b.layer,
                 vertices: body.positions.map { SIMD2(Float($0.x), Float($0.y)) },
                 loopSizes: body.loopRanges.map { $0.count },
@@ -6966,7 +7765,10 @@ public final class PhysicsWorld {
                 totalMoles: b.gas.totalMoles,
                 fillRatio: b.gas.standardMoles > 0 ? b.gas.totalMoles / b.gas.standardMoles : 0,
                 dominantSpecies: b.gas.dominantSpecies,
-                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor))
+                centroid: SIMD2(Float(c.x), Float(c.y)), decor: b.decor,
+                retreatDisabled: b.retreatDisabled)
+            snapshot.layerIsExplicit = b.layerIsExplicit
+            out.append(snapshot)
         }
         var conns: [ConnectionSnapshot] = []
         for band in rubberBands {
@@ -6999,11 +7801,96 @@ public final class PhysicsWorld {
         for b in balloons {
             for s in b.gas.speciesInUse where seenSpecies.insert(s.rawValue).inserted { inUse.append(s) }
         }
-        return WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
-                             isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
-                             stepDuration: lastStepDuration,
-                             frameDisplacementClampCount: frameDisplacementClampCount,
-                             gasSpeciesInUse: inUse)
+        var world = WorldSnapshot(tick: tick, simTime: simTime, balloons: out, connections: conns, sharedNozzleNodes: nodes,
+                                  isPaused: isPaused, effectiveTimeScale: isPaused ? 0 : settings.effectiveTimeScale,
+                                  stepDuration: lastStepDuration,
+                                  frameDisplacementClampCount: frameDisplacementClampCount,
+                                  gasSpeciesInUse: inUse)
+        world.retreatDiagnostics = makeRetreatDiagnostics()
+        return world
+    }
+
+    /// 逐只气球的退避诊断（`balloonctl retreat`，需求方2026-09-18）。
+    ///
+    /// **每条返回判据的量都从产品路径同一批函数取**，不另算一份：诊断与真实判定一分岔，
+    /// 这种缺陷就再也抓不到了（这一轮排查里被自己写的另一份算式误导过一次）。
+    /// 代价：普通层且没退避的球只做两次矩形求和（O(窗口数)），面积亏空与最坏挤压量直接读
+    /// 帧首`applyCrowdingRetreat`存下的那一份；退避中的球才现算那两个 O(顶点数) 的量，
+    /// 而退避中的球通常是个位数。
+    private func makeRetreatDiagnostics() -> [RetreatDiagnostic] {
+        guard !balloons.isEmpty else { return [] }
+        let crowding = windowLayerCrowding()
+        let coverReleaseLine = RetreatStateMachine.coverageReleaseThreshold(
+            threshold: settings.retreatCoverageThreshold, hysteresis: settings.retreatCoverageHysteresis)
+        var out: [RetreatDiagnostic] = []
+        out.reserveCapacity(balloons.count)
+        for b in balloons {
+            let zone = b.body.boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
+            let zoneArea = Swift.max(zone.width * zone.height, 1e-12)
+            var allOverlap = 0.0
+            var blockerOverlap = 0.0
+            var tracked: [Int] = []
+            for w in lastObstacles.windows where w.layer == .normal {
+                let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
+                let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
+                let isBlocker = b.retreat.blockerIDs.contains(w.id)
+                if isBlocker { tracked.append(w.id) }
+                guard x1 > x0, y1 > y0 else { continue }
+                let area = (x1 - x0) * (y1 - y0)
+                allOverlap += area
+                if isBlocker { blockerOverlap += area }
+            }
+            allOverlap /= zoneArea
+            blockerOverlap /= zoneArea
+            let coverage = windowCoverage(of: b).coverage
+            let retreatedOrOffLayer = b.retreat.isRetreated || b.layer != .normal
+            let deficit = retreatedOrOffLayer ? b.body.standardAreaDeficit() : b.frameAreaDeficit
+            let squeeze = retreatedOrOffLayer ? b.body.worstSqueezeFraction() : b.frameWorstSqueeze
+            var reason = "无"
+            var released = false
+            if b.retreat.isRetreated {
+                if b.retreat.isCrowded {
+                    reason = "拥挤"; released = crowding <= 1.0
+                } else if b.retreat.isCovered {
+                    reason = "遮盖"; released = coverage < coverReleaseLine
+                } else if b.retreat.isCrushed {
+                    reason = "压扁"; released = allOverlap <= PhysicsWorld.crushReleaseMaxOverlap
+                } else if b.retreat.isSpawnedBehind {
+                    reason = "后层出生或存档恢复"; released = allOverlap <= PhysicsWorld.crushReleaseMaxOverlap
+                } else {
+                    reason = "挤压"; released = blockerOverlap <= RetreatStateMachine.squeezeReleaseMaxOverlap
+                }
+            }
+            let pinned = pins[b.id] != nil
+            var verdict: String
+            if b.layer == .normal {
+                verdict = "普通层，正常"
+            } else if pinned {
+                verdict = "贴住中：层级由贴住决定，不参与退避归还"
+            } else if b.layerIsExplicit {
+                verdict = "用户显式摆的层级：按设计永不自动归还（右键菜单选「跟随普通窗口」即可放开）"
+            } else if !b.retreat.isRetreated {
+                verdict = "**异常**：在非普通层却没有任何退避状态，四条返回判据都不会跑，它永远回不来"
+            } else if released {
+                verdict = "返回判据已成立，下一帧应当回普通层；仍停在这里就是缺陷"
+            } else {
+                verdict = "窗口还压着，按设计继续留在后层"
+            }
+            out.append(RetreatDiagnostic(
+                id: b.id, shape: b.shape, layer: b.layer, layerIsExplicit: b.layerIsExplicit,
+                isPinned: pinned, isRetreated: b.retreat.isRetreated, reason: reason,
+                enteredTick: b.retreatEnteredTick, retreatedSeconds: b.retreat.retreatedDuration,
+                blockerIDs: b.retreat.blockerIDs.sorted(), blockersStillTracked: tracked.sorted(),
+                coverage: coverage, coverageReleaseBelow: coverReleaseLine,
+                allWindowOverlap: allOverlap, allWindowOverlapLimit: PhysicsWorld.crushReleaseMaxOverlap,
+                blockerOverlap: blockerOverlap, blockerOverlapLimit: RetreatStateMachine.squeezeReleaseMaxOverlap,
+                crowding: crowding, crowdingReleaseBelow: 1.0,
+                areaDeficit: deficit, worstSqueeze: squeeze,
+                speedLimitRemaining: b.retreat.speedLimitRemaining,
+                normalLayerEntryRemaining: b.normalLayerEntryRemaining,
+                releaseSatisfied: released, verdict: verdict))
+        }
+        return out
     }
 
     // MARK: - 诊断入口（公开只读；基准工具与调试用，不改变状态）
@@ -7014,6 +7901,12 @@ public final class PhysicsWorld {
     func debugContactInfo(of id: BalloonID) -> (count: Int, pinched: Bool) {
         guard let b = instance(id) else { return (0, false) }
         return (b.frameContacts.count, hasOpposingContacts(b))
+    }
+    /// 诊断：本帧**与窗口**的接触观测数（`windowID != nil`）。屏幕边墙与气球间接触不算——
+    /// `clampContactTransport`的作用域正是按这个口径划的，测试要能拿到同一个数才能对得上账。
+    func debugWindowContactCount(of id: BalloonID) -> Int {
+        guard let b = instance(id) else { return 0 }
+        return b.frameContacts.filter { $0.windowID != nil }.count
     }
     /// 诊断：某球的退避成因（"挤压"/"遮盖"/"拥挤"/"压扁"/"无"）。
     /// 「压扁」要单列：它与「挤压」的成立条件、驻留期与返回判据三样全都不同，
@@ -7953,12 +8846,23 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public private(set) var isCovered: Bool = false
     /// 因「被压扁」而退避（决策164）：成因是面积亏空，返回也要看面积亏空。
     public private(set) var isCrushed: Bool = false
-    /// 出生时留白装不下气球，**直接生在后方层**（交接段第十一节）。
-    /// 它不是「退避」——这只球从来没进过普通层，也就没有任何致压窗口可记，`blockerIDs`是空的。
+    /// 「没有致压窗口可记的后层状态」：出生时留白装不下（交接段第十一节、决策196），
+    /// 以及**从存档恢复的非显式后层**（需求方2026-09-18 的优先缺陷，见`PhysicsWorld.spawn`）。
+    /// 它不是「退避」——这只球从来没进过普通层（出生），或者进没进过已经无从知道（恢复），
+    /// 也就没有任何致压窗口可记，`blockerIDs`是空的。
     /// 但返回路径必须与退避同一套：留在后层等窗口让开，让开了就回普通层。
     /// 因此借用同一个状态机，只是多一条原因；返回判据与决策187 的「挤压」「压扁」同口径
     /// （包围盒与所有普通层窗口的重叠比降到`maxOverlap`以下），见`observeSpawnBehindRelease`。
     public private(set) var isSpawnedBehind: Bool = false
+    /// 用户从菜单「仅单次移动」把它挪到了别的层（需求方2026-09-18菜单变更第2项，
+    /// `WorldCommand.setLayer(sticky: false)`）。
+    ///
+    /// 它同样不是「世界判出来的退避」——没有致压窗口可记，`blockerIDs`是空的。
+    /// 借用这个状态机的唯一理由是**返回路径**：需求原文「挪一次、之后退避与返回逻辑照常」，
+    /// 而四条返回判据都要求`isRetreated`，不登记的话这只球会永久停在那一层（与显式锁定无从区分）。
+    /// 返回判据与「压扁」「出生在后层」同口径（所有普通层窗口对包围盒的重叠比降到门限以下），
+    /// 见`observeManualMoveRelease`。
+    public private(set) var isManualOnce: Bool = false
     /// 退避后的限速剩余时间，s。
     public private(set) var speedLimitRemaining: Double = 0
     /// 拥挤/遮盖条件已经连续成立的时长，s（决策133）。
@@ -8061,17 +8965,35 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// `maxOverlap` 默认取 `squeezeReleaseMaxOverlap`——这一条自己的门限，不再与「压扁」共用，理由见那个常量。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
                                           maxOverlap: Double = RetreatStateMachine.squeezeReleaseMaxOverlap) -> Bool {
-        if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
+        if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind || isManualOnce { return false }
+        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
+                             include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
 
+    /// 「仅移动一次」这一下**能不能留住**：普通层窗口盖住包围盒安全区的比例还在门限之上。
+    ///
+    /// 纯函数，`observeManualMoveRelease`调的就是它（返回true＝还压着＝不归还），
+    /// 菜单那边也调它来决定父项是否置灰（需求方2026-09-18：身上没有窗口时「仅移动一次」
+    /// 同一帧就被归还、看起来像没反应，那种情况直接置灰）。
+    ///
+    /// **必须是同一份代码而不是「同样的算法」**：两处一旦各写一遍，就会出现
+    /// 「能点但当帧归还」或者「置灰但其实能留住」——判据与置灰条件必须逐位同源。
+    /// 静态、无状态：菜单只有快照（包围盒与窗口表），没有、也不该有状态机实例。
+    public static func canHoldManualMove(windows: [WindowObstacle], boundingBox: BoardRect,
+                                         maxOverlap: Double) -> Bool {
+        overlapRatio(windows: windows, boundingBox: boundingBox,
+                     include: { $0.layer == .normal }) > maxOverlap
+    }
+
     /// 包围盒外扩安全区被这些窗口盖住的面积比。三条返回判据（挤压、压扁、出生在后层）
     /// 用的是同一套算式，只有「算哪些窗口」不同，抽出来免得三份各自漂移。
-    private func overlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
-                              include: (WindowObstacle) -> Bool) -> Double {
+    ///
+    /// 写成静态的（本身就不读实例状态，`include`要用`blockerIDs`的那一处由调用方闭包捕获），
+    /// 这样`canHoldManualMove`那条纯函数能与四条返回判据共用同一份算式。
+    private static func overlapRatio(windows: [WindowObstacle], boundingBox: BoardRect,
+                                     include: (WindowObstacle) -> Bool) -> Double {
         let zone = boundingBox.expanded(by: RetreatStateMachine.safetyMargin)
         let area = Swift.max(zone.width * zone.height, 1e-12)
         var overlap = 0.0
@@ -8086,12 +9008,14 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 因拥挤而立刻退避（不等0.16 s门限）。`blockers`为当前压着它的窗口，可为空。
     public mutating func forceRetreat(blockers: Set<Int>, crowded: Bool, covered: Bool = false,
                                       crushed: Bool = false, spawnedBehind: Bool = false,
+                                      manualOnce: Bool = false,
                                       speedLimitSeconds: Double) {
         isRetreated = true
         isCrowded = crowded
         isCovered = covered
         isCrushed = crushed
         isSpawnedBehind = spawnedBehind
+        isManualOnce = manualOnce
         blockerIDs = blockers
         compressionDuration = 0
         compressionBlockerIDs.removeAll()
@@ -8107,6 +9031,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
         isCovered = false
         isCrushed = false
         isSpawnedBehind = false
+        isManualOnce = false
         blockerIDs.removeAll()
         retreatedDuration = 0
     }
@@ -8156,8 +9081,8 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                              maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
+                             include: { $0.layer == .normal }) > maxOverlap { return false }
         finishRetreat()
         return true
     }
@@ -8171,8 +9096,27 @@ public struct RetreatStateMachine: Equatable, Sendable {
     public mutating func observeSpawnBehindRelease(windows: [WindowObstacle], boundingBox: BoardRect,
                                                    maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isSpawnedBehind, !isCrowded, !isCrushed, !isCovered else { return false }
-        if overlapRatio(windows: windows, boundingBox: boundingBox,
-                        include: { $0.layer == .normal }) > maxOverlap { return false }
+        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
+                             include: { $0.layer == .normal }) > maxOverlap { return false }
+        finishRetreat()
+        return true
+    }
+
+    /// 「仅单次移动」的返回判定（需求方2026-09-18菜单变更第2项）。
+    ///
+    /// 口径与`observeSpawnBehindRelease`**逐字相同**（所有普通层窗口对包围盒外扩安全区的重叠比），
+    /// 理由也相同：这只球没有致压窗口可记；「不相交」对比气球大的窗口永远不成立；
+    /// 「躲够久就回去」会把球放回窗口内部再被一帧撕平（决策169 实测）。
+    ///
+    /// **一个已知的退化情形**：身上压根没有窗口时重叠比就是0，于是「移动一次」在下一帧就被归还。
+    /// 这是语义本身决定的（「之后退避与返回逻辑照常」＝没有理由待在那一层就回来），
+    /// 不是判据取错；若需求方要「先待够一会儿」，那是另加一条驻留期，不是改这里的门限。
+    /// **需求方2026-09-18定案**：这种情况在菜单那一侧直接把父项置灰，而不是让用户点了没反应——
+    /// 菜单调的是下面这条`canHoldManualMove`，与这里同一份代码，不会出现「能点但当帧归还」。
+    public mutating func observeManualMoveRelease(windows: [WindowObstacle], boundingBox: BoardRect,
+                                                  maxOverlap: Double = 0) -> Bool {
+        guard isRetreated, isManualOnce, !isCrowded, !isCrushed, !isCovered, !isSpawnedBehind else { return false }
+        if Self.canHoldManualMove(windows: windows, boundingBox: boundingBox, maxOverlap: maxOverlap) { return false }
         finishRetreat()
         return true
     }
@@ -8180,9 +9124,27 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 遮盖退避的返回判定：遮盖比例降到`阈值 - 回滞`以下才回去。
     public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
         guard isRetreated, isCovered, !isCrowded, !isCrushed, !isSpawnedBehind else { return false }
-        if coverage >= Swift.max(threshold - hysteresis, 0) { return false }
+        if coverage >= RetreatStateMachine.coverageReleaseThreshold(threshold: threshold, hysteresis: hysteresis) {
+            return false
+        }
         finishRetreat()
         return true
+    }
+
+    /// 遮盖退避真正用的返回线。
+    ///
+    /// **不能直接写`max(threshold - hysteresis, 0)`**：遮盖比按定义非负，一旦这条线落到0，
+    /// `coverage >= 0`就恒成立，这条退避**永远不返回**。而「退避遮盖阈值」是一条 5 到 100 的滑块
+    /// （`AppSettings.retreatCoverage`，`SettingsTabs.swift`），回滞却是固定的 0.15——
+    /// 用户把滑块调到 15% 及以下，遮盖退避就变成一条单向阀。
+    /// 实测（本轮离屏，喂 coverage = 0，即窗口已经完全让开）：阈值 0.05／0.10／0.15 三档
+    /// `observeCoverageRelease` 一律返回 false，0.20 起才 true。
+    ///
+    /// 改法是给回滞留一道地板：返回线不低于阈值的一半。阈值 ≥ 0.30 时`threshold - hysteresis`
+    /// 本来就不小于`threshold / 2`，所以**默认 0.90 与任何 ≥ 0.30 的设置逐位不变**（0.90 - 0.15 = 0.75）；
+    /// 只有原本会塌到 0 的那一段被抬起来。
+    public static func coverageReleaseThreshold(threshold: Double, hysteresis: Double) -> Double {
+        Swift.max(threshold - hysteresis, threshold * 0.5)
     }
 
     /// 外部强制复位（贴住解除、移除等）。
@@ -9174,12 +10136,40 @@ public final class SoftBalloon {
         return Swift.min(Swift.max(worst, 0), 1)
     }
 
+    /// 交错事后兜底（2026-09-18，候选丙）：见`foldRigidFallbackTick`。默认关，只为 A/B 与守门测试保留。
+    public static var foldRigidFallbackEnabled = false
+    /// 真自交连续存在多少个**子步**才触发兜底复位。240 Hz 下 24 个子步 = 0.1 秒，
+    /// 足够让 CCD 与解缠先自己解开（实测能自解的形状都在两三个子步内解开）。
+    public static var foldRigidFallbackSubsteps = 24
+    /// 真自交判据的最小环距，与`PhysicsWorld.hasTrueSelfIntersection`同一口径。
+    public static var foldSelfIntersectionMinRing = 3
+    /// 诊断计数：兜底复位触发了几次。
+    public static var diagnosticFoldResets = 0
+    /// 真自交已经连续存在几个子步。
+    private var foldCrossSubsteps = 0
+    /// 兜底夹持的标记缓冲（复用，避免每子步分配）。
+    private lazy var clampFlags: [Bool] = [Bool](repeating: false, count: vertexCount)
+
+    /// 候选甲的兜底夹持要检查的自碰撞候选对（顶点, 边），由`ContactSolver.project`每子步递过来。
+    /// 每个子步开头清空（`beginSubstep`）。参考试验那条独立的`substep`路径不走接触求解，
+    /// 这里永远是空的，所以那条路径逐位不变。
+    public var selfCCDWatch: [(Int32, Int32)] = []
+
+    /// 候选乙的当前系数（0到1）：本子步自碰撞预测到「继续推就会穿过对侧边」时由
+    /// `ContactSolver.project`写入，`deformationBrake`把它乘进抓取／球皮外力的合力里。
+    /// 每个子步开头归1（`beginSubstep`），所以读到的永远是「上一子步的预测」，不会跨帧留陈值。
+    public var selfPenetrationFade: Double = 1.0
+
     /// 濒危度对应的渐进阻力系数，1为不打折、0为完全挡住（需求方2026-09-16）。
     /// 只在`onset`之后才开始介入：阻力要「静默渐进」，正常按压与拖动的手感不能被它削掉
     /// （早先从0就线性介入，按压标定点被削掉15%，5 N内陷由19.89 mm掉到17.83 mm）。
     public func deformationBrake(limit: Double, onset: Double = 0.7) -> Double {
+        // 本方法是**纯形变口径**：只读濒危度，不再乘候选乙的`selfPenetrationFade`
+        // （2026-09-18 集成时按 notes 轨 README §8 的 hunk 搬走了那一乘法）。
+        // 自穿透预测的衰减现在显式写在`PhysicsWorld.applyGrabSpring`里，只作用于抓取合力；
+        // `applySurfaceForce`也调本方法，搬走之后球皮外力**不再**吃这份衰减。
         let risk = deformationRisk(limit: limit)
-        guard risk > onset, onset < 1 else { return 1 }
+        guard risk > onset, onset < 1 else { return 1.0 }
         return Swift.max(0.0, 1.0 - (risk - onset) / (1.0 - onset))
     }
 
@@ -9485,6 +10475,10 @@ public final class SoftBalloon {
     /// 子步第一段：质量更新、外力（重力、浮力、静压、累加外力）、隐式阻力、位置积分。
     public func beginSubstep(dt: Double, env: GasEnvironment, options: SolverOptions) {
         updateMasses(env: env, options: options)
+        // 候选乙的系数每子步归1：`applyGrabSpring`在本方法**之前**执行，所以外力读到的
+        // 永远是上一子步自碰撞求解写下的那份预测，归零点放这里既不跨帧留陈值也不会自己吃掉自己。
+        selfPenetrationFade = 1.0
+        selfCCDWatch.removeAll(keepingCapacity: true)
         previousPositions = positions
         if options.gravityEnabled { accumulateHydrostaticForces(env: env) }
         for i in 0..<vertexCount {
@@ -9531,7 +10525,134 @@ public final class SoftBalloon {
         SoftBalloon.diagnosticStageHook?("5形状后", self)
         // 逐边拉伸兜底放在最后：约束系统在重载荷下解不完，个别边会被拉到不真实的长度（需求方2026-09-16）
         clampEdgeStretch(options.maxEdgeStretch)
+        if SoftBalloon.foldRigidFallbackEnabled { foldRigidFallbackTick(env: env, options: options) }
         SoftBalloon.diagnosticStageHook?("6兜底后", self)
+    }
+
+    /// 本子步新形成的自交，按位移比例往回夹（候选甲的兜底，2026-09-18）。
+    ///
+    /// **为什么必须放在子步的最末端**：自碰撞求解跑在子步的接触位，而腔面积、逐边、形状匹配、
+    /// 附着、逐边拉伸兜底全都跑在它之后。实测（隔离快照的逐阶段读数，
+    /// data/investigations/notes-drag-intersection）「2接触后」已经是 0 对、间距 1.14 mm 的子步，
+    /// 被紧随其后的 `projectGasArea` 重新压出 2 对——接触求解再怎么加强也管不到它后面的事。
+    /// 这里是子步里最后一个还能动位置、而速度尚未回算的位置（`endSubstep`开头）。
+    ///
+    /// **判据**：候选对里「现在相交、子步起点不相交」的那些，就是本子步新做出来的穿入。
+    /// 已经在子步起点就相交的是旧账（真的缠住了），归解缠与候选丙管，这里不碰——
+    /// 不然会把解缠刚推开一点的进展也一起夹回去。
+    ///
+    /// **做法**：把这两条边的四个顶点的**本子步位移**乘以 `1 - selfCCDClampStep`，重复到没有新交叉。
+    /// 子步起点的构型不交叉，所以最坏情况夹回起点，必然收敛。不动 `previousPositions`，
+    /// 被夹掉的位移因此不会留在速度里——顶点是真的被挡住，而不是被瞬移。
+    ///
+    /// **动量**：单边夹会往球里灌线动量与角动量（决策190 为解缠的单边推付过一次代价），
+    /// 所以每趟夹完做一次刚体补偿——刚体场不改变任何两点的相对位置，只抵掉整体平动与自转。
+    func clampFreshSelfCrossings() {
+        guard !selfCCDWatch.isEmpty else { return }
+        for _ in 0..<ContactSolver.selfCCDPasses {
+            var any = false
+            for k in 0..<vertexCount { clampFlags[k] = false }
+            for (vi, ei) in selfCCDWatch {
+                let v = Int(vi), e = Int(ei)
+                let e1 = nextVertex[e]
+                for w in [nextVertex[v], prevVertex[v]] {
+                    if v == e || v == e1 || w == e || w == e1 { continue }
+                    if !PolygonMath.segmentsIntersect(positions[v], positions[w],
+                                                      positions[e], positions[e1]) { continue }
+                    if PolygonMath.segmentsIntersect(previousPositions[v], previousPositions[w],
+                                                     previousPositions[e], previousPositions[e1]) { continue }
+                    clampFlags[v] = true; clampFlags[w] = true
+                    clampFlags[e] = true; clampFlags[e1] = true
+                    any = true
+                }
+            }
+            if !any { return }
+            var netP = Vector2.zero
+            var netL = 0.0
+            for v in 0..<vertexCount where clampFlags[v] {
+                let d = (positions[v] - previousPositions[v]) * -ContactSolver.selfCCDClampStep
+                if d.lengthSquared < 1e-24 { continue }
+                positions[v] += d
+                let m = masses[v]
+                netP += d * m
+                netL += m * (positions[v].x * d.y - positions[v].y * d.x)
+            }
+            if ContactSolver.untangleRigidCompensation {
+                var mass = 0.0
+                var com = Vector2.zero
+                for v in 0..<vertexCount { let m = masses[v]; mass += m; com += positions[v] * m }
+                if mass > 0 {
+                    com = com * (1.0 / mass)
+                    var inertia = 0.0
+                    for v in 0..<vertexCount { inertia += masses[v] * (positions[v] - com).lengthSquared }
+                    let netLc = netL - (com.x * netP.y - com.y * netP.x)
+                    let dv = netP * (-1.0 / mass)
+                    let omega = inertia > 1e-18 ? netLc / inertia : 0.0
+                    for v in 0..<vertexCount {
+                        let rv = positions[v] - com
+                        positions[v] += dv + Vector2(x: omega * rv.y, y: -omega * rv.x)
+                    }
+                }
+            }
+            if ContactSolver.diagnosticCounters { ContactSolver.diagnosticCCDClamps += 1 }
+        }
+        updateRegionGeometry()
+    }
+
+    /// 轮廓上有没有**真自交**（两条边真正相交，不是靠近）。
+    /// 口径与`PhysicsWorld.hasTrueSelfIntersection`、`scripts/dev/*_main.swift`的`bodyCrossings`一致：
+    /// 环距大于`foldSelfIntersectionMinRing`，并排除气嘴区（气嘴被揉在一起是常态）。
+    /// 判到第一对就返回。
+    public func hasTrueSelfIntersection() -> Bool {
+        let n = vertexCount
+        guard n > 5 else { return false }
+        let minRing = SoftBalloon.foldSelfIntersectionMinRing
+        for i in 0..<n {
+            let ri = regionOfVertex[i]
+            if ri >= 0 && regions[ri].name == "nozzle" { continue }
+            let a1 = positions[i], a2 = positions[nextVertex[i]]
+            var j = i + minRing
+            while j < n {
+                let d = abs(i - j)
+                if Swift.min(d, n - d) > minRing {
+                    let rj = regionOfVertex[j]
+                    if !(rj >= 0 && regions[rj].name == "nozzle"),
+                       PolygonMath.segmentsIntersect(a1, a2, positions[j], positions[nextVertex[j]]) {
+                        return true
+                    }
+                }
+                j += 1
+            }
+        }
+        return false
+    }
+
+    /// 交错的第二道防线（候选丙，2026-09-18）：真自交连续存在超过`foldRigidFallbackSubsteps`个子步，
+    /// 就走决策123 的刚体拟合兜底一次性复位——与决策196 给「出生压穿」用的是同一口径
+    /// （`resetShapeToGoal` + `rescaleToGas` + 速度清零）。
+    ///
+    /// 为什么必须是非局部的：状态文件第十节真因(c) 已经判过，「线穿过环」的拓扑原理上不是
+    /// 局部法向修正能拆的——决策196 实测只换层不复位时，已形成的 2 对交错在无外力的后方层里
+    /// 跑满 2 秒一位不动。所以一旦真的形成，唯一的出路就是整体复位。
+    ///
+    /// 这是**兜底**不是主修法：正路是 1.5 步的连续碰撞检测先把它拦在外面，
+    /// 这里只负责「万一还是漏过去了，不要永久卡死」。默认关，由产品路径显式打开。
+    func foldRigidFallbackTick(env: GasEnvironment, options: SolverOptions) {
+        if hasTrueSelfIntersection() {
+            foldCrossSubsteps += 1
+        } else {
+            foldCrossSubsteps = 0
+            return
+        }
+        guard foldCrossSubsteps >= SoftBalloon.foldRigidFallbackSubsteps else { return }
+        foldCrossSubsteps = 0
+        resetShapeToGoal()
+        rescaleToGas(env: env, options: options)
+        setUniformVelocity(.zero)
+        // `resetShapeToGoal`把`previousPositions`也对齐到新位置，所以这次复位不会变成速度；
+        // `rescaleToGas`之后再对齐一次，缩放那一下同样不进速度回算。
+        for i in 0..<vertexCount { previousPositions[i] = positions[i] }
+        SoftBalloon.diagnosticFoldResets += 1
     }
 
     /// 子步末段：速度回算、几何与virial读数、可选每秒阻尼（Q29；参考试验不用）。
@@ -9543,6 +10664,8 @@ public final class SoftBalloon {
 
     public func endSubstep(dt: Double, options: SolverOptions) {
         SoftBalloon.diagnosticStageHook?("7附着+再兜底后", self)
+        if ContactSolver.selfCCDEnabled { clampFreshSelfCrossings() }
+        SoftBalloon.diagnosticStageHook?("7.5夹持后", self)
         // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
@@ -10907,6 +12030,147 @@ public struct EnvironmentTransition: Equatable, Sendable {
     }
 }
 
+// ===== Sources/BalloonCore/WindowFrameInterpolation.swift =====
+
+/// 窗口帧的逐帧插值（缺陷B，需求方2026-09-18 第10条）。
+///
+/// **为什么需要**：窗口表是`WindowTracker`按`captureHz`采样送来的（决策168，事件模式下由辅助功能
+/// 事件驱动、轮询模式下按`captureHz`定时），而物理按`physicsHz`（默认60）推进。两者不同频时，
+/// 同一份快照会被连续几个物理帧消费，**两次采样之间的窗口位移被当成一次搬运一口气施加**
+/// （`SoftBalloon.resolveContact`的「新增穿透」在那一帧等于整段位移，决策172）。观感就是需求方说的
+/// 「隔几帧才更新一次被挤压状态，两次之间物理照常算，变化大就瞬移」。节能第二批（决策192）的静止档
+/// 还会把`captureHz`降到2 Hz，此时一份快照要吃30个物理帧，位移量再乘15倍。
+///
+/// **做法**：不改采样频率，只改**喂给物理的那一份**——记住上一物理帧真正喂进去的矩形（`presented`），
+/// 每来一份新采样就开一段「从当前呈现位置走到新采样位置」的插值，时长取**真实采样间隔**
+/// （由两份快照的`timestamp`差分得到，不是猜的）。随后每个物理帧按本帧的`dt`推进插值进度。
+/// 于是物理每帧看到的窗口位移正好是真实的`dt`秒位移，与采样频率无关。
+///
+/// 稳态核对（这三档是`band_main --sweep/--grow`量的那三档的构造）：
+/// - 采样60 Hz、物理60 Hz：每帧都来新采样，`dt/duration = 1`，进度一帧走满，呈现值**逐位等于**原始值，
+///   与改前行为相同（不给既有的同频路径引入任何滞后）。
+/// - 采样30 Hz、物理60 Hz：每份采样带两帧的位移，`dt/duration = 0.5`，每物理帧走半段＝一帧的真位移。
+/// - 采样2 Hz、物理60 Hz：每份采样带30帧的位移，每物理帧走1/30段＝一帧的真位移。
+///
+/// **代价是至多一个采样间隔的滞后**（呈现值落在真实位置之后），这是把「一次跳完」换成「逐帧走完」
+/// 必然的代价：位移总量不变，只是摊到了这一段时间里。滞后量与采样间隔同阶，60 Hz采样时约1帧、
+/// 30 Hz采样时约2帧；2 Hz那一档由缺陷B(2)（窗口在动时不进静止档）保证不会出现在窗口移动期间。
+///
+/// **放在`BalloonCore`而不是`BalloonSpace`**：它是对`ObstacleSnapshot`的纯值变换，不碰AppKit、
+/// 不碰线程，既能离屏单测，也能被`scripts/dev/band_main.swift`（amalgamate 整个`BalloonCore`）
+/// 直接用来量改前改后。真正的接线在`AppDelegate`的物理线程侧（取`latestObstacles`的那一处）。
+public struct WindowFrameInterpolator {
+    /// 单段插值的时长上限，秒。采样间隔再长也不会让一段插值拖过这个时间——否则一次长时间断采
+    /// （例如被冻结后恢复）会把窗口的「补位」摊成几秒钟的慢动作。0.5 s 正是静止档2 Hz的间隔，
+    /// 也就是说这个上限在正常路径上从不生效，只兜异常。
+    public var maxSegmentSeconds: Double = 0.5
+    /// 短于这个值的采样间隔不插值：采样比物理还快时，插值既无收益又会凭空引入滞后。
+    public var minSegmentSeconds: Double = 1.0 / 240.0
+
+    /// 一段插值：从`from`走到`to`，进度`u ∈ [0,1]`，总时长`duration`秒。
+    /// 进度用**本帧的`dt`累加**而不是「现在减去开始时刻」：后者在「每个物理帧都来一份新采样」
+    /// （采样与物理同频）时会把进度永远钉在0，呈现值就永久停在上一份采样上（写这个类型时踩过一次）。
+    private struct Segment {
+        var from: BoardRect
+        var to: BoardRect
+        var progress: Double
+        var duration: Double
+    }
+
+    private var segments: [Int: Segment] = [:]
+    /// 上一物理帧真正喂给世界的矩形。既是下一段插值的起点，也是喂出去的`previousFrame`——
+    /// `PhysicsWorld`的采样间扫掠与`windowContactRamp`都按`previousFrame`判「上一次这个窗口在哪」，
+    /// 给它原始的上一份采样矩形会让扫掠又按整段位移走一次，等于白插值。
+    private var presented: [Int: BoardRect] = [:]
+    /// 上一份**原始**快照的采样时间戳，用来判断「这一帧是不是来了新采样」并量真实采样间隔。
+    private var lastRawTimestamp: Double?
+
+    public init() {}
+
+    /// 冻结／重开物理线程、换算比例变化之后调用：丢掉全部插值状态，下一份采样直接全额呈现。
+    /// 与`WindowTracker.resetVelocityHistory()`同一个精神（决策184归2）——跨越一次不连续之后，
+    /// 旧的呈现位置不再是合法的插值起点。
+    public mutating func reset() {
+        segments.removeAll()
+        presented.removeAll()
+        lastRawTimestamp = nil
+    }
+
+    /// 还在补位中的窗口个数（诊断与测试用）。
+    public var interpolatingWindowCount: Int {
+        segments.values.filter { $0.duration > 0 && $0.progress < 1 }.count
+    }
+
+    /// 推进一个物理帧，返回这一帧要喂给`PhysicsWorld.step`的障碍物快照。
+    ///
+    /// - Parameters:
+    ///   - raw: `WindowTracker`送来的**原始**快照（同一份可能被连续多帧传进来）。
+    ///   - dt: 这一个物理帧的时长，秒。
+    public mutating func step(raw: ObstacleSnapshot, dt: Double) -> ObstacleSnapshot {
+        if lastRawTimestamp != raw.timestamp {
+            let interval = lastRawTimestamp.map { raw.timestamp - $0 } ?? 0
+            lastRawTimestamp = raw.timestamp
+            let duration = Swift.min(Swift.max(interval, 0), maxSegmentSeconds)
+            var next: [Int: Segment] = [:]
+            next.reserveCapacity(raw.windows.count)
+            for w in raw.windows {
+                // 只有「上一帧就呈现过这个窗口」才插值。刚出现的窗口直接全额呈现，
+                // 它的渐进由决策173 的`windowContactRamp`负责，两条机制不叠加。
+                if duration >= minSegmentSeconds, let from = presented[w.id], from != w.frame {
+                    next[w.id] = Segment(from: from, to: w.frame, progress: 0, duration: duration)
+                } else {
+                    next[w.id] = Segment(from: w.frame, to: w.frame, progress: 1, duration: 0)
+                }
+            }
+            segments = next
+        }
+
+        var windows: [WindowObstacle] = []
+        windows.reserveCapacity(raw.windows.count)
+        var nextPresented: [Int: BoardRect] = [:]
+        nextPresented.reserveCapacity(raw.windows.count)
+        for w in raw.windows {
+            var frame = w.frame
+            if var segment = segments[w.id], segment.duration > 0 {
+                var next = segment.progress + Swift.max(dt, 0) / segment.duration
+                // 收尾要**吸附**到1。`duration`是两个时间戳相减出来的，与`dt`即使在数学上相等，
+                // 浮点上也可能差一个ulp（采样与物理同频时实测`dt/duration = 0.9999999999999998`）。
+                // 不吸附的话呈现值会停在`lerp(from, to, 0.999…)`＝比采样值差一个ulp的位置上，
+                // 同频路径就不再逐位等于原值——`WindowFrameInterpolationTests
+                // .testSameRateSamplingIsBitIdentical`钉的正是这一条。
+                if next >= 1 - 1e-9 { next = 1 }
+                segment.progress = Swift.min(1, next)
+                segments[w.id] = segment
+                frame = WindowFrameInterpolator.lerp(segment.from, segment.to, segment.progress)
+            }
+            var out = w
+            out.frame = frame
+            out.previousFrame = presented[w.id] ?? w.previousFrame
+            // `velocity`照抄原始采样值：它是这个窗口**真实**的速度（`WindowTracker.velocity`按两次
+            // 采样差分算的），插值不改变窗口真的走多快，只改变这段位移分几帧走完。稳态下
+            // 呈现值的逐帧位移正好等于`velocity / physicsHz`，两者自洽。
+            windows.append(out)
+            nextPresented[w.id] = frame
+        }
+        presented = nextPresented
+        return ObstacleSnapshot(timestamp: raw.timestamp, displays: raw.displays, windows: windows)
+    }
+
+    /// 这一份原始快照里有没有窗口在动（缺陷B(2)：静止判据必须看**插值前**的真实速度）。
+    public static func anyWindowMoving(_ windows: [WindowObstacle], velocityEpsilon: Double = 1e-4) -> Bool {
+        windows.contains { $0.velocity.length > velocityEpsilon }
+    }
+
+    static func lerp(_ a: BoardRect, _ b: BoardRect, _ t: Double) -> BoardRect {
+        if t <= 0 { return a }
+        if t >= 1 { return b }
+        return BoardRect(x: a.x + (b.x - a.x) * t,
+                         y: a.y + (b.y - a.y) * t,
+                         width: a.width + (b.width - a.width) * t,
+                         height: a.height + (b.height - a.height) * t)
+    }
+}
+
 // ===== Sources/BalloonCore/WorldCommand.swift =====
 
 /// 气球形状（与`balloon-assets/manifest.json`的shape键一致）。P1只有程序化圆形几何，其余形状在P2由资产管线提供。
@@ -10999,9 +12263,21 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 从上次退出保存的世界快照恢复一只气球（P5持久化，架构4.3；IF-2）。
     /// `fill`是总气量相对标准状态的比例，与顶点数无关，换资产版本后仍可用；`position`是质心的目标世界坐标。
     /// `decor`同上（IF-7）：恢复时不重新解析，原样使用存档里的选择，这是「重启后图案与颜色一字不变」的机制。
+    ///
+    /// `layerIsExplicit` 区分「这一层是用户在右键菜单里显式选的」与「这一层是退避退出来的」
+    /// （需求方2026-09-18 的优先缺陷）。存档里只存层级、不存这个区别时，恢复出来的 `.behind`
+    /// 气球没有任何退避状态，`endFrame` 的四条返回判据一条都不进（那一整段的入口是
+    /// `b.retreat.isRetreated`），于是它被当成「用户手动摆的层级」永远留在窗口后面。
+    /// `true` 时照旧：用户显式摆的层级不归还。`false`（含老存档的缺省）时世界会给它
+    /// 一份可返回的退避状态，按 `observeSpawnBehindRelease` 的口径等窗口让开。
+    /// 默认值让既有调用点（`RenderPreview` 的离屏出图）不必改。
+    ///
+    /// `retreatDisabled`同为容缺字段（IF-9）：逐球「禁用退避」随存档往返，默认false＝旧存档行为不变。
+    /// 与`layerIsExplicit`是两个独立的轴，合并时按声明顺序并排放在最后（都有默认值，既有调用点不受影响）。
     case restoreBalloon(shape: BalloonShape, color: BalloonColor, position: Vector2, fill: Double,
                         species: GasSpecies, tied: Bool, autoInflating: Bool, layer: BalloonLayer,
-                        decor: BalloonDecor = .none)
+                        decor: BalloonDecor = .none, layerIsExplicit: Bool = false,
+                        retreatDisabled: Bool = false)
     case removeBalloon(id: BalloonID)
     /// `cursor`为「鼠标位置」充放气所需的世界坐标；其他位置模式忽略。
     case inflate(id: BalloonID, mode: InflateMode, cursor: Vector2?)
@@ -11041,7 +12317,28 @@ public enum WorldCommand: Equatable, Codable, Sendable {
     /// 与退避的区别：退避是世界自己按拥挤、遮盖、压扁三条判据做的，会在条件解除后自己回来；
     /// 这条是**用户的显式摆放**，不进退避状态机，所以它会一直留在那一层，
     /// 直到用户再选一次（同层再选一次即回到普通层）或退避把它接管。
-    case setLayer(ids: [BalloonID], layer: BalloonLayer)
+    ///
+    /// `sticky`（需求方2026-09-18菜单变更第2项，IF-9）区分两种语义，默认`true`＝上面那段原有行为：
+    /// - `true`「保持在前／后方」：显式锁定。`PhysicsWorld`会`retreat.reset()`，此后没有任何
+    ///   自动逻辑能把它挪回来（`CoveredScreenTests.testSetLayerSticksAndIsNotUndoneByRetreat`钉着）。
+    /// - `false`「仅单次移动」：只挪这一次，**不**标记为显式锁定。世界把它登记成一次
+    ///   「用户手动触发的退避」（`RetreatStateMachine.isManualOnce`），于是退避与返回逻辑照常——
+    ///   窗口让开到与「压扁」同一口径的重叠比以下时，它自己回普通层。
+    ///   做成「借用退避状态机」而不是「什么都不记」是因为后者会让球永久停在那一层：
+    ///   `applyCrowdingRetreat`只看普通层的球，四条返回判据又都要求`isRetreated`，
+    ///   两头都够不着，「之后退避与返回逻辑照常」这句话就落不了地。
+    case setLayer(ids: [BalloonID], layer: BalloonLayer, sticky: Bool = true)
+    /// 逐球「禁用退避」（需求方2026-09-18菜单变更第2项，**IF-9**）。
+    ///
+    /// 勾上之后这一只**不参与任何退避原因**：挤压（`RetreatStateMachine.observe`）、拥挤、遮盖、
+    /// 压扁（`applyCrowdingRetreat`三条）、出生时装不下转后层（决策196）、以及不可恢复状态的兜底退避
+    /// （`recoverCollapsedBalloon`，那条仍会复位形状，只是不再换层）全部跳过。
+    /// 勾上那一刻若正退避中，立即按`returnToNormal`的限速路径回普通层（不瞬移，理由见决策169）。
+    ///
+    /// **与设置里的「允许向窗口前／后方退避」是两个轴**：那两个开关是全局的，这条是逐球的，
+    /// 两者都不允许退避时以「不退避」为准。逐球状态随存档持久化（`WorldPersistence`，容缺）。
+    /// 一次一只，与`setColor`／`setDecor`／`autoInflate`同一口径；多选或「全部」由调用方发多条。
+    case setRetreatDisabled(id: BalloonID, disabled: Bool)
     case setColor(id: BalloonID, color: BalloonColor)
     /// 更换已出生气球的图案叠加（需求1下半，图案批次6，**IF-8**）。
     ///
@@ -11151,6 +12448,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
     public var shape: BalloonShape
     public var color: BalloonColor
     public var layer: BalloonLayer
+    /// 这一层是不是用户在右键菜单／IPC 里显式选的（IF-6）。存档要用它把「用户摆的层级」
+    /// 与「退避退出来的层级」分开存（需求方2026-09-18）。默认值让既有构造点不必改。
+    public var layerIsExplicit: Bool = false
     /// 外环顶点（逆时针）。带孔形状的孔环顶点接在后面，分段见`loopSizes`。
     public var vertices: [SIMD2<Float>]
     /// 各环的顶点数（外环在前，孔环在后；单环形状为[顶点数]）。命中测试要用它把孔挖掉（10.1 v1.2）。
@@ -11178,6 +12478,10 @@ public struct BalloonSnapshot: Equatable, Sendable {
     /// 图案叠加选择（需求1下半，图案批次4，IF-7）。世界只透传给渲染，与`color`并列。
     /// 默认`.none`：既有构造点（世界自己造快照、既有单元测试）不受影响。
     public var decor: BalloonDecor
+    /// 这一只被用户禁用了退避（需求方2026-09-18菜单变更第2项，IF-9）。
+    /// 右键菜单的勾选项读的就是它——菜单只认快照，不问世界内部状态（指引10.1）。
+    /// 默认`false`让既有构造点不必改。
+    public var retreatDisabled: Bool = false
 
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，渲染与光照的单元测试要能造出可控的输入。
     public init(id: BalloonID, shape: BalloonShape, color: BalloonColor, layer: BalloonLayer,
@@ -11185,7 +12489,9 @@ public struct BalloonSnapshot: Equatable, Sendable {
                 nozzle: NozzleSnapshot, contactNormals: [ContactNormalSnapshot],
                 isSelected: Bool, isGrabbed: Bool, isPinned: Bool, isAutoInflating: Bool,
                 pressureDeltaPa: Double, totalMoles: Double, fillRatio: Double,
-                dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none) {
+                dominantSpecies: GasSpecies, centroid: SIMD2<Float>, decor: BalloonDecor = .none,
+                retreatDisabled: Bool = false) {
+        self.retreatDisabled = retreatDisabled
         self.id = id
         self.shape = shape
         self.color = color
@@ -11206,6 +12512,84 @@ public struct BalloonSnapshot: Equatable, Sendable {
         self.dominantSpecies = dominantSpecies
         self.centroid = centroid
         self.decor = decor
+    }
+}
+
+/// 逐只气球的退避诊断（需求方2026-09-18：「下次复现时一条命令就能抓到状态」）。
+///
+/// 为什么走快照而不是给`PhysicsWorld`开一个公开读方法：世界只在物理线程上被碰，
+/// 应用层与IPC都在别的线程；既有的一切跨线程读都走`WorldSnapshot`（IF-2），这条跟随。
+/// 便宜的量（矩形相交）对每只球都算，贵的量（面积亏空、最坏挤压量）只对**非普通层或退避中**
+/// 的球现算，普通层的球直接读帧首`applyCrowdingRetreat`已经算过的那一份，不重复花钱。
+public struct RetreatDiagnostic: Equatable, Sendable {
+    public var id: BalloonID
+    public var shape: BalloonShape
+    public var layer: BalloonLayer
+    /// 用户显式摆的层级：这种不归还是**设计**，不是缺陷。
+    public var layerIsExplicit: Bool
+    public var isPinned: Bool
+    public var isRetreated: Bool
+    /// 「无」「拥挤」「遮盖」「压扁」「挤压」「后层出生或存档恢复」。
+    public var reason: String
+    /// 进入本次退避的帧号（`WorldSnapshot.tick`同一口径）；-1＝当前没有退避。
+    public var enteredTick: Int
+    public var retreatedSeconds: Double
+    /// 记下的致压窗口，与其中还留在窗口表里的那些。
+    public var blockerIDs: [Int]
+    public var blockersStillTracked: [Int]
+    /// 各返回判据当前的量与它们各自的门限。
+    public var coverage: Double
+    public var coverageReleaseBelow: Double
+    public var allWindowOverlap: Double
+    public var allWindowOverlapLimit: Double
+    public var blockerOverlap: Double
+    public var blockerOverlapLimit: Double
+    public var crowding: Double
+    public var crowdingReleaseBelow: Double
+    public var areaDeficit: Double
+    public var worstSqueeze: Double
+    public var speedLimitRemaining: Double
+    public var normalLayerEntryRemaining: Double
+    /// 当前这条原因对应的返回判据是不是已经成立。true 却还留在非普通层＝有别的东西挡着，是缺陷信号。
+    public var releaseSatisfied: Bool
+    /// 一句话结论，直接打给需求方看。
+    public var verdict: String
+
+    public init(id: BalloonID, shape: BalloonShape, layer: BalloonLayer, layerIsExplicit: Bool,
+                isPinned: Bool, isRetreated: Bool, reason: String, enteredTick: Int,
+                retreatedSeconds: Double, blockerIDs: [Int], blockersStillTracked: [Int],
+                coverage: Double, coverageReleaseBelow: Double,
+                allWindowOverlap: Double, allWindowOverlapLimit: Double,
+                blockerOverlap: Double, blockerOverlapLimit: Double,
+                crowding: Double, crowdingReleaseBelow: Double,
+                areaDeficit: Double, worstSqueeze: Double,
+                speedLimitRemaining: Double, normalLayerEntryRemaining: Double,
+                releaseSatisfied: Bool, verdict: String) {
+        self.id = id
+        self.shape = shape
+        self.layer = layer
+        self.layerIsExplicit = layerIsExplicit
+        self.isPinned = isPinned
+        self.isRetreated = isRetreated
+        self.reason = reason
+        self.enteredTick = enteredTick
+        self.retreatedSeconds = retreatedSeconds
+        self.blockerIDs = blockerIDs
+        self.blockersStillTracked = blockersStillTracked
+        self.coverage = coverage
+        self.coverageReleaseBelow = coverageReleaseBelow
+        self.allWindowOverlap = allWindowOverlap
+        self.allWindowOverlapLimit = allWindowOverlapLimit
+        self.blockerOverlap = blockerOverlap
+        self.blockerOverlapLimit = blockerOverlapLimit
+        self.crowding = crowding
+        self.crowdingReleaseBelow = crowdingReleaseBelow
+        self.areaDeficit = areaDeficit
+        self.worstSqueeze = worstSqueeze
+        self.speedLimitRemaining = speedLimitRemaining
+        self.normalLayerEntryRemaining = normalLayerEntryRemaining
+        self.releaseSatisfied = releaseSatisfied
+        self.verdict = verdict
     }
 }
 
@@ -11268,6 +12652,8 @@ public struct WorldSnapshot: Equatable, Sendable {
     /// 设置页据此禁止删除仍在使用的自定义气体：主内容物不够用，混气时的少数派也算在内。
     /// 默认值让既有的构造点不必改。
     public var gasSpeciesInUse: [GasSpecies] = []
+    /// 逐只气球的退避诊断（`balloonctl retreat`，需求方2026-09-18）。默认空让既有构造点不必改。
+    public var retreatDiagnostics: [RetreatDiagnostic] = []
     /// 逐字段构造（IF-2）：世界自己构造快照不需要它，界面与菜单的单元测试要能造可控输入。
     public init(tick: Int, simTime: Double, balloons: [BalloonSnapshot], connections: [ConnectionSnapshot],
                 sharedNozzleNodes: [SharedNozzleNodeSnapshot], isPaused: Bool,

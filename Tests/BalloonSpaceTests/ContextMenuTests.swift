@@ -36,9 +36,16 @@ final class ContextMenuTests: XCTestCase {
                              sharedNozzleNodes: [], isPaused: paused, effectiveTimeScale: 1, stepDuration: 0)
     }
 
-    fileprivate func controller(_ snap: WorldSnapshot) -> ContextMenuController {
+    /// 盖住全部测试气球的普通层窗口。**既有用例默认带上它**：没有窗口时「仅移动一次」
+    /// 现在是置灰的（需求方2026-09-18定案），而那些用例问的是「点了发什么命令」，
+    /// 要的是可点的那一档。测置灰的用例自己传空窗口表。
+    fileprivate static let coveringWindow = WindowObstacle(id: 1, frame: BoardRect(x: -1, y: -1, width: 3, height: 3))
+
+    fileprivate func controller(_ snap: WorldSnapshot,
+                                windows: [WindowObstacle] = [ContextMenuTests.coveringWindow]) -> ContextMenuController {
         let c = ContextMenuController()
         c.snapshot = { snap }
+        c.windows = { windows }
         c.shapes = { [.round, .heart] }
         c.colors = { ColorPreset.defaults.map { $0.balloonColor } }
         c.maxBalloonCount = { 20 }
@@ -291,6 +298,139 @@ extension ContextMenuTests {
     }
 }
 
+// MARK: - 「仅移动一次」无窗口时置灰（需求方2026-09-18对决策207 的定案）
+
+/// 父项直接点＝`setLayer(sticky: false)`，世界登记成`forceRetreat(manualOnce:)`，
+/// 返回判据看包围盒安全区被普通层窗口盖住的面积比——身上没有窗口时同一帧就被归还，
+/// 屏幕上像是点了没反应。定案：这种情况**直接置灰**，二级「保持在前／后方」照常可用。
+extension ContextMenuTests {
+    /// 取两条「移动到所有窗口…」父项与它们的二级项。
+    private func moveItems(_ menu: NSMenu, _ title: String) throws -> (parent: NSMenuItem, once: NSMenuItem, keep: NSMenuItem) {
+        let parent = try XCTUnwrap(menu.items.first { $0.title == title })
+        let sub = try XCTUnwrap(parent.submenu)
+        return (parent, try XCTUnwrap(sub.items.first), try XCTUnwrap(sub.items.last))
+    }
+
+    /// 「仅移动一次」这一下可不可点。父项那一行是自绘的，状态在`isActionEnabled`上
+    /// （`NSMenuItem.isEnabled`留着给二级菜单用，见`MenuStructure.layerMoveItem`）；
+    /// 二级那一项是原生的，两者必须一致。
+    private func moveOnceIsClickable(_ menu: NSMenu, _ title: String) throws -> Bool {
+        let items = try moveItems(menu, title)
+        let view = try XCTUnwrap(items.parent.view as? ClickableMenuItemView)
+        XCTAssertEqual(view.isActionEnabled, items.once.isEnabled, "父项与二级「仅移动一次」是同一个动作，状态必须一致")
+        return view.isActionEnabled
+    }
+
+    /// 身上没有窗口：两条父项这一行都置灰（灰字、点了不派发），二级「仅移动一次」跟着灰，
+    /// 二级「保持在前／后方」照常可用。
+    ///
+    /// **父项的`NSMenuItem.isEnabled`留在true**，置灰看的是自绘行的`isActionEnabled`——
+    /// AppKit 的`isEnabled`读取会连坐二级菜单（父项false则二级项一律读回false、二级也打不开），
+    /// 「父项`isEnabled = false`」与「二级『保持在前／后方』照常可用」不可能同时成立，
+    /// 这里保住的是后者。理由写在`MenuStructure.layerMoveItem`的注释里。
+    func testMoveOnceParentIsGreyedOutWhenNoWindowCoversTheBalloon() throws {
+        let menu = controller(snapshot(), windows: []).build(for: 1)
+        for title in ["移动到所有窗口后面", "移动到所有窗口前面"] {
+            let items = try moveItems(menu, title)
+            let view = try XCTUnwrap(items.parent.view as? ClickableMenuItemView)
+            XCTAssertFalse(view.isActionEnabled, "\(title)：没有窗口压着，这一下留不住，父项要置灰")
+            XCTAssertFalse(items.once.isEnabled, "二级「仅移动一次」与父项同一个动作，要一起灰")
+            XCTAssertTrue(items.keep.isEnabled, "二级「保持在前／后方」照常可用（需求方原文）")
+            XCTAssertTrue(items.parent.isEnabled, "父项的isEnabled要留着，否则二级菜单整个够不到（AppKit 连坐）")
+        }
+    }
+
+    /// 置灰之后点父项那一行不发命令（不然看着灰、点了却有反应）。
+    func testGreyedOutParentSendsNothing() throws {
+        var sent: [WorldCommand] = []
+        let c = controller(snapshot(), windows: [])
+        c.send = { sent.append(contentsOf: $0) }
+        let menu = c.build(for: 1)
+        let items = try moveItems(menu, "移动到所有窗口后面")
+        let view = try XCTUnwrap(items.parent.view as? ClickableMenuItemView)
+        view.fire()
+        view.mouseUp(with: NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [],
+                                              timestamp: 0, windowNumber: 0, context: nil,
+                                              eventNumber: 0, clickCount: 1, pressure: 1)!)
+        XCTAssertTrue(sent.isEmpty, "灰掉的父项不该发命令，实际为\(sent)")
+        // 「保持在后方」照常发得出去
+        _ = items.keep.target?.perform(try XCTUnwrap(items.keep.action), with: items.keep)
+        guard case let .setLayer(_, layer, sticky)? = sent.last else { return XCTFail("没发出setLayer") }
+        XCTAssertEqual(layer, .behind)
+        XCTAssertTrue(sticky, "显式锁定与窗口有没有压着无关，不该被这次置灰牵连")
+    }
+
+    /// 有窗口盖在身上：父项可点，与本次定案之前一样。
+    func testMoveOnceParentIsEnabledWhenAWindowCoversTheBalloon() throws {
+        let menu = controller(snapshot()).build(for: 1)
+        for title in ["移动到所有窗口后面", "移动到所有窗口前面"] {
+            let items = try moveItems(menu, title)
+            XCTAssertTrue(try XCTUnwrap(items.parent.view as? ClickableMenuItemView).isActionEnabled,
+                          "\(title)：窗口盖着，移过去留得住")
+            XCTAssertTrue(items.parent.isEnabled)
+            XCTAssertTrue(items.once.isEnabled)
+            XCTAssertTrue(items.keep.isEnabled)
+        }
+    }
+
+    /// 只有前层／后层窗口（不阻挡普通层的那些）不算：判据问的是**普通层**窗口，
+    /// 与`observeManualMoveRelease`的`include: { $0.layer == .normal }`同一句。
+    func testOnlyNormalLayerWindowsCount() throws {
+        let front = WindowObstacle(id: 2, frame: BoardRect(x: -1, y: -1, width: 3, height: 3), layer: .front)
+        let menu = controller(snapshot(), windows: [front]).build(for: 1)
+        XCTAssertFalse(try moveOnceIsClickable(menu, "移动到所有窗口后面"),
+                       "前层窗口不阻挡普通层，归还判据不看它")
+    }
+
+    /// 多选：**只要有一只留得住就可点**（需求方原文「所有选中／全部气球都没有窗口」才置灰）。
+    /// 三只球分别在x=0／0.3／0.6，窗口只盖住第三只。
+    func testMultiSelectEnabledWhenAnyBalloonIsCovered() throws {
+        let onlyThird = WindowObstacle(id: 3, frame: BoardRect(x: 0.5, y: -0.1, width: 0.4, height: 0.4))
+        let menu = controller(snapshot(selected: 3), windows: [onlyThird]).build(for: 1)
+        XCTAssertTrue(try moveOnceIsClickable(menu, "移动到所有窗口前面"),
+                      "选区里还有一只留得住，这条命令对它就是有意义的")
+
+        let faraway = WindowObstacle(id: 4, frame: BoardRect(x: 9, y: 9, width: 1, height: 1))
+        let none = controller(snapshot(selected: 3), windows: [faraway]).build(for: 1)
+        XCTAssertFalse(try moveOnceIsClickable(none, "移动到所有窗口前面"),
+                       "全都没有窗口压着才置灰")
+    }
+
+    /// **置灰条件与世界侧的归还判据同源**：同一份包围盒与窗口表喂给两边，
+    /// 「菜单说可点」必须恒等于「`observeManualMoveRelease`说不归还」。
+    /// 两处一旦各写一遍算式，就会出现「能点但当帧归还」或「置灰但其实能留住」。
+    /// 逐档扫窗口宽度，跨过门限两侧。
+    func testGatingAgreesWithObserveManualMoveReleaseAcrossTheThreshold() throws {
+        let snap = snapshot()
+        let balloon = try XCTUnwrap(snap.balloons.first)
+        let box = try XCTUnwrap(MenuStructure.boundingBox(of: balloon))
+        // 包围盒是(0,0)到(0.1,0.1)，安全区外扩18 mm；窗口从左边切进来，宽度逐档加大
+        for width in stride(from: 0.0, through: 0.14, by: 0.005) {
+            let windows = width <= 0 ? [] : [WindowObstacle(id: 7, frame: BoardRect(x: -0.018, y: -0.018,
+                                                                                    width: width, height: 0.136))]
+            let menuSaysClickable = MenuStructure.canMoveOnce(balloons: [balloon], windows: windows)
+
+            var machine = RetreatStateMachine()
+            machine.forceRetreat(blockers: [], crowded: false, manualOnce: true, speedLimitSeconds: 0)
+            let worldGivesItBack = machine.observeManualMoveRelease(windows: windows, boundingBox: box,
+                                                                   maxOverlap: PhysicsWorld.crushReleaseMaxOverlap)
+            XCTAssertEqual(menuSaysClickable, !worldGivesItBack,
+                           "窗口宽度\(width)：菜单可点＝世界不归还，两边必须逐档一致")
+        }
+    }
+
+    /// 同源到门限本身：把`crushReleaseMaxOverlap`调高到1以上，任何窗口都留不住，父项随之置灰。
+    /// （菜单不自带门限，用的就是世界侧那个静态量。）
+    func testGatingFollowsTheWorldThreshold() throws {
+        let saved = PhysicsWorld.crushReleaseMaxOverlap
+        defer { PhysicsWorld.crushReleaseMaxOverlap = saved }
+        PhysicsWorld.crushReleaseMaxOverlap = 1.5
+        let menu = controller(snapshot()).build(for: 1)
+        XCTAssertFalse(try moveOnceIsClickable(menu, "移动到所有窗口后面"),
+                       "门限抬到重叠比不可能达到的高度，等于「怎么移都留不住」")
+    }
+}
+
 // MARK: - 逐球「禁用退避」（IF-9，需求方2026-09-18菜单变更第2项）
 
 extension ContextMenuTests {
@@ -484,6 +624,37 @@ final class MenuStructureTests: XCTestCase {
                                               timestamp: 0, windowNumber: 0, context: nil,
                                               eventNumber: 0, clickCount: 1, pressure: 1)!)
         XCTAssertEqual(fired, 0)
+    }
+
+    /// 菜单栏那一份的置灰（需求方2026-09-18定案）：全部气球都没有窗口压着时父项灰、
+    /// 「仅移动一次」跟着灰，「保持在前／后方」照常可用。判据与右键那一侧是同一个
+    /// `MenuStructure.canMoveOnce`，这里核对的是结构这一层怎么用它。
+    func testMenuBarMoveOnceGreysOutWhenNothingCanHold() throws {
+        var fired = 0
+        var kept: [BalloonLayer] = []
+        let item = MenuStructure.layerMoveItem(layer: .behind, all: true, enabled: true, isCurrentLayer: false,
+                                               canMoveOnce: false, once: { fired += 1 }, keep: { kept.append($0) })
+        let view = try XCTUnwrap(item.view as? ClickableMenuItemView)
+        XCTAssertFalse(view.isActionEnabled, "全部气球都没有窗口：父项这一行置灰")
+        let sub = try XCTUnwrap(item.submenu)
+        XCTAssertFalse(try XCTUnwrap(sub.items.first).isEnabled, "二级「仅移动一次」同一个动作，一起灰")
+        XCTAssertTrue(try XCTUnwrap(sub.items.last).isEnabled, "「保持在后方」照常可用")
+        XCTAssertTrue(item.isEnabled, "父项的isEnabled要留着：AppKit 会连坐，设false则二级菜单整个够不到")
+        // 自绘视图这一行也不该再派发（与`testDisabledClickableParentDoesNotFire`同一条要求）
+        view.fire()
+        view.mouseUp(with: NSEvent.mouseEvent(with: .leftMouseUp, location: .zero, modifierFlags: [],
+                                              timestamp: 0, windowNumber: 0, context: nil,
+                                              eventNumber: 0, clickCount: 1, pressure: 1)!)
+        XCTAssertEqual(fired, 0)
+        let keep = try XCTUnwrap(sub.items.last)
+        _ = keep.target?.perform(try XCTUnwrap(keep.action), with: keep)
+        XCTAssertEqual(kept, [.behind], "「保持在后方」不受这次置灰牵连")
+    }
+
+    /// 没有气球时`canMoveOnce`为false（空选区没有任何东西留得住），
+    /// 与`enabled: false`那一条叠加不会互相抵消。
+    func testCanMoveOnceIsFalseForAnEmptySelection() {
+        XCTAssertFalse(MenuStructure.canMoveOnce(balloons: [], windows: [ContextMenuTests.coveringWindow]))
     }
 }
 
