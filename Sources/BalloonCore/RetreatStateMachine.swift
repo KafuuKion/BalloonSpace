@@ -47,6 +47,59 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 本次扫描在0.35、0.40 上没量到再退避，但那只是这一种几何，不足以支持再放宽。
     public static var squeezeReleaseMaxOverlap: Double = 0.30
 
+    // MARK: - 「频繁跳动、观感接近闪动」的三档候选（需求方1.1.0 实机第4、5条，2026-09-18 夜）
+
+    /// **候选一：退避后的最短停留时间（滞回）**，s。0 即 1.1.0 的口径（没有滞回）。
+    ///
+    /// 1.1.0 的四条返回判据全是**无记忆的几何比较**：这一帧重叠比降到门限以下就回普通层，
+    /// 而回去的那一帧窗口仍然在原地——只要重叠比正好在门限两侧抖，就是
+    /// 「回去 → 被挤 → 退避 → 回去」的定频振荡。决策164 的注释里其实已经写过一次
+    /// （「实测600帧里来回301次，换层本身就是一种闪烁」），当时的解法是给压扁那条换判据，
+    /// 没有给**任何一条**加时间滞回。
+    ///
+    /// 这条闸只管「刚退避完不许马上回去」，不改任何一条判据的几何口径：几何说可以回了，
+    /// 也要等满这段时间。只作用于世界判出来的三条（挤压、压扁、遮盖）；
+    /// 「拥挤」有自己的`crowdDuration`，「后层出生／存档恢复」与「仅移动一次」不是退避
+    /// （前者要尽快回来，`RetreatRestoreTests`钉着 1 到 12 帧；后者的语义就是「没理由待着就回来」，
+    /// 决策213 已与菜单置灰同源），都不受这条闸管。
+    ///
+    /// **0.35 是默认值，取自`PhysicsWorld.retreatSpeedLimitSeconds`**，不另立一个时间常数：
+    /// 那一段本来就是「刚换完层、别乱动」的窗口，把「别急着换回去」并进同一段语义一致。
+    /// **实测它在本轮 21 格里逐位不改任何一个数**（三场景 × 七形状，改前改后表完全相同），
+    /// 因为这些几何里最短的一次停留是 0.63 s，本来就在 0.35 以上；
+    /// 它的作用是**上界**：无论几何怎么摆，换层频率被钉死在 2.86 次每秒以下，
+    /// 而 1.1.0 对此没有任何上界（决策164 注释里记过的那次是 600 帧 301 次，即 30 次每秒）。
+    public static var minRetreatDwellSeconds: Double = 0.35
+
+    /// **候选二：返回判据改量「静止形状放回去之后被盖住多少」**。false 即 1.1.0 的口径。
+    ///
+    /// 1.1.0 量的是**当前包围盒**。退避层不与窗口碰撞，球在那儿是舒展的，所以这个包围盒
+    /// 在「退避中」这一侧接近静止形状；但`driftOutOfCover`会把球往窗口外推，推到一半时
+    /// 包围盒已经探出窗口、重叠比掉到门限以下，而**球身仍有一大截在窗口里**。
+    /// 打开这条之后，判据用的框改成「以当前包围盒中心为心、边长取`goalWidth`（未受力的自由宽度）」，
+    /// 也就是「把这只球按静止形状放回这个位置，窗口会盖住它多少」。
+    /// 取`max(goalWidth, 当前包围盒)`，保证这个框永远不比 1.1.0 那个小——偏严的一侧是安全的一侧
+    /// （决策194 末段）。
+    public static var restShapeReleaseEnabled = false
+
+    /// **候选三：再加一道「自由缝宽 ≥ 球宽 × 系数」**。0 即关闭。
+    ///
+    /// 冲着需求方第5条（钻缝）来的：重叠比的分子是**面积**，两扇窗口之间一条比球窄的竖缝，
+    /// 只要窗口在竖直方向只压住球的一截，面积重叠比就可以低到门限以下，
+    /// 而那条缝根本塞不进这只球。这条闸问的是长度不是面积：球所在的那条横带上，
+    /// 最宽的一条连续空处够不够它站。
+    public static var freeSpanReleaseFactor: Double = 0
+
+    /// 判「这扇窗口挡不挡得住这条横带」的竖向重叠下限（占安全区高度的比例）。
+    ///
+    /// **取 0.50 是为了与决策194 标定过的那一族几何严格分开**：那一族是「全屏宽的窗口从上方
+    /// 压进包围盒 X%」，X 一路扫到 0.70，门限定在重叠比 0.30（约合盖住包围盒 27%）。
+    /// 若这道闸把「竖向只压进 27% 的全宽窗口」也算成挡路，那一族的返回全部会被否掉，
+    /// 等于偷偷把 0.30 改成 0——正是 1.0.0 那条「退避后不回来」的入口。
+    /// 定在 0.50 之后，这道闸只在「窗口切进球身一半以上的高度」时才发声，
+    /// 那已经不是「从上面压一截」而是「球嵌在两扇窗中间」，与决策194 那一族不相交。
+    public static var freeSpanMinVerticalOverlap: Double = 0.50
+
     public private(set) var compressionDuration: Double = 0
     public private(set) var compressionBlockerIDs: Set<Int> = []
     /// 退避中时记录致压窗口。
@@ -181,12 +234,64 @@ public struct RetreatStateMachine: Equatable, Sendable {
     ///
     /// `maxOverlap` 默认取 `squeezeReleaseMaxOverlap`——这一条自己的门限，不再与「压扁」共用，理由见那个常量。
     public mutating func observeRetreated(windows: [WindowObstacle], boundingBox: BoardRect,
+                                          restBox: BoardRect? = nil,
                                           maxOverlap: Double = RetreatStateMachine.squeezeReleaseMaxOverlap) -> Bool {
         if !isRetreated || isCrowded || isCovered || isCrushed || isSpawnedBehind || isManualOnce { return false }
-        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
-                             include: { self.blockerIDs.contains($0.id) }) > maxOverlap { return false }
+        if !dwellSatisfied { return false }
+        if Self.releaseBlocked(windows: windows, boundingBox: boundingBox, restBox: restBox,
+                               maxOverlap: maxOverlap,
+                               include: { self.blockerIDs.contains($0.id) }) { return false }
         finishRetreat()
         return true
+    }
+
+    /// 最短停留时间这道闸（候选一）。`retreatedDuration`由`tickRetreated`在返回判定之前累加。
+    private var dwellSatisfied: Bool {
+        retreatedDuration >= RetreatStateMachine.minRetreatDwellSeconds
+    }
+
+    /// 三条几何返回判据的公共闸：还压着＝true＝不返回。
+    ///
+    /// 第一道永远是 1.1.0 的重叠比（只是框可能换成静止形状那个，候选二）；
+    /// 第二道是自由缝宽（候选三，系数为0 时整道不存在）。两道都关时逐位等于 1.1.0。
+    private static func releaseBlocked(windows: [WindowObstacle], boundingBox: BoardRect, restBox: BoardRect?,
+                                       maxOverlap: Double,
+                                       include: (WindowObstacle) -> Bool) -> Bool {
+        let box = restShapeReleaseEnabled ? (restBox ?? boundingBox) : boundingBox
+        if overlapRatio(windows: windows, boundingBox: box, include: include) > maxOverlap { return true }
+        let factor = freeSpanReleaseFactor
+        if factor > 0 {
+            let reference = restBox ?? boundingBox
+            let zone = box.expanded(by: safetyMargin)
+            if freeSpanWidth(windows: windows, zone: zone, include: include) < reference.width * factor {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// 安全区所在的那条横带上，不被`include`选中的窗口挡住的**最宽一条连续空处**，米。
+    ///
+    /// 只算竖向真正压住这条横带的窗口（`freeSpanMinVerticalOverlap`），擦到一个角的不算。
+    /// 没有窗口挡住时返回整条横带的宽度。静态纯函数，与`overlapRatio`同一层。
+    public static func freeSpanWidth(windows: [WindowObstacle], zone: BoardRect,
+                                     include: (WindowObstacle) -> Bool) -> Double {
+        var blocked: [(Double, Double)] = []
+        for w in windows where include(w) {
+            let y0 = Swift.max(w.frame.minY, zone.minY), y1 = Swift.min(w.frame.maxY, zone.maxY)
+            guard y1 - y0 >= zone.height * freeSpanMinVerticalOverlap else { continue }
+            let x0 = Swift.max(w.frame.minX, zone.minX), x1 = Swift.min(w.frame.maxX, zone.maxX)
+            if x1 > x0 { blocked.append((x0, x1)) }
+        }
+        if blocked.isEmpty { return zone.width }
+        blocked.sort { $0.0 < $1.0 }
+        var best = 0.0
+        var cursor = zone.minX
+        for (a, b) in blocked {
+            if a > cursor { best = Swift.max(best, a - cursor) }
+            cursor = Swift.max(cursor, b)
+        }
+        return Swift.max(best, zone.maxX - cursor)
     }
 
     /// 「仅移动一次」这一下**能不能留住**：普通层窗口盖住包围盒安全区的比例还在门限之上。
@@ -296,10 +401,13 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 正是需求方报的「瞬间拉扯到整屏高度再瞬移」。`returnToNormalRampSeconds`只能压住位置修正那一下，
     /// 压不住「深埋在大矩形里被逐顶点撕开」。重叠比一直不降说明那里真的没有它的位置。
     public mutating func observeCrushRelease(windows: [WindowObstacle], boundingBox: BoardRect,
+                                             restBox: BoardRect? = nil,
                                              maxOverlap: Double = 0) -> Bool {
         guard isRetreated, isCrushed, !isCrowded else { return false }
-        if Self.overlapRatio(windows: windows, boundingBox: boundingBox,
-                             include: { $0.layer == .normal }) > maxOverlap { return false }
+        if !dwellSatisfied { return false }
+        if Self.releaseBlocked(windows: windows, boundingBox: boundingBox, restBox: restBox,
+                               maxOverlap: maxOverlap,
+                               include: { $0.layer == .normal }) { return false }
         finishRetreat()
         return true
     }
@@ -341,6 +449,7 @@ public struct RetreatStateMachine: Equatable, Sendable {
     /// 遮盖退避的返回判定：遮盖比例降到`阈值 - 回滞`以下才回去。
     public mutating func observeCoverageRelease(coverage: Double, threshold: Double, hysteresis: Double) -> Bool {
         guard isRetreated, isCovered, !isCrowded, !isCrushed, !isSpawnedBehind else { return false }
+        if !dwellSatisfied { return false }
         if coverage >= RetreatStateMachine.coverageReleaseThreshold(threshold: threshold, hysteresis: hysteresis) {
             return false
         }

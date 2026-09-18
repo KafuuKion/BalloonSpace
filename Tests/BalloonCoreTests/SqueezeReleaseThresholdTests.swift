@@ -32,6 +32,9 @@ final class SqueezeReleaseThresholdTests: XCTestCase {
         func retreatedMachine() -> RetreatStateMachine {
             var m = RetreatStateMachine()
             m.forceRetreat(blockers: [1], crowded: false, speedLimitSeconds: 0)
+            // 最短停留时间（需求方1.1.0 第4条新增的滞回）先走满：这条用例量的是**门限**、不是滞回，
+            // 两件事不该搅在一起。滞回本身由 `RetreatFlickerHysteresisTests` 钉着。
+            m.tickRetreated(RetreatStateMachine.minRetreatDwellSeconds + 0.01)
             return m
         }
 
