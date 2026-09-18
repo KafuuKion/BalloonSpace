@@ -200,8 +200,15 @@ heart 0.022／0.019、treble 0.028／0.025、notes 0.032／**0.007**、bunny 0.0
 | `SameFrameSkipTests` | 9 | 0 | 0.089 |
 | `SelectionOutlineTests` | 5 | 0 | 0.002 |
 | `VerticalDualDisplayTests` | 9（1 跳过：要第二块屏） | 0 | 0.019 |
+| `ContactTests` | 4 | 0 | 0.5 |
+| `CoveredScreenTests` | 12 | 0 | 2155.2 |
+| `FrameDisplacementCapTests` | 12 | 0 | 509.6 |
+| `SpawnFitTests` | 6 | 0 | 10.9 |
+| `SurfaceForceTests` | 13 | 0 | 64.8 |
 
-核心那一批 42 项 0 失败、应用那一批 98 项 1 跳过 0 失败。
+三批合计 **187 项、1 跳过、0 失败**（核心快批 42、应用批 98、核心慢批 47）。
+`CoveredScreenTests` 12 项一次跑齐 0 失败，是退避这条线的端到端守门，
+本次两道改动（滞回与原子换层）都没有把它变红。
 
 **新增回归测试的红绿两次实跑**：
 
