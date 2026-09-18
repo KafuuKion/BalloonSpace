@@ -249,6 +249,23 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 **过程事故**：需求方编辑消息时误触回滚，会话重启、五条正在跑的 agent 被杀。工作树里的半成品已整体备份到 scratchpad，资产轨的半成品先撤出工作树（避免其他轨的测试读到中间态资产）由它自己接回；五条轨连同新增的光照轨全部重派并带着半成品续做。一条孤儿测试进程已清掉。
 
+**恢复手册（若会话再次被中断，按此重派续做；写于 2026-09-18 中午，十路 agent 处于需求方要求的 30 分钟暂停中）**
+
+| 轨 | 位置 | 调查目录（进度笔记） | 半成品在哪 |
+|---|---|---|---|
+| 光照 CPU 卡死、窗口光矩形块、窗口参与光照无效果 | 主工作树（`WindowLighting.swift`、`BalloonRenderer.swift`） | `data/investigations/lighting-cpu-hang/` | 暂停前未改文件；结论：抓屏每轮 113 ms、间隔 0.2 s 占空比 56%、代价在 WindowServer；矩形块根因 `makeNeutral()` 把材质置 1 使淡出失效 |
+| 退避返回、仅主屏坐标翻转、仅主屏硬边界、`balloonctl retreat`、idle 唤醒 | 主工作树（`PhysicsWorld`／`RetreatStateMachine`／`WorldCommand`／`WorldSnapshot`／`AppDelegate`／`DisplayDiagnostics`／`IPCCommands`／`WindowTracker`／`WorldPersistence`／`PowerGovernor`／`balloonctl`） | `data/investigations/retreat-no-return/` | 工作树未提交改动，能编译；新测试 `RetreatRestoreTests`、`MainDisplayOnlyBoundaryTests`、`WindowTrackerLayoutTests`、`QuietWakeLatchTests` |
+| 双屏上下映射、全局光甲案、EDR 色彩空间、点击闪烁 | 主工作树（`LayerManager`／`DisplayManager`／`InputRouter`／`SettingsTabs`／`Localization`） | `data/investigations/vertical-dual-display/` | 工作树未提交改动，能编译；新测试 `VerticalDualDisplayTests`、`ClickFlickerTests`；待转核心轨的 hunk：`windowLayerCrowding` 重叠重复计 |
+| notes 掰折防穿入 | 主工作树（`ContactSolver`／`SoftBalloon`） | `data/investigations/notes-drag-intersection/` | 工作树未提交改动，能编译，A 到 E 不变；新测试 `FoldThroughTests`、探针 `notes_fold_main.swift` |
+| 结口小三角、颈根宽统一 21.5 | 主工作树（`NozzleSynthesis`／`balloonc`／overrides／meshes／`RenderPreview`／`BalloonRenderMesh`） | `data/investigations/knot-triangle-visibility/` | 工作树未提交改动（已重算资产，与前一位产物逐字节同）；改前腰到最宽 ≤0 px、改后 ≥3.19 px |
+| 图标青色浅底、菜单栏剪影 | 主工作树（`Resources/AppIcon/**`、`Resources/MenuBar/**`、`compose_icon.py`、`build_app.sh`） | 无 | 工作树未提交改动待核对；`statusBarIcon()` hunk 待落 |
+| 四项菜单变更 | worktree `.claude/worktrees/agent-aec6f1cba30048d7f`，分支 `worktree-agent-aec6f1cba30048d7f` | 分支内 `data/investigations/menu-changes-2026-09-18/` | 核心侧写了一半（编不过属预期），应用侧未开始 |
+| 后层抢点击、挤压延迟与瞬移 | worktree `.claude/worktrees/agent-aefed3c70671339f5` | 分支内 `data/investigations/click-through-and-squeeze-lag/` | 只读完成、根因定位（`LayerManager.swift:282` 不分层级；搬运在物理线程取障碍物处一次施加），未写码 |
+| bunny 耳朵吸入放气球 | worktree `.claude/worktrees/agent-a193d17733f479c7e` | 分支内 `data/investigations/ear-capture/` | 未改文件，三条假设待实测 |
+| 热压力改温度数值 | worktree `.claude/worktrees/agent-a1eb7ab29a2629420` | 分支内 `data/investigations/thermal-temperature-input/` | 已写 `TemperatureSource.swift`、策略、设置与三语；`AppDelegate` 接线与测试待做；本机实测 `PMU tdie8` 68.99 °C |
+
+回滚前的全部半成品备份：scratchpad `interrupted-2/all-partial.patch`（会话目录 `9542926b…`）。重派时给每路同样的文件归属，让它先读调查目录与工作树 diff 再续。
+
 **图标变更（需求方 2026-09-18 上午）**：应用图标现在显得灰暗，改用**青色预设的标准态**渲染、背景改浅色、观感按 Liquid Glass 图标方案；菜单栏图标换成 rabbit-cookie 标准态的剪影（模板图）。派 sonnet 立即做（资源与合成脚本），状态栏接线那一行等 AppDelegate 空出。
 
 **需求变更**：节能「从哪一档开始」改为**输入明确的温度数值**；公开 API 无温度，要走私有 HID 传感器接口读温度、读不到时回退档位。treble 横躺已不丢手（决策180 验收通过）；图案配置待测。
