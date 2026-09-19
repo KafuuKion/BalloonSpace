@@ -1,6 +1,6 @@
 # 下一轮开发方案与待办清单（2026-09-19 凌晨，1.2.0 合并态之上）
 
-2026-09-19下午追加：初版发布仍为最高优先级；D1连接菜单与橡皮筋交互、D2指定应用触发独立节能动作、D3拉伸透明度探索均见`release-priorities-2026-09-19.md`。前三者不作为初版发布刚需，其中D3为超低优先级。CPU长期运行成本纳入物理改进验收，用户实测反馈与受控测量分开记录。Claude任务按完整主题交接，边界与当前可派任务见该文件。
+当前收口修订（决策242）：初版发布、已知发布阻塞、真实行为验收和release性能核对优先。goal mode仍按需求方暂停，普通任务继续；16:09额度已重置，之前「不启动新任务」仅是历史约束。A2候选不再扫10到12倍，先修实际水力通路、液体体积和膜形态耦合；A4源码与离屏已完成，真实水球动态待验；B17视觉已过，性能由Claude Opus5独占。
 
 **最新验收口径（需求方更正，决策235）**：重构基线是定性而非定量。交互满足全部原始预期行为即可，旧版精确内陷、跟随率、拉伸峰值和逐位参考结果只作诊断，不能为保留历史parameter hunting结果继续加补丁。独立物理规律、真实缺陷消失与性能仍须验证。下文保留的历史精确门禁，以此更正和`data/investigations/rehaul-2026-09/INVARIANTS.md`为准。
 
@@ -11,9 +11,9 @@
 | # | 事项 | 做法要点 | 入口 | 模型 | 额度 |
 |---|---|---|---|---|---|
 | A1 | **已做（决策236）**水球抓取随自重标定 | `PhysicsWorld.grabMaxForceWeightMultiple` 0 → 1，加单测「水球跟随率 ≥ 0.3」，重跑 `deflated_main` 水那一档与 A 到 E | `Sources/BalloonCore/PhysicsWorld.swift`、`data/investigations/deflated-contact-and-grab/` | sonnet | 小，约 100k |
-| A2 | 水排空调到约 10 s | 扫 `GasNetwork.liquidOrificeAreaScale`（轨七量到 8.7 倍对应 12 s，起点取 10 到 12 倍），七形状排空落在 8 到 14 s，定默认值；单测 | `Sources/BalloonCore/GasNetwork.swift`、`scripts/dev/liquid_main.swift`、`data/investigations/liquid-water-outflow/` | sonnet | 小，约 120k |
+| A2 | 水排空实际通路与体积形态 | 共享界面候选已因完整排空失败暂不推广；停止10到12倍参数扫描，先核对液体体积、空腔厚度、膜形态耦合和喷口浸没条件，再决定模型与测试 | `Sources/BalloonCore/GasNetwork.swift`、`scripts/dev/liquid_main.swift`、`data/investigations/liquid-command-and-throat-accounting/`、`liquid-direct-interface-fix/` | Astra先做设计与根因核对 | 待定 |
 | A3 | 结口与三角区各形状统一（heart 口径） | `NozzleSynthesis.NeckSpec` 加绝对尺寸 `knotInset`（建议 6.0 mm）、`tipSpan`（建议 25.0 mm），`balloonc --all` 重算七资产、按 0.5 mm 步长重扫 rabbit-cookie 分区门槛、出三帧预览到 `data/assets/nozzle-review-<日期>/`、`--knot-report` 七形状三角宽度差收敛到 heart 的 4.94 px／3.91 mm 附近；**重建全部 A/B 基线**（`neck_contact_main` 84 行、`deflated_main`、`retreat_flicker_main` 21 格、`ear_capture_main --sweep`、`notes_fold_main --sweep`），资产变了这些基线都要重录 | `Sources/BalloonMeshKit/NozzleSynthesis.swift`、`balloon-assets/overrides/`、`Resources/meshes/`、`data/investigations/nozzle-knot-under-squeeze/README.md` §乙 | opus | 大，600k 到 900k |
-| A4 | 水位可视化（渲染侧） | IF-10 快照已有；补顶点到区域映射（`regionOfVertex` 进快照或顶点属性）、着色器 `d = dot(p-origin, normal) - amp·cos(...)` 水下换色加波纹、`PhysicsWorld.liquidSurfacesEnabled` 默认开、设置项开关、离屏对照图七形状半水静止／晃／翻转 | `Sources/BalloonSpace/BalloonRenderer.swift`（着色器）、`Sources/BalloonCore/WorldSnapshot.swift`、`data/investigations/liquid-water-outflow/README.md` §(三) | sonnet（渲染）加 opus 复核晃荡参数 | 中到大，400k 到 700k |
+| A4 | 水位可视化与真实动态联测 | 源码接入、设置、IF-10快照和七形状离屏验证已完成；只剩开发包真实水球的重量感、柔软回弹、液面晃荡和翻转观感，不把受控离屏图当作动态验收 | `data/investigations/liquid-surface-rendering/`、`liquid-surface-setting/` | 发布验收 | 待实测 |
 | A5 | notes 软化：CCD 刚度代价降下来且不换回交错 | 现状：决策204 甲 CCD 只夹「本子步新出现的跨越」，旧账只剩解缠每子步拆 25%；`selfCCDMinRing`／`selfCCDMinSkin` 调松会换回交错。方向：给旧账加一条收敛的推开（有符号侧判定加逐步推出，而不是无符号屏障），或把 CCD 夹的对象从「跨越」改成「距离低于皮厚」再配合抓取力按跟随误差放大；验收：`notes_fold_main --sweep` 贴墙 30 格 0 交错且跟随误差从 120 到 188 mm 回到 60 mm 以下、`press_main` 守门不变；顺带治「被窗口挤压后交错」（同一屏障，入口是窗口压不是抓取，`foldRigidFallbackEnabled` 是后备） | `Sources/BalloonCore/ContactSolver.swift`（`sweptSelfContact`、`untangleTarget`）、`SoftBalloon.swift`、`data/investigations/notes-drag-intersection/`、`deflated-contact-and-grab/` | opus | 大，600k 到 1M |
 | A6 | **已做（决策226）**温度释放迟滞可配置 | 2026-09-19：100项定向全绿，完整链路与红绿证据见`data/investigations/thermal-release-hysteresis/README.md`。原定方案： `AppSettings` 加 `thermalReleaseHysteresisCelsius`（默认 2，范围 0 到 10），`clamped()`、设置页一行、`ThermalPressureMonitor` 读它，单测 | `Sources/BalloonSpace/{AppSettings,SettingsView,TemperatureSource,PowerGovernor}.swift`、决策210 | sonnet | 小，约 80k |
 | A7 | **渲染路已做（决策225）**放气态多边形锯齿至少在观感上修复 | 2026-09-19：运行时七形状离屏验证通过，treble交替率0.5694→0.1667、round0.2917→0.0833，逐环面积误差最大0.0045%，物理与资产未改。实现入口`Sources/BalloonSpace/DeflatedRenderSmoothing.swift`，留档`data/investigations/deflated-render-smoothing/README.md`；C2物理颤动仍待做。原定方案： 两条路至少走一条：(1) 物理侧把放气态转角交替率（bunny 0.4375、rabbit-cookie 0.2292、treble 0.711，量具 `DeflatedSilhouetteAliasingTests.cornerSignAlternationRate`）压回资产关键帧量级（0.08 到 0.16），方向是放气态的弯曲约束在松弛时不该淡出（决策79 的「接近放空时淡出」正是让它皱起来的那条）、或自碰撞推开后补一轮局部拉普拉斯；(2) 渲染侧只对画出来的轮廓做保面积平滑（细分加低通，碰撞与命中仍用原多边形），描边与贴图跟着平滑后的轮廓。验收：七形状放气态离屏图肉眼无锯齿、交替率表、A 到 E 不变 | `Sources/BalloonCore/SoftBalloon.swift`（`projectMembraneBending` 淡出）、`BalloonRenderMesh.swift`、`data/investigations/outline-and-silhouette-aliasing/` | opus（物理路）或 sonnet（渲染路） | 中到大，350k 到 700k |
@@ -32,13 +32,13 @@
 | B8 | **候选图与重叠已做（决策231）**窗口光照实机复测仍待需求方验收 | 0.25／0.5／1候选在`window-lighting-continuity/final/`，默认0.5；两类遮挡与每窗亮度已验证 | sonnet | 离屏完成，实机待验 |
 | B9 | **自定义色已接（决策232）**图案预览使用现有ColorPicker，预设RGB变化刷新；debug首次等待已定位为240步静置 | 真实渲染像素红绿通过；release首张耗时留出包阶段实测 | sonnet | 功能完成，发布测量待做 |
 | B10 | **已核查（决策233）**EDR/MSAA正确，旧CV混入材质透明度 | 七形状冻结几何覆盖差0.0020到0.0030px；新增3项像素回归，故意关闭MSAA红检有效；渲染器未改 | sonnet | 已完成 |
-| B11 | 放气命令只扣摩尔数不扣液体；喉道区不记账内容物（bunny 耳朵进不了水） | 轨七留下；后者是 P1 口径改动，慎动 | opus | 小加中 |
+| B11 | 单次/长按放气与末端附肢液体记账 | 「完全放气」已有液体清空路径，排除出已知缺陷；保留两项真实缺陷：`removePuff`单次与长按对纯水无作用，以及非气嘴、单邻腔的末端附肢没有水库存/水位。先按同一入口做最小红测和行为设计 | `data/investigations/liquid-command-and-throat-accounting/` | Opus | 小到中 |
 | B12 | **已做（决策227）**探针类测试改写留档文件：`FullscreenCornerAreaTests`、`OutlineAndSilhouetteAliasingInvestigationTests` | 默认改为带进程号的系统临时目录，可由专属环境变量显式指定；1项实际输出测试通过，详见`data/investigations/probe-output-isolation/README.md` | haiku | 已完成 |
-| B13 | 旗子进 `PhysicsSettings` 与设置界面：`maxContactTransportPerFrame`、轨一二三的新 static | 先列清单再决定哪些暴露 | sonnet | 小到中，150k |
+| B13 | 设置范围盘点 | 只读结论已完成：暂不把轨一二三内部static全量暴露；产品设置只按明确用户可理解的需求另行决定，不作为当前发布阻塞 | `data/investigations/physics-setting-scope/README.md` | 已完成 | - |
 | B15 | **已做（决策223，`bb19d11`）** 测试提效 | 需求方 2026-09-19 提出。已落地 `scripts/dev/test_fast.sh`（负载不净下 58.6%，空载 8 worker 未测）。决策224另修定向过滤重复执行与Bash输出变量边界。剩余：空载复测记数字；B12两处留档改写已按决策227修复。原文：现状是 `swift test` 默认串行、一次一个 xctest 进程；物理与资产套件是确定性单线程模拟，天然可并行。做法：写 `scripts/dev/test_fast.sh` 分两层，第一层 `swift test --disable-sandbox --parallel --num-workers <核数-2> --skip CoveredScreenTests --skip <开窗口／读 NSScreen／写留档文件的套件清单>`，第二层把跳过的那几套串行跑；先做一次试跑量实际墙钟时间与是否出现并行造成的假红（共享 static 旗子在不同 worker 进程里互不影响，同一 worker 内仍串行；开真实窗口的套件并行会互相遮挡，`CoveredScreenTests` 已知高负载误退），再决定 worker 数与 skip 清单。第二步是把 `CoveredScreenTests`、`OutlineAndSilhouetteAliasingInvestigationTests`、`FullscreenCornerAreaTests` 这类探针型慢套件改成环境变量 opt-in，日常全量不带它们、出包前带。预期：第一层墙钟随核数近线性下降，全量从约 50 分钟降到 20 分钟上下，下限由最长的串行套件决定，不拆 `CoveredScreenTests` 就是 17 分钟 | sonnet | 小，100k 到 150k |
 | B16 | 「挤压」返回判据对空致压窗口集的洞 | 决策222 顺带查出：任何走 `recoverCollapsedBalloon` 的退避都以空 `blockerIDs` 进后层，「挤压」返回判据在空集上恒判放得下、下一帧无条件回普通层。改法：复位退避改走「压扁」那条按全部窗口重叠比判，或复位时把当时压着它的窗口填进 `blockerIDs`；用 `retreat_flicker_main` 场景二加 `SqueezeReleaseThresholdTests` 验收 | opus | 小到中，150k 到 250k |
 | B14 | 老遗留：600 点每秒全穿越 13 次 >40 mm 尖峰；bunny「整只扎进耳间槽」一族；`testSmoothingReducesKinks` 只覆盖 donut；图案滚轮缩放／旋转／跨类型复制；`wideArea` 死区 14.47% | 见各自决策条目 | 混合 | 中 |
-| B17 | 选中态凹角辉光的三角接缝 | A7末验用冻结treble、notes快照对比改前/改后选中图，孔内、凹角及气嘴周围均为既有现象；A7后减少，但仍残留。入口`BalloonRenderer.selectionBand`与`cornerOffsets`，证据`data/investigations/deflated-render-smoothing/after/*-before-selected.png`和`*-after-selected.png`。后续只查选择辉光铺带，不回改物理平滑 | sonnet | 待领取后估计 |
+| B17 | 选中态凹角辉光性能 | 视觉修复已过，性能仍是发布阻塞；Claude Opus5独占，GPT侧不并行修改Renderer与相关测试，等待其提交和性能证据 | `data/investigations/selection-glow-seams/claude-performance/` | Claude Opus5独占 | 进行中 |
 
 ## 四、1.2.0 实测新增（需求方 2026-09-19，第三十一批，截图 `data/investigations/1.2.0-field-test/images/`）
 
@@ -57,8 +57,8 @@
 
 1. **先出 1.2.0 给需求方实测**（合并态全量与交叉核对通过即出）。本轮改动大，实机反馈会改变下面的优先级。
 2. **阻碍发布一档（并行四轨，worktree 隔离）**：A7渲染路已完成（决策225），C2的treble颤动仍从物理路接续；A5 notes 软化加 C1 耳朵抽动残留；B1 加 B2 加 C7（接触求解对放气态、窄缝、细部缠绕）；C3 加 B4 加 B16（退避返回与释放判据）。前三轨都会碰 `ContactSolver`／`SoftBalloon`，合并 agent 收口。C5、C6 两条气嘴项合一轨排在其后（同样碰 `SoftBalloon`）。
-3. **小项一批（一条 sonnet 轨顺序做完）**：A1、A2、A6、B6、B12、B13、B8、B9、B10（B15 已做，先用 `scripts/dev/test_fast.sh` 空载复测一次记数字）。互不相干、每条一个提交，半天。
-4. **资产、渲染、光照、液体（各一轨，可与 2 并行）**：A3 结口统一（会作废 A/B 基线，安排在物理轨合并之后再录基线，否则要录两遍）；A4 水位可视化；C4 窗口光照可见边缘与连续换边（sonnet，不碰物理）；C8 加 A1 加 A2 液体一轨（水球形状、抓取随自重、排空约 10 s）。
+3. **小项一批**：A1、A6、B6、B12、B8、B9、B10已完成或待发布核对；A2停止参数扫描，B13只读结论已完成。
+4. **资产、渲染、光照、液体**：A3结口统一、C4窗口光照和C8水球形态按发布阻塞排序；A4源码与离屏已完成，安排真实开发包动态验收；A2先做水力通路与体积形态核对。
 5. **第二轮物理**：B4、B5、B3（需先复现）、B11、B14。
 
 转交给其他 agent 时，每条给：本文件对应行、决策条目号、调查目录 README、入口文件、验收数字与门禁命令；要求它们遵守 `docs/development-guide.md` §2 到 §3 与 §11，原始数据落 `data/investigations/`，回报只给数字。编排者侧的规则见 `docs/development-guide.md` §8 与 `PROJECT_STATUS.md` 第三十批。

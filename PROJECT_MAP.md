@@ -15,7 +15,7 @@
 
 ## 需求
 
-- `~/Documents/Dev/BalloonSpace/docs/requirements/BalloonSpace-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
+- `~/Documents/Dev/BalloonSpace/docs/requirements/BalloonBoard-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
 - `~/Documents/Dev/BalloonSpace/docs/requirements/source/`：需求原始docx。
 - `~/Documents/Dev/BalloonSpace/docs/requirements/media/`：需求内嵌图（球皮阻力曲线示意）。
 - `~/Documents/Dev/BalloonSpace/docs/requirements-open-questions.md`：口径清单Q1到Q35与C1到C5全部已确认（F节为P6前平台决策，G节为开发分工）；H节Q36、Q37为P1实现中登记的需求空白，按建议默认实现待确认；新问题从Q38起编号。
@@ -122,6 +122,7 @@
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/BEHAVIOR-ACCEPTANCE.md`：正向物理/交互验收动作、原始需求出处及第三十批需求方定案(a)-(g)，与稳定性检查共同使用。
 
+- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-command-and-throat-accounting/`：B11只读核查，记录单次/长按放气的纯水缺陷、完全放气现有清空路径，以及非气嘴末端附肢的液体库存和水位缺口。
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-direct-interface-fix/`：决策239的共享界面闭合停流红绿、完整排空否决、候选补丁与归档参考输出；A2未完成。
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-surface-rendering/`与`liquid-surface-setting/`：决策237的水位显示生产入口红绿、七形状受控图、分腔故障注入、掩码栅格比较与12项联测。回归入口`Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift`。
 
