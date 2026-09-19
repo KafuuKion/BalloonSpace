@@ -1,0 +1,7 @@
+================ 汇总 ================
+第一层：墙钟 1282s，worker=8，exit=0
+  并行压缩输出：进度计数到718项（不含跳过项，见README已知问题）；隔离重跑合计失败=2
+第二层：墙钟 3s，串行，exit=0
+  	 Executed 37 tests, with 2 tests skipped and 0 failures (0 unexpected) in 1.627 (1.631) seconds
+合计墙钟：1285s
+原始输出：~/Documents/Dev/BalloonSpace/data/tests/test-fast-2026-09-19.log（另有分层日志 ~/Documents/Dev/BalloonSpace/data/tests/test-fast-layer1-2026-09-19.log / ~/Documents/Dev/BalloonSpace/data/tests/test-fast-layer2-2026-09-19.log）
