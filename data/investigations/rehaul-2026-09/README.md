@@ -8,7 +8,8 @@
 |---|---|---|
 | `main`，`~/Documents/Dev/BalloonSpace` | 已验证修复逐项收口 | 默认仍是旧求解器；应用层可继续推进 |
 | `codex/solver-feasibility`，`/private/tmp/balloonspace-solver-feasibility` | 主代理独占的求解器可行性验证 | 从`701b9a5eefb609b5cee2e9f809b8616759308118`分出；尚无新求解器实现 |
-| `~/.codex/worktrees/edr-msaa-coverage/BalloonSpace` | Terra独占B10抗锯齿调查 | 同为701b9a5起点；仅应用渲染与测试，不动Core |
+| `~/.codex/worktrees/edr-msaa-coverage/BalloonSpace` | Terra独占A4水位渲染 | 同为701b9a5起点；B10已同步main，A4使用现有IF-10 |
+| `codex/liquid-integration`，`/private/tmp/balloonspace-liquid-integration` | Sol独占A1抓取与后续A2排水 | a11593e起点，初始Core等于701b9a5；新结果单独记录，不改旧基线 |
 
 基线`701b9a5`包含决策231的窗口光照；它的Core与本轮开工时一致。后续main应用层提交不改变这个物理基线。记录新旧结果时必须写明提交、求解器模式、静态配置、机器和构建配置，不得把现有`implicit`／`implicitArea`称为本轮新实现。
 
@@ -17,3 +18,5 @@
 当前只准备基线与验证已有候选。尚未宣称P0全部表齐，尚未进入R1正式替换。第五节原计划中的动能单调、面积比与提前删尽补救路径等条件需按决策229、230修订。完整P0在扩大重构前冻结；旧数据只在源码、输入和量法都可对应时复用。新求解器合入main前仍需明确过门及观感检查。
 
 `baseline-legacy/`用于固定基线说明与原始结果；每项缺失、旧历史或实测明确标注。A到E旧参考保留，只有确实改变物理模型的项目才单列容差对照，不由新实现输出覆盖旧预期。
+
+现行门与依赖见`INVARIANTS.md`。旧候选按压实测与探针解析红绿在`existing-candidates/`，验证分支提交86d32bf。

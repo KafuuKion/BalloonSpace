@@ -2214,7 +2214,7 @@ func runPressHarness() {
         }
         return
     }
-    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp", "--state", "--bodydamp"])
+    let skip = Set(["--scale", "--iters", "--relax", "--strides", "--transport", "--cap", "--hand", "--damp", "--state", "--bodydamp", "--maxstride"])
     var args: [String] = []
     var i = 1
     while i < argv.count {

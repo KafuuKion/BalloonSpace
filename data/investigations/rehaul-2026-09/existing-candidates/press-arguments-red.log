@@ -1,0 +1,6 @@
+forces=[4.0, 5.0]
+Traceback (most recent call last):
+  File "/private/tmp/balloonspace-solver-feasibility/data/investigations/rehaul-2026-09/existing-candidates/check_press_arguments.py", line 17, in <module>
+    assert output == '[5.0]', 'maxstride参数被误当作力度，预期只有5N'
+           ^^^^^^^^^^^^^^^^^
+AssertionError: maxstride参数被误当作力度，预期只有5N
