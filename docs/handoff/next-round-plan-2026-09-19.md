@@ -35,12 +35,25 @@
 | B16 | 「挤压」返回判据对空致压窗口集的洞 | 决策222 顺带查出：任何走 `recoverCollapsedBalloon` 的退避都以空 `blockerIDs` 进后层，「挤压」返回判据在空集上恒判放得下、下一帧无条件回普通层。改法：复位退避改走「压扁」那条按全部窗口重叠比判，或复位时把当时压着它的窗口填进 `blockerIDs`；用 `retreat_flicker_main` 场景二加 `SqueezeReleaseThresholdTests` 验收 | opus | 小到中，150k 到 250k |
 | B14 | 老遗留：600 点每秒全穿越 13 次 >40 mm 尖峰；bunny「整只扎进耳间槽」一族；`testSmoothingReducesKinks` 只覆盖 donut；图案滚轮缩放／旋转／跨类型复制；`wideArea` 死区 14.47% | 见各自决策条目 | 混合 | 中 |
 
+## 四、1.2.0 实测新增（需求方 2026-09-19，第三十一批，截图 `data/investigations/1.2.0-field-test/images/`）
+
+| # | 事项 | 线索与做法 | 入口 | 模型 | 额度 |
+|---|---|---|---|---|---|
+| C1 | bunny 耳朵拖进主腔仍抽动 | 决策214 修后残留：轨一量到 bunny 1.66 mm、四项全关仍 0.91 mm，说明还有第三条来源（推测：耳朵喉道区与主腔的面积约束在耳被压进时每子步来回；或 CCD 对耳壁与主腔壁的夹持在两侧交替）。用 `deflated_main` 抽动量具把耳朵拖进主腔 0.7 到 0.9 停住，逐子步记合力与各约束修正量，找出翻转项；与 A5 同轨做 | `SoftBalloon.swift`、`ContactSolver.swift`、`data/investigations/deflated-contact-and-grab/` | opus | 中，300k 到 450k（并入 A5 轨） |
+| C2 | treble 放气态自己颤动 | 放气态松弛膜的自激：轨二记过 notes 自由态 λ 6.145 越 λ_max 后内部振动被放大；treble 放气态转角交替率 0.711。量 treble 放气态静置 10 s 的顶点位移功率谱，二分弯曲约束淡出（决策79）、颈宽帽、CCD；与 A7 物理路同源，一起做 | `SoftBalloon.swift`（`projectMembraneBending` 淡出、`clampNeckStretch`）、`outline-and-silhouette-aliasing/` 量具 | opus | 中，300k（并入 A7 物理路） |
+| C3 | 退避后窗口移开，返回瞬间大形变弹走 | 返回那一帧球从后层回到普通层时形状与窗口的关系没有插值：推测是 (1) 后层里球仍贴着窗口位置、返回瞬间被 `driftOutOfCover` 或接触修正一次性推出 40 mm 帽；(2) 返回时窗口帧插值（决策208）把已移开的窗口按旧帧再压一次。用 `retreat_flicker_main` 加「窗口压住再移开」场景，量返回后 10 帧的峰值位移与面积比；修法候选：返回前先在后层把形状松弛到静息、返回帧禁用接触搬运、或用 `restoreCommands` 的速度清零 | `PhysicsWorld.swift` 退避段、`RetreatStateMachine.swift`、`WindowFrameInterpolation.swift`、`retreat-flicker-and-gap-seeking/` | opus | 中，300k 到 450k（与 B4、B16 同轨） |
+| C4 | 窗口光照换边突变；多窗口叠加时光画在最前 | 两条：(1) `WindowEdgeLighting.glows` 对一个球只取最近的一条边，边切换时是阶跃；改为对四条边（或所有窗口的所有边）按距离权重连续叠加、归一化；(2) 光斑没有遮挡判断，后面那扇窗口的边缘光被画在前面那扇上；改为只对**可见边缘**发光：先用窗口 z 序与矩形并集算每扇窗口的可见边缘线段（被更前窗口覆盖的边段剔除），再对可见段算 SDF。离屏对照图：两窗交叠、球分别在前窗边、后窗被盖住的边、两窗交界 | `Sources/BalloonSpace/WindowLighting.swift`、`BalloonRenderer.spotMesh`、`window-lighting-visibility/` | sonnet | 中，250k 到 400k |
+| C5 | 颈只少量变长，变宽不够明显 | 决策215 的 `neckWidthAllowance 1.20` 把径向夹得过紧；需求是同时变长和变宽。扫 1.20／1.5／2.0／2.5 与 `neckWidthStations`，目标：颈长% 与颈宽% 同量级且都肉眼可见（例如 0.90 档各 +30% 到 +60%），同时结口宽增幅仍 ≤ +10%、角落 112 例尖峰 ≤ 21 mm；七形状三档表 | `SoftBalloon.swift` 颈宽帽、`neck_contact_main --knot`、`nozzle-knot-under-squeeze/` | opus | 小到中，200k 到 300k |
+| C6 | 极限充气或受特定外力后结口三角内缩（图 01） | 三角尖端被 `knotBeyondClamp`（结后 1.02）与 `projectNozzleTip` 一起夹住后，极限压差把结口前的颈推大、三角相对内缩或翻折进结口；查 `projectKnot`／`projectNozzleTip` 在 λ 接近 λ_max 与外力（拖气嘴、撞墙）时的顶点序是否翻转（`hasTrueSelfIntersection` 局部版），修法候选：三角顶点相对结口做刚体跟随（决策61 未充气那套）、或给结后区加最小外凸角约束；用 `neck_main --force` 与极限充气快照复现，七形状 | `SoftBalloon.swift` 气嘴段、`neck_main.swift`、`knot-triangle-visibility/` | opus | 中，300k |
+| C7 | 放气态仍立刻吸住别人的细部（颈、半充气耳朵）后混乱运动 | 决策209／214 的缠绕认定对「细部被皱皮包住」这一族仍成立：细部顶点少、一致度低；`earWrapMinHostSlack 0.5` 只挡了宿主松弛的情形。方向：把「被围住」判定从法向一致度改为几何包围测试（细部顶点是否落在对方多边形内且对方在该处凹）加分离方向取细部轴向；用 `ear_capture_main --sweep` 加「放气球对颈／对半充气耳」新场景，96 例加新格，改前改后未分离数与末进入合计 | `ContactSolver.swift`（`collectIntrusions`、`wrappedEscape`）、`ear-capture/`、`deflated-contact-and-grab/` | opus | 大，450k 到 700k（与 B1、B3 同轨） |
+| C8 | 水球拖不动（A1 已定案）；装水后仍圆润，真实水球被水重压扁（图 02） | 现状：等体积换水后膜张力仍按充气态 λ_std 撑着，静压只加在下半（1.0 到 1.4 kPa）而膜的等效内压高一个量级，所以形状不变。真实水球内压就是静压量级，形状由重力与膜张力平衡决定（落在地上扁、悬着是水滴形）。做法：换水时腔目标压差改为「膜张力与静压平衡」的解（把 `Region.liquidMembranePressure` 那条连续极限往下拉到静压量级，或换水后按液体质量做一次准静态松弛），量七形状换水后静置的宽高比与底部接触宽度，对照真实水球宽高比约 1.2 到 1.4；与 A1、A2 同轨 | `Region.swift`、`GasNetwork.swift`、`SoftBalloon.swift` 静压段、`liquid_main.swift`、`liquid-water-outflow/` | opus | 中到大，350k 到 600k |
+
 ## 三、建议的推进顺序与分工
 
 1. **先出 1.2.0 给需求方实测**（合并态全量与交叉核对通过即出）。本轮改动大，实机反馈会改变下面的优先级。
-2. **阻碍发布一档（并行三轨，worktree 隔离）**：A7 锯齿观感（先走渲染路，快且不动物理；物理路作为第二轮）；A5 notes 软化加挤压交错；B1 加 B2（同属接触求解对放气态与窄缝的压缩下限，可合一轨）。三轨都会碰 `ContactSolver`／`SoftBalloon`，合并 agent 收口。
+2. **阻碍发布一档（并行四轨，worktree 隔离）**：A7 锯齿观感加 C2（先走渲染路，物理路连 treble 颤动一起做第二轮）；A5 notes 软化加 C1 耳朵抽动残留；B1 加 B2 加 C7（接触求解对放气态、窄缝、细部缠绕）；C3 加 B4 加 B16（退避返回与释放判据）。前三轨都会碰 `ContactSolver`／`SoftBalloon`，合并 agent 收口。C5、C6 两条气嘴项合一轨排在其后（同样碰 `SoftBalloon`）。
 3. **小项一批（一条 sonnet 轨顺序做完）**：A1、A2、A6、B6、B12、B13、B8、B9、B10（B15 已做，先用 `scripts/dev/test_fast.sh` 空载复测一次记数字）。互不相干、每条一个提交，半天。
-4. **资产与渲染两大项（各一轨，可与 2 并行）**：A3 结口统一（会作废 A/B 基线，安排在物理三轨合并之后再录基线，否则要录两遍）；A4 水位可视化。
+4. **资产、渲染、光照、液体（各一轨，可与 2 并行）**：A3 结口统一（会作废 A/B 基线，安排在物理轨合并之后再录基线，否则要录两遍）；A4 水位可视化；C4 窗口光照可见边缘与连续换边（sonnet，不碰物理）；C8 加 A1 加 A2 液体一轨（水球形状、抓取随自重、排空约 10 s）。
 5. **第二轮物理**：B4、B5、B3（需先复现）、B11、B14。
 
 转交给其他 agent 时，每条给：本文件对应行、决策条目号、调查目录 README、入口文件、验收数字与门禁命令；要求它们遵守 `docs/development-guide.md` §2 到 §3 与 §11，原始数据落 `data/investigations/`，回报只给数字。编排者侧的规则见 `docs/development-guide.md` §8 与 `PROJECT_STATUS.md` 第三十批。
