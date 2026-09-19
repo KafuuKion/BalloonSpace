@@ -128,6 +128,16 @@ struct GasRamp: Equatable {
     var deltaLiquid: Double
     var duration: Double
     var elapsed: Double
+    /// 这一段是「气嘴向外放」（带推力）还是「凭空移除」。
+    ///
+    /// 原来借`species = .liquidWater`当标记。加入真正的液体斜坡之后，那个借用无法和
+    /// 「一段真的在减水的斜坡」区分开，所以改成独立字段。
+    var vented: Bool = false
+    /// 完全放气的液体段：按剩余时长把**当前**水量匀速排到0，而不是照命令时刻的存量固定扣。
+    ///
+    /// 排空期间`transferLiquid`还在按重力把水从高腔搬到低腔。固定扣减会让接收方多出来的那部分
+    /// 没人负责，最后剩一腔残水（donut实测残留0.40 L量级）。
+    var drainsLiquidToEmpty: Bool = false
 
     /// 推进dt，返回本步应施加的份额比例。
     mutating func advance(_ dt: Double) -> Double {
@@ -406,16 +416,98 @@ public final class GasNetwork {
     // MARK: - 命令
 
     /// 单次充气：`volume`为环境压强口径体积，按物种加入目标腔（平滑时长可为0）。
+    ///
+    /// 选的是液体时走同一个入口、同一套位置规则和同一段平滑，只是加的是体积而不是摩尔数。
+    /// 这里是唯一的加料入口，调用方不需要（也不应该）自己判断液体再走旁路：原来`PhysicsWorld`
+    /// 先用`.air`调一次本函数再另外加水，于是选水会同时灌进一口空气。
     public func addPuff(volume: Double, species: GasSpecies, placement: GasPlacement, cursorChamber: Int?,
                         env: GasEnvironment, smoothing: Double, allowOverInflation: Bool) {
         if env.pressure <= 0 { return }
+        if species.isLiquid {
+            var v = volume
+            if !allowOverInflation {
+                // 剩余容量按标准形态的几何容量计价：液体占的是真实体积，不是气体的环境等效体积
+                v = min(v, max(1.0 - standardOccupancy(), 0) * standardGoals().volume)
+                if v <= 0 { return }
+            }
+            distribute(deltaLiquid: v, placement: placement, cursorChamber: cursorChamber, duration: smoothing)
+            return
+        }
         var n = env.pressure * volume / env.rt
         if !allowOverInflation {
-            let room = standardMoles - (totalMoles + pendingMoles)
-            n = min(n, max(room, 0))
+            // 有液体在场时「还能装多少」必须按同一份容量算：液体已经占掉的那部分容量，
+            // 剩下的以目标气量计价才是还能补的摩尔数。没有液体时与改动前逐字相同。
+            if totalLiquidVolume > 0 || pendingLiquidVolume != 0 {
+                n = min(n, max(1.0 - standardOccupancy(), 0) * standardGoals().moles)
+            } else {
+                let room = standardMoles - (totalMoles + pendingMoles)
+                n = min(n, max(room, 0))
+            }
             if n <= 0 { return }
         }
         distribute(deltaMoles: n, species: species, placement: placement, cursorChamber: cursorChamber, duration: smoothing)
+    }
+
+    /// 某腔在目标形态下的几何容量：目标面积A = A_defl·λ²处的`volume(area:)`。
+    ///
+    /// 与`Region.molesForEquilibrium`取的是同一个目标面积，但这里要的是体积本身。
+    /// **不能**用`n_goal·RT/p_env`代替：`molesForEquilibrium`算的是(p_env + p_膜)·V/RT，
+    /// 再除以单独的p_env会把膜压对应的那部分气量也当成液体体积（标准态约多4%、极限态多一倍以上）。
+    /// 也**不能**用`Region.standardVolume`代替：管状腔（donut的环扇区，`volumeModel == .tube`）的
+    /// `standardVolume`按团块系数A^1.5算，与`volume(standardArea)`不是同一个数。
+    func targetVolume(chamber ci: Int, target: GasTarget) -> Double {
+        let region = balloon.regions[ci]
+        let lambda: Double
+        switch target {
+        case .standard: lambda = region.lambdaStd
+        case .maximum: lambda = region.maxLambdaFraction * law.lambdaMax
+        case .empty: return 0
+        }
+        return region.volume(area: region.deflatedArea * lambda * lambda)
+    }
+
+    private func targetMoles(chamber ci: Int, target: GasTarget) -> Double {
+        switch target {
+        case .standard: return standardMolesPerChamber[ci]
+        case .maximum: return maxMolesPerChamber[ci]
+        case .empty: return 0
+        }
+    }
+
+    /// 目标容量的占用率：气体按目标摩尔数占比n/n_goal，液体按目标几何容量占比V_liq/V_goal，两者相加。
+    ///
+    /// 这是气与液共用**一份**容量的表达。无液体时退回纯气量比例（与原来的摩尔数目标等价），
+    /// 无气体时退回实际液体容量比例。待生效的斜坡按现有命令语义一并计入，不会对同一份容量重复预留。
+    private func occupancy(chamber ci: Int, target: GasTarget) -> Double {
+        let nGoal = targetMoles(chamber: ci, target: target)
+        let vGoal = targetVolume(chamber: ci, target: target)
+        var used = 0.0
+        if nGoal > 0 { used += (mixtures[ci].totalMoles + pendingMoles(chamber: ci)) / nGoal }
+        if vGoal > 0 { used += (mixtures[ci].liquidVolume + pendingLiquid(chamber: ci)) / vGoal }
+        return used
+    }
+
+    /// 整只球相对标准形态的占用率，与上面同一口径。禁止过充与自动充气的停止点都用它。
+    private func standardOccupancy() -> Double {
+        var nGoal = 0.0, vGoal = 0.0
+        for ci in chamberIndices {
+            nGoal += standardMolesPerChamber[ci]
+            vGoal += targetVolume(chamber: ci, target: .standard)
+        }
+        var used = 0.0
+        if nGoal > 0 { used += (totalMoles + pendingMoles) / nGoal }
+        if vGoal > 0 { used += (totalLiquidVolume + pendingLiquidVolume) / vGoal }
+        return used
+    }
+
+    /// 标准形态下全部腔的目标气量与目标几何容量。两者是同一份容量的两种计价，不能同时取用。
+    private func standardGoals() -> (moles: Double, volume: Double) {
+        var n = 0.0, v = 0.0
+        for ci in chamberIndices {
+            n += standardMolesPerChamber[ci]
+            v += targetVolume(chamber: ci, target: .standard)
+        }
+        return (n, v)
     }
 
     /// 单次放气（负斜坡）。返回是否从气嘴向外放（带推力）。
@@ -424,15 +516,99 @@ public final class GasNetwork {
     /// 会被addProportionally静默夹掉，用户持续放气毫无反应（决策111）。此处按当前气量把超出的部分
     /// 摊到其余腔：物理上等价于本体的气经喉道补到气嘴，只是不必等喉道那点导通率慢慢搬。
     public func removePuff(volume: Double, placement: DeflatePlacement, cursorChamber: Int?, env: GasEnvironment, smoothing: Double) {
-        if env.pressure <= 0 { return }
-        let n = env.pressure * volume / env.rt
-        switch placement {
-        case .nozzleRemove, .nozzleVent:
-            drawDown(moles: n, from: nozzleChamber, duration: smoothing, vented: placement == .nozzleVent)
-        case .cursor:
-            drawDown(moles: n, from: cursorChamber ?? nozzleChamber, duration: smoothing, vented: false)
-        case .uniform:
-            distribute(deltaMoles: -n, species: nil, placement: .uniform, cursorChamber: nil, duration: smoothing)
+        if env.pressure <= 0 || volume <= 0 { return }
+        // 请求量是环境压强口径的体积。要扣的库存分两种：气体按n·RT/p折算成体积，液体本身就是体积。
+        // 被选中的库存范围随位置而定，和加料一侧的位置含义保持一致。
+        // 「气嘴向外放」复用唇口浸没判断决定放出来的是水还是气，与喷流同一口径：
+        // 唇口浸在水里就出水，露在液面上就出气。其余三种是凭空移除，没有出口可言，
+        // 按被选库存里气体等效体积与液体体积的比例同时扣，免得只扣一种、另一种永远留着。
+        var liquidVolumeToRemove = 0.0
+        var gasVolumeToRemove = volume
+        // 选介质要看**真正会被扣到**的库存，不只是主腔：`drawDown`与`drawDownLiquid`在主腔不够时
+        // 会按既有语义向其余腔分摊。只看主腔的话，「气嘴腔没水、其余腔有水、全球无气」这种
+        // 重力把水搬到下方腔之后的正常状态会被判成扣气，而气又是0，整条命令落空。
+        let liquidAvailable = chamberIndices.reduce(0.0) { $0 + availableLiquid(chamber: $1) }
+        if placement == .nozzleVent {
+            if lipDischarge(env: env).dischargesLiquid {
+                liquidVolumeToRemove = volume
+                gasVolumeToRemove = 0
+            }
+        } else if liquidAvailable > 0 {
+            var gasAvailableVolume = 0.0
+            for ci in chamberIndices {
+                gasAvailableVolume += max(mixtures[ci].totalMoles - pendingRemoval(chamber: ci), 0) * env.rt / env.pressure
+            }
+            let total = gasAvailableVolume + liquidAvailable
+            if total > 0 {
+                liquidVolumeToRemove = volume * liquidAvailable / total
+                gasVolumeToRemove = volume - liquidVolumeToRemove
+            }
+        }
+        // 纯水球的气体部分折算出来是0摩尔，原来到这里就什么都不做了，命令整条落空。
+        let n = env.pressure * gasVolumeToRemove / env.rt
+        if n > 0 {
+            switch placement {
+            case .nozzleRemove, .nozzleVent:
+                drawDown(moles: n, from: nozzleChamber, duration: smoothing, vented: placement == .nozzleVent)
+            case .cursor:
+                drawDown(moles: n, from: cursorChamber ?? nozzleChamber, duration: smoothing, vented: false)
+            case .uniform:
+                distribute(deltaMoles: -n, species: nil, placement: .uniform, cursorChamber: nil, duration: smoothing)
+            }
+        }
+        if liquidVolumeToRemove > 0 {
+            switch placement {
+            case .nozzleRemove, .nozzleVent:
+                drawDownLiquid(volume: liquidVolumeToRemove, from: nozzleChamber, duration: smoothing,
+                               vented: placement == .nozzleVent)
+            case .cursor:
+                drawDownLiquid(volume: liquidVolumeToRemove, from: cursorChamber ?? nozzleChamber,
+                               duration: smoothing, vented: false)
+            case .uniform:
+                // 均匀要覆盖所有现有腔：按各腔可扣水量摊，没有水的腔自然分到0，也不会被扣成负数。
+                for ci in chamberIndices {
+                    let share = availableLiquid(chamber: ci)
+                    if share <= 0 { continue }
+                    ramps[ci].append(GasRamp(deltaMoles: 0, species: nil,
+                                             deltaLiquid: -liquidVolumeToRemove * share / liquidAvailable,
+                                             duration: max(smoothing, 0), elapsed: 0))
+                }
+            }
+        }
+    }
+
+    /// 从主腔扣水：与`drawDown`同一套「主腔优先、扣不动的部分摊给其余腔」的理由，
+    /// 只是量换成体积、充气比换成按标准容积算的含水比。donut那种多腔球只认气嘴腔会把一个扇区抽干，
+    /// 而扣不动的部分会被`max(..., 0)`静默夹掉，用户持续放水同样毫无反应。
+    private func drawDownLiquid(volume: Double, from primary: Int, duration: Double, vented: Bool) {
+        func fill(_ ci: Int) -> Double {
+            let std = balloon.regions[ci].standardVolume
+            return std > 0 ? availableLiquid(chamber: ci) / std : 0
+        }
+        let others = chamberIndices.filter { $0 != primary }
+        var headroom = availableLiquid(chamber: primary)
+        let primaryStandard = balloon.regions[primary].standardVolume
+        if let lowest = others.map(fill).min(), primaryStandard > 0 {
+            headroom = max(availableLiquid(chamber: primary) - lowest * primaryStandard, 0)
+        }
+        let fromPrimary = min(volume, headroom)
+        var shares: [(Int, Double)] = fromPrimary > 0 ? [(primary, fromPrimary)] : []
+        let rest = volume - fromPrimary
+        if rest > 1e-18 {
+            var pool = 0.0
+            for ci in chamberIndices { pool += availableLiquid(chamber: ci) }
+            pool -= fromPrimary
+            if pool > 0 {
+                let take = min(rest, pool)
+                for ci in chamberIndices {
+                    let a = availableLiquid(chamber: ci) - (ci == primary ? fromPrimary : 0)
+                    if a > 0 { shares.append((ci, take * a / pool)) }
+                }
+            }
+        }
+        for (ci, amount) in shares {
+            ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: -amount,
+                                     duration: max(duration, 0), elapsed: 0, vented: vented))
         }
     }
 
@@ -470,9 +646,8 @@ public final class GasNetwork {
             }
         }
         for (ci, amount) in shares {
-            var r = GasRamp(deltaMoles: -amount, species: nil, deltaLiquid: 0, duration: max(duration, 0), elapsed: 0)
-            if vented { r.species = .liquidWater }  // 借用字段标记「向外放气带推力」；见advanceRamps
-            ramps[ci].append(r)
+            ramps[ci].append(GasRamp(deltaMoles: -amount, species: nil, deltaLiquid: 0,
+                                     duration: max(duration, 0), elapsed: 0, vented: vented))
         }
     }
 
@@ -483,26 +658,135 @@ public final class GasNetwork {
         return s
     }
 
-    /// 大幅气量变更（标准充气、完全充气、完全放气）：各腔按目标气量线性过渡（Q20）。
-    public func rampTotal(to target: GasTarget, species: GasSpecies, duration: Double) {
-        for ci in chamberIndices {
-            let goal: Double
-            switch target {
-            case .standard: goal = standardMolesPerChamber[ci]
-            case .maximum: goal = maxMolesPerChamber[ci]
-            case .empty: goal = 0
-            }
-            let current = mixtures[ci].totalMoles + pendingMoles(chamber: ci)
-            let delta = goal - current
-            if abs(delta) < 1e-12 { continue }
-            ramps[ci].append(GasRamp(deltaMoles: delta, species: delta > 0 ? species : nil, deltaLiquid: 0,
-                                     duration: max(duration, 0), elapsed: 0))
+    /// 某腔尚未生效的液体增减（带符号）。排空段按当前存量走，不计入预留。
+    func pendingLiquid(chamber ci: Int) -> Double {
+        var s = 0.0
+        for r in ramps[ci] where r.deltaLiquid != 0 && !r.drainsLiquidToEmpty {
+            s += r.deltaLiquid * (1.0 - r.progress)
         }
-        // 完全放气时液体也按同一过渡排空
-        if target == .empty {
-            for ci in chamberIndices where mixtures[ci].liquidVolume > 0 {
-                ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: -mixtures[ci].liquidVolume,
+        return s
+    }
+
+    /// 某腔还能被扣的液体：现有水量减去已经排上队、尚未生效的扣减量。
+    /// 连续放水时每帧都在下命令，不扣掉这部分就会对同一份水重复预留，出现负库存。
+    private func availableLiquid(chamber ci: Int) -> Double {
+        var scheduled = 0.0
+        for r in ramps[ci] where r.deltaLiquid < 0 && !r.drainsLiquidToEmpty {
+            scheduled += -r.deltaLiquid * (1.0 - r.progress)
+        }
+        return max(mixtures[ci].liquidVolume - scheduled, 0)
+    }
+
+    /// 全部腔尚未生效的液体增减。
+    public var pendingLiquidVolume: Double {
+        chamberIndices.reduce(0.0) { $0 + pendingLiquid(chamber: $1) }
+    }
+
+    /// 唇口浸没判断：出来的是水还是气，以及出水时额外的液柱静压。
+    ///
+    /// 设计5.2「液体沉底」的直接推论：唇口在液面以下时出水，在液面以上时出气；腔里只有水时无条件出水。
+    /// 喷流（解开气嘴）与「气嘴向外放气」用的是同一份判断，不各写一套。
+    func lipDischarge(env: GasEnvironment) -> (dischargesLiquid: Bool, head: Double) {
+        guard let nz = balloon.nozzle else { return (false, 0) }
+        let ci = nz.chamberIndex
+        let mix = mixtures[ci]
+        guard mix.liquidVolume > 0 else { return (false, 0) }
+        var dischargesLiquid = mix.totalMoles <= 0
+        var head = 0.0
+        let gMag = env.gravity.length
+        if gMag > 0, let s = balloon.liquidSurface(region: balloon.regions[ci], gravity: env.gravity) {
+            let lipMid = (balloon.positions[nz.lipA] + balloon.positions[nz.lipB]) * 0.5
+            let hLip = -lipMid.dot(env.gravity * (1.0 / gMag))
+            let h = PhysicsConstants.waterDensity * gMag * (s.level - hLip)
+            if h > 0 {
+                dischargesLiquid = true
+                head = h
+            }
+        }
+        return (dischargesLiquid, head)
+    }
+
+    /// 大幅气量变更（标准充气、完全充气、完全放气）：各腔按目标气量线性过渡（Q20）。
+    ///
+    /// 目标是同一目标形态的**一份**容量。干气时按摩尔数算，与改动前逐字相同；一旦有液体在场或选的介质是液体，
+    /// 气体按目标摩尔数占比n/n_goal计价，液体按目标几何容量占比V_liq/V_goal计价，两者合计为1，
+    /// 避免「水还留着、再灌一份标准气量」把两份满容量叠起来。
+    public func rampTotal(to target: GasTarget, species: GasSpecies, duration: Double, env: GasEnvironment) {
+        let usesVolume = (target != .empty)
+            && (species.isLiquid || totalLiquidVolume > 0 || pendingLiquidVolume != 0)
+            && env.pressure > 0
+        if !usesVolume {
+            for ci in chamberIndices {
+                let goal: Double
+                switch target {
+                case .standard: goal = standardMolesPerChamber[ci]
+                case .maximum: goal = maxMolesPerChamber[ci]
+                case .empty: goal = 0
+                }
+                let current = mixtures[ci].totalMoles + pendingMoles(chamber: ci)
+                let delta = goal - current
+                if abs(delta) < 1e-12 { continue }
+                ramps[ci].append(GasRamp(deltaMoles: delta, species: delta > 0 ? species : nil, deltaLiquid: 0,
                                          duration: max(duration, 0), elapsed: 0))
+            }
+        } else {
+            for ci in chamberIndices {
+                let used = occupancy(chamber: ci, target: target)
+                let delta = 1.0 - used
+                if abs(delta) < 1e-12 { continue }
+                if delta > 0 {
+                    // 不足的部分用当前选定的介质补足，不把纯水球悄悄换回空气。
+                    // 补气按目标气量计价、补水按目标几何容量计价，两者都是「这一份容量的delta」。
+                    if species.isLiquid {
+                        let dv = delta * targetVolume(chamber: ci, target: target)
+                        if dv > 0 {
+                            ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: dv,
+                                                     duration: max(duration, 0), elapsed: 0))
+                        }
+                    } else {
+                        let dn = delta * targetMoles(chamber: ci, target: target)
+                        if dn > 0 {
+                            ramps[ci].append(GasRamp(deltaMoles: dn, species: species, deltaLiquid: 0,
+                                                     duration: max(duration, 0), elapsed: 0))
+                        }
+                    }
+                } else if used > 0 {
+                    // 超出的部分两种内容物按各自占的份额等比例退，合计回到一份容量
+                    let scale = 1.0 / used - 1.0
+                    let dn = (mixtures[ci].totalMoles + pendingMoles(chamber: ci)) * scale
+                    let dv = (mixtures[ci].liquidVolume + pendingLiquid(chamber: ci)) * scale
+                    if dn != 0 {
+                        ramps[ci].append(GasRamp(deltaMoles: dn, species: nil, deltaLiquid: 0,
+                                                 duration: max(duration, 0), elapsed: 0))
+                    }
+                    if dv != 0 {
+                        ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: dv,
+                                                 duration: max(duration, 0), elapsed: 0))
+                    }
+                }
+            }
+        }
+        // 完全放气是绝对目标：结束时必须是空的。液体一侧有两件事气体一侧没有。
+        //
+        // 一、命令时还在斜坡里、尚未生效的充水属于**这条命令之前**的旧输入，由它接管取消。
+        // 否则旧充水会在清空段跑完之后继续把水灌回来（单次平滑2 s、清空过渡0.5 s时整口水全部残留）。
+        // 取消的只是命令当时已排队的那批；之后用户再发的新充水命令是新的输入，不受影响。
+        //
+        // 二、清空段必须盯住**当前**存量而不是命令时刻的存量，且每个腔都要有：
+        // 排空期间`transferLiquid`还在按重力搬水，原本没水的腔也可能收到水。
+        if target == .empty {
+            var needsDrain = totalLiquidVolume > 0
+            for ci in chamberIndices {
+                let before = ramps[ci].count
+                ramps[ci].removeAll { $0.deltaLiquid > 0 && !$0.drainsLiquidToEmpty }
+                if ramps[ci].count != before { needsDrain = true }
+            }
+            if needsDrain {
+                for ci in chamberIndices {
+                    ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: -mixtures[ci].liquidVolume,
+                                             duration: max(duration, 0), elapsed: 0, vented: false,
+                                             drainsLiquidToEmpty: true))
+                }
             }
         }
     }
@@ -539,6 +823,25 @@ public final class GasNetwork {
         }
     }
 
+    /// 加水的位置规则与加气完全一致：气嘴腔、光标腔，或按标准容积在所有腔之间摊开。
+    /// 原来的加水旁路把`.uniform`也归进气嘴腔（`default`分支），均匀充水实际只灌了一个腔。
+    private func distribute(deltaLiquid v: Double, placement: GasPlacement, cursorChamber: Int?, duration: Double) {
+        var shares: [(Int, Double)] = []
+        switch placement {
+        case .nozzle:
+            shares = [(nozzleChamber, 1.0)]
+        case .cursor:
+            shares = [(cursorChamber ?? nozzleChamber, 1.0)]
+        case .uniform:
+            let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+            shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+        }
+        for (ci, f) in shares {
+            ramps[ci].append(GasRamp(deltaMoles: 0, species: nil, deltaLiquid: v * f,
+                                     duration: max(duration, 0), elapsed: 0))
+        }
+    }
+
     private func distribute(deltaMoles n: Double, species: GasSpecies?, placement: GasPlacement, cursorChamber: Int?,
                             duration: Double, vented: Bool = false) {
         var shares: [(Int, Double)] = []
@@ -552,9 +855,8 @@ public final class GasNetwork {
             shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
         }
         for (ci, f) in shares {
-            var r = GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0, duration: max(duration, 0), elapsed: 0)
-            if vented { r.species = .liquidWater }  // 借用字段标记「向外放气带推力」；见advanceRamps
-            ramps[ci].append(r)
+            ramps[ci].append(GasRamp(deltaMoles: n * f, species: species, deltaLiquid: 0,
+                                     duration: max(duration, 0), elapsed: 0, vented: vented))
         }
     }
 
@@ -565,10 +867,12 @@ public final class GasNetwork {
     public func update(dt: Double, env: GasEnvironment, settings: PhysicsSettings, tensionScale: Double, nozzleOpen: Bool) {
         let rt = env.rt
         var ventedMoles = 0.0  // 本子步从气嘴带推力排出的摩尔数
+        var ventedLiquid = 0.0  // 本子步从气嘴带推力排出的液体体积，m³
         // 1. 斜坡
         for ci in chamberIndices {
             if ramps[ci].isEmpty { continue }
             for k in 0..<ramps[ci].count {
+                let progressBefore = ramps[ci][k].progress
                 let f = ramps[ci][k].advance(dt)
                 let r = ramps[ci][k]
                 let dn = r.deltaMoles * f
@@ -576,22 +880,56 @@ public final class GasNetwork {
                     mixtures[ci].add(species: r.species ?? .air, moles: dn)
                 } else if dn < 0 {
                     let removed = -mixtures[ci].addProportionally(dn)
-                    if r.species == .liquidWater { ventedMoles += removed }
+                    if r.vented { ventedMoles += removed }
                 }
-                if r.deltaLiquid != 0 {
-                    mixtures[ci].liquidVolume = max(mixtures[ci].liquidVolume + r.deltaLiquid * f, 0)
+                if r.deltaLiquid != 0 || r.drainsLiquidToEmpty {
+                    let before = mixtures[ci].liquidVolume
+                    if r.drainsLiquidToEmpty {
+                        // 按剩余时长把当前水量匀速排空：最后一步`take`恰为1，无论中途被搬进来多少水都归零
+                        let remainingBefore = max(1.0 - progressBefore, 0)
+                        let take = remainingBefore > 1e-12 ? min(f / remainingBefore, 1.0) : 1.0
+                        mixtures[ci].liquidVolume = max(before * (1.0 - take), 0)
+                    } else {
+                        mixtures[ci].liquidVolume = max(before + r.deltaLiquid * f, 0)
+                    }
+                    if r.vented { ventedLiquid += max(before - mixtures[ci].liquidVolume, 0) }
                 }
             }
             ramps[ci].removeAll { $0.isFinished }
         }
         // 2. 自动充气：到标准即停
         if autoInflateEnabled && env.pressure > 0 {
+            // 有液体在场或选的介质是液体时，「满没满」按同一份环境等效体积算，加的也是选定的介质。
+            // 只看摩尔数会把纯水球一直当成空的，照着标准摩尔数往里打空气。
+            let usesVolume = autoInflateSpecies.isLiquid || totalLiquidVolume > 0
+            if usesVolume {
+                // 停止点与禁止过充同一口径：标准形态的一份容量，液体按目标几何容量计价
+                let remaining = max(1.0 - standardOccupancy(), 0)
+                if remaining > 0 {
+                    let goals = standardGoals()
+                    let shares: [(Int, Double)]
+                    if settings.autoInflatePlacement == .uniform {
+                        let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
+                        shares = chamberIndices.map { ($0, balloon.regions[$0].standardVolume / max(vTotal, 1e-12)) }
+                    } else {
+                        shares = [(nozzleChamber, 1.0)]
+                    }
+                    // 泵的额定流量是环境体积口径（Q2）：补气时折成摩尔数，补水时就是真实体积
+                    if autoInflateSpecies.isLiquid {
+                        let dv = min(settings.autoInflateRate * dt, remaining * goals.volume)
+                        for (ci, f) in shares { mixtures[ci].liquidVolume += dv * f }
+                    } else {
+                        let dn = min(env.pressure * settings.autoInflateRate * dt / rt, remaining * goals.moles)
+                        for (ci, f) in shares { mixtures[ci].add(species: autoInflateSpecies, moles: dn * f) }
+                    }
+                } else {
+                    autoInflateEnabled = false
+                }
+            } else {
             let total = totalMoles
             if total < standardMoles {
                 let rate = env.pressure * settings.autoInflateRate / rt
                 let dn = min(rate * dt, standardMoles - total)
-                let species = settings.ambientMedium.isLiquid ? GasSpecies.air : GasSpecies.air
-                _ = species
                 if settings.autoInflatePlacement == .uniform {
                     let vTotal = chamberIndices.reduce(0.0) { $0 + balloon.regions[$1].standardVolume }
                     for ci in chamberIndices {
@@ -602,6 +940,7 @@ public final class GasNetwork {
                 }
             } else {
                 autoInflateEnabled = false
+            }
             }
         }
         // 3. 漏气（按体积比例；气嘴漏气带推力）
@@ -658,20 +997,9 @@ public final class GasNetwork {
             // 排出的是水还是气（设计5.2「液体沉底」的直接推论）：
             // 唇口在液面以下时出来的是水，在液面以上时出来的是气；腔里只有水时无条件出水。
             // 出水时驱动压差再加一段液柱静压ρ_liq·g·(h_液面 - h_唇口)：托里拆利口径的出口在唇口，不在液面。
-            var dpDrive = dp
-            var dischargesLiquid = false
-            if mix.liquidVolume > 0 {
-                if mix.totalMoles <= 0 { dischargesLiquid = true }
-                let gMag = env.gravity.length
-                if gMag > 0, let s = balloon.liquidSurface(region: balloon.regions[ci], gravity: env.gravity) {
-                    let hLip = -lipMid.dot(env.gravity * (1.0 / gMag))
-                    let head = PhysicsConstants.waterDensity * gMag * (s.level - hLip)
-                    if head > 0 {
-                        dischargesLiquid = true
-                        dpDrive = dp + head
-                    }
-                }
-            }
+            let discharge = lipDischarge(env: env)
+            let dischargesLiquid = discharge.dischargesLiquid
+            let dpDrive = dp + discharge.head
             if nozzleOpen && dpDrive > 0 && pAbs > 0 && (mix.totalMoles > 0 || mix.liquidVolume > 0) {
                 let rhoIn: Double
                 if !dischargesLiquid {
@@ -701,6 +1029,12 @@ public final class GasNetwork {
                 let vJet = rhoIn > 0 ? (2.0 * dp / rhoIn).squareRoot() : 0
                 applyThrust(-(ventedMoles / dt) * mix.meanMolarMass * vJet, axis: axis, nozzle: nz)
             }
+            if ventedLiquid > 0 && dpDrive > 0 && dt > 0 {
+                // 向外放水：与喷流同一托里拆利口径，密度取水，推力来自实际排出的水质量ṁ = ρ·V̇。
+                // 不把水的体积折成摩尔数再乘气体摩尔质量，那样得到的既不是真实质量也不是真实速度。
+                let vJet = (2.0 * dpDrive / PhysicsConstants.waterDensity).squareRoot()
+                applyThrust(-(ventedLiquid / dt) * PhysicsConstants.waterDensity * vJet, axis: axis, nozzle: nz)
+            }
             syncRegions()
         }
         // 6.5 腔间液体流动（重力驱动，见`transferLiquid`）
@@ -711,7 +1045,7 @@ public final class GasNetwork {
             solveFlow(dt: dt, env: env, tensionScale: tensionScale)
             gasChangedAfterReadout = true
         }
-        if jet.isActive || ventedMoles > 0 { gasChangedAfterReadout = true }
+        if jet.isActive || ventedMoles > 0 || ventedLiquid > 0 { gasChangedAfterReadout = true }
         syncRegions()
         // 8. 喉道施加压差 = 相邻腔平衡压差平均（气量在第5步读数后未变时复用读数，省一次A_eq二分）
         if gasChangedAfterReadout {

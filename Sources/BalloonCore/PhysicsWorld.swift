@@ -280,14 +280,9 @@ public final class PhysicsWorld {
                     b.body.isTied = true
                     b.autoUntieArmed = false
                 }
-                b.gas.addPuff(volume: settings.singleInflateVolume * share,
-                              species: nextGas.isLiquid ? .air : nextGas,
+                b.gas.addPuff(volume: settings.singleInflateVolume * share, species: nextGas,
                               placement: settings.inflatePlacement, cursorChamber: cursorChamber, env: env,
                               smoothing: 0, allowOverInflation: settings.allowOverInflation)
-                if nextGas.isLiquid {
-                    addLiquid(b, volume: settings.singleInflateVolume * share,
-                              placement: settings.inflatePlacement, cursorChamber: cursorChamber)
-                }
             }
         }
         if !isPaused && delta > 0 {
@@ -338,7 +333,7 @@ public final class PhysicsWorld {
         case let .autoInflate(id, on):
             if let b = instance(id) {
                 b.gas.autoInflateEnabled = on
-                b.gas.autoInflateSpecies = nextGas.isLiquid ? .air : nextGas
+                b.gas.autoInflateSpecies = nextGas
             }
         case let .openNozzle(id):
             instance(id)?.body.isTied = false
@@ -1851,37 +1846,22 @@ public final class PhysicsWorld {
         }
         switch mode {
         case .once:
-            b.gas.addPuff(volume: settings.singleInflateVolume, species: nextGas.isLiquid ? .air : nextGas,
+            b.gas.addPuff(volume: settings.singleInflateVolume, species: nextGas,
                           placement: settings.inflatePlacement, cursorChamber: cursorChamber, env: env,
                           smoothing: settings.singlePuffSmoothingDuration, allowOverInflation: settings.allowOverInflation)
-            if nextGas.isLiquid {
-                // 液体按单次充气的等体积加入
-                addLiquid(b, volume: settings.singleInflateVolume, placement: settings.inflatePlacement, cursorChamber: cursorChamber)
-            }
         case .deflateOnce:
             b.gas.removePuff(volume: settings.singleDeflateVolume, placement: settings.deflatePlacement,
                              cursorChamber: cursorChamber, env: env, smoothing: settings.singlePuffSmoothingDuration)
         case .toStandard:
-            b.gas.rampTotal(to: .standard, species: nextGas.isLiquid ? .air : nextGas, duration: settings.effectiveTransitionDuration)
+            b.gas.rampTotal(to: .standard, species: nextGas, duration: settings.effectiveTransitionDuration, env: env)
         case .toMax:
             if isRigid || !settings.allowOverInflation { return }
-            b.gas.rampTotal(to: .maximum, species: nextGas.isLiquid ? .air : nextGas, duration: settings.effectiveTransitionDuration)
+            b.gas.rampTotal(to: .maximum, species: nextGas, duration: settings.effectiveTransitionDuration, env: env)
         case .toEmpty:
             if b.gas.autoInflateEnabled { return }
-            b.gas.rampTotal(to: .empty, species: .air, duration: settings.effectiveTransitionDuration)
+            b.gas.rampTotal(to: .empty, species: .air, duration: settings.effectiveTransitionDuration, env: env)
         }
         _ = opts
-    }
-
-    private func addLiquid(_ b: BalloonInstance, volume: Double, placement: GasPlacement, cursorChamber: Int?) {
-        let ci: Int
-        switch placement {
-        case .cursor: ci = cursorChamber ?? b.gas.nozzleChamber
-        default: ci = b.gas.nozzleChamber
-        }
-        var mix = b.gas.mixtures[ci]
-        mix.liquidVolume += volume
-        b.gas.setMixture(mix, chamber: ci)
     }
 
     /// 光标所在腔（点在多边形内）。

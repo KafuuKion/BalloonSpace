@@ -68,7 +68,7 @@ public enum KeyframeGenerator {
         settings.skinLeakEnabled = false
         settings.nozzleLeakEnabled = false
         settings.overInflationRecoverySlider = 0  // Q37默认60 s回落到标准，几何推导时必须关掉，否则极限形态被抽气
-        gas.rampTotal(to: .maximum, species: .air, duration: options.maxRampSeconds)
+        gas.rampTotal(to: .maximum, species: .air, duration: options.maxRampSeconds, env: env)
         let frames = Int((options.maxRampSeconds + options.maxSettleSeconds) * options.fps)
         // 颈根附近的主体顶点做局部弯曲平滑：极限时颈根处的密集短边会内折成尖刺或形成直角台阶（notes、rabbit-cookie极限预览复现）。
         let band = neckBand(plan: plan, ratio: options.maxNeckSmoothingBandRatio)

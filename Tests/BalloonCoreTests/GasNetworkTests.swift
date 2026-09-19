@@ -231,7 +231,7 @@ final class GasNetworkTests: XCTestCase {
         opts.gravityEnabled = false
         opts.buoyancyEnabled = false
         balloon.rescaleToGas(env: .standardAir, options: opts)
-        gas.rampTotal(to: .standard, species: .air, duration: 0.5)
+        gas.rampTotal(to: .standard, species: .air, duration: 0.5, env: .standardAir)
         settle(balloon, gas, seconds: 0.25)
         let mid = puff + 0.5 * (gas.standardMoles - puff)
         XCTAssertEqual(gas.totalMoles, mid, accuracy: gas.standardMoles * 0.01)
