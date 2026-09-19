@@ -1,0 +1,38 @@
+{
+  "head" : "0579b26969b8800256cbc3bde5e4a97e6c4430db",
+  "pendingThenEmpty" : {
+    "finalLiquidM3" : 0.0007711199999999958,
+    "finalLiquidToStandardVolumeRatio" : 0.05147043389551868,
+    "finalMoles" : 1.1544898504861098e-16,
+    "liquidImmediatelyAfterCommandBatchM3" : 6.426e-06,
+    "pendingLiquidImmediatelyAfterCommandBatchM3" : 0.000764694,
+    "requestedWaterPuffM3" : 0.00077112,
+    "smoothingSeconds" : 2,
+    "standardVolumeM3" : 0.014981804924460409,
+    "transitionSeconds" : 0.5
+  },
+  "targets" : [
+    {
+      "ambientEquivalentToGeometryVolumeRatio" : 1.0435259178889256,
+      "command" : "toStandard",
+      "finalLiquidM3" : 0.015633901735430313,
+      "finalMoles" : 0,
+      "finalToGeometryVolumeRatio" : 1.0435259178889216,
+      "initialLiquidM3" : 0.014982039046557072,
+      "molesAmbientEquivalentTargetM3" : 0.015633901735430375,
+      "targetGeometryAreaM2" : 0.07347397876762263,
+      "targetGeometryVolumeM3" : 0.014981804924460409
+    },
+    {
+      "ambientEquivalentToGeometryVolumeRatio" : 2.1032728961048037,
+      "command" : "toMax",
+      "finalLiquidM3" : 0.07624711034873831,
+      "finalMoles" : 0,
+      "finalToGeometryVolumeRatio" : 2.1032728961048046,
+      "initialLiquidM3" : 0.014982039046557072,
+      "molesAmbientEquivalentTargetM3" : 0.07624711034873827,
+      "targetGeometryAreaM2" : 0.1293174681411833,
+      "targetGeometryVolumeM3" : 0.03625164879457419
+    }
+  ]
+}

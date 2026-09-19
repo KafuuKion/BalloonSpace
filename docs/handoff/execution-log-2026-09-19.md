@@ -15,6 +15,8 @@
 
 当前分工修订：用户已确认Opus水充放气任务包已发到B17同一会话，Opus负责该命令主题；Fable接触修复进行中；主代理负责A2压力驱动力候选判断，Sol在隔离副本中只做单候选验证，调查目录为`data/investigations/liquid-pressure-drive-candidate/`，不改main Core。上述范围互不混改。文档、产品机制等信息查询集中交已有subagent，Astra只负责高难判断。
 
+当前分工补记：Opus水充放气修正包`79cecaa`、`0579b26`暂不合main；Sol已完成`integration-review/`两类真实WorldCommand复现，根因与修正边界见`docs/handoff/claude-opus-liquid-command-review-2026-09-19.md`，由原Opus会话继续处理。Fable接触修复仍独立进行。heartbeat`balloonspace-fable`为ACTIVE、每29分钟一次，用户提供Fable5.1结果后停用；不检查Claude、不重复验证。
+
 ## 待办覆盖
 
 | 组 | 项目 | 状态与后续依赖 |
@@ -95,3 +97,9 @@ Sol在隔离副本完成两项donut候选执行：冻结高压末态单步切换
 本候选只改变直接相邻link的总压头方向和大小，旧截面、帽、阻尼和倍率均未改，产品源码未改，测试0。冻结高压末态切换时单步净流出1.342L，只表示算法切换过渡尚未验收，不能据此定性现有25%帽过宽或新增帽；本轮没有逐帧最大位移或子步液量记录。候选不代表A2或C8完成，排空、喉道、零重力、混相和其他形状未验证。后续先整理完整接口与行为验收，再决定是否进入实现批次，保持与Opus水命令及Fable接触修复隔离。原始数据和脚本见`data/investigations/liquid-pressure-drive-candidate/`。
 
 缓存说明：官方API文档说明GPT-5.6及后续模型在最近写入或复用后至少保留30分钟的缓存生命周期；这不能保证Codex桌面保留时间或周额度收益。现有`keepalive.sh`只sleep55分钟再输出，不能据此认定能保持Codex命中；当前有实际工作，不专门保活，也不监控Claude。
+
+## 决策246：水充放气命令候选合入前复核
+
+Opus提交`79cecaa`与文档补记`0579b26`暂不合入。Sol在隔离amalgam中用真实WorldCommand复现两类阻塞：同批2秒平滑充水后执行`toEmpty`，3秒后仍剩771.120mL；纯水round标准态最终15.633902L，对目标几何14.981805L为1.043526，极限态最终76.247110L，对目标几何36.251649L为2.103273。前者是清空命令忽略待生效充水和后来转入液体，后者是把气体泵口环境等效体积误作实际水容量。Q8气转水应沿用当前实际气体体积，不能把环境压强换算摩尔数当液体目标容量。
+
+本轮仅1次probe、0测试套件，`swiftc -O`；原红测为11项执行、10红1绿，修复后12绿，相关49项通过不足以发现上述阻塞。保留候选已正确的单次充放水、平滑、位置分配、纯度与推力修复，产品源码未改，提交暂不合main。证据与原始结果见`data/investigations/liquid-command-and-throat-accounting/integration-review/`，修正任务包见`docs/handoff/claude-opus-liquid-command-review-2026-09-19.md`。
