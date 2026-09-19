@@ -1,0 +1,48 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests DeflatedRenderSmoothingInvestigationTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.62s)
+Test Suite 'Selected tests' started at 2026-09-19 11:54:41.743.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 11:54:41.745.
+Test Suite 'DeflatedRenderSmoothingInvestigationTests' started at 2026-09-19 11:54:41.745.
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests testRuntimeDeflatedBaselineForSevenShapes]' started.
+2026-09-19 11:54:41.846 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:54:41.848 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 11:54:41.849 xctest[41480:9424241] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:54:41.850 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 11:54:41.851 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:54:41.852 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:54:41.854 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:54:52.477 xctest[41480:9424241] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:55:03.491 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:55:14.612 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:55:26.041 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:55:47.590 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 11:56:01.937 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 11:56:40.137 xctest[41480:9424241] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingInvestigationTests testRuntimeDeflatedBaselineForSevenShapes]' passed (118.553 seconds).
+Test Suite 'DeflatedRenderSmoothingInvestigationTests' passed at 2026-09-19 11:56:40.298.
+	 Executed 1 test, with 0 failures (0 unexpected) in 118.553 (118.553) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 11:56:40.298.
+	 Executed 1 test, with 0 failures (0 unexpected) in 118.553 (118.553) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 11:56:40.298.
+	 Executed 1 test, with 0 failures (0 unexpected) in 118.553 (118.555) seconds
+| 形状 | 资产未充气交替率 | 物理交替率 | 预平滑交替率 | 细分后交替率 | 物理平均/最大转角(°) | 预平滑平均/最大转角(°) | 物理面积(m²) | 预平滑面积(m²) | 细分面积(m²) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| bunny | 0.4375 | 0.3542 | 0.1042 | 0.0885 | 18.30/96.34 | 12.21/96.34 | 0.004520 | 0.004502 | 0.004506 |
+| rabbit-cookie | 0.2292 | 0.2083 | 0.1667 | 0.0807 | 15.00/150.54 | 13.88/150.54 | 0.004183 | 0.004158 | 0.004164 |
+| heart | 0.1250 | 0.1458 | 0.1042 | 0.0677 | 11.82/131.40 | 10.52/131.40 | 0.003965 | 0.003949 | 0.003953 |
+| round | 0.0833 | 0.4375 | 0.2917 | 0.0911 | 19.48/129.50 | 8.80/129.50 | 0.003984 | 0.003972 | 0.003976 |
+| donut | 0.0833 | 0.0694 | 0.0417 | 0.0295 | 7.74/124.67 | 7.56/124.67 | 0.004377 | 0.004373 | 0.004375 |
+| notes | 0.1042 | 0.2083 | 0.1250 | 0.0703 | 19.12/167.18 | 15.69/167.18 | 0.003905 | 0.003864 | 0.003875 |
+| treble | 0.1111 | 0.6806 | 0.5694 | 0.1979 | 113.40/179.58 | 40.23/169.41 | 0.004099 | 0.003914 | 0.003930 |
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

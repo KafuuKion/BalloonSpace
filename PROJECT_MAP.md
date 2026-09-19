@@ -1,6 +1,6 @@
 # BalloonSpace 项目地图
 
-更新日期：2026-09-15
+更新日期：2026-09-19
 
 ## 入口
 
@@ -48,7 +48,11 @@
 - `~/Documents/Dev/BalloonSpace/Sources/balloonbench/`：密排试验与每帧耗时基准可执行目标（P1.9），`swift build -c release`后运行，写`data/perf/`。
 - `~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/`：`LegacyPhysicsWorldTests`（Spike A 5项回归）、`ReferenceExperimentTests`（参考对照A到E，夹具在`Fixtures/`，来源见其README）、`ShapeBuilderTests`、`GasNetworkTests`、`ContactTests`、`HydrostaticsTests`、`AttachmentTests`、`WorldTests`（软体世界：迁移的5项回归、确定性、出生、数量、暂停、快照）、`CollapseResistanceTests`（抗塌缩基线与膜约束降级下限）、`RetreatTests`（窗口遮盖与拥挤退避、拖动中退到前方、不可恢复状态的兜底）、`ImplicitSolverTests`（隐式求解器的探索路径，默认关闭）、`RenderMeshTests`、`HitTestTests`、`SurfaceForceTests`。
 
+- `~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/DeflatedRenderSmoothing.swift`：放气态渲染副本追加低通、逐环面积恢复、内部点与法线更新、最终边界描边，决策225；回归在`Tests/BalloonSpaceTests/DeflatedRenderSmoothingTests.swift`，七形状离屏探针在`DeflatedRenderSmoothingInvestigationTests.swift`。
+
 ## 开发工具（2026-09-14新增）
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/test-filter-scope/README.md`：定向测试第二层交集筛选与Bash输出变量边界修复证据，决策224。
 
 - `~/Documents/Dev/BalloonSpace/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件，本机`swiftc -O`直接编出参考试验驱动程序（无工具链时也可提交在线编译器）。
 - `~/Documents/Dev/BalloonSpace/scripts/dev/harness_main.swift`：参考试验驱动程序，输出JSON。
@@ -71,6 +75,8 @@
 - `~/Documents/Dev/BalloonSpace/build/`：生成产物，不纳入Git。
 
 ## 证据与测试记录
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/deflated-render-smoothing/`：放气态锯齿渲染修复调查，七形状运行时快照、物理与渲染轮廓、离屏图、候选对照与定向测试；`guards-before/`保留改前A到E及按压门禁。探针`Tests/BalloonSpaceTests/DeflatedRenderSmoothingInvestigationTests.swift`显式开启后运行，输出目录可指定，日常测试不覆盖调查留档。
 
 - `~/Documents/Dev/BalloonSpace/data/research/macos26-api-sources.md`：Apple官方资料与资产观察索引。
 - `~/Documents/Dev/BalloonSpace/data/tests/`：Spike A三轮用户实测记录；`swift-reference-run-2026-09-14.json`与`swift-vs-python-2026-09-14.md`（在线编译器首轮对照）；`swift-reference-run-2026-09-14-local.json`（P1完成时）与`swift-reference-run-2026-09-15-local.json`（P2、P3改动后复核，逐位相同）及`p1-reference-comparison.md`（本机`swiftc -O`对照，P1.10交付物，全部通过）；`amalgam.swift`（合并产物，每次由脚本重新生成）。

@@ -1,0 +1,35 @@
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests DeflatedRenderSmoothingTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.34s)
+Test Suite 'Selected tests' started at 2026-09-19 12:04:50.346.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 12:04:50.347.
+Test Suite 'DeflatedRenderSmoothingTests' started at 2026-09-19 12:04:50.347.
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingTests testNozzleAndContactVerticesStayFixed]' started.
+2026-09-19 12:04:50.437 xctest[64749:9494901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingTests testNozzleAndContactVerticesStayFixed]' passed (0.108 seconds).
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingTests testStandardAndMaxStatesRemainUnchanged]' started.
+2026-09-19 12:04:50.510 xctest[64749:9494901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingTests testStandardAndMaxStatesRemainUnchanged]' passed (0.087 seconds).
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingTests testTrebleProductionBoundaryNeedsAreaPreservingLowPass]' started.
+2026-09-19 12:04:50.597 xctest[64749:9494901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.DeflatedRenderSmoothingTests testTrebleProductionBoundaryNeedsAreaPreservingLowPass]' passed (0.103 seconds).
+Test Suite 'DeflatedRenderSmoothingTests' passed at 2026-09-19 12:04:50.645.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.298 (0.298) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 12:04:50.645.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.298 (0.298) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 12:04:50.645.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.298 (0.299) seconds
+| 附加低通遍数 | treble转角交替率 | 面积相对误差 |
+|---:|---:|---:|
+| 2 | 0.2917 | 0.000120 |
+| 6 | 0.1667 | 0.000054 |
+| 12 | 0.1528 | 0.000084 |
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

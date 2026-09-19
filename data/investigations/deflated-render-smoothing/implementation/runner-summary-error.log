@@ -1,0 +1,11 @@
+首次定向回归终端尾部，产品测试已执行完且状态为0，随后仅脚本汇总文字因Bash3把中文标点识别为变量名的一部分而报错：
+
+================ 汇总 ================
+scripts/dev/test_fast.sh: line 188: WORKERS�: unbound variable
+  并行压缩输出：进度计数到58项（不含跳过项，见README已知问题）；隔离重跑合计失败=0
+第二层：墙钟 1s，串行，exit=0
+  Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+合计墙钟：40s
+scripts/dev/test_fast.sh: line 193: LOG_FILE�: unbound variable
+
+修复动作：只在第157、188、193行给紧邻中文标点的变量加花括号。随后同一命令重跑，正式结果见regression-test-fast.log、regression-layer1.log、regression-layer2.log。

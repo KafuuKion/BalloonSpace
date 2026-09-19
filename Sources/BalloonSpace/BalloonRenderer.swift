@@ -710,6 +710,34 @@ final class BalloonRenderer {
         for asset in Array(assets.values) { register(asset: asset) }
     }
 
+    struct PreparedGeometry {
+        var vertices: [BalloonMeshBuffers.Vertex]
+        var physicalBoundary: [SIMD2<Float>]
+        var outlineVertices: [SIMD2<Float>]
+        var outlineLoopSizes: [Int]
+    }
+
+    /// 单只气球从快照到生产渲染顶点的固定路径。A7回归直接调用这里，确保红绿使用同一个产品接口。
+    func prepareGeometry(snapshot: BalloonSnapshot, asset: BalloonMeshAsset,
+                         mesh: BalloonRenderMesh, windows: [WindowObstacle]) -> PreparedGeometry {
+        var vertices = BalloonMeshBuffers.build(snapshot: snapshot, asset: asset, windows: windows, indices: []).vertices
+        let physicalBoundary = Array(vertices.prefix(mesh.boundaryCount).map(\.position))
+        let strengths = Array(vertices.prefix(mesh.boundaryCount).map { min(max(-$0.regionShape, 0), 1) })
+        let nozzle = Set(asset.nozzle.vertices)
+        let fixed = nozzle.union(snapshot.contactNormals.map(\.vertex))
+        mesh.smoothBoundary(&vertices, passes: smoothingPasses, weight: smoothingWeight,
+                            skipping: nozzle)
+        let activeStrength = DeflatedRenderSmoothing.apply(to: &vertices, from: 0, asset: asset, mesh: mesh,
+                                                           physicalBoundary: physicalBoundary, fixed: fixed)
+        mesh.appendInserted(to: &vertices)
+        let outline = activeStrength > 0
+            ? DeflatedRenderSmoothing.orderedOutline(vertices: vertices, from: 0, mesh: mesh,
+                                                     physicalBoundary: physicalBoundary, strengths: strengths)
+            : (vertices: snapshot.vertices, loopSizes: snapshot.loopSizes)
+        return PreparedGeometry(vertices: vertices, physicalBoundary: physicalBoundary,
+                                outlineVertices: outline.vertices, outlineLoopSizes: outline.loopSizes)
+    }
+
     /// 光照总强度（0关闭）。由设置注入。
     /// 散射光强度（滑块值0到1）。实际用的是`lightingGain * diffuseGainAtFullSlider`：
     /// 需求方2026-09-16实测0.18是合适的散射强度，因此把滑块0.5映射到0.18（决策132）。
@@ -1353,18 +1381,19 @@ final class BalloonRenderer {
                      surface: MaterialSurface, pattern: PatternSurface,
                      center: SIMD2<Float>, decor: BalloonDecor,
                      lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)])] = []
+        var outlineBalloons: [(outline: BalloonSnapshot, widthSource: BalloonSnapshot)] = []
         for b in balloons {
             guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue] else { continue }
             guard b.vertices.count == asset.vertexCount else { continue }
             let offset = scratch.count
-            let buffers = BalloonMeshBuffers.build(snapshot: b, asset: asset, windows: windows, indices: [])
-            scratch.append(contentsOf: buffers.vertices)
-            // 气嘴顶点不参与平滑（决策154）：平滑是为削掉颈根折角加的（决策72），
-            // 但它会把打结后本就只剩1 mm高的小三角一起磨掉
-            resources.mesh.smoothBoundary(&scratch, from: offset, passes: smoothingPasses,
-                                          weight: smoothingWeight,
-                                          skipping: Set(asset.nozzle.vertices))
-            resources.mesh.appendInserted(to: &scratch, from: offset)
+            let geometry = prepareGeometry(snapshot: b, asset: asset, mesh: resources.mesh, windows: windows)
+            scratch.append(contentsOf: geometry.vertices)
+            if b.isSelected {
+                var outline = b
+                outline.vertices = geometry.outlineVertices
+                outline.loopSizes = geometry.outlineLoopSizes
+                outlineBalloons.append((outline, b))
+            }
             let rgba = SIMD4(Float(b.color.red), Float(b.color.green), Float(b.color.blue),
                              b.isSelected ? Float(1.0) : Float(0.94))
             var surface = BalloonRenderer.materialSurface(b.color.material, alpha: b.color.alpha)
@@ -1500,10 +1529,11 @@ final class BalloonRenderer {
         var strokeVertices: [BalloonMeshBuffers.Vertex] = []
         var glowRanges: [(color: SIMD4<Float>, start: Int, count: Int)] = []
         var outerRanges: [(color: SIMD4<Float>, start: Int, count: Int)] = []
-        for b in balloons where b.isSelected {
-            let solid = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionOuterBandFraction,
+        for pair in outlineBalloons {
+            let b = pair.outline
+            let solid = BalloonRenderer.selectionBandWidth(pair.widthSource, fraction: BalloonRenderer.selectionOuterBandFraction,
                                                            minimum: connectionHalfWidth)
-            let w = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionGlowFraction,
+            let w = BalloonRenderer.selectionBandWidth(pair.widthSource, fraction: BalloonRenderer.selectionGlowFraction,
                                                        minimum: connectionHalfWidth * 3)
             let start = strokeVertices.count
             strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: -1,
@@ -1514,8 +1544,9 @@ final class BalloonRenderer {
                                          Float(BalloonRenderer.selectionGlowAlpha)), start, n))
             }
         }
-        for b in balloons where b.isSelected {
-            let w = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionOuterBandFraction,
+        for pair in outlineBalloons {
+            let b = pair.outline
+            let w = BalloonRenderer.selectionBandWidth(pair.widthSource, fraction: BalloonRenderer.selectionOuterBandFraction,
                                                        minimum: connectionHalfWidth)
             let start = strokeVertices.count
             strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: -1))
@@ -1526,8 +1557,9 @@ final class BalloonRenderer {
             }
         }
         let innerStart = strokeVertices.count
-        for b in balloons where b.isSelected {
-            let w = BalloonRenderer.selectionBandWidth(b, fraction: BalloonRenderer.selectionInnerBandFraction,
+        for pair in outlineBalloons {
+            let b = pair.outline
+            let w = BalloonRenderer.selectionBandWidth(pair.widthSource, fraction: BalloonRenderer.selectionInnerBandFraction,
                                                        minimum: connectionHalfWidth)
             strokeVertices.append(contentsOf: BalloonRenderer.selectionBand(b, width: w, side: 1))
         }

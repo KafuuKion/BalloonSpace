@@ -1,0 +1,6 @@
+命令：BALLOON_A7_BASELINE=1 BALLOON_A7_OUTPUT=~/Documents/Dev/BalloonSpace/data/investigations/deflated-render-smoothing/after swift test --disable-sandbox --scratch-path /private/tmp/balloon-a7-baseline-build --filter DeflatedRenderSmoothingInvestigationTests/testFrozenSnapshotsAfterSmoothing
+首次时间：2026-09-19 12:14:08至12:14:12
+首次结果：Executed 1 test, with 0 failures (0 unexpected) in 4.179 seconds
+补充对照时间：2026-09-19 12:16:39至12:16:44
+补充对照结果：Executed 1 test, with 0 failures (0 unexpected) in 4.473 seconds
+产物：七形状before、after、after-selected PNG，treble与notes的before-selected PNG，以及metrics.tsv
