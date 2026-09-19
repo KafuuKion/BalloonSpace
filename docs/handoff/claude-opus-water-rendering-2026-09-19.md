@@ -4,6 +4,8 @@
 
 接续当前正式release源码基线，处理用户验收确认的两项渲染问题：水的深蓝颜色遮盖原球皮颜色，以及混合气液旋转或形变时的随机高速闪烁。用户截图和现象记录见`data/investigations/1.2.1-field-test/`。
 
+本任务使用新会话建立精简上下文。先读本提示词、上述截图记录及`data/investigations/liquid-surface-rendering/README.md`，再按实际调用读取Renderer、快照定义和直接相关测试；不加载整套Core重构交接或旧物理调查历史。颜色与闪烁作为一个任务串行完成，不另拆多个会话。
+
 ## 起点与文件边界
 
 从当前main建立独立worktree，并记录实际HEAD。当前正式1.2.1build15的BuildInfo revision为81525ad，产品集成提交为8b362b0，之后新增文档及离线原型不属于bundle内容。先读开发指引§2.4、§3.3以及本任务调查目录。只改`BalloonRenderer`和直接相关的App渲染测试及调查留档；不得改`BalloonCore`、资产、物理参数、WorldCommand、WorldSnapshot或现有水命令和流动实现。不得在用户正在使用的主应用旁启动第二个可见实例，使用Dev bundle或离屏入口。

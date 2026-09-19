@@ -1,0 +1,13 @@
+# BalloonSpace当前接手入口
+
+本文件用于避免新Claude会话沿用旧项目恢复点。项目仍是Swift Package、macOS14+的BalloonSpace，通用工作规范见`docs/development-guide.md`§2、§3。
+
+当前正式包为1.2.1build15，BuildInfo revision81525ad，用户已确认基础行为基本符合release。产品仍使用legacy物理；新的非线性算子仅在调查目录通过8个数学例，不能当成实际气球已重构完成。
+
+Fable接手2D重构时先读`docs/handoff/fable-orchestrator-rehaul-2026-09-19.md`，再按其顺序读取背景、完成事项与设计。只领取水渲染任务的Opus按`docs/handoff/claude-opus-water-rendering-2026-09-19.md`执行，不接管Core重构。
+
+最新用户定案和仓库当前状态优先于旧会话恢复记录。`PROJECT_STATUS.md`顶部记录当前阶段，下方旧进展有历史时点，不代表仍在进行。历史精确物理数字不再是新模型必须复刻的门槛；柔软、弹性、形状辨识、颈部伸长变宽与自然交互等正向要求仍须满足。当前继续2D，不做3D调查或原型。
+
+本机Claude项目自动记忆的`c2-release-fix-track.md`仍写着旧分支未合入，这是历史恢复点。C2最终方案已经集成到main的8b362b0并出包，不要从90fa600重开旧轨。显式路径commit、独立worktree、锁屏测试范围和额度不足时的条件纪律仍有效，不一概废弃旧记忆。本文件不修改外部自动记忆。
+
+提交仅本地、显式路径、禁止push。已有用户或其他agent的修改要保留；开始前核对文件归属，避免重复实施。

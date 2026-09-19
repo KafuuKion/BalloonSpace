@@ -153,3 +153,6 @@
 - 当前正式包：1.2.1 build15，BuildInfo revision=81525ad，产品集成提交8b362b00b7435e5ef48f97dd87854434e584e6de，release验证提交7dd6d0c68b16e5bdf996cbc483028a9c2846517c；38项直接测试、A到E68/68、两种md5及full test_fast.sh --slow已通过。
 
 - `docs/handoff/fable-orchestrator-rehaul-2026-09-19.md`：Fable接手2D重构的集中任务包，包含发布基线、分工、算法边界、后续阶段和工作纪律。
+
+- `CLAUDE.md`：新Claude会话的精简项目入口，区分当前重构/水渲染任务及C2历史恢复记录。
+- `docs/handoff/astra-session-delta-2026-09-19.md`：1.2.0交接后的完成事项、否决实验与发布证据索引，供Fable建立最新上下文。
