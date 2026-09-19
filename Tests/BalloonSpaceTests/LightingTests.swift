@@ -150,9 +150,77 @@ final class LightingTests: XCTestCase {
         // 气球贴着窗口左下角外侧：辉光段应被夹在窗口边界内
         let b = balloon(id: 1, at: SIMD2(0.95, 1.02), radius: 0.3, color: .ice)
         let glows = WindowEdgeLighting.glows(balloons: [b], windows: [w], reach: 0.3)
-        XCTAssertEqual(glows.count, 1)
-        XCTAssertGreaterThanOrEqual(min(glows[0].a.y, glows[0].b.y), w.frame.minY - 1e-9)
-        XCTAssertLessThanOrEqual(max(glows[0].a.y, glows[0].b.y), w.frame.maxY + 1e-9)
+        XCTAssertFalse(glows.isEmpty)
+        for glow in glows {
+            XCTAssertGreaterThanOrEqual(min(glow.a.y, glow.b.y), w.frame.minY - 1e-9)
+            XCTAssertLessThanOrEqual(max(glow.a.y, glow.b.y), w.frame.maxY + 1e-9)
+        }
+    }
+
+    /// C4：靠近窗口角时，左右两条同样近的可见边都应分到连续的一部分光，不能因
+    /// `dx >= dy` 的二选一规则在跨对角线时整条换边。改前这里只有一条边，此断言会红。
+    func testGlowSplitsContinuouslyAcrossEquidistantVisibleEdges() {
+        let frame = BoardRect(x: 1, y: 1, width: 1, height: 1)
+        let b = balloon(id: 1, at: SIMD2(1.03, 1.03), radius: 0.06, color: .rose)
+        let glows = WindowEdgeLighting.glows(balloons: [b], windows: [window(frame)], reach: 0.3)
+        XCTAssertEqual(glows.count, 2, "左下角距左、下两条边相同，光应在两边连续分摊")
+        let vertical = glows.first { abs($0.a.x - $0.b.x) < 1e-9 }
+        let horizontal = glows.first { abs($0.a.y - $0.b.y) < 1e-9 }
+        let left = try? XCTUnwrap(vertical)
+        let bottom = try? XCTUnwrap(horizontal)
+        XCTAssertNotNil(left)
+        XCTAssertNotNil(bottom)
+        if let left, let bottom {
+            XCTAssertEqual(left.color.w, bottom.color.w, accuracy: 1e-6,
+                           "等距两边应按相同权重分光，不应有方向优先级")
+        }
+    }
+
+    /// C4：不同窗口原本各自出光。两扇不重叠窗口等距时，每扇都应保留自己的峰值，
+    /// 不能因跨窗口归一化把两边各减半。
+    func testGlowKeepsPerWindowBrightnessForEquidistantWindows() {
+        let left = WindowObstacle(id: 1, frame: BoardRect(x: 1, y: 1, width: 1, height: 1),
+                                  previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let right = WindowObstacle(id: 2, frame: BoardRect(x: 2.2, y: 1, width: 1, height: 1),
+                                   previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let b = balloon(id: 1, at: SIMD2(2.1, 1.5), radius: 0.06, color: .rose)
+        let glows = WindowEdgeLighting.glows(balloons: [b], windows: [left, right], reach: 0.3)
+        XCTAssertEqual(glows.count, 2)
+        let expected = Float(0.35 * pow(1.0 - 0.1 / 0.3, 2))
+        XCTAssertEqual(glows[0].color.w, expected, accuracy: 1e-6, "左窗应保留原独立亮度")
+        XCTAssertEqual(glows[1].color.w, expected, accuracy: 1e-6, "右窗应保留原独立亮度")
+    }
+
+    /// C4：`windows`来自`CGWindowListCopyWindowInfo`，前者在前。后窗右边被前窗完全盖住
+    /// 的中段不该再产生光斑，否则前窗中间会看到后窗的边缘光。改前会返回x=2这条后窗边。
+    func testGlowOmitsBackWindowEdgeCoveredByFrontWindow() {
+        let front = WindowObstacle(id: 10, frame: BoardRect(x: 1.5, y: 1, width: 0.6, height: 1),
+                                   previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let back = WindowObstacle(id: 20, frame: BoardRect(x: 1, y: 1, width: 1, height: 1),
+                                  previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let b = balloon(id: 1, at: SIMD2(2.05, 1.5), radius: 0.06, color: .rose)
+        let glows = WindowEdgeLighting.glows(balloons: [b], windows: [front, back], reach: 0.3)
+        XCTAssertFalse(glows.contains { abs($0.a.x - 2.0) < 1e-9 && abs($0.b.x - 2.0) < 1e-9 },
+                       "被前窗覆盖的后窗右边中段不能发光")
+        XCTAssertTrue(glows.contains { abs($0.a.x - 2.1) < 1e-9 && abs($0.b.x - 2.1) < 1e-9 },
+                       "前窗自己的可见右边仍应保留，不能因遮挡过滤把可见光一并删掉")
+    }
+
+    /// C4：前窗完全在后窗内部时，它不盖住后窗左边的「源线」，但会盖住向内扩展的光斑面。
+    /// 改前后窗左边仍按0.11m深度出斑，越过前窗x=1.07；应当截到前窗入口距离0.07m。
+    func testGlowCapsDepthBeforeContainedFrontWindow() throws {
+        let back = WindowObstacle(id: 20, frame: BoardRect(x: 1, y: 1, width: 1, height: 1),
+                                  previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let front = WindowObstacle(id: 10, frame: BoardRect(x: 1.07, y: 1.3, width: 0.25, height: 0.4),
+                                   previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let b = balloon(id: 1, at: SIMD2(0.95, 1.5), radius: 0.06, color: .rose)
+        let glows = WindowEdgeLighting.glows(balloons: [b], windows: [front, back], reach: 0.3)
+        let backLeft = try XCTUnwrap(glows.first {
+            abs($0.a.x - 1.0) < 1e-9 && abs($0.b.x - 1.0) < 1e-9
+                && (($0.a.y + $0.b.y) * 0.5 > 1.3 && ($0.a.y + $0.b.y) * 0.5 < 1.7)
+        })
+        XCTAssertLessThanOrEqual(backLeft.halfWidth, 0.07 + 1e-9,
+                                 "后窗左边的光斑面不能穿进前窗内部")
     }
 
     // MARK: 窗口光斑的几何与柔和度（需求方1.0.0实机第11条「照到窗口上的光是矩形块」）
@@ -357,9 +425,10 @@ final class LightingTests: XCTestCase {
         }
     }
 
-    private func writeSceneImage(window frame: BoardRect, balloon b: BalloonSnapshot,
+    private func writeSceneImage(frames: [BoardRect], balloon b: BalloonSnapshot,
                                  glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)],
-                                 renderer: BalloonRenderer, device: MTLDevice, viewport: BoardRect, to url: URL) {
+                                 renderer: BalloonRenderer, device: MTLDevice, viewport: BoardRect, to url: URL,
+                                 glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction) {
         let side = 480
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
                                                                   width: side, height: side, mipmapped: false)
@@ -368,7 +437,8 @@ final class LightingTests: XCTestCase {
         guard let texture = device.makeTexture(descriptor: descriptor) else { return }
         _ = renderer.render(texture: texture, balloons: [b], windows: [],
                             origin: Vector2(x: viewport.minX, y: viewport.minY),
-                            sizeMeters: Vector2(x: viewport.width, y: viewport.height), glows: glows)
+                            sizeMeters: Vector2(x: viewport.width, y: viewport.height), glows: glows,
+                            glowOutwardFraction: glowOutwardFraction)
         var raw = [UInt8](repeating: 0, count: side * side * 4)
         raw.withUnsafeMutableBytes { buf in
             texture.getBytes(buf.baseAddress!, bytesPerRow: side * 4,
@@ -385,7 +455,9 @@ final class LightingTests: XCTestCase {
                 let bch = Double(raw[4 * i]) / 255, gch = Double(raw[4 * i + 1]) / 255
                 let rch = Double(raw[4 * i + 2]) / 255, a = Double(raw[4 * i + 3]) / 255
                 let p = worldOf(x, y)
-                let inside = p.x >= frame.minX && p.x <= frame.maxX && p.y >= frame.minY && p.y <= frame.maxY
+                let inside = frames.contains { frame in
+                    p.x >= frame.minX && p.x <= frame.maxX && p.y >= frame.minY && p.y <= frame.maxY
+                }
                 let base = inside ? 0.82 : 1.0
                 rgba[4 * i] = UInt8(Swift.max(0, Swift.min(255, (rch + base * (1 - a)) * 255)))
                 rgba[4 * i + 1] = UInt8(Swift.max(0, Swift.min(255, (gch + base * (1 - a)) * 255)))
@@ -397,11 +469,14 @@ final class LightingTests: XCTestCase {
         for y in 0..<side {
             for x in 0..<side {
                 let p = worldOf(x, y)
-                let onX = (abs(p.x - frame.minX) < px || abs(p.x - frame.maxX) < px)
-                        && p.y >= frame.minY - px && p.y <= frame.maxY + px
-                let onY = (abs(p.y - frame.minY) < px || abs(p.y - frame.maxY) < px)
-                        && p.x >= frame.minX - px && p.x <= frame.maxX + px
-                guard onX || onY else { continue }
+                let onFrame = frames.contains { frame in
+                    let onX = (abs(p.x - frame.minX) < px || abs(p.x - frame.maxX) < px)
+                            && p.y >= frame.minY - px && p.y <= frame.maxY + px
+                    let onY = (abs(p.y - frame.minY) < px || abs(p.y - frame.maxY) < px)
+                            && p.x >= frame.minX - px && p.x <= frame.maxX + px
+                    return onX || onY
+                }
+                guard onFrame else { continue }
                 let i = y * side + x
                 rgba[4 * i] = 120; rgba[4 * i + 1] = 120; rgba[4 * i + 2] = 120
             }
@@ -420,6 +495,87 @@ final class LightingTests: XCTestCase {
         try? data.write(to: url)
     }
 
+    /// C4离屏验收：角落两侧的总光量相等，且两窗重叠时被前窗完整盖住的后窗边没有残余像素。
+    /// 同时把B8要求的0.25、0.5、1.0外铺比例写成可人工比较的PNG，产品默认仍取0.5。
+    func testWindowLightingContinuityAndOverlapOffscreen() throws {
+        guard let renderer = BalloonRenderer(), let device = MTLCreateSystemDefaultDevice() else {
+            throw XCTSkip("没有可用的Metal设备")
+        }
+        let side = 360
+        let viewport = BoardRect(x: 0.85, y: 0.85, width: 1.4, height: 1.3)
+        func renderRaw(balloon b: BalloonSnapshot,
+                       glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)],
+                       fraction: Double = BalloonRenderer.spotOutwardFraction) -> [UInt8] {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm,
+                                                                      width: side, height: side, mipmapped: false)
+            descriptor.usage = [.renderTarget, .shaderRead]
+            descriptor.storageMode = .shared
+            guard let texture = device.makeTexture(descriptor: descriptor) else { return [] }
+            XCTAssertTrue(renderer.render(texture: texture, balloons: [b], windows: [],
+                                          origin: Vector2(x: viewport.minX, y: viewport.minY),
+                                          sizeMeters: Vector2(x: viewport.width, y: viewport.height), glows: glows,
+                                          glowOutwardFraction: fraction))
+            var raw = [UInt8](repeating: 0, count: side * side * 4)
+            raw.withUnsafeMutableBytes { buffer in
+                texture.getBytes(buffer.baseAddress!, bytesPerRow: side * 4,
+                                 from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+            }
+            return raw
+        }
+        func alpha(_ raw: [UInt8], at p: Vector2) -> Double {
+            let x = Swift.max(0, Swift.min(side - 1, Int((p.x - viewport.minX) / viewport.width * Double(side))))
+            let yFromBottom = Swift.max(0, Swift.min(side - 1, Int((p.y - viewport.minY) / viewport.height * Double(side))))
+            return Double(raw[((side - 1 - yFromBottom) * side + x) * 4 + 3]) / 255
+        }
+        func alphaSum(_ raw: [UInt8]) -> Double {
+            stride(from: 3, to: raw.count, by: 4).reduce(0.0) { $0 + Double(raw[$1]) / 255 }
+        }
+
+        let back = WindowObstacle(id: 20, frame: BoardRect(x: 1, y: 1, width: 1, height: 1),
+                                  previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let front = WindowObstacle(id: 10, frame: BoardRect(x: 1.5, y: 1, width: 0.6, height: 1),
+                                   previousFrame: nil, velocity: .zero, layer: .normal, cornerRadius: 0.01)
+        let hidden = balloon(id: 1, at: SIMD2(2.05, 1.5), radius: 0.06, color: .rose)
+        let overlapGlows = WindowEdgeLighting.glows(balloons: [hidden], windows: [front, back], reach: 0.3)
+        let overlapRaw = renderRaw(balloon: hidden, glows: overlapGlows)
+        // 同一像素仍有MSAA在前窗外铺的尾缘，不能把它误判成后窗光；与未裁的后窗边峰值对照。
+        let unoccludedGlows = WindowEdgeLighting.glows(balloons: [hidden], windows: [front], reach: 0.3)
+            + WindowEdgeLighting.glows(balloons: [hidden], windows: [back], reach: 0.3)
+        let unoccludedRaw = renderRaw(balloon: hidden, glows: unoccludedGlows)
+        let coveredAlpha = alpha(overlapRaw, at: Vector2(x: 2.0, y: 1.5))
+        let legacyAlpha = alpha(unoccludedRaw, at: Vector2(x: 2.0, y: 1.5))
+        XCTAssertLessThan(coveredAlpha, legacyAlpha * 0.1,
+                          "前窗遮住后，后窗右边中心的亮度应至少下降90%")
+
+        let cornerFrame = BoardRect(x: 1, y: 1, width: 1, height: 1)
+        let cornerA = balloon(id: 2, at: SIMD2(1.029, 1.031), radius: 0.06, color: .rose)
+        let cornerB = balloon(id: 3, at: SIMD2(1.031, 1.029), radius: 0.06, color: .rose)
+        let rawA = renderRaw(balloon: cornerA,
+                             glows: WindowEdgeLighting.glows(balloons: [cornerA], windows: [window(cornerFrame)], reach: 0.3))
+        let rawB = renderRaw(balloon: cornerB,
+                             glows: WindowEdgeLighting.glows(balloons: [cornerB], windows: [window(cornerFrame)], reach: 0.3))
+        XCTAssertEqual(alphaSum(rawA), alphaSum(rawB), accuracy: 4.0,
+                       "跨过角平分线前后总光量应连续，不应整条换边")
+
+        let dir = ProcessInfo.processInfo.environment["BALLOON_WINDOW_LIGHTING_OUTPUT_DIR"]
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("balloon-window-lighting-continuity").path
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let frames = [back.frame, front.frame]
+        writeSceneImage(frames: frames, balloon: hidden, glows: overlapGlows, renderer: renderer, device: device,
+                        viewport: viewport, to: URL(fileURLWithPath: "\(dir)/c4-overlap-hidden-back-edge.png"))
+        writeSceneImage(frames: [cornerFrame], balloon: cornerA,
+                        glows: WindowEdgeLighting.glows(balloons: [cornerA], windows: [window(cornerFrame)], reach: 0.3),
+                        renderer: renderer, device: device, viewport: viewport,
+                        to: URL(fileURLWithPath: "\(dir)/c4-corner-boundary.png"))
+        for fraction in [0.25, 0.5, 1.0] {
+            writeSceneImage(frames: frames, balloon: hidden, glows: overlapGlows, renderer: renderer, device: device,
+                            viewport: viewport, to: URL(fileURLWithPath: "\(dir)/b8-outward-\(fraction).png"),
+                            glowOutwardFraction: fraction)
+        }
+        print(String(format: "[C4] 遮挡后窗边中心alpha %.4f（未遮挡 %.4f），角线两侧总alpha %.1f / %.1f",
+                     coveredAlpha, legacyAlpha, alphaSum(rawA), alphaSum(rawB)))
+    }
+
     /// 第14条要求的四个探针位置：窗口外侧10 mm、跨边缘、窗口内侧10 mm、完全被盖住（远超`reach`）。
     /// 同时生成改前／改后的数字对照表（打印到stdout，README摘抄）与离屏PNG（人工核对用）。
     func testWindowLightingVisibilityFourScenarios() throws {
@@ -436,7 +592,9 @@ final class LightingTests: XCTestCase {
             ("窗口内侧10mm", frame.minX + 0.01),
             ("完全被盖住", frame.center.x)
         ]
-        let dir = "data/investigations/window-lighting-visibility"
+        let outputRoot = ProcessInfo.processInfo.environment["BALLOON_WINDOW_LIGHTING_OUTPUT_DIR"]
+            ?? FileManager.default.temporaryDirectory.appendingPathComponent("balloon-window-lighting-continuity").path
+        let dir = "\(outputRoot)/visibility-four-scenarios"
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         let viewport = BoardRect(x: frame.minX - 0.08, y: frame.minY - 0.04,
                                  width: frame.width + 0.16, height: frame.height + 0.08)
@@ -448,7 +606,7 @@ final class LightingTests: XCTestCase {
             let current = glows.first.map { Double($0.color.w) }
             let legacy = legacyGlowAlpha(balloonCentroid: c, window: w, reach: reach)
             rows.append((name, legacy, current))
-            writeSceneImage(window: frame, balloon: b, glows: glows, renderer: renderer, device: device,
+            writeSceneImage(frames: [frame], balloon: b, glows: glows, renderer: renderer, device: device,
                            viewport: viewport, to: URL(fileURLWithPath: "\(dir)/\(name).png"))
         }
         print("\n| 场景 | 改前alpha | 改后alpha |")

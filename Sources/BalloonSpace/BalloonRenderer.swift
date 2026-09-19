@@ -1318,17 +1318,20 @@ final class BalloonRenderer {
     func render(texture: MTLTexture, balloons: [BalloonSnapshot], windows: [WindowObstacle],
                 origin: Vector2, sizeMeters: Vector2,
                 connections: [ConnectionLine] = [], connectionHalfWidth: Double = 0.002,
-                glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
+                glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
+                glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction) -> Bool {
         draw(texture: texture, present: nil, balloons: balloons, windows: windows,
              origin: origin, sizeMeters: sizeMeters,
-             connections: connections, connectionHalfWidth: connectionHalfWidth, glows: glows)
+             connections: connections, connectionHalfWidth: connectionHalfWidth, glows: glows,
+             glowOutwardFraction: glowOutwardFraction)
     }
 
     @discardableResult
     private func draw(texture: MTLTexture, present: MTLDrawable?, balloons: [BalloonSnapshot], windows: [WindowObstacle],
                       origin: Vector2, sizeMeters: Vector2, connections: [ConnectionLine] = [],
                       connectionHalfWidth: Double = 0.002,
-                      glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = []) -> Bool {
+                      glows: [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] = [],
+                      glowOutwardFraction: Double = BalloonRenderer.spotOutwardFraction) -> Bool {
         guard sizeMeters.x > 0, sizeMeters.y > 0 else { return false }
         ensureInkTexture()
         let pass = MTLRenderPassDescriptor()
@@ -1660,7 +1663,7 @@ final class BalloonRenderer {
                 let normal = Vector2(x: -tangent.y, y: tangent.x)
                 let start = spotVertices.count
                 // 第14条：往窗口外也铺一段，光斑跨在边线上而不是整块塞进窗口内部
-                let outward = glow.halfWidth * BalloonRenderer.spotOutwardFraction
+                let outward = glow.halfWidth * glowOutwardFraction
                 spotVertices.append(contentsOf:
                     BalloonRenderer.spotMesh(center: (glow.a + glow.b) * 0.5, tangent: tangent, normal: normal,
                                              halfLength: length * 0.5, depth: glow.halfWidth, outward: outward))

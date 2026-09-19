@@ -52,6 +52,8 @@
 
 ## 开发工具（2026-09-14新增）
 
+- `~/Documents/Dev/BalloonSpace/data/investigations/window-lighting-continuity/README.md`：窗口边光换边连续性、两类遮挡、独立亮度红绿与外铺比例最终图，决策231。
+
 - `~/Documents/Dev/BalloonSpace/data/investigations/connection-restoration/README.md`：三类连接保存与实际新ID恢复、红绿记录及45项定向验证，决策228。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/probe-output-isolation/README.md`：两套调查默认临时输出与显式留档变量的验证，决策227。

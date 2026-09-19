@@ -387,12 +387,78 @@ final class WindowLightSampler {
 /// 前方表面在窗口之上，把辉光画在那里即可；窗口矩形由`WindowTracker`已经提供，不需要再次抓屏。
 enum WindowEdgeLighting {
 
+    private struct VisibleEdge {
+        let a: Vector2
+        let b: Vector2
+        let depthLimit: Double
+    }
+
+    private static func edgeSegments(for window: WindowObstacle, coveredBy frontWindows: ArraySlice<WindowObstacle>) -> [VisibleEdge] {
+        let frame = window.frame
+        let candidates: [(a: Vector2, b: Vector2, depthLimit: Double, vertical: Bool, inward: Vector2)] = [
+            // `rot90CCW(b - a)`始终指向本窗口内部。
+            (Vector2(x: frame.minX, y: frame.maxY), Vector2(x: frame.minX, y: frame.minY), frame.width, true, Vector2(x: 1, y: 0)),
+            (Vector2(x: frame.maxX, y: frame.minY), Vector2(x: frame.maxX, y: frame.maxY), frame.width, true, Vector2(x: -1, y: 0)),
+            (Vector2(x: frame.minX, y: frame.minY), Vector2(x: frame.maxX, y: frame.minY), frame.height, false, Vector2(x: 0, y: 1)),
+            (Vector2(x: frame.maxX, y: frame.maxY), Vector2(x: frame.minX, y: frame.maxY), frame.height, false, Vector2(x: 0, y: -1))
+        ]
+        return candidates.flatMap { edge in
+            let start = edge.vertical ? Swift.min(edge.a.y, edge.b.y) : Swift.min(edge.a.x, edge.b.x)
+            let end = edge.vertical ? Swift.max(edge.a.y, edge.b.y) : Swift.max(edge.a.x, edge.b.x)
+            var covered: [(Double, Double)] = []
+            var depthCaps: [(low: Double, high: Double, limit: Double)] = []
+            for front in frontWindows {
+                let frontFrame = front.frame
+                let fixed = edge.vertical ? edge.a.x : edge.a.y
+                let low = Swift.max(start, edge.vertical ? frontFrame.minY : frontFrame.minX)
+                let high = Swift.min(end, edge.vertical ? frontFrame.maxY : frontFrame.maxX)
+                guard high - low > 1e-9 else { continue }
+                let crosses = edge.vertical
+                    ? fixed >= frontFrame.minX && fixed <= frontFrame.maxX
+                    : fixed >= frontFrame.minY && fixed <= frontFrame.maxY
+                if crosses { covered.append((low, high)) }
+                // 当前窗没有盖住源边，但位于光斑朝内的进深内时，按它的切向投影分段并截短进深。
+                // 这保留前窗旁边仍可见的后窗边，也不让那一小段光斑面画到前窗上。
+                let entry: Double
+                if edge.vertical {
+                    entry = edge.inward.x > 0 ? frontFrame.minX - fixed : fixed - frontFrame.maxX
+                } else {
+                    entry = edge.inward.y > 0 ? frontFrame.minY - fixed : fixed - frontFrame.maxY
+                }
+                if entry > 1e-9 { depthCaps.append((low, high, entry)) }
+            }
+            var breakpoints = [start, end]
+            for interval in covered { breakpoints.append(interval.0); breakpoints.append(interval.1) }
+            for cap in depthCaps { breakpoints.append(cap.low); breakpoints.append(cap.high) }
+            breakpoints.sort()
+            var unique: [Double] = []
+            for point in breakpoints where unique.last.map({ Swift.abs($0 - point) > 1e-9 }) ?? true {
+                unique.append(point)
+            }
+            return zip(unique, unique.dropFirst()).compactMap { interval -> VisibleEdge? in
+                let (low, high) = interval
+                guard high - low > 1e-9 else { return nil }
+                let middle = (low + high) * 0.5
+                guard !covered.contains(where: { middle > $0.0 + 1e-9 && middle < $0.1 - 1e-9 }) else { return nil }
+                func point(_ coordinate: Double) -> Vector2 {
+                    edge.vertical ? Vector2(x: edge.a.x, y: coordinate) : Vector2(x: coordinate, y: edge.a.y)
+                }
+                // `a → b`保留原边的方向，内法线也随之保留。
+                let forward = edge.vertical ? edge.b.y > edge.a.y : edge.b.x > edge.a.x
+                let depthLimit = depthCaps.filter { middle > $0.low + 1e-9 && middle < $0.high - 1e-9 }
+                    .map({ $0.limit }).min() ?? edge.depthLimit
+                return VisibleEdge(a: forward ? point(low) : point(high),
+                                   b: forward ? point(high) : point(low), depthLimit: depthLimit)
+            }
+        }
+    }
+
     /// 光斑的几何口径（需求方1.0.0实机第11条「照到窗口上的光是矩形块」；第三十批第14条
     /// 「很难看到效果、投在内部不在边缘、覆盖到一定程度才突然出现」在这个函数与`BalloonRenderer`
     /// 里画斑那一段一起修，README对照三句话逐条写了真因）。
     ///
     /// 返回的每一项是`(a, b, halfWidth, color)`，含义与改前**不同**，逐项写清楚：
-    /// - `a`、`b`：光斑长轴的两个端点，**都落在窗口离气球最近的那条边上**。
+    /// - `a`、`b`：光斑长轴的两个端点，落在气球附近的各条**可见**窗口边上。
     ///   两点的中点就是入射点（窗口上离气球最近的那个点），`LayerManager`拿`(a+b)/2`
     ///   选表面因此仍然成立。
     /// - `halfWidth`：光斑从那条边**向窗口内**的进深（米），单侧。这个字段的含义本轮**没有变**：
@@ -423,81 +489,51 @@ enum WindowEdgeLighting {
     static func glows(balloons: [BalloonSnapshot], windows: [WindowObstacle], reach: Double)
         -> [(a: Vector2, b: Vector2, halfWidth: Double, color: SIMD4<Float>)] {
         var out: [(Vector2, Vector2, Double, SIMD4<Float>)] = []
-        for w in windows {
-            guard w.frame.width > 1e-6, w.frame.height > 1e-6 else { continue }
-            for balloon in balloons {
-                let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
-                let clampedX = Swift.min(Swift.max(c.x, w.frame.minX), w.frame.maxX)
-                let clampedY = Swift.min(Swift.max(c.y, w.frame.minY), w.frame.maxY)
-                // 标准box SDF（有符号）：`dx`、`dy`各自在越过对应轴的边界时为正，
-                // 两轴都在界内时为负（越靠中心越负）。矩形外时`length(max(dx,0),max(dy,0))`
-                // 就是普通的最近点距离；矩形内时两个`max(dx,0)`都是0，退化成
-                // `min(max(dx,dy),0)`：更接近0的那个轴就是最近的那条边，符号取负表示「在里面」。
-                let dx = Swift.max(w.frame.minX - c.x, c.x - w.frame.maxX)
-                let dy = Swift.max(w.frame.minY - c.y, c.y - w.frame.maxY)
-                let outsideDistance = Vector2(x: Swift.max(dx, 0), y: Swift.max(dy, 0)).length
-                let insideDepth = Swift.min(Swift.max(dx, dy), 0)
-                let distance = Swift.abs(outsideDistance + insideDepth)
-                guard distance < reach else { continue }
-                let fade = 1.0 - distance / reach
-                let radius = Double(BalloonRenderer.equivalentRadius(balloon))
-
-                // 哪条边最近：`dx`、`dy`谁更大（更接近0或为正）谁的轴就是最近边——
-                // 窗口外、窗口内是同一个比较（改前的`overshootX/Y`把「在窗口内」的分量强行按0处理，
-                // 只在窗口外成立，是「只有退到窗口后方才有光」的另一半原因：前层气球贴边时
-                // 质心哪怕只探进窗口半毫米，这两个变量就双双归0，退化成恒选x轴，边选错、
-                // 光斑摆错地方）。
-                // 切向`t`：摆放规则是`rot90CCW(t) = (-t.y, t.x)`必须指向窗口内部。
-                // 内法向本身不用存——渲染器把`b - a`转90°就得到它。
-                let t: Vector2, anchor: Vector2
-                var alongCenter: Double, alongMin: Double, alongMax: Double, depthLimit: Double
-                if dx >= dy {
-                    let left = c.x < w.frame.center.x
-                    // 左边：内部在 +x，需要 rot90CCW(t) = (1, 0) ⇒ t = (0, -1)
-                    t = Vector2(x: 0, y: left ? -1 : 1)
-                    anchor = Vector2(x: left ? w.frame.minX : w.frame.maxX, y: clampedY)
-                    alongCenter = 0
-                    // 沿边可走的范围（以anchor为原点、沿t为正）
-                    alongMin = left ? clampedY - w.frame.maxY : w.frame.minY - clampedY
-                    alongMax = left ? clampedY - w.frame.minY : w.frame.maxY - clampedY
-                    depthLimit = w.frame.width
-                } else {
-                    let below = c.y < w.frame.center.y
-                    // 下边：内部在 +y，需要 rot90CCW(t) = (0, 1) ⇒ t = (1, 0)
-                    t = Vector2(x: below ? 1 : -1, y: 0)
-                    anchor = Vector2(x: clampedX, y: below ? w.frame.minY : w.frame.maxY)
-                    alongCenter = 0
-                    alongMin = below ? w.frame.minX - clampedX : clampedX - w.frame.maxX
-                    alongMax = below ? w.frame.maxX - clampedX : clampedX - w.frame.minX
-                    depthLimit = w.frame.height
+        // `WindowTracker`保留`CGWindowListCopyWindowInfo`的顺序，最前窗口在前。后窗边段先扣掉
+        // 前窗覆盖区，避免前景窗口中间出现本应被遮住的背景边光。
+        let visibleEdgesByWindow = windows.indices.map { index in
+            edgeSegments(for: windows[index], coveredBy: windows[..<index])
+        }
+        for balloon in balloons {
+            let c = Vector2(x: Double(balloon.centroid.x), y: Double(balloon.centroid.y))
+            let radius = Double(BalloonRenderer.equivalentRadius(balloon))
+            for visibleEdges in visibleEdgesByWindow {
+                let candidates = visibleEdges.compactMap { edge -> (VisibleEdge, Vector2, Double)? in
+                    let anchor = PolygonMath.closestPoint(on: edge.a, edge.b, to: c)
+                    let distance = anchor.distance(to: c)
+                    return distance < reach ? (edge, anchor, distance) : nil
                 }
-
-                // 光斑尺度：点光源没有半影，**有尺寸**的光源在距离d外投出的斑约为「自身半径 + 距离」。
-                // 这一条既是物理的，也正好给出想要的观感：球越近，斑越小越紧；越远越大越淡。
-                let spot = radius + distance
-                // 长轴半长：夹在这条边可走的范围内，并且把中心沿边挪一下让光斑整块留在边上。
-                // 边本身太短（窗口比光斑还窄）时退化成「铺满整条边」。
-                let halfSpan = (alongMax - alongMin) * 0.5
-                // 入射点离这条边两端的余量。斜对着角落时其中一个是0，这时若还按满尺寸铺，
-                // 中心会被推开整整一个`spot`，看上去像光从边的中段照进来而不是从角上——
-                // 所以角落附近把斑缩小，位移随之降到`0.4 × spot`以内。
-                // （物理上也说得通：光源绕到角外面去了，窗口上被照亮的本来就该更小。）
-                let room = Swift.min(-alongMin, alongMax)
-                let halfLength = Swift.min(spot, halfSpan, Swift.max(room, spot * 0.4))
-                guard halfLength > 1e-6 else { continue }
-                alongCenter = Swift.min(Swift.max(alongCenter, alongMin + halfLength), alongMax - halfLength)
-                // 进深：同样夹在窗口内
-                let depth = Swift.min(spot, depthLimit)
-                guard depth > 1e-6 else { continue }
-
-                let a = anchor + t * (alongCenter - halfLength)
-                let b = anchor + t * (alongCenter + halfLength)
-                // 峰值不透明度沿用改前的口径（0.35 × fade²）。改前这是**整块**的恒定值，
-                // 现在它只出现在斑心那一点，四周按`BalloonRenderer`里的衰减曲线落到0——
-                // 也就是说观感只会更淡、不会更重，不存在「改完更抢眼」的风险。
-                let alpha = Float(0.35 * fade * fade)
-                out.append((a, b, depth,
-                            SIMD4(Float(balloon.color.red), Float(balloon.color.green), Float(balloon.color.blue), alpha)))
+                guard let nearest = candidates.map({ $0.2 }).min() else { continue }
+                let fade = 1.0 - nearest / reach
+                let totalWeight = candidates.reduce(0.0) { partial, candidate in
+                    let edgeFade = 1.0 - candidate.2 / reach
+                    return partial + edgeFade * edgeFade
+                }
+                guard totalWeight > 1e-12 else { continue }
+                for (edge, anchor, distance) in candidates {
+                    let axis = edge.b - edge.a
+                    let length = axis.length
+                    guard length > 1e-9 else { continue }
+                    let t = axis * (1.0 / length)
+                    let alongMin = -anchor.distance(to: edge.a)
+                    let alongMax = anchor.distance(to: edge.b)
+                    let spot = radius + distance
+                    let halfSpan = (alongMax - alongMin) * 0.5
+                    let room = Swift.min(-alongMin, alongMax)
+                    let halfLength = Swift.min(spot, halfSpan, Swift.max(room, spot * 0.4))
+                    guard halfLength > 1e-6 else { continue }
+                    let alongCenter = Swift.min(Swift.max(0, alongMin + halfLength), alongMax - halfLength)
+                    let depth = Swift.min(spot, edge.depthLimit)
+                    guard depth > 1e-6 else { continue }
+                    let a = anchor + t * (alongCenter - halfLength)
+                    let b = anchor + t * (alongCenter + halfLength)
+                    let edgeFade = 1.0 - distance / reach
+                    let weight = edgeFade * edgeFade / totalWeight
+                    // 每扇窗口保留原先独立的峰值，再只在该窗口的多条可见边间分配，避免角落变亮。
+                    let alpha = Float(0.35 * fade * fade * weight)
+                    out.append((a, b, depth,
+                                SIMD4(Float(balloon.color.red), Float(balloon.color.green), Float(balloon.color.blue), alpha)))
+                }
             }
         }
         return out
