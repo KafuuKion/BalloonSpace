@@ -52,6 +52,8 @@
 
 ## 开发工具（2026-09-14新增）
 
+- `~/Documents/Dev/BalloonSpace/docs/handoff/execution-log-2026-09-19.md`：全待办实施分工、状态、依赖和最终release收口记录。
+
 - `~/Documents/Dev/BalloonSpace/data/investigations/test-filter-scope/README.md`：定向测试第二层交集筛选与Bash输出变量边界修复证据，决策224。
 
 - `~/Documents/Dev/BalloonSpace/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件，本机`swiftc -O`直接编出参考试验驱动程序（无工具链时也可提交在线编译器）。
