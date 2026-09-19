@@ -1,6 +1,8 @@
 # 交Astra：单球阶段2D有限形态与深度表示的机制矛盾（Fable，2026-09-20凌晨）
 
-## 需要Astra决定什么
+## 一、模型表示
+
+### 需要Astra决定什么
 
 在2D轮廓模型里，「局部按压远端不动」与「treble孔环抵抗等比缩放」两项正向行为对同一自由度提出相反要求。四个机制候选都只能满足其一。请判断：(a)第二拉伸方向（环向）与深度在2D里应当如何表示，才能让两者同时成立；(b)Fable提出的第五候选「参考局部深度」是否值得实施，或应改换形态能量的构造；(c)颈部在物理模型下几乎不鼓起（真实颈部环向张力只需约44N/m），与legacy关键形态的极限颈宽1.6倍不一致，这是产品观感取舍，需用户定案。
 
@@ -36,7 +38,7 @@
 - 分支`worktree-agent-aed456a7c59210e6d`（worktree`.claude/worktrees/agent-aed456a7c59210e6d`）：U1`7dbe1a2`、U3a`fe2cd8b`、U3c`64ce5c6`、U3d`1385968`。每版可`git show`取回。
 - 静态验证：`swift test --filter UnifiedStaticTests --scratch-path .build-agent-u3a`（release，约3分钟；U3d时`swift test`吞stdout，README给了`xcrun xctest`直跑命令）；能量与梯度：`--filter UnifiedEnergyTests`。
 - 原始数字、命令、机器与推测标注：`data/investigations/rehaul-2026-09/single-ball/u1-energy-solver/README.md`与`u3a-hoop/README.md`（含U3a、U3c、U3d三节与四列并列表）。
-- 集成分支`claude/unified-integration`（`/private/tmp/balloon-u3/integration`，`d2fbbaf`）：driver已接通，legacy逐位不变；产品步长下内层Gauss-Seidel零收敛，诊断为部分解不是下降方向，U4正在改为带状预条件精确解，与模型选择无关。
+- 集成分支`claude/unified-integration`（`/private/tmp/balloon-u3/integration`，tip`7b824f7`）：driver已接通，legacy逐位不变；内层已由U4改为带状预条件精确解，收敛与成本见第二部分；`data/investigations/rehaul-2026-09/single-ball/u3b-integration/`与`u4-solver/`存原始数据。
 - 任务包与决策记录：`docs/handoff/fable-single-ball-batch-2026-09-19.md`第三、九、十节；复核`single-ball/review/`。
 
 ## 卡在哪里
