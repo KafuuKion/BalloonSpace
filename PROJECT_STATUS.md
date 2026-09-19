@@ -1,8 +1,10 @@
 # BalloonSpace 项目状态
 
-更新日期：2026-09-19（正式1.2.1 build15已生成并获用户基本验收；BuildInfo revision=81525ad；决策214到252；A7渲染修复与B17性能已合入）
+更新日期：2026-09-19夜（Fable接手2D重构，单球阶段两轨并行中；正式1.2.1 build15已生成并获用户基本验收；BuildInfo revision=81525ad；决策214到252；A7渲染修复与B17性能已合入）
 
 ## 当前阶段
+
+2026-09-19夜，Fable新会话接手2D重构编排（用户离席，Amphetamine保持唤醒，屏幕录制权限已可用，实测截屏为真实画面）。已提交需求方对接手任务包的最新补充（`e7f0757`）、`.build-*`忽略规则（`b7125f4`）与单球阶段任务包（`2849210`：`docs/handoff/fable-single-ball-batch-2026-09-19.md`、`Sources/BalloonCore/UnifiedRows.swift`行类型、`data/investigations/rehaul-2026-09/single-ball/`）。任务包在Astra原理上作三处模型修订并附理由：气体项改为「松紧切换」（n趋于0时原势能会以约7000N/m的外压线力把放空球压成薄带，真实放空气球两面同受外压无净力）、材料边补弱压缩项（`compressionFraction`默认0.05，有单位标定量）、矢高形态能量刚度`4F/L`并保留`shapeFloor`0.1的放空形态记忆；这些是待验证候选，不是定论。当前并行：轨U1（opus，worktree `.claude/worktrees/agent-aed456a7c59210e6d`，分支`worktree-agent-aed456a7c59210e6d`）实现四个能量项、求解器与静态测试；轨U2（opus，worktree `.claude/worktrees/agent-a08ad8c0200014f1b`，分支`worktree-agent-a08ad8c0200014f1b`）拆分`beginSubstep`、加唯一新旧选择`positionSolver`、抽取墙与自接触行、写`unified_main.swift`探针并记legacy基线，须证明legacy逐位不变；复核R1（Workflow `wf_4ecac290-c28`，两视角opus只读）结果写`single-ball/review/`。两轨完成后由U3合并接通driver并跑S1到S6动态A/B。产品默认仍legacy，未出包，未改WorldCommand/WorldSnapshot/资产。恢复本轮时先看本段、`single-ball/README.md`与两条worktree分支的提交。
 
 2026-09-19，旧Opus会话缓存已过期且上下文450k，水渲染任务建议使用新会话，只加载当前任务包、六张截图和直接渲染证据，颜色与闪烁集中完成。此建议仅基于上下文范围和缓存状态；需求方更正要求保留Opus消耗及实际成本低于Sol的既有信息，不修改该成本判断和相应分工。
 
