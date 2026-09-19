@@ -8,7 +8,7 @@
 
 ## 版本和输入
 
-- 旧Core、资产固定在`701b9a5eefb609b5cee2e9f809b8616759308118`，默认模式`iterative`。可行性分支`codex/solver-feasibility`。现有`implicit`与`implicitArea`是历史候选，不是新实现。
+- 当前定性baseline为1.2.1 build15，bundle revision为`81525ad`，产品实现为`8b362b0`，默认legacy路径保持不变。`701b9a5`仅作为历史原始记录，旧baseline不覆写。可行性分支`codex/solver-feasibility`，现有`implicit`与`implicitArea`是历史候选，不是新实现。
 - 每次结果记录提交、dirty差异文件、命令、随机种子、设置、形状、窗口轨迹、构建配置及机器；同输入比较。主应用设置、恢复存档不作为探针隐含输入。
 - A1水球抓取和A4水位渲染可以并行，但它们的新结果不能回填旧Core基线。资产不变；A3统一结口安排在物理与结口方案之后，另建资产基线。
 - `baseline-legacy/artifact-inventory.md`标出可复用的历史证据和缺口。C2静置不能代替`deflated_main`的七种交互分支；旧二阶差列作废，debug与优化构建不混表。

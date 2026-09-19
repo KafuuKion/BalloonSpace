@@ -119,6 +119,8 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/edr-msaa-coverage/`：决策233的SDR／EDR原始alpha对照、七形状冻结覆盖表与关闭MSAA红检；测试入口`Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift`。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/INVARIANTS.md`：决策234的数学性质、已验收行为、缺陷门和阶段依赖；`existing-candidates/`保留三个旧膜解按压实测与参数解析红绿。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/solver-principles-2026-09-19.md`：2D非线性内核的共同增量势能、当前压力、有限形态和连续接触原理及验证边界。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/nonlinear-energy/`：Sol独立worktree中的非线性原型入口，尚未通过验证或合入main。
 
 - 重构验收最新口径：决策235及`data/investigations/rehaul-2026-09/INVARIANTS.md`，以原始预期行为为基线，旧精确数字仅作诊断。
 
@@ -146,4 +148,8 @@
 - ~/Documents/Dev/BalloonSpace/data/investigations/keepalive-quota/：29分钟heartbeat无完成样本，账户used11%仅为共享快照，不能归因成本。
 - ~/Documents/Dev/BalloonSpace/data/investigations/release-prep-2026-09-19/：1.2.1 build15正式发布记录、离屏入口和notes/水排水已知边界。
 - ~/Documents/Dev/BalloonSpace/docs/handoff/release-1.2.1-testing-2026-09-19.md：正式包用户测试动作、预期结果和异常回报字段。
+- ~/Documents/Dev/BalloonSpace/docs/handoff/claude-opus-water-rendering-2026-09-19.md：用户验收后两项水渲染问题的Opus独立任务包，限定BalloonRenderer和直接相关App测试。
+- ~/Documents/Dev/BalloonSpace/data/investigations/1.2.1-field-test/：1.2.1正式包用户验收记录和六张原始截图，含物理非阻塞问题与水渲染问题。
 - 当前正式包：1.2.1 build15，BuildInfo revision=81525ad，产品集成提交8b362b00b7435e5ef48f97dd87854434e584e6de，release验证提交7dd6d0c68b16e5bdf996cbc483028a9c2846517c；38项直接测试、A到E68/68、两种md5及full test_fast.sh --slow已通过。
+
+- `docs/handoff/fable-orchestrator-rehaul-2026-09-19.md`：Fable接手2D重构的集中任务包，包含发布基线、分工、算法边界、后续阶段和工作纪律。
