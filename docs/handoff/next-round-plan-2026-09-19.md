@@ -31,13 +31,14 @@
 | B11 | 放气命令只扣摩尔数不扣液体；喉道区不记账内容物（bunny 耳朵进不了水） | 轨七留下；后者是 P1 口径改动，慎动 | opus | 小加中 |
 | B12 | 探针类测试改写留档文件：`FullscreenCornerAreaTests`、`OutlineAndSilhouetteAliasingInvestigationTests` | 改成写到 scratch 或带当天日期的新文件 | haiku | 小，50k |
 | B13 | 旗子进 `PhysicsSettings` 与设置界面：`maxContactTransportPerFrame`、轨一二三的新 static | 先列清单再决定哪些暴露 | sonnet | 小到中，150k |
+| B15 | 测试提效：全量约 50 分钟、单进程只吃一核而系统整体空闲 | 需求方 2026-09-19 提出。现状是 `swift test` 默认串行、一次一个 xctest 进程；物理与资产套件是确定性单线程模拟，天然可并行。做法：写 `scripts/dev/test_fast.sh` 分两层，第一层 `swift test --disable-sandbox --parallel --num-workers <核数-2> --skip CoveredScreenTests --skip <开窗口／读 NSScreen／写留档文件的套件清单>`，第二层把跳过的那几套串行跑；先做一次试跑量实际墙钟时间与是否出现并行造成的假红（共享 static 旗子在不同 worker 进程里互不影响，同一 worker 内仍串行；开真实窗口的套件并行会互相遮挡，`CoveredScreenTests` 已知高负载误退），再决定 worker 数与 skip 清单。第二步是把 `CoveredScreenTests`、`OutlineAndSilhouetteAliasingInvestigationTests`、`FullscreenCornerAreaTests` 这类探针型慢套件改成环境变量 opt-in，日常全量不带它们、出包前带。预期：第一层墙钟随核数近线性下降，全量从约 50 分钟降到 20 分钟上下，下限由最长的串行套件决定，不拆 `CoveredScreenTests` 就是 17 分钟 | sonnet | 小，100k 到 150k |
 | B14 | 老遗留：600 点每秒全穿越 13 次 >40 mm 尖峰；bunny「整只扎进耳间槽」一族；`testSmoothingReducesKinks` 只覆盖 donut；图案滚轮缩放／旋转／跨类型复制；`wideArea` 死区 14.47% | 见各自决策条目 | 混合 | 中 |
 
 ## 三、建议的推进顺序与分工
 
 1. **先出 1.2.0 给需求方实测**（合并态全量与交叉核对通过即出）。本轮改动大，实机反馈会改变下面的优先级。
 2. **阻碍发布一档（并行三轨，worktree 隔离）**：A7 锯齿观感（先走渲染路，快且不动物理；物理路作为第二轮）；A5 notes 软化加挤压交错；B1 加 B2（同属接触求解对放气态与窄缝的压缩下限，可合一轨）。三轨都会碰 `ContactSolver`／`SoftBalloon`，合并 agent 收口。
-3. **小项一批（一条 sonnet 轨顺序做完）**：A1、A2、A6、B6、B12、B13、B8、B9、B10。互不相干、每条一个提交，半天。
+3. **小项一批（一条 sonnet 轨顺序做完）**：B15 先做（之后每一轨都受益）、A1、A2、A6、B6、B12、B13、B8、B9、B10。互不相干、每条一个提交，半天。
 4. **资产与渲染两大项（各一轨，可与 2 并行）**：A3 结口统一（会作废 A/B 基线，安排在物理三轨合并之后再录基线，否则要录两遍）；A4 水位可视化。
 5. **第二轮物理**：B4、B5、B3（需先复现）、B11、B14。
 
