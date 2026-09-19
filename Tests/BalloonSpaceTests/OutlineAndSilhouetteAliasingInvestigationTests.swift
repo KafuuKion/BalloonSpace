@@ -19,6 +19,14 @@ final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
     private var savedStyle: BalloonRenderer.CornerJoinStyle = .roundJoin
     private var savedSamples: Int = 4
 
+    /// 方案B15：本套件是探针/调查型套件（单跑166 s），日常全量默认跳过，出包前用
+    /// `BALLOON_SLOW_TESTS=1`（或`scripts/dev/test_fast.sh --slow`）显式跑一遍。
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["BALLOON_SLOW_TESTS"] == "1",
+                           "慢套件，设 BALLOON_SLOW_TESTS=1 才跑")
+    }
+
     override func setUp() {
         super.setUp()
         savedStyle = BalloonRenderer.cornerJoinStyle

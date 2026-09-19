@@ -14,6 +14,14 @@ import BalloonCore
 /// `standardBoundingBox`），不是测试里另编一套数字——跟`MultiDisplayTests`同一个原则。
 final class FullscreenCornerAreaTests: XCTestCase {
 
+    /// 方案B15：本套件是探针/调查型套件（会往`data/perf`写留档报告），日常全量默认跳过，
+    /// 出包前用`BALLOON_SLOW_TESTS=1`（或`scripts/dev/test_fast.sh --slow`）显式跑一遍。
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["BALLOON_SLOW_TESTS"] == "1",
+                           "慢套件，设 BALLOON_SLOW_TESTS=1 才跑")
+    }
+
     private static let shapes = ["round", "heart", "treble", "notes", "donut", "bunny", "rabbit-cookie"]
 
     private func loadAsset(_ shape: String) throws -> BalloonMeshAsset {

@@ -988,4 +988,7 @@ swift build -c release && .build/release/BalloonSpace --render-preview data/asse
 build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 # 原型构建与启动（仅Spike A，不代表最终视觉）
 ./scripts/run_app.sh
+# 全量测试提效（方案B15）：两层跑法，日常约20分钟量级；分类依据与试跑数字见data/investigations/test-parallelization/
+scripts/dev/test_fast.sh              # 日常：3个慢探针套件（CoveredScreenTests等）算跳过
+scripts/dev/test_fast.sh --slow       # 出包前：慢探针套件也跑，数目与串行全量基线对齐
 ```
