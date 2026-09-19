@@ -1,0 +1,9 @@
+SPECTRUM,shape=treble,run=selfSkinHalfMillimeter,hold_seconds=10.000,primary_frequency_hz=1.100000,magnitude=0.000000056
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=1预测+膜,max_displacement_rms_m=0.000000008,peak_vertex_displacement_m=0.000000034,frame=724,substep=13
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=2接触后,max_displacement_rms_m=0.000000008,peak_vertex_displacement_m=0.000000034,frame=724,substep=13
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=3面积后,max_displacement_rms_m=0.000000008,peak_vertex_displacement_m=0.000000034,frame=724,substep=13
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=4边后,max_displacement_rms_m=0.000005091,peak_vertex_displacement_m=0.000027712,frame=1320,substep=2400
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=5形状后,max_displacement_rms_m=0.000000009,peak_vertex_displacement_m=0.000000038,frame=721,substep=4
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=6兜底后,max_displacement_rms_m=0.000000009,peak_vertex_displacement_m=0.000000038,frame=721,substep=4
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=7.5夹持后,max_displacement_rms_m=0.000000009,peak_vertex_displacement_m=0.000000038,frame=721,substep=4
+STAGE,shape=treble,run=selfSkinHalfMillimeter,stage=7附着+再兜底后,max_displacement_rms_m=0.000000009,peak_vertex_displacement_m=0.000000038,frame=721,substep=4

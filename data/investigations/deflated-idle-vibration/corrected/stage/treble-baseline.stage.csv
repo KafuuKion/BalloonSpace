@@ -1,0 +1,9 @@
+shape,run,stage,max_displacement_rms_m,peak_vertex_displacement_m,frame,substep
+treble,baseline,1预测+膜,0.000210843,0.002578654,1320,2400
+treble,baseline,2接触后,0.000723694,0.009706881,1315,2377
+treble,baseline,3面积后,0.000723694,0.009706881,1315,2377
+treble,baseline,4边后,0.000611285,0.006173551,1316,2384
+treble,baseline,5形状后,0.000798189,0.009875772,1286,2262
+treble,baseline,6兜底后,0.000798189,0.009875772,1286,2262
+treble,baseline,7.5夹持后,0.000798189,0.009875772,1286,2262
+treble,baseline,7附着+再兜底后,0.000798189,0.009875772,1286,2262

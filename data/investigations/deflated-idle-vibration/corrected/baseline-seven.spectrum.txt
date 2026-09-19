@@ -1,0 +1,7 @@
+SPECTRUM,shape=round,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.000000000
+SPECTRUM,shape=heart,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.000000069
+SPECTRUM,shape=treble,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.004646488
+SPECTRUM,shape=notes,run=baseline,hold_seconds=10.000,primary_frequency_hz=28.200000,magnitude=0.000181881
+SPECTRUM,shape=donut,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.000000033
+SPECTRUM,shape=bunny,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.000000071
+SPECTRUM,shape=rabbit-cookie,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.000000003

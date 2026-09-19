@@ -58,6 +58,10 @@
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/thermal-release-hysteresis/README.md`：温控迟滞设置的改前量化、产品入口红绿与100项定向回归，决策226。
 
+- `~/Documents/Dev/BalloonSpace/docs/handoff/solver-strategy-review-2026-09-19.md`：物理技术债、重构方案验收矛盾、基准与bug报告保留、分阶段建议，决策229。
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/deflated-idle-vibration/README.md`：C2量具修正、七形状静置基线、自碰撞单变量实验与暂存红测，尚无产品修复。
+
 - `~/Documents/Dev/BalloonSpace/docs/handoff/execution-log-2026-09-19.md`：全待办实施分工、状态、依赖和最终release收口记录。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/test-filter-scope/README.md`：定向测试第二层交集筛选与Bash输出变量边界修复证据，决策224。

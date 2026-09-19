@@ -1,0 +1,9 @@
+shape,run,stage,max_displacement_rms_m,peak_vertex_displacement_m,frame,substep
+treble,selfSkinHalfMillimeter,1预测+膜,0.000000008,0.000000034,724,13
+treble,selfSkinHalfMillimeter,2接触后,0.000000008,0.000000034,724,13
+treble,selfSkinHalfMillimeter,3面积后,0.000000008,0.000000034,724,13
+treble,selfSkinHalfMillimeter,4边后,0.000005091,0.000027712,1320,2400
+treble,selfSkinHalfMillimeter,5形状后,0.000000009,0.000000038,721,4
+treble,selfSkinHalfMillimeter,6兜底后,0.000000009,0.000000038,721,4
+treble,selfSkinHalfMillimeter,7.5夹持后,0.000000009,0.000000038,721,4
+treble,selfSkinHalfMillimeter,7附着+再兜底后,0.000000009,0.000000038,721,4

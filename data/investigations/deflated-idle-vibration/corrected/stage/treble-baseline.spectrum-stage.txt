@@ -1,0 +1,9 @@
+SPECTRUM,shape=treble,run=baseline,hold_seconds=10.000,primary_frequency_hz=0.100000,magnitude=0.004646488
+STAGE,shape=treble,run=baseline,stage=1预测+膜,max_displacement_rms_m=0.000210843,peak_vertex_displacement_m=0.002578654,frame=1320,substep=2400
+STAGE,shape=treble,run=baseline,stage=2接触后,max_displacement_rms_m=0.000723694,peak_vertex_displacement_m=0.009706881,frame=1315,substep=2377
+STAGE,shape=treble,run=baseline,stage=3面积后,max_displacement_rms_m=0.000723694,peak_vertex_displacement_m=0.009706881,frame=1315,substep=2377
+STAGE,shape=treble,run=baseline,stage=4边后,max_displacement_rms_m=0.000611285,peak_vertex_displacement_m=0.006173551,frame=1316,substep=2384
+STAGE,shape=treble,run=baseline,stage=5形状后,max_displacement_rms_m=0.000798189,peak_vertex_displacement_m=0.009875772,frame=1286,substep=2262
+STAGE,shape=treble,run=baseline,stage=6兜底后,max_displacement_rms_m=0.000798189,peak_vertex_displacement_m=0.009875772,frame=1286,substep=2262
+STAGE,shape=treble,run=baseline,stage=7.5夹持后,max_displacement_rms_m=0.000798189,peak_vertex_displacement_m=0.009875772,frame=1286,substep=2262
+STAGE,shape=treble,run=baseline,stage=7附着+再兜底后,max_displacement_rms_m=0.000798189,peak_vertex_displacement_m=0.009875772,frame=1286,substep=2262

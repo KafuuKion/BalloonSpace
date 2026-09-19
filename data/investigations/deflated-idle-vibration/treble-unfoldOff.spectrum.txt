@@ -1,0 +1,1 @@
+SPECTRUM,shape=treble,run=unfoldOff,hold_seconds=10.000,primary_frequency_hz=13.400000,magnitude=0.000388732
