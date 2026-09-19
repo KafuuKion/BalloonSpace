@@ -15,7 +15,7 @@
 
 当前分工修订：用户已确认Opus水充放气任务包已发到B17同一会话，Opus负责该命令主题；Fable接触修复进行中；主代理负责A2压力驱动力候选判断，Sol在隔离副本中只做单候选验证，调查目录为`data/investigations/liquid-pressure-drive-candidate/`，不改main Core。上述范围互不混改。文档、产品机制等信息查询集中交已有subagent，Astra只负责高难判断。
 
-当前分工补记：Opus水充放气修正包`79cecaa`、`0579b26`暂不合main；Sol已完成`integration-review/`两类真实WorldCommand复现，根因与修正边界见`docs/handoff/claude-opus-liquid-command-review-2026-09-19.md`，由原Opus会话继续处理。Fable接触修复仍独立进行。heartbeat`balloonspace-fable`为ACTIVE、每29分钟一次，用户提供Fable5.1结果后停用；不检查Claude、不重复验证。
+当前分工补记：Opus水充放气命令修正已合入main`ed0c06a`，Sol已完成`integration-review/`复核与合入后定向验证。Fable接触修复仍独立进行。heartbeat`balloonspace-fable`为ACTIVE、每29分钟一次，用户提供Fable5.1结果后停用；不检查Claude、不重复验证。
 
 ## 待办覆盖
 
@@ -103,3 +103,7 @@ Sol在隔离副本完成两项donut候选执行：冻结高压末态单步切换
 Opus提交`79cecaa`与文档补记`0579b26`暂不合入。Sol在隔离amalgam中用真实WorldCommand复现两类阻塞：同批2秒平滑充水后执行`toEmpty`，3秒后仍剩771.120mL；纯水round标准态最终15.633902L，对目标几何14.981805L为1.043526，极限态最终76.247110L，对目标几何36.251649L为2.103273。前者是清空命令忽略待生效充水和后来转入液体，后者是把气体泵口环境等效体积误作实际水容量。Q8气转水应沿用当前实际气体体积，不能把环境压强换算摩尔数当液体目标容量。
 
 本轮仅1次probe、0测试套件，`swiftc -O`；原红测为11项执行、10红1绿，修复后12绿，相关49项通过不足以发现上述阻塞。保留候选已正确的单次充放水、平滑、位置分配、纯度与推力修复，产品源码未改，提交暂不合main。证据与原始结果见`data/investigations/liquid-command-and-throat-accounting/integration-review/`，修正任务包见`docs/handoff/claude-opus-liquid-command-review-2026-09-19.md`。
+
+## 决策247：水充放气命令修正合入与当前分工
+
+Opus水充放气命令修正已进入main ed0c06a9af328dc4b950e626c26e10ff151d9938。Sol完成合入后定向验证70/70、A到E68/68通过，两种JSON口径md5为5f3d81379cfd2a76207b7d702f27de96和bdcf5a12deee0385682f45ed7305dacd。本轮完成命令记账修正，不宣称A2液体输送、C8水模型与真实动态或B11非气嘴附肢库存完成。Fable接触修复仍工作；下一批液体输送任务包已准备给用户转发，尚未启动。29分钟heartbeat没有完成样本，账户used11%仅是共享快照，不能归因成本。正式bundle仍为1.2.0 build14。

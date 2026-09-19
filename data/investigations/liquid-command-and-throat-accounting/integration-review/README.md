@@ -53,7 +53,7 @@
 - 平滑直接覆盖单次充水的中间量和最终量。
 - 混合放气、完全放空、七形状单次充放水均有真实命令断言。
 - 水推力用例断言水量减少和反作用方向，但没有断言推力大小，因此不能支持README中「推力来自真实排出的水质量」的定量结论。
-- `allowOverInflation=false`、欠量纯水自动充气、欠量纯水标准充气和纯水完全充气没有直接行为回归。现有标准充气和自动充气用例都从已经装满的纯水状态开始，只验证没有混入空气，没有进入补水分支。
+- `allowOverInflation=false`、欠量纯水自动充气和纯水完全充气没有直接行为回归。现有标准充气与自动充气用例只断言介质或错误的环境等效容量，没有验证正确的目标几何容量、极限容量或禁止过充停止点。原标准充气用例的实际水量14.982L低于错误定义的15.634L容量，因此确实进入补水分支，不能写成没有进入。
 
 干气正确路径有直接回归，且改前就是绿。A到E参考记录为68项通过，相关49项通过。`KeyframeGenerator.swift:71`的两行差异只是给新增`env`参数传入函数内原本已有的`GasEnvironment.standardAir`。该调用使用`.air`且无液体，`rampTotal`明确进入原干气分支，所以这两行不改变关键帧目标或资产行为。
 
@@ -85,3 +85,44 @@ swiftc -O /private/tmp/balloon-liquid-command-review-build/integration_probe.swi
   > ~/Documents/Dev/BalloonSpace/data/investigations/liquid-command-and-throat-accounting/integration-review/results.json \
   2> ~/Documents/Dev/BalloonSpace/data/investigations/liquid-command-and-throat-accounting/integration-review/probe.stderr
 ```
+
+## 修正候选`d5029a4`与`f642c58`复核及main集成
+
+后续修正候选已经覆盖本页确认的两个阻塞，代码和已有定向证据可以进入main集成验证。本节只复核`0579b26..f642c58`的新差异，没有重新审查第一轮未变代码，也没有重复运行已有套件。
+
+| 检查 | 可能失败及处理 | 复核结果 |
+|---|---|---|
+| 待生效充水后完全放空 | 若旧正液体斜坡仍继续，阻止合入 | `.empty`先移除命令前已排队的正液体斜坡，再为全部腔建立清空段；对应真实命令测试改前残留771.120mL，改后通过 |
+| 原空腔在排空期间收水 | 若只有命令时有水的腔被清空，阻止合入 | 清空段不再按当前液量筛腔，所有腔都建立；donut局部有水测试改前残留378.075mL，改后通过 |
+| 标准与极限液体目标 | 若仍用`n_goal*RT/p_env`，阻止合入 | `targetVolume`直接取目标面积的`Region.volume(area:)`；round标准与极限测试均以独立几何公式断言±1%，改前失败、改后通过 |
+| 自动充水与禁止过充 | 若停止点仍是错误环境等效容量，阻止合入 | 两者共用按目标几何容量计价的标准占用率；新增两个欠量纯水测试改前失败、改后通过 |
+| 气嘴主腔无水时普通放水 | 若介质判断只看主腔而`drawDown`实际会取其他腔，阻止合入 | 库存判断改看全部`chamberIndices`，与既有`drawDown`和`drawDownLiquid`的主腔优先、余量向其他腔分摊语义一致；改前扣水0，改后通过 |
+| 干气路径 | 若液体容量改动进入无液体`.air`分支，要求回退 | 干气仍走原摩尔数分支；新增提交没有改变该分支，49项相关套件与A到E参考均通过 |
+
+完全放空修正位于候选`GasNetwork.swift:769-791`。它只取消命令当时已经排队的正液体斜坡；完全放空后再发送的新充水仍生效，并有独立绿测。`update`在`GasNetwork.swift:885-895`识别零初始量的`drainsLiquidToEmpty`段，所以原空腔后来收到水时也会被清空。
+
+目标几何容量修正位于候选`GasNetwork.swift:451-510、714-768、900-944`。标准使用`lambdaStd`，极限使用`maxLambdaFraction*law.lambdaMax`，与既有气体目标几何一致。混合内容物以`n/n_goal+V_liq/V_goal=1`共用一份容量。无液体且介质为`.air`时`usesVolume=false`，继续执行原`standardMolesPerChamber/maxMolesPerChamber`分支。
+
+源线索库存范围修正位于候选`GasNetwork.swift:518-577`。`.nozzleRemove`、`.cursor`和`.uniform`最终都可能由既有`drawDown`方法从主腔以外取库存，因此介质比例查看全部腔与实际扣减范围一致。`.nozzleVent`仍由唇口浸没决定介质，没有被改成从远端腔直接放水，边界正确。
+
+新增9项的红绿记录自洽：改前21项中新增测试有7项红、2项绿；修正后21项全绿。`round2-red-before.log`列出的7个失败用例和README一致，汇总中的「隔离重跑合计失败=8」是因为禁止过充用例含2个失败断言，不是多出第8个失败用例。`round2-related-suites.log`记录49项、0失败；A到E留档仍为68项、0失败，数值表未变化，只把输入文件名从`ref-after.json`更新为`ref-after2.json`。
+
+候选按`79cecaa`、`0579b26`、`d5029a4`、`f642c58`进入main，集成结果为`ed0c06a9af328dc4b950e626c26e10ff151d9938`。合入后定向验证70/70通过，A到E参考68/68通过，两种JSON口径md5分别为`5f3d81379cfd2a76207b7d702f27de96`和`bdcf5a12deee0385682f45ed7305dacd`，与门禁要求一致。
+
+```bash
+scripts/dev/test_fast.sh \
+  --scratch-path .build-liquid-merge \
+  --filter LiquidCommandTests
+
+scripts/dev/test_fast.sh \
+  --scratch-path .build-liquid-merge \
+  --filter GasNetworkTests \
+  --filter LiquidOutflowTests \
+  --filter WaterGrabTests \
+  --filter HydrostaticsTests \
+  --filter ReferenceExperimentTests \
+  --filter WorldTests \
+  --filter LegacyPhysicsWorldTests
+```
+
+上述验证确认命令记账修正已进入main。A2液体输送、C8水模型与真实动态、B11非气嘴附肢库存仍未完成；下一批液体输送任务包仅已准备转发，尚未启动。本轮不把命令层验证扩大为A2或C8完成。

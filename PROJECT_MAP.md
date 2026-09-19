@@ -6,6 +6,8 @@
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-opus-liquid-commands-2026-09-19.md`：B17之后的水充放气命令发布修复包，包含误加空气、位置、斜坡和液体扣减行为。
 
+- `~/Documents/Dev/BalloonSpace/docs/handoff/claude-opus-liquid-transport-2026-09-19.md`：命令记账修正已合入`ed0c06a`后的下一批液体输送任务包，仅已准备转发，尚未启动。
+
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-fable-c2-release-2026-09-19.md`：放气态颤动的完整发布修复任务包，含已有证据、量具纠正与文件归属。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/release-priorities-2026-09-19.md`：初版发布优先级、追加连接与应用节能需求、CPU目标和Claude完整任务包。
@@ -137,3 +139,8 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-drain-duration/`与`liquid-direct-link-geometry/`：决策238的七形状排水候选与donut当前共享界面诊断，产品排水模型未变。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/coupled-linearized/`：d7c03b1独立线性约束行算子及3例解析红绿，未接产品Core；`baseline-legacy/artifact-inventory.md`记录旧表出处与缺口，`contact/`明确仅编译未运行。
 - `~/Documents/Dev/BalloonSpace/data/investigations/physics-setting-scope/`：B13只读设置范围盘点，未新增产品控制。
+
+## 当前液体接续
+
+- ~/Documents/Dev/BalloonSpace/data/investigations/liquid-command-and-throat-accounting/integration-review/：Opus命令记账修正已在ed0c06a9af328dc4b950e626c26e10ff151d9938进入main，70/70、A到E68/68和两种md5已验证；A2、C8及B11剩余项仍开放。
+- ~/Documents/Dev/BalloonSpace/data/investigations/keepalive-quota/：29分钟heartbeat无完成样本，账户used11%仅为共享快照，不能归因成本。
