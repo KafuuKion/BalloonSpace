@@ -1,6 +1,6 @@
 # BalloonSpace 项目状态
 
-更新日期：2026-09-18 深夜（第三十批：1.1.0 实机反馈二十一条，八轨全部回报，决策 214 到 221，合并中，目标版本 1.2.0）
+更新日期：2026-09-19 上午（1.2.0 build 14 已出包，revision 69a6f19；决策 214 到 222；下一轮方案见 docs/handoff/next-round-plan-2026-09-19.md）
 
 ## 当前阶段
 
@@ -246,7 +246,12 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 
 ### 四、最终数字
 
-（合并态收尾 agent 回报后填：全量总数／失败／跳过、两条失败的处置、交叉核对表结论、A 到 E 两口径 md5、release 包 revision 与 BuildInfo。）
+- **release 包**：`build/BalloonSpace.app`，1.2.0，build 14，`Contents/Resources/BuildInfo.txt` `revision=69a6f19`、`configuration=release`；七个 `.balloonmesh`、`AppIcon.icns`、菜单栏图标两张齐；`codesign --verify --deep --strict` 通过。出包日志 `data/tests/release-1.2.0-build-2026-09-19.md`（提交 `43429fb`）。自 1.1.0（`08f89f6`）起 main 前进 41 条提交，未 push。
+- **合并态全量**（决策222 修之前，HEAD `b29a109` 与 `75b56a9`）：694 项、1 跳过（需第二块屏）、83 套件；两次分别 2996.6 s 与 2811.3 s。失败：两条判据钉旧契约已改；`PerformanceMonitorTests.testRecovering…` 用例自身不稳（三跑一红，B12 一族，未修）；`SqueezeReleaseThresholdTests` 两处红是轨二回归，已按决策222 修。日志 `data/tests/full-swift-test-2026-09-18-night-integration.{log,md}`。
+- **决策222 修后**（HEAD `d94f174` 与 `69a6f19`）：直接相关 15 套 78 项 0 失败（SqueezeReleaseThreshold 2、RetreatFlickerHysteresis 9、RetreatCoverage 5、NozzleSqueeze 3、World 13、LegacyPhysicsWorld 5；AssetRuntime 2、CollapseResistance 4、Contact 4、DeflatedGrab 4、EarCapture 3、FoldThrough 2、NeckRootStretch 1、RetreatRestore 8、SurfaceForce 13）。**修后未重跑全量**（需求方定的测试规模纪律：改动只碰翻转兜底对窗口接触顶点的一个条件，上述套件覆盖其全部可达路径）。
+- **A 到 E**：紧凑口径 `5f3d81379cfd2a76207b7d702f27de96`、默认口径 `bdcf5a12deee0385682f45ed7305dacd`，合并态与修后各跑一次均逐位对上，`compare_reference` 68 项 0 失败。守门 `press --quasi --grab 5` 20.09 mm、`max_lambda` 5.957。
+- **探针交叉核对**：15 项 10 项逐位对上，5 项有差且只记录（见第三十批「合并态收尾」段）。
+- **B15 测试提效**仍在 worktree 里试跑，脚本 `scripts/dev/test_fast.sh` 与三个慢套件的 opt-in 待合入，不影响本包。
 
 ## 第三十批（2026-09-18 夜）：需求方实机验收 1.1.0 的反馈与处置
 
