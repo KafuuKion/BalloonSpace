@@ -5,6 +5,15 @@ import XCTest
 /// 需求方2026-09-17实机报告：「启动时目标显示器几乎全部占满，随机位置刷出的气球会高速闪烁并试图退避，
 /// 但似乎退避不成功。还出现过气球始终退避不成功，而被窗口层挤压到屏幕边缘的极小空隙中，形态异常。」
 final class CoveredScreenTests: XCTestCase {
+    /// 方案B15：本套件单跑约18分钟，且决策196/207记过高负载下（多个重负载套件同时跑）
+    /// 曾整进程退出，日常全量默认跳过，出包前用`BALLOON_SLOW_TESTS=1`（或
+    /// `scripts/dev/test_fast.sh --slow`）显式跑一遍。
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["BALLOON_SLOW_TESTS"] == "1",
+                           "慢套件，设 BALLOON_SLOW_TESTS=1 才跑")
+    }
+
     /// 13.6英寸1:8等效区域，与密排试验同口径。
     private let board = BoardRect(x: 0, y: 0, width: 2.317, height: 1.506)
 
