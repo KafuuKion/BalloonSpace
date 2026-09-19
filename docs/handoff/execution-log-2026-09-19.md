@@ -69,4 +69,4 @@ A4本地提交14fb8fd。A2诊断、B13只读盘点、旧表清单和线性约束
 
 ## B17选中态辉光接缝
 
-2026-09-19：冻结treble和notes选中图中的孔内与锐凹角灰蓝三角已按决策240修复。根因是外侧带错误进入顺时针孔环，以及不需要补缺口的凹角仍追加圆角扇形。改前两条红测分别为60对42顶点、48对24顶点；修后`OutlineCornerJoinTests`和`SelectionOutlineTests`15项通过，冻结7形状实际选择入口重新出图。源码只改`BalloonRenderer.selectionBand`及两份直接测试，留档`data/investigations/selection-glow-seams/`。未启动主应用，未做真实桌面验收，正式bundle未更新。
+2026-09-19：B17最终改为每只选中球的辉光、本色和白带写入RGBA8覆盖图并按通道max，再一次合成。孔环和圆角带片均保留，根因是同球几何重叠触发半透明重复source-over。覆盖图随主目标以1x或4x光栅化，4x使用memoryless附件resolve。父提交`7395107`与最终同一冻结图的三个固定点为189到232、189到197、188到221；`OutlineCornerJoinTests`14项、`SelectionOutlineTests`5项和七形状出图通过。发布GPU后态为4.401ms中位、8.716ms95分位。未启动主应用，未做真实桌面验收，正式bundle未更新。

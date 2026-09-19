@@ -1,19 +1,21 @@
-# B17选中态凹角辉光接缝
+# B17选中态凹角辉光三角接缝
 
-## 改前复现
+## 复现与判据
 
-冻结快照的实际选择绘制入口在`data/investigations/deflated-render-smoothing/after/treble-after-selected.png`和`notes-after-selected.png`。两张图都在锐凹角附近出现灰蓝三角，treble还在孔内与气嘴附近出现同类扇形。它们沿选中外发光的三角边界，不是球皮平滑或物理轮廓。
+同一份A7平滑后的冻结快照在父提交`7395107`渲染。treble的孔内凹角与气嘴两侧、notes的锐凹角、donut的气嘴两侧出现灰蓝三角。它们只在选中外层和辉光出现，未选中球皮没有对应三角，故问题是同一选中带的重复source-over，不是物理轮廓或材质。
 
-## 量具
+对照图严格使用同一冻结快照、同一材质和900×900离屏入口。父提交图在`parent-7395107/`，本次最终图在`final/`。`RenderPreview.write`直接按Metal读回行序写PNG，因此PNG的(x,y)直接对应BGRA纹理行y，白底红通道按`rawR+255-rawA`计算。三个固定点的父提交到最终结果分别为treble(539,602)189到232、notes(804,422)189到197、donut(654,795)188到221。回归保留同一点和下限195、195、215，且同时要求该点原始alpha大于12，空白背景不能通过白底亮度断言。
 
-`selectionBand`对超过miter门限的角返回圆角方向扇形。外侧带在凸角需要这个扇形补齐两条偏移边之间的缺口，凹角的偏移边已经相交，继续铺扇形会重复混合半透明辉光。回归构造一个只有一个超过门限锐凹角的闭环，检查其外侧带是否保留额外扇形三角。改前应失败，修复后应只有每边的基础两个三角形。
+## 最小修复
 
-改前`testOuterSelectionGlowDoesNotAddRoundFanAtAConcaveCorner`实际得到60个顶点，不是基础42个：多出的18个顶点正是3段圆角扇形的6个三角形。`formal-red.log`记录该失败。
+`selectionBand`恢复到`b6bcc1f`的完整轮廓带片生成：孔环保留外本色带和辉光，圆角扇形也保留。实际几何可以重叠，但不再直接按半透明颜色重复混合。
 
-同一批7形状图进一步确认孔内的主要残留不是球皮网格：未选中图没有它，外侧蓝带和辉光却被铺进顺时针孔环。`testInnerBandCoversEveryLoopButOuterBandLeavesTheHoleEmpty`改前得到48个外侧带顶点，不是外环应有的24个，见`hole-red.log`。
+每只选中球先把辉光、本色带、白带写入一张RGBA8覆盖图的R、G、B通道。每个通道的Metal blend operation是max，故同球同层的重叠三角只保留一次覆盖。覆盖图按主目标的1x或4x路径光栅化，4x时写入memoryless多重采样附件并resolve到单采样覆盖图，随后nearest读取已解析的覆盖值一次合成，保持实际选择边缘的抗锯齿过渡。macOS11以上的memoryless附件在resolve后不保留4个样本，常驻显存只有RGBA8解析图即4×像素数个字节。
 
-## 修复与结果
+覆盖图按球清除和合成，所以不同选中球仍按输入顺序source-over。旧代码的「所有球辉光，再所有球本色，再所有球白带」全局层序不再逐位相同，新增异色重叠球回归确认两种颜色均留有可识别区域。无有效选中球时渲染器仍使用原先的单编码器路径。
 
-`selectionBand`现在只在目标侧为凸角时补圆角扇形，并在`side:-1`时跳过顺时针孔环。内层白带仍沿所有轮廓画在球皮侧，外层本色带和外发光只沿外环，因此不会把蓝色半透明层填进孔内或窄凹部。
+## 验证与边界
 
-`regression-green.log`：`OutlineCornerJoinTests`与`SelectionOutlineTests`共15项通过。`seven-shapes-green.log`：冻结7形状实际选中渲染入口通过并写入`seven-shapes/`。人工核对`treble-after-selected.png`和`notes-after-selected.png`：孔内蓝色外层已消失，凹部保留白色球皮侧轮廓，外轮廓辉光连续。未做真实桌面验收，正式bundle未更新。
+`OutlineCornerJoinTests`14项和`SelectionOutlineTests`5项通过。前者覆盖固定接缝点、孔环连续性、4x覆盖过渡以及异色重叠球；后者确认孔环三层带都连续。`final/`含同一冻结快照的七形状图，人工核对treble、notes、donut的原灰蓝三角已不再加深，孔环辉光与白带仍连续。`final/gpu-release.md`记录发布构建的12只冻结选中球、1800×1800、4xMSAA探针，前6帧预热后30帧中位数4.401ms、95分位8.716ms。先前release构建日志保留为原始过程记录，不作前后性能比较。
+
+未做真实桌面验收，未更新正式bundle。`__deprecated/`保留本轮早期、未使用memoryless最终路径的图，不作为验收对照。

@@ -22,11 +22,11 @@ final class SelectionOutlineTests: XCTestCase {
             dominantSpecies: .air, centroid: SIMD2(0.5, 0.5))
     }
 
-    /// 内层白带沿全部实际轮廓走；外侧实带和辉光只允许在外环外侧，不能填进孔。
-    func testInnerBandCoversEveryLoopButOuterBandLeavesTheHoleEmpty() {
+    /// 三层选中带都必须沿全部实际轮廓走：孔环不是可删的装饰边，外侧本色带和辉光也要保留。
+    func testBothBandsCoverEveryActualLoop() {
         let b = snapshot()
         XCTAssertEqual(BalloonRenderer.selectionBand(b, width: 0.1, side: 1).count, 8 * 6)
-        XCTAssertEqual(BalloonRenderer.selectionBand(b, width: 0.1, side: -1).count, 4 * 6)
+        XCTAssertEqual(BalloonRenderer.selectionBand(b, width: 0.1, side: -1).count, 8 * 6)
     }
 
     /// 内层铺向球内、外层铺向球外，两层共用轮廓线这条边。
@@ -82,7 +82,7 @@ final class SelectionOutlineTests: XCTestCase {
         let b = snapshot()
         let solid = 0.1, glow = 0.3
         let band = BalloonRenderer.selectionBand(b, width: glow, side: -1, from: solid, fadeOutward: true)
-        XCTAssertEqual(band.count, 4 * 6, "外发光只在外环外侧，不得填孔")
+        XCTAssertEqual(band.count, 8 * 6, "外发光必须也沿孔环连续可见")
         // 每条边六个顶点[a0, a1, b0, b0, a1, b1]：下标0是靠轮廓那侧、下标1是外侧
         for k in stride(from: 0, to: band.count, by: 6) {
             XCTAssertEqual(band[k].uv.x, 0, accuracy: 1e-6, "靠轮廓那侧取0")

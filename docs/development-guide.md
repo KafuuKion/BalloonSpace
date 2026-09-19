@@ -883,6 +883,10 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 **待办（需求方2026-09-16排队，低优先级）：Liquid Glass与EDR高光。** 调查结论：`NSGlassEffectView`的公开面只有`contentView`/`cornerRadius`/`tintColor`/`style`，形状只能是圆角矩形，对气球轮廓不可用；SwiftUI的`glassEffect(_:in:)`接受任意`Shape`，但要求把每只气球换成SwiftUI宿主视图并每帧以约400个轮廓点重建`Path`，且观感由系统决定、随版本变；`NSVisualEffectView.maskImage`配`.behindWindow`可做任意形状的背板模糊，但是模糊不是折射。真正的阻碍是自有Metal着色器拿不到背板像素，要真折射只能上ScreenCaptureKit持续截屏（权限加每帧开销）。另外需要澄清：系统UI的玻璃感主要来自背板折射与镜面高光，**不依赖HDR**，EDR是独立能力。议定次序：(1)先做EDR高光——`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让镜面高光超过1.0；必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。(2)在自有着色器里补基于轮廓法线的边缘位移与色散，逼近玻璃边缘而不需要真背板。(3)`NSGlassEffectView`排除。(4)SwiftUI `glassEffect(in:)`与ScreenCaptureKit真折射另行立项、先测性能。作为macOS专属特性，Windows移植后续再近似。
 
 
+239. **共享界面候选未推广（A2，2026-09-19）。** 真实donut的5到0共享边红测确认：完全闭合时旧模型仍有18.337788mL每子步漏水；候选按当前共享边长缓存界面后，开放、缩窄和闭合分别为28.500159、2.748140和0mL，相关1项测试转绿。该局部修复随后在完整流程中被否决：同一排空候选30s后仍有20.35%存水，产品时间尺度首次低于2%为51.6s，且诊断记录9次不可恢复形状复位；这不是可接受的A2完成证据。main Core保持A1后的行为，候选补丁和pending测试仅留在`data/investigations/liquid-direct-interface-fix/candidate/`，不得继续调派生倍率。下一步先核对C8的液体体积、膜形态、空腔厚度耦合和喷口浸没条件，再决定排水模型。闭合停流、夹窄减流和正向验收中的柔软弹性、自然回弹、体积感、颈部伸长变宽、水球重量感仍需保留为行为目标。原始数据、日志和可复现步骤见该调查目录。
+
+240. **选中态辉光同球重叠的覆盖合成（B17，2026-09-19）。** treble孔内与气嘴、notes凹角、donut气嘴的灰蓝三角来自同一选中带几何重叠后的重复source-over，不是孔环或圆角扇形本身应被删除。`selectionBand`保留所有真实轮廓和圆角带片，渲染侧每球把辉光、本色、白带写入RGBA8覆盖图的R、G、B通道并按通道取max，再按原层序一次合成。覆盖图随主目标走1x或4x，4x附件memoryless后resolve，避免nearest的1x硬边；无选中球仍走原单编码器路径。不同球维持输入顺序source-over，旧全局三层顺序不逐位相同，异色重叠球离屏回归确认两色都可辨。父提交`7395107`与最终同一冻结图的白底红通道为treble189到232、notes189到197、donut188到221；固定像素回归同时要求原始alpha非零，空白不再能转绿。`OutlineCornerJoinTests`14项、`SelectionOutlineTests`5项及七形状冻结图通过。发布构建1800×1800、12只选中球、4xMSAA的30帧GPU探针中位4.401ms、95分位8.716ms，只记录本次后态。未做真实桌面验收，正式bundle未更新，留档`data/investigations/selection-glow-seams/`。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。
@@ -1038,8 +1042,3 @@ build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 scripts/dev/test_fast.sh              # 日常：3个慢探针套件（CoveredScreenTests等）算跳过
 scripts/dev/test_fast.sh --slow       # 出包前：慢探针套件也跑，数目与串行全量基线对齐
 ```
-
-
-239. **共享界面候选未推广（A2，2026-09-19）。** 真实donut的5到0共享边红测确认：完全闭合时旧模型仍有18.337788mL每子步漏水；候选按当前共享边长缓存界面后，开放、缩窄和闭合分别为28.500159、2.748140和0mL，相关1项测试转绿。该局部修复随后在完整流程中被否决：同一排空候选30s后仍有20.35%存水，产品时间尺度首次低于2%为51.6s，且诊断记录9次不可恢复形状复位；这不是可接受的A2完成证据。main Core保持A1后的行为，候选补丁和pending测试仅留在`data/investigations/liquid-direct-interface-fix/candidate/`，不得继续调派生倍率。下一步先核对C8的液体体积、膜形态、空腔厚度耦合和喷口浸没条件，再决定排水模型。闭合停流、夹窄减流和正向验收中的柔软弹性、自然回弹、体积感、颈部伸长变宽、水球重量感仍需保留为行为目标。原始数据、日志和可复现步骤见该调查目录。
-
-240. **选中态外侧带不进入孔环，凹角不重复铺扇形（B17，2026-09-19）。** 冻结treble和notes的选中图显示孔内、凹角及气嘴有灰蓝三角。量具确认两类实际几何来源：锐凹角的外侧带在不需要补缺口时仍添加18个扇形顶点，顺时针孔环还错误接收外层实带和半透明辉光。`selectionBand`现在只在该偏移侧的凸角补圆角扇形，`side:-1`跳过孔环；内层白带继续贴着孔的球皮侧。两个红测分别为60对42顶点和48对24顶点，`OutlineCornerJoinTests`及`SelectionOutlineTests`共15项转绿，七形状离屏图已在`data/investigations/selection-glow-seams/`。未做真实桌面验收，正式bundle未更新。

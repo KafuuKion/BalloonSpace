@@ -1,0 +1,22 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.22s)
+[1/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testPolylineBandRoundJoinAlsoBoundsOffsetAtASharpCorner
+[2/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRightAngleCornersStillUsePlainMiterUnderDefaultStyle
+[3/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRightAngleStaysBelowTheRoundJoinTrigger
+[4/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRoundJoinDefaultOnRealPolygonStaysCloseToTheCenterline
+[5/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testRoundJoinDefaultProducesAFanWhereEveryDirectionSitsExactlyOnTheRadius
+[6/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testChaikinPreSmoothCandidateReducesOvershootVersusBaseline
+[7/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testMiterCapped3xBaselineOnRealPolygonOvershootsTheCenterline
+[8/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testOverlappingSelectedBalloonsRetainBothColors
+[9/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testFrozenSelectedContoursKeepGlowContinuous
+[10/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testSelectionMaskReleaseGPUProbe
+[11/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testMiterCapped3xBaselineHitsTheCap
+[12/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testMiterCapped1_5xCandidateCapsAt1_5
+[13/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testFrozenSelectedContoursDoNotDarkenAtKnownSeams
+[14/14] Testing BalloonSpaceTests.OutlineCornerJoinTests/testSelectionMaskPreserves4xCoverageTransition
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

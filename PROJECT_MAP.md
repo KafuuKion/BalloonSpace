@@ -121,7 +121,7 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-direct-interface-fix/`：决策239的共享界面闭合停流红绿、完整排空否决、候选补丁与归档参考输出；A2未完成。
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-surface-rendering/`与`liquid-surface-setting/`：决策237的水位显示生产入口红绿、七形状受控图、分腔故障注入、掩码栅格比较与12项联测。回归入口`Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift`。
 
-- `~/Documents/Dev/BalloonSpace/data/investigations/selection-glow-seams/`：决策240的选中态孔环与凹角辉光红绿、treble和notes差异图、七形状实际离屏图。回归入口`Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift`与`SelectionOutlineTests.swift`。
+- `~/Documents/Dev/BalloonSpace/data/investigations/selection-glow-seams/`：决策240的同球选中带覆盖合成、父提交与最终同一冻结图、七形状实际离屏图和发布GPU探针。回归入口`Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift`与`SelectionOutlineTests.swift`。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-drain-duration/`与`liquid-direct-link-geometry/`：决策238的七形状排水候选与donut当前共享界面诊断，产品排水模型未变。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/coupled-linearized/`：d7c03b1独立线性约束行算子及3例解析红绿，未接产品Core；`baseline-legacy/artifact-inventory.md`记录旧表出处与缺口，`contact/`明确仅编译未运行。
