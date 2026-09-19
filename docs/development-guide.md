@@ -887,6 +887,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 240. **选中态辉光同球重叠的覆盖合成（B17，2026-09-19）。** treble孔内与气嘴、notes凹角、donut气嘴的灰蓝三角来自同一选中带几何重叠后的重复source-over，不是孔环或圆角扇形本身应被删除。`selectionBand`保留所有真实轮廓和圆角带片，渲染侧每球把辉光、本色、白带写入RGBA8覆盖图的R、G、B通道并按通道取max。4x附件memoryless后resolve，避免nearest的1x硬边；无选中球仍走原单编码器路径。不同球维持输入顺序source-over，旧全局三层顺序不逐位相同，异色重叠球离屏回归确认两色都可辨。性能修正把每球整张mask替换为带片像素bounds的小mask，局部投影与主像素网格对齐，所有小mask完成后只在一次主目标编码器合成。父版本`b6bcc1f`与最终同一冻结图的白底红通道为treble189到232、notes189到197、donut189到221；该最终像素断言在父版本实跑1项3处红，固定像素同时要求原始alpha非零，空白不再能转绿。`OutlineCornerJoinTests`14项、`SelectionOutlineTests`5项及七形状冻结图通过。Apple M5 MacBook Air、16GB、macOS26.5.1，发布构建1800×1800、12只选中球、4xMSAA的唯一不重叠6帧预热加30帧GPU探针为中位4.382ms、95分位6.245ms，仍高于20球≤3ms预算。视觉已过，性能收口阻塞正式bundle，留档`data/investigations/selection-glow-seams/`。
 
+241. **发布优先、按主题集中协作与追加非阻塞需求（2026-09-19下午）。** 先修已知问题并交付可用初版，定向重构以满足全部正向行为及长期运行CPU成本为目标，不等待完整重构才处理独立发布问题。Astra集中于最高难度设计和阶段判断，常规实现与验证交Sol/Terra/Luna；Claude按独立worktree的完整主题交接，当前可交Opus5处理B17性能，Fable5.1的耦合模型设计包稍后统一发布。追加D1按选择数量调整连接入口且单球精确结口连最前窗口，D2独立应用列表触发的节能动作及退出后恢复选项，D3超低优先级拉伸透明度探索，均不是初版刚需。具体原需求、建议交互、CPU反馈与实测边界见`docs/handoff/release-priorities-2026-09-19.md`。共享额度下降不能直接拆算成单模型成本，先观察完整批次效率再决定长期总编排安排。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。

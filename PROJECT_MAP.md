@@ -4,6 +4,8 @@
 
 ## 入口
 
+- `~/Documents/Dev/BalloonSpace/docs/handoff/release-priorities-2026-09-19.md`：初版发布优先级、追加连接与应用节能需求、CPU目标和Claude完整任务包。
+
 - `~/Documents/Dev/BalloonSpace/README.md`：构建、启动、测试与测量命令说明。
 - `~/Documents/Dev/BalloonSpace/__deprecated/`：按工作规范「删除即移入」保留的旧文件。
 - `~/Documents/Dev/BalloonSpace/PROJECT_STATUS.md`：当前阶段、已完成内容和下一步。
