@@ -1,0 +1,23 @@
+version=1.2.1
+build=15
+revision=81525ad
+built_at=2026-09-19T12:33:47Z
+configuration=release
+meshes=7
+bunny.balloonmesh
+donut.balloonmesh
+heart.balloonmesh
+notes.balloonmesh
+rabbit-cookie.balloonmesh
+round.balloonmesh
+treble.balloonmesh
+AppIcon.icns=present
+MenuBarIcon.png=present
+MenuBarIcon@2x.png=present
+--prepared:~/Documents/Dev/BalloonSpace/build/BalloonSpace.app/Contents/MacOS/balloonctl
+--validated:~/Documents/Dev/BalloonSpace/build/BalloonSpace.app/Contents/MacOS/balloonctl
+build/BalloonSpace.app: valid on disk
+build/BalloonSpace.app: satisfies its Designated Requirement
+Executable=~/Documents/Dev/BalloonSpace/build/BalloonSpace.app/Contents/MacOS/BalloonSpace
+designated => identifier "dev.kion.balloonspace"
+main_instance=not_running

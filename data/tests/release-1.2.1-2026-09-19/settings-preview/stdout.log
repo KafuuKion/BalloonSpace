@@ -1,0 +1,11 @@
+general：640×720 → settings-general.png
+colors：640×720 → settings-colors.png
+patterns：640×720 → settings-patterns.png
+patterns-scrolled：滚到底部后再截一张 → settings-patterns-scrolled.png
+balloons：640×720 → settings-balloons.png
+physics：640×720 → settings-physics.png
+hotkeys：640×720 → settings-hotkeys.png
+all：640×720 → settings-all.png
+patterns-min：620×520 → settings-patterns-min.png
+patterns-min-scrolled：滚到底部后再截一张 → settings-patterns-min-scrolled.png
+写入 data/tests/release-1.2.1-2026-09-19/settings-preview
