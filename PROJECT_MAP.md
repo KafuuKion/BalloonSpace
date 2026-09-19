@@ -4,6 +4,8 @@
 
 ## 入口
 
+- `~/Documents/Dev/BalloonSpace/docs/handoff/claude-fable-c2-release-2026-09-19.md`：放气态颤动的完整发布修复任务包，含已有证据、量具纠正与文件归属。
+
 - `~/Documents/Dev/BalloonSpace/docs/handoff/release-priorities-2026-09-19.md`：初版发布优先级、追加连接与应用节能需求、CPU目标和Claude完整任务包。
 
 - `~/Documents/Dev/BalloonSpace/README.md`：构建、启动、测试与测量命令说明。
