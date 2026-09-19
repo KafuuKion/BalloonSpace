@@ -1,0 +1,4 @@
+free spring x=-0.15000000000000002, analytic=-0.15
+contact x=0.0, analytic=0, lambda=-0.30000000000000004
+released x=0.04999999999999999, analytic=0.05, lambda=0.0
+three analytic cases passed

@@ -1,0 +1,67 @@
+// 有界可行性实验，仅求一个冻结线性化问题，不接管产品的时间积分或接触生成。
+struct PrototypeRow {
+    let kind: String
+    let entries: [(Int, Vector2)]
+    let c: Double
+    let compliance: Double
+    // 单向约束约定C <= 0，乘子lambda <= 0。
+    let unilateral: Bool
+}
+
+struct PrototypeRowSystem {
+    let masses: [Double]
+    let rows: [PrototypeRow]
+    let dt: Double
+    var displacement: [Vector2]
+    var multipliers: [Double]
+
+    init(masses: [Double], rows: [PrototypeRow], dt: Double) {
+        self.masses = masses
+        self.rows = rows
+        self.dt = dt
+        displacement = Array(repeating: .zero, count: masses.count)
+        multipliers = Array(repeating: 0, count: rows.count)
+    }
+
+    mutating func sweep() {
+        for (index, row) in rows.enumerated() {
+            let alpha = row.compliance / (dt * dt)
+            var residual = row.c + alpha * multipliers[index]
+            var diagonal = alpha
+            for (vertex, gradient) in row.entries {
+                residual += gradient.dot(displacement[vertex])
+                diagonal += gradient.lengthSquared / masses[vertex]
+            }
+            let delta = -residual / diagonal
+            let old = multipliers[index]
+            let proposed = old + delta
+            let next = row.unilateral ? min(proposed, 0) : proposed
+            multipliers[index] = next
+            for (vertex, gradient) in row.entries {
+                displacement[vertex] += gradient * ((next - old) / masses[vertex])
+            }
+        }
+    }
+
+    func residuals() -> (rms: Double, max: Double, byKind: [String: Double], balance: Double) {
+        var sum = 0.0, largest = 0.0
+        var byKind: [String: Double] = [:]
+        var balance = zip(displacement, masses).map { $0.0 * $0.1 }
+        for (index, row) in rows.enumerated() {
+            var residual = row.c + row.compliance / (dt * dt) * multipliers[index]
+            var gradientSquared = 0.0
+            for (vertex, gradient) in row.entries {
+                residual += gradient.dot(displacement[vertex])
+                gradientSquared += gradient.lengthSquared
+                balance[vertex] -= gradient * multipliers[index]
+            }
+            if row.unilateral && multipliers[index] == 0 { residual = max(residual, 0) }
+            let meters = abs(residual) / max(gradientSquared.squareRoot(), 1e-30)
+            sum += meters * meters
+            largest = max(largest, meters)
+            byKind[row.kind] = max(byKind[row.kind] ?? 0, meters)
+        }
+        return ((sum / Double(max(rows.count, 1))).squareRoot(), largest, byKind,
+                balance.map(\.length).max() ?? 0)
+    }
+}

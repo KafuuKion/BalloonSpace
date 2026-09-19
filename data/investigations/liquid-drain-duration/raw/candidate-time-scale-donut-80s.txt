@@ -1,0 +1,5 @@
+2026-09-19 13:05:31.220 liquid-time-scale-candidate[14426:9946153] BalloonSpace: 气球1进入不可恢复状态，已复位并退避到后方
+# 排空曲线：介质=water 重力=开 时长=80.0s 解开气嘴=是
+shape	V0_mL	n0_mmol	d_噴口_mm	t_half_s	t_empty_s	end_frac	end_area	形变v	dp0_Pa	v_jet0	Q0_mLps	末结
+# a2_scale V0_mL=5930.6 Qphysical_mLps=181.8 scale=3.262709
+donut	5921.9	0.000	7.8	3.00	24.50	0.0000	0.0549	1.59	5645	3.74	429.7	解开

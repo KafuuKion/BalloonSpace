@@ -1,0 +1,51 @@
+/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-row-analytic-m_krzl2l/main.swift:113:38: error: value of type 'Vector2' has no member 'lengthSquared'
+111 |             for (vertex, gradient) in row.entries {
+112 |                 residual += gradient.dot(displacement[vertex])
+113 |                 diagonal += gradient.lengthSquared / masses[vertex]
+    |                                      `- error: value of type 'Vector2' has no member 'lengthSquared'
+114 |             }
+115 |             // 首版故意缺累计项，解析回归应变红；红测后修正并保留日志。
+
+/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-row-analytic-m_krzl2l/main.swift:122:38: error: referencing operator function '+=' on 'FloatingPoint' requires that 'Vector2' conform to 'FloatingPoint'
+120 |             multipliers[index] = next
+121 |             for (vertex, gradient) in row.entries {
+122 |                 displacement[vertex] += gradient * ((next - old) / masses[vertex])
+    |                                      `- error: referencing operator function '+=' on 'FloatingPoint' requires that 'Vector2' conform to 'FloatingPoint'
+123 |             }
+124 |         }
+
+Swift.FloatingPoint:1:17: note: where 'Self' = 'Vector2'
+ 1 | public protocol FloatingPoint : Hashable, SignedNumeric, Strideable where Self == Self.Magnitude {
+   |                 `- note: where 'Self' = 'Vector2'
+ 2 |     associatedtype Exponent : SignedInteger
+ 3 |     init(sign: FloatingPointSign, exponent: Self.Exponent, significand: Self)
+
+/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-row-analytic-m_krzl2l/main.swift:136:45: error: value of type 'Vector2' has no member 'lengthSquared'
+134 |             for (vertex, gradient) in row.entries {
+135 |                 residual += gradient.dot(displacement[vertex])
+136 |                 gradientSquared += gradient.lengthSquared
+    |                                             `- error: value of type 'Vector2' has no member 'lengthSquared'
+137 |                 balance[vertex] -= gradient * multipliers[index]
+138 |             }
+
+/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-row-analytic-m_krzl2l/main.swift:137:33: error: referencing operator function '-=' on 'FloatingPoint' requires that 'Vector2' conform to 'FloatingPoint'
+135 |                 residual += gradient.dot(displacement[vertex])
+136 |                 gradientSquared += gradient.lengthSquared
+137 |                 balance[vertex] -= gradient * multipliers[index]
+    |                                 `- error: referencing operator function '-=' on 'FloatingPoint' requires that 'Vector2' conform to 'FloatingPoint'
+138 |             }
+139 |             if row.unilateral && multipliers[index] == 0 { residual = max(residual, 0) }
+
+Swift.FloatingPoint:1:17: note: where 'Self' = 'Vector2'
+ 1 | public protocol FloatingPoint : Hashable, SignedNumeric, Strideable where Self == Self.Magnitude {
+   |                 `- note: where 'Self' = 'Vector2'
+ 2 |     associatedtype Exponent : SignedInteger
+ 3 |     init(sign: FloatingPointSign, exponent: Self.Exponent, significand: Self)
+Traceback (most recent call last):
+  File "/private/tmp/balloonspace-solver-feasibility/data/investigations/rehaul-2026-09/coupled-linearized/check_rows.py", line 34, in <module>
+    subprocess.run(['swiftc', '-O', '-module-cache-path', '/private/tmp/balloon-solver-module-cache', str(p/'main.swift'), '-o', str(p/'check')], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['swiftc', '-O', '-module-cache-path', '/private/tmp/balloon-solver-module-cache', '/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-row-analytic-m_krzl2l/main.swift', '-o', '/var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T/balloon-row-analytic-m_krzl2l/check']' returned non-zero exit status 1.

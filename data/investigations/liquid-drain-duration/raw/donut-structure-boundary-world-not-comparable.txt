@@ -1,0 +1,59 @@
+## donut：区域7 腔6 连接6 气嘴腔=0
+   [0] s0 腔   A_std=0.01286 顶点32 体积模型=tube
+   [1] s1 腔   A_std=0.01357 顶点24 体积模型=tube
+   [2] s2 腔   A_std=0.01263 顶点25 体积模型=tube
+   [3] s3 腔   A_std=0.01060 顶点23 体积模型=tube
+   [4] s4 腔   A_std=0.01133 顶点23 体积模型=tube
+   [5] s5 腔   A_std=0.01237 顶点25 体积模型=tube
+   [6] nozzle 喉道 A_std=0.00007 顶点6 体积模型=blob
+   链接 0-1 喉道=无
+   链接 0-5 喉道=无
+   链接 1-2 喉道=无
+   链接 2-3 喉道=无
+   链接 3-4 喉道=无
+   链接 4-5 喉道=无
+# a2_scale V0_mL=5930.6 Qphysical_mLps=13.6 scale=43.722786
+   t=  0.0 总水=  5919.8 mL | s0 2090.7 mL 液面0.154 底-0.003 | s1 803.6 mL 液面0.209 底0.101 | s2 377.9 mL 液面0.265 底0.181 | s3 221.8 mL 液面0.245 底0.180 | s4 544.3 mL 液面0.211 底0.070 | s5 1881.5 mL 液面0.152 底-0.002
+   t=  0.2 总水=  4300.7 mL | s0 1693.0 mL 液面0.234 底0.065 | s1 90.7 mL 液面0.239 底0.168 | s2 1.2 mL 液面0.251 底0.239 | s3 2.1 mL 液面0.242 底0.228 | s4 14.9 mL 液面0.245 底0.165 | s5 2498.8 mL 液面0.236 底0.068
+   t=  0.3 总水=  2610.6 mL | s0 1506.1 mL 液面0.180 底0.026 | s1 56.4 mL 液面0.185 底0.119 | s2 0.1 mL 液面0.193 底0.183 | s3 0.3 mL 液面0.182 底0.169 | s4 0.9 mL 液面0.143 底0.122 | s5 1046.7 mL 液面0.182 底0.036
+   t=  0.5 总水=  1212.7 mL | s0 74.9 mL 液面0.136 底0.040 | s1 0.9 mL 液面0.140 底0.123 | s2 0.2 mL 液面0.144 底0.129 | s3 0.1 mL 液面0.118 底0.088 | s4 1.3 mL 液面0.067 底0.033 | s5 1135.4 mL 液面0.123 底0.005
+   t=  0.7 总水=   998.9 mL | s0 4.3 mL 液面0.115 底0.021 | s1 1.8 mL 液面0.139 底0.090 | s2 0.2 mL 液面0.127 底0.109 | s3 0.3 mL 液面0.122 底0.090 | s4 5.3 mL 液面0.118 底0.033 | s5 987.0 mL 液面0.108 底-0.000
+   t=  0.8 总水=   687.9 mL | s0 592.8 mL 液面0.106 底-0.000 | s1 64.9 mL 液面0.122 底0.029 | s2 1.2 mL 液面0.122 底0.100 | s3 0.1 mL 液面0.127 底0.120 | s4 0.5 mL 液面0.125 底0.107 | s5 28.5 mL 液面0.109 底0.043
+# a2_chambers phase=first50 last_mL=0:1754.59,1:55.57,2:0.16,3:0.68,4:1.22,5:1193.35
+# a2_chambers phase=middle44 last_mL=0:316.49,1:53.28,2:1.62,3:0.20,4:0.28,5:10.64
+# a2_chambers phase=last6 last_mL=0:103.55,1:23.85,2:0.51,3:0.01,4:0.03,5:1.20
+# a2_link phase=first50 link=0 0>1 samples=29 Vavg_mL=1899.40>62.12 Vlast_mL=1754.59>55.57 headAvg_mm=1.305 sillAvg_mm=nan gapAvg_mm2=1243.512 Qraw_mLps=115.271 QscaledReq_mLps=5039.966 Qmoved_mLps=5039.966 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=first50 link=0 1>0 samples=46 Vavg_mL=237.83>1893.29 Vlast_mL=60.30>1894.04 headAvg_mm=16.987 sillAvg_mm=nan gapAvg_mm2=2614.694 Qraw_mLps=1155.343 QscaledReq_mLps=50514.799 Qmoved_mLps=14216.432 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=45 capacityHit=0
+# a2_link phase=first50 link=1 0>5 samples=38 Vavg_mL=1994.47>2265.86 Vlast_mL=1898.85>1093.23 headAvg_mm=0.556 sillAvg_mm=nan gapAvg_mm2=9289.664 Qraw_mLps=567.549 QscaledReq_mLps=24814.804 Qmoved_mLps=24814.804 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=first50 link=1 5>0 samples=37 Vavg_mL=2363.90>1851.35 Vlast_mL=1193.35>1739.82 headAvg_mm=1.393 sillAvg_mm=nan gapAvg_mm2=8851.191 Qraw_mLps=841.517 QscaledReq_mLps=36793.462 Qmoved_mLps=36793.462 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=first50 link=2 1>2 samples=1 Vavg_mL=60.66>0.03 Vlast_mL=60.66>0.03 headAvg_mm=1.284 sillAvg_mm=nan gapAvg_mm2=20.552 Qraw_mLps=1.957 QscaledReq_mLps=85.552 Qmoved_mLps=85.552 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=first50 link=2 2>1 samples=74 Vavg_mL=52.85>142.77 Vlast_mL=0.16>70.34 headAvg_mm=18.390 sillAvg_mm=nan gapAvg_mm2=588.578 Qraw_mLps=349.106 QscaledReq_mLps=15263.889 Qmoved_mLps=3171.185 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=74 capacityHit=0
+# a2_link phase=first50 link=3 2>3 samples=55 Vavg_mL=36.90>38.82 Vlast_mL=0.12>0.68 headAvg_mm=5.833 sillAvg_mm=nan gapAvg_mm2=404.352 Qraw_mLps=91.906 QscaledReq_mLps=4018.398 Qmoved_mLps=2008.902 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=53 capacityHit=0
+# a2_link phase=first50 link=3 3>2 samples=20 Vavg_mL=73.84>45.21 Vlast_mL=1.00>0.02 headAvg_mm=6.083 sillAvg_mm=nan gapAvg_mm2=663.478 Qraw_mLps=134.220 QscaledReq_mLps=5868.451 Qmoved_mLps=4376.490 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=16 capacityHit=0
+# a2_link phase=first50 link=4 3>4 samples=58 Vavg_mL=63.29>117.68 Vlast_mL=0.71>1.22 headAvg_mm=19.455 sillAvg_mm=nan gapAvg_mm2=643.746 Qraw_mLps=378.207 QscaledReq_mLps=16536.272 Qmoved_mLps=3795.440 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=55 capacityHit=0
+# a2_link phase=first50 link=4 4>3 samples=17 Vavg_mL=14.28>2.16 Vlast_mL=1.76>0.87 headAvg_mm=2.488 sillAvg_mm=nan gapAvg_mm2=80.452 Qraw_mLps=9.785 QscaledReq_mLps=427.808 Qmoved_mLps=427.760 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=1 capacityHit=0
+# a2_link phase=first50 link=5 4>5 samples=60 Vavg_mL=128.26>2233.21 Vlast_mL=1.24>1065.27 headAvg_mm=15.885 sillAvg_mm=nan gapAvg_mm2=1012.909 Qraw_mLps=518.042 QscaledReq_mLps=22650.257 Qmoved_mLps=7689.759 equal=2 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=53 capacityHit=0
+# a2_link phase=first50 link=5 5>4 samples=15 Vavg_mL=2522.06>17.33 Vlast_mL=1541.43>2.77 headAvg_mm=8.924 sillAvg_mm=nan gapAvg_mm2=246.206 Qraw_mLps=51.933 QscaledReq_mLps=2270.674 Qmoved_mLps=2270.674 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=middle44 link=0 0>1 samples=39 Vavg_mL=647.46>26.71 Vlast_mL=316.49>53.28 headAvg_mm=4.468 sillAvg_mm=nan gapAvg_mm2=535.787 Qraw_mLps=64.316 QscaledReq_mLps=2812.088 Qmoved_mLps=2812.088 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=middle44 link=0 1>0 samples=103 Vavg_mL=18.05>353.47 Vlast_mL=72.15>331.38 headAvg_mm=33.350 sillAvg_mm=nan gapAvg_mm2=312.998 Qraw_mLps=63.491 QscaledReq_mLps=2775.990 Qmoved_mLps=1053.212 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=95 capacityHit=0
+# a2_link phase=middle44 link=1 0>5 samples=48 Vavg_mL=607.83>894.30 Vlast_mL=349.41>8.31 headAvg_mm=2.839 sillAvg_mm=nan gapAvg_mm2=2682.495 Qraw_mLps=209.995 QscaledReq_mLps=9181.569 Qmoved_mLps=9081.552 equal=1 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=6 capacityHit=0
+# a2_link phase=middle44 link=1 5>0 samples=94 Vavg_mL=754.86>345.50 Vlast_mL=10.64>292.16 headAvg_mm=28.355 sillAvg_mm=nan gapAvg_mm2=1415.959 Qraw_mLps=179.566 QscaledReq_mLps=7851.119 Qmoved_mLps=7330.870 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=16 capacityHit=0
+# a2_link phase=middle44 link=2 1>2 samples=30 Vavg_mL=13.56>0.35 Vlast_mL=54.11>0.69 headAvg_mm=8.534 sillAvg_mm=nan gapAvg_mm2=18.544 Qraw_mLps=3.058 QscaledReq_mLps=133.689 Qmoved_mLps=69.927 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=14 capacityHit=0
+# a2_link phase=middle44 link=2 2>1 samples=112 Vavg_mL=0.41>22.31 Vlast_mL=1.62>77.61 headAvg_mm=9.661 sillAvg_mm=nan gapAvg_mm2=21.330 Qraw_mLps=4.811 QscaledReq_mLps=210.347 Qmoved_mLps=24.459 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=106 capacityHit=0
+# a2_link phase=middle44 link=3 2>3 samples=74 Vavg_mL=0.31>1.12 Vlast_mL=0.04>0.06 headAvg_mm=13.905 sillAvg_mm=nan gapAvg_mm2=14.126 Qraw_mLps=3.822 QscaledReq_mLps=167.095 Qmoved_mLps=16.566 equal=1 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=64 capacityHit=0
+# a2_link phase=middle44 link=3 3>2 samples=68 Vavg_mL=0.59>0.46 Vlast_mL=0.20>1.21 headAvg_mm=8.530 sillAvg_mm=nan gapAvg_mm2=10.939 Qraw_mLps=2.326 QscaledReq_mLps=101.691 Qmoved_mLps=31.592 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=55 capacityHit=0
+# a2_link phase=middle44 link=4 3>4 samples=91 Vavg_mL=0.92>22.45 Vlast_mL=0.26>0.30 headAvg_mm=10.886 sillAvg_m2026-09-19 13:12:02.266 liquid-time-scale-donut-trace[32933:9993268] BalloonSpace: 气球1进入不可恢复状态，已复位并退避到后方
+m=nan gapAvg_mm2=15.509 Qraw_mLps=3.883 QscaledReq_mLps=169.779 Qmoved_mLps=49.408 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=71 capacityHit=0
+# a2_link phase=middle44 link=4 4>3 samples=51 Vavg_mL=11.31>0.70 Vlast_mL=0.28>0.15 headAvg_mm=8.823 sillAvg_mm=nan gapAvg_mm2=11.845 Qraw_mLps=2.430 QscaledReq_mLps=106.251 Qmoved_mLps=104.032 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=8 capacityHit=0
+# a2_link phase=middle44 link=5 4>5 samples=117 Vavg_mL=12.55>782.55 Vlast_mL=0.21>7.98 headAvg_mm=7.623 sillAvg_mm=nan gapAvg_mm2=111.777 Qraw_mLps=13.616 QscaledReq_mLps=595.317 Qmoved_mLps=478.969 equal=1 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=39 capacityHit=0
+# a2_link phase=middle44 link=5 5>4 samples=25 Vavg_mL=850.79>45.94 Vlast_mL=12.93>0.05 headAvg_mm=12.197 sillAvg_mm=nan gapAvg_mm2=342.884 Qraw_mLps=51.770 QscaledReq_mLps=2263.550 Qmoved_mLps=2263.550 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=last6 link=0 0>1 samples=1 Vavg_mL=238.49>43.44 Vlast_mL=238.49>43.44 headAvg_mm=8.595 sillAvg_mm=nan gapAvg_mm2=664.891 Qraw_mLps=163.793 QscaledReq_mLps=7161.487 Qmoved_mLps=7161.487 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=last6 link=0 1>0 samples=7 Vavg_mL=51.91>176.76 Vlast_mL=23.85>103.55 headAvg_mm=13.467 sillAvg_mm=nan gapAvg_mm2=689.131 Qraw_mLps=198.245 QscaledReq_mLps=8667.842 Qmoved_mLps=3114.580 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=7 capacityHit=0
+# a2_link phase=last6 link=1 5>0 samples=8 Vavg_mL=3.75>192.10 Vlast_mL=1.20>109.52 headAvg_mm=12.607 sillAvg_mm=nan gapAvg_mm2=99.854 Qraw_mLps=20.356 QscaledReq_mLps=890.013 Qmoved_mLps=219.949 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=7 capacityHit=0
+# a2_link phase=last6 link=2 1>2 samples=1 Vavg_mL=44.12>1.00 Vlast_mL=44.12>1.00 headAvg_mm=0.695 sillAvg_mm=nan gapAvg_mm2=53.303 Qraw_mLps=3.733 QscaledReq_mLps=163.207 Qmoved_mLps=163.207 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=0 capacityHit=0
+# a2_link phase=last6 link=2 2>1 samples=7 Vavg_mL=1.05>43.10 Vlast_mL=0.51>17.89 headAvg_mm=5.146 sillAvg_mm=nan gapAvg_mm2=43.559 Qraw_mLps=7.182 QscaledReq_mLps=314.021 Qmoved_mLps=57.698 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=6 capacityHit=0
+# a2_link phase=last6 link=3 3>2 samples=8 Vavg_mL=0.07>0.92 Vlast_mL=0.01>0.39 headAvg_mm=13.044 sillAvg_mm=nan gapAvg_mm2=4.133 Qraw_mLps=1.240 QscaledReq_mLps=54.209 Qmoved_mLps=3.909 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=8 capacityHit=0
+# a2_link phase=last6 link=4 3>4 samples=7 Vavg_mL=0.05>0.10 Vlast_mL=0.01>0.03 headAvg_mm=5.045 sillAvg_mm=nan gapAvg_mm2=4.290 Qraw_mLps=0.817 QscaledReq_mLps=35.709 Qmoved_mLps=3.272 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=7 capacityHit=0
+# a2_link phase=last6 link=4 4>3 samples=1 Vavg_mL=0.07>0.01 Vlast_mL=0.07>0.01 headAvg_mm=0.309 sillAvg_mm=nan gapAvg_mm2=3.036 Qraw_mLps=0.142 QscaledReq_mLps=6.205 Qmoved_mLps=3.976 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=1 capacityHit=0
+# a2_link phase=last6 link=5 4>5 samples=8 Vavg_mL=0.10>2.83 Vlast_mL=0.03>0.90 headAvg_mm=11.188 sillAvg_mm=nan gapAvg_mm2=8.999 Qraw_mLps=2.475 QscaledReq_mLps=108.194 Qmoved_mLps=6.242 equal=0 noWater=0 zeroGap=0 headBlocked=0 sillBlocked=0 inventoryHit=8 capacityHit=0
+   t=  1.0 总水=     1.3 mL | s0 0.2 mL 液面0.416 底0.367 | s1 0.6 mL 液面0.428 底0.390 | s2 0.3 mL 液面0.443 底0.426 | s3 0.0 mL 液面0.464 底0.422 | s4 0.2 mL 液面0.464 底0.418 | s5 0.0 mL 液面0.396 底0.395

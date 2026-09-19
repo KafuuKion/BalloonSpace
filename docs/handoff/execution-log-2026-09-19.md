@@ -6,10 +6,10 @@
 
 | 任务 | 负责人 | 独占范围 | 状态 |
 |---|---|---|---|
-| A1水球抓取，随后A2排空 | Sol | `/private/tmp/balloonspace-liquid-integration`，codex/liquid-integration | A1已完成（决策236）；A2已定位donut直接相邻通道截面塌缩，补真实界面几何诊断 |
+| A1水球抓取，随后A2排空 | Sol | `/private/tmp/balloonspace-liquid-integration`，codex/liquid-integration | A1已完成（决策236）；A2当前共享界面诊断完成并留档，模型未改，任务已结束 |
 | A4水位渲染 | Terra | 渲染隔离worktree；暂只读IF-10及接口 | A4显示源码已收口（决策237），12项定向通过；真实水球动态联测待做 |
-| 重构旧基线盘点 | Luna | baseline-legacy/artifact-inventory.md | 只读历史表与生成版本，避免无依据复用或重复测试 |
-| 求解器可行性验证 | 主代理 | `/private/tmp/balloonspace-solver-feasibility` | 701b9a5旧Core固定，复核既有隐式候选，尚未改Core |
+| 重构旧基线盘点 | Luna | baseline-legacy/artifact-inventory.md | 盘点已留档，接触探针仅编译未运行，任务已结束 |
+| 求解器可行性验证 | 主代理 | `/private/tmp/balloonspace-solver-feasibility` | 旧Core固定；d7c03b1仅data内约束行算子3例解析红绿，未接Core |
 
 所有代理使用各自scratch，不提交主文档、不操作主应用、不push，提交由主代理按显式路径收口。现有`.build-final/`、`.build-merge/`为开工前未跟踪目录，保留。
 
@@ -57,3 +57,8 @@ A1按决策236完成；main从此包含自重倍率默认1的Core变更。701b9a
 ## 额度约束下的收口
 
 需求方通知周额度不足15%，2026-09-19本地16:09重置前不启动新增并行任务。全部subagent已收到约束，现有任务依次结束，不再派下一项。A4显示代码与12项直接验证已完成，真实水球动态验收仍未完成。正式release必须等全部待办与发布前检查通过后重建，当前不提前出包。
+
+
+A4本地提交14fb8fd。A2诊断、B13只读盘点、旧表清单和线性约束行基础原型按决策238存档。统一原型分支d7c03b1未接Core，main默认仍是旧求解器，物理变化仅A1。
+
+额度重置后从以下现有接续点继续，避免重做调查：先对A2当前共享界面候选量实际开放/压窄转移行为，并联测A4真实水位与C8形态；求解器原型需先装配真实冻结状态，明确压力/面积单位，再做非线性与动态行为。B13保持只读结论，暂不把可能退役的帽暴露成设置。仍沿全部待办表推进，最终发布前统一运行全量与打包。

@@ -119,3 +119,7 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/BEHAVIOR-ACCEPTANCE.md`：正向物理/交互验收动作、原始需求出处及第三十批需求方定案(a)-(g)，与稳定性检查共同使用。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-surface-rendering/`与`liquid-surface-setting/`：决策237的水位显示生产入口红绿、七形状受控图、分腔故障注入、掩码栅格比较与12项联测。回归入口`Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift`。
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-drain-duration/`与`liquid-direct-link-geometry/`：决策238的七形状排水候选与donut当前共享界面诊断，产品排水模型未变。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/coupled-linearized/`：d7c03b1独立线性约束行算子及3例解析红绿，未接产品Core；`baseline-legacy/artifact-inventory.md`记录旧表出处与缺口，`contact/`明确仅编译未运行。
+- `~/Documents/Dev/BalloonSpace/data/investigations/physics-setting-scope/`：B13只读设置范围盘点，未新增产品控制。
