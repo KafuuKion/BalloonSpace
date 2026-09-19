@@ -848,6 +848,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 227. **调查测试默认输出移到临时目录（B12，2026-09-19）。** `FullscreenCornerAreaTests`与`OutlineAndSilhouetteAliasingInvestigationTests`原先把报告、PNG及数字表直接写回`data/`的固定历史路径。两套件改用系统临时目录加进程号，分别允许`BALLOON_FULLSCREEN_CORNER_AREA_OUTPUT_DIR`与`BALLOON_OUTLINE_ALIASING_OUTPUT_DIR`显式指定保存目录；没有新增通用框架或产品开关。实际运行`testCornerAreaVersusBalloonSize`1项0失败，报告落在指定的`/private/tmp`目录，项目历史文件内容保持不变；默认路径与另一套件的同类输出入口通过代码核对，未为路径调整重跑完整轮廓调查。无产品代码变化。留档`data/investigations/probe-output-isolation/README.md`。
 
+228. **重建世界后恢复连接（B6，2026-09-19）。** 原存档只保存气球橡皮筋，未保存共享气嘴和窗口绳，且`connectionCommands`没有调用点。现在按存档数组下标保存三类连接；出生队列完成后取得实际新ID，再按种类生成连接命令。冷启动、节能释放恢复与显示重配使用同一待恢复状态；显示重配不再因有连接而跳过位置映射。窗口绳只恢复到当前追踪表中仍存在的同一窗口，缺失时只跳过该连接。真实世界3只球的旧ID[1,2,3]变为[4,5,6]，首帧只出生2只时不连，第二帧齐全后发3条命令；普通绳／共享气嘴／窗口绳由1／0／0恢复为1／1／1。基线27项通过，新回归改前2项红（共享节点与窗口连接为0），改后3项绿；最终3套件45项0失败，SwiftPM debug、MacBook Air M5、16GB，脚本墙钟7s。无Core与资产变化。留档`data/investigations/connection-restoration/README.md`。
+
 **~~待办（需求方2026-09-16排队）：EDR高光，Liquid Glass最后。~~ EDR 渲染侧已做（决策185），显示侧待复测。** 镜面高光已实施（决策124）。下一步是EDR：`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让决策124的高光亮过1.0。必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。
 
 **（原文留档）待办：气球的亮面感 —— 先做镜面高光，再做EDR，Liquid Glass最后。** 需求方指出气球「整体比较平，没有真实气球的光滑的亮面感」。根因是着色器**根本没有镜面项**，只有邻球面光源的漫射贡献。第一步不需要任何系统组件：从`boundaryDistance`合成伪法线（把气球当鼓起的曲面，法线z分量取√boundaryDistance、xy取指向轮廓的梯度），对全局光源算Blinn-Phong高光，得到一个小而锐的高光斑加一圈宽边缘光。纯着色器改动、无额外依赖、Windows可移植。之后再接EDR让高光亮过1.0。

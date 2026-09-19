@@ -49,6 +49,13 @@ final class WorldPersistence {
         /// 两端在`balloons`数组里的下标（ID每次启动都会变，不能存ID）。
         var indexA: Int
         var indexB: Int?
+        /// 共享气嘴可能连接两只以上气球。老存档没有该字段时仍按`indexA/indexB`恢复。
+        var memberIndices: [Int]? = nil
+        /// 窗口连接只在恢复时仍能找到同一个真实窗口才重建。
+        var windowID: Int? = nil
+        /// 锚点相对窗口左下角的偏移。用可选字段兼容既有存档。
+        var windowLocalX: Double? = nil
+        var windowLocalY: Double? = nil
     }
 
     struct SavedWorld: Codable {
@@ -75,8 +82,8 @@ final class WorldPersistence {
     }
 
     /// 从世界快照提取要保存的内容。
-    func save(_ snapshot: WorldSnapshot) {
-        let world = WorldPersistence.saved(from: snapshot)
+    func save(_ snapshot: WorldSnapshot, windows: [WindowObstacle] = []) {
+        let world = WorldPersistence.saved(from: snapshot, windows: windows)
         let url = fileURL
         queue.async {
             guard let data = try? JSONEncoder().encode(world) else { return }
@@ -90,7 +97,7 @@ final class WorldPersistence {
     /// 走的就是「快照→存档结构→映射位置→`restoreCommands`」这条路——与启动时从存档恢复
     /// **完全同一条代码路径**，不另写一份出生逻辑，形状/颜色/气量/气体/打结/自动充气/层级/
     /// 图案/显式层级/禁用退避这九项因此逐字段跟着走。
-    static func saved(from snapshot: WorldSnapshot) -> SavedWorld {
+    static func saved(from snapshot: WorldSnapshot, windows: [WindowObstacle] = []) -> SavedWorld {
         var index: [BalloonID: Int] = [:]
         var balloons: [SavedBalloon] = []
         for b in snapshot.balloons {
@@ -103,11 +110,26 @@ final class WorldPersistence {
                                          layerIsExplicit: b.layerIsExplicit,
                                          retreatDisabled: b.retreatDisabled))
         }
-        let connections: [SavedConnection] = snapshot.connections.compactMap { c in
+        var connections: [SavedConnection] = snapshot.connections.compactMap { c in
             guard let a = index[c.balloonA] else { return nil }
-            // 与窗口的连接不保存：窗口ID下次启动不再有效
-            guard let other = c.balloonB, let b = index[other] else { return nil }
-            return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: b)
+            switch c.kind {
+            case .rubberBandBalloon:
+                guard let other = c.balloonB, let b = index[other] else { return nil }
+                return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: b)
+            case .rubberBandWindow:
+                guard let windowID = c.windowID,
+                      let window = windows.first(where: { $0.id == windowID }) else { return nil }
+                return SavedConnection(kind: c.kind.rawValue, indexA: a, indexB: nil,
+                                       windowID: windowID,
+                                       windowLocalX: Double(c.endpointB.x) - window.frame.x,
+                                       windowLocalY: Double(c.endpointB.y) - window.frame.y)
+            }
+        }
+        for node in snapshot.sharedNozzleNodes {
+            let members = node.members.compactMap { index[$0] }
+            guard members.count > 1 else { continue }
+            connections.append(SavedConnection(kind: "sharedNozzle", indexA: members[0],
+                                               indexB: members[1], memberIndices: members))
         }
         return SavedWorld(savedAt: Date(), balloons: balloons, connections: connections)
     }
@@ -161,10 +183,37 @@ final class WorldPersistence {
     }
 
     /// 连接的恢复要等气球都出生、拿到ID之后才能发（`AppDelegate`在恢复后的第一帧快照里做）。
-    static func connectionCommands(from saved: SavedWorld, ids: [BalloonID]) -> [WorldCommand] {
+    static func connectionCommands(from saved: SavedWorld, ids: [BalloonID],
+                                   windows: [WindowObstacle] = []) -> [WorldCommand] {
         saved.connections.compactMap { c in
-            guard c.indexA < ids.count, let bi = c.indexB, bi < ids.count else { return nil }
-            return .connect(idA: ids[c.indexA], idB: ids[bi])
+            guard ids.indices.contains(c.indexA) else { return nil }
+            switch c.kind {
+            case ConnectionSnapshot.Kind.rubberBandBalloon.rawValue:
+                guard let bi = c.indexB, ids.indices.contains(bi) else { return nil }
+                return .connect(idA: ids[c.indexA], idB: ids[bi])
+            case ConnectionSnapshot.Kind.rubberBandWindow.rawValue:
+                guard let windowID = c.windowID,
+                      windows.contains(where: { $0.id == windowID }),
+                      let x = c.windowLocalX, let y = c.windowLocalY else { return nil }
+                return .connectToWindow(id: ids[c.indexA], windowID: windowID,
+                                        localPoint: Vector2(x: x, y: y))
+            case "sharedNozzle":
+                let indices = c.memberIndices ?? [c.indexA, c.indexB].compactMap { $0 }
+                let members = indices.compactMap { ids.indices.contains($0) ? ids[$0] : nil }
+                guard members.count > 1 else { return nil }
+                return .bindForever(ids: members)
+            default:
+                return nil
+            }
         }
+    }
+
+    /// 恢复命令可能分多帧出生。只有计划内气球全都拿到实际新ID之后才生成连接命令。
+    static func connectionCommandsIfReady(from saved: SavedWorld, replacing oldIDs: Set<BalloonID>,
+                                          restoredCount: Int, snapshot: WorldSnapshot,
+                                          windows: [WindowObstacle]) -> [WorldCommand]? {
+        let ids = snapshot.balloons.map(\.id).filter { !oldIDs.contains($0) }
+        guard ids.count >= restoredCount else { return nil }
+        return connectionCommands(from: saved, ids: Array(ids.prefix(restoredCount)), windows: windows)
     }
 }

@@ -1,0 +1,37 @@
+[0/1] Planning build
+Building for debugging...
+[0/13] Write sources
+[2/13] Write swift-version--58304C5D6DBC2206.txt
+[4/10] Compiling BalloonSpace WorldPersistence.swift
+[5/10] Compiling BalloonSpace WindowLighting.swift
+[6/10] Emitting module BalloonSpace
+[7/11] Compiling BalloonSpace AppDelegate.swift
+[7/12] Write Objects.LinkFileList
+[8/12] Linking BalloonSpace
+[9/12] Applying BalloonSpace
+[11/18] Compiling BalloonSpaceTests CustomGasTests.swift
+[12/18] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[13/18] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[14/18] Emitting module BalloonSpaceTests
+[15/18] Compiling BalloonSpaceTests LightingTests.swift
+[16/18] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+[16/18] Write Objects.LinkFileList
+[17/18] Linking BalloonSpacePackageTests
+Build complete! (3.85s)
+error: Process '/Applications/Xcode.app/Contents/Developer/usr/bin/xctest -XCTest BalloonSpaceTests.ConnectionRestorationTests/testMissingWindowSkipsOnlyWindowConnection,BalloonSpaceTests.ConnectionRestorationTests/testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds /private/tmp/balloon-b6-build/arm64-apple-macosx/debug/BalloonSpacePackageTests.xctest' exited with unexpected signal code 5
+Test Suite 'Selected tests' started at 2026-09-19 12:43:21.893.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 12:43:21.893.
+Test Suite 'ConnectionRestorationTests' started at 2026-09-19 12:43:21.893.
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testMissingWindowSkipsOnlyWindowConnection]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift:89: error: -[BalloonSpaceTests.ConnectionRestorationTests testMissingWindowSkipsOnlyWindowConnection] : XCTAssertTrue failed
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testMissingWindowSkipsOnlyWindowConnection]' failed (0.170 seconds).
+Test Case '-[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift:42: error: -[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds] : XCTAssertEqual failed: ("0") is not equal to ("1")
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift:43: error: -[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds] : XCTAssertEqual failed: ("0") is not equal to ("1")
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift:74: error: -[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds] : XCTAssertEqual failed: ("0") is not equal to ("1")
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ConnectionRestorationTests.swift:75: error: -[BalloonSpaceTests.ConnectionRestorationTests testRestoreAfterIDsChangePreservesAllSupportedConnectionKinds] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Swift/ContiguousArrayBuffer.swift:692: Fatal error: Index out of range
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

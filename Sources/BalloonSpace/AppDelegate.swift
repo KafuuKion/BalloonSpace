@@ -44,6 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var latestObstacles = ObstacleSnapshot.empty
     private var pendingCommands: [WorldCommand] = []
     private var latestSnapshot: WorldSnapshot?
+    /// 出生命令分多帧执行，连接必须等计划内气球全部拿到实际新ID后再补。
+    /// 三条重建路径都写这一个状态，物理线程在产出快照后按同一顺序完成恢复。
+    private var pendingConnectionRestoration: (saved: WorldPersistence.SavedWorld,
+                                               replacing: Set<BalloonID>, restoredCount: Int)?
     private var trackingMetrics = WindowTrackingMetrics(mode: .auto, effectiveMode: .polling, sampleRateHz: 0, queryDurationMilliseconds: 0, cpuSeconds: 0, accessibilityTrusted: false)
     private var displayLink: CADisplayLink?
     private var statusItem: NSStatusItem!
@@ -523,11 +527,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 「启动时随机气球颜色 / 类型」决定是轮流取配置里的第一项还是随机。
     private func startupBalloonCommands() -> [WorldCommand] {
         let s = settingsStore.settings
+        pendingConnectionRestoration = nil
         if !s.resetCountOnLaunch, let saved = WorldPersistence.shared.load() {
             let commands = WorldPersistence.restoreCommands(from: saved, available: availableShapes(),
                                                             colors: settingsStore.balloonColors,
                                                             limit: s.maxBalloonCount)
-            if !commands.isEmpty { return commands }
+            if !commands.isEmpty {
+                if !saved.connections.isEmpty {
+                    pendingConnectionRestoration = (saved, [], commands.count)
+                }
+                return commands
+            }
         }
         let count = min(s.defaultBalloonCount, s.maxBalloonCount)
         guard count > 0 else { return [] }
@@ -839,6 +849,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                                                        interactionActive: interactionActive)
 
                 self.lock.lock()
+                if let restoration = self.pendingConnectionRestoration,
+                   let connectionCommands = WorldPersistence.connectionCommandsIfReady(
+                    from: restoration.saved, replacing: restoration.replacing,
+                    restoredCount: restoration.restoredCount, snapshot: snapshot,
+                    windows: raw.windows) {
+                    self.pendingCommands.append(contentsOf: connectionCommands)
+                    self.pendingConnectionRestoration = nil
+                }
                 self.latestSnapshot = snapshot
                 self.allQuietFlag = quiet
                 self.physicsStepDurations.append(snapshot.stepDuration)
@@ -1152,6 +1170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lock.lock()
         latestSnapshot = nil
         deferredStartupCommands = nil
+        pendingConnectionRestoration = nil
         world = PhysicsWorld(settings: effectivePhysicsSettings,
                              rng: RandomSource(seed: UInt64(Date().timeIntervalSince1970)))
         // 新的`PhysicsWorld`实例不认识任何形状——`registerMesh`是世界侧的状态，跟渲染器
@@ -1613,37 +1632,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard old.width > 0, old.height > 0, new.width > 0, new.height > 0 else { return }
         lock.lock()
         let snapshot = latestSnapshot
+        let windows = latestObstacles.windows
         lock.unlock()
         guard let snapshot, !snapshot.balloons.isEmpty else { return }
-        // 两道「不做」的闸（代价大于收益时不动世界）：
-        //
-        // 1. **每只球都已经在新区域里**就不动。比例修好之后允许区域的**宽度**（米）其实与屏幕
+        // **每只球都已经在新区域里**就不动。比例修好之后允许区域的**宽度**（米）其实与屏幕
         //    无关——`displayScale`正比于主屏物理宽度，`pointsPerMeter = 点/毫米 × displayScale × 1000`
         //    里的物理宽度因此约掉，区域宽恒等于 3.32 m（需求方两份日志里外接屏与内置屏都是
         //    3.3203，正是这个道理），只有**高度**随宽高比变。所以绝大多数重配根本不需要动气球，
         //    只有被新区域切掉的那几只才需要。
-        // 2. **有活着的连接时不动**。重生走的是「删掉再按存档恢复」，而连接的恢复要等新ID出来
-        //    （`WorldPersistence.connectionCommands`至今没有调用点，启动路径同样不恢复连接），
-        //    这时候重映射会把用户连好的绳子弄丢。宁可让被切掉的那几只球靠世界自己的硬边界
-        //    慢慢推回来，也不要为了位置更好看而丢掉连接。
         if snapshot.balloons.allSatisfy({ new.contains(Vector2(x: Double($0.centroid.x),
                                                                y: Double($0.centroid.y))) }) { return }
-        if snapshot.connections.contains(where: { $0.isActive }) {
-            NSLog("BalloonSpace: 屏幕重配后有气球落在新区域外，但世界里有活着的连接，跳过位置重映射（避免丢连接）")
-            return
-        }
         // 边距取气球外接框的半宽中位数的量级——直接用最大的那只的半宽，夹回来的球整只可见
         let halfWidth = snapshot.balloons.map { b -> Double in
             guard !b.vertices.isEmpty else { return 0 }
             let xs = b.vertices.map { Double($0.x) }
             return (xs.max()! - xs.min()!) / 2
         }.max() ?? 0
-        let saved = WorldPersistence.saved(from: snapshot)
+        let saved = WorldPersistence.saved(from: snapshot, windows: windows)
         let moved = WorldPersistence.remapped(saved, from: old, to: new, margin: halfWidth)
         let restore = WorldPersistence.restoreCommands(from: moved, available: availableShapes(),
                                                        colors: settingsStore.balloonColors,
                                                        limit: settingsStore.settings.maxBalloonCount)
         guard !restore.isEmpty else { return }
+        if !moved.connections.isEmpty {
+            lock.lock()
+            pendingConnectionRestoration = (moved, Set(snapshot.balloons.map(\.id)), restore.count)
+            lock.unlock()
+        }
         NSLog("BalloonSpace: 屏幕重配，%d只气球按相对位置从%@映射到%@",
               restore.count, DisplayDiagnostics.fmt(old), DisplayDiagnostics.fmt(new))
         enqueue(snapshot.balloons.map { WorldCommand.removeBalloon(id: $0.id) } + restore)
@@ -2198,9 +2213,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func saveWorldState() {
         lock.lock()
         let snapshot = latestSnapshot
+        let windows = latestObstacles.windows
         lock.unlock()
         guard let snapshot else { return }
-        WorldPersistence.shared.save(snapshot)
+        WorldPersistence.shared.save(snapshot, windows: windows)
     }
 
     // MARK: 菜单与指标

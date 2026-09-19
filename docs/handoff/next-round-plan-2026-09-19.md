@@ -23,7 +23,7 @@
 | B3 | 单只放气 bunny 吸球（需求方图 05／06）离屏未复现 | 推测是重力下持续接触、与 B1 同源；需要需求方给一段可复现的操作或在真机录快照 | opus | 中，需先复现 |
 | B4 | `driftOutOfCover` 挑方向不问「放不放得下」 | 轨三留下；给它一个自由跨度判据（`freeSpanReleaseFactor` 激进档 0.95／0.25 有收益但会撞决策194 那一族，要先重跑 253 格扫描） | opus | 中，300k |
 | B5 | heart 挤压下腔压在近 λ_max 处发散；λ 越兜底线与自交在 bunny 0.85 档、notes 变差；notes 自由态 λ 6.145 越 λ_max | 轨二记录，与决策191 的「喇叭口几何」同根：主腔被压掉的面积往哪去 | opus | 大，500k 以上 |
-| B6 | `WorldPersistence.connectionCommands` 无调用点：连接（绳子、共享气嘴）在任何重启路径都不恢复 | 轨八绕开；接进 `restoreCommands` 并加恢复测试 | sonnet | 小到中，150k |
+| B6 | **已做（决策228）**世界重建后按实际新ID恢复普通绳、共享气嘴和仍存在的窗口绳 | 三类连接1／0／0→1／1／1，45项定向通过；留档`data/investigations/connection-restoration/README.md` | sonnet | 已完成 |
 | B7 | 分辨率变更真机复测 | 需求方插拔镜像外接屏；看 `writeDisplayState` 新日志「看门狗重建次数 > 0」即坐实推测 | 需求方 | 无 |
 | B8 | 窗口光照实机复测、`spotOutwardFraction` 0.25／1.0 候选出图、多窗口重叠 | 轨六留下 | sonnet | 小，100k |
 | B9 | 图案预览接自定义 `ColorPicker`；debug 下首次真管线预览需静置 5 s | 轨五留下 | sonnet | 小，100k |
