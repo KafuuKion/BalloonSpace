@@ -52,6 +52,8 @@
 
 ## 开发工具（2026-09-14新增）
 
+- `~/Documents/Dev/BalloonSpace/data/investigations/probe-output-isolation/README.md`：两套调查默认临时输出与显式留档变量的验证，决策227。
+
 - `~/Documents/Dev/BalloonSpace/data/investigations/thermal-release-hysteresis/README.md`：温控迟滞设置的改前量化、产品入口红绿与100项定向回归，决策226。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/execution-log-2026-09-19.md`：全待办实施分工、状态、依赖和最终release收口记录。

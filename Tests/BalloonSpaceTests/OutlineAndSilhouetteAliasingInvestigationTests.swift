@@ -10,10 +10,18 @@ import BalloonCore
 /// 各拐角候选的PNG对照，供需求方直接看图；(二) 抗锯齿管线（`BalloonRenderer.antialiasSampleCount`）
 /// 开关前后的轮廓像素锯齿度，量法是沿轮廓法向对alpha通道做子像素采样、量10%到90%过渡宽度的方差。
 ///
-/// 输出目录：`data/investigations/outline-and-silhouette-aliasing/`。跑一次生成全部图与数字表，
-/// README由此照抄，原始文本另存`numbers.md`。
+/// 输出目录默认是系统临时目录，也可用`BALLOON_OUTLINE_ALIASING_OUTPUT_DIR`显式指定。
+/// 跑一次生成全部图与数字表，README由此照抄，原始文本另存`numbers.md`。
 final class OutlineAndSilhouetteAliasingInvestigationTests: XCTestCase {
-    private static let outputDir = "data/investigations/outline-and-silhouette-aliasing"
+    private static let outputDir: String = {
+        if let explicit = ProcessInfo.processInfo.environment["BALLOON_OUTLINE_ALIASING_OUTPUT_DIR"],
+           !explicit.isEmpty {
+            return explicit
+        }
+        return FileManager.default.temporaryDirectory
+            .appendingPathComponent("balloon-probe-outline-silhouette-aliasing-\(ProcessInfo.processInfo.processIdentifier)")
+            .path
+    }()
     private static let shapes = ["round", "heart", "bunny", "donut", "treble", "notes", "rabbit-cookie"]
 
     private var savedStyle: BalloonRenderer.CornerJoinStyle = .roundJoin

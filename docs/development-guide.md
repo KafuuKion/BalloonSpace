@@ -846,6 +846,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 226. **温度释放迟滞成为设置项（A6，2026-09-19）。** 原实现固定2°C，85°C阈值下降速后必须低于83°C才恢复。新增`AppSettings.thermalReleaseHysteresisCelsius`，默认2、范围0到10，沿现有Codable持久化与settings整包IPC读写；`SettingsStore.powerPolicy`映射到`PowerPolicy`，`ThermalPressureMonitor.observe`只在释放侧使用，进入阈值、持续时间与温度不可用时的系统档位回退保持原规则。设置页、恢复默认、英日翻译、旧配置缺键默认同步。实测0／2／10°C分别在低于85／83／75°C恢复。同一产品入口红跑23项中2处红，改后23项全绿；最终`ThermalPressureMonitorTests`23、`SettingsTests`50、`PersistenceAndIPCTests`27，共100项0失败，第二层0项。MacBook Air M5／16GB／SwiftPM debug，定向脚本8s。无Core或资产变化、未跑全量。留档`data/investigations/thermal-release-hysteresis/README.md`。
 
+227. **调查测试默认输出移到临时目录（B12，2026-09-19）。** `FullscreenCornerAreaTests`与`OutlineAndSilhouetteAliasingInvestigationTests`原先把报告、PNG及数字表直接写回`data/`的固定历史路径。两套件改用系统临时目录加进程号，分别允许`BALLOON_FULLSCREEN_CORNER_AREA_OUTPUT_DIR`与`BALLOON_OUTLINE_ALIASING_OUTPUT_DIR`显式指定保存目录；没有新增通用框架或产品开关。实际运行`testCornerAreaVersusBalloonSize`1项0失败，报告落在指定的`/private/tmp`目录，项目历史文件内容保持不变；默认路径与另一套件的同类输出入口通过代码核对，未为路径调整重跑完整轮廓调查。无产品代码变化。留档`data/investigations/probe-output-isolation/README.md`。
+
 **~~待办（需求方2026-09-16排队）：EDR高光，Liquid Glass最后。~~ EDR 渲染侧已做（决策185），显示侧待复测。** 镜面高光已实施（决策124）。下一步是EDR：`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让决策124的高光亮过1.0。必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。
 
 **（原文留档）待办：气球的亮面感 —— 先做镜面高光，再做EDR，Liquid Glass最后。** 需求方指出气球「整体比较平，没有真实气球的光滑的亮面感」。根因是着色器**根本没有镜面项**，只有邻球面光源的漫射贡献。第一步不需要任何系统组件：从`boundaryDistance`合成伪法线（把气球当鼓起的曲面，法线z分量取√boundaryDistance、xy取指向轮廓的梯度），对全局光源算Blinn-Phong高光，得到一个小而锐的高光斑加一圈宽边缘光。纯着色器改动、无额外依赖、Windows可移植。之后再接EDR让高光亮过1.0。

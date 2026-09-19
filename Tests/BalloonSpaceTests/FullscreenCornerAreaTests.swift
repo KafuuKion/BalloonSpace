@@ -7,14 +7,25 @@ import BalloonCore
 ///
 /// 需求方2026-09-17的原话：「气球退避机制关闭或失效时，气球会被挤压到菜单栏中，或者屏幕四角，
 /// 需要测算这部分的面积是否可能导致判据失效」。这里**只离屏测算数字**，不实施全屏判据本身
-/// （判据本身是第二、三批的事）——产出`data/perf/fullscreen-corner-area-2026-09-17.md`，
+/// （判据本身是第二、三批的事）——默认产出到系统临时目录，也可用
+/// `BALLOON_FULLSCREEN_CORNER_AREA_OUTPUT_DIR`显式指定留档目录。
 /// 回答两件事：`allowedBounds`用的是`frame`还是`visibleFrame`；铺满窗口之后剩下的面积够不够塞下一只气球。
 ///
 /// 全部走产品代码本身（`DisplayManager.pointsPerMeter`、真实`Resources/meshes/*.balloonmesh`的
 /// `standardBoundingBox`），不是测试里另编一套数字——跟`MultiDisplayTests`同一个原则。
 final class FullscreenCornerAreaTests: XCTestCase {
 
-    /// 方案B15：本套件是探针/调查型套件（会往`data/perf`写留档报告），日常全量默认跳过，
+    private static let outputDir: String = {
+        if let explicit = ProcessInfo.processInfo.environment["BALLOON_FULLSCREEN_CORNER_AREA_OUTPUT_DIR"],
+           !explicit.isEmpty {
+            return explicit
+        }
+        return FileManager.default.temporaryDirectory
+            .appendingPathComponent("balloon-probe-fullscreen-corner-area-\(ProcessInfo.processInfo.processIdentifier)")
+            .path
+    }()
+
+    /// 方案B15：本套件是探针/调查型套件（会写留档报告），日常全量默认跳过，
     /// 出包前用`BALLOON_SLOW_TESTS=1`（或`scripts/dev/test_fast.sh --slow`）显式跑一遍。
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -68,7 +79,7 @@ final class FullscreenCornerAreaTests: XCTestCase {
         4 * (radius * radius - Double.pi * radius * radius / 4)
     }
 
-    /// 主测试：读真实资产求最大气球标准面积，逐屏逐口径算剩余可用面积，写`data/perf/`报告。
+    /// 主测试：读真实资产求最大气球标准面积，逐屏逐口径算剩余可用面积，写调查报告。
     func testCornerAreaVersusBalloonSize() throws {
         // 1) 气球标准包围盒：读真实`Resources/meshes/*.balloonmesh`，用产品自己的`standardBoundingBox`
         //    （`Sources/BalloonCore/MeshAsset.swift`），不是从`PROJECT_STATUS.md`抄数字。
@@ -160,8 +171,7 @@ final class FullscreenCornerAreaTests: XCTestCase {
         md += "   出生点选取（`leastOverlappingSpawn`等）的大改动，不建议在实现全屏判据时顺带做；更小的改法是给判据本身加一条\n"
         md += "   兜底：冻结前额外确认「没有气球的质心落在菜单栏/Dock那条留白里」，两条都满足才真的冻结。\n"
 
-        let outDir = "data/perf"
-        try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
-        try md.write(toFile: "\(outDir)/fullscreen-corner-area-2026-09-17.md", atomically: true, encoding: .utf8)
+        try? FileManager.default.createDirectory(atPath: Self.outputDir, withIntermediateDirectories: true)
+        try md.write(toFile: "\(Self.outputDir)/fullscreen-corner-area-2026-09-17.md", atomically: true, encoding: .utf8)
     }
 }

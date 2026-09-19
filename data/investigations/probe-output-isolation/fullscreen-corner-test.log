@@ -1,0 +1,18 @@
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.11s)
+Test Suite 'Selected tests' started at 2026-09-19 12:30:35.856.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 12:30:35.857.
+Test Suite 'FullscreenCornerAreaTests' started at 2026-09-19 12:30:35.857.
+Test Case '-[BalloonSpaceTests.FullscreenCornerAreaTests testCornerAreaVersusBalloonSize]' started.
+Test Case '-[BalloonSpaceTests.FullscreenCornerAreaTests testCornerAreaVersusBalloonSize]' passed (0.075 seconds).
+Test Suite 'FullscreenCornerAreaTests' passed at 2026-09-19 12:30:35.933.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.075 (0.076) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 12:30:35.933.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.075 (0.076) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 12:30:35.933.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.075 (0.076) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
