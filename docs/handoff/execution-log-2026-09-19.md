@@ -74,3 +74,9 @@ A4本地提交14fb8fd。A2诊断、B13只读盘点、旧表清单和线性约束
 ## 决策242：发布优先级与液体接续修订
 
 16:09额度已重置，goal mode仍暂停，普通任务继续。当前顺序是既有发布阻塞、正向行为验收和release性能核对。A2共享界面候选不再做10到12倍倍率扫描，先核对实际水力通路、液体体积、空腔厚度、膜形态耦合和喷口浸没条件；A4源码与离屏验证已完成，真实水球重量感、柔软回弹、液面晃荡和翻转仍待开发包验收。B17视觉已过，性能由Claude Opus5独占；Fable C2任务包已交用户但尚未收到启动确认。B11只读结论排除「完全放气」作为已知缺陷，只保留单次/长按放气对纯水无作用及非气嘴末端附肢无水库存/水位。B13只读结论完成，不把内部static全量暴露为默认设置。D1到D3均非初版刚需，D1复用现有绳，不新增绳种。正向行为继续按`data/investigations/rehaul-2026-09/BEHAVIOR-ACCEPTANCE.md`验收。
+
+## 决策243：B17性能收口整合
+
+B17源分支`d71e80d`、`02266ca`已整合到main。产品唯一变更是`BalloonRenderer.prepareSelectionMask`将多次map/min/max改为一次直接分量遍历，guard和视觉路径保持不变。Apple M5 MacBook Air、16GB、macOS26.5.1、release同构建、12只球、1800×1800、4x下，CPU中位14.103→3.411ms，GPU中位2.386→0.602ms；改后5组GPU中位0.592到0.604ms。不能称20只球实测，也不能称比父版0.897ms快；GPU降频机理和600帧环境差异仅作推测。七形状同构建改前后图逐字节相同。合并后以独立scratch运行`test_fast.sh`过滤`OutlineCornerJoinTests`14项和`SelectionOutlineTests`5项，共19项通过；B17新增5个GPU probe默认跳过。日志见`data/investigations/selection-glow-seams/claude-performance/merge-validation/`。
+
+C8状态补记：Sol的真实产品路径基线显示round、donut、bunny落地后高宽比相对零重力下降48.5%、29.4%、38.4%，液量仅有浮点精度内差异，不可恢复复位为0。donut面积减少26.3%只登记为待解释差异，不能直接归因体积丢失或缺陷；水球渲染观感仍待验收。

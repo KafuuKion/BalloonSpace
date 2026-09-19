@@ -1046,3 +1046,5 @@ build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 scripts/dev/test_fast.sh              # 日常：3个慢探针套件（CoveredScreenTests等）算跳过
 scripts/dev/test_fast.sh --slow       # 出包前：慢探针套件也跑，数目与串行全量基线对齐
 ```
+
+243. **选中态辉光性能收口（2026-09-19）。** `BalloonRenderer.prepareSelectionMask`原先对带片顶点做多次`map`和包围框遍历，改为一次直接读取分量，保留同球通道max、孔环、圆角带片、4xMSAA和无选择路径。Apple M5 MacBook Air、16GB、macOS26.5.1、release同构建、12只球、1800×1800、4x下，CPU中位14.103→3.411ms，GPU中位2.386→0.602ms；改后5组GPU中位0.592到0.604ms。七形状同构建改前后图逐字节相同，合并后`OutlineCornerJoinTests`14项与`SelectionOutlineTests`5项通过。不能称20只球实测，也不能称比父版0.897ms快；GPU降频机理和600帧环境差异仅作推测。新增5个GPU probe只有显式`BALLOON_B17_GPU_PROBE=1`才运行，默认跳过。调查和合并回归日志见`data/investigations/selection-glow-seams/claude-performance/`。

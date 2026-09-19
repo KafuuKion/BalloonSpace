@@ -30,9 +30,13 @@ D1其他窗口阻挡方案已接受：同碰撞层的窗口把现有绳推弯，
 
 D2建议已获需求方接受：所有目标应用退出后默认自动停用该来源；用户关闭此选项时，保留应用触发的节能状态直到手动解除。应用以bundle identifier识别，通过系统启动/退出通知更新；不新增高频进程轮询。D3安排也已获接受。
 
-## 可立即交给Claude Opus5的任务包
+## B17最新状态（决策243）
 
-需求方已于2026-09-19约16:04转发并确认Claude Opus5开始工作。B17性能主题现由该agent独占，GPT侧不得并行修改相关Renderer与测试；后续以其提交和回报为接续点。
+B17性能收口已由Claude Opus5完成并整合到main，产品改动仅是`BalloonRenderer.prepareSelectionMask`把多次map/min/max改为一次直接分量遍历。release同构建、12只球、1800×1800、4x、Apple M5 Air16GB/macOS26.5.1：CPU中位14.103→3.411ms，GPU中位2.386→0.602ms；5组GPU改后中位0.592到0.604ms。不能称20只球实测，也不能称比父版0.897ms快。新增5个GPU probe默认跳过，仅设置`BALLOON_B17_GPU_PROBE=1`才运行；合并后19项直接回归通过。历史final图差异保留待发布画面核对。
+
+## B17历史任务包（已完成）
+
+该任务包已由Claude Opus5完成；结果见上方决策243，相关提交已整合到main。
 
 接手BalloonSpace的B17选中辉光性能收口。项目`~/Documents/Dev/BalloonSpace`，从`659ef02`建立独立worktree，分支建议`claude/b17-performance`。该主题由你独占；不改BalloonCore、资产、其他应用功能，也不合并回main。先读`docs/development-guide.md`§2、§3.3、决策240，以及`data/investigations/selection-glow-seams/README.md`。当前实现视觉正确，19项直接测试通过，完整孔环与4xMSAA须保留；旧提交`b6bcc1f`的同场景GPU中位0.897ms，当前裁剪mask版本4.382ms，1800×1800、12只冻结选中球、4x、6帧预热加30帧测量，Apple M5 Air/16GB/macOS26.5.1。目标是定位并消除新增渲染成本，不撤销视觉修复。已有一次全尺寸mask→裁剪小mask且合并主目标pass的尝试未显著降低中位耗时，不要重复它。
 

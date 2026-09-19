@@ -1948,9 +1948,15 @@ final class BalloonRenderer {
         guard !all.isEmpty, let vertexBuffer = device.makeBuffer(bytes: all,
                                                                    length: all.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride,
                                                                    options: .storageModeShared) else { return nil }
-        let world = all.map { $0.position }
-        let minX = world.map(\.x).min()!, maxX = world.map(\.x).max()!
-        let minY = world.map(\.y).min()!, maxY = world.map(\.y).max()!
+        // 包围框走一次遍历、直接取分量。`map(\.x)`这种key path形式不会被特化，在这里的
+        // 数万个带片顶点上比单次遍历慢一个数量级，而且每次`map`还要多分配一个中间数组。
+        var minX = Float.greatestFiniteMagnitude, maxX = -Float.greatestFiniteMagnitude
+        var minY = Float.greatestFiniteMagnitude, maxY = -Float.greatestFiniteMagnitude
+        for vertex in all {
+            let p = vertex.position
+            minX = Swift.min(minX, p.x); maxX = Swift.max(maxX, p.x)
+            minY = Swift.min(minY, p.y); maxY = Swift.max(maxY, p.y)
+        }
         let x0 = Swift.max(0, Swift.min(target.width - 1, Int(floor((Double(minX) - origin.x) / sizeMeters.x * Double(target.width))) - 1))
         let x1 = Swift.max(x0 + 1, Swift.min(target.width, Int(ceil((Double(maxX) - origin.x) / sizeMeters.x * Double(target.width))) + 1))
         let y0 = Swift.max(0, Swift.min(target.height - 1, Int(floor((origin.y + sizeMeters.y - Double(maxY)) / sizeMeters.y * Double(target.height))) - 1))

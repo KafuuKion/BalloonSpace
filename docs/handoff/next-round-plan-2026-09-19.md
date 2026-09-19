@@ -1,6 +1,6 @@
 # 下一轮开发方案与待办清单（2026-09-19 凌晨，1.2.0 合并态之上）
 
-当前收口修订（决策242）：初版发布、已知发布阻塞、真实行为验收和release性能核对优先。goal mode仍按需求方暂停，普通任务继续；16:09额度已重置，之前「不启动新任务」仅是历史约束。A2候选不再扫10到12倍，先修实际水力通路、液体体积和膜形态耦合；A4源码与离屏已完成，真实水球动态待验；B17视觉已过，性能由Claude Opus5独占。
+当前收口修订（决策242）：初版发布、已知发布阻塞、真实行为验收和release性能核对优先。goal mode仍按需求方暂停，普通任务继续；16:09额度已重置，之前「不启动新任务」仅是历史约束。A2候选不再扫10到12倍，先修实际水力通路、液体体积和膜形态耦合；A4源码与离屏已完成，真实水球动态待验；B17视觉与性能收口已完成并整合到main；保留发布前bundle与真实桌面验收。
 
 **最新验收口径（需求方更正，决策235）**：重构基线是定性而非定量。交互满足全部原始预期行为即可，旧版精确内陷、跟随率、拉伸峰值和逐位参考结果只作诊断，不能为保留历史parameter hunting结果继续加补丁。独立物理规律、真实缺陷消失与性能仍须验证。下文保留的历史精确门禁，以此更正和`data/investigations/rehaul-2026-09/INVARIANTS.md`为准。
 
@@ -38,7 +38,7 @@
 | B15 | **已做（决策223，`bb19d11`）** 测试提效 | 需求方 2026-09-19 提出。已落地 `scripts/dev/test_fast.sh`（负载不净下 58.6%，空载 8 worker 未测）。决策224另修定向过滤重复执行与Bash输出变量边界。剩余：空载复测记数字；B12两处留档改写已按决策227修复。原文：现状是 `swift test` 默认串行、一次一个 xctest 进程；物理与资产套件是确定性单线程模拟，天然可并行。做法：写 `scripts/dev/test_fast.sh` 分两层，第一层 `swift test --disable-sandbox --parallel --num-workers <核数-2> --skip CoveredScreenTests --skip <开窗口／读 NSScreen／写留档文件的套件清单>`，第二层把跳过的那几套串行跑；先做一次试跑量实际墙钟时间与是否出现并行造成的假红（共享 static 旗子在不同 worker 进程里互不影响，同一 worker 内仍串行；开真实窗口的套件并行会互相遮挡，`CoveredScreenTests` 已知高负载误退），再决定 worker 数与 skip 清单。第二步是把 `CoveredScreenTests`、`OutlineAndSilhouetteAliasingInvestigationTests`、`FullscreenCornerAreaTests` 这类探针型慢套件改成环境变量 opt-in，日常全量不带它们、出包前带。预期：第一层墙钟随核数近线性下降，全量从约 50 分钟降到 20 分钟上下，下限由最长的串行套件决定，不拆 `CoveredScreenTests` 就是 17 分钟 | sonnet | 小，100k 到 150k |
 | B16 | 「挤压」返回判据对空致压窗口集的洞 | 决策222 顺带查出：任何走 `recoverCollapsedBalloon` 的退避都以空 `blockerIDs` 进后层，「挤压」返回判据在空集上恒判放得下、下一帧无条件回普通层。改法：复位退避改走「压扁」那条按全部窗口重叠比判，或复位时把当时压着它的窗口填进 `blockerIDs`；用 `retreat_flicker_main` 场景二加 `SqueezeReleaseThresholdTests` 验收 | opus | 小到中，150k 到 250k |
 | B14 | 老遗留：600 点每秒全穿越 13 次 >40 mm 尖峰；bunny「整只扎进耳间槽」一族；`testSmoothingReducesKinks` 只覆盖 donut；图案滚轮缩放／旋转／跨类型复制；`wideArea` 死区 14.47% | 见各自决策条目 | 混合 | 中 |
-| B17 | 选中态凹角辉光性能 | 视觉修复已过，性能仍是发布阻塞；Claude Opus5独占，GPT侧不并行修改Renderer与相关测试，等待其提交和性能证据 | `data/investigations/selection-glow-seams/claude-performance/` | Claude Opus5独占 | 进行中 |
+| B17 | **已做（决策243）**选中态凹角辉光性能 | `prepareSelectionMask`改为一次分量遍历，视觉保持；同构建CPU14.103→3.411ms、GPU2.386→0.602ms；合并后19项直接回归通过。不能称20只球实测，不能称比父版0.897ms快；待发布前bundle/真实桌面验收 | `data/investigations/selection-glow-seams/claude-performance/` | 已完成 | 发布核对 |
 
 ## 四、1.2.0 实测新增（需求方 2026-09-19，第三十一批，截图 `data/investigations/1.2.0-field-test/images/`）
 
@@ -51,7 +51,7 @@
 | C5 | 颈只少量变长，变宽不够明显 | 决策215 的 `neckWidthAllowance 1.20` 把径向夹得过紧；需求是同时变长和变宽。扫 1.20／1.5／2.0／2.5 与 `neckWidthStations`，目标：颈长% 与颈宽% 同量级且都肉眼可见（例如 0.90 档各 +30% 到 +60%），同时结口宽增幅仍 ≤ +10%、角落 112 例尖峰 ≤ 21 mm；七形状三档表 | `SoftBalloon.swift` 颈宽帽、`neck_contact_main --knot`、`nozzle-knot-under-squeeze/` | opus | 小到中，200k 到 300k |
 | C6 | 极限充气或受特定外力后结口三角内缩（图 01） | 三角尖端被 `knotBeyondClamp`（结后 1.02）与 `projectNozzleTip` 一起夹住后，极限压差把结口前的颈推大、三角相对内缩或翻折进结口；查 `projectKnot`／`projectNozzleTip` 在 λ 接近 λ_max 与外力（拖气嘴、撞墙）时的顶点序是否翻转（`hasTrueSelfIntersection` 局部版），修法候选：三角顶点相对结口做刚体跟随（决策61 未充气那套）、或给结后区加最小外凸角约束；用 `neck_main --force` 与极限充气快照复现，七形状 | `SoftBalloon.swift` 气嘴段、`neck_main.swift`、`knot-triangle-visibility/` | opus | 中，300k |
 | C7 | 放气态仍立刻吸住别人的细部（颈、半充气耳朵）后混乱运动 | 决策209／214 的缠绕认定对「细部被皱皮包住」这一族仍成立：细部顶点少、一致度低；`earWrapMinHostSlack 0.5` 只挡了宿主松弛的情形。方向：把「被围住」判定从法向一致度改为几何包围测试（细部顶点是否落在对方多边形内且对方在该处凹）加分离方向取细部轴向；用 `ear_capture_main --sweep` 加「放气球对颈／对半充气耳」新场景，96 例加新格，改前改后未分离数与末进入合计 | `ContactSolver.swift`（`collectIntrusions`、`wrappedEscape`）、`ear-capture/`、`deflated-contact-and-grab/` | opus | 大，450k 到 700k（与 B1、B3 同轨） |
-| C8 | 水球拖不动（A1 已定案）；装水后仍圆润，真实水球被水重压扁（图 02） | 现状：等体积换水后膜张力仍按充气态 λ_std 撑着，静压只加在下半（1.0 到 1.4 kPa）而膜的等效内压高一个量级，所以形状不变。真实水球内压就是静压量级，形状由重力与膜张力平衡决定（落在地上扁、悬着是水滴形）。做法：换水时腔目标压差改为「膜张力与静压平衡」的解（把 `Region.liquidMembranePressure` 那条连续极限往下拉到静压量级，或换水后按液体质量做一次准静态松弛），量七形状换水后静置的宽高比与底部接触宽度，对照真实水球宽高比约 1.2 到 1.4；与 A1、A2 同轨 | `Region.swift`、`GasNetwork.swift`、`SoftBalloon.swift` 静压段、`liquid_main.swift`、`liquid-water-outflow/` | opus | 中到大，350k 到 600k |
+| C8 | 水球重量感和真实渲染观感 | Sol真实产品路径基线已证明round、donut、bunny落地后主体高宽比相对零重力下降48.5%、29.4%、38.4%，液量在浮点精度内守恒且0次不可恢复复位；不再沿用「形状不变」或「先下拉膜压」的旧归因。待真实渲染观感验收，并解释donut剪影面积相对零重力减少26.3%的逐腔液量与非线性V(A)影响 | `data/investigations/liquid-weight-shape-baseline/`、`Region.swift`、`GasNetwork.swift`、`SoftBalloon.swift` | Astra/发布验收 | 先核对 |
 
 ## 三、建议的推进顺序与分工
 
