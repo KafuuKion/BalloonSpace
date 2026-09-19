@@ -1,0 +1,4 @@
+run	shape	scene	cross_peak	cross_end	cross_ring_min	cross_frames47	min_gap_mm	min_gap_ring	min_gap47_mm	vel_peak	vel_end	area_ratio	lambda_max	seconds
+#交叉 notes/f 环距27 边(9,10)区c0 × 边(36,37)区c0
+#交叉 notes/f 环距18 边(13,14)区c0 × 边(31,32)区c0
+after-ring8-frac0.5	notes	f	2	2	18	0	0.6589	27	23.5489	7.777651e-01	7.775758e-01	0.9936	8.709	1.5

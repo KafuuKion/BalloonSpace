@@ -1,0 +1,16 @@
+df --grab --states std,empty --variants base wall_seconds=26.125662000
+df --pair wall_seconds=47.279681000
+df --kink wall_seconds=5.888624000
+df --jitter --states std,empty wall_seconds=112.450977000
+ear --sweep --frames 600 wall_seconds=128.389655000
+press --quasi --grab 5 wall_seconds=.629857000
+press --bounce wall_seconds=.193623000
+press --cycle treble wall_seconds=1.697931000
+press --cycle notes wall_seconds=.821233000
+press --cycle bunny wall_seconds=.528742000
+press --pressdrag 5 --shape treble wall_seconds=.371803000
+press --pressdrag 5 --shape notes wall_seconds=.232321000
+nc --scan --shape treble wall_seconds=28.370273000
+nc --scan --shape notes wall_seconds=20.334861000
+harness A B C D E wall_seconds=1.288483000
+idle --shapes ... --case baseline wall_seconds=8.207400000

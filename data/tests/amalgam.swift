@@ -1005,6 +1005,146 @@ public struct ContactSolver {
     /// 连续碰撞检测夹回去之后至少留出的间隙，m。夹回「子步起点的间距」时那个间距可能本来就接近0，
     /// 留一点余量免得下一子步又从零开始判。
     public static var selfCCDMinSkin = 0.0005
+    /// **除两层乳胶厚度下限外，自碰撞的接触间距不得超过目标形状自身在该处的间距**
+    /// （C2 放气态静置颤动的修法，2026-09-19）。
+    ///
+    /// 真因是**目标冲突**，不是某个阶段注入了能量：自碰撞屏障要求同一只球的两段膜之间至少留 `r`
+    /// （决策122 的环距过渡，环距 >= 26 时 16 mm），而放气态的形状目标（关键形态插值 +
+    /// 零柔度腔面积约束）在薄部要求两层膜相距远小于 `r`（放空的乳胶气球两层几乎贴着）。
+    /// 两个目标在同一组顶点上同时成立不了，于是每个子步：接触把顶点推开（实测单顶点峰值 9.7 mm，
+    /// 约等于 `maxCorrection` 10 mm），面积、逐边、形状匹配再把它压回去，下一子步重来，
+    /// 形成不衰减的极限环。振幅随 `r` 单调（16 mm 0.10、3 mm 0.033、0.5 mm 0.0001 m/s，
+    /// 见 data/investigations/deflated-idle-vibration/corrected/）。
+    ///
+    /// 16 mm 这层厚壳在过去保护的是**时间分辨率**：决策122 时屏障只在子步末采样、没有内外判定，
+    /// 厚壳是用空间余量补时间维的缺失（notes 贴墙掰折一个子步合拢 14.3 mm）。
+    /// 决策204 之后「防新跨越」由 CCD（`sweptSelfContact`／`freshCrossTarget`／
+    /// `SoftBalloon.clampFreshSelfCrossings`）承担，那是时间维判据、与壳厚无关。
+    /// 屏障剩下的职责只有「接触间距」这一项，而正是它与放气几何冲突。
+    ///
+    /// 修法用一个一致的几何定义替换冲突的口径：**自碰撞的接触间距由目标形状与乳胶厚度决定，
+    /// 不由球间接触的标定值决定**。对每个自碰撞候选（顶点 v 对同球边 e0e1），
+    /// 在目标形状上量出 `g` = goal[v] 到线段 goal[e0]goal[e1] 的距离，取
+    /// `rSpacing = min(r_环距(近端 = r_floor), max(g × selfGoalGapFraction, r_floor))`，
+    /// 份额默认 1.0（接触要的间距就是形状目标要的间距，见 `selfGoalGapFraction`）。
+    ///
+    /// **两个半径必须分开算（2026-09-19 第二轮的修正，第一轮的设计错误在这里）**。
+    /// `project()` 里同一个 `r` 过去同时当四件事用，而这四件事只有一件与放气几何冲突：
+    ///
+    /// - `rSpacing`（本节这个量）只给**接触间距**用：屏障的 `pen = dist - r`，
+    ///   以及候选乙判「还剩多少间距」的 `gap = bestDist - r`。这两处要的就是「两段膜该离多远」，
+    ///   放气态该离得很近，所以必须跟着目标形状走。
+    /// - `rGuard`（决策122 的原样环距过渡：近端 `capsuleRadius` 3 mm、远端 `selfCapsuleRadius`
+    ///   16 mm、过渡 `[12, 26]`，与 2026-09-19 之前逐位相同）给**防新跨越**与**旧交叉恢复**用：
+    ///   CCD 的 `skin`（`sweptSelfContact`／`freshCrossTarget`）与解缠推量 `(depth + r)`。
+    ///   这两件事要的是「夹得住／推得开」的量纲，与目标间距无关。
+    ///
+    /// 第一轮把 `rSpacing` 也灌给了 CCD 与解缠，等于在放气态把防穿越与恢复的强度一起砍掉。
+    /// 分开算之后可以逐项量到它值多少：
+    /// `df --kink` 放气态 treble 的自交边对 7 → 0（第一轮 7 → 2）、符号交替率 0.756 → 0.156；
+    /// `ear --sweep` 96 例未分离 2 → 1（回到改前）；
+    /// `df --pair` notes/empty × bunny/empty 的峰质心速 1941.1 → 595.7 mm/s（逐位回到改前）、
+    /// 陷入对 37 → 19、最低一致度 0.054 → 0.212。
+    ///
+    /// **但分开算并没有修掉第一轮那条阻断发布的回归**（实测，这一点推翻了立项时的机理推测）：
+    /// 「放气静置 → `toStandard` 再充气 → 静置 600 帧」这条轨迹上 notes 仍然落到同样的 2 处永久真自交，
+    /// 交叉的边对、环距、面积比、形变速度都与第一轮一致。真正的成因在 `selfGoalGapFraction`：
+    /// 第一轮把接触间距定在目标间距的**一半**，那份额外松弛允许放气态锯齿的齿咬进对面。
+    /// 份额取回 1.0 之后七形状 × 六条轨迹全部 0 真自交，见那里的注释。
+    ///
+    /// 没有关键形态集（程序化几何、参考试验 A 到 E）时 `g` 不存在，`rSpacing` 恒等于 `rGuard`，
+    /// 全部算术与改前逐位相同；球间接触（`isSelf == false`）完全不参与。
+    ///
+    /// **`rSpacing` 的近端是无条件替换，标准态与极限态同样生效**：环距 <= `selfRadiusNearRing`（12）
+    /// 时插值系数 `k = 0`，于是 `rSpacing = r_floor`，而封顶那一步 `max(g × 分数, r_floor) >= r_floor`
+    /// 在近端一次都起不了作用（b3 逐对复算：七形状三个充气档下环距 4 到 11 的每一对都落到下限，
+    /// 「g 封顶起作用对数」全为 0，见 `raw/b3-reff.txt`）。也就是说近端 3 mm → 0.5412 mm
+    /// 是一次与 `g` 无关、与充气档无关的替换。决策122 的近端取的是 `capsuleRadius`（球间口径 3 mm），
+    /// 那是按**两只球**的接触标定的，对同一只球的两段膜没有物理含义；
+    /// 而只封顶、不动近端时屏障出力的候选全部落在环距 4 到 7、`r` 恒为 3 mm，
+    /// 那里的 `g` 是**沿轮廓的弧长**（环上只差 4 到 5 步的两段不是「两层膜」，是一个弯），
+    /// 所以封顶封不住它：notes 的 hold 段形变速度 RMS 只从 0.04568 降到 0.00344 m/s，
+    /// 仍在 0.002 m/s 门禁之上；近端改用乳胶厚度之后降到 3.685e-6（份额 1.0，即当前默认）。
+    /// **treble 同样靠近端这一步**：份额 1.0 下只封顶、近端仍 3 mm 时 treble 是 0.1309 m/s，
+    /// 比改前的 0.1016 还高（2026-09-19 第三轮实测，见 `selfContactGapFloor`）。
+    ///
+    /// **环距 4 到 7 这一段只有屏障，没有 CCD、没有解缠、没有带符号内外判定**：
+    /// CCD 与解缠都从 `selfCCDMinRing`／`untangleMinRing`（默认 8）起步（决策122、204 的门槛，
+    /// 拦住相邻两段贴合会把按压凹坑封死）。所以在环距 4 到 7 上，接触间距从 3 mm 降到 0.5412 mm
+    /// 之后剩下的是一条无符号近距屏障，单子步抗穿透闭合速度按 `r / dt_substep` 估从 0.72 m/s
+    /// 降到 0.13 m/s。这一段是否需要补时间维判据，由 `selfCCDMinRing` 决定，见那里的注释。
+    ///
+    /// 产品默认 `PhysicsWorld.selfCapsuleRadius` 16 mm、`diagnosticsCapsuleRadius` 3 mm
+    /// 与环距过渡区间 `[12, 26]` 都没有改，球间接触的标定值也没有动。
+    /// 按压标定不受影响：`press_main --quasi --grab 5` 在关与开两档下逐字段相同
+    /// （内陷 20.09 mm、`max_lambda` 5.957、面积比 0.9962）。
+    ///
+    /// 默认开。关掉即回到 2026-09-19 之前的行为，只为 A/B 与红绿对照保留。
+    public static var selfGoalGapBound = true
+    /// 接触间距在目标间距 `g` 里占的份额。**默认 1.0：屏障的平衡间距就是目标形状自己的间距**。
+    ///
+    /// 第一轮取的是 0.5，理由写成「两层膜各占一半、加起来正好是 `g`」。**那条理由不成立**：
+    /// `pen = dist - r` 里的 `dist` 就是两段膜之间的**全**间距，反向候选（另一段的顶点对这一段的边）
+    /// 量的也是同一个全间距，两条约束在 `dist = g/2` 处就同时满足了，并不会叠成 `g`。
+    /// 也就是说 0.5 给了一份**没有依据的额外松弛**：允许两段膜靠到目标形状要求的一半。
+    ///
+    /// 取 1.0 是这条定义本身给出的值：接触要的间距与形状目标要的间距是同一个量，取齐了就没有冲突，
+    /// C2 那条极限环消失（实测 hold 段形变速度 RMS：treble 0.101622 → 3.4e-07、
+    /// notes 0.0456809 → 3.685e-06 m/s，都比 0.5 那一档还低一个量级）；
+    /// 而屏障仍然拦着两段膜靠得比目标形状更近，放气态锯齿的齿就咬不进对面。
+    ///
+    /// 那份额外松弛的代价是实测出来的、可复现的：0.5 时 notes 在
+    /// 「放气静置 → toStandard 再充气 → 静置」这条轨迹上落到 2 处**永久**真自交
+    /// （环距 27 的边(9,10)对边(36,37)、环距 18 的边(13,14)对边(31,32)，都在 c0 区），
+    /// 面积比 0.9936、形变速度 RMS 恒在 0.778 m/s；放气静置帧数取 240/270/300/330/360/420
+    /// 六条轨迹逐条复现、数字逐位相同，不是偶发。取 1.0 时七形状 × 这六条轨迹全部 0 真自交、
+    /// 面积比 1.0000、形变速度与改前同量级。原始输出 `raw/a4-pen-f-hold.txt`、`raw/a4-pen-f7-*.txt`。
+    ///
+    /// **这个份额不是可以随手调的旋钮**：0.9 一档同样落进那 2 处永久真自交（`raw/a4-pen-fracscan.txt`），
+    /// 说明 0.5 到 1.0 之间不是单调的门限，而是两个吸引盆的边界。留成 static 只为 A/B 对照，
+    /// 要改动必须重跑 `raw/a4-pen-f-hold.txt` 那一组。
+    public static var selfGoalGapFraction = 1.0
+    /// `rSpacing` 的下限，m。两档语义：`<= 0` 用球间胶囊半径 `capsuleRadius`（3 mm），
+    /// `> 0` 用给定的那个值。下限同时也是近端起步值（环距 <= `selfRadiusNearRing` 时 `k = 0`）。
+    ///
+    /// **默认这一档：两层未拉伸乳胶的厚度 `2 × BalloonCalibration.unstretchedThickness`，
+    /// 实算 541.18 µm**（写成 `0.00054117715158862284` 即同一个 Double，可用它显式取回本档）。
+    /// 理由：决策122 的近端取的是 `capsuleRadius`（3 mm），那是按**两只球**的接触标定的，
+    /// 对同一只球的两段膜没有物理含义；两层乳胶之间的最小间距就是两层的厚度。
+    /// 目标形状在完全摊平处的 `g` 可以趋近 0，而真实膜不会薄过自身，所以下限不取 0。
+    /// 取乳胶厚度而不是直接复用 `selfCCDMinSkin`（500 µm，CCD 夹回去之后留的余量）：
+    /// 那个值是「夹回去别从零开始判」的数值余量，与「两层膜能贴多近」不是同一个量，只是碰巧同量级。
+    /// 第二轮起 CCD 的 `skin` 用的是 `rGuard` 而不是这个量，两者不再有倒挂关系。
+    ///
+    /// **另一档（下限取 `rPair`，即 `selfContactGapFloor <= 0`）实测被否**。它的设想是
+    /// 「屏障从不要求比目标形状更大的间距，也从不比改前更薄，环距 <= 12 与改前逐位相同，不开新的穿透面」，
+    /// 形式上是 `rSpacing = min(rGuard, max(g × 份额, rPair))`。副作用确实没有了，
+    /// 但**它根本不修 C2**：C2 静置七形状（同一条探针、同一个 seed）在这一档下
+    /// treble 的 hold 段形变速度 RMS 是 **0.1309 m/s**（改前 0.1016、本档默认 3.4e-07），
+    /// 二阶差 0.002323 m（门禁 0.0001）、hold 段自交峰 6、最大顶点速 1.267 m/s，
+    /// 比改前还差，`0.002 m/s` 的门禁差两个数量级；notes 是 0.003436 m/s，同样不过。
+    /// 原因是冲突候选集中在近端：`r > g` 那一类的环距均值中位数是 4.76（见 `selfGoalGapBound`），
+    /// 而近端 `k = 0` 时 `max(g × 1.0, 3 mm)` 只有在 `g < 3 mm` 时才咬得住，
+    /// 于是这一档在真正出问题的那一段上等于什么都没做。
+    /// 数据：`raw/a5-seven-Y.raw.txt` 对 `raw/a4-seven-before.raw.txt`、`raw/a4-seven-v1f10.raw.txt`。
+    ///
+    /// **默认这一档的代价也是实测的、已知的**：它把环距 <= 12 的接触间距从 3 mm 一律降到 0.54 mm，
+    /// 而环距 4 到 7 那一段只有一条无符号近距屏障，没有 CCD、没有解缠、没有带符号内外判定
+    /// （CCD 与解缠都从 `selfCCDMinRing`／`untangleMinRing` = 8 起步），
+    /// 新开出来的那 2.46 mm 里没有任何时间维判据。已量到的副作用：
+    /// notes 重力落地静置多 1 处环距 4 的**永久**真自交（改前 0，四个 seed 全部）、
+    /// 窗口挤压与地板拖动末态各多 1 处；放气过渡段（`toEmpty` 的 480 帧）自交瞬态累计上升
+    /// round 4→14、donut 30→62、bunny 53→109、rabbit-cookie 2→76、notes 4→29（treble 4980→892）；
+    /// `df --pair` round×bunny 峰质心速 596→2415 mm/s；`df --grab` pair/donut 跟随率 0.919→0.834。
+    /// 需求方 2026-09-19 已把 notes 列为可选目标，其余各项落在既有混沌场景或放气过渡瞬态里
+    /// （七形状的 hold 段与末态自交全部为 0），所以这一档仍是两者中唯一能修 C2 的那个。
+    public static var selfContactGapFloor = 2.0 * BalloonCalibration.unstretchedThickness
+    /// **屏障诊断口**（默认 nil，热路径上只多一次静态读与 nil 判，不累计任何东西）。
+    /// 自碰撞屏障真的出力（`pen < 0`）时调用一次，参数依次是：
+    /// 环距、本候选实际用的半径 `r_eff`、带符号距离 `dist`、目标形状间距 `g`（无关键形态时 -1）、
+    /// 顶点号，以及被它顶回去的那条边的两个端点（修正是三点质量加权的，端点同样在动）。
+    /// 用来回答「出力的候选是不是几乎全都 `r > g`」这一个问题，不是常设计数器。
+    public static var diagnosticSelfBarrierHook: ((Int, Double, Double, Double, Int, Int, Int) -> Void)? = nil
     /// 候选乙：抓取／球皮外力的合力在「本子步就要压出自穿透」时按预测衰减。
     /// 真正的乘法在`SoftBalloon.deformationBrake`里（那是`applyGrabSpring`唯一的打折口），
     /// 这里只放开关与每只球的当前系数，由`project`写、`SoftBalloon`读。
@@ -1568,11 +1708,40 @@ public struct ContactSolver {
             // 自碰撞半径随环距增长（决策122）：按压凹坑的两侧在环上是**相邻**的，缓冲厚了坑就压不深
             // （实测自碰撞半径一律16 mm时，5 N按压内陷由19.89 mm掉到13.45 mm）；而缠绕发生在环上相距
             // 很远的两段之间（notes实测环距17到37），那里才需要厚缓冲。近处用球间口径，远处线性过渡到厚口径。
-            var r = rPair
+            //
+            // **两个半径，分开算**（见`selfGoalGapBound`的长注释）：
+            // `rGuard`＝决策122 的原样环距过渡，给「防新跨越」（CCD 的 skin）与「旧交叉恢复」
+            // （解缠推量）用，与 2026-09-19 之前逐位相同；
+            // `rSpacing`＝接触间距，给屏障`pen = dist - r`与候选乙的`gap`用，跟着目标形状走。
+            var rGuard = rPair
             if isSelf, rSelf > rPair {
                 let ring = Double(a.ringDistance(c.vertex, e0))
                 let k = Swift.min(Swift.max((ring - selfRadiusNearRing) / Swift.max(selfRadiusFarRing - selfRadiusNearRing, 1), 0), 1)
-                r = rPair + (rSelf - rPair) * k
+                rGuard = rPair + (rSelf - rPair) * k
+            }
+            // 目标形状自身在该处的间距给接触间距定值（见`selfGoalGapBound`）。
+            // `goalGap < 0` 表示这只球没有关键形态集（程序化几何、参考试验A到E），此时一切照旧。
+            var goalGap = -1.0
+            if isSelf, let goal = a.selfContactGoal, goal.count == a.vertexCount {
+                let gv = goal[c.vertex]
+                goalGap = gv.distance(to: PolygonMath.closestPoint(on: goal[e0], goal[e1], to: gv))
+            }
+            let useGoalBound = isSelf && goalGap >= 0 && ContactSolver.selfGoalGapBound
+            var rSpacing = rGuard
+            if useGoalBound {
+                // 接触间距那条壳的近端起步值兼下限（见`selfContactGapFloor`的两档语义）：
+                // `> 0`取给定值（默认这一档，两层乳胶厚度0.5412 mm），
+                // `<= 0`取球间胶囊半径`rPair`（实测不修C2，只作A/B）。远端两档都仍按决策122 过渡到`rSelf`。
+                // 近端 `k = 0`，所以环距 <= 12 时`rSpacing`就是这个下限，与`goalGap`无关。
+                let rNear = ContactSolver.selfContactGapFloor > 0 ? ContactSolver.selfContactGapFloor : rPair
+                if rSelf > rNear {
+                    let ring = Double(a.ringDistance(c.vertex, e0))
+                    let k = Swift.min(Swift.max((ring - selfRadiusNearRing) / Swift.max(selfRadiusFarRing - selfRadiusNearRing, 1), 0), 1)
+                    rSpacing = rNear + (rSelf - rNear) * k
+                } else {
+                    rSpacing = rNear
+                }
+                rSpacing = Swift.min(rSpacing, Swift.max(goalGap * ContactSolver.selfGoalGapFraction, rNear))
             }
             let pa = b.positions[e0], pb = b.positions[e1]
             let ab = pb - pa
@@ -1624,9 +1793,11 @@ public struct ContactSolver {
                a.ringDistance(c.vertex, e0) >= ContactSolver.selfCCDMinRing {
                 // `"skin"` 口径：剩余间距量到**膜本身**而不是胶囊面，持续贴合时不再恒为 0。
                 // 死区 `grabFadeGapFloor`：贴合时 `bestDist - r` 恒为 0，不给死区就任何靠近都触发。
+                // 「还剩多少间距」量到的是接触面，所以用`rSpacing`（b3 实测换成`rSpacing`之后
+                // 决策204 那道门没有重开：贴墙 30 格仍 0 交错）。
                 let gap = ContactSolver.grabFadeGate == "skin"
                     ? Swift.max(bestDist, ContactSolver.grabFadeGapFloor)
-                    : Swift.max(bestDist - r, ContactSolver.grabFadeGapFloor)
+                    : Swift.max(bestDist - rSpacing, ContactSolver.grabFadeGapFloor)
                 let dv = a.positions[c.vertex] - a.previousPositions[c.vertex]
                 let de = (b.positions[e0] - b.previousPositions[e0]) * (1.0 - bestT)
                     + (b.positions[e1] - b.previousPositions[e1]) * bestT
@@ -1668,11 +1839,13 @@ public struct ContactSolver {
                     // `freshCrossTarget`盖的是「顶点没换侧、但轮廓边横着滑进来把边跨住了」
                     // （从边的端点外面滑进展布之内，两个端点自始至终各在一侧）。
                     // 只做前一条时实测首交错只是从第12帧推到第20帧、并没有拦住（隔离快照 A/B）。
+                    // skin 用`rGuard`（决策122 原样），不用接触间距：这里要的是「夹得稳」的量纲，
+                    // 跟着放气目标缩到 0.54 mm 会夹不住（第一轮的回归，见`selfGoalGapBound`）。
                     var hit = ContactSolver.sweptSelfContact(balloon: a, vertex: c.vertex,
-                                                             edge0: e, edge1: a.nextVertex[e], skin: r)
+                                                             edge0: e, edge1: a.nextVertex[e], skin: rGuard)
                     if hit == nil {
                         hit = ContactSolver.freshCrossTarget(balloon: a, vertex: c.vertex,
-                                                             edge0: e, edge1: a.nextVertex[e], skin: r)
+                                                             edge0: e, edge1: a.nextVertex[e], skin: rGuard)
                     }
                     guard let h = hit else { continue }
                     // 同时穿过好几条边时取需要推回最远的那条（最深的那次穿越）
@@ -1719,7 +1892,9 @@ public struct ContactSolver {
                 // 直接累加解缠修正，帧末与其余修正一起施加。
                 // 走通用的质量加权路径反而更差（maxCorrection夹在pen上、再被摩擦项拖住，实测treble 14→19）；
                 // 自己立即位移则让解变成顺序相关、多处交叉互相打架（bunny 0→7、treble 15→20）。
-                var d = cross.normal * ((cross.depth + r) * untangleRelaxation)
+                // 推量用`rGuard`（决策122 原样），不用接触间距：要的是「推得开」的量纲，
+                // 跟着放气目标缩到 0.54 mm 时每子步只推 (depth + 0.54 mm)×0.10，交叉永远拆不掉。
+                var d = cross.normal * ((cross.depth + rGuard) * untangleRelaxation)
                 let l = d.length
                 if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
                 accum[accumOffsets[c.vertexBalloon] + c.vertex] += d
@@ -1773,7 +1948,7 @@ public struct ContactSolver {
                     if let u = wrappedEscape(c.vertexBalloon, c.edgeBalloon) { n = u }
                 } else if fixBacktrack {
                     if let back = ContactSolver.entryBacktrack(balloonA: a, vertex: c.vertex, balloonB: b,
-                                                               edges: c.edges, radius: r) {
+                                                               edges: c.edges, radius: rGuard) {
                         var d = back
                         let l = d.length
                         if l > maxCorrectionEffective { d = d * (maxCorrectionEffective / l) }
@@ -1781,14 +1956,17 @@ public struct ContactSolver {
                         if ContactSolver.diagnosticCounters {
                             ContactSolver.diagnosticPairCorrection += d.length
                             ContactSolver.diagnosticPairMaxPenetration =
-                                Swift.max(ContactSolver.diagnosticPairMaxPenetration, bestDist + r)
+                                Swift.max(ContactSolver.diagnosticPairMaxPenetration, bestDist + rGuard)
                         }
                         touched = true
                         continue
                     }
                 }
             }
-            var pen = dist - r
+            var pen = dist - rSpacing
+            if isSelf, pen < 0, let hook = ContactSolver.diagnosticSelfBarrierHook {
+                hook(a.ringDistance(c.vertex, e0), rSpacing, dist, goalGap, c.vertex, e0, e1)
+            }
             if pen >= 0 { continue }
             if -pen > maxCorrectionEffective { pen = -maxCorrectionEffective }
             // 候选丙（2026-09-17，默认关）：球间接触也按「该顶点所在边的当前λ」衰减，
@@ -7859,6 +8037,13 @@ public final class PhysicsWorld {
         contactSolver.selfCapsuleRadius = PhysicsWorld.selfCapsuleRadius
         contactSolver.selfRadiusNearRing = PhysicsWorld.selfRadiusNearRing
         contactSolver.selfRadiusFarRing = PhysicsWorld.selfRadiusFarRing
+        // 自碰撞接触间距的目标形状参照（见`ContactSolver.selfGoalGapBound`）：每帧刷新一次，
+        // 子步内只读。关掉修法且没挂诊断口时连这一次都不做，参照留空，求解里的算术与改前逐位相同。
+        if ContactSolver.selfGoalGapBound || ContactSolver.diagnosticSelfBarrierHook != nil {
+            for b in bodies { b.refreshSelfContactGoal() }
+        } else {
+            for b in bodies where b.selfContactGoal != nil { b.selfContactGoal = nil }
+        }
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
             excluded: { i, j in matrix[i * count + j] },
@@ -11421,6 +11606,36 @@ public final class SoftBalloon {
     /// 免得顺手改掉已验收的退避行为（属另一条轨）。两条口径的差别记在
     /// `data/investigations/deflated-contact-and-grab/README.md`。
     public static var deflatedGoalWidthEnabled = true
+
+    /// 自碰撞接触间距的**目标形状参照**（逐顶点，已按面积对齐系数缩放；没有关键形态集时为 nil）。
+    ///
+    /// 由 `PhysicsWorld` 每帧在 `buildCandidates` 之前刷新一次（见 `refreshSelfContactGoal`），
+    /// `ContactSolver.project` 只读：每个自碰撞候选在这份目标形状上量一次「顶点到同球那条边的距离」，
+    /// 用它给屏障的平衡间距封顶。为什么要存下来而不是在求解里现算：
+    /// `keyframeGoalPositions()` 要遍历全部区域并逐顶点插值，而一帧里每只球有成百上千个自碰撞候选，
+    /// 每个候选现算一次等于把那份 O(顶点数) 的插值乘上候选数。
+    public var selfContactGoal: [Vector2]? = nil
+
+    /// 刷新 `selfContactGoal`。缩放口径与 `deformationGoalWidth` 完全相同：
+    /// 关键形态插值出来的形状按 √(目标面积/插值形状面积) 缩放，把插值残差抹掉。
+    /// 距离对平移与旋转不变，所以这里不做对齐，只做缩放（缩放会等比改变距离，必须做）。
+    public func refreshSelfContactGoal() {
+        guard let goal = keyframeGoalPositions() else {
+            if selfContactGoal != nil { selfContactGoal = nil }
+            return
+        }
+        var aGoal = 0.0, aShape = 0.0
+        for region in regions {
+            aGoal += Swift.max(region.targetArea ?? region.area, region.deflatedArea)
+            aShape += Swift.abs(PolygonMath.signedArea(of: goal, indices: region.vertexIDs))
+        }
+        let s = aShape > 1e-15 ? (aGoal / aShape).squareRoot() : 1.0
+        if s == 1.0 {
+            selfContactGoal = goal
+        } else {
+            selfContactGoal = goal.map { $0 * s }
+        }
+    }
 
     /// 关键形态插值出来的目标形状（逐顶点），没有关键形态集时返回 nil。
     func keyframeGoalPositions() -> [Vector2]? {

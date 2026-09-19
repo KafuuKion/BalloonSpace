@@ -1,0 +1,8 @@
+run	shape	scene	cross_peak	cross_end	cross_ring_min	cross_frames47	min_gap_mm	min_gap_ring	min_gap47_mm	vel_peak	vel_end	area_ratio	lambda_max	seconds
+after	round	f	0	0	-	0	7.6850	8	7.6850	2.850240e-03	2.850240e-03	1.0000	4.437	1.6
+after	heart	f	0	0	-	0	9.1936	8	9.1936	2.678426e-03	2.678426e-03	1.0000	4.384	1.7
+after	treble	f	0	0	-	0	4.2316	4	4.2316	7.214215e-04	7.214215e-04	1.0000	4.355	3.5
+after	notes	f	2	2	18	0	0.5319	27	23.5913	8.076328e-01	8.073703e-01	0.9933	8.709	2.5
+after	donut	f	0	0	-	0	8.4484	8	8.4484	2.429521e-03	2.429521e-03	1.0000	4.437	2.8
+after	bunny	f	0	0	-	0	15.3731	7	15.3731	1.226845e-03	1.225135e-03	1.0000	4.365	1.2
+after	rabbit-cookie	f	0	0	-	0	12.0770	7	12.0770	3.733230e-03	3.733158e-03	1.0000	4.370	1.6

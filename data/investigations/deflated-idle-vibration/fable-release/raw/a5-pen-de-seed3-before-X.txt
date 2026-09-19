@@ -1,0 +1,11 @@
+## before seed3 scenes d,e
+run	shape	scene	cross_peak	cross_end	cross_ring_min	cross_frames47	min_gap_mm	min_gap_ring	min_gap47_mm	vel_peak	vel_end	area_ratio	lambda_max	seconds
+before	treble	d	12	0	4	262	0.0017	10	0.0054	6.851903e-01	7.212280e-04	1.0000	4.355	2.7
+before	treble	e	10	3	4	238	0.0011	4	0.0011	1.469267e-01	4.783385e-02	0.0550	6.244	2.3
+before	notes	d	0	0	-	0	5.8238	10	6.6188	7.269732e-01	3.106514e-03	1.0000	4.368	1.1
+before	notes	e	0	0	-	0	5.4361	10	8.2921	4.089939e-02	2.999113e-02	0.0530	1.067	0.8
+## X seed3 scenes d,e
+after-ring8-frac1.0-floor0.541	treble	d	8	0	4	8	0.0090	7	0.0090	6.654861e-01	7.213153e-04	1.0000	4.355	1.8
+after-ring8-frac1.0-floor0.541	treble	e	0	0	-	0	0.9716	4	0.9716	7.440502e-04	3.284389e-07	0.0529	1.012	1.3
+after-ring8-frac1.0-floor0.541	notes	d	0	0	-	0	0.0164	22	6.9604	6.686057e-01	3.106513e-03	1.0000	4.368	1.0
+after-ring8-frac1.0-floor0.541	notes	e	0	0	-	0	5.2802	22	7.9083	8.268299e-04	1.039495e-06	0.0530	1.003	0.7

@@ -1,0 +1,68 @@
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.09s)
+Test Suite 'Selected tests' started at 2026-09-19 18:48:05.509.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 18:48:05.510.
+Test Suite 'ContactTests' started at 2026-09-19 18:48:05.510.
+Test Case '-[BalloonCoreTests.ContactTests testDifferentLayersDoNotContact]' started.
+Test Case '-[BalloonCoreTests.ContactTests testDifferentLayersDoNotContact]' passed (0.003 seconds).
+Test Case '-[BalloonCoreTests.ContactTests testHeadOnCollisionConservesMomentum]' started.
+Test Case '-[BalloonCoreTests.ContactTests testHeadOnCollisionConservesMomentum]' passed (0.190 seconds).
+Test Case '-[BalloonCoreTests.ContactTests testRoundedRectContactKeepsVerticesOutside]' started.
+Test Case '-[BalloonCoreTests.ContactTests testRoundedRectContactKeepsVerticesOutside]' passed (0.034 seconds).
+Test Case '-[BalloonCoreTests.ContactTests testSelfCollisionExcludesNeighbors]' started.
+Test Case '-[BalloonCoreTests.ContactTests testSelfCollisionExcludesNeighbors]' passed (0.001 seconds).
+Test Suite 'ContactTests' passed at 2026-09-19 18:48:05.739.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.228 (0.228) seconds
+Test Suite 'DeflatedGrabTests' started at 2026-09-19 18:48:05.739.
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testDeflatedBalloonOnFloorFollowsTheCursor]' started.
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testDeflatedBalloonOnFloorFollowsTheCursor]' passed (44.769 seconds).
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testGrabForceDoesNotChatterUnderSustainedSelfContact]' started.
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testGrabForceDoesNotChatterUnderSustainedSelfContact]' passed (10.752 seconds).
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testStandardStatePolygonHasNoVertexLevelZigzag]' started.
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testStandardStatePolygonHasNoVertexLevelZigzag]' passed (34.085 seconds).
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testTwoDeflatedBalloonsAreNotClassifiedAsWrapped]' started.
+2026-09-19 18:50:03.160 xctest[43933:12753234] BalloonSpace: 气球1进入不可恢复状态，已复位并退避到后方
+Test Case '-[BalloonCoreTests.DeflatedGrabTests testTwoDeflatedBalloonsAreNotClassifiedAsWrapped]' passed (35.811 seconds).
+Test Suite 'DeflatedGrabTests' passed at 2026-09-19 18:50:11.155.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 125.416 (125.416) seconds
+Test Suite 'DeflatedIdleStabilityTests' started at 2026-09-19 18:50:11.155.
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedIdleStability]' started.
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedIdleStability]' passed (74.022 seconds).
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedReinflateRecovery]' started.
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedReinflateRecovery]' passed (94.831 seconds).
+Test Suite 'DeflatedIdleStabilityTests' passed at 2026-09-19 18:53:00.008.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 168.853 (168.853) seconds
+Test Suite 'EarCaptureTests' started at 2026-09-19 18:53:00.008.
+Test Case '-[BalloonCoreTests.EarCaptureTests testDeflatedBalloonHittingBunnyEarSeparates]' started.
+2026-09-19 18:53:33.461 xctest[43933:12753234] BalloonSpace: 气球2进入不可恢复状态，已复位并退避到后方
+2026-09-19 18:54:20.573 xctest[43933:12753234] BalloonSpace: 气球2进入不可恢复状态，已复位并退避到后方
+Test Case '-[BalloonCoreTests.EarCaptureTests testDeflatedBalloonHittingBunnyEarSeparates]' passed (101.108 seconds).
+Test Case '-[BalloonCoreTests.EarCaptureTests testInflatedBalloonHittingBunnyEarStillSeparates]' started.
+Test Case '-[BalloonCoreTests.EarCaptureTests testInflatedBalloonHittingBunnyEarStillSeparates]' passed (15.120 seconds).
+Test Case '-[BalloonCoreTests.EarCaptureTests testWrapCriterionIgnoresOrdinaryContact]' started.
+Test Case '-[BalloonCoreTests.EarCaptureTests testWrapCriterionIgnoresOrdinaryContact]' passed (0.068 seconds).
+Test Suite 'EarCaptureTests' passed at 2026-09-19 18:54:56.305.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 116.296 (116.297) seconds
+Test Suite 'FoldThroughTests' started at 2026-09-19 18:54:56.305.
+Test Case '-[BalloonCoreTests.FoldThroughTests testFreeSpaceFoldStaysClean]' started.
+Test Case '-[BalloonCoreTests.FoldThroughTests testFreeSpaceFoldStaysClean]' passed (2.664 seconds).
+Test Case '-[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect]' started.
+Test Case '-[BalloonCoreTests.FoldThroughTests testWallFoldDoesNotSelfIntersect]' passed (10.098 seconds).
+Test Suite 'FoldThroughTests' passed at 2026-09-19 18:55:09.067.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 12.762 (12.762) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 18:55:09.067.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 423.555 (423.557) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 18:55:09.067.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 423.555 (423.558) seconds
+自由空间 1.00 m/s × 200 mm：首交错从不 峰0对 末0对
+| 光标 m/s | 幅度 mm | 首交错帧 | 峰对数 | 末帧对数 |
+|---|---|---|---|---|
+| 0.30 | 150 | 从不 | 0 | 0 |
+| 1.00 | 200 | 从不 | 0 | 0 |
+| 1.50 | 300 | 从不 | 0 | 0 |
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+smoke exit=0

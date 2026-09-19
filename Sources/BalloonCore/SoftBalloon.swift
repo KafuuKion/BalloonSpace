@@ -1194,6 +1194,36 @@ public final class SoftBalloon {
     /// `data/investigations/deflated-contact-and-grab/README.md`。
     public static var deflatedGoalWidthEnabled = true
 
+    /// 自碰撞接触间距的**目标形状参照**（逐顶点，已按面积对齐系数缩放；没有关键形态集时为 nil）。
+    ///
+    /// 由 `PhysicsWorld` 每帧在 `buildCandidates` 之前刷新一次（见 `refreshSelfContactGoal`），
+    /// `ContactSolver.project` 只读：每个自碰撞候选在这份目标形状上量一次「顶点到同球那条边的距离」，
+    /// 用它给屏障的平衡间距封顶。为什么要存下来而不是在求解里现算：
+    /// `keyframeGoalPositions()` 要遍历全部区域并逐顶点插值，而一帧里每只球有成百上千个自碰撞候选，
+    /// 每个候选现算一次等于把那份 O(顶点数) 的插值乘上候选数。
+    public var selfContactGoal: [Vector2]? = nil
+
+    /// 刷新 `selfContactGoal`。缩放口径与 `deformationGoalWidth` 完全相同：
+    /// 关键形态插值出来的形状按 √(目标面积/插值形状面积) 缩放，把插值残差抹掉。
+    /// 距离对平移与旋转不变，所以这里不做对齐，只做缩放（缩放会等比改变距离，必须做）。
+    public func refreshSelfContactGoal() {
+        guard let goal = keyframeGoalPositions() else {
+            if selfContactGoal != nil { selfContactGoal = nil }
+            return
+        }
+        var aGoal = 0.0, aShape = 0.0
+        for region in regions {
+            aGoal += Swift.max(region.targetArea ?? region.area, region.deflatedArea)
+            aShape += Swift.abs(PolygonMath.signedArea(of: goal, indices: region.vertexIDs))
+        }
+        let s = aShape > 1e-15 ? (aGoal / aShape).squareRoot() : 1.0
+        if s == 1.0 {
+            selfContactGoal = goal
+        } else {
+            selfContactGoal = goal.map { $0 * s }
+        }
+    }
+
     /// 关键形态插值出来的目标形状（逐顶点），没有关键形态集时返回 nil。
     func keyframeGoalPositions() -> [Vector2]? {
         guard let kf = keyframeSet, kf.deflated.count == vertexCount,

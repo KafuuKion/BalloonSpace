@@ -1,0 +1,24 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.20s)
+Test Suite 'Selected tests' started at 2026-09-19 19:26:22.346.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 19:26:22.347.
+Test Suite 'DeflatedIdleStabilityTests' started at 2026-09-19 19:26:22.347.
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedIdleStability]' started.
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedIdleStability]' passed (71.125 seconds).
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedReinflateRecovery]' started.
+Test Case '-[BalloonCoreTests.DeflatedIdleStabilityTests testDeflatedReinflateRecovery]' passed (90.627 seconds).
+Test Suite 'DeflatedIdleStabilityTests' passed at 2026-09-19 19:29:04.099.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 161.752 (161.752) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 19:29:04.099.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 161.752 (161.752) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 19:29:04.099.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 161.752 (161.753) seconds
+[C2] treble hold去刚体形变速度RMS峰值=3.4035361703423616e-07 m/s （上界 0.002）、形变位移二阶差RMS峰值=8.361901509606964e-12 m （上界 0.0001）
+[C2] notes hold去刚体形变速度RMS峰值=3.6853431043232284e-06 m/s （上界 0.01）、形变位移二阶差RMS峰值=4.4305059809404525e-11 m （上界 0.0005）
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+green exit=0

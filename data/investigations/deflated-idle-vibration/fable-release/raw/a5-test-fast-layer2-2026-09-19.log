@@ -1,0 +1,33 @@
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/11] Emitting module BalloonCore
+[4/11] Compiling BalloonCore ContactSolver.swift
+~/Documents/Dev/BalloonSpace/.claude/worktrees/c2-release-fix/Sources/BalloonCore/ContactSolver.swift:907:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 905 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 906 |             }
+ 907 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 908 |             let side = dvec.dot(featureNormal)
+ 909 |             var n: Vector2
+[4/15] Write Objects.LinkFileList
+[7/15] Linking balloonc
+[8/15] Linking balloonbench
+[9/15] Applying balloonc
+[10/15] Applying balloonbench
+[11/15] Linking BalloonSpace
+[12/15] Applying BalloonSpace
+[13/15] Write Objects.LinkFileList
+[14/15] Linking BalloonSpacePackageTests
+Build complete! (2.76s)
+warning: No matching test cases were run
+Test Suite 'Selected tests' started at 2026-09-19 19:40:51.409.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 19:40:51.410.
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 19:40:51.410.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 19:40:51.410.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

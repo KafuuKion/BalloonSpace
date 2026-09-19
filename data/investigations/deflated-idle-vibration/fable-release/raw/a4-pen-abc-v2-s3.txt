@@ -1,0 +1,14 @@
+run	shape	scene	cross_peak	cross_end	cross_ring_min	cross_frames47	min_gap_mm	min_gap_ring	min_gap47_mm	vel_peak	vel_end	area_ratio	lambda_max	seconds
+after-ring4-frac0.5	notes	a	0	0	-	0	2.5010	22	4.8349	2.391789e-02	1.123515e-02	0.0527	1.370	1.3
+after-ring4-frac0.5	notes	b	5	3	4	477	0.0000	18	0.0149	1.340802e-01	1.330704e-02	0.0527	1.378	1.8
+after-ring4-frac0.5	notes	c	1	0	4	2	0.3154	5	0.3154	1.263442e-01	1.674252e-02	0.0527	1.183	1.4
+after-ring4-frac0.5	treble	a	9	6	4	600	0.0000	9	0.0009	2.586105e-02	2.248600e-02	0.0518	8.321	4.3
+after-ring4-frac0.5	treble	b	144	8	4	600	0.0000	9	0.0002	1.125349e-01	2.174254e-02	0.0516	8.257	5.3
+after-ring4-frac0.5	treble	c	17	5	4	236	0.0000	10	0.0003	1.431988e-01	1.407232e-02	0.0517	7.529	3.2
+run	shape	scene	cross_peak	cross_end	cross_ring_min	cross_frames47	min_gap_mm	min_gap_ring	min_gap47_mm	vel_peak	vel_end	area_ratio	lambda_max	seconds
+after-ring4-frac0.5	notes	a	0	0	-	0	2.4141	22	4.8606	3.231322e-02	2.011398e-02	0.0527	1.229	1.4
+after-ring4-frac0.5	notes	b	7	0	4	33	0.0031	8	0.0045	1.296706e-01	1.840650e-02	0.0527	1.245	1.9
+after-ring4-frac0.5	notes	c	1	0	4	1	0.6747	4	0.6747	1.322484e-01	8.778572e-03	0.0527	1.227	1.3
+after-ring4-frac0.5	treble	a	10	6	4	600	0.0000	10	0.0055	3.255145e-02	2.731121e-02	0.0519	7.980	7.0
+after-ring4-frac0.5	treble	b	147	3	4	600	0.0000	4	0.0000	1.245449e-01	2.479331e-02	0.0513	7.794	7.3
+after-ring4-frac0.5	treble	c	25	5	4	240	0.0001	9	0.0002	2.033211e-01	1.386194e-02	0.0521	8.709	3.7

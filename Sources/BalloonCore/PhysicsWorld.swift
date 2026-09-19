@@ -2286,6 +2286,13 @@ public final class PhysicsWorld {
         contactSolver.selfCapsuleRadius = PhysicsWorld.selfCapsuleRadius
         contactSolver.selfRadiusNearRing = PhysicsWorld.selfRadiusNearRing
         contactSolver.selfRadiusFarRing = PhysicsWorld.selfRadiusFarRing
+        // 自碰撞接触间距的目标形状参照（见`ContactSolver.selfGoalGapBound`）：每帧刷新一次，
+        // 子步内只读。关掉修法且没挂诊断口时连这一次都不做，参照留空，求解里的算术与改前逐位相同。
+        if ContactSolver.selfGoalGapBound || ContactSolver.diagnosticSelfBarrierHook != nil {
+            for b in bodies { b.refreshSelfContactGoal() }
+        } else {
+            for b in bodies where b.selfContactGoal != nil { b.selfContactGoal = nil }
+        }
         frameCandidates = contactSolver.buildCandidates(
             balloons: bodies, layers: layers,
             excluded: { i, j in matrix[i * count + j] },

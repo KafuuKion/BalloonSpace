@@ -3,7 +3,31 @@ import XCTest
 
 /// 放气态静置颤动门禁：固定seed7，标准240帧，toEmpty480帧，再静置600帧。
 /// 只断言去刚体形变速度与形变位移二阶差，不钉面积或λ。
+///
+/// 对应需求方的C2：treble、notes用toEmpty放气后无任何输入仍持续形变颤动。
+/// 真因是目标冲突：自碰撞屏障的接触间距目标（决策122 的环距壳，近端3 mm、远端16 mm）
+/// 大过放气态形状目标在同一处的间距，接触每子步把顶点推开、面积与形状匹配再压回，形成不衰减的极限环。
+/// 修法见`ContactSolver.selfGoalGapBound`。
+///
+/// **改前红／改后绿的复现方式**：环境变量`BALLOON_C2_DISABLE_FIX=1`关掉修法，本组用例随即变红
+/// （实测改前treble 0.101622 m/s／0.00201392 m，notes 0.0456809 m/s／0.00142993 m，4处断言全红）。
+///
+/// notes仍是受支持形状；其交错问题可低优先级处理，不影响本测试继续守住静置颤动门禁。
 final class DeflatedIdleStabilityTests: XCTestCase {
+    private static let fixDisabled = ProcessInfo.processInfo.environment["BALLOON_C2_DISABLE_FIX"] == "1"
+
+    override func setUp() {
+        super.setUp()
+        if DeflatedIdleStabilityTests.fixDisabled {
+            ContactSolver.selfGoalGapBound = false
+        }
+    }
+
+    override func tearDown() {
+        ContactSolver.selfGoalGapBound = true
+        super.tearDown()
+    }
+
     private let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
     private let dt = 1.0 / 60.0
 
@@ -122,13 +146,80 @@ final class DeflatedIdleStabilityTests: XCTestCase {
         return (maxVelocity, maxSecondDifference)
     }
 
+    /// 放气后无任何输入仍持续颤动＝C2。treble与notes都按原门禁断言。
+    /// notes已知的交错回归是另一项行为，不构成放宽静置颤动门禁的理由。
     func testDeflatedIdleStability() throws {
+        let bounds: [BalloonShape: (velocity: Double, secondDifference: Double)] = [
+            .treble: (0.002, 0.0001),
+            .notes: (0.002, 0.0001),
+        ]
         for shape in [BalloonShape.treble, .notes] {
             let result = try measure(shape)
-            XCTAssertLessThan(result.velocity, 0.002,
+            let bound = bounds[shape]!
+            // 通过时 XCTest 不打印数值，这里把实测值打出来，方便把日志直接当量具读。
+            print("[C2] \(shape.rawValue) hold去刚体形变速度RMS峰值=\(result.velocity) m/s "
+                  + "（上界 \(bound.velocity)）、形变位移二阶差RMS峰值=\(result.secondDifference) m "
+                  + "（上界 \(bound.secondDifference)）")
+            XCTAssertLessThan(result.velocity, bound.velocity,
                               "\(shape.rawValue) hold去刚体形变速度RMS峰值 \(result.velocity)m/s")
-            XCTAssertLessThan(result.secondDifference, 0.0001,
+            XCTAssertLessThan(result.secondDifference, bound.secondDifference,
                               "\(shape.rawValue) hold形变位移二阶差RMS峰值 \(result.secondDifference)m")
+        }
+    }
+
+    /// 非throat腔面积之和与它们的标准面积之和的比。
+    private func areaRatio(_ body: SoftBalloon) -> Double {
+        var area = 0.0, standard = 0.0
+        for region in body.regions where !region.isThroat {
+            area += max(region.area, 0)
+            standard += max(region.standardArea, 0)
+        }
+        return standard > 1e-12 ? area / standard : 0
+    }
+
+    /// **放气再充气之后必须完全恢复**（2026-09-19 第二轮加）。
+    ///
+    /// 这条用例检测的失败是：放气态把自碰撞的**防穿越**与**旧交叉恢复**一起削弱之后，
+    /// 充气过渡时两段膜互相扫过形成的交叉再也拆不掉，球永久卡在一个自交的位形上。
+    /// 失败了意味着「放气再充回来」这条最常见的用户动作会把球弄坏且不可恢复，阻断发布。
+    ///
+    /// 复现记录：`ContactSolver` 第一轮修法（提交 cfb9f06）下 notes 在这条轨迹上落到 2 处永久真自交
+    /// （环距 27 的边(9,10)对边(36,37)、环距 18 的边(13,14)对边(31,32)，都在 c0 区、非气嘴），
+    /// 面积比 0.9933、末 600 帧形变速度 RMS 恒在 0.807 m/s；同一条轨迹在 90fa600（改前）上
+    /// 七形状全部 0 真自交、面积比 1.0000。原始输出
+    /// `data/investigations/deflated-idle-vibration/fable-release/raw/b3-pen-f7-{before,after}.txt`。
+    func testDeflatedReinflateRecovery() throws {
+        for shape in [BalloonShape.treble, .notes] {
+            let (world, obstacles) = try makeWorld()
+            let id = spawn(world, obstacles, shape: shape)
+            for frame in 1...240 {
+                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: frame == 1 ? [.tieNozzle(id: id)] : [])
+            }
+            for frame in 1...480 {
+                _ = world.step(realElapsed: dt, obstacles: obstacles,
+                               commands: frame == 1 ? [.inflate(id: id, mode: .toEmpty, cursor: nil)] : [])
+            }
+            for _ in 1...300 {
+                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+            }
+            for frame in 1...480 {
+                _ = world.step(realElapsed: dt, obstacles: obstacles,
+                               commands: frame == 1 ? [.inflate(id: id, mode: .toStandard, cursor: nil)] : [])
+            }
+            let body = try XCTUnwrap(world.body(of: id), "\(shape.rawValue) 再充气后气球必须仍存在")
+            var crossingFrames = 0
+            var maxVelocity = 0.0
+            for _ in 1...600 {
+                _ = world.step(realElapsed: dt, obstacles: obstacles, commands: [])
+                if body.hasTrueSelfIntersection() { crossingFrames += 1 }
+                maxVelocity = max(maxVelocity, deformationVelocityRMS(body))
+            }
+            XCTAssertEqual(crossingFrames, 0,
+                           "\(shape.rawValue) 再充气后静置600帧里有 \(crossingFrames) 帧存在真自交")
+            XCTAssertGreaterThanOrEqual(areaRatio(body), 0.999,
+                                        "\(shape.rawValue) 再充气末态腔面积比标准 \(areaRatio(body))")
+            XCTAssertLessThan(maxVelocity, 0.005,
+                              "\(shape.rawValue) 再充气后静置去刚体形变速度RMS峰值 \(maxVelocity)m/s")
         }
     }
 }
