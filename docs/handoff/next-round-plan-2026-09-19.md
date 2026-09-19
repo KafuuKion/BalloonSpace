@@ -8,7 +8,7 @@
 
 | # | 事项 | 做法要点 | 入口 | 模型 | 额度 |
 |---|---|---|---|---|---|
-| A1 | 水球抓取随自重标定 | `PhysicsWorld.grabMaxForceWeightMultiple` 0 → 1，加单测「水球跟随率 ≥ 0.3」，重跑 `deflated_main` 水那一档与 A 到 E | `Sources/BalloonCore/PhysicsWorld.swift`、`data/investigations/deflated-contact-and-grab/` | sonnet | 小，约 100k |
+| A1 | **已做（决策236）**水球抓取随自重标定 | `PhysicsWorld.grabMaxForceWeightMultiple` 0 → 1，加单测「水球跟随率 ≥ 0.3」，重跑 `deflated_main` 水那一档与 A 到 E | `Sources/BalloonCore/PhysicsWorld.swift`、`data/investigations/deflated-contact-and-grab/` | sonnet | 小，约 100k |
 | A2 | 水排空调到约 10 s | 扫 `GasNetwork.liquidOrificeAreaScale`（轨七量到 8.7 倍对应 12 s，起点取 10 到 12 倍），七形状排空落在 8 到 14 s，定默认值；单测 | `Sources/BalloonCore/GasNetwork.swift`、`scripts/dev/liquid_main.swift`、`data/investigations/liquid-water-outflow/` | sonnet | 小，约 120k |
 | A3 | 结口与三角区各形状统一（heart 口径） | `NozzleSynthesis.NeckSpec` 加绝对尺寸 `knotInset`（建议 6.0 mm）、`tipSpan`（建议 25.0 mm），`balloonc --all` 重算七资产、按 0.5 mm 步长重扫 rabbit-cookie 分区门槛、出三帧预览到 `data/assets/nozzle-review-<日期>/`、`--knot-report` 七形状三角宽度差收敛到 heart 的 4.94 px／3.91 mm 附近；**重建全部 A/B 基线**（`neck_contact_main` 84 行、`deflated_main`、`retreat_flicker_main` 21 格、`ear_capture_main --sweep`、`notes_fold_main --sweep`），资产变了这些基线都要重录 | `Sources/BalloonMeshKit/NozzleSynthesis.swift`、`balloon-assets/overrides/`、`Resources/meshes/`、`data/investigations/nozzle-knot-under-squeeze/README.md` §乙 | opus | 大，600k 到 900k |
 | A4 | 水位可视化（渲染侧） | IF-10 快照已有；补顶点到区域映射（`regionOfVertex` 进快照或顶点属性）、着色器 `d = dot(p-origin, normal) - amp·cos(...)` 水下换色加波纹、`PhysicsWorld.liquidSurfacesEnabled` 默认开、设置项开关、离屏对照图七形状半水静止／晃／翻转 | `Sources/BalloonSpace/BalloonRenderer.swift`（着色器）、`Sources/BalloonCore/WorldSnapshot.swift`、`data/investigations/liquid-water-outflow/README.md` §(三) | sonnet（渲染）加 opus 复核晃荡参数 | 中到大，400k 到 700k |

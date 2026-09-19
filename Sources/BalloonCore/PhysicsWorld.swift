@@ -1518,9 +1518,9 @@ public final class PhysicsWorld {
     public static var grabBrakeSlewEnabled = false
     public static var grabBrakeSlewPerSecond = 4.0
 
-    /// 抓取力上限按自重放大的倍数（0 表示关，默认关）。见`applyGrabSpring`里那段注释与
+    /// 抓取力上限按自重放大的倍数（0 表示关，默认1倍自重）。见`applyGrabSpring`里那段注释与
     /// `data/investigations/deflated-contact-and-grab/README.md` §6 的水球表。
-    public static var grabMaxForceWeightMultiple = 0.0
+    public static var grabMaxForceWeightMultiple = 1.0
 
     /// 抓取合力被打的两道折与限幅后的力（诊断用，只写不读）：形变刹车、自穿透预测衰减、合力（N）。
     /// 每子步由`applyGrabSpring`写入，离屏探针每帧读一次。产品路径不读，逐位不变。
@@ -1602,7 +1602,7 @@ public final class PhysicsWorld {
         }
         // 力的上限：超过之后气球跟不上就从手里滑脱，不会被无限用力压进墙里
         let mag = f.length
-        // 抓取力上限按**自重**放大（2026-09-18 夜，默认关，需求方定夺）：
+        // 抓取力上限按**自重**放大（2026-09-19，默认1倍自重）：
         // `grabMaxForce` 2 N 是按空气球标定的（标准态 13.9 到 30.9 g、自重 0.14 到 0.30 N）。
         // 内容物换成液体水之后质量是空气球的 428 到 488 倍（5.93 到 14.97 kg、自重 58.1 到 146.8 N），
         // 2 N 连自重的 1/29 都不到，七个形状实测跟随率 -0.02 到 0.17：拖不动是**质量量级的物理必然**，

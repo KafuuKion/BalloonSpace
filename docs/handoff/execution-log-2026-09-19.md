@@ -6,7 +6,7 @@
 
 | 任务 | 负责人 | 独占范围 | 状态 |
 |---|---|---|---|
-| A1水球抓取，随后A2排空 | Sol | `/private/tmp/balloonspace-liquid-integration`，codex/liquid-integration | A1红绿实施中；A2已定位donut直接相邻通道截面塌缩，尚未改Core |
+| A1水球抓取，随后A2排空 | Sol | `/private/tmp/balloonspace-liquid-integration`，codex/liquid-integration | A1已完成（决策236）；A2已定位donut直接相邻通道截面塌缩，补真实界面几何诊断 |
 | A4水位渲染 | Terra | 渲染隔离worktree；暂只读IF-10及接口 | B10已完成（决策233），准备A4最小接口 |
 | 重构旧基线盘点 | Luna | baseline-legacy/artifact-inventory.md | 只读历史表与生成版本，避免无依据复用或重复测试 |
 | 求解器可行性验证 | 主代理 | `/private/tmp/balloonspace-solver-feasibility` | 701b9a5旧Core固定，复核既有隐式候选，尚未改Core |
@@ -51,3 +51,5 @@ B9自定义预览色功能按决策232完成；发布收口另外记录release�
 ## 需求方更正：行为基线
 
 决策235覆盖早期精确交互守门要求：重构以全部原始预期行为验收，旧数字只作诊断，独立解析物理和性能仍需验证。已同步Sol、Terra、Luna。旧接触补录仅保留已经开始的表，未开始的完整表不再为凑P0启动；原始报告与操作输入继续覆盖，不因模型替换遗漏。
+
+A1按决策236完成；main从此包含自重倍率默认1的Core变更。701b9a5仍为重构前旧Core，A1结果独立在water-grab-weight，不覆盖旧表。
