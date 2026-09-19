@@ -155,7 +155,7 @@
 - `docs/handoff/fable-orchestrator-rehaul-2026-09-19.md`：Fable接手2D重构的集中任务包，包含发布基线、分工、算法边界、后续阶段和工作纪律。
 - `docs/handoff/astra-single-ball-model-2026-09-20.md`：交Astra的一页升级包，四个2D环向/深度机制候选在「按压局部」与「孔环」上互斥的证据、第五候选建议与颈部观感取舍问题。
 - `docs/handoff/fable-single-ball-batch-2026-09-19.md`：单球阶段任务包（round与treble接入统一位置求解），含Fable对原理的三处模型修订、两条并行轨的文件归属、接口契约与验收项。
-- `~/Documents/Dev/BalloonSpace/Sources/BalloonCore/UnifiedRows.swift`：统一位置求解的行类型（能量行、单向行、双向行）与求解报告结构，两轨共用；`data/investigations/rehaul-2026-09/single-ball/`按轨分子目录保存证据。
+- `~/Documents/Dev/BalloonSpace/Sources/BalloonCore/UnifiedRows.swift`：统一位置求解的行类型（能量行、单向行、双向行）与求解报告结构，两轨共用；`data/investigations/rehaul-2026-09/single-ball/`按轨分子目录保存证据（main上只有`review/`与README；`u1-energy-solver/`、`u3a-hoop/`在分支`worktree-agent-aed456a7c59210e6d`，`u2-world-hooks/`在`worktree-agent-a08ad8c0200014f1b`，`u3b-integration/`、`u4-solver/`在`claude/unified-integration`，均未合入main）。
 
 - `CLAUDE.md`：新Claude会话的精简项目入口，区分当前重构/水渲染任务及C2历史恢复记录。
 - `docs/handoff/astra-session-delta-2026-09-19.md`：1.2.0交接后的完成事项、否决实验与发布证据索引，供Fable建立最新上下文。
