@@ -754,6 +754,8 @@ struct PatternSettingsTab: View {
     /// 「预览颜色」（第16条第7项：原来画布上没法选气球颜色看实际渲染效果）。
     /// 默认取「颜色配置」第一个预设；找不到时`requestPreviewRender()`退回`BalloonColor.ice`。
     @State private var previewColorName: String?
+    /// 仅作用于当前预览，不写回「颜色配置」里的用户预设。
+    @State private var previewCustomColor: BalloonColor?
     /// 真管线离屏渲染结果（第16条第4、7项，`PatternRenderPreview`）。nil时画布退回线稿+2D近似。
     @State private var previewImage: CGImage?
     /// 画布当前的实际尺寸（由`rightColumn`里的`GeometryReader`回填）：渲染纹理要按同一尺寸开，
@@ -799,6 +801,8 @@ struct PatternSettingsTab: View {
             requestPreviewRender()
         }
         .onChange(of: previewColorName) { _, _ in requestPreviewRender() }
+        .onChange(of: previewCustomColor) { _, _ in requestPreviewRender() }
+        .onChange(of: model.settings.colors) { _, _ in requestPreviewRender() }
         .onChange(of: model.settings.patternImages) { _, _ in requestPreviewRender() }
         .onChange(of: model.settings.patternCurvature) { _, _ in requestPreviewRender() }
         .onChange(of: model.settings.overlayInkCoverage) { _, _ in requestPreviewRender() }
@@ -834,8 +838,7 @@ struct PatternSettingsTab: View {
         }
         let config = model.settings.shapeOverlays[selectedShape.rawValue] ?? ShapeOverlayConfig()
         let presets = model.settings.colors
-        let color = presets.first { $0.name == previewColorName }?.balloonColor
-            ?? presets.first?.balloonColor ?? BalloonColor.ice
+        let color = Self.previewColor(custom: previewCustomColor, name: previewColorName, presets: presets)
         let request = PatternRenderPreview.Request(shape: selectedShape, asset: asset, color: color, config: config,
                                                    images: model.settings.patternImages, colorPresets: presets,
                                                    viewSize: canvasSize)
@@ -846,6 +849,11 @@ struct PatternSettingsTab: View {
             guard self.selectedShape == requestedShape else { return }
             self.previewImage = image
         }
+    }
+
+    static func previewColor(custom: BalloonColor?, name: String?, presets: [ColorPreset]) -> BalloonColor {
+        custom ?? presets.first { $0.name == name }?.balloonColor
+            ?? presets.first?.balloonColor ?? BalloonColor.ice
     }
 
     // MARK: 左栏：全局参数、图像库、气球类型
@@ -1201,7 +1209,12 @@ struct PatternSettingsTab: View {
 
                 // 「预览颜色」（第16条第7项）：原来画布上没法选颜色看实际渲染效果，
                 // 真管线预览接上之后这里才有意义——2D近似不区分气球本体颜色。
-                Picker(L("预览颜色"), selection: $previewColorName) {
+                Picker(L("预览颜色"), selection: Binding(
+                    get: { previewColorName },
+                    set: {
+                        previewCustomColor = nil
+                        previewColorName = $0
+                    })) {
                     ForEach(model.settings.colors) { preset in
                         Text(preset.name).tag(Optional(preset.name))
                     }
@@ -1209,6 +1222,39 @@ struct PatternSettingsTab: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .frame(maxWidth: PatternSettingsLayout.rightColumnMinWidth, alignment: .leading)
+                .padding(.horizontal)
+
+                let currentPreviewColor = Self.previewColor(custom: previewCustomColor,
+                                                            name: previewColorName,
+                                                            presets: model.settings.colors)
+                HStack(spacing: 8) {
+                    Button {
+                        let current = NSColor(srgbRed: currentPreviewColor.red,
+                                              green: currentPreviewColor.green,
+                                              blue: currentPreviewColor.blue,
+                                              alpha: currentPreviewColor.alpha)
+                        ColorPickerBridge.shared.pick(current: current) { color in
+                            guard let rgb = color.usingColorSpace(.sRGB) else { return }
+                            previewCustomColor = BalloonColor(key: "preview-custom",
+                                                              red: Double(rgb.redComponent),
+                                                              green: Double(rgb.greenComponent),
+                                                              blue: Double(rgb.blueComponent),
+                                                              alpha: Double(rgb.alphaComponent))
+                            previewColorName = nil
+                        }
+                    } label: {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(.sRGB, red: currentPreviewColor.red, green: currentPreviewColor.green,
+                                        blue: currentPreviewColor.blue, opacity: 1))
+                            .frame(width: 48, height: 18)
+                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+                    }
+                    .buttonStyle(.plain)
+                    Text(L("自定义预览颜色"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
                 .padding(.horizontal)
 
                 GeometryReader { proxy in

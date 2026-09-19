@@ -52,6 +52,10 @@
 
 ## 开发工具（2026-09-14新增）
 
+- `~/Documents/Dev/BalloonSpace/data/investigations/pattern-preview-integration/README.md`：自定义预览颜色真实渲染红绿、RGB监听边界与debug首次静置耗时，决策232。
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/README.md`：并行内核验证的worktree、固定701b9a5旧基线及未完成P0边界。
+
 - `~/Documents/Dev/BalloonSpace/data/investigations/window-lighting-continuity/README.md`：窗口边光换边连续性、两类遮挡、独立亮度红绿与外铺比例最终图，决策231。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/connection-restoration/README.md`：三类连接保存与实际新ID恢复、红绿记录及45项定向验证，决策228。

@@ -1,0 +1,14 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests PatternCanvasPreviewTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/PatternCanvasPreviewTests.swift:432:43: error: type 'PatternSettingsTab' has no member 'previewColor'
+430 |         let presets = [preset]
+431 |         let custom = BalloonColor(key: "预览自定", red: 0.95, green: 0.5, blue: 0.05, alpha: 1)
+432 |         let resolved = PatternSettingsTab.previewColor(custom: custom, name: preset.name, presets: presets)
+    |                                           `- error: type 'PatternSettingsTab' has no member 'previewColor'
+433 |         XCTAssertEqual(resolved, custom)
+434 |         XCTAssertEqual(presets, [preset])
+error: fatalError

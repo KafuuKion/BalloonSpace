@@ -425,6 +425,15 @@ final class PatternRenderPreviewTests: XCTestCase {
         return try BalloonMeshAsset.load(try Data(contentsOf: url))
     }
 
+    func testPreviewColorResolverPrefersCustomWithoutChangingPreset() {
+        let preset = ColorPreset(name: "蓝色", red: 0.1, green: 0.2, blue: 0.9)
+        let presets = [preset]
+        let custom = BalloonColor(key: "预览自定", red: 0.95, green: 0.5, blue: 0.05, alpha: 1)
+        let resolved = PatternSettingsTab.previewColor(custom: custom, name: preset.name, presets: presets)
+        XCTAssertEqual(resolved, custom)
+        XCTAssertEqual(presets, [preset])
+    }
+
     /// 端到端：配了图案的形状，真管线渲染出的图里要能看到明显不同于「没有图案」的像素
     /// （同一份判据思路见`OverlayEditorTests.testSetShapeOverlaysMakesConfiguredPatternVisibleInRender`，
     /// 这里换成经`PatternRenderPreview`这条编辑器专用的路径）。
@@ -504,6 +513,33 @@ final class PatternRenderPreviewTests: XCTestCase {
         XCTAssertGreaterThan(oc.n, 100, "橙色请求应当渲染出气球本体")
         let diff = abs(bc.r - oc.r) + abs(bc.g - oc.g) + abs(bc.b - oc.b)
         XCTAssertGreaterThan(diff, 40, "换一个预览颜色，渲染出的气球平均颜色应当明显不同（实测差值\(diff)/255）")
+    }
+
+    func testCustomPreviewColorReachesRenderedPixels() throws {
+        let asset = try loadAsset(.heart)
+        let preset = ColorPreset(name: "蓝色", red: 0.1, green: 0.2, blue: 0.9)
+        let custom = BalloonColor(key: "预览自定", red: 0.95, green: 0.5, blue: 0.05, alpha: 1)
+        let resolved = PatternSettingsTab.previewColor(custom: custom, name: preset.name, presets: [preset])
+        let request = PatternRenderPreview.Request(shape: .heart, asset: asset, color: resolved,
+                                                   config: ShapeOverlayConfig(), images: [],
+                                                   colorPresets: [preset], viewSize: CGSize(width: 300, height: 300))
+        let image = try XCTUnwrap(PatternRenderPreview.shared.renderForTesting(request))
+        guard let data = image.dataProvider?.data as Data? else { return XCTFail("渲染结果没有像素数据") }
+        var red = 0.0, blue = 0.0, count = 0
+        data.withUnsafeBytes { (buf: UnsafeRawBufferPointer) in
+            var i = 0
+            while i + 3 < buf.count {
+                if buf[i + 3] > 200 {
+                    red += Double(buf[i])
+                    blue += Double(buf[i + 2])
+                    count += 1
+                }
+                i += 4
+            }
+        }
+        XCTAssertGreaterThan(count, 100, "自定义预览色应当渲染出气球本体")
+        XCTAssertGreaterThan(red / Double(count) - blue / Double(count), 40,
+                             "自定义预览色应进入真实渲染像素，而不是继续使用预设蓝色")
     }
 }
 
