@@ -18,8 +18,8 @@
 #   scripts/dev/test_fast.sh --slow           # 出包前：慢探针套件也跑，数目对齐串行全量基线
 #   scripts/dev/test_fast.sh --workers 6      # 覆盖并行 worker 数（默认 核数-2）
 #   scripts/dev/test_fast.sh --scratch-path .build-x
-#   scripts/dev/test_fast.sh --filter Foo     # 透传给两层各自的 swift test（追加，不覆盖）
-#   scripts/dev/test_fast.sh --skip Bar       # 透传给第一层（追加）
+#   scripts/dev/test_fast.sh --filter Foo     # 两层按各自范围运行该过滤条件
+#   scripts/dev/test_fast.sh --skip Bar       # 两层均排除该过滤条件
 #
 # bash 3.2 兼容写法（系统自带 /bin/bash 是 3.2，`set -u` 下空数组展开要用
 # `${ARR[@]+"${ARR[@]}"}`，见 scripts/build_app.sh 的同类注释）。
@@ -106,10 +106,6 @@ for s in "${LAYER2_SUITES[@]}"; do
 done
 
 L2_FILTER_ARGS=()
-for s in "${LAYER2_SUITES[@]}"; do
-  L2_FILTER_ARGS+=(--filter "$s")
-done
-
 EXTRA_FILTER_ARGS=()
 for s in ${EXTRA_FILTERS[@]+"${EXTRA_FILTERS[@]}"}; do
   EXTRA_FILTER_ARGS+=(--filter "$s")
@@ -118,6 +114,20 @@ EXTRA_SKIP_ARGS=()
 for s in ${EXTRA_SKIPS[@]+"${EXTRA_SKIPS[@]}"}; do
   EXTRA_SKIP_ARGS+=(--skip "$s")
 done
+
+# SwiftPM的多个`--filter`按OR合并。用户指定过滤条件时，第二层给每个
+# 用户表达式加一个正向前瞻，要求实际测试标识同时包含第二层套件名和原表达式。
+# 这样跨层OR表达式及完整target名仍保留原语义，且不会把第一层测试带入第二层。
+L2_SUITE_PATTERN="$(IFS='|'; echo "${LAYER2_SUITES[*]}")"
+if [[ ${#EXTRA_FILTERS[@]} -gt 0 ]]; then
+  for f in ${EXTRA_FILTERS[@]+"${EXTRA_FILTERS[@]}"}; do
+    L2_FILTER_ARGS+=(--filter "^(?=.*(${L2_SUITE_PATTERN}))(?=.*(${f})).*$")
+  done
+else
+  for s in "${LAYER2_SUITES[@]}"; do
+    L2_FILTER_ARGS+=(--filter "$s")
+  done
+fi
 
 summarize() {
   # `swift test`（串行）在最后打一条干净的"Executed N tests, with S skipped and F failures"
@@ -165,7 +175,7 @@ L2_LOG="$LOG_DIR/test-fast-layer2-$DATE_TAG.log"
 L2_START=$(date +%s)
 swift test --disable-sandbox --scratch-path "$SCRATCH_PATH" \
   "${L2_FILTER_ARGS[@]}" \
-  ${EXTRA_FILTER_ARGS[@]+"${EXTRA_FILTER_ARGS[@]}"} \
+  ${EXTRA_SKIP_ARGS[@]+"${EXTRA_SKIP_ARGS[@]}"} \
   > >(tee -a "$L2_LOG" "$LOG_FILE") 2>&1
 L2_STATUS=$?
 L2_END=$(date +%s)

@@ -1,0 +1,25 @@
+## cpu
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --filter WorldTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(WorldTests)).*$
+## window
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --filter DisplayRebuildTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(DisplayRebuildTests)).*$
+## cross
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --filter SuiteA|RenderSurfaceTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(SuiteA|RenderSurfaceTests)).*$
+## multi
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --filter WorldTests --filter DisplayRebuildTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(WorldTests)).*$ --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(DisplayRebuildTests)).*$
+## module
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --filter BalloonSpaceTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(BalloonSpaceTests)).*$
+## skip
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --skip RenderSurfaceTests --filter DisplayRebuildTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(DisplayRebuildTests)).*$ --skip RenderSurfaceTests
+## all
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter DisplayRebuildTests --filter ClickFlickerTests --filter SameFrameSkipTests --filter VerticalDualDisplayTests --filter RenderSurfaceTests --filter FrameLoopProbeTests
+
+## method-filter testWindowInitInterpretsContentRectInScreenSpace
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --parallel --num-workers 1 --skip DisplayRebuildTests --skip ClickFlickerTests --skip SameFrameSkipTests --skip VerticalDualDisplayTests --skip RenderSurfaceTests --skip FrameLoopProbeTests --filter testWindowInitInterpretsContentRectInScreenSpace
+test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-build --filter ^(?=.*(DisplayRebuildTests|ClickFlickerTests|SameFrameSkipTests|VerticalDualDisplayTests|RenderSurfaceTests|FrameLoopProbeTests))(?=.*(testWindowInitInterpretsContentRectInScreenSpace)).*$
