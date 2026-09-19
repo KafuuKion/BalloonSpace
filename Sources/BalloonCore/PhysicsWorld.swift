@@ -2851,7 +2851,8 @@ public final class PhysicsWorld {
                 }
                 let (d, n) = sdf.evaluate(p)
                 if d < 0 {
-                    body.resolveContact(vertex: i, penetration: d * ramp, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt)
+                    body.resolveContact(vertex: i, penetration: d * ramp, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt,
+                                        fromWindow: true)
                     if touchedNormal == nil { touchedNormal = n }
                     b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
                 }

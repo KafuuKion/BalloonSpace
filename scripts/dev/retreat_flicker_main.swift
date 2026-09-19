@@ -412,6 +412,40 @@ func flickerApplyFlags() {
         RetreatStateMachine.freeSpanReleaseFactor = d
     }
     if argv.contains("--no-rest-shape") { RetreatStateMachine.restShapeReleaseEnabled = false }
+    flickerApplyTrack2Flags()
+}
+
+/// 轨二（决策215）六旗的逐项 A/B 开关，口径与 `neck_contact_main` 的
+/// `--fix30/--gascap/--knotbasis/--neckwidth/--beyond/--flatnozzle/--unfold-contact` 完全一致。
+///
+/// 加这一组是为了 `data/investigations/squeeze-retreat-regression-2026-09-19/` 那次单旗二分：
+/// 场景二（两窗夹缝）在合并态把 round 压到标准面积的 1%，归因要逐旗单关重跑，
+/// 原来只能改合并文件里的 static 再重编，一个旗子一次编译。
+func flickerApplyTrack2Flags() {
+    let argv = CommandLine.arguments
+    func off(_ name: String) -> Bool {
+        guard let k = argv.firstIndex(of: name), k + 1 < argv.count else { return false }
+        return argv[k + 1] == "off"
+    }
+    if off("--fix30") {
+        SoftBalloon.knotWidthBasisClamped = false
+        SoftBalloon.neckWidthClampEnabled = false
+        SoftBalloon.knotBeyondClampEnabled = false
+        SoftBalloon.nozzleTargetSqueezeCapEnabled = false
+        SoftBalloon.unfoldSkipsFlatNozzle = false
+        SoftBalloon.unfoldSkipsContactedVertices = false
+    }
+    if off("--knotbasis") { SoftBalloon.knotWidthBasisClamped = false }
+    if off("--neckwidth") { SoftBalloon.neckWidthClampEnabled = false }
+    if off("--beyond") { SoftBalloon.knotBeyondClampEnabled = false }
+    if off("--gascap") { SoftBalloon.nozzleTargetSqueezeCapEnabled = false }
+    if off("--flatnozzle") { SoftBalloon.unfoldSkipsFlatNozzle = false }
+    if off("--unfold-contact") { SoftBalloon.unfoldSkipsContactedVertices = false }
+    // 决策222：跳过只认墙的接触（默认开）；`--walls-only off` 回到决策215 的一视同仁。
+    if off("--walls-only") { SoftBalloon.unfoldContactSkipWallsOnly = false }
+    if let k = argv.firstIndex(of: "--main-area-floor"), k + 1 < argv.count, let v = Double(argv[k + 1]) {
+        SoftBalloon.unfoldContactSkipMainAreaFloor = v
+    }
 }
 
 func flickerMain() {

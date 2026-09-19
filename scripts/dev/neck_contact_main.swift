@@ -839,6 +839,9 @@ func ncMain() {
     if value("--rotinv") == "off" { SoftBalloon.rotationInvariantWidthEnabled = false }
     if value("--flatnozzle") == "off" { SoftBalloon.unfoldSkipsFlatNozzle = false }
     if value("--unfold-contact") == "off" { SoftBalloon.unfoldSkipsContactedVertices = false }
+    // 决策222：跳过只认墙的接触（默认开）；`--walls-only off` 回到决策215 的一视同仁。
+    if value("--walls-only") == "off" { SoftBalloon.unfoldContactSkipWallsOnly = false }
+    if let v = Double(value("--main-area-floor") ?? "") { SoftBalloon.unfoldContactSkipMainAreaFloor = v }
     if let v = Int(value("--width-sweeps") ?? "") { SoftBalloon.neckWidthSweeps = v }
     if let v = Double(value("--width-relax") ?? "") { SoftBalloon.neckWidthRelax = v }
     print("第三十批封顶：结口基准封顶 \(SoftBalloon.knotWidthBasisClamped)，颈横向封顶 \(SoftBalloon.neckWidthClampEnabled)（余量 \(SoftBalloon.neckWidthAllowance)，站数 \(SoftBalloon.neckWidthStations)），结后不膨胀 \(SoftBalloon.knotBeyondClampEnabled)（余量 \(SoftBalloon.knotBeyondAllowance)）")

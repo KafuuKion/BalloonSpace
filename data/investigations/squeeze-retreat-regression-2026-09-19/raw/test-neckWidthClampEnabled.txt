@@ -1,0 +1,4 @@
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/ZZFlagBisectTests.swift:120: error: -[BalloonCoreTests.ZZFlagBisectTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("无") is not equal to ("挤压") - 窗口还盖着包围盒四成、放回去就会被挤到0.28，这时候不该回普通层
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/ZZFlagBisectTests.swift:122: error: -[BalloonCoreTests.ZZFlagBisectTests testRetreatedBalloonReturnsOnlyAfterTheWindowStopsPressingIt] : XCTAssertEqual failed: ("Optional(BalloonCore.BalloonLayer.normal)") is not equal to ("Optional(BalloonCore.BalloonLayer.behind)")
+	 Executed 1 test, with 2 failures (0 unexpected) in 17.623 (17.624) seconds
+	 Executed 1 test, with 2 failures (0 unexpected) in 17.623 (17.624) seconds

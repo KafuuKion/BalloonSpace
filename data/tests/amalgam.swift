@@ -8090,7 +8090,8 @@ public final class PhysicsWorld {
                 }
                 let (d, n) = sdf.evaluate(p)
                 if d < 0 {
-                    body.resolveContact(vertex: i, penetration: d * ramp, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt)
+                    body.resolveContact(vertex: i, penetration: d * ramp, normal: n, bodyVelocity: w.velocity, friction: mu, dt: dt,
+                                        fromWindow: true)
                     if touchedNormal == nil { touchedNormal = n }
                     b.contactNormals[i] = ContactNormalSnapshot(vertex: i, normal: SIMD2(Float(n.x), Float(n.y)), windowID: w.id)
                 }
@@ -10163,6 +10164,7 @@ public final class SoftBalloon {
         self.loopRanges = ranges
         self.lastPenetration = [Double](repeating: 0, count: n)
         self.penetrationNow = [Double](repeating: 0, count: n)
+        self.windowPenetrationNow = [Double](repeating: 0, count: n)
 
         var l0 = [Double](repeating: 0, count: n)
         for i in 0..<n {
@@ -10553,6 +10555,33 @@ public final class SoftBalloon {
     public static var unfoldSkipsFlatNozzle = true
     /// 翻转兜底跳过本子步正被障碍物压着的顶点（见 `unfoldInvertedRegions`）。
     public static var unfoldSkipsContactedVertices = true
+    /// 上面那条跳过**只认边界墙的接触**：被**窗口**压着的顶点照样兜底（决策222，2026-09-19）。
+    ///
+    /// **为什么要分开**：上面那条原本把「墙」与「窗口」一视同仁地算成「别动它」，
+    /// 于是窗口把球压塌时**正需要兜底的那些顶点恰好一个都不动**，主腔一路塌到标准面积的 1% 到 3%
+    /// （`retreat_flicker --gap` round 三档 0.013／0.019／0.018，轨三本来是 0.871／0.974／0.997），
+    /// 塌到头之后 `PhysicsWorld.recoverCollapsedBalloon` 接手复位，并以**空的 `blockerIDs`** 退避；
+    /// 「挤压」那条返回判据查的就是 `blockerIDs`，空集上重叠比恒为 0，于是下一帧无条件把球放回
+    /// 那扇没动过的窗口底下（`SqueezeReleaseThresholdTests` 两处断言红的真因）。
+    ///
+    /// **为什么可以只留墙**：决策215 第3条要治的极限环全部集中在「气嘴顶在**边界墙**上」这一族——
+    /// 改前 112 例里越 1 mm 的 8 例全在那里，最大的 round/bl/side 是 137.96 mm。
+    /// 实测（`neck_contact_main --corner`，112 例）：分开之后**墙那 42 例（bl／b／br）逐位不变**
+    /// （合计 9.57 mm、最大 5.71 notes/bl/down），搁板窗口那 70 例合计 11.57 → 11.38、最大 4.47 不变，
+    /// 全表 21.13 → 20.94 mm，需求方图 04 姿态 bunny/bl/down 3.50 mm／0.93° 一位不动。
+    /// 也就是这条分家**不花钱**。原始数据 `data/investigations/squeeze-retreat-regression-2026-09-19/`。
+    ///
+    /// 摁回 false 即决策215 的原始行为（上面那条对墙与窗口一视同仁）。
+    public static var unfoldContactSkipWallsOnly = true
+    /// 主腔（非喉道）被压到标准面积的这个比例以下时，翻转兜底不再跳过任何顶点。**0＝关（默认）**。
+    ///
+    /// 与上面那条冲着同一件事，口径是「压扁到什么程度」而不是「谁在压」。
+    /// **默认关是实测定的**（同一份原始数据）：取 0.50 时两头都不成——坍塌是连续的，
+    /// 等腔掉到一半再放开兜底已经来不及（round 从 0.50 走到 0.030 只用了 7 帧，仍被压到 0.022 到 0.027）；
+    /// 而「压扁」退避的触发线是面积比 0.55（`PhysicsSettings.maxAreaDeficitSlider = 45`）比它更早咬住，
+    /// `SqueezeReleaseThresholdTests` 的前置退避成因会由「挤压」变成「压扁」，反而多红一处。
+    /// 留这个旗子是给将来重标那条线时再评。
+    public static var unfoldContactSkipMainAreaFloor: Double = 0
     /// 气嘴那几条上限是否跟着当前形态参数在三帧之间插值（默认 false＝取标准帧与极限帧的较大者）。
     ///
     /// **默认关**：跟着 s_key 走在道理上更干净，但实测它在**自由态**就咬住——
@@ -11238,12 +11267,23 @@ public final class SoftBalloon {
             let len = (sxx * sxx + sxy * sxy).squareRoot()
             let cs = len > 1e-12 ? sxx / len : 1.0
             let sn = len > 1e-12 ? sxy / len : 0.0
-            let skipContacted = SoftBalloon.unfoldSkipsContactedVertices && penetrationNow.count == vertexCount
+            var skipContacted = SoftBalloon.unfoldSkipsContactedVertices && penetrationNow.count == vertexCount
+            // `unfoldContactSkipMainAreaFloor`（默认 0＝关）：腔被压到这条线以下时整条跳过失效。
+            if skipContacted, SoftBalloon.unfoldContactSkipMainAreaFloor > 0 {
+                var aMain = 0.0, aStd = 0.0
+                for m in regions where !m.isThroat {
+                    aMain += PolygonMath.signedArea(of: positions, indices: m.vertexIDs)
+                    aStd += m.standardArea
+                }
+                if aStd > 1e-12, aMain / aStd < SoftBalloon.unfoldContactSkipMainAreaFloor { skipContacted = false }
+            }
+            // 决策222：跳过只认**墙**的接触，被窗口压着的顶点照样兜底。
+            let wallsOnly = SoftBalloon.unfoldContactSkipWallsOnly && windowPenetrationNow.count == vertexCount
             for i in ids {
                 // 正被障碍物压着的顶点不参加翻转兜底（第三十批第3条）：这条兜底按刚体拟合把区域拉回参考形状，
                 // 对贴在墙上的气嘴就是「把它从墙里顶出来」，接触下一步再把它压回去，形成极限环。
                 // 只搬没被压着的顶点，兜底仍然能把真的翻转拉正，却不会与接触对着推。
-                if skipContacted, penetrationNow[i] > 0 { continue }
+                if skipContacted, penetrationNow[i] > 0, !(wallsOnly && windowPenetrationNow[i] > 0) { continue }
                 let q = restPositions[i] - cRest
                 let goal = cNow + Vector2(x: cs * q.x - sn * q.y, y: sn * q.x + cs * q.y)
                 let d = (goal - positions[i]) * rate
@@ -11643,6 +11683,9 @@ public final class SoftBalloon {
     /// 上一子步各顶点的穿透深度，与本子步的对比给出「新增穿透」（决策172）。
     var lastPenetration: [Double] = []
     var penetrationNow: [Double] = []
+    /// 本子步里**由窗口**造成的穿透深度（`penetrationNow` 的子集：墙的那份不进这里）。
+    /// 只有 `SoftBalloon.unfoldContactSkipWallsOnly` 用得到，见 `unfoldInvertedRegions`。
+    var windowPenetrationNow: [Double] = []
 
     public func endSubstep(dt: Double, options: SolverOptions) {
         SoftBalloon.diagnosticStageHook?("7附着+再兜底后", self)
@@ -11651,6 +11694,9 @@ public final class SoftBalloon {
         // 滚动穿透记录：没接触到的顶点自然归零，接触解除后不会留下陈值
         if lastPenetration.count == vertexCount {
             for i in 0..<vertexCount { lastPenetration[i] = penetrationNow[i]; penetrationNow[i] = 0 }
+        }
+        if windowPenetrationNow.count == vertexCount {
+            for i in 0..<vertexCount { windowPenetrationNow[i] = 0 }
         }
         let invDt = 1.0 / dt
         for i in 0..<vertexCount { velocities[i] = (positions[i] - previousPositions[i]) * invDt }
@@ -11981,8 +12027,10 @@ public final class SoftBalloon {
     /// 通用接触投影（世界用于窗口与边界）：法向修正加库仑摩擦，并限制深穿透修正转化的速度：
     /// 只有抵消相对接近速度所需的那部分位移进入速度回算，其余按「搬运」处理（同步移动子步起点），
     /// 使突然出现或跳变的窗口不会把顶点弹到每秒数十米（无恢复系数的非弹性接触）。
+    /// `fromWindow` 只影响 `windowPenetrationNow` 这一份分流记录（决策222），接触本身的解法与它无关。
+    /// 默认 false，墙那个调用点不传，逐位不变。
     public func resolveContact(vertex i: Int, penetration d: Double, normal n: Vector2, bodyVelocity: Vector2,
-                               friction: Double, dt: Double) {
+                               friction: Double, dt: Double, fromWindow: Bool = false) {
         if d >= 0 { return }
         var d = d
         if SoftBalloon.contactLambdaFalloff { d *= SoftBalloon.contactFalloff(self, vertex: i) }
@@ -12006,6 +12054,9 @@ public final class SoftBalloon {
         let newlyAdded = SoftBalloon.transportOnlyNewPenetration
             ? Swift.max(0, depth - lastPenetration[i]) : depth
         penetrationNow[i] = Swift.max(penetrationNow[i], depth)
+        if fromWindow, windowPenetrationNow.count == vertexCount {
+            windowPenetrationNow[i] = Swift.max(windowPenetrationNow[i], depth)
+        }
         let excess = newlyAdded - allowed
         if excess > 0 { previousPositions[i] += n * excess }
         let t = Vector2(x: -n.y, y: n.x)
