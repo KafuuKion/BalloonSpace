@@ -1,0 +1,1109 @@
+== test_fast.sh 2026-09-19 15:32:33 ==
+scratch-path=/private/tmp/balloon-b17-parent-probe-build workers=8 slow=0
+第二层套件（6 个）：DisplayRebuildTests ClickFlickerTests SameFrameSkipTests VerticalDualDisplayTests RenderSurfaceTests FrameLoopProbeTests
+
+-- 第一层（并行，num-workers=8，跳过 6 个套件）--
+Building for debugging...
+[0/31] /private/tmp/balloon-b17-parent-probe-build/arm64-apple-macosx/debug/BalloonSpacePackageTests.derived/runner.swift
+[0/31] Write sources
+[11/31] Write BalloonSpace-entitlement.plist
+[12/31] Write balloonctl-entitlement.plist
+[13/31] Write balloonbench-entitlement.plist
+[14/31] Write balloonc-entitlement.plist
+[15/31] Copying Fixtures
+[16/31] Write swift-version--58304C5D6DBC2206.txt
+[18/61] Emitting module BalloonCore
+[19/64] Compiling BalloonCore WindowFrameInterpolation.swift
+[20/64] Compiling BalloonCore WorldCommand.swift
+[21/64] Compiling BalloonCore WorldSnapshot.swift
+[22/64] Compiling BalloonCore BalloonRenderMesh.swift
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonCore/ContactSolver.swift:739:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 737 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 738 |             }
+ 739 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 740 |             let side = dvec.dot(featureNormal)
+ 741 |             var n: Vector2
+[23/64] Compiling BalloonCore ContactSolver.swift
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonCore/ContactSolver.swift:739:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 737 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 738 |             }
+ 739 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 740 |             let side = dvec.dot(featureNormal)
+ 741 |             var n: Vector2
+[24/64] Compiling BalloonCore DefaultDerivation.swift
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonCore/ContactSolver.swift:739:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 737 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 738 |             }
+ 739 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 740 |             let side = dvec.dot(featureNormal)
+ 741 |             var n: Vector2
+[25/64] Compiling BalloonCore PhysicsSettings.swift
+[26/64] Compiling BalloonCore PhysicsWorld.swift
+[27/64] Compiling BalloonCore RandomSource.swift
+[28/64] Compiling BalloonCore ReferenceExperiments.swift
+[29/64] Compiling BalloonCore Region.swift
+[30/64] Compiling BalloonCore RetreatStateMachine.swift
+[31/64] Compiling BalloonCore ShapeBuilders.swift
+[32/64] Compiling BalloonCore SoftBalloon.swift
+[33/64] Compiling BalloonCore Transition.swift
+[34/64] Compiling BalloonCore Geometry.swift
+[35/64] Compiling BalloonCore GeometryExtras.swift
+[36/64] Compiling BalloonCore HitTest.swift
+[37/64] Compiling BalloonCore Attachments.swift
+[38/64] Compiling BalloonCore BalloonDecor.swift
+[39/64] Compiling BalloonCore BalloonMeshBuffers.swift
+[40/64] Compiling BalloonCore InteractionBindings.swift
+[41/64] Compiling BalloonCore LatexLaw.swift
+[42/64] Compiling BalloonCore LegacyPhysicsWorld.swift
+[43/64] Compiling BalloonCore MeshAsset.swift
+[44/64] Compiling BalloonCore Obstacles.swift
+[45/64] Compiling BalloonCore PhysicsConstants.swift
+[46/64] Compiling BalloonCore GasEnvironment.swift
+[47/64] Compiling BalloonCore GasNetwork.swift
+[48/64] Compiling BalloonCore GasRegistry.swift
+[49/64] Compiling balloonctl main.swift
+[50/64] Emitting module balloonctl
+[50/64] Write Objects.LinkFileList
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm
+[51/108] Linking balloonctl
+[52/108] Applying balloonctl
+[54/108] Emitting module BalloonMeshKit
+[55/108] Compiling BalloonMeshKit MeshPipeline.swift
+[56/108] Compiling BalloonMeshKit NozzleSynthesis.swift
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[57/108] Compiling BalloonMeshKit MeshTypes.swift
+[58/108] Compiling BalloonMeshKit Partitioner.swift
+[59/108] Compiling BalloonMeshKit Resampler.swift
+[60/108] Compiling BalloonMeshKit Triangulator.swift
+[61/108] Compiling BalloonMeshKit KeyframeGenerator.swift
+[62/152] Emitting module balloonbench
+[63/152] Compiling balloonbench main.swift
+[63/152] Write Objects.LinkFileList
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm
+[64/152] Linking balloonbench
+[65/152] Applying balloonbench
+[67/152] Compiling balloonc Preview.swift
+[68/152] Compiling balloonc SVGOutline.swift
+[69/152] Emitting module balloonc
+[70/152] Compiling balloonc KnotReport.swift
+[71/152] Compiling balloonc main.swift
+[72/152] Compiling balloonc RuntimePreview.swift
+[72/152] Write Objects.LinkFileList
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreGraphics-1PSDCAYCIV3T9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreGraphics-1PSDCAYCIV3T9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_float-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_float-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOKit-1IAL9NTK1TABA.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOKit-1IAL9NTK1TABA.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm
+[73/152] Linking balloonc
+[74/152] Applying balloonc
+[76/152] Emitting module BalloonSpace
+[77/155] Emitting module BalloonCoreTests
+[78/158] Compiling BalloonCoreTests WindowFrameInterpolationTests.swift
+[79/158] Compiling BalloonCoreTests WorldTests.swift
+[80/158] Compiling BalloonCoreTests resource_bundle_accessor.swift
+[81/158] Compiling BalloonSpace SettingsWindowController.swift
+[82/158] Compiling BalloonSpace TemperatureSource.swift
+[83/158] Compiling BalloonSpace WindowLighting.swift
+[84/158] Compiling BalloonSpace LayerManager.swift
+[85/158] Compiling BalloonSpace Localization.swift
+[86/158] Compiling BalloonSpace MenuStructure.swift
+[87/158] Compiling BalloonSpace OverlayCanvasView.swift
+[88/158] Compiling BalloonSpace WorldPersistence.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[89/158] Compiling BalloonSpace main.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[90/158] Compiling BalloonCoreTests SqueezeReleaseThresholdTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[91/158] Compiling BalloonCoreTests SubstepCapTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[92/158] Compiling BalloonSpace ContextMenuController.swift
+[93/158] Compiling BalloonSpace DeflatedRenderSmoothing.swift
+[94/158] Compiling BalloonSpace DisplayDiagnostics.swift
+[95/158] Compiling BalloonSpace DisplayManager.swift
+[96/158] Compiling BalloonSpace SettingsStore.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[97/158] Compiling BalloonSpace SettingsTabs.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[98/158] Compiling BalloonSpace SettingsView.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[99/158] Compiling BalloonSpace WindowTracker.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+[100/158] Compiling BalloonSpace AppDelegate.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[101/158] Compiling BalloonSpace AppSettings.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[102/158] Compiling BalloonSpace BalloonRenderer.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[103/158] Compiling BalloonSpace ColorValue.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[104/158] Compiling BalloonSpace OverlayConfig.swift
+[105/158] Compiling BalloonSpace OverlayResolver.swift
+[106/158] Compiling BalloonSpace PowerGovernor.swift
+[107/158] Compiling BalloonSpace RenderPreview.swift
+[108/158] Compiling BalloonSpace InputRouter.swift
+[109/158] Compiling BalloonSpace PatternImageLibrary.swift
+[110/158] Compiling BalloonSpace PatternRenderPreview.swift
+[111/158] Compiling BalloonSpace PerformanceMonitor.swift
+[112/158] Compiling BalloonSpace SettingsPreview.swift
+[113/158] Compiling BalloonSpace HotkeyManager.swift
+[114/158] Compiling BalloonSpace IPCCommands.swift
+[115/158] Compiling BalloonSpace IPCServer.swift
+[116/158] Compiling BalloonMeshKitTests AssetRuntimeTests.swift
+[117/158] Compiling BalloonMeshKitTests MeshKitTests.swift
+[118/158] Compiling BalloonMeshKitTests WorldMeshTests.swift
+[119/158] Emitting module BalloonMeshKitTests
+[120/158] Compiling BalloonMeshKitTests PatternUVStabilityTests.swift
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+/private/tmp/balloon-b17-parent-probe/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[153/158] Write Objects.LinkFileList
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_float-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_float-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreGraphics-1PSDCAYCIV3T9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreGraphics-1PSDCAYCIV3T9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Foundation-24LYWIP48SHNP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Foundation-24LYWIP48SHNP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Metal-1GCZV9N85NJOH.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Metal-1GCZV9N85NJOH.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreVideo-DBBGB2LXU3HG.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreVideo-DBBGB2LXU3HG.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/OpenGL-H89XJT7GTCP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/OpenGL-H89XJT7GTCP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ApplicationServices-3NXEUUZF9JJBD.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ApplicationServices-3NXEUUZF9JJBD.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOKit-1IAL9NTK1TABA.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOKit-1IAL9NTK1TABA.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreText-3FAL1B4J38DIR.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreText-3FAL1B4J38DIR.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreData-1KHK1L2CYC2N6.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreData-1KHK1L2CYC2N6.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreImage-39ZO87840M5PP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreImage-39ZO87840M5PP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Symbols-3KC1789KJFX94.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Symbols-3KC1789KJFX94.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/QuartzCore-39A8LQKF980J1.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/QuartzCore-39A8LQKF980J1.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_object-2MV8OP7R98AN8.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_object-2MV8OP7R98AN8.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_workgroup-2MV8OP7R98AN8.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_workgroup-2MV8OP7R98AN8.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/libkern-2KQ0X67RTM1JF.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/libkern-2KQ0X67RTM1JF.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOSurface-26455DPS9NDS0.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOSurface-26455DPS9NDS0.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_intrinsics-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_intrinsics-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_tgmath-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_tgmath-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AppKit-2VI8NB39I5AT6.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AppKit-2VI8NB39I5AT6.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreMedia-SHYM2JB41P4U.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreMedia-SHYM2JB41P4U.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AVFoundation-7VNZZNFQDWLP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AVFoundation-7VNZZNFQDWLP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/UniformTypeIdentifiers-1OLJP4K3PLM48.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/UniformTypeIdentifiers-1OLJP4K3PLM48.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ColorSync-3EIM4S8RXNRVI.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ColorSync-3EIM4S8RXNRVI.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ImageIO-2ZSF831VT29UB.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ImageIO-2ZSF831VT29UB.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CUPS-1HLHMKUB322XA.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CUPS-1HLHMKUB322XA.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/DiskArbitration-3LBJF5I58QD8.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/DiskArbitration-3LBJF5I58QD8.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CFNetwork-1PNPO1ORVQZLS.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CFNetwork-1PNPO1ORVQZLS.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/MachO-20RPYVQSX341K.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/MachO-20RPYVQSX341K.pcm
+[154/158] Linking BalloonSpace
+[155/158] Applying BalloonSpace
+[157/198] Emitting module BalloonSpaceTests
+[158/202] Compiling BalloonSpaceTests QuietMotionDetectorTests.swift
+[159/202] Compiling BalloonSpaceTests QuietWakeLatchTests.swift
+[160/202] Compiling BalloonSpaceTests RenderSurfaceTests.swift
+[161/202] Compiling BalloonSpaceTests SameFrameSkipTests.swift
+[162/202] Compiling BalloonSpaceTests AppIconRenderTests.swift
+[163/202] Compiling BalloonSpaceTests ClickFlickerTests.swift
+[164/202] Compiling BalloonSpaceTests ClickThroughLayerTests.swift
+[165/202] Compiling BalloonSpaceTests ConnectionBandTests.swift
+[166/202] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+[167/202] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[168/202] Compiling BalloonSpaceTests SelectionOutlineTests.swift
+[169/202] Compiling BalloonSpaceTests SettingsTests.swift
+[170/202] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[171/202] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[172/202] Compiling BalloonSpaceTests MaterialTests.swift
+[173/202] Compiling BalloonSpaceTests MultiDisplayTests.swift
+[174/202] Compiling BalloonSpaceTests OutlineAndSilhouetteAliasingInvestigationTests.swift
+[175/202] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[176/202] Compiling BalloonSpaceTests EDRHighlightTests.swift
+[177/202] Compiling BalloonSpaceTests EDRMSAACoverageTests.swift
+[178/202] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[179/202] Compiling BalloonSpaceTests FullscreenCornerAreaTests.swift
+[180/202] Compiling BalloonSpaceTests FullscreenPauseEvaluatorTests.swift
+[181/202] Compiling BalloonSpaceTests InputRouterTests.swift
+[182/202] Compiling BalloonSpaceTests LightingTests.swift
+[183/202] Compiling BalloonSpaceTests LiquidSurfaceRenderTests.swift
+[184/202] Compiling BalloonSpaceTests PerformanceMonitorTests.swift
+[185/202] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[186/202] Compiling BalloonSpaceTests PowerGovernorTests.swift
+[187/202] Compiling BalloonSpaceTests PowerRuntimeControllerTests.swift
+[188/202] Compiling BalloonSpaceTests OutlineCornerJoinTests.swift
+[189/202] Compiling BalloonSpaceTests OverlayEditorTests.swift
+[190/202] Compiling BalloonSpaceTests PatternCanvasPreviewTests.swift
+[191/202] Compiling BalloonSpaceTests PatternImageTests.swift
+[192/202] Compiling BalloonSpaceTests ContextMenuTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[193/202] Compiling BalloonSpaceTests CustomGasTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[194/202] Compiling BalloonSpaceTests DeflatedRenderSmoothingInvestigationTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[195/202] Compiling BalloonSpaceTests DeflatedRenderSmoothingTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[196/202] Compiling BalloonSpaceTests DisplayRebuildTests.swift
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[197/202] Compiling BalloonSpaceTests ThermalPressureMonitorTests.swift
+[198/202] Compiling BalloonSpaceTests VerticalDualDisplayTests.swift
+[199/202] Compiling BalloonSpaceTests WindowLightSamplerTests.swift
+[200/202] Compiling BalloonSpaceTests WindowTrackerLayoutTests.swift
+[201/204] Compiling BalloonSpacePackageTests runner.swift
+[202/204] Emitting module BalloonSpacePackageTests
+[202/204] Write Objects.LinkFileList
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreFoundation-16SA8WK3L6MQN.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation1-2YSBQADOLX02V.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ObjectiveC-1G8H182PQX3QE.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdarg-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdint-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_limits-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ptrauth-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stddef-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation2-3J4ZFA06I5V1P.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Darwin-1FXX23EKWOBA9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Dispatch-R76HXUP80TVL.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Security-3QCVXOV25KK54.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreServices-39NCTJOEW7PQ2.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XPC-T0ZXCAST7PE3.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/SwiftShims-2IMTS4WWRU7VJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Foundation-24LYWIP48SHNP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Foundation-24LYWIP48SHNP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XCUIAutomation-32USULGCX4UAI.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/XCUIAutomation-32USULGCX4UAI.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AppKit-2VI8NB39I5AT6.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AppKit-2VI8NB39I5AT6.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_intrinsics-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_intrinsics-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_tgmath-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_tgmath-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_stdbool-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_float-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_float-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreGraphics-1PSDCAYCIV3T9.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreGraphics-1PSDCAYCIV3T9.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Metal-1GCZV9N85NJOH.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Metal-1GCZV9N85NJOH.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreVideo-DBBGB2LXU3HG.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreVideo-DBBGB2LXU3HG.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/OpenGL-H89XJT7GTCP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/OpenGL-H89XJT7GTCP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ApplicationServices-3NXEUUZF9JJBD.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ApplicationServices-3NXEUUZF9JJBD.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOKit-1IAL9NTK1TABA.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOKit-1IAL9NTK1TABA.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreText-3FAL1B4J38DIR.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreText-3FAL1B4J38DIR.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreData-1KHK1L2CYC2N6.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreData-1KHK1L2CYC2N6.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreImage-39ZO87840M5PP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreImage-39ZO87840M5PP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Symbols-3KC1789KJFX94.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/Symbols-3KC1789KJFX94.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/QuartzCore-39A8LQKF980J1.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/QuartzCore-39A8LQKF980J1.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_DarwinFoundation3-2NSGASPTSNBVQ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/_Builtin_inttypes-2OQWMRBVRD4OJ.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_object-2MV8OP7R98AN8.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_object-2MV8OP7R98AN8.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_workgroup-2MV8OP7R98AN8.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/os_workgroup-2MV8OP7R98AN8.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/libkern-2KQ0X67RTM1JF.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/libkern-2KQ0X67RTM1JF.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOSurface-26455DPS9NDS0.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/IOSurface-26455DPS9NDS0.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreMedia-SHYM2JB41P4U.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CoreMedia-SHYM2JB41P4U.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AVFoundation-7VNZZNFQDWLP.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/AVFoundation-7VNZZNFQDWLP.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/UniformTypeIdentifiers-1OLJP4K3PLM48.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/UniformTypeIdentifiers-1OLJP4K3PLM48.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ColorSync-3EIM4S8RXNRVI.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ColorSync-3EIM4S8RXNRVI.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ImageIO-2ZSF831VT29UB.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/ImageIO-2ZSF831VT29UB.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CUPS-1HLHMKUB322XA.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CUPS-1HLHMKUB322XA.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/DiskArbitration-3LBJF5I58QD8.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/DiskArbitration-3LBJF5I58QD8.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CFNetwork-1PNPO1ORVQZLS.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/CFNetwork-1PNPO1ORVQZLS.pcm
+warning: /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/MachO-20RPYVQSX341K.pcm: No such file or directory
+note: while processing /private/tmp/balloon-b17-parent-probe/-build/arm64-apple-macosx/debug/ModuleCache/1E1A06CV7UOPR/MachO-20RPYVQSX341K.pcm
+[203/204] Linking BalloonSpacePackageTests
+Build complete! (26.93s)
+[1/1] Testing BalloonSpaceTests.OutlineCornerJoinTests/testFrozenSelectedContoursDoNotDarkenAtKnownSeams
+Test Suite 'Selected tests' started at 2026-09-19 15:33:02.579.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 15:33:02.582.
+Test Suite 'OutlineCornerJoinTests' started at 2026-09-19 15:33:02.582.
+Test Case '-[BalloonSpaceTests.OutlineCornerJoinTests testFrozenSelectedContoursDoNotDarkenAtKnownSeams]' started.
+2026-09-19 15:33:02.684 xctest[63709:10988901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:33:02.704 xctest[63709:10988901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:33:02.718 xctest[63709:10988901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 15:33:02.741 xctest[63709:10988901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 15:33:02.760 xctest[63709:10988901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:33:02.779 xctest[63709:10988901] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:33:02.798 xctest[63709:10988901] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift:258: error: -[BalloonSpaceTests.OutlineCornerJoinTests testFrozenSelectedContoursDoNotDarkenAtKnownSeams] : XCTAssertGreaterThanOrEqual failed: ("189") is less than ("195") - treble的已知接缝像素不能被同球重复辉光压暗
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift:258: error: -[BalloonSpaceTests.OutlineCornerJoinTests testFrozenSelectedContoursDoNotDarkenAtKnownSeams] : XCTAssertGreaterThanOrEqual failed: ("189") is less than ("195") - notes的已知接缝像素不能被同球重复辉光压暗
+/private/tmp/balloon-b17-parent-probe/Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift:258: error: -[BalloonSpaceTests.OutlineCornerJoinTests testFrozenSelectedContoursDoNotDarkenAtKnownSeams] : XCTAssertGreaterThanOrEqual failed: ("189") is less than ("215") - donut的已知接缝像素不能被同球重复辉光压暗
+Test Case '-[BalloonSpaceTests.OutlineCornerJoinTests testFrozenSelectedContoursDoNotDarkenAtKnownSeams]' failed (0.420 seconds).
+Test Suite 'OutlineCornerJoinTests' failed at 2026-09-19 15:33:03.002.
+	 Executed 1 test, with 3 failures (0 unexpected) in 0.420 (0.420) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-19 15:33:03.002.
+	 Executed 1 test, with 3 failures (0 unexpected) in 0.420 (0.420) seconds
+Test Suite 'Selected tests' failed at 2026-09-19 15:33:03.002.
+	 Executed 1 test, with 3 failures (0 unexpected) in 0.420 (0.424) seconds
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+-- 第二层（串行，按老办法用 --filter 跑刚才跳过的 6 个套件）--
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.16s)
+warning: No matching test cases were run
+Test Suite 'Selected tests' started at 2026-09-19 15:33:03.702.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 15:33:03.703.
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 15:33:03.703.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 15:33:03.703.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+================ 汇总 ================
+第一层：墙钟 30s，worker=8，exit=1
+  并行压缩输出：进度计数到1项（不含跳过项，见README已知问题）；隔离重跑合计失败=3
+第二层：墙钟 0s，串行，exit=0
+  	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+合计墙钟：30s
+原始输出：/private/tmp/balloon-b17-parent-probe/data/tests/test-fast-2026-09-19.log（另有分层日志 /private/tmp/balloon-b17-parent-probe/data/tests/test-fast-layer1-2026-09-19.log / /private/tmp/balloon-b17-parent-probe/data/tests/test-fast-layer2-2026-09-19.log）

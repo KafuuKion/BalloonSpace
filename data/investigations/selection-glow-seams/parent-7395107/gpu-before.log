@@ -1,0 +1,32 @@
+[0/1] Planning build
+Building for production...
+[0/6] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.15s)
+Test Suite 'Selected tests' started at 2026-09-19 15:35:35.067.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 15:35:35.067.
+Test Suite 'OutlineCornerJoinTests' started at 2026-09-19 15:35:35.067.
+Test Case '-[BalloonSpaceTests.OutlineCornerJoinTests testSelectionMaskReleaseGPUProbe]' started.
+2026-09-19 15:35:35.159 xctest[71241:11015045] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:35:35.160 xctest[71241:11015045] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 15:35:35.160 xctest[71241:11015045] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:35:35.161 xctest[71241:11015045] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:35:35.161 xctest[71241:11015045] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:35:35.161 xctest[71241:11015045] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 15:35:35.162 xctest[71241:11015045] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.OutlineCornerJoinTests testSelectionMaskReleaseGPUProbe]' passed (0.262 seconds).
+Test Suite 'OutlineCornerJoinTests' passed at 2026-09-19 15:35:35.330.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.262 (0.262) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 15:35:35.330.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.262 (0.262) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 15:35:35.330.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.262 (0.263) seconds
+# B17选中覆盖图GPU探针
+
+- 构建：`swift test -c release`。
+- 场景：1800×1800离屏，12只冻结选中球，4×MSAA；前6帧预热，记录30帧`MTLCommandBuffer`GPU时间。
+- 中位数：0.897ms。95分位：4.845ms。
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
