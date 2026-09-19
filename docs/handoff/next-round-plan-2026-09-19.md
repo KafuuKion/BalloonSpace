@@ -32,6 +32,7 @@
 | B12 | 探针类测试改写留档文件：`FullscreenCornerAreaTests`、`OutlineAndSilhouetteAliasingInvestigationTests` | 改成写到 scratch 或带当天日期的新文件 | haiku | 小，50k |
 | B13 | 旗子进 `PhysicsSettings` 与设置界面：`maxContactTransportPerFrame`、轨一二三的新 static | 先列清单再决定哪些暴露 | sonnet | 小到中，150k |
 | B15 | 测试提效：全量约 50 分钟、单进程只吃一核而系统整体空闲 | 需求方 2026-09-19 提出。现状是 `swift test` 默认串行、一次一个 xctest 进程；物理与资产套件是确定性单线程模拟，天然可并行。做法：写 `scripts/dev/test_fast.sh` 分两层，第一层 `swift test --disable-sandbox --parallel --num-workers <核数-2> --skip CoveredScreenTests --skip <开窗口／读 NSScreen／写留档文件的套件清单>`，第二层把跳过的那几套串行跑；先做一次试跑量实际墙钟时间与是否出现并行造成的假红（共享 static 旗子在不同 worker 进程里互不影响，同一 worker 内仍串行；开真实窗口的套件并行会互相遮挡，`CoveredScreenTests` 已知高负载误退），再决定 worker 数与 skip 清单。第二步是把 `CoveredScreenTests`、`OutlineAndSilhouetteAliasingInvestigationTests`、`FullscreenCornerAreaTests` 这类探针型慢套件改成环境变量 opt-in，日常全量不带它们、出包前带。预期：第一层墙钟随核数近线性下降，全量从约 50 分钟降到 20 分钟上下，下限由最长的串行套件决定，不拆 `CoveredScreenTests` 就是 17 分钟 | sonnet | 小，100k 到 150k |
+| B16 | 「挤压」返回判据对空致压窗口集的洞 | 决策222 顺带查出：任何走 `recoverCollapsedBalloon` 的退避都以空 `blockerIDs` 进后层，「挤压」返回判据在空集上恒判放得下、下一帧无条件回普通层。改法：复位退避改走「压扁」那条按全部窗口重叠比判，或复位时把当时压着它的窗口填进 `blockerIDs`；用 `retreat_flicker_main` 场景二加 `SqueezeReleaseThresholdTests` 验收 | opus | 小到中，150k 到 250k |
 | B14 | 老遗留：600 点每秒全穿越 13 次 >40 mm 尖峰；bunny「整只扎进耳间槽」一族；`testSmoothingReducesKinks` 只覆盖 donut；图案滚轮缩放／旋转／跨类型复制；`wideArea` 死区 14.47% | 见各自决策条目 | 混合 | 中 |
 
 ## 三、建议的推进顺序与分工
