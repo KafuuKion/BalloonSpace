@@ -115,3 +115,5 @@
 - 重构验收最新口径：决策235及`data/investigations/rehaul-2026-09/INVARIANTS.md`，以原始预期行为为基线，旧精确数字仅作诊断。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/water-grab-weight/`：决策236的七形状水/空气抓取对照、真实红绿与独立参考；回归入口`Tests/BalloonCoreTests/WaterGrabTests.swift`。
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/BEHAVIOR-ACCEPTANCE.md`：正向物理/交互验收动作、原始需求出处及第三十批需求方定案(a)-(g)，与稳定性检查共同使用。
