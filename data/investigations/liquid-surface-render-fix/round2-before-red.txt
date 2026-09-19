@@ -1,0 +1,13 @@
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFieldTestCasesOffscreenReview]' passed (1.029 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceDoesNotDitherAcrossPixels]' passed (0.321 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderAmplitudeChange]' passed (0.442 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderSmallRotation]' passed (0.661 seconds).
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift:340: error: -[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedShadingFollowsBalloonThicknessNotSurfaceDepth] : XCTAssertLessThan failed: ("0.8044205224445208") is not less than ("0.7549846330160704") - 同一液面深度下，厚处必须比薄处吸收得更多：厚处亮度比0.8044205224445208，薄处0.8049846330160705
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedShadingFollowsBalloonThicknessNotSurfaceDepth]' failed (0.376 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinKeepsItsOwnHue]' passed (0.240 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinStaysDistinguishableFromDrySkin]' passed (0.270 seconds).
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift:316: error: -[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testWaterLineIsNotVisibleAsALine] : XCTAssertLessThan failed: ("4757") is not less than ("20") - 水不许把球皮照亮：有4757个像素比干球更亮，最大变亮0.09087766355582916，那就是一条水线
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testWaterLineIsNotVisibleAsALine]' failed (0.316 seconds).
+	 Executed 8 tests, with 2 failures (0 unexpected) in 3.655 (3.656) seconds
+	 Executed 8 tests, with 2 failures (0 unexpected) in 3.655 (3.656) seconds
+	 Executed 8 tests, with 2 failures (0 unexpected) in 3.655 (3.657) seconds

@@ -260,4 +260,84 @@ final class LiquidSurfaceFieldTestRenderTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - 需求方2026-09-19补充：水线不可见，水下明暗跟着球的厚度走
+
+    private func column(_ view: (Vector2, Vector2), worldX: Float) -> Int {
+        min(Self.side - 1, max(0, Int((Double(worldX) - view.0.x) / view.1.x * Double(Self.side))))
+    }
+
+    private func row(_ view: (Vector2, Vector2), worldY: Float) -> Int {
+        let bottom = min(Self.side - 1, max(0, Int((Double(worldY) - view.0.y) / view.1.y * Double(Self.side))))
+        return Self.side - 1 - bottom
+    }
+
+    /// 去预乘之后的相对亮度。预乘不除回去，比的就是「颜色乘不透明度」。
+    private func luminance(_ image: [UInt8], column x: Int, row y: Int) -> Double {
+        let i = (y * Self.side + x) * 4
+        let a = Double(image[i + 3]) / 255.0
+        if a <= 0.004 { return .nan }
+        let k = 1.0 / (255.0 * a)
+        return 0.2126 * Double(image[i + 2]) * k + 0.7152 * Double(image[i + 1]) * k + 0.0722 * Double(image[i]) * k
+    }
+
+    private func halfFilled(_ balloon: BalloonSnapshot) -> BalloonSnapshot {
+        var out = balloon
+        out.liquidSurfaces = [LiquidSurfaceSnapshot(region: 0, origin: balloon.centroid, normal: SIMD2(0, 1),
+                                                    waveAmplitude: 0, waveLength: 0.1, fillFraction: 0.5)]
+        return out
+    }
+
+    /// 需求方原话：「实际上水线是不可见的」。
+    ///
+    /// 「没有线」不能靠扫亮度剖面找局部极值来判：水下整片本来就更暗，液面两侧是一道**单调的台阶**，
+    /// 极值判据会把台阶也算进去，而一条一像素宽的亮带又常常夹在台阶的暗侧、绝对亮度并不出挑。
+    /// 改用一条物理上无歧义的判据：**水只会把球皮变暗，不可能把它变亮**。吸收是乘一个小于1的
+    /// 透射率，任何一条界面亮带都必然让某些像素比同一位置的干球更亮，一查一个准，
+    /// 而且与液面朝向、形状、取景都无关。
+    func testWaterLineIsNotVisibleAsALine() throws {
+        let renderer = try makeRenderer()
+        let dry = try snapshot("round", color: Self.grass)
+        let view = frame(dry)
+        let dryImage = try render(dry, view: view, with: renderer)
+        let wetImage = try render(halfFilled(dry), view: view, with: renderer)
+        var brighter = 0
+        var worst = 0.0
+        for y in 0..<Self.side {
+            for x in 0..<Self.side {
+                let i = (y * Self.side + x) * 4
+                if dryImage[i + 3] < 64 || wetImage[i + 3] < 64 { continue }
+                let d = luminance(dryImage, column: x, row: y), w = luminance(wetImage, column: x, row: y)
+                if d.isNaN || w.isNaN { continue }
+                if w - d > 0.01 { brighter += 1 }
+                worst = max(worst, w - d)
+            }
+        }
+        XCTAssertLessThan(brighter, 20,
+                          "水不许把球皮照亮：有\(brighter)个像素比干球更亮，最大变亮\(worst)，那就是一条水线")
+    }
+
+    /// 需求方参考图的读数：明暗跟着球自己的厚度走，中央厚处更暗更浓、轮廓薄处接近本色，
+    /// 与液面高度无关（那只球是满的、平摊的，根本没有液面高度，却仍有完整的径向梯度）。
+    /// 用水前水后的亮度比来量，球皮本身的明暗与光照在相除时抵消，剩下的就是水的吸收。
+    func testSubmergedShadingFollowsBalloonThicknessNotSurfaceDepth() throws {
+        let renderer = try makeRenderer()
+        let dry = try snapshot("round", color: Self.grass)
+        let view = frame(dry)
+        var wet = dry
+        wet.liquidSurfaces = [LiquidSurfaceSnapshot(region: 0, origin: SIMD2(dry.centroid.x, dry.vertices.map(\.y).max()! + 0.05),
+                                                    normal: SIMD2(0, 1), waveAmplitude: 0, waveLength: 0.1, fillFraction: 1)]
+        let dryImage = try render(dry, view: view, with: renderer)
+        let wetImage = try render(wet, view: view, with: renderer)
+        let y = row(view, worldY: dry.centroid.y)
+        let halfWidth = dry.vertices.map(\.x).max()! - dry.centroid.x
+        // 同一行、同一液面深度，只有厚度不同：中央最厚，0.82半宽处已经很薄。
+        let thickX = column(view, worldX: dry.centroid.x)
+        let thinX = column(view, worldX: dry.centroid.x + 0.82 * halfWidth)
+        let thick = luminance(wetImage, column: thickX, row: y) / luminance(dryImage, column: thickX, row: y)
+        let thin = luminance(wetImage, column: thinX, row: y) / luminance(dryImage, column: thinX, row: y)
+        XCTAssertFalse(thick.isNaN || thin.isNaN, "两个探针都必须落在球皮上")
+        XCTAssertLessThan(thick, thin - 0.05,
+                          "同一液面深度下，厚处必须比薄处吸收得更多：厚处亮度比\(thick)，薄处\(thin)")
+    }
 }

@@ -1,14 +1,10 @@
-Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFieldTestCasesOffscreenReview]' passed (0.849 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceDoesNotDitherAcrossPixels]' passed (0.273 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderAmplitudeChange]' passed (0.379 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderSmallRotation]' passed (0.590 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinKeepsItsOwnHue]' passed (0.215 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinStaysDistinguishableFromDrySkin]' passed (0.215 seconds).
-	 Executed 6 tests, with 0 failures (0 unexpected) in 2.522 (2.523) seconds
-Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface]' passed (1.268 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidMaskLeavesDonutHoleAndBunnyThroatUnpainted]' passed (0.392 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry]' passed (0.370 seconds).
-Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testSevenFrozenShapesLiquidSurfaceOffscreenReview]' passed (5.875 seconds).
-	 Executed 4 tests, with 0 failures (0 unexpected) in 7.906 (7.906) seconds
-	 Executed 10 tests, with 0 failures (0 unexpected) in 10.428 (10.429) seconds
-	 Executed 10 tests, with 0 failures (0 unexpected) in 10.428 (10.432) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.430 (0.431) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 41.510 (41.511) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 3.952 (3.953) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 9.675 (9.675) seconds
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+	 Executed 61 tests, with 0 failures (0 unexpected) in 55.588 (55.592) seconds
+	 Executed 61 tests, with 0 failures (0 unexpected) in 55.588 (55.593) seconds
