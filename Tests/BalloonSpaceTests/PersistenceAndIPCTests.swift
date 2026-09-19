@@ -193,12 +193,15 @@ final class PersistenceAndIPCTests: XCTestCase {
     func testSettingsSurviveIPCEncoding() throws {
         var s = AppSettings()
         s.softness = 42
+        s.thermalReleaseHysteresisCelsius = 3.5
         s.colors = [ColorPreset(name: "甲", red: 0.2, green: 0.3, blue: 0.4, alpha: 0.6, material: .pearl)]
         let data = try JSONEncoder().encode(s)
         var object = try JSONDecoder().decode([String: IPCValue].self, from: data)
         object["softness"] = .number(88)
+        object["thermalReleaseHysteresisCelsius"] = .number(7.5)
         let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(object))
         XCTAssertEqual(back.softness, 88)
+        XCTAssertEqual(back.thermalReleaseHysteresisCelsius, 7.5, accuracy: 1e-9)
         XCTAssertEqual(back.colors.first?.material, .pearl)
         XCTAssertEqual(back.colors.first?.alpha ?? 0, 0.6, accuracy: 1e-9)
     }

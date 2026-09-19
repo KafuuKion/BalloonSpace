@@ -223,7 +223,8 @@ final class SettingsStore {
         return PowerPolicy(thermalMitigationEnabled: s.powerSavingThermalEnabled,
                            thermalThresholdCelsius: s.powerSavingThermalThresholdCelsius,
                            thermalStartLevel: s.powerSavingThermalStartLevel.processInfoValue,
-                           thermalPersistenceSeconds: s.powerSavingThermalPersistenceSeconds)
+                           thermalPersistenceSeconds: s.powerSavingThermalPersistenceSeconds,
+                           thermalReleaseHysteresisCelsius: s.thermalReleaseHysteresisCelsius)
     }
 
     /// 可用颜色（世界与菜单用）。

@@ -1,0 +1,18 @@
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+[2/6] Emitting module BalloonSpace
+[3/6] Compiling BalloonSpace WindowLighting.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WindowLighting.swift:428:28: error: generic parameter 'ElementOfResult' could not be inferred
+426 |             }
+427 |             if end > cursor + 1e-9 { visible.append((cursor, end)) }
+428 |             return visible.compactMap { low, high in
+    |                            `- error: generic parameter 'ElementOfResult' could not be inferred
+429 |                 guard high - low > 1e-9 else { return nil }
+430 |                 func point(_ coordinate: Double) -> Vector2 {
+
+Swift.Sequence.compactMap:2:24: note: in call to function 'compactMap'
+1 | protocol Sequence {
+2 | @inlinable public func compactMap<ElementOfResult>(_ transform: (Self.Element) throws -> ElementOfResult?) rethrows -> [ElementOfResult]}
+  |                        `- note: in call to function 'compactMap'
+3 | 
+error: fatalError

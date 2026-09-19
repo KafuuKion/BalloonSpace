@@ -6,7 +6,7 @@
 
 | 任务 | 负责人 | 独占范围 | 状态 |
 |---|---|---|---|
-| A6温度释放迟滞设置 | Sol | AppSettings、SettingsView、SettingsTabs、SettingsStore、TemperatureSource、PowerGovernor和直接相关测试 | 实施中 |
+| B6连接恢复 | Sol | WorldPersistence、AppDelegate和连接恢复测试 | A6已完成100项全绿，接续B6 |
 | C4窗口光照换边与遮挡、B8候选出图 | Terra | WindowLighting、BalloonRenderer和直接相关测试 | 复现中 |
 | B12探针输出目录 | Luna | FullscreenCornerAreaTests、OutlineAndSilhouetteAliasingInvestigationTests、新输出路径测试 | 实施中 |
 | C2放气态物理颤动 | 主代理 | SoftBalloon及新探针 | 读代码与确定量具中 |
@@ -19,7 +19,7 @@
 |---|---|---|
 | 已完成 | A7放气态锯齿渲染 | 决策225，`95d170e`，58项定向通过，七形状离屏图；正式包尚未更新 |
 | 已完成主体 | B15测试提效 | 决策223、224；`0351a20`、`0ce2c0d`修定向筛选与Bash变量边界；发布前全量兼录最终耗时 |
-| 应用层 | A6、B6连接恢复、B9图案预览、B13设置项选择 | A6先做，其余逐主题接续，避免共享文件冲突 |
+| 应用层 | A6、B6连接恢复、B9图案预览、B13设置项选择 | A6已完成（决策226，100项全绿）；B6接续，其余逐主题实施 |
 | 测试留档 | B12 | 实施中 |
 | 光照与渲染 | C4、B8、B10的EDR/MSAA、B17凹角辉光接缝 | C4先做，其余按文件归属串行接续 |
 | 物理稳定性 | C2、A5/C1、B1/B2/B3/C7、C3/B4/B16、B5 | 每组先用对应探针实测，不根据计划中的推测直接改代码 |

@@ -1,0 +1,126 @@
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonSpace
+[5/8] Compiling BalloonSpace WindowLighting.swift
+[6/10] Compiling BalloonSpace RenderPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[7/10] Compiling BalloonSpace LayerManager.swift
+[7/12] Write Objects.LinkFileList
+[8/12] Linking BalloonSpace
+[9/12] Applying BalloonSpace
+[11/14] Compiling BalloonSpaceTests LightingTests.swift
+[12/14] Emitting module BalloonSpaceTests
+[12/14] Write Objects.LinkFileList
+[13/14] Linking BalloonSpacePackageTests
+Build complete! (3.64s)
+[1/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLocalizationFallsBackToChinese
+[2/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLocalizationTablesCoverSameKeys
+[3/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testBalloonDecorCodecRoundTrip
+[4/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testIPCValueCoercion
+[5/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLegacyArchiveWithoutLayerOwnershipRestoresAsReturnable
+[6/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlayResolverReturnsNoneWithoutUsableConfig
+[7/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlayResolverIsReproducibleGivenSameRandomSeed
+[8/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testIPCValueCoding
+[9/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testLayerOwnershipRoundTrip
+[10/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testHotkeyDisplayString
+[11/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRetreatDisabledSurvivesTheSaveFile
+[12/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRetreatDisabledCommandCodecRoundTrip
+[13/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRestoreRespectsLimit
+[14/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSavedBalloonDecodesWithoutDecorKey
+[15/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSavedBalloonDecodesWithoutRetreatDisabledKey
+[16/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetDecorCommandCodecRoundTrip
+[17/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetLayerStickyRoundTripsAndDefaultsToTrue
+[18/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSettingsSurviveIPCEncoding
+[19/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetDecorIgnoresUnknownBalloonID
+[20/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSetDecorReplacesDecorWithoutAffectingPhysics
+[21/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRestoreFallsBackForMissingShape
+[22/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testRestoreKeepsFillRatio
+[23/100] Testing BalloonSpaceTests.SettingsTests/testAutomaticColourNameFollowsTheValue
+[24/100] Testing BalloonSpaceTests.SettingsTests/testAppSettingsShapeOverlaysRoundTripThroughJSON
+[25/100] Testing BalloonSpaceTests.SettingsTests/testClampingAndRetreatCoupling
+[26/100] Testing BalloonSpaceTests.SettingsTests/testColorNaming
+[27/100] Testing BalloonSpaceTests.SettingsTests/testColorPresetDecodesWithoutTheCustomNameFlag
+[28/100] Testing BalloonSpaceTests.SettingsTests/testColorValueParsesFunctions
+[29/100] Testing BalloonSpaceTests.SettingsTests/testColorValueParsesHex
+[30/100] Testing BalloonSpaceTests.SettingsTests/testColorValueRoundTrip
+[31/100] Testing BalloonSpaceTests.SettingsTests/testDecodingToleratesMissingFields
+[32/100] Testing BalloonSpaceTests.SettingsTests/testCustomColorsSurviveMigration
+[33/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlaySlotRemapDecorAppliesMapping
+[34/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testOverlaySlotIndexRemapReordersAndDrops
+[35/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testReleasedRecoveryRespectsResetCountOnLaunchSetting
+[36/100] Testing BalloonSpaceTests.SettingsTests/testDefaultBalloonSizePercent
+[37/100] Testing BalloonSpaceTests.SettingsTests/testEmptyListsFallBackToDefaults
+[38/100] Testing BalloonSpaceTests.SettingsTests/testEnergySavingBehaviorMapsToPowerLevel
+[39/100] Testing BalloonSpaceTests.SettingsTests/testGlobalSizeScaleMultipliesPerShape
+[40/100] Testing BalloonSpaceTests.SettingsTests/testIntegerInputAcceptsFullWidthDigits
+[41/100] Testing BalloonSpaceTests.SettingsTests/testIntegerInputRejectsInvalid
+[42/100] Testing BalloonSpaceTests.SettingsTests/testLegacyColorsAreMigrated
+[43/100] Testing BalloonSpaceTests.SettingsTests/testNumberInputHandlesFullWidthPunctuation
+[44/100] Testing BalloonSpaceTests.SettingsTests/testObstacleFilterDecodesWithoutTheDockKey
+[45/100] Testing BalloonSpaceTests.SettingsTests/testOldSettingsAreMigrated
+[46/100] Testing BalloonSpaceTests.SettingsTests/testOverlaySelectionIsFlatJSONAndFallsBackToAll
+[47/100] Testing BalloonSpaceTests.SettingsTests/testMainDisplayOnlyIsDefault
+[48/100] Testing BalloonSpaceTests.SettingsTests/testOverlaySlotDecodesWithMissingKeys
+[49/100] Testing BalloonSpaceTests.SettingsTests/testOverlayTintSourceIsFlatJSONAndFallsBackToFixed
+[50/100] Testing BalloonSpaceTests.SettingsTests/testPerformanceActionDecodesToPauseWhenMissing
+[51/100] Testing BalloonSpaceTests.SettingsTests/testPerformanceActionOldValueStillDecodes
+[52/100] Testing BalloonSpaceTests.SettingsTests/testPerformanceActionNoneRoundTripsThroughJSON
+[53/100] Testing BalloonSpaceTests.SettingsTests/testPhysicsMapping
+[54/100] Testing BalloonSpaceTests.SettingsTests/testPowerSavingFieldsAreClamped
+[55/100] Testing BalloonSpaceTests.SettingsTests/testPowerSavingFieldsDecodeWithDefaultsWhenMissing
+[56/100] Testing BalloonSpaceTests.SettingsTests/testSchema4KeepsUserTunedDepthFraction
+[57/100] Testing BalloonSpaceTests.SettingsTests/testPowerSavingFieldsRoundTripThroughJSON
+[58/100] Testing BalloonSpaceTests.SettingsTests/testSchema5GivesEveryoneTheNewGestureDefault
+[59/100] Testing BalloonSpaceTests.SettingsTests/testSchema4MigratesDepthFraction
+[60/100] Testing BalloonSpaceTests.SettingsTests/testSchema5KeepsAnExplicitLegacyChoice
+[61/100] Testing BalloonSpaceTests.SettingsTests/testSchema6ExtendsTheFactoryPalette
+[62/100] Testing BalloonSpaceTests.SettingsTests/testSchema6KeepsAUserEditedPalette
+[63/100] Testing BalloonSpaceTests.SettingsTests/testSchema7KeepsANonZeroRecoveryTime
+[64/100] Testing BalloonSpaceTests.SettingsTests/testSchema7SplitsOverInflationRecoveryToggle
+[65/100] Testing BalloonSpaceTests.SettingsTests/testSettingsStorePowerPolicyReflectsSettings
+[66/100] Testing BalloonSpaceTests.SettingsTests/testShapeOverlayConfigDecodesWithMissingKeys
+[67/100] Testing BalloonSpaceTests.SettingsTests/testThermalReleaseHysteresisDefaultsWhenMissing
+[68/100] Testing BalloonSpaceTests.SettingsTests/testThermalReleaseHysteresisDefaultAndClamping
+[69/100] Testing BalloonSpaceTests.SettingsTests/testSettingsSurviveReload
+[70/100] Testing BalloonSpaceTests.SettingsTests/testThermalStartLevelMapsToProcessInfoThermalState
+[71/100] Testing BalloonSpaceTests.SettingsTests/testThermalThresholdIsClampedToUsableRange
+[72/100] Testing BalloonSpaceTests.SettingsTests/testWindowLightingMultiplierDecodesWithDefaultWhenMissing
+[73/100] Testing BalloonSpaceTests.SettingsTests/testWindowLightingMultiplierDefaultAndClamping
+[74/100] Testing BalloonSpaceTests.SettingsTests/testThermalThresholdSurvivesStoreReload
+[75/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testAboveThresholdButNotYetPersistedIsNotSustained
+[76/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testAboveThresholdSustainedPastPersistenceBecomesTrue
+[77/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testCoolingDownReleasesTheReduction
+[78/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testBelowThresholdNeverSustains
+[79/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDefaultPolicyMatchesOrchestratorDecision
+[80/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDisabledByDefaultNeverSustains
+[81/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDisabledPolicyDoesNotTouchTheSensor
+[82/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDroppingBelowThresholdResetsTheTimer
+[83/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testDisablingMidwayClearsAccumulatedTimer
+[84/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testExactlyAtThresholdCountsAsElevated
+[85/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testFallbackStartLevelCriticalRequiresCriticalNotSerious
+[86/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testNilTemperatureSourceFallsBackToThermalState
+[87/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testLoweringThresholdMidwayKeepsAccumulatedTime
+[88/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testHysteresisDoesNotLowerTheEntryThreshold
+[89/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testRaisingThresholdMidwayReleases
+[90/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testSensorComingBackSwitchesToTemperatureCriterion
+[91/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testSensorFailingMidwaySwitchesToFallbackAndReleases
+[92/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testStaysReducedWhileInsideTheHysteresisBand
+[93/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testTemperatureTakesPriorityOverThermalState
+[94/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testTemperatureTriggersEvenWhileThermalStateIsNominal
+[95/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testTenDegreeHysteresisKeepsReductionUntilBelow75Celsius
+[96/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testUnavailableTemperatureFallsBackToThermalState
+[97/100] Testing BalloonSpaceTests.ThermalPressureMonitorTests/testZeroHysteresisReleasesImmediatelyBelowThreshold
+[98/100] Testing BalloonSpaceTests.SettingsTests/testAppSettingsDecodesWithoutPatternFields
+[99/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testWorldStateRoundTrip
+[100/100] Testing BalloonSpaceTests.PersistenceAndIPCTests/testSpawnTwentySaveRestoreDecorRoundTrip
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

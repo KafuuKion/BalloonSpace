@@ -1,0 +1,53 @@
+== test_fast.sh 2026-09-19 12:33:31 ==
+scratch-path=/private/tmp/balloon-a6-build workers=8 slow=0
+第二层套件（6 个）：DisplayRebuildTests ClickFlickerTests SameFrameSkipTests VerticalDualDisplayTests RenderSurfaceTests FrameLoopProbeTests
+
+-- 第一层（并行，num-workers=8，跳过 6 个套件）--
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Emitting module BalloonSpace
+[4/7] Compiling BalloonSpace WindowLighting.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WindowLighting.swift:428:28: error: generic parameter 'ElementOfResult' could not be inferred
+426 |             }
+427 |             if end > cursor + 1e-9 { visible.append((cursor, end)) }
+428 |             return visible.compactMap { low, high in
+    |                            `- error: generic parameter 'ElementOfResult' could not be inferred
+429 |                 guard high - low > 1e-9 else { return nil }
+430 |                 func point(_ coordinate: Double) -> Vector2 {
+
+Swift.Sequence.compactMap:2:24: note: in call to function 'compactMap'
+1 | protocol Sequence {
+2 | @inlinable public func compactMap<ElementOfResult>(_ transform: (Self.Element) throws -> ElementOfResult?) rethrows -> [ElementOfResult]}
+  |                        `- note: in call to function 'compactMap'
+3 | 
+error: fatalError
+
+-- 第二层（串行，按老办法用 --filter 跑刚才跳过的 6 个套件）--
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+[2/6] Emitting module BalloonSpace
+[3/6] Compiling BalloonSpace WindowLighting.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/WindowLighting.swift:428:28: error: generic parameter 'ElementOfResult' could not be inferred
+426 |             }
+427 |             if end > cursor + 1e-9 { visible.append((cursor, end)) }
+428 |             return visible.compactMap { low, high in
+    |                            `- error: generic parameter 'ElementOfResult' could not be inferred
+429 |                 guard high - low > 1e-9 else { return nil }
+430 |                 func point(_ coordinate: Double) -> Vector2 {
+
+Swift.Sequence.compactMap:2:24: note: in call to function 'compactMap'
+1 | protocol Sequence {
+2 | @inlinable public func compactMap<ElementOfResult>(_ transform: (Self.Element) throws -> ElementOfResult?) rethrows -> [ElementOfResult]}
+  |                        `- note: in call to function 'compactMap'
+3 | 
+error: fatalError
+
+================ 汇总 ================
+第一层：墙钟 2s，worker=8，exit=1
+  
+第二层：墙钟 1s，串行，exit=1
+  
+合计墙钟：3s
+原始输出：~/Documents/Dev/BalloonSpace/data/tests/test-fast-2026-09-19.log（另有分层日志 ~/Documents/Dev/BalloonSpace/data/tests/test-fast-layer1-2026-09-19.log / ~/Documents/Dev/BalloonSpace/data/tests/test-fast-layer2-2026-09-19.log）

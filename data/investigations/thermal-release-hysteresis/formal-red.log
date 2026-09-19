@@ -1,0 +1,86 @@
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[2/12] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Emitting module BalloonSpace
+[5/8] Compiling BalloonSpace PowerGovernor.swift
+[6/12] Compiling BalloonSpace main.swift
+[7/12] Compiling BalloonSpace SettingsStore.swift
+[8/12] Compiling BalloonSpace IPCCommands.swift
+[9/12] Compiling BalloonSpace AppDelegate.swift
+[9/14] Write Objects.LinkFileList
+[10/14] Linking BalloonSpace
+[11/14] Applying BalloonSpace
+[13/23] Compiling BalloonSpaceTests ThermalPressureMonitorTests.swift
+[14/23] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[15/23] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[16/23] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[17/23] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[18/23] Compiling BalloonSpaceTests FullscreenCornerAreaTests.swift
+[19/23] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[20/23] Emitting module BalloonSpaceTests
+[21/23] Compiling BalloonSpaceTests SettingsTests.swift
+[21/23] Write Objects.LinkFileList
+[22/23] Linking BalloonSpacePackageTests
+Build complete! (4.22s)
+Test Suite 'Selected tests' started at 2026-09-19 12:31:26.118.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 12:31:26.119.
+Test Suite 'ThermalPressureMonitorTests' started at 2026-09-19 12:31:26.119.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testAboveThresholdButNotYetPersistedIsNotSustained]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testAboveThresholdButNotYetPersistedIsNotSustained]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testAboveThresholdSustainedPastPersistenceBecomesTrue]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testAboveThresholdSustainedPastPersistenceBecomesTrue]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testBelowThresholdNeverSustains]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testBelowThresholdNeverSustains]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testCoolingDownReleasesTheReduction]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testCoolingDownReleasesTheReduction]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDefaultPolicyMatchesOrchestratorDecision]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDefaultPolicyMatchesOrchestratorDecision]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisabledByDefaultNeverSustains]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisabledByDefaultNeverSustains]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisabledPolicyDoesNotTouchTheSensor]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisabledPolicyDoesNotTouchTheSensor]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisablingMidwayClearsAccumulatedTimer]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDisablingMidwayClearsAccumulatedTimer]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDroppingBelowThresholdResetsTheTimer]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testDroppingBelowThresholdResetsTheTimer]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testExactlyAtThresholdCountsAsElevated]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testExactlyAtThresholdCountsAsElevated]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testFallbackStartLevelCriticalRequiresCriticalNotSerious]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testFallbackStartLevelCriticalRequiresCriticalNotSerious]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testHysteresisDoesNotLowerTheEntryThreshold]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testHysteresisDoesNotLowerTheEntryThreshold]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testLoweringThresholdMidwayKeepsAccumulatedTime]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testLoweringThresholdMidwayKeepsAccumulatedTime]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testNilTemperatureSourceFallsBackToThermalState]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testNilTemperatureSourceFallsBackToThermalState]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testRaisingThresholdMidwayReleases]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testRaisingThresholdMidwayReleases]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testSensorComingBackSwitchesToTemperatureCriterion]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testSensorComingBackSwitchesToTemperatureCriterion]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testSensorFailingMidwaySwitchesToFallbackAndReleases]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testSensorFailingMidwaySwitchesToFallbackAndReleases]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testStaysReducedWhileInsideTheHysteresisBand]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testStaysReducedWhileInsideTheHysteresisBand]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testTemperatureTakesPriorityOverThermalState]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testTemperatureTakesPriorityOverThermalState]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testTemperatureTriggersEvenWhileThermalStateIsNominal]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testTemperatureTriggersEvenWhileThermalStateIsNominal]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testTenDegreeHysteresisKeepsReductionUntilBelow75Celsius]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift:183: error: -[BalloonSpaceTests.ThermalPressureMonitorTests testTenDegreeHysteresisKeepsReductionUntilBelow75Celsius] : XCTAssertTrue failed
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testTenDegreeHysteresisKeepsReductionUntilBelow75Celsius]' failed (0.209 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testUnavailableTemperatureFallsBackToThermalState]' started.
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testUnavailableTemperatureFallsBackToThermalState]' passed (0.000 seconds).
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testZeroHysteresisReleasesImmediatelyBelowThreshold]' started.
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/ThermalPressureMonitorTests.swift:172: error: -[BalloonSpaceTests.ThermalPressureMonitorTests testZeroHysteresisReleasesImmediatelyBelowThreshold] : XCTAssertFalse failed
+Test Case '-[BalloonSpaceTests.ThermalPressureMonitorTests testZeroHysteresisReleasesImmediatelyBelowThreshold]' failed (0.000 seconds).
+Test Suite 'ThermalPressureMonitorTests' failed at 2026-09-19 12:31:26.331.
+	 Executed 23 tests, with 2 failures (0 unexpected) in 0.211 (0.212) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-19 12:31:26.331.
+	 Executed 23 tests, with 2 failures (0 unexpected) in 0.211 (0.212) seconds
+Test Suite 'Selected tests' failed at 2026-09-19 12:31:26.331.
+	 Executed 23 tests, with 2 failures (0 unexpected) in 0.211 (0.213) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

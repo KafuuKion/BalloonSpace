@@ -384,6 +384,10 @@ struct IdlePowerSavingSection: View {
                                      range: 40...110, suffix: "°C", format: "%.1f")
                     .disabled(!model.settings.powerSavingThermalEnabled)
                     .opacity(model.settings.powerSavingThermalEnabled ? 1 : 0.5)
+                ValidatedDoubleField(title: L("释放迟滞"), value: $model.settings.thermalReleaseHysteresisCelsius,
+                                     range: 0...10, suffix: "°C", format: "%.1f")
+                    .disabled(!model.settings.powerSavingThermalEnabled)
+                    .opacity(model.settings.powerSavingThermalEnabled ? 1 : 0.5)
                 CurrentTemperatureRow()
                 Picker(L("读不到温度时的起始档"), selection: $model.settings.powerSavingThermalStartLevel) {
                     Text(L("较热")).tag(ThermalStartLevel.serious)
@@ -408,6 +412,7 @@ struct IdlePowerSavingSection: View {
                 s.powerSavingSpaceHiddenEnabled = d.powerSavingSpaceHiddenEnabled
                 s.powerSavingThermalEnabled = d.powerSavingThermalEnabled
                 s.powerSavingThermalThresholdCelsius = d.powerSavingThermalThresholdCelsius
+                s.thermalReleaseHysteresisCelsius = d.thermalReleaseHysteresisCelsius
                 s.powerSavingThermalStartLevel = d.powerSavingThermalStartLevel
                 s.powerSavingThermalPersistenceSeconds = d.powerSavingThermalPersistenceSeconds
             }

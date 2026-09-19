@@ -399,14 +399,18 @@ struct PowerPolicy: Equatable {
     var thermalStartLevel: ProcessInfo.ThermalState = .serious
     /// 「持续多久才生效」，秒，默认30（避免一次短暂的编译把它触发）。
     var thermalPersistenceSeconds: Double = 30
+    /// 温度口径的释放迟滞，摄氏度，默认2。只作用于已经进入降速后的释放门限。
+    var thermalReleaseHysteresisCelsius: Double = 2
 
     init(thermalMitigationEnabled: Bool = false, thermalThresholdCelsius: Double = 85,
          thermalStartLevel: ProcessInfo.ThermalState = .serious,
-         thermalPersistenceSeconds: Double = 30) {
+         thermalPersistenceSeconds: Double = 30,
+         thermalReleaseHysteresisCelsius: Double = 2) {
         self.thermalMitigationEnabled = thermalMitigationEnabled
         self.thermalThresholdCelsius = thermalThresholdCelsius
         self.thermalStartLevel = thermalStartLevel
         self.thermalPersistenceSeconds = thermalPersistenceSeconds
+        self.thermalReleaseHysteresisCelsius = thermalReleaseHysteresisCelsius
     }
 }
 
@@ -436,7 +440,7 @@ struct ThermalPressureMonitor {
     /// 上一次`observe`的结论，只为下面那条**释放迟滞**服务。
     private var isSustaining = false
 
-    /// 温度口径的释放迟滞，摄氏度：已经降速之后，要掉到`阈值 - 2`以下才恢复。
+    /// 温度口径的释放迟滞：已经降速之后，要掉到`阈值 - policy.thermalReleaseHysteresisCelsius`以下才恢复。
     ///
     /// 为什么2026-09-18变更**必须**加这个、而之前的档位口径不需要：
     /// `ProcessInfo.thermalState`只有四档，系统自己已经把抖动吸收掉了，跨档是稀有事件；
@@ -447,10 +451,6 @@ struct ThermalPressureMonitor {
     ///
     /// 只做在**释放**这一侧，不做在进入侧：进入侧也放宽的话，温度贴着阈值时会提前触发降速；
     /// 贴着阈值却攒不满持续时间阈值因而干脆不触发，是更保守、也更符合"用户填的就是这个数"的结果。
-    /// 2 °C 是相对常见 SoC 几度量级的温度抖动够用、又不至于让降速在明显凉下来之后还赖着不走的值；
-    /// 没做成可配项——多一个用户看不懂也调不动的数字，不如写死并在这里讲清楚。
-    static let releaseHysteresisCelsius: Double = 2
-
     init(policy: PowerPolicy = PowerPolicy(), temperatureSource: TemperatureSource? = nil) {
         self.policy = policy
         self.temperatureSource = temperatureSource
@@ -469,9 +469,9 @@ struct ThermalPressureMonitor {
         let elevated: Bool
         if let celsius = temperatureSource?.currentTemperatureCelsius() {
             lastTemperatureCelsius = celsius
-            // 已经在降速时用放宽后的门限判"还烫着没有"，见`releaseHysteresisCelsius`。
+            // 已经在降速时用放宽后的门限判"还烫着没有"。
             let threshold = isSustaining
-                ? policy.thermalThresholdCelsius - ThermalPressureMonitor.releaseHysteresisCelsius
+                ? policy.thermalThresholdCelsius - policy.thermalReleaseHysteresisCelsius
                 : policy.thermalThresholdCelsius
             elevated = celsius >= threshold
         } else {

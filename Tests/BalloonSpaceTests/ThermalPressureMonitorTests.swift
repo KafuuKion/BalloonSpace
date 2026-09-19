@@ -30,6 +30,7 @@ final class ThermalPressureMonitorTests: XCTestCase {
         XCTAssertEqual(policy.thermalThresholdCelsius, 85, accuracy: 1e-9)
         XCTAssertEqual(policy.thermalStartLevel, .serious)
         XCTAssertEqual(policy.thermalPersistenceSeconds, 30)
+        XCTAssertEqual(policy.thermalReleaseHysteresisCelsius, 2, accuracy: 1e-9)
     }
 
     // MARK: - 默认关：策略关闭时恒为false，而且**不去碰传感器**
@@ -130,7 +131,7 @@ final class ThermalPressureMonitorTests: XCTestCase {
         XCTAssertTrue(monitor.observe(state: .nominal, now: 80))
     }
 
-    // MARK: - 释放迟滞（`releaseHysteresisCelsius`）
+    // MARK: - 释放迟滞（`thermalReleaseHysteresisCelsius`）
 
     /// 已经降速之后，温度掉到阈值以下但还在迟滞带里（85到83之间）：**继续**降速。
     /// 没有这条的话，温度贴着阈值上下跳会让`reduced`与`full`每5秒切一次（采样间隔），
@@ -160,8 +161,28 @@ final class ThermalPressureMonitorTests: XCTestCase {
         XCTAssertFalse(monitor.observe(state: .nominal, now: 1000), "84在阈值85之下，不该因为迟滞而触发")
     }
 
-    func testHysteresisMarginIsTwoDegrees() {
-        XCTAssertEqual(ThermalPressureMonitor.releaseHysteresisCelsius, 2, accuracy: 1e-9)
+    /// 失败表示策略里的0°C仍未进入产品判定；修复动作是让释放门限读取`PowerPolicy`。
+    func testZeroHysteresisReleasesImmediatelyBelowThreshold() {
+        let source = FixedTemperatureSource(celsius: 90)
+        var policy = enabledPolicy(threshold: 85, persistence: 0)
+        policy.thermalReleaseHysteresisCelsius = 0
+        var monitor = ThermalPressureMonitor(policy: policy, temperatureSource: source)
+        XCTAssertTrue(monitor.observe(state: .nominal, now: 0))
+        source.celsius = 84.9
+        XCTAssertFalse(monitor.observe(state: .nominal, now: 5))
+    }
+
+    /// 失败表示策略里的10°C仍未进入产品判定；修复动作与0°C用例相同。
+    func testTenDegreeHysteresisKeepsReductionUntilBelow75Celsius() {
+        let source = FixedTemperatureSource(celsius: 90)
+        var policy = enabledPolicy(threshold: 85, persistence: 0)
+        policy.thermalReleaseHysteresisCelsius = 10
+        var monitor = ThermalPressureMonitor(policy: policy, temperatureSource: source)
+        XCTAssertTrue(monitor.observe(state: .nominal, now: 0))
+        source.celsius = 80
+        XCTAssertTrue(monitor.observe(state: .nominal, now: 5))
+        source.celsius = 74.9
+        XCTAssertFalse(monitor.observe(state: .nominal, now: 10))
     }
 
     // MARK: - 温度优先于档位

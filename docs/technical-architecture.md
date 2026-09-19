@@ -100,6 +100,7 @@ Spike A的圆形刚体世界已改名`LegacyPhysicsWorld`（P1.6，2026-09-14）
 
 | 设置项 | 参数 | 公式或规则 |
 |---|---|---|
+| 温度释放迟滞（决策226） | `AppSettings.thermalReleaseHysteresisCelsius`→`PowerPolicy`→`ThermalPressureMonitor` | 默认2°C，范围0到10°C；已降速后温度低于「温度阈值减迟滞」才释放，进入侧不变 |
 | 最大渲染帧率 | 渲染节流 | 跳帧使间隔≥1/f |
 | 窗口捕获频率 | 追踪线程周期 | 1/f；AX事件到达时插入即时更新 |
 | 物理演算频率 | 物理tick周期 | 1/f；子步长固定≤1/240 s |

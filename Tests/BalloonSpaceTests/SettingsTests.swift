@@ -578,6 +578,24 @@ final class SettingsTests: XCTestCase {
                        "需求方定案的默认温度阈值")
     }
 
+    /// 释放迟滞默认2°C，磁盘或IPC输入统一夹到0到10°C。
+    func testThermalReleaseHysteresisDefaultAndClamping() {
+        XCTAssertEqual(AppSettings().thermalReleaseHysteresisCelsius, 2, accuracy: 1e-9)
+        var settings = AppSettings()
+        settings.thermalReleaseHysteresisCelsius = -1
+        XCTAssertEqual(settings.clamped().thermalReleaseHysteresisCelsius, 0, accuracy: 1e-9)
+        settings.thermalReleaseHysteresisCelsius = 11
+        XCTAssertEqual(settings.clamped().thermalReleaseHysteresisCelsius, 10, accuracy: 1e-9)
+        settings.thermalReleaseHysteresisCelsius = 4.5
+        XCTAssertEqual(settings.clamped().thermalReleaseHysteresisCelsius, 4.5, accuracy: 1e-9)
+    }
+
+    /// 老配置缺键时取新默认2°C，不升schema版本。
+    func testThermalReleaseHysteresisDefaultsWhenMissing() throws {
+        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"softness": 12}"#.utf8))
+        XCTAssertEqual(settings.thermalReleaseHysteresisCelsius, 2, accuracy: 1e-9)
+    }
+
     /// `EnergySavingBehavior`到`PowerGovernor.PowerLevel`的映射（§5，`PowerGovernor.swift`
     /// 不需要认识`AppSettings`，靠这个映射解耦）。
     func testEnergySavingBehaviorMapsToPowerLevel() {
@@ -603,12 +621,14 @@ final class SettingsTests: XCTestCase {
         store.update {
             $0.powerSavingThermalEnabled = true
             $0.powerSavingThermalThresholdCelsius = 78
+            $0.thermalReleaseHysteresisCelsius = 7.5
             $0.powerSavingThermalStartLevel = .critical
             $0.powerSavingThermalPersistenceSeconds = 12
         }
         let policy = store.powerPolicy
         XCTAssertTrue(policy.thermalMitigationEnabled)
         XCTAssertEqual(policy.thermalThresholdCelsius, 78, accuracy: 1e-9)
+        XCTAssertEqual(policy.thermalReleaseHysteresisCelsius, 7.5, accuracy: 1e-9)
         XCTAssertEqual(policy.thermalStartLevel, .critical)
         XCTAssertEqual(policy.thermalPersistenceSeconds, 12, accuracy: 1e-9)
         try? FileManager.default.removeItem(at: dir)
@@ -623,6 +643,7 @@ final class SettingsTests: XCTestCase {
         store.update {
             $0.powerSavingThermalEnabled = true
             $0.powerSavingThermalThresholdCelsius = 66.5
+            $0.thermalReleaseHysteresisCelsius = 3.5
         }
         // 写盘是异步的（与`testSettingsSurviveReload`同样的等待口径）：先等文件出现，
         // 再重读到拿到新值为止——只等"文件存在"会读到刚创建还没写完的半截文件。
@@ -634,6 +655,7 @@ final class SettingsTests: XCTestCase {
         }
         XCTAssertTrue(reloaded.settings.powerSavingThermalEnabled)
         XCTAssertEqual(reloaded.settings.powerSavingThermalThresholdCelsius, 66.5, accuracy: 1e-9)
+        XCTAssertEqual(reloaded.settings.thermalReleaseHysteresisCelsius, 3.5, accuracy: 1e-9)
         try? FileManager.default.removeItem(at: dir)
     }
 
