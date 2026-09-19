@@ -131,10 +131,22 @@ final class BalloonRenderer {
     private let selectionCompositeEDR: MTLRenderPipelineState
     private let selectionCompositeSDR4x: MTLRenderPipelineState
     private let selectionCompositeEDR4x: MTLRenderPipelineState
-    private var selectionMask: MTLTexture?
-    private var selectionMaskKey: (Int, Int)?
-    private var selectionMaskMultisample: MTLTexture?
-    private var selectionMaskMultisampleKey: (Int, Int, Int)?
+    /// 一个选中轮廓对应一个裁剪后的覆盖图。槽位按本帧轮廓顺序复用，避免每球整张屏幕的mask解析。
+    private struct SelectionMaskTextures {
+        var resolve: MTLTexture
+        var multisample: MTLTexture?
+        var width: Int
+        var height: Int
+        var sampleCount: Int
+    }
+    private struct PreparedSelectionMask {
+        var texture: MTLTexture
+        var destinationScissor: MTLScissorRect
+        /// xy是小mask在主目标中的左上UV，zw是主目标UV到小maskUV的倍率。
+        var sampleTransform: SIMD4<Float>
+        var color: SIMD4<Float>
+    }
+    private var selectionMasks: [SelectionMaskTextures?] = []
     /// 抗锯齿采样数：1＝旧行为（关闭，逐位不变，供回归对照）、4＝默认（1.1.0新default）。
     /// 只支持这两个值，其余取值按最接近的一档处理。
     static var antialiasSampleCount: Int = 4
@@ -696,7 +708,10 @@ final class BalloonRenderer {
     fragment float4 selectionCompositeFragment(SelectionCompositeOut in [[stage_in]],
                                                 constant Uniforms &u [[buffer(1)]],
                                                 texture2d<float> mask [[texture(2)]]) {
-        float3 coverage = clamp(mask.sample(selectionMaskSampler, in.uv).rgb, 0.0, 1.0);
+        // patternA由合成调用写为裁剪mask在主目标UV中的偏移和反向缩放。描边本身仍按世界坐标
+        // 光栅化，只是不再为每只球解析整张屏幕。
+        float2 maskUV = (in.uv - u.patternA.xy) * u.patternA.zw;
+        float3 coverage = clamp(mask.sample(selectionMaskSampler, maskUV).rgb, 0.0, 1.0);
         float glow = coverage.r, outer = coverage.g, inner = coverage.b;
         float3 rgb = u.color.rgb * glow;
         float alpha = glow;
@@ -1718,10 +1733,35 @@ final class BalloonRenderer {
         if !outlineBalloons.isEmpty {
             encoder.endEncoding()
             let liquidRegion = shapes.values.first?.liquidRegionTexture
-            for pair in outlineBalloons {
-                drew = drawSelectionMask(pair, target: texture, destination: mainTarget, edrTarget: edrTarget, useMS: useMS,
-                                         connectionHalfWidth: connectionHalfWidth, origin: origin, sizeMeters: sizeMeters,
-                                         commands: commands, uniforms: uniforms, ink: inkTextures, liquidRegion: liquidRegion) || drew
+            var preparedMasks: [PreparedSelectionMask] = []
+            for (slot, pair) in outlineBalloons.enumerated() {
+                if let mask = prepareSelectionMask(pair, slot: slot, target: texture, useMS: useMS,
+                                                   connectionHalfWidth: connectionHalfWidth, origin: origin, sizeMeters: sizeMeters,
+                                                   commands: commands, uniforms: uniforms, ink: inkTextures, liquidRegion: liquidRegion) {
+                    preparedMasks.append(mask)
+                    drew = true
+                }
+            }
+            if !preparedMasks.isEmpty {
+                let compositePass = MTLRenderPassDescriptor()
+                compositePass.colorAttachments[0].texture = mainTarget
+                compositePass.colorAttachments[0].loadAction = .load
+                compositePass.colorAttachments[0].storeAction = .store
+                guard let compositeEncoder = commands.makeRenderCommandEncoder(descriptor: compositePass) else { return false }
+                compositeEncoder.setRenderPipelineState(edrTarget ? (useMS ? selectionCompositeEDR4x : selectionCompositeEDR)
+                                                                     : (useMS ? selectionCompositeSDR4x : selectionCompositeSDR))
+                for mask in preparedMasks {
+                    compositeEncoder.setScissorRect(mask.destinationScissor)
+                    var compositeUniforms = uniforms
+                    compositeUniforms.makeNeutral()
+                    compositeUniforms.color = mask.color
+                    compositeUniforms.patternA = mask.sampleTransform
+                    compositeEncoder.setVertexBytes(&compositeUniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    compositeEncoder.setFragmentBytes(&compositeUniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+                    compositeEncoder.setFragmentTexture(mask.texture, index: 2)
+                    compositeEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                }
+                compositeEncoder.endEncoding()
             }
             let tailPass = MTLRenderPassDescriptor()
             tailPass.colorAttachments[0].texture = mainTarget
@@ -1855,50 +1895,41 @@ final class BalloonRenderer {
         return vertexBuffers[bufferIndex]
     }
 
-    private func selectionMaskTexture(matching target: MTLTexture) -> MTLTexture? {
-        let key = (target.width, target.height)
-        if let selectionMask, let selectionMaskKey,
-           selectionMaskKey.0 == key.0, selectionMaskKey.1 == key.1 { return selectionMask }
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm,
-                                                                   width: target.width, height: target.height,
-                                                                   mipmapped: false)
-        descriptor.usage = [.renderTarget, .shaderRead]
-        descriptor.storageMode = .private
-        guard let mask = device.makeTexture(descriptor: descriptor) else { return nil }
-        selectionMask = mask
-        selectionMaskKey = key
-        return mask
-    }
-
-    /// 选中带也按主目标的4×采样绘制，再resolve到`selectionMask`供合成采样。macOS 11以上支持
-    /// memoryless多重采样附件，resolve后不再读取该附件，因此不用为4个样本保留显存；尺寸变化时才重建。
-    private func selectionMaskMultisampleTexture(matching target: MTLTexture, sampleCount: Int) -> MTLTexture? {
-        let key = (target.width, target.height, sampleCount)
-        if let selectionMaskMultisample, let existingKey = selectionMaskMultisampleKey, existingKey == key {
-            return selectionMaskMultisample
+    /// 槽位与本帧选中轮廓顺序一一对应。尺寸相同则跨帧复用，尺寸变化只替换那一只球的资源。
+    private func selectionMaskTextures(slot: Int, width: Int, height: Int, sampleCount: Int) -> SelectionMaskTextures? {
+        while selectionMasks.count <= slot { selectionMasks.append(nil) }
+        if let existing = selectionMasks[slot], existing.width == width, existing.height == height,
+           existing.sampleCount == sampleCount { return existing }
+        let resolveDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm,
+                                                                           width: width, height: height, mipmapped: false)
+        resolveDescriptor.usage = [.renderTarget, .shaderRead]
+        resolveDescriptor.storageMode = .private
+        guard let resolve = device.makeTexture(descriptor: resolveDescriptor) else { return nil }
+        var multisample: MTLTexture?
+        if sampleCount > 1 {
+            let descriptor = MTLTextureDescriptor()
+            descriptor.textureType = .type2DMultisample
+            descriptor.pixelFormat = .rgba8Unorm
+            descriptor.width = width
+            descriptor.height = height
+            descriptor.sampleCount = sampleCount
+            descriptor.storageMode = .memoryless
+            descriptor.usage = [.renderTarget]
+            guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+            multisample = texture
         }
-        let descriptor = MTLTextureDescriptor()
-        descriptor.textureType = .type2DMultisample
-        descriptor.pixelFormat = .rgba8Unorm
-        descriptor.width = target.width
-        descriptor.height = target.height
-        descriptor.sampleCount = sampleCount
-        descriptor.storageMode = .memoryless
-        descriptor.usage = [.renderTarget]
-        guard let mask = device.makeTexture(descriptor: descriptor) else { return nil }
-        selectionMaskMultisample = mask
-        selectionMaskMultisampleKey = key
-        return mask
+        let textures = SelectionMaskTextures(resolve: resolve, multisample: multisample,
+                                             width: width, height: height, sampleCount: sampleCount)
+        selectionMasks[slot] = textures
+        return textures
     }
 
-    /// 把一只球的三层选中带先并为RGB覆盖图，再一次合成。覆盖图按通道取max，所以同一球的
-    /// 凹角、孔边和狭窄气嘴即使几何相交也不会重复混合；每只球独立调用，球间仍按调用顺序合成。
-    private func drawSelectionMask(_ pair: (outline: BalloonSnapshot, widthSource: BalloonSnapshot),
-                                   target: MTLTexture, destination: MTLTexture, edrTarget: Bool, useMS: Bool,
-                                   connectionHalfWidth: Double,
-                                   origin: Vector2, sizeMeters: Vector2, commands: MTLCommandBuffer,
-                                   uniforms: Uniforms, ink: MTLTexture?, liquidRegion: MTLTexture?) -> Bool {
-        guard let mask = selectionMaskTexture(matching: target) else { return false }
+    /// 先把一只球的三层选中带写进裁剪后的RGB覆盖图。不同球的mask都完成后才打开一次主目标编码器合成，
+    /// 避免每球整张MSAA目标store/load。mask局部投影与主目标像素网格严格对齐，保留原来的1px余量。
+    private func prepareSelectionMask(_ pair: (outline: BalloonSnapshot, widthSource: BalloonSnapshot), slot: Int,
+                                      target: MTLTexture, useMS: Bool, connectionHalfWidth: Double,
+                                      origin: Vector2, sizeMeters: Vector2, commands: MTLCommandBuffer,
+                                      uniforms: Uniforms, ink: MTLTexture?, liquidRegion: MTLTexture?) -> PreparedSelectionMask? {
         let solid = BalloonRenderer.selectionBandWidth(pair.widthSource, fraction: BalloonRenderer.selectionOuterBandFraction,
                                                        minimum: connectionHalfWidth)
         let glowWidth = BalloonRenderer.selectionBandWidth(pair.widthSource, fraction: BalloonRenderer.selectionGlowFraction,
@@ -1916,7 +1947,7 @@ final class BalloonRenderer {
         let all = layers.flatMap(\.2)
         guard !all.isEmpty, let vertexBuffer = device.makeBuffer(bytes: all,
                                                                    length: all.count * MemoryLayout<BalloonMeshBuffers.Vertex>.stride,
-                                                                   options: .storageModeShared) else { return false }
+                                                                   options: .storageModeShared) else { return nil }
         let world = all.map { $0.position }
         let minX = world.map(\.x).min()!, maxX = world.map(\.x).max()!
         let minY = world.map(\.y).min()!, maxY = world.map(\.y).max()!
@@ -1925,28 +1956,34 @@ final class BalloonRenderer {
         let y0 = Swift.max(0, Swift.min(target.height - 1, Int(floor((origin.y + sizeMeters.y - Double(maxY)) / sizeMeters.y * Double(target.height))) - 1))
         let y1 = Swift.max(y0 + 1, Swift.min(target.height, Int(ceil((origin.y + sizeMeters.y - Double(minY)) / sizeMeters.y * Double(target.height))) + 1))
         let scissor = MTLScissorRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+        let maskSampleCount = useMS ? 4 : 1
+        guard let textures = selectionMaskTextures(slot: slot, width: scissor.width, height: scissor.height,
+                                                    sampleCount: maskSampleCount) else { return nil }
 
         let maskPass = MTLRenderPassDescriptor()
-        let multisampleMask = useMS ? selectionMaskMultisampleTexture(matching: target, sampleCount: 4) : nil
-        let maskUseMS = multisampleMask != nil
-        if let multisampleMask {
+        if let multisampleMask = textures.multisample {
             maskPass.colorAttachments[0].texture = multisampleMask
-            maskPass.colorAttachments[0].resolveTexture = mask
+            maskPass.colorAttachments[0].resolveTexture = textures.resolve
             maskPass.colorAttachments[0].storeAction = .multisampleResolve
         } else {
-            maskPass.colorAttachments[0].texture = mask
+            maskPass.colorAttachments[0].texture = textures.resolve
             maskPass.colorAttachments[0].storeAction = .store
         }
         maskPass.colorAttachments[0].loadAction = .clear
         maskPass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-        guard let maskEncoder = commands.makeRenderCommandEncoder(descriptor: maskPass) else { return false }
-        maskEncoder.setRenderPipelineState(maskUseMS ? selectionMaskPipeline4x : selectionMaskPipeline)
-        maskEncoder.setScissorRect(scissor)
+        guard let maskEncoder = commands.makeRenderCommandEncoder(descriptor: maskPass) else { return nil }
+        maskEncoder.setRenderPipelineState(textures.multisample == nil ? selectionMaskPipeline : selectionMaskPipeline4x)
         maskEncoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
         if let ink { maskEncoder.setFragmentTexture(ink, index: 0) }
         if let liquidRegion { maskEncoder.setFragmentTexture(liquidRegion, index: 1) }
         var maskUniforms = uniforms
         maskUniforms.makeNeutral()
+        let cropOrigin = Vector2(x: origin.x + Double(x0) / Double(target.width) * sizeMeters.x,
+                                 y: origin.y + Double(target.height - y1) / Double(target.height) * sizeMeters.y)
+        let cropSize = Vector2(x: Double(scissor.width) / Double(target.width) * sizeMeters.x,
+                               y: Double(scissor.height) / Double(target.height) * sizeMeters.y)
+        maskUniforms.originAndScale = SIMD4(Float(cropOrigin.x), Float(cropOrigin.y),
+                                            Float(1.0 / cropSize.x), Float(1.0 / cropSize.y))
         var offset = 0
         for layer in layers {
             maskUniforms.color = layer.0
@@ -1958,23 +1995,10 @@ final class BalloonRenderer {
             offset += layer.2.count
         }
         maskEncoder.endEncoding()
-
-        let compositePass = MTLRenderPassDescriptor()
-        compositePass.colorAttachments[0].texture = destination
-        compositePass.colorAttachments[0].loadAction = .load
-        compositePass.colorAttachments[0].storeAction = .store
-        guard let compositeEncoder = commands.makeRenderCommandEncoder(descriptor: compositePass) else { return false }
-        compositeEncoder.setRenderPipelineState(edrTarget ? (useMS ? selectionCompositeEDR4x : selectionCompositeEDR)
-                                                         : (useMS ? selectionCompositeSDR4x : selectionCompositeSDR))
-        compositeEncoder.setScissorRect(scissor)
-        var compositeUniforms = uniforms
-        compositeUniforms.color = SIMD4(Float(pair.outline.color.red), Float(pair.outline.color.green), Float(pair.outline.color.blue), 1)
-        compositeEncoder.setVertexBytes(&compositeUniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-        compositeEncoder.setFragmentBytes(&compositeUniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
-        compositeEncoder.setFragmentTexture(mask, index: 2)
-        compositeEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        compositeEncoder.endEncoding()
-        return true
+        return PreparedSelectionMask(texture: textures.resolve, destinationScissor: scissor,
+                                     sampleTransform: SIMD4(Float(x0) / Float(target.width), Float(y0) / Float(target.height),
+                                                                Float(target.width) / Float(scissor.width), Float(target.height) / Float(scissor.height)),
+                                     color: SIMD4(Float(pair.outline.color.red), Float(pair.outline.color.green), Float(pair.outline.color.blue), 1))
     }
 
     /// 与`resolveTarget`同尺寸、同像素格式的多重采样中间纹理，尺寸或格式变了才重建（1.1.0描边与轮廓渲染轨抗锯齿）。
