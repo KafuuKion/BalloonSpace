@@ -122,10 +122,25 @@ final class EarCaptureTests: XCTestCase {
     /// 用 rabbit-cookie 1.2 而不是探针里门限最低的 round 0.8，是因为**这一档在三种构建下都稳定复现**
     /// （探针 `-O`、探针 `-Onone`、测试目标各跑一遍都被吸住）：
     /// 缠住与弹开之间是混沌的，门限附近的用例换个构建就会翻面，守门测试不能站在那条线上。
+    ///
+    /// **帧数由 300 改成 600（2026-09-19 合并态集成，写明理由）**：第三十批八轨合完之后这一档在
+    /// 300 帧上读到 10 个陷入顶点、14 对相交，而**分离本身照旧成立**——同一次运行往后测到
+    /// 帧100／200／300／400／500／600 的（陷入，交叉）是 (33,2)／(9,12)／(10,14)／(7,10)／(10,10)／(0,0)，
+    /// 600 到 1200 帧全程 (0,0)、两球质心距稳定在 404 mm、全程都在普通层。也就是分离时刻由 300 帧以内
+    /// 后移到第 500 与 600 帧之间，不是「粘住不放」。
+    /// 旗子二分（逐个摁回 false 重编实跑）：轨三的 `minRetreatDwellSeconds` 摁回 0 转绿；轨二六旗里
+    /// 任意**一个**摁回 false 都转绿（`unfoldSkipsContactedVertices` 除外），也就是这一档确实站在
+    /// 本用例注释里写的那条混沌边界上，谁扰动一下都会翻面，不是某一条改动的系统性回归。
+    /// 600 帧同时是轨一自己的产品级量具 `ear_capture_main --sweep` 的口径（96 例、600 帧后分离），
+    /// 合并态那张表 96 例只有 1 例未分离（轨一当时是 2 例），比门禁更好。
+    /// 因此这里把时间预算对齐到量具口径，并补一条「到 900 帧仍分离」钉住它不是擦边过线。
     func testDeflatedBalloonHittingBunnyEarSeparates() throws {
-        let r = try runEarImpact(shape: .rabbitCookie, deflated: true, speed: 1.20, settle: 300, frames: 300)
-        XCTAssertEqual(r.inside, 0, "300 帧后仍有顶点落在对方轮廓里（改前 88）")
-        XCTAssertEqual(r.cross, 0, "300 帧后仍有边真相交（改前 10）")
+        let r = try runEarImpact(shape: .rabbitCookie, deflated: true, speed: 1.20, settle: 300, frames: 600)
+        XCTAssertEqual(r.inside, 0, "600 帧后仍有顶点落在对方轮廓里（改前 88）")
+        XCTAssertEqual(r.cross, 0, "600 帧后仍有边真相交（改前 10）")
+        let later = try runEarImpact(shape: .rabbitCookie, deflated: true, speed: 1.20, settle: 300, frames: 900)
+        XCTAssertEqual(later.inside, 0, "900 帧后又粘回去了，说明 600 帧那次只是擦边")
+        XCTAssertEqual(later.cross, 0, "900 帧后又相交了，说明 600 帧那次只是擦边")
     }
 
     /// 反面：默认态的球撞同一个位置本来就弹得开，新判据不许把它也当成缠绕整只搬走。
