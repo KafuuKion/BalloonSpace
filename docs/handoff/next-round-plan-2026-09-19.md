@@ -1,6 +1,6 @@
 # 下一轮开发方案与待办清单（2026-09-19 凌晨，1.2.0 合并态之上）
 
-当前收口修订（决策244）：初版发布、已知发布阻塞、真实行为验收和release性能核对优先。goal mode仍按需求方暂停，普通任务继续；16:09额度已重置，之前「不启动新任务」仅是历史约束。A2候选不再扫10到12倍，先做总驱动力方向的单因果核对，不扫倍率或降低膜压；A4源码与离屏已完成，真实水球动态待验；B17视觉与性能收口已完成并整合到main；保留发布前bundle与真实桌面验收。
+当前收口修订（决策245）：初版发布、已知发布阻塞、真实行为验收和release性能核对优先。goal mode仍按需求方暂停，普通任务继续；16:09额度已重置，之前「不启动新任务」仅是历史约束。A2总压头单因果候选仅在默认重力、柔软度50、纯水donut直接link上改善，未合入main；下一步先整理完整接口与验收，不扫倍率、不降低膜压，不宣称A2完成。A4源码与离屏已完成，真实水球动态待验；B17视觉与性能收口已完成并整合到main；保留发布前bundle与真实桌面验收。
 
 **最新验收口径（需求方更正，决策235）**：重构基线是定性而非定量。交互满足全部原始预期行为即可，旧版精确内陷、跟随率、拉伸峰值和逐位参考结果只作诊断，不能为保留历史parameter hunting结果继续加补丁。独立物理规律、真实缺陷消失与性能仍须验证。下文保留的历史精确门禁，以此更正和`data/investigations/rehaul-2026-09/INVARIANTS.md`为准。
 
@@ -11,7 +11,7 @@
 | # | 事项 | 做法要点 | 入口 | 模型 | 额度 |
 |---|---|---|---|---|---|
 | A1 | **已做（决策236）**水球抓取随自重标定 | `PhysicsWorld.grabMaxForceWeightMultiple` 0 → 1，加单测「水球跟随率 ≥ 0.3」，重跑 `deflated_main` 水那一档与 A 到 E | `Sources/BalloonCore/PhysicsWorld.swift`、`data/investigations/deflated-contact-and-grab/` | sonnet | 小，约 100k |
-| A2 | 水排空实际通路与体积形态 | 共享界面候选暂不推广；腔间搬运未读膜压，先做总驱动力方向的单因果核对，不扫倍率、不降低膜压；不宣称排空完成 | `Sources/BalloonCore/GasNetwork.swift`、`scripts/dev/liquid_main.swift`、`data/investigations/liquid-command-and-throat-accounting/`、`liquid-direct-interface-fix/`、`liquid-weight-shape-baseline/pressure-transfer/` | Astra先做设计与根因核对 | 待定 |
+| A2 | 水排空实际通路与体积形态 | 总压头单因果候选已在默认重力、柔软度50、纯水donut直接link验证，面积和压力残差改善；未合入main，冻结高压末态切换、排空、喉道、零重力、混相和其他形状未验。下一步整理完整接口与验收，不扫倍率、不降低膜压 | `Sources/BalloonCore/GasNetwork.swift`、`scripts/dev/liquid_main.swift`、`data/investigations/liquid-pressure-drive-candidate/`、`liquid-command-and-throat-accounting/`、`liquid-direct-interface-fix/`、`liquid-weight-shape-baseline/pressure-transfer/` | 主代理判断，Sol隔离副本单候选 | 待定 |
 | A3 | 结口与三角区各形状统一（heart 口径） | `NozzleSynthesis.NeckSpec` 加绝对尺寸 `knotInset`（建议 6.0 mm）、`tipSpan`（建议 25.0 mm），`balloonc --all` 重算七资产、按 0.5 mm 步长重扫 rabbit-cookie 分区门槛、出三帧预览到 `data/assets/nozzle-review-<日期>/`、`--knot-report` 七形状三角宽度差收敛到 heart 的 4.94 px／3.91 mm 附近；**重建全部 A/B 基线**（`neck_contact_main` 84 行、`deflated_main`、`retreat_flicker_main` 21 格、`ear_capture_main --sweep`、`notes_fold_main --sweep`），资产变了这些基线都要重录 | `Sources/BalloonMeshKit/NozzleSynthesis.swift`、`balloon-assets/overrides/`、`Resources/meshes/`、`data/investigations/nozzle-knot-under-squeeze/README.md` §乙 | opus | 大，600k 到 900k |
 | A4 | 水位可视化与真实动态联测 | 源码接入、设置、IF-10快照和七形状离屏验证已完成；只剩开发包真实水球的重量感、柔软回弹、液面晃荡和翻转观感，不把受控离屏图当作动态验收 | `data/investigations/liquid-surface-rendering/`、`liquid-surface-setting/` | 发布验收 | 待实测 |
 | A5 | notes 软化：CCD 刚度代价降下来且不换回交错 | 现状：决策204 甲 CCD 只夹「本子步新出现的跨越」，旧账只剩解缠每子步拆 25%；`selfCCDMinRing`／`selfCCDMinSkin` 调松会换回交错。方向：给旧账加一条收敛的推开（有符号侧判定加逐步推出，而不是无符号屏障），或把 CCD 夹的对象从「跨越」改成「距离低于皮厚」再配合抓取力按跟随误差放大；验收：`notes_fold_main --sweep` 贴墙 30 格 0 交错且跟随误差从 120 到 188 mm 回到 60 mm 以下、`press_main` 守门不变；顺带治「被窗口挤压后交错」（同一屏障，入口是窗口压不是抓取，`foldRigidFallbackEnabled` 是后备） | `Sources/BalloonCore/ContactSolver.swift`（`sweptSelfContact`、`untangleTarget`）、`SoftBalloon.swift`、`data/investigations/notes-drag-intersection/`、`deflated-contact-and-grab/` | opus | 大，600k 到 1M |
@@ -51,7 +51,7 @@
 | C5 | 颈只少量变长，变宽不够明显 | 决策215 的 `neckWidthAllowance 1.20` 把径向夹得过紧；需求是同时变长和变宽。扫 1.20／1.5／2.0／2.5 与 `neckWidthStations`，目标：颈长% 与颈宽% 同量级且都肉眼可见（例如 0.90 档各 +30% 到 +60%），同时结口宽增幅仍 ≤ +10%、角落 112 例尖峰 ≤ 21 mm；七形状三档表 | `SoftBalloon.swift` 颈宽帽、`neck_contact_main --knot`、`nozzle-knot-under-squeeze/` | opus | 小到中，200k 到 300k |
 | C6 | 极限充气或受特定外力后结口三角内缩（图 01） | 三角尖端被 `knotBeyondClamp`（结后 1.02）与 `projectNozzleTip` 一起夹住后，极限压差把结口前的颈推大、三角相对内缩或翻折进结口；查 `projectKnot`／`projectNozzleTip` 在 λ 接近 λ_max 与外力（拖气嘴、撞墙）时的顶点序是否翻转（`hasTrueSelfIntersection` 局部版），修法候选：三角顶点相对结口做刚体跟随（决策61 未充气那套）、或给结后区加最小外凸角约束；用 `neck_main --force` 与极限充气快照复现，七形状 | `SoftBalloon.swift` 气嘴段、`neck_main.swift`、`knot-triangle-visibility/` | opus | 中，300k |
 | C7 | 放气态仍立刻吸住别人的细部（颈、半充气耳朵）后混乱运动 | 决策209／214 的缠绕认定对「细部被皱皮包住」这一族仍成立：细部顶点少、一致度低；`earWrapMinHostSlack 0.5` 只挡了宿主松弛的情形。方向：把「被围住」判定从法向一致度改为几何包围测试（细部顶点是否落在对方多边形内且对方在该处凹）加分离方向取细部轴向；用 `ear_capture_main --sweep` 加「放气球对颈／对半充气耳」新场景，96 例加新格，改前改后未分离数与末进入合计 | `ContactSolver.swift`（`collectIntrusions`、`wrappedEscape`）、`ear-capture/`、`deflated-contact-and-grab/` | opus | 大，450k 到 700k（与 B1、B3 同轨） |
-| C8 | 水球重量感和真实渲染观感 | 真实基线已证明round、donut、bunny落地后主体高宽比下降48.5%、29.4%、38.4%，液量在浮点精度内守恒且0次不可恢复复位；donut面积差约93.54%由液量重分配与V(A)解释，另有实际面积低目标2.25%、等效容量低液量10.82%待查。不能把投影面积差称质量损失；真实动态和渲染观感仍待验收 | `data/investigations/liquid-weight-shape-baseline/`、`liquid-volume-membrane-coupling/`、`Region.swift`、`GasNetwork.swift`、`SoftBalloon.swift` | Astra/发布验收 | 先核对 |
+| C8 | 水球重量感和真实渲染观感 | 总压头候选让donut高宽比相对零重力下降由29.4%改善到10.93%，容量和膜压残差改善，但仍有底部扁化；仅验证默认重力、柔软度50、纯水直接link。拖拽、按压回弹、实际渲染、其他形状和零重力等仍待验收，不能称C8完成 | `data/investigations/liquid-pressure-drive-candidate/`、`liquid-weight-shape-baseline/`、`liquid-volume-membrane-coupling/`、`Region.swift`、`GasNetwork.swift`、`SoftBalloon.swift` | 主代理判断/发布验收 | 先核对 |
 
 ## 三、建议的推进顺序与分工
 
