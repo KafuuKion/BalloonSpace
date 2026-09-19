@@ -154,7 +154,7 @@ summarize() {
 }
 
 echo "" | tee -a "$LOG_FILE"
-echo "-- 第一层（并行，num-workers=$WORKERS，跳过 ${#LAYER2_SUITES[@]} 个套件）--" | tee -a "$LOG_FILE"
+echo "-- 第一层（并行，num-workers=${WORKERS}，跳过 ${#LAYER2_SUITES[@]} 个套件）--" | tee -a "$LOG_FILE"
 L1_LOG="$LOG_DIR/test-fast-layer1-$DATE_TAG.log"
 : > "$L1_LOG"
 L1_START=$(date +%s)
@@ -185,12 +185,12 @@ TOTAL_WALL=$(( L1_WALL + L2_WALL ))
 
 echo "" | tee -a "$LOG_FILE"
 echo "================ 汇总 ================" | tee -a "$LOG_FILE"
-echo "第一层：墙钟 ${L1_WALL}s，worker=$WORKERS，exit=$L1_STATUS" | tee -a "$LOG_FILE"
+echo "第一层：墙钟 ${L1_WALL}s，worker=${WORKERS}，exit=${L1_STATUS}" | tee -a "$LOG_FILE"
 echo "  $(summarize "$L1_LOG")" | tee -a "$LOG_FILE"
 echo "第二层：墙钟 ${L2_WALL}s，串行，exit=$L2_STATUS" | tee -a "$LOG_FILE"
 echo "  $(summarize "$L2_LOG")" | tee -a "$LOG_FILE"
 echo "合计墙钟：${TOTAL_WALL}s" | tee -a "$LOG_FILE"
-echo "原始输出：$LOG_FILE（另有分层日志 $L1_LOG / $L2_LOG）" | tee -a "$LOG_FILE"
+echo "原始输出：${LOG_FILE}（另有分层日志 ${L1_LOG} / ${L2_LOG}）" | tee -a "$LOG_FILE"
 
 if [[ "$L1_STATUS" != "0" || "$L2_STATUS" != "0" ]]; then
   exit 1

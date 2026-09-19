@@ -20,4 +20,8 @@ swift test --disable-sandbox --scratch-path /private/tmp/balloon-a7-filter-regex
 
 改前调度日志：[before-dispatch.log](before-dispatch.log)。改后调度日志：[after-dispatch.log](after-dispatch.log)。改前共记录14次`swift test`调用，第二层均混入全部6个窗口过滤条件，跨层和多过滤会重复选中第一层条件；改后7类输入各保留两层调用，第二层过滤表达式均带套件前瞻，`--skip RenderSurfaceTests`同时出现在两层。方法级验证的第二层表达式保留完整方法名，未退化为整套件运行。改后另有1次方法过滤补充调用。
 
-脚本语法检查：`bash -n scripts/dev/test_fast.sh`通过。只修改`scripts/dev/test_fast.sh`和本目录调查留档，未修改Sources、Tests、主文档，未提交。
+脚本语法检查：`bash -n scripts/dev/test_fast.sh`通过。筛选修复已提交为`0351a20`。
+
+## 本机Bash变量边界
+
+A7正式定向验证实际执行时，脚本的中文输出触发`set -u`：`$WORKERS，`被本机Bash按带中文标点的变量名解析；同类写法还出现在最终日志路径输出。3行输出改成`${WORKERS}`、`${LOG_FILE}`等显式变量边界。一次中断发生在测试前，另一次发生在58项产品测试全部通过后的汇总输出，均属于测试脚本运行错误。最终使用同一命令取得完整日志，详见`../deflated-render-smoothing/implementation/`。没有增加测试范围。
