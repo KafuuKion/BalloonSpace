@@ -4,6 +4,8 @@
 
 ## 入口
 
+- `~/Documents/Dev/BalloonSpace/docs/handoff/claude-opus-liquid-commands-2026-09-19.md`：B17之后的水充放气命令发布修复包，包含误加空气、位置、斜坡和液体扣减行为。
+
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-fable-c2-release-2026-09-19.md`：放气态颤动的完整发布修复任务包，含已有证据、量具纠正与文件归属。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/release-priorities-2026-09-19.md`：初版发布优先级、追加连接与应用节能需求、CPU目标和Claude完整任务包。
