@@ -1,0 +1,14 @@
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFieldTestCasesOffscreenReview]' passed (0.849 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceDoesNotDitherAcrossPixels]' passed (0.273 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderAmplitudeChange]' passed (0.379 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderSmallRotation]' passed (0.590 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinKeepsItsOwnHue]' passed (0.215 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinStaysDistinguishableFromDrySkin]' passed (0.215 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 2.522 (2.523) seconds
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface]' passed (1.268 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidMaskLeavesDonutHoleAndBunnyThroatUnpainted]' passed (0.392 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry]' passed (0.370 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testSevenFrozenShapesLiquidSurfaceOffscreenReview]' passed (5.875 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 7.906 (7.906) seconds
+	 Executed 10 tests, with 0 failures (0 unexpected) in 10.428 (10.429) seconds
+	 Executed 10 tests, with 0 failures (0 unexpected) in 10.428 (10.432) seconds

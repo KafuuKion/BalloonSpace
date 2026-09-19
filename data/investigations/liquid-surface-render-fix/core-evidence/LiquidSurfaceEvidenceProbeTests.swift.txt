@@ -1,0 +1,209 @@
+import XCTest
+@testable import BalloonCore
+
+/// 渲染调查证据探针（只读，不修改`Sources/`）：记录气液混合状态下、经过抓取／画圆／挤压引起的
+/// 旋转与形变时，BalloonCore每帧真正吐出的`LiquidSurfaceSnapshot`逐字段数值，写成CSV供渲染侧
+/// 核对"波长塌到1e-3地板、振幅仍按0.25·depth给"这条锯齿假设。
+///
+/// 这个类本身不是行为测试：除了"至少产出一行"之外不钉任何数值，产出的只是观测数据。
+final class LiquidSurfaceEvidenceProbeTests: XCTestCase {
+    private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    private static let frame = 1.0 / 60.0
+
+    private func assets() throws -> [BalloonMeshAsset] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/meshes")
+        let names = try FileManager.default.contentsOfDirectory(atPath: root.path).sorted()
+        return try names.filter { $0.hasSuffix(".balloonmesh") }.map {
+            try BalloonMeshAsset.load(try Data(contentsOf: root.appendingPathComponent($0)))
+        }
+    }
+
+    private func outputDir() -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("data/investigations/liquid-surface-render-flicker")
+    }
+
+    private struct Row {
+        var frame: Int
+        var time: Double
+        var region: Int
+        var fillFraction: Float
+        var waveLength: Float
+        var waveAmplitude: Float
+        var originX: Float
+        var originY: Float
+        var normalX: Float
+        var normalY: Float
+    }
+
+    /// 建一只打结、气液混合的球：先走真实命令把它标准充气（纯空气，几何与惯量都是正常标准形态），
+    /// 再按每腔不同占比把一部分气体摩尔数折算成等体积的水（`GasNetwork`文档同一口径：
+    /// removedGasVolume = convertMoles·RT/p，环境等效体积守恒，因此转换后腔的目标形态基本不变，
+    /// 不会因为过充/欠充引入额外的几何失真）。占比按腔序号循环取0.08／0.5／0.92三档，
+    /// 刻意覆盖`fillFraction`接近0和接近1两端——这正是要检验的退化宽度区间。
+    /// 这一步是准备阶段直接改`mixture`（与`LiquidCommandTests`里同类准备一致），
+    /// 之后被驱动、被记录的抓取/拖拽/挤压都是真实`WorldCommand`。
+    private func makeMixedWorld(shape: BalloonShape) throws -> (PhysicsWorld, BalloonID, ObstacleSnapshot) {
+        var settings = PhysicsSettings()
+        settings.gravity = PhysicsConstants.standardGravity
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.overInflationRecoverySlider = 0
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260919))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [Self.display], windows: [])
+        for asset in try assets() {
+            _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.registerMesh(asset)])
+        }
+        var snapshot = world.step(realElapsed: Self.frame, obstacles: obstacles,
+                                  commands: [.addBalloon(shape: shape, color: .ice, count: 1)])
+        while snapshot.balloons.isEmpty {
+            snapshot = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [])
+        }
+        let id = try XCTUnwrap(snapshot.balloons.last?.id)
+        let body = try XCTUnwrap(world.body(of: id))
+        world.translate(id: id, by: Vector2(x: 1.15, y: 0.9) - body.centroid)
+        world.setVelocity(of: id, .zero)
+        _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.tieNozzle(id: id)])
+        for _ in 0..<60 { _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: []) }
+
+        // 真实命令：标准充气（纯空气），走满effectiveTransitionDuration。
+        var pending: [WorldCommand] = [.setNextGas(species: .air),
+                                       .inflate(id: id, mode: .toStandard, cursor: nil)]
+        for _ in 0..<Int((3.0 * 60).rounded()) {
+            _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: pending)
+            pending = []
+        }
+
+        let gas = try XCTUnwrap(world.gasNetwork(of: id))
+        let e = world.currentEnvironment
+        for (k, ci) in gas.chamberIndices.enumerated() {
+            var mix = gas.mixtures[ci]
+            let fraction: Double
+            switch k % 3 {
+            case 0: fraction = 0.08
+            case 1: fraction = 0.50
+            default: fraction = 0.92
+            }
+            let airMoles = mix.totalMoles
+            let convertMoles = airMoles * fraction
+            guard convertMoles > 0 else { continue }
+            let removedGasVolume = convertMoles * e.rt / e.pressure
+            mix.add(species: .air, moles: -convertMoles)
+            mix.liquidVolume += removedGasVolume
+            gas.setMixture(mix, chamber: ci)
+        }
+        return (world, id, obstacles)
+    }
+
+    /// 跑一只形状的完整探针：静置 → 偏心抓取画圆（旋转）→ 挤压球皮（形变）→ 继续画圆 → 松手晃荡。
+    /// 每一帧的返回快照都记进`rows`；只在这只球对应的`BalloonSnapshot.liquidSurfaces`非nil时才有行
+    /// （特性关着或没有液体时为nil，见`WorldSnapshot`文档）。
+    private func runProbe(shape: BalloonShape) throws -> (rows: [Row], sizeX: Double, sizeY: Double, chambers: Int) {
+        let (world, id, obstacles) = try makeMixedWorld(shape: shape)
+        let gas = try XCTUnwrap(world.gasNetwork(of: id))
+        let body = try XCTUnwrap(world.body(of: id))
+
+        // 世界空间尺寸（米）：记录开始前的顶点包围盒，供渲染侧换算像素用。
+        let xs = body.positions.map { $0.x }
+        let ys = body.positions.map { $0.y }
+        let sizeX = (xs.max() ?? 0) - (xs.min() ?? 0)
+        let sizeY = (ys.max() ?? 0) - (ys.min() ?? 0)
+
+        var rows: [Row] = []
+        var frameIndex = 0
+        func step(_ commands: [WorldCommand]) {
+            let snap = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: commands)
+            if let b = snap.balloons.first(where: { $0.id == id }), let surfaces = b.liquidSurfaces {
+                for s in surfaces {
+                    rows.append(Row(frame: frameIndex, time: snap.simTime, region: s.region,
+                                    fillFraction: s.fillFraction, waveLength: s.waveLength,
+                                    waveAmplitude: s.waveAmplitude,
+                                    originX: s.origin.x, originY: s.origin.y,
+                                    normalX: s.normal.x, normalY: s.normal.y))
+                }
+            }
+            frameIndex += 1
+        }
+
+        // Phase A：混合状态刚建立，静置0.5 s，看自然沉降（水偏重）下的液面基线。
+        for _ in 0..<30 { step([]) }
+
+        // Phase B：偏离质心抓取，光标画圆两圈（3 s）——对非对称受力的软体会带出转动分量。
+        let c0 = body.centroid
+        let grabPoint = c0 + Vector2(x: 0, y: 0.12)
+        step([.grabBegin(id: id, worldPoint: grabPoint)])
+        let center = grabPoint
+        let radius = 0.15
+        let circleFrames = 180
+        for i in 1...circleFrames {
+            let theta = Double(i) / Double(circleFrames) * 4.0 * Double.pi
+            let p = center + Vector2(x: radius * cos(theta), y: radius * sin(theta))
+            step([.grabMove(worldPoint: p)])
+        }
+
+        // Phase C：仍抓着的同时，在球皮另一点来回按压——制造局部形变（挤压）。
+        let squeezeDir = Vector2(x: 1, y: 0)
+        var maxAlong = -Double.infinity
+        var squeezeVertex = 0
+        for i in 0..<body.vertexCount {
+            let r = body.positions[i] - body.centroid
+            let along = r.dot(squeezeDir)
+            if along > maxAlong { maxAlong = along; squeezeVertex = i }
+        }
+        let squeezePoint = body.positions[squeezeVertex]
+        step([.surfaceForceBegin(id: id, worldPoint: squeezePoint, mode: .press, boosted: false)])
+        let squeezeFrames = 90
+        for i in 1...squeezeFrames {
+            let t = Double(i) / Double(squeezeFrames)
+            let sweep = squeezePoint + Vector2(x: 0, y: 0.08 * sin(t * 2.0 * Double.pi))
+            step([.surfaceForceMove(worldPoint: sweep)])
+        }
+        step([.surfaceForceEnd])
+
+        // Phase D：松开挤压后继续画圆2 s，延续转动。
+        let continueFrames = 120
+        for i in 1...continueFrames {
+            let theta = Double(i) / 60.0 * Double.pi
+            let p = center + Vector2(x: radius * cos(theta), y: radius * sin(theta))
+            step([.grabMove(worldPoint: p)])
+        }
+        step([.grabEnd])
+
+        // Phase E：松手后自由摆动/晃荡收尾，2 s。
+        for _ in 0..<120 { step([]) }
+
+        return (rows, sizeX, sizeY, gas.chamberIndices.count)
+    }
+
+    private func writeCSV(_ rows: [Row], name: String) throws {
+        let dir = outputDir()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var text = "frame,time_s,region,fillFraction,waveLength_m,waveAmplitude_m,originX,originY,normalX,normalY\n"
+        for r in rows {
+            text += "\(r.frame),\(r.time),\(r.region),\(r.fillFraction),\(r.waveLength),\(r.waveAmplitude),"
+                + "\(r.originX),\(r.originY),\(r.normalX),\(r.normalY)\n"
+        }
+        try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    func testLiquidSurfaceEvidenceRound() throws {
+        PhysicsWorld.liquidSurfacesEnabled = true
+        defer { PhysicsWorld.liquidSurfacesEnabled = false }
+        let (rows, sizeX, sizeY, chambers) = try runProbe(shape: .round)
+        XCTAssertGreaterThan(rows.count, 0, "round：探针至少要产出一行数据")
+        try writeCSV(rows, name: "core-liquid-surface-trace-round.csv")
+        print("[round] rows=\(rows.count) chambers=\(chambers) sizeX=\(sizeX) sizeY=\(sizeY)")
+    }
+
+    func testLiquidSurfaceEvidenceDonut() throws {
+        PhysicsWorld.liquidSurfacesEnabled = true
+        defer { PhysicsWorld.liquidSurfacesEnabled = false }
+        let (rows, sizeX, sizeY, chambers) = try runProbe(shape: .donut)
+        XCTAssertGreaterThan(rows.count, 0, "donut：探针至少要产出一行数据")
+        try writeCSV(rows, name: "core-liquid-surface-trace-donut.csv")
+        print("[donut] rows=\(rows.count) chambers=\(chambers) sizeX=\(sizeX) sizeY=\(sizeY)")
+    }
+}
