@@ -1,0 +1,6 @@
+第一次回归执行记录（无完整原始日志留存）
+
+命令：scripts/dev/test_fast.sh --filter OutlineCornerJoinTests --scratch-path /private/tmp/balloon-b17-merge
+构建：SwiftPM debug；机器：Apple M5 MacBook Air、16GB、macOS26.5.1。
+结果：第一层exit=0，执行14项OutlineCornerJoinTests，0失败；第二层无匹配项，执行0项并exit=0。
+说明：test_fast随后执行SelectionOutlineTests时覆盖了主目录的test-fast日志；第一次14项的完整输出未保存，以上内容来自当次工具执行回显，不伪造为原始日志。
