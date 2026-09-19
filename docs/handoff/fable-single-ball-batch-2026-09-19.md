@@ -139,9 +139,40 @@ U2提供给U3的接线：`SoftBalloon.predictSubstep`（只做质量、外力、
 
 不做：实现driver的求解（那是U3用U1的求解器做）、改能量模型、跑全量。
 
-## 七、轨U3（U1与U2完成后，opus）：合并、接通与动态验证
+## 七、轨U3a与U3b（U1与U2完成后并行，均为opus）
 
-合并两分支到一个新worktree，实现`UnifiedSubstepDriver`：组装U1四项能量与U2墙、自接触行，调用U1求解器，提交位置一次，由现有`endSubstep`回算速度。跑第六节S1到S6的unified与legacy对照，先看序列再解释数字。通过判据按第一节正向门；任何一项失败先区分实现错误与模型矛盾，模型矛盾按主提示词升级流程整理证据。
+U1与U2的结论见第十节。U3拆成两条互不冲突的轨：U3a在U1的分支上补模型（第十节定案的环向能量与喉道体积份额），U3b在新worktree合并两分支、实现driver、跑动态对照并量成本。U3b先用当前模型接通，U3a完成后由U3b（或后续合并agent）再合入一次并重跑。
+
+### U3a：环向能量、喉道体积份额与去钉（在`worktree-agent-aed456a7c59210e6d`分支上继续，工作目录`.claude/worktrees/agent-aed456a7c59210e6d`）
+
+文件归属：新建`Sources/BalloonCore/UnifiedHoopEnergy.swift`；修改U1自己的`UnifiedGasEnergy.swift`（喉道面积份额）、`UnifiedMaterialEnergy.swift`（子午份额系数）、`UnifiedStaticTests.swift`与`UnifiedEnergyTests.swift`；允许对`SoftBalloon.swift`做一处纯新增：`prepareBending(targetAreas: [Double]? = nil)`可选参数（默认nil走原路径，legacy逐位不变由U3b合并后的A到E证明），以取消对`region.targetArea`的临时写入。不改其他既有源文件。证据写`data/investigations/rehaul-2026-09/single-ball/u3a-hoop/README.md`。
+
+产物与验证（每项先写明检测什么失败）：
+
+1. 横档配对（第十节定义）在round与treble标准关键形态上的统计：横档数、宽度分布、命中孔环与外环的横档数、被跳过的顶点及原因；round体部横档应近似直径、颈部三档宽度与资产气嘴宽一致、treble孔环带两侧都有横档。检测配对算法漏配或错配。
+2. 环向能量的值、u、k、J有限差分（含横档终点落在边内部的三顶点雅可比）与刚体不变量，门与U1第1、2项相同。
+3. 一维一致性重跑：子午份额0.5加环向能量后，round标准态静态解面积与legacy`A_eq`仍在0.5%内；不一致先查份额与D_ref口径。
+4. 去钉的标准态：round与treble不钉气嘴，静态松弛后颈根不发散；报告颈根边lambda、颈根宽度与颈长相对标准关键形态的变化（颈可以变宽变长，但lambda不得顶到材料极限行）、结口末端（唇）宽度不得明显鼓起。检测「颈根张力无处终止」是否被环向项与喉道压力接住。
+5. 按压局部性重跑：5N与20N对侧位移占内陷的比例，与U1的44.6%与42.9%对照；正向判据仍是小于10%，未达也如实报数并给出该比例随`hoopShare`（第十节）0.5与0.7两档的变化。
+6. treble标准态重跑：孔环面积比（U1为0.4533）、刚体对齐RMS（U1为11.14mm）、最大lambda；孔环带横档是否把孔撑住。
+7. treble放空重跑：确认环向项没有把放空球撑成硬壳（面积/A_defl、与放空关键形态RMS对照U1四档表，只取默认标定量一档加`hoopShare`两档）。
+8. 残差收敛曲线：round标准态静态松弛每100步的最大残差，说明停在哪个量级、拒因分布，供U3b判断内层求解质量。
+
+若第4、5、6项在同一组默认标定量下不能同时改善（颈根稳住、对侧比例明显下降、孔环面积比回到0.9以上），不扫倍率，把三项数字、横档统计与序列图写进README并回报：这是升级Astra的触发条件（矢高单机制与矢高加环向双机制都失败于同一行为）。
+
+### U3b：合并、driver接通、动态对照与成本（新worktree）
+
+在`/private/tmp/balloon-u3/integration`用`git worktree add -b claude/unified-integration <路径> main`建立worktree，`git merge --no-ff`依次合入`worktree-agent-aed456a7c59210e6d`与`worktree-agent-a08ad8c0200014f1b`（`UnifiedRows.swift`取U1版本，它是纯新增）。文件归属：新建`Sources/BalloonCore/UnifiedWorldDriver.swift`实现`UnifiedSubstepDriver`；可改`scripts/dev/unified_main.swift`（接`--solver unified`的组装与输出）、`Tests/BalloonCoreTests/UnifiedWorldHookTests.swift`（加driver接通后的用例）；不改U1的能量文件与U2的接线文件（有必须改的地方先在README写明再最小改动）。证据写`data/investigations/rehaul-2026-09/single-ball/u3b-integration/`。
+
+driver按U2 README第4节接：每球组装`UnifiedGasEnergy`（每腔一个）、`UnifiedMaterialEnergy`、`UnifiedShapeEnergy`（`prepareBending`每子步一次）、有抓取时`UnifiedGrabEnergy`；`hardRows`来自`UnifiedContactRows.wallRows`与`selfContactRows`，`hardViolation`合并两处`.unilateral`行，`maxFeasibleStep`取`UnifiedLoopFeasibility.maxStep`与`UnifiedContactRows.maxFeasibleStep`的最小值；观测经`context.recordContact`回灌；`setPositions(_:resetVelocity:false)`提交；`UnifiedSolveReport`写入`PhysicsWorld.lastUnifiedReport`。产品步长`h`用World的子步长，不改。
+
+产物与验证：
+
+1. 合并后legacy逐位不变：A到E两种md5、`press --quasi --grab 5`、`deflated_idle treble baseline`（剔除墙钟行）与U2的`after/`一致；`UnifiedWorldHookTests`、`UnifiedEnergyTests`、`ReferenceExperimentTests`、`WorldTests`、`ContactTests`、`SurfaceForceTests`通过并报实际执行数。
+2. S1到S6 unified与legacy对照（同一探针、同一种子）：逐帧CSV与汇总JSON，读数含`maxForceResidual`、拒因分布、外层与内层次数、每子步求解耗时、三档形变速度RMS、帽命中数、新造自交边对数、`diagnosticUnifiedKnotDisplacement`。当前模型已知颈根会发散（U1第2条），S1/S2/S3/S6若发散就如实记录发散帧、位置与残差，不加钉、不加帽；S4与S5（放空与再充气）不受颈根张力影响，是本轨首先要拿到的正向读数。
+3. 带地面的S4第一帧确认`frameContacts`非空（退避观测已回灌），把读法写进测试。
+4. 成本：S3与S4每子步求解耗时的中位数与p99，对照legacy同场景每子步耗时；说明内层扫掠次数与外层次数如何分布，若残差停在U1所述量级，记录可疑方向（内层Gauss-Seidel质量、`BandedCholesky`预条件）但不实施。
+5. 若U3a的分支在本轨结束前已有新提交，合入并重跑S1到S6，前后两份汇总都保留；否则在README写明接续命令。
 
 ## 八、复核R1（opus，只读）
 
@@ -154,3 +185,25 @@ U2提供给U3的接线：`SoftBalloon.predictSubstep`（只做质量、外力、
 采纳并已写回上文的修订：A1松弛常数（3.1）、B1量纲（3.2）、B2放空关键形态非平衡态的事实与报告要求（3.2）、C1 perScale、C2重叠记录、C3形态下限改为与lambda_ref无关的`F_floor`、C4跨度表报告、h2 prepareBending每子步一次、g6 A_ref不外泄（3.3）、e1 merit加Armijo、e2逐环符号、f2/f3收敛门、g4报告字段、g5闭包划分（3.5与第四节）、g3接触观测产出（第四节）、h1/h3/h4/h5拆分与读数要求（第六节）。
 
 记录不在本批处理：`GasNetwork`的`chamberPressures`仍由一维`equilibriumPressure`写入，按压时与新模型当前几何气压分叉（面积-5%时4789Pa对12867Pa），颈阶段接手时必须换口径，否则按压时脖子不响应（复核1.6）；跨球行与摩擦界的接口扩展（复核g2）；`bendingStrides`按最短环取表（复核C4）；`hasTrueSelfIntersection`用全局下标距离在当前七资产上无跨环盲区，改资产分环时需换`ringDistance`（复核e3）。
+
+## 十、U1与U2结论及Fable模型定案（2026-09-20凌晨）
+
+U2（`worktree-agent-a08ad8c0200014f1b`，`fef0a9b`、`da29960`）：拆分与接线完成，legacy三件逐位不变证据前后一致（A到E两种md5、按压守门20.09mm、treble放空静置除3行墙钟外逐字节相同），S1到S6 legacy基线存档，58项测试0失败。复核h3按「legacy逐位不变第一优先」处理为新标签只在unified下发。
+
+U1（`worktree-agent-aed456a7c59210e6d`，`7dbe1a2`）：四项能量与求解核心完成，梯度、刚体不变量、松紧切换、活塞与压墙（含不可行起点）全绿；round标准态`A_ref`与legacy`A_eq`逐位相同、统一静态解面积偏差0.478%；放空态不塌成薄带、无自交。三条红：
+
+1. 颈根膜张力无处终止。喉道区无气体项、形态刚度为0、材料在lambda约1.016只有0.09N，而腔膜线力189.8N在颈根顶点终止；不钉气嘴时颈根边被拉到材料极限并发散。
+2. treble孔环缩到起点的45.3%、RMS11.1mm、孔环边顶到材料极限。2D里孔环的气压与膜张力同向（都指向孔心），矢高对整环等比缩放几乎不敏感（孔缩10%只给0.39N回复力，向心载荷27N）。
+3. 局部按压产生整环椭圆化，对侧位移占内陷42.9%到44.6%（均匀重分配只该0.17mm）。`4F/L`随跨度弦长衰减而整体模态载荷不衰减。
+
+另有实测口径：静态不能用一次大h（所有行退化为硬约束，Gauss-Seidel方向不下降），改准静态松弛`h=5e-4s`；`membraneDeadBand`在新模型下须取0；收敛门未过，自由顶点残差停在1e-2N量级。
+
+Fable判断：三条红同源，2D轮廓模型缺少第二个（环向）拉伸方向。真实球体抵抗椭圆化、真实环形球撑住孔、真实颈根靛蓝喇叭口，都是环向拉伸在做功；legacy用硬面积加形状匹配加跨度约束掩盖了这一点。定案为增加一个统一机制而不是三个补丁：
+
+**环向横档能量**。在标准关键形态（`restPositions`）上为每个顶点`i`预计算一条横档：沿膜外法向的反方向（进入材料一侧）投射射线，取首次命中的膜边`(a,b)`及参数`t`（跳过同环环距不大于2的边），横档终点为`(1-t)x_a+t x_b`，`t`固定。宽度`w_i=|x_i-((1-t)x_a+t x_b)|`，静息宽度`w0_i=w_std,i/lambda_std(region(i))`，环向拉伸`lambda_h=w_i/w0_i`。能量`U_i=ell0_i*integral_1^{lambda_h} T(s)*D_ref(s) ds*tensionScale*thicknessScale`，`ell0_i=(l0_prev(i)+l0_i)/2`为顶点的静息弧长份额，`dU_i/dw=ell0_i*T(lambda_h)*D_ref(lambda_h)/w0_i`，`k=d²U/dw²`解析，`lambda_h<=1`时为0（放空态不撑硬壳；是否需要弱压缩项按放空重跑结果定）。`D_ref`：团块区域沿用`UnifiedMaterialEnergy.referenceDepth`口径；喉道与管状区域用管口径`D_ref=(pi/2)*w0*lambda_h`。雅可比落在`i`、`a`、`b`三个顶点。孔环顶点的射线进入材料带命中外环，外环靠孔处的射线命中孔环，因此孔环带两侧都有横档，孔的等比缩放会改变带宽并付出环向能量。
+
+**子午份额**。原`dU_edge/dl=2*T*D_ref`把全部材料功都记在边上；加环向项后改为`dU_edge/dl=2*(1-hoopShare)*T*D_ref`、横档能量乘`2*hoopShare`，`hoopShare`默认0.5（双轴对称）。自相似变形下`sum_i ell0_i=P0`，总材料功与原推导相同，一维一致性（U1第4项）应保持；这是首个必检项。
+
+**喉道体积份额**。按原理文件§三，一端喉道（气嘴）的多边形面积计入所连腔的可压缩面积：`V_max=V_std*((A_c+A_t)/(A_std,c+A_std,t))^nu`，`D=nu*V_max/(A_c+A_t)`同样作用在喉道轮廓上，喉道顶点进入该气体行的雅可比。两端喉道各半，本批不出现。由此气嘴内有压力、结口末端受压、颈可变宽变长，颈根的腔膜张力由颈部横档的环向张力（含气嘴厚度因子）与压力共同接住，不再钉住任何顶点。
+
+预期与升级条件：若上述机制让颈根稳住、对侧比例明显下降、孔环面积比回到0.9以上，则进入U3b的动态对照；若三项在同一组默认标定量下不能同时改善，不扫倍率，整理成一页交Astra（预期行为、实际差异、命令与提交、已试两种机制及其失败方式、卡在模型）。
