@@ -1038,3 +1038,6 @@ build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 scripts/dev/test_fast.sh              # 日常：3个慢探针套件（CoveredScreenTests等）算跳过
 scripts/dev/test_fast.sh --slow       # 出包前：慢探针套件也跑，数目与串行全量基线对齐
 ```
+
+
+239. **共享界面候选未推广（A2，2026-09-19）。** 真实donut的5到0共享边红测确认：完全闭合时旧模型仍有18.337788mL每子步漏水；候选按当前共享边长缓存界面后，开放、缩窄和闭合分别为28.500159、2.748140和0mL，相关1项测试转绿。该局部修复随后在完整流程中被否决：同一排空候选30s后仍有20.35%存水，产品时间尺度首次低于2%为51.6s，且诊断记录9次不可恢复形状复位；这不是可接受的A2完成证据。main Core保持A1后的行为，候选补丁和pending测试仅留在`data/investigations/liquid-direct-interface-fix/candidate/`，不得继续调派生倍率。下一步先核对C8的液体体积、膜形态、空腔厚度耦合和喷口浸没条件，再决定排水模型。闭合停流、夹窄减流和正向验收中的柔软弹性、自然回弹、体积感、颈部伸长变宽、水球重量感仍需保留为行为目标。原始数据、日志和可复现步骤见该调查目录。

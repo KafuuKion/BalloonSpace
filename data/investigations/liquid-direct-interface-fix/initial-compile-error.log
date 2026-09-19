@@ -1,0 +1,14 @@
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[1/12] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module BalloonCoreTests
+[4/6] Compiling BalloonCoreTests LiquidInterfaceTests.swift
+~/Documents/Dev/BalloonSpace/Tests/BalloonCoreTests/LiquidInterfaceTests.swift:16:45: error: cannot assign through subscript: 'positions' setter is inaccessible
+14 |         XCTAssertEqual(shared.count, 2)
+15 |         let center = (body.positions[shared[0]] + body.positions[shared[1]]) * 0.5
+16 |         for index in shared { body.positions[index] = center + (body.positions[index] - center) * interfaceScale }
+   |                                             `- error: cannot assign through subscript: 'positions' setter is inaccessible
+17 |         body.refreshRegionGeometry()
+18 |         let gas = GasNetwork(balloon: body, law: .calibrated, links: [link], initialFill: 0)
+error: fatalError

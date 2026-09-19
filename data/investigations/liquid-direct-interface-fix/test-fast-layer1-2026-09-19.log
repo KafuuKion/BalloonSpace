@@ -1,0 +1,30 @@
+[0/1] Planning build
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.16s)
+[1/22] Testing BalloonCoreTests.GasNetworkTests/testAutoInflateStopsAtStandard
+[2/22] Testing BalloonCoreTests.GasNetworkTests/testDumbbellThroughGasNetworkReproducesExperimentB
+[3/22] Testing BalloonCoreTests.GasNetworkTests/testFlowConservesSpeciesAndTotal
+[4/22] Testing BalloonCoreTests.GasNetworkTests/testLinearSolverMatchesKnownSolution
+[5/22] Testing BalloonCoreTests.GasNetworkTests/testOpenNozzleJetDeflatesAndThrustsUpward
+[6/22] Testing BalloonCoreTests.GasNetworkTests/testNozzleLeakProducesThrustOppositeToNozzleAxis
+[7/22] Testing BalloonCoreTests.GasNetworkTests/testOverInflationRecoveryReturnsToStandard
+[8/22] Testing BalloonCoreTests.GasNetworkTests/testPuffRespectsOverInflationSetting
+[9/22] Testing BalloonCoreTests.GasNetworkTests/testRampToStandardIsLinearOverTransition
+[10/22] Testing BalloonCoreTests.GasNetworkTests/testReplaceGasKeepsMolesAndEqualVolumeLiquid
+[11/22] Testing BalloonCoreTests.LiquidInterfaceTests/testPinchingActualDonutInterfaceRestrictsAndStopsWaterTransfer
+[12/22] Testing BalloonCoreTests.GasNetworkTests/testSkinLeakReducesMolesAtSetRate
+[13/22] Testing BalloonCoreTests.LiquidOutflowTests/testGasLeavesWhenLipIsAboveTheLiquidLevel
+[14/22] Testing BalloonCoreTests.LiquidOutflowTests/testGasOnlyBalloonIsUnaffectedByTheLiquidPath
+[15/22] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidFilledChamberReportsMembranePressure
+[16/22] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidFallsFromUpperChamberToLower
+[17/22] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidOutflowThrustOpposesNozzleAxis
+[18/22] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidSurfaceSnapshotIsOffByDefaultAndCanBeTurnedOn
+[19/22] Testing BalloonCoreTests.LiquidOutflowTests/testSwitchingToLiquidDoesNotAutoUntie
+[20/22] Testing BalloonCoreTests.LiquidOutflowTests/testOpenNozzleDrainsLiquid
+[21/22] Testing BalloonCoreTests.WaterGrabTests/testDryAirGrabIsUnchangedByWeightScaling
+[22/22] Testing BalloonCoreTests.WaterGrabTests/testAllWaterBalloonsFollowCursorAtDefaultGrabLimit
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
