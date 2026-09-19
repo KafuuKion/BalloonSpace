@@ -27,7 +27,7 @@
 | B7 | 分辨率变更真机复测 | 需求方插拔镜像外接屏；看 `writeDisplayState` 新日志「看门狗重建次数 > 0」即坐实推测 | 需求方 | 无 |
 | B8 | **候选图与重叠已做（决策231）**窗口光照实机复测仍待需求方验收 | 0.25／0.5／1候选在`window-lighting-continuity/final/`，默认0.5；两类遮挡与每窗亮度已验证 | sonnet | 离屏完成，实机待验 |
 | B9 | **自定义色已接（决策232）**图案预览使用现有ColorPicker，预设RGB变化刷新；debug首次等待已定位为240步静置 | 真实渲染像素红绿通过；release首张耗时留出包阶段实测 | sonnet | 功能完成，发布测量待做 |
-| B10 | EDR 下 MSAA 变异系数偏高（1.150 对 0.313）；MSAA 像素级回归断言 | 轨四留下 | sonnet | 小，100k |
+| B10 | **已核查（决策233）**EDR/MSAA正确，旧CV混入材质透明度 | 七形状冻结几何覆盖差0.0020到0.0030px；新增3项像素回归，故意关闭MSAA红检有效；渲染器未改 | sonnet | 已完成 |
 | B11 | 放气命令只扣摩尔数不扣液体；喉道区不记账内容物（bunny 耳朵进不了水） | 轨七留下；后者是 P1 口径改动，慎动 | opus | 小加中 |
 | B12 | **已做（决策227）**探针类测试改写留档文件：`FullscreenCornerAreaTests`、`OutlineAndSilhouetteAliasingInvestigationTests` | 默认改为带进程号的系统临时目录，可由专属环境变量显式指定；1项实际输出测试通过，详见`data/investigations/probe-output-isolation/README.md` | haiku | 已完成 |
 | B13 | 旗子进 `PhysicsSettings` 与设置界面：`maxContactTransportPerFrame`、轨一二三的新 static | 先列清单再决定哪些暴露 | sonnet | 小到中，150k |

@@ -6,9 +6,9 @@
 
 | 任务 | 负责人 | 独占范围 | 状态 |
 |---|---|---|---|
-| A1／A2液体抓取与排空 | Sol | 暂只读PhysicsWorld、GasNetwork与对应探针 | B6已完成45项全绿，待C2红测冻结后实施 |
-| B10 EDR抗锯齿 | Terra | BalloonRenderer与渲染相关新测试 | C4/B8离屏已完成，接续量具核查 |
-| B9图案预览 | Luna | SettingsTabs、Localization与直接相关测试 | 自定义色已完成真实渲染红绿，等待提交 |
+| A1水球抓取，随后A2排空 | Sol | `/private/tmp/balloonspace-liquid-integration`，codex/liquid-integration | A1红绿实施中；A2已定位donut直接相邻通道截面塌缩，尚未改Core |
+| A4水位渲染 | Terra | 渲染隔离worktree；暂只读IF-10及接口 | B10已完成（决策233），准备A4最小接口 |
+| 重构旧基线盘点 | Luna | baseline-legacy/artifact-inventory.md | 只读历史表与生成版本，避免无依据复用或重复测试 |
 | 求解器可行性验证 | 主代理 | `/private/tmp/balloonspace-solver-feasibility` | 701b9a5旧Core固定，复核既有隐式候选，尚未改Core |
 
 所有代理使用各自scratch，不提交主文档、不操作主应用、不push，提交由主代理按显式路径收口。现有`.build-final/`、`.build-merge/`为开工前未跟踪目录，保留。

@@ -858,6 +858,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 232. **图案预览接自定义取色器（B9，2026-09-19）。** 原预览只有预设Picker，且没有监听同名预设RGB变更。复用现有`ColorPickerBridge`，自定义色只存在页签状态并经实际`PatternRenderPreview.Request`进入渲染；重新选择预设清除自定义值，监听`model.settings.colors`刷新预览，补英日文案。行为红绿通过临时让生产resolver忽略custom复现：真实Metal像素红蓝差-202.0056未过40门槛，恢复实现后同一测试通过（2.863s）；缺新函数的早期编译失败不算行为红测，恒真数组断言已移除。相关Canvas11项通过；RGB值监听只做代码核对，未声称真实宿主实跑。首次debug慢来自每形状缓存未命中的240步静置，既有两项预览测试含冷启动分别3.711／3.428s；本次没有改物理帧数或伪造预览，release首张耗时留出包阶段实测。无Core、资产或渲染内核变更。留档`data/investigations/pattern-preview-integration/README.md`。
 
+233. **EDR抗锯齿量具纠正与像素回归（B10，2026-09-19）。** 渲染器正确，旧CV在成品水晶材质alpha上找0.5交叉，把内部透明度和高光梯度混入轮廓覆盖；8位SDR量化还会合并一部分阈值交叉。本次不改渲染源码，使用已有金属材质固定内部alpha为1。同一冻结heart的SDR／EDR4×过渡宽度1.6846／1.6876px，812同点交叉的宽度绝对差均值0.004864px、最大0.015625px，EDR回量化后与SDR逐像素相同。七冻结形状EDR4×均值1.6345到1.6988px，两格式均值差0.0020到0.0030px。新增3项像素回归：故意把EDR样本数改为1时宽度1.0000px触发红，恢复4×后3项绿（2.436s）；收口补全像素量化误差断言后直接受影响1项绿（0.530s）。默认临时输出，未重复推进物理或全量。机器与配置、原始量测及红绿日志见`data/investigations/edr-msaa-coverage/README.md`。
+
 **~~待办（需求方2026-09-16排队）：EDR高光，Liquid Glass最后。~~ EDR 渲染侧已做（决策185），显示侧待复测。** 镜面高光已实施（决策124）。下一步是EDR：`CAMetalLayer.wantsExtendedDynamicRangeContent`加`EDRMetadata`，像素格式由`bgra8Unorm`改`rgba16Float`加extended linear色彩空间，让决策124的高光亮过1.0。必须实测两点：非HDR屏上`NSScreen.maximumExtendedDynamicRangeColorComponentValue`就是1.0、以及透明覆盖窗口合成到桌面时头空间是否保留。
 
 **（原文留档）待办：气球的亮面感 —— 先做镜面高光，再做EDR，Liquid Glass最后。** 需求方指出气球「整体比较平，没有真实气球的光滑的亮面感」。根因是着色器**根本没有镜面项**，只有邻球面光源的漫射贡献。第一步不需要任何系统组件：从`boundaryDistance`合成伪法线（把气球当鼓起的曲面，法线z分量取√boundaryDistance、xy取指向轮廓的梯度），对全局光源算Blinn-Phong高光，得到一个小而锐的高光斑加一圈宽边缘光。纯着色器改动、无额外依赖、Windows可移植。之后再接EDR让高光亮过1.0。

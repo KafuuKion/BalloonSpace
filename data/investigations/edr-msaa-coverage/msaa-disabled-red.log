@@ -1,0 +1,44 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests EDRMSAACoverageTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.21s)
+Test Suite 'Selected tests' started at 2026-09-19 13:08:39.684.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 13:08:39.685.
+Test Suite 'EDRMSAACoverageTests' started at 2026-09-19 13:08:39.685.
+Test Case '-[BalloonSpaceTests.EDRMSAACoverageTests testOpaqueCoverageMetricRequiresMSAA]' started.
+2026-09-19 13:08:39.772 xctest[23165:9967844] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:08:39.774 xctest[23165:9967844] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:08:39.775 xctest[23165:9967844] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:08:39.776 xctest[23165:9967844] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:08:39.777 xctest[23165:9967844] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:08:39.778 xctest[23165:9967844] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:08:39.779 xctest[23165:9967844] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+~/.codex/worktrees/edr-msaa-coverage/BalloonSpace/Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift:247: error: -[BalloonSpaceTests.EDRMSAACoverageTests testOpaqueCoverageMetricRequiresMSAA] : XCTAssertGreaterThan failed: ("1.0") is not greater than ("1.5") - 4×MSAA必须把EDR轮廓覆盖过渡拉宽
+~/.codex/worktrees/edr-msaa-coverage/BalloonSpace/Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift:248: error: -[BalloonSpaceTests.EDRMSAACoverageTests testOpaqueCoverageMetricRequiresMSAA] : XCTAssertLessThan failed: ("0.6846151095613919") is not less than ("0.05") - 同一几何的SDR与EDR覆盖过渡不应分叉
+Test Case '-[BalloonSpaceTests.EDRMSAACoverageTests testOpaqueCoverageMetricRequiresMSAA]' failed (0.512 seconds).
+Test Suite 'EDRMSAACoverageTests' failed at 2026-09-19 13:08:40.197.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.512 (0.513) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-19 13:08:40.197.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.512 (0.513) seconds
+Test Suite 'Selected tests' failed at 2026-09-19 13:08:40.197.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.512 (0.514) seconds
+# B10 EDR MSAA覆盖判据
+
+- 场景：冻结heart，900px，生产金属材质，内部alpha为1。该判据只读轮廓覆盖，不读水晶材质与高光造成的内部alpha梯度。
+- 4×MSAA的通过门槛是过渡宽度均值大于1.50px；关闭MSAA时会退回约1px，故能作为故意破坏的红检。
+
+| 目标 | MSAA | 宽度均值(px) | CV | 0.5交叉点 |
+|---|---:|---:|---:|---:|
+| SDR bgra8Unorm | 1× | 1.0000 | 0.0000 | 812 |
+| SDR bgra8Unorm | 4× | 1.6846 | 0.3333 | 812 |
+| EDR rgba16Float | 4× | 1.0000 | 0.0000 | 812 |
+
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

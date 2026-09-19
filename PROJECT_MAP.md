@@ -107,3 +107,5 @@
 ## 设计资产
 
 - `~/Documents/Dev/BalloonSpace/balloon-assets/`：7种形状×3色的SVG/PNG、清单、授权。已由`balloonc`生成六个形状的资产（见`Resources/meshes/`）；覆盖JSON放`balloon-assets/overrides/<shape>.json`；资产管线设计见技术架构第3.3节与算法文档5.9节。
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/edr-msaa-coverage/`：决策233的SDR／EDR原始alpha对照、七形状冻结覆盖表与关闭MSAA红检；测试入口`Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift`。
