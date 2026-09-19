@@ -251,7 +251,7 @@ P1完成，P2核心（`BalloonMeshKit`）完成，P3几何层核心（`BalloonMe
 - **决策222 修后**（HEAD `d94f174` 与 `69a6f19`）：直接相关 15 套 78 项 0 失败（SqueezeReleaseThreshold 2、RetreatFlickerHysteresis 9、RetreatCoverage 5、NozzleSqueeze 3、World 13、LegacyPhysicsWorld 5；AssetRuntime 2、CollapseResistance 4、Contact 4、DeflatedGrab 4、EarCapture 3、FoldThrough 2、NeckRootStretch 1、RetreatRestore 8、SurfaceForce 13）。**修后未重跑全量**（需求方定的测试规模纪律：改动只碰翻转兜底对窗口接触顶点的一个条件，上述套件覆盖其全部可达路径）。
 - **A 到 E**：紧凑口径 `5f3d81379cfd2a76207b7d702f27de96`、默认口径 `bdcf5a12deee0385682f45ed7305dacd`，合并态与修后各跑一次均逐位对上，`compare_reference` 68 项 0 失败。守门 `press --quasi --grab 5` 20.09 mm、`max_lambda` 5.957。
 - **探针交叉核对**：15 项 10 项逐位对上，5 项有差且只记录（见第三十批「合并态收尾」段）。
-- **B15 测试提效**仍在 worktree 里试跑，脚本 `scripts/dev/test_fast.sh` 与三个慢套件的 opt-in 待合入，不影响本包。
+- **B15 测试提效**已合入（`bb19d11`，决策223）：`scripts/dev/test_fast.sh`，负载不净下 1648 s 对 2811 s；出包在它之前，不影响本包。
 
 ## 第三十批（2026-09-18 夜）：需求方实机验收 1.1.0 的反馈与处置
 
