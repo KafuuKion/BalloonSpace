@@ -58,6 +58,10 @@ final class BalloonRenderer {
         /// 光源颜色（rgb）。
         var lightColors: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
                           SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        /// IF-10液面：xyz为世界坐标origin与驻波振幅，w为该腔是否有液面。
+        var liquidOrigins: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
+        /// IF-10液面：xy为法向，z为波长，w为充填比例。
+        var liquidNormals: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)
 
         /// 非气球路径（描边、外发光、连接线、窗口辉光）用：把材质与花纹一并归中性。
         /// **必须归零花纹与掺白**，否则最后一只气球的玛瑙纹与哑光的掺白会印到描边与连接线上——
@@ -78,6 +82,8 @@ final class BalloonRenderer {
             overlayShape = (.zero, .zero, .zero, .zero)
             overlayTint = (.zero, .zero, .zero, .zero)
             tint0 = .zero; tint1 = .zero; tint2 = .zero
+            liquidOrigins = (.zero, .zero, .zero, .zero, .zero, .zero)
+            liquidNormals = (.zero, .zero, .zero, .zero, .zero, .zero)
         }
     }
 
@@ -97,6 +103,8 @@ final class BalloonRenderer {
         var mesh: BalloonRenderMesh
         var indexBuffer: MTLBuffer
         var indexCount: Int
+        /// 按材料UV生成的最近采样腔编号图。0为喉道或无腔，1到6对应资产chambers下标加1。
+        var liquidRegionTexture: MTLTexture
     }
 
     /// 建`CAMetalLayer`的表面要用同一个设备（不设`device`时`nextDrawable()`直接返回nil，一帧都画不出来）。
@@ -322,6 +330,8 @@ final class BalloonRenderer {
         float4 tint2;          // 花纹色3（彩云）
         float4 lightPositions[8];
         float4 lightColors[8];
+        float4 liquidOrigins[6]; // xy液面参考点 z驻波振幅 w有效标记
+        float4 liquidNormals[6]; // xy液面法向 z波长 w充填比例
     };
 
     struct VertexIn {
@@ -336,6 +346,7 @@ final class BalloonRenderer {
     struct VertexOut {
         float4 position [[position]];
         float4 color;
+        float2 worldPosition;
         // 伪法线与向光方向（决策124）：把气球当成鼓起的曲面，轮廓处法线躺平朝外、中心处朝向观察者。
         // 放到片元里插值再算高光，放在顶点里算会因为网格分辨率而出现明显的刻面。
         float3 normal;
@@ -424,6 +435,7 @@ final class BalloonRenderer {
         float2 local = (v.position - u.originAndScale.xy) * u.originAndScale.zw;
         VertexOut out;
         out.position = float4(local * 2.0 - 1.0, 0.0, 1.0);
+        out.worldPosition = v.position;
         // 球皮厚度t = t0 / λ²：越薄越透。λ_std≈4.35处约为0.6，极限处更透。
         float lambda = max(v.lambda, 1.0);
         float thickness = 1.0 / (lambda * lambda);
@@ -505,10 +517,12 @@ final class BalloonRenderer {
     }
 
     constexpr sampler inkSampler(filter::linear, address::clamp_to_zero);
+    constexpr sampler liquidRegionSampler(coord::normalized, filter::nearest, address::clamp_to_edge);
 
     fragment float4 balloonFragment(VertexOut in [[stage_in]],
                                     constant Uniforms &u [[buffer(1)]],
-                                    texture2d_array<float> inkTextures [[texture(0)]]) {
+                                    texture2d_array<float> inkTextures [[texture(0)]],
+                                    texture2d<float> liquidRegions [[texture(1)]]) {
         // 面内法向由顶点属性插值而来（决策136）：它是 -∇boundaryDistance，
         // 外圈朝外、孔洞内圈朝内都对；片元里用dfdx现算会逐三角形常量化，表面出现三角面片感。
         // 花纹（决策162）：在**材料坐标系**里把体色换掉。`uv`是资产参考三角化的包围盒归一化坐标、
@@ -598,6 +612,26 @@ final class BalloonRenderer {
             base = mix(base, inkRGB, cover);
         }
 
+        // IF-10：region纹理是按资产腔多边形在材料UV里预生成并最近采样的离散编号，
+        // 不把整数region作为顶点varying插值。这样donut跨腔三角与bunny喉道不会误取邻腔液面。
+        int liquidRegion = int(round(liquidRegions.sample(liquidRegionSampler, in.uvPattern).r * 255.0)) - 1;
+        if (liquidRegion >= 0 && liquidRegion < 6) {
+            float4 liquid = u.liquidOrigins[liquidRegion];
+            if (liquid.w > 0.5) {
+                float4 surface = u.liquidNormals[liquidRegion];
+                float2 normal = normalize(surface.xy);
+                float2 tangent = float2(-normal.y, normal.x);
+                float wavelength = max(surface.z, 1e-4);
+                float phase = 6.2831853 * dot(in.worldPosition - liquid.xy, tangent) / wavelength;
+                float d = dot(in.worldPosition - liquid.xy, normal) - liquid.z * cos(phase);
+                // 水在球皮内：保留图案与高光，只把水下底色染蓝，水线加一道窄亮带。
+                float water = (1.0 - smoothstep(-0.002, 0.002, d)) * (0.74 + 0.10 * clamp(surface.w, 0.0, 1.0));
+                float line = 1.0 - smoothstep(0.0005, 0.003, abs(d));
+                base = mix(base, float3(0.08, 0.37, 0.72), water);
+                base += float3(0.20, 0.38, 0.52) * line * 0.35;
+            }
+        }
+
         float3 n = normalize(float3(in.normal.xy, max(in.normal.z, 1e-3)));
         float3 l = normalize(in.lightDir);
         float3 viewDir = float3(0.0, 0.0, 1.0);
@@ -670,12 +704,55 @@ final class BalloonRenderer {
         }
     }
 
+    /// IF-10的离散腔掩码只依赖资产不依赖物理快照，注册时建一次。材料UV已随顶点传给片元，
+    /// 因此跨腔三角仍可按像素落点选腔，喉道不属于任何chamber，保持0。
+    private func liquidRegionTexture(for asset: BalloonMeshAsset) -> MTLTexture? {
+        let side = 512
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: side, height: side, mipmapped: false)
+        descriptor.usage = .shaderRead
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
+        let polygons: [[Vector2]] = asset.chambers.prefix(6).map { chamber in
+            chamber.vertexIDs.compactMap { index in
+                guard index < asset.interior.uv.count else { return nil }
+                return asset.interior.uv[index]
+            }
+        }
+        // 每行求交一次，填相邻交点间的像素。与逐像素奇偶射线采用相同的半开边界，
+        // 避免每次注册七形状时做512²乘轮廓边数的重复遍历。
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        for y in 0..<side {
+            let v = (Double(y) + 0.5) / Double(side)
+            for (region, polygon) in polygons.enumerated() {
+                var crossings: [Double] = []
+                for index in polygon.indices {
+                    let a = polygon[index], b = polygon[(index + 1) % polygon.count]
+                    if (a.y > v) != (b.y > v) {
+                        crossings.append((b.x - a.x) * (v - a.y) / (b.y - a.y) + a.x)
+                    }
+                }
+                crossings.sort()
+                for index in stride(from: 0, to: crossings.count - 1, by: 2) {
+                    let first = max(0, min(side, Int(ceil(crossings[index] * Double(side) - 0.5))))
+                    let end = max(first, min(side, Int(ceil(crossings[index + 1] * Double(side) - 0.5))))
+                    for x in first..<end where pixels[y * side + x] == 0 {
+                        pixels[y * side + x] = UInt8(region + 1)
+                    }
+                }
+            }
+        }
+        pixels.withUnsafeBytes { texture.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: side) }
+        return texture
+    }
+
     /// 注册资产（`WorldCommand.registerMesh`同时做）：建一次细分网格与索引缓冲。
     func register(asset: BalloonMeshAsset) {
         let mesh = BalloonRenderMesh.build(asset: asset, level: subdivisionLevel)
         let bytes = mesh.indices.count * MemoryLayout<UInt32>.stride
-        guard bytes > 0, let buffer = device.makeBuffer(bytes: mesh.indices, length: bytes, options: .storageModeShared) else { return }
-        shapes[asset.shape] = ShapeResources(mesh: mesh, indexBuffer: buffer, indexCount: mesh.indices.count)
+        guard bytes > 0, let buffer = device.makeBuffer(bytes: mesh.indices, length: bytes, options: .storageModeShared),
+              let regionTexture = liquidRegionTexture(for: asset) else { return }
+        shapes[asset.shape] = ShapeResources(mesh: mesh, indexBuffer: buffer, indexCount: mesh.indices.count,
+                                              liquidRegionTexture: regionTexture)
         assets[asset.shape] = asset
         // 材料坐标系里的重心，弧面映射要用（决策167）。uv是参考三角化包围盒的归一化坐标，
         // 团块形状的重心在(0.5, 0.5)附近，但bunny这类有长附肢的会偏开，所以老老实实算一遍。
@@ -742,6 +819,8 @@ final class BalloonRenderer {
     /// 散射光强度（滑块值0到1）。实际用的是`lightingGain * diffuseGainAtFullSlider`：
     /// 需求方2026-09-16实测0.18是合适的散射强度，因此把滑块0.5映射到0.18（决策132）。
     var lightingGain: Float = 0.5
+    /// 设置项`AppSettings.liquidSurfaceVisible`的渲染侧镜像。关掉后即使暂停帧仍持有旧快照也不画水位。
+    var liquidSurfaceVisible = true
     /// 滑块打满时的散射增益。滑块0.5 → 0.18。
     static let diffuseGainAtFullSlider: Float = 0.36
     /// 镜面高光强度（滑块值0到1），与散射分开控制（需求方2026-09-16：高光过强且不受光照强度滑块控制）。
@@ -1375,7 +1454,9 @@ final class BalloonRenderer {
                                 overlayTint: (.zero, .zero, .zero, .zero),
                                 tint0: .zero, tint1: .zero, tint2: .zero,
                                 lightPositions: BalloonRenderer.emptyLightSlots,
-                                lightColors: BalloonRenderer.emptyLightSlots)
+                                lightColors: BalloonRenderer.emptyLightSlots,
+                                liquidOrigins: (.zero, .zero, .zero, .zero, .zero, .zero),
+                                liquidNormals: (.zero, .zero, .zero, .zero, .zero, .zero))
         var drew = false
         // 一帧一个顶点缓冲：所有气球的顶点先拼进暂存数组再一次上传，按偏移分别绘制。
         // 早先按气球轮转三个缓冲，一帧超过三只时后面的会覆盖前面还没被GPU读走的数据（既是竞态也白白上传）。
@@ -1383,7 +1464,8 @@ final class BalloonRenderer {
         var draws: [(offset: Int, shape: String, selected: Bool, color: SIMD4<Float>,
                      surface: MaterialSurface, pattern: PatternSurface,
                      center: SIMD2<Float>, decor: BalloonDecor,
-                     lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)])] = []
+                     lights: [(position: SIMD2<Float>, radius: Float, intensity: Float, color: SIMD3<Float>)],
+                     liquidSurfaces: [LiquidSurfaceSnapshot]?)] = []
         var outlineBalloons: [(outline: BalloonSnapshot, widthSource: BalloonSnapshot)] = []
         for b in balloons {
             guard let resources = shapes[b.shape.rawValue], let asset = assets[b.shape.rawValue] else { continue }
@@ -1414,7 +1496,7 @@ final class BalloonRenderer {
             }
             draws.append((offset, b.shape.rawValue, b.isSelected, rgba, surface, pattern,
                           b.centroid, b.decor,
-                          lights(for: b, among: balloons)))
+                          lights(for: b, among: balloons), b.liquidSurfaces))
         }
         if !draws.isEmpty {
             let stride = MemoryLayout<BalloonMeshBuffers.Vertex>.stride
@@ -1428,6 +1510,7 @@ final class BalloonRenderer {
                 if let ink = inkTextures { encoder.setFragmentTexture(ink, index: 0) }
                 for d in draws {
                     guard let resources = shapes[d.shape] else { continue }
+                    encoder.setFragmentTexture(resources.liquidRegionTexture, index: 1)
                     uniforms.color = d.color
                     uniforms.colorB = d.color
                     uniforms.material = d.surface.opacity
@@ -1442,6 +1525,23 @@ final class BalloonRenderer {
                     uniforms.tint0 = d.pattern.tints.0
                     uniforms.tint1 = d.pattern.tints.1
                     uniforms.tint2 = d.pattern.tints.2
+                    var liquidOrigins = (SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero,
+                                         SIMD4<Float>.zero, SIMD4<Float>.zero, SIMD4<Float>.zero)
+                    var liquidNormals = liquidOrigins
+                    if liquidSurfaceVisible, let surfaces = d.liquidSurfaces {
+                        withUnsafeMutableBytes(of: &liquidOrigins) { originRaw in
+                            withUnsafeMutableBytes(of: &liquidNormals) { normalRaw in
+                                let origins = originRaw.bindMemory(to: SIMD4<Float>.self)
+                                let normals = normalRaw.bindMemory(to: SIMD4<Float>.self)
+                                for surface in surfaces where surface.region >= 0 && surface.region < 6 {
+                                    origins[surface.region] = SIMD4(surface.origin.x, surface.origin.y, surface.waveAmplitude, 1)
+                                    normals[surface.region] = SIMD4(surface.normal.x, surface.normal.y, surface.waveLength, surface.fillFraction)
+                                }
+                            }
+                        }
+                    }
+                    uniforms.liquidOrigins = liquidOrigins
+                    uniforms.liquidNormals = liquidNormals
                     // 图案（批次4：数据来源换成每只球的`decor`+图像库片映射；`decor == .none`时
                     // 退回`overlayForTesting`那个测试注入口，批次2/3的既有行为逐位不变）
                     let overlays = resolvedOverlays(shape: d.shape, decor: d.decor, balloonColor: d.color)

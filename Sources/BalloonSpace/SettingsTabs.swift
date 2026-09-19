@@ -224,6 +224,7 @@ struct BalloonSettingsTab: View {
                     Text(L("均匀")).tag(DeflatePlacement.uniform)
                 }
                 Toggle(L("充气时自动打结"), isOn: $model.settings.autoTieOnInflate)
+                Toggle(L("显示水位"), isOn: $model.settings.liquidSurfaceVisible)
                 SectionResetButton(model: model) { d, s in
                     s.allowOverInflation = d.allowOverInflation
                     s.overInflationRecoveryEnabled = d.overInflationRecoveryEnabled
@@ -231,6 +232,7 @@ struct BalloonSettingsTab: View {
                     s.overInflationRecoveryLocation = d.overInflationRecoveryLocation
                     s.singleInflateVolumeML = d.singleInflateVolumeML
                     s.singleDeflateVolumeML = d.singleDeflateVolumeML
+                    s.liquidSurfaceVisible = d.liquidSurfaceVisible
                     s.inflatePlacement = d.inflatePlacement
                     s.deflatePlacement = d.deflatePlacement
                     s.autoTieOnInflate = d.autoTieOnInflate

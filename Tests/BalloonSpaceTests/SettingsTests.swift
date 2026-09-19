@@ -174,6 +174,20 @@ final class SettingsTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
+    func testLiquidSurfaceVisibilityDefaultsOnAndSurvivesReload() throws {
+        XCTAssertTrue(AppSettings().liquidSurfaceVisible)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = SettingsStore(directory: dir)
+        store.update { $0.liquidSurfaceVisible = false }
+        let file = dir.appendingPathComponent("settings.json")
+        let deadline = Date().addingTimeInterval(5)
+        while !FileManager.default.fileExists(atPath: file.path) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertFalse(SettingsStore(directory: dir).settings.liquidSurfaceVisible)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
     /// 旧配置的迁移（需求方2026-09-16改默认尺寸时踩到）：只改结构体默认值对已存盘的用户不生效。
     func testOldSettingsAreMigrated() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

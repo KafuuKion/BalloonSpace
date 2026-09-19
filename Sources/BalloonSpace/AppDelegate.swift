@@ -43,6 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let lock = NSLock()
     var latestObstacles = ObstacleSnapshot.empty
     private var pendingCommands: [WorldCommand] = []
+    /// 主线程写、物理线程读，与pendingCommands共用lock；Core静态开关只由物理线程更新。
+    private var liquidSurfaceVisibleForPhysics = true
     private var latestSnapshot: WorldSnapshot?
     /// 出生命令分多帧执行，连接必须等计划内气球全部拿到实际新ID后再补。
     /// 三条重建路径都写这一个状态，物理线程在产出快照后按同一顺序完成恢复。
@@ -774,6 +776,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // 但「窗口有没有在动」这个判据必须看原始的（缺陷B(2)，见`windowsChanged`那一行）。
                 let raw = self.latestObstacles
                 let commands = self.pendingCommands
+                let liquidSurfaceVisible = self.liquidSurfaceVisibleForPhysics
                 self.pendingCommands.removeAll()
                 let forcedWake = self.quietWakeLatch.consume()
                 let discontinuity = self.pendingObstacleDiscontinuity
@@ -832,6 +835,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 // `elapsed`——插值推进的是**世界时间**，与`world.step`看到的时间必须同一把尺子，
                 // 否则`idle`档的慢动作世界里窗口会按真实时间跑，一帧走的比世界该走的多十几倍。
                 let obstacles = windowInterpolator.step(raw: raw, dt: realElapsedForStep)
+                PhysicsWorld.liquidSurfacesEnabled = liquidSurfaceVisible
                 let snapshot = self.world.step(realElapsed: realElapsedForStep, obstacles: obstacles,
                                                commands: commands, maxSubsteps: maxSubstepsForStep)
 
@@ -2025,6 +2029,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 光照设置到渲染层（需求4.2.3.3，P7）。
     private func applyLightingSettings() {
         let s = settingsStore.settings
+        layers.renderer?.liquidSurfaceVisible = s.liquidSurfaceVisible
+        lock.lock()
+        liquidSurfaceVisibleForPhysics = s.liquidSurfaceVisible
+        lock.unlock()
         // §5「降低速率」附带降级之一「关闭气球间的反射与透射光」（`reducedLightingOverrideActive`，
         // 批三，`applyReducedDegradeActions`维护）：与`lightingEnabled`本身相与，
         // 用户自己关掉光照时这里恒为false，两者不冲突。只影响"气球之间"的光照装配

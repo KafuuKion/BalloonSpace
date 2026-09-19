@@ -1,0 +1,30 @@
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Compiling BalloonSpaceTests LiquidSurfaceRenderTests.swift
+[4/5] Emitting module BalloonSpaceTests
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.41s)
+Test Suite 'Selected tests' started at 2026-09-19 13:31:24.589.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 13:31:24.590.
+Test Suite 'LiquidSurfaceRenderTests' started at 2026-09-19 13:31:24.590.
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testSevenFrozenShapesLiquidSurfaceOffscreenReview]' started.
+2026-09-19 13:31:24.690 xctest[7939:10169025] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:31:25.959 xctest[7939:10169025] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:31:28.665 xctest[7939:10169025] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:31:30.688 xctest[7939:10169025] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:31:32.708 xctest[7939:10169025] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:31:34.238 xctest[7939:10169025] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:31:36.253 xctest[7939:10169025] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testSevenFrozenShapesLiquidSurfaceOffscreenReview]' passed (20.558 seconds).
+Test Suite 'LiquidSurfaceRenderTests' passed at 2026-09-19 13:31:45.149.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.558 (20.558) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 13:31:45.149.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.558 (20.559) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 13:31:45.149.
+	 Executed 1 test, with 0 failures (0 unexpected) in 20.558 (20.559) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

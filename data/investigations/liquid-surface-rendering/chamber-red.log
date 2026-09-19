@@ -1,0 +1,78 @@
+原始完整输出见chamber-red.log.gz；下列长像素数组仅在此阅读版省略。
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/7] Compiling BalloonSpace BalloonRenderer.swift
+[4/7] Emitting module BalloonSpace
+[5/13] Compiling BalloonSpace PatternRenderPreview.swift
+[6/13] Compiling BalloonSpace WindowLighting.swift
+[7/13] Compiling BalloonSpace DisplayDiagnostics.swift
+[8/13] Compiling BalloonSpace LayerManager.swift
+[9/13] Compiling BalloonSpace AppDelegate.swift
+[10/13] Compiling BalloonSpace RenderPreview.swift
+~/Documents/Dev/BalloonSpace/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[10/14] Write Objects.LinkFileList
+[11/14] Linking BalloonSpace
+[12/14] Applying BalloonSpace
+[14/28] Compiling BalloonSpaceTests OutlineCornerJoinTests.swift
+[15/29] Compiling BalloonSpaceTests LiquidSurfaceRenderTests.swift
+[16/29] Compiling BalloonSpaceTests MaterialTests.swift
+[17/29] Compiling BalloonSpaceTests RenderSurfaceTests.swift
+[18/29] Compiling BalloonSpaceTests SelectionOutlineTests.swift
+[19/29] Compiling BalloonSpaceTests OutlineAndSilhouetteAliasingInvestigationTests.swift
+[20/29] Compiling BalloonSpaceTests OverlayEditorTests.swift
+[21/29] Compiling BalloonSpaceTests DeflatedRenderSmoothingTests.swift
+[22/29] Compiling BalloonSpaceTests EDRHighlightTests.swift
+[23/29] Emitting module BalloonSpaceTests
+[24/29] Compiling BalloonSpaceTests ConnectionBandTests.swift
+[25/29] Compiling BalloonSpaceTests DeflatedRenderSmoothingInvestigationTests.swift
+[26/29] Compiling BalloonSpaceTests EDRMSAACoverageTests.swift
+[27/29] Compiling BalloonSpaceTests LightingTests.swift
+[28/29] Compiling BalloonSpaceTests WindowLightSamplerTests.swift
+[28/30] Write Objects.LinkFileList
+[29/30] Linking BalloonSpacePackageTests
+Build complete! (3.85s)
+Test Suite 'Selected tests' started at 2026-09-19 13:41:45.107.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 13:41:45.108.
+Test Suite 'LiquidSurfaceRenderTests' started at 2026-09-19 13:41:45.108.
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface]' started.
+2026-09-19 13:41:45.607 xctest[34530:10242770] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:41:45.621 xctest[34530:10242770] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:41:45.643 xctest[34530:10242770] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:41:45.661 xctest[34530:10242770] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:41:45.679 xctest[34530:10242770] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:41:45.691 xctest[34530:10242770] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:41:45.710 xctest[34530:10242770] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:118: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertGreaterThan failed: ("0") is not greater than ("200") - donut第1腔必须单独读取自己的液面
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:118: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertGreaterThan failed: ("0") is not greater than ("200") - donut第2腔必须单独读取自己的液面
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:118: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertGreaterThan failed: ("0") is not greater than ("200") - donut第3腔必须单独读取自己的液面
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:118: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertGreaterThan failed: ("0") is not greater than ("200") - donut第4腔必须单独读取自己的液面
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:118: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertGreaterThan failed: ("0") is not greater than ("200") - donut第5腔必须单独读取自己的液面
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+~/Documents/Dev/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:121: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface] : XCTAssertNotEqual failed: ("[0, 0, 0, 0, 0, 0 [重复像素数组省略]  - 不同腔不能错误读取同一个液面槽
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testEachDonutChamberUsesItsOwnSurface]' failed (6.003 seconds).
+Test Suite 'LiquidSurfaceRenderTests' failed at 2026-09-19 13:41:51.111.
+	 Executed 1 test, with 15 failures (0 unexpected) in 6.003 (6.003) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-19 13:41:51.111.
+	 Executed 1 test, with 15 failures (0 unexpected) in 6.003 (6.003) seconds
+Test Suite 'Selected tests' failed at 2026-09-19 13:41:51.111.
+	 Executed 1 test, with 15 failures (0 unexpected) in 6.003 (6.004) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

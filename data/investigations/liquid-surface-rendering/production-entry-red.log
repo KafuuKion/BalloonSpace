@@ -1,0 +1,39 @@
+[0/1] Planning build
+Building for debugging...
+[0/12] Write sources
+[1/12] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Emitting module BalloonSpaceTests
+[4/6] Compiling BalloonSpaceTests LiquidSurfaceRenderTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.29s)
+Test Suite 'Selected tests' started at 2026-09-19 13:19:28.597.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 13:19:28.598.
+Test Suite 'LiquidSurfaceRenderTests' started at 2026-09-19 13:19:28.598.
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry]' started.
+2026-09-19 13:19:28.695 xctest[62456:10062311] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.697 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:19:28.698 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.699 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.700 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.701 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.703 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:19:28.778 xctest[62456:10062311] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.780 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:19:28.781 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.782 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.783 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.784 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:19:28.785 xctest[62456:10062311] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+~/.codex/worktrees/edr-msaa-coverage/BalloonSpace/Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift:54: error: -[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry] : XCTAssertGreaterThan failed: ("0") is not greater than ("400") - IF-10液面必须在生产离屏渲染入口改变水下像素
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry]' failed (0.455 seconds).
+Test Suite 'LiquidSurfaceRenderTests' failed at 2026-09-19 13:19:29.053.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.455 (0.456) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-19 13:19:29.053.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.455 (0.456) seconds
+Test Suite 'Selected tests' failed at 2026-09-19 13:19:29.053.
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.455 (0.457) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

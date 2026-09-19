@@ -117,3 +117,5 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/water-grab-weight/`：决策236的七形状水/空气抓取对照、真实红绿与独立参考；回归入口`Tests/BalloonCoreTests/WaterGrabTests.swift`。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/BEHAVIOR-ACCEPTANCE.md`：正向物理/交互验收动作、原始需求出处及第三十批需求方定案(a)-(g)，与稳定性检查共同使用。
+
+- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-surface-rendering/`与`liquid-surface-setting/`：决策237的水位显示生产入口红绿、七形状受控图、分腔故障注入、掩码栅格比较与12项联测。回归入口`Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift`。

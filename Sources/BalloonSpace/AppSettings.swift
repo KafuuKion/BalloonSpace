@@ -519,6 +519,8 @@ struct AppSettings: Codable, Equatable {
     var singleInflateVolumeML: Double = 771.12
     /// 单次放气量，mL。
     var singleDeflateVolumeML: Double = 771.12
+    /// 是否在快照中计算并显示液体水位。
+    var liquidSurfaceVisible = true
     var inflatePlacement: GasPlacement = .nozzle
     var deflatePlacement: DeflatePlacement = .nozzleRemove
     var skinLeakEnabled = false
@@ -704,6 +706,7 @@ struct AppSettings: Codable, Equatable {
         d.overInflationRecoveryLocation = get(.overInflationRecoveryLocation, d.overInflationRecoveryLocation)
         d.singleInflateVolumeML = get(.singleInflateVolumeML, d.singleInflateVolumeML)
         d.singleDeflateVolumeML = get(.singleDeflateVolumeML, d.singleDeflateVolumeML)
+        d.liquidSurfaceVisible = get(.liquidSurfaceVisible, d.liquidSurfaceVisible)
         d.inflatePlacement = get(.inflatePlacement, d.inflatePlacement)
         d.deflatePlacement = get(.deflatePlacement, d.deflatePlacement)
         d.skinLeakEnabled = get(.skinLeakEnabled, d.skinLeakEnabled)

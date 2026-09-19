@@ -1,0 +1,30 @@
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonSpaceTests
+[4/5] Compiling BalloonSpaceTests LiquidSurfaceRenderTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.70s)
+Test Suite 'Selected tests' started at 2026-09-19 13:28:15.640.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 13:28:15.641.
+Test Suite 'LiquidSurfaceRenderTests' started at 2026-09-19 13:28:15.641.
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry]' started.
+2026-09-19 13:28:15.733 xctest[93999:10138271] BalloonRenderMesh: 9个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:28:17.041 xctest[93999:10138271] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+2026-09-19 13:28:19.653 xctest[93999:10138271] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:28:21.662 xctest[93999:10138271] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:28:23.691 xctest[93999:10138271] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:28:25.254 xctest[93999:10138271] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数96，细分级2）
+2026-09-19 13:28:27.264 xctest[93999:10138271] BalloonRenderMesh: 6个三角形三种扇心都无法避免翻转（形状顶点数144，细分级2）
+Test Case '-[BalloonSpaceTests.LiquidSurfaceRenderTests testLiquidSurfaceChangesSubmergedPixelsAtProductionRenderEntry]' passed (14.882 seconds).
+Test Suite 'LiquidSurfaceRenderTests' passed at 2026-09-19 13:28:30.523.
+	 Executed 1 test, with 0 failures (0 unexpected) in 14.882 (14.883) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 13:28:30.523.
+	 Executed 1 test, with 0 failures (0 unexpected) in 14.882 (14.883) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 13:28:30.524.
+	 Executed 1 test, with 0 failures (0 unexpected) in 14.882 (14.884) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
