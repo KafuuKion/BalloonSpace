@@ -111,3 +111,5 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/edr-msaa-coverage/`：决策233的SDR／EDR原始alpha对照、七形状冻结覆盖表与关闭MSAA红检；测试入口`Tests/BalloonSpaceTests/EDRMSAACoverageTests.swift`。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/INVARIANTS.md`：决策234的数学性质、已验收行为、缺陷门和阶段依赖；`existing-candidates/`保留三个旧膜解按压实测与参数解析红绿。
+
+- 重构验收最新口径：决策235及`data/investigations/rehaul-2026-09/INVARIANTS.md`，以原始预期行为为基线，旧精确数字仅作诊断。
