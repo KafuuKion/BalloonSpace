@@ -1,4 +1,4 @@
-# 1.2.1发布准备草稿
+# 1.2.1发布准备记录
 
 ## 当前结论
 
@@ -8,7 +8,7 @@ notes的接受范围是交错bug可带发布，不能扩写成所有notes静置�
 
 ## 版本与打包
 
-本轮发布目标为1.2.1 build15。当前packaging/Info.plist仍是CFBundleShortVersionString=1.2.0和CFBundleVersion=14；由Sol最终集成时只修改该版本源文件，本轮不改版本文件。
+本轮正式包为1.2.1 build15。`BuildInfo` revision为`81525ad`，产品集成提交为`8b362b0`，正式release验证留档提交为`7dd6d0c`。版本源文件和正式bundle已由Sol完成，当前文档只记录结果。
 
 正式出包入口是scripts/build_app.sh release，脚本会执行release构建、组装build/BalloonSpace.app、复制七形状资产和图标、写入BuildInfo revision/configuration并完成ad hoc签名。已有记录data/tests/release-1.2.0-build-2026-09-19.md可作checklist模板，出包前须按当前HEAD重新记录版本、revision、七个mesh、图标和codesign --verify --deep --strict。
 
@@ -21,16 +21,16 @@ SMOKE=/private/tmp/balloonspace-release-smoke
 mkdir -p "$SMOKE"
 build/BalloonSpace.app/Contents/MacOS/BalloonSpace --render-preview "$SMOKE/render-preview"
 build/BalloonSpace.app/Contents/MacOS/BalloonSpace --settings-preview "$SMOKE/settings-preview"
-build/BalloonSpace.app/Contents/MacOS/BalloonSpace --render-bench 20,60,200 "$SMOKE/render-bench"
+build/BalloonSpace.app/Contents/MacOS/BalloonSpace --render-bench 20 "$SMOKE/render-bench-20"
 ```
 
-render-preview按现有入口输出七形状三状态PNG，适合核对锯齿、轮廓和基本水位相关渲染资源；settings-preview输出设置页PNG，覆盖「显示水位」等设置的基本绘制；render-bench只输出性能记录，不替代真实桌面验收。三条命令均未在本轮执行。
+render-preview按现有入口输出七形状三状态PNG，适合核对锯齿和轮廓；这些是静态关键帧，不能证明C2动态稳定性或水位渲染。settings-preview输出设置页PNG，覆盖「显示水位」等设置的基本绘制；render-bench只输出性能记录，不替代真实桌面验收。上述命令使用新的临时输出目录时不会覆盖历史留档。
 
 ## 发布前真正阻塞
 
-1. Fable X已集成提交8b362b00b7435e5ef48f97dd87854434e584e6de，38项直接测试通过，A到E68/68及两种md5一致；full --slow正在进行，不能提前写成全量通过。
-2. full --slow完成后按当前HEAD核对结果，再执行release打包并核对Info.plist、BuildInfo、七形状资产、图标和签名。
-3. 正式release交付后进行用户验收：七形状柔软、自然回弹、拖拽跟随、放气后再充气恢复、水命令、锯齿修复、窗口光照和状态恢复。
+1. Fable X已集成提交8b362b00b7435e5ef48f97dd87854434e584e6de，38项直接测试通过，A到E68/68及两种md5一致；full `test_fast.sh --slow`已完成并通过，完整报告见`data/tests/release-1.2.1-2026-09-19/`。
+2. 正式包已完成版本、BuildInfo、七形状资产、图标和签名核对；release验证提交为`7dd6d0c68b16e5bdf996cbc483028a9c2846517c`。
+3. 正式release用户验收：七形状柔软、自然回弹、拖拽跟随、放气后再充气恢复、水命令、锯齿修复、窗口光照和状态恢复。
 4. notes交错和水排水偏慢作为已知边界记录，不把它们误报为本版全部物理通过。Fable X的pair个别格峰速0.596升至2.415m/s列为用户测试重点和B1遗留。其他视觉未知项等待用户实测，不自动升级为发布阻塞。
 
 液体完整排水、统一压力驱动力、喉道和非气嘴附肢库存属于后续工作，不阻止本轮按用户新边界发版。真实桌面验收应以正式release为准，现有离屏和探针不能代替。
@@ -41,7 +41,7 @@ render-preview按现有入口输出七形状三状态PNG，适合核对锯齿、
 
 ## 中文用户测试指引草稿
 
-请先创建七个形状：round、heart、bunny、donut、notes、treble、rabbit-cookie。依次观察未充气、标准充气和极限充气状态，确认球皮柔软、拖动时能跟随、松手后会自然回弹，形状保持完整，气嘴和颈部连接自然。
+请先创建七个形状：round、heart、bunny、donut、notes、treble、rabbit-cookie。依次观察未充气、标准充气和极限充气状态，确认球皮柔软、拖动时能跟随、松手后会自然回弹，形状保持完整，气嘴和颈部连接自然。正式包版本为1.2.1 build15，BuildInfo revision为81525ad。
 
 对每个形状执行一次拖拽、松手、再次拖拽。重点看是否出现明显跳变、永久自转、卡住或不可恢复复位。notes的交错属于已知问题，本次记录发生位置和是否影响继续操作即可。
 

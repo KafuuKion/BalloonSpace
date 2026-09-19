@@ -144,5 +144,6 @@
 
 - ~/Documents/Dev/BalloonSpace/data/investigations/liquid-command-and-throat-accounting/integration-review/：Opus命令记账修正已在ed0c06a9af328dc4b950e626c26e10ff151d9938进入main，70/70、A到E68/68和两种md5已验证；A2、C8及B11剩余项仍开放。
 - ~/Documents/Dev/BalloonSpace/data/investigations/keepalive-quota/：29分钟heartbeat无完成样本，账户used11%仅为共享快照，不能归因成本。
-- ~/Documents/Dev/BalloonSpace/data/investigations/release-prep-2026-09-19/：1.2.1 build15发布准备、正式release用户测试指引及notes/水排水已知边界；正式bundle尚未生成。
-- 当前发布候选：Fable X已集成提交8b362b00b7435e5ef48f97dd87854434e584e6de，38项直接测试和A到E门禁已通过，full --slow正在进行；正式bundle尚未生成。
+- ~/Documents/Dev/BalloonSpace/data/investigations/release-prep-2026-09-19/：1.2.1 build15正式发布记录、离屏入口和notes/水排水已知边界。
+- ~/Documents/Dev/BalloonSpace/docs/handoff/release-1.2.1-testing-2026-09-19.md：正式包用户测试动作、预期结果和异常回报字段。
+- 当前正式包：1.2.1 build15，BuildInfo revision=81525ad，产品集成提交8b362b00b7435e5ef48f97dd87854434e584e6de，release验证提交7dd6d0c68b16e5bdf996cbc483028a9c2846517c；38项直接测试、A到E68/68、两种md5及full test_fast.sh --slow已通过。
