@@ -66,3 +66,7 @@ A4本地提交14fb8fd。A2诊断、B13只读盘点、旧表清单和线性约束
 ## 决策239：A2共享界面候选收口
 
 真实donut的5到0共享边测试确认旧模型在完全闭合时仍漏水；候选按当前共享边长计算后开放、夹窄、闭合分别有水、减流、停流。该候选在完整排空流程中仍有20.35%余水，产品时间尺度首次低于2%为51.6s，并记录9次不可恢复形状复位，因此判定为局部修复而非A2完成，未接入main。下一步先核对C8液体体积、膜形态、空腔厚度耦合和喷口浸没条件，禁止继续调派生倍率。正向验收继续沿用`BEHAVIOR-ACCEPTANCE.md`，包括柔软弹性、自然回弹、3D物体观感、颈部伸长变宽和水球重量感。原始日志、候选补丁、pending测试和参考JSON归档在`data/investigations/liquid-direct-interface-fix/`。
+
+## B17选中态辉光接缝
+
+2026-09-19：冻结treble和notes选中图中的孔内与锐凹角灰蓝三角已按决策240修复。根因是外侧带错误进入顺时针孔环，以及不需要补缺口的凹角仍追加圆角扇形。改前两条红测分别为60对42顶点、48对24顶点；修后`OutlineCornerJoinTests`和`SelectionOutlineTests`15项通过，冻结7形状实际选择入口重新出图。源码只改`BalloonRenderer.selectionBand`及两份直接测试，留档`data/investigations/selection-glow-seams/`。未启动主应用，未做真实桌面验收，正式bundle未更新。

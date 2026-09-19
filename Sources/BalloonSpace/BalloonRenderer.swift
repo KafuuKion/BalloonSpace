@@ -1129,6 +1129,12 @@ final class BalloonRenderer {
             // （之后仍按`miterCapped3x`铺带，见`cornerOffsets`），顶点数因此可能比原环多。
             if style == .chaikinPreSmooth { pts = chaikinClosed(pts, iterations: chaikinPreSmoothIterations) }
             let n = pts.count
+            let signedDoubleArea = (0..<n).reduce(0.0) { sum, k in
+                sum + pts[k].cross(pts[(k + 1) % n])
+            }
+            // 孔环按资产约定顺时针。`side:-1`是球皮外侧，落在孔里会填掉真实细部，
+            // 而内层白带（`side:+1`）仍必须沿孔的球皮侧连续可见。
+            if side < 0, signedDoubleArea < 0 { continue }
             // 每条边的材料侧单位法向
             var edgeNormal = [Vector2](repeating: .zero, count: n)
             for k in 0..<n {
@@ -1167,6 +1173,11 @@ final class BalloonRenderer {
             // 圆角扇形：只有触发`roundJoin`的顶点才会有超过一个方向，逐段铺极小的梯形
             // 填补miter留下的缺口（近环与远环同时铺，两环之间不会露出缝）。
             for k in 0..<n where offsets[k].count > 1 {
+                let previousEdge = pts[k] - pts[(k + n - 1) % n]
+                let nextEdge = pts[(k + 1) % n] - pts[k]
+                // 圆角扇形只补外偏移带在凸角留下的缺口。凹角两条偏移边已经相交，
+                // 再铺一层会把半透明辉光叠成三角接缝（treble孔内、notes内凹角的实测问题）。
+                guard previousEdge.cross(nextEdge) * side < -1e-12 else { continue }
                 let list = offsets[k]
                 for i in 0..<(list.count - 1) {
                     let (near0, far0) = nearFar(pts[k], list[i])

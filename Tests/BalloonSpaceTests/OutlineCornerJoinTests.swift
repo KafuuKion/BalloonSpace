@@ -164,6 +164,24 @@ final class OutlineCornerJoinTests: XCTestCase {
         XCTAssertEqual(band.count, 4 * 6, "90度直角不该触发圆角扇形，顶点数应与旧miter逐位相同")
     }
 
+    /// 锐凹角的外侧偏移边已经相交，不存在需要圆角扇形填补的缺口。继续铺扇形会让半透明选中辉光
+    /// 在凹角叠画成三角接缝，这正是treble孔内和notes内凹角的实际现象。
+    func testOuterSelectionGlowDoesNotAddRoundFanAtAConcaveCorner() {
+        let outer: [SIMD2<Float>] = [SIMD2(0, 0), SIMD2(4, 0), SIMD2(4, 4), SIMD2(3, 4),
+                                      SIMD2(2, 1), SIMD2(1, 4), SIMD2(0, 4)]
+        let b = BalloonSnapshot(
+            id: 1, shape: .round, color: .ice, layer: .normal,
+            vertices: outer, loopSizes: [outer.count], lambdaPerVertex: Array(repeating: 1, count: outer.count),
+            regionShape: [0],
+            nozzle: NozzleSnapshot(base: SIMD2(2, 0), axis: SIMD2(0, -1), isTied: true, lipWidth: 0.01),
+            contactNormals: [], isSelected: true, isGrabbed: false, isPinned: false,
+            isAutoInflating: false, pressureDeltaPa: 0, totalMoles: 1, fillRatio: 1,
+            dominantSpecies: .air, centroid: SIMD2(2, 2))
+        let glow = BalloonRenderer.selectionBand(b, width: 0.2, side: -1, from: 0.05, fadeOutward: true)
+        XCTAssertEqual(glow.count, outer.count * 6,
+                       "凹角外侧没有缺口，不能额外铺圆角扇形三角并把半透明辉光叠成接缝")
+    }
+
     /// `polylineBand`（连接线／橡皮筋，决策150）同样的尖角回归：默认roundJoin不应该甩出
     /// 明显超过中心线`halfWidth`范围的顶点。
     func testPolylineBandRoundJoinAlsoBoundsOffsetAtASharpCorner() {
