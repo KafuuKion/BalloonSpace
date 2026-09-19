@@ -124,8 +124,10 @@
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/BEHAVIOR-ACCEPTANCE.md`：正向物理/交互验收动作、原始需求出处及第三十批需求方定案(a)-(g)，与稳定性检查共同使用。
 
+- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-volume-membrane-coupling/`：决策244的液量、目标面积、膜形态、压力驱动力与排水末段耦合核对。
+- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-weight-shape-baseline/`：决策244的round、donut、bunny真实重量扁化基线、逐腔面积/液量对照和压力驱动力单步诊断。
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-command-and-throat-accounting/`：B11只读核查，记录单次/长按放气的纯水缺陷、完全放气现有清空路径，以及非气嘴末端附肢的液体库存和水位缺口。
-- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-direct-interface-fix/`：决策239的共享界面闭合停流红绿、完整排空否决、候选补丁与归档参考输出；A2未完成。
+- `~/Documents/Dev/BalloonSpace/data/investigations/liquid-direct-interface-fix/`：决策239的共享界面闭合停流红绿、完整排空否决、候选补丁与归档参考输出；A2未完成；决策244继续核对压力驱动力方向。
 - `~/Documents/Dev/BalloonSpace/data/investigations/liquid-surface-rendering/`与`liquid-surface-setting/`：决策237的水位显示生产入口红绿、七形状受控图、分腔故障注入、掩码栅格比较与12项联测。回归入口`Tests/BalloonSpaceTests/LiquidSurfaceRenderTests.swift`。
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/selection-glow-seams/`：决策240到243的同球选中带覆盖合成、性能收口、七形状实际离屏图和发布GPU探针；合并后19项直接回归日志在`claude-performance/merge-validation/`。回归入口`Tests/BalloonSpaceTests/OutlineCornerJoinTests.swift`、`SelectionOutlineTests.swift`和默认跳过的`B17FrameCostBreakdownTests.swift`。

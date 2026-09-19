@@ -1,0 +1,65 @@
+{
+  "boardHeightM" : 1.6,
+  "boardWidthM" : 2.4,
+  "final" : {
+    "bottomContactSpanMM" : 113.8217629186169,
+    "bottomContactVertices" : 10,
+    "centroidYMM" : 110.99367005181465,
+    "liquidML" : 14982.039146169354,
+    "mainHeightMM" : 274.72832868656127,
+    "mainHeightWidthRatio" : 0.7285899890586557,
+    "mainWidthMM" : 377.0684923100749,
+    "silhouetteAreaCM2" : 734.3517353006365
+  },
+  "finalLastSecond" : {
+    "areaRangePercent" : 8.741741042801541e-07,
+    "aspectRangePercent" : 0.0004783776303235885,
+    "meanRMSMPS" : 0.14422410952261783,
+    "peakRMSMPS" : 0.14422462693821483,
+    "peakVertexMPS" : 0.9263969407794245
+  },
+  "gravityRampSeconds" : 0.5,
+  "head" : "b62325eb4f13b2bafc93f73dd2c61277cf8cbb3a",
+  "image" : "round-outlines.svg",
+  "initial" : {
+    "bottomContactSpanMM" : 0,
+    "bottomContactVertices" : 0,
+    "centroidYMM" : 1250.0000000000002,
+    "liquidML" : 14982.039146169354,
+    "mainHeightMM" : 396.878553098535,
+    "mainHeightWidthRatio" : 1.4148357172167685,
+    "mainWidthMM" : 280.51211053624314,
+    "silhouetteAreaCM2" : 735.4288035738455
+  },
+  "mainBodyDefinition" : "以nozzle.rootA\/rootB切开外环，剔除经过lip的气嘴弧；保留bunny耳朵等非气嘴附肢",
+  "postTouchSeconds" : 10,
+  "shape" : "round",
+  "touch" : {
+    "bottomContactSpanMM" : 29.375301379073182,
+    "bottomContactVertices" : 11,
+    "centroidYMM" : 178.3130994061135,
+    "liquidML" : 14982.039146169354,
+    "mainHeightMM" : 371.0377006752247,
+    "mainHeightWidthRatio" : 1.3296331784060123,
+    "mainWidthMM" : 279.05267911562737,
+    "silhouetteAreaCM2" : 734.5682647269239
+  },
+  "touchTimeSeconds" : 0.7333333333333333,
+  "zeroGravityFinal" : {
+    "bottomContactSpanMM" : 0,
+    "bottomContactVertices" : 0,
+    "centroidYMM" : 1249.9973942255106,
+    "liquidML" : 14982.039146169354,
+    "mainHeightMM" : 396.8893347088032,
+    "mainHeightWidthRatio" : 1.4148465865886792,
+    "mainWidthMM" : 280.5175758777767,
+    "silhouetteAreaCM2" : 735.3837602337054
+  },
+  "zeroGravityLastSecond" : {
+    "areaRangePercent" : 2.430648004898314e-11,
+    "aspectRangePercent" : 2.031260805145442e-05,
+    "meanRMSMPS" : 3.8073693515363226e-05,
+    "peakRMSMPS" : 3.80736936169209e-05,
+    "peakVertexMPS" : 0.00027451881319344847
+  }
+}

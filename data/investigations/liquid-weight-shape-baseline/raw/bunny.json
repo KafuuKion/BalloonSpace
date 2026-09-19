@@ -1,0 +1,65 @@
+{
+  "boardHeightM" : 1.6,
+  "boardWidthM" : 2.4,
+  "final" : {
+    "bottomContactSpanMM" : 172.95160586734127,
+    "bottomContactVertices" : 9,
+    "centroidYMM" : 164.0798238345962,
+    "liquidML" : 9380.033986753851,
+    "mainHeightMM" : 361.08430234823396,
+    "mainHeightWidthRatio" : 0.9731446650170263,
+    "mainWidthMM" : 371.0489460905757,
+    "silhouetteAreaCM2" : 732.6151311981707
+  },
+  "finalLastSecond" : {
+    "areaRangePercent" : 1.4968373930686173e-07,
+    "aspectRangePercent" : 5.3752612875140125e-06,
+    "meanRMSMPS" : 0.02539943373637414,
+    "peakRMSMPS" : 0.02539943498564117,
+    "peakVertexMPS" : 0.10047044294903423
+  },
+  "gravityRampSeconds" : 0.5,
+  "head" : "b62325eb4f13b2bafc93f73dd2c61277cf8cbb3a",
+  "image" : "bunny-outlines.svg",
+  "initial" : {
+    "bottomContactSpanMM" : 0,
+    "bottomContactVertices" : 0,
+    "centroidYMM" : 1249.9999999999952,
+    "liquidML" : 9380.033986753851,
+    "mainHeightMM" : 426.4752651321295,
+    "mainHeightWidthRatio" : 1.5810671236516203,
+    "mainWidthMM" : 269.7388736710593,
+    "silhouetteAreaCM2" : 730.3616961064586
+  },
+  "mainBodyDefinition" : "以nozzle.rootA\/rootB切开外环，剔除经过lip的气嘴弧；保留bunny耳朵等非气嘴附肢",
+  "postTouchSeconds" : 10,
+  "shape" : "bunny",
+  "touch" : {
+    "bottomContactSpanMM" : 136.9154302431146,
+    "bottomContactVertices" : 18,
+    "centroidYMM" : 178.98846914716304,
+    "liquidML" : 9380.033986753851,
+    "mainHeightMM" : 383.2560976495299,
+    "mainHeightWidthRatio" : 1.3042588830707333,
+    "mainWidthMM" : 293.84971237243616,
+    "silhouetteAreaCM2" : 722.8804961052534
+  },
+  "touchTimeSeconds" : 0.7333333333333333,
+  "zeroGravityFinal" : {
+    "bottomContactSpanMM" : 0,
+    "bottomContactVertices" : 0,
+    "centroidYMM" : 1249.9929354489625,
+    "liquidML" : 9380.033986753851,
+    "mainHeightMM" : 426.2121757275838,
+    "mainHeightWidthRatio" : 1.5795731406487474,
+    "mainWidthMM" : 269.8274392995401,
+    "silhouetteAreaCM2" : 730.3240204460549
+  },
+  "zeroGravityLastSecond" : {
+    "areaRangePercent" : 9.257888321734659e-11,
+    "aspectRangePercent" : 0.001261084428382922,
+    "meanRMSMPS" : 6.694956436218805e-06,
+    "peakRMSMPS" : 6.694959525018882e-06,
+    "peakVertexMPS" : 1.4045523432600742e-05
+  }
+}

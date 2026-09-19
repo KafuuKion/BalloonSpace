@@ -1,0 +1,65 @@
+{
+  "boardHeightM" : 1.6,
+  "boardWidthM" : 2.4,
+  "final" : {
+    "bottomContactSpanMM" : 116.89133232879013,
+    "bottomContactVertices" : 10,
+    "centroidYMM" : 132.87791537669906,
+    "liquidML" : 5930.576804582378,
+    "mainHeightMM" : 236.2307216645009,
+    "mainHeightWidthRatio" : 0.7248867685139626,
+    "mainWidthMM" : 325.88637553528565,
+    "silhouetteAreaCM2" : 541.2817692734872
+  },
+  "finalLastSecond" : {
+    "areaRangePercent" : 0.3662081239700798,
+    "aspectRangePercent" : 0.6167976352248248,
+    "meanRMSMPS" : 0.1911556749329891,
+    "peakRMSMPS" : 0.1936437120848249,
+    "peakVertexMPS" : 1.0330915874742301
+  },
+  "gravityRampSeconds" : 0.5,
+  "head" : "b62325eb4f13b2bafc93f73dd2c61277cf8cbb3a",
+  "image" : "donut-outlines.svg",
+  "initial" : {
+    "bottomContactSpanMM" : 0,
+    "bottomContactVertices" : 0,
+    "centroidYMM" : 1250,
+    "liquidML" : 5930.57680458237,
+    "mainHeightMM" : 334.61527054084786,
+    "mainHeightWidthRatio" : 1.0269230758608674,
+    "mainWidthMM" : 325.84258588243387,
+    "silhouetteAreaCM2" : 734.3267536122488
+  },
+  "mainBodyDefinition" : "以nozzle.rootA\/rootB切开外环，剔除经过lip的气嘴弧；保留bunny耳朵等非气嘴附肢",
+  "postTouchSeconds" : 10,
+  "shape" : "donut",
+  "touch" : {
+    "bottomContactSpanMM" : 106.53525930433294,
+    "bottomContactVertices" : 17,
+    "centroidYMM" : 141.2254496755119,
+    "liquidML" : 5930.5768045823725,
+    "mainHeightMM" : 252.13845649596522,
+    "mainHeightWidthRatio" : 0.7809114499369914,
+    "mainWidthMM" : 322.8771412127576,
+    "silhouetteAreaCM2" : 591.5023347169937
+  },
+  "touchTimeSeconds" : 0.75,
+  "zeroGravityFinal" : {
+    "bottomContactSpanMM" : 0,
+    "bottomContactVertices" : 0,
+    "centroidYMM" : 1249.9735030760546,
+    "liquidML" : 5930.57680458237,
+    "mainHeightMM" : 334.6472107650176,
+    "mainHeightWidthRatio" : 1.0270279570122474,
+    "mainWidthMM" : 325.84041016619267,
+    "silhouetteAreaCM2" : 734.3086690608935
+  },
+  "zeroGravityLastSecond" : {
+    "areaRangePercent" : 4.067090669189027e-11,
+    "aspectRangePercent" : 0.004077015230381741,
+    "meanRMSMPS" : 8.112631539397433e-05,
+    "peakRMSMPS" : 8.112631577410799e-05,
+    "peakVertexMPS" : 0.0008600513061372343
+  }
+}
