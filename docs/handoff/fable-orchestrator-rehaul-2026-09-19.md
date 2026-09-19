@@ -2,6 +2,8 @@
 
 ## 本次任务
 
+最新协作状态：用户确认没有其他任务运行，Fable尚未启动；本会话周额度从81%降到76%，包含GPT子任务。Astra已完成本批原理与关键数学验证，判断现在交Fable编排更合适。接手后由Fable负责模型判断、Opus集中实施与验证；遇到已量化的模型矛盾，可整理最小输入与候选差异再请Astra处理。不要因已有8例数学绿测跳过真实形态和接触阶段。
+
 接替Astra担任项目编排者，按`solver-principles-2026-09-19.md`推进2D内核重构。Astra完成原理与有界关键算子后交接，并不意味着真实气球已经切换求解器。先阅读本文件、原理文件、`PROJECT_STATUS.md`顶部、`data/investigations/rehaul-2026-09/current-kernel-map-1.2.1.md`与`INVARIANTS.md`，随后按实际阶段选读，不重读全部250多条决策。
 
 项目是`~/Documents/Dev/BalloonSpace`，Swift Package、macOS14+。正式包`build/BalloonSpace.app`为1.2.1build15，BuildInfo revision81525ad；产品实现8b362b0，发布留档7dd6d0c。用户已经实测认为基础行为符合release，现阶段保留此包供其继续测试。新的文档和原型提交不会更新bundle，也不得冒称发布版已包含重构。
