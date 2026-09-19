@@ -120,7 +120,7 @@
 
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/INVARIANTS.md`：决策234的数学性质、已验收行为、缺陷门和阶段依赖；`existing-candidates/`保留三个旧膜解按压实测与参数解析红绿。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/solver-principles-2026-09-19.md`：2D非线性内核的共同增量势能、当前压力、有限形态和连续接触原理及验证边界。
-- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/nonlinear-energy/`：Sol独立worktree中的非线性原型入口，尚未通过验证或合入main。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/nonlinear-energy/`：已按源分支`codex/unified-principles`提交`5cc9714`归档的非线性原型；8例非线性外层通过，三角形只验梯度，主程序仍legacy，真实膜/CCD/七形状/性能尚未验。
 
 - 重构验收最新口径：决策235及`data/investigations/rehaul-2026-09/INVARIANTS.md`，以原始预期行为为基线，旧精确数字仅作诊断。
 

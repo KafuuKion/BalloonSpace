@@ -1,0 +1,14 @@
+command: python3 data/investigations/rehaul-2026-09/nonlinear-energy/oracle.py --binary /private/tmp/balloon-unified-principles-prototype --mode nonlinear
+PASS free spring: x=-0.15, balance=1.776e-15
+PASS grab spring pressing wall: x=0, reaction=30, balance=3.553e-15
+PASS grab spring releases wall: x=0.05, reaction=0, gap=5.000e-02
+PASS dry gas piston nonlinear equilibrium: x=0.303601709120813, expected=0.303601709121946, balance=9.434e-11
+PASS dry gas piston wall complementarity: x=0.36, reaction=4.66666666666666, expectedReaction=4.66666666666667, balance=0.000e+00
+PASS changed nRT and outside pressure rebalance: x=0.302711400952722, expected=0.30271140095273, balance=6.550e-13
+PASS triangle V=c*A^1.5 gradient and invariance: gradientError=3.587e-11, net=(0.000e+00,0.000e+00), torque=0.000e+00
+PASS zero moles bypass logarithm: U=0.714, u=1.7, k=0.0, finite=1
+SUMMARY mode=nonlinear passed=8 failed=0
+real 0.03
+user 0.02
+sys 0.00
+exit_status=0

@@ -1,0 +1,4 @@
+command: swiftc -O -module-cache-path /private/tmp/balloon-unified-principles-module-cache data/investigations/rehaul-2026-09/nonlinear-energy/NonlinearEnergyPrototype.swift -o /private/tmp/balloon-unified-principles-prototype
+real 1.49
+user 0.87
+sys 0.49
