@@ -1,0 +1,44 @@
+== test_fast.sh 2026-09-19 18:39:10 ==
+scratch-path=/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/lt-test workers=8 slow=0
+第二层套件（6 个）：DisplayRebuildTests ClickFlickerTests SameFrameSkipTests VerticalDualDisplayTests RenderSurfaceTests FrameLoopProbeTests
+
+-- 第一层（并行，num-workers=8，跳过 6 个套件）--
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/5] Emitting module BalloonCoreTests
+[4/5] Compiling BalloonCoreTests LiquidInterfaceTests.swift
+[4/6] Write Objects.LinkFileList
+[5/6] Linking BalloonSpacePackageTests
+Build complete! (1.55s)
+[1/3] Testing BalloonCoreTests.LiquidInterfaceTests/testWaterBelowTheSharedEdgeDoesNotCross
+[2/3] Testing BalloonCoreTests.LiquidInterfaceTests/testThroatAndDirectLinkInventoriesStaySeparate
+[3/3] Testing BalloonCoreTests.LiquidInterfaceTests/testPinchingActualDonutInterfaceRestrictsAndStopsWaterTransfer
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+-- 第二层（串行，按老办法用 --filter 跑刚才跳过的 6 个套件）--
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.10s)
+warning: No matching test cases were run
+Test Suite 'Selected tests' started at 2026-09-19 18:39:14.076.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 18:39:14.078.
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 18:39:14.078.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 18:39:14.078.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+================ 汇总 ================
+第一层：墙钟 3s，worker=8，exit=0
+  并行压缩输出：进度计数到3项（不含跳过项，见README已知问题）；隔离重跑合计失败=0
+第二层：墙钟 1s，串行，exit=0
+  	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+合计墙钟：4s
+原始输出：/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/data/tests/test-fast-2026-09-19.log（另有分层日志 /private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/data/tests/test-fast-layer1-2026-09-19.log / /private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/data/tests/test-fast-layer2-2026-09-19.log）

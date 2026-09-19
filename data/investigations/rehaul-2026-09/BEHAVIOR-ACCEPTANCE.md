@@ -14,7 +14,7 @@
 |需求方第三十批第1条；第三十批定案(e)|将notes一侧拖向另一侧或窗口边缘并松手|柔软连接区随手势折叠和展开，气球保持可辨识的整体轮廓；局部折叠不演变成交错、穿透或无缘由硬化|`scripts/dev/notes_fold_main.swift --sweep`；`data/investigations/notes-drag-intersection/`|
 |需求4.2.2.5到4.2.2.7；需求4.2.3.1；第三十批第7、9条|比较未充气、标准、极限状态的七种形状，查看轮廓和材质|未充气状态小、软、透明度低；充气后各形状仍保持可辨识的标准轮廓；受力和拉伸使局部体积、透明度和高光有连续变化，轮廓边缘更有集中质量的体积感，不只是平面填色|`data/assets/preview/`；`data/investigations/outline-and-silhouette-aliasing/`、`deflated-render-smoothing/`|
 |需求4.1.4.3「全局气球柔软程度」；Q3、Q4|在已有设置入口改变柔软程度，分别按压和观察充放气|中间区间能感到连续的弹性差异；0按Q4冻结当前形态，气量改变内压和重量；100按Q3为零张力、大小随气量直到极限，不恢复原文已被纠正的「有气就全充满」。设置过渡连续|`SurfaceForceTests`、`CollapseResistanceTests`；`scripts/dev/press_main.swift`|
-|需求4.2.2.4；需求4.1.4.4；第三十批第18、20条；第三十一批第8条|将内容物换成水，打开气嘴，并拖动或轻推水球|水的重量改变运动和拖动手感，球体不再保持与空气球相同的圆润状态，而是能看出下坠和受重后的扁化；解开气嘴后水向下流出并由膜张力推动；多腔体的水向低处转移，液面晃动应有连续的动态趋势|`scripts/dev/liquid_main.swift`；`data/investigations/liquid-water-outflow/`、`liquid-drain-duration/`。水位画面和近似splash仍需开发包目检|
+|需求4.2.2.4；需求4.1.4.4；第三十批第18、20条；第三十一批第8条|将内容物换成水，打开气嘴，并拖动或轻推水球|水的重量改变运动和拖动手感，球体不再保持与空气球相同的圆润状态，而是能看出下坠和受重后的扁化；解开气嘴后水向下流出并由膜张力推动；多腔体的水向低处转移，液面晃动应有连续的动态趋势。用户已接受本版排水偏慢，约10秒仍是体验参考而非本版硬门禁；未来重构可删减或保留有限workaround，但本版保留水时不能豁免已有记账、稳定性和正向行为要求|`scripts/dev/liquid_main.swift`；`data/investigations/liquid-water-outflow/`、`liquid-drain-duration/`。水位画面和近似splash仍需开发包目检|
 |需求4.1.4.3「最大挤压量」、需求4.1.3窗口连接；第三十批第4、5条|让窗口移动到气球上并移开，分别观察允许变形和退避的设置|窗口接触先产生连续压扁或滑移，达到设置行为后退到对应层；窗口移开后回到窗口层有迟滞和连续形变，不出现同帧双画、闪动、瞬间巨大变形或钻入细缝|`data/investigations/retreat-flicker-and-gap-seeking/`、`squeeze-retreat-regression-2026-09-19/`|
 
 ## 第三十批需求方定案(a)-(g)

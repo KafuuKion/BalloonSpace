@@ -1,0 +1,326 @@
+== test_fast.sh 2026-09-19 18:45:11 ==
+scratch-path=/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/lt-test workers=8 slow=0
+第二层套件（6 个）：DisplayRebuildTests ClickFlickerTests SameFrameSkipTests VerticalDualDisplayTests RenderSurfaceTests FrameLoopProbeTests
+
+-- 第一层（并行，num-workers=8，跳过 6 个套件）--
+[0/1] Planning build
+Building for debugging...
+[0/13] Write sources
+[2/13] Write swift-version--58304C5D6DBC2206.txt
+[4/13] Compiling BalloonCore GasNetwork.swift
+[5/13] Emitting module BalloonCore
+[6/15] Compiling BalloonCore MeshAsset.swift
+[7/15] Compiling BalloonCore PhysicsWorld.swift
+[8/58] Emitting module BalloonMeshKit
+[9/58] Compiling BalloonMeshKit KeyframeGenerator.swift
+[10/58] Compiling BalloonMeshKit MeshPipeline.swift
+[11/58] Emitting module BalloonCoreTests
+[12/63] Compiling BalloonCoreTests GrabAnchorTests.swift
+[13/63] Compiling BalloonCoreTests HitTestTests.swift
+[14/63] Compiling BalloonCoreTests HydrostaticsTests.swift
+[15/63] Compiling BalloonCoreTests ImplicitSolverTests.swift
+[15/63] Write Objects.LinkFileList
+[17/65] Compiling BalloonCoreTests SubstepCapTests.swift
+[18/65] Compiling BalloonCoreTests SurfaceForceTests.swift
+[19/65] Compiling BalloonCoreTests WaterGrabTests.swift
+[20/65] Compiling BalloonCoreTests WindowCrowdingUnionTests.swift
+[21/65] Compiling BalloonCoreTests RotationInvariantWidthReportTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[22/65] Compiling BalloonCoreTests ShapeBuilderTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[23/65] Compiling BalloonCoreTests SpawnFitTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[24/65] Compiling BalloonCoreTests SqueezeReleaseThresholdTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[25/65] Compiling BalloonCoreTests DeflatedGrabTests.swift
+[26/65] Compiling BalloonCoreTests DeflatedSilhouetteAliasingTests.swift
+[27/65] Compiling BalloonCoreTests DragBrakeOrientationTests.swift
+[28/65] Compiling BalloonCoreTests EarCaptureTests.swift
+[29/65] Compiling BalloonCoreTests NeckRootStretchTests.swift
+[30/65] Compiling BalloonCoreTests NozzleSqueezeTests.swift
+[31/65] Compiling BalloonCoreTests OverlayPlacementTests.swift
+[32/65] Compiling BalloonCoreTests ReferenceExperimentTests.swift
+[33/65] Compiling BalloonCoreTests RenderMeshTests.swift
+[34/65] Compiling BalloonCoreTests RetreatFlickerHysteresisTests.swift
+[35/65] Compiling BalloonCoreTests RetreatRestoreTests.swift
+[36/65] Compiling BalloonCoreTests RetreatTests.swift
+[36/65] Write Objects.LinkFileList
+[38/65] Compiling BalloonCoreTests AttachmentTests.swift
+[39/65] Compiling BalloonCoreTests CollapseResistanceTests.swift
+[40/65] Compiling BalloonCoreTests ContactTests.swift
+[41/65] Compiling BalloonCoreTests CoveredScreenTests.swift
+[42/65] Compiling BalloonCoreTests LatexPropertiesTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[43/65] Compiling BalloonCoreTests LegacyPhysicsWorldTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[44/65] Compiling BalloonCoreTests LiquidCommandTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[45/65] Compiling BalloonCoreTests LiquidOutflowTests.swift
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[46/65] Compiling BalloonCoreTests FoldThroughTests.swift
+[47/65] Compiling BalloonCoreTests FrameDisplacementCapTests.swift
+[48/65] Compiling BalloonCoreTests GasNetworkTests.swift
+[49/65] Compiling BalloonCoreTests GasRegistryTests.swift
+[50/65] Compiling BalloonCoreTests WindowFrameInterpolationTests.swift
+[51/65] Compiling BalloonCoreTests WorldTests.swift
+[52/65] Compiling BalloonCoreTests resource_bundle_accessor.swift
+[53/65] Compiling BalloonMeshKitTests MeshKitTests.swift
+[54/65] Emitting module BalloonMeshKitTests
+[55/65] Compiling balloonc main.swift
+[56/65] Emitting module balloonc
+[56/65] Write Objects.LinkFileList
+[57/65] Linking balloonbench
+[58/65] Applying balloonbench
+[59/65] Linking BalloonSpace
+[60/65] Applying BalloonSpace
+[61/65] Linking balloonc
+[62/65] Applying balloonc
+[63/65] Write Objects.LinkFileList
+[64/65] Linking BalloonSpacePackageTests
+Build complete! (4.52s)
+[1/42] Testing BalloonCoreTests.GasNetworkTests/testLinearSolverMatchesKnownSolution
+[2/42] Testing BalloonCoreTests.GasNetworkTests/testOpenNozzleJetDeflatesAndThrustsUpward
+[3/42] Testing BalloonCoreTests.GasNetworkTests/testPuffRespectsOverInflationSetting
+[4/42] Testing BalloonCoreTests.GasNetworkTests/testOverInflationRecoveryReturnsToStandard
+[5/42] Testing BalloonCoreTests.GasNetworkTests/testNozzleLeakProducesThrustOppositeToNozzleAxis
+[6/42] Testing BalloonCoreTests.GasNetworkTests/testRampToStandardIsLinearOverTransition
+[7/42] Testing BalloonCoreTests.GasNetworkTests/testAutoInflateStopsAtStandard
+[8/42] Testing BalloonCoreTests.GasNetworkTests/testDumbbellThroughGasNetworkReproducesExperimentB
+[9/42] Testing BalloonCoreTests.GasNetworkTests/testFlowConservesSpeciesAndTotal
+[10/42] Testing BalloonCoreTests.LiquidCommandTests/testDryGasSinglePuffAndDeflateStillWork
+[11/42] Testing BalloonCoreTests.LiquidCommandTests/testHoldDeflateRemovesWaterContinuously
+[12/42] Testing BalloonCoreTests.LiquidCommandTests/testMixedContentDeflateRemovesBothByEquivalentVolume
+[13/42] Testing BalloonCoreTests.LiquidCommandTests/testAutoInflateWithWaterSelectedDoesNotPumpAirIntoWaterBalloon
+[14/42] Testing BalloonCoreTests.LiquidCommandTests/testAutoInflateWithWaterStopsAtStandardGeometricVolume
+[15/42] Testing BalloonCoreTests.GasNetworkTests/testReplaceGasKeepsMolesAndEqualVolumeLiquid
+[16/42] Testing BalloonCoreTests.GasNetworkTests/testSkinLeakReducesMolesAtSetRate
+[17/42] Testing BalloonCoreTests.LiquidCommandTests/testMixedStandardInflateSharesOneCapacity
+[18/42] Testing BalloonCoreTests.LiquidCommandTests/testNozzleVentDeflateOfWaterProducesThrustOpposingNozzle
+[19/42] Testing BalloonCoreTests.LiquidCommandTests/testOverInflationGateWithWaterStopsAtStandardGeometricVolume
+[20/42] Testing BalloonCoreTests.LiquidCommandTests/testNozzleRemoveDeflateTakesWaterFromOtherChambersWhenNozzleChamberIsDry
+[21/42] Testing BalloonCoreTests.LiquidCommandTests/testPureWaterMaxInflateReachesMaxGeometricVolume
+[22/42] Testing BalloonCoreTests.LiquidCommandTests/testPureWaterStandardInflateReachesStandardGeometricVolume
+[23/42] Testing BalloonCoreTests.LiquidCommandTests/testFullDeflateEmptiesChamberThatReceivesTransferredWater
+[24/42] Testing BalloonCoreTests.LiquidCommandTests/testFullDeflateCancelsPendingWaterPuff
+[25/42] Testing BalloonCoreTests.LiquidCommandTests/testFullDeflateEmptiesMultiChamberWater
+[26/42] Testing BalloonCoreTests.LiquidCommandTests/testStandardInflateWithWaterSelectedDoesNotStackTwoFullCapacities
+[27/42] Testing BalloonCoreTests.LiquidOutflowTests/testGasOnlyBalloonIsUnaffectedByTheLiquidPath
+[28/42] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidFallsFromUpperChamberToLower
+[29/42] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidFilledChamberReportsMembranePressure
+[30/42] Testing BalloonCoreTests.LiquidCommandTests/testWaterPuffAfterFullDeflateStillWorks
+[31/42] Testing BalloonCoreTests.LiquidOutflowTests/testGasLeavesWhenLipIsAboveTheLiquidLevel
+[32/42] Testing BalloonCoreTests.LiquidCommandTests/testUniformWaterPuffCoversAllChambers
+[33/42] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidOutflowThrustOpposesNozzleAxis
+[34/42] Testing BalloonCoreTests.LiquidOutflowTests/testSwitchingToLiquidDoesNotAutoUntie
+[35/42] Testing BalloonCoreTests.LiquidOutflowTests/testOpenNozzleDrainsLiquid
+[36/42] Testing BalloonCoreTests.LiquidOutflowTests/testLiquidSurfaceSnapshotIsOffByDefaultAndCanBeTurnedOn
+[37/42] Testing BalloonCoreTests.WaterGrabTests/testDryAirGrabIsUnchangedByWeightScaling
+[38/42] Testing BalloonCoreTests.LiquidCommandTests/testSingleWaterPuffAddsOnlyWater
+[39/42] Testing BalloonCoreTests.LiquidCommandTests/testSingleDeflateRemovesWaterFromPureWaterBalloon
+[40/42] Testing BalloonCoreTests.LiquidCommandTests/testSingleWaterPuffFollowsPuffSmoothing
+[41/42] Testing BalloonCoreTests.LiquidCommandTests/testSevenShapesContentsAfterWaterCommands
+[42/42] Testing BalloonCoreTests.WaterGrabTests/testAllWaterBalloonsFollowCursorAtDefaultGrabLimit
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+-- 第二层（串行，按老办法用 --filter 跑刚才跳过的 6 个套件）--
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.09s)
+warning: No matching test cases were run
+Test Suite 'Selected tests' started at 2026-09-19 18:47:21.369.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-19 18:47:21.370.
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-19 18:47:21.370.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-09-19 18:47:21.370.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
+
+================ 汇总 ================
+第一层：墙钟 129s，worker=8，exit=0
+  并行压缩输出：进度计数到42项（不含跳过项，见README已知问题）；隔离重跑合计失败=0
+第二层：墙钟 1s，串行，exit=0
+  	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+合计墙钟：130s
+原始输出：/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/data/tests/test-fast-2026-09-19.log（另有分层日志 /private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/data/tests/test-fast-layer1-2026-09-19.log / /private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/8c50c631-3fdf-4450-b2ae-2d66242eb5e1/scratchpad/liquid-transport/data/tests/test-fast-layer2-2026-09-19.log）
