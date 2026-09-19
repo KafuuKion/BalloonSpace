@@ -30,13 +30,14 @@
 ```text
 V_max(A) = V_std * (A / A_std)^nu      blob取nu=1.5（恰为球：V∝A^1.5、dV/dA=2r），tube取nu=2
 V_free   = nRT / p_env
-若 V_free <= V_max(A)：松弛。U_g = 常数，对位置无力，无曲率
-若 V_free >  V_max(A)：绷紧。U_g(A) = p_env*V_max - nRT*log(V_max/V_ref)
-    u = dU_g/dV = p_env - nRT/V_max < 0，k = nRT/V_max^2，J = dV_max/dA * dA/dx = D*gradA，D = nu*V_max/A
-n = 0：U_g = 0，无力
+V_g      = min(V_free, V_max(A))
+U_g      = p_env*V_g - nRT*log(V_g/V_ref)          同一公式两支共用，能量值与一阶导在切换面同时连续（复核A1）
+若 V_g == V_free（松弛）：对位置无力，无曲率；U_g = nRT*(1 - log(V_free/V_ref))为常数
+若 V_g == V_max(A)（绷紧）：u = dU_g/dV = p_env - nRT/V_max < 0，k = nRT/V_max^2，J = D*gradA，D = nu*V_max/A
+n = 0：nRT = 0且V_g = 0，U_g = 0，无力
 ```
 
-切换点两侧一阶导连续（都为0）。V_std取`Region.volume(standardArea)`的现值（决策与原理一致），A_std取`standardArea`。有向面积与梯度按原理文件复用`PolygonMath.signedArea`口径：`∂A/∂x_i=0.5(y_next-y_prev)`、`∂A/∂y_i=-0.5(x_next-x_prev)`；treble的腔多边形含孔环反向遍历与虚拟弦，梯度直接用区域`vertexIDs`的有序环，不改成绝对值。round与treble在资产层各为1腔，本批不实现多腔共同深度。
+切换点两侧能量与一阶导连续（一阶导都为0，曲率由0跳到nRT/V_max²，不声称C2）。`UnifiedEnergyTerm.energy`必须返回含松弛常数的值，否则3.5的线搜索在切换面会看到约1.5e3J的阶跃（复核A1）。V_std取`Region.volume(standardArea)`的现值（决策与原理一致），A_std取`standardArea`。有向面积与梯度按原理文件复用`PolygonMath.signedArea`口径：`∂A/∂x_i=0.5(y_next-y_prev)`、`∂A/∂y_i=-0.5(x_next-x_prev)`；treble的腔多边形`vertexIDs`按`nextVertex`正向经过整个孔环并用虚拟弦闭合（复核e2核对：`SoftBalloon.swift:271-274`的反向分支在treble与donut上都不触发），孔贡献负面积是因为孔环本身按构造约定存为顺时针；梯度直接用区域`vertexIDs`的有序环，不改成绝对值，不假设反向遍历。round与treble在资产层各为1腔，本批不实现多腔共同深度。
 
 ### 3.2 材料边能量
 
@@ -55,10 +56,12 @@ lambda <= 1：拉伸能量为0
 
 ```text
 lambda < 1：U_c = 0.5 * k_c * (l - l0)^2，k_c = compressionFraction * (2 * T'(1) * D_ref(1) / l0) * 缩放
-compressionFraction 默认0.05，是有单位的标定量（N/m），必须写进README并在放空场景报告其影响
+compressionFraction 默认0.05，无量纲比例（括号内已是N/m，复核B1），T'(1)取解析的LatexLaw.initialTensionSlope = 12*t0*c1；两档（0.01与0.05）都要在放空场景报告其影响
 ```
 
 材料极限作为硬单向行：`C = lambda_lim*l0 - l >= 0`，`lambda_lim`取`hardeningClamped`截断点`x=0.999`对应的lambda。
+
+已知事实（复核B2）：静息长度`l0`是标准关键形态除以`lambda_std`，放空关键形态在round腔膜边上的逐边lambda为0.27到1.83（中位数1.008，极值集中在颈根带）。因此放空关键形态不是材料的平衡构型：在该构型上压缩侧合力约16.85N、拉伸侧单边最大约32.55N，而乳胶自重0.027N。放空态的形态只能由3.3的形态能量下限维持，材料项会把颈根带边推向`l0`。本批接受这一后果并要求报告与放空关键形态的逐顶点RMS及偏差集中的顶点段，不扫`compressionFraction`掩盖；颈根带静息长度口径留给颈阶段。
 
 ### 3.3 有限形态能量（本批主要校准点）
 
@@ -66,8 +69,11 @@ compressionFraction 默认0.05，是有单位的标定量（N/m），必须写�
 
 - 目标：复用`SoftBalloon.prepareBending`的目标形状与跨度几何（`bendingGoal`、`bendingScale`、跨度序列、`restArcPrefix`、`bendingThroatDistance`淡出），但先把`region.targetArea`设为本子步参考面积`A_ref(n)`再调用它。`A_ref(n)`由一维自相似参考平衡求得：`T(lambda)*P0*lambda/(A_defl*lambda^2) = max(0, nRT/V_max(A_defl*lambda^2) - p_env)`；松弛时`A_ref = A_defl`。目标在本次非线性求解中固定。
 - 量：每个顶点`i`与每个跨度`s`一条「矢高」行`q = 顶点i相对弦(i-s, i+s)的有向垂距`（沿用`projectMembraneBending`的几何定义），目标`q*`取同一量在`bendingGoal`上的值乘`bendingScale`。旧跨度弦长行与轴向拉伸重复，退役，不进能量。
-- 刚度（有单位）：`kappa_{i,s} = shapeStiffnessScale * 4 * F_i / L_{i,s}`，`F_i = 2*T(lambda_ref)*D_ref(lambda_ref)*tensionScale*thicknessScale*slack_i`（N），`L`为目标弦长（m）。`shapeStiffnessScale`无量纲默认1，是本批唯一允许标定的形态倍率。不用`region.depth()`（带人为下限），不用`bendingRegionForce`现值。
-- 放空淡出：沿用`slack`的smoothstep，但下限`shapeFloor`默认0.1而不是0，理由是完全归零后放空球没有任何形态记忆，只剩弱压缩项，与用户接受的「小、软、皱缩剪影」不符。`shapeFloor`同样是标定量，放空静置与「放空仍可拖、柔软」两项要报告它的影响。
+- 刚度（有单位）：`kappa_{i,s} = shapeStiffnessScale * (1/N_strides) * 4 * F_i / L_{i,s}`，`L`为目标弦长（m），`N_strides`为该气球的跨度数（legacy的`perScale`，round为5、treble为4；不带它起点就比发布基线硬5倍或4倍，复核C1）。`F_i = max(F_tension_i, F_floor_i)`：`F_tension_i = 2*T(lambda_ref)*D_ref(lambda_ref)*tensionScale*thicknessScale*slack_i`（N）；`F_floor_i = shapeFloorFraction * 2*T(lambda_std)*D_ref(lambda_std)*tensionScale*thicknessScale`（N，与lambda_ref无关，代表放空态由皱褶与薄膜弯曲提供的形态记忆），`shapeFloorFraction`无量纲默认0.01。`shapeStiffnessScale`无量纲默认1。不用`region.depth()`（带人为下限），不用`bendingRegionForce`现值。已知重叠（复核C2）：绷紧时s=1那一行与材料几何刚度2F/l逐项相同，多跨度求和后短波横向刚度约为物理值的1.4倍（含perScale），先记录不改。
+- 放空淡出：`slack`沿用smoothstep到0；放空态的形态记忆由`F_floor`提供而不是托底`slack`（原「shapeFloor托底slack」在n=0时因`T(lambda_ref=1)=0`完全无效，复核C3）。`shapeFloorFraction`是标定量，放空静置、与放空关键形态的RMS、「放空仍可拖、柔软」三项要报告0.003与0.01两档的影响。
+- 目标固定的实现要求（复核h2）：`prepareBending`在预测之后、外层循环之前每子步只调一次，快照`bendingGoal`、`bendingScale`与本子步刚度；外层每轮只用当前位置重算矢高`q`及其Jacobian。不能把它放进每外层重算的`appendRows`。
+- `A_ref`不得经`region.targetArea`外泄（复核g6）：`targetArea`被`Region.shapeParameter`、参考试验与balloonc读取，unified下没有别处再写它。`UnifiedShapeEnergy`自持`A_ref`，调用`prepareBending`前后备份并恢复`region.targetArea`，并在README写明这是「不改SoftBalloon.swift」带来的副作用。
+- 跨度表按最短环取（`bendingStrides`用`minLoop`），treble因孔环48顶点只有[8,4,2,1]、round为[16,8,4,2,1]，长波长形态记忆treble比round软约2.8倍（复核C4）。本批不改`bendingStrides`，但treble与round的报告必须同时写出跨度表与Σs³，否则两者的RMS无法互相解释。
 - 跨区域跨度用中心顶点单一sigma是已知不自洽点（`SoftBalloon.swift:2667-2669`），round与treble只在气嘴附近出现，本批沿用交界淡出并记录，颈阶段再处理。
 
 若标准态辨识、局部按压软、松手回弹、放空柔软四者不能在同一`shapeStiffnessScale`下成立，不要扫倍率，把反例（场景、数字、序列）写进README并回报，这是需要重新分配模型职责的信号。
@@ -78,7 +84,7 @@ compressionFraction 默认0.05，是有单位的标定量（N/m），必须写�
 
 ### 3.5 求解步骤
 
-按原理文件§五：外层在当前x重新线性化，内层对同一冻结二次问题累计乘子；`d0 = y - x - W*sum(k==0 ? u*J : 0)`；能量行`C(d) = u/k + J·d`、柔度`1/k`、`a = 柔度/h²`；硬单向行`C(d) = gap + J·d >= 0`、`a = 0`、`lambda >= 0`；`deltaLambda = -(C(d) + a*lambda)/(J M^-1 Jᵀ + a)`；`d += M^-1 Jᵀ (lambdaNext - lambda)`。每次外层开始乘子置零。可行步长由全部区域有向面积保持正号与自交CCD决定；接受判据用真实总目标`Phi(x)`（惯性加各能量精确值）不增且硬约束最大违约不增，否则折半。收敛同时检查真实位置平衡残差、材料极限与单向互补，不看内层残差。未收敛时保存输入、残差与原因并拒绝该候选，不以帽或复位判绿。
+按原理文件§五：外层在当前x重新线性化，内层对同一冻结二次问题累计乘子；`d0 = y - x - W*sum(k==0 ? u*J : 0)`；能量行`C(d) = u/k + J·d`、柔度`1/k`、`a = 柔度/h²`；硬单向行`C(d) = gap + J·d >= 0`、`a = 0`、`lambda >= 0`；`deltaLambda = -(C(d) + a*lambda)/(J M^-1 Jᵀ + a)`；`d += M^-1 Jᵀ (lambdaNext - lambda)`。每次外层开始乘子置零。可行步长由每个顶点环的有向面积保持原符号（外环>0、每个孔环<0，按`loopRanges`逐环检查；treble孔只占区域净面积0.97%，按区域净面积检查对孔环无保护，复核e2）与自交CCD决定。接受判据（复核e1）：原「目标不增且违约不增」在可行域外必然停滞（用活塞压墙例从x=0.30起步即卡死），改用l1精确罚merit加Armijo：`M(x) = Phi(x) + mu * sum_i max(0, -C_i(x))`，`mu`取严格大于本外层最大反力`max|lambda_i|/h²`（建议`mu = 2*max|lambda|/h² + 1N`），沿`d`折半直到`M(x+alpha*d) <= M(x) + c*alpha*dM(x)·d`（c=1e-4），可行性上限单独乘入alpha。违约统计遍历`terms`与`hardRows`两处产出的全部`.unilateral`行（材料极限也是硬行，复核g5）。收敛判据（复核f2、f3）：真实位置平衡残差`r`按速度形式判门`r*h/m*k/(1-k) <= 0.002m/s`（`k = velocityRetentionPerSecond^h`，静置场景S3/S4用此门，round标准态约6e-7N、放空treble约4e-8N），瞬态场景用`r <= m*2e-4/h`（round约1.6e-5N）；单向约束以两条独立条件判绿：`maxUnilateralViolation <= 1% rSpacing`，且任何`C > 1% rSpacing`的分离行其`lambda/h²`不超过残差门；`maxComplementarity`只记录不判绿。不看内层残差。未收敛时保存输入、残差与原因并拒绝该候选，不以帽或复位判绿；`UnifiedSolveReport`需补`objectiveBacktracks`与拒绝原因枚举（至少`lineSearchExhausted`、`maxOuterReached`、`nonFiniteState`，复核g4），由U1在自己分支修改`UnifiedRows.swift`，U2不动该文件。
 
 ## 四、接口契约（两轨共用，已在main）
 
@@ -95,12 +101,13 @@ struct UnifiedSubstepProblem {
     var dt: Double
     var terms: [any UnifiedEnergyTerm]
     var hardRows: ([Vector2]) -> [UnifiedRow]          // 墙、自接触，每外层重算
-    var maxFeasibleStep: ([Vector2], [Vector2]) -> Double  // 面积正号与CCD给出的alpha上限
+    var hardViolation: ([Vector2]) -> Double           // 只算最大违约不算J，供线搜索每个候选调用（复核g5）
+    var maxFeasibleStep: (_ from: [Vector2], _ to: [Vector2]) -> Double  // 逐环有向面积符号与CCD给出的alpha上限；参数固定为线段两端
 }
 func solve(_ p: UnifiedSubstepProblem, tolerances: ...) -> (positions: [Vector2], report: UnifiedSolveReport)
 ```
 
-U2提供给U3的接线：`SoftBalloon.predictSubstep`（只做质量、外力、阻力、积分，不碰膜）、`SolverOptions.positionSolver`（`.legacy`/`.unified`，默认legacy）、`PhysicsWorld.positionSolver`静态开关、`PhysicsWorld.substep`中unified分支调用`UnifiedSubstepDriver`协议（U2定义，U3实现）、`UnifiedContactRows`（墙半平面行、同球自接触行、可行步长函数）。
+U2提供给U3的接线：`SoftBalloon.predictSubstep`（只做质量、外力、阻力、积分，不碰膜）、`SolverOptions.positionSolver`（`.legacy`/`.unified`，默认legacy）、`PhysicsWorld.positionSolver`静态开关、`PhysicsWorld.substep`中unified分支调用`UnifiedSubstepDriver`协议（U2定义，U3实现）、`UnifiedContactRows`（墙半平面行、同球自接触行、`hardViolation`、`maxFeasibleStep(from:to:)`，以及与行同源的`WindowContactObservation`：unified跳过接触投影后`frameContacts`不再有人写、退避观测在`contacts.isEmpty`处短路，因此墙与自接触行必须同时产出观测，法向取行的Jacobian方向，复核g3）。跨球行与摩擦界的接口扩展留到接触阶段（复核g2）。
 
 ## 五、轨U1：能量项与求解核心（opus）
 
@@ -121,12 +128,12 @@ U2提供给U3的接线：`SoftBalloon.predictSubstep`（只做质量、外力、
 
 ## 六、轨U2：World接线、旧路径拆分与接触行抽取（opus）
 
-文件归属：`Sources/BalloonCore/SoftBalloon.swift`（只拆`beginSubstep`为`predictSubstep`加旧膜投影，legacy调用顺序与结果逐位不变；`endSubstep`加一个unified分支跳过`clampFreshSelfCrossings`并计数）、`Sources/BalloonCore/GasEnvironment.swift`（`SolverOptions.positionSolver`）、`Sources/BalloonCore/PhysicsWorld.swift`（静态开关、`substep`的unified分支：预测后调用driver，跳过接触投影、内部约束、`applyGrabSpring`、6.5兜底与翻转复位，保留气体网络、表面力、拖动平移、`projectKnot`（记录其位移作诊断）与速度回算）、`Sources/BalloonCore/ContactSolver.swift`（新增只读入口：给定候选与当前位置返回最近特征、间隙与梯度，不改`project`）、新建`Sources/BalloonCore/UnifiedDriver.swift`（`UnifiedSubstepDriver`协议与World需要传入的上下文：dt、env、options、墙、抓取、候选）、`Sources/BalloonCore/UnifiedContactRows.swift`（墙半平面单向行；同球顶点对边自接触行，间距用现有`rSpacing`口径；`maxFeasibleStep`：全部区域有向面积保持正号加自交CCD，可复用`hasTrueSelfIntersection`做首版）、`scripts/dev/unified_main.swift`、`Tests/BalloonCoreTests/UnifiedWorldHookTests.swift`、`data/investigations/rehaul-2026-09/single-ball/u2-world-hooks/`。
+文件归属：`Sources/BalloonCore/SoftBalloon.swift`（只拆`beginSubstep`为`predictSubstep`加旧膜投影，切点唯一在`updateRegionGeometry`之后、膜投影`switch`之前，`previousPositions = positions`与`selfPenetrationFade`归零都留在预测段；预测段保持调用只刷面积的`updateRegionGeometry`，不得换成`refreshRegionGeometry`，否则legacy的`prepareBending`会读到新周长而不再逐位一致（复核h1）；`diagnosticStageHook("1预测+膜")`原位保留，膜段另发新标签供unified计数（复核h3）；`endSubstep`加unified分支：`clampFreshSelfCrossings`在unified下因`selfCCDWatch`为空恒不触发，计数改为独立判定「现在相交且子步起点不相交」的边对数（口径照`SoftBalloon.swift:1693-1701`，复核h4），并在速度回算后、`velocityRetention`前，`dampVibration`后，`clampSpeeds`后各记一次形变速度RMS与帽命中顶点数（复核h5）；unified路径需要当前周长时用`regionPerimeter(_:)`按当前位置算，不读`region.perimeter`）、`Sources/BalloonCore/GasEnvironment.swift`（`SolverOptions.positionSolver`）、`Sources/BalloonCore/PhysicsWorld.swift`（静态开关、`substep`的unified分支：预测后调用driver，跳过接触投影、内部约束、`applyGrabSpring`、6.5兜底与翻转复位，保留气体网络、表面力、拖动平移、`projectKnot`（记录其位移作诊断）与速度回算）、`Sources/BalloonCore/ContactSolver.swift`（新增只读入口：给定候选与当前位置返回最近特征、间隙与梯度，不改`project`）、新建`Sources/BalloonCore/UnifiedDriver.swift`（`UnifiedSubstepDriver`协议与World需要传入的上下文：dt、env、options、墙、抓取、候选）、`Sources/BalloonCore/UnifiedContactRows.swift`（墙半平面单向行；同球顶点对边自接触行，间距用现有`rSpacing`口径；`maxFeasibleStep`：全部区域有向面积保持正号加自交CCD，可复用`hasTrueSelfIntersection`做首版）、`scripts/dev/unified_main.swift`、`Tests/BalloonCoreTests/UnifiedWorldHookTests.swift`、`data/investigations/rehaul-2026-09/single-ball/u2-world-hooks/`。
 
 产物与验证：
 
 1. legacy逐位不变证据：A到E参考对照68项0失败且规范化JSON的两种md5与基线相同（`5f3d81379cfd2a76207b7d702f27de96`与`bdcf5a12deee0385682f45ed7305dacd`，规范化口径见指引决策180与193，命令见指引§11）；`press --quasi --grab 5`仍为20.10mm与max_lambda5.957；`deflated_idle_main --shape treble --case baseline`整份输出与拆分前逐字节相同。检测的是拆分引入的顺序或状态差异。
-2. 探针`unified_main.swift`（amalgamate方式编译，`--solver legacy|unified`，unified在U3接通前报「未接线」并退出非0）。场景：S1 round准静态按压5/14/20N（内陷、对侧位移、质心漂移、面积比、最大lambda、每子步耗时）；S2 round按压20N保持1.5s后松手（深度时间序列、回弹峰速、形变速度RMS降到0.002m/s的时刻、末态与按压前RMS）；S3 treble标准态静置240帧（与关键形态刚体对齐RMS、面积比、形变速度RMS）；S4 treble放空静置600帧（与C2口径一致：形变速度RMS、真自交数、面积/A_defl、包围框）；S5 由S4末态再充到标准480帧（面积恢复比、形状RMS、最大lambda、自交数）；S6 round抓取拖动0.3m用时1s（跟随误差、抓点局部凹陷、抓取力峰值）。每场景输出逐帧CSV与汇总JSON，legacy基线结果存入`u2-world-hooks/legacy-baseline/`。
+2. 探针`unified_main.swift`（amalgamate方式编译，`--solver legacy|unified`，unified在U3接通前报「未接线」并退出非0）。场景：S1 round准静态按压5/14/20N（内陷、对侧位移、质心漂移、面积比、最大lambda、每子步耗时）；S2 round按压20N保持1.5s后松手（深度时间序列、回弹峰速、形变速度RMS降到0.002m/s的时刻、末态与按压前RMS）；S3 treble标准态静置240帧（与关键形态刚体对齐RMS、面积比、形变速度RMS）；S4 treble放空静置600帧（与C2口径一致：形变速度RMS、真自交数、面积/A_defl、包围框、与放空关键形态刚体对齐RMS）。S3与S4在unified下的判绿以`UnifiedSolveReport.maxForceResidual`满足3.5的静置门为准，阻尼前后三档RMS与帽命中数只作旁证（复核h5）；S5 由S4末态再充到标准480帧（面积恢复比、形状RMS、最大lambda、自交数）；S6 round抓取拖动0.3m用时1s（跟随误差、抓点局部凹陷、抓取力峰值）。每场景输出逐帧CSV与汇总JSON，legacy基线结果存入`u2-world-hooks/legacy-baseline/`。
 3. `UnifiedWorldHookTests`：`predictSubstep`加旧膜投影等于原`beginSubstep`（同输入位置逐位相同）；`positionSolver == .unified`时World不再调用旧投影（用`diagnosticStageHook`计数或等价方式）；墙行与自接触行的间隙和梯度用有限差分核对。
 4. 直接相关套件：`ReferenceExperimentTests`、`WorldTests`、`LegacyPhysicsWorldTests`、`ContactTests`、`SurfaceForceTests`、`CollapseResistanceTests`、`DeflatedIdleStabilityTests`、`GrabAnchorTests`；报告实际执行数。
 
@@ -139,3 +146,11 @@ U2提供给U3的接线：`SoftBalloon.predictSubstep`（只做质量、外力、
 ## 八、复核R1（opus，只读）
 
 对第三节模型定案与第四节接口做反驳式复核：给出具体反例（场景、量级、公式）或写明无反例。重点是松紧切换的一阶连续性与与`GasNetwork`平衡压力读数的兼容、矢高刚度`4F/L`的量纲与多跨度叠加、材料能量导数与`equilibriumArea`一致性、内层更新符号。不改代码、不编译。
+
+## 九、复核R1结论与本文修订记录（2026-09-19夜）
+
+两份只读复核报告在`data/investigations/rehaul-2026-09/single-ball/review/R1-physics.md`与`R1-numerics.md`，全部量级由资产与源码复算。确认无反例的部分：松紧切换一阶连续与n=0无力、7117N/m外压线力的复算、1.2%V_std门槛量级、再充气连续启动、本批范围内与GasNetwork无气量矛盾、材料能量与`equilibriumArea`在自相似变形下逐项一致（n_std时两模型都给A_std）、k恒非负、内层更新式与量纲、`UnifiedRow`能表达本批十类行、unified下`v=(x-x_n)/h`严格成立。
+
+采纳并已写回上文的修订：A1松弛常数（3.1）、B1量纲（3.2）、B2放空关键形态非平衡态的事实与报告要求（3.2）、C1 perScale、C2重叠记录、C3形态下限改为与lambda_ref无关的`F_floor`、C4跨度表报告、h2 prepareBending每子步一次、g6 A_ref不外泄（3.3）、e1 merit加Armijo、e2逐环符号、f2/f3收敛门、g4报告字段、g5闭包划分（3.5与第四节）、g3接触观测产出（第四节）、h1/h3/h4/h5拆分与读数要求（第六节）。
+
+记录不在本批处理：`GasNetwork`的`chamberPressures`仍由一维`equilibriumPressure`写入，按压时与新模型当前几何气压分叉（面积-5%时4789Pa对12867Pa），颈阶段接手时必须换口径，否则按压时脖子不响应（复核1.6）；跨球行与摩擦界的接口扩展（复核g2）；`bendingStrides`按最短环取表（复核C4）；`hasTrueSelfIntersection`用全局下标距离在当前七资产上无跨环盲区，改资产分环时需换`ringDistance`（复核e3）。
