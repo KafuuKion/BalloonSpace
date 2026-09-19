@@ -278,6 +278,9 @@ donut 由 78 s 变 125 s 落在同一量级内，不改变那个取舍的性质�
 - `PerformanceMonitorTests` 的不稳未修（属方案 B12 同族）。
 - `EarCaptureTests` 那条只改了判据的时间预算，**没有改实现**：分离耗时由 < 5 s 变成 8 到 10 s 这条退步原样留档。
 - (丁) round 钻缝、(戊) donut 排空、(甲) 跟随率移动三条只定位与记录，一个参数没动。
-- 改完两条判据之后的**确认性全量**已在后台跑过一次，结果见 `data/tests/full-swift-test-2026-09-18-night-integration.md` 末尾的补记。
+- 改完两条判据之后的**确认性全量**已跑过一次（日志 `data/tests/full-swift-test-2026-09-18-night-integration-confirm.log`，2098 行）：
+  **694 项 1 跳过 3 处断言失败、83 套件、2811.3 s**。用例总数与改判据之前逐位相同（两处改动都是加断言、不增减用例）。
+  `WorldTests` 13 项 0 失败、`EarCaptureTests` 3 项 0 失败（102.0 s，帧数加到 600 与 900 后耗时翻倍）、
+  `CoveredScreenTests` 12 项 0 失败 1010.4 s；剩下的 3 处就是上面第 (3)（2 处）与第 (4)（1 处）两条。
 - 工作树里 `data/investigations/window-lighting-visibility/` 下三张 PNG 处于已修改未提交状态：是套件在合并态重新生成的运行期副作用，与 `FullscreenCornerAreaTests`、`OutlineAndSilhouetteAliasingInvestigationTests` 同一条设计瑕疵（方案 B12）。任务口径只允许对后两处 `git checkout --` 复原，这三张**原样留着**交编排者处置。
 - 实机未验（分辨率插拔、菜单观感、窗口光照在真实窗口上的可见度、放气态锯齿的观感）。
