@@ -10,6 +10,8 @@
 | `review/` | R1复核 | 对模型定案与接口的反驳式复核结论 |
 | `astra-fit-gradient/` | Astra（分支`codex/unified-fit-gradient`） | 相似拟合链式梯度修正的红绿、行规模、legacy门禁与单步诊断 |
 | `u5-fit-gradient-convergence/` | 轨U5（opus，集成分支，`a853f34`） | 接入精确梯度后两个固定状态的诊断、treble梯度增长来源、横向几何刚度候选（有效） |
-| `u6a-convergence-tolerance/` | 轨U6a（opus，集成分支） | 外层预算与平台诊断、静置漂移容差证据、坏实现红测、成本分段 |
+| `u6a-convergence-tolerance/` | 轨U6a（opus，集成分支，`494ba77`） | 外层预算与平台诊断、静置漂移容差证据、坏实现红测、成本分段 |
+| `u6b-dynamics/` | 轨U6b（opus，集成分支） | round与treble三态、主体与细部拖拽、松手回弹的动态验收与轮廓图 |
+| `u6c-neck/` | 轨U6c（opus，分支`claude/unified-neck`） | 颈厚度虚功标定、参考尺寸固定、完整充气轨迹与颈长颈宽读数 |
 
 状态：2026-09-19夜U1/U2/U3a/U3b/U3c/U3d/U4全部完成（分支见PROJECT_MAP）；2026-09-20晨升级Astra，答复见`docs/handoff/astra-single-ball-response-2026-09-20.md`；上午启动U5。
