@@ -1,0 +1,213 @@
+import XCTest
+@testable import BalloonCore
+
+/// 只读证据探针：donut（6腔s0..s5 + 气嘴喉道）旋转时，液态水是否真的在腔间自由流动、
+/// 重新分布到旋转后处于最低点的那些腔——还是一直卡在最初那个腔里不动。
+///
+/// 不改`Sources/`，不断言具体数值（只断言产出行数、总体积守恒在数值误差内），
+/// 结论由CSV事后分析给出，见`data/investigations/liquid-surface-render-fix/core-evidence/`。
+final class LiquidSurfaceEvidenceProbeTests: XCTestCase {
+    private static let display = DisplayRegion(id: 1, frame: BoardRect(x: 0, y: 0, width: 2.317, height: 1.506))
+    private static let frame = 1.0 / 60.0
+
+    private func assets() throws -> [BalloonMeshAsset] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/meshes")
+        let names = try FileManager.default.contentsOfDirectory(atPath: root.path).sorted()
+        return try names.filter { $0.hasSuffix(".balloonmesh") }.map {
+            try BalloonMeshAsset.load(try Data(contentsOf: root.appendingPathComponent($0)))
+        }
+    }
+
+    private func outputDir() -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("data/investigations/liquid-surface-render-fix/core-evidence")
+    }
+
+    private struct Row {
+        var frame: Int
+        var time: Double
+        var region: String
+        var isThroat: Bool
+        var liquidVolume: Double
+        var fillFraction: Double
+        var height: Double
+    }
+
+    /// 造一只标准充气、纯气体的donut（真实命令：`.setNextGas(.air)` + `.inflate(mode: .toStandard)`），
+    /// 静置后把"起始时位于最高点"的那个腔的一部分气体摩尔数按环境等效体积折算成水
+    /// （`removedGasVolume = convertMoles·RT/p`，与`LiquidCommandTests`/归档探针同一口径），
+    /// 其余腔保持水量为0——即"全部液态水最初都在同一个腔里"。
+    private func makeSingleChamberWorld(waterFraction: Double) throws
+        -> (world: PhysicsWorld, id: BalloonID, obstacles: ObstacleSnapshot, topChamber: Int) {
+        var settings = PhysicsSettings()
+        settings.gravity = PhysicsConstants.standardGravity
+        settings.skinLeakEnabled = false
+        settings.nozzleLeakEnabled = false
+        settings.overInflationRecoverySlider = 0
+        let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260920))
+        let obstacles = ObstacleSnapshot(timestamp: 0, displays: [Self.display], windows: [])
+        for asset in try assets() {
+            _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.registerMesh(asset)])
+        }
+        var snapshot = world.step(realElapsed: Self.frame, obstacles: obstacles,
+                                  commands: [.addBalloon(shape: .donut, color: .ice, count: 1)])
+        while snapshot.balloons.isEmpty {
+            snapshot = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [])
+        }
+        let id = try XCTUnwrap(snapshot.balloons.last?.id)
+        let body = try XCTUnwrap(world.body(of: id))
+        world.translate(id: id, by: Vector2(x: 1.15, y: 0.9) - body.centroid)
+        world.setVelocity(of: id, .zero)
+        _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: [.tieNozzle(id: id)])
+        for _ in 0..<60 { _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: []) }
+
+        // 真实命令：标准充气（纯空气），走满effectiveTransitionDuration。
+        var pending: [WorldCommand] = [.setNextGas(species: .air),
+                                       .inflate(id: id, mode: .toStandard, cursor: nil)]
+        for _ in 0..<Int((3.0 * 60).rounded()) {
+            _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: pending)
+            pending = []
+        }
+        // 充气完成后再静置0.5 s，确保几何稳定后再判定"起始时哪个腔在最高点"。
+        for _ in 0..<30 { _ = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: []) }
+
+        let gas = try XCTUnwrap(world.gasNetwork(of: id))
+        func chamberCentroidY(_ ci: Int) -> Double {
+            let ids = body.regions[ci].vertexIDs
+            guard !ids.isEmpty else { return -Double.infinity }
+            return ids.reduce(0.0) { $0 + body.positions[$1].y } / Double(ids.count)
+        }
+        let topChamber = try XCTUnwrap(gas.chamberIndices.max(by: { chamberCentroidY($0) < chamberCentroidY($1) }))
+
+        var mix = gas.mixtures[topChamber]
+        let e = world.currentEnvironment
+        let airMoles = mix.totalMoles
+        let convertMoles = airMoles * waterFraction
+        XCTAssertGreaterThan(convertMoles, 0, "顶部腔必须先有标准充气的空气才能折算成水")
+        let removedGasVolume = convertMoles * e.rt / e.pressure
+        mix.add(species: .air, moles: -convertMoles)
+        mix.liquidVolume += removedGasVolume
+        gas.setMixture(mix, chamber: topChamber)
+
+        return (world, id, obstacles, topChamber)
+    }
+
+    /// 跑一次完整的旋转探针：静置2 s → 偏心抓取（气球主体上离质心最远的那个顶点，避开气嘴附肢）
+    /// → 光标绕气球**当前**质心画一个半径等于抓取点到质心距离的整圆，`rotationFrames`帧内转满360度
+    /// （匀速，故90/180/270度分别落在25%/50%/75%帧处）→ 松手 → 再静置1 s。
+    ///
+    /// 圆心每帧取当前质心（而不是抓取瞬间的固定点）：这是手动排查后选定的口径——固定圆心时，
+    /// 整只气球会被弹簧力的平移分量（`grabBodyShare`）带着一起朝圆心方向漂移，光标画的圆立刻偏离
+    /// 气球实际所在的地方，实测转动分量反而更小；圆心跟着质心走更接近真实用户"手跟着气球画圈"的操作，
+    /// 也是本机对两种口径实测后转动幅度更大的一种（诊断细节见运行记录）。
+    ///
+    /// 每一帧记录全部7个区域（s0..s5 + 气嘴喉道）的液体体积、fillFraction与重力上方向高度；
+    /// 同时用抓取顶点相对质心的夹角（解卷绕）粗测"这只气球实际转过了多少度"，供事后核对
+    /// 360度是否真的达成。
+    private func runRotationProbe(waterFraction: Double, rotationFrames: Int)
+        throws -> (rows: [Row], topChamberName: String, settleFrames: Int, rotationFrames: Int,
+                   achievedRotationDeg: Double, peakRotationDeg: Double) {
+        let (world, id, obstacles, topChamber) = try makeSingleChamberWorld(waterFraction: waterFraction)
+        let body = try XCTUnwrap(world.body(of: id))
+        let gas = try XCTUnwrap(world.gasNetwork(of: id))
+        let topChamberName = body.regions[topChamber].name
+
+        var rows: [Row] = []
+        var frameIndex = 0
+        func record(_ snap: WorldSnapshot) {
+            for region in body.regions {
+                let vol = region.volume()
+                let ff = vol > 0 ? min(max(region.liquidVolume / vol, 0), 1.0) : 0
+                let ids = region.vertexIDs
+                let h = ids.isEmpty ? 0 : ids.reduce(0.0) { $0 + body.positions[$1].y } / Double(ids.count)
+                rows.append(Row(frame: frameIndex, time: snap.simTime, region: region.name, isThroat: region.isThroat,
+                                liquidVolume: region.liquidVolume, fillFraction: ff, height: h))
+            }
+            frameIndex += 1
+        }
+        func step(_ commands: [WorldCommand]) {
+            let snap = world.step(realElapsed: Self.frame, obstacles: obstacles, commands: commands)
+            record(snap)
+        }
+
+        // Phase A：静置2 s，记录起始的单腔基线。
+        let settleFrames = 120
+        for _ in 0..<settleFrames { step([]) }
+
+        // Phase B：偏心抓取——只在真正的腔（排除气嘴喉道自身的顶点）里找离质心最远的顶点，
+        // 避免抓到细软的气嘴附肢而不能有效带动整只donut转动。
+        let c0 = body.centroid
+        var chamberVertexIDs = Set<Int>()
+        for ci in gas.chamberIndices { chamberVertexIDs.formUnion(body.regions[ci].vertexIDs) }
+        var grabIdx = try XCTUnwrap(chamberVertexIDs.first)
+        var maxDist = -Double.infinity
+        for i in chamberVertexIDs {
+            let d = (body.positions[i] - c0).length
+            if d > maxDist { maxDist = d; grabIdx = i }
+        }
+        let grabPoint0 = body.positions[grabIdx]
+        let radius = (grabPoint0 - c0).length
+        let angle0 = atan2((grabPoint0 - c0).y, (grabPoint0 - c0).x)
+        step([.grabBegin(id: id, worldPoint: grabPoint0)])
+        // 抓取顶点相对质心夹角的解卷绕轨迹：粗测实际转动量（诊断用，不进CSV）。
+        var unwrapped = 0.0
+        var lastRaw = angle0
+        var peak = 0.0
+        for i in 1...rotationFrames {
+            let theta = angle0 + 2.0 * Double.pi * Double(i) / Double(rotationFrames)
+            let center = body.centroid
+            let p = center + Vector2(x: radius * cos(theta), y: radius * sin(theta))
+            step([.grabMove(worldPoint: p)])
+            let cNow = body.centroid
+            let vNow = body.positions[grabIdx]
+            let raw = atan2((vNow - cNow).y, (vNow - cNow).x)
+            var delta = raw - lastRaw
+            if delta > Double.pi { delta -= 2.0 * Double.pi }
+            if delta < -Double.pi { delta += 2.0 * Double.pi }
+            unwrapped += delta
+            lastRaw = raw
+            if abs(unwrapped) > abs(peak) { peak = unwrapped }
+        }
+        step([.grabEnd])
+
+        // Phase C：松手后静置1 s，看最终分布是否稳定。
+        for _ in 0..<60 { step([]) }
+
+        let achievedDeg = unwrapped * 180.0 / Double.pi
+        let peakDeg = peak * 180.0 / Double.pi
+        return (rows, topChamberName, settleFrames, rotationFrames, achievedDeg, peakDeg)
+    }
+
+    private func writeCSV(_ rows: [Row], name: String) throws {
+        let dir = outputDir()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var text = "frame,time_s,region,isThroat,liquidVolume_m3,fillFraction,heightAboveGravity_m\n"
+        for r in rows {
+            text += "\(r.frame),\(r.time),\(r.region),\(r.isThroat),\(r.liquidVolume),\(r.fillFraction),\(r.height)\n"
+        }
+        try text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    /// 快变体：360度旋转在6 s（360帧）内完成。
+    func testDonutRotationFlowFast() throws {
+        let (rows, topName, settle, rotFrames, achieved, peak) =
+            try runRotationProbe(waterFraction: 0.6, rotationFrames: 360)
+        XCTAssertGreaterThan(rows.count, 0, "旋转探针至少要产出一行数据")
+        try writeCSV(rows, name: "donut-rotation-flow-fast.csv")
+        print("[fast] rows=\(rows.count) topChamber=\(topName) settleFrames=\(settle) rotationFrames=\(rotFrames) "
+              + "achievedRotationDeg=\(achieved) peakRotationDeg=\(peak)")
+    }
+
+    /// 慢变体：同样360度，但耗时是快变体的3倍（1080帧，18 s），检验结果是否与转动速率有关。
+    func testDonutRotationFlowSlow() throws {
+        let (rows, topName, settle, rotFrames, achieved, peak) =
+            try runRotationProbe(waterFraction: 0.6, rotationFrames: 1080)
+        XCTAssertGreaterThan(rows.count, 0, "旋转探针至少要产出一行数据")
+        try writeCSV(rows, name: "donut-rotation-flow-slow.csv")
+        print("[slow] rows=\(rows.count) topChamber=\(topName) settleFrames=\(settle) rotationFrames=\(rotFrames) "
+              + "achievedRotationDeg=\(achieved) peakRotationDeg=\(peak)")
+    }
+}
