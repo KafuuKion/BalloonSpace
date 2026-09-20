@@ -101,7 +101,7 @@
 - `~/Documents/Dev/BalloonSpace/scripts/run_app.sh`：重建并启动原型。
 - `~/Documents/Dev/BalloonSpace/scripts/build_app.sh`：构建、组装`.app`并核验。
 - `~/Documents/Dev/BalloonSpace/packaging/Info.plist`：应用包元数据。
-- `~/Documents/Dev/BalloonSpace/build/`：生成产物，不纳入Git。
+- `~/Documents/Dev/BalloonSpace/build/`：生成产物，不纳入Git。正式包按版本分目录`BalloonSpace-<版本>.app`（需求方2026-09-20定案，旧版本保留供对比，见开发指引2.5）；`BalloonSpaceDev.app`是不带版本号的一次性dev包。
 
 ## 证据与测试记录
 

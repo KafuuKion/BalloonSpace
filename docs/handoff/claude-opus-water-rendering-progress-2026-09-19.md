@@ -1,18 +1,18 @@
 # 水渲染任务包进展汇报（Opus）
 
-## 状态：待需求方确认观感
+## 状态：已合入main并出包1.2.2 build16，观感待需求方最终确认
 
-两轮都已实现并通过测试，但最后一项是观感要求，需求方尚未看过第二轮的出图，因此**不宣称完成**。需求方确认后由本文件更新状态。
+需求方2026-09-20定案把本轨合入main并出包1.2.2。代码与证据已全部合入，测试全绿。水渲染的观感是主观要求，需求方尚未对第二轮之后的出图作最终确认，这一条继续挂着。
 
 - 基线：`e58e28d`
-- 工作分支：`claude/water-render-fix`，仅本地，未push
+- 合并：`claude/water-render-fix`五个提交经`--no-ff`合入main，无冲突（与main唯一重叠的是一张两边字节相同的参考图）
   - `31e11ab` 第一轮：深蓝遮盖球皮、满腔液面随机高速闪烁
-  - `d1fadfa` 第二轮：按需求方2026-09-19补充指引，水下按球的厚度吸收、液面化开、去掉水线亮带
+  - `d1fadfa` 第二轮：按需求方2026-09-19补充指引，水下按球的厚度吸收、去掉水线亮带
   - `49fcdc7` 液面过渡带按需求方2026-09-20定案退回2 mm，并改正注释里一处没有证据的断言
-  - `eb0bcc9`、`161b100` bunny与donut旋转观察的出图与实测留档（结论：不属于渲染边界，见下）
-- worktree：`/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render`
-- 调查留档：该worktree内`data/investigations/liquid-surface-render-fix/`（两轮的改前红与改后绿、前后出图、参考图读数与脚本、Core侧CSV与探针）
-- 需求方参考图另存主仓库`data/investigations/liquid-surface-render-fix/user-input/`，原图未修改
+  - `eb0bcc9`、`161b100` bunny与donut旋转观察的出图与实测留档
+- 产品改动范围：只有`Sources/BalloonSpace/BalloonRenderer.swift`的片元着色器与新增`Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift`。`BalloonCore`、资产、物理参数、`WorldCommand`、`WorldSnapshot`、现有水命令与流动实现均未改，Core重构轨不受影响
+- 调查留档：`data/investigations/liquid-surface-render-fix/`（两轮改前红与改后绿、前后出图、旋转出图、参考图读数与脚本、Core侧CSV与两支归档探针）
+- 版本：`packaging/Info.plist`由1.2.1 build15改为1.2.2 build16
 
 ## 第一轮：已完成的部分
 

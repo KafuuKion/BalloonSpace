@@ -14,7 +14,7 @@ macOS桌面软体气球工具。P1软体内核（`BalloonCore`）、P2资产管�
 ~/Documents/Dev/BalloonSpace/scripts/run_app.sh
 ```
 
-脚本重新构建、打包到`build/BalloonSpace.app`并启动。退出用菜单栏气球图标菜单或`Command-Q`。
+脚本重新构建、打包到`build/BalloonSpace-<版本>.app`并启动（版本取自`packaging/Info.plist`，旧版本保留供对比，见开发指引2.5）。退出用菜单栏气球图标菜单或`Command-Q`。
 
 ## 测试与测量
 
@@ -26,8 +26,8 @@ swift build -c release && .build/release/balloonc --all
 # 参考对照A到E与密排基准：见docs/development-guide.md第11节
 # 窗口追踪线程CPU占用（Q31）：轮询 / 事件（事件需先在系统设置授权辅助功能）
 ./scripts/build_app.sh debug
-build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking polling 60
-build/BalloonSpace.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
+build/BalloonSpace-1.2.2.app/Contents/MacOS/BalloonSpace --measure-tracking polling 60
+build/BalloonSpace-1.2.2.app/Contents/MacOS/BalloonSpace --measure-tracking event 60
 ```
 
 ## 目录

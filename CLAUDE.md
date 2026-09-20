@@ -12,4 +12,6 @@ Fable接手2D重构时先读`docs/handoff/fable-orchestrator-rehaul-2026-09-19.m
 
 本机Claude项目自动记忆的`c2-release-fix-track.md`仍写着旧分支未合入，这是历史恢复点。C2最终方案已经集成到main的8b362b0并出包，不要从90fa600重开旧轨。显式路径commit、独立worktree、锁屏测试范围和额度不足时的条件纪律仍有效，不一概废弃旧记忆。本文件不修改外部自动记忆。
 
+出包文件名带版本号：`build/BalloonSpace-<版本>.app`，版本只改`packaging/Info.plist`一处，旧版本保留供对比，不要覆盖，细则见`docs/development-guide.md`2.5。
+
 提交仅本地、显式路径、禁止push。已有用户或其他agent的修改要保留；开始前核对文件归属，避免重复实施。

@@ -55,6 +55,14 @@
 - 每次检查前先明确：检测哪一种具体失败，若发生会如何改变实现或交付。不能回答就不跑。不用评分表、检查清单或反复核验代替判断，不反复审查已经解决的问题。
 - 用户、项目约定或更高优先级要求的验证仍须完成；正确之处直接确认，不制造问题。子代理派工同样必须包含上述范围约束。
 
+### 2.5 出包命名（需求方2026-09-20定案）
+
+- 正式包的文件名带版本号：`build/BalloonSpace-<CFBundleShortVersionString>.app`。每出一个新版本就是一个新目录，**旧版本原地留着供需求方对比，不再被覆盖**。
+- 版本号只在`packaging/Info.plist`改一处（`CFBundleShortVersionString`与`CFBundleVersion`），`scripts/build_app.sh`与`scripts/run_app.sh`都从那里读，不要在别处硬写包名。
+- dev变体仍是`build/BalloonSpaceDev.app`，不带版本号：它是离屏出图与跑基准用的一次性包，留历史没有意义。
+- 「先请正在运行的实例退出」那道检查只针对**本次要覆盖的那一个**包。版本化之后需求方同时开着几个版本对比是正常的，出新包不该打断别的版本。
+- 出包后在`PROJECT_STATUS.md`记下版本、build号与`Contents/Resources/BuildInfo.txt`里的`revision`，口径与历次release一致。
+
 ## 3. 技术标准
 
 ### 3.1 语言与工程

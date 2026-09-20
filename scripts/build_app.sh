@@ -7,10 +7,19 @@ CONFIGURATION="${1:-debug}"
 # 而离屏出图、跑基准这些只需要一个能跑的包。打到 BalloonSpaceDev.app 就不会碰他那一份，
 # 也不必为了出一张图去结束他的实例。
 VARIANT="${2:-}"
+# 正式包的文件名带版本号（需求方2026-09-20定案）：每出一个新版本就是`build/BalloonSpace-<版本>.app`
+# 一个新目录，旧版本原地留着供对比，不再被覆盖。版本号取`packaging/Info.plist`的
+# CFBundleShortVersionString，所以改版本只需要改那一处，脚本跟着走。
+# dev变体不带版本号：它是离屏出图与跑基准用的一次性包，留历史没有意义。
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/packaging/Info.plist" 2>/dev/null || true)"
+if [[ -z "$VERSION" ]]; then
+  echo "读不出 packaging/Info.plist 的 CFBundleShortVersionString" >&2
+  exit 1
+fi
 if [[ "$VARIANT" == "dev" ]]; then
   APP="$ROOT/build/BalloonSpaceDev.app"
 else
-  APP="$ROOT/build/BalloonSpace.app"
+  APP="$ROOT/build/BalloonSpace-$VERSION.app"
 fi
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
@@ -37,16 +46,18 @@ fi
 
 # 旧实例还活着时不能覆盖它正在执行的二进制：覆盖并重签之后进程会卡在退出流程里（本机实测，2026-09-16）。
 # 先请它自己退出，等不到就报错让人工处理，不强杀。
-if [[ "$VARIANT" != "dev" ]] && pgrep -f "/BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1; then
+# 只看本次要覆盖的那一个包：版本化命名之后，需求方开着别的版本对比是正常的，不该被打断。
+APP_PROCESS="$(basename "$APP")/Contents/MacOS/BalloonSpace"
+if [[ "$VARIANT" != "dev" ]] && pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
   echo "检测到正在运行的BalloonSpace，先请它退出…"
   CTL="$BIN_DIR/balloonctl"
   [[ -x "$CTL" ]] && "$CTL" quit >/dev/null 2>&1 || true
   for _ in $(seq 1 100); do
-    pgrep -f "BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1 || break
+    pgrep -f "$APP_PROCESS" >/dev/null 2>&1 || break
     sleep 0.1
   done
-  if pgrep -f "BalloonSpace.app/Contents/MacOS/BalloonSpace" >/dev/null 2>&1; then
-    echo "BalloonSpace仍在运行，请先退出后重试（覆盖正在运行的二进制会让它卡死）" >&2
+  if pgrep -f "$APP_PROCESS" >/dev/null 2>&1; then
+    echo "$(basename "$APP")仍在运行，请先退出后重试（覆盖正在运行的二进制会让它卡死）" >&2
     exit 1
   fi
 fi
@@ -96,5 +107,6 @@ if [[ ! -x "$MACOS/BalloonSpace" ]]; then
 fi
 
 echo "Built: $APP"
+echo "Version: $VERSION (build $(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$ROOT/packaging/Info.plist" 2>/dev/null || echo '?'))"
 echo "Executable: $MACOS/BalloonSpace"
 echo "Revision: $GIT_REVISION"
