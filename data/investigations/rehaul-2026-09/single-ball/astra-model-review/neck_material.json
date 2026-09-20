@@ -1,0 +1,461 @@
+{
+  "purpose": "Checked-in asset material fields and existing direct nozzle-width measurements. No build, solver run, or parameter sweep.",
+  "measurementDefinition": {
+    "root": "distance(keyframe[throat.vertexIDs[0]], keyframe[throat.vertexIDs[-1]])",
+    "knot": "distance(keyframe[nozzle.knot[0]], keyframe[nozzle.knot[1]])",
+    "lips": "distance(keyframe[nozzle.lips[0]], keyframe[nozzle.lips[1]])",
+    "source": "Sources/BalloonCore/MeshAsset.swift:307-330"
+  },
+  "runtimeDefaults": {
+    "nozzleThicknessDefault": 1.0,
+    "nozzleTipThickeningDefault": [
+      2.0,
+      4.0
+    ],
+    "nozzleMaxStretchRatio": 2.0,
+    "source": "Sources/BalloonCore/MeshAsset.swift:281-301,349-357"
+  },
+  "assets": [
+    {
+      "asset": "Resources/meshes/bunny.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.010200838552543973,
+          "knot": 0.015224984872881452,
+          "lips": 0.011509438100712366
+        },
+        "max": {
+          "root": 0.017253782447648296,
+          "knot": 0.02132468018813903,
+          "lips": 0.012409136137026459
+        },
+        "standard": {
+          "root": 0.01047238965220283,
+          "knot": 0.015630281100561617,
+          "lips": 0.011815824733203917
+        }
+      }
+    },
+    {
+      "asset": "Resources/meshes/donut.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.012216340539179403,
+          "knot": 0.018087925030229598,
+          "lips": 0.010827320056951362
+        },
+        "max": {
+          "root": 0.017574491281110143,
+          "knot": 0.021445096499257316,
+          "lips": 0.011590129255590427
+        },
+        "standard": {
+          "root": 0.012452691055224974,
+          "knot": 0.01843787356034605,
+          "lips": 0.01103679708279584
+        }
+      }
+    },
+    {
+      "asset": "Resources/meshes/heart.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.00976627850075458,
+          "knot": 0.01736556285868609,
+          "lips": 0.011058980524577648
+        },
+        "max": {
+          "root": 0.016149775383453253,
+          "knot": 0.02055360600695852,
+          "lips": 0.01180319806733289
+        },
+        "standard": {
+          "root": 0.009922656130135262,
+          "knot": 0.01764362021210804,
+          "lips": 0.01123605689585527
+        }
+      }
+    },
+    {
+      "asset": "Resources/meshes/notes.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.008427743243906344,
+          "knot": 0.015348570873082782,
+          "lips": 0.010055802495465694
+        },
+        "max": {
+          "root": 0.013354655345659364,
+          "knot": 0.019939189029394077,
+          "lips": 0.01085955294932466
+        },
+        "standard": {
+          "root": 0.008664629418711059,
+          "knot": 0.015779986987411215,
+          "lips": 0.010338449998931697
+        }
+      }
+    },
+    {
+      "asset": "Resources/meshes/rabbit-cookie.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.00806705184342992,
+          "knot": 0.016974477395993746,
+          "lips": 0.010690279328810273
+        },
+        "max": {
+          "root": 0.009094905382272688,
+          "knot": 0.01801000381243946,
+          "lips": 0.010909290452442946
+        },
+        "standard": {
+          "root": 0.008158609657216407,
+          "knot": 0.01716713092924344,
+          "lips": 0.010811609725975115
+        }
+      }
+    },
+    {
+      "asset": "Resources/meshes/round.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.011347313118100012,
+          "knot": 0.017898445536960735,
+          "lips": 0.011146895616154506
+        },
+        "max": {
+          "root": 0.01867415368887093,
+          "knot": 0.023266569208080772,
+          "lips": 0.011900655122342918
+        },
+        "standard": {
+          "root": 0.011530937511680352,
+          "knot": 0.01818808160970757,
+          "lips": 0.011327276815343845
+        }
+      }
+    },
+    {
+      "asset": "Resources/meshes/treble.balloonmesh",
+      "nozzleRegion": "nozzle",
+      "vertexIDs": [
+        93,
+        94,
+        95,
+        0,
+        1,
+        2
+      ],
+      "pairs": {
+        "root": [
+          93,
+          2
+        ],
+        "knot": [
+          94,
+          1
+        ],
+        "lips": [
+          95,
+          0
+        ]
+      },
+      "thicknessScale": {
+        "assetOverride": null,
+        "effectiveForNozzle": 1.0
+      },
+      "tipThickening": {
+        "assetOverride": null,
+        "effective": [
+          2.0,
+          4.0
+        ],
+        "edgeThicknessFactorsByStartVertex": {
+          "94": 2.0,
+          "0": 2.0,
+          "95": 4.0
+        }
+      },
+      "maxStretchRatio": {
+        "assetOverride": null,
+        "effective": 2.0
+      },
+      "widthsMeters": {
+        "deflated": {
+          "root": 0.007766361630233335,
+          "knot": 0.013429961464164064,
+          "lips": 0.01191860157546596
+        },
+        "max": {
+          "root": 0.012914064598532332,
+          "knot": 0.02074698450962825,
+          "lips": 0.012884091192342727
+        },
+        "standard": {
+          "root": 0.007994015748834224,
+          "knot": 0.013823631780527625,
+          "lips": 0.0122679696406942
+        }
+      }
+    }
+  ]
+}

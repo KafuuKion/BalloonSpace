@@ -1,8 +1,11 @@
 # BalloonSpace 项目地图
 
-更新日期：2026-09-19
+更新日期：2026-09-20
 
 ## 入口
+
+- `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-model-review/`：模型与求解器只读复核、七资产颈部材料字段及三态宽度和复算脚本。关键梯度实现与红绿日志在上述接续文件指定的隔离分支。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-opus-liquid-commands-2026-09-19.md`：B17之后的水充放气命令发布修复包，包含误加空气、位置、斜坡和液体扣减行为。
 

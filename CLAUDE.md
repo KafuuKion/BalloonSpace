@@ -2,6 +2,8 @@
 
 本文件用于避免新Claude会话沿用旧项目恢复点。项目仍是Swift Package、macOS14+的BalloonSpace，通用工作规范见`docs/development-guide.md`§2、§3。
 
+2026-09-20重构接续优先读`docs/handoff/astra-single-ball-response-2026-09-20.md`。真实单球已试过四个模型，Astra本轮修中轴拟合的精确梯度；不能再按下文早期「只有8个数学例」恢复。用户保留颈部鼓起，允许颈与结口独立厚度并移除unified中旧的按厚度重推静息尺寸逻辑；解除孔环深度旧近似和按压局部性硬门，优先拖拽及局部形变。1.2.2水渲染发布由Opus单独收口，发布进度以`PROJECT_STATUS.md`与其水渲染报告为准。
+
 当前正式包为1.2.1build15，BuildInfo revision81525ad，用户已确认基础行为基本符合release。产品仍使用legacy物理；新的非线性算子仅在调查目录通过8个数学例，不能当成实际气球已重构完成。
 
 Fable接手2D重构时先读`docs/handoff/fable-orchestrator-rehaul-2026-09-19.md`，再按其顺序读取背景、完成事项与设计。只领取水渲染任务的Opus按`docs/handoff/claude-opus-water-rendering-2026-09-19.md`执行，不接管Core重构。
