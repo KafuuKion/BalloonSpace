@@ -9,6 +9,7 @@
   - `31e11ab` 第一轮：深蓝遮盖球皮、满腔液面随机高速闪烁
   - `d1fadfa` 第二轮：按需求方2026-09-19补充指引，水下按球的厚度吸收、液面化开、去掉水线亮带
   - `49fcdc7` 液面过渡带按需求方2026-09-20定案退回2 mm，并改正注释里一处没有证据的断言
+  - `eb0bcc9`、`161b100` bunny与donut旋转观察的出图与实测留档（结论：不属于渲染边界，见下）
 - worktree：`/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render`
 - 调查留档：该worktree内`data/investigations/liquid-surface-render-fix/`（两轮的改前红与改后绿、前后出图、参考图读数与脚本、Core侧CSV与探针）
 - 需求方参考图另存主仓库`data/investigations/liquid-surface-render-fix/user-input/`，原图未修改
@@ -111,6 +112,38 @@ round单腔那一轮未被驱动到充填两端，未覆盖其边界行为。
 - 2 mm过渡带是观感取值，没有实测标定，改这一个数即可。它与闪烁无关：半水位球每帧转0.4°的探针在半宽0.2 mm、1 mm、2 mm、4 mm四档上量到的水线净增翻新像素都是0（带水692、不带水692）。本轮修掉的闪烁来自驻波陡度，不是来自过渡带宽度。曾在代码注释里把2 mm写成「防闪烁的下限」，该说法没有证据支撑，已改正。
 - 部分充水的定量样本没有找到。部分充水时水下光程仍等于该处前后厚度，与满球同一口径，模型通用，但这一点是推理不是实测。
 - 吸收系数在不同球皮本色下的观感没有逐色核对，只在鲜绿与`ice`上看过。
+
+## 需求方2026-09-20第二次补充：bunny耳朵颈部不着水与腔间流动
+
+需求方指出bunny预览里水未进入颈部与耳朵，要求旋转各形态的bunny与donut观察水能否顺利无阻碍地在各腔体之间流动。出图与数据在worktree的`data/investigations/liquid-surface-render-fix/rotation-review/`与`core-evidence/`。
+
+### 结论一：bunny的耳朵与颈部根本不是腔，不是渲染缺陷也不是流动受阻
+
+`Resources/meshes/bunny.balloonmesh`：bunny只有**1个腔**`c1`（标准态y从-0.472到-0.185，下半的身体），**3个喉道**`t0`（右耳，21个顶点）、`t1`（左耳，20个顶点）、`nozzle`（底部结口）。整只球y从-0.479到-0.048，两只耳朵占了球高的上三成。对照：donut有6个腔`s0`到`s5`加1个喉道，rabbit-cookie有1个腔加2个喉道。
+
+三处规定彼此一致地让水进不去喉道：
+
+1. 资产：耳朵是喉道，不是腔。
+2. 物理：开发指引3.2第3条「喉道区不记气体、不施加面积约束」；`PhysicsWorld.liquidSurfaces`按`where !region.isThroat`跳过喉道。
+3. 渲染：`BalloonRenderer.liquidRegionTexture`只按`asset.chambers`建掩码，喉道恒为无腔；既有测试`testLiquidMaskLeavesDonutHoleAndBunnyThroatUnpainted`明确锁定「bunny喉道不属于c1，满水也不能被邻腔染蓝」。
+
+出图`bunny-rot180.png`把球转到耳朵朝下：两只耳朵已是整只球最低的部位，却完全没有水，水在耳根齐齐截断。
+
+要让水进耳朵与颈部，必须改资产（把耳朵升级为腔）或改Core（让喉道承载液体），两者都在本任务包边界外，交回编排者。注意`GasNetwork.liquidFlowBetweenChambers`的注释里已经写着「『水始终落在最下方』只在单腔内成立：朝上的附肢腔里那份水下不来」，说明附肢腔的问题Core已经考虑过，但前提是附肢得是腔。
+
+### 结论二：donut六腔之间的水流动顺利、无阻碍
+
+腔间液体输运存在且默认开：`GasNetwork.liquidFlowBetweenChambers`为`true`，`transferLiquid(dt:env:)`按液面高度差走托里拆利口径经喉道截面转移，每子步在第6.5步调用；donut六扇区按「共享至少两个顶点」判为直接相邻并成环连通，导通率取十倍口径。
+
+把水全部放进最高的腔再绕圈旋转，快慢两档实测：总液量542与1262帧逐帧不变（相对漂移2.4e-15）；水载入后第一帧就开始外流，纯静置2 s后起始腔精确归零、全部落到当时最低的两腔、途经腔无残留；六腔高度与液量的横截面相关系数-0.83到-0.90，逐腔时序滞后0到1帧。渲染侧出图也显示水位横穿六个扇区连续无缝。
+
+### 结论三：单点抓取转不动一只装水的donut（不属于渲染边界）
+
+探针记下抓取点相对实时重心的解缠角：绕圈拖拽只能把球转过115.8°（快档）到180.6°（慢档），松手净转角约0°。六分之一水量的对照摆幅几乎一样，所以不主要是水重。成因在抓取模型：`PhysicsWorld.grabBodyShare`为0.6（六成抓取力走整体平移而非力矩）、`grabMaxForce`为2 N、`grabMaxForceWeightMultiple`为1.0（上限压在球自重附近），加上水沉底后的单摆回复力矩。慢拖比快拖转得多，说明受限的是力矩权限而不是液体响应。交回编排者。
+
+### 顺带核对过的一处渲染侧风险（结论：没有问题）
+
+`LiquidSurfaceSnapshot.region`取自`SoftBalloon.regions`的下标，`liquidRegionTexture`的编号取自`asset.chambers`的次序，两者不一致就会串腔。`MeshInstantiation.makeRegions`先`append`全部腔再`append`全部喉道，腔的下标与`asset.chambers`逐一对应，没有问题。但登记一条已知限制：`liquidOrigins[6]`与`chambers.prefix(6)`的上限是6，donut正好用满，**再多一个腔会被静默丢掉**。
 
 ## 交回编排者的事项（不属于本渲染边界）
 
