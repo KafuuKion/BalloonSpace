@@ -659,11 +659,12 @@ final class BalloonRenderer {
                 float amplitude = clamp(liquid.z, -wavelength / 7.0, wavelength / 7.0);
                 float phase = 6.2831853 * dot(in.worldPosition - liquid.xy, tangent) / wavelength;
                 float d = dot(in.worldPosition - liquid.xy, normal) - amplitude * cos(phase);
-                // **液面两侧要化开，不许留一条硬边**（需求方2026-09-19：「实际上水线是不可见的」）。
-                // 乳胶球皮是半透的：光进到皮里先散射再出来，皮下几毫米内的东西看过去都是糊的，
-                // 所以水与气的交界在观感上是一段渐变而不是一条线。散射长度取8 mm（球皮厚度与
-                // 乳胶散射自由程的量级），液面两侧各化开这么多。
-                float submerged = 1.0 - smoothstep(-0.008, 0.008, d);
+                // 液面两侧只化开很小一点（需求方2026-09-19定案：不必大幅化开）。
+                // 2 mm是观感取值不是算出来的，按产品里球的典型尺度约两三个像素，
+                // 交界看着是一条干净的边而不是一段渐变。不取0只是让这条边有像素级的抗锯齿；
+                // 它与闪烁无关：旋转探针在0.2 mm到4 mm之间量到的水线净增翻新像素都是0，
+                // 本轮修掉的闪烁来自驻波陡度，不是来自这个过渡带的宽度。
+                float submerged = 1.0 - smoothstep(-0.002, 0.002, d);
                 // **水下不换球皮的颜色，明暗跟着球自己的厚度走**
                 // （1.2.1现场问题1，与需求方2026-09-19补充的观感指引；
                 //  参考图读数见`data/investigations/liquid-surface-render-fix/user-input/`）。
