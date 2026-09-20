@@ -291,3 +291,15 @@ Fable读图（`u6c-neck/png/static-vs-legacy-*.png`，等比例）：round在nor
 U6b回报后要做的事，按顺序：1）核对其提交、用例数与PNG，读关键轮廓图（三态、拖拽中、松手后）形成自己的判断；2）写第二份Astra升级包`docs/handoff/astra-single-ball-response-2-2026-09-20.md`（文件名可调），主问题一个：深度与颈环向在2D里的表示，证据为U6c（颈标定无正解、气嘴簇相似拟合把伸长当变宽、round颈成细刺）与Fable读图（round在normal已成水滴，机理是局部深度随当前几何）以及U6b动态结果；两个直接相关子问题：形态刚度随`T(lambda_ref)`进入硬化区使主体在颈根压住颈（round形态项2747N占85%以上），充气起步放空态`V_cap`只有标准态1/92导致首帧表压2e5Pa与提交率崩塌；附Fable重新提出的候选「参考局部深度」（每站点`D_i=2·r0_i·lambda_ref`，子步内常量，势能对位置精确可导，已无Astra此前指出的势能不一致问题）及其预测；一页格式，命令与提交号见各README；3）更新PROJECT_STATUS顶部与本文件；4）不合并U6c与U6b到main，不派新工，等需求方转Astra。
 
 分支与证据索引：U1系列`worktree-agent-aed456a7c59210e6d`（`1385968`）；U2`worktree-agent-a08ad8c0200014f1b`（`da29960`）；集成`claude/unified-integration`（`494ba77`，含U3b、U4、Astra`3e99b23`、U5`a853f34`、U6a）；颈`claude/unified-neck`（`832648b`）；Astra原始`codex/unified-fit-gradient`（`3e99b23`）。main只有文档与`UnifiedRows.swift`，产品默认legacy，未出包。
+
+### 十一之补五：U6b中途读数（2026-09-20约20:00，需求方离席中）
+
+U6b主动回报一次，全部为实测（产品口径`.convergedOnly`、`maxOuter=64`，非空载机器）：
+
+- 成本分段：放空静置段每子步15到90ms；再充气与极限两段外层顶死64、内层PCG每子步累计4.6万到7.8万次，round每子步3.2到4.6s，treble约为round的4到6倍。全长S5加S7共3840子步，round已跑6小时45分未结束，treble同比例外推单只需10到25小时。
+- 已完成：round与treble主体拖拽S6、细部拖拽S8全长严格跑完，提交率99.69%到100%；round与treble缩短版bestIterate三态跑完并出图；20帧/段严格口径提交率与成本诊断跑完，已定性为再充气段提交率1.3%、极限段0%，位置整段不提交、球不胀；11项测试0失败。
+- 在跑：round全长严格（第7小时）、treble全长严格（刚起）、round全长bestIterate诊断（约1到2小时）、treble缩短版严格120/60/60帧（第3小时，作treble严格口径先期读数）；treble全长bestIterate诊断在腾出核后接起。估计全长三态还需12到20小时。
+
+Fable处置：符合需求方「超过10小时可不再上弦」的条件，主对话保活已停，不再重新上弦。已要求U6b立即用显式路径提交已完成部分（S6/S8、缩短版bestIterate、20帧诊断、测试），各全长段结束后各自单独提交，不带`u6a-convergence-tolerance/logs/idle-commit-tests.log`。最终回报须标出全长严格口径下再充气与极限两段是否仍「整段不提交、球不胀」，以及bestIterate下球是否按预期胀起并保持形态辨识。
+
+对第二份Astra升级包的意义（推断）：20帧诊断把U6c发现的「充气起步表压尖峰导致提交率崩塌」从起步一帧扩展到整个再充气与极限段，即目前模型加纪律口径下动态充气整段不可用，比静态两状态过门的结论更硬；这条应并入子问题二，并明确问Astra：是纪律口径（未收敛即拒绝）该在动态段放宽为bestIterate加残差上界，还是模型侧必须先消掉压力尖峰。拖拽S6/S8严格口径99.69%到100%提交则说明拖拽在现模型下可用，是本批可保留的正向结果。
