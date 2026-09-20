@@ -281,3 +281,13 @@ U6c（opus，新worktree`claude/unified-neck`自`494ba77`）：颈厚度标定�
 U6c（分支`claude/unified-neck`，`832648b`）：参考尺寸已固定（气嘴区静息长度、静息环向半径、静息弧长份额与自相似`lambda_std`一律按资产标准几何除以常量`assetNozzleLambdaStd=1.15`，断的是读取而不是关刷新，非气嘴区逐位不变），结口三条`tipThickening`边与唇口两站点保持绝对系数，可充气颈的轴向、环向与形态派生刚度共用`s`。虚功标定无正的稳定解：round `s=-774`、treble `s=-86.9`；颈材料在整个量程能出的虚功只有4.16N/3.68N，而要平衡的是3247N/326N，其中85%到102%是主体形态能量压在颈根（round形态项2747N，`lambda_ref=5.797`贴着截断点5.8029，硬化使形态刚度暴涨）。准静态松弛（`s=1`）：treble normal到max颈长+28.3%、颈根宽+34.0%方向正确但只到资产目标的1/3到1/2且唇宽+26.2%不受控；round颈长+470%、颈根宽-80%被抽成细刺（`static-vs-legacy-round-max.png`一眼可见）。成因实测：气嘴簇相似拟合的环向半径`r=|x-m|`把伸长当变宽罚，真正的变窄读不到（max帧拟合尺度0.509、颈根站点半径13.1mm对实际颈根宽1.6mm）；两个参考候选（1.15与1.0）失败方式相同。充气轨迹提交率在充气命令下降到0.01到0.02（每子步3.5到7.6s），成因是放空态`V_cap`只有标准态的1/92、斜坡第一帧表压即2.16e5Pa。legacy门禁不变，19项测试18绿1红（红为差分噪声下界，梯度无误）。按Astra第四节口径升级为模型问题：颈的环向需要真正量宽度的读数（颈根、结、唇对边距离）并与轴向分开；形态刚度随`T(lambda_ref)`进入硬化区是主体在颈根压住颈的来源；充气起步的压力尖峰与提交率崩塌是动态验收前必须解决的前置问题。待U6b动态结果到齐后合并成第二份升级包。
 
 Fable读图（`u6c-neck/png/static-vs-legacy-*.png`，等比例）：round在normal的unified准静态平衡不是圆而是水滴，靠颈一侧约三分之一周长被拉成近直线的锥面，max更甚且颈成细刺；legacy两态都是圆体加短颈。treble在normal与max仍可辨识，孔比legacy小且max时被拉扁，颈短。round锥面的机理与U3d按压回退同源：局部深度`D_i=2r_i`随当前几何变化，靠颈一侧顶点被拉近中轴后深度变小、压力载荷`p·D`变小、曲率变小，直边自我维持。这是U3d「深度随当前几何」候选在最基本形状上的形态辨识反例，与颈标定失败一并进入第二份升级包；Astra此前拒绝的「参考局部深度」在拟合链式梯度修正后已无势能不一致问题（子步内深度为常量，势能对位置精确可导），可作为候选重新提出。
+
+### 十一之补四：离席恢复点（2026-09-20约19:10）
+
+需求方离席约14小时，Fable主对话在此之后压缩上下文，恢复时从本节接续，不重读全部历史。
+
+当前在跑：只有U6b（opus，集成worktree`/private/tmp/balloon-u3/integration`，分支`claude/unified-integration`，起点`494ba77`，未提交；证据目录`data/investigations/rehaul-2026-09/single-ball/u6b-dynamics/`已有README、`plot_outlines.py`、`plots/`与round/treble分目录；round三态严格口径探针进程在跑，treble三态与最终报告未出）。已告知它不再有时间限制，估计剩余超过10小时才会向主对话发一条消息。U6c已完成并提交（分支`claude/unified-neck`，`832648b`，未合并）。所有其他轨均已结束。
+
+U6b回报后要做的事，按顺序：1）核对其提交、用例数与PNG，读关键轮廓图（三态、拖拽中、松手后）形成自己的判断；2）写第二份Astra升级包`docs/handoff/astra-single-ball-response-2-2026-09-20.md`（文件名可调），主问题一个：深度与颈环向在2D里的表示，证据为U6c（颈标定无正解、气嘴簇相似拟合把伸长当变宽、round颈成细刺）与Fable读图（round在normal已成水滴，机理是局部深度随当前几何）以及U6b动态结果；两个直接相关子问题：形态刚度随`T(lambda_ref)`进入硬化区使主体在颈根压住颈（round形态项2747N占85%以上），充气起步放空态`V_cap`只有标准态1/92导致首帧表压2e5Pa与提交率崩塌；附Fable重新提出的候选「参考局部深度」（每站点`D_i=2·r0_i·lambda_ref`，子步内常量，势能对位置精确可导，已无Astra此前指出的势能不一致问题）及其预测；一页格式，命令与提交号见各README；3）更新PROJECT_STATUS顶部与本文件；4）不合并U6c与U6b到main，不派新工，等需求方转Astra。
+
+分支与证据索引：U1系列`worktree-agent-aed456a7c59210e6d`（`1385968`）；U2`worktree-agent-a08ad8c0200014f1b`（`da29960`）；集成`claude/unified-integration`（`494ba77`，含U3b、U4、Astra`3e99b23`、U5`a853f34`、U6a）；颈`claude/unified-neck`（`832648b`）；Astra原始`codex/unified-fit-gradient`（`3e99b23`）。main只有文档与`UnifiedRows.swift`，产品默认legacy，未出包。
