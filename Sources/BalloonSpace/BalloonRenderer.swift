@@ -638,6 +638,8 @@ final class BalloonRenderer {
 
         // IF-10：region纹理是按资产腔多边形在材料UV里预生成并最近采样的离散编号，
         // 不把整数region作为顶点varying插值。这样donut跨腔三角与bunny喉道不会误取邻腔液面。
+        // alpha提前取出来：水下那一段要用它（水比空气挡光），高光那边原样接着用。
+        float a = in.color.a;
         int liquidRegion = int(round(liquidRegions.sample(liquidRegionSampler, in.uvPattern).r * 255.0)) - 1;
         if (liquidRegion >= 0 && liquidRegion < 6) {
             float4 liquid = u.liquidOrigins[liquidRegion];
@@ -646,13 +648,47 @@ final class BalloonRenderer {
                 float2 normal = normalize(surface.xy);
                 float2 tangent = float2(-normal.y, normal.x);
                 float wavelength = max(surface.z, 1e-4);
+                // **驻波陡度上限**（1.2.1现场问题2：随机高速闪烁）。
+                // `SoftBalloon.liquidSurface`对满腔返回level = hMax，`liquidSurfaceWidth`在该高度
+                // 找不到跨越交点而返回0，于是`PhysicsWorld.liquidSurfaces`发出的波长落到1 mm下限，
+                // 而`surfaceWave`的上限仍是0.25×液深（round约25 mm）。直接代进去，水线的斜率
+                // 2πA/λ能到一百多：它在一个像素宽度里上下穿越几十次，出图是一片逐像素花点，
+                // 姿态或振幅每帧只动一点点，混叠结果就完全不同，观感正是随机高速闪烁。
+                // 真实自由面陡到A/λ ≈ 1/7（Stokes破碎极限）就碎了，不会更陡，按这个比值夹住振幅：
+                // 退化波长下振幅自动趋近0、液面回到平的，腔宽量级的正常波长下这一步不生效。
+                float amplitude = clamp(liquid.z, -wavelength / 7.0, wavelength / 7.0);
                 float phase = 6.2831853 * dot(in.worldPosition - liquid.xy, tangent) / wavelength;
-                float d = dot(in.worldPosition - liquid.xy, normal) - liquid.z * cos(phase);
-                // 水在球皮内：保留图案与高光，只把水下底色染蓝，水线加一道窄亮带。
-                float water = (1.0 - smoothstep(-0.002, 0.002, d)) * (0.74 + 0.10 * clamp(surface.w, 0.0, 1.0));
-                float line = 1.0 - smoothstep(0.0005, 0.003, abs(d));
-                base = mix(base, float3(0.08, 0.37, 0.72), water);
-                base += float3(0.20, 0.38, 0.52) * line * 0.35;
+                float d = dot(in.worldPosition - liquid.xy, normal) - amplitude * cos(phase);
+                // 液面两侧只化开很小一点（需求方2026-09-19定案：不必大幅化开）。
+                // 2 mm是观感取值不是算出来的，按产品里球的典型尺度约两三个像素，
+                // 交界看着是一条干净的边而不是一段渐变。不取0只是让这条边有像素级的抗锯齿；
+                // 它与闪烁无关：旋转探针在0.2 mm到4 mm之间量到的水线净增翻新像素都是0，
+                // 本轮修掉的闪烁来自驻波陡度，不是来自这个过渡带的宽度。
+                float submerged = 1.0 - smoothstep(-0.002, 0.002, d);
+                // **水下不换球皮的颜色，明暗跟着球自己的厚度走**
+                // （1.2.1现场问题1，与需求方2026-09-19补充的观感指引；
+                //  参考图读数见`data/investigations/liquid-surface-render-fix/user-input/`）。
+                //
+                // 水不是一层蓝漆。透过装水的球看见的仍是球皮自己的颜色，只是光穿过水的那一段
+                // 被按波长吃掉一部分：红吃得最多，蓝最少（Beer-Lambert），于是偏冷、偏暗、更浓。
+                // 所以这里按通道给**透射率**再乘到底色上，而不是mix到一个固定的蓝。
+                //
+                // 关键是**光程取什么**。光程是视线穿过水的长度，也就是该处球体的前后厚度：
+                // 水在该高度填满整个截面，所以水下任意一点的光程都等于局部厚度，与它在液面下多深无关。
+                // 需求方的参考图是一只装满水平摊的球，根本没有液面高度可言，却仍有完整的径向梯度：
+                // 中央厚处最暗最浓、边缘薄处接近球皮本色。按液面以下深度驱动会把梯度方向
+                // 固定成平行于液面，那是错的。
+                //
+                // 厚度用现成的伪法线z：正交投影下椭球的前后厚度正比于cosθ，轮廓处0、中央最大，
+                // `nzShared`就是这个余弦（弧面映射已经算过一份，不另算）。
+                //
+                // 系数由参考图定标：薄处与厚处的球皮本色相同，两处通道值相除即得水的透射率，
+                // 实测R为0.470、G为0.711、B为0.843，取负对数得(0.755, 0.341, 0.171)。
+                float thickness = clamp(nzShared, 0.0, 1.0);
+                float3 transmit = exp(-float3(0.755, 0.341, 0.171) * thickness);
+                base *= mix(float3(1.0), transmit, submerged);
+                // 水下更不透：空气球后面的桌面看得见，水球看不太见。同样按厚度给，完全不动色相。
+                a = mix(a, 1.0, 0.34 * submerged * thickness);
             }
         }
 
@@ -679,7 +715,6 @@ final class BalloonRenderer {
             gainRGB = mix(gainRGB, gainRGB * shift * 1.6, clamp(in.iridGain * fres, 0.0, 1.0));
         }
         // 高光是加在已经预乘过的颜色上的加性光：它让球皮更亮，但不改变遮挡关系
-        float a = in.color.a;
         float3 rgb = base * a + gainRGB * (0.35 + 0.65 * a);
         // alpha永远不能超过1（无论SDR还是EDR，预乘alpha的source-over合成都要求这一条）；
         // rgb在EDR渲染目标（rgba16Float，u.patternC.w非0）上不钳到1.0，

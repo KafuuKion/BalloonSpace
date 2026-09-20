@@ -1,0 +1,13 @@
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFieldTestCasesOffscreenReview]' passed (0.826 seconds).
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift:166: error: -[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceDoesNotDitherAcrossPixels] : XCTAssertLessThan failed: ("1685") is not less than ("62") - 满腔液面不得把球皮打成逐像素花点：干球2个尖点，带水1685个
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceDoesNotDitherAcrossPixels]' failed (0.399 seconds).
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift:223: error: -[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderAmplitudeChange] : XCTAssertLessThan failed: ("3037") is not less than ("200") - 姿态不动、只有晃荡振幅变，相邻帧大幅变色的像素仍有3037个
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderAmplitudeChange]' failed (0.385 seconds).
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift:201: error: -[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderSmallRotation] : XCTAssertLessThan failed: ("1830") is not less than ("1092") - 每帧只转0.4°：不带水翻新692个像素，带水翻新1830个，画面在自己翻新
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testFullChamberSurfaceIsStableUnderSmallRotation]' failed (0.603 seconds).
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/3f4ad789-c610-42eb-8264-f99a8fc29643/scratchpad/water-render/Tests/BalloonSpaceTests/LiquidSurfaceFieldTestRenderTests.swift:91: error: -[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinKeepsItsOwnHue] : XCTAssertGreaterThan failed: ("0.46198830409356734") is not greater than ("0.6900584795321638") - 水下球皮仍须以原色相为主：现在读到r=0.1345029239766082 g=0.46198830409356734 b=0.6900584795321638，蓝色把绿球皮整片换掉了
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinKeepsItsOwnHue]' failed (0.220 seconds).
+Test Case '-[BalloonSpaceTests.LiquidSurfaceFieldTestRenderTests testSubmergedSkinStaysDistinguishableFromDrySkin]' passed (0.207 seconds).
+	 Executed 6 tests, with 4 failures (0 unexpected) in 2.639 (2.640) seconds
+	 Executed 6 tests, with 4 failures (0 unexpected) in 2.639 (2.640) seconds
+	 Executed 6 tests, with 4 failures (0 unexpected) in 2.639 (2.640) seconds
