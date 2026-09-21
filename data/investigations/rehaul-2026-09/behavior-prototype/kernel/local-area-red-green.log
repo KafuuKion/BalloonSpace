@@ -1,0 +1,16 @@
+2026-09-21 local triangle area negative control
+
+Correct implementation command:
+swiftc -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-module-cache-local-area Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-local-area-tests && /private/tmp/balloon-v2-local-area-tests
+RESULT passed=18 failed=0 total=18
+
+Deliberately wrong temporary implementation:
+Only /private/tmp/Kernel-local-area-wrong.swift changed gradientI2 from a.perpendicularCCW * 0.5 to a.perpendicularCCW * -0.5. Repository sources remained correct.
+swiftc -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-module-cache-local-area-red /private/tmp/Kernel-local-area-wrong.swift KernelTests.swift -o /private/tmp/balloon-v2-local-area-tests-wrong && /private/tmp/balloon-v2-local-area-tests-wrong
+FAIL area pressure and multiplier sign: positive pressure must expand area
+FAIL hole pressure gradient: positive net-area pressure must push the hole boundary inward
+FAIL regular polygon pressure oracle: regular polygon equilibrium must remain valid
+FAIL triangle area math and identities: triangle area analytic gradient: actual=-0.12, expected=-0.06999999999784956, tolerance=2e-11
+RESULT passed=14 failed=4 total=18
+
+Boundary: this proves the new mathematical checks detect one concrete wrong local-area gradient. It does not by itself prove the round and treble startup trajectories pass.

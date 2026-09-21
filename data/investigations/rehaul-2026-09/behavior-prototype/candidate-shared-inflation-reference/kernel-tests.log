@@ -1,0 +1,24 @@
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS static reference area goal follows fill
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+PASS collapsed non-ring constraint failure
+PASS tension-only membrane and bilateral knot
+PASS angle force fill smoothstep
+PASS triangle shape math and response
+PASS triangle area math and identities
+PASS feasible area step root math
+PASS feasible step lambda scaling
+PASS internal triangle reflection failure
+PASS common inflation reference consistency
+PASS inflation reference path reflection
+RESULT passed=23 failed=0 total=23

@@ -1,0 +1,99 @@
+{
+  "date": "2026-09-21",
+  "directAssetVertexInterpolation": {
+    "boundaryProperCrossings": [],
+    "fractionDeflatedToNormal": 0.016666666666666666,
+    "triangleGeometry": {
+      "minimumDeterminantF": 0.05497997514826364,
+      "minimumDeterminantTriangle": 14,
+      "minimumSignedAreaSquareMeters": 3.4502951355708245e-07,
+      "minimumSignedAreaTriangle": 472,
+      "nonpositiveCount": 0
+    }
+  },
+  "failedStep": {
+    "areaResidualSquareMeters": -0.0004242821357988988,
+    "boundaryProperCrossings": [
+      {
+        "edgeA": [
+          67,
+          68
+        ],
+        "edgeB": [
+          77,
+          78
+        ]
+      },
+      {
+        "edgeA": [
+          70,
+          71
+        ],
+        "edgeB": [
+          72,
+          73
+        ]
+      },
+      {
+        "edgeA": [
+          70,
+          71
+        ],
+        "edgeB": [
+          74,
+          75
+        ]
+      },
+      {
+        "edgeA": [
+          72,
+          73
+        ],
+        "edgeB": [
+          74,
+          75
+        ]
+      },
+      {
+        "edgeA": [
+          119,
+          120
+        ],
+        "edgeB": [
+          128,
+          129
+        ]
+      },
+      {
+        "edgeA": [
+          120,
+          121
+        ],
+        "edgeB": [
+          127,
+          128
+        ]
+      }
+    ],
+    "failure": "invalidTopology",
+    "triangleGeometry": {
+      "minimumDeterminantF": 3.571688963835977e-08,
+      "minimumDeterminantTriangle": 492,
+      "minimumSignedAreaSquareMeters": 9.999986949615902e-13,
+      "minimumSignedAreaTriangle": 492,
+      "nonpositiveCount": 0
+    }
+  },
+  "fill": 0.008333333333333333,
+  "initialDeflated": {
+    "boundaryProperCrossings": [],
+    "triangleGeometry": {
+      "minimumDeterminantF": 0.04906377883816259,
+      "minimumDeterminantTriangle": 14,
+      "minimumSignedAreaSquareMeters": 3.096255610304799e-07,
+      "minimumSignedAreaTriangle": 472,
+      "nonpositiveCount": 0
+    }
+  },
+  "method": "offline geometry from persisted first-step positions and direct three-state vertex interpolation; no solver rerun"
+}

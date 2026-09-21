@@ -1,0 +1,16 @@
+{
+  "boundaryProperCrossings": [
+    {
+      "edgeA": [
+        98,
+        99
+      ],
+      "edgeB": [
+        103,
+        104
+      ]
+    }
+  ],
+  "date": "2026-09-21",
+  "method": "offline proper-crossing check from persisted control positions; no solver rerun"
+}

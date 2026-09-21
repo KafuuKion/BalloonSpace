@@ -1,0 +1,9 @@
+date=2026-09-21
+kernel_source_commit=b8421d9
+kernel_integrated_commit=0cf5d43
+first_step_command=bash data/investigations/rehaul-2026-09/behavior-prototype/candidate-feasible-step/run-first-step.sh
+first_step_result=round no failure; treble invalidTopology with 6 proper crossings; expansion stopped
+offline_command=python3 data/investigations/rehaul-2026-09/behavior-prototype/candidate-feasible-step/analyze-and-render.py
+offline_result=offline-geometry.json and treble-first-step-comparison.svg written without rerunning solver
+expanded_scenes=not run because treble failed the first-step gate
+kernel_tests=swiftc -warnings-as-errors -O; 20 passed, 0 failed

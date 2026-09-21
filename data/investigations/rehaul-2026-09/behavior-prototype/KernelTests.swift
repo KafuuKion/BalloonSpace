@@ -47,6 +47,26 @@ private func ringAngles(_ indices: [Int], rest: [Vec2], bending: Double, region:
     }
 }
 
+private func localAreaConstraints(
+    triangles: [[Int]],
+    rest: [Vec2],
+    fillCurve: FillCurve
+) throws -> [TriangleAreaConstraint] {
+    let areas = triangles.map { Geometry.signedArea(positions: rest, indices: $0) }
+    let total = areas.reduce(0.0, +)
+    return try zip(triangles, areas).map { triangle, area in
+        let weight = area / total
+        return try TriangleAreaConstraint(
+            i0: triangle[0],
+            i1: triangle[1],
+            i2: triangle[2],
+            deflatedArea: fillCurve.deflatedArea * weight,
+            normalArea: fillCurve.normalArea * weight,
+            maxArea: fillCurve.maxArea * weight
+        )
+    }
+}
+
 private func makeSquareKernel(
     side: Double = 0.2,
     fillCurve: FillCurve? = nil,
@@ -55,13 +75,15 @@ private func makeSquareKernel(
 ) throws -> Kernel {
     let rest = square(side)
     let indices = [0, 1, 2, 3]
+    let curve = fillCurve ?? FillCurve(deflatedArea: side * side, normalArea: side * side, maxArea: side * side)
     let reference = ReferenceShape(
         restPositions: rest,
         rings: [Ring(indices: indices, role: .outer)],
         distanceConstraints: ringEdges(indices, rest: rest, ea: PrototypeDefaults.membraneEA),
         angleConstraints: ringAngles(indices, rest: rest, bending: PrototypeDefaults.membraneB),
-        fillCurve: fillCurve ?? FillCurve(deflatedArea: side * side, normalArea: side * side, maxArea: side * side),
-        neck: nil
+        fillCurve: curve,
+        neck: nil,
+        triangleAreaConstraints: try localAreaConstraints(triangles: [[0, 1, 2], [0, 2, 3]], rest: rest, fillCurve: curve)
     )
     let inverseMasses = rest.indices.map { fixed.contains($0) ? 0.0 : 1.0 }
     return try Kernel(
@@ -135,19 +157,36 @@ private func testAreaPressureAndSolverMultiplierHaveSameSign() throws {
     try expect(result.diagnostics.solverAreaPressure > 0.0, "inflation XPBD multiplier must report positive pressure")
 }
 
+private func testStaticReferenceAreaGoalStillFollowsFill() throws {
+    var kernel = try makeSquareKernel(
+        side: 0.2,
+        fillCurve: FillCurve(deflatedArea: 0.02, normalArea: 0.04, maxArea: 0.06),
+        areaCompliance: 1e-5
+    )
+    let before = kernel.state.positions
+    kernel.setFill(1.0)
+    let result = kernel.step(dt: 1.0 / 120.0, substeps: 1, iterations: 1, gravity: .zero, ground: nil)
+    try expect(result.failure == nil, "static-reference nonnormal fill solve must remain valid")
+    try expect(result.diagnostics.triangleAreaConstraintMultipliers.contains(where: { $0 > 0.0 }), "static-reference area rows must activate at max fill")
+    try expect(zip(kernel.state.positions, before).contains(where: { ($0 - $1).length > 0.0 }), "static-reference max fill must move particles toward its area goal")
+}
+
 private func testAreaGradientMovesHoleInward() throws {
     let outer = square(0.4)
     let hole = square(0.2)
     let rest = outer + hole
     let outerIndices = [0, 1, 2, 3]
     let holeIndices = [4, 5, 6, 7]
+    let curve = FillCurve(deflatedArea: 0.12, normalArea: 0.13, maxArea: 0.14)
+    let materialTriangles = [[0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]]
     let reference = ReferenceShape(
         restPositions: rest,
         rings: [Ring(indices: outerIndices, role: .outer), Ring(indices: holeIndices, role: .hole)],
         distanceConstraints: ringEdges(outerIndices, rest: rest, ea: PrototypeDefaults.membraneEA) + ringEdges(holeIndices, rest: rest, ea: PrototypeDefaults.membraneEA),
         angleConstraints: [],
-        fillCurve: FillCurve(deflatedArea: 0.12, normalArea: 0.13, maxArea: 0.14),
-        neck: nil
+        fillCurve: curve,
+        neck: nil,
+        triangleAreaConstraints: try localAreaConstraints(triangles: materialTriangles, rest: rest, fillCurve: curve)
     )
     var kernel = try Kernel(state: ParticleState(positions: rest, velocities: Array(repeating: .zero, count: rest.count), inverseMasses: Array(repeating: 1.0, count: rest.count)), reference: reference)
     let holeBefore = abs(Geometry.signedArea(positions: kernel.state.positions, indices: holeIndices))
@@ -182,23 +221,27 @@ private func testSignedAngleConstraintReducesError() throws {
 private func testRegularPolygonStaticPressureOracle() throws {
     let count = 12
     let restRadius = 0.1
-    let rest = (0..<count).map { index -> Vec2 in
+    let boundary = (0..<count).map { index -> Vec2 in
         let angle = 2.0 * Double.pi * Double(index) / Double(count)
         return Vec2(x: restRadius * cos(angle), y: restRadius * sin(angle))
     }
+    let rest = boundary + [.zero]
     let indices = Array(0..<count)
     let restArea = abs(Geometry.signedArea(positions: rest, indices: indices))
     let goalArea = restArea * 1.15
+    let curve = FillCurve(deflatedArea: goalArea, normalArea: goalArea, maxArea: goalArea)
+    let materialTriangles = (0..<count).map { [count, $0, ($0 + 1) % count] }
     let reference = ReferenceShape(
         restPositions: rest,
         rings: [Ring(indices: indices, role: .outer)],
         distanceConstraints: ringEdges(indices, rest: rest, ea: PrototypeDefaults.membraneEA),
         angleConstraints: [],
-        fillCurve: FillCurve(deflatedArea: goalArea, normalArea: goalArea, maxArea: goalArea),
-        neck: nil
+        fillCurve: curve,
+        neck: nil,
+        triangleAreaConstraints: try localAreaConstraints(triangles: materialTriangles, rest: rest, fillCurve: curve)
     )
     var kernel = try Kernel(
-        state: ParticleState(positions: rest, velocities: Array(repeating: .zero, count: count), inverseMasses: Array(repeating: 1.0, count: count)),
+        state: ParticleState(positions: rest, velocities: Array(repeating: .zero, count: rest.count), inverseMasses: Array(repeating: 1.0, count: rest.count)),
         reference: reference
     )
     var result = kernel.step(dt: 1.0 / 120.0, substeps: 2, iterations: 8, gravity: .zero, ground: nil)
@@ -446,6 +489,18 @@ private func testTriangleShapeConstraintMathAndResponse() throws {
     try expectNear(constraint.energy(positions: rigidAndScaled), 0.0, tolerance: 1e-20, "triangle shape energy must ignore rigid motion and uniform scale")
     try expect(constraint.energy(positions: sheared) > 0.0, "triangle shear must have positive shape energy")
 
+    let homogeneityScale = 0.23
+    let scaledShear = sheared.map { $0 * homogeneityScale }
+    let scaledEvaluation = constraint.evaluate(positions: scaledShear)
+    try expectNear(scaledEvaluation.c1, evaluation.c1 * homogeneityScale * homogeneityScale, tolerance: 1e-12, "triangle C1 quadratic homogeneity")
+    try expectNear(scaledEvaluation.c2, evaluation.c2 * homogeneityScale * homogeneityScale, tolerance: 1e-12, "triangle C2 quadratic homogeneity")
+    try expectNear(constraint.energy(positions: scaledShear), constraint.energy(positions: sheared) * pow(homogeneityScale, 4.0), tolerance: 1e-15, "triangle shape energy fourth-order homogeneity")
+    let conformalNormal = constraint.evaluate(positions: referencePositions)
+    let conformalScaled = constraint.evaluate(positions: referencePositions.map { $0 * homogeneityScale })
+    let normalGradientNorm = conformalNormal.gradientsC1.i0.lengthSquared + conformalNormal.gradientsC1.i1.lengthSquared + conformalNormal.gradientsC1.i2.lengthSquared
+    let scaledGradientNorm = conformalScaled.gradientsC1.i0.lengthSquared + conformalScaled.gradientsC1.i1.lengthSquared + conformalScaled.gradientsC1.i2.lengthSquared
+    try expectNear(scaledGradientNorm, normalGradientNorm * homogeneityScale * homogeneityScale, tolerance: 1e-12, "triangle tangent stiffness quadratic homogeneity")
+
     let reference = ReferenceShape(
         restPositions: referencePositions,
         rings: [],
@@ -468,12 +523,128 @@ private func testTriangleShapeConstraintMathAndResponse() throws {
     }
 
     let deflated = try run(fill: 0.0)
-    try expect(deflated.positions == sheared, "fill zero must disable triangle shape force")
-    try expectNear(deflated.diagnostics.triangleConstraintMultipliers[0].x, 0.0, tolerance: 1e-15, "fill-zero C1 multiplier")
-    try expectNear(deflated.diagnostics.triangleConstraintMultipliers[0].y, 0.0, tolerance: 1e-15, "fill-zero C2 multiplier")
+    try expect(constraint.energy(positions: deflated.positions) < constraint.energy(positions: sheared), "fill zero must retain triangle shape response")
     let normal = try run(fill: 0.5)
     try expect(constraint.energy(positions: normal.positions) < constraint.energy(positions: sheared), "triangle shape solve must reduce shear energy")
     try expect(abs(normal.diagnostics.triangleConstraintMultipliers[0].x) + abs(normal.diagnostics.triangleConstraintMultipliers[0].y) > 0.0, "sheared triangle multipliers must activate")
+    for index in deflated.positions.indices {
+        try expectNear(deflated.positions[index].x, normal.positions[index].x, tolerance: 1e-12, "triangle shape x response must be fill-independent")
+        try expectNear(deflated.positions[index].y, normal.positions[index].y, tolerance: 1e-12, "triangle shape y response must be fill-independent")
+    }
+}
+
+private func testTriangleAreaGradientEnergyAndPressureIdentities() throws {
+    let positions = [Vec2(x: 0.01, y: -0.02), Vec2(x: 0.21, y: 0.03), Vec2(x: 0.04, y: 0.17)]
+    let constraint = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: 0.012, normalArea: 0.016, maxArea: 0.021)
+    let evaluation = constraint.evaluate(positions: positions)
+    let epsilon = 1e-7
+    for vertex in 0..<3 {
+        for axis in 0..<2 {
+            var plus = positions
+            var minus = positions
+            if axis == 0 {
+                plus[vertex].x += epsilon
+                minus[vertex].x -= epsilon
+            } else {
+                plus[vertex].y += epsilon
+                minus[vertex].y -= epsilon
+            }
+            let finiteDifference = (constraint.evaluate(positions: plus).signedArea - constraint.evaluate(positions: minus).signedArea) / (2.0 * epsilon)
+            let analytic = axis == 0 ? evaluation.gradients[vertex].x : evaluation.gradients[vertex].y
+            try expectNear(analytic, finiteDifference, tolerance: 2e-11, "triangle area analytic gradient")
+        }
+    }
+    let netGradient = evaluation.gradients.i0 + evaluation.gradients.i1 + evaluation.gradients.i2
+    try expectNear(netGradient.length, 0.0, tolerance: 1e-15, "triangle area gradients must have zero net force")
+    let torque = Vec2.cross(positions[0], evaluation.gradients.i0) + Vec2.cross(positions[1], evaluation.gradients.i1) + Vec2.cross(positions[2], evaluation.gradients.i2)
+    try expectNear(torque, 0.0, tolerance: 1e-15, "triangle area gradients must have zero net torque")
+
+    let alpha = 5e-5
+    let weights = [0.25, 0.75]
+    let residuals = [-0.003, 0.001]
+    let totalResidual = residuals.reduce(0.0, +)
+    let localEnergy = zip(residuals, weights).reduce(0.0) { $0 + $1.0 * $1.0 / (2.0 * alpha * $1.1) }
+    let deviationEnergy = zip(residuals, weights).reduce(0.0) { $0 + pow($1.0 - $1.1 * totalResidual, 2.0) / (2.0 * alpha * $1.1) }
+    try expectNear(localEnergy, totalResidual * totalResidual / (2.0 * alpha) + deviationEnergy, tolerance: 1e-15, "local area energy decomposition")
+    let pressures = zip(residuals, weights).map { -$0.0 / (alpha * $0.1) }
+    let averagePressure = zip(weights, pressures).reduce(0.0) { $0 + $1.0 * $1.1 }
+    try expectNear(averagePressure, -totalResidual / alpha, tolerance: 1e-12, "weighted local pressure must equal total constitutive pressure")
+}
+
+private func testFeasibleAreaStepMath() throws {
+    let triangle = [Vec2(x: 0.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let linear = FeasibleAreaStep.scale(
+        positions: triangle,
+        displacements: [.zero, .zero, Vec2(x: 0.0, y: -2.0)],
+        orientationSign: 1.0,
+        minimumOrientedArea: 0.0
+    )
+    try expectNear(linear, 0.45, tolerance: 1e-12, "linear crossing must stop at 0.9 of first root")
+
+    let quadratic = FeasibleAreaStep.scale(
+        positions: triangle,
+        displacements: [.zero, Vec2(x: -3.0, y: 0.0), Vec2(x: 0.0, y: -2.0)],
+        orientationSign: 1.0,
+        minimumOrientedArea: 0.0
+    )
+    try expectNear(quadratic, 0.3, tolerance: 1e-12, "quadratic path must detect interior inversion despite positive endpoints")
+
+    let translation = Vec2(x: 0.3, y: -0.2)
+    let rigid = FeasibleAreaStep.scale(
+        positions: triangle,
+        displacements: [translation, translation, translation],
+        orientationSign: 1.0,
+        minimumOrientedArea: 0.0
+    )
+    try expectNear(rigid, 1.0, tolerance: 0.0, "rigid translation must not be limited")
+}
+
+private func testFeasibleStepScalesAreaLambdaWithPositionUpdate() throws {
+    let rest = [
+        Vec2(x: 0.0, y: 0.0),
+        Vec2(x: -1.0, y: 0.0),
+        Vec2(x: 0.0, y: -1.0),
+        Vec2(x: 1.0, y: 0.0),
+        Vec2(x: 0.0, y: 1.0),
+    ]
+    let shape = try TriangleShapeConstraint(
+        i0: 0, i1: 1, i2: 2,
+        referencePositions: rest,
+        shearModulusMu2D: 1.0
+    )
+    let area = try TriangleAreaConstraint(
+        i0: 0, i1: 3, i2: 4,
+        deflatedArea: 0.5,
+        normalArea: 2.0,
+        maxArea: 2.0
+    )
+    let reference = ReferenceShape(
+        restPositions: rest,
+        rings: [],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.5, normalArea: 2.0, maxArea: 2.0),
+        neck: nil,
+        triangleConstraints: [shape],
+        triangleAreaConstraints: [area]
+    )
+    var kernel = try Kernel(
+        state: ParticleState(
+            positions: rest,
+            velocities: Array(repeating: .zero, count: rest.count),
+            inverseMasses: [1.0, 0.0, 0.0, 0.0, 0.0]
+        ),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    kernel.setFill(0.5)
+    let result = kernel.step(dt: 1.0 / 120.0, substeps: 1, iterations: 1, gravity: .zero, ground: nil)
+    try expect(result.failure == nil, "feasible step must preserve neighboring triangle orientation")
+    try expect(result.diagnostics.feasibilityLimitedUpdateCount == 1, "one area row must be limited")
+    try expect(result.diagnostics.minimumFeasibilityStepScale < 1.0, "limited row must report its applied scale")
+    let appliedLambda = result.diagnostics.triangleAreaConstraintMultipliers[0]
+    try expectNear(appliedLambda, -2.0 * kernel.state.positions[0].x, tolerance: 1e-12, "area lambda and position correction must use the same scale")
+    try expect(shape.evaluate(positions: kernel.state.positions).determinantF > 0.0, "neighbor triangle must stay positive")
 }
 
 private func testInternalTriangleReflectionFailsWithUnchangedOuterBoundary() throws {
@@ -509,6 +680,112 @@ private func testInternalTriangleReflectionFailsWithUnchangedOuterBoundary() thr
     try expect(result.failure == .invalidTopology, "reflected internal triangle must fail the whole step")
 }
 
+private func testCommonInflationReferenceConsistencyAndNormalIdentity() throws {
+    let normal = [Vec2(x: 0.0, y: 0.0), Vec2(x: 0.2, y: 0.0), Vec2(x: 0.0, y: 0.15)]
+    let deflated = [Vec2(x: 0.0, y: 0.0), Vec2(x: 0.08, y: 0.0), Vec2(x: 0.0, y: 0.045)]
+    let maximum = [Vec2(x: 0.0, y: 0.0), Vec2(x: 0.27, y: 0.015), Vec2(x: -0.01, y: 0.2)]
+    let geometry = InflationReferenceGeometry(deflatedPositions: deflated, normalPositions: normal, maxPositions: maximum)
+    let mu2D = 80.0
+    let shape = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: normal, shearModulusMu2D: mu2D)
+    let areas = [deflated, normal, maximum].map { Geometry.signedArea(positions: $0, indices: [0, 1, 2]) }
+    let localArea = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: areas[0], normalArea: areas[1], maxArea: areas[2])
+    let curve = FillCurve(deflatedArea: areas[0], normalArea: areas[1], maxArea: areas[2])
+    let dynamicReference = ReferenceShape(
+        restPositions: normal,
+        rings: [],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: curve,
+        neck: nil,
+        triangleConstraints: [shape],
+        triangleAreaConstraints: [localArea],
+        inflationReferenceGeometry: geometry
+    )
+
+    let fill = 0.25
+    let currentReference = geometry.positions(at: fill)
+    let evaluation = shape.evaluate(positions: currentReference, referencePositions: currentReference)
+    try expectNear(evaluation.c1, 0.0, tolerance: 1e-12, "common reference must have zero first shape residual")
+    try expectNear(evaluation.c2, 0.0, tolerance: 1e-12, "common reference must have zero second shape residual")
+
+    let normalMetric = shape.metric(referencePositions: normal)
+    let uniformlyScaled = normal.map { $0 * 0.4 }
+    let deflatedMetric = shape.metric(referencePositions: uniformlyScaled)
+    let normalEvaluation = shape.evaluate(positions: normal, metric: normalMetric)
+    let deflatedEvaluation = shape.evaluate(positions: uniformlyScaled, metric: deflatedMetric)
+    let normalGradientNorm = normalEvaluation.gradientsC1.i0.lengthSquared + normalEvaluation.gradientsC1.i1.lengthSquared + normalEvaluation.gradientsC1.i2.lengthSquared
+    let deflatedGradientNorm = deflatedEvaluation.gradientsC1.i0.lengthSquared + deflatedEvaluation.gradientsC1.i1.lengthSquared + deflatedEvaluation.gradientsC1.i2.lengthSquared
+    try expectNear(
+        normalMetric.referenceArea * normalGradientNorm,
+        deflatedMetric.referenceArea * deflatedGradientNorm,
+        tolerance: 1e-10,
+        "active reference area must cancel inverse-size shape-gradient scaling"
+    )
+
+    var equilibriumKernel = try Kernel(
+        state: ParticleState(positions: currentReference, velocities: Array(repeating: .zero, count: 3), inverseMasses: Array(repeating: 1.0, count: 3)),
+        reference: dynamicReference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    equilibriumKernel.setFill(fill)
+    try expectNear(equilibriumKernel.areaGoal, Geometry.signedArea(positions: currentReference, indices: [0, 1, 2]), tolerance: 1e-14, "area goal must come from the same active reference")
+    let equilibriumResult = equilibriumKernel.step(dt: 1.0 / 120.0, substeps: 1, iterations: 1, gravity: .zero, ground: nil)
+    try expect(equilibriumResult.failure == nil, "common reference equilibrium must remain valid")
+    for index in currentReference.indices {
+        try expectNear((equilibriumKernel.state.positions[index] - currentReference[index]).length, 0.0, tolerance: 1e-13, "solver must not move an exact common reference")
+    }
+
+    let displaced = [normal[0], normal[1] + Vec2(x: 0.012, y: 0.008), normal[2] + Vec2(x: 0.018, y: -0.006)]
+    let fixedReference = ReferenceShape(
+        restPositions: normal,
+        rings: [],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: curve,
+        neck: nil,
+        triangleConstraints: [shape],
+        triangleAreaConstraints: [localArea]
+    )
+    let initial = ParticleState(positions: displaced, velocities: Array(repeating: .zero, count: 3), inverseMasses: Array(repeating: 1.0, count: 3))
+    var dynamicNormalKernel = try Kernel(state: initial, reference: dynamicReference, parameters: KernelParameters(dampingRate: 0.0))
+    var fixedNormalKernel = try Kernel(state: initial, reference: fixedReference, parameters: KernelParameters(dampingRate: 0.0))
+    dynamicNormalKernel.setFill(0.5)
+    fixedNormalKernel.setFill(0.5)
+    let dynamicResult = dynamicNormalKernel.step(dt: 1.0 / 120.0, substeps: 1, iterations: 2, gravity: .zero, ground: nil)
+    let fixedResult = fixedNormalKernel.step(dt: 1.0 / 120.0, substeps: 1, iterations: 2, gravity: .zero, ground: nil)
+    try expect(dynamicResult.failure == fixedResult.failure, "normal dynamic and fixed references must have the same failure result")
+    for index in displaced.indices {
+        try expectNear((dynamicNormalKernel.state.positions[index] - fixedNormalKernel.state.positions[index]).length, 0.0, tolerance: 1e-14, "normal dynamic reference must preserve the previous solve")
+    }
+}
+
+private func testInflationReferenceRejectsInteriorReflection() throws {
+    let deflated = [Vec2(x: 0.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let normal = [Vec2(x: 0.0, y: 0.0), Vec2(x: -2.0, y: 0.0), Vec2(x: 0.0, y: -1.0)]
+    let shape = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: normal, shearModulusMu2D: 1.0)
+    let localArea = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: 0.5, normalArea: 1.0, maxArea: 1.0)
+    let reference = ReferenceShape(
+        restPositions: normal,
+        rings: [],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.5, normalArea: 1.0, maxArea: 1.0),
+        neck: nil,
+        triangleConstraints: [shape],
+        triangleAreaConstraints: [localArea],
+        inflationReferenceGeometry: InflationReferenceGeometry(deflatedPositions: deflated, normalPositions: normal, maxPositions: normal)
+    )
+    do {
+        _ = try Kernel(
+            state: ParticleState(positions: normal, velocities: Array(repeating: .zero, count: 3), inverseMasses: Array(repeating: 1.0, count: 3)),
+            reference: reference
+        )
+        throw TestFailure.assertion("reference path with an interior reflection must be rejected")
+    } catch KernelInputError.invalidReference {
+        return
+    }
+}
+
 @main
 private enum KernelTestMain {
     static func main() {
@@ -517,6 +794,7 @@ private enum KernelTestMain {
             ("discrete compliance normalization", testComplianceUsesDiscreteLengthNormalization),
             ("fill changes only area goal", testFillChangesOnlyAreaGoal),
             ("area pressure and multiplier sign", testAreaPressureAndSolverMultiplierHaveSameSign),
+            ("static reference area goal follows fill", testStaticReferenceAreaGoalStillFollowsFill),
             ("hole pressure gradient", testAreaGradientMovesHoleInward),
             ("signed angle correction", testSignedAngleConstraintReducesError),
             ("regular polygon pressure oracle", testRegularPolygonStaticPressureOracle),
@@ -529,7 +807,12 @@ private enum KernelTestMain {
             ("tension-only membrane and bilateral knot", testTensionOnlyMembraneAndBilateralKnotEdges),
             ("angle force fill smoothstep", testAngleShapeForceFollowsFillSmoothstep),
             ("triangle shape math and response", testTriangleShapeConstraintMathAndResponse),
+            ("triangle area math and identities", testTriangleAreaGradientEnergyAndPressureIdentities),
+            ("feasible area step root math", testFeasibleAreaStepMath),
+            ("feasible step lambda scaling", testFeasibleStepScalesAreaLambdaWithPositionUpdate),
             ("internal triangle reflection failure", testInternalTriangleReflectionFailsWithUnchangedOuterBoundary),
+            ("common inflation reference consistency", testCommonInflationReferenceConsistencyAndNormalIdentity),
+            ("inflation reference path reflection", testInflationReferenceRejectsInteriorReflection),
         ]
 
         var failures = 0

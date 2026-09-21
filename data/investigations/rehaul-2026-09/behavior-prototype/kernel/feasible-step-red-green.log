@@ -1,0 +1,14 @@
+2026-09-21 positive-triangle feasible-step negative control
+
+Correct implementation command:
+swiftc -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-module-cache-feasible Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-feasible-tests && /private/tmp/balloon-v2-feasible-tests
+RESULT passed=20 failed=0 total=20
+
+Deliberately disabled temporary implementation:
+Only /private/tmp/Kernel-feasible-disabled.swift forced FeasibleAreaStep.scale to return 1 after computing the same root. Repository sources remained enabled.
+swiftc -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-module-cache-feasible-red /private/tmp/Kernel-feasible-disabled.swift KernelTests.swift -o /private/tmp/balloon-v2-feasible-tests-disabled && /private/tmp/balloon-v2-feasible-tests-disabled
+FAIL feasible area step root math: linear crossing must stop at 0.9 of first root: actual=1.0, expected=0.45, tolerance=1e-12
+FAIL feasible step lambda scaling: feasible step must preserve neighboring triangle orientation
+RESULT passed=18 failed=2 total=20
+
+The correct test also covers a quadratic path whose endpoints are positive but whose interior crosses zero, an unrestricted rigid translation, and synchronized position/lambda scaling.

@@ -1,0 +1,76 @@
+{
+  "areaResidualSquareMeters": -0.0004669761014430224,
+  "boundaryProperCrossings": [
+    {
+      "edgeA": [
+        67,
+        68
+      ],
+      "edgeB": [
+        77,
+        78
+      ]
+    },
+    {
+      "edgeA": [
+        69,
+        70
+      ],
+      "edgeB": [
+        75,
+        76
+      ]
+    },
+    {
+      "edgeA": [
+        98,
+        99
+      ],
+      "edgeB": [
+        102,
+        103
+      ]
+    },
+    {
+      "edgeA": [
+        99,
+        100
+      ],
+      "edgeB": [
+        101,
+        102
+      ]
+    },
+    {
+      "edgeA": [
+        120,
+        121
+      ],
+      "edgeB": [
+        127,
+        128
+      ]
+    },
+    {
+      "edgeA": [
+        122,
+        123
+      ],
+      "edgeB": [
+        124,
+        125
+      ]
+    }
+  ],
+  "date": "2026-09-21",
+  "failure": "invalidTopology",
+  "method": "offline geometry from persisted first-step positions; no solver rerun",
+  "shape": "treble",
+  "triangleGeometry": {
+    "minimumDeterminantF": 4.631263424279924e-05,
+    "minimumDeterminantTriangle": 491,
+    "minimumSignedAreaSquareMeters": 7.001115451266138e-10,
+    "minimumSignedAreaTriangle": 472,
+    "nonpositiveCount": 0
+  }
+}

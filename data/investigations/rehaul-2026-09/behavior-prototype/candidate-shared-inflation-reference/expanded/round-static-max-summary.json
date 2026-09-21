@@ -1,0 +1,75 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 0
+    },
+    {
+      "detects" : "局部二维形态单元相对normal参考发生反向",
+      "failureAction" : "停止轨迹并保留首个反向单元，不调门限掩盖",
+      "name" : "triangle-orientation",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 0
+    },
+    {
+      "detects" : "三态短持有期间轮廓是否持续漂离真实输入，而不是只看末帧",
+      "failureAction" : "若漂移影响形状辨识，先核对固定参考转角与材料目标是否矛盾",
+      "name" : "contour-time-series-recorded",
+      "observed" : 0.0011095425989459103,
+      "status" : "measured"
+    }
+  ],
+  "firstFailureCrossings" : [
+
+  ],
+  "frameCount" : 61,
+  "medianSubstepCostSeconds" : 0.017161965370178223,
+  "minimumTriangleSignedAreaRatio" : 1.37783375651977,
+  "p99SubstepCostSeconds" : 0.022615015506744385,
+  "peakBoundaryRigidRemovedDeformationMeters" : 0.0033911027779042354,
+  "peakGroundPenetrationMeters" : 0,
+  "peakInvertedTriangles" : 0,
+  "peakNewTrueCrossings" : 0,
+  "peakResidualSpeedMetersPerSecond" : 0.08792446409432152,
+  "peakRigidRemovedDeformationMeters" : 0.0011095425989459103,
+  "scene" : "static-max",
+  "shape" : "round",
+  "status" : "ran-to-end"
+}

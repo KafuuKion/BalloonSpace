@@ -137,6 +137,14 @@ public struct TriangleShapeEvaluation: Sendable {
     public var gradientsC2: TriangleShapeGradients
 }
 
+struct TriangleShapeMetric: Sendable {
+    let inv00: Double
+    let inv01: Double
+    let inv10: Double
+    let inv11: Double
+    let referenceArea: Double
+}
+
 public struct TriangleShapeConstraint: Sendable {
     public static let minimumReferenceDoubleArea = 1e-12 // m^2
     public static let minimumDeterminantF = 1e-10 // dimensionless
@@ -175,14 +183,35 @@ public struct TriangleShapeConstraint: Sendable {
     public var compliance: Double { 1.0 / (shearModulusMu2D * referenceArea) }
 
     public func evaluate(positions: [Vec2]) -> TriangleShapeEvaluation {
+        evaluate(positions: positions, metric: TriangleShapeMetric(inv00: inv00, inv01: inv01, inv10: inv10, inv11: inv11, referenceArea: referenceArea))
+    }
+
+    public func evaluate(positions: [Vec2], referencePositions: [Vec2]) -> TriangleShapeEvaluation {
+        evaluate(positions: positions, metric: metric(referencePositions: referencePositions))
+    }
+
+    func metric(referencePositions: [Vec2]) -> TriangleShapeMetric {
+        let r1 = referencePositions[i1] - referencePositions[i0]
+        let r2 = referencePositions[i2] - referencePositions[i0]
+        let determinant = Vec2.cross(r1, r2)
+        return TriangleShapeMetric(
+            inv00: r2.y / determinant,
+            inv01: -r2.x / determinant,
+            inv10: -r1.y / determinant,
+            inv11: r1.x / determinant,
+            referenceArea: 0.5 * abs(determinant)
+        )
+    }
+
+    func evaluate(positions: [Vec2], metric: TriangleShapeMetric) -> TriangleShapeEvaluation {
         let a = positions[i1] - positions[i0]
         let b = positions[i2] - positions[i0]
-        let f1 = a * inv00 + b * inv10
-        let f2 = a * inv01 + b * inv11
-        let gradient1I1 = f1 * inv00 - f2 * inv01
-        let gradient1I2 = f1 * inv10 - f2 * inv11
-        let gradient2I1 = f2 * inv00 + f1 * inv01
-        let gradient2I2 = f2 * inv10 + f1 * inv11
+        let f1 = a * metric.inv00 + b * metric.inv10
+        let f2 = a * metric.inv01 + b * metric.inv11
+        let gradient1I1 = f1 * metric.inv00 - f2 * metric.inv01
+        let gradient1I2 = f1 * metric.inv10 - f2 * metric.inv11
+        let gradient2I1 = f2 * metric.inv00 + f1 * metric.inv01
+        let gradient2I2 = f2 * metric.inv10 + f1 * metric.inv11
         return TriangleShapeEvaluation(
             c1: 0.5 * (f1.lengthSquared - f2.lengthSquared),
             c2: Vec2.dot(f1, f2),
@@ -195,6 +224,82 @@ public struct TriangleShapeConstraint: Sendable {
     public func energy(positions: [Vec2]) -> Double {
         let evaluation = evaluate(positions: positions)
         return 0.5 * shearModulusMu2D * referenceArea * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
+    }
+}
+
+public struct InflationReferenceGeometry: Sendable {
+    public let deflatedPositions: [Vec2]
+    public let normalPositions: [Vec2]
+    public let maxPositions: [Vec2]
+
+    public init(deflatedPositions: [Vec2], normalPositions: [Vec2], maxPositions: [Vec2]) {
+        self.deflatedPositions = deflatedPositions
+        self.normalPositions = normalPositions
+        self.maxPositions = maxPositions
+    }
+
+    public func positions(at fill: Double) -> [Vec2] {
+        let f = min(max(fill, 0.0), 1.0)
+        let first: [Vec2]
+        let second: [Vec2]
+        let t: Double
+        if f <= 0.5 {
+            first = deflatedPositions
+            second = normalPositions
+            t = f / 0.5
+        } else {
+            first = normalPositions
+            second = maxPositions
+            t = (f - 0.5) / 0.5
+        }
+        return zip(first, second).map { $0 + ($1 - $0) * t }
+    }
+}
+
+public struct TriangleAreaEvaluation: Sendable {
+    public var signedArea: Double
+    public var gradients: TriangleShapeGradients
+}
+
+public struct TriangleAreaConstraint: Sendable {
+    public static let minimumTargetArea = 1e-12 // m^2
+
+    public let i0: Int
+    public let i1: Int
+    public let i2: Int
+    public let deflatedArea: Double
+    public let normalArea: Double
+    public let maxArea: Double
+
+    public init(i0: Int, i1: Int, i2: Int, deflatedArea: Double, normalArea: Double, maxArea: Double) throws {
+        guard Set([i0, i1, i2]).count == 3,
+              [deflatedArea, normalArea, maxArea].allSatisfy({ $0.isFinite && $0 > Self.minimumTargetArea }) else {
+            throw KernelInputError.invalidConstraint
+        }
+        self.i0 = i0
+        self.i1 = i1
+        self.i2 = i2
+        self.deflatedArea = deflatedArea
+        self.normalArea = normalArea
+        self.maxArea = maxArea
+    }
+
+    public func goal(at fill: Double) -> Double {
+        FillCurve(deflatedArea: deflatedArea, normalArea: normalArea, maxArea: maxArea).area(at: fill)
+    }
+
+    public func evaluate(positions: [Vec2]) -> TriangleAreaEvaluation {
+        let x0 = positions[i0]
+        let x1 = positions[i1]
+        let x2 = positions[i2]
+        let a = x1 - x0
+        let b = x2 - x0
+        let gradientI1 = -(b.perpendicularCCW) * 0.5
+        let gradientI2 = a.perpendicularCCW * 0.5
+        return TriangleAreaEvaluation(
+            signedArea: 0.5 * Vec2.cross(a, b),
+            gradients: TriangleShapeGradients(i0: -(gradientI1 + gradientI2), i1: gradientI1, i2: gradientI2)
+        )
     }
 }
 
@@ -278,6 +383,8 @@ public struct ReferenceShape: Sendable {
     public var fillCurve: FillCurve
     public var neck: NeckSpec?
     public var triangleConstraints: [TriangleShapeConstraint]
+    public var triangleAreaConstraints: [TriangleAreaConstraint]
+    public var inflationReferenceGeometry: InflationReferenceGeometry?
 
     public init(
         restPositions: [Vec2],
@@ -286,7 +393,9 @@ public struct ReferenceShape: Sendable {
         angleConstraints: [AngleConstraint],
         fillCurve: FillCurve,
         neck: NeckSpec?,
-        triangleConstraints: [TriangleShapeConstraint] = []
+        triangleConstraints: [TriangleShapeConstraint] = [],
+        triangleAreaConstraints: [TriangleAreaConstraint] = [],
+        inflationReferenceGeometry: InflationReferenceGeometry? = nil
     ) {
         self.restPositions = restPositions
         self.rings = rings
@@ -295,6 +404,8 @@ public struct ReferenceShape: Sendable {
         self.fillCurve = fillCurve
         self.neck = neck
         self.triangleConstraints = triangleConstraints
+        self.triangleAreaConstraints = triangleAreaConstraints
+        self.inflationReferenceGeometry = inflationReferenceGeometry
     }
 }
 
@@ -390,6 +501,9 @@ public struct KernelDiagnostics: Sendable {
     public var topologyValid: Bool
     public var distanceConstraintMultipliers: [Double]
     public var triangleConstraintMultipliers: [Vec2]
+    public var triangleAreaConstraintMultipliers: [Double]
+    public var feasibilityLimitedUpdateCount: Int
+    public var minimumFeasibilityStepScale: Double
     public var substepsCompleted: Int
     public var iterationsPerSubstep: Int
 }
@@ -422,6 +536,73 @@ public enum Geometry {
     }
 }
 
+enum FeasibleAreaStep {
+    static let safetyFraction = 0.9
+
+    static func scale(
+        positions: [Vec2],
+        displacements: [Vec2],
+        orientationSign: Double,
+        minimumOrientedArea: Double
+    ) -> Double {
+        precondition(positions.count == 3 && displacements.count == 3)
+        let edge1 = positions[1] - positions[0]
+        let edge2 = positions[2] - positions[0]
+        let deltaEdge1 = displacements[1] - displacements[0]
+        let deltaEdge2 = displacements[2] - displacements[0]
+        let a = orientationSign * 0.5 * Vec2.cross(edge1, edge2) - minimumOrientedArea
+        let b = orientationSign * 0.5 * (Vec2.cross(deltaEdge1, edge2) + Vec2.cross(edge1, deltaEdge2))
+        let c = orientationSign * 0.5 * Vec2.cross(deltaEdge1, deltaEdge2)
+        if a <= 0.0 { return 0.0 }
+        guard let first = firstPositiveRoot(a: a, b: b, c: c), first <= 1.0 else { return 1.0 }
+        return max(0.0, min(1.0, safetyFraction * first))
+    }
+
+    private static func firstPositiveRoot(a: Double, b: Double, c: Double) -> Double? {
+        let coefficientScale = max(abs(a), abs(b), abs(c), Double.leastNormalMagnitude)
+        if abs(c) <= 32.0 * Double.ulpOfOne * coefficientScale {
+            if b >= 0.0 { return nil }
+            let root = -a / b
+            return root > 0.0 ? root : nil
+        }
+        var discriminant = b * b - 4.0 * c * a
+        let discriminantScale = max(abs(b * b), abs(4.0 * c * a), Double.leastNormalMagnitude)
+        if discriminant < 0.0 && discriminant >= -64.0 * Double.ulpOfOne * discriminantScale {
+            discriminant = 0.0
+        }
+        if discriminant < 0.0 { return nil }
+        let squareRoot = sqrt(discriminant)
+        let q = -0.5 * (b + (b >= 0.0 ? squareRoot : -squareRoot))
+        var roots: [Double] = []
+        if q != 0.0 {
+            roots.append(q / c)
+            roots.append(a / q)
+        } else {
+            roots.append(-b / (2.0 * c))
+        }
+        return roots.filter { $0 > 0.0 }.min()
+    }
+}
+
+private struct MaterialTriangle: Sendable {
+    let indices: [Int]
+    let orientationSign: Double
+    var minimumOrientedArea: Double
+}
+
+private struct MaterialTriangleKey: Hashable {
+    let a: Int
+    let b: Int
+    let c: Int
+
+    init(_ values: [Int]) {
+        let sorted = values.sorted()
+        a = sorted[0]
+        b = sorted[1]
+        c = sorted[2]
+    }
+}
+
 public struct Kernel: Sendable {
     public var state: ParticleState
     public let reference: ReferenceShape
@@ -431,12 +612,23 @@ public struct Kernel: Sendable {
     public private(set) var failure: KernelFailure?
 
     private let ringOrientationSigns: [Double]
-    private var lastAreaLambda: Double = 0.0
+    private let normalTriangleAreaSum: Double
+    private let materialTriangles: [MaterialTriangle]
+    private let incidentMaterialTriangles: [[Int]]
+    private let distanceAffectedTriangles: [[Int]]
+    private let angleAffectedTriangles: [[Int]]
+    private let shapeAffectedTriangles: [[Int]]
+    private let areaAffectedTriangles: [[Int]]
+    private var activeShapeMetrics: [TriangleShapeMetric]
+    private var activeAreaGoals: [Double]
+    private var lastAreaLambdas: [Double] = []
     private var lastDistanceLambdas: [Double] = []
     private var lastTriangleLambdas: [Vec2] = []
     private var lastSubstepDuration: Double = PrototypeDefaults.timeStep / Double(PrototypeDefaults.substeps)
     private var completedSubsteps: Int = 0
     private var lastIterations: Int = 0
+    private var feasibilityLimitedUpdateCount: Int = 0
+    private var minimumFeasibilityStepScale: Double = 1.0
 
     public init(state: ParticleState, reference: ReferenceShape, parameters: KernelParameters = KernelParameters()) throws {
         try Self.validateInput(state: state, reference: reference, parameters: parameters)
@@ -446,12 +638,33 @@ public struct Kernel: Sendable {
         self.ringOrientationSigns = reference.rings.map { ring in
             Geometry.signedArea(positions: reference.restPositions, indices: ring.indices) >= 0.0 ? 1.0 : -1.0
         }
+        self.normalTriangleAreaSum = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.normalArea }
+        let materialTopology = Self.makeMaterialTopology(reference: reference, particleCount: state.positions.count)
+        self.materialTriangles = materialTopology.triangles
+        self.incidentMaterialTriangles = materialTopology.incident
+        self.distanceAffectedTriangles = reference.distanceConstraints.map { Self.unionIncident([$0.i, $0.j], incident: materialTopology.incident) }
+        self.angleAffectedTriangles = reference.angleConstraints.map { Self.unionIncident([$0.previous, $0.center, $0.next], incident: materialTopology.incident) }
+        self.shapeAffectedTriangles = reference.triangleConstraints.map { Self.unionIncident([$0.i0, $0.i1, $0.i2], incident: materialTopology.incident) }
+        self.areaAffectedTriangles = reference.triangleAreaConstraints.map { Self.unionIncident([$0.i0, $0.i1, $0.i2], incident: materialTopology.incident) }
+        let initialInflationPositions = reference.inflationReferenceGeometry?.positions(at: 0.5)
+        self.activeShapeMetrics = reference.triangleConstraints.map { constraint in
+            initialInflationPositions.map { constraint.metric(referencePositions: $0) }
+                ?? TriangleShapeMetric(inv00: constraint.inv00, inv01: constraint.inv01, inv10: constraint.inv10, inv11: constraint.inv11, referenceArea: constraint.referenceArea)
+        }
+        self.activeAreaGoals = reference.triangleAreaConstraints.map { constraint in
+            initialInflationPositions.map { constraint.evaluate(positions: $0).signedArea }
+                ?? constraint.normalArea
+        }
         if !topologyIsValid(positions: state.positions, checkOrientation: true) {
             throw KernelInputError.invalidRing
         }
     }
 
-    public var areaGoal: Double { reference.fillCurve.area(at: fill) }
+    public var areaGoal: Double {
+        guard let geometry = reference.inflationReferenceGeometry else { return reference.fillCurve.area(at: fill) }
+        let positions = geometry.positions(at: fill)
+        return reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.evaluate(positions: positions).signedArea }
+    }
 
     public mutating func setFill(_ amount: Double) {
         precondition(amount.isFinite, "fill must be finite")
@@ -484,6 +697,8 @@ public struct Kernel: Sendable {
         let started = Date().timeIntervalSinceReferenceDate
         completedSubsteps = 0
         lastIterations = iterations
+        feasibilityLimitedUpdateCount = 0
+        minimumFeasibilityStepScale = 1.0
 
         if let failure {
             return makeResult(failure: failure, ground: ground, started: started)
@@ -492,6 +707,7 @@ public struct Kernel: Sendable {
             failure = .nonFiniteState
             return makeResult(failure: failure, ground: ground, started: started)
         }
+        updateActiveInflationReference()
         if !topologyIsValid(positions: state.positions, checkOrientation: true) {
             failure = .invalidTopology
             return makeResult(failure: failure, ground: ground, started: started)
@@ -500,22 +716,29 @@ public struct Kernel: Sendable {
         let h = dt / Double(substeps)
         lastSubstepDuration = h
         for _ in 0..<substeps {
+            updateActiveInflationReference()
             let substepStart = state.positions
             let damping = exp(-parameters.dampingRate * h)
+            var predictedDisplacements = Array(repeating: Vec2.zero, count: state.positions.count)
             for index in state.positions.indices {
                 if state.inverseMasses[index] > 0.0 {
                     state.velocities[index] = (state.velocities[index] + gravity * h) * damping
-                    state.positions[index] += state.velocities[index] * h
+                    predictedDisplacements[index] = state.velocities[index] * h
                 } else {
                     state.velocities[index] = .zero
                 }
+            }
+            let predictionScale = feasiblePredictionScale(displacements: predictedDisplacements)
+            recordFeasibilityScale(predictionScale)
+            for index in state.positions.indices {
+                state.positions[index] += predictedDisplacements[index] * predictionScale
             }
             state.previousPositions = substepStart
 
             var distanceLambdas = Array(repeating: 0.0, count: reference.distanceConstraints.count)
             var angleLambdas = Array(repeating: 0.0, count: reference.angleConstraints.count)
             var triangleLambdas = Array(repeating: Vec2.zero, count: reference.triangleConstraints.count)
-            var areaLambda = 0.0
+            var areaLambdas = Array(repeating: 0.0, count: reference.triangleAreaConstraints.count)
             var grabLambda = Vec2.zero
             var groundLambdas = Array(repeating: 0.0, count: state.positions.count)
 
@@ -523,13 +746,13 @@ public struct Kernel: Sendable {
                 solveDistances(h: h, lambdas: &distanceLambdas)
                 solveAngles(h: h, lambdas: &angleLambdas)
                 solveTriangleShapes(h: h, lambdas: &triangleLambdas)
-                solveArea(h: h, lambda: &areaLambda)
+                solveTriangleAreas(h: h, lambdas: &areaLambdas)
                 solveGrab(h: h, lambda: &grabLambda)
                 if let ground { solveGround(ground, h: h, lambdas: &groundLambdas) }
             }
             lastDistanceLambdas = distanceLambdas
             lastTriangleLambdas = triangleLambdas
-            lastAreaLambda = areaLambda
+            lastAreaLambdas = areaLambdas
 
             for index in state.positions.indices {
                 if state.inverseMasses[index] > 0.0 {
@@ -596,10 +819,192 @@ public struct Kernel: Sendable {
                 throw KernelInputError.invalidConstraint
             }
         }
+        for constraint in reference.triangleAreaConstraints {
+            guard (0..<count).contains(constraint.i0), (0..<count).contains(constraint.i1), (0..<count).contains(constraint.i2) else {
+                throw KernelInputError.invalidConstraint
+            }
+        }
+        if !reference.triangleAreaConstraints.isEmpty {
+            let sums = reference.triangleAreaConstraints.reduce(into: [0.0, 0.0, 0.0]) { partial, constraint in
+                partial[0] += constraint.deflatedArea
+                partial[1] += constraint.normalArea
+                partial[2] += constraint.maxArea
+            }
+            for index in 0..<3 {
+                let tolerance = max(1e-12, abs(fillAreas[index]) * 1e-10)
+                guard abs(sums[index] - fillAreas[index]) <= tolerance else { throw KernelInputError.invalidReference }
+            }
+        }
+        if let geometry = reference.inflationReferenceGeometry {
+            let states = [geometry.deflatedPositions, geometry.normalPositions, geometry.maxPositions]
+            guard states.allSatisfy({ $0.count == count && $0.allSatisfy(\.isFinite) }) else {
+                throw KernelInputError.invalidReference
+            }
+            var triangles: [[Int]] = []
+            var seen: Set<MaterialTriangleKey> = []
+            for constraint in reference.triangleConstraints {
+                let indices = [constraint.i0, constraint.i1, constraint.i2]
+                if seen.insert(MaterialTriangleKey(indices)).inserted { triangles.append(indices) }
+            }
+            for constraint in reference.triangleAreaConstraints {
+                let indices = [constraint.i0, constraint.i1, constraint.i2]
+                if seen.insert(MaterialTriangleKey(indices)).inserted { triangles.append(indices) }
+            }
+            for indices in triangles {
+                let normalDeterminant = 2.0 * Geometry.signedArea(positions: geometry.normalPositions, indices: indices)
+                guard normalDeterminant != 0.0 else { throw KernelInputError.invalidReference }
+                let orientationSign = normalDeterminant > 0.0 ? 1.0 : -1.0
+                guard Self.referenceSegmentStaysPositive(
+                    from: geometry.deflatedPositions,
+                    to: geometry.normalPositions,
+                    indices: indices,
+                    orientationSign: orientationSign
+                ), Self.referenceSegmentStaysPositive(
+                    from: geometry.normalPositions,
+                    to: geometry.maxPositions,
+                    indices: indices,
+                    orientationSign: orientationSign
+                ) else {
+                    throw KernelInputError.invalidReference
+                }
+            }
+        }
         if let neck = reference.neck {
             let neckIndices = [neck.root.left, neck.root.right, neck.tip.left, neck.tip.right] + neck.knotPairs.flatMap { [$0.first, $0.second] }
             guard neckIndices.allSatisfy({ (0..<count).contains($0) }) else { throw KernelInputError.invalidNeck }
         }
+    }
+
+    private static func referenceSegmentStaysPositive(
+        from: [Vec2],
+        to: [Vec2],
+        indices: [Int],
+        orientationSign: Double
+    ) -> Bool {
+        let edge1 = from[indices[1]] - from[indices[0]]
+        let edge2 = from[indices[2]] - from[indices[0]]
+        let delta0 = to[indices[0]] - from[indices[0]]
+        let delta1 = to[indices[1]] - from[indices[1]]
+        let delta2 = to[indices[2]] - from[indices[2]]
+        let deltaEdge1 = delta1 - delta0
+        let deltaEdge2 = delta2 - delta0
+        let a = orientationSign * Vec2.cross(edge1, edge2)
+        let b = orientationSign * (Vec2.cross(deltaEdge1, edge2) + Vec2.cross(edge1, deltaEdge2))
+        let c = orientationSign * Vec2.cross(deltaEdge1, deltaEdge2)
+        var minimum = min(a, a + b + c)
+        if c > 0.0 {
+            let vertex = -b / (2.0 * c)
+            if vertex > 0.0 && vertex < 1.0 {
+                minimum = min(minimum, a + b * vertex + c * vertex * vertex)
+            }
+        }
+        return minimum > 0.0
+    }
+
+    private mutating func updateActiveInflationReference() {
+        guard let geometry = reference.inflationReferenceGeometry else {
+            activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
+            return
+        }
+        let positions = geometry.positions(at: fill)
+        activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: positions) }
+        activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: positions).signedArea }
+    }
+
+    private static func makeMaterialTopology(reference: ReferenceShape, particleCount: Int) -> (triangles: [MaterialTriangle], incident: [[Int]]) {
+        var triangles: [MaterialTriangle] = []
+        var indicesByKey: [MaterialTriangleKey: Int] = [:]
+
+        func add(indices: [Int], minimumArea: Double) {
+            let key = MaterialTriangleKey(indices)
+            if let existing = indicesByKey[key] {
+                triangles[existing].minimumOrientedArea = max(triangles[existing].minimumOrientedArea, minimumArea)
+                return
+            }
+            let signedReferenceArea = Geometry.signedArea(positions: reference.restPositions, indices: indices)
+            let triangle = MaterialTriangle(
+                indices: indices,
+                orientationSign: signedReferenceArea >= 0.0 ? 1.0 : -1.0,
+                minimumOrientedArea: minimumArea
+            )
+            indicesByKey[key] = triangles.count
+            triangles.append(triangle)
+        }
+
+        for constraint in reference.triangleConstraints {
+            add(
+                indices: [constraint.i0, constraint.i1, constraint.i2],
+                minimumArea: constraint.referenceArea * TriangleShapeConstraint.minimumDeterminantF
+            )
+        }
+        for constraint in reference.triangleAreaConstraints {
+            add(
+                indices: [constraint.i0, constraint.i1, constraint.i2],
+                minimumArea: TriangleAreaConstraint.minimumTargetArea
+            )
+        }
+
+        var incident = Array(repeating: [Int](), count: particleCount)
+        for triangleIndex in triangles.indices {
+            for vertex in triangles[triangleIndex].indices {
+                incident[vertex].append(triangleIndex)
+            }
+        }
+        return (triangles, incident)
+    }
+
+    private static func unionIncident(_ vertices: [Int], incident: [[Int]]) -> [Int] {
+        var values: [Int] = []
+        var seen: Set<Int> = []
+        for vertex in vertices {
+            for triangle in incident[vertex] where seen.insert(triangle).inserted {
+                values.append(triangle)
+            }
+        }
+        return values
+    }
+
+    private mutating func recordFeasibilityScale(_ scale: Double) {
+        if scale < 1.0 {
+            feasibilityLimitedUpdateCount += 1
+            minimumFeasibilityStepScale = min(minimumFeasibilityStepScale, scale)
+        }
+    }
+
+    private func feasiblePredictionScale(displacements: [Vec2]) -> Double {
+        var scale = 1.0
+        for triangle in materialTriangles {
+            let points = triangle.indices.map { state.positions[$0] }
+            let deltas = triangle.indices.map { displacements[$0] }
+            scale = min(scale, FeasibleAreaStep.scale(
+                positions: points,
+                displacements: deltas,
+                orientationSign: triangle.orientationSign,
+                minimumOrientedArea: triangle.minimumOrientedArea
+            ))
+        }
+        return scale
+    }
+
+    private func feasibleConstraintScale(movedIndices: [Int], displacements: [Vec2], affectedTriangles: [Int]) -> Double {
+        var scale = 1.0
+        for triangleIndex in affectedTriangles {
+            let triangle = materialTriangles[triangleIndex]
+            let points = triangle.indices.map { state.positions[$0] }
+            let deltas = triangle.indices.map { vertex -> Vec2 in
+                for local in movedIndices.indices where movedIndices[local] == vertex {
+                    return displacements[local]
+                }
+                return .zero
+            }
+            scale = min(scale, FeasibleAreaStep.scale(
+                positions: points,
+                displacements: deltas,
+                orientationSign: triangle.orientationSign,
+                minimumOrientedArea: triangle.minimumOrientedArea
+            ))
+        }
+        return scale
     }
 
     private mutating func solveDistances(h: Double, lambdas: inout [Double]) {
@@ -625,9 +1030,16 @@ public struct Kernel: Sendable {
                 newLambda = oldLambda + rawDeltaLambda
             }
             let appliedDeltaLambda = newLambda - oldLambda
-            lambdas[index] = newLambda
-            state.positions[constraint.i] += gradient * (weightI * appliedDeltaLambda)
-            state.positions[constraint.j] -= gradient * (weightJ * appliedDeltaLambda)
+            let movedIndices = [constraint.i, constraint.j]
+            let displacements = [
+                gradient * (weightI * appliedDeltaLambda),
+                -gradient * (weightJ * appliedDeltaLambda),
+            ]
+            let scale = feasibleConstraintScale(movedIndices: movedIndices, displacements: displacements, affectedTriangles: distanceAffectedTriangles[index])
+            recordFeasibilityScale(scale)
+            lambdas[index] = oldLambda + appliedDeltaLambda * scale
+            state.positions[constraint.i] += displacements[0] * scale
+            state.positions[constraint.j] += displacements[1] * scale
         }
     }
 
@@ -658,34 +1070,36 @@ public struct Kernel: Sendable {
             let current = Vec2.signedAngle(from: a, to: b)
             let c = Self.shortestAngleDifference(current - constraint.referenceAngle)
             let deltaLambda = (-c - alphaTilde * lambdas[index]) / denominator
-            lambdas[index] += deltaLambda
-            for local in 0..<3 {
-                state.positions[indices[local]] += gradients[local] * (state.inverseMasses[indices[local]] * deltaLambda)
-            }
+            let displacements = (0..<3).map { gradients[$0] * (state.inverseMasses[indices[$0]] * deltaLambda) }
+            let scale = feasibleConstraintScale(movedIndices: indices, displacements: displacements, affectedTriangles: angleAffectedTriangles[index])
+            recordFeasibilityScale(scale)
+            lambdas[index] += deltaLambda * scale
+            for local in 0..<3 { state.positions[indices[local]] += displacements[local] * scale }
         }
     }
 
     private mutating func solveTriangleShapes(h: Double, lambdas: inout [Vec2]) {
-        let normalizedFill = min(max(fill / 0.5, 0.0), 1.0)
-        let stiffnessScale = normalizedFill * normalizedFill * (3.0 - 2.0 * normalizedFill)
-        if stiffnessScale == 0.0 { return }
         for index in reference.triangleConstraints.indices {
             let constraint = reference.triangleConstraints[index]
-            let alphaTilde = constraint.compliance / stiffnessScale / (h * h)
-            var evaluation = constraint.evaluate(positions: state.positions)
+            let metric = activeShapeMetrics[index]
+            let compliance = 1.0 / (constraint.shearModulusMu2D * metric.referenceArea)
+            let alphaTilde = compliance / (h * h)
+            var evaluation = constraint.evaluate(positions: state.positions, metric: metric)
             solveTriangleRow(
                 constraint: constraint,
                 c: evaluation.c1,
                 gradients: evaluation.gradientsC1,
                 alphaTilde: alphaTilde,
+                affectedTriangles: shapeAffectedTriangles[index],
                 lambda: &lambdas[index].x
             )
-            evaluation = constraint.evaluate(positions: state.positions)
+            evaluation = constraint.evaluate(positions: state.positions, metric: metric)
             solveTriangleRow(
                 constraint: constraint,
                 c: evaluation.c2,
                 gradients: evaluation.gradientsC2,
                 alphaTilde: alphaTilde,
+                affectedTriangles: shapeAffectedTriangles[index],
                 lambda: &lambdas[index].y
             )
         }
@@ -696,6 +1110,7 @@ public struct Kernel: Sendable {
         c: Double,
         gradients: TriangleShapeGradients,
         alphaTilde: Double,
+        affectedTriangles: [Int],
         lambda: inout Double
     ) {
         let indices = [constraint.i0, constraint.i1, constraint.i2]
@@ -706,28 +1121,34 @@ public struct Kernel: Sendable {
         let denominator = weightedNorm + alphaTilde
         if denominator <= 0.0 { return }
         let deltaLambda = (-c - alphaTilde * lambda) / denominator
-        lambda += deltaLambda
-        for local in 0..<3 {
-            state.positions[indices[local]] += gradients[local] * (state.inverseMasses[indices[local]] * deltaLambda)
-        }
+        let displacements = (0..<3).map { gradients[$0] * (state.inverseMasses[indices[$0]] * deltaLambda) }
+        let scale = feasibleConstraintScale(movedIndices: indices, displacements: displacements, affectedTriangles: affectedTriangles)
+        recordFeasibilityScale(scale)
+        lambda += deltaLambda * scale
+        for local in 0..<3 { state.positions[indices[local]] += displacements[local] * scale }
     }
 
-    private mutating func solveArea(h: Double, lambda: inout Double) {
-        if reference.rings.isEmpty { return }
-        var gradients = Array(repeating: Vec2.zero, count: state.positions.count)
-        let area = orientedNetAreaAndGradients(positions: state.positions, gradients: &gradients)
-        var weightedNorm = 0.0
-        for index in gradients.indices {
-            weightedNorm += state.inverseMasses[index] * gradients[index].lengthSquared
-        }
-        let alphaTilde = parameters.areaCompliance / (h * h)
-        let denominator = weightedNorm + alphaTilde
-        if denominator <= 0.0 { return }
-        let c = area - areaGoal
-        let deltaLambda = (-c - alphaTilde * lambda) / denominator
-        lambda += deltaLambda
-        for index in gradients.indices {
-            state.positions[index] += gradients[index] * (state.inverseMasses[index] * deltaLambda)
+    private mutating func solveTriangleAreas(h: Double, lambdas: inout [Double]) {
+        if normalTriangleAreaSum <= 0.0 { return }
+        for index in reference.triangleAreaConstraints.indices {
+            let constraint = reference.triangleAreaConstraints[index]
+            let evaluation = constraint.evaluate(positions: state.positions)
+            let indices = [constraint.i0, constraint.i1, constraint.i2]
+            var weightedNorm = 0.0
+            for local in 0..<3 {
+                weightedNorm += state.inverseMasses[indices[local]] * evaluation.gradients[local].lengthSquared
+            }
+            let weight = constraint.normalArea / normalTriangleAreaSum
+            let alphaTilde = parameters.areaCompliance * weight / (h * h)
+            let denominator = weightedNorm + alphaTilde
+            if denominator <= 0.0 { continue }
+            let c = evaluation.signedArea - activeAreaGoals[index]
+            let deltaLambda = (-c - alphaTilde * lambdas[index]) / denominator
+            let displacements = (0..<3).map { evaluation.gradients[$0] * (state.inverseMasses[indices[$0]] * deltaLambda) }
+            let scale = feasibleConstraintScale(movedIndices: indices, displacements: displacements, affectedTriangles: areaAffectedTriangles[index])
+            recordFeasibilityScale(scale)
+            lambdas[index] += deltaLambda * scale
+            for local in 0..<3 { state.positions[indices[local]] += displacements[local] * scale }
         }
     }
 
@@ -742,8 +1163,15 @@ public struct Kernel: Sendable {
             x: (-c.x - alphaTilde * lambda.x) / denominator,
             y: (-c.y - alphaTilde * lambda.y) / denominator
         )
-        lambda += deltaLambda
-        state.positions[grab.vertex] += deltaLambda * weight
+        let displacement = deltaLambda * weight
+        let scale = feasibleConstraintScale(
+            movedIndices: [grab.vertex],
+            displacements: [displacement],
+            affectedTriangles: incidentMaterialTriangles[grab.vertex]
+        )
+        recordFeasibilityScale(scale)
+        lambda += deltaLambda * scale
+        state.positions[grab.vertex] += displacement * scale
     }
 
     private mutating func solveGround(_ ground: Ground, h: Double, lambdas: inout [Double]) {
@@ -755,8 +1183,15 @@ public struct Kernel: Sendable {
             let deltaLambda = -c / weight
             let newLambda = max(0.0, lambdas[index] + deltaLambda)
             let applied = newLambda - lambdas[index]
-            lambdas[index] = newLambda
-            state.positions[index].y += weight * applied
+            let displacement = Vec2(x: 0.0, y: weight * applied)
+            let scale = feasibleConstraintScale(
+                movedIndices: [index],
+                displacements: [displacement],
+                affectedTriangles: incidentMaterialTriangles[index]
+            )
+            recordFeasibilityScale(scale)
+            lambdas[index] += applied * scale
+            state.positions[index] += displacement * scale
         }
     }
 
@@ -785,8 +1220,14 @@ public struct Kernel: Sendable {
     private func diagnostics(ground: Ground?, substepsCompleted: Int, iterations: Int) -> KernelDiagnostics {
         let actualArea = reference.rings.isEmpty ? 0.0 : orientedNetArea(positions: state.positions)
         let residual = actualArea - areaGoal
-        let constitutivePressure = reference.rings.isEmpty ? 0.0 : -residual / parameters.areaCompliance
-        let solverPressure = reference.rings.isEmpty ? 0.0 : lastAreaLambda / (lastSubstepDuration * lastSubstepDuration)
+        let constitutivePressure = reference.triangleAreaConstraints.isEmpty ? 0.0 : -residual / parameters.areaCompliance
+        var solverPressure = 0.0
+        if normalTriangleAreaSum > 0.0 && lastAreaLambdas.count == reference.triangleAreaConstraints.count {
+            for index in reference.triangleAreaConstraints.indices {
+                let weight = reference.triangleAreaConstraints[index].normalArea / normalTriangleAreaSum
+                solverPressure += weight * lastAreaLambdas[index] / (lastSubstepDuration * lastSubstepDuration)
+            }
+        }
         var maxStrain = 0.0
         for constraint in reference.distanceConstraints {
             let length = (state.positions[constraint.i] - state.positions[constraint.j]).length
@@ -808,6 +1249,9 @@ public struct Kernel: Sendable {
             topologyValid: finite && topologyIsValid(positions: state.positions, checkOrientation: true),
             distanceConstraintMultipliers: lastDistanceLambdas,
             triangleConstraintMultipliers: lastTriangleLambdas,
+            triangleAreaConstraintMultipliers: lastAreaLambdas,
+            feasibilityLimitedUpdateCount: feasibilityLimitedUpdateCount,
+            minimumFeasibilityStepScale: minimumFeasibilityStepScale,
             substepsCompleted: substepsCompleted,
             iterationsPerSubstep: iterations
         )
@@ -870,8 +1314,12 @@ public struct Kernel: Sendable {
     }
 
     private func triangleShapesAreOrientationValid(positions: [Vec2]) -> Bool {
-        for constraint in reference.triangleConstraints {
-            if constraint.evaluate(positions: positions).determinantF <= TriangleShapeConstraint.minimumDeterminantF { return false }
+        for index in reference.triangleConstraints.indices {
+            let constraint = reference.triangleConstraints[index]
+            if constraint.evaluate(positions: positions, metric: activeShapeMetrics[index]).determinantF <= TriangleShapeConstraint.minimumDeterminantF { return false }
+        }
+        for constraint in reference.triangleAreaConstraints {
+            if constraint.evaluate(positions: positions).signedArea <= TriangleAreaConstraint.minimumTargetArea { return false }
         }
         return true
     }

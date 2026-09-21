@@ -1,0 +1,96 @@
+{
+  "date": "2026-09-21",
+  "method": "analytic minimum of each triangle signed-area quadratic over both complete interpolation segments",
+  "shapes": [
+    {
+      "particleCount": 324,
+      "segments": [
+        {
+          "minimum": {
+            "interpolationFraction": 0.0,
+            "quadraticCoefficients": [
+              1.5436753927372056e-06,
+              2.0083758802643228e-05,
+              3.2459499847573563e-07
+            ],
+            "signedAreaSquareMeters": 1.5436753927372056e-06,
+            "triangle": 8,
+            "vertices": [
+              2,
+              92,
+              93
+            ]
+          },
+          "nonpositiveTriangleCount": 0,
+          "segment": "deflated-to-normal"
+        },
+        {
+          "minimum": {
+            "interpolationFraction": 0.0,
+            "quadraticCoefficients": [
+              6.316541633797358e-06,
+              9.938159543850782e-06,
+              6.0115950298213406e-06
+            ],
+            "signedAreaSquareMeters": 6.316541633797358e-06,
+            "triangle": 0,
+            "vertices": [
+              0,
+              1,
+              2
+            ]
+          },
+          "nonpositiveTriangleCount": 0,
+          "segment": "normal-to-max"
+        }
+      ],
+      "shape": "round",
+      "triangleCount": 550
+    },
+    {
+      "particleCount": 382,
+      "segments": [
+        {
+          "minimum": {
+            "interpolationFraction": 0.0,
+            "quadraticCoefficients": [
+              3.096255610301742e-07,
+              2.0667568019783037e-06,
+              3.448820966503267e-06
+            ],
+            "signedAreaSquareMeters": 3.096255610301742e-07,
+            "triangle": 472,
+            "vertices": [
+              123,
+              124,
+              345
+            ]
+          },
+          "nonpositiveTriangleCount": 0,
+          "segment": "deflated-to-normal"
+        },
+        {
+          "minimum": {
+            "interpolationFraction": 0.0,
+            "quadraticCoefficients": [
+              5.825203329511745e-06,
+              3.6691677926776835e-06,
+              5.777725362231668e-07
+            ],
+            "signedAreaSquareMeters": 5.825203329511745e-06,
+            "triangle": 472,
+            "vertices": [
+              123,
+              124,
+              345
+            ]
+          },
+          "nonpositiveTriangleCount": 0,
+          "segment": "normal-to-max"
+        }
+      ],
+      "shape": "treble",
+      "triangleCount": 620
+    }
+  ]
+}
