@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-2026-09-21，决策258冻结自接触阶段：真实treble首2帧在CCD关闭时f2有2个真交叉，开启后为0且继续增长；首3帧round与treble均完成。径向localCells两条完成；sharedCavity加barrier两条均在release f51停止，round为局部秩1压扁，treble为正gap被静态容差误判，均不构成行为通过。notes大外力仍待测，下一入口为root的材料工作。接触分项profile的结构加symbolic占64.73%，CPU175.236ms是并行负载下6帧过程记录，不能作应用性能。正式产品仍为1.2.2build16，未改`Sources`或测试，未出包。
+2026-09-21，决策258冻结自接触阶段：真实treble首2帧在CCD关闭时f2有2个真交叉，开启后为0且继续增长；首3帧round与treble均完成。径向localCells两条完成；sharedCavity加barrier两条均在release f51停止，round为局部秩1压扁，treble为正gap被静态容差误判，均不构成行为通过。notes大外力仍待测，下一入口为root的材料工作。接触分项profile的结构加symbolic占64.73%，CPU175.236ms是并行负载下6帧过程记录，不能作应用性能。缓存专题`141e9c953e70f139f11291386f737ec2316749a7`与静态容差修正`7caeaf30191637e5733388f761cb22338e580027`在本机`swiftc -O`短原型中40/40绿且状态相同，3帧round/treble结构重建8次、复用59次，CPU175.236到82.241ms、wall154.627到61.694ms；静态修正后41/41绿，改前唯一红项为真实正间隙夹具，真穿越负控仍检出，不能作应用性能。正式产品仍为1.2.2build16，未改`Sources`或测试，未出包。
 
 2026-09-21，用户新增notes大外力穿越与交错的2.x验证待办：复用贴墙掰折与Fable C2的ground/window残留场景，量实际抓力、真交错、局部形变和释放恢复；CCD拦住候选pair本身不构成通过。1.x仍为非阻塞历史问题，协议见`docs/handoff/notes-large-force-validation-2026-09-21.md`。
 

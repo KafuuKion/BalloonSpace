@@ -103,6 +103,8 @@ sharedCavity与localCells的充气前三帧A/B见`shared-cavity-first3/`。round
 
 `self-contact-first2/`用同一binary重放treble首2帧：disabled在第2帧复现2组严格真交叉；barrier第2帧保持0交叉、0反向且净面积继续增长。通过该门后，`self-contact-first3/`中的round和treble barrier均完成3帧。`radial-drag-ab/`随后运行2形状×2模式的径向双锚拖拽：localCells两条完成并观察到跟随、非刚体形变和松手衰减；sharedCavity+barrier两条都在松手第51帧停止，round出现支撑邻域body三角近退化，treble是0严格交叉但小于静态tolerance的近接触。本批不把完成写成整体行为通过，也不修改静态判据或模型参数。
 
+`notes-large-force/`已按历史notes真实抓取部位准备单场景入口，并以`-warnings-as-errors -O`编译通过，但尚未运行物理。它用固定近侧音符头小段代替未实现的墙，沿历史1.0m/s×200mm方向推远侧音符头，记录实际抓取反力、严格交叉、间隙、材料有效性、形变和完整松手恢复。必须先通过局部压缩新材料的round、treble和充气前3帧门，再运行notes；不覆盖ground、window或真实墙接触。
+
 ## 判读边界
 
 本实验只判断同步材料步能否在同一共同X能量下改善前三帧的面积跟随、局部形态和treble真交叉反例，同时保留材料三角正向。面积不增长、真实边界交叉、材料反向、非有限状态或Kernel failure均直接保留为失败。无交叉只表示本短段没有触发该失败，不能当作完整行为通过。CPU记录用于报告实际成本，不在本轮增加性能修补或第二条优化方案。

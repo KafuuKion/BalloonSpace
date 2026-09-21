@@ -1,0 +1,86 @@
+{
+  "date": "2026-09-21",
+  "status": "prepared-and-compiled-not-run",
+  "asset": "Resources/meshes/notes.balloonmesh",
+  "sourceProtocol": "docs/handoff/notes-large-force-validation-2026-09-21.md and data/investigations/notes-drag-intersection/README.md",
+  "initialState": "normal",
+  "nearHeadVertices": [
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91
+  ],
+  "farHeadVertices": [
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41
+  ],
+  "nearHeadCenterMeters": [
+    0.10668277825481826,
+    -0.3337221131100389
+  ],
+  "fixedSupportVertices": [
+    84,
+    83
+  ],
+  "fixedSupportPositionsMeters": [
+    [
+      0.0759022841745272,
+      -0.33202320487920045
+    ],
+    [
+      0.0791912505472646,
+      -0.3168287871659575
+    ]
+  ],
+  "grabVertex": 41,
+  "grabStartMeters": [
+    0.34291699597916286,
+    -0.40847991880090256
+  ],
+  "dragDirection": [
+    -0.9533999322530075,
+    0.3017094118186584
+  ],
+  "finalTargetMeters": [
+    0.15223700952856137,
+    -0.3481380364371709
+  ],
+  "targetSpeedMetersPerSecond": 1.0,
+  "targetDisplacementMeters": 0.2,
+  "moveFrames": 24,
+  "holdFrames": 240,
+  "releaseFrames": 120,
+  "dtSeconds": 0.008333333333333333,
+  "substeps": 2,
+  "outerIterationsPerSubstep": 8,
+  "environment": "two fixed near-head boundary vertices; no ground, window, or wall contact",
+  "plannedSelfContactModes": [
+    "disabled",
+    "barrier"
+  ],
+  "grabForceDefinition": "norm(x_grab-target)/grabCompliance in N"
+}

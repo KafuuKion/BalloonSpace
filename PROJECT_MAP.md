@@ -6,7 +6,8 @@
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-v2-decision-2026-09-21.md`：第二份单球升级的一页裁决，2.x改验柔性约束近似模型，本周由Astra与GPT子代理接续。
 - `~/Documents/Dev/BalloonSpace/docs/physics-v2-behavior-model.md`：2.x近似模型的职责、压力语义、短原型验收及SVG/PNG和控制点编辑的可选范围。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-behavior-prototype-2026-09-21.md`：真实round/treble短原型阶段记录。决策258冻结自接触首2/3帧和径向拖拽研究：treble首2帧CCD开关有2到0个真交叉，首3帧两形状完成，sharedCavity加barrier径向拖拽仍在release f51停止，均不代表2.x通过。原始证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/`。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-behavior-prototype-2026-09-21.md`：真实round/treble短原型阶段记录。决策258冻结自接触首2/3帧和径向拖拽研究：treble首2帧CCD开关有2到0个真交叉，首3帧两形状完成，sharedCavity加barrier径向拖拽仍在release f51停止，均不代表2.x通过。缓存专题`141e9c953e70f139f11291386f737ec2316749a7`保持40/40绿和状态相同，但仅为并行负载下`swiftc -O`短原型。原始证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/`。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-local-compression-material-2026-09-21.md`：局部压缩材料公式候选，接续决策258的径向失败，尚未实测或验收。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-second-review/README.md`：提交策略、成本、颈部图像与资产能力的只读复核，明确既有实测和本轮推断。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。

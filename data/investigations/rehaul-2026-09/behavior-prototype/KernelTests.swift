@@ -127,6 +127,199 @@ private func testNetAreaSubtractsHoleIndependentOfWinding() throws {
     try expectNear(Geometry.netArea(positions: reversedHole, rings: rings), 0.12, tolerance: 1e-12, "hole winding must not change measured area")
 }
 
+private func testBoundaryCCDMovingEdgesAnalyticTimeAndPair() throws {
+    let positions = [
+        Vec2(x: -1.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: -10.0),
+        Vec2(x: -1.0, y: 2.0), Vec2(x: 1.0, y: 2.0), Vec2(x: 0.0, y: 12.0),
+    ]
+    let displacements = [
+        Vec2(x: 0.0, y: 2.5), Vec2(x: 0.0, y: 2.5), Vec2(x: 0.0, y: 2.5),
+        Vec2(x: 0.0, y: -2.5), Vec2(x: 0.0, y: -2.5), Vec2(x: 0.0, y: -2.5),
+    ]
+    let contact = BoundaryCCD.earliestContact(
+        positions: positions,
+        displacements: displacements,
+        rings: [Ring(indices: [0, 1, 2], role: .outer), Ring(indices: [3, 4, 5], role: .hole)]
+    )
+    try expect(contact != nil, "moving outer and hole edges must report their first contact")
+    try expectNear(contact!.fraction, 0.4, tolerance: 1e-12, "moving outer and hole edges must report analytic first-contact time")
+    try expect(contact!.first == BoundaryEdgeID(ring: 0, edge: 0) && contact!.second == BoundaryEdgeID(ring: 1, edge: 0), "boundary CCD must identify the contacting rings and edge offsets")
+}
+
+private func testBoundaryCCDDetectsMidstepCrossingWithSeparatedEndpoints() throws {
+    let fraction = BoundaryCCD.firstContactFraction(
+        firstStart0: Vec2(x: -0.5, y: 0.0),
+        firstStart1: Vec2(x: 0.5, y: 0.0),
+        firstDisplacement0: .zero,
+        firstDisplacement1: .zero,
+        secondStart0: Vec2(x: -1.0, y: -0.25),
+        secondStart1: Vec2(x: -1.0, y: 0.25),
+        secondDisplacement0: Vec2(x: 2.0, y: 0.0),
+        secondDisplacement1: Vec2(x: 2.0, y: 0.0)
+    )
+    try expectNear(fraction ?? .infinity, 0.25, tolerance: 1e-12, "CCD must find a crossing that is absent at both endpoints of the step")
+}
+
+private func testBoundaryCCDDetectsCollinearSlideIn() throws {
+    let fraction = BoundaryCCD.firstContactFraction(
+        firstStart0: Vec2(x: 0.0, y: 0.0),
+        firstStart1: Vec2(x: 1.0, y: 0.0),
+        firstDisplacement0: .zero,
+        firstDisplacement1: .zero,
+        secondStart0: Vec2(x: 2.0, y: 0.0),
+        secondStart1: Vec2(x: 3.0, y: 0.0),
+        secondDisplacement0: Vec2(x: -1.5, y: 0.0),
+        secondDisplacement1: Vec2(x: -1.5, y: 0.0)
+    )
+    try expectNear(fraction ?? .infinity, 2.0 / 3.0, tolerance: 1e-12, "CCD must report the first overlap of collinear sliding edges")
+    let initiallyOverlapping = BoundaryCCD.firstContactFraction(
+        firstStart0: Vec2(x: 0.0, y: 0.0),
+        firstStart1: Vec2(x: 1.0, y: 0.0),
+        firstDisplacement0: .zero,
+        firstDisplacement1: .zero,
+        secondStart0: Vec2(x: 0.5, y: 0.0),
+        secondStart1: Vec2(x: 1.5, y: 0.0),
+        secondDisplacement0: .zero,
+        secondDisplacement1: .zero
+    )
+    try expectNear(initiallyOverlapping ?? .infinity, 0.0, tolerance: 0.0, "initial overlap must report fraction zero")
+}
+
+private func testBoundaryCCDIgnoresSeparatedParallelMotion() throws {
+    let fraction = BoundaryCCD.firstContactFraction(
+        firstStart0: Vec2(x: 0.0, y: 0.0),
+        firstStart1: Vec2(x: 1.0, y: 0.0),
+        firstDisplacement0: Vec2(x: 0.2, y: 0.0),
+        firstDisplacement1: Vec2(x: 0.2, y: 0.0),
+        secondStart0: Vec2(x: 0.0, y: 1.0),
+        secondStart1: Vec2(x: 1.0, y: 1.0),
+        secondDisplacement0: Vec2(x: -0.2, y: 0.0),
+        secondDisplacement1: Vec2(x: -0.2, y: 0.0)
+    )
+    try expect(fraction == nil, "separated parallel edges must not report contact")
+}
+
+private func testBoundaryCCDExcludesTopologicallyAdjacentEdges() throws {
+    let positions = [Vec2(x: 0.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let contact = BoundaryCCD.earliestContact(
+        positions: positions,
+        displacements: Array(repeating: .zero, count: 3),
+        rings: [Ring(indices: [0, 1, 2], role: .outer)]
+    )
+    try expect(contact == nil, "ring edges sharing a topological vertex must be excluded")
+}
+
+private func testStaticSegmentIntersectionUsesDimensionedTolerance() throws {
+    let a = Vec2(x: 0.1821611192747122, y: -0.34423940686659527)
+    let b = Vec2(x: 0.19833084778725918, y: -0.35023800418933004)
+    let c = Vec2(x: 0.19788438372875716, y: -0.3509072223942373)
+    let d = Vec2(x: 0.18368237506298157, y: -0.3448037579525195)
+    try expect(!Geometry.segmentsIntersect(a, b, c, d), "treble release f51 positive 1.70843e-10m gap must not be reported as a crossing")
+
+    let crossingA = Vec2(x: 0.0, y: 0.0)
+    let crossingB = Vec2(x: 0.02, y: 0.0)
+    let crossingC = Vec2(x: 0.01, y: -1e-6)
+    let crossingD = Vec2(x: 0.01, y: 1e-6)
+    try expect(Geometry.segmentsIntersect(crossingA, crossingB, crossingC, crossingD), "a strict proper crossing must remain detected")
+}
+
+private func testSelfContactBarrierDerivativesAndBalance() throws {
+    let vertex = Vec2(x: 0.005, y: 5e-6)
+    let edge0 = Vec2(x: -0.01, y: 0.0)
+    let edge1 = Vec2(x: 0.03, y: 0.0)
+    guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: vertex, edge0: edge0, edge1: edge1) else {
+        throw TestFailure.assertion("point-edge fixture must have a defined distance")
+    }
+    let kappa = 7.0
+    let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: kappa)
+    let epsilon = 1e-9
+    let plus = SelfContactBarrier.evaluate(distance: distance.distance + epsilon, stiffnessKappa: kappa)
+    let minus = SelfContactBarrier.evaluate(distance: distance.distance - epsilon, stiffnessKappa: kappa)
+    try expectNear((plus.energy - minus.energy) / (2.0 * epsilon), barrier.firstDerivative, tolerance: 2e-8, "barrier first derivative must match finite difference")
+    try expectNear((plus.firstDerivative - minus.firstDerivative) / (2.0 * epsilon), barrier.secondDerivative, tolerance: 2e-5, "barrier second derivative must match finite difference")
+
+    func pointEdgeDistance(_ p: Vec2, _ a: Vec2, _ b: Vec2) -> Double {
+        SelfContactBarrier.pointEdgeDistance(vertex: p, edge0: a, edge1: b)!.distance
+    }
+    let coordinateEpsilon = 1e-8
+    let finiteDifferenceGradients = [
+        Vec2(
+            x: (pointEdgeDistance(vertex + Vec2(x: coordinateEpsilon, y: 0.0), edge0, edge1) - pointEdgeDistance(vertex - Vec2(x: coordinateEpsilon, y: 0.0), edge0, edge1)) / (2.0 * coordinateEpsilon),
+            y: (pointEdgeDistance(vertex + Vec2(x: 0.0, y: coordinateEpsilon), edge0, edge1) - pointEdgeDistance(vertex - Vec2(x: 0.0, y: coordinateEpsilon), edge0, edge1)) / (2.0 * coordinateEpsilon)
+        ),
+        Vec2(
+            x: (pointEdgeDistance(vertex, edge0 + Vec2(x: coordinateEpsilon, y: 0.0), edge1) - pointEdgeDistance(vertex, edge0 - Vec2(x: coordinateEpsilon, y: 0.0), edge1)) / (2.0 * coordinateEpsilon),
+            y: (pointEdgeDistance(vertex, edge0 + Vec2(x: 0.0, y: coordinateEpsilon), edge1) - pointEdgeDistance(vertex, edge0 - Vec2(x: 0.0, y: coordinateEpsilon), edge1)) / (2.0 * coordinateEpsilon)
+        ),
+        Vec2(
+            x: (pointEdgeDistance(vertex, edge0, edge1 + Vec2(x: coordinateEpsilon, y: 0.0)) - pointEdgeDistance(vertex, edge0, edge1 - Vec2(x: coordinateEpsilon, y: 0.0))) / (2.0 * coordinateEpsilon),
+            y: (pointEdgeDistance(vertex, edge0, edge1 + Vec2(x: 0.0, y: coordinateEpsilon)) - pointEdgeDistance(vertex, edge0, edge1 - Vec2(x: 0.0, y: coordinateEpsilon))) / (2.0 * coordinateEpsilon)
+        ),
+    ]
+    let analyticGradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
+    for index in analyticGradients.indices {
+        try expectNear(analyticGradients[index].x, finiteDifferenceGradients[index].x, tolerance: 2e-8, "point-edge distance x gradient")
+        try expectNear(analyticGradients[index].y, finiteDifferenceGradients[index].y, tolerance: 2e-8, "point-edge distance y gradient")
+    }
+    let netGradient = analyticGradients.reduce(.zero, +)
+    let netMoment = Vec2.cross(vertex, analyticGradients[0]) + Vec2.cross(edge0, analyticGradients[1]) + Vec2.cross(edge1, analyticGradients[2])
+    try expectNear(netGradient.length, 0.0, tolerance: 1e-14, "one contact term must have zero net internal force")
+    try expectNear(netMoment, 0.0, tolerance: 1e-14, "one contact term must have zero net internal moment")
+}
+
+private func makeSelfContactNotchKernel(vertexHeight: Double, vertexVelocity: Double) throws -> Kernel {
+    let boundary = [
+        Vec2(x: -1.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 1.0, y: 1.0),
+        Vec2(x: 0.0, y: vertexHeight), Vec2(x: -1.0, y: 1.0),
+    ]
+    let fixedShape = [Vec2(x: 2.0, y: 2.0), Vec2(x: 3.0, y: 2.0), Vec2(x: 2.0, y: 3.0)]
+    let positions = boundary + fixedShape
+    let shape = try TriangleShapeConstraint(i0: 5, i1: 6, i2: 7, referencePositions: positions, shearModulusMu2D: 1.0)
+    let reference = ReferenceShape(
+        restPositions: positions,
+        rings: [Ring(indices: [0, 1, 2, 3, 4], role: .outer)],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil,
+        triangleConstraints: [shape]
+    )
+    var velocities = Array(repeating: Vec2.zero, count: positions.count)
+    velocities[3] = Vec2(x: 0.0, y: vertexVelocity)
+    var inverseMasses = Array(repeating: 0.0, count: positions.count)
+    inverseMasses[3] = 1.0
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: velocities, inverseMasses: inverseMasses),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+}
+
+private func testGlobalSelfContactGradientMovesNearVertexOutward() throws {
+    let initialHeight = 0.5 * SelfContactBarrier.activationDistance
+    var kernel = try makeSelfContactNotchKernel(vertexHeight: initialHeight, vertexVelocity: 0.0)
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, selfContact: .barrier)
+    try expect(result.failure == nil, "contact-gradient fixture must remain valid")
+    try expect(kernel.state.positions[3].y > initialHeight, "contact gradient must move a near vertex away from the edge")
+}
+
+private func testGlobalSelfContactPatternRebuildsWhenActiveSetChanges() throws {
+    var kernel = try makeSelfContactNotchKernel(vertexHeight: 0.5 * SelfContactBarrier.activationDistance, vertexVelocity: 1e-3)
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, selfContact: .barrier)
+    try expect(result.failure == nil, "contact active-set exit fixture must remain valid")
+    try expect(kernel.state.positions[3].y > SelfContactBarrier.activationDistance, "outward motion must leave the active contact set")
+    try expect(result.dynamicPatternRebuildCount >= 2, "leaving the active contact set must rebuild the dynamic pattern")
+}
+
+private func testGlobalSelfContactCCDStopsMidstepCrossing() throws {
+    var kernel = try makeSelfContactNotchKernel(vertexHeight: 2.0 * SelfContactBarrier.activationDistance, vertexVelocity: -4e-4)
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, selfContact: .barrier)
+    try expect(result.failure == nil, "contact CCD fixture must not create an invalid ring crossing")
+    try expect(kernel.state.positions[3].y > 0.0, "contact CCD must keep the moving notch vertex on its initial side")
+    try expect(result.dynamicPatternRebuildCount >= 2, "entering the active contact set must rebuild the dynamic pattern")
+    try expect(result.dynamicPatternReuseCount > 0, "an unchanged active contact set must reuse its dynamic pattern")
+}
+
 private func testComplianceUsesDiscreteLengthNormalization() throws {
     let edge = DistanceConstraint(i: 0, j: 1, restLength: 0.01, extensionalRigidityEA: 20.0)
     let angle = AngleConstraint(previous: 0, center: 1, next: 2, referenceAngle: 1.0, dualLength: 0.012, bendingRigidity: 2e-4)
@@ -935,6 +1128,12 @@ private func testGlobalMaterialExperimentRejectsUnsupportedRows() throws {
         _ = try groundKernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
         throw TestFailure.assertion("global experiment must reject zero-compliance grab rows")
     } catch GlobalMaterialExperimentError.zeroComplianceGrabUnsupported {}
+
+    var noShapeKernel = try makeSingleEdgeKernel(currentLength: 0.02, region: .knot)
+    do {
+        _ = try noShapeKernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, selfContact: .barrier)
+        throw TestFailure.assertion("self-contact experiment must require the existing shape modulus")
+    } catch GlobalMaterialExperimentError.selfContactRequiresShapeModulus {}
 }
 
 private func testGlobalSparsePatternKeepsInactiveTensionSlots() throws {
@@ -1072,6 +1271,13 @@ private enum KernelTestMain {
     static func main() {
         let tests: [(String, () throws -> Void)] = [
             ("net area subtracts holes", testNetAreaSubtractsHoleIndependentOfWinding),
+            ("boundary CCD moving analytic pair", testBoundaryCCDMovingEdgesAnalyticTimeAndPair),
+            ("boundary CCD midstep crossing", testBoundaryCCDDetectsMidstepCrossingWithSeparatedEndpoints),
+            ("boundary CCD collinear slide", testBoundaryCCDDetectsCollinearSlideIn),
+            ("boundary CCD separated parallel", testBoundaryCCDIgnoresSeparatedParallelMotion),
+            ("boundary CCD adjacent exclusion", testBoundaryCCDExcludesTopologicallyAdjacentEdges),
+            ("static segment dimensioned tolerance", testStaticSegmentIntersectionUsesDimensionedTolerance),
+            ("self-contact barrier math", testSelfContactBarrierDerivativesAndBalance),
             ("discrete compliance normalization", testComplianceUsesDiscreteLengthNormalization),
             ("fill changes only area goal", testFillChangesOnlyAreaGoal),
             ("area pressure and multiplier sign", testAreaPressureAndSolverMultiplierHaveSameSign),
@@ -1098,6 +1304,9 @@ private enum KernelTestMain {
             ("global material static state", testGlobalMaterialStaticStateDoesNotMove),
             ("global material submicron correction stop", testGlobalMaterialSubMicronCorrectionAppliesBeforeStopping),
             ("global material submicron free motion", testGlobalMaterialSubMicronFreeMotionPreservesVelocity),
+            ("global self-contact gradient response", testGlobalSelfContactGradientMovesNearVertexOutward),
+            ("global self-contact active-set cache", testGlobalSelfContactPatternRebuildsWhenActiveSetChanges),
+            ("global self-contact CCD", testGlobalSelfContactCCDStopsMidstepCrossing),
             ("global material unsupported rows", testGlobalMaterialExperimentRejectsUnsupportedRows),
             ("global sparse inactive tension slots", testGlobalSparsePatternKeepsInactiveTensionSlots),
             ("shared cavity rank-one analytic triangle", testSharedCavityAreaRankOneAnalyticTriangle),

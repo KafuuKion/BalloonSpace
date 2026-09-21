@@ -522,11 +522,17 @@ public enum GlobalMaterialExperimentError: Error, Equatable, Sendable {
     case angleConstraintsUnsupported
     case groundUnsupported
     case zeroComplianceGrabUnsupported
+    case selfContactRequiresShapeModulus
 }
 
 public enum GlobalMaterialAreaCoupling: String, Sendable {
     case localCells
     case sharedCavity
+}
+
+public enum GlobalMaterialSelfContact: String, Sendable {
+    case disabled
+    case barrier
 }
 
 public enum GlobalMaterialStopReason: String, Sendable {
@@ -557,6 +563,8 @@ public struct GlobalMaterialStepResult: Sendable {
     public var diagnostics: KernelDiagnostics
     public var outerDiagnostics: [GlobalMaterialOuterDiagnostic]
     public var solverAreaPressureAvailable: Bool
+    public var dynamicPatternRebuildCount: Int
+    public var dynamicPatternReuseCount: Int
     public var elapsedSeconds: Double
 }
 
@@ -577,6 +585,383 @@ public enum Geometry {
             let magnitude = abs(signedArea(positions: positions, indices: ring.indices))
             return partial + (ring.role == .outer ? magnitude : -magnitude)
         }
+    }
+
+    public static func segmentsIntersect(_ a: Vec2, _ b: Vec2, _ c: Vec2, _ d: Vec2) -> Bool {
+        BoundaryCCD.segmentsIntersectAtRest(a, b, c, d)
+    }
+}
+
+/// A boundary edge identified by its ring and its start offset inside `Ring.indices`.
+public struct BoundaryEdgeID: Equatable, Sendable {
+    public var ring: Int
+    public var edge: Int
+
+    public init(ring: Int, edge: Int) {
+        self.ring = ring
+        self.edge = edge
+    }
+}
+
+/// The earliest geometric contact in one normalized linear-motion interval.
+public struct BoundaryContact: Equatable, Sendable {
+    public var fraction: Double
+    public var first: BoundaryEdgeID
+    public var second: BoundaryEdgeID
+
+    public init(fraction: Double, first: BoundaryEdgeID, second: BoundaryEdgeID) {
+        self.fraction = fraction
+        self.first = first
+        self.second = second
+    }
+}
+
+public enum BoundaryCCD {
+    static func segmentsIntersectAtRest(_ first0: Vec2, _ first1: Vec2, _ second0: Vec2, _ second1: Vec2) -> Bool {
+        let zero = Vec2.zero
+        let lengthScale = pairLengthScale(first0, first1, zero, zero, second0, second1, zero, zero)
+        return segmentsContact(
+            first0,
+            first1,
+            second0,
+            second1,
+            coordinateTolerance: scaledCoordinateTolerance(lengthScale),
+            orientationTolerance: scaledOrientationTolerance(lengthScale)
+        )
+    }
+
+    /// Finds the earliest contact among all ring-edge pairs without a shared topological vertex.
+    /// Positions already touching or intersecting are in-domain and return fraction zero.
+    /// The caller keeps material edges nondegenerate; this query only detects contact and applies no response.
+    public static func earliestContact(positions: [Vec2], displacements: [Vec2], rings: [Ring]) -> BoundaryContact? {
+        precondition(positions.count == displacements.count)
+        precondition(positions.allSatisfy(\.isFinite) && displacements.allSatisfy(\.isFinite))
+        var edges: [(id: BoundaryEdgeID, i0: Int, i1: Int)] = []
+        for ringIndex in rings.indices {
+            let indices = rings[ringIndex].indices
+            guard indices.count >= 2 else { continue }
+            precondition(indices.allSatisfy(positions.indices.contains))
+            for edge in indices.indices {
+                edges.append((BoundaryEdgeID(ring: ringIndex, edge: edge), indices[edge], indices[(edge + 1) % indices.count]))
+            }
+        }
+
+        var earliest: BoundaryContact?
+        for firstIndex in edges.indices {
+            let first = edges[firstIndex]
+            for secondIndex in edges.indices where secondIndex > firstIndex {
+                let second = edges[secondIndex]
+                if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
+                let lengthScale = pairLengthScale(
+                    positions[first.i0], positions[first.i1], displacements[first.i0], displacements[first.i1],
+                    positions[second.i0], positions[second.i1], displacements[second.i0], displacements[second.i1]
+                )
+                let coordinateTolerance = scaledCoordinateTolerance(lengthScale)
+                if !sweptBoundsOverlap(
+                    positions[first.i0], positions[first.i1], displacements[first.i0], displacements[first.i1],
+                    positions[second.i0], positions[second.i1], displacements[second.i0], displacements[second.i1],
+                    tolerance: coordinateTolerance
+                ) { continue }
+                guard let fraction = firstContactFraction(
+                    firstStart0: positions[first.i0], firstStart1: positions[first.i1],
+                    firstDisplacement0: displacements[first.i0], firstDisplacement1: displacements[first.i1],
+                    secondStart0: positions[second.i0], secondStart1: positions[second.i1],
+                    secondDisplacement0: displacements[second.i0], secondDisplacement1: displacements[second.i1]
+                ) else { continue }
+                if earliest == nil || fraction < earliest!.fraction {
+                    earliest = BoundaryContact(fraction: fraction, first: first.id, second: second.id)
+                }
+            }
+        }
+        return earliest
+    }
+
+    static func firstContactFraction(
+        firstStart0: Vec2,
+        firstStart1: Vec2,
+        firstDisplacement0: Vec2,
+        firstDisplacement1: Vec2,
+        secondStart0: Vec2,
+        secondStart1: Vec2,
+        secondDisplacement0: Vec2,
+        secondDisplacement1: Vec2
+    ) -> Double? {
+        let lengthScale = pairLengthScale(
+            firstStart0, firstStart1, firstDisplacement0, firstDisplacement1,
+            secondStart0, secondStart1, secondDisplacement0, secondDisplacement1
+        )
+        let coordinateTolerance = scaledCoordinateTolerance(lengthScale)
+        let orientationTolerance = scaledOrientationTolerance(lengthScale)
+        if segmentsContact(
+            firstStart0, firstStart1, secondStart0, secondStart1,
+            coordinateTolerance: coordinateTolerance,
+            orientationTolerance: orientationTolerance
+        ) { return 0.0 }
+
+        let candidates = [
+            movingPointSegmentContact(
+                point: firstStart0, pointDisplacement: firstDisplacement0,
+                segment0: secondStart0, segment1: secondStart1,
+                segmentDisplacement0: secondDisplacement0, segmentDisplacement1: secondDisplacement1,
+                coordinateTolerance: coordinateTolerance,
+                orientationTolerance: orientationTolerance
+            ),
+            movingPointSegmentContact(
+                point: firstStart1, pointDisplacement: firstDisplacement1,
+                segment0: secondStart0, segment1: secondStart1,
+                segmentDisplacement0: secondDisplacement0, segmentDisplacement1: secondDisplacement1,
+                coordinateTolerance: coordinateTolerance,
+                orientationTolerance: orientationTolerance
+            ),
+            movingPointSegmentContact(
+                point: secondStart0, pointDisplacement: secondDisplacement0,
+                segment0: firstStart0, segment1: firstStart1,
+                segmentDisplacement0: firstDisplacement0, segmentDisplacement1: firstDisplacement1,
+                coordinateTolerance: coordinateTolerance,
+                orientationTolerance: orientationTolerance
+            ),
+            movingPointSegmentContact(
+                point: secondStart1, pointDisplacement: secondDisplacement1,
+                segment0: firstStart0, segment1: firstStart1,
+                segmentDisplacement0: firstDisplacement0, segmentDisplacement1: firstDisplacement1,
+                coordinateTolerance: coordinateTolerance,
+                orientationTolerance: orientationTolerance
+            ),
+        ].compactMap { $0 }
+        return candidates.min()
+    }
+
+    private static func movingPointSegmentContact(
+        point: Vec2,
+        pointDisplacement: Vec2,
+        segment0: Vec2,
+        segment1: Vec2,
+        segmentDisplacement0: Vec2,
+        segmentDisplacement1: Vec2,
+        coordinateTolerance: Double,
+        orientationTolerance: Double
+    ) -> Double? {
+        let edge = segment1 - segment0
+        let edgeDisplacement = segmentDisplacement1 - segmentDisplacement0
+        let relative = point - segment0
+        let relativeDisplacement = pointDisplacement - segmentDisplacement0
+        let c0 = Vec2.cross(edge, relative)
+        let c1 = Vec2.cross(edgeDisplacement, relative) + Vec2.cross(edge, relativeDisplacement)
+        let c2 = Vec2.cross(edgeDisplacement, relativeDisplacement)
+
+        if abs(c0) <= orientationTolerance && abs(c1) <= orientationTolerance && abs(c2) <= orientationTolerance {
+            let endpointContacts = [
+                movingPointCoincidence(
+                    first: point, firstDisplacement: pointDisplacement,
+                    second: segment0, secondDisplacement: segmentDisplacement0,
+                    coordinateTolerance: coordinateTolerance
+                ),
+                movingPointCoincidence(
+                    first: point, firstDisplacement: pointDisplacement,
+                    second: segment1, secondDisplacement: segmentDisplacement1,
+                    coordinateTolerance: coordinateTolerance
+                ),
+            ].compactMap { $0 }
+            return endpointContacts.min()
+        }
+
+        let roots = polynomialRoots(c0: c0, c1: c1, c2: c2, coefficientTolerance: orientationTolerance)
+        var earliest: Double?
+        for value in roots {
+            let timeTolerance = 256.0 * Double.ulpOfOne
+            if value < -timeTolerance || value > 1.0 + timeTolerance { continue }
+            let fraction = min(max(value, 0.0), 1.0)
+            let p = point + pointDisplacement * fraction
+            let a = segment0 + segmentDisplacement0 * fraction
+            let b = segment1 + segmentDisplacement1 * fraction
+            if pointLiesOnSegment(p, a, b, coordinateTolerance: coordinateTolerance, orientationTolerance: orientationTolerance) {
+                earliest = min(earliest ?? fraction, fraction)
+            }
+        }
+        return earliest
+    }
+
+    private static func polynomialRoots(c0: Double, c1: Double, c2: Double, coefficientTolerance: Double) -> [Double] {
+        if abs(c2) <= coefficientTolerance {
+            if abs(c1) <= coefficientTolerance { return [] }
+            return [-c0 / c1]
+        }
+        var discriminant = c1 * c1 - 4.0 * c2 * c0
+        let discriminantScale = max(abs(c1 * c1), abs(4.0 * c2 * c0), Double.leastNormalMagnitude)
+        let discriminantTolerance = 256.0 * Double.ulpOfOne * discriminantScale
+        if discriminant < 0.0 && discriminant >= -discriminantTolerance { discriminant = 0.0 }
+        if discriminant < 0.0 { return [] }
+        let squareRoot = sqrt(discriminant)
+        let q = -0.5 * (c1 + (c1 >= 0.0 ? squareRoot : -squareRoot))
+        if q == 0.0 { return [-c1 / (2.0 * c2)] }
+        let first = q / c2
+        let second = c0 / q
+        if abs(first - second) <= 256.0 * Double.ulpOfOne * max(abs(first), abs(second), 1.0) { return [first] }
+        return [first, second]
+    }
+
+    private static func movingPointCoincidence(
+        first: Vec2,
+        firstDisplacement: Vec2,
+        second: Vec2,
+        secondDisplacement: Vec2,
+        coordinateTolerance: Double
+    ) -> Double? {
+        let relative = first - second
+        let relativeDisplacement = firstDisplacement - secondDisplacement
+        if relative.length <= coordinateTolerance { return 0.0 }
+        let dominantIsX = abs(relativeDisplacement.x) >= abs(relativeDisplacement.y)
+        let denominator = dominantIsX ? relativeDisplacement.x : relativeDisplacement.y
+        if abs(denominator) <= coordinateTolerance { return nil }
+        let numerator = dominantIsX ? relative.x : relative.y
+        let value = -numerator / denominator
+        let timeTolerance = 256.0 * Double.ulpOfOne
+        if value < -timeTolerance || value > 1.0 + timeTolerance { return nil }
+        let fraction = min(max(value, 0.0), 1.0)
+        let separation = relative + relativeDisplacement * fraction
+        return separation.length <= coordinateTolerance ? fraction : nil
+    }
+
+    private static func segmentsContact(
+        _ a: Vec2,
+        _ b: Vec2,
+        _ c: Vec2,
+        _ d: Vec2,
+        coordinateTolerance: Double,
+        orientationTolerance: Double
+    ) -> Bool {
+        let o1 = Vec2.cross(b - a, c - a)
+        let o2 = Vec2.cross(b - a, d - a)
+        let o3 = Vec2.cross(d - c, a - c)
+        let o4 = Vec2.cross(d - c, b - c)
+        if oppositeSigns(o1, o2, tolerance: orientationTolerance) && oppositeSigns(o3, o4, tolerance: orientationTolerance) { return true }
+        return pointLiesOnSegment(c, a, b, coordinateTolerance: coordinateTolerance, orientationTolerance: orientationTolerance)
+            || pointLiesOnSegment(d, a, b, coordinateTolerance: coordinateTolerance, orientationTolerance: orientationTolerance)
+            || pointLiesOnSegment(a, c, d, coordinateTolerance: coordinateTolerance, orientationTolerance: orientationTolerance)
+            || pointLiesOnSegment(b, c, d, coordinateTolerance: coordinateTolerance, orientationTolerance: orientationTolerance)
+    }
+
+    private static func oppositeSigns(_ first: Double, _ second: Double, tolerance: Double) -> Bool {
+        (first > tolerance && second < -tolerance) || (first < -tolerance && second > tolerance)
+    }
+
+    private static func pointLiesOnSegment(
+        _ value: Vec2,
+        _ a: Vec2,
+        _ b: Vec2,
+        coordinateTolerance: Double,
+        orientationTolerance: Double
+    ) -> Bool {
+        let edge = b - a
+        let length = edge.length
+        if length <= coordinateTolerance { return (value - a).length <= coordinateTolerance }
+        if abs(Vec2.cross(edge, value - a)) > orientationTolerance { return false }
+        let projection = Vec2.dot(value - a, edge)
+        let projectionTolerance = coordinateTolerance * length
+        return projection >= -projectionTolerance && projection <= edge.lengthSquared + projectionTolerance
+    }
+
+    private static func sweptBoundsOverlap(
+        _ a0: Vec2, _ a1: Vec2, _ da0: Vec2, _ da1: Vec2,
+        _ b0: Vec2, _ b1: Vec2, _ db0: Vec2, _ db1: Vec2,
+        tolerance: Double
+    ) -> Bool {
+        let a0End = a0 + da0, a1End = a1 + da1
+        let b0End = b0 + db0, b1End = b1 + db1
+        let firstMinX = min(min(a0.x, a1.x), min(a0End.x, a1End.x))
+        let firstMaxX = max(max(a0.x, a1.x), max(a0End.x, a1End.x))
+        let firstMinY = min(min(a0.y, a1.y), min(a0End.y, a1End.y))
+        let firstMaxY = max(max(a0.y, a1.y), max(a0End.y, a1End.y))
+        let secondMinX = min(min(b0.x, b1.x), min(b0End.x, b1End.x))
+        let secondMaxX = max(max(b0.x, b1.x), max(b0End.x, b1End.x))
+        let secondMinY = min(min(b0.y, b1.y), min(b0End.y, b1End.y))
+        let secondMaxY = max(max(b0.y, b1.y), max(b0End.y, b1End.y))
+        return firstMaxX + tolerance >= secondMinX && secondMaxX + tolerance >= firstMinX
+            && firstMaxY + tolerance >= secondMinY && secondMaxY + tolerance >= firstMinY
+    }
+
+    private static func pairLengthScale(
+        _ a0: Vec2, _ a1: Vec2, _ da0: Vec2, _ da1: Vec2,
+        _ b0: Vec2, _ b1: Vec2, _ db0: Vec2, _ db1: Vec2
+    ) -> Double {
+        var scale = sqrt(Double.leastNormalMagnitude)
+        scale = max(scale, (a1 - a0).length)
+        scale = max(scale, ((a1 + da1) - (a0 + da0)).length)
+        scale = max(scale, (b1 - b0).length)
+        scale = max(scale, ((b1 + db1) - (b0 + db0)).length)
+        scale = max(scale, (a0 - b0).length)
+        scale = max(scale, ((a0 + da0) - (b0 + db0)).length)
+        scale = max(scale, da0.length)
+        scale = max(scale, da1.length)
+        scale = max(scale, db0.length)
+        scale = max(scale, db1.length)
+        return scale
+    }
+
+    private static func scaledCoordinateTolerance(_ lengthScale: Double) -> Double {
+        256.0 * Double.ulpOfOne * lengthScale
+    }
+
+    private static func scaledOrientationTolerance(_ lengthScale: Double) -> Double {
+        512.0 * Double.ulpOfOne * lengthScale * lengthScale
+    }
+}
+
+public struct PointEdgeDistanceEvaluation: Sendable {
+    public var distance: Double
+    public var edgeParameter: Double
+    public var normal: Vec2
+    public var vertexGradient: Vec2
+    public var edge0Gradient: Vec2
+    public var edge1Gradient: Vec2
+}
+
+public struct SelfContactBarrierEvaluation: Sendable {
+    public var energy: Double
+    public var firstDerivative: Double
+    public var secondDerivative: Double
+}
+
+public enum SelfContactBarrier {
+    public static let activationDistance = 1e-5 // m
+
+    public static func pointEdgeDistance(vertex: Vec2, edge0: Vec2, edge1: Vec2) -> PointEdgeDistanceEvaluation? {
+        let edge = edge1 - edge0
+        let lengthSquared = edge.lengthSquared
+        guard lengthSquared > 0.0 else { return nil }
+        let parameter = min(max(Vec2.dot(vertex - edge0, edge) / lengthSquared, 0.0), 1.0)
+        let closest = edge0 + edge * parameter
+        let delta = vertex - closest
+        let distance = delta.length
+        guard distance > 0.0 else { return nil }
+        let normal = delta / distance
+        return PointEdgeDistanceEvaluation(
+            distance: distance,
+            edgeParameter: parameter,
+            normal: normal,
+            vertexGradient: normal,
+            edge0Gradient: -normal * (1.0 - parameter),
+            edge1Gradient: -normal * parameter
+        )
+    }
+
+    public static func evaluate(distance: Double, stiffnessKappa: Double) -> SelfContactBarrierEvaluation {
+        precondition(distance > 0.0 && distance.isFinite)
+        precondition(stiffnessKappa > 0.0 && stiffnessKappa.isFinite)
+        let dHat = activationDistance
+        if distance >= dHat {
+            return SelfContactBarrierEvaluation(energy: 0.0, firstDerivative: 0.0, secondDerivative: 0.0)
+        }
+        let offset = distance - dHat
+        let logarithm = log(distance / dHat)
+        let b = -(offset * offset) * logarithm
+        let first = -2.0 * offset * logarithm - (offset * offset) / distance
+        let second = -2.0 * logarithm - 4.0 * offset / distance + (offset * offset) / (distance * distance)
+        return SelfContactBarrierEvaluation(
+            energy: stiffnessKappa * b,
+            firstDerivative: stiffnessKappa * first,
+            secondDerivative: stiffnessKappa * second
+        )
     }
 }
 
@@ -647,6 +1032,22 @@ private struct MaterialTriangleKey: Hashable {
     }
 }
 
+private struct SelfContactEdgeKey: Hashable {
+    let first: Int
+    let second: Int
+
+    init(_ a: Int, _ b: Int) {
+        first = min(a, b)
+        second = max(a, b)
+    }
+}
+
+private struct SelfContactPair: Sendable {
+    let vertex: Int
+    let edge0: Int
+    let edge1: Int
+}
+
 private struct GlobalEnergyJacobianEntry {
     let dof: Int
     let value: Double
@@ -666,6 +1067,7 @@ private struct GlobalEnergySystem {
     var massDiagonal: [Double]
     var sharedAreaGradient: [Double]?
     var sharedAreaCompliance: Double?
+    var dynamicRowDOFs: [[Int]]
 }
 
 private struct SparseSymmetricKey: Hashable {
@@ -705,6 +1107,7 @@ public struct Kernel: Sendable {
     private let ringOrientationSigns: [Double]
     private let normalTriangleAreaSum: Double
     private let materialTriangles: [MaterialTriangle]
+    private let selfContactPairs: [SelfContactPair]
     private let incidentMaterialTriangles: [[Int]]
     private let distanceAffectedTriangles: [[Int]]
     private let angleAffectedTriangles: [[Int]]
@@ -730,6 +1133,7 @@ public struct Kernel: Sendable {
             Geometry.signedArea(positions: reference.restPositions, indices: ring.indices) >= 0.0 ? 1.0 : -1.0
         }
         self.normalTriangleAreaSum = reference.triangleAreaConstraints.reduce(0.0) { $0 + $1.normalArea }
+        self.selfContactPairs = Self.makeSelfContactPairs(rings: reference.rings)
         let materialTopology = Self.makeMaterialTopology(reference: reference, particleCount: state.positions.count)
         self.materialTriangles = materialTopology.triangles
         self.incidentMaterialTriangles = materialTopology.incident
@@ -877,7 +1281,8 @@ public struct Kernel: Sendable {
         substeps: Int = PrototypeDefaults.substeps,
         gravity: Vec2,
         ground: Ground? = nil,
-        areaCoupling: GlobalMaterialAreaCoupling = .localCells
+        areaCoupling: GlobalMaterialAreaCoupling = .localCells,
+        selfContact: GlobalMaterialSelfContact = .disabled
     ) throws -> GlobalMaterialStepResult {
         precondition(dt > 0.0 && dt.isFinite, "dt must be finite and positive")
         precondition(substeps > 0, "substeps must be positive")
@@ -885,6 +1290,16 @@ public struct Kernel: Sendable {
         guard reference.angleConstraints.isEmpty else { throw GlobalMaterialExperimentError.angleConstraintsUnsupported }
         guard ground == nil else { throw GlobalMaterialExperimentError.groundUnsupported }
         guard grab?.compliance != 0.0 else { throw GlobalMaterialExperimentError.zeroComplianceGrabUnsupported }
+        let selfContactKappa: Double?
+        switch selfContact {
+        case .disabled:
+            selfContactKappa = nil
+        case .barrier:
+            guard let shearModulus = reference.triangleConstraints.first?.shearModulusMu2D else {
+                throw GlobalMaterialExperimentError.selfContactRequiresShapeModulus
+            }
+            selfContactKappa = shearModulus
+        }
 
         let started = Date().timeIntervalSinceReferenceDate
         let outerIterationBudget = 8
@@ -897,6 +1312,8 @@ public struct Kernel: Sendable {
         lastAreaLambdas = []
         var outerDiagnostics: [GlobalMaterialOuterDiagnostic] = []
         var stopReason: GlobalMaterialStopReason = .completed
+        var dynamicPatternRebuildCount = 0
+        var dynamicPatternReuseCount = 0
 
         if let failure {
             return makeGlobalMaterialResult(failure: failure, stopReason: .invalidTopology, outerDiagnostics: outerDiagnostics, started: started)
@@ -914,11 +1331,20 @@ public struct Kernel: Sendable {
         let h = dt / Double(substeps)
         lastSubstepDuration = h
         let (dofByParticle, dofCount) = makeFreeDOFMap()
-        guard var sparsePattern = makeGlobalSparsePattern(dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling) else {
-            return makeGlobalMaterialResult(failure: failure, stopReason: .factorizationFailed, outerDiagnostics: outerDiagnostics, started: started)
+        var cachedSparsePattern: GlobalSparsePattern?
+        var cachedDynamicSparsePattern: GlobalSparsePattern?
+        var cachedDynamicRowDOFs: [[Int]]?
+        if selfContact == .disabled {
+            guard let pattern = makeGlobalSparsePattern(dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling) else {
+                return makeGlobalMaterialResult(failure: failure, stopReason: .factorizationFailed, outerDiagnostics: outerDiagnostics, started: started)
+            }
+            cachedSparsePattern = pattern
         }
         defer {
-            if let symbolicFactorization = sparsePattern.symbolicFactorization {
+            if let symbolicFactorization = cachedSparsePattern?.symbolicFactorization {
+                SparseCleanup(symbolicFactorization)
+            }
+            if let symbolicFactorization = cachedDynamicSparsePattern?.symbolicFactorization {
                 SparseCleanup(symbolicFactorization)
             }
         }
@@ -942,7 +1368,8 @@ public struct Kernel: Sendable {
                     h: h,
                     dofByParticle: dofByParticle,
                     dofCount: dofCount,
-                    areaCoupling: areaCoupling
+                    areaCoupling: areaCoupling,
+                    selfContactKappa: selfContactKappa
                 )
                 let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
                 if gradientNormSquared == 0.0 {
@@ -961,7 +1388,32 @@ public struct Kernel: Sendable {
                 }
 
                 let rightHandSide = system.gradient.map { -$0 }
-                guard let linear = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &sparsePattern) else {
+                let linear: SparseSolveResult?
+                if selfContact == .disabled {
+                    linear = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &cachedSparsePattern!)
+                } else {
+                    if cachedDynamicSparsePattern == nil || cachedDynamicRowDOFs != system.dynamicRowDOFs {
+                        if let symbolicFactorization = cachedDynamicSparsePattern?.symbolicFactorization {
+                            SparseCleanup(symbolicFactorization)
+                        }
+                        cachedDynamicSparsePattern = makeGlobalSparsePattern(
+                            dofByParticle: dofByParticle,
+                            dofCount: dofCount,
+                            areaCoupling: areaCoupling,
+                            additionalRowDOFs: system.dynamicRowDOFs
+                        )
+                        cachedDynamicRowDOFs = cachedDynamicSparsePattern == nil ? nil : system.dynamicRowDOFs
+                        dynamicPatternRebuildCount += 1
+                    } else {
+                        dynamicPatternReuseCount += 1
+                    }
+                    if cachedDynamicSparsePattern != nil {
+                        linear = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &cachedDynamicSparsePattern!)
+                    } else {
+                        linear = nil
+                    }
+                }
+                guard let linear else {
                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
                         substepIndex: substepIndex,
                         outerIteration: outerIteration,
@@ -979,7 +1431,18 @@ public struct Kernel: Sendable {
 
                 let displacements = displacements(from: linear.solution, dofByParticle: dofByParticle)
                 let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
-                let feasibilityScale = feasiblePredictionScale(displacements: displacements)
+                let materialScale = feasiblePredictionScale(displacements: displacements)
+                var feasibilityScale = materialScale
+                if selfContact == .barrier && materialScale > 0.0 {
+                    let materialLimitedDisplacements = displacements.map { $0 * materialScale }
+                    if let contact = BoundaryCCD.earliestContact(
+                        positions: state.positions,
+                        displacements: materialLimitedDisplacements,
+                        rings: reference.rings
+                    ) {
+                        feasibilityScale *= 0.9 * contact.fraction
+                    }
+                }
                 recordFeasibilityScale(feasibilityScale)
                 if maximumCorrection <= Self.globalMaterialCorrectionTolerance && feasibilityScale == 1.0 {
                     let trial = zip(state.positions, displacements).map { $0 + $1 }
@@ -989,7 +1452,8 @@ public struct Kernel: Sendable {
                         h: h,
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
-                        areaCoupling: areaCoupling
+                        areaCoupling: areaCoupling,
+                        selfContactKappa: selfContactKappa
                     )
                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
                         substepIndex: substepIndex,
@@ -1017,7 +1481,8 @@ public struct Kernel: Sendable {
                         h: h,
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
-                        areaCoupling: areaCoupling
+                        areaCoupling: areaCoupling,
+                        selfContactKappa: selfContactKappa
                     )
                     if trialEnergy.isFinite && trialEnergy < system.energy {
                         acceptedPositions = trial
@@ -1069,7 +1534,14 @@ public struct Kernel: Sendable {
             if abortRemainingSubsteps { break }
         }
 
-        return makeGlobalMaterialResult(failure: failure, stopReason: stopReason, outerDiagnostics: outerDiagnostics, started: started)
+        return makeGlobalMaterialResult(
+            failure: failure,
+            stopReason: stopReason,
+            outerDiagnostics: outerDiagnostics,
+            dynamicPatternRebuildCount: dynamicPatternRebuildCount,
+            dynamicPatternReuseCount: dynamicPatternReuseCount,
+            started: started
+        )
     }
 
     private func makeFreeDOFMap() -> ([Int], Int) {
@@ -1095,12 +1567,14 @@ public struct Kernel: Sendable {
         h: Double,
         dofByParticle: [Int],
         dofCount: Int,
-        areaCoupling: GlobalMaterialAreaCoupling
+        areaCoupling: GlobalMaterialAreaCoupling,
+        selfContactKappa: Double?
     ) -> GlobalEnergySystem {
         var energy = 0.0
         var gradient = Array(repeating: 0.0, count: dofCount)
         var rows: [GlobalEnergyRow] = []
         var massDiagonal = Array(repeating: 0.0, count: dofCount)
+        var dynamicRowDOFs: [[Int]] = []
         var nextPatternIndex = 0
 
         for particle in positions.indices {
@@ -1215,13 +1689,44 @@ public struct Kernel: Sendable {
             }
         }
 
+        if let selfContactKappa {
+            for pair in selfContactPairs {
+                guard let distance = SelfContactBarrier.pointEdgeDistance(
+                    vertex: positions[pair.vertex],
+                    edge0: positions[pair.edge0],
+                    edge1: positions[pair.edge1]
+                ) else {
+                    energy = .infinity
+                    continue
+                }
+                if distance.distance >= SelfContactBarrier.activationDistance { continue }
+                let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappa)
+                energy += barrier.energy
+                let indices = [pair.vertex, pair.edge0, pair.edge1]
+                let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
+                let jacobian = entries(indices: indices, gradients: gradients)
+                for entry in jacobian { gradient[entry.dof] += barrier.firstDerivative * entry.value }
+                if !jacobian.isEmpty {
+                    rows.append(GlobalEnergyRow(
+                        patternIndex: nextPatternIndex,
+                        residual: 0.0,
+                        inverseCompliance: barrier.secondDerivative,
+                        jacobian: jacobian
+                    ))
+                    dynamicRowDOFs.append(jacobian.map(\.dof))
+                    nextPatternIndex += 1
+                }
+            }
+        }
+
         return GlobalEnergySystem(
             energy: energy,
             gradient: gradient,
             rows: rows,
             massDiagonal: massDiagonal,
             sharedAreaGradient: sharedAreaGradient,
-            sharedAreaCompliance: sharedAreaCompliance
+            sharedAreaCompliance: sharedAreaCompliance,
+            dynamicRowDOFs: dynamicRowDOFs
         )
     }
 
@@ -1231,7 +1736,8 @@ public struct Kernel: Sendable {
         h: Double,
         dofByParticle: [Int],
         dofCount: Int,
-        areaCoupling: GlobalMaterialAreaCoupling
+        areaCoupling: GlobalMaterialAreaCoupling,
+        selfContactKappa: Double?
     ) -> Double {
         makeGlobalEnergySystem(
             positions: positions,
@@ -1239,14 +1745,16 @@ public struct Kernel: Sendable {
             h: h,
             dofByParticle: dofByParticle,
             dofCount: dofCount,
-            areaCoupling: areaCoupling
+            areaCoupling: areaCoupling,
+            selfContactKappa: selfContactKappa
         ).energy
     }
 
     private func makeGlobalSparsePattern(
         dofByParticle: [Int],
         dofCount: Int,
-        areaCoupling: GlobalMaterialAreaCoupling
+        areaCoupling: GlobalMaterialAreaCoupling,
+        additionalRowDOFs: [[Int]] = []
     ) -> GlobalSparsePattern? {
         if dofCount == 0 {
             return GlobalSparsePattern(
@@ -1298,6 +1806,7 @@ public struct Kernel: Sendable {
                 rowDOFs.append([base + 1])
             }
         }
+        rowDOFs.append(contentsOf: additionalRowDOFs)
 
         var keys: Set<SparseSymmetricKey> = []
         keys.reserveCapacity(dofCount * 8)
@@ -1483,6 +1992,8 @@ public struct Kernel: Sendable {
         failure: KernelFailure?,
         stopReason: GlobalMaterialStopReason,
         outerDiagnostics: [GlobalMaterialOuterDiagnostic],
+        dynamicPatternRebuildCount: Int = 0,
+        dynamicPatternReuseCount: Int = 0,
         started: TimeInterval
     ) -> GlobalMaterialStepResult {
         GlobalMaterialStepResult(
@@ -1493,6 +2004,8 @@ public struct Kernel: Sendable {
             diagnostics: diagnostics(ground: nil, substepsCompleted: completedSubsteps, iterations: lastIterations),
             outerDiagnostics: outerDiagnostics,
             solverAreaPressureAvailable: false,
+            dynamicPatternRebuildCount: dynamicPatternRebuildCount,
+            dynamicPatternReuseCount: dynamicPatternReuseCount,
             elapsedSeconds: Date().timeIntervalSinceReferenceDate - started
         )
     }
@@ -1625,6 +2138,29 @@ public struct Kernel: Sendable {
         let positions = geometry.positions(at: fill)
         activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: positions) }
         activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: positions).signedArea }
+    }
+
+    private static func makeSelfContactPairs(rings: [Ring]) -> [SelfContactPair] {
+        var vertices: [Int] = []
+        var seenVertices: Set<Int> = []
+        var edges: [(Int, Int)] = []
+        var seenEdges: Set<SelfContactEdgeKey> = []
+        for ring in rings where ring.indices.count >= 2 {
+            for vertex in ring.indices where seenVertices.insert(vertex).inserted { vertices.append(vertex) }
+            for edge in ring.indices.indices {
+                let edge0 = ring.indices[edge]
+                let edge1 = ring.indices[(edge + 1) % ring.indices.count]
+                if seenEdges.insert(SelfContactEdgeKey(edge0, edge1)).inserted { edges.append((edge0, edge1)) }
+            }
+        }
+        var pairs: [SelfContactPair] = []
+        pairs.reserveCapacity(vertices.count * edges.count)
+        for vertex in vertices {
+            for (edge0, edge1) in edges where vertex != edge0 && vertex != edge1 {
+                pairs.append(SelfContactPair(vertex: vertex, edge0: edge0, edge1: edge1))
+            }
+        }
+        return pairs
     }
 
     private static func makeMaterialTopology(reference: ReferenceShape, particleCount: Int) -> (triangles: [MaterialTriangle], incident: [[Int]]) {
@@ -2008,12 +2544,12 @@ public struct Kernel: Sendable {
                 let b = positions[ring.indices[(offset + 1) % count]]
                 if (b - a).length <= parameters.geometryTolerance { return false }
             }
-            if Self.ringSelfIntersects(ring, positions: positions, tolerance: parameters.geometryTolerance) { return false }
+            if Self.ringSelfIntersects(ring, positions: positions) { return false }
         }
 
         for first in reference.rings.indices {
             for second in reference.rings.indices where second > first {
-                if Self.ringsIntersect(reference.rings[first], reference.rings[second], positions: positions, tolerance: parameters.geometryTolerance) { return false }
+                if Self.ringsIntersect(reference.rings[first], reference.rings[second], positions: positions) { return false }
                 if reference.rings[first].role == .hole && reference.rings[second].role == .hole {
                     if Self.pointInPolygon(positions[reference.rings[first].indices[0]], ring: reference.rings[second], positions: positions) || Self.pointInPolygon(positions[reference.rings[second].indices[0]], ring: reference.rings[first], positions: positions) { return false }
                 }
@@ -2059,49 +2595,30 @@ public struct Kernel: Sendable {
         return wrapped
     }
 
-    private static func ringSelfIntersects(_ ring: Ring, positions: [Vec2], tolerance: Double) -> Bool {
+    private static func ringSelfIntersects(_ ring: Ring, positions: [Vec2]) -> Bool {
         let count = ring.indices.count
         for i in 0..<count {
             let iNext = (i + 1) % count
             for j in (i + 1)..<count {
                 let jNext = (j + 1) % count
                 if i == j || iNext == j || jNext == i { continue }
-                if segmentsIntersect(positions[ring.indices[i]], positions[ring.indices[iNext]], positions[ring.indices[j]], positions[ring.indices[jNext]], tolerance: tolerance) { return true }
+                if Geometry.segmentsIntersect(positions[ring.indices[i]], positions[ring.indices[iNext]], positions[ring.indices[j]], positions[ring.indices[jNext]]) { return true }
             }
         }
         return false
     }
 
-    private static func ringsIntersect(_ first: Ring, _ second: Ring, positions: [Vec2], tolerance: Double) -> Bool {
+    private static func ringsIntersect(_ first: Ring, _ second: Ring, positions: [Vec2]) -> Bool {
         for i in first.indices.indices {
             let a = positions[first.indices[i]]
             let b = positions[first.indices[(i + 1) % first.indices.count]]
             for j in second.indices.indices {
                 let c = positions[second.indices[j]]
                 let d = positions[second.indices[(j + 1) % second.indices.count]]
-                if segmentsIntersect(a, b, c, d, tolerance: tolerance) { return true }
+                if Geometry.segmentsIntersect(a, b, c, d) { return true }
             }
         }
         return false
-    }
-
-    private static func segmentsIntersect(_ a: Vec2, _ b: Vec2, _ c: Vec2, _ d: Vec2, tolerance: Double) -> Bool {
-        let o1 = Vec2.cross(b - a, c - a)
-        let o2 = Vec2.cross(b - a, d - a)
-        let o3 = Vec2.cross(d - c, a - c)
-        let o4 = Vec2.cross(d - c, b - c)
-        if ((o1 > tolerance && o2 < -tolerance) || (o1 < -tolerance && o2 > tolerance)) && ((o3 > tolerance && o4 < -tolerance) || (o3 < -tolerance && o4 > tolerance)) {
-            return true
-        }
-        if abs(o1) <= tolerance && point(c, liesOnSegmentFrom: a, to: b, tolerance: tolerance) { return true }
-        if abs(o2) <= tolerance && point(d, liesOnSegmentFrom: a, to: b, tolerance: tolerance) { return true }
-        if abs(o3) <= tolerance && point(a, liesOnSegmentFrom: c, to: d, tolerance: tolerance) { return true }
-        if abs(o4) <= tolerance && point(b, liesOnSegmentFrom: c, to: d, tolerance: tolerance) { return true }
-        return false
-    }
-
-    private static func point(_ point: Vec2, liesOnSegmentFrom a: Vec2, to b: Vec2, tolerance: Double) -> Bool {
-        point.x >= min(a.x, b.x) - tolerance && point.x <= max(a.x, b.x) + tolerance && point.y >= min(a.y, b.y) - tolerance && point.y <= max(a.y, b.y) + tolerance
     }
 
     private static func pointInPolygon(_ point: Vec2, ring: Ring, positions: [Vec2]) -> Bool {

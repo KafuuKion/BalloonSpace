@@ -1,0 +1,28 @@
+2026-09-21 static-intersection-dimensioned-tolerance
+
+来源
+- probe冻结证据commit：3d5282c。
+- 原始文件：candidate-coupled-material-step/radial-drag-ab/failure-geometry.json。
+- 本目录复制failure-geometry.json供长期追溯，未改原文件。
+
+判据
+- 静态segment contact复用BoundaryCCD的几何尺度乘机器精度。
+- 坐标容差单位m，orientation叉积容差单位m²。
+- 不再把KernelParameters.geometryTolerance同时用于这两个量纲。
+
+红
+- 临时保留旧1e-9混合量纲实现，加入treble release f51真实四点与严格穿越负控。
+- 命令：cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -swift-version 6 -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-static-intersection-red-cache Kernel.swift KernelTests.swift -framework Accelerate -o /private/tmp/balloon-v2-static-intersection-red-tests && /private/tmp/balloon-v2-static-intersection-red-tests
+- 结果：40通过，1失败，共41项。
+- 唯一失败：static segment dimensioned tolerance，真实正gap被旧判据误报为相交。
+- 严格穿越负控在同一测试内通过。
+
+绿
+- 命令：cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -swift-version 6 -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-static-intersection-green-cache Kernel.swift KernelTests.swift -framework Accelerate -o /private/tmp/balloon-v2-static-intersection-green-tests && /private/tmp/balloon-v2-static-intersection-green-tests
+- 结果：41通过，0失败，共41项。
+- 真实四点正gap返回不相交；严格异号穿越仍返回相交；原crossed ring和hole boundary contact失败测试继续通过。
+
+实测与边界
+- 本批直接使用真实失败帧的边68-69与76-77坐标，gap=1.7084283139848815e-10m。
+- 对应4叉积为[-1.3499234795031427e-5,-2.9464484779979927e-12,1.2700115976236383e-6,-1.2229220250959317e-5]m²，没有严格异号穿越。
+- 未重跑完整径向release场景。该场景另有round局部材料压扁问题，本修正不处理材料能量。
