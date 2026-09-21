@@ -23,7 +23,8 @@
 - `~/Documents/Dev/BalloonSpace/docs/handoff/release-priorities-2026-09-19.md`：初版发布优先级、追加连接与应用节能需求、CPU目标和Claude完整任务包。
 
 - `~/Documents/Dev/BalloonSpace/README.md`：构建、启动、测试与测量命令说明。
-- `~/Documents/Dev/BalloonSpace/__deprecated/`：按工作规范「删除即移入」保留的旧文件。
+- `~/Documents/Dev/BalloonSpace/data/archives/`：按主题保存历史口径、验证与追溯证据，每个主题README记录原路径、停用原因、相关提交和替代口径。
+- `~/Documents/Dev/BalloonSpace/__deprecated/`：确认可清理的旧文件。
 - `~/Documents/Dev/BalloonSpace/PROJECT_STATUS.md`：当前阶段、已完成内容和下一步。
 - `~/Documents/Dev/BalloonSpace/Package.swift`：Swift Package工程定义。
 

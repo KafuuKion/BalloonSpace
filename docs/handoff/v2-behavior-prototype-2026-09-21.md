@@ -41,7 +41,7 @@ normal真实边长诊断是隔离原因的反事实实验：只把膜和颈的�
 - 基线与场景定义：`data/investigations/rehaul-2026-09/behavior-prototype/README.md`
 - normal单因子诊断：`data/investigations/rehaul-2026-09/behavior-prototype/diagnostics-normal-rest/README.md`，前置commit`651bf518d8ba5484fb645b6aa6e879c52c604cd8`
 - normal-slack短预检：`data/investigations/rehaul-2026-09/behavior-prototype/candidate-normal-slack/README.md`，前置commit`2d1cbf1b9dca3adaf55c9e2d52def230d2be4610`，留档commit`16a8564`
-- 最终归档来源：`codex/v2-behavior-probe`的commit`a6174f6`；本仓库保留的原始目录为`data/investigations/rehaul-2026-09/behavior-prototype/`，其中废弃成本口径证据为`__deprecated/results-pre-cost-fix-2026-09-21/`。
+- 最终归档来源：`codex/v2-behavior-probe`的commit`a6174f6`；本仓库保留的原始目录为`data/investigations/rehaul-2026-09/behavior-prototype/`，其中旧成本口径证据为`data/archives/behavior-prototype/results-pre-cost-fix-2026-09-21/`。
 
 ## 决策257的同步材料步研究
 
