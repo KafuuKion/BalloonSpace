@@ -32,6 +32,8 @@
 
 2026-09-21的`candidate-local-shape`增加`TriangleShapeConstraint`，供probe用局部二维剪切形态约束替代角形态约束。参考三角`Dm=[X1-X0,X2-X0]`取自normal形态，当前`F=[x1-x0,x2-x0]*inverse(Dm)`，两条无量纲约束为`C1=(|f1|²-|f2|²)/2`及`C2=f1·f2`，柔度恒为`1/(mu2D*A0)`。它只惩罚局部各向异性与剪切，对平移、旋转和一致缩放为零能；膨胀反力仍来自面积与膜张力。三角形态不再额外乘fill的smoothstep：对`F=s*Fhat`，`C1/C2`按`s²`、能量按`s⁴`、无剪切参考附近的切线刚度按`s²`缩放，deflated小尺度本身已经降低方向支撑。probe使用`mu2D=membraneEA/sqrt(normalNetArea)`作为恒定尺寸化初值，不做参数搜索，并传空`angleConstraints`，不会叠加两套形态保持。angle测试路径仍保留原smoothstep语义。
 
+同步global实验另提供显式`shapeEnergy: .compressionResistant`，用于与默认`.scaleInvariantShear`在同一binary做A/B。新选项以`E=mu*a_ref*(0.5*(||F||²-2)-log(detF))`完整替换旧形态能量，不叠加两套形态项。实现使用等价分解`Cs1=a-d`、`Cs2=b+c`、`q(J)=J-1-log(J)`：精确能量和gradient进入Phi与线搜；PSD矩阵加入两个`mu*a_ref*grad(Cs)*grad(Cs)^T`及`mu*a_ref/J²*grad(J)*grad(J)^T`，省略`q'(J)*Hessian(J)`，因此不是精确Hessian。`J<=0`仍在定义域外，并由既有材料正向可行步限制。新材料保持平移与旋转零能，但一致缩放相对当前共同参考产生反力；共同X、`mu2D`、normal边静息长度、共享压力、接触、质量和8个outer均不变。旧XPBD路径继续使用历史形态项。
+
 「共同充盈参考几何」实验由`InflationReferenceGeometry`提供全部独立粒子的deflated、normal、max三态位置。每个小子步先按fill分段线性插值得到同一个`X(fill)`，再由它构造每个三角的`Dm`和有符号面积目标`g_t`。总`A_goal`直接等于这些`g_t`之和。膜边的normal rest、`mu2D`、质量、面积柔度、正向可行步和迭代预算不变。实际`x`只由动力学更新，不被复制或拉回`X(fill)`。
 
 形态能量系数使用当前参考面积`mu2D*a_ref(fill)`。若参考整体缩小为`Dm=s*Dm0`，则约束对位置的梯度按`1/s`变化，而`a_ref`按`s²`变化，所以`mu2D*a_ref*|grad C|²`保持尺度一致。若错误地沿用normal面积，deflated端会被动放大为约`1/s²`的切线刚度。normal处`Dm`和`a_ref`都与此前固定normal实现完全相同。局部面积柔度的权重`w_t`仍固定为normal面积占比，因此没有同时改变面积误差分配。
@@ -79,7 +81,7 @@ var kernel = try Kernel(
 kernel.setFill(0.5)
 kernel.setGrab(GrabConstraint(vertex: pickedVertex, target: target))
 let result = kernel.step(dt: 1.0 / 120.0, substeps: 2, iterations: 8, gravity: Vec2(x: 0, y: -9.81), ground: Ground(y: 0))
-let globalResult = try kernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .barrier)
+let globalResult = try kernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .barrier, shapeEnergy: .compressionResistant)
 let boundaryContact = BoundaryCCD.earliestContact(positions: x, displacements: delta, rings: rings)
 ```
 
@@ -90,6 +92,8 @@ fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationRefer
 测试先写在`KernelTests.swift`，首次编译因`Kernel.swift`尚不存在而失败，证据见`red.log`。这只记录初始编译状态，不是回归红灯，也不证明断言有效。此前各阶段负向控制见同目录已有日志。局部面积候选为18通过、0失败；临时副本只反转第3点面积梯度，真实变为14通过、4失败，证据见`local-area-red-green.log`。正向可行步候选为20通过、0失败；临时副本禁用可行步后，线性/二次根测试与lambda同步回归真实变为18通过、2失败，证据见`feasible-step-red-green.log`。
 
 此前30项测试验证了最大自由修正`<=1e-7m`时结束outer，但该版本丢弃候选更新，证据见`global-stop-tolerance-red-green.log`。后续设计纠正把解析49.5nm弹簧测试改为断言完整修正后的解析位置，并新增零阻尼、零外力自由粒子以4个小子步保持速度并累计位移的回归；丢弃更新的版本真实为29通过、2失败，修正后31通过、0失败，证据见`global-stop-apply-red-green.log`。边界CCD新增5项测试，覆盖移动外环与孔边的解析首次时间及pair ID、起终点均分离但中途穿过、共线滑入与初始重叠、平行不相撞、共享顶点相邻边排除；空实现真实为33通过、3失败，完成后36通过、0失败，证据见`boundary-ccd-red-green.log`。同步自接触新增3项测试，覆盖势能与距离gradient、内力合力/力矩、近距离gradient响应及跨越方向的CCD限制。未完成接入的版本真实为37通过、2失败；临时移除接触gradient为38通过、1失败；临时禁用同步入口CCD也为38通过、1失败；完成实现为39通过、0失败，证据见`self-contact-red-green.log`。动态pattern缓存新增接触活动集合退出测试，并在原跨越测试中检查活动集合进入和稳定列表复用；只计数不复用的版本真实为38通过、1失败，完成后40通过、0失败，证据见`dynamic-pattern-cache/`。此前显著载荷的解析弹簧、固定粒子和exact-zero测试保持通过。全腔压力秩一符号证据见`shared-cavity-red-green.log`，固定稀疏槽位与全局右端符号证据分别见`global-sparse-cache-red-green.log`和`global-material-red-green.log`。约束持续要求越界时也可能在阈值附近停滞并留下较大面积残差。
+
+静态segment分量纲修正的真实夹具为40通过、1失败，修正后41通过、0失败，证据见`static-intersection-tolerance/`。压缩材料先在旧形态能量下以趋近秩1能量发散判据实测41通过、1失败；新能量加独立有限差分、刚体、材料系数和显式global选择后为43通过、0失败，反转压缩gradient的临时副本为41通过、2失败，证据见`compression-resistant-shape/red-green.log`。真实round径向拖拽A/B由probe另跑；本数学测试不构成实际失败已解决的结论。
 
 一行复现命令：
 

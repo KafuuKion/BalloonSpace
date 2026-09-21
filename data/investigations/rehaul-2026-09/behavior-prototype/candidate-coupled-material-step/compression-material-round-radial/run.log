@@ -1,0 +1,2 @@
+COMPRESSION-RADIAL energy=scaleInvariantShear status=failed failure=stalled minJ=7.865807215095243e-09 force=1.1615082433206667 error=2.3230164866413337e-05 deformation=0.007393329758899913 speedEarly=nan speedLate=nan crossings=0 inverted=0 wall=1.85946786403656
+COMPRESSION-RADIAL energy=compressionResistant status=ran-to-end failure=none minJ=0.8829954397939721 force=1.211129848992408 error=2.4222596979848164e-05 deformation=0.004210895933570882 speedEarly=0.033663497512275785 speedLate=2.7754081165055012e-05 crossings=0 inverted=0 wall=4.117302060127258

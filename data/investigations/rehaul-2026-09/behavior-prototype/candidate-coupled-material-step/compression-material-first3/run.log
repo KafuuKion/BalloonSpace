@@ -1,0 +1,2 @@
+COMPRESSION-FIRST3 shape=round frames=3 stop=converged failure=none growth=0.0014269018931980758 residual=1.5727822373135837e-05 p=-0.3145564474627167 minJ=0.9985438810606367 crossings=0 inverted=0 wall=0.17419707775115967
+COMPRESSION-FIRST3 shape=treble frames=3 stop=converged failure=none growth=0.0014183041701174258 residual=1.542324376805574e-05 p=-0.3084648753611148 minJ=0.996705271977668 crossings=0 inverted=0 wall=0.29861700534820557

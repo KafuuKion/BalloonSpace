@@ -11,7 +11,8 @@ struct NotesForceOuter: Codable {
     let phiBefore: Double
     let phiAfter: Double
     let acceptedStepScale: Double
-    let relativeLinearResidual: Double
+    let relativeLinearResidual: Double?
+    let relativeLinearResidualWasNonFinite: Bool
     let cpuSeconds: Double
 }
 
@@ -77,6 +78,7 @@ struct NotesForceReport: Codable {
     let sourceCommit: String
     let purpose: String
     let asset: String
+    let shapeEnergy: String
     let protocolSource: String
     let initialState: String
     let fixedSupportVertices: [Int]
@@ -138,6 +140,7 @@ enum NotesLargeForceMain {
             sourceCommit: commit,
             purpose: "single real-notes large-force fold protocol with self-contact disabled versus barrier",
             asset: asset.shape,
+            shapeEnergy: GlobalMaterialShapeEnergy.compressionResistant.rawValue,
             protocolSource: "notes-drag-intersection left-wall 1.0m/s x 200mm load direction, represented here by two fixed near-head boundary vertices rather than a wall",
             initialState: "normal",
             fixedSupportVertices: supports,
@@ -191,7 +194,8 @@ enum NotesLargeForceMain {
                 gravity: .zero,
                 ground: nil,
                 areaCoupling: .sharedCavity,
-                selfContact: selfContact
+                selfContact: selfContact,
+                shapeEnergy: .compressionResistant
             )
             let positions = result?.positions ?? kernel.state.positions
             let velocities = result?.velocities ?? kernel.state.velocities
@@ -234,7 +238,7 @@ enum NotesLargeForceMain {
                 elapsedSeconds: result?.elapsedSeconds ?? 0.0,
                 keyframePositionsMeters: keyframes.contains(frame) ? positions.map { [$0.x, $0.y] } : nil,
                 outerDiagnostics: result?.outerDiagnostics.map {
-                    NotesForceOuter(substepIndex: $0.substepIndex, outerIteration: $0.outerIteration, phiBefore: $0.energyBefore, phiAfter: $0.energyAfter, acceptedStepScale: $0.acceptedStepScale, relativeLinearResidual: $0.relativeLinearResidual, cpuSeconds: $0.cpuSeconds)
+                    NotesForceOuter(substepIndex: $0.substepIndex, outerIteration: $0.outerIteration, phiBefore: $0.energyBefore, phiAfter: $0.energyAfter, acceptedStepScale: $0.acceptedStepScale, relativeLinearResidual: $0.relativeLinearResidual.isFinite ? $0.relativeLinearResidual : nil, relativeLinearResidualWasNonFinite: !$0.relativeLinearResidual.isFinite, cpuSeconds: $0.cpuSeconds)
                 } ?? []
             )
             frames.append(frameRecord)

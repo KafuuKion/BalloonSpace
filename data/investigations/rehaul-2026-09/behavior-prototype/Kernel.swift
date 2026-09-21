@@ -139,6 +139,19 @@ public struct TriangleShapeEvaluation: Sendable {
     public var gradientsC2: TriangleShapeGradients
 }
 
+public struct TriangleCompressionEvaluation: Sendable {
+    public var shear1: Double
+    public var shear2: Double
+    public var determinantF: Double
+    public var energy: Double
+    public var energyGradient: TriangleShapeGradients
+    public var gradientsShear1: TriangleShapeGradients
+    public var gradientsShear2: TriangleShapeGradients
+    public var gradientsDeterminant: TriangleShapeGradients
+    public var shearHessianWeight: Double
+    public var determinantHessianWeight: Double
+}
+
 struct TriangleShapeMetric: Sendable {
     let inv00: Double
     let inv01: Double
@@ -226,6 +239,57 @@ public struct TriangleShapeConstraint: Sendable {
     public func energy(positions: [Vec2]) -> Double {
         let evaluation = evaluate(positions: positions)
         return 0.5 * shearModulusMu2D * referenceArea * (evaluation.c1 * evaluation.c1 + evaluation.c2 * evaluation.c2)
+    }
+
+    public func compressionResistantEvaluation(positions: [Vec2]) -> TriangleCompressionEvaluation? {
+        compressionResistantEvaluation(
+            positions: positions,
+            metric: TriangleShapeMetric(inv00: inv00, inv01: inv01, inv10: inv10, inv11: inv11, referenceArea: referenceArea)
+        )
+    }
+
+    func compressionResistantEvaluation(positions: [Vec2], metric: TriangleShapeMetric) -> TriangleCompressionEvaluation? {
+        let edge1 = positions[i1] - positions[i0]
+        let edge2 = positions[i2] - positions[i0]
+        let f1 = edge1 * metric.inv00 + edge2 * metric.inv10
+        let f2 = edge1 * metric.inv01 + edge2 * metric.inv11
+        let determinantF = Vec2.cross(f1, f2)
+        guard determinantF > 0.0 && determinantF.isFinite else { return nil }
+
+        func particleGradients(_ derivativeF1: Vec2, _ derivativeF2: Vec2) -> TriangleShapeGradients {
+            let i1Gradient = derivativeF1 * metric.inv00 + derivativeF2 * metric.inv01
+            let i2Gradient = derivativeF1 * metric.inv10 + derivativeF2 * metric.inv11
+            return TriangleShapeGradients(i0: -(i1Gradient + i2Gradient), i1: i1Gradient, i2: i2Gradient)
+        }
+
+        let shear1 = f1.x - f2.y
+        let shear2 = f2.x + f1.y
+        let gradientsShear1 = particleGradients(Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: -1.0))
+        let gradientsShear2 = particleGradients(Vec2(x: 0.0, y: 1.0), Vec2(x: 1.0, y: 0.0))
+        let gradientsDeterminant = particleGradients(
+            Vec2(x: f2.y, y: -f2.x),
+            Vec2(x: -f1.y, y: f1.x)
+        )
+        let materialCoefficient = shearModulusMu2D * metric.referenceArea
+        let compressionDensity = determinantF - 1.0 - log(determinantF)
+        let compressionDerivative = 1.0 - 1.0 / determinantF
+        let energyGradient = TriangleShapeGradients(
+            i0: materialCoefficient * (gradientsShear1.i0 * shear1 + gradientsShear2.i0 * shear2 + gradientsDeterminant.i0 * compressionDerivative),
+            i1: materialCoefficient * (gradientsShear1.i1 * shear1 + gradientsShear2.i1 * shear2 + gradientsDeterminant.i1 * compressionDerivative),
+            i2: materialCoefficient * (gradientsShear1.i2 * shear1 + gradientsShear2.i2 * shear2 + gradientsDeterminant.i2 * compressionDerivative)
+        )
+        return TriangleCompressionEvaluation(
+            shear1: shear1,
+            shear2: shear2,
+            determinantF: determinantF,
+            energy: materialCoefficient * (0.5 * (shear1 * shear1 + shear2 * shear2) + compressionDensity),
+            energyGradient: energyGradient,
+            gradientsShear1: gradientsShear1,
+            gradientsShear2: gradientsShear2,
+            gradientsDeterminant: gradientsDeterminant,
+            shearHessianWeight: materialCoefficient,
+            determinantHessianWeight: materialCoefficient / (determinantF * determinantF)
+        )
     }
 }
 
@@ -533,6 +597,11 @@ public enum GlobalMaterialAreaCoupling: String, Sendable {
 public enum GlobalMaterialSelfContact: String, Sendable {
     case disabled
     case barrier
+}
+
+public enum GlobalMaterialShapeEnergy: String, Sendable {
+    case scaleInvariantShear
+    case compressionResistant
 }
 
 public enum GlobalMaterialStopReason: String, Sendable {
@@ -1282,7 +1351,8 @@ public struct Kernel: Sendable {
         gravity: Vec2,
         ground: Ground? = nil,
         areaCoupling: GlobalMaterialAreaCoupling = .localCells,
-        selfContact: GlobalMaterialSelfContact = .disabled
+        selfContact: GlobalMaterialSelfContact = .disabled,
+        shapeEnergy: GlobalMaterialShapeEnergy = .scaleInvariantShear
     ) throws -> GlobalMaterialStepResult {
         precondition(dt > 0.0 && dt.isFinite, "dt must be finite and positive")
         precondition(substeps > 0, "substeps must be positive")
@@ -1335,7 +1405,7 @@ public struct Kernel: Sendable {
         var cachedDynamicSparsePattern: GlobalSparsePattern?
         var cachedDynamicRowDOFs: [[Int]]?
         if selfContact == .disabled {
-            guard let pattern = makeGlobalSparsePattern(dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling) else {
+            guard let pattern = makeGlobalSparsePattern(dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling, shapeEnergy: shapeEnergy) else {
                 return makeGlobalMaterialResult(failure: failure, stopReason: .factorizationFailed, outerDiagnostics: outerDiagnostics, started: started)
             }
             cachedSparsePattern = pattern
@@ -1369,7 +1439,8 @@ public struct Kernel: Sendable {
                     dofByParticle: dofByParticle,
                     dofCount: dofCount,
                     areaCoupling: areaCoupling,
-                    selfContactKappa: selfContactKappa
+                    selfContactKappa: selfContactKappa,
+                    shapeEnergy: shapeEnergy
                 )
                 let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
                 if gradientNormSquared == 0.0 {
@@ -1400,6 +1471,7 @@ public struct Kernel: Sendable {
                             dofByParticle: dofByParticle,
                             dofCount: dofCount,
                             areaCoupling: areaCoupling,
+                            shapeEnergy: shapeEnergy,
                             additionalRowDOFs: system.dynamicRowDOFs
                         )
                         cachedDynamicRowDOFs = cachedDynamicSparsePattern == nil ? nil : system.dynamicRowDOFs
@@ -1453,7 +1525,8 @@ public struct Kernel: Sendable {
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
                         areaCoupling: areaCoupling,
-                        selfContactKappa: selfContactKappa
+                        selfContactKappa: selfContactKappa,
+                        shapeEnergy: shapeEnergy
                     )
                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
                         substepIndex: substepIndex,
@@ -1482,7 +1555,8 @@ public struct Kernel: Sendable {
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
                         areaCoupling: areaCoupling,
-                        selfContactKappa: selfContactKappa
+                        selfContactKappa: selfContactKappa,
+                        shapeEnergy: shapeEnergy
                     )
                     if trialEnergy.isFinite && trialEnergy < system.energy {
                         acceptedPositions = trial
@@ -1568,7 +1642,8 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
-        selfContactKappa: Double?
+        selfContactKappa: Double?,
+        shapeEnergy: GlobalMaterialShapeEnergy
     ) -> GlobalEnergySystem {
         var energy = 0.0
         var gradient = Array(repeating: 0.0, count: dofCount)
@@ -1629,13 +1704,41 @@ public struct Kernel: Sendable {
         for index in reference.triangleConstraints.indices {
             let constraint = reference.triangleConstraints[index]
             let metric = activeShapeMetrics[index]
-            let evaluation = constraint.evaluate(positions: positions, metric: metric)
-            let inverseCompliance = constraint.shearModulusMu2D * metric.referenceArea
             let indices = [constraint.i0, constraint.i1, constraint.i2]
-            addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC1.i0, evaluation.gradientsC1.i1, evaluation.gradientsC1.i2]))
-            nextPatternIndex += 1
-            addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC2.i0, evaluation.gradientsC2.i1, evaluation.gradientsC2.i2]))
-            nextPatternIndex += 1
+            switch shapeEnergy {
+            case .scaleInvariantShear:
+                let evaluation = constraint.evaluate(positions: positions, metric: metric)
+                let inverseCompliance = constraint.shearModulusMu2D * metric.referenceArea
+                addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC1.i0, evaluation.gradientsC1.i1, evaluation.gradientsC1.i2]))
+                nextPatternIndex += 1
+                addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC2.i0, evaluation.gradientsC2.i1, evaluation.gradientsC2.i2]))
+                nextPatternIndex += 1
+            case .compressionResistant:
+                guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
+                    energy = .infinity
+                    nextPatternIndex += 3
+                    continue
+                }
+                energy += evaluation.energy
+                let gradients = evaluation.energyGradient
+                for entry in entries(indices: indices, gradients: [gradients.i0, gradients.i1, gradients.i2]) {
+                    gradient[entry.dof] += entry.value
+                }
+                let hessianRows: [(TriangleShapeGradients, Double)] = [
+                    (evaluation.gradientsShear1, evaluation.shearHessianWeight),
+                    (evaluation.gradientsShear2, evaluation.shearHessianWeight),
+                    (evaluation.gradientsDeterminant, evaluation.determinantHessianWeight),
+                ]
+                for (rowGradients, weight) in hessianRows {
+                    rows.append(GlobalEnergyRow(
+                        patternIndex: nextPatternIndex,
+                        residual: 0.0,
+                        inverseCompliance: weight,
+                        jacobian: entries(indices: indices, gradients: [rowGradients.i0, rowGradients.i1, rowGradients.i2])
+                    ))
+                    nextPatternIndex += 1
+                }
+            }
         }
 
         if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
@@ -1737,7 +1840,8 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
-        selfContactKappa: Double?
+        selfContactKappa: Double?,
+        shapeEnergy: GlobalMaterialShapeEnergy
     ) -> Double {
         makeGlobalEnergySystem(
             positions: positions,
@@ -1746,7 +1850,8 @@ public struct Kernel: Sendable {
             dofByParticle: dofByParticle,
             dofCount: dofCount,
             areaCoupling: areaCoupling,
-            selfContactKappa: selfContactKappa
+            selfContactKappa: selfContactKappa,
+            shapeEnergy: shapeEnergy
         ).energy
     }
 
@@ -1754,6 +1859,7 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
+        shapeEnergy: GlobalMaterialShapeEnergy,
         additionalRowDOFs: [[Int]] = []
     ) -> GlobalSparsePattern? {
         if dofCount == 0 {
@@ -1782,7 +1888,7 @@ public struct Kernel: Sendable {
         var rowDOFs: [[Int]] = []
         rowDOFs.reserveCapacity(
             reference.distanceConstraints.count
-                + 2 * reference.triangleConstraints.count
+                + (shapeEnergy == .scaleInvariantShear ? 2 : 3) * reference.triangleConstraints.count
                 + reference.triangleAreaConstraints.count
                 + (grab == nil ? 0 : 2)
         )
@@ -1793,6 +1899,7 @@ public struct Kernel: Sendable {
             let shapeDOFs = dofs(for: [constraint.i0, constraint.i1, constraint.i2])
             rowDOFs.append(shapeDOFs)
             rowDOFs.append(shapeDOFs)
+            if shapeEnergy == .compressionResistant { rowDOFs.append(shapeDOFs) }
         }
         if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
             for constraint in reference.triangleAreaConstraints {

@@ -1,6 +1,6 @@
 {
   "date": "2026-09-21",
-  "status": "prepared-and-compiled-not-run",
+  "status": "executed-and-failed-before-release",
   "asset": "Resources/meshes/notes.balloonmesh",
   "sourceProtocol": "docs/handoff/notes-large-force-validation-2026-09-21.md and data/investigations/notes-drag-intersection/README.md",
   "initialState": "normal",

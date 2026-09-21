@@ -1,6 +1,6 @@
 # 2.x局部压缩材料候选
 
-日期：2026-09-21。Astra的公式裁决，尚未实测。接续共享压力、自接触与径向拖拽证据，限独立原型，不改1.x产品。原始证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/radial-drag-ab/`。
+日期：2026-09-21。Astra的公式裁决已完成有限短原型验证，尚未通过整体行为验收。接续共享压力、自接触与径向拖拽证据，限独立原型，不改1.x产品。原始证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/radial-drag-ab/`。
 
 ## 为什么替换形态项
 

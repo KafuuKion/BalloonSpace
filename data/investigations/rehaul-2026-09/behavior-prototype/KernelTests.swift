@@ -726,6 +726,81 @@ private func testTriangleShapeConstraintMathAndResponse() throws {
     }
 }
 
+private func testTriangleCompressionEnergyDivergesTowardCollapse() throws {
+    let reference = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let constraint = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: reference, shearModulusMu2D: 1.0)
+    let compressed = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1e-3)]
+    let nearlyCollapsed = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1e-6)]
+    let compressedEvaluation = constraint.compressionResistantEvaluation(positions: compressed)!
+    let nearlyCollapsedEvaluation = constraint.compressionResistantEvaluation(positions: nearlyCollapsed)!
+    let compressedEnergy = compressedEvaluation.energy
+    let nearlyCollapsedEnergy = nearlyCollapsedEvaluation.energy
+    try expect(nearlyCollapsedEnergy > 2.0 * compressedEnergy, "compression-resistant energy must diverge as positive determinant approaches zero")
+    try expect(compressedEvaluation.energyGradient.i2.y < 0.0, "compressed triangle energy gradient must produce an outward restoring force")
+    try expect(compressedEvaluation.shearHessianWeight > 0.0 && compressedEvaluation.determinantHessianWeight > 0.0, "compression material PSD row weights must stay positive")
+
+    let deformed = [Vec2(x: 0.2, y: -0.3), Vec2(x: 1.4, y: -0.15), Vec2(x: 0.4, y: 0.4)]
+    let evaluation = constraint.compressionResistantEvaluation(positions: deformed)!
+    let epsilon = 1e-7
+    for vertex in 0..<3 {
+        for axis in 0..<2 {
+            var plus = deformed
+            var minus = deformed
+            if axis == 0 {
+                plus[vertex].x += epsilon
+                minus[vertex].x -= epsilon
+            } else {
+                plus[vertex].y += epsilon
+                minus[vertex].y -= epsilon
+            }
+            let finiteDifference = (constraint.compressionResistantEvaluation(positions: plus)!.energy - constraint.compressionResistantEvaluation(positions: minus)!.energy) / (2.0 * epsilon)
+            let analytic = axis == 0 ? evaluation.energyGradient[vertex].x : evaluation.energyGradient[vertex].y
+            try expectNear(analytic, finiteDifference, tolerance: 2e-9, "compression material exact energy gradient")
+        }
+    }
+
+    let rotation = 0.63
+    let translation = Vec2(x: -0.4, y: 0.7)
+    let rigid = reference.map {
+        Vec2(x: cos(rotation) * $0.x - sin(rotation) * $0.y, y: sin(rotation) * $0.x + cos(rotation) * $0.y) + translation
+    }
+    try expectNear(constraint.compressionResistantEvaluation(positions: rigid)!.energy, 0.0, tolerance: 1e-15, "compression material must ignore rigid translation and rotation")
+    let uniformScale = reference.map { $0 * 1.3 }
+    try expect(constraint.compressionResistantEvaluation(positions: uniformScale)!.energy > 0.0, "compression material must resist uniform scale relative to current reference")
+
+    let tripleMu = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: reference, shearModulusMu2D: 3.0)
+    let tripleEvaluation = tripleMu.compressionResistantEvaluation(positions: deformed)!
+    try expectNear(tripleEvaluation.energy, 3.0 * evaluation.energy, tolerance: 1e-12, "compression material energy must scale with mu2D")
+    try expectNear(tripleEvaluation.energyGradient.i2.length, 3.0 * evaluation.energyGradient.i2.length, tolerance: 1e-12, "compression material gradient must scale with mu2D")
+}
+
+private func testGlobalCompressionMaterialSelection() throws {
+    let referencePositions = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let shape = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: referencePositions, shearModulusMu2D: 1.0)
+    let reference = ReferenceShape(
+        restPositions: referencePositions,
+        rings: [],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil,
+        triangleConstraints: [shape]
+    )
+    let initial = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1e-3)]
+    func run(_ energy: GlobalMaterialShapeEnergy) throws -> GlobalMaterialStepResult {
+        var kernel = try Kernel(
+            state: ParticleState(positions: initial, velocities: [.zero, .zero, .zero], inverseMasses: [0.0, 0.0, 1.0]),
+            reference: reference,
+            parameters: KernelParameters(dampingRate: 0.0)
+        )
+        return try kernel.stepGlobalMaterialExperiment(dt: 0.05, substeps: 1, gravity: .zero, shapeEnergy: energy)
+    }
+    let old = try run(.scaleInvariantShear)
+    let compression = try run(.compressionResistant)
+    try expect(old.failure == nil && compression.failure == nil, "both explicit global shape energies must keep the analytic triangle valid")
+    try expect(compression.positions[2].y > old.positions[2].y, "compression-resistant global material must provide stronger recovery near rank-one collapse")
+}
+
 private func testTriangleAreaGradientEnergyAndPressureIdentities() throws {
     let positions = [Vec2(x: 0.01, y: -0.02), Vec2(x: 0.21, y: 0.03), Vec2(x: 0.04, y: 0.17)]
     let constraint = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: 0.012, normalArea: 0.016, maxArea: 0.021)
@@ -1294,6 +1369,8 @@ private enum KernelTestMain {
             ("tension-only membrane and bilateral knot", testTensionOnlyMembraneAndBilateralKnotEdges),
             ("angle force fill smoothstep", testAngleShapeForceFollowsFillSmoothstep),
             ("triangle shape math and response", testTriangleShapeConstraintMathAndResponse),
+            ("triangle compression divergence", testTriangleCompressionEnergyDivergesTowardCollapse),
+            ("global compression material selection", testGlobalCompressionMaterialSelection),
             ("triangle area math and identities", testTriangleAreaGradientEnergyAndPressureIdentities),
             ("feasible area step root math", testFeasibleAreaStepMath),
             ("feasible step lambda scaling", testFeasibleStepScalesAreaLambdaWithPositionUpdate),

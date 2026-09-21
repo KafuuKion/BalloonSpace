@@ -10,7 +10,7 @@ SCRATCH="${TMPDIR:-/tmp}/balloon-v2-coupled-material/notes-large-force"
 SOURCE_COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
 
 mkdir -p "$OUTPUT" "$SCRATCH/module-cache"
-swiftc -warnings-as-errors -O -framework Accelerate \
+swiftc -swift-version 6 -warnings-as-errors -O -framework Accelerate \
   "$PROTOTYPE/Kernel.swift" \
   "$PROTOTYPE/probe/AssetAdapter.swift" \
   "$PROTOTYPE/probe/Metrics.swift" \
