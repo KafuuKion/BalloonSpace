@@ -1,0 +1,19 @@
+补录时间：2026-09-21 12:36:45 +08。本批结束后补录，运行期间未采样负载；此文件只说明既有短预检的机器与构建环境，不表示空载或正式产品benchmark。
+
+`sysctl -n machdep.cpu.brand_string`
+Apple M5
+
+`uname -m`
+arm64
+
+`sw_vers`
+ProductName: macOS
+ProductVersion: 26.5.1
+BuildVersion: 25F80
+
+`swift --version`
+swift-driver version: 1.148.6 Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)
+Target: arm64-apple-macosx26.0
+
+`run-candidate-local-shape.sh`编译参数
+swiftc -warnings-as-errors -O
