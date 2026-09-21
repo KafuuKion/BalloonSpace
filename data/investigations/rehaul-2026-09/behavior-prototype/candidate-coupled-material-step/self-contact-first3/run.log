@@ -1,0 +1,2 @@
+CONTACT3 shape=round frames=3 stop=converged failure=none growth=0.0014333632187215548 residual=2.218914789661481e-05 p=-0.44378295793229616 crossings=0 inverted=0 minF=0.9778772609487811 elapsed=0.11998701095581055
+CONTACT3 shape=treble frames=3 stop=converged failure=none growth=0.0014154856773780367 residual=1.2604751028666601e-05 p=-0.252095020573332 crossings=0 inverted=0 minF=0.8341557227286012 elapsed=0.15046191215515137

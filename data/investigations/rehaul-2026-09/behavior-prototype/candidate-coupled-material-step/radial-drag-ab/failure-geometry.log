@@ -1,0 +1,2 @@
+FAILURE-GEOMETRY shape=round frame=51 strict=0 tolerant=0 minimumGap=0.0011192601539902678
+FAILURE-GEOMETRY shape=treble frame=51 strict=0 tolerant=2 minimumGap=1.7084283139848815e-10

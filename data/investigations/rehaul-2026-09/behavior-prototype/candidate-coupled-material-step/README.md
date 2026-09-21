@@ -99,6 +99,10 @@ bash data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-mat
 
 sharedCavity与localCells的充气前三帧A/B见`shared-cavity-first3/`。round sharedCavity完成3帧；treble sharedCavity第2帧在仅完成1个substep后出现2组真实边界交叉并返回`invalidTopology`，0材料反向。经授权补测确认两对都是outer主体凹口的proper crossings，4个有向叉积严格异号，不是阈值假阳性。该反例尚未区分未实现的边界接触响应与压力/材料定义异常，因此不判全腔压力定义错误；按门停止，没有运行径向拖拽A/B。
 
+`shared-cavity-first3/ccd-fixture/`用既有第1帧、第2帧坐标验证纯几何移动边界CCD。它在线性插值中于`tau=0.8617417700455254`检出outer-body边`67-68×76-77`的首次接触；tau处独立线段距离为0m，稍早时刻为正，`0.9*tau`全边界严格扫描无交叉。停用CCD与错误使用`0.5*tau`两项负控制均真实变红。该夹具不还原非线性outer轨迹，也没有接入接触势能或响应。
+
+`self-contact-first2/`用同一binary重放treble首2帧：disabled在第2帧复现2组严格真交叉；barrier第2帧保持0交叉、0反向且净面积继续增长。通过该门后，`self-contact-first3/`中的round和treble barrier均完成3帧。`radial-drag-ab/`随后运行2形状×2模式的径向双锚拖拽：localCells两条完成并观察到跟随、非刚体形变和松手衰减；sharedCavity+barrier两条都在松手第51帧停止，round出现支撑邻域body三角近退化，treble是0严格交叉但小于静态tolerance的近接触。本批不把完成写成整体行为通过，也不修改静态判据或模型参数。
+
 ## 判读边界
 
 本实验只判断同步材料步能否在同一共同X能量下改善前三帧的面积跟随、局部形态和treble真交叉反例，同时保留材料三角正向。面积不增长、真实边界交叉、材料反向、非有限状态或Kernel failure均直接保留为失败。无交叉只表示本短段没有触发该失败，不能当作完整行为通过。CPU记录用于报告实际成本，不在本轮增加性能修补或第二条优化方案。

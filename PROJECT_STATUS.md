@@ -4,6 +4,8 @@
 
 ## 当前阶段
 
+2026-09-21，决策258冻结自接触阶段：真实treble首2帧在CCD关闭时f2有2个真交叉，开启后为0且继续增长；首3帧round与treble均完成。径向localCells两条完成；sharedCavity加barrier两条均在release f51停止，round为局部秩1压扁，treble为正gap被静态容差误判，均不构成行为通过。notes大外力仍待测，下一入口为root的材料工作。接触分项profile的结构加symbolic占64.73%，CPU175.236ms是并行负载下6帧过程记录，不能作应用性能。正式产品仍为1.2.2build16，未改`Sources`或测试，未出包。
+
 2026-09-21，用户新增notes大外力穿越与交错的2.x验证待办：复用贴墙掰折与Fable C2的ground/window残留场景，量实际抓力、真交错、局部形变和释放恢复；CCD拦住候选pair本身不构成通过。1.x仍为非阻塞历史问题，协议见`docs/handoff/notes-large-force-validation-2026-09-21.md`。
 
 2026-09-21，决策257的同步材料步研究将共同X与材料能量保持不变，只把逐行XPBD替为同一步Gauss-Newton加Accelerate稀疏Cholesky。最终localCells10/10运行到末帧，0stalled、0failure、0cross、0invert；原treble充气f3交叉反例在该局部模式下消失，但整体行为仍未验收。sharedCavity对round首3帧正常，treblef2出现2组outer body凹口严格交叉，前帧gap为1.4766/1.4520mm，0材料反向；该模式不进default也不扩大场景。下一入口仅为已派发的纯2D移动边界CCD基础；同一Phi中的自接触势能尚未派发或验证。未改`Sources`或测试，正式产品仍为1.2.2build16，未出包。

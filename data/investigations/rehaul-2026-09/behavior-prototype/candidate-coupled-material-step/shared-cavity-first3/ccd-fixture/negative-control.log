@@ -1,0 +1,2 @@
+Swift/ErrorType.swift:254: Fatal error: Error raised at top level: expected real treble contact but BoundaryCCD returned nil
+EXPECTED-RED exit=133: disabled BoundaryCCD returned nil and the real-contact assertion failed
