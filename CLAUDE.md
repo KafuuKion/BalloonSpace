@@ -16,6 +16,6 @@ Fable接手2D重构时先读`docs/handoff/fable-orchestrator-rehaul-2026-09-19.m
 
 出包文件名带版本号：`build/BalloonSpace-<版本>.app`，版本只改`packaging/Info.plist`一处，旧版本保留供对比，不要覆盖，细则见`docs/development-guide.md`2.5。
 
-版本线命名（需求方2026-09-21定案）：基于初版legacy引擎的产品线为1.x，只做小幅迭代与修正；Astra与Fable正在进行的统一求解重构为2.x，合入产品前不占1.x号段。长时间跑数不得由subagent静默轮询、sleep等待或空转：预计≥1小时的跑数由agent把带任务标识、日期时间、输出路径的一行bash交需求方在本机运行，脚本增量保存；预计30至60分钟先估算成本决定。结果以任务标识、commit和时间识别，细则见`docs/development-guide.md`2.6与2.7。
+版本线命名（需求方2026-09-21定案）：基于初版legacy引擎的产品线为1.x，只做小幅迭代与修正；Astra与Fable正在进行的统一求解重构为2.x，合入产品前不占1.x号段。长时间跑数不得由subagent静默轮询、sleep等待或空转：预计≥1小时的跑数由agent把带任务标识、日期时间、输出路径的一行bash交需求方在本机运行，脚本增量保存；预计30至60分钟先估算成本决定。agent不主动查询额度，由需求方持续监控并只在必要时提醒。若预计下一次agent回报至少4.5小时后，无需开启定时任务保活缓存，这不推出4.5小时内必须保活。结果以任务标识、commit和时间识别，细则见`docs/development-guide.md`2.6与2.7。
 
 提交仅本地、显式路径、禁止push。已有用户或其他agent的修改要保留；开始前核对文件归属，避免重复实施。
