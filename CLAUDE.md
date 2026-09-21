@@ -14,4 +14,6 @@ Fable接手2D重构时先读`docs/handoff/fable-orchestrator-rehaul-2026-09-19.m
 
 出包文件名带版本号：`build/BalloonSpace-<版本>.app`，版本只改`packaging/Info.plist`一处，旧版本保留供对比，不要覆盖，细则见`docs/development-guide.md`2.5。
 
+版本线命名（需求方2026-09-21定案）：基于初版legacy引擎的产品线为1.x，只做小幅迭代与修正；Astra与Fable正在进行的统一求解重构为2.x，合入产品前不占1.x号段。长时间跑数不得由subagent静默轮询等待：脚本须阶段性写盘，预计超过约30分钟的跑数由agent把命令交需求方在本机bash直接跑，细则见`docs/development-guide.md`2.6与2.7。
+
 提交仅本地、显式路径、禁止push。已有用户或其他agent的修改要保留；开始前核对文件归属，避免重复实施。
