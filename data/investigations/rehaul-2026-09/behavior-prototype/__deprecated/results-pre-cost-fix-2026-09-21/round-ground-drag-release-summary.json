@@ -1,0 +1,76 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 4,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 6.938893903907228e-18,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "受限拖拽只搬动整球而没有至少1mm局部软形变",
+      "failureAction" : "不通过则调整抓取与局部材料约束的同循环耦合",
+      "name" : "drag-local-deformation",
+      "observed" : 0.054505505772505077,
+      "status" : "pass",
+      "threshold" : 0.001
+    },
+    {
+      "detects" : "松手后去刚体局部运动没有衰减",
+      "failureAction" : "不通过则检查阻尼、约束注能与接触循环，不用末帧截图替代",
+      "name" : "release-motion-decay",
+      "status" : "fail",
+      "threshold" : 1
+    }
+  ],
+  "failure" : "invalidTopology",
+  "frameCount" : 62,
+  "grabInitialPositionMeters" : [
+    0.27527257319345905,
+    0.40082281090976846
+  ],
+  "grabVertex" : 47,
+  "medianSubstepCostSeconds" : 5.650520324707031e-05,
+  "p99SubstepCostSeconds" : 7.95125961303711e-05,
+  "peakFollowingErrorMeters" : 1.8148706555931783e-05,
+  "peakGroundPenetrationMeters" : 6.938893903907228e-18,
+  "peakNewTrueCrossings" : 4,
+  "peakResidualSpeedMetersPerSecond" : 5.9614640095306415,
+  "peakRigidRemovedDeformationMeters" : 0.0712797755572092,
+  "scene" : "ground-drag-release",
+  "shape" : "round",
+  "status" : "failed"
+}

@@ -1,0 +1,12 @@
+date=2026-09-21
+preflight_and_full_source_commit=ef545506397be1747f0b8bae9b4d8798dd4ea3d3
+preflight_and_full_command=bash data/investigations/rehaul-2026-09/behavior-prototype/run-candidate-local-shape.sh
+preflight_and_full_wall_seconds=14.6
+PREFLIGHT scenes=4 failed=0
+FULL scenes=12 complete=4 failed=8
+preflight_and_full_exit_status=0
+anchored_drag_source_commit=7cd133413ad8c10a015cf89304d642e3b825b942
+anchored_drag_command=bash data/investigations/rehaul-2026-09/behavior-prototype/run-local-shape-anchored-drag.sh
+anchored_drag_wall_seconds=8.45
+ANCHORED-DRAG scenes=2 failed=0
+anchored_drag_exit_status=0

@@ -1,0 +1,71 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 26,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "normal到max只有面积变化但颈没有同时轴向伸长",
+      "failureAction" : "不通过则重新定义颈材料区或同源充盈耦合，不补播放动画",
+      "name" : "normal-to-max-neck-axis-growth",
+      "observed" : 0,
+      "status" : "fail",
+      "threshold" : 0.01
+    },
+    {
+      "detects" : "normal到max颈根没有同时横向变宽",
+      "failureAction" : "不通过则修正真实对边材料约束，不用拟合半径代替",
+      "name" : "normal-to-max-neck-width-growth",
+      "observed" : 0,
+      "status" : "fail",
+      "threshold" : 0.01
+    }
+  ],
+  "failure" : "invalidTopology",
+  "frameCount" : 2,
+  "medianSubstepCostSeconds" : 2.5510787963867188e-05,
+  "p99SubstepCostSeconds" : 2.5510787963867188e-05,
+  "peakGroundPenetrationMeters" : 0,
+  "peakNewTrueCrossings" : 26,
+  "peakResidualSpeedMetersPerSecond" : 2.4438185685561833,
+  "peakRigidRemovedDeformationMeters" : 0.010182532191062459,
+  "scene" : "inflation-cycle",
+  "shape" : "round",
+  "status" : "failed"
+}

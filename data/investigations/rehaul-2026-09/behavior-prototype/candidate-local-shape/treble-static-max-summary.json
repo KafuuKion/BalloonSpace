@@ -1,0 +1,196 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 4,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "局部二维形态单元相对normal参考发生反向",
+      "failureAction" : "停止轨迹并保留首个反向单元，不调门限掩盖",
+      "name" : "triangle-orientation",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "三态短持有期间轮廓是否持续漂离真实输入，而不是只看末帧",
+      "failureAction" : "若漂移影响形状辨识，先核对固定参考转角与材料目标是否矛盾",
+      "name" : "contour-time-series-recorded",
+      "observed" : 0.0019424404985185222,
+      "status" : "measured"
+    }
+  ],
+  "failure" : "invalidTopology",
+  "firstFailureCrossings" : [
+    {
+      "edgeA" : [
+        99,
+        100
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.4026478158641056,
+          -0.09904014037650684
+        ],
+        [
+          0.40679135733235194,
+          -0.10114503856767984
+        ]
+      ],
+      "edgeB" : [
+        101,
+        102
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.40528143608507267,
+          -0.09918944022905246
+        ],
+        [
+          0.40379885590236575,
+          -0.10012276568934225
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        122,
+        123
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.34919421910853826,
+          -0.12140038131845593
+        ],
+        [
+          0.3479313114957453,
+          -0.12267349953234896
+        ]
+      ],
+      "edgeB" : [
+        124,
+        125
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.3464254106310855,
+          -0.12305900158224602
+        ],
+        [
+          0.34911692560545793,
+          -0.12212356859786237
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        122,
+        123
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.34919421910853826,
+          -0.12140038131845593
+        ],
+        [
+          0.3479313114957453,
+          -0.12267349953234896
+        ]
+      ],
+      "edgeB" : [
+        125,
+        126
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.34911692560545793,
+          -0.12212356859786237
+        ],
+        [
+          0.3486990592842744,
+          -0.11904737540357015
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        126,
+        127
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.3486990592842744,
+          -0.11904737540357015
+        ],
+        [
+          0.34736698610441025,
+          -0.11647863136681152
+        ]
+      ],
+      "edgeB" : [
+        128,
+        129
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.34540684286604695,
+          -0.11637132554662195
+        ],
+        [
+          0.35000348761577843,
+          -0.1196444162854054
+        ]
+      ]
+    }
+  ],
+  "firstFailureFrame" : 1,
+  "frameCount" : 2,
+  "medianSubstepCostSeconds" : 0.0002509951591491699,
+  "minimumTriangleSignedAreaRatio" : -2.724374586599527,
+  "p99SubstepCostSeconds" : 0.0002509951591491699,
+  "peakBoundaryRigidRemovedDeformationMeters" : 0.004365208932870532,
+  "peakGroundPenetrationMeters" : 0,
+  "peakInvertedTriangles" : 1,
+  "peakNewTrueCrossings" : 4,
+  "peakResidualSpeedMetersPerSecond" : 0.23017645293831293,
+  "peakRigidRemovedDeformationMeters" : 0.0019424404985185222,
+  "scene" : "static-max",
+  "shape" : "treble",
+  "status" : "failed"
+}

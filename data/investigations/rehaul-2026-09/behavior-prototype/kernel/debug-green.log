@@ -1,0 +1,16 @@
+2026-09-21 Asia/Singapore
+COMMAND: cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -module-cache-path /private/tmp/balloon-v2-module-cache Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-kernel-tests && /private/tmp/balloon-v2-kernel-tests
+EXIT: 0
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+RESULT passed=12 failed=0 total=12

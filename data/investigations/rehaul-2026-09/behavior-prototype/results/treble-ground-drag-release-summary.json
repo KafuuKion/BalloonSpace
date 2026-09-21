@@ -1,0 +1,167 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 3,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "受限拖拽只搬动整球而没有至少1mm局部软形变",
+      "failureAction" : "不通过则调整抓取与局部材料约束的同循环耦合",
+      "name" : "drag-local-deformation",
+      "status" : "not-measured",
+      "threshold" : 0.001
+    },
+    {
+      "detects" : "松手后去刚体局部运动没有衰减",
+      "failureAction" : "不通过则检查阻尼、约束注能与接触循环，不用末帧截图替代",
+      "name" : "release-motion-decay",
+      "status" : "not-measured",
+      "threshold" : 1
+    }
+  ],
+  "failure" : "invalidTopology",
+  "firstFailureCrossings" : [
+    {
+      "edgeA" : [
+        96,
+        97
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.36526815665676104,
+          0.3577647753609519
+        ],
+        [
+          0.3680452589886846,
+          0.35771649756302437
+        ]
+      ],
+      "edgeB" : [
+        108,
+        109
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.36658830214717103,
+          0.3578328372579626
+        ],
+        [
+          0.36494335711600334,
+          0.35705351581059097
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        120,
+        121
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.3419467032612861,
+          0.3489214561234745
+        ],
+        [
+          0.3404995611894857,
+          0.34871787446686037
+        ]
+      ],
+      "edgeB" : [
+        128,
+        129
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.33984367101943674,
+          0.34794239578825986
+        ],
+        [
+          0.34057716335647525,
+          0.34874754392487306
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        123,
+        124
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.3380220606270978,
+          0.34770202078890655
+        ],
+        [
+          0.33814332713681916,
+          0.3465056222835405
+        ]
+      ],
+      "edgeB" : [
+        125,
+        126
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.3380249854315349,
+          0.34704374543125655
+        ],
+        [
+          0.3383279052717453,
+          0.3469361578825011
+        ]
+      ]
+    }
+  ],
+  "firstFailureFrame" : 1,
+  "frameCount" : 2,
+  "grabInitialPositionMeters" : [
+    0.35958387228734146,
+    0.42522969763633733
+  ],
+  "grabVertex" : 43,
+  "medianSubstepCostSeconds" : 0.00011098384857177734,
+  "p99SubstepCostSeconds" : 0.00011098384857177734,
+  "peakGroundPenetrationMeters" : 0,
+  "peakNewTrueCrossings" : 3,
+  "peakResidualSpeedMetersPerSecond" : 3.1173251639192574,
+  "peakRigidRemovedDeformationMeters" : 0.012988879110050849,
+  "scene" : "ground-drag-release",
+  "shape" : "treble",
+  "status" : "failed"
+}

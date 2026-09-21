@@ -1,0 +1,77 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 0,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 4.7629059670803334e-20,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "局部二维形态单元相对normal参考发生反向",
+      "failureAction" : "停止轨迹并保留首个反向单元，不调门限掩盖",
+      "name" : "triangle-orientation",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "放气态落地后局部运动未衰减",
+      "failureAction" : "不通过则定位材料、面积或接触约束的持续注能",
+      "name" : "idle-motion-decay",
+      "status" : "not-measured",
+      "threshold" : 1
+    }
+  ],
+  "failure" : "invalidTopology",
+  "firstFailureCrossings" : [
+
+  ],
+  "firstFailureFrame" : 3,
+  "frameCount" : 4,
+  "medianSubstepCostSeconds" : 8.344650268554688e-05,
+  "minimumTriangleSignedAreaRatio" : -2.0393663741306223e-17,
+  "p99SubstepCostSeconds" : 8.350610733032227e-05,
+  "peakBoundaryRigidRemovedDeformationMeters" : 0.0006614090223699455,
+  "peakGroundPenetrationMeters" : 4.7629059670803334e-20,
+  "peakInvertedTriangles" : 1,
+  "peakNewTrueCrossings" : 0,
+  "peakResidualSpeedMetersPerSecond" : 0.006378515576670494,
+  "peakRigidRemovedDeformationMeters" : 7.279325774144558e-05,
+  "scene" : "deflated-ground-idle",
+  "shape" : "treble",
+  "status" : "failed"
+}

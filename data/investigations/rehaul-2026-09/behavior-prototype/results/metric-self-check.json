@@ -1,0 +1,121 @@
+{
+  "assets" : [
+    {
+      "areasSquareMeters" : {
+        "deflated" : 0.0039891489671665045,
+        "max" : 0.12951446334625547,
+        "normal" : 0.07353615975893806
+      },
+      "holes" : 0,
+      "initialTrueCrossings" : {
+        "deflated" : 0,
+        "max" : 0,
+        "normal" : 0
+      },
+      "knotIndices" : [
+        94,
+        1
+      ],
+      "lipIndices" : [
+        95,
+        0
+      ],
+      "loops" : 1,
+      "rootIndices" : [
+        93,
+        2
+      ],
+      "shape" : "round",
+      "totalMassKg" : 0.002800000000000001,
+      "vertices" : 96
+    },
+    {
+      "areasSquareMeters" : {
+        "deflated" : 0.003943375995665889,
+        "max" : 0.12633764217060017,
+        "normal" : 0.07316364646796224
+      },
+      "holes" : 1,
+      "initialTrueCrossings" : {
+        "deflated" : 0,
+        "max" : 0,
+        "normal" : 0
+      },
+      "knotIndices" : [
+        94,
+        1
+      ],
+      "lipIndices" : [
+        95,
+        0
+      ],
+      "loops" : 2,
+      "rootIndices" : [
+        93,
+        2
+      ],
+      "shape" : "treble",
+      "totalMassKg" : 0.0027999999999999995,
+      "vertices" : 144
+    }
+  ],
+  "checks" : [
+    {
+      "detects" : "节点质量分配改变2.8g乳胶总质量",
+      "failureAction" : "停止场景运行并修正按真实材料边长分配的质量",
+      "name" : "round-mass-preservation",
+      "observed" : 8.673617379884035e-19,
+      "passed" : true,
+      "threshold" : 1e-12
+    },
+    {
+      "detects" : "节点质量分配改变2.8g乳胶总质量",
+      "failureAction" : "停止场景运行并修正按真实材料边长分配的质量",
+      "name" : "treble-mass-preservation",
+      "observed" : 4.336808689942018e-19,
+      "passed" : true,
+      "threshold" : 1e-12
+    },
+    {
+      "detects" : "坏实现忽略treble真实孔后把孔面积计入材料面积",
+      "failureAction" : "禁止接入并恢复outer减hole的净面积与面积梯度",
+      "name" : "negative-control-ignore-real-hole",
+      "observed" : 0.0007059349343748605,
+      "passed" : true,
+      "threshold" : 0.0001
+    },
+    {
+      "detects" : "坏实现关闭非邻边真交叉检查后会漏过的蝴蝶结轮廓",
+      "failureAction" : "停止轨迹并修正非邻边线段相交判定，不放宽门限",
+      "name" : "negative-control-crossed-boundary",
+      "observed" : 1,
+      "passed" : true,
+      "threshold" : 1
+    },
+    {
+      "detects" : "坏实现把整球平移旋转误报成局部形变",
+      "failureAction" : "修正质量加权刚体对齐后再解释局部形变",
+      "name" : "negative-control-raw-displacement-as-deformation",
+      "observed" : 1.5700924586837752e-16,
+      "passed" : true,
+      "threshold" : 1e-12
+    },
+    {
+      "detects" : "坏实现过度去除形变后把单点20mm位移吞掉",
+      "failureAction" : "修正对齐只含一个平移与一个旋转，不允许逐点拟合",
+      "name" : "negative-control-local-deformation",
+      "observed" : 0.007123648521925176,
+      "passed" : true,
+      "threshold" : 0.005
+    },
+    {
+      "detects" : "坏实现只看质心速度而漏掉局部持续振动",
+      "failureAction" : "保留去平移和转动后的节点速度RMS时序",
+      "name" : "negative-control-motion-decay",
+      "observed" : 0.3952847075210474,
+      "passed" : true,
+      "threshold" : 0.2
+    }
+  ],
+  "passed" : true
+}

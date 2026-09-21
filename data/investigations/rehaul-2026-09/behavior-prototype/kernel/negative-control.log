@@ -1,0 +1,34 @@
+2026-09-21 Asia/Singapore
+PURPOSE: 检查面积梯度、压力方向和独立静态压力oracle能否检出真实数学错误。若错误实现仍全绿，就不能把相关测试当作有效证据。
+TEMPORARY CHANGE: 在/private/tmp/balloon-v2-kernel-negative/Kernel.swift中，只把面积解析梯度末尾的`* weight`改为`* -weight`。正式worktree中的Kernel.swift未改。
+COMMAND: cd /private/tmp/balloon-v2-kernel-negative && swiftc -module-cache-path /private/tmp/balloon-v2-negative-module-cache Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-negative-tests && /private/tmp/balloon-v2-negative-tests
+EXIT: 1
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+FAIL area pressure and multiplier sign: positive pressure must expand area
+FAIL hole pressure gradient: positive net-area pressure must push the hole boundary inward
+PASS signed angle correction
+FAIL regular polygon pressure oracle: regular polygon equilibrium must remain valid
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+RESULT passed=9 failed=3 total=12
+
+RESTORED COMMAND: cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -module-cache-path /private/tmp/balloon-v2-negative-module-cache Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-correct-tests && /private/tmp/balloon-v2-correct-tests
+RESTORED EXIT: 0
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+RESULT passed=12 failed=0 total=12

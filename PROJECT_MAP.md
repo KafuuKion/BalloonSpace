@@ -6,6 +6,7 @@
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-v2-decision-2026-09-21.md`：第二份单球升级的一页裁决，2.x改验柔性约束近似模型，本周由Astra与GPT子代理接续。
 - `~/Documents/Dev/BalloonSpace/docs/physics-v2-behavior-model.md`：2.x近似模型的职责、压力语义、短原型验收及SVG/PNG和控制点编辑的可选范围。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-behavior-prototype-2026-09-21.md`：真实round/treble短原型阶段记录。candidate-local-shape的4条预检和2条无地面对侧固定拖拽仅证明normal参考定义、短充气反例无交叉及隔离条件下的局部形变和衰减；12场景仍有8条`invalidTopology`，下一入口先定位放空启动反例。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-second-review/README.md`：提交策略、成本、颈部图像与资产能力的只读复核，明确既有实测和本轮推断。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。

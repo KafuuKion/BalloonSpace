@@ -1,0 +1,155 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 3,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "三态短持有期间轮廓是否持续漂离真实输入，而不是只看末帧",
+      "failureAction" : "若漂移影响形状辨识，先核对固定参考转角与材料目标是否矛盾",
+      "name" : "contour-time-series-recorded",
+      "observed" : 0.01298925158194195,
+      "status" : "measured"
+    }
+  ],
+  "failure" : "invalidTopology",
+  "firstFailureCrossings" : [
+    {
+      "edgeA" : [
+        96,
+        97
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.36526811539002046,
+          -0.13783118415119794
+        ],
+        [
+          0.36804515389133,
+          -0.1378795417518212
+        ]
+      ],
+      "edgeB" : [
+        108,
+        109
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.3665884200461778,
+          -0.1377638157938319
+        ],
+        [
+          0.3649434750601512,
+          -0.1385431728904975
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        120,
+        121
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.34194693236028373,
+          -0.14667524676382054
+        ],
+        [
+          0.34049980200395125,
+          -0.14687867226264417
+        ]
+      ],
+      "edgeB" : [
+        128,
+        129
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.3398434271790388,
+          -0.1476537957721536
+        ],
+        [
+          0.34057694016642887,
+          -0.14684866587024037
+        ]
+      ]
+    },
+    {
+      "edgeA" : [
+        123,
+        124
+      ],
+      "edgeAEndpointsMeters" : [
+        [
+          0.33802197632043157,
+          -0.1478944290838028
+        ],
+        [
+          0.33814383346623283,
+          -0.1490910036656456
+        ]
+      ],
+      "edgeB" : [
+        125,
+        126
+      ],
+      "edgeBEndpointsMeters" : [
+        [
+          0.338025081055946,
+          -0.14855234446914098
+        ],
+        [
+          0.33832765629231726,
+          -0.14866000723299802
+        ]
+      ]
+    }
+  ],
+  "firstFailureFrame" : 1,
+  "frameCount" : 2,
+  "medianSubstepCostSeconds" : 0.00011098384857177734,
+  "p99SubstepCostSeconds" : 0.00011098384857177734,
+  "peakGroundPenetrationMeters" : 0,
+  "peakNewTrueCrossings" : 3,
+  "peakResidualSpeedMetersPerSecond" : 3.117414558889434,
+  "peakRigidRemovedDeformationMeters" : 0.01298925158194195,
+  "scene" : "static-normal",
+  "shape" : "treble",
+  "status" : "failed"
+}

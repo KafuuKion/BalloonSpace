@@ -1,0 +1,6 @@
+2026-09-21 11:36:08 Asia/Singapore
+COMMAND: cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-kernel-tests
+EXIT: 1
+<unknown>:0: error: error opening input file 'Kernel.swift' (No such file or directory)
+
+边界：这是先写测试、实现文件尚不存在时的真实初始编译状态，不是回归红灯，也不证明测试断言有效。首次命令还出现默认Clang module cache沙箱警告；后续编译把module cache显式放到/private/tmp。没有把legacy测试失败当作本原型红灯。新增算法测试的故意错误实现验证见`negative-control.log`。

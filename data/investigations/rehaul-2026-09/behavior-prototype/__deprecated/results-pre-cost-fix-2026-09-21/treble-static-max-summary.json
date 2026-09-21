@@ -1,0 +1,62 @@
+{
+  "checks" : [
+    {
+      "detects" : "位置、速度或乘子出现非有限值",
+      "failureAction" : "立即停止候选，不用限幅遮盖",
+      "name" : "finite-state",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "外环或孔环相对输入发生翻转",
+      "failureAction" : "停止轨迹并修正材料、面积或接触约束",
+      "name" : "ring-orientation",
+      "observed" : 1,
+      "status" : "pass",
+      "threshold" : 1
+    },
+    {
+      "detects" : "非邻边新增真交叉",
+      "failureAction" : "停止轨迹；本内核没有CCD，不得把该场景写成通过",
+      "name" : "topology",
+      "observed" : 2,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "子步结束仍穿过地面超过0.01mm",
+      "failureAction" : "修正接触循环或报告失败，不放宽门限",
+      "name" : "ground-penetration",
+      "observed" : 0,
+      "status" : "pass",
+      "threshold" : 1e-05
+    },
+    {
+      "detects" : "内核明确返回整个积分步失败",
+      "failureAction" : "保留已写时序并停止该场景",
+      "name" : "kernel-step-failure",
+      "observed" : 1,
+      "status" : "fail",
+      "threshold" : 0
+    },
+    {
+      "detects" : "三态短持有期间轮廓是否持续漂离真实输入，而不是只看末帧",
+      "failureAction" : "若漂移影响形状辨识，先核对固定参考转角与材料目标是否矛盾",
+      "name" : "contour-time-series-recorded",
+      "observed" : 0.01798085222350371,
+      "status" : "measured"
+    }
+  ],
+  "failure" : "invalidTopology",
+  "frameCount" : 2,
+  "medianSubstepCostSeconds" : 5.352497100830078e-05,
+  "p99SubstepCostSeconds" : 5.352497100830078e-05,
+  "peakGroundPenetrationMeters" : 0,
+  "peakNewTrueCrossings" : 2,
+  "peakResidualSpeedMetersPerSecond" : 4.315394429004357,
+  "peakRigidRemovedDeformationMeters" : 0.01798085222350371,
+  "scene" : "static-max",
+  "shape" : "treble",
+  "status" : "failed"
+}

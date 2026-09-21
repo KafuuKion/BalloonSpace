@@ -2,7 +2,7 @@
 
 本文件用于避免新Claude会话沿用旧项目恢复点。项目仍是Swift Package、macOS14+的BalloonSpace，通用工作规范见`docs/development-guide.md`§2、§3。
 
-2026-09-21当前接续以`docs/handoff/astra-v2-decision-2026-09-21.md`与`docs/physics-v2-behavior-model.md`为准：第二份升级后，Astra选择验证以形态与手感为目标的2D柔性约束模型，暂停推广旧中轴旋转体及精确全局求解组合。本周Claude额度耗尽，由Astra与GPT子代理负责。1.x仍为legacy小修（已发布1.2.2build16），2.x为重构实验；长跑纪律见开发指引2.7。下方旧接手点与四候选结论按历史阅读，不重复开轨。
+2026-09-21当前接续以`docs/handoff/astra-v2-decision-2026-09-21.md`、`docs/physics-v2-behavior-model.md`与`docs/handoff/v2-behavior-prototype-2026-09-21.md`为准：第二份升级后，Astra选择验证以形态与手感为目标的2D柔性约束模型，暂停推广旧中轴旋转体及精确全局求解组合。candidate-local-shape的4条normal和短充气预检无边界交叉或三角形反向，两个无地面对侧固定20mm拖拽加松手均有局部形变及衰减；12场景仍有8条`invalidTopology`，完整循环在无接触条件下于deflated首步失效。先复现和定位启动期充盈驱动力、低fill形态刚度、内部粒子响应与积分方式的关系，再决定模型或积分修正，不能归因于自接触或连续防翻转缺失。本批不再派生候选，不能称2.x通过或只剩调参。本周Claude额度耗尽，由Astra与GPT子代理负责。1.x仍为legacy小修（已发布1.2.2build16），2.x为重构实验；长跑纪律见开发指引2.7。下方旧接手点与四候选结论按历史阅读，不重复开轨。
 
 2026-09-20重构接续优先读`docs/handoff/astra-single-ball-response-2026-09-20.md`。真实单球已试过四个模型，Astra本轮修中轴拟合的精确梯度；不能再按下文早期「只有8个数学例」恢复。用户保留颈部鼓起，允许颈与结口独立厚度并移除unified中旧的按厚度重推静息尺寸逻辑；解除孔环深度旧近似和按压局部性硬门，优先拖拽及局部形变。1.2.2水渲染发布由Opus单独收口，发布进度以`PROJECT_STATUS.md`与其水渲染报告为准。
 

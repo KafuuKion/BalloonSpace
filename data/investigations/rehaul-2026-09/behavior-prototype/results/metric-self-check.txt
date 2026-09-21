@@ -1,0 +1,7 @@
+PASS round-mass-preservation observed=8.673617379884035e-19 threshold=1e-12
+PASS treble-mass-preservation observed=4.336808689942018e-19 threshold=1e-12
+PASS negative-control-ignore-real-hole observed=0.0007059349343748605 threshold=0.0001
+PASS negative-control-crossed-boundary observed=1.0 threshold=1.0
+PASS negative-control-raw-displacement-as-deformation observed=1.5700924586837752e-16 threshold=1e-12
+PASS negative-control-local-deformation observed=0.007123648521925176 threshold=0.005
+PASS negative-control-motion-decay observed=0.3952847075210474 threshold=0.2

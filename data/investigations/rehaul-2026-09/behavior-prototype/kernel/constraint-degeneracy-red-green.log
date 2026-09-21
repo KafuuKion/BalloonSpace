@@ -1,0 +1,38 @@
+2026-09-21 Asia/Singapore
+PURPOSE: 检查非环knot/neck的distance端点重合或angle短臂塌缩是否会被求解器静默跳过并返回failure=nil。发生时应停止整个积分，不增加恢复层。
+
+RED COMMAND: cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -module-cache-path /private/tmp/balloon-v2-degenerate-module-cache Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-degenerate-red && /private/tmp/balloon-v2-degenerate-red
+RED EXIT: 1
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+FAIL collapsed non-ring constraint failure: collapsed non-ring knot distance must fail the whole step
+RESULT passed=12 failed=1 total=13
+
+CHANGE: `topologyIsValid`新增对全部DistanceConstraint当前端点距离及全部AngleConstraint当前两条臂长的检查。长度不大于现有geometryTolerance时返回invalidTopology；solveDistances与solveAngles本身的有限预算投影不变。
+
+GREEN COMMAND: cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -module-cache-path /private/tmp/balloon-v2-degenerate-module-cache Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-degenerate-green && /private/tmp/balloon-v2-degenerate-green
+GREEN EXIT: 0
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+PASS collapsed non-ring constraint failure
+RESULT passed=13 failed=0 total=13
