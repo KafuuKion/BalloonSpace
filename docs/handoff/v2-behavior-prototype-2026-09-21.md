@@ -42,3 +42,7 @@ normal真实边长诊断是隔离原因的反事实实验：只把膜和颈的�
 - normal单因子诊断：`data/investigations/rehaul-2026-09/behavior-prototype/diagnostics-normal-rest/README.md`，前置commit`651bf518d8ba5484fb645b6aa6e879c52c604cd8`
 - normal-slack短预检：`data/investigations/rehaul-2026-09/behavior-prototype/candidate-normal-slack/README.md`，前置commit`2d1cbf1b9dca3adaf55c9e2d52def230d2be4610`，留档commit`16a8564`
 - 最终归档来源：`codex/v2-behavior-probe`的commit`a6174f6`；本仓库保留的原始目录为`data/investigations/rehaul-2026-09/behavior-prototype/`，其中废弃成本口径证据为`__deprecated/results-pre-cost-fix-2026-09-21/`。
+
+## 后续状态
+
+root已派出独立同步材料步实验：共同X和所有材料参数不变，以Accelerate稀疏Cholesky求解同一Phi的同步Gauss-Newton步，先仅比较无地面treble第3帧与round控制，以隔离逐行顺序和局部停滞。该实验尚未实现或通过，没有结果；不新增决策257，也不覆盖决策256的失败证据。
