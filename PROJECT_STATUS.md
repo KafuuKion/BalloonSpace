@@ -4,6 +4,8 @@
 
 ## 当前阶段
 
+2026-09-21，用户新增notes大外力穿越与交错的2.x验证待办：复用贴墙掰折与Fable C2的ground/window残留场景，量实际抓力、真交错、局部形变和释放恢复；CCD拦住候选pair本身不构成通过。1.x仍为非阻塞历史问题，协议见`docs/handoff/notes-large-force-validation-2026-09-21.md`。
+
 2026-09-21，决策257的同步材料步研究将共同X与材料能量保持不变，只把逐行XPBD替为同一步Gauss-Newton加Accelerate稀疏Cholesky。最终localCells10/10运行到末帧，0stalled、0failure、0cross、0invert；原treble充气f3交叉反例在该局部模式下消失，但整体行为仍未验收。sharedCavity对round首3帧正常，treblef2出现2组outer body凹口严格交叉，前帧gap为1.4766/1.4520mm，0材料反向；该模式不进default也不扩大场景。下一入口仅为已派发的纯2D移动边界CCD基础；同一Phi中的自接触势能尚未派发或验证。未改`Sources`或测试，正式产品仍为1.2.2build16，未出包。
 
 2026-09-21，2.x放空启动诊断与三份局部面积候选均未过行为门。`f05c206`定位首坏的全局面积行将50到60mm位移集中到最低质量的neck与knot，内点仅0.002到0.005mm。三份失败候选为`e3462d0`、`4b665f5`与`1472e7e`。共同参考几何Kernel`134b37a`已通过23/23及真实红绿。共同X(fill)仅作为body实验：每三角Dm和目标面积来自同一X，shape系数`mu*a_ref(fill)`抵消几何缩放，边rest与局部面积权重仍固定normal；不搬实际顶点，也不放宽颈须随求得压力鼓起的门。normal-Dm同面积曲线对照的treble仍有1交叉，共同X首步两形状均无failure。扩展49秒的12条轨迹仅7条完成：treble充气第3帧出现3交叉，4条ground相关轨迹均失败，round为边界交叉、treble为0.716到1.381mm穿透；static-max面积仍欠目标0.001000/0.001649m²、边界偏离3.391/8.724mm。2条隔离drag均完成，非刚性峰值为round2.608mm、treble1.731mm，释放后速度与形变峰值均下降。这些完成状态不构成行为通过，整体仍未过门。原始证据由`codex/v2-startup-diagnosis`的`39fbe9f`归档；当前不改`Sources`或测试，不改1.2.2build16，不出包。
