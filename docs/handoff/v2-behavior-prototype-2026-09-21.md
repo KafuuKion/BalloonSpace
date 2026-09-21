@@ -26,7 +26,7 @@ normal真实边长诊断是隔离原因的反事实实验：只把膜和颈的�
 
 扩展实际49秒的12条轨迹中7条运行到末帧、5条失败。treble充气在第3帧出现3交叉，4条ground相关轨迹均失败：round为边界交叉，treble为0.716到1.381mm穿透。round与treble的static-max虽运行到末帧，仍分别欠目标面积0.00100017和0.00164870m²，边界去刚体形变峰值为3.391和8.724mm，不能写作静态形态通过。2条normal初态、无重力、无ground的固定对侧拖拽均运行165帧，非刚性边界形变峰值为round2.608mm、treble1.731mm，松手后速度与形变峰值均下降。它们只支持隔离条件下有局部形变和衰减，整体行为仍不通过。
 
-共同X首步成本为round58.06ms、treble39.89ms；扩展场景完成子步中位约15.15到19.68ms，p99最高37.15ms。动态参考重建和正向可行步增加了工作，这些是本机短原型记录，不是正式产品benchmark，也不在失败轨迹间假设同一完成工作量。最终Kernel定向测试23/23通过。原始适配、逐帧结果和反例由`codex/v2-startup-diagnosis`的`39fbe9f`归档至本调查目录。
+共同X首步成本为round58.06ms、treble39.89ms；扩展场景完成子步中位约15.15到19.68ms，p99最高37.15ms。该成本当前不适合产品。它来自既有`candidate-local-shape/environment.txt`所记Apple M5、arm64、macOS26.5.1上的`swiftc -warnings-as-errors -O`短原型测量，不是正式产品benchmark，不能外推应用CPU%，也不在失败轨迹间假设同一完成工作量。下一同步步同时改变求解器并减少逐行几何工作，尚未量到加速。最终Kernel定向测试23/23通过。原始适配、逐帧结果和反例由`codex/v2-startup-diagnosis`的`39fbe9f`归档至本调查目录。
 
 ## 待验收边界
 
