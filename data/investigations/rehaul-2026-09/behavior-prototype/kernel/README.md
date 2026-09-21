@@ -26,6 +26,8 @@
 
 动态接触模式在单次`stepGlobalMaterialExperiment`内直接比较完整的激活接触row DOF连接列表。列表不变时复用CSC结构和Accelerate符号分解，只更新数值矩阵并做数值分解；列表进入、退出或换成其他连接时清理旧native句柄并重建。缓存不跨调用或帧保存，也不预建所有vertex-edge组合的稠密超集。`GlobalMaterialStepResult.dynamicPatternRebuildCount`与`dynamicPatternReuseCount`只报告本次实验入口的实际次数。
 
+同步自接触另提供显式`.areaWeightedBarrier`实验，旧`.barrier`保留作同一binary的A/B。每个有向vertex-edge项使用固定normal材料面积份额`A_v=sum(abs(A_triangle_normal)/3)`；份额由去重后的材料三角和`ReferenceShape.restPositions`在Kernel构造时计算，不读取当前变形面积或`inverseMass`。新能量为`E=mu2D*A_v*beta(d/dHat)`。复用现有距离屏障实现时，每个vertex的`kappa_v=mu2D*A_v/dHat²`，因此精确Phi、gradient和PSD系数都使用同一权重。没有正normal材料面积份额的ring顶点会明确抛出`selfContactRequiresMaterialArea`。`dHat`、CCD、共享面积、局部材料、质量和计算预算不变；该选项仍是原型接触能量尺度候选，不表示真实notes大力拖拽已经通过。
+
 颈部横向量由根截面和唇截面的左右顶点距离分别给出，轴向量由两个截面中心的距离给出，因此整体旋转不改变读数。`NeckSpec`只描述测量拓扑。颈部与结口的动力学仍由调用方提供的局部边和转角约束表达，结口可用`.knot`高`EA`边形成近刚体；它们与膜、面积、抓取和地面在每轮XPBD迭代中共同求解，不在求解后移动顶点。
 
 默认每帧`dt=1/120s`、2个小子步、每小子步8轮，线性速度阻尼率1.5s^-1。单组材料起点为膜`EA=20N`、颈`EA=6N`、结口`EA=100N`、膜`B=2e-4N*m²`、颈`B=5e-5N*m²`、`alphaA=5e-5m³/N`、抓取柔度`2e-5m/N`。fill为0时局部转角形态力为0；0到normal的0.5之间以`smoothstep(t)=t²(3-2t)`把有效B从0增加到原B；0.5到1保持原B。referenceAngle不随fill改变，rest边也不逐帧变化。本候选只改材料定义，面积柔度、EA、B、质量与积分预算均未搜索或改值。
@@ -81,7 +83,7 @@ var kernel = try Kernel(
 kernel.setFill(0.5)
 kernel.setGrab(GrabConstraint(vertex: pickedVertex, target: target))
 let result = kernel.step(dt: 1.0 / 120.0, substeps: 2, iterations: 8, gravity: Vec2(x: 0, y: -9.81), ground: Ground(y: 0))
-let globalResult = try kernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .barrier, shapeEnergy: .compressionResistant)
+let globalResult = try kernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .areaWeightedBarrier, shapeEnergy: .compressionResistant)
 let boundaryContact = BoundaryCCD.earliestContact(positions: x, displacements: delta, rings: rings)
 ```
 
@@ -93,7 +95,7 @@ fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationRefer
 
 此前30项测试验证了最大自由修正`<=1e-7m`时结束outer，但该版本丢弃候选更新，证据见`global-stop-tolerance-red-green.log`。后续设计纠正把解析49.5nm弹簧测试改为断言完整修正后的解析位置，并新增零阻尼、零外力自由粒子以4个小子步保持速度并累计位移的回归；丢弃更新的版本真实为29通过、2失败，修正后31通过、0失败，证据见`global-stop-apply-red-green.log`。边界CCD新增5项测试，覆盖移动外环与孔边的解析首次时间及pair ID、起终点均分离但中途穿过、共线滑入与初始重叠、平行不相撞、共享顶点相邻边排除；空实现真实为33通过、3失败，完成后36通过、0失败，证据见`boundary-ccd-red-green.log`。同步自接触新增3项测试，覆盖势能与距离gradient、内力合力/力矩、近距离gradient响应及跨越方向的CCD限制。未完成接入的版本真实为37通过、2失败；临时移除接触gradient为38通过、1失败；临时禁用同步入口CCD也为38通过、1失败；完成实现为39通过、0失败，证据见`self-contact-red-green.log`。动态pattern缓存新增接触活动集合退出测试，并在原跨越测试中检查活动集合进入和稳定列表复用；只计数不复用的版本真实为38通过、1失败，完成后40通过、0失败，证据见`dynamic-pattern-cache/`。此前显著载荷的解析弹簧、固定粒子和exact-zero测试保持通过。全腔压力秩一符号证据见`shared-cavity-red-green.log`，固定稀疏槽位与全局右端符号证据分别见`global-sparse-cache-red-green.log`和`global-material-red-green.log`。约束持续要求越界时也可能在阈值附近停滞并留下较大面积残差。
 
-静态segment分量纲修正的真实夹具为40通过、1失败，修正后41通过、0失败，证据见`static-intersection-tolerance/`。压缩材料先在旧形态能量下以趋近秩1能量发散判据实测41通过、1失败；新能量加独立有限差分、刚体、材料系数和显式global选择后为43通过、0失败，反转压缩gradient的临时副本为41通过、2失败，证据见`compression-resistant-shape/red-green.log`。真实round径向拖拽A/B由probe另跑；本数学测试不构成实际失败已解决的结论。
+静态segment分量纲修正的真实夹具为40通过、1失败，修正后41通过、0失败，证据见`static-intersection-tolerance/`。压缩材料先在旧形态能量下以趋近秩1能量发散判据实测41通过、1失败；新能量加独立有限差分、刚体、材料系数和显式global选择后为43通过、0失败，反转压缩gradient的临时副本为41通过、2失败，证据见`compression-resistant-shape/red-green.log`。面积加权接触新增权重尺度、精确能量有限差分、内力合力/力矩和端到端响应测试；只让PSD矩阵使用新权重而保留旧Phi/gradient的临时错误实现为44通过、1失败，完整实现为45通过、0失败，证据见`contact-energy-scale/red-green.log`。真实notes手势A/B由probe另跑；本数学测试不构成实际失败已解决的结论。
 
 一行复现命令：
 

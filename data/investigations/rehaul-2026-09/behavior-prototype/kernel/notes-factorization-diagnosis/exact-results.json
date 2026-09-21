@@ -1,0 +1,52 @@
+{
+  "barrierEnergyCoefficientMuDHatSquaredJoules" : 7.394816028131502e-09,
+  "maximumContactVertexMuAreaEnergyCoefficientJoules" : 0.007922705567247446,
+  "maximumContactVertexNormalAreaShareSquareMeters" : 0.00010713864330238557,
+  "records" : [
+    {
+      "allContactTermsFinite" : true,
+      "allMatrixValuesFinite" : true,
+      "allRightHandSideFinite" : true,
+      "allRowsFinite" : true,
+      "assembledDiagonalMaximum" : 1.7098775468522312e+18,
+      "assembledDiagonalMinimum" : 197.84105880727333,
+      "contactTermCount" : 1,
+      "label" : "cached",
+      "massDiagonalMaximum" : 2.085180152978777,
+      "massDiagonalMinimum" : 0.004069392934106692,
+      "maximumContactEdge0" : 33,
+      "maximumContactEdge1" : 34,
+      "maximumContactSecondDerivative" : 1.7714536412377132e+18,
+      "maximumContactVertex" : 11,
+      "minimumContactDistance" : 6.460985911731963e-14,
+      "numericFactorStatus" : "SparseStatus_t(rawValue: -1)",
+      "residualFinite" : false,
+      "solutionFinite" : true,
+      "symbolicStatus" : "SparseStatus_t(rawValue: 0)"
+    },
+    {
+      "allContactTermsFinite" : true,
+      "allMatrixValuesFinite" : true,
+      "allRightHandSideFinite" : true,
+      "allRowsFinite" : true,
+      "assembledDiagonalMaximum" : 1.7098775468522312e+18,
+      "assembledDiagonalMinimum" : 197.84105880727333,
+      "contactTermCount" : 1,
+      "label" : "fresh-no-cache",
+      "massDiagonalMaximum" : 2.085180152978777,
+      "massDiagonalMinimum" : 0.004069392934106692,
+      "maximumContactEdge0" : 33,
+      "maximumContactEdge1" : 34,
+      "maximumContactSecondDerivative" : 1.7714536412377132e+18,
+      "maximumContactVertex" : 11,
+      "minimumContactDistance" : 6.460985911731963e-14,
+      "numericFactorStatus" : "SparseStatus_t(rawValue: -1)",
+      "residualFinite" : false,
+      "solutionFinite" : true,
+      "symbolicStatus" : "SparseStatus_t(rawValue: 0)"
+    }
+  ],
+  "shearModulusMu2D" : 73.94816028131501,
+  "sourceGapMeters" : 6.460985911731963e-14,
+  "stopReason" : "factorizationFailed"
+}

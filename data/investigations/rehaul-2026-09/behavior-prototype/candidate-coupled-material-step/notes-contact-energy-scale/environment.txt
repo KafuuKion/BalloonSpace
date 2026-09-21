@@ -1,0 +1,8 @@
+Date: 2026-09-21
+Source commit recorded by result: 42bb71f7ba98b225ca91548d2de22262a4387817
+Upstream contact energy commit: e72e02e
+Machine: KafuuAirV, arm64
+OS: macOS 26.5.1, build 25F80, Darwin 25.5.0
+Swift: Apple Swift 6.3.3, target arm64-apple-macosx26.0
+Compile: swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate
+Execution: one binary ran barrier then areaWeightedBarrier; each mode stopped at its first failure.

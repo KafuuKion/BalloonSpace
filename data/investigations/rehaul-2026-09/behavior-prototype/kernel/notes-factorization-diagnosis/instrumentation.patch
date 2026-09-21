@@ -1,0 +1,211 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -635,6 +635,38 @@
+     public var dynamicPatternRebuildCount: Int
+     public var dynamicPatternReuseCount: Int
+     public var elapsedSeconds: Double
++}
++
++public struct FactorFailureDiagnostic: Sendable, Codable {
++    public var label: String
++    public var contactTermCount: Int
++    public var minimumContactDistance: Double?
++    public var maximumContactSecondDerivative: Double
++    public var maximumContactVertex: Int
++    public var maximumContactEdge0: Int
++    public var maximumContactEdge1: Int
++    public var massDiagonalMinimum: Double
++    public var massDiagonalMaximum: Double
++    public var assembledDiagonalMinimum: Double
++    public var assembledDiagonalMaximum: Double
++    public var allContactTermsFinite: Bool
++    public var allRowsFinite: Bool
++    public var allMatrixValuesFinite: Bool
++    public var allRightHandSideFinite: Bool
++    public var symbolicStatus: String
++    public var numericFactorStatus: String
++    public var solutionFinite: Bool
++    public var residualFinite: Bool
++    public var residualNorm: Double?
++    public var relativeResidual: Double?
++}
++
++public enum FactorFailureRecorder {
++    nonisolated(unsafe) fileprivate static var currentLabel = "cached"
++    nonisolated(unsafe) fileprivate static var records: [FactorFailureDiagnostic] = []
++
++    public static func reset() { records = []; currentLabel = "cached" }
++    public static func snapshot() -> [FactorFailureDiagnostic] { records }
+ }
+ 
+ public enum Geometry {
+@@ -1137,6 +1169,13 @@
+     var sharedAreaGradient: [Double]?
+     var sharedAreaCompliance: Double?
+     var dynamicRowDOFs: [[Int]]
++    var contactTermCount: Int
++    var minimumContactDistance: Double
++    var maximumContactSecondDerivative: Double
++    var maximumContactVertex: Int
++    var maximumContactEdge0: Int
++    var maximumContactEdge1: Int
++    var allContactTermsFinite: Bool
+ }
+ 
+ private struct SparseSymmetricKey: Hashable {
+@@ -1485,7 +1524,20 @@
+                         linear = nil
+                     }
+                 }
++                FactorFailureRecorder.currentLabel = "cached"
+                 guard let linear else {
++                    if selfContact == .barrier, var freshPattern = makeGlobalSparsePattern(
++                        dofByParticle: dofByParticle,
++                        dofCount: dofCount,
++                        areaCoupling: areaCoupling,
++                        shapeEnergy: shapeEnergy,
++                        additionalRowDOFs: system.dynamicRowDOFs
++                    ) {
++                        FactorFailureRecorder.currentLabel = "fresh-no-cache"
++                        _ = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &freshPattern)
++                        if let symbolicFactorization = freshPattern.symbolicFactorization { SparseCleanup(symbolicFactorization) }
++                        FactorFailureRecorder.currentLabel = "cached"
++                    }
+                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
+                         substepIndex: substepIndex,
+                         outerIteration: outerIteration,
+@@ -1650,6 +1702,13 @@
+         var rows: [GlobalEnergyRow] = []
+         var massDiagonal = Array(repeating: 0.0, count: dofCount)
+         var dynamicRowDOFs: [[Int]] = []
++        var contactTermCount = 0
++        var minimumContactDistance = Double.infinity
++        var maximumContactSecondDerivative = 0.0
++        var maximumContactVertex = -1
++        var maximumContactEdge0 = -1
++        var maximumContactEdge1 = -1
++        var allContactTermsFinite = true
+         var nextPatternIndex = 0
+ 
+         for particle in positions.indices {
+@@ -1804,6 +1863,20 @@
+                 }
+                 if distance.distance >= SelfContactBarrier.activationDistance { continue }
+                 let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappa)
++                contactTermCount += 1
++                minimumContactDistance = min(minimumContactDistance, distance.distance)
++                allContactTermsFinite = allContactTermsFinite
++                    && distance.distance.isFinite
++                    && barrier.energy.isFinite
++                    && barrier.firstDerivative.isFinite
++                    && barrier.secondDerivative.isFinite
++                    && [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient].allSatisfy(\.isFinite)
++                if barrier.secondDerivative > maximumContactSecondDerivative {
++                    maximumContactSecondDerivative = barrier.secondDerivative
++                    maximumContactVertex = pair.vertex
++                    maximumContactEdge0 = pair.edge0
++                    maximumContactEdge1 = pair.edge1
++                }
+                 energy += barrier.energy
+                 let indices = [pair.vertex, pair.edge0, pair.edge1]
+                 let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
+@@ -1829,7 +1902,14 @@
+             massDiagonal: massDiagonal,
+             sharedAreaGradient: sharedAreaGradient,
+             sharedAreaCompliance: sharedAreaCompliance,
+-            dynamicRowDOFs: dynamicRowDOFs
++            dynamicRowDOFs: dynamicRowDOFs,
++            contactTermCount: contactTermCount,
++            minimumContactDistance: minimumContactDistance,
++            maximumContactSecondDerivative: maximumContactSecondDerivative,
++            maximumContactVertex: maximumContactVertex,
++            maximumContactEdge0: maximumContactEdge0,
++            maximumContactEdge1: maximumContactEdge1,
++            allContactTermsFinite: allContactTermsFinite
+         )
+     }
+ 
+@@ -2008,12 +2088,45 @@
+             }
+         }
+ 
++        let positiveMassDiagonal = system.massDiagonal.filter { $0 > 0.0 }
++        let assembledDiagonal = pattern.diagonalSlots.map { values[$0] }
++        let allRowsFinite = system.rows.allSatisfy { row in
++            row.residual.isFinite && row.inverseCompliance.isFinite && row.jacobian.allSatisfy { $0.value.isFinite }
++        }
++
+         var rightHandSide = rightHandSide
+         var solution = Array(repeating: 0.0, count: count)
+         var sharedAreaGradient = system.sharedAreaGradient ?? Array(repeating: 0.0, count: count)
+         var inverseAreaGradient = Array(repeating: 0.0, count: count)
+         var factorizationSucceeded = false
+         guard let symbolicFactorization = pattern.symbolicFactorization else { return nil }
++        let symbolicStatus = String(describing: symbolicFactorization.status)
++        var numericFactorStatus = "not-run"
++        func record(residualNorm: Double, relativeResidual: Double) {
++            FactorFailureRecorder.records.append(FactorFailureDiagnostic(
++                label: FactorFailureRecorder.currentLabel,
++                contactTermCount: system.contactTermCount,
++                minimumContactDistance: system.minimumContactDistance.isFinite ? system.minimumContactDistance : nil,
++                maximumContactSecondDerivative: system.maximumContactSecondDerivative,
++                maximumContactVertex: system.maximumContactVertex,
++                maximumContactEdge0: system.maximumContactEdge0,
++                maximumContactEdge1: system.maximumContactEdge1,
++                massDiagonalMinimum: positiveMassDiagonal.min() ?? 0.0,
++                massDiagonalMaximum: positiveMassDiagonal.max() ?? 0.0,
++                assembledDiagonalMinimum: assembledDiagonal.min() ?? 0.0,
++                assembledDiagonalMaximum: assembledDiagonal.max() ?? 0.0,
++                allContactTermsFinite: system.allContactTermsFinite,
++                allRowsFinite: allRowsFinite,
++                allMatrixValuesFinite: values.allSatisfy(\.isFinite),
++                allRightHandSideFinite: rightHandSide.allSatisfy(\.isFinite),
++                symbolicStatus: symbolicStatus,
++                numericFactorStatus: numericFactorStatus,
++                solutionFinite: solution.allSatisfy(\.isFinite),
++                residualFinite: residualNorm.isFinite && relativeResidual.isFinite,
++                residualNorm: residualNorm.isFinite ? residualNorm : nil,
++                relativeResidual: relativeResidual.isFinite ? relativeResidual : nil
++            ))
++        }
+         pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
+             pattern.rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
+                 values.withUnsafeMutableBufferPointer { valueBuffer in
+@@ -2038,6 +2151,7 @@
+                                     )
+                                     let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
+                                     let factor = SparseFactor(symbolicFactorization, matrix)
++                                    numericFactorStatus = String(describing: factor.status)
+                                     factorizationSucceeded = factor.status == SparseStatusOK
+                                     if factorizationSucceeded {
+                                         let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
+@@ -2057,13 +2171,19 @@
+                 }
+             }
+         }
+-        if !factorizationSucceeded || !solution.allSatisfy(\.isFinite) { return nil }
++        if !factorizationSucceeded || !solution.allSatisfy(\.isFinite) {
++            record(residualNorm: .infinity, relativeResidual: .infinity)
++            return nil
++        }
+ 
+         if let compliance = system.sharedAreaCompliance, let areaGradient = system.sharedAreaGradient {
+             let gradientDotZ = zip(areaGradient, solution).reduce(0.0) { $0 + $1.0 * $1.1 }
+             let gradientDotU = zip(areaGradient, inverseAreaGradient).reduce(0.0) { $0 + $1.0 * $1.1 }
+             let denominator = compliance + gradientDotU
+-            if denominator <= 0.0 || !denominator.isFinite { return nil }
++            if denominator <= 0.0 || !denominator.isFinite {
++                record(residualNorm: .infinity, relativeResidual: .infinity)
++                return nil
++            }
+             let coefficient = gradientDotZ / denominator
+             for dof in 0..<count { solution[dof] -= inverseAreaGradient[dof] * coefficient }
+         }
+@@ -2088,6 +2208,7 @@
+         }
+         let residualNorm = sqrt(residualSquared)
+         let relative = rhsSquared > 0.0 ? residualNorm / sqrt(rhsSquared) : residualNorm
++        record(residualNorm: residualNorm, relativeResidual: relative)
+         return SparseSolveResult(solution: solution, residualNorm: residualNorm, relativeResidual: relative)
+     }
+ 

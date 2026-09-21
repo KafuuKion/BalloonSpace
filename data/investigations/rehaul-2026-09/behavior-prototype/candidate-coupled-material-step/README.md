@@ -113,6 +113,10 @@ sharedCavity与localCells的充气前三帧A/B见`shared-cavity-first3/`。round
 
 `notes-large-force/`在新材料下实际运行但未通过：disabled第4帧有2组主体严格交叉；barrier第5帧0交叉、0材料反向却以`factorizationFailed`停止，最小gap为6.460986e-14m、已执行段峰值抓力416.877109N。轨迹没有进入保持或松手，恢复尚未验证；固定支撑不是产品墙，也未覆盖ground、window或真实墙接触。缓存和矩阵数值离线诊断尚未得出真因，不能把极小gap写成停止根因。
 
+## 面积加权接触能量notes反例
+
+`notes-contact-energy-scale/`在同一binary中比较原barrier与`areaWeightedBarrier`，其余真实notes协议和预算不变。原barrier同类f5`factorizationFailed`，面积加权候选延后到f9仍`factorizationFailed`。新候选到失败前0严格交叉、0材料反向，最小gap1.009295e-10m、峰值抓力1010.952136N、跟随误差20.219mm，且未完成移动、保持或松手。因此该候选未通过，按门没有重跑round/treble径向或充气首3帧。新目录保留frame8/frame9全粒子坐标及同尺度SVG。该结果不否定面积权重公式的数学测试，只说明当前固定预算和真实大外力协议仍数值停止；不据此调整接触距离、抓取柔度、材料、步长或迭代数。
+
 ## 判读边界
 
 本实验只判断同步材料步能否在同一共同X能量下改善前三帧的面积跟随、局部形态和treble真交叉反例，同时保留材料三角正向。面积不增长、真实边界交叉、材料反向、非有限状态或Kernel failure均直接保留为失败。无交叉只表示本短段没有触发该失败，不能当作完整行为通过。CPU记录用于报告实际成本，不在本轮增加性能修补或第二条优化方案。

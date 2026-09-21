@@ -587,6 +587,7 @@ public enum GlobalMaterialExperimentError: Error, Equatable, Sendable {
     case groundUnsupported
     case zeroComplianceGrabUnsupported
     case selfContactRequiresShapeModulus
+    case selfContactRequiresMaterialArea
 }
 
 public enum GlobalMaterialAreaCoupling: String, Sendable {
@@ -597,6 +598,7 @@ public enum GlobalMaterialAreaCoupling: String, Sendable {
 public enum GlobalMaterialSelfContact: String, Sendable {
     case disabled
     case barrier
+    case areaWeightedBarrier
 }
 
 public enum GlobalMaterialShapeEnergy: String, Sendable {
@@ -994,6 +996,12 @@ public struct SelfContactBarrierEvaluation: Sendable {
 public enum SelfContactBarrier {
     public static let activationDistance = 1e-5 // m
 
+    public static func areaWeightedStiffness(shearModulusMu2D: Double, normalAreaShare: Double) -> Double {
+        precondition(shearModulusMu2D > 0.0 && shearModulusMu2D.isFinite)
+        precondition(normalAreaShare > 0.0 && normalAreaShare.isFinite)
+        return shearModulusMu2D * normalAreaShare / (activationDistance * activationDistance)
+    }
+
     public static func pointEdgeDistance(vertex: Vec2, edge0: Vec2, edge1: Vec2) -> PointEdgeDistanceEvaluation? {
         let edge = edge1 - edge0
         let lengthSquared = edge.lengthSquared
@@ -1176,6 +1184,7 @@ public struct Kernel: Sendable {
     private let ringOrientationSigns: [Double]
     private let normalTriangleAreaSum: Double
     private let materialTriangles: [MaterialTriangle]
+    private let normalMaterialAreaShares: [Double]
     private let selfContactPairs: [SelfContactPair]
     private let incidentMaterialTriangles: [[Int]]
     private let distanceAffectedTriangles: [[Int]]
@@ -1205,6 +1214,12 @@ public struct Kernel: Sendable {
         self.selfContactPairs = Self.makeSelfContactPairs(rings: reference.rings)
         let materialTopology = Self.makeMaterialTopology(reference: reference, particleCount: state.positions.count)
         self.materialTriangles = materialTopology.triangles
+        var normalMaterialAreaShares = Array(repeating: 0.0, count: state.positions.count)
+        for triangle in materialTopology.triangles {
+            let areaShare = abs(Geometry.signedArea(positions: reference.restPositions, indices: triangle.indices)) / 3.0
+            for vertex in triangle.indices { normalMaterialAreaShares[vertex] += areaShare }
+        }
+        self.normalMaterialAreaShares = normalMaterialAreaShares
         self.incidentMaterialTriangles = materialTopology.incident
         self.distanceAffectedTriangles = reference.distanceConstraints.map { Self.unionIncident([$0.i, $0.j], incident: materialTopology.incident) }
         self.angleAffectedTriangles = reference.angleConstraints.map { Self.unionIncident([$0.previous, $0.center, $0.next], incident: materialTopology.incident) }
@@ -1360,15 +1375,27 @@ public struct Kernel: Sendable {
         guard reference.angleConstraints.isEmpty else { throw GlobalMaterialExperimentError.angleConstraintsUnsupported }
         guard ground == nil else { throw GlobalMaterialExperimentError.groundUnsupported }
         guard grab?.compliance != 0.0 else { throw GlobalMaterialExperimentError.zeroComplianceGrabUnsupported }
-        let selfContactKappa: Double?
+        let selfContactKappas: [Double]?
         switch selfContact {
         case .disabled:
-            selfContactKappa = nil
+            selfContactKappas = nil
         case .barrier:
             guard let shearModulus = reference.triangleConstraints.first?.shearModulusMu2D else {
                 throw GlobalMaterialExperimentError.selfContactRequiresShapeModulus
             }
-            selfContactKappa = shearModulus
+            selfContactKappas = Array(repeating: shearModulus, count: state.positions.count)
+        case .areaWeightedBarrier:
+            guard let shearModulus = reference.triangleConstraints.first?.shearModulusMu2D else {
+                throw GlobalMaterialExperimentError.selfContactRequiresShapeModulus
+            }
+            guard selfContactPairs.allSatisfy({ normalMaterialAreaShares[$0.vertex] > 0.0 }) else {
+                throw GlobalMaterialExperimentError.selfContactRequiresMaterialArea
+            }
+            selfContactKappas = normalMaterialAreaShares.map { areaShare in
+                areaShare > 0.0
+                    ? SelfContactBarrier.areaWeightedStiffness(shearModulusMu2D: shearModulus, normalAreaShare: areaShare)
+                    : 0.0
+            }
         }
 
         let started = Date().timeIntervalSinceReferenceDate
@@ -1439,7 +1466,7 @@ public struct Kernel: Sendable {
                     dofByParticle: dofByParticle,
                     dofCount: dofCount,
                     areaCoupling: areaCoupling,
-                    selfContactKappa: selfContactKappa,
+                    selfContactKappas: selfContactKappas,
                     shapeEnergy: shapeEnergy
                 )
                 let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
@@ -1505,7 +1532,7 @@ public struct Kernel: Sendable {
                 let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
                 let materialScale = feasiblePredictionScale(displacements: displacements)
                 var feasibilityScale = materialScale
-                if selfContact == .barrier && materialScale > 0.0 {
+                if selfContact != .disabled && materialScale > 0.0 {
                     let materialLimitedDisplacements = displacements.map { $0 * materialScale }
                     if let contact = BoundaryCCD.earliestContact(
                         positions: state.positions,
@@ -1525,7 +1552,7 @@ public struct Kernel: Sendable {
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
                         areaCoupling: areaCoupling,
-                        selfContactKappa: selfContactKappa,
+                        selfContactKappas: selfContactKappas,
                         shapeEnergy: shapeEnergy
                     )
                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
@@ -1555,7 +1582,7 @@ public struct Kernel: Sendable {
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
                         areaCoupling: areaCoupling,
-                        selfContactKappa: selfContactKappa,
+                        selfContactKappas: selfContactKappas,
                         shapeEnergy: shapeEnergy
                     )
                     if trialEnergy.isFinite && trialEnergy < system.energy {
@@ -1642,7 +1669,7 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
-        selfContactKappa: Double?,
+        selfContactKappas: [Double]?,
         shapeEnergy: GlobalMaterialShapeEnergy
     ) -> GlobalEnergySystem {
         var energy = 0.0
@@ -1792,7 +1819,7 @@ public struct Kernel: Sendable {
             }
         }
 
-        if let selfContactKappa {
+        if let selfContactKappas {
             for pair in selfContactPairs {
                 guard let distance = SelfContactBarrier.pointEdgeDistance(
                     vertex: positions[pair.vertex],
@@ -1803,7 +1830,7 @@ public struct Kernel: Sendable {
                     continue
                 }
                 if distance.distance >= SelfContactBarrier.activationDistance { continue }
-                let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappa)
+                let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: selfContactKappas[pair.vertex])
                 energy += barrier.energy
                 let indices = [pair.vertex, pair.edge0, pair.edge1]
                 let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
@@ -1840,7 +1867,7 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
-        selfContactKappa: Double?,
+        selfContactKappas: [Double]?,
         shapeEnergy: GlobalMaterialShapeEnergy
     ) -> Double {
         makeGlobalEnergySystem(
@@ -1850,7 +1877,7 @@ public struct Kernel: Sendable {
             dofByParticle: dofByParticle,
             dofCount: dofCount,
             areaCoupling: areaCoupling,
-            selfContactKappa: selfContactKappa,
+            selfContactKappas: selfContactKappas,
             shapeEnergy: shapeEnergy
         ).energy
     }

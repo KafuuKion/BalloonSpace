@@ -1,0 +1,32 @@
+{
+  "date": "2026-09-21",
+  "status": "executed-both-modes-failed-before-release",
+  "sourceEvidenceCommit": "6b33b6ea199a27dd7dcc373762fed9b82885239a",
+  "asset": "Resources/meshes/notes.balloonmesh",
+  "initialState": "normal",
+  "shapeEnergy": "compressionResistant",
+  "areaCoupling": "sharedCavity",
+  "selfContactModes": [
+    "barrier",
+    "areaWeightedBarrier"
+  ],
+  "fixedSupportVertices": [
+    84,
+    83
+  ],
+  "grabVertex": 41,
+  "dragDirection": [
+    -0.9533999322530075,
+    0.3017094118186584
+  ],
+  "targetSpeedMetersPerSecond": 1.0,
+  "targetDisplacementMeters": 0.2,
+  "moveFrames": 24,
+  "holdFrames": 240,
+  "releaseFrames": 120,
+  "dtSeconds": 0.008333333333333333,
+  "substeps": 2,
+  "outerIterationsPerSubstep": 8,
+  "unchangedContactDistanceMeters": 0.00001,
+  "environment": "two fixed near-head boundary vertices; no ground, window, or wall contact"
+}

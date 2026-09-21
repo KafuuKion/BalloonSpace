@@ -267,6 +267,42 @@ private func testSelfContactBarrierDerivativesAndBalance() throws {
     try expectNear(netMoment, 0.0, tolerance: 1e-14, "one contact term must have zero net internal moment")
 }
 
+private func testAreaWeightedSelfContactBarrierScaleAndBalance() throws {
+    let vertex = Vec2(x: 0.005, y: 0.6 * SelfContactBarrier.activationDistance)
+    let edge0 = Vec2(x: -0.01, y: 0.0)
+    let edge1 = Vec2(x: 0.03, y: 0.0)
+    let shearModulus = 12.0
+    let normalAreaShare = 3e-4
+    let stiffness = SelfContactBarrier.areaWeightedStiffness(
+        shearModulusMu2D: shearModulus,
+        normalAreaShare: normalAreaShare
+    )
+    let expectedStiffness = shearModulus * normalAreaShare / pow(SelfContactBarrier.activationDistance, 2.0)
+    try expectNear(stiffness, expectedStiffness, tolerance: 1e-8, "area-weighted barrier stiffness must use fixed normal area over dHat squared")
+
+    guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: vertex, edge0: edge0, edge1: edge1) else {
+        throw TestFailure.assertion("area-weighted point-edge fixture must have a defined distance")
+    }
+    let weighted = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: stiffness)
+    let legacy = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: shearModulus)
+    let scale = normalAreaShare / pow(SelfContactBarrier.activationDistance, 2.0)
+    try expectNear(weighted.energy / legacy.energy, scale, tolerance: 1e-8 * scale, "area-weighted exact energy must use the material area scale")
+    try expectNear(weighted.firstDerivative / legacy.firstDerivative, scale, tolerance: 1e-8 * scale, "area-weighted exact gradient must use the material area scale")
+    try expectNear(weighted.secondDerivative / legacy.secondDerivative, scale, tolerance: 1e-8 * scale, "area-weighted PSD coefficient must use the material area scale")
+
+    let epsilon = 1e-10
+    let plus = SelfContactBarrier.evaluate(distance: distance.distance + epsilon, stiffnessKappa: stiffness)
+    let minus = SelfContactBarrier.evaluate(distance: distance.distance - epsilon, stiffnessKappa: stiffness)
+    let finiteDifference = (plus.energy - minus.energy) / (2.0 * epsilon)
+    try expectNear(finiteDifference, weighted.firstDerivative, tolerance: 1e-6 * abs(weighted.firstDerivative), "area-weighted exact energy and gradient must match")
+
+    let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient].map { $0 * weighted.firstDerivative }
+    let netGradient = gradients.reduce(Vec2.zero, +)
+    let netMoment = Vec2.cross(vertex, gradients[0]) + Vec2.cross(edge0, gradients[1]) + Vec2.cross(edge1, gradients[2])
+    try expectNear(netGradient.length, 0.0, tolerance: 1e-10, "area-weighted contact must have zero net internal force")
+    try expectNear(netMoment, 0.0, tolerance: 1e-10, "area-weighted contact must have zero net internal moment")
+}
+
 private func makeSelfContactNotchKernel(vertexHeight: Double, vertexVelocity: Double) throws -> Kernel {
     let boundary = [
         Vec2(x: -1.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 1.0, y: 1.0),
@@ -293,6 +329,47 @@ private func makeSelfContactNotchKernel(vertexHeight: Double, vertexVelocity: Do
         reference: reference,
         parameters: KernelParameters(dampingRate: 0.0)
     )
+}
+
+private func makeAreaWeightedSelfContactNotchKernel(vertexHeight: Double) throws -> Kernel {
+    let boundary = [
+        Vec2(x: -1.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 1.0, y: 1.0),
+        Vec2(x: 0.0, y: vertexHeight), Vec2(x: -1.0, y: 1.0),
+    ]
+    let positions = boundary + [Vec2(x: 0.0, y: 0.5)]
+    let shapes = try boundary.indices.map { index in
+        try TriangleShapeConstraint(i0: index, i1: (index + 1) % boundary.count, i2: 5, referencePositions: positions, shearModulusMu2D: 1.0)
+    }
+    let reference = ReferenceShape(
+        restPositions: positions,
+        rings: [Ring(indices: [0, 1, 2, 3, 4], role: .outer)],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil,
+        triangleConstraints: shapes
+    )
+    var inverseMasses = Array(repeating: 0.0, count: positions.count)
+    inverseMasses[3] = 1.0
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: Array(repeating: .zero, count: positions.count), inverseMasses: inverseMasses),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+}
+
+private func testGlobalAreaWeightedSelfContactUsesScaledEnergyGradient() throws {
+    let initialHeight = 0.5 * SelfContactBarrier.activationDistance
+    var kernel = try makeAreaWeightedSelfContactNotchKernel(vertexHeight: initialHeight)
+    let result = try kernel.stepGlobalMaterialExperiment(
+        dt: 0.1,
+        substeps: 1,
+        gravity: .zero,
+        selfContact: .areaWeightedBarrier,
+        shapeEnergy: .compressionResistant
+    )
+    try expect(result.failure == nil, "area-weighted contact fixture must remain valid")
+    try expect(kernel.state.positions[3].y - initialHeight > 0.25 * SelfContactBarrier.activationDistance, "area-weighted exact energy gradient must produce a material-scale outward response")
 }
 
 private func testGlobalSelfContactGradientMovesNearVertexOutward() throws {
@@ -1353,6 +1430,7 @@ private enum KernelTestMain {
             ("boundary CCD adjacent exclusion", testBoundaryCCDExcludesTopologicallyAdjacentEdges),
             ("static segment dimensioned tolerance", testStaticSegmentIntersectionUsesDimensionedTolerance),
             ("self-contact barrier math", testSelfContactBarrierDerivativesAndBalance),
+            ("area-weighted self-contact math", testAreaWeightedSelfContactBarrierScaleAndBalance),
             ("discrete compliance normalization", testComplianceUsesDiscreteLengthNormalization),
             ("fill changes only area goal", testFillChangesOnlyAreaGoal),
             ("area pressure and multiplier sign", testAreaPressureAndSolverMultiplierHaveSameSign),
@@ -1382,6 +1460,7 @@ private enum KernelTestMain {
             ("global material submicron correction stop", testGlobalMaterialSubMicronCorrectionAppliesBeforeStopping),
             ("global material submicron free motion", testGlobalMaterialSubMicronFreeMotionPreservesVelocity),
             ("global self-contact gradient response", testGlobalSelfContactGradientMovesNearVertexOutward),
+            ("global area-weighted self-contact response", testGlobalAreaWeightedSelfContactUsesScaledEnergyGradient),
             ("global self-contact active-set cache", testGlobalSelfContactPatternRebuildsWhenActiveSetChanges),
             ("global self-contact CCD", testGlobalSelfContactCCDStopsMidstepCrossing),
             ("global material unsupported rows", testGlobalMaterialExperimentRejectsUnsupportedRows),
