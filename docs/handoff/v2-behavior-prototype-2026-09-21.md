@@ -43,6 +43,8 @@ normal真实边长诊断是隔离原因的反事实实验：只把膜和颈的�
 - normal-slack短预检：`data/investigations/rehaul-2026-09/behavior-prototype/candidate-normal-slack/README.md`，前置commit`2d1cbf1b9dca3adaf55c9e2d52def230d2be4610`，留档commit`16a8564`
 - 最终归档来源：`codex/v2-behavior-probe`的commit`a6174f6`；本仓库保留的原始目录为`data/investigations/rehaul-2026-09/behavior-prototype/`，其中废弃成本口径证据为`__deprecated/results-pre-cost-fix-2026-09-21/`。
 
-## 当前待验证
+## 决策257的同步材料步研究
 
-root已派出独立同步材料步实验：共同X和所有材料参数不变，以Accelerate稀疏Cholesky求解同一Phi的同步Gauss-Newton步，先仅比较无地面treble第3帧与round控制，以隔离逐行顺序和局部停滞。该实验正在独立验证，证据尚未归档且没有结论；不新增决策257，也不覆盖决策256的失败证据。
+共同X和材料能量不变时，同一步Gauss-Newton加Accelerate稀疏Cholesky使原treble充气f3交叉反例在localCells中消失。固定结构与符号分析仅在单次step内复用，3帧状态逐值未变；outer CPU约减半，但单次wall只降低4.64%，不能声称帧成本减半。严格Phi下降的原10条有4次晚期stalled；停止诊断以极小5.37e-12m修正复现找不到严格下降，但诊断代码改变舍入分支，不能冒称原4点逐值复现。停止精度改为未限步max自由粒子修正<=1e-7m且整步几何可行，仍施加微小更新，避免低速漂浮被截停；最后一步不声称浮点Phi严格单调。最终31/31及各次真实红绿证据已留档，localCells10/10运行到末帧，0stalled、0failure、0cross、0invert，整体行为仍未验收。M5上的`swiftc -O`短原型子步中位1.445到4.950ms、p99最高12.335ms，不能外推应用CPU。
+
+sharedCavity将cell面积能量替为一份净面积`U`，以稀疏K加rank-one求解，不是叠加两份气压。round首3帧正常；treblef2出现2组outer body凹口严格交叉，0材料反向，前帧gap为1.4766/1.4520mm，非孔、颈或epsilon假阳性。缺自接触响应尚未完成因果隔离，不能据此判全腔pressure定义错误。sharedCavity不进default、不扩大场景，径向拖拽4条暂停未跑。下一入口仅为已派发的纯2D移动边界CCD基础，尚无结果；同一Phi里的自接触势能尚未派发或验证，禁止把旧环距壳、位移帽或抓取衰减搬入。Command+左键旧手感不是硬基准；孔适度收小符合预期，39.18%是同max参考到静置而非normal到max比例。颈实际共享压力驱动长宽、柔软/回弹、地面/多球/七形状、GasNetwork和完整app均未验收。

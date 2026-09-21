@@ -4,6 +4,8 @@
 
 ## 当前阶段
 
+2026-09-21，决策257的同步材料步研究将共同X与材料能量保持不变，只把逐行XPBD替为同一步Gauss-Newton加Accelerate稀疏Cholesky。最终localCells10/10运行到末帧，0stalled、0failure、0cross、0invert；原treble充气f3交叉反例在该局部模式下消失，但整体行为仍未验收。sharedCavity对round首3帧正常，treblef2出现2组outer body凹口严格交叉，前帧gap为1.4766/1.4520mm，0材料反向；该模式不进default也不扩大场景。下一入口仅为已派发的纯2D移动边界CCD基础；同一Phi中的自接触势能尚未派发或验证。未改`Sources`或测试，正式产品仍为1.2.2build16，未出包。
+
 2026-09-21，2.x放空启动诊断与三份局部面积候选均未过行为门。`f05c206`定位首坏的全局面积行将50到60mm位移集中到最低质量的neck与knot，内点仅0.002到0.005mm。三份失败候选为`e3462d0`、`4b665f5`与`1472e7e`。共同参考几何Kernel`134b37a`已通过23/23及真实红绿。共同X(fill)仅作为body实验：每三角Dm和目标面积来自同一X，shape系数`mu*a_ref(fill)`抵消几何缩放，边rest与局部面积权重仍固定normal；不搬实际顶点，也不放宽颈须随求得压力鼓起的门。normal-Dm同面积曲线对照的treble仍有1交叉，共同X首步两形状均无failure。扩展49秒的12条轨迹仅7条完成：treble充气第3帧出现3交叉，4条ground相关轨迹均失败，round为边界交叉、treble为0.716到1.381mm穿透；static-max面积仍欠目标0.001000/0.001649m²、边界偏离3.391/8.724mm。2条隔离drag均完成，非刚性峰值为round2.608mm、treble1.731mm，释放后速度与形变峰值均下降。这些完成状态不构成行为通过，整体仍未过门。原始证据由`codex/v2-startup-diagnosis`的`39fbe9f`归档；当前不改`Sources`或测试，不改1.2.2build16，不出包。
 
 2026-09-21，2.x行为短原型的candidate-local-shape完成4条短预检：round与treble的normal静置边界RMS接近机器精度，normal到fill0.6的30步均无边界真交叉和三角形反向，round和treble的颈轴长、root宽与lip宽均增长，treble孔面积增加3.96%。内核数学17/17、故意错梯度16/17、适配与指标11/11。这些是normal可编辑无应力参考、单向膜、fill形态激活与局部三角形剪切行的有限证据，不是对真实乳胶的标定或2.x验收通过。扩展12场景仍仅4条完成、8条`invalidTopology`，完整循环在无接触条件下从deflated首步即反向和交叉；启动期充盈驱动力、低fill形态刚度、内部粒子响应和积分方式的原因尚未隔离，不能归因于自接触、CCD或连续防翻转缺失。两条无地面对侧固定20mm拖拽加松手均运行165步且无交叉或反向，round/treble边界形变峰为3.398/3.129mm，松手前后速度均值为0.02096到0.007652、0.01941到0.005085m/s，只证明隔离条件下局部形变与衰减。下一入口先复现和定位放空启动反例，再决定模型或积分修正。本批不再派生候选。当前正式产品仍为1.2.2build16，未改`Sources`、未运行全量测试、未出包。入口为`docs/handoff/v2-behavior-prototype-2026-09-21.md`和`data/investigations/rehaul-2026-09/behavior-prototype/`。

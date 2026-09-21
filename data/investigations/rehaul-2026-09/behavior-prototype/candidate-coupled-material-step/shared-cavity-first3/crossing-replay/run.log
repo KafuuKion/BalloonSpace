@@ -1,0 +1,2 @@
+REPLAY frame=1 stop=converged failure=none crossings=[] areaResidual=1.0003425131690884e-05 minF=0.8120624761827825
+REPLAY frame=2 stop=invalidTopology failure=invalidTopology crossings=[[[67, 68], [77, 78]], [[68, 69], [76, 77]]] areaResidual=-1.8117864738357095e-05 minF=0.6842561502759649

@@ -71,7 +71,7 @@ bash data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-mat
 |treble|inflation-cycle|失败|73|`stalled`|-3.72e-11|64.547|0.991683|7.709/18.628|
 |treble|双锚拖拽松手|运行到末帧|无|无|-3.94e-8|0.300|0.994064|7.210/9.753|
 
-充放气的边界形变峰值跨越targetState切换，不能直接解释为单一目标态的轮廓漂移。round和treble充气分别在第63帧和第73帧接近normal平衡时`stalled`；对应末面积残差已接近0、0交叉、0反向，但按停止原因仍判执行失败。treble static-max在第41帧`stalled`；round static-max虽运行到末帧，两者分别留下-0.00147903m²和-0.00148516m²残差。有限柔度面积模型允许由非零残差产生本构反力，所以残差本身不计失败；13.921mm和21.735mm轮廓偏离及对应SVG留给产品形态审查。treble static-max的孔面积从输入max态0.00121837m²降到停止点0.000741041m²，下降39.18%，这一孔形变化也列入形态审查，不用孔径帽掩盖。
+充放气的边界形变峰值跨越targetState切换，不能直接解释为单一目标态的轮廓漂移。round和treble充气分别在第63帧和第73帧接近normal平衡时`stalled`；对应末面积残差已接近0、0交叉、0反向，但按停止原因仍判执行失败。treble static-max在第41帧`stalled`；round static-max虽运行到末帧，两者分别留下-0.00147903m²和-0.00148516m²残差。有限柔度面积模型允许由非零残差产生本构反力，所以残差本身不计失败；13.921mm和21.735mm轮廓偏离及对应SVG留给产品形态审查。treble static-max的孔面积从同一个max输入态0.00121837m²降到停止点0.000741041m²，下降39.18%。环本体膨胀时孔适度缩小符合预期，该数值只记录幅度，不作为defect、未过门依据或legacy孔面积硬门。
 
 ![round static-max末帧](expanded/round-static-max-f60.svg)
 
@@ -92,6 +92,12 @@ bash data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-mat
 最终结果见`expanded/manifest.json`、`summaries.csv`、`frames.csv`和逐外层`outer-diagnostics.csv`。`completed`或`converged`均不自动构成行为通过；`stalled`即使`failure=nil`也按失败保留。局部面积应力不解释为共享气压，`solverAreaPressureAvailable`始终为false，颈压力门仍未满足。
 
 4条正式`stalled`状态及scratch只读instrumentation见`expanded/stalled-diagnostics.md`。新增浮点读数改变了近舍入阈值路径：round充气、round双锚拖拽和treble static-max在正式停止帧改走`converged`，treble充气则提前在第63帧`stalled`。因此instrumentation只证明终止对舍入路径敏感，不能把新增内部量反套给正式4个停止点。唯一实际进入回退的instrumented行没有受几何可行步限制，回退53次到2.220446e-16后最小trial Phi差仍为0。
+
+## 最终停止语义与共享全腔压力
+
+后续依次接入稀疏结构缓存、共享全腔压力、0.1微米停止精度和「施加完整微小修正后停止」4个上游提交。最终localCells重跑见`precision-stop-local-cells/`：10/10场景运行到末帧，0`stalled`、0failure、0真交叉、0材料反向，行为通过仍为0。数值停止反例已解除，但static-max轮廓读数基本不变；treble孔从同一个max输入态到静置缩小39.18%，方向符合环本体膨胀时孔适度缩小的预期，只记录幅度，不作为defect或硬门。旧切向双锚拖拽现在完成松手衰减，但该支撑和目标方向允许转动，数值只证明跟手与衰减，不判软硬。
+
+sharedCavity与localCells的充气前三帧A/B见`shared-cavity-first3/`。round sharedCavity完成3帧；treble sharedCavity第2帧在仅完成1个substep后出现2组真实边界交叉并返回`invalidTopology`，0材料反向。经授权补测确认两对都是outer主体凹口的proper crossings，4个有向叉积严格异号，不是阈值假阳性。该反例尚未区分未实现的边界接触响应与压力/材料定义异常，因此不判全腔压力定义错误；按门停止，没有运行径向拖拽A/B。
 
 ## 判读边界
 
