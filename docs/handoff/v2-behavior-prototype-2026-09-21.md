@@ -28,9 +28,9 @@ normal真实边长诊断是隔离原因的反事实实验：只把膜和颈的�
 
 共同X首步成本为round58.06ms、treble39.89ms；扩展场景完成子步中位约15.15到19.68ms，p99最高37.15ms。该成本当前不适合产品。它来自既有`candidate-local-shape/environment.txt`所记Apple M5、arm64、macOS26.5.1上的`swiftc -warnings-as-errors -O`短原型测量，不是正式产品benchmark，不能外推应用CPU%，也不在失败轨迹间假设同一完成工作量。下一同步步同时改变求解器并减少逐行几何工作，尚未量到加速。最终Kernel定向测试23/23通过。原始适配、逐帧结果和反例由`codex/v2-startup-diagnosis`的`39fbe9f`归档至本调查目录。
 
-## 待验收边界
+## candidate-local-shape的历史失败边界
 
-扩大后的12场景仅4条跑完、8条以`invalidTopology`失败。完整循环在无接触条件下从deflated首步即出现三角形反向和边界交叉。几何失败检查正确记录了失败，但不表示模型已经解决，也不能把失败一概归因于缺自接触、CCD或连续防翻转。启动期充盈驱动力、低fill形态刚度、内部独立粒子的响应和积分方式之间的原因尚未隔离。下一入口先复现和定位放空启动反例，再决定模型或积分修正。这不是2.x通过，也不能归结为只剩调参数。
+该历史候选扩大后的12场景仅4条跑完、8条以`invalidTopology`失败。完整循环在无接触条件下从deflated首步即出现三角形反向和边界交叉。几何失败检查正确记录了失败，但不表示模型已经解决，也不能把失败一概归因于缺自接触、CCD或连续防翻转。启动期充盈驱动力、低fill形态刚度、内部独立粒子的响应和积分方式之间的原因当时尚未隔离。该候选不构成2.x通过，也不能归结为只剩调参数。
 
 两条对侧固定、无地面的normal拖拽加松手已完成：均为20mm拖拽、165步、0边界真交叉、0三角反向。round和treble的去刚体边界形变峰值分别为3.398mm和3.129mm；松手前后0.25s速度均值分别为0.02096到0.007652m/s、0.01941到0.005085m/s，同窗形变峰值分别为3.398到2.007、3.129到1.120mm。这只证明隔离条件下存在局部形变与松手后衰减，不构成完整手感或产品验收。预检子步成本中位275.0us、p99为481.5us，来自Apple M5、arm64、macOS26.5.1上的`swiftc -warnings-as-errors -O`构建，原始环境输出见`candidate-local-shape/environment.txt`。本批结束后补录环境，运行期间未采样负载，因此不声称空载或正式产品benchmark；上一候选为105.0us和153.0us，但粒子和约束行数不同，不能外推应用CPU或解释为同工作量回归。
 
@@ -43,6 +43,6 @@ normal真实边长诊断是隔离原因的反事实实验：只把膜和颈的�
 - normal-slack短预检：`data/investigations/rehaul-2026-09/behavior-prototype/candidate-normal-slack/README.md`，前置commit`2d1cbf1b9dca3adaf55c9e2d52def230d2be4610`，留档commit`16a8564`
 - 最终归档来源：`codex/v2-behavior-probe`的commit`a6174f6`；本仓库保留的原始目录为`data/investigations/rehaul-2026-09/behavior-prototype/`，其中废弃成本口径证据为`__deprecated/results-pre-cost-fix-2026-09-21/`。
 
-## 后续状态
+## 当前待验证
 
-root已派出独立同步材料步实验：共同X和所有材料参数不变，以Accelerate稀疏Cholesky求解同一Phi的同步Gauss-Newton步，先仅比较无地面treble第3帧与round控制，以隔离逐行顺序和局部停滞。该实验尚未实现或通过，没有结果；不新增决策257，也不覆盖决策256的失败证据。
+root已派出独立同步材料步实验：共同X和所有材料参数不变，以Accelerate稀疏Cholesky求解同一Phi的同步Gauss-Newton步，先仅比较无地面treble第3帧与round控制，以隔离逐行顺序和局部停滞。该实验正在独立验证，证据尚未归档且没有结论；不新增决策257，也不覆盖决策256的失败证据。
