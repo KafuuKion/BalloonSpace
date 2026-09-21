@@ -1,0 +1,7 @@
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/amalgam.swift:1759:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 1757 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 1758 |             }
+ 1759 |             let t0 = bestT
+      |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 1760 |             let side = dvec.dot(featureNormal)
+ 1761 |             var n: Vector2

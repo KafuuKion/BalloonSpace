@@ -1,0 +1,3 @@
+scenario,phase,frame,substep_in_frame,reason,residual_N,violation_m,outer,folded_start,anchor_x,anchor_y,centroid_x,centroid_y
+S457,tomax,13,3,lineSearchExhausted,6.368798949e+01,0.000000000e+00,1,0,nan,nan,1.399687,1.262320
+S457,tomax,14,1,lineSearchExhausted,3.258403372e+01,0.000000000e+00,1,0,nan,nan,1.399865,1.261984

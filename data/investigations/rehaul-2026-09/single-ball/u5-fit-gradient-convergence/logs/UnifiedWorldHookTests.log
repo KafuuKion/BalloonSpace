@@ -1,0 +1,36 @@
+Building for debugging...
+[0/10] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.12s)
+Test Suite 'Selected tests' started at 2026-09-20 10:19:23.112.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-20 10:19:23.114.
+Test Suite 'UnifiedWorldHookTests' started at 2026-09-20 10:19:23.114.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testContactRowsAlsoProduceObservations]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testContactRowsAlsoProduceObservations]' passed (0.001 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testDriverKeepsInputWhenSolveIsRejected]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testDriverKeepsInputWhenSolveIsRejected]' passed (0.057 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testFoldedStartDoesNotFreezeTheSolve]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testFoldedStartDoesNotFreezeTheSolve]' passed (1.404 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testGroundContactObservationsReachFrameContacts]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testGroundContactObservationsReachFrameContacts]' passed (3.222 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testMaxFeasibleStepProtectsHoleLoop]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testMaxFeasibleStepProtectsHoleLoop]' passed (0.048 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testMaxFeasibleStepRejectsAreaFlip]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testMaxFeasibleStepRejectsAreaFlip]' passed (0.001 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testPredictPlusLegacyMembraneEqualsBeginSubstep]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testPredictPlusLegacyMembraneEqualsBeginSubstep]' passed (0.343 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testSelfContactRowGapAndGradient]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testSelfContactRowGapAndGradient]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testUnifiedPathSkipsLegacyProjections]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testUnifiedPathSkipsLegacyProjections]' passed (0.072 seconds).
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testWallRowGapAndGradient]' started.
+Test Case '-[BalloonCoreTests.UnifiedWorldHookTests testWallRowGapAndGradient]' passed (0.000 seconds).
+Test Suite 'UnifiedWorldHookTests' passed at 2026-09-20 10:19:28.263.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 5.148 (5.149) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-20 10:19:28.263.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 5.148 (5.149) seconds
+Test Suite 'Selected tests' passed at 2026-09-20 10:19:28.263.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 5.148 (5.151) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

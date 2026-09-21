@@ -1,0 +1,1 @@
+wrote data/investigations/rehaul-2026-09/single-ball/u6a-convergence-tolerance/legacy-gate/p1-reference-comparison.md; failures=0

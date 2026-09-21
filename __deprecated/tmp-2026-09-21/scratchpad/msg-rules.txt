@@ -1,0 +1,5 @@
+登记需求方2026-09-21定案：版本线1.x为legacy小幅迭代、2.x为统一求解重构；长时间跑数不得由subagent轮询等待，脚本阶段性写盘，长跑交需求方本机bash
+
+U6b以每10分钟轮询等待长跑，每次唤醒冷启动整段上下文，实际额度消耗高出估算数百倍，是本次额度告急的直接原因。写入CLAUDE.md、开发指引2.6/2.7与Fable编排交接包。
+
+Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

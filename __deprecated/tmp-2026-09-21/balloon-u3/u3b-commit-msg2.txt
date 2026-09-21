@@ -1,0 +1,3 @@
+轨U3b第二轮：合入U3a的环向横档能量与喉道体积份额后给driver补上装配并重跑S1到S6，实测legacy仍逐位不变（两种md5、按压20.09mm、treble放空除墙钟行外逐字节相同）、59项测试0失败，按压终于有14.9到17.6mm内陷而对侧比例升到0.47至0.54、放空态面积收紧到A_defl的0.878，收敛仍为0个子步。
+
+Co-Authored-By: Claude Opus <noreply@anthropic.com>

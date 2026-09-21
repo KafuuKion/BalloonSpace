@@ -1,0 +1,87 @@
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:1759:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 1757 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 1758 |             }
+ 1759 |             let t0 = bestT
+      |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 1760 |             let side = dvec.dot(featureNormal)
+ 1761 |             var n: Vector2
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:18169:9: warning: immutable value 'f' was never used; consider replacing with '_' or removing it [#no-usage]
+18167 |     let point = c0 + Vector2(x: best + 0.02, y: 0)
+18168 |     var commands: [WorldCommand] = [.surfaceForceBegin(id: id, worldPoint: point, mode: .press, boosted: false)]
+18169 |     for f in 0..<frames {
+      |         `- warning: immutable value 'f' was never used; consider replacing with '_' or removing it [#no-usage]
+18170 |         _ = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: commands)
+18171 |         commands = []
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:18902:13: warning: initialization of immutable value 'mr' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+18900 |         var mi = 0
+18901 |         for k in lams.indices where lams[k] > lams[mi] { mi = k }
+18902 |         let mr = b.regionOfVertex[mi]
+      |             `- warning: initialization of immutable value 'mr' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+18903 |         print(String(format: "%d\t%.3f\tλ%.2f\t%.2f\t%.1f\t%.0f\t自交%d\t腔间%d", f + 1, std > 0 ? a / std : 0,
+18904 |                      lams[mi], b.maxSpeed(), (b.centroid - start).y * 1000,
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:18921:9: warning: variable 'snap' was never mutated; consider changing to 'let' constant
+18919 |     let world = PhysicsWorld(settings: s, rng: RandomSource(seed: 3))
+18920 |     let obstacles = ObstacleSnapshot(timestamp: 0, displays: [display], windows: [])
+18921 |     var snap = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles,
+      |         `- warning: variable 'snap' was never mutated; consider changing to 'let' constant
+18922 |                           commands: [.addBalloon(shape: .round, color: .ice, count: 1)])
+18923 |     let id = snap.balloons.last!.id
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:18993:13: warning: initialization of variable 'bodyCrossings' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+18991 |         // 自交：同一环上非相邻的两条边相交
+18992 |         var crossings = 0
+18993 |         var bodyCrossings = 0
+      |             `- warning: initialization of variable 'bodyCrossings' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+18994 |         // 环距分布：桶宽4（0到3、4到7、8到11 …），最后一桶是「32以上」
+18995 |         var ringHistogram = [Int](repeating: 0, count: 9)
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:18995:13: warning: initialization of variable 'ringHistogram' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+18993 |         var bodyCrossings = 0
+18994 |         // 环距分布：桶宽4（0到3、4到7、8到11 …），最后一桶是「32以上」
+18995 |         var ringHistogram = [Int](repeating: 0, count: 9)
+      |             `- warning: initialization of variable 'ringHistogram' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+18996 |         for i in 0..<b.vertexCount {
+18997 |             let a1 = b.positions[i], a2 = b.positions[b.nextVertex[i]]
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:19232:30: warning: immutable value 'peri0' was never used; consider replacing with '_' or removing it [#no-usage]
+19230 |     print("形状\(shapeName)：左耳尖顶点\(left) 高\(String(format: "%.1f", (b.positions[left].y - c0.y) * 1000))mm，右耳尖顶点\(right) 高\(String(format: "%.1f", (b.positions[right].y - c0.y) * 1000))mm")
+19231 |     let region = b.regions[ci]
+19232 |     let area0 = region.area, peri0 = region.perimeter
+      |                              `- warning: immutable value 'peri0' was never used; consider replacing with '_' or removing it [#no-usage]
+19233 |     let aEq0 = region.targetArea ?? region.standardArea
+19234 |     // 用过质心的竖直线把腔多边形切成左右两半，量各自面积（判断气有没有转到另一只耳朵）
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:19233:9: warning: initialization of immutable value 'aEq0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+19231 |     let region = b.regions[ci]
+19232 |     let area0 = region.area, peri0 = region.perimeter
+19233 |     let aEq0 = region.targetArea ?? region.standardArea
+      |         `- warning: initialization of immutable value 'aEq0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+19234 |     // 用过质心的竖直线把腔多边形切成左右两半，量各自面积（判断气有没有转到另一只耳朵）
+19235 |     func halfArea(_ keepLeft: Bool, splitX: Double) -> Double {
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:19253:9: warning: immutable value 'lArea0' was never used; consider replacing with '_' or removing it [#no-usage]
+19251 |     }
+19252 |     let splitX0 = c0.x
+19253 |     let lArea0 = halfArea(true, splitX: splitX0), rArea0 = halfArea(false, splitX: splitX0)
+      |         `- warning: immutable value 'lArea0' was never used; consider replacing with '_' or removing it [#no-usage]
+19254 |     // 旋转无关量：耳尖到质心的距离
+19255 |     let lr0 = b.positions[left].distance(to: c0), rr0 = b.positions[right].distance(to: c0)
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:19253:51: warning: immutable value 'rArea0' was never used; consider replacing with '_' or removing it [#no-usage]
+19251 |     }
+19252 |     let splitX0 = c0.x
+19253 |     let lArea0 = halfArea(true, splitX: splitX0), rArea0 = halfArea(false, splitX: splitX0)
+      |                                                   `- warning: immutable value 'rArea0' was never used; consider replacing with '_' or removing it [#no-usage]
+19254 |     // 旋转无关量：耳尖到质心的距离
+19255 |     let lr0 = b.positions[left].distance(to: c0), rr0 = b.positions[right].distance(to: c0)
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/press2.swift:19261:9: warning: variable 'point' was never mutated; consider changing to 'let' constant
+19259 |     print("t_s\t左耳距比\t右耳距比\t腔面积比\t质心位移mm\t光标位移mm\t转角_deg\t喉道目标λ/实际λ")
+19260 |     // 抓住左耳尖往下拖
+19261 |     var point = b.positions[left]
+      |         `- warning: variable 'point' was never mutated; consider changing to 'let' constant
+19262 |     // 应用层的command+左键是「抓取 + 球皮外力」一起发（InputRouter），这里照抄，否则测不出汇聚问题
+19263 |     var commands: [WorldCommand] = squeeze

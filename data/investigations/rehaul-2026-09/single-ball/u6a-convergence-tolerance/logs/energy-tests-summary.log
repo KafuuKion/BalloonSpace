@@ -1,0 +1,21 @@
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testExactTermGradientsMatchFiniteDifference]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testExactTermGradientsMatchFiniteDifference]' passed (0.334 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testGasEnergySwitchesBetweenSlackAndTaut]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testGasEnergySwitchesBetweenSlackAndTaut]' passed (0.021 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testHoopStationsPairOnStandardKeyframe]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testHoopStationsPairOnStandardKeyframe]' passed (0.048 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation]' passed (0.087 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionEnergyGradientsAndConservation]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionEnergyGradientsAndConservation]' passed (0.616 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionVolumeAndGradient]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionVolumeAndGradient]' passed (0.055 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverEscapesInfeasibleStartAgainstWall]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverEscapesInfeasibleStartAgainstWall]' passed (0.005 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPiston]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPiston]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPistonAgainstWall]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPistonAgainstWall]' passed (0.000 seconds).
+	 Executed 9 tests, with 0 failures (0 unexpected) in 1.165 (1.166) seconds
+	 Executed 9 tests, with 0 failures (0 unexpected) in 1.165 (1.166) seconds
+	 Executed 9 tests, with 0 failures (0 unexpected) in 1.165 (1.168) seconds

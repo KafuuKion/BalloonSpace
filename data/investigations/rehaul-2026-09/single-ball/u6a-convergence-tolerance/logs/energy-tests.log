@@ -1,0 +1,8 @@
+[U3d-2b treble] 体积梯度（中轴冻结）最大绝对差2.683e-10 m²，标度1.922e-02 m²，相对1.396e-08
+[U1-8 活塞压墙 从不可行起点0.30] x=0.359999999999944 违约=5.645e-14 m 残差=2.132e-14 N 外层2轮 目标折半2次 收敛=是 拒因=无
+[U1-8 活塞] x=0.303601709120813 残差=9.434e-11 N 外层3轮 收敛=是
+[U1-8 活塞压墙] x=0.359999999999943 反力=4.66666666666200 N 间隙=-5.668e-14 m 残差=4.441e-15 N 外层2轮 收敛=是
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

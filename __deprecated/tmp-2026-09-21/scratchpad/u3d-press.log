@@ -1,0 +1,36 @@
+Test Suite 'Selected tests' started at 2026-09-20 03:32:13.486.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-20 03:32:13.487.
+Test Suite 'UnifiedStaticTests' started at 2026-09-20 03:32:13.487.
+Test Case '-[BalloonCoreTests.UnifiedStaticTests testRoundStaticPressIsLocalAndReversible]' started.
+~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-aed456a7c59210e6d/Tests/BalloonCoreTests/UnifiedStaticTests.swift:468: error: -[BalloonCoreTests.UnifiedStaticTests testRoundStaticPressIsLocalAndReversible] : XCTAssertLessThan failed: ("0.1830083168473034") is not less than ("0.1") - hoopShare=0.50、5.0 N按压时对侧位移占内陷18.3%，超过10%，不是局部形变
+~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-aed456a7c59210e6d/Tests/BalloonCoreTests/UnifiedStaticTests.swift:468: error: -[BalloonCoreTests.UnifiedStaticTests testRoundStaticPressIsLocalAndReversible] : XCTAssertLessThan failed: ("0.40821053394079293") is not less than ("0.1") - hoopShare=0.50、20.0 N按压时对侧位移占内陷40.8%，超过10%，不是局部形变
+~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-aed456a7c59210e6d/Tests/BalloonCoreTests/UnifiedStaticTests.swift:468: error: -[BalloonCoreTests.UnifiedStaticTests testRoundStaticPressIsLocalAndReversible] : XCTAssertLessThan failed: ("0.286980190569563") is not less than ("0.1") - hoopShare=0.70、5.0 N按压时对侧位移占内陷28.7%，超过10%，不是局部形变
+~/Documents/Dev/BalloonSpace/.claude/worktrees/agent-aed456a7c59210e6d/Tests/BalloonCoreTests/UnifiedStaticTests.swift:468: error: -[BalloonCoreTests.UnifiedStaticTests testRoundStaticPressIsLocalAndReversible] : XCTAssertLessThan failed: ("0.44535508965769993") is not less than ("0.1") - hoopShare=0.70、20.0 N按压时对侧位移占内陷44.5%，超过10%，不是局部形变
+Test Case '-[BalloonCoreTests.UnifiedStaticTests testRoundStaticPressIsLocalAndReversible]' failed (56.884 seconds).
+Test Suite 'UnifiedStaticTests' failed at 2026-09-20 03:33:10.371.
+	 Executed 1 test, with 4 failures (0 unexpected) in 56.884 (56.885) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-20 03:33:10.371.
+	 Executed 1 test, with 4 failures (0 unexpected) in 56.884 (56.885) seconds
+Test Suite 'Selected tests' failed at 2026-09-20 03:33:10.371.
+	 Executed 1 test, with 4 failures (0 unexpected) in 56.884 (56.886) seconds
+[U3a-5 round静态按压 去钉、hoopShare两档]
+  [hoopShare=0.50] 参考静态：面积7.316754e-02 m² 最大lambda5.0079 最大lambda_h4.3749 残差3.482e-07 N 松弛177步 收敛=是 拒因=无
+    零载基线（同样再松弛1步）：最大顶点漂移0.0000 mm 残差4.298e-07 N 拒因=无
+      5.0 N：内陷0.305 mm（含漂移0.305）对侧位移0.056 mm（含漂移0.056，占内陷18.3%）面积比0.99989 最大lambda5.0063 最大lambda_h4.3747 残差1.025e-01 N 松弛3000步 收敛=否
+     20.0 N：内陷1.683 mm（含漂移1.683）对侧位移0.687 mm（含漂移0.687，占内陷40.8%）面积比0.99919 最大lambda4.9913 最大lambda_h4.3829 残差6.211e-02 N 松弛3000步 收敛=否
+    卸载：与零载基线的最大顶点偏差0.0152 mm（与参考静态比0.0152 mm）残差2.203e-07 N 松弛155步 收敛=是
+      颈根宽 11.531→7.503 mm（-34.9%）  颈长 4.245→2.745 mm（-35.3%）  唇宽 11.327→10.544 mm（-6.9%）  结口宽 18.188→16.438 mm（-9.6%）
+    唇宽/颈根宽 0.982→1.405（大于1表示唇端比颈根鼓）
+    气嘴区边lambda：e0=0.844 e1=1.029 e93=1.021 e94=0.922 e95=0.946（材料极限lambda_lim = 5.8029）
+    颈根带主体边lambda：e92=3.052 e91=4.792 e90=5.008 e89=4.940 e2=2.286 e3=4.699 e4=4.971 e5=4.847
+    气嘴区站点lambda_h：v0=0.841 v1=1.015 v2=0.612 v93=0.368 v94=0.927 v95=0.822  全局最大lambda_h = 4.3749
+    [U3a-8] 残差曲线（每500步）1:7.379e-02 拒因分布：lineSearchExhausted×91 收敛×50 maxOuterReached×36
+  [hoopShare=0.70] 参考静态：面积7.231974e-02 m² 最大lambda4.7371 最大lambda_h4.4074 残差2.502e-02 N 松弛3000步 收敛=否 拒因=lineSearchExhausted
+    零载基线（同样再松弛3000步）：最大顶点漂移0.0000 mm 残差2.502e-02 N 拒因=lineSearchExhausted
+      5.0 N：内陷0.465 mm（含漂移0.465）对侧位移0.134 mm（含漂移0.134，占内陷28.7%）面积比0.99972 最大lambda4.7353 最大lambda_h4.4116 残差3.447e-06 N 松弛3000步 收敛=否
+     20.0 N：内陷1.877 mm（含漂移1.877）对侧位移0.836 mm（含漂移0.836，占内陷44.5%）面积比0.99893 最大lambda4.7294 最大lambda_h4.4241 残差1.207e-04 N 松弛3000步 收敛=否
+    [U3a-8] 残差曲线（每500步）1:2.112e-01 501:2.502e-02 1001:2.502e-02 1501:2.502e-02 2001:2.502e-02 2501:2.502e-02 3000:2.502e-02 拒因分布：lineSearchExhausted×2998 maxOuterReached×2
+
+real	0m56.947s
+user	0m56.583s
+sys	0m0.202s

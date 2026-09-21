@@ -1,0 +1,15 @@
+Test Suite 'Selected tests' started at 2026-09-20 11:41:45.569.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-20 11:41:45.571.
+Test Suite 'UnifiedIdleCommitTests' started at 2026-09-20 11:41:45.571.
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testTrebleStandardIdleIsRejectedWithoutGeometricStiffnessRows]' started.
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testTrebleStandardIdleIsRejectedWithoutGeometricStiffnessRows]' passed (135.929 seconds).
+Test Suite 'UnifiedIdleCommitTests' passed at 2026-09-20 11:44:01.500.
+	 Executed 1 test, with 0 failures (0 unexpected) in 135.929 (135.929) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-20 11:44:01.501.
+	 Executed 1 test, with 0 failures (0 unexpected) in 135.929 (135.930) seconds
+Test Suite 'Selected tests' passed at 2026-09-20 11:44:01.501.
+	 Executed 1 test, with 0 failures (0 unexpected) in 135.929 (135.932) seconds
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

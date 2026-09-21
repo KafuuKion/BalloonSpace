@@ -1,0 +1,923 @@
+Building for debugging...
+[0/31] /private/tmp/balloon-fit-gradient-build/arm64-apple-macosx/debug/BalloonSpacePackageTests.derived/runner.swift
+[1/31] Write sources
+[10/31] Write balloonc-entitlement.plist
+[11/31] Write balloonbench-entitlement.plist
+[11/31] Write balloonctl-entitlement.plist
+[12/31] Write BalloonSpace-entitlement.plist
+[14/31] Write sources
+[15/31] Copying Fixtures
+[16/31] Write swift-version--58304C5D6DBC2206.txt
+[18/71] Emitting module BalloonCore
+[19/75] Emitting module balloonctl
+[20/75] Compiling balloonctl main.swift
+[21/75] Compiling BalloonCore LatexLaw.swift
+[22/75] Compiling BalloonCore LegacyPhysicsWorld.swift
+[23/75] Compiling BalloonCore MeshAsset.swift
+[24/75] Compiling BalloonCore Obstacles.swift
+[25/75] Compiling BalloonCore DefaultDerivation.swift
+[26/75] Compiling BalloonCore GasEnvironment.swift
+[27/75] Compiling BalloonCore GasNetwork.swift
+[28/75] Compiling BalloonCore GasRegistry.swift
+[29/75] Compiling BalloonCore UnifiedWorldDriver.swift
+[30/75] Compiling BalloonCore WindowFrameInterpolation.swift
+[31/75] Compiling BalloonCore WorldCommand.swift
+[32/75] Compiling BalloonCore WorldSnapshot.swift
+[33/75] Compiling BalloonCore ReferenceExperiments.swift
+[34/75] Compiling BalloonCore Region.swift
+[35/75] Compiling BalloonCore RetreatStateMachine.swift
+[36/75] Compiling BalloonCore ShapeBuilders.swift
+[37/75] Compiling BalloonCore Geometry.swift
+[38/75] Compiling BalloonCore GeometryExtras.swift
+[39/75] Compiling BalloonCore HitTest.swift
+[40/75] Compiling BalloonCore InteractionBindings.swift
+[41/75] Compiling BalloonCore UnifiedMaterialEnergy.swift
+[42/75] Compiling BalloonCore UnifiedRows.swift
+[43/75] Compiling BalloonCore UnifiedShapeEnergy.swift
+[44/75] Compiling BalloonCore UnifiedSolver.swift
+[45/75] Compiling BalloonCore SoftBalloon.swift
+[46/75] Compiling BalloonCore Transition.swift
+[47/75] Compiling BalloonCore UnifiedContactRows.swift
+[48/75] Compiling BalloonCore UnifiedDriver.swift
+[48/75] Write Objects.LinkFileList
+[50/75] Compiling BalloonCore Attachments.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[51/75] Compiling BalloonCore BalloonDecor.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[52/75] Compiling BalloonCore BalloonMeshBuffers.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[53/75] Compiling BalloonCore BalloonRenderMesh.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[54/75] Compiling BalloonCore ContactSolver.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonCore/ContactSolver.swift:908:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 906 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 907 |             }
+ 908 |             let t0 = bestT
+     |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 909 |             let side = dvec.dot(featureNormal)
+ 910 |             var n: Vector2
+[55/75] Compiling BalloonCore UnifiedGasEnergy.swift
+[56/75] Compiling BalloonCore UnifiedGrabEnergy.swift
+[57/75] Compiling BalloonCore UnifiedHoopEnergy.swift
+[58/75] Compiling BalloonCore UnifiedLinearSolve.swift
+[59/75] Compiling BalloonCore PhysicsConstants.swift
+[60/75] Compiling BalloonCore PhysicsSettings.swift
+[61/75] Compiling BalloonCore PhysicsWorld.swift
+[62/75] Compiling BalloonCore RandomSource.swift
+[62/124] Linking balloonctl
+[63/124] Applying balloonctl
+[65/124] Compiling BalloonMeshKit KeyframeGenerator.swift
+[66/124] Emitting module BalloonMeshKit
+[67/124] Compiling BalloonMeshKit NozzleSynthesis.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonMeshKit/NozzleSynthesis.swift:50:13: warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+48 |         for i in 0..<n where pts[i].distance(to: b) > w * 0.5 { keep.append(i) }
+49 |         // 在环序上找插入点：baseIndex之后第一个保留顶点
+50 |         var afterIdx = keep.first { positiveModulo($0 - baseIndex, n) > 0 && positiveModulo($0 - baseIndex, n) < n / 2 } ?? keep.first!
+   |             `- warning: variable 'afterIdx' was never mutated; consider changing to 'let' constant
+51 |         _ = afterIdx
+52 |         // 颈部点（环序：沿环行进方向先到的一侧记为A）。环逆时针：在基点处行进方向 t = 切向；A侧 = 行进方向的后方
+[68/124] Compiling BalloonMeshKit Resampler.swift
+[69/124] Compiling BalloonMeshKit Partitioner.swift
+[70/124] Compiling BalloonMeshKit MeshTypes.swift
+[71/124] Compiling BalloonMeshKit MeshPipeline.swift
+[72/124] Compiling BalloonMeshKit Triangulator.swift
+[73/168] Compiling balloonbench main.swift
+[74/168] Emitting module balloonbench
+[74/168] Write Objects.LinkFileList
+[76/168] Emitting module balloonc
+[77/168] Compiling balloonc main.swift
+[78/168] Compiling balloonc KnotReport.swift
+[79/168] Compiling balloonc Preview.swift
+[80/168] Compiling balloonc RuntimePreview.swift
+[81/168] Compiling balloonc SVGOutline.swift
+[81/168] Write Objects.LinkFileList
+[82/168] Linking balloonbench
+[83/168] Applying balloonbench
+[84/168] Linking balloonc
+[85/168] Applying balloonc
+[87/168] Emitting module BalloonSpace
+[88/171] Emitting module BalloonCoreTests
+[89/175] Compiling BalloonSpace HotkeyManager.swift
+[90/175] Compiling BalloonSpace IPCCommands.swift
+[91/175] Compiling BalloonSpace IPCServer.swift
+[92/175] Compiling BalloonSpace InputRouter.swift
+[93/175] Compiling BalloonCoreTests WindowCrowdingUnionTests.swift
+[94/175] Compiling BalloonCoreTests WindowFrameInterpolationTests.swift
+[95/175] Compiling BalloonCoreTests WorldTests.swift
+[96/175] Compiling BalloonCoreTests resource_bundle_accessor.swift
+[97/175] Compiling BalloonSpace OverlayCanvasView.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[98/175] Compiling BalloonSpace OverlayConfig.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[99/175] Compiling BalloonSpace OverlayResolver.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[100/175] Compiling BalloonSpace SettingsStore.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:43:13: warning: no calls to throwing functions occur within 'try' expression
+ 41 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 42 |         for on in [false, true] {
+ 43 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 44 |                 print("### rotationInvariantWidthEnabled = \(on)（\(on ? "改后" : "改前")），limit = \(limit)")
+ 45 |                 print("| 形状 | 濒危度0度 | 濒危度90度 | 刹车0度 | 刹车90度 |")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:65:13: warning: no calls to throwing functions occur within 'try' expression
+ 63 |         let limit = Swift.max(PhysicsSettings().surfaceForceMaxDepthFraction, 0.05)
+ 64 |         for on in [false, true] {
+ 65 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 66 |                 print("### 刹车逐15度扫描 rotationInvariantWidthEnabled = \(on)")
+ 67 |                 for name in RotationInvariantWidthReportTests.shapes {
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/RotationInvariantWidthReportTests.swift:86:13: warning: no calls to throwing functions occur within 'try' expression
+ 84 |         let threshold = 0.50
+ 85 |         for on in [false, true] {
+ 86 |             try withFlag(on) {
+    |             `- warning: no calls to throwing functions occur within 'try' expression
+ 87 |                 print("### 纯刚体旋转下 worstSqueezeFraction() 最大值，rotationInvariantWidthEnabled = \(on)")
+ 88 |                 // 两档网格：15度是`PROJECT_STATUS`第七节第1条那组数用的网格（用来核对本测试与那次量法一致），
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/SpawnFitTests.swift:127:13: warning: variable 's' was written to, but never read
+125 |                                     "覆盖0.82的横带下出生的 notes 在\(PhysicsWorld.spawnSelfIntersectionCheckFrames)帧内没换到后方层")
+126 |         // 换层之后窗口不再按着它，再跑一段，交错必须散掉
+127 |         var s = moved.snap
+    |             `- warning: variable 's' was written to, but never read
+128 |         for _ in 0..<120 { s = world.step(realElapsed: 1.0 / 60.0, obstacles: obstacles, commands: []) }
+129 |         let body = try XCTUnwrap(world.body(of: id))
+[101/175] Compiling BalloonSpace PowerGovernor.swift
+[102/175] Compiling BalloonSpace RenderPreview.swift
+[103/175] Compiling BalloonSpace SettingsPreview.swift
+[104/175] Compiling BalloonSpace ContextMenuController.swift
+[105/175] Compiling BalloonSpace DeflatedRenderSmoothing.swift
+[106/175] Compiling BalloonSpace MenuStructure.swift
+[107/175] Compiling BalloonSpace SettingsWindowController.swift
+[108/175] Compiling BalloonSpace TemperatureSource.swift
+[109/175] Compiling BalloonSpace WindowLighting.swift
+[110/175] Compiling BalloonSpace BalloonRenderer.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[111/175] Compiling BalloonSpace ColorValue.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[112/175] Compiling BalloonSpace LayerManager.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[113/175] Compiling BalloonSpace Localization.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidOutflowTests.swift:109:13: warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+107 |     func testGasLeavesWhenLipIsAboveTheLiquidLevel() {
+108 |         let (balloon, gas) = makeRound()
+109 |         let env = GasEnvironment.standardAir
+    |             `- warning: initialization of immutable value 'env' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+110 |         run(balloon, gas, seconds: 0.5, nozzleOpen: false)
+111 |         // 一半体积换水，气球倒过来让气嘴朝上
+[114/175] Compiling BalloonSpace SettingsTabs.swift
+[115/175] Compiling BalloonSpace SettingsView.swift
+[116/175] Compiling BalloonSpace AppDelegate.swift
+[117/175] Compiling BalloonSpace AppSettings.swift
+[118/175] Compiling BalloonSpace DisplayDiagnostics.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+[119/175] Compiling BalloonSpace DisplayManager.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+[120/175] Compiling BalloonSpace PatternImageLibrary.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+[121/175] Compiling BalloonSpace PatternRenderPreview.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+[122/175] Compiling BalloonSpace PerformanceMonitor.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/LiquidCommandTests.swift:80:13: warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 78 |         let (world, id, obstacles) = try makeWorld(shape: .round)
+ 79 |         let gas = try XCTUnwrap(world.gasNetwork(of: id))
+ 80 |         let e = env(world)
+    |             `- warning: initialization of immutable value 'e' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 81 |         let molesBefore = gas.totalMoles
+ 82 |         let liquidBefore = gas.totalLiquidVolume
+[123/175] Compiling BalloonSpace WindowTracker.swift
+[124/175] Compiling BalloonSpace WorldPersistence.swift
+[125/175] Compiling BalloonSpace main.swift
+[126/175] Compiling BalloonCoreTests GrabAnchorTests.swift
+[127/175] Compiling BalloonCoreTests HitTestTests.swift
+[128/175] Compiling BalloonCoreTests AttachmentTests.swift
+[129/175] Compiling BalloonCoreTests CollapseResistanceTests.swift
+[130/175] Compiling BalloonCoreTests ContactTests.swift
+[131/175] Compiling BalloonCoreTests CoveredScreenTests.swift
+[132/175] Compiling BalloonCoreTests DeflatedGrabTests.swift
+[133/175] Compiling BalloonMeshKitTests WorldMeshTests.swift
+[134/175] Compiling BalloonMeshKitTests MeshKitTests.swift
+[135/175] Emitting module BalloonMeshKitTests
+[136/175] Compiling BalloonMeshKitTests PatternUVStabilityTests.swift
+[137/175] Compiling BalloonMeshKitTests AssetRuntimeTests.swift
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+/private/tmp/balloonspace-unified-fit-gradient/Sources/BalloonSpace/RenderPreview.swift:426:19: warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 424 |                               commands: [.registerMesh(asset), .addBalloon(shape: shape, color: color, count: 1)])
+ 425 |         for _ in 0..<180 { snap = world.step(realElapsed: dt, obstacles: obstacles, commands: []) }
+ 426 |         guard let id = snap.balloons.first?.id else { return }
+     |                   `- warning: value 'id' was defined but never used; consider replacing with boolean test [#no-usage]
+ 427 | 
+ 428 |         // 相机跟着质心走：外力阶段气球会整体平移，固定取景会让跟踪点出画。
+[170/175] Write Objects.LinkFileList
+[171/175] Linking BalloonSpace
+[172/175] Applying BalloonSpace
+[174/216] Compiling BalloonSpaceTests MainDisplayOnlyBoundaryTests.swift
+[175/216] Compiling BalloonSpaceTests MaterialTests.swift
+[176/216] Compiling BalloonSpaceTests MultiDisplayTests.swift
+[177/216] Compiling BalloonSpaceTests OutlineAndSilhouetteAliasingInvestigationTests.swift
+[178/216] Compiling BalloonSpaceTests QuietMotionDetectorTests.swift
+[179/216] Compiling BalloonSpaceTests QuietWakeLatchTests.swift
+[180/216] Compiling BalloonSpaceTests RenderSurfaceTests.swift
+[181/216] Compiling BalloonSpaceTests SameFrameSkipTests.swift
+[182/220] Compiling BalloonSpaceTests DisplayRebuildTests.swift
+[183/220] Compiling BalloonSpaceTests DisplayReconfigurationTests.swift
+[184/220] Compiling BalloonSpaceTests EDRHighlightTests.swift
+[185/220] Compiling BalloonSpaceTests EDRMSAACoverageTests.swift
+[186/220] Compiling BalloonSpaceTests FrameLoopProbeTests.swift
+[187/220] Compiling BalloonSpaceTests PerformanceMonitorTests.swift
+[188/220] Compiling BalloonSpaceTests PersistenceAndIPCTests.swift
+[189/220] Compiling BalloonSpaceTests PowerGovernorTests.swift
+[190/220] Compiling BalloonSpaceTests PowerRuntimeControllerTests.swift
+[191/220] Compiling BalloonSpaceTests AppIconRenderTests.swift
+[192/220] Compiling BalloonSpaceTests B17FrameCostBreakdownTests.swift
+[193/220] Compiling BalloonSpaceTests ClickFlickerTests.swift
+[194/220] Compiling BalloonSpaceTests ClickThroughLayerTests.swift
+[195/220] Compiling BalloonSpaceTests ConnectionBandTests.swift
+[196/220] Compiling BalloonSpaceTests ScaleChangeFollowersTests.swift
+[197/220] Compiling BalloonSpaceTests SelectionOutlineTests.swift
+[198/220] Compiling BalloonSpaceTests SettingsTests.swift
+[199/220] Compiling BalloonSpaceTests StartupDisplayScaleTests.swift
+[200/220] Compiling BalloonSpaceTests FullscreenCornerAreaTests.swift
+[201/220] Compiling BalloonSpaceTests FullscreenPauseEvaluatorTests.swift
+[202/220] Compiling BalloonSpaceTests InputRouterTests.swift
+[203/220] Compiling BalloonSpaceTests LightingTests.swift
+[204/220] Compiling BalloonSpaceTests LiquidSurfaceRenderTests.swift
+[205/220] Compiling BalloonSpaceTests OutlineCornerJoinTests.swift
+[206/220] Compiling BalloonSpaceTests OverlayEditorTests.swift
+[207/220] Compiling BalloonSpaceTests PatternCanvasPreviewTests.swift
+[208/220] Compiling BalloonSpaceTests PatternImageTests.swift
+[209/220] Emitting module BalloonSpaceTests
+[210/220] Compiling BalloonSpaceTests ConnectionRestorationTests.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[211/220] Compiling BalloonSpaceTests ContextMenuTests.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[212/220] Compiling BalloonSpaceTests CustomGasTests.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[213/220] Compiling BalloonSpaceTests DeflatedRenderSmoothingInvestigationTests.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[214/220] Compiling BalloonSpaceTests DeflatedRenderSmoothingTests.swift
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:212:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+210 |         func fire(_ title: String) {
+211 |             let it = try! XCTUnwrap(colour.items.first { $0.title == title })
+212 |             it.target?.perform(it.action, with: it)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+213 |         }
+214 |         fire("玛瑙")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:459:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+457 |         XCTAssertEqual(firstLeafTitle, "随机气球", "「随机」要放二级菜单第一位（需求方2026-09-18第12条）")
+458 |         let randomBalloon = try XCTUnwrap(sub.items.first { $0.title == "随机气球" })
+459 |         randomBalloon.target?.perform(try XCTUnwrap(randomBalloon.action), with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+460 |         guard case let .addBalloon(shape, _, _, count)? = sent.last else { return XCTFail("点二级第一项应当新增气球") }
+461 |         XCTAssertTrue([.round, .heart].contains(shape), "随机类型只能从可用类型里出")
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:470:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+468 |         let randomColour = try XCTUnwrap(roundSub.items.first)
+469 |         XCTAssertEqual(randomColour.title, "随机颜色", "形状二级第一项是随机颜色")
+470 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+471 |         guard case let .addBalloon(fixed, _, _, _)? = sent.last else { return XCTFail("点形状二级第一项应当新增该类型") }
+472 |         XCTAssertEqual(fixed, .round)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:486:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+484 |         let heart = try XCTUnwrap(add.submenu?.items.first { $0.title == "心形" })
+485 |         let randomColour = try XCTUnwrap(heart.submenu?.items.first { $0.title == "随机颜色" })
+486 |         randomColour.target?.perform(try XCTUnwrap(randomColour.action), with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+487 |         XCTAssertEqual(resolvedFor, [.heart])
+488 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:634:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+632 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+633 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+634 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+635 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+636 |         XCTAssertEqual(decor, expectedDecor)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:652:30: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+650 |         let round = try! XCTUnwrap(add.items.first { $0.title == "圆形" }?.submenu)
+651 |         let randomColour = try! XCTUnwrap(round.items.first { $0.title == "随机颜色" })
+652 |         randomColour.target?.perform(randomColour.action, with: randomColour)
+    |                              `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+653 |         XCTAssertEqual(resolvedFor, [.round])
+654 |         guard case let .addBalloon(shape, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:666:31: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+664 |         let add = try! XCTUnwrap(c.build(for: 1).items.first { $0.title == "新增气球" }?.submenu)
+665 |         let randomBalloon = try! XCTUnwrap(add.items.first { $0.title == "随机气球" })
+666 |         randomBalloon.target?.perform(randomBalloon.action, with: randomBalloon)
+    |                               `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+667 |         guard case let .addBalloon(_, _, decor, _)? = sent.last else { return XCTFail("没发出addBalloon") }
+668 |         XCTAssertEqual(decor, .none)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:718:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+716 |         XCTAssertEqual(back.state, .off)
+717 | 
+718 |         back.target?.perform(back.action, with: back)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+719 |         guard case let .setDecor(id, _)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+720 |         XCTAssertEqual(id, 1)
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:743:24: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+741 |         let sub = try! XCTUnwrap(menu.items.first { $0.title == "图案" }?.submenu)
+742 |         let random = try! XCTUnwrap(sub.items.first { $0.title == "随机换一组" })
+743 |         random.target?.perform(random.action, with: random)
+    |                        `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+744 |         XCTAssertEqual(capturedSelection, config.selection, "「随机换一组」应沿用配置本身的生成策略")
+745 |         guard case let .setDecor(_, decor)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonSpaceTests/ContextMenuTests.swift:750:22: warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+748 |         sent.removeAll()
+749 |         let none = try! XCTUnwrap(sub.items.first { $0.title == "无图案" })
+750 |         none.target?.perform(none.action, with: none)
+    |                      `- warning: result of call to function returning 'Unmanaged<AnyObject>?' is unused [#no-usage]
+751 |         guard case let .setDecor(_, decor2)? = sent.last else { return XCTFail("应当发出setDecor，实际为\(sent)") }
+752 |         XCTAssertEqual(decor2, .none)
+[215/220] Compiling BalloonSpaceTests ThermalPressureMonitorTests.swift
+[216/220] Compiling BalloonSpaceTests VerticalDualDisplayTests.swift
+[217/220] Compiling BalloonSpaceTests WindowLightSamplerTests.swift
+[218/220] Compiling BalloonSpaceTests WindowTrackerLayoutTests.swift
+[219/222] Compiling BalloonSpacePackageTests runner.swift
+[220/222] Emitting module BalloonSpacePackageTests
+[220/222] Write Objects.LinkFileList
+[221/222] Linking BalloonSpacePackageTests
+Build complete! (71.25s)
+Test Suite 'Selected tests' started at 2026-09-20 09:37:49.983.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-20 09:37:49.989.
+Test Suite 'UnifiedEnergyTests' started at 2026-09-20 09:37:49.989.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testExactTermGradientsMatchFiniteDifference]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testExactTermGradientsMatchFiniteDifference]' passed (1.170 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testGasEnergySwitchesBetweenSlackAndTaut]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testGasEnergySwitchesBetweenSlackAndTaut]' passed (0.129 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testHoopStationsPairOnStandardKeyframe]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testHoopStationsPairOnStandardKeyframe]' passed (0.294 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation]' started.
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:306: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation] : XCTAssertLessThan failed: ("0.013960043997974637") is not less than ("1e-06") - round/material/dilation 方向导数与energy不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:306: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation] : XCTAssertLessThan failed: ("0.04491542943033838") is not less than ("1e-06") - round/hoop/dilation 方向导数与energy不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:306: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation] : XCTAssertLessThan failed: ("0.020367238072931216") is not less than ("1e-06") - round/gas/dilation 方向导数与energy不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:306: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation] : XCTAssertLessThan failed: ("0.06750482362679035") is not less than ("1e-06") - treble/material/dilation 方向导数与energy不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:306: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation] : XCTAssertLessThan failed: ("0.20063292193215748") is not less than ("1e-06") - treble/hoop/dilation 方向导数与energy不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:306: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation] : XCTAssertLessThan failed: ("0.05311970660537783") is not less than ("1e-06") - treble/gas/dilation 方向导数与energy不符
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation]' failed (1.379 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation]' started.
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.003294665632521806") is not less than ("1e-06") - round/standard/material 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.046602162626332655") is not less than ("1e-06") - round/standard/hoop 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.01671240117351101") is not less than ("1e-06") - round/standard/gas 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.0004771976957634014") is not less than ("1e-06") - round/deflated/material 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.001504954642672333") is not less than ("1e-06") - round/deflated/hoop 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.020118504269249358") is not less than ("1e-06") - round/deflated/gas 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.010437286222328354") is not less than ("1e-06") - treble/standard/material 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.1284883111761189") is not less than ("1e-06") - treble/standard/hoop 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.012892049187097732") is not less than ("1e-06") - treble/standard/gas 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.00027113865054197536") is not less than ("1e-06") - treble/deflated/material 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.04902545954430472") is not less than ("1e-06") - treble/deflated/hoop 行梯度与energy有限差分不符
+/private/tmp/balloonspace-unified-fit-gradient/Tests/BalloonCoreTests/UnifiedEnergyTests.swift:260: error: -[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation] : XCTAssertLessThan failed: ("0.011392205560061578") is not less than ("1e-06") - treble/deflated/gas 行梯度与energy有限差分不符
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation]' failed (1.365 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionVolumeAndGradient]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionVolumeAndGradient]' passed (0.098 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverEscapesInfeasibleStartAgainstWall]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverEscapesInfeasibleStartAgainstWall]' passed (0.001 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPiston]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPiston]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPistonAgainstWall]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPistonAgainstWall]' passed (0.000 seconds).
+Test Suite 'UnifiedEnergyTests' failed at 2026-09-20 09:37:54.428.
+	 Executed 9 tests, with 18 failures (0 unexpected) in 4.437 (4.439) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' failed at 2026-09-20 09:37:54.428.
+	 Executed 9 tests, with 18 failures (0 unexpected) in 4.437 (4.439) seconds
+Test Suite 'Selected tests' failed at 2026-09-20 09:37:54.428.
+	 Executed 9 tests, with 18 failures (0 unexpected) in 4.437 (4.445) seconds
+[U3d-1a 形态与抓取的有限差分梯度]
+round/standard/nStd/shape 相对误差3.844e-10 最大梯度3.959524e+00
+round/standard/nStd/grab 相对误差8.884e-10 最大梯度2.193949e-01
+round/standard/empty/shape 相对误差6.479e-09 最大梯度2.245352e+00
+round/standard/empty/grab 相对误差8.879e-10 最大梯度8.462062e-02
+round/deflated/nStd/shape 相对误差7.353e-09 最大梯度4.528143e+01
+round/deflated/nStd/grab 相对误差2.476e-10 最大梯度1.546800e-01
+round/deflated/empty/shape 相对误差1.248e-09 最大梯度1.925191e-01
+round/deflated/empty/grab 相对误差2.282e-10 最大梯度2.002619e-02
+treble/standard/nStd/shape 相对误差1.501e-09 最大梯度2.734133e+01
+treble/standard/nStd/grab 相对误差3.368e-10 最大梯度2.335647e-01
+treble/standard/empty/shape 相对误差1.203e-09 最大梯度9.520755e+00
+treble/standard/empty/grab 相对误差3.339e-10 最大梯度8.916727e-02
+treble/deflated/nStd/shape 相对误差1.403e-09 最大梯度2.158939e+02
+treble/deflated/nStd/grab 相对误差3.357e-10 最大梯度1.651345e-01
+treble/deflated/empty/shape 相对误差1.792e-08 最大梯度1.104051e+00
+treble/deflated/empty/grab 相对误差3.270e-10 最大梯度2.118924e-02
+[U3d-3 气体松紧] n_std'·R·T = 3.235456e+03 J（legacy 1.584105e+03 J，比 2.0425） V_std = 3.124481e-02 m³ V_free = 3.193147e-02 m³ 切换缩放f = 1.007273 绷紧侧表压 = 9695.048 Pa 松弛侧表压 = 0.000 Pa 标准帧表压 = 2226.778 Pa
+[U3d-1 站点与中轴点 round] 顶点96 站点96 跳过0 跨环配对0（孔环顶点发出0、配对终点落在孔环0）
+  静息环向半径r0 mm：min 0.980 p10 3.254 中位 32.358 p90 36.874 max 43.039
+  标准帧局部深度2·r_std mm：min 4.099 中位 281.794 max 374.810（旧全局D_ref约300 mm）
+  簇（`Region.clusterIDs`去重后）：c0=92顶点/0.02925 kg nozzle=6顶点/0.00204 kg
+  跳过的顶点与原因：无
+  fallback：v0(r0=2.02mm) v1(r0=3.19mm) v2(r0=4.36mm) v93(r0=3.25mm) v95(r0=2.82mm)
+  旋转体V_std = 3.124481e-02 m³；n_std'·R·T = 3.235456e+03 J（legacy 1.584105e+03 J，**比 2.0425**）；参考缩放f = 1.000000
+  标准关键形态上 lambda_h/lambda_std 的最大相对偏差 = 2.387e-14，拟合偏离恒等 = 0.000e+00
+[U3d-1 站点与中轴点 treble] 顶点144 站点144 跳过0 跨环配对71（孔环顶点发出48、配对终点落在孔环23）
+  静息环向半径r0 mm：min 2.112 p10 6.677 中位 13.896 p90 28.779 max 38.193
+  标准帧局部深度2·r_std mm：min 5.047 中位 121.017 max 332.610（旧全局D_ref约300 mm）
+  簇（`Region.clusterIDs`去重后）：c0=140顶点/0.02983 kg nozzle=6顶点/0.00140 kg
+  跳过的顶点与原因：无
+  fallback：v0(r0=5.08mm) v1(r0=3.77mm) v94(r0=3.02mm) v95(r0=2.45mm)
+  旋转体V_std = 1.802786e-02 m³；n_std'·R·T = 1.884856e+03 J（legacy 1.600358e+03 J，**比 1.1778**）；参考缩放f = 1.000000
+  标准关键形态上 lambda_h/lambda_std 的最大相对偏差 = 1.488e-14，拟合偏离恒等 = 0.000e+00
+[U3d-2b 统一缩放、平移与转动方向导数]
+round/material/dilation：解析1.247447e+02 有限差分1.230033e+02 相对差1.396e-02
+round/material/translateX：解析-2.209344e-14 有限差分0.000000e+00 相对差2.209e-14
+round/material/translateY：解析1.521006e-14 有限差分3.552714e-08 相对差3.553e-08
+round/material/rotation：解析8.756667e-15 有限差分7.105427e-09 相对差7.105e-09
+round/hoop/dilation：解析8.995337e+01 有限差分8.591307e+01 相对差4.492e-02
+round/hoop/translateX：解析1.087672e-15 有限差分-1.776357e-08 相对差1.776e-08
+round/hoop/translateY：解析-4.241052e-14 有限差分3.552714e-08 相对差3.553e-08
+round/hoop/rotation：解析-1.040791e-14 有限差分1.776357e-09 相对差1.776e-09
+round/gas/dilation：解析-2.140157e+02 有限差分-2.096568e+02 相对差2.037e-02
+round/gas/translateX：解析-1.801684e-14 有限差分0.000000e+00 相对差1.802e-14
+round/gas/translateY：解析8.221201e-14 有限差分0.000000e+00 相对差8.221e-14
+round/gas/rotation：解析-2.112872e-14 有限差分2.273737e-0􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

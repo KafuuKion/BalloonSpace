@@ -1,0 +1,5 @@
+Fable单球阶段收尾：第二份Astra升级包（深度与颈环向表示、动态充气段提交策略、成本）、收尾报告、状态与地图更新
+
+U6b已按额度指示停跑并提交到claude/unified-integration（47bd54a到5698a1f）；treble全长严格口径无产出。放空静置与拖拽产品口径绿，再充气与极限产品口径红、诊断口径绿。两分支未合main，产品默认legacy。后续任务交还编排者，Astra答复前不派新工。
+
+Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

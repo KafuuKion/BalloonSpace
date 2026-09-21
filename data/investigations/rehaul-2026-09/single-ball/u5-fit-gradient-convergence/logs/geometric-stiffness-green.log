@@ -1,0 +1,51 @@
+[0/1] Planning build
+Building for debugging...
+[0/13] Write sources
+[2/13] Write swift-version--58304C5D6DBC2206.txt
+[4/14] Compiling BalloonCore UnifiedHoopEnergy.swift
+[5/14] Emitting module BalloonCore
+[6/14] Compiling BalloonCore UnifiedMaterialEnergy.swift
+[7/16] Compiling BalloonCore UnifiedWorldDriver.swift
+[8/16] Compiling BalloonCore UnifiedGasEnergy.swift
+[8/23] Write Objects.LinkFileList
+[11/23] Linking balloonc
+[11/23] Linking balloonbench
+[13/23] Applying balloonbench
+[13/23] Applying balloonc
+[16/23] Compiling BalloonCoreTests UnifiedStaticTests.swift
+[17/23] Emitting module BalloonCoreTests
+[18/23] Compiling BalloonCoreTests UnifiedGeometricStiffnessTests.swift
+[19/23] Compiling BalloonCoreTests UnifiedEnergyTests.swift
+[19/23] Linking BalloonSpace
+[20/23] Applying BalloonSpace
+[21/23] Write Objects.LinkFileList
+[22/23] Linking BalloonSpacePackageTests
+Build complete! (3.68s)
+Test Suite 'Selected tests' started at 2026-09-20 10:33:38.114.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-20 10:33:38.117.
+Test Suite 'UnifiedGeometricStiffnessTests' started at 2026-09-20 10:33:38.117.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testHoopTransverseGeometricStiffnessMatchesExactHessian]' started.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testHoopTransverseGeometricStiffnessMatchesExactHessian]' passed (0.140 seconds).
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testSlackAndCompressedRowsCarryNoAuxiliaryCurvature]' started.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testSlackAndCompressedRowsCarryNoAuxiliaryCurvature]' passed (0.059 seconds).
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testStretchedEdgeDifferentialNormalModeGetsItsGeometricStiffness]' started.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testStretchedEdgeDifferentialNormalModeGetsItsGeometricStiffness]' passed (0.053 seconds).
+Test Suite 'UnifiedGeometricStiffnessTests' passed at 2026-09-20 10:33:38.369.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.251 (0.252) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-20 10:33:38.369.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.251 (0.252) seconds
+Test Suite 'Selected tests' passed at 2026-09-20 10:33:38.369.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.251 (0.255) seconds
+[U5-1 环向半径行的横向几何刚度]
+round：站点v90 lambda_h=4.4174 r=0.009557 m；近似H·w与真实Hessian·w最大差1.291e-03 N/m（标度7.390e+02，相对1.747e-06）；剔除辅助行后相对9.983e-01；二次型近似7.524444e+02 真实7.524444e+02 相对差6.669e-08；环向行188（其中辅助行94）
+treble：站点v47 lambda_h=4.3801 r=0.030884 m；近似H·w与真实Hessian·w最大差3.568e-04 N/m（标度2.764e+02，相对1.291e-06）；剔除辅助行后相对9.954e-01；二次型近似3.353663e+02 真实3.353660e+02 相对差8.168e-07；环向行286（其中辅助行143）
+[U5-3 松弛与压缩支不发辅助曲率行]
+round/放空：绷紧边54 辅助材料行54；绷紧站点48 辅助环向行48；负曲率行0
+treble/放空：绷紧边73 辅助材料行73；绷紧站点73 辅助环向行73；负曲率行0
+[U5-2 材料边差动法向模态的横向几何刚度]
+round：边v59-v60 lambda=4.5056 l=0.011609 m U'=96.5395 N；辅助行补上的二次型4.885620e+04（解析4.885620e+04，相对差0.000e+00）；加之前2.312090e+02 加之后4.908741e+04 真实（能量二阶差分）4.918886e+04；材料行382（其中辅助行95）
+treble：边v124-v125 lambda=5.0162 l=0.001447 m U'=65.5485 N；辅助行补上的二次型2.210748e+05（解析2.210748e+05，相对差1.316e-16）；加之前4.846065e+04 加之后2.695354e+05 真实（能量二阶差分）2.692927e+05；材料行574（其中辅助行143）
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.

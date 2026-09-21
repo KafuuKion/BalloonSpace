@@ -1,0 +1,99 @@
+[0/1] Planning build
+Building for debugging...
+[0/11] Write sources
+[1/11] Write swift-version--58304C5D6DBC2206.txt
+[3/13] Compiling BalloonCore UnifiedMaterialEnergy.swift
+[4/13] Compiling BalloonCore UnifiedGasEnergy.swift
+[5/13] Compiling BalloonCore UnifiedHoopEnergy.swift
+[6/14] Emitting module BalloonCore
+[7/14] Compiling BalloonCore UnifiedWorldDriver.swift
+[7/21] Write Objects.LinkFileList
+[10/21] Linking balloonbench
+[11/21] Linking balloonc
+[13/21] Compiling BalloonCoreTests UnifiedEnergyTests.swift
+[14/21] Compiling BalloonCoreTests UnifiedStaticTests.swift
+[15/21] Emitting module BalloonCoreTests
+[15/21] Applying balloonc
+[16/21] Applying balloonbench
+[17/21] Linking BalloonSpace
+[18/21] Applying BalloonSpace
+[19/21] Write Objects.LinkFileList
+[20/21] Linking BalloonSpacePackageTests
+Build complete! (5.28s)
+Test Suite 'Selected tests' started at 2026-09-20 09:40:59.851.
+Test Suite 'BalloonSpacePackageTests.xctest' started at 2026-09-20 09:40:59.855.
+Test Suite 'UnifiedEnergyTests' started at 2026-09-20 09:40:59.856.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testExactTermGradientsMatchFiniteDifference]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testExactTermGradientsMatchFiniteDifference]' passed (0.817 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testGasEnergySwitchesBetweenSlackAndTaut]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testGasEnergySwitchesBetweenSlackAndTaut]' passed (0.040 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testHoopStationsPairOnStandardKeyframe]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testHoopStationsPairOnStandardKeyframe]' passed (0.096 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionDirectionalDerivativesForDilationTranslationAndRotation]' passed (0.139 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionForceApproximationAndConservation]' passed (1.055 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionVolumeAndGradient]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testRevolutionVolumeAndGradient]' passed (0.070 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverEscapesInfeasibleStartAgainstWall]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverEscapesInfeasibleStartAgainstWall]' passed (0.001 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPiston]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPiston]' passed (0.000 seconds).
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPistonAgainstWall]' started.
+Test Case '-[BalloonCoreTests.UnifiedEnergyTests testSolverReproducesDryGasPistonAgainstWall]' passed (0.000 seconds).
+Test Suite 'UnifiedEnergyTests' passed at 2026-09-20 09:41:02.075.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 2.218 (2.219) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-20 09:41:02.075.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 2.218 (2.219) seconds
+Test Suite 'Selected tests' passed at 2026-09-20 09:41:02.075.
+	 Executed 9 tests, with 0 failures (0 unexpected) in 2.218 (2.224) seconds
+[U3d-1a 形态与抓取的有限差分梯度]
+round/standard/nStd/shape 相对误差3.844e-10 最大梯度3.959524e+00
+round/standard/nStd/grab 相对误差8.884e-10 最大梯度2.193949e-01
+round/standard/empty/shape 相对误差6.479e-09 最大梯度2.245352e+00
+round/standard/empty/grab 相对误差8.879e-10 最大梯度8.462062e-02
+round/deflated/nStd/shape 相对误差7.353e-09 最大梯度4.528143e+01
+round/deflated/nStd/grab 相对误差2.476e-10 最大梯度1.546800e-01
+round/deflated/empty/shape 相对误差1.248e-09 最大梯度1.925191e-01
+round/deflated/empty/grab 相对误差2.282e-10 最大梯度2.002619e-02
+treble/standard/nStd/shape 相对误差1.501e-09 最大梯度2.734133e+01
+treble/standard/nStd/grab 相对误差3.368e-10 最大梯度2.335647e-01
+treble/standard/empty/shape 相对误差1.203e-09 最大梯度9.520755e+00
+treble/standard/empty/grab 相对误差3.339e-10 最大梯度8.916727e-02
+treble/deflated/nStd/shape 相对误差1.403e-09 最大梯度2.158939e+02
+treble/deflated/nStd/grab 相对误差3.357e-10 最大梯度1.651345e-01
+treble/deflated/empty/shape 相对误差1.792e-08 最大梯度1.104051e+00
+treble/deflated/empty/grab 相对误差3.270e-10 最大梯度2.118924e-02
+[U3d-3 气体松紧] n_std'·R·T = 3.235456e+03 J（legacy 1.584105e+03 J，比 2.0425） V_std = 3.124481e-02 m³ V_free = 3.193147e-02 m³ 切换缩放f = 1.007273 绷紧侧表压 = 9695.048 Pa 松弛侧表压 = 0.000 Pa 标准帧表压 = 2226.778 Pa
+[U3d-1 站点与中轴点 round] 顶点96 站点96 跳过0 跨环配对0（孔环顶点发出0、配对终点落在孔环0）
+  静息环向半径r0 mm：min 0.980 p10 3.254 中位 32.358 p90 36.874 max 43.039
+  标准帧局部深度2·r_std mm：min 4.099 中位 281.794 max 374.810（旧全局D_ref约300 mm）
+  簇（`Region.clusterIDs`去重后）：c0=92顶点/0.02925 kg nozzle=6顶点/0.00204 kg
+  跳过的顶点与原因：无
+  fallback：v0(r0=2.02mm) v1(r0=3.19mm) v2(r0=4.36mm) v93(r0=3.25mm) v95(r0=2.82mm)
+  旋转体V_std = 3.124481e-02 m³；n_std'·R·T = 3.235456e+03 J（legacy 1.584105e+03 J，**比 2.0425**）；参考缩放f = 1.000000
+  标准关键形态上 lambda_h/lambda_std 的最大相对偏差 = 2.387e-14，拟合偏离恒等 = 0.000e+00
+[U3d-1 站点与中轴点 treble] 顶点144 站点144 跳过0 跨环配对71（孔环顶点发出48、配对终点落在孔环23）
+  静息环向半径r0 mm：min 2.112 p10 6.677 中位 13.896 p90 28.779 max 38.193
+  标准帧局部深度2·r_std mm：min 5.047 中位 121.017 max 332.610（旧全局D_ref约300 mm）
+  簇（`Region.clusterIDs`去重后）：c0=140顶点/0.02983 kg nozzle=6顶点/0.00140 kg
+  跳过的顶点与原因：无
+  fallback：v0(r0=5.08mm) v1(r0=3.77mm) v94(r0=3.02mm) v95(r0=2.45mm)
+  旋转体V_std = 1.802786e-02 m³；n_std'·R·T = 1.884856e+03 J（legacy 1.600358e+03 J，**比 1.1778**）；参考缩放f = 1.000000
+  标准关键形态上 lambda_h/lambda_std 的最大相对偏差 = 1.488e-14，拟合偏离恒等 = 0.000e+00
+[U3d-2b 统一缩放、平移与转动方向导数]
+round/material/dilation：解析1.230033e+02 有限差分1.230033e+02 相对差2.400e-11
+round/material/translateX：解析8.404388e-14 有限差分0.000000e+00 相对差8.404e-14
+round/material/translateY：解析-1.865175e-14 有限差分3.552714e-08 相对差3.553e-08
+round/material/rotation：解析1.402069e-14 有限差分7.105427e-09 相对差7.105e-09
+round/hoop/dilation：解析8.591307e+01 有限差分8.591307e+01 相对差4.758e-11
+round/hoop/translateX：解析-5.416501e-14 有限差分-1.776357e-08 相对差1.776e-08
+round/hoop/translateY：解析2.203793e-14 有限差分3.552714e-08 相对差3.553e-08
+round/hoop/rotation：解析-9.175169e-15 有限差分1.776357e-09 相对差1.776e-09
+round/gas/dilation：解析-2.096568e+02 有限差分-2.096568e+02 相对差7.015e-10
+round/gas/translateX：解析-5.808548e-14 有限差分0.000000e+00 相对差5.809e-14
+round/gas/translateY：解析5.817569e-14 有限差分0.000000e+00 相对差5.818e-14
+round/gas/rotation：解析-1.053541e-14 有限差分2.273737e-0􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.002 seconds.

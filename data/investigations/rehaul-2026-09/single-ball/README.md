@@ -15,3 +15,5 @@
 | `u6c-neck/` | 轨U6c（opus，分支`claude/unified-neck`） | 颈厚度虚功标定、参考尺寸固定、完整充气轨迹与颈长颈宽读数 |
 
 状态：2026-09-19夜U1/U2/U3a/U3b/U3c/U3d/U4全部完成（分支见PROJECT_MAP）；2026-09-20晨升级Astra，答复见`docs/handoff/astra-single-ball-response-2026-09-20.md`；上午启动U5。
+
+2026-09-21：各轨证据目录已从分支按路径归档到main本目录（`git archive <分支> <路径>`，不经索引），分支上保留原始提交；U6b的`treble/`只有缩短版严格口径与全长诊断口径产物。

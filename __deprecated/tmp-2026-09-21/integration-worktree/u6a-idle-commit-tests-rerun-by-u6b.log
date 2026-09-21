@@ -1,0 +1,11 @@
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testRoundStandardIdleReachesProbeFloorMonotonically]' started.
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testRoundStandardIdleReachesProbeFloorMonotonically]' passed (39.982 seconds).
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testTrebleStandardIdleIsRejectedWithoutGeometricStiffnessRows]' started.
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testTrebleStandardIdleIsRejectedWithoutGeometricStiffnessRows]' passed (127.126 seconds).
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testTrebleStandardIdleReachesProbeFloorMonotonically]' started.
+Test Case '-[BalloonCoreTests.UnifiedIdleCommitTests testTrebleStandardIdleReachesProbeFloorMonotonically]' passed (137.368 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 304.477 (304.478) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 304.477 (304.478) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 304.477 (304.481) seconds
+IDLE_TESTS_DONE
+IDLE_TESTS_DONE

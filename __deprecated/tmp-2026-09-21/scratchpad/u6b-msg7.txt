@@ -1,0 +1,3 @@
+轨U6b：把treble全长严格口径三态改成只跑S4加S5并记录取舍理由（S7每子步实测71.1秒、1920个子步约38小时，加上前置的全长S5共约48小时，S7严格口径改用120/60/60那份读数），legacy同口径对照已落盘。
+
+Co-Authored-By: Claude Opus <noreply@anthropic.com>

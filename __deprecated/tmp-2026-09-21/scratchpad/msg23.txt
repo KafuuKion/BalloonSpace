@@ -1,0 +1,3 @@
+写入离席恢复点：U6b在跑、U6b回报后的第二份升级包结构与分支索引
+
+Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>

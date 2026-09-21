@@ -1,0 +1,15 @@
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/idle2.swift:1759:17: warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 1757 |                 featureNormal = Vector2(x: e.y, y: -e.x).normalized(or: outward)
+ 1758 |             }
+ 1759 |             let t0 = bestT
+      |                 `- warning: initialization of immutable value 't0' was never used; consider replacing with assignment to '_' or removing it [#no-usage]
+ 1760 |             let side = dvec.dot(featureNormal)
+ 1761 |             var n: Vector2
+
+/private/tmp/claude-504/-Users-kion-ct-Documents-Dev-BalloonSpace/52e75820-6412-4c8a-b67f-f5b82020daf5/scratchpad/u5/idle2.swift:18132:9: warning: variable 'obstacles' was never mutated; consider changing to 'let' constant
+18130 |     settings.nozzleLeakEnabled = false
+18131 |     let world = PhysicsWorld(settings: settings, rng: RandomSource(seed: 7))
+18132 |     var obstacles = ObstacleSnapshot(timestamp: 0, displays: [c2Display], windows: [])
+      |         `- warning: variable 'obstacles' was never mutated; consider changing to 'let' constant
+18133 |     var snap = world.step(realElapsed: c2Dt, obstacles: obstacles,
+18134 |                           commands: assets.map { .registerMesh($0) } + [.addBalloon(shape: shape, color: .ice, count: 1)])

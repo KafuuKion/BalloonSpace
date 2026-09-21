@@ -1,0 +1,25 @@
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testHoopTransverseGeometricStiffnessMatchesExactHessian]' started.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testHoopTransverseGeometricStiffnessMatchesExactHessian]' passed (0.130 seconds).
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testSlackAndCompressedRowsCarryNoAuxiliaryCurvature]' started.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testSlackAndCompressedRowsCarryNoAuxiliaryCurvature]' passed (0.056 seconds).
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testStretchedEdgeDifferentialNormalModeGetsItsGeometricStiffness]' started.
+Test Case '-[BalloonCoreTests.UnifiedGeometricStiffnessTests testStretchedEdgeDifferentialNormalModeGetsItsGeometricStiffness]' passed (0.055 seconds).
+Test Suite 'UnifiedGeometricStiffnessTests' passed at 2026-09-20 11:35:38.865.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.241 (0.242) seconds
+Test Suite 'BalloonSpacePackageTests.xctest' passed at 2026-09-20 11:35:38.865.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.241 (0.242) seconds
+Test Suite 'Selected tests' passed at 2026-09-20 11:35:38.865.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.241 (0.243) seconds
+[U5-1 环向半径行的横向几何刚度]
+round：站点v90 lambda_h=4.4174 r=0.009557 m；近似H·w与真实Hessian·w最大差1.291e-03 N/m（标度7.390e+02，相对1.747e-06）；剔除辅助行后相对9.983e-01；二次型近似7.524444e+02 真实7.524444e+02 相对差6.669e-08；环向行188（其中辅助行94）
+treble：站点v47 lambda_h=4.3801 r=0.030884 m；近似H·w与真实Hessian·w最大差3.568e-04 N/m（标度2.764e+02，相对1.291e-06）；剔除辅助行后相对9.954e-01；二次型近似3.353663e+02 真实3.353660e+02 相对差8.168e-07；环向行286（其中辅助行143）
+[U5-3 松弛与压缩支不发辅助曲率行]
+round/放空：绷紧边54 边横向辅助行54；绷紧端点108 深度辅助行108；绷紧站点48 辅助环向行48；负曲率行0
+treble/放空：绷紧边73 边横向辅助行73；绷紧端点146 深度辅助行146；绷紧站点73 辅助环向行73；负曲率行0
+[U5-2 材料边差动法向模态的横向几何刚度]
+round：边v59-v60 lambda=4.5056 l=0.011609 m U'=96.5395 N；辅助行补上的二次型4.885629e+04（解析4.885629e+04，相对差1.489e-16）；加之前2.312090e+02 加之后4.908750e+04 真实（能量二阶差分）4.918886e+04；材料行572（其中辅助行285）
+treble：边v124-v125 lambda=5.0162 l=0.001447 m U'=65.5485 N；辅助行补上的二次型2.210755e+05（解析2.210755e+05，相对差1.316e-16）；加之前4.846065e+04 加之后2.695361e+05 真实（能量二阶差分）2.692927e+05；材料行860（其中辅助行429）
+􀟈  Test run started.
+􀄵  Testing Library Version: 1902
+􀄵  Target Platform: arm64e-apple-macos14.0
+􁁛  Test run with 0 tests in 0 suites passed after 0.001 seconds.
