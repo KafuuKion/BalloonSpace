@@ -1,8 +1,10 @@
 # BalloonSpace 项目状态
 
-更新日期：2026-09-21（Fable单球阶段收尾，第二份Astra升级包待需求方转交，版本线定为legacy 1.x与统一求解重构2.x；水渲染轨已合入main并出包1.2.2 build16；上一正式包1.2.1 build15的BuildInfo revision=81525ad；决策214到252；A7渲染修复与B17性能已合入）
+更新日期：2026-09-21（Astra已回复第二份单球升级包，决策254选择2.x柔性约束短原型；Claude本周额度耗尽，后续由Astra与GPT子代理推进；1.x维持legacy小修，当前正式包1.2.2 build16；2.x尚未通过验收）
 
 ## 当前阶段
+
+2026-09-21，Astra回复第二份升级包（决策254）：2.x下一候选改为以形态与手感为目标的2D柔性约束模型，停止推广当前拟合中轴、旋转体容量与精确全局求解的组合；不启动第五种深度或旧PCG优化。颈轴向与横向读数分开，结口独立，形态柔度不再随奇异硬化暴涨。复核确认严格拒收保留的是无膜预测点y，气量与速度照常推进；bestIterate高收敛率来自不同轨迹且有超门违约，不能直接作为产品策略。下一批只做round/treble有固定工作预算的短原型，同时验三态、受约束局部拖拽、颈长宽、回弹与成本，再决定推广。SVG/透明PNG与控制点编辑作为2.x后续可选方向，尚未实现。Claude本周额度耗尽，后续由Astra与GPT子代理推进，预计超过30分钟的跑数交用户bash并阶段落盘。本轮仅代码/证据审查和设计，无Sources修改、物理测试或出包。入口为`docs/handoff/astra-v2-decision-2026-09-21.md`与`docs/physics-v2-behavior-model.md`，原始审查定位见`data/investigations/rehaul-2026-09/single-ball/astra-second-review/README.md`。1.x继续legacy小修，当前1.2.2build16；2.x模型未通过验收。
 
 2026-09-21，Fable单球阶段收尾（需求方因额度告急要求）。U6b动态验收（`claude/unified-integration`，`47bd54a`到`5698a1f`）：放空静置全长600帧round提交率96.6%、treble 99.8%且读数优于legacy；四个拖拽场景全长严格口径提交率99.69%到100%、抓点无抽动；但再充气与极限两段产品口径整段不提交（round 1/1920与0/1920、treble 2/240与0/240），round停在放空面积、treble退化为无膜自由飞行（面积2.67倍、λ72、2对真自交）；诊断口径`bestIterate`收敛率93.8%到94.8%、三态形态序列成立且treble再充气瞬态优于legacy（真自交17到18对→0对、最大λ22.7→5.8）。再充气段每子步round 3.8到9.5s、treble 18.1到71.1s，treble全长严格未跑完无产出。U6c颈标定（`claude/unified-neck`，`832648b`）无正稳定解，拟合把伸长当变宽，起步表压2.16e5Pa。两分支未合main，产品默认legacy。第二份Astra升级包`docs/handoff/astra-single-ball-response-2-2026-09-21.md`待需求方转交；收尾报告`docs/handoff/fable-single-ball-wrapup-2026-09-21.md`。需求方同日定案：版本线1.x为legacy小幅迭代与修正、2.x为统一求解重构（开发指引2.6）；subagent不得轮询等待长跑、预计超过30分钟的跑数交需求方本机bash、脚本阶段性写盘（开发指引2.7）。后续任务交还编排者，Astra答复前不派新工。
 

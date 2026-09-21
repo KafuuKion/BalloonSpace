@@ -1,8 +1,12 @@
 # BalloonSpace 项目地图
 
-更新日期：2026-09-20
+更新日期：2026-09-21
 
 ## 入口
+
+- `~/Documents/Dev/BalloonSpace/docs/handoff/astra-v2-decision-2026-09-21.md`：第二份单球升级的一页裁决，2.x改验柔性约束近似模型，本周由Astra与GPT子代理接续。
+- `~/Documents/Dev/BalloonSpace/docs/physics-v2-behavior-model.md`：2.x近似模型的职责、压力语义、短原型验收及SVG/PNG和控制点编辑的可选范围。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-second-review/README.md`：提交策略、成本、颈部图像与资产能力的只读复核，明确既有实测和本轮推断。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。
 - `docs/handoff/astra-single-ball-response-2-2026-09-21.md`：Fable交Astra的第二份单球升级包，主问题为2D深度与颈环向表示，子问题为动态充气段提交策略与成本，附版本线与长跑纪律同步。
