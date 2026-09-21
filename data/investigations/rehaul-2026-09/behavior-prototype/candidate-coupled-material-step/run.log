@@ -1,0 +1,2 @@
+COUPLED shape=round frames=3 stop=converged failure=none crossings=0 inverted=0 areaResidual=2.4444111704925893e-05 elapsed=0.05545210838317871
+COUPLED shape=treble frames=3 stop=converged failure=none crossings=0 inverted=0 areaResidual=2.391898050394404e-05 elapsed=0.058477044105529785

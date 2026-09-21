@@ -1,0 +1,155 @@
+{
+  "date": "2026-09-21",
+  "evidenceCommit": "39fbe9f",
+  "kernelAndAdapterCommitRecordedBySource": "2a45d5ff142cfe4163e1ae92144e5ad1327d7090",
+  "method": "offline extraction from persisted shared-X sequential inflation CSV; solver was not rerun",
+  "budget": {
+    "dtSeconds": 0.008333333333333333,
+    "substeps": 2,
+    "iterations": 8
+  },
+  "outerMaterialMetrics": "not available in the sequential row solver baseline",
+  "neckPressureGate": "not satisfied because the fill-dependent reference geometry changes the neck reference metric",
+  "shapes": [
+    {
+      "shape": "round",
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-shared-inflation-reference/expanded/round-inflation-cycle.csv",
+      "initial": {
+        "frame": 0,
+        "fill": 0.0,
+        "areaGoalSquareMeters": 0.00398914896717,
+        "actualNetAreaSquareMeters": 0.00398914896717,
+        "areaResidualSquareMeters": -2.25514051877e-17,
+        "trueCrossings": 0,
+        "newTrueCrossings": 0,
+        "invertedTriangles": 0,
+        "minimumTriangleSignedAreaRatio": 0.0244261239974,
+        "boundaryRigidRemovedDeformationMeters": 0.0,
+        "completedSubsteps": 0,
+        "stepCostSeconds": 0.0,
+        "substepCostSeconds": null,
+        "failure": null
+      },
+      "frames": [
+        {
+          "frame": 1,
+          "fill": 0.00833333333333,
+          "areaGoalSquareMeters": 0.00443537451746,
+          "actualNetAreaSquareMeters": 0.00438685322395,
+          "areaResidualSquareMeters": -4.85212935073e-05,
+          "trueCrossings": 0,
+          "newTrueCrossings": 0,
+          "invertedTriangles": 0,
+          "minimumTriangleSignedAreaRatio": 0.0287063851604,
+          "boundaryRigidRemovedDeformationMeters": 0.00174515278171,
+          "completedSubsteps": 2,
+          "stepCostSeconds": 0.0341670513153,
+          "substepCostSeconds": 0.0170835256577,
+          "failure": null
+        },
+        {
+          "frame": 2,
+          "fill": 0.0166666666667,
+          "areaGoalSquareMeters": 0.0049057658744,
+          "actualNetAreaSquareMeters": 0.0049716267183,
+          "areaResidualSquareMeters": 6.58608439033e-05,
+          "trueCrossings": 0,
+          "newTrueCrossings": 0,
+          "invertedTriangles": 0,
+          "minimumTriangleSignedAreaRatio": 0.0349063840278,
+          "boundaryRigidRemovedDeformationMeters": 0.00440540614687,
+          "completedSubsteps": 2,
+          "stepCostSeconds": 0.0339909791946,
+          "substepCostSeconds": 0.0169954895973,
+          "failure": null
+        },
+        {
+          "frame": 3,
+          "fill": 0.025,
+          "areaGoalSquareMeters": 0.00540032303799,
+          "actualNetAreaSquareMeters": 0.00553157229145,
+          "areaResidualSquareMeters": 0.000131249253457,
+          "trueCrossings": 0,
+          "newTrueCrossings": 0,
+          "invertedTriangles": 0,
+          "minimumTriangleSignedAreaRatio": 0.0417924320506,
+          "boundaryRigidRemovedDeformationMeters": 0.00694947221111,
+          "completedSubsteps": 2,
+          "stepCostSeconds": 0.0337669849396,
+          "substepCostSeconds": 0.0168834924698,
+          "failure": null
+        }
+      ]
+    },
+    {
+      "shape": "treble",
+      "source": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-shared-inflation-reference/expanded/treble-inflation-cycle.csv",
+      "initial": {
+        "frame": 0,
+        "fill": 0.0,
+        "areaGoalSquareMeters": 0.00394337599567,
+        "actualNetAreaSquareMeters": 0.00394337599567,
+        "areaResidualSquareMeters": 2.68882138776e-17,
+        "trueCrossings": 0,
+        "newTrueCrossings": 0,
+        "invertedTriangles": 0,
+        "minimumTriangleSignedAreaRatio": 0.0490637788382,
+        "boundaryRigidRemovedDeformationMeters": 0.0,
+        "completedSubsteps": 0,
+        "stepCostSeconds": 0.0,
+        "substepCostSeconds": null,
+        "failure": null
+      },
+      "frames": [
+        {
+          "frame": 1,
+          "fill": 0.00833333333333,
+          "areaGoalSquareMeters": 0.00438693124483,
+          "actualNetAreaSquareMeters": 0.00426859800683,
+          "areaResidualSquareMeters": -0.000118333238002,
+          "trueCrossings": 0,
+          "newTrueCrossings": 0,
+          "invertedTriangles": 0,
+          "minimumTriangleSignedAreaRatio": 0.000951872416471,
+          "boundaryRigidRemovedDeformationMeters": 0.00105635611568,
+          "completedSubsteps": 2,
+          "stepCostSeconds": 0.039519071579,
+          "substepCostSeconds": 0.0197595357895,
+          "failure": null
+        },
+        {
+          "frame": 2,
+          "fill": 0.0166666666667,
+          "areaGoalSquareMeters": 0.00485455822028,
+          "actualNetAreaSquareMeters": 0.00466520398304,
+          "areaResidualSquareMeters": -0.000189354237241,
+          "trueCrossings": 0,
+          "newTrueCrossings": 0,
+          "invertedTriangles": 0,
+          "minimumTriangleSignedAreaRatio": 4.22947538618e-07,
+          "boundaryRigidRemovedDeformationMeters": 0.0024060315918,
+          "completedSubsteps": 2,
+          "stepCostSeconds": 0.0384709835052,
+          "substepCostSeconds": 0.0192354917526,
+          "failure": null
+        },
+        {
+          "frame": 3,
+          "fill": 0.025,
+          "areaGoalSquareMeters": 0.00534625692202,
+          "actualNetAreaSquareMeters": 0.00500070457365,
+          "areaResidualSquareMeters": -0.000345552348365,
+          "trueCrossings": 3,
+          "newTrueCrossings": 3,
+          "invertedTriangles": 0,
+          "minimumTriangleSignedAreaRatio": 6.40266976376e-07,
+          "boundaryRigidRemovedDeformationMeters": 0.00344075757569,
+          "completedSubsteps": 1,
+          "stepCostSeconds": 0.0192189216614,
+          "substepCostSeconds": 0.0192189216614,
+          "failure": "invalidTopology"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+# 同步稀疏材料步探针准备
+
+日期：2026-09-21
+
+本目录从共同充盈参考几何证据提交`39fbe9f`起建立，只准备无重力、无ground的round和treble真实资产充气第1至3帧。新实验保持共同`X(fill)`形态度量和局部面积目标、原质量、EA、`mu2D`、面积compliance、`dt=1/120s`、2个substep，以及与kernel约定的固定同步材料步预算。颈参考度量仍随fill改变，因此所有结果都必须把颈压力门写为「未满足」。本实验不扩ground、完整12场景或其他形状。
+
+## 已冻结的逐行求解对照
+
+`baseline-existing.json`由既有共同X充气CSV离线提取，没有重复运行稳定基线。可复算命令：
+
+```bash
+python3 data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/extract-existing-baseline.py
+```
+
+|形状|帧|fill|面积目标m²|实际面积m²|残差m²|真交叉|反向三角|边界去刚体形变mm|完成子步|CPU耗时ms|结果|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|round|1|0.008333|0.00443537|0.00438685|-4.85213e-5|0|0|1.745|2|34.167|完成|
+|round|2|0.016667|0.00490577|0.00497163|6.58608e-5|0|0|4.405|2|33.991|完成|
+|round|3|0.025000|0.00540032|0.00553157|1.31249e-4|0|0|6.949|2|33.767|完成|
+|treble|1|0.008333|0.00438693|0.00426860|-1.18333e-4|0|0|1.056|2|39.519|完成|
+|treble|2|0.016667|0.00485456|0.00466520|-1.89354e-4|0|0|2.406|2|38.471|完成|
+|treble|3|0.025000|0.00534626|0.00500070|-3.45552e-4|3|0|3.441|1|19.219|`invalidTopology`|
+
+逐行对照的round前三帧没有拓扑失败，但形状偏离持续增大。treble第3帧出现3组真实边界交叉，材料三角没有反向；失败步只完成1个substep，因此耗时不能按2个substep解释。既有对照没有同步材料步的外层目标函数或线性残差，不能用空值冒充收敛结果。
+
+## 新结果表
+
+新探针每帧保留初始与结束完整粒子位置，并记录下列帧级字段：`shape`、`frame`、`fill`、同一共同X曲线的`areaGoalSquareMeters`、`actualNetAreaSquareMeters`、`areaResidualSquareMeters`、`trueCrossings`、`invertedTriangles`、`minimumDeterminantFRelativeToCurrentX`、分别相对deflated输入与当前X的边界去刚体形变、`completedSubsteps`、`elapsedSeconds`、`failure`和`neckPressureGateStatus`。
+
+每个外层材料迭代单独记录：`substepIndex`、`outerIteration`、`phiBefore`、`phiAfter`、`acceptedStepScale`、`linearResidualNorm`、`relativeLinearResidual`和`cpuSeconds`。该入口每个substep固定8个Gauss-Newton外层，用Accelerate稀疏Cholesky直接求解，所以没有线性迭代预算。`acceptedStepScale`是全体方向通过材料正向上限及总Phi下降回退后实际接受的比例。检查失败或`stalled`后停止当前形状，不继续使用失败末态。
+
+正式复跑命令只覆盖两个真实形状各最多3帧：
+
+```bash
+bash data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/run.sh
+```
+
+## 同步材料步结果
+
+两形状均完成3帧和每帧2个substep，最终`stopReason=converged`、`failure=nil`、0真实边界交叉、0材料三角反向。这里的`converged`表示每个substep在固定上限内达到该入口的数值收敛条件；它不等于完整行为通过。共同X曲线目标和Kernel的`areaGoal`逐帧完全相等。
+
+|形状|帧|面积目标m²|实际面积m²|残差m²|相对当前X最小detF|相对当前X边界形变mm|外层记录数|最大相对线性残差|墙钟/外层CPUms|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|round|1|0.00443537|0.00446218|2.68028e-5|0.999774|0.135|12|4.27e-14|23.299/28.631|
+|round|2|0.00490577|0.00493097|2.51999e-5|0.999774|0.123|11|4.10e-14|17.039/21.041|
+|round|3|0.00540032|0.00542477|2.44441e-5|0.999775|0.115|11|5.72e-14|15.114/18.911|
+|treble|1|0.00438693|0.00440957|2.26392e-5|0.991683|0.397|13|1.19e-13|20.692/25.059|
+|treble|2|0.00485456|0.00487931|2.47470e-5|1.00014|0.281|12|1.57e-13|18.667/22.435|
+|treble|3|0.00534626|0.00537018|2.39190e-5|1.00043|0.285|12|1.74e-13|19.118/22.377|
+
+每个substep最后各有1条`acceptedStepScale=0`的收敛记录；其余接受步的比例全部为1。所有接受步均满足`phiAfter<phiBefore`，未出现回退比例或`stalled`。外层CPU时间由`clock()`累计，Accelerate可使用多线程，因此它可以高于墙钟时间，不能与墙钟逐项相加。
+
+相对逐行对照，同步步把treble第3帧从3组真交叉、`invalidTopology`和-0.000345552m²面积残差变为0交叉、无failure和2.39190e-5m²残差；round前三帧残差绝对值也均下降。treble旧失败帧只完成1个substep，新结果完成2个，因此不能直接用两者的帧3形变或耗时作等工作量比较。相对共同X的边界去刚体形变为round0.115至0.135mm、treble0.281至0.397mm；相对deflated输入的形变随目标充盈上升，不应当被误判为漂移。
+
+`solverAreaPressureAvailable=false`，本目录不引用旧XPBD的`solverAreaPressure`。本短实验说明同步求解消除了已知前三帧反例并得到很小的线性残差，但尚未验证更长充放气、ground、接触、自碰撞、松手行为或长期成本，且颈压力门仍未满足，不能标为整体行为通过或产品可用。
+
+## 有限扩展结果
+
+前三帧转绿后，仅扩展既有无ground的两形状三态静置、充放气和两条隔离拖拽。未运行4条ground场景。单点支撑拖拽的去刚体形变仍低于2mm，按既有量具规则只把两条拖拽改为固定对侧同一外环上的两个相邻真实节点。原单点证据移到`__deprecated/one-anchor-drag/`，材料参数和其他场景均未改变。最终10场景有6条运行到末帧、4条因`stalled`停止，行为通过计数为0；所有轨迹均0真实边界交叉、0材料三角反向。
+
+|形状|场景|执行状态|首个停止帧|停止原因|末面积残差m²|边界形变峰值mm|相对当前X最小detF|子步成本中位/p99ms|
+|---|---|---|---:|---|---:|---:|---:|---:|
+|round|static-deflated|运行到末帧|无|无|1.65e-7|0.042|0.999781|1.264/8.560|
+|round|static-normal|运行到末帧|无|定义性静止|约0|约0|1.000000|1.336/2.338|
+|round|static-max|运行到末帧|无|无|-0.00147903|13.921|0.762050|1.245/14.370|
+|round|inflation-cycle|失败|63|`stalled`|1.50e-10|63.170|0.999774|6.289/12.997|
+|round|双锚拖拽松手|失败|143|`stalled`|3.36e-9|0.274|0.993521|5.915/20.641|
+|treble|static-deflated|运行到末帧|无|无|2.03e-7|0.051|0.999947|1.656/8.879|
+|treble|static-normal|运行到末帧|无|定义性静止|约0|约0|1.000000|1.562/2.387|
+|treble|static-max|失败|41|`stalled`|-0.00148516|21.735|0.757579|10.801/20.811|
+|treble|inflation-cycle|失败|73|`stalled`|-3.72e-11|64.547|0.991683|7.709/18.628|
+|treble|双锚拖拽松手|运行到末帧|无|无|-3.94e-8|0.300|0.994064|7.210/9.753|
+
+充放气的边界形变峰值跨越targetState切换，不能直接解释为单一目标态的轮廓漂移。round和treble充气分别在第63帧和第73帧接近normal平衡时`stalled`；对应末面积残差已接近0、0交叉、0反向，但按停止原因仍判执行失败。treble static-max在第41帧`stalled`；round static-max虽运行到末帧，两者分别留下-0.00147903m²和-0.00148516m²残差。有限柔度面积模型允许由非零残差产生本构反力，所以残差本身不计失败；13.921mm和21.735mm轮廓偏离及对应SVG留给产品形态审查。treble static-max的孔面积从输入max态0.00121837m²降到停止点0.000741041m²，下降39.18%，这一孔形变化也列入形态审查，不用孔径帽掩盖。
+
+![round static-max末帧](expanded/round-static-max-f60.svg)
+
+![treble static-max停止帧](expanded/treble-static-max-f41.svg)
+
+以下4张PNG由已保存的SVG边界和拖拽输入离线合成，没有新增物理运行。每张图内各面板使用完全相同的世界坐标范围。拖拽图以黑方块标出两个固定节点，以洋红圆点标出抓取或松手后的同一真实边界节点，以橙色叉标出抓取目标。
+
+![round static-max同尺度对照](expanded/comparisons/round-static-max-comparison.png)
+
+![treble static-max同尺度对照](expanded/comparisons/treble-static-max-comparison.png)
+
+![round双锚拖拽同尺度对照](expanded/comparisons/round-double-anchor-drag-comparison.png)
+
+![treble双锚拖拽同尺度对照](expanded/comparisons/treble-double-anchor-drag-comparison.png)
+
+双锚点只定义试验支撑条件，不是产品约束或材料调参。round完成拖拽并进入松手阶段，但在第143帧`stalled`，未完成120帧release，因此不报告完整衰减。treble运行到末帧，抓点峰值跟随误差2.89e-7m，边界非刚性形变峰值0.300mm；松手前0.25s到末0.25s边界速度从0.003228降至0.000905m/s，形变峰值从0.300降至0.0855mm。孔面积从0.000705935m²变为拖拽末0.000706291m²，松手末0.000705939m²。该形变量明显小于旧逐行求解下的1.731mm，只能说明同步入口在此支撑和材料下响应偏硬，不能称手感通过。
+
+最终结果见`expanded/manifest.json`、`summaries.csv`、`frames.csv`和逐外层`outer-diagnostics.csv`。`completed`或`converged`均不自动构成行为通过；`stalled`即使`failure=nil`也按失败保留。局部面积应力不解释为共享气压，`solverAreaPressureAvailable`始终为false，颈压力门仍未满足。
+
+4条正式`stalled`状态及scratch只读instrumentation见`expanded/stalled-diagnostics.md`。新增浮点读数改变了近舍入阈值路径：round充气、round双锚拖拽和treble static-max在正式停止帧改走`converged`，treble充气则提前在第63帧`stalled`。因此instrumentation只证明终止对舍入路径敏感，不能把新增内部量反套给正式4个停止点。唯一实际进入回退的instrumented行没有受几何可行步限制，回退53次到2.220446e-16后最小trial Phi差仍为0。
+
+## 判读边界
+
+本实验只判断同步材料步能否在同一共同X能量下改善前三帧的面积跟随、局部形态和treble真交叉反例，同时保留材料三角正向。面积不增长、真实边界交叉、材料反向、非有限状态或Kernel failure均直接保留为失败。无交叉只表示本短段没有触发该失败，不能当作完整行为通过。CPU记录用于报告实际成本，不在本轮增加性能修补或第二条优化方案。

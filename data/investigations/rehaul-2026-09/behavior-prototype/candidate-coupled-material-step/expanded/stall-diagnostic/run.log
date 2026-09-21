@@ -1,0 +1,4 @@
+DIAGNOSTIC shape=round scene=anchored-drag-release frame=143 stop=converged substep=1 outer=4 predicted=4.1193022695559415e-28 floor=1.6182139514781346e-23 feasibility=nil backtracks=0 minTrialDelta=nil
+DIAGNOSTIC shape=round scene=inflation-cycle frame=63 stop=converged substep=1 outer=2 predicted=4.104411738968142e-28 floor=1.2688540113116339e-25 feasibility=nil backtracks=0 minTrialDelta=nil
+DIAGNOSTIC shape=treble scene=static-max frame=41 stop=converged substep=1 outer=5 predicted=6.736818151656556e-15 floor=1.1730823750247148e-14 feasibility=nil backtracks=0 minTrialDelta=nil
+DIAGNOSTIC shape=treble scene=inflation-cycle frame=63 stop=stalled substep=1 outer=7 predicted=6.378062445990784e-21 floor=2.5943829103013868e-21 feasibility=Optional(1.0) backtracks=53 minTrialDelta=Optional(0.0)

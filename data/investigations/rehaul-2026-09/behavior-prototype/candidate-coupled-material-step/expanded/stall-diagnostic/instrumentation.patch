@@ -1,0 +1,73 @@
+--- Kernel.swift
++++ InstrumentedKernel.swift
+@@ -543,0 +544,9 @@
++    public var gradientNorm: Double
++    public var deltaNorm: Double
++    public var maximumParticleDelta: Double
++    public var predictedDecrease: Double
++    public var roundoffFloor: Double
++    public var initialFeasibilityScale: Double
++    public var backtrackCount: Int
++    public var finalTrialStepScale: Double
++    public var minimumTrialEnergyDifference: Double
+@@ -928,0 +938,9 @@
++                        gradientNorm: 0.0,
++                        deltaNorm: 0.0,
++                        maximumParticleDelta: 0.0,
++                        predictedDecrease: 0.0,
++                        roundoffFloor: 64.0 * Double.ulpOfOne * max(abs(system.energy), Double.leastNormalMagnitude),
++                        initialFeasibilityScale: 1.0,
++                        backtrackCount: 0,
++                        finalTrialStepScale: 0.0,
++                        minimumTrialEnergyDifference: 0.0,
+@@ -944,0 +963,9 @@
++                        gradientNorm: sqrt(gradientNormSquared),
++                        deltaNorm: 0.0,
++                        maximumParticleDelta: 0.0,
++                        predictedDecrease: 0.0,
++                        roundoffFloor: 64.0 * Double.ulpOfOne * max(abs(system.energy), Double.leastNormalMagnitude),
++                        initialFeasibilityScale: 0.0,
++                        backtrackCount: 0,
++                        finalTrialStepScale: 0.0,
++                        minimumTrialEnergyDifference: 0.0,
+@@ -959,0 +987,8 @@
++                let deltaNorm = sqrt(linear.solution.reduce(0.0) { $0 + $1 * $1 })
++                var maximumParticleDelta = 0.0
++                for particle in state.positions.indices {
++                    let base = dofByParticle[particle]
++                    if base >= 0 {
++                        maximumParticleDelta = max(maximumParticleDelta, hypot(linear.solution[base], linear.solution[base + 1]))
++                    }
++                }
+@@ -968,0 +1004,9 @@
++                        gradientNorm: sqrt(gradientNormSquared),
++                        deltaNorm: deltaNorm,
++                        maximumParticleDelta: maximumParticleDelta,
++                        predictedDecrease: predictedDecrease,
++                        roundoffFloor: roundoffFloor,
++                        initialFeasibilityScale: 1.0,
++                        backtrackCount: 0,
++                        finalTrialStepScale: 0.0,
++                        minimumTrialEnergyDifference: 0.0,
+@@ -980,0 +1025,3 @@
++                var backtrackCount = 0
++                var finalTrialStepScale = acceptedScale
++                var minimumTrialEnergyDifference = Double.infinity
+@@ -981,0 +1029 @@
++                    finalTrialStepScale = acceptedScale
+@@ -989,0 +1038,3 @@
++                    if trialEnergy.isFinite {
++                        minimumTrialEnergyDifference = min(minimumTrialEnergyDifference, trialEnergy - system.energy)
++                    }
+@@ -994,0 +1046 @@
++                    backtrackCount += 1
+@@ -1005,0 +1058,9 @@
++                    gradientNorm: sqrt(gradientNormSquared),
++                    deltaNorm: deltaNorm,
++                    maximumParticleDelta: maximumParticleDelta,
++                    predictedDecrease: predictedDecrease,
++                    roundoffFloor: roundoffFloor,
++                    initialFeasibilityScale: feasibilityScale,
++                    backtrackCount: backtrackCount,
++                    finalTrialStepScale: finalTrialStepScale,
++                    minimumTrialEnergyDifference: minimumTrialEnergyDifference,

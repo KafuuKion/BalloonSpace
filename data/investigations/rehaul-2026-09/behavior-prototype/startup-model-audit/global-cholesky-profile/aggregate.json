@@ -1,0 +1,30 @@
+{
+  "shapes": [
+    {
+      "shape": "round",
+      "frameElapsed": 0.06412291526794434,
+      "outerCount": 34,
+      "outerCPU": 0.07342,
+      "materialAssembly": 0.0036479999999999993,
+      "sparseAssembly": 0.032816000000000005,
+      "factorization": 0.029481000000000004,
+      "sparseSolve": 0.000999,
+      "feasibilityGeometry": 0.001961,
+      "lineSearchEnergy": 0.003638,
+      "maxRelativeResidual": 5.610189555509207E-14
+    },
+    {
+      "shape": "treble",
+      "frameElapsed": 0.05860292911529541,
+      "outerCount": 37,
+      "outerCPU": 0.070439,
+      "materialAssembly": 0.0038349999999999986,
+      "sparseAssembly": 0.03659099999999999,
+      "factorization": 0.022553000000000004,
+      "sparseSolve": 0.000759,
+      "feasibilityGeometry": 0.0018709999999999996,
+      "lineSearchEnergy": 0.003948,
+      "maxRelativeResidual": 2.5846716704615813E-13
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import Foundation
+import Accelerate
+import Darwin
 
 public struct Vec2: Equatable, Sendable {
     public var x: Double
@@ -516,6 +518,48 @@ public struct StepResult: Sendable {
     public var elapsedSeconds: Double
 }
 
+public enum GlobalMaterialExperimentError: Error, Equatable, Sendable {
+    case angleConstraintsUnsupported
+    case groundUnsupported
+    case zeroComplianceGrabUnsupported
+}
+
+public enum GlobalMaterialAreaCoupling: String, Sendable {
+    case localCells
+    case sharedCavity
+}
+
+public enum GlobalMaterialStopReason: String, Sendable {
+    case completed
+    case converged
+    case stalled
+    case factorizationFailed
+    case nonFiniteState
+    case invalidTopology
+}
+
+public struct GlobalMaterialOuterDiagnostic: Sendable {
+    public var substepIndex: Int
+    public var outerIteration: Int
+    public var energyBefore: Double
+    public var energyAfter: Double
+    public var acceptedStepScale: Double
+    public var linearResidualNorm: Double
+    public var relativeLinearResidual: Double
+    public var cpuSeconds: Double
+}
+
+public struct GlobalMaterialStepResult: Sendable {
+    public var positions: [Vec2]
+    public var velocities: [Vec2]
+    public var failure: KernelFailure?
+    public var stopReason: GlobalMaterialStopReason
+    public var diagnostics: KernelDiagnostics
+    public var outerDiagnostics: [GlobalMaterialOuterDiagnostic]
+    public var solverAreaPressureAvailable: Bool
+    public var elapsedSeconds: Double
+}
+
 public enum Geometry {
     public static func signedArea(positions: [Vec2], indices: [Int]) -> Double {
         guard indices.count >= 3 else { return 0.0 }
@@ -603,7 +647,54 @@ private struct MaterialTriangleKey: Hashable {
     }
 }
 
+private struct GlobalEnergyJacobianEntry {
+    let dof: Int
+    let value: Double
+}
+
+private struct GlobalEnergyRow {
+    let patternIndex: Int
+    let residual: Double
+    let inverseCompliance: Double
+    let jacobian: [GlobalEnergyJacobianEntry]
+}
+
+private struct GlobalEnergySystem {
+    var energy: Double
+    var gradient: [Double]
+    var rows: [GlobalEnergyRow]
+    var massDiagonal: [Double]
+    var sharedAreaGradient: [Double]?
+    var sharedAreaCompliance: Double?
+}
+
+private struct SparseSymmetricKey: Hashable {
+    let column: Int
+    let row: Int
+
+    init(_ first: Int, _ second: Int) {
+        column = min(first, second)
+        row = max(first, second)
+    }
+}
+
+private struct SparseSolveResult {
+    var solution: [Double]
+    var residualNorm: Double
+    var relativeResidual: Double
+}
+
+private struct GlobalSparsePattern {
+    var columnStarts: [Int]
+    var rowIndices: [Int32]
+    let diagonalSlots: [Int]
+    let rowPairSlots: [[Int]]
+    let symbolicFactorization: SparseOpaqueSymbolicFactorization?
+}
+
 public struct Kernel: Sendable {
+    private static let globalMaterialCorrectionTolerance = 1e-7 // m
+
     public var state: ParticleState
     public let reference: ReferenceShape
     public let parameters: KernelParameters
@@ -779,6 +870,631 @@ public struct Kernel: Sendable {
         }
 
         return makeResult(failure: failure, ground: ground, started: started)
+    }
+
+    public mutating func stepGlobalMaterialExperiment(
+        dt: Double = PrototypeDefaults.timeStep,
+        substeps: Int = PrototypeDefaults.substeps,
+        gravity: Vec2,
+        ground: Ground? = nil,
+        areaCoupling: GlobalMaterialAreaCoupling = .localCells
+    ) throws -> GlobalMaterialStepResult {
+        precondition(dt > 0.0 && dt.isFinite, "dt must be finite and positive")
+        precondition(substeps > 0, "substeps must be positive")
+        precondition(gravity.isFinite, "gravity must be finite")
+        guard reference.angleConstraints.isEmpty else { throw GlobalMaterialExperimentError.angleConstraintsUnsupported }
+        guard ground == nil else { throw GlobalMaterialExperimentError.groundUnsupported }
+        guard grab?.compliance != 0.0 else { throw GlobalMaterialExperimentError.zeroComplianceGrabUnsupported }
+
+        let started = Date().timeIntervalSinceReferenceDate
+        let outerIterationBudget = 8
+        completedSubsteps = 0
+        lastIterations = outerIterationBudget
+        feasibilityLimitedUpdateCount = 0
+        minimumFeasibilityStepScale = 1.0
+        lastDistanceLambdas = []
+        lastTriangleLambdas = []
+        lastAreaLambdas = []
+        var outerDiagnostics: [GlobalMaterialOuterDiagnostic] = []
+        var stopReason: GlobalMaterialStopReason = .completed
+
+        if let failure {
+            return makeGlobalMaterialResult(failure: failure, stopReason: .invalidTopology, outerDiagnostics: outerDiagnostics, started: started)
+        }
+        updateActiveInflationReference()
+        if !state.positions.allSatisfy(\.isFinite) || !state.velocities.allSatisfy(\.isFinite) {
+            failure = .nonFiniteState
+            return makeGlobalMaterialResult(failure: failure, stopReason: .nonFiniteState, outerDiagnostics: outerDiagnostics, started: started)
+        }
+        if !topologyIsValid(positions: state.positions, checkOrientation: true) {
+            failure = .invalidTopology
+            return makeGlobalMaterialResult(failure: failure, stopReason: .invalidTopology, outerDiagnostics: outerDiagnostics, started: started)
+        }
+
+        let h = dt / Double(substeps)
+        lastSubstepDuration = h
+        let (dofByParticle, dofCount) = makeFreeDOFMap()
+        guard var sparsePattern = makeGlobalSparsePattern(dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling) else {
+            return makeGlobalMaterialResult(failure: failure, stopReason: .factorizationFailed, outerDiagnostics: outerDiagnostics, started: started)
+        }
+        defer {
+            if let symbolicFactorization = sparsePattern.symbolicFactorization {
+                SparseCleanup(symbolicFactorization)
+            }
+        }
+        for substepIndex in 0..<substeps {
+            stopReason = .completed
+            updateActiveInflationReference()
+            let substepStart = state.positions
+            let damping = exp(-parameters.dampingRate * h)
+            var inertialTarget = substepStart
+            for particle in state.positions.indices where state.inverseMasses[particle] > 0.0 {
+                let dampedVelocity = state.velocities[particle] * damping
+                inertialTarget[particle] = substepStart[particle] + dampedVelocity * h + gravity * (h * h)
+            }
+
+            var abortRemainingSubsteps = false
+            for outerIteration in 0..<outerIterationBudget {
+                let cpuStarted = clock()
+                let system = makeGlobalEnergySystem(
+                    positions: state.positions,
+                    inertialTarget: inertialTarget,
+                    h: h,
+                    dofByParticle: dofByParticle,
+                    dofCount: dofCount,
+                    areaCoupling: areaCoupling
+                )
+                let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
+                if gradientNormSquared == 0.0 {
+                    outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
+                        substepIndex: substepIndex,
+                        outerIteration: outerIteration,
+                        energyBefore: system.energy,
+                        energyAfter: system.energy,
+                        acceptedStepScale: 0.0,
+                        linearResidualNorm: 0.0,
+                        relativeLinearResidual: 0.0,
+                        cpuSeconds: Self.cpuSeconds(since: cpuStarted)
+                    ))
+                    stopReason = .converged
+                    break
+                }
+
+                let rightHandSide = system.gradient.map { -$0 }
+                guard let linear = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &sparsePattern) else {
+                    outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
+                        substepIndex: substepIndex,
+                        outerIteration: outerIteration,
+                        energyBefore: system.energy,
+                        energyAfter: system.energy,
+                        acceptedStepScale: 0.0,
+                        linearResidualNorm: .infinity,
+                        relativeLinearResidual: .infinity,
+                        cpuSeconds: Self.cpuSeconds(since: cpuStarted)
+                    ))
+                    stopReason = .factorizationFailed
+                    abortRemainingSubsteps = true
+                    break
+                }
+
+                let displacements = displacements(from: linear.solution, dofByParticle: dofByParticle)
+                let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
+                let feasibilityScale = feasiblePredictionScale(displacements: displacements)
+                recordFeasibilityScale(feasibilityScale)
+                if maximumCorrection <= Self.globalMaterialCorrectionTolerance && feasibilityScale == 1.0 {
+                    let trial = zip(state.positions, displacements).map { $0 + $1 }
+                    let trialEnergy = globalEnergy(
+                        positions: trial,
+                        inertialTarget: inertialTarget,
+                        h: h,
+                        dofByParticle: dofByParticle,
+                        dofCount: dofCount,
+                        areaCoupling: areaCoupling
+                    )
+                    outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
+                        substepIndex: substepIndex,
+                        outerIteration: outerIteration,
+                        energyBefore: system.energy,
+                        energyAfter: trialEnergy,
+                        acceptedStepScale: 1.0,
+                        linearResidualNorm: linear.residualNorm,
+                        relativeLinearResidual: linear.relativeResidual,
+                        cpuSeconds: Self.cpuSeconds(since: cpuStarted)
+                    ))
+                    state.positions = trial
+                    stopReason = .converged
+                    break
+                }
+
+                var acceptedScale = feasibilityScale
+                var acceptedPositions: [Vec2]?
+                var acceptedEnergy = system.energy
+                while acceptedScale >= Double.ulpOfOne {
+                    let trial = zip(state.positions, displacements).map { $0 + $1 * acceptedScale }
+                    let trialEnergy = globalEnergy(
+                        positions: trial,
+                        inertialTarget: inertialTarget,
+                        h: h,
+                        dofByParticle: dofByParticle,
+                        dofCount: dofCount,
+                        areaCoupling: areaCoupling
+                    )
+                    if trialEnergy.isFinite && trialEnergy < system.energy {
+                        acceptedPositions = trial
+                        acceptedEnergy = trialEnergy
+                        break
+                    }
+                    acceptedScale *= 0.5
+                }
+
+                outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
+                    substepIndex: substepIndex,
+                    outerIteration: outerIteration,
+                    energyBefore: system.energy,
+                    energyAfter: acceptedEnergy,
+                    acceptedStepScale: acceptedPositions == nil ? 0.0 : acceptedScale,
+                    linearResidualNorm: linear.residualNorm,
+                    relativeLinearResidual: linear.relativeResidual,
+                    cpuSeconds: Self.cpuSeconds(since: cpuStarted)
+                ))
+                guard let acceptedPositions else {
+                    stopReason = .stalled
+                    abortRemainingSubsteps = true
+                    break
+                }
+                state.positions = acceptedPositions
+            }
+
+            for particle in state.positions.indices {
+                if state.inverseMasses[particle] > 0.0 {
+                    state.velocities[particle] = (state.positions[particle] - substepStart[particle]) / h
+                } else {
+                    state.positions[particle] = substepStart[particle]
+                    state.velocities[particle] = .zero
+                }
+            }
+            state.previousPositions = substepStart
+            completedSubsteps += 1
+
+            if !state.positions.allSatisfy(\.isFinite) || !state.velocities.allSatisfy(\.isFinite) {
+                failure = .nonFiniteState
+                stopReason = .nonFiniteState
+                break
+            }
+            if !topologyIsValid(positions: state.positions, checkOrientation: true) {
+                failure = .invalidTopology
+                stopReason = .invalidTopology
+                break
+            }
+            if abortRemainingSubsteps { break }
+        }
+
+        return makeGlobalMaterialResult(failure: failure, stopReason: stopReason, outerDiagnostics: outerDiagnostics, started: started)
+    }
+
+    private func makeFreeDOFMap() -> ([Int], Int) {
+        var dofByParticle = Array(repeating: -1, count: state.positions.count)
+        var next = 0
+        for particle in state.positions.indices where state.inverseMasses[particle] > 0.0 {
+            dofByParticle[particle] = next
+            next += 2
+        }
+        return (dofByParticle, next)
+    }
+
+    private func displacements(from vector: [Double], dofByParticle: [Int]) -> [Vec2] {
+        state.positions.indices.map { particle in
+            let base = dofByParticle[particle]
+            return base >= 0 ? Vec2(x: vector[base], y: vector[base + 1]) : .zero
+        }
+    }
+
+    private func makeGlobalEnergySystem(
+        positions: [Vec2],
+        inertialTarget: [Vec2],
+        h: Double,
+        dofByParticle: [Int],
+        dofCount: Int,
+        areaCoupling: GlobalMaterialAreaCoupling
+    ) -> GlobalEnergySystem {
+        var energy = 0.0
+        var gradient = Array(repeating: 0.0, count: dofCount)
+        var rows: [GlobalEnergyRow] = []
+        var massDiagonal = Array(repeating: 0.0, count: dofCount)
+        var nextPatternIndex = 0
+
+        for particle in positions.indices {
+            let base = dofByParticle[particle]
+            if base < 0 { continue }
+            let mass = 1.0 / state.inverseMasses[particle]
+            let coefficient = mass / (h * h)
+            let displacement = positions[particle] - inertialTarget[particle]
+            energy += 0.5 * coefficient * displacement.lengthSquared
+            gradient[base] += coefficient * displacement.x
+            gradient[base + 1] += coefficient * displacement.y
+            massDiagonal[base] = coefficient
+            massDiagonal[base + 1] = coefficient
+        }
+
+        func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
+            var result: [GlobalEnergyJacobianEntry] = []
+            result.reserveCapacity(indices.count * 2)
+            for local in indices.indices {
+                let base = dofByParticle[indices[local]]
+                if base < 0 { continue }
+                result.append(GlobalEnergyJacobianEntry(dof: base, value: gradients[local].x))
+                result.append(GlobalEnergyJacobianEntry(dof: base + 1, value: gradients[local].y))
+            }
+            return result
+        }
+
+        func addRow(patternIndex: Int, residual: Double, inverseCompliance: Double, jacobian: [GlobalEnergyJacobianEntry]) {
+            energy += 0.5 * inverseCompliance * residual * residual
+            let scale = inverseCompliance * residual
+            for entry in jacobian { gradient[entry.dof] += scale * entry.value }
+            rows.append(GlobalEnergyRow(patternIndex: patternIndex, residual: residual, inverseCompliance: inverseCompliance, jacobian: jacobian))
+        }
+
+        for constraint in reference.distanceConstraints {
+            let patternIndex = nextPatternIndex
+            nextPatternIndex += 1
+            let delta = positions[constraint.i] - positions[constraint.j]
+            let length = delta.length
+            if length <= parameters.geometryTolerance { continue }
+            let residual = length - constraint.restLength
+            if constraint.region != .knot && residual <= 0.0 { continue }
+            let direction = delta / length
+            addRow(
+                patternIndex: patternIndex,
+                residual: residual,
+                inverseCompliance: 1.0 / constraint.compliance,
+                jacobian: entries(indices: [constraint.i, constraint.j], gradients: [direction, -direction])
+            )
+        }
+
+        for index in reference.triangleConstraints.indices {
+            let constraint = reference.triangleConstraints[index]
+            let metric = activeShapeMetrics[index]
+            let evaluation = constraint.evaluate(positions: positions, metric: metric)
+            let inverseCompliance = constraint.shearModulusMu2D * metric.referenceArea
+            let indices = [constraint.i0, constraint.i1, constraint.i2]
+            addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC1.i0, evaluation.gradientsC1.i1, evaluation.gradientsC1.i2]))
+            nextPatternIndex += 1
+            addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC2.i0, evaluation.gradientsC2.i1, evaluation.gradientsC2.i2]))
+            nextPatternIndex += 1
+        }
+
+        if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
+            for index in reference.triangleAreaConstraints.indices {
+                let constraint = reference.triangleAreaConstraints[index]
+                let evaluation = constraint.evaluate(positions: positions)
+                let weight = constraint.normalArea / normalTriangleAreaSum
+                let compliance = parameters.areaCompliance * weight
+                addRow(
+                    patternIndex: nextPatternIndex,
+                    residual: evaluation.signedArea - activeAreaGoals[index],
+                    inverseCompliance: 1.0 / compliance,
+                    jacobian: entries(
+                        indices: [constraint.i0, constraint.i1, constraint.i2],
+                        gradients: [evaluation.gradients.i0, evaluation.gradients.i1, evaluation.gradients.i2]
+                    )
+                )
+                nextPatternIndex += 1
+            }
+        }
+
+        var sharedAreaGradient: [Double]?
+        var sharedAreaCompliance: Double?
+        if areaCoupling == .sharedCavity {
+            var particleGradients = Array(repeating: Vec2.zero, count: positions.count)
+            let actualArea = orientedNetAreaAndGradients(positions: positions, gradients: &particleGradients)
+            let residual = actualArea - areaGoal
+            let inverseCompliance = 1.0 / parameters.areaCompliance
+            energy += 0.5 * inverseCompliance * residual * residual
+            var dofGradient = Array(repeating: 0.0, count: dofCount)
+            for particle in positions.indices {
+                let base = dofByParticle[particle]
+                if base < 0 { continue }
+                dofGradient[base] = particleGradients[particle].x
+                dofGradient[base + 1] = particleGradients[particle].y
+                gradient[base] += inverseCompliance * residual * particleGradients[particle].x
+                gradient[base + 1] += inverseCompliance * residual * particleGradients[particle].y
+            }
+            sharedAreaGradient = dofGradient
+            sharedAreaCompliance = parameters.areaCompliance
+        }
+
+        if let grab {
+            let base = dofByParticle[grab.vertex]
+            if base >= 0 {
+                let inverseCompliance = 1.0 / grab.compliance
+                addRow(patternIndex: nextPatternIndex, residual: positions[grab.vertex].x - grab.target.x, inverseCompliance: inverseCompliance, jacobian: [GlobalEnergyJacobianEntry(dof: base, value: 1.0)])
+                nextPatternIndex += 1
+                addRow(patternIndex: nextPatternIndex, residual: positions[grab.vertex].y - grab.target.y, inverseCompliance: inverseCompliance, jacobian: [GlobalEnergyJacobianEntry(dof: base + 1, value: 1.0)])
+                nextPatternIndex += 1
+            }
+        }
+
+        return GlobalEnergySystem(
+            energy: energy,
+            gradient: gradient,
+            rows: rows,
+            massDiagonal: massDiagonal,
+            sharedAreaGradient: sharedAreaGradient,
+            sharedAreaCompliance: sharedAreaCompliance
+        )
+    }
+
+    private func globalEnergy(
+        positions: [Vec2],
+        inertialTarget: [Vec2],
+        h: Double,
+        dofByParticle: [Int],
+        dofCount: Int,
+        areaCoupling: GlobalMaterialAreaCoupling
+    ) -> Double {
+        makeGlobalEnergySystem(
+            positions: positions,
+            inertialTarget: inertialTarget,
+            h: h,
+            dofByParticle: dofByParticle,
+            dofCount: dofCount,
+            areaCoupling: areaCoupling
+        ).energy
+    }
+
+    private func makeGlobalSparsePattern(
+        dofByParticle: [Int],
+        dofCount: Int,
+        areaCoupling: GlobalMaterialAreaCoupling
+    ) -> GlobalSparsePattern? {
+        if dofCount == 0 {
+            return GlobalSparsePattern(
+                columnStarts: [0],
+                rowIndices: [],
+                diagonalSlots: [],
+                rowPairSlots: [],
+                symbolicFactorization: nil
+            )
+        }
+
+        func dofs(for indices: [Int]) -> [Int] {
+            var result: [Int] = []
+            result.reserveCapacity(indices.count * 2)
+            for particle in indices {
+                let base = dofByParticle[particle]
+                if base >= 0 {
+                    result.append(base)
+                    result.append(base + 1)
+                }
+            }
+            return result
+        }
+
+        var rowDOFs: [[Int]] = []
+        rowDOFs.reserveCapacity(
+            reference.distanceConstraints.count
+                + 2 * reference.triangleConstraints.count
+                + reference.triangleAreaConstraints.count
+                + (grab == nil ? 0 : 2)
+        )
+        for constraint in reference.distanceConstraints {
+            rowDOFs.append(dofs(for: [constraint.i, constraint.j]))
+        }
+        for constraint in reference.triangleConstraints {
+            let shapeDOFs = dofs(for: [constraint.i0, constraint.i1, constraint.i2])
+            rowDOFs.append(shapeDOFs)
+            rowDOFs.append(shapeDOFs)
+        }
+        if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
+            for constraint in reference.triangleAreaConstraints {
+                rowDOFs.append(dofs(for: [constraint.i0, constraint.i1, constraint.i2]))
+            }
+        }
+        if let grab {
+            let base = dofByParticle[grab.vertex]
+            if base >= 0 {
+                rowDOFs.append([base])
+                rowDOFs.append([base + 1])
+            }
+        }
+
+        var keys: Set<SparseSymmetricKey> = []
+        keys.reserveCapacity(dofCount * 8)
+        for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
+        for dofs in rowDOFs {
+            for first in dofs.indices {
+                for second in 0...first { keys.insert(SparseSymmetricKey(dofs[first], dofs[second])) }
+            }
+        }
+        let orderedKeys = keys.sorted {
+            $0.column == $1.column ? $0.row < $1.row : $0.column < $1.column
+        }
+        let slotByKey = Dictionary(uniqueKeysWithValues: orderedKeys.enumerated().map { ($0.element, $0.offset) })
+        var columnStarts = Array(repeating: 0, count: dofCount + 1)
+        var rowIndices: [Int32] = []
+        rowIndices.reserveCapacity(orderedKeys.count)
+        var entryIndex = 0
+        for column in 0..<dofCount {
+            columnStarts[column] = entryIndex
+            while entryIndex < orderedKeys.count && orderedKeys[entryIndex].column == column {
+                rowIndices.append(Int32(orderedKeys[entryIndex].row))
+                entryIndex += 1
+            }
+        }
+        columnStarts[dofCount] = entryIndex
+        let diagonalSlots = (0..<dofCount).map { slotByKey[SparseSymmetricKey($0, $0)]! }
+        let rowPairSlots = rowDOFs.map { dofs in
+            var slots: [Int] = []
+            slots.reserveCapacity(dofs.count * (dofs.count + 1) / 2)
+            for first in dofs.indices {
+                for second in 0...first { slots.append(slotByKey[SparseSymmetricKey(dofs[first], dofs[second])]!) }
+            }
+            return slots
+        }
+
+        var symbolicFactorization: SparseOpaqueSymbolicFactorization?
+        columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
+            rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
+                let attributes = SparseAttributes_t(
+                    transpose: false,
+                    triangle: SparseLowerTriangle,
+                    kind: SparseSymmetric,
+                    _reserved: 0,
+                    _allocatedBySparse: false
+                )
+                let structure = SparseMatrixStructure(
+                    rowCount: Int32(dofCount),
+                    columnCount: Int32(dofCount),
+                    columnStarts: columnBuffer.baseAddress!,
+                    rowIndices: rowBuffer.baseAddress!,
+                    attributes: attributes,
+                    blockSize: 1
+                )
+                symbolicFactorization = SparseFactor(SparseFactorizationCholesky, structure)
+            }
+        }
+        guard let symbolicFactorization else { return nil }
+        if symbolicFactorization.status != SparseStatusOK {
+            SparseCleanup(symbolicFactorization)
+            return nil
+        }
+        return GlobalSparsePattern(
+            columnStarts: columnStarts,
+            rowIndices: rowIndices,
+            diagonalSlots: diagonalSlots,
+            rowPairSlots: rowPairSlots,
+            symbolicFactorization: symbolicFactorization
+        )
+    }
+
+    private static func solveSparsePositiveDefinite(
+        system: GlobalEnergySystem,
+        rightHandSide: [Double],
+        pattern: inout GlobalSparsePattern
+    ) -> SparseSolveResult? {
+        let count = rightHandSide.count
+        if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
+        var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
+        for dof in 0..<count {
+            values[pattern.diagonalSlots[dof]] += system.massDiagonal[dof]
+        }
+        for row in system.rows {
+            let slots = pattern.rowPairSlots[row.patternIndex]
+            var pairIndex = 0
+            for first in row.jacobian.indices {
+                let a = row.jacobian[first]
+                for second in 0...first {
+                    let b = row.jacobian[second]
+                    values[slots[pairIndex]] += row.inverseCompliance * a.value * b.value
+                    pairIndex += 1
+                }
+            }
+        }
+
+        var rightHandSide = rightHandSide
+        var solution = Array(repeating: 0.0, count: count)
+        var sharedAreaGradient = system.sharedAreaGradient ?? Array(repeating: 0.0, count: count)
+        var inverseAreaGradient = Array(repeating: 0.0, count: count)
+        var factorizationSucceeded = false
+        guard let symbolicFactorization = pattern.symbolicFactorization else { return nil }
+        pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
+            pattern.rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
+                values.withUnsafeMutableBufferPointer { valueBuffer in
+                    rightHandSide.withUnsafeMutableBufferPointer { rhsBuffer in
+                        solution.withUnsafeMutableBufferPointer { solutionBuffer in
+                            sharedAreaGradient.withUnsafeMutableBufferPointer { areaGradientBuffer in
+                                inverseAreaGradient.withUnsafeMutableBufferPointer { inverseAreaBuffer in
+                                    let attributes = SparseAttributes_t(
+                                        transpose: false,
+                                        triangle: SparseLowerTriangle,
+                                        kind: SparseSymmetric,
+                                        _reserved: 0,
+                                        _allocatedBySparse: false
+                                    )
+                                    let structure = SparseMatrixStructure(
+                                        rowCount: Int32(count),
+                                        columnCount: Int32(count),
+                                        columnStarts: columnBuffer.baseAddress!,
+                                        rowIndices: rowBuffer.baseAddress!,
+                                        attributes: attributes,
+                                        blockSize: 1
+                                    )
+                                    let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
+                                    let factor = SparseFactor(symbolicFactorization, matrix)
+                                    factorizationSucceeded = factor.status == SparseStatusOK
+                                    if factorizationSucceeded {
+                                        let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
+                                        let solutionVector = DenseVector_Double(count: Int32(count), data: solutionBuffer.baseAddress!)
+                                        SparseSolve(factor, rhsVector, solutionVector)
+                                        if system.sharedAreaGradient != nil {
+                                            let areaGradientVector = DenseVector_Double(count: Int32(count), data: areaGradientBuffer.baseAddress!)
+                                            let inverseAreaVector = DenseVector_Double(count: Int32(count), data: inverseAreaBuffer.baseAddress!)
+                                            SparseSolve(factor, areaGradientVector, inverseAreaVector)
+                                        }
+                                    }
+                                    SparseCleanup(factor)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if !factorizationSucceeded || !solution.allSatisfy(\.isFinite) { return nil }
+
+        if let compliance = system.sharedAreaCompliance, let areaGradient = system.sharedAreaGradient {
+            let gradientDotZ = zip(areaGradient, solution).reduce(0.0) { $0 + $1.0 * $1.1 }
+            let gradientDotU = zip(areaGradient, inverseAreaGradient).reduce(0.0) { $0 + $1.0 * $1.1 }
+            let denominator = compliance + gradientDotU
+            if denominator <= 0.0 || !denominator.isFinite { return nil }
+            let coefficient = gradientDotZ / denominator
+            for dof in 0..<count { solution[dof] -= inverseAreaGradient[dof] * coefficient }
+        }
+
+        var product = zip(system.massDiagonal, solution).map(*)
+        for row in system.rows {
+            let projection = row.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
+            let scale = row.inverseCompliance * projection
+            for entry in row.jacobian { product[entry.dof] += scale * entry.value }
+        }
+        if let compliance = system.sharedAreaCompliance, let areaGradient = system.sharedAreaGradient {
+            let projection = zip(areaGradient, solution).reduce(0.0) { $0 + $1.0 * $1.1 }
+            let scale = projection / compliance
+            for dof in 0..<count { product[dof] += areaGradient[dof] * scale }
+        }
+        var residualSquared = 0.0
+        var rhsSquared = 0.0
+        for dof in 0..<count {
+            let residual = product[dof] - rightHandSide[dof]
+            residualSquared += residual * residual
+            rhsSquared += rightHandSide[dof] * rightHandSide[dof]
+        }
+        let residualNorm = sqrt(residualSquared)
+        let relative = rhsSquared > 0.0 ? residualNorm / sqrt(rhsSquared) : residualNorm
+        return SparseSolveResult(solution: solution, residualNorm: residualNorm, relativeResidual: relative)
+    }
+
+    private static func cpuSeconds(since started: clock_t) -> Double {
+        Double(clock() - started) / Double(CLOCKS_PER_SEC)
+    }
+
+    private func makeGlobalMaterialResult(
+        failure: KernelFailure?,
+        stopReason: GlobalMaterialStopReason,
+        outerDiagnostics: [GlobalMaterialOuterDiagnostic],
+        started: TimeInterval
+    ) -> GlobalMaterialStepResult {
+        GlobalMaterialStepResult(
+            positions: state.positions,
+            velocities: state.velocities,
+            failure: failure,
+            stopReason: stopReason,
+            diagnostics: diagnostics(ground: nil, substepsCompleted: completedSubsteps, iterations: lastIterations),
+            outerDiagnostics: outerDiagnostics,
+            solverAreaPressureAvailable: false,
+            elapsedSeconds: Date().timeIntervalSinceReferenceDate - started
+        )
     }
 
     private static func validateInput(state: ParticleState, reference: ReferenceShape, parameters: KernelParameters) throws {

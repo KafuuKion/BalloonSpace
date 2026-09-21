@@ -734,6 +734,18 @@ private func testCommonInflationReferenceConsistencyAndNormalIdentity() throws {
     for index in currentReference.indices {
         try expectNear((equilibriumKernel.state.positions[index] - currentReference[index]).length, 0.0, tolerance: 1e-13, "solver must not move an exact common reference")
     }
+    var globalEquilibriumKernel = try Kernel(
+        state: ParticleState(positions: currentReference, velocities: Array(repeating: .zero, count: 3), inverseMasses: Array(repeating: 1.0, count: 3)),
+        reference: dynamicReference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    globalEquilibriumKernel.setFill(fill)
+    let globalEquilibriumResult = try globalEquilibriumKernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 1, gravity: .zero)
+    try expect(globalEquilibriumResult.failure == nil, "global common-reference equilibrium must remain valid")
+    try expect(globalEquilibriumResult.stopReason == .converged || globalEquilibriumResult.stopReason == .stalled, "global common-reference equilibrium must converge or report its roundoff-limited no-descent state")
+    for index in currentReference.indices {
+        try expectNear((globalEquilibriumKernel.state.positions[index] - currentReference[index]).length, 0.0, tolerance: 1e-13, "global solver must not move an exact common reference")
+    }
 
     let displaced = [normal[0], normal[1] + Vec2(x: 0.012, y: 0.008), normal[2] + Vec2(x: 0.018, y: -0.006)]
     let fixedReference = ReferenceShape(
@@ -786,6 +798,275 @@ private func testInflationReferenceRejectsInteriorReflection() throws {
     }
 }
 
+private func testGlobalMaterialSpringInertiaAndFixedDOF() throws {
+    let rest = [Vec2.zero, Vec2(x: 1.0, y: 0.0)]
+    let reference = ReferenceShape(
+        restPositions: rest,
+        rings: [],
+        distanceConstraints: [DistanceConstraint(i: 0, j: 1, restLength: 1.0, extensionalRigidityEA: 2.0, region: .knot)],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil
+    )
+    var kernel = try Kernel(
+        state: ParticleState(
+            positions: [.zero, Vec2(x: 1.2, y: 0.0)],
+            velocities: [.zero, .zero],
+            inverseMasses: [0.0, 0.5]
+        ),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+    let massCoefficient = 2.0 / (0.1 * 0.1)
+    let springCoefficient = 2.0 / 1.0
+    let expected = (massCoefficient * 1.2 + springCoefficient * 1.0) / (massCoefficient + springCoefficient)
+    try expect(result.failure == nil, "global spring solve must remain valid")
+    try expect(result.stopReason == .converged || result.stopReason == .completed, "global spring solve must complete or converge")
+    try expectNear(kernel.state.positions[0].x, 0.0, tolerance: 0.0, "fixed particle must be eliminated from global DOFs")
+    try expectNear(kernel.state.positions[1].x, expected, tolerance: 1e-12, "global spring solve must match the analytic inertial minimizer")
+    try expectNear(kernel.state.positions[1].y, 0.0, tolerance: 1e-14, "one-dimensional spring fixture must not gain transverse motion")
+    try expect(!result.outerDiagnostics.isEmpty, "global solve must report outer diagnostics")
+    try expect(result.outerDiagnostics[0].energyAfter < result.outerDiagnostics[0].energyBefore, "first global step must lower Phi")
+    try expect(result.outerDiagnostics[0].relativeLinearResidual < 1e-12, "direct Cholesky solve must have a small linear residual")
+    try expect(!result.solverAreaPressureAvailable, "XPBD solver pressure must be marked unavailable for the global solve")
+}
+
+private func testGlobalMaterialStaticStateDoesNotMove() throws {
+    let rest = [Vec2.zero, Vec2(x: 1.0, y: 0.0)]
+    let reference = ReferenceShape(
+        restPositions: rest,
+        rings: [],
+        distanceConstraints: [DistanceConstraint(i: 0, j: 1, restLength: 1.0, extensionalRigidityEA: 2.0, region: .knot)],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil
+    )
+    var kernel = try Kernel(
+        state: ParticleState(positions: rest, velocities: [.zero, .zero], inverseMasses: [0.0, 1.0]),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+    try expect(result.failure == nil, "static global solve must remain valid")
+    try expect(result.stopReason == .converged, "zero-gradient global solve must report convergence")
+    try expect(kernel.state.positions == rest, "zero-gradient global solve must not move particles")
+    try expect(result.outerDiagnostics.count == 1, "zero-gradient global solve must stop after its diagnostic record")
+    try expectNear(result.outerDiagnostics[0].energyBefore, result.outerDiagnostics[0].energyAfter, tolerance: 0.0, "static energy must stay unchanged")
+
+    var allFixedKernel = try Kernel(
+        state: ParticleState(positions: rest, velocities: [.zero, .zero], inverseMasses: [0.0, 0.0]),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let allFixedResult = try allFixedKernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+    try expect(allFixedResult.failure == nil && allFixedResult.stopReason == .converged, "all-fixed zero-DOF state must converge without factorization")
+    try expect(allFixedKernel.state.positions == rest, "all-fixed zero-DOF state must remain unchanged")
+}
+
+private func testGlobalMaterialSubMicronCorrectionAppliesBeforeStopping() throws {
+    let rest = [Vec2.zero, Vec2(x: 1.0, y: 0.0)]
+    let start = Vec2(x: 1.000005, y: 0.0)
+    let reference = ReferenceShape(
+        restPositions: rest,
+        rings: [],
+        distanceConstraints: [DistanceConstraint(i: 0, j: 1, restLength: 1.0, extensionalRigidityEA: 2.0, region: .knot)],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil
+    )
+    var kernel = try Kernel(
+        state: ParticleState(positions: [.zero, start], velocities: [.zero, .zero], inverseMasses: [0.0, 0.5]),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+    let analyticCorrection = abs((2.0 / (2.0 / 0.01 + 2.0)) * (start.x - 1.0))
+    let expectedPosition = start.x - analyticCorrection
+    try expect(analyticCorrection < 1e-7, "fixture correction must be below the fixed 0.1 micrometer threshold")
+    try expect(result.failure == nil && result.stopReason == .converged, "submicron correction must stop as converged")
+    try expect(result.outerDiagnostics.count == 1, "submicron correction must stop on the first outer iteration")
+    try expectNear(kernel.state.positions[1].x, expectedPosition, tolerance: 1e-14, "submicron correction must apply the analytic full step before stopping")
+    try expectNear(result.outerDiagnostics[0].acceptedStepScale, 1.0, tolerance: 0.0, "submicron correction must record a full accepted step")
+    try expectNear(result.outerDiagnostics[0].energyAfter, 0.5 * (2.0 / 0.01) * pow(kernel.state.positions[1].x - start.x, 2) + 0.5 * 2.0 * pow(kernel.state.positions[1].x - 1.0, 2), tolerance: 1e-22, "submicron correction must report the applied trial energy")
+}
+
+private func testGlobalMaterialSubMicronFreeMotionPreservesVelocity() throws {
+    let rest = [Vec2.zero, Vec2(x: 1.0, y: 0.0)]
+    let reference = ReferenceShape(
+        restPositions: rest,
+        rings: [],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil
+    )
+    let velocity = Vec2(x: 1e-5, y: -2e-6)
+    let dt = 1.0 / 60.0
+    var kernel = try Kernel(
+        state: ParticleState(positions: rest, velocities: [velocity, Vec2(x: 3.0, y: 4.0)], inverseMasses: [1.0, 0.0]),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let result = try kernel.stepGlobalMaterialExperiment(dt: dt, substeps: 4, gravity: .zero)
+    try expect(result.failure == nil && result.stopReason == .converged, "submicron free motion must converge after applying each inertial step")
+    try expectNear(kernel.state.positions[0].x, velocity.x * dt, tolerance: 1e-15, "submicron free motion must accumulate horizontal displacement")
+    try expectNear(kernel.state.positions[0].y, velocity.y * dt, tolerance: 1e-15, "submicron free motion must accumulate vertical displacement")
+    try expectNear(kernel.state.velocities[0].x, velocity.x, tolerance: 1e-15, "submicron free motion must preserve horizontal velocity")
+    try expectNear(kernel.state.velocities[0].y, velocity.y, tolerance: 1e-15, "submicron free motion must preserve vertical velocity")
+    try expect(kernel.state.positions[1] == rest[1] && kernel.state.velocities[1] == .zero, "fixed particle control must remain fixed")
+}
+
+private func testGlobalMaterialExperimentRejectsUnsupportedRows() throws {
+    var angleKernel = try makeSquareKernel()
+    do {
+        _ = try angleKernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+        throw TestFailure.assertion("global experiment must reject angle rows")
+    } catch GlobalMaterialExperimentError.angleConstraintsUnsupported {}
+
+    var groundKernel = try makeSingleEdgeKernel(currentLength: 0.02, region: .knot)
+    do {
+        _ = try groundKernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, ground: Ground(y: 0.0))
+        throw TestFailure.assertion("global experiment must reject ground rows")
+    } catch GlobalMaterialExperimentError.groundUnsupported {}
+
+    groundKernel.setGrab(GrabConstraint(vertex: 1, target: Vec2(x: 0.03, y: 0.0), compliance: 0.0))
+    do {
+        _ = try groundKernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+        throw TestFailure.assertion("global experiment must reject zero-compliance grab rows")
+    } catch GlobalMaterialExperimentError.zeroComplianceGrabUnsupported {}
+}
+
+private func testGlobalSparsePatternKeepsInactiveTensionSlots() throws {
+    let rest = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 1.0, y: 0.0)]
+    let reference = ReferenceShape(
+        restPositions: rest,
+        rings: [],
+        distanceConstraints: [
+            DistanceConstraint(i: 0, j: 1, restLength: 1.0, extensionalRigidityEA: 2.0, region: .membrane),
+            DistanceConstraint(i: 0, j: 2, restLength: 1.0, extensionalRigidityEA: 2.0, region: .knot),
+        ],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.0, normalArea: 0.0, maxArea: 0.0),
+        neck: nil
+    )
+    var kernel = try Kernel(
+        state: ParticleState(
+            positions: [.zero, Vec2(x: 0.5, y: 0.0), Vec2(x: 1.2, y: 0.0)],
+            velocities: [.zero, .zero, .zero],
+            inverseMasses: [0.0, 1.0, 0.5]
+        ),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero)
+    let expectedKnotX = ((2.0 / 0.01) * 1.2 + 2.0 * 1.0) / ((2.0 / 0.01) + 2.0)
+    try expect(result.failure == nil, "inactive-tension sparse fixture must remain valid")
+    try expectNear(kernel.state.positions[1].x, 0.5, tolerance: 1e-14, "inactive tension row must not move its particle")
+    try expectNear(kernel.state.positions[2].x, expectedKnotX, tolerance: 1e-12, "later knot row must use its own cached slots")
+    try expect((result.outerDiagnostics.map(\.relativeLinearResidual).max() ?? .infinity) < 1e-12, "cached row slots must preserve the direct linear residual")
+}
+
+private func testSharedCavityAreaRankOneAnalyticTriangle() throws {
+    let bottomLeft = Vec2(x: 0.1, y: 0.2)
+    let bottomRight = Vec2(x: 1.1, y: 0.5)
+    let freeStart = Vec2(x: 0.4, y: 1.4)
+    let positions = [bottomLeft, bottomRight, freeStart]
+    let goal = 0.7
+    let alpha = 0.05
+    let triangleArea = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: goal, normalArea: goal, maxArea: goal)
+    let reference = ReferenceShape(
+        restPositions: positions,
+        rings: [Ring(indices: [0, 1, 2], role: .outer)],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: goal, normalArea: goal, maxArea: goal),
+        neck: nil,
+        triangleAreaConstraints: [triangleArea]
+    )
+    var kernel = try Kernel(
+        state: ParticleState(positions: positions, velocities: [.zero, .zero, .zero], inverseMasses: [0.0, 0.0, 0.5]),
+        reference: reference,
+        parameters: KernelParameters(areaCompliance: alpha, dampingRate: 0.0)
+    )
+
+    let h = 0.1
+    let edge = bottomRight - bottomLeft
+    let areaGradient = Vec2(x: -0.5 * edge.y, y: 0.5 * edge.x)
+    let initialArea = Geometry.signedArea(positions: positions, indices: [0, 1, 2])
+    let residual = initialArea - goal
+    let massCoefficient = 2.0 / (h * h)
+    let denominator = alpha * massCoefficient + areaGradient.lengthSquared
+    let expected = freeStart - areaGradient * (residual / denominator)
+
+    let result = try kernel.stepGlobalMaterialExperiment(
+        dt: h,
+        substeps: 1,
+        gravity: .zero,
+        areaCoupling: .sharedCavity
+    )
+    try expect(result.failure == nil, "shared cavity analytic triangle must remain valid")
+    try expectNear((kernel.state.positions[2] - expected).length, 0.0, tolerance: 1e-12, "rank-one shared area solve must match the analytic inertial minimizer")
+    try expect(kernel.state.positions[0] == bottomLeft && kernel.state.positions[1] == bottomRight, "fixed tilted bottom edge must remain fixed")
+    try expect((result.outerDiagnostics.map(\.relativeLinearResidual).max() ?? .infinity) < 1e-12, "rank-one shared area solve must satisfy the full linear system")
+    try expectNear(result.diagnostics.constitutivePressure2D, (goal - result.diagnostics.actualNetArea) / alpha, tolerance: 1e-12, "shared cavity pressure must use the global area residual")
+}
+
+private func testSharedCavityCompressionChangesPressureAndFarBoundaryWork() throws {
+    let goal = 1.2
+    let alpha = 0.05
+    let normal = [Vec2(x: 0.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 1.0, y: 1.0), Vec2(x: 0.0, y: 1.0)]
+    let compressed = [normal[0], Vec2(x: 0.8, y: 0.0), normal[2], normal[3]]
+    let areaCell = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: goal, normalArea: goal, maxArea: goal)
+    let reference = ReferenceShape(
+        restPositions: compressed,
+        rings: [Ring(indices: [0, 1, 2, 3], role: .outer)],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: goal, normalArea: goal, maxArea: goal),
+        neck: nil,
+        triangleAreaConstraints: [areaCell]
+    )
+    let parameters = KernelParameters(areaCompliance: alpha, dampingRate: 0.0)
+    let fixedMasses = [0.0, 0.0, 0.0, 1.0]
+    let normalReference = ReferenceShape(
+        restPositions: normal,
+        rings: reference.rings,
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: reference.fillCurve,
+        neck: nil,
+        triangleAreaConstraints: [areaCell]
+    )
+    let normalKernel = try Kernel(
+        state: ParticleState(positions: normal, velocities: Array(repeating: .zero, count: 4), inverseMasses: fixedMasses),
+        reference: normalReference,
+        parameters: parameters
+    )
+    var compressedKernel = try Kernel(
+        state: ParticleState(positions: compressed, velocities: Array(repeating: .zero, count: 4), inverseMasses: fixedMasses),
+        reference: reference,
+        parameters: parameters
+    )
+    let normalPressure = normalKernel.currentDiagnostics().constitutivePressure2D
+    let compressedPressure = compressedKernel.currentDiagnostics().constitutivePressure2D
+    try expect(compressedPressure > normalPressure, "local boundary compression must increase the shared cavity pressure")
+
+    let farBefore = compressedKernel.state.positions[3]
+    let areaBefore = compressedKernel.currentDiagnostics().actualNetArea
+    let result = try compressedKernel.stepGlobalMaterialExperiment(
+        dt: 0.1,
+        substeps: 1,
+        gravity: .zero,
+        areaCoupling: .sharedCavity
+    )
+    let farDisplacement = compressedKernel.state.positions[3] - farBefore
+    let farAreaGradient = Vec2(x: -0.5, y: 0.5)
+    try expect(result.failure == nil, "shared cavity far-boundary fixture must remain valid")
+    try expect(result.diagnostics.actualNetArea > areaBefore, "shared cavity pressure must increase net area")
+    try expect(Vec2.dot(farAreaGradient, farDisplacement) > 0.0, "shared pressure must do positive area virtual work at a far boundary vertex outside the area cell")
+}
+
 @main
 private enum KernelTestMain {
     static func main() {
@@ -813,6 +1094,14 @@ private enum KernelTestMain {
             ("internal triangle reflection failure", testInternalTriangleReflectionFailsWithUnchangedOuterBoundary),
             ("common inflation reference consistency", testCommonInflationReferenceConsistencyAndNormalIdentity),
             ("inflation reference path reflection", testInflationReferenceRejectsInteriorReflection),
+            ("global material spring inertia and fixed DOF", testGlobalMaterialSpringInertiaAndFixedDOF),
+            ("global material static state", testGlobalMaterialStaticStateDoesNotMove),
+            ("global material submicron correction stop", testGlobalMaterialSubMicronCorrectionAppliesBeforeStopping),
+            ("global material submicron free motion", testGlobalMaterialSubMicronFreeMotionPreservesVelocity),
+            ("global material unsupported rows", testGlobalMaterialExperimentRejectsUnsupportedRows),
+            ("global sparse inactive tension slots", testGlobalSparsePatternKeepsInactiveTensionSlots),
+            ("shared cavity rank-one analytic triangle", testSharedCavityAreaRankOneAnalyticTriangle),
+            ("shared cavity pressure far-boundary work", testSharedCavityCompressionChangesPressureAndFarBoundaryWork),
         ]
 
         var failures = 0

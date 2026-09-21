@@ -26,6 +26,18 @@
 
 构造Kernel时会解析检查deflated到normal、normal到max两段中每个材料三角的有向双倍面积二次式。端点及区间内可能存在的二次最小值都必须严格为正；任一段退化或反向会抛出`invalidReference`。这只验证参考路径，不保证实际动力轨迹不会停滞、非邻自交或发生压力归因问题。「共同充盈参考几何」是body展开与拖拽的限范围实验，不是产品模型；颈部仍须由求得的有效压力产生横向鼓起，不能把参考几何随fill变化当作该项验收通过。
 
+2026-09-21的「同步材料能量」实验保留上述材料势能、共同X、目标、质量和原`step`，另提供`stepGlobalMaterialExperiment`。每个小子步构造独立惯性目标`y=xStart+h*vDamped+h²*g`，实际迭代从`xStart`开始。自由位置通过8个Gauss-Newton外层同步更新；每层显式组装`H=M/h²+JᵀWJ`与`-gradPhi`，用本机Accelerate稀疏Cholesky直接求解。固定点从自由DOF消元。全体方向先使用现有材料三角正向上限，再按1/2回退直至总`Phi`严格下降。若没有可下降步，保留最后接受位置并返回`stalled`，不会把未接受的惯性预测写回状态。
+
+该入口只支持当前实验中的tension-only膜/颈边、双向knot边、triangle shape的C1/C2、局部triangle area及正柔度grab。非空angle、非空ground和零柔度grab会分别抛出明确的`GlobalMaterialExperimentError`，不会静默忽略。每个外层由`GlobalMaterialOuterDiagnostic`报告`energyBefore/energyAfter`、`acceptedStepScale`、`linearResidualNorm`、`relativeLinearResidual`和`cpuSeconds`。`GlobalMaterialStepResult.solverAreaPressureAvailable`固定为false，因为旧`solverAreaPressure`来自XPBD乘子，不能冒充直接能量求解的乘子压力。本构面积压力仍可读取，但局部面积应力不等于已建立共享气压。
+
+同步实验在每次调用内预建自由DOF、固定CSC连接、各row的数值贡献槽位并完成一次符号分解；8个外层只更新数值矩阵并做数值分解。所有可能的tension-only边都保留固定连接，即使当前inactive也会推进pattern索引，避免后续row写错槽位。符号句柄在本次调用结束时清理，不进入Kernel跨帧状态。
+
+同步实验的`areaCoupling`显式取`.localCells`或`.sharedCavity`，默认保持`.localCells`。共享模式移除全部局部cell面积row，只使用全腔净面积能量`U_A=(A-A_goal)²/(2*alphaA)`；`A`为外环减孔，`A_goal`仍是当前共同X各三角目标面积之和。全局面积gradient记为`g`，稀疏矩阵`K`只含mass、edge、shape和grab。每个外层复用同一数值分解分别求`z=K^-1*(-gradPhi)`与`u=K^-1*g`，再用`delta=z-u*(g·z)/(alphaA+g·u)`加入秩一面积项，不把`g*gᵀ`写成稠密CSC。完整线性残差按`(K+g*gᵀ/alphaA)*delta-rhs`计算，线搜能量也使用同一个全腔面积能量。
+
+共享模式的2D有效压力为`p=(A_goal-A)/alphaA`，单位N/m。它通过实际净面积gradient作用于整个外环与孔环，不移动实际顶点到参考位置，也不直接搬动颈参考。`solverAreaPressureAvailable`仍为false；该实验检验全腔共享面积压力，不等同于真实气体输运已经解决。
+
+同步Gauss-Newton的数值停止口径固定为：先计算本次未限步修正的材料三角正向可行比例；当全体自由粒子的最大修正长度`<=1e-7m`且完整步可行时，施加该完整微小修正，记录实际trial Phi与`acceptedStepScale=1`，然后记为`converged`，不再要求Phi在浮点表示下严格下降。这样低速自由运动仍会把每个微小惯性步写回位置和速度。若微小方向受几何限制，仍进入原有可行缩步与严格下降线搜；超过该精度且线搜找不到严格下降时仍记为`stalled`。exact-zero gradient继续在求解前直接结束。最终微小更新的Phi可能有舍入级涨幅；`1e-7m`是0.1微米的本次增量停止精度，不是最终位置或能量误差的严格上界，也不改变材料、质量、步长或8外层预算。
+
 参考三角允许顺时针或逆时针，`A0`取绝对面积；三个索引必须不同，`abs(det(Dm))`必须大于`1e-12m²`。运行时要求相对参考的`detF>1e-10`，退化或反射使整个积分返回`invalidTopology`。这是一项离散有效性检查，不是连续防翻转。约束直接更新三个独立物理粒子；真实资产的内部点必须有自己的positions、velocities、inverseMasses并进入三角循环，不能每步由边界MVC插值后忽略链式力。边界碰撞与neck读数仍由真实膜环节点承担。
 
 ## 最小API
@@ -55,6 +67,7 @@ var kernel = try Kernel(
 kernel.setFill(0.5)
 kernel.setGrab(GrabConstraint(vertex: pickedVertex, target: target))
 let result = kernel.step(dt: 1.0 / 120.0, substeps: 2, iterations: 8, gravity: Vec2(x: 0, y: -9.81), ground: Ground(y: 0))
+let globalResult = try kernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0, y: -9.81), areaCoupling: .sharedCavity)
 ```
 
 fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationReferenceGeometry`时，区间内先插值全部参考位置，再由这些位置计算三角`Dm`和面积目标；不提供时保留固定normal形态度量及`TriangleAreaConstraint`的三态标量插值。`StepResult`返回最终positions、velocities、failure、diagnostics和整步耗时。`KernelDiagnostics`字段没有变化，包含`actualNetArea`、`areaGoal`、`areaResidual`、`constitutivePressure2D`、`solverAreaPressure`、可选neck、几何有效性、最后小子步的三类约束乘子、`feasibilityLimitedUpdateCount`、`minimumFeasibilityStepScale`、完成的小子步数与每步迭代数。固定点由`inverseMass=0`表达。`KernelParameters`现只含`areaCompliance`、`dampingRate`和`geometryTolerance`。probe的固定normal-Dm诊断只在临时副本中把Dm固定为normal，同时继续使用动态`a_ref(fill)`和同一动态面积目标，避免同时改变两个因素；它不是公开模式。
@@ -63,12 +76,12 @@ fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationRefer
 
 测试先写在`KernelTests.swift`，首次编译因`Kernel.swift`尚不存在而失败，证据见`red.log`。这只记录初始编译状态，不是回归红灯，也不证明断言有效。此前各阶段负向控制见同目录已有日志。局部面积候选为18通过、0失败；临时副本只反转第3点面积梯度，真实变为14通过、4失败，证据见`local-area-red-green.log`。正向可行步候选为20通过、0失败；临时副本禁用可行步后，线性/二次根测试与lambda同步回归真实变为18通过、2失败，证据见`feasible-step-red-green.log`。
 
-23项测试覆盖此前20项，并新增共同参考的零残差、动态`a_ref`抵消梯度尺度、normal处求解结果不变、参考插值路径区间内反向的解析拒绝，以及无`InflationReferenceGeometry`时非normal fill仍驱动原局部面积目标。临时副本故意把shape Dm固定为normal，同时保留动态面积目标和动态`a_ref`，共同参考测试实际变为21通过、1失败；恢复正确实现后为22通过、0失败，证据见`common-reference-red-green.log`。新增共同参考后曾让nil几何路径把局部面积目标停在normal，新测试在修复前实际为22通过、1失败，修复后为23通过、0失败，证据见`static-reference-fill-red-green.log`。可行步只维持材料三角正向，不能防非邻边或非邻三角自交；约束持续要求越界时也可能在阈值附近停滞并留下较大面积残差。
+此前30项测试验证了最大自由修正`<=1e-7m`时结束outer，但该版本丢弃候选更新，证据见`global-stop-tolerance-red-green.log`。后续设计纠正把解析49.5nm弹簧测试改为断言完整修正后的解析位置，并新增零阻尼、零外力自由粒子以4个小子步保持速度并累计位移的回归；丢弃更新的版本真实为29通过、2失败，修正后31通过、0失败，证据见`global-stop-apply-red-green.log`。此前显著载荷的解析弹簧、固定粒子和exact-zero测试保持通过。全腔压力秩一符号证据见`shared-cavity-red-green.log`，固定稀疏槽位与全局右端符号证据分别见`global-sparse-cache-red-green.log`和`global-material-red-green.log`。可行步只维持材料三角正向，不能防非邻边或非邻三角自交；约束持续要求越界时也可能在阈值附近停滞并留下较大面积残差。
 
 一行复现命令：
 
 ```bash
-cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -O -module-cache-path /private/tmp/balloon-v2-module-cache-release Kernel.swift KernelTests.swift -o /private/tmp/balloon-v2-kernel-tests-release && /private/tmp/balloon-v2-kernel-tests-release
+cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -swift-version 6 -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-global-module-cache-swift6 Kernel.swift KernelTests.swift -framework Accelerate -o /private/tmp/balloon-v2-global-tests-swift6 && /private/tmp/balloon-v2-global-tests-swift6
 ```
 
 ## 实测与推断边界

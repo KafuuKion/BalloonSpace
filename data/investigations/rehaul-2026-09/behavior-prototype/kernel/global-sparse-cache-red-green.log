@@ -1,0 +1,62 @@
+NEGATIVE CONTROL: inactive tension rows deliberately did not advance the fixed sparse pattern index in a temporary copy.
+COMMAND: cd /private/tmp/balloon-v2-global-opt-negative && swiftc -swift-version 6 -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-global-opt-negative-cache Kernel.swift KernelTests.swift -framework Accelerate -o /private/tmp/balloon-v2-global-opt-negative-tests && /private/tmp/balloon-v2-global-opt-negative-tests
+EXPECTED EXIT: 1
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS static reference area goal follows fill
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+PASS collapsed non-ring constraint failure
+PASS tension-only membrane and bilateral knot
+PASS angle force fill smoothstep
+PASS triangle shape math and response
+PASS triangle area math and identities
+PASS feasible area step root math
+PASS feasible step lambda scaling
+PASS internal triangle reflection failure
+PASS common inflation reference consistency
+PASS inflation reference path reflection
+PASS global material spring inertia and fixed DOF
+PASS global material static state
+PASS global material unsupported rows
+FAIL global sparse inactive tension slots: later knot row must use its own cached slots: actual=1.198019802, expected=1.198019801980198, tolerance=1e-12
+RESULT passed=26 failed=1 total=27
+
+CORRECT IMPLEMENTATION
+COMMAND: cd /private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype && swiftc -swift-version 6 -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-global-cache-opt Kernel.swift KernelTests.swift -framework Accelerate -o /private/tmp/balloon-v2-global-tests-opt && /private/tmp/balloon-v2-global-tests-opt
+PASS net area subtracts holes
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS static reference area goal follows fill
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+PASS collapsed non-ring constraint failure
+PASS tension-only membrane and bilateral knot
+PASS angle force fill smoothstep
+PASS triangle shape math and response
+PASS triangle area math and identities
+PASS feasible area step root math
+PASS feasible step lambda scaling
+PASS internal triangle reflection failure
+PASS common inflation reference consistency
+PASS inflation reference path reflection
+PASS global material spring inertia and fixed DOF
+PASS global material static state
+PASS global material unsupported rows
+PASS global sparse inactive tension slots
+RESULT passed=27 failed=0 total=27

@@ -1,0 +1,28 @@
+{
+  "shapes": [
+    {
+      "frameCountEqual": true,
+      "maxAcceptedScaleAbsoluteDifference": 0.0,
+      "maxAreaResidualAbsoluteDifferenceSquareMeters": 0.0,
+      "maxPhiAfterAbsoluteDifference": 3.5236570605778894e-19,
+      "maxPhiBeforeAbsoluteDifference": 3.5236570605778894e-19,
+      "maxPositionAbsoluteDifferenceMeters": 0.0,
+      "maxRelativeLinearResidualDifference": 8.181460488663654e-15,
+      "outerCountsEqual": true,
+      "shape": "round",
+      "statusesEqual": true
+    },
+    {
+      "frameCountEqual": true,
+      "maxAcceptedScaleAbsoluteDifference": 0.0,
+      "maxAreaResidualAbsoluteDifferenceSquareMeters": 0.0,
+      "maxPhiAfterAbsoluteDifference": 3.2526065174565133e-19,
+      "maxPhiBeforeAbsoluteDifference": 3.2526065174565133e-19,
+      "maxPositionAbsoluteDifferenceMeters": 0.0,
+      "maxRelativeLinearResidualDifference": 1.0163123913124288e-13,
+      "outerCountsEqual": true,
+      "shape": "treble",
+      "statusesEqual": true
+    }
+  ]
+}
