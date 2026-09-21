@@ -5,6 +5,8 @@
 ## 入口
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。
+- `docs/handoff/astra-single-ball-response-2-2026-09-21.md`：Fable交Astra的第二份单球升级包，主问题为2D深度与颈环向表示，子问题为动态充气段提交策略与成本，附版本线与长跑纪律同步。
+- `docs/handoff/fable-single-ball-wrapup-2026-09-21.md`：Fable单球阶段收尾报告，各轨最终状态、验收红绿、成本、未实测项、额度事故与接续点。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-model-review/`：模型与求解器只读复核、七资产颈部材料字段及三态宽度和复算脚本。关键梯度实现与红绿日志在上述接续文件指定的隔离分支。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-opus-liquid-commands-2026-09-19.md`：B17之后的水充放气命令发布修复包，包含误加空气、位置、斜坡和液体扣减行为。
