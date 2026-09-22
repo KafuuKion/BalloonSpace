@@ -1004,12 +1004,29 @@ public enum SelfContactBarrier {
         let edge = edge1 - edge0
         let lengthSquared = edge.lengthSquared
         guard lengthSquared > 0.0 else { return nil }
-        let parameter = min(max(Vec2.dot(vertex - edge0, edge) / lengthSquared, 0.0), 1.0)
-        let closest = edge0 + edge * parameter
-        let delta = vertex - closest
-        let distance = delta.length
-        guard distance > 0.0 else { return nil }
-        let normal = delta / distance
+        let relative = vertex - edge0
+        let unclampedParameter = Vec2.dot(relative, edge) / lengthSquared
+        let parameter = min(max(unclampedParameter, 0.0), 1.0)
+        let distance: Double
+        let normal: Vec2
+        if unclampedParameter <= 0.0 {
+            let delta = vertex - edge0
+            distance = delta.length
+            guard distance > 0.0 else { return nil }
+            normal = delta / distance
+        } else if unclampedParameter >= 1.0 {
+            let delta = vertex - edge1
+            distance = delta.length
+            guard distance > 0.0 else { return nil }
+            normal = delta / distance
+        } else {
+            let length = sqrt(lengthSquared)
+            let signedTwiceArea = Vec2.cross(edge, relative)
+            distance = abs(signedTwiceArea) / length
+            guard distance > 0.0 else { return nil }
+            let orientation = signedTwiceArea > 0.0 ? 1.0 : -1.0
+            normal = Vec2(x: -edge.y, y: edge.x) * (orientation / length)
+        }
         return PointEdgeDistanceEvaluation(
             distance: distance,
             edgeParameter: parameter,

@@ -10,7 +10,7 @@
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-local-compression-material-2026-09-21.md`：局部压缩材料已完成round/treble径向与充气首3帧有限验证，notes固定支撑大外力仍失败，整体未验收。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-energy-scale-2026-09-21.md`：面积加权接触能量的notes A/B与离线病态证据，f9冻结诊断支持严重数值病态解释但未证明唯一根因，低秩接触项独立求解仅为未实施方向；用户要求在剩15%阶段wrap-up暂停，暂无Claude交接。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-separated-solve-2026-09-22.md`：决策261接触项分离求解的方案、冻结与动态记录。frame9中原稀疏表示numeric状态-1，分离后的K0与3条接触加1条面积行的小系统均分解成功，15/15门检通过；独立原型46/46，反转`Jz`和漏接触负控均43/46且新增集成回归真实变红。notes12帧及384帧的数值和拓扑门完成，但200mm移动仅54.852111mm、释放形变仅恢复0.002689mm，行为未通过。原始证据为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve-freeze/`、`contact-separated-solve/`和`candidate-coupled-material-step/notes-contact-separated-solve/`。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-distance-precision-2026-09-22.md`：决策262的距离梯度精度候选。f265/f384诊断确认近零gap的投影残差normal不垂直边，gradient与cross解析导数不一致，曲率遗漏同时存在但尚未因果分离；先改内投影距离与法向，尚无新实测结果。原始诊断为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-recovery-diagnosis/`。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-distance-precision-2026-09-22.md`：决策262的距离梯度精度修正。内投影已改cross距离与垂直单位normal，端点仍直接点点差；Decimal旧3/3红、新3/3绿，旧Kernel加新增回归46/47、新Kernel47/47。动态仍待实测，曲率遗漏未作单因结论。原始证据为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-recovery-diagnosis/`和`contact-distance-precision/`。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-second-review/README.md`：提交策略、成本、颈部图像与资产能力的只读复核，明确既有实测和本轮推断。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。

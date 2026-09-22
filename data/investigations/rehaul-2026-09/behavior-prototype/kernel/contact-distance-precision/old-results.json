@@ -1,0 +1,78 @@
+{
+  "date": "2026-09-22",
+  "mode": "old",
+  "passed": false,
+  "reference": "50-digit Decimal from exact binary64 fixture values",
+  "results": [
+    {
+      "checks": {
+        "derivativeMatchesDecimal": false,
+        "distanceMatchesDecimal": true,
+        "interiorProjection": true,
+        "normalIsPerpendicular": false,
+        "normalIsUnit": true,
+        "parameterMatchesDecimal": true
+      },
+      "decimalReferenceDirectionalDerivativeMeters": 2.4638925625402325e-07,
+      "directionalDerivativeErrorMeters": -2.463884414871495e-07,
+      "directionalDerivativeMeters": 8.147668737606972e-13,
+      "distanceMeters": 8.147640901436778e-13,
+      "mode": "old",
+      "name": "frame265-substep0-outer0-vertex34-edge11-12",
+      "normal": [
+        0.9820824200559237,
+        -0.18845190425437477
+      ],
+      "normalDotUnitEdge": 3.079503308353604e-05,
+      "parameter": 0.2967968444998795,
+      "passed": false
+    },
+    {
+      "checks": {
+        "derivativeMatchesDecimal": false,
+        "distanceMatchesDecimal": true,
+        "interiorProjection": true,
+        "normalIsPerpendicular": false,
+        "normalIsUnit": true,
+        "parameterMatchesDecimal": true
+      },
+      "decimalReferenceDirectionalDerivativeMeters": -9.524258749923041e-09,
+      "directionalDerivativeErrorMeters": 9.539713848712335e-09,
+      "directionalDerivativeMeters": 1.5455098789293742e-11,
+      "distanceMeters": 1.5454557246436526e-11,
+      "mode": "old",
+      "name": "frame265-substep0-outer1-vertex34-edge11-12",
+      "normal": [
+        0.9820816399347327,
+        -0.18845596966693837
+      ],
+      "normalDotUnitEdge": -1.193038199065466e-06,
+      "parameter": 0.29655332635423415,
+      "passed": false
+    },
+    {
+      "checks": {
+        "derivativeMatchesDecimal": false,
+        "distanceMatchesDecimal": true,
+        "interiorProjection": true,
+        "normalIsPerpendicular": false,
+        "normalIsUnit": true,
+        "parameterMatchesDecimal": true
+      },
+      "decimalReferenceDirectionalDerivativeMeters": -2.4354827185089086e-09,
+      "directionalDerivativeErrorMeters": 2.4513078583185973e-09,
+      "directionalDerivativeMeters": 1.5825139809688693e-11,
+      "distanceMeters": 1.5824568004594772e-11,
+      "mode": "old",
+      "name": "frame384-substep0-outer0-vertex34-edge11-12",
+      "normal": [
+        0.9820830920672572,
+        -0.1884484021572358
+      ],
+      "normalDotUnitEdge": -3.0651169716233717e-07,
+      "parameter": 0.2964936855956424,
+      "passed": false
+    }
+  ],
+  "taskID": "contact-distance-precision-2026-09-22"
+}

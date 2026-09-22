@@ -267,6 +267,37 @@ private func testSelfContactBarrierDerivativesAndBalance() throws {
     try expectNear(netMoment, 0.0, tolerance: 1e-14, "one contact term must have zero net internal moment")
 }
 
+private func testSelfContactNearZeroInteriorDistanceGradientPrecision() throws {
+    let edge0 = Vec2(x: 0.2314223801620541, y: -0.3187986373289129)
+    let edge1 = Vec2(x: 0.2352671235501231, y: -0.29876204542880136)
+    let vertex = Vec2(x: 0.2325623223148932, y: -0.31285791435265514)
+    let edge0Direction = Vec2(x: 0.004410505972563192, y: -0.001258392766715028)
+    let edge1Direction = Vec2(x: 0.0035718088665421675, y: -0.0007771432126897008)
+    let vertexDirection = Vec2(x: 0.002654733447661842, y: -0.008969852558358662)
+    guard let evaluation = SelfContactBarrier.pointEdgeDistance(vertex: vertex, edge0: edge0, edge1: edge1) else {
+        throw TestFailure.assertion("near-zero interior point-edge fixture must have a defined distance")
+    }
+    let edge = edge1 - edge0
+    let unitEdge = edge / edge.length
+    let directionalDerivative = Vec2.dot(evaluation.vertexGradient, vertexDirection)
+        + Vec2.dot(evaluation.edge0Gradient, edge0Direction)
+        + Vec2.dot(evaluation.edge1Gradient, edge1Direction)
+    try expect(evaluation.edgeParameter > 0.0 && evaluation.edgeParameter < 1.0, "near-zero point-edge fixture must use the interior projection")
+    try expectNear(Vec2.dot(evaluation.normal, unitEdge), 0.0, tolerance: 1e-14, "interior point-edge normal must remain perpendicular at near-zero gap")
+    try expectNear(evaluation.normal.length, 1.0, tolerance: 1e-14, "interior point-edge normal must remain unit length at near-zero gap")
+    try expectNear(evaluation.distance, 1.5824577697488414e-11, tolerance: 1e-18, "interior cross distance must match the independent high-precision fixture")
+    try expectNear(directionalDerivative, -2.4354827185089086e-9, tolerance: 1e-15, "interior point-edge gradient must match the independent high-precision directional derivative")
+
+    let endpointVertex = edge0 - edge * 0.25 + Vec2(x: 2e-7, y: -3e-7)
+    let endpointDelta = endpointVertex - edge0
+    guard let endpointEvaluation = SelfContactBarrier.pointEdgeDistance(vertex: endpointVertex, edge0: edge0, edge1: edge1) else {
+        throw TestFailure.assertion("endpoint point-edge fixture must have a defined distance")
+    }
+    try expectNear(endpointEvaluation.edgeParameter, 0.0, tolerance: 0.0, "outside projection must clamp to edge0")
+    try expectNear(endpointEvaluation.distance, endpointDelta.length, tolerance: 1e-16, "endpoint distance must use the direct point-point difference")
+    try expectNear((endpointEvaluation.normal - endpointDelta / endpointDelta.length).length, 0.0, tolerance: 1e-14, "endpoint normal must use the direct point-point difference")
+}
+
 private func testAreaWeightedSelfContactBarrierScaleAndBalance() throws {
     let vertex = Vec2(x: 0.005, y: 0.6 * SelfContactBarrier.activationDistance)
     let edge0 = Vec2(x: -0.01, y: 0.0)
@@ -1506,6 +1537,7 @@ private enum KernelTestMain {
             ("boundary CCD adjacent exclusion", testBoundaryCCDExcludesTopologicallyAdjacentEdges),
             ("static segment dimensioned tolerance", testStaticSegmentIntersectionUsesDimensionedTolerance),
             ("self-contact barrier math", testSelfContactBarrierDerivativesAndBalance),
+            ("self-contact near-zero interior gradient", testSelfContactNearZeroInteriorDistanceGradientPrecision),
             ("area-weighted self-contact math", testAreaWeightedSelfContactBarrierScaleAndBalance),
             ("discrete compliance normalization", testComplianceUsesDiscreteLengthNormalization),
             ("fill changes only area goal", testFillChangesOnlyAreaGoal),
