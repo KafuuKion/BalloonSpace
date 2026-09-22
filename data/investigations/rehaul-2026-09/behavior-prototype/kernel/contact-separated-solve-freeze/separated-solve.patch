@@ -1,0 +1,382 @@
+diff --git a/Kernel.swift b/Kernel.swift
+index a913c15..fae7bfb 100644
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -678,6 +678,47 @@ public enum FactorFailureRecorder {
+     public static func snapshot() -> [FactorFailureDiagnostic] { records }
+ }
+
++public struct AugmentedEquationResidualDiagnostic: Sendable, Codable {
++    public var label: String
++    public var unit: String
++    public var absoluteResidual: Double
++    public var scale: Double
++    public var scaledResidual: Double
++}
++
++public struct ContactSeparatedSolveDiagnostic: Sendable, Codable {
++    public var contactRowCount: Int
++    public var augmentedRowCount: Int
++    public var k0DiagonalMinimum: Double
++    public var k0DiagonalMaximum: Double
++    public var k0SymbolicStatus: String
++    public var k0NumericFactorStatus: String
++    public var k0SolveRan: Bool
++    public var smallSystemDiagonalMinimum: Double
++    public var smallSystemDiagonalMaximum: Double
++    public var scaledSmallSystemOffDiagonalMaximum: Double
++    public var smallSystemFactorStatus: String
++    public var directionFinite: Bool
++    public var lambdaFinite: Bool
++    public var firstEquationAbsoluteResidualInfinity: Double
++    public var firstEquationScaleInfinity: Double
++    public var firstEquationScaledResidual: Double
++    public var secondEquationRows: [AugmentedEquationResidualDiagnostic]
++    public var directOriginalAbsoluteResidualInfinity: Double
++    public var directOriginalScaleInfinity: Double
++    public var directOriginalScaledResidual: Double
++    public var exactGradientDotDirection: Double
++    public var augmentedWeights: [Double]
++    public var augmentedFirstDerivatives: [Double]
++}
++
++public enum ContactSeparatedSolveRecorder {
++    nonisolated(unsafe) fileprivate static var record: ContactSeparatedSolveDiagnostic?
++
++    public static func reset() { record = nil }
++    public static func snapshot() -> ContactSeparatedSolveDiagnostic? { record }
++}
++
+ public enum Geometry {
+     public static func signedArea(positions: [Vec2], indices: [Int]) -> Double {
+         guard indices.count >= 3 else { return 0.0 }
+@@ -1567,6 +1608,15 @@ public struct Kernel: Sendable {
+                         if let symbolicFactorization = freshPattern.symbolicFactorization { SparseCleanup(symbolicFactorization) }
+                         FactorFailureRecorder.currentLabel = "cached"
+                     }
++                    if ContactSeparatedSolveRecorder.record == nil {
++                        ContactSeparatedSolveRecorder.record = makeContactSeparatedSolveDiagnostic(
++                            system: system,
++                            dofByParticle: dofByParticle,
++                            dofCount: dofCount,
++                            areaCoupling: areaCoupling,
++                            shapeEnergy: shapeEnergy
++                        )
++                    }
+                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
+                         substepIndex: substepIndex,
+                         outerIteration: outerIteration,
+@@ -2232,6 +2282,313 @@ public struct Kernel: Sendable {
+         return SparseSolveResult(solution: solution, residualNorm: residualNorm, relativeResidual: relative)
+     }
+
++    private func makeContactSeparatedSolveDiagnostic(
++        system: GlobalEnergySystem,
++        dofByParticle: [Int],
++        dofCount: Int,
++        areaCoupling: GlobalMaterialAreaCoupling,
++        shapeEnergy: GlobalMaterialShapeEnergy
++    ) -> ContactSeparatedSolveDiagnostic? {
++        let contactCount = system.contactRows.count
++        guard contactCount == system.dynamicRowDOFs.count,
++              contactCount <= system.rows.count,
++              let areaGradient = system.sharedAreaGradient,
++              let areaCompliance = system.sharedAreaCompliance,
++              areaCoupling == .sharedCavity,
++              areaCompliance > 0.0 else { return nil }
++
++        let baseRows = Array(system.rows.dropLast(contactCount))
++        var augmentedJacobians = system.contactRows.map { row in
++            Array(zip(row.dofs, row.jacobian)).map { GlobalEnergyJacobianEntry(dof: $0.0, value: $0.1) }
++        }
++        augmentedJacobians.append(areaGradient.enumerated().compactMap { entry in
++            entry.element == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: entry.offset, value: entry.element)
++        })
++        var weights = system.contactRows.map(\.secondDerivativeCoefficient)
++        weights.append(1.0 / areaCompliance)
++        var firstDerivatives = system.contactRows.map(\.firstDerivativeCoefficient)
++        var unusedAreaGradients = Array(repeating: Vec2.zero, count: state.positions.count)
++        let areaResidual = orientedNetAreaAndGradients(positions: state.positions, gradients: &unusedAreaGradients) - areaGoal
++        firstDerivatives.append(areaResidual / areaCompliance)
++        guard weights.allSatisfy({ $0 > 0.0 && $0.isFinite }),
++              firstDerivatives.allSatisfy(\.isFinite),
++              augmentedJacobians.allSatisfy({ $0.allSatisfy { $0.value.isFinite } }) else { return nil }
++
++        var g0 = system.gradient
++        for rowIndex in augmentedJacobians.indices {
++            for entry in augmentedJacobians[rowIndex] {
++                g0[entry.dof] -= firstDerivatives[rowIndex] * entry.value
++            }
++        }
++
++        guard var pattern = makeGlobalSparsePattern(
++            dofByParticle: dofByParticle,
++            dofCount: dofCount,
++            areaCoupling: areaCoupling,
++            shapeEnergy: shapeEnergy
++        ) else { return nil }
++        defer {
++            if let symbolic = pattern.symbolicFactorization { SparseCleanup(symbolic) }
++        }
++
++        var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
++        for dof in 0..<dofCount { values[pattern.diagonalSlots[dof]] += system.massDiagonal[dof] }
++        for row in baseRows {
++            let slots = pattern.rowPairSlots[row.patternIndex]
++            var pairIndex = 0
++            for first in row.jacobian.indices {
++                let a = row.jacobian[first]
++                for second in 0...first {
++                    let b = row.jacobian[second]
++                    values[slots[pairIndex]] += row.inverseCompliance * a.value * b.value
++                    pairIndex += 1
++                }
++            }
++        }
++        let diagonal = pattern.diagonalSlots.map { values[$0] }
++        let symbolicStatus = String(describing: pattern.symbolicFactorization!.status)
++        var numericStatus = "not-run"
++        var solveRan = false
++        var solvedColumns = Array(repeating: Array(repeating: 0.0, count: dofCount), count: augmentedJacobians.count + 1)
++        var rightHandSides = [g0]
++        rightHandSides.append(contentsOf: augmentedJacobians.map { row in
++            var vector = Array(repeating: 0.0, count: dofCount)
++            for entry in row { vector[entry.dof] = entry.value }
++            return vector
++        })
++
++        pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
++            pattern.rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
++                values.withUnsafeMutableBufferPointer { valueBuffer in
++                    let attributes = SparseAttributes_t(
++                        transpose: false,
++                        triangle: SparseLowerTriangle,
++                        kind: SparseSymmetric,
++                        _reserved: 0,
++                        _allocatedBySparse: false
++                    )
++                    let structure = SparseMatrixStructure(
++                        rowCount: Int32(dofCount),
++                        columnCount: Int32(dofCount),
++                        columnStarts: columnBuffer.baseAddress!,
++                        rowIndices: rowBuffer.baseAddress!,
++                        attributes: attributes,
++                        blockSize: 1
++                    )
++                    let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
++                    let factor = SparseFactor(pattern.symbolicFactorization!, matrix)
++                    numericStatus = String(describing: factor.status)
++                    if factor.status == SparseStatusOK {
++                        solveRan = true
++                        for index in rightHandSides.indices {
++                            rightHandSides[index].withUnsafeMutableBufferPointer { rhsBuffer in
++                                solvedColumns[index].withUnsafeMutableBufferPointer { solutionBuffer in
++                                    let rhs = DenseVector_Double(count: Int32(dofCount), data: rhsBuffer.baseAddress!)
++                                    let solution = DenseVector_Double(count: Int32(dofCount), data: solutionBuffer.baseAddress!)
++                                    SparseSolve(factor, rhs, solution)
++                                }
++                            }
++                        }
++                    }
++                    SparseCleanup(factor)
++                }
++            }
++        }
++
++        let emptyRows: [AugmentedEquationResidualDiagnostic] = []
++        guard solveRan, solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) else {
++            return ContactSeparatedSolveDiagnostic(
++                contactRowCount: contactCount,
++                augmentedRowCount: augmentedJacobians.count,
++                k0DiagonalMinimum: diagonal.min() ?? 0.0,
++                k0DiagonalMaximum: diagonal.max() ?? 0.0,
++                k0SymbolicStatus: symbolicStatus,
++                k0NumericFactorStatus: numericStatus,
++                k0SolveRan: solveRan,
++                smallSystemDiagonalMinimum: 0.0,
++                smallSystemDiagonalMaximum: 0.0,
++                scaledSmallSystemOffDiagonalMaximum: 0.0,
++                smallSystemFactorStatus: "not-run",
++                directionFinite: false,
++                lambdaFinite: false,
++                firstEquationAbsoluteResidualInfinity: 0.0,
++                firstEquationScaleInfinity: 0.0,
++                firstEquationScaledResidual: 0.0,
++                secondEquationRows: emptyRows,
++                directOriginalAbsoluteResidualInfinity: 0.0,
++                directOriginalScaleInfinity: 0.0,
++                directOriginalScaledResidual: 0.0,
++                exactGradientDotDirection: 0.0,
++                augmentedWeights: weights,
++                augmentedFirstDerivatives: firstDerivatives
++            )
++        }
++
++        let z = solvedColumns[0]
++        let uColumns = Array(solvedColumns.dropFirst())
++        let rowCount = augmentedJacobians.count
++        func rowDot(_ row: [GlobalEnergyJacobianEntry], _ vector: [Double]) -> Double {
++            row.reduce(0.0) { $0 + $1.value * vector[$1.dof] }
++        }
++        var small = Array(repeating: Array(repeating: 0.0, count: rowCount), count: rowCount)
++        var smallRightHandSide = Array(repeating: 0.0, count: rowCount)
++        for row in 0..<rowCount {
++            for column in 0..<rowCount {
++                small[row][column] = rowDot(augmentedJacobians[row], uColumns[column])
++            }
++            small[row][row] += 1.0 / weights[row]
++            smallRightHandSide[row] = firstDerivatives[row] / weights[row] - rowDot(augmentedJacobians[row], z)
++        }
++        let smallDiagonal = small.indices.map { small[$0][$0] }
++        guard smallDiagonal.allSatisfy({ $0 > 0.0 && $0.isFinite }) else { return nil }
++        let scales = smallDiagonal.map { 1.0 / sqrt($0) }
++        var scaledSmall = small
++        var scaledRightHandSide = smallRightHandSide
++        var maximumScaledOffDiagonal = 0.0
++        for row in 0..<rowCount {
++            scaledRightHandSide[row] *= scales[row]
++            for column in 0..<rowCount {
++                scaledSmall[row][column] *= scales[row] * scales[column]
++                if row != column { maximumScaledOffDiagonal = max(maximumScaledOffDiagonal, abs(scaledSmall[row][column])) }
++            }
++        }
++        let dense = Self.solveDensePositiveDefinite(matrix: scaledSmall, rightHandSide: scaledRightHandSide)
++        let eta = dense.solution ?? []
++        let lambda = eta.indices.map { scales[$0] * eta[$0] }
++        var direction = z.map { -$0 }
++        if lambda.count == rowCount {
++            for row in 0..<rowCount {
++                for dof in 0..<dofCount { direction[dof] -= uColumns[row][dof] * lambda[row] }
++            }
++        }
++
++        func applyK0(_ vector: [Double]) -> [Double] {
++            var result = zip(system.massDiagonal, vector).map(*)
++            for row in baseRows {
++                let projection = row.jacobian.reduce(0.0) { $0 + $1.value * vector[$1.dof] }
++                let coefficient = row.inverseCompliance * projection
++                for entry in row.jacobian { result[entry.dof] += coefficient * entry.value }
++            }
++            return result
++        }
++        func infinityNorm(_ vector: [Double]) -> Double { vector.map(abs).max() ?? 0.0 }
++        func scaledResidual(_ residual: Double, _ scale: Double) -> Double {
++            scale == 0.0 ? (residual == 0.0 ? 0.0 : .infinity) : residual / scale
++        }
++        let k0Direction = applyK0(direction)
++        var jtLambda = Array(repeating: 0.0, count: dofCount)
++        if lambda.count == rowCount {
++            for row in 0..<rowCount {
++                for entry in augmentedJacobians[row] { jtLambda[entry.dof] += entry.value * lambda[row] }
++            }
++        }
++        let firstResidualVector = (0..<dofCount).map { k0Direction[$0] + jtLambda[$0] + g0[$0] }
++        let firstAbsolute = infinityNorm(firstResidualVector)
++        let firstScale = infinityNorm(k0Direction) + infinityNorm(jtLambda) + infinityNorm(g0)
++        var secondRows: [AugmentedEquationResidualDiagnostic] = []
++        if lambda.count == rowCount {
++            secondRows = (0..<rowCount).map { row in
++                let jDelta = rowDot(augmentedJacobians[row], direction)
++                let lambdaOverWeight = lambda[row] / weights[row]
++                let fOverWeight = firstDerivatives[row] / weights[row]
++                let residual = abs(jDelta - lambdaOverWeight + fOverWeight)
++                let scale = abs(jDelta) + abs(lambdaOverWeight) + abs(fOverWeight)
++                return AugmentedEquationResidualDiagnostic(
++                    label: row < contactCount ? "contact-\(row)" : "shared-area",
++                    unit: row < contactCount ? "m" : "m2",
++                    absoluteResidual: residual,
++                    scale: scale,
++                    scaledResidual: scaledResidual(residual, scale)
++                )
++            }
++        }
++
++        var directProduct = k0Direction
++        for row in 0..<rowCount {
++            let projection = rowDot(augmentedJacobians[row], direction)
++            let coefficient = weights[row] * projection
++            for entry in augmentedJacobians[row] { directProduct[entry.dof] += coefficient * entry.value }
++        }
++        var jtFirstDerivative = Array(repeating: 0.0, count: dofCount)
++        for row in 0..<rowCount {
++            for entry in augmentedJacobians[row] { jtFirstDerivative[entry.dof] += firstDerivatives[row] * entry.value }
++        }
++        let directResidualVector = (0..<dofCount).map { directProduct[$0] + g0[$0] + jtFirstDerivative[$0] }
++        let directAbsolute = infinityNorm(directResidualVector)
++        let directScale = infinityNorm(directProduct) + infinityNorm(g0) + infinityNorm(jtFirstDerivative)
++        let totalGradient = (0..<dofCount).map { g0[$0] + jtFirstDerivative[$0] }
++        let gradientDotDirection = zip(totalGradient, direction).reduce(0.0) { $0 + $1.0 * $1.1 }
++
++        return ContactSeparatedSolveDiagnostic(
++            contactRowCount: contactCount,
++            augmentedRowCount: rowCount,
++            k0DiagonalMinimum: diagonal.min() ?? 0.0,
++            k0DiagonalMaximum: diagonal.max() ?? 0.0,
++            k0SymbolicStatus: symbolicStatus,
++            k0NumericFactorStatus: numericStatus,
++            k0SolveRan: solveRan,
++            smallSystemDiagonalMinimum: smallDiagonal.min() ?? 0.0,
++            smallSystemDiagonalMaximum: smallDiagonal.max() ?? 0.0,
++            scaledSmallSystemOffDiagonalMaximum: maximumScaledOffDiagonal,
++            smallSystemFactorStatus: dense.status,
++            directionFinite: direction.allSatisfy(\.isFinite),
++            lambdaFinite: lambda.count == rowCount && lambda.allSatisfy(\.isFinite),
++            firstEquationAbsoluteResidualInfinity: firstAbsolute,
++            firstEquationScaleInfinity: firstScale,
++            firstEquationScaledResidual: scaledResidual(firstAbsolute, firstScale),
++            secondEquationRows: secondRows,
++            directOriginalAbsoluteResidualInfinity: directAbsolute,
++            directOriginalScaleInfinity: directScale,
++            directOriginalScaledResidual: scaledResidual(directAbsolute, directScale),
++            exactGradientDotDirection: gradientDotDirection,
++            augmentedWeights: weights,
++            augmentedFirstDerivatives: firstDerivatives
++        )
++    }
++
++    private static func solveDensePositiveDefinite(
++        matrix: [[Double]],
++        rightHandSide: [Double]
++    ) -> (solution: [Double]?, status: String) {
++        let count = rightHandSide.count
++        guard matrix.count == count, matrix.allSatisfy({ $0.count == count }) else {
++            return (nil, "dimension-mismatch")
++        }
++        var lower = Array(repeating: Array(repeating: 0.0, count: count), count: count)
++        for row in 0..<count {
++            for column in 0...row {
++                var value = matrix[row][column]
++                if column > 0 {
++                    for inner in 0..<column { value -= lower[row][inner] * lower[column][inner] }
++                }
++                if row == column {
++                    guard value > 0.0, value.isFinite else { return (nil, "non-positive-pivot-\(row)") }
++                    lower[row][column] = sqrt(value)
++                } else {
++                    lower[row][column] = value / lower[column][column]
++                }
++            }
++        }
++        var forward = Array(repeating: 0.0, count: count)
++        for row in 0..<count {
++            var value = rightHandSide[row]
++            if row > 0 {
++                for column in 0..<row { value -= lower[row][column] * forward[column] }
++            }
++            forward[row] = value / lower[row][row]
++        }
++        var solution = Array(repeating: 0.0, count: count)
++        for row in stride(from: count - 1, through: 0, by: -1) {
++            var value = forward[row]
++            if row + 1 < count {
++                for column in (row + 1)..<count { value -= lower[column][row] * solution[column] }
++            }
++            solution[row] = value / lower[row][row]
++        }
++        guard solution.allSatisfy(\.isFinite) else { return (nil, "non-finite-solution") }
++        return (solution, "ok")
++    }
++
+     private static func cpuSeconds(since started: clock_t) -> Double {
+         Double(clock() - started) / Double(CLOCKS_PER_SEC)
+     }

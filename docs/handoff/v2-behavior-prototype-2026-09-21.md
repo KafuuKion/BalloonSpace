@@ -72,3 +72,5 @@ Kernel45/45数学回归绿，不能替代真实门。旧f5冻结离线诊断中�
 决策261选择先试接触项分离求解：在固定外迭代中，保持现有能量、精确一阶导数与PSD二阶近似，把活动接触和sharedCavity面积行从稀疏基底K0经小型Schur系统分离，再回代同一个线性问题。它不改变compressionResistant、areaWeightedBarrier、质量、抓取柔度、dHat、子步、8次外迭代或CCD，也不引入正则项、二阶帽、接触倍率搜索、增加迭代或跳过失败帧。
 
 该表示能否在f9冻结帧分解、是否给出有限下降方向、能否超过notes失败点及能否完成移动、保持、松手，都尚未实测。它不能被写成数值稳定、notes防交错或释放恢复通过。具体方程、残差口径、冻结帧红绿与后续阶段门见`docs/handoff/v2-contact-separated-solve-2026-09-22.md`。本登记未改`Sources`或测试，未出包，1.x仍为1.2.2 build16。
+
+frame9冻结实测现已成立：原稀疏表示cached和fresh-no-cache均numeric状态-1；分离后K0对角范围179.10252440070872到51427.59231769228N/m且symbolic和numeric状态均为0，3条接触加1条sharedCavity面积行的4x4小系统分解成功，15/15门检通过。第一增广方程缩放残差5.899266532014862e-17，主导接触第二式缩放残差3.1920854312869604e-8且绝对残差6.444750474833616e-18m，精确总梯度与方向内积-20.455814550518944。冻结入口速度置0而非原动态速度；scratch从含大项的gradient减回g0有舍入限制，正式实现须直接构建baseGradient。结果只支持进入正式Kernel与动态前缀验证，不能写成notes防交错、完整移动、保持或松手通过。证据归档于`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve-freeze/`；本阶段未改`Sources`或测试，未出包。
