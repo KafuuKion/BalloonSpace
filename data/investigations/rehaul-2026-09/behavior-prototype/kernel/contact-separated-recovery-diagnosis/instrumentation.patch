@@ -1,0 +1,225 @@
+--- Kernel.swift
++++ Kernel.swift
+@@ -626,0 +627,30 @@
++    public var detailed: GlobalMaterialDetailedOuterDiagnostic? = nil
++}
++
++public struct GlobalMaterialEnergyComponentDiagnostic: Sendable {
++    public var name: String
++    public var energy: Double
++    public var gradientL2: Double
++    public var gradientMaximumAbsolute: Double
++    public var forceSum: Vec2
++}
++
++public struct GlobalMaterialDetailedOuterDiagnostic: Sendable {
++    public var energyComponents: [GlobalMaterialEnergyComponentDiagnostic]
++    public var entryVelocityMaximum: Double
++    public var inertialTargetMaximumDisplacement: Double
++    public var unscaledNewtonMaximumDisplacement: Double
++    public var gradientDotDirection: Double
++    public var predictedFirstOrderDecrease: Double
++    public var materialScale: Double
++    public var ccdFraction: Double?
++    public var ccdFirstEdgeVertices: [Int]?
++    public var ccdSecondEdgeVertices: [Int]?
++    public var ccdFirstEdgeStart: [Vec2]?
++    public var ccdSecondEdgeStart: [Vec2]?
++    public var ccdFirstEdgeSweptDisplacements: [Vec2]?
++    public var ccdSecondEdgeSweptDisplacements: [Vec2]?
++    public var feasibilityScaleBeforeLineSearch: Double
++    public var lineSearchHalvings: Int
++    public var smallStepCandidate: Bool
++    public var smallStepTerminationTriggered: Bool
+@@ -1150,0 +1181 @@
++    var energyComponents: [GlobalMaterialEnergyComponentDiagnostic]
+@@ -1185,0 +1217 @@
++    public var detailedGlobalMaterialDiagnosticsEnabled = false
+@@ -1453,0 +1486,4 @@
++            }
++            let entryVelocityMaximum = state.velocities.reduce(0.0) { max($0, $1.length) }
++            let inertialTargetMaximumDisplacement = zip(inertialTarget, substepStart).reduce(0.0) { partial, pair in
++                max(partial, (pair.0 - pair.1).length)
+@@ -1503,0 +1540 @@
++                let gradientDotDirection = zip(system.gradient, linear.solution).reduce(0.0) { $0 + $1.0 * $1.1 }
+@@ -1505,0 +1543,2 @@
++                var ccdContact: BoundaryContact?
++                var materialLimitedDisplacements: [Vec2]?
+@@ -1507 +1546,2 @@
+-                    let materialLimitedDisplacements = displacements.map { $0 * materialScale }
++                    let limited = displacements.map { $0 * materialScale }
++                    materialLimitedDisplacements = limited
+@@ -1510 +1550 @@
+-                        displacements: materialLimitedDisplacements,
++                        displacements: limited,
+@@ -1512,0 +1553 @@
++                        ccdContact = contact
+@@ -1529 +1570 @@
+-                    outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
++                    var diagnostic = GlobalMaterialOuterDiagnostic(
+@@ -1538 +1579,24 @@
+-                    ))
++                    )
++                    if detailedGlobalMaterialDiagnosticsEnabled {
++                        diagnostic.detailed = GlobalMaterialDetailedOuterDiagnostic(
++                            energyComponents: system.energyComponents,
++                            entryVelocityMaximum: entryVelocityMaximum,
++                            inertialTargetMaximumDisplacement: inertialTargetMaximumDisplacement,
++                            unscaledNewtonMaximumDisplacement: maximumCorrection,
++                            gradientDotDirection: gradientDotDirection,
++                            predictedFirstOrderDecrease: -gradientDotDirection,
++                            materialScale: materialScale,
++                            ccdFraction: nil,
++                            ccdFirstEdgeVertices: nil,
++                            ccdSecondEdgeVertices: nil,
++                            ccdFirstEdgeStart: nil,
++                            ccdSecondEdgeStart: nil,
++                            ccdFirstEdgeSweptDisplacements: nil,
++                            ccdSecondEdgeSweptDisplacements: nil,
++                            feasibilityScaleBeforeLineSearch: feasibilityScale,
++                            lineSearchHalvings: 0,
++                            smallStepCandidate: true,
++                            smallStepTerminationTriggered: true
++                        )
++                    }
++                    outerDiagnostics.append(diagnostic)
+@@ -1546,0 +1611 @@
++                var lineSearchHalvings = 0
+@@ -1564,0 +1630 @@
++                    lineSearchHalvings += 1
+@@ -1567 +1633 @@
+-                outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
++                var diagnostic = GlobalMaterialOuterDiagnostic(
+@@ -1576 +1642,42 @@
+-                ))
++                )
++                if detailedGlobalMaterialDiagnosticsEnabled {
++                    var firstVertices: [Int]?
++                    var secondVertices: [Int]?
++                    var firstStart: [Vec2]?
++                    var secondStart: [Vec2]?
++                    var firstSweep: [Vec2]?
++                    var secondSweep: [Vec2]?
++                    if let contact = ccdContact, let swept = materialLimitedDisplacements {
++                        let firstRing = reference.rings[contact.first.ring].indices
++                        let secondRing = reference.rings[contact.second.ring].indices
++                        let first = [firstRing[contact.first.edge], firstRing[(contact.first.edge + 1) % firstRing.count]]
++                        let second = [secondRing[contact.second.edge], secondRing[(contact.second.edge + 1) % secondRing.count]]
++                        firstVertices = first
++                        secondVertices = second
++                        firstStart = first.map { state.positions[$0] }
++                        secondStart = second.map { state.positions[$0] }
++                        firstSweep = first.map { swept[$0] }
++                        secondSweep = second.map { swept[$0] }
++                    }
++                    diagnostic.detailed = GlobalMaterialDetailedOuterDiagnostic(
++                        energyComponents: system.energyComponents,
++                        entryVelocityMaximum: entryVelocityMaximum,
++                        inertialTargetMaximumDisplacement: inertialTargetMaximumDisplacement,
++                        unscaledNewtonMaximumDisplacement: maximumCorrection,
++                        gradientDotDirection: gradientDotDirection,
++                        predictedFirstOrderDecrease: -gradientDotDirection,
++                        materialScale: materialScale,
++                        ccdFraction: ccdContact?.fraction,
++                        ccdFirstEdgeVertices: firstVertices,
++                        ccdSecondEdgeVertices: secondVertices,
++                        ccdFirstEdgeStart: firstStart,
++                        ccdSecondEdgeStart: secondStart,
++                        ccdFirstEdgeSweptDisplacements: firstSweep,
++                        ccdSecondEdgeSweptDisplacements: secondSweep,
++                        feasibilityScaleBeforeLineSearch: feasibilityScale,
++                        lineSearchHalvings: lineSearchHalvings,
++                        smallStepCandidate: maximumCorrection <= Self.globalMaterialCorrectionTolerance,
++                        smallStepTerminationTriggered: false
++                    )
++                }
++                outerDiagnostics.append(diagnostic)
+@@ -1650,0 +1758,7 @@
++        let componentNames = ["inertia", "edge", "material", "localArea", "sharedArea", "grab", "contact"]
++        var componentEnergies = detailedGlobalMaterialDiagnosticsEnabled
++            ? Array(repeating: 0.0, count: componentNames.count)
++            : []
++        var componentGradients = detailedGlobalMaterialDiagnosticsEnabled
++            ? Array(repeating: Array(repeating: 0.0, count: dofCount), count: componentNames.count)
++            : []
+@@ -1651,0 +1766,6 @@
++        func record(component: Int, energy value: Double, jacobian: [GlobalEnergyJacobianEntry], scale: Double) {
++            guard detailedGlobalMaterialDiagnosticsEnabled else { return }
++            componentEnergies[component] += value
++            for entry in jacobian { componentGradients[component][entry.dof] += scale * entry.value }
++        }
++
+@@ -1658 +1778,2 @@
+-            energy += 0.5 * coefficient * displacement.lengthSquared
++            let particleEnergy = 0.5 * coefficient * displacement.lengthSquared
++            energy += particleEnergy
+@@ -1662,0 +1784,5 @@
++            if detailedGlobalMaterialDiagnosticsEnabled {
++                componentEnergies[0] += particleEnergy
++                componentGradients[0][base] += coefficient * displacement.x
++                componentGradients[0][base + 1] += coefficient * displacement.y
++            }
+@@ -1679,2 +1805,3 @@
+-        func addRow(patternIndex: Int, residual: Double, inverseCompliance: Double, jacobian: [GlobalEnergyJacobianEntry]) {
+-            energy += 0.5 * inverseCompliance * residual * residual
++        func addRow(component: Int, patternIndex: Int, residual: Double, inverseCompliance: Double, jacobian: [GlobalEnergyJacobianEntry]) {
++            let rowEnergy = 0.5 * inverseCompliance * residual * residual
++            energy += rowEnergy
+@@ -1685,0 +1813 @@
++            record(component: component, energy: rowEnergy, jacobian: jacobian, scale: scale)
+@@ -1698,0 +1827 @@
++                component: 1,
+@@ -1714 +1843 @@
+-                addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC1.i0, evaluation.gradientsC1.i1, evaluation.gradientsC1.i2]))
++                addRow(component: 2, patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC1.i0, evaluation.gradientsC1.i1, evaluation.gradientsC1.i2]))
+@@ -1716 +1845 @@
+-                addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC2.i0, evaluation.gradientsC2.i1, evaluation.gradientsC2.i2]))
++                addRow(component: 2, patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC2.i0, evaluation.gradientsC2.i1, evaluation.gradientsC2.i2]))
+@@ -1726 +1855,2 @@
+-                for entry in entries(indices: indices, gradients: [gradients.i0, gradients.i1, gradients.i2]) {
++                let materialEntries = entries(indices: indices, gradients: [gradients.i0, gradients.i1, gradients.i2])
++                for entry in materialEntries {
+@@ -1729,0 +1860 @@
++                record(component: 2, energy: evaluation.energy, jacobian: materialEntries, scale: 1.0)
+@@ -1753,0 +1885 @@
++                    component: 3,
+@@ -1780,0 +1913,4 @@
++            let sharedJacobian = dofGradient.enumerated().compactMap { entry in
++                entry.element == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: entry.offset, value: entry.element)
++            }
++            record(component: 4, energy: 0.5 * inverseCompliance * residual * residual, jacobian: sharedJacobian, scale: inverseCompliance * residual)
+@@ -1784,3 +1920 @@
+-                jacobian: dofGradient.enumerated().compactMap { entry in
+-                    entry.element == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: entry.offset, value: entry.element)
+-                }
++                jacobian: sharedJacobian
+@@ -1794 +1928 @@
+-                addRow(patternIndex: nextPatternIndex, residual: positions[grab.vertex].x - grab.target.x, inverseCompliance: inverseCompliance, jacobian: [GlobalEnergyJacobianEntry(dof: base, value: 1.0)])
++                addRow(component: 5, patternIndex: nextPatternIndex, residual: positions[grab.vertex].x - grab.target.x, inverseCompliance: inverseCompliance, jacobian: [GlobalEnergyJacobianEntry(dof: base, value: 1.0)])
+@@ -1796 +1930 @@
+-                addRow(patternIndex: nextPatternIndex, residual: positions[grab.vertex].y - grab.target.y, inverseCompliance: inverseCompliance, jacobian: [GlobalEnergyJacobianEntry(dof: base + 1, value: 1.0)])
++                addRow(component: 5, patternIndex: nextPatternIndex, residual: positions[grab.vertex].y - grab.target.y, inverseCompliance: inverseCompliance, jacobian: [GlobalEnergyJacobianEntry(dof: base + 1, value: 1.0)])
+@@ -1817,0 +1952 @@
++                record(component: 6, energy: barrier.energy, jacobian: jacobian, scale: barrier.firstDerivative)
+@@ -1827,0 +1963,17 @@
++        var diagnostics: [GlobalMaterialEnergyComponentDiagnostic] = []
++        if detailedGlobalMaterialDiagnosticsEnabled {
++            func makeDiagnostic(name: String, energy: Double, gradient values: [Double]) -> GlobalMaterialEnergyComponentDiagnostic {
++                var squared = 0.0
++                var maximum = 0.0
++                var force = Vec2.zero
++                for dof in values.indices {
++                    squared += values[dof] * values[dof]
++                    maximum = max(maximum, abs(values[dof]))
++                    if dof % 2 == 0 { force.x -= values[dof] } else { force.y -= values[dof] }
++                }
++                return GlobalMaterialEnergyComponentDiagnostic(name: name, energy: energy, gradientL2: sqrt(squared), gradientMaximumAbsolute: maximum, forceSum: force)
++            }
++            diagnostics = componentNames.indices.map { makeDiagnostic(name: componentNames[$0], energy: componentEnergies[$0], gradient: componentGradients[$0]) }
++            diagnostics.append(makeDiagnostic(name: "total", energy: energy, gradient: gradient))
++        }
++
+@@ -1834 +1986,2 @@
+-            lowRankRows: lowRankRows
++            lowRankRows: lowRankRows,
++            energyComponents: diagnostics
