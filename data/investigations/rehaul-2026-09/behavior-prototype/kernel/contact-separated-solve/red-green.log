@@ -1,0 +1,24 @@
+日期：2026-09-22
+
+绿控制命令：
+swiftc -swift-version 6 -O -warnings-as-errors -module-cache-path /private/tmp/balloon-v2-schur-green-cache Kernel.swift KernelTests.swift -framework Accelerate -o /private/tmp/balloon-v2-schur-green-tests && /private/tmp/balloon-v2-schur-green-tests
+
+绿控制结果：
+PASS contact and shared-area low-rank direct match
+RESULT passed=46 failed=0 total=46
+
+反转Jz符号负控制：将`W^-1*f-J*z`故意改成`W^-1*f+J*z`后编译运行同一测试。
+
+反转Jz符号负控制结果：
+FAIL global area-weighted self-contact response: area-weighted exact energy gradient must produce a material-scale outward response
+FAIL shared cavity rank-one analytic triangle: rank-one shared area solve must match the analytic inertial minimizer: actual=3.7318093726932935e-10, expected=0.0, tolerance=1e-12
+FAIL contact and shared-area low-rank direct match: contact and shared-area rows must both appear once with the Schur signs matching direct assembly: actual=3.069625418477768e-09, expected=0.0, tolerance=1e-14
+RESULT passed=43 failed=3 total=46
+
+漏接触行负控制：保留接触精确能量与总gradient，但故意不把活动接触加入低秩小系统，然后编译运行同一测试。
+
+漏接触行负控制结果：
+FAIL global self-contact gradient response: contact gradient must move a near vertex away from the edge
+FAIL global area-weighted self-contact response: area-weighted exact energy gradient must produce a material-scale outward response
+FAIL contact and shared-area low-rank direct match: combined low-rank fixture must apply exactly one outer direction
+RESULT passed=43 failed=3 total=46

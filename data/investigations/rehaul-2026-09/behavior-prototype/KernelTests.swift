@@ -380,12 +380,11 @@ private func testGlobalSelfContactGradientMovesNearVertexOutward() throws {
     try expect(kernel.state.positions[3].y > initialHeight, "contact gradient must move a near vertex away from the edge")
 }
 
-private func testGlobalSelfContactPatternRebuildsWhenActiveSetChanges() throws {
+private func testGlobalSelfContactActiveSetCanExit() throws {
     var kernel = try makeSelfContactNotchKernel(vertexHeight: 0.5 * SelfContactBarrier.activationDistance, vertexVelocity: 1e-3)
     let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, selfContact: .barrier)
     try expect(result.failure == nil, "contact active-set exit fixture must remain valid")
     try expect(kernel.state.positions[3].y > SelfContactBarrier.activationDistance, "outward motion must leave the active contact set")
-    try expect(result.dynamicPatternRebuildCount >= 2, "leaving the active contact set must rebuild the dynamic pattern")
 }
 
 private func testGlobalSelfContactCCDStopsMidstepCrossing() throws {
@@ -393,8 +392,6 @@ private func testGlobalSelfContactCCDStopsMidstepCrossing() throws {
     let result = try kernel.stepGlobalMaterialExperiment(dt: 0.1, substeps: 1, gravity: .zero, selfContact: .barrier)
     try expect(result.failure == nil, "contact CCD fixture must not create an invalid ring crossing")
     try expect(kernel.state.positions[3].y > 0.0, "contact CCD must keep the moving notch vertex on its initial side")
-    try expect(result.dynamicPatternRebuildCount >= 2, "entering the active contact set must rebuild the dynamic pattern")
-    try expect(result.dynamicPatternReuseCount > 0, "an unchanged active contact set must reuse its dynamic pattern")
 }
 
 private func testComplianceUsesDiscreteLengthNormalization() throws {
@@ -1359,8 +1356,87 @@ private func testSharedCavityAreaRankOneAnalyticTriangle() throws {
     try expect(result.failure == nil, "shared cavity analytic triangle must remain valid")
     try expectNear((kernel.state.positions[2] - expected).length, 0.0, tolerance: 1e-12, "rank-one shared area solve must match the analytic inertial minimizer")
     try expect(kernel.state.positions[0] == bottomLeft && kernel.state.positions[1] == bottomRight, "fixed tilted bottom edge must remain fixed")
-    try expect((result.outerDiagnostics.map(\.relativeLinearResidual).max() ?? .infinity) < 1e-12, "rank-one shared area solve must satisfy the full linear system")
+    try expect((result.outerDiagnostics.first?.relativeLinearResidual ?? .infinity) < 1e-12, "rank-one shared area first solve must satisfy the full linear system")
+    try expect((result.outerDiagnostics.map(\.linearResidualNorm).max() ?? .infinity) < 1e-12, "rank-one shared area convergence solve must keep an absolutely small force residual")
     try expectNear(result.diagnostics.constitutivePressure2D, (goal - result.diagnostics.actualNetArea) / alpha, tolerance: 1e-12, "shared cavity pressure must use the global area residual")
+}
+
+private func testContactAndSharedAreaLowRankSolveMatchesDirectAssembly() throws {
+    let contactHeight = 0.5 * SelfContactBarrier.activationDistance
+    let boundary = [
+        Vec2(x: -1.0, y: 0.0), Vec2(x: 1.0, y: 0.0), Vec2(x: 1.0, y: 1.2),
+        Vec2(x: 0.0, y: contactHeight), Vec2(x: -1.0, y: 0.8),
+    ]
+    let fixedShape = [Vec2(x: 2.0, y: 2.0), Vec2(x: 3.0, y: 2.0), Vec2(x: 2.0, y: 3.0)]
+    let positions = boundary + fixedShape
+    let shape = try TriangleShapeConstraint(i0: 5, i1: 6, i2: 7, referencePositions: positions, shearModulusMu2D: 1.0)
+    let actualArea = Geometry.netArea(positions: positions, rings: [Ring(indices: [0, 1, 2, 3, 4], role: .outer)])
+    let areaGoal = actualArea - 1e-6
+    let areaCompliance = 0.05
+    let reference = ReferenceShape(
+        restPositions: positions,
+        rings: [Ring(indices: [0, 1, 2, 3, 4], role: .outer)],
+        distanceConstraints: [],
+        angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: areaGoal, normalArea: areaGoal, maxArea: areaGoal),
+        neck: nil,
+        triangleConstraints: [shape]
+    )
+    let velocity = Vec2(x: 2e-7, y: -1e-7)
+    var velocities = Array(repeating: Vec2.zero, count: positions.count)
+    velocities[3] = velocity
+    var inverseMasses = Array(repeating: 0.0, count: positions.count)
+    inverseMasses[3] = 0.5
+    var kernel = try Kernel(
+        state: ParticleState(positions: positions, velocities: velocities, inverseMasses: inverseMasses),
+        reference: reference,
+        parameters: KernelParameters(areaCompliance: areaCompliance, dampingRate: 0.0)
+    )
+
+    let dt = 0.1
+    let massCoefficient = (1.0 / inverseMasses[3]) / (dt * dt)
+    let inertialGradient = velocity * (-massCoefficient * dt)
+    let contact = SelfContactBarrier.pointEdgeDistance(vertex: positions[3], edge0: positions[0], edge1: positions[1])!
+    let barrier = SelfContactBarrier.evaluate(distance: contact.distance, stiffnessKappa: 1.0)
+    let contactJacobian = contact.vertexGradient
+    let previous = positions[2]
+    let next = positions[4]
+    let areaJacobian = Vec2(x: 0.5 * (next.y - previous.y), y: 0.5 * (previous.x - next.x))
+    let areaFirstDerivative = (actualArea - areaGoal) / areaCompliance
+    let areaSecondDerivative = 1.0 / areaCompliance
+    let a00 = massCoefficient
+        + barrier.secondDerivative * contactJacobian.x * contactJacobian.x
+        + areaSecondDerivative * areaJacobian.x * areaJacobian.x
+    let a01 = barrier.secondDerivative * contactJacobian.x * contactJacobian.y
+        + areaSecondDerivative * areaJacobian.x * areaJacobian.y
+    let a11 = massCoefficient
+        + barrier.secondDerivative * contactJacobian.y * contactJacobian.y
+        + areaSecondDerivative * areaJacobian.y * areaJacobian.y
+    let totalGradient = inertialGradient
+        + contactJacobian * barrier.firstDerivative
+        + areaJacobian * areaFirstDerivative
+    let determinant = a00 * a11 - a01 * a01
+    let expectedDirection = Vec2(
+        x: (-a11 * totalGradient.x + a01 * totalGradient.y) / determinant,
+        y: (a01 * totalGradient.x - a00 * totalGradient.y) / determinant
+    )
+    try expect(expectedDirection.length < 1e-7, "combined low-rank fixture must stop after applying one full submicron direction")
+
+    let result = try kernel.stepGlobalMaterialExperiment(
+        dt: dt,
+        substeps: 1,
+        gravity: .zero,
+        areaCoupling: .sharedCavity,
+        selfContact: .barrier
+    )
+    try expect(result.failure == nil && result.stopReason == .converged, "combined contact and shared-area solve must converge")
+    try expect(result.outerDiagnostics.count == 1, "combined low-rank fixture must apply exactly one outer direction")
+    try expectNear(
+        (kernel.state.positions[3] - (positions[3] + expectedDirection)).length,
+        0.0,
+        tolerance: 1e-14,
+        "contact and shared-area rows must both appear once with the Schur signs matching direct assembly"
+    )
 }
 
 private func testSharedCavityCompressionChangesPressureAndFarBoundaryWork() throws {
@@ -1461,12 +1537,13 @@ private enum KernelTestMain {
             ("global material submicron free motion", testGlobalMaterialSubMicronFreeMotionPreservesVelocity),
             ("global self-contact gradient response", testGlobalSelfContactGradientMovesNearVertexOutward),
             ("global area-weighted self-contact response", testGlobalAreaWeightedSelfContactUsesScaledEnergyGradient),
-            ("global self-contact active-set cache", testGlobalSelfContactPatternRebuildsWhenActiveSetChanges),
+            ("global self-contact active-set exit", testGlobalSelfContactActiveSetCanExit),
             ("global self-contact CCD", testGlobalSelfContactCCDStopsMidstepCrossing),
             ("global material unsupported rows", testGlobalMaterialExperimentRejectsUnsupportedRows),
             ("global sparse inactive tension slots", testGlobalSparsePatternKeepsInactiveTensionSlots),
             ("shared cavity rank-one analytic triangle", testSharedCavityAreaRankOneAnalyticTriangle),
             ("shared cavity pressure far-boundary work", testSharedCavityCompressionChangesPressureAndFarBoundaryWork),
+            ("contact and shared-area low-rank direct match", testContactAndSharedAreaLowRankSolveMatchesDirectAssembly),
         ]
 
         var failures = 0

@@ -9,7 +9,7 @@
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-behavior-prototype-2026-09-21.md`：真实round/treble短原型阶段记录。决策258冻结自接触首2/3帧和径向拖拽研究：treble首2帧CCD开关有2到0个真交叉，首3帧两形状完成，sharedCavity加barrier径向拖拽仍在release f51停止，均不代表2.x通过。缓存专题`141e9c953e70f139f11291386f737ec2316749a7`保持40/40绿和状态相同，但仅为并行负载下`swiftc -O`短原型。原始证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/`。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-local-compression-material-2026-09-21.md`：局部压缩材料已完成round/treble径向与充气首3帧有限验证，notes固定支撑大外力仍失败，整体未验收。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-energy-scale-2026-09-21.md`：面积加权接触能量的notes A/B与离线病态证据，f9冻结诊断支持严重数值病态解释但未证明唯一根因，低秩接触项独立求解仅为未实施方向；用户要求在剩15%阶段wrap-up暂停，暂无Claude交接。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-separated-solve-2026-09-22.md`：决策261接触项分离求解的方案和冻结实测。frame9中原稀疏表示numeric状态-1，分离后的K0与3条接触加1条面积行的小系统均分解成功，15/15门检通过；该结果只支持进入正式Kernel与动态前缀验证，不代表notes动作或产品行为通过。原始证据为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve-freeze/`。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-separated-solve-2026-09-22.md`：决策261接触项分离求解的方案和冻结实测。frame9中原稀疏表示numeric状态-1，分离后的K0与3条接触加1条面积行的小系统均分解成功，15/15门检通过；随后独立原型接入为46/46，反转`Jz`和漏接触负控均43/46且新增集成回归真实变红。该结果不代表notes动作或产品行为通过，原始证据为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve-freeze/`和`contact-separated-solve/`。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/single-ball/astra-second-review/README.md`：提交策略、成本、颈部图像与资产能力的只读复核，明确既有实测和本轮推断。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/astra-single-ball-response-2026-09-20.md`：Fable单球模型升级的当前回复，含用户解除的旧门、精确拟合梯度修法、颈部鼓起标定、成本处理顺序与下一批边界。

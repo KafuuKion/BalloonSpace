@@ -20,11 +20,11 @@
 
 2026-09-21的「同步自接触」实验只在显式传入`selfContact: .barrier`时启用，默认`.disabled`保留无接触A/B。它对真实rings枚举唯一的非incident有向vertex-edge项，只排除vertex正好是edge端点的项，不使用旧环距、抓取状态、速度门或经验位移帽。固定激活距离`dHat=1e-5m`，刚度`kappa`取现有第一个`TriangleShapeConstraint.shearModulusMu2D`；没有形态约束时明确抛出`selfContactRequiresShapeModulus`。当前真实资产所有三角使用同一`mu2D`，因此「取第一个」是该原型的输入前提，不是通用分区材料规则。
 
-距离`d<dHat`时，精确势能为`kappa*[-(d-dHat)²*log(d/dHat)]`。gradient使用point-edge距离的一阶导数；Gauss-Newton矩阵只加入`kappa*b''(d)*JᵀJ`这一PSD近似。每个outer按当下激活项重建接触稀疏连接，线搜索则重新枚举全部项并计算精确势能，因此试探位置新进入激活区的项不会遗漏。无接触模式仍复用原有固定稀疏结构。全腔共享面积继续使用原秩一求解，没有把接触项或面积项稠密写入CSC。
+距离`d<dHat`时，精确势能为`kappa*[-(d-dHat)²*log(d/dHat)]`。gradient使用point-edge距离的一阶导数；Gauss-Newton矩阵使用`kappa*b''(d)*JᵀJ`这一PSD近似。每个outer仍按当下位置重新枚举接触项，线搜索也重新计算精确势能，因此试探位置新进入激活区的项不会遗漏。2026-09-22起，活动接触行不再写入稀疏CSC，而与共享面积行一同进入小型Schur系统。
 
 同步方向先应用材料三角正向可行比例，再把已缩放方向交给四端点线性`BoundaryCCD`；若命中，最终比例为`materialScale*0.9*contactFraction`。这里的0.9是固定数值余量，不是产品参数。`<=1e-7m`的微小末次更新也只有在材料比例和CCD比例都为1时才能直接接受；否则仍走可行缩步和精确Phi下降线搜。这个实验只阻止一次线性试探内的边界穿越并提供近距离排斥，不能保证非线性轨迹全局最优、消除停滞或处理球间接触、摩擦和地面。静态拓扑检查仍独立执行。
 
-动态接触模式在单次`stepGlobalMaterialExperiment`内直接比较完整的激活接触row DOF连接列表。列表不变时复用CSC结构和Accelerate符号分解，只更新数值矩阵并做数值分解；列表进入、退出或换成其他连接时清理旧native句柄并重建。缓存不跨调用或帧保存，也不预建所有vertex-edge组合的稠密超集。`GlobalMaterialStepResult.dynamicPatternRebuildCount`与`dynamicPatternReuseCount`只报告本次实验入口的实际次数。
+稀疏`K0`只含质量、材料、边、局部面积和抓取。它的CSC结构及Accelerate符号分解在单次`stepGlobalMaterialExperiment`内固定复用，不再随接触活动集合重建。旧动态pattern计数字段已移除，因为该结构不再存在；历史实现和性能证据仍保留在`dynamic-pattern-cache/`及其前置commit中。
 
 同步自接触另提供显式`.areaWeightedBarrier`实验，旧`.barrier`保留作同一binary的A/B。每个有向vertex-edge项使用固定normal材料面积份额`A_v=sum(abs(A_triangle_normal)/3)`；份额由去重后的材料三角和`ReferenceShape.restPositions`在Kernel构造时计算，不读取当前变形面积或`inverseMass`。新能量为`E=mu2D*A_v*beta(d/dHat)`。复用现有距离屏障实现时，每个vertex的`kappa_v=mu2D*A_v/dHat²`，因此精确Phi、gradient和PSD系数都使用同一权重。没有正normal材料面积份额的ring顶点会明确抛出`selfContactRequiresMaterialArea`。`dHat`、CCD、共享面积、局部材料、质量和计算预算不变；该选项仍是原型接触能量尺度候选，不表示真实notes大力拖拽已经通过。
 
@@ -46,9 +46,9 @@
 
 该入口只支持当前实验中的tension-only膜/颈边、双向knot边、triangle shape的C1/C2、局部triangle area及正柔度grab。非空angle、非空ground和零柔度grab会分别抛出明确的`GlobalMaterialExperimentError`，不会静默忽略。每个外层由`GlobalMaterialOuterDiagnostic`报告`energyBefore/energyAfter`、`acceptedStepScale`、`linearResidualNorm`、`relativeLinearResidual`和`cpuSeconds`。`GlobalMaterialStepResult.solverAreaPressureAvailable`固定为false，因为旧`solverAreaPressure`来自XPBD乘子，不能冒充直接能量求解的乘子压力。本构面积压力仍可读取，但局部面积应力不等于已建立共享气压。
 
-同步实验在每次调用内预建自由DOF、固定CSC连接、各row的数值贡献槽位并完成一次符号分解；8个外层只更新数值矩阵并做数值分解。所有可能的tension-only边都保留固定连接，即使当前inactive也会推进pattern索引，避免后续row写错槽位。符号句柄在本次调用结束时清理，不进入Kernel跨帧状态。
+同步实验在每次调用内预建自由DOF、`K0`固定CSC连接、各base row的数值贡献槽位并完成一次符号分解；8个外层只更新数值矩阵并做数值分解。所有可能的tension-only边都保留固定连接，即使当前inactive也会推进pattern索引，避免后续row写错槽位。活动接触不改变稀疏结构。符号句柄在本次调用结束时清理，不进入Kernel跨帧状态。
 
-同步实验的`areaCoupling`显式取`.localCells`或`.sharedCavity`，默认保持`.localCells`。共享模式移除全部局部cell面积row，只使用全腔净面积能量`U_A=(A-A_goal)²/(2*alphaA)`；`A`为外环减孔，`A_goal`仍是当前共同X各三角目标面积之和。全局面积gradient记为`g`，稀疏矩阵`K`只含mass、edge、shape和grab。每个外层复用同一数值分解分别求`z=K^-1*(-gradPhi)`与`u=K^-1*g`，再用`delta=z-u*(g·z)/(alphaA+g·u)`加入秩一面积项，不把`g*gᵀ`写成稠密CSC。完整线性残差按`(K+g*gᵀ/alphaA)*delta-rhs`计算，线搜能量也使用同一个全腔面积能量。
+同步实验的`areaCoupling`显式取`.localCells`或`.sharedCavity`，默认保持`.localCells`。共享模式移除全部局部cell面积row，只使用全腔净面积能量`U_A=(A-A_goal)²/(2*alphaA)`；`A`为外环减孔，`A_goal`仍是当前共同X各三角目标面积之和。`K0`只含mass、edge、shape和grab，组装时直接保留不含接触与共享面积的`baseGradient`。每个活动接触和共享面积各形成一条低秩行，使用原精确一阶系数和PSD二阶正系数。求解器分解`K0`一次，求`z=K0^-1*baseGradient`与各列`U=K0^-1*Jᵀ`，再解`S=W^-1+JU`。小系统只做`Dii=1/sqrt(Sii)`的严格等价对角尺度变换，不加正则、截断或二阶帽，最后以`delta=-z-U*lambda`回代。共享面积只作为小系统的一行，不再另做原秩一修正。
 
 共享模式的2D有效压力为`p=(A_goal-A)/alphaA`，单位N/m。它通过实际净面积gradient作用于整个外环与孔环，不移动实际顶点到参考位置，也不直接搬动颈参考。`solverAreaPressureAvailable`仍为false；该实验检验全腔共享面积压力，不等同于真实气体输运已经解决。
 
@@ -87,7 +87,7 @@ let globalResult = try kernel.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, subs
 let boundaryContact = BoundaryCCD.earliestContact(positions: x, displacements: delta, rings: rings)
 ```
 
-fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationReferenceGeometry`时，区间内先插值全部参考位置，再由这些位置计算三角`Dm`和面积目标；不提供时保留固定normal形态度量及`TriangleAreaConstraint`的三态标量插值。`StepResult`返回最终positions、velocities、failure、diagnostics和整步耗时。`KernelDiagnostics`字段没有变化，包含`actualNetArea`、`areaGoal`、`areaResidual`、`constitutivePressure2D`、`solverAreaPressure`、可选neck、几何有效性、最后小子步的三类约束乘子、`feasibilityLimitedUpdateCount`、`minimumFeasibilityStepScale`、完成的小子步数与每步迭代数。同步实验的`GlobalMaterialStepResult`另返回动态接触pattern的重建与复用次数。固定点由`inverseMass=0`表达。`KernelParameters`现只含`areaCompliance`、`dampingRate`和`geometryTolerance`。probe的固定normal-Dm诊断只在临时副本中把Dm固定为normal，同时继续使用动态`a_ref(fill)`和同一动态面积目标，避免同时改变两个因素；它不是公开模式。
+fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationReferenceGeometry`时，区间内先插值全部参考位置，再由这些位置计算三角`Dm`和面积目标；不提供时保留固定normal形态度量及`TriangleAreaConstraint`的三态标量插值。`StepResult`返回最终positions、velocities、failure、diagnostics和整步耗时。`KernelDiagnostics`字段没有变化，包含`actualNetArea`、`areaGoal`、`areaResidual`、`constitutivePressure2D`、`solverAreaPressure`、可选neck、几何有效性、最后小子步的三类约束乘子、`feasibilityLimitedUpdateCount`、`minimumFeasibilityStepScale`、完成的小子步数与每步迭代数。固定点由`inverseMass=0`表达。`KernelParameters`现只含`areaCompliance`、`dampingRate`和`geometryTolerance`。probe的固定normal-Dm诊断只在临时副本中把Dm固定为normal，同时继续使用动态`a_ref(fill)`和同一动态面积目标，避免同时改变两个因素；它不是公开模式。
 
 ## 已实测
 
@@ -95,7 +95,7 @@ fill口径固定为0=`deflated`、0.5=`normal`、1=`max`。提供`InflationRefer
 
 此前30项测试验证了最大自由修正`<=1e-7m`时结束outer，但该版本丢弃候选更新，证据见`global-stop-tolerance-red-green.log`。后续设计纠正把解析49.5nm弹簧测试改为断言完整修正后的解析位置，并新增零阻尼、零外力自由粒子以4个小子步保持速度并累计位移的回归；丢弃更新的版本真实为29通过、2失败，修正后31通过、0失败，证据见`global-stop-apply-red-green.log`。边界CCD新增5项测试，覆盖移动外环与孔边的解析首次时间及pair ID、起终点均分离但中途穿过、共线滑入与初始重叠、平行不相撞、共享顶点相邻边排除；空实现真实为33通过、3失败，完成后36通过、0失败，证据见`boundary-ccd-red-green.log`。同步自接触新增3项测试，覆盖势能与距离gradient、内力合力/力矩、近距离gradient响应及跨越方向的CCD限制。未完成接入的版本真实为37通过、2失败；临时移除接触gradient为38通过、1失败；临时禁用同步入口CCD也为38通过、1失败；完成实现为39通过、0失败，证据见`self-contact-red-green.log`。动态pattern缓存新增接触活动集合退出测试，并在原跨越测试中检查活动集合进入和稳定列表复用；只计数不复用的版本真实为38通过、1失败，完成后40通过、0失败，证据见`dynamic-pattern-cache/`。此前显著载荷的解析弹簧、固定粒子和exact-zero测试保持通过。全腔压力秩一符号证据见`shared-cavity-red-green.log`，固定稀疏槽位与全局右端符号证据分别见`global-sparse-cache-red-green.log`和`global-material-red-green.log`。约束持续要求越界时也可能在阈值附近停滞并留下较大面积残差。
 
-静态segment分量纲修正的真实夹具为40通过、1失败，修正后41通过、0失败，证据见`static-intersection-tolerance/`。压缩材料先在旧形态能量下以趋近秩1能量发散判据实测41通过、1失败；新能量加独立有限差分、刚体、材料系数和显式global选择后为43通过、0失败，反转压缩gradient的临时副本为41通过、2失败，证据见`compression-resistant-shape/red-green.log`。面积加权接触新增权重尺度、精确能量有限差分、内力合力/力矩和端到端响应测试；只让PSD矩阵使用新权重而保留旧Phi/gradient的临时错误实现为44通过、1失败，完整实现为45通过、0失败，证据见`contact-energy-scale/red-green.log`。真实notes手势A/B由probe另跑；本数学测试不构成实际失败已解决的结论。
+静态segment分量纲修正的真实夹具为40通过、1失败，修正后41通过、0失败，证据见`static-intersection-tolerance/`。压缩材料先在旧形态能量下以趋近秩1能量发散判据实测41通过、1失败；新能量加独立有限差分、刚体、材料系数和显式global选择后为43通过、0失败，反转压缩gradient的临时副本为41通过、2失败，证据见`compression-resistant-shape/red-green.log`。面积加权接触新增权重尺度、精确能量有限差分、内力合力/力矩和端到端响应测试；只让PSD矩阵使用新权重而保留旧Phi/gradient的临时错误实现为44通过、1失败，完整实现为45通过、0失败，证据见`contact-energy-scale/red-green.log`。接触与共享面积分离求解新增1项直接组装对照，完整实现为46通过、0失败；故意反转`Jz`符号和漏掉接触行的临时副本均为43通过、3失败，新增对照都真实变红，证据见`contact-separated-solve/`。真实notes手势由独立probe另跑；本数学测试不构成实际失败已解决的结论。
 
 一行复现命令：
 

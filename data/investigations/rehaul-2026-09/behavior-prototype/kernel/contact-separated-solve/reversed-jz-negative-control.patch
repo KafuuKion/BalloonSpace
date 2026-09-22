@@ -1,0 +1,12 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2076,7 +2076,7 @@
+                 for column in 0..<lowRankCount {
+                     smallMatrix[row][column] = rowDot(lowRankRow, inverseJacobians[column])
+                 }
+                 smallMatrix[row][row] += 1.0 / lowRankRow.secondDerivative
+-                smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative - rowDot(lowRankRow, z)
++                smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative + rowDot(lowRankRow, z)
+             }
+             let diagonal = smallMatrix.indices.map { smallMatrix[$0][$0] }
+             guard diagonal.allSatisfy({ $0 > 0.0 && $0.isFinite }) else { return nil }

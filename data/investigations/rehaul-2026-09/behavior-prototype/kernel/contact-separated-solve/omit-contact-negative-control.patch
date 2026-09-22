@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -1815,7 +1815,7 @@
+                 let gradients = [distance.vertexGradient, distance.edge0Gradient, distance.edge1Gradient]
+                 let jacobian = entries(indices: indices, gradients: gradients)
+                 for entry in jacobian { gradient[entry.dof] += barrier.firstDerivative * entry.value }
+-                if !jacobian.isEmpty {
++                if false && !jacobian.isEmpty {
+                     lowRankRows.append(GlobalLowRankRow(
+                         firstDerivative: barrier.firstDerivative,
+                         secondDerivative: barrier.secondDerivative,

@@ -634,8 +634,6 @@ public struct GlobalMaterialStepResult: Sendable {
     public var diagnostics: KernelDiagnostics
     public var outerDiagnostics: [GlobalMaterialOuterDiagnostic]
     public var solverAreaPressureAvailable: Bool
-    public var dynamicPatternRebuildCount: Int
-    public var dynamicPatternReuseCount: Int
     public var elapsedSeconds: Double
 }
 
@@ -1137,14 +1135,19 @@ private struct GlobalEnergyRow {
     let jacobian: [GlobalEnergyJacobianEntry]
 }
 
+private struct GlobalLowRankRow {
+    let firstDerivative: Double
+    let secondDerivative: Double
+    let jacobian: [GlobalEnergyJacobianEntry]
+}
+
 private struct GlobalEnergySystem {
     var energy: Double
     var gradient: [Double]
+    var baseGradient: [Double]
     var rows: [GlobalEnergyRow]
     var massDiagonal: [Double]
-    var sharedAreaGradient: [Double]?
-    var sharedAreaCompliance: Double?
-    var dynamicRowDOFs: [[Int]]
+    var lowRankRows: [GlobalLowRankRow]
 }
 
 private struct SparseSymmetricKey: Hashable {
@@ -1409,8 +1412,6 @@ public struct Kernel: Sendable {
         lastAreaLambdas = []
         var outerDiagnostics: [GlobalMaterialOuterDiagnostic] = []
         var stopReason: GlobalMaterialStopReason = .completed
-        var dynamicPatternRebuildCount = 0
-        var dynamicPatternReuseCount = 0
 
         if let failure {
             return makeGlobalMaterialResult(failure: failure, stopReason: .invalidTopology, outerDiagnostics: outerDiagnostics, started: started)
@@ -1428,20 +1429,16 @@ public struct Kernel: Sendable {
         let h = dt / Double(substeps)
         lastSubstepDuration = h
         let (dofByParticle, dofCount) = makeFreeDOFMap()
-        var cachedSparsePattern: GlobalSparsePattern?
-        var cachedDynamicSparsePattern: GlobalSparsePattern?
-        var cachedDynamicRowDOFs: [[Int]]?
-        if selfContact == .disabled {
-            guard let pattern = makeGlobalSparsePattern(dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling, shapeEnergy: shapeEnergy) else {
-                return makeGlobalMaterialResult(failure: failure, stopReason: .factorizationFailed, outerDiagnostics: outerDiagnostics, started: started)
-            }
-            cachedSparsePattern = pattern
+        guard var sparsePattern = makeGlobalSparsePattern(
+            dofByParticle: dofByParticle,
+            dofCount: dofCount,
+            areaCoupling: areaCoupling,
+            shapeEnergy: shapeEnergy
+        ) else {
+            return makeGlobalMaterialResult(failure: failure, stopReason: .factorizationFailed, outerDiagnostics: outerDiagnostics, started: started)
         }
         defer {
-            if let symbolicFactorization = cachedSparsePattern?.symbolicFactorization {
-                SparseCleanup(symbolicFactorization)
-            }
-            if let symbolicFactorization = cachedDynamicSparsePattern?.symbolicFactorization {
+            if let symbolicFactorization = sparsePattern.symbolicFactorization {
                 SparseCleanup(symbolicFactorization)
             }
         }
@@ -1485,33 +1482,7 @@ public struct Kernel: Sendable {
                     break
                 }
 
-                let rightHandSide = system.gradient.map { -$0 }
-                let linear: SparseSolveResult?
-                if selfContact == .disabled {
-                    linear = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &cachedSparsePattern!)
-                } else {
-                    if cachedDynamicSparsePattern == nil || cachedDynamicRowDOFs != system.dynamicRowDOFs {
-                        if let symbolicFactorization = cachedDynamicSparsePattern?.symbolicFactorization {
-                            SparseCleanup(symbolicFactorization)
-                        }
-                        cachedDynamicSparsePattern = makeGlobalSparsePattern(
-                            dofByParticle: dofByParticle,
-                            dofCount: dofCount,
-                            areaCoupling: areaCoupling,
-                            shapeEnergy: shapeEnergy,
-                            additionalRowDOFs: system.dynamicRowDOFs
-                        )
-                        cachedDynamicRowDOFs = cachedDynamicSparsePattern == nil ? nil : system.dynamicRowDOFs
-                        dynamicPatternRebuildCount += 1
-                    } else {
-                        dynamicPatternReuseCount += 1
-                    }
-                    if cachedDynamicSparsePattern != nil {
-                        linear = Self.solveSparsePositiveDefinite(system: system, rightHandSide: rightHandSide, pattern: &cachedDynamicSparsePattern!)
-                    } else {
-                        linear = nil
-                    }
-                }
+                let linear = Self.solveSparsePositiveDefinite(system: system, pattern: &sparsePattern)
                 guard let linear else {
                     outerDiagnostics.append(GlobalMaterialOuterDiagnostic(
                         substepIndex: substepIndex,
@@ -1639,8 +1610,6 @@ public struct Kernel: Sendable {
             failure: failure,
             stopReason: stopReason,
             outerDiagnostics: outerDiagnostics,
-            dynamicPatternRebuildCount: dynamicPatternRebuildCount,
-            dynamicPatternReuseCount: dynamicPatternReuseCount,
             started: started
         )
     }
@@ -1674,9 +1643,10 @@ public struct Kernel: Sendable {
     ) -> GlobalEnergySystem {
         var energy = 0.0
         var gradient = Array(repeating: 0.0, count: dofCount)
+        var baseGradient = Array(repeating: 0.0, count: dofCount)
         var rows: [GlobalEnergyRow] = []
         var massDiagonal = Array(repeating: 0.0, count: dofCount)
-        var dynamicRowDOFs: [[Int]] = []
+        var lowRankRows: [GlobalLowRankRow] = []
         var nextPatternIndex = 0
 
         for particle in positions.indices {
@@ -1688,6 +1658,8 @@ public struct Kernel: Sendable {
             energy += 0.5 * coefficient * displacement.lengthSquared
             gradient[base] += coefficient * displacement.x
             gradient[base + 1] += coefficient * displacement.y
+            baseGradient[base] += coefficient * displacement.x
+            baseGradient[base + 1] += coefficient * displacement.y
             massDiagonal[base] = coefficient
             massDiagonal[base + 1] = coefficient
         }
@@ -1707,7 +1679,10 @@ public struct Kernel: Sendable {
         func addRow(patternIndex: Int, residual: Double, inverseCompliance: Double, jacobian: [GlobalEnergyJacobianEntry]) {
             energy += 0.5 * inverseCompliance * residual * residual
             let scale = inverseCompliance * residual
-            for entry in jacobian { gradient[entry.dof] += scale * entry.value }
+            for entry in jacobian {
+                gradient[entry.dof] += scale * entry.value
+                baseGradient[entry.dof] += scale * entry.value
+            }
             rows.append(GlobalEnergyRow(patternIndex: patternIndex, residual: residual, inverseCompliance: inverseCompliance, jacobian: jacobian))
         }
 
@@ -1750,6 +1725,7 @@ public struct Kernel: Sendable {
                 let gradients = evaluation.energyGradient
                 for entry in entries(indices: indices, gradients: [gradients.i0, gradients.i1, gradients.i2]) {
                     gradient[entry.dof] += entry.value
+                    baseGradient[entry.dof] += entry.value
                 }
                 let hessianRows: [(TriangleShapeGradients, Double)] = [
                     (evaluation.gradientsShear1, evaluation.shearHessianWeight),
@@ -1787,8 +1763,6 @@ public struct Kernel: Sendable {
             }
         }
 
-        var sharedAreaGradient: [Double]?
-        var sharedAreaCompliance: Double?
         if areaCoupling == .sharedCavity {
             var particleGradients = Array(repeating: Vec2.zero, count: positions.count)
             let actualArea = orientedNetAreaAndGradients(positions: positions, gradients: &particleGradients)
@@ -1804,8 +1778,13 @@ public struct Kernel: Sendable {
                 gradient[base] += inverseCompliance * residual * particleGradients[particle].x
                 gradient[base + 1] += inverseCompliance * residual * particleGradients[particle].y
             }
-            sharedAreaGradient = dofGradient
-            sharedAreaCompliance = parameters.areaCompliance
+            lowRankRows.append(GlobalLowRankRow(
+                firstDerivative: inverseCompliance * residual,
+                secondDerivative: inverseCompliance,
+                jacobian: dofGradient.enumerated().compactMap { entry in
+                    entry.element == 0.0 ? nil : GlobalEnergyJacobianEntry(dof: entry.offset, value: entry.element)
+                }
+            ))
         }
 
         if let grab {
@@ -1837,14 +1816,11 @@ public struct Kernel: Sendable {
                 let jacobian = entries(indices: indices, gradients: gradients)
                 for entry in jacobian { gradient[entry.dof] += barrier.firstDerivative * entry.value }
                 if !jacobian.isEmpty {
-                    rows.append(GlobalEnergyRow(
-                        patternIndex: nextPatternIndex,
-                        residual: 0.0,
-                        inverseCompliance: barrier.secondDerivative,
+                    lowRankRows.append(GlobalLowRankRow(
+                        firstDerivative: barrier.firstDerivative,
+                        secondDerivative: barrier.secondDerivative,
                         jacobian: jacobian
                     ))
-                    dynamicRowDOFs.append(jacobian.map(\.dof))
-                    nextPatternIndex += 1
                 }
             }
         }
@@ -1852,11 +1828,10 @@ public struct Kernel: Sendable {
         return GlobalEnergySystem(
             energy: energy,
             gradient: gradient,
+            baseGradient: baseGradient,
             rows: rows,
             massDiagonal: massDiagonal,
-            sharedAreaGradient: sharedAreaGradient,
-            sharedAreaCompliance: sharedAreaCompliance,
-            dynamicRowDOFs: dynamicRowDOFs
+            lowRankRows: lowRankRows
         )
     }
 
@@ -1886,8 +1861,7 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
-        shapeEnergy: GlobalMaterialShapeEnergy,
-        additionalRowDOFs: [[Int]] = []
+        shapeEnergy: GlobalMaterialShapeEnergy
     ) -> GlobalSparsePattern? {
         if dofCount == 0 {
             return GlobalSparsePattern(
@@ -1940,8 +1914,6 @@ public struct Kernel: Sendable {
                 rowDOFs.append([base + 1])
             }
         }
-        rowDOFs.append(contentsOf: additionalRowDOFs)
-
         var keys: Set<SparseSymmetricKey> = []
         keys.reserveCapacity(dofCount * 8)
         for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
@@ -2013,10 +1985,9 @@ public struct Kernel: Sendable {
 
     private static func solveSparsePositiveDefinite(
         system: GlobalEnergySystem,
-        rightHandSide: [Double],
         pattern: inout GlobalSparsePattern
     ) -> SparseSolveResult? {
-        let count = rightHandSide.count
+        let count = system.baseGradient.count
         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
         var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
         for dof in 0..<count {
@@ -2035,64 +2006,97 @@ public struct Kernel: Sendable {
             }
         }
 
-        var rightHandSide = rightHandSide
-        var solution = Array(repeating: 0.0, count: count)
-        var sharedAreaGradient = system.sharedAreaGradient ?? Array(repeating: 0.0, count: count)
-        var inverseAreaGradient = Array(repeating: 0.0, count: count)
+        var rightHandSides = [system.baseGradient]
+        rightHandSides.append(contentsOf: system.lowRankRows.map { row in
+            var vector = Array(repeating: 0.0, count: count)
+            for entry in row.jacobian { vector[entry.dof] = entry.value }
+            return vector
+        })
+        var solvedColumns = Array(
+            repeating: Array(repeating: 0.0, count: count),
+            count: rightHandSides.count
+        )
         var factorizationSucceeded = false
         guard let symbolicFactorization = pattern.symbolicFactorization else { return nil }
         pattern.columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
             pattern.rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
                 values.withUnsafeMutableBufferPointer { valueBuffer in
-                    rightHandSide.withUnsafeMutableBufferPointer { rhsBuffer in
-                        solution.withUnsafeMutableBufferPointer { solutionBuffer in
-                            sharedAreaGradient.withUnsafeMutableBufferPointer { areaGradientBuffer in
-                                inverseAreaGradient.withUnsafeMutableBufferPointer { inverseAreaBuffer in
-                                    let attributes = SparseAttributes_t(
-                                        transpose: false,
-                                        triangle: SparseLowerTriangle,
-                                        kind: SparseSymmetric,
-                                        _reserved: 0,
-                                        _allocatedBySparse: false
-                                    )
-                                    let structure = SparseMatrixStructure(
-                                        rowCount: Int32(count),
-                                        columnCount: Int32(count),
-                                        columnStarts: columnBuffer.baseAddress!,
-                                        rowIndices: rowBuffer.baseAddress!,
-                                        attributes: attributes,
-                                        blockSize: 1
-                                    )
-                                    let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
-                                    let factor = SparseFactor(symbolicFactorization, matrix)
-                                    factorizationSucceeded = factor.status == SparseStatusOK
-                                    if factorizationSucceeded {
-                                        let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
-                                        let solutionVector = DenseVector_Double(count: Int32(count), data: solutionBuffer.baseAddress!)
-                                        SparseSolve(factor, rhsVector, solutionVector)
-                                        if system.sharedAreaGradient != nil {
-                                            let areaGradientVector = DenseVector_Double(count: Int32(count), data: areaGradientBuffer.baseAddress!)
-                                            let inverseAreaVector = DenseVector_Double(count: Int32(count), data: inverseAreaBuffer.baseAddress!)
-                                            SparseSolve(factor, areaGradientVector, inverseAreaVector)
-                                        }
-                                    }
-                                    SparseCleanup(factor)
+                    let attributes = SparseAttributes_t(
+                        transpose: false,
+                        triangle: SparseLowerTriangle,
+                        kind: SparseSymmetric,
+                        _reserved: 0,
+                        _allocatedBySparse: false
+                    )
+                    let structure = SparseMatrixStructure(
+                        rowCount: Int32(count),
+                        columnCount: Int32(count),
+                        columnStarts: columnBuffer.baseAddress!,
+                        rowIndices: rowBuffer.baseAddress!,
+                        attributes: attributes,
+                        blockSize: 1
+                    )
+                    let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
+                    let factor = SparseFactor(symbolicFactorization, matrix)
+                    factorizationSucceeded = factor.status == SparseStatusOK
+                    if factorizationSucceeded {
+                        for index in rightHandSides.indices {
+                            rightHandSides[index].withUnsafeMutableBufferPointer { rhsBuffer in
+                                solvedColumns[index].withUnsafeMutableBufferPointer { solutionBuffer in
+                                    let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
+                                    let solutionVector = DenseVector_Double(count: Int32(count), data: solutionBuffer.baseAddress!)
+                                    SparseSolve(factor, rhsVector, solutionVector)
                                 }
                             }
                         }
                     }
+                    SparseCleanup(factor)
                 }
             }
         }
-        if !factorizationSucceeded || !solution.allSatisfy(\.isFinite) { return nil }
+        if !factorizationSucceeded || !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
 
-        if let compliance = system.sharedAreaCompliance, let areaGradient = system.sharedAreaGradient {
-            let gradientDotZ = zip(areaGradient, solution).reduce(0.0) { $0 + $1.0 * $1.1 }
-            let gradientDotU = zip(areaGradient, inverseAreaGradient).reduce(0.0) { $0 + $1.0 * $1.1 }
-            let denominator = compliance + gradientDotU
-            if denominator <= 0.0 || !denominator.isFinite { return nil }
-            let coefficient = gradientDotZ / denominator
-            for dof in 0..<count { solution[dof] -= inverseAreaGradient[dof] * coefficient }
+        let z = solvedColumns[0]
+        let inverseJacobians = Array(solvedColumns.dropFirst())
+        var solution = z.map { -$0 }
+        if !system.lowRankRows.isEmpty {
+            let lowRankCount = system.lowRankRows.count
+            func rowDot(_ row: GlobalLowRankRow, _ vector: [Double]) -> Double {
+                row.jacobian.reduce(0.0) { $0 + $1.value * vector[$1.dof] }
+            }
+            var smallMatrix = Array(
+                repeating: Array(repeating: 0.0, count: lowRankCount),
+                count: lowRankCount
+            )
+            var smallRightHandSide = Array(repeating: 0.0, count: lowRankCount)
+            for row in 0..<lowRankCount {
+                let lowRankRow = system.lowRankRows[row]
+                guard lowRankRow.secondDerivative > 0.0, lowRankRow.secondDerivative.isFinite else { return nil }
+                for column in 0..<lowRankCount {
+                    smallMatrix[row][column] = rowDot(lowRankRow, inverseJacobians[column])
+                }
+                smallMatrix[row][row] += 1.0 / lowRankRow.secondDerivative
+                smallRightHandSide[row] = lowRankRow.firstDerivative / lowRankRow.secondDerivative - rowDot(lowRankRow, z)
+            }
+            let diagonal = smallMatrix.indices.map { smallMatrix[$0][$0] }
+            guard diagonal.allSatisfy({ $0 > 0.0 && $0.isFinite }) else { return nil }
+            let scales = diagonal.map { 1.0 / sqrt($0) }
+            let scaledMatrix = smallMatrix.indices.map { row in
+                smallMatrix[row].indices.map { column in
+                    smallMatrix[row][column] * scales[row] * scales[column]
+                }
+            }
+            let scaledRightHandSide = zip(smallRightHandSide, scales).map(*)
+            guard let scaledSolution = solveDensePositiveDefinite(
+                matrix: scaledMatrix,
+                rightHandSide: scaledRightHandSide
+            ) else { return nil }
+            let lambda = zip(scales, scaledSolution).map(*)
+            for row in 0..<lowRankCount {
+                for dof in 0..<count {
+                    solution[dof] -= inverseJacobians[row][dof] * lambda[row]
+                }
+            }
         }
 
         var product = zip(system.massDiagonal, solution).map(*)
@@ -2101,11 +2105,12 @@ public struct Kernel: Sendable {
             let scale = row.inverseCompliance * projection
             for entry in row.jacobian { product[entry.dof] += scale * entry.value }
         }
-        if let compliance = system.sharedAreaCompliance, let areaGradient = system.sharedAreaGradient {
-            let projection = zip(areaGradient, solution).reduce(0.0) { $0 + $1.0 * $1.1 }
-            let scale = projection / compliance
-            for dof in 0..<count { product[dof] += areaGradient[dof] * scale }
+        for row in system.lowRankRows {
+            let projection = row.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
+            let scale = row.secondDerivative * projection
+            for entry in row.jacobian { product[entry.dof] += scale * entry.value }
         }
+        let rightHandSide = system.gradient.map { -$0 }
         var residualSquared = 0.0
         var rhsSquared = 0.0
         for dof in 0..<count {
@@ -2118,6 +2123,46 @@ public struct Kernel: Sendable {
         return SparseSolveResult(solution: solution, residualNorm: residualNorm, relativeResidual: relative)
     }
 
+    private static func solveDensePositiveDefinite(
+        matrix: [[Double]],
+        rightHandSide: [Double]
+    ) -> [Double]? {
+        let count = rightHandSide.count
+        guard count > 0, matrix.count == count, matrix.allSatisfy({ $0.count == count }) else { return nil }
+        var lower = Array(repeating: Array(repeating: 0.0, count: count), count: count)
+        for row in 0..<count {
+            for column in 0...row {
+                var value = matrix[row][column]
+                if column > 0 {
+                    for inner in 0..<column { value -= lower[row][inner] * lower[column][inner] }
+                }
+                if row == column {
+                    guard value > 0.0, value.isFinite else { return nil }
+                    lower[row][column] = sqrt(value)
+                } else {
+                    lower[row][column] = value / lower[column][column]
+                }
+            }
+        }
+        var forward = Array(repeating: 0.0, count: count)
+        for row in 0..<count {
+            var value = rightHandSide[row]
+            if row > 0 {
+                for column in 0..<row { value -= lower[row][column] * forward[column] }
+            }
+            forward[row] = value / lower[row][row]
+        }
+        var solution = Array(repeating: 0.0, count: count)
+        for row in stride(from: count - 1, through: 0, by: -1) {
+            var value = forward[row]
+            if row + 1 < count {
+                for column in (row + 1)..<count { value -= lower[column][row] * solution[column] }
+            }
+            solution[row] = value / lower[row][row]
+        }
+        return solution.allSatisfy(\.isFinite) ? solution : nil
+    }
+
     private static func cpuSeconds(since started: clock_t) -> Double {
         Double(clock() - started) / Double(CLOCKS_PER_SEC)
     }
@@ -2126,8 +2171,6 @@ public struct Kernel: Sendable {
         failure: KernelFailure?,
         stopReason: GlobalMaterialStopReason,
         outerDiagnostics: [GlobalMaterialOuterDiagnostic],
-        dynamicPatternRebuildCount: Int = 0,
-        dynamicPatternReuseCount: Int = 0,
         started: TimeInterval
     ) -> GlobalMaterialStepResult {
         GlobalMaterialStepResult(
@@ -2138,8 +2181,6 @@ public struct Kernel: Sendable {
             diagnostics: diagnostics(ground: nil, substepsCompleted: completedSubsteps, iterations: lastIterations),
             outerDiagnostics: outerDiagnostics,
             solverAreaPressureAvailable: false,
-            dynamicPatternRebuildCount: dynamicPatternRebuildCount,
-            dynamicPatternReuseCount: dynamicPatternReuseCount,
             elapsedSeconds: Date().timeIntervalSinceReferenceDate - started
         )
     }
