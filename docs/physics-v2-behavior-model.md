@@ -2,7 +2,7 @@
 
 2026-09-21设计候选。上一轮主裁决见`docs/handoff/astra-v2-decision-2026-09-21.md`。本文件定义短原型的方向，不是已实现接口或产品验收结果。1.x产品、公开命令和现有资产格式本轮不改。
 
-2026-09-22当前原型声明：正式data原型以`compressionResistant`形态能与`sharedCavity`共享净面积行为当前定义，接触分离和距离精度修正只证明相应数学门，notes完整动态仍未通过。旧表中「一致缩放零能」与默认局部面积耦合均不是当前实施口径，详情见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/README.md`和`kernel/contact-separated-solve/README.md`。曲率当前只有冻结A/B证据，不能写成动态成功。
+2026-09-22当前原型声明：正式data原型以`compressionResistant`形态能与`sharedCavity`共享净面积行为当前定义，接触分离和距离精度修正只证明相应数学门，notes完整动态仍未通过。旧表中「一致缩放零能」与默认局部面积耦合均不是当前实施口径，详情见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/README.md`和`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve/README.md`。曲率当前只有冻结A/B证据，不能写成动态成功。
 
 ## 目标与取舍
 
