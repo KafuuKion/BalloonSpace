@@ -945,6 +945,8 @@ P1各子项状态：P1.1到P1.8全部完成并有单元测试；P1.9密排试验
 
 263. **2.x接触几何正曲率候选（2026-09-22，冻结输入离线待实测）。** 决策262修正距离gradient后，notes12帧完成但完整手势在保持f42首次stalled，未进入release，0严格交叉、0材料反向，最小Jacobian0.877697、最小gap5.160430e-14m、峰值抓力7257.376019N、跟随误差145.147520mm，未运行4条后置回归。数学精度缺陷已修正，动态仍失败。只批准对f42冻结输入的离线A/B：保持精确接触能量、gradient、材料、共享压力、dHat、抓取柔度、CCD和outer预算，明确改变二阶近似。对内投影接触，从解析2x2正曲率部分构造一条low-rank行，二阶系数为正特征值、一阶系数为0；它不是只改矩阵表示，也不增加能量或力。尚未接入正式Kernel、没有新数学或动态结果，不写2.x或notes通过。证据与方案见`docs/handoff/v2-contact-geometric-curvature-2026-09-22.md`；未改`Sources`或测试，1.2.2build16未改，未出包。
 
+264. **2.x通用性与自定义形状复核（2026-09-22）。** 通用数学修正可以继续，但数学门成立不等于模型或产品通过，notes完整动态仍未通过。`areaWeightedBarrier`的`kappa_v=mu*A_v/dHat²`中，`A_v`由相邻材料三角形面积份额累积；同一边界三角形在内部插入重心并拆成3片后，原边界顶点面积份额与kappa均为原来的2/3，而新增内点不进入边界接触对。此解析反例已由`custom-shape-readiness/self-contact-area-share-counterexample.py`核实，不能证明它是notes停滞的原因，却已否定「当前接触离散与内部细分无关」。后续须统一接触离散定义，不能对notes、新SVG或特定节点数加逐形状倍率。现有SVG资产管线与2.x适配可通用读取受限的单主体、简单孔和显式气嘴数据，但三态参考仍由legacy资产生成。产品口径是受支持SVG默认导入通常自动生成合理三态，用户手动修改三态是独立能力，二者分别验收，不能把编辑器当默认自动生成失败的兜底。七个既有资产12帧normal零重力烟雾均converged、0严格交叉、0材料反向，面积和位移约1e-16，只支持初始化与基础静置无异常，不支持SVG泛化或完整观感验收。不能仅导入一个轮廓就称2.x编辑或动态已通过。曲率目前只有冻结A/B证据，尚无新动态结果。证据见`docs/handoff/v2-generality-review-2026-09-22.md`、`data/investigations/rehaul-2026-09/behavior-prototype/custom-shape-readiness/`和`candidate-coupled-material-step/seven-shape-normal-smoke/`；未改`Sources`或测试，1.2.2build16未改，未出包。
+
 ## 5. P2 详细规格：资产管线balloonc
 
 核心算法已由`BalloonMeshKit`实现（见4.1与10.3）；外围`balloonc`也已于2026-09-15由核心模块agent实现（4.1决策43），七个形状全部生成（round、heart、bunny、donut、treble、notes、rabbit-cookie；treble于2026-09-15随决策67、69收敛）。本节其余为验收口径。

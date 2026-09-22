@@ -1,6 +1,6 @@
 # 自定义形状接入准备度
 
-日期：2026-09-22。此记录只审查现有「SVG→balloonmesh→2.x原型」链路，不实现导入器或运行真实资产。`docs/physics-v2-behavior-model.md:47-61`已界定目标是简单闭合主体与简单孔，并明确三态生成尚需由2.x承担。本次核对后的结论是：现有资产管线可为一类受限SVG生成通用几何数据，2.x原型也可从`balloonmesh/1.1`通用读取这些数据；但新形状还不能被称为已接入2.x，因为三态参考仍来自legacy生成，气嘴语义和自接触刚度仍受采样结果影响。
+日期：2026-09-22。此记录只审查现有「SVG→balloonmesh→2.x原型」链路，不实现导入器或运行真实资产。`docs/physics-v2-behavior-model.md:47-61`已界定目标是简单闭合主体与简单孔，并明确三态生成尚需由2.x承担。本次核对后的结论是：现有资产管线可为一类受限SVG生成通用几何数据，2.x原型也可从`balloonmesh/1.1`通用读取这些数据；但新形状还不能被称为已接入2.x，因为三态参考仍来自legacy生成，气嘴语义和自接触刚度仍受采样结果影响。随后归档的`candidate-coupled-material-step/seven-shape-normal-smoke/`显示七个既有资产各12帧normal零重力静置均converged、0严格交叉、0材料反向，面积和位移约1e-16；它只支持同一adapter和Kernel路径下的初始化与基础静置，不是新SVG泛化或完整观感证据。
 
 ## 已能通用复用
 
@@ -15,11 +15,11 @@
 |问题|源码证据|当前必须|以后可做|
 |---|---|---|---|
 |SVG输入范围不是完整SVG|解析器只进入`path`，路径实际支持`M/m,L/l,H/h,V/v,C/c,Q/q,Z/z`，见`SVGOutline.swift:69-76,102-158`；变换只识别translate、scale、rotate，见`16-42`。主体按最大包围盒的填充path选取，孔只取同path且质心在外环内的子路径，见`174-190`，记录的`fill-rule`未参与提取。|首版导入合同应限定为一个闭合填充path与简单孔，并在进入管线前让用户修正不符合该语义的图形。多主体、重叠孔、clipPath、`<use>`、arc和matrix/skew不能按现有代码承诺。|扩展SVG覆盖面。|
-|三态参考仍是legacy产物|`balloonc`在`Sources/balloonc/main.swift:191-245`调用`KeyframeGenerator.generate`并写入deflated、standard、max；2.x适配器只读取三帧并线性构成面积目标，见`AssetAdapter.swift:28-32,173-188`。|为编辑期确定2.x拥有的三态参考生成职责或明确暂时继续消费legacy资产。仅有`OutlineInput`不能直接形成2.x可运行输入。|编辑器中的预览和参考形态修正。|
+|三态参考仍是legacy产物|`balloonc`在`Sources/balloonc/main.swift:191-245`调用`KeyframeGenerator.generate`并写入deflated、standard、max；2.x适配器只读取三帧并线性构成面积目标，见`AssetAdapter.swift:28-32,173-188`。|为编辑期确定2.x拥有的三态参考生成职责或明确暂时继续消费legacy资产。受支持SVG的默认导入通常须自动生成合理三态，不能要求用户每次手改。仅有`OutlineInput`不能直接形成2.x可运行输入。|用户手动修改三态是独立产品能力，需单独验收，不能作为默认三态自动生成失败时的兜底。|
 |气嘴、结口和颈部依赖采样后的六个固定角色|无结口装饰时SVG解析把气嘴设为最低点，见`SVGOutline.swift:191-225`；有装饰时按最小小path的包围盒推断基点。合成颈从根宽、长度和比例构造6点，见`Sources/BalloonMeshKit/NozzleSynthesis.swift:4-6,35-90`。划分器把外环`n-3...2`固定解释为root、knot、lip，见`Partitioner.swift:101-107`；适配器要求knot、lip和nozzle throat映射，见`AssetAdapter.swift:300-311`。|新形状须显式给出气嘴位置和颈参数，或先接受该自动推断并审阅三态预览。不能把任意主体外装饰自动当作结口。|将气嘴和颈参数做成编辑输入。|
 |采样密度会改变分区和当前自接触刚度|外环和孔默认固定为96、48点，见`Partitioner.swift:8-20,84-95`；气嘴附近加密取决于颈宽，见`Resampler.swift:42-107`。现有逐形状覆盖按文件名加载，能覆盖顶点数、喉道区间、颈参数和材料区，见`Sources/balloonc/main.swift:12-48,156-184`。`balloon-assets/overrides/rabbit-cookie.json:1-5`记录过颈长和顶点分配改变喉道数的实测。|新形状必须先固定采样密度与自动分区结果，再把这些结果作为该资产的可审阅数据，不能宣称节点密度已与手感分离。|在有跨密度实测后再决定是否把密度选择做成稳定的用户参数或自动规则。|
 |内部细分会触达areaWeightedBarrier|内核以每个材料三角形面积的`1/3`累积到顶点，见`Kernel.swift:1235-1242`，并将该份额直接用于`kappa=mu*share/dHat²`，见`994-1001,1407-1418`。接触对只由边界ring的顶点和边生成，见`2335-2355`，接触能量使用该边界顶点的kappa，见`1818-1840`。|`self-contact-area-share-counterexample.py`给出解析反例：把一个边界三角形在内部插重心并分成3片，原边界顶点的面积份额和kappa都会从原值降到`2/3`，新增内点并不进入边界接触对。因此当前不得声称重采样或内部细分不影响接触手感。这不是notes动态失败的已证实原因，也不在本记录中改权重或参数。|用同轮廓、同接触位形的跨细分实验衡量实际影响，再决定权重归一化口径。|
 
 ## 最小后续验证
 
-取一个新的单主体、一个简单孔、显式气嘴和颈参数的SVG，先只生成`balloonmesh`及三态、区域和内部网格预览。审阅外环与孔、nozzle的root/knot/lip映射、腔和喉道数量、三态面积及三角形覆盖。然后以同一轮廓至少两档边界与内部采样密度，比较相同边界接触位形的areaWeightedBarrier响应。上述两步通过前，不扩大到任意SVG，也不把新形状的2.x动态行为写为已验证。
+取一个新的单主体、一个简单孔、显式气嘴和颈参数的SVG，先只生成`balloonmesh`及默认三态、区域和内部网格预览。审阅外环与孔、nozzle的root/knot/lip映射、腔和喉道数量、默认三态面积及三角形覆盖；再独立审阅用户修改三态后仍能形成有效资产。然后以同一轮廓至少两档边界与内部采样密度，比较相同边界接触位形的areaWeightedBarrier响应。上述两步通过前，不扩大到任意SVG，也不把新形状的2.x动态行为写为已验证。

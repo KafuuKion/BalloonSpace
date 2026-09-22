@@ -1,0 +1,7 @@
+NORMAL-SMOKE shape=round status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=-8.326672684688674e-17 displacement=6.938893903907228e-17 deformation=4.9656221299293094e-17 wall=0.05838799476623535
+NORMAL-SMOKE shape=heart status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=5.551115123125783e-17 displacement=4.910462595695867e-16 deformation=7.293250130540391e-17 wall=0.047087907791137695
+NORMAL-SMOKE shape=bunny status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=4.163336342344337e-17 displacement=1.1631705747361534e-16 deformation=3.790509671938215e-17 wall=0.030697226524353027
+NORMAL-SMOKE shape=rabbit-cookie status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=1.3877787807814457e-17 displacement=5.034883602725786e-16 deformation=1.2669207312176924e-16 wall=0.03763473033905029
+NORMAL-SMOKE shape=donut status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=8.326672684688674e-17 displacement=1.1443916996305594e-16 deformation=1.050967680432142e-16 wall=0.07545685768127441
+NORMAL-SMOKE shape=treble status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=1.5265566588595902e-16 displacement=3.1676639673831405e-16 deformation=1.4679631933803428e-16 wall=0.0620119571685791
+NORMAL-SMOKE shape=notes status=ran-to-end frames=12 stop=converged crossings=0 inverted=0 areaDelta=-1.3877787807814457e-16 displacement=1.3668035872266426e-16 deformation=9.372694709450631e-17 wall=0.02643120288848877
