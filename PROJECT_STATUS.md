@@ -1,8 +1,10 @@
 # BalloonSpace 项目状态
 
-更新日期：2026-09-22（2.x已恢复推进，决策261的notes行为未通过，决策262完成距离梯度数学修正，动态待实测；1.x维持legacy小修，当前正式包1.2.2 build16；2.x尚未通过验收）
+更新日期：2026-09-22（2.x已恢复推进，决策262动态仍失败，决策263仅批准冻结输入曲率候选待实测；1.x维持legacy小修，当前正式包1.2.2 build16；2.x尚未通过验收）
 
 ## 当前阶段
+
+2026-09-22，决策262的距离精度修正后，notes12帧前门完成，但完整手势在保持阶段f42首次`stalled`，未进入release，未运行4条后置回归。全程0严格交叉、0材料反向，最小Jacobian0.877697、最小gap5.160430e-14m、峰值抓力7257.376019N、峰值跟随误差145.147520mm。数学精度缺陷已修正，动态仍失败，不能写成2.x通过。决策263只批准对该f42冻结输入运行离线A/B：保持精确能量、gradient、参数、CCD和预算，明确改变二阶近似，增加解析2x2正曲率low-rank行（一阶系数0），不是只改矩阵表示；尚未接入正式Kernel、没有新动态结果。证据为`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-distance-precision/`，方案见`docs/handoff/v2-contact-geometric-curvature-2026-09-22.md`。1.x维持1.2.2 build16，未改`Sources`或测试，未出包。
 
 2026-09-22，决策262完成notes释放停滞的唯一一次插桩诊断。关键f265/f384的未缩步Newton方向约14.55mm、materialScale=1，均返回completed而非converged，未触发小步终止；CCD真实命中vertex34对edge11-12，随后line search继续缩小。此前「精确下降方向已证实」和「曲率单独解释」均不成立：50位Decimal核对原binary64输入确认投影残差normal不垂直边，normal·unitEdge依次为3.079503e-5、-1.193038e-6、-3.065117e-7；Kernel报告后两处张开，cross解析导数为-9.524259e-9和-2.435483e-9m，实际为闭合，CCD二次根仍正确。法向和gradient精度缺陷与被Gauss-Newton省略的距离几何曲率并存，现阶段未因果分离。最小候选只在内投影改用`abs(cross(e,r))/length(e)`与垂直单位normal，端点仍用直接点点差；能量、参数、PSD二阶近似、CCD和预算不变。Kernel正在实施候选，尚无新的数学或动态结果，不能写成修复或notes通过。诊断证据见`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-recovery-diagnosis/`，候选设计见`docs/handoff/v2-contact-distance-precision-2026-09-22.md`。1.x维持1.2.2 build16，未改`Sources`或测试，未出包。
 

@@ -16,6 +16,12 @@ struct SeparatedOuter: Codable {
     let cpuSeconds: Double
 }
 
+struct SeparatedStateSnapshot: Codable {
+    let positionsMeters: [[Double]]
+    let previousPositionsMeters: [[Double]]
+    let velocitiesMetersPerSecond: [[Double]]
+}
+
 struct SeparatedFrame: Codable {
     let frame: Int
     let timeSeconds: Double
@@ -41,6 +47,8 @@ struct SeparatedFrame: Codable {
     let minimumFeasibilityStepScale: Double
     let elapsedSeconds: Double
     let positionsMeters: [[Double]]?
+    let entryState: SeparatedStateSnapshot?
+    let resultState: SeparatedStateSnapshot?
     let outerDiagnostics: [SeparatedOuter]
 }
 
@@ -185,6 +193,7 @@ enum NotesContactSeparatedSolveMain {
         var kernel = try Kernel(state: state, reference: reference)
         let nozzle = Set(asset.raw.nozzle.vertices)
         let keyframes = Set([0, min(requestedLastFrame, moveFrames), min(requestedLastFrame, releaseStart), min(requestedLastFrame, releaseStart + 30), requestedLastFrame])
+        let stateSnapshotFrames = Set([releaseStart, releaseStart + 1, totalFrames])
         var frames: [SeparatedFrame] = []
         var previousAcceptedPositions = kernel.state.positions
         var frozenFailure: SeparatedFailure?
@@ -257,6 +266,8 @@ enum NotesContactSeparatedSolveMain {
                 minimumFeasibilityStepScale: diagnostics.minimumFeasibilityStepScale,
                 elapsedSeconds: result?.elapsedSeconds ?? 0.0,
                 positionsMeters: keyframes.contains(frame) ? positions.map(pair) : nil,
+                entryState: stateSnapshotFrames.contains(frame) ? snapshot(entryState) : nil,
+                resultState: stateSnapshotFrames.contains(frame) ? snapshot(kernel.state) : nil,
                 outerDiagnostics: outer
             ))
             if let result {
@@ -396,6 +407,13 @@ enum NotesContactSeparatedSolveMain {
 
     static func pair(_ value: Vec2) -> [Double] { [value.x, value.y] }
     static func vec(_ value: [Double]) -> Vec2 { Vec2(x: value[0], y: value[1]) }
+    static func snapshot(_ state: ParticleState) -> SeparatedStateSnapshot {
+        SeparatedStateSnapshot(
+            positionsMeters: state.positions.map(pair),
+            previousPositionsMeters: state.previousPositions.map(pair),
+            velocitiesMetersPerSecond: state.velocities.map(pair)
+        )
+    }
     static func mean(_ values: [Vec2]) -> Vec2 { values.reduce(.zero, +) / Double(values.count) }
     static func meanScalar(_ values: [Double]) -> Double? { values.isEmpty ? nil : values.reduce(0.0, +) / Double(values.count) }
 
