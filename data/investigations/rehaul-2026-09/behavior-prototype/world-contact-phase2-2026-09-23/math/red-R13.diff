@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1937,7 +1937,7 @@
-     /// Acceptance of a solved segment: the end state is feasible against W1, the full space-time path (x0, W0) -> (x, W1)
-     /// is contact-free and every material triangle stays feasible along x0 -> x. Returns the first violation.
-     func acceptanceViolation(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
--        if let violation = endStateViolation(x, external: w1) { return (violation, nil) }
-+        if false, let violation = endStateViolation(x, external: w1) { return (violation, nil) }
-         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
-         let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
-         if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
+@@ -1958,7 +1958,7 @@
+     /// chord cuts the corner. `violation` is the end-state violation, or the chord violation when neither path is
+     /// certified; `polylineLegs` counts the legs when the polyline certified the piece.
+     func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int) {
+-        if let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0) }
++        if false, let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0) }
+         guard let chord = pathViolation(x0: x0, x: x, from: w0, to: w1) else { return (nil, 0) }
+         if polyline.isEmpty { return (chord, 0) }
+         var start = x0

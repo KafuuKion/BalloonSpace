@@ -8,7 +8,8 @@ SoftBalloon.updateMasses/beginSubstep:
 - content: every chamber holds its 1.x standard moles n_std = (p_atm + dp_std) V_std / RT (fill 1, air); dp_std is the
   membrane pressure T(lambda_std) * thicknessScale * l_std / A_std. Several ring-sector (tube) chambers get the 1.x
   thickness alignment to the largest one (decision 69); a single blob chamber keeps the asset lambda_std. Several blob
-  chambers (1.x lambda re-derivation, decision 55) are not implemented and raise.
+  chambers (1.x lambda re-derivation, decision 55) are not implemented and raise. Non-nozzle throats keep the asset
+  lambda_std (their decision-74 thickness alignment does not change volume or content).
 - geometry: region areas are measured on the chosen keyframe (default standard = 2.x normal); a region's volume is the
   1.x model at that area (blob: V_std ((A - A_defl)/(A_std - A_defl))^1.5, tube: pi/2 (A - A_defl)^2 / l_std), with
   A_defl = A_std / lambda_std^2 and the nozzle lambda_std re-derived by 1.x bisection. Throats hold no content.
@@ -123,7 +124,15 @@ def build(asset_points, standard_points, loops, chambers, throats):
         r["overpressure_std"] = tension(r["lambda_std"]) * r["thickness_scale"] * r["membrane_std"] / r["area_std"]
     for th in throats:
         if not th.get("isNozzle"):
-            raise NotImplementedError("non-nozzle throats (1.x thickness alignment, decision 74) are not implemented")
+            # Ears, feet and necks between chambers: 1.x keeps the asset lambda_std and only aligns the membrane
+            # thickness to the reference chamber pressure (decision 74), which changes neither volume nor content.
+            regions.append({
+                "name": th["name"], "throat": True, "tube": False, "lambda_std": th["lambdaStd"],
+                "area_std": abs(polygon_area(standard_points, th["vertexIDs"])),
+                "membrane_std": membrane_length(standard_points, th["vertexIDs"], contour_edges),
+                "area": abs(polygon_area(asset_points, th["vertexIDs"])), "vertexIDs": th["vertexIDs"],
+            })
+            continue
         chamber = next(r for r in regions if r["name"] == th["neighbors"][0])
         area_std = abs(polygon_area(standard_points, th["vertexIDs"]))
         membrane = membrane_length(standard_points, th["vertexIDs"], contour_edges)

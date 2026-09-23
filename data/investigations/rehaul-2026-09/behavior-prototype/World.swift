@@ -389,6 +389,8 @@ struct WorldSegmentDiagnostic {
     var admissionEnergy: Double = 0.0
     /// Body-window pairs still deferred on this piece.
     var deferredPairs: Int = 0
+    /// Legs of the solver polyline that certified the piece when the straight chord x0 -> x did not (0: chord accepted).
+    var polylineLegs: Int = 0
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -465,6 +467,9 @@ struct WorldSegmentSolution {
     var islands: [[Int]]
     var islandMerges: Int
     var outer: [WorldOuterDiagnostic]
+    /// Whole-world states after every accepted Newton step, island after island (the other islands held at the initial
+    /// iterate); the last one equals `positions`. Empty on failure.
+    var path: [[[Vec2]]] = []
 }
 
 /// Index space of one island: island bodies' particles concatenated, then every external quadrature node.
@@ -1177,6 +1182,9 @@ struct World {
         var outer: [WorldOuterDiagnostic]
         var pathLower: [Vec2]
         var pathUpper: [Vec2]
+        /// Island body positions after every accepted Newton step (each step is contact-free by the CCD and
+        /// triangle-feasible by the material scale).
+        var iterates: [[[Vec2]]] = []
     }
 
     func solveIsland(
@@ -1193,10 +1201,11 @@ struct World {
             pathLower.append(box.lower)
             pathUpper.append(box.upper)
         }
+        var iterates: [[[Vec2]]] = []
         func finish(_ reason: WorldStopReason, _ outer: [WorldOuterDiagnostic]) -> IslandResult {
             IslandResult(
                 positions: layout.bodyIndices.indices.map { bodySlice(positions, layout: layout, body: $0) },
-                stopReason: reason, outer: outer, pathLower: pathLower, pathUpper: pathUpper
+                stopReason: reason, outer: outer, pathLower: pathLower, pathUpper: pathUpper, iterates: iterates
             )
         }
         var outerDiagnostics: [WorldOuterDiagnostic] = []
@@ -1212,6 +1221,7 @@ struct World {
             assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external).system.energy
         }
         func record(_ accepted: [Vec2]) {
+            iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
             for k in layout.bodyIndices.indices {
                 let slice = bodySlice(accepted, layout: layout, body: k)
                 let box = Self.bounds(Array(slice.indices), positions: slice)
@@ -1373,13 +1383,19 @@ struct World {
         var positions = substepStart
         var reason: WorldStopReason = .converged
         var outer: [WorldOuterDiagnostic] = []
+        var current = initialIterate
+        var path: [[[Vec2]]] = []
         for group in groups {
             let result = solved[group]!
             for (local, body) in group.enumerated() { positions[body] = result.positions[local] }
+            for iterate in result.iterates {
+                for (local, body) in group.enumerated() { current[body] = iterate[local] }
+                path.append(current)
+            }
             if result.stopReason == .completed { reason = .completed }
             outer.append(contentsOf: result.outer)
         }
-        return WorldSegmentSolution(positions: positions, stopReason: reason, islands: groups, islandMerges: merges, outer: outer)
+        return WorldSegmentSolution(positions: positions, stopReason: reason, islands: groups, islandMerges: merges, outer: outer, path: path)
     }
 
     /// End-state feasibility of a solved segment against every body pair, external geometry (its polygon in `external`,
@@ -1934,10 +1950,35 @@ struct World {
 
     // MARK: Segment advance
 
-    /// Acceptance of a solved segment: the end state is feasible against W1, the full space-time path (x0, W0) -> (x, W1)
-    /// is contact-free and every material triangle stays feasible along x0 -> x. Returns the first violation.
+    /// Acceptance of a solved segment: the end state is feasible against W1 and x is reached from x0 by a certified path,
+    /// i.e. one that is contact-free by the space-time CCD with every material triangle feasible along it. The straight
+    /// chord (x0, W0) -> (x, W1) is tried first. When it is not certified and a `polyline` is given (the seed z and the
+    /// accepted Newton iterates), the path (x0, W0) -> (z, W1) -> iterates -> x at W1 is checked leg by leg with the same
+    /// CCD and triangle test; a tangential slide past a convex corner at contact distance is reached that way while its
+    /// chord cuts the corner. `violation` is the end-state violation, or the chord violation when neither path is
+    /// certified; `polylineLegs` counts the legs when the polyline certified the piece.
+    func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int) {
+        if let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0) }
+        guard let chord = pathViolation(x0: x0, x: x, from: w0, to: w1) else { return (nil, 0) }
+        if polyline.isEmpty { return (chord, 0) }
+        var start = x0
+        var frames = w0
+        for point in polyline + [x] {
+            if pathViolation(x0: start, x: point, from: frames, to: w1) != nil { return (chord, 0) }
+            start = point
+            frames = w1
+        }
+        return (nil, polyline.count + 1)
+    }
+
+    /// Acceptance by the straight chord alone.
     func acceptanceViolation(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
-        if let violation = endStateViolation(x, external: w1) { return (violation, nil) }
+        acceptance(x0: x0, x: x, from: w0, to: w1, via: []).violation
+    }
+
+    /// First violation of the straight space-time path (x0, W0) -> (x, W1): a CCD event, or a material triangle that is
+    /// infeasible along x0 -> x.
+    func pathViolation(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
         let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
         if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
@@ -1971,7 +2012,8 @@ struct World {
 
     /// One physical segment [time, time+h]: save the start state, predict y, find the feasible seed z (or x0 in the
     /// `.committedStart` baseline), solve Newton from z toward y with the external geometry at W1, check the end state,
-    /// the full space-time path and the triangles, then commit positions, velocities, previous positions, references,
+    /// the space-time path and the triangles (the chord, or else the polyline through z and the Newton iterates), then
+    /// commit positions, velocities, previous positions, references,
     /// World time and external-geometry time, offsets and window split together. Any failure leaves `self` untouched.
     /// A window whose keyframe interval changes at the piece start is re-split there (same polygon, new collinear nodes);
     /// the jump of its potential at x0 is booked as `resampleEnergy`.
@@ -2040,7 +2082,8 @@ struct World {
         let x = x0.indices.map { b in
             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
         }
-        if let violation = trial.acceptanceViolation(x0: x0, x: x, from: frames0, to: frames1) {
+        let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: [z] + solution.path)
+        if let violation = accepted.violation {
             return failure(violation.reason, iterate: z, event: violation.event)
         }
         let ledgerStarted = clock()
@@ -2076,6 +2119,7 @@ struct World {
         diagnostic.pairAdmissions = admissions
         diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) }
         diagnostic.deferredPairs = pairAdmitted.reduce(0) { $0 + $1.filter { !$0 }.count }
+        diagnostic.polylineLegs = accepted.polylineLegs
         return .committed(diagnostic)
     }
 

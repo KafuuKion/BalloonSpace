@@ -1,6 +1,6 @@
 W1 notch substeps=6 stop=["completed", "completed", "converged", "converged", "converged", "converged"] maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=56 grab=41 supports=[84,83] bitwise=true
 PASS W1 single-body World equals Kernel
-W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=4.389564882413756e-23 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1
+W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1
 PASS W2 generalized contact equals legacy evaluate
 W3 rows=48/48 energy=1.580639064625676e-05 energyBitwise=true gradientBitwise=true baseRel=7.920190475479263e-17 psdRel=2.5912007036819816e-16
 PASS W3 exchange invariance
@@ -36,8 +36,8 @@ PASS W20 external quadrature arc-length weights
 W21 insideBox=obstacleIntersection pastPlate=acceptPathContact event=(point 0, edge 27-17, t 0.15) invertedPath=acceptTriangleInfeasible control=nil
 PASS W21 acceptance checks reject
 FAIL W22 seed triangle check and successful split: the halves must succeed: stalled splits 3 h []
-W23 slow: seedRounds=7 constraints=6 AonB=3 BonA=3 slack=-1.802486111757151e-18 frame=completed crossRows=4 gap=4.66456683490899e-06; fast: first splits=3 depths=[2, 2, 2, 2] reasons=["completed", "completed", "converged", "converged"] time-h=0.0; strict=acceptPathContact event=(point 1 owner 0, edge owner 1) unchanged=true; second splits=2 depths=[2, 2, 1] gap=9.65255462862174e-05
-PASS W23 two-body seed, post-Newton atomicity and split
+W23 slow: seedRounds=7 constraints=6 AonB=3 BonA=3 slack=-1.802486111757151e-18 frame=completed crossRows=4 gap=4.66456683490899e-06; fast: first splits=2 depths=[2, 2, 1] reasons=["completed", "completed", "completed"] time-h=0.0; strict=converged polylineLegs=10 chord=acceptPathContact event=(point 1 owner 0, edge owner 1) gap=8.205715004891937e-06; second splits=0 depths=[0] gap=8.205715004891937e-06; postNewton=acceptPathContact unchanged=true
+PASS W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity
 W24 seedRounds=4 groundConstraints=3 slack=-6.505213034913027e-19 frames=30 constrainedSegments=60 minGroundGap=5.2368994617666125e-06 endMinY=7.97883303870785e-06
 PASS W24 ground seed constraint
 W25 kktError=9.325873406851315e-15 active=[0, 1, 2, 3] unitMetricShift=0.6195222644938223; twoBodyUnequalMass: constraints=3 active=3 |z-y|max=0.0018114656101505169 kktError=4.336808689942018e-19 unitMetricShift=0.0007682247147263319; fixed: seedRounds=4 constraints=3 withFixed=3 slack=-5.488773498207866e-19 step=completed crossRows=3
@@ -62,4 +62,6 @@ PASS W34 weight and inertia are separate
 FAIL W35 deferred admission of a window without a legal history: frame 22 must advance: stalled
 W36 frames=60 contactFrames=4 minCrossGap=8.310773372808095e-06 innerVelocity=Vec2(x: 0.3054743193325951, y: -0.0005533955615112313) ringVelocity=Vec2(x: 0.2917267371847415, y: 1.498779645711737e-05)
 PASS W36 a hole ring pushes a legal body in the hole
-RESULT passed=28 failed=8 total=36
+W37 chord=acceptPathContact event=(t 0.3333333333333197) polylineLegs=2 throughFace=acceptPathContact invertedLeg=acceptTriangleInfeasible inverted=acceptPathContact lastLeg=acceptPathContact slideFrames=2 certifiedPieces=1 minExternalGap=8.595397534533309e-06
+PASS W37 polyline certificate for a slide past a convex corner
+RESULT passed=29 failed=8 total=37

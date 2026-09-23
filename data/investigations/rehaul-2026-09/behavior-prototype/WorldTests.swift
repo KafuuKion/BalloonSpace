@@ -1,7 +1,7 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W36. Build (from behavior-prototype):
+// Decision 272 world-contact math gates W1-W37. Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
@@ -1429,7 +1429,8 @@ private func testW22SeedTriangleAndSplit() throws {
     print("W22 unsplitSeed=\(seed.reason) rounds=\(seed.rounds) constraints=\(seed.constraints.count) step=\(result.stopReason) splits=\(result.splits) h=\(result.segments.map(\.h)) seed=\(result.segments.map(\.seedRounds))/\(result.segments.map(\.seedConstraints)) time=\(world.time) contactPointMoved=\(leftmost) endGap=\(result.segments.last!.minimumExternalGap!)")
 }
 
-// MARK: W23 two moving bodies: seed constraints on both sides, post-Newton atomicity and a successful split
+// MARK: W23 two moving bodies: seed constraints on both sides, a successful split, a polyline-certified unsplit segment
+// and post-Newton atomicity
 
 private func twoFanWorld(relativeSpeed: Double, configuration: WorldConfiguration = WorldConfiguration()) throws -> World {
     let radius = 0.005
@@ -1478,15 +1479,30 @@ private func testW23TwoBodySeedAtomicitySplit() throws {
     try expect(abs(fast.time - hSegment) <= 4.0 * hSegment.ulp && abs(total - hSegment) <= 4.0 * hSegment.ulp, "the pieces must add up to the segment: time \(fast.time) sum \(total)")
     let lastH = first.segments.last!.h
     try expect(fast.bodies.allSatisfy { b in zip(zip(b.kernel.state.positions, b.kernel.state.previousPositions), b.kernel.state.velocities).allSatisfy { ($0.0 - $0.1) / lastH == $1 } }, "velocities must use the local h of the last piece")
-    // (iii) The next unsplit segment passes the seed and Newton but its straight path (x0,W0)->(x,W1) reaches contact.
+    // (iii) The next unsplit segment passes the seed and Newton; its straight chord (x0,W0)->(x,W1) reaches contact, and
+    // before the polyline certificate (W37) this rejected it. The solver polyline x0 -> z -> Newton iterates -> x is
+    // contact-free, so the piece is now accepted unsplit and the chord rejection only remains as the first check.
     var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: WorldConfiguration(maxSplitDepth: 0))
-    let before = stateSnapshot(strict)
-    let rejected = strict.step(dt: hSegment, substeps: 1, gravity: .zero)
-    try expect(rejected.stopReason == .acceptPathContact && rejected.failure?.failingEvent != nil, "the unsplit segment must be rejected by the path check: \(rejected.stopReason)")
-    try expect(stateSnapshot(strict) == before, "a failure after Newton must leave the world bitwise unchanged")
+    let x0Strict = strict.bodies.map(\.kernel.state.positions)
+    let accepted = strict.step(dt: hSegment, substeps: 1, gravity: .zero)
+    let chord = strict.acceptanceViolation(x0: x0Strict, x: strict.bodies.map(\.kernel.state.positions), from: [], to: [])
+    try expect(accepted.stopReason.isSuccess && accepted.splits == 0 && accepted.segments[0].polylineLegs > 0 && chord?.reason == .acceptPathContact && chord?.event != nil,
+               "the unsplit segment must be certified by the polyline while its chord reaches contact: \(accepted.stopReason), legs \(accepted.segments.first?.polylineLegs ?? 0), chord \(String(describing: chord?.reason))")
+    try expect((accepted.segments[0].minimumCrossGap ?? 0.0) > 0.0, "the polyline-certified end state must keep a positive gap")
     let second = fast.step(dt: hSegment, substeps: 1, gravity: .zero)
-    try expect(second.stopReason.isSuccess && second.splits >= 1, "halving must resolve the rejected segment: \(second.stopReason)")
-    print("W23 slow: seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) AonB=\(aOnB) BonA=\(bOnA) slack=\(slack) frame=\(slowResult.stopReason) crossRows=\(slowResult.segments[0].crossRows) gap=\(slowResult.segments[0].minimumCrossGap!); fast: first splits=\(first.splits) depths=\(first.segments.map(\.splitDepth)) reasons=\(first.segments.map(\.stopReason.rawValue)) time-h=\(firstTime - hSegment); strict=\(rejected.stopReason) event=(point \(rejected.failure!.failingEvent!.point) owner \(rejected.failure!.failingEvent!.pointOwner), edge owner \(rejected.failure!.failingEvent!.edgeOwner)) unchanged=true; second splits=\(second.splits) depths=\(second.segments.map(\.splitDepth)) gap=\(second.segments.last!.minimumCrossGap!)")
+    try expect(second.stopReason.isSuccess, "the split world must advance the same segment: \(second.stopReason)")
+    // (iv) Post-Newton atomicity: the committed-start baseline on the W17 fixture (a plate that sweeps through a strip
+    // within one piece) passes its start check at W1 and Newton (under gravity, so x - x0 differs from v0 h), and both the
+    // chord and the polyline, whose first leg (x0, W0) -> (x0, W1) is swept by the plate, reach contact.
+    let rail0 = (0...4).map { Vec2(x: 0.0, y: Double($0) * 0.005) }
+    let strip = try stripKernel(rail0: rail0, rail1: rail0.map { $0 + Vec2(x: 1e-3, y: 0.0) })
+    let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0))
+    var naive = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate], newtonStart: .committedStart, maxSplitDepth: 0))
+    let before = stateSnapshot(naive)
+    let rejected = naive.step(dt: hSegment, substeps: 1, gravity: Vec2(x: 0.0, y: -9.81))
+    try expect(rejected.stopReason == .acceptPathContact && rejected.failure?.failingEvent != nil, "the swept committed-start segment must be rejected after Newton: \(rejected.stopReason)")
+    try expect(stateSnapshot(naive) == before, "a failure after Newton must leave the world bitwise unchanged")
+    print("W23 slow: seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) AonB=\(aOnB) BonA=\(bOnA) slack=\(slack) frame=\(slowResult.stopReason) crossRows=\(slowResult.segments[0].crossRows) gap=\(slowResult.segments[0].minimumCrossGap!); fast: first splits=\(first.splits) depths=\(first.segments.map(\.splitDepth)) reasons=\(first.segments.map(\.stopReason.rawValue)) time-h=\(firstTime - hSegment); strict=\(accepted.stopReason) polylineLegs=\(accepted.segments[0].polylineLegs) chord=\(chord!.reason) event=(point \(chord!.event!.point) owner \(chord!.event!.pointOwner), edge owner \(chord!.event!.edgeOwner)) gap=\(accepted.segments[0].minimumCrossGap!); second splits=\(second.splits) depths=\(second.segments.map(\.splitDepth)) gap=\(second.segments.last!.minimumCrossGap!); postNewton=\(rejected.stopReason) unchanged=true")
 }
 
 // MARK: W24 ground seed constraint
@@ -2413,6 +2429,63 @@ private func testW36HoleRingPushesInnerBody() throws {
     print("W36 frames=60 contactFrames=\(contactFrames) minCrossGap=\(minimumGap) innerVelocity=\(velocity) ringVelocity=\(centroidVelocity(world.bodies[0].kernel.state))")
 }
 
+// MARK: W37 polyline certificate for a slide past a convex corner
+
+private func testW37PolylineCertificate() throws {
+    // Static square obstacle [-0.02, 0] x [-0.02, 0]; its top-right corner is at the origin. A diamond body has its bottom
+    // vertex p 1 mm left of the corner at 0.5h above the top face.
+    let square = KinematicPolyline(vertices: [Vec2(x: -0.02, y: -0.02), Vec2(x: 0.0, y: -0.02), Vec2(x: 0.0, y: 0.0), Vec2(x: -0.02, y: 0.0)])
+    let r = 0.003
+    let center = Vec2(x: -0.001, y: 0.5 * hContact + r)
+    let start = Vec2(x: -0.003, y: 0.5 * hContact + r)
+    let diamond = [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { center + $0 }
+    let body = try fanKernel(boundary: diamond, center: center, mu: 60.0, mass: 1e-4)
+    let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [square]))
+    let frames = world.committedExternal
+    let x0 = body.state.positions
+    func moved(_ d: Vec2) -> [Vec2] { x0.map { $0 + d } }
+    // x: p 1 mm right of the corner, 1h below the top line (outside the square). The chord crosses the top face at
+    // fraction 1/3, 0.33 mm left of the corner; sliding over the corner first and then moving down is contact-free.
+    let x = moved(Vec2(x: 0.002, y: -1.5 * hContact))
+    let over = moved(Vec2(x: 0.002, y: 0.0))
+    try expect(world.endStateViolation([x]) == nil && world.endStateViolation([over]) == nil, "fixture: the end state and the corner state must be legal")
+    let chord = world.acceptanceViolation(x0: [x0], x: [x], from: frames, to: frames)
+    try expect(chord?.reason == .acceptPathContact, "(a) the chord must cut the corner: \(String(describing: chord?.reason))")
+    let around = world.acceptance(x0: [x0], x: [x], from: frames, to: frames, via: [[over]])
+    try expect(around.violation == nil && around.polylineLegs == 2, "(b) the polyline over the corner must certify x: \(String(describing: around.violation?.reason)), legs \(around.polylineLegs)")
+    // (c) First leg straight down into the top face: rejected with the chord violation.
+    let down = world.acceptance(x0: [x0], x: [x], from: frames, to: frames, via: [[moved(Vec2(x: 0.0, y: -1.5 * hContact))]])
+    try expect(down.violation?.reason == .acceptPathContact && down.polylineLegs == 0, "(c) a polyline through the face must be rejected: \(String(describing: down.violation?.reason))")
+    // (d) A leg that moves the fan centre below p inverts the triangles on the way (the centre is no boundary point, so
+    // only the triangle test sees it).
+    var folded = over
+    folded[4] = over[0] + Vec2(x: 0.0, y: -0.5 * hContact)
+    let fold = world.acceptance(x0: [x0], x: [x], from: frames, to: frames, via: [[over], [folded]])
+    let foldLeg = world.pathViolation(x0: [over], x: [folded], from: frames, to: frames)
+    try expect(foldLeg?.reason == .acceptTriangleInfeasible && fold.violation != nil && fold.polylineLegs == 0, "(d) a polyline leg that inverts triangles must be rejected by the triangle test: leg \(String(describing: foldLeg?.reason)), \(String(describing: fold.violation?.reason))")
+    // (e) A contact-free leg to a point from which x is reached only through the face: the last leg to x is checked.
+    let back = world.acceptance(x0: [x0], x: [x], from: frames, to: frames, via: [[moved(Vec2(x: -0.002, y: 0.0))]])
+    try expect(back.violation?.reason == .acceptPathContact, "(e) the leg from the last polyline point to x must be checked: \(String(describing: back.violation?.reason))")
+    // (f) Dynamic: the diamond starts 3 mm left of the corner, is pressed onto the top face (gravity 2 g) and slides at
+    // 0.5 m/s past the corner, without splits. Every piece must be accepted with positive gaps, and at least one piece
+    // is certified by the polyline.
+    let sliding = try fanKernel(boundary: diamond.map { $0 + (start - center) }, center: start, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: x0.count))
+    var slide = try World(bodies: [sliding], configuration: WorldConfiguration(obstacles: [square], maxSplitDepth: 0))
+    var certified = 0
+    var minimumGap = Double.infinity
+    var frame = 0
+    while slide.bodies[0].kernel.state.positions[0].x < 0.004 {
+        frame += 1
+        try expect(frame <= 40, "(f) the diamond must pass the corner within 40 frames")
+        let result = slide.step(gravity: Vec2(x: 0.0, y: -2.0 * 9.80665))
+        try expect(result.stopReason.isSuccess && result.splits == 0, "(f) frame \(frame) must advance without splits: \(result.stopReason)")
+        certified += result.segments.filter { $0.polylineLegs > 0 }.count
+        minimumGap = min(minimumGap, result.segments.compactMap(\.minimumExternalGap).min() ?? .infinity)
+    }
+    try expect(certified > 0 && minimumGap > 0.0, "(f) the slide past the corner must need the polyline certificate: \(certified) pieces, gap \(minimumGap)")
+    print("W37 chord=\(chord!.reason) event=(t \(chord!.event!.eventFraction)) polylineLegs=\(around.polylineLegs) throughFace=\(down.violation!.reason) invertedLeg=\(foldLeg!.reason) inverted=\(fold.violation!.reason) lastLeg=\(back.violation!.reason) slideFrames=\(frame) certifiedPieces=\(certified) minExternalGap=\(minimumGap)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -2443,7 +2516,7 @@ private enum WorldTestMain {
             ("W20 external quadrature arc-length weights", testW20QuadratureWeights),
             ("W21 acceptance checks reject", testW21AcceptanceChecks),
             ("W22 seed triangle check and successful split", testW22SeedTriangleAndSplit),
-            ("W23 two-body seed, post-Newton atomicity and split", testW23TwoBodySeedAtomicitySplit),
+            ("W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity", testW23TwoBodySeedAtomicitySplit),
             ("W24 ground seed constraint", testW24GroundSeed),
             ("W25 seed projection mass metric and fixed particles", testW25SeedProjectionMetric),
             ("W26 dissipation ledger under refinement", testW26LedgerRefinement),
@@ -2457,6 +2530,7 @@ private enum WorldTestMain {
             ("W34 weight and inertia are separate", testW34WeightAndInertia),
             ("W35 deferred admission of a window without a legal history", testW35DeferredWindowAdmission),
             ("W36 a hole ring pushes a legal body in the hole", testW36HoleRingPushesInnerBody),
+            ("W37 polyline certificate for a slide past a convex corner", testW37PolylineCertificate),
         ]
         var failures = 0
         for (name, test) in tests {

@@ -1,0 +1,615 @@
+import Foundation
+
+// Decision 272 phase 2 I3 dynamic runs (real assets, 271 face-only construction, 1.x standard-state masses):
+//   squeeze (I3-D8):  two round normal at zero gravity, 20 mm apart; each is grabbed at its outermost outer-ring vertex,
+//                     the grab targets move 60 mm toward each other in 0.5 s, hold --hold s (default 1.0), both release,
+//                     2 s more.
+//   stack (I3-D9):    two round normal side by side (10 mm apart) settle on the ground for 0.5 s; then a World is built
+//                     from their end state plus a third round whose lowest point is 50 mm above their tops, centred
+//                     between them; 3 s more. No friction.
+//   drop (I3-D10):    --shape S --state deflated|normal|max (fill 0, 0.5, 1 held), lowest point 20 mm above the ground; 2 s.
+//   push (I3-D11):    --shape S normal resting 2h above the ground with a resting round 20 mm to its right; a straight
+//                     wall 20 mm to its left stands still for 0.5 s, moves +x at 0.3 m/s for 1.0 s and stops; 3 s.
+//   cost (I3-D12):    --count 1|2|3|5 round normal loosely stacked on the ground (5 mm gaps); 2 s.
+//   rebound (I3-D13): the first-batch D2 protocol (two round normal head-on at 0.5 m/s each, 20 mm apart, zero gravity,
+//                     no air drag) with --tau T and --substeps K; stops 60 frames after separation.
+// Masses: every body uses the normal-state 1.x construction of its shape (latex triangle shares scaled to the inertial
+// mass, gravity g * weight / inertia), also for deflated and max. Fill and grab are held for each step (zero order).
+// One JSON line per frame is appended as the run goes.
+
+struct BodyFrame: Codable {
+    let centroid: [Double]
+    let centroidVelocity: [Double]
+    let spinAngularVelocity: Double
+    let boundaryVelocityRMS: Double
+    /// Mass-weighted RMS of the particle velocities after removing the rigid translation and spin.
+    let residualSpeedRMS: Double
+    let rigidRemovedDeformationMeters: Double
+    let maxRigidRemovedDisplacementMeters: Double
+    let minimumGroundGapMeters: Double?
+    let groundForceNewton: Double
+    let strictSelfCrossings: Int
+    let invertedTriangles: Int
+    let minimumTriangleAreaRatio: Double
+    let kineticEnergyJ: Double
+    let translationalKineticEnergyJ: Double
+    let spinKineticEnergyJ: Double
+    let gravityPotentialJ: Double
+    let grabForceNewton: Double?
+    let grabLagMeters: Double?
+}
+
+struct MultiFrame: Codable {
+    let phase: Int
+    let frame: Int
+    let timeSeconds: Double
+    let stopReason: String
+    let substepStopReasons: [String]
+    let splits: Int
+    let splitDepths: [Int]
+    /// Legs of the solver polyline that certified each piece whose straight chord was not certified (0: chord).
+    let polylineLegs: [Int]
+    let seedRounds: [Int]
+    let seedConstraints: [Int]
+    let outerIterations: [Int]
+    let maxRelativeLinearResidual: Double
+    let groundRows: Int
+    let externalRows: Int
+    let crossRows: Int
+    let selfRows: Int
+    let maxGroundRowsDuringSolve: Int
+    let maxExternalRowsDuringSolve: Int
+    let maxCrossRowsDuringSolve: Int
+    let minimumSubstepGroundGapMeters: Double?
+    let minimumSubstepExternalGapMeters: Double?
+    let minimumSubstepCrossGapMeters: Double?
+    /// Per substep: the islands (body indices), the DOF count of each island's joint system and the low-rank rows of
+    /// each island at its last Newton iteration (self contact + one area row per body + cross + external + ground).
+    let islands: [[[Int]]]
+    let islandDOFs: [[Int]]
+    let islandLowRankRows: [[Int]]
+    let islandMerges: [Int]
+    let bodies: [BodyFrame]
+    /// Proper crossings between boundary edges of different bodies, and against the wall polygon.
+    let crossBodyCrossings: Int
+    let wallCrossings: Int
+    let boundaryPointsInsideWall: Int
+    /// squeeze: current boundary length of body 0 (and 1) whose points lie within 10h and 1 mm of the other body.
+    let contactLengthsWithin10hMeters: [Double]?
+    let contactLengthsWithin1mmMeters: [Double]?
+    let wallOffsetMeters: Double
+    let storedEnergyJ: Double
+    let externalWorkJ: Double
+    let pathExternalWorkJ: Double
+    let dragDissipationJ: Double
+    let materialDissipationJ: Double
+    let cumulativeExternalWorkJ: Double
+    let cumulativeDragDissipationJ: Double
+    let cumulativeMaterialDissipationJ: Double
+    /// Change of kinetic + weight potential + stored energy + drag + material dissipation - endpoint external work since
+    /// the phase start; in squeeze it also contains the work of the moving grab targets.
+    let energyResidualJ: Double
+    let cpuSeconds: Double
+    /// CPU of the Newton iterations (assembly, factorization, line search), of the substep diagnostics and of the
+    /// work ledger, all inside `cpuSeconds`.
+    let newtonCPUSeconds: Double
+    let segmentCPUSeconds: Double
+    let ledgerCPUSeconds: Double
+}
+
+struct BodyHeader: Codable {
+    let name: String
+    let state: String
+    let fill: Double
+    let massInput: String
+    let inertialMassKg: Double
+    let weightMassKg: Double
+    let weightToInertiaRatio: Double
+    let airDragCoefficient: Double
+    let shearModulusMu2D: Double
+    let particleCount: Int
+    let boundaryVertexCount: Int
+    let initialCentroid: [Double]
+    let initialVelocity: [Double]
+    let bounds: [Double]
+    let grabVertex: Int?
+}
+
+struct MultiHeader: Codable {
+    let kind: String
+    let phase: Int
+    let taskID: String
+    let startedAt: String
+    let sourceCommit: String
+    let mode: String
+    let parameters: [String: String]
+    let gravity: [Double]
+    let groundY: Double?
+    let wallKeyframes: [[Double]]
+    let dt: Double
+    let substeps: Int
+    let frames: Int
+    let materialRelaxationTime: Double
+    let maxSplitDepth: Int
+    let seedRoundBudget: Int
+    let bodies: [BodyHeader]
+    let initialStoredEnergyJ: Double
+}
+
+struct MultiFailure: Codable {
+    let phase: Int
+    let frame: Int
+    let stopReason: String
+    let timeSeconds: Double
+    let h: Double
+    let splitDepth: Int
+    let seedRounds: Int
+    let seedConstraintCount: Int
+    let failingEvent: [Double]?
+    let fills: [Double]
+    let positions: [[[Double]]]
+    let velocities: [[[Double]]]
+    let inertialTarget: [[[Double]]]
+    let initialIterate: [[[Double]]]
+}
+
+enum MultiError: Error { case usage(String) }
+
+struct RunBody {
+    let name: String
+    let state: AssetFrame
+    let fill: Double
+    let massInput: String
+    var kernel: Kernel
+    let masses: [Double]
+    /// Material positions of the body's own keyframe (rigid fit and triangle area ratios).
+    let reference: [Vec2]
+    let boundary: [Int]
+    let outer: [Int]
+    let loops: [AssetLoop]
+    let triangles: [[Int]]
+    let inertialMass: Double
+    let weightMass: Double
+    let ratio: Double
+    let airDrag: Double
+}
+
+@main
+enum MultiAssetMain {
+    static let dt = 1.0 / 120.0
+    static let g = 9.80665
+    static let h0 = SelfContactBarrier.activationDistance
+
+    static func argument(_ name: String, _ arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
+        return arguments[index + 1]
+    }
+
+    static func pair(_ value: Vec2) -> [Double] { [value.x, value.y] }
+
+    static func encodeLine<T: Encodable>(_ value: T) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var data = try encoder.encode(value)
+        data.append(0x0A)
+        return data
+    }
+
+    static func number(_ json: [String: Any], _ key: String) -> Double { (json[key] as! NSNumber).doubleValue }
+
+    static func bounds(_ points: [Vec2]) -> (lower: Vec2, upper: Vec2) {
+        (Vec2(x: points.map(\.x).min()!, y: points.map(\.y).min()!), Vec2(x: points.map(\.x).max()!, y: points.map(\.y).max()!))
+    }
+
+    /// 271 face-only real asset (shared inflation reference, knot distance rows only) at keyframe `state` with fill 0,
+    /// 0.5 or 1, the normal-state latex triangle-area shares scaled to the normal-state inertial mass, and the asset air
+    /// drag 0.5 rho Cd A_normal (Cd = 0.47) unless `drag` is false. `place` maps the untranslated keyframe positions to a
+    /// translation.
+    static func assetBody(
+        _ shape: String, state: AssetFrame, assets: String, massDirectory: String, tau: Double, drag: Bool = true,
+        velocity: Vec2 = .zero, place: ([Vec2]) -> Vec2
+    ) throws -> RunBody {
+        let massPath = "\(massDirectory)/\(shape)-standard-mass.json"
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: massPath))) as! [String: Any]
+        let inertial = number(json, "inertial_mass_kg")
+        let normalArea = number(json, "normal_net_area_m2")
+        let airDrag = drag ? 0.5 * number(json, "default_air_density_kg_m3") * 0.47 * normalArea : 0.0
+        let asset = try AssetAdapter.load(URL(fileURLWithPath: assets).appendingPathComponent("\(shape).balloonmesh"))
+        precondition(abs(ProbeGeometry.netArea(asset.materialNormal, loops: asset.rings) - normalArea) < 1e-10)
+        let original = try asset.makeSharedInflationReference()
+        var reference = original
+        reference.distanceConstraints = original.distanceConstraints.filter { $0.region == .knot }
+        let latexMass = asset.materialMasses.reduce(0.0, +)
+        let translation = place(asset.materialPositions(for: state))
+        var particles = asset.makeMaterialState(frame: state, translation: translation)
+        particles.previousPositions = particles.positions
+        for vertex in particles.inverseMasses.indices { particles.inverseMasses[vertex] *= latexMass / inertial }
+        particles.velocities = Array(repeating: velocity, count: particles.positions.count)
+        var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: tau))
+        let fill: Double
+        switch state {
+        case .deflated: fill = 0.0
+        case .normal: fill = 0.5
+        case .max: fill = 1.0
+        }
+        kernel.setFill(fill)
+        return RunBody(
+            name: shape, state: state, fill: fill, massInput: massPath, kernel: kernel,
+            masses: asset.materialMasses.map { $0 * inertial / latexMass },
+            reference: asset.materialPositions(for: state).map { $0 + translation },
+            boundary: asset.rings.flatMap(\.indices), outer: asset.rings[0].indices, loops: asset.rings,
+            triangles: asset.materialTriangles, inertialMass: inertial, weightMass: number(json, "weight_mass_kg"),
+            ratio: number(json, "weight_to_inertia_ratio"), airDrag: airDrag
+        )
+    }
+
+    static func loopEdges(_ loops: [AssetLoop]) -> [(Int, Int)] {
+        loops.flatMap { loop in (0..<loop.count).map { (loop.start + $0, loop.start + ($0 + 1) % loop.count) } }
+    }
+
+    static func main() throws {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        let arguments = CommandLine.arguments
+        let modes = ["squeeze", "stack", "drop", "push", "cost", "rebound"]
+        guard let assets = argument("--assets", arguments), let massDirectory = argument("--mass-dir", arguments),
+              let output = argument("--output", arguments), let mode = argument("--mode", arguments), modes.contains(mode) else {
+            throw MultiError.usage("--assets --mass-dir --output --mode \(modes.joined(separator: "|")) [--shape --state --count --tau --substeps --failure-output --commit --task]")
+        }
+        let commit = argument("--commit", arguments) ?? "unrecorded"
+        let task = argument("--task", arguments) ?? "unrecorded"
+        let failureOutput = argument("--failure-output", arguments)
+        let shape = argument("--shape", arguments) ?? "round"
+        let stateName = argument("--state", arguments) ?? "normal"
+        guard let state = AssetFrame(rawValue: stateName) else { throw MultiError.usage("--state deflated|normal|max") }
+        let count = Int(argument("--count", arguments) ?? "1")!
+        let tau = Double(argument("--tau", arguments) ?? "0.04")!
+        let substeps = Int(argument("--substeps", arguments) ?? "2")!
+        let hold = Double(argument("--hold", arguments) ?? "1.0")!
+        var parameters: [String: String] = ["tau": "\(tau)", "substeps": "\(substeps)"]
+
+        func body(_ name: String, _ frame: AssetFrame = .normal, drag: Bool = true, velocity: Vec2 = .zero, place: ([Vec2]) -> Vec2) throws -> RunBody {
+            try assetBody(name, state: frame, assets: assets, massDirectory: massDirectory, tau: tau, drag: drag, velocity: velocity, place: place)
+        }
+
+        var configuration = WorldConfiguration()
+        var gravity = Vec2(x: 0.0, y: -g)
+        var runBodies: [RunBody] = []
+        var wallKeyframes: [KinematicKeyframe] = []
+        var phases: [Int] = []  // frames of each phase
+        var grabVertices: [Int?] = []
+        var stopAfterSeparation = false
+        switch mode {
+        case "squeeze":
+            gravity = .zero
+            let a = try body("round") { _ in .zero }
+            let aBounds = bounds(a.kernel.state.positions)
+            let b = try body("round") { p in Vec2(x: aBounds.upper.x + 0.020 - bounds(p).lower.x, y: 0.0) }
+            runBodies = [a, b]
+            let pa = a.kernel.state.positions, pb = b.kernel.state.positions
+            grabVertices = [a.outer.min { pa[$0].x < pa[$1].x }!, b.outer.max { pb[$0].x < pb[$1].x }!]
+            phases = [Int(((0.5 + hold + 2.0) / dt).rounded())]
+            parameters["hold"] = "\(hold)"
+        case "stack":
+            let a = try body("round") { _ in .zero }
+            let aBounds = bounds(a.kernel.state.positions)
+            configuration.ground = Ground(y: aBounds.lower.y - 2.0 * h0)
+            let b = try body("round") { p in Vec2(x: aBounds.upper.x + 0.010 - bounds(p).lower.x, y: 0.0) }
+            runBodies = [a, b]
+            phases = [60, 360]
+        case "drop":
+            let a = try body(shape, state) { _ in .zero }
+            configuration.ground = Ground(y: bounds(a.kernel.state.positions).lower.y - 0.020)
+            runBodies = [a]
+            phases = [240]
+            parameters["shape"] = shape
+            parameters["state"] = stateName
+        case "push":
+            let a = try body(shape) { _ in .zero }
+            let aBounds = bounds(a.kernel.state.positions)
+            let groundY = aBounds.lower.y - 2.0 * h0
+            configuration.ground = Ground(y: groundY)
+            let b = try body("round") { p in
+                let q = bounds(p)
+                return Vec2(x: aBounds.upper.x + 0.020 - q.lower.x, y: aBounds.lower.y - q.lower.y)
+            }
+            runBodies = [a, b]
+            let top = max(aBounds.upper.y, bounds(b.kernel.state.positions).upper.y) + 0.1
+            let face = aBounds.lower.x - 0.020
+            let wall = [Vec2(x: face - 0.05, y: groundY - 0.05), Vec2(x: face, y: groundY - 0.05), Vec2(x: face, y: top), Vec2(x: face - 0.05, y: top)]
+            wallKeyframes = [KinematicKeyframe(time: 0.5, offset: .zero), KinematicKeyframe(time: 1.5, offset: Vec2(x: 0.3, y: 0.0))]
+            configuration.obstacles = [KinematicPolyline(vertices: wall, keyframes: wallKeyframes)]
+            phases = [360]
+            parameters["shape"] = shape
+        case "cost":
+            guard [1, 2, 3, 5].contains(count) else { throw MultiError.usage("--count 1|2|3|5") }
+            let a = try body("round") { _ in .zero }
+            let aBounds = bounds(a.kernel.state.positions)
+            configuration.ground = Ground(y: aBounds.lower.y - 2.0 * h0)
+            let pitch = aBounds.upper.x - aBounds.lower.x + 0.005
+            let bottomCount = count == 5 ? 3 : min(count, 2)
+            runBodies = [a]
+            for k in 1..<bottomCount { runBodies.append(try body("round") { _ in Vec2(x: Double(k) * pitch, y: 0.0) }) }
+            let top = runBodies.map { bounds($0.kernel.state.positions).upper.y }.max()!
+            for k in 0..<(count - bottomCount) {
+                runBodies.append(try body("round") { p in Vec2(x: (Double(k) + 0.5) * pitch, y: top + 0.005 - bounds(p).lower.y) })
+            }
+            phases = [240]
+            parameters["count"] = "\(count)"
+        default:
+            gravity = .zero
+            let a = try body("round", drag: false, velocity: Vec2(x: 0.5, y: 0.0)) { _ in .zero }
+            let aBounds = bounds(a.kernel.state.positions)
+            let b = try body("round", drag: false, velocity: Vec2(x: -0.5, y: 0.0)) { p in Vec2(x: aBounds.upper.x + 0.020 - bounds(p).lower.x, y: 0.0) }
+            runBodies = [a, b]
+            phases = [600]
+            stopAfterSeparation = true
+        }
+        if grabVertices.isEmpty { grabVertices = Array(repeating: nil, count: runBodies.count) }
+        let grabStart = grabVertices.enumerated().map { b, v in v.map { runBodies[b].kernel.state.positions[$0] } }
+
+        let formatter = ISO8601DateFormatter()
+        FileManager.default.createFile(atPath: output, contents: nil)
+        let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: output))
+        defer { try? handle.close() }
+
+        var world = try World(bodies: runBodies.map(\.kernel), configuration: configuration, weightRatios: runBodies.map(\.ratio))
+        var frameNumber = 0
+        for (phase, frames) in phases.enumerated() {
+            if phase == 1 {
+                // stack: the settled pair plus a third round 50 mm above their tops, centred between their centroids.
+                let settled = world.bodies.map(\.kernel)
+                for b in runBodies.indices { runBodies[b].kernel = settled[b] }
+                let centroids = runBodies.map { rb in zip(rb.kernel.state.positions, rb.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / rb.inertialMass }
+                let top = runBodies.map { bounds($0.kernel.state.positions).upper.y }.max()!
+                let middle = 0.5 * (centroids[0].x + centroids[1].x)
+                runBodies.append(try body("round") { p in
+                    let q = bounds(p)
+                    return Vec2(x: middle - 0.5 * (q.lower.x + q.upper.x), y: top + 0.050 - q.lower.y)
+                })
+                grabVertices.append(nil)
+                world = try World(bodies: runBodies.map(\.kernel), configuration: configuration, weightRatios: runBodies.map(\.ratio))
+            }
+            func gravityPotential(_ b: Int) -> Double {
+                -zip(world.bodies[b].kernel.state.positions, runBodies[b].masses).reduce(0.0) { $0 + $1.1 * Vec2.dot(gravity * runBodies[b].ratio, $1.0) }
+            }
+            func kinetic(_ b: Int) -> Double {
+                zip(world.bodies[b].kernel.state.velocities, runBodies[b].masses).reduce(0.0) { $0 + 0.5 * $1.0.lengthSquared * $1.1 }
+            }
+            let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+            let energy0 = runBodies.indices.reduce(0.0) { $0 + kinetic($1) + gravityPotential($1) }
+            try handle.write(contentsOf: encodeLine(MultiHeader(
+                kind: "header", phase: phase, taskID: task, startedAt: formatter.string(from: Date()), sourceCommit: commit, mode: mode,
+                parameters: parameters, gravity: pair(gravity), groundY: configuration.ground?.y,
+                wallKeyframes: wallKeyframes.map { [$0.time, $0.offset.x, $0.offset.y] }, dt: dt, substeps: substeps, frames: frames,
+                materialRelaxationTime: tau, maxSplitDepth: configuration.maxSplitDepth, seedRoundBudget: configuration.seedRoundBudget,
+                bodies: runBodies.enumerated().map { b, rb in
+                    let s = world.bodies[b].kernel.state
+                    let box = bounds(s.positions)
+                    return BodyHeader(
+                        name: rb.name, state: rb.state.rawValue, fill: world.bodies[b].kernel.fill,
+                        massInput: URL(fileURLWithPath: rb.massInput).lastPathComponent, inertialMassKg: rb.inertialMass,
+                        weightMassKg: rb.weightMass, weightToInertiaRatio: rb.ratio, airDragCoefficient: rb.airDrag,
+                        shearModulusMu2D: world.bodies[b].shearModulusMu2D, particleCount: s.positions.count, boundaryVertexCount: rb.boundary.count,
+                        initialCentroid: pair(zip(s.positions, rb.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / rb.inertialMass),
+                        initialVelocity: pair(s.velocities[0]), bounds: [box.lower.x, box.lower.y, box.upper.x, box.upper.y],
+                        grabVertex: grabVertices[b]
+                    )
+                },
+                initialStoredEnergyJ: stored0
+            )))
+
+            var cumulativeWork = 0.0
+            var cumulativeDrag = 0.0
+            var cumulativeMaterial = 0.0
+            var contactStarted = false
+            var separationFrame: Int?
+            for frame in 1...frames {
+                frameNumber += 1
+                if mode == "squeeze" {
+                    let end = world.time + dt
+                    let held = end <= 0.5 + hold + 1e-9
+                    let s = min(end / 0.5, 1.0)
+                    for b in 0..<2 {
+                        let direction = b == 0 ? 1.0 : -1.0
+                        world.setGrab(held ? GrabConstraint(vertex: grabVertices[b]!, target: grabStart[b]! + Vec2(x: direction * 0.060 * s, y: 0.0)) : nil, body: b)
+                    }
+                }
+                let cpuStarted = clock()
+                let result = world.step(dt: dt, substeps: substeps, gravity: gravity)
+                let cpu = Double(clock() - cpuStarted) / Double(CLOCKS_PER_SEC)
+                let work = result.segments.reduce(0.0) { $0 + $1.externalWork }
+                let path = result.segments.reduce(0.0) { $0 + $1.pathExternalWork }
+                let drag = result.segments.reduce(0.0) { $0 + $1.dragDissipation }
+                let material = result.segments.reduce(0.0) { $0 + $1.materialDissipation }
+                cumulativeWork += work
+                cumulativeDrag += drag
+                cumulativeMaterial += material
+                let allPositions = world.bodies.map(\.kernel.state.positions)
+                let layoutAll = world.makeLayout(bodyIndices: Array(world.bodies.indices))
+                let islandAll = world.islandPositions(layout: layoutAll, bodyPositions: allPositions)
+                var bodyFrames: [BodyFrame] = []
+                for (b, rb) in runBodies.enumerated() {
+                    let s = world.bodies[b].kernel.state
+                    let centroid = zip(s.positions, rb.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / rb.inertialMass
+                    let centroidVelocity = zip(s.velocities, rb.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / rb.inertialMass
+                    var angular = 0.0
+                    var inertia = 0.0
+                    for i in s.positions.indices {
+                        let r = s.positions[i] - centroid
+                        angular += rb.masses[i] * Vec2.cross(r, s.velocities[i] - centroidVelocity)
+                        inertia += rb.masses[i] * r.lengthSquared
+                    }
+                    let boundaryRMS = (rb.boundary.reduce(0.0) { $0 + s.velocities[$1].lengthSquared } / Double(rb.boundary.count)).squareRoot()
+                    let reference = rb.reference
+                    let totalMass = rb.inertialMass
+                    let currentCenter = centroid
+                    let referenceCenter = zip(reference, rb.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / totalMass
+                    var dot = 0.0
+                    var cross = 0.0
+                    for i in s.positions.indices {
+                        dot += rb.masses[i] * Vec2.dot(reference[i] - referenceCenter, s.positions[i] - currentCenter)
+                        cross += rb.masses[i] * Vec2.cross(reference[i] - referenceCenter, s.positions[i] - currentCenter)
+                    }
+                    let angle = atan2(cross, dot)
+                    var maximum = 0.0
+                    for i in s.positions.indices {
+                        let q = reference[i] - referenceCenter
+                        let fitted = currentCenter + Vec2(x: cos(angle) * q.x - sin(angle) * q.y, y: sin(angle) * q.x + cos(angle) * q.y)
+                        maximum = max(maximum, (s.positions[i] - fitted).length)
+                    }
+                    var groundGap: Double?
+                    var groundForce = 0.0
+                    if let ground = configuration.ground {
+                        groundGap = rb.boundary.map { s.positions[$0].y - ground.y }.min()
+                        groundForce = -world.groundContact(layout: layoutAll, positions: islandAll, body: b, ground: ground).gradient.sorted { $0.key < $1.key }.reduce(0.0) { $0 + $1.value }
+                    }
+                    var grabForce: Double?
+                    var grabLag: Double?
+                    if let grab = world.bodies[b].kernel.grab {
+                        let lag = (s.positions[grab.vertex] - grab.target).length
+                        grabLag = lag
+                        grabForce = lag / grab.compliance
+                    }
+                    let triangles = ProbeGeometry.triangleMeasurement(current: s.positions, reference: reference, triangles: rb.triangles)
+                    let kineticEnergy = kinetic(b)
+                    let translational = 0.5 * totalMass * centroidVelocity.lengthSquared
+                    bodyFrames.append(BodyFrame(
+                        centroid: pair(centroid), centroidVelocity: pair(centroidVelocity), spinAngularVelocity: angular / inertia,
+                        boundaryVelocityRMS: boundaryRMS,
+                        residualSpeedRMS: ProbeGeometry.residualSpeedRMS(positions: s.positions, velocities: s.velocities, masses: rb.masses),
+                        rigidRemovedDeformationMeters: ProbeGeometry.rigidRemovedRMS(current: s.positions, reference: reference, masses: rb.masses),
+                        maxRigidRemovedDisplacementMeters: maximum, minimumGroundGapMeters: groundGap, groundForceNewton: groundForce,
+                        strictSelfCrossings: ProbeGeometry.trueCrossings(s.positions, loops: rb.loops).count,
+                        invertedTriangles: triangles.invertedCount, minimumTriangleAreaRatio: triangles.minimumSignedAreaRatio,
+                        kineticEnergyJ: kineticEnergy, translationalKineticEnergyJ: translational,
+                        spinKineticEnergyJ: 0.5 * angular * angular / inertia, gravityPotentialJ: gravityPotential(b),
+                        grabForceNewton: grabForce, grabLagMeters: grabLag
+                    ))
+                }
+                var crossCrossings = 0
+                let boxes = allPositions.map(bounds)
+                for a in runBodies.indices {
+                    for b in runBodies.indices where b > a {
+                        if boxes[a].upper.x < boxes[b].lower.x || boxes[b].upper.x < boxes[a].lower.x
+                            || boxes[a].upper.y < boxes[b].lower.y || boxes[b].upper.y < boxes[a].lower.y { continue }
+                        for (i, j) in loopEdges(runBodies[a].loops) {
+                            for (k, l) in loopEdges(runBodies[b].loops) where Geometry.segmentsIntersect(allPositions[a][i], allPositions[a][j], allPositions[b][k], allPositions[b][l]) {
+                                crossCrossings += 1
+                            }
+                        }
+                    }
+                }
+                var wallCrossings = 0
+                var insideWall = 0
+                var wallOffset = 0.0
+                if let wall = configuration.obstacles.first {
+                    let offset = world.obstacleOffsets[0]
+                    wallOffset = offset.x
+                    let polygon = wall.vertices(offset: offset)
+                    for (b, rb) in runBodies.enumerated() {
+                        for (i, j) in loopEdges(rb.loops) {
+                            for k in polygon.indices where Geometry.segmentsIntersect(allPositions[b][i], allPositions[b][j], polygon[k], polygon[(k + 1) % polygon.count]) { wallCrossings += 1 }
+                        }
+                        insideWall += rb.boundary.filter { World.pointInRing(allPositions[b][$0], indices: Array(polygon.indices), positions: polygon) }.count
+                    }
+                }
+                var within10h: [Double]?
+                var within1mm: [Double]?
+                if mode == "squeeze" {
+                    var near10h: [Double] = []
+                    var near1mm: [Double] = []
+                    for (b, other) in [(0, 1), (1, 0)] {
+                        let rings = world.bodies[other].kernel.reference.rings
+                        let onBoundary = Set(runBodies[b].boundary)
+                        let gaps = allPositions[b].indices.map { i in
+                            onBoundary.contains(i) ? World.minimumGap(points: [allPositions[b][i]], rings: rings, positions: allPositions[other]) : Double.infinity
+                        }
+                        var l10 = 0.0
+                        var l1 = 0.0
+                        for (i, j) in loopEdges(runBodies[b].loops) {
+                            let length = (allPositions[b][j] - allPositions[b][i]).length
+                            if max(gaps[i], gaps[j]) < 10.0 * h0 { l10 += length }
+                            if max(gaps[i], gaps[j]) < 1e-3 { l1 += length }
+                        }
+                        near10h.append(l10)
+                        near1mm.append(l1)
+                    }
+                    within10h = near10h
+                    within1mm = near1mm
+                }
+                let stored = world.storedEnergy(positions: allPositions)
+                let mechanical = runBodies.indices.reduce(0.0) { $0 + kinetic($1) + gravityPotential($1) }
+                let outer = result.segments.flatMap(\.outer)
+                // Newton diagnostics of a substep come island after island, each starting at outer iteration 0.
+                var islandRows: [[Int]] = []
+                var islandDOFs: [[Int]] = []
+                for segment in result.segments {
+                    var chunks: [[WorldOuterDiagnostic]] = []
+                    for d in segment.outer {
+                        if d.outerIteration == 0 || chunks.isEmpty { chunks.append([d]) } else { chunks[chunks.count - 1].append(d) }
+                    }
+                    islandRows.append(zip(chunks, segment.islands).map { chunk, group in
+                        let last = chunk.last!
+                        return last.selfRows + group.count + last.crossRows + last.externalRows + last.groundRows
+                    })
+                    islandDOFs.append(segment.islands.map { world.makeLayout(bodyIndices: $0).dofCount })
+                }
+                let last = result.segments.last
+                let record = MultiFrame(
+                    phase: phase, frame: frameNumber, timeSeconds: world.time, stopReason: result.stopReason.rawValue,
+                    substepStopReasons: result.segments.map(\.stopReason.rawValue), splits: result.splits,
+                    splitDepths: result.segments.map(\.splitDepth), polylineLegs: result.segments.map(\.polylineLegs), seedRounds: result.segments.map(\.seedRounds),
+                    seedConstraints: result.segments.map(\.seedConstraints), outerIterations: result.segments.map(\.outer.count),
+                    maxRelativeLinearResidual: outer.map(\.relativeLinearResidual).max() ?? 0.0,
+                    groundRows: last?.groundRows ?? 0, externalRows: last?.externalRows ?? 0, crossRows: last?.crossRows ?? 0,
+                    selfRows: last?.selfRows ?? 0,
+                    maxGroundRowsDuringSolve: outer.map(\.groundRows).max() ?? 0, maxExternalRowsDuringSolve: outer.map(\.externalRows).max() ?? 0,
+                    maxCrossRowsDuringSolve: outer.map(\.crossRows).max() ?? 0,
+                    minimumSubstepGroundGapMeters: result.segments.compactMap(\.minimumGroundGap).min(),
+                    minimumSubstepExternalGapMeters: result.segments.compactMap(\.minimumExternalGap).min(),
+                    minimumSubstepCrossGapMeters: result.segments.compactMap(\.minimumCrossGap).min(),
+                    islands: result.segments.map(\.islands), islandDOFs: islandDOFs, islandLowRankRows: islandRows,
+                    islandMerges: result.segments.map(\.islandMerges),
+                    bodies: bodyFrames, crossBodyCrossings: crossCrossings, wallCrossings: wallCrossings, boundaryPointsInsideWall: insideWall,
+                    contactLengthsWithin10hMeters: within10h, contactLengthsWithin1mmMeters: within1mm, wallOffsetMeters: wallOffset,
+                    storedEnergyJ: stored, externalWorkJ: work, pathExternalWorkJ: path, dragDissipationJ: drag, materialDissipationJ: material,
+                    cumulativeExternalWorkJ: cumulativeWork, cumulativeDragDissipationJ: cumulativeDrag, cumulativeMaterialDissipationJ: cumulativeMaterial,
+                    energyResidualJ: (mechanical - energy0) + (stored - stored0) + cumulativeDrag + cumulativeMaterial - cumulativeWork,
+                    cpuSeconds: cpu, newtonCPUSeconds: outer.reduce(0.0) { $0 + $1.cpuSeconds },
+                    segmentCPUSeconds: result.segments.reduce(0.0) { $0 + $1.cpuSeconds },
+                    ledgerCPUSeconds: result.segments.reduce(0.0) { $0 + $1.ledgerCPUSeconds }
+                )
+                try handle.write(contentsOf: encodeLine(record))
+                let gapText = [record.minimumSubstepGroundGapMeters, record.minimumSubstepExternalGapMeters, record.minimumSubstepCrossGapMeters]
+                    .map { $0.map { String(format: "%.2e", $0) } ?? "-" }.joined(separator: "/")
+                let v0 = bodyFrames[0].centroidVelocity
+                print("phase=\(phase) frame=\(frameNumber) stop=\(record.stopReason) rows=g\(record.groundRows)/e\(record.externalRows)/c\(record.crossRows) gaps=\(gapText) v0=(\(String(format: "%.4f", v0[0])),\(String(format: "%.4f", v0[1]))) splits=\(record.splits) cpu=\(String(format: "%.3f", cpu))")
+                if let failure = result.failure {
+                    if let failureOutput {
+                        let frozen = MultiFailure(
+                            phase: phase, frame: frameNumber, stopReason: result.stopReason.rawValue, timeSeconds: failure.time, h: failure.h,
+                            splitDepth: failure.splitDepth, seedRounds: failure.seedRounds, seedConstraintCount: failure.seedConstraints.count,
+                            failingEvent: failure.failingEvent.map { [Double($0.point), Double($0.edge0), Double($0.edge1), $0.eventFraction] },
+                            fills: failure.fills,
+                            positions: failure.positions.map { $0.map(pair) }, velocities: failure.velocities.map { $0.map(pair) },
+                            inertialTarget: failure.inertialTarget.map { $0.map(pair) }, initialIterate: failure.initialIterate.map { $0.map(pair) }
+                        )
+                        try encodeLine(frozen).write(to: URL(fileURLWithPath: failureOutput))
+                    }
+                    print("MULTI mode=\(mode) status=failed phase=\(phase) frame=\(frameNumber) reason=\(result.stopReason.rawValue) depth=\(failure.splitDepth) h=\(failure.h)")
+                    return
+                }
+                if stopAfterSeparation {
+                    if record.maxCrossRowsDuringSolve > 0 || result.segments.contains(where: { $0.crossRows > 0 }) { contactStarted = true }
+                    if contactStarted && separationFrame == nil
+                        && result.segments.allSatisfy({ $0.crossRows == 0 && ($0.minimumCrossGap ?? 0.0) > h0 })
+                        && outer.allSatisfy({ $0.crossRows == 0 }) {
+                        separationFrame = frame
+                    }
+                    if let separationFrame, frame >= separationFrame + 60 { break }
+                }
+            }
+        }
+        print("MULTI mode=\(mode) status=completed frames=\(frameNumber)")
+    }
+}

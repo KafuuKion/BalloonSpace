@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2007,7 +2007,7 @@
+@@ -2048,7 +2048,7 @@
                      - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
              }
          }

@@ -2,6 +2,7 @@
 # I2 masses: 1.x standard-state construction of round and donut (standard keyframe = 2.x normal) and of the disc
 # fixture by calculate-normal-mass.py, checked against a read-only 1.x oracle compiled from Sources/BalloonCore
 # (unchanged) plus Oracle1xMass.swift. The deflated and max keyframes are compared too but not kept (not used by any run).
+# I3 adds the standard keyframe of treble, notes, bunny, heart and rabbit-cookie.
 set -euo pipefail
 
 MASS="$(cd "$(dirname "$0")" && pwd)"
@@ -42,6 +43,13 @@ for shape in round donut; do
     "$SCRATCH/oracle" "$ROOT/Resources/meshes/$shape.balloonmesh" "$keyframe" > "$SCRATCH/oracle-$shape-$keyframe.json"
     compare "$out" "$SCRATCH/oracle-$shape-$keyframe.json" >> "$LOG"
   done
+done
+# I3: the standard keyframe of the other five shapes (used by the seven-shape runs).
+for shape in treble notes bunny heart rabbit-cookie; do
+  out="$MASS/$shape-standard-mass.json"
+  python3 "$MASS/calculate-normal-mass.py" "$shape" --out "$out" > /dev/null
+  "$SCRATCH/oracle" "$ROOT/Resources/meshes/$shape.balloonmesh" standard > "$SCRATCH/oracle-$shape-standard.json"
+  compare "$out" "$SCRATCH/oracle-$shape-standard.json" >> "$LOG"
 done
 python3 "$MASS/calculate-normal-mass.py" disc --radius 0.018 --count 24 > /dev/null
 "$SCRATCH/oracle" disc 0.018 24 > "$SCRATCH/oracle-disc.json"
