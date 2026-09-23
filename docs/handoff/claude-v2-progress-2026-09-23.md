@@ -10,6 +10,7 @@
 |世界接触第二阶段|`claude/v2-world-phase2-2026-09-23`，`.claude/worktrees/v2-world-phase2-2026-09-23`，基点`01c05b9`|运行中：圆角外包折线、角点撞球边中段、resize、首次压入延迟加入、孔内物体、地面下落与静置、重量与惯性分离、挤压松手、叠放、七形状三态、成本、回弹分解，之后审查与修复|
 |单SVG自动三态（SSF，决策274）|`claude/v2-tri-state-ssf-2026-09-23`，`.claude/worktrees/v2-tri-state-ssf-2026-09-23`|已合入main（`63210f8`）：第二轮实施决定3到7、审查12条全部处理（`d6929b3`）；合并前编排者复核七资产重新编译逐字节相同、阶段A默认除耗时外逐字节复现|
 |可移植确定性稀疏Cholesky|`claude/v2-portable-cholesky-2026-09-23`，`.claude/worktrees/v2-portable-cholesky-2026-09-23`，基点`517ffbc`|运行中：只依赖Foundation的排序、符号与数值分解，Kernel按`BALLOON_SPARSE_BACKEND`选择后端（分支默认仍为Accelerate），真实系统与动态A/B、计时，之后审查与修复；与第二阶段并发，计时由编排者在空闲时重跑|
+|第三阶段设计（仅文档）|`claude/v2-phase3-design-2026-09-23`，`.claude/worktrees/v2-phase3-design-2026-09-23`，基点`8f512a5`|运行中：摩擦、抓取拖拽、层级与共享气嘴、气体输入与帧内斜坡及喷流、环境介质与浮力、柔软度0/100、连接、窗口最大挤压与退避，对照BEHAVIOR-ACCEPTANCE与1.x语义，两位审查后修订；输出`docs/handoff/v2-world-phase3-design-2026-09-23.md`，编排者审阅后合入并登记需求空白|
 
 需求方2026-09-23晚锁屏离席至次日：期间只做离屏测试（命令行编译、数值运行、Python出图后按文件查看），不调用Chrome或任何浏览器，不截屏、不启动需要显示的App、不做nextDrawable或EDR显示侧测试。
 
