@@ -1,6 +1,6 @@
 {
  "task": "TSR-SSF-R2-2026-09-23 stage A red controls",
- "started": "2026-09-23 19:26:11",
+ "started": "2026-09-23 21:19:50",
  "R2": {
   "treble": {
    "C5passed": false,
@@ -117,11 +117,13 @@
     ],
     "netRatio_M": 1.7248444444444455,
     "rho_A": 1.7248444444444448,
-    "C5": true,
+    "C5": false,
     "C7holeLawDev": [
      2.864375403532904e-14
     ],
-    "failed": []
+    "failed": [
+     "C5"
+    ]
    },
    "rhoH1": {
     "holeRatio_M": [
@@ -143,11 +145,13 @@
     ],
     "netRatio_M": 1.7248444444444457,
     "rho_A": 1.7248444444444448,
-    "C5": true,
+    "C5": false,
     "C7holeLawDev": [
      1.509903313490213e-14
     ],
-    "failed": []
+    "failed": [
+     "C5"
+    ]
    },
    "rhoH1": {
     "holeRatio_M": [
@@ -169,11 +173,13 @@
     ],
     "netRatio_M": 1.724844444444444,
     "rho_A": 1.7248444444444448,
-    "C5": true,
+    "C5": false,
     "C7holeLawDev": [
      6.572520305780927e-14
     ],
-    "failed": []
+    "failed": [
+     "C5"
+    ]
    },
    "rhoH1": {
     "holeRatio_M": [
@@ -195,11 +201,13 @@
     ],
     "netRatio_M": 1.7248444444444428,
     "rho_A": 1.7248444444444448,
-    "C5": true,
+    "C5": false,
     "C7holeLawDev": [
      7.993605777301127e-15
     ],
-    "failed": []
+    "failed": [
+     "C5"
+    ]
    },
    "rhoH1": {
     "holeRatio_M": [
@@ -222,12 +230,14 @@
     ],
     "netRatio_M": 1.724844444444445,
     "rho_A": 1.7248444444444448,
-    "C5": true,
+    "C5": false,
     "C7holeLawDev": [
      1.5543122344752192e-15,
      1.5543122344752192e-15
     ],
-    "failed": []
+    "failed": [
+     "C5"
+    ]
    },
    "rhoH1": {
     "holeRatio_M": [
@@ -1000,6 +1010,7 @@
   },
   "noTube": {
    "failed": [
+    "C5",
     "C6",
     "C10"
    ],
@@ -1019,6 +1030,7 @@
   "round1Compile_round1Frame": {
    "failed": [
     "C7",
+    "C8",
     "C9"
    ],
    "C9": {
@@ -1032,7 +1044,8 @@
   "round1Compile_round2Frame": {
    "failed": [
     "C1",
-    "C7"
+    "C7",
+    "C8"
    ],
    "C9": {
     "passed": true,
@@ -1148,7 +1161,8 @@
    },
    "rootToKnot": {
     "failed": [
-     "C1"
+     "C1",
+     "C8"
     ],
     "C1DN": -1.157433341865741,
     "C2DN": -0.9669406079990341,
@@ -1172,7 +1186,8 @@
    },
    "rootToKnot": {
     "failed": [
-     "C1"
+     "C1",
+     "C8"
     ],
     "C1DN": -1.1865027912089356,
     "C2DN": -0.9669406079987024,
@@ -1196,7 +1211,8 @@
    },
    "rootToKnot": {
     "failed": [
-     "C1"
+     "C1",
+     "C8"
     ],
     "C1DN": -1.2345957994904708,
     "C2DN": -0.9669406079982561,
@@ -1219,7 +1235,9 @@
     ]
    },
    "rootToKnot": {
-    "failed": [],
+    "failed": [
+     "C8"
+    ],
     "C1DN": 2.99709340207051,
     "C2DN": 0.1551432688133072,
     "triangle": [
@@ -1241,7 +1259,9 @@
     ]
    },
    "rootToKnot": {
-    "failed": [],
+    "failed": [
+     "C8"
+    ],
     "C1DN": 0.31056942632723444,
     "C2DN": 0.14479621010891805,
     "triangle": [
@@ -1252,5 +1272,576 @@
    }
   }
  },
- "finished": "2026-09-23 19:29:27"
+ "R16": {
+  "treble": {
+   "failed": [
+    "C1",
+    "C5"
+   ],
+   "C2allPositive": false,
+   "placement": [
+    {
+     "devRel": 1.8343707738533563,
+     "dev_mm": 48.738197049347654,
+     "outerUmeyamaDevRel": 1.8252245815537478,
+     "outerUmeyamaDev_mm": 48.49518787753603,
+     "centroidShift_mm": 2.8457249041605284e-12,
+     "sqrtHoleArea_mm": 26.56943609440863
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 0.3313080893767676,
+   "holeCentroidShiftVsDefault_mm": [
+    48.73729709099633
+   ]
+  },
+  "donut": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.039486830773016644,
+     "dev_mm": 2.8331724879753173,
+     "outerUmeyamaDevRel": 0.03579318105575469,
+     "outerUmeyamaDev_mm": 2.56815383354546,
+     "centroidShift_mm": 6.093597404471837e-13,
+     "sqrtHoleArea_mm": 71.74980702455787
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 0.03041066709932582,
+   "holeCentroidShiftVsDefault_mm": [
+    2.8331726210300276
+   ]
+  },
+  "new-glasses": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.3079836317127586,
+     "dev_mm": 29.156280463414458,
+     "outerUmeyamaDevRel": 0.2385113744643059,
+     "outerUmeyamaDev_mm": 22.579461411382827,
+     "centroidShift_mm": 4.711585604760359e-12,
+     "sqrtHoleArea_mm": 94.66827928896919
+    },
+    {
+     "devRel": 0.307981765018924,
+     "dev_mm": 29.15610374672127,
+     "outerUmeyamaDevRel": 0.23850670678578578,
+     "outerUmeyamaDev_mm": 22.579019530289123,
+     "centroidShift_mm": 2.375981029593432e-12,
+     "sqrtHoleArea_mm": 94.6682792889695
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 1.2218098954575345,
+   "holeCentroidShiftVsDefault_mm": [
+    29.15586043007811,
+    29.155683715935286
+   ]
+  },
+  "syn-chole": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.03836970698645348,
+     "dev_mm": 4.261980245147579,
+     "outerUmeyamaDevRel": 0.034655660783550285,
+     "outerUmeyamaDev_mm": 3.8494362673703364,
+     "centroidShift_mm": 5.551115123125783e-13,
+     "sqrtHoleArea_mm": 111.07669512963135
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 0.13910414197454174,
+   "holeCentroidShiftVsDefault_mm": [
+    4.2619781208071
+   ]
+  },
+  "syn-ellhole25": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.0049926304064991265,
+     "dev_mm": 0.21563865985008113,
+     "outerUmeyamaDevRel": 0.004304679720800925,
+     "outerUmeyamaDev_mm": 0.18592511171445456,
+     "centroidShift_mm": 1.916542091876757e-12,
+     "sqrtHoleArea_mm": 43.19139257121352
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 0.0007465643727308171,
+   "holeCentroidShiftVsDefault_mm": [
+    0.2156386600030735
+   ]
+  },
+  "syn-ellhole5": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.005041082489117804,
+     "dev_mm": 0.21547306141310202,
+     "outerUmeyamaDevRel": 0.004308528140398521,
+     "outerUmeyamaDev_mm": 0.18416118970483955,
+     "centroidShift_mm": 4.1718393690839265e-12,
+     "sqrtHoleArea_mm": 42.74341113803319
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 0.0007783623262176582,
+   "holeCentroidShiftVsDefault_mm": [
+    0.21547306159728544
+   ]
+  },
+  "syn-offcentre": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.5285491469567193,
+     "dev_mm": 36.810142109939896,
+     "outerUmeyamaDevRel": 0.4927168537729052,
+     "outerUmeyamaDev_mm": 34.31464701394793,
+     "centroidShift_mm": 1.3506902320073357e-11,
+     "sqrtHoleArea_mm": 69.643745187908
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 3.3675714499337315,
+   "holeCentroidShiftVsDefault_mm": [
+    36.81106565080102
+   ]
+  },
+  "syn-thinring": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "placement": [
+    {
+     "devRel": 0.004372009059175763,
+     "dev_mm": 2.434857791715805,
+     "outerUmeyamaDevRel": 0.0008631177264004612,
+     "outerUmeyamaDev_mm": 0.4806872293376248,
+     "centroidShift_mm": 7.021666937153402e-13,
+     "sqrtHoleArea_mm": 556.9196583903782
+    }
+   ],
+   "C5placementOK": false,
+   "C5bandOK": true,
+   "outerRingMaxDiffVsDefault_mm": 0.3197830452405006,
+   "holeCentroidShiftVsDefault_mm": [
+    2.434860380167297
+   ]
+  }
+ },
+ "R17": {
+  "notes": {
+   "failed": [
+    "C8"
+   ],
+   "C2allPositive": true,
+   "passedWithoutDesignMap": true,
+   "C8": {
+    "designMapDev": 1.4340616162652635,
+    "designMapDevNeckRegion": 0.29923318772721963,
+    "designMapNeckRegionVertices": 8,
+    "neckBodyVertices": [
+     92,
+     3
+    ],
+    "neckBodyVacuous": false,
+    "neckBodySimilarityDev": 0.000658597354756818,
+    "knotBlockSimilarityDev": 4.3298697960381105e-15
+   },
+   "neckOverBody_D": 0.3213895395417665
+  },
+  "rabbit-cookie": {
+   "failed": [
+    "C8"
+   ],
+   "C2allPositive": true,
+   "passedWithoutDesignMap": true,
+   "C8": {
+    "designMapDev": 1.3490046143264187,
+    "designMapDevNeckRegion": 0.5530352345962121,
+    "designMapNeckRegionVertices": 10,
+    "neckBodyVertices": [
+     91,
+     4
+    ],
+    "neckBodyVacuous": false,
+    "neckBodySimilarityDev": 0.0009341977289594183,
+    "knotBlockSimilarityDev": 4.218847493575595e-15
+   },
+   "neckOverBody_D": 0.22255382618228634
+  },
+  "round": {
+   "failed": [
+    "C8"
+   ],
+   "C2allPositive": true,
+   "passedWithoutDesignMap": false,
+   "C8": {
+    "designMapDev": 2.397513823984478,
+    "designMapDevNeckRegion": 1.5029221430693087,
+    "designMapNeckRegionVertices": 14,
+    "neckBodyVertices": [
+     91,
+     90,
+     89,
+     4,
+     5,
+     6
+    ],
+    "neckBodyVacuous": false,
+    "neckBodySimilarityDev": 1.0160500866545843,
+    "knotBlockSimilarityDev": 1.8540724511240114e-14
+   },
+   "neckOverBody_D": 0.4343990527880115
+  },
+  "treble": {
+   "failed": [
+    "C8"
+   ],
+   "C2allPositive": true,
+   "passedWithoutDesignMap": false,
+   "C8": {
+    "designMapDev": 1.9467430240496923,
+    "designMapDevNeckRegion": 0.7594526313870504,
+    "designMapNeckRegionVertices": 8,
+    "neckBodyVertices": [
+     92,
+     3
+    ],
+    "neckBodyVacuous": false,
+    "neckBodySimilarityDev": 0.0276032100946082,
+    "knotBlockSimilarityDev": 1.687538997430238e-14
+   },
+   "neckOverBody_D": 0.23138128376287267
+  },
+  "new-flower6": {
+   "failed": [
+    "C8"
+   ],
+   "C2allPositive": true,
+   "passedWithoutDesignMap": false,
+   "C8": {
+    "designMapDev": 1.6291768084732416,
+    "designMapDevNeckRegion": 0.3685178529551495,
+    "designMapNeckRegionVertices": 8,
+    "neckBodyVertices": [
+     92,
+     3
+    ],
+    "neckBodyVacuous": false,
+    "neckBodySimilarityDev": 0.0015105212007584523,
+    "knotBlockSimilarityDev": 1.887379141862766e-14
+   },
+   "neckOverBody_D": 0.1515780819420675
+  },
+  "necksweep-L14.00": {
+   "failed": [
+    "C8"
+   ],
+   "C2allPositive": true,
+   "passedWithoutDesignMap": true,
+   "C8": {
+    "designMapDev": 1.2083132601333486,
+    "designMapDevNeckRegion": 0.2797906091582514,
+    "designMapNeckRegionVertices": 10,
+    "neckBodyVertices": [
+     4
+    ],
+    "neckBodyVacuous": true,
+    "neckBodySimilarityDev": 0.0,
+    "knotBlockSimilarityDev": 1.687538997430238e-14
+   },
+   "neckOverBody_D": 0.1276663659287774
+  }
+ },
+ "R18": {
+  "F6_dataAboutC": {
+   "treble": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 3.6186381601874658
+   },
+   "donut": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.29299590221805005
+   },
+   "new-glasses": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 9.55570258959681
+   },
+   "syn-chole": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 1.4638239279723941
+   },
+   "syn-ellhole25": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.01188235848672088
+   },
+   "syn-ellhole5": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.02068064713806406
+   },
+   "syn-offcentre": {
+    "failed": [
+     "C1",
+     "C3",
+     "C6"
+    ],
+    "C2allPositive": false,
+    "outerRingMaxDiffVsDefault_mm": 31.099737390569516
+   },
+   "syn-thinring": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 2.7515938163581852
+   }
+  },
+  "F8_collocation": {
+   "treble": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.018284239976064674
+   },
+   "donut": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.02069184189304823
+   },
+   "new-glasses": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.09259564139757946
+   },
+   "syn-chole": {
+    "failed": [
+     "C5",
+     "C6",
+     "C8"
+    ],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 1.0678200923695382
+   },
+   "syn-ellhole25": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.005826041432800891
+   },
+   "syn-ellhole5": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.007273814054888429
+   },
+   "syn-offcentre": {
+    "failed": [],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 0.1809013166635076
+   },
+   "syn-thinring": {
+    "failed": [
+     "C6"
+    ],
+    "C2allPositive": true,
+    "outerRingMaxDiffVsDefault_mm": 1.363407556302167
+   }
+  }
+ },
+ "R19": {
+  "construction": "syn-thinring normal with the hole ring scaled about its centroid to share 0.6",
+  "shareBefore": 0.8050516713782643,
+  "scale": 0.8633039881493164,
+  "default": {
+   "failed": [],
+   "C2allPositive": true,
+   "C10": {
+    "outerLoopAreaRatio_M": 1.1701933359046524,
+    "passed": true
+   },
+   "holeShare": 0.6000000000000024,
+   "rhoTube": 0.8001967042048967,
+   "target": 0.8001967042048967,
+   "holeRatio": 0.8004266386554373,
+   "C5bandOK": true,
+   "bandUnderRound2SidecarRule": true
+  },
+  "noTube": {
+   "failed": [
+    "C5"
+   ],
+   "C2allPositive": true,
+   "C10": {
+    "outerLoopAreaRatio_M": 1.1221365371388865,
+    "passed": true
+   },
+   "holeShare": 0.6000000000000024,
+   "rhoTube": 0.8001967042048967,
+   "target": 0.8001967042048967,
+   "holeRatio": 0.7203320591120754,
+   "C5bandOK": false,
+   "bandUnderRound2SidecarRule": true
+  }
+ },
+ "R20": {
+  "round": {
+   "1.0": {
+    "failed": [],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0772192855787484,
+     "bodyResidualRel": 0.07488243730375567
+    }
+   },
+   "1.35": {
+    "failed": [
+     "C8"
+    ],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0772192855787626,
+     "bodyResidualRel": 0.2188080490999222
+    }
+   },
+   "1.6": {
+    "failed": [
+     "C8"
+    ],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0772192855787572,
+     "bodyResidualRel": 0.345194092508247
+    }
+   },
+   "2.0": {
+    "failed": [
+     "C4",
+     "C8",
+     "C9"
+    ],
+    "C9": {
+     "passed": false,
+     "netExcess": 1.0772192855787608,
+     "bodyResidualRel": 0.48371039817149336
+    }
+   }
+  },
+  "treble": {
+   "1.0": {
+    "failed": [],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0693787344938683,
+     "bodyResidualRel": 0.06311613679263452
+    }
+   },
+   "1.35": {
+    "failed": [
+     "C8"
+    ],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0693787344938397,
+     "bodyResidualRel": 0.20823686788663587
+    }
+   },
+   "1.6": {
+    "failed": [
+     "C8"
+    ],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0693787344938406,
+     "bodyResidualRel": 0.31601275152975616
+    }
+   },
+   "2.0": {
+    "failed": [
+     "C8",
+     "C9"
+    ],
+    "C9": {
+     "passed": false,
+     "netExcess": 1.0693787344938468,
+     "bodyResidualRel": 0.424436136745679
+    }
+   }
+  },
+  "heart": {
+   "1.0": {
+    "failed": [],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.077020570095983,
+     "bodyResidualRel": 0.08096113600663588
+    }
+   },
+   "1.35": {
+    "failed": [
+     "C8"
+    ],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0770205700959883,
+     "bodyResidualRel": 0.22695620026306784
+    }
+   },
+   "1.6": {
+    "failed": [
+     "C8"
+    ],
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0770205700960043,
+     "bodyResidualRel": 0.33949462080807513
+    }
+   },
+   "2.0": {
+    "failed": [
+     "C4",
+     "C8",
+     "C9"
+    ],
+    "C9": {
+     "passed": false,
+     "netExcess": 1.0770205700959865,
+     "bodyResidualRel": 0.4533508183341436
+    }
+   }
+  }
+ },
+ "finished": "2026-09-23 21:30:19"
 }

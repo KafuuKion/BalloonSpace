@@ -25,9 +25,11 @@
   "kappa": [
    0.6026084190633183
   ],
-  "failed": [],
-  "passedAll": true,
-  "passedAllWithC2": true,
+  "failed": [
+   "C5"
+  ],
+  "passedAll": false,
+  "passedAllWithC2": false,
   "authorContribution": {
    "scale269": 1.3133333333333337,
    "rootWidth": 0.9999999999999973,
@@ -86,9 +88,11 @@
   "kappa": [
    0.6026084190633183
   ],
-  "failed": [],
-  "passedAll": true,
-  "passedAllWithC2": true,
+  "failed": [
+   "C5"
+  ],
+  "passedAll": false,
+  "passedAllWithC2": false,
   "authorContribution": {
    "scale269": 1.313333333333334,
    "rootWidth": 0.9999999999999938,

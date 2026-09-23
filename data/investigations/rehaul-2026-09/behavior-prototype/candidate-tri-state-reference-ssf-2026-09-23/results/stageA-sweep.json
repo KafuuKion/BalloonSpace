@@ -1,6 +1,6 @@
 {
  "task": "TSR-SSF-R2-2026-09-23 stage A sweep",
- "started": "2026-09-23 19:49:09",
+ "started": "2026-09-23 21:16:28",
  "deflGrid": [
   {
    "beta_J": 1.15,
@@ -5023,7 +5023,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.3248,
@@ -5625,43 +5626,50 @@
     "Lk_factor=2.0|rho_H=0.6": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     },
     "Lk_factor=2.0|rho_H=0.72": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     },
     "Lk_factor=2.0|rho_H=0.85": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     },
     "Lk_factor=2.0|rk4_steps=120": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     },
     "Lk_factor=2.0|rk4_steps=480": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     },
     "Lk_factor=2.0|chi_factor=1.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     },
     "Lk_factor=2.0|chi_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ]
     }
    },
@@ -7322,7 +7330,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       1.6788,
@@ -13423,7 +13432,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.3564,
@@ -13814,7 +13824,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.7453,
@@ -14205,7 +14216,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.1359,
@@ -14596,7 +14608,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.5231,
@@ -14987,7 +15000,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.7181,
@@ -15378,7 +15392,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.721,
@@ -15769,7 +15784,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       1.7803,
@@ -16160,7 +16176,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.6876,
@@ -16551,7 +16568,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.6506,
@@ -16942,7 +16960,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.6025,
@@ -17333,7 +17352,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.5558,
@@ -17724,7 +17744,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.573,
@@ -18115,7 +18136,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.4417,
@@ -18506,7 +18528,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.4368,
@@ -18897,7 +18920,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.3248,
@@ -19288,7 +19312,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.3051,
@@ -19679,7 +19704,8 @@
     "Lk_factor=2.0": {
      "pass_": false,
      "failed": [
-      "C7"
+      "C7",
+      "C8"
      ],
      "c1": [
       2.1288,
@@ -21269,5 +21295,5 @@
    "maxPassCount": null
   }
  },
- "finished": "2026-09-23 20:01:20"
+ "finished": "2026-09-23 21:28:43"
 }

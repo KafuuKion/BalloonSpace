@@ -25,6 +25,22 @@ Measured per case and discretisation:
 convergence: RK4 steps 30/60/120/240/480 at the base resolution; hole vertex count 48/96/192 (synthetic holes) at 240
 steps (slip='flow', the only realisation with a nonzero hole shape residual); BEM sub-panels 1/2/4 at 240 steps
 (slip='none': outer-ring endpoint and Neumann residual). Writes results/stageA-neumann.json incrementally.
+
+`python3 neumann_tests.py edge` (second-round review N3 and N4) writes results/stageA-neumann-edge.json:
+  * edge normal-velocity check: on every hole edge, the normal component of v = 0.5 (x - c) + grad phi evaluated just
+    outside the edge (offset 1e-6 x edge length, 8 Gauss points per edge) against the hole motion of decision 3,
+    v_sim_j . n = [0.5 (c_j - c) - (kappa_j / 2)(x - c_j)] . n, coded here independently of hole_bem (own centroid,
+    own normals, not the BEM data g); edge-averaged residual relative to max|g| (RMS gated at EDGE_RMS_TOL; the
+    point values are reported, they are dominated by the polygon corners). Run on the bare cases above, an off-centre
+    circular hole (c_j != c) and the normal holes of every holed generator input (c = material area centroid);
+  * off-centre circle: the exact exterior field of a circular hole with this data is the point sink
+    q/(2 pi) (x - c_j)/|x - c_j|^2, q = -(1 + kappa) A (48-gon: multipoles of order 48 only), compared on the outer ring
+    and on circles of radius 1.5a and 3a about c_j (relative max gated at SINK_TOL);
+  * red controls: F6 (Neumann data centred on c instead of c_j, i.e. g = -(1+kappa)/2 (x - c) . n) and F8 (midpoint
+    collocation, outer Gauss order 1) must fail these checks;
+  * multi-hole thin web (N4): two rectangular windows of share 0.377 each in a 0.4 x 0.2 m rectangle; the flow with
+    the per-hole rule rho_H_eff = max(rho_H, rho_tube(f_j)) against rho_tube of the total share, outer-loop area ratio
+    at s_m against the area-law prediction sum_j f_j rho_j + (1 - sum f) rho_A.
 """
 import json
 import math
@@ -319,5 +335,160 @@ def main():
     save(res)
 
 
+EDGE_RMS_TOL = 1e-2
+SINK_TOL = 1e-3
+EDGE_OUT = os.path.join(BASE, 'results', 'stageA-neumann-edge.json')
+
+
+class HoleSystemF6(HoleSystem):
+    """red control F6: Neumann data centred on the body centre c instead of the hole centroid c_j."""
+
+    def __init__(self, holes, kappa, c, sub=1, gauss=16):
+        super().__init__(holes, kappa, c, sub, gauss)
+        kap = np.array([self.kappa[j] for j in self.owner])
+        self.g = -(1.0 + kap) / 2.0 * np.einsum('ij,ij->i', self.mid - self.c, self.n)
+        self.sigma = np.linalg.solve(0.5 * np.eye(len(self.g)) + self.K, self.g)
+
+
+def hole_system_f8(holes, kappa, c, sub=1):
+    """red control F8: midpoint collocation (outer Gauss order 1) instead of the 16-point Galerkin projection."""
+    return HoleSystem(holes, kappa, c, sub=sub, gauss=1)
+
+
+def _own_centroid(Q):
+    x, y = Q[:, 0], Q[:, 1]
+    xn, yn = np.roll(x, -1), np.roll(y, -1)
+    cr = x * yn - xn * y
+    return np.array([((x + xn) * cr).sum(), ((y + yn) * cr).sum()]) / (3.0 * cr.sum())
+
+
+def edge_check(holes, kappas, c, make=HoleSystem, npts=8, eps_rel=1e-6):
+    """edge-averaged residual of (0.5 (x - c) + grad phi) . n just outside each hole edge against v_sim_j . n."""
+    c = np.asarray(c, float)
+    hs = make(holes, kappas, c)
+    xq, wq = np.polynomial.legendre.leggauss(npts)
+    xq, wq = 0.5 * (xq + 1.0), 0.5 * wq
+    avg, pts, gmax = [], [], 0.0
+    for j, H in enumerate(holes):
+        H = np.asarray(H, float)
+        cj = _own_centroid(H)
+        Hn = np.roll(H, -1, 0)
+        d = Hn - H
+        L = np.linalg.norm(d, axis=1)
+        orient = 1.0 if np.sum(H[:, 0] * Hn[:, 1] - Hn[:, 0] * H[:, 1]) > 0 else -1.0
+        n = orient * np.stack([d[:, 1], -d[:, 0]], 1) / L[:, None]      # out of the hole, into the material
+        res = np.zeros((len(H), npts))
+        for q, x_ in enumerate(xq):
+            X = H + x_ * d
+            Xo = X + (eps_rel * L)[:, None] * n
+            V = 0.5 * (Xo - c) + hs.grad_phi(Xo)
+            target = 0.5 * (cj - c)[None, :] - 0.5 * kappas[j] * (X - cj)
+            res[:, q] = np.einsum('ij,ij->i', V - target, n)
+            gmax = max(gmax, float(np.max(np.abs((1.0 + kappas[j]) / 2.0 * np.einsum('ij,ij->i', X - cj, n)))))
+        avg.append(res @ wq)
+        pts.append(res.ravel())
+    avg, pts = np.concatenate(avg), np.concatenate(pts)
+    rms = float(np.sqrt(np.mean(avg ** 2)) / gmax)
+    return dict(edgeAvgRelRms=rms, edgeAvgRelMax=float(np.abs(avg).max() / gmax), pointRelRms=float(np.sqrt(np.mean(pts ** 2)) / gmax),
+                pointRelMax=float(np.abs(pts).max() / gmax), passed=bool(rms <= EDGE_RMS_TOL))
+
+
+def asset_hole_case(path):
+    """normal holes of a generator input and its material area centroid (boundary plus mean-value interior, recomputed)."""
+    nm = NormalInput(path)
+    X = nm.Xn
+    T = nm.tris
+    ar = 0.5 * ((X[T[:, 1], 0] - X[T[:, 0], 0]) * (X[T[:, 2], 1] - X[T[:, 0], 1])
+                - (X[T[:, 1], 1] - X[T[:, 0], 1]) * (X[T[:, 2], 0] - X[T[:, 0], 0]))
+    c = ((X[T[:, 0]] + X[T[:, 1]] + X[T[:, 2]]) / 3.0 * ar[:, None]).sum(0) / ar.sum()
+    return [nm.P[st:st + cn] for st, cn in nm.holes], c, nm
+
+
+def main_edge():
+    global KAPPA        # Case.velocity reads the module constant; the multi-hole case sets it per rule and restores it
+    from ssf_generator import rho_tube
+    res = dict(task='TSR-SSF-R2-2026-09-23 review fixes: Neumann edge and point-sink checks', started=time.strftime('%Y-%m-%d %H:%M:%S'),
+               kappa=KAPPA, edgeRmsTol=EDGE_RMS_TOL, sinkTol=SINK_TOL, edge={})
+    variants = (('correct', HoleSystem), ('F6_dataAboutC', HoleSystemF6), ('F8_collocation', hole_system_f8))
+    R = 0.15
+    a = 0.2 * R
+    oc = Case(ring(circle(R), 192), [ring(circle(a, (0.45 * R, 0.1 * R)), 48)[::-1]])
+    base = cases(48)
+    base['treble-hole-in-treble'] = (treble_case(), None)
+    base['offcentre-circle'] = (oc, None)
+    for name, (cs, _) in base.items():
+        res['edge'][name] = dict(kind='bare', centroidOffset_mm=[float(np.linalg.norm(_own_centroid(h) - cs.c) * 1e3) for h in cs.holes],
+                                 **{lab: edge_check(cs.holes, [KAPPA] * len(cs.holes), cs.c, mk) for lab, mk in variants})
+    comp = os.path.join(BASE, 'inputs', 'compiled')
+    assets = [(n, os.path.join(WT, 'Resources', 'meshes', n + '.balloonmesh')) for n in ('treble', 'donut')] + \
+             [(n, os.path.join(comp, n + '.balloonmesh')) for n in ('new-glasses', 'syn-chole', 'syn-ellhole25', 'syn-ellhole5',
+                                                                     'syn-offcentre', 'syn-thinring')]
+    for name, path in assets:
+        holes, c, nm = asset_hole_case(path)
+        Ao = abs(sarea(nm.P[:nm.outer['count']]))
+        kap = [-math.log(max(0.72, rho_tube(abs(sarea(h)) / Ao, RHO_A))) / S_M for h in holes]
+        res['edge'][name] = dict(kind='generator input (normal)', centroidOffset_mm=[float(np.linalg.norm(_own_centroid(h) - c) * 1e3) for h in holes],
+                                 **{lab: edge_check(holes, kap, c, mk) for lab, mk in variants})
+    for name, e in res['edge'].items():
+        print(f"{name:26s} " + ' | '.join(f"{lab} {e[lab]['edgeAvgRelRms']:.2e} {'ok' if e[lab]['passed'] else 'FAIL'}" for lab, _ in variants), flush=True)
+    # off-centre circle: point sink
+    H = oc.holes[0]
+    Ap = abs(sarea(H))
+    cjp = _own_centroid(H)
+    q = -(1.0 + KAPPA) * Ap
+    th = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+    pts = np.vstack([oc.outer] + [cjp + r * np.stack([np.cos(th), np.sin(th)], 1) for r in (1.5 * a, 3 * a)])
+    exact = q / (2 * np.pi) * (pts - cjp) / np.sum((pts - cjp) ** 2, 1)[:, None]
+    res['pointSink'] = dict(holeCentre=cjp.tolist(), bodyCentre=oc.c.tolist(), centroidOffset_mm=float(np.linalg.norm(cjp - oc.c) * 1e3))
+    for lab, mk in variants:
+        g = mk(oc.holes, [KAPPA], oc.c).grad_phi(pts)
+        rel = float(np.max(np.linalg.norm(g - exact, axis=1)) / np.max(np.linalg.norm(exact, axis=1)))
+        res['pointSink'][lab] = dict(relMax=rel, passed=bool(rel <= SINK_TOL))
+        print('point sink', lab, rel, flush=True)
+    # multi-hole thin web (N4)
+    def rect(x0, x1, y0, y1, n):
+        per = 2 * ((x1 - x0) + (y1 - y0))
+        t = np.linspace(0, per, n, endpoint=False)
+        out = []
+        for s_ in t:
+            if s_ < x1 - x0:
+                out.append((x0 + s_, y0))
+            elif s_ < (x1 - x0) + (y1 - y0):
+                out.append((x1, y0 + s_ - (x1 - x0)))
+            elif s_ < 2 * (x1 - x0) + (y1 - y0):
+                out.append((x1 - (s_ - (x1 - x0) - (y1 - y0)), y1))
+            else:
+                out.append((x0, y1 - (s_ - 2 * (x1 - x0) - (y1 - y0))))
+        return np.array(out)
+    outer = rect(-0.2, 0.2, -0.1, 0.1, 240)
+    holes = [rect(-0.192, -0.008, -0.082, 0.082, 48)[::-1], rect(0.008, 0.192, -0.082, 0.082, 48)[::-1]]
+    Ao = abs(sarea(outer))
+    fs = [abs(sarea(h)) / Ao for h in holes]
+    mh = dict(holeShare=fs, totalShare=sum(fs), rhoTubePerHole=[rho_tube(f, RHO_A) for f in fs], rhoTubeTotal=rho_tube(sum(fs), RHO_A))
+    k_saved = KAPPA
+    for lab, rhos in (('perHole', [max(0.72, rho_tube(f, RHO_A)) for f in fs]), ('totalShare', [max(0.72, rho_tube(sum(fs), RHO_A))] * 2)):
+        cs = Case(outer, holes)
+        assert abs(rhos[0] - rhos[1]) < 1e-15
+        KAPPA = -math.log(rhos[0]) / S_M
+        try:
+            P = cs.run('neumann', 240, 1, 'none')
+        finally:
+            KAPPA = k_saved
+        no = len(outer)
+        gap = min(seg_dist(p, Q) for Q in [P[st:st + cn] for st, cn in cs.slices] for p in P[:no])
+        mh[lab] = dict(rhoHEff=rhos, outerLoopAreaRatio=float(abs(sarea(P[:no])) / Ao),
+                       predicted=float(sum(f * r for f, r in zip(fs, rhos)) + (1 - sum(fs)) * RHO_A),
+                       holeRatios=[float(abs(sarea(P[st:st + cn])) / abs(sarea(h))) for (st, cn), h in zip(cs.slices, holes)],
+                       netRatio=float(cs.net(P) / cs.net(cs.P)), minOuterToHoleVertexGap_mm=float(gap * 1e3))
+        print('multi-hole', lab, mh[lab], flush=True)
+    res['multiHoleThinWeb'] = mh
+    res['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
+    with open(EDGE_OUT, 'w') as f:
+        json.dump(res, f, indent=1, default=float)
+
+
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == 'edge':
+        main_edge()
+    else:
+        main()

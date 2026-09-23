@@ -1,13 +1,15 @@
 """Stage A (design doc 10.1): static generation and certification. Second round (task TSR-SSF-R2-2026-09-23): the
 generator and certifier now implement decisions 3 to 7 of design section 0 (Neumann hole flow, per-hole rho_H_eff,
-deflated neck body at lambda_std^(-1/2), C6 manual relaxation, new gates C9 and C10); the red controls R11 to R17 are new.
+deflated neck body at lambda_std^(-1/2), C6 manual relaxation, new gates C9 and C10); the red controls R11 to R15 are new.
+Second-round review fixes: R16 to R20 (hole placement, neck axial scale, BEM data faults, tube switch on a single hole of
+share 0.6, anisotropic deflated stretch against C9).
 
 Writes (incrementally, one JSON per part):
   results/stageA-default.json      default constants, every input: generation, C1-C8, reports, sym(D Phi), author table
   results/stageA-determinism.json  two independent CLI runs byte-compared, RK4 120/240/480 endpoint differences,
                                    RK4 order sweep on treble (2..32 steps against 480)
   results/stageA-sweep.json        constant sweep (separable per chord, full factorial for treble, donut, rabbit-cookie)
-  results/stageA-red.json          red controls R2-R6, R8-R15 (R1 in stageA-annulus.json, R7 in stageC.json)
+  results/stageA-red.json          red controls R2-R6, R8-R20 (R1 in stageA-annulus.json, R7 in stageC.json)
   generated-assets/<name>.balloonmesh and <name>.ssf.json for the default run (not for the neck sweep)
 Usage: python3 run_stage_a.py [default|determinism|sweep|red|all]
 """
@@ -455,9 +457,128 @@ def part_red():
             e[lab] = dict(failed=r['failed'], C1DN=r['checks']['C1']['DN']['minTri_mm2'], C2DN=r['checks']['C2']['DN']['lambdaMin'],
                           triangle=[int(v) for v in cert.Asset(a_).T[r['checks']['C1']['DN']['triangle']]])
         out['R15'][nm] = e
+    red_review2(out, R)
     out['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
     save('stageA-red.json', out)
     print(json.dumps(jsonable(out), indent=1)[:6000])
+
+
+def c_path(nm):
+    return os.path.join(WT, 'Resources', 'meshes', nm + '.balloonmesh') if nm in SEVEN else \
+        (os.path.join(BASE, 'inputs', 'compiled', 'necksweep', nm.split('-', 1)[1], 'rabbit-cookie.balloonmesh') if nm.startswith('necksweep-')
+         else os.path.join(BASE, 'inputs', 'compiled', nm + '.balloonmesh'))
+
+
+HOLE_INPUTS = ['treble', 'donut', 'new-glasses', 'syn-chole', 'syn-ellhole25', 'syn-ellhole5', 'syn-offcentre', 'syn-thinring']
+
+
+def ring_share_input(src, share, dst):
+    """R19 input: syn-thinring (no interior points, 144 boundary triangles) with its hole ring scaled about its own
+    centroid so that the hole share of the outer loop is `share`; every other field is the normal compile's."""
+    d = json.load(open(src))
+    P = np.array([[q['x'], q['y']] for q in d['keyframes']['standard']])
+    L = [L_ for L_ in d['loops'] if L_['kind'] == 'hole'][0]
+    o = [L_ for L_ in d['loops'] if L_['kind'] == 'outer'][0]
+    H = P[L['start']:L['start'] + L['count']]
+    f0 = abs(cert.shoelace(H)) / abs(cert.shoelace(P[o['start']:o['start'] + o['count']]))
+    k = math.sqrt(share / f0)
+    cj = cert.poly_centroid(H)
+    P[L['start']:L['start'] + L['count']] = cj + k * (H - cj)
+    assert not d['interior']['meanValueWeights']
+    d['keyframes']['standard'] = [dict(x=float(x), y=float(y)) for x, y in P]
+    with open(dst, 'w') as f:
+        json.dump(d, f, separators=(',', ':'))
+    return dict(shareBefore=f0, scale=k)
+
+
+def red_review2(out, R):
+    """Second-round review red controls (faults injected by patching the scripts' modules at call time, as R8 does;
+    the generator has no switch for them)."""
+    import hole_bem
+    from neumann_tests import HoleSystemF6, hole_system_f8
+    base_M = {}
+    for nm in HOLE_INPUTS:
+        base_M[nm] = run_one(c_path(nm))[2]['M']
+    # R16 (review N1): v_sim without the translation term 0.5 (c_j - c): holes shrink about a fixed centroid
+    out['R16'] = {}
+    saved = hole_bem.HoleSystem.v_sim
+    try:
+        hole_bem.HoleSystem.v_sim = lambda self, j, X: -0.5 * self.kappa[j] * (X - self.cj[j])
+        for nm in HOLE_INPUTS:
+            a_, sc, ctx, r = run_one(c_path(nm))
+            A = cert.Asset(a_)
+            no = [L_ for L_ in A.loops if L_['kind'] == 'outer'][0]['count']
+            out['R16'][nm] = dict(failed=r['failed'], C2allPositive=r['checks']['C2']['allPositive'],
+                                  placement=[h['placement'] for h in r['checks']['C5']['holes']],
+                                  C5placementOK=r['checks']['C5']['placementOK'], C5bandOK=r['checks']['C5']['targetBandOK'],
+                                  outerRingMaxDiffVsDefault_mm=float(np.max(np.linalg.norm(ctx['M'][:no] - base_M[nm][:no], axis=1)) * 1e3),
+                                  holeCentroidShiftVsDefault_mm=[float(np.linalg.norm(cert.poly_centroid(ctx['M'][L_['start']:L_['start'] + L_['count']])
+                                                                                      - cert.poly_centroid(base_M[nm][L_['start']:L_['start'] + L_['count']])) * 1e3)
+                                                                 for L_ in A.loops if L_['kind'] == 'hole'])
+    finally:
+        hole_bem.HoleSystem.v_sim = saved
+    # R17 (review N2): neck axial scale kept at the knot ratio (h' uses sigma_n instead of sigma_z(u)), width at sigma_neck
+    out['R17'] = {}
+    saved = gen.NeckFrameMap.hprime
+    try:
+        gen.NeckFrameMap.hprime = lambda self, u: self.sb + (self.sn - self.sb) * self.t(u)
+        for nm in ('notes', 'rabbit-cookie', 'round', 'treble', 'new-flower6', 'necksweep-L14.00'):
+            a_, sc, ctx, r = run_one(c_path(nm))
+            c8 = r['checks']['C8']
+            pre = all(r['checks'][k]['passed'] for k in ('C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C9', 'C10')) and \
+                c8['declaredMatchesDesign'] and c8['netRatioRelDev'] < cert.C8_TOL and c8['knotBlockSimilarityDev'] < cert.C8_TOL \
+                and c8['neckBodySimilarityDev'] < cert.C8_TOL and c8['bodySimilarityDev'] < cert.C8_TOL
+            out['R17'][nm] = dict(failed=r['failed'], C2allPositive=r['checks']['C2']['allPositive'], passedWithoutDesignMap=bool(pre),
+                                  C8=dict((k, c8.get(k)) for k in ('designMapDev', 'designMapDevNeckRegion', 'designMapNeckRegionVertices',
+                                                                   'neckBodyVertices', 'neckBodyVacuous', 'neckBodySimilarityDev', 'knotBlockSimilarityDev')),
+                                  neckOverBody_D=r['checks']['C9'].get('neckOverBody_D'))
+    finally:
+        gen.NeckFrameMap.hprime = saved
+    # R18 (review N3): BEM data faults at generator level (F6: data about c; F8: midpoint collocation). The certifier only
+    # sees the key frames and is not expected to catch them; neumann_tests.py edge does (results/stageA-neumann-edge.json).
+    out['R18'] = {}
+    saved = gen.HoleSystem
+    for lab, mk in (('F6_dataAboutC', HoleSystemF6), ('F8_collocation', lambda holes, kappa, c, sub=1: hole_system_f8(holes, kappa, c, sub))):
+        e = {}
+        try:
+            gen.HoleSystem = mk
+            for nm in HOLE_INPUTS:
+                a_, sc, ctx, r = run_one(c_path(nm))
+                no = [L_ for L_ in cert.Asset(a_).loops if L_['kind'] == 'outer'][0]['count']
+                e[nm] = dict(failed=r['failed'], C2allPositive=r['checks']['C2']['allPositive'],
+                             outerRingMaxDiffVsDefault_mm=float(np.max(np.linalg.norm(ctx['M'][:no] - base_M[nm][:no], axis=1)) * 1e3))
+        finally:
+            gen.HoleSystem = saved
+        out['R18'][lab] = e
+    # R19 (review N5): a single hole of share 0.6 (0.497 < f < 0.7213): rho_tube = 0.800; with tube=False the outer loop
+    # still grows (C10 passes), so only a C5 target computed from the design catches it
+    tmpd = tempfile.mkdtemp(prefix='ssf-r19-')
+    dst = os.path.join(tmpd, 'syn-ring06.balloonmesh')
+    info = ring_share_input(c_path('syn-thinring'), 0.6, dst)
+    out['R19'] = dict(construction='syn-thinring normal with the hole ring scaled about its centroid to share 0.6', **info)
+    for lab, p in (('default', None), ('noTube', dict(tube=False))):
+        a_, sc, ctx, r = run_one(dst, p)
+        h = r['checks']['C5']['holes'][0]
+        out['R19'][lab] = dict(failed=r['failed'], C2allPositive=r['checks']['C2']['allPositive'], C10=r['checks']['C10'],
+                               holeShare=h['holeShare_N'], rhoTube=h['rhoTube'], target=h['targetRhoHEff'], holeRatio=h['holeRatio_M'],
+                               C5bandOK=r['checks']['C5']['targetBandOK'],
+                               bandUnderRound2SidecarRule=bool(abs(h['holeRatio_M'] - (max(sc['params']['rho_H'], h['rhoTube']) if sc['params'].get('tube', True)
+                                                                                         else sc['params']['rho_H'])) <= 0.005))
+    # R20 (review E1): deflated key frame stretched by (k, 1/k) about its centroid (area kept) against C9 and C8
+    out['R20'] = {}
+    for nm in ('round', 'treble', 'heart'):
+        a0 = json.load(open(os.path.join(GA, nm + '.balloonmesh')))
+        sc0 = json.load(open(os.path.join(GA, nm + '.ssf.json')))
+        e = {}
+        for k in (1.0, 1.35, 1.6, 2.0):
+            a_ = json.loads(json.dumps(a0))
+            Dk = np.array([[q['x'], q['y']] for q in a_['keyframes']['deflated']])
+            cD = Dk.mean(0)
+            Dk = cD + (Dk - cD) * np.array([k, 1.0 / k])
+            a_['keyframes']['deflated'] = [dict(x=float(x), y=float(y)) for x, y in Dk]
+            r = cert.certify(a_, 'generator', sc0, c_path(nm))
+            e[str(k)] = dict(failed=r['failed'], C9=dict((q, r['checks']['C9'].get(q)) for q in ('passed', 'netExcess', 'bodyResidualRel')))
+        out['R20'][nm] = e
 
 
 if __name__ == '__main__':

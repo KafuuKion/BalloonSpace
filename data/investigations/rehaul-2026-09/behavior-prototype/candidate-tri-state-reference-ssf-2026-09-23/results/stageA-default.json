@@ -1,6 +1,6 @@
 {
  "task": "TSR-SSF-R2-2026-09-23 stage A default",
- "started": "2026-09-23 19:23:27",
+ "started": "2026-09-23 21:16:20",
  "params": {
   "rho_H": 0.72,
   "beta_J": 1.3,
@@ -41,6 +41,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.7248444444423294,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -292,6 +293,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2694724001815121,
+       -0.2664678276791726
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -367,6 +379,11 @@
       ],
       "neckBodySimilarityDev": 7.327471962526033e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.0573638437123714e-15,
+      "designMapDevAt": 14,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 14,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -450,7 +467,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.3204820156097412
+   "seconds": 0.25007200241088867
   },
   "treble": {
    "kind": "asset",
@@ -471,7 +488,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.7200118402501923,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 3.1608765768119125,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 961,
+       "lambdaMin": 0.8485351143293629,
+       "detMin": 0.7200118402501923,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 953,
+       "lambdaMin": 0.8485351143296543,
+       "detMin": 0.7200118402506162,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -778,11 +812,30 @@
          "curveMax_mm": 5.79553433516819e-13,
          "scale": 0.8485351143295773
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 6.26633441902229e-14,
+         "dev_mm": 1.6649297189240596e-12,
+         "outerUmeyamaDevRel": 0.007952129437245539,
+         "outerUmeyamaDev_mm": 0.21128359489736098,
+         "centroidShift_mm": 48.7372970909969,
+         "sqrtHoleArea_mm": 26.56943609440863
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2717927121414089,
+       -0.27341030370857633
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -858,6 +911,11 @@
       ],
       "neckBodySimilarityDev": 3.885780586188048e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 6.199004486968128e-15,
+      "designMapDevAt": 16,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 8,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -941,7 +999,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 14.38357400894165
+   "seconds": 13.421638011932373
   },
   "notes": {
    "kind": "asset",
@@ -962,6 +1020,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.7248444444422564,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -1205,6 +1264,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.27749825970956726,
+       -0.266280786938599
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -1276,6 +1346,11 @@
       ],
       "neckBodySimilarityDev": 1.1102230246251565e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 4.741752100712794e-15,
+      "designMapDevAt": 14,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 8,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -1359,7 +1434,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.27423596382141113
+   "seconds": 0.3607769012451172
   },
   "bunny": {
    "kind": "asset",
@@ -1380,6 +1455,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.724844444442621,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -1627,6 +1703,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2980684651244244,
+       -0.2600553773071433
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -1700,6 +1787,11 @@
       ],
       "neckBodySimilarityDev": 1.887379141862766e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.0254533741755195e-15,
+      "designMapDevAt": 7,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -1783,7 +1875,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.3109118938446045
+   "seconds": 0.32785892486572266
   },
   "donut": {
    "kind": "asset",
@@ -1804,7 +1896,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.7200167000625152,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 6.249100167684773,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 942,
+       "lambdaMin": 0.8485379779729907,
+       "detMin": 0.7200167000625152,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 918,
+       "lambdaMin": 0.8485379779729907,
+       "detMin": 0.7200167000625152,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -2126,11 +2235,30 @@
          "curveMax_mm": 4.652682298944614e-13,
          "scale": 0.8485379779731878
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 6.438272965591134e-15,
+         "dev_mm": 4.619448428525919e-13,
+         "outerUmeyamaDevRel": 0.0038205979482583132,
+         "outerUmeyamaDev_mm": 0.2741271655059557,
+         "centroidShift_mm": 2.833172621029427,
+         "sqrtHoleArea_mm": 71.74980702455787
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.24082873135360006,
+       -0.24554654063658526
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -2210,6 +2338,11 @@
       ],
       "neckBodySimilarityDev": 1.4876988529977098e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 4.655252392915594e-15,
+      "designMapDevAt": 40,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 14,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -2293,7 +2426,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 14.412437200546265
+   "seconds": 16.178827047348022
   },
   "heart": {
    "kind": "asset",
@@ -2314,6 +2447,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.7248444444425481,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -2562,6 +2696,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.295940137388393,
+       -0.2733667320629858
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -2635,6 +2780,11 @@
       ],
       "neckBodySimilarityDev": 2.4424906541753444e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 6.6168692870754164e-15,
+      "designMapDevAt": 62,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -2718,7 +2868,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.3072822093963623
+   "seconds": 0.33621811866760254
   },
   "rabbit-cookie": {
    "kind": "asset",
@@ -2739,6 +2889,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.724844444441892,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -2983,6 +3134,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25624965233059793,
+       -0.2569175004197034
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -3054,6 +3216,11 @@
       ],
       "neckBodySimilarityDev": 1.5543122344752192e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.16387150339936e-15,
+      "designMapDevAt": 29,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -3137,7 +3304,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.32123899459838867
+   "seconds": 0.31072497367858887
   },
   "new-cloud-nodecal": {
    "kind": "newsvg",
@@ -3158,6 +3325,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.7248444444390487,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -3405,6 +3573,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5065866801066911,
+       -0.507657243294457
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -3478,6 +3657,11 @@
       ],
       "neckBodySimilarityDev": 1.7430501486614958e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 1.020938355773134e-14,
+      "designMapDevAt": 15,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -3561,7 +3745,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.30833005905151367
+   "seconds": 0.3101511001586914
   },
   "new-flower6": {
    "kind": "newsvg",
@@ -3582,6 +3766,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.72484444444109,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -3823,6 +4008,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5020067075214387,
+       -0.5028670115304451
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -3894,6 +4090,11 @@
       ],
       "neckBodySimilarityDev": 3.219646771412954e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 1.2835985279590422e-14,
+      "designMapDevAt": 21,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 8,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -3977,7 +4178,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.2640979290008545
+   "seconds": 0.3458130359649658
   },
   "new-glasses": {
    "kind": "newsvg",
@@ -3998,7 +4199,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.7200569419855449,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 7.00688114680537,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 899,
+       "lambdaMin": 0.8351216021892481,
+       "detMin": 0.7200569419856392,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 835,
+       "lambdaMin": 0.8485616901472426,
+       "detMin": 0.7200569419856392,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -4342,7 +4560,15 @@
          "curveMax_mm": 1.2325475812854658e-12,
          "scale": 0.8485616901477995
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 1.4799446291759126e-14,
+         "dev_mm": 1.4010381148703525e-12,
+         "outerUmeyamaDevRel": 0.06902417416554946,
+         "outerUmeyamaDev_mm": 6.534399797594688,
+         "centroidShift_mm": 29.155860430081106,
+         "sqrtHoleArea_mm": 94.66827928896919
+        }
        },
        {
         "start": 144,
@@ -4377,11 +4603,30 @@
          "curveMax_mm": 1.1102230246251565e-12,
          "scale": 0.8485616901478032
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 4.6910032926077144e-14,
+         "dev_mm": 4.440892098500626e-12,
+         "outerUmeyamaDevRel": 0.06902255789039181,
+         "outerUmeyamaDev_mm": 6.534246787606677,
+         "centroidShift_mm": 29.155683715937037,
+         "sqrtHoleArea_mm": 94.6682792889695
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5943530917046735,
+       -0.5965523491839126
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -4461,6 +4706,11 @@
       ],
       "neckBodySimilarityDev": 2.5091040356528538e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 8.85790050623804e-15,
+      "designMapDevAt": 26,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -4544,7 +4794,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 39.93637800216675
+   "seconds": 44.45553517341614
   },
   "new-star5": {
    "kind": "newsvg",
@@ -4565,6 +4815,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.724844444439632,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -4813,6 +5064,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.4969956952883246,
+       -0.49784370140031264
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -4885,6 +5147,11 @@
       ],
       "neckBodySimilarityDev": 1.2434497875801753e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 1.024392276134084e-14,
+      "designMapDevAt": 27,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -4968,7 +5235,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.3130512237548828
+   "seconds": 0.36089611053466797
   },
   "new-tadpole": {
    "kind": "newsvg",
@@ -4989,6 +5256,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.7248444444399236,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -5232,6 +5500,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.648990619901263,
+       -0.6172184789406221
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -5303,6 +5582,11 @@
       ],
       "neckBodySimilarityDev": 4.6629367034256575e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 8.794991559829744e-15,
+      "designMapDevAt": 34,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -5386,7 +5670,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.30437397956848145
+   "seconds": 0.4275679588317871
   },
   "syn-chole": {
    "kind": "synthetic",
@@ -5407,7 +5691,27 @@
      ],
      "negativeCount": 11,
      "detMin": -0.004140279347697119,
-     "positiveDefinite": false
+     "detNonPositiveCount": 2,
+     "positiveDefinite": false,
+     "holeEdgeLength_mm": 18.063336582180856,
+     "nonPositiveDistanceToHole_mm": [
+      1.0049763840489634,
+      11.56802793962643
+     ],
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 790,
+       "lambdaMin": 0.06656689482766096,
+       "detMin": 1.521578820912428,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 690,
+       "lambdaMin": 0.8208217431707512,
+       "detMin": 1.521578820912428,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -5725,11 +6029,30 @@
          "curveMax_mm": 1.6504651808933464e-12,
          "scale": 0.848469454146144
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 3.892961157535381e-14,
+         "dev_mm": 4.324172596470543e-12,
+         "outerUmeyamaDevRel": 0.0036525124594906284,
+         "outerUmeyamaDev_mm": 0.4057090129200205,
+         "centroidShift_mm": 4.261978120806795,
+         "sqrtHoleArea_mm": 111.07669512963135
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5515585048995987,
+       -0.5504401726662959
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -5807,6 +6130,11 @@
       ],
       "neckBodySimilarityDev": 2.1760371282653068e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 9.567972755779303e-15,
+      "designMapDevAt": 15,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -5890,7 +6218,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 18.28525996208191
+   "seconds": 19.252424240112305
   },
   "syn-disc": {
    "kind": "synthetic",
@@ -5911,6 +6239,7 @@
      ],
      "negativeCount": 0,
      "detMin": 1.7248444444407984,
+     "detNonPositiveCount": 0,
      "positiveDefinite": true
     }
    },
@@ -6158,6 +6487,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5080285739596495,
+       -0.5086915551750985
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -6231,6 +6571,11 @@
       ],
       "neckBodySimilarityDev": 2.531308496145357e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 1.0350987848630583e-14,
+      "designMapDevAt": 37,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -6314,7 +6659,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.4383411407470703
+   "seconds": 0.39082980155944824
   },
   "syn-ellhole25": {
    "kind": "synthetic",
@@ -6335,7 +6680,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.7200055355224081,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 4.815152907029718,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 947,
+       "lambdaMin": 0.8485313992551147,
+       "detMin": 0.7200055355224081,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 940,
+       "lambdaMin": 0.8485313992551147,
+       "detMin": 0.7200055355224081,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -6653,11 +7015,30 @@
          "curveMax_mm": 1.047382306668854e-12,
          "scale": 0.8485313992558542
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 3.12584719514982e-13,
+         "dev_mm": 1.3500969332334255e-11,
+         "outerUmeyamaDevRel": 0.0006892270238146423,
+         "outerUmeyamaDev_mm": 0.02976867495626735,
+         "centroidShift_mm": 0.2156386600034057,
+         "sqrtHoleArea_mm": 43.19139257121352
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5145005444380986,
+       -0.5151890800639121
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -6735,6 +7116,11 @@
       ],
       "neckBodySimilarityDev": 1.84297022087776e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 1.0220781249379464e-14,
+      "designMapDevAt": 40,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -6818,7 +7204,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 18.545138835906982
+   "seconds": 19.28703212738037
   },
   "syn-ellhole5": {
    "kind": "synthetic",
@@ -6839,7 +7225,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.7200053321465596,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 5.89814248553786,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 941,
+       "lambdaMin": 0.8485312794141997,
+       "detMin": 0.7200053321465596,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 928,
+       "lambdaMin": 1.188519571165014,
+       "detMin": 1.7063494335420784,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -7157,11 +7560,30 @@
          "curveMax_mm": 1.0007415106216803e-12,
          "scale": 0.848531279416063
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 1.8381172545497757e-13,
+         "dev_mm": 7.856740153113386e-12,
+         "outerUmeyamaDevRel": 0.0007337569126770151,
+         "outerUmeyamaDev_mm": 0.031363273393927575,
+         "centroidShift_mm": 0.21547306159906013,
+         "sqrtHoleArea_mm": 42.74341113803319
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5143686855424959,
+       -0.5150566917356092
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -7239,6 +7661,11 @@
       ],
       "neckBodySimilarityDev": 2.2648549702353193e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 1.0223401359398384e-14,
+      "designMapDevAt": 21,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -7322,7 +7749,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 17.747318029403687
+   "seconds": 17.291681051254272
   },
   "syn-offcentre": {
    "kind": "synthetic",
@@ -7343,7 +7770,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.7200056561202968,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 5.152950712781743,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 943,
+       "lambdaMin": 0.8485314703178259,
+       "detMin": 0.7200056561210504,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 925,
+       "lambdaMin": 0.8485314703178259,
+       "detMin": 0.7200056561210504,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -7656,11 +8100,30 @@
          "curveMax_mm": 1.5700924586837752e-12,
          "scale": 0.8485314703191259
         },
-        "targetRhoHEff": 0.72
+        "targetRhoHEff": 0.72,
+        "placement": {
+         "devRel": 2.681674010721066e-13,
+         "dev_mm": 1.8676182147969322e-11,
+         "outerUmeyamaDevRel": 0.036614060910849046,
+         "outerUmeyamaDev_mm": 2.549940328369714,
+         "centroidShift_mm": 36.811065650811514,
+         "sqrtHoleArea_mm": 69.643745187908
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.5173918467839312,
+       -0.5254197597975685
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -7738,6 +8201,11 @@
       ],
       "neckBodySimilarityDev": 1.9984014443252818e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 1.0022299935456173e-14,
+      "designMapDevAt": 21,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -7821,7 +8289,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 16.90039324760437
+   "seconds": 17.358672857284546
   },
   "syn-thinring": {
    "kind": "synthetic",
@@ -7842,7 +8310,24 @@
      ],
      "negativeCount": 0,
      "detMin": 0.9091233705654695,
-     "positiveDefinite": true
+     "detNonPositiveCount": 0,
+     "positiveDefinite": true,
+     "holeEdgeLength_mm": 41.20861588625595,
+     "nonPositiveDistanceToHole_mm": null,
+     "awayFromHoles": {
+      ">=1h_e": {
+       "points": 737,
+       "lambdaMin": 0.8163240254705488,
+       "detMin": 0.9189548388403617,
+       "negativeCount": 0
+      },
+      ">=2h_e": {
+       "points": 494,
+       "lambdaMin": 0.8163240254705488,
+       "detMin": 0.9189548388403617,
+       "negativeCount": 0
+      }
+     }
     }
    },
    "sidecar": {
@@ -8160,11 +8645,30 @@
          "curveMax_mm": 1.9100999153570944e-12,
          "scale": 0.9586213219226697
         },
-        "targetRhoHEff": 0.9187129895013967
+        "targetRhoHEff": 0.9187129895013967,
+        "placement": {
+         "devRel": 7.974026471494637e-16,
+         "dev_mm": 4.440892098500626e-13,
+         "outerUmeyamaDevRel": 0.003588433717612791,
+         "outerUmeyamaDev_mm": 1.9984692801694308,
+         "centroidShift_mm": 2.43486038016663,
+         "sqrtHoleArea_mm": 556.9196583903782
+        }
        }
       ],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       1.1654941950177167,
+       -1.1732961732099403
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -8242,6 +8746,11 @@
       ],
       "neckBodySimilarityDev": 3.7969627442180354e-14,
       "neckBodyVacuous": false,
+      "designMapDev": 9.023785632473501e-15,
+      "designMapDevAt": 67,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 12,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -8325,7 +8834,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 16.430777072906494
+   "seconds": 17.760175228118896
   },
   "syn-uarm": {
    "kind": "synthetic",
@@ -8338,7 +8847,7 @@
      "neck_body_top_mm": -13.087798342249949
     }
    },
-   "seconds": 0.004866838455200195
+   "seconds": 0.007044792175292969
   },
   "necksweep-L14.00": {
    "kind": "necksweep",
@@ -8585,6 +9094,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.256260217846066,
+       -0.25673902555351474
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -8655,6 +9175,11 @@
       ],
       "neckBodySimilarityDev": 0.0,
       "neckBodyVacuous": true,
+      "designMapDev": 5.982784601970255e-15,
+      "designMapDevAt": 19,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -8738,7 +9263,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1466197967529297
+   "seconds": 0.18211102485656738
   },
   "necksweep-L14.50": {
    "kind": "necksweep",
@@ -8986,6 +9511,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562601006551737,
+       -0.25675540778541855
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -9057,6 +9593,11 @@
       ],
       "neckBodySimilarityDev": 2.7755575615628914e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.779437397947319e-15,
+      "designMapDevAt": 11,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -9140,7 +9681,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.15245318412780762
+   "seconds": 0.20688104629516602
   },
   "necksweep-L15.00": {
    "kind": "necksweep",
@@ -9388,6 +9929,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562570877674842,
+       -0.2567710343812262
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -9459,6 +10011,11 @@
       ],
       "neckBodySimilarityDev": 3.9968028886505635e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.6568685086285884e-15,
+      "designMapDevAt": 19,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -9542,7 +10099,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.14701104164123535
+   "seconds": 0.19600510597229004
   },
   "necksweep-L15.50": {
    "kind": "necksweep",
@@ -9789,6 +10346,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562579462379503,
+       -0.2567875338834664
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -9860,6 +10428,11 @@
       ],
       "neckBodySimilarityDev": 1.9984014443252818e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.675208030381446e-15,
+      "designMapDevAt": 52,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -9943,7 +10516,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1471099853515625
+   "seconds": 0.18494582176208496
   },
   "necksweep-L16.00": {
    "kind": "necksweep",
@@ -10190,6 +10763,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562570282072025,
+       -0.25680524414258743
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -10261,6 +10845,11 @@
       ],
       "neckBodySimilarityDev": 4.218847493575595e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.7130767445215e-15,
+      "designMapDevAt": 26,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -10344,7 +10933,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.14108991622924805
+   "seconds": 0.19220209121704102
   },
   "necksweep-L16.25": {
    "kind": "necksweep",
@@ -10592,6 +11181,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25625515712703484,
+       -0.2568088760171131
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -10663,6 +11263,11 @@
       ],
       "neckBodySimilarityDev": 4.440892098500626e-16,
       "neckBodyVacuous": false,
+      "designMapDev": 5.51790718598542e-15,
+      "designMapDevAt": 10,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -10746,7 +11351,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1383969783782959
+   "seconds": 0.20685815811157227
   },
   "necksweep-L16.50": {
    "kind": "necksweep",
@@ -10994,6 +11599,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25625472503764885,
+       -0.25681710200594715
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -11065,6 +11681,11 @@
       ],
       "neckBodySimilarityDev": 9.992007221626409e-16,
       "neckBodyVacuous": false,
+      "designMapDev": 7.806601807690917e-15,
+      "designMapDevAt": 50,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -11148,7 +11769,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1383507251739502
+   "seconds": 0.2575380802154541
   },
   "necksweep-L16.75": {
    "kind": "necksweep",
@@ -11395,6 +12016,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562538455947001,
+       -0.2568242466990398
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -11466,6 +12098,11 @@
       ],
       "neckBodySimilarityDev": 1.3322676295501878e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.4547787434740804e-15,
+      "designMapDevAt": 45,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -11549,7 +12186,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1368720531463623
+   "seconds": 0.22366905212402344
   },
   "necksweep-L17.00": {
    "kind": "necksweep",
@@ -11796,6 +12433,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562523722157256,
+       -0.25682953524690155
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -11867,6 +12515,11 @@
       ],
       "neckBodySimilarityDev": 2.4424906541753444e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.3971105222897e-15,
+      "designMapDevAt": 20,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -11950,7 +12603,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.139146089553833
+   "seconds": 0.2043468952178955
   },
   "necksweep-L17.50": {
    "kind": "necksweep",
@@ -12197,6 +12850,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562523962989054,
+       -0.25684501343170174
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -12268,6 +12932,11 @@
       ],
       "neckBodySimilarityDev": 5.773159728050814e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.3461340922044844e-15,
+      "designMapDevAt": 1,
+      "designMapDevNeckRegion": 5.3461340922044844e-15,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -12351,7 +13020,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1390819549560547
+   "seconds": 0.17725801467895508
   },
   "necksweep-L18.00": {
    "kind": "necksweep",
@@ -12598,6 +13267,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562526045225525,
+       -0.25686177185837067
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -12669,6 +13349,11 @@
       ],
       "neckBodySimilarityDev": 2.886579864025407e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.395547633019513e-15,
+      "designMapDevAt": 21,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -12752,7 +13437,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1372699737548828
+   "seconds": 0.18712711334228516
   },
   "necksweep-L18.50": {
    "kind": "necksweep",
@@ -12999,6 +13684,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562506699499064,
+       -0.25687476219068406
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -13070,6 +13766,11 @@
       ],
       "neckBodySimilarityDev": 6.661338147750939e-16,
       "neckBodyVacuous": false,
+      "designMapDev": 5.2349397366952675e-15,
+      "designMapDevAt": 10,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -13153,7 +13854,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.14101481437683105
+   "seconds": 0.16223692893981934
   },
   "necksweep-L19.00": {
    "kind": "necksweep",
@@ -13400,6 +14101,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562504826352234,
+       -0.2568883188587772
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -13471,6 +14183,11 @@
       ],
       "neckBodySimilarityDev": 9.992007221626409e-16,
       "neckBodyVacuous": false,
+      "designMapDev": 5.200470175883525e-15,
+      "designMapDevAt": 19,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -13554,7 +14271,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.16113686561584473
+   "seconds": 0.1562197208404541
   },
   "necksweep-L19.50": {
    "kind": "necksweep",
@@ -13801,6 +14518,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25624943211347,
+       -0.2569034403132685
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -13872,6 +14600,11 @@
       ],
       "neckBodySimilarityDev": 2.1094237467877974e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.1583168028954685e-15,
+      "designMapDevAt": 24,
+      "designMapDevNeckRegion": 5.1583168028954685e-15,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -13955,7 +14688,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.16269779205322266
+   "seconds": 0.1555771827697754
   },
   "necksweep-L20.00": {
    "kind": "necksweep",
@@ -14202,6 +14935,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25624965233059793,
+       -0.2569175004197034
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -14273,6 +15017,11 @@
       ],
       "neckBodySimilarityDev": 1.5543122344752192e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.16387150339936e-15,
+      "designMapDevAt": 29,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -14356,7 +15105,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1820659637451172
+   "seconds": 0.14636802673339844
   },
   "necksweep-L20.50": {
    "kind": "necksweep",
@@ -14603,6 +15352,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25624873292151884,
+       -0.2569334588612604
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -14674,6 +15434,11 @@
       ],
       "neckBodySimilarityDev": 2.886579864025407e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.030916035953328e-15,
+      "designMapDevAt": 3,
+      "designMapDevNeckRegion": 5.030916035953328e-15,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -14757,7 +15522,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1645519733428955
+   "seconds": 0.1699352264404297
   },
   "necksweep-L21.00": {
    "kind": "necksweep",
@@ -15004,6 +15769,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562490168432891,
+       -0.2569442637687153
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -15075,6 +15851,11 @@
       ],
       "neckBodySimilarityDev": 3.3306690738754696e-16,
       "neckBodyVacuous": false,
+      "designMapDev": 5.057783148525331e-15,
+      "designMapDevAt": 10,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -15158,7 +15939,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.151108980178833
+   "seconds": 0.15604686737060547
   },
   "necksweep-L21.50": {
    "kind": "necksweep",
@@ -15405,6 +16186,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562492647752215,
+       -0.25696296674229724
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -15476,6 +16268,11 @@
       ],
       "neckBodySimilarityDev": 0.0,
       "neckBodyVacuous": false,
+      "designMapDev": 5.006485100093846e-15,
+      "designMapDevAt": 25,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -15559,7 +16356,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.14547467231750488
+   "seconds": 0.14868497848510742
   },
   "necksweep-L22.00": {
    "kind": "necksweep",
@@ -15808,6 +16605,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.2562489943056795,
+       -0.25697769527900066
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -15880,6 +16688,11 @@
       ],
       "neckBodySimilarityDev": 7.105427357601002e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 5.0033166040056645e-15,
+      "designMapDevAt": 2,
+      "designMapDevNeckRegion": 5.0033166040056645e-15,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -15963,7 +16776,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.14450621604919434
+   "seconds": 0.14585185050964355
   },
   "necksweep-L22.50": {
    "kind": "necksweep",
@@ -16212,6 +17025,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25624956382913666,
+       -0.2569986766764952
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -16284,6 +17108,11 @@
       ],
       "neckBodySimilarityDev": 6.439293542825908e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 4.8970335810295045e-15,
+      "designMapDevAt": 16,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -16367,7 +17196,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.15309691429138184
+   "seconds": 0.15247106552124023
   },
   "necksweep-L23.00": {
    "kind": "necksweep",
@@ -16617,6 +17446,17 @@
       "holes": [],
       "allHoleAreasPositive": true,
       "declaredRhoHEffMatches": true,
+      "rhoHDeclared": 0.72,
+      "rhoHIsDesignDefault": true,
+      "sidecarSwitches": {
+       "tube": true,
+       "sink": true
+      },
+      "placementOK": true,
+      "materialCentroid": [
+       0.25624877493882714,
+       -0.25701398261322406
+      ],
       "targetBandOK": true,
       "slitWarning": false,
       "passed": true
@@ -16690,6 +17530,11 @@
       ],
       "neckBodySimilarityDev": 1.7763568394002505e-15,
       "neckBodyVacuous": false,
+      "designMapDev": 4.954766061046804e-15,
+      "designMapDevAt": 16,
+      "designMapDevNeckRegion": 0.0,
+      "designMapNeckRegionVertices": 10,
+      "frameConstantsAtDesignDefault": true,
       "passed": true
      },
      "C9": {
@@ -16773,8 +17618,8 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1468188762664795
+   "seconds": 0.1696782112121582
   }
  },
- "finished": "2026-09-23 19:26:11"
+ "finished": "2026-09-23 21:19:12"
 }

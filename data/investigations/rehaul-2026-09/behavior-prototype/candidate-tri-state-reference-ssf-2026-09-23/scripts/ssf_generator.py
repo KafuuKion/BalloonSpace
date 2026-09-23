@@ -497,13 +497,31 @@ def passive_report(ctx, grid_n=41, fd_h=5e-4):
     lam = np.linalg.eigvalsh(Ssym)[:, 0]
     det = np.linalg.det(J)
     i = int(np.argmin(lam))
+    sym = dict(grid=f'{grid_n}x{grid_n} over normal bbox +5%', fd_h_m=fd_h, straddlingStencilsDropped=int(straddle.sum()),
+               lambdaMin=float(lam.min()),
+               lambdaMinAt_mm=(G[i] * 1e3).tolist(), negativeCount=int((lam <= 0).sum()), detMin=float(det.min()),
+               detNonPositiveCount=int((det <= 0).sum()), positiveDefinite=bool((lam > 0).all()))
+    if nm.holes:
+        # second-round review E2: in the material div v = 1, so a smooth flow has det D Phi = e^s > 0; non-positive
+        # values can only be discretisation error. Split the grid by the distance to the nearest normal hole edge, in
+        # units of the longest hole edge h_e (the BEM panel length).
+        segs = [(nm.P[st:st + cn], np.roll(nm.P[st:st + cn], -1, 0)) for st, cn in nm.holes]
+        h_e = max(float(np.max(np.linalg.norm(b - a, axis=1))) for a, b in segs)
+        dist = np.full(len(G), np.inf)
+        for a, b in segs:
+            ab = b - a
+            tt = np.clip(np.einsum('nek,ek->ne', G[:, None, :] - a[None], ab) / np.einsum('ek,ek->e', ab, ab), 0, 1)
+            dist = np.minimum(dist, np.min(np.linalg.norm(G[:, None, :] - (a[None] + tt[..., None] * ab[None]), axis=2), axis=1))
+        bad = (lam <= 0) | (det <= 0)
+        sym['holeEdgeLength_mm'] = h_e * 1e3
+        sym['nonPositiveDistanceToHole_mm'] = [float(dist[bad].min() * 1e3), float(dist[bad].max() * 1e3)] if bad.any() else None
+        sym['awayFromHoles'] = {}
+        for m in (1, 2):
+            keep_d = dist >= m * h_e
+            sym['awayFromHoles'][f'>={m}h_e'] = dict(points=int(keep_d.sum()), lambdaMin=float(lam[keep_d].min()), detMin=float(det[keep_d].min()),
+                                                     negativeCount=int((lam[keep_d] <= 0).sum()))
     return dict(advectedVsMVC_max_mm=dev_max * 1e3, mappedVsMVC_deflated_mm=dev_defl * 1e3,
-                passiveBoundaryVsMain_m=boundary_same,
-                symDPhi=dict(grid=f'{grid_n}x{grid_n} over normal bbox +5%', fd_h_m=fd_h, straddlingStencilsDropped=int(straddle.sum()),
-                             lambdaMin=float(lam.min()),
-                             lambdaMinAt_mm=(G[i] * 1e3).tolist(), negativeCount=int((lam <= 0).sum()), detMin=float(det.min()),
-                             positiveDefinite=bool((lam > 0).all())),
-                grid=G, lam=lam)
+                passiveBoundaryVsMain_m=boundary_same, symDPhi=sym, grid=G, lam=lam)
 
 
 def write_asset(asset, path):

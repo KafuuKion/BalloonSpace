@@ -172,6 +172,7 @@ for shape in options.shapes {
         // 没有结口装饰时（Q56，2.x SSF第二轮决定6）：在退回的最低点基点处合成同一种标准颈，调用同一个
         // `NozzleSynthesis.insertNeck`，只是颈尺寸不再能从装饰量出，改用全局标准颈：根宽取需求方2026-09-18
         // 统一的21.5 mm，长取根宽×1.5；覆盖文件的颈宽颈长与结口参数照常生效。有装饰的路径逐字节不变。
+        // 颈长的×1.5是本轮新选的值，不是有装饰时的比例：有装饰时×1.5乘的是装饰高，无覆盖编译的颈长/根宽约1.05。
         let standardNeckRootWidth = 0.0215
         let standardNeckLengthPerRootWidth = 1.5
         var neckNote = "无合成颈"

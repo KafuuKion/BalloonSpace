@@ -21,7 +21,9 @@ Second round (design doc section 0, decisions 3 to 7), all targets recomputed he
     knot and lip points sigma_n = 0.98, the neck-body vertices (neck set, u_J <= u <= u_r - L_k, L_k = Lk_factor x h_k,
     |w| <= a1) sigma_neck =
     lambda_std^(-1/2), the body (u < u_J - L_b) sigma_b = 1/lambda_std;
-  * C9 (generator gate, reported in both modes; new): deflated recognisability. (a) net excess
+  * C9 (generator gate, reported in both modes; new): coarse deflated check ("small, not a large bulge"; named
+    recognisability in round 2, but the second-round review E1 showed that its residual is affine-insensitive enough to
+    pass a 1.6:1 anisotropic stretch of the deflated state, so recognisability rests on C8 plus visual inspection). (a) net excess
     (A_D/A_N)/sigma_b^2 <= 1.5: the deflated state may exceed the pure body shrink by at most half; (b) body residual:
     the deflated outer vertices outside the neck set, similarity-fitted (Umeyama) to normal, max residual in normal
     scale / sqrt(A_N) <= 0.35. Both thresholds were fixed from the round-1 numbers before any round-2 run: round-1
@@ -29,6 +31,18 @@ Second round (design doc section 0, decisions 3 to 7), all targets recomputed he
     red control syn-uarm 1.32 and 1.0. Also reported: deflated neck length / body length (axial, lip midpoint to the
     lowest neck-set vertex against the axial extent of the body vertices), with the normal value for comparison;
   * C10 (generator gate, new): max outer loop larger than normal (positive requirement "max bigger"; decision 4).
+
+Second-round review (task TSR-SSF-R2-2026-09-23, review fixes):
+  * C5 (generator) placement (N1): every max hole centroid must be the image of its normal centroid under the body
+    similarity of the design, c + e^{s_m/2} (c_j - c) (c = normal material area centroid, computed here; s_m the declared
+    flow length, as in C7), within HOLE_PLACEMENT_TOL x sqrt(normal hole area); the Umeyama similarity of the outer ring
+    is reported as a second image;
+  * C5 (generator) target band (N5): rho_H_eff = max(rho_H, rho_tube(f)) for every hole regardless of the sidecar's
+    'tube' and 'sink' switches (script-level red-control and comparison entries); rho_H is a swept style constant (Q55),
+    read from the sidecar and reported against the design default 0.72;
+  * C8 deflated design map (N2): every boundary vertex of the deflated key frame must equal the decision-5 map F of the
+    normal key frame (re-derived here in closed form, design_deflated), within C8_TOL x a1. This gates the axial scale
+    of the neck body even when the neck-body core has fewer than two vertices or its two vertices sit on opposite sides.
 
 C8 (generator only, added after the stage A review, finding C-1; not in the design 3.5 table): the generator's own
 endpoint targets. The targets are computed here from the design constants (3.1) and the asset's lambda fields, not read
@@ -53,6 +67,9 @@ C8_TOL = 1e-3
 BETA_J_DEFAULT = 1.3    # second round: junction at 1.3 x knot-block half-width
 C9_NET_EXCESS = 1.5
 C9_BODY_RESIDUAL = 0.35
+RHO_H_DESIGN = 0.72     # design 3.1 / Q55 default max hole-area ratio (style constant, swept)
+HOLE_PLACEMENT_TOL = 1e-3
+FRAME_DEFAULTS = dict(beta_J=1.3, Lb_factor=1.5, Lk_factor=1.0)   # second-round neck-frame constants (design 3.1)
 
 
 def rho_tube(f, rho_A):
@@ -62,6 +79,49 @@ def rho_tube(f, rho_A):
     t = math.sqrt(f)
     r = ((1.0 + t) - rho_A * (1.0 - t)) / (2.0 * t)
     return max(r, 0.0) ** 2
+
+
+def poly_centroid(Q):
+    """area centroid of polygon Q (either orientation)."""
+    x, y = Q[:, 0], Q[:, 1]
+    xn, yn = np.roll(x, -1), np.roll(y, -1)
+    cr = x * yn - xn * y
+    return np.array([((x + xn) * cr).sum(), ((y + yn) * cr).sum()]) / (3.0 * cr.sum())
+
+
+def _int_smooth(x, lo, D):
+    """int_{-inf}^{x} S((y - lo)/D) dy, S the cubic smoothstep (0 below lo)."""
+    z = np.clip((x - lo) / D, 0.0, 1.0)
+    return D * (z ** 3 - z ** 4 / 2) + np.maximum(x - (lo + D), 0.0)
+
+
+def design_deflated(asset, jn, Lb, Lk, sigma_b, sigma_n, sigma_neck):
+    """Decision-5 deflated map of design section 3.3 with the second-round neck frame, applied to the normal boundary,
+    re-derived in closed form (not the generator's NeckFrameMap code). Frame: O lip midpoint, a nozzle axis, p the
+    lateral axis, u_J / a1 / h_k / u_r from junction(). With S_band(u) = S((u - u_J + L_b)/L_b) (= t(u)) and
+    S_ramp(u) = S((u - u_r + L_k)/L_k), and the ramp above u_J (the flank rule refuses generation otherwise, so t = 1 on it):
+        h'(u) = sigma_b + (sigma_neck - sigma_b) S_band(u) + (sigma_n - sigma_neck) S_ramp(u),  h(0) = 0;
+        sigma_z(u) = sigma_neck + (sigma_n - sigma_neck) S_ramp(u);
+        g_u(r) = sigma_z r + (sigma_b - sigma_z) J(r),  J(r) = int_0^r S((q - a1)/(a2 - a1)) dq,  a2 = 2 a1;
+        G(u, w) = sgn(w) [(1 - t) sigma_b |w| + t g_u(|w|)];   F = O + h(u) a + G(u, w) p.
+    Returns the mapped boundary (nb, 2), or None when the ramp is not above u_J."""
+    lo_r = jn['u_r'] - Lk
+    if not jn['uJ'] < lo_r:
+        return None
+    P = asset.N[:asset.nb]
+    R = P - jn['O']
+    u = R @ asset.ax
+    w = R @ asset.pp
+    lo_b = jn['uJ'] - Lb
+    h = (sigma_b * u + (sigma_neck - sigma_b) * (_int_smooth(u, lo_b, Lb) - _int_smooth(0.0, lo_b, Lb))
+         + (sigma_n - sigma_neck) * (_int_smooth(u, lo_r, Lk) - _int_smooth(0.0, lo_r, Lk)))
+    t = smooth((u - lo_b) / Lb)
+    sz = sigma_neck + (sigma_n - sigma_neck) * smooth((u - lo_r) / Lk)
+    a1 = jn['a1']
+    r = np.abs(w)
+    g = sz * r + (sigma_b - sz) * _int_smooth(r, a1, a1)
+    G = np.sign(w) * ((1 - t) * sigma_b * r + t * g)
+    return jn['O'] + h[:, None] * asset.ax + G[:, None] * asset.pp
 
 
 def area_moment_std(Q):
@@ -528,19 +588,38 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             h['shapeVsSimilarN'] = None
     if mode == 'generator' and sidecar is not None:
         prm = sidecar['params']
-        if prm.get('sink', True):
-            rho_list = [max(prm['rho_H'], h['rhoTube']) if prm.get('tube', True) else prm['rho_H'] for h in hole_rep]
-        else:
-            rho_list = None
-        for h, r in zip(hole_rep, rho_list or [None] * len(hole_rep)):
+        # target from the design (review N5): the sidecar's 'tube' and 'sink' switches are not consulted
+        rho_list = [max(prm['rho_H'], h['rhoTube']) for h in hole_rep]
+        for h, r in zip(hole_rep, rho_list):
             h['targetRhoHEff'] = r
-        band = all(abs(h['holeRatio_M'] - r) <= 0.005 for h, r in zip(hole_rep, rho_list)) if rho_list is not None else None
+        band = all(abs(h['holeRatio_M'] - r) <= 0.005 for h, r in zip(hole_rep, rho_list))
         declared = sidecar.get('rhoHEff')
-        c5['declaredRhoHEffMatches'] = (None if rho_list is None or declared is None else
+        c5['declaredRhoHEffMatches'] = (None if declared is None else
                                         bool(all(abs(a_ - b_) < 1e-12 for a_, b_ in zip(rho_list, declared))))
+        c5['rhoHDeclared'] = prm['rho_H']
+        c5['rhoHIsDesignDefault'] = bool(abs(prm['rho_H'] - RHO_H_DESIGN) < 1e-12)
+        c5['sidecarSwitches'] = dict(tube=prm.get('tube', True), sink=prm.get('sink', True))
+        # placement (review N1): the hole translates with the body, c + e^{s_m/2} (c_j - c)
+        aNs = tri_area(XN, T)
+        cmat = ((XN[T[:, 0]] + XN[T[:, 1]] + XN[T[:, 2]]) / 3.0 * aNs[:, None]).sum(0) / aNs.sum()
+        esc = math.exp(0.5 * sidecar['s_m'])
+        oidsU = A.loop_ids(oL0)
+        sU, RU, tU = umeyama(A.N[oidsU], A.M[oidsU])
+        place_ok = True
+        for h, L in zip(hole_rep, holes):
+            ids = A.loop_ids(L)
+            cN, cM = poly_centroid(A.N[ids]), poly_centroid(A.M[ids])
+            size = math.sqrt(abs(shoelace(A.N[ids])))
+            dev = float(np.linalg.norm(cM - (cmat + esc * (cN - cmat))) / size)
+            devU = float(np.linalg.norm(cM - (sU * (RU @ cN) + tU)) / size)
+            h['placement'] = dict(devRel=dev, dev_mm=dev * size * 1e3, outerUmeyamaDevRel=devU, outerUmeyamaDev_mm=devU * size * 1e3,
+                                  centroidShift_mm=float(np.linalg.norm(cM - cN) * 1e3), sqrtHoleArea_mm=size * 1e3)
+            place_ok &= dev <= HOLE_PLACEMENT_TOL
+        c5['placementOK'] = bool(place_ok)
+        c5['materialCentroid'] = cmat.tolist()
         slit = [h for h in hole_rep if h['areaMomentMinorRatio'] < 0.6 or h['ringGap5Ratio'] < 0.6]
         c5.update(targetBandOK=band, slitWarning=bool(slit))
-        c5['passed'] = bool(area_pos and (band is not False) and not slit)
+        c5['passed'] = bool(area_pos and band and place_ok and not slit)
     else:
         c5['passed'] = bool(area_pos)
     ck['C5'] = c5
@@ -648,13 +727,30 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
                 # to check and is vacuous; recorded, not failed
                 c8['neckBodySimilarityDev'] = pair_ratio_dev(A.N, A.D, core, sig_neck) if len(core) >= 2 else 0.0
                 c8['neckBodyVacuous'] = bool(len(core) < 2)
+                # review N2: the whole deflated boundary against the decision-5 map (axial scale included)
+                Fd = design_deflated(A, jn, Lb, Lk, sig_b, SIGMA_N, sig_neck)
+                if Fd is not None:
+                    err = np.linalg.norm(A.D[:nb] - Fd, axis=1)
+                    uD = (A.N[:nb] - jn['O']) @ A.ax
+                    wD = np.abs((A.N[:nb] - jn['O']) @ A.pp)
+                    neckreg = (uD >= jn['uJ']) & (wD <= jn['a1'])
+                    c8['designMapDev'] = float(err.max() / jn['a1'])
+                    c8['designMapDevAt'] = int(np.argmax(err))
+                    c8['designMapDevNeckRegion'] = float(err[neckreg].max() / jn['a1'])
+                    c8['designMapNeckRegionVertices'] = int(neckreg.sum())
+                else:
+                    c8['designMapDev'] = None
             else:
                 c8['bodySimilarityDev'] = None
                 c8['neckBodySimilarityDev'] = None
+                c8['designMapDev'] = None
+            prm8 = sidecar['params']
+            c8['frameConstantsAtDesignDefault'] = bool(all(abs(prm8.get(k, v) - v) < 1e-12 for k, v in FRAME_DEFAULTS.items()))
             c8['passed'] = bool(c8['declaredMatchesDesign'] and c8['netRatioRelDev'] < C8_TOL
                                 and c8['knotBlockSimilarityDev'] is not None and c8['knotBlockSimilarityDev'] < C8_TOL
                                 and c8['neckBodySimilarityDev'] is not None and c8['neckBodySimilarityDev'] < C8_TOL
-                                and c8['bodySimilarityDev'] is not None and c8['bodySimilarityDev'] < C8_TOL)
+                                and c8['bodySimilarityDev'] is not None and c8['bodySimilarityDev'] < C8_TOL
+                                and c8['designMapDev'] is not None and c8['designMapDev'] < C8_TOL)
         else:
             c8['passed'] = False
         ck['C8'] = c8
