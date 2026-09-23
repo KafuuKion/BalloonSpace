@@ -1,7 +1,7 @@
 # R1: permutation inverse written as the permutation itself
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -80,7 +80,7 @@
+@@ -82,7 +82,7 @@
          let post = Self.postorder(parent: firstParent)
          let finalPermutation = post.map { permutation[$0] }
          var finalInverse = Array(repeating: 0, count: n)
@@ -9,4 +9,4 @@
 +        for k in 0..<n { finalInverse[k] = finalPermutation[k] }
          let matrix = Self.permutedLowerPattern(dimension: n, columnStarts: columnStarts, rowIndices: rows, inversePermutation: finalInverse)
          let parent = Self.eliminationTree(dimension: n, columnStarts: matrix.columnStarts, rowIndices: matrix.rowIndices)
-         let factor = Self.factorPattern(dimension: n, columnStarts: matrix.columnStarts, rowIndices: matrix.rowIndices, parent: parent)
+         let factor = try Self.factorPattern(dimension: n, columnStarts: matrix.columnStarts, rowIndices: matrix.rowIndices, parent: parent)

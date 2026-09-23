@@ -108,6 +108,9 @@ struct SystemRecord: Codable {
     let portableSymbolicMicroseconds: Double
     let accelerateSolveMicroseconds: Double
     let portableSolveMicroseconds: Double
+    let accelerateAnalysisMicroseconds: Double
+    let portableAnalysisMicroseconds: Double
+    let accelerateFactorMicroseconds: Double
     let portableFactorMicroseconds: Double
     let portableTriangularSolvesMicroseconds: Double
 }
@@ -155,7 +158,8 @@ func captureSystem(_ scenario: Scenario, frame: Int, repetitions: Int) throws ->
     let accelerateSolve = medianMicroseconds(repetitions) { _ = Kernel.solveSparsePositiveDefinite(system: system, pattern: &accelerate) }
     let portableSolve = medianMicroseconds(repetitions) { _ = Kernel.solveSparsePositiveDefinite(system: system, pattern: &portable) }
 
-    // Portable breakdown on the same values: numeric factorization, and the dense plus sparse triangular solves.
+    // Breakdown on the same pattern and values: ordering and symbolic analysis alone (without the kernel's pattern
+    // assembly), numeric factorization alone, and the portable dense plus sparse triangular solves.
     var values = Array(repeating: 0.0, count: portable.rowIndices.count)
     for dof in 0..<layout.dofCount { values[portable.diagonalSlots[dof]] += system.baseDiagonal[dof] }
     for index in portable.dragCouplingSlots.indices { values[portable.dragCouplingSlots[index]] += system.dragOffDiagonal[index] }
@@ -166,6 +170,39 @@ func captureSystem(_ scenario: Scenario, frame: Int, repetitions: Int) throws ->
             for second in 0...first {
                 values[slots[pairIndex]] += row.inverseCompliance * row.jacobian[first].value * row.jacobian[second].value
                 pairIndex += 1
+            }
+        }
+    }
+    let n = layout.dofCount
+    var columnStarts = portable.columnStarts
+    var rowIndices = portable.rowIndices
+    let attributes = SparseAttributes_t(
+        transpose: false, triangle: SparseLowerTriangle, kind: SparseSymmetric, _reserved: 0, _allocatedBySparse: false
+    )
+    let accelerateAnalysis = medianMicroseconds(repetitions) {
+        columnStarts.withUnsafeMutableBufferPointer { c in
+            rowIndices.withUnsafeMutableBufferPointer { r in
+                let structure = SparseMatrixStructure(
+                    rowCount: Int32(n), columnCount: Int32(n), columnStarts: c.baseAddress!, rowIndices: r.baseAddress!,
+                    attributes: attributes, blockSize: 1
+                )
+                SparseCleanup(SparseFactor(SparseFactorizationCholesky, structure))
+            }
+        }
+    }
+    let portableAnalysis = medianMicroseconds(repetitions) {
+        _ = try? PortableSparseCholesky(dimension: n, columnStarts: portable.columnStarts, rowIndices: portable.rowIndices)
+    }
+    let accelerateFactor = medianMicroseconds(repetitions) {
+        columnStarts.withUnsafeMutableBufferPointer { c in
+            rowIndices.withUnsafeMutableBufferPointer { r in
+                values.withUnsafeMutableBufferPointer { v in
+                    let structure = SparseMatrixStructure(
+                        rowCount: Int32(n), columnCount: Int32(n), columnStarts: c.baseAddress!, rowIndices: r.baseAddress!,
+                        attributes: attributes, blockSize: 1
+                    )
+                    SparseCleanup(SparseFactor(accelerate.symbolicFactorization!, SparseMatrix_Double(structure: structure, data: v.baseAddress!)))
+                }
             }
         }
     }
@@ -188,6 +225,8 @@ func captureSystem(_ scenario: Scenario, frame: Int, repetitions: Int) throws ->
         repetitions: repetitions,
         accelerateSymbolicMicroseconds: accelerateSymbolic, portableSymbolicMicroseconds: portableSymbolic,
         accelerateSolveMicroseconds: accelerateSolve, portableSolveMicroseconds: portableSolve,
+        accelerateAnalysisMicroseconds: accelerateAnalysis, portableAnalysisMicroseconds: portableAnalysis,
+        accelerateFactorMicroseconds: accelerateFactor,
         portableFactorMicroseconds: factorTime, portableTriangularSolvesMicroseconds: solveTime
     )
 }
@@ -231,7 +270,7 @@ enum RealSystemMain {
                 if mode == "systems" && scenarios[index].captureFrames.contains(frame) {
                     let record = try captureSystem(scenarios[index], frame: frame, repetitions: repetitions)
                     try handle.write(contentsOf: encodeLine(record))
-                    print("\(record.scenario) f\(frame) n=\(record.n) nnzA=\(record.nnzA) nnzL=\(record.nnzL) lowRank=\(record.lowRankRows) diff=\(String(format: "%.2e", record.relativeSolutionDifference)) res=\(String(format: "%.1e/%.1e", record.accelerateRelativeResidual, record.portableRelativeResidual)) solve=\(String(format: "%.0f/%.0f", record.accelerateSolveMicroseconds, record.portableSolveMicroseconds))us sym=\(String(format: "%.0f/%.0f", record.accelerateSymbolicMicroseconds, record.portableSymbolicMicroseconds))us")
+                    print("\(record.scenario) f\(frame) n=\(record.n) nnzA=\(record.nnzA) nnzL=\(record.nnzL) lowRank=\(record.lowRankRows) diff=\(String(format: "%.2e", record.relativeSolutionDifference)) res=\(String(format: "%.1e/%.1e", record.accelerateRelativeResidual, record.portableRelativeResidual)) solve=\(String(format: "%.0f/%.0f", record.accelerateSolveMicroseconds, record.portableSolveMicroseconds))us factor=\(String(format: "%.0f/%.0f", record.accelerateFactorMicroseconds, record.portableFactorMicroseconds))us analysis=\(String(format: "%.0f/%.0f", record.accelerateAnalysisMicroseconds, record.portableAnalysisMicroseconds))us pattern+analysis=\(String(format: "%.0f/%.0f", record.accelerateSymbolicMicroseconds, record.portableSymbolicMicroseconds))us")
                 }
                 let started = clock()
                 let result = scenarios[index].world.step(dt: dt, substeps: substeps, gravity: scenarios[index].gravity)

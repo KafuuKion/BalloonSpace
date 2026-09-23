@@ -459,6 +459,31 @@ private func testInvalidStructure() throws {
     summaryLines.append("invalid structures rejected: 5")
 }
 
+/// The symbolic building blocks on the natural order, independent of the ordering and of the analysis pipeline:
+/// elimination tree and L pattern against dense boolean elimination, and postorder as a valid topological order.
+private func testSymbolicBuildingBlocks() throws {
+    let fixtures = [
+        gridMatrix("grid7x5", width: 7, height: 5, dofsPerNode: 2, seed: 91),
+        withDenseRows(gridMatrix("grid6x6", width: 6, height: 6, dofsPerNode: 1, seed: 92), rows: [4], seed: 93),
+        blockDiagonal(seed: 94),
+    ]
+    for matrix in fixtures {
+        let csc = matrix.csc()
+        let rows = csc.rowIndices.map { Int($0) }
+        let parent = PortableSparseCholesky.eliminationTree(dimension: matrix.n, columnStarts: csc.columnStarts, rowIndices: rows)
+        let brute = bruteForceSymbolic(matrix, permutation: Array(0..<matrix.n))
+        try expect(parent == brute.parent, "\(matrix.name): natural-order elimination tree differs from brute force")
+        let factor = try PortableSparseCholesky.factorPattern(dimension: matrix.n, columnStarts: csc.columnStarts, rowIndices: rows, parent: parent)
+        try expect(factor.rowIndices.count == brute.nonzeros, "\(matrix.name): natural-order nnz(L) \(factor.rowIndices.count) != \(brute.nonzeros)")
+        let post = PortableSparseCholesky.postorder(parent: parent)
+        try expect(post.sorted() == Array(0..<matrix.n), "\(matrix.name): postorder must be a permutation")
+        var position = Array(repeating: 0, count: matrix.n)
+        for (k, node) in post.enumerated() { position[node] = k }
+        try expect((0..<matrix.n).allSatisfy { parent[$0] == -1 || position[parent[$0]] > position[$0] }, "\(matrix.name): postorder puts a parent before its child")
+    }
+    summaryLines.append("natural-order elimination tree, L pattern and postorder: \(fixtures.count) fixtures equal brute force")
+}
+
 /// Bitwise determinism inside one process: two independent analyses and factorizations of the same input.
 private func testInProcessDeterminism() throws {
     for matrix in determinismMatrices() {
@@ -520,6 +545,7 @@ private enum PortableCholeskyTestMain {
             ("P7 sparse and multiple right-hand sides", testSparseAndMultipleRightHandSides),
             ("P8 invalid structures rejected", testInvalidStructure),
             ("P9 in-process bitwise determinism", testInProcessDeterminism),
+            ("P10 elimination tree, L pattern and postorder on the natural order", testSymbolicBuildingBlocks),
         ]
         var passed = 0
         for (name, test) in tests {
@@ -535,5 +561,6 @@ private enum PortableCholeskyTestMain {
             }
         }
         print("RESULT passed=\(passed) failed=\(tests.count - passed) total=\(tests.count)")
+        if passed < tests.count { exit(1) }
     }
 }

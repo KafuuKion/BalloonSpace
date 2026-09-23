@@ -1,7 +1,7 @@
 # R4: pivot positivity check removed (only finiteness is checked)
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -155,7 +155,7 @@
+@@ -157,7 +157,7 @@
                      k = nextColumn
                  }
                  let pivot = w[j]

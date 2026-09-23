@@ -14,6 +14,8 @@ import Foundation
 struct PortableSparseCholesky: Sendable {
     enum AnalysisError: Error, Equatable {
         case invalidStructure(String)
+        /// A row-subtree walk left the elimination tree before reaching its row: the tree is not the matrix's.
+        case inconsistentEliminationTree
     }
 
     let dimension: Int
@@ -83,7 +85,7 @@ struct PortableSparseCholesky: Sendable {
         for k in 0..<n { finalInverse[finalPermutation[k]] = k }
         let matrix = Self.permutedLowerPattern(dimension: n, columnStarts: columnStarts, rowIndices: rows, inversePermutation: finalInverse)
         let parent = Self.eliminationTree(dimension: n, columnStarts: matrix.columnStarts, rowIndices: matrix.rowIndices)
-        let factor = Self.factorPattern(dimension: n, columnStarts: matrix.columnStarts, rowIndices: matrix.rowIndices, parent: parent)
+        let factor = try Self.factorPattern(dimension: n, columnStarts: matrix.columnStarts, rowIndices: matrix.rowIndices, parent: parent)
 
         self.dimension = n
         self.permutation = finalPermutation
@@ -526,8 +528,9 @@ struct PortableSparseCholesky: Sendable {
     }
 
     /// Pattern of L: row k of L is the union of the elimination-tree paths from each A(k,i), i < k, up to k. A first pass
-    /// counts the columns, a second fills them; rows arrive in ascending order.
-    static func factorPattern(dimension n: Int, columnStarts: [Int], rowIndices: [Int], parent: [Int]) -> (columnStarts: [Int], rowIndices: [Int]) {
+    /// counts the columns, a second fills them; rows arrive in ascending order. A path that reaches a root before k means
+    /// the tree does not belong to the matrix and throws.
+    static func factorPattern(dimension n: Int, columnStarts: [Int], rowIndices: [Int], parent: [Int]) throws -> (columnStarts: [Int], rowIndices: [Int]) {
         var rowStarts = Array(repeating: 0, count: n + 1)
         for column in 0..<n {
             for position in (columnStarts[column] + 1)..<columnStarts[column + 1] { rowStarts[rowIndices[position] + 1] += 1 }
@@ -565,6 +568,7 @@ struct PortableSparseCholesky: Sendable {
                     var node = rowColumns[position]
                     while mark[node] != k {
                         mark[node] = k
+                        guard parent[node] != -1 else { throw AnalysisError.inconsistentEliminationTree }
                         if pass == 0 {
                             counts[node] += 1
                         } else {

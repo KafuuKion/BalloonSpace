@@ -1,0 +1,11 @@
+# Routing control: every portable numeric factorization of a nonempty matrix fails, so every portable caller must notice
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -115,6 +115,7 @@
+     /// finite positive number; the factor is then unusable until the next successful call.
+     mutating func factorize(values: [Double]) -> Bool {
+         precondition(values.count == inputEntryCount, "values must follow the analysed input slots")
++        if dimension > 0 { return false }
+         isFactorized = false
+         let n = dimension
+         if n == 0 {
