@@ -1,8 +1,8 @@
 # 2.x以形态与手感为目标的2D模型
 
-2026-09-21设计候选。上一轮主裁决见`docs/handoff/astra-v2-decision-2026-09-21.md`。本文件定义短原型的方向，不是已实现接口或产品验收结果。1.x产品、公开命令和现有资产格式本轮不改。
+2026-09-21设计候选。上一轮主裁决见`docs/handoff/astra-v2-decision-2026-09-21.md`。本文件保留设计推导与历史候选，不是产品接口合同或验收结果。1.x产品、公开命令和现有资产格式不改。
 
-2026-09-22当前原型声明：正式data原型以`compressionResistant`形态能与`sharedCavity`共享净面积行为当前定义，接触分离和距离精度修正只证明相应数学门，notes完整动态仍未通过。旧表中「一致缩放零能」与默认局部面积耦合均不是当前实施口径，详情见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/README.md`和`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve/README.md`。曲率当前只有冻结A/B证据，不能写成动态成功。
+2026-09-23当前声明（已归档main提交`690b62f`，决策266）：独立data原型组合为`compressionResistant`+`sharedCavity`+`boundaryIntegratedBarrier`，在材料时间步内使用K0稀疏系统与接触/面积Schur低秩项、CCD及固定的子步/outer预算。数学门53/53通过，两项定向红控分别51/53和52/53；notes12帧前门、384帧完整手势及4条round/treble后置回归均完成，均0 stop、0严格交叉、0材料反向。本阶段仅通过限定原型门，产品手感、压力驱动颈部、产品质量/阻力、真实地面/窗口多球及SVG自动生成仍未验收；正式Kernel、1.x均未改。历史接触候选及未通过试验见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`与`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-boundary-integrated-contact-2026-09-23/README.md`。
 
 ## 目标与取舍
 
@@ -36,13 +36,19 @@ normal到max应同时记录实际面积、有效压力、颈长和宽。若原�
 
 ## 求解与验收
 
-首个低成本候选为有限预算XPBD及小子步，局部约束反复重新线性化，每步累计乘子，最后统一回算速度。它有对应柔度的约束力估计，适合把软硬与步长、迭代次数的耦合减弱；有限迭代仍有误差，碰撞和高刚度也不会自动正确。方法依据是作者的[XPBD论文](https://matthias-research.github.io/pages/publications/XPBD.pdf)和[Small Steps论文](https://matthias-research.github.io/pages/publications/smallsteps.pdf)，论文的其他场景性能不能作为本项目加速数字。
+当前已归档data原型以材料时间步推进`compressionResistant`形态能、`sharedCavity`净面积能和`boundaryIntegratedBarrier`接触能。每步组装K0稀疏基系统，并将接触与共享面积低秩项交给Schur求解；CCD覆盖候选位移，子步、每子步8次outer及停止条件沿用既有固定预算。决策266的数学与限定动态门已按上文所列完成，具体数字和并行负载边界见notes原型README。它不是正式产品内核或App性能结论。
 
-本次与旧原型的主要变化是去掉错误而刚硬的几何/材料定义，并选择有限预算的积分方式。首候选的legacy未拉伸边长与面积目标组合在12场景中8条失败，normal-slack候选在treble孔环缩至初始6.17%后发生真交叉；这些证据保留，不因新候选的局部短预检转绿而删除。candidate-local-shape的4条normal和短增压预检均无边界交叉或三角反向，两个无地面对侧固定20mm拖拽加松手也显示局部形变和衰减，但该历史候选完整12场景仍有8条`invalidTopology`。决策257的localCells研究保持共同X和材料能量，以同一步Gauss-Newton和Accelerate稀疏Cholesky替代逐行XPBD：最终10/10运行到末帧，0stalled、0cross、0invert。sharedCavity把cell面积能量换为一份净面积`U`，以稀疏K加rank-one求解，不叠加两份气压；round首3帧正常，treblef2有2组outer body凹口严格交叉，前帧gap为1.4766/1.4520mm，0材料反向。该交叉尚未完成自接触响应的因果隔离，不能据此否定全腔pressure定义；sharedCavity不进default、不扩大场景。决策258已给出CCD与自接触首2/3帧短证据，但共享模式径向拖拽在release f51停止。决策259的局部压缩材料替代旧形态能后，通过round/treble径向和两形状充气首3帧短门，刚体零能保留且一致缩放零能不再要求；notes固定支撑大外力仍在barrierf5以`factorizationFailed`停止，未验证保持或松手恢复。决策260的面积加权接触能量notes A/B仍未过：原barrier同类f5失败，新候选f9仍以`factorizationFailed`停止，虽保持0交叉和0材料反向，却未完成移动、保持或松手。旧f5和新f9离线证据支持严重数值病态解释：新f9有3个活动接触行、输入有限，缓存和fresh重组均symbolic状态0、numeric状态-1且未执行solve，K对角跨度9.03664e15不是严格条件数，归一化Jacobian最大相关0.2687未见重复或近相关；这仍不证明唯一根因。接触低秩项独立求解只是未实施方向。整体行为仍未验收；仍禁止搬入旧环距壳、位移帽或抓取衰减。单纯把当前全局Newton/PCG换成几轮局部投影，仍保留所有旧能量与奇异刚度，不是本方案。
+### 历史候选与失败证据（截至2026-09-22）
+
+首个低成本候选曾设为有限预算XPBD及小子步，局部约束反复重新线性化，每步累计乘子，最后统一回算速度。该思路及其对应柔度解释仍保留为历史候选，不是当前2.x data原型的求解器定义。方法依据是作者的[XPBD论文](https://matthias-research.github.io/pages/publications/XPBD.pdf)和[Small Steps论文](https://matthias-research.github.io/pages/publications/smallsteps.pdf)，论文的其他场景性能不能作为本项目加速数字。
+
+早期原型阶段与旧候选的主要变化是去掉错误而刚硬的几何/材料定义，并选择有限预算的积分方式。首候选的legacy未拉伸边长与面积目标组合在12场景中8条失败，normal-slack候选在treble孔环缩至初始6.17%后发生真交叉；这些证据保留，不因新候选的局部短预检转绿而删除。candidate-local-shape的4条normal和短增压预检均无边界交叉或三角反向，两个无地面对侧固定20mm拖拽加松手也显示局部形变和衰减，但该历史候选完整12场景仍有8条`invalidTopology`。决策257的localCells研究保持共同X和材料能量，以同一步Gauss-Newton和Accelerate稀疏Cholesky替代逐行XPBD：最终10/10运行到末帧，0stalled、0cross、0invert。sharedCavity把cell面积能量换为一份净面积`U`，以稀疏K加rank-one求解，不叠加两份气压；round首3帧正常，treblef2有2组outer body凹口严格交叉，前帧gap为1.4766/1.4520mm，0材料反向。该交叉尚未完成自接触响应的因果隔离，不能据此否定全腔pressure定义；sharedCavity不进default、不扩大场景。决策258已给出CCD与自接触首2/3帧短证据，但共享模式径向拖拽在release f51停止。决策259的局部压缩材料替代旧形态能后，通过round/treble径向和两形状充气首3帧短门，刚体零能保留且一致缩放零能不再要求；notes固定支撑大外力仍在barrierf5以`factorizationFailed`停止，未验证保持或松手恢复。决策260的面积加权接触能量notes A/B仍未过：原barrier同类f5失败，新候选f9仍以`factorizationFailed`停止，虽保持0交叉和0材料反向，却未完成移动、保持或松手。旧f5和新f9离线证据支持严重数值病态解释：新f9有3个活动接触行、输入有限，缓存和fresh重组均symbolic状态0、numeric状态-1且未执行solve，K对角跨度9.03664e15不是严格条件数，归一化Jacobian最大相关0.2687未见重复或近相关；这仍不证明唯一根因。接触低秩项独立求解只是未实施方向。整体行为仍未验收；仍禁止搬入旧环距壳、位移帽或抓取衰减。单纯把当前全局Newton/PCG换成几轮局部投影，仍保留所有旧能量与奇异刚度，不是本方案。
 
 每个小子步共同处理弹性、充盈、抓取和接触；结口也在其中，不在末尾再次搬顶点。碰撞候选必须覆盖实际位移，连续防跨越和孔内外判断仍需完成。2D折叠、窄间隙与多球接触是独立困难，近似模型不会自动消除它们。
 
 原型首先区分柔性误差与几何无效：有限的软约束误差不等于积分失败，拓扑非法、非有限位置与超门穿透不能当合格轨迹。旧策略只拒绝内力修正却继续气量和自由预测，必须退出。原型遇到无效一步直接停止并落盘，不在此时增加通用恢复、迁移或多级回退框架。进入产品前再定义整个物理步的失败处理，不允许把静默自由飞行当降级。
+
+固定支撑强力拖拽与自由产品拖拽是不同负载工况，不能互相替代验收：固定支撑的notes折叠协议及边界见`docs/handoff/notes-large-force-validation-2026-09-21.md`，既有自由空间对照见`data/investigations/notes-drag-intersection/README.md`。本文件保留这项边界，不据此添加新结果。
 
 先沿用产品子步长做极短工作量预检，不因论文结论直接增加几十倍子步。用round与treble的三态、放空再充气、颈部充盈、受约束拖拽、释放回弹和静置检验模型；对侧约束或重力地面使拖拽确实需要局部变形，避免整球跟鼠标平移却宣称柔软。先验功能，再依同机器、构建和负载对比成本。预计≥1小时的跑数交用户本机bash，30至60分钟先估算成本决定；脚本增量保存，结果以任务标识、commit、时间和输出路径回溯，agent不轮询等待。通过后覆盖七形状和多球，才比较20/60/200球。
 
