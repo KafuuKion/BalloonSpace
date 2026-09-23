@@ -7,7 +7,9 @@ Per scene, arm and round, against base-<backend>-<round>: bit identity of every 
 timing fields; stateHash: bit patterns of all positions and velocities); the total retired-instruction and cycle ratios
 (work measure, independent of load and core type); thread CPU per frame over all frames (median, p99, total and the ratio
 of totals); the frames on a performance core (cycles per thread-CPU second >= 3.6 GHz; median and p99) and the median of
-the per-frame time ratio over frames on which arm and base both ran on a performance core.
+the per-frame time ratio over frames on which arm and base both ran on a performance core. Pooled over the rounds (one
+table per backend): per frame the median over all rounds (all frames) and the median over the rounds in which that frame
+ran on a performance core, then median and p99 of these, and the median of the per-frame ratio to the pooled base.
 """
 import argparse
 import json
@@ -88,9 +90,54 @@ def main():
                     if f is None:
                         continue
                     summary.setdefault(backend, {}).setdefault(round_name, {}).setdefault(arm, {})[run] = summarize(f, base if arm != "base" else None)
+    pooled = {}
+    for backend in args.backends.split(","):
+        rounds = [r for r in args.rounds.split(",") if frames(f"base-{backend}-{r}", RUNS[0]) is not None]
+        if len(rounds) < 2:
+            continue
+        for run in RUNS:
+            per_arm = {}
+            for arm in ARMS:
+                lists = [frames(f"{arm}-{backend}-{r}", run) for r in rounds]
+                lists = [x for x in lists if x is not None]
+                if len(lists) < 2 or len({len(x) for x in lists}) != 1:
+                    continue
+                count = len(lists[0])
+                every = [statistics.median(x[i]["threadCPUSeconds"] * 1e3 for x in lists) for i in range(count)]
+                fast = []
+                for i in range(count):
+                    values = [x[i]["threadCPUSeconds"] * 1e3 for x in lists if pcore(x[i])]
+                    fast.append(statistics.median(values) if values else None)
+                per_arm[arm] = {"rounds": len(lists), "every": every, "fast": fast}
+            if "base" not in per_arm:
+                continue
+            for arm, data in per_arm.items():
+                base = per_arm["base"]
+                fast = [v for v in data["fast"] if v is not None]
+                entry = {"rounds": data["rounds"], "allMedianMs": statistics.median(data["every"]), "allP99Ms": percentile(data["every"], 0.99),
+                         "pcoreFrames": len(fast), "pcoreMedianMs": statistics.median(fast) if len(fast) >= 20 else None,
+                         "pcoreP99Ms": percentile(fast, 0.99) if len(fast) >= 20 else None}
+                if arm != "base":
+                    entry["allRatio"] = statistics.median(a / b for a, b in zip(data["every"], base["every"]))
+                    paired = [a / b for a, b in zip(data["fast"], base["fast"]) if a is not None and b is not None]
+                    entry["pairedPcoreFrames"] = len(paired)
+                    entry["pairedPcoreRatio"] = statistics.median(paired) if len(paired) >= 20 else None
+                pooled.setdefault(backend, {}).setdefault(arm, {})[run] = entry
+    summary["pooled"] = pooled
     with open(args.out, "w") as handle:
         json.dump(summary, handle, indent=1, sort_keys=True)
-    for backend, rounds in summary.items():
+    for backend, arms in pooled.items():
+        print(f"\n**{backend}，各轮合并**\n")
+        print("|场景|臂|轮数|全部帧中位ms|全部帧p99 ms|全部帧逐帧比中位|性能核帧数|性能核中位ms|性能核p99 ms|性能核配对比（帧数）|")
+        print("|---|---|---|---|---|---|---|---|---|---|")
+        for run in RUNS:
+            for arm in ARMS:
+                e = arms.get(arm, {}).get(run)
+                if e is None:
+                    continue
+                print(f"|{LABELS[run]}|{arm}|{e['rounds']}|{fmt(e['allMedianMs'], 1)}|{fmt(e['allP99Ms'], 1)}|{fmt(e.get('allRatio'))}|{e['pcoreFrames']}|"
+                      f"{fmt(e['pcoreMedianMs'], 1)}|{fmt(e['pcoreP99Ms'], 1)}|{fmt(e.get('pairedPcoreRatio'))}（{e.get('pairedPcoreFrames', '-')}）|")
+    for backend, rounds in ((b, r) for b, r in summary.items() if b != "pooled"):
         for round_name, arms in rounds.items():
             print(f"\n**{backend}，{round_name}**\n")
             print("|场景|臂|逐帧记录|逐帧状态|指令比|周期比|全部帧中位ms|全部帧p99 ms|总时间比|性能核帧数|性能核中位ms|性能核p99 ms|性能核配对比（帧数）|GHz中位|")
