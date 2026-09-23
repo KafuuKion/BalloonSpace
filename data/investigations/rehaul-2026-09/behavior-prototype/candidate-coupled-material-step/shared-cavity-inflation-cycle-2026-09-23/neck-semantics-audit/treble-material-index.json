@@ -1,0 +1,974 @@
+{
+  "shape": "treble",
+  "sourceAsset": "Resources/meshes/treble.balloonmesh",
+  "standardCoordinatesField": "keyframes.standard",
+  "boundaryLoopField": "loops",
+  "nozzleVertexField": "nozzle.vertices",
+  "nozzleThroatField": "throats[isNozzle && name==nozzle.regionName].vertexIDs",
+  "materialTriangleField": "interior.triangles",
+  "nozzleVertices": [
+    93,
+    94,
+    95,
+    0,
+    1,
+    2
+  ],
+  "rootPair": [
+    93,
+    2
+  ],
+  "lipPair": [
+    95,
+    0
+  ],
+  "knotPair": [
+    94,
+    1
+  ],
+  "boundaryEdges": [
+    {
+      "startVertex": 0,
+      "endVertex": 1,
+      "loopKind": "outer",
+      "class": "neckEA6"
+    },
+    {
+      "startVertex": 1,
+      "endVertex": 2,
+      "loopKind": "outer",
+      "class": "neckEA6"
+    },
+    {
+      "startVertex": 2,
+      "endVertex": 3,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 3,
+      "endVertex": 4,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 4,
+      "endVertex": 5,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 5,
+      "endVertex": 6,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 6,
+      "endVertex": 7,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 7,
+      "endVertex": 8,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 8,
+      "endVertex": 9,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 9,
+      "endVertex": 10,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 10,
+      "endVertex": 11,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 11,
+      "endVertex": 12,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 12,
+      "endVertex": 13,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 13,
+      "endVertex": 14,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 14,
+      "endVertex": 15,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 15,
+      "endVertex": 16,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 16,
+      "endVertex": 17,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 17,
+      "endVertex": 18,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 18,
+      "endVertex": 19,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 19,
+      "endVertex": 20,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 20,
+      "endVertex": 21,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 21,
+      "endVertex": 22,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 22,
+      "endVertex": 23,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 23,
+      "endVertex": 24,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 24,
+      "endVertex": 25,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 25,
+      "endVertex": 26,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 26,
+      "endVertex": 27,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 27,
+      "endVertex": 28,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 28,
+      "endVertex": 29,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 29,
+      "endVertex": 30,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 30,
+      "endVertex": 31,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 31,
+      "endVertex": 32,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 32,
+      "endVertex": 33,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 33,
+      "endVertex": 34,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 34,
+      "endVertex": 35,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 35,
+      "endVertex": 36,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 36,
+      "endVertex": 37,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 37,
+      "endVertex": 38,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 38,
+      "endVertex": 39,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 39,
+      "endVertex": 40,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 40,
+      "endVertex": 41,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 41,
+      "endVertex": 42,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 42,
+      "endVertex": 43,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 43,
+      "endVertex": 44,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 44,
+      "endVertex": 45,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 45,
+      "endVertex": 46,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 46,
+      "endVertex": 47,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 47,
+      "endVertex": 48,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 48,
+      "endVertex": 49,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 49,
+      "endVertex": 50,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 50,
+      "endVertex": 51,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 51,
+      "endVertex": 52,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 52,
+      "endVertex": 53,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 53,
+      "endVertex": 54,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 54,
+      "endVertex": 55,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 55,
+      "endVertex": 56,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 56,
+      "endVertex": 57,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 57,
+      "endVertex": 58,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 58,
+      "endVertex": 59,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 59,
+      "endVertex": 60,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 60,
+      "endVertex": 61,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 61,
+      "endVertex": 62,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 62,
+      "endVertex": 63,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 63,
+      "endVertex": 64,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 64,
+      "endVertex": 65,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 65,
+      "endVertex": 66,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 66,
+      "endVertex": 67,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 67,
+      "endVertex": 68,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 68,
+      "endVertex": 69,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 69,
+      "endVertex": 70,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 70,
+      "endVertex": 71,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 71,
+      "endVertex": 72,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 72,
+      "endVertex": 73,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 73,
+      "endVertex": 74,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 74,
+      "endVertex": 75,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 75,
+      "endVertex": 76,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 76,
+      "endVertex": 77,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 77,
+      "endVertex": 78,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 78,
+      "endVertex": 79,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 79,
+      "endVertex": 80,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 80,
+      "endVertex": 81,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 81,
+      "endVertex": 82,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 82,
+      "endVertex": 83,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 83,
+      "endVertex": 84,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 84,
+      "endVertex": 85,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 85,
+      "endVertex": 86,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 86,
+      "endVertex": 87,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 87,
+      "endVertex": 88,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 88,
+      "endVertex": 89,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 89,
+      "endVertex": 90,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 90,
+      "endVertex": 91,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 91,
+      "endVertex": 92,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 92,
+      "endVertex": 93,
+      "loopKind": "outer",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 93,
+      "endVertex": 94,
+      "loopKind": "outer",
+      "class": "neckEA6"
+    },
+    {
+      "startVertex": 94,
+      "endVertex": 95,
+      "loopKind": "outer",
+      "class": "neckEA6"
+    },
+    {
+      "startVertex": 95,
+      "endVertex": 0,
+      "loopKind": "outer",
+      "class": "neckEA6"
+    },
+    {
+      "startVertex": 96,
+      "endVertex": 97,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 97,
+      "endVertex": 98,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 98,
+      "endVertex": 99,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 99,
+      "endVertex": 100,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 100,
+      "endVertex": 101,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 101,
+      "endVertex": 102,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 102,
+      "endVertex": 103,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 103,
+      "endVertex": 104,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 104,
+      "endVertex": 105,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 105,
+      "endVertex": 106,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 106,
+      "endVertex": 107,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 107,
+      "endVertex": 108,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 108,
+      "endVertex": 109,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 109,
+      "endVertex": 110,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 110,
+      "endVertex": 111,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 111,
+      "endVertex": 112,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 112,
+      "endVertex": 113,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 113,
+      "endVertex": 114,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 114,
+      "endVertex": 115,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 115,
+      "endVertex": 116,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 116,
+      "endVertex": 117,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 117,
+      "endVertex": 118,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 118,
+      "endVertex": 119,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 119,
+      "endVertex": 120,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 120,
+      "endVertex": 121,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 121,
+      "endVertex": 122,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 122,
+      "endVertex": 123,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 123,
+      "endVertex": 124,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 124,
+      "endVertex": 125,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 125,
+      "endVertex": 126,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 126,
+      "endVertex": 127,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 127,
+      "endVertex": 128,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 128,
+      "endVertex": 129,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 129,
+      "endVertex": 130,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 130,
+      "endVertex": 131,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 131,
+      "endVertex": 132,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 132,
+      "endVertex": 133,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 133,
+      "endVertex": 134,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 134,
+      "endVertex": 135,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 135,
+      "endVertex": 136,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 136,
+      "endVertex": 137,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 137,
+      "endVertex": 138,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 138,
+      "endVertex": 139,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 139,
+      "endVertex": 140,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 140,
+      "endVertex": 141,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 141,
+      "endVertex": 142,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 142,
+      "endVertex": 143,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    },
+    {
+      "startVertex": 143,
+      "endVertex": 96,
+      "loopKind": "hole",
+      "class": "bodyEA20"
+    }
+  ],
+  "knotDistanceConstraint": {
+    "i": 94,
+    "j": 1,
+    "class": "knotEA100",
+    "fromBoundaryLoop": false
+  },
+  "bodyEdgesImmediatelyAboveRoot": [
+    [
+      92,
+      93
+    ],
+    [
+      2,
+      3
+    ]
+  ],
+  "materialTriangleIndexRange": [
+    0,
+    619
+  ],
+  "materialTriangleShapeModulusClass": "uniformMembraneMu2D",
+  "neckTriangleTagInAsset": false,
+  "trianglesTouchingNozzle": [
+    {
+      "index": 1,
+      "vertices": [
+        2,
+        3,
+        92
+      ]
+    },
+    {
+      "index": 3,
+      "vertices": [
+        1,
+        2,
+        93
+      ]
+    },
+    {
+      "index": 4,
+      "vertices": [
+        2,
+        92,
+        93
+      ]
+    },
+    {
+      "index": 5,
+      "vertices": [
+        0,
+        1,
+        95
+      ]
+    },
+    {
+      "index": 6,
+      "vertices": [
+        1,
+        93,
+        95
+      ]
+    },
+    {
+      "index": 7,
+      "vertices": [
+        93,
+        94,
+        95
+      ]
+    }
+  ],
+  "counts": {
+    "boundaryEdges": 144,
+    "bodyEA20": 139,
+    "neckEA6": 5,
+    "knotEA100": 1,
+    "materialTrianglesUniformShapeModulus": 620
+  }
+}

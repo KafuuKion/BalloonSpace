@@ -63,11 +63,18 @@ positiveEigenvector = (u, lambdaPlus) / hypot(u, lambdaPlus)
 
 动态证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-geometric-curvature/`，有界能量重放与脚本见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-release-energy-diagnostic-2026-09-23/`及上级driver。
 
-决策265的接触离散反例仍未修复，统一接触模型选择待定，见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`。
+决策265的接触离散反例仍未修复；决策266边界积分候选的独立Kernel数学门正在进行，尚未跑动态，见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`。
 
 
 ## 补充来源核对（2026-09-23）
 
 更正后的notes刚度来源只读审查见`data/investigations/rehaul-2026-09/behavior-prototype/notes-stiffness-provenance/README.md`。真实构造链为`makeSharedInflationReference`→`makeLocalInflationReference`→`makeLocalShapeReference`→`makeNormalSlackReferenceShape`；最后一步把全部distanceConstraints（包括knot）的restLength改成normal态两端距离，compliance按最终restLength/EA计算。因此原始未拉伸边长和deflated结长是覆盖前输入，并不直接决定当前刚度。统一EA为20N（主体）、颈6N、结100N，μ约73.95；未继承旧notes抓取防穿衰减或notes专用加硬。标准态几何和三角划分确实继承，但这不构成release动态因果结论。
 
-决策263实验按现有数学、notes完整手势、释放诊断和后置四回归门收口；产品手感仍未验收。同一既有阶段的round/treble 270帧完整共享腔充放气周期已完成：两者均0 stop、0严格交叉、0材料反向，放空恢复成立。主代理已看固定比例主图与颈图，standard与参考重合、放空恢复、max主体可辨识；没有把max参考差异判作失败。treble实孔面积normal至max增加3.234889%；max帧实际孔为max资产参考的59.815%只表示参考差异，不是实际随充气缩孔，也不是硬性失败。视觉材料见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shared-cavity-inflation-cycle-2026-09-23/visual-review/README.md`。`neckAxialLength`仅量nozzle throat端点[93,2]中点至lip[95,0]中点，不含root上方较长渐缩段；4至7mm不代表整个可见细颈，指标语义待下一颈模型明确，未改测量或资产。颈部随真实压力鼓起仍未证实。决策265接触采样候选解析仍待实施，默认单SVG自动生成合理三态、手动编辑作为独立能力的定案保持不变。
+决策263实验按现有数学、notes完整手势、释放诊断和后置四回归门收口；产品手感仍未验收。同一既有阶段的round/treble 270帧完整共享腔充放气周期已完成：两者均0 stop、0严格交叉、0材料反向，放空恢复成立。主代理已看固定比例主图与颈图，standard与参考重合、放空恢复、max主体可辨识；没有把max参考差异判作失败。treble实孔面积normal至max增加3.234889%；max帧实际孔为max资产参考的59.815%只表示参考差异，不是实际随充气缩孔，也不是硬性失败。视觉材料见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shared-cavity-inflation-cycle-2026-09-23/visual-review/README.md`。`neckAxialLength`仅量nozzle throat端点[93,2]中点至lip[95,0]中点，不含root上方较长渐缩段；4至7mm不代表整个可见细颈，指标语义待下一颈模型明确，未改测量或资产。颈部随真实压力鼓起仍未证实。决策265离散反例尚未修复；决策266边界积分候选的独立Kernel数学门进行中，未跑动态。默认单SVG自动生成合理三态、手动编辑作为独立能力的定案保持不变。
+
+
+## 颈部材料区与测量待办（2026-09-23）
+
+只读材料审查及图、逐边索引见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shared-cavity-inflation-cycle-2026-09-23/neck-semantics-audit/README.md`。round与treble中EA6只覆盖nozzle末端六点的5条边，EA100只覆盖knot跨边；root上方长渐缩段按EA20。材料边界图没有给长渐缩段另定起点；round550个、treble620个材料三角仍统一采用同一μ，没有颈区三角标签。root[93,2]至lip[95,0]中点读数不等于整段可见颈长。该发现不是notes专用加硬来源，也不能说明哪项导致当前动态表现。
+
+进入压力驱动颈部建模前，必须先明确可见颈段与末端喇叭口、nozzle及结口的材料区边界，并明确测量端点；不能只调现有`neckEA`参数，或把当前root-lip读数当作完整颈长。本次不改资产、指标定义或参数。1.x维持1.2.2build16；决策266当前只推进接触Kernel数学门，未跑动态。
