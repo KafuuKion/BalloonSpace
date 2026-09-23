@@ -1,0 +1,98 @@
+{
+  "round": {
+    "sourceAsset": "Resources/meshes/round.balloonmesh",
+    "materialCuts": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-pressure-neck-2026-09-23/domain-round.json",
+    "centerNormalRootMidpointMeters": [
+      0.26916241239840155,
+      -0.4991611125579637
+    ],
+    "normalNetAreaSquareMeters": 0.073536159758938,
+    "rawMaxNetAreaSquareMeters": 0.12951446334625547,
+    "scaleMaxToNormalArea": 0.7535140211105252,
+    "scaledMaxNetAreaSquareMeters": 0.07353615975893799,
+    "normal": {
+      "upperNeckLengthMm": 38.42813591324046,
+      "widthsMm": {
+        "root": 11.530937511680353,
+        "q25": 10.453673235653493,
+        "q50": 14.21385631113159,
+        "q75": 17.974039386609576,
+        "shoulder": 23.061875023360656,
+        "knot": 18.18808160970757,
+        "lip": 11.327276815343845
+      }
+    },
+    "rawMax": {
+      "upperNeckLengthMm": 49.789726238420144,
+      "widthsMm": {
+        "root": 18.67415368887093,
+        "q25": 14.241004533545736,
+        "q50": 18.88276914783467,
+        "q75": 23.724108640226632,
+        "shoulder": 30.697462686343048,
+        "knot": 23.26656920808077,
+        "lip": 11.900655122342918
+      }
+    },
+    "areaNormalizedMax": {
+      "upperNeckLengthMm": 37.51725682790414,
+      "widthsMm": {
+        "root": 14.071236636937119,
+        "q25": 10.730796590725289,
+        "q50": 14.228431310286666,
+        "q75": 17.8764484987601,
+        "shoulder": 23.130968546676684,
+        "knot": 17.531686121427253,
+        "lip": 8.967310495086204
+      }
+    }
+  },
+  "treble": {
+    "sourceAsset": "Resources/meshes/treble.balloonmesh",
+    "materialCuts": "data/investigations/rehaul-2026-09/behavior-prototype/candidate-pressure-neck-2026-09-23/domain-treble.json",
+    "centerNormalRootMidpointMeters": [
+      0.1800813617184435,
+      -0.4882743813414071
+    ],
+    "normalNetAreaSquareMeters": 0.07316364646796225,
+    "rawMaxNetAreaSquareMeters": 0.12633764217060017,
+    "scaleMaxToNormalArea": 0.7609940962495317,
+    "scaledMaxNetAreaSquareMeters": 0.07316364646796222,
+    "normal": {
+      "upperNeckLengthMm": 14.894734089498595,
+      "widthsMm": {
+        "root": 7.994015748834224,
+        "q25": 9.815662519998835,
+        "q50": 11.87311884588868,
+        "q75": 13.930575171778557,
+        "shoulder": 15.988031497668459,
+        "knot": 13.823631780527625,
+        "lip": 12.267969640694199
+      }
+    },
+    "rawMax": {
+      "upperNeckLengthMm": 19.406745610204513,
+      "widthsMm": {
+        "root": 12.914064598532333,
+        "q25": 14.80704162929076,
+        "q50": 16.918305911489966,
+        "q75": 19.029571161939916,
+        "shoulder": 21.158781670724114,
+        "knot": 20.74698450962825,
+        "lip": 12.884091192342726
+      }
+    },
+    "areaNormalizedMax": {
+      "upperNeckLengthMm": 14.7684188367822,
+      "widthsMm": {
+        "root": 9.827526918068175,
+        "q25": 11.268071262811342,
+        "q50": 12.874730917187426,
+        "q75": 14.481391308396603,
+        "shoulder": 16.101707935253863,
+        "knot": 15.78833272680756,
+        "lip": 9.804717332913393
+      }
+    }
+  }
+}
