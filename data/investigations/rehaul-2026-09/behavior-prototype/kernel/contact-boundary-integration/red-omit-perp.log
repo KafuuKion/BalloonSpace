@@ -1,0 +1,54 @@
+PASS net area subtracts holes
+PASS boundary CCD moving analytic pair
+PASS boundary CCD midstep crossing
+PASS boundary CCD collinear slide
+PASS boundary CCD separated parallel
+PASS boundary CCD adjacent exclusion
+PASS static segment dimensioned tolerance
+PASS self-contact barrier math
+PASS self-contact near-zero interior gradient
+PASS contact geometric curvature cross derivative
+PASS contact geometric curvature free DOF and endpoints
+PASS area-weighted self-contact math
+PASS discrete compliance normalization
+PASS fill changes only area goal
+PASS area pressure and multiplier sign
+PASS static reference area goal follows fill
+PASS hole pressure gradient
+PASS signed angle correction
+PASS regular polygon pressure oracle
+PASS neck metrics rotation invariance
+PASS grab fixed point and ground
+PASS knot solved in material loop
+PASS crossed ring failure
+PASS hole boundary contact failure
+PASS collapsed non-ring constraint failure
+PASS tension-only membrane and bilateral knot
+PASS angle force fill smoothstep
+PASS triangle shape math and response
+PASS triangle compression divergence
+PASS global compression material selection
+PASS triangle area math and identities
+PASS feasible area step root math
+PASS feasible step lambda scaling
+PASS internal triangle reflection failure
+PASS common inflation reference consistency
+PASS inflation reference path reflection
+PASS global material spring inertia and fixed DOF
+PASS global material static state
+PASS global material submicron correction stop
+PASS global material submicron free motion
+PASS global self-contact gradient response
+PASS global area-weighted self-contact response
+PASS global self-contact active-set exit
+PASS global self-contact CCD
+PASS global material unsupported rows
+PASS global sparse inactive tension slots
+PASS shared cavity rank-one analytic triangle
+PASS shared cavity pressure far-boundary work
+PASS contact and shared-area low-rank direct match
+PASS contact curvature and shared-area direct match
+PASS boundary-integrated split and interior independence
+FAIL boundary-integrated concave derivatives and PSD: all-free exact gradient must retain the independently measured negative-space force: actual=0.0, expected=0.06030544347821095, tolerance=1e-07
+FAIL boundary-integrated Schur and dense direction: Schur direction must match independent dense x displacement: actual=-1.259548859152825e-10, expected=-9.998393052637746e-11, tolerance=1e-13
+RESULT passed=51 failed=2 total=53

@@ -1719,6 +1719,226 @@ private func testSharedCavityCompressionChangesPressureAndFarBoundaryWork() thro
     try expect(Vec2.dot(farAreaGradient, farDisplacement) > 0.0, "shared pressure must do positive area virtual work at a far boundary vertex outside the area cell")
 }
 
+private func testBoundaryIntegratedSplitAndInteriorIndependence() throws {
+    let h = SelfContactBarrier.activationDistance
+    let unsplit = [
+        Vec2(x: -2, y: 0), Vec2(x: 2, y: 0), Vec2(x: 4, y: 4), Vec2(x: 4, y: 8),
+        Vec2(x: 0, y: 0.5), Vec2(x: -4, y: 8), Vec2(x: -4, y: 4),
+    ].map { $0 * h }
+    var split = unsplit
+    split.insert(Vec2.zero, at: 1)
+    func query(_ positions: [Vec2], source: Int) -> BoundaryIntegratedContribution {
+        BoundaryIntegratedContact.evaluate(
+            positions: positions, restPositions: positions,
+            rings: [Ring(indices: Array(positions.indices), role: .outer)],
+            shearModulusMu2D: 1.0,
+            dofByParticle: positions.indices.map { 2 * $0 }, dofCount: 2 * positions.count,
+            sourceVertices: [source]
+        )
+    }
+    let before = query(unsplit, source: 4)
+    let after = query(split, source: 5)
+    try expect(before.energy > 0.0, "flat query must activate boundary contact")
+    try expectNear(after.energy, before.energy, tolerance: 1e-15, "shared target midpoint correction must cancel duplicate energy")
+    try expectNear(after.gradient[11], before.gradient[9], tolerance: 1e-11, "fixed query normal force must survive edge split")
+    for axis in 0..<2 {
+        try expectNear(after.gradient[axis] + 0.5 * after.gradient[2 + axis], before.gradient[axis], tolerance: 1e-11,
+                       "split target gradients must pull back to original first endpoint")
+        try expectNear(after.gradient[4 + axis] + 0.5 * after.gradient[2 + axis], before.gradient[2 + axis], tolerance: 1e-11,
+                       "split target gradients must pull back to original second endpoint")
+    }
+    var twiceSplit = unsplit
+    twiceSplit.insert(Vec2(x: -0.5 * h, y: 0.0), at: 1)
+    twiceSplit.insert(Vec2(x: 0.5 * h, y: 0.0), at: 2)
+    let overlapping = query(twiceSplit, source: 6)
+    try expectNear(overlapping.energy, before.energy, tolerance: 1e-15,
+                   "two shared corrections must group three active edges without recounting the center edge")
+    try expectNear(overlapping.gradient[13], before.gradient[9], tolerance: 1e-11,
+                   "overlapping correction group must retain the same query normal force")
+    let offset = Vec2(x: 0.25 * h, y: 0.0)
+    var shifted = split
+    shifted[5] = shifted[5] + offset
+    let oneEndpoint = query(shifted, source: 5)
+    let weight = BoundaryIntegratedContact.referenceWeights(
+        restPositions: shifted, rings: [Ring(indices: Array(shifted.indices), role: .outer)], particleCount: shifted.count
+    )[5]
+    let expected = SelfContactBarrier.evaluate(distance: 0.5 * h, stiffnessKappa: weight / (2.0 * h)).energy
+    try expectNear(oneEndpoint.energy, expected, tolerance: 1e-15, "PP+PE-PP must reduce to its PE term")
+
+    var withInterior = unsplit
+    withInterior.append(Vec2(x: 0, y: -h))
+    let unchanged = BoundaryIntegratedContact.evaluate(
+        positions: withInterior, restPositions: withInterior,
+        rings: [Ring(indices: Array(unsplit.indices), role: .outer)],
+        shearModulusMu2D: 1.0,
+        dofByParticle: withInterior.indices.map { 2 * $0 }, dofCount: 2 * withInterior.count,
+        sourceVertices: [4]
+    )
+    try expectNear(unchanged.energy, before.energy, tolerance: 0.0, "internal mesh vertex must not enter boundary contact energy")
+    for dof in before.gradient.indices {
+        try expectNear(unchanged.gradient[dof], before.gradient[dof], tolerance: 0.0,
+                       "internal mesh vertex must not alter boundary contact gradient")
+    }
+}
+
+private func testBoundaryIntegratedConcaveEnergyGradientAndCurvature() throws {
+    let h = SelfContactBarrier.activationDistance
+    let positions = [
+        Vec2(x: -1, y: 1), Vec2(x: 0, y: 0), Vec2(x: 1, y: 1), Vec2(x: 4, y: 4),
+        Vec2(x: 4, y: 8), Vec2(x: 0, y: 0.5), Vec2(x: -4, y: 8), Vec2(x: -4, y: 4),
+    ].map { $0 * h }
+    let ring = Ring(indices: Array(positions.indices), role: .outer)
+    let allFree = positions.indices.map { 2 * $0 }
+    let result = BoundaryIntegratedContact.evaluate(
+        positions: positions, restPositions: positions, rings: [ring], shearModulusMu2D: 1.0,
+        dofByParticle: allFree, dofCount: 2 * positions.count, sourceVertices: [5]
+    )
+    let weight = BoundaryIntegratedContact.referenceWeights(restPositions: positions, rings: [ring], particleCount: positions.count)[5]
+    let stiffness = weight / (2.0 * h)
+    let edgeBarrier = SelfContactBarrier.evaluate(distance: 0.5 * h / sqrt(2.0), stiffnessKappa: stiffness).energy
+    let pointBarrier = SelfContactBarrier.evaluate(distance: 0.5 * h, stiffnessKappa: stiffness).energy
+    try expectNear(result.energy, 2.0 * edgeBarrier - pointBarrier, tolerance: 1e-16,
+                   "concave PE+PE-PP group must keep its shared-vertex correction")
+    try expect(result.rows.count == 4, "all-free concave group must have four positive Hessian eigenmodes")
+    let activeDofs = [10, 11, 0, 1, 2, 3, 4, 5]
+    let step = 1e-9
+    var finiteHessian = Array(repeating: Array(repeating: 0.0, count: activeDofs.count), count: activeDofs.count)
+    for (column, dof) in activeDofs.enumerated() {
+        var plus = positions
+        var minus = positions
+        let particle = dof / 2
+        if dof % 2 == 0 { plus[particle].x += step; minus[particle].x -= step }
+        else { plus[particle].y += step; minus[particle].y -= step }
+        let p = BoundaryIntegratedContact.evaluate(
+            positions: plus, restPositions: positions, rings: [ring], shearModulusMu2D: 1.0,
+            dofByParticle: allFree, dofCount: 2 * positions.count, sourceVertices: [5]
+        )
+        let m = BoundaryIntegratedContact.evaluate(
+            positions: minus, restPositions: positions, rings: [ring], shearModulusMu2D: 1.0,
+            dofByParticle: allFree, dofCount: 2 * positions.count, sourceVertices: [5]
+        )
+        try expectNear((p.energy - m.energy) / (2.0 * step), result.gradient[dof], tolerance: 1e-8,
+                       "concave exact gradient must match independent energy difference")
+        for (row, otherDof) in activeDofs.enumerated() {
+            finiteHessian[row][column] = (p.gradient[otherDof] - m.gradient[otherDof]) / (2.0 * step)
+        }
+    }
+    for row in result.rows {
+        let rowVector = activeDofs.map { dof in
+            row.dofs.firstIndex(of: dof).map { row.values[$0] } ?? 0.0
+        }
+        for coordinate in activeDofs.indices {
+            let actual = zip(finiteHessian[coordinate], rowVector).reduce(0.0) { $0 + $1.0 * $1.1 }
+            try expectNear(actual, row.secondDerivative * rowVector[coordinate], tolerance: 1e-3,
+                           "positive row must be an eigenmode of the independent finite-difference Hessian")
+        }
+    }
+    let gradientNorm = sqrt(result.gradient.reduce(0.0) { $0 + $1 * $1 })
+    let outsideNorm = sqrt(result.baseGradient.reduce(0.0) { $0 + $1 * $1 })
+    try expectNear(outsideNorm / gradientNorm, 0.06030544347821095, tolerance: 1e-7,
+                   "all-free exact gradient must retain the independently measured negative-space force")
+    var fixedMap = Array(repeating: -1, count: positions.count)
+    fixedMap[5] = 0
+    fixedMap[1] = 2
+    let fixed = BoundaryIntegratedContact.evaluate(
+        positions: positions, restPositions: positions, rings: [ring], shearModulusMu2D: 1.0,
+        dofByParticle: fixedMap, dofCount: 4, sourceVertices: [5]
+    )
+    try expect(fixed.rows.count == 4, "fixed outer target endpoints must leave four positive free modes")
+    try expect(sqrt(fixed.baseGradient.reduce(0.0) { $0 + $1 * $1 }) < 1e-10,
+               "fixed outer target endpoints must remove negative-space gradient in this fixture")
+}
+
+private func testBoundaryIntegratedSchurMatchesIndependentDenseSystem() throws {
+    let h = SelfContactBarrier.activationDistance
+    let boundary = [
+        Vec2(x: -1, y: 1), Vec2(x: 0, y: 0), Vec2(x: 1, y: 1), Vec2(x: 4, y: 4),
+        Vec2(x: 4, y: 8), Vec2(x: 0, y: 0.5), Vec2(x: -4, y: 8), Vec2(x: -4, y: 4),
+    ].map { $0 * h }
+    let positions = boundary + [Vec2(x: 2e-4, y: 2e-4), Vec2(x: 3e-4, y: 2e-4), Vec2(x: 2e-4, y: 3e-4)]
+    let ring = Ring(indices: Array(boundary.indices), role: .outer)
+    let freeParticles = [0, 1, 2, 5]
+    var dofByParticle = Array(repeating: -1, count: positions.count)
+    for (index, particle) in freeParticles.enumerated() { dofByParticle[particle] = 2 * index }
+    let contact = BoundaryIntegratedContact.evaluate(
+        positions: positions, restPositions: positions, rings: [ring], shearModulusMu2D: 1.0,
+        dofByParticle: dofByParticle, dofCount: 8
+    )
+    let perpendicularNorm = sqrt(contact.baseGradient.reduce(0.0) { $0 + $1 * $1 })
+    var reconstructed = contact.baseGradient
+    for row in contact.rows {
+        for (local, dof) in row.dofs.enumerated() {
+            reconstructed[dof] += row.firstDerivative * row.values[local]
+        }
+    }
+    let dt = 0.1
+    let massCoefficient = 1e5
+    let desired = [1e-5, -2e-5, 3e-5, -1e-5, -2e-5, 2e-5, 1e-5, -3e-5]
+    var velocities = Array(repeating: Vec2.zero, count: positions.count)
+    var inverseMasses = Array(repeating: 0.0, count: positions.count)
+    for (index, particle) in freeParticles.enumerated() {
+        inverseMasses[particle] = 1.0 / (massCoefficient * dt * dt)
+        velocities[particle] = Vec2(
+            x: (contact.gradient[2 * index] - desired[2 * index]) / (massCoefficient * dt),
+            y: (contact.gradient[2 * index + 1] - desired[2 * index + 1]) / (massCoefficient * dt)
+        )
+    }
+    var matrix = (0..<8).map { row in (0..<8).map { column in row == column ? massCoefficient : 0.0 } }
+    for row in contact.rows {
+        for i in row.dofs.indices {
+            for j in row.dofs.indices {
+                matrix[row.dofs[i]][row.dofs[j]] += row.secondDerivative * row.values[i] * row.values[j]
+            }
+        }
+    }
+    var rhs = desired.map { -$0 }
+    for pivot in 0..<8 {
+        let largest = (pivot..<8).max { abs(matrix[$0][pivot]) < abs(matrix[$1][pivot]) }!
+        matrix.swapAt(pivot, largest)
+        rhs.swapAt(pivot, largest)
+        for row in (pivot + 1)..<8 {
+            let factor = matrix[row][pivot] / matrix[pivot][pivot]
+            for column in pivot..<8 { matrix[row][column] -= factor * matrix[pivot][column] }
+            rhs[row] -= factor * rhs[pivot]
+        }
+    }
+    var expected = Array(repeating: 0.0, count: 8)
+    for row in (0..<8).reversed() {
+        expected[row] = (rhs[row] - ((row + 1)..<8).reduce(0.0) { $0 + matrix[row][$1] * expected[$1] }) / matrix[row][row]
+    }
+    try expect(expected.allSatisfy { abs($0) < 1e-7 }, "Schur fixture must use the single-correction stop path")
+    let shape = try TriangleShapeConstraint(i0: 8, i1: 9, i2: 10, referencePositions: positions, shearModulusMu2D: 1.0)
+    let area = Geometry.netArea(positions: positions, rings: [ring])
+    let reference = ReferenceShape(
+        restPositions: positions, rings: [ring], distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: area, normalArea: area, maxArea: area),
+        neck: nil, triangleConstraints: [shape]
+    )
+    var kernel = try Kernel(
+        state: ParticleState(positions: positions, velocities: velocities, inverseMasses: inverseMasses),
+        reference: reference, parameters: KernelParameters(dampingRate: 0.0)
+    )
+    let result = try kernel.stepGlobalMaterialExperiment(
+        dt: dt, substeps: 1, gravity: .zero,
+        areaCoupling: .localCells, selfContact: .boundaryIntegratedBarrier
+    )
+    try expect(result.failure == nil && result.stopReason == .converged && result.outerDiagnostics.count == 1,
+               "boundary-integrated Schur fixture must accept exactly one correction")
+    for (index, particle) in freeParticles.enumerated() {
+        try expectNear(kernel.state.positions[particle].x - positions[particle].x, expected[2 * index], tolerance: 1e-13,
+                       "Schur direction must match independent dense x displacement")
+        try expectNear(kernel.state.positions[particle].y - positions[particle].y, expected[2 * index + 1], tolerance: 1e-13,
+                       "Schur direction must match independent dense y displacement")
+    }
+    try expect((result.outerDiagnostics.first?.relativeLinearResidual ?? .infinity) < 1e-10,
+               "boundary-integrated Schur direction must solve the full linear system")
+    try expect(perpendicularNorm > 1e-6, "dense fixture must retain a substantial nonpositive-space contact force")
+    for dof in 0..<8 {
+        try expectNear(reconstructed[dof], contact.gradient[dof], tolerance: 1e-14,
+                       "spectral contact force must reconstruct the full exact gradient")
+    }
+}
+
 @main
 private enum KernelTestMain {
     static func main() {
@@ -1773,6 +1993,9 @@ private enum KernelTestMain {
             ("shared cavity pressure far-boundary work", testSharedCavityCompressionChangesPressureAndFarBoundaryWork),
             ("contact and shared-area low-rank direct match", testContactAndSharedAreaLowRankSolveMatchesDirectAssembly),
             ("contact curvature and shared-area direct match", testContactCurvatureAndSharedAreaSolveMatchesDirectAssembly),
+            ("boundary-integrated split and interior independence", testBoundaryIntegratedSplitAndInteriorIndependence),
+            ("boundary-integrated concave derivatives and PSD", testBoundaryIntegratedConcaveEnergyGradientAndCurvature),
+            ("boundary-integrated Schur and dense direction", testBoundaryIntegratedSchurMatchesIndependentDenseSystem),
         ]
 
         var failures = 0

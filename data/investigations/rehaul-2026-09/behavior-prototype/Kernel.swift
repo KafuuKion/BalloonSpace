@@ -599,6 +599,7 @@ public enum GlobalMaterialSelfContact: String, Sendable {
     case disabled
     case barrier
     case areaWeightedBarrier
+    case boundaryIntegratedBarrier
 }
 
 public enum GlobalMaterialShapeEnergy: String, Sendable {
@@ -1205,6 +1206,281 @@ private struct GlobalEnergySystem {
     var lowRankRows: [GlobalLowRankRow]
 }
 
+struct BoundaryIntegratedSpectralRow {
+    let secondDerivative: Double
+    let firstDerivative: Double
+    let dofs: [Int]
+    let values: [Double]
+}
+
+struct BoundaryIntegratedContribution {
+    var energy: Double
+    var gradient: [Double]
+    var baseGradient: [Double]
+    var rows: [BoundaryIntegratedSpectralRow]
+}
+
+enum BoundaryIntegratedContact {
+    private struct Edge {
+        let a: Int
+        let b: Int
+    }
+
+    private struct Differential {
+        let particles: [Int]
+        let distance: Double
+        let gradient: [Double]
+        let hessian: [[Double]]
+    }
+
+    private struct ActiveEdge {
+        let differential: Differential
+    }
+
+    private struct Correction {
+        let vertex: Int
+        let first: Int
+        let second: Int
+        let differential: Differential
+    }
+
+    static func referenceWeights(restPositions: [Vec2], rings: [Ring], particleCount: Int) -> [Double] {
+        var weights = Array(repeating: 0.0, count: particleCount)
+        for ring in rings {
+            for local in ring.indices.indices {
+                let vertex = ring.indices[local]
+                let previous = ring.indices[(local + ring.indices.count - 1) % ring.indices.count]
+                let next = ring.indices[(local + 1) % ring.indices.count]
+                weights[vertex] = 0.5 * ((restPositions[vertex] - restPositions[previous]).length + (restPositions[next] - restPositions[vertex]).length)
+            }
+        }
+        return weights
+    }
+
+    private static func pointPoint(_ q: Int, _ v: Int, positions: [Vec2]) -> Differential? {
+        let delta = positions[q] - positions[v]
+        let d = delta.length
+        guard d > 0.0 else { return nil }
+        let normal = delta / d
+        let j = [normal.x, normal.y, -normal.x, -normal.y]
+        var h = Array(repeating: Array(repeating: 0.0, count: 4), count: 4)
+        let nx = [normal.x, normal.y]
+        for i in 0..<4 {
+            for k in 0..<4 {
+                let sign = (i < 2 ? 1.0 : -1.0) * (k < 2 ? 1.0 : -1.0)
+                h[i][k] = sign * ((i % 2 == k % 2 ? 1.0 : 0.0) - nx[i % 2] * nx[k % 2]) / d
+            }
+        }
+        return Differential(particles: [q, v], distance: d, gradient: j, hessian: h)
+    }
+
+    private static func pointEdge(_ q: Int, _ edge: Edge, value: PointEdgeDistanceEvaluation, positions: [Vec2]) -> Differential? {
+        if value.edgeParameter == 0.0 { return pointPoint(q, edge.a, positions: positions) }
+        if value.edgeParameter == 1.0 { return pointPoint(q, edge.b, positions: positions) }
+        let delta = positions[edge.b] - positions[edge.a]
+        let length = delta.length
+        let tangent = delta / length
+        let normal = value.normal
+        let t = value.edgeParameter
+        let j = [value.vertexGradient.x, value.vertexGradient.y, value.edge0Gradient.x, value.edge0Gradient.y, value.edge1Gradient.x, value.edge1Gradient.y]
+        let a = [tangent, -tangent * (1.0 - t), -tangent * t]
+        let b = [Vec2.zero, -normal, normal]
+        let av = a.flatMap { [$0.x, $0.y] }
+        let bv = b.flatMap { [$0.x, $0.y] }
+        var h = Array(repeating: Array(repeating: 0.0, count: 6), count: 6)
+        for i in 0..<6 {
+            for k in 0..<6 {
+                h[i][k] = -(av[i] * bv[k] + bv[i] * av[k]) / length - value.distance * bv[i] * bv[k] / (length * length)
+            }
+        }
+        return Differential(particles: [q, edge.a, edge.b], distance: value.distance, gradient: j, hessian: h)
+    }
+
+    private static func eigenpairs(_ source: [[Double]]) -> (values: [Double], vectors: [[Double]]) {
+        let n = source.count
+        var a = source
+        var vectors = Array(repeating: Array(repeating: 0.0, count: n), count: n)
+        for i in 0..<n { vectors[i][i] = 1.0 }
+        let scale = source.flatMap { $0 }.reduce(0.0) { max($0, abs($1)) }
+        let tolerance = 32.0 * Double.ulpOfOne * Double(n) * scale
+        for _ in 0..<(50 * n * n) {
+            var p = 0
+            var q = 0
+            var largest = 0.0
+            for i in 0..<n {
+                for k in (i + 1)..<n where abs(a[i][k]) > largest {
+                    largest = abs(a[i][k])
+                    p = i
+                    q = k
+                }
+            }
+            if largest <= tolerance { break }
+            let tau = (a[q][q] - a[p][p]) / (2.0 * a[p][q])
+            let t = (tau >= 0.0 ? 1.0 : -1.0) / (abs(tau) + sqrt(1.0 + tau * tau))
+            let c = 1.0 / sqrt(1.0 + t * t)
+            let s = t * c
+            let apq = a[p][q]
+            a[p][p] -= t * apq
+            a[q][q] += t * apq
+            a[p][q] = 0.0
+            a[q][p] = 0.0
+            for k in 0..<n where k != p && k != q {
+                let kp = a[k][p]
+                let kq = a[k][q]
+                a[k][p] = c * kp - s * kq
+                a[p][k] = a[k][p]
+                a[k][q] = s * kp + c * kq
+                a[q][k] = a[k][q]
+            }
+            for k in 0..<n {
+                let vp = vectors[k][p]
+                let vq = vectors[k][q]
+                vectors[k][p] = c * vp - s * vq
+                vectors[k][q] = s * vp + c * vq
+            }
+        }
+        return ((0..<n).map { a[$0][$0] }, vectors)
+    }
+
+    static func evaluate(
+        positions: [Vec2], restPositions: [Vec2], rings: [Ring],
+        shearModulusMu2D: Double, dofByParticle: [Int], dofCount: Int,
+        sourceVertices: [Int]? = nil
+    ) -> BoundaryIntegratedContribution {
+        var result = BoundaryIntegratedContribution(
+            energy: 0.0, gradient: Array(repeating: 0.0, count: dofCount),
+            baseGradient: Array(repeating: 0.0, count: dofCount), rows: []
+        )
+        let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
+        var edges: [Edge] = []
+        var incoming = Array(repeating: -1, count: positions.count)
+        var outgoing = Array(repeating: -1, count: positions.count)
+        var vertices: [Int] = []
+        for ring in rings {
+            for local in ring.indices.indices {
+                let a = ring.indices[local]
+                let b = ring.indices[(local + 1) % ring.indices.count]
+                let edgeID = edges.count
+                edges.append(Edge(a: a, b: b))
+                outgoing[a] = edgeID
+                incoming[b] = edgeID
+                vertices.append(a)
+            }
+        }
+        let h = SelfContactBarrier.activationDistance
+        for q in sourceVertices ?? vertices {
+            let kappa = shearModulusMu2D * weights[q] / (2.0 * h)
+            var active: [ActiveEdge] = []
+            var activeByEdge: [Int: Int] = [:]
+            for edgeID in edges.indices {
+                let edge = edges[edgeID]
+                if edge.a == q || edge.b == q { continue }
+                guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
+                    result.energy = .infinity
+                    return result
+                }
+                if distance.distance >= h { continue }
+                guard let differential = pointEdge(q, edge, value: distance, positions: positions) else {
+                    result.energy = .infinity
+                    return result
+                }
+                activeByEdge[edgeID] = active.count
+                active.append(ActiveEdge(differential: differential))
+            }
+            if active.isEmpty { continue }
+            var parent = Array(active.indices)
+            func root(_ index: Int) -> Int {
+                var current = index
+                while parent[current] != current { current = parent[current] }
+                return current
+            }
+            var corrections: [Correction] = []
+            for v in vertices {
+                guard let first = activeByEdge[incoming[v]], let second = activeByEdge[outgoing[v]] else { continue }
+                let distance = (positions[q] - positions[v]).length
+                guard distance > 0.0 else {
+                    result.energy = .infinity
+                    return result
+                }
+                if distance >= h { continue }
+                guard let differential = pointPoint(q, v, positions: positions) else {
+                    result.energy = .infinity
+                    return result
+                }
+                corrections.append(Correction(vertex: v, first: first, second: second, differential: differential))
+                parent[root(second)] = root(first)
+            }
+            var groups: [Int: [Int]] = [:]
+            for index in active.indices { groups[root(index), default: []].append(index) }
+            for group in groups.values {
+                let groupSet = Set(group)
+                let groupCorrections = corrections.filter { groupSet.contains($0.first) }
+                var cancelledEdges: Set<Int> = []
+                var remainingCorrections: [Correction] = []
+                for correction in groupCorrections {
+                    let endpoint = [correction.first, correction.second].first { index in
+                        !cancelledEdges.contains(index)
+                            && active[index].differential.particles.count == 2
+                            && active[index].differential.particles[1] == correction.vertex
+                    }
+                    if let endpoint { cancelledEdges.insert(endpoint) }
+                    else { remainingCorrections.append(correction) }
+                }
+                let positive = group.filter { !cancelledEdges.contains($0) }.map { active[$0].differential }
+                let signed = positive.map { ($0, 1.0) } + remainingCorrections.map { ($0.differential, -1.0) }
+                let freeDofs = Array(Set(signed.flatMap { differential, _ in
+                    differential.particles.flatMap { particle -> [Int] in
+                        let base = dofByParticle[particle]
+                        return base >= 0 ? [base, base + 1] : []
+                    }
+                })).sorted()
+                let localByGlobal = Dictionary(uniqueKeysWithValues: freeDofs.enumerated().map { ($0.element, $0.offset) })
+                var g = Array(repeating: 0.0, count: freeDofs.count)
+                var matrix = Array(repeating: Array(repeating: 0.0, count: freeDofs.count), count: freeDofs.count)
+                for (differential, sign) in signed {
+                    let barrier = SelfContactBarrier.evaluate(distance: differential.distance, stiffnessKappa: kappa)
+                    result.energy += sign * barrier.energy
+                    let localDofs = differential.particles.flatMap { particle -> [Int] in
+                        let base = dofByParticle[particle]
+                        return base >= 0 ? [base, base + 1] : [-1, -1]
+                    }
+                    for i in localDofs.indices {
+                        guard let localI = localByGlobal[localDofs[i]] else { continue }
+                        g[localI] += sign * barrier.firstDerivative * differential.gradient[i]
+                        for j in localDofs.indices {
+                            guard let localJ = localByGlobal[localDofs[j]] else { continue }
+                            matrix[localI][localJ] += sign * (
+                                barrier.secondDerivative * differential.gradient[i] * differential.gradient[j]
+                                    + barrier.firstDerivative * differential.hessian[i][j]
+                            )
+                        }
+                    }
+                }
+                for (local, dof) in freeDofs.enumerated() { result.gradient[dof] += g[local] }
+                if freeDofs.isEmpty { continue }
+                let spectrum = eigenpairs(matrix)
+                let magnitude = spectrum.values.reduce(0.0) { max($0, abs($1)) }
+                let eigenTolerance = 32.0 * Double.ulpOfOne * Double(freeDofs.count) * magnitude
+                for column in spectrum.values.indices {
+                    let vector = spectrum.vectors.map { $0[column] }
+                    let coefficient = zip(vector, g).reduce(0.0) { $0 + $1.0 * $1.1 }
+                    if spectrum.values[column] > eigenTolerance {
+                        result.rows.append(BoundaryIntegratedSpectralRow(
+                            secondDerivative: spectrum.values[column], firstDerivative: coefficient,
+                            dofs: freeDofs, values: vector
+                        ))
+                    } else {
+                        for (local, dof) in freeDofs.enumerated() {
+                            result.baseGradient[dof] += coefficient * vector[local]
+                        }
+                    }
+                }
+            }
+        }
+        return result
+    }
+}
+
 private struct SparseSymmetricKey: Hashable {
     let column: Int
     let row: Int
@@ -1454,6 +1730,11 @@ public struct Kernel: Sendable {
                     ? SelfContactBarrier.areaWeightedStiffness(shearModulusMu2D: shearModulus, normalAreaShare: areaShare)
                     : 0.0
             }
+        case .boundaryIntegratedBarrier:
+            guard reference.triangleConstraints.first?.shearModulusMu2D != nil else {
+                throw GlobalMaterialExperimentError.selfContactRequiresShapeModulus
+            }
+            selfContactKappas = nil
         }
 
         let started = Date().timeIntervalSinceReferenceDate
@@ -1518,6 +1799,7 @@ public struct Kernel: Sendable {
                     dofByParticle: dofByParticle,
                     dofCount: dofCount,
                     areaCoupling: areaCoupling,
+                    selfContact: selfContact,
                     selfContactKappas: selfContactKappas,
                     shapeEnergy: shapeEnergy
                 )
@@ -1578,6 +1860,7 @@ public struct Kernel: Sendable {
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
                         areaCoupling: areaCoupling,
+                        selfContact: selfContact,
                         selfContactKappas: selfContactKappas,
                         shapeEnergy: shapeEnergy
                     )
@@ -1608,6 +1891,7 @@ public struct Kernel: Sendable {
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
                         areaCoupling: areaCoupling,
+                        selfContact: selfContact,
                         selfContactKappas: selfContactKappas,
                         shapeEnergy: shapeEnergy
                     )
@@ -1693,6 +1977,7 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
+        selfContact: GlobalMaterialSelfContact,
         selfContactKappas: [Double]?,
         shapeEnergy: GlobalMaterialShapeEnergy
     ) -> GlobalEnergySystem {
@@ -1893,6 +2178,29 @@ public struct Kernel: Sendable {
             }
         }
 
+        if selfContact == .boundaryIntegratedBarrier {
+            let contact = BoundaryIntegratedContact.evaluate(
+                positions: positions,
+                restPositions: reference.restPositions,
+                rings: reference.rings,
+                shearModulusMu2D: reference.triangleConstraints[0].shearModulusMu2D,
+                dofByParticle: dofByParticle,
+                dofCount: dofCount
+            )
+            energy += contact.energy
+            for dof in 0..<dofCount {
+                gradient[dof] += contact.gradient[dof]
+                baseGradient[dof] += contact.baseGradient[dof]
+            }
+            for row in contact.rows {
+                lowRankRows.append(GlobalLowRankRow(
+                    firstDerivative: row.firstDerivative,
+                    secondDerivative: row.secondDerivative,
+                    jacobian: zip(row.dofs, row.values).map { GlobalEnergyJacobianEntry(dof: $0.0, value: $0.1) }
+                ))
+            }
+        }
+
         return GlobalEnergySystem(
             energy: energy,
             gradient: gradient,
@@ -1910,6 +2218,7 @@ public struct Kernel: Sendable {
         dofByParticle: [Int],
         dofCount: Int,
         areaCoupling: GlobalMaterialAreaCoupling,
+        selfContact: GlobalMaterialSelfContact,
         selfContactKappas: [Double]?,
         shapeEnergy: GlobalMaterialShapeEnergy
     ) -> Double {
@@ -1920,6 +2229,7 @@ public struct Kernel: Sendable {
             dofByParticle: dofByParticle,
             dofCount: dofCount,
             areaCoupling: areaCoupling,
+            selfContact: selfContact,
             selfContactKappas: selfContactKappas,
             shapeEnergy: shapeEnergy
         ).energy
