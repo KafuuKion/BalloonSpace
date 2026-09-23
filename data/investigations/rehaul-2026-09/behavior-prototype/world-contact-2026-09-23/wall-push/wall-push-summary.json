@@ -17,8 +17,8 @@
     "contactSideVelocityFrames": 6,
     "contactSideVelocityMaxRelativeDeviation": 0.9924156414480292,
     "contactSideVelocityMaxRelativeDeviationExcludingEpisodeFirstFrames": 0.057957185173354575,
-    "cpuSecondsMaxFrame": 0.027466,
-    "cpuSecondsTotal": 3.182509,
+    "cpuSecondsMaxFrame": 0.023944,
+    "cpuSecondsTotal": 2.883234,
     "cumulativeDragDissipationJ": 0.0010179363156749164,
     "cumulativeExternalWorkJ": 0.003154066784441963,
     "cumulativeMaterialDissipationJ": 0.0008451918135168575,
@@ -65,7 +65,7 @@
       11,
       true
     ],
-    "sourceCommit": "b0daa7b4234c22bc67f20c1056106550ab2a2e1b",
+    "sourceCommit": "cc8d354b33d6caddd163232f497b0e5513804205",
     "spinAngularVelocityFinal": -0.3954913839060124,
     "splitsTotal": 0,
     "stopReasons": [
@@ -108,8 +108,8 @@
     "contactSideVelocityFrames": 71,
     "contactSideVelocityMaxRelativeDeviation": 0.16516244857058737,
     "contactSideVelocityMaxRelativeDeviationExcludingEpisodeFirstFrames": 0.0026244222850682064,
-    "cpuSecondsMaxFrame": 0.031882,
-    "cpuSecondsTotal": 3.375,
+    "cpuSecondsMaxFrame": 0.027691,
+    "cpuSecondsTotal": 3.049344,
     "cumulativeDragDissipationJ": 0.030952892819098115,
     "cumulativeExternalWorkJ": 0.05160955827505516,
     "cumulativeMaterialDissipationJ": 0.008803385821293207,
@@ -159,7 +159,7 @@
       48,
       true
     ],
-    "sourceCommit": "b0daa7b4234c22bc67f20c1056106550ab2a2e1b",
+    "sourceCommit": "cc8d354b33d6caddd163232f497b0e5513804205",
     "spinAngularVelocityFinal": 0.12014543326850505,
     "splitsTotal": 0,
     "stopReasons": [

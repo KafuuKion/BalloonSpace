@@ -1,8 +1,8 @@
 # 决策272世界接触：双球联合接触、外部折线、地面与移动直墙的可行起点
 
-日期2026-09-23，Claude Opus 5.5，worktree分支`claude/v2-world-contact-2026-09-23`（基点main `57206f6`）。首批实现决策272合同的双球联合接触、静态外部几何与地面核心，并验证局部数学门和一个两只round相撞的行为短门。第二批实现合同「移动边界的可行起点」一节：固定尺寸直墙平移、严格正间隙seed z、从z向真实惯性目标的Newton、完整时空路径接受检查、整段原子提交与对半拆分，并验证W13至W17数学门、三个新红控和一只round被直墙推动的行为短门D1。角点撞球边中段、窗口resize、圆角外包折线、首次压入、合法孔内物体、摩擦和连接都未实现。结论只限下文列出的夹具与场景，不是地面、窗口或多球产品行为的通过报告。
+日期2026-09-23，Claude Opus 5.5，worktree分支`claude/v2-world-contact-2026-09-23`（基点main `57206f6`）。首批实现决策272合同的双球联合接触、静态外部几何与地面核心，并验证局部数学门和一个两只round相撞的行为短门。第二批实现合同「移动边界的可行起点」一节：固定尺寸直墙平移、严格正间隙seed z、从z向真实惯性目标的Newton、完整时空路径接受检查、整段原子提交与对半拆分，并验证W13至W17数学门、三个新红控和一只round被直墙推动的行为短门D1。审查修复批次见「审查与修复」一节：段内关键帧处切段、接受检查抽成函数、seed投影求和顺序固定，新增W18至W26与红控R7至R25，D1与D2改为从修复提交提取代码重跑。角点撞球边中段、窗口resize、圆角外包折线、首次压入、合法孔内物体的行为门、层级过滤与共享气嘴排除、摩擦和连接都未实现。结论只限下文列出的夹具与场景，不是地面、窗口或多球产品行为的通过报告。
 
-提交：代码与W1至W11数学门`6039100d74a079f2847b0accf3693417e0dd3979`；W12岛合并门与重生日志`436b7b3`；D2动态结果与首批README为其后的提交`492a8f4`。第二批代码、W13至W17与重生数学日志`b0daa7b4234c22bc67f20c1056106550ab2a2e1b`；D1结果与本README更新为其后的提交，D1 runner固定从`b0daa7b`提取`Kernel.swift`与`World.swift`。D2 runner仍固定从`6039100`提取，不受第二批改动影响。
+提交：代码与W1至W11数学门`6039100d74a079f2847b0accf3693417e0dd3979`；W12岛合并门与重生日志`436b7b3`；D2动态结果与首批README为其后的提交`492a8f4`。第二批代码、W13至W17与重生数学日志`b0daa7b4234c22bc67f20c1056106550ab2a2e1b`；D1首次结果与第二批README为其后的提交`0479657`。审查修复代码、W18至W26、红控R7至R25与重生数学日志`cc8d354b33d6caddd163232f497b0e5513804205`；D1与D2重跑结果与本README更新为其后的提交，两个runner都固定从`cc8d354`提取`Kernel.swift`与`World.swift`。D1首次由`b0daa7b`产生，用修复代码重跑除CPU时间与提交号外逐字段相同；D2首次由`6039100`（从x0出发的首批路径）产生，重跑走当前默认seed路径，数字按重跑更新。
 
 ## 模型定义
 
@@ -30,7 +30,7 @@
 
 ## 第二批：移动外部几何的可行起点与整段原子提交
 
-外部几何运动：`KinematicPolyline`增加分段线性关键帧`keyframes`，`offset(at:)`给出固定尺寸平移W(t)，首个关键帧之前与最后一个之后保持不变，空表即静止。World保存已提交的`obstacleTime`与`obstacleOffsets`，它们只和物体状态一起写入。共线拆分节点与权重在形状坐标下构造，平移时整体加W，权重不变。段内外部几何取W0到W1的直线，即关键帧折线在该段的弦；D1的停止时刻1.0s落在第240个子步末（累加舍入量级）。
+外部几何运动：`KinematicPolyline`增加分段线性关键帧`keyframes`，`offset(at:)`给出固定尺寸平移W(t)，首个关键帧之前与最后一个之后保持不变，空表即静止。World保存已提交的`obstacleTime`与`obstacleOffsets`，它们只和物体状态一起写入。共线拆分节点与权重在形状坐标下构造，平移时整体加W，权重不变。若有关键帧严格落在段内(t0,t0+h)，`World.advance`先在这些时刻切段，各段用自己的局部h，因此每段内W(t)是线性的，CCD、seed与外部功所用的弦W0→W1就是规定路径；切段不计入`splits`，切出的每段仍可按下文对半拆分。距段端不到`keyframeSnap=1e-9`倍段长的关键帧视为累加时间的舍入，不切段，此时弦与W(t)之差不超过速度跳变乘该距离：D1的240个子步累加到1-2.3e-15s，停止关键帧1.0s按此不切段，偏差约2.3e-15m。W18核对这一路径（审查发现M1、S4：修复前段内关键帧被弦代替）。
 
 段算法`World.advanceSegment`，对物理时间段[t0,t0+h]：
 
@@ -38,7 +38,7 @@
 2. 真实无约束预测y取`globalInertialTarget`，即x0+v0·h·damping+g·h²，固定点y=x0。
 3. seed z（`feasibleSeed`）：初值z=y。每轮在全部物体的共享索引空间对时空线性路径(x0,W0)→(z,W1)做相对CCD：球边对外部几何未拆分边（两侧都带本段位移，外部节点位移为W1-W0）、跨球边对、同球非邻边（自接触开启时），以及边界点对地面的线性根。Kernel只新增`BoundaryCCD.earliestContactEvent`，它与`earliestContactFraction`使用同一套边对过滤与容差，另外返回到达的点与边；W17核对两者分数相同。无事件时检查每球`feasiblePredictionScale(x0,z-x0)==1`，通过即得z。有事件时在接触分数t处取边参数s与单位法向n，n指向点在t之前所在的一侧（`c(τ)=cross(b-a,p-a)`在t处导数的反号，导数为0时取起点符号），加入约束`n·[(z_p-x0_p)-(1-s)(z_a-x0_a)-s(z_b-x0_b)]≥0`，已知位移（外部节点、固定点）移到右端；地面约束为`z_p.y≥x0_p.y`。随后对全部已加约束求`min Σ m_i|z_i-y_i|²/2`，固定自由度不参与：每行在质量度量下归一，化为最小距离问题，用Lawson-Hanson NNLS在其Gram矩阵上精确求解（Lawson与Hanson第23章），NNLS残差为0即约束矛盾的证书，报`seedInfeasible`。其余失败：Cholesky失败或在迭代上限内不终止报`seedSolverFailed`，轮数用尽报`seedBudgetExhausted`，起点已接触报`seedStartInContact`，三角形不可行报`seedTriangleInfeasible`。这些都只说明本原型在该段没有找到候选，不说明物理上无解。
 4. 从z做Newton，island、Schur、线搜索与收敛判据与首批相同；惯性目标仍为y，外部几何固定在W1，线搜索CCD中外部节点位移为0。
-5. 接受检查：终点有限，各球拓扑合法，跨球与外部折线边不相交且球边界点不在外部多边形内，地面以上；完整时空路径(x0,W0)→(x,W1)的相对CCD无事件；`feasiblePredictionScale(x0,x-x0)==1`。
+5. 接受检查`acceptanceViolation`：终点有限，各球拓扑合法，跨球与外部折线边不相交且球边界点不在外部多边形内，地面以上；完整时空路径(x0,W0)→(x,W1)的相对CCD无事件；`feasiblePredictionScale(x0,x-x0)==1`。
 6. 全部通过才把位置、速度`(x-x0)/h`（固定点速度0）、`previousPositions=x0`、充气参考、World时间t0+h、外部几何时间与偏移W1写入trial并一次赋回self；任一步失败直接返回冻结记录，self不变。
 7. 失败的段替换为两个h/2子段，推进同一物理时间，局部h进入惯性、冻结F0黏性、阻力与W(t)；最多`maxSplitDepth=3`层。最深一层仍失败则返回该最短子段的冻结记录（起点状态、y、z或x0、W0与W1、全部seed约束、未解决的事件pair、深度），停止本次step；同一step中已接受的前序子段保留。不搬点、不夹速度、不进旧退避。
 
@@ -51,16 +51,19 @@
 - 投影只移动被约束的自由度，所以z可以局部很扭曲；它只作Newton起点，不提交，也不替换y，但材料三角形仍须沿x0→z可行。
 - 外部功`W_ext=Σ_k ∂E/∂W_k(x1,W1)·(W1-W0)`：`∂E/∂W_k`是E_AW的精确梯度在该外部几何全部平移节点上的和，按段末状态取值，与隐式Euler中接触力的取值一致；平移下它等于外部节点梯度之和点乘段位移。每段另记阻力耗散`Σ F_drag(x1)·(x1-x0)`与材料黏性耗散（含耗散项与不含耗散项的目标梯度之差点乘位移，再减去阻力部分）。储能`storedEnergy`是隐式目标去掉惯性、阻力与黏性项后的全部能量（材料、共享腔、knot、grab、自接触、跨球、外部与地面接触）。残差`ΔKE+ΔΠ+D_drag+D_mat-W_ext`包含隐式Euler的数值耗散，不要求闭合，只报告。
 - `endStateViolation`增加「球边界点在外部多边形内」判定（首批只查边相交），与初态合法性判定一致。
-- `seedRoundBudget=128`与`maxSplitDepth=3`是原型输入；本批全部运行中seed每段最多用11轮。
+- `seedRoundBudget=128`与`maxSplitDepth=3`是原型输入；W13至W17与D1中seed每段最多用11轮。
 - step对子步不是整帧原子：每个子段各自原子，某子段失败时同一step里已接受的前序子段保留，冻结记录给出失败子段的起点。W16的失败发生在第一个子段，因此整帧状态逐位不变。
+- Newton停在`completed`（outer预算8用尽但未收敛）的段只要通过接受检查就提交，与Kernel的固定预算行为一致；W1的Kernel逐位对照依赖这一点（凹口夹具前2个子步为`completed`），W17、W18第一段、W23、D1 1.0m/s第3帧与D2重跑也都提交了`completed`段。合同「预算内不能完成时保存最短失败现场并停止」若按Newton预算理解，这是一个偏离；本批保留，待编排者裁决。D1中的实测影响见D1一节。
+- 输入（fill与grab）是每次`step`内的零阶保持：`setFill`与`setGrab`在`step`之前写入命令，未拆分与拆分后的各段看到同一个保持值，充气参考在每段开始时由当前fill在trial上重算。零阶保持下这与按时间参数化的输入一致；帧内连续变化的输入斜坡（fill(t)、grab目标(t)）未实现。失败时回滚的是位置、速度、previousPositions、充气参考进度与时间，已写入的fill命令留在World中，它是待执行的输入，不是已推进的状态。
+- seed投影的Gram矩阵按DOF排序合并后求和。修复前按Dictionary遍历求和，顺序随进程哈希种子变化，同一夹具在不同进程中最后几位不同；现在除W2有意保留的旧实现对照外，WorldTests输出在重复运行中逐字节相同。
 
 ## Kernel.swift最小重构
 
-`MaterialTriangle`、`GlobalEnergySystem`、`GlobalEnergyRow`、`GlobalLowRankRow`、`GlobalEnergyJacobianEntry`、`GlobalSparsePattern`、`SparseSolveResult`、`SparseSymmetricKey`及`makeGlobalEnergySystem`、`globalEnergy`、`solveSparsePositiveDefinite`、`updateActiveInflationReference`、`topologyIsValid`、`materialTriangles`、`cpuSeconds`、`globalMaterialCorrectionTolerance`由private改为internal。`makeGlobalSparsePattern`拆为「按`patternIndex`顺序生成rowDOFs」与「由rowDOFs建pattern和symbolic分解」两段；`feasiblePredictionScale`增加显式positions参数；惯性目标计算抽成`globalInertialTarget(h:gravity:)`，运算与原式相同。`BoundaryIntegratedContact.evaluate`泛化为源点集合（每点`kappa_q`）对`TargetGraph`的核心函数，原签名保留为包装：源点为原顶点顺序，`kappa_q=mu*w_q/(2h)`按原式计算，排除incident边。`BoundaryCCD`新增按显式边表与owner过滤的`earliestContactFraction`，原`earliestContact`未改。KernelTests 59/59，全部数值输出行与重构前逐行相同（`math/kernel-tests.log`）。第二批只新增`BoundaryCCD.earliestContactEvent`，原有函数未改，KernelTests日志逐行不变。
+`MaterialTriangle`、`GlobalEnergySystem`、`GlobalEnergyRow`、`GlobalLowRankRow`、`GlobalEnergyJacobianEntry`、`GlobalSparsePattern`、`SparseSolveResult`、`SparseSymmetricKey`及`makeGlobalEnergySystem`、`globalEnergy`、`solveSparsePositiveDefinite`、`updateActiveInflationReference`、`topologyIsValid`、`materialTriangles`、`cpuSeconds`、`globalMaterialCorrectionTolerance`由private改为internal。`makeGlobalSparsePattern`拆为「按`patternIndex`顺序生成rowDOFs」与「由rowDOFs建pattern和symbolic分解」两段；`feasiblePredictionScale`增加显式positions参数；惯性目标计算抽成`globalInertialTarget(h:gravity:)`，运算与原式相同。`BoundaryIntegratedContact.evaluate`泛化为源点集合（每点`kappa_q`）对`TargetGraph`的核心函数，原签名保留为包装：源点为原顶点顺序，`kappa_q=mu*w_q/(2h)`按原式计算，排除incident边。`BoundaryCCD`新增按显式边表与owner过滤的`earliestContactFraction`，原`earliestContact`未改。KernelTests 59/59，全部数值输出行与重构前逐行相同（`math/kernel-tests.log`）。第二批只新增`BoundaryCCD.earliestContactEvent`，原有函数未改，KernelTests日志逐行不变。审查修复批次未改`Kernel.swift`，KernelTests日志仍逐行不变。
 
 ## 数学门
 
-编译：`swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift`，另加`probe/AssetAdapter.swift`、`probe/Metrics.swift`与两个共享参考适配器以读取真实资产；`math/run-math.sh`重建KernelTests、WorldTests与六个红控并写日志。结果`math/green.log`：17/17通过。任务单中移动边界的W12至W15在本文件编为W13至W16，因为W12已是首批的岛合并门；隧穿夹具编为W17。W1改用`.committedStart`与Kernel逐位对照（Kernel从x0出发），其余门都走默认seed路径；W12在seed路径下结果与首批逐位相同（该夹具y=x0且无事件，z=y=x0）。
+编译：`swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift`，另加`probe/AssetAdapter.swift`、`probe/Metrics.swift`与两个共享参考适配器以读取真实资产；`math/run-math.sh`重建KernelTests、WorldTests与25个红控并写日志。结果`math/green.log`：26/26通过。任务单中移动边界的W12至W15在本文件编为W13至W16，因为W12已是首批的岛合并门；隧穿夹具编为W17；W18至W26是审查修复批次补的门。W1改用`.committedStart`与Kernel逐位对照（Kernel从x0出发），其余门都走默认seed路径；W12在seed路径下结果与首批逐位相同（该夹具y=x0且无事件，z=y=x0）。
 
 |门|冻结输入|预期|实际|
 |---|---|---|---|
@@ -74,38 +77,66 @@
 |W8 联合Schur等于稠密直接解|266凹口体（自接触活跃）与其下方7顶点扇形体（顶边距V口0.5h），两体都有共享腔行，阻力与tau均开启|联合稀疏加Schur方向等于独立高斯消元稠密解；island梯度等于各球系统与E_AB之和|38个DOF，16条低秩行（跨球3、自接触11、面积2），48条K0行；装配相对差0，方向相对差7.0e-11，Schur残差2.7e-11|
 |W9 地面|8顶点扇形体，底边6个顶点高度0.3h至3h，其中一个固定|能量等于逐点和，无PP；梯度只在活跃自由点的y分量；Hessian对角；FD一致；地面不进K0；CCD线性根|能量与逐点和相同，3条活跃行；梯度FD相对误差3.5e-11，Hessian FD相对误差8.0e-11；K0对角与baseGradient有无地面逐位相同；-0.6h位移对0.3h间隙的CCD比例0.5|
 |W10 地面与平边同尺度|0.1m×0.05m矩形体，四边均按5mm取点，底边在间隙0.5h处；分别贴地面与贴按同一间距拆分、节点与底边顶点对齐的平直外部边；另测外部节点错开半个间距与外部加密一倍|对齐时两者之比接近1|对齐时E_AW/E_ground=1.0（逐位）；错开半间距0.97619（=41/42），外部加密一倍0.98810（=83/84）|
-|W11 初态合法性|环形体孔内小球；小球放在环形体材料内；无孔大球内小球；两球边界相交；小球在外部方框内；小球低于地面|孔内合法，其余按对应原因拒绝|孔内合法；其余依次报`materialContainment(inner:1,outer:0)`两次、`boundariesIntersect`、`bodyInsideObstacle`、`bodyBelowGround`|
+|W11 初态合法性|环形体孔内小球；小球放在环形体材料内；无孔大球内小球；两球边界相交；小球在外部方框内；外部方框与小球边界相交；外部小三角形在无孔大球材料内；小球低于地面|孔内合法，其余按对应原因拒绝|孔内合法；其余依次报`materialContainment(inner:1,outer:0)`两次、`boundariesIntersect`、`bodyInsideObstacle`、`obstacleIntersectsBody`、`obstacleInsideBodyMaterial`、`bodyBelowGround`|
 |W12 岛合并|两个1cm方形扇形体相距2mm，速度为0，A右中点grab指向B内4mm（compliance 1e-3）|A单独求解会越过B左边界；两球初始宽相分岛，Newton路径包围盒重叠后合并为一个island重解，结果无交叉、A点不在B材料内|A单独时越到x=0.01577m（B左边界0.012m）；联合时`islands=[[0,1]]`、合并1次、收敛，5条跨球行，最小间隙6.5e-6m，A顶点0.015628m未进入B（B左中点被推到0.015634m）|
 |W13 朴素基线（任务W12）|16点正多边形扇形体，半径5mm，每点0.1g，mu=60，静止；左侧直墙面距最左点0.5h，以0.2m/s沿+x平移，本段前进0.833mm；`maxSplitDepth=0`|外部几何放到W1时x0不合法，从x0的Newton不能给出可提交结果，朴素step不推进；同场景seed可推进|x0对W1报`obstacleIntersection`；从x0的Newton `stalled`；朴素step报`infeasibleStart`且状态逐位不变；允许拆3层时仍在深度3报`infeasibleStart`；seed版本收敛，4轮3条约束，终点2条外部行，最小间隙7.49e-6m，接触点前移0.8358mm（墙0.8333mm）|
 |W14 seed性质（任务W13）|同一扇形体以(-0.05,0.01)m/s迎向墙，tau=0.04；墙0.2m/s；单段|z终点与(x0,W0)→(z,W1)全程严格正间隙；z不提交；提交值是以y为目标的能量驻点；另一可行起点得到同一结果|4轮3条约束，z与y最大差1.04mm，z的外部间隙4.999999999999e-6m，路径无事件，三角形可行；提交值与z最大差0.935mm，速度与previousPositions逐位按`(x-x0)/h`与x0写入，从z调用`solveSegment`逐位复现提交值；以y为目标的梯度范数在x处4.4e-10、在z处1.56，把目标错换成z时在x处为0.0104；整体随墙平移的起点路径无事件，5次outer收敛，与seed结果最大差3.7e-12m|
 |W15 持续推进（任务W14）|16点正多边形半径10mm，每点1g共17g，mu=60，tau=0.04，零重力无阻力，静止；墙从间隙0.5h起以0.2m/s推120个子步（60帧）|每段接受，间隙恒正，无交叉反向；接触中接触侧边界速度等于墙速，质心速度趋近墙速；报告外部功与各能量项|120个子步全部接受，0次拆分，最小外部间隙4.70e-6m，seed每段最多4轮3条约束；接触持续第1至4帧（8个子步），接触侧边界速度与墙速相对偏差不超过0.19%；质心速度依次0.141、0.199、0.222、0.226m/s后分离，末值为墙速的1.129倍，分离后间隙逐帧增大到11.7mm；W_ext=7.679e-4J，与`M·v_end·v`=7.679e-4J相对差1.0e-5；ΔKE=4.336e-4J，ΔΠ=-4.6e-7J，材料耗散1.900e-4J，阻力0，残差-1.447e-4J（数值耗散，约为外部功的19%）|
-|W16 原子性与失败（任务W15）|10mm×1mm纯边界窄条（10个点全部在边界上），上下两块平板间隙各0.5h，各以1.5m/s相向；fill设为0.7|seed约束矛盾，报seed失败；世界状态逐位不变；产出冻结失败记录|报`seedInfeasible`；拆3次，最短失败段h=5.21e-4s（每板移0.78mm，大于窄条半厚0.5mm）；位置、速度、previousPositions、fill、World时间、外部几何时间与偏移逐位不变；冻结记录含起点、y、W0与W1、11条约束与未解决pair：下边点2对上边7-8的自接触约束，法向(0,-1)，与两板对上下边点的法向约束一起矛盾|
+|W16 原子性与失败（任务W15）|10mm×1mm纯边界窄条（10个点全部在边界上），上下两块平板间隙各0.5h，各以1.5m/s相向；fill设为0.7|seed约束矛盾，报seed失败；世界状态逐位不变；产出冻结失败记录|报`seedInfeasible`；拆3次，最短失败段h=5.21e-4s（每板移0.78mm，大于窄条半厚0.5mm）；位置、速度、previousPositions、fill、World时间、外部几何时间与偏移逐位不变（fill是命令，World不写它，此项只说明失败不改命令）；冻结记录含起点、y、W0与W1、11条约束与未解决pair。约束集中有两板各自的约束；加入下边点2对上边8-7的自接触约束（法向(0,-1)）时矛盾出现，本门断言这两点。只含窄条自身的约束右端为0，z=x0满足它们，所以矛盾必然包含板约束；最小矛盾子集没有提取|
 |W17 隧穿夹具|1mm×20mm竖直纯边界窄条静止；1mm厚平板从其左侧0.5mm处起，本段沿+x移动3mm，终点完全越过窄条|板静止于W1时检查看不到接触，只有带外部几何本段位移的相对CCD能检出；推进后窄条不留在板后|板静止于W1时CCD无事件、终点无相交；相对CCD在t=1/6检出，与`earliestContactFraction`同值；step接受（Newton预算用尽的`completed`），seed 11轮10条约束，0次拆分，窄条全部点在板面右侧，最小间隙7.1e-6m，13条外部行|
+|W18 关键帧切段|1mm×20mm窄条静止；1mm板从其左0.5mm处起，关键帧t=0偏移0、t=h/2偏移+3mm、t=h偏移0（h=1/240s），整段弦为0；另测累加240个子步的时间|段在h/2切开；两段都接受，窄条被带过h/2时的板面+2.5mm；外部功只记在推的一段；与段端相距舍入量级的关键帧不切段|切点[h/2]；两段各h/2，第一段`completed`（seed 11轮10条约束），第二段`converged`；窄条最小前移4.84mm；W_ext为1.717e-3J与0；time=h，偏移回到0。240个子步累加为1-2.3e-15s，其两侧的段不切，跨1.0s的段切在1.0s。修复前同一夹具报`converged`、0次拆分、窄条最大位移2.8e-19m、W_ext=0（审查探针）|
+|W19 孔环参与CCD|24点环形体（外50mm、内30mm，mu=60，每点1g）孔内12点扇形体（半径2mm，每点0.1g），距孔环顶点0.5h，以0.24m/s朝孔边运动，y有5个点进入环形体材料|seed约束含孔环边；单段接受；小体不进入材料|seed 7轮6条约束，全部是对孔环的约束；0次拆分`converged`；8条跨球行，最小间隙6.6e-6m，没有点在材料内|
+|W20 外部积分权重|四边形外部折线，边长12、7.07、14.0、6.58mm，拆分间距5mm|每边等分为ceil(L/s)段共线点；权重等于相邻两段半长和；和等于周长|分段[3,2,3,2]共10个节点；权重与独立计算的弧长份额最大相对差2.1e-16，和与周长差6.9e-18m|
+|W21 接受检查逐项拒绝|16点扇形体静止，构造终点：(a)整体平移进静止方框内部，无边相交；(b)越过1mm薄板，终点合法；(c)关闭自接触，x=diag(-1,-4)x0，终点合法且同向，直线路径上det((1-t)I+tA)=(1-2t)(1-5t)在0.2<t<0.5为负；(d)平移1mm|(a)终点检查报`obstacleIntersection`；(b)路径CCD报`acceptPathContact`并给出事件；(c)三角形检查报`acceptTriangleInfeasible`；(d)通过|四项全部如预期；(b)的事件为点0对板边27-17，t=0.15|
+|W22 seed三角形检查与成功拆分|16点扇形体半径5mm静止，墙距0.5h，一段内推进3mm|不拆分时seed报`seedTriangleInfeasible`；拆一次后两半都接受；时间、外部几何与速度用局部h|未拆分seed 6轮5条约束后报`seedTriangleInfeasible`；拆1次，两段各h/2都`converged`（seed 6轮5条与5轮4条），time=h，偏移为W(h)，速度逐位等于(x-x0)/(h/2)；接触点前移3.0016mm（墙3mm），终点间隙5.2e-6m|
+|W23 双球seed、Newton后失败与成功拆分|两个16点扇形体（半径5mm，每点0.1g，tau=0.04）头对头，间隙0.5h，B上移1mm；(i)相对1m/s；(ii)相对4m/s|(i)seed同时含A点对B边与B点对A边的约束，z按两侧位移满足全部约束，路径无事件，帧接受；(ii)首段经拆分接受，各段h为h/2^深度且和为h，速度用最后一段h；由其状态建`maxSplitDepth=0`的World，下一段只被完整路径检查拒绝，状态逐位不变；默认World拆分后接受|(i)7轮6条约束，A对B与B对A各3条，最小约束余量-1.8e-18m，帧接受，4条跨球行，间隙3.5e-6m；(ii)首段拆3次为4个h/4段（前两段`completed`），time-h=0；严格World报`acceptPathContact`（点属A、边属B），状态逐位不变；默认World该段拆2次后接受|
+|W24 地面seed|16点扇形体距地面0.5h，速度(0.05,-0.3)m/s，重力，30帧|seed加地面约束z_p.y≥x0_p.y；全程间隙为正|首段seed 4轮3条地面约束，余量-6.5e-19m；30帧60个子步全部接受且每个子步都有seed约束，最小地面间隙5.24e-6m|
+|W25 seed投影质量度量与固定点|(i)6个DOF、质量0.5至7、4条互相耦合的约束，直接调用投影；(ii)A以0.5m/s撞向静止的B，B面向A的3个边界点固定；(iii)W23型两体，A每点0.1g、B每点0.4g，相对0.5m/s|(i)与(iii)的z等于质量度量下枚举活跃集的KKT最优，且与单位度量最优明显不同；(ii)含固定点的约束以固定位移0成立，固定点不动|(i)4条约束全部活跃，与KKT最大差9.3e-15，单位度量下最优移动0.62；(ii)3条约束都含固定点，余量-5.5e-19m，固定点逐位不动，step接受；(iii)3条跨球约束全部活跃，z与y最大差1.81mm，与KKT最大差4.3e-19m，单位度量下最优移动0.77mm|
+|W26 耗散账目h细化|16点扇形体半径5mm，每点0.1kg，mu=60，tau=0.04，阻力系数0.1，初速为0.1m/s平移加幅值0.01m/s的等面积剪切，无接触、零重力，0.2s（24帧），每帧8与16个子步|每段耗散非负；残差按h一阶减半，外推2r(h/2)-r(h)相对阻力加材料耗散趋于0|r(8)=-3.757e-6J，r(16)=-1.911e-6J，比值1.966；外推-6.5e-8J，为阻力加材料耗散的7.5e-4；阻力2.00e-5J，材料6.73e-5J|
 
 W10的端部效应：地面对底边每个顶点按整份`w_i`计数，两端角点的`w_i`包含相邻侧边第一段的一半；`I(W→A)`只在外部节点落在球边界h以内时计数。对齐时外部节点恰好位于两端角点正下方，两端各补足一份，两项积分都等于`(L+s)b(d)`，比值为1；节点错开半个间距时底下只有20个节点，`I(W→A)`少一份`s b(d)`，比值为41/42；外部加密一倍时`I(W→A)=20.5 s b(d)`，比值83/84。这是有限采样与角点权重的差，不是尺度错误；合同只要求在等弧密度平边的限定条件下同尺度。
 
 ## 红控
 
-每个红控在`$TMPDIR`复制`World.swift`做单点改错，`.diff`与日志在`math/`，正式代码不含故障。第二批按当前`World.swift`重生了R1、R2、R5的diff（只有行号变化），计数随门数变为17。R4保留seed计算只把z换成x0，是为了在`-warnings-as-errors`下编译。
+每个红控在`$TMPDIR`复制`World.swift`做单点改错，`.diff`与日志在`math/`，正式代码不含故障。第二批按当前`World.swift`重生了R1、R2、R5的diff（只有行号变化），计数随门数变为17。R4保留seed计算只把z换成x0，是为了在`-warnings-as-errors`下编译。审查修复批次按修复后的`World.swift`重生全部diff（R4只有行号变化，R6因失败处理移到`advancePiece`而改了上下文），计数随门数变为26，并新增R7至R25；R8至R23按审查报告的单点变异在修复后代码上改写，R7、R24、R25为本批新写。
 
 |红控|故障|变红的门|
 |---|---|---|
-|R1|`crossContact`只算`I(A→B)`，删去`I(B→A)`|W3（E(A,B)=7.857e-6对E(B,A)=7.950e-6）、W6（相对差1.04），15/17|
-|R2|两个方向的目标图都把源球自身的环并入|W6（多计A自接触，相对差0.0745），16/17|
-|R3|`relativePath`把外部几何放在W1且本段位移为0，即按W1静止检查路径|W17（相对CCD无事件）；W13至W16也变红，因为这些夹具的x0对W1已接触，seed报`seedStartInContact`无法推进；12/17|
-|R4|seed照常计算，但Newton从x0出发（`z=x0`）|W13（seed版本`stalled`）、W14（`stalled`）、W15（第0帧`stalled`）、W17（`stalled`），13/17|
-|R5|`pairShearModulus`改为算术平均|W6（mu_B→∞时比值2.5e11而非1），16/17|
-|R6|段失败时先把外部几何时间与偏移写成W1再拆分（部分提交）|W13（朴素step失败后状态改变）、W16（失败后状态不再逐位不变），15/17|
+|R1|`crossContact`只算`I(A→B)`，删去`I(B→A)`|W3（E(A,B)=7.857e-6对E(B,A)=7.950e-6）、W6（相对差1.04）、W23（两体帧报`seedTriangleInfeasible`），23/26|
+|R2|两个方向的目标图都把源球自身的环并入|W6（多计A自接触，相对差0.0745），25/26|
+|R3|`relativePath`把外部几何放在W1且本段位移为0，即按W1静止检查路径|W17（相对CCD无事件）、W18（窄条没有被带走）；W13至W16与W22也变红，因为这些夹具的x0对W1已接触，seed报`seedStartInContact`，19/26|
+|R4|seed照常计算，但Newton从x0出发（`z=x0`）|W13、W14、W15、W17、W18、W22（均`stalled`），20/26|
+|R5|`pairShearModulus`改为算术平均|W6（mu_B→∞时比值2.5e11而非1），25/26|
+|R6|段失败时先把外部几何时间与偏移写成W1再拆分（部分提交）|W13、W16、W23（失败后状态改变）、W22（拆出的半段从已前移的墙开始，报`seedStartInContact`），22/26|
+|R7|`advance`不切段（关键帧时刻表取空）|W18（整段一次推进），25/26|
+|R8|世界CCD只用外环边，孔环不参与|W19，25/26|
+|R9|外部积分权重取拆分间距常数|W20，25/26|
+|R10|接受时的完整时空路径CCD失效|W21(b)、W23(iii)（严格World的段被接受），24/26|
+|R11|接受时的三角形检查阈值改为0|W21(c)，25/26|
+|R12|终点检查去掉「边界点在外部多边形内」|W21(a)（改由路径CCD报`acceptPathContact`），25/26|
+|R13|接受检查跳过整个终点检查|W21(a)，25/26|
+|R14|seed的三角形检查阈值改为0|W22（未拆分seed不再报`seedTriangleInfeasible`），25/26|
+|R15|拆分的第二半段用整段h|W22（第二段h=1/240s）、W23（首段在深度3报`acceptPathContact`），24/26|
+|R16|seed约束丢掉物体边一侧的项，只保留点|W18、W23（z违反两侧约束，余量-5.3e-4m）、W25（`seedBudgetExhausted`），23/26|
+|R17|seed约束的边参数固定为0.5|W23，25/26|
+|R18|Newton之后先把速度(x-x0)/h写回World|W23：(ii)首段拆分中Newton之后失败的半段把速度写进World，此后的状态与未改代码不同，(iii)的段不再被拒绝（报`converged`），25/26|
+|R19|seed的时空CCD不看同体事件|W16（触发矛盾的变为点对板约束），25/26|
+|R20|地面不产生seed事件|W24，25/26|
+|R21|`feasibleSeed`的质量全取1|W25(iii)，25/26|
+|R22|材料耗散记账变号|W26，25/26|
+|R23|阻力耗散记账为0|W26，25/26|
+|R24|初态不查外部多边形与物体边界相交|W11，25/26|
+|R25|初态不查外部多边形在物体材料内|W11，25/26|
 
 R2没有使W3、W4、W5、W8变红，这是预期：并入自身环后能量仍交换对称、平移旋转不变且与自身导数一致，只能由W6的尺度oracle检出。
 
 ## 动态D2：两只round相撞
 
-冻结输入：`Resources/meshes/round.balloonmesh`，normal材料态，零重力，271组合（`sharedCavity`、`boundaryIntegratedBarrier`、`compressionResistant`、只保留knot距离行、`dampingRate=0`、tau=0.04s、dt=1/120s、每帧2子步、outer预算8、CCD系数0.9）。A在原位，B平移「宽度+20mm」，两球同朝向并排；A全部粒子+0.5m/s、B全部粒子-0.5m/s（相对1m/s）。质量按270方法对round重算：乳胶2.8g、腔内空气18.828183g（标准膜压差4410.26Pa、标准体积14.9818L）、环境附加质量9.021648g，每球30.649830g，按normal材料三角面积份额分配。空气阻力系数按270口径`0.5*ρ*0.47*A_normal`，`A_normal=0.0735361598m²`，得0.020811809。变体(a)阻力0，(b)阻力按资产。跑到分离后再60帧；分离定义为该帧所有子步末与所有Newton迭代点都没有跨球行且最小跨球间隙大于h。
+冻结输入：`Resources/meshes/round.balloonmesh`，normal材料态，零重力，271组合（`sharedCavity`、`boundaryIntegratedBarrier`、`compressionResistant`、只保留knot距离行、`dampingRate=0`、tau=0.04s、dt=1/120s、每帧2子步、outer预算8、CCD系数0.9）。A在原位，B平移「宽度+20mm」，两球同朝向并排；A全部粒子+0.5m/s、B全部粒子-0.5m/s（相对1m/s）。质量按270方法对round重算：乳胶2.8g、腔内空气18.828183g（标准膜压差4410.26Pa、标准体积14.9818L）、环境附加质量9.021648g，每球30.649830g，按normal材料三角面积份额分配。空气阻力系数按270口径`0.5*ρ*0.47*A_normal`，`A_normal=0.0735361598m²`，得0.020811809。变体(a)阻力0，(b)阻力按资产。runner `two-ball/run-two-ball.sh`从`cc8d354`提取Kernel与World，走当前默认seed路径；首次结果由`6039100`的首批路径（从x0出发做Newton）产生，重跑后(b)的接触与分离各早1帧，表中其余物理量变化不超过2%（舍入量级的(a)总线动量与最大相对线性残差不在此列），下表为重跑值。跑到分离后再60帧；分离定义为该帧所有子步末与所有Newton迭代点都没有跨球行且最小跨球间隙大于h。
 
 |量|(a) 阻力0|(b) 阻力按资产|
 |---|---|---|
-|接触帧/分离帧/总帧|3至8/9/69|3至9/10/70|
+|接触帧/分离帧/总帧|3至8/9/69|3至8/9/69|
 |分离后再次接触|无|无|
 |最大跨球行数|16|16|
 |接触中最小跨球间隙|5.67e-6m（0.57h）|5.72e-6m|
@@ -116,28 +147,29 @@ R2没有使W3、W4、W5、W8变红，这是预期：并入自身环后能量仍�
 |末帧去刚体形变RMS|1.39e-6m|1.19e-6m|
 |最小三角面积比|0.899|0.899|
 |严格自交叉/跨球交叉/三角反向|0/0/0|0/0/0|
-|stopReason|全部converged，预算用尽0次|全部converged，预算用尽0次|
-|最大outer/最大相对线性残差|8/8.8e-9|8/5.3e-9|
-|总线动量最大模|1.13e-16kg·m/s（一球动量的7.4e-15）|8.05e-6kg·m/s（一球动量的5.3e-4，阻力是外力）|
-|总角动量最大漂移|5.36e-8kg·m²/s|3.34e-6kg·m²/s|
-|动能：初始/分离时/末帧|7.662e-3/6.235e-4/6.114e-4J|7.662e-3/6.053e-4/5.326e-4J|
-|末帧平动/自转动能|1.394e-4/4.720e-4J|1.207e-4/4.118e-4J|
-|末帧自转角速度（A，B）|+1.113，-1.112rad/s|+1.040，-1.039rad/s|
-|CPU总计/接触帧平均/单帧最大（单线程）|1.74/0.039/0.049s|1.72/0.034/0.047s|
+|stopReason与拆分|2个completed（Newton预算用尽后通过接受检查），其余converged；拆分0次|1个completed（Newton预算用尽后通过接受检查），其余converged；拆分0次|
+|有seed约束的子步数/seed最多轮数/最多约束数|6/6/5|7/6/5|
+|最大outer/最大相对线性残差|8/2.3e-9|8/2.0e-9|
+|总线动量最大模|2.46e-16kg·m/s（一球动量的1.6e-14）|7.90e-6kg·m/s（一球动量的5.2e-4，阻力是外力）|
+|总角动量最大漂移|5.42e-8kg·m²/s|3.28e-6kg·m²/s|
+|动能：初始/分离时/末帧|7.662e-3/6.235e-4/6.114e-4J|7.662e-3/6.088e-4/5.336e-4J|
+|末帧平动/自转动能|1.394e-4/4.720e-4J|1.210e-4/4.127e-4J|
+|末帧自转角速度（A，B）|+1.113，-1.112rad/s|+1.041，-1.040rad/s|
+|CPU总计/接触帧平均/单帧最大（单线程）|1.86/0.044/0.057s|1.86/0.046/0.058s|
 
-判读，只限此场景：碰撞时两球局部压扁（接触片最多16条跨球行，去刚体形变峰值约0.96mm、最小三角面积比0.90），随后分离，约6帧（50ms）后不再有接触行，分离后间隙持续为正，没有粘住，没有失控，0交叉0反向，全部子步收敛。(a)的总线动量在舍入量级。但本场景两球动量等大反向，总动量初值为0，只能说明求解没有引入净动量；与总动量成正比的漂移通道（例如CCD截短的首步在未收敛时留下的残差）在此对称夹具下不可见，未单独测。
+判读，只限此场景：碰撞时两球局部压扁（接触片最多16条跨球行，去刚体形变峰值约0.96mm、最小三角面积比0.90），随后分离，约6帧（50ms）后不再有接触行，分离后间隙持续为正，没有粘住，没有失控，0交叉0反向，没有拆分；seed在(a)6个、(b)7个子步给出约束（每子步最多6轮5条），全部子步通过接受检查，其中(a)2个、(b)1个子步停在`completed`（Newton预算用尽）。(a)的总线动量在舍入量级。但本场景两球动量等大反向，总动量初值为0，只能说明求解没有引入净动量；与总动量成正比的漂移通道（例如CCD截短的首步在未收敛时留下的残差）在此对称夹具下不可见，未单独测。
 
 回弹偏弱：质心速度恢复系数0.135，分离时动能只剩初始的8.1%，其中约77%是自转动能。自转来自无摩擦法向冲量不过质心：round的最宽点比质心高23.6mm，按冲量`m(0.5+0.0674)`与质量惯量3.81e-4kg·m²估算的自转角速度为1.08rad/s，与实测1.11rad/s一致，所以不是数值自旋。分离后60帧内(a)动能又降1.9%（6.235e-4到6.114e-4J），总角动量漂移随时间近线性增长到5.4e-8kg·m²/s（约为单球自转角动量4.24e-4的1.3e-4）；可能来源是后向Euler本身不严格守角动量，以及271冻结F0的应变率耗散对有限旋转不严格不变，本批未做分解。恢复系数偏低的归因（tau=0.04与约50ms接触时长同量级、后向Euler的数值阻尼）同样未分解，按决策271不扫tau。
 
 ## 动态D1：直墙推一只round
 
-冻结输入：`Resources/meshes/round.balloonmesh`，normal材料态，零重力，271组合（同D2），每球30.649830g，空气阻力系数0.020811809（D2的`two-ball/round-normal-asset-values.json`），tau=0.04s，dt=1/120s，每帧2子步，outer预算8，CCD系数0.9，`maxSplitDepth=3`，`seedRoundBudget=128`，外部拆分间距5e-3m。直墙是矩形，右侧面竖直，距round最左点20mm，y方向覆盖round包围盒中心上下各0.5m，厚0.05m；关键帧t=0偏移0，t=1.0s偏移(v·1.0s,0)，之后静止；再观察1.0s，共240帧。v取0.3与1.0m/s。runner `wall-push/run-wall-push.sh`从`b0daa7b`提取Kernel与World编译，单线程运行。接触侧边界点指与墙面x距离小于h的边界点；局部压扁用去刚体形变，即质量加权最佳刚体拟合后的RMS与单点最大值（后者同时记录该点是否在质心的墙侧）。
+冻结输入：`Resources/meshes/round.balloonmesh`，normal材料态，零重力，271组合（同D2），每球30.649830g，空气阻力系数0.020811809（D2的`two-ball/round-normal-asset-values.json`），tau=0.04s，dt=1/120s，每帧2子步，outer预算8，CCD系数0.9，`maxSplitDepth=3`，`seedRoundBudget=128`，外部拆分间距5e-3m。直墙是矩形，右侧面竖直，距round最左点20mm，y方向覆盖round包围盒中心上下各0.5m，厚0.05m；关键帧t=0偏移0，t=1.0s偏移(v·1.0s,0)，之后静止；再观察1.0s，共240帧。v取0.3与1.0m/s。runner `wall-push/run-wall-push.sh`从`cc8d354`提取Kernel与World编译，单线程运行（首次结果由`b0daa7b`产生，重跑除CPU时间与提交号外逐字段相同）。接触侧边界点指与墙面x距离小于h的边界点；局部压扁用去刚体形变，即质量加权最佳刚体拟合后的RMS与单点最大值（后者同时记录该点是否在质心的墙侧）。
 
 |量|0.3m/s|1.0m/s|
 |---|---|---|
 |接触帧（连续段）|8至14|3至8、43至56、68至120|
 |两段接触之间的最小间隙|只有一段|3.7e-4m、1.77e-5m|
-|stopReason|480个子步全部converged|478个converged，2个completed（Newton预算用尽后通过接受检查）|
+|stopReason|480个子步全部converged|478个converged，2个completed（第3帧两个子步，Newton预算用尽后通过接受检查）|
 |拆分次数|0|0|
 |每子步seed最多轮数/约束数|4/3|8/7|
 |有seed约束的子步数|4|18|
@@ -159,34 +191,62 @@ R2没有使W3、W4、W5、W8变红，这是预期：并入自身环后能量仍�
 |累计外部功/墙停后外部功|3.154e-3/0J|5.161e-2/0J|
 |累计阻力耗散/材料耗散|1.018e-3/8.45e-4J|3.095e-2/8.80e-3J|
 |末帧动能/储能|8.75e-4/5.8e-11J|5.46e-3/3.4e-12J|
-|能量残差（数值耗散）|-4.16e-4J（外部功的13.2%）|-6.39e-3J（外部功的12.4%）|
-|CPU总计/单帧最大（单线程）|3.18/0.027s|3.38/0.032s|
+|能量残差|-4.16e-4J（外部功的13.2%）；outer预算64逐位相同|-6.39e-3J（外部功的12.4%）；outer预算64为-5.99e-3J（外部功5.120e-2J的11.7%）|
+|CPU总计/单帧最大（单线程）|2.88/0.024s|3.05/0.028s|
 
 判读，只限此场景：
 
-- 两种速度下每个子步都通过seed、Newton与完整时空路径接受检查，没有stall、没有拆分、没有seed失败，0交叉0反向，接触中外部间隙始终为正（最小约0.5h）。seed只在部分接触子步给出1至7条约束（0.3m/s共4个子步，1.0m/s共18个，集中在每段接触开始的几帧），其余子步z=y已可行。
-- 0.3m/s：墙在第8帧末碰到静止的球，一次冲击约6帧（50ms）。接触中接触侧边界点随墙以0.300m/s前进，接触侧局部压扁（单点去刚体位移峰值2.35mm，RMS峰值0.56mm），随后球以墙速的1.134倍先行离开；阻力使球减速，墙停前两者间隙最小仍有11.9mm，没有再接触。墙停后球继续前进，间隙逐帧增大。因此0.3m/s下「持续推进」只表现为一次冲击后球先行，不是持续贴墙推进；这个恢复量级与D2的恢复系数约0.13同类，未分解。
-- 1.0m/s：墙在第3帧接触，冲击后球以墙速的1.118倍先行，阻力（与速度平方成正比）使球在第43帧与第68帧两次被墙追上；第68至120帧连续52帧接触，外部行1至8条，质心速度保持在0.9988至1.0038m/s，接触侧边界速度与墙速偏差不超过0.26%，局部压扁的去刚体单点位移峰值7.52mm（f48）。墙在第120帧停止后球凭动量离开，间隙逐帧增大，此后只受阻力减速到0.597m/s。
-- 墙停后外部功为0，外部功只在接触帧出现。能量残差为负，约为外部功的12%至13%，是隐式Euler在接触冲击中的数值耗散，未与材料黏性分解。
+- 两种速度下每个子步都一次通过seed、Newton与接受检查，没有stall、没有拆分、没有seed失败；接受检查在D1中一次都没有拒绝，所以D1不是这些检查的门，它们的门是W21至W23。0交叉0反向，接触中外部间隙始终为正（最小约0.5h）。seed只在部分接触子步给出1至7条约束（0.3m/s共4个子步，1.0m/s共18个，集中在每段接触开始的几帧），其余子步z=y已可行。
+- 0.3m/s：墙在第8帧末碰到静止的球，一次冲击约6帧（50ms）。接触中接触侧边界点随墙以0.300m/s前进，接触侧局部压扁（单点去刚体位移峰值2.35mm，RMS峰值0.56mm），随后球以墙速的1.134倍先行离开，第14帧最后一次出现接触行；脱离后间隙先增大到第88帧的15.7mm，阻力使球减速，墙在第120帧停止时间隙缩小到11.9mm，其间没有再接触。墙停后球继续前进，间隙逐帧增大。因此0.3m/s下「持续推进」只表现为一次冲击后球先行，不是持续贴墙推进；这个恢复量级与D2的恢复系数约0.13同类，未分解。
+- 1.0m/s：墙在第3帧接触，冲击后球以墙速的1.118倍先行，阻力（与速度平方成正比）使球在第43帧与第68帧两次被墙追上；第68至120帧连续53帧接触，外部行1至8条，质心速度在第68至72帧从0.963升到1.000，第73至120帧保持在0.9988至1.0038m/s，接触侧边界速度与墙速偏差不超过0.26%，局部压扁的去刚体单点位移峰值7.52mm（f48）。墙在第120帧停止后球凭动量离开，间隙逐帧增大，此后只受阻力减速到0.597m/s。
+- 墙停后外部功为0，外部功只在接触帧出现。能量残差为负，约为外部功的12%至13%。1.0m/s第3帧两个子步停在`completed`（Newton预算8用尽），账目在未收敛的终点取值：把outer预算改为64重跑（临时副本，不入库），该帧两个子步收敛（12与9次outer），累计外部功从5.161e-2J变为5.120e-2J，累计残差从-6.39e-3J变为-5.99e-3J，即约6.3%的残差来自预算用尽；0.3m/s没有`completed`子步，预算64逐位相同。剩余残差与隐式Euler的数值耗散一致，但D1没有做h细化，也没有与材料黏性分解；W26只在无接触夹具上核对了账目残差按h一阶收敛。
 - 接触无摩擦；球的自转来自法向力不过质心，没有切向耗散，不代表贴墙滚动的产品观感。
+
+## 审查与修复
+
+两批提交经独立审查与对抗核验，确认下列发现。修复提交`cc8d354`只改`World.swift`、`WorldTests.swift`与`math/`；D1与D2重跑、D2 runner记录的seed与拆分字段和本README为其后的提交。修复后KernelTests 59/59且数值输出与修复前逐行相同，WorldTests 26/26，红控R1至R25全部变红（见红控表）。
+
+|ID|结论|改动|验证|
+|---|---|---|---|
+|M1、S4|属实。`advanceSegment`只取W(t0)与W(t0+h)，段内关键帧被弦代替：往返板在h/2越过整条窄条而弦为0时，旧代码报`converged`、0次拆分、窄条最大位移2.8e-19m、W_ext=0，CCD、seed与外部功都没有沿规定路径|`World.advance`在严格落在段内的关键帧处切段，每段用局部h，段内W(t)线性，弦即规定路径；距段端不到`1e-9`倍段长的关键帧视为累加时间舍入，不切段。实现与D1舍入说明见第二批一节|W18（同一往返板：切成两个h/2段，窄条前移4.84mm，外部功只记在推的一段）；红控R7去掉切段后W18变红。D1用修复后代码重跑除CPU时间与提交号外逐字段相同，停止关键帧不切段|
+|M2|部分属实。`completed`（Newton预算用尽）仍被接受，这是沿用Kernel固定预算8的选择，W1逐位对照依赖它；数值影响属实|代码不改。在实现选择中明示为待裁决的偏离，并在D1一节给出预算64的分离结果|D1 1.0m/s预算64重跑：第3帧两个子步收敛（12与9次outer），累计外部功5.120e-2J（原5.161e-2J），残差-5.99e-3J（原-6.39e-3J）；0.3m/s没有`completed`，逐位相同|
+|M5|属实，测试缺口|新增W19（孔环参与世界CCD）、W20（非整数倍边长的弧长份额权重）、W21（接受检查逐项拒绝）；W11补外部多边形与物体边界相交、外部多边形在物体材料内两种初态拒绝|红控R8（CCD只用外环）使W19变红，R9（权重取间距常数）使W20变红，R10至R13分别去掉路径CCD、三角形检查、终点点在多边形内判定与整个终点检查，各使W21变红，R10另使W23变红；R24、R25分别去掉这两种初态拒绝，各使W11变红|
+|M6|属实，文档遗漏|限制中补写层级过滤、共享气嘴排除与连接语义都未实现|文档|
+|S1、T1|属实，测试缺口|接受检查抽成`acceptanceViolation`（行为不变），W21逐项构造只被某一项检出的终点；W23(iii)给出seed与Newton都成功、只被完整路径检查拒绝的真实两体段；W22给出真实的seed三角形拒绝|R10使W21与W23变红，R11、R12、R13使W21变红，R14（seed三角形检查失效）使W22变红|
+|S2|部分属实。输入是每次`step`内的零阶保持，拆分各段看到同一保持值，充气参考每段由fill重算；所谓失败后「混合状态」不成立，失败后留下的是待执行的fill命令|代码不改。实现选择与限制中写明输入为零阶保持、帧内连续输入斜坡未实现，W16对fill的核对只说明失败不改命令|文档；该合同项仍开放|
+|S3、T6|属实，测试缺口|新增W25：(i)耦合约束与不等质量下直接调用投影，对照枚举活跃集的KKT解；(ii)事件对含固定点的两体seed；(iii)不等质量两体seed的z对照按记录约束重建的KKT解|R21（`feasibleSeed`的质量全取1）使W25(iii)变红；只有(i)与(ii)时R21仍为26/26，(iii)就是为此加的|
+|S6|属实。D1 1.0m/s残差有一部分来自第3帧两个预算用尽的子步|D1判读与表格改为分列预算64的结果，残差归因限于已分离部分|见M2|
+|S7、T9|属实|0.3m/s改为「脱离后间隙先增大到第88帧的15.7mm，墙停时缩小到11.9mm，其间没有再接触」；1.0m/s改为第68至120帧连续53帧接触，质心速度0.9988至1.0038m/s只对第73至120帧成立（第68至72帧从0.963升到1.000）|按`results-{0.3,1.0}.ndjson`逐帧核对|
+|T2|属实，测试缺口|W23(iii)在`maxSplitDepth=0`下让段在Newton之后被完整路径检查拒绝，并核对状态逐位不变|R18（Newton后先把速度写回World）使W23变红，变红处是(iii)的段不再被拒绝：(ii)首段拆分中已有Newton之后失败的半段，漏出的速度先改变了后续状态；R6另使W22与W23变红|
+|T3|属实，测试缺口|W22与W23(ii)是成功的拆分路径：核对各段h、时间、外部几何时间与偏移、速度用局部h|R15（第二半段用整段h）使W22与W23变红|
+|T4|属实，测试缺口|W23(i)是运动两体的seed门，逐条按两侧位移核对z满足约束；D2改为从修复提交提取代码重跑，覆盖当前默认seed路径|R16（丢掉约束中物体边一侧的项）与R17（边参数固定0.5）使W23变红，R19（seed不看同体事件）使W16变红|
+|T5|属实，测试缺口|新增W24地面下落门|R20（地面不产生seed事件）使W24变红|
+|T7|属实，测试缺口|新增W26：无接触夹具上阻力与材料耗散都显著，残差按h一阶减半且外推趋于0，每段耗散非负|R22（材料耗散变号）与R23（阻力账目为0）使W26变红|
+|T8|属实|W16改为断言两板都在约束集中、触发矛盾的是窄条自接触约束；README改为说明矛盾必然包含板约束的理由，不再声称给出最小矛盾子集|R19使W16变红（失败对变成点对板）|
+
+审查之外另修一处：seed投影的Gram矩阵原先遍历Dictionary求和，顺序随进程哈希种子变化，同一夹具不同进程的结果最后几位不同（W23的约束余量两次运行为-3.2e-18与-1.2e-18m）。现按DOF排序合并后求和，除W2有意保留的旧实现对照外，WorldTests输出在重复运行中逐字节相同。
 
 ## 限制与未验项
 
-- 外部几何只实现了固定尺寸平移；角点撞球边中段、窗口resize（积分权重变化与几何功）、圆角外包折线、首次压入、合法孔内物体都未实现。静止折线与地面在W1至W12之外没有动态运行，D1只有直墙平移一种外部几何。
-- 拆分只在失败夹具中触发（W13允许拆3层的朴素基线、W16），所有成功运行都没有拆分，所以「拆分后局部h进入惯性、耗散、阻力与W(t)」只有代码路径，没有正面结果检验。
-- seed每轮只加一个事件，D1每子步最多8轮；多物体密排、角点或窗口resize下的轮数与成本未测。投影只移动被约束的点，三角形不可行时只能拆分；本批所有运行都没有出现`seedTriangleInfeasible`。
-- W16的矛盾由两板对上下边点的法向约束与窄条自接触约束共同构成，不是单点被两板直接夹住的最小构型。
-- 能量残差含隐式Euler数值耗散，W15约为外部功的19%，D1约12%至13%，未分解。
+- 外部几何只实现了固定尺寸平移；角点撞球边中段、窗口resize（积分权重变化与几何功）、圆角外包折线、首次压入、合法孔内物体都未实现。静止折线在W1至W12之外没有动态运行，地面只有W24的30帧下落夹具，D1只有直墙平移一种外部几何。W19只核对孔环参与世界CCD的一段，不是合法孔内物体的行为门。
+- 成功的拆分只在W22、W23两个小夹具上有正面检验（各段h、时间、外部几何时间与偏移、速度按局部h）；D1与D2都没有触发拆分。
+- seed每轮只加一个事件，D1每子步最多8轮；多物体密排、角点或窗口resize下的轮数与成本未测。投影只移动被约束的点，三角形不可行时只能拆分；`seedTriangleInfeasible`在D1与D2中没有出现，只在W22、W23的高速夹具中出现并靠拆分解决。
+- W16只断言两板约束都在集合中、触发矛盾的是窄条自接触约束，没有提取最小矛盾子集。
+- 能量残差：W15约为外部功的19%，D1约12%至13%，其中D1 1.0m/s约6.3%来自两个Newton预算用尽的子步；其余部分与隐式Euler数值耗散一致，但只在无接触的W26上核对了h一阶收敛，接触夹具没有做细化或分解。
+- Newton预算用尽的`completed`段被接受（见实现选择），是否改为失败并拆分待裁决。
+- 输入斜坡：fill与grab是每次step内的零阶保持，帧内连续变化的输入斜坡及其在拆分段内的插值未实现，合同中「局部h进入输入斜坡」一项仍开放。
+- 层级过滤、共享气嘴排除与连接语义都未实现：World对每一对物体都算E_AB，对每个外部几何与每个物体都算E_AW，没有层级或气嘴信息；现有夹具都是单层、无气嘴，不依赖这些规则。
+- `obstacleIntersectsBody`与`obstacleInsideBodyMaterial`只在W11的静态初态中核对；段内关键帧切段只在W18与D1的停止关键帧上核对。
 - step对子步不是整帧原子，失败时同一step里已接受的前序子段保留。
-- D2只有两只同朝向round、零重力、对称速度一种构型；没有斜碰、不同形状、孔内物体、密排或持续挤压释放。
+- D2只有两只同朝向round、零重力、对称速度一种构型，重跑走当前默认seed路径但没有触发拆分；没有斜碰、不同形状、孔内物体、密排或持续挤压释放。
 - 岛合并只在W12一个夹具上触发；D2的联合island都来自初始宽相，合并0次。
 - 单线程运行下的CPU时间只是原型成本记录，不是App性能。
 - 质量为1.x标准态构造值，只说明与270同口径；附加质量与阻力系数`Cd=0.47`对round充气全过程未标定。
 
 ## 复现
 
-- 数学门与红控：`bash data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/math/run-math.sh`，本机约2.4min（含8次编译）。
-- D1：`bash data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/wall-push/run-wall-push.sh [0.3|1.0]`，从`b0daa7b`提取Kernel与World编译，两种速度合计约24s；输出`wall-push/results-{0.3,1.0}.ndjson`（首行为header，其后每帧一行，边跑边追加）与`wall-push/run-{0.3,1.0}.log`，失败时另写`wall-push/failure-{0.3,1.0}.json`（本次未失败）。摘要：`python3 data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/wall-push/analyze-wall-push.py`，生成`wall-push/wall-push-summary.json`。
-- D2：`bash data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/two-ball/run-two-ball.sh [a|b]`，从`6039100`提取Kernel与World编译，两变体合计约15s；输出`two-ball/results-{a,b}.ndjson`（首行为header，其后每帧一行，边跑边追加）与`two-ball/run-{a,b}.log`，失败时另写`two-ball/failure-{a,b}.json`（本次未失败）。
+- 数学门与红控：`bash data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/math/run-math.sh`，本机约10min（含27次编译，每次约20s）。
+- D1：`bash data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/wall-push/run-wall-push.sh [0.3|1.0]`，从`cc8d354`提取Kernel与World编译，两种速度合计约24s；输出`wall-push/results-{0.3,1.0}.ndjson`（首行为header，其后每帧一行，边跑边追加）与`wall-push/run-{0.3,1.0}.log`，失败时另写`wall-push/failure-{0.3,1.0}.json`（本次未失败）。摘要：`python3 data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/wall-push/analyze-wall-push.py`，生成`wall-push/wall-push-summary.json`。
+- D2：`bash data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/two-ball/run-two-ball.sh [a|b]`，从`cc8d354`提取Kernel与World编译，两变体合计约15s；输出`two-ball/results-{a,b}.ndjson`（首行为header，其后每帧一行，边跑边追加）与`two-ball/run-{a,b}.log`，失败时另写`two-ball/failure-{a,b}.json`（本次未失败）。
 - 摘要：`python3 data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/two-ball/analyze-two-ball.py`，生成`two-ball/two-ball-summary.json`。
 - round质量：`python3 data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/two-ball/calculate-normal-mass.py round`。

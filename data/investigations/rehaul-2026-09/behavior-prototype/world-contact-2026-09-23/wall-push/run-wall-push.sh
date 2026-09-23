@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 PROTOTYPE="$ROOT/data/investigations/rehaul-2026-09/behavior-prototype"
 OUTPUT="$PROTOTYPE/world-contact-2026-09-23/wall-push"
-SOURCE_COMMIT="b0daa7b4234c22bc67f20c1056106550ab2a2e1b"
+SOURCE_COMMIT="cc8d354b33d6caddd163232f497b0e5513804205"
 SCRATCH="${TMPDIR:-/tmp}/balloon-v2-world-contact/wall-push"
 mkdir -p "$SCRATCH/module-cache"
 git -C "$ROOT" show "$SOURCE_COMMIT:data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift" > "$SCRATCH/Kernel.swift"

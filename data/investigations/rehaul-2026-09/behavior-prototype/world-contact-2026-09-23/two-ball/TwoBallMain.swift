@@ -12,6 +12,9 @@ struct TwoBallFrame: Codable {
     let islands: [[[Int]]]
     let islandMerges: [Int]
     let outerIterations: [Int]
+    let splits: Int
+    let seedRounds: [Int]
+    let seedConstraints: [Int]
     let maxRelativeLinearResidual: Double
     let crossRows: Int
     let maxCrossRowsDuringSolve: Int
@@ -184,6 +187,7 @@ enum TwoBallMain {
                 substepStopReasons: result.segments.map(\.stopReason.rawValue),
                 islands: result.segments.map(\.islands), islandMerges: result.segments.map(\.islandMerges),
                 outerIterations: result.segments.map(\.outer.count),
+                splits: result.splits, seedRounds: result.segments.map(\.seedRounds), seedConstraints: result.segments.map(\.seedConstraints),
                 maxRelativeLinearResidual: result.segments.flatMap(\.outer).map(\.relativeLinearResidual).max() ?? 0.0,
                 crossRows: last?.crossRows ?? 0,
                 maxCrossRowsDuringSolve: result.segments.flatMap(\.outer).map(\.crossRows).max() ?? 0,
