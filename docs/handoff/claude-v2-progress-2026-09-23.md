@@ -7,14 +7,25 @@
 |轨|分支与worktree|状态|
 |---|---|---|
 |世界接触首批（决策273）|`claude/v2-world-contact-2026-09-23`，`.claude/worktrees/v2-world-contact-2026-09-23`|已合入main（`74be68e`），文档`01c05b9`|
-|世界接触第二阶段|`claude/v2-world-phase2-2026-09-23`，`.claude/worktrees/v2-world-phase2-2026-09-23`，基点`01c05b9`|运行中：圆角外包折线、角点撞球边中段、resize、首次压入延迟加入、孔内物体、地面下落与静置、重量与惯性分离、挤压松手、叠放、七形状三态、成本、回弹分解，之后审查与修复|
+|世界接触第二阶段|`claude/v2-world-phase2-2026-09-23`，`.claude/worktrees/v2-world-phase2-2026-09-23`，基点`01c05b9`|额度中断：I1窗口几何（`386275d`、`645025f`）与I2状态转换、地面、孔内物体、重量与惯性分离（`c8d755c`、`6f7a8f9`、`fa184f5`）已由实现者提交并自报门通过；I3多球与资产在中途中断，未提交产物已保存为`563ec68`（未验证）；审查、核验与修复均未运行；未合入main|
 |单SVG自动三态（SSF，决策274）|`claude/v2-tri-state-ssf-2026-09-23`，`.claude/worktrees/v2-tri-state-ssf-2026-09-23`|已合入main（`63210f8`）：第二轮实施决定3到7、审查12条全部处理（`d6929b3`）；合并前编排者复核七资产重新编译逐字节相同、阶段A默认除耗时外逐字节复现|
-|可移植确定性稀疏Cholesky|`claude/v2-portable-cholesky-2026-09-23`，`.claude/worktrees/v2-portable-cholesky-2026-09-23`，基点`517ffbc`|运行中：只依赖Foundation的排序、符号与数值分解，Kernel按`BALLOON_SPARSE_BACKEND`选择后端（分支默认仍为Accelerate），真实系统与动态A/B、计时，之后审查与修复；与第二阶段并发，计时由编排者在空闲时重跑|
-|第三阶段设计（仅文档）|`claude/v2-phase3-design-2026-09-23`，`.claude/worktrees/v2-phase3-design-2026-09-23`，基点`8f512a5`|运行中：摩擦、抓取拖拽、层级与共享气嘴、气体输入与帧内斜坡及喷流、环境介质与浮力、柔软度0/100、连接、窗口最大挤压与退避，对照BEHAVIOR-ACCEPTANCE与1.x语义，两位审查后修订；输出`docs/handoff/v2-world-phase3-design-2026-09-23.md`，编排者审阅后合入并登记需求空白|
+|可移植确定性稀疏Cholesky|`claude/v2-portable-cholesky-2026-09-23`，`.claude/worktrees/v2-portable-cholesky-2026-09-23`，基点`517ffbc`|额度中断：S1实现在中途中断，未提交产物（`PortableSparseCholesky.swift`、`PortableCholeskyTests.swift`、Kernel后端接入、`portable-cholesky-2026-09-23/`的数学日志与红控R1到R5）已保存为`3d2b6a0`（未验证）；S2动态A/B与计时、审查均未运行|
+|第三阶段设计（仅文档）|`claude/v2-phase3-design-2026-09-23`，`.claude/worktrees/v2-phase3-design-2026-09-23`，基点`8f512a5`|草稿已提交`0d62afd`（`docs/handoff/v2-world-phase3-design-2026-09-23.md`，15个实施批次、16条待登记需求空白，只做了公式的有限差分核对）；两位审查与修订因额度中断未运行，编排者尚未审阅，未合入main|
 
 需求方2026-09-23晚锁屏离席至次日：期间只做离屏测试（命令行编译、数值运行、Python出图后按文件查看），不调用Chrome或任何浏览器，不截屏、不启动需要显示的App、不做nextDrawable或EDR显示侧测试。
 
 需求方2026-09-23更正：当前阶段遇到的问题即使涉及核心算法，也先由Claude自行尝试解决，真正高难的才交Astra（已写入接手文档）。
+
+## 额度中断（2026-09-23晚）
+
+三条工作流的子agent先后报「You've hit your weekly limit · resets Sep 26 at 5pm (Asia/Singapore)」。按项目约定额度不足只记录不实施：编排者停止派出新工作，把各轨中断时未提交的产物保存为分支上的WIP提交（见上表，均未验证），未合入main，也不再运行保活。SSF第二轮（决策274）在中断前已合入并复核，不受影响。
+
+额度恢复后（2026-09-26 17:00 Asia/Singapore以后）的续做顺序：
+
+1. 世界接触第二阶段：先在worktree复核`563ec68`（按`world-contact-phase2-2026-09-23/math/`的run-math.sh重跑KernelTests、WorldTests与全部红控），决定保留还是回退I3中间产物，再派实现者完成I3（挤压松手、叠放、七形状三态、成本、回弹分解），之后做两位审查、核验与修复，全部通过后编排者复核并合入main，登记决策275。I1与I2的实现者已自报的结论（例如窗口角点撞球边中段时自由球被击开而非压入约20mm、resize外功另记时空路径线积分）在审查前不写入状态文件。
+2. 可移植稀疏Cholesky：复核`3d2b6a0`（`portable-cholesky-2026-09-23/math/run-math.sh`），完成S1剩余项与S2，再审查与修复；计时在机器空闲时由编排者重跑。
+3. 第三阶段设计：对`0d62afd`跑两位审查与修订，编排者审阅后合入main并登记需求空白，再按文档的实施批次派工。
+4. 原会话内可用`resumeFromRunId`续跑（第二阶段`wf_839ccb8b-b5b`、Cholesky`wf_754ecb68-976`、设计`wf_a5ea3397-e5f`），已完成的agent从缓存返回，但失败的agent会从头开始而不知道WIP提交，续跑前应在提示中补写WIP提交号；新会话则按本节重新派工。
 
 ## 编排者裁决记录
 
