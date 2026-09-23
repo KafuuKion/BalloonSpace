@@ -33,7 +33,7 @@
 
 Astra给出的2D路径及环唯一出边配对证明已由Sol复核：在剩余边界图上，每个二价点配给不同出边，路径至少剩一条未配边，闭环也可一一配对；由点到边距离不大于点到端点距离，且`b`非负、随距离递减，可得该候选局部密度`Ψ_i≥0`。这不证明每个方向的力均排斥，也不是动态通过。凹角样例的`PE+PE-PP`完整局部Hessian有2个负、2个数值零、4个正特征值；精确梯度范数为2.94428361，正特征空间外分量范数0.17755633，占6.0305%，不能丢弃。从同一标量能量做步长`1e-4`中心差分，gradient最大绝对误差3.40e-8、Hessian最大绝对误差4.31e-7。实现须对完整局部对称Hessian作特征分解，构造`H+=Q+Λ+Q+ᵀ`，并将梯度正空间投影`Q+f+`与`g_perp`区分；`g_perp`按其余特征向量投影直接累加进基础方程梯度，不能通过`g-Q+f+`大数相减求得。固定自由度先裁剪，再投影负特征值为0。这样保留的是对应PSD近似Newton方程；数值稳定性与成本仍待原型测量。不得加对角、物理帽或残差宽限。
 
-`PP+PP-PP`和`PP+PE-PP`的同分支项须先符号消去。仍需校正的共享连接局部组，其能量、gradient与完整Hessian必须来自同一标量；多组接触重叠时不得假定局部块彼此独立。原型只修改独立data中的`Kernel.swift`和对应测试，不改正式Kernel或产品参数。当前`areaWeightedBarrier`作为既有历史A/B保留。数学门已通过；下一步依次是12帧notes、384帧完整手势、既有round/treble四条回归，已派原Sol执行但尚无结果，不能宣称修好SVG。默认单SVG通常自动生成合理三态，手动编辑是独立能力；接触离散是必要条件之一，不意味着已满足SVG泛化。
+`PP+PP-PP`和`PP+PE-PP`的同分支项须先符号消去。仍需校正的共享连接局部组，其能量、gradient与完整Hessian必须来自同一标量；多组接触重叠时不得假定局部块彼此独立。原型只修改独立data中的`Kernel.swift`和对应测试，不改正式Kernel或产品参数。当前`areaWeightedBarrier`作为既有历史A/B保留。数学门通过后的12帧notes、384帧完整手势及round/treble四条后置回归均已完成，限定结果见本页「已完成的限定动态门」及`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-boundary-integrated-contact-2026-09-23/README.md`；不代表修好SVG。默认单SVG通常自动生成合理三态，手动编辑是独立能力；接触离散是必要条件之一，不意味着已满足SVG泛化。
 
 
 本次数学门与回归日志见`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-boundary-integration/README.md`。独立原型实现边界能量E/g/H、固定自由度裁剪、PSD谱投影及完整力分解，非活动接触不分配Hessian；正式Kernel未改。53/53包括原有50项，两个红控分别按预期暴露漏掉非正谱空间力与共享校正。下一阶段按12帧notes→384帧完整手势→round/treble既有4条回归顺序，现由原Sol执行，结果未回。
