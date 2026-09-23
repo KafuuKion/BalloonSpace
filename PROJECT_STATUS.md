@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-2026-09-23 Claude Opus 5.5进展（需求方同日更正：当前阶段遇到的问题即使涉及核心算法也先由Claude自行尝试解决，真正高难的才交Astra）：决策273已合入main（合并提交`74be68e`，分支`claude/v2-world-contact-2026-09-23`）。data原型新增World双球联合接触、静态与移动外部折线、地面、严格正间隙seed z与整段原子提交；KernelTests 59/59数值输出不变，WorldTests 26/26，红控R1到R25全部变红；零重力round两球相撞与直墙0.3、1.0m/s推球短门均0交叉0反向且能分离或持续推进，恢复系数0.135偏低，观感未验。角点、resize、圆角外包折线、首次压入、孔内物体、层级与共享气嘴、摩擦、连接、地面动态与多球密排仍未做。单SVG自动三态另开分支`claude/v2-tri-state-ssf-2026-09-23`：设计研究选定源项散度流SSF（`docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md`，默认孔比登记Q55），阶段A七资产静态认证全过，但无结口装饰SVG放气态不可辨识、薄环（孔占比>0.7213）max外轮廓缩小、非圆孔细长化，SSF暂不作为产品路径；有限阶段B动态证据运行中，之后由Claude自行迭代孔缩小规律与放气态颈框，未合入main。
+2026-09-23 Claude Opus 5.5进展（需求方同日更正：当前阶段遇到的问题即使涉及核心算法也先由Claude自行尝试解决，真正高难的才交Astra）：决策273已合入main（合并提交`74be68e`，分支`claude/v2-world-contact-2026-09-23`）。进展、编排者裁决与中断恢复方法集中记录在`docs/handoff/claude-v2-progress-2026-09-23.md`。data原型新增World双球联合接触、静态与移动外部折线、地面、严格正间隙seed z与整段原子提交；KernelTests 59/59数值输出不变，WorldTests 26/26，红控R1到R25全部变红；零重力round两球相撞与直墙0.3、1.0m/s推球短门均0交叉0反向且能分离或持续推进，恢复系数0.135偏低，观感未验。角点、resize、圆角外包折线、首次压入、孔内物体、层级与共享气嘴、摩擦、连接、地面动态与多球密排仍未做。单SVG自动三态另开分支`claude/v2-tri-state-ssf-2026-09-23`：设计研究选定源项散度流SSF（`docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md`，默认孔比登记Q55），阶段A七资产静态认证全过，但无结口装饰SVG放气态不可辨识、薄环（孔占比>0.7213）max外轮廓缩小、非圆孔细长化，SSF暂不作为产品路径；有限阶段B动态证据运行中，之后由Claude自行迭代孔缩小规律与放气态颈框，未合入main。
 
 下一阶段接手入口：`docs/handoff/claude-v2-next-stage-2026-09-23.md`。用户要求Astra收窄到核心模型，后续工程阶段集中交Claude；Claude已开始运行，进展见上一段；SVG自动三态未解决。
 
