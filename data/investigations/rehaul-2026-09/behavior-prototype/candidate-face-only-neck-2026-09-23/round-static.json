@@ -1,0 +1,38 @@
+{
+  "areaConstraintsUnchanged" : true,
+  "contactScaleUnchanged" : true,
+  "date" : "2026-09-23",
+  "knotConstraintsUnchanged" : true,
+  "materialMassesUnchanged" : true,
+  "normalReferenceFrozen" : true,
+  "originalDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 91,
+    "neck" : 5
+  },
+  "protectedTriangleModuliUnchanged" : true,
+  "shape" : "round",
+  "shoulderSMeters" : 0.03842247893941034,
+  "softNeckFaceDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 0,
+    "neck" : 0
+  },
+  "softenedTriangles" : 11,
+  "sourceCommit" : "c62ca27116dffb68d75ca679c6ede4470759988d",
+  "triangle0Indices" : [
+    0,
+    1,
+    2
+  ],
+  "triangle0OriginalMu" : 73.75297148052725,
+  "triangle0SoftNeckFaceMu" : 73.75297148052725,
+  "triangle0UniformFaceMu" : 73.75297148052725,
+  "triangleTopologyDmAndAreasUnchanged" : true,
+  "uniformFaceDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 0,
+    "neck" : 0
+  },
+  "uniformTriangleModuliUnchanged" : true
+}

@@ -1,0 +1,399 @@
+{
+  "date": "2026-09-23",
+  "source": "four already saved full JSON runs; no physics rerun",
+  "shortSegmentDefinition": "Euclidean distance of fixed material-section midpoints: root to knot, knot to lip, root to lip",
+  "shapes": {
+    "round": {
+      "uniform-face": {
+        "f0": {
+          "state": "normal",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": 2.7755575615628914e-13,
+          "goalAreaSquareMeters": 0.07353615975893807,
+          "actualAreaSquareMeters": 0.07353615975893806,
+          "neckLengthsMeters": {
+            "q25": 0.009610624469330743,
+            "q50": 0.019216244204183375,
+            "q75": 0.02882186393903601,
+            "root": 0,
+            "shoulder": 0.03842813591324045
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.01818808160970757,
+            "lip": 0.011327276815343845,
+            "q25": 0.010453673235653493,
+            "q50": 0.01421385631113159,
+            "q75": 0.017974039386609575,
+            "root": 0.011530937511680352,
+            "shoulder": 0.023061875023360656
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.003550423018901294,
+            "knotToLipMidpointMeters": 0.000986800117338918,
+            "rootToLipMidpointMeters": 0.0042450426428694505
+          },
+          "rigidRemovedDeformationMeters": 2.7520893541793254e-18
+        },
+        "f120": {
+          "state": "max hold end",
+          "fill": 1,
+          "pressureNewtonsPerMeter": 31.374260964647792,
+          "goalAreaSquareMeters": 0.12951446334625547,
+          "actualAreaSquareMeters": 0.12794575029802308,
+          "neckLengthsMeters": {
+            "q25": 0.01257672778440125,
+            "q50": 0.025228493363556266,
+            "q75": 0.03789731164736558,
+            "root": 0,
+            "shoulder": 0.05056959303696363
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.018210848118323887,
+            "lip": 0.012256742841938003,
+            "q25": 0.013655067318949044,
+            "q50": 0.018729106845754597,
+            "q75": 0.023706720685360814,
+            "root": 0.01403375832792551,
+            "shoulder": 0.03042197409334496
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.00534059780271029,
+            "knotToLipMidpointMeters": 0.00046720431169021545,
+            "rootToLipMidpointMeters": 0.005283560621632382
+          },
+          "rigidRemovedDeformationMeters": 0.052428209928167956
+        },
+        "f240": {
+          "state": "return hold end",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": 5.551115123125783e-13,
+          "goalAreaSquareMeters": 0.07353615975893807,
+          "actualAreaSquareMeters": 0.07353615975893804,
+          "neckLengthsMeters": {
+            "q25": 0.009610624469330887,
+            "q50": 0.01921624420418349,
+            "q75": 0.02882186393903604,
+            "root": 0,
+            "shoulder": 0.03842813591324049
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.01818808160970762,
+            "lip": 0.011327276815343847,
+            "q25": 0.01045367323565356,
+            "q50": 0.014213856311131576,
+            "q75": 0.017974039386609648,
+            "root": 0.011530937511680377,
+            "shoulder": 0.023061875023360674
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.003550423018901289,
+            "knotToLipMidpointMeters": 0.0009868001173389401,
+            "rootToLipMidpointMeters": 0.004245042642869437
+          },
+          "rigidRemovedDeformationMeters": 1.3103665160390972e-16
+        }
+      },
+      "soft-neck-face": {
+        "f0": {
+          "state": "normal",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": 2.7755575615628914e-13,
+          "goalAreaSquareMeters": 0.07353615975893807,
+          "actualAreaSquareMeters": 0.07353615975893806,
+          "neckLengthsMeters": {
+            "q25": 0.009610624469330743,
+            "q50": 0.019216244204183375,
+            "q75": 0.02882186393903601,
+            "root": 0,
+            "shoulder": 0.03842813591324045
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.01818808160970757,
+            "lip": 0.011327276815343845,
+            "q25": 0.010453673235653493,
+            "q50": 0.01421385631113159,
+            "q75": 0.017974039386609575,
+            "root": 0.011530937511680352,
+            "shoulder": 0.023061875023360656
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.003550423018901294,
+            "knotToLipMidpointMeters": 0.000986800117338918,
+            "rootToLipMidpointMeters": 0.0042450426428694505
+          },
+          "rigidRemovedDeformationMeters": 2.7520893541793254e-18
+        },
+        "f120": {
+          "state": "max hold end",
+          "fill": 1,
+          "pressureNewtonsPerMeter": 31.101831170243788,
+          "goalAreaSquareMeters": 0.12951446334625547,
+          "actualAreaSquareMeters": 0.12795937178774328,
+          "neckLengthsMeters": {
+            "q25": 0.026633216327288486,
+            "q50": 0.04618537473356257,
+            "q75": 0.06146496289538754,
+            "root": 0,
+            "shoulder": 0.07453663963334804
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.018220303236817923,
+            "lip": 0.014092807437411072,
+            "q25": 0.022246443378961464,
+            "q50": 0.02417446183737482,
+            "q75": 0.026083496886479776,
+            "root": 0.018717200256823083,
+            "shoulder": 0.031212732626174914
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.006946925911643801,
+            "knotToLipMidpointMeters": 0.001689106544777193,
+            "rootToLipMidpointMeters": 0.005264043754156582
+          },
+          "rigidRemovedDeformationMeters": 0.05576142064213605
+        },
+        "f240": {
+          "state": "return hold end",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": -8.493206138382448e-11,
+          "goalAreaSquareMeters": 0.07353615975893807,
+          "actualAreaSquareMeters": 0.07353615975894232,
+          "neckLengthsMeters": {
+            "q25": 0.009610624469331074,
+            "q50": 0.019216244204183948,
+            "q75": 0.028821863939036824,
+            "root": 0,
+            "shoulder": 0.03842813591324151
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.018188081609708088,
+            "lip": 0.011327276815344164,
+            "q25": 0.010453673235653793,
+            "q50": 0.01421385631113186,
+            "q75": 0.017974039386609984,
+            "root": 0.011530937511680618,
+            "shoulder": 0.023061875023361284
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.0035504230189013727,
+            "knotToLipMidpointMeters": 0.0009868001173389534,
+            "rootToLipMidpointMeters": 0.004245042642869482
+          },
+          "rigidRemovedDeformationMeters": 5.060585618806771e-15
+        }
+      },
+      "fullCenterMm": [
+        269.4746629704705,
+        -327.33975742260594
+      ],
+      "fullSpanMm": [
+        370.069748527109,
+        554.3238101721635
+      ],
+      "detailCenterMm": [
+        269.3346755774946,
+        -532.6197929864434
+      ],
+      "detailSpanMm": [
+        31.212728007505433,
+        143.76373904448872
+      ]
+    },
+    "treble": {
+      "uniform-face": {
+        "f0": {
+          "state": "normal",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": -2.7755575615628914e-13,
+          "goalAreaSquareMeters": 0.07316364646796222,
+          "actualAreaSquareMeters": 0.07316364646796224,
+          "neckLengthsMeters": {
+            "q25": 0.0037308257781848405,
+            "q50": 0.0074521285486227225,
+            "q75": 0.011173431319060659,
+            "root": 0,
+            "shoulder": 0.014894734089498596
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.013823631780527625,
+            "lip": 0.0122679696406942,
+            "q25": 0.009815662519998835,
+            "q50": 0.01187311884588868,
+            "q75": 0.013930575171778557,
+            "root": 0.007994015748834224,
+            "shoulder": 0.01598803149766846
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.005203345357520273,
+            "knotToLipMidpointMeters": 0.002748164798610313,
+            "rootToLipMidpointMeters": 0.007207100358907203
+          },
+          "rigidRemovedDeformationMeters": 3.635620349621537e-18
+        },
+        "f120": {
+          "state": "max hold end",
+          "fill": 1,
+          "pressureNewtonsPerMeter": 30.608495641525344,
+          "goalAreaSquareMeters": 0.12633764217060017,
+          "actualAreaSquareMeters": 0.1248072173885239,
+          "neckLengthsMeters": {
+            "q25": 0.004852812960166796,
+            "q50": 0.009690673023430026,
+            "q75": 0.014528533086693364,
+            "root": 0,
+            "shoulder": 0.019366844918280307
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.013851662876096646,
+            "lip": 0.012882061453045948,
+            "q25": 0.01247232881261187,
+            "q50": 0.015262129270496779,
+            "q75": 0.018051931262611204,
+            "root": 0.00998492445168462,
+            "shoulder": 0.020839008770640037
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.0065112554811600385,
+            "knotToLipMidpointMeters": 0.0030837681697701304,
+            "rootToLipMidpointMeters": 0.008983079946691824
+          },
+          "rigidRemovedDeformationMeters": 0.05153335355948501
+        },
+        "f240": {
+          "state": "return hold end",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": -1.2573275753879898e-10,
+          "goalAreaSquareMeters": 0.07316364646796222,
+          "actualAreaSquareMeters": 0.07316364646796851,
+          "neckLengthsMeters": {
+            "q25": 0.003730825778184731,
+            "q50": 0.007452128548621265,
+            "q75": 0.011173431319057797,
+            "root": 0,
+            "shoulder": 0.014894734089494299
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.013823631780527628,
+            "lip": 0.01226796964069157,
+            "q25": 0.00981566251998147,
+            "q50": 0.011873118845860186,
+            "q75": 0.013930575171738933,
+            "root": 0.007994015748825464,
+            "shoulder": 0.0159880314976166
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.005203345357517099,
+            "knotToLipMidpointMeters": 0.0027481647986089914,
+            "rootToLipMidpointMeters": 0.00720710035890288
+          },
+          "rigidRemovedDeformationMeters": 1.159576574610279e-11
+        }
+      },
+      "soft-neck-face": {
+        "f0": {
+          "state": "normal",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": -2.7755575615628914e-13,
+          "goalAreaSquareMeters": 0.07316364646796222,
+          "actualAreaSquareMeters": 0.07316364646796224,
+          "neckLengthsMeters": {
+            "q25": 0.0037308257781848405,
+            "q50": 0.0074521285486227225,
+            "q75": 0.011173431319060659,
+            "root": 0,
+            "shoulder": 0.014894734089498596
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.013823631780527625,
+            "lip": 0.0122679696406942,
+            "q25": 0.009815662519998835,
+            "q50": 0.01187311884588868,
+            "q75": 0.013930575171778557,
+            "root": 0.007994015748834224,
+            "shoulder": 0.01598803149766846
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.005203345357520273,
+            "knotToLipMidpointMeters": 0.002748164798610313,
+            "rootToLipMidpointMeters": 0.007207100358907203
+          },
+          "rigidRemovedDeformationMeters": 3.635620349621537e-18
+        },
+        "f120": {
+          "state": "max hold end",
+          "fill": 1,
+          "pressureNewtonsPerMeter": 30.573825102115368,
+          "goalAreaSquareMeters": 0.12633764217060017,
+          "actualAreaSquareMeters": 0.1248089509154944,
+          "neckLengthsMeters": {
+            "q25": 0.005622770685541452,
+            "q50": 0.011195036105722707,
+            "q75": 0.016767301525904187,
+            "root": 0,
+            "shoulder": 0.02232486953840499
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.013855330330272867,
+            "lip": 0.012897710666679696,
+            "q25": 0.013580113761056146,
+            "q50": 0.016420845799919533,
+            "q75": 0.019264700499680695,
+            "root": 0.011168465187918655,
+            "shoulder": 0.02209372738573748
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.006715131013456409,
+            "knotToLipMidpointMeters": 0.002999101217243741,
+            "rootToLipMidpointMeters": 0.009063895425914292
+          },
+          "rigidRemovedDeformationMeters": 0.051795567498227876
+        },
+        "f240": {
+          "state": "return hold end",
+          "fill": 0.5,
+          "pressureNewtonsPerMeter": -1.2573275753879898e-10,
+          "goalAreaSquareMeters": 0.07316364646796222,
+          "actualAreaSquareMeters": 0.07316364646796851,
+          "neckLengthsMeters": {
+            "q25": 0.003730825778185468,
+            "q50": 0.007452128548622056,
+            "q75": 0.011173431319058643,
+            "root": 0,
+            "shoulder": 0.014894734089495314
+          },
+          "sectionWidthsMeters": {
+            "knot": 0.013823631780527607,
+            "lip": 0.012267969640691413,
+            "q25": 0.009815662519977194,
+            "q50": 0.011873118845855658,
+            "q75": 0.013930575171734152,
+            "root": 0.007994015748821748,
+            "shoulder": 0.015988031497611424
+          },
+          "shortNozzleSegments": {
+            "rootToKnotMidpointMeters": 0.005203345357516673,
+            "knotToLipMidpointMeters": 0.0027481647986091866,
+            "rootToLipMidpointMeters": 0.0072071003589028095
+          },
+          "rigidRemovedDeformationMeters": 1.159344842171802e-11
+        }
+      },
+      "fullCenterMm": [
+        265.4698954246015,
+        -287.4284511009661
+      ],
+      "fullSpanMm": [
+        439.435577777066,
+        558.0532028960424
+      ],
+      "detailCenterMm": [
+        164.96208675715621,
+        -519.7299696598133
+      ],
+      "detailSpanMm": [
+        47.105404743855246,
+        93.45016577834798
+      ]
+    }
+  }
+}
