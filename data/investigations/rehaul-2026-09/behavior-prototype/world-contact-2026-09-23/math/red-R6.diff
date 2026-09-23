@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1451,6 +1451,8 @@
+             segments.append(diagnostic)
+             return nil
+         case .failed(let record):
++            obstacleTime = record.time + record.h
++            obstacleOffsets = record.obstacleOffsetsEnd
+             guard splitDepth < configuration.maxSplitDepth else { return record }
+             splits += 1
+             if let record = advance(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }

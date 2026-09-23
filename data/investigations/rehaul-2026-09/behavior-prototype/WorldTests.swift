@@ -1,7 +1,7 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W11. Build (from behavior-prototype):
+// Decision 272 world-contact math gates W1-W17. Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
@@ -311,7 +311,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     var velocities = (0..<11).map { _ in Vec2(x: (random.next() - 0.5) * 2e-4, y: (random.next() - 0.5) * 2e-4) }
     velocities[5] = Vec2(x: 0.0, y: -1.5e-3)
     var kernelA = try notchKernel(velocities: velocities)
-    var worldA = try World(bodies: [kernelA], configuration: WorldConfiguration(areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear))
+    var worldA = try World(bodies: [kernelA], configuration: WorldConfiguration(areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear, newtonStart: .committedStart))
     var notchReasons: [String] = []
     var notchSelfRows = 0
     for substep in 0..<6 {
@@ -335,7 +335,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     let fanVelocities = (0..<13).map { i in Vec2(x: 0.05 * sin(Double(i)), y: 0.05 * cos(Double(i))) }
     var kernelB = try fanKernel(boundary: square, center: Vec2(x: 0.05, y: 0.05), mu: 60.0, mass: 1e-3, velocities: fanVelocities, fixed: [0], airDrag: 2e-3, tau: 0.04)
     kernelB.setGrab(GrabConstraint(vertex: 6, target: Vec2(x: 0.12, y: 0.11)))
-    var worldB = try World(bodies: [kernelB])
+    var worldB = try World(bodies: [kernelB], configuration: WorldConfiguration(newtonStart: .committedStart))
     for frame in 0..<3 {
         let target = Vec2(x: 0.1 + 0.01 * Double(frame + 1), y: 0.1 + 0.005 * Double(frame + 1))
         kernelB.setGrab(GrabConstraint(vertex: 6, target: target))
@@ -361,7 +361,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     let grabStart = asset.normal[grabVertex]
     let direction = (nearCenter - grabStart) / (nearCenter - grabStart).length
     var kernelC = try assetKernel(asset, totalMass: mass.totalMass, airDrag: mass.airDrag, fixed: [84, 83])
-    var worldC = try World(bodies: [kernelC])
+    var worldC = try World(bodies: [kernelC], configuration: WorldConfiguration(newtonStart: .committedStart))
     var controlC = kernelC
     var notesSubsteps = 0
     var notesOuter = 0
@@ -1002,6 +1002,270 @@ private func testW12IslandMergeOnPathOverlap() throws {
     print("W12 aloneReach=\(aloneReach) islands=\(segment.islands) merges=\(segment.islandMerges) stop=\(segment.stopReason) crossRows=\(segment.crossRows) minGap=\(segment.minimumCrossGap!) reach=\(reach) BleftMid=\(leftB) outer=\(segment.outer.count)")
 }
 
+// MARK: Moving external geometry: feasible seed and atomic segments
+
+private let hSegment = 1.0 / 240.0
+
+/// Rectangle obstacle [x0,x1]x[y0,y1] translating with constant `velocity` from t=0 until `stop`, then at rest.
+private func movingRectangle(x0: Double, x1: Double, y0: Double, y1: Double, velocity: Vec2, stop: Double = 1.0) -> KinematicPolyline {
+    KinematicPolyline(
+        vertices: [Vec2(x: x0, y: y0), Vec2(x: x1, y: y0), Vec2(x: x1, y: y1), Vec2(x: x0, y: y1)],
+        keyframes: [KinematicKeyframe(time: 0.0, offset: .zero), KinematicKeyframe(time: stop, offset: velocity * stop)]
+    )
+}
+
+/// Boundary-only strip between two parallel rails of `count` points each, quad-strip triangulated: every particle is a
+/// boundary point, so a feasible seed can translate it rigidly.
+private func stripKernel(rail0: [Vec2], rail1: [Vec2], mu: Double = 60.0, mass: Double = 1e-4, tau: Double = 0.0) throws -> Kernel {
+    let n = rail0.count
+    let positions = rail0 + rail1
+    var ring = [0] + Array(n..<(2 * n)) + Array((1..<n).reversed())
+    if Geometry.signedArea(positions: positions, indices: ring) < 0.0 { ring.reverse() }
+    var triangles: [TriangleShapeConstraint] = []
+    for j in 0..<(n - 1) {
+        for var tri in [[j, n + j, n + j + 1], [j, n + j + 1, j + 1]] {
+            if Geometry.signedArea(positions: positions, indices: tri) < 0.0 { tri.swapAt(1, 2) }
+            triangles.append(try TriangleShapeConstraint(i0: tri[0], i1: tri[1], i2: tri[2], referencePositions: positions, shearModulusMu2D: mu))
+        }
+    }
+    let area = abs(Geometry.signedArea(positions: positions, indices: ring))
+    let reference = ReferenceShape(
+        restPositions: positions, rings: [Ring(indices: ring, role: .outer)], distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: area, normalArea: area, maxArea: area), neck: nil, triangleConstraints: triangles
+    )
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: Array(repeating: .zero, count: positions.count), inverseMasses: Array(repeating: 1.0 / mass, count: positions.count)),
+        reference: reference, parameters: KernelParameters(dampingRate: 0.0, materialRelaxationTime: tau)
+    )
+}
+
+private func norm(_ values: [Double]) -> Double { sqrt(values.reduce(0.0) { $0 + $1 * $1 }) }
+
+private func maxDistance(_ a: [Vec2], _ b: [Vec2]) -> Double { zip(a, b).reduce(0.0) { max($0, ($1.0 - $1.1).length) } }
+
+private func stateSnapshot(_ world: World) -> [String] {
+    var lines: [String] = []
+    for body in world.bodies {
+        let s = body.kernel.state
+        lines.append("\(s.positions.map { [$0.x.bitPattern, $0.y.bitPattern] })")
+        lines.append("\(s.velocities.map { [$0.x.bitPattern, $0.y.bitPattern] })")
+        lines.append("\(s.previousPositions.map { [$0.x.bitPattern, $0.y.bitPattern] })")
+        lines.append("\(body.kernel.fill.bitPattern)")
+    }
+    lines.append("\(world.time.bitPattern) \(world.obstacleTime.bitPattern)")
+    lines.append("\(world.obstacleOffsets.map { [$0.x.bitPattern, $0.y.bitPattern] })")
+    return lines
+}
+
+// MARK: W13 naive baseline (task W12): wall at W1, Newton from x0
+
+private func testW13NaiveBaselineCannotAdvance() throws {
+    let radius = 0.005
+    let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+    let gap = 0.5 * hContact
+    let speed = 0.2
+    let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: speed, y: 0.0))
+    let advance = speed * hSegment
+    var naive = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0))
+    let x0 = naive.bodies[0].kernel.state.positions
+    let w1 = [wall.offset(at: hSegment)]
+    let startViolation = naive.endStateViolation([x0], obstacleOffsets: w1)
+    try expect(startViolation != nil, "x0 must be an infeasible state against the wall at W1")
+    let y = [naive.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)]
+    let newton = naive.solveSegment(initialIterate: [x0], inertialTarget: y, h: hSegment, obstacleOffsets: w1)
+    let newtonViolation = newton.stopReason.isSuccess ? naive.endStateViolation(newton.positions, obstacleOffsets: w1) : newton.stopReason
+    try expect(newtonViolation != nil, "Newton from x0 with the wall at W1 must not produce a committable state")
+    let before = stateSnapshot(naive)
+    let naiveResult = naive.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(naiveResult.stopReason == .infeasibleStart && stateSnapshot(naive) == before, "naive start must be rejected without advancing: \(naiveResult.stopReason)")
+    var naiveSplit = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], newtonStart: .committedStart))
+    let splitResult = naiveSplit.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(!splitResult.stopReason.isSuccess && naiveSplit.time == 0.0, "halving to depth 3 must not rescue the naive start: \(splitResult.stopReason) time \(naiveSplit.time)")
+    var seeded = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], maxSplitDepth: 0))
+    let seededResult = seeded.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(seededResult.stopReason.isSuccess, "seeded segment must advance: \(seededResult.stopReason)")
+    let segment = seededResult.segments[0]
+    let leftmost = seeded.bodies[0].kernel.state.positions[8].x - x0[8].x
+    try expect((segment.minimumExternalGap ?? 0.0) > 0.0 && segment.externalRows > 0, "seeded result must end in positive-gap wall contact")
+    try expect(leftmost >= advance - gap, "contact point must keep up with the wall: moved \(leftmost), wall \(advance)")
+    print("W13 wallAdvance=\(advance) startGap=\(gap) naiveStart=\(startViolation!) naiveNewton=\(newton.stopReason)->\(newtonViolation!) naiveStep=\(naiveResult.stopReason) naiveSplitStep=\(splitResult.stopReason) depth=\(splitResult.failure?.splitDepth ?? -1) splits=\(splitResult.splits); seeded=\(seededResult.stopReason) seedRounds=\(segment.seedRounds) seedConstraints=\(segment.seedConstraints) externalRows=\(segment.externalRows) minGap=\(segment.minimumExternalGap!) contactPointMoved=\(leftmost)")
+}
+
+// MARK: W14 seed properties (task W13)
+
+private func testW14SeedProperties() throws {
+    let radius = 0.005
+    let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: -0.05, y: 0.01), count: 17), tau: 0.04)
+    let gap = 0.5 * hContact
+    let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 0.2, y: 0.0))
+    let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    let x0 = world.bodies[0].kernel.state.positions
+    let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
+    let w0 = world.obstacleOffsets
+    let w1 = [wall.offset(at: hSegment)]
+    let seed = world.feasibleSeed(x0: [x0], y: [y], w0: w0, w1: w1)
+    guard let zs = seed.z else { throw TestFailure.assertion("seed must be found: \(seed.reason)") }
+    let z = zs[0]
+    let layout = world.makeLayout(bodyIndices: [0])
+    let seedPath = world.relativePath(layout: layout, start: [x0], end: [z], from: w0, to: w1)
+    try expect(world.earliestSpaceTimeEvent(layout: layout, positions: seedPath.positions, displacements: seedPath.displacements) == nil, "(x0,W0)->(z,W1) must be contact-free")
+    let seedGap = world.contactState(positions: [z], obstacleOffsets: w1).external ?? 0.0
+    try expect(seedGap > 0.0 && !seed.constraints.isEmpty && maxDistance(z, y) > 0.0, "z must be a strictly positive-gap correction of y")
+    try expect(world.bodies[0].kernel.feasiblePredictionScale(positions: x0, displacements: zip(z, x0).map { $0 - $1 }) == 1.0, "x0->z must keep every triangle feasible")
+    var committed = world
+    let result = committed.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(result.stopReason == .converged, "seeded segment must converge: \(result.stopReason)")
+    let state = committed.bodies[0].kernel.state
+    let x = state.positions
+    try expect(maxDistance(x, z) > 1e-7, "z must not be committed")
+    try expect(state.previousPositions == x0 && zip(zip(x, x0), state.velocities).allSatisfy { ($0.0 - $0.1) / hSegment == $1 }, "commit must be x with v=(x-x0)/h")
+    let fromSeed = world.solveSegment(initialIterate: [z], inertialTarget: [y], h: hSegment, obstacleOffsets: w1)
+    try expect(fromSeed.positions[0] == x, "committed result must be Newton from z toward y")
+    func gradientNorm(_ positions: [Vec2], target: [Vec2]) -> Double {
+        let island = world.islandPositions(layout: layout, bodyPositions: [positions], obstacleOffsets: w1)
+        return norm(world.assemble(layout: layout, positions: island, substepStart: [x0], inertialTarget: [target], h: hSegment).system.gradient)
+    }
+    let gradientAtX = gradientNorm(x, target: y)
+    let gradientAtZ = gradientNorm(z, target: y)
+    let gradientWrongTarget = gradientNorm(x, target: z)
+    try expect(gradientAtX <= 1e-6 * gradientAtZ && gradientWrongTarget >= 1e3 * gradientAtX, "x must be a stationary point of the true-target energy: |g(x)|=\(gradientAtX) |g(z)|=\(gradientAtZ) |g_z(x)|=\(gradientWrongTarget)")
+    let rigid = x0.map { $0 + (w1[0] - w0[0]) }
+    let rigidPath = world.relativePath(layout: layout, start: [x0], end: [rigid], from: w0, to: w1)
+    try expect(world.earliestSpaceTimeEvent(layout: layout, positions: rigidPath.positions, displacements: rigidPath.displacements) == nil, "rigid wall-following start must be feasible")
+    let fromRigid = world.solveSegment(initialIterate: [rigid], inertialTarget: [y], h: hSegment, obstacleOffsets: w1)
+    try expect(fromRigid.stopReason == .converged, "Newton from the rigid start must converge: \(fromRigid.stopReason)")
+    let spread = maxDistance(fromRigid.positions[0], x)
+    try expect(spread <= 1e-8, "two feasible starts must reach the same solution: \(spread)")
+    let externalRows = result.segments[0].externalRows
+    print("W14 seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) |z-y|max=\(maxDistance(z, y)) seedGap=\(seedGap) |x-z|max=\(maxDistance(x, z)) |g_y(x)|=\(gradientAtX) |g_y(z)|=\(gradientAtZ) |g_z(x)|=\(gradientWrongTarget) outerFromSeed=\(fromSeed.outer.count) outerFromRigid=\(fromRigid.outer.count) |x_seed-x_rigid|max=\(spread) externalRows=\(externalRows) endGap=\(result.segments[0].minimumExternalGap!)")
+}
+
+// MARK: W15 sustained push (task W14)
+
+private func testW15SustainedPush() throws {
+    let radius = 0.01
+    let count = 16
+    let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: count), center: .zero, mu: 60.0, mass: 1e-3, tau: 0.04)
+    let gap = 0.5 * hContact
+    let speed = 0.2
+    let face = -radius - gap
+    let wall = movingRectangle(x0: face - 0.02, x1: face, y0: -0.05, y1: 0.05, velocity: Vec2(x: speed, y: 0.0))
+    var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    let masses = world.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
+    let totalMass = masses.reduce(0.0, +)
+    func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+    let kinetic0 = kinetic()
+    let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    var externalWork = 0.0
+    var drag = 0.0
+    var material = 0.0
+    var minimumGap = Double.infinity
+    var maxRounds = 0
+    var maxConstraints = 0
+    var contactSubsteps = 0
+    var splits = 0
+    var boundaryVelocities: [Double] = []
+    var centroidVelocities: [Double] = []
+    var frameGaps: [Double] = []
+    let substeps = 120
+    for frame in 0..<(substeps / 2) {
+        let result = world.step(dt: 2.0 * hSegment, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "frame \(frame) must advance: \(result.stopReason) \(String(describing: result.failure?.reason))")
+        splits += result.splits
+        for segment in result.segments {
+            let segmentGap = segment.minimumExternalGap ?? .infinity
+            try expect(segmentGap > 0.0, "gap must stay positive")
+            minimumGap = min(minimumGap, segmentGap)
+            maxRounds = max(maxRounds, segment.seedRounds)
+            maxConstraints = max(maxConstraints, segment.seedConstraints)
+            if segment.externalRows > 0 { contactSubsteps += 1 }
+            externalWork += segment.externalWork
+            drag += segment.dragDissipation
+            material += segment.materialDissipation
+        }
+        frameGaps.append(result.segments.last!.minimumExternalGap!)
+        let state = world.bodies[0].kernel.state
+        try expect(world.bodies[0].kernel.topologyIsValid(positions: state.positions, checkOrientation: true), "no crossing or inversion")
+        let wallFace = face + world.obstacleOffsets[0].x
+        let contact = (0..<count).filter { state.positions[$0].x - wallFace < hContact }
+        centroidVelocities.append(zip(state.velocities, masses).reduce(0.0) { $0 + $1.0.x * $1.1 } / totalMass)
+        boundaryVelocities.append(contact.isEmpty ? .nan : contact.map { state.velocities[$0].x }.reduce(0.0, +) / Double(contact.count))
+    }
+    let kinetic1 = kinetic()
+    let stored1 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    let residual = (kinetic1 - kinetic0) + (stored1 - stored0) + drag + material - externalWork
+    let contactFrames = boundaryVelocities.indices.filter { !boundaryVelocities[$0].isNaN }
+    try expect(!contactFrames.isEmpty, "the wall must reach the body")
+    let boundaryError = contactFrames.map { abs(boundaryVelocities[$0] - speed) / speed }.max()!
+    let lastContact = contactFrames.max()!
+    let finalCentroid = centroidVelocities.last!
+    let impulseWork = totalMass * finalCentroid * speed
+    print("W15 substeps=\(substeps) speed=\(speed) mass=\(totalMass) splits=\(splits) minGap=\(minimumGap) contactSubsteps=\(contactSubsteps) maxSeedRounds=\(maxRounds) maxSeedConstraints=\(maxConstraints) contactFrames=\(contactFrames.map { $0 + 1 }) boundaryVelRelErrInContact=\(boundaryError) finalCentroidV/v=\(finalCentroid / speed) centroidV=\(centroidVelocities.prefix(8).map { String(format: "%.4f", $0) }.joined(separator: ",")),... boundaryV=\(boundaryVelocities.prefix(8).map { $0.isNaN ? "-" : String(format: "%.4f", $0) }.joined(separator: ",")),... gapLastContact=\(frameGaps[lastContact]) gapEnd=\(frameGaps.last!) W_ext=\(externalWork) M*v_end*v=\(impulseWork) relDiff=\(abs(externalWork - impulseWork) / externalWork) dKE=\(kinetic1 - kinetic0) dStored=\(stored1 - stored0) drag=\(drag) material=\(material) residual=\(residual)")
+    try expect(abs(externalWork - impulseWork) <= 1e-3 * externalWork, "external work must equal wall speed times the momentum it delivered: \(externalWork) vs \(impulseWork)")
+    try expect(splits == 0, "every segment must be accepted without halving")
+    try expect(boundaryError <= 0.01, "the contact-side boundary must move with the wall while in contact")
+    try expect(finalCentroid >= speed && finalCentroid <= 2.0 * speed, "the body must leave at no less than the wall speed")
+    try expect(zip(frameGaps[lastContact...], frameGaps[lastContact...].dropFirst()).allSatisfy { $0 < $1 }, "after the last contact the gap must grow")
+}
+
+// MARK: W16 atomic failure (task W15): two plates squeeze a thin strip
+
+private func testW16AtomicSeedFailure() throws {
+    let thickness = 1e-3
+    let length = 0.01
+    let rail0 = (0...4).map { Vec2(x: Double($0) * length / 4.0, y: 0.0) }
+    let rail1 = rail0.map { $0 + Vec2(x: 0.0, y: thickness) }
+    let strip = try stripKernel(rail0: rail0, rail1: rail1)
+    let gap = 0.5 * hContact
+    let speed = 1.5
+    let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: speed))
+    let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -speed))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [lower, upper]))
+    world.setFill(0.7, body: 0)
+    let before = stateSnapshot(world)
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(stateSnapshot(world) == before, "failed segment must leave positions, velocities, previous positions, fill, time and external-geometry time and offsets bitwise unchanged")
+    try expect(result.stopReason == .seedInfeasible, "squeezing the strip must be reported as seed infeasible: \(result.stopReason)")
+    guard let failure = result.failure else { throw TestFailure.assertion("failure record missing") }
+    try expect(failure.splitDepth == 3 && failure.h == hSegment / 8.0 && result.splits == 3, "shortest failing segment must be depth 3: depth \(failure.splitDepth) h \(failure.h)")
+    try expect(failure.positions[0] == strip.state.positions && failure.fills == [0.7] && failure.obstacleOffsetsEnd.count == 2
+               && failure.failingEvent != nil && !failure.seedConstraints.isEmpty && failure.inertialTarget.count == 1, "frozen record must carry the start state, y, W0/W1, the constraints and the failing pair")
+    let owners = Set(failure.seedConstraints.map { $0.edgeOwner } + failure.seedConstraints.map { $0.pointOwner })
+    try expect(owners.contains(-1) && owners.contains(-2) && owners.contains(0), "both plates and the strip must appear in the contradictory constraint set: \(owners)")
+    let event = failure.failingEvent!
+    print("W16 reason=\(result.stopReason) splits=\(result.splits) depth=\(failure.splitDepth) h=\(failure.h) rounds=\(failure.seedRounds) constraints=\(failure.seedConstraints.count) failing=(point \(event.point) owner \(event.pointOwner), edge \(event.edge0)-\(event.edge1) owner \(event.edgeOwner), n=(\(event.normal.x),\(event.normal.y)), s=\(event.edgeParameter), t=\(event.eventFraction)) W0=\(failure.obstacleOffsetsStart.map { [$0.x, $0.y] }) W1=\(failure.obstacleOffsetsEnd.map { [$0.x, $0.y] }) stateBitwiseUnchanged=true")
+}
+
+// MARK: W17 tunneling: a fast thin plate crosses a thin strip within one segment
+
+private func testW17RelativeCCDTunneling() throws {
+    let thickness = 1e-3
+    let rail0 = (0...4).map { Vec2(x: 0.0, y: Double($0) * 0.005) }
+    let rail1 = rail0.map { $0 + Vec2(x: thickness, y: 0.0) }
+    let strip = try stripKernel(rail0: rail0, rail1: rail1)
+    let travel = 3e-3
+    let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: travel / hSegment, y: 0.0))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate]))
+    let x0 = strip.state.positions
+    let w0 = world.obstacleOffsets
+    let w1 = [plate.offset(at: hSegment)]
+    let layout = world.makeLayout(bodyIndices: [0])
+    let path = world.relativePath(layout: layout, start: [x0], end: [x0], from: w0, to: w1)
+    let relative = world.earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements)
+    let fraction = BoundaryCCD.earliestContactFraction(positions: path.positions, displacements: path.displacements, edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true)
+    let atW1 = world.islandPositions(layout: layout, bodyPositions: [x0], obstacleOffsets: w1)
+    let staticEvent = BoundaryCCD.earliestContactEvent(positions: atW1, displacements: Array(repeating: .zero, count: atW1.count), edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true)
+    try expect(staticEvent == nil && world.endStateViolation([x0], obstacleOffsets: w1) == nil, "fixture: with the plate at rest at W1 nothing overlaps the strip")
+    try expect(relative != nil && relative!.fraction == fraction, "only the relative space-time CCD sees the crossing: \(String(describing: relative)) fraction \(String(describing: fraction))")
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess, "the strip must be carried by the plate: \(result.stopReason)")
+    let plateFace = -0.5e-3 + world.obstacleOffsets[0].x
+    let behind = world.bodies[0].kernel.state.positions.filter { $0.x <= plateFace }.count
+    let segment = result.segments[0]
+    try expect(behind == 0 && (segment.minimumExternalGap ?? 0.0) > 0.0, "no strip point may be left behind the plate: \(behind)")
+    print("W17 plateTravel=\(travel) relativeEvent=(t \(relative!.fraction), point \(relative!.point), edge \(relative!.edge0)-\(relative!.edge1)) staticAtW1=nil committed=\(result.stopReason) seedRounds=\(segment.seedRounds) seedConstraints=\(segment.seedConstraints) splits=\(result.splits) minStripX-plateFace=\(world.bodies[0].kernel.state.positions.map { $0.x - plateFace }.min()!) externalRows=\(segment.externalRows) W_ext=\(segment.externalWork)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -1022,6 +1286,11 @@ private enum WorldTestMain {
             ("W10 ground and flat wall scale", testW10GroundAndFlatWallScale),
             ("W11 initial legality", testW11InitialLegality),
             ("W12 island merge on Newton path overlap", testW12IslandMergeOnPathOverlap),
+            ("W13 naive baseline cannot advance", testW13NaiveBaselineCannotAdvance),
+            ("W14 seed properties", testW14SeedProperties),
+            ("W15 sustained wall push", testW15SustainedPush),
+            ("W16 atomic seed failure", testW16AtomicSeedFailure),
+            ("W17 relative CCD tunneling", testW17RelativeCCDTunneling),
         ]
         var failures = 0
         for (name, test) in tests {

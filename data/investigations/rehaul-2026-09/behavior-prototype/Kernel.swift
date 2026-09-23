@@ -862,6 +862,64 @@ public enum BoundaryCCD {
         return earliest
     }
 
+    /// Earliest point-segment event of `earliestContactFraction` with the same pair filter and tolerances, identifying
+    /// the moving point and the segment it reaches. A pair already touching at the start returns fraction 0 with
+    /// point -1 (no approach side exists). Ties keep the first pair and candidate in edge-list order.
+    static func earliestContactEvent(
+        positions: [Vec2],
+        displacements: [Vec2],
+        edges: [(i0: Int, i1: Int)],
+        owners: [Int],
+        includeSameOwner: Bool
+    ) -> (fraction: Double, point: Int, edge0: Int, edge1: Int)? {
+        precondition(positions.count == displacements.count && edges.count == owners.count)
+        var earliest: (fraction: Double, point: Int, edge0: Int, edge1: Int)?
+        for firstIndex in edges.indices {
+            let first = edges[firstIndex]
+            for secondIndex in edges.indices where secondIndex > firstIndex {
+                if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
+                if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
+                let second = edges[secondIndex]
+                if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
+                let lengthScale = pairLengthScale(
+                    positions[first.i0], positions[first.i1], displacements[first.i0], displacements[first.i1],
+                    positions[second.i0], positions[second.i1], displacements[second.i0], displacements[second.i1]
+                )
+                let coordinateTolerance = scaledCoordinateTolerance(lengthScale)
+                let orientationTolerance = scaledOrientationTolerance(lengthScale)
+                if !sweptBoundsOverlap(
+                    positions[first.i0], positions[first.i1], displacements[first.i0], displacements[first.i1],
+                    positions[second.i0], positions[second.i1], displacements[second.i0], displacements[second.i1],
+                    tolerance: coordinateTolerance
+                ) { continue }
+                if segmentsContact(
+                    positions[first.i0], positions[first.i1], positions[second.i0], positions[second.i1],
+                    coordinateTolerance: coordinateTolerance, orientationTolerance: orientationTolerance
+                ) {
+                    if earliest == nil || 0.0 < earliest!.fraction { earliest = (0.0, -1, first.i0, first.i1) }
+                    continue
+                }
+                let candidates: [(point: Int, segment: (i0: Int, i1: Int))] = [
+                    (first.i0, second), (first.i1, second), (second.i0, first), (second.i1, first),
+                ]
+                for candidate in candidates {
+                    guard let fraction = movingPointSegmentContact(
+                        point: positions[candidate.point], pointDisplacement: displacements[candidate.point],
+                        segment0: positions[candidate.segment.i0], segment1: positions[candidate.segment.i1],
+                        segmentDisplacement0: displacements[candidate.segment.i0],
+                        segmentDisplacement1: displacements[candidate.segment.i1],
+                        coordinateTolerance: coordinateTolerance,
+                        orientationTolerance: orientationTolerance
+                    ) else { continue }
+                    if earliest == nil || fraction < earliest!.fraction {
+                        earliest = (fraction, candidate.point, candidate.segment.i0, candidate.segment.i1)
+                    }
+                }
+            }
+        }
+        return earliest
+    }
+
     static func firstContactFraction(
         firstStart0: Vec2,
         firstStart1: Vec2,

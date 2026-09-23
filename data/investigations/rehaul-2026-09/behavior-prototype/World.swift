@@ -6,10 +6,33 @@ import Darwin
 // solved as one implicit problem per contact island. Every body keeps its own Kernel (topology, material reference,
 // masses, cavity, fill and grab); the World only concatenates their DOFs and adds the cross-object contact energies.
 
-/// Closed polyline of fixed world coordinates. It is a solid obstacle: a body inside the polygon is illegal.
-/// It has no mass and no DOF; straight edges stay straight.
+/// One keyframe of a prescribed external-geometry translation.
+struct KinematicKeyframe {
+    let time: Double
+    let offset: Vec2
+}
+
+/// Closed polyline of fixed size. It is a solid obstacle: a body inside the polygon is illegal. It has no mass and no
+/// DOF; straight edges stay straight. `vertices` are the shape at zero offset; the prescribed translation W(t) is the
+/// piecewise-linear interpolation of `keyframes` (constant before the first and after the last; empty means static).
 struct KinematicPolyline {
     let vertices: [Vec2]
+    var keyframes: [KinematicKeyframe] = []
+
+    func offset(at time: Double) -> Vec2 {
+        guard let first = keyframes.first, let last = keyframes.last else { return .zero }
+        if time <= first.time { return first.offset }
+        if time >= last.time { return last.offset }
+        for k in 1..<keyframes.count where time <= keyframes[k].time {
+            let a = keyframes[k - 1]
+            let b = keyframes[k]
+            let u = (time - a.time) / (b.time - a.time)
+            return a.offset + (b.offset - a.offset) * u
+        }
+        return last.offset
+    }
+
+    func vertices(offset: Vec2) -> [Vec2] { vertices.map { $0 + offset } }
 }
 
 /// Collinear quadrature split of one external polyline for the reverse integral I(W->A). Every straight edge is split
@@ -51,11 +74,25 @@ struct WorldConfiguration {
     var ground: Ground?
     var obstacles: [KinematicPolyline] = []
     var outerIterationBudget: Int = 8
+    /// Newton start of every segment. `.feasibleSeed` is the decision 272 algorithm; `.committedStart` starts from x0 with
+    /// the external geometry already at W1 (the first-batch path) and is kept only for the W1 Kernel comparison and the
+    /// naive-baseline gate.
+    var newtonStart: WorldNewtonStart = .feasibleSeed
+    /// Prototype input: a failed segment is halved at most this many times (same physical time, local h).
+    var maxSplitDepth: Int = 3
+    /// Prototype input: space-time CCD rounds of the seed search per segment.
+    var seedRoundBudget: Int = 128
+}
+
+enum WorldNewtonStart {
+    case feasibleSeed
+    case committedStart
 }
 
 enum WorldInputError: Error, Equatable {
     case unsupportedSelfContact
     case invalidQuadratureSpacing
+    case invalidSegmentControl
     case inflationReferenceModeUnsupported(body: Int)
     case angleConstraintsUnsupported(body: Int)
     case missingShearModulus(body: Int)
@@ -81,6 +118,22 @@ enum WorldStopReason: String {
     case crossBodyIntersection
     case obstacleIntersection
     case groundPenetration
+    /// `.committedStart` only: x0 is not a legal state against the external geometry at W1.
+    case infeasibleStart
+    /// Seed search: the committed start already touches along the space-time path (should not happen for a legal start).
+    case seedStartInContact
+    /// Seed search: the accumulated relative normal constraints admit no position (LDP/NNLS certificate).
+    case seedInfeasible
+    /// Seed search: the round budget ran out with contact still predicted along the path.
+    case seedBudgetExhausted
+    /// Seed search: the contact-free candidate inverts or flattens a material triangle along x0 -> z.
+    case seedTriangleInfeasible
+    /// Seed search: the small NNLS system could not be factorized or did not terminate within its iteration cap.
+    case seedSolverFailed
+    /// Acceptance: the space-time path (x0, W0) -> (x, W1) reaches contact.
+    case acceptPathContact
+    /// Acceptance: a material triangle inverts or flattens along x0 -> x.
+    case acceptTriangleInfeasible
 
     var isSuccess: Bool { self == .completed || self == .converged }
 }
@@ -127,9 +180,34 @@ struct WorldSegmentDiagnostic {
     var linearMomentum: Vec2
     var angularMomentum: Double
     var cpuSeconds: Double
+    /// Halvings of the physical segment that produced this committed piece (0 = unsplit).
+    var splitDepth: Int = 0
+    /// Space-time CCD rounds and relative normal constraints of the seed search.
+    var seedRounds: Int = 0
+    var seedConstraints: Int = 0
+    /// External-geometry work (dE/dW . dW at the committed end state), drag and material dissipation of this piece (J).
+    var externalWork: Double = 0.0
+    var dragDissipation: Double = 0.0
+    var materialDissipation: Double = 0.0
+    var obstacleOffsets: [Vec2] = []
 }
 
-/// Frozen inputs of a failed segment: committed start state, inertial target y and Newton initial iterate.
+/// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
+/// space-time event. Indices are in the all-body layout (bodies' particles, then external quadrature nodes); owners are
+/// the body index or -1-k for external geometry k. The ground has edge0 = edge1 = -1 and normal +y.
+struct WorldSeedConstraint {
+    var point: Int
+    var edge0: Int
+    var edge1: Int
+    var pointOwner: Int
+    var edgeOwner: Int
+    var edgeParameter: Double
+    var normal: Vec2
+    var eventFraction: Double
+}
+
+/// Frozen inputs of a failed segment: committed start state, inertial target y, Newton initial iterate (the seed z when
+/// one was found), external-geometry offsets W0/W1, the seed constraints and the unresolved event.
 struct WorldFrozenSegment {
     var time: Double
     var h: Double
@@ -140,12 +218,22 @@ struct WorldFrozenSegment {
     var initialIterate: [[Vec2]]
     var fills: [Double]
     var grabs: [GrabConstraint?]
+    var reason: WorldStopReason = .completed
+    var splitDepth: Int = 0
+    var obstacleTime: Double = 0.0
+    var obstacleOffsetsStart: [Vec2] = []
+    var obstacleOffsetsEnd: [Vec2] = []
+    var seedRounds: Int = 0
+    var seedConstraints: [WorldSeedConstraint] = []
+    var failingEvent: WorldSeedConstraint?
 }
 
 struct WorldStepResult {
     var stopReason: WorldStopReason
     var segments: [WorldSegmentDiagnostic]
     var failure: WorldFrozenSegment?
+    /// Number of segment halvings performed during this step (successful or not).
+    var splits: Int = 0
 }
 
 struct WorldSegmentSolution {
@@ -192,6 +280,9 @@ struct World {
     let configuration: WorldConfiguration
     let quadratures: [KinematicQuadrature]
     private(set) var time: Double = 0.0
+    /// Committed external-geometry clock and translations W(obstacleTime); written only together with the body state.
+    private(set) var obstacleTime: Double = 0.0
+    private(set) var obstacleOffsets: [Vec2]
 
     init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration()) throws {
         guard configuration.selfContact == .disabled || configuration.selfContact == .boundaryIntegratedBarrier else {
@@ -230,7 +321,9 @@ struct World {
         for (index, obstacle) in configuration.obstacles.enumerated() {
             guard Self.obstacleIsValid(obstacle) else { throw WorldInputError.invalidObstacle(obstacle: index) }
         }
+        guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0 else { throw WorldInputError.invalidSegmentControl }
         self.bodies = bodies
+        self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
         self.configuration = configuration
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
@@ -265,14 +358,15 @@ struct World {
         }
         for (k, obstacle) in configuration.obstacles.enumerated() {
             let ring = [Ring(indices: Array(obstacle.vertices.indices), role: .outer)]
+            let vertices = obstacle.vertices(offset: obstacleOffsets[k])
             for a in bodies.indices {
-                if Self.ringSetsIntersect(ring, obstacle.vertices, bodies[a].kernel.reference.rings, positions[a]) {
+                if Self.ringSetsIntersect(ring, vertices, bodies[a].kernel.reference.rings, positions[a]) {
                     throw WorldInputError.obstacleIntersectsBody(obstacle: k, body: a)
                 }
-                if bodies[a].boundaryVertices.contains(where: { Self.pointInRing(positions[a][$0], indices: ring[0].indices, positions: obstacle.vertices) }) {
+                if bodies[a].boundaryVertices.contains(where: { Self.pointInRing(positions[a][$0], indices: ring[0].indices, positions: vertices) }) {
                     throw WorldInputError.bodyInsideObstacle(body: a, obstacle: k)
                 }
-                if obstacle.vertices.contains(where: { Self.pointInMaterial($0, rings: bodies[a].kernel.reference.rings, positions: positions[a]) }) {
+                if vertices.contains(where: { Self.pointInMaterial($0, rings: bodies[a].kernel.reference.rings, positions: positions[a]) }) {
                     throw WorldInputError.obstacleInsideBodyMaterial(obstacle: k, body: a)
                 }
             }
@@ -287,6 +381,8 @@ struct World {
     private static func obstacleIsValid(_ obstacle: KinematicPolyline) -> Bool {
         let v = obstacle.vertices
         guard v.count >= 3, v.allSatisfy(\.isFinite) else { return false }
+        guard obstacle.keyframes.allSatisfy({ $0.time.isFinite && $0.offset.isFinite }),
+              zip(obstacle.keyframes, obstacle.keyframes.dropFirst()).allSatisfy({ $0.time < $1.time }) else { return false }
         for k in v.indices where (v[(k + 1) % v.count] - v[k]).length <= 0.0 { return false }
         for i in v.indices {
             for j in v.indices where j > i + 1 && !(i == 0 && j == v.count - 1) {
@@ -431,11 +527,13 @@ struct World {
         )
     }
 
-    func islandPositions(layout: IslandLayout, bodyPositions: [[Vec2]]) -> [Vec2] {
+    /// Island index-space positions; external quadrature nodes are translated by `obstacleOffsets` (default: committed).
+    func islandPositions(layout: IslandLayout, bodyPositions: [[Vec2]], obstacleOffsets offsets: [Vec2]? = nil) -> [Vec2] {
+        let offsets = offsets ?? obstacleOffsets
         var positions: [Vec2] = []
         positions.reserveCapacity(layout.particleCount)
         for k in layout.bodyIndices.indices { positions.append(contentsOf: bodyPositions[k]) }
-        for quadrature in quadratures { positions.append(contentsOf: quadrature.nodes) }
+        for (k, quadrature) in quadratures.enumerated() { positions.append(contentsOf: quadrature.nodes.map { $0 + offsets[k] }) }
         return positions
     }
 
@@ -677,9 +775,9 @@ struct World {
 
     func solveIsland(
         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
-        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double
+        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, obstacleOffsets: [Vec2]? = nil
     ) -> IslandResult {
-        var positions = islandPositions(layout: layout, bodyPositions: initialIterate)
+        var positions = islandPositions(layout: layout, bodyPositions: initialIterate, obstacleOffsets: obstacleOffsets)
         var pathLower: [Vec2] = []
         var pathUpper: [Vec2] = []
         for k in layout.bodyIndices.indices {
@@ -795,9 +893,10 @@ struct World {
     // MARK: Segment
 
     /// Newton from `initialIterate` toward the implicit target built on the committed start state x0 and the true
-    /// inertial prediction y. Contact islands start from the x0/y/initial-iterate bounds grown by h; after solving,
-    /// any two bodies of different islands whose Newton-path bounds come within h are merged and re-solved.
-    func solveSegment(initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double) -> WorldSegmentSolution {
+    /// inertial prediction y, with the external geometry fixed at `obstacleOffsets` (default: committed). Contact
+    /// islands start from the x0/y/initial-iterate bounds grown by h; after solving, any two bodies of different
+    /// islands whose Newton-path bounds come within h are merged and re-solved.
+    func solveSegment(initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, obstacleOffsets: [Vec2]? = nil) -> WorldSegmentSolution {
         let substepStart = bodies.map(\.kernel.state.positions)
         let h0 = SelfContactBarrier.activationDistance
         let initialBoxes = bodies.indices.map { b -> (lower: Vec2, upper: Vec2) in
@@ -830,7 +929,7 @@ struct World {
                     initialIterate: group.map { initialIterate[$0] },
                     substepStart: group.map { substepStart[$0] },
                     inertialTarget: group.map { inertialTarget[$0] },
-                    h: h
+                    h: h, obstacleOffsets: obstacleOffsets
                 )
                 solved[group] = result
                 if !result.stopReason.isSuccess {
@@ -875,8 +974,10 @@ struct World {
         return WorldSegmentSolution(positions: positions, stopReason: reason, islands: groups, islandMerges: merges, outer: outer)
     }
 
-    /// End-state feasibility of a solved segment against every body pair, external geometry and the ground.
-    func endStateViolation(_ positions: [[Vec2]]) -> WorldStopReason? {
+    /// End-state feasibility of a solved segment against every body pair, external geometry (at `obstacleOffsets`,
+    /// default committed) and the ground.
+    func endStateViolation(_ positions: [[Vec2]], obstacleOffsets offsets: [Vec2]? = nil) -> WorldStopReason? {
+        let offsets = offsets ?? obstacleOffsets
         if !positions.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return .nonFiniteState }
         for b in bodies.indices where !bodies[b].kernel.topologyIsValid(positions: positions[b], checkOrientation: true) {
             return .invalidTopology
@@ -888,10 +989,14 @@ struct World {
                 }
             }
         }
-        for obstacle in configuration.obstacles {
+        for (k, obstacle) in configuration.obstacles.enumerated() {
             let ring = [Ring(indices: Array(obstacle.vertices.indices), role: .outer)]
-            for b in bodies.indices where Self.ringSetsIntersect(ring, obstacle.vertices, bodies[b].kernel.reference.rings, positions[b]) {
-                return .obstacleIntersection
+            let vertices = obstacle.vertices(offset: offsets[k])
+            for b in bodies.indices {
+                if Self.ringSetsIntersect(ring, vertices, bodies[b].kernel.reference.rings, positions[b])
+                    || bodies[b].boundaryVertices.contains(where: { Self.pointInRing(positions[b][$0], indices: ring[0].indices, positions: vertices) }) {
+                    return .obstacleIntersection
+                }
             }
         }
         if let ground = configuration.ground {
@@ -900,49 +1005,481 @@ struct World {
         return nil
     }
 
+    // MARK: Space-time path
+
+    /// Island-space start positions (bodies at `start`, external geometry at W0) and displacements (bodies `end - start`,
+    /// external geometry W1 - W0) of the linear space-time path (start, W0) -> (end, W1).
+    func relativePath(layout: IslandLayout, start: [[Vec2]], end: [[Vec2]], from w0: [Vec2], to w1: [Vec2]) -> (positions: [Vec2], displacements: [Vec2]) {
+        let positions = islandPositions(layout: layout, bodyPositions: start, obstacleOffsets: w0)
+        var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
+        for k in layout.bodyIndices.indices {
+            for particle in 0..<layout.particleCounts[k] {
+                displacements[layout.particleOffsets[k] + particle] = end[k][particle] - start[k][particle]
+            }
+        }
+        for (k, quadrature) in quadratures.enumerated() {
+            let delta = w1[k] - w0[k]
+            for node in quadrature.nodes.indices { displacements[layout.obstacleNodeOffsets[k] + node] = delta }
+        }
+        return (positions, displacements)
+    }
+
+    struct SpaceTimeEvent {
+        var fraction: Double
+        /// Moving point reaching `edge0`-`edge1`; -1 when the pair already touches at the start.
+        var point: Int
+        /// -1 for the ground half-plane.
+        var edge0: Int
+        var edge1: Int
+    }
+
+    /// Earliest contact along the linear path: every body boundary edge pair (same body when self contact is on), every
+    /// body edge against the unsplit external polyline edges (both moving), and every boundary point against the ground.
+    func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2]) -> SpaceTimeEvent? {
+        var event = BoundaryCCD.earliestContactEvent(
+            positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
+            includeSameOwner: configuration.selfContact != .disabled
+        ).map { SpaceTimeEvent(fraction: $0.fraction, point: $0.point, edge0: $0.edge0, edge1: $0.edge1) }
+        if let ground = configuration.ground {
+            for sources in layout.bodySources {
+                for q in sources {
+                    let gap = positions[q].y - ground.y
+                    let dy = displacements[q].y
+                    let root: Double? = gap <= 0.0 ? 0.0 : (dy < 0.0 && gap + dy <= 0.0 ? gap / -dy : nil)
+                    if let root, root < (event?.fraction ?? .infinity) {
+                        event = SpaceTimeEvent(fraction: root, point: gap <= 0.0 ? -1 : q, edge0: -1, edge1: -1)
+                    }
+                }
+            }
+        }
+        return event
+    }
+
+    func particleOwner(layout: IslandLayout, particle: Int) -> Int {
+        for k in layout.bodyIndices.indices.reversed() where particle >= layout.particleOffsets[k] {
+            if particle < layout.particleOffsets[k] + layout.particleCounts[k] { return layout.bodyIndices[k] }
+        }
+        for k in layout.obstacleNodeOffsets.indices.reversed() where particle >= layout.obstacleNodeOffsets[k] { return -1 - k }
+        return Int.min
+    }
+
+    /// Relative normal constraint of an event: normal and edge parameter at the contact fraction, oriented toward the side
+    /// the point approaches from (the strictly positive-gap side just before contact).
+    func seedConstraint(layout: IslandLayout, event: SpaceTimeEvent, positions: [Vec2], displacements: [Vec2]) -> WorldSeedConstraint {
+        let t = event.fraction
+        let owner = particleOwner(layout: layout, particle: event.point)
+        guard event.edge0 >= 0 else {
+            return WorldSeedConstraint(point: event.point, edge0: -1, edge1: -1, pointOwner: owner, edgeOwner: Int.min, edgeParameter: 0.0, normal: Vec2(x: 0.0, y: 1.0), eventFraction: t)
+        }
+        let p0 = positions[event.point], a0 = positions[event.edge0], b0 = positions[event.edge1]
+        let dp = displacements[event.point], da = displacements[event.edge0], db = displacements[event.edge1]
+        let p = p0 + dp * t, a = a0 + da * t, b = b0 + db * t
+        let edge = b - a
+        let lengthSquared = edge.lengthSquared
+        let s = lengthSquared > 0.0 ? min(max(Vec2.dot(p - a, edge) / lengthSquared, 0.0), 1.0) : 0.0
+        // c(tau) = cross(b-a, p-a) vanishes at t; the approach side is the sign of c just before t, i.e. -sign(c'(t)).
+        let slope = Vec2.cross(db - da, p - a) + Vec2.cross(edge, dp - da)
+        let c0 = Vec2.cross(b0 - a0, p0 - a0)
+        var normal: Vec2
+        if slope != 0.0 || c0 != 0.0 {
+            let side = slope != 0.0 ? (slope < 0.0 ? 1.0 : -1.0) : (c0 > 0.0 ? 1.0 : -1.0)
+            normal = edge.perpendicularCCW * (side / sqrt(lengthSquared))
+        } else {
+            let away = p0 - (a0 + (b0 - a0) * s)
+            normal = away.length > 0.0 ? away / away.length : edge.perpendicularCCW / sqrt(lengthSquared)
+        }
+        return WorldSeedConstraint(
+            point: event.point, edge0: event.edge0, edge1: event.edge1, pointOwner: owner,
+            edgeOwner: particleOwner(layout: layout, particle: event.edge0), edgeParameter: s, normal: normal, eventFraction: t
+        )
+    }
+
+    enum SeedProjection {
+        case solved([Double])
+        case infeasible
+        case solverFailed
+    }
+
+    /// min Sum_i m_i |z_i - y_i|^2/2 subject to a_c . z >= b_c. The rows are scaled to unit norm in the mass metric and the
+    /// least-distance problem is solved exactly by Lawson-Hanson NNLS on its Gram matrix (Lawson and Hanson, ch. 23): a
+    /// zero NNLS residual certifies that the constraints admit no position.
+    static func seedProjection(rows: [[(dof: Int, value: Double)]], rhs: [Double], target: [Double], mass: [Double]) -> SeedProjection {
+        var unitRows: [[(dof: Int, value: Double)]] = []
+        var unitRHS: [Double] = []
+        for (c, row) in rows.enumerated() {
+            let scaled = row.map { (dof: $0.dof, value: $0.value / sqrt(mass[$0.dof])) }
+            let norm = sqrt(scaled.reduce(0.0) { $0 + $1.value * $1.value })
+            let violation = rhs[c] - row.reduce(0.0) { $0 + $1.value * target[$1.dof] }
+            if norm == 0.0 {
+                if violation > 0.0 { return .infeasible }
+                continue
+            }
+            unitRows.append(scaled.map { (dof: $0.dof, value: $0.value / norm) })
+            unitRHS.append(violation / norm)
+        }
+        let scale = unitRHS.reduce(0.0) { max($0, $1) }
+        if scale == 0.0 { return .solved(target) }
+        let r = unitRHS.map { $0 / scale }
+        let m = r.count
+        var q = Array(repeating: Array(repeating: 0.0, count: m), count: m)
+        let dense = unitRows.map { row -> [Int: Double] in
+            var map: [Int: Double] = [:]
+            for entry in row { map[entry.dof, default: 0.0] += entry.value }
+            return map
+        }
+        for i in 0..<m {
+            for j in i..<m {
+                var dot = 0.0
+                for (dof, value) in dense[i] { if let other = dense[j][dof] { dot += value * other } }
+                q[i][j] = dot + r[i] * r[j]
+                q[j][i] = q[i][j]
+            }
+        }
+        var w = Array(repeating: 0.0, count: m)
+        var passive = Array(repeating: false, count: m)
+        let tolerance = 1e-13
+        func solvePassive() -> [Double]? {
+            let indices = (0..<m).filter { passive[$0] }
+            let n = indices.count
+            var l = Array(repeating: Array(repeating: 0.0, count: n), count: n)
+            for i in 0..<n {
+                for j in 0...i {
+                    var sum = q[indices[i]][indices[j]]
+                    for k in 0..<j { sum -= l[i][k] * l[j][k] }
+                    if i == j {
+                        guard sum > 0.0 else { return nil }
+                        l[i][i] = sqrt(sum)
+                    } else {
+                        l[i][j] = sum / l[j][j]
+                    }
+                }
+            }
+            var v = indices.map { r[$0] }
+            for i in 0..<n {
+                for k in 0..<i { v[i] -= l[i][k] * v[k] }
+                v[i] /= l[i][i]
+            }
+            for i in (0..<n).reversed() {
+                for k in (i + 1)..<n { v[i] -= l[k][i] * v[k] }
+                v[i] /= l[i][i]
+            }
+            var full = Array(repeating: 0.0, count: m)
+            for (k, index) in indices.enumerated() { full[index] = v[k] }
+            return full
+        }
+        var terminated = false
+        for _ in 0..<(3 * m + 3) {
+            var best = -1
+            var bestGradient = tolerance
+            for j in 0..<m where !passive[j] {
+                var gradient = r[j]
+                for k in 0..<m { gradient -= q[j][k] * w[k] }
+                if gradient > bestGradient { best = j; bestGradient = gradient }
+            }
+            if best < 0 { terminated = true; break }
+            passive[best] = true
+            while true {
+                guard let candidate = solvePassive() else { return .solverFailed }
+                if (0..<m).allSatisfy({ !passive[$0] || candidate[$0] > 0.0 }) {
+                    w = candidate
+                    break
+                }
+                var alpha = 1.0
+                for i in 0..<m where passive[i] && candidate[i] <= 0.0 { alpha = min(alpha, w[i] / (w[i] - candidate[i])) }
+                for i in 0..<m where passive[i] {
+                    w[i] += alpha * (candidate[i] - w[i])
+                    if w[i] <= tolerance * 1e-3 { w[i] = 0.0; passive[i] = false }
+                }
+                if !passive.contains(true) { break }
+            }
+        }
+        guard terminated else { return .solverFailed }
+        var rw = 0.0
+        var wqw = 0.0
+        for i in 0..<m {
+            rw += r[i] * w[i]
+            for j in 0..<m { wqw += w[i] * q[i][j] * w[j] }
+        }
+        let residualSquared = wqw - 2.0 * rw + 1.0
+        if residualSquared <= 1e-12 || 1.0 - rw <= 0.0 { return .infeasible }
+        var z = target
+        let factor = scale / (1.0 - rw)
+        for (c, row) in unitRows.enumerated() where w[c] != 0.0 {
+            for entry in row { z[entry.dof] += factor * w[c] * entry.value / sqrt(mass[entry.dof]) }
+        }
+        return .solved(z)
+    }
+
+    struct SeedOutcome {
+        var z: [[Vec2]]?
+        var reason: WorldStopReason
+        var rounds: Int
+        var constraints: [WorldSeedConstraint]
+        var failingEvent: WorldSeedConstraint?
+    }
+
+    /// Feasible Newton start z for the segment (x0, W0) -> (., W1): starts at y; while the space-time CCD of
+    /// (x0, W0) -> (z, W1) finds an event, adds the relative normal constraint of the earliest event and re-projects y
+    /// onto all constraints in the mass metric; finally the material triangles must stay feasible along x0 -> z.
+    func feasibleSeed(x0: [[Vec2]], y: [[Vec2]], w0: [Vec2], w1: [Vec2]) -> SeedOutcome {
+        let layout = makeLayout(bodyIndices: Array(bodies.indices))
+        var target = Array(repeating: 0.0, count: layout.dofCount)
+        var mass = Array(repeating: 0.0, count: layout.dofCount)
+        var start = Array(repeating: Vec2.zero, count: layout.particleCount)
+        var known = Array(repeating: Vec2.zero, count: layout.particleCount)
+        for k in layout.bodyIndices.indices {
+            let state = bodies[layout.bodyIndices[k]].kernel.state
+            for particle in 0..<layout.particleCounts[k] {
+                let index = layout.particleOffsets[k] + particle
+                start[index] = x0[k][particle]
+                let base = layout.dofByParticle[index]
+                if base < 0 { continue }
+                target[base] = y[k][particle].x
+                target[base + 1] = y[k][particle].y
+                mass[base] = 1.0 / state.inverseMasses[particle]
+                mass[base + 1] = mass[base]
+            }
+        }
+        for (k, quadrature) in quadratures.enumerated() {
+            for node in quadrature.nodes.indices { known[layout.obstacleNodeOffsets[k] + node] = w1[k] - w0[k] }
+        }
+        var z = y
+        var constraints: [WorldSeedConstraint] = []
+        var rows: [[(dof: Int, value: Double)]] = []
+        var rhs: [Double] = []
+        for round in 1...configuration.seedRoundBudget {
+            let path = relativePath(layout: layout, start: x0, end: z, from: w0, to: w1)
+            guard let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements) else {
+                for k in layout.bodyIndices.indices {
+                    let displacement = zip(z[k], x0[k]).map { $0 - $1 }
+                    if bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(positions: x0[k], displacements: displacement) < 1.0 {
+                        return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round, constraints: constraints, failingEvent: nil)
+                    }
+                }
+                return SeedOutcome(z: z, reason: .converged, rounds: round, constraints: constraints, failingEvent: nil)
+            }
+            guard event.point >= 0 else {
+                return SeedOutcome(z: nil, reason: .seedStartInContact, rounds: round, constraints: constraints, failingEvent: nil)
+            }
+            let constraint = seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements)
+            constraints.append(constraint)
+            if round == configuration.seedRoundBudget {
+                return SeedOutcome(z: nil, reason: .seedBudgetExhausted, rounds: round, constraints: constraints, failingEvent: constraint)
+            }
+            // n.[(z_p-x0_p) - (1-s)(z_a-x0_a) - s(z_b-x0_b)] >= 0; known displacements (external nodes, fixed particles) move to the right side.
+            let terms: [(particle: Int, coefficient: Double)] = constraint.edge0 < 0
+                ? [(constraint.point, 1.0)]
+                : [(constraint.point, 1.0), (constraint.edge0, -(1.0 - constraint.edgeParameter)), (constraint.edge1, -constraint.edgeParameter)]
+            var row: [(dof: Int, value: Double)] = []
+            var bound = 0.0
+            for term in terms {
+                let base = layout.dofByParticle[term.particle]
+                if base >= 0 {
+                    row.append((base, term.coefficient * constraint.normal.x))
+                    row.append((base + 1, term.coefficient * constraint.normal.y))
+                    bound += term.coefficient * Vec2.dot(constraint.normal, start[term.particle])
+                } else {
+                    bound -= term.coefficient * Vec2.dot(constraint.normal, known[term.particle])
+                }
+            }
+            rows.append(row)
+            rhs.append(bound)
+            switch Self.seedProjection(rows: rows, rhs: rhs, target: target, mass: mass) {
+            case .infeasible:
+                return SeedOutcome(z: nil, reason: .seedInfeasible, rounds: round, constraints: constraints, failingEvent: constraint)
+            case .solverFailed:
+                return SeedOutcome(z: nil, reason: .seedSolverFailed, rounds: round, constraints: constraints, failingEvent: constraint)
+            case .solved(let solution):
+                for k in layout.bodyIndices.indices {
+                    for particle in 0..<layout.particleCounts[k] {
+                        let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
+                        if base >= 0 { z[k][particle] = Vec2(x: solution[base], y: solution[base + 1]) }
+                    }
+                }
+            }
+        }
+        preconditionFailure("seed loop returns inside the budget")
+    }
+
+    // MARK: Energy ledger
+
+    /// Stored potential of a state: every energy term of the implicit objective except inertia, drag and material
+    /// dissipation (target = start = positions), including self, cross-body, external and ground contact.
+    func storedEnergy(positions bodyPositions: [[Vec2]], obstacleOffsets offsets: [Vec2]? = nil) -> Double {
+        let layout = makeLayout(bodyIndices: Array(bodies.indices))
+        let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, obstacleOffsets: offsets)
+        return assemble(layout: layout, positions: positions, substepStart: bodyPositions, inertialTarget: bodyPositions, h: 1.0).system.energy
+    }
+
+    /// dE/dW of external geometry k at a state (sum of the exact contact gradient over its translated nodes).
+    func externalGeneralizedForce(positions bodyPositions: [[Vec2]], obstacleOffsets offsets: [Vec2], obstacle k: Int) -> Vec2 {
+        let layout = makeLayout(bodyIndices: Array(bodies.indices))
+        let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, obstacleOffsets: offsets)
+        let dofByParticle = Array(stride(from: 0, to: 2 * layout.particleCount, by: 2))
+        let dofCount = 2 * layout.particleCount
+        var force = Vec2.zero
+        for body in layout.bodyIndices.indices {
+            let mu = bodies[layout.bodyIndices[body]].shearModulusMu2D
+            let parts = [
+                Self.sourceContact(positions: positions, sources: layout.bodySources[body], weights: layout.bodySourceWeights[body], mu: mu,
+                                   target: layout.obstacleTargets[k], dofByParticle: dofByParticle, dofCount: dofCount),
+                Self.sourceContact(positions: positions, sources: layout.obstacleSources[k], weights: quadratures[k].weights, mu: mu,
+                                   target: layout.bodyTargets[body], dofByParticle: dofByParticle, dofCount: dofCount),
+            ]
+            for part in parts.compactMap({ $0 }) {
+                for node in layout.obstacleSources[k] { force += Vec2(x: part.gradient[2 * node], y: part.gradient[2 * node + 1]) }
+            }
+        }
+        return force
+    }
+
+    /// External work Sum_k dE/dW_k(x1, W1).(W1-W0) and the drag and material dissipation F_diss(x1).(x1-x0) of one piece.
+    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], w0: [Vec2], w1: [Vec2], h: Double) -> (external: Double, drag: Double, material: Double) {
+        var external = 0.0
+        for k in quadratures.indices where w1[k] != w0[k] {
+            external += Vec2.dot(externalGeneralizedForce(positions: x1, obstacleOffsets: w1, obstacle: k), w1[k] - w0[k])
+        }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices))
+        let positions = islandPositions(layout: layout, bodyPositions: x1, obstacleOffsets: w1)
+        let dissipative = assemble(layout: layout, positions: positions, substepStart: x0, inertialTarget: x1, h: h).system.gradient
+        let conservative = assemble(layout: layout, positions: positions, substepStart: x1, inertialTarget: x1, h: h).system.gradient
+        var total = 0.0
+        var drag = 0.0
+        for k in layout.bodyIndices.indices {
+            let kernel = bodies[layout.bodyIndices[k]].kernel
+            for particle in 0..<layout.particleCounts[k] {
+                let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
+                if base < 0 { continue }
+                let delta = x1[k][particle] - x0[k][particle]
+                total += (dissipative[base] - conservative[base]) * delta.x + (dissipative[base + 1] - conservative[base + 1]) * delta.y
+                drag += Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)
+            }
+        }
+        return (external, drag, total - drag)
+    }
+
+    // MARK: Segment advance
+
+    enum SegmentOutcome {
+        case committed(WorldSegmentDiagnostic)
+        case failed(WorldFrozenSegment)
+    }
+
+    /// One physical segment [time, time+h]: save the start state, predict y, find the feasible seed z (or x0 in the
+    /// `.committedStart` baseline), solve Newton from z toward y with the external geometry at W1, check the end state,
+    /// the full space-time path and the triangles, then commit positions, velocities, previous positions, references,
+    /// World time and external-geometry time and offsets together. Any failure leaves `self` untouched.
+    mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
+        let cpuStarted = clock()
+        var trial = self
+        for b in trial.bodies.indices { trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode) }
+        let x0 = trial.bodies.map(\.kernel.state.positions)
+        let t1 = time + h
+        let w0 = obstacleOffsets
+        let w1 = configuration.obstacles.map { $0.offset(at: t1) }
+        let y = trial.bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity) }
+        var seedRounds = 0
+        var seedConstraints: [WorldSeedConstraint] = []
+        func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
+            var record = frozen(inertialTarget: y, initialIterate: iterate, h: h)
+            record.reason = reason
+            record.splitDepth = splitDepth
+            record.obstacleOffsetsStart = w0
+            record.obstacleOffsetsEnd = w1
+            record.seedRounds = seedRounds
+            record.seedConstraints = seedConstraints
+            record.failingEvent = event
+            return .failed(record)
+        }
+        let z: [[Vec2]]
+        switch configuration.newtonStart {
+        case .committedStart:
+            if trial.endStateViolation(x0, obstacleOffsets: w1) != nil { return failure(.infeasibleStart, iterate: x0, event: nil) }
+            z = x0
+        case .feasibleSeed:
+            let seed = trial.feasibleSeed(x0: x0, y: y, w0: w0, w1: w1)
+            seedRounds = seed.rounds
+            seedConstraints = seed.constraints
+            guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
+            z = found
+        }
+        let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, obstacleOffsets: w1)
+        guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }
+        let x = x0.indices.map { b in
+            x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
+        }
+        if let violation = trial.endStateViolation(x, obstacleOffsets: w1) { return failure(violation, iterate: z, event: nil) }
+        let layout = trial.makeLayout(bodyIndices: Array(bodies.indices))
+        let path = trial.relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
+        if let event = trial.earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements) {
+            let constraint = event.point >= 0 ? trial.seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements) : nil
+            return failure(.acceptPathContact, iterate: z, event: constraint)
+        }
+        for b in x.indices where trial.bodies[b].kernel.feasiblePredictionScale(positions: x0[b], displacements: zip(x[b], x0[b]).map { $0 - $1 }) < 1.0 {
+            return failure(.acceptTriangleInfeasible, iterate: z, event: nil)
+        }
+        let ledger = trial.segmentLedger(x0: x0, x1: x, w0: w0, w1: w1, h: h)
+        for b in trial.bodies.indices {
+            var state = trial.bodies[b].kernel.state
+            for particle in state.positions.indices {
+                state.positions[particle] = x[b][particle]
+                state.velocities[particle] = state.inverseMasses[particle] > 0.0 ? (x[b][particle] - x0[b][particle]) / h : .zero
+            }
+            state.previousPositions = x0[b]
+            trial.bodies[b].kernel.state = state
+        }
+        trial.time = t1
+        trial.obstacleTime = t1
+        trial.obstacleOffsets = w1
+        self = trial
+        var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
+        diagnostic.splitDepth = splitDepth
+        diagnostic.seedRounds = seedRounds
+        diagnostic.seedConstraints = seedConstraints.count
+        diagnostic.externalWork = ledger.external
+        diagnostic.dragDissipation = ledger.drag
+        diagnostic.materialDissipation = ledger.material
+        diagnostic.obstacleOffsets = w1
+        return .committed(diagnostic)
+    }
+
+    /// Advances [time, time+h]; a failed segment is replaced by two halves of the same physical time (local h/2 in
+    /// inertia, dissipation, drag and W(t)) down to `maxSplitDepth`, after which the shortest failing segment is returned.
+    private mutating func advance(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout Int) -> WorldFrozenSegment? {
+        switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
+        case .committed(let diagnostic):
+            segments.append(diagnostic)
+            return nil
+        case .failed(let record):
+            guard splitDepth < configuration.maxSplitDepth else { return record }
+            splits += 1
+            if let record = advance(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }
+            return advance(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits)
+        }
+    }
+
     mutating func step(dt: Double = PrototypeDefaults.timeStep, substeps: Int = PrototypeDefaults.substeps, gravity: Vec2) -> WorldStepResult {
         precondition(dt > 0.0 && dt.isFinite && substeps > 0 && gravity.isFinite)
         var segments: [WorldSegmentDiagnostic] = []
-        for b in bodies.indices { bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode) }
         if let violation = endStateViolation(bodies.map(\.kernel.state.positions)) {
-            return WorldStepResult(stopReason: violation, segments: segments, failure: frozen(inertialTarget: [], initialIterate: [], h: 0.0))
+            var record = frozen(inertialTarget: [], initialIterate: [], h: 0.0)
+            record.reason = violation
+            return WorldStepResult(stopReason: violation, segments: segments, failure: record)
         }
         if !bodies.allSatisfy({ $0.kernel.state.velocities.allSatisfy(\.isFinite) }) {
-            return WorldStepResult(stopReason: .nonFiniteState, segments: segments, failure: frozen(inertialTarget: [], initialIterate: [], h: 0.0))
+            var record = frozen(inertialTarget: [], initialIterate: [], h: 0.0)
+            record.reason = .nonFiniteState
+            return WorldStepResult(stopReason: .nonFiniteState, segments: segments, failure: record)
         }
         let h = dt / Double(substeps)
-        var stopReason: WorldStopReason = .converged
+        var splits = 0
         for _ in 0..<substeps {
-            for b in bodies.indices { bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode) }
-            let cpuStarted = clock()
-            let substepStart = bodies.map(\.kernel.state.positions)
-            let inertialTarget = bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity) }
-            let initialIterate = substepStart
-            let solution = solveSegment(initialIterate: initialIterate, inertialTarget: inertialTarget, h: h)
-            let violation = solution.stopReason.isSuccess ? endStateViolation(solution.positions) : solution.stopReason
-            if let violation {
-                segments.append(segmentDiagnostic(solution: solution, reason: violation, positions: substepStart, h: h, cpuStarted: cpuStarted))
-                return WorldStepResult(stopReason: violation, segments: segments, failure: frozen(inertialTarget: inertialTarget, initialIterate: initialIterate, h: h))
+            if let record = advance(h: h, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) {
+                return WorldStepResult(stopReason: record.reason, segments: segments, failure: record, splits: splits)
             }
-            for b in bodies.indices {
-                var state = bodies[b].kernel.state
-                for particle in state.positions.indices {
-                    if state.inverseMasses[particle] > 0.0 {
-                        state.positions[particle] = solution.positions[b][particle]
-                        state.velocities[particle] = (state.positions[particle] - substepStart[b][particle]) / h
-                    } else {
-                        state.positions[particle] = substepStart[b][particle]
-                        state.velocities[particle] = .zero
-                    }
-                }
-                state.previousPositions = substepStart[b]
-                bodies[b].kernel.state = state
-            }
-            time += h
-            if solution.stopReason == .completed { stopReason = .completed }
-            segments.append(segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: bodies.map(\.kernel.state.positions), h: h, cpuStarted: cpuStarted))
         }
-        return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil)
+        let stopReason: WorldStopReason = segments.contains { $0.stopReason == .completed } ? .completed : .converged
+        return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil, splits: splits)
     }
 
     private func frozen(inertialTarget: [[Vec2]], initialIterate: [[Vec2]], h: Double) -> WorldFrozenSegment {
@@ -952,7 +1489,8 @@ struct World {
             velocities: bodies.map(\.kernel.state.velocities),
             inverseMasses: bodies.map(\.kernel.state.inverseMasses),
             inertialTarget: inertialTarget, initialIterate: initialIterate,
-            fills: bodies.map(\.kernel.fill), grabs: bodies.map(\.kernel.grab)
+            fills: bodies.map(\.kernel.fill), grabs: bodies.map(\.kernel.grab),
+            obstacleTime: obstacleTime
         )
     }
 
@@ -978,9 +1516,10 @@ struct World {
     }
 
     /// End-state contact rows (all bodies in one layout), minimum gaps, total momentum and angular momentum.
-    func contactState(positions bodyPositions: [[Vec2]]) -> (counts: WorldContactCounts, cross: Double?, external: Double?, ground: Double?) {
+    func contactState(positions bodyPositions: [[Vec2]], obstacleOffsets offsets: [Vec2]? = nil) -> (counts: WorldContactCounts, cross: Double?, external: Double?, ground: Double?) {
+        let offsets = offsets ?? obstacleOffsets
         let layout = makeLayout(bodyIndices: Array(bodies.indices))
-        let positions = islandPositions(layout: layout, bodyPositions: bodyPositions)
+        let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, obstacleOffsets: offsets)
         var counts = WorldContactCounts()
         let h0 = SelfContactBarrier.activationDistance
         if configuration.selfContact == .boundaryIntegratedBarrier {
@@ -1009,10 +1548,11 @@ struct World {
         var externalGap: Double?
         for (k, obstacle) in configuration.obstacles.enumerated() {
             let ring = [Ring(indices: Array(obstacle.vertices.indices), role: .outer)]
+            let vertices = obstacle.vertices(offset: offsets[k])
             for b in bodies.indices {
                 let gap = min(
-                    Self.minimumGap(points: bodies[b].boundaryVertices.map { bodyPositions[b][$0] }, rings: ring, positions: obstacle.vertices),
-                    Self.minimumGap(points: obstacle.vertices, rings: bodies[b].kernel.reference.rings, positions: bodyPositions[b])
+                    Self.minimumGap(points: bodies[b].boundaryVertices.map { bodyPositions[b][$0] }, rings: ring, positions: vertices),
+                    Self.minimumGap(points: vertices, rings: bodies[b].kernel.reference.rings, positions: bodyPositions[b])
                 )
                 externalGap = min(externalGap ?? gap, gap)
                 counts.externalRows += externalContact(layout: layout, positions: positions, body: b, obstacle: k).rows.count
