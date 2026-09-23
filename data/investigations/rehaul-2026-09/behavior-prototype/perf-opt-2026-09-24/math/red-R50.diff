@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2079,7 +2079,7 @@
+     static func interpolatedFrame(_ w0: ExternalFrame, _ w1: ExternalFrame, _ s: Double) -> ExternalFrame {
+         var frame = w1
+         frame.nodes = zip(w0.nodes, w1.nodes).map { $0 + ($1 - $0) * s }
+-        frame.weights = zip(w0.weights, w1.weights).map { $0 + ($1 - $0) * s }
++        frame.weights = w1.weights
+         if let t0 = w0.translation, let t1 = w1.translation { frame.translation = t0 + (t1 - t0) * s }
+         if let a = w0.window, let b = w1.window { frame.window = (a.shape, a.rectangle + (b.rectangle - a.rectangle) * s) }
+         return frame

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2322,7 +2322,7 @@
+         let ring = Array(vertices.indices)
+         let rings = bodies[b].kernel.reference.rings
+         if Self.ringSetsIntersect([Ring(indices: ring, role: .outer)], vertices, rings, positions[b]) { return (.boundariesIntersect, nil) }
+-        if bodies[b].boundaryVertices.contains(where: { Self.pointInRing(positions[b][$0], indices: ring, positions: vertices) }) {
++        if bodies[b].boundaryVertices.contains(where: { Self.pointInRing(positions[b][$0], indices: ring, positions: vertices) }) && false {
+             return (.bodyInsideObstacle, nil)
+         }
+         if vertices.contains(where: { Self.pointInMaterial($0, rings: rings, positions: positions[b]) }) { return (.obstacleInsideBodyMaterial, nil) }

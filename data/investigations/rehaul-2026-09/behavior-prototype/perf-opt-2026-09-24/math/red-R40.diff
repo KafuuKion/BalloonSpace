@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2550,7 +2550,7 @@
+         diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }
+         diagnostic.windowIntervals = intervals
+         diagnostic.pairAdmissions = admissions
+-        diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) }
++        diagnostic.admissionEnergy = 0.0 * admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) }
+         diagnostic.deferredPairs = pairAdmitted.reduce(0) { $0 + $1.filter { !$0 }.count }
+         diagnostic.polylineLegs = accepted.polylineLegs
+         diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil

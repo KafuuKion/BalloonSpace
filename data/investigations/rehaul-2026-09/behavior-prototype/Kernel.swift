@@ -157,6 +157,24 @@ struct TriangleFrozenStrainRateEvaluation {
     let gradients: [TriangleShapeGradients]
 }
 
+/// The three rows of TriangleFrozenStrainRateEvaluation as fixed fields (no heap arrays in the material assembly).
+struct TriangleFrozenStrainRateComponents {
+    let r0: Double
+    let r1: Double
+    let r2: Double
+    let g0: TriangleShapeGradients
+    let g1: TriangleShapeGradients
+    let g2: TriangleShapeGradients
+
+    func component(_ k: Int) -> (residual: Double, gradients: TriangleShapeGradients) {
+        switch k {
+        case 0: return (r0, g0)
+        case 1: return (r1, g1)
+        default: return (r2, g2)
+        }
+    }
+}
+
 struct TriangleShapeMetric: Sendable {
     let inv00: Double
     let inv01: Double
@@ -242,6 +260,12 @@ public struct TriangleShapeConstraint: Sendable {
     }
 
     func frozenStrainRate(start: [Vec2], positions: [Vec2], metric: TriangleShapeMetric) -> TriangleFrozenStrainRateEvaluation {
+        let c = frozenStrainRateComponents(start: start, positions: positions, metric: metric)
+        return TriangleFrozenStrainRateEvaluation(residuals: [c.r0, c.r1, c.r2], gradients: [c.g0, c.g1, c.g2])
+    }
+
+    /// The three frozen strain-rate rows (residual and particle gradients) without heap arrays; `frozenStrainRate` wraps them.
+    func frozenStrainRateComponents(start: [Vec2], positions: [Vec2], metric: TriangleShapeMetric) -> TriangleFrozenStrainRateComponents {
         func columns(_ points: [Vec2]) -> (Vec2, Vec2) {
             let edge1 = points[i1] - points[i0]
             let edge2 = points[i2] - points[i0]
@@ -257,9 +281,9 @@ public struct TriangleShapeConstraint: Sendable {
             return TriangleShapeGradients(i0: -(i1Gradient + i2Gradient), i1: i1Gradient, i2: i2Gradient)
         }
         let shearScale = 1.0 / sqrt(2.0)
-        return TriangleFrozenStrainRateEvaluation(
-            residuals: [Vec2.dot(f01, df1), Vec2.dot(f02, df2), (Vec2.dot(f01, df2) + Vec2.dot(f02, df1)) * shearScale],
-            gradients: [gradients(f01, .zero), gradients(.zero, f02), gradients(f02 * shearScale, f01 * shearScale)]
+        return TriangleFrozenStrainRateComponents(
+            r0: Vec2.dot(f01, df1), r1: Vec2.dot(f02, df2), r2: (Vec2.dot(f01, df2) + Vec2.dot(f02, df1)) * shearScale,
+            g0: gradients(f01, .zero), g1: gradients(.zero, f02), g2: gradients(f02 * shearScale, f01 * shearScale)
         )
     }
 
@@ -833,9 +857,9 @@ public enum BoundaryCCD {
     ) -> Double? {
         precondition(positions.count == displacements.count && edges.count == owners.count)
         var earliest: Double?
-        for firstIndex in edges.indices {
+        for (firstIndex, secondIndex) in broadPhasePairs(positions: positions, displacements: displacements, edges: edges) {
             let first = edges[firstIndex]
-            for secondIndex in edges.indices where secondIndex > firstIndex {
+            do {
                 if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
                 if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
                 let second = edges[secondIndex]
@@ -874,9 +898,9 @@ public enum BoundaryCCD {
     ) -> (fraction: Double, point: Int, edge0: Int, edge1: Int)? {
         precondition(positions.count == displacements.count && edges.count == owners.count)
         var earliest: (fraction: Double, point: Int, edge0: Int, edge1: Int)?
-        for firstIndex in edges.indices {
+        for (firstIndex, secondIndex) in broadPhasePairs(positions: positions, displacements: displacements, edges: edges) {
             let first = edges[firstIndex]
-            for secondIndex in edges.indices where secondIndex > firstIndex {
+            do {
                 if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
                 if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
                 let second = edges[secondIndex]
@@ -1105,7 +1129,76 @@ public enum BoundaryCCD {
         return projection >= -projectionTolerance && projection <= edge.lengthSquared + projectionTolerance
     }
 
-    private static func sweptBoundsOverlap(
+    /// Margin of `broadPhasePairs` in units of `scaledCoordinateTolerance` of the global length scale (1 suffices, see there).
+    static let broadPhaseMarginFactor = 2.0
+
+    /// Sort-and-sweep broad phase of the edge-pair CCD: every pair (first < second) whose swept boxes, computed with the
+    /// expressions of `sweptBoundsOverlap`, overlap within `margin`, in ascending (first, second) order, i.e. the order of
+    /// the all-pairs loop it replaces; the exact per-pair code (filters, `sweptBoundsOverlap`, roots) then runs unchanged on
+    /// these pairs, so the result is bitwise that of the all-pairs loop provided no pair passing `sweptBoundsOverlap` is
+    /// left out. Margin argument: the per-pair tolerance is 256 eps times `pairLengthScale`, the largest of the floor
+    /// sqrt(leastNormal), both edges' start and end lengths, the start and end distances of the two i0 nodes and the four
+    /// displacement lengths. The global scale below takes the same floor, the same edge and displacement lengths (same
+    /// expressions, same values) and the diagonal of the box of all swept boxes; every node distance of a pair is at most
+    /// that diagonal, because each coordinate difference is at most the box extent in exact arithmetic and IEEE rounding of
+    /// the subtraction, squares, sum and sqrt is monotone. Hence 256 eps times the global scale bounds every pair
+    /// tolerance (the power-of-two factor is exact), and so does the margin for any factor >= 1; rounding of maxX + margin is
+    /// monotone in the margin, so a pair within the tolerance is within the margin. Input with a non-finite coordinate of
+    /// any edge node, displacement or end position returns every pair: min and max do not propagate NaN (they return one
+    /// argument depending on the order), so the boxes alone cannot show it, and a NaN sort key would break the sweep.
+    static func broadPhasePairs(positions: [Vec2], displacements: [Vec2], edges: [(i0: Int, i1: Int)]) -> [(Int, Int)] {
+        let m = edges.count
+        if m < 2 { return [] }
+        var minX = Array(repeating: 0.0, count: m)
+        var maxX = Array(repeating: 0.0, count: m)
+        var minY = Array(repeating: 0.0, count: m)
+        var maxY = Array(repeating: 0.0, count: m)
+        var scale = sqrt(Double.leastNormalMagnitude)
+        var lower = Vec2(x: Double.infinity, y: Double.infinity)
+        var upper = Vec2(x: -Double.infinity, y: -Double.infinity)
+        var finite = true
+        for e in 0..<m {
+            let a0 = positions[edges[e].i0], a1 = positions[edges[e].i1]
+            let da0 = displacements[edges[e].i0], da1 = displacements[edges[e].i1]
+            let a0End = a0 + da0, a1End = a1 + da1
+            finite = finite && a0.isFinite && a1.isFinite && da0.isFinite && da1.isFinite && a0End.isFinite && a1End.isFinite
+            minX[e] = min(min(a0.x, a1.x), min(a0End.x, a1End.x))
+            maxX[e] = max(max(a0.x, a1.x), max(a0End.x, a1End.x))
+            minY[e] = min(min(a0.y, a1.y), min(a0End.y, a1End.y))
+            maxY[e] = max(max(a0.y, a1.y), max(a0End.y, a1End.y))
+            scale = max(scale, (a1 - a0).length)
+            scale = max(scale, (a1End - a0End).length)
+            scale = max(scale, da0.length)
+            scale = max(scale, da1.length)
+            lower = Vec2(x: min(lower.x, minX[e]), y: min(lower.y, minY[e]))
+            upper = Vec2(x: max(upper.x, maxX[e]), y: max(upper.y, maxY[e]))
+        }
+        guard finite && scale.isFinite else {
+            // Non-finite input: fall back to every pair so the exact code sees exactly what it saw before.
+            var all: [(Int, Int)] = []
+            for i in 0..<m { for j in (i + 1)..<m { all.append((i, j)) } }
+            return all
+        }
+        scale = max(scale, (upper - lower).length)
+        let margin = broadPhaseMarginFactor * scaledCoordinateTolerance(scale)
+        let order = (0..<m).sorted { minX[$0] < minX[$1] || (minX[$0] == minX[$1] && $0 < $1) }
+        var pairs: [(Int, Int)] = []
+        for k in 0..<m {
+            let i = order[k]
+            let reach = maxX[i] + margin
+            var l = k + 1
+            while l < m {
+                let j = order[l]
+                if minX[j] > reach { break }
+                if maxY[i] + margin >= minY[j] && maxY[j] + margin >= minY[i] { pairs.append((min(i, j), max(i, j))) }
+                l += 1
+            }
+        }
+        pairs.sort { $0.0 < $1.0 || ($0.0 == $1.0 && $0.1 < $1.1) }
+        return pairs
+    }
+
+    static func sweptBoundsOverlap(
         _ a0: Vec2, _ a1: Vec2, _ da0: Vec2, _ da1: Vec2,
         _ b0: Vec2, _ b1: Vec2, _ db0: Vec2, _ db1: Vec2,
         tolerance: Double
@@ -1124,7 +1217,7 @@ public enum BoundaryCCD {
             && firstMaxY + tolerance >= secondMinY && secondMaxY + tolerance >= firstMinY
     }
 
-    private static func pairLengthScale(
+    static func pairLengthScale(
         _ a0: Vec2, _ a1: Vec2, _ da0: Vec2, _ da1: Vec2,
         _ b0: Vec2, _ b1: Vec2, _ db0: Vec2, _ db1: Vec2
     ) -> Double {
@@ -1142,7 +1235,7 @@ public enum BoundaryCCD {
         return scale
     }
 
-    private static func scaledCoordinateTolerance(_ lengthScale: Double) -> Double {
+    static func scaledCoordinateTolerance(_ lengthScale: Double) -> Double {
         256.0 * Double.ulpOfOne * lengthScale
     }
 
@@ -2243,6 +2336,33 @@ public struct Kernel: Sendable {
         var dragOffDiagonal = Array(repeating: 0.0, count: dofCount / 2)
         var lowRankRows: [GlobalLowRankRow] = []
         var nextPatternIndex = 0
+        rows.reserveCapacity(
+            reference.distanceConstraints.count
+                + ((shapeEnergy == .scaleInvariantShear ? 2 : 3) + (parameters.materialRelaxationTime > 0.0 ? 3 : 0)) * reference.triangleConstraints.count
+                + reference.triangleAreaConstraints.count + 2
+        )
+
+        /// entries(indices: [i0, i1, i2], gradients: [g.i0, g.i1, g.i2]) without the argument arrays.
+        func triangleEntries(_ i0: Int, _ i1: Int, _ i2: Int, _ g: TriangleShapeGradients) -> [GlobalEnergyJacobianEntry] {
+            var result: [GlobalEnergyJacobianEntry] = []
+            result.reserveCapacity(6)
+            let b0 = dofByParticle[i0]
+            if b0 >= 0 {
+                result.append(GlobalEnergyJacobianEntry(dof: b0, value: g.i0.x))
+                result.append(GlobalEnergyJacobianEntry(dof: b0 + 1, value: g.i0.y))
+            }
+            let b1 = dofByParticle[i1]
+            if b1 >= 0 {
+                result.append(GlobalEnergyJacobianEntry(dof: b1, value: g.i1.x))
+                result.append(GlobalEnergyJacobianEntry(dof: b1 + 1, value: g.i1.y))
+            }
+            let b2 = dofByParticle[i2]
+            if b2 >= 0 {
+                result.append(GlobalEnergyJacobianEntry(dof: b2, value: g.i2.x))
+                result.append(GlobalEnergyJacobianEntry(dof: b2 + 1, value: g.i2.y))
+            }
+            return result
+        }
 
         for particle in positions.indices {
             let base = dofByParticle[particle]
@@ -2313,14 +2433,14 @@ public struct Kernel: Sendable {
         for index in reference.triangleConstraints.indices {
             let constraint = reference.triangleConstraints[index]
             let metric = activeShapeMetrics[index]
-            let indices = [constraint.i0, constraint.i1, constraint.i2]
+            let t0 = constraint.i0, t1 = constraint.i1, t2 = constraint.i2
             switch shapeEnergy {
             case .scaleInvariantShear:
                 let evaluation = constraint.evaluate(positions: positions, metric: metric)
                 let inverseCompliance = constraint.shearModulusMu2D * metric.referenceArea
-                addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC1.i0, evaluation.gradientsC1.i1, evaluation.gradientsC1.i2]))
+                addRow(patternIndex: nextPatternIndex, residual: evaluation.c1, inverseCompliance: inverseCompliance, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsC1))
                 nextPatternIndex += 1
-                addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: entries(indices: indices, gradients: [evaluation.gradientsC2.i0, evaluation.gradientsC2.i1, evaluation.gradientsC2.i2]))
+                addRow(patternIndex: nextPatternIndex, residual: evaluation.c2, inverseCompliance: inverseCompliance, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsC2))
                 nextPatternIndex += 1
             case .compressionResistant:
                 guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
@@ -2330,35 +2450,34 @@ public struct Kernel: Sendable {
                 }
                 energy += evaluation.energy
                 let gradients = evaluation.energyGradient
-                for entry in entries(indices: indices, gradients: [gradients.i0, gradients.i1, gradients.i2]) {
-                    gradient[entry.dof] += entry.value
-                    baseGradient[entry.dof] += entry.value
+                func addVertexGradient(_ vertex: Int, _ g: Vec2) {
+                    let base = dofByParticle[vertex]
+                    if base < 0 { return }
+                    gradient[base] += g.x
+                    baseGradient[base] += g.x
+                    gradient[base + 1] += g.y
+                    baseGradient[base + 1] += g.y
                 }
-                let hessianRows: [(TriangleShapeGradients, Double)] = [
-                    (evaluation.gradientsShear1, evaluation.shearHessianWeight),
-                    (evaluation.gradientsShear2, evaluation.shearHessianWeight),
-                    (evaluation.gradientsDeterminant, evaluation.determinantHessianWeight),
-                ]
-                for (rowGradients, weight) in hessianRows {
-                    rows.append(GlobalEnergyRow(
-                        patternIndex: nextPatternIndex,
-                        residual: 0.0,
-                        inverseCompliance: weight,
-                        jacobian: entries(indices: indices, gradients: [rowGradients.i0, rowGradients.i1, rowGradients.i2])
-                    ))
-                    nextPatternIndex += 1
-                }
+                addVertexGradient(t0, gradients.i0)
+                addVertexGradient(t1, gradients.i1)
+                addVertexGradient(t2, gradients.i2)
+                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear1)))
+                nextPatternIndex += 1
+                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.shearHessianWeight, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsShear2)))
+                nextPatternIndex += 1
+                rows.append(GlobalEnergyRow(patternIndex: nextPatternIndex, residual: 0.0, inverseCompliance: evaluation.determinantHessianWeight, jacobian: triangleEntries(t0, t1, t2, evaluation.gradientsDeterminant)))
+                nextPatternIndex += 1
             }
             if parameters.materialRelaxationTime > 0.0 {
-                let strainRate = constraint.frozenStrainRate(start: substepStart, positions: positions, metric: metric)
+                let strainRate = constraint.frozenStrainRateComponents(start: substepStart, positions: positions, metric: metric)
                 let weight = constraint.shearModulusMu2D * parameters.materialRelaxationTime * metric.referenceArea / h
                 for component in 0..<3 {
-                    let rowGradients = strainRate.gradients[component]
+                    let (residual, rowGradients) = strainRate.component(component)
                     addRow(
                         patternIndex: nextPatternIndex,
-                        residual: strainRate.residuals[component],
+                        residual: residual,
                         inverseCompliance: weight,
-                        jacobian: entries(indices: indices, gradients: [rowGradients.i0, rowGradients.i1, rowGradients.i2])
+                        jacobian: triangleEntries(t0, t1, t2, rowGradients)
                     )
                     nextPatternIndex += 1
                 }
@@ -2605,46 +2724,77 @@ public struct Kernel: Sendable {
                 portableFactorization: nil
             )
         }
-        var keys: Set<SparseSymmetricKey> = []
-        keys.reserveCapacity(dofCount * 8)
-        for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
+        // Keys (column = min, row = max) bucketed per column, then sorted and deduplicated per column: the same ordered
+        // key list as sorting the Set by (column, row). Consecutive identical rowDOFs lists add their keys once.
+        var pairColumns: [Int] = []
+        var pairRows: [Int] = []
+        func addKey(_ first: Int, _ second: Int) {
+            pairColumns.append(min(first, second))
+            pairRows.append(max(first, second))
+        }
+        for dof in 0..<dofCount { addKey(dof, dof) }
         if includeDragCoupling {
-            for base in stride(from: 0, to: dofCount, by: 2) {
-                keys.insert(SparseSymmetricKey(base, base + 1))
-            }
+            for base in stride(from: 0, to: dofCount, by: 2) { addKey(base, base + 1) }
         }
+        var previousRow: [Int]? = nil
         for dofs in rowDOFs {
+            if let previousRow, previousRow == dofs { continue }
+            previousRow = dofs
             for first in dofs.indices {
-                for second in 0...first { keys.insert(SparseSymmetricKey(dofs[first], dofs[second])) }
+                for second in 0...first { addKey(dofs[first], dofs[second]) }
             }
         }
-        let orderedKeys = keys.sorted {
-            $0.column == $1.column ? $0.row < $1.row : $0.column < $1.column
+        var bucketStarts = Array(repeating: 0, count: dofCount + 1)
+        for column in pairColumns { bucketStarts[column + 1] += 1 }
+        for column in 0..<dofCount { bucketStarts[column + 1] += bucketStarts[column] }
+        var bucketFill = bucketStarts
+        var bucketRows = Array(repeating: 0, count: pairRows.count)
+        for index in pairColumns.indices {
+            bucketRows[bucketFill[pairColumns[index]]] = pairRows[index]
+            bucketFill[pairColumns[index]] += 1
         }
-        let slotByKey = Dictionary(uniqueKeysWithValues: orderedKeys.enumerated().map { ($0.element, $0.offset) })
         var columnStarts = Array(repeating: 0, count: dofCount + 1)
         var rowIndices: [Int32] = []
-        rowIndices.reserveCapacity(orderedKeys.count)
-        var entryIndex = 0
+        rowIndices.reserveCapacity(pairRows.count)
         for column in 0..<dofCount {
-            columnStarts[column] = entryIndex
-            while entryIndex < orderedKeys.count && orderedKeys[entryIndex].column == column {
-                rowIndices.append(Int32(orderedKeys[entryIndex].row))
-                entryIndex += 1
+            columnStarts[column] = rowIndices.count
+            let rows = bucketRows[bucketStarts[column]..<bucketStarts[column + 1]].sorted()
+            var last = -1
+            for row in rows where row != last {
+                rowIndices.append(Int32(row))
+                last = row
             }
         }
-        columnStarts[dofCount] = entryIndex
-        let diagonalSlots = (0..<dofCount).map { slotByKey[SparseSymmetricKey($0, $0)]! }
+        columnStarts[dofCount] = rowIndices.count
+        func slot(_ first: Int, _ second: Int) -> Int {
+            let column = min(first, second)
+            let row = Int32(max(first, second))
+            var low = columnStarts[column]
+            var high = columnStarts[column + 1]
+            while low < high {
+                let middle = (low + high) / 2
+                if rowIndices[middle] < row { low = middle + 1 } else { high = middle }
+            }
+            precondition(low < columnStarts[column + 1] && rowIndices[low] == row, "pattern key missing")
+            return low
+        }
+        let diagonalSlots = (0..<dofCount).map { slot($0, $0) }
         let dragCouplingSlots = includeDragCoupling
-            ? stride(from: 0, to: dofCount, by: 2).map { slotByKey[SparseSymmetricKey($0, $0 + 1)]! }
+            ? stride(from: 0, to: dofCount, by: 2).map { slot($0, $0 + 1) }
             : []
-        let rowPairSlots = rowDOFs.map { dofs in
+        var rowPairSlots: [[Int]] = []
+        rowPairSlots.reserveCapacity(rowDOFs.count)
+        for (index, dofs) in rowDOFs.enumerated() {
+            if index > 0 && rowDOFs[index - 1] == dofs {
+                rowPairSlots.append(rowPairSlots[index - 1])
+                continue
+            }
             var slots: [Int] = []
             slots.reserveCapacity(dofs.count * (dofs.count + 1) / 2)
             for first in dofs.indices {
-                for second in 0...first { slots.append(slotByKey[SparseSymmetricKey(dofs[first], dofs[second])]!) }
+                for second in 0...first { slots.append(slot(dofs[first], dofs[second])) }
             }
-            return slots
+            rowPairSlots.append(slots)
         }
 
         if backend == .portable {
@@ -2698,9 +2848,12 @@ public struct Kernel: Sendable {
         )
     }
 
+    /// `residualCheck: false` skips the residual of the assembled system (a diagnostic only); residualNorm and
+    /// relativeResidual are then NaN and the solution is unchanged.
     static func solveSparsePositiveDefinite(
         system: GlobalEnergySystem,
-        pattern: inout GlobalSparsePattern
+        pattern: inout GlobalSparsePattern,
+        residualCheck: Bool = true
     ) -> SparseSolveResult? {
         let count = system.baseGradient.count
         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
@@ -2731,7 +2884,7 @@ public struct Kernel: Sendable {
                     (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
                 })
             if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
-            return completeSchurSolve(system: system, solvedColumns: solvedColumns)
+            return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
         }
         var rightHandSides = [system.baseGradient]
         rightHandSides.append(contentsOf: system.lowRankRows.map { row in
@@ -2782,11 +2935,11 @@ public struct Kernel: Sendable {
             }
         }
         if !factorizationSucceeded || !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
-        return completeSchurSolve(system: system, solvedColumns: solvedColumns)
+        return completeSchurSolve(system: system, solvedColumns: solvedColumns, residualCheck: residualCheck)
     }
 
     /// Low-rank Schur completion and residual from K0⁻¹ applied to the base gradient and to every low-rank row.
-    private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]]) -> SparseSolveResult? {
+    private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]], residualCheck: Bool) -> SparseSolveResult? {
         let count = system.baseGradient.count
         let z = solvedColumns[0]
         let inverseJacobians = Array(solvedColumns.dropFirst())
@@ -2831,6 +2984,7 @@ public struct Kernel: Sendable {
             }
         }
 
+        if !residualCheck { return SparseSolveResult(solution: solution, residualNorm: .nan, relativeResidual: .nan) }
         var product = zip(system.baseDiagonal, solution).map(*)
         for index in system.dragOffDiagonal.indices {
             let base = 2 * index

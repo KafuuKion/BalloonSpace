@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2106,7 +2106,7 @@
+                     if translated { force += gradient } else { rate += Vec2.dot(gradient, nodeChange[j]) }
+                 }
+             }
+-            if !translated, weightChange.contains(where: { $0 != 0.0 }),
++            if !translated, weightChange.contains(where: { $0 != 0.0 && false }),
+                let sides = externalSides(layout: layout, positions: positions, body: body, obstacle: k, frame: frames[k]), !sides.target.edges.isEmpty {
+                 // The reverse integral is linear in the weights; growing and shrinking nodes are evaluated with |dw| apart.
+                 for sign in [1.0, -1.0] {

@@ -263,6 +263,34 @@ struct WorldConfiguration {
     /// and every piece of the next step uses it. Kept only for the bitwise comparison with phase 2; the default lays every
     /// command out as an input over the next frame (`InputSchedule`).
     var inputHoldMode: Bool = false
+    /// Diagnostic quantities that feed back into no state, step choice, acceptance or commit (all on in data, so every
+    /// earlier gate and record is unchanged); switching one off changes only its own diagnostic fields.
+    var diagnostics: WorldDiagnostics = .all
+    /// Island K0 patterns and symbolic analyses kept by the World (`WorldPatternCache`); 0 rebuilds them for every island
+    /// solve (the pre-cache path, kept for the bitwise comparison).
+    var patternCacheCapacity: Int = 16
+    /// The Newton system of an outer iteration after an accepted line-search step is the full assembly of the accepted
+    /// trial (the same pure function of the same positions); false assembles it again (kept for the bitwise comparison).
+    var reuseAcceptedAssembly: Bool = true
+}
+
+/// Switches of the diagnostic quantities of `World.step`. Off values: NaN for doubles, nil gaps, 0 contact rows, empty
+/// readings; the committed state (positions, velocities, inputs, admissions, times) is bitwise the same either way.
+struct WorldDiagnostics: Equatable {
+    /// Per-piece energy ledger: end-point and path external work, drag and material dissipation (`segmentLedger`, two full
+    /// assemblies), gas input and hand work (`inputWork`) and the window re-split jump `resampleEnergy`.
+    var ledger = true
+    /// energyAfter of the converged outer iteration (one full assembly that only reports the energy after the last
+    /// correction of at most `globalMaterialCorrectionTolerance`).
+    var convergedEnergy = true
+    /// Residual of every linear solve (`linearResidualNorm`, `relativeLinearResidual`).
+    var linearResidual = true
+    /// End-state contact rows and minimum gaps (`contactState`), momentum, grab forces and shared-cavity residuals of every
+    /// committed piece.
+    var segmentState = true
+
+    static let all = WorldDiagnostics()
+    static let none = WorldDiagnostics(ledger: false, convergedEnergy: false, linearResidual: false, segmentState: false)
 }
 
 // MARK: Input schedule (phase 3 design 0.3)
@@ -682,6 +710,74 @@ struct WorldContactCounts {
     var selfRows = 0
 }
 
+/// K0 patterns of the islands a World solves, each with its symbolic analysis (the Accelerate symbolic factorization, or
+/// the portable ordering, elimination tree and supernodes of `PortableSparseCholesky`), most recently used first. The key
+/// is exact: sparse backend, DOF count, drag coupling and the row DOF lists of the island layout (they change with the
+/// island's bodies, fixed particles and grab rows); an entry is returned only when its whole key compares equal. A
+/// pattern is a pure function of its key, so a hit returns the arrays a rebuild gives, nothing depends on what was cached
+/// before, and a failed piece may leave entries behind without effect on committed state. Owned by one World (its value
+/// copies share it and see the same pure function); not thread-safe. With capacity 0 every lookup builds a pattern that
+/// the caller releases.
+final class WorldPatternCache {
+    /// Compared field by field in declaration order, so a differing DOF count or row count rejects an entry at once.
+    struct Key: Equatable {
+        let backend: SparseBackend
+        let dofCount: Int
+        let includeDragCoupling: Bool
+        let rowDOFs: [[Int]]
+    }
+
+    let capacity: Int
+    private var entries: [(key: Key, pattern: GlobalSparsePattern)] = []
+    private(set) var hits = 0
+    private(set) var misses = 0
+    private(set) var evictions = 0
+
+    init(capacity: Int) {
+        precondition(capacity >= 0)
+        self.capacity = capacity
+    }
+
+    deinit {
+        for entry in entries { Self.release(entry.pattern) }
+    }
+
+    var count: Int { entries.count }
+
+    static func release(_ pattern: GlobalSparsePattern) {
+        if let symbolic = pattern.symbolicFactorization { SparseCleanup(symbolic) }
+    }
+
+    /// The pattern of the key; `callerReleases` is true when the cache does not keep it (capacity 0), and the caller then
+    /// releases it with `release` after its last solve. A kept pattern stays valid until a later lookup evicts it.
+    func pattern(
+        rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool, backend: SparseBackend = .selected
+    ) -> (pattern: GlobalSparsePattern, callerReleases: Bool)? {
+        let key = Key(backend: backend, dofCount: dofCount, includeDragCoupling: includeDragCoupling, rowDOFs: rowDOFs)
+        if capacity == 0 {
+            misses += 1
+            return Kernel.makeGlobalSparsePattern(rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: includeDragCoupling, backend: backend)
+                .map { ($0, true) }
+        }
+        if let index = entries.firstIndex(where: { $0.key == key }) {
+            hits += 1
+            let entry = entries.remove(at: index)
+            entries.insert(entry, at: 0)
+            return (entry.pattern, false)
+        }
+        misses += 1
+        guard let pattern = Kernel.makeGlobalSparsePattern(
+            rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: includeDragCoupling, backend: backend
+        ) else { return nil }
+        entries.insert((key, pattern), at: 0)
+        if entries.count > capacity {
+            Self.release(entries.removeLast().pattern)
+            evictions += 1
+        }
+        return (pattern, false)
+    }
+}
+
 struct World {
     private(set) var bodies: [WorldBody]
     private(set) var configuration: WorldConfiguration
@@ -705,6 +801,8 @@ struct World {
     /// Kernel value at once, so its jump is booked by the next piece. Written with the body state.
     private(set) var inputStartFills: [Double]
     private(set) var inputStartGrabs: [GrabConstraint?]
+    /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
+    let patternCache: WorldPatternCache
 
     init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil) throws {
         guard configuration.selfContact == .disabled || configuration.selfContact == .boundaryIntegratedBarrier else {
@@ -751,7 +849,10 @@ struct World {
         for (index, window) in configuration.windows.enumerated() {
             guard Self.windowIsValid(window) else { throw WorldInputError.invalidWindow(window: index) }
         }
-        guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0 else { throw WorldInputError.invalidSegmentControl }
+        guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0 else {
+            throw WorldInputError.invalidSegmentControl
+        }
+        self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
         self.bodies = bodies
         self.pairAdmitted = Array(repeating: Array(repeating: true, count: configuration.obstacles.count + configuration.windows.count), count: bodies.count)
         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
@@ -1400,12 +1501,12 @@ struct World {
             )
         }
         var outerDiagnostics: [WorldOuterDiagnostic] = []
-        guard var pattern = Kernel.makeGlobalSparsePattern(
+        guard let lookup = patternCache.pattern(
             rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling
         ) else { return finish(.factorizationFailed, outerDiagnostics) }
-        defer {
-            if let symbolicFactorization = pattern.symbolicFactorization { SparseCleanup(symbolicFactorization) }
-        }
+        var pattern = lookup.pattern
+        defer { if lookup.callerReleases { WorldPatternCache.release(pattern) } }
+        let diagnostics = configuration.diagnostics
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil
         func energy(_ trial: [Vec2]) -> Double {
@@ -1421,9 +1522,12 @@ struct World {
             }
         }
         var stopReason: WorldStopReason = .completed
+        // Full assembly of the accepted line-search trial: the Newton system of the next outer iteration at those positions.
+        var carried: (system: GlobalEnergySystem, counts: WorldContactCounts)?
         for outerIteration in 0..<configuration.outerIterationBudget {
             let cpuStarted = clock()
-            let (system, counts) = assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
+            carried = nil
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
                 WorldOuterDiagnostic(
                     island: islandIndex, outerIteration: outerIteration, energyBefore: system.energy, energyAfter: after,
@@ -1438,7 +1542,7 @@ struct World {
                 stopReason = .converged
                 break
             }
-            guard let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern) else {
+            guard let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: diagnostics.linearResidual) else {
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
                 stopReason = .factorizationFailed
                 break
@@ -1465,7 +1569,10 @@ struct World {
             }
             if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && feasibilityScale == 1.0 {
                 let trial = zip(positions, displacements).map { $0 + $1 }
-                outerDiagnostics.append(diagnostic(after: energy(trial), scale: 1.0, residual: linear.residualNorm, relative: linear.relativeResidual))
+                outerDiagnostics.append(diagnostic(
+                    after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                    residual: linear.residualNorm, relative: linear.relativeResidual
+                ))
                 positions = trial
                 record(trial)
                 stopReason = .converged
@@ -1474,12 +1581,15 @@ struct World {
             var acceptedScale = feasibilityScale
             var acceptedPositions: [Vec2]?
             var acceptedEnergy = system.energy
+            var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
             while acceptedScale >= Double.ulpOfOne {
                 let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                let trialEnergy = energy(trial)
+                let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
+                let trialEnergy = trialAssembly.system.energy
                 if trialEnergy.isFinite && trialEnergy < system.energy {
                     acceptedPositions = trial
                     acceptedEnergy = trialEnergy
+                    acceptedAssembly = trialAssembly
                     break
                 }
                 acceptedScale *= 0.5
@@ -1494,6 +1604,7 @@ struct World {
             }
             positions = acceptedPositions
             record(acceptedPositions)
+            if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
         }
         return finish(stopReason, outerDiagnostics)
     }
@@ -2176,12 +2287,24 @@ struct World {
                 hand += grabEnergy(inputs.switchedGrabs[b], at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
                 moveStart = inputs.switchedGrabs[b]
             }
-            precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")
             if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
                 hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
             }
         }
         return (gas, hand)
+    }
+
+    /// Contract of the input dispatcher, checked for every committed piece whatever the diagnostics switches: since the
+    /// piece start a grab changes its vertex or compliance only through an event recorded by `InputSchedule`, so the grab
+    /// the last recorded event left (or `grabs0` without one) has the current vertex and compliance. `inputWork` relies on
+    /// it. Returns the first body that breaks it.
+    func unrecordedGrabChange(grabs0: [GrabConstraint?]) -> Int? {
+        for b in bodies.indices {
+            let g1 = bodies[b].kernel.grab
+            let moveStart = inputs.grabSwitched[b] ? inputs.switchedGrabs[b] : grabs0[b]
+            if g1?.vertex != moveStart?.vertex || g1?.compliance != moveStart?.compliance { return b }
+        }
+        return nil
     }
 
     /// Fill step of the one-sided derivative stencil of the gas input work.
@@ -2331,8 +2454,9 @@ struct World {
             }
         }
         trial.pairEvents.append(contentsOf: admissions)
-        var resampleEnergy = 0.0
-        if intervals != windowIntervals {
+        let diagnostics = configuration.diagnostics
+        var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
+        if diagnostics.ledger && intervals != windowIntervals {
             let old = committedExternal
             for k in configuration.windows.indices where old[quadratures.count + k].corners != frames0[quadratures.count + k].corners {
                 resampleEnergy += externalEnergy(positions: x0, external: frames0, obstacle: quadratures.count + k)
@@ -2382,12 +2506,18 @@ struct World {
             record.solverPolyline = polyline
             return .failed(record)
         }
+        let unrecorded = trial.unrecordedGrabChange(grabs0: inputStartGrabs)
+        precondition(unrecorded == nil, "a grab changes vertex or compliance only through a recorded event (body \(unrecorded ?? -1))")
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
-        let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
-        let inputWork = trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
-        let ledgerCPU = Kernel.cpuSeconds(since: ledgerStarted)
+        let ledger = diagnostics.ledger
+            ? trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
+            : (external: .nan, path: .nan, drag: .nan, material: .nan)
+        let inputWork = diagnostics.ledger
+            ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
+            : (gas: .nan, hand: .nan)
+        let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
             for particle in state.positions.indices {
@@ -2429,12 +2559,14 @@ struct World {
         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
         diagnostic.gasInputWork = inputWork.gas
         diagnostic.handWork = inputWork.hand
-        diagnostic.grabForces = bodies.indices.map { b in
-            inputStartGrabs[b].flatMap { grab in
-                bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target - x[b][grab.vertex]) / grab.compliance : nil
+        if diagnostics.segmentState {
+            diagnostic.grabForces = bodies.indices.map { b in
+                inputStartGrabs[b].flatMap { grab in
+                    bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target - x[b][grab.vertex]) / grab.compliance : nil
+                }
             }
+            diagnostic.areaResiduals = bodies.indices.map { Geometry.netArea(positions: x[$0], rings: bodies[$0].kernel.reference.rings) - bodies[$0].kernel.areaGoal }
         }
-        diagnostic.areaResiduals = bodies.indices.map { Geometry.netArea(positions: x[$0], rings: bodies[$0].kernel.reference.rings) - bodies[$0].kernel.areaGoal }
         return .committed(diagnostic)
     }
 
@@ -2593,8 +2725,9 @@ struct World {
     private func segmentDiagnostic(
         solution: WorldSegmentSolution, reason: WorldStopReason, positions: [[Vec2]], h: Double, cpuStarted: clock_t
     ) -> WorldSegmentDiagnostic {
-        let contact = contactState(positions: positions)
-        let momentum = momentum()
+        let on = configuration.diagnostics.segmentState
+        let contact = on ? contactState(positions: positions) : (counts: WorldContactCounts(), cross: nil, external: nil, ground: nil)
+        let momentum = on ? momentum() : (linear: Vec2(x: .nan, y: .nan), angular: .nan)
         return WorldSegmentDiagnostic(
             time: time, h: h, stopReason: reason, islands: solution.islands, islandMerges: solution.islandMerges,
             outer: solution.outer, crossRows: contact.counts.crossRows, externalRows: contact.counts.externalRows,

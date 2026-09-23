@@ -1,8 +1,9 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W38 and phase 3 batch P3-0 gates W39-W45. Build (from behavior-prototype):
-// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
+// Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45 and the perf-opt batch gates W46-W51.
+// Build (from behavior-prototype):
+// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
 
@@ -3230,6 +3231,859 @@ private func testW44DampingRateGuard() throws {
     print("W44 default dampingRate=\(PrototypeDefaults.dampingRate) errors=\(errors) zeroAccepted=true")
 }
 
+// MARK: Perf-opt batch (orchestrator ruling 10): hashes and the shared scenario
+
+/// FNV-1a over 64-bit words (deterministic, unlike Swift's seeded Hasher).
+private struct FNV64 {
+    var value: UInt64 = 0xcbf2_9ce4_8422_2325
+    mutating func word(_ bits: UInt64) {
+        var b = bits
+        for _ in 0..<8 {
+            value = (value ^ (b & 0xff)) &* 0x0000_0100_0000_01b3
+            b >>= 8
+        }
+    }
+    mutating func int(_ v: Int) { word(UInt64(bitPattern: Int64(v))) }
+    mutating func double(_ v: Double) { word(v.bitPattern) }
+    mutating func vec(_ v: Vec2) { double(v.x); double(v.y) }
+    var hex: String { String(value, radix: 16) }
+}
+
+private func stateHash(_ world: World) -> String {
+    var hash = FNV64()
+    for body in world.bodies {
+        for p in body.kernel.state.positions { hash.vec(p) }
+        for v in body.kernel.state.velocities { hash.vec(v) }
+    }
+    return hash.hex
+}
+
+private func systemHash(_ system: GlobalEnergySystem, into hash: inout FNV64) {
+    hash.double(system.energy)
+    for g in system.gradient { hash.double(g) }
+    for g in system.baseGradient { hash.double(g) }
+    for d in system.baseDiagonal { hash.double(d) }
+    for d in system.dragOffDiagonal { hash.double(d) }
+    hash.int(system.rows.count)
+    for row in system.rows {
+        hash.int(row.patternIndex); hash.double(row.residual); hash.double(row.inverseCompliance)
+        for entry in row.jacobian { hash.int(entry.dof); hash.double(entry.value) }
+    }
+    hash.int(system.lowRankRows.count)
+    for row in system.lowRankRows {
+        hash.double(row.firstDerivative); hash.double(row.secondDerivative)
+        for entry in row.jacobian { hash.int(entry.dof); hash.double(entry.value) }
+    }
+}
+
+private func patternArrays(_ pattern: GlobalSparsePattern) -> [[Int]] {
+    [pattern.columnStarts, pattern.rowIndices.map { Int($0) }, pattern.diagonalSlots, pattern.dragCouplingSlots] + pattern.rowPairSlots
+}
+
+/// Symbolic analysis of the portable backend as plain arrays (ordering, elimination tree, factor pattern, supernodes).
+private func portableSymbolic(_ pattern: GlobalSparsePattern) -> [[Int]] {
+    guard let p = pattern.portableFactorization else { return [] }
+    return [[p.dimension, p.inputEntryCount], p.permutation, p.inversePermutation, p.parent, p.factorColumnStarts, p.factorRowIndices, p.supernodeStart]
+}
+
+/// Scenario of the perf-opt gates: two fans (tau 0.04, drag, fill-dependent cavity) falling onto the ground while they
+/// close on each other, a wall moving in from the right, a grab on fan 0 whose target moves every frame and that switches
+/// to another vertex at frame 4, and a fill ramp on fan 1 from frame 2. Per frame: state lines and the non-diagnostic
+/// fields of every piece; separately the diagnostic fields and the pattern cache counters.
+private struct PerfScenarioRun {
+    var world: World
+    var state: [[String]] = []
+    var hashes: [String] = []
+    var solver: [[String]] = []
+    var diagnostic: [[String]] = []
+    var outer: [[WorldOuterDiagnostic]] = []
+    var segments: [[WorldSegmentDiagnostic]] = []
+    var cacheCounters: [(hits: Int, misses: Int)] = []
+}
+
+private func perfBits(_ v: Double) -> String { v.isNaN ? "nan" : String(v.bitPattern) }
+private func perfVBits(_ v: Vec2) -> String { "\(perfBits(v.x)),\(perfBits(v.y))" }
+
+/// The non-diagnostic fields of a committed piece and of its outer iterations as bit patterns.
+private func solverLine(_ s: WorldSegmentDiagnostic) -> String {
+    let bits = perfBits, vbits = perfVBits
+    let outer = s.outer.map { "\($0.island):\($0.outerIteration):\(bits($0.energyBefore)):\(bits($0.acceptedStepScale)):\($0.crossRows),\($0.externalRows),\($0.groundRows),\($0.selfRows)" }
+    return "\(s.stopReason) \(bits(s.time)) \(bits(s.h)) \(s.islands) m\(s.islandMerges) d\(s.splitDepth) r\(s.seedRounds) c\(s.seedConstraints) p\(s.polylineLegs) t\(bits(s.inputTime)) f\(s.fills.map(bits)) g\(s.grabTargets.map { $0.map(vbits) ?? "-" }) a\(s.pairAdmissions.count) q\(s.deferredPairs) \(outer)"
+}
+
+private func perfScenario(_ base: WorldConfiguration = WorldConfiguration(), frames: Int = 10) throws -> PerfScenarioRun {
+    let radius = 0.005
+    let ca = Vec2(x: -radius - 0.3 * hContact, y: radius + 0.4 * hContact)
+    let cb = Vec2(x: radius + 0.3 * hContact, y: radius + 0.4 * hContact + 1e-4)
+    var a = try fanKernel(boundary: circle(center: ca, radius: radius, count: 16), center: ca, mu: 60.0, mass: 1e-4,
+                          velocities: Array(repeating: Vec2(x: 0.2, y: -0.05), count: 17), airDrag: 1e-2, tau: 0.04, fillScale: (0.6, 1.4))
+    let b = try fanKernel(boundary: circle(center: cb, radius: radius, count: 16), center: cb, mu: 60.0, mass: 1e-4,
+                          velocities: Array(repeating: Vec2(x: -0.2, y: 0.0), count: 17), airDrag: 1e-2, tau: 0.04, fillScale: (0.6, 1.4))
+    a.setGrab(GrabConstraint(vertex: 8, target: a.state.positions[8] + Vec2(x: -0.0005, y: 0.0), compliance: 0.05))
+    let face = cb.x + radius + 0.5 * hContact
+    var configuration = base
+    configuration.ground = Ground(y: 0.0)
+    configuration.obstacles = [movingRectangle(x0: face, x1: face + 0.01, y0: 0.0005, y1: 0.02, velocity: Vec2(x: -0.05, y: 0.0))]
+    var run = PerfScenarioRun(world: try World(bodies: [a, b], configuration: configuration))
+    let bits = perfBits, vbits = perfVBits
+    for frame in 0..<frames {
+        if let grab = run.world.bodies[0].kernel.grab {
+            let vertex = frame == 4 ? 7 : grab.vertex
+            let target = frame == 4 ? run.world.bodies[0].kernel.state.positions[7] : grab.target + Vec2(x: -0.0002, y: 0.0001)
+            run.world.setGrab(GrabConstraint(vertex: vertex, target: target, compliance: grab.compliance), body: 0)
+        }
+        if frame >= 2 { run.world.setFill(0.5 + 0.01 * Double(frame - 1), body: 1) }
+        let result = run.world.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81))
+        run.state.append(stateSnapshot(run.world) + ["\(run.world.inputTime.bitPattern) \(result.stopReason) splits=\(result.splits)"])
+        run.hashes.append(stateHash(run.world))
+        run.solver.append(result.segments.map(solverLine))
+        run.diagnostic.append(result.segments.map { s in
+            let outer = s.outer.map { "\(bits($0.energyAfter)):\(bits($0.linearResidualNorm)):\(bits($0.relativeLinearResidual))" }
+            return "\(bits(s.externalWork)) \(bits(s.pathExternalWork)) \(bits(s.dragDissipation)) \(bits(s.materialDissipation)) \(bits(s.resampleEnergy)) \(bits(s.gasInputWork)) \(bits(s.handWork)) rows\(s.crossRows),\(s.externalRows),\(s.groundRows),\(s.selfRows) gaps\(s.minimumCrossGap.map(bits) ?? "-"),\(s.minimumExternalGap.map(bits) ?? "-"),\(s.minimumGroundGap.map(bits) ?? "-") mom\(vbits(s.linearMomentum)),\(bits(s.angularMomentum)) gf\(s.grabForces.map { $0.map(vbits) ?? "-" }) ar\(s.areaResiduals.map(bits)) \(outer)"
+        })
+        run.outer.append(result.segments.flatMap(\.outer))
+        run.segments.append(result.segments)
+        #if !GOLDEN_BASE
+        run.cacheCounters.append((run.world.patternCache.hits, run.world.patternCache.misses))
+        #endif
+        try expect(result.stopReason.isSuccess, "perf scenario frame \(frame) must advance: \(result.stopReason) \(String(describing: result.failure?.reason))")
+    }
+    return run
+}
+
+// MARK: W50 bitwise against the base commit (1098087)
+
+/// Hashes of the assembly, K0 pattern, both sparse solves, the edge CCD and the perf scenario trajectory. The constants were
+/// printed by this function compiled against the sources of main 1098087 (before the batch) with -D GOLDEN_BASE.
+private func goldenHashes() throws -> [(String, String)] {
+    let asset = try loadAsset("round")
+    var kernel = try assetKernel(asset, airDrag: 1e-2, tau: 0.04)
+    kernel.setGrab(GrabConstraint(vertex: 3, target: kernel.state.positions[3] + Vec2(x: 0.001, y: -0.0005), compliance: 0.05))
+    var random = LCG(state: 20260924)
+    let start = kernel.state.positions
+    let positions = start.map { $0 + Vec2(x: (random.next() - 0.5) * 4e-4, y: (random.next() - 0.5) * 4e-4) }
+    let target = start.map { $0 + Vec2(x: (random.next() - 0.5) * 2e-4, y: (random.next() - 0.5) * 2e-4) }
+    var dofByParticle = Array(repeating: -1, count: start.count)
+    var dofCount = 0
+    for particle in dofByParticle.indices where particle % 11 != 5 {
+        dofByParticle[particle] = dofCount
+        dofCount += 2
+    }
+    var results: [(String, String)] = []
+    var assembly = FNV64()
+    var systems: [GlobalEnergySystem] = []
+    for shape in [GlobalMaterialShapeEnergy.compressionResistant, .scaleInvariantShear] {
+        for area in [GlobalMaterialAreaCoupling.sharedCavity, .localCells] {
+            for contact in [GlobalMaterialSelfContact.boundaryIntegratedBarrier, .disabled] {
+                let system = kernel.makeGlobalEnergySystem(
+                    positions: positions, inertialTarget: target, substepStart: start, h: 1.0 / 240.0,
+                    dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: area, selfContact: contact,
+                    selfContactKappas: nil, shapeEnergy: shape
+                )
+                systemHash(system, into: &assembly)
+                if contact == .boundaryIntegratedBarrier { systems.append(system) }
+            }
+        }
+    }
+    results.append(("assembly", assembly.hex))
+    var patterns = FNV64()
+    for backend in [SparseBackend.accelerate, .portable] {
+        for (index, area) in [GlobalMaterialAreaCoupling.sharedCavity, .localCells].enumerated() {
+            let rowDOFs = kernel.makeGlobalRowDOFs(dofByParticle: dofByParticle, areaCoupling: area, shapeEnergy: .compressionResistant)
+            var pattern = Kernel.makeGlobalSparsePattern(rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: true, backend: backend)!
+            defer { if let symbolic = pattern.symbolicFactorization { SparseCleanup(symbolic) } }
+            if backend == .accelerate { for array in patternArrays(pattern) { for v in array { patterns.int(v) } } }
+            var solve = FNV64()
+            let linear = Kernel.solveSparsePositiveDefinite(system: systems[index], pattern: &pattern)!
+            for v in linear.solution { solve.double(v) }
+            solve.double(linear.residualNorm)
+            results.append(("solve-\(backend.rawValue)-\(area.rawValue)", solve.hex))
+        }
+    }
+    results.append(("pattern", patterns.hex))
+    let (_, layout, pair) = try twoRoundWorld(asset)
+    var ccd = FNV64()
+    var motion = LCG(state: 42)
+    for trial in 0..<4 {
+        let displacements = pair.indices.map { index -> Vec2 in
+            let side = index < asset.materialNormal.count ? 1.0 : -1.0
+            return Vec2(x: side * 1e-3 * Double(trial + 1) + (motion.next() - 0.5) * 1e-4, y: (motion.next() - 0.5) * 1e-4)
+        }
+        let fraction = BoundaryCCD.earliestContactFraction(positions: pair, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true)
+        ccd.double(fraction ?? -1.0)
+        if let event = BoundaryCCD.earliestContactEvent(positions: pair, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true) {
+            ccd.double(event.fraction); ccd.int(event.point); ccd.int(event.edge0); ccd.int(event.edge1)
+        }
+    }
+    results.append(("ccd", ccd.hex))
+    let run = try perfScenario()
+    var trajectory = FNV64()
+    for (frame, lines) in run.state.enumerated() {
+        for line in lines + run.solver[frame] + run.diagnostic[frame] { for byte in line.utf8 { trajectory.int(Int(byte)) } }
+    }
+    results.append(("scenario-\(SparseBackend.selected.rawValue)", trajectory.hex))
+    results.append(("scenario-final-state-\(SparseBackend.selected.rawValue)", run.hashes.last!))
+    return results
+}
+
+private let goldenBase: [String: String] = [
+    "assembly": "2b3e4bcd84041d59",
+    "solve-accelerate-sharedCavity": "5464c19a74d04900", "solve-accelerate-localCells": "345e20fd666d49c7",
+    "solve-portable-sharedCavity": "31c97bc9f4c6726b", "solve-portable-localCells": "b4b6e4565d4bcdee",
+    "pattern": "7b3175425b6b1ddc", "ccd": "d027237809090675",
+    "scenario-accelerate": "ef2783ea58772ce", "scenario-final-state-accelerate": "13f3db7a2d3f7b59",
+    "scenario-portable": "8cf65deef4f85e4", "scenario-final-state-portable": "b2a092ad0eaa80dd",
+]
+
+private func testW50BitwiseAgainstBase() throws {
+    let hashes = try goldenHashes()
+    print("W50 " + hashes.map { "\($0.0)=\($0.1)" }.joined(separator: " "))
+    for (name, value) in hashes where !name.hasPrefix("scenario-") || name.hasSuffix(SparseBackend.selected.rawValue) {
+        guard let expected = goldenBase[name] else { throw TestFailure.assertion("no base hash for \(name)") }
+        try expect(value == expected, "\(name) must equal the base commit bitwise: \(value) vs \(expected)")
+    }
+}
+
+#if !GOLDEN_BASE
+
+// MARK: W46 pattern builder and pattern cache
+
+/// The K0 pattern construction of main 1098087 (Set and Dictionary of keys), verbatim apart from returning the arrays.
+private func legacyPatternArrays(rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool) -> [[Int]] {
+    if dofCount == 0 { return [[0], [], [], []] }
+    var keys: Set<SparseSymmetricKey> = []
+    keys.reserveCapacity(dofCount * 8)
+    for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
+    if includeDragCoupling {
+        for base in stride(from: 0, to: dofCount, by: 2) {
+            keys.insert(SparseSymmetricKey(base, base + 1))
+        }
+    }
+    for dofs in rowDOFs {
+        for first in dofs.indices {
+            for second in 0...first { keys.insert(SparseSymmetricKey(dofs[first], dofs[second])) }
+        }
+    }
+    let orderedKeys = keys.sorted {
+        $0.column == $1.column ? $0.row < $1.row : $0.column < $1.column
+    }
+    let slotByKey = Dictionary(uniqueKeysWithValues: orderedKeys.enumerated().map { ($0.element, $0.offset) })
+    var columnStarts = Array(repeating: 0, count: dofCount + 1)
+    var rowIndices: [Int32] = []
+    rowIndices.reserveCapacity(orderedKeys.count)
+    var entryIndex = 0
+    for column in 0..<dofCount {
+        columnStarts[column] = entryIndex
+        while entryIndex < orderedKeys.count && orderedKeys[entryIndex].column == column {
+            rowIndices.append(Int32(orderedKeys[entryIndex].row))
+            entryIndex += 1
+        }
+    }
+    columnStarts[dofCount] = entryIndex
+    let diagonalSlots = (0..<dofCount).map { slotByKey[SparseSymmetricKey($0, $0)]! }
+    let dragCouplingSlots = includeDragCoupling
+        ? stride(from: 0, to: dofCount, by: 2).map { slotByKey[SparseSymmetricKey($0, $0 + 1)]! }
+        : []
+    let rowPairSlots = rowDOFs.map { dofs in
+        var slots: [Int] = []
+        slots.reserveCapacity(dofs.count * (dofs.count + 1) / 2)
+        for first in dofs.indices {
+            for second in 0...first { slots.append(slotByKey[SparseSymmetricKey(dofs[first], dofs[second])]!) }
+        }
+        return slots
+    }
+    return [columnStarts, rowIndices.map { Int($0) }, diagonalSlots, dragCouplingSlots] + rowPairSlots
+}
+
+private func testW46PatternBuilderAndCache() throws {
+    // (i) The hash-free builder equals the Set/Dictionary construction on real island layouts and random row lists.
+    let asset = try loadAsset("round")
+    var cases: [(name: String, rows: [[Int]], dofs: Int, drag: Bool)] = []
+    var grabbed = try assetKernel(asset, airDrag: 1e-2, tau: 0.04, fixed: [0, 17, 40])
+    grabbed.setGrab(GrabConstraint(vertex: 5, target: grabbed.state.positions[5], compliance: 0.05))
+    let (_, pairLayout, _) = try twoRoundWorld(asset)
+    cases.append(("round-pair", pairLayout.rowDOFs, pairLayout.dofCount, pairLayout.includeDragCoupling))
+    let grabWorld = try World(bodies: [grabbed])
+    let grabLayout = grabWorld.makeLayout(bodyIndices: [0])
+    cases.append(("round-grab-drag-fixed", grabLayout.rowDOFs, grabLayout.dofCount, grabLayout.includeDragCoupling))
+    let notch = try notchKernel(areaCoupling: true)
+    var notchMap = Array(repeating: -1, count: notch.state.positions.count)
+    var notchDOFs = 0
+    for particle in notchMap.indices where notch.state.inverseMasses[particle] > 0.0 { notchMap[particle] = notchDOFs; notchDOFs += 2 }
+    cases.append(("notch-local-cells", notch.makeGlobalRowDOFs(dofByParticle: notchMap, areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear), notchDOFs, false))
+    var random = LCG(state: 46)
+    for trial in 0..<24 {
+        let dofs = 2 * (1 + Int(random.next() * 40))
+        var rows: [[Int]] = []
+        for _ in 0..<Int(random.next() * 60) {
+            if !rows.isEmpty && random.next() < 0.3 { rows.append(rows.last!); continue }
+            let width = Int(random.next() * 7)
+            rows.append((0..<width).map { _ in Int(random.next() * Double(dofs)) })
+        }
+        cases.append(("random-\(trial)", rows, dofs, random.next() < 0.5))
+    }
+    cases.append(("empty", [], 0, false))
+    for entry in cases {
+        let built = Kernel.makeGlobalSparsePattern(rowDOFs: entry.rows, dofCount: entry.dofs, includeDragCoupling: entry.drag, backend: .portable)!
+        let legacy = legacyPatternArrays(rowDOFs: entry.rows, dofCount: entry.dofs, includeDragCoupling: entry.drag)
+        try expect(patternArrays(built) == legacy, "\(entry.name): the builder must equal the Set/Dictionary construction")
+    }
+
+    // (ii) Hits return the arrays and symbolic analysis of a rebuild, and solves with a cached pattern are bitwise those of
+    // a fresh one, in any order of use (history independence), for both backends.
+    let system = try goldenSystem(grabbed, layout: grabLayout)
+    for backend in [SparseBackend.accelerate, .portable] {
+        let cache = WorldPatternCache(capacity: 4)
+        func fresh() -> GlobalSparsePattern {
+            Kernel.makeGlobalSparsePattern(rowDOFs: grabLayout.rowDOFs, dofCount: grabLayout.dofCount, includeDragCoupling: grabLayout.includeDragCoupling, backend: backend)!
+        }
+        var reference = fresh()
+        defer { WorldPatternCache.release(reference) }
+        let expected = Kernel.solveSparsePositiveDefinite(system: system, pattern: &reference)!
+        var solutions: [[UInt64]] = []
+        for round in 0..<3 {
+            var cached = cache.pattern(rowDOFs: grabLayout.rowDOFs, dofCount: grabLayout.dofCount, includeDragCoupling: grabLayout.includeDragCoupling, backend: backend)!.pattern
+            try expect(patternArrays(cached) == patternArrays(reference) && portableSymbolic(cached) == portableSymbolic(reference), "\(backend) round \(round): cached pattern must equal a rebuild")
+            let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &cached)!
+            solutions.append(linear.solution.map(\.bitPattern) + [linear.residualNorm.bitPattern])
+            // A different key in between must not change the next hit.
+            _ = cache.pattern(rowDOFs: pairLayout.rowDOFs, dofCount: pairLayout.dofCount, includeDragCoupling: pairLayout.includeDragCoupling, backend: backend)
+        }
+        try expect(solutions.allSatisfy { $0 == expected.solution.map(\.bitPattern) + [expected.residualNorm.bitPattern] }, "\(backend): solves with the cached pattern must equal the fresh solve bitwise")
+        try expect(cache.hits == 4 && cache.misses == 2, "\(backend): 2 misses then hits: \(cache.hits)/\(cache.misses)")
+    }
+
+    // (iii) Keys that differ in one component only get their own patterns in any order of use: the same shape (DOF
+    // count, drag, row count and row widths) with one grab row on another vertex (the invalidation a grab switch needs),
+    // the same rows without drag coupling, and the same key on the other backend.
+    var otherGrab = grabbed
+    otherGrab.setGrab(GrabConstraint(vertex: 6, target: grabbed.state.positions[6], compliance: 0.05))
+    let otherLayout = try World(bodies: [otherGrab]).makeLayout(bodyIndices: [0])
+    var dragless = try assetKernel(asset, airDrag: 0.0, tau: 0.04, fixed: [0, 17, 40])
+    dragless.setGrab(grabbed.grab)
+    let draglessLayout = try World(bodies: [dragless]).makeLayout(bodyIndices: [0])
+    try expect(otherLayout.rowDOFs.count == grabLayout.rowDOFs.count && otherLayout.rowDOFs.map(\.count) == grabLayout.rowDOFs.map(\.count)
+               && otherLayout.rowDOFs != grabLayout.rowDOFs && otherLayout.dofCount == grabLayout.dofCount
+               && draglessLayout.rowDOFs == grabLayout.rowDOFs && draglessLayout.includeDragCoupling != grabLayout.includeDragCoupling,
+               "fixtures: same shape with a different grab row; same rows without drag")
+    let layouts = [grabLayout, otherLayout, pairLayout, draglessLayout]
+    let shared = WorldPatternCache(capacity: 8)
+    let sequence: [(Int, SparseBackend)] = [(0, .portable), (1, .portable), (0, .portable), (3, .portable), (2, .portable), (1, .portable),
+                                            (0, .accelerate), (3, .portable), (0, .portable), (0, .accelerate)]
+    for (k, backend) in sequence {
+        let layout = layouts[k]
+        let hit = shared.pattern(rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling, backend: backend)!.pattern
+        let rebuilt = Kernel.makeGlobalSparsePattern(rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling, backend: backend)!
+        defer { WorldPatternCache.release(rebuilt) }
+        try expect(patternArrays(hit) == patternArrays(rebuilt) && portableSymbolic(hit) == portableSymbolic(rebuilt)
+                   && (hit.symbolicFactorization == nil) == (rebuilt.symbolicFactorization == nil),
+                   "key \(k) \(backend) must get its own pattern")
+    }
+    try expect(shared.hits == 5 && shared.misses == 5, "distinct-key counters: \(shared.hits)/\(shared.misses)")
+
+    // (iv) Eviction of the least recently used entry, then a rebuild on the next use.
+    let keys = layouts.map(\.rowDOFs)
+    let dofCounts = layouts.map(\.dofCount)
+    let drags = layouts.map(\.includeDragCoupling)
+    let small = WorldPatternCache(capacity: 2)
+    for k in [0, 1, 2, 0] {
+        let hit = small.pattern(rowDOFs: keys[k], dofCount: dofCounts[k], includeDragCoupling: drags[k], backend: .accelerate)!.pattern
+        try expect(patternArrays(hit) == legacyPatternArrays(rowDOFs: keys[k], dofCount: dofCounts[k], includeDragCoupling: drags[k]), "eviction: key \(k)")
+    }
+    try expect(small.count == 2 && small.evictions == 2 && small.misses == 4 && small.hits == 0, "eviction counters: \(small.evictions) \(small.misses) \(small.hits)")
+    let unkept = WorldPatternCache(capacity: 0)
+    let lookup = unkept.pattern(rowDOFs: keys[0], dofCount: dofCounts[0], includeDragCoupling: drags[0], backend: .accelerate)!
+    try expect(lookup.callerReleases && unkept.count == 0, "capacity 0 keeps nothing")
+    WorldPatternCache.release(lookup.pattern)
+    print("W46 builderCases=\(cases.count) (largest dofs=\(cases.map(\.dofs).max()!)) cachedEqualsRebuild=true bothBackendsBitwise=true distinctKeyCounters=\(shared.hits)/\(shared.misses) evictions=\(small.evictions)")
+}
+
+/// Island system of a one-body layout at a perturbed state (for the solve comparisons of W46).
+private func goldenSystem(_ kernel: Kernel, layout: IslandLayout) throws -> GlobalEnergySystem {
+    var random = LCG(state: 7)
+    let start = kernel.state.positions
+    let positions = start.map { $0 + Vec2(x: (random.next() - 0.5) * 2e-4, y: (random.next() - 0.5) * 2e-4) }
+    return kernel.makeGlobalEnergySystem(
+        positions: positions, inertialTarget: start, substepStart: start, h: 1.0 / 240.0,
+        dofByParticle: layout.bodyDOFMaps[0], dofCount: layout.dofCount, areaCoupling: .sharedCavity,
+        selfContact: .boundaryIntegratedBarrier, selfContactKappas: nil, shapeEnergy: .compressionResistant
+    )
+}
+
+// MARK: W47 pattern cache and assembly reuse in the World
+
+private func testW47CacheAndReuseInWorld() throws {
+    let reference = try perfScenario()
+    var noCache = WorldConfiguration()
+    noCache.patternCacheCapacity = 0
+    var noReuse = WorldConfiguration()
+    noReuse.reuseAcceptedAssembly = false
+    var neither = noCache
+    neither.reuseAcceptedAssembly = false
+    var tiny = WorldConfiguration()
+    tiny.patternCacheCapacity = 1
+    for (name, configuration) in [("capacity0", noCache), ("noReuse", noReuse), ("neither", neither), ("capacity1", tiny)] {
+        let run = try perfScenario(configuration)
+        try expect(run.state == reference.state, "\(name): committed states must equal the default bitwise")
+        try expect(run.solver == reference.solver && run.diagnostic == reference.diagnostic, "\(name): every piece and outer diagnostic must equal the default bitwise")
+    }
+    // The Newton system after an accepted step is that of the accepted trial: its energy is the energyAfter just reported.
+    var chained = 0
+    for outer in reference.outer {
+        for (previous, next) in zip(outer, outer.dropFirst()) where next.island == previous.island && next.outerIteration == previous.outerIteration + 1 {
+            try expect(next.energyBefore.bitPattern == previous.energyAfter.bitPattern, "outer \(next.outerIteration) must start at the accepted trial energy: \(next.energyBefore) vs \(previous.energyAfter)")
+            chained += 1
+        }
+    }
+    let counters = reference.cacheCounters
+    let grabFrameMisses = counters[4].misses - counters[3].misses
+    try expect(chained > 0 && counters.last!.hits > counters.last!.misses && grabFrameMisses > 0,
+               "reuse chain \(chained), cache hits \(counters.last!.hits) misses \(counters.last!.misses), grab-switch misses \(grabFrameMisses)")
+    // The cache belongs to its World (not a process-global singleton): the counters are exactly this World's own lookups
+    // (the earlier gates ran many other lookups in this process), a freshly built World starts empty with its own
+    // instance, and only value copies share the instance.
+    try expect(counters.last!.hits == 18 && counters.last!.misses == 2, "the scenario's own lookups must be 18 hits and 2 misses: \(counters.last!.hits)/\(counters.last!.misses)")
+    let first = try World(bodies: reference.world.bodies.map(\.kernel))
+    let second = try World(bodies: reference.world.bodies.map(\.kernel))
+    let copy = first
+    try expect(first.patternCache !== second.patternCache && first.patternCache !== reference.world.patternCache && copy.patternCache === first.patternCache,
+               "every World must own its cache instance (value copies share it)")
+    try expect(second.patternCache.hits == 0 && second.patternCache.misses == 0 && second.patternCache.evictions == 0, "a new World must start with an empty cache")
+    print("W47 frames=\(reference.state.count) pieces=\(reference.segments.map(\.count).reduce(0, +)) outers=\(reference.outer.map(\.count).reduce(0, +)) chained=\(chained) cacheHits=\(counters.last!.hits) misses=\(counters.last!.misses) missesAtGrabSwitch=\(grabFrameMisses) ownInstance=true equalTo=[capacity0,noReuse,neither,capacity1] finalStateHash=\(reference.hashes.last!)")
+}
+
+// MARK: W48 sort-and-sweep CCD broad phase
+
+/// Global length scale of `BoundaryCCD.broadPhasePairs`, recomputed with the same expressions in the same order.
+private func broadPhaseGlobalScale(positions: [Vec2], displacements: [Vec2], edges: [(i0: Int, i1: Int)]) -> Double {
+    var scale = sqrt(Double.leastNormalMagnitude)
+    var lower = Vec2(x: Double.infinity, y: Double.infinity)
+    var upper = Vec2(x: -Double.infinity, y: -Double.infinity)
+    for edge in edges {
+        let a0 = positions[edge.i0], a1 = positions[edge.i1]
+        let da0 = displacements[edge.i0], da1 = displacements[edge.i1]
+        let a0End = a0 + da0, a1End = a1 + da1
+        scale = max(scale, (a1 - a0).length)
+        scale = max(scale, (a1End - a0End).length)
+        scale = max(scale, da0.length)
+        scale = max(scale, da1.length)
+        lower = Vec2(x: min(lower.x, min(min(a0.x, a1.x), min(a0End.x, a1End.x))), y: min(lower.y, min(min(a0.y, a1.y), min(a0End.y, a1End.y))))
+        upper = Vec2(x: max(upper.x, max(max(a0.x, a1.x), max(a0End.x, a1End.x))), y: max(upper.y, max(max(a0.y, a1.y), max(a0End.y, a1End.y))))
+    }
+    return max(scale, (upper - lower).length)
+}
+
+/// Earliest contact fraction of the all-pairs loop the broad phase replaced (edges with distinct owners and no shared node).
+private func allPairsContactFraction(positions: [Vec2], displacements: [Vec2], edges: [(i0: Int, i1: Int)]) -> Double? {
+    var earliest: Double?
+    for i in edges.indices {
+        for j in edges.indices where j > i {
+            let e = edges[i], f = edges[j]
+            let scale = BoundaryCCD.pairLengthScale(positions[e.i0], positions[e.i1], displacements[e.i0], displacements[e.i1],
+                                                    positions[f.i0], positions[f.i1], displacements[f.i0], displacements[f.i1])
+            if !BoundaryCCD.sweptBoundsOverlap(positions[e.i0], positions[e.i1], displacements[e.i0], displacements[e.i1],
+                                               positions[f.i0], positions[f.i1], displacements[f.i0], displacements[f.i1],
+                                               tolerance: BoundaryCCD.scaledCoordinateTolerance(scale)) { continue }
+            if let value = BoundaryCCD.firstContactFraction(
+                firstStart0: positions[e.i0], firstStart1: positions[e.i1], firstDisplacement0: displacements[e.i0], firstDisplacement1: displacements[e.i1],
+                secondStart0: positions[f.i0], secondStart1: positions[f.i1], secondDisplacement0: displacements[f.i0], secondDisplacement1: displacements[f.i1]
+            ) {
+                if earliest == nil || value < earliest! { earliest = value }
+            }
+        }
+    }
+    return earliest
+}
+
+private func testW48CCDBroadPhaseMargin() throws {
+    // (i) Pairs at gaps around their own tolerance, the worst case of the margin argument: two collinear edges A (i0 at the
+    // near end of the sweep) and B (i0 at the far end), so the distance of the two i0 nodes spans the whole box, plus two
+    // short filler edges inside that box (offset 1e-9 L sideways, which leaves the rounded diagonal unchanged). The global
+    // scale then equals the pair scale bitwise (checked), so the margin factor alone decides. Even trials put A at a random
+    // origin with gaps of 0 to 2.5 times 256 eps 2L; odd trials put A's end exactly at coordinate 0 and B's start at the
+    // fixed point g = tolerance(g), where any margin factor below 1 (even 1 - 2^-52) drops the pair.
+    let eps256 = 256.0 * Double.ulpOfOne
+    var random = LCG(state: 48)
+    var constructed = 0
+    var toleranceOnly = 0
+    var droppedAtHalf = 0
+    var droppedAt099 = 0
+    var tightPairs = 0
+    var fractionsCompared = 0
+    for trial in 0..<400 {
+        let length = 1e-3 * (1.0 + 99.0 * random.next())
+        let tight = trial % 2 == 1
+        let vertical = (trial / 2) % 2 == 1
+        let moving = (trial / 4) % 2 == 1
+        let axis = vertical ? Vec2(x: 0.0, y: 1.0) : Vec2(x: 1.0, y: 0.0)
+        let side = Vec2(x: axis.y, y: axis.x) * (1e-9 * length)
+        // Edge A moves away from B along the axis by up to half its length; B is beyond A's swept box.
+        let d = moving ? -length * 0.5 * random.next() : 0.0
+        func layout(origin: Vec2, gap: Double, at gapStart: Vec2?) -> (positions: [Vec2], displacements: [Vec2]) {
+            let aEnd = gapStart ?? origin + axis * length
+            let bStart = gapStart.map { $0 + axis * gap } ?? origin + axis * (length + gap)
+            let bFar = gapStart.map { $0 + axis * (gap + length) } ?? origin + axis * (2.0 * length + gap)
+            let positions = [origin, aEnd, bFar, bStart,
+                             origin + axis * (0.25 * length) + side, origin + axis * (0.5 * length) + side,
+                             bStart + axis * (0.25 * length) + side, bStart + axis * (0.5 * length) + side]
+            var displacements = Array(repeating: Vec2.zero, count: positions.count)
+            displacements[0] = axis * d
+            displacements[1] = axis * d
+            return (positions, displacements)
+        }
+        let edges: [(i0: Int, i1: Int)] = [(0, 1), (2, 3), (4, 5), (6, 7)]
+        func pairTolerance(_ p: [Vec2], _ v: [Vec2]) -> Double {
+            BoundaryCCD.scaledCoordinateTolerance(BoundaryCCD.pairLengthScale(p[0], p[1], v[0], v[1], p[2], p[3], v[2], v[3]))
+        }
+        var positions: [Vec2]
+        var displacements: [Vec2]
+        var gap: Double
+        if tight {
+            // A = [-L, 0] along the axis (its end exactly 0), B from g to g + L: A's box ends at 0 and B's starts at g,
+            // so the broad-phase test with margin m passes exactly when m >= g.
+            let origin = axis * (-length)
+            gap = eps256 * 2.0 * length
+            (positions, displacements) = layout(origin: origin, gap: gap, at: .zero)
+            for _ in 0..<16 {
+                let t = pairTolerance(positions, displacements)
+                if t == gap { break }
+                gap = t
+                (positions, displacements) = layout(origin: origin, gap: gap, at: .zero)
+            }
+            while pairTolerance(positions, displacements) < gap {
+                gap = pairTolerance(positions, displacements)
+                (positions, displacements) = layout(origin: origin, gap: gap, at: .zero)
+            }
+        } else {
+            let origin = Vec2(x: (random.next() - 0.5) * length, y: (random.next() - 0.5) * length)
+            let factor = [0.0, 0.3, 0.55, 0.8, 0.95, 0.97, 0.985, 0.995, 1.0, 1.001, 1.05, 1.5, 2.5][(trial / 8) % 13]
+            gap = factor * eps256 * 2.0 * length
+            (positions, displacements) = layout(origin: origin, gap: gap, at: nil)
+        }
+        let global = broadPhaseGlobalScale(positions: positions, displacements: displacements, edges: edges)
+        let pairScale = BoundaryCCD.pairLengthScale(positions[0], positions[1], displacements[0], displacements[1], positions[2], positions[3], displacements[2], displacements[3])
+        try expect(global == pairScale, "trial \(trial): the fixture's global scale \(global) must equal the pair scale \(pairScale)")
+        let unit = BoundaryCCD.scaledCoordinateTolerance(global)
+        let pairs = BoundaryCCD.broadPhasePairs(positions: positions, displacements: displacements, edges: edges)
+        let pairSet = Set(pairs.map { $0.0 * 16 + $0.1 })
+        try expect(pairs.map { $0.0 * 16 + $0.1 } == pairSet.sorted(), "broad-phase pairs must be unique and in ascending order")
+        for i in edges.indices {
+            for j in edges.indices where j > i {
+                let e = edges[i], f = edges[j]
+                let scale = BoundaryCCD.pairLengthScale(positions[e.i0], positions[e.i1], displacements[e.i0], displacements[e.i1],
+                                                        positions[f.i0], positions[f.i1], displacements[f.i0], displacements[f.i1])
+                let tolerance = BoundaryCCD.scaledCoordinateTolerance(scale)
+                // The broad phase's own test on the same boxes with margin t is sweptBoundsOverlap with tolerance t.
+                func overlap(_ t: Double) -> Bool {
+                    BoundaryCCD.sweptBoundsOverlap(positions[e.i0], positions[e.i1], displacements[e.i0], displacements[e.i1],
+                                                   positions[f.i0], positions[f.i1], displacements[f.i0], displacements[f.i1], tolerance: t)
+                }
+                guard overlap(tolerance) else { continue }
+                try expect(pairSet.contains(i * 16 + j), "trial \(trial): pair (\(i), \(j)) passes sweptBoundsOverlap but is missing from the broad phase")
+                if i == 0 && j == 1 {
+                    constructed += 1
+                    if !overlap(0.0) { toleranceOnly += 1 }
+                    if !overlap(0.5 * unit) { droppedAtHalf += 1 }
+                    if !overlap(0.99 * unit) { droppedAt099 += 1 }
+                    if tight {
+                        try expect(tolerance == unit && !overlap((1.0 - Double.ulpOfOne) * unit), "trial \(trial): the tight pair must need the full margin: gap \(gap), unit \(unit)")
+                        tightPairs += 1
+                    }
+                }
+            }
+        }
+        // End to end: the exact CCD over the broad phase equals the all-pairs loop.
+        let fraction = BoundaryCCD.earliestContactFraction(positions: positions, displacements: displacements, edges: edges, owners: [0, 1, 2, 3], includeSameOwner: false)
+        let allPairs = allPairsContactFraction(positions: positions, displacements: displacements, edges: edges)
+        try expect(fraction?.bitPattern == allPairs?.bitPattern, "trial \(trial): broad-phase CCD \(String(describing: fraction)) must equal the all-pairs loop \(String(describing: allPairs))")
+        if allPairs != nil { fractionsCompared += 1 }
+    }
+    try expect(toleranceOnly > 0 && droppedAtHalf > 0 && droppedAt099 > 0 && tightPairs == 200 && fractionsCompared > 0,
+               "the fixture must contain pairs admitted only by the tolerance (\(toleranceOnly)), pairs margin factors 0.5 (\(droppedAtHalf)) and 0.99 (\(droppedAt099)) would drop, 200 tight pairs (\(tightPairs)) and detected contacts (\(fractionsCompared))")
+
+    // (ii) Ties keep the first pair in edge-list order: two exact (dyadic) copies of a point hitting a segment at fraction
+    // 1/2, the copy with the lower edge indices placed at larger x so that the sweep meets it second.
+    let tiePositions = [Vec2(x: 8.0, y: 1.0), Vec2(x: 8.0, y: 2.0), Vec2(x: 7.5, y: 0.0), Vec2(x: 8.5, y: 0.0),
+                        Vec2(x: 0.0, y: 1.0), Vec2(x: 0.0, y: 2.0), Vec2(x: -0.5, y: 0.0), Vec2(x: 0.5, y: 0.0)]
+    let tieDisplacements = [Vec2(x: 0.0, y: -2.0), Vec2(x: 0.0, y: -2.0), .zero, .zero, Vec2(x: 0.0, y: -2.0), Vec2(x: 0.0, y: -2.0), .zero, .zero]
+    let tieEdges: [(i0: Int, i1: Int)] = [(0, 1), (2, 3), (4, 5), (6, 7)]
+    let event = BoundaryCCD.earliestContactEvent(positions: tiePositions, displacements: tieDisplacements, edges: tieEdges, owners: [0, 1, 0, 1], includeSameOwner: false)
+    try expect(event?.fraction == 0.5 && event?.point == 0 && event?.edge0 == 2 && event?.edge1 == 3, "tie: the first pair in edge order must win: \(String(describing: event))")
+
+    // (iii) Non-finite input returns every pair, so the exact code sees what the all-pairs loop saw: 20 random edges with
+    // disjoint nodes, one coordinate of a position or displacement set to NaN, +inf or -inf (or a finite displacement
+    // whose end position overflows).
+    var nonFiniteTrials = 0
+    var nonFiniteContacts = 0
+    for trial in 0..<2000 {
+        let m = 20
+        var positions: [Vec2] = []
+        var displacements: [Vec2] = []
+        for _ in 0..<m {
+            let p = Vec2(x: random.next(), y: random.next())
+            let q = p + Vec2(x: (random.next() - 0.5) * 0.2, y: (random.next() - 0.5) * 0.2)
+            positions += [p, q]
+            displacements += [Vec2(x: (random.next() - 0.5) * 0.1, y: (random.next() - 0.5) * 0.1), Vec2(x: (random.next() - 0.5) * 0.1, y: (random.next() - 0.5) * 0.1)]
+        }
+        let node = Int(random.next() * Double(2 * m)) % (2 * m)
+        let bad = [Double.nan, .infinity, -.infinity][trial % 3]
+        switch (trial / 3) % 5 {
+        case 0: positions[node].x = bad
+        case 1: positions[node].y = bad
+        case 2: displacements[node].x = bad
+        case 3: displacements[node].y = bad
+        default: positions[node].x = Double.greatestFiniteMagnitude; displacements[node].x = Double.greatestFiniteMagnitude
+        }
+        let edges = (0..<m).map { (i0: 2 * $0, i1: 2 * $0 + 1) }
+        let pairs = BoundaryCCD.broadPhasePairs(positions: positions, displacements: displacements, edges: edges)
+        try expect(pairs.count == m * (m - 1) / 2, "non-finite trial \(trial): the broad phase must return every pair, got \(pairs.count)")
+        let fraction = BoundaryCCD.earliestContactFraction(positions: positions, displacements: displacements, edges: edges, owners: Array(0..<m), includeSameOwner: false)
+        let allPairs = allPairsContactFraction(positions: positions, displacements: displacements, edges: edges)
+        try expect(fraction?.bitPattern == allPairs?.bitPattern, "non-finite trial \(trial): \(String(describing: fraction)) must equal the all-pairs loop \(String(describing: allPairs))")
+        nonFiniteTrials += 1
+        if allPairs != nil { nonFiniteContacts += 1 }
+    }
+    print("W48 trials=400 constructedPairs=\(constructed) toleranceOnly=\(toleranceOnly) droppedAtHalfMargin=\(droppedAtHalf) droppedAtMargin0.99=\(droppedAt099) tightPairs=\(tightPairs) contactsCompared=\(fractionsCompared) margin=\(BoundaryCCD.broadPhaseMarginFactor)x tieEvent=\(String(describing: event)) nonFiniteTrials=\(nonFiniteTrials) allPairsReturned=\(nonFiniteTrials) nonFiniteContacts=\(nonFiniteContacts)")
+}
+
+// MARK: W49 diagnostics off
+
+/// Every diagnostics configuration other than `.all`: all off, and each single switch off.
+private let diagnosticsOffVariants: [(String, WorldDiagnostics)] = [
+    ("none", .none),
+    ("ledgerOff", WorldDiagnostics(ledger: false, convergedEnergy: true, linearResidual: true, segmentState: true)),
+    ("convergedEnergyOff", WorldDiagnostics(ledger: true, convergedEnergy: false, linearResidual: true, segmentState: true)),
+    ("residualOff", WorldDiagnostics(ledger: true, convergedEnergy: true, linearResidual: false, segmentState: true)),
+    ("segmentStateOff", WorldDiagnostics(ledger: true, convergedEnergy: true, linearResidual: true, segmentState: false)),
+]
+
+private func testW49DiagnosticsOff() throws {
+    let on = try perfScenario()
+    let partial = diagnosticsOffVariants
+    var off: PerfScenarioRun?
+    for (name, diagnostics) in partial {
+        var configuration = WorldConfiguration()
+        configuration.diagnostics = diagnostics
+        let run = try perfScenario(configuration)
+        try expect(run.hashes == on.hashes, "\(name): stateHash must equal diagnostics on in every frame")
+        try expect(run.state == on.state && run.solver == on.solver, "\(name): committed state and solver fields must equal diagnostics on")
+        if name == "none" { off = run }
+    }
+    let none = off!
+    // Outer diagnostics: off differs only in energyAfter of the converged (last) outer iteration of an island and in the
+    // residuals, which are NaN there; everything else is bitwise the same.
+    var converged = 0
+    for (frame, (onOuter, offOuter)) in zip(on.outer, none.outer).enumerated() {
+        try expect(onOuter.count == offOuter.count, "frame \(frame): same outer iterations")
+        for (index, (a, b)) in zip(onOuter, offOuter).enumerated() {
+            let last = index + 1 == onOuter.count || onOuter[index + 1].island != a.island || onOuter[index + 1].outerIteration != a.outerIteration + 1
+            try expect(a.island == b.island && a.outerIteration == b.outerIteration && a.energyBefore.bitPattern == b.energyBefore.bitPattern
+                       && a.acceptedStepScale.bitPattern == b.acceptedStepScale.bitPattern && a.crossRows == b.crossRows && a.selfRows == b.selfRows
+                       && a.groundRows == b.groundRows && a.externalRows == b.externalRows, "frame \(frame) outer \(index): solver fields must be equal")
+            try expect(a.energyAfter.bitPattern == b.energyAfter.bitPattern || (b.energyAfter.isNaN && last && a.acceptedStepScale == 1.0 && a.energyAfter.isFinite),
+                       "frame \(frame) outer \(index): energyAfter differs only at a converged last outer")
+            try expect(b.linearResidualNorm.isNaN == a.linearResidualNorm.isFinite && b.relativeLinearResidual.isNaN == a.relativeLinearResidual.isFinite
+                       || a.linearResidualNorm.bitPattern == b.linearResidualNorm.bitPattern && a.relativeLinearResidual == 0.0,
+                       "frame \(frame) outer \(index): residuals are NaN wherever a solve ran")
+            if b.energyAfter.isNaN { converged += 1 }
+        }
+    }
+    try expect(converged > 0, "the scenario must contain converged outer iterations")
+    let pieces = none.segments.flatMap { $0 }
+    try expect(pieces.allSatisfy { $0.externalWork.isNaN && $0.pathExternalWork.isNaN && $0.dragDissipation.isNaN && $0.materialDissipation.isNaN
+                                    && $0.gasInputWork.isNaN && $0.handWork.isNaN && $0.resampleEnergy.isNaN && $0.ledgerCPUSeconds == 0.0
+                                    && $0.crossRows == 0 && $0.groundRows == 0 && $0.minimumGroundGap == nil && $0.linearMomentum.x.isNaN
+                                    && $0.grabForces.isEmpty && $0.areaResiduals.isEmpty }, "off: every diagnostic field takes its off value")
+    let onPieces = on.segments.flatMap { $0 }
+    try expect(onPieces.contains { $0.externalWork != 0.0 } && onPieces.contains { $0.handWork != 0.0 } && onPieces.contains { $0.gasInputWork != 0.0 }
+               && onPieces.contains { $0.groundRows > 0 } && onPieces.contains { $0.crossRows > 0 }, "the scenario must exercise the ledger, the ground and cross contact")
+    print("W49 frames=\(on.hashes.count) configurations=\(partial.map(\.0)) stateHashEqual=true finalStateHash=\(on.hashes.last!) convergedOuters=\(converged) pieces=\(pieces.count)")
+}
+
+// MARK: W51 diagnostics off on the rejection, split, polyline, window and merge paths
+
+/// Everything a step decides and commits, as bit patterns: the state, the stop reason, the splits and their causes, the
+/// failure record's reason, depth and h, the pair events and every piece's non-diagnostic fields.
+private func stepTrace(_ world: World, _ result: WorldStepResult) -> [String] {
+    let failure = result.failure.map { "\($0.reason) d\($0.splitDepth) h\(perfBits($0.h)) e\($0.failingEvent.map { "\($0.point),\($0.edge0),\($0.edge1)" } ?? "-")" } ?? "-"
+    return stateSnapshot(world) + [stateHash(world), "\(result.stopReason) splits=\(result.splits) causes=\(result.splitCauses) failure=\(failure) input=\(perfBits(world.inputTime)) pairEvents=\(world.pairEvents.map { "\($0.body),\($0.external),\($0.admitted),\(String(describing: $0.block)),\($0.energy.map(perfBits) ?? "-")" })"]
+        + result.segments.map(solverLine)
+}
+
+private struct DiagnosticsFixtureRun {
+    var trace: [String] = []
+    var features: [String: Int] = [:]
+}
+
+private func testW51DiagnosticsOffOnAllPaths() throws {
+    let radius = 0.005
+    func configured(_ base: WorldConfiguration, _ diagnostics: WorldDiagnostics) -> WorldConfiguration {
+        var configuration = base
+        configuration.diagnostics = diagnostics
+        return configuration
+    }
+    func record(_ run: inout DiagnosticsFixtureRun, _ world: World, _ result: WorldStepResult) {
+        run.trace += stepTrace(world, result)
+        run.features["splits", default: 0] += result.splits
+        run.features["merges", default: 0] += result.segments.reduce(0) { $0 + $1.islandMerges }
+        run.features["polylinePieces", default: 0] += result.segments.filter { $0.polylineLegs > 0 }.count
+        run.features["admissions", default: 0] += result.segments.reduce(0) { $0 + $1.pairAdmissions.count }
+        run.features["deferredPieces", default: 0] += result.segments.filter { $0.deferredPairs > 0 }.count
+        run.features["rejected", default: 0] += result.stopReason.isSuccess ? 0 : 1
+        run.features["pathRejections", default: 0] += result.splitCauses.filter { $0 == .acceptPathContact }.count + (result.stopReason == .acceptPathContact ? 1 : 0)
+    }
+    // Each fixture is a gate's World scenario, rebuilt and stepped under the given diagnostics.
+    let fixtures: [(String, [String], (WorldDiagnostics) throws -> DiagnosticsFixtureRun)] = [
+        ("W12 island merge", ["merges"], { d in
+            func square(x0: Double) -> [Vec2] {
+                let corners = [Vec2(x: x0, y: 0.0), Vec2(x: x0 + 0.01, y: 0.0), Vec2(x: x0 + 0.01, y: 0.01), Vec2(x: x0, y: 0.01)]
+                var points: [Vec2] = []
+                for side in 0..<4 {
+                    let next: Vec2 = corners[(side + 1) % 4]
+                    points.append(corners[side])
+                    points.append((corners[side] + next) * 0.5)
+                }
+                return points
+            }
+            var a = try fanKernel(boundary: square(x0: 0.0), center: Vec2(x: 0.005, y: 0.005), mu: 60.0, mass: 1e-4)
+            let b = try fanKernel(boundary: square(x0: 0.012), center: Vec2(x: 0.017, y: 0.005), mu: 60.0, mass: 1e-4)
+            a.setGrab(GrabConstraint(vertex: 3, target: Vec2(x: 0.016, y: 0.005), compliance: 1e-3))
+            var world = try World(bodies: [a, b], configuration: configured(WorldConfiguration(), d))
+            var run = DiagnosticsFixtureRun()
+            record(&run, world, world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero))
+            return run
+        }),
+        ("W13 infeasible committed start and seeded wall contact", ["rejected"], { d in
+            let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+            let gap = 0.5 * hContact
+            let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 0.2, y: 0.0))
+            var run = DiagnosticsFixtureRun()
+            var naive = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0), d))
+            record(&run, naive, naive.step(dt: hSegment, substeps: 1, gravity: .zero))
+            var seeded = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [wall], maxSplitDepth: 0), d))
+            record(&run, seeded, seeded.step(dt: hSegment, substeps: 1, gravity: .zero))
+            return run
+        }),
+        ("W16 seed infeasible after three halvings", ["rejected", "splits"], { d in
+            let rail0 = (0...4).map { Vec2(x: Double($0) * 0.01 / 4.0, y: 0.0) }
+            let strip = try stripKernel(rail0: rail0, rail1: rail0.map { $0 + Vec2(x: 0.0, y: 1e-3) })
+            let gap = 0.5 * hContact
+            let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
+            let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: 1e-3 + gap, y1: 1e-3 + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
+            var world = try World(bodies: [strip], configuration: configured(WorldConfiguration(obstacles: [lower, upper], inputHoldMode: true), d))
+            world.setFill(0.7, body: 0)
+            var run = DiagnosticsFixtureRun()
+            record(&run, world, world.step(dt: hSegment, substeps: 1, gravity: .zero))
+            return run
+        }),
+        ("W22 seed triangle split", ["splits"], { d in
+            let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+            let gap = 0.5 * hContact
+            let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
+            var world = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [wall]), d))
+            var run = DiagnosticsFixtureRun()
+            record(&run, world, world.step(dt: hSegment, substeps: 1, gravity: .zero))
+            return run
+        }),
+        ("W23 two-body splits, polyline-certified unsplit piece and post-Newton rejection", ["splits", "pathRejections", "polylinePieces", "rejected"], { d in
+            var run = DiagnosticsFixtureRun()
+            var fast = try twoFanWorld(relativeSpeed: 4.0, configuration: configured(WorldConfiguration(), d))
+            record(&run, fast, fast.step(dt: hSegment, substeps: 1, gravity: .zero))
+            var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: configured(WorldConfiguration(maxSplitDepth: 0), d))
+            record(&run, strict, strict.step(dt: hSegment, substeps: 1, gravity: .zero))
+            record(&run, fast, fast.step(dt: hSegment, substeps: 1, gravity: .zero))
+            let rail0 = (0...4).map { Vec2(x: 0.0, y: Double($0) * 0.005) }
+            let strip = try stripKernel(rail0: rail0, rail1: rail0.map { $0 + Vec2(x: 1e-3, y: 0.0) })
+            let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0))
+            var naive = try World(bodies: [strip], configuration: configured(WorldConfiguration(obstacles: [plate], newtonStart: .committedStart, maxSplitDepth: 0), d))
+            record(&run, naive, naive.step(dt: hSegment, substeps: 1, gravity: Vec2(x: 0.0, y: -9.81)))
+            return run
+        }),
+        ("W35 deferred window admission", ["admissions", "deferredPieces"], { d in
+            let center = Vec2(x: 0.0, y: radius + 2.0 * hContact)
+            let body = try fanKernel(boundary: circle(center: center, radius: radius, count: 16), center: center, mu: 60.0, mass: 1e-4, tau: 0.04)
+            let start = WindowRectangle(left: -0.06, right: circle(center: center, radius: radius, count: 16)[3].x + 0.005 + 0.5 * hContact, bottom: -0.01, top: 0.03)
+            func shifted(_ dx: Double) -> WindowRectangle { WindowRectangle(left: start.left + dx, right: start.right + dx, bottom: start.bottom, top: start.top) }
+            let window = KinematicWindow(radius: 0.0, keyframes: [
+                WindowKeyframe(time: 0.0, rectangle: start), WindowKeyframe(time: 20.0 * hSegment, rectangle: shifted(-0.025)),
+                WindowKeyframe(time: 34.0 * hSegment, rectangle: shifted(-0.025)), WindowKeyframe(time: 74.0 * hSegment, rectangle: shifted(0.025)),
+            ])
+            var world = try World(bodies: [body], configuration: configured(WorldConfiguration(ground: Ground(y: 0.0)), d))
+            _ = try world.insertWindow(window)
+            var run = DiagnosticsFixtureRun()
+            for _ in 0..<12 { record(&run, world, world.step(gravity: Vec2(x: 0.0, y: -9.80665))) }
+            return run
+        }),
+        ("W37 slide past a corner certified by the polyline", ["polylinePieces"], { d in
+            let square = KinematicPolyline(vertices: [Vec2(x: -0.02, y: -0.02), Vec2(x: 0.0, y: -0.02), Vec2(x: 0.0, y: 0.0), Vec2(x: -0.02, y: 0.0)])
+            let r = 0.003
+            let start = Vec2(x: -0.003, y: 0.5 * hContact + r)
+            let diamond = [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { start + $0 }
+            let sliding = try fanKernel(boundary: diamond, center: start, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: 5))
+            var slide = try World(bodies: [sliding], configuration: configured(WorldConfiguration(obstacles: [square], maxSplitDepth: 0), d))
+            var run = DiagnosticsFixtureRun()
+            for _ in 0..<16 { record(&run, slide, slide.step(gravity: Vec2(x: 0.0, y: -2.0 * 9.80665))) }
+            return run
+        }),
+        ("W21 and W37 acceptance checks called directly", [], { d in
+            // End state inside a box, path through a plate, inverted path, clean control (W21) and the corner polyline
+            // cases (W37 a to e), each through the World's acceptance with these diagnostics.
+            let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+            let x0 = body.state.positions
+            func translated(_ v: Vec2) -> [Vec2] { x0.map { $0 + v } }
+            func reason(_ violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?) -> String {
+                violation.map { "\($0.reason) \($0.event.map { "\($0.point),\($0.edge0),\($0.edge1),\(perfBits($0.eventFraction))" } ?? "-")" } ?? "nil"
+            }
+            let box = KinematicPolyline(vertices: [Vec2(x: 0.02, y: -0.02), Vec2(x: 0.06, y: -0.02), Vec2(x: 0.06, y: 0.02), Vec2(x: 0.02, y: 0.02)])
+            let boxed = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [box]), d))
+            let plate = KinematicPolyline(vertices: [Vec2(x: 0.008, y: -0.02), Vec2(x: 0.009, y: -0.02), Vec2(x: 0.009, y: 0.02), Vec2(x: 0.008, y: 0.02)])
+            let plated = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [plate]), d))
+            let free = try World(bodies: [body], configuration: configured(WorldConfiguration(selfContact: .disabled), d))
+            var run = DiagnosticsFixtureRun()
+            run.trace.append(reason(boxed.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.04, y: 0.0))], from: boxed.committedExternal, to: boxed.committedExternal)))
+            run.trace.append("\(String(describing: boxed.endStateViolation([translated(Vec2(x: 0.04, y: 0.0))])))")
+            run.trace.append(reason(plated.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.02, y: 0.0))], from: plated.committedExternal, to: plated.committedExternal)))
+            run.trace.append(reason(free.acceptanceViolation(x0: [x0], x: [x0.map { Vec2(x: -$0.x, y: -4.0 * $0.y) }], from: [], to: [])))
+            run.trace.append(reason(plated.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.001, y: 0.0))], from: plated.committedExternal, to: plated.committedExternal)))
+            let square = KinematicPolyline(vertices: [Vec2(x: -0.02, y: -0.02), Vec2(x: 0.0, y: -0.02), Vec2(x: 0.0, y: 0.0), Vec2(x: -0.02, y: 0.0)])
+            let r = 0.003
+            let center = Vec2(x: -0.001, y: 0.5 * hContact + r)
+            let diamond = try fanKernel(boundary: [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { center + $0 }, center: center, mu: 60.0, mass: 1e-4)
+            let world = try World(bodies: [diamond], configuration: configured(WorldConfiguration(obstacles: [square]), d))
+            let frames = world.committedExternal
+            let y0 = diamond.state.positions
+            func moved(_ v: Vec2) -> [Vec2] { y0.map { $0 + v } }
+            let x = moved(Vec2(x: 0.002, y: -1.5 * hContact))
+            let over = moved(Vec2(x: 0.002, y: 0.0))
+            var folded = over
+            folded[4] = over[0] + Vec2(x: 0.0, y: -0.5 * hContact)
+            for via in [[], [[over]], [[moved(Vec2(x: 0.0, y: -1.5 * hContact))]], [[over], [folded]], [[moved(Vec2(x: -0.002, y: 0.0))]], [[y0]], [[y0], [over]]] as [[[[Vec2]]]] {
+                let accepted = world.acceptance(x0: [y0], x: [x], from: frames, to: frames, via: via)
+                run.trace.append("\(reason(accepted.violation)) legs=\(accepted.polylineLegs) chord=\(reason(accepted.chord))")
+            }
+            return run
+        }),
+    ]
+    var summary: [String] = []
+    for (name, required, fixture) in fixtures {
+        let on = try fixture(.all)
+        for feature in required {
+            try expect((on.features[feature] ?? 0) > 0, "\(name): the fixture must exercise \(feature): \(on.features)")
+        }
+        for (variant, diagnostics) in diagnosticsOffVariants {
+            let off = try fixture(diagnostics)
+            try expect(off.trace.count == on.trace.count, "\(name) \(variant): the trace must have the same length")
+            for (index, (a, b)) in zip(on.trace, off.trace).enumerated() {
+                try expect(a == b, "\(name) \(variant): line \(index) must equal diagnostics on bitwise: \(a.prefix(200)) vs \(b.prefix(200))")
+            }
+        }
+        summary.append("\(name.split(separator: " ").first!)[\(required.map { "\($0)=\(on.features[$0]!)" }.joined(separator: ","))|lines=\(on.trace.count)]")
+    }
+    print("W51 variants=\(diagnosticsOffVariants.map(\.0)) fixtures=\(summary.joined(separator: " ")) equal=true")
+}
+
+#endif
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -3237,6 +4091,7 @@ private enum WorldTestMain {
         // Accelerate's threaded sparse factorization is not bitwise reproducible run to run (W1 control); bitwise gates
         // therefore run single-threaded.
         setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
+        #if !GOLDEN_BASE
         let tests: [(String, () throws -> Void)] = [
             ("W1 single-body World equals Kernel", testW1SingleBodyWorldMatchesKernel),
             ("W2 generalized contact equals legacy evaluate", testW2GeneralizedContactMatchesLegacy),
@@ -3283,9 +4138,22 @@ private enum WorldTestMain {
             ("W43 end-point input work and ledger closure", testW43InputLedger),
             ("W44 dampingRate guard", testW44DampingRateGuard),
             ("W45 grab events and zero-order hold in the input ledger", testW45GrabEventLedger),
+            ("W46 hash-free pattern builder and pattern cache", testW46PatternBuilderAndCache),
+            ("W47 pattern cache and accepted-assembly reuse in the World", testW47CacheAndReuseInWorld),
+            ("W48 CCD broad-phase margin and tie order", testW48CCDBroadPhaseMargin),
+            ("W49 diagnostics off leave the state bitwise unchanged", testW49DiagnosticsOff),
+            ("W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087", testW50BitwiseAgainstBase),
+            ("W51 diagnostics off on the rejection, split, polyline, window and merge paths", testW51DiagnosticsOffOnAllPaths),
         ]
+        #else
+        // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
+        let tests: [(String, () throws -> Void)] = [("W50 base hashes", testW50BitwiseAgainstBase)]
+        #endif
         var failures = 0
-        for (name, test) in tests {
+        // WORLD_TESTS_ONLY="W47 W51" runs only the gates with these ids (single-gate self tests; the full run leaves it unset).
+        let only = ProcessInfo.processInfo.environment["WORLD_TESTS_ONLY"].map { Set($0.split(separator: " ").map(String.init)) }
+        let selected = only.map { ids in tests.filter { ids.contains(String($0.0.split(separator: " ")[0])) } } ?? tests
+        for (name, test) in selected {
             do {
                 try test()
                 print("PASS \(name)")
@@ -3294,7 +4162,7 @@ private enum WorldTestMain {
                 print("FAIL \(name): \(error)")
             }
         }
-        print("RESULT passed=\(tests.count - failures) failed=\(failures) total=\(tests.count)")
+        print("RESULT passed=\(selected.count - failures) failed=\(failures) total=\(selected.count)")
         if failures > 0 { exit(1) }
     }
 }
