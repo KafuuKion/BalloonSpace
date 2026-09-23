@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1444,8 +1444,8 @@
+             let seed = trial.feasibleSeed(x0: x0, y: y, w0: w0, w1: w1)
+             seedRounds = seed.rounds
+             seedConstraints = seed.constraints
+-            guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
+-            z = found
++            guard seed.z != nil else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
++            z = x0
+         }
+         let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, obstacleOffsets: w1)
+         guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }

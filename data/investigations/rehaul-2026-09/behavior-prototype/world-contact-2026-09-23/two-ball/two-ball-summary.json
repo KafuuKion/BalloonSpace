@@ -1,0 +1,725 @@
+{
+  "a": {
+    "airDragCoefficient": 0,
+    "angularMomentumDriftEnd": -5.41573336849756e-08,
+    "angularMomentumDriftRelativeToMassSpeedHalfGap": 0.00017669701043682585,
+    "budgetExhaustedSubsteps": 2,
+    "centroidVelocityBeforeContact": [
+      [
+        0.4999999999999973,
+        1.2233920596196223e-16
+      ],
+      [
+        -0.49999999999999833,
+        8.163579326768696e-16
+      ]
+    ],
+    "centroidVelocityEnd": [
+      [
+        -0.06743236350784441,
+        7.31138072152527e-05
+      ],
+      [
+        0.0674323635078517,
+        -7.311380721431671e-05
+      ]
+    ],
+    "contactFrames": [
+      {
+        "centroidVelocities": [
+          [
+            0.4999999999999973,
+            1.2233920596196223e-16
+          ],
+          [
+            -0.49999999999999833,
+            8.163579326768696e-16
+          ]
+        ],
+        "cpuSeconds": 0.023823,
+        "crossRows": 0,
+        "frame": 2,
+        "kineticEnergyJ": 0.007662457552491809,
+        "maxCrossRowsDuringSolve": 0,
+        "minimumCrossGapMeters": 0.0033354419233375815,
+        "minimumTriangleAreaRatio": [
+          0.9999999999956058,
+          0.9999999999934088
+        ],
+        "outerIterations": [
+          2,
+          2
+        ],
+        "rigidRemovedDeformationMeters": [
+          5.847417732502074e-17,
+          3.576218927588895e-16
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            0.356720696724439,
+            0.00012511447496362825
+          ],
+          [
+            -0.3567206967244384,
+            -0.00012511447496284922
+          ]
+        ],
+        "cpuSeconds": 0.054193,
+        "crossRows": 8,
+        "frame": 3,
+        "kineticEnergyJ": 0.004015188572751338,
+        "maxCrossRowsDuringSolve": 8,
+        "minimumCrossGapMeters": 5.6724837426126395e-06,
+        "minimumTriangleAreaRatio": [
+          0.9462882454478039,
+          0.9522388160896792
+        ],
+        "outerIterations": [
+          8,
+          8
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.00037792309153198344,
+          0.0003736661383497256
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            0.1592569705953388,
+            0.0001639889980529551
+          ],
+          [
+            -0.15925697059533825,
+            -0.00016398899805243172
+          ]
+        ],
+        "cpuSeconds": 0.057024,
+        "crossRows": 14,
+        "frame": 4,
+        "kineticEnergyJ": 0.0009915596175470661,
+        "maxCrossRowsDuringSolve": 14,
+        "minimumCrossGapMeters": 6.492749437574045e-06,
+        "minimumTriangleAreaRatio": [
+          0.9023225868085137,
+          0.9124545812490995
+        ],
+        "outerIterations": [
+          7,
+          8
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0008380727684996115,
+          0.0008306632574103376
+        ],
+        "substepStopReasons": [
+          "converged",
+          "completed"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            0.03194683442956156,
+            0.00011022069175076478
+          ],
+          [
+            -0.03194683442956168,
+            -0.00011022069175026326
+          ]
+        ],
+        "cpuSeconds": 0.053582,
+        "crossRows": 14,
+        "frame": 5,
+        "kineticEnergyJ": 0.0003723917186035889,
+        "maxCrossRowsDuringSolve": 16,
+        "minimumCrossGapMeters": 7.75086601828774e-06,
+        "minimumTriangleAreaRatio": [
+          0.8989160175135217,
+          0.908485381754522
+        ],
+        "outerIterations": [
+          8,
+          6
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0009633049348655065,
+          0.0009555592579640663
+        ],
+        "substepStopReasons": [
+          "completed",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.03498064843436315,
+            6.810625476556594e-05
+          ],
+          [
+            0.03498064843436364,
+            -6.810625476531282e-05
+          ]
+        ],
+        "cpuSeconds": 0.037137,
+        "crossRows": 10,
+        "frame": 6,
+        "kineticEnergyJ": 0.00047491664479280815,
+        "maxCrossRowsDuringSolve": 14,
+        "minimumCrossGapMeters": 8.065728185316677e-06,
+        "minimumTriangleAreaRatio": [
+          0.916031600407099,
+          0.9228923823140968
+        ],
+        "outerIterations": [
+          4,
+          4
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0008654383110057242,
+          0.0008586633811188962
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.06331768304796836,
+            7.396075706795333e-05
+          ],
+          [
+            0.06331768304796832,
+            -7.39607570678939e-05
+          ]
+        ],
+        "cpuSeconds": 0.03081,
+        "crossRows": 4,
+        "frame": 7,
+        "kineticEnergyJ": 0.0006058016816465383,
+        "maxCrossRowsDuringSolve": 8,
+        "minimumCrossGapMeters": 8.350088406177974e-06,
+        "minimumTriangleAreaRatio": [
+          0.9347329733296657,
+          0.9406568107756453
+        ],
+        "outerIterations": [
+          3,
+          3
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0006738384464689443,
+          0.0006687585148961396
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.06743236350784176,
+            7.311380721313407e-05
+          ],
+          [
+            0.0674323635078426,
+            -7.311380721302493e-05
+          ]
+        ],
+        "cpuSeconds": 0.033946,
+        "crossRows": 0,
+        "frame": 8,
+        "kineticEnergyJ": 0.0006277219044340305,
+        "maxCrossRowsDuringSolve": 4,
+        "minimumCrossGapMeters": 1.5282366955350573e-05,
+        "minimumTriangleAreaRatio": [
+          0.9549342968891208,
+          0.9589865477974866
+        ],
+        "outerIterations": [
+          3,
+          5
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0004670865361580044,
+          0.00046375313793809456
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.06743236350784214,
+            7.311380721279346e-05
+          ],
+          [
+            0.06743236350784236,
+            -7.311380721285864e-05
+          ]
+        ],
+        "cpuSeconds": 0.025166,
+        "crossRows": 0,
+        "frame": 9,
+        "kineticEnergyJ": 0.0006234850365897227,
+        "maxCrossRowsDuringSolve": 0,
+        "minimumCrossGapMeters": 0.000408598297354293,
+        "minimumTriangleAreaRatio": [
+          0.9696911790543348,
+          0.972395966753435
+        ],
+        "outerIterations": [
+          5,
+          4
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.00031102404407951334,
+          0.0003088566787311193
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      }
+    ],
+    "cpuSecondsPerFrameContactMean": 0.044448666666666664,
+    "cpuSecondsPerFrameMax": 0.057024,
+    "cpuSecondsTotal": 1.856451,
+    "endRigidRemovedDeformationMeters": [
+      1.3881673877536273e-06,
+      1.3843880607242048e-06
+    ],
+    "firstContactFrame": 3,
+    "framesAfterSeparation": 60,
+    "framesRun": 69,
+    "islandMerges": 0,
+    "jointIslandFrames": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "kineticEnergyAtSeparationJ": 0.0006234850365897227,
+    "kineticEnergyEndJ": 0.0006113834030156111,
+    "kineticEnergyInitialJ": 0.0076624575524918545,
+    "lastContactFrame": 8,
+    "materialRelaxationTime": 0.04,
+    "maxAbsAngularMomentumDrift": 5.41573336849756e-08,
+    "maxAbsLinearMomentum": 2.458251617968167e-16,
+    "maxAbsLinearMomentumRelativeToOneBall": 1.6040882452710836e-14,
+    "maxOuterIterations": 8,
+    "maxRelativeLinearResidual": 2.2820474024602043e-09,
+    "maxSeedConstraints": 5,
+    "maxSeedRounds": 6,
+    "minimumCrossGapAfterSeparationMeters": 0.0011838710033504711,
+    "minimumCrossGapDuringContactMeters": 5.6724837426126395e-06,
+    "minimumTriangleAreaRatio": 0.8989160175135217,
+    "peakCrossRows": 16,
+    "peakInvertedTriangles": 0,
+    "peakRigidRemovedDeformationFrame": 5,
+    "peakRigidRemovedDeformationMeters": 0.0009633049348655065,
+    "peakStrictCrossBodyCrossings": 0,
+    "peakStrictSelfCrossings": 0,
+    "recontactAfterSeparation": false,
+    "restitutionCentroidVelocity": 0.13486472701569674,
+    "seedConstrainedSubsteps": 6,
+    "separationFrame": 9,
+    "sourceCommit": "cc8d354b33d6caddd163232f497b0e5513804205",
+    "spinAngularMomentumEnd": [
+      0.00042454213476707464,
+      -0.00042400294921104227
+    ],
+    "spinAngularVelocityEnd": [
+      1.113227503712767,
+      -1.1118137094174565
+    ],
+    "spinKineticEnergyEndJ": 0.0004720121363369549,
+    "splitsTotal": 0,
+    "stopReasons": [
+      "completed",
+      "converged"
+    ],
+    "totalInertialMassKgPerBall": 0.030649830209967456,
+    "translationalKineticEnergyEndJ": 0.00013936873160534525
+  },
+  "b": {
+    "airDragCoefficient": 0.020811809047351148,
+    "angularMomentumDriftEnd": 3.277792980759922e-06,
+    "angularMomentumDriftRelativeToMassSpeedHalfGap": 0.0106943267166745,
+    "budgetExhaustedSubsteps": 1,
+    "centroidVelocityBeforeContact": [
+      [
+        0.4971906123925811,
+        3.1333250230265047e-16
+      ],
+      [
+        -0.49719061239257156,
+        9.364412518607979e-16
+      ]
+    ],
+    "centroidVelocityEnd": [
+      [
+        -0.06282026848417804,
+        0.0001989403116461825
+      ],
+      [
+        0.06282421237339622,
+        5.892817175745847e-05
+      ]
+    ],
+    "contactFrames": [
+      {
+        "centroidVelocities": [
+          [
+            0.4971906123925811,
+            3.1333250230265047e-16
+          ],
+          [
+            -0.49719061239257156,
+            9.364412518607979e-16
+          ]
+        ],
+        "cpuSeconds": 0.024788,
+        "crossRows": 0,
+        "frame": 2,
+        "kineticEnergyJ": 0.007576592207980302,
+        "maxCrossRowsDuringSolve": 0,
+        "minimumCrossGapMeters": 0.0033940417714237478,
+        "minimumTriangleAreaRatio": [
+          0.9999999999956058,
+          0.9999999999981428
+        ],
+        "outerIterations": [
+          4,
+          4
+        ],
+        "rigidRemovedDeformationMeters": [
+          2.0938814608688509e-16,
+          1.977354257587312e-16
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            0.356401831698052,
+            0.00012824029378920477
+          ],
+          [
+            -0.3564019329742277,
+            -0.000123564346350225
+          ]
+        ],
+        "cpuSeconds": 0.057986,
+        "crossRows": 8,
+        "frame": 3,
+        "kineticEnergyJ": 0.004004884409583041,
+        "maxCrossRowsDuringSolve": 8,
+        "minimumCrossGapMeters": 5.719213171638579e-06,
+        "minimumTriangleAreaRatio": [
+          0.947351607850655,
+          0.9531874193291238
+        ],
+        "outerIterations": [
+          8,
+          8
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.00036874290394258287,
+          0.0003645582181859681
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            0.15964918773825187,
+            0.00015870679643214443
+          ],
+          [
+            -0.15964956276833245,
+            -0.00013908311315390638
+          ]
+        ],
+        "cpuSeconds": 0.05848,
+        "crossRows": 14,
+        "frame": 4,
+        "kineticEnergyJ": 0.0009891749617467515,
+        "maxCrossRowsDuringSolve": 14,
+        "minimumCrossGapMeters": 6.462871232613816e-06,
+        "minimumTriangleAreaRatio": [
+          0.9029525164709081,
+          0.9130794471215103
+        ],
+        "outerIterations": [
+          7,
+          8
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0008283666104167842,
+          0.0008209892243789845
+        ],
+        "substepStopReasons": [
+          "converged",
+          "completed"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            0.03288235030609604,
+            0.00012389631989892134
+          ],
+          [
+            -0.032882896696828784,
+            -0.00010059216931085429
+          ]
+        ],
+        "cpuSeconds": 0.057406,
+        "crossRows": 14,
+        "frame": 5,
+        "kineticEnergyJ": 0.00036577999248142495,
+        "maxCrossRowsDuringSolve": 16,
+        "minimumCrossGapMeters": 7.749963440177597e-06,
+        "minimumTriangleAreaRatio": [
+          0.8992260632742659,
+          0.9088267092965645
+        ],
+        "outerIterations": [
+          7,
+          7
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0009550607751127809,
+          0.0009473168552103778
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.034212253768191384,
+            8.286688673019193e-05
+          ],
+          [
+            0.034211727468486934,
+            -5.7454437771539785e-05
+          ]
+        ],
+        "cpuSeconds": 0.036576,
+        "crossRows": 10,
+        "frame": 6,
+        "kineticEnergyJ": 0.000463435432412555,
+        "maxCrossRowsDuringSolve": 14,
+        "minimumCrossGapMeters": 8.064409436178576e-06,
+        "minimumTriangleAreaRatio": [
+          0.916063435366212,
+          0.9229815330305249
+        ],
+        "outerIterations": [
+          3,
+          4
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0008601400950767365,
+          0.0008533645985248285
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.06271802929077734,
+            9.153711878392488e-05
+          ],
+          [
+            0.06271759252674738,
+            -5.9580858377504074e-05
+          ]
+        ],
+        "cpuSeconds": 0.031723,
+        "crossRows": 4,
+        "frame": 7,
+        "kineticEnergyJ": 0.0005927132266243968,
+        "maxCrossRowsDuringSolve": 8,
+        "minimumCrossGapMeters": 8.356300876972958e-06,
+        "minimumTriangleAreaRatio": [
+          0.934798220910333,
+          0.9407424952794532
+        ],
+        "outerIterations": [
+          3,
+          3
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.0006710729656668194,
+          0.0006659850197046646
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.06688822890097648,
+            9.440890588606359e-05
+          ],
+          [
+            0.06688789289315601,
+            -5.4474491957020186e-05
+          ]
+        ],
+        "cpuSeconds": 0.03083,
+        "crossRows": 2,
+        "frame": 8,
+        "kineticEnergyJ": 0.0006141570925479184,
+        "maxCrossRowsDuringSolve": 4,
+        "minimumCrossGapMeters": 9.921957945362034e-06,
+        "minimumTriangleAreaRatio": [
+          0.9549306829559472,
+          0.9590024558021051
+        ],
+        "outerIterations": [
+          3,
+          3
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.00046576751645286226,
+          0.00046242625587638393
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      },
+      {
+        "centroidVelocities": [
+          [
+            -0.06681423726660755,
+            9.756119324082269e-05
+          ],
+          [
+            0.06681399740666852,
+            -5.116833962994032e-05
+          ]
+        ],
+        "cpuSeconds": 0.027524,
+        "crossRows": 0,
+        "frame": 9,
+        "kineticEnergyJ": 0.0006087553949622311,
+        "maxCrossRowsDuringSolve": 0,
+        "minimumCrossGapMeters": 0.0003910296876017353,
+        "minimumTriangleAreaRatio": [
+          0.9696887877329221,
+          0.9724066485012199
+        ],
+        "outerIterations": [
+          3,
+          4
+        ],
+        "rigidRemovedDeformationMeters": [
+          0.00031022260056176224,
+          0.0003080502266827889
+        ],
+        "substepStopReasons": [
+          "converged",
+          "converged"
+        ]
+      }
+    ],
+    "cpuSecondsPerFrameContactMean": 0.04550016666666667,
+    "cpuSecondsPerFrameMax": 0.05848,
+    "cpuSecondsTotal": 1.855219,
+    "endRigidRemovedDeformationMeters": [
+      1.189548730766572e-06,
+      1.186914854689717e-06
+    ],
+    "firstContactFrame": 3,
+    "framesAfterSeparation": 60,
+    "framesRun": 69,
+    "islandMerges": 0,
+    "jointIslandFrames": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "kineticEnergyAtSeparationJ": 0.0006087553949622311,
+    "kineticEnergyEndJ": 0.0005336362586176431,
+    "kineticEnergyInitialJ": 0.0076624575524918545,
+    "lastContactFrame": 8,
+    "materialRelaxationTime": 0.04,
+    "maxAbsAngularMomentumDrift": 3.277792980759922e-06,
+    "maxAbsLinearMomentum": 7.904549555975597e-06,
+    "maxAbsLinearMomentumRelativeToOneBall": 0.0005157972818658554,
+    "maxOuterIterations": 8,
+    "maxRelativeLinearResidual": 2.0090832171190177e-09,
+    "maxSeedConstraints": 5,
+    "maxSeedRounds": 6,
+    "minimumCrossGapAfterSeparationMeters": 0.0011506669971400665,
+    "minimumCrossGapDuringContactMeters": 5.719213171638579e-06,
+    "minimumTriangleAreaRatio": 0.8992260632742659,
+    "peakCrossRows": 16,
+    "peakInvertedTriangles": 0,
+    "peakRigidRemovedDeformationFrame": 5,
+    "peakRigidRemovedDeformationMeters": 0.0009550607751127809,
+    "peakStrictCrossBodyCrossings": 0,
+    "peakStrictSelfCrossings": 0,
+    "recontactAfterSeparation": false,
+    "restitutionCentroidVelocity": 0.12635443804233248,
+    "seedConstrainedSubsteps": 7,
+    "separationFrame": 9,
+    "sourceCommit": "cc8d354b33d6caddd163232f497b0e5513804205",
+    "spinAngularMomentumEnd": [
+      0.0003969550219169182,
+      -0.00039645796468357495
+    ],
+    "spinAngularVelocityEnd": [
+      1.0408913684893935,
+      -1.0395880295888547
+    ],
+    "spinKineticEnergyEndJ": 0.00041267000515602173,
+    "splitsTotal": 0,
+    "stopReasons": [
+      "completed",
+      "converged"
+    ],
+    "totalInertialMassKgPerBall": 0.030649830209967456,
+    "translationalKineticEnergyEndJ": 0.00012096431855915512
+  }
+}
