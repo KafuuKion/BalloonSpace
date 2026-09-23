@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1713,7 +1713,7 @@
+@@ -1690,7 +1690,7 @@
          for group in groups {
              let result = solved[group]!
              for (local, body) in group.enumerated() { positions[body] = result.positions[local] }

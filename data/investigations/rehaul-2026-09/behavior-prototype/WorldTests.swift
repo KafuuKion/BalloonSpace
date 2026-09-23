@@ -3547,25 +3547,38 @@ private func testW46PatternBuilderAndCache() throws {
         try expect(cache.hits == 4 && cache.misses == 2, "\(backend): 2 misses then hits: \(cache.hits)/\(cache.misses)")
     }
 
-    // (iii) Forced signature collisions: keys of the same shape (DOF count, drag, row count and row widths) that differ only
-    // in one grab row's DOFs must still get their own patterns.
+    // (iii) Keys that differ in one component only get their own patterns in any order of use: the same shape (DOF
+    // count, drag, row count and row widths) with one grab row on another vertex (the invalidation a grab switch needs),
+    // the same rows without drag coupling, and the same key on the other backend.
     var otherGrab = grabbed
     otherGrab.setGrab(GrabConstraint(vertex: 6, target: grabbed.state.positions[6], compliance: 0.05))
     let otherLayout = try World(bodies: [otherGrab]).makeLayout(bodyIndices: [0])
+    var dragless = try assetKernel(asset, airDrag: 0.0, tau: 0.04, fixed: [0, 17, 40])
+    dragless.setGrab(grabbed.grab)
+    let draglessLayout = try World(bodies: [dragless]).makeLayout(bodyIndices: [0])
     try expect(otherLayout.rowDOFs.count == grabLayout.rowDOFs.count && otherLayout.rowDOFs.map(\.count) == grabLayout.rowDOFs.map(\.count)
-               && otherLayout.rowDOFs != grabLayout.rowDOFs, "fixture: same shape, different grab row")
-    let keys = [grabLayout.rowDOFs, otherLayout.rowDOFs, pairLayout.rowDOFs]
-    let dofCounts = [grabLayout.dofCount, otherLayout.dofCount, pairLayout.dofCount]
-    let drags = [grabLayout.includeDragCoupling, otherLayout.includeDragCoupling, pairLayout.includeDragCoupling]
-    let colliding = WorldPatternCache(capacity: 4, signature: { _ in 0 })
-    for k in [0, 1, 0, 2, 1, 1, 0] {
-        let hit = colliding.pattern(rowDOFs: keys[k], dofCount: dofCounts[k], includeDragCoupling: drags[k], backend: .portable)!.pattern
-        let legacy = legacyPatternArrays(rowDOFs: keys[k], dofCount: dofCounts[k], includeDragCoupling: drags[k])
-        try expect(patternArrays(hit) == legacy, "collision: key \(k) must get its own pattern")
+               && otherLayout.rowDOFs != grabLayout.rowDOFs && otherLayout.dofCount == grabLayout.dofCount
+               && draglessLayout.rowDOFs == grabLayout.rowDOFs && draglessLayout.includeDragCoupling != grabLayout.includeDragCoupling,
+               "fixtures: same shape with a different grab row; same rows without drag")
+    let layouts = [grabLayout, otherLayout, pairLayout, draglessLayout]
+    let shared = WorldPatternCache(capacity: 8)
+    let sequence: [(Int, SparseBackend)] = [(0, .portable), (1, .portable), (0, .portable), (3, .portable), (2, .portable), (1, .portable),
+                                            (0, .accelerate), (3, .portable), (0, .portable), (0, .accelerate)]
+    for (k, backend) in sequence {
+        let layout = layouts[k]
+        let hit = shared.pattern(rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling, backend: backend)!.pattern
+        let rebuilt = Kernel.makeGlobalSparsePattern(rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling, backend: backend)!
+        defer { WorldPatternCache.release(rebuilt) }
+        try expect(patternArrays(hit) == patternArrays(rebuilt) && portableSymbolic(hit) == portableSymbolic(rebuilt)
+                   && (hit.symbolicFactorization == nil) == (rebuilt.symbolicFactorization == nil),
+                   "key \(k) \(backend) must get its own pattern")
     }
-    try expect(colliding.hits == 4 && colliding.misses == 3, "collision counters: \(colliding.hits)/\(colliding.misses)")
+    try expect(shared.hits == 5 && shared.misses == 5, "distinct-key counters: \(shared.hits)/\(shared.misses)")
 
     // (iv) Eviction of the least recently used entry, then a rebuild on the next use.
+    let keys = layouts.map(\.rowDOFs)
+    let dofCounts = layouts.map(\.dofCount)
+    let drags = layouts.map(\.includeDragCoupling)
     let small = WorldPatternCache(capacity: 2)
     for k in [0, 1, 2, 0] {
         let hit = small.pattern(rowDOFs: keys[k], dofCount: dofCounts[k], includeDragCoupling: drags[k], backend: .accelerate)!.pattern
@@ -3576,9 +3589,7 @@ private func testW46PatternBuilderAndCache() throws {
     let lookup = unkept.pattern(rowDOFs: keys[0], dofCount: dofCounts[0], includeDragCoupling: drags[0], backend: .accelerate)!
     try expect(lookup.callerReleases && unkept.count == 0, "capacity 0 keeps nothing")
     WorldPatternCache.release(lookup.pattern)
-    let signature = WorldPatternCache.signature(WorldPatternCache.Key(backend: .portable, dofCount: 6, includeDragCoupling: true, rowDOFs: [[0, 1], [2, 3, 4, 5], []]))
-    try expect(signature == 0x1a49_a3ba_61ce_9167, "the signature is a fixed FNV-1a of the key: \(String(signature, radix: 16))")
-    print("W46 builderCases=\(cases.count) (largest dofs=\(cases.map(\.dofs).max()!)) cachedEqualsRebuild=true bothBackendsBitwise=true collisionCounters=\(colliding.hits)/\(colliding.misses) evictions=\(small.evictions) signature=\(String(signature, radix: 16))")
+    print("W46 builderCases=\(cases.count) (largest dofs=\(cases.map(\.dofs).max()!)) cachedEqualsRebuild=true bothBackendsBitwise=true distinctKeyCounters=\(shared.hits)/\(shared.misses) evictions=\(small.evictions)")
 }
 
 /// Island system of a one-body layout at a perturbed state (for the solve comparisons of W46).

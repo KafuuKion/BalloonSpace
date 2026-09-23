@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2284,7 +2284,7 @@
+@@ -2261,7 +2261,7 @@
                  dofCount += 2
              }
              return probe.makeGlobalEnergySystem(

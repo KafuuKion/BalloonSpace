@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2307,7 +2307,7 @@
+@@ -2284,7 +2284,7 @@
              let g1 = kernel.grab
              var moveStart = grabs0[b]
              if inputs.grabSwitched[b] {

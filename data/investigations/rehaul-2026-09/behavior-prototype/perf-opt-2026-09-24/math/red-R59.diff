@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2284,7 +2284,7 @@
+@@ -2261,7 +2261,7 @@
                  dofCount += 2
              }
              return probe.makeGlobalEnergySystem(
@@ -9,7 +9,7 @@
                  areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
              ).energy
          }
-@@ -2312,7 +2312,7 @@
+@@ -2289,7 +2289,7 @@
              }
              precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")
              if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {

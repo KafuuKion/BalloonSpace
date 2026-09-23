@@ -713,12 +713,13 @@ struct WorldContactCounts {
 /// K0 patterns of the islands a World solves, each with its symbolic analysis (the Accelerate symbolic factorization, or
 /// the portable ordering, elimination tree and supernodes of `PortableSparseCholesky`), most recently used first. The key
 /// is exact: sparse backend, DOF count, drag coupling and the row DOF lists of the island layout (they change with the
-/// island's bodies, fixed particles and grab rows). A deterministic FNV-1a signature of the key only speeds up the search;
-/// an entry is returned only when its full key compares equal. A pattern is a pure function of its key, so a hit returns
-/// the arrays a rebuild gives, nothing depends on what was cached before, and a failed piece may leave entries behind
-/// without effect on committed state. Owned by one World (its value copies share it and see the same pure function); not
-/// thread-safe. With capacity 0 every lookup builds a pattern that the caller releases.
+/// island's bodies, fixed particles and grab rows); an entry is returned only when its whole key compares equal. A
+/// pattern is a pure function of its key, so a hit returns the arrays a rebuild gives, nothing depends on what was cached
+/// before, and a failed piece may leave entries behind without effect on committed state. Owned by one World (its value
+/// copies share it and see the same pure function); not thread-safe. With capacity 0 every lookup builds a pattern that
+/// the caller releases.
 final class WorldPatternCache {
+    /// Compared field by field in declaration order, so a differing DOF count or row count rejects an entry at once.
     struct Key: Equatable {
         let backend: SparseBackend
         let dofCount: Int
@@ -727,17 +728,14 @@ final class WorldPatternCache {
     }
 
     let capacity: Int
-    private let signature: (Key) -> UInt64
-    private var entries: [(signature: UInt64, key: Key, pattern: GlobalSparsePattern)] = []
+    private var entries: [(key: Key, pattern: GlobalSparsePattern)] = []
     private(set) var hits = 0
     private(set) var misses = 0
     private(set) var evictions = 0
 
-    /// `signature` is replaceable only so that the collision gate can force equal signatures.
-    init(capacity: Int, signature: @escaping (Key) -> UInt64 = WorldPatternCache.signature) {
+    init(capacity: Int) {
         precondition(capacity >= 0)
         self.capacity = capacity
-        self.signature = signature
     }
 
     deinit {
@@ -745,26 +743,6 @@ final class WorldPatternCache {
     }
 
     var count: Int { entries.count }
-
-    static func signature(_ key: Key) -> UInt64 {
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        func mix(_ value: Int) {
-            var bits = UInt64(bitPattern: Int64(value))
-            for _ in 0..<8 {
-                hash = (hash ^ (bits & 0xff)) &* 0x0000_0100_0000_01b3
-                bits >>= 8
-            }
-        }
-        mix(key.backend == .accelerate ? 0 : 1)
-        mix(key.dofCount)
-        mix(key.includeDragCoupling ? 1 : 0)
-        mix(key.rowDOFs.count)
-        for row in key.rowDOFs {
-            mix(row.count)
-            for dof in row { mix(dof) }
-        }
-        return hash
-    }
 
     static func release(_ pattern: GlobalSparsePattern) {
         if let symbolic = pattern.symbolicFactorization { SparseCleanup(symbolic) }
@@ -781,8 +759,7 @@ final class WorldPatternCache {
             return Kernel.makeGlobalSparsePattern(rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: includeDragCoupling, backend: backend)
                 .map { ($0, true) }
         }
-        let keySignature = signature(key)
-        if let index = entries.firstIndex(where: { $0.signature == keySignature && $0.key == key }) {
+        if let index = entries.firstIndex(where: { $0.key == key }) {
             hits += 1
             let entry = entries.remove(at: index)
             entries.insert(entry, at: 0)
@@ -792,7 +769,7 @@ final class WorldPatternCache {
         guard let pattern = Kernel.makeGlobalSparsePattern(
             rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: includeDragCoupling, backend: backend
         ) else { return nil }
-        entries.insert((keySignature, key, pattern), at: 0)
+        entries.insert((key, pattern), at: 0)
         if entries.count > capacity {
             Self.release(entries.removeLast().pattern)
             evictions += 1

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2571,7 +2571,7 @@
+@@ -2548,7 +2548,7 @@
          if diagnostics.segmentState {
              diagnostic.grabForces = bodies.indices.map { b in
                  inputStartGrabs[b].flatMap { grab in

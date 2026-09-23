@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1296,7 +1296,7 @@
+@@ -1273,7 +1273,7 @@
                  positions: positions, sources: sides.sources, weights: sides.weights, mu: mu,
                  target: sides.externalTarget, dofByParticle: dofByParticle, dofCount: dofCount
              ),

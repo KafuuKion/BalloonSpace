@@ -4,7 +4,7 @@
 # which fixes the one intentionally unstable W2 legacy line) and the red controls R1-R85.
 # R1-R74 are the phase 3 P3-0 faults (phase3-p3-0-2026-09-24/math) regenerated against the current World.swift with the
 # same changed lines (R65-R68 re-indented inside the new segment-diagnostics switch, same text). R75-R85 belong to this
-# batch: R75 cache lookup by signature only, R76 cache key without the row contents (shape only), R77 the next outer
+# batch: R75 cache key without the backend and the drag coupling, R76 cache key with only the row widths (shape), R77 the next outer
 # reuses the current outer's system, R78 it reuses the first line-search trial instead of the accepted one, R79 broad-phase
 # margin factor 0.5, R80 broad-phase pairs left in sweep order, R81 convergedEnergy off also drops the last correction,
 # R82 linearResidual off returns before the low-rank Schur completion, R83 x and y entries of one triangle vertex swapped
