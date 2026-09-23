@@ -2,7 +2,7 @@
 
 2026-09-21设计候选。上一轮主裁决见`docs/handoff/astra-v2-decision-2026-09-21.md`。本文件保留设计推导与历史候选，不是产品接口合同或验收结果。1.x产品、公开命令和现有资产格式不改。
 
-2026-09-23当前声明（已归档main提交`690b62f`，决策266）：独立data原型组合为`compressionResistant`+`sharedCavity`+`boundaryIntegratedBarrier`，在材料时间步内使用K0稀疏系统与接触/面积Schur低秩项、CCD及固定的子步/outer预算。数学门53/53通过，两项定向红控分别51/53和52/53；notes12帧前门、384帧完整手势及4条round/treble后置回归均完成，均0 stop、0严格交叉、0材料反向。本阶段仅通过限定原型门，产品手感、压力驱动颈部、产品质量/阻力、真实地面/窗口多球及SVG自动生成仍未验收；正式Kernel、1.x均未改。历史接触候选及未通过试验见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`与`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-boundary-integrated-contact-2026-09-23/README.md`。
+2026-09-23当前声明：当前已完成限定数学与动态门的data原型采用均匀三角面材料、删除重复膜/颈距离边并保留knot；269显式global mode分离normal以上的整体归一材料参考与raw X面积目标，数学门55/55通过，round/treble各270帧周期均0 stop/cross/invert且放空恢复成立。实际treble孔normal至max增加70.59%，未满足缩孔期待；round水滴形已在raw normal。notes固定支撑删边释放较留边版更快，40子步机械能均下降，但产品手感未验收。270将notes实际惯性质量按normal材料三角面积份额分配，并在隐式材料步加入二次空气阻力；数学57/57通过、错h幂红控56/57，真实动态尚未开始。原55数学项仍保留。产品释放手感、压力颈区材料语义、孔形变化、地面/窗口多球及任意SVG三态仍未验收；默认单SVG通常自动生成合理三态，手动编辑是独立能力。1.x仍为1.2.2build16，产品Sources未改。详细结果见决策记录§4.1、`docs/handoff/v2-contact-discretization-review-2026-09-23.md`、`docs/handoff/v2-shape-pressure-separation-2026-09-23.md`、`docs/handoff/v2-release-inertia-and-air-drag-2026-09-23.md`。
 
 ## 目标与取舍
 
@@ -36,7 +36,7 @@ normal到max应同时记录实际面积、有效压力、颈长和宽。若原�
 
 ## 求解与验收
 
-当前已归档data原型以材料时间步推进`compressionResistant`形态能、`sharedCavity`净面积能和`boundaryIntegratedBarrier`接触能。每步组装K0稀疏基系统，并将接触与共享面积低秩项交给Schur求解；CCD覆盖候选位移，子步、每子步8次outer及停止条件沿用既有固定预算。决策266的数学与限定动态门已按上文所列完成，具体数字和并行负载边界见notes原型README。它不是正式产品内核或App性能结论。
+当前data原型以均匀三角面材料、共享腔面积目标和boundary-integrated接触项在同一材料时间步耦合，并以K0稀疏基系统与接触/面积Schur项求解；删除重复膜/颈距离边并保留knot，CCD及既定子步/outer预算不变。269仅在显式global实验模式中分离normal以上的材料参考形状和raw面积目标；默认模式仍不切换。270在此global步中加入按材料面积份额分配的惯性质量和隐式二次阻力，57/57数学门通过，真实动态尚未开始。当前均为data原型，不是正式产品内核或App性能结论。
 
 ### 历史候选与失败证据（截至2026-09-22）
 

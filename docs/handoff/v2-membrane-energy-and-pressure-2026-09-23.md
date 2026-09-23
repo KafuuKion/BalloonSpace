@@ -31,9 +31,14 @@ round、treble各两条，共4条12帧前门，通过后从初态各跑一次240
 
 2026-09-23归档的round/treble各12帧前门及各240帧全程均0 stop、0严格交叉、0材料反向。f120保留速度：四轨边界速度RMS为1.54e-7至2.41e-6m/s，不能把无速度当作结论前提。uniform-face令round上颈从38.428增至50.570mm、treble从14.895增至19.367mm，且两形状root、25%、50%、75%、shoulder固定截面均变宽；f240截面、长度及面积回到各自f0精度内。soft-neck-face不是达成该目标的必要条件，round上颈增至74.537mm；因此下一验证选uniform-face，267局部软颈材料仅留作调查、不纳入默认。这里只能说明固定normal参考下的限定因果门成立，不能称完整三态或产品验收，也不能推广至共同X主原型。
 
-notes固定支撑大外力对照已完成，结果见本交接末尾及其原始目录。shape/size分离设计和data数学原型也已登记为决策269；round/treble完整三态周期仍在进行，暂无结果。完整原始动态、静态检查、绘图脚本及图见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。
+notes固定支撑大外力对照已完成，结果见本交接末尾及其原始目录。shape/size分离设计和data数学原型已登记为决策269；round/treble各270帧完整周期已完成，0 stop/cross/invert且放空恢复成立。treble孔实际增加70.59%，缩孔未成立；raw normal已含round水滴轮廓。数据与原始资产来源见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shape-pressure-inflation-cycle-2026-09-23/README.md`。
 
 
 ## Notes固定支撑大外力对照
 
-固定支撑notes 384帧对照已完成：删去91条membrane及5条neck距离边、保留1条knot后，0停止、0严格交叉、0材料反向，但松手行为未验收且比留边对照变差。峰值抓力由7.673693N降至4.936919N；release最大单帧位移f265由80.085840mm增至123.696mm，f266/f267为116.227/102.571mm，f267沿拖拽轴投影为-130.228mm；f384去刚体形变/残余速度为1.116mm/0.011811m/s，留边对照为0.576836mm/0.002584m/s。f265至f267反向超调明显，零交错不代表手感通过。原固定支撑场景83/84附近凹陷仍在，属支撑协议形态，不能泛化为自由拖拽缺陷。`phi`不是机械总能量，本次未做能量归因，也不推断缺质量或阻尼是原因。Kernel agent正做40个release子步机械能诊断，dynamics agent正跑269 round/treble三态周期，两者均未有结论。完整结果、分析脚本和runner见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-only-contact-2026-09-23/README.md`。
+固定支撑notes 384帧对照已完成：删去91条membrane及5条neck距离边、保留1条knot后，0停止、0严格交叉、0材料反向，但松手行为未验收且比留边对照变差。峰值抓力由7.673693N降至4.936919N；release最大单帧位移f265由80.085840mm增至123.696mm，f266/f267为116.227/102.571mm，f267沿拖拽轴投影为-130.228mm；f384去刚体形变/残余速度为1.116mm/0.011811m/s，留边对照为0.576836mm/0.002584m/s。f265至f267反向超调明显，零交错不代表手感通过。原固定支撑场景83/84附近凹陷仍在，属支撑协议形态，不能泛化为自由拖拽缺陷。`phi`不是机械总能量，本次未做能量归因，也不推断缺质量或阻尼是原因。notes删边释放40子步机械能诊断已完成：face-only机械能由0.234431345J降至0.001076076J，40子步正增能次数0；f265首帧最大位移123.696mm。能量下降排除该短段持续注能，但删边回弹较留边版更快，仍未通过手感。完整数值及runner见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-release-energy-2026-09-23/README.md`。完整结果、分析脚本和runner见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-only-contact-2026-09-23/README.md`。
+
+
+## 269周期与释放能量更新
+
+269完整周期和notes释放能量已归档，当前无待重跑门。notes能量数据是诊断，不是产品验收；释放幅度仍待质量、阻力和产品环境接入后的对照。270对应的notes实际质量构造是乳胶2.8g、c0空气19.0939507g、ambient附加质量8.9492815g，总惯性30.8432322g，来源见`physics-1x-mass-drag-audit/README.md`。

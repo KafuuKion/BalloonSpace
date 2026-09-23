@@ -503,15 +503,43 @@ public struct KernelParameters: Sendable {
     public var areaCompliance: Double
     public var dampingRate: Double
     public var geometryTolerance: Double
+    public var airDragCoefficient: Double
 
     public init(
         areaCompliance: Double = PrototypeDefaults.areaCompliance,
         dampingRate: Double = PrototypeDefaults.dampingRate,
-        geometryTolerance: Double = 1e-9
+        geometryTolerance: Double = 1e-9,
+        airDragCoefficient: Double = 0.0
     ) {
         self.areaCompliance = areaCompliance
         self.dampingRate = dampingRate
         self.geometryTolerance = geometryTolerance
+        self.airDragCoefficient = airDragCoefficient
+    }
+}
+
+struct QuadraticAirDragEvaluation {
+    let energy: Double
+    let gradient: Vec2
+    let hxx: Double
+    let hxy: Double
+    let hyy: Double
+}
+
+enum QuadraticAirDrag {
+    static func evaluate(displacement: Vec2, coefficient: Double, h: Double) -> QuadraticAirDragEvaluation {
+        let distance = displacement.length
+        if coefficient == 0.0 || distance == 0.0 {
+            return QuadraticAirDragEvaluation(energy: 0.0, gradient: .zero, hxx: 0.0, hxy: 0.0, hyy: 0.0)
+        }
+        let scale = coefficient / (h * h)
+        return QuadraticAirDragEvaluation(
+            energy: scale * distance * distance * distance / 3.0,
+            gradient: displacement * (scale * distance),
+            hxx: scale * (distance + displacement.x * displacement.x / distance),
+            hxy: scale * displacement.x * displacement.y / distance,
+            hyy: scale * (distance + displacement.y * displacement.y / distance)
+        )
     }
 }
 
@@ -1219,7 +1247,8 @@ private struct GlobalEnergySystem {
     var gradient: [Double]
     var baseGradient: [Double]
     var rows: [GlobalEnergyRow]
-    var massDiagonal: [Double]
+    var baseDiagonal: [Double]
+    var dragOffDiagonal: [Double]
     var lowRankRows: [GlobalLowRankRow]
 }
 
@@ -1518,6 +1547,7 @@ private struct GlobalSparsePattern {
     var columnStarts: [Int]
     var rowIndices: [Int32]
     let diagonalSlots: [Int]
+    let dragCouplingSlots: [Int]
     let rowPairSlots: [[Int]]
     let symbolicFactorization: SparseOpaqueSymbolicFactorization?
 }
@@ -1536,6 +1566,7 @@ public struct Kernel: Sendable {
     private let normalTriangleAreaSum: Double
     private let materialTriangles: [MaterialTriangle]
     private let normalMaterialAreaShares: [Double]
+    let airDragCoefficients: [Double]
     private let selfContactPairs: [SelfContactPair]
     private let incidentMaterialTriangles: [[Int]]
     private let distanceAffectedTriangles: [[Int]]
@@ -1571,6 +1602,10 @@ public struct Kernel: Sendable {
             for vertex in triangle.indices { normalMaterialAreaShares[vertex] += areaShare }
         }
         self.normalMaterialAreaShares = normalMaterialAreaShares
+        let totalMaterialArea = normalMaterialAreaShares.reduce(0.0, +)
+        self.airDragCoefficients = totalMaterialArea > 0.0
+            ? normalMaterialAreaShares.map { parameters.airDragCoefficient * $0 / totalMaterialArea }
+            : Array(repeating: 0.0, count: state.positions.count)
         self.incidentMaterialTriangles = materialTopology.incident
         self.distanceAffectedTriangles = reference.distanceConstraints.map { Self.unionIncident([$0.i, $0.j], incident: materialTopology.incident) }
         self.angleAffectedTriangles = reference.angleConstraints.map { Self.unionIncident([$0.previous, $0.center, $0.next], incident: materialTopology.incident) }
@@ -1819,6 +1854,7 @@ public struct Kernel: Sendable {
                 let system = makeGlobalEnergySystem(
                     positions: state.positions,
                     inertialTarget: inertialTarget,
+                    substepStart: substepStart,
                     h: h,
                     dofByParticle: dofByParticle,
                     dofCount: dofCount,
@@ -1880,6 +1916,7 @@ public struct Kernel: Sendable {
                     let trialEnergy = globalEnergy(
                         positions: trial,
                         inertialTarget: inertialTarget,
+                        substepStart: substepStart,
                         h: h,
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
@@ -1911,6 +1948,7 @@ public struct Kernel: Sendable {
                     let trialEnergy = globalEnergy(
                         positions: trial,
                         inertialTarget: inertialTarget,
+                        substepStart: substepStart,
                         h: h,
                         dofByParticle: dofByParticle,
                         dofCount: dofCount,
@@ -1997,6 +2035,7 @@ public struct Kernel: Sendable {
     private func makeGlobalEnergySystem(
         positions: [Vec2],
         inertialTarget: [Vec2],
+        substepStart: [Vec2],
         h: Double,
         dofByParticle: [Int],
         dofCount: Int,
@@ -2009,7 +2048,8 @@ public struct Kernel: Sendable {
         var gradient = Array(repeating: 0.0, count: dofCount)
         var baseGradient = Array(repeating: 0.0, count: dofCount)
         var rows: [GlobalEnergyRow] = []
-        var massDiagonal = Array(repeating: 0.0, count: dofCount)
+        var baseDiagonal = Array(repeating: 0.0, count: dofCount)
+        var dragOffDiagonal = Array(repeating: 0.0, count: dofCount / 2)
         var lowRankRows: [GlobalLowRankRow] = []
         var nextPatternIndex = 0
 
@@ -2024,8 +2064,20 @@ public struct Kernel: Sendable {
             gradient[base + 1] += coefficient * displacement.y
             baseGradient[base] += coefficient * displacement.x
             baseGradient[base + 1] += coefficient * displacement.y
-            massDiagonal[base] = coefficient
-            massDiagonal[base + 1] = coefficient
+            baseDiagonal[base] = coefficient
+            baseDiagonal[base + 1] = coefficient
+            let drag = QuadraticAirDrag.evaluate(
+                displacement: positions[particle] - substepStart[particle],
+                coefficient: airDragCoefficients[particle], h: h
+            )
+            energy += drag.energy
+            gradient[base] += drag.gradient.x
+            gradient[base + 1] += drag.gradient.y
+            baseGradient[base] += drag.gradient.x
+            baseGradient[base + 1] += drag.gradient.y
+            baseDiagonal[base] += drag.hxx
+            baseDiagonal[base + 1] += drag.hyy
+            dragOffDiagonal[base / 2] = drag.hxy
         }
 
         func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
@@ -2230,7 +2282,8 @@ public struct Kernel: Sendable {
             gradient: gradient,
             baseGradient: baseGradient,
             rows: rows,
-            massDiagonal: massDiagonal,
+            baseDiagonal: baseDiagonal,
+            dragOffDiagonal: dragOffDiagonal,
             lowRankRows: lowRankRows
         )
     }
@@ -2238,6 +2291,7 @@ public struct Kernel: Sendable {
     private func globalEnergy(
         positions: [Vec2],
         inertialTarget: [Vec2],
+        substepStart: [Vec2],
         h: Double,
         dofByParticle: [Int],
         dofCount: Int,
@@ -2249,6 +2303,7 @@ public struct Kernel: Sendable {
         makeGlobalEnergySystem(
             positions: positions,
             inertialTarget: inertialTarget,
+            substepStart: substepStart,
             h: h,
             dofByParticle: dofByParticle,
             dofCount: dofCount,
@@ -2270,6 +2325,7 @@ public struct Kernel: Sendable {
                 columnStarts: [0],
                 rowIndices: [],
                 diagonalSlots: [],
+                dragCouplingSlots: [],
                 rowPairSlots: [],
                 symbolicFactorization: nil
             )
@@ -2319,6 +2375,11 @@ public struct Kernel: Sendable {
         var keys: Set<SparseSymmetricKey> = []
         keys.reserveCapacity(dofCount * 8)
         for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
+        if parameters.airDragCoefficient > 0.0 {
+            for base in stride(from: 0, to: dofCount, by: 2) {
+                keys.insert(SparseSymmetricKey(base, base + 1))
+            }
+        }
         for dofs in rowDOFs {
             for first in dofs.indices {
                 for second in 0...first { keys.insert(SparseSymmetricKey(dofs[first], dofs[second])) }
@@ -2341,6 +2402,9 @@ public struct Kernel: Sendable {
         }
         columnStarts[dofCount] = entryIndex
         let diagonalSlots = (0..<dofCount).map { slotByKey[SparseSymmetricKey($0, $0)]! }
+        let dragCouplingSlots = parameters.airDragCoefficient > 0.0
+            ? stride(from: 0, to: dofCount, by: 2).map { slotByKey[SparseSymmetricKey($0, $0 + 1)]! }
+            : []
         let rowPairSlots = rowDOFs.map { dofs in
             var slots: [Int] = []
             slots.reserveCapacity(dofs.count * (dofs.count + 1) / 2)
@@ -2380,6 +2444,7 @@ public struct Kernel: Sendable {
             columnStarts: columnStarts,
             rowIndices: rowIndices,
             diagonalSlots: diagonalSlots,
+            dragCouplingSlots: dragCouplingSlots,
             rowPairSlots: rowPairSlots,
             symbolicFactorization: symbolicFactorization
         )
@@ -2393,7 +2458,10 @@ public struct Kernel: Sendable {
         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
         var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
         for dof in 0..<count {
-            values[pattern.diagonalSlots[dof]] += system.massDiagonal[dof]
+            values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]
+        }
+        for index in pattern.dragCouplingSlots.indices {
+            values[pattern.dragCouplingSlots[index]] += system.dragOffDiagonal[index]
         }
         for row in system.rows {
             let slots = pattern.rowPairSlots[row.patternIndex]
@@ -2501,7 +2569,13 @@ public struct Kernel: Sendable {
             }
         }
 
-        var product = zip(system.massDiagonal, solution).map(*)
+        var product = zip(system.baseDiagonal, solution).map(*)
+        for index in system.dragOffDiagonal.indices {
+            let base = 2 * index
+            let coupling = system.dragOffDiagonal[index]
+            product[base] += coupling * solution[base + 1]
+            product[base + 1] += coupling * solution[base]
+        }
         for row in system.rows {
             let projection = row.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
             let scale = row.inverseCompliance * projection
@@ -2599,7 +2673,7 @@ public struct Kernel: Sendable {
         guard fillAreas.allSatisfy({ $0.isFinite && $0 >= 0.0 }), fillAreas[0] <= fillAreas[1], fillAreas[1] <= fillAreas[2] else {
             throw KernelInputError.invalidReference
         }
-        guard parameters.areaCompliance > 0.0, parameters.areaCompliance.isFinite, parameters.dampingRate >= 0.0, parameters.dampingRate.isFinite, parameters.geometryTolerance > 0.0, parameters.geometryTolerance.isFinite else {
+        guard parameters.areaCompliance > 0.0, parameters.areaCompliance.isFinite, parameters.dampingRate >= 0.0, parameters.dampingRate.isFinite, parameters.geometryTolerance > 0.0, parameters.geometryTolerance.isFinite, parameters.airDragCoefficient >= 0.0, parameters.airDragCoefficient.isFinite else {
             throw KernelInputError.invalidParameters
         }
         if !reference.rings.isEmpty && reference.rings.filter({ $0.role == .outer }).count != 1 {

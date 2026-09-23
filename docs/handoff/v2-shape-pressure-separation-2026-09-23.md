@@ -1,6 +1,6 @@
 # 2.x三态形状参考与压力分离候选
 
-2026-09-23，决策269。状态：data Kernel候选数学门已通过55/55（含原53项），两项故障注入红控各53/55；尚无资产三态动态结果；dynamics agent正在跑round/treble完整三态周期，暂无结果。1.x、Sources、公开产品接口和资产格式不改。
+2026-09-23，决策269。状态：data Kernel数学门55/55通过（保留原53项），两项故障注入红控各53/55；round与treble完整270帧周期已归档，均0 stop/cross/invert且放空恢复成立。treble孔normal至max增加70.59%，缩孔未成立；产品形态与手感未验收。1.x、Sources、公开产品接口和资产格式不改。
 
 决策268的均匀面材料候选已在两形状的固定normal参考对照中实现上颈长宽同增：round上颈38.428→50.570mm，treble14.895→19.367mm，所有预定截面也变宽，回程恢复。额外软区不是这项行为的必要条件，后续候选采用均匀面材料，移除膜与气嘴边DistanceConstraint，仅保留knot跨边。数据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。notes在该材料下的固定支撑大外力对照已完成，删边释放表现较留边版差，不能称手感通过；详情见`docs/handoff/v2-membrane-energy-and-pressure-2026-09-23.md`及其数据目录。
 
@@ -29,7 +29,12 @@ X_raw为既有关键帧插值；A_raw为它的外环减孔净面积，A_normal�
 
 ## Data Kernel数学门结果
 
-显式`inflationReferenceMode: .normalAreaAboveNormal`候选仅在`stepGlobalMaterialExperiment`与`.sharedCavity`组合时可选，默认仍为`.sharedGeometry`。55/55通过，原53项回归完整保留；让新材料参考误读raw X、让A_goal也误用归一面积的两项故障注入红控各为53/55。切换模式每步重算参考，切回默认无残留。常规`step`、旧`.localCells`及Sources未改。证据与红控差异见`data/investigations/rehaul-2026-09/behavior-prototype/kernel/shape-pressure-separation/README.md`。本轮未运行真实资产三态周期；后续round/treble周期由另行任务执行。
+显式`inflationReferenceMode: .normalAreaAboveNormal`候选仅在`stepGlobalMaterialExperiment`与`.sharedCavity`组合时可选，默认仍为`.sharedGeometry`。55/55通过，原53项回归完整保留；让新材料参考误读raw X、让A_goal也误用归一面积的两项故障注入红控各为53/55。切换模式每步重算参考，切回默认无残留。常规`step`、旧`.localCells`及Sources未改。证据与红控差异见`data/investigations/rehaul-2026-09/behavior-prototype/kernel/shape-pressure-separation/README.md`。round与treble真实资产周期已完成并归档：实际压力0→31.376/30.620N/m，上颈长度38.428→49.424mm及14.895→19.189mm，各测量截面宽度增加；但treble实际孔面积增加70.59%，不符合缩孔期待。raw normal已包含round水滴形，不能归因于新模式。全部周期0 stop/cross/invert，放空恢复成立，不代表产品形态或手感通过。周期数据、资产来源核对、runner及图见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shape-pressure-inflation-cycle-2026-09-23/README.md`。
 
 
-当前待办：Kernel agent正在做notes删边释放的40子步机械能诊断，尚无结论；dynamics agent正在跑round/treble资产三态周期，尚无结果。静态与数学结果不代替资产行为验收。
+当前待办：先明确可见颈区的材料范围与测量端点，再验证压力驱动；notes删边固定支撑释放仍未验收。270质量与阻力数学已完成，动态对照尚未开始。
+
+
+## 270动力学与形状周期阶段更新
+
+269周期已经完成，数值和raw资产来源核对见上方目录。270增加的材料质量与隐式空气阻力仍在data原型阶段，57/57数学门通过、故意写错h幂的红控56/57，尚无notes动态结果。实际notes normal质量构造见`data/investigations/rehaul-2026-09/behavior-prototype/physics-1x-mass-drag-audit/README.md`与`notes-normal-asset-values.json`。

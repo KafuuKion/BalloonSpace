@@ -2070,6 +2070,89 @@ private func testSeparatedInflationReferenceCoupledStep() throws {
     try expect(newKernel.state.positions.indices.allSatisfy { (newKernel.state.positions[$0] - raw[$0]).length < 1e-13 }, "default mode must not retain the prior normalized metric")
 }
 
+private func testQuadraticAirDragEnergyGradientAndHessian() throws {
+    let displacement = Vec2(x: 0.012, y: -0.019)
+    let coefficient = 0.7
+    let h = 0.04
+    let evaluation = QuadraticAirDrag.evaluate(displacement: displacement, coefficient: coefficient, h: h)
+    let epsilon = 1e-7
+    let directions = [Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    for (index, direction) in directions.enumerated() {
+        let plus = QuadraticAirDrag.evaluate(displacement: displacement + direction * epsilon, coefficient: coefficient, h: h)
+        let minus = QuadraticAirDrag.evaluate(displacement: displacement - direction * epsilon, coefficient: coefficient, h: h)
+        let finiteGradient = (plus.energy - minus.energy) / (2.0 * epsilon)
+        try expectNear(finiteGradient, index == 0 ? evaluation.gradient.x : evaluation.gradient.y, tolerance: 1e-9, "drag energy gradient finite difference")
+        let finiteHessianX = (plus.gradient.x - minus.gradient.x) / (2.0 * epsilon)
+        let finiteHessianY = (plus.gradient.y - minus.gradient.y) / (2.0 * epsilon)
+        try expectNear(finiteHessianX, index == 0 ? evaluation.hxx : evaluation.hxy, tolerance: 1e-7, "drag Hessian x finite difference")
+        try expectNear(finiteHessianY, index == 0 ? evaluation.hxy : evaluation.hyy, tolerance: 1e-7, "drag Hessian y finite difference")
+    }
+    try expect(evaluation.hxx > 0.0 && evaluation.hyy > 0.0 && evaluation.hxx * evaluation.hyy - evaluation.hxy * evaluation.hxy >= 0.0, "drag Hessian must be PSD")
+    let stationary = QuadraticAirDrag.evaluate(displacement: .zero, coefficient: coefficient, h: h)
+    try expect(stationary.energy == 0.0 && stationary.gradient == .zero && stationary.hxx == 0.0 && stationary.hxy == 0.0 && stationary.hyy == 0.0, "zero velocity has no drag energy, force or Hessian")
+}
+
+private func makeAirDragTriangle(positions: [Vec2], triangleIndices: [[Int]], velocity: Vec2, mass: Double, totalDrag: Double) throws -> Kernel {
+    let constraints = try triangleIndices.map { triangle in
+        try TriangleShapeConstraint(i0: triangle[0], i1: triangle[1], i2: triangle[2], referencePositions: positions, shearModulusMu2D: 20.0)
+    }
+    let area = Geometry.signedArea(positions: positions, indices: [0, 1, 2])
+    let reference = ReferenceShape(
+        restPositions: positions,
+        rings: [Ring(indices: [0, 1, 2], role: .outer)],
+        distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: area, normalArea: area, maxArea: area),
+        neck: nil, triangleConstraints: constraints
+    )
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: Array(repeating: velocity, count: positions.count), inverseMasses: Array(repeating: 1.0 / mass, count: positions.count)),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: totalDrag)
+    )
+}
+
+private func testQuadraticAirDragRefinementAndImplicitTranslation() throws {
+    let normal = [Vec2(x: 0.0, y: 0.0), Vec2(x: 0.2, y: 0.0), Vec2(x: 0.0, y: 0.2)]
+    let centroid = (normal[0] + normal[1] + normal[2]) / 3.0
+    let refined = normal + [centroid]
+    let velocity = Vec2(x: 2.0, y: -1.0)
+    let totalDrag = 0.6
+    let coarseKernel = try makeAirDragTriangle(positions: normal, triangleIndices: [[0, 1, 2]], velocity: velocity, mass: 0.2, totalDrag: totalDrag)
+    let refinedKernel = try makeAirDragTriangle(positions: refined, triangleIndices: [[0, 1, 3], [1, 2, 3], [2, 0, 3]], velocity: velocity, mass: 0.2, totalDrag: totalDrag)
+    let expectedForce = velocity * (-totalDrag * velocity.length)
+    for kernel in [coarseKernel, refinedKernel] {
+        let sum = kernel.airDragCoefficients.reduce(0.0, +)
+        let force = kernel.airDragCoefficients.reduce(Vec2.zero) { $0 - velocity * ($1 * velocity.length) }
+        try expectNear(sum, totalDrag, tolerance: 1e-14, "normal area shares must preserve total drag under interior refinement")
+        try expectNear((force - expectedForce).length, 0.0, tolerance: 1e-14, "equal velocity total force must not depend on point count")
+    }
+
+    for h in [0.02, 0.08] {
+        var kernel = try makeAirDragTriangle(positions: normal, triangleIndices: [[0, 1, 2]], velocity: velocity, mass: 0.2, totalDrag: totalDrag)
+        let nodeCoefficient = totalDrag / 3.0
+        let initialSpeed = velocity.length
+        let expectedSpeed = 2.0 * initialSpeed / (1.0 + sqrt(1.0 + 4.0 * nodeCoefficient * h * initialSpeed / 0.2))
+        let expectedVelocity = velocity * (expectedSpeed / initialSpeed)
+        let result = try kernel.stepGlobalMaterialExperiment(dt: h, substeps: 1, gravity: .zero, shapeEnergy: .compressionResistant)
+        try expect(result.failure == nil && (result.stopReason == .completed || result.stopReason == .converged), "implicit drag triangle must solve")
+        for vertex in normal.indices {
+            try expectNear((kernel.state.velocities[vertex] - expectedVelocity).length, 0.0, tolerance: 1e-7, "two-duration implicit speed must match independent scalar equation")
+            try expectNear((kernel.state.positions[vertex] - normal[vertex] - expectedVelocity * h).length, 0.0, tolerance: 1e-9, "triangle must translate without strain")
+        }
+        print("AIR-DRAG h=\(h) expectedVelocity=(\(expectedVelocity.x),\(expectedVelocity.y)) actualVelocity=(\(kernel.state.velocities[0].x),\(kernel.state.velocities[0].y))")
+    }
+
+    var stationary = try makeAirDragTriangle(positions: normal, triangleIndices: [[0, 1, 2]], velocity: .zero, mass: 0.2, totalDrag: totalDrag)
+    var stationaryControl = try makeAirDragTriangle(positions: normal, triangleIndices: [[0, 1, 2]], velocity: .zero, mass: 0.2, totalDrag: 0.0)
+    let result = try stationary.stepGlobalMaterialExperiment(dt: 0.08, substeps: 1, gravity: .zero, shapeEnergy: .compressionResistant)
+    let control = try stationaryControl.stepGlobalMaterialExperiment(dt: 0.08, substeps: 1, gravity: .zero, shapeEnergy: .compressionResistant)
+    try expect(result.failure == nil, "stationary drag fixture must remain valid")
+    try expect(control.failure == nil, "stationary zero-drag control must remain valid")
+    for vertex in normal.indices {
+        try expectNear((stationary.state.positions[vertex] - stationaryControl.state.positions[vertex]).length, 0.0, tolerance: 1e-14, "air drag must not change the stationary material solve")
+    }
+}
+
 @main
 private enum KernelTestMain {
     static func main() {
@@ -2129,6 +2212,8 @@ private enum KernelTestMain {
             ("boundary-integrated Schur and dense direction", testBoundaryIntegratedSchurMatchesIndependentDenseSystem),
             ("separated inflation material reference and raw goal", testSeparatedInflationReferenceGeometryAndRawGoal),
             ("separated inflation coupled response and mode reset", testSeparatedInflationReferenceCoupledStep),
+            ("quadratic air drag differential", testQuadraticAirDragEnergyGradientAndHessian),
+            ("quadratic air drag refinement and implicit translation", testQuadraticAirDragRefinementAndImplicitTranslation),
         ]
 
         var failures = 0

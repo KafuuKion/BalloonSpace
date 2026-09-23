@@ -188,3 +188,8 @@
 
 - `CLAUDE.md`：新Claude会话的精简项目入口，区分当前重构/水渲染任务及C2历史恢复记录。
 - `docs/handoff/astra-session-delta-2026-09-19.md`：1.2.0交接后的完成事项、否决实验与发布证据索引，供Fable建立最新上下文。
+
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-release-inertia-and-air-drag-2026-09-23.md`：决策270空气阻力与惯性设计，数学原型57/57通过、错h幂红控56/57，真实资产动态尚未开始；notes标准惯性质量30.843232g及脚本见`~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/physics-1x-mass-drag-audit/README.md`。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-release-energy-2026-09-23/README.md`：notes删膜边释放能量诊断，40子步无正增能，但释放较快、手感未通过。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/raw-keyframe-provenance-2026-09-23/README.md`：269周期所用round/treble raw normal/max资产来源与孔同比例机制核对，未做消融，不作唯一因果结论。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/kernel/quadratic-air-drag/README.md`：决策270隐式二次空气阻力数学证据，57/57通过、故意错h幂56/57；资产动态未跑。
