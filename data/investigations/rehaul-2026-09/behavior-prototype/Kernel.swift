@@ -320,6 +320,16 @@ public struct InflationReferenceGeometry: Sendable {
         }
         return zip(first, second).map { $0 + ($1 - $0) * t }
     }
+
+    func materialPositions(from raw: [Vec2], at fill: Double, rings: [Ring], mode: GlobalMaterialInflationReferenceMode) -> [Vec2] {
+        guard mode == .normalAreaAboveNormal && fill > 0.5 else { return raw }
+        let normalArea = Geometry.netArea(positions: normalPositions, rings: rings)
+        let rawArea = Geometry.netArea(positions: raw, rings: rings)
+        precondition(normalArea > 0.0 && rawArea > 0.0, "area-normalized material reference requires positive net area")
+        let center = raw.reduce(Vec2.zero, +) / Double(raw.count)
+        let scale = sqrt(normalArea / rawArea)
+        return raw.map { center + ($0 - center) * scale }
+    }
 }
 
 public struct TriangleAreaEvaluation: Sendable {
@@ -588,11 +598,18 @@ public enum GlobalMaterialExperimentError: Error, Equatable, Sendable {
     case zeroComplianceGrabUnsupported
     case selfContactRequiresShapeModulus
     case selfContactRequiresMaterialArea
+    case areaNormalizedReferenceRequiresSharedCavity
+    case areaNormalizedReferenceRequiresGeometry
 }
 
 public enum GlobalMaterialAreaCoupling: String, Sendable {
     case localCells
     case sharedCavity
+}
+
+public enum GlobalMaterialInflationReferenceMode: String, Sendable {
+    case sharedGeometry
+    case normalAreaAboveNormal
 }
 
 public enum GlobalMaterialSelfContact: String, Sendable {
@@ -1701,7 +1718,8 @@ public struct Kernel: Sendable {
         ground: Ground? = nil,
         areaCoupling: GlobalMaterialAreaCoupling = .localCells,
         selfContact: GlobalMaterialSelfContact = .disabled,
-        shapeEnergy: GlobalMaterialShapeEnergy = .scaleInvariantShear
+        shapeEnergy: GlobalMaterialShapeEnergy = .scaleInvariantShear,
+        inflationReferenceMode: GlobalMaterialInflationReferenceMode = .sharedGeometry
     ) throws -> GlobalMaterialStepResult {
         precondition(dt > 0.0 && dt.isFinite, "dt must be finite and positive")
         precondition(substeps > 0, "substeps must be positive")
@@ -1709,6 +1727,12 @@ public struct Kernel: Sendable {
         guard reference.angleConstraints.isEmpty else { throw GlobalMaterialExperimentError.angleConstraintsUnsupported }
         guard ground == nil else { throw GlobalMaterialExperimentError.groundUnsupported }
         guard grab?.compliance != 0.0 else { throw GlobalMaterialExperimentError.zeroComplianceGrabUnsupported }
+        guard inflationReferenceMode == .sharedGeometry || areaCoupling == .sharedCavity else {
+            throw GlobalMaterialExperimentError.areaNormalizedReferenceRequiresSharedCavity
+        }
+        guard inflationReferenceMode == .sharedGeometry || reference.inflationReferenceGeometry != nil else {
+            throw GlobalMaterialExperimentError.areaNormalizedReferenceRequiresGeometry
+        }
         let selfContactKappas: [Double]?
         switch selfContact {
         case .disabled:
@@ -1752,7 +1776,7 @@ public struct Kernel: Sendable {
         if let failure {
             return makeGlobalMaterialResult(failure: failure, stopReason: .invalidTopology, outerDiagnostics: outerDiagnostics, started: started)
         }
-        updateActiveInflationReference()
+        updateActiveInflationReference(mode: inflationReferenceMode)
         if !state.positions.allSatisfy(\.isFinite) || !state.velocities.allSatisfy(\.isFinite) {
             failure = .nonFiniteState
             return makeGlobalMaterialResult(failure: failure, stopReason: .nonFiniteState, outerDiagnostics: outerDiagnostics, started: started)
@@ -1780,7 +1804,7 @@ public struct Kernel: Sendable {
         }
         for substepIndex in 0..<substeps {
             stopReason = .completed
-            updateActiveInflationReference()
+            updateActiveInflationReference(mode: inflationReferenceMode)
             let substepStart = state.positions
             let damping = exp(-parameters.dampingRate * h)
             var inertialTarget = substepStart
@@ -2683,14 +2707,15 @@ public struct Kernel: Sendable {
         return minimum > 0.0
     }
 
-    private mutating func updateActiveInflationReference() {
+    private mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
         guard let geometry = reference.inflationReferenceGeometry else {
             activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
             return
         }
-        let positions = geometry.positions(at: fill)
-        activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: positions) }
-        activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: positions).signedArea }
+        let raw = geometry.positions(at: fill)
+        let material = geometry.materialPositions(from: raw, at: fill, rings: reference.rings, mode: mode)
+        activeShapeMetrics = reference.triangleConstraints.map { $0.metric(referencePositions: material) }
+        activeAreaGoals = reference.triangleAreaConstraints.map { $0.evaluate(positions: raw).signedArea }
     }
 
     private static func makeSelfContactPairs(rings: [Ring]) -> [SelfContactPair] {

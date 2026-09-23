@@ -1,6 +1,6 @@
 # 2.x三态形状参考与压力分离候选
 
-2026-09-23，决策269。状态：data Kernel候选与数学门进行中，尚无资产三态动态结果。1.x、Sources、公开产品接口和资产格式不改。
+2026-09-23，决策269。状态：data Kernel候选数学门已通过55/55（含原53项），两项故障注入红控各53/55；尚无资产三态动态结果。1.x、Sources、公开产品接口和资产格式不改。
 
 决策268的均匀面材料候选已在两形状的固定normal参考对照中实现上颈长宽同增：round上颈38.428→50.570mm，treble14.895→19.367mm，所有预定截面也变宽，回程恢复。额外软区不是这项行为的必要条件，后续候选采用均匀面材料，移除膜与气嘴边DistanceConstraint，仅保留knot跨边。数据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。notes在该材料下的大外力验证另行并行，不重复旧留边对照。
 
@@ -25,3 +25,8 @@ X_raw为既有关键帧插值；A_raw为它的外环减孔净面积，A_normal�
 新增测试做两项真实故障注入红控：让新材料参考误读raw X；让A_goal也被归一。日志、故障差异和正确版本留档，不加入运行时故障开关，不因失败放宽标准。Sources未改，本阶段不跑Core参考表或全套Swift测试。
 
 数学门通过后，才在round与treble上运行完整三态周期，保留现有子步与预算，量实际压力、完整上颈、knot/lip、孔、形态和回程。与并行notes结果一起决定是否进入七形状及产品质量/阻力、地面/窗口和多球。原型尚未通过的行为不交给Claude凭旧总结假定已完成；关键模型收口后再集中交接范围清楚的实现与验证。
+
+
+## Data Kernel数学门结果
+
+显式`inflationReferenceMode: .normalAreaAboveNormal`候选仅在`stepGlobalMaterialExperiment`与`.sharedCavity`组合时可选，默认仍为`.sharedGeometry`。55/55通过，原53项回归完整保留；让新材料参考误读raw X、让A_goal也误用归一面积的两项故障注入红控各为53/55。切换模式每步重算参考，切回默认无残留。常规`step`、旧`.localCells`及Sources未改。证据与红控差异见`data/investigations/rehaul-2026-09/behavior-prototype/kernel/shape-pressure-separation/README.md`。本轮未运行真实资产三态周期；后续round/treble周期由另行任务执行。

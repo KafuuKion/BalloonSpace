@@ -1939,6 +1939,137 @@ private func testBoundaryIntegratedSchurMatchesIndependentDenseSystem() throws {
     }
 }
 
+private func makeSeparatedReferenceSquare() throws -> (Kernel, InflationReferenceGeometry) {
+    let deflated = square(0.09)
+    let normal = square(0.10)
+    let maximum = square(0.12)
+    let geometry = InflationReferenceGeometry(deflatedPositions: deflated, normalPositions: normal, maxPositions: maximum)
+    let fill = 0.75
+    let raw = geometry.positions(at: fill)
+    let triangles = [[0, 1, 2], [0, 2, 3]]
+    let mu = 20.0
+    let shapes = try triangles.map {
+        try TriangleShapeConstraint(i0: $0[0], i1: $0[1], i2: $0[2], referencePositions: normal, shearModulusMu2D: mu)
+    }
+    let areas = try triangles.map { indices in
+        try TriangleAreaConstraint(
+            i0: indices[0], i1: indices[1], i2: indices[2],
+            deflatedArea: Geometry.signedArea(positions: deflated, indices: indices),
+            normalArea: Geometry.signedArea(positions: normal, indices: indices),
+            maxArea: Geometry.signedArea(positions: maximum, indices: indices)
+        )
+    }
+    let reference = ReferenceShape(
+        restPositions: normal,
+        rings: [Ring(indices: [0, 1, 2, 3], role: .outer)],
+        distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: 0.09 * 0.09, normalArea: 0.10 * 0.10, maxArea: 0.12 * 0.12),
+        neck: nil, triangleConstraints: shapes, triangleAreaConstraints: areas,
+        inflationReferenceGeometry: geometry
+    )
+    var kernel = try Kernel(
+        state: ParticleState(positions: raw, velocities: Array(repeating: .zero, count: 4), inverseMasses: Array(repeating: 10.0, count: 4)),
+        reference: reference,
+        parameters: KernelParameters(areaCompliance: 0.001, dampingRate: 0.0)
+    )
+    kernel.setFill(fill)
+    return (kernel, geometry)
+}
+
+private func testSeparatedInflationReferenceGeometryAndRawGoal() throws {
+    let (kernel, geometry) = try makeSeparatedReferenceSquare()
+    var rejectedLocalCells = kernel
+    do {
+        _ = try rejectedLocalCells.stepGlobalMaterialExperiment(
+            dt: 0.01, substeps: 1, gravity: .zero,
+            inflationReferenceMode: .normalAreaAboveNormal
+        )
+        throw TestFailure.assertion("area-normalized material mode must not silently change localCells")
+    } catch GlobalMaterialExperimentError.areaNormalizedReferenceRequiresSharedCavity {
+        // Only the explicit shared-cavity experiment may select this reference.
+    }
+    let ring = kernel.reference.rings
+    for fill in [0.25, 0.5] {
+        let raw = geometry.positions(at: fill)
+        let material = geometry.materialPositions(from: raw, at: fill, rings: ring, mode: .normalAreaAboveNormal)
+        try expect(material == raw, "lower fill and normal material reference must retain common geometry")
+    }
+    for fill in [0.75, 1.0] {
+        let raw = geometry.positions(at: fill)
+        let material = geometry.materialPositions(from: raw, at: fill, rings: ring, mode: .normalAreaAboveNormal)
+        let normalArea = Geometry.netArea(positions: geometry.normalPositions, rings: ring)
+        let rawArea = Geometry.netArea(positions: raw, rings: ring)
+        try expectNear(Geometry.netArea(positions: material, rings: ring), normalArea, tolerance: 1e-15, "material area stays normal at nonendpoint and max fill")
+        try expect(rawArea > normalArea, "fixture raw area must grow above normal")
+        if fill == kernel.fill {
+            try expectNear(kernel.areaGoal, rawArea, tolerance: 1e-15, "shared cavity goal must retain the original raw area")
+        }
+    }
+
+    let normalOuter = square(0.20)
+    let normalHole = square(0.08)
+    let maxOuter = square(0.30)
+    let maxHole = square(0.10)
+    let withHole = InflationReferenceGeometry(
+        deflatedPositions: normalOuter + normalHole,
+        normalPositions: normalOuter + normalHole,
+        maxPositions: maxOuter + maxHole
+    )
+    let rings = [Ring(indices: [0, 1, 2, 3], role: .outer), Ring(indices: [4, 5, 6, 7], role: .hole)]
+    let raw = withHole.positions(at: 0.75)
+    let material = withHole.materialPositions(from: raw, at: 0.75, rings: rings, mode: .normalAreaAboveNormal)
+    try expectNear(Geometry.netArea(positions: material, rings: rings), 0.20 * 0.20 - 0.08 * 0.08, tolerance: 1e-15, "hole must be subtracted from normalized net area")
+    try expectNear(Geometry.netArea(positions: raw, rings: rings), 0.25 * 0.25 - 0.09 * 0.09, tolerance: 1e-15, "hole raw area remains independent")
+}
+
+private func testSeparatedInflationReferenceCoupledStep() throws {
+    var (oldKernel, geometry) = try makeSeparatedReferenceSquare()
+    var (newKernel, _) = try makeSeparatedReferenceSquare()
+    let raw = geometry.positions(at: 0.75)
+    let material = geometry.materialPositions(from: raw, at: 0.75, rings: oldKernel.reference.rings, mode: .normalAreaAboveNormal)
+    let normalArea = Geometry.netArea(positions: material, rings: oldKernel.reference.rings)
+    let rawArea = Geometry.netArea(positions: raw, rings: oldKernel.reference.rings)
+    let lambdaSquared = rawArea / normalArea
+    let expectedMaterialPressure = 20.0 * (1.0 - 1.0 / lambdaSquared)
+    let triangles = oldKernel.reference.triangleConstraints
+    func materialEnergy(_ scale: Double) -> Double {
+        let positions = raw.map { $0 * scale }
+        return triangles.reduce(0.0) { partial, triangle in
+            partial + triangle.compressionResistantEvaluation(positions: positions, metric: triangle.metric(referencePositions: material))!.energy
+        }
+    }
+    let epsilon = 1e-6
+    let plusArea = rawArea * (1.0 + epsilon) * (1.0 + epsilon)
+    let minusArea = rawArea * (1.0 - epsilon) * (1.0 - epsilon)
+    try expectNear((materialEnergy(1.0 + epsilon) - materialEnergy(1.0 - epsilon)) / (plusArea - minusArea), expectedMaterialPressure, tolerance: 1e-9, "independent uniform-stretch formula gives the initial material pressure")
+
+    let old = try oldKernel.stepGlobalMaterialExperiment(
+        dt: 0.01, substeps: 1, gravity: .zero,
+        areaCoupling: .sharedCavity, shapeEnergy: .compressionResistant
+    )
+    try expect(old.failure == nil, "old common-X coupled step must remain valid")
+    try expect(oldKernel.state.positions.indices.allSatisfy { (oldKernel.state.positions[$0] - raw[$0]).length < 1e-13 }, "old common-X has zero internal force at raw reference")
+
+    let new = try newKernel.stepGlobalMaterialExperiment(
+        dt: 0.01, substeps: 1, gravity: .zero,
+        areaCoupling: .sharedCavity, shapeEnergy: .compressionResistant,
+        inflationReferenceMode: .normalAreaAboveNormal
+    )
+    try expect(new.failure == nil, "separated coupled step must remain valid")
+    try expect(new.diagnostics.actualNetArea < rawArea - 1e-8, "separated material must contract from raw reference")
+    try expect(new.diagnostics.constitutivePressure2D > 0.0, "contraction below raw area goal must produce positive cavity pressure")
+    try expectNear(new.diagnostics.areaGoal, rawArea, tolerance: 1e-15, "coupled step must retain raw area goal")
+
+    newKernel.state.positions = raw
+    newKernel.state.velocities = Array(repeating: .zero, count: raw.count)
+    let switched = try newKernel.stepGlobalMaterialExperiment(
+        dt: 0.01, substeps: 1, gravity: .zero,
+        areaCoupling: .sharedCavity, shapeEnergy: .compressionResistant
+    )
+    try expect(switched.failure == nil, "return to default reference mode must remain valid")
+    try expect(newKernel.state.positions.indices.allSatisfy { (newKernel.state.positions[$0] - raw[$0]).length < 1e-13 }, "default mode must not retain the prior normalized metric")
+}
+
 @main
 private enum KernelTestMain {
     static func main() {
@@ -1996,6 +2127,8 @@ private enum KernelTestMain {
             ("boundary-integrated split and interior independence", testBoundaryIntegratedSplitAndInteriorIndependence),
             ("boundary-integrated concave derivatives and PSD", testBoundaryIntegratedConcaveEnergyGradientAndCurvature),
             ("boundary-integrated Schur and dense direction", testBoundaryIntegratedSchurMatchesIndependentDenseSystem),
+            ("separated inflation material reference and raw goal", testSeparatedInflationReferenceGeometryAndRawGoal),
+            ("separated inflation coupled response and mode reset", testSeparatedInflationReferenceCoupledStep),
         ]
 
         var failures = 0
