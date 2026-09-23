@@ -261,6 +261,7 @@ def cost(n):
     headers, frames, failure = data
     out = common(headers, frames, failure)
     cpu = [f["cpuSeconds"] for f in frames]
+    solve = [f["cpuSeconds"] - f["ledgerCPUSeconds"] for f in frames]
     islands = [len(i) for f in frames for i in f["islands"]]
     dofs = [d for f in frames for s in f["islandDOFs"] for d in s]
     rows = [r for f in frames for s in f["islandLowRankRows"] for r in s]
@@ -270,6 +271,7 @@ def cost(n):
         "cpuPerFrameMedian": percentile(cpu, 0.5),
         "cpuPerFrameP99": percentile(cpu, 0.99),
         "cpuPerFrameMax": max(cpu),
+        "cpuPerFrameWithoutLedger": {"median": percentile(solve, 0.5), "p99": percentile(solve, 0.99), "max": max(solve)},
         "islandsPerSubstep": {"min": min(islands), "max": max(islands), "median": percentile(islands, 0.5)},
         "islandDOFsMax": max(dofs),
         "jointIslandDOFsMax": max(joint) if joint else None,
