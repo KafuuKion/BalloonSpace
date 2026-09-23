@@ -2,8 +2,8 @@ import Foundation
 
 // Decision 272 phase 2 I3 dynamic runs (real assets, 271 face-only construction, 1.x standard-state masses):
 //   squeeze (I3-D8):  two round normal at zero gravity, 20 mm apart; each is grabbed at its outermost outer-ring vertex,
-//                     the grab targets move 60 mm toward each other in 0.5 s, hold --hold s (default 1.0), both release,
-//                     2 s more.
+//                     the grab targets move --approach m (default 0.060) toward each other in 0.5 s, hold --hold s
+//                     (default 1.0), both release, 2 s more.
 //   stack (I3-D9):    two round normal side by side (10 mm apart) settle on the ground for 0.5 s; then a World is built
 //                     from their end state plus a third round whose lowest point is 50 mm above their tops, centred
 //                     between them; 3 s more. No friction.
@@ -46,9 +46,15 @@ struct MultiFrame: Codable {
     let stopReason: String
     let substepStopReasons: [String]
     let splits: Int
+    /// Stop reason of every failed piece that was halved.
+    let splitCauses: [String]
     let splitDepths: [Int]
     /// Legs of the solver polyline that certified each piece whose straight chord was not certified (0: chord).
     let polylineLegs: [Int]
+    /// Chord event of every polyline-certified piece: [piece, point owner, local point, edge owner, local edge0, local
+    /// edge1, fraction] (owners are body indices, or -1-k for external geometry k with node indices of that geometry; the
+    /// ground has edge owner Int.min and edges -1).
+    let chordEvents: [[Double]]
     let seedRounds: [Int]
     let seedConstraints: [Int]
     let outerIterations: [Int]
@@ -151,6 +157,34 @@ struct MultiFailure: Codable {
     let velocities: [[[Double]]]
     let inertialTarget: [[[Double]]]
     let initialIterate: [[[Double]]]
+    /// acceptPathContact after Newton: the chord event and the solver polyline re-examined on the frozen piece.
+    let chordAnalysis: ChordAnalysis?
+}
+
+/// Frozen acceptPathContact piece between two bodies: the chord event (local indices), the signed gap of the event point
+/// to the edge owner's boundary (negative inside its material) at x0, at x and along the chord (both bodies interpolated,
+/// 4000 samples) and along the solver polyline x0 -> z -> Newton iterates -> x (4000 samples per leg), the legs that
+/// the World path check rejects, the edge-owner vertex nearest to the deepest chord point with its turning angle (at x0,
+/// positive = convex corner of the material) and the displacement of the point relative to that vertex over the piece,
+/// split along the local tangent and normal at x0.
+struct ChordAnalysis: Codable {
+    let pointOwner: Int
+    let point: Int
+    let edgeOwner: Int
+    let edge: [Int]
+    let eventFraction: Double
+    let startGap: Double
+    let endGap: Double
+    let chordMinimumSignedGap: Double
+    let chordMinimumAt: Double
+    let polylineLegs: Int
+    let polylineRejectedLegs: [Int]
+    let polylineMinimumSignedGap: Double
+    let cornerVertex: Int
+    let cornerTurnDegrees: Double
+    let relativeTangentialMeters: Double
+    let relativeNormalMeters: Double
+    let relativeSpeed: Double
 }
 
 enum MultiError: Error { case usage(String) }
@@ -247,6 +281,67 @@ enum MultiAssetMain {
         loops.flatMap { loop in (0..<loop.count).map { (loop.start + $0, loop.start + ($0 + 1) % loop.count) } }
     }
 
+    /// Re-examines a frozen acceptPathContact piece between two bodies (`world` is at the piece start).
+    static func chordAnalysis(world: World, failure: WorldFrozenSegment) -> ChordAnalysis? {
+        guard failure.reason == .acceptPathContact, let event = failure.failingEvent, event.pointOwner >= 0, event.edgeOwner >= 0,
+              event.pointOwner != event.edgeOwner, !failure.solvedPositions.isEmpty else { return nil }
+        let layout = world.makeLayout(bodyIndices: Array(world.bodies.indices))
+        let a = event.pointOwner, b = event.edgeOwner
+        let p = event.point - layout.particleOffsets[a]
+        let edge = [event.edge0 - layout.particleOffsets[b], event.edge1 - layout.particleOffsets[b]]
+        let rings = world.bodies[b].kernel.reference.rings
+        let x0 = failure.positions, x = failure.solvedPositions
+        func lerp(_ u: [Vec2], _ v: [Vec2], _ s: Double) -> [Vec2] { zip(u, v).map { $0 + ($1 - $0) * s } }
+        func signedGap(_ point: Vec2, _ other: [Vec2]) -> Double {
+            let gap = World.minimumGap(points: [point], rings: rings, positions: other)
+            return World.pointInMaterial(point, rings: rings, positions: other) ? -gap : gap
+        }
+        func sweep(_ from: [[Vec2]], _ to: [[Vec2]]) -> (minimum: Double, at: Double) {
+            var best = (minimum: Double.infinity, at: 0.0)
+            for n in 0...4000 {
+                let s = Double(n) / 4000.0
+                let gap = signedGap(from[a][p] + (to[a][p] - from[a][p]) * s, lerp(from[b], to[b], s))
+                if gap < best.minimum { best = (gap, s) }
+            }
+            return best
+        }
+        let chord = sweep(x0, x)
+        let frames0 = world.externalFrames(offsets: failure.obstacleOffsetsStart, time: failure.time, intervals: [])
+        let frames1 = world.externalFrames(offsets: failure.obstacleOffsetsEnd, time: failure.time + failure.h, intervals: [])
+        let points = [x0] + failure.solverPolyline + [x]
+        var rejected: [Int] = []
+        var polylineMinimum = Double.infinity
+        for leg in 1..<points.count {
+            if world.pathViolation(x0: points[leg - 1], x: points[leg], from: leg == 1 ? frames0 : frames1, to: frames1) != nil { rejected.append(leg) }
+            polylineMinimum = min(polylineMinimum, sweep(points[leg - 1], points[leg]).minimum)
+        }
+        let deepest = x0[a][p] + (x[a][p] - x0[a][p]) * chord.at
+        let other = lerp(x0[b], x[b], chord.at)
+        let boundary = rings.flatMap(\.indices)
+        let corner = boundary.min { (other[$0] - deepest).lengthSquared < (other[$1] - deepest).lengthSquared }!
+        let ring = rings.first { $0.indices.contains(corner) }!
+        let at = ring.indices.firstIndex(of: corner)!
+        let previous = x0[b][ring.indices[(at + ring.indices.count - 1) % ring.indices.count]]
+        let next = x0[b][ring.indices[(at + 1) % ring.indices.count]]
+        let incoming = x0[b][corner] - previous, outgoing = next - x0[b][corner]
+        var area = 0.0
+        for k in ring.indices.indices { area += Vec2.cross(x0[b][ring.indices[k]], x0[b][ring.indices[(k + 1) % ring.indices.count]]) }
+        // Material lies left of an outer ring traversed with positive area and outside a hole ring.
+        let side = (area > 0.0 ? 1.0 : -1.0) * (ring.role == .outer ? 1.0 : -1.0)
+        let turn = atan2(Vec2.cross(incoming, outgoing), Vec2.dot(incoming, outgoing)) * side
+        let tangent = (next - previous) / (next - previous).length
+        let relative = (x[a][p] - x0[a][p]) - (x[b][corner] - x0[b][corner])
+        return ChordAnalysis(
+            pointOwner: a, point: p, edgeOwner: b, edge: edge, eventFraction: event.eventFraction,
+            startGap: signedGap(x0[a][p], x0[b]), endGap: signedGap(x[a][p], x[b]),
+            chordMinimumSignedGap: chord.minimum, chordMinimumAt: chord.at,
+            polylineLegs: points.count - 1, polylineRejectedLegs: rejected, polylineMinimumSignedGap: polylineMinimum,
+            cornerVertex: corner, cornerTurnDegrees: turn * 180.0 / Double.pi,
+            relativeTangentialMeters: Vec2.dot(relative, tangent), relativeNormalMeters: Vec2.cross(tangent, relative) * side,
+            relativeSpeed: relative.length / failure.h
+        )
+    }
+
     static func main() throws {
         setvbuf(stdout, nil, _IOLBF, 0)
         let arguments = CommandLine.arguments
@@ -265,6 +360,7 @@ enum MultiAssetMain {
         let tau = Double(argument("--tau", arguments) ?? "0.04")!
         let substeps = Int(argument("--substeps", arguments) ?? "2")!
         let hold = Double(argument("--hold", arguments) ?? "1.0")!
+        let approach = Double(argument("--approach", arguments) ?? "0.060")!
         var parameters: [String: String] = ["tau": "\(tau)", "substeps": "\(substeps)"]
 
         func body(_ name: String, _ frame: AssetFrame = .normal, drag: Bool = true, velocity: Vec2 = .zero, place: ([Vec2]) -> Vec2) throws -> RunBody {
@@ -289,6 +385,7 @@ enum MultiAssetMain {
             grabVertices = [a.outer.min { pa[$0].x < pa[$1].x }!, b.outer.max { pb[$0].x < pb[$1].x }!]
             phases = [Int(((0.5 + hold + 2.0) / dt).rounded())]
             parameters["hold"] = "\(hold)"
+            parameters["approach"] = "\(approach)"
         case "stack":
             let a = try body("round") { _ in .zero }
             let aBounds = bounds(a.kernel.state.positions)
@@ -411,7 +508,7 @@ enum MultiAssetMain {
                     let s = min(end / 0.5, 1.0)
                     for b in 0..<2 {
                         let direction = b == 0 ? 1.0 : -1.0
-                        world.setGrab(held ? GrabConstraint(vertex: grabVertices[b]!, target: grabStart[b]! + Vec2(x: direction * 0.060 * s, y: 0.0)) : nil, body: b)
+                        world.setGrab(held ? GrabConstraint(vertex: grabVertices[b]!, target: grabStart[b]! + Vec2(x: direction * approach * s, y: 0.0)) : nil, body: b)
                     }
                 }
                 let cpuStarted = clock()
@@ -558,7 +655,20 @@ enum MultiAssetMain {
                 let record = MultiFrame(
                     phase: phase, frame: frameNumber, timeSeconds: world.time, stopReason: result.stopReason.rawValue,
                     substepStopReasons: result.segments.map(\.stopReason.rawValue), splits: result.splits,
-                    splitDepths: result.segments.map(\.splitDepth), polylineLegs: result.segments.map(\.polylineLegs), seedRounds: result.segments.map(\.seedRounds),
+                    splitCauses: result.splitCauses.map(\.rawValue),
+                    splitDepths: result.segments.map(\.splitDepth), polylineLegs: result.segments.map(\.polylineLegs),
+                    chordEvents: result.segments.enumerated().compactMap { piece, segment in
+                        segment.chordEvent.map { e in
+                            // Ground events carry edge owner Int.min and edge -1.
+                            func local(_ owner: Int, _ index: Int) -> Double {
+                                if owner == Int.min || index < 0 { return Double(index) }
+                                return Double(index - (owner >= 0 ? layoutAll.particleOffsets[owner] : layoutAll.obstacleNodeOffsets[-1 - owner]))
+                            }
+                            return [Double(piece), Double(e.pointOwner), local(e.pointOwner, e.point), Double(e.edgeOwner),
+                                    local(e.edgeOwner, e.edge0), local(e.edgeOwner, e.edge1), e.eventFraction]
+                        }
+                    },
+                    seedRounds: result.segments.map(\.seedRounds),
                     seedConstraints: result.segments.map(\.seedConstraints), outerIterations: result.segments.map(\.outer.count),
                     maxRelativeLinearResidual: outer.map(\.relativeLinearResidual).max() ?? 0.0,
                     groundRows: last?.groundRows ?? 0, externalRows: last?.externalRows ?? 0, crossRows: last?.crossRows ?? 0,
@@ -592,7 +702,8 @@ enum MultiAssetMain {
                             failingEvent: failure.failingEvent.map { [Double($0.point), Double($0.edge0), Double($0.edge1), $0.eventFraction] },
                             fills: failure.fills,
                             positions: failure.positions.map { $0.map(pair) }, velocities: failure.velocities.map { $0.map(pair) },
-                            inertialTarget: failure.inertialTarget.map { $0.map(pair) }, initialIterate: failure.initialIterate.map { $0.map(pair) }
+                            inertialTarget: failure.inertialTarget.map { $0.map(pair) }, initialIterate: failure.initialIterate.map { $0.map(pair) },
+                            chordAnalysis: chordAnalysis(world: world, failure: failure)
                         )
                         try encodeLine(frozen).write(to: URL(fileURLWithPath: failureOutput))
                     }

@@ -31,6 +31,25 @@ def percentile(values, q):
     return s[lo] + (s[hi] - s[lo]) * (k - lo)
 
 
+def split_causes(frames):
+    causes = {}
+    for f in frames:
+        for c in f.get("splitCauses", []):
+            causes[c] = causes.get(c, 0) + 1
+    return causes
+
+
+def chord_kinds(frames):
+    """Chord events of polyline-certified pieces by kind (event rows: piece, point owner, point, edge owner, ...)."""
+    kinds = {}
+    for f in frames:
+        for e in f.get("chordEvents", []):
+            point_owner, edge_owner = int(e[1]), int(e[3])
+            kind = "ground" if e[4] < 0 else ("external" if edge_owner < 0 or point_owner < 0 else ("self" if point_owner == edge_owner else "cross"))
+            kinds[kind] = kinds.get(kind, 0) + 1
+    return kinds
+
+
 def common(headers, frames, failure):
     reasons = [r for f in frames for r in f["substepStopReasons"]]
     body_count = max(len(f["bodies"]) for f in frames)
@@ -46,8 +65,11 @@ def common(headers, frames, failure):
         "failure": None if failure is None else {k: failure[k] for k in ["phase", "frame", "stopReason", "timeSeconds", "h", "splitDepth", "seedRounds", "failingEvent"]},
         "stopReasonCounts": {r: reasons.count(r) for r in sorted(set(reasons))},
         "splitsTotal": sum(f["splits"] for f in frames),
+        "splitCauses": split_causes(frames),
         "polylineCertifiedPieces": sum(1 for f in frames for legs in f["polylineLegs"] if legs > 0),
         "maxPolylineLegs": max((legs for f in frames for legs in f["polylineLegs"]), default=0),
+        "polylineFrames": [f["frame"] for f in frames if any(legs > 0 for legs in f["polylineLegs"])],
+        "chordEventKinds": chord_kinds(frames),
         "seedConstrainedPieces": sum(1 for f in frames for c in f["seedConstraints"] if c > 0),
         "maxSeedRounds": max(max(f["seedRounds"]) for f in frames),
         "maxSelfRows": max(f["selfRows"] for f in frames),
@@ -312,7 +334,7 @@ def extrapolate(points):
     return {"richardsonTwoFinest": richardson, "linearFitThreeFinestIntercept": mv - slope * mh, "linearFitSlopePerSecond": slope}
 
 
-summary = {"squeeze": squeeze("squeeze"), "squeezeHold0": squeeze("squeeze-hold0"), "stack": stack(),
+summary = {"squeeze": squeeze("squeeze"), "squeezeHold0": squeeze("squeeze-hold0"), "squeeze30mm": squeeze("squeeze-30mm"), "stack": stack(),
            "drop": {f"{s}-{t}": drop(s, t) for s in SHAPES for t in STATES},
            "push": {s: push(s) for s in SHAPES},
            "cost": {str(n): cost(n) for n in [1, 2, 3, 5]},
@@ -332,10 +354,10 @@ for tau in ["0", "0.04"]:
         }
 (HERE / "multi-asset-summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
 
-brief = ["completed", "stopReasonCounts", "splitsTotal", "polylineCertifiedPieces", "peakSelfCrossings", "peakCrossBodyCrossings",
+brief = ["completed", "stopReasonCounts", "splitsTotal", "splitCauses", "polylineCertifiedPieces", "peakSelfCrossings", "peakCrossBodyCrossings",
          "peakWallCrossings", "peakInvertedTriangles", "minimumGroundGapMeters", "minimumExternalGapMeters", "minimumCrossGapInContactMeters",
          "maxSelfRows", "cpuSecondsTotal", "cpuSecondsPerFrameMax"]
-for key in ["squeeze", "squeezeHold0", "stack"]:
+for key in ["squeeze", "squeezeHold0", "squeeze30mm", "stack"]:
     if summary[key]:
         print(key, {k: summary[key][k] for k in brief})
 for group in ["drop", "push", "cost"]:

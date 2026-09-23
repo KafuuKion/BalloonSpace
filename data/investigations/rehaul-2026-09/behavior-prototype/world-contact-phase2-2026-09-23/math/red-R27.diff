@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1141,7 +1141,7 @@
+@@ -1143,7 +1143,7 @@
              let shift = entry.edges.reduce(0.0) { max($0, displacements[$1.i0].length) }
              let candidates = Self.windowCandidates(
                  positions: positions, sources: [], edges: allowed.map { BoundaryIntegratedContact.Edge(a: layout.bodyEdges[$0].i0, b: layout.bodyEdges[$0].i1) },

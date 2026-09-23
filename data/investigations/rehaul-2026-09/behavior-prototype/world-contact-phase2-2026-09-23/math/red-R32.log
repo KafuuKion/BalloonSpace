@@ -42,7 +42,7 @@ W21 insideBox=obstacleIntersection pastPlate=acceptPathContact event=(point 0, e
 PASS W21 acceptance checks reject
 W22 unsplitSeed=seedTriangleInfeasible rounds=6 constraints=5 step=converged splits=1 h=[0.0020833333333333333, 0.0020833333333333333] seed=[6, 5]/[5, 4] time=0.004166666666666667 contactPointMoved=0.0030015816127643754 endGap=5.163793728882836e-06
 PASS W22 seed triangle check and successful split
-W23 slow: seedRounds=7 constraints=6 AonB=3 BonA=3 slack=-1.802486111757151e-18 frame=completed crossRows=4 gap=3.4639051141730362e-06; fast: first splits=2 depths=[2, 2, 1] reasons=["completed", "completed", "completed"] time-h=0.0; strict=completed polylineLegs=10 chord=acceptPathContact event=(point 1 owner 0, edge owner 1) gap=8.85724569267442e-06; second splits=0 depths=[0] gap=8.85724569267442e-06; postNewton=acceptPathContact unchanged=true
+W23 slow: seedRounds=7 constraints=6 AonB=3 BonA=3 slack=-1.802486111757151e-18 frame=completed crossRows=4 gap=3.4639051141730362e-06; fast: first splits=2 depths=[2, 2, 1] causes=["seedTriangleInfeasible", "seedTriangleInfeasible"] reasons=["completed", "completed", "completed"] time-h=0.0; strict=completed polylineLegs=10 chord=acceptPathContact event=(point 1 owner 0, edge owner 1) gap=8.85724569267442e-06; second splits=0 depths=[0] gap=8.85724569267442e-06; postNewton=acceptPathContact unchanged=true
 PASS W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity
 W24 seedRounds=4 groundConstraints=3 slack=-6.505213034913027e-19 frames=30 constrainedSegments=60 minGroundGap=5.2368994679415776e-06 endMinY=7.978833038699366e-06
 PASS W24 ground seed constraint

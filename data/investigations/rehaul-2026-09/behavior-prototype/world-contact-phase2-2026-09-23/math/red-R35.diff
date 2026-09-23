@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -777,7 +777,7 @@
+@@ -779,7 +779,7 @@
                  Ring(indices: ring.indices.map { $0 + offset }, role: ring.role)
              }
              bodyRings.append(rings)

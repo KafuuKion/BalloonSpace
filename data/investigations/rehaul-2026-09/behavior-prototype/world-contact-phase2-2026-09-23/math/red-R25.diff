@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -648,7 +648,7 @@
+@@ -650,7 +650,7 @@
                  if bodies[a].boundaryVertices.contains(where: { Self.pointInRing(positions[a][$0], indices: ring[0].indices, positions: vertices) }) {
                      throw WorldInputError.bodyInsideObstacle(body: a, obstacle: k)
                  }

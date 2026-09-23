@@ -465,6 +465,8 @@ struct WorldStepResult {
     var failure: WorldFrozenSegment?
     /// Number of segment halvings performed during this step (successful or not).
     var splits: Int = 0
+    /// Stop reason of every failed piece that was halved, in order (splits == splitCauses.count).
+    var splitCauses: [WorldStopReason] = []
 }
 
 struct WorldSegmentSolution {
@@ -2141,7 +2143,7 @@ struct World {
     }
 
     /// Advances [time, time+h], first cut at the interior keyframes of the external motion (pieces keep their local h).
-    private mutating func advance(h: Double, gravity: Vec2, segments: inout [WorldSegmentDiagnostic], splits: inout Int) -> WorldFrozenSegment? {
+    private mutating func advance(h: Double, gravity: Vec2, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason]) -> WorldFrozenSegment? {
         let cuts = interiorKeyframeTimes(from: time, to: time + h)
         if cuts.isEmpty { return advancePiece(h: h, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) }
         let end = time + h
@@ -2153,14 +2155,14 @@ struct World {
 
     /// Advances one keyframe-free piece; a failed piece is replaced by two halves of the same physical time (local h/2 in
     /// inertia, dissipation, drag and W(t)) down to `maxSplitDepth`, after which the shortest failing segment is returned.
-    private mutating func advancePiece(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout Int) -> WorldFrozenSegment? {
+    private mutating func advancePiece(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason]) -> WorldFrozenSegment? {
         switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
         case .committed(let diagnostic):
             segments.append(diagnostic)
             return nil
         case .failed(let record):
             guard splitDepth < configuration.maxSplitDepth else { return record }
-            splits += 1
+            splits.append(record.reason)
             if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }
             return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits)
         }
@@ -2180,14 +2182,14 @@ struct World {
             return WorldStepResult(stopReason: .nonFiniteState, segments: segments, failure: record)
         }
         let h = dt / Double(substeps)
-        var splits = 0
+        var splits: [WorldStopReason] = []
         for _ in 0..<substeps {
             if let record = advance(h: h, gravity: gravity, segments: &segments, splits: &splits) {
-                return WorldStepResult(stopReason: record.reason, segments: segments, failure: record, splits: splits)
+                return WorldStepResult(stopReason: record.reason, segments: segments, failure: record, splits: splits.count, splitCauses: splits)
             }
         }
         let stopReason: WorldStopReason = segments.contains { $0.stopReason == .completed } ? .completed : .converged
-        return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil, splits: splits)
+        return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil, splits: splits.count, splitCauses: splits)
     }
 
     private func frozen(inertialTarget: [[Vec2]], initialIterate: [[Vec2]], h: Double) -> WorldFrozenSegment {
