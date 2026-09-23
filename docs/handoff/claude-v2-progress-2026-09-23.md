@@ -9,6 +9,7 @@
 |世界接触首批（决策273）|`claude/v2-world-contact-2026-09-23`，`.claude/worktrees/v2-world-contact-2026-09-23`|已合入main（`74be68e`），文档`01c05b9`|
 |世界接触第二阶段|`claude/v2-world-phase2-2026-09-23`，`.claude/worktrees/v2-world-phase2-2026-09-23`，基点`01c05b9`|运行中：圆角外包折线、角点撞球边中段、resize、首次压入延迟加入、孔内物体、地面下落与静置、重量与惯性分离、挤压松手、叠放、七形状三态、成本、回弹分解，之后审查与修复|
 |单SVG自动三态（SSF，决策274）|`claude/v2-tri-state-ssf-2026-09-23`，`.claude/worktrees/v2-tri-state-ssf-2026-09-23`|已合入main（`63210f8`）：第二轮实施决定3到7、审查12条全部处理（`d6929b3`）；合并前编排者复核七资产重新编译逐字节相同、阶段A默认除耗时外逐字节复现|
+|可移植确定性稀疏Cholesky|`claude/v2-portable-cholesky-2026-09-23`，`.claude/worktrees/v2-portable-cholesky-2026-09-23`，基点`517ffbc`|运行中：只依赖Foundation的排序、符号与数值分解，Kernel按`BALLOON_SPARSE_BACKEND`选择后端（分支默认仍为Accelerate），真实系统与动态A/B、计时，之后审查与修复；与第二阶段并发，计时由编排者在空闲时重跑|
 
 需求方2026-09-23晚锁屏离席至次日：期间只做离屏测试（命令行编译、数值运行、Python出图后按文件查看），不调用Chrome或任何浏览器，不截屏、不启动需要显示的App、不做nextDrawable或EDR显示侧测试。
 
@@ -29,7 +30,7 @@
 1. 第二阶段返回后：复核WorldTests与KernelTests，合入main，登记决策275，更新状态与地图。
 2. SSF第二轮：已完成，合入main并登记决策274（2026-09-23晚）。
 3. 第三阶段：摩擦（按相对速度的耗散，不衰减世界速度）、连接（橡皮筋与贴住）、层级过滤与共享气嘴排除、气体输入与帧内充放气斜坡、环境介质与浮力、柔软度0/100语义、抓取拖拽。
-4. 可移植确定性稀疏Cholesky与产品内核接入设计（BalloonCore须可在无GUI环境测试）。
+4. 可移植确定性稀疏Cholesky（2026-09-23晚已提前与第二阶段并行开工，见上表）与产品内核接入设计（BalloonCore须可在无GUI环境测试）。
 5. 行为门通过后按项目流程接入Sources、跑受影响产品回归、出dev包供需求方目检。
 
 ## 意外中断后的手动恢复
