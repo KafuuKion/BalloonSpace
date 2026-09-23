@@ -1,0 +1,11 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -305,7 +305,7 @@
+         let d = anchor(positions: positions) - target
+         let r = d.length
+         if r == 0.0 { return .zero }
+-        return d * (-Huber.slope(r, stiffness: stiffness, cap: forceCap) / r)
++        return d * (Huber.slope(r, stiffness: stiffness, cap: forceCap) / r)
+     }
+ 
+     /// r <= r_c: two rows (x, y), secondDerivative k, jacobian w_i on that axis. r > r_c: the gradient F*w_i*n goes to

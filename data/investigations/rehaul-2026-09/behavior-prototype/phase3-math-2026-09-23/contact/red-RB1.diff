@@ -1,0 +1,11 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -279,7 +279,7 @@
+         var start = Vec2.zero
+         for (k, particle) in particles.enumerated() { start += startPositions[particle] * weights[k] }
+         return HuberAnchor(
+-            particles: particles, weights: weights, target: start + (handEnd - handStart),
++            particles: particles, weights: weights, target: start,
+             stiffness: damping / h, forceCap: forceCap
+         )
+     }

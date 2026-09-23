@@ -1,0 +1,11 @@
+--- a/P3ContactMathTests.swift
++++ b/P3ContactMathTests.swift
+@@ -547,7 +547,7 @@
+         let lambdaError = abs(run.frozenLambda - lambda) / lambda
+         if lambdaError > 1e-9 { failures.append("ratio \(ratio): frozen lambda \(run.frozenLambda) vs m*r*g \(lambda)") }
+         if ratio < 1.0 {
+-            let expected = creepSpeed * (1.0 - sqrt(1.0 - ratio))
++            let expected = creepSpeed * ratio / 2.0
+             let error = abs(run.velocity - expected) / expected
+             say("F_t/(mu*lambda)=\(ratio): creep \(run.velocity) m/s expected \(expected) relative error \(error) lambda error \(lambdaError) Newton max \(run.maxIterations)")
+             if error > 0.02 { failures.append("ratio \(ratio): creep speed error \(error)") }
