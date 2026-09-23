@@ -1,4 +1,5 @@
-"""No-sink control assets for limited stage B (task TSR-SSF-B-2026-09-23).
+"""No-sink control assets for limited stage B (task TSR-SSF-B-2026-09-23; regenerated in round 2, TSR-SSF-R2-2026-09-23,
+with the round-2 generator: no hole field at all, round-2 deflated neck frame).
 
 Calls the unmodified stage A generator (../scripts/ssf_generator.py) with its existing parameter sink=False (stage A
 review R6: removing the hole-region sink, not rho_H = 1, is the variant in which the author geometry does not shrink

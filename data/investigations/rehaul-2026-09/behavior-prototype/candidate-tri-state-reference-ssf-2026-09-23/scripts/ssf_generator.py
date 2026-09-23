@@ -1,8 +1,20 @@
-"""SSF tri-state reference generator (design doc docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md, section 3).
+"""SSF tri-state reference generator (design doc docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md, section 3,
+with the second-round decisions 3 to 5 of section 0).
 
-max endpoint: source-divergence flow v_b = 0.5 (x - c) + sum_H grad N_H, density -(1+kappa) on the current hole polygon,
-              with the knot block blended towards a similarity about k (section 0 decision 1, section 3.2).
-deflated endpoint: lower-triangular map in the neck frame (section 3.3).
+max endpoint: v_b = 0.5 (x - c) + hole field, with the knot block blended towards a similarity about k (decision 1).
+  hole_flow='neumann' (default, decision 3): exterior Neumann flow of hole_bem.py, every hole contracts as a similar copy
+      of itself about its own centroid and translates with the body; material div v = 1.
+  hole_flow='uniform' (round 1, kept only as the comparison and red-control entry of the scripts): uniform sink of
+      density -(1+kappa_j) on the current hole polygon.
+  Per-hole max hole ratio rho_H_eff = max(rho_H, rho_tube(f)) (decision 4), f = hole area / outer-loop area at normal,
+  rho_tube = (((1+t) - rho_A (1-t)) / (2t))^2 clipped at 0, t = sqrt(f): the equal-area annulus whose centre-line
+  circumference is kept while all the net-area growth goes into the ring thickness (the design formula a'/a is the
+  hole-radius ratio). tube=False (red control only) uses rho_H for every hole.
+deflated endpoint: lower-triangular map in the neck frame (section 3.3), frame='neck' (default, decision 5):
+  knot block (knot and lip points) sigma_n = 0.98, inflatable neck body sigma_neck = lambda_std^(-1/2), body sigma_b;
+  junction, band length and lateral window from the synthesized neck itself (see NeckFrameMap).
+  frame='rootwidth' (round 1, red control only): sigma_n on the whole neck set, junction at beta_J x root half-width,
+  L_b = Lb_factor x root width.
 Everything except keyframes.deflated / keyframes.max / areaTables is copied from the normal compile (section 3.4).
 
 Provenance: seg_logint / hole_velocity and the closed forms of h and g are carried over from the design-phase draft
@@ -20,13 +32,29 @@ import math
 import numpy as np
 
 from areatable_replica import build as build_area_tables
+from hole_bem import HoleSystem
 
 LSTD = 4.354285714285713          # LatexLaw.calibrated lambda_std (asset chambers[].lambdaStd)
 LMAX = 5.805714285714285          # LatexLaw.calibrated lambda_max (asset lambdaMax)
 RHO_A = (0.985 * LMAX / LSTD) ** 2
 SIGMA_B = 1.0 / LSTD
+SIGMA_NECK = LSTD ** -0.5          # decision 5 / Q57: inflatable neck body in the deflated state
 
-DEFAULTS = dict(rho_H=0.72, beta_J=1.5, Lb_factor=3.0, rk4_steps=240, chi_factor=1.5, sigma_n=0.98, sink=True)
+DEFAULTS = dict(rho_H=0.72, beta_J=1.3, Lb_factor=1.5, rk4_steps=240, chi_factor=1.5, sigma_n=0.98, sigma_neck=SIGMA_NECK,
+                sink=True, hole_flow='neumann', tube=True, bem_sub=1, frame='neck', hole_slip='none', Lk_factor=1.0,
+                flank_rule=True, knot_ramp='below_root')
+# round-1 deflated frame (red control): sigma_n on the whole neck set, junction at beta_J x root half-width, L_b = Lb x root width
+ROUND1_FRAME = dict(frame='rootwidth', beta_J=1.5, Lb_factor=3.0)
+
+
+def rho_tube(f, rho_A):
+    """Decision 4: hole-area ratio of the equal-area annulus (radius ratio t = sqrt(f)) whose centre-line length is kept and
+    whose ring thickness takes all of the net-area growth rho_A; 0 when the hole would close."""
+    if f <= 0:
+        return 0.0
+    t = math.sqrt(f)
+    r = ((1.0 + t) - rho_A * (1.0 - t)) / (2.0 * t)
+    return max(r, 0.0) ** 2
 
 
 class GenerationFailure(Exception):
@@ -126,10 +154,17 @@ def hole_velocity(X, H, f):
 
 # ---------------------------------------------------------------- max endpoint
 class SourceFlow:
-    def __init__(self, nm, kappa, chi_factor, sink=True):
+    def __init__(self, nm, kappa, chi_factor, sink=True, hole_flow='neumann', bem_sub=1, hole_slip='flow'):
         self.nm = nm
-        self.kappa = kappa
+        self.hole_slip = hole_slip
+        self.kappa = list(kappa)          # one per hole
         self.sink = sink
+        self.hole_flow = hole_flow
+        self.bem_sub = bem_sub
+        hole_ids = set()
+        for st, cn in nm.holes:
+            hole_ids.update(range(st, st + cn))
+        self.nonhole = np.array([i for i in range(nm.nb) if i not in hole_ids], dtype=int)
         T = nm.tris
         X = nm.Xn
         a, b, c = X[T[:, 0]], X[T[:, 1]], X[T[:, 2]]
@@ -147,11 +182,27 @@ class SourceFlow:
             raise GenerationFailure('knot_order', dict(u_k_mm=self.u_k * 1e3, u_r_mm=self.u_r * 1e3))
 
     def v_body(self, X, Pb):
+        """Field at the non-hole points X (uniform sink, or no hole field). The Neumann flow is handled in field()."""
         v = 0.5 * (X - self.c)
-        if self.sink:
-            for st, cn in self.nm.holes:
-                v = v + hole_velocity(X, Pb[st:st + cn], -(1.0 + self.kappa))
+        if self.sink and self.hole_flow == 'uniform':
+            for (st, cn), kap in zip(self.nm.holes, self.kappa):
+                v = v + hole_velocity(X, Pb[st:st + cn], -(1.0 + kap))
         return v
+
+    def field(self, Pb, X):
+        """Body field for the boundary Pb (hole vertices included) and extra points X (not on a hole boundary).
+        Returns (V_boundary, V_X)."""
+        if self.sink and self.hole_flow == 'neumann' and self.nm.holes:
+            hs = HoleSystem([Pb[st:st + cn] for st, cn in self.nm.holes], self.kappa, self.c, sub=self.bem_sub)
+            Vb = np.empty_like(Pb)
+            Vb[self.nonhole] = hs.velocity_offboundary(Pb[self.nonhole])
+            for j, (st, cn) in enumerate(self.nm.holes):
+                Vb[st:st + cn] = hs.hole_vertex_velocity(j)[0] if self.hole_slip == 'flow' else hs.v_sim(j, Pb[st:st + cn])
+            return Vb, hs.velocity_offboundary(X)
+        if self.sink and self.hole_flow == 'uniform' or not self.sink or not self.nm.holes:
+            V = self.v_body(np.vstack([Pb, X]), Pb)
+            return V[:len(Pb)], V[len(Pb):]
+        raise ValueError(self.hole_flow)
 
     def chi(self, rel, s):
         e = math.exp(-0.5 * s)
@@ -164,7 +215,8 @@ class SourceFlow:
         """Velocity of boundary Pb, knot centre k and optional passive points Q (same field)."""
         parts = [Pb, k[None, :]] + ([Q] if Q is not None else [])
         X = np.vstack(parts)
-        V = self.v_body(X, Pb)
+        Vb, Vx = self.field(Pb, X[len(Pb):])
+        V = np.vstack([Vb, Vx])
         vk = V[len(Pb)].copy()
         rel = X - k
         ch = self.chi(rel, s)
@@ -193,10 +245,45 @@ class SourceFlow:
 
 # ---------------------------------------------------------------- deflated endpoint
 class NeckFrameMap:
-    def __init__(self, nm, beta_J, Lb_factor, sigma_b, sigma_n):
+    """Lower-triangular deflated map F(u, w) = O + h(u) a + G(u, w) p in the neck frame (O lip midpoint, a nozzle axis).
+
+    frame='neck' (decision 5):
+      * knot block: the knot and lip points; h_k = their largest |w| (the lip half-width of the synthesized neck),
+        u_k = their smallest u, u_r = the larger u of the root pair (the lower edge of the nozzle region);
+      * junction: walk from each root point away from the nozzle until |w| >= beta_J h_k (the body leaves the synthesized
+        neck); u_J = the larger u of the two first body vertices, the walked vertices plus the six nozzle points are the
+        neck set; a1 = largest |w| of the neck set (the synthesized neck root half-width), a2 = 2 a1;
+      * flank rule: if a boundary vertex outside the neck set with |w| > a2 lies above that junction (body material
+        beside the neck at the neck level, e.g. the second note head of notes), u_J is raised to the highest such u,
+        so that the neck-body axial scale never applies to flanking body material (the triangular map's axial scale
+        is the same for every w); generation fails with 'neck_flanked' when no neck body is left (u_J >= u_r - L_k);
+      * band L_b = Lb_factor x 2 a1 (a multiple of the synthesized neck width, not of the nozzle root pair);
+      * axial scale sigma_z(u) = sigma_neck + (sigma_n - sigma_neck) S((u - u_r + L_k)/L_k), L_k = Lk_factor x h_k:
+        sigma_n on the whole nozzle region (u >= u_r, the knot and lip points and the root pair of the asset), ramping
+        down to sigma_neck over L_k below the root pair. (Ramping between the root pair and the knot points instead
+        folds the lip flare: in balloonc assets the root pair sits on the flare just below the knot points and often
+        laterally outside the lip points, so a root pair at sigma_neck under a lip at sigma_n inverts the boundary
+        triangle root-lip-waist; round-2 finding on syn-disc, triangle [92, 93, 95].)
+      * t(u) = S((u - u_J + L_b)/L_b); h' = sigma_b + (sigma_z - sigma_b) t, h(0) = 0 (piecewise polynomial,
+        integrated exactly by Gauss-Legendre between its breakpoints);
+      * G = sgn(w) [(1 - t) sigma_b |w| + t g_u(|w|)], g_u' = sigma_z(u) + (sigma_b - sigma_z(u)) S((r - a1)/(a2 - a1)).
+      Requires u_J < u_r < u_k.
+      Bijectivity: h' >= min(sigma_b, sigma_neck, sigma_n) > 0, dG/dw >= the same bound > 0 for every u, G(u, .) odd
+      and asymptotically sigma_b |w|: h and every G(u, .) are increasing bijections of R, so F is a global C1
+      diffeomorphism; (1 - t) id + t F keeps the same triangular form (design 4.3), so the D->N chord is too.
+      Exact similarities: u >= u_r, |w| <= a1 (nozzle region, contains the knot block) sigma_n; u_J <= u <= u_r - L_k,
+      |w| <= a1 (neck body) sigma_neck; u <= u_J - L_b (body) sigma_b.
+    frame='rootwidth' (round 1, red control): sigma_z = sigma_n everywhere, junction at beta_J x root half-width,
+      L_b = Lb_factor x root width.
+    """
+
+    def __init__(self, nm, beta_J, Lb_factor, sigma_b, sigma_n, sigma_neck=None, frame='neck', Lk_factor=1.0, flank_rule=True,
+                 knot_ramp='below_root'):
         self.nm = nm
+        self.frame = frame
         self.sb = sigma_b
         self.sn = sigma_n
+        self.sk = sigma_n if (frame == 'rootwidth' or sigma_neck is None) else sigma_neck
         P = nm.P
         n = nm.outer['count']
         self.O = (P[nm.lip[0]] + P[nm.lip[1]]) / 2
@@ -204,6 +291,11 @@ class NeckFrameMap:
         w = (P[:n] - self.O) @ nm.pp
         r0, r1 = nm.root
         self.hwr = 0.5 * np.linalg.norm(P[r0] - P[r1])
+        kl = list(nm.knot) + list(nm.lip)
+        self.h_k = float(np.max(np.abs(w[kl])))
+        self.u_k = float(np.min(u[kl]))
+        self.u_r = float(max(u[r0], u[r1]))
+        ref = self.hwr if frame == 'rootwidth' else self.h_k
         chains = []
         uJs = []
         for start, step in ((r0, -1), (r1, +1)):
@@ -212,7 +304,7 @@ class NeckFrameMap:
             found = False
             for _ in range(n // 4):
                 j = (j + step) % n
-                if abs(w[j]) >= beta_J * self.hwr:
+                if abs(w[j]) >= beta_J * ref:
                     uJs.append(float(u[j]))
                     found = True
                     break
@@ -224,34 +316,81 @@ class NeckFrameMap:
         self.neckv = list(nm.nozzle_vertices) + chains[0] + chains[1]
         self.a1 = float(np.max(np.abs(w[self.neckv])))
         self.a2 = 2 * self.a1
-        self.Lb = Lb_factor * 2 * self.hwr
+        self.Lb = Lb_factor * (2 * self.hwr if frame == 'rootwidth' else 2 * self.a1)
+        self.Lk = Lk_factor * self.h_k
+        # knot ramp [ramp_lo, ramp_lo + ramp_len]: design 'below_root' = [u_r - L_k, u_r]; 'root_to_knot' = [u_r, u_k]
+        # (the first round-2 attempt, kept only as a red control: it folds the lip flare)
+        if knot_ramp == 'root_to_knot':
+            self.ramp_lo, self.ramp_len = self.u_r, self.u_k - self.u_r
+        else:
+            self.ramp_lo, self.ramp_len = self.u_r - self.Lk, self.Lk
+        self.uJ_walk = self.uJ
+        self.u_flank = None
+        if frame != 'rootwidth' and flank_rule:
+            Pa = P[:nm.nb]
+            ua = (Pa - self.O) @ nm.ax
+            wa = np.abs((Pa - self.O) @ nm.pp)
+            neckset = set(self.neckv)
+            fl = [float(ua[i]) for i in range(nm.nb) if i not in neckset and wa[i] > self.a2 and ua[i] > self.uJ]
+            if fl:
+                self.u_flank = max(fl)
+                self.uJ = self.u_flank
+                if self.uJ >= self.ramp_lo:
+                    raise GenerationFailure('neck_flanked', dict(u_flank_mm=self.u_flank * 1e3, neck_body_top_mm=(self.u_r - self.Lk) * 1e3))
+        if frame != 'rootwidth' and not (self.uJ < self.u_r < self.u_k):
+            raise GenerationFailure('neck_order', dict(uJ_mm=self.uJ * 1e3, u_r_mm=self.u_r * 1e3, u_k_mm=self.u_k * 1e3))
+
+    @staticmethod
+    def _intS(x, lo, D):
+        """int_{-inf}^{x} S((y - lo)/D) dy (0 below lo)."""
+        z = np.clip((x - lo) / D, 0, 1)
+        return D * (z ** 3 - z ** 4 / 2) + np.maximum(x - (lo + D), 0)
 
     def t(self, u):
         return S((u - (self.uJ - self.Lb)) / self.Lb)
 
-    def g(self, r):
+    def sigma_z(self, u):
+        if self.frame == 'rootwidth':
+            return np.full_like(np.asarray(u, float), self.sn)
+        return self.sk + (self.sn - self.sk) * S((u - self.ramp_lo) / self.ramp_len)
+
+    def g(self, r, sz):
         a1, a2 = self.a1, self.a2
         D = a2 - a1
         z = np.clip((r - a1) / D, 0, 1)
         intS = D * (z ** 3 - z ** 4 / 2) + np.maximum(r - a2, 0)
-        return self.sn * r + (self.sb - self.sn) * intS
+        return sz * r + (self.sb - sz) * intS
+
+    def hprime(self, u):
+        return self.sb + (self.sigma_z(u) - self.sb) * self.t(u)
 
     def h(self, u):
-        lo = self.uJ - self.Lb
-        D = self.Lb
+        """h(u) = int_0^u h'. h' is a polynomial of degree <= 6 between the breakpoints (two cubic smoothsteps and
+        their product), so 5-point Gauss-Legendre per piece is exact."""
+        u = np.atleast_1d(np.asarray(u, float))
+        bp = np.array(sorted({self.uJ - self.Lb, self.uJ, self.ramp_lo, self.ramp_lo + self.ramp_len}))
+        xg, wg = np.polynomial.legendre.leggauss(5)
 
-        def H(x):
-            z = np.clip((x - lo) / D, 0, 1)
-            return self.sb * x + (self.sn - self.sb) * (D * (z ** 3 - z ** 4 / 2) + np.maximum(x - self.uJ, 0))
+        def integ(a, b):
+            if a == b:
+                return 0.0
+            lo_, hi_ = min(a, b), max(a, b)
+            pts = np.r_[lo_, bp[(bp > lo_) & (bp < hi_)], hi_]
+            tot = 0.0
+            for p0, p1 in zip(pts[:-1], pts[1:]):
+                x = 0.5 * (p1 - p0) * xg + 0.5 * (p1 + p0)
+                tot += 0.5 * (p1 - p0) * np.sum(wg * self.hprime(x))
+            return tot if b >= a else -tot
 
-        return H(u) - H(0.0)
+        return np.array([integ(0.0, x) for x in u])
 
     def apply(self, X):
         R = X - self.O
         u = R @ self.nm.ax
         w = R @ self.nm.pp
         t = self.t(u)
-        G = np.sign(w) * ((1 - t) * self.sb * np.abs(w) + t * self.g(np.abs(w)))
+        sz = self.sigma_z(u)
+        G = np.sign(w) * ((1 - t) * self.sb * np.abs(w) + t * self.g(np.abs(w), sz))
         return self.O + self.h(u)[:, None] * self.nm.ax + G[:, None] * self.nm.pp
 
 
@@ -266,12 +405,18 @@ def generate(normal_path, params=None, cache=None):
     nm = NormalInput(normal_path)
     rhoA = RHO_A
     s0 = math.log(rhoA)
-    kappa = -math.log(p['rho_H']) / s0
-    dm = NeckFrameMap(nm, p['beta_J'], p['Lb_factor'], SIGMA_B, p['sigma_n'])
+    A_outer = abs(sarea(nm.P[nm.outer['start']:nm.outer['start'] + nm.outer['count']]))
+    hole_share = [h / A_outer for h in nm.hole_areas(nm.P)]
+    tubes = [rho_tube(f, rhoA) for f in hole_share]
+    rho_eff = [max(p['rho_H'], rt) if p['tube'] else p['rho_H'] for rt in tubes]
+    kappa = [-math.log(r) / s0 for r in rho_eff]
+    dm = NeckFrameMap(nm, p['beta_J'], p['Lb_factor'], SIGMA_B, p['sigma_n'], p['sigma_neck'], p['frame'], p['Lk_factor'],
+                      p['flank_rule'], p['knot_ramp'])
     D = dm.apply(nm.P)
-    flow = SourceFlow(nm, kappa, p['chi_factor'], sink=p['sink'])
+    flow = SourceFlow(nm, kappa, p['chi_factor'], sink=p['sink'], hole_flow=p['hole_flow'], bem_sub=p['bem_sub'],
+                      hole_slip=p['hole_slip'])
     An = nm.net_area(nm.P)
-    key = (normal_path, p['rho_H'], p['rk4_steps'], p['chi_factor'], p['sink'])
+    key = (normal_path, p['rho_H'], p['rk4_steps'], p['chi_factor'], p['sink'], p['hole_flow'], p['tube'], p['bem_sub'], p['hole_slip'])
     if cache is not None and key in cache:
         M, kfin, s_m = cache[key]
     else:
@@ -299,11 +444,13 @@ def generate(normal_path, params=None, cache=None):
     Hm = nm.hole_areas(M)
     sidecar = dict(
         generator='ssf_generator.py', normalSource=normal_path, params=p,
-        rho_A=rhoA, sigma_b=SIGMA_B, kappa=kappa, s_m0=s0, s_m=s_m,
+        rho_A=rhoA, sigma_b=SIGMA_B, sigma_neck=p['sigma_neck'], kappa=kappa, s_m0=s0, s_m=s_m,
+        holeShare=hole_share, rhoTube=tubes, rhoHEff=rho_eff,
         netRatioMax=nm.net_area(M) / An, holeRatioMax=[m / n for m, n in zip(Hm, Hn)],
         lambdaCheck=nm.lambda_check,
         knot=dict(u_k=flow.u_k, u_r=flow.u_r, h_k=flow.h_k, k0=flow.k0.tolist(), k_final=kfin.tolist(), c=flow.c.tolist()),
-        neck=dict(O=dm.O.tolist(), uJ=dm.uJ, a1=dm.a1, a2=dm.a2, Lb=dm.Lb, hwr=dm.hwr, neckVertices=[int(v) for v in dm.neckv]),
+        neck=dict(frame=dm.frame, O=dm.O.tolist(), uJ=dm.uJ, a1=dm.a1, a2=dm.a2, Lb=dm.Lb, hwr=dm.hwr, h_k=dm.h_k, u_k=dm.u_k,
+                  u_r=dm.u_r, Lk=dm.Lk, uJ_walk=dm.uJ_walk, u_flank=dm.u_flank, neckVertices=[int(v) for v in dm.neckv]),
     )
     ctx = dict(nm=nm, flow=flow, dm=dm, D=D, M=M, s_m=s_m, params=p)
     return asset, sidecar, ctx
@@ -336,13 +483,24 @@ def passive_report(ctx, grid_n=41, fd_h=5e-4):
     Sf = Qf[len(Xi):]
     xp, xm, yp, ym = Sf[:ng], Sf[ng:2 * ng], Sf[2 * ng:3 * ng], Sf[3 * ng:]
     J = np.stack([(xp - xm) / (2 * fd_h), (yp - ym) / (2 * fd_h)], -1)  # columns d/dx, d/dy
+    # the Neumann realisation moves hole interiors by v_sim and the material by the BEM field: the plane map has a
+    # tangential slip across every hole edge, so a stencil that straddles a hole edge is not a derivative; drop those
+    straddle = np.zeros(ng, bool)
+    if nm.holes and ctx['params'].get('hole_flow') == 'neumann' and ctx['params'].get('sink', True):
+        hs0 = HoleSystem([nm.P[st:st + cn] for st, cn in nm.holes], flow.kappa, flow.c)
+        ins = np.stack([hs0.inside_hole(G + o) for o in offs], 1)
+        straddle = ~np.all(ins == ins[:, :1], axis=1)
+    keep = ~straddle
+    J = J[keep]
+    G = G[keep]
     Ssym = 0.5 * (J + np.swapaxes(J, 1, 2))
     lam = np.linalg.eigvalsh(Ssym)[:, 0]
     det = np.linalg.det(J)
     i = int(np.argmin(lam))
     return dict(advectedVsMVC_max_mm=dev_max * 1e3, mappedVsMVC_deflated_mm=dev_defl * 1e3,
                 passiveBoundaryVsMain_m=boundary_same,
-                symDPhi=dict(grid=f'{grid_n}x{grid_n} over normal bbox +5%', fd_h_m=fd_h, lambdaMin=float(lam.min()),
+                symDPhi=dict(grid=f'{grid_n}x{grid_n} over normal bbox +5%', fd_h_m=fd_h, straddlingStencilsDropped=int(straddle.sum()),
+                             lambdaMin=float(lam.min()),
                              lambdaMinAt_mm=(G[i] * 1e3).tolist(), negativeCount=int((lam <= 0).sum()), detMin=float(det.min()),
                              positiveDefinite=bool((lam > 0).all())),
                 grid=G, lam=lam)

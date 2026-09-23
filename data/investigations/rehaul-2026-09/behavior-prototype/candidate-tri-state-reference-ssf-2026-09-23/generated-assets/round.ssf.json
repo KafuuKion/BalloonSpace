@@ -3,18 +3,31 @@
  "normalSource": "~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-tri-state-ssf-2026-09-23/Resources/meshes/round.balloonmesh",
  "params": {
   "rho_H": 0.72,
-  "beta_J": 1.5,
-  "Lb_factor": 3.0,
+  "beta_J": 1.3,
+  "Lb_factor": 1.5,
   "rk4_steps": 240,
   "chi_factor": 1.5,
   "sigma_n": 0.98,
-  "sink": true
+  "sigma_neck": 0.4792272870475122,
+  "sink": true,
+  "hole_flow": "neumann",
+  "tube": true,
+  "bem_sub": 1,
+  "frame": "neck",
+  "hole_slip": "none",
+  "Lk_factor": 1.0,
+  "flank_rule": true,
+  "knot_ramp": "below_root"
  },
  "rho_A": 1.7248444444444448,
  "sigma_b": 0.22965879265091868,
- "kappa": 0.6026084190633183,
+ "sigma_neck": 0.4792272870475122,
+ "kappa": [],
  "s_m0": 0.5451368692834657,
  "s_m": 0.5451368692834737,
+ "holeShare": [],
+ "rhoTube": [],
+ "rhoHEff": [],
  "netRatioMax": 1.724844444444445,
  "holeRatioMax": [],
  "lambdaCheck": {
@@ -42,15 +55,22 @@
   ]
  },
  "neck": {
+  "frame": "neck",
   "O": [
    0.26992569941032196,
    -0.5033369693535463
   ],
-  "uJ": -0.03249909278050295,
-  "a1": 0.009851322376265015,
-  "a2": 0.01970264475253003,
-  "Lb": 0.034592812535041054,
+  "uJ": -0.044857081454013736,
+  "a1": 0.010976301675481137,
+  "a2": 0.021952603350962274,
+  "Lb": 0.03292890502644341,
   "hwr": 0.005765468755840176,
+  "h_k": 0.009851322376265015,
+  "u_k": -0.0009558749617143425,
+  "u_r": -0.003845415610549574,
+  "Lk": 0.009851322376265015,
+  "uJ_walk": -0.044857081454013736,
+  "u_flank": null,
   "neckVertices": [
    93,
    94,
@@ -60,9 +80,12 @@
    2,
    92,
    91,
+   90,
+   89,
    3,
    4,
-   5
+   5,
+   6
   ]
  }
 }

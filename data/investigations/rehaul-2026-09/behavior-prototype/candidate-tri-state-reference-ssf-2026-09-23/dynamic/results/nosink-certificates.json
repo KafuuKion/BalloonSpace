@@ -2,18 +2,29 @@
  "treble": {
   "params": {
    "rho_H": 0.72,
-   "beta_J": 1.5,
-   "Lb_factor": 3.0,
+   "beta_J": 1.3,
+   "Lb_factor": 1.5,
    "rk4_steps": 240,
    "chi_factor": 1.5,
    "sigma_n": 0.98,
-   "sink": false
+   "sigma_neck": 0.4792272870475122,
+   "sink": false,
+   "hole_flow": "neumann",
+   "tube": true,
+   "bem_sub": 1,
+   "frame": "neck",
+   "hole_slip": "none",
+   "Lk_factor": 1.0,
+   "flank_rule": true,
+   "knot_ramp": "below_root"
   },
   "holeRatioMax": [
    1.7248444444444295
   ],
   "netRatioMax": 1.7248444444444455,
-  "kappa": 0.6026084190633183,
+  "kappa": [
+   0.6026084190633183
+  ],
   "failed": [],
   "passedAll": true,
   "passedAllWithC2": true,
@@ -30,10 +41,10 @@
     "lipWidth": 1.313333333333296
    },
    "deflated": {
-    "rootWidth": 0.9799999999999989,
+    "rootWidth": 0.9546456237159158,
     "knotWidth": 0.9800000000000009,
     "lipWidth": 0.979999999999999,
-    "neckSpecAxial": 0.9799999999999938
+    "neckSpecAxial": 0.978581957492649
    },
    "mm_N": {
     "rootWidth": 7.994015748834224,
@@ -42,28 +53,39 @@
     "neckSpecAxial": 7.207100358907203
    },
    "upperNeck_mm_N_D_Mraw": [
-    8.133466416435253,
-    7.970797088106569,
-    10.681952560251352
+    24.12948446617536,
+    16.84611088283626,
+    31.690056265577276
    ],
-   "upperNeck": 0.9999999999999735
+   "upperNeck": 1.0000000000000095
   }
  },
  "donut": {
   "params": {
    "rho_H": 0.72,
-   "beta_J": 1.5,
-   "Lb_factor": 3.0,
+   "beta_J": 1.3,
+   "Lb_factor": 1.5,
    "rk4_steps": 240,
    "chi_factor": 1.5,
    "sigma_n": 0.98,
-   "sink": false
+   "sigma_neck": 0.4792272870475122,
+   "sink": false,
+   "hole_flow": "neumann",
+   "tube": true,
+   "bem_sub": 1,
+   "frame": "neck",
+   "hole_slip": "none",
+   "Lk_factor": 1.0,
+   "flank_rule": true,
+   "knot_ramp": "below_root"
   },
   "holeRatioMax": [
    1.724844444444444
   ],
   "netRatioMax": 1.7248444444444457,
-  "kappa": 0.6026084190633183,
+  "kappa": [
+   0.6026084190633183
+  ],
   "failed": [],
   "passedAll": true,
   "passedAllWithC2": true,
@@ -80,10 +102,10 @@
     "lipWidth": 1.313333333333318
    },
    "deflated": {
-    "rootWidth": 0.9800000000000012,
+    "rootWidth": 0.979207477003017,
     "knotWidth": 0.98,
     "lipWidth": 0.9800000000000023,
-    "neckSpecAxial": 0.9800000000000056
+    "neckSpecAxial": 0.980047889344013
    },
    "mm_N": {
     "rootWidth": 12.452691055224975,
@@ -92,11 +114,11 @@
     "neckSpecAxial": 4.373328513591175
    },
    "upperNeck_mm_N_D_Mraw": [
-    18.474682625835126,
-    18.10518897331842,
-    24.263416515263703
+    34.26403559847785,
+    20.90008590736925,
+    45.00010008600075
    ],
-   "upperNeck": 1.0000000000000093
+   "upperNeck": 0.9999999999999961
   }
  }
 }

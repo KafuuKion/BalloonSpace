@@ -1,11 +1,13 @@
-"""Stage A (design doc 10.1): static generation and certification.
+"""Stage A (design doc 10.1): static generation and certification. Second round (task TSR-SSF-R2-2026-09-23): the
+generator and certifier now implement decisions 3 to 7 of design section 0 (Neumann hole flow, per-hole rho_H_eff,
+deflated neck body at lambda_std^(-1/2), C6 manual relaxation, new gates C9 and C10); the red controls R11 to R17 are new.
 
 Writes (incrementally, one JSON per part):
   results/stageA-default.json      default constants, every input: generation, C1-C8, reports, sym(D Phi), author table
   results/stageA-determinism.json  two independent CLI runs byte-compared, RK4 120/240/480 endpoint differences,
                                    RK4 order sweep on treble (2..32 steps against 480)
   results/stageA-sweep.json        constant sweep (separable per chord, full factorial for treble, donut, rabbit-cookie)
-  results/stageA-red.json          red controls R2-R6, R8-R10 (R1 in stageA-annulus.json, R7 in stageC.json)
+  results/stageA-red.json          red controls R2-R6, R8-R15 (R1 in stageA-annulus.json, R7 in stageC.json)
   generated-assets/<name>.balloonmesh and <name>.ssf.json for the default run (not for the neck sweep)
 Usage: python3 run_stage_a.py [default|determinism|sweep|red|all]
 """
@@ -33,6 +35,7 @@ RES = os.path.join(BASE, 'results')
 GA = os.path.join(BASE, 'generated-assets')
 SEVEN = ['round', 'treble', 'notes', 'bunny', 'donut', 'heart', 'rabbit-cookie']
 RED_INPUTS = {'syn-uarm'}
+ROUND1_NONECK = os.path.join(BASE, 'inputs', 'compiled-round1-noneck', 'new-cloud-nodecal.balloonmesh')
 
 
 def inputs():
@@ -71,24 +74,31 @@ def summary(r):
     ck = r['checks']
     s = dict(passedAll=r['passedAll'], passedAllWithC2=r['passedAllWithC2'], failed=r['failed'],
              C1_minTri_mm2_DN_NM=[ck['C1']['DN']['minTri_mm2'], ck['C1']['NM']['minTri_mm2']],
+             rhoHEff=[h.get('targetRhoHEff') for h in ck['C5']['holes']], holeShare=[h['holeShare_N'] for h in ck['C5']['holes']],
              C1_minChordAreaRatio_DN_NM=[ck['C1']['DN']['minChordAreaRatio'], ck['C1']['NM']['minChordAreaRatio']],
              C2_lambdaMin_DN_NM=[ck['C2']['DN']['lambdaMin'], ck['C2']['NM']['lambdaMin']],
              C3_contacts_DN_NM=[ck['C3']['contactsDN']['count'], ck['C3']['contactsNM']['count']],
              C3_minNonAdjGap_mm=ck['C3']['minNonAdjacentGap_mm'], C3_minRingSep5Gap_mm=ck['C3']['minRingSep5Gap_mm'],
              C4_netRatio_D_M=ck['C4']['netRatio_D_M'], C4_areaTableError=ck['C4']['areaTableError'],
-             C5_holes=[dict(ratioM=h['holeRatio_M'], pcaMinor=h['pcaMinorRatio'], gap5=h['ringGap5Ratio'], aspectN=h['aspect_N'],
-                            aspectM=h['aspect_M']) for h in ck['C5']['holes']],
+             C5_holes=[dict(ratioM=h['holeRatio_M'], target=h.get('targetRhoHEff'), areaMinor=h['areaMomentMinorRatio'],
+                            areaAspect_N_M=h['areaMomentAspect_N_M'], vertexPcaMinor=h['pcaMinorRatio'], gap5=h['ringGap5Ratio'],
+                            shape=h['shapeVsSimilarN']) for h in ck['C5']['holes']],
              C6_knotSimDev=ck['C6']['knotBlockSimilarityDev'], C6_orderOK=ck['C6']['orderOK'], C6_axisOK=ck['C6']['axisOK'],
-             C7=dict((k, ck['C7'].get(k)) for k in ('junctionFound', 'slabContamination', 'bandLateralPoints', 'uJ_mm', 'a1_mm', 'holeLawDev')),
-             C8=dict((k, ck['C8'].get(k)) for k in ('passed', 'netRatioRelDev', 'nozzleSimilarityDev', 'bodySimilarityDev', 'bodyVertices',
+             C7=dict((k, ck['C7'].get(k)) for k in ('junctionFound', 'slabContamination', 'slabContaminationAtWalkJunction', 'neckFlanked',
+                                                    'bandLateralPoints', 'uJ_mm', 'uJ_walk_mm', 'a1_mm', 'holeLawDev')),
+             C8=dict((k, ck['C8'].get(k)) for k in ('passed', 'netRatioRelDev', 'knotBlockSimilarityDev', 'nozzleRegionSimilarityDev',
+                                                    'neckBodySimilarityDev', 'neckBodyVertices', 'neckBodyVacuous', 'bodySimilarityDev', 'bodyVertices',
                                                     'declaredMatchesDesign')),
+             C9=dict((k, ck['C9'].get(k)) for k in ('passed', 'netExcess', 'bodyResidualRel', 'bodyResidualMax_mm_deflated', 'neckOverBody_D',
+                                                    'neckOverBody_N', 'neckLength_mm_D', 'bodyLength_mm_D')),
+             C10=ck['C10'],
              outerLoopAreaRatio=r['report']['outerLoopAreaRatio'], deflatedKnotRestRatio=r['report']['deflatedKnotRestRatio'],
              deflMinTriRatio=r['report']['deflatedTriAreaRatio'])
     return s
 
 
 def part_default():
-    out = dict(task='TSR-SSF-2026-09-23 stage A default', started=time.strftime('%Y-%m-%d %H:%M:%S'), params=gen.DEFAULTS,
+    out = dict(task='TSR-SSF-R2-2026-09-23 stage A default', started=time.strftime('%Y-%m-%d %H:%M:%S'), params=gen.DEFAULTS,
                rho_A=gen.RHO_A, sigma_b=gen.SIGMA_B, inputs={})
     os.makedirs(GA, exist_ok=True)
     for name, path, kind in inputs():
@@ -104,7 +114,8 @@ def part_default():
                 pr = gen.passive_report(ctx, grid_n=31)
                 pr = {k: v for k, v in pr.items() if k not in ('grid', 'lam')}
                 entry['passive'] = pr
-            entry['sidecar'] = dict((k, sc[k]) for k in ('kappa', 's_m0', 's_m', 'netRatioMax', 'holeRatioMax', 'lambdaCheck', 'neck', 'knot'))
+            entry['sidecar'] = dict((k, sc[k]) for k in ('kappa', 's_m0', 's_m', 'netRatioMax', 'holeRatioMax', 'holeShare', 'rhoTube', 'rhoHEff',
+                                                         'lambdaCheck', 'neck', 'knot'))
             entry['summary'] = summary(r)
             entry['certificate'] = r
         entry['seconds'] = time.time() - t0
@@ -117,7 +128,7 @@ def part_default():
 
 
 def part_determinism():
-    out = dict(task='TSR-SSF-2026-09-23 stage A determinism', started=time.strftime('%Y-%m-%d %H:%M:%S'), cli={}, rk4={})
+    out = dict(task='TSR-SSF-R2-2026-09-23 stage A determinism', started=time.strftime('%Y-%m-%d %H:%M:%S'), cli={}, rk4={})
     tmp = tempfile.mkdtemp(prefix='ssf-det-')
     for name, path, kind in inputs():
         if kind == 'necksweep':
@@ -158,12 +169,25 @@ def part_determinism():
     out['rk4OrderTreble'] = dict(reference_steps=480, maxDiff_mm=order,
                                  reductionPerDoubling=[order[a] / order[b] for a, b in ((2, 4), (4, 8), (8, 16), (16, 32))])
     print('rk4 order treble', out['rk4OrderTreble'], flush=True)
+    # BEM sub-panel convergence of the max endpoint on the hole inputs (sub = 1 is the default; reference sub = 4)
+    out['bemSub'] = {}
+    for name, path, kind in inputs():
+        if kind == 'necksweep' or not gen.NormalInput(path).holes:
+            continue
+        Ms = {sb: gen.generate(path, dict(bem_sub=sb))[2]['M'] for sb in (1, 2, 4)}
+        out['bemSub'][name] = {sb: float(np.max(np.linalg.norm(Ms[sb] - Ms[4], axis=1)) * 1e3) for sb in (1, 2)}
+        print('bem sub', name, out['bemSub'][name], flush=True)
+        save('stageA-determinism.json', out)
     out['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
     save('stageA-determinism.json', out)
 
 
-DEFL_GRID = [dict(beta_J=b, Lb_factor=l) for b in (1.3, 1.5, 1.8) for l in (2.0, 3.0, 4.0)]
-MAX_GRID = [dict(rho_H=r, rk4_steps=s, chi_factor=c) for r in (0.6, 0.72, 0.85) for s in (120, 240, 480) for c in (1.0, 1.5, 2.0)]
+DEFL_GRID = ([dict(beta_J=b, Lb_factor=l) for b in (1.15, 1.3, 1.5) for l in (1.0, 1.5, 2.0)]
+             + [dict(sigma_neck=v) for v in (0.35, 0.65)] + [dict(Lk_factor=v) for v in (0.5, 2.0)])
+# the max endpoint no longer uses the full rho_H x steps x chi product (27 BEM integrations per hole input); chi only acts
+# on the knot window and the step count only on time accuracy, so each axis is swept through the default point
+MAX_GRID = ([dict(rho_H=r) for r in (0.6, 0.72, 0.85)] + [dict(rk4_steps=st) for st in (120, 480)]
+            + [dict(chi_factor=c) for c in (1.0, 2.0)])
 FULL = {'treble', 'donut', 'rabbit-cookie'}
 
 
@@ -176,28 +200,35 @@ def compact(r):
                 c2=[round(ck['C2']['DN']['lambdaMin'], 4), round(ck['C2']['NM']['lambdaMin'], 4)],
                 c3=[ck['C3']['contactsDN']['count'], ck['C3']['contactsNM']['count']],
                 holes=[round(h['holeRatio_M'], 5) for h in ck['C5']['holes']],
-                pca=[round(h['pcaMinorRatio'], 3) for h in ck['C5']['holes']], gap5=[round(h['ringGap5Ratio'], 3) for h in ck['C5']['holes']],
-                slab=ck['C7'].get('slabContamination'), knotDev=ck['C6']['knotBlockSimilarityDev'],
+                areaMinor=[round(h['areaMomentMinorRatio'], 3) for h in ck['C5']['holes']],
+                gap5=[round(h['ringGap5Ratio'], 3) for h in ck['C5']['holes']],
+                slab=ck['C7'].get('slabContamination'), flanked=ck['C7'].get('neckFlanked'), knotDev=ck['C6']['knotBlockSimilarityDev'],
+                c9=[round(ck['C9']['netExcess'], 4), round(ck['C9'].get('bodyResidualRel', float('nan')), 4)],
+                neckOverBodyD=round(ck['C9'].get('neckOverBody_D', float('nan')), 4), outerM=round(ck['C10']['outerLoopAreaRatio_M'], 4),
                 deflMin=round(r['report']['deflatedTriAreaRatio']['min'], 5))
 
 
+def pkey(p):
+    return '_'.join(f'{k}={v}' for k, v in sorted(p.items()))
+
+
 def part_sweep():
-    out = dict(task='TSR-SSF-2026-09-23 stage A sweep', started=time.strftime('%Y-%m-%d %H:%M:%S'), deflGrid=DEFL_GRID, maxGrid=MAX_GRID,
+    out = dict(task='TSR-SSF-R2-2026-09-23 stage A sweep', started=time.strftime('%Y-%m-%d %H:%M:%S'), deflGrid=DEFL_GRID, maxGrid=MAX_GRID,
                inputs={})
     for name, path, kind in inputs():
         cache = {}
         e = dict(kind=kind, defl={}, max={})
         for p in DEFL_GRID:
-            e['defl'][f"b{p['beta_J']}_L{p['Lb_factor']}"] = compact(run_one(path, p, reference=False, cache=cache)[3])
+            e['defl'][pkey(p)] = compact(run_one(path, p, reference=False, cache=cache)[3])
         if kind != 'necksweep':
             for p in MAX_GRID:
-                e['max'][f"r{p['rho_H']}_n{p['rk4_steps']}_x{p['chi_factor']}"] = compact(run_one(path, p, reference=False, cache=cache)[3])
+                e['max'][pkey(p)] = compact(run_one(path, p, reference=False, cache=cache)[3])
         if name in FULL:
             e['full'] = {}
             for pd, pm in itertools.product(DEFL_GRID, MAX_GRID):
                 p = dict(pd)
                 p.update(pm)
-                key = f"b{p['beta_J']}_L{p['Lb_factor']}_r{p['rho_H']}_n{p['rk4_steps']}_x{p['chi_factor']}"
+                key = pkey(pd) + '|' + pkey(pm)
                 c = compact(run_one(path, p, reference=False, cache=cache)[3])
                 e['full'][key] = dict(pass_=c['pass_'], failed=c.get('failed', c.get('generationFailure')))
         d_ok = [k for k, v in e['defl'].items() if v['pass_']]
@@ -207,7 +238,7 @@ def part_sweep():
         if 'full' in e:
             e['fullPassCount'] = f"{sum(v['pass_'] for v in e['full'].values())}/{len(e['full'])}"
             sep = {k for k, v in e['full'].items() if v['pass_']}
-            prod = {f'{a}_{b}' for a in d_ok for b in m_ok}
+            prod = {f'{a}|{b}' for a in d_ok for b in m_ok}
             e['fullEqualsSeparableProduct'] = sep == prod
         out['inputs'][name] = e
         print(name, e['deflPassCount'], e['maxPassCount'], e.get('fullPassCount'), e.get('fullEqualsSeparableProduct'), flush=True)
@@ -235,12 +266,12 @@ def endpoint_view(a):
 
 
 def part_red():
-    out = dict(task='TSR-SSF-2026-09-23 stage A red controls', started=time.strftime('%Y-%m-%d %H:%M:%S'))
+    out = dict(task='TSR-SSF-R2-2026-09-23 stage A red controls', started=time.strftime('%Y-%m-%d %H:%M:%S'))
     R = lambda sh: os.path.join(WT, 'Resources', 'meshes', sh + '.balloonmesh')
     # R2: legacy raw max of treble and donut must fail C5 (generator band)
     s0 = math.log(gen.RHO_A)
-    pseudo = dict(params=dict(gen.DEFAULTS), kappa=-math.log(0.72) / s0, s_m=s0, rho_A=gen.RHO_A, sigma_b=gen.SIGMA_B,
-                  neck=dict(uJ=float('nan'), a1=float('nan')))
+    pseudo = dict(params=dict(gen.DEFAULTS), kappa=[-math.log(0.72) / s0], s_m=s0, rho_A=gen.RHO_A, sigma_b=gen.SIGMA_B,
+                  sigma_neck=gen.SIGMA_NECK, neck=dict(uJ=float('nan'), a1=float('nan')))
     out['R2'] = {}
     for sh in ('treble', 'donut'):
         r = cert.certify(R(sh), 'generator', pseudo, R(sh))
@@ -275,11 +306,14 @@ def part_red():
     r = cert.certify(a, 'manual', None, R('round'))
     out['R4'] = dict(vertex=v, triangle=[int(i) for i in t], C1passed=r['checks']['C1']['passed'],
                      nonPositiveNM=r['checks']['C1']['NM']['nonPositive'], minTri_mm2=r['checks']['C1']['NM']['minTri_mm2'], failed=r['failed'])
-    # R5: U-arm beside the neck must trigger C7 slab contamination
+    # R5: U-arm beside the neck. Round 2: the generator's flank rule refuses it ('neck_flanked'); with the flank rule
+    # switched off (red-control parameter only) the certifier's C7 must still see the flanked neck.
+    uarm = os.path.join(BASE, 'inputs', 'compiled', 'syn-uarm.balloonmesh')
     d = json.load(open(os.path.join(RES, 'stageA-default.json')))
     ua = d['inputs'].get('syn-uarm', {})
-    out['R5'] = dict(C7=ua.get('certificate', {}).get('checks', {}).get('C7'), generation=ua.get('result'))
-    # R6: without the sink the hole ratio equals rho_A; with rho_H = 1 (sink density -1, kappa = 0) it equals 1
+    a_, sc, ctx, r = run_one(uarm, dict(flank_rule=False))
+    out['R5'] = dict(defaultGeneration=ua.get('result'), withoutFlankRule=dict(failed=r['failed'], C7=r['checks']['C7']))
+    # R6: without the hole field the hole ratio equals rho_A; with rho_H = 1 (kappa = 0) the Neumann hole keeps its area
     out['R6'] = {}
     for nm in ('treble', 'donut', 'syn-ellhole5', 'syn-chole', 'new-glasses'):
         path = R(nm) if nm in SEVEN else os.path.join(BASE, 'inputs', 'compiled', nm + '.balloonmesh')
@@ -293,7 +327,8 @@ def part_red():
     # module constant the generator reads at call time; the sidecar therefore declares the faulty value itself.
     out['R8'] = {}
     faults = [('sigma_n_eq_sigma_b', dict(sigma_n=gen.SIGMA_B), None), ('sigma_n_0.6', dict(sigma_n=0.6), None),
-              ('rho_A_1.3', None, ('RHO_A', 1.3)), ('lateral_blend_reversed', None, ('band_flip', None))]
+              ('rho_A_1.3', None, ('RHO_A', 1.3)), ('lateral_blend_reversed', None, ('band_flip', None)),
+              ('sigma_neck_eq_sigma_n', dict(sigma_neck=0.98), None), ('round1_frame', dict(gen.ROUND1_FRAME), None)]
     for sh in ('treble', 'donut', 'bunny', 'notes'):
         e = {}
         for lab, p, patch in faults:
@@ -312,8 +347,9 @@ def part_red():
             c8 = r['checks']['C8']
             e[lab] = dict(failed=r['failed'], C2allPositive=r['checks']['C2']['allPositive'],
                           C1toC7passed=all(r['checks'][k]['passed'] for k in ('C1', 'C3', 'C4', 'C5', 'C6', 'C7')),
-                          C8=dict((k, c8.get(k)) for k in ('declaredMatchesDesign', 'netRatio_M', 'netRatioRelDev', 'nozzleSimilarityDev',
-                                                           'bodySimilarityDev')),
+                          C8=dict((k, c8.get(k)) for k in ('declaredMatchesDesign', 'netRatio_M', 'netRatioRelDev', 'knotBlockSimilarityDev',
+                                                           'neckBodySimilarityDev', 'bodySimilarityDev')),
+                          C9=dict((k, r['checks']['C9'].get(k)) for k in ('passed', 'netExcess', 'bodyResidualRel')),
                           deflatedKnotRestRatio=r['report']['deflatedKnotRestRatio'])
         out['R8'][sh] = e
     # R9 (review C-2, I1): max = c + 1.3 diag(-0.7, -1.3) (N - c) on round. Both key frames are orientation-preserving
@@ -353,9 +389,64 @@ def part_red():
                               areaTableWorstRelDrop=max(r['checks']['C4']['areaTableWorstRelDrop'].values()),
                               replicaTolerance=2e-3),
                       endpointView=endpoint_view(a))
+    # R11 (round 2): the round-1 uniform sink must be worse than the Neumann flow on the elongation measures
+    out['R11'] = {}
+    for nm in ('treble', 'syn-ellhole25', 'syn-ellhole5', 'syn-chole', 'donut'):
+        path = R(nm) if nm in SEVEN else os.path.join(BASE, 'inputs', 'compiled', nm + '.balloonmesh')
+        e = {}
+        for lab, p in (('neumann', None), ('uniform', dict(hole_flow='uniform'))):
+            a_, sc, ctx, r = run_one(path, p)
+            h = r['checks']['C5']['holes'][0]
+            e[lab] = dict(areaAspect_N_M=h['areaMomentAspect_N_M'], areaMinorRatio=h['areaMomentMinorRatio'], gap5Ratio=h['ringGap5Ratio'],
+                          curveMaxRel=h['shapeVsSimilarN']['curveMax'], curveMax_mm=h['shapeVsSimilarN']['curveMax_mm'],
+                          curveRmsRel=h['shapeVsSimilarN']['curveRms'], failed=r['failed'])
+        e['uniformWorse'] = bool(e['uniform']['areaAspect_N_M'][1] / e['uniform']['areaAspect_N_M'][0]
+                                 > e['neumann']['areaAspect_N_M'][1] / e['neumann']['areaAspect_N_M'][0]
+                                 and e['uniform']['curveMaxRel'] > e['neumann']['curveMaxRel'])
+        out['R11'][nm] = e
+    # R12 (round 2): without rho_tube the thin ring's max outer loop must shrink (C10)
+    thin = os.path.join(BASE, 'inputs', 'compiled', 'syn-thinring.balloonmesh')
+    out['R12'] = {}
+    for lab, p in (('default', None), ('noTube', dict(tube=False))):
+        a_, sc, ctx, r = run_one(thin, p)
+        out['R12'][lab] = dict(failed=r['failed'], C10=r['checks']['C10'], rhoHEff=sc['rhoHEff'], holeRatio=sc['holeRatioMax'])
+    # R13 (round 2): the round-1 neck frame (sigma_n on the neck set, L_b = 3 x root width) on the round-1 no-neck compile of
+    # new-cloud-nodecal must fail the new deflated recognisability gate C9; also reported: the same frame on the round-2
+    # compile and on round and notes, and the round-2 frame on the round-1 compile
+    out['R13'] = {}
+    for lab, path, p in (('round1Compile_round1Frame', ROUND1_NONECK, dict(gen.ROUND1_FRAME)),
+                         ('round1Compile_round2Frame', ROUND1_NONECK, None),
+                         ('round2Compile_round1Frame', os.path.join(BASE, 'inputs', 'compiled', 'new-cloud-nodecal.balloonmesh'), dict(gen.ROUND1_FRAME)),
+                         ('round_round1Frame', R('round'), dict(gen.ROUND1_FRAME)), ('notes_round1Frame', R('notes'), dict(gen.ROUND1_FRAME))):
+        a_, sc, ctx, r = run_one(path, p)
+        if a_ is None:
+            out['R13'][lab] = r
+            continue
+        out['R13'][lab] = dict(failed=r['failed'], C9=dict((k, r['checks']['C9'].get(k)) for k in
+                                                         ('passed', 'netExcess', 'bodyResidualRel', 'bodyResidualMax_mm_deflated', 'neckOverBody_D')))
+    # R14 (round 2): the literal Neumann flow with tangential slip of the hole vertices (hole_slip='flow') bunches the fixed
+    # hole vertices; recorded to show why the generator moves hole vertices with the similarity only
+    out['R14'] = {}
+    for nm in ('treble', 'donut', 'syn-ellhole5', 'syn-chole'):
+        path = R(nm) if nm in SEVEN else os.path.join(BASE, 'inputs', 'compiled', nm + '.balloonmesh')
+        a_, sc, ctx, r = run_one(path, dict(hole_slip='flow'))
+        h = r['checks']['C5']['holes'][0]
+        out['R14'][nm] = dict(failed=r['failed'], C1NM=r['checks']['C1']['NM']['minTri_mm2'], C3NM=r['checks']['C3']['contactsNM']['count'],
+                              gap5Ratio=h['ringGap5Ratio'], vertexSlipRms=h['shapeVsSimilarN']['vertexRms'],
+                              curveMax_mm=h['shapeVsSimilarN']['curveMax_mm'], holeRatio=h['holeRatio_M'])
+    # R15 (round 2): knot ramp between the root pair and the knot points (first round-2 attempt) folds the lip flare
+    out['R15'] = {}
+    for nm in ('syn-disc', 'syn-ellhole5', 'syn-offcentre', 'round', 'treble'):
+        path = R(nm) if nm in SEVEN else os.path.join(BASE, 'inputs', 'compiled', nm + '.balloonmesh')
+        e = {}
+        for lab, p in (('belowRoot', None), ('rootToKnot', dict(knot_ramp='root_to_knot'))):
+            a_, sc, ctx, r = run_one(path, p)
+            e[lab] = dict(failed=r['failed'], C1DN=r['checks']['C1']['DN']['minTri_mm2'], C2DN=r['checks']['C2']['DN']['lambdaMin'],
+                          triangle=[int(v) for v in cert.Asset(a_).T[r['checks']['C1']['DN']['triangle']]])
+        out['R15'][nm] = e
     out['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
     save('stageA-red.json', out)
-    print(json.dumps(jsonable(out), indent=1)[:4000])
+    print(json.dumps(jsonable(out), indent=1)[:6000])
 
 
 if __name__ == '__main__':

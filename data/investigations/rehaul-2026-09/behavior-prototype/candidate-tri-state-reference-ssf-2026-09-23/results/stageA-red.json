@@ -1,6 +1,6 @@
 {
- "task": "TSR-SSF-2026-09-23 stage A red controls",
- "started": "2026-09-23 17:55:33",
+ "task": "TSR-SSF-R2-2026-09-23 stage A red controls",
+ "started": "2026-09-23 19:26:11",
  "R2": {
   "treble": {
    "C5passed": false,
@@ -31,31 +31,39 @@
  },
  "R3": {
   "C3passed": false,
-  "contactsNM": 2,
+  "contactsNM": 3,
   "firstContacts": [
    {
-    "t": 0.12590425687881687,
+    "t": 0.12711087928456027,
     "vertex": 96,
     "edge": [
-     39,
-     40
+     40,
+     41
     ],
-    "u": 0.9438968748040756
+    "u": 0.0162020508553266
    },
    {
-    "t": 0.21931992078331172,
+    "t": 0.14787538862027297,
     "vertex": 40,
     "edge": [
-     143,
-     96
+     96,
+     97
     ],
-    "u": 0.5993059054816716
+    "u": 0.13479616814919837
+   },
+   {
+    "t": 0.6997887232499395,
+    "vertex": 40,
+    "edge": [
+     96,
+     97
+    ],
+    "u": 0.7791182122814228
    }
   ],
   "failed": [
    "C1",
-   "C3",
-   "C6"
+   "C3"
   ]
  },
  "R4": {
@@ -73,18 +81,33 @@
   ]
  },
  "R5": {
-  "C7": {
-   "junctionFound": true,
-   "slabContamination": 26,
-   "bandLateralPoints": 13,
-   "uJ_mm": -13.026774054418023,
-   "a1_mm": 9.058501905282936,
-   "matchesSidecar": true,
-   "holeLawTarget": 0.7199999999999984,
-   "holeLawDev": [],
-   "passed": false
+  "defaultGeneration": {
+   "generationFailure": "neck_flanked",
+   "detail": {
+    "u_flank_mm": 55.29399223480001,
+    "neck_body_top_mm": -13.087798342249949
+   }
   },
-  "generation": null
+  "withoutFlankRule": {
+   "failed": [
+    "C7",
+    "C8"
+   ],
+   "C7": {
+    "junctionFound": true,
+    "slabContamination": 0,
+    "slabContaminationAtWalkJunction": 31,
+    "neckFlanked": true,
+    "bandLateralPoints": 18,
+    "uJ_mm": 55.29399223480001,
+    "uJ_walk_mm": -24.677417248795717,
+    "a1_mm": 11.353683022263116,
+    "matchesSidecar": false,
+    "holeLawTarget": [],
+    "holeLawDev": [],
+    "passed": false
+   }
+  }
  },
  "R6": {
   "treble": {
@@ -102,13 +125,13 @@
    },
    "rhoH1": {
     "holeRatio_M": [
-     1.0009136451955503
+     1.0000000000000147
     ],
-    "netRatio_M": 1.724844444055001,
+    "netRatio_M": 1.7248444435247066,
     "rho_A": 1.7248444444444448,
     "C5": true,
     "C7holeLawDev": [
-     0.0009136451955502611
+     1.4654943925052066e-14
     ],
     "failed": []
    }
@@ -128,13 +151,13 @@
    },
    "rhoH1": {
     "holeRatio_M": [
-     1.0008205696413384
+     0.9999999999999993
     ],
-    "netRatio_M": 1.7248444439932502,
+    "netRatio_M": 1.724844442609526,
     "rho_A": 1.7248444444444448,
     "C5": true,
     "C7holeLawDev": [
-     0.0008205696413383645
+     6.661338147750939e-16
     ],
     "failed": []
    }
@@ -154,13 +177,13 @@
    },
    "rhoH1": {
     "holeRatio_M": [
-     1.0008781161424791
+     0.9999999999999772
     ],
-    "netRatio_M": 1.7248444443310906,
+    "netRatio_M": 1.7248444442574222,
     "rho_A": 1.7248444444444448,
     "C5": true,
     "C7holeLawDev": [
-     0.000878116142479124
+     2.275957200481571e-14
     ],
     "failed": []
    }
@@ -180,18 +203,15 @@
    },
    "rhoH1": {
     "holeRatio_M": [
-     1.0055246072956228
+     1.0000000000000033
     ],
-    "netRatio_M": 1.7248433519060784,
+    "netRatio_M": 1.7248443789699586,
     "rho_A": 1.7248444444444448,
-    "C5": false,
+    "C5": true,
     "C7holeLawDev": [
-     0.005524607295622763
+     3.3306690738754696e-15
     ],
-    "failed": [
-     "C5",
-     "C7"
-    ]
+    "failed": []
    }
   },
   "new-glasses": {
@@ -211,15 +231,15 @@
    },
    "rhoH1": {
     "holeRatio_M": [
-     1.0008142727022018,
-     1.0008142727021756
+     1.0000000000000124,
+     1.0000000000000155
     ],
-    "netRatio_M": 1.7248444395521698,
+    "netRatio_M": 1.724844423010268,
     "rho_A": 1.7248444444444448,
     "C5": true,
     "C7holeLawDev": [
-     0.0008142727022018015,
-     0.0008142727021756002
+     1.2434497875801753e-14,
+     1.554312234475219e-14
     ],
     "failed": []
    }
@@ -235,10 +255,16 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": false,
-     "netRatio_M": 1.7248444438437591,
-     "netRatioRelDev": 3.4825498040902403e-10,
-     "nozzleSimilarityDev": 0.7656542932133539,
-     "bodySimilarityDev": 1.8807178037150152e-13
+     "netRatio_M": 1.7248444429940075,
+     "netRatioRelDev": 8.409090090921723e-10,
+     "knotBlockSimilarityDev": 0.7656542932133492,
+     "neckBodySimilarityDev": 2.220446049250313e-16,
+     "bodySimilarityDev": 2.1116441928370477e-13
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0407197441329694,
+     "bodyResidualRel": 0.06311613679263603
     },
     "deflatedKnotRestRatio": 0.22965879265091987
    },
@@ -250,10 +276,16 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": false,
-     "netRatio_M": 1.7248444438437591,
-     "netRatioRelDev": 3.4825498040902403e-10,
-     "nozzleSimilarityDev": 0.3877551020408231,
-     "bodySimilarityDev": 2.3658852654762086e-13
+     "netRatio_M": 1.7248444429940075,
+     "netRatioRelDev": 8.409090090921723e-10,
+     "knotBlockSimilarityDev": 0.3877551020408231,
+     "neckBodySimilarityDev": 4.440892098500626e-16,
+     "bodySimilarityDev": 1.5576429035490946e-13
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0515131385218934,
+     "bodyResidualRel": 0.06311613679263793
     },
     "deflatedKnotRestRatio": 0.599999999999998
    },
@@ -265,28 +297,82 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": false,
-     "netRatio_M": 1.2999999993326625,
-     "netRatioRelDev": 0.24630884627316085,
-     "nozzleSimilarityDev": 1.687538997430238e-14,
-     "bodySimilarityDev": 1.5576429035490946e-13
+     "netRatio_M": 1.2999999984201724,
+     "netRatioRelDev": 0.24630884680218834,
+     "knotBlockSimilarityDev": 1.687538997430238e-14,
+     "neckBodySimilarityDev": 3.885780586188048e-15,
+     "bodySimilarityDev": 3.61710661422876e-13
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0693787344938683,
+     "bodyResidualRel": 0.06311613679263452
     },
     "deflatedKnotRestRatio": 0.9800000000000009
    },
    "lateral_blend_reversed": {
     "failed": [
-     "C1",
+     "C8",
+     "C9"
+    ],
+    "C2allPositive": true,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": true,
+     "netRatio_M": 1.7248444429940075,
+     "netRatioRelDev": 8.409090090921723e-10,
+     "knotBlockSimilarityDev": 0.7656542932133492,
+     "neckBodySimilarityDev": 0.5207727129524895,
+     "bodySimilarityDev": 1.086692529886883
+    },
+    "C9": {
+     "passed": false,
+     "netExcess": 2.2651695972268633,
+     "bodyResidualRel": 0.2294631656579289
+    },
+    "deflatedKnotRestRatio": 0.22965879265091987
+   },
+   "sigma_neck_eq_sigma_n": {
+    "failed": [
      "C8"
     ],
     "C2allPositive": false,
-    "C1toC7passed": false,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": false,
+     "netRatio_M": 1.7248444429940075,
+     "netRatioRelDev": 8.409090090921723e-10,
+     "knotBlockSimilarityDev": 1.687538997430238e-14,
+     "neckBodySimilarityDev": 1.0449586792891474,
+     "bodySimilarityDev": 1.5576429035490946e-13
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.2105703519998388,
+     "bodyResidualRel": 0.18396292630680458
+    },
+    "deflatedKnotRestRatio": 0.9800000000000009
+   },
+   "round1_frame": {
+    "failed": [
+     "C8"
+    ],
+    "C2allPositive": true,
+    "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": true,
-     "netRatio_M": 1.7248444438437591,
-     "netRatioRelDev": 3.4825498040902403e-10,
-     "nozzleSimilarityDev": 0.765654293213348,
-     "bodySimilarityDev": 3.0751592062279878
+     "netRatio_M": 1.7248444429940075,
+     "netRatioRelDev": 8.409090090921723e-10,
+     "knotBlockSimilarityDev": 1.687538997430238e-14,
+     "neckBodySimilarityDev": 1.0278492655616218,
+     "bodySimilarityDev": 2.3070434451710753e-13
     },
-    "deflatedKnotRestRatio": 0.24393117130695946
+    "C9": {
+     "passed": true,
+     "netExcess": 1.1110861365848046,
+     "bodyResidualRel": 0.08534352891548277
+    },
+    "deflatedKnotRestRatio": 0.9800000000000009
    }
   },
   "donut": {
@@ -298,10 +384,16 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": false,
-     "netRatio_M": 1.7248444437176889,
-     "netRatioRelDev": 4.2134584710140643e-10,
-     "nozzleSimilarityDev": 0.7656542932133528,
-     "bodySimilarityDev": 3.3084646133829665e-14
+     "netRatio_M": 1.7248444415049418,
+     "netRatioRelDev": 1.7042134370370832e-09,
+     "knotBlockSimilarityDev": 0.76565429321335,
+     "neckBodySimilarityDev": 7.771561172376096e-15,
+     "bodySimilarityDev": 3.8413716652030416e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0648806298238145,
+     "bodyResidualRel": 0.08558528347595605
     },
     "deflatedKnotRestRatio": 0.2296587926509182
    },
@@ -313,10 +405,16 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": false,
-     "netRatio_M": 1.7248444437176889,
-     "netRatioRelDev": 4.2134584710140643e-10,
-     "nozzleSimilarityDev": 0.3877551020408244,
-     "bodySimilarityDev": 2.986499936241671e-14
+     "netRatio_M": 1.7248444415049418,
+     "netRatioRelDev": 1.7042134370370832e-09,
+     "knotBlockSimilarityDev": 0.3877551020408182,
+     "neckBodySimilarityDev": 1.4876988529977098e-14,
+     "bodySimilarityDev": 4.6629367034256575e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.074922812044662,
+     "bodyResidualRel": 0.08558528347595637
     },
     "deflatedKnotRestRatio": 0.5999999999999998
    },
@@ -328,14 +426,63 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": false,
-     "netRatio_M": 1.2999999992226792,
-     "netRatioRelDev": 0.24630884633692507,
-     "nozzleSimilarityDev": 8.770761894538737e-15,
+     "netRatio_M": 1.2999999968403813,
+     "netRatioRelDev": 0.24630884771809192,
+     "knotBlockSimilarityDev": 5.88418203051333e-15,
+     "neckBodySimilarityDev": 1.4876988529977098e-14,
      "bodySimilarityDev": 3.3084646133829665e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0926398268787376,
+     "bodyResidualRel": 0.08558528347595605
     },
     "deflatedKnotRestRatio": 0.98
    },
    "lateral_blend_reversed": {
+    "failed": [
+     "C8",
+     "C9"
+    ],
+    "C2allPositive": true,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": true,
+     "netRatio_M": 1.7248444415049418,
+     "netRatioRelDev": 1.7042134370370832e-09,
+     "knotBlockSimilarityDev": 0.76565429321335,
+     "neckBodySimilarityDev": 0.5207727129525077,
+     "bodySimilarityDev": 1.0866925298868875
+    },
+    "C9": {
+     "passed": false,
+     "netExcess": 2.275818937294425,
+     "bodyResidualRel": 0.20513212085502425
+    },
+    "deflatedKnotRestRatio": 0.2296587926509182
+   },
+   "sigma_neck_eq_sigma_n": {
+    "failed": [
+     "C8"
+    ],
+    "C2allPositive": true,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": false,
+     "netRatio_M": 1.7248444415049418,
+     "netRatioRelDev": 1.7042134370370832e-09,
+     "knotBlockSimilarityDev": 5.88418203051333e-15,
+     "neckBodySimilarityDev": 1.0449586792891465,
+     "bodySimilarityDev": 3.708144902248023e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.3109898987054471,
+     "bodyResidualRel": 0.2407656705490977
+    },
+    "deflatedKnotRestRatio": 0.98
+   },
+   "round1_frame": {
     "failed": [
      "C8"
     ],
@@ -343,12 +490,18 @@
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": true,
-     "netRatio_M": 1.7248444437176889,
-     "netRatioRelDev": 4.2134584710140643e-10,
-     "nozzleSimilarityDev": 0.7656542932133479,
-     "bodySimilarityDev": 3.2665047758664283
+     "netRatio_M": 1.7248444415049418,
+     "netRatioRelDev": 1.7042134370370832e-09,
+     "knotBlockSimilarityDev": 5.88418203051333e-15,
+     "neckBodySimilarityDev": 1.0449586792891425,
+     "bodySimilarityDev": 3.8413716652030416e-14
     },
-    "deflatedKnotRestRatio": 0.2302464847941211
+    "C9": {
+     "passed": true,
+     "netExcess": 1.2457017299616155,
+     "bodyResidualRel": 0.1981795824236299
+    },
+    "deflatedKnotRestRatio": 0.98
    }
   },
   "bunny": {
@@ -362,8 +515,14 @@
      "declaredMatchesDesign": false,
      "netRatio_M": 1.7248444444444457,
      "netRatioRelDev": 4.440892098500626e-16,
-     "nozzleSimilarityDev": 0.7656542932133528,
-     "bodySimilarityDev": 2.5091040356528538e-14
+     "knotBlockSimilarityDev": 0.7656542932133528,
+     "neckBodySimilarityDev": 1.887379141862766e-15,
+     "bodySimilarityDev": 4.3520742565306136e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0582758264396959,
+     "bodyResidualRel": 0.07630486187690849
     },
     "deflatedKnotRestRatio": 0.22965879265091937
    },
@@ -377,8 +536,14 @@
      "declaredMatchesDesign": false,
      "netRatio_M": 1.7248444444444457,
      "netRatioRelDev": 4.440892098500626e-16,
-     "nozzleSimilarityDev": 0.3877551020408191,
+     "knotBlockSimilarityDev": 0.38775510204081876,
+     "neckBodySimilarityDev": 4.884981308350689e-15,
      "bodySimilarityDev": 4.3520742565306136e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.072433096259752,
+     "bodyResidualRel": 0.07630486187690905
     },
     "deflatedKnotRestRatio": 0.5999999999999994
    },
@@ -392,12 +557,61 @@
      "declaredMatchesDesign": false,
      "netRatio_M": 1.3000000000000007,
      "netRatioRelDev": 0.24630884588626323,
-     "nozzleSimilarityDev": 4.218847493575595e-15,
-     "bodySimilarityDev": 2.5091040356528538e-14
+     "knotBlockSimilarityDev": 4.218847493575595e-15,
+     "neckBodySimilarityDev": 1.887379141862766e-15,
+     "bodySimilarityDev": 4.3520742565306136e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0963474315659363,
+     "bodyResidualRel": 0.07630486187690909
     },
     "deflatedKnotRestRatio": 0.9800000000000012
    },
    "lateral_blend_reversed": {
+    "failed": [
+     "C8",
+     "C9"
+    ],
+    "C2allPositive": true,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": true,
+     "netRatio_M": 1.7248444444444457,
+     "netRatioRelDev": 4.440892098500626e-16,
+     "knotBlockSimilarityDev": 0.7656542932133528,
+     "neckBodySimilarityDev": 0.5207727129524898,
+     "bodySimilarityDev": 1.086692529886875
+    },
+    "C9": {
+     "passed": false,
+     "netExcess": 2.280046328818111,
+     "bodyResidualRel": 0.2003477436971995
+    },
+    "deflatedKnotRestRatio": 0.22965879265091937
+   },
+   "sigma_neck_eq_sigma_n": {
+    "failed": [
+     "C8"
+    ],
+    "C2allPositive": false,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": false,
+     "netRatio_M": 1.7248444444444457,
+     "netRatioRelDev": 4.440892098500626e-16,
+     "knotBlockSimilarityDev": 4.218847493575595e-15,
+     "neckBodySimilarityDev": 1.0449586792891452,
+     "bodySimilarityDev": 6.7390537594747e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.3062382212872135,
+     "bodyResidualRel": 0.2183888796832503
+    },
+    "deflatedKnotRestRatio": 0.9800000000000012
+   },
+   "round1_frame": {
     "failed": [
      "C8"
     ],
@@ -407,10 +621,16 @@
      "declaredMatchesDesign": true,
      "netRatio_M": 1.7248444444444457,
      "netRatioRelDev": 4.440892098500626e-16,
-     "nozzleSimilarityDev": 0.7656542932133458,
-     "bodySimilarityDev": 3.2670756428247207
+     "knotBlockSimilarityDev": 4.218847493575595e-15,
+     "neckBodySimilarityDev": 1.0362320936186111,
+     "bodySimilarityDev": 3.419486915845482e-14
     },
-    "deflatedKnotRestRatio": 0.24603277073834948
+    "C9": {
+     "passed": true,
+     "netExcess": 1.1203278312070584,
+     "bodyResidualRel": 0.04011355465314099
+    },
+    "deflatedKnotRestRatio": 0.9800000000000012
    }
   },
   "notes": {
@@ -424,8 +644,14 @@
      "declaredMatchesDesign": false,
      "netRatio_M": 1.724844444444445,
      "netRatioRelDev": 2.220446049250313e-16,
-     "nozzleSimilarityDev": 0.7656542932133545,
-     "bodySimilarityDev": 2.220446049250313e-14
+     "knotBlockSimilarityDev": 0.7656542932133545,
+     "neckBodySimilarityDev": 1.3322676295501878e-15,
+     "bodySimilarityDev": 2.9531932455029164e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.064212438507144,
+     "bodyResidualRel": 0.07940752104772243
     },
     "deflatedKnotRestRatio": 0.2296587926509197
    },
@@ -439,8 +665,14 @@
      "declaredMatchesDesign": false,
      "netRatio_M": 1.724844444444445,
      "netRatioRelDev": 2.220446049250313e-16,
-     "nozzleSimilarityDev": 0.3877551020408251,
+     "knotBlockSimilarityDev": 0.38775510204081853,
+     "neckBodySimilarityDev": 1.1102230246251565e-15,
      "bodySimilarityDev": 2.298161660974074e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0736428688073083,
+     "bodyResidualRel": 0.0794075210477198
     },
     "deflatedKnotRestRatio": 0.6000000000000006
    },
@@ -454,25 +686,81 @@
      "declaredMatchesDesign": false,
      "netRatio_M": 1.299999999999999,
      "netRatioRelDev": 0.24630884588626434,
-     "nozzleSimilarityDev": 8.770761894538737e-15,
-     "bodySimilarityDev": 2.9531932455029164e-14
+     "knotBlockSimilarityDev": 4.3298697960381105e-15,
+     "neckBodySimilarityDev": 1.1102230246251565e-15,
+     "bodySimilarityDev": 4.3298697960381105e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.0894994503676256,
+     "bodyResidualRel": 0.07940752104771834
     },
     "deflatedKnotRestRatio": 0.9799999999999985
    },
    "lateral_blend_reversed": {
     "failed": [
-     "C8"
+     "C8",
+     "C9"
     ],
-    "C2allPositive": false,
+    "C2allPositive": true,
     "C1toC7passed": true,
     "C8": {
      "declaredMatchesDesign": true,
      "netRatio_M": 1.724844444444445,
      "netRatioRelDev": 2.220446049250313e-16,
-     "nozzleSimilarityDev": 0.7656542932133477,
-     "bodySimilarityDev": 3.142303516287308
+     "knotBlockSimilarityDev": 0.7656542932133545,
+     "neckBodySimilarityDev": 0.5207727129524865,
+     "bodySimilarityDev": 1.086692529886883
     },
-    "deflatedKnotRestRatio": 0.2342425302621967
+    "C9": {
+     "passed": false,
+     "netExcess": 2.1842932233056787,
+     "bodyResidualRel": 0.2498870025722682
+    },
+    "deflatedKnotRestRatio": 0.2296587926509197
+   },
+   "sigma_neck_eq_sigma_n": {
+    "failed": [
+     "C1",
+     "C8"
+    ],
+    "C2allPositive": false,
+    "C1toC7passed": false,
+    "C8": {
+     "declaredMatchesDesign": false,
+     "netRatio_M": 1.724844444444445,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "knotBlockSimilarityDev": 4.3298697960381105e-15,
+     "neckBodySimilarityDev": 1.0449586792891412,
+     "bodySimilarityDev": 3.7969627442180354e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.286790977858688,
+     "bodyResidualRel": 0.2217314458474161
+    },
+    "deflatedKnotRestRatio": 0.9799999999999985
+   },
+   "round1_frame": {
+    "failed": [
+     "C8"
+    ],
+    "C2allPositive": true,
+    "C1toC7passed": true,
+    "C8": {
+     "declaredMatchesDesign": true,
+     "netRatio_M": 1.724844444444445,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "knotBlockSimilarityDev": 4.3298697960381105e-15,
+     "neckBodySimilarityDev": 1.0445889571964915,
+     "bodySimilarityDev": 2.9531932455029164e-14
+    },
+    "C9": {
+     "passed": true,
+     "netExcess": 1.110905567034114,
+     "bodyResidualRel": 0.11527408562423191
+    },
+    "deflatedKnotRestRatio": 0.9799999999999985
    }
   }
  },
@@ -493,7 +781,7 @@
   "C4": false,
   "endpointView": {
    "triMin_mm2": {
-    "D": 2.594986197933894,
+    "D": 2.9983304450829364,
     "N": 6.316541633797358,
     "M": 9.71420937861704
    },
@@ -505,7 +793,7 @@
    },
    "holesPositiveAtKeyframes": true,
    "netArea_m2": {
-    "D": 0.004569953416966005,
+    "D": 0.004178026794932295,
     "N": 0.073536159758938,
     "M": 0.11309126009327067
    },
@@ -531,14 +819,14 @@
   },
   "endpointView": {
    "triMin_mm2": {
-    "D": 0.31140287681037593,
+    "D": 0.3108870184361658,
     "N": 5.8252033295116785,
     "M": 5.942289916435283
    },
    "allTrianglesPositiveAtKeyframes": true,
    "holeArea_mm2": {
     "D": [
-     37.233239928810555
+     37.23323992880362
     ],
     "N": [
      705.934934374864
@@ -549,12 +837,420 @@
    },
    "holesPositiveAtKeyframes": true,
    "netArea_m2": {
-    "D": 0.004287550279662197,
+    "D": 0.004126606336964267,
     "N": 0.07316364646796225,
     "M": 0.07463423576196833
    },
    "netIncreasingAtKeyframes": true
   }
  },
- "finished": "2026-09-23 17:55:45"
+ "R11": {
+  "treble": {
+   "neumann": {
+    "areaAspect_N_M": [
+     2.560121275887062,
+     2.560121275894538
+    ],
+    "areaMinorRatio": 0.8485351143260359,
+    "gap5Ratio": 0.8485351143295552,
+    "curveMaxRel": 2.5706403898106392e-14,
+    "curveMax_mm": 5.79553433516819e-13,
+    "curveRmsRel": 1.1315826500720447e-14,
+    "failed": []
+   },
+   "uniform": {
+    "areaAspect_N_M": [
+     2.560121275887062,
+     3.9800470970127706
+    ],
+    "areaMinorRatio": 0.6873393428602103,
+    "gap5Ratio": 0.6644515830079228,
+    "curveMaxRel": 0.1264082458680201,
+    "curveMax_mm": 2.8520019818232045,
+    "curveRmsRel": 0.08737294482554268,
+    "failed": []
+   },
+   "uniformWorse": true
+  },
+  "syn-ellhole25": {
+   "neumann": {
+    "areaAspect_N_M": [
+     2.499987630586759,
+     2.4999876306776305
+    ],
+    "areaMinorRatio": 0.8485313992205382,
+    "gap5Ratio": 0.848531399255875,
+    "curveMaxRel": 2.857854464646772e-14,
+    "curveMax_mm": 1.047382306668854e-12,
+    "curveRmsRel": 1.200632678330444e-14,
+    "failed": []
+   },
+   "uniform": {
+    "areaAspect_N_M": [
+     2.499987630586759,
+     3.899784244758138
+    ],
+    "areaMinorRatio": 0.6798289193390568,
+    "gap5Ratio": 0.6855976062149296,
+    "curveMaxRel": 0.12022637896020998,
+    "curveMax_mm": 4.409079912740932,
+    "curveRmsRel": 0.08340568525225459,
+    "failed": []
+   },
+   "uniformWorse": true
+  },
+  "syn-ellhole5": {
+   "neumann": {
+    "areaAspect_N_M": [
+     4.994381657949085,
+     4.994381657821037
+    ],
+    "areaMinorRatio": 0.8485312794387405,
+    "gap5Ratio": 0.848531279415981,
+    "curveMaxRel": 2.7592107932597075e-14,
+    "curveMax_mm": 1.0007415106216803e-12,
+    "curveRmsRel": 1.2305902471018864e-14,
+    "failed": []
+   },
+   "uniform": {
+    "areaAspect_N_M": [
+     4.994381657949085,
+     9.554622077206433
+    ],
+    "areaMinorRatio": 0.6139107936990429,
+    "gap5Ratio": 0.6568474428536755,
+    "curveMaxRel": 0.14190755855374662,
+    "curveMax_mm": 5.15045764554174,
+    "curveRmsRel": 0.1039507413214328,
+    "failed": []
+   },
+   "uniformWorse": true
+  },
+  "syn-chole": {
+   "neumann": {
+    "areaAspect_N_M": [
+     1.2152206017082479,
+     1.2152206017082496
+    ],
+    "areaMinorRatio": 0.8484694541458943,
+    "gap5Ratio": 0.8484694541461641,
+    "curveMaxRel": 1.751246196749776e-14,
+    "curveMax_mm": 1.6504651808933464e-12,
+    "curveRmsRel": 5.594928563478269e-15,
+    "failed": []
+   },
+   "uniform": {
+    "areaAspect_N_M": [
+     1.2152206017082479,
+     1.2737728159304795
+    ],
+    "areaMinorRatio": 1.091361005228607,
+    "gap5Ratio": 0.6869398802388124,
+    "curveMaxRel": 0.13864317352941077,
+    "curveMax_mm": 13.125072791429469,
+    "curveRmsRel": 0.08546552489186147,
+    "failed": [
+     "C5",
+     "C7"
+    ]
+   },
+   "uniformWorse": true
+  },
+  "donut": {
+   "neumann": {
+    "areaAspect_N_M": [
+     1.070831419266659,
+     1.0708314192668769
+    ],
+    "areaMinorRatio": 0.848537977973026,
+    "gap5Ratio": 0.8485379779731884,
+    "curveMaxRel": 7.642076420456572e-15,
+    "curveMax_mm": 4.652682298944614e-13,
+    "curveRmsRel": 2.9228137400859168e-15,
+    "failed": []
+   },
+   "uniform": {
+    "areaAspect_N_M": [
+     1.070831419266659,
+     1.111686995831428
+    ],
+    "areaMinorRatio": 0.8334739881568362,
+    "gap5Ratio": 0.8254041951478414,
+    "curveMaxRel": 0.013083815014959595,
+    "curveMax_mm": 0.7970849001919084,
+    "curveRmsRel": 0.007851114396631902,
+    "failed": []
+   },
+   "uniformWorse": true
+  }
+ },
+ "R12": {
+  "default": {
+   "failed": [],
+   "C10": {
+    "outerLoopAreaRatio_M": 1.0760603649037386,
+    "passed": true
+   },
+   "rhoHEff": [
+    0.9187129895013967
+   ],
+   "holeRatio": [
+    0.918954838844762
+   ]
+  },
+  "noTube": {
+   "failed": [
+    "C6",
+    "C10"
+   ],
+   "C10": {
+    "outerLoopAreaRatio_M": 0.916633790847699,
+    "passed": false
+   },
+   "rhoHEff": [
+    0.72
+   ],
+   "holeRatio": [
+    0.720922751549539
+   ]
+  }
+ },
+ "R13": {
+  "round1Compile_round1Frame": {
+   "failed": [
+    "C7",
+    "C9"
+   ],
+   "C9": {
+    "passed": false,
+    "netExcess": 2.4569778598049314,
+    "bodyResidualRel": 0.37642668911250526,
+    "bodyResidualMax_mm_deflated": 33.78647916430271,
+    "neckOverBody_D": 0.03320640659653679
+   }
+  },
+  "round1Compile_round2Frame": {
+   "failed": [
+    "C1",
+    "C7"
+   ],
+   "C9": {
+    "passed": true,
+    "netExcess": 1.2001914909755143,
+    "bodyResidualRel": 0.29533146255286646,
+    "bodyResidualMax_mm_deflated": 19.061054200038388,
+    "neckOverBody_D": 0.049891449077965506
+   }
+  },
+  "round2Compile_round1Frame": {
+   "failed": [
+    "C8"
+   ],
+   "C9": {
+    "passed": true,
+    "netExcess": 1.1257399247022597,
+    "bodyResidualRel": 0.10644828312114168,
+    "bodyResidualMax_mm_deflated": 6.663397086828964,
+    "neckOverBody_D": 0.3983052555060711
+   }
+  },
+  "round_round1Frame": {
+   "failed": [
+    "C8"
+   ],
+   "C9": {
+    "passed": true,
+    "netExcess": 1.178269598683138,
+    "bodyResidualRel": 0.11117093819464527,
+    "bodyResidualMax_mm_deflated": 6.967564982621266,
+    "neckOverBody_D": 0.5155066841436505
+   }
+  },
+  "notes_round1Frame": {
+   "failed": [
+    "C8"
+   ],
+   "C9": {
+    "passed": true,
+    "netExcess": 1.110905567034114,
+    "bodyResidualRel": 0.11527408562423191,
+    "bodyResidualMax_mm_deflated": 7.241815529580825,
+    "neckOverBody_D": 0.35220414449074533
+   }
+  }
+ },
+ "R14": {
+  "treble": {
+   "failed": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "C1NM": -4.269552974303207,
+   "C3NM": 4,
+   "gap5Ratio": 0.032613158151465406,
+   "vertexSlipRms": 0.1338418719530816,
+   "curveMax_mm": 0.8776501129820604,
+   "holeRatio": 0.7200118222949592
+  },
+  "donut": {
+   "failed": [],
+   "C1NM": 7.6136363753339875,
+   "C3NM": 0,
+   "gap5Ratio": 0.7861809417874277,
+   "vertexSlipRms": 0.012395814035402726,
+   "curveMax_mm": 0.034089367146862705,
+   "holeRatio": 0.7200167010555244
+  },
+  "syn-ellhole5": {
+   "failed": [
+    "C1",
+    "C3",
+    "C5",
+    "C7",
+    "C8"
+   ],
+   "C1NM": -86.86347420063719,
+   "C3NM": 37,
+   "gap5Ratio": 0.0,
+   "vertexSlipRms": 0.18972437157492283,
+   "curveMax_mm": 5.922724185723942,
+   "holeRatio": 0.7036023403399134
+  },
+  "syn-chole": {
+   "failed": [
+    "C1",
+    "C3",
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "C1NM": -2202.717448481336,
+   "C3NM": 18,
+   "gap5Ratio": 0.0,
+   "vertexSlipRms": 0.3212417176248638,
+   "curveMax_mm": 50.64540686878501,
+   "holeRatio": 0.7974179370806057
+  }
+ },
+ "R15": {
+  "syn-disc": {
+   "belowRoot": {
+    "failed": [],
+    "C1DN": 2.3323324886722423,
+    "C2DN": 0.16111907717376048,
+    "triangle": [
+     81,
+     82,
+     110
+    ]
+   },
+   "rootToKnot": {
+    "failed": [
+     "C1"
+    ],
+    "C1DN": -1.157433341865741,
+    "C2DN": -0.9669406079990341,
+    "triangle": [
+     92,
+     93,
+     95
+    ]
+   }
+  },
+  "syn-ellhole5": {
+   "belowRoot": {
+    "failed": [],
+    "C1DN": 0.4648455421925207,
+    "C2DN": 0.15699563044493686,
+    "triangle": [
+     96,
+     97,
+     321
+    ]
+   },
+   "rootToKnot": {
+    "failed": [
+     "C1"
+    ],
+    "C1DN": -1.1865027912089356,
+    "C2DN": -0.9669406079987024,
+    "triangle": [
+     92,
+     93,
+     95
+    ]
+   }
+  },
+  "syn-offcentre": {
+   "belowRoot": {
+    "failed": [],
+    "C1DN": 1.0385931311290542,
+    "C2DN": 0.15383398523652417,
+    "triangle": [
+     26,
+     142,
+     143
+    ]
+   },
+   "rootToKnot": {
+    "failed": [
+     "C1"
+    ],
+    "C1DN": -1.2345957994904708,
+    "C2DN": -0.9669406079982561,
+    "triangle": [
+     92,
+     93,
+     95
+    ]
+   }
+  },
+  "round": {
+   "belowRoot": {
+    "failed": [],
+    "C1DN": 2.9983304450829364,
+    "C2DN": 0.15559932915126423,
+    "triangle": [
+     35,
+     36,
+     297
+    ]
+   },
+   "rootToKnot": {
+    "failed": [],
+    "C1DN": 2.99709340207051,
+    "C2DN": 0.1551432688133072,
+    "triangle": [
+     35,
+     36,
+     297
+    ]
+   }
+  },
+  "treble": {
+   "belowRoot": {
+    "failed": [],
+    "C1DN": 0.3108870184361658,
+    "C2DN": 0.14570429232563314,
+    "triangle": [
+     123,
+     124,
+     345
+    ]
+   },
+   "rootToKnot": {
+    "failed": [],
+    "C1DN": 0.31056942632723444,
+    "C2DN": 0.14479621010891805,
+    "triangle": [
+     123,
+     124,
+     345
+    ]
+   }
+  }
+ },
+ "finished": "2026-09-23 19:29:27"
 }

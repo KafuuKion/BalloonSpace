@@ -12,7 +12,9 @@ Added after the stage A review (findings E1, E3), report only:
     between deflated and normal with its normal-frame u and whether it lies in the neck set, the band [u_J - L_b, u_J]
     or the body;
   * outer-loop area ratio (gas plus holes) max/normal and deflated/normal, the hole share f of the normal outer area, and
-    the prediction f rho_H + (1 - f) rho_A of the max outer ratio.
+    the prediction sum_j f_j rho_H_eff_j + (1 - f) rho_A of the max outer ratio (round 2: per-hole rho_H_eff, decision 4).
+Round 2: the neck frame numbers come from the round-2 sidecar (junction at 1.3 x knot-block half-width with the flank
+rule, L_b = 1.5 x synthesized neck width); rootWidth_mm is still the nozzle root pair of the asset.
 """
 import glob
 import json
@@ -104,7 +106,8 @@ def main():
         hN = sum(shoelace_abs(Nf[L['start']:L['start'] + L['count']]) for L in a['loops'] if L['kind'] == 'hole')
         f = hN / oN
         out[name]['outerLoop'] = dict(ratioM=shoelace_abs(Mx) / oN, ratioD=shoelace_abs(D) / oN, holeShareN=f,
-                                      predictedRatioM=f * sc['params']['rho_H'] + (1 - f) * sc['rho_A'],
+                                      predictedRatioM=sum(fj * rj for fj, rj in zip(sc.get('holeShare', []), sc.get('rhoHEff', [])))
+                                      + (1 - f) * sc['rho_A'],
                                       bboxN_mm=(np.ptp(N, 0) * 1e3).tolist(), bboxM_mm=(np.ptp(Mx, 0) * 1e3).tolist())
         r = out[name]
         print(f"{name:20s} body {r['bodyVertices']:3d}/{n} maxRes {r['maxResidualNormalScale_mm']:7.1f} mm (defl {r['maxResidualDeflated_mm']:5.1f}) "

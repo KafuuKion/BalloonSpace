@@ -1,4 +1,7 @@
 """Stage C (design doc 10.3): hand-authored tri-states through the certifier only (C1, C3-C6, C5 reduced to hole area > 0).
+Round 2 (decision 7): in manual mode C6 gates only the nozzle identity, order and axis; the knot-block similarity is
+reported (knotSimDev) but not gated. The 'knotRescaled' variant is kept for the edits whose raw knot similarity misses
+the generator-mode 1e-3 line, as a report.
 
 Inputs: the legacy seven assets as existing author tri-states (Resources/meshes, read only), local edits of the generated
 tri-states (generated-assets/*.balloonmesh from run_stage_a.py default), and red control R7 (closed hole).
@@ -91,7 +94,7 @@ def neck_edit(a, key, delta_mm):
     """Lengthen the neck of one key frame: outer vertices with u > u_J move by delta along the axis, a smoothstep over the band
     [u_J - L_b, u_J] of that key frame (u_J from the certifier's own junction rule on normal, scaled to the key frame)."""
     A = cert.Asset(a)
-    jn = cert.junction(A, 1.5)
+    jn = cert.junction(A, cert.BETA_J_DEFAULT)
     B = get(a, key)
     N = get(a, 'standard')
     n = [l for l in a['loops'] if l['kind'] == 'outer'][0]['count']
@@ -100,7 +103,7 @@ def neck_edit(a, key, delta_mm):
     scl = np.linalg.norm(B[a['nozzle']['knot'][0]] - B[a['nozzle']['knot'][1]]) / np.linalg.norm(N[a['nozzle']['knot'][0]] - N[a['nozzle']['knot'][1]])
     u = (B[:n] - O) @ A.ax
     uJ = jn['uJ'] * scl
-    Lb = 3.0 * 2 * jn['hwr'] * scl
+    Lb = 1.5 * 2 * jn['a1'] * scl          # round 2: band = 1.5 x synthesized neck width (round 1: 3 x root width)
     w = smooth((u - (uJ - Lb)) / Lb)
     B = B.copy()
     B[:n] += (delta_mm * 1e-3) * w[:, None] * A.ax[None, :]
@@ -139,7 +142,7 @@ def brief(r):
 
 
 def main():
-    out = dict(task='TSR-SSF-2026-09-23 stage C', started=time.strftime('%Y-%m-%d %H:%M:%S'), legacy={}, edits={}, R7={})
+    out = dict(task='TSR-SSF-R2-2026-09-23 stage C (C6 manual: identity, order and axis gated, knot similarity reported)', started=time.strftime('%Y-%m-%d %H:%M:%S'), legacy={}, edits={}, R7={})
     for sh in SEVEN:
         r = cert.certify(R(sh), 'manual', None, R(sh), sigma_b=1 / 4.354285714285713)
         out['legacy'][sh] = brief(r)
@@ -158,7 +161,7 @@ def main():
     for name, sh, fn in edits:
         a, info = fn(G(sh))
         e = dict(shape=sh, edit=info, raw=brief(cert.certify(a, 'manual', None, R(sh), sigma_b=1 / 4.354285714285713)))
-        if not e['raw']['C6']['passed'] and 'max' in (info.get('key', 'max'),):
+        if e['raw']['C6']['knotSimDev'] >= 1e-3 and 'max' in (info.get('key', 'max'),):
             e['knotRescaled'] = brief(cert.certify(rescale_knot(a), 'manual', None, R(sh), sigma_b=1 / 4.354285714285713))
         out['edits'][name] = e
         print('edit', name, e['raw']['failed'], e.get('knotRescaled', {}).get('failed'), flush=True)

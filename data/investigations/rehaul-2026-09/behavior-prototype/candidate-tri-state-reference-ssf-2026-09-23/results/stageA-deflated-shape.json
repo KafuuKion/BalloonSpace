@@ -1,71 +1,64 @@
 {
  "bunny": {
-  "bodyVertices": 80,
+  "bodyVertices": 76,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.16666666666666663,
-  "maxResidualNormalScale_mm": 58.182793346443205,
-  "rmsResidualNormalScale_mm": 6.872064958900965,
-  "maxResidualDeflated_mm": 13.362190073002052,
+  "bandOrNeckShareOfOuter": 0.20833333333333337,
+  "maxResidualNormalScale_mm": 23.752952632704844,
+  "rmsResidualNormalScale_mm": 5.714572536471635,
+  "maxResidualDeflated_mm": 5.455074423521453,
   "rootWidth_mm": 10.472389652202828,
-  "Lb_mm": 31.41716895660848,
-  "a1_mm": 9.229459913323856,
-  "uJ_mm": -22.808751329456868,
-  "LbOverAxialHeight": 0.0728863974649112,
-  "deflatedNetRatio": 0.05908963122105132,
+  "Lb_mm": 33.137995976551096,
+  "a1_mm": 11.045998658850365,
+  "uJ_mm": -44.08787090363131,
+  "LbOverAxialHeight": 0.07687863757786106,
+  "deflatedNetRatio": 0.05782482914093112,
   "alternation": {
    "N": 0.125,
-   "D": 0.20833333333333334,
+   "D": 0.16666666666666666,
    "M": 0.14583333333333334,
-   "deltaD": 0.08333333333333334,
+   "deltaD": 0.04166666666666666,
    "deltaM": 0.020833333333333343,
    "stageBLine": 0.225,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -54.225920286065346,
-    -22.808751329456868
+    -77.22586688018241,
+    -44.08787090363131
    ],
    "flipsDvsN": [
     {
-     "vertex": 3,
-     "u_mm": -24.873786658846818,
-     "zone": "neckSet",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 7,
-     "u_mm": -54.017278195340914,
+     "vertex": 8,
+     "u_mm": -63.22108128530524,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 88,
-     "u_mm": -53.41033091669384,
+     "vertex": 9,
+     "u_mm": -73.18260312294345,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 91,
-     "u_mm": -39.235557987713776,
+     "vertex": 86,
+     "u_mm": -72.44463381027455,
      "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
+     "turnSignN": 1,
+     "turnSignD": -1
     },
     {
-     "vertex": 92,
-     "u_mm": -22.808751329456868,
+     "vertex": 87,
+     "u_mm": -62.56490190111297,
      "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
+     "turnSignN": 1,
+     "turnSignD": -1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.7248444444444457,
-   "ratioD": 0.05908963122105132,
+   "ratioD": 0.05782482914093112,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -82,33 +75,33 @@
   "bodyVertices": 66,
   "outerVertices": 96,
   "bandOrNeckShareOfOuter": 0.3125,
-  "maxResidualNormalScale_mm": 69.2460210129122,
-  "rmsResidualNormalScale_mm": 22.13622064050373,
-  "maxResidualDeflated_mm": 15.90295758170556,
+  "maxResidualNormalScale_mm": 26.86155378726286,
+  "rmsResidualNormalScale_mm": 8.070169896332796,
+  "maxResidualDeflated_mm": 6.168992011510501,
   "rootWidth_mm": 12.452691055224975,
-  "Lb_mm": 37.358073165674924,
-  "a1_mm": 9.478779100303287,
-  "uJ_mm": -30.334539573743157,
-  "LbOverAxialHeight": 0.11009820608586783,
-  "deflatedNetRatio": 0.06570224695351128,
+  "Lb_mm": 35.77323840640856,
+  "a1_mm": 11.924412802136185,
+  "uJ_mm": -35.09032207116791,
+  "LbOverAxialHeight": 0.10542752986646163,
+  "deflatedNetRatio": 0.05762927834983458,
   "alternation": {
    "N": 0.08333333333333333,
-   "D": 0.125,
+   "D": 0.08333333333333333,
    "M": 0.08333333333333333,
-   "deltaD": 0.04166666666666667,
+   "deltaD": 0.0,
    "deltaM": 0.0,
    "stageBLine": 0.18333333333333335,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -67.69261273941808,
-    -30.334539573743157
+    -70.86356047757647,
+    -35.09032207116791
    ],
    "flipsDvsN": [
     {
-     "vertex": 12,
-     "u_mm": -53.135263647350165,
-     "zone": "band",
+     "vertex": 4,
+     "u_mm": -16.74752067178753,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
     },
@@ -127,6 +120,13 @@
      "turnSignD": -1
     },
     {
+     "vertex": 15,
+     "u_mm": -72.86808051824339,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
      "vertex": 81,
      "u_mm": -66.59669085294966,
      "zone": "band",
@@ -141,17 +141,17 @@
      "turnSignD": -1
     },
     {
-     "vertex": 83,
-     "u_mm": -53.85349545038331,
-     "zone": "band",
+     "vertex": 91,
+     "u_mm": -18.474682625835126,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.659070305358389,
-   "ratioD": 0.06485318965495372,
+   "ratioM": 1.6590098345364015,
+   "ratioD": 0.057309148242648156,
    "holeShareN": 0.06551830154893505,
    "predictedRatioM": 1.6590087431235616,
    "bboxN_mm": [
@@ -159,24 +159,24 @@
     339.31591161929197
    ],
    "bboxM_mm": [
-    420.0144794550613,
-    438.0797334071488
+    420.00801365643366,
+    438.06728340336224
    ]
   }
  },
  "heart": {
-  "bodyVertices": 80,
+  "bodyVertices": 73,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.16666666666666663,
-  "maxResidualNormalScale_mm": 55.59902103232169,
-  "rmsResidualNormalScale_mm": 7.495078512293026,
-  "maxResidualDeflated_mm": 12.768804042856036,
+  "bandOrNeckShareOfOuter": 0.23958333333333337,
+  "maxResidualNormalScale_mm": 24.12372122748756,
+  "rmsResidualNormalScale_mm": 4.937329634418814,
+  "maxResidualDeflated_mm": 5.540224691352128,
   "rootWidth_mm": 9.922656130135262,
-  "Lb_mm": 29.767968390405787,
-  "a1_mm": 9.643979495503142,
-  "uJ_mm": -22.679282578345763,
-  "LbOverAxialHeight": 0.09053639768009415,
-  "deflatedNetRatio": 0.05898552834429276,
+  "Lb_mm": 35.59294563406146,
+  "a1_mm": 11.86431521135382,
+  "uJ_mm": -39.7227245074084,
+  "LbOverAxialHeight": 0.10825250276636134,
+  "deflatedNetRatio": 0.05680546937398731,
   "alternation": {
    "N": 0.125,
    "D": 0.10416666666666667,
@@ -187,50 +187,50 @@
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -52.447250968751554,
-    -22.679282578345763
+    -75.31567014146987,
+    -39.7227245074084
    ],
    "flipsDvsN": [
     {
-     "vertex": 5,
-     "u_mm": -35.97721313211311,
+     "vertex": 4,
+     "u_mm": -22.102208285912262,
+     "zone": "neckSet",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 8,
+     "u_mm": -55.127120470601184,
      "zone": "band",
      "turnSignN": -1,
      "turnSignD": 1
     },
     {
-     "vertex": 7,
-     "u_mm": -45.56241588124457,
+     "vertex": 11,
+     "u_mm": -80.98926778919298,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 84,
+     "u_mm": -75.09666253039376,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 88,
-     "u_mm": -44.79664312497435,
+     "vertex": 85,
+     "u_mm": -67.60567348862709,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 90,
-     "u_mm": -35.17758148104398,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 91,
-     "u_mm": -22.679282578345763,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.724844444444446,
-   "ratioD": 0.05898552834429276,
+   "ratioD": 0.05680546937398731,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -244,132 +244,104 @@
   }
  },
  "new-cloud-nodecal": {
-  "bodyVertices": 55,
+  "bodyVertices": 74,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.42708333333333337,
-  "maxResidualNormalScale_mm": 239.30375655485926,
-  "rmsResidualNormalScale_mm": 80.92950136358228,
-  "maxResidualDeflated_mm": 54.958211807218355,
-  "rootWidth_mm": 41.83282751735052,
-  "Lb_mm": 125.4984825520516,
-  "a1_mm": 31.150469446604433,
-  "uJ_mm": -12.86656687000265,
-  "LbOverAxialHeight": 0.3873337937536047,
-  "deflatedNetRatio": 0.1295887789360198,
+  "bandOrNeckShareOfOuter": 0.22916666666666663,
+  "maxResidualNormalScale_mm": 23.64505032262235,
+  "rmsResidualNormalScale_mm": 5.882456615781599,
+  "maxResidualDeflated_mm": 5.4302937092636645,
+  "rootWidth_mm": 9.534322474731715,
+  "Lb_mm": 32.62360606829417,
+  "a1_mm": 10.874535356098058,
+  "uJ_mm": -34.27206708199271,
+  "LbOverAxialHeight": 0.09150315637637106,
+  "deflatedNetRatio": 0.056567867280502504,
   "alternation": {
-   "N": 0.10416666666666667,
-   "D": 0.10416666666666667,
-   "M": 0.10416666666666667,
-   "deltaD": 0.0,
-   "deltaM": 0.0,
-   "stageBLine": 0.20416666666666666,
+   "N": 0.1875,
+   "D": 0.16666666666666666,
+   "M": 0.16666666666666666,
+   "deltaD": -0.020833333333333343,
+   "deltaM": -0.020833333333333343,
+   "stageBLine": 0.2875,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -138.36504942205426,
-    -12.86656687000265
+    -66.89567315028688,
+    -34.27206708199271
    ],
    "flipsDvsN": [
     {
-     "vertex": 9,
-     "u_mm": -59.92222862051466,
+     "vertex": 4,
+     "u_mm": -22.109930615481943,
+     "zone": "neckSet",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 6,
+     "u_mm": -34.385610400877844,
      "zone": "band",
      "turnSignN": -1,
      "turnSignD": 1
     },
     {
      "vertex": 10,
-     "u_mm": -72.64290380987582,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 15,
-     "u_mm": -110.35545698685256,
+     "u_mm": -58.62645231800157,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 16,
-     "u_mm": -118.13288130549682,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 17,
-     "u_mm": -125.59144843824,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 18,
-     "u_mm": -133.16525050090178,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 73,
-     "u_mm": -139.85623179564888,
+     "vertex": 11,
+     "u_mm": -68.81595814598163,
      "zone": "body",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 74,
-     "u_mm": -127.72781385442211,
+     "vertex": 85,
+     "u_mm": -58.66329865762354,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 75,
-     "u_mm": -117.11340555983097,
-     "zone": "band",
+     "vertex": 91,
+     "u_mm": -23.206582507883546,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -30.87578745825159,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.724844444444445,
-   "ratioD": 0.1295887789360198,
+   "ratioM": 1.7248444444444442,
+   "ratioD": 0.056567867280502504,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
-    313.0241081970418,
-    324.0060241990792
+    313.07270558011356,
+    356.52984399911475
    ],
    "bboxM_mm": [
-    411.1049954321147,
-    425.52791178145833
+    411.1688199952163,
+    468.24252845217114
    ]
   }
  },
  "new-flower6": {
-  "bodyVertices": 84,
+  "bodyVertices": 82,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.125,
-  "maxResidualNormalScale_mm": 47.53211417923943,
-  "rmsResidualNormalScale_mm": 8.124840734408648,
-  "maxResidualDeflated_mm": 10.916167954549739,
+  "bandOrNeckShareOfOuter": 0.14583333333333337,
+  "maxResidualNormalScale_mm": 19.10016853003926,
+  "rmsResidualNormalScale_mm": 3.506391828357811,
+  "maxResidualDeflated_mm": 4.386521644037889,
   "rootWidth_mm": 8.039145951205644,
-  "Lb_mm": 24.11743785361693,
+  "Lb_mm": 25.947903501972124,
   "a1_mm": 8.649301167324042,
-  "uJ_mm": -13.996413697682009,
-  "LbOverAxialHeight": 0.062158847909121503,
-  "deflatedNetRatio": 0.057261041247201216,
+  "uJ_mm": -23.261747691895597,
+  "LbOverAxialHeight": 0.06687658105016155,
+  "deflatedNetRatio": 0.0552641829699139,
   "alternation": {
    "N": 0.16666666666666666,
    "D": 0.20833333333333334,
@@ -380,34 +352,27 @@
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -38.11385155129894,
-    -13.996413697682009
+    -49.20965119386772,
+    -23.261747691895597
    ],
    "flipsDvsN": [
     {
-     "vertex": 3,
-     "u_mm": -14.461711576664538,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 4,
-     "u_mm": -24.18492883592771,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 5,
-     "u_mm": -30.351948087207205,
+     "vertex": 6,
+     "u_mm": -41.725386723806324,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 6,
-     "u_mm": -41.725386723806324,
+     "vertex": 7,
+     "u_mm": -56.271763477319325,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 88,
+     "u_mm": -55.856752172679606,
      "zone": "body",
      "turnSignN": 1,
      "turnSignD": -1
@@ -415,36 +380,15 @@
     {
      "vertex": 89,
      "u_mm": -41.24385583952728,
-     "zone": "body",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 90,
-     "u_mm": -29.880108034046838,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 91,
-     "u_mm": -23.261747691895597,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 92,
-     "u_mm": -13.996413697682009,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.724844444444443,
-   "ratioD": 0.057261041247201216,
+   "ratioD": 0.0552641829699139,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -458,72 +402,51 @@
   }
  },
  "new-glasses": {
-  "bodyVertices": 60,
+  "bodyVertices": 58,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.375,
-  "maxResidualNormalScale_mm": 64.04932580965368,
-  "rmsResidualNormalScale_mm": 27.038202555605192,
-  "maxResidualDeflated_mm": 14.709490835550394,
+  "bandOrNeckShareOfOuter": 0.39583333333333337,
+  "maxResidualNormalScale_mm": 28.829528265380397,
+  "rmsResidualNormalScale_mm": 12.454879449815337,
+  "maxResidualDeflated_mm": 6.620954654122796,
   "rootWidth_mm": 11.023487665811574,
-  "Lb_mm": 33.070462997434724,
-  "a1_mm": 11.420642560093341,
-  "uJ_mm": -18.961399933698942,
-  "LbOverAxialHeight": 0.12043739185996835,
-  "deflatedNetRatio": 0.06596100249673463,
+  "Lb_mm": 37.60111181571635,
+  "a1_mm": 12.533703938572117,
+  "uJ_mm": -24.97471740447821,
+  "LbOverAxialHeight": 0.13693729774727367,
+  "deflatedNetRatio": 0.05950537147602956,
   "alternation": {
    "N": 0.0625,
-   "D": 0.125,
+   "D": 0.10416666666666667,
    "M": 0.10416666666666667,
-   "deltaD": 0.0625,
+   "deltaD": 0.04166666666666667,
    "deltaM": 0.04166666666666667,
    "stageBLine": 0.1625,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -52.03186293113367,
-    -18.961399933698942
+    -62.57582922019456,
+    -24.97471740447821
    ],
    "flipsDvsN": [
     {
-     "vertex": 16,
-     "u_mm": -45.07327389641125,
+     "vertex": 18,
+     "u_mm": -57.886291855221536,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 17,
-     "u_mm": -51.03902024555318,
+     "vertex": 77,
+     "u_mm": -56.73192983058839,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 78,
-     "u_mm": -50.05495126415427,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 79,
-     "u_mm": -44.26845209171204,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 91,
-     "u_mm": -18.961399933698942,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.5276857217989028,
-   "ratioD": 0.06336519569730699,
+   "ratioM": 1.5275176258858905,
+   "ratioD": 0.05817736403365676,
    "holeShareN": 0.1963865891639535,
    "predictedRatioM": 1.5275064713596525,
    "bboxN_mm": [
@@ -531,49 +454,77 @@
     274.58634305104766
    ],
    "bboxM_mm": [
-    503.34017522636896,
-    338.2317958199085
+    504.5902931117697,
+    336.6745935671294
    ]
   }
  },
  "new-star5": {
-  "bodyVertices": 83,
+  "bodyVertices": 80,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.13541666666666663,
-  "maxResidualNormalScale_mm": 46.162998939830565,
-  "rmsResidualNormalScale_mm": 7.741278018301853,
-  "maxResidualDeflated_mm": 10.601738601667122,
+  "bandOrNeckShareOfOuter": 0.16666666666666663,
+  "maxResidualNormalScale_mm": 24.52498917638766,
+  "rmsResidualNormalScale_mm": 4.412264652775242,
+  "maxResidualDeflated_mm": 5.632379404026038,
   "rootWidth_mm": 7.925465793418322,
-  "Lb_mm": 23.776397380254963,
-  "a1_mm": 9.004564204426247,
-  "uJ_mm": -12.184261031201626,
-  "LbOverAxialHeight": 0.06303698033311728,
-  "deflatedNetRatio": 0.0566502793030087,
+  "Lb_mm": 32.5136097906259,
+  "a1_mm": 10.837869930208633,
+  "uJ_mm": -25.687554722953475,
+  "LbOverAxialHeight": 0.08620144373227816,
+  "deflatedNetRatio": 0.05587738238090759,
   "alternation": {
    "N": 0.1875,
-   "D": 0.22916666666666666,
+   "D": 0.1875,
    "M": 0.1875,
-   "deltaD": 0.04166666666666666,
+   "deltaD": 0.0,
    "deltaM": 0.0,
    "stageBLine": 0.2875,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -35.96065841145659,
-    -12.184261031201626
+    -58.20116451357937,
+    -25.687554722953475
    ],
    "flipsDvsN": [
     {
-     "vertex": 6,
-     "u_mm": -36.536169721171355,
+     "vertex": 3,
+     "u_mm": -13.705800873852647,
+     "zone": "neckSet",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 7,
+     "u_mm": -49.97610539820463,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 8,
+     "u_mm": -65.93665190927955,
      "zone": "body",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 89,
-     "u_mm": -34.92899114478165,
+     "vertex": 87,
+     "u_mm": -63.84302672472009,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 88,
+     "u_mm": -48.0471841704897,
      "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 92,
+     "u_mm": -12.184261031201626,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
     }
@@ -581,7 +532,7 @@
   },
   "outerLoop": {
    "ratioM": 1.724844444444444,
-   "ratioD": 0.0566502793030087,
+   "ratioD": 0.05587738238090759,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -595,86 +546,65 @@
   }
  },
  "new-tadpole": {
-  "bodyVertices": 78,
+  "bodyVertices": 73,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.1875,
-  "maxResidualNormalScale_mm": 55.423582021562176,
-  "rmsResidualNormalScale_mm": 8.797348715135263,
-  "maxResidualDeflated_mm": 12.728512931461138,
+  "bandOrNeckShareOfOuter": 0.23958333333333337,
+  "maxResidualNormalScale_mm": 27.481054874941865,
+  "rmsResidualNormalScale_mm": 7.6497194642269575,
+  "maxResidualDeflated_mm": 6.311265883352793,
   "rootWidth_mm": 9.90230418667408,
-  "Lb_mm": 29.70691256002224,
-  "a1_mm": 11.455261552534415,
-  "uJ_mm": -11.849577253008187,
-  "LbOverAxialHeight": 0.0781220247407306,
-  "deflatedNetRatio": 0.05802735466565229,
+  "Lb_mm": 37.87006560743017,
+  "a1_mm": 12.623355202476722,
+  "uJ_mm": -27.2853169326308,
+  "LbOverAxialHeight": 0.09958915105496699,
+  "deflatedNetRatio": 0.05776316267052757,
   "alternation": {
    "N": 0.10416666666666667,
-   "D": 0.1875,
+   "D": 0.14583333333333334,
    "M": 0.125,
-   "deltaD": 0.08333333333333333,
+   "deltaD": 0.04166666666666667,
    "deltaM": 0.02083333333333333,
    "stageBLine": 0.20416666666666666,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -41.556489813030424,
-    -11.849577253008187
+    -65.15538254006097,
+    -27.2853169326308
    ],
    "flipsDvsN": [
     {
-     "vertex": 3,
-     "u_mm": -13.688206522340163,
-     "zone": "neckSet",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 5,
-     "u_mm": -27.48042369784137,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 7,
-     "u_mm": -33.83241830896621,
+     "vertex": 10,
+     "u_mm": -55.216532633847855,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 8,
-     "u_mm": -39.45877534241469,
+     "vertex": 11,
+     "u_mm": -65.20050323771682,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 84,
+     "u_mm": -63.98302815461204,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 87,
-     "u_mm": -38.73916963771696,
+     "vertex": 85,
+     "u_mm": -54.15625877314738,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 88,
-     "u_mm": -33.288410439122224,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 92,
-     "u_mm": -11.849577253008187,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.7248444444444437,
-   "ratioD": 0.05802735466565229,
+   "ratioD": 0.05776316267052757,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -688,86 +618,58 @@
   }
  },
  "notes": {
-  "bodyVertices": 76,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.20833333333333337,
-  "maxResidualNormalScale_mm": 49.74384426006487,
-  "rmsResidualNormalScale_mm": 11.079683329802114,
-  "maxResidualDeflated_mm": 11.424111214581826,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 26.986982498940286,
+  "rmsResidualNormalScale_mm": 7.621843762276083,
+  "maxResidualDeflated_mm": 6.197797817998096,
   "rootWidth_mm": 8.664629418711058,
-  "Lb_mm": 25.993888256133175,
-  "a1_mm": 9.153264061155177,
-  "uJ_mm": -16.139628764953745,
-  "LbOverAxialHeight": 0.0819962774629694,
-  "deflatedNetRatio": 0.05859267122439883,
+  "Lb_mm": 35.1206579670708,
+  "a1_mm": 11.706885989023599,
+  "uJ_mm": -25.421623146980913,
+  "LbOverAxialHeight": 0.11078616584690876,
+  "deflatedNetRatio": 0.05746364496577687,
   "alternation": {
    "N": 0.08333333333333333,
-   "D": 0.1875,
+   "D": 0.14583333333333334,
    "M": 0.08333333333333333,
-   "deltaD": 0.10416666666666667,
+   "deltaD": 0.06250000000000001,
    "deltaM": 0.0,
    "stageBLine": 0.18333333333333335,
-   "deflatedAboveStageBLine": true,
+   "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -42.13351702108692,
-    -16.139628764953745
+    -60.54228111405172,
+    -25.421623146980913
    ],
    "flipsDvsN": [
     {
-     "vertex": 3,
-     "u_mm": -16.139628764953745,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 6,
-     "u_mm": -34.98978281827192,
+     "vertex": 8,
+     "u_mm": -55.143235845833495,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 7,
-     "u_mm": -44.4897186775095,
-     "zone": "body",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 43,
-     "u_mm": -37.796672957424285,
+     "vertex": 45,
+     "u_mm": -59.645557488639604,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 88,
-     "u_mm": -45.94671755316876,
-     "zone": "body",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -36.93527353967929,
+     "vertex": 87,
+     "u_mm": -56.086672065492515,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 92,
-     "u_mm": -16.452337624028242,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.724844444444445,
-   "ratioD": 0.05859267122439883,
+   "ratioD": 0.05746364496577687,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -781,39 +683,32 @@
   }
  },
  "rabbit-cookie": {
-  "bodyVertices": 78,
+  "bodyVertices": 73,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.1875,
-  "maxResidualNormalScale_mm": 45.89128965801338,
-  "rmsResidualNormalScale_mm": 8.388964141989375,
-  "maxResidualDeflated_mm": 10.539338176052945,
+  "bandOrNeckShareOfOuter": 0.23958333333333337,
+  "maxResidualNormalScale_mm": 24.165744408580352,
+  "rmsResidualNormalScale_mm": 6.5316548965632775,
+  "maxResidualDeflated_mm": 5.549875684385252,
   "rootWidth_mm": 8.158609657216408,
-  "Lb_mm": 24.47582897164922,
-  "a1_mm": 9.472453784844186,
-  "uJ_mm": -9.521155491416463,
-  "LbOverAxialHeight": 0.07203178334562742,
-  "deflatedNetRatio": 0.056774989413842625,
+  "Lb_mm": 32.249728441953884,
+  "a1_mm": 10.749909480651294,
+  "uJ_mm": -20.368956129069932,
+  "LbOverAxialHeight": 0.09491018485122274,
+  "deflatedNetRatio": 0.056526347993623195,
   "alternation": {
    "N": 0.125,
-   "D": 0.20833333333333334,
+   "D": 0.16666666666666666,
    "M": 0.125,
-   "deltaD": 0.08333333333333334,
+   "deltaD": 0.04166666666666666,
    "deltaM": 0.0,
    "stageBLine": 0.225,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -33.99698446306569,
-    -9.521155491416463
+    -52.61868457102381,
+    -20.368956129069932
    ],
    "flipsDvsN": [
-    {
-     "vertex": 3,
-     "u_mm": -9.080001047519103,
-     "zone": "neckSet",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
     {
      "vertex": 5,
      "u_mm": -20.368956129069932,
@@ -822,45 +717,31 @@
      "turnSignD": 1
     },
     {
-     "vertex": 8,
-     "u_mm": -29.47348244521915,
+     "vertex": 10,
+     "u_mm": -42.856824564011134,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 9,
-     "u_mm": -35.27613371577164,
-     "zone": "body",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 87,
-     "u_mm": -31.977064661072934,
+     "vertex": 11,
+     "u_mm": -52.22023571944338,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 88,
-     "u_mm": -26.760072726351222,
+     "vertex": 85,
+     "u_mm": -45.766992938636136,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 92,
-     "u_mm": -9.521155491416463,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.7248444444444462,
-   "ratioD": 0.056774989413842625,
+   "ratioD": 0.056526347993623195,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -874,18 +755,18 @@
   }
  },
  "round": {
-  "bodyVertices": 74,
+  "bodyVertices": 72,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.22916666666666663,
-  "maxResidualNormalScale_mm": 64.22920078230236,
-  "rmsResidualNormalScale_mm": 12.172190540744243,
-  "maxResidualDeflated_mm": 14.750800704597001,
+  "bandOrNeckShareOfOuter": 0.25,
+  "maxResidualNormalScale_mm": 23.077037662552918,
+  "rmsResidualNormalScale_mm": 5.843122654334855,
+  "maxResidualDeflated_mm": 5.299844607541681,
   "rootWidth_mm": 11.530937511680353,
-  "Lb_mm": 34.592812535041055,
-  "a1_mm": 9.851322376265015,
-  "uJ_mm": -32.49909278050295,
-  "LbOverAxialHeight": 0.08630450062590984,
-  "deflatedNetRatio": 0.06214566319409339,
+  "Lb_mm": 32.92890502644341,
+  "a1_mm": 10.976301675481137,
+  "uJ_mm": -44.85708145401374,
+  "LbOverAxialHeight": 0.08215327104688218,
+  "deflatedNetRatio": 0.05681595025669632,
   "alternation": {
    "N": 0.125,
    "D": 0.125,
@@ -896,17 +777,10 @@
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -67.091905315544,
-    -32.49909278050295
+    -77.78598648045715,
+    -44.85708145401374
    ],
    "flipsDvsN": [
-    {
-     "vertex": 7,
-     "u_mm": -45.43163703987418,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
     {
      "vertex": 10,
      "u_mm": -61.646518234727,
@@ -917,20 +791,13 @@
     {
      "vertex": 11,
      "u_mm": -71.64785626794861,
-     "zone": "body",
+     "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
      "vertex": 84,
      "u_mm": -71.7224931511245,
-     "zone": "body",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 85,
-     "u_mm": -61.56034885828604,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -939,7 +806,7 @@
   },
   "outerLoop": {
    "ratioM": 1.724844444444445,
-   "ratioD": 0.06214566319409339,
+   "ratioD": 0.05681595025669632,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -953,49 +820,63 @@
   }
  },
  "syn-chole": {
-  "bodyVertices": 70,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.27083333333333337,
-  "maxResidualNormalScale_mm": 59.75805448742051,
-  "rmsResidualNormalScale_mm": 17.267325357138642,
-  "maxResidualDeflated_mm": 13.72396264474881,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 25.522672637021607,
+  "rmsResidualNormalScale_mm": 7.919895252540573,
+  "maxResidualDeflated_mm": 5.86150618304302,
   "rootWidth_mm": 10.42249031693234,
-  "Lb_mm": 31.267470950797016,
-  "a1_mm": 10.472761968921107,
-  "uJ_mm": -16.662009773263375,
-  "LbOverAxialHeight": 0.0886396241087232,
-  "deflatedNetRatio": 0.06085257651927075,
+  "Lb_mm": 34.81060365544686,
+  "a1_mm": 11.60353455181562,
+  "uJ_mm": -23.823983873084043,
+  "LbOverAxialHeight": 0.09868399103567098,
+  "deflatedNetRatio": 0.05688401339120567,
   "alternation": {
    "N": 0.0625,
-   "D": 0.14583333333333334,
+   "D": 0.10416666666666667,
    "M": 0.08333333333333333,
-   "deltaD": 0.08333333333333334,
+   "deltaD": 0.04166666666666667,
    "deltaM": 0.02083333333333333,
    "stageBLine": 0.1625,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -47.92948072406039,
-    -16.662009773263375
+    -58.6345875285309,
+    -23.823983873084043
    ],
    "flipsDvsN": [
     {
-     "vertex": 4,
-     "u_mm": -18.585530079319177,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 11,
-     "u_mm": -40.772755480947275,
+     "vertex": 12,
+     "u_mm": -46.61961291032968,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 12,
-     "u_mm": -46.61961291032968,
+     "vertex": 13,
+     "u_mm": -53.22377972730252,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 14,
+     "u_mm": -60.54914481357243,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 81,
+     "u_mm": -59.69473238824807,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 82,
+     "u_mm": -52.44878739130154,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -1006,33 +887,12 @@
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 84,
-     "u_mm": -40.17871808247519,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -23.823983873084043,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 91,
-     "u_mm": -16.662009773263375,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.5810482493494857,
-   "ratioD": 0.059684701355609285,
+   "ratioM": 1.580117625875862,
+   "ratioD": 0.056287669717777045,
    "holeShareN": 0.14401471560016862,
    "predictedRatioM": 1.5801320575553686,
    "bboxN_mm": [
@@ -1040,55 +900,69 @@
     352.7482349478953
    ],
    "bboxM_mm": [
-    415.0308973184416,
-    445.6205761905619
+    418.04711715325595,
+    443.03470760979997
    ]
   }
  },
  "syn-disc": {
-  "bodyVertices": 70,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.27083333333333337,
-  "maxResidualNormalScale_mm": 55.2375720689908,
-  "rmsResidualNormalScale_mm": 15.96111414661247,
-  "maxResidualDeflated_mm": 12.685794110332536,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 23.59197402381436,
+  "rmsResidualNormalScale_mm": 7.320783592162701,
+  "maxResidualDeflated_mm": 5.418104270561042,
   "rootWidth_mm": 9.634066318895542,
-  "Lb_mm": 28.902198956686625,
-  "a1_mm": 9.680535100779487,
-  "uJ_mm": -15.40158851487028,
-  "LbOverAxialHeight": 0.08863962410871895,
-  "deflatedNetRatio": 0.05968470135560646,
+  "Lb_mm": 32.177306384492674,
+  "a1_mm": 10.725768794830891,
+  "uJ_mm": -22.021784970211122,
+  "LbOverAxialHeight": 0.09868399103565961,
+  "deflatedNetRatio": 0.056287669717774644,
   "alternation": {
    "N": 0.0625,
-   "D": 0.14583333333333334,
+   "D": 0.10416666666666667,
    "M": 0.0625,
-   "deltaD": 0.08333333333333334,
+   "deltaD": 0.04166666666666667,
    "deltaM": 0.0,
    "stageBLine": 0.1625,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -44.3037874715569,
-    -15.40158851487028
+    -54.199091354703796,
+    -22.021784970211122
    ],
    "flipsDvsN": [
     {
-     "vertex": 4,
-     "u_mm": -17.179601411100975,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 11,
-     "u_mm": -37.688442815767665,
+     "vertex": 12,
+     "u_mm": -43.09300645832514,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 12,
-     "u_mm": -43.09300645832514,
+     "vertex": 13,
+     "u_mm": -49.19759175042504,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 14,
+     "u_mm": -55.96881925030905,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 81,
+     "u_mm": -55.1790400594323,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 82,
+     "u_mm": -48.481224804067026,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -1099,33 +973,12 @@
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 84,
-     "u_mm": -37.13934221515836,
-     "zone": "band",
-     "turnSignN": 1,
-     "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -22.021784970211122,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 91,
-     "u_mm": -15.40158851487028,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
    "ratioM": 1.7248444444444466,
-   "ratioD": 0.05968470135560646,
+   "ratioD": 0.056287669717774644,
    "holeShareN": 0.0,
    "predictedRatioM": 1.7248444444444448,
    "bboxN_mm": [
@@ -1139,49 +992,63 @@
   }
  },
  "syn-ellhole25": {
-  "bodyVertices": 70,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.27083333333333337,
-  "maxResidualNormalScale_mm": 55.941265478968646,
-  "rmsResidualNormalScale_mm": 16.164449130766165,
-  "maxResidualDeflated_mm": 12.847403489264455,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 23.892521568303543,
+  "rmsResidualNormalScale_mm": 7.414045967330911,
+  "maxResidualDeflated_mm": 5.487127656762625,
   "rootWidth_mm": 9.756798523188571,
-  "Lb_mm": 29.27039556956571,
-  "a1_mm": 9.803859289374994,
-  "uJ_mm": -15.597795479362464,
-  "LbOverAxialHeight": 0.0886396241087221,
-  "deflatedNetRatio": 0.05986157659858876,
+  "Lb_mm": 32.58722589408403,
+  "a1_mm": 10.862408631361342,
+  "uJ_mm": -22.30232925155573,
+  "LbOverAxialHeight": 0.09868399103567294,
+  "deflatedNetRatio": 0.0563779862476701,
   "alternation": {
    "N": 0.08333333333333333,
-   "D": 0.14583333333333334,
+   "D": 0.10416666666666667,
    "M": 0.08333333333333333,
-   "deltaD": 0.06250000000000001,
+   "deltaD": 0.020833333333333343,
    "deltaM": 0.0,
    "stageBLine": 0.18333333333333335,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -44.868191048928175,
-    -15.597795479362464
+    -54.889555145639754,
+    -22.30232925155573
    ],
    "flipsDvsN": [
     {
-     "vertex": 4,
-     "u_mm": -17.398459189351566,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 11,
-     "u_mm": -38.16857088526626,
+     "vertex": 12,
+     "u_mm": -43.641985414575316,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 12,
-     "u_mm": -43.641985414575316,
+     "vertex": 13,
+     "u_mm": -49.82433944776421,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 14,
+     "u_mm": -56.68182830908075,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 81,
+     "u_mm": -55.88198780684983,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 82,
+     "u_mm": -49.09884641784301,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -1194,24 +1061,17 @@
      "turnSignD": -1
     },
     {
-     "vertex": 84,
-     "u_mm": -37.61247507362664,
-     "zone": "band",
+     "vertex": 91,
+     "u_mm": -15.597795479362464,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -22.30232925155573,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.6998999888861066,
-   "ratioD": 0.0596847013556131,
+   "ratioM": 1.699876651121685,
+   "ratioD": 0.05628766971777522,
    "holeShareN": 0.024847557938428154,
    "predictedRatioM": 1.6998765138920038,
    "bboxN_mm": [
@@ -1219,55 +1079,69 @@
     330.21795685486796
    ],
    "bboxM_mm": [
-    402.4015569055351,
-    430.94198090319304
+    402.37647855163544,
+    430.95610495664994
    ]
   }
  },
  "syn-ellhole5": {
-  "bodyVertices": 70,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.27083333333333337,
-  "maxResidualNormalScale_mm": 55.926928541091954,
-  "rmsResidualNormalScale_mm": 16.160306416059917,
-  "maxResidualDeflated_mm": 12.844110885421376,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 23.886398260322075,
+  "rmsResidualNormalScale_mm": 7.412145854497998,
+  "maxResidualDeflated_mm": 5.485721385244571,
   "rootWidth_mm": 9.754297996733184,
-  "Lb_mm": 29.26289399019955,
-  "a1_mm": 9.801346701925894,
-  "uJ_mm": -15.593797989797542,
-  "LbOverAxialHeight": 0.0886396241087179,
-  "deflatedNetRatio": 0.05985792647786741,
+  "Lb_mm": 32.57887425904082,
+  "a1_mm": 10.859624753013609,
+  "uJ_mm": -22.29661348688461,
+  "LbOverAxialHeight": 0.09868399103566827,
+  "deflatedNetRatio": 0.05637612241284892,
   "alternation": {
    "N": 0.08333333333333333,
-   "D": 0.14583333333333334,
+   "D": 0.10416666666666667,
    "M": 0.08333333333333333,
-   "deltaD": 0.06250000000000001,
+   "deltaD": 0.020833333333333343,
    "deltaM": 0.0,
    "stageBLine": 0.18333333333333335,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -44.856691979997095,
-    -15.593797989797542
+    -54.87548774592543,
+    -22.29661348688461
    ],
    "flipsDvsN": [
     {
-     "vertex": 4,
-     "u_mm": -17.394000215702587,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 11,
-     "u_mm": -38.15878883216462,
+     "vertex": 12,
+     "u_mm": -43.63080060443269,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 12,
-     "u_mm": -43.63080060443269,
+     "vertex": 13,
+     "u_mm": -49.81157018963067,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 14,
+     "u_mm": -56.66730157565958,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 81,
+     "u_mm": -55.86766606098226,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 82,
+     "u_mm": -49.08626309308328,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -1280,24 +1154,17 @@
      "turnSignD": -1
     },
     {
-     "vertex": 84,
-     "u_mm": -37.602835539839894,
-     "zone": "band",
+     "vertex": 91,
+     "u_mm": -15.593797989797542,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -22.29661348688461,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.7004038529616199,
-   "ratioD": 0.0596847013556085,
+   "ratioM": 1.700379353961319,
+   "ratioD": 0.05628766971777286,
    "holeShareN": 0.02434727101254635,
    "predictedRatioM": 1.7003792244301044,
    "bboxN_mm": [
@@ -1305,55 +1172,69 @@
     330.1333267648806
    ],
    "bboxM_mm": [
-    402.3101893344362,
-    430.922336274724
+    402.25993576509273,
+    430.9524059865578
    ]
   }
  },
  "syn-offcentre": {
-  "bodyVertices": 70,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.27083333333333337,
-  "maxResidualNormalScale_mm": 57.04912454787582,
-  "rmsResidualNormalScale_mm": 16.484569374914862,
-  "maxResidualDeflated_mm": 13.101833065457047,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 24.365688316890104,
+  "rmsResidualNormalScale_mm": 7.56087350138584,
+  "maxResidualDeflated_mm": 5.595794560965576,
   "rootWidth_mm": 9.950021855462548,
-  "Lb_mm": 29.850065566387645,
-  "a1_mm": 9.998014611587669,
-  "uJ_mm": -15.906693732351762,
-  "LbOverAxialHeight": 0.08863962410872454,
-  "deflatedNetRatio": 0.06014445794790921,
+  "Lb_mm": 33.23258229473325,
+  "a1_mm": 11.07752743157775,
+  "uJ_mm": -22.74400388132336,
+  "LbOverAxialHeight": 0.09868399103566497,
+  "deflatedNetRatio": 0.05652243191125804,
   "alternation": {
    "N": 0.08333333333333333,
-   "D": 0.14583333333333334,
+   "D": 0.10416666666666667,
    "M": 0.10416666666666667,
-   "deltaD": 0.06250000000000001,
+   "deltaD": 0.020833333333333343,
    "deltaM": 0.020833333333333343,
    "stageBLine": 0.18333333333333335,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -45.756759298739404,
-    -15.906693732351762
+    -55.97658617605661,
+    -22.74400388132336
    ],
    "flipsDvsN": [
     {
-     "vertex": 4,
-     "u_mm": -17.743017730044276,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 11,
-     "u_mm": -38.92446006726058,
+     "vertex": 12,
+     "u_mm": -44.506269926426924,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 12,
-     "u_mm": -44.506269926426924,
+     "vertex": 13,
+     "u_mm": -50.81105910519612,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 14,
+     "u_mm": -57.80435346107959,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 81,
+     "u_mm": -56.98867294260046,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 82,
+     "u_mm": -50.07119843403962,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -1366,24 +1247,17 @@
      "turnSignD": -1
     },
     {
-     "vertex": 84,
-     "u_mm": -38.35735135158902,
-     "zone": "band",
+     "vertex": 91,
+     "u_mm": -15.906693732351762,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -22.74400388132336,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.6624823593435973,
-   "ratioD": 0.0596847013556098,
+   "ratioM": 1.6624254845040374,
+   "ratioD": 0.056287669717773825,
    "holeShareN": 0.06211838251286623,
    "predictedRatioM": 1.6624251328785162,
    "bboxN_mm": [
@@ -1391,55 +1265,69 @@
     336.7575829267262
    ],
    "bboxM_mm": [
-    397.55022854709057,
-    437.3710666595327
+    397.5473200234306,
+    437.36183486439455
    ]
   }
  },
  "syn-thinring": {
-  "bodyVertices": 70,
+  "bodyVertices": 68,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.27083333333333337,
-  "maxResidualNormalScale_mm": 126.72363031684786,
-  "rmsResidualNormalScale_mm": 36.61729241167198,
-  "maxResidualDeflated_mm": 29.103195938908637,
+  "bandOrNeckShareOfOuter": 0.29166666666666663,
+  "maxResidualNormalScale_mm": 54.12367855169445,
+  "rmsResidualNormalScale_mm": 16.795022641547487,
+  "maxResidualDeflated_mm": 12.429978670008571,
   "rootWidth_mm": 22.102055049029847,
-  "Lb_mm": 66.30616514708954,
-  "a1_mm": 22.208661703089216,
-  "uJ_mm": -35.33365309419412,
-  "LbOverAxialHeight": 0.08863962410872459,
-  "deflatedNetRatio": 0.08791854918133848,
+  "Lb_mm": 73.8197738627464,
+  "a1_mm": 24.606591287582134,
+  "uJ_mm": -50.52141926144471,
+  "LbOverAxialHeight": 0.09868399103566779,
+  "deflatedNetRatio": 0.06929338990770639,
   "alternation": {
    "N": 0.08333333333333333,
-   "D": 0.14583333333333334,
+   "D": 0.10416666666666667,
    "M": 0.08333333333333333,
-   "deltaD": 0.06250000000000001,
+   "deltaD": 0.020833333333333343,
    "deltaM": 0.0,
    "stageBLine": 0.18333333333333335,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -101.63981824128366,
-    -35.33365309419412
+    -124.34119312419112,
+    -50.52141926144471
    ],
    "flipsDvsN": [
     {
-     "vertex": 4,
-     "u_mm": -39.41269278621085,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
-    },
-    {
-     "vertex": 11,
-     "u_mm": -86.4631828610567,
+     "vertex": 12,
+     "u_mm": -98.86209721245653,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 12,
-     "u_mm": -98.86209721245653,
+     "vertex": 13,
+     "u_mm": -112.86697072187191,
+     "zone": "band",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 14,
+     "u_mm": -128.40122572885514,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 81,
+     "u_mm": -126.58934873162275,
+     "zone": "body",
+     "turnSignN": 1,
+     "turnSignD": -1
+    },
+    {
+     "vertex": 82,
+     "u_mm": -111.2235128963488,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
@@ -1452,33 +1340,26 @@
      "turnSignD": -1
     },
     {
-     "vertex": 84,
-     "u_mm": -85.20346019564617,
-     "zone": "band",
+     "vertex": 91,
+     "u_mm": -35.33365309419412,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
-    },
-    {
-     "vertex": 89,
-     "u_mm": -50.52141926144471,
-     "zone": "band",
-     "turnSignN": -1,
-     "turnSignD": 1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 0.9162195314396286,
-   "ratioD": 0.05968470135561001,
+   "ratioM": 1.0760603649037386,
+   "ratioD": 0.05628766971777575,
    "holeShareN": 0.8050516713782643,
-   "predictedRatioM": 0.9158927449692811,
+   "predictedRatioM": 1.075866969291952,
    "bboxN_mm": [
     699.2366417978351,
     748.0420389165797
    ],
    "bboxM_mm": [
-    668.058764279154,
-    751.9014250476962
+    724.4281572307558,
+    802.7398399912641
    ]
   }
  },
@@ -1632,65 +1513,65 @@
   }
  },
  "treble": {
-  "bodyVertices": 80,
+  "bodyVertices": 78,
   "outerVertices": 96,
-  "bandOrNeckShareOfOuter": 0.16666666666666663,
-  "maxResidualNormalScale_mm": 48.89563270919317,
-  "rmsResidualNormalScale_mm": 8.512718064786382,
-  "maxResidualDeflated_mm": 11.229311973896072,
+  "bandOrNeckShareOfOuter": 0.1875,
+  "maxResidualNormalScale_mm": 19.413233105426986,
+  "rmsResidualNormalScale_mm": 4.877824385904774,
+  "maxResidualDeflated_mm": 4.458419676443206,
   "rootWidth_mm": 7.994015748834224,
-  "Lb_mm": 23.98204724650267,
-  "a1_mm": 8.685496398246666,
-  "uJ_mm": -21.918461598884257,
-  "LbOverAxialHeight": 0.055379988925949794,
-  "deflatedNetRatio": 0.05860219503328992,
+  "Lb_mm": 26.864548016357922,
+  "a1_mm": 8.954849338785975,
+  "uJ_mm": -31.928412383910338,
+  "LbOverAxialHeight": 0.06203633727990048,
+  "deflatedNetRatio": 0.056402414808169425,
   "alternation": {
    "N": 0.16666666666666666,
-   "D": 0.22916666666666666,
+   "D": 0.1875,
    "M": 0.16666666666666666,
-   "deltaD": 0.0625,
+   "deltaD": 0.020833333333333343,
    "deltaM": 0.0,
    "stageBLine": 0.26666666666666666,
    "deflatedAboveStageBLine": false,
    "perVertexStep": 0.010416666666666666,
    "band_u_mm": [
-    -45.90050884538692,
-    -21.918461598884257
+    -58.792960400268264,
+    -31.928412383910338
    ],
    "flipsDvsN": [
     {
-     "vertex": 3,
-     "u_mm": -24.12948446617536,
-     "zone": "band",
+     "vertex": 1,
+     "u_mm": -2.673557486439121,
+     "zone": "neckSet",
      "turnSignN": -1,
      "turnSignD": 1
     },
     {
-     "vertex": 6,
-     "u_mm": -38.626921588762876,
+     "vertex": 8,
+     "u_mm": -54.84364061593975,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 7,
-     "u_mm": -45.484115668215345,
+     "vertex": 87,
+     "u_mm": -51.28311385104461,
      "zone": "band",
      "turnSignN": 1,
      "turnSignD": -1
     },
     {
-     "vertex": 88,
-     "u_mm": -42.50575607710953,
-     "zone": "band",
+     "vertex": 92,
+     "u_mm": -21.918461598884257,
+     "zone": "neckSet",
      "turnSignN": 1,
      "turnSignD": -1
     }
    ]
   },
   "outerLoop": {
-   "ratioM": 1.7152519764341334,
-   "ratioD": 0.05854620315276592,
+   "ratioM": 1.7152417564211395,
+   "ratioD": 0.056367445135696054,
    "holeShareN": 0.009556503786449363,
    "predictedRatioM": 1.715241644706319,
    "bboxN_mm": [
@@ -1698,8 +1579,8 @@
     425.22969763633733
    ],
    "bboxM_mm": [
-    440.55194167084653,
-    557.0729549151978
+    440.54620603003525,
+    557.0757367222327
    ]
   }
  }
