@@ -1,0 +1,11 @@
+# R5: shared forward vector of the sparse multi right-hand-side solve not cleared after each solve
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -241,7 +241,6 @@
+                 Self.forwardSweep(y, columns: visited, lStart: lStart, lRow: lRow, l: l)
+                 Self.backwardSweep(input: y, output: z, lStart: lStart, lRow: lRow, l: l)
+                 for k in 0..<n { x[perm[k]] = z[k] }
+-                for node in visited { y[node] = 0.0 }
+             }}}}}}}}
+             for node in visited { reachMarked[node] = false }
+             solutions.append(solution)

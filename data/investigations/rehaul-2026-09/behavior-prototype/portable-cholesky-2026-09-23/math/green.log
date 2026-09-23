@@ -1,0 +1,23 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+  grid9x7 n=63 nnzA=221 nnzL=398 denseRel=8.004972379365254e-16 residual=7.586562159803215e-16
+  grid8x6x2 n=96 nnzA=612 nnzL=1036 denseRel=1.5326086156097563e-15 residual=1.3612176533168541e-15
+  grid20x15 n=300 nnzA=865 nnzL=2577 denseRel=1.2675846991476477e-15 residual=8.056075502601648e-16
+PASS P2 grid Laplacians against dense Cholesky
+  grid10x8+denseRows n=160 nnzA=1355 nnzL=2372 denseRel=1.989257175517836e-15 residual=7.159690755600812e-16
+PASS P3 grid with dense rows
+  arrow n=40 nnzA=79 nnzL=79 denseRel=4.732969744502797e-16 residual=1.6951522411137093e-16
+  band3 n=60 nnzA=234 nnzL=234 denseRel=1.2515861816706598e-16 residual=2.300248278693897e-16
+  blockDiagonal n=29 nnzA=73 nnzL=78 denseRel=3.734191615722945e-15 residual=1.0128147947912985e-15
+PASS P4 arrow, band and disconnected block diagonal
+  repeated pattern round0 denseRel=2.812137590741654e-15 residual=2.453619068193878e-15 round1 denseRel=4.721750797675725e-16 residual=3.5949981587334057e-16 round2 denseRel=5.771380333593265e-16 residual=3.947607052990695e-16 round3 denseRel=4.900094014818539e-16 residual=3.9110185397801487e-16 failure-then-success ok
+PASS P5 same pattern with new values, symbolic reuse equals re-analysis
+  not positive definite: indefinite, path Laplacian, rank-deficient block, zero diagonal, NaN, +inf diagonal and off-diagonal all fail
+PASS P6 not positive definite inputs fail
+  sparse and multiple right-hand sides: 9 sparse equal dense solves exactly, oracle worst 1.4274423768637631e-15, 4 dense multiple equal single
+PASS P7 sparse and multiple right-hand sides
+  invalid structures rejected: 5
+PASS P8 invalid structures rejected
+  in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
+PASS P9 in-process bitwise determinism
+RESULT passed=9 failed=0 total=9

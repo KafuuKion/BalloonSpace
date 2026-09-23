@@ -1,0 +1,15 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+FAIL P2 grid Laplacians against dense Cholesky: grid9x7: inverse permutation
+FAIL P3 grid with dense rows: grid10x8+denseRows: inverse permutation
+FAIL P4 arrow, band and disconnected block diagonal: arrow: inverse permutation
+FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: round 0: error 0.5651047977579053 residual 4.152433728010652
+  not positive definite: indefinite, path Laplacian, rank-deficient block, zero diagonal, NaN, +inf diagonal and off-diagonal all fail
+PASS P6 not positive definite inputs fail
+FAIL P7 sparse and multiple right-hand sides: sparse right-hand side 0 must equal the dense solve exactly
+  invalid structures rejected: 5
+PASS P8 invalid structures rejected
+  in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
+PASS P9 in-process bitwise determinism
+RESULT passed=4 failed=5 total=9
+EXIT status=0

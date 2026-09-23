@@ -1,0 +1,12 @@
+# R4: pivot positivity check removed (only finiteness is checked)
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -155,7 +155,7 @@
+                     k = nextColumn
+                 }
+                 let pivot = w[j]
+-                guard pivot > 0.0, pivot.isFinite else {
++                guard pivot.isFinite else {
+                     succeeded = false
+                     return
+                 }

@@ -1,0 +1,3 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+EXIT status=133

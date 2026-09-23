@@ -1,0 +1,12 @@
+# R3: elimination tree parent overwritten on every path step instead of only at the root of the virtual forest
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -485,7 +485,7 @@
+                 while node != -1 && node < k {
+                     let nextNode = ancestor[node]
+                     ancestor[node] = k
+-                    if nextNode == -1 { parent[node] = k }
++                    parent[node] = k
+                     node = nextNode
+                 }
+             }

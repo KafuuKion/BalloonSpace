@@ -1,0 +1,6 @@
+KernelTests base: RESULT passed=59 failed=0 total=59
+KernelTests accelerate: RESULT passed=59 failed=0 total=59, differing lines against base: 0
+KernelTests portable: RESULT passed=59 failed=0 total=59, differing lines against base: 0
+WorldTests base: RESULT passed=26 failed=0 total=26
+WorldTests accelerate: RESULT passed=26 failed=0 total=26, differing lines against base after masking the W2 seed fields: 1
+WorldTests portable: RESULT passed=26 failed=0 total=26, differing lines against base after masking: 12

@@ -1,0 +1,16 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+FAIL P2 grid Laplacians against dense Cholesky: grid9x7: nnz(L) 397 != brute force 398
+FAIL P3 grid with dense rows: grid10x8+denseRows: nnz(L) 2371 != brute force 2372
+  arrow n=40 nnzA=79 nnzL=79 denseRel=4.732969744502797e-16 residual=1.6951522411137093e-16
+FAIL P4 arrow, band and disconnected block diagonal: band3: nnz(L) 233 != brute force 234
+FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: round 0: error 0.01979341742128451 residual 0.035594643777542415
+  not positive definite: indefinite, path Laplacian, rank-deficient block, zero diagonal, NaN, +inf diagonal and off-diagonal all fail
+PASS P6 not positive definite inputs fail
+FAIL P7 sparse and multiple right-hand sides: sparse right-hand sides against dense oracle: 0.0292094019568692
+  invalid structures rejected: 5
+PASS P8 invalid structures rejected
+  in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
+PASS P9 in-process bitwise determinism
+RESULT passed=4 failed=5 total=9
+EXIT status=0

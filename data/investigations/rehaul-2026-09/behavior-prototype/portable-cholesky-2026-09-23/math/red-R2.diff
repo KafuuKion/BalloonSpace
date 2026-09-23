@@ -1,0 +1,22 @@
+# R2: the first fill entry of L is dropped from the pattern
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -559,12 +559,18 @@
+                 }
+                 for k in 0..<n { mark[k] = -1 }
+             }
++            var droppedFill = false
+             for k in 0..<n {
+                 mark[k] = k
+                 for position in rowStarts[k]..<rowStarts[k + 1] {
+                     var node = rowColumns[position]
+                     while mark[node] != k {
+                         mark[node] = k
++                        if node != rowColumns[position] && !droppedFill {
++                            droppedFill = true
++                            node = parent[node]
++                            continue
++                        }
+                         if pass == 0 {
+                             counts[node] += 1
+                         } else {
