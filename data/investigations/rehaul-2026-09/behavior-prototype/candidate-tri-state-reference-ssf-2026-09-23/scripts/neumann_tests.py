@@ -184,6 +184,8 @@ def aspect(H):
     Iyy = ((y * y + y * yn + yn * yn) * cr).sum() / 12.0 / a - cy * cy
     Ixy = ((x * yn + 2 * x * y + 2 * xn * yn + xn * y) * cr).sum() / 24.0 / a - cx * cy
     ev = np.linalg.eigvalsh(np.array([[Ixx, Ixy], [Ixy, Iyy]]))
+    if ev[0] <= 0 or a <= 0:
+        return float('nan')     # self-intersecting polygon (the literal slip flow can produce one)
     return float(math.sqrt(ev[1] / ev[0]))
 
 
@@ -229,9 +231,14 @@ def save(obj):
 def main():
     res = dict(task='TSR-SSF-R2-2026-09-23 Neumann flow verification', started=time.strftime('%Y-%m-%d %H:%M:%S'), s_m=S_M,
                kappa=KAPPA, rho_A=RHO_A, cases={})
+    if len(sys.argv) > 1 and sys.argv[1] == 'resume' and os.path.exists(OUT):
+        res = json.load(open(OUT))          # keep finished cases (the file is written after every case)
+        res['resumed'] = time.strftime('%Y-%m-%d %H:%M:%S')
     base = cases(48)
     base['treble-hole-in-treble'] = (treble_case(), None)
     for name, (cs, ann) in base.items():
+        if name in res['cases']:
+            continue
         t0 = time.time()
         e = dict()
         Pn = cs.run('neumann', 240, 1, 'flow')
@@ -269,7 +276,8 @@ def main():
             e['sub'][sb] = dict(neumannInitial=m['neumann_initial'], neumannFinal=m['neumann_final'],
                                 outerRingDiffVsSub1_mm=float(np.max(np.linalg.norm(P[:no] - P0[:no], axis=1)) * 1e3),
                                 netRatioDev=m['netRatioDev'])
-        if not name.startswith('annulus'):
+        # sub-panel 8 reference for the single-hole non-annulus cases (768 panels for two holes would take about 10 min per run)
+        if not name.startswith('annulus') and len(cs.slices) == 1:
             P8 = cs.run('neumann', 240, 8, 'none')
             for sb in (1, 2, 4):
                 P = Psub[sb]
@@ -282,13 +290,24 @@ def main():
               f"| {e['seconds']:.0f}s", flush=True)
         save(res)
     # vertex-count convergence on the synthetic holes (the asset holes have a fixed vertex count)
-    res['vertexCount'] = {}
+    res.setdefault('vertexCount', {})
     for nh in (48, 96, 192):
         for name, (cs, ann) in cases(nh).items():
+            if str(nh) in res['vertexCount'].get(name, {}) or nh in res['vertexCount'].get(name, {}):
+                continue
             if name.startswith('annulus-q0.5') or name.startswith('annulus-treble') or name.startswith('annulus-donut'):
                 continue
             P = cs.run('neumann', 240, 1, 'flow')
-            m = cs.measure(P, 'neumann', 1)
+            try:
+                with np.errstate(all='ignore'):
+                    m = cs.measure(P, 'neumann', 1)
+            except (ValueError, np.linalg.LinAlgError) as err:
+                # the literal slip flow at this vertex count and 240 steps left a self-intersecting hole polygon
+                res['vertexCount'].setdefault(name, {})[nh] = dict(measureFailed=str(err),
+                                                                   selfIntersecting=True)
+                print('vertexCount', nh, name, 'measure failed', err, flush=True)
+                save(res)
+                continue
             res['vertexCount'].setdefault(name, {})[nh] = dict(curveMax=[h['curveMax'] for h in m['holes']],
                                                                curveRms=[h['curveRms'] for h in m['holes']],
                                                                vertexRms=[h['vertexRms'] for h in m['holes']],

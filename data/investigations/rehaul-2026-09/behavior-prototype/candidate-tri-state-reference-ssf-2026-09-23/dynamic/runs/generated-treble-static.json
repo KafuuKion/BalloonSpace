@@ -11,16 +11,16 @@
   "kernelSourceCommit" : "e38e58dfeae244605907a548271b7b19ff349766",
   "knotConstraintsUnchanged" : true,
   "materialMassesUnchanged" : true,
-  "maxMaterialReferenceAreaSquareMeters" : 0.07316364646796215,
-  "maxRawAreaSquareMeters" : 0.1261959091016138,
-  "normalRawAreaSquareMeters" : 0.07316364646796224,
+  "maxMaterialReferenceAreaSquareMeters" : 0.07316364646796222,
+  "maxRawAreaSquareMeters" : 0.1261959090394428,
+  "normalRawAreaSquareMeters" : 0.07316364646796221,
   "originalDistanceCounts" : {
     "knot" : 1,
     "membrane" : 139,
     "neck" : 5
   },
   "shape" : "treble",
-  "sourceCommit" : "155118e5b1e1456fa0a50d0a3df1b2705eb041e4",
+  "sourceCommit" : "ed2584f92d5307f0f53b8cd5bf09b424a0984c60",
   "triangleMu2D" : 73.94049001753876,
   "triangleReferenceUnchanged" : true,
   "uniformTriangleMuUnchanged" : true

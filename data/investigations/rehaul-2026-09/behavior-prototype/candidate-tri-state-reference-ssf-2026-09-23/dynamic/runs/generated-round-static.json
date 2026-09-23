@@ -20,7 +20,7 @@
     "neck" : 5
   },
   "shape" : "round",
-  "sourceCommit" : "155118e5b1e1456fa0a50d0a3df1b2705eb041e4",
+  "sourceCommit" : "ed2584f92d5307f0f53b8cd5bf09b424a0984c60",
   "triangleMu2D" : 73.75297148052725,
   "triangleReferenceUnchanged" : true,
   "uniformTriangleMuUnchanged" : true

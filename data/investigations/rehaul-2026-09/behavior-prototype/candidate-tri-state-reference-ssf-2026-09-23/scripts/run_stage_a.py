@@ -169,9 +169,20 @@ def part_determinism():
     out['rk4OrderTreble'] = dict(reference_steps=480, maxDiff_mm=order,
                                  reductionPerDoubling=[order[a] / order[b] for a, b in ((2, 4), (4, 8), (8, 16), (16, 32))])
     print('rk4 order treble', out['rk4OrderTreble'], flush=True)
-    # BEM sub-panel convergence of the max endpoint on the hole inputs (sub = 1 is the default; reference sub = 4)
-    out['bemSub'] = {}
+    part_bem_sub(out)
+
+
+def part_bem_sub(out=None):
+    """BEM sub-panel convergence of the max endpoint on the hole inputs (sub = 1 is the default; reference sub = 4).
+    Called at the end of part_determinism; `determinism-bemsub` resumes it on the saved JSON (inputs already present
+    are kept), used once in round 2 after the first determinism run stopped during this loop."""
+    if out is None:
+        out = json.load(open(os.path.join(RES, 'stageA-determinism.json')))
+        out['bemSubResumed'] = time.strftime('%Y-%m-%d %H:%M:%S')
+    out.setdefault('bemSub', {})
     for name, path, kind in inputs():
+        if name in out['bemSub']:
+            continue
         if kind == 'necksweep' or not gen.NormalInput(path).holes:
             continue
         Ms = {sb: gen.generate(path, dict(bem_sub=sb))[2]['M'] for sb in (1, 2, 4)}
@@ -455,6 +466,8 @@ if __name__ == '__main__':
         part_default()
     if which in ('determinism', 'all'):
         part_determinism()
+    if which == 'determinism-bemsub':
+        part_bem_sub()
     if which in ('red', 'all'):
         part_red()
     if which in ('sweep', 'all'):

@@ -1,4 +1,5 @@
-"""Limited stage B figures (task TSR-SSF-B-2026-09-23). Reads only runs/*-full.jsonl and the assets named in their
+"""Limited stage B figures (task TSR-SSF-B-2026-09-23; round 2 TSR-SSF-R2-2026-09-23 adds heart and rabbit-cookie, and generated-only
+contours of syn-chole and new-cloud-nodecal). Reads only runs/*-full.jsonl and the assets named in their
 headers; no physics. Contour figures: all panels share one world frame and one mm scale (no registration, no per-frame
 scaling). Deflated zoom: same mm scale, each panel centred on its own state. Hole zoom: world rows plus rows where each
 hole contour is translated to its own centroid (no scaling or rotation). Writes figures/stageB-<shape>-contours.png, figures/stageB-deflated-zoom.png, figures/stageB-holes-zoom.png.
@@ -16,7 +17,9 @@ import numpy as np  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG = os.path.join(HERE, 'figures')
-SHAPES = ('round', 'treble', 'donut', 'notes', 'bunny')
+SHAPES = ('round', 'treble', 'donut', 'notes', 'bunny', 'heart', 'rabbit-cookie')
+# round 2: generated-only extra runs (no legacy asset exists): the C-shaped synthetic hole and the undecorated new SVG
+EXTRA = ('syn-chole', 'new-cloud-nodecal')
 KEY = (0, 90, 180, 240, 270)
 COL = dict(legacy='#b2182b', generated='#2166ac', nosink='#1b7837')
 
@@ -208,7 +211,7 @@ def knot_zoom():
 
 if __name__ == '__main__':
     os.makedirs(FIG, exist_ok=True)
-    for s in SHAPES:
+    for s in SHAPES + EXTRA:
         contours(s)
     deflated_zoom()
     holes_zoom()

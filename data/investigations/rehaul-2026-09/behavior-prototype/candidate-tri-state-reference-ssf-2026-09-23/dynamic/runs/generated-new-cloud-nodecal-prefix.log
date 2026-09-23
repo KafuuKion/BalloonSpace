@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=generated shape=new-cloud-nodecal mode=prefix status=ran-to-requested-end frames=4 kernelElapsed=0.019797086715698242 failure=none
+WALL seconds=0.075 (runner only, excludes compile)

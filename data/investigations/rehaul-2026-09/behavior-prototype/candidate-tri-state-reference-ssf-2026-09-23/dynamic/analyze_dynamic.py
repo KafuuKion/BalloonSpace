@@ -1,10 +1,18 @@
-"""Limited stage B analysis (task TSR-SSF-B-2026-09-23). Reads only runs/*-full.jsonl, the assets named in each header,
+"""Limited stage B analysis (task TSR-SSF-B-2026-09-23; round 2 TSR-SSF-R2-2026-09-23: seven shapes, round-2 neck
+junction rule of the certifier (1.3 x knot-block half-width with the flank rule), dynamic hole-shape residual against the
+f90 hole, deflated neck/body ratio on the dynamic frames). Reads only runs/*-full.jsonl, the assets named in each header,
 the archived 269 full JSONs (red control) and the stage A certifier's neck-junction helper (imported read-only).
 Writes results/stageB-dynamic.json. No physics is run here.
 
 Definitions (all lengths in mm, areas in m^2 unless named otherwise):
-  * body: outer-loop vertices that are not in the u_J neck set and have normal-frame u < u_J (junction(asset, 1.5) of
+  * body: outer-loop vertices that are not in the u_J neck set and have normal-frame u < u_J (junction(asset, 1.3) of
     ../scripts/ssf_certifier.py, same for both arms because the normal keyframe is identical).
+  * hole shape (round 2): certifier shape_residual of the f180 hole against a similar copy of the f90 hole (vertex
+    Umeyama residual, and vertex-to-curve residual after ICP), relative to sqrt(hole area) and in mm; same for the raw
+    max key-frame hole against normal (the author's reference) for comparison.
+  * deflated neck/body (round 2): the C9 definition on a frame, the axis rotated by the body-similarity rotation: neck
+    length = axial distance from the lip midpoint to the lowest neck-set vertex, body length = axial extent of the outer
+    vertices outside the neck set.
   * similarity residual: Umeyama similarity of the frame's body vertices onto the normal body vertices; residual of
     the body vertices after mapping, RMS and max, in normal-scale mm. IoU: the frame's net polygon (outer minus holes)
     mapped by the same similarity, against the normal net polygon, rasterised on a 0.5 mm grid.
@@ -102,7 +110,7 @@ class Shape:
         self.A = cert.Asset(asset_path)
         A = self.A
         self.n_outer = [L for L in A.loops if L['kind'] == 'outer'][0]['count']
-        self.jn = cert.junction(A, 1.5)
+        self.jn = cert.junction(A, cert.BETA_J_DEFAULT)
         lip = A.noz['lips']
         O = (A.N[lip[0]] + A.N[lip[1]]) / 2
         u = (A.N[:self.n_outer] - O) @ A.ax
@@ -144,6 +152,21 @@ class Shape:
         return dict(root=float(np.linalg.norm(B[r0] - B[r1]) * 1e3), knot=float(np.linalg.norm(B[k0] - B[k1]) * 1e3),
                     lip=float(np.linalg.norm(B[l0] - B[l1]) * 1e3), upperNeck=float(-((v - lm) @ ax).min() * 1e3))
 
+    def neck_over_body(self, B, ax=None):
+        A = self.A
+        ax = A.ax if ax is None else ax
+        l0, l1 = A.noz['lips']
+        lm = (B[l0] + B[l1]) / 2
+        neck = set(self.jn['neck'])
+        bodyv = [i for i in range(self.n_outer) if i not in neck]
+        nl = float(-((B[list(neck)] - lm) @ ax).min())
+        bl = float(np.ptp((B[bodyv] - lm) @ ax))
+        return dict(neck_mm=nl * 1e3, body_mm=bl * 1e3, ratio=nl / bl)
+
+    def neck_over_body_dyn(self, B):
+        _, R, _ = self.fit(B)
+        return self.neck_over_body(B, R.T @ self.A.ax)
+
     def neck_dyn(self, B):
         _, R, _ = self.fit(B)
         return self.neck(B, R.T @ self.A.ax)
@@ -177,6 +200,13 @@ def analyse(path):
                            pressureContribution_dyn_over_mat=(h180 / HN) / mat_ratio, authorRhoH=RHO_H,
                            minOverCycle_m2=float(min(f['holeAreaSquareMeters'] for f in frames)),
                            f0_m2=fr[0]['holeAreaSquareMeters'], f270_m2=fr[270]['holeAreaSquareMeters'])
+        shapes = []
+        for L in sh.holes:
+            ids = np.arange(L['start'], L['start'] + L['count'])
+            shapes.append(dict(f180_vs_f90=cert.shape_residual(pos[90][ids], pos[180][ids]),
+                               rawMax_vs_normal=cert.shape_residual(A.N[ids], A.M[ids]),
+                               f180_vs_rawMax=cert.shape_residual(A.M[ids], pos[180][ids])))
+        out['hole']['shape'] = shapes
     # body similarity
     out['bodySimilarity'] = {str(k): sh.body_residual(pos[k]) for k in KEY}
     out['bodySimilarityKeyframes'] = dict(deflated=sh.body_residual(A.D), max=sh.body_residual(A.M))
@@ -262,6 +292,9 @@ def analyse(path):
     out['alternation']['f270_minus_normal'] = out['alternation']['f270'] - out['alternation']['normalKeyframe']
     out['alternation']['f0_minus_normal'] = out['alternation']['f0'] - out['alternation']['normalKeyframe']
     out['alternation']['f270AboveStageBLine'] = bool(out['alternation']['f270'] > out['alternation']['normalKeyframe'] + 0.1 + 1e-12)
+    # deflated neck / body (C9 definition) on the key frames and dynamic frames
+    out['neckOverBody'] = dict(normalKeyframe=sh.neck_over_body(A.N), deflatedKeyframe=sh.neck_over_body(A.D),
+                               f0=sh.neck_over_body_dyn(pos[0]), f270=sh.neck_over_body_dyn(pos[270]))
     # monotonic reinflation
     a = np.array([f['actualNetAreaSquareMeters'] for f in frames])
 
@@ -309,7 +342,7 @@ def main():
     for p in sorted(glob.glob(os.path.join(HERE, 'runs', '*-full.jsonl'))):
         r = analyse(p)
         res[f"{r['arm']}-{r['shape']}"] = r
-    out = dict(task='TSR-SSF-B-2026-09-23', redControl269=red_control(res), runs=res)
+    out = dict(task='TSR-SSF-R2-2026-09-23 limited stage B, seven shapes', redControl269=red_control(res), runs=res)
     json.dump(out, open(os.path.join(HERE, 'results', 'stageB-dynamic.json'), 'w'), indent=1)
     for k, r in res.items():
         i = r['integrity']

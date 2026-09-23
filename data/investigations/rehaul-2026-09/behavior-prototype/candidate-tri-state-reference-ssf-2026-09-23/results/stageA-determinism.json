@@ -1,101 +1,99 @@
 {
- "task": "TSR-SSF-2026-09-23 stage A determinism",
- "started": "2026-09-23 17:56:17",
+ "task": "TSR-SSF-R2-2026-09-23 stage A determinism",
+ "started": "2026-09-23 19:30:08",
  "cli": {
   "round": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 595116
+   "bytes": 595123
   },
   "treble": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 936831
+   "bytes": 936832
   },
   "notes": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 231947
+   "bytes": 231956
   },
   "bunny": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 299786
+   "bytes": 299789
   },
   "donut": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 1324170
+   "bytes": 1324190
   },
   "heart": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 535718
+   "bytes": 535724
   },
   "rabbit-cookie": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 381267
+   "bytes": 381262
   },
   "new-cloud-nodecal": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 667256
+   "bytes": 586890
   },
   "new-flower6": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 365604
+   "bytes": 365596
   },
   "new-glasses": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 1480656
+   "bytes": 1480659
   },
   "new-star5": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 337461
+   "bytes": 337464
   },
   "new-tadpole": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 321939
+   "bytes": 321949
   },
   "syn-chole": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 606263
+   "bytes": 606291
   },
   "syn-disc": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 690390
+   "bytes": 690375
   },
   "syn-ellhole25": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 1632454
+   "bytes": 1632427
   },
   "syn-ellhole5": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 1491849
+   "bytes": 1491836
   },
   "syn-offcentre": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 1408781
+   "bytes": 1408787
   },
   "syn-thinring": {
    "twoRunsByteIdentical": true,
    "identicalToGeneratedAssets": true,
-   "bytes": 45013
+   "bytes": 45078
   },
   "syn-uarm": {
-   "twoRunsByteIdentical": true,
-   "identicalToGeneratedAssets": true,
-   "bytes": 378420
+   "generationFailed": true
   }
  },
  "rk4": {
@@ -104,8 +102,8 @@
    "maxDiff_mm_240_480": 1.680072297996111e-12
   },
   "treble": {
-   "maxDiff_mm_120_240": 3.1697608627266775e-12,
-   "maxDiff_mm_240_480": 1.2911564428300668e-12
+   "maxDiff_mm_120_240": 3.4937864828186483e-12,
+   "maxDiff_mm_240_480": 2.9448391048725984e-12
   },
   "notes": {
    "maxDiff_mm_120_240": 1.2875715499064634e-12,
@@ -116,8 +114,8 @@
    "maxDiff_mm_240_480": 1.3334236103572997e-12
   },
   "donut": {
-   "maxDiff_mm_120_240": 4.245786650252757e-12,
-   "maxDiff_mm_240_480": 1.447553722489536e-12
+   "maxDiff_mm_120_240": 4.0474634163828865e-12,
+   "maxDiff_mm_240_480": 1.4443570596498131e-12
   },
   "heart": {
    "maxDiff_mm_120_240": 1.342635627393543e-12,
@@ -128,16 +126,16 @@
    "maxDiff_mm_240_480": 1.2658490090568384e-12
   },
   "new-cloud-nodecal": {
-   "maxDiff_mm_120_240": 1.8073121439532109e-12,
-   "maxDiff_mm_240_480": 2.7755575615628914e-12
+   "maxDiff_mm_120_240": 1.8906416838689213e-12,
+   "maxDiff_mm_240_480": 2.5559253454202262e-12
   },
   "new-flower6": {
    "maxDiff_mm_120_240": 2.220446049250313e-12,
    "maxDiff_mm_240_480": 2.342018036142089e-12
   },
   "new-glasses": {
-   "maxDiff_mm_120_240": 2.268878675608915e-11,
-   "maxDiff_mm_240_480": 3.1264164235997257e-12
+   "maxDiff_mm_120_240": 3.449579246329854e-11,
+   "maxDiff_mm_240_480": 4.39205126597841e-12
   },
   "new-star5": {
    "maxDiff_mm_120_240": 2.355138688025663e-12,
@@ -148,49 +146,80 @@
    "maxDiff_mm_240_480": 3.4421390178013258e-12
   },
   "syn-chole": {
-   "maxDiff_mm_120_240": 1.2588308695936153e-11,
-   "maxDiff_mm_240_480": 2.830524433501838e-12
+   "maxDiff_mm_120_240": 1.1119608289224583e-10,
+   "maxDiff_mm_240_480": 8.415754163880617e-12
   },
   "syn-disc": {
    "maxDiff_mm_120_240": 1.7235296186091125e-12,
    "maxDiff_mm_240_480": 3.834691684006084e-12
   },
   "syn-ellhole25": {
-   "maxDiff_mm_120_240": 3.2878350919498196e-12,
-   "maxDiff_mm_240_480": 2.895107444979072e-12
+   "maxDiff_mm_120_240": 2.9205407954182373e-12,
+   "maxDiff_mm_240_480": 3.070725159912542e-12
   },
   "syn-ellhole5": {
-   "maxDiff_mm_120_240": 7.395285487712795e-12,
-   "maxDiff_mm_240_480": 2.6950077933603725e-12
+   "maxDiff_mm_120_240": 3.0303191209571215e-12,
+   "maxDiff_mm_240_480": 2.494915946531976e-12
   },
   "syn-offcentre": {
-   "maxDiff_mm_120_240": 2.8206875982171632e-11,
-   "maxDiff_mm_240_480": 3.967397163063965e-12
+   "maxDiff_mm_120_240": 2.846785897545695e-11,
+   "maxDiff_mm_240_480": 3.29952978311034e-12
   },
   "syn-thinring": {
-   "maxDiff_mm_120_240": 3.395038773686749e-10,
-   "maxDiff_mm_240_480": 2.3093706409668854e-11
-  },
-  "syn-uarm": {
-   "maxDiff_mm_120_240": 1.5895974606912447e-12,
-   "maxDiff_mm_240_480": 3.2770391163218097e-12
+   "maxDiff_mm_120_240": 5.0231181604153074e-11,
+   "maxDiff_mm_240_480": 7.084580093039168e-12
   }
  },
  "rk4OrderTreble": {
   "reference_steps": 480,
   "maxDiff_mm": {
-   "2": 3.9486534120050354e-05,
-   "4": 2.4400489528598655e-06,
-   "8": 1.574809569708842e-07,
-   "16": 1.0001404768796363e-08,
-   "32": 6.303688544723506e-10
+   "2": 4.144984283888991e-05,
+   "4": 2.762509699023438e-06,
+   "8": 1.7820698716475575e-07,
+   "16": 1.131449197502293e-08,
+   "32": 7.129067981210707e-10
   },
   "reductionPerDoubling": [
-   16.182681119479206,
-   15.49424768425171,
-   15.745883764470072,
-   15.865956412405598
+   15.004415316095596,
+   15.50169128031689,
+   15.750330422095209,
+   15.87092731454277
   ]
  },
- "finished": "2026-09-23 17:56:50"
+ "bemSub": {
+  "treble": {
+   "1": 0.00014924738603179562,
+   "2": 4.2963364552449583e-05
+  },
+  "donut": {
+   "1": 0.0001097460251522305,
+   "2": 3.699494345143888e-05
+  },
+  "new-glasses": {
+   "1": 0.0021820160159951806,
+   "2": 0.0005184332503330956
+  },
+  "syn-chole": {
+   "1": 0.015331673157307985,
+   "2": 0.0035433579138125114
+  },
+  "syn-ellhole25": {
+   "1": 5.6927680340268625e-05,
+   "2": 1.6205412496442665e-05
+  },
+  "syn-ellhole5": {
+   "1": 0.00012825268962995642,
+   "2": 2.9904453744051935e-05
+  },
+  "syn-offcentre": {
+   "1": 0.0009446933750150303,
+   "2": 0.0003169256654147685
+  },
+  "syn-thinring": {
+   "1": 0.007195513753742403,
+   "2": 0.004465007240280063
+  }
+ },
+ "bemSubResumed": "2026-09-23 20:22:23",
+ "finished": "2026-09-23 20:25:55"
 }
