@@ -1,7 +1,7 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W38. Build (from behavior-prototype):
+// Decision 272 world-contact math gates W1-W38 and phase 3 batch P3-0 gates W39-W45. Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
@@ -76,7 +76,7 @@ private func assetKernel(
 /// Star polygon triangulated as a fan from `center` (appended as the last particle); rest = current positions.
 private func fanKernel(
     boundary: [Vec2], center: Vec2, mu: Double = 1.0, mass: Double = 1e-9, velocities: [Vec2]? = nil,
-    fixed: Set<Int> = [], airDrag: Double = 0.0, tau: Double = 0.0, rest: [Vec2]? = nil
+    fixed: Set<Int> = [], airDrag: Double = 0.0, tau: Double = 0.0, rest: [Vec2]? = nil, fillScale: (deflated: Double, max: Double) = (1.0, 1.0)
 ) throws -> Kernel {
     let positions = boundary + [center]
     let restPositions = rest ?? positions
@@ -88,7 +88,7 @@ private func fanKernel(
     let reference = ReferenceShape(
         restPositions: restPositions, rings: [Ring(indices: Array(0..<c), role: .outer)],
         distanceConstraints: [], angleConstraints: [],
-        fillCurve: FillCurve(deflatedArea: abs(area), normalArea: abs(area), maxArea: abs(area)),
+        fillCurve: FillCurve(deflatedArea: abs(area) * fillScale.deflated, normalArea: abs(area), maxArea: abs(area) * fillScale.max),
         neck: nil, triangleConstraints: triangles
     )
     let inverseMasses = positions.indices.map { fixed.contains($0) ? 0.0 : 1.0 / mass }
@@ -335,7 +335,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     let fanVelocities = (0..<13).map { i in Vec2(x: 0.05 * sin(Double(i)), y: 0.05 * cos(Double(i))) }
     var kernelB = try fanKernel(boundary: square, center: Vec2(x: 0.05, y: 0.05), mu: 60.0, mass: 1e-3, velocities: fanVelocities, fixed: [0], airDrag: 2e-3, tau: 0.04)
     kernelB.setGrab(GrabConstraint(vertex: 6, target: Vec2(x: 0.12, y: 0.11)))
-    var worldB = try World(bodies: [kernelB], configuration: WorldConfiguration(newtonStart: .committedStart))
+    var worldB = try World(bodies: [kernelB], configuration: WorldConfiguration(newtonStart: .committedStart, inputHoldMode: true))
     for frame in 0..<3 {
         let target = Vec2(x: 0.1 + 0.01 * Double(frame + 1), y: 0.1 + 0.005 * Double(frame + 1))
         kernelB.setGrab(GrabConstraint(vertex: 6, target: target))
@@ -361,7 +361,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     let grabStart = asset.normal[grabVertex]
     let direction = (nearCenter - grabStart) / (nearCenter - grabStart).length
     var kernelC = try assetKernel(asset, totalMass: mass.totalMass, airDrag: mass.airDrag, fixed: [84, 83])
-    var worldC = try World(bodies: [kernelC], configuration: WorldConfiguration(newtonStart: .committedStart))
+    var worldC = try World(bodies: [kernelC], configuration: WorldConfiguration(newtonStart: .committedStart, inputHoldMode: true))
     var controlC = kernelC
     var notesSubsteps = 0
     var notesOuter = 0
@@ -1224,7 +1224,7 @@ private func testW16AtomicSeedFailure() throws {
     let speed = 1.5
     let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: speed))
     let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -speed))
-    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [lower, upper]))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [lower, upper], inputHoldMode: true))
     world.setFill(0.7, body: 0)
     let before = stateSnapshot(world)
     let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
@@ -2656,6 +2656,580 @@ private func testW38CertifiedPathWork() throws {
     print("W38 expected=\(expected) certifiedLeg=\(alongLeg) rel=\(abs(alongLeg - expected) / expected) chordIntegral=\(alongChord) legs=\(certified.polylineLegs) | chordMeetsSquare seeds \(seedValues.joined(separator: " ")) | crossBodyOnly chordEvent=(point owner \(pairChord!.event!.pointOwner), edge owner \(pairChord!.event!.edgeOwner)) booked=\(chordValue) \(crossValues.joined(separator: " "))")
 }
 
+// MARK: Input schedule, input ledger and damping guard (phase 3 batch P3-0)
+
+private let frameDt = 1.0 / 120.0
+
+private func testW39InputChannels() throws {
+    // Target channel: constant before the first knot and after the last, exact at knots, linear between.
+    let a = Vec2(x: 0.01, y: -0.02), b = Vec2(x: 0.013, y: -0.018)
+    var target = PiecewiseLinearInput(a, at: 0.0)
+    try expect(target.value(at: -1.0) == a && target.value(at: 3.0) == a, "a single knot is a constant")
+    target.ramp(to: b, from: 0.1, duration: 0.2)
+    let middle = target.value(at: 0.2)
+    try expect(target.value(at: 0.1) == a && target.value(at: 0.1 + 0.2) == b && target.value(at: 0.05) == a && target.value(at: 0.7) == b,
+               "the ramp starts at u(t0) and ends at the commanded value exactly")
+    try expect((middle - (a + b) * 0.5).length <= 1e-17, "linear between knots: \(middle)")
+    // A new command at t=0.2 starts from the current value (continuity) and drops the old tail.
+    target.ramp(to: a, from: 0.2, duration: 0.1)
+    try expect(target.value(at: 0.2) == middle && target.value(at: 0.2 + 0.1) == a && target.knots.count == 2, "a later command continues from u(t)")
+    var constant = PiecewiseLinearInput(0.25, at: 0.0)
+    constant.ramp(to: 0.25, from: 0.0, duration: 1.0)
+    try expect([0.0, 0.3, 0.7, 1.0].allSatisfy { constant.value(at: $0) == 0.25 }, "equal knots give the value bitwise")
+    // Rate channel: exact integral; any split sums to the whole; zero outside the interval.
+    var rate = PiecewiseConstantRateInput()
+    try expect(rate.integral(from: 0.0, to: 1.0) == 0.0, "an empty rate channel is zero")
+    rate.set(rate: 12.0, from: 0.1, to: 0.3)
+    let whole = rate.integral(from: 0.0, to: 1.0)
+    let cuts = [0.0, 0.1, 0.1375, 0.2, 0.25, 0.3, 0.9]
+    let pieces = zip(cuts, cuts.dropFirst()).map { rate.integral(from: $0, to: $1) }
+    try expect(abs(whole - 2.4) <= 1e-15 && abs(pieces.reduce(0.0, +) - whole) <= 4e-16 && rate.integral(from: 0.3, to: 0.9) == 0.0,
+               "piecewise constant rate integrates exactly: whole \(whole) pieces \(pieces)")
+    // Commands in a World: a target move of the same grab is scheduled (the Kernel keeps its target until the step);
+    // a new grab, a changed vertex and a release act at once; hold mode acts at once.
+    let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-3, fillScale: (0.6, 1.4))
+    let start = body.state.positions[0]
+    var world = try World(bodies: [body])
+    world.setGrab(GrabConstraint(vertex: 0, target: start, compliance: 0.1), body: 0)
+    try expect(world.bodies[0].kernel.grab?.target == start && world.inputs.grabTargets[0] != nil, "a new grab acts at once")
+    let moved = start + Vec2(x: 0.002, y: 0.0)
+    world.setGrab(GrabConstraint(vertex: 0, target: moved, compliance: 0.1), body: 0)
+    world.setFill(0.6, body: 0)
+    try expect(world.bodies[0].kernel.grab?.target == start && world.bodies[0].kernel.fill == 0.5 && world.inputs.pendingGrabTargets[0] == moved && world.inputs.pendingFills[0] == 0.6,
+               "a target move and a fill level wait for the frame start")
+    let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+    try expect(result.stopReason.isSuccess && result.segments.map(\.inputTime) == [0.5 * frameDt, frameDt] && world.inputTime == world.time,
+               "pieces commit their end input time: \(result.segments.map(\.inputTime))")
+    let targets = result.segments.map { $0.grabTargets[0]! }
+    try expect((targets[0] - (start + moved) * 0.5).length <= 1e-17 && targets[1] == moved && world.bodies[0].kernel.grab?.target == moved,
+               "each piece takes the target at its end: \(targets)")
+    let fills = result.segments.map { $0.fills[0] }
+    try expect(abs(fills[0] - 0.55) <= 1e-15 && abs(fills[1] - 0.6) <= 1e-15, "fill advances by the integrated rate: \(fills)")
+    // Readings of the last piece against the committed state: grab force (u1 - x1_v)/c and cavity residual A(x1) - A_goal(f1),
+    // with the area summed over the ring and the goal taken from the fill curve.
+    let x1 = world.bodies[0].kernel.state.positions
+    let xMiddle = world.bodies[0].kernel.state.previousPositions
+    let forceExpected = (moved - x1[0]) / 0.1
+    let ring = world.bodies[0].kernel.reference.rings[0].indices
+    let goal = world.bodies[0].kernel.reference.fillCurve.area(at: 0.6)
+    let residualExpected = Geometry.signedArea(positions: x1, indices: ring) - goal
+    let residualAtStart = Geometry.signedArea(positions: xMiddle, indices: ring) - goal
+    let areaTolerance = 1e-12 * goal
+    try expect((result.segments[1].grabForces[0]! - forceExpected).length <= 1e-12 * forceExpected.length && result.segments[0].grabForces[0] != nil,
+               "grabForces must be (u1 - x1_v)/c: \(result.segments[1].grabForces[0]!) vs \(forceExpected)")
+    try expect(abs(result.segments[1].areaResiduals[0] - residualExpected) <= areaTolerance && abs(residualAtStart - residualExpected) >= 1e3 * areaTolerance,
+               "areaResiduals must be A(x1) - A_goal(f1): \(result.segments[1].areaResiduals[0]) vs \(residualExpected) (at the piece start \(residualAtStart))")
+    try expect(!world.inputs.grabSwitched[0], "a committed piece books the recorded grab event")
+    world.setGrab(GrabConstraint(vertex: 3, target: world.bodies[0].kernel.state.positions[3], compliance: 0.1), body: 0)
+    try expect(world.bodies[0].kernel.grab?.vertex == 3 && world.inputs.pendingGrabTargets[0] == nil && world.inputs.grabSwitched[0], "a changed vertex acts at once")
+    let vertexTarget = world.bodies[0].kernel.state.positions[3]
+    world.setGrab(GrabConstraint(vertex: 3, target: vertexTarget, compliance: 0.2), body: 0)
+    try expect(world.bodies[0].kernel.grab?.compliance == 0.2 && world.bodies[0].kernel.grab?.target == vertexTarget && world.inputs.pendingGrabTargets[0] == nil
+               && world.inputs.switchedGrabs[0]?.compliance == 0.2, "a changed compliance acts at once")
+    world.setGrab(nil, body: 0)
+    try expect(world.bodies[0].kernel.grab == nil && world.inputs.grabTargets[0] == nil && world.inputs.grabSwitched[0] && world.inputs.switchedGrabs[0] == nil, "a release acts at once")
+    let regrabTarget = vertexTarget + Vec2(x: 5e-4, y: 0.0)
+    world.setGrab(GrabConstraint(vertex: 3, target: regrabTarget, compliance: 0.2), body: 0)
+    try expect(world.bodies[0].kernel.grab?.target == regrabTarget && world.inputs.pendingGrabTargets[0] == nil && world.inputs.switchedGrabs[0]?.target == regrabTarget,
+               "a release and a regrab before the next piece are one recorded event that ends at the regrab")
+    var held = try World(bodies: [body], configuration: WorldConfiguration(inputHoldMode: true))
+    held.setGrab(GrabConstraint(vertex: 0, target: start, compliance: 0.1), body: 0)
+    held.setGrab(GrabConstraint(vertex: 0, target: moved, compliance: 0.1), body: 0)
+    held.setFill(0.6, body: 0)
+    try expect(held.bodies[0].kernel.grab?.target == moved && held.bodies[0].kernel.fill == 0.6 && held.inputs.pendingGrabTargets[0] == nil, "hold mode acts at once")
+    print("W39 rampMiddle=(\(middle.x),\(middle.y)) rateWhole=\(whole) splitSum=\(pieces.reduce(0.0, +)) pieceTargets=\(targets.map { [$0.x, $0.y] }) pieceFills=\(fills) inputTime=\(world.inputTime) grabForce=(\(forceExpected.x),\(forceExpected.y)) areaResidual=\(residualExpected) areaResidualAtPieceStart=\(residualAtStart)")
+}
+
+/// Fan disc whose cavity goal moves with fill (deflated 0.6 A, max 1.4 A), shared-cavity, tau 0.04.
+private func inflatingFan(mass: Double = 1e-3, mu: Double = 1.0, airDrag: Double = 0.0) throws -> Kernel {
+    try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: mu, mass: mass, airDrag: airDrag, tau: 0.04, fillScale: (0.6, 1.4))
+}
+
+/// Fan disc with a fill-dependent inflation reference (deflated 0.8x, normal, max 1.1x about the centre) and per-triangle
+/// cavity goals, tau 0.04: the material reference, the shared-cavity goal and the 271 material dissipation all move with
+/// the fill, and the reference has a slope kink at f = 0.5 (area slope 0.72 A below, 0.42 A above).
+private func referenceFan(mass: Double = 1e-2, mu: Double = 60.0, airDrag: Double = 1e-2) throws -> Kernel {
+    let positions = circle(center: .zero, radius: 0.005, count: 16) + [Vec2.zero]
+    let c = positions.count - 1
+    let deflated = positions.map { $0 * 0.8 }
+    let maximum = positions.map { $0 * 1.1 }
+    let triangles = try (0..<c).map { i in
+        try TriangleShapeConstraint(i0: i, i1: (i + 1) % c, i2: c, referencePositions: positions, shearModulusMu2D: mu)
+    }
+    let areas = try (0..<c).map { i -> TriangleAreaConstraint in
+        let indices = [i, (i + 1) % c, c]
+        return try TriangleAreaConstraint(
+            i0: i, i1: (i + 1) % c, i2: c, deflatedArea: Geometry.signedArea(positions: deflated, indices: indices),
+            normalArea: Geometry.signedArea(positions: positions, indices: indices), maxArea: Geometry.signedArea(positions: maximum, indices: indices)
+        )
+    }
+    let reference = ReferenceShape(
+        restPositions: positions, rings: [Ring(indices: Array(0..<c), role: .outer)], distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(
+            deflatedArea: areas.reduce(0.0) { $0 + $1.deflatedArea }, normalArea: areas.reduce(0.0) { $0 + $1.normalArea },
+            maxArea: areas.reduce(0.0) { $0 + $1.maxArea }
+        ),
+        neck: nil, triangleConstraints: triangles, triangleAreaConstraints: areas,
+        inflationReferenceGeometry: InflationReferenceGeometry(deflatedPositions: deflated, normalPositions: positions, maxPositions: maximum)
+    )
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: Array(repeating: .zero, count: positions.count), inverseMasses: Array(repeating: 1.0 / mass, count: positions.count)),
+        reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04)
+    )
+}
+
+/// Ledger of a single-body run from its current state: `command` issues the frame-start commands of frame n = 1...frames.
+/// Returns the residual Delta KE + Delta Pi + dissipation - input, the booked input, the sum of |input| over the pieces
+/// and the balance without the input.
+private func ledgerRun(_ world: inout World, frames: Int, substeps: Int, gravity: Vec2 = .zero, command: (inout World, Int) -> Void) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
+    let masses = world.bodies[0].kernel.state.inverseMasses.map { $0 > 0.0 ? 1.0 / $0 : 0.0 }
+    func kinetic(_ world: World) -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+    let kinetic0 = kinetic(world)
+    let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    var dissipation = 0.0
+    var input = 0.0
+    var scale = 0.0
+    for frame in 1...frames {
+        command(&world, frame)
+        let step = world.step(dt: frameDt, substeps: substeps, gravity: gravity)
+        try expect(step.stopReason.isSuccess, "ledger run substeps \(substeps) frame \(frame): \(step.stopReason)")
+        for segment in step.segments {
+            dissipation += segment.dragDissipation + segment.materialDissipation
+            input += segment.gasInputWork + segment.handWork
+            scale += abs(segment.gasInputWork) + abs(segment.handWork)
+        }
+    }
+    let balance = kinetic(world) - kinetic0 + (world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0) + dissipation
+    return (balance - input, input, scale, balance)
+}
+
+/// Stored energy of body 0 of `world` at `positions` with its Kernel moved to `fill` (grab removed): the E of the ledger's
+/// Delta Pi, evaluated through `World.storedEnergy`.
+private func storedAtFill(_ world: World, positions: [Vec2], fill: Double) throws -> Double {
+    var probe = world.bodies[0].kernel
+    probe.setGrab(nil)
+    probe.setFill(fill)
+    probe.updateActiveInflationReference(mode: world.configuration.inflationReferenceMode)
+    return try World(bodies: [probe], configuration: WorldConfiguration(inputHoldMode: true)).storedEnergy(positions: [positions])
+}
+
+private func testW40RampWithoutCommandsEqualsHold() throws {
+    // Constant inputs: the ramp schedule and the zero-order hold commit bitwise the same states, with zero input work.
+    func run(hold: Bool, recommand: Bool) throws -> (snapshot: [String], work: Double) {
+        var body = try inflatingFan(airDrag: 1e-2)
+        body.setGrab(GrabConstraint(vertex: 2, target: body.state.positions[2] + Vec2(x: 0.001, y: 0.0), compliance: 0.1))
+        body.setFill(0.55)
+        var world = try World(bodies: [body], configuration: WorldConfiguration(inputHoldMode: hold))
+        var work = 0.0
+        for _ in 0..<6 {
+            if recommand {
+                world.setFill(0.55, body: 0)
+                world.setGrab(world.bodies[0].kernel.grab, body: 0)
+            }
+            let result = world.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81))
+            try expect(result.stopReason.isSuccess, "constant-input run must advance: \(result.stopReason)")
+            work += result.segments.reduce(0.0) { $0 + abs($1.gasInputWork) + abs($1.handWork) }
+        }
+        return (stateSnapshot(world) + ["\(world.inputTime.bitPattern)"], work)
+    }
+    let held = try run(hold: true, recommand: false)
+    let ramp = try run(hold: false, recommand: false)
+    let recommanded = try run(hold: false, recommand: true)
+    try expect(held.snapshot == ramp.snapshot && ramp.snapshot == recommanded.snapshot, "constant inputs must commit bitwise the same state in both modes")
+    try expect(held.work == 0.0 && ramp.work == 0.0 && recommanded.work == 0.0, "constant inputs book no input work")
+    print("W40 frames=6 substeps=2 holdEqualsRamp=true recommandedEqualsRamp=true inputWork=\(ramp.work)")
+}
+
+/// End positions of one frame solved with k substeps; `command` issues the frame-start commands.
+private func splitSeries(hold: Bool, make: () throws -> Kernel, command: (inout World) -> Void) throws -> [Int: [Vec2]] {
+    var result: [Int: [Vec2]] = [:]
+    for k in [1, 2, 4, 8, 64] {
+        var world = try World(bodies: [try make()], configuration: WorldConfiguration(inputHoldMode: hold))
+        command(&world)
+        let step = world.step(dt: frameDt, substeps: k, gravity: .zero)
+        try expect(step.stopReason.isSuccess && step.splits == 0, "k=\(k) hold=\(hold) must advance unsplit: \(step.stopReason)")
+        result[k] = world.bodies[0].kernel.state.positions
+    }
+    return result
+}
+
+private func testW41RampSplitConsistency() throws {
+    // Design 0.6 R-P3-0b: with the reference the 64-substep ramp solution of one frame, the ramp end states of 1, 2, 4, 8
+    // substeps converge to first order (adjacent ratios 1.6-2.4); the zero-order hold stays O(frame) away (all adjacent
+    // ratios < 1.3). One piece takes u(t1) in both modes, so k=1 is the same state bitwise. Both bands depend on the
+    // fixture's regime: in the first-order relaxation limit x' = (u - x)/tau the ramp ratios are 2.03, 2.07, 2.14 and the
+    // hold ratios 1.0; in the inertial soft-oscillator limit x'' = w^2 (u - x) they are 2.54, 2.36, 2.31 and 1.43, 1.28,
+    // 1.16, outside both bands at k=1. These fixtures lie between the two limits.
+    func distance(_ a: [Vec2], _ b: [Vec2]) -> Double { sqrt(zip(a, b).reduce(0.0) { $0 + ($1.0 - $1.1).lengthSquared }) }
+    var report: [String] = []
+    func check(_ label: String, make: () throws -> Kernel, command: (inout World) -> Void) throws {
+        let ramp = try splitSeries(hold: false, make: make, command: command)
+        let hold = try splitSeries(hold: true, make: make, command: command)
+        let reference = ramp[64]!
+        let rampErrors = [1, 2, 4, 8].map { distance(ramp[$0]!, reference) }
+        let holdErrors = [1, 2, 4, 8].map { distance(hold[$0]!, reference) }
+        let rampRatios = zip(rampErrors, rampErrors.dropFirst()).map { $0 / $1 }
+        let holdRatios = zip(holdErrors, holdErrors.dropFirst()).map { $0 / $1 }
+        try expect(rampRatios.allSatisfy { $0 >= 1.6 && $0 <= 2.4 }, "\(label): ramp split must converge to first order: errors \(rampErrors) ratios \(rampRatios)")
+        try expect(ramp[1]! == hold[1]!, "\(label): a single piece takes u(t1) in both modes")
+        try expect(holdRatios.allSatisfy { $0 < 1.3 }, "\(label): the zero-order hold must not converge to the ramp: errors \(holdErrors) ratios \(holdRatios)")
+        report.append("\(label): rampErrors=\(rampErrors) rampRatios=\(rampRatios) holdErrors=\(holdErrors) holdRatios=\(holdRatios) hold64=\(distance(hold[64]!, reference)) displacement64=\(distance(reference, try make().state.positions))")
+    }
+    let disc = { try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-2, tau: 0.04) }
+    let grabStart = try disc().state.positions[0]
+    try check("grab", make: {
+        var body = try disc()
+        body.setGrab(GrabConstraint(vertex: 0, target: grabStart, compliance: 0.1))
+        return body
+    }, command: { $0.setGrab(GrabConstraint(vertex: 0, target: grabStart + Vec2(x: 0.003, y: 0.0), compliance: 0.1), body: 0) })
+    try check("fill", make: { try inflatingFan() }, command: { $0.setFill(0.6, body: 0) })
+    print("W41 " + report.joined(separator: " | "))
+}
+
+private func testW42InputTimeAtomicity() throws {
+    // (i) A failed piece leaves the committed input time, fill and grab target and keeps the laid-out command (W16 squeeze).
+    let thickness = 1e-3
+    let length = 0.01
+    let rail0 = (0...4).map { Vec2(x: Double($0) * length / 4.0, y: 0.0) }
+    let rail1 = rail0.map { $0 + Vec2(x: 0.0, y: thickness) }
+    var strip = try stripKernel(rail0: rail0, rail1: rail1)
+    let grabStart = strip.state.positions[0]
+    strip.setGrab(GrabConstraint(vertex: 0, target: grabStart, compliance: 1.0))
+    let gap = 0.5 * hContact
+    let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
+    let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [lower, upper]))
+    let commanded = grabStart + Vec2(x: 0.001, y: 0.0)
+    world.setFill(0.7, body: 0)
+    world.setGrab(GrabConstraint(vertex: 0, target: commanded, compliance: 1.0), body: 0)
+    let before = stateSnapshot(world)
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    guard let failure = result.failure else { throw TestFailure.assertion("the squeeze must fail") }
+    try expect(result.stopReason == .seedInfeasible && failure.splitDepth == 3, "fixture: seed infeasible at depth 3: \(result.stopReason) depth \(failure.splitDepth)")
+    try expect(stateSnapshot(world) == before && world.inputTime == 0.0 && world.inputStartFills == [0.5] && world.bodies[0].kernel.grab?.target == grabStart,
+               "a failed piece must not advance the input time, the fill or the grab target: inputTime \(world.inputTime)")
+    let pieceFill = 0.5 + 0.2 / 8.0
+    let pieceTarget = grabStart + Vec2(x: 0.001 / 8.0, y: 0.0)
+    try expect(failure.inputTime == 0.0 && abs(failure.inputFills[0] - pieceFill) <= 1e-15 && (failure.inputGrabs[0]!.target - pieceTarget).length <= 1e-18,
+               "the frozen record must carry the inputs of the failed piece end: fill \(failure.inputFills[0]) target \(failure.inputGrabs[0]!.target)")
+    let remaining = world.inputs.fillRates[0].integral(from: world.inputTime, to: hSegment)
+    try expect(abs(remaining - 0.2) <= 1e-15 && world.inputs.grabTarget(body: 0, at: hSegment) == commanded, "the command must stay scheduled: fill \(remaining)")
+    // (ii) A successful split (W22): every half takes its own end input and the halves accumulate to the frame end.
+    let radius = 0.005
+    var body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+    let start = body.state.positions[4]
+    body.setGrab(GrabConstraint(vertex: 4, target: start, compliance: 1.0))
+    let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
+    var split = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    let end = start + Vec2(x: 0.0, y: 0.002)
+    split.setGrab(GrabConstraint(vertex: 4, target: end, compliance: 1.0), body: 0)
+    split.setFill(0.6, body: 0)
+    let halves = split.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(halves.stopReason.isSuccess && halves.splits == 1 && halves.segments.map(\.h) == [0.5 * hSegment, 0.5 * hSegment], "fixture: one successful split: \(halves.stopReason) \(halves.segments.map(\.h))")
+    let fills = halves.segments.map { $0.fills[0] }
+    let targets = halves.segments.map { $0.grabTargets[0]! }
+    try expect(halves.segments.map(\.inputTime) == [0.5 * hSegment, hSegment] && split.inputTime == split.time && split.time == hSegment,
+               "the halves must commit their own end input times and reach the frame end: \(halves.segments.map(\.inputTime))")
+    try expect(abs(fills[0] - 0.55) <= 1e-15 && abs(fills[1] - 0.6) <= 1e-15 && abs(split.bodies[0].kernel.fill - 0.6) <= 1e-15,
+               "each half must take the fill at its own end: \(fills)")
+    try expect((targets[0] - (start + end) * 0.5).length <= 1e-18 && (targets[1] - end).length <= 1e-18, "each half must take the target at its own end: \(targets)")
+    // (iii) The laid-out command survives a failure and is continued: without splits the whole piece fails; two half frames
+    // without a new command then advance the rest of the same ramp from the committed input time, bitwise like (ii).
+    var resumed = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], maxSplitDepth: 0))
+    resumed.setGrab(GrabConstraint(vertex: 4, target: end, compliance: 1.0), body: 0)
+    resumed.setFill(0.6, body: 0)
+    let unsplit = resumed.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(unsplit.failure != nil && unsplit.segments.isEmpty && resumed.inputTime == 0.0, "fixture: the unsplit piece must fail: \(unsplit.stopReason)")
+    var resumedSegments: [WorldSegmentDiagnostic] = []
+    for _ in 0..<2 {
+        let half = resumed.step(dt: 0.5 * hSegment, substeps: 1, gravity: .zero)
+        try expect(half.stopReason.isSuccess && half.splits == 0, "a half frame without a new command must advance: \(half.stopReason)")
+        resumedSegments += half.segments
+    }
+    let resumedFills = resumedSegments.map { $0.fills[0] }
+    let resumedTargets = resumedSegments.map { $0.grabTargets[0]! }
+    try expect(resumedFills == fills && resumedTargets == targets && stateSnapshot(resumed) == stateSnapshot(split) && resumed.inputTime == split.inputTime,
+               "after the failure the pieces must continue the laid-out ramp: fills \(resumedFills) targets \(resumedTargets.map { [$0.x, $0.y] })")
+    print("W42 failed: reason=\(result.stopReason) depth=\(failure.splitDepth) inputTime=\(world.inputTime) pieceFill=\(failure.inputFills[0]) pieceTarget=(\(failure.inputGrabs[0]!.target.x),\(failure.inputGrabs[0]!.target.y)) scheduledFill=\(remaining) | split: h=\(halves.segments.map(\.h)) inputTimes=\(halves.segments.map(\.inputTime)) fills=\(fills) targets=\(targets.map { [$0.x, $0.y] }) | resumed after \(unsplit.stopReason): fills=\(resumedFills) equalsSplit=true")
+}
+
+private func testW43InputLedger() throws {
+    // (i) Booked values against an independent evaluation at the committed x1 (real round asset: the inflation reference
+    // moves the cavity goal and the material energy with the fill). Grab: ((u1 - x1)/c).(u1 - u0) in closed form; fill: a
+    // central difference of World.storedEnergy (the E of the ledger's Delta Pi) with the Kernel at f1 +- 1e-5, times df.
+    // The derivative of the whole incremental potential, which adds the fill dependence of the 271 material dissipation
+    // D_mat(x1; x0), is a different quantity and must be told apart.
+    let asset = try loadAsset("round")
+    let original = try assetKernel(asset, airDrag: 1e-2)
+    let grabVertex = asset.rings[0].indices.max { original.state.positions[$0].x < original.state.positions[$1].x }!
+    var kernel = original
+    let grabStart = kernel.state.positions[grabVertex]
+    let c = 1e-2
+    kernel.setGrab(GrabConstraint(vertex: grabVertex, target: grabStart, compliance: c))
+    kernel.setFill(0.52)
+    var world = try World(bodies: [kernel])
+    _ = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let grabEnd = grabStart + Vec2(x: 0.004, y: 0.001)
+    world.setGrab(GrabConstraint(vertex: grabVertex, target: grabEnd, compliance: c), body: 0)
+    world.setFill(0.53, body: 0)
+    let committed = world
+    let result = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && result.segments.count == 1, "round step must advance: \(result.stopReason)")
+    let piece = result.segments[0]
+    let x0 = world.bodies[0].kernel.state.previousPositions
+    let x1 = world.bodies[0].kernel.state.positions
+    let du = grabEnd - grabStart
+    let handExpected = Vec2.dot((grabEnd - x1[grabVertex]) / c, du)
+    try expect(abs(piece.handWork - handExpected) <= 1e-12 * abs(handExpected), "handWork must be ((u1-x1)/c).du: \(piece.handWork) vs \(handExpected)")
+    // The design 0.4 difference E(x1;u1) - E(x1;u0) is this minus |du|^2/(2c) exactly.
+    let handDifference = ((x1[grabVertex] - grabEnd).lengthSquared - (x1[grabVertex] - grabStart).lengthSquared) / (2.0 * c)
+    try expect(abs(handDifference - (handExpected - du.lengthSquared / (2.0 * c))) <= 1e-12 * du.lengthSquared / c, "difference and derivative rules must differ by |du|^2/(2c)")
+    func stored(fill: Double) throws -> Double { try storedAtFill(committed, positions: x1, fill: fill) }
+    func incrementalPotential(fill: Double) throws -> Double {
+        var probe = committed.bodies[0].kernel
+        probe.setGrab(nil)
+        probe.setFill(fill)
+        probe.updateActiveInflationReference(mode: committed.configuration.inflationReferenceMode)
+        let probeWorld = try World(bodies: [probe], configuration: WorldConfiguration(inputHoldMode: true))
+        let layout = probeWorld.makeLayout(bodyIndices: [0])
+        let positions = probeWorld.islandPositions(layout: layout, bodyPositions: [x1])
+        return probeWorld.assemble(layout: layout, positions: positions, substepStart: [x0], inertialTarget: [x1], h: frameDt).system.energy
+    }
+    let central = (try stored(fill: 0.53 + 1e-5) - (try stored(fill: 0.53 - 1e-5))) / 2e-5
+    let gasExpected = central * (0.53 - 0.52)
+    let withDissipation = (try incrementalPotential(fill: 0.53 + 1e-5) - (try incrementalPotential(fill: 0.53 - 1e-5))) / 2e-5 * (0.53 - 0.52)
+    try expect(abs(piece.gasInputWork - gasExpected) <= 1e-6 * abs(gasExpected), "gasInputWork must be (dE/df)(x1;f1) df: \(piece.gasInputWork) vs \(gasExpected)")
+    try expect(abs(withDissipation - gasExpected) >= 1e2 * 1e-6 * abs(gasExpected), "fixture: the D_mat fill term must be resolved: \(withDissipation) vs \(gasExpected)")
+    // (ii) Finite differences: the difference quotients (E(x1;f1) - E(x1;f1-d))/d tend to the booked derivative with an
+    // O(d) error; at d = df they are the design 0.4 difference rule.
+    let booked = piece.gasInputWork / (0.53 - 0.52)
+    let phi1 = try stored(fill: 0.53)
+    let steps = [1e-2, 1e-3, 1e-4]
+    let quotients = try steps.map { (phi1 - (try stored(fill: 0.53 - $0))) / $0 }
+    let errors = quotients.map { abs($0 - booked) / abs(booked) }
+    try expect(errors[0] / errors[1] >= 7.0 && errors[0] / errors[1] <= 13.0 && errors[1] / errors[2] >= 7.0 && errors[1] / errors[2] <= 13.0,
+               "difference quotients must converge to the booked derivative at first order: errors \(errors)")
+    // (iii) Ledger closure under refinement: ramp commands of fill and grab over 12 frames; with the input work the
+    // residual Delta KE + Delta Pi + dissipation - input is first-order numerical dissipation.
+    func run(substeps: Int) throws -> (residual: Double, input: Double, withoutInput: Double) {
+        var body = try inflatingFan(mass: 1e-2, mu: 60.0, airDrag: 1e-2)
+        let start = body.state.positions[0]
+        body.setGrab(GrabConstraint(vertex: 0, target: start, compliance: 0.1))
+        var ledgerWorld = try World(bodies: [body])
+        let masses = ledgerWorld.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
+        func kinetic() -> Double { zip(ledgerWorld.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+        let stored0 = ledgerWorld.storedEnergy(positions: ledgerWorld.bodies.map(\.kernel.state.positions))
+        var dissipation = 0.0
+        var input = 0.0
+        for frame in 1...12 {
+            ledgerWorld.setFill(0.5 + 0.01 * Double(frame), body: 0)
+            ledgerWorld.setGrab(GrabConstraint(vertex: 0, target: start + Vec2(x: 5e-4 * Double(frame), y: 0.0), compliance: 0.1), body: 0)
+            let step = ledgerWorld.step(dt: frameDt, substeps: substeps, gravity: .zero)
+            try expect(step.stopReason.isSuccess, "ledger run substeps \(substeps) frame \(frame): \(step.stopReason)")
+            for segment in step.segments {
+                dissipation += segment.dragDissipation + segment.materialDissipation
+                input += segment.gasInputWork + segment.handWork
+            }
+        }
+        let stored1 = ledgerWorld.storedEnergy(positions: ledgerWorld.bodies.map(\.kernel.state.positions))
+        let balance = kinetic() + (stored1 - stored0) + dissipation
+        return (balance - input, input, balance)
+    }
+    let coarse = try run(substeps: 8)
+    let fine = try run(substeps: 16)
+    let ratio = coarse.residual / fine.residual
+    let extrapolated = 2.0 * fine.residual - coarse.residual
+    try expect(ratio >= 1.8 && ratio <= 2.2 && abs(extrapolated) <= 0.01 * abs(fine.input), "with the input work the residual must be first order: ratio \(ratio) extrapolated \(extrapolated) of input \(fine.input)")
+    try expect(abs(fine.withoutInput) >= 10.0 * abs(fine.residual), "without the input work the balance must not close: \(fine.withoutInput) vs residual \(fine.residual)")
+    // (iii-b) The same closure on a fan whose inflation reference moves with the fill (material energy and cavity goal):
+    // fill 0.5 -> 0.56 over 12 frames.
+    func referenceRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
+        var fan = try World(bodies: [try referenceFan()])
+        return try ledgerRun(&fan, frames: 12, substeps: substeps) { world, frame in world.setFill(0.5 + 0.005 * Double(frame), body: 0) }
+    }
+    let referenceCoarse = try referenceRun(substeps: 8)
+    let referenceFine = try referenceRun(substeps: 16)
+    let referenceRatio = referenceCoarse.residual / referenceFine.residual
+    let referenceExtrapolated = 2.0 * referenceFine.residual - referenceCoarse.residual
+    try expect(referenceRatio >= 1.8 && referenceRatio <= 2.2 && abs(referenceExtrapolated) <= 0.01 * abs(referenceFine.input),
+               "moving reference: the residual must be first order: ratio \(referenceRatio) extrapolated \(referenceExtrapolated) of input \(referenceFine.input)")
+    try expect(abs(referenceFine.balance) >= 10.0 * abs(referenceFine.residual), "moving reference: without the input work the balance must not close")
+    // (v) A piece that ends at the reference kink f = 0.5, from above and from below: the booked derivative is the one-sided
+    // derivative of the stored energy on the piece's own side (second-order stencil with step 1e-5), not the other side's.
+    var kinkReport: [String] = []
+    for startFill in [0.55, 0.45] {
+        var world = try World(bodies: [try referenceFan()])
+        world.setFill(startFill, body: 0)
+        try expect(world.step(dt: frameDt, substeps: 1, gravity: .zero).stopReason.isSuccess, "kink fixture: first frame")
+        let f0 = world.bodies[0].kernel.fill
+        world.setFill(0.5, body: 0)
+        let before = world
+        let step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "kink fixture: the piece to f = 0.5 must advance")
+        let f1 = step.segments[0].fills[0]
+        let positions = world.bodies[0].kernel.state.positions
+        func oneSided(_ side: Double) throws -> Double {
+            let e = 1e-5 * side
+            return (-3.0 * (try storedAtFill(before, positions: positions, fill: f1)) + 4.0 * (try storedAtFill(before, positions: positions, fill: f1 + e))
+                - (try storedAtFill(before, positions: positions, fill: f1 + 2.0 * e))) / (2.0 * e)
+        }
+        let ownSide = startFill > 0.5 ? 1.0 : -1.0
+        let expected = try oneSided(ownSide) * (f1 - f0)
+        let otherSide = try oneSided(-ownSide) * (f1 - f0)
+        try expect(abs(f1 - 0.5) <= 1e-15 && abs(step.segments[0].gasInputWork - expected) <= 1e-6 * abs(expected),
+                   "kink from \(startFill): gasInputWork must be the own-side derivative: \(step.segments[0].gasInputWork) vs \(expected)")
+        try expect(abs(otherSide - expected) >= 0.1 * abs(expected), "kink fixture from \(startFill): the two sides must differ: \(otherSide) vs \(expected)")
+        kinkReport.append("from \(startFill): booked=\(step.segments[0].gasInputWork) ownSide=\(expected) otherSide=\(otherSide)")
+    }
+    // (iv) A stiff grab (default compliance 2e-5 m/N) tracking a target at 0.2 m/s: the residual is implicit-Euler
+    // dissipation (<= 0, small against the input); the difference rule would add |du|^2/(2c) per piece and book the drag
+    // as negative work.
+    var stiffBody = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-3, airDrag: 1e-2, tau: 0.04)
+    let stiffStart = stiffBody.state.positions[0]
+    let stiffCompliance = PrototypeDefaults.grabCompliance
+    stiffBody.setGrab(GrabConstraint(vertex: 0, target: stiffStart, compliance: stiffCompliance))
+    var stiff = try World(bodies: [stiffBody])
+    let stiffMasses = stiff.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
+    let stiffStored0 = stiff.storedEnergy(positions: stiff.bodies.map(\.kernel.state.positions))
+    var stiffDissipation = 0.0
+    var stiffInput = 0.0
+    var differenceExcess = 0.0
+    var previousTarget = stiffStart
+    for frame in 1...24 {
+        stiff.setGrab(GrabConstraint(vertex: 0, target: stiffStart + Vec2(x: 0.2 * frameDt * Double(frame), y: 0.0), compliance: stiffCompliance), body: 0)
+        let step = stiff.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "stiff grab frame \(frame): \(step.stopReason)")
+        for segment in step.segments {
+            stiffDissipation += segment.dragDissipation + segment.materialDissipation
+            stiffInput += segment.handWork
+            differenceExcess += (segment.grabTargets[0]! - previousTarget).lengthSquared / (2.0 * stiffCompliance)
+            previousTarget = segment.grabTargets[0]!
+        }
+    }
+    let stiffKinetic = zip(stiff.bodies[0].kernel.state.velocities, stiffMasses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared }
+    let stiffResidual = stiffKinetic + (stiff.storedEnergy(positions: stiff.bodies.map(\.kernel.state.positions)) - stiffStored0) + stiffDissipation - stiffInput
+    try expect(stiffInput > 0.0 && stiffResidual <= 1e-9 * stiffInput && abs(stiffResidual) <= 0.5 * stiffInput,
+               "stiff grab: the input must be positive and the residual numerical dissipation: input \(stiffInput) residual \(stiffResidual)")
+    try expect(differenceExcess >= 10.0 * stiffInput, "fixture: the difference rule must be dominated by |du|^2/(2c): \(differenceExcess) vs \(stiffInput)")
+    print("W43 round: handWork=\(piece.handWork) expected=\(handExpected) differenceRule=\(handDifference) gasInputWork=\(piece.gasInputWork) centralStored=\(gasExpected) withMaterialDissipation=\(withDissipation) dE/df=\(booked) quotientRelativeErrors(d=1e-2,1e-3,1e-4)=\(errors) | ledger: residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(ratio) extrapolated=\(extrapolated) input(16)=\(fine.input) balanceWithoutInput(16)=\(fine.withoutInput) | movingReference: residual(8)=\(referenceCoarse.residual) residual(16)=\(referenceFine.residual) ratio=\(referenceRatio) extrapolated=\(referenceExtrapolated) input(16)=\(referenceFine.input) balanceWithoutInput(16)=\(referenceFine.balance) | kink \(kinkReport.joined(separator: " ")) | stiffGrab c=\(stiffCompliance): input=\(stiffInput) kinetic=\(stiffKinetic) dissipation=\(stiffDissipation) residual=\(stiffResidual) differenceRuleResidual=\(stiffResidual + differenceExcess)")
+}
+
+private func testW45GrabEventLedger() throws {
+    // Discrete grab events and the zero-order hold in the input ledger. E_grab(x; g) = |x_v - u|^2/(2c).
+    func grabEnergy(_ grab: GrabConstraint?, _ positions: [Vec2]) -> Double {
+        grab.map { (positions[$0.vertex] - $0.target).lengthSquared / (2.0 * $0.compliance) } ?? 0.0
+    }
+    let disc = { try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-2, airDrag: 1e-2, tau: 0.04) }
+    var body = try disc()
+    let start = body.state.positions
+    let g0 = GrabConstraint(vertex: 0, target: start[0] + Vec2(x: 1e-3, y: 0.0), compliance: 0.1)
+    body.setGrab(g0)
+    var world = try World(bodies: [body])
+    for _ in 0..<3 { _ = world.step(dt: frameDt, substeps: 2, gravity: .zero) }
+    // (i) A release and a regrab with a jumped target in one frame book the switched energy at x0, as they would in two
+    // frames; the second piece has no event and an unchanged target.
+    var x0 = world.bodies[0].kernel.state.positions
+    let g1 = GrabConstraint(vertex: 0, target: g0.target + Vec2(x: 5e-3, y: 1e-3), compliance: 0.1)
+    world.setGrab(nil, body: 0)
+    world.setGrab(g1, body: 0)
+    var step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+    let regrab = grabEnergy(g1, x0) - grabEnergy(g0, x0)
+    try expect(step.stopReason.isSuccess && abs(step.segments[0].handWork - regrab) <= 1e-12 * abs(regrab) && step.segments[1].handWork == 0.0,
+               "release and regrab in one frame: \(step.segments.map(\.handWork)) vs switched energy \(regrab)")
+    // (ii) A new grab and a target move in one frame (one piece): the switched energy of the new grab plus the move from it.
+    x0 = world.bodies[0].kernel.state.positions
+    world.setGrab(nil, body: 0)
+    step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let release = -grabEnergy(g1, x0)
+    try expect(step.stopReason.isSuccess && abs(step.segments[0].handWork - release) <= 1e-12 * abs(release), "release: \(step.segments[0].handWork) vs \(release)")
+    x0 = world.bodies[0].kernel.state.positions
+    let created = GrabConstraint(vertex: 5, target: x0[5] + Vec2(x: 0.0, y: 5e-4), compliance: 0.1)
+    let createdMove = GrabConstraint(vertex: 5, target: created.target + Vec2(x: 1e-3, y: 0.0), compliance: 0.1)
+    world.setGrab(created, body: 0)
+    world.setGrab(createdMove, body: 0)
+    step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    var x1 = world.bodies[0].kernel.state.positions
+    let createdExpected = grabEnergy(created, x0) + Vec2.dot((createdMove.target - x1[5]) / 0.1, createdMove.target - created.target)
+    try expect(step.stopReason.isSuccess && abs(step.segments[0].handWork - createdExpected) <= 1e-12 * abs(createdExpected),
+               "new grab and move: \(step.segments[0].handWork) vs \(createdExpected)")
+    // (iii) A compliance change of the same grab is an event: switched energy only.
+    x0 = x1
+    let stiffer = GrabConstraint(vertex: 5, target: createdMove.target, compliance: 0.05)
+    world.setGrab(stiffer, body: 0)
+    step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let complianceExpected = grabEnergy(stiffer, x0) - grabEnergy(createdMove, x0)
+    try expect(step.stopReason.isSuccess && abs(step.segments[0].handWork - complianceExpected) <= 1e-12 * abs(complianceExpected),
+               "compliance change: \(step.segments[0].handWork) vs \(complianceExpected)")
+    // (iv) Ledger closure under refinement over a sequence of events (new grab with an offset, target move, vertex change,
+    // compliance change, release, release and regrab in one frame).
+    func eventRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
+        var events = try World(bodies: [try disc()])
+        return try ledgerRun(&events, frames: 16, substeps: substeps) { world, frame in
+            let positions = world.bodies[0].kernel.state.positions
+            switch frame {
+            case 2: world.setGrab(GrabConstraint(vertex: 0, target: positions[0] + Vec2(x: 1e-3, y: 0.0), compliance: 0.1), body: 0)
+            case 4: world.setGrab(GrabConstraint(vertex: 0, target: positions[0] + Vec2(x: 1.5e-3, y: 5e-4), compliance: 0.1), body: 0)
+            case 6: world.setGrab(GrabConstraint(vertex: 4, target: positions[4] + Vec2(x: 0.0, y: 1e-3), compliance: 0.1), body: 0)
+            case 9: world.setGrab(GrabConstraint(vertex: 4, target: world.bodies[0].kernel.grab!.target, compliance: 0.05), body: 0)
+            case 12: world.setGrab(nil, body: 0)
+            case 14:
+                world.setGrab(GrabConstraint(vertex: 8, target: positions[8], compliance: 0.1), body: 0)
+                world.setGrab(nil, body: 0)
+                world.setGrab(GrabConstraint(vertex: 8, target: positions[8] + Vec2(x: -1e-3, y: 0.0), compliance: 0.1), body: 0)
+            default: break
+            }
+        }
+    }
+    let coarse = try eventRun(substeps: 8)
+    let fine = try eventRun(substeps: 16)
+    let ratio = coarse.residual / fine.residual
+    let extrapolated = 2.0 * fine.residual - coarse.residual
+    try expect(ratio >= 1.8 && ratio <= 2.2 && abs(extrapolated) <= 0.01 * fine.scale,
+               "grab events: the residual must be first order: ratio \(ratio) extrapolated \(extrapolated) residual \(fine.residual) of |input| \(fine.scale)")
+    try expect(abs(fine.balance) >= 10.0 * abs(fine.residual), "grab events: without the input work the balance must not close: \(fine.balance)")
+    // (v) Zero-order hold: the target jumps at the frame start and the first piece books the whole jump by the end-point
+    // rule ((u1 - x1_v)/c).(u1 - u0); later pieces of the frame book nothing; the residual is numerical dissipation.
+    var heldBody = try disc()
+    heldBody.setGrab(GrabConstraint(vertex: 0, target: start[0], compliance: 0.1))
+    var held = try World(bodies: [heldBody], configuration: WorldConfiguration(inputHoldMode: true))
+    let jump = GrabConstraint(vertex: 0, target: start[0] + Vec2(x: 1e-3, y: 0.0), compliance: 0.1)
+    held.setGrab(jump, body: 0)
+    step = held.step(dt: frameDt, substeps: 1, gravity: .zero)
+    x1 = held.bodies[0].kernel.state.positions
+    let jumpExpected = Vec2.dot((jump.target - x1[0]) / 0.1, jump.target - start[0])
+    try expect(step.stopReason.isSuccess && abs(step.segments[0].handWork - jumpExpected) <= 1e-12 * abs(jumpExpected), "hold jump: \(step.segments[0].handWork) vs \(jumpExpected)")
+    let holdDrag = try ledgerRun(&held, frames: 12, substeps: 2) { world, frame in
+        world.setGrab(GrabConstraint(vertex: 0, target: jump.target + Vec2(x: 5e-4 * Double(frame), y: 0.0), compliance: 0.1), body: 0)
+    }
+    try expect(holdDrag.input > 0.0 && holdDrag.residual <= 0.0 && abs(holdDrag.residual) <= 0.5 * holdDrag.input,
+               "hold drag: positive input and a dissipative residual: input \(holdDrag.input) residual \(holdDrag.residual)")
+    held.setGrab(GrabConstraint(vertex: 0, target: jump.target + Vec2(x: 7e-3, y: 0.0), compliance: 0.1), body: 0)
+    step = held.step(dt: frameDt, substeps: 2, gravity: .zero)
+    try expect(step.stopReason.isSuccess && step.segments[0].handWork > 0.0 && step.segments[1].handWork == 0.0, "hold: only the first piece books the jump: \(step.segments.map(\.handWork))")
+    print("W45 releaseRegrab: booked=\(regrab) | release=\(release) newGrabAndMove=\(createdExpected) complianceChange=\(complianceExpected) | events: residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(ratio) extrapolated=\(extrapolated) |input|(16)=\(fine.scale) balanceWithoutInput(16)=\(fine.balance) | hold: jump=\(jumpExpected) dragInput=\(holdDrag.input) dragResidual=\(holdDrag.residual)")
+}
+
+private func testW44DampingRateGuard() throws {
+    // Design 0.1 and R-P3-0a: a uniform velocity decay in the inertial target is an input error of the World.
+    let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-3)
+    let damped = try Kernel(state: body.state, reference: body.reference, parameters: KernelParameters())
+    let shifted = try fanKernel(boundary: circle(center: Vec2(x: 0.02, y: 0.0), radius: 0.005, count: 16), center: Vec2(x: 0.02, y: 0.0), mu: 60.0, mass: 1e-3)
+    let dampedShifted = try Kernel(state: shifted.state, reference: shifted.reference, parameters: KernelParameters(dampingRate: 1.5))
+    var errors: [WorldInputError] = []
+    let small = try Kernel(state: body.state, reference: body.reference, parameters: KernelParameters(dampingRate: 1e-12))
+    for bodies in [[damped], [body, dampedShifted], [small]] {
+        do {
+            _ = try World(bodies: bodies)
+        } catch let error as WorldInputError {
+            errors.append(error)
+        }
+    }
+    try expect(damped.parameters.dampingRate == PrototypeDefaults.dampingRate && errors == [.nonzeroDampingRate(body: 0), .nonzeroDampingRate(body: 1), .nonzeroDampingRate(body: 0)],
+               "a World with dampingRate != 0 must be an input error: \(errors)")
+    _ = try World(bodies: [body, shifted])
+    print("W44 default dampingRate=\(PrototypeDefaults.dampingRate) errors=\(errors) zeroAccepted=true")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -2702,6 +3276,13 @@ private enum WorldTestMain {
             ("W36 a hole ring pushes a legal body in the hole", testW36HoleRingPushesInnerBody),
             ("W37 polyline certificate for a slide past a convex corner", testW37PolylineCertificate),
             ("W38 path work along the certified path", testW38CertifiedPathWork),
+            ("W39 input channels and frame-start commands", testW39InputChannels),
+            ("W40 ramp without commands equals the zero-order hold", testW40RampWithoutCommandsEqualsHold),
+            ("W41 ramp split consistency of grab target and fill", testW41RampSplitConsistency),
+            ("W42 input time atomicity and split accumulation", testW42InputTimeAtomicity),
+            ("W43 end-point input work and ledger closure", testW43InputLedger),
+            ("W44 dampingRate guard", testW44DampingRateGuard),
+            ("W45 grab events and zero-order hold in the input ledger", testW45GrabEventLedger),
         ]
         var failures = 0
         for (name, test) in tests {

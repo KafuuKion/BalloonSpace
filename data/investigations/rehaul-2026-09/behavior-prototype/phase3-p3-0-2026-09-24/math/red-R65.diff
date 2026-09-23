@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2428,7 +2428,7 @@
+         diagnostic.fills = inputStartFills
+         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
+         diagnostic.gasInputWork = inputWork.gas
+-        diagnostic.handWork = inputWork.hand
++        diagnostic.handWork = inputs.holdMode ? 0.0 : inputWork.hand
+         diagnostic.grabForces = bodies.indices.map { b in
+             inputStartGrabs[b].flatMap { grab in
+                 bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target - x[b][grab.vertex]) / grab.compliance : nil
