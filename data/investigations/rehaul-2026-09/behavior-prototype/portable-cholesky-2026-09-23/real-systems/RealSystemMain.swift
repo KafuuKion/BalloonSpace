@@ -244,6 +244,8 @@ struct StepRecord: Codable {
     let finalPositions: [[[Double]]]
 }
 
+// bench/BenchMain.swift reuses the scenarios above and is compiled with -D PORTABLE_CHOLESKY_BENCH.
+#if !PORTABLE_CHOLESKY_BENCH
 @main
 enum RealSystemMain {
     static func main() throws {
@@ -294,3 +296,4 @@ enum RealSystemMain {
         }
     }
 }
+#endif
