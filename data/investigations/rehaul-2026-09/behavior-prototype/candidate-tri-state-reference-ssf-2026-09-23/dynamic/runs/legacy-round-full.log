@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=legacy shape=round mode=full status=ran-to-requested-end frames=271 kernelElapsed=1.713700294494629 failure=none
+WALL seconds=2.115 (runner only, excludes compile)

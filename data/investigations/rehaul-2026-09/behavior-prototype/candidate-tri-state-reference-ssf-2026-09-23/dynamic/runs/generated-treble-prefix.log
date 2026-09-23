@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=generated shape=treble mode=prefix status=ran-to-requested-end frames=4 kernelElapsed=0.0274810791015625 failure=none
+WALL seconds=0.093 (runner only, excludes compile)

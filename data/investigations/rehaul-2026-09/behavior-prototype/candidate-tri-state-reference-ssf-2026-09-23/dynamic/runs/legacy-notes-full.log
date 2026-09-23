@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=legacy shape=notes mode=full status=ran-to-requested-end frames=271 kernelElapsed=1.1909719705581665 failure=none
+WALL seconds=1.334 (runner only, excludes compile)
