@@ -1,0 +1,8 @@
+count kernel accelerate: portable factorizations=0 (most frequent: ); RESULT passed=59 failed=0 total=59
+fail kernel accelerate: 0 FAIL lines; RESULT passed=59 failed=0 total=59
+count world accelerate: portable factorizations=0 (most frequent: ); RESULT passed=26 failed=0 total=26
+fail world accelerate: 0 FAIL lines; RESULT passed=26 failed=0 total=26
+count kernel portable: portable factorizations=61 (most frequent: 42xn=2 12xn=6 4xn=8 ); RESULT passed=59 failed=0 total=59
+fail kernel portable: 17 FAIL lines; RESULT passed=42 failed=17 total=59
+count world portable: portable factorizations=1446 (most frequent: 1043xn=34 168xn=352 82xn=68 ); RESULT passed=26 failed=0 total=26
+fail world portable: 1 FAIL lines; no RESULT, the process trapped after PASS W7 collinear split PE-PP cancellation

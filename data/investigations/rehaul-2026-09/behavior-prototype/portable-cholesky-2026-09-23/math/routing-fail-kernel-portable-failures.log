@@ -1,0 +1,17 @@
+FAIL global compression material selection: compression-resistant global material must provide stronger recovery near rank-one collapse
+FAIL common inflation reference consistency: global common-reference equilibrium must converge or report its roundoff-limited no-descent state
+FAIL global material spring inertia and fixed DOF: global spring solve must complete or converge
+FAIL global material submicron correction stop: submicron correction must stop as converged
+FAIL global material submicron free motion: submicron free motion must converge after applying each inertial step
+FAIL global self-contact gradient response: contact gradient must move a near vertex away from the edge
+FAIL global area-weighted self-contact response: area-weighted exact energy gradient must produce a material-scale outward response
+FAIL global self-contact active-set exit: outward motion must leave the active contact set
+FAIL global sparse inactive tension slots: later knot row must use its own cached slots: actual=1.2, expected=1.198019801980198, tolerance=1e-12
+FAIL shared cavity rank-one analytic triangle: rank-one shared area solve must match the analytic inertial minimizer: actual=0.0073684324351035325, expected=0.0
+FAIL shared cavity pressure far-boundary work: shared cavity pressure must increase net area
+FAIL contact and shared-area low-rank direct match: combined contact and shared-area solve must converge
+FAIL contact curvature and shared-area direct match: curvature and shared-area fixture must converge in one outer step
+FAIL boundary-integrated Schur and dense direction: boundary-integrated Schur fixture must accept exactly one correction
+FAIL separated inflation coupled response and mode reset: separated material must contract from raw reference
+FAIL quadratic air drag refinement and implicit translation: implicit drag triangle must solve
+FAIL frozen material dissipation implicit stretch: implicit material stretch must solve

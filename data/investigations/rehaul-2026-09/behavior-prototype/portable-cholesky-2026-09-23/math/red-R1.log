@@ -11,5 +11,7 @@ FAIL P7 sparse and multiple right-hand sides: sparse right-hand side 0 must equa
 PASS P8 invalid structures rejected
   in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
 PASS P9 in-process bitwise determinism
-RESULT passed=4 failed=5 total=9
-EXIT status=0
+  natural-order elimination tree, L pattern and postorder: 3 fixtures equal brute force
+PASS P10 elimination tree, L pattern and postorder on the natural order
+RESULT passed=5 failed=5 total=10
+EXIT status=1
