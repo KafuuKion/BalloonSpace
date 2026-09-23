@@ -1,0 +1,2 @@
+TRI-STATE-STATIC shape=treble distances=["membrane": 0, "neck": 0, "knot": 1] rawMaxArea=0.1261959090394428 materialMaxArea=0.07316364646796222
+WALL seconds=0.161 (runner only, excludes compile)

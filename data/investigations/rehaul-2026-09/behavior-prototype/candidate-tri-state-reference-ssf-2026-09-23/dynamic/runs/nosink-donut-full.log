@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=nosink shape=donut mode=full status=ran-to-requested-end frames=271 kernelElapsed=5.867212414741516 failure=none
+WALL seconds=6.420 (runner only, excludes compile)

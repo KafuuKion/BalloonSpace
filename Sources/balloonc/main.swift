@@ -169,10 +169,23 @@ for shape in options.shapes {
         var hint = NozzleHint(base: ex.nozzleBase * metersPerPixel, direction: ex.nozzleDirection)
         if let nd = ov?.nozzleDirection, nd.count == 2 { hint.direction = Vector2(x: nd[0], y: nd[1]).normalized(or: ex.nozzleDirection) }
         // 合成短颈（资产只有小尖与结口装饰）：根宽 = 装饰宽（覆盖可改），长 = 装饰高×1.5
+        // 没有结口装饰时（Q56，2.x SSF第二轮决定6）：在退回的最低点基点处合成同一种标准颈，调用同一个
+        // `NozzleSynthesis.insertNeck`，只是颈尺寸不再能从装饰量出，改用全局标准颈：根宽取需求方2026-09-18
+        // 统一的21.5 mm，长取根宽×1.5；覆盖文件的颈宽颈长与结口参数照常生效。有装饰的路径逐字节不变。
+        // 颈长的×1.5是本轮新选的值，不是有装饰时的比例：有装饰时×1.5乘的是装饰高，无覆盖编译的颈长/根宽约1.05。
+        let standardNeckRootWidth = 0.0215
+        let standardNeckLengthPerRootWidth = 1.5
         var neckNote = "无合成颈"
-        if ex.decalFound {
-            let neckWidth = (ov?.neckWidth ?? (ex.decalWidthPx ?? 20) * metersPerPixel)
-            let neckLength = (ov?.neckLength ?? (ex.decalHeightPx ?? 30) * metersPerPixel * 1.5)
+        do {
+            let neckWidth: Double
+            let neckLength: Double
+            if ex.decalFound {
+                neckWidth = (ov?.neckWidth ?? (ex.decalWidthPx ?? 20) * metersPerPixel)
+                neckLength = (ov?.neckLength ?? (ex.decalHeightPx ?? 30) * metersPerPixel * 1.5)
+            } else {
+                neckWidth = ov?.neckWidth ?? standardNeckRootWidth
+                neckLength = ov?.neckLength ?? neckWidth * standardNeckLengthPerRootWidth
+            }
             var spec = NozzleSynthesis.NeckSpec(rootWidth: neckWidth, length: neckLength)
             if let kp = ov?.nozzleKnotPosition { spec.knotPosition = min(max(kp, 0.2), 0.95) }
             if let lr = ov?.nozzleLipWidthRatio { spec.lipWidthRatio = min(max(lr, 0.2), 1.0) }
@@ -180,8 +193,9 @@ for shape in options.shapes {
             let synthesized = NozzleSynthesis.insertNeck(outline: outer, base: hint.base, direction: hint.direction, spec: spec)
             outer = synthesized.outline
             hint = synthesized.hint
-            neckNote = String(format: "根%.1f 唇%.1f 长%.1f mm%@", spec.rootWidth * 1000, spec.rootWidth * spec.lipWidthRatio * 1000,
-                              spec.length * 1000, (ov?.neckWidth != nil || ov?.neckLength != nil) ? "（覆盖）" : "")
+            neckNote = String(format: "根%.1f 唇%.1f 长%.1f mm%@%@", spec.rootWidth * 1000, spec.rootWidth * spec.lipWidthRatio * 1000,
+                              spec.length * 1000, (ov?.neckWidth != nil || ov?.neckLength != nil) ? "（覆盖）" : "",
+                              ex.decalFound ? "" : "（无装饰，最低点标准颈）")
         }
         let input = OutlineInput(outer: outer, holes: holes, nozzle: hint)
         let sha = (try? Data(contentsOf: URL(fileURLWithPath: svgPath))).map { d -> String in
@@ -243,7 +257,7 @@ for shape in options.shapes {
                                      unstretchedEdgeLength: balloon.restEdgeLengths, lambdaMax: LatexLaw.calibrated.lambdaMax,
                                      areaTables: tables, interior: interior)
         try asset.jsonData().write(to: URL(fileURLWithPath: "\(options.out)/\(shape).balloonmesh"))
-        let warn = (plan.warnings + (ex.decalFound ? [] : ["no knot decal found; nozzle at lowest point"])).joined(separator: "；")
+        let warn = (plan.warnings + (ex.decalFound ? [] : ["no knot decal found; standard neck synthesized at lowest point"])).joined(separator: "；")
         report += String(format: "| %@ | %d | %d | %d | %d | %@ | %@ | %.4f | %.2f | %.3f | %d | %d | %@ | 生成 |\n", shape, asset.vertexCount, asset.loops.count,
                          asset.chambers.count, asset.throats.count - 1, "\(asset.nozzle.vertices)", neckNote, aStd, aMax / max(aStd, 1e-12), aDefl / max(aStd, 1e-12),
                          asset.interior.interiorPoints.count, asset.interior.triangles.count, warn.isEmpty ? "无" : warn)

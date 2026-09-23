@@ -1,0 +1,2 @@
+new-star5: regions c1: defl 3.02e-03 std 5.10e-02 max 8.77e-02; t0: defl 2.70e-04 std 5.25e-03 max 8.94e-03; t1: defl 3.26e-04 std 6.25e-03 max 1.07e-02; t2: defl 2.72e-04 std 5.25e-03 max 8.97e-03; t3: defl 2.68e-04 std 5.25e-03 max 8.97e-03; nozzle: defl 4.71e-05 std 4.81e-05 max 5.73e-05; 
+new-star5: ok (1 chambers, 4 throats, warnings: 4)

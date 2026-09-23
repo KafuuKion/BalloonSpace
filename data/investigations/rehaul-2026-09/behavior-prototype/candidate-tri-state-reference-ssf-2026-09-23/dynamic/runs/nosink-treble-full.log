@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=nosink shape=treble mode=full status=ran-to-requested-end frames=271 kernelElapsed=6.332793951034546 failure=none
+WALL seconds=6.868 (runner only, excludes compile)

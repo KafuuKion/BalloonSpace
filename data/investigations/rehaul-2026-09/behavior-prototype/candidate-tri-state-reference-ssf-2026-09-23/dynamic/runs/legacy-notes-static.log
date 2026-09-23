@@ -1,0 +1,2 @@
+TRI-STATE-STATIC shape=notes distances=["neck": 0, "knot": 1, "membrane": 0] rawMaxArea=0.12629028284553373 materialMaxArea=0.07314846947476289
+WALL seconds=0.115 (runner only, excludes compile)

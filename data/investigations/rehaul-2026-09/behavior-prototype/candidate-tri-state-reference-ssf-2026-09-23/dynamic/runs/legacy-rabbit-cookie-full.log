@@ -1,0 +1,2 @@
+TRI-STATE-CYCLE arm=legacy shape=rabbit-cookie mode=full status=ran-to-requested-end frames=271 kernelElapsed=2.8995691537857056 failure=none
+WALL seconds=3.274 (runner only, excludes compile)

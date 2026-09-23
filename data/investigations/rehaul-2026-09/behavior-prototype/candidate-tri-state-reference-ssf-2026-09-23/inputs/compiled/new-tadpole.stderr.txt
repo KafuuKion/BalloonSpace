@@ -1,0 +1,2 @@
+new-tadpole: regions c0: defl 3.88e-03 std 7.32e-02 max 1.26e-01; nozzle: defl 6.31e-05 std 6.56e-05 max 1.96e-04; 
+new-tadpole: ok (1 chambers, 0 throats, warnings: 1)
