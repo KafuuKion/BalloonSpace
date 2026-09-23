@@ -18,6 +18,7 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shared-cavity-inflation-cycle-2026-09-23/neck-semantics-audit/README.md`：round/treble标准态颈区边材料图和索引。EA6仅在末端六点的5条边，EA100仅为结口跨边，root上长渐缩段EA20；550/620个三角统一μ、无颈区标签。压力颈建模前需先界定颈段材料区与测量端点，未改资产或指标。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/notes-stiffness-provenance/README.md`：notes刚度来源链核对，记录normal态restLength覆盖和EA20/neck6/knot100；不是动态因果结论。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/neck-geometry-provenance/README.md`：round/treble标准态可见长颈的原SVG主体路径、nozzle六点合成、重采样及keyframe来源核对；静态索引和只读提取脚本同目录。未重建资产或运行物理。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-pressure-neck-causal-prototype-2026-09-23.md`：决策267可见颈材料与压力因果最小原型设计。normal材料参考固定，以共享腔面积目标施压；唯一肩界候选为root宽度翻倍处，40mm方案已撤销。独立实验进行中、尚无结果，需先检查第0三角μ与接触尺度。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-generality-review-2026-09-22.md`：决策264的路线复核。通用数学修正和动态拓扑通过不等于产品手感通过；曲率实验已完成数学门、notes手势和4条后置回归，释放能量诊断支持储能释放为主。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/custom-shape-readiness/README.md`：SVG到`balloonmesh`到2.x适配的准备度审查及自接触面积权重随内部细分改变的解析反例。后续应统一接触离散定义，不按形状或节点数加倍率。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/seven-shape-normal-smoke/`：七个既有资产的12帧normal零重力烟雾。各项converged、0严格交叉、0材料反向，面积和位移约1e-16；只覆盖初始化与基础静置，不证明SVG泛化或完整观感。
