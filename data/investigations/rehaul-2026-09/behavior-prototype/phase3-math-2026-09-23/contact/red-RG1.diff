@@ -1,0 +1,14 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -328,7 +328,10 @@
+         return P3Contribution(
+             energy: energy,
+             baseGradient: along.map { GlobalEnergyJacobianEntry(dof: $0.dof, value: forceCap * $0.value) },
+-            rows: across.isEmpty ? [] : [GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: forceCap / r, jacobian: across)]
++            rows: across.isEmpty ? [] : [
++                GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: forceCap / r, jacobian: across),
++                GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: forceCap / r, jacobian: along),
++            ]
+         )
+     }
+ }

@@ -1,0 +1,11 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -173,7 +173,7 @@
+ 
+     func slip(positions: [Vec2]) -> Double {
+         var relative = Vec2.zero
+-        for (k, particle) in frame.particles.enumerated() {
++        for (k, particle) in frame.particles.enumerated() where k == 0 {
+             relative += (positions[particle] - frame.startPositions[k]) * frame.coefficients[k]
+         }
+         return Vec2.dot(frame.tangent, relative)
