@@ -1,6 +1,7 @@
 #!/bin/bash
-# Rebuilds KernelTests and WorldTests from the working tree and reruns the green gates and the red controls R1-R32
-# (R1-R25 are the first-batch faults ported to the current World.swift, R26-R32 belong to the window geometry batch).
+# Rebuilds KernelTests and WorldTests from the working tree and reruns the green gates and the red controls R1-R40
+# (R1-R25 are the first-batch faults ported to the current World.swift, R26-R32 belong to the window geometry batch I1,
+# R33-R40 to the state transition and ground batch I2).
 # Red controls run four at a time; single-threaded Accelerate as in WorldTests main.
 set -euo pipefail
 
@@ -41,4 +42,4 @@ red() {
 }
 export -f red build_world_tests
 export MATH PROTOTYPE SCRATCH
-seq -f 'R%g' 1 32 | xargs -P 4 -I{} bash -c 'red {}'
+seq -f 'R%g' 1 40 | xargs -P 4 -I{} bash -c 'red {}'

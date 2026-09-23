@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1617,6 +1617,7 @@
+@@ -1671,6 +1671,7 @@
                  target[base + 1] = y[k][particle].y
                  mass[base] = 1.0 / state.inverseMasses[particle]
                  mass[base + 1] = mass[base]

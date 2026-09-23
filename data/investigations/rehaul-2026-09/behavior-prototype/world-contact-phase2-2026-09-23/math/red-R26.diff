@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -854,7 +854,7 @@
+@@ -905,7 +905,7 @@
      }
  
      /// Broad-phase band of the window SDF: contact distance h plus the polygon deviation h/4.

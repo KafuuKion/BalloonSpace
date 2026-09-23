@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1957,7 +1957,7 @@
+@@ -2069,7 +2069,7 @@
          diagnostic.ledgerCPUSeconds = ledgerCPU
          diagnostic.dragDissipation = ledger.drag
          diagnostic.materialDissipation = ledger.material

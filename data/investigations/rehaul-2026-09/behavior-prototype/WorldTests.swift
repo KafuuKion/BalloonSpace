@@ -1,7 +1,7 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W26. Build (from behavior-prototype):
+// Decision 272 world-contact math gates W1-W36. Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
@@ -2129,7 +2129,7 @@ private func testW32WindowResizeWorkLedger() throws {
             let endPoint = world.endPointExternalWork(x1: x, from: [frame(t0)], to: [frame(t1)], obstacle: 0)
             endPointWorst = max(endPointWorst, abs(endPoint - exact) / scale)
             total += work
-            subintervals = max(subintervals, world.workSubintervals(x0: x, x1: x, from: frame(t0), to: frame(t1)))
+            subintervals = max(subintervals, world.workSubintervals(x0: x, x1: x, from: frame(t0), to: frame(t1), external: 0))
         }
         let exactTotal = energy(0.15 + 12.0 * h) - energy(0.15)
         try expect(worstPiece <= 1e-3 && abs(total - exactTotal) <= 1e-3 * scale, "r=\(radius): each piece's path ledger must equal the energy difference: worst \(worstPiece) of E, total \(total) vs \(exactTotal)")
@@ -2219,6 +2219,200 @@ private func testW33WindowResizeStep() throws {
     print("W33 " + report.joined(separator: " | "))
 }
 
+// MARK: W34 weight and inertia are separate
+
+private func centroidVelocity(_ state: ParticleState) -> Vec2 {
+    var momentum = Vec2.zero
+    var mass = 0.0
+    for (v, w) in zip(state.velocities, state.inverseMasses) where w > 0.0 {
+        momentum += v / w
+        mass += 1.0 / w
+    }
+    return momentum / mass
+}
+
+private func testW34WeightAndInertia() throws {
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
+    let roundRatio = (json["weight_to_inertia_ratio"] as! NSNumber).doubleValue
+    let g = Vec2(x: 0.0, y: -9.80665)
+    // (a) Two free bodies far apart, one with the round normal weight/inertia and one net buoyant: each centroid
+    // accelerates with g times its own ratio (internal forces sum to zero; drag off).
+    let ratios = [roundRatio, -0.4]
+    let a = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
+    let bCenter = Vec2(x: 0.1, y: 0.0)
+    let b = try fanKernel(boundary: circle(center: bCenter, radius: 0.008, count: 20), center: bCenter, mu: 60.0, mass: 3e-4, tau: 0.04)
+    var world = try World(bodies: [a, b], weightRatios: ratios)
+    let frames = 24
+    for frame in 0..<frames {
+        let result = world.step(gravity: g)
+        try expect(result.stopReason.isSuccess && result.segments.allSatisfy { $0.crossRows == 0 }, "frame \(frame) must advance without contact: \(result.stopReason)")
+    }
+    let t = world.time
+    var errors: [Double] = []
+    var measured: [Double] = []
+    for (k, ratio) in ratios.enumerated() {
+        let acceleration = centroidVelocity(world.bodies[k].kernel.state) / t
+        measured.append(acceleration.y)
+        errors.append((acceleration - g * ratio).length / (g.length * abs(ratio)))
+    }
+    try expect(errors.allSatisfy { $0 <= 1e-9 }, "centroid acceleration must be g * weight/inertia: \(measured) vs \(ratios.map { g.y * $0 }), relative \(errors)")
+    // Ratio 1 is the unscaled gravity, bitwise.
+    var unit = try World(bodies: [a], weightRatios: [1.0])
+    var plain = try World(bodies: [a])
+    for _ in 0..<6 {
+        _ = unit.step(gravity: g)
+        _ = plain.step(gravity: g)
+    }
+    try expect(stateSnapshot(unit) == stateSnapshot(plain), "weight ratio 1 must equal the unscaled world bitwise")
+    // The ratio acts on gravity only: a grab at zero gravity moves a body with ratio 0.1 exactly like ratio 1 (inertia,
+    // grab and contact all use the Kernel inertial masses).
+    var grabbed = [try World(bodies: [a], weightRatios: [0.1]), try World(bodies: [a], weightRatios: [1.0])]
+    for k in grabbed.indices {
+        grabbed[k].setGrab(GrabConstraint(vertex: 0, target: Vec2(x: 0.01, y: 0.004), compliance: 1e-2), body: 0)
+        for _ in 0..<12 { _ = grabbed[k].step(gravity: .zero) }
+    }
+    try expect(stateSnapshot(grabbed[0]) == stateSnapshot(grabbed[1]), "at zero gravity the weight ratio must not change a grabbed body's motion")
+    let grabMoved = grabbed[0].bodies[0].kernel.state.positions[0].x - a.state.positions[0].x
+    // (b) Rest on the ground: after settling, the ground reaction equals the weight M g r, not the inertial M g.
+    func settle(ratio: Double) throws -> (force: Double, weight: Double, speed: Double, gap: Double) {
+        let center = Vec2(x: 0.0, y: 0.005 + 2.0 * hContact)
+        let body = try fanKernel(boundary: circle(center: center, radius: 0.005, count: 16), center: center, mu: 60.0, mass: 1e-4, tau: 0.04)
+        var resting = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)), weightRatios: [ratio])
+        for frame in 0..<240 {
+            let result = resting.step(gravity: g)
+            try expect(result.stopReason.isSuccess, "ratio \(ratio) frame \(frame) must advance: \(result.stopReason)")
+        }
+        let layout = resting.makeLayout(bodyIndices: [0])
+        let positions = resting.islandPositions(layout: layout, bodyPositions: [resting.bodies[0].kernel.state.positions])
+        let force = -resting.groundContact(layout: layout, positions: positions, body: 0, ground: Ground(y: 0.0)).gradient.values.reduce(0.0, +)
+        let state = resting.bodies[0].kernel.state
+        let mass = state.inverseMasses.reduce(0.0) { $0 + 1.0 / $1 }
+        let speed = state.velocities.map(\.length).max()!
+        return (force, mass * g.length * ratio, speed, state.positions.map(\.y).min()!)
+    }
+    let quarter = try settle(ratio: 0.25)
+    let full = try settle(ratio: 1.0)
+    let quarterError = abs(quarter.force - quarter.weight) / quarter.weight
+    let fullError = abs(full.force - full.weight) / full.weight
+    try expect(quarterError <= 1e-3 && fullError <= 1e-3 && quarter.gap > 0.0 && full.gap > 0.0, "the resting ground reaction must equal the weight: \(quarter) \(full)")
+    print("W34 ratios=\(ratios) t=\(t) centroidAccelerationY=\(measured) expected=\(ratios.map { g.y * $0 }) relativeError=\(errors) unitBitwise=true grabRatioBitwise=true grabMoved=\(grabMoved) restRatio0.25: force=\(quarter.force) weight=\(quarter.weight) rel=\(quarterError) maxSpeed=\(quarter.speed) minGap=\(quarter.gap) restRatio1: force=\(full.force) weight=\(full.weight) rel=\(fullError) maxSpeed=\(full.speed) minGap=\(full.gap)")
+}
+
+// MARK: W35 deferred admission of a window without a legal history
+
+private func testW35DeferredWindowAdmission() throws {
+    let g = Vec2(x: 0.0, y: -9.80665)
+    let radius = 0.005
+    let center = Vec2(x: 0.0, y: radius + 2.0 * hContact)
+    let body = try fanKernel(boundary: circle(center: center, radius: radius, count: 16), center: center, mu: 60.0, mass: 1e-4, tau: 0.04)
+    let configuration = WorldConfiguration(ground: Ground(y: 0.0))
+    // (a) A window appears around a body resting on the ground, moves left 25 mm in 20 pieces, waits, then moves right
+    // 50 mm at 0.3 m/s and pushes the body. Keyframes sit on piece ends (no cut). At the end of piece 3 its right edge
+    // passes 0.5h from boundary vertex 3 inside it, so a deferred pair left in the energy would act there.
+    let start = WindowRectangle(left: -0.06, right: circle(center: center, radius: radius, count: 16)[3].x + 0.005 + 0.5 * hContact, bottom: -0.01, top: 0.03)
+    func shifted(_ dx: Double) -> WindowRectangle { WindowRectangle(left: start.left + dx, right: start.right + dx, bottom: start.bottom, top: start.top) }
+    let window = KinematicWindow(radius: 0.0, keyframes: [
+        WindowKeyframe(time: 0.0, rectangle: start), WindowKeyframe(time: 20.0 * hSegment, rectangle: shifted(-0.025)),
+        WindowKeyframe(time: 34.0 * hSegment, rectangle: shifted(-0.025)), WindowKeyframe(time: 74.0 * hSegment, rectangle: shifted(0.025)),
+    ])
+    var world = try World(bodies: [body], configuration: configuration)
+    var reference = try World(bodies: [body], configuration: configuration)
+    let external = try world.insertWindow(window)
+    var admission: WorldPairEvent?
+    var deferredPieces = 0
+    var minimumGap = Double.infinity
+    var groundRowsWhileDeferred = 0
+    for frame in 0..<48 {
+        let result = world.step(gravity: g)
+        try expect(result.stopReason.isSuccess, "frame \(frame) must advance: \(result.stopReason)")
+        let stored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        try expect(stored.isFinite, "frame \(frame): stored energy must stay finite, \(stored)")
+        for segment in result.segments {
+            if let event = segment.pairAdmissions.first { admission = event }
+            if admission == nil {
+                deferredPieces += 1
+                groundRowsWhileDeferred = max(groundRowsWhileDeferred, segment.groundRows)
+                try expect(segment.outer.allSatisfy { $0.externalRows == 0 }, "frame \(frame): a deferred pair must not enter the Newton energy")
+            } else if let gap = segment.minimumExternalGap {
+                minimumGap = min(minimumGap, gap)
+            }
+        }
+        if admission == nil {
+            _ = reference.step(gravity: g)
+            try expect(world.bodies[0].kernel.state.positions == reference.bodies[0].kernel.state.positions && world.bodies[0].kernel.state.velocities == reference.bodies[0].kernel.state.velocities,
+                       "frame \(frame): while deferred the body must move bitwise as without the window")
+        }
+    }
+    try expect(world.pairEvents.first.map { !$0.admitted && $0.block == .bodyInsideObstacle && $0.external == external } ?? false,
+               "a window around the body must be inserted deferred: \(world.pairEvents)")
+    guard let admitted = admission else { throw TestFailure.assertion("the window must be admitted once it has moved clear") }
+    let pieceIndex = (admitted.time / hSegment).rounded()
+    try expect(pieceIndex == 10 && admitted.energy == 0.0 && world.pairEvents.count == 2, "admission must come at the first strictly legal piece start: piece \(pieceIndex), E \(String(describing: admitted.energy))")
+    try expect(groundRowsWhileDeferred > 0, "the ground contact of the body must continue while the window is deferred")
+    let pushed = world.bodies[0].kernel.state.positions.map(\.x).min()! - center.x + radius
+    try expect(minimumGap > 0.0 && pushed > 0.02 && world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil,
+               "after admission the window must push the body without crossing: gap \(minimumGap), pushed \(pushed)")
+    // (b) A window appearing legal but within h of a resting body at zero gravity: the pair is admitted at the next piece
+    // start and switches on its finite potential E0 at x0, booked as an input; the body is pushed off and the energy it
+    // ends with (kinetic plus stored) cannot exceed E0.
+    var near: [String] = []
+    for gapFraction in [0.5, 1e-3] {
+        let free = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
+        let right = -radius - gapFraction * hContact
+        let appearing = KinematicWindow(radius: 0.0, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: right - 0.02, right: right, bottom: -0.02, top: 0.02))])
+        var close = try World(bodies: [free])
+        _ = try close.insertWindow(appearing)
+        var booked = 0.0
+        var gap = Double.infinity
+        for frame in 0..<12 {
+            let result = close.step(gravity: .zero)
+            try expect(result.stopReason.isSuccess, "gap \(gapFraction)h frame \(frame) must advance: \(result.stopReason)")
+            booked += result.segments.reduce(0.0) { $0 + $1.admissionEnergy }
+            gap = min(gap, result.segments.compactMap(\.minimumExternalGap).min() ?? .infinity)
+        }
+        let inserted = close.pairEvents[0]
+        let admittedNear = close.pairEvents.count == 2 ? close.pairEvents[1] : nil
+        let state = close.bodies[0].kernel.state
+        let kinetic = zip(state.velocities, state.inverseMasses).reduce(0.0) { $0 + 0.5 * $1.0.lengthSquared / $1.1 }
+        let stored = close.storedEnergy(positions: [state.positions])
+        let e0 = inserted.energy ?? .nan
+        try expect(!inserted.admitted && inserted.block == nil && e0 > 0.0 && e0.isFinite, "gap \(gapFraction)h: a legal window within h must be inserted deferred with finite energy: \(inserted)")
+        try expect(admittedNear.map { $0.admitted && $0.time == 0.0 && $0.energy == e0 } ?? false && booked == e0,
+                   "gap \(gapFraction)h: admission at the first piece start must book E0: \(String(describing: admittedNear)), booked \(booked)")
+        try expect(gap > 0.0 && kinetic + stored <= e0 && centroidVelocity(state).x > 0.0,
+                   "gap \(gapFraction)h: the body must be pushed off with no more than the booked energy: KE \(kinetic) + stored \(stored) vs \(e0), gap \(gap)")
+        near.append("gap=\(gapFraction)h E0=\(e0) booked=\(booked) endKE=\(kinetic) endStored=\(stored) velocity=\(centroidVelocity(state).x) minGap=\(gap)")
+    }
+    print("W35 overlap: inserted=\(world.pairEvents[0].block!) deferredPieces=\(deferredPieces) admittedAtPiece=\(Int(pieceIndex)) admissionEnergy=\(admitted.energy!) groundRowsWhileDeferred=\(groundRowsWhileDeferred) bitwiseWhileDeferred=true minGapAfter=\(minimumGap) pushed=\(pushed); near: \(near.joined(separator: "; "))")
+}
+
+// MARK: W36 a hole ring pushes a legal body in the hole
+
+private func testW36HoleRingPushesInnerBody() throws {
+    let inner = 0.03
+    var ring = try annulusKernel(center: .zero, outerRadius: 0.05, innerRadius: inner, count: 24, mu: 60.0)
+    ring.state.velocities = Array(repeating: Vec2(x: 0.3, y: 0.0), count: ring.state.positions.count)
+    let small = try fanKernel(boundary: circle(center: .zero, radius: 0.012, count: 12), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
+    var world = try World(bodies: [ring, small])
+    let rings = world.bodies[0].kernel.reference.rings
+    let hole = rings.first { $0.role == .hole }!.indices
+    var contactFrames = 0
+    var minimumGap = Double.infinity
+    for frame in 0..<60 {
+        let result = world.step(gravity: .zero)
+        try expect(result.stopReason.isSuccess, "frame \(frame) must advance: \(result.stopReason)")
+        let state = world.bodies.map(\.kernel.state.positions)
+        let outside = state[1].prefix(12).filter { !World.pointInRing($0, indices: hole, positions: state[0]) }.count
+        let inMaterial = state[1].filter { World.pointInMaterial($0, rings: rings, positions: state[0]) }.count
+        try expect(outside == 0 && inMaterial == 0, "frame \(frame): the small body must stay in the hole: \(outside) outside, \(inMaterial) in material")
+        if result.segments.contains(where: { $0.crossRows > 0 }) { contactFrames += 1 }
+        minimumGap = min(minimumGap, result.segments.compactMap(\.minimumCrossGap).min() ?? .infinity)
+    }
+    let velocity = centroidVelocity(world.bodies[1].kernel.state)
+    try expect(contactFrames > 0 && minimumGap > 0.0 && velocity.x > 0.1, "the hole edge must push the small body from inside: \(contactFrames) contact frames, gap \(minimumGap), v \(velocity)")
+    print("W36 frames=60 contactFrames=\(contactFrames) minCrossGap=\(minimumGap) innerVelocity=\(velocity) ringVelocity=\(centroidVelocity(world.bodies[0].kernel.state))")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -2260,6 +2454,9 @@ private enum WorldTestMain {
             ("W31 window resize nodes, weights and re-split", testW31WindowResizeGeometry),
             ("W32 window resize work ledger against E(x,W(t))", testW32WindowResizeWorkLedger),
             ("W33 window resize step with re-split events", testW33WindowResizeStep),
+            ("W34 weight and inertia are separate", testW34WeightAndInertia),
+            ("W35 deferred admission of a window without a legal history", testW35DeferredWindowAdmission),
+            ("W36 a hole ring pushes a legal body in the hole", testW36HoleRingPushesInnerBody),
         ]
         var failures = 0
         for (name, test) in tests {
