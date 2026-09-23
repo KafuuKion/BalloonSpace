@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -593,7 +593,7 @@
+     }
+ 
+     static func pairShearModulus(_ first: Double, _ second: Double) -> Double {
+-        2.0 * first * second / (first + second)
++        0.5 * (first + second)
+     }
+ 
+     mutating func setFill(_ amount: Double, body: Int) { bodies[body].kernel.setFill(amount) }

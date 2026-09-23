@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -989,7 +989,7 @@
+                 positions: positions, sources: sides.sources, weights: sides.weights, mu: mu,
+                 target: sides.externalTarget, dofByParticle: dofByParticle, dofCount: dofCount
+             ),
+-            sides.target.edges.isEmpty ? nil : Self.sourceContact(
++            sides.target.edges.isEmpty || frame.window != nil ? nil : Self.sourceContact(
+                 positions: positions, sources: layout.obstacleSources[obstacle], weights: frame.weights, mu: mu,
+                 target: sides.target, dofByParticle: dofByParticle, dofCount: dofCount
+             ),

@@ -1,0 +1,3301 @@
+{
+ "drop": {
+  "bodies": [
+   {
+    "airDragCoefficient": 0.020811809047351148,
+    "boundaryVertexCount": 96,
+    "inertialMassKg": 0.030649830209967456,
+    "initialCentroid": [
+     0.26947240018151114,
+     -0.26646782767917154
+    ],
+    "initialVelocity": [
+     0,
+     0
+    ],
+    "massInput": "round-standard-mass.json",
+    "name": "round",
+    "particleCount": 324,
+    "shearModulusMu2D": 73.75297148052725,
+    "weightMassKg": 0.0035848874367414955,
+    "weightToInertiaRatio": 0.11696271764584439
+   }
+  ],
+  "common": {
+   "budgetExhaustedCompleted": 4,
+   "completed": true,
+   "completedFrames": [
+    41,
+    67,
+    212,
+    250
+   ],
+   "converged": 716,
+   "cpuMaxFrameSeconds": 0.03041,
+   "cpuTotalSeconds": 6.716526,
+   "cumulativeDragJ": 0.0005271189185083688,
+   "cumulativeExternalWorkJ": 0,
+   "cumulativeMaterialJ": 0.0027167667030253266,
+   "cumulativePathExternalWorkJ": 0,
+   "energyResidualJ": -0.0013592578911618201,
+   "frames": 360,
+   "ledgerSeconds": 0.736017,
+   "maxCrossBodyCrossings": 0,
+   "maxInvertedTriangles": [
+    0
+   ],
+   "maxOuter": 8,
+   "maxPointsInsideWall": 0,
+   "maxRelativeLinearResidual": 4.6254252748363786e-08,
+   "maxStrictSelfCrossings": [
+    0
+   ],
+   "maxWallCrossings": 0,
+   "minTriangleAreaRatio": [
+    0.8536848731194004
+   ],
+   "pathEnergyResidualJ": -0.0013592578911618201,
+   "plannedFrames": 360,
+   "seedMaxConstraints": 6,
+   "seedMaxRounds": 7,
+   "sourceCommit": "c8d755c",
+   "splits": 0,
+   "startedAt": "2026-09-23T13:19:25Z",
+   "substeps": 720,
+   "substepsWithSeedConstraints": 609,
+   "task": "I2-D5"
+  },
+  "ground": {
+   "airborneBounces": [
+    {
+     "apexCentroidY": -0.3135848633482079,
+     "apexFrame": 58,
+     "frames": [
+      48,
+      66
+     ],
+     "launchVelocityY": 0.09768464013781156
+    },
+    {
+     "apexCentroidY": -0.4198909787112978,
+     "apexFrame": 313,
+     "frames": [
+      312,
+      313
+     ],
+     "launchVelocityY": 0.034050740418173006
+    }
+   ],
+   "centroidVelocityYBeforeFirstContact": -0.3272002766486064,
+   "end": {
+    "bottomFlattening": 0.00040671768597067004,
+    "boundaryVelocityRMS": 0.20073933281229467,
+    "centroidY": -0.40532901900166624,
+    "groundForceN": 0.03080948707642873,
+    "groundForceOverWeight": 0.8763715469383031,
+    "kinetic": 0.0002721610120924991,
+    "nearGroundWidth": 0.02254039202820754,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.317784572776505e-05,
+    "spin": 1.1590457480230538,
+    "velocity": [
+     0.0006148362172184562,
+     0.032292937193024125
+    ]
+   },
+   "firstContactFrame": 36,
+   "groundContactSpans": [
+    [
+     36,
+     47
+    ],
+    [
+     67,
+     311
+    ],
+    [
+     314,
+     360
+    ]
+   ],
+   "maxSpinAbs": 2.3034466135180196,
+   "minimumGroundGapMeters": 7.23221236953453e-06,
+   "peakBottomFlattening": {
+    "frame": 41,
+    "meters": 0.00663789492863176,
+    "minTriangleAreaRatio": 0.8555056518388565,
+    "nearGroundWidth": 0.018162293414668962,
+    "pointsNearGround": 4
+   },
+   "peakRigidRemovedRMS": 0.0005267233069774937,
+   "quietSpans(boundaryVelocityRMS<5e-3)": [
+    [
+     58,
+     58
+    ],
+    [
+     73,
+     73
+    ],
+    [
+     85,
+     88
+    ],
+    [
+     94,
+     138
+    ]
+   ],
+   "weightN": 0.03515573638152099
+  },
+  "header": {
+   "frames": 360,
+   "gravity": [
+    0,
+    -9.80665
+   ],
+   "groundY": -0.5533369693535464,
+   "mode": "drop",
+   "wallKeyframes": []
+  },
+  "series": [
+   {
+    "bottomFlattening": 2.220446049250313e-16,
+    "boundaryVelocityRMS": 0.11438569592087178,
+    "centroidY": -0.27243312122880214,
+    "frame": 12,
+    "groundForce": 0,
+    "kinetic": 0.0002005125291108977,
+    "pointsNearGround": 0,
+    "rigidRemovedRMS": 1.3634563789748594e-16,
+    "spin": -1.075319648076156e-15,
+    "t": 0.1,
+    "velocity": [
+     6.502692698718741e-16,
+     -0.11438569592087382
+    ]
+   },
+   {
+    "bottomFlattening": 2.220446049250313e-16,
+    "boundaryVelocityRMS": 0.22697731563220427,
+    "centroidY": -0.28975785776693586,
+    "frame": 24,
+    "groundForce": 0,
+    "kinetic": 0.0007895197315817766,
+    "pointsNearGround": 0,
+    "rigidRemovedRMS": 1.8519892987969504e-16,
+    "spin": 2.4238787435665783e-15,
+    "t": 0.2,
+    "velocity": [
+     -1.0831666413247673e-15,
+     -0.2269773156322062
+    ]
+   },
+   {
+    "bottomFlattening": 0.001510846397223431,
+    "boundaryVelocityRMS": 0.27429400568096535,
+    "centroidY": -0.31796943505708,
+    "frame": 36,
+    "groundForce": 0.2511279614166939,
+    "kinetic": 0.001334996796291418,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 0.00011000542816985337,
+    "spin": -2.244204993819053e-05,
+    "t": 0.3,
+    "velocity": [
+     9.09853513731593e-09,
+     -0.29436504251796175
+    ]
+   },
+   {
+    "bottomFlattening": 0.0012877905546049284,
+    "boundaryVelocityRMS": 0.09194870427712994,
+    "centroidY": -0.31753242383930647,
+    "frame": 48,
+    "groundForce": 0,
+    "kinetic": 0.00014674394905624504,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 0.0001083662229435987,
+    "spin": 0.0027540341626858017,
+    "t": 0.4,
+    "velocity": [
+     8.134340799874648e-08,
+     0.09768464013781156
+    ]
+   },
+   {
+    "bottomFlattening": 1.2406728198133266e-05,
+    "boundaryVelocityRMS": 0.01726529642008747,
+    "centroidY": -0.31375182094433923,
+    "frame": 60,
+    "groundForce": 0,
+    "kinetic": 4.527492770024675e-06,
+    "pointsNearGround": 0,
+    "rigidRemovedRMS": 9.59739328465946e-07,
+    "spin": 0.002735290844831934,
+    "t": 0.5,
+    "velocity": [
+     9.33070685256112e-08,
+     -0.01718539759719973
+    ]
+   },
+   {
+    "bottomFlattening": 0.00214046784935229,
+    "boundaryVelocityRMS": 0.013369552543703683,
+    "centroidY": -0.3185959563999354,
+    "frame": 72,
+    "groundForce": 0.0807749515693191,
+    "kinetic": 3.174541750086771e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 0.0001662911661026023,
+    "spin": 0.003913245510156982,
+    "t": 0.6,
+    "velocity": [
+     1.2092503275275028e-07,
+     -0.01433777534925172
+    ]
+   },
+   {
+    "bottomFlattening": 0.0007678378503995775,
+    "boundaryVelocityRMS": 0.005607012309262629,
+    "centroidY": -0.31722010405337303,
+    "frame": 84,
+    "groundForce": 0.021626019790887862,
+    "kinetic": 5.506946457529082e-07,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.945141110921641e-05,
+    "spin": 0.0056472163243272725,
+    "t": 0.7,
+    "velocity": [
+     1.4766113437681227e-07,
+     0.005941642826514217
+    ]
+   },
+   {
+    "bottomFlattening": 0.0011325636064679623,
+    "boundaryVelocityRMS": 0.0025114464015547184,
+    "centroidY": -0.31758193252095673,
+    "frame": 96,
+    "groundForce": 0.03904189524660806,
+    "kinetic": 9.389474288063656e-08,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.737735733173595e-05,
+    "spin": 0.00779099585972751,
+    "t": 0.8,
+    "velocity": [
+     1.571932056493293e-07,
+     -0.0023103638508841107
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010488658197794765,
+    "boundaryVelocityRMS": 0.0020311156755092956,
+    "centroidY": -0.3174937050546739,
+    "frame": 108,
+    "groundForce": 0.03405992350740903,
+    "kinetic": 3.518903444440462e-08,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.054924685305333e-05,
+    "spin": 0.011416497494062507,
+    "t": 0.9,
+    "velocity": [
+     1.5837341745143435e-07,
+     0.00081885615537683
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010763412823543428,
+    "boundaryVelocityRMS": 0.002760365318728021,
+    "centroidY": -0.31751512830985473,
+    "frame": 120,
+    "groundForce": 0.03545119242006064,
+    "kinetic": 5.401981228463545e-08,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.210329514988305e-05,
+    "spin": 0.01662065640885119,
+    "t": 1.0,
+    "velocity": [
+     1.5550204257527275e-07,
+     -0.0002968884360986273
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010826064398156143,
+    "boundaryVelocityRMS": 0.0040395099004872734,
+    "centroidY": -0.31751330283903256,
+    "frame": 132,
+    "groundForce": 0.035069207402138244,
+    "kinetic": 1.1409013973665305e-07,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.180431996141528e-05,
+    "spin": 0.024457761229016058,
+    "t": 1.1,
+    "velocity": [
+     1.4870964585326022e-07,
+     6.0593076766849666e-05
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010982480071554113,
+    "boundaryVelocityRMS": 0.005944567907439651,
+    "centroidY": -0.3175188571393358,
+    "frame": 144,
+    "groundForce": 0.03515939790564119,
+    "kinetic": 2.4702151577660553e-07,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.187060128799672e-05,
+    "spin": 0.03598615112310965,
+    "t": 1.2,
+    "velocity": [
+     1.3400852334329132e-07,
+     -9.952342604374662e-05
+    ]
+   },
+   {
+    "bottomFlattening": 0.0011235004397281978,
+    "boundaryVelocityRMS": 0.00875868357627922,
+    "centroidY": -0.3175295881047579,
+    "frame": 156,
+    "groundForce": 0.03511549084779941,
+    "kinetic": 5.363129267516561e-07,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.192942698214956e-05,
+    "spin": 0.053025482417964814,
+    "t": 1.3,
+    "velocity": [
+     1.0218430861210769e-07,
+     -0.00014246143122521111
+    ]
+   },
+   {
+    "bottomFlattening": 0.0011752835966929442,
+    "boundaryVelocityRMS": 0.012904435243693032,
+    "centroidY": -0.3175528127540736,
+    "frame": 168,
+    "groundForce": 0.03507977679126561,
+    "kinetic": 1.1648549409204147e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.205938526784379e-05,
+    "spin": 0.07811280049755251,
+    "t": 1.4,
+    "velocity": [
+     3.3380074217490786e-08,
+     -0.000332000220877967
+    ]
+   },
+   {
+    "bottomFlattening": 0.0012495459756050042,
+    "boundaryVelocityRMS": 0.019001671104947722,
+    "centroidY": -0.31760335410752694,
+    "frame": 180,
+    "groundForce": 0.03498881778599044,
+    "kinetic": 2.5285929120388876e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.237190218550042e-05,
+    "spin": 0.114992773408218,
+    "t": 1.5,
+    "velocity": [
+     -1.1479365580175506e-07,
+     -0.0007130344768318501
+    ]
+   },
+   {
+    "bottomFlattening": 0.0013541396442054987,
+    "boundaryVelocityRMS": 0.027937479102564586,
+    "centroidY": -0.3177127345188412,
+    "frame": 192,
+    "groundForce": 0.03479630236166013,
+    "kinetic": 5.479719796822745e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.307204274885634e-05,
+    "spin": 0.1689764580793482,
+    "t": 1.6,
+    "velocity": [
+     -4.307936146160154e-07,
+     -0.00154466046479617
+    ]
+   },
+   {
+    "bottomFlattening": 0.0014977211145151825,
+    "boundaryVelocityRMS": 0.04094616484399999,
+    "centroidY": -0.3179487848462843,
+    "frame": 204,
+    "groundForce": 0.034388252655969925,
+    "kinetic": 1.1833805032591214e-05,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.464807017280089e-05,
+    "spin": 0.2473615305336618,
+    "t": 1.7,
+    "velocity": [
+     -1.0903619193287894e-06,
+     -0.0033243119957014405
+    ]
+   },
+   {
+    "bottomFlattening": 0.00162892170469775,
+    "boundaryVelocityRMS": 0.06085920429901515,
+    "centroidY": -0.31843513616802527,
+    "frame": 216,
+    "groundForce": 0.034766717355449464,
+    "kinetic": 2.5662767874015267e-05,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 8.726314850167687e-05,
+    "spin": 0.36295316914822306,
+    "t": 1.8,
+    "velocity": [
+     -2.455239031594765e-06,
+     -0.0059887397224623355
+    ]
+   },
+   {
+    "bottomFlattening": 0.0015221268923909514,
+    "boundaryVelocityRMS": 0.09162779842996033,
+    "centroidY": -0.3192874126646191,
+    "frame": 228,
+    "groundForce": 0.03082183114889509,
+    "kinetic": 5.934430147797062e-05,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 7.768570976359966e-05,
+    "spin": 0.5453106273883263,
+    "t": 1.9,
+    "velocity": [
+     -5.388914527568953e-06,
+     -0.013163544141372939
+    ]
+   },
+   {
+    "bottomFlattening": 0.0016412350867461845,
+    "boundaryVelocityRMS": 0.13557830633851958,
+    "centroidY": -0.32152852498216244,
+    "frame": 240,
+    "groundForce": 0.027268719674451485,
+    "kinetic": 0.0001374344171281622,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 7.156528739832538e-05,
+    "spin": 0.7969244337803659,
+    "t": 2.0,
+    "velocity": [
+     -9.592611008601512e-06,
+     -0.03267213041696838
+    ]
+   },
+   {
+    "bottomFlattening": 0.001765362781139368,
+    "boundaryVelocityRMS": 0.19330875885560259,
+    "centroidY": -0.32647867012236087,
+    "frame": 252,
+    "groundForce": 0.023001702246111186,
+    "kinetic": 0.00030353951781926926,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 6.491982999179592e-05,
+    "spin": 1.106867819446325,
+    "t": 2.1,
+    "velocity": [
+     -9.853447688860022e-06,
+     -0.06756522338062916
+    ]
+   },
+   {
+    "bottomFlattening": 0.0011186385476243954,
+    "boundaryVelocityRMS": 0.2612803402677086,
+    "centroidY": -0.3356780769068226,
+    "frame": 264,
+    "groundForce": 0.012434371037994149,
+    "kinetic": 0.0006214356802503417,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 5.8305114537650975e-05,
+    "spin": 1.4477486124640524,
+    "t": 2.2,
+    "velocity": [
+     1.312385955094065e-05,
+     -0.12030459663265998
+    ]
+   },
+   {
+    "bottomFlattening": 0.0006550051242473209,
+    "boundaryVelocityRMS": 0.32609829247863625,
+    "centroidY": -0.35194119526305345,
+    "frame": 276,
+    "groundForce": 0.007590980555838873,
+    "kinetic": 0.001156249524587077,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 4.5364877374011986e-05,
+    "spin": 1.6552595428913532,
+    "t": 2.3,
+    "velocity": [
+     0.00010507994678093988,
+     -0.20336752992945756
+    ]
+   },
+   {
+    "bottomFlattening": 0.0007853532696002752,
+    "boundaryVelocityRMS": 0.3964809213088323,
+    "centroidY": -0.37673841093733546,
+    "frame": 288,
+    "groundForce": 0.005928307588700218,
+    "kinetic": 0.001939663487855108,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 5.1440588334885864e-05,
+    "spin": 1.855009561219059,
+    "t": 2.4,
+    "velocity": [
+     0.0003004369971066811,
+     -0.28940133905217974
+    ]
+   },
+   {
+    "bottomFlattening": 0.0008703060885639768,
+    "boundaryVelocityRMS": 0.4664270349699198,
+    "centroidY": -0.4102743042951324,
+    "frame": 300,
+    "groundForce": 0.004701432613007289,
+    "kinetic": 0.002951214484167005,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 4.978232356632524e-05,
+    "spin": 2.005599456551746,
+    "t": 2.5,
+    "velocity": [
+     0.0005918554314665953,
+     -0.3775246099214483
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004297615952081335,
+    "boundaryVelocityRMS": 0.38050295795562933,
+    "centroidY": -0.42011458691629483,
+    "frame": 312,
+    "groundForce": 0,
+    "kinetic": 0.0009675888880114772,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 8.637005745953428e-05,
+    "spin": 2.2312777277412943,
+    "t": 2.6,
+    "velocity": [
+     0.0006770383000799787,
+     0.034050740418173006
+    ]
+   },
+   {
+    "bottomFlattening": 0.00044833562904544877,
+    "boundaryVelocityRMS": 0.34377214691284813,
+    "centroidY": -0.417569336179109,
+    "frame": 324,
+    "groundForce": 0.04875736739092169,
+    "kinetic": 0.000795646928964479,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 7.73202046538098e-05,
+    "spin": 2.0114162206522668,
+    "t": 2.7,
+    "velocity": [
+     0.0006263167771987177,
+     0.03959899854159454
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003848785885767203,
+    "boundaryVelocityRMS": 0.29891800363955556,
+    "centroidY": -0.4132635512779318,
+    "frame": 336,
+    "groundForce": 0.029722178031123772,
+    "kinetic": 0.0006009798390062719,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.843710039686278e-05,
+    "spin": 1.7323215250198454,
+    "t": 2.8,
+    "velocity": [
+     0.0006025884422583076,
+     0.04325600933440824
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003476109519503501,
+    "boundaryVelocityRMS": 0.2492132745458836,
+    "centroidY": -0.4089055626724682,
+    "frame": 348,
+    "groundForce": 0.03224527758490331,
+    "kinetic": 0.000418281848786873,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 4.986729710400171e-05,
+    "spin": 1.442332857945036,
+    "t": 2.9,
+    "velocity": [
+     0.0006040143471395288,
+     0.037510440251198304
+    ]
+   },
+   {
+    "bottomFlattening": 0.00040671768597067004,
+    "boundaryVelocityRMS": 0.20073933281229467,
+    "centroidY": -0.40532901900166624,
+    "frame": 360,
+    "groundForce": 0.03080948707642873,
+    "kinetic": 0.0002721610120924991,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.317784572776505e-05,
+    "spin": 1.1590457480230538,
+    "t": 3.0,
+    "velocity": [
+     0.0006148362172184562,
+     0.032292937193024125
+    ]
+   }
+  ]
+ },
+ "drop-10s": {
+  "bodies": [
+   {
+    "airDragCoefficient": 0.020811809047351148,
+    "boundaryVertexCount": 96,
+    "inertialMassKg": 0.030649830209967456,
+    "initialCentroid": [
+     0.26947240018151114,
+     -0.26646782767917154
+    ],
+    "initialVelocity": [
+     0,
+     0
+    ],
+    "massInput": "round-standard-mass.json",
+    "name": "round",
+    "particleCount": 324,
+    "shearModulusMu2D": 73.75297148052725,
+    "weightMassKg": 0.0035848874367414955,
+    "weightToInertiaRatio": 0.11696271764584439
+   }
+  ],
+  "common": {
+   "budgetExhaustedCompleted": 21,
+   "completed": true,
+   "completedFrames": [
+    41,
+    67,
+    212,
+    250,
+    376,
+    393,
+    634,
+    644,
+    652,
+    680,
+    687,
+    721,
+    783,
+    791,
+    817,
+    871,
+    956,
+    1091,
+    1102,
+    1147
+   ],
+   "converged": 2379,
+   "cpuMaxFrameSeconds": 0.038177,
+   "cpuTotalSeconds": 22.129942,
+   "cumulativeDragJ": 0.0006276504585715255,
+   "cumulativeExternalWorkJ": 0,
+   "cumulativeMaterialJ": 0.0032403865695395458,
+   "cumulativePathExternalWorkJ": 0,
+   "energyResidualJ": -0.001528598999281382,
+   "frames": 1200,
+   "ledgerSeconds": 2.364774,
+   "maxCrossBodyCrossings": 0,
+   "maxInvertedTriangles": [
+    0
+   ],
+   "maxOuter": 8,
+   "maxPointsInsideWall": 0,
+   "maxRelativeLinearResidual": 4.6254252748363786e-08,
+   "maxStrictSelfCrossings": [
+    0
+   ],
+   "maxWallCrossings": 0,
+   "minTriangleAreaRatio": [
+    0.8536848731194004
+   ],
+   "pathEnergyResidualJ": -0.001528598999281382,
+   "plannedFrames": 1200,
+   "seedMaxConstraints": 6,
+   "seedMaxRounds": 7,
+   "sourceCommit": "c8d755c",
+   "splits": 0,
+   "startedAt": "2026-09-23T13:19:40Z",
+   "substeps": 2400,
+   "substepsWithSeedConstraints": 2263,
+   "task": "I2-D5"
+  },
+  "ground": {
+   "airborneBounces": [
+    {
+     "apexCentroidY": -0.3135848633482079,
+     "apexFrame": 58,
+     "frames": [
+      48,
+      66
+     ],
+     "launchVelocityY": 0.09768464013781156
+    },
+    {
+     "apexCentroidY": -0.4198909787112978,
+     "apexFrame": 313,
+     "frames": [
+      312,
+      313
+     ],
+     "launchVelocityY": 0.034050740418173006
+    },
+    {
+     "apexCentroidY": -0.41349495241286,
+     "apexFrame": 577,
+     "frames": [
+      577,
+      589
+     ],
+     "launchVelocityY": 0.0066787110533233955
+    }
+   ],
+   "centroidVelocityYBeforeFirstContact": -0.3272002766486064,
+   "end": {
+    "bottomFlattening": 0.00045201798860528,
+    "boundaryVelocityRMS": 0.01549901561194994,
+    "centroidY": -0.4202472485758715,
+    "groundForceN": 0.035044928582980764,
+    "groundForceOverWeight": 0.9968480876822575,
+    "kinetic": 1.6540015000410833e-06,
+    "nearGroundWidth": 0.024692194178364657,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 6.0929328942072364e-05,
+    "spin": -0.09297700032509369,
+    "velocity": [
+     0.00047883039527152723,
+     -0.00036048481641514117
+    ]
+   },
+   "firstContactFrame": 36,
+   "groundContactSpans": [
+    [
+     36,
+     47
+    ],
+    [
+     67,
+     311
+    ],
+    [
+     314,
+     576
+    ],
+    [
+     590,
+     1200
+    ]
+   ],
+   "maxSpinAbs": 2.3034466135180196,
+   "minimumGroundGapMeters": 7.23221236953453e-06,
+   "peakBottomFlattening": {
+    "frame": 567,
+    "meters": 0.00910777102955218,
+    "minTriangleAreaRatio": 0.929046486998287,
+    "nearGroundWidth": 0.16363675035971958,
+    "pointsNearGround": 2
+   },
+   "peakRigidRemovedRMS": 0.0005267233069774937,
+   "quietSpans(boundaryVelocityRMS<5e-3)": [
+    [
+     58,
+     58
+    ],
+    [
+     73,
+     73
+    ],
+    [
+     85,
+     88
+    ],
+    [
+     94,
+     138
+    ],
+    [
+     425,
+     427
+    ],
+    [
+     680,
+     686
+    ],
+    [
+     802,
+     804
+    ],
+    [
+     915,
+     922
+    ],
+    [
+     1035,
+     1042
+    ],
+    [
+     1160,
+     1176
+    ]
+   ],
+   "weightN": 0.03515573638152099
+  },
+  "header": {
+   "frames": 1200,
+   "gravity": [
+    0,
+    -9.80665
+   ],
+   "groundY": -0.5533369693535464,
+   "mode": "drop",
+   "wallKeyframes": []
+  },
+  "series": [
+   {
+    "bottomFlattening": 1.2406728198133266e-05,
+    "boundaryVelocityRMS": 0.01726529642008747,
+    "centroidY": -0.31375182094433923,
+    "frame": 60,
+    "groundForce": 0,
+    "kinetic": 4.527492770024675e-06,
+    "pointsNearGround": 0,
+    "rigidRemovedRMS": 9.59739328465946e-07,
+    "spin": 0.002735290844831934,
+    "t": 0.5,
+    "velocity": [
+     9.33070685256112e-08,
+     -0.01718539759719973
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010763412823543428,
+    "boundaryVelocityRMS": 0.002760365318728021,
+    "centroidY": -0.31751512830985473,
+    "frame": 120,
+    "groundForce": 0.03545119242006064,
+    "kinetic": 5.401981228463545e-08,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.210329514988305e-05,
+    "spin": 0.01662065640885119,
+    "t": 1.0,
+    "velocity": [
+     1.5550204257527275e-07,
+     -0.0002968884360986273
+    ]
+   },
+   {
+    "bottomFlattening": 0.0012495459756050042,
+    "boundaryVelocityRMS": 0.019001671104947722,
+    "centroidY": -0.31760335410752694,
+    "frame": 180,
+    "groundForce": 0.03498881778599044,
+    "kinetic": 2.5285929120388876e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.237190218550042e-05,
+    "spin": 0.114992773408218,
+    "t": 1.5,
+    "velocity": [
+     -1.1479365580175506e-07,
+     -0.0007130344768318501
+    ]
+   },
+   {
+    "bottomFlattening": 0.0016412350867461845,
+    "boundaryVelocityRMS": 0.13557830633851958,
+    "centroidY": -0.32152852498216244,
+    "frame": 240,
+    "groundForce": 0.027268719674451485,
+    "kinetic": 0.0001374344171281622,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 7.156528739832538e-05,
+    "spin": 0.7969244337803659,
+    "t": 2.0,
+    "velocity": [
+     -9.592611008601512e-06,
+     -0.03267213041696838
+    ]
+   },
+   {
+    "bottomFlattening": 0.0008703060885639768,
+    "boundaryVelocityRMS": 0.4664270349699198,
+    "centroidY": -0.4102743042951324,
+    "frame": 300,
+    "groundForce": 0.004701432613007289,
+    "kinetic": 0.002951214484167005,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 4.978232356632524e-05,
+    "spin": 2.005599456551746,
+    "t": 2.5,
+    "velocity": [
+     0.0005918554314665953,
+     -0.3775246099214483
+    ]
+   },
+   {
+    "bottomFlattening": 0.00040671768597067004,
+    "boundaryVelocityRMS": 0.20073933281229467,
+    "centroidY": -0.40532901900166624,
+    "frame": 360,
+    "groundForce": 0.03080948707642873,
+    "kinetic": 0.0002721610120924991,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.317784572776505e-05,
+    "spin": 1.1590457480230538,
+    "t": 3.0,
+    "velocity": [
+     0.0006148362172184562,
+     0.032292937193024125
+    ]
+   },
+   {
+    "bottomFlattening": 0.00039140383836422377,
+    "boundaryVelocityRMS": 0.015359014180658902,
+    "centroidY": -0.3982689098247336,
+    "frame": 420,
+    "groundForce": 0.03364399333845719,
+    "kinetic": 1.6149575447725617e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.351549254323899e-05,
+    "spin": 0.08984470755800995,
+    "t": 3.5,
+    "velocity": [
+     0.0006342707954576499,
+     0.00213112038207793
+    ]
+   },
+   {
+    "bottomFlattening": 0.00041798780386204104,
+    "boundaryVelocityRMS": 0.14305468010553826,
+    "centroidY": -0.40249004215518397,
+    "frame": 480,
+    "groundForce": 0.035281557426699854,
+    "kinetic": 0.0001381738625384534,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.535180091387653e-05,
+    "spin": -0.8309946006616513,
+    "t": 4.0,
+    "velocity": [
+     0.0006027216853001736,
+     -0.02057853498382173
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004214256978205544,
+    "boundaryVelocityRMS": 0.2990082623643553,
+    "centroidY": -0.41894093595319326,
+    "frame": 540,
+    "groundForce": 0.042109325866870745,
+    "kinetic": 0.0006036953544631596,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 7.111552389434403e-05,
+    "spin": -1.7650441360504714,
+    "t": 4.5,
+    "velocity": [
+     0.0005433407071756761,
+     -0.024966791756567828
+    ]
+   },
+   {
+    "bottomFlattening": 0.00037653538493043204,
+    "boundaryVelocityRMS": 0.09363083836184849,
+    "centroidY": -0.42006924408481455,
+    "frame": 600,
+    "groundForce": 0.02593682545368194,
+    "kinetic": 6.006410321519208e-05,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.690555085315558e-05,
+    "spin": 0.5611197273868267,
+    "t": 5.0,
+    "velocity": [
+     0.0005395200893760904,
+     -0.0009300306605071122
+    ]
+   },
+   {
+    "bottomFlattening": 0.00042865651997670007,
+    "boundaryVelocityRMS": 0.03567740868028161,
+    "centroidY": -0.4191663359757209,
+    "frame": 660,
+    "groundForce": 0.03433464010683482,
+    "kinetic": 8.591924537249318e-06,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 6.0523496996880075e-05,
+    "spin": 0.21041777593535452,
+    "t": 5.5,
+    "velocity": [
+     0.0005190960959737105,
+     0.003071748761828404
+    ]
+   },
+   {
+    "bottomFlattening": 0.00039539706194169355,
+    "boundaryVelocityRMS": 0.057758118072094744,
+    "centroidY": -0.4196181160346338,
+    "frame": 720,
+    "groundForce": 0.034639288419124566,
+    "kinetic": 2.26045332288805e-05,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.040574519711713e-05,
+    "spin": -0.3424309555732501,
+    "t": 6.0,
+    "velocity": [
+     0.0005161787734879019,
+     -0.003949853520477388
+    ]
+   },
+   {
+    "bottomFlattening": 0.00037926551927147667,
+    "boundaryVelocityRMS": 0.05379518290847385,
+    "centroidY": -0.4199668077179306,
+    "frame": 780,
+    "groundForce": 0.0338777035677988,
+    "kinetic": 2.052720556813297e-05,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.987911664804676e-05,
+    "spin": -0.32639233935707745,
+    "t": 6.5,
+    "velocity": [
+     0.0005112199531918982,
+     0.0036861868541666902
+    ]
+   },
+   {
+    "bottomFlattening": 0.00046833793851519534,
+    "boundaryVelocityRMS": 0.05469043672618643,
+    "centroidY": -0.4202203093825462,
+    "frame": 840,
+    "groundForce": 0.0360421112513242,
+    "kinetic": 2.0973737967235864e-05,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.268885447844072e-05,
+    "spin": 0.33074629872913064,
+    "t": 7.0,
+    "velocity": [
+     0.0005059413512668739,
+     -0.0026754682485187853
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004332912599565031,
+    "boundaryVelocityRMS": 0.02457971806022502,
+    "centroidY": -0.4199644081568422,
+    "frame": 900,
+    "groundForce": 0.035387235402740594,
+    "kinetic": 4.0983363869899866e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.127528361084958e-05,
+    "spin": 0.14602164205757168,
+    "t": 7.5,
+    "velocity": [
+     0.0004950007877849144,
+     0.0013638893416827245
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004608401292222064,
+    "boundaryVelocityRMS": 0.04086456701641204,
+    "centroidY": -0.4202530184737238,
+    "frame": 960,
+    "groundForce": 0.03577515174779548,
+    "kinetic": 1.1452474468196789e-05,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.235838095485802e-05,
+    "spin": -0.24486455542973723,
+    "t": 8.0,
+    "velocity": [
+     0.0004926519957433379,
+     -0.0009883071555406183
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004441932403884685,
+    "boundaryVelocityRMS": 0.021626767259643798,
+    "centroidY": -0.4201438989416035,
+    "frame": 1020,
+    "groundForce": 0.03531240265460972,
+    "kinetic": 3.338563322100238e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.20633332143273e-05,
+    "spin": -0.13138581357136037,
+    "t": 8.5,
+    "velocity": [
+     0.000488514410890109,
+     0.0016770674513606767
+    ]
+   },
+   {
+    "bottomFlattening": 0.00039523802176000267,
+    "boundaryVelocityRMS": 0.035675866859892075,
+    "centroidY": -0.4203164770540883,
+    "frame": 1080,
+    "groundForce": 0.034838026049458945,
+    "kinetic": 8.768526399600219e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.13536799066859e-05,
+    "spin": 0.21436112313325356,
+    "t": 9.0,
+    "velocity": [
+     0.00048565378935531696,
+     -0.0003920186844508571
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004519329811114581,
+    "boundaryVelocityRMS": 0.014974838022662355,
+    "centroidY": -0.4202382392840249,
+    "frame": 1140,
+    "groundForce": 0.03509370352917838,
+    "kinetic": 1.5317858806424905e-06,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.090550681272811e-05,
+    "spin": 0.08947404972719313,
+    "t": 9.5,
+    "velocity": [
+     0.00047999681110766,
+     0.00032657647855869953
+    ]
+   },
+   {
+    "bottomFlattening": 0.00045201798860528,
+    "boundaryVelocityRMS": 0.01549901561194994,
+    "centroidY": -0.4202472485758715,
+    "frame": 1200,
+    "groundForce": 0.035044928582980764,
+    "kinetic": 1.6540015000410833e-06,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 6.0929328942072364e-05,
+    "spin": -0.09297700032509369,
+    "t": 10.0,
+    "velocity": [
+     0.00047883039527152723,
+     -0.00036048481641514117
+    ]
+   }
+  ]
+ },
+ "drop-full-weight": {
+  "bodies": [
+   {
+    "airDragCoefficient": 0.020811809047351148,
+    "boundaryVertexCount": 96,
+    "inertialMassKg": 0.030649830209967456,
+    "initialCentroid": [
+     0.26947240018151114,
+     -0.26646782767917154
+    ],
+    "initialVelocity": [
+     0,
+     0
+    ],
+    "massInput": "round-standard-mass.json",
+    "name": "round",
+    "particleCount": 324,
+    "shearModulusMu2D": 73.75297148052725,
+    "weightMassKg": 0.030649830209967456,
+    "weightToInertiaRatio": 1
+   }
+  ],
+  "common": {
+   "budgetExhaustedCompleted": 16,
+   "completed": true,
+   "completedFrames": [
+    12,
+    13,
+    17,
+    18,
+    33,
+    64,
+    65,
+    125,
+    134,
+    215,
+    239,
+    295,
+    304,
+    314,
+    343
+   ],
+   "converged": 704,
+   "cpuMaxFrameSeconds": 0.039186,
+   "cpuTotalSeconds": 7.695647,
+   "cumulativeDragJ": 0.004404962034870075,
+   "cumulativeExternalWorkJ": 0,
+   "cumulativeMaterialJ": 0.028305093437705507,
+   "cumulativePathExternalWorkJ": 0,
+   "energyResidualJ": -0.013879910365789887,
+   "frames": 360,
+   "ledgerSeconds": 0.689315,
+   "maxCrossBodyCrossings": 0,
+   "maxInvertedTriangles": [
+    0
+   ],
+   "maxOuter": 8,
+   "maxPointsInsideWall": 0,
+   "maxRelativeLinearResidual": 1.9682298400021084e-07,
+   "maxStrictSelfCrossings": [
+    0
+   ],
+   "maxWallCrossings": 0,
+   "minTriangleAreaRatio": [
+    0.5153023283869408
+   ],
+   "pathEnergyResidualJ": -0.013879910365789887,
+   "plannedFrames": 360,
+   "seedMaxConstraints": 10,
+   "seedMaxRounds": 11,
+   "sourceCommit": "c8d755c",
+   "splits": 0,
+   "startedAt": "2026-09-23T13:19:32Z",
+   "substeps": 720,
+   "substepsWithSeedConstraints": 697,
+   "task": "I2-D5"
+  },
+  "ground": {
+   "airborneBounces": [],
+   "centroidVelocityYBeforeFirstContact": -0.8814592290307384,
+   "end": {
+    "bottomFlattening": 0.0028310528658825884,
+    "boundaryVelocityRMS": 0.009838190220817295,
+    "centroidY": -0.4227716034547735,
+    "groundForceN": 0.30109039667141546,
+    "groundForceOverWeight": 1.0017241758094686,
+    "kinetic": 7.046749834085994e-07,
+    "nearGroundWidth": 0.061740481864499486,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.000516914909096092,
+    "spin": -0.058561455401399724,
+    "velocity": [
+     0.0018022269293324182,
+     9.023143990695593e-06
+    ]
+   },
+   "firstContactFrame": 12,
+   "groundContactSpans": [
+    [
+     12,
+     360
+    ]
+   ],
+   "maxSpinAbs": 6.448114421298575,
+   "minimumGroundGapMeters": 1.5773348244207952e-06,
+   "peakBottomFlattening": {
+    "frame": 18,
+    "meters": 0.023154948481511894,
+    "minTriangleAreaRatio": 0.5153023283869408,
+    "nearGroundWidth": 0.015582239698655465,
+    "pointsNearGround": 3
+   },
+   "peakRigidRemovedRMS": 0.001932816753669594,
+   "quietSpans(boundaryVelocityRMS<5e-3)": [
+    [
+     178,
+     178
+    ],
+    [
+     221,
+     221
+    ],
+    [
+     260,
+     262
+    ],
+    [
+     298,
+     301
+    ],
+    [
+     333,
+     341
+    ]
+   ],
+   "weightN": 0.30057215742857735
+  },
+  "header": {
+   "frames": 360,
+   "gravity": [
+    0,
+    -9.80665
+   ],
+   "groundY": -0.5533369693535464,
+   "mode": "drop-full-weight",
+   "wallKeyframes": []
+  },
+  "series": [
+   {
+    "bottomFlattening": 0.00041181111645349766,
+    "boundaryVelocityRMS": 0.9365867132712774,
+    "centroidY": -0.31687151619262266,
+    "frame": 12,
+    "groundForce": 4.040963703962235,
+    "kinetic": 0.013748331378348678,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 2.9443385707896207e-05,
+    "spin": -7.859921845702829e-05,
+    "t": 0.1,
+    "velocity": [
+     -4.820072749256624e-11,
+     -0.9471393280928547
+    ]
+   },
+   {
+    "bottomFlattening": 0.0092618044283298,
+    "boundaryVelocityRMS": 0.2916516619209904,
+    "centroidY": -0.32566631932424817,
+    "frame": 24,
+    "groundForce": 0.16439080031613681,
+    "kinetic": 0.0014707097862929927,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 0.0008730185089342734,
+    "spin": 0.4601525384967397,
+    "t": 0.2,
+    "velocity": [
+     1.6639258711414736e-05,
+     0.30420156497493805
+    ]
+   },
+   {
+    "bottomFlattening": 0.008728020517966062,
+    "boundaryVelocityRMS": 0.2086565623708834,
+    "centroidY": -0.3254849912352153,
+    "frame": 36,
+    "groundForce": 0.33245407935124766,
+    "kinetic": 0.00040683598051233585,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 0.0006594336444018594,
+    "spin": 1.0067003139023023,
+    "t": 0.3,
+    "velocity": [
+     2.89002344102939e-05,
+     -0.11780756888238361
+    ]
+   },
+   {
+    "bottomFlattening": 0.009627318891410441,
+    "boundaryVelocityRMS": 0.637969146704365,
+    "centroidY": -0.3349129115062078,
+    "frame": 48,
+    "groundForce": 0.16058428838671485,
+    "kinetic": 0.0031312851626826214,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 0.0007544229473083184,
+    "spin": 3.7285496272110636,
+    "t": 0.4,
+    "velocity": [
+     -2.7411067169992606e-05,
+     -0.1775462396882605
+    ]
+   },
+   {
+    "bottomFlattening": 0.006746547855624008,
+    "boundaryVelocityRMS": 1.1801749472813585,
+    "centroidY": -0.3863779610647897,
+    "frame": 60,
+    "groundForce": 0.042457000909617376,
+    "kinetic": 0.017309314367850045,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 0.00043116421198991975,
+    "spin": 5.523401946301795,
+    "t": 0.5,
+    "velocity": [
+     0.0009770411421665668,
+     -0.8659151661696051
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027599270706911705,
+    "boundaryVelocityRMS": 0.8170779417679249,
+    "centroidY": -0.42061649998964573,
+    "frame": 72,
+    "groundForce": 0.2250788366158848,
+    "kinetic": 0.004429961169043148,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.0006330059785615676,
+    "spin": 4.669260035289705,
+    "t": 0.6,
+    "velocity": [
+     0.002147385070075098,
+     0.1307755770330252
+    ]
+   },
+   {
+    "bottomFlattening": 0.002739915929077963,
+    "boundaryVelocityRMS": 0.3799248300640704,
+    "centroidY": -0.41252404638804546,
+    "frame": 84,
+    "groundForce": 0.2847968685800447,
+    "kinetic": 0.0009703318356850993,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.00046171187955655,
+    "spin": 2.186827195436507,
+    "t": 0.7,
+    "velocity": [
+     0.0020612566574502817,
+     0.06127954895967882
+    ]
+   },
+   {
+    "bottomFlattening": 0.0028270582439704484,
+    "boundaryVelocityRMS": 0.009693548460670182,
+    "centroidY": -0.4098439893282986,
+    "frame": 96,
+    "groundForce": 0.28376104080159825,
+    "kinetic": 6.535311830179565e-07,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.00045139998839260567,
+    "spin": -0.05153087915689251,
+    "t": 0.8,
+    "velocity": [
+     0.002052981192056876,
+     -0.002303685502147019
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027900576870242277,
+    "boundaryVelocityRMS": 0.3351714259256833,
+    "centroidY": -0.4128018974614025,
+    "frame": 108,
+    "groundForce": 0.2788836786321913,
+    "kinetic": 0.000756096604196306,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.000462176362686095,
+    "spin": -1.9304514496963718,
+    "t": 0.9,
+    "velocity": [
+     0.0020178044205011593,
+     -0.054148450842792975
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027495221783983004,
+    "boundaryVelocityRMS": 0.5622022581459967,
+    "centroidY": -0.41947118934838107,
+    "frame": 120,
+    "groundForce": 0.2936311392089733,
+    "kinetic": 0.0021229617325155027,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.0005075419955633681,
+    "spin": -3.2792764197143502,
+    "t": 1.0,
+    "velocity": [
+     0.0019623425186956556,
+     -0.06761435482783114
+    ]
+   },
+   {
+    "bottomFlattening": 0.002785597217810687,
+    "boundaryVelocityRMS": 0.508353248082898,
+    "centroidY": -0.4225733330034682,
+    "frame": 132,
+    "groundForce": 0.3360909029398273,
+    "kinetic": 0.0017913514706467853,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005583229165002176,
+    "spin": -3.058890530203967,
+    "t": 1.1,
+    "velocity": [
+     0.001964762710218542,
+     0.018136433379985953
+    ]
+   },
+   {
+    "bottomFlattening": 0.008711057201488681,
+    "boundaryVelocityRMS": 0.13752098138947352,
+    "centroidY": -0.420256994265286,
+    "frame": 144,
+    "groundForce": 0.2688121548754712,
+    "kinetic": 0.00017119130400813188,
+    "pointsNearGround": 7,
+    "rigidRemovedRMS": 0.000497657552535549,
+    "spin": 0.8924211004074285,
+    "t": 1.2,
+    "velocity": [
+     0.001904849896502095,
+     -0.03423687579396808
+    ]
+   },
+   {
+    "bottomFlattening": 0.002805368266928898,
+    "boundaryVelocityRMS": 0.2399900271121073,
+    "centroidY": -0.4227417951877194,
+    "frame": 156,
+    "groundForce": 0.3031995640402263,
+    "kinetic": 0.00039801792262404115,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005256344747675021,
+    "spin": 1.4436344956487028,
+    "t": 1.3,
+    "velocity": [
+     0.0018985231344214738,
+     -0.0037257296669310925
+    ]
+   },
+   {
+    "bottomFlattening": 0.002833642407257808,
+    "boundaryVelocityRMS": 0.12139894427631254,
+    "centroidY": -0.42229137429371727,
+    "frame": 168,
+    "groundForce": 0.29894094068639215,
+    "kinetic": 9.958825132024343e-05,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.0005141359668375694,
+    "spin": 0.7202141631516449,
+    "t": 1.4,
+    "velocity": [
+     0.001869684952845205,
+     0.005871557123379862
+    ]
+   },
+   {
+    "bottomFlattening": 0.002780104637749581,
+    "boundaryVelocityRMS": 0.021950232701107842,
+    "centroidY": -0.42200956842634274,
+    "frame": 180,
+    "groundForce": 0.2972925459310583,
+    "kinetic": 3.291713974622931e-06,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005090948187535281,
+    "spin": -0.12940158732798912,
+    "t": 1.5,
+    "velocity": [
+     0.0018629585504051427,
+     -0.0016558245644533282
+    ]
+   },
+   {
+    "bottomFlattening": 0.002756984746814406,
+    "boundaryVelocityRMS": 0.12009435609503097,
+    "centroidY": -0.4224396729338605,
+    "frame": 192,
+    "groundForce": 0.2989484499247696,
+    "kinetic": 9.809065627884037e-05,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005151114871893105,
+    "spin": -0.7156726661135644,
+    "t": 1.6,
+    "velocity": [
+     0.001855849351308459,
+     -0.004160989082638124
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027980891626570026,
+    "boundaryVelocityRMS": 0.12983986920342547,
+    "centroidY": -0.42274134254763884,
+    "frame": 204,
+    "groundForce": 0.3007304851476068,
+    "kinetic": 0.00011515267013047005,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.0005146552147111774,
+    "spin": -0.7762453097726041,
+    "t": 1.7,
+    "velocity": [
+     0.001844681437552713,
+     -0.002601279491914185
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027637349404816547,
+    "boundaryVelocityRMS": 0.04315579669634268,
+    "centroidY": -0.42254722236941633,
+    "frame": 216,
+    "groundForce": 0.30128027799512375,
+    "kinetic": 1.2983334631903793e-05,
+    "pointsNearGround": 7,
+    "rigidRemovedRMS": 0.0005130816890539208,
+    "spin": -0.2597987904233116,
+    "t": 1.8,
+    "velocity": [
+     0.0018354761626947179,
+     0.0017034210879266726
+    ]
+   },
+   {
+    "bottomFlattening": 0.00274601862556878,
+    "boundaryVelocityRMS": 0.047915362640181834,
+    "centroidY": -0.4225716156503404,
+    "frame": 228,
+    "groundForce": 0.3013163106578716,
+    "kinetic": 1.5785562233833457e-05,
+    "pointsNearGround": 7,
+    "rigidRemovedRMS": 0.0005119800369259763,
+    "spin": 0.2868779888327873,
+    "t": 1.9,
+    "velocity": [
+     0.0018326460342340508,
+     -0.0013017751962953327
+    ]
+   },
+   {
+    "bottomFlattening": 0.0028079040186489435,
+    "boundaryVelocityRMS": 0.07105465267049349,
+    "centroidY": -0.4227444227145866,
+    "frame": 240,
+    "groundForce": 0.2999624474960285,
+    "kinetic": 3.500220924025006e-05,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005141151328460368,
+    "spin": 0.4271231729192515,
+    "t": 2.0,
+    "velocity": [
+     0.0018248634616667236,
+     -0.002932412977343683
+    ]
+   },
+   {
+    "bottomFlattening": 0.002701369335342152,
+    "boundaryVelocityRMS": 0.035515672427926796,
+    "centroidY": -0.4226643306883509,
+    "frame": 252,
+    "groundForce": 0.2999715216861354,
+    "kinetic": 8.574905742902817e-06,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005113082113816569,
+    "spin": 0.21129227355079996,
+    "t": 2.1,
+    "velocity": [
+     0.0018180424335314043,
+     0.00041602198643341464
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027406071903486318,
+    "boundaryVelocityRMS": 0.011729629821757997,
+    "centroidY": -0.4226586862153583,
+    "frame": 264,
+    "groundForce": 0.30047900793911597,
+    "kinetic": 9.878828181735332e-07,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005127105956983004,
+    "spin": -0.07007135039535088,
+    "t": 2.2,
+    "velocity": [
+     0.001816423826983163,
+     -8.478424692845054e-05
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027216295574539195,
+    "boundaryVelocityRMS": 0.036847574663250726,
+    "centroidY": -0.42269737950545855,
+    "frame": 276,
+    "groundForce": 0.3002957900563899,
+    "kinetic": 9.335105934767007e-06,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005128739585906537,
+    "spin": -0.22044530833038858,
+    "t": 2.3,
+    "velocity": [
+     0.0018135372062814585,
+     -0.0007682565110414223
+    ]
+   },
+   {
+    "bottomFlattening": 0.0028249532074108297,
+    "boundaryVelocityRMS": 0.027915656212484208,
+    "centroidY": -0.4227619015110897,
+    "frame": 288,
+    "groundForce": 0.30155241443773756,
+    "kinetic": 5.4830702891826535e-06,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005179772794978746,
+    "spin": -0.16848130627262853,
+    "t": 2.4,
+    "velocity": [
+     0.0018098618634989243,
+     0.0009646054105387735
+    ]
+   },
+   {
+    "bottomFlattening": 0.002767248987284865,
+    "boundaryVelocityRMS": 0.0019280390702435784,
+    "centroidY": -0.4227052016360431,
+    "frame": 300,
+    "groundForce": 0.30027882581725046,
+    "kinetic": 5.221475823514868e-08,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.000513264056537154,
+    "spin": 0.0032869172866473494,
+    "t": 2.5,
+    "velocity": [
+     0.0018083573906603383,
+     -4.8271384562560763e-05
+    ]
+   },
+   {
+    "bottomFlattening": 0.002816778072211923,
+    "boundaryVelocityRMS": 0.019927895028542256,
+    "centroidY": -0.42275347947496045,
+    "frame": 312,
+    "groundForce": 0.3003808006689973,
+    "kinetic": 2.7508093411464307e-06,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005153334190443494,
+    "spin": 0.11871879152814874,
+    "t": 2.6,
+    "velocity": [
+     0.001806989187105868,
+     -0.0008374653313919167
+    ]
+   },
+   {
+    "bottomFlattening": 0.002796534516126159,
+    "boundaryVelocityRMS": 0.014464022846520633,
+    "centroidY": -0.4227448699157415,
+    "frame": 324,
+    "groundForce": 0.30040454441136594,
+    "kinetic": 1.418638362477513e-06,
+    "pointsNearGround": 5,
+    "rigidRemovedRMS": 0.0005150710076110258,
+    "spin": 0.08457600984895819,
+    "t": 2.7,
+    "velocity": [
+     0.0018048623379165363,
+     0.00046929496984262964
+    ]
+   },
+   {
+    "bottomFlattening": 0.0027681709080806804,
+    "boundaryVelocityRMS": 0.0018395958252863222,
+    "centroidY": -0.4227250936703037,
+    "frame": 336,
+    "groundForce": 0.3004658054448574,
+    "kinetic": 5.028817306066862e-08,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005139923509334135,
+    "spin": 0.00146948488910597,
+    "t": 2.8,
+    "velocity": [
+     0.00180403092164819,
+     -4.345030076221625e-07
+    ]
+   },
+   {
+    "bottomFlattening": 0.00279105028734572,
+    "boundaryVelocityRMS": 0.00957587834794908,
+    "centroidY": -0.4227409989114296,
+    "frame": 348,
+    "groundForce": 0.3005083756209792,
+    "kinetic": 6.679137456222348e-07,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.0005148326442484547,
+    "spin": -0.0568488299005109,
+    "t": 2.9,
+    "velocity": [
+     0.0018033865516741043,
+     -0.00028289872942343806
+    ]
+   },
+   {
+    "bottomFlattening": 0.0028310528658825884,
+    "boundaryVelocityRMS": 0.009838190220817295,
+    "centroidY": -0.4227716034547735,
+    "frame": 360,
+    "groundForce": 0.30109039667141546,
+    "kinetic": 7.046749834085994e-07,
+    "pointsNearGround": 6,
+    "rigidRemovedRMS": 0.000516914909096092,
+    "spin": -0.058561455401399724,
+    "t": 3.0,
+    "velocity": [
+     0.0018022269293324182,
+     9.023143990695593e-06
+    ]
+   }
+  ]
+ },
+ "ground-push": {
+  "bodies": [
+   {
+    "airDragCoefficient": 0.020811809047351148,
+    "boundaryVertexCount": 96,
+    "inertialMassKg": 0.030649830209967456,
+    "initialCentroid": [
+     0.26947240018151114,
+     -0.26646782767917154
+    ],
+    "initialVelocity": [
+     0,
+     0
+    ],
+    "massInput": "round-standard-mass.json",
+    "name": "round",
+    "particleCount": 324,
+    "shearModulusMu2D": 73.75297148052725,
+    "weightMassKg": 0.0035848874367414955,
+    "weightToInertiaRatio": 0.11696271764584439
+   }
+  ],
+  "common": {
+   "budgetExhaustedCompleted": 10,
+   "completed": true,
+   "completedFrames": [
+    1,
+    86,
+    146,
+    194,
+    265,
+    284,
+    296,
+    334,
+    349,
+    360
+   ],
+   "converged": 710,
+   "cpuMaxFrameSeconds": 0.228499,
+   "cpuTotalSeconds": 11.999667,
+   "cumulativeDragJ": 0.004285290646430251,
+   "cumulativeExternalWorkJ": 0.0056302475098197885,
+   "cumulativeMaterialJ": 0.0021341632198692406,
+   "cumulativePathExternalWorkJ": 0.0053053107586594215,
+   "energyResidualJ": -0.0010021003796548775,
+   "frames": 360,
+   "ledgerSeconds": 4.9502559999999995,
+   "maxCrossBodyCrossings": 0,
+   "maxInvertedTriangles": [
+    0
+   ],
+   "maxOuter": 8,
+   "maxPointsInsideWall": 0,
+   "maxRelativeLinearResidual": 7.218878608532783e-07,
+   "maxStrictSelfCrossings": [
+    0
+   ],
+   "maxWallCrossings": 0,
+   "minTriangleAreaRatio": [
+    0.8502105665094202
+   ],
+   "pathEnergyResidualJ": -0.0006771636284945105,
+   "plannedFrames": 360,
+   "seedMaxConstraints": 5,
+   "seedMaxRounds": 6,
+   "sourceCommit": "c8d755c",
+   "splits": 0,
+   "startedAt": "2026-09-23T13:20:04Z",
+   "substeps": 720,
+   "substepsWithSeedConstraints": 719,
+   "task": "I2-D6"
+  },
+  "header": {
+   "frames": 360,
+   "gravity": [
+    0,
+    -9.80665
+   ],
+   "groundY": -0.5033569693535463,
+   "mode": "ground-push",
+   "wallKeyframes": [
+    [
+     0.5,
+     0,
+     0
+    ],
+    [
+     1.5,
+     0.3,
+     0
+    ]
+   ]
+  },
+  "push": {
+   "airborneBounces": [],
+   "atWallStop(frame180)": {
+    "centroidY": -0.37019951753977254,
+    "vx": 0.5003809706207509,
+    "wallGap": 0.012018471482237225
+   },
+   "centroidVelocityYBeforeFirstContact": null,
+   "centroidYRange": [
+    -0.3714933964479867,
+    -0.2665226087643793
+   ],
+   "end": {
+    "bottomFlattening": 0.00038976849372385214,
+    "boundaryVelocityRMS": 0.38460554004611214,
+    "centroidY": -0.37035597296742284,
+    "groundForceN": 0.04365116555687344,
+    "groundForceOverWeight": 1.2416512936369022,
+    "kinetic": 0.0018534256178654035,
+    "nearGroundWidth": 0.03781598465814451,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.892624136141929e-05,
+    "spin": 1.0774929754476938,
+    "velocity": [
+     0.32630911161928267,
+     0.004137353104339259
+    ]
+   },
+   "endVx": 0.32630911161928267,
+   "firstContactFrame": 1,
+   "groundContactSpans": [
+    [
+     1,
+     360
+    ]
+   ],
+   "maxSpinAbs": 1.7464667763590624,
+   "minimumGroundGapMeters": 1.7713406574859647e-07,
+   "minimumWallGapInContact": 6.23307624586511e-06,
+   "peakBottomFlattening": {
+    "frame": 166,
+    "meters": 0.0020708041186347503,
+    "minTriangleAreaRatio": 0.9769814332676373,
+    "nearGroundWidth": 0,
+    "pointsNearGround": 1
+   },
+   "peakCentroidVx": {
+    "frame": 153,
+    "overWallSpeed": 1.821259890683847,
+    "value": 0.5463779672051541
+   },
+   "peakRigidRemovedRMS": 0.0005175218801784081,
+   "quietSpans(boundaryVelocityRMS<5e-3)": [
+    [
+     11,
+     15
+    ],
+    [
+     20,
+     68
+    ]
+   ],
+   "restBeforePush(frame60)": {
+    "boundaryVelocityRMS": 6.81073408646963e-05,
+    "centroidY": -0.2675308848516393,
+    "groundForceOverWeight": 1.0022489141459008,
+    "spin": -0.00024035104823263726
+   },
+   "wallContactSpans": [
+    [
+     68,
+     74
+    ],
+    [
+     139,
+     154
+    ]
+   ],
+   "weightN": 0.03515573638152099
+  },
+  "series": [
+   {
+    "bottomFlattening": 0.0013453055656791335,
+    "boundaryVelocityRMS": 0.0016293488564687012,
+    "centroidY": -0.26782233817760764,
+    "frame": 12,
+    "groundForce": 0.046098783798318006,
+    "kinetic": 4.7355494301782905e-08,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 0.00010469621685278459,
+    "spin": -3.7030616104728e-05,
+    "t": 0.1,
+    "velocity": [
+     5.398380801385115e-10,
+     -0.0017514888988832242
+    ]
+   },
+   {
+    "bottomFlattening": 0.0009725544396946839,
+    "boundaryVelocityRMS": 0.0009185479306352674,
+    "centroidY": -0.26744996526296516,
+    "frame": 24,
+    "groundForce": 0.031851884422335504,
+    "kinetic": 1.50209843712904e-08,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 7.564651563152619e-05,
+    "spin": -5.830328187106365e-05,
+    "t": 0.2,
+    "velocity": [
+     4.2487182652702614e-10,
+     0.0009866648014835277
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010732562152241387,
+    "boundaryVelocityRMS": 0.0004017502077882578,
+    "centroidY": -0.26755050189511786,
+    "frame": 36,
+    "groundForce": 0.03613053537227745,
+    "kinetic": 2.868726662961735e-09,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.345359621390492e-05,
+    "spin": -0.00010243238712077787,
+    "t": 0.3,
+    "velocity": [
+     3.9673897515645325e-10,
+     -0.0004310995549795183
+    ]
+   },
+   {
+    "bottomFlattening": 0.001047296963415989,
+    "boundaryVelocityRMS": 0.00015684048836740684,
+    "centroidY": -0.26752445190597784,
+    "frame": 48,
+    "groundForce": 0.03487458602150796,
+    "kinetic": 4.2959493513657313e-10,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.143812214202611e-05,
+    "spin": -0.0001587569934317457,
+    "t": 0.4,
+    "velocity": [
+     3.8159701452815555e-10,
+     0.00016595647210396902
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010539080113067811,
+    "boundaryVelocityRMS": 6.81073408646963e-05,
+    "centroidY": -0.2675308848516393,
+    "frame": 60,
+    "groundForce": 0.03523479861437895,
+    "kinetic": 6.56627650666747e-11,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.193297759719348e-05,
+    "spin": -0.00024035104823263726,
+    "t": 0.5,
+    "velocity": [
+     3.75831555236761e-10,
+     -5.95275664926568e-05
+    ]
+   },
+   {
+    "bottomFlattening": 0.0008997616738035674,
+    "boundaryVelocityRMS": 0.32886683000824224,
+    "centroidY": -0.2672670633983182,
+    "frame": 72,
+    "groundForce": 0.02520686585268092,
+    "kinetic": 0.0017338123562497558,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 0.00029790946758546976,
+    "spin": -0.6700826257287325,
+    "t": 0.6,
+    "velocity": [
+     0.32776576195060936,
+     0.007824456065484162
+    ]
+   },
+   {
+    "bottomFlattening": 0.0016696593979427243,
+    "boundaryVelocityRMS": 0.33388260551943866,
+    "centroidY": -0.268271302247715,
+    "frame": 84,
+    "groundForce": 0.034859276951051996,
+    "kinetic": 0.001800188375718441,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 8.46647949457691e-05,
+    "spin": -0.7275538340447782,
+    "t": 0.7,
+    "velocity": [
+     0.33257105345917737,
+     -0.01672418210354816
+    ]
+   },
+   {
+    "bottomFlattening": 0.0014560544758822624,
+    "boundaryVelocityRMS": 0.33289833030331356,
+    "centroidY": -0.27001030599366055,
+    "frame": 96,
+    "groundForce": 0.027832223911092333,
+    "kinetic": 0.0017762002621306437,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 7.547812240495172e-05,
+    "spin": -0.8932857346990906,
+    "t": 0.8,
+    "velocity": [
+     0.32479002736113755,
+     -0.022075803431692725
+    ]
+   },
+   {
+    "bottomFlattening": 0.0008944752606857564,
+    "boundaryVelocityRMS": 0.34310212269464463,
+    "centroidY": -0.27411886436069827,
+    "frame": 108,
+    "groundForce": 0.020369486546935156,
+    "kinetic": 0.001837806888056079,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 6.166785007321682e-05,
+    "spin": -1.1185203919998254,
+    "t": 0.9,
+    "velocity": [
+     0.3170580151264884,
+     -0.06190602109135483
+    ]
+   },
+   {
+    "bottomFlattening": 0.0008816678191304606,
+    "boundaryVelocityRMS": 0.3688195235656982,
+    "centroidY": -0.2829957327269648,
+    "frame": 120,
+    "groundForce": 0.014764649817539888,
+    "kinetic": 0.0020438866388278955,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 6.397454358430369e-05,
+    "spin": -1.397434233250424,
+    "t": 1.0,
+    "velocity": [
+     0.30909625262048646,
+     -0.11633437421169235
+    ]
+   },
+   {
+    "bottomFlattening": 0.000828807975469581,
+    "boundaryVelocityRMS": 0.40810724188591424,
+    "centroidY": -0.29814914477185595,
+    "frame": 132,
+    "groundForce": 0.00953486112845847,
+    "kinetic": 0.0024387785266837304,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 5.845346519105901e-05,
+    "spin": -1.6564792554333805,
+    "t": 1.1,
+    "velocity": [
+     0.3006144258622604,
+     -0.18608827133311423
+    ]
+   },
+   {
+    "bottomFlattening": 0.000884906359201798,
+    "boundaryVelocityRMS": 0.4671956472301456,
+    "centroidY": -0.31803132602908085,
+    "frame": 144,
+    "groundForce": 0.08557394007699998,
+    "kinetic": 0.0034209535440772047,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 0.0004956261427944491,
+    "spin": -1.1216850109819652,
+    "t": 1.2,
+    "velocity": [
+     0.4307198005250301,
+     -0.14849644958670016
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003602991440717629,
+    "boundaryVelocityRMS": 0.5467350691156747,
+    "centroidY": -0.329604199672346,
+    "frame": 156,
+    "groundForce": 0.00792362004364766,
+    "kinetic": 0.004858319207670095,
+    "pointsNearGround": 2,
+    "rigidRemovedRMS": 4.327418405374465e-05,
+    "spin": -0.6897979114604771,
+    "t": 1.3,
+    "velocity": [
+     0.5415276253126063,
+     -0.13353128021630764
+    ]
+   },
+   {
+    "bottomFlattening": 0.0020198849581234968,
+    "boundaryVelocityRMS": 0.5628301159139485,
+    "centroidY": -0.34654196062238923,
+    "frame": 168,
+    "groundForce": 0.01094709264255192,
+    "kinetic": 0.005043117953402715,
+    "pointsNearGround": 1,
+    "rigidRemovedRMS": 0.00011753074333090703,
+    "spin": -1.1793186870043064,
+    "t": 1.4,
+    "velocity": [
+     0.5208971890247338,
+     -0.20110083540238216
+    ]
+   },
+   {
+    "bottomFlattening": 0.0010754593066952811,
+    "boundaryVelocityRMS": 0.5635266868734959,
+    "centroidY": -0.37019951753977254,
+    "frame": 180,
+    "groundForce": 0.44446533412256306,
+    "kinetic": 0.004845038584910324,
+    "pointsNearGround": 7,
+    "rigidRemovedRMS": 0.00016300230276435927,
+    "spin": -1.56606073355074,
+    "t": 1.5,
+    "velocity": [
+     0.5003809706207509,
+     -0.18578191629691712
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003106371781337325,
+    "boundaryVelocityRMS": 0.5351731601656208,
+    "centroidY": -0.370162846948838,
+    "frame": 192,
+    "groundForce": 0.033088195463902424,
+    "kinetic": 0.004056649959637087,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.336223897915396e-05,
+    "spin": -1.6042042162164993,
+    "t": 1.6,
+    "velocity": [
+     0.4823577788584091,
+     0.004079289310809815
+    ]
+   },
+   {
+    "bottomFlattening": 0.00040487894459506624,
+    "boundaryVelocityRMS": 0.5130831696141707,
+    "centroidY": -0.36877004299980076,
+    "frame": 204,
+    "groundForce": 0.042309478183830365,
+    "kinetic": 0.003701495825347432,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.729150667442936e-05,
+    "spin": -1.3916872928397042,
+    "t": 1.7,
+    "velocity": [
+     0.46580553204091585,
+     0.021388317532371637
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003950267474065461,
+    "boundaryVelocityRMS": 0.4871355310330039,
+    "centroidY": -0.36643421049753405,
+    "frame": 216,
+    "groundForce": 0.040154280962994046,
+    "kinetic": 0.0033677220367760723,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.9082224348112266e-05,
+    "spin": -1.138869036265779,
+    "t": 1.8,
+    "velocity": [
+     0.45063906557364464,
+     0.02321060149011298
+    ]
+   },
+   {
+    "bottomFlattening": 0.00042669573257014815,
+    "boundaryVelocityRMS": 0.460368650961925,
+    "centroidY": -0.3641066738101409,
+    "frame": 228,
+    "groundForce": 0.03373128545662106,
+    "kinetic": 0.0030692425128342237,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.895126773807427e-05,
+    "spin": -0.8527425542347818,
+    "t": 1.9,
+    "velocity": [
+     0.4367086987365327,
+     0.022688447888469306
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004208770098158565,
+    "boundaryVelocityRMS": 0.43619038357583356,
+    "centroidY": -0.3622171153211404,
+    "frame": 240,
+    "groundForce": 0.032856499564906286,
+    "kinetic": 0.0028201172429504835,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.512193885961465e-05,
+    "spin": -0.5743421493619101,
+    "t": 2.0,
+    "velocity": [
+     0.4238475726597061,
+     0.016439066513390294
+    ]
+   },
+   {
+    "bottomFlattening": 0.00035469540286292567,
+    "boundaryVelocityRMS": 0.41648222945081825,
+    "centroidY": -0.36101203141402094,
+    "frame": 252,
+    "groundForce": 0.032892714400900594,
+    "kinetic": 0.002620631286580262,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.492676879244126e-05,
+    "spin": -0.31887430873871736,
+    "t": 2.1,
+    "velocity": [
+     0.41188590601188324,
+     0.009452243492664976
+    ]
+   },
+   {
+    "bottomFlattening": 0.00042673975920926033,
+    "boundaryVelocityRMS": 0.4008771168474168,
+    "centroidY": -0.3605257275372296,
+    "frame": 264,
+    "groundForce": 0.033002512245753506,
+    "kinetic": 0.002460587734642708,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.3845377482798766e-05,
+    "spin": -0.04302674931711805,
+    "t": 2.2,
+    "velocity": [
+     0.40067046691899605,
+     0.001185019094601713
+    ]
+   },
+   {
+    "bottomFlattening": 0.00037674978935053893,
+    "boundaryVelocityRMS": 0.3912028662194186,
+    "centroidY": -0.36078335589606575,
+    "frame": 276,
+    "groundForce": 0.032985292956360726,
+    "kinetic": 0.002341063197338153,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.374902426125337e-05,
+    "spin": 0.21597190300185762,
+    "t": 2.3,
+    "velocity": [
+     0.39006115459098684,
+     -0.005812695888058551
+    ]
+   },
+   {
+    "bottomFlattening": 0.00043828097784781583,
+    "boundaryVelocityRMS": 0.3861543723269551,
+    "centroidY": -0.36169260003788356,
+    "frame": 288,
+    "groundForce": 0.03392206980016251,
+    "kinetic": 0.0022486170211717393,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.6421567196228516e-05,
+    "spin": 0.42539840679266316,
+    "t": 2.4,
+    "velocity": [
+     0.37994199620381347,
+     -0.011035021218916693
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003854482849511287,
+    "boundaryVelocityRMS": 0.3859314894287908,
+    "centroidY": -0.3631605604029226,
+    "frame": 300,
+    "groundForce": 0.0343623527157469,
+    "kinetic": 0.0021819156659821353,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 5.6982201610897245e-05,
+    "spin": 0.6359901180852803,
+    "t": 2.5,
+    "velocity": [
+     0.3702229504504537,
+     -0.016695444734034733
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004161439907718334,
+    "boundaryVelocityRMS": 0.3886559578633462,
+    "centroidY": -0.3650214637722674,
+    "frame": 312,
+    "groundForce": 0.03623048421930401,
+    "kinetic": 0.002128874838205597,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.013470495971236e-05,
+    "spin": 0.8187324784103294,
+    "t": 2.6,
+    "velocity": [
+     0.36083736325303495,
+     -0.01926127686414113
+    ]
+   },
+   {
+    "bottomFlattening": 0.0004322745302418607,
+    "boundaryVelocityRMS": 0.3926435666160715,
+    "centroidY": -0.3669791008421218,
+    "frame": 324,
+    "groundForce": 0.033093683322783986,
+    "kinetic": 0.002081218896667762,
+    "pointsNearGround": 3,
+    "rigidRemovedRMS": 5.999231812298156e-05,
+    "spin": 0.970101129765581,
+    "t": 2.7,
+    "velocity": [
+     0.3517465752078777,
+     -0.01922839702707129
+    ]
+   },
+   {
+    "bottomFlattening": 0.00040182131624733053,
+    "boundaryVelocityRMS": 0.3953891111222363,
+    "centroidY": -0.36882382766041727,
+    "frame": 336,
+    "groundForce": 0.038900817284015406,
+    "kinetic": 0.0020272769105569273,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.471095439638688e-05,
+    "spin": 1.0766058762244988,
+    "t": 2.8,
+    "velocity": [
+     0.34293981798874473,
+     -0.015967628544385506
+    ]
+   },
+   {
+    "bottomFlattening": 0.0003810098854384325,
+    "boundaryVelocityRMS": 0.39433360232882264,
+    "centroidY": -0.37008464287729786,
+    "frame": 348,
+    "groundForce": 0.0415612310111562,
+    "kinetic": 0.0019571502802775693,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.361155230515109e-05,
+    "spin": 1.1257677656167155,
+    "t": 2.9,
+    "velocity": [
+     0.33443978352792936,
+     -0.009438724239307302
+    ]
+   },
+   {
+    "bottomFlattening": 0.00038976849372385214,
+    "boundaryVelocityRMS": 0.38460554004611214,
+    "centroidY": -0.37035597296742284,
+    "frame": 360,
+    "groundForce": 0.04365116555687344,
+    "kinetic": 0.0018534256178654035,
+    "pointsNearGround": 4,
+    "rigidRemovedRMS": 6.892624136141929e-05,
+    "spin": 1.0774929754476938,
+    "t": 3.0,
+    "velocity": [
+     0.32630911161928267,
+     0.004137353104339259
+    ]
+   }
+  ]
+ },
+ "hole-push": {
+  "bodies": [
+   {
+    "airDragCoefficient": 0.020780621431733513,
+    "boundaryVertexCount": 144,
+    "inertialMassKg": 0.013859841390155118,
+    "initialCentroid": [
+     0.24082873135360033,
+     -0.2455465406365858
+    ],
+    "initialVelocity": [
+     0.3,
+     0
+    ],
+    "massInput": "donut-standard-mass.json",
+    "name": "donut",
+    "particleCount": 485,
+    "shearModulusMu2D": 73.8082950653114,
+    "weightMassKg": 0.0031456485710968964,
+    "weightToInertiaRatio": 0.22696136864389407
+   },
+   {
+    "airDragCoefficient": 0.00028479435262373994,
+    "boundaryVertexCount": 24,
+    "inertialMassKg": 0.002853303436532594,
+    "initialCentroid": [
+     0.2350802414188627,
+     -0.2385653849643937
+    ],
+    "initialVelocity": [
+     0,
+     0
+    ],
+    "massInput": "disc-0.018-24-mass.json",
+    "name": "disc",
+    "particleCount": 25,
+    "shearModulusMu2D": 630.4762803124744,
+    "weightMassKg": 0.0028099244088218445,
+    "weightToInertiaRatio": 0.9847969104318379
+   }
+  ],
+  "common": {
+   "budgetExhaustedCompleted": 1,
+   "completed": true,
+   "completedFrames": [
+    9
+   ],
+   "converged": 479,
+   "cpuMaxFrameSeconds": 0.065733,
+   "cpuTotalSeconds": 8.439549,
+   "cumulativeDragJ": 0.0003277465698269634,
+   "cumulativeExternalWorkJ": 0,
+   "cumulativeMaterialJ": 1.9431656330619665e-05,
+   "cumulativePathExternalWorkJ": 0,
+   "energyResidualJ": -8.077644301117474e-05,
+   "frames": 240,
+   "ledgerSeconds": 0.91344,
+   "maxCrossBodyCrossings": 0,
+   "maxInvertedTriangles": [
+    0,
+    0
+   ],
+   "maxOuter": 8,
+   "maxPointsInsideWall": 0,
+   "maxRelativeLinearResidual": 3.1724148851761803e-09,
+   "maxStrictSelfCrossings": [
+    0,
+    0
+   ],
+   "maxWallCrossings": 0,
+   "minTriangleAreaRatio": [
+    0.9906087023849559,
+    0.9989749515758174
+   ],
+   "pathEnergyResidualJ": -8.077644301117474e-05,
+   "plannedFrames": 240,
+   "seedMaxConstraints": 2,
+   "seedMaxRounds": 3,
+   "sourceCommit": "c8d755c",
+   "splits": 0,
+   "startedAt": "2026-09-23T13:20:16Z",
+   "substeps": 480,
+   "substepsWithSeedConstraints": 45,
+   "task": "I2-D7"
+  },
+  "header": {
+   "frames": 240,
+   "gravity": [
+    0,
+    0
+   ],
+   "groundY": null,
+   "mode": "hole-push",
+   "wallKeyframes": []
+  },
+  "hole": {
+   "contactFrames": 137,
+   "crossContactSpans": [
+    [
+     9,
+     12
+    ],
+    [
+     58,
+     62
+    ],
+    [
+     72,
+     73
+    ],
+    [
+     77,
+     82
+    ],
+    [
+     89,
+     95
+    ],
+    [
+     98,
+     100
+    ],
+    [
+     105,
+     109
+    ],
+    [
+     111,
+     203
+    ],
+    [
+     205,
+     209
+    ],
+    [
+     218,
+     221
+    ],
+    [
+     235,
+     237
+    ]
+   ],
+   "endRelativeCentroid": [
+    -0.01068952581888205,
+    0.028591695195904515
+   ],
+   "endSpin": [
+    -0.0027836875879090053,
+    0.37476305222237
+   ],
+   "endVelocity": [
+    [
+     0.15880192924205777,
+     0.002117937441214089
+    ],
+    [
+     0.12087795049081564,
+     -0.006399541474211851
+    ]
+   ],
+   "maxCrossRows": 4,
+   "maxDiscPointsInDonutMaterial": 0,
+   "maxDiscPointsOutsideHole": 0,
+   "maxDiscVx": 0.2542596334137396,
+   "minimumCrossGapInContact": 7.709334804876724e-06,
+   "peakMaxRigidRemoved": [
+    0.00028656196056770877,
+    1.321356367211152e-05
+   ],
+   "peakRigidRemovedRMS": [
+    5.7861112550072954e-05,
+    3.946007673955216e-06
+   ],
+   "velocityAfterFrame1": [
+    [
+     0.29888177601172655,
+     -2.6317469665563487e-17
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "xMomentumFrame1End": [
+    0.004142454009930399,
+    0.0025458710232820177
+   ]
+  },
+  "series": [
+   [
+    {
+     "bottomFlattening": 4.10250907507681e-05,
+     "boundaryVelocityRMS": 0.23831188702600387,
+     "centroidY": -0.24533562267118816,
+     "frame": 12,
+     "groundForce": 0,
+     "kinetic": 0.0003930268674817605,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.087978147870987e-05,
+     "spin": 0.005487106545289486,
+     "t": 0.1,
+     "velocity": [
+      0.23800408504890186,
+      0.008099044047704866
+     ]
+    },
+    {
+     "bottomFlattening": 3.7231643890134336e-07,
+     "boundaryVelocityRMS": 0.23000386401611567,
+     "centroidY": -0.24454040068771601,
+     "frame": 24,
+     "groundForce": 0,
+     "kinetic": 0.00036641523286646985,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.5700909736013184e-07,
+     "spin": 0.005223184775053421,
+     "t": 0.2,
+     "velocity": [
+      0.22981047171594535,
+      0.007820246354222743
+     ]
+    },
+    {
+     "bottomFlattening": 2.1350499146421953e-09,
+     "boundaryVelocityRMS": 0.22234698184512308,
+     "centroidY": -0.243772078428004,
+     "frame": 36,
+     "groundForce": 0,
+     "kinetic": 0.00034243089285087647,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.58133052046259e-09,
+     "spin": 0.004969695304976668,
+     "t": 0.3,
+     "velocity": [
+      0.2221618949287308,
+      0.007559972831395341
+     ]
+    },
+    {
+     "bottomFlattening": 1.9883233670636713e-09,
+     "boundaryVelocityRMS": 0.21518399429602791,
+     "centroidY": -0.24302889691732088,
+     "frame": 48,
+     "groundForce": 0,
+     "kinetic": 0.00032072568815864113,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 1.886750632418633e-09,
+     "spin": 0.004736121021585789,
+     "t": 0.4,
+     "velocity": [
+      0.21500572246253566,
+      0.007316455164115975
+     ]
+    },
+    {
+     "bottomFlattening": 2.415382571729907e-06,
+     "boundaryVelocityRMS": 0.20648752418177035,
+     "centroidY": -0.24236459978805958,
+     "frame": 60,
+     "groundForce": 0,
+     "kinetic": 0.00029526116258641233,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.9231333280099728e-06,
+     "spin": 0.0068034732562208735,
+     "t": 0.5,
+     "velocity": [
+      0.20637267132965811,
+      0.004050218162226422
+     ]
+    },
+    {
+     "bottomFlattening": 6.778511195126846e-07,
+     "boundaryVelocityRMS": 0.1995158559689242,
+     "centroidY": -0.24209904382216738,
+     "frame": 72,
+     "groundForce": 0,
+     "kinetic": 0.0002755833613963442,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 9.16837851225767e-07,
+     "spin": 0.008401035660516299,
+     "t": 0.6,
+     "velocity": [
+      0.19940515000850992,
+      0.0019500389041659338
+     ]
+    },
+    {
+     "bottomFlattening": 3.8288856346602174e-07,
+     "boundaryVelocityRMS": 0.1935197538149799,
+     "centroidY": -0.24202235919854112,
+     "frame": 84,
+     "groundForce": 0,
+     "kinetic": 0.00025922977185936633,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 5.641844997959559e-07,
+     "spin": 0.009757688427724178,
+     "t": 0.7,
+     "velocity": [
+      0.19340568196598204,
+      -0.0005320304172142154
+     ]
+    },
+    {
+     "bottomFlattening": 5.171666195291635e-07,
+     "boundaryVelocityRMS": 0.1885315665502594,
+     "centroidY": -0.24220558640419826,
+     "frame": 96,
+     "groundForce": 0,
+     "kinetic": 0.0002459917526204409,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 6.644244023272212e-07,
+     "spin": 0.010967092863234803,
+     "t": 0.8,
+     "velocity": [
+      0.1883745850748987,
+      -0.003232547791306136
+     ]
+    },
+    {
+     "bottomFlattening": 2.1812880507399157e-06,
+     "boundaryVelocityRMS": 0.18571170035384352,
+     "centroidY": -0.24271833296666906,
+     "frame": 108,
+     "groundForce": 0,
+     "kinetic": 0.0002386401288096781,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.4685123981489084e-06,
+     "spin": 0.01227954760897537,
+     "t": 0.9,
+     "velocity": [
+      0.18541906360434526,
+      -0.007344194696860583
+     ]
+    },
+    {
+     "bottomFlattening": 4.723727427269342e-07,
+     "boundaryVelocityRMS": 0.18223688974971047,
+     "centroidY": -0.24352091092036693,
+     "frame": 120,
+     "groundForce": 0,
+     "kinetic": 0.0002297835390115269,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 4.842276546119615e-07,
+     "spin": 0.012385362041289939,
+     "t": 1.0,
+     "velocity": [
+      0.18187791569242728,
+      -0.008748645367277662
+     ]
+    },
+    {
+     "bottomFlattening": 1.2407072357834004e-06,
+     "boundaryVelocityRMS": 0.18096608958057803,
+     "centroidY": -0.24453380694364457,
+     "frame": 132,
+     "groundForce": 0,
+     "kinetic": 0.00022661424014981362,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 1.3329773661967959e-06,
+     "spin": 0.011586954168510914,
+     "t": 1.1,
+     "velocity": [
+      0.1805039409158454,
+      -0.010830758650950009
+     ]
+    },
+    {
+     "bottomFlattening": 1.7508653767372984e-06,
+     "boundaryVelocityRMS": 0.17973539390529625,
+     "centroidY": -0.2456632557259001,
+     "frame": 144,
+     "groundForce": 0,
+     "kinetic": 0.0002235998575405726,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 1.6795319993557135e-06,
+     "spin": 0.00934209085849148,
+     "t": 1.2,
+     "velocity": [
+      0.1792383336752189,
+      -0.011760187949495569
+     ]
+    },
+    {
+     "bottomFlattening": 5.662901158554057e-07,
+     "boundaryVelocityRMS": 0.17733754298112903,
+     "centroidY": -0.2468388489835231,
+     "frame": 156,
+     "groundForce": 0,
+     "kinetic": 0.00021772504100102147,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 5.061574713738347e-07,
+     "spin": 0.0074834291016215495,
+     "t": 1.3,
+     "velocity": [
+      0.17685976333503073,
+      -0.01174672076120112
+     ]
+    },
+    {
+     "bottomFlattening": 7.015228182027933e-06,
+     "boundaryVelocityRMS": 0.17937441560119044,
+     "centroidY": -0.24795237957206842,
+     "frame": 168,
+     "groundForce": 0,
+     "kinetic": 0.00022291538107357115,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.872919218971838e-06,
+     "spin": 0.0020865706732792577,
+     "t": 1.4,
+     "velocity": [
+      0.1790900284417906,
+      -0.009684532247778727
+     ]
+    },
+    {
+     "bottomFlattening": 1.9782957159097947e-06,
+     "boundaryVelocityRMS": 0.1774597078042297,
+     "centroidY": -0.24881490424235345,
+     "frame": 180,
+     "groundForce": 0,
+     "kinetic": 0.00021824456789773015,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 1.1505463920665452e-06,
+     "spin": 2.4811007836252518e-05,
+     "t": 1.5,
+     "velocity": [
+      0.17731801462953722,
+      -0.0071694678728562895
+     ]
+    },
+    {
+     "bottomFlattening": 7.404267684529842e-07,
+     "boundaryVelocityRMS": 0.17456452816722876,
+     "centroidY": -0.24939277756566483,
+     "frame": 192,
+     "groundForce": 0,
+     "kinetic": 0.00021121565985442046,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 6.295280992545196e-07,
+     "spin": -0.0013517438352006876,
+     "t": 1.6,
+     "velocity": [
+      0.1745228666317898,
+      -0.004532386911229949
+     ]
+    },
+    {
+     "bottomFlattening": 2.665164726134428e-07,
+     "boundaryVelocityRMS": 0.1710133056034821,
+     "centroidY": -0.2496881309579085,
+     "frame": 204,
+     "groundForce": 0,
+     "kinetic": 0.00020273117804578316,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 5.31932782626886e-07,
+     "spin": -0.0021817050889535593,
+     "t": 1.7,
+     "velocity": [
+      0.1710283587375924,
+      -0.0019258141115954448
+     ]
+    },
+    {
+     "bottomFlattening": 1.2035579866065405e-08,
+     "boundaryVelocityRMS": 0.1669426896287616,
+     "centroidY": -0.24977201113158984,
+     "frame": 216,
+     "groundForce": 0,
+     "kinetic": 0.0001931973185433662,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 5.920535941165952e-08,
+     "spin": -0.002345178683664841,
+     "t": 1.8,
+     "velocity": [
+      0.1669679612312507,
+      -0.0005881889474837451
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.16280706536605363,
+     "centroidY": -0.24966748527821123,
+     "frame": 228,
+     "groundForce": 0,
+     "kinetic": 0.0001837554135905349,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 9.110219576095008e-08,
+     "spin": -0.0027546797279330453,
+     "t": 1.9,
+     "velocity": [
+      0.16283173279292823,
+      0.0014003271182357788
+     ]
+    },
+    {
+     "bottomFlattening": 7.094061788004424e-08,
+     "boundaryVelocityRMS": 0.15878516233821863,
+     "centroidY": -0.2494970434734364,
+     "frame": 240,
+     "groundForce": 0,
+     "kinetic": 0.00017479091347807327,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.1592721290959162e-07,
+     "spin": -0.0027836875879090053,
+     "t": 2.0,
+     "velocity": [
+      0.15880192924205777,
+      0.002117937441214089
+     ]
+    }
+   ],
+   [
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.24690303746037243,
+     "centroidY": -0.23959536526133451,
+     "frame": 12,
+     "groundForce": 0,
+     "kinetic": 8.686522708011245e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 1.8726987983262787e-06,
+     "spin": 0.8407232255535063,
+     "t": 0.1,
+     "velocity": [
+      0.24322716907941336,
+      -0.03969073877737407
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.24628136324612193,
+     "centroidY": -0.2435593536873002,
+     "frame": 24,
+     "groundForce": 0,
+     "kinetic": 8.642925821886751e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.973909642402735e-07,
+     "spin": 0.8201478623532136,
+     "t": 0.2,
+     "velocity": [
+      0.24262928901343772,
+      -0.039593175853539865
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.24563745505196175,
+     "centroidY": -0.24751361142096934,
+     "frame": 36,
+     "groundForce": 0,
+     "kinetic": 8.5987213928158e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.7015227368538725e-07,
+     "spin": 0.7800346233938383,
+     "t": 0.3,
+     "velocity": [
+      0.2420344351441124,
+      -0.039496105336934706
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.24500333230826685,
+     "centroidY": -0.2514581876322319,
+     "frame": 48,
+     "groundForce": 0,
+     "kinetic": 8.555159897504623e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.371250424622456e-07,
+     "spin": 0.7449060750431176,
+     "t": 0.4,
+     "velocity": [
+      0.2414425789503046,
+      -0.039399523978463906
+     ]
+    },
+    {
+     "bottomFlattening": 2.818294819184608e-07,
+     "boundaryVelocityRMS": 0.25196671810369337,
+     "centroidY": -0.2551234182165629,
+     "frame": 60,
+     "groundForce": 0,
+     "kinetic": 9.0460475946938e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.263984143903486e-07,
+     "spin": 0.8606637954556253,
+     "t": 0.5,
+     "velocity": [
+      0.25029754914909697,
+      -0.024467728318222814
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.2544346923257831,
+     "centroidY": -0.2569113632895351,
+     "frame": 72,
+     "groundForce": 0,
+     "kinetic": 9.226222409014319e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.544341596665832e-07,
+     "spin": 0.7853650335759196,
+     "t": 0.6,
+     "velocity": [
+      0.25362116136334434,
+      -0.014612747294574877
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.25445777643182993,
+     "centroidY": -0.2578062906081394,
+     "frame": 84,
+     "groundForce": 0,
+     "kinetic": 9.228299463482858e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 3.375177612753685e-07,
+     "spin": 0.768241849466487,
+     "t": 0.7,
+     "velocity": [
+      0.25406798104547745,
+      -0.0026443108887345464
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.25192988303085134,
+     "centroidY": -0.257430352654054,
+     "frame": 96,
+     "groundForce": 0,
+     "kinetic": 9.046883593172694e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.8420136060421944e-07,
+     "spin": 0.7153371270139626,
+     "t": 0.8,
+     "velocity": [
+      0.251372242888623,
+      0.010717375062262821
+     ]
+    },
+    {
+     "bottomFlattening": 2.6560894583749217e-07,
+     "boundaryVelocityRMS": 0.2421839317535885,
+     "centroidY": -0.25540787032034784,
+     "frame": 108,
+     "groundForce": 0,
+     "kinetic": 8.359238251853037e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.628414071732525e-07,
+     "spin": 0.7431676041441312,
+     "t": 0.9,
+     "velocity": [
+      0.23977524909328216,
+      0.031335840740494746
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.23543711474426918,
+     "centroidY": -0.25189370060322885,
+     "frame": 120,
+     "groundForce": 0,
+     "kinetic": 7.90147039571506e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.4560393687602727e-07,
+     "spin": 0.6517743990782453,
+     "t": 1.0,
+     "velocity": [
+      0.231862922006509,
+      0.039147692754245206
+     ]
+    },
+    {
+     "bottomFlattening": 5.229982202870076e-08,
+     "boundaryVelocityRMS": 0.22021005067066748,
+     "centroidY": -0.24724562352936105,
+     "frame": 132,
+     "groundForce": 0,
+     "kinetic": 6.911874495052034e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.2572290483573563e-07,
+     "spin": 0.6442451103570985,
+     "t": 1.1,
+     "velocity": [
+      0.21402952737367692,
+      0.05049686593315432
+     ]
+    },
+    {
+     "bottomFlattening": 5.261938196277072e-08,
+     "boundaryVelocityRMS": 0.2045268779674161,
+     "centroidY": -0.2419003138284971,
+     "frame": 144,
+     "groundForce": 0,
+     "kinetic": 5.9607978856571076e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.2205323105874216e-07,
+     "spin": 0.6766198087824279,
+     "t": 1.2,
+     "velocity": [
+      0.19622554344942755,
+      0.05637709269661395
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.19342770271907767,
+     "centroidY": -0.23619108749901455,
+     "frame": 156,
+     "groundForce": 0,
+     "kinetic": 5.331982392884199e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.1048743070994812e-07,
+     "spin": 0.6097137796681256,
+     "t": 1.3,
+     "velocity": [
+      0.1842866872110475,
+      0.05772535210294397
+     ]
+    },
+    {
+     "bottomFlattening": 3.315344579424284e-08,
+     "boundaryVelocityRMS": 0.1581991567291117,
+     "centroidY": -0.23064398487938337,
+     "frame": 168,
+     "groundForce": 0,
+     "kinetic": 3.565851700011586e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 2.3638749659715803e-07,
+     "spin": 0.5475180696385313,
+     "t": 1.4,
+     "velocity": [
+      0.15007788026996685,
+      0.04905534851318763
+     ]
+    },
+    {
+     "bottomFlattening": 5.635730354613955e-09,
+     "boundaryVelocityRMS": 0.1408344061615576,
+     "centroidY": -0.22619487225304902,
+     "frame": 180,
+     "groundForce": 0,
+     "kinetic": 2.82644886663481e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 1.0941429135713704e-07,
+     "spin": 0.45664494745668816,
+     "t": 1.5,
+     "velocity": [
+      0.13539226380669067,
+      0.03789007837016005
+     ]
+    },
+    {
+     "bottomFlattening": 3.145976595897437e-08,
+     "boundaryVelocityRMS": 0.12905719544975547,
+     "centroidY": -0.22304143251602657,
+     "frame": 192,
+     "groundForce": 0,
+     "kinetic": 2.3736697041706355e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 8.247186450939594e-08,
+     "spin": 0.404772822217891,
+     "t": 1.6,
+     "velocity": [
+      0.12624614797457653,
+      0.025779180579871826
+     ]
+    },
+    {
+     "bottomFlattening": 2.3227191559005433e-08,
+     "boundaryVelocityRMS": 0.12224762712296934,
+     "centroidY": -0.22120933381715052,
+     "frame": 204,
+     "groundForce": 0,
+     "kinetic": 2.129846964501752e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 7.050510729858975e-08,
+     "spin": 0.3785202214093007,
+     "t": 1.7,
+     "velocity": [
+      0.12131229734099265,
+      0.013467314073462204
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.1204727737998611,
+     "centroidY": -0.22038454760560408,
+     "frame": 216,
+     "groundForce": 0,
+     "kinetic": 2.0686773909039645e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 7.26531717328898e-08,
+     "spin": 0.35305780446353385,
+     "t": 1.8,
+     "velocity": [
+      0.12009750667087907,
+      0.007063381039556317
+     ]
+    },
+    {
+     "bottomFlattening": 0,
+     "boundaryVelocityRMS": 0.12050903256510771,
+     "centroidY": -0.22047650372357233,
+     "frame": 228,
+     "groundForce": 0,
+     "kinetic": 2.0694142736573597e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 9.093061453365227e-08,
+     "spin": 0.39713356586669796,
+     "t": 1.9,
+     "velocity": [
+      0.12026607434992397,
+      -0.0027196839797925397
+     ]
+    },
+    {
+     "bottomFlattening": 4.73954736568416e-10,
+     "boundaryVelocityRMS": 0.12123502805363258,
+     "centroidY": -0.2209053482775319,
+     "frame": 240,
+     "groundForce": 0,
+     "kinetic": 2.0947199070149804e-05,
+     "pointsNearGround": 0,
+     "rigidRemovedRMS": 7.853424646963902e-08,
+     "spin": 0.37476305222237,
+     "t": 2.0,
+     "velocity": [
+      0.12087795049081564,
+      -0.006399541474211851
+     ]
+    }
+   ]
+  ]
+ }
+}

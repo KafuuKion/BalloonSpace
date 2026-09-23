@@ -1,0 +1,307 @@
+{
+  "corner-0": {
+    "boundaryPointsInsideWindowMax": 0,
+    "centroidVelocityAtWindowStop": [
+      0.1265128544737195,
+      0.12417572168778734
+    ],
+    "centroidVelocityFinal": [
+      0.1055626530028661,
+      0.10362486332134661
+    ],
+    "completed": true,
+    "contactEpisodes": [
+      [
+        8,
+        13
+      ]
+    ],
+    "cornerRadiusMeters": 0,
+    "cpuContactFrameMeanSeconds": 0.08570483333333334,
+    "cpuMaxFrameSeconds": 0.093689,
+    "cpuTotalSeconds": 2.909845,
+    "cumulativeDragDissipationJ": 0.0003113086059673276,
+    "cumulativeExternalWorkJ": 0.0016693633022536844,
+    "cumulativeMaterialDissipationJ": 0.00043795639197410376,
+    "cumulativePathExternalWorkJ": 0.001335587043440439,
+    "cumulativeResampleEnergyJ": 0,
+    "externalWorkAfterWindowStopJ": 0,
+    "finalEnergyResidualJ": -0.0003004897740816613,
+    "finalKineticEnergyJ": 0.0006196027684522581,
+    "finalPathEnergyResidualJ": 3.3286484731584074e-05,
+    "finalRigidRemovedDeformationRMSMeters": 1.7599727081079022e-06,
+    "finalStoredEnergyJ": 5.761778333475719e-09,
+    "finalTranslationalKineticEnergyJ": 0.0003353334479253648,
+    "framesRun": 136,
+    "framesWithSplits": [],
+    "gapAtWindowStopMeters": 0.0005636922859426745,
+    "gapFinalMeters": 0.16899851130702398,
+    "gapStrictlyIncreasingAfterLastContact": true,
+    "gapStrictlyIncreasingAfterWindowStop": true,
+    "impulseWorkAtWindowStopJ": 0.0016299297007240023,
+    "invertedTrianglesMax": 0,
+    "ledgerCPUTotalSeconds": 1.002552,
+    "maxExternalRows": 2,
+    "maxOuterIterations": 8,
+    "maxRelativeLinearResidual": 2.184836239796647e-09,
+    "maxSeedConstraintsPerSubstep": 1,
+    "maxSeedRoundsPerSubstep": 2,
+    "minimumExternalGapDuringContactMeters": 3.60512282797374e-06,
+    "minimumExternalGapFrame": 9,
+    "minimumGapAfterLastContactMeters": 0.00015819025751857325,
+    "minimumTriangleAreaRatio": 0.9510136756781726,
+    "mode": "corner",
+    "peakCentroidVelocityAlongPush": 0.1781415958568376,
+    "peakDentDepthMeters": [
+      0.0013737611979275936,
+      10,
+      85
+    ],
+    "peakRigidRemovedDeformationRMSMeters": [
+      0.0004161699155368058,
+      10
+    ],
+    "peakRigidRemovedDisplacementMeters": [
+      0.0014038015329730015,
+      10
+    ],
+    "pushFrames": 16,
+    "quarterSegments": 1,
+    "solveCPUMaxFrameSeconds": 0.024869999999999996,
+    "solveCPUTotalSeconds": 1.907293,
+    "sourceCommit": "386275d1347a92aa2aeae78605b7427bca512496",
+    "spinAngularVelocityFinal": 1.2209825593215358,
+    "splitsTotal": 0,
+    "startedAt": "2026-09-23T11:59:17Z",
+    "strictSelfCrossingsMax": 0,
+    "substepStopReasonCounts": {
+      "completed": 1,
+      "converged": 271
+    },
+    "substepsWithSeedConstraints": 4,
+    "targetEdge": [
+      85,
+      86
+    ],
+    "targetEdgeLengthMeters": 0.011175195699765744,
+    "targetEdgeNormal": [
+      -0.717854751804564,
+      -0.6961929009345095
+    ],
+    "taskID": "I1-D3",
+    "windowCrossingsMax": 0,
+    "windowIntervalSwitchFrames": [
+      17
+    ],
+    "windowNodeCountChanges": [],
+    "windowNodeCountFirstFrame": 240
+  },
+  "corner-0.002": {
+    "boundaryPointsInsideWindowMax": 0,
+    "centroidVelocityAtWindowStop": [
+      0.12501174617619842,
+      0.13720315394726101
+    ],
+    "centroidVelocityFinal": [
+      0.10438583806229325,
+      0.11479254991072421
+    ],
+    "completed": true,
+    "contactEpisodes": [
+      [
+        8,
+        13
+      ]
+    ],
+    "cornerRadiusMeters": 0.002,
+    "cpuContactFrameMeanSeconds": 0.09973883333333333,
+    "cpuMaxFrameSeconds": 0.10828,
+    "cpuTotalSeconds": 3.094635,
+    "cumulativeDragDissipationJ": 0.0003172725565568029,
+    "cumulativeExternalWorkJ": 0.00870540189233973,
+    "cumulativeMaterialDissipationJ": 0.0005148759820084499,
+    "cumulativePathExternalWorkJ": 0.0020423552679383825,
+    "cumulativeResampleEnergyJ": 0,
+    "externalWorkAfterWindowStopJ": 0,
+    "finalEnergyResidualJ": -0.00724150813587659,
+    "finalKineticEnergyJ": 0.0006317402919074484,
+    "finalPathEnergyResidualJ": -0.0005784615114752434,
+    "finalRigidRemovedDeformationRMSMeters": 1.646320257265108e-06,
+    "finalStoredEnergyJ": 4.925990437861884e-09,
+    "finalTranslationalKineticEnergyJ": 0.0003689279099331381,
+    "framesRun": 136,
+    "framesWithSplits": [
+      9
+    ],
+    "gapAtWindowStopMeters": 0.0006423955350396742,
+    "gapFinalMeters": 0.18191063438886418,
+    "gapStrictlyIncreasingAfterLastContact": true,
+    "gapStrictlyIncreasingAfterWindowStop": true,
+    "impulseWorkAtWindowStopJ": 0.0017048716787487592,
+    "invertedTrianglesMax": 0,
+    "ledgerCPUTotalSeconds": 1.083551,
+    "maxExternalRows": 4,
+    "maxOuterIterations": 8,
+    "maxRelativeLinearResidual": 3.5169273620905877e-09,
+    "maxSeedConstraintsPerSubstep": 3,
+    "maxSeedRoundsPerSubstep": 4,
+    "minimumExternalGapDuringContactMeters": 1.4928854226142005e-08,
+    "minimumExternalGapFrame": 9,
+    "minimumGapAfterLastContactMeters": 0.00018246033269093566,
+    "minimumTriangleAreaRatio": 0.947833371703164,
+    "mode": "corner",
+    "peakCentroidVelocityAlongPush": 0.186323050352103,
+    "peakDentDepthMeters": [
+      0.0014903539549945988,
+      10,
+      85
+    ],
+    "peakRigidRemovedDeformationRMSMeters": [
+      0.00043418608541731984,
+      10
+    ],
+    "peakRigidRemovedDisplacementMeters": [
+      0.0015084603037852449,
+      10
+    ],
+    "pushFrames": 16,
+    "quarterSegments": 16,
+    "solveCPUMaxFrameSeconds": 0.051921,
+    "solveCPUTotalSeconds": 2.011084,
+    "sourceCommit": "386275d1347a92aa2aeae78605b7427bca512496",
+    "spinAngularVelocityFinal": 1.173999264463652,
+    "splitsTotal": 1,
+    "startedAt": "2026-09-23T11:59:20Z",
+    "strictSelfCrossingsMax": 0,
+    "substepStopReasonCounts": {
+      "completed": 3,
+      "converged": 270
+    },
+    "substepsWithSeedConstraints": 10,
+    "targetEdge": [
+      85,
+      86
+    ],
+    "targetEdgeLengthMeters": 0.011175195699765744,
+    "targetEdgeNormal": [
+      -0.717854751804564,
+      -0.6961929009345095
+    ],
+    "taskID": "I1-D3",
+    "windowCrossingsMax": 0,
+    "windowIntervalSwitchFrames": [
+      17
+    ],
+    "windowNodeCountChanges": [],
+    "windowNodeCountFirstFrame": 300
+  },
+  "resize-0.002": {
+    "boundaryPointsInsideWindowMax": 0,
+    "centroidVelocityAtWindowStop": [
+      0.280860297050689,
+      0.00016480922697368656
+    ],
+    "centroidVelocityFinal": [
+      0.2348345500869566,
+      0.0003221580795113774
+    ],
+    "completed": true,
+    "contactEpisodes": [
+      [
+        8,
+        14
+      ]
+    ],
+    "cornerRadiusMeters": 0.002,
+    "cpuContactFrameMeanSeconds": 0.11650385714285715,
+    "cpuMaxFrameSeconds": 0.162081,
+    "cpuTotalSeconds": 7.220235,
+    "cumulativeDragDissipationJ": 0.0010179533394513935,
+    "cumulativeExternalWorkJ": 0.003154376505945181,
+    "cumulativeMaterialDissipationJ": 0.0008453487780771858,
+    "cumulativePathExternalWorkJ": 0.0028590459451739068,
+    "cumulativeResampleEnergyJ": 0,
+    "externalWorkAfterWindowStopJ": 0,
+    "finalEnergyResidualJ": -0.0004162454656346888,
+    "finalKineticEnergyJ": 0.0008748288651129246,
+    "finalPathEnergyResidualJ": -0.00012091490486341441,
+    "finalRigidRemovedDeformationRMSMeters": 1.3221029277873948e-07,
+    "finalStoredEnergyJ": 5.766898849685024e-11,
+    "finalTranslationalKineticEnergyJ": 0.0008451287589213456,
+    "framesRun": 240,
+    "framesWithSplits": [],
+    "gapAtWindowStopMeters": 0.011944381057097497,
+    "gapFinalMeters": 0.19806154196447834,
+    "gapStrictlyIncreasingAfterLastContact": false,
+    "gapStrictlyIncreasingAfterWindowStop": true,
+    "impulseWorkAtWindowStopJ": 0.0025824961251973925,
+    "invertedTrianglesMax": 0,
+    "ledgerCPUTotalSeconds": 3.785982,
+    "maxExternalRows": 13,
+    "maxOuterIterations": 8,
+    "maxRelativeLinearResidual": 2.0567517831056682e-09,
+    "maxSeedConstraintsPerSubstep": 3,
+    "maxSeedRoundsPerSubstep": 4,
+    "minimumExternalGapDuringContactMeters": 5.761941153065164e-06,
+    "minimumExternalGapFrame": 9,
+    "minimumGapAfterLastContactMeters": 0.0001867636076971213,
+    "minimumTriangleAreaRatio": 0.9411302981988733,
+    "mode": "resize",
+    "peakCentroidVelocityAlongPush": 0.3402306254799188,
+    "peakDentDepthMeters": [
+      0.002349928735676854,
+      11,
+      67
+    ],
+    "peakRigidRemovedDeformationRMSMeters": [
+      0.0005606829409624946,
+      11
+    ],
+    "peakRigidRemovedDisplacementMeters": [
+      0.0023504763467612814,
+      11
+    ],
+    "pushFrames": 120,
+    "quarterSegments": 16,
+    "solveCPUMaxFrameSeconds": 0.028695,
+    "solveCPUTotalSeconds": 3.434253,
+    "sourceCommit": "386275d1347a92aa2aeae78605b7427bca512496",
+    "spinAngularVelocityFinal": -0.39466516315858585,
+    "splitsTotal": 0,
+    "startedAt": "2026-09-23T11:59:23Z",
+    "strictSelfCrossingsMax": 0,
+    "substepStopReasonCounts": {
+      "converged": 480
+    },
+    "substepsWithSeedConstraints": 4,
+    "targetEdge": null,
+    "targetEdgeLengthMeters": null,
+    "targetEdgeNormal": null,
+    "taskID": "I1-D4",
+    "windowCrossingsMax": 0,
+    "windowIntervalSwitchFrames": [
+      31,
+      61,
+      91,
+      121
+    ],
+    "windowNodeCountChanges": [
+      [
+        31,
+        610,
+        640
+      ],
+      [
+        61,
+        640,
+        670
+      ],
+      [
+        91,
+        670,
+        700
+      ]
+    ],
+    "windowNodeCountFirstFrame": 610
+  }
+}
