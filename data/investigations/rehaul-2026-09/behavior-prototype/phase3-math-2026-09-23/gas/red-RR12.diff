@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -402,7 +402,7 @@
+                                include: (P3RetreatWindow) -> Bool) -> Bool {
+         if overlapRatio(r.windows, box: box, include: include) > maxOverlap { return true }
+         if settings.freeSpanFactor > 0 {
+-            let reference = max(projectedWidth(r.freeShape, along: Vec2(x: 1, y: 0)), box.width)
++            let reference = box.width
+             let zone = box.expanded(by: P3RetreatTiming.safetyMargin)
+             if freeSpanWidth(r.windows, zone: zone, minVerticalOverlap: settings.freeSpanMinVerticalOverlap,
+                              include: include) < reference * settings.freeSpanFactor {

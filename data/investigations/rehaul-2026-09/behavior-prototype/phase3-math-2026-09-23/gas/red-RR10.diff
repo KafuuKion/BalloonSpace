@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -393,7 +393,7 @@
+             return overlapRatio(r.windows, box: box) { $0.blocksNormalLayer } <= P3RetreatTiming.crushReleaseMaxOverlap
+         case .squeeze:
+             return dwell && !releaseBlocked(r, box: box, maxOverlap: P3RetreatTiming.squeezeReleaseMaxOverlap,
+-                                            settings: settings) { s.blockers.contains($0.id) }
++                                            settings: settings) { $0.blocksNormalLayer }
+         }
+     }
+ 

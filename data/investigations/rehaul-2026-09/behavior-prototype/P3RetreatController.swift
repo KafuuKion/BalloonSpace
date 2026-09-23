@@ -206,7 +206,8 @@ public enum P3RetreatCommand: Sendable, Equatable {
     case reset(layer: P3RetreatLayer)
     /// The ball was placed behind at spawn or restore.
     case registerSpawnedBehind(layer: P3RetreatLayer)
-    /// setLayer(sticky: false): moved once, returns like a retreat.
+    /// setLayer(sticky: false): moved once, returns like a retreat. A move to the normal layer registers nothing and
+    /// only resets (1.x PhysicsWorld setLayer registers manualOnce only when `layer != .normal`).
     case registerManualOnce(layer: P3RetreatLayer)
     /// setRetreatDisabled(true) arrived this frame.
     case disable
@@ -274,7 +275,7 @@ public enum P3RetreatController {
                 layer = l
             case let .registerManualOnce(l):
                 s = P3RetreatState()
-                enter(&s, reason: .manualOnce, blockers: [])
+                if l != .normal { enter(&s, reason: .manualOnce, blockers: []) }
                 layer = l
             case .disable:
                 if s.isRetreated && !r.isPinned && !r.isRemoving {

@@ -5,7 +5,8 @@ import Foundation
 // 1.x; it only exposes what the Swift 6 test cannot reach across the module boundary (mutable statics, internal
 // setters) and transcribes the private PhysicsWorld glue around the real RetreatStateMachine:
 // applyCrowdingRetreat (PhysicsWorld.swift 2075-2146), the retreat block of endFrame (2625-2702), retreatLayer
-// (644-655), windowCoverage (616-639), restReleaseBox (864-871) and the setRetreatDisabled command (465-477).
+// (644-655), windowCoverage (616-639), restReleaseBox (864-871), the setLayer command (437-462) and the
+// setRetreatDisabled command (465-477).
 
 public enum Oracle1xKnobs {
     public static func setFreeSpanReleaseFactor(_ value: Double) { RetreatStateMachine.freeSpanReleaseFactor = value }
@@ -177,10 +178,13 @@ public final class Oracle1xRetreatHarness {
             machine.forceRetreat(blockers: [], crowded: false, spawnedBehind: true,
                                  speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
         case let .manualOnce(l):
+            // setLayer(sticky: false) (PhysicsWorld.swift 437-462): reset, and register manualOnce only off the normal layer.
             machine.reset()
             layer = l
-            machine.forceRetreat(blockers: [], crowded: false, manualOnce: true,
-                                 speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            if l != .normal {
+                machine.forceRetreat(blockers: [], crowded: false, manualOnce: true,
+                                     speedLimitSeconds: PhysicsWorld.retreatSpeedLimitSeconds)
+            }
         case .disable:
             if !isRemoving {
                 retreatDisabled = true

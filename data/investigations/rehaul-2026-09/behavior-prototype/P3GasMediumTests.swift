@@ -36,6 +36,8 @@ struct ChamberFixture {
     let standardMoles1x: Double
     let maxMoles1x: Double
     let lambdaAtMaxMoles1x: Double
+    /// Shoelace area of the 2.x cell on the normal keyframe, computed here from the asset (A_goal(0.5)).
+    let normalCellArea: Double
 }
 
 func loadChamberFixtures(root: String) throws -> [ChamberFixture] {
@@ -54,6 +56,7 @@ func loadChamberFixtures(root: String) throws -> [ChamberFixture] {
             let region = soft.regions[ci]
             let chamberCurve = P3KeyframeAreaCurve(deflated: deflated, normal: normal, max: maxFrame, loops: [region.vertexIDs])
             // K = 1 shapes: the 2.x cell is the whole material (all loops); donut sectors use their own polygon.
+            let cellLoops = gas.chamberIndices.count == 1 ? allLoops : [region.vertexIDs]
             let target = gas.chamberIndices.count == 1
                 ? P3KeyframeAreaCurve(deflated: deflated, normal: normal, max: maxFrame, loops: allLoops) : chamberCurve
             let model: P3VolumeModel = region.volumeModel == .tube
@@ -64,7 +67,8 @@ func loadChamberFixtures(root: String) throws -> [ChamberFixture] {
                                              volumeModel: model, law: law)
             out.append(ChamberFixture(shape: shape, name: region.name, region: region, response: response,
                                       standardMoles1x: gas.standardMolesPerChamber[ci], maxMoles1x: gas.maxMolesPerChamber[ci],
-                                      lambdaAtMaxMoles1x: region.maxLambdaFraction * LatexLaw.calibrated.lambdaMax))
+                                      lambdaAtMaxMoles1x: region.maxLambdaFraction * LatexLaw.calibrated.lambdaMax,
+                                      normalCellArea: netArea(normal, cellLoops)))
         }
     }
     return out
@@ -120,7 +124,7 @@ func constantGates(_ log: inout GateLog, fixtures: [ChamberFixture]) {
         }
         worstStd = max(worstStd, rel(r.standardMoles, c.standardMoles1x))
         let lambda1 = r.lambda(area: r.chamberArea.area(at: 1.0))
-        maxLines.append("\(c.shape)/\(c.name) n_max 2.x/1.x=\(String(format: "%.4f", r.limitMoles / c.maxMoles1x)) lambda(f=1)=\(String(format: "%.4f", lambda1)) 1.x lambda(n_max)=\(String(format: "%.4f", c.lambdaAtMaxMoles1x))")
+        maxLines.append("\(c.shape)/\(c.name) n_max 2.x/1.x=\(String(format: "%.4f", r.limitMoles / c.maxMoles1x)) lambda(f=1)=\(String(format: "%.6f", lambda1)) 1.x lambda(n_max)=\(String(format: "%.6f", c.lambdaAtMaxMoles1x))")
     }
     log.check("GM2", worstArea < 1e-15 && worstVolume == 0 && worstPressure < 1e-14,
               "12 chambers of 7 shapes, same 1.x construction constants: A_raw(0.5) vs 1.x standardArea worst rel=\(e(worstArea)); volume model bitwise worst=\(e(worstVolume)); membrane pressure worst rel=\(e(worstPressure)) (11 fills each)")
@@ -271,8 +275,8 @@ func fillMapGates(_ log: inout GateLog, fixtures: [ChamberFixture]) {
               "\(maps) maps (12 chambers x s{0.5,20,50,80,95,97.5,99.5,100} x p{1,1e-3,0} atm x V_L{0,V_std/2,V_std,V(1)}): raw-path area decreasing at \(pathFailures.count) samples, N_k(f) not increasing at \(monotoneFailures.count) (\(monotoneFailures.prefix(3))); Phi(N(f)) worst |df|=\(e(worstInverseFill)), N(Phi(n)) worst rel=\(e(worstInverseMoles))")
     log.check("GS6b", worstLowP < 1e-12 && worstLimitP < 1e-12 && worstLimitMu < 1e-12 && worstBranchState < 1e-8 && worstPotentialJump < 1e-8,
               "branch ends: P below-deflated vs normal at N(f_L) worst rel=\(e(worstLowP)); P limit vs normal at N(1) worst rel=\(e(worstLimitP)), mu worst/RT=\(e(worstLimitMu)); state() at N(1)(1 +- 1e-10): P worst rel=\(e(worstBranchState)), G jump/((|mu|+RT)N)=\(e(worstPotentialJump))")
-    log.check("GS6c", worstBlendValue < 1e-9 && worstBlendSlope < 1e-6 && worstBlendEndSlope < 1e-6 && worstLimitSlope < 1e-6,
-              "g_k(n) (+-1e-11 rel): slope jump across N(1) worst rel=\(e(worstLimitSlope)); Hermite band ends: value worst rel=\(e(worstBlendValue)), slope jump at start worst rel=\(e(worstBlendSlope)), at end /(g/n)=\(e(worstBlendEndSlope))")
+    log.check("GS6c", worstBlendValue < 1e-9 && worstBlendSlope < 1e-9 && worstBlendEndSlope < 1e-9 && worstLimitSlope < 1e-9,
+              "g_k(n) (+-1e-11 rel, gates 1e-9 as in design GS6): slope jump across N(1) worst rel=\(e(worstLimitSlope)); Hermite band ends: value worst rel=\(e(worstBlendValue)), slope jump at start worst rel=\(e(worstBlendSlope)), at end /(g/n)=\(e(worstBlendEndSlope))")
     // Kinks the design does not smooth (reported, not gated): the raw keyframe path at f = 0.5 and the lower end N(f_L).
     for c in fixtures where c.shape == "round" || c.shape == "donut" && c.name == "s0" || c.shape == "notes" {
         let map = P3FillMap(response: c.response, softness: 50, ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0)
@@ -288,9 +292,109 @@ func fillMapGates(_ log: inout GateLog, fixtures: [ChamberFixture]) {
         print("INFO GS6c \(c.shape)/\(c.name) s=50 1 atm: dg/dn jump at n_std (raw path kink f=0.5) rel=\(e(abs(a.targetAreaDerivative - b.targetAreaDerivative) / abs(b.targetAreaDerivative))), dmu/dn jump rel=\(e(abs(a.chemicalPotentialDerivative - b.chemicalPotentialDerivative) / abs(b.chemicalPotentialDerivative))); dg/dn jump at N(f_L)=\(e(map.lowerMoles)) mol rel=\(lowJump)")
     }
     log.check("GS6d", worstG < 1e-6 && worstMu < 1e-5 && worstTarget < 1e-5 && fdCount > 1000,
-              "\(fdCount) interior samples, central difference h=1e-6 n: G'=mu worst/(|mu|+RT)=\(e(worstG)); dmu/dn worst=\(e(worstMu)); dg/dn worst=\(e(worstTarget))")
+              "\(fdCount) interior samples, central difference h=1e-6 n (gates 1e-6, 1e-5, 1e-5): G'=mu worst/(|mu|+RT)=\(e(worstG)); dmu/dn worst=\(e(worstMu)); dg/dn worst=\(e(worstTarget))")
     log.check("GS6e", nonFinite == 0 && zeroTensionVacuumFailures == 0 && zeroTensionMolesWorst < 1e-14,
               "\(finiteChecked) states at n>0: non-finite P, mu, mu', g, g' or G = \(nonFinite); s=100 with p_env=0: N(1)=0 and every n>0 in the limit branch, failures=\(zeroTensionVacuumFailures); s=100 with p_env>0: N=p(V-V_L)/RT worst rel=\(e(zeroTensionMolesWorst))")
+}
+
+/// Integral of the cell chemical potential mu(n) = state(n).chemicalPotential over [a, b] in n by 5-point
+/// Gauss-Legendre (independent of the by-parts quadrature in f inside P3FillMap). mu grows like ln n, so a piece whose
+/// ends differ by more than 1.5x is cut at geometric points (ratio at most 1.5), otherwise into two equal parts. A piece
+/// that starts at n = 0 (normal branch from N(f_L) = 0, where mu ~ ln n at p_env = 0) starts at 1e-12 of its end; the
+/// omitted part is below 1e-10 of the piece's integral.
+func integrateMu(_ map: P3FillMap, from start: Double, to b: Double, worstMu: inout Double) -> Double {
+    let a = start == 0 ? 1e-12 * b : start
+    let rule: [(Double, Double)] = [(0.0, 128.0 / 225.0),
+                                    (-0.538_469_310_105_683_1, 0.478_628_670_499_366_5), (0.538_469_310_105_683_1, 0.478_628_670_499_366_5),
+                                    (-0.906_179_845_938_664_0, 0.236_926_885_056_189_1), (0.906_179_845_938_664_0, 0.236_926_885_056_189_1)]
+    var cuts: [Double] = []
+    if a > 0 && b / a > 1.5 {
+        let m = Int((log(b / a) / log(1.5)).rounded(.up))
+        cuts = (0...m).map { a * pow(b / a, Double($0) / Double(m)) }
+        cuts[m] = b
+    } else {
+        cuts = [a, 0.5 * (a + b), b]
+    }
+    var sum = 0.0
+    for k in 1..<cuts.count {
+        let mid = 0.5 * (cuts[k - 1] + cuts[k]), half = 0.5 * (cuts[k] - cuts[k - 1])
+        for (x, w) in rule {
+            let mu = map.state(moles: mid + half * x).chemicalPotential
+            worstMu = max(worstMu, abs(mu))
+            sum += half * w * mu
+        }
+    }
+    return sum
+}
+
+func potentialAndTargetGates(_ log: inout GateLog, fixtures: [ChamberFixture]) {
+    let rt = P3GasConstants.rt
+    var worstIntegral = 0.0, integrals = 0, pieces = 0
+    var worstLowJump = 0.0, worstNodeJump = 0.0, jumps = 0
+    var worstTarget = 0.0, targetSamples = 0
+    var worstCell = 0.0, worstCellK1 = 0.0
+    for c in fixtures {
+        let r = c.response
+        let vStd = r.standardVolume, vMax = r.volume(fill: 1.0)
+        for s in [0.5, 20, 50, 80, 95, 97.5, 99.5, 100] {
+            for p in [101_325.0, 101.325, 0.0] {
+                for vL in [0.0, 0.5 * vStd, vStd, vMax] {
+                    let map = P3FillMap(response: r, softness: s, ambientPressure: p, liquidVolume: vL)
+                    let nL = map.lowerMoles, n1 = map.limitMoles
+                    // GS6f continuity of G across N(f_L) and every table node's moles (1 +- 1e-10).
+                    func jump(at n: Double) -> Double {
+                        let lo = map.state(moles: n * (1 - 1e-10)), hi = map.state(moles: n * (1 + 1e-10))
+                        return abs(hi.potential - lo.potential) / ((abs(lo.chemicalPotential) + rt) * n)
+                    }
+                    if map.belowGasVolume != nil { worstLowJump = max(worstLowJump, jump(at: nL)); jumps += 1 }
+                    for k in 1..<max(map.nodeMoles.count - 1, 1) where map.nodeMoles[k] > nL {
+                        worstNodeJump = max(worstNodeJump, jump(at: map.nodeMoles[k]))
+                        jumps += 1
+                    }
+                    // GS6f G(b) - G(a) against the n-quadrature of mu, a in the lowest branch, b = 1.3 N(1), split at
+                    // N(f_L), every node's moles and N(1) (mu is smooth between them).
+                    let nRef = max(n1, r.standardMoles)
+                    let a = map.belowGasVolume != nil ? 0.5 * nL : (n1 > 0 ? nL : 0.3 * nRef)
+                    let b = n1 > 0 ? 1.3 * n1 : 1.3 * nRef
+                    var cuts = [a, b]
+                    for n in [nL] + map.nodeMoles where n > a && n < b { cuts.append(n) }
+                    cuts.sort()
+                    var quadrature = 0.0, worstMu = 0.0
+                    for k in 1..<cuts.count where cuts[k] > cuts[k - 1] {
+                        quadrature += integrateMu(map, from: cuts[k - 1], to: cuts[k], worstMu: &worstMu)
+                        pieces += 1
+                    }
+                    let increment = map.state(moles: b).potential - map.state(moles: a).potential
+                    worstIntegral = max(worstIntegral, abs(increment - quadrature) / ((worstMu + rt) * (b - a)))
+                    integrals += 1
+                    // GS6g g(n) is the 2.x cell curve A_goal on each branch (outside the Hermite band).
+                    if n1 > nL {
+                        for k in 1..<map.nodes.count {
+                            let f = 0.5 * (map.nodes[k - 1] + map.nodes[k])
+                            let n = map.moles(atFill: f)
+                            if n >= map.blendStart { continue }
+                            worstTarget = max(worstTarget, rel(map.state(moles: n).targetArea, r.targetArea.area(at: f)))
+                            targetSamples += 1
+                        }
+                    }
+                    if map.belowGasVolume != nil {
+                        worstTarget = max(worstTarget, rel(map.state(moles: 0.5 * nL).targetArea, r.targetArea.area(at: map.liquidFill)))
+                        targetSamples += 1
+                    }
+                    worstTarget = max(worstTarget, rel(map.state(moles: b).targetArea, r.targetArea.area(at: 1.0)))
+                    targetSamples += 1
+                }
+            }
+        }
+        let standard = P3FillMap(response: r, softness: 50, ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0)
+        let g = standard.state(moles: r.standardMoles).targetArea
+        worstCell = max(worstCell, rel(g, c.normalCellArea))
+        if c.shape != "donut" { worstCellK1 = max(worstCellK1, rel(g, c.normalCellArea)) }
+    }
+    log.check("GS6f", worstLowJump < 1e-8 && worstNodeJump < 1e-8 && worstIntegral < 1e-10,
+              "same 1152 maps: state() G jump at N(f_L)(1 +- 1e-10) worst/((|mu|+RT)N)=\(e(worstLowJump)), at every interior node's moles worst=\(e(worstNodeJump)) (\(jumps) points); G(1.3 N(1)) - G(a) (a = N(f_L)/2 in the below-deflated branch, else N(f_L); 0.3 n_ref to 1.3 n_ref when N(1) = 0) vs 5-point Gauss-Legendre of mu dn on \(pieces) pieces cut at N(f_L), node moles and N(1) (geometric sub-cuts where a piece spans more than 1.5x): worst/((max|mu|+RT)(b-a))=\(e(worstIntegral)) over \(integrals) maps")
+    log.check("GS6g", worstTarget < 1e-12 && worstCell < 1e-12,
+              "g(n) vs the 2.x cell curve A_goal at the same fill on the normal branch outside the Hermite band, A_goal(f_L) below it and A_goal(1) beyond: \(targetSamples) samples worst rel=\(e(worstTarget)); g(n_std) at s=50, 1 atm, V_L=0 vs the shoelace area of the cell on the normal keyframe (K=1: all loops of the material) worst rel=\(e(worstCell)) (K=1 shapes \(e(worstCellK1)))")
 }
 
 func legacyEquilibriumGates(_ log: inout GateLog, fixtures: [ChamberFixture]) {
@@ -362,6 +466,11 @@ func hydroGates(_ log: inout GateLog, root: String) throws {
         let x = asset.keyframes.standard.map(vec)
         if shape == "donut" {
             fixtures.append(HydroFixture(name: "donut/s0", positions: x, loops: [asset.chambers[0].vertexIDs]))
+            // The whole ring: outer loop counter-clockwise and the hole clockwise (a cavity with a hole).
+            var loops = asset.loops.map { Array($0.start..<($0.start + $0.count)) }
+            let outer = loops.indices.max { abs(netArea(x, [loops[$0]])) < abs(netArea(x, [loops[$1]])) }!
+            for k in loops.indices where (netArea(x, [loops[k]]) > 0) != (k == outer) { loops[k].reverse() }
+            fixtures.append(HydroFixture(name: "donut/ring", positions: x, loops: loops))
         } else {
             let outer = asset.loops[0]
             fixtures.append(HydroFixture(name: shape, positions: x, loops: [Array(outer.start..<(outer.start + outer.count))]))
@@ -441,7 +550,7 @@ func hydroGates(_ log: inout GateLog, root: String) throws {
         jumpLines.append("\(fx.name) " + jumps.map(e).joined(separator: " "))
     }
     log.check("E6a", worstFD < 1e-6,
-              "round, notes (non-convex), donut sector; gravity tilted 0.3 rad; A_L/A in \(smooth.sorted()): gradient vs central difference (h=1e-7 m) worst/max|grad|=\(e(worstFD))")
+              "round, notes (non-convex), donut sector, donut ring (\(fixtures.last!.loops.count) loops, hole clockwise); gravity tilted 0.3 rad; A_L/A in \(smooth.sorted()): gradient vs central difference (h=1e-7 m) worst/max|grad|=\(e(worstFD))")
     log.check("E6b", worstWet < 1e-12 && worstForce < 1e-12 && worstSide < 1e-12,
               "liquid mass fixed: wet area vs A_L worst rel=\(e(worstWet)); total force along up vs w A_L worst rel=\(e(worstForce)); sideways worst/(w A_L)=\(e(worstSide))")
     log.check("E6c", worstTorque < 1e-10,
@@ -609,11 +718,15 @@ func runRetreat(_ frames: [RetreatFrameInput], sliders: RetreatSliders = Retreat
                                                       width: w.frame.width, height: w.frame.height),
                            layer: w.blocksNormalLayer ? .normal : .behind)
         }
-        let contacts1x = input.contacts.map { c -> WindowContactObservation in
+        // 1.x reads unit contact normals: feed it the direction of every contact force above 1e-4 N.
+        let contacts1x = input.contacts.compactMap { c -> WindowContactObservation? in
+            let length = sqrt(c.force.x * c.force.x + c.force.y * c.force.y)
+            guard length > 1e-4 else { return nil }
+            let normal = Vector2(x: c.force.x / length, y: c.force.y / length)
             switch c.source {
-            case let .window(id): return WindowContactObservation(normal: Vector2(x: c.force.x, y: c.force.y), windowID: id)
-            case .balloon: return WindowContactObservation(normal: Vector2(x: c.force.x, y: c.force.y), windowID: nil, isBalloon: true)
-            case .wall: return WindowContactObservation(normal: Vector2(x: c.force.x, y: c.force.y), windowID: nil)
+            case let .window(id): return WindowContactObservation(normal: normal, windowID: id)
+            case .balloon: return WindowContactObservation(normal: normal, windowID: nil, isBalloon: true)
+            case .wall: return WindowContactObservation(normal: normal, windowID: nil)
             }
         }
         let cover = harness.coverage(windows: windows1x)
@@ -738,6 +851,9 @@ func retreatGates(_ log: inout GateLog) {
     }
     let c1 = runRetreat(crushFrames(low: 0.40, count: 330, clearAt: 300))
     let c2 = runRetreat(crushFrames(low: 0.30, count: 330, clearAt: 300))
+    // Dips just inside (0.37) and just below (0.35) the band edge 0.8 x 0.45 = 0.36 pin the Schmitt fraction to (0.778, 0.822).
+    let c3 = runRetreat(crushFrames(low: 0.37, count: 330, clearAt: 300))
+    let c4 = runRetreat(crushFrames(low: 0.35, count: 330, clearAt: 300))
     var crushed = 0, crushTrigger = -1, acc = 0.0
     for k in 0..<320 where k % 9 < 6 {
         acc += retreatDt
@@ -746,8 +862,9 @@ func retreatGates(_ log: inout GateLog) {
     }
     let c1Trigger = firstEvent(c1.twoX, "retreat"), c1Return = firstEvent(c1.twoX, "return")
     log.check("H1c", c1.twoX == c1.oneX && c2.twoX == c2.oneX && c1Trigger == crushTrigger && firstEvent(c2.twoX, "retreat") == nil
-                && c1Return == 300,
-              "crush deficit 0.46 six frames, 0.40 three (inside the 0.36 to 0.45 Schmitt band): retreat at frame \(String(describing: c1Trigger)) after \(crushed) crushed frames (3.0 s, expected \(crushTrigger)), window cleared at 300, return at \(String(describing: c1Return)); dips to 0.30 decay at 3x and never retreat; vs 1.x: \(firstMismatch(c1.twoX, c1.oneX)) / \(firstMismatch(c2.twoX, c2.oneX))")
+                && c1Return == 300 && c3.twoX == c3.oneX && firstEvent(c3.twoX, "retreat") == crushTrigger
+                && c4.twoX == c4.oneX && firstEvent(c4.twoX, "retreat") == nil,
+              "crush deficit 0.46 six frames, 0.40 three (inside the 0.36 to 0.45 Schmitt band): retreat at frame \(String(describing: c1Trigger)) after \(crushed) crushed frames (3.0 s, expected \(crushTrigger)), window cleared at 300, return at \(String(describing: c1Return)); dips to 0.30 decay at 3x and never retreat; dips to 0.37 retreat at \(String(describing: firstEvent(c3.twoX, "retreat"))), dips to 0.35 retreat at \(String(describing: firstEvent(c4.twoX, "retreat"))); vs 1.x: \(firstMismatch(c1.twoX, c1.oneX)) / \(firstMismatch(c2.twoX, c2.oneX)) / \(firstMismatch(c3.twoX, c3.oneX)) / \(firstMismatch(c4.twoX, c4.oneX))")
     // H1d cover (1.x also needs the worst squeeze, so the shape is squeezed), dwell-limited return.
     let coverFrames: [RetreatFrameInput] = (0..<90).map { k in
         var f = RetreatFrameInput(shape: squeezed(0.6))
@@ -786,8 +903,15 @@ func retreatGates(_ log: inout GateLog) {
         return f
     }
     let manual = runRetreat(manualFrames)
-    log.check("H1g", manual.twoX == manual.oneX && firstEvent(manual.twoX, "return") == 8,
-              "moved once to the front under window 4 until frame 8: return at \(String(describing: firstEvent(manual.twoX, "return"))); vs 1.x: \(firstMismatch(manual.twoX, manual.oneX))")
+    // Moved once to the normal layer: 1.x only resets, so the ball stays exposed to squeeze retreat.
+    var toNormal = squeezeThenRelease()
+    toNormal[0].command = .manualOnce(.normal)
+    let manualNormal = runRetreat(toNormal)
+    let normalTrigger = firstEvent(manualNormal.twoX, "retreat")
+    log.check("H1g", manual.twoX == manual.oneX && firstEvent(manual.twoX, "return") == 8
+                && manualNormal.twoX == manualNormal.oneX && normalTrigger == expectedTrigger + 1
+                && manualNormal.twoX[0].events.isEmpty && manualNormal.twoX[0].layer == "normal",
+              "moved once to the front under window 4 until frame 8: return at \(String(describing: firstEvent(manual.twoX, "return"))); vs 1.x: \(firstMismatch(manual.twoX, manual.oneX)); moved once to the normal layer at frame 0 then squeezed as in H1a: squeeze retreat at \(String(describing: normalTrigger)) (expected \(expectedTrigger + 1), the command reset the timer), vs 1.x: \(firstMismatch(manualNormal.twoX, manualNormal.oneX))")
     // H1h seeded layer draws.
     var cycles: [RetreatFrameInput] = []
     for _ in 0..<8 {
@@ -807,10 +931,14 @@ func retreatGates(_ log: inout GateLog) {
         let events: [String] = records.flatMap { $0.events }
         return events.filter { $0.hasPrefix("retreat") }.map { String($0.split(separator: " ")[1]) }
     }
+    var even = RetreatSliders(); even.behindProbability = 50
+    let rm = runRetreat(cycles, sliders: even, seed: 99)
     let layers = retreatLayers(r1.twoX), heldLayers = retreatLayers(held.twoX), behindLayers = retreatLayers(rb.twoX)
+    let mixed = retreatLayers(rm.twoX)
     log.check("H1h", r1.twoX == r1.oneX && r1.twoX == r2.twoX && held.twoX == held.oneX && rb.twoX == rb.oneX
-                && layers.count == 8 && heldLayers.allSatisfy { $0 == "front" } && behindLayers.allSatisfy { $0 == "behind" },
-              "8 squeeze cycles, seed 99, behind chance 0.9: layers \(layers.joined(separator: ",")) equal to 1.x and to a rerun; held ball always front (\(heldLayers.count)); behind-only always behind (\(behindLayers.count))")
+                && layers.count == 8 && heldLayers.allSatisfy { $0 == "front" } && behindLayers.allSatisfy { $0 == "behind" }
+                && rm.twoX == rm.oneX && mixed.count == 8 && mixed.contains("front") && mixed.contains("behind"),
+              "8 squeeze cycles, seed 99, behind chance 0.9: layers \(layers.joined(separator: ",")) equal to 1.x and to a rerun; behind chance 0.5: \(mixed.joined(separator: ",")) (both layers) equal to 1.x: \(firstMismatch(rm.twoX, rm.oneX)); held ball always front (\(heldLayers.count)); behind-only always behind (\(behindLayers.count))")
     // H1i balls that never retreat, and setRetreatDisabled during a retreat.
     let pinned = runRetreat(squeezeThenRelease(), flags: RetreatFlags(pinned: true))
     let removing = runRetreat(squeezeThenRelease(), flags: RetreatFlags(removing: true))
@@ -859,8 +987,26 @@ func retreatGates(_ log: inout GateLog) {
         return f
     }
     let fl = runRetreat(floorFrames, sliders: low)
-    log.check("H1l", fl.twoX == fl.oneX && firstEvent(fl.twoX, "retreat") != nil && firstEvent(fl.twoX, "return") == 95,
-              "cover threshold 0.1 (hysteresis 0.15): return line max(-0.05, 0.05); coverage 0.07 stays, 0.03 returns at frame \(String(describing: firstEvent(fl.twoX, "return"))); vs 1.x: \(firstMismatch(fl.twoX, fl.oneX))")
+    // The trigger line is clamped to [0.05, 1]: threshold 1.2 still covers at coverage 1.0, threshold 0.02 does not at 0.03.
+    var above = RetreatSliders(); above.coverage = 1.2
+    let fullCover: [RetreatFrameInput] = (0..<60).map { _ in
+        var f = RetreatFrameInput(shape: squeezed(0.6))
+        f.windows = [window(11, -0.4, -0.2, 0.4, 0.2)]
+        return f
+    }
+    let clampHigh = runRetreat(fullCover, sliders: above)
+    var tiny = RetreatSliders(); tiny.coverage = 0.02
+    let sliver: [RetreatFrameInput] = (0..<60).map { _ in
+        var f = RetreatFrameInput(shape: squeezed(0.6))
+        let box = P3RetreatRect.bounding(squeezed(0.6).map { $0 - discCenter })
+        f.windows = [window(12, box.minX, box.minY, box.maxX, box.minY + box.height * 0.03)]
+        return f
+    }
+    let clampLow = runRetreat(sliver, sliders: tiny)
+    log.check("H1l", fl.twoX == fl.oneX && firstEvent(fl.twoX, "retreat") != nil && firstEvent(fl.twoX, "return") == 95
+                && clampHigh.twoX == clampHigh.oneX && firstEvent(clampHigh.twoX, "retreat") == coverTrigger
+                && clampLow.twoX == clampLow.oneX && firstEvent(clampLow.twoX, "retreat") == nil,
+              "cover threshold 0.1 (hysteresis 0.15): return line max(-0.05, 0.05); coverage 0.07 stays, 0.03 returns at frame \(String(describing: firstEvent(fl.twoX, "return"))); vs 1.x: \(firstMismatch(fl.twoX, fl.oneX)); trigger line clamped to [0.05, 1]: threshold 1.2 at coverage 1.0 retreats at \(String(describing: firstEvent(clampHigh.twoX, "retreat"))), threshold 0.02 at coverage 0.03 at \(String(describing: firstEvent(clampLow.twoX, "retreat"))); vs 1.x: \(firstMismatch(clampHigh.twoX, clampHigh.oneX)) / \(firstMismatch(clampLow.twoX, clampLow.oneX))")
     // H1m slider mapping.
     var mappingOK = true
     for (sq, bs, def, front, behind, prob) in [(50.0, 80.0, 45.0, true, true, 90.0), (0, 100, 100, true, false, 30),
@@ -879,6 +1025,91 @@ func retreatGates(_ log: inout GateLog) {
                 && Oracle1xKnobs.crowdRetreatDelay == P3RetreatTiming.crowdDelay && Oracle1xKnobs.crushRetreatDelay == P3RetreatTiming.crushDelay
                 && RetreatStateMachine.retreatDelay == P3RetreatTiming.squeezeDelay && RetreatStateMachine.safetyMargin == P3RetreatTiming.safetyMargin,
               "slider mapping equals 1.x PhysicsSettings on 4 settings; delays 0.16/0.6/3.0 s, dwell 0.35 s, release overlaps 0.30/0.25 and margin 18 mm equal to the 1.x constants")
+
+    // H1n which windows and which overlap line each return reads. Window y0 = 0.077 gives overlap 0.27 of the disc's
+    // safety zone (between 0.25 and 0.30), y0 = -0.05 gives 0.65 and y0 = 0.16 gives 0.024.
+    let overlapLow = 0.077
+    func holdThenClear(_ id: Int, heavyUntil: Int, midUntil: Int, _ k: Int) -> P3RetreatWindow {
+        window(id, -0.3, k < heavyUntil ? -0.05 : (k < midUntil ? overlapLow : 0.16), 0.3, 0.5)
+    }
+    let zoneOverlap = P3RetreatController.overlapRatio([window(4, -0.3, overlapLow, 0.3, 0.5)],
+                                                       box: P3RetreatRect.bounding(disc())) { _ in true }
+    // Squeeze: blocker 7 drops to 0.27 at frame 20 while a non-blocking normal window 5 keeps 0.44 over the ball.
+    let squeezeMid: [RetreatFrameInput] = (0..<60).map { k in
+        var f = RetreatFrameInput(shape: k < 12 ? squeezed(0.6) : disc())
+        if k < 12 { f.contacts = [P3RetreatContact(source: .window(7), force: top), P3RetreatContact(source: .wall, force: bottom)] }
+        f.windows = [k < 20 ? window(7, -0.3, 0.02, 0.3, 0.5) : window(7, -0.3, overlapLow, 0.3, 0.5),
+                     window(5, -0.3, -0.5, 0.3, -0.02)]
+        return f
+    }
+    let nSqueeze = runRetreat(squeezeMid)
+    // Crush, spawned behind and moved once: all normal windows against 0.25, so 0.27 holds them.
+    let crushDelayFrames = framesToReach(P3RetreatTiming.crushDelay)
+    let crushMid: [RetreatFrameInput] = (0..<300).map { k in
+        var f = RetreatFrameInput(shape: disc())
+        f.deficit = k < 200 ? 0.46 : 0
+        f.windows = [holdThenClear(3, heavyUntil: 200, midUntil: 260, k)]
+        return f
+    }
+    let nCrush = runRetreat(crushMid)
+    func onceFrames(_ command: Frame1xCommand) -> [RetreatFrameInput] {
+        (0..<30).map { k in
+            var f = RetreatFrameInput(shape: disc())
+            if k == 0 { f.command = command }
+            f.windows = [holdThenClear(4, heavyUntil: 5, midUntil: 12, k)]
+            return f
+        }
+    }
+    let nSpawn = runRetreat(onceFrames(.spawnedBehind(.behind)))
+    let nManual = runRetreat(onceFrames(.manualOnce(.front)))
+    let nRuns = [nSqueeze, nCrush, nSpawn, nManual]
+    log.check("H1n", nRuns.allSatisfy { $0.twoX == $0.oneX } && zoneOverlap > 0.25 && zoneOverlap < 0.30
+                && firstEvent(nSqueeze.twoX, "retreat") == expectedTrigger && firstEvent(nSqueeze.twoX, "return") == expectedReturn
+                && firstEvent(nCrush.twoX, "retreat") == crushDelayFrames && firstEvent(nCrush.twoX, "return") == 260
+                && firstEvent(nSpawn.twoX, "return") == 12 && firstEvent(nManual.twoX, "return") == 12,
+              "overlap \(String(format: "%.3f", zoneOverlap)) between 0.25 and 0.30: squeeze (blocker window 7 only, a non-blocking normal window 5 stays at 0.44) returns at \(String(describing: firstEvent(nSqueeze.twoX, "return"))) (expected \(expectedReturn)); crush (retreat at \(String(describing: firstEvent(nCrush.twoX, "retreat")))) held until the window clears at 260, returns at \(String(describing: firstEvent(nCrush.twoX, "return"))); spawned behind and moved once held until 12, return at \(String(describing: firstEvent(nSpawn.twoX, "return"))) and \(String(describing: firstEvent(nManual.twoX, "return"))); vs 1.x: " + nRuns.map { firstMismatch($0.twoX, $0.oneX) }.joined(separator: " / "))
+    // H1o free span reference while the retreated shape is still squeezed: the zone (box + 18 mm each side) is
+    // narrower than the free width, so the gate holds until the shape relaxes at frame 80.
+    let stillSqueezed: [RetreatFrameInput] = (0..<120).map { k in
+        var f = RetreatFrameInput(shape: k < 12 ? squeezed(0.6, alongX: true) : (k < 80 ? squeezed(0.3, alongX: true) : disc()))
+        if k < 12 {
+            f.contacts = [P3RetreatContact(source: .window(8), force: Vec2(x: 1, y: 0)), P3RetreatContact(source: .window(9), force: Vec2(x: -1, y: 0))]
+        }
+        let gap = 1.2 * 2 * discRadius
+        f.windows = [window(8, -1.0, -0.5, -gap / 2, 0.5), window(9, gap / 2, -0.5, 1.0, 0.5)]
+        return f
+    }
+    let o = runRetreat(stillSqueezed)
+    let squeezedBox = P3RetreatRect.bounding(squeezed(0.3, alongX: true))
+    log.check("H1o", o.twoX == o.oneX && firstEvent(o.twoX, "retreat") == expectedTrigger && firstEvent(o.twoX, "return") == 80,
+              "squeezed between windows 8 and 9, gap 1.2 ball widths, retreated shape kept at q=0.3 (box width \(String(format: "%.3f", squeezedBox.width)) m < free width \(String(format: "%.3f", 2 * discRadius)) m) until frame 80: reference max(free, box) holds the return to \(String(describing: firstEvent(o.twoX, "return"))); vs 1.x: \(firstMismatch(o.twoX, o.oneX))")
+    // H1p contact forces: only the direction of each per-object force above 1e-4 N counts.
+    func scaledForces(_ frames: [RetreatFrameInput], _ scale: Double) -> [RetreatFrameInput] {
+        frames.map { f in
+            var g = f
+            g.contacts = f.contacts.map { P3RetreatContact(source: $0.source, force: $0.force * scale) }
+            return g
+        }
+    }
+    let milli = runRetreat(scaledForces(squeezeThenRelease(), 3e-3))
+    let large = runRetreat(scaledForces(squeezeThenRelease(), 40))
+    let faint: [RetreatFrameInput] = (0..<60).map { _ in
+        var f = RetreatFrameInput(shape: squeezed(0.6))
+        f.contacts = [P3RetreatContact(source: .window(7), force: top), P3RetreatContact(source: .wall, force: bottom * 5e-5)]
+        f.windows = [window(7, -0.3, 0.02, 0.3, 0.5)]
+        return f
+    }
+    let sub = runRetreat(faint)
+    let walls: [RetreatFrameInput] = (0..<60).map { _ in
+        var f = RetreatFrameInput(shape: squeezed(0.6))
+        f.contacts = [P3RetreatContact(source: .wall, force: top * 2), P3RetreatContact(source: .wall, force: bottom * 2)]
+        return f
+    }
+    let wallPinch = runRetreat(walls)
+    log.check("H1p", milli.twoX == a.twoX && large.twoX == a.twoX && milli.twoX == milli.oneX && large.twoX == large.oneX
+                && sub.twoX == sub.oneX && firstEvent(sub.twoX, "retreat") == nil && (sub.twoX.last?.compression ?? 1) == 0
+                && wallPinch.twoX == wallPinch.oneX && firstEvent(wallPinch.twoX, "retreat") == nil,
+              "H1a with forces x3e-3 and x40 N: records equal to the unit-force run (\(firstMismatch(milli.twoX, a.twoX)) / \(firstMismatch(large.twoX, a.twoX))) and to 1.x fed the unit normals; window 7 at 1 N against a 5e-5 N floor contact (below 1e-4 N): no opposed pair, compression \(e(sub.twoX.last?.compression ?? 1)) s, no retreat; wall-wall pinch at 2 N: no retreat; vs 1.x: \(firstMismatch(sub.twoX, sub.oneX)) / \(firstMismatch(wallPinch.twoX, wallPinch.oneX))")
 
     // Declared differences.
     // HX1 free span release on by default: side windows 8 and 9 leave a 0.9 ball-width gap, then 1.2.
@@ -918,6 +1149,7 @@ struct P3GasMediumTests {
         let fixtures = try loadChamberFixtures(root: root)
         constantGates(&log, fixtures: fixtures)
         fillMapGates(&log, fixtures: fixtures)
+        potentialAndTargetGates(&log, fixtures: fixtures)
         legacyEquilibriumGates(&log, fixtures: fixtures)
         try hydroGates(&log, root: root)
         retreatGates(&log)
