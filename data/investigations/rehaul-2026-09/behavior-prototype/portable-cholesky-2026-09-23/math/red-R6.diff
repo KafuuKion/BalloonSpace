@@ -1,0 +1,12 @@
+# R6: the approximate degree leaves out the element term sum |Le \ Lp| (ordering stays a valid permutation)
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -621,7 +621,7 @@
+                 elementCount[i] = newElementCount
+                 listLength[i] = write - start
+                 let others = liveWeight - weight[i]
+-                let d = min(remaining - weight[i], degree[i] + others, external + others + elementSum)
++                let d = min(remaining - weight[i], degree[i] + others, external + others)
+                 degree[i] = d
+                 insert(i, d)
+                 minimumDegree = min(minimumDegree, d)

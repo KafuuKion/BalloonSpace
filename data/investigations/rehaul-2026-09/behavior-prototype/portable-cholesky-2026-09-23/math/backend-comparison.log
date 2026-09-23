@@ -1,0 +1,7 @@
+all runs with SWIFT_DETERMINISTIC_HASHING=1
+KernelTests base: RESULT passed=59 failed=0 total=59
+KernelTests accelerate: RESULT passed=59 failed=0 total=59, differing lines against base: 0
+KernelTests portable: RESULT passed=59 failed=0 total=59, differing lines against base: 0
+WorldTests base: RESULT passed=26 failed=0 total=26, a second base run differs in 0 lines
+WorldTests accelerate: RESULT passed=26 failed=0 total=26, differing lines against base: 0
+WorldTests portable: RESULT passed=26 failed=0 total=26, differing lines against base: 9 (W8 W13 W14 W15 W17 W18 W19 W23 W26 )

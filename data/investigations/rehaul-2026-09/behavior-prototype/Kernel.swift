@@ -1711,6 +1711,21 @@ struct SparseSolveResult {
     var relativeResidual: Double
 }
 
+/// Sparse Cholesky backend of the global solve, chosen by BALLOON_SPARSE_BACKEND=accelerate|portable (default accelerate)
+/// for the decision 273 A/B; `portable` is `PortableSparseCholesky`.
+enum SparseBackend: String, Sendable {
+    case accelerate
+    case portable
+
+    static let selected: SparseBackend = {
+        guard let value = ProcessInfo.processInfo.environment["BALLOON_SPARSE_BACKEND"] else { return .accelerate }
+        guard let backend = SparseBackend(rawValue: value) else {
+            fatalError("BALLOON_SPARSE_BACKEND must be accelerate or portable, got \(value)")
+        }
+        return backend
+    }()
+}
+
 struct GlobalSparsePattern {
     var columnStarts: [Int]
     var rowIndices: [Int32]
@@ -1718,6 +1733,7 @@ struct GlobalSparsePattern {
     let dragCouplingSlots: [Int]
     let rowPairSlots: [[Int]]
     let symbolicFactorization: SparseOpaqueSymbolicFactorization?
+    var portableFactorization: PortableSparseCholesky?
 }
 
 public struct Kernel: Sendable {
@@ -2575,7 +2591,9 @@ public struct Kernel: Sendable {
     }
 
     /// Builds the lower-triangle K0 pattern and its symbolic Cholesky factorization from row DOF lists.
-    static func makeGlobalSparsePattern(rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool) -> GlobalSparsePattern? {
+    static func makeGlobalSparsePattern(
+        rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool, backend: SparseBackend = .selected
+    ) -> GlobalSparsePattern? {
         if dofCount == 0 {
             return GlobalSparsePattern(
                 columnStarts: [0],
@@ -2583,7 +2601,8 @@ public struct Kernel: Sendable {
                 diagonalSlots: [],
                 dragCouplingSlots: [],
                 rowPairSlots: [],
-                symbolicFactorization: nil
+                symbolicFactorization: nil,
+                portableFactorization: nil
             )
         }
         var keys: Set<SparseSymmetricKey> = []
@@ -2628,6 +2647,20 @@ public struct Kernel: Sendable {
             return slots
         }
 
+        if backend == .portable {
+            guard let portable = try? PortableSparseCholesky(dimension: dofCount, columnStarts: columnStarts, rowIndices: rowIndices) else {
+                return nil
+            }
+            return GlobalSparsePattern(
+                columnStarts: columnStarts,
+                rowIndices: rowIndices,
+                diagonalSlots: diagonalSlots,
+                dragCouplingSlots: dragCouplingSlots,
+                rowPairSlots: rowPairSlots,
+                symbolicFactorization: nil,
+                portableFactorization: portable
+            )
+        }
         var symbolicFactorization: SparseOpaqueSymbolicFactorization?
         columnStarts.withUnsafeMutableBufferPointer { columnBuffer in
             rowIndices.withUnsafeMutableBufferPointer { rowBuffer in
@@ -2660,7 +2693,8 @@ public struct Kernel: Sendable {
             diagonalSlots: diagonalSlots,
             dragCouplingSlots: dragCouplingSlots,
             rowPairSlots: rowPairSlots,
-            symbolicFactorization: symbolicFactorization
+            symbolicFactorization: symbolicFactorization,
+            portableFactorization: nil
         )
     }
 
@@ -2690,6 +2724,15 @@ public struct Kernel: Sendable {
             }
         }
 
+        if pattern.portableFactorization != nil {
+            guard pattern.portableFactorization!.factorize(values: values) else { return nil }
+            let solvedColumns = [pattern.portableFactorization!.solve(system.baseGradient)]
+                + pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
+                    (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
+                })
+            if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+            return completeSchurSolve(system: system, solvedColumns: solvedColumns)
+        }
         var rightHandSides = [system.baseGradient]
         rightHandSides.append(contentsOf: system.lowRankRows.map { row in
             var vector = Array(repeating: 0.0, count: count)
@@ -2739,7 +2782,12 @@ public struct Kernel: Sendable {
             }
         }
         if !factorizationSucceeded || !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+        return completeSchurSolve(system: system, solvedColumns: solvedColumns)
+    }
 
+    /// Low-rank Schur completion and residual from K0⁻¹ applied to the base gradient and to every low-rank row.
+    private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]]) -> SparseSolveResult? {
+        let count = system.baseGradient.count
         let z = solvedColumns[0]
         let inverseJacobians = Array(solvedColumns.dropFirst())
         var solution = z.map { -$0 }

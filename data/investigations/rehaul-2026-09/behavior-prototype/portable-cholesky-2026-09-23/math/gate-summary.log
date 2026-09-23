@@ -1,0 +1,15 @@
+ok   P1-P12 green
+ok   P1-P12 exit status 0
+ok   static check: no forbidden code lines
+ok   two-process dumps identical
+ok   R1-R10 all red
+ok   KernelTests accelerate
+ok   KernelTests portable
+ok   WorldTests accelerate
+ok   WorldTests portable
+ok   routing: KernelTests accelerate uses no portable factorization
+ok   routing: WorldTests accelerate uses no portable factorization
+ok   routing: both portable suites factor through the portable backend
+ok   portable without single thread 26/26 twice
+ok   portable unmasked-seed runs bitwise equal
+ok   portable without single thread equals single-threaded portable

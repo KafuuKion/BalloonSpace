@@ -1,0 +1,369 @@
+{
+  "steps": {
+    "donut-drop": {
+      "accelerateRunsBitwiseEqual": true,
+      "cpuSecondsAccelerate": [
+        1.504575,
+        1.2642189999999998,
+        1.5640909999999992
+      ],
+      "cpuSecondsPortable": [
+        1.2362639999999996,
+        1.305615,
+        1.625874
+      ],
+      "finalPositionMaxDifferenceMeters": 9.992007221626409e-16,
+      "frames": [
+        48,
+        48
+      ],
+      "maxRelativeLinearResidual": [
+        7.715092579645224e-08,
+        7.916156217229009e-08
+      ],
+      "medianCPURatioPortableOverAccelerate": 0.8677633218683016,
+      "outerIterations": [
+        341,
+        341
+      ],
+      "portableRunsBitwiseEqual": true,
+      "runsPerBackend": 3,
+      "stopReasonsEqual": true
+    },
+    "notes-drop": {
+      "accelerateRunsBitwiseEqual": true,
+      "cpuSecondsAccelerate": [
+        0.43652899999999994,
+        0.3986580000000001,
+        0.5441560000000001
+      ],
+      "cpuSecondsPortable": [
+        0.40651499999999996,
+        0.451737,
+        0.470328
+      ],
+      "finalPositionMaxDifferenceMeters": 4.440892098500626e-16,
+      "frames": [
+        48,
+        48
+      ],
+      "maxRelativeLinearResidual": [
+        9.266654939323713e-08,
+        2.6076059545534305e-07
+      ],
+      "medianCPURatioPortableOverAccelerate": 1.0348384643402846,
+      "outerIterations": [
+        333,
+        333
+      ],
+      "portableRunsBitwiseEqual": true,
+      "runsPerBackend": 3,
+      "stopReasonsEqual": true
+    },
+    "round-drop": {
+      "accelerateRunsBitwiseEqual": true,
+      "cpuSecondsAccelerate": [
+        0.7650159999999999,
+        0.8734449999999999,
+        1.0765029999999998
+      ],
+      "cpuSecondsPortable": [
+        0.791287,
+        0.7629940000000001,
+        1.3644790000000002
+      ],
+      "finalPositionMaxDifferenceMeters": 1.0380585280245214e-14,
+      "frames": [
+        48,
+        48
+      ],
+      "maxRelativeLinearResidual": [
+        1.0182574808388138e-07,
+        2.453600173802955e-07
+      ],
+      "medianCPURatioPortableOverAccelerate": 0.9059379812123259,
+      "outerIterations": [
+        317,
+        317
+      ],
+      "portableRunsBitwiseEqual": true,
+      "runsPerBackend": 3,
+      "stopReasonsEqual": true
+    },
+    "treble-drop": {
+      "accelerateRunsBitwiseEqual": true,
+      "cpuSecondsAccelerate": [
+        0.9671049999999999,
+        0.9798570000000002,
+        1.2481770000000005
+      ],
+      "cpuSecondsPortable": [
+        1.072947,
+        1.136812,
+        1.3293219999999997
+      ],
+      "finalPositionMaxDifferenceMeters": 2.609024107869118e-15,
+      "frames": [
+        48,
+        48
+      ],
+      "maxRelativeLinearResidual": [
+        4.2204013010288177e-07,
+        1.9399022085139864e-07
+      ],
+      "medianCPURatioPortableOverAccelerate": 1.1601815366936192,
+      "outerIterations": [
+        361,
+        361
+      ],
+      "portableRunsBitwiseEqual": true,
+      "runsPerBackend": 3,
+      "stopReasonsEqual": true
+    },
+    "two-round": {
+      "accelerateRunsBitwiseEqual": true,
+      "cpuSecondsAccelerate": [
+        0.7483489999999999,
+        0.6450199999999998,
+        0.77602
+      ],
+      "cpuSecondsPortable": [
+        0.7882899999999998,
+        0.7943849999999999,
+        0.7935009999999999
+      ],
+      "finalPositionMaxDifferenceMeters": 5.551115123125783e-16,
+      "frames": [
+        20,
+        20
+      ],
+      "maxRelativeLinearResidual": [
+        1.9898854083989754e-09,
+        6.059196345984422e-09
+      ],
+      "medianCPURatioPortableOverAccelerate": 1.0603354851813793,
+      "outerIterations": [
+        175,
+        175
+      ],
+      "portableRunsBitwiseEqual": true,
+      "runsPerBackend": 3,
+      "stopReasonsEqual": true
+    }
+  },
+  "systems": {
+    "donut-drop": {
+      "accelerateFactorDoubles": 32791,
+      "analysisMicrosecondsAccelerate": 157.3535,
+      "analysisMicrosecondsPortable": 456.0415,
+      "analysisRatioPortableOverAccelerate": 2.925858300957155,
+      "bodies": 1,
+      "captures": 6,
+      "factorMicrosecondsAccelerate": 128.27100000000002,
+      "factorMicrosecondsPortable": 191.4375,
+      "factorRatioPortableOverAccelerate": 1.4714181769258352,
+      "frames": [
+        1,
+        4,
+        8,
+        16,
+        32,
+        48
+      ],
+      "k0Rows": [
+        4957
+      ],
+      "lowRankRows": [
+        1,
+        3
+      ],
+      "maxAccelerateRelativeResidual": 7.267086000521758e-13,
+      "maxCrossRows": 0,
+      "maxGroundRows": 2,
+      "maxLowRankRowEntries": 288,
+      "maxPortableRelativeResidual": 5.979168185777033e-13,
+      "maxRelativeSolutionDifference": 7.277470055570465e-15,
+      "n": 970,
+      "nnzA": 6703,
+      "nnzL": 22147,
+      "patternAndAnalysisMicrosecondsAccelerate": 4966.708500000001,
+      "patternAndAnalysisMicrosecondsPortable": 5362.7715,
+      "patternAndAnalysisRatioPortableOverAccelerate": 1.0559859936444065,
+      "portableTriangularSolvesMicroseconds": 116.458,
+      "solveMicrosecondsAccelerate": 348.625,
+      "solveMicrosecondsPortable": 450.27099999999996,
+      "solveRatioPortableOverAccelerate": 1.284192079670218
+    },
+    "notes-drop": {
+      "accelerateFactorDoubles": 7399,
+      "analysisMicrosecondsAccelerate": 54.667,
+      "analysisMicrosecondsPortable": 143.5,
+      "analysisRatioPortableOverAccelerate": 2.6181703645743157,
+      "bodies": 1,
+      "captures": 6,
+      "factorMicrosecondsAccelerate": 40.042,
+      "factorMicrosecondsPortable": 23.125,
+      "factorRatioPortableOverAccelerate": 0.5863542398528039,
+      "frames": [
+        1,
+        4,
+        8,
+        16,
+        32,
+        48
+      ],
+      "k0Rows": [
+        1549
+      ],
+      "lowRankRows": [
+        1,
+        6
+      ],
+      "maxAccelerateRelativeResidual": 2.356433214418377e-13,
+      "maxCrossRows": 0,
+      "maxGroundRows": 3,
+      "maxLowRankRowEntries": 192,
+      "maxPortableRelativeResidual": 2.010965203030664e-13,
+      "maxRelativeSolutionDifference": 9.058354238822317e-15,
+      "n": 356,
+      "nnzA": 2278,
+      "nnzL": 3826,
+      "patternAndAnalysisMicrosecondsAccelerate": 1778.7295,
+      "patternAndAnalysisMicrosecondsPortable": 1897.5625,
+      "patternAndAnalysisRatioPortableOverAccelerate": 1.058799803891844,
+      "portableTriangularSolvesMicroseconds": 31.7915,
+      "solveMicrosecondsAccelerate": 129.6455,
+      "solveMicrosecondsPortable": 114.479,
+      "solveRatioPortableOverAccelerate": 0.8792907999902716
+    },
+    "round-drop": {
+      "accelerateFactorDoubles": 21059,
+      "analysisMicrosecondsAccelerate": 87.0625,
+      "analysisMicrosecondsPortable": 256.8955,
+      "analysisRatioPortableOverAccelerate": 2.943254047891397,
+      "bodies": 1,
+      "captures": 6,
+      "factorMicrosecondsAccelerate": 76.7705,
+      "factorMicrosecondsPortable": 97.125,
+      "factorRatioPortableOverAccelerate": 1.2989429899760707,
+      "frames": [
+        1,
+        4,
+        8,
+        16,
+        32,
+        48
+      ],
+      "k0Rows": [
+        3301
+      ],
+      "lowRankRows": [
+        1,
+        4
+      ],
+      "maxAccelerateRelativeResidual": 7.264719285243566e-13,
+      "maxCrossRows": 0,
+      "maxGroundRows": 3,
+      "maxLowRankRowEntries": 192,
+      "maxPortableRelativeResidual": 3.665432649986434e-13,
+      "maxRelativeSolutionDifference": 7.806574092063343e-15,
+      "n": 648,
+      "nnzA": 4468,
+      "nnzL": 13808,
+      "patternAndAnalysisMicrosecondsAccelerate": 3049.4584999999997,
+      "patternAndAnalysisMicrosecondsPortable": 3225.7290000000003,
+      "patternAndAnalysisRatioPortableOverAccelerate": 1.0673803445423586,
+      "portableTriangularSolvesMicroseconds": 64.521,
+      "solveMicrosecondsAccelerate": 222.66649999999998,
+      "solveMicrosecondsPortable": 252.833,
+      "solveRatioPortableOverAccelerate": 1.1386017774324237
+    },
+    "treble-drop": {
+      "accelerateFactorDoubles": 19794,
+      "analysisMicrosecondsAccelerate": 106.375,
+      "analysisMicrosecondsPortable": 297.1875,
+      "analysisRatioPortableOverAccelerate": 2.8235813829601657,
+      "bodies": 1,
+      "captures": 6,
+      "factorMicrosecondsAccelerate": 83.479,
+      "factorMicrosecondsPortable": 76.042,
+      "factorRatioPortableOverAccelerate": 0.910711115821704,
+      "frames": [
+        1,
+        4,
+        8,
+        16,
+        32,
+        48
+      ],
+      "k0Rows": [
+        3721
+      ],
+      "lowRankRows": [
+        1,
+        3
+      ],
+      "maxAccelerateRelativeResidual": 4.2016803259461504e-13,
+      "maxCrossRows": 0,
+      "maxGroundRows": 2,
+      "maxLowRankRowEntries": 288,
+      "maxPortableRelativeResidual": 2.2964079834451213e-13,
+      "maxRelativeSolutionDifference": 1.1028981039890844e-14,
+      "n": 764,
+      "nnzA": 5158,
+      "nnzL": 12506,
+      "patternAndAnalysisMicrosecondsAccelerate": 3738.7084999999997,
+      "patternAndAnalysisMicrosecondsPortable": 3936.4165000000003,
+      "patternAndAnalysisRatioPortableOverAccelerate": 1.0636210735456422,
+      "portableTriangularSolvesMicroseconds": 67.479,
+      "solveMicrosecondsAccelerate": 239.833,
+      "solveMicrosecondsPortable": 250.35399999999998,
+      "solveRatioPortableOverAccelerate": 1.0343757567517424
+    },
+    "two-round": {
+      "accelerateFactorDoubles": 42101,
+      "analysisMicrosecondsAccelerate": 196.875,
+      "analysisMicrosecondsPortable": 544.5,
+      "analysisRatioPortableOverAccelerate": 2.896632047217892,
+      "bodies": 2,
+      "captures": 9,
+      "factorMicrosecondsAccelerate": 148.917,
+      "factorMicrosecondsPortable": 211.5,
+      "factorRatioPortableOverAccelerate": 1.3209155380507667,
+      "frames": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10,
+        14,
+        20
+      ],
+      "k0Rows": [
+        6602
+      ],
+      "lowRankRows": [
+        2,
+        16
+      ],
+      "maxAccelerateRelativeResidual": 7.149237263150087e-13,
+      "maxCrossRows": 14,
+      "maxGroundRows": 0,
+      "maxLowRankRowEntries": 192,
+      "maxPortableRelativeResidual": 5.850576778681711e-13,
+      "maxRelativeSolutionDifference": 2.3095395097691922e-14,
+      "n": 1296,
+      "nnzA": 8936,
+      "nnzL": 27616,
+      "patternAndAnalysisMicrosecondsAccelerate": 6814.292,
+      "patternAndAnalysisMicrosecondsPortable": 7340.542,
+      "patternAndAnalysisRatioPortableOverAccelerate": 1.0606812857447259,
+      "portableTriangularSolvesMicroseconds": 122.375,
+      "solveMicrosecondsAccelerate": 493.25,
+      "solveMicrosecondsPortable": 562.875,
+      "solveRatioPortableOverAccelerate": 1.1411556006082109
+    }
+  }
+}

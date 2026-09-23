@@ -1,0 +1,65 @@
+date 2026-09-23 23:33:20 +0800, commit cb50d96+dirty, load 5.05 5.93 6.70
+round-drop f1 n=648 nnzA=4468 nnzL=13808 lowRank=1 diff=5.30e-15 res=8.9e-14/1.0e-13 solve=186/213us factor=77/94us analysis=87/251us pattern+analysis=2993/3231us
+round-drop f4 n=648 nnzA=4468 nnzL=13808 lowRank=3 diff=6.84e-15 res=1.6e-13/1.3e-13 solve=214/256us factor=77/98us analysis=87/249us pattern+analysis=3083/3221us
+round-drop f8 n=648 nnzA=4468 nnzL=13808 lowRank=4 diff=7.81e-15 res=5.7e-13/1.2e-13 solve=234/245us factor=83/94us analysis=84/256us pattern+analysis=3059/3220us
+round-drop f16 n=648 nnzA=4468 nnzL=13808 lowRank=4 diff=6.27e-15 res=5.4e-13/3.5e-13 solve=242/274us factor=77/117us analysis=95/278us pattern+analysis=3186/3490us
+round-drop f32 n=648 nnzA=4468 nnzL=13808 lowRank=4 diff=5.20e-15 res=5.6e-13/3.5e-13 solve=231/256us factor=76/101us analysis=87/258us pattern+analysis=3040/3273us
+round-drop f48 n=648 nnzA=4468 nnzL=13808 lowRank=4 diff=7.52e-15 res=7.3e-13/3.7e-13 solve=213/250us factor=70/96us analysis=83/260us pattern+analysis=3025/3201us
+treble-drop f1 n=764 nnzA=5158 nnzL=12506 lowRank=1 diff=1.10e-14 res=1.2e-13/1.2e-13 solve=200/205us factor=79/72us analysis=99/288us pattern+analysis=3542/3712us
+treble-drop f4 n=764 nnzA=5158 nnzL=12506 lowRank=3 diff=3.70e-15 res=1.1e-13/1.3e-13 solve=250/255us factor=84/76us analysis=103/293us pattern+analysis=3776/3943us
+treble-drop f8 n=764 nnzA=5158 nnzL=12506 lowRank=3 diff=3.18e-15 res=1.5e-13/2.1e-13 solve=237/246us factor=83/74us analysis=102/283us pattern+analysis=3554/3786us
+treble-drop f16 n=764 nnzA=5158 nnzL=12506 lowRank=2 diff=5.25e-15 res=1.7e-13/2.3e-13 solve=233/240us factor=85/76us analysis=112/301us pattern+analysis=3701/3930us
+treble-drop f32 n=764 nnzA=5158 nnzL=12506 lowRank=3 diff=8.63e-15 res=4.2e-13/1.5e-13 solve=243/261us factor=81/81us analysis=110/332us pattern+analysis=3831/4089us
+treble-drop f48 n=764 nnzA=5158 nnzL=12506 lowRank=3 diff=8.72e-15 res=4.2e-13/1.5e-13 solve=282/294us factor=97/90us analysis=120/335us pattern+analysis=4215/4494us
+notes-drop f1 n=356 nnzA=2278 nnzL=3826 lowRank=1 diff=4.43e-15 res=3.7e-14/4.2e-14 solve=97/87us factor=36/22us analysis=52/134us pattern+analysis=1671/1766us
+notes-drop f4 n=356 nnzA=2278 nnzL=3826 lowRank=3 diff=2.92e-15 res=4.0e-14/8.1e-14 solve=124/109us factor=39/23us analysis=55/143us pattern+analysis=1669/1913us
+notes-drop f8 n=356 nnzA=2278 nnzL=3826 lowRank=3 diff=5.87e-15 res=4.7e-14/6.0e-14 solve=126/112us factor=40/23us analysis=55/144us pattern+analysis=1772/1860us
+notes-drop f16 n=356 nnzA=2278 nnzL=3826 lowRank=3 diff=9.06e-15 res=7.6e-14/1.2e-13 solve=133/120us factor=43/26us analysis=58/168us pattern+analysis=1792/1961us
+notes-drop f32 n=356 nnzA=2278 nnzL=3826 lowRank=5 diff=4.19e-15 res=2.4e-13/9.5e-14 solve=141/117us factor=40/23us analysis=54/145us pattern+analysis=1786/1894us
+notes-drop f48 n=356 nnzA=2278 nnzL=3826 lowRank=6 diff=6.34e-15 res=1.1e-13/2.0e-13 solve=149/119us factor=40/23us analysis=54/142us pattern+analysis=1832/1901us
+donut-drop f1 n=970 nnzA=6703 nnzL=22147 lowRank=1 diff=7.28e-15 res=1.3e-13/1.3e-13 solve=334/409us factor=138/195us analysis=159/456us pattern+analysis=5818/5523us
+donut-drop f4 n=970 nnzA=6703 nnzL=22147 lowRank=3 diff=6.74e-15 res=1.4e-13/3.0e-13 solve=382/474us factor=137/198us analysis=156/465us pattern+analysis=4957/5482us
+donut-drop f8 n=970 nnzA=6703 nnzL=22147 lowRank=3 diff=2.92e-15 res=5.1e-13/2.4e-13 solve=352/454us factor=120/188us analysis=172/434us pattern+analysis=4950/5244us
+donut-drop f16 n=970 nnzA=6703 nnzL=22147 lowRank=3 diff=4.75e-15 res=3.8e-13/1.8e-13 solve=322/412us factor=109/173us analysis=141/401us pattern+analysis=4732/4886us
+donut-drop f32 n=970 nnzA=6703 nnzL=22147 lowRank=3 diff=4.42e-15 res=7.3e-13/6.0e-13 solve=345/447us factor=120/179us analysis=146/456us pattern+analysis=4976/5238us
+donut-drop f48 n=970 nnzA=6703 nnzL=22147 lowRank=3 diff=5.40e-15 res=1.5e-13/1.6e-13 solve=426/585us factor=160/220us analysis=229/704us pattern+analysis=5444/5892us
+two-round f1 n=1296 nnzA=8936 nnzL=27616 lowRank=2 diff=5.39e-15 res=9.6e-14/9.2e-14 solve=493/563us factor=179/229us analysis=210/609us pattern+analysis=7769/7863us
+two-round f3 n=1296 nnzA=8936 nnzL=27616 lowRank=2 diff=7.35e-15 res=8.7e-14/9.6e-14 solve=462/536us factor=167/217us analysis=199/562us pattern+analysis=7112/7660us
+two-round f4 n=1296 nnzA=8936 nnzL=27616 lowRank=10 diff=5.79e-15 res=7.1e-13/5.9e-13 solve=706/748us factor=166/219us analysis=200/564us pattern+analysis=6885/7341us
+two-round f5 n=1296 nnzA=8936 nnzL=27616 lowRank=16 diff=1.39e-14 res=4.4e-13/4.4e-13 solve=845/934us factor=145/210us analysis=201/544us pattern+analysis=7007/7385us
+two-round f6 n=1296 nnzA=8936 nnzL=27616 lowRank=16 diff=2.31e-14 res=5.3e-13/5.3e-13 solve=814/821us factor=149/194us analysis=171/496us pattern+analysis=6695/6801us
+two-round f8 n=1296 nnzA=8936 nnzL=27616 lowRank=6 diff=1.79e-14 res=5.8e-14/5.5e-14 solve=541/582us factor=146/212us analysis=185/541us pattern+analysis=6372/6890us
+two-round f10 n=1296 nnzA=8936 nnzL=27616 lowRank=2 diff=9.49e-15 res=5.6e-14/6.4e-14 solve=388/475us factor=135/190us analysis=173/501us pattern+analysis=6515/6724us
+two-round f14 n=1296 nnzA=8936 nnzL=27616 lowRank=2 diff=1.16e-14 res=8.8e-14/9.6e-14 solve=402/509us factor=148/204us analysis=185/539us pattern+analysis=6814/7228us
+two-round f20 n=1296 nnzA=8936 nnzL=27616 lowRank=2 diff=1.01e-14 res=8.6e-14/1.0e-13 solve=448/527us factor=170/218us analysis=197/560us pattern+analysis=6759/7413us
+round-drop backend=accelerate frames=48 outer=317 cpu=0.7650s wall=0.7670s stops=["converged"]
+treble-drop backend=accelerate frames=48 outer=361 cpu=0.9671s wall=0.9677s stops=["completed", "converged"]
+notes-drop backend=accelerate frames=48 outer=333 cpu=0.4365s wall=0.4385s stops=["completed", "converged"]
+donut-drop backend=accelerate frames=48 outer=341 cpu=1.5046s wall=1.5079s stops=["completed", "converged"]
+two-round backend=accelerate frames=20 outer=175 cpu=0.7483s wall=0.7509s stops=["completed", "converged"]
+round-drop backend=portable frames=48 outer=317 cpu=0.7913s wall=0.7944s stops=["converged"]
+treble-drop backend=portable frames=48 outer=361 cpu=1.0729s wall=1.0749s stops=["completed", "converged"]
+notes-drop backend=portable frames=48 outer=333 cpu=0.4065s wall=0.4082s stops=["completed", "converged"]
+donut-drop backend=portable frames=48 outer=341 cpu=1.2363s wall=1.2383s stops=["completed", "converged"]
+two-round backend=portable frames=20 outer=175 cpu=0.7883s wall=0.7918s stops=["completed", "converged"]
+round-drop backend=accelerate frames=48 outer=317 cpu=0.8734s wall=0.8748s stops=["converged"]
+treble-drop backend=accelerate frames=48 outer=361 cpu=0.9799s wall=0.9824s stops=["completed", "converged"]
+notes-drop backend=accelerate frames=48 outer=333 cpu=0.3987s wall=0.3990s stops=["completed", "converged"]
+donut-drop backend=accelerate frames=48 outer=341 cpu=1.2642s wall=1.2664s stops=["completed", "converged"]
+two-round backend=accelerate frames=20 outer=175 cpu=0.6450s wall=0.6478s stops=["completed", "converged"]
+round-drop backend=portable frames=48 outer=317 cpu=0.7630s wall=0.7657s stops=["converged"]
+treble-drop backend=portable frames=48 outer=361 cpu=1.1368s wall=1.1399s stops=["completed", "converged"]
+notes-drop backend=portable frames=48 outer=333 cpu=0.4517s wall=0.4519s stops=["completed", "converged"]
+donut-drop backend=portable frames=48 outer=341 cpu=1.3056s wall=1.3092s stops=["completed", "converged"]
+two-round backend=portable frames=20 outer=175 cpu=0.7944s wall=0.7955s stops=["completed", "converged"]
+round-drop backend=accelerate frames=48 outer=317 cpu=1.0765s wall=1.0842s stops=["converged"]
+treble-drop backend=accelerate frames=48 outer=361 cpu=1.2482s wall=1.2521s stops=["completed", "converged"]
+notes-drop backend=accelerate frames=48 outer=333 cpu=0.5442s wall=0.5449s stops=["completed", "converged"]
+donut-drop backend=accelerate frames=48 outer=341 cpu=1.5641s wall=1.5693s stops=["completed", "converged"]
+two-round backend=accelerate frames=20 outer=175 cpu=0.7760s wall=0.7786s stops=["completed", "converged"]
+round-drop backend=portable frames=48 outer=317 cpu=1.3645s wall=1.3791s stops=["converged"]
+treble-drop backend=portable frames=48 outer=361 cpu=1.3293s wall=1.3319s stops=["completed", "converged"]
+notes-drop backend=portable frames=48 outer=333 cpu=0.4703s wall=0.4718s stops=["completed", "converged"]
+donut-drop backend=portable frames=48 outer=341 cpu=1.6259s wall=1.6311s stops=["completed", "converged"]
+two-round backend=portable frames=20 outer=175 cpu=0.7935s wall=0.7941s stops=["completed", "converged"]
+load at end 5.87 6.04 6.71

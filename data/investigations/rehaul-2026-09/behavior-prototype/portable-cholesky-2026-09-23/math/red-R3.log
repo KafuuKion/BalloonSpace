@@ -1,0 +1,17 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+FAIL P2 grid Laplacians against dense Cholesky: inconsistentEliminationTree
+FAIL P3 grid with dense rows: inconsistentEliminationTree
+  arrow n=40 nnzA=79 nnzL=79 denseRel=4.732969744502797e-16 residual=1.6951522411137093e-16
+FAIL P4 arrow, band and disconnected block diagonal: inconsistentEliminationTree
+FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: inconsistentEliminationTree
+FAIL P6 not positive definite inputs fail: inconsistentEliminationTree
+FAIL P7 sparse and multiple right-hand sides: inconsistentEliminationTree
+  invalid structures rejected: 5
+PASS P8 invalid structures rejected
+FAIL P9 in-process bitwise determinism: inconsistentEliminationTree
+FAIL P10 elimination tree, L pattern and postorder on the natural order: grid7x5: natural-order elimination tree differs from brute force
+FAIL P11 ordering quality against exact minimum degree: inconsistentEliminationTree
+FAIL P12 random unstructured patterns against brute force and the dense oracle: inconsistentEliminationTree
+RESULT passed=2 failed=10 total=12
+EXIT status=1

@@ -9,7 +9,7 @@ mkdir -p "$SCRATCH/module-cache"
 
 build_world_tests() {
   swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate \
-    "$PROTOTYPE/Kernel.swift" "$1" "$PROTOTYPE/WorldTests.swift" \
+    "$PROTOTYPE/Kernel.swift" "$PROTOTYPE/PortableSparseCholesky.swift" "$1" "$PROTOTYPE/WorldTests.swift" \
     "$PROTOTYPE/probe/AssetAdapter.swift" "$PROTOTYPE/probe/Metrics.swift" \
     "$PROTOTYPE/candidate-local-inflation/CandidateLocalInflationAdapter.swift" \
     "$PROTOTYPE/candidate-shared-inflation-reference/SharedInflationAdapter.swift" \
@@ -17,7 +17,7 @@ build_world_tests() {
 }
 
 swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate \
-  "$PROTOTYPE/Kernel.swift" "$PROTOTYPE/KernelTests.swift" \
+  "$PROTOTYPE/Kernel.swift" "$PROTOTYPE/PortableSparseCholesky.swift" "$PROTOTYPE/KernelTests.swift" \
   -module-cache-path "$SCRATCH/module-cache" -o "$SCRATCH/kernel-tests"
 # KernelTests reads fixtures relative to the prototype directory.
 (cd "$PROTOTYPE" && "$SCRATCH/kernel-tests") > "$MATH/kernel-tests.log" 2>&1 || true

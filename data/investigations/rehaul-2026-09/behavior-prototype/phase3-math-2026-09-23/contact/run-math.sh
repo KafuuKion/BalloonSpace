@@ -10,7 +10,7 @@ mkdir -p "$SCRATCH/module-cache"
 
 build() { # $1 directory holding P3ContactMath.swift and P3ContactMathTests.swift, $2 output binary
   swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate \
-    "$PROTOTYPE/Kernel.swift" "$1/P3ContactMath.swift" "$1/P3ContactMathTests.swift" \
+    "$PROTOTYPE/Kernel.swift" "$PROTOTYPE/PortableSparseCholesky.swift" "$1/P3ContactMath.swift" "$1/P3ContactMathTests.swift" \
     -module-cache-path "$SCRATCH/module-cache" -o "$2"
 }
 

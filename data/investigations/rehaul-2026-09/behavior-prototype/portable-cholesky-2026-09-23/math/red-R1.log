@@ -1,0 +1,20 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+FAIL P2 grid Laplacians against dense Cholesky: grid9x7: inverse permutation
+FAIL P3 grid with dense rows: grid10x8+denseRows: inverse permutation
+FAIL P4 arrow, band and disconnected block diagonal: arrow: inverse permutation
+FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: round 0: error 0.6289142083296252 residual 4.322075008453281
+  not positive definite: indefinite, path Laplacian, rank-deficient block, zero diagonal, NaN, +inf diagonal and off-diagonal all fail
+PASS P6 not positive definite inputs fail
+FAIL P7 sparse and multiple right-hand sides: sparse right-hand sides against dense oracle: 1.449445266568586
+  invalid structures rejected: 5
+PASS P8 invalid structures rejected
+  in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
+PASS P9 in-process bitwise determinism
+  natural-order elimination tree, L pattern and postorder: 3 fixtures equal brute force
+PASS P10 elimination tree, L pattern and postorder on the natural order
+  grid9x7 nnzL=618 exactMinimumDegree=398 natural=605
+FAIL P11 ordering quality against exact minimum degree: grid9x7: nnz(L) 618 above 1.10 x exact minimum degree 398
+FAIL P12 random unstructured patterns against brute force and the dense oracle: erdosRenyi#0: inverse permutation
+RESULT passed=5 failed=7 total=12
+EXIT status=1

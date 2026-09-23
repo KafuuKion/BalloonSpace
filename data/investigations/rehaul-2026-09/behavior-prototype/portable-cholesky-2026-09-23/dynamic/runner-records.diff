@@ -1,0 +1,77 @@
+--- a/TwoBallMain.swift
++++ b/TwoBallMain.swift
+@@ -35,6 +35,7 @@
+     let invertedTriangles: [Int]
+     let minimumTriangleAreaRatio: [Double]
+     let cpuSeconds: Double
++    let positionsMeters: [[[Double]]]
+ }
+ 
+ struct TwoBallFailure: Codable {
+@@ -205,7 +206,8 @@
+                 strictCrossBodyCrossings: combinedCrossings - selfCrossings.reduce(0, +),
+                 invertedTriangles: triangles.map(\.invertedCount),
+                 minimumTriangleAreaRatio: triangles.map(\.minimumSignedAreaRatio),
+-                cpuSeconds: cpu
++                cpuSeconds: cpu,
++                positionsMeters: positions.map { $0.map(pair) }
+             )
+             try handle.write(contentsOf: encodeLine(record))
+             let gapText = record.minimumCrossGapMeters.map { String(format: "%.3e", $0) } ?? "nil"
+--- a/WallPushMain.swift
++++ b/WallPushMain.swift
+@@ -42,6 +42,7 @@
+     let cumulativeMaterialDissipationJ: Double
+     let energyResidualJ: Double
+     let cpuSeconds: Double
++    let positionsMeters: [[Double]]
+ }
+ 
+ struct WallPushHeader: Codable {
+@@ -281,7 +282,8 @@
+                 cumulativeExternalWorkJ: cumulativeWork, cumulativeDragDissipationJ: cumulativeDrag,
+                 cumulativeMaterialDissipationJ: cumulativeMaterial,
+                 energyResidualJ: (kineticEnergy - kinetic0) + (stored - stored0) + cumulativeDrag + cumulativeMaterial - cumulativeWork,
+-                cpuSeconds: cpu
++                cpuSeconds: cpu,
++                positionsMeters: positions.map(pair)
+             )
+             try handle.write(contentsOf: encodeLine(record))
+             let gapText = record.minimumExternalGapMeters.map { String(format: "%.3e", $0) } ?? "nil"
+--- a/TriStateCycleMain.swift
++++ b/TriStateCycleMain.swift
+@@ -88,6 +88,7 @@
+     let positionsMeters: [[Double]]?
+     let rawReferencePositionsMeters: [[Double]]?
+     let materialReferencePositionsMeters: [[Double]]?
++    let cpuSeconds: Double
+ }
+ struct CycleRun: Encodable {
+     let record: String
+@@ -311,11 +312,13 @@
+             kernel.setFill(fill)
+             kernel.setGrab(nil)
+             let entry = kernel.state
++            let cpuStarted = clock()
+             let result = frame == 0 ? nil : try kernel.stepGlobalMaterialExperiment(
+                 dt: dt, substeps: substeps, gravity: .zero, ground: nil,
+                 areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier,
+                 shapeEnergy: .compressionResistant, inflationReferenceMode: mode
+             )
++            let cpu = Double(clock() - cpuStarted) / Double(CLOCKS_PER_SEC)
+             let positions = result?.positions ?? kernel.state.positions
+             let velocities = result?.velocities ?? kernel.state.velocities
+             let diagnostics = result?.diagnostics ?? kernel.currentDiagnostics()
+@@ -360,9 +363,10 @@
+                 actualPairWidthsMeters: pairWidths(asset, positions: positions),
+                 rawReferencePairWidthsMeters: pairWidths(asset, positions: rawX),
+                 materialReferencePairWidthsMeters: pairWidths(asset, positions: materialX),
+-                positionsMeters: savedFrames.contains(frame) ? pairs(positions) : nil,
++                positionsMeters: pairs(positions),
+                 rawReferencePositionsMeters: referenceFrames.contains(frame) ? pairs(rawX) : nil,
+-                materialReferencePositionsMeters: referenceFrames.contains(frame) ? pairs(materialX) : nil
++                materialReferencePositionsMeters: referenceFrames.contains(frame) ? pairs(materialX) : nil,
++                cpuSeconds: cpu
+             )
+             try appendLine(frameRecord, to: sink)
+             framesWritten += 1
