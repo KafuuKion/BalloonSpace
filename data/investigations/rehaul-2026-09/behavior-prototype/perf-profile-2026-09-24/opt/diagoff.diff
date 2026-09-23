@@ -1,0 +1,20 @@
+--- a/World.swift	2026-09-24 02:05:43
++++ b/World.swift	2026-09-24 02:51:19
+@@ -1282,7 +1282,7 @@
+             }
+             if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && feasibilityScale == 1.0 {
+                 let trial = zip(positions, displacements).map { $0 + $1 }
+-                outerDiagnostics.append(diagnostic(after: energy(trial), scale: 1.0, residual: linear.residualNorm, relative: linear.relativeResidual))
++                outerDiagnostics.append(diagnostic(after: .nan, scale: 1.0, residual: linear.residualNorm, relative: linear.relativeResidual))
+                 positions = trial
+                 record(trial)
+                 stopReason = .converged
+@@ -2126,7 +2126,7 @@
+         let ledgerStarted = clock()
+         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
+         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
+-        let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
++        let ledger = (external: 0.0, path: 0.0, drag: 0.0, material: 0.0)  // diagnostic ledger off
+         let ledgerCPU = Kernel.cpuSeconds(since: ledgerStarted)
+         for b in trial.bodies.indices {
+             var state = trial.bodies[b].kernel.state

@@ -1,0 +1,14 @@
+2026-09-24T02:27:57+0800 start cost-1 arm=opt-material backend=portable commit=829598d fine=0 load averages: 9.48 16.94 15.84
+2026-09-24T02:28:01+0800 end cost-1 load averages: 9.48 16.94 15.84
+2026-09-24T02:28:01+0800 start cost-2 arm=opt-material backend=portable commit=829598d fine=0 load averages: 9.48 16.94 15.84
+2026-09-24T02:28:12+0800 end cost-2 load averages: 8.58 16.50 15.70
+2026-09-24T02:28:12+0800 start cost-3 arm=opt-material backend=portable commit=829598d fine=0 load averages: 8.58 16.50 15.70
+2026-09-24T02:28:33+0800 end cost-3 load averages: 7.74 15.67 15.42
+2026-09-24T02:28:33+0800 start cost-5 arm=opt-material backend=portable commit=829598d fine=0 load averages: 7.74 15.67 15.42
+2026-09-24T02:29:15+0800 end cost-5 load averages: 13.83 15.96 15.52
+2026-09-24T02:29:15+0800 start drop-round-normal arm=opt-material backend=portable commit=829598d fine=0 load averages: 13.83 15.96 15.52
+2026-09-24T02:29:20+0800 end drop-round-normal load averages: 14.96 16.16 15.59
+2026-09-24T02:29:20+0800 start drop-treble-normal arm=opt-material backend=portable commit=829598d fine=0 load averages: 14.96 16.16 15.59
+2026-09-24T02:29:27+0800 end drop-treble-normal load averages: 14.33 16.01 15.54
+2026-09-24T02:29:27+0800 start rebound-0.04-2 arm=opt-material backend=portable commit=829598d fine=0 load averages: 14.33 16.01 15.54
+2026-09-24T02:29:30+0800 end rebound-0.04-2 load averages: 13.98 15.91 15.51
