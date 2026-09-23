@@ -1,0 +1,20 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2284,7 +2284,7 @@
+                 dofCount += 2
+             }
+             return probe.makeGlobalEnergySystem(
+-                positions: x1[b], inertialTarget: x1[b], substepStart: x1[b], h: h, dofByParticle: dofByParticle, dofCount: dofCount,
++                positions: x0[b], inertialTarget: x0[b], substepStart: x0[b], h: h, dofByParticle: dofByParticle, dofCount: dofCount,
+                 areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+             ).energy
+         }
+@@ -2312,7 +2312,7 @@
+             }
+             precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")
+             if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
+-                hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
++                hand += Vec2.dot((g1.target - x0[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
+             }
+         }
+         return (gas, hand)

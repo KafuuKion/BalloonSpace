@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1741,7 +1741,7 @@
+         for (k, frame) in external.enumerated() {
+             let vertices = frame.corners.map { frame.nodes[$0] }
+             let ring = [Ring(indices: Array(vertices.indices), role: .outer)]
+-            for b in bodies.indices where pairAdmitted[b][k] {
++            for b in bodies.indices where pairAdmitted[b][k] || true {
+                 if Self.ringSetsIntersect(ring, vertices, bodies[b].kernel.reference.rings, positions[b])
+                     || bodies[b].boundaryVertices.contains(where: { Self.pointInRing(positions[b][$0], indices: ring[0].indices, positions: vertices) }) {
+                     return .obstacleIntersection

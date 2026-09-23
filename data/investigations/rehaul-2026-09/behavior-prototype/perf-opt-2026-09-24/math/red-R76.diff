@@ -1,0 +1,19 @@
+--- a/World.swift
++++ b/World.swift
+@@ -761,7 +761,6 @@
+         mix(key.rowDOFs.count)
+         for row in key.rowDOFs {
+             mix(row.count)
+-            for dof in row { mix(dof) }
+         }
+         return hash
+     }
+@@ -782,7 +781,7 @@
+                 .map { ($0, true) }
+         }
+         let keySignature = signature(key)
+-        if let index = entries.firstIndex(where: { $0.signature == keySignature && $0.key == key }) {
++        if let index = entries.firstIndex(where: { $0.signature == keySignature && $0.key.dofCount == key.dofCount && $0.key.includeDragCoupling == key.includeDragCoupling && $0.key.rowDOFs.map(\.count) == key.rowDOFs.map(\.count) }) {
+             hits += 1
+             let entry = entries.remove(at: index)
+             entries.insert(entry, at: 0)
