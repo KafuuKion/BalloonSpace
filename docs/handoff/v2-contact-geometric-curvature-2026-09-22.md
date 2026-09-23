@@ -57,6 +57,10 @@ positiveEigenvector = (u, lambdaPlus) / hypot(u, lambdaPlus)
 
 ## 决策263进度（2026-09-23）
 
-接触几何正曲率行已接入独立`behavior-prototype/Kernel.swift`数据原型，来源提交`847fcfe`，本次按显式路径归档两份源码快照及`kernel/contact-geometric-curvature/`。数学门50/50通过；故意漏掉正式组装行时为49/50，唯一失败是独立小系统矩阵回归，说明实际Schur组装需要该低秩行。能量、gradient、参数、CCD和每子步8次outer预算均未改动。既有测试日志已留档，本次未重跑测试。notes动态已完成：12帧前门和一次从初态开始的384帧完整手势均结束，0严格交叉、0材料反向，minGap5.600561e-6m、minJ0.376319。frame24实移199.621mm/目标200mm，峰值抓力18.943N；hold末形变62.428mm，release末0.360mm，下降99.423%。release首3帧最大位移106.630/135.807/103.343mm，故仅称拓扑与最终恢复成立，不称手感通过。主代理目检关键帧轮廓，拉动和保持连续折弯，末态接近初态。尚未分离已储存弹性能导致过猛回弹与数值注能/状态异常，不先定性为数值bug。后置round/treble径向和first3共4条回归仍暂停；另一Sol只做一次短释放能量诊断，不实施修法。详细原始证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-geometric-curvature/`及上级driver。
+接触几何正曲率行已接入独立`behavior-prototype/Kernel.swift`数据原型，来源提交`847fcfe`，本次按显式路径归档两份源码快照及`kernel/contact-geometric-curvature/`。数学门50/50通过；故意漏掉正式组装行时为49/50，唯一失败是独立小系统矩阵回归，说明实际Schur组装需要该低秩行。能量、gradient、参数、CCD和每子步8次outer预算均未改动。既有测试日志已留档，本次未重跑测试。notes动态已完成：12帧前门和一次从初态开始的384帧完整手势均结束，0严格交叉、0材料反向，minGap5.600561e-6m、minJ0.376319。frame24实移199.621mm/目标200mm，峰值抓力18.943N；hold末形变62.428mm，release末0.360mm，下降99.423%。release首3帧最大位移106.630/135.807/103.343mm，故仅称拓扑与最终恢复成立，不称手感通过。主代理目检关键帧轮廓，拉动和保持连续折弯，末态接近初态。随后的一次有界释放能量诊断显示f264总能量0.412550936J，移除grab势能0.000531268J后，release入口能量为0.412019667J。状态连续，出口速度由位置差回算的误差为0；40个release子步的出口最高能量0.260607532J，没有超过入口。f265s1（该帧第2个substep）局部最大回升0.004852057J，不能省略，但不足以将整段强回弹定性为数值注能。主量级支持释放前储存的弹性能驱动回弹。原型乳胶总质量仅2.8g，未接产品内容物、附加质量和气动阻力，产品观感仍未验收。
+
+既定后置4条回归已完成：round与treble径向各165帧、round与treble充气首3帧，均0严格交叉、0材料反向，并保留相应形变与松手衰减。曲率实验按既定阶段收口，数学门与原型动态回归完成；这不表示产品手感通过。决策265的内部面积份额与共线边拆分问题仍未修复，具体接触模型待选择。默认单SVG通常自动生成合理三态，手动编辑是独立能力，不要求每次手改。
+
+动态证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-geometric-curvature/`，有界能量重放与脚本见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-release-energy-diagnostic-2026-09-23/`及上级driver。
 
 决策265的接触离散反例仍未修复，统一接触模型选择待定，见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`。
