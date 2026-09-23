@@ -1,0 +1,324 @@
+{
+  "source": "full-results.json",
+  "kernelSourceCommit": "56a5d4c37f6f77fa58ae9efdde4a81e452d9bcc2",
+  "executionStatus": "ran-to-requested-end",
+  "firstFailureFrame": null,
+  "totalInertialMassKg": 0.03084323217333517,
+  "airDragCoefficient": 0.020702087025012555,
+  "dampingRatePerSecond": 0,
+  "materialRelaxationTimeSeconds": 0.04,
+  "materialDissipationWorkJ": -0.4689393355105613,
+  "airDragWorkJ": -0.0101990243157033,
+  "largestMaterialWorkSubstepJ": -6.625995369857775e-12,
+  "trianglePolarRotationAbsoluteDegrees": {
+    "count": 198144,
+    "median": 0.05788114207045725,
+    "p95": 1.3194493401827234,
+    "p99": 2.763107916012928,
+    "maximum": 8.374922583537513
+  },
+  "workByPhaseJ": {
+    "move": {
+      "material": -0.26110353610214465,
+      "air": -0.00175618475276704
+    },
+    "hold": {
+      "material": -0.028288276658298694,
+      "air": -0.00031647215503767073
+    },
+    "release": {
+      "material": -0.17954752275011793,
+      "air": -0.008126367407898589
+    }
+  },
+  "peakGrabReactionForceNewtons": 5.548093519288612,
+  "peakGrabFollowingErrorMeters": 0.00011096187038577224,
+  "maximumFrameDisplacementMeters": 0.032630245272160525,
+  "maximumFrameDisplacementFrame": 268,
+  "minimumBoundaryGapMeters": 4.1045004422405676e-07,
+  "minimumMaterialJacobian": 0.2962200285690887,
+  "peakStrictAllCrossings": 0,
+  "peakInvertedTriangles": 0,
+  "lateHold": {
+    "frames": [
+      235,
+      264
+    ],
+    "boundarySpeedRMSMeanMetersPerSecond": 0.00024182858142208046,
+    "boundarySingleVertexSpeedPeakMetersPerSecond": 0.0008852072246230981,
+    "rigidRemovedRMSFromNormalStartMeters": 0.061410731274519736,
+    "rigidRemovedRMSFromNormalEndMeters": 0.06140796739315923
+  },
+  "earlyRelease": {
+    "frames": [
+      265,
+      294
+    ],
+    "boundarySpeedRMSMeanMetersPerSecond": 0.83829482501198,
+    "boundarySingleVertexSpeedPeakMetersPerSecond": 3.915509371622406,
+    "rigidRemovedRMSFromNormalStartMeters": 0.05884557323895462,
+    "rigidRemovedRMSFromNormalEndMeters": 0.021067840636481247
+  },
+  "lateRelease": {
+    "frames": [
+      355,
+      384
+    ],
+    "boundarySpeedRMSMeanMetersPerSecond": 0.09404339495451414,
+    "boundarySingleVertexSpeedPeakMetersPerSecond": 0.18378041308735607,
+    "rigidRemovedRMSFromNormalStartMeters": 0.002458627074228683,
+    "rigidRemovedRMSFromNormalEndMeters": 0.0036480031671920366
+  },
+  "keyframes": {
+    "0": {
+      "rigidAngleFromNormalDegrees": 0.0,
+      "rigidRemovedRMSFromNormalMeters": 4.6177411229797394e-18,
+      "grabWorldDisplacementFromNormalMeters": 0.0,
+      "grabNonrigidResidualFromNormalMeters": 0.0
+    },
+    "12": {
+      "rigidAngleFromNormalDegrees": -6.056966845336708,
+      "rigidRemovedRMSFromNormalMeters": 0.03087626200066217,
+      "grabWorldDisplacementFromNormalMeters": 0.10000021282601843,
+      "grabNonrigidResidualFromNormalMeters": 0.07326613095988982
+    },
+    "24": {
+      "rigidAngleFromNormalDegrees": -29.960288537659533,
+      "rigidRemovedRMSFromNormalMeters": 0.05998841963511591,
+      "grabWorldDisplacementFromNormalMeters": 0.19993961856459805,
+      "grabNonrigidResidualFromNormalMeters": 0.13115313593395983
+    },
+    "264": {
+      "rigidAngleFromNormalDegrees": -24.475161455655083,
+      "rigidRemovedRMSFromNormalMeters": 0.061407967393159256,
+      "grabWorldDisplacementFromNormalMeters": 0.19991706444009494,
+      "grabNonrigidResidualFromNormalMeters": 0.12463925657203694
+    },
+    "265": {
+      "rigidAngleFromNormalDegrees": -22.698822012398587,
+      "rigidRemovedRMSFromNormalMeters": 0.05884557323895464,
+      "grabWorldDisplacementFromNormalMeters": 0.1842737567164839,
+      "grabNonrigidResidualFromNormalMeters": 0.11522494916904952
+    },
+    "266": {
+      "rigidAngleFromNormalDegrees": -20.24486748538299,
+      "rigidRemovedRMSFromNormalMeters": 0.05251217938248475,
+      "grabWorldDisplacementFromNormalMeters": 0.1600928703529239,
+      "grabNonrigidResidualFromNormalMeters": 0.10054232951465573
+    },
+    "267": {
+      "rigidAngleFromNormalDegrees": -17.61585959971092,
+      "rigidRemovedRMSFromNormalMeters": 0.04372009843165321,
+      "grabWorldDisplacementFromNormalMeters": 0.13165940571611445,
+      "grabNonrigidResidualFromNormalMeters": 0.08350574930511641
+    },
+    "384": {
+      "rigidAngleFromNormalDegrees": 8.130045730346165,
+      "rigidRemovedRMSFromNormalMeters": 0.0036480031671920297,
+      "grabWorldDisplacementFromNormalMeters": 0.04100653431118957,
+      "grabNonrigidResidualFromNormalMeters": 0.006399489296076761
+    }
+  },
+  "noTauArchived": {
+    "sourceCommit": "d183bc4928086bab0aed2925c93e3a7968ae56f1",
+    "peakGrabReactionForceNewtons": 5.138520994745047,
+    "peakGrabFollowingErrorMeters": 0.00010277041989490095,
+    "maximumFrameDisplacementMeters": 0.049584278979817105,
+    "lateHold": {
+      "frames": [
+        235,
+        264
+      ],
+      "boundarySpeedRMSMeanMetersPerSecond": 0.0726232728044557,
+      "boundarySingleVertexSpeedPeakMetersPerSecond": 0.2062084968045028,
+      "rigidRemovedRMSFromNormalStartMeters": 0.06184090759034383,
+      "rigidRemovedRMSFromNormalEndMeters": 0.061623186413583025
+    },
+    "earlyRelease": {
+      "frames": [
+        265,
+        294
+      ],
+      "boundarySpeedRMSMeanMetersPerSecond": 1.5620716894671545,
+      "boundarySingleVertexSpeedPeakMetersPerSecond": 6.059427979299978,
+      "rigidRemovedRMSFromNormalStartMeters": 0.060506349260587636,
+      "rigidRemovedRMSFromNormalEndMeters": 0.004477631543791312
+    },
+    "lateRelease": {
+      "frames": [
+        355,
+        384
+      ],
+      "boundarySpeedRMSMeanMetersPerSecond": 0.19317604199438973,
+      "boundarySingleVertexSpeedPeakMetersPerSecond": 0.6367036016828,
+      "rigidRemovedRMSFromNormalStartMeters": 0.012002326852581742,
+      "rigidRemovedRMSFromNormalEndMeters": 0.006139982415577082
+    },
+    "selectedFrameData": {
+      "0": {
+        "boundaryRigidRemovedDeformationMeters": 4.617741122979738e-18,
+        "boundarySpeedRMSMetersPerSecond": 0,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0,
+        "grabReactionForceNewtons": 0,
+        "grabFollowingErrorMeters": 0
+      },
+      "12": {
+        "boundaryRigidRemovedDeformationMeters": 0.03136888513278523,
+        "boundarySpeedRMSMetersPerSecond": 0.3450936462513965,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.008330667995486,
+        "grabReactionForceNewtons": 0.7053082905482325,
+        "grabFollowingErrorMeters": 1.4106165810964651e-05
+      },
+      "24": {
+        "boundaryRigidRemovedDeformationMeters": 0.06201628926960457,
+        "boundarySpeedRMSMetersPerSecond": 0.8599355688965329,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.014590501368446423,
+        "grabReactionForceNewtons": 4.370466768890069,
+        "grabFollowingErrorMeters": 8.740933537780139e-05
+      },
+      "264": {
+        "boundaryRigidRemovedDeformationMeters": 0.061623186413583025,
+        "boundarySpeedRMSMetersPerSecond": 0.07920428802327499,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.001299066505816982,
+        "grabReactionForceNewtons": 4.159714188671788,
+        "grabFollowingErrorMeters": 8.319428377343576e-05
+      },
+      "265": {
+        "boundaryRigidRemovedDeformationMeters": 0.060506349260587636,
+        "boundarySpeedRMSMetersPerSecond": 1.4751348299507707,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.03792558190680674,
+        "grabReactionForceNewtons": null,
+        "grabFollowingErrorMeters": null
+      },
+      "266": {
+        "boundaryRigidRemovedDeformationMeters": 0.05048130720686502,
+        "boundarySpeedRMSMetersPerSecond": 2.1272760954516508,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.03437630293412551,
+        "grabReactionForceNewtons": null,
+        "grabFollowingErrorMeters": null
+      },
+      "267": {
+        "boundaryRigidRemovedDeformationMeters": 0.03430464567446958,
+        "boundarySpeedRMSMetersPerSecond": 2.8166126092933816,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.042873599210654305,
+        "grabReactionForceNewtons": null,
+        "grabFollowingErrorMeters": null
+      },
+      "384": {
+        "boundaryRigidRemovedDeformationMeters": 0.006139982415577082,
+        "boundarySpeedRMSMetersPerSecond": 0.2467026241749519,
+        "maximumParticleDisplacementFromFrameEntryMeters": 0.004845774074457244,
+        "grabReactionForceNewtons": null,
+        "grabFollowingErrorMeters": null
+      }
+    }
+  },
+  "selectedFrameData": {
+    "0": {
+      "actualNetAreaSquareMeters": 0.07314846947476293,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": -1.3877787807814457e-12,
+      "boundaryRigidRemovedDeformationMeters": 4.617741122979738e-18,
+      "boundarySpeedRMSMetersPerSecond": 0,
+      "boundarySpeedMaxMetersPerSecond": 0,
+      "grabReactionForceNewtons": 0,
+      "grabFollowingErrorMeters": 0,
+      "minimumNonAdjacentBoundaryGapMeters": 0.0021263239512861695,
+      "minimumMaterialJacobian": 0.9999999999999993,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0
+    },
+    "12": {
+      "actualNetAreaSquareMeters": 0.07305842336748658,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": 1.8009221455256297,
+      "boundaryRigidRemovedDeformationMeters": 0.03087626200066216,
+      "boundarySpeedRMSMetersPerSecond": 0.2679427296181579,
+      "boundarySpeedMaxMetersPerSecond": 0.5748945331996512,
+      "grabReactionForceNewtons": 0.03256216648948626,
+      "grabFollowingErrorMeters": 6.512433297897253e-07,
+      "minimumNonAdjacentBoundaryGapMeters": 5.508532823227382e-06,
+      "minimumMaterialJacobian": 0.7526753472341258,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0.008332147149724812
+    },
+    "24": {
+      "actualNetAreaSquareMeters": 0.07285431674544411,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": 5.883054586375002,
+      "boundaryRigidRemovedDeformationMeters": 0.059988419635115885,
+      "boundarySpeedRMSMetersPerSecond": 0.680220377272414,
+      "boundarySpeedMaxMetersPerSecond": 1.4173344886934094,
+      "grabReactionForceNewtons": 3.1109590223124775,
+      "grabFollowingErrorMeters": 6.221918044624956e-05,
+      "minimumNonAdjacentBoundaryGapMeters": 2.5189225196156614e-06,
+      "minimumMaterialJacobian": 0.34634272189837584,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0.013219260968283424
+    },
+    "264": {
+      "actualNetAreaSquareMeters": 0.07295451431732221,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": 3.879103148813068,
+      "boundaryRigidRemovedDeformationMeters": 0.06140796739315923,
+      "boundarySpeedRMSMetersPerSecond": 0.00022666628022323398,
+      "boundarySpeedMaxMetersPerSecond": 0.0004318231662497507,
+      "grabReactionForceNewtons": 4.1645313331063365,
+      "grabFollowingErrorMeters": 8.329062666212674e-05,
+      "minimumNonAdjacentBoundaryGapMeters": 4.603323653447451e-06,
+      "minimumMaterialJacobian": 0.4119645255087384,
+      "maximumParticleDisplacementFromFrameEntryMeters": 3.559136532545703e-06
+    },
+    "265": {
+      "actualNetAreaSquareMeters": 0.07308715798639215,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": 1.2262297674142664,
+      "boundaryRigidRemovedDeformationMeters": 0.05884557323895462,
+      "boundarySpeedRMSMetersPerSecond": 1.0390518649090728,
+      "boundarySpeedMaxMetersPerSecond": 2.623109105165969,
+      "grabReactionForceNewtons": null,
+      "grabFollowingErrorMeters": null,
+      "minimumNonAdjacentBoundaryGapMeters": 4.607340080380541e-06,
+      "minimumMaterialJacobian": 0.5035783888448336,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0.017624772125461256
+    },
+    "266": {
+      "actualNetAreaSquareMeters": 0.07318832314602174,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": -0.7970734251774858,
+      "boundaryRigidRemovedDeformationMeters": 0.05251217938248474,
+      "boundarySpeedRMSMetersPerSecond": 1.4954246531502076,
+      "boundarySpeedMaxMetersPerSecond": 3.4904991604620994,
+      "grabReactionForceNewtons": null,
+      "grabFollowingErrorMeters": null,
+      "minimumNonAdjacentBoundaryGapMeters": 9.639326286972356e-07,
+      "minimumMaterialJacobian": 0.6302592329753903,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0.027574734122082906
+    },
+    "267": {
+      "actualNetAreaSquareMeters": 0.07326411299154742,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": -2.312870335691164,
+      "boundaryRigidRemovedDeformationMeters": 0.0437200984316532,
+      "boundarySpeedRMSMetersPerSecond": 1.7292083481167293,
+      "boundarySpeedMaxMetersPerSecond": 3.915509371622406,
+      "grabReactionForceNewtons": null,
+      "grabFollowingErrorMeters": null,
+      "minimumNonAdjacentBoundaryGapMeters": 5.498691001769348e-06,
+      "minimumMaterialJacobian": 0.7175482742752421,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0.03175397215316587
+    },
+    "384": {
+      "actualNetAreaSquareMeters": 0.07314909435338124,
+      "areaGoalSquareMeters": 0.07314846947476286,
+      "sharedCavityPressureNewtonsPerMeter": -0.012497572367542453,
+      "boundaryRigidRemovedDeformationMeters": 0.0036480031671920366,
+      "boundarySpeedRMSMetersPerSecond": 0.05169874465504961,
+      "boundarySpeedMaxMetersPerSecond": 0.11414140671212189,
+      "grabReactionForceNewtons": null,
+      "grabFollowingErrorMeters": null,
+      "minimumNonAdjacentBoundaryGapMeters": 0.0021262490899921476,
+      "minimumMaterialJacobian": 0.9752213593440422,
+      "maximumParticleDisplacementFromFrameEntryMeters": 0.0009756722721974859
+    }
+  },
+  "f264CompleteStateSaved": true,
+  "f384CompleteStateSaved": true
+}

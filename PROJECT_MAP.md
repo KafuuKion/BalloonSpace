@@ -193,5 +193,5 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-release-energy-2026-09-23/README.md`：notes删膜边释放能量诊断，40子步无正增能，但释放较快、手感未通过。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/raw-keyframe-provenance-2026-09-23/README.md`：269周期所用round/treble raw normal/max资产来源与孔同比例机制核对，未做消融，不作唯一因果结论。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/kernel/quadratic-air-drag/README.md`：决策270隐式二次空气阻力数学证据，57/57通过、故意错h幂56/57；资产动态未跑。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-objective-material-dissipation-2026-09-23.md`：决策271冻结子步起点线性应变率的材料内部耗散设计与原型证据。数学门59/59通过，漏/h红控58/59；tau=0.04s notes短段正在运行，尚无动态结果，且该tau是产品建模假设，不是实测值。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-objective-material-dissipation-2026-09-23.md`：决策271冻结子步起点线性应变率的材料内部耗散设计与原型证据。数学门59/59通过，漏/h红控58/59；唯一tau=0.04s候选notes短段与完整固定支撑384帧已完成，0 stop/cross/invert，末态仍运动，跨形状与产品手感待验收。该tau是产品建模假设，不是实测值。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-full-d-2026-09-23/README.md`：270实际惯性与空气阻力从notes normal初态出发的384帧D轨，0 stop/cross/invert，释放末残余去刚体形变6.140mm、边界速度RMS0.247m/s，未判静置或产品手感通过。短状态对照见同目录`notes-release-inertia-air-drag-2026-09-23/README.md`。
