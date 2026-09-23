@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuilds KernelTests and WorldTests from the working tree and reruns the green gates and the six red controls.
+# Rebuilds KernelTests and WorldTests from the working tree and reruns the green gates and the red controls R1-R25.
 set -euo pipefail
 
 MATH="$(cd "$(dirname "$0")" && pwd)"
@@ -27,7 +27,7 @@ build_world_tests "$PROTOTYPE/World.swift" "$SCRATCH/world-tests"
 "$SCRATCH/world-tests" > "$MATH/green.log" 2>&1 || true
 tail -1 "$MATH/green.log"
 
-for fault in R1 R2 R3 R4 R5 R6; do
+for fault in $(seq -f 'R%g' 1 25); do
   rm -rf "$SCRATCH/$fault" && mkdir -p "$SCRATCH/$fault"
   cp "$PROTOTYPE/World.swift" "$SCRATCH/$fault/World.swift"
   (cd "$SCRATCH/$fault" && patch -s -p1 < "$MATH/red-$fault.diff")

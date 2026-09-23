@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1038,7 +1038,7 @@
+     func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2]) -> SpaceTimeEvent? {
+         var event = BoundaryCCD.earliestContactEvent(
+             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
+-            includeSameOwner: configuration.selfContact != .disabled
++            includeSameOwner: false
+         ).map { SpaceTimeEvent(fraction: $0.fraction, point: $0.point, edge0: $0.edge0, edge1: $0.edge1) }
+         if let ground = configuration.ground {
+             for sources in layout.bodySources {

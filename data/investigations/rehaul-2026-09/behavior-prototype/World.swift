@@ -1122,15 +1122,31 @@ struct World {
         let r = unitRHS.map { $0 / scale }
         let m = r.count
         var q = Array(repeating: Array(repeating: 0.0, count: m), count: m)
-        let dense = unitRows.map { row -> [Int: Double] in
-            var map: [Int: Double] = [:]
-            for entry in row { map[entry.dof, default: 0.0] += entry.value }
-            return map
+        // Rows sorted by DOF and merged: the Gram products are summed in a fixed order (a Dictionary walk would follow the
+        // per-process hash seed and change the last bits from run to run).
+        let sparse = unitRows.map { row -> [(dof: Int, value: Double)] in
+            var merged: [(dof: Int, value: Double)] = []
+            for entry in row.sorted(by: { $0.dof < $1.dof }) {
+                if let last = merged.last, last.dof == entry.dof { merged[merged.count - 1].value += entry.value } else { merged.append(entry) }
+            }
+            return merged
         }
         for i in 0..<m {
             for j in i..<m {
                 var dot = 0.0
-                for (dof, value) in dense[i] { if let other = dense[j][dof] { dot += value * other } }
+                var a = 0
+                var b = 0
+                while a < sparse[i].count && b < sparse[j].count {
+                    if sparse[i][a].dof == sparse[j][b].dof {
+                        dot += sparse[i][a].value * sparse[j][b].value
+                        a += 1
+                        b += 1
+                    } else if sparse[i][a].dof < sparse[j][b].dof {
+                        a += 1
+                    } else {
+                        b += 1
+                    }
+                }
                 q[i][j] = dot + r[i] * r[j]
                 q[j][i] = q[i][j]
             }
@@ -1360,6 +1376,34 @@ struct World {
 
     // MARK: Segment advance
 
+    /// Acceptance of a solved segment: the end state is feasible against W1, the full space-time path (x0, W0) -> (x, W1)
+    /// is contact-free and every material triangle stays feasible along x0 -> x. Returns the first violation.
+    func acceptanceViolation(x0: [[Vec2]], x: [[Vec2]], w0: [Vec2], w1: [Vec2]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
+        if let violation = endStateViolation(x, obstacleOffsets: w1) { return (violation, nil) }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices))
+        let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
+        if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements) {
+            let constraint = event.point >= 0 ? seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements) : nil
+            return (.acceptPathContact, constraint)
+        }
+        for b in x.indices where bodies[b].kernel.feasiblePredictionScale(positions: x0[b], displacements: zip(x[b], x0[b]).map { $0 - $1 }) < 1.0 {
+            return (.acceptTriangleInfeasible, nil)
+        }
+        return nil
+    }
+
+    /// Keyframe times of the prescribed external motion strictly inside (t0, t1). A segment is cut at them, so W(t) is
+    /// linear on every piece and the chord W0 -> W1 used by the CCD, the seed and the work ledger is the prescribed path.
+    /// A keyframe closer than `keyframeSnap` to a piece end (accumulated time rounding) is not a cut; the chord then
+    /// deviates from W(t) by at most the velocity jump times that distance.
+    func interiorKeyframeTimes(from t0: Double, to t1: Double) -> [Double] {
+        let snap = World.keyframeSnap * (t1 - t0)
+        let times = configuration.obstacles.flatMap { $0.keyframes.map(\.time) }.filter { $0 > t0 + snap && $0 < t1 - snap }
+        return Array(Set(times)).sorted()
+    }
+
+    static let keyframeSnap = 1e-9
+
     enum SegmentOutcome {
         case committed(WorldSegmentDiagnostic)
         case failed(WorldFrozenSegment)
@@ -1408,15 +1452,8 @@ struct World {
         let x = x0.indices.map { b in
             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
         }
-        if let violation = trial.endStateViolation(x, obstacleOffsets: w1) { return failure(violation, iterate: z, event: nil) }
-        let layout = trial.makeLayout(bodyIndices: Array(bodies.indices))
-        let path = trial.relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
-        if let event = trial.earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements) {
-            let constraint = event.point >= 0 ? trial.seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements) : nil
-            return failure(.acceptPathContact, iterate: z, event: constraint)
-        }
-        for b in x.indices where trial.bodies[b].kernel.feasiblePredictionScale(positions: x0[b], displacements: zip(x[b], x0[b]).map { $0 - $1 }) < 1.0 {
-            return failure(.acceptTriangleInfeasible, iterate: z, event: nil)
+        if let violation = trial.acceptanceViolation(x0: x0, x: x, w0: w0, w1: w1) {
+            return failure(violation.reason, iterate: z, event: violation.event)
         }
         let ledger = trial.segmentLedger(x0: x0, x1: x, w0: w0, w1: w1, h: h)
         for b in trial.bodies.indices {
@@ -1443,9 +1480,20 @@ struct World {
         return .committed(diagnostic)
     }
 
-    /// Advances [time, time+h]; a failed segment is replaced by two halves of the same physical time (local h/2 in
+    /// Advances [time, time+h], first cut at the interior keyframes of the external motion (pieces keep their local h).
+    private mutating func advance(h: Double, gravity: Vec2, segments: inout [WorldSegmentDiagnostic], splits: inout Int) -> WorldFrozenSegment? {
+        let cuts = interiorKeyframeTimes(from: time, to: time + h)
+        if cuts.isEmpty { return advancePiece(h: h, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) }
+        let end = time + h
+        for cut in cuts {
+            if let record = advancePiece(h: cut - time, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) { return record }
+        }
+        return advancePiece(h: end - time, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits)
+    }
+
+    /// Advances one keyframe-free piece; a failed piece is replaced by two halves of the same physical time (local h/2 in
     /// inertia, dissipation, drag and W(t)) down to `maxSplitDepth`, after which the shortest failing segment is returned.
-    private mutating func advance(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout Int) -> WorldFrozenSegment? {
+    private mutating func advancePiece(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout Int) -> WorldFrozenSegment? {
         switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
         case .committed(let diagnostic):
             segments.append(diagnostic)
@@ -1453,8 +1501,8 @@ struct World {
         case .failed(let record):
             guard splitDepth < configuration.maxSplitDepth else { return record }
             splits += 1
-            if let record = advance(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }
-            return advance(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits)
+            if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }
+            return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits)
         }
     }
 
@@ -1474,7 +1522,7 @@ struct World {
         let h = dt / Double(substeps)
         var splits = 0
         for _ in 0..<substeps {
-            if let record = advance(h: h, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) {
+            if let record = advance(h: h, gravity: gravity, segments: &segments, splits: &splits) {
                 return WorldStepResult(stopReason: record.reason, segments: segments, failure: record, splits: splits)
             }
         }

@@ -1,7 +1,7 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W17. Build (from behavior-prototype):
+// Decision 272 world-contact math gates W1-W26. Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
@@ -962,6 +962,10 @@ private func testW11InitialLegality() throws {
     try expectThrow("boundary intersection", .boundariesIntersect(first: 0, second: 1)) { try World(bodies: [big, overlap]) }
     let box = KinematicPolyline(vertices: [Vec2(x: -0.2, y: -0.2), Vec2(x: 0.2, y: -0.2), Vec2(x: 0.2, y: 0.2), Vec2(x: -0.2, y: 0.2)])
     try expectThrow("inside external polygon", .bodyInsideObstacle(body: 0, obstacle: 0)) { try World(bodies: [small], configuration: WorldConfiguration(obstacles: [box])) }
+    let crossingBox = KinematicPolyline(vertices: [Vec2(x: 0.025, y: -0.02), Vec2(x: 0.05, y: -0.02), Vec2(x: 0.05, y: 0.02), Vec2(x: 0.025, y: 0.02)])
+    try expectThrow("external polygon crossing the boundary", .obstacleIntersectsBody(obstacle: 0, body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(obstacles: [crossingBox])) }
+    let pebble = KinematicPolyline(vertices: [Vec2(x: -0.05, y: -0.005), Vec2(x: -0.04, y: -0.005), Vec2(x: -0.045, y: 0.005)])
+    try expectThrow("external polygon inside the material", .obstacleInsideBodyMaterial(obstacle: 0, body: 0)) { try World(bodies: [big], configuration: WorldConfiguration(obstacles: [pebble])) }
     try expectThrow("below ground", .bodyBelowGround(body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(ground: Ground(y: -0.005))) }
     print("W11 " + outcomes.joined(separator: "; "))
 }
@@ -1231,8 +1235,11 @@ private func testW16AtomicSeedFailure() throws {
     try expect(failure.positions[0] == strip.state.positions && failure.fills == [0.7] && failure.obstacleOffsetsEnd.count == 2
                && failure.failingEvent != nil && !failure.seedConstraints.isEmpty && failure.inertialTarget.count == 1, "frozen record must carry the start state, y, W0/W1, the constraints and the failing pair")
     let owners = Set(failure.seedConstraints.map { $0.edgeOwner } + failure.seedConstraints.map { $0.pointOwner })
-    try expect(owners.contains(-1) && owners.contains(-2) && owners.contains(0), "both plates and the strip must appear in the contradictory constraint set: \(owners)")
+    try expect(owners.contains(-1) && owners.contains(-2), "both plates must appear in the constraint set: \(owners)")
     let event = failure.failingEvent!
+    // Body-only constraints have a zero right side (z = x0 satisfies them), so a contradiction needs the plate rows; the
+    // constraint whose addition makes the set contradictory is the strip's own self-contact event.
+    try expect(event.pointOwner == 0 && event.edgeOwner == 0, "the contradiction must appear when the strip self-contact constraint is added: point owner \(event.pointOwner), edge owner \(event.edgeOwner)")
     print("W16 reason=\(result.stopReason) splits=\(result.splits) depth=\(failure.splitDepth) h=\(failure.h) rounds=\(failure.seedRounds) constraints=\(failure.seedConstraints.count) failing=(point \(event.point) owner \(event.pointOwner), edge \(event.edge0)-\(event.edge1) owner \(event.edgeOwner), n=(\(event.normal.x),\(event.normal.y)), s=\(event.edgeParameter), t=\(event.eventFraction)) W0=\(failure.obstacleOffsetsStart.map { [$0.x, $0.y] }) W1=\(failure.obstacleOffsetsEnd.map { [$0.x, $0.y] }) stateBitwiseUnchanged=true")
 }
 
@@ -1266,6 +1273,410 @@ private func testW17RelativeCCDTunneling() throws {
     print("W17 plateTravel=\(travel) relativeEvent=(t \(relative!.fraction), point \(relative!.point), edge \(relative!.edge0)-\(relative!.edge1)) staticAtW1=nil committed=\(result.stopReason) seedRounds=\(segment.seedRounds) seedConstraints=\(segment.seedConstraints) splits=\(result.splits) minStripX-plateFace=\(world.bodies[0].kernel.state.positions.map { $0.x - plateFace }.min()!) externalRows=\(segment.externalRows) W_ext=\(segment.externalWork)")
 }
 
+// MARK: W18 keyframe inside a segment: the segment is cut there, so the chord is the prescribed path
+
+private func testW18KeyframeInsideSegment() throws {
+    let rail0 = (0...4).map { Vec2(x: 0.0, y: Double($0) * 0.005) }
+    let rail1 = rail0.map { $0 + Vec2(x: 1e-3, y: 0.0) }
+    let strip = try stripKernel(rail0: rail0, rail1: rail1)
+    let reach = 3e-3
+    // The 1 mm plate starts 0.5 mm left of the strip, reaches +3 mm (past the whole strip) at h/2 and is back at 0 at h,
+    // so the chord W0 -> W1 of the uncut segment is zero.
+    let plate = KinematicPolyline(
+        vertices: [Vec2(x: -1.5e-3, y: -0.01), Vec2(x: -0.5e-3, y: -0.01), Vec2(x: -0.5e-3, y: 0.03), Vec2(x: -1.5e-3, y: 0.03)],
+        keyframes: [KinematicKeyframe(time: 0.0, offset: .zero), KinematicKeyframe(time: 0.5 * hSegment, offset: Vec2(x: reach, y: 0.0)), KinematicKeyframe(time: hSegment, offset: .zero)]
+    )
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate]))
+    let cuts = world.interiorKeyframeTimes(from: 0.0, to: hSegment)
+    try expect(cuts == [0.5 * hSegment], "the interior keyframe must cut the segment: \(cuts)")
+    // Rounding guard: 240 substeps of 1/240 s end 2.3e-15 s before a keyframe at 1 s (D1); that keyframe is no cut.
+    var accumulated = 0.0
+    for _ in 0..<240 { accumulated += hSegment }
+    let stopping = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [movingRectangle(x0: -1.0, x1: -0.5, y0: -1.0, y1: 1.0, velocity: Vec2(x: 1.0, y: 0.0))]))
+    let nearEnd = stopping.interiorKeyframeTimes(from: accumulated - hSegment, to: accumulated) + stopping.interiorKeyframeTimes(from: accumulated, to: accumulated + hSegment)
+    let straddle = stopping.interiorKeyframeTimes(from: 1.0 - 0.5 * hSegment, to: 1.0 + 0.5 * hSegment)
+    try expect(accumulated != 1.0 && nearEnd.isEmpty && straddle == [1.0], "a keyframe at rounding distance from a segment end must not cut, a mid-segment one must: \(accumulated) \(nearEnd) \(straddle)")
+    let x0 = world.bodies[0].kernel.state.positions
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess, "the cut segment must advance: \(result.stopReason)")
+    let pieces = result.segments
+    try expect(pieces.count == 2 && pieces.allSatisfy { $0.h == 0.5 * hSegment && $0.splitDepth == 0 } && result.splits == 0, "two keyframe pieces of h/2: \(pieces.map(\.h))")
+    try expect(world.time == hSegment && world.obstacleTime == hSegment && world.obstacleOffsets == [.zero], "the pieces must end at t0+h with W(t0+h)")
+    let advance = zip(world.bodies[0].kernel.state.positions, x0).map { $0.x - $1.x }.min()!
+    try expect(advance >= reach - 0.5e-3, "at h/2 the plate face is at +2.5 mm, so the whole strip must have been carried past it: \(advance)")
+    try expect(pieces[0].externalWork > 0.0 && pieces[1].externalWork == 0.0, "work is booked on the pushing piece only: \(pieces.map(\.externalWork))")
+    print("W18 cuts=\(cuts) snappedNearEnd=\(nearEnd) straddle=\(straddle) accumulated240-1=\(accumulated - 1.0) stop=\(result.stopReason) pieces h=\(pieces.map(\.h)) reasons=\(pieces.map(\.stopReason.rawValue)) seed=\(pieces.map(\.seedRounds))/\(pieces.map(\.seedConstraints)) minStripAdvance=\(advance) W_ext=\(pieces.map(\.externalWork)) endOffset=\(world.obstacleOffsets[0].x)")
+}
+
+// MARK: W19 hole rings take part in the world CCD
+
+private func testW19HoleRingCCD() throws {
+    let inner = 0.03
+    let ring = try annulusKernel(center: .zero, outerRadius: 0.05, innerRadius: inner, count: 24, mu: 60.0)
+    let radius = 0.002
+    let start = inner - radius - 0.5 * hContact
+    let small = try fanKernel(
+        boundary: circle(center: Vec2(x: start, y: 0.0), radius: radius, count: 12), center: Vec2(x: start, y: 0.0), mu: 60.0, mass: 1e-4,
+        velocities: Array(repeating: Vec2(x: 1e-3 / hSegment, y: 0.0), count: 13)
+    )
+    var world = try World(bodies: [ring, small])
+    let rings = world.bodies[0].kernel.reference.rings
+    let x0 = world.bodies.map(\.kernel.state.positions)
+    let y = world.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
+    let yInMaterial = y[1].prefix(12).filter { World.pointInMaterial($0, rings: rings, positions: x0[0]) }.count
+    try expect(yInMaterial > 0, "fixture: y must carry the small body across the hole edge")
+    let seed = world.feasibleSeed(x0: x0, y: y, w0: [], w1: [])
+    // Body 0 has layout offset 0, so its hole ring keeps its local indices.
+    let hole = Set(rings.first { $0.role == .hole }!.indices)
+    let holeConstraints = seed.constraints.filter { ($0.edgeOwner == 0 && hole.contains($0.edge0)) || ($0.pointOwner == 0 && hole.contains($0.point)) }
+    try expect(seed.z != nil && !holeConstraints.isEmpty, "the seed must see the hole ring: \(seed.reason), \(holeConstraints.count) hole constraints of \(seed.constraints.count)")
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && result.splits == 0, "the segment must advance unsplit: \(result.stopReason) splits \(result.splits)")
+    let state = world.bodies.map(\.kernel.state.positions)
+    let inMaterial = state[1].prefix(12).filter { World.pointInMaterial($0, rings: rings, positions: state[0]) }.count
+    let segment = result.segments[0]
+    try expect(inMaterial == 0 && (segment.minimumCrossGap ?? 0.0) > 0.0 && segment.crossRows > 0, "the small body must stay in the hole in positive-gap contact: \(inMaterial) in material")
+    print("W19 yPointsInMaterial=\(yInMaterial) seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) holeConstraints=\(holeConstraints.count) stop=\(result.stopReason) splits=\(result.splits) crossRows=\(segment.crossRows) minGap=\(segment.minimumCrossGap!) pointsInMaterial=\(inMaterial) maxX=\(state[1].map(\.x).max()!)")
+}
+
+// MARK: W20 external quadrature weights on edges that are not multiples of the spacing
+
+private func testW20QuadratureWeights() throws {
+    let spacing = 5e-3
+    let vertices = [Vec2(x: 0.0, y: 0.0), Vec2(x: 0.012, y: 0.0), Vec2(x: 0.013, y: 0.007), Vec2(x: -0.001, y: 0.0065)]
+    let quadrature = KinematicQuadrature(polyline: KinematicPolyline(vertices: vertices), spacing: spacing)
+    var nodes: [Vec2] = []
+    var following: [Double] = []
+    var perimeter = 0.0
+    var pieceCounts: [Int] = []
+    for k in vertices.indices {
+        let a = vertices[k]
+        let b = vertices[(k + 1) % vertices.count]
+        let length = (b - a).length
+        let pieces = Int((length / spacing).rounded(.up))
+        pieceCounts.append(pieces)
+        perimeter += length
+        for j in 0..<pieces {
+            nodes.append(a + (b - a) * (Double(j) / Double(pieces)))
+            following.append(length / Double(pieces))
+        }
+    }
+    let m = nodes.count
+    let expected = (0..<m).map { 0.5 * (following[$0] + following[($0 + m - 1) % m]) }
+    let weightError = zip(quadrature.weights, expected).map { abs($0 - $1) / $1 }.max() ?? .infinity
+    let sum = quadrature.weights.reduce(0.0, +)
+    try expect(quadrature.nodes.count == m && maxDistance(quadrature.nodes, nodes) <= 1e-18 && following.allSatisfy { $0 <= spacing }, "nodes must split every edge into ceil(L/spacing) equal collinear pieces")
+    try expect(weightError <= 1e-12 && abs(sum - perimeter) <= 1e-12 * perimeter && Set(expected.map { $0.bitPattern }).count > 2, "weights must be the arc-length shares: maxRel \(weightError), sum \(sum) perimeter \(perimeter)")
+    print("W20 spacing=\(spacing) pieces=\(pieceCounts) nodes=\(m) weights=\(quadrature.weights.map { String(format: "%.6g", $0) }.joined(separator: ",")) maxRelToArcShare=\(weightError) sum-perimeter=\(sum - perimeter)")
+}
+
+// MARK: W21 each acceptance check rejects a constructed end state that only it can see
+
+private func testW21AcceptanceChecks() throws {
+    let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+    let x0 = body.state.positions
+    func translated(_ d: Vec2) -> [Vec2] { x0.map { $0 + d } }
+    // (a) End state wholly inside a static box: no edge crosses the box, only the point-in-polygon test sees it.
+    let box = KinematicPolyline(vertices: [Vec2(x: 0.02, y: -0.02), Vec2(x: 0.06, y: -0.02), Vec2(x: 0.06, y: 0.02), Vec2(x: 0.02, y: 0.02)])
+    let boxed = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [box]))
+    let inside = translated(Vec2(x: 0.04, y: 0.0))
+    try expect(!World.ringSetsIntersect([Ring(indices: Array(box.vertices.indices), role: .outer)], box.vertices, body.reference.rings, inside), "fixture (a): no edge may cross the box")
+    let a = boxed.acceptanceViolation(x0: [x0], x: [inside], w0: [.zero], w1: [.zero])
+    try expect(a?.reason == .obstacleIntersection, "an end state inside the obstacle must be rejected by the end-state check: \(String(describing: a?.reason))")
+    // (b) End state past a thin static plate: the end is legal, only the space-time path CCD sees the crossing.
+    let plate = KinematicPolyline(vertices: [Vec2(x: 0.008, y: -0.02), Vec2(x: 0.009, y: -0.02), Vec2(x: 0.009, y: 0.02), Vec2(x: 0.008, y: 0.02)])
+    let plated = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [plate]))
+    let past = translated(Vec2(x: 0.02, y: 0.0))
+    try expect(plated.endStateViolation([past]) == nil, "fixture (b): the end state must be legal")
+    let b = plated.acceptanceViolation(x0: [x0], x: [past], w0: [.zero], w1: [.zero])
+    try expect(b?.reason == .acceptPathContact && b?.event != nil, "a path through the plate must be rejected by the path CCD: \(String(describing: b?.reason))")
+    // (c) x = A x0 with A = diag(-1, -4): the end polygon is legal with the same orientation (det A = 4), but along the
+    // straight path det((1-t)I + tA) = (1-2t)(1-5t) < 0 for 0.2 < t < 0.5, so every triangle inverts on the way. Self
+    // contact is off so that the collapse is not reported first by the path CCD.
+    let free = try World(bodies: [body], configuration: WorldConfiguration(selfContact: .disabled))
+    let mapped = x0.map { Vec2(x: -$0.x, y: -4.0 * $0.y) }
+    try expect(free.endStateViolation([mapped]) == nil, "fixture (c): the mapped end state must be legal")
+    let c = free.acceptanceViolation(x0: [x0], x: [mapped], w0: [], w1: [])
+    try expect(c?.reason == .acceptTriangleInfeasible, "a path that inverts the triangles must be rejected by the triangle check: \(String(describing: c?.reason))")
+    let control = plated.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.001, y: 0.0))], w0: [.zero], w1: [.zero])
+    try expect(control == nil, "a clean short translation must pass every check: \(String(describing: control?.reason))")
+    print("W21 insideBox=\(a!.reason) pastPlate=\(b!.reason) event=(point \(b!.event!.point), edge \(b!.event!.edge0)-\(b!.event!.edge1), t \(b!.event!.eventFraction)) invertedPath=\(c!.reason) control=nil")
+}
+
+// MARK: W22 seed triangle check and a successful split
+
+private func testW22SeedTriangleAndSplit() throws {
+    let radius = 0.005
+    let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+    let gap = 0.5 * hContact
+    let travel = 3e-3
+    let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: travel / hSegment, y: 0.0), stop: hSegment)
+    var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    let x0 = world.bodies[0].kernel.state.positions
+    let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
+    // The wall covers 3 mm of a 5 mm radius in one segment; projecting only the constrained points drags the wall-side
+    // boundary past the fixed-in-place centre, so the contact-free candidate inverts triangles.
+    let seed = world.feasibleSeed(x0: [x0], y: [y], w0: world.obstacleOffsets, w1: [wall.offset(at: hSegment)])
+    try expect(seed.reason == .seedTriangleInfeasible && seed.z == nil && !seed.constraints.isEmpty, "the unsplit seed must be rejected by the triangle check: \(seed.reason)")
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && result.splits == 1 && result.segments.map(\.splitDepth) == [1, 1] && result.segments.map(\.h) == [0.5 * hSegment, 0.5 * hSegment], "the halves must succeed: \(result.stopReason) splits \(result.splits) h \(result.segments.map(\.h))")
+    try expect(world.time == hSegment && world.obstacleTime == hSegment && world.obstacleOffsets == [wall.offset(at: hSegment)], "the halves must end at t0+h with W(t0+h): time \(world.time)")
+    let state = world.bodies[0].kernel.state
+    let hLocal = 0.5 * hSegment
+    try expect(zip(zip(state.positions, state.previousPositions), state.velocities).allSatisfy { ($0.0 - $0.1) / hLocal == $1 }, "velocities must be (x - x0)/h with the local h of the last half")
+    let leftmost = state.positions[8].x - x0[8].x
+    try expect(leftmost >= travel - gap && (result.segments.last!.minimumExternalGap ?? 0.0) > 0.0, "the contact point must keep up with the wall: \(leftmost)")
+    print("W22 unsplitSeed=\(seed.reason) rounds=\(seed.rounds) constraints=\(seed.constraints.count) step=\(result.stopReason) splits=\(result.splits) h=\(result.segments.map(\.h)) seed=\(result.segments.map(\.seedRounds))/\(result.segments.map(\.seedConstraints)) time=\(world.time) contactPointMoved=\(leftmost) endGap=\(result.segments.last!.minimumExternalGap!)")
+}
+
+// MARK: W23 two moving bodies: seed constraints on both sides, post-Newton atomicity and a successful split
+
+private func twoFanWorld(relativeSpeed: Double, configuration: WorldConfiguration = WorldConfiguration()) throws -> World {
+    let radius = 0.005
+    let ca = Vec2(x: -radius - 0.25 * hContact, y: 0.0)
+    let cb = Vec2(x: radius + 0.25 * hContact, y: 0.001)
+    let a = try fanKernel(boundary: circle(center: ca, radius: radius, count: 16), center: ca, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5 * relativeSpeed, y: 0.0), count: 17), tau: 0.04)
+    let b = try fanKernel(boundary: circle(center: cb, radius: radius, count: 16), center: cb, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: -0.5 * relativeSpeed, y: 0.0), count: 17), tau: 0.04)
+    return try World(bodies: [a, b], configuration: configuration)
+}
+
+/// Smallest n.[(z_p-x0_p) - (1-s)(z_a-x0_a) - s(z_b-x0_b)] over the constraints, recomputed from the recorded point, edge,
+/// s and n with every particle's own displacement (external nodes W1-W0, fixed particles 0).
+private func worstConstraintSlack(_ world: World, _ constraints: [WorldSeedConstraint], x0: [[Vec2]], z: [[Vec2]], w0: [Vec2], w1: [Vec2]) -> Double {
+    let layout = world.makeLayout(bodyIndices: Array(world.bodies.indices))
+    let start = world.islandPositions(layout: layout, bodyPositions: x0, obstacleOffsets: w0)
+    let end = world.islandPositions(layout: layout, bodyPositions: z, obstacleOffsets: w1)
+    return constraints.map { c -> Double in
+        func d(_ i: Int) -> Vec2 { end[i] - start[i] }
+        if c.edge0 < 0 { return Vec2.dot(c.normal, d(c.point)) }
+        return Vec2.dot(c.normal, d(c.point) - d(c.edge0) * (1.0 - c.edgeParameter) - d(c.edge1) * c.edgeParameter)
+    }.min() ?? .infinity
+}
+
+private func testW23TwoBodySeedAtomicitySplit() throws {
+    // (i) 1 m/s: y crosses; the seed constrains points of each body against edges of the other.
+    var slow = try twoFanWorld(relativeSpeed: 1.0)
+    let x0 = slow.bodies.map(\.kernel.state.positions)
+    let y = slow.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
+    let seed = slow.feasibleSeed(x0: x0, y: y, w0: [], w1: [])
+    guard let z = seed.z else { throw TestFailure.assertion("two-body seed must be found: \(seed.reason)") }
+    let aOnB = seed.constraints.filter { $0.pointOwner == 0 && $0.edgeOwner == 1 }.count
+    let bOnA = seed.constraints.filter { $0.pointOwner == 1 && $0.edgeOwner == 0 }.count
+    let slack = worstConstraintSlack(slow, seed.constraints, x0: x0, z: z, w0: [], w1: [])
+    let layout = slow.makeLayout(bodyIndices: [0, 1])
+    let seedPath = slow.relativePath(layout: layout, start: x0, end: z, from: [], to: [])
+    try expect(seed.rounds > 1 && aOnB > 0 && bOnA > 0, "the seed must constrain both bodies against each other: A on B \(aOnB), B on A \(bOnA)")
+    try expect(slack >= -1e-15 && slow.earliestSpaceTimeEvent(layout: layout, positions: seedPath.positions, displacements: seedPath.displacements) == nil, "z must satisfy every two-sided constraint and its path must be contact-free: slack \(slack)")
+    let slowResult = slow.step(dt: 2.0 * hSegment, substeps: 2, gravity: .zero)
+    try expect(slowResult.stopReason.isSuccess && slowResult.splits == 0 && slowResult.segments[0].crossRows > 0 && (slowResult.segments[0].minimumCrossGap ?? 0.0) > 0.0, "the seeded two-body frame must advance in positive-gap contact: \(slowResult.stopReason)")
+    // (ii) 4 m/s: the first segment only succeeds after halving.
+    var fast = try twoFanWorld(relativeSpeed: 4.0)
+    let first = fast.step(dt: hSegment, substeps: 1, gravity: .zero)
+    let firstTime = fast.time
+    let total = first.segments.reduce(0.0) { $0 + $1.h }
+    try expect(first.stopReason.isSuccess && first.splits >= 2 && first.segments.allSatisfy { $0.h == hSegment / Double(1 << $0.splitDepth) }, "the split segment must succeed with halves of the local h: \(first.stopReason) splits \(first.splits) h \(first.segments.map(\.h))")
+    try expect(abs(fast.time - hSegment) <= 4.0 * hSegment.ulp && abs(total - hSegment) <= 4.0 * hSegment.ulp, "the pieces must add up to the segment: time \(fast.time) sum \(total)")
+    let lastH = first.segments.last!.h
+    try expect(fast.bodies.allSatisfy { b in zip(zip(b.kernel.state.positions, b.kernel.state.previousPositions), b.kernel.state.velocities).allSatisfy { ($0.0 - $0.1) / lastH == $1 } }, "velocities must use the local h of the last piece")
+    // (iii) The next unsplit segment passes the seed and Newton but its straight path (x0,W0)->(x,W1) reaches contact.
+    var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: WorldConfiguration(maxSplitDepth: 0))
+    let before = stateSnapshot(strict)
+    let rejected = strict.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(rejected.stopReason == .acceptPathContact && rejected.failure?.failingEvent != nil, "the unsplit segment must be rejected by the path check: \(rejected.stopReason)")
+    try expect(stateSnapshot(strict) == before, "a failure after Newton must leave the world bitwise unchanged")
+    let second = fast.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(second.stopReason.isSuccess && second.splits >= 1, "halving must resolve the rejected segment: \(second.stopReason)")
+    print("W23 slow: seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) AonB=\(aOnB) BonA=\(bOnA) slack=\(slack) frame=\(slowResult.stopReason) crossRows=\(slowResult.segments[0].crossRows) gap=\(slowResult.segments[0].minimumCrossGap!); fast: first splits=\(first.splits) depths=\(first.segments.map(\.splitDepth)) reasons=\(first.segments.map(\.stopReason.rawValue)) time-h=\(firstTime - hSegment); strict=\(rejected.stopReason) event=(point \(rejected.failure!.failingEvent!.point) owner \(rejected.failure!.failingEvent!.pointOwner), edge owner \(rejected.failure!.failingEvent!.edgeOwner)) unchanged=true; second splits=\(second.splits) depths=\(second.segments.map(\.splitDepth)) gap=\(second.segments.last!.minimumCrossGap!)")
+}
+
+// MARK: W24 ground seed constraint
+
+private func testW24GroundSeed() throws {
+    let radius = 0.005
+    let center = Vec2(x: 0.0, y: radius + 0.5 * hContact)
+    let body = try fanKernel(boundary: circle(center: center, radius: radius, count: 16), center: center, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.05, y: -0.3), count: 17), tau: 0.04)
+    let gravity = Vec2(x: 0.0, y: -9.81)
+    var world = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+    let x0 = world.bodies[0].kernel.state.positions
+    let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: gravity)
+    let seed = world.feasibleSeed(x0: [x0], y: [y], w0: [], w1: [])
+    guard let z = seed.z?[0] else { throw TestFailure.assertion("ground seed must be found: \(seed.reason)") }
+    let ground = seed.constraints.filter { $0.edge0 == -1 && $0.normal == Vec2(x: 0.0, y: 1.0) }
+    try expect(y.contains { $0.y <= 0.0 } && !ground.isEmpty && ground.count == seed.constraints.count, "y must cross the ground and the seed must add ground constraints: \(ground.count) of \(seed.constraints.count)")
+    let groundSlack = ground.map { z[$0.point].y - x0[$0.point].y }.min()!
+    try expect(groundSlack >= -1e-15 && z.allSatisfy { $0.y > 0.0 }, "z must satisfy z_p.y >= x0_p.y and stay above the ground: slack \(groundSlack), min z.y \(z.map(\.y).min()!)")
+    var minimumGap = Double.infinity
+    var constrainedSegments = 0
+    for frame in 0..<30 {
+        let result = world.step(dt: 2.0 * hSegment, substeps: 2, gravity: gravity)
+        try expect(result.stopReason.isSuccess, "frame \(frame) must advance: \(result.stopReason)")
+        for segment in result.segments {
+            minimumGap = min(minimumGap, segment.minimumGroundGap ?? .infinity)
+            if segment.seedConstraints > 0 { constrainedSegments += 1 }
+        }
+    }
+    try expect(minimumGap > 0.0, "the ground gap must stay positive: \(minimumGap)")
+    print("W24 seedRounds=\(seed.rounds) groundConstraints=\(ground.count) slack=\(groundSlack) frames=30 constrainedSegments=\(constrainedSegments) minGroundGap=\(minimumGap) endMinY=\(world.bodies[0].kernel.state.positions.map(\.y).min()!)")
+}
+
+// MARK: W25 seed projection in the mass metric, and fixed particles in an event pair
+
+/// Brute-force oracle for min Sum_d metric_d (z_d - target_d)^2/2 subject to a_i . z >= rhs_i: tries every active set,
+/// solves its KKT equalities densely and returns the one with nonnegative multipliers that satisfies every row.
+private func kktProjection(a: [[Double]], rhs: [Double], target: [Double], metric: [Double]) -> (z: [Double], active: [Int])? {
+    let n = metric.count
+    for subset in 0..<(1 << a.count) {
+        let active = a.indices.filter { subset & (1 << $0) != 0 }
+        var z = target
+        if !active.isEmpty {
+            let gram = active.map { i in active.map { j in (0..<n).reduce(0.0) { $0 + a[i][$1] * a[j][$1] / metric[$1] } } }
+            let residual = active.map { i in rhs[i] - (0..<n).reduce(0.0) { $0 + a[i][$1] * target[$1] } }
+            let lambda = denseSolve(gram, residual)
+            if lambda.contains(where: { !($0 >= -1e-14) }) { continue }
+            for (k, i) in active.enumerated() { for d in z.indices { z[d] += lambda[k] * a[i][d] / metric[d] } }
+        }
+        let scale = max(1.0, rhs.map(abs).max() ?? 0.0)
+        if a.indices.allSatisfy({ i in (0..<n).reduce(0.0) { $0 + a[i][$1] * z[$1] } >= rhs[i] - 1e-12 * scale }) { return (z, active) }
+    }
+    return nil
+}
+
+private func testW25SeedProjectionMetric() throws {
+    // (i) Coupled rows, unequal masses: compare with a brute-force active-set KKT oracle.
+    let mass = [1.0, 3.0, 0.5, 2.0, 7.0, 1.5]
+    let target = [0.1, -0.2, 0.3, 0.05, -0.1, 0.2]
+    let rows: [[(dof: Int, value: Double)]] = [
+        [(0, 1.0), (2, -0.6), (4, -0.4)],
+        [(1, 1.0), (3, -1.0)],
+        [(2, 0.7), (3, 0.7), (5, -1.0)],
+        [(0, -0.5), (5, 1.0), (4, 0.3)],
+    ]
+    let rhs = [0.4, 0.1, 0.35, 0.2]
+    func dense(_ row: [(dof: Int, value: Double)]) -> [Double] {
+        var v = Array(repeating: 0.0, count: mass.count)
+        for entry in row { v[entry.dof] += entry.value }
+        return v
+    }
+    let a = rows.map(dense)
+    guard case .solved(let z) = World.seedProjection(rows: rows, rhs: rhs, target: target, mass: mass),
+          let expected = kktProjection(a: a, rhs: rhs, target: target, metric: mass),
+          let unit = kktProjection(a: a, rhs: rhs, target: target, metric: Array(repeating: 1.0, count: mass.count)) else {
+        throw TestFailure.assertion("seed projection and oracle must solve the coupled problem")
+    }
+    let error = zip(z, expected.z).map { abs($0 - $1) }.max()!
+    let metricEffect = zip(expected.z, unit.z).map { abs($0 - $1) }.max()!
+    try expect(expected.active.count >= 2 && metricEffect > 1e-3, "fixture: at least two coupled active rows and a mass-sensitive optimum: active \(expected.active) effect \(metricEffect)")
+    try expect(error <= 1e-12, "seed projection must equal the KKT optimum in the mass metric: \(error)")
+    // (ii) Fixed particles in event pairs: B's three wall-side vertices are fixed; their displacement is 0 on the right side.
+    let radius = 0.005
+    let ca = Vec2(x: -radius - 0.25 * hContact, y: 0.0)
+    let cb = Vec2(x: radius + 0.25 * hContact, y: 0.001)
+    let bodyA = try fanKernel(boundary: circle(center: ca, radius: radius, count: 16), center: ca, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: 17))
+    let bodyB = try fanKernel(boundary: circle(center: cb, radius: radius, count: 16), center: cb, mu: 60.0, mass: 1e-4, fixed: [7, 8, 9])
+    var world = try World(bodies: [bodyA, bodyB])
+    let x0 = world.bodies.map(\.kernel.state.positions)
+    let y = world.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
+    let seed = world.feasibleSeed(x0: x0, y: y, w0: [], w1: [])
+    guard let zs = seed.z else { throw TestFailure.assertion("seed with fixed particles must be found: \(seed.reason)") }
+    let offset = world.makeLayout(bodyIndices: [0, 1]).particleOffsets[1]
+    let fixed = Set([7, 8, 9].map { $0 + offset })
+    let withFixed = seed.constraints.filter { fixed.contains($0.point) || fixed.contains($0.edge0) || fixed.contains($0.edge1) }
+    let slack = worstConstraintSlack(world, seed.constraints, x0: x0, z: zs, w0: [], w1: [])
+    try expect(!withFixed.isEmpty && [7, 8, 9].allSatisfy { zs[1][$0] == x0[1][$0] } && slack >= -1e-15, "fixed particles must stay at x0 and their constraints hold with zero fixed displacement: \(withFixed.count) constraints, slack \(slack)")
+    let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(result.stopReason.isSuccess && [7, 8, 9].allSatisfy { world.bodies[1].kernel.state.positions[$0] == x0[1][$0] }, "the step must advance with the fixed particles in place: \(result.stopReason)")
+    // (iii) Two moving bodies of unequal mass (B four times heavier per point): the seed z must be the mass-metric KKT
+    // projection of y onto the recorded two-sided constraints, which differs from the unit-metric projection.
+    let light = try fanKernel(boundary: circle(center: ca, radius: radius, count: 16), center: ca, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.25, y: 0.0), count: 17), tau: 0.04)
+    let heavy = try fanKernel(boundary: circle(center: cb, radius: radius, count: 16), center: cb, mu: 60.0, mass: 4e-4, velocities: Array(repeating: Vec2(x: -0.25, y: 0.0), count: 17), tau: 0.04)
+    let pair = try World(bodies: [light, heavy])
+    let px0 = pair.bodies.map(\.kernel.state.positions)
+    let py = pair.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
+    let pairSeed = pair.feasibleSeed(x0: px0, y: py, w0: [], w1: [])
+    guard let pz = pairSeed.z else { throw TestFailure.assertion("two-body seed must be found: \(pairSeed.reason)") }
+    let layout = pair.makeLayout(bodyIndices: [0, 1])
+    let flatX0 = pair.islandPositions(layout: layout, bodyPositions: px0)
+    func flat(_ values: [[Vec2]]) -> [Double] {
+        var out = Array(repeating: 0.0, count: layout.dofCount)
+        for (k, body) in values.enumerated() {
+            for (i, p) in body.enumerated() where layout.bodyDOFMaps[k][i] >= 0 { out[layout.bodyDOFMaps[k][i]] = p.x; out[layout.bodyDOFMaps[k][i] + 1] = p.y }
+        }
+        return out
+    }
+    var metric = Array(repeating: 0.0, count: layout.dofCount)
+    for (k, body) in pair.bodies.enumerated() {
+        for (i, inverse) in body.kernel.state.inverseMasses.enumerated() where layout.bodyDOFMaps[k][i] >= 0 {
+            metric[layout.bodyDOFMaps[k][i]] = 1.0 / inverse
+            metric[layout.bodyDOFMaps[k][i] + 1] = 1.0 / inverse
+        }
+    }
+    var pairRows: [[Double]] = []
+    var pairRHS: [Double] = []
+    for c in pairSeed.constraints {
+        var row = Array(repeating: 0.0, count: layout.dofCount)
+        var bound = 0.0
+        for (particle, coefficient) in [(c.point, 1.0), (c.edge0, -(1.0 - c.edgeParameter)), (c.edge1, -c.edgeParameter)] {
+            let base = layout.dofByParticle[particle]
+            row[base] += coefficient * c.normal.x
+            row[base + 1] += coefficient * c.normal.y
+            bound += coefficient * Vec2.dot(c.normal, flatX0[particle])
+        }
+        pairRows.append(row)
+        pairRHS.append(bound)
+    }
+    let pairTarget = flat(py)
+    guard let pairExpected = kktProjection(a: pairRows, rhs: pairRHS, target: pairTarget, metric: metric),
+          let pairUnit = kktProjection(a: pairRows, rhs: pairRHS, target: pairTarget, metric: Array(repeating: 1.0, count: metric.count)) else {
+        throw TestFailure.assertion("oracle must solve the recorded two-body constraints")
+    }
+    let correction = zip(flat(pz), pairTarget).map { abs($0 - $1) }.max()!
+    let pairError = zip(flat(pz), pairExpected.z).map { abs($0 - $1) }.max()!
+    let pairMetricEffect = zip(pairExpected.z, pairUnit.z).map { abs($0 - $1) }.max()!
+    try expect(pairSeed.constraints.contains { $0.pointOwner != $0.edgeOwner } && pairMetricEffect > 0.1 * correction, "fixture: cross-body constraints with a mass-sensitive projection: effect \(pairMetricEffect) of correction \(correction)")
+    try expect(pairError <= 1e-9 * correction, "the two-body seed must be the mass-metric projection: error \(pairError) of correction \(correction)")
+    print("W25 kktError=\(error) active=\(expected.active) unitMetricShift=\(metricEffect); twoBodyUnequalMass: constraints=\(pairSeed.constraints.count) active=\(pairExpected.active.count) |z-y|max=\(correction) kktError=\(pairError) unitMetricShift=\(pairMetricEffect); fixed: seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) withFixed=\(withFixed.count) slack=\(slack) step=\(result.stopReason) crossRows=\(result.segments.last!.crossRows)")
+}
+
+// MARK: W26 drag and material dissipation ledger against the energy balance under h-refinement
+
+private func testW26LedgerRefinement() throws {
+    let radius = 0.005
+    let frames = 24
+    func run(substeps: Int) throws -> (residual: Double, drag: Double, material: Double) {
+        let boundary = circle(center: .zero, radius: radius, count: 16)
+        let velocities = (boundary + [.zero]).map { Vec2(x: 0.01 * $0.x / radius + 0.1, y: -0.01 * $0.y / radius) }
+        let body = try fanKernel(boundary: boundary, center: .zero, mu: 60.0, mass: 0.1, velocities: velocities, airDrag: 0.1, tau: 0.04)
+        var world = try World(bodies: [body])
+        let masses = world.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
+        func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+        let kinetic0 = kinetic()
+        let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        var drag = 0.0
+        var material = 0.0
+        for frame in 0..<frames {
+            let result = world.step(dt: 2.0 * hSegment, substeps: substeps, gravity: .zero)
+            try expect(result.stopReason.isSuccess, "substeps \(substeps) frame \(frame): \(result.stopReason)")
+            for segment in result.segments {
+                try expect(segment.dragDissipation >= 0.0 && segment.materialDissipation >= 0.0, "dissipation must be nonnegative: drag \(segment.dragDissipation) material \(segment.materialDissipation)")
+                drag += segment.dragDissipation
+                material += segment.materialDissipation
+            }
+        }
+        let stored1 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        return ((kinetic() - kinetic0) + (stored1 - stored0) + drag + material, drag, material)
+    }
+    let coarse = try run(substeps: 8)
+    let fine = try run(substeps: 16)
+    // Implicit Euler dissipates O(h): the residual halves with h and its extrapolation 2 r(h/2) - r(h) vanishes, which holds
+    // only if the ledger books the true drag and material dissipation.
+    let ratio = coarse.residual / fine.residual
+    let extrapolated = 2.0 * fine.residual - coarse.residual
+    let scale = fine.drag + fine.material
+    try expect(fine.drag > 0.1 * scale && fine.material > 0.1 * scale, "fixture: both dissipations must matter: drag \(fine.drag) material \(fine.material)")
+    try expect(ratio >= 1.8 && ratio <= 2.2 && abs(extrapolated) <= 0.01 * scale, "the ledger residual must be first-order numerical dissipation: ratio \(ratio), extrapolated \(extrapolated) of \(scale)")
+    print("W26 frames=\(frames) residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(ratio) extrapolated=\(extrapolated) extrapolated/(drag+material)=\(extrapolated / scale) drag(16)=\(fine.drag) material(16)=\(fine.material)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -1291,6 +1702,15 @@ private enum WorldTestMain {
             ("W15 sustained wall push", testW15SustainedPush),
             ("W16 atomic seed failure", testW16AtomicSeedFailure),
             ("W17 relative CCD tunneling", testW17RelativeCCDTunneling),
+            ("W18 keyframe inside a segment", testW18KeyframeInsideSegment),
+            ("W19 hole ring in the world CCD", testW19HoleRingCCD),
+            ("W20 external quadrature arc-length weights", testW20QuadratureWeights),
+            ("W21 acceptance checks reject", testW21AcceptanceChecks),
+            ("W22 seed triangle check and successful split", testW22SeedTriangleAndSplit),
+            ("W23 two-body seed, post-Newton atomicity and split", testW23TwoBodySeedAtomicitySplit),
+            ("W24 ground seed constraint", testW24GroundSeed),
+            ("W25 seed projection mass metric and fixed particles", testW25SeedProjectionMetric),
+            ("W26 dissipation ledger under refinement", testW26LedgerRefinement),
         ]
         var failures = 0
         for (name, test) in tests {
