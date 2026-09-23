@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2344,8 +2344,8 @@
+@@ -2348,8 +2348,8 @@
              result.reserveCapacity(6)
              let b0 = dofByParticle[i0]
              if b0 >= 0 {

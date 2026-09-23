@@ -1,7 +1,7 @@
 #!/bin/bash
 # Perf-opt batch (orchestrator ruling 10): rebuilds KernelTests and WorldTests from the working tree, runs the green gates
 # with both sparse backends (Accelerate single-threaded and portable; WorldTests also with SWIFT_DETERMINISTIC_HASHING=1,
-# which fixes the one intentionally unstable W2 legacy line) and the red controls R1-R85.
+# which fixes the one intentionally unstable W2 legacy line) and the red controls R1-R91.
 # R1-R74 are the phase 3 P3-0 faults (phase3-p3-0-2026-09-24/math) regenerated against the current World.swift with the
 # same changed lines (R65-R68 re-indented inside the new segment-diagnostics switch, same text). R75-R85 belong to this
 # batch: R75 cache key without the backend and the drag coupling, R76 cache key with only the row widths (shape), R77 the next outer
@@ -9,7 +9,11 @@
 # margin factor 0.5, R80 broad-phase pairs left in sweep order, R81 convergedEnergy off also drops the last correction,
 # R82 linearResidual off returns before the low-rank Schur completion, R83 x and y entries of one triangle vertex swapped
 # in the material jacobian, R84 the shear strain-rate residual distributed over the sum (same value, other rounding), R85
-# the pattern builder reuses the previous row's slots when only the widths match.
+# the pattern builder reuses the previous row's slots when only the widths match. R86-R91 were added after the review:
+# R86 ledger off also skips the acceptance of the solved piece, R87 convergedEnergy off also drops the converged iterate
+# from the certified polyline, R88 segmentState off skips the end-state check of the acceptance, R89 one process-global
+# pattern cache for every World of capacity 16, R90 broad-phase margin factor 0.999 (below the proven bound 1), R91 the
+# broad phase detects non-finite input from its boxes only (min and max hide NaN).
 # A red diff patches World.swift or Kernel.swift; both are copied into the fault directory. Red controls run four at a
 # time. Optional: RED_LIST="R75 R80" runs only those, SKIP_GREEN=1 skips the green runs.
 set -euo pipefail
@@ -64,5 +68,5 @@ export MATH PROTOTYPE SCRATCH
 if [ -n "${RED_LIST:-}" ]; then
   printf '%s\n' $RED_LIST | xargs -P 4 -I{} bash -c 'red {}'
 else
-  seq -f 'R%g' 1 85 | xargs -P 4 -I{} bash -c 'red {}'
+  seq -f 'R%g' 1 91 | xargs -P 4 -I{} bash -c 'red {}'
 fi

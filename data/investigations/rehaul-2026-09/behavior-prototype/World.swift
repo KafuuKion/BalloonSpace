@@ -2287,12 +2287,24 @@ struct World {
                 hand += grabEnergy(inputs.switchedGrabs[b], at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
                 moveStart = inputs.switchedGrabs[b]
             }
-            precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")
             if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
                 hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
             }
         }
         return (gas, hand)
+    }
+
+    /// Contract of the input dispatcher, checked for every committed piece whatever the diagnostics switches: since the
+    /// piece start a grab changes its vertex or compliance only through an event recorded by `InputSchedule`, so the grab
+    /// the last recorded event left (or `grabs0` without one) has the current vertex and compliance. `inputWork` relies on
+    /// it. Returns the first body that breaks it.
+    func unrecordedGrabChange(grabs0: [GrabConstraint?]) -> Int? {
+        for b in bodies.indices {
+            let g1 = bodies[b].kernel.grab
+            let moveStart = inputs.grabSwitched[b] ? inputs.switchedGrabs[b] : grabs0[b]
+            if g1?.vertex != moveStart?.vertex || g1?.compliance != moveStart?.compliance { return b }
+        }
+        return nil
     }
 
     /// Fill step of the one-sided derivative stencil of the gas input work.
@@ -2494,6 +2506,8 @@ struct World {
             record.solverPolyline = polyline
             return .failed(record)
         }
+        let unrecorded = trial.unrecordedGrabChange(grabs0: inputStartGrabs)
+        precondition(unrecorded == nil, "a grab changes vertex or compliance only through a recorded event (body \(unrecorded ?? -1))")
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).

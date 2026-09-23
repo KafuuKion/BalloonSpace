@@ -11,5 +11,5 @@
 +                hand += grabEnergy(g1, at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
 +                moveStart = g1
              }
-             precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")
              if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
+                 hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)

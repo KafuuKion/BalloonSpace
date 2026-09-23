@@ -1143,7 +1143,9 @@ public enum BoundaryCCD {
     /// that diagonal, because each coordinate difference is at most the box extent in exact arithmetic and IEEE rounding of
     /// the subtraction, squares, sum and sqrt is monotone. Hence 256 eps times the global scale bounds every pair
     /// tolerance (the power-of-two factor is exact), and so does the margin for any factor >= 1; rounding of maxX + margin is
-    /// monotone in the margin, so a pair within the tolerance is within the margin. Non-finite input returns every pair.
+    /// monotone in the margin, so a pair within the tolerance is within the margin. Input with a non-finite coordinate of
+    /// any edge node, displacement or end position returns every pair: min and max do not propagate NaN (they return one
+    /// argument depending on the order), so the boxes alone cannot show it, and a NaN sort key would break the sweep.
     static func broadPhasePairs(positions: [Vec2], displacements: [Vec2], edges: [(i0: Int, i1: Int)]) -> [(Int, Int)] {
         let m = edges.count
         if m < 2 { return [] }
@@ -1154,10 +1156,12 @@ public enum BoundaryCCD {
         var scale = sqrt(Double.leastNormalMagnitude)
         var lower = Vec2(x: Double.infinity, y: Double.infinity)
         var upper = Vec2(x: -Double.infinity, y: -Double.infinity)
+        var finite = true
         for e in 0..<m {
             let a0 = positions[edges[e].i0], a1 = positions[edges[e].i1]
             let da0 = displacements[edges[e].i0], da1 = displacements[edges[e].i1]
             let a0End = a0 + da0, a1End = a1 + da1
+            finite = finite && a0.isFinite && a1.isFinite && da0.isFinite && da1.isFinite && a0End.isFinite && a1End.isFinite
             minX[e] = min(min(a0.x, a1.x), min(a0End.x, a1End.x))
             maxX[e] = max(max(a0.x, a1.x), max(a0End.x, a1End.x))
             minY[e] = min(min(a0.y, a1.y), min(a0End.y, a1End.y))
@@ -1169,7 +1173,7 @@ public enum BoundaryCCD {
             lower = Vec2(x: min(lower.x, minX[e]), y: min(lower.y, minY[e]))
             upper = Vec2(x: max(upper.x, maxX[e]), y: max(upper.y, maxY[e]))
         }
-        guard lower.isFinite && upper.isFinite && scale.isFinite else {
+        guard finite && scale.isFinite else {
             // Non-finite input: fall back to every pair so the exact code sees exactly what it saw before.
             var all: [(Int, Int)] = []
             for i in 0..<m { for j in (i + 1)..<m { all.append((i, j)) } }

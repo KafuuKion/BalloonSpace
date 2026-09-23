@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2544,7 +2544,7 @@
+@@ -2558,7 +2558,7 @@
          diagnostic.fills = inputStartFills
          diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
          diagnostic.gasInputWork = inputWork.gas
