@@ -1,0 +1,11 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -516,7 +516,7 @@
+ 
+     /// P_sep = F_sep / l_ref, l_ref = 2 sqrt(A_normal/pi) of the smaller body (a window pair passes only the ball).
+     static func pressure(force: Double = defaultForce, normalAreas: [Double]) -> Double {
+-        force / (2.0 * sqrt(normalAreas.min()! / Double.pi))
++        force / (2.0 * sqrt(normalAreas.max()! / Double.pi))
+     }
+ 
+     func energy(area: Double) -> Double {

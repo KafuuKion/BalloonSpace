@@ -15,7 +15,9 @@ build() { # $1 directory holding P3ContactMath.swift and P3ContactMathTests.swif
 }
 
 # Red control -> gates that must FAIL under it.
-REDS="RF1:F2f RF2:F3f RF4:F1 RF6:F4 RB1:G5f RB3:G1 RG1:G1 RO1:O2 RO2:O5 RO3:O3"
+REDS="RF1:F2f RF2:F3f RF4:F1 RF6:F4 RF7:F1 RF8:F1 RF9:F1 RF10:F3f RF11:F3f RB1:G5f RB3:G1 RB4:G1 RB5:G1 RB6:G1 RB7:G1 RB8:G1 RG1:G1 RO1:O2 RO2:O5 RO3:O3 RO4:O5 RO5:O5"
+red_count=0
+for entry in $REDS; do red_count=$((red_count + 1)); done
 problems=0
 
 build "$PROTOTYPE" "$SCRATCH/green"
@@ -40,7 +42,8 @@ for entry in $REDS; do
   fi
   "$SCRATCH/$fault/tests" > "$MATH/red-$fault.log" 2>&1 || true
   result="$(tail -1 "$MATH/red-$fault.log")"
-  failing="$(grep -o '^FAIL [A-Za-z0-9]*' "$MATH/red-$fault.log" | cut -d' ' -f2 | tr '\n' ' ')"
+  # A red log without any FAIL line must reach the per-gate check below, not trip set -e here.
+  failing="$({ grep -o '^FAIL [A-Za-z0-9]*' "$MATH/red-$fault.log" || true; } | cut -d' ' -f2 | tr '\n' ' ')"
   status="ok"
   for gate in ${gates//,/ }; do
     if ! grep -q "^FAIL $gate " "$MATH/red-$fault.log"; then
@@ -59,4 +62,4 @@ if [[ $problems -ne 0 ]]; then
   echo "run-math: $problems check(s) failed"
   exit 1
 fi
-echo "run-math: green 12/12 and all 10 red controls turned their gates red"
+echo "run-math: green 12/12 and all $red_count red controls turned their gates red"

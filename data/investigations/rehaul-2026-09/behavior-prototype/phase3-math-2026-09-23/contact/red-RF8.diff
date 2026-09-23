@@ -1,0 +1,12 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -140,7 +140,8 @@
+         }
+         return FrictionFrame(
+             particles: particles, coefficients: coefficients, startPositions: particles.map { positions[$0] },
+-            normal: normal, tangent: normal.perpendicularCCW, normalForce: lambda
++            normal: normal, tangent: normal.perpendicularCCW,
++            normalForce: -SelfContactBarrier.evaluate(distance: closest.distance, stiffnessKappa: kappa).firstDerivative
+         )
+     }
+ 

@@ -160,6 +160,8 @@ private struct FrictionFixture {
     let groundY: Double?
     /// Particles moved with the prescribed geometry (window node); their segment-end positions carry W1 - W0.
     let prescribed: [Int]
+    /// Independent lambda readings for the log (central-difference net barrier force, closest-edge-only value).
+    let lambdaNote: String
 
     var dofCount: Int { dofByParticle.reduce(0) { max($0, $1 + 2) } }
     var allFree: Bool { frame.particles.allSatisfy { dofByParticle[$0] >= 0 } }
@@ -182,6 +184,37 @@ private struct FrictionFixture {
         x[frame.particles[pick]] += frame.tangent * ((slip - current) / frame.coefficients[pick])
         return x
     }
+}
+
+/// Independent frame direction check: t is a unit vector orthogonal to n, moving the source along n leaves s
+/// unchanged and moving it along perp(n) changes s by the same amount (up to the orientation sign).
+private func checkFrameDirections(_ name: String, frame: FrictionFrame, mu: Double) throws {
+    let row = FrictionRow(frame: frame, mu: mu, h: substepH)
+    let delta = row.epsilon
+    var positions = Array(repeating: Vec2.zero, count: (frame.particles.max() ?? 0) + 1)
+    for (k, particle) in frame.particles.enumerated() { positions[particle] = frame.startPositions[k] }
+    let q = frame.particles[0]
+    var alongNormal = positions
+    alongNormal[q] += frame.normal * delta
+    var alongPerpendicular = positions
+    alongPerpendicular[q] += frame.normal.perpendicularCCW * delta
+    let normalSlip = row.slip(positions: alongNormal)
+    let perpendicularSlip = row.slip(positions: alongPerpendicular)
+    try expect(abs(frame.normal.length - 1.0) <= 1e-12 && abs(frame.tangent.length - 1.0) <= 1e-12
+               && abs(Vec2.dot(frame.tangent, frame.normal)) <= 1e-12
+               && abs(normalSlip) <= 1e-9 * delta && abs(abs(perpendicularSlip) - delta) <= 1e-9 * delta,
+               "\(name): frame directions |n|=\(frame.normal.length) |t|=\(frame.tangent.length) t.n=\(Vec2.dot(frame.tangent, frame.normal)) ds(n)/eps=\(normalSlip / delta) ds(perp n)/eps=\(perpendicularSlip / delta)")
+}
+
+/// |d(kappa*Psi_target)/dx_q| by central differences of the target energy alone: the net source force including the
+/// PP correction, not split by group (design A.2).
+private func netBarrierForce(positions: [Vec2], source q: Int, kappa: Double, target: BoundaryIntegratedContact.TargetGraph) -> Double {
+    var dof = Array(repeating: -1, count: positions.count)
+    dof[q] = 0
+    let g = finiteDifferenceGradient(positions: positions, dofByParticle: dof, dofCount: 2, step: 1e-10) {
+        BoundaryIntegratedContact.evaluate(positions: $0, sources: [q], kappas: [kappa], target: target, dofByParticle: dof, dofCount: 2).energy
+    }
+    return sqrt(g[0] * g[0] + g[1] * g[1])
 }
 
 /// Regular pentagon target ring (particles 0-4) with a source particle 5 placed 0.5*h_hat off edge 1-2 at alpha.
@@ -213,7 +246,14 @@ private func frictionFixtures() throws -> [FrictionFixture] {
     try expect((peFrame.normal - pe.outward).length <= 1e-9, "PE normal \(peFrame.normal) vs outward \(pe.outward)")
     try expect(peFrame.particles == [5, 1, 2] && abs(peFrame.coefficients[1] + 0.63) <= 1e-9 && abs(peFrame.coefficients[2] + 0.37) <= 1e-9,
                "PE beta \(peFrame.particles) \(peFrame.coefficients)")
-    fixtures.append(FrictionFixture(name: "PE", startPositions: pe.positions, dofByParticle: identityDOFs(6), frame: peFrame, mu: mu, groundY: nil, prescribed: []))
+    try checkFrameDirections("PE", frame: peFrame, mu: mu)
+    // Only edge 1-2 is within h_hat, so lambda is also the single-edge barrier force -kappa*b'(0.5*h_hat).
+    let peNet = netBarrierForce(positions: pe.positions, source: 5, kappa: 2500.0, target: peTarget)
+    let peSingle = -SelfContactBarrier.evaluate(distance: 0.5 * barrierH, stiffnessKappa: 2500.0).firstDerivative
+    try expect(abs(peFrame.normalForce - peNet) <= 1e-6 * peNet && abs(peFrame.normalForce - peSingle) <= 1e-9 * peSingle,
+               "PE lambda \(peFrame.normalForce) vs net FD \(peNet), -kappa*b'(0.5h) \(peSingle)")
+    fixtures.append(FrictionFixture(name: "PE", startPositions: pe.positions, dofByParticle: identityDOFs(6), frame: peFrame, mu: mu, groundY: nil, prescribed: [],
+                                    lambdaNote: "net FD \(peNet) -kappa*b'(0.5h) \(peSingle)"))
 
     // Concave PE+PP: the reflex vertex 3 of a notched target; the source sits on the 150-degree exterior bisector
     // 0.8*h_hat from the vertex, so both PE edges and the PP correction at vertex 3 are active.
@@ -228,7 +268,17 @@ private func frictionFixtures() throws -> [FrictionFixture] {
         throw TestFailure.assertion("concave frame missing")
     }
     try expect(abs(notchFrame.normal.x) <= 1e-9 && notchFrame.normal.y > 0.0, "concave normal \(notchFrame.normal)")
-    fixtures.append(FrictionFixture(name: "concave PE+PP", startPositions: notch, dofByParticle: identityDOFs(6), frame: notchFrame, mu: mu, groundY: nil, prescribed: []))
+    try checkFrameDirections("concave PE+PP", frame: notchFrame, mu: mu)
+    // Two PE edges plus the PP correction: lambda is the net force, which differs from the closest edge alone.
+    let notchNet = netBarrierForce(positions: notch, source: 5, kappa: 2500.0, target: notchTarget)
+    guard let closestEdge = SelfContactBarrier.pointEdgeDistance(vertex: notch[5], edge0: notch[2], edge1: notch[3]) else {
+        throw TestFailure.assertion("concave closest edge distance missing")
+    }
+    let notchClosest = -SelfContactBarrier.evaluate(distance: closestEdge.distance, stiffnessKappa: 2500.0).firstDerivative
+    try expect(abs(notchFrame.normalForce - notchNet) <= 1e-6 * notchNet && abs(notchNet - notchClosest) >= 0.05 * notchNet,
+               "concave lambda \(notchFrame.normalForce) vs net FD \(notchNet) (closest edge alone \(notchClosest))")
+    fixtures.append(FrictionFixture(name: "concave PE+PP", startPositions: notch, dofByParticle: identityDOFs(6), frame: notchFrame, mu: mu, groundY: nil, prescribed: [],
+                                    lambdaNote: "net FD \(notchNet) closest edge alone \(notchClosest)"))
 
     // Window node source: particle 5 is a prescribed window node against the free ball edge 1-2.
     let window = pentagonWithSource(alpha: 0.58)
@@ -238,7 +288,11 @@ private func frictionFixtures() throws -> [FrictionFixture] {
     guard let windowFrame = FrictionFrame.pointTarget(positions: window.positions, source: 5, kappa: 900.0, target: windowTarget) else {
         throw TestFailure.assertion("window frame missing")
     }
-    fixtures.append(FrictionFixture(name: "window node", startPositions: window.positions, dofByParticle: windowDOFs, frame: windowFrame, mu: muWindow, groundY: nil, prescribed: [5]))
+    try checkFrameDirections("window node", frame: windowFrame, mu: muWindow)
+    let windowNet = netBarrierForce(positions: window.positions, source: 5, kappa: 900.0, target: windowTarget)
+    try expect(abs(windowFrame.normalForce - windowNet) <= 1e-6 * windowNet, "window lambda \(windowFrame.normalForce) vs net FD \(windowNet)")
+    fixtures.append(FrictionFixture(name: "window node", startPositions: window.positions, dofByParticle: windowDOFs, frame: windowFrame, mu: muWindow, groundY: nil, prescribed: [5],
+                                    lambdaNote: "net FD \(windowNet)"))
 
     // Ground: one boundary point 0.5*h_hat above the static half-plane.
     let groundY = 0.013
@@ -249,7 +303,9 @@ private func frictionFixtures() throws -> [FrictionFixture] {
     }
     let expectedLambda = -SelfContactBarrier.evaluate(distance: 0.5 * barrierH, stiffnessKappa: kappa).firstDerivative
     try expect(abs(groundFrame.normalForce - expectedLambda) <= 1e-9 * expectedLambda, "ground lambda \(groundFrame.normalForce) vs \(expectedLambda)")
-    fixtures.append(FrictionFixture(name: "ground", startPositions: groundPositions, dofByParticle: [0], frame: groundFrame, mu: muWindow, groundY: groundY, prescribed: []))
+    try checkFrameDirections("ground", frame: groundFrame, mu: muWindow)
+    fixtures.append(FrictionFixture(name: "ground", startPositions: groundPositions, dofByParticle: [0], frame: groundFrame, mu: muWindow, groundY: groundY, prescribed: [],
+                                    lambdaNote: "-kappa*b'(0.5h) \(expectedLambda)"))
     return fixtures
 }
 
@@ -329,7 +385,7 @@ private func testF1FrictionDerivatives() throws {
         let below = row.evaluate(positions: fixture.positions(slip: epsilon * (1.0 - 1e-6), seed: 5), dofByParticle: fixture.dofByParticle).denseGradient(dofCount: dofCount)
         let above = row.evaluate(positions: fixture.positions(slip: epsilon * (1.0 + 1e-6), seed: 5), dofByParticle: fixture.dofByParticle).denseGradient(dofCount: dofCount)
         let jump = norm(difference(above, below)) / norm(above)
-        say("\(fixture.name): lambda=\(fixture.frame.normalForce) particles=\(fixture.frame.particles) coefficients=\(fixture.frame.coefficients) gradFD=\(worstGradient) hessFD=\(worstHessian) eig=[\(eigen.min), \(eigen.max)] jump(eps)=\(jump)")
+        say("\(fixture.name): lambda=\(fixture.frame.normalForce) (\(fixture.lambdaNote)) t=\(fixture.frame.tangent) particles=\(fixture.frame.particles) coefficients=\(fixture.frame.coefficients) gradFD=\(worstGradient) hessFD=\(worstHessian) eig=[\(eigen.min), \(eigen.max)] jump(eps)=\(jump)")
         try expect(jump <= 1e-9, "\(fixture.name): gradient jump across eps \(jump)")
     }
 }
@@ -452,18 +508,30 @@ private func creepRun(ratio: Double, steps: Int = 60) throws -> CreepRun {
 
 private func testF3DissipationSign() throws {
     var worst = Double.infinity
+    var worstLedger = 0.0
     for fixture in try frictionFixtures() {
         let row = fixture.row()
+        let scale = fixture.mu * fixture.frame.normalForce
+        // A resting contact (s = 0) books no dissipation.
+        let rest = row.dissipation(positions: fixture.startPositions)
+        try expect(rest == 0.0, "\(fixture.name): frictionDissipation at s=0 is \(rest) J")
         for (index, fraction) in [0.3, 1.0, 3.0].enumerated() {
             let x = fixture.positions(slip: (index % 2 == 0 ? -1.0 : 1.0) * fraction * row.epsilon, seed: 41 + UInt64(index))
-            worst = min(worst, row.dissipation(positions: x))
+            let dissipation = row.dissipation(positions: x)
+            worst = min(worst, dissipation)
+            // Ledger value mu*lambda*f1(|s|)*|s| with f1 written out here: 2r - r^2 below eps, 1 above (r = |s|/eps).
+            let y = abs(row.slip(positions: x))
+            let r = y / row.epsilon
+            let expected = scale * (r < 1.0 ? 2.0 * r - r * r : 1.0) * y
+            worstLedger = max(worstLedger, abs(dissipation - expected) / (scale * row.epsilon))
         }
     }
+    try expect(worstLedger <= 1e-12, "frictionDissipation differs from mu*lambda*f1(|s|)*|s| by \(worstLedger) of mu*lambda*eps")
     for ratio in [0.25, 0.5, 0.9, 1.5] {
         let run = try creepRun(ratio: ratio, steps: 20)
         worst = min(worst, run.minDissipation)
     }
-    say("min frictionDissipation over F1 fixtures and F4 steps = \(worst) J")
+    say("min frictionDissipation over F1 fixtures and F4 steps = \(worst) J; ledger vs mu*lambda*f1(|s|)|s| max \(worstLedger) of mu*lambda*eps, s=0 gives 0")
     try expect(worst >= -1e-15, "negative friction dissipation \(worst)")
 }
 
@@ -472,22 +540,25 @@ private func testF4CreepAndSlide() throws {
     let mu = FrictionCoefficient.mu(slider: 60)
     let lambda = m * 0.117 * 9.81
     let creepSpeed = FrictionCoefficient.defaultCreepSpeed
+    // Every ratio runs and prints before the gate decides, so a red control shows all the cases it turns red.
+    var failures: [String] = []
     for ratio in [0.25, 0.5, 0.9, 1.5] {
         let run = try creepRun(ratio: ratio)
         let lambdaError = abs(run.frozenLambda - lambda) / lambda
-        try expect(lambdaError <= 1e-9, "ratio \(ratio): frozen lambda \(run.frozenLambda) vs m*r*g \(lambda)")
+        if lambdaError > 1e-9 { failures.append("ratio \(ratio): frozen lambda \(run.frozenLambda) vs m*r*g \(lambda)") }
         if ratio < 1.0 {
             let expected = creepSpeed * (1.0 - sqrt(1.0 - ratio))
             let error = abs(run.velocity - expected) / expected
             say("F_t/(mu*lambda)=\(ratio): creep \(run.velocity) m/s expected \(expected) relative error \(error) lambda error \(lambdaError) Newton max \(run.maxIterations)")
-            try expect(error <= 0.02, "ratio \(ratio): creep speed error \(error)")
+            if error > 0.02 { failures.append("ratio \(ratio): creep speed error \(error)") }
         } else {
             let expected = (ratio - 1.0) * mu * lambda / m
             let error = abs(run.acceleration - expected) / expected
             say("F_t/(mu*lambda)=\(ratio): acceleration \(run.acceleration) m/s^2 expected \(expected) relative error \(error) velocity \(run.velocity) Newton max \(run.maxIterations)")
-            try expect(error <= 0.02, "ratio \(ratio): sliding acceleration error \(error)")
+            if error > 0.02 { failures.append("ratio \(ratio): sliding acceleration error \(error)") }
         }
     }
+    try expect(failures.isEmpty, failures.joined(separator: "; "))
 }
 
 // MARK: - G1 Huber anchor
@@ -514,10 +585,41 @@ private func anchorFixture() -> AnchorFixture {
     return AnchorFixture(positions: positions, particles: support.particles, weights: support.weights, masses: masses)
 }
 
+/// Arc-length shape of the grab weights on a regular 64-gon of radius R: the grab point sits 0.1R radially outside
+/// vertex 0, so the foot is vertex 0 and the arc to vertex k is min(k, n-k)*L (L the edge length) on both sides.
+private func checkGrabWeightShape() throws -> String {
+    let n = 64
+    let radius = 0.15
+    let ring = (0..<n).map { k -> Vec2 in
+        let angle = 2.0 * Double.pi * Double(k) / Double(n)
+        return Vec2(x: 0.4 + radius * cos(angle), y: 0.3 + radius * sin(angle))
+    }
+    let center = Vec2(x: 0.4, y: 0.3)
+    let point = center + (ring[0] - center) * 1.1
+    let sigma = GrabWeights.sigma(area: Double.pi * radius * radius)
+    try expect(abs(sigma - 0.3 * radius) <= 1e-15, "sigma(pi R^2) = \(sigma), expected 0.3R")
+    let shape = GrabWeights.gaussianArcLength(positions: ring, ring: Array(0..<n), point: point, sigma: sigma)
+    guard let peakIndex = shape.particles.firstIndex(of: 0) else { throw TestFailure.assertion("grab weights: foot vertex 0 missing") }
+    let peak = shape.weights[peakIndex]
+    let edge = 2.0 * radius * sin(Double.pi / Double(n))
+    var worst = 0.0
+    for k in [1, 2, 3, 5, 8, 13] {
+        let arc = Double(k) * edge
+        let expected = exp(-0.5 * arc * arc / (sigma * sigma))
+        for vertex in [k, n - k] {
+            guard let index = shape.particles.firstIndex(of: vertex) else { throw TestFailure.assertion("grab weights: vertex \(vertex) (arc \(arc) m) dropped") }
+            worst = max(worst, abs(shape.weights[index] / peak - expected) / expected)
+        }
+    }
+    try expect(worst <= 1e-10, "grab weights differ from exp(-arc^2/(2 sigma^2)) relative to the foot by \(worst)")
+    return "regular 64-gon: support=\(shape.particles.count) w_k/w_0 vs exp(-arc^2/2sigma^2) at k=+-1..13 max relative error \(worst)"
+}
+
 private func testG1HuberAnchor() throws {
     let fixture = anchorFixture()
     let weightSum = fixture.weights.reduce(0.0, +)
     try expect(abs(weightSum - 1.0) <= 1e-14 && fixture.particles.count >= 20, "anchor weights: sum \(weightSum), support \(fixture.particles.count)")
+    say(try checkGrabWeightShape())
     let mass = 0.03
     let omega = 26.0
     let zeta = 0.9
@@ -563,6 +665,8 @@ private func testG1HuberAnchor() throws {
         var worstHessian = 0.0
         var worstEigen = 0.0
         var maxForce = 0.0
+        var worstReadout = 0.0
+        var worstUniform = 0.0
         var rowProblems: [String] = []
         for fraction in [0.5, 1.0 - 1e-9, 1.0 + 1e-9, 3.0] {
             let term = build(fraction * kink)
@@ -586,16 +690,51 @@ private func testG1HuberAnchor() throws {
             }
             let spectrum = try checkPSD(hessian, rankOne: false, label: label)
             worstEigen = min(worstEigen, spectrum.min / spectrum.max)
-            let force = term.force(positions: deformed).length
+            let forceVector = term.force(positions: deformed)
+            let force = forceVector.length
             maxForce = max(maxForce, force)
             try expect(force <= term.forceCap * (1.0 + 1e-12), "\(label): force \(force) above cap \(term.forceCap)")
+            // Readout sign: the weights sum to 1, so -dE/da is minus the particle gradients summed, and it points from
+            // the anchor back toward the target.
+            var gradientSum = Vec2.zero
+            for particle in 0..<fixture.positions.count { gradientSum += Vec2(x: gradient[2 * particle], y: gradient[2 * particle + 1]) }
+            let readout = (forceVector + gradientSum).length / term.forceCap
+            worstReadout = max(worstReadout, readout)
+            try expect(readout <= 1e-12 && Vec2.dot(forceVector, term.anchor(positions: deformed) - term.target) < 0.0,
+                       "\(label): force readout \(forceVector) is not -sum(dE/dx_i) \(gradientSum * -1.0)")
+            if name == "move" && (fraction == 0.5 || fraction == 3.0) {
+                // Uniform acceleration field: -dE/dx_i / m_i is the same vector for every particle.
+                let reference = Vec2(x: gradient[0], y: gradient[1]) / fixture.masses[0]
+                for particle in 0..<fixture.positions.count {
+                    let perMass = Vec2(x: gradient[2 * particle], y: gradient[2 * particle + 1]) / fixture.masses[particle]
+                    worstUniform = max(worstUniform, (perMass - reference).length / reference.length)
+                }
+                try expect(worstUniform <= 1e-12, "\(label): move force per mass is not uniform (\(worstUniform))")
+            }
             if contribution.rows.count != (fraction <= 1.0 ? 2 : 1) { rowProblems.append("\(label): \(contribution.rows.count) rows") }
         }
         let cap3 = build(3.0 * kink).force(positions: deformed).length
-        say("\(name): k=\(build(0.0).stiffness) F=\(cap) r_c=\(kink) support=\(build(0.0).particles.count) gradFD=\(worstGradient) hessFD=\(worstHessian) minEig/maxEig=\(worstEigen) |force|max=\(maxForce) |force|(3r_c)=\(cap3) jump(r_c)=\(jump)")
+        let uniform = name == "move" ? " force/m_i spread=\(worstUniform)" : ""
+        say("\(name): k=\(build(0.0).stiffness) F=\(cap) r_c=\(kink) support=\(build(0.0).particles.count) gradFD=\(worstGradient) hessFD=\(worstHessian) minEig/maxEig=\(worstEigen) |force|max=\(maxForce) |force|(3r_c)=\(cap3) jump(r_c)=\(jump) |force+sum grad|/F=\(worstReadout)\(uniform)")
         try expect(abs(cap3 - cap) <= 1e-12 * cap, "\(name): saturated force \(cap3) is not the cap \(cap)")
         try expect(rowProblems.isEmpty, "row structure (two rows inside r_c, one beyond): \(rowProblems)")
     }
+    // Hand damping in physical units: stiffness c/h, kink h*F_d/c, and D_hand = h*phi(|u|/h) with phi the (c, F_d)
+    // Huber in velocity written out here; the builder places u = direction*r, so |u| = r.
+    let hand = builders[1].1
+    let criticalSpeed = cap / c
+    func phi(_ v: Double) -> Double { v <= criticalSpeed ? 0.5 * c * v * v : cap * (v - 0.5 * criticalSpeed) }
+    try expect(abs(hand(0.0).stiffness - c / h) <= 1e-14 * c / h && abs(hand(0.0).kinkRadius - h * criticalSpeed) <= 1e-14 * h * criticalSpeed,
+               "hand damping: stiffness \(hand(0.0).stiffness) vs c/h \(c / h), kink \(hand(0.0).kinkRadius) vs h*F_d/c \(h * criticalSpeed)")
+    var worstUnits = 0.0
+    for fraction in [0.5, 3.0] {
+        let r = fraction * h * criticalSpeed
+        let energy = hand(r).evaluate(positions: deformed, dofByParticle: dofByParticle).energy
+        let expected = h * phi(r / h)
+        worstUnits = max(worstUnits, abs(energy - expected) / expected)
+    }
+    say("hand damping units: k=c/h=\(c / h) r_c=h*F_d/c=\(h * criticalSpeed) m; D_hand vs h*phi(|u|/h) at |u|/(h v_c)=0.5 and 3 max relative error \(worstUnits)")
+    try expect(worstUnits <= 1e-10, "hand damping: D_hand differs from h*phi(|u|/h) by \(worstUnits)")
 }
 
 private func testG5RelativeDamping() throws {
@@ -929,23 +1068,75 @@ private func testO4SeparationDerivatives() throws {
     try expect(abs(above - below) <= 1e-9 && valueJump <= 1e-9, "Hub is not C1 at A_c")
 }
 
+/// Proper crossings of the two single-ring boundaries, edge parameters taken half-open so a vertex counts once.
+private func boundaryCrossings(_ pair: PolygonPair) -> [Vec2] {
+    let a = pair.first[0].indices
+    let b = pair.second[0].indices
+    var points: [Vec2] = []
+    for i in a.indices {
+        let p = pair.positions[a[i]]
+        let d = pair.positions[a[(i + 1) % a.count]] - p
+        for j in b.indices {
+            let c = pair.positions[b[j]]
+            let g = pair.positions[b[(j + 1) % b.count]] - c
+            let denominator = Vec2.cross(d, g)
+            if denominator == 0.0 { continue }
+            let t = Vec2.cross(c - p, g) / denominator
+            let u = Vec2.cross(c - p, d) / denominator
+            if t >= 0.0 && t < 1.0 && u >= 0.0 && u < 1.0 { points.append(p + d * t) }
+        }
+    }
+    return points
+}
+
 private func testO5SeparationBounds() throws {
     let potential = separationPotential()
+    // Smaller-body rule for l_ref, in both argument orders.
+    let smallArea = Double.pi * 0.1 * 0.1
+    let bigArea = Double.pi * 0.15 * 0.15
+    let smallerPressure = SeparationPotential.defaultForce / (2.0 * 0.1)
+    for areas in [[smallArea, bigArea], [bigArea, smallArea]] {
+        let value = SeparationPotential.pressure(normalAreas: areas)
+        try expect(abs(value - smallerPressure) <= 1e-14 * smallerPressure, "P_sep(\(areas))=\(value), expected F_sep/(2 sqrt(A_small/pi))=\(smallerPressure)")
+    }
+    // Net force on one body: for a single lens, the net area gradient over the first body's particles has the length
+    // of the chord between the two boundary crossings, so the net E_sep force is P_sep*Hub'*chord, at most
+    // F_sep*chord/l_ref <= F_sep*D/l_ref with D the body's diameter.
+    let lRef = 2.0 * sqrt(bigArea / Double.pi)
     var worstEnergy = -Double.infinity
-    var worstForce = -Double.infinity
+    var worstChord = 0.0
+    var maxNetRatio = 0.0
+    var maxBoundRatio = 0.0
+    var lensSteps = 0
     var maxArea = 0.0
     for step in 0...40 {
         let pair = balloonPair(separation: 0.31 - 0.3 * Double(step) / 40.0)
         let result = overlap(pair)
         maxArea = max(maxArea, result.area)
         let contribution = potential.evaluate(overlap: result, dofByParticle: identityDOFs(pair.positions.count))
-        let force = norm(contribution.denseGradient(dofCount: 2 * pair.positions.count))
-        let areaGradient = norm(result.gradient.flatMap { [$0.x, $0.y] })
         worstEnergy = max(worstEnergy, contribution.energy - potential.pressure * result.area)
-        worstForce = max(worstForce, force - potential.pressure * areaGradient * (1.0 + 1e-12))
+        let crossings = boundaryCrossings(pair)
+        if result.area <= 0.0 || crossings.count != 2 { continue }
+        lensSteps += 1
+        let gradient = contribution.denseGradient(dofCount: 2 * pair.positions.count)
+        var netArea = Vec2.zero
+        var netForce = Vec2.zero
+        var diameter = 0.0
+        let firstIndices = pair.first[0].indices
+        for particle in firstIndices {
+            netArea += result.gradient[particle]
+            netForce += Vec2(x: gradient[2 * particle], y: gradient[2 * particle + 1])
+            for other in firstIndices { diameter = max(diameter, (pair.positions[particle] - pair.positions[other]).length) }
+        }
+        let chord = (crossings[0] - crossings[1]).length
+        worstChord = max(worstChord, abs(netArea.length - chord) / chord)
+        maxNetRatio = max(maxNetRatio, netForce.length / SeparationPotential.defaultForce)
+        maxBoundRatio = max(maxBoundRatio, netForce.length / (SeparationPotential.defaultForce * diameter / lRef))
     }
-    say("sweep to A_ov=\(maxArea) m^2: max(E_sep - P A_ov)=\(worstEnergy) J max(|grad E| - P|grad A|)=\(worstForce) N")
-    try expect(worstEnergy <= 1e-15 && worstForce <= 0.0, "E_sep exceeds P_sep*A_ov or the saturated force")
+    say("sweep to A_ov=\(maxArea) m^2: max(E_sep - P A_ov)=\(worstEnergy) J; \(lensSteps) single-lens steps: ||sum_first dA/dx| - chord|/chord max=\(worstChord), |net E_sep force|/F_sep max=\(maxNetRatio), /(F_sep*D/l_ref) max=\(maxBoundRatio)")
+    try expect(worstEnergy <= 1e-15, "E_sep exceeds P_sep*A_ov")
+    try expect(lensSteps >= 20 && worstChord <= 1e-9, "net area gradient on one body is not the chord (\(worstChord), \(lensSteps) lens steps)")
+    try expect(maxBoundRatio <= 1.0 + 1e-12, "net E_sep force on one body exceeds F_sep*D/l_ref (ratio \(maxBoundRatio))")
     // Design C.2 quoted values for round (l_ref ~= 0.306 m, P_sep ~= 0.33 N/m).
     let round = SeparationPotential(pressure: SeparationPotential.pressure(normalAreas: [Double.pi * 0.153 * 0.153]), saturationArea: SeparationPotential.defaultSaturationArea)
     let normalArea = Double.pi * 0.153 * 0.153

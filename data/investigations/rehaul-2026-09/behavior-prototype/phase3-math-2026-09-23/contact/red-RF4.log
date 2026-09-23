@@ -9,7 +9,7 @@ RUN F2f friction Galilean invariance (function level)
   ground: translation ds/eps=6.661338147750939e-11 dD=3.897408966566154e-11 dgrad=1.9493087831766607e-10; uniform n/a (static half-plane)
 PASS F2f F2f friction Galilean invariance (function level)
 RUN F3f friction dissipation sign (F1 fixtures and F4 steps)
-  min frictionDissipation over F1 fixtures and F4 steps = 5.651316197337766e-12 J
+  min frictionDissipation over F1 fixtures and F4 steps = 5.651316197337766e-12 J; ledger vs mu*lambda*f1(|s|)|s| max 1.836185709181275e-16 of mu*lambda*eps, s=0 gives 0
 PASS F3f F3f friction dissipation sign (F1 fixtures and F4 steps)
 RUN F4 static creep and sliding (single-particle implicit step)
   F_t/(mu*lambda)=0.25: creep 1.3397459595054784e-05 m/s expected 1.339745962155614e-05 relative error 1.9780882151218116e-09 lambda error 0.0 Newton max 100
@@ -18,9 +18,11 @@ RUN F4 static creep and sliding (single-particle implicit step)
   F_t/(mu*lambda)=1.5: acceleration 0.2152068750005398 m/s^2 expected 0.21520687500000002 relative error 2.508239732456275e-12 velocity 0.05380171875013495 Newton max 3
 PASS F4 F4 static creep and sliding (single-particle implicit step)
 RUN G1 Huber anchor derivatives, C1 and force cap
-  grab: k=20.279999999999998 F=2.0 r_c=0.09861932938856018 support=39 gradFD=4.9240025934478605e-08 hessFD=3.26572407891294e-09 minEig/maxEig=-7.03626740880533e-17 |force|max=2.0 |force|(3r_c)=2.0 jump(r_c)=9.997355266157745e-13
-  hand damping: k=336.96000000000004 F=2.0 r_c=0.005935422602089268 support=39 gradFD=3.90182860795389e-07 hessFD=3.3940077833056175e-08 minEig/maxEig=-4.265945192886264e-17 |force|max=1.9999999999999998 |force|(3r_c)=1.9999999999999996 jump(r_c)=9.965297305038042e-13
-  move: k=20.279999999999998 F=2.0 r_c=0.09861932938856018 support=64 gradFD=1.359451635036461e-07 hessFD=1.3019403847354823e-08 minEig/maxEig=-1.900486137293763e-16 |force|max=2.0 |force|(3r_c)=2.0 jump(r_c)=9.996280792819555e-13
+  regular 64-gon: support=39 w_k/w_0 vs exp(-arc^2/2sigma^2) at k=+-1..13 max relative error 1.569051912655047e-14
+  grab: k=20.279999999999998 F=2.0 r_c=0.09861932938856018 support=39 gradFD=4.9240025934478605e-08 hessFD=3.26572407891294e-09 minEig/maxEig=-7.03626740880533e-17 |force|max=2.0 |force|(3r_c)=2.0 jump(r_c)=9.997355266157745e-13 |force+sum grad|/F=4.002966042486721e-16
+  hand damping: k=336.96000000000004 F=2.0 r_c=0.005935422602089268 support=39 gradFD=3.90182860795389e-07 hessFD=3.3940077833056175e-08 minEig/maxEig=-4.265945192886264e-17 |force|max=1.9999999999999998 |force|(3r_c)=1.9999999999999996 jump(r_c)=9.965297305038042e-13 |force+sum grad|/F=4.002966042486721e-16
+  move: k=20.279999999999998 F=2.0 r_c=0.09861932938856018 support=64 gradFD=1.359451635036461e-07 hessFD=1.3019403847354823e-08 minEig/maxEig=-1.900486137293763e-16 |force|max=2.0 |force|(3r_c)=2.0 jump(r_c)=9.996280792819555e-13 |force+sum grad|/F=2.482534153247273e-16 force/m_i spread=1.5368535653732218e-16
+  hand damping units: k=c/h=336.96000000000004 r_c=h*F_d/c=0.005935422602089268 m; D_hand vs h*phi(|u|/h) at |u|/(h v_c)=0.5 and 3 max relative error 8.767986336977175e-15
 PASS G1 G1 Huber anchor derivatives, C1 and force cap
 RUN G5f hand damping ignores co-motion (function level)
   anchor co-moving with the hand: D_hand=2.595845416242892e-30 J |grad|=1.2532793267088714e-14 N
@@ -61,7 +63,7 @@ RUN O4 E_sep derivatives and rows
   Hub at A_c: slope jump=9.999778782798785e-13 value jump/(P A_c)=2.0000480763747437e-12
 PASS O4 O4 E_sep derivatives and rows
 RUN O5 E_sep energy and force bounds
-  sweep to A_ov=0.06418338602074514 m^2: max(E_sep - P A_ov)=0.0 J max(|grad E| - P|grad A|)=0.0 N
+  sweep to A_ov=0.06418338602074514 m^2: max(E_sep - P A_ov)=0.0 J; 37 single-lens steps: ||sum_first dA/dx| - chord|/chord max=2.10763555322075e-16, |net E_sep force|/F_sep max=0.99359092801626, /(F_sep*D/l_ref) max=0.972754721343905
   round P_sep=0.32679738562091504 N/m E(0.3)=0.007193615270707529 E(0.4)=0.00959693365070372 E(0.95)=0.022815184740682778
 PASS O5 O5 E_sep energy and force bounds
 RESULT passed=10 failed=2 total=12
