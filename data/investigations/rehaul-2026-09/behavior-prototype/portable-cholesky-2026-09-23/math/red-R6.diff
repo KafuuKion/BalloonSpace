@@ -1,7 +1,7 @@
 # R6: the approximate degree leaves out the element term sum |Le \ Lp| (ordering stays a valid permutation)
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -617,7 +617,7 @@
+@@ -621,7 +621,7 @@
                  elementCount[i] = newElementCount
                  listLength[i] = write - start
                  let others = liveWeight - weight[i]

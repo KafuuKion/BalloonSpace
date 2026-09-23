@@ -1,7 +1,7 @@
 no single-thread setting, portable run 1: RESULT passed=26 failed=0 total=26; PASS W1 single-body World equals Kernel
 no single-thread setting, portable run 2: RESULT passed=26 failed=0 total=26; PASS W1 single-body World equals Kernel
 portable: runs 1 and 2 differing lines after masking the W2 seed fields: 0
-no single-thread setting, accelerate run 1: RESULT passed=25 failed=1 total=26; FAIL W1 single-body World equals Kernel: Kernel must be bitwise reproducible against its own copy (threading control)
+no single-thread setting, accelerate run 1: RESULT passed=25 failed=1 total=26; FAIL W1 single-body World equals Kernel: notes substep 1: 126 particles differ, max difference 1.88411095042053e-14
 no single-thread setting, accelerate run 2: RESULT passed=25 failed=1 total=26; FAIL W1 single-body World equals Kernel: Kernel must be bitwise reproducible against its own copy (threading control)
-accelerate: runs 1 and 2 differing lines after masking the W2 seed fields: 0
+accelerate: runs 1 and 2 differing lines after masking the W2 seed fields: 1
 portable without the single-thread setting against the single-threaded portable log of section 5, masked: 0 differing lines

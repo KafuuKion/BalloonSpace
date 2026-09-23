@@ -19,5 +19,6 @@ FAIL P10 elimination tree, L pattern and postorder on the natural order: grid7x5
   grid12x10x2 nnzL=3815 exactMinimumDegree=3960 natural=5984
   grid10x8+denseRows nnzL=2305 exactMinimumDegree=2449 natural=11863
 PASS P11 ordering quality against exact minimum degree
-RESULT passed=5 failed=6 total=11
+FAIL P12 random unstructured patterns against brute force and the dense oracle: erdosRenyi#0: nnz(L) 101 != brute force 102
+RESULT passed=5 failed=7 total=12
 EXIT status=1

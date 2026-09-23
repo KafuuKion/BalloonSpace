@@ -1,0 +1,35 @@
+  trivial n=0 and n=1 ok
+PASS P1 n=0 and n=1
+  grid9x7 n=63 nnzA=221 nnzL=396 denseRel=7.44364110198158e-16 residual=6.480705282454514e-16
+  grid8x6x2 n=96 nnzA=612 nnzL=1020 denseRel=1.1675427518825538e-15 residual=1.6942193295333076e-15
+  grid20x15 n=300 nnzA=865 nnzL=2527 denseRel=1.410907901747516e-15 residual=8.531188201053377e-16
+PASS P2 grid Laplacians against dense Cholesky
+  grid10x8+denseRows n=160 nnzA=1355 nnzL=2306 denseRel=2.0827580817157495e-15 residual=6.430602402572424e-16
+PASS P3 grid with dense rows
+  arrow n=40 nnzA=79 nnzL=79 denseRel=4.732969744502797e-16 residual=1.6951522411137093e-16
+  band3 n=60 nnzA=234 nnzL=235 denseRel=1.3533511405083818e-16 residual=2.274564888971279e-16
+  blockDiagonal n=29 nnzA=73 nnzL=78 denseRel=2.394499357164003e-15 residual=8.707793646671428e-16
+PASS P4 arrow, band and disconnected block diagonal
+  repeated pattern round0 denseRel=2.040286989930564e-15 residual=1.8198388083940072e-15 round1 denseRel=5.017738850537861e-16 residual=3.22791433175885e-16 round2 denseRel=4.808012565946358e-16 residual=3.207083288877408e-16 round3 denseRel=4.917986318317462e-16 residual=3.3675941309740237e-16 early and late failure then success equal a fresh analysis bitwise
+PASS P5 same pattern with new values, symbolic reuse equals re-analysis
+  not positive definite: indefinite, path Laplacian, rank-deficient block, zero diagonal, NaN, +inf diagonal and off-diagonal all fail
+PASS P6 not positive definite inputs fail
+  sparse and multiple right-hand sides: 9 sparse equal dense solves exactly, oracle worst 1.3731185516058749e-15, 4 dense multiple equal single
+PASS P7 sparse and multiple right-hand sides
+  invalid structures rejected: 5
+PASS P8 invalid structures rejected
+  in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
+PASS P9 in-process bitwise determinism
+  natural-order elimination tree, L pattern and postorder: 3 fixtures equal brute force
+PASS P10 elimination tree, L pattern and postorder on the natural order
+  grid9x7 nnzL=396 exactMinimumDegree=398 natural=605
+  grid8x6x2 nnzL=1020 exactMinimumDegree=1036 natural=1592
+  grid20x15 nnzL=2527 exactMinimumDegree=2577 natural=5919
+  grid12x10x2 nnzL=3724 exactMinimumDegree=3960 natural=5984
+  grid10x8+denseRows nnzL=2306 exactMinimumDegree=2449 natural=11863
+PASS P11 ordering quality against exact minimum degree
+  random patterns: 540 cases in 5 families (300/60/60/60/60), n up to 200, structure equal brute force, oracle worst 9.283770754606804e-16, 5 blocked right-hand sides equal single solves bitwise
+PASS P12 random unstructured patterns against brute force and the dense oracle
+RESULT passed=12 failed=0 total=12
+EXIT status=0
+two-process dumps different

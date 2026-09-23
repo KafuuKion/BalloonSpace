@@ -1,0 +1,16 @@
+# R7: supervariable candidates with equal hashes are merged without comparing their lists as sets
+--- a/PortableSparseCholesky.swift
++++ b/PortableSparseCholesky.swift
+@@ -556,11 +556,7 @@
+                         for b in (a + 1)..<last {
+                             let j = candidates[b].node
+                             guard state[j] == .variable, listLength[j] == listLength[i], elementCount[j] == elementCount[i] else { continue }
+-                            var same = true
+-                            for s in listStart[j]..<(listStart[j] + listLength[j]) where mark[workspace[s]] != stamp {
+-                                same = false
+-                                break
+-                            }
++                            let same = true
+                             if !same { continue }
+                             weight[i] += weight[j]
+                             weight[j] = 0

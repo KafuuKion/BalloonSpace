@@ -269,7 +269,8 @@ private func analyse(_ matrix: TestMatrix) throws -> (PortableSparseCholesky, [D
 nonisolated(unsafe) private var summaryLines: [String] = []
 
 /// Symbolic structure against brute-force elimination, then the solve against the dense oracle.
-private func checkMatrix(_ matrix: TestMatrix, seed: UInt64, fillBound: Int? = nil) throws {
+@discardableResult
+private func checkMatrix(_ matrix: TestMatrix, seed: UInt64, fillBound: Int? = nil, report: Bool = true) throws -> (PortableSparseCholesky, Double) {
     var (factor, values) = try analyse(matrix)
     let n = matrix.n
     try expect(factor.permutation.sorted() == Array(0..<n), "\(matrix.name): permutation must be a permutation")
@@ -292,7 +293,8 @@ private func checkMatrix(_ matrix: TestMatrix, seed: UInt64, fillBound: Int? = n
     let residual = relativeResidual(matrix, x, rhs)
     try expect(error <= 1e-10, "\(matrix.name): relative error to dense \(error)")
     try expect(residual <= 1e-13, "\(matrix.name): relative residual \(residual)")
-    summaryLines.append("\(matrix.name) n=\(n) nnzA=\(values.count) nnzL=\(factor.factorNonzeroCount) denseRel=\(error) residual=\(residual)")
+    if report { summaryLines.append("\(matrix.name) n=\(n) nnzA=\(values.count) nnzL=\(factor.factorNonzeroCount) denseRel=\(error) residual=\(residual)") }
+    return (factor, error)
 }
 
 // MARK: Tests
@@ -357,13 +359,25 @@ private func testRepeatedPatternNewValues() throws {
         try expect(bitsEqual(fresh.solve(rhs), x), "round \(round): reused and fresh solutions must be bitwise equal")
         lines.append("round\(round) denseRel=\(error) residual=\(residual)")
     }
-    // A failed factorization leaves the symbolic analysis reusable.
-    var broken = base.csc().values
-    broken[0] = -1.0
-    try expect(!factor.factorize(values: broken), "negative diagonal must fail")
-    let values = base.csc().values
-    try expect(factor.factorize(values: values), "factorization after a failure must succeed")
-    summaryLines.append("repeated pattern " + lines.joined(separator: " ") + " failure-then-success ok")
+    // A failed factorization leaves the factor unusable and the symbolic analysis reusable: the next successful
+    // factorization gives bitwise the factor and solution of a fresh analysis. The early failure is at input slot 0; the
+    // late one is at the last pivot, after every other supernode has been written and linked.
+    let csc = base.csc()
+    let rhs = randomRightHandSide(base.n, seed: 420)
+    var fresh = try PortableSparseCholesky(dimension: base.n, columnStarts: csc.columnStarts, rowIndices: csc.rowIndices)
+    try expect(fresh.factorize(values: csc.values), "fresh factorization")
+    let freshSolution = fresh.solve(rhs)
+    let lastPivot = factor.permutation[base.n - 1]
+    for (label, slot) in [("early", 0), ("late", csc.columnStarts[lastPivot])] {
+        var broken = csc.values
+        broken[slot] = -1.0
+        try expect(!factor.factorize(values: broken), "\(label) negative diagonal must fail")
+        try expect(!factor.isFactorized, "\(label) failure must leave the factor unusable")
+        try expect(factor.factorize(values: csc.values) && factor.isFactorized, "\(label): factorization after a failure must succeed")
+        try expect(bitsEqual(factor.factorValues, fresh.factorValues), "\(label): factor after a failure must equal a fresh analysis bitwise")
+        try expect(bitsEqual(factor.solve(rhs), freshSolution), "\(label): solution after a failure must equal a fresh analysis bitwise")
+    }
+    summaryLines.append("repeated pattern " + lines.joined(separator: " ") + " early and late failure then success equal a fresh analysis bitwise")
 }
 
 private func testNotPositiveDefinite() throws {
@@ -525,6 +539,101 @@ private func testOrderingQuality() throws {
     }
 }
 
+/// Seeded random unstructured patterns, so that supervariable detection (including lists with equal hashes but
+/// different contents), element absorption and dense-row removal meet shapes the grid-like fixtures never produce.
+/// Families: Erdos-Renyi, 2-DOF blocks on a random graph, rings with dense rows, cliques joined by a few edges, and a
+/// chain with long rows. Values are random with diagonal dominance, so every matrix is SPD.
+private func randomPatternMatrix(family: Int, index: Int, seed: UInt64) -> TestMatrix {
+    var generator = Generator(state: seed)
+    var edges: [(Int, Int)] = []
+    let name: String
+    var n: Int
+    switch family {
+    case 0:
+        n = 5 + generator.index(196)
+        let averageDegree = 1.0 + 7.0 * generator.next()
+        let probability = min(1.0, averageDegree / Double(n - 1))
+        for i in 0..<n { for j in 0..<i where generator.next() < probability { edges.append((i, j)) } }
+        name = "erdosRenyi"
+    case 1:
+        let nodes = 3 + generator.index(98)
+        n = 2 * nodes
+        let probability = min(1.0, (1.0 + 5.0 * generator.next()) / Double(nodes - 1))
+        var nodeEdges: [(Int, Int)] = (0..<nodes).map { ($0, $0) }
+        for a in 0..<nodes { for b in 0..<a where generator.next() < probability { nodeEdges.append((a, b)) } }
+        for (a, b) in nodeEdges {
+            for p in 0..<2 { for q in 0..<2 where 2 * a + p > 2 * b + q { edges.append((2 * a + p, 2 * b + q)) } }
+        }
+        name = "blocks2dof"
+    case 2:
+        n = 20 + generator.index(181)
+        for i in 1..<n { edges.append((i, i - 1)) }
+        edges.append((n - 1, 0))
+        for _ in 0..<(1 + generator.index(3)) {
+            let row = generator.index(n)
+            for j in 0..<n where j != row && generator.next() < 0.9 { edges.append((max(row, j), min(row, j))) }
+        }
+        name = "ringDenseRows"
+    case 3:
+        var cliques: [[Int]] = []
+        n = 0
+        for _ in 0..<(2 + generator.index(12)) {
+            let size = 3 + generator.index(8)
+            cliques.append(Array(n..<(n + size)))
+            n += size
+        }
+        for clique in cliques { for a in clique { for b in clique where a > b { edges.append((a, b)) } } }
+        for _ in 0..<(cliques.count + generator.index(cliques.count)) {
+            let a = generator.index(n), b = generator.index(n)
+            if a != b { edges.append((max(a, b), min(a, b))) }
+        }
+        name = "joinedCliques"
+    default:
+        n = 20 + generator.index(181)
+        for i in 1..<n { edges.append((i, i - 1)) }
+        for _ in 0..<(1 + generator.index(4)) {
+            let row = generator.index(n)
+            let share = 0.3 + 0.5 * generator.next()
+            for j in 0..<n where j != row && generator.next() < share { edges.append((max(row, j), min(row, j))) }
+        }
+        name = "chainLongRows"
+    }
+    var matrix = TestMatrix(name: "\(name)#\(index)", n: n)
+    for (i, j) in edges where i != j && matrix.dense[i][j] == 0.0 {
+        var value = generator.symmetric()
+        if value == 0.0 { value = 0.5 }
+        matrix.add(i, j, value)
+    }
+    for i in 0..<n {
+        let offDiagonal = (0..<n).reduce(0.0) { $1 == i ? $0 : $0 + abs(matrix.dense[i][$1]) }
+        matrix.dense[i][i] = offDiagonal + 0.1 + generator.next()
+    }
+    return matrix
+}
+
+/// Random unstructured patterns: structure against brute-force elimination, solve against the dense oracle, and the
+/// blocked multiple right-hand-side solve against single solves bitwise.
+/// Erdos-Renyi gets the most cases: it is the family whose equal-hash supervariable candidates most often differ.
+private func testRandomPatterns() throws {
+    let casesPerFamily = [300, 60, 60, 60, 60]
+    var worst = 0.0
+    var largest = 0
+    for family in 0..<5 {
+        for index in 0..<casesPerFamily[family] {
+            let matrix = randomPatternMatrix(family: family, index: index, seed: 9000 + UInt64(family * 1000 + index))
+            var (factor, error) = try checkMatrix(matrix, seed: 9500 + UInt64(index), report: false)
+            worst = max(worst, error)
+            largest = max(largest, matrix.n)
+            let rightHandSides = (0..<5).map { randomRightHandSide(matrix.n, seed: 9700 + UInt64(index * 5 + $0)) }
+            let blocked = factor.solve(rightHandSides: rightHandSides)
+            for (c, rhs) in rightHandSides.enumerated() {
+                try expect(bitsEqual(blocked[c], factor.solve(rhs)), "\(matrix.name): blocked right-hand side \(c) must equal the single solve")
+            }
+        }
+    }
+    summaryLines.append("random patterns: \(casesPerFamily.reduce(0, +)) cases in 5 families (\(casesPerFamily.map(String.init).joined(separator: "/"))), n up to \(largest), structure equal brute force, oracle worst \(worst), 5 blocked right-hand sides equal single solves bitwise")
+}
+
 /// Bitwise determinism inside one process: two independent analyses and factorizations of the same input.
 private func testInProcessDeterminism() throws {
     for matrix in determinismMatrices() {
@@ -588,6 +697,7 @@ private enum PortableCholeskyTestMain {
             ("P9 in-process bitwise determinism", testInProcessDeterminism),
             ("P10 elimination tree, L pattern and postorder on the natural order", testSymbolicBuildingBlocks),
             ("P11 ordering quality against exact minimum degree", testOrderingQuality),
+            ("P12 random unstructured patterns against brute force and the dense oracle", testRandomPatterns),
         ]
         var passed = 0
         for (name, test) in tests {

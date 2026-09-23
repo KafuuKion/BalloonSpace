@@ -1,7 +1,7 @@
 # R2: the first fill entry of L is dropped from the pattern
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -775,6 +775,7 @@
+@@ -779,6 +779,7 @@
                  }
                  for k in 0..<n { mark[k] = -1 }
              }
@@ -9,7 +9,7 @@
              for k in 0..<n {
                  mark[k] = k
                  for position in rowStarts[k]..<rowStarts[k + 1] {
-@@ -782,6 +783,11 @@
+@@ -786,6 +787,11 @@
                      while mark[node] != k {
                          mark[node] = k
                          guard parent[node] != -1 else { throw AnalysisError.inconsistentEliminationTree }

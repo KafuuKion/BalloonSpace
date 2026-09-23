@@ -3,7 +3,8 @@
 
 Per scenario, phase and arm: median and 90th percentile of every sample of every captured system of that scenario
 (all rounds pooled), the per-system medians, and the CPU/wall ratio (process CPU over the sampled wall time; above 1
-means Accelerate used more than one thread). Ratios are portable over Accelerate single-threaded. The per-frame CPU
+means Accelerate used more than one thread). Ratios are every other arm over Accelerate single-threaded, and the
+portable S2 code over the portable S1 code (arm portable-s1) of the same run. The per-frame CPU
 median and 99th percentile of the dynamic runs are copied from ../dynamic/dynamic-ab.json.
 """
 import glob
@@ -15,7 +16,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = sys.argv[1]
-ARMS = ['accelerate-1', 'accelerate-default', 'portable']
+ARMS = ['accelerate-1', 'accelerate-default', 'portable', 'portable-s1']
 PHASES = ['symbolic', 'numeric', 'denseSolve', 'lowRankSolve', 'kernelSolve', 'patternBuild']
 SCENARIOS = ['round-drop', 'treble-drop', 'notes-drop', 'donut-drop', 'two-round']
 
@@ -23,7 +24,8 @@ SCENARIOS = ['round-drop', 'treble-drop', 'notes-drop', 'donut-drop', 'two-round
 def main():
     records = [json.loads(l) for p in sorted(glob.glob(os.path.join(SAMPLES, '*.ndjson'))) for l in open(p)]
     out = dict(note='Wall-clock samples of single calls, concurrent with the other track (world contact stage 2) unless '
-                    'run.log shows an idle machine. Ratios are portable / accelerate-1.', scenarios={})
+                    'run.log shows an idle machine. Ratios are over accelerate-1, and portable (S2 code) over '
+                    'portable-s1 (S1 code, cb50d96) of the same run.', scenarios={})
     for scenario in SCENARIOS:
         rs = [r for r in records if r['scenario'] == scenario]
         first = next(r for r in rs if r['label'] == 'portable')
@@ -43,6 +45,8 @@ def main():
             for arm in ARMS[1:]:
                 ph[f'{arm}/accelerate-1'] = dict(median=ph[arm]['medianMicroseconds'] / ph['accelerate-1']['medianMicroseconds'],
                                                  p90=ph[arm]['p90Microseconds'] / ph['accelerate-1']['p90Microseconds'])
+            ph['portable/portable-s1'] = dict(median=ph['portable']['medianMicroseconds'] / ph['portable-s1']['medianMicroseconds'],
+                                              p90=ph['portable']['p90Microseconds'] / ph['portable-s1']['p90Microseconds'])
             entry['phases'][phase] = ph
         out['scenarios'][scenario] = entry
     dynamic_path = os.path.join(HERE, '..', 'dynamic', 'dynamic-ab.json')
@@ -56,7 +60,8 @@ def main():
         for phase in PHASES:
             p = e['phases'][phase]
             cells.append(f"{phase} " + '/'.join(f"{p[a]['medianMicroseconds']:.1f}" for a in ARMS)
-                         + f" (x{p['portable/accelerate-1']['median']:.2f}, p90 x{p['portable/accelerate-1']['p90']:.2f}, "
+                         + f" (P/A1 x{p['portable/accelerate-1']['median']:.2f}, p90 x{p['portable/accelerate-1']['p90']:.2f}, "
+                         f"S1/A1 x{p['portable-s1/accelerate-1']['median']:.2f}, S2/S1 x{p['portable/portable-s1']['median']:.2f}, "
                          f"cpu/wall default {p['accelerate-default']['cpuOverWallMedian']:.2f})")
         print(scenario, f"n={e['n']}", '; '.join(cells))
     plot(out)
@@ -67,21 +72,21 @@ def plot(out):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     surface, ink, muted, grid = '#fcfcfb', '#0b0b0b', '#52514e', '#e4e3df'
-    colors = {'accelerate-1': '#2a78d6', 'accelerate-default': '#eb6834', 'portable': '#1baf7a'}
+    colors = {'accelerate-1': '#2a78d6', 'accelerate-default': '#eb6834', 'portable': '#1baf7a', 'portable-s1': '#8f8b84'}
     titles = dict(symbolic='symbolic analysis', numeric='numeric factorization', denseSolve='one dense right-hand side',
                   lowRankSolve='per low-rank right-hand side', kernelSolve='whole Kernel global solve',
                   patternBuild='Kernel pattern build + symbolic')
     fig, axes = plt.subplots(2, 4, figsize=(16, 7.6), facecolor=surface)
     flat = axes.ravel()
     x = np.arange(len(SCENARIOS))
-    width = 0.26
+    width = 0.2
     for ax, phase in zip(flat, PHASES):
         ax.set_facecolor(surface)
         for i, arm in enumerate(ARMS):
             med = [out['scenarios'][s]['phases'][phase][arm]['medianMicroseconds'] for s in SCENARIOS]
             p90 = [out['scenarios'][s]['phases'][phase][arm]['p90Microseconds'] for s in SCENARIOS]
-            pos = x + (i - 1) * width
-            ax.bar(pos, med, width * 0.9, color=colors[arm], label=arm)
+            pos = x + (i - 1.5) * width
+            ax.bar(pos, med, width * 0.9, color=colors[arm], label={'portable': 'portable S2', 'portable-s1': 'portable S1 (cb50d96)'}.get(arm, arm))
             ax.errorbar(pos, med, yerr=[np.zeros(len(med)), np.array(p90) - np.array(med)], fmt='none', ecolor=muted, lw=1, capsize=2)
         ax.set_title(titles[phase] + ' (us)', color=ink, fontsize=10, loc='left')
         ax.set_xticks(x, [s.replace('-drop', '') for s in SCENARIOS], color=muted, fontsize=8)

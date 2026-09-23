@@ -9,8 +9,7 @@ PASS P3 grid with dense rows
   band3 n=60 nnzA=234 nnzL=235 denseRel=1.2264570024817622e-16 residual=2.301895431270667e-16
   blockDiagonal n=29 nnzA=73 nnzL=78 denseRel=2.4904782693956948e-15 residual=7.640287522145849e-16
 PASS P4 arrow, band and disconnected block diagonal
-  repeated pattern round0 denseRel=2.443496794650949e-15 residual=1.9735151122209794e-15 round1 denseRel=5.330438790070642e-16 residual=3.4543139357508047e-16 round2 denseRel=5.229301264902475e-16 residual=3.4462216179163774e-16 round3 denseRel=5.47090049730451e-16 residual=3.4286375845534924e-16 failure-then-success ok
-PASS P5 same pattern with new values, symbolic reuse equals re-analysis
+FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: late negative diagonal must fail
 FAIL P6 not positive definite inputs fail: semidefinite path Laplacian must fail
   sparse and multiple right-hand sides: 9 sparse equal dense solves exactly, oracle worst 1.3645431937084916e-15, 4 dense multiple equal single
 PASS P7 sparse and multiple right-hand sides
@@ -26,5 +25,7 @@ PASS P10 elimination tree, L pattern and postorder on the natural order
   grid12x10x2 nnzL=3816 exactMinimumDegree=3960 natural=5984
   grid10x8+denseRows nnzL=2306 exactMinimumDegree=2449 natural=11863
 PASS P11 ordering quality against exact minimum degree
-RESULT passed=9 failed=2 total=11
+  random patterns: 540 cases in 5 families (300/60/60/60/60), n up to 200, structure equal brute force, oracle worst 9.283770754606804e-16, 5 blocked right-hand sides equal single solves bitwise
+PASS P12 random unstructured patterns against brute force and the dense oracle
+RESULT passed=9 failed=3 total=12
 EXIT status=1

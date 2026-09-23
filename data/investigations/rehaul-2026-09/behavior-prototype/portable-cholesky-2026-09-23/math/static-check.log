@@ -1,4 +1,4 @@
 PortableSparseCholesky.swift imports: import Foundation 
 PortableCholeskyTests.swift imports: import Foundation 
-PortableSparseCholesky.swift code lines using Dictionary, Set, Thread, Dispatch, fma, addingProduct, Accelerate, Darwin or Glibc: 0
+PortableSparseCholesky.swift code lines using Dictionary, Set, hashValue, Hasher, Thread, Dispatch, fma, addingProduct, Accelerate, Darwin or Glibc: 0
 

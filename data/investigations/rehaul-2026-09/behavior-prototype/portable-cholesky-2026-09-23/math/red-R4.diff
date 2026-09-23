@@ -1,7 +1,7 @@
 # R4: pivot positivity check removed (only finiteness is checked)
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -224,7 +224,7 @@
+@@ -228,7 +228,7 @@
                          for q in 0..<columnLength { l[column + q] -= l[base + q] * ljk }
                      }
                      let pivot = l[column]

@@ -15,5 +15,6 @@ PASS P9 in-process bitwise determinism
 PASS P10 elimination tree, L pattern and postorder on the natural order
   grid9x7 nnzL=618 exactMinimumDegree=398 natural=605
 FAIL P11 ordering quality against exact minimum degree: grid9x7: nnz(L) 618 above 1.10 x exact minimum degree 398
-RESULT passed=5 failed=6 total=11
+FAIL P12 random unstructured patterns against brute force and the dense oracle: erdosRenyi#0: inverse permutation
+RESULT passed=5 failed=7 total=12
 EXIT status=1

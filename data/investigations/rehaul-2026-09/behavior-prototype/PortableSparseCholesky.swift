@@ -9,8 +9,12 @@ import Foundation
 ///
 /// Symbolic analysis (once per pattern): approximate minimum degree ordering on the quotient graph with supervariables,
 /// dense rows ordered last, elimination tree by Liu's ancestor algorithm, postorder, and the pattern of L from the row
-/// subtrees. Numeric factorization is left-looking and
-/// column by column; a non-positive or non-finite pivot fails the factorization without any perturbation.
+/// subtrees, grouped into fundamental supernodes. Numeric factorization is left-looking over those supernodes: each
+/// descendant supernode's update is formed as one dense block and scattered once, then the target's columns are factored
+/// among themselves. A pivot that is not a finite positive number (zero, negative, NaN or +inf) fails the factorization
+/// without any perturbation; unlike Accelerate, which accepts a +inf pivot on some inputs, +inf is always rejected.
+/// One right-hand side is solved column by column; four or more are swept together as one interleaved block with
+/// bitwise the same results as single solves.
 struct PortableSparseCholesky: Sendable {
     enum AnalysisError: Error, Equatable {
         case invalidStructure(String)

@@ -1,7 +1,7 @@
 # Routing control: every portable numeric factorization writes one line to stderr, so the callers can be counted
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -139,6 +139,7 @@
+@@ -143,6 +143,7 @@
      /// is not a finite positive number; the factor is then unusable until the next successful call.
      mutating func factorize(values: [Double]) -> Bool {
          precondition(values.count == inputEntryCount, "values must follow the analysed input slots")

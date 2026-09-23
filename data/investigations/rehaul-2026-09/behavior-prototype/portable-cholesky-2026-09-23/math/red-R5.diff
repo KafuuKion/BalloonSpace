@@ -1,7 +1,7 @@
 # R5: the blocked multi right-hand-side back sweep reads right-hand side 0 below the diagonal for every right-hand side
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -312,7 +312,7 @@
+@@ -316,7 +316,7 @@
                  for p in (start + 1)..<lStart[j + 1] {
                      let source = lRow[p] * count
                      let value = l[p]

@@ -1,7 +1,7 @@
 # R1: permutation inverse written as the permutation itself
 --- a/PortableSparseCholesky.swift
 +++ b/PortableSparseCholesky.swift
-@@ -85,7 +85,7 @@
+@@ -89,7 +89,7 @@
          let post = Self.postorder(parent: firstParent)
          let finalPermutation = post.map { permutation[$0] }
          var finalInverse = Array(repeating: 0, count: n)
