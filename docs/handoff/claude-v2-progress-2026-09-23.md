@@ -9,7 +9,7 @@
 |世界接触首批（决策273）|`claude/v2-world-contact-2026-09-23`，`.claude/worktrees/v2-world-contact-2026-09-23`|已合入main（`74be68e`），文档`01c05b9`|
 |世界接触第二阶段（决策275）|`claude/v2-world-phase2-2026-09-23`|已合入main（`e3889f2`）：I1到I3与审查10条修复（`4ef26eb`、`dda6a53`）；合并前编排者复核KernelTests 59/59、WorldTests 38/38与红控R1到R53日志|
 |单SVG自动三态（SSF，决策274）|`claude/v2-tri-state-ssf-2026-09-23`，`.claude/worktrees/v2-tri-state-ssf-2026-09-23`|已合入main（`63210f8`）：第二轮实施决定3到7、审查12条全部处理（`d6929b3`）；合并前编排者复核七资产重新编译逐字节相同、阶段A默认除耗时外逐字节复现|
-|可移植确定性稀疏Cholesky|`claude/v2-portable-cholesky-2026-09-23`，`.claude/worktrees/v2-portable-cholesky-2026-09-23`，基点`517ffbc`|额度中断：S1实现在中途中断，未提交产物（`PortableSparseCholesky.swift`、`PortableCholeskyTests.swift`、Kernel后端接入、`portable-cholesky-2026-09-23/`的数学日志与红控R1到R5）已保存为`3d2b6a0`（未验证）；S2动态A/B与计时、审查均未运行|
+|可移植确定性稀疏Cholesky（决策276）|`claude/v2-portable-cholesky-2026-09-23`|已合入main（`9b1cc3d`）：S1、S2与审查7条修复（`cdbb2d6`）；合并时补齐三个数学门脚本的编译列表，编排者在合并结果上复核两后端KernelTests 59/59、WorldTests 38/38；空闲机器计时待编排者重跑（命令见证据README）|
 |第三阶段设计（仅文档）|`claude/v2-phase3-design-2026-09-23`|已合入main（`f72a362`）：草稿`0d62afd`，两位审查34条（2条critical：绑定刚度按结口质量取值小几个数量级、软重叠分离势在大重叠下爆炸）全部修订为`4e0a1fd`；编排者抽查摩擦模型与门后认可；K节21条口径登记为Q58按建议默认继续|
 |第三阶段纯数学部件P3-M|`claude/v2-p3m-contact-2026-09-23`与`claude/v2-p3m-gas-2026-09-23`|已合入main（`dcda279`、`8635f54`）：接触侧绿门12/12、红控22个，气体侧绿门37/37、红控32个，各含审查修复（11条与9条），编排者复核后合并；未接入World|
 |第三阶段P3-0|`claude/v2-p3-0-2026-09-24`，`.claude/worktrees/v2-p3-0-2026-09-24`|运行中：InputSchedule（目标类分段线性、速率类分段常数、段终点取值、inputTime原子提交、零阶保持对照）、账本新行与端点规则、dampingRate守卫与R-P3-0a、R-P3-0b，之后审查与修复|
@@ -49,7 +49,7 @@
 2. SSF第二轮：已完成，合入main并登记决策274（2026-09-23晚）。
 3. 第三阶段按设计J节分批：P3-M已合入；P3-0（输入调度与账本）之后分两条轨，轨一P3-A摩擦→P3-C1层级与延迟加入→P3-C2共享气嘴→P3-H退避，轨二P3-B抓取→P3-D1单气室气体→P3-E1介质→P3-F柔软度→P3-D2多气室，交汇后P3-D3气嘴流出、P3-G连接，P3-E2液体待Q58第7条确认，最后P3-I组合回归。
 3a. 性能：第二阶段测得5只round单线程每帧中位0.213s，可移植Cholesky返回后先做按阶段剖析（装配、接触、CCD、账本、求解），再定优化批次，账本等诊断量在产品路径中可关闭。
-4. 可移植确定性稀疏Cholesky（2026-09-23晚已提前与第二阶段并行开工，见上表）与产品内核接入设计（BalloonCore须可在无GUI环境测试）。
+4. 可移植确定性稀疏Cholesky已合入（决策276）；待办：空闲机器重跑bench，产品内核接入设计（BalloonCore须可在无GUI环境测试）。P3-0分支基点早于本合并，合入时须给它复制来的run-math.sh补上`PortableSparseCholesky.swift`。
 5. 行为门通过后按项目流程接入Sources、跑受影响产品回归、出dev包供需求方目检。
 
 ## 意外中断后的手动恢复
