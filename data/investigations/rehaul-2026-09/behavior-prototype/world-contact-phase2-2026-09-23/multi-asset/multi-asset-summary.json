@@ -489,6 +489,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.002008312864979582,
+        "rmsWindow1to0p75sBeforeEndMax": 0.004669034264219948,
+        "spinLast0p25sMax": 0.04792308966433016,
+        "spinWindow1to0p75sBeforeEndMax": 0.1112285949201519
+      },
       "seedConstrainedPieces": 407,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -546,6 +555,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.375209492790052,
+        "rmsWindow1to0p75sBeforeEndMax": 0.13772658264915918,
+        "spinLast0p25sMax": 1.43630648224713,
+        "spinWindow1to0p75sBeforeEndMax": 0.6096712877623316
+      },
       "seedConstrainedPieces": 397,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -603,6 +621,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": true,
+        "rest": false,
+        "rmsLast0p25sMax": 0.002173652291847082,
+        "rmsWindow1to0p75sBeforeEndMax": 0.0010911949553319843,
+        "spinLast0p25sMax": 0.013343164430849848,
+        "spinWindow1to0p75sBeforeEndMax": 0.006699073127027941
+      },
       "seedConstrainedPieces": 407,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -659,6 +686,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.00019583454104218627,
+        "rmsWindow1to0p75sBeforeEndMax": 0.0005076405145461896,
+        "spinLast0p25sMax": 0.005963413517027324,
+        "spinWindow1to0p75sBeforeEndMax": 0.015446883167251239
+      },
       "seedConstrainedPieces": 449,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -716,6 +752,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.08381410021263633,
+        "rmsWindow1to0p75sBeforeEndMax": 0.438814237637168,
+        "spinLast0p25sMax": 0.47528888935844543,
+        "spinWindow1to0p75sBeforeEndMax": 2.0078904316401633
+      },
       "seedConstrainedPieces": 449,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -773,6 +818,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.03861308461375784,
+        "rmsWindow1to0p75sBeforeEndMax": 0.37809742605201846,
+        "spinLast0p25sMax": 0.28900468133268786,
+        "spinWindow1to0p75sBeforeEndMax": 2.3189860077413296
+      },
       "seedConstrainedPieces": 449,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -830,6 +884,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 3.5451239605395796e-05,
+        "rmsWindow1to0p75sBeforeEndMax": 0.04705175295016603,
+        "spinLast0p25sMax": 3.436400748199296e-05,
+        "spinWindow1to0p75sBeforeEndMax": 1.217045865458232
+      },
       "seedConstrainedPieces": 433,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -887,6 +950,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.4508547303117694,
+        "rmsWindow1to0p75sBeforeEndMax": 0.0931276157335041,
+        "spinLast0p25sMax": 1.6684314778055225,
+        "spinWindow1to0p75sBeforeEndMax": 0.44446494052773283
+      },
       "seedConstrainedPieces": 421,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -944,6 +1016,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.3939027659481235,
+        "rmsWindow1to0p75sBeforeEndMax": 0.08006209604927944,
+        "spinLast0p25sMax": 1.93667878151418,
+        "spinWindow1to0p75sBeforeEndMax": 0.50214485262912
+      },
       "seedConstrainedPieces": 419,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1001,6 +1082,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.00012650019135007065,
+        "rmsWindow1to0p75sBeforeEndMax": 0.0197915948834411,
+        "spinLast0p25sMax": 0.00258336819618006,
+        "spinWindow1to0p75sBeforeEndMax": 0.46034691376109965
+      },
       "seedConstrainedPieces": 438,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1058,6 +1148,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.018908419530869806,
+        "rmsWindow1to0p75sBeforeEndMax": 0.07775563405564205,
+        "spinLast0p25sMax": 0.07178785214097465,
+        "spinWindow1to0p75sBeforeEndMax": 0.2517961166849718
+      },
       "seedConstrainedPieces": 439,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1115,6 +1214,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.005037670446745517,
+        "rmsWindow1to0p75sBeforeEndMax": 0.013459487518007093,
+        "spinLast0p25sMax": 0.02518500703309367,
+        "spinWindow1to0p75sBeforeEndMax": 0.06727167347445592
+      },
       "seedConstrainedPieces": 438,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1172,6 +1280,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 1.4211663938447987e-05,
+        "rmsWindow1to0p75sBeforeEndMax": 0.03153540498024529,
+        "spinLast0p25sMax": 0.00011646146740778146,
+        "spinWindow1to0p75sBeforeEndMax": 0.7730487707073425
+      },
       "seedConstrainedPieces": 393,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1229,6 +1346,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.1527536057189298,
+        "rmsWindow1to0p75sBeforeEndMax": 0.028021165142130013,
+        "spinLast0p25sMax": 0.6807593040581931,
+        "spinWindow1to0p75sBeforeEndMax": 0.12929134375208362
+      },
       "seedConstrainedPieces": 427,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1286,6 +1412,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.15616566073706592,
+        "rmsWindow1to0p75sBeforeEndMax": 0.062188843680090394,
+        "spinLast0p25sMax": 0.9360289743649256,
+        "spinWindow1to0p75sBeforeEndMax": 0.3744455970939831
+      },
       "seedConstrainedPieces": 419,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1343,6 +1478,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.1647074797840495,
+        "rmsWindow1to0p75sBeforeEndMax": 0.23591940748192064,
+        "spinLast0p25sMax": 4.20455135331,
+        "spinWindow1to0p75sBeforeEndMax": 6.002384627514304
+      },
       "seedConstrainedPieces": 424,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1400,6 +1544,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.5495072227036991,
+        "rmsWindow1to0p75sBeforeEndMax": 0.19271290838518693,
+        "spinLast0p25sMax": 1.997448408411816,
+        "spinWindow1to0p75sBeforeEndMax": 0.8415424469894438
+      },
       "seedConstrainedPieces": 425,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1457,6 +1610,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": true,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.06338151726401466,
+        "rmsWindow1to0p75sBeforeEndMax": 0.003440920817707148,
+        "spinLast0p25sMax": 0.377776373539235,
+        "spinWindow1to0p75sBeforeEndMax": 0.020832616412497704
+      },
       "seedConstrainedPieces": 422,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1514,6 +1676,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.000631880464734174,
+        "rmsWindow1to0p75sBeforeEndMax": 0.03444943514895069,
+        "spinLast0p25sMax": 0.00874846182988395,
+        "spinWindow1to0p75sBeforeEndMax": 0.7990959392569904
+      },
       "seedConstrainedPieces": 417,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1571,6 +1742,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.10565709858919906,
+        "rmsWindow1to0p75sBeforeEndMax": 0.2453962072510265,
+        "spinLast0p25sMax": 0.49928970313918414,
+        "spinWindow1to0p75sBeforeEndMax": 1.148672409636059
+      },
       "seedConstrainedPieces": 427,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1628,6 +1808,15 @@
       "peakWallCrossings": 0,
       "polylineCertifiedPieces": 0,
       "polylineFrames": [],
+      "restVerdict": {
+        "growing": false,
+        "level": false,
+        "rest": false,
+        "rmsLast0p25sMax": 0.12260535585034953,
+        "rmsWindow1to0p75sBeforeEndMax": 0.20357258288529637,
+        "spinLast0p25sMax": 0.763652557914906,
+        "spinWindow1to0p75sBeforeEndMax": 1.2292125924731048
+      },
       "seedConstrainedPieces": 412,
       "sourceCommit": "03d647b",
       "splitCauses": {},
@@ -1635,6 +1824,744 @@
       "startedAt": "2026-09-23T15:26:11Z",
       "stopReasonCounts": {
         "converged": 480
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.12745412847572118
+    }
+  },
+  "drop10s": {
+    "bunny-deflated": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.024346,
+      "cpuSecondsTotal": 18.774518,
+      "end": {
+        "boundaryVelocityRMS": 2.7597690501235942e-05,
+        "centroidVelocity": [
+          -1.4576475265074052e-06,
+          -8.181625645907083e-07
+        ],
+        "groundForceOverWeight": 0.9999992806850584,
+        "kineticEnergyJ": 4.186322410620485e-12,
+        "residualSpeedRMS": 5.591801390164599e-07,
+        "rigidRemovedDeformationMeters": 4.982741195948316e-05,
+        "spinAngularVelocity": -0.0006599760433594052
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 2.7597690501235942e-05,
+      "endResidualSpeedRMSLast0p25sMax": 5.591801390164599e-07,
+      "failure": null,
+      "fill": 0,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 29,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 2.133802,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 2,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 3,
+      "maxSelfRows": 0,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 8.161455903821224e-06,
+      "minimumTriangleAreaRatio": [
+        0.9110198336479508
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.002448984771068606,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 66,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 2.7597690501235942e-05,
+        "rmsWindow1to0p75sBeforeEndMax": 4.9938434029239546e-05,
+        "spinLast0p25sMax": 0.0006599760433594052,
+        "spinWindow1to0p75sBeforeEndMax": 0.0011872624181388472
+      },
+      "rmsMaxPerSecond": [
+        0.16563538084723872,
+        0.004669034264219948,
+        0.0026441687821256664,
+        0.0014987241048279585,
+        0.0008493055291340727,
+        0.00048171555582666965,
+        0.0002729717982427322,
+        0.00015498816896154026,
+        8.770862652221638e-05,
+        4.9938434029239546e-05
+      ],
+      "seedConstrainedPieces": 2327,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        0.16403061500609487,
+        0.1112285949201519,
+        0.06306404180471716,
+        0.03572233080243725,
+        0.02025411770933078,
+        0.011481472199019996,
+        0.006511238576288199,
+        0.0036921479341711656,
+        0.0020937543770646536,
+        0.0011872624181388472
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:50:05Z",
+      "stopReasonCounts": {
+        "completed": 1,
+        "converged": 2399
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.07333784113986742
+    },
+    "bunny-normal": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.033472,
+      "cpuSecondsTotal": 19.982872,
+      "end": {
+        "boundaryVelocityRMS": 0.00158913869360948,
+        "centroidVelocity": [
+          0.0015891386936097841,
+          7.577641121870287e-19
+        ],
+        "groundForceOverWeight": 0.999999999995584,
+        "kineticEnergyJ": 2.6673065974856212e-08,
+        "residualSpeedRMS": 1.5202353933212899e-15,
+        "rigidRemovedDeformationMeters": 0.00011183593489582183,
+        "spinAngularVelocity": 1.316343981004641e-15
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 0.0015897600851650158,
+      "endResidualSpeedRMSLast0p25sMax": 1.6241242658917893e-14,
+      "failure": null,
+      "fill": 0.5,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 29,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 2.304036,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 2,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 4,
+      "maxSelfRows": 0,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 7.659900720158319e-06,
+      "minimumTriangleAreaRatio": [
+        0.9540906313892902
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.007751355457578544,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 662,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.0015897600851650158,
+        "rmsWindow1to0p75sBeforeEndMax": 0.0015916271789462309,
+        "spinLast0p25sMax": 9.061516339353273e-15,
+        "spinWindow1to0p75sBeforeEndMax": 7.79476780385854e-15
+      },
+      "rmsMaxPerSecond": [
+        0.16563523690281762,
+        0.002173652291847082,
+        0.005741417537300103,
+        0.12155320376796215,
+        0.34431947421400727,
+        0.256734570129536,
+        0.0015998635412863686,
+        0.0015966067016381287,
+        0.0015941026353169531,
+        0.0015916064093611179
+      ],
+      "seedConstrainedPieces": 2280,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        0.005105343358778161,
+        0.013343164430849848,
+        0.03498553067310416,
+        0.7024728378700379,
+        1.9667962176436697,
+        1.3758927398265006,
+        0.00016360099849514482,
+        2.8167350234733017e-09,
+        3.802141466140975e-14,
+        1.0435267584370148e-14
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:49:43Z",
+      "stopReasonCounts": {
+        "completed": 7,
+        "converged": 2393
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.07333784113986742
+    },
+    "donut-deflated": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.058108,
+      "cpuSecondsTotal": 50.859219,
+      "end": {
+        "boundaryVelocityRMS": 1.626639060449967e-06,
+        "centroidVelocity": [
+          -1.6266346093505275e-06,
+          -1.257635872643559e-12
+        ],
+        "groundForceOverWeight": 1.0000000277421948,
+        "kineticEnergyJ": 1.8336155432711344e-14,
+        "residualSpeedRMS": 1.1634017966682517e-12,
+        "rigidRemovedDeformationMeters": 8.46921042761115e-05,
+        "spinAngularVelocity": -1.5572526340696785e-09
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 1.626639060449967e-06,
+      "endResidualSpeedRMSLast0p25sMax": 2.0578363507387142e-12,
+      "failure": null,
+      "fill": 0,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 16,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 5.864605,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 2,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 5,
+      "maxSelfRows": 0,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 7.347673877833305e-06,
+      "minimumTriangleAreaRatio": [
+        0.8989046878229346
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.0021767956887233527,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 27,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 1.626639060449967e-06,
+        "rmsWindow1to0p75sBeforeEndMax": 1.626669438053467e-06,
+        "spinLast0p25sMax": 2.8775141584798516e-09,
+        "spinWindow1to0p75sBeforeEndMax": 1.1390085917012272e-08
+      },
+      "rmsMaxPerSecond": [
+        0.27519901863138635,
+        0.0005076405145461896,
+        8.700491655293474e-05,
+        1.5100189066918137e-05,
+        3.1380147435097843e-06,
+        1.7204106923032426e-06,
+        1.6348540217597068e-06,
+        1.6278070010447576e-06,
+        1.626831540861744e-06,
+        1.626669438053467e-06
+      ],
+      "seedConstrainedPieces": 2369,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        0.11500137855174296,
+        0.015446883167251239,
+        0.0026434549383388835,
+        0.00045262827845477785,
+        7.746441228389095e-05,
+        1.3265038419915154e-05,
+        2.2707319837863153e-06,
+        3.887203519133331e-07,
+        6.655637558744917e-08,
+        1.1390085917012272e-08
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:49:43Z",
+      "stopReasonCounts": {
+        "completed": 1,
+        "converged": 2399
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.22696136864389407
+    },
+    "heart-deflated": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.053703,
+      "cpuSecondsTotal": 42.666729,
+      "end": {
+        "boundaryVelocityRMS": 3.5401378948030116e-05,
+        "centroidVelocity": [
+          -3.5401378947883884e-05,
+          0
+        ],
+        "groundForceOverWeight": 1.0000601148972479,
+        "kineticEnergyJ": 1.9196914935210812e-11,
+        "residualSpeedRMS": 2.3379083304056836e-15,
+        "rigidRemovedDeformationMeters": 5.4450177395596675e-05,
+        "spinAngularVelocity": -9.640191716443474e-16
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 3.540159109804989e-05,
+      "endResidualSpeedRMSLast0p25sMax": 7.193172982054697e-15,
+      "failure": null,
+      "fill": 0,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 23,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 3.350398,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 5,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 7,
+      "maxSelfRows": 0,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 1.3244744806462094e-07,
+      "minimumTriangleAreaRatio": [
+        0.8125128123758909
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.003640019937650044,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 149,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 3.540159109804989e-05,
+        "rmsWindow1to0p75sBeforeEndMax": 3.540222755823999e-05,
+        "spinLast0p25sMax": 6.318032022025088e-14,
+        "spinWindow1to0p75sBeforeEndMax": 8.499838220829259e-14
+      },
+      "rmsMaxPerSecond": [
+        0.2109409757016882,
+        0.04705175295016603,
+        3.540969879622392e-05,
+        3.540732055232197e-05,
+        3.5406471614318744e-05,
+        3.540562270032414e-05,
+        3.5404766749874674e-05,
+        3.540391792414279e-05,
+        3.5403069180567314e-05,
+        3.54022204815396e-05
+      ],
+      "seedConstrainedPieces": 2353,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        3.975101058427324,
+        1.217045865458232,
+        1.726365539790802e-06,
+        8.647439814294672e-13,
+        1.636542007310646e-13,
+        4.389980070391583e-14,
+        6.55708666648568e-14,
+        9.10449161237614e-14,
+        7.91793945637878e-14,
+        8.499838220829259e-14
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:50:38Z",
+      "stopReasonCounts": {
+        "completed": 11,
+        "converged": 2389
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.11839583328281007
+    },
+    "notes-deflated": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.02514,
+      "cpuSecondsTotal": 16.847881,
+      "end": {
+        "boundaryVelocityRMS": 2.3302933995772414e-05,
+        "centroidVelocity": [
+          2.3302933995772438e-05,
+          0
+        ],
+        "groundForceOverWeight": 0.9999999999661897,
+        "kineticEnergyJ": 8.374349798213701e-12,
+        "residualSpeedRMS": 3.3881317890172014e-21,
+        "rigidRemovedDeformationMeters": 0.0022131367098541556,
+        "spinAngularVelocity": 9.302547922543558e-35
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 2.3303025123017064e-05,
+      "endResidualSpeedRMSLast0p25sMax": 9.472749516315392e-15,
+      "failure": null,
+      "fill": 0,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 22,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 1.678196,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 3,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 5,
+      "maxSelfRows": 2,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 7.516229369453065e-06,
+      "minimumTriangleAreaRatio": [
+        0.8863719227673352
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.0066627312233193,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 151,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 2.3303025123017064e-05,
+        "rmsWindow1to0p75sBeforeEndMax": 2.3303298504959168e-05,
+        "spinLast0p25sMax": 2.880428989921619e-14,
+        "spinWindow1to0p75sBeforeEndMax": 1.952645822060992e-14
+      },
+      "rmsMaxPerSecond": [
+        0.22032415673398303,
+        0.0197915948834411,
+        3.0274139555534018e-05,
+        2.330810626928026e-05,
+        2.3305119194257452e-05,
+        2.330475655669405e-05,
+        2.3304388990577636e-05,
+        2.3304024481460278e-05,
+        2.330365997504914e-05,
+        2.3303295466625684e-05
+      ],
+      "seedConstrainedPieces": 2358,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        4.530176212027749,
+        0.46034691376109965,
+        0.0004319426601303664,
+        4.2795708921869406e-07,
+        3.1473529482198563e-10,
+        2.877605166566958e-13,
+        3.460015201008074e-14,
+        2.6821915880285834e-14,
+        3.060214443273024e-14,
+        3.6354923580567524e-14
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:51:16Z",
+      "stopReasonCounts": {
+        "completed": 3,
+        "converged": 2397
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.1295385561641838
+    },
+    "notes-normal": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.016087,
+      "cpuSecondsTotal": 11.855903,
+      "end": {
+        "boundaryVelocityRMS": 0.00010121436126743013,
+        "centroidVelocity": [
+          0.00010121477489212719,
+          -6.2709463626710825e-09
+        ],
+        "groundForceOverWeight": 1.0000000397023259,
+        "kineticEnergyJ": 1.5798568151830457e-10,
+        "residualSpeedRMS": 1.1220784766155794e-08,
+        "rigidRemovedDeformationMeters": 0.0019607435952613337,
+        "spinAngularVelocity": -9.701309404575e-08
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 0.00010121676025104734,
+      "endResidualSpeedRMSLast0p25sMax": 1.4837302818346748e-08,
+      "failure": null,
+      "fill": 0.5,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 22,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 1.32667,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 2,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 3,
+      "maxSelfRows": 0,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 7.526251209977186e-06,
+      "minimumTriangleAreaRatio": [
+        0.94608314990298
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.019817985937442543,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 223,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.00010121676025104734,
+        "rmsWindow1to0p75sBeforeEndMax": 0.00010122393510469855,
+        "spinLast0p25sMax": 1.2828353510966487e-07,
+        "spinWindow1to0p75sBeforeEndMax": 5.228938114316291e-07
+      },
+      "rmsMaxPerSecond": [
+        0.25599447150415827,
+        0.012886519358843085,
+        0.0031567931556086303,
+        0.0007765311117012765,
+        0.00021647181611387386,
+        0.00010843379274735829,
+        0.00010143125454672742,
+        0.00010128665514267074,
+        0.00010123204768181663,
+        0.0001012238594927126
+      ],
+      "seedConstrainedPieces": 2358,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        1.2804450183043652,
+        0.06408789602196183,
+        0.015813601128855968,
+        0.003865438887571525,
+        0.0009475518988777757,
+        0.0002055453453932919,
+        3.5573728622947967e-05,
+        8.71763622053842e-06,
+        2.13629283695296e-06,
+        5.185621927589906e-07
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:51:41Z",
+      "stopReasonCounts": {
+        "completed": 3,
+        "converged": 2397
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.1295385561641838
+    },
+    "rabbit-cookie-deflated": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.028737,
+      "cpuSecondsTotal": 16.324005,
+      "end": {
+        "boundaryVelocityRMS": 1.3303149422813632e-05,
+        "centroidVelocity": [
+          -1.3303149422458715e-05,
+          -5.5618714908017946e-15
+        ],
+        "groundForceOverWeight": 1.0000000198138532,
+        "kineticEnergyJ": 2.095481749655766e-12,
+        "residualSpeedRMS": 1.2216317892885742e-14,
+        "rigidRemovedDeformationMeters": 3.240971865088501e-05,
+        "spinAngularVelocity": -1.1200566512126666e-14
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 1.330318788253516e-05,
+      "endResidualSpeedRMSLast0p25sMax": 1.2216317892885742e-14,
+      "failure": null,
+      "fill": 0,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 27,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 1.841208,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 3,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 4,
+      "maxSelfRows": 0,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 7.703931687530474e-06,
+      "minimumTriangleAreaRatio": [
+        0.8749372729400483
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.002172953230296828,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 153,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 1.330318788253516e-05,
+        "rmsWindow1to0p75sBeforeEndMax": 1.3303303269124334e-05,
+        "spinLast0p25sMax": 7.59352054848838e-14,
+        "spinWindow1to0p75sBeforeEndMax": 9.725989819793218e-14
+      },
+      "rmsMaxPerSecond": [
+        0.19595996497090745,
+        0.03153540498024529,
+        1.3307650405517685e-05,
+        1.3304226186838795e-05,
+        1.3304072329078933e-05,
+        1.3303918517670878e-05,
+        1.330376339765681e-05,
+        1.3303609556966635e-05,
+        1.330345576665281e-05,
+        1.3303301986747345e-05
+      ],
+      "seedConstrainedPieces": 2313,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        3.8873518521730115,
+        0.7730487707073425,
+        1.545737989746244e-06,
+        1.4802634914589536e-12,
+        7.903581396564367e-14,
+        8.747416472160909e-14,
+        7.050542146099299e-14,
+        1.0149184980817148e-13,
+        9.092884992659873e-14,
+        9.725989819793218e-14
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:51:24Z",
+      "stopReasonCounts": {
+        "completed": 4,
+        "converged": 2396
+      },
+      "taskID": "I3-D10",
+      "weightToInertia": 0.081275502967314
+    },
+    "treble-deflated": {
+      "chordEventKinds": {},
+      "completed": true,
+      "cpuSecondsPerFrameMax": 0.055869,
+      "cpuSecondsTotal": 46.917244,
+      "end": {
+        "boundaryVelocityRMS": 0.000473511603076432,
+        "centroidVelocity": [
+          -0.0004735116030760311,
+          0
+        ],
+        "groundForceOverWeight": 1.000000000008252,
+        "kineticEnergyJ": 3.4496427162718434e-09,
+        "residualSpeedRMS": 3.930703376134251e-15,
+        "rigidRemovedDeformationMeters": 0.0001498060348646151,
+        "spinAngularVelocity": -3.3237856737711858e-15
+      },
+      "endBoundaryVelocityRMSLast0p25sMax": 0.00047354932525398914,
+      "endResidualSpeedRMSLast0p25sMax": 8.949646062728592e-15,
+      "failure": null,
+      "fill": 0,
+      "first240FramesEqualTo2sRun": true,
+      "firstGroundContactFrame": 22,
+      "framesPlanned": 1200,
+      "framesRun": 1200,
+      "ledgerCPUSeconds": 4.526702,
+      "maxCrossRowsDuringSolve": 0,
+      "maxExternalRowsDuringSolve": 0,
+      "maxGroundRowsDuringSolve": 3,
+      "maxPolylineLegs": 0,
+      "maxSeedRounds": 4,
+      "maxSelfRows": 2,
+      "minimumCrossGapInContactMeters": null,
+      "minimumExternalGapMeters": null,
+      "minimumGroundGapMeters": 7.159317473359739e-06,
+      "minimumTriangleAreaRatio": [
+        0.7900215213497314
+      ],
+      "peakBoundaryPointsInsideWall": 0,
+      "peakCrossBodyCrossings": 0,
+      "peakInvertedTriangles": 0,
+      "peakRigidRemovedDisplacementMeters": 0.0051043454414771445,
+      "peakSelfCrossings": 0,
+      "peakWallCrossings": 0,
+      "polylineCertifiedPieces": 0,
+      "polylineFrames": [],
+      "restLastingFromFrame": 169,
+      "restVerdict": {
+        "growing": false,
+        "level": true,
+        "rest": true,
+        "rmsLast0p25sMax": 0.00047354932525398914,
+        "rmsWindow1to0p75sBeforeEndMax": 0.0004736625278400902,
+        "spinLast0p25sMax": 4.641161915139388e-14,
+        "spinWindow1to0p75sBeforeEndMax": 4.354140128206642e-14
+      },
+      "rmsMaxPerSecond": [
+        0.3287939065400223,
+        0.03444943514895069,
+        0.0004849655286079356,
+        0.00047458048219751336,
+        0.00047441867315028757,
+        0.0004742671901380999,
+        0.0004741146193520952,
+        0.0004739634064181618,
+        0.00047381228990228663,
+        0.00047366126973554407
+      ],
+      "seedConstrainedPieces": 2337,
+      "sourceCommit": "4ef26eb",
+      "spinAbsMaxPerSecond": [
+        5.891293426487166,
+        0.7990959392569904,
+        0.003213203916865238,
+        5.820572035579513e-06,
+        2.3388567002144733e-08,
+        4.003674013661363e-11,
+        7.581166279649838e-14,
+        3.4955765677361755e-14,
+        4.9638249619461587e-14,
+        4.641161915139388e-14
+      ],
+      "splitCauses": {},
+      "splitsTotal": 0,
+      "startedAt": "2026-09-23T16:50:25Z",
+      "stopReasonCounts": {
+        "completed": 2,
+        "converged": 2398
       },
       "taskID": "I3-D10",
       "weightToInertia": 0.12745412847572118
@@ -2554,28 +3481,74 @@
         "tau": "0"
       }
     },
+    "0-closure": {
+      "materialShare": [
+        0.0,
+        0.0
+      ],
+      "maxRestitutionSquaredMinusTranslationalShare": 5.534708292787016e-07,
+      "numericalShare": [
+        0.0,
+        0.0
+      ],
+      "restitution": [
+        0.9063895741172615,
+        0.9042430411996489
+      ],
+      "spinShare": [
+        0.17845793993152928,
+        0.18234452244201008
+      ],
+      "translationalShare": [
+        0.8215420600684707,
+        0.81765547755799
+      ]
+    },
     "0-extrapolation": {
       "lostShare": {
-        "linearFitSlopePerSecond": 143.92345468837942,
-        "linearFitThreeFinestIntercept": 0.08952844719995842,
-        "richardsonTwoFinest": 0.07384185729012516
+        "observedOrderThreeCoarsest": 0.4717522811051107,
+        "observedOrderThreeFinest": 0.7100788125432951,
+        "richardsonFirstOrderTwoFinest": 0.07384185729012516,
+        "richardsonObservedOrder": 0.02450469511197273
+      },
+      "materialShare": {
+        "observedOrderThreeCoarsest": null,
+        "observedOrderThreeFinest": null,
+        "richardsonFirstOrderTwoFinest": 0.0,
+        "richardsonObservedOrder": null
+      },
+      "numericalShare": {
+        "observedOrderThreeCoarsest": 0.47175228110511236,
+        "observedOrderThreeFinest": 0.7100788125432936,
+        "richardsonFirstOrderTwoFinest": 0.07384185729012394,
+        "richardsonObservedOrder": 0.024504695111971092
       },
       "restitution": {
-        "linearFitSlopePerSecond": -85.71527994431617,
-        "linearFitThreeFinestIntercept": 0.8620336200936695,
-        "richardsonTwoFinest": 0.8673753144787559
+        "observedOrderThreeCoarsest": 0.7007675900366744,
+        "observedOrderThreeFinest": 0.831501917828332,
+        "richardsonFirstOrderTwoFinest": 0.8673753144787559,
+        "richardsonObservedOrder": 0.8810801020239353
+      },
+      "spinShareOfInitial": {
+        "observedOrderThreeCoarsest": 0.5880050623025702,
+        "observedOrderThreeFinest": 0.7665157474133543,
+        "richardsonFirstOrderTwoFinest": 0.17845793993152928,
+        "richardsonObservedOrder": 0.18234452244201008
       },
       "spinShareOfPostKinetic": {
-        "linearFitSlopePerSecond": 22.165335858144672,
-        "linearFitThreeFinestIntercept": 0.18981638983518662,
-        "richardsonTwoFinest": 0.19066205660920688
+        "observedOrderThreeCoarsest": 1.2148172348153354,
+        "observedOrderThreeFinest": 1.1074168767140857,
+        "richardsonFirstOrderTwoFinest": 0.19066205660920688,
+        "richardsonObservedOrder": 0.19212692800157088
       },
       "translationalShareOfInitial": {
-        "linearFitSlopePerSecond": -128.2691625277953,
-        "linearFitThreeFinestIntercept": 0.733346570570226,
-        "richardsonTwoFinest": 0.7476440000405775
+        "observedOrderThreeCoarsest": 0.4567070878989212,
+        "observedOrderThreeFinest": 0.703748595746526,
+        "richardsonFirstOrderTwoFinest": 0.7476440000405775,
+        "richardsonObservedOrder": 0.7931242551521749
       }
     },
+    "0-maxInternalPlusStoredShare": 2.9490226132994248e-05,
     "0.04": {
       "16": {
         "chordEventKinds": {},
@@ -2868,28 +3841,74 @@
         "tau": "0.04"
       }
     },
+    "0.04-closure": {
+      "materialShare": [
+        0.8948605219991781,
+        0.893848818244266
+      ],
+      "maxRestitutionSquaredMinusTranslationalShare": 1.722963570635616e-07,
+      "numericalShare": [
+        0.0,
+        0.0
+      ],
+      "restitution": [
+        0.1892200628796774,
+        0.19169513531656082
+      ],
+      "spinShare": [
+        0.06933524580463284,
+        0.06940415685169944
+      ],
+      "translationalShare": [
+        0.03580423219618907,
+        0.036747024904034566
+      ]
+    },
     "0.04-extrapolation": {
       "lostShare": {
-        "linearFitSlopePerSecond": 6.742502788288023,
-        "linearFitThreeFinestIntercept": 0.8952438410288288,
-        "richardsonTwoFinest": 0.8948600588651315
+        "observedOrderThreeCoarsest": 0.6895516509080987,
+        "observedOrderThreeFinest": 0.8457946711183179,
+        "richardsonFirstOrderTwoFinest": 0.8948600588651315,
+        "richardsonObservedOrder": 0.8938972993182328
+      },
+      "materialShare": {
+        "observedOrderThreeCoarsest": 0.2942526215701217,
+        "observedOrderThreeFinest": 1.1546117327350567,
+        "richardsonFirstOrderTwoFinest": 0.8738245530924866,
+        "richardsonObservedOrder": 0.8655936211714136
+      },
+      "numericalShare": {
+        "observedOrderThreeCoarsest": 0.323119691904071,
+        "observedOrderThreeFinest": 1.1326997112143873,
+        "richardsonFirstOrderTwoFinest": 0.02103550577264353,
+        "richardsonObservedOrder": 0.028854463097257144
       },
       "restitution": {
-        "linearFitSlopePerSecond": -14.175983129940095,
-        "linearFitThreeFinestIntercept": 0.1890018977623458,
-        "richardsonTwoFinest": 0.18953787159440583
+        "observedOrderThreeCoarsest": 0.7712628309286098,
+        "observedOrderThreeFinest": 0.8968314062272176,
+        "richardsonFirstOrderTwoFinest": 0.18953787159440583,
+        "richardsonObservedOrder": 0.1907814707123928
+      },
+      "spinShareOfInitial": {
+        "observedOrderThreeCoarsest": 0.9043410977425257,
+        "observedOrderThreeFinest": 0.9537335855279997,
+        "richardsonFirstOrderTwoFinest": 0.06933524580463284,
+        "richardsonObservedOrder": 0.06940415685169944
       },
       "spinShareOfPostKinetic": {
-        "linearFitSlopePerSecond": 29.082493148560506,
-        "linearFitThreeFinestIntercept": 0.6590633106425879,
-        "richardsonTwoFinest": 0.6583312434431449
+        "observedOrderThreeCoarsest": 0.8131201398333244,
+        "observedOrderThreeFinest": 0.9309755003620459,
+        "richardsonFirstOrderTwoFinest": 0.6583312434431449,
+        "richardsonObservedOrder": 0.6567162077182676
       },
       "translationalShareOfInitial": {
-        "linearFitSlopePerSecond": -4.823145071792423,
-        "linearFitThreeFinestIntercept": 0.03545276061559179,
-        "richardsonTwoFinest": 0.03580423219618907
+        "observedOrderThreeCoarsest": 0.591197079392654,
+        "observedOrderThreeFinest": 0.8037203052121956,
+        "richardsonFirstOrderTwoFinest": 0.03580423219618907,
+        "richardsonObservedOrder": 0.036747024904034566
       }
-    }
+    },
+    "0.04-maxInternalPlusStoredShare": 1.37800638811458e-06
   },
   "squeeze": {
     "atRelease": {

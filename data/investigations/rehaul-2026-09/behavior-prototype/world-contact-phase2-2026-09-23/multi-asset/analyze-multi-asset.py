@@ -211,8 +211,31 @@ def stack():
     return out
 
 
-def drop(shape, state):
-    data = load(f"drop-{shape}-{state}")
+REST_RMS = 5e-3  # m/s, boundary velocity RMS
+REST_FORCE = 0.01  # |ground reaction / weight - 1|
+REST_SPIN_FLOOR = 1e-3  # rad/s
+
+
+def rest_verdict(frames, header):
+    """Rest at the end of a drop run: the level test (boundary velocity RMS below REST_RMS over the last 0.25 s and the
+    ground reaction within REST_FORCE of the weight) and a trend test (neither the RMS nor |spin| over the last 0.25 s
+    exceeds its maximum over [T-1, T-0.75], so a slow topple that is still growing fails; values below a tenth of
+    REST_RMS or below REST_SPIN_FLOOR are not compared, their changes are rounding or frictionless drift). A rocking
+    whose period is comparable to the window can pass both near a zero crossing of the spin; only a longer run settles
+    that."""
+    t = frames[-1]["timeSeconds"]
+    spin = lambda a, b: max((abs(f["bodies"][0]["spinAngularVelocity"]) for f in frames if a < f["timeSeconds"] <= b + 1e-9), default=None)
+    last, early = window_rms(frames, 0, t - 0.25, t), window_rms(frames, 0, t - 1.0, t - 0.75)
+    force = rest(frames[-1], header, 0)["groundForceOverWeight"]
+    level = last < REST_RMS and abs(force - 1.0) <= REST_FORCE
+    growing = (last > early and last > 0.1 * REST_RMS) or (spin(t - 0.25, t) > spin(t - 1.0, t - 0.75) and spin(t - 0.25, t) > REST_SPIN_FLOOR)
+    return {"level": level, "growing": growing, "rest": level and not growing,
+            "rmsLast0p25sMax": last, "rmsWindow1to0p75sBeforeEndMax": early,
+            "spinLast0p25sMax": spin(t - 0.25, t), "spinWindow1to0p75sBeforeEndMax": spin(t - 1.0, t - 0.75)}
+
+
+def drop(shape, state, prefix="drop"):
+    data = load(f"{prefix}-{shape}-{state}")
     if data is None:
         return None
     headers, frames, failure = data
@@ -228,7 +251,19 @@ def drop(shape, state):
         "endBoundaryVelocityRMSLast0p25sMax": window_rms(frames, 0, frames[-1]["timeSeconds"] - 0.25, frames[-1]["timeSeconds"]),
         "endResidualSpeedRMSLast0p25sMax": window_rms(frames, 0, frames[-1]["timeSeconds"] - 0.25, frames[-1]["timeSeconds"], "residualSpeedRMS"),
         "peakRigidRemovedDisplacementMeters": max(f["bodies"][0]["maxRigidRemovedDisplacementMeters"] for f in frames),
+        "restVerdict": rest_verdict(frames, header),
     })
+    if prefix == "drop10s":
+        # Rest from frame f on: boundary velocity RMS below REST_RMS in every later frame; spin extremes per second.
+        lasting = next((f["frame"] for i, f in enumerate(frames) if all(g["bodies"][0]["boundaryVelocityRMS"] < REST_RMS for g in frames[i:])), None)
+        out["restLastingFromFrame"] = lasting
+        out["spinAbsMaxPerSecond"] = [max(abs(f["bodies"][0]["spinAngularVelocity"]) for f in frames if k < f["timeSeconds"] <= k + 1 + 1e-9) for k in range(int(round(frames[-1]["timeSeconds"])))]
+        out["rmsMaxPerSecond"] = [max(f["bodies"][0]["boundaryVelocityRMS"] for f in frames if k < f["timeSeconds"] <= k + 1 + 1e-9) for k in range(int(round(frames[-1]["timeSeconds"])))]
+        # The first 240 frames must equal the 2 s run value for value (CPU fields aside).
+        short = load(f"drop-{shape}-{state}")
+        skip = {"cpuSeconds", "ledgerCPUSeconds", "newtonCPUSeconds", "segmentCPUSeconds"}
+        strip = lambda f: {k: v for k, v in f.items() if k not in skip}
+        out["first240FramesEqualTo2sRun"] = short is not None and len(short[1]) == 240 and all(strip(a) == strip(b) for a, b in zip(short[1], frames[:240]))
     return out
 
 
@@ -324,20 +359,44 @@ def rebound(tau, k):
 
 
 def extrapolate(points):
-    """points: [(h, value)] -> Richardson (first order, two finest) and least-squares linear fit on the three finest."""
+    """points: [(h, value)] with h halving -> first-order Richardson on the two finest, the observed order
+    p = log2((v4 - v8)/(v8 - v16)) from the three finest (and from the three coarsest) and Richardson with that p."""
     pts = sorted(points)
-    (h1, v1), (h2, v2) = pts[0], pts[1]
+    (h1, v1), (h2, v2), (h3, v3) = pts[0], pts[1], pts[2]
     richardson = v1 + (v1 - v2) * h1 / (h2 - h1)
-    fine = pts[:3]
-    n = len(fine)
-    mh = sum(p[0] for p in fine) / n
-    mv = sum(p[1] for p in fine) / n
-    slope = sum((p[0] - mh) * (p[1] - mv) for p in fine) / sum((p[0] - mh) ** 2 for p in fine)
-    return {"richardsonTwoFinest": richardson, "linearFitThreeFinestIntercept": mv - slope * mh, "linearFitSlopePerSecond": slope}
+    order = lambda a, b, c: math.log((c - b) / (b - a), 2) if (c - b) * (b - a) > 0 else None
+    p = order(v1, v2, v3)
+    out = {"richardsonFirstOrderTwoFinest": richardson, "observedOrderThreeFinest": p,
+           "richardsonObservedOrder": v1 + (v1 - v2) / (2 ** p - 1) if p else None}
+    if len(pts) > 3:
+        out["observedOrderThreeCoarsest"] = order(v2, v3, pts[3][1])
+    return out
+
+
+def closure(tau, runs):
+    """h -> 0 by the energy identity: at the limit numerical dissipation vanishes (a consistent integrator), so the
+    shares satisfy translational + spin + material = 1 (internal and stored energy are below 3e-5 of KE0). Spin and, for
+    tau > 0, translational shares are extrapolated with their observed order; the remaining share closes the identity
+    (translational at tau = 0, material at tau > 0), and e = sqrt(translational share) (e^2 equals the translational share
+    in every run: equal masses, symmetric collision)."""
+    valid = [(r["h"], r) for r in runs.values() if r]
+    spin = extrapolate([(h, r["end"]["shareOfInitial"]["spin"]) for h, r in valid])
+    trans = extrapolate([(h, r["end"]["shareOfInitial"]["translational"]) for h, r in valid])
+    spin_limits = [spin["richardsonFirstOrderTwoFinest"], spin["richardsonObservedOrder"]]
+    if float(tau) == 0.0:
+        trans_limits = [1.0 - v for v in spin_limits]
+        material_limits = [0.0, 0.0]
+    else:
+        trans_limits = [trans["richardsonFirstOrderTwoFinest"], trans["richardsonObservedOrder"]]
+        material_limits = [1.0 - a - b for a, b in zip(trans_limits, spin_limits)]
+    return {"spinShare": spin_limits, "translationalShare": trans_limits, "materialShare": material_limits,
+            "numericalShare": [0.0, 0.0], "restitution": [math.sqrt(v) for v in trans_limits],
+            "maxRestitutionSquaredMinusTranslationalShare": max(abs(r["restitution"] ** 2 - r["end"]["shareOfInitial"]["translational"]) for _, r in valid)}
 
 
 summary = {"squeeze": squeeze("squeeze"), "squeezeHold0": squeeze("squeeze-hold0"), "squeeze30mm": squeeze("squeeze-30mm"), "stack": stack(),
            "drop": {f"{s}-{t}": drop(s, t) for s in SHAPES for t in STATES},
+           "drop10s": {k: v for k, v in ((f"{s}-{t}", drop(s, t, "drop10s")) for s in SHAPES for t in STATES) if v},
            "push": {s: push(s) for s in SHAPES},
            "cost": {str(n): cost(n) for n in [1, 2, 3, 5]},
            "rebound": {}}
@@ -350,10 +409,15 @@ for tau in ["0", "0.04"]:
             key: extrapolate([(h, fn(r)) for h, r in valid]) for key, fn in {
                 "restitution": lambda r: r["restitution"],
                 "lostShare": lambda r: r["end"]["shareOfInitial"]["lost"],
+                "numericalShare": lambda r: r["numericalDissipationJ"] / r["initialKineticEnergyJ"],
+                "materialShare": lambda r: r["cumulativeMaterialJ"] / r["initialKineticEnergyJ"],
                 "spinShareOfPostKinetic": lambda r: r["end"]["shareOfPostKinetic"]["spin"],
                 "translationalShareOfInitial": lambda r: r["end"]["shareOfInitial"]["translational"],
+                "spinShareOfInitial": lambda r: r["end"]["shareOfInitial"]["spin"],
             }.items()
         }
+        summary["rebound"][tau + "-closure"] = closure(tau, runs)
+        summary["rebound"][tau + "-maxInternalPlusStoredShare"] = max(r["end"]["shareOfInitial"]["internalKinetic"] + r["end"]["shareOfInitial"]["stored"] for _, r in valid)
 (HERE / "multi-asset-summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
 
 brief = ["completed", "stopReasonCounts", "splitsTotal", "splitCauses", "polylineCertifiedPieces", "peakSelfCrossings", "peakCrossBodyCrossings",
@@ -362,7 +426,7 @@ brief = ["completed", "stopReasonCounts", "splitsTotal", "splitCauses", "polylin
 for key in ["squeeze", "squeezeHold0", "squeeze30mm", "stack"]:
     if summary[key]:
         print(key, {k: summary[key][k] for k in brief})
-for group in ["drop", "push", "cost"]:
+for group in ["drop", "drop10s", "push", "cost"]:
     for name, s in summary[group].items():
         if s:
             print(group, name, {k: s[k] for k in brief})
@@ -372,3 +436,8 @@ for tau in ["0", "0.04"]:
             print("rebound", tau, k, {"e": r["restitution"], "shares": r["end"]["shareOfInitial"], "post": r["end"]["shareOfPostKinetic"], "cpu": r["cpuSecondsTotal"]})
     if tau + "-extrapolation" in summary["rebound"]:
         print("extrapolation", tau, summary["rebound"][tau + "-extrapolation"])
+        print("closure", tau, summary["rebound"][tau + "-closure"])
+for group in ["drop", "drop10s"]:
+    for name, s in summary[group].items():
+        if s:
+            print(group, name, "rest", s["restVerdict"], {k: s[k] for k in ["restLastingFromFrame", "first240FramesEqualTo2sRun", "spinAbsMaxPerSecond", "rmsMaxPerSecond"] if k in s})
