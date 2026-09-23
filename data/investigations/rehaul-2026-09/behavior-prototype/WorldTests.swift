@@ -2284,7 +2284,7 @@ private func testW34WeightAndInertia() throws {
         }
         let layout = resting.makeLayout(bodyIndices: [0])
         let positions = resting.islandPositions(layout: layout, bodyPositions: [resting.bodies[0].kernel.state.positions])
-        let force = -resting.groundContact(layout: layout, positions: positions, body: 0, ground: Ground(y: 0.0)).gradient.values.reduce(0.0, +)
+        let force = -resting.groundContact(layout: layout, positions: positions, body: 0, ground: Ground(y: 0.0)).gradient.sorted { $0.key < $1.key }.reduce(0.0) { $0 + $1.value }
         let state = resting.bodies[0].kernel.state
         let mass = state.inverseMasses.reduce(0.0) { $0 + 1.0 / $1 }
         let speed = state.velocities.map(\.length).max()!
