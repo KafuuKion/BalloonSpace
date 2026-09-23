@@ -64,3 +64,10 @@ positiveEigenvector = (u, lambdaPlus) / hypot(u, lambdaPlus)
 动态证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-geometric-curvature/`，有界能量重放与脚本见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-contact-release-energy-diagnostic-2026-09-23/`及上级driver。
 
 决策265的接触离散反例仍未修复，统一接触模型选择待定，见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`。
+
+
+## 补充来源核对（2026-09-23）
+
+更正后的notes刚度来源只读审查见`data/investigations/rehaul-2026-09/behavior-prototype/notes-stiffness-provenance/README.md`。真实构造链为`makeSharedInflationReference`→`makeLocalInflationReference`→`makeLocalShapeReference`→`makeNormalSlackReferenceShape`；最后一步把全部distanceConstraints（包括knot）的restLength改成normal态两端距离，compliance按最终restLength/EA计算。因此原始未拉伸边长和deflated结长是覆盖前输入，并不直接决定当前刚度。统一EA为20N（主体）、颈6N、结100N，μ约73.95；未继承旧notes抓取防穿衰减或notes专用加硬。标准态几何和三角划分确实继承，但这不构成release动态因果结论。
+
+决策263实验按现有数学、完整手势、释放诊断和后置四回归门收口；产品手感/观感仍未验收。下一probe为round/treble既有270帧完整inflation-cycle，另一Sol执行中、尚无结果。决策265接触采样问题仍待改，默认单SVG自动生成合理三态、手动编辑作为独立能力的定案保持不变。
