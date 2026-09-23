@@ -1,0 +1,2 @@
+TRI-STATE-STATIC shape=bunny distances=["neck": 0, "membrane": 0, "knot": 1] rawMaxArea=0.12658694455096733 materialMaxArea=0.07343535754977049
+WALL seconds=0.048 (runner only, excludes compile)

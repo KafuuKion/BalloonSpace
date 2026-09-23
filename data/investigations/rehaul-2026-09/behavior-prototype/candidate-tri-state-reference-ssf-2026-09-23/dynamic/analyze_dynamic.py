@@ -13,6 +13,7 @@ Definitions (all lengths in mm, areas in m^2 unless named otherwise):
     is rotated by the body-similarity rotation. Q_N normal keyframe, Q_raw max keyframe, Q_mat = Q_raw * sqrt(A_N/A_raw)
     (269 normalisation is a similarity about the centroid), Q_dyn the frame value. round and treble also report the
     268 domain calibre (root -> shoulder polyline length and shoulder width, computed by the runner).
+  * knot block (review F1): knot-lip quad area, knot-to-lip midpoint length and quad shape residual, see analyse().
   * alternation: outer-ring turning-sign alternation rate (stage A deflated_shape_report.py definition).
 """
 import glob
@@ -212,6 +213,47 @@ def analyse(path):
     out['knotWidth'] = dict(f90=float(kw[90]), f180=float(kw[180]), minF90toF180=float(seg.min()), maxF90toF180=float(seg.max()),
                             relRangeF90toF180=float((seg.max() - seg.min()) / kw[90]), minCycle=float(kw.min()), maxCycle=float(kw.max()),
                             f0=float(kw[0]), f270=float(kw[270]), normalKeyframe=QN['knot'], deflatedKeyframe_restLength=QD['knot'])
+    # knot block (review F1): the knot pair distance is held by the one retained knot distance constraint (EA=100, rest =
+    # deflated knot distance, probe/AssetAdapter.swift:166-172), so knot width cannot show the author's knot geometry. The
+    # quantities below are not fixed by any distance constraint in this protocol (membrane and neck distances are filtered):
+    #   signed area of the quad (knot0, lip0, lip1, knot1), the C6 knotBlockArea quad, positive in the normal keyframe
+    #   (negative = the lip line has folded past the knot line); knot-to-lip length = distance between the knot and lip
+    #   pair midpoints; lip axial offsets = (lip_i - knot_i) along the frame's own root-midpoint -> knot-midpoint axis, one
+    #   per side (negative = that lip point lies on the root side of its knot point); shape residual = Umeyama similarity
+    #   of the four points onto the normal quad, max residual in normal-scale mm. Dynamic values on saved frames only
+    #   (every 10 frames plus 1, 2, 3, 269).
+    k0, k1 = A.noz['knot']
+    l0, l1 = A.noz['lips']
+    quad = [k0, l0, l1, k1]
+
+    def kb(B):
+        s_, R_, t_ = simfit(B[quad], A.N[quad])
+        res = np.linalg.norm((s_ * (R_ @ B[quad].T)).T + t_ - A.N[quad], axis=1) * 1e3
+        r0_, r1_ = A.root
+        ax_ = (B[k0] + B[k1]) / 2 - (B[r0_] + B[r1_]) / 2
+        ax_ = ax_ / np.linalg.norm(ax_)
+        return dict(area_mm2=float(shoelace(B[quad]) * 1e6 * sign_N),
+                    knotToLip=float(np.linalg.norm((B[k0] + B[k1]) / 2 - (B[l0] + B[l1]) / 2) * 1e3),
+                    lipAxialOffset0=float((B[l0] - B[k0]) @ ax_ * 1e3), lipAxialOffset1=float((B[l1] - B[k1]) @ ax_ * 1e3),
+                    shapeResidualMax_mm=float(res.max()))
+    sign_N = float(np.sign(shoelace(A.N[quad])))
+    KN, Kraw, KD = kb(A.N), kb(A.M), kb(A.D)
+    Kmat = dict(area_mm2=Kraw['area_mm2'] / sh.lam269 ** 2, knotToLip=Kraw['knotToLip'] / sh.lam269,
+                lipAxialOffset0=Kraw['lipAxialOffset0'] / sh.lam269, lipAxialOffset1=Kraw['lipAxialOffset1'] / sh.lam269,
+                shapeResidualMax_mm=Kraw['shapeResidualMax_mm'])
+    kf = {k: kb(v) for k, v in pos.items()}
+    block = {}
+    for q in ('area_mm2', 'knotToLip', 'lipAxialOffset0', 'lipAxialOffset1', 'shapeResidualMax_mm'):
+        seg_ = [kf[k][q] for k in sorted(kf) if 90 <= k <= 180]
+        block[q] = dict(Q_N=KN[q], Q_raw=Kraw[q], Q_mat=Kmat[q], Q_deflatedKeyframe=KD[q], Q_dyn_f90=kf[90][q], Q_dyn_f180=kf[180][q],
+                        Q_dyn_f270=kf[270][q], savedF90toF180=[float(min(seg_)), float(max(seg_))])
+        if q in ('area_mm2', 'knotToLip'):
+            block[q].update(author_mat_over_N=Kmat[q] / KN[q], pressure_dyn_over_mat=kf[180][q] / Kmat[q],
+                            dyn_f180_over_N=kf[180][q] / KN[q])
+    block['negativeAreaSavedFrames'] = [k for k in sorted(kf) if kf[k]['area_mm2'] < 0]
+    out['knotBlock'] = block
+    out['knotWidth']['f180_over_restLength'] = float(kw[180] / QD['knot'])
+    out['knotWidth']['Qmat_over_restLength'] = float(Qmat['knot'] / QD['knot'])
     # alternation
     n = sh.n_outer
     out['alternation'] = dict(normalKeyframe=alternation(A.N[:n]), deflatedKeyframe=alternation(A.D[:n]), maxKeyframe=alternation(A.M[:n]),

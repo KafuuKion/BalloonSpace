@@ -1,0 +1,27 @@
+{
+  "areaConstraintsUnchanged" : true,
+  "candidateDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 0,
+    "neck" : 0
+  },
+  "contactScaleUnchanged" : true,
+  "date" : "2026-09-23",
+  "inflationGeometryUnchanged" : true,
+  "kernelSourceCommit" : "e38e58dfeae244605907a548271b7b19ff349766",
+  "knotConstraintsUnchanged" : true,
+  "materialMassesUnchanged" : true,
+  "maxMaterialReferenceAreaSquareMeters" : 0.07314846947476289,
+  "maxRawAreaSquareMeters" : 0.12629028284553373,
+  "normalRawAreaSquareMeters" : 0.07314846947476293,
+  "originalDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 91,
+    "neck" : 5
+  },
+  "shape" : "notes",
+  "sourceCommit" : "155118e5b1e1456fa0a50d0a3df1b2705eb041e4",
+  "triangleMu2D" : 73.94816028131501,
+  "triangleReferenceUnchanged" : true,
+  "uniformTriangleMuUnchanged" : true
+}

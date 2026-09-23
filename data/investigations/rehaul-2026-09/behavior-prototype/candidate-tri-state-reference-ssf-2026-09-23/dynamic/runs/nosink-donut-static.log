@@ -1,0 +1,2 @@
+TRI-STATE-STATIC shape=donut distances=["neck": 0, "membrane": 0, "knot": 1] rawMaxArea=0.12664836240427427 materialMaxArea=0.07342596186699407
+WALL seconds=0.065 (runner only, excludes compile)

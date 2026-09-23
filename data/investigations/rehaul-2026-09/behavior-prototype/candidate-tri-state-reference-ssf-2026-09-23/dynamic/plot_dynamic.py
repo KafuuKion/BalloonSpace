@@ -2,6 +2,9 @@
 headers; no physics. Contour figures: all panels share one world frame and one mm scale (no registration, no per-frame
 scaling). Deflated zoom: same mm scale, each panel centred on its own state. Hole zoom: world rows plus rows where each
 hole contour is translated to its own centroid (no scaling or rotation). Writes figures/stageB-<shape>-contours.png, figures/stageB-deflated-zoom.png, figures/stageB-holes-zoom.png.
+Knot zoom (review F1): outer vertices n-5..4 around the nozzle, each state translated to its own knot midpoint and rotated
+so its own root-midpoint -> knot-midpoint axis points up (no scaling), one mm scale for every panel; writes
+figures/stageB-knot-zoom.png.
 """
 import json
 import os
@@ -151,9 +154,62 @@ def holes_zoom():
     plt.close(fig)
 
 
+def _net_area(B, loops):
+    a = 0.0
+    for L in loops:
+        Q = B[L['start']:L['start'] + L['count']]
+        v = abs(0.5 * np.sum(Q[:, 0] * np.roll(Q[:, 1], -1) - np.roll(Q[:, 0], -1) * Q[:, 1]))
+        a += v if L['kind'] == 'outer' else -v
+    return a
+
+
+def knot_zoom():
+    arms = ('legacy', 'generated')
+    fig, axs = plt.subplots(len(arms), len(SHAPES), figsize=(3.3 * len(SHAPES), 3.0 * len(arms)), squeeze=False)
+    for j, shape in enumerate(SHAPES):
+        for i, a in enumerate(arms):
+            d = load(a, shape)
+            n = [L for L in d['loops'] if L['kind'] == 'outer'][0]['count']
+            k0, k1 = d['noz']['knot']
+            l0, l1 = d['noz']['lips']
+            ids = [(n - 5 + t) % n for t in range(10)]
+            r0, r1 = (k0 - 1) % n, (k1 + 1) % n
+            lam = np.sqrt(_net_area(d['kf']['max'], d['loops']) / _net_area(d['kf']['standard'], d['loops']))
+
+            def frame(B):
+                km = (B[k0] + B[k1]) / 2
+                ax_ = km - (B[r0] + B[r1]) / 2
+                ax_ = ax_ / np.linalg.norm(ax_)
+                R = np.array([[ax_[1], -ax_[0]], [ax_[0], ax_[1]]])
+                return ((B - km) @ R.T)
+            ax = axs[i, j]
+            for B, kw in ((d['kf']['standard'], dict(color='0.75', lw=2.2, label='normal')),
+                          (d['kf']['max'] / lam, dict(color='0.4', lw=0.9, ls='--', label='mat max')),
+                          (d['pos'][90], dict(color='k', lw=0.9, label='f90')),
+                          (d['pos'][180], dict(color=COL[a], lw=1.3, label='f180'))):
+                F = frame(B)
+                ax.plot(F[ids, 0], F[ids, 1], marker='.', ms=3, **kw)
+                if kw.get('label') == 'f180':
+                    ax.plot(F[[k0, k1], 0], F[[k0, k1], 1], '^', color=COL[a], ms=5)
+                    ax.plot(F[[l0, l1], 0], F[[l0, l1], 1], 'o', color=COL[a], ms=4, mfc='none')
+            ax.set_xlim(-14, 14)
+            ax.set_ylim(-9, 5)
+            ax.set_aspect('equal')
+            ax.grid(True, lw=0.3, color='0.9')
+            ax.set_title(f'{a} {shape}', fontsize=8)
+            ax.tick_params(labelsize=6)
+            if i == 0 and j == 0:
+                ax.legend(fontsize=6, loc='lower left')
+    fig.suptitle('knot zoom: nozzle n-5..4, each state at its own knot midpoint, root->knot axis up, mm (triangles knot, circles lip at f180)', fontsize=8)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'stageB-knot-zoom.png'), dpi=150)
+    plt.close(fig)
+
+
 if __name__ == '__main__':
     os.makedirs(FIG, exist_ok=True)
     for s in SHAPES:
         contours(s)
     deflated_zoom()
     holes_zoom()
+    knot_zoom()
