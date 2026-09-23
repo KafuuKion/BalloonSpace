@@ -1,7 +1,7 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W37. Build (from behavior-prototype):
+// Decision 272 world-contact math gates W1-W38. Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
@@ -2486,6 +2486,40 @@ private func testW37PolylineCertificate() throws {
     print("W37 chord=\(chord!.reason) event=(t \(chord!.event!.eventFraction)) polylineLegs=\(around.polylineLegs) throughFace=\(down.violation!.reason) invertedLeg=\(foldLeg!.reason) inverted=\(fold.violation!.reason) lastLeg=\(back.violation!.reason) slideFrames=\(frame) certifiedPieces=\(certified) minExternalGap=\(minimumGap)")
 }
 
+// MARK: W38 path work along the certified path
+
+private func testW38CertifiedPathWork() throws {
+    // W37's square, rising by 0.25h over the piece (W0 -> W1); the diamond's bottom vertex p is 0.5h above the top face,
+    // 1 mm left of the corner. The certified path keeps the body at x0 while the square rises (leg 1, the only leg with
+    // external motion), slides p 2 mm over the corner at W1 and then moves it 1.5h down beside the right face; the chord
+    // (x0, W0) -> (x, W1) runs through the corner. The path rule must integrate dE/dW . dW along leg 1, which at fixed x
+    // equals E(x0, W1) - E(x0, W0) up to quadrature error (as in W32(b)).
+    let square = KinematicPolyline(vertices: [Vec2(x: -0.02, y: -0.02), Vec2(x: 0.0, y: -0.02), Vec2(x: 0.0, y: 0.0), Vec2(x: -0.02, y: 0.0)])
+    let r = 0.003
+    let center = Vec2(x: -0.001, y: 0.5 * hContact + r)
+    let diamond = [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { center + $0 }
+    let body = try fanKernel(boundary: diamond, center: center, mu: 60.0, mass: 1e-4)
+    let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [square]))
+    let w0 = world.externalFrames(offsets: [.zero], time: 0.0, intervals: [])
+    let w1 = world.externalFrames(offsets: [Vec2(x: 0.0, y: 0.25 * hContact)], time: 0.0, intervals: [])
+    let x0 = body.state.positions
+    func moved(_ d: Vec2) -> [Vec2] { x0.map { $0 + d } }
+    let over = moved(Vec2(x: 0.002, y: 0.0))
+    let x = moved(Vec2(x: 0.002, y: -1.5 * hContact))
+    let chord = world.acceptanceViolation(x0: [x0], x: [x], from: w0, to: w1)
+    let certified = world.acceptance(x0: [x0], x: [x], from: w0, to: w1, via: [[x0], [over]])
+    try expect(chord?.reason == .acceptPathContact && certified.violation == nil && certified.polylineLegs == 3,
+               "fixture: the chord must reach contact and the polyline certify x: \(String(describing: chord?.reason)), \(String(describing: certified.violation?.reason)), legs \(certified.polylineLegs)")
+    let expected = world.externalEnergy(positions: [x0], external: w1, obstacle: 0) - world.externalEnergy(positions: [x0], external: w0, obstacle: 0)
+    let h = 1.0 / 240.0
+    let alongLeg = world.segmentLedger(x0: [x0], x1: [x], from: w0, to: w1, h: h, externalLegEnd: [x0]).path
+    let alongChord = world.segmentLedger(x0: [x0], x1: [x], from: w0, to: w1, h: h).path
+    try expect(expected > 0.0 && abs(alongLeg - expected) <= 1e-3 * expected,
+               "the path rule on the certified leg must equal E(x0,W1)-E(x0,W0): \(alongLeg) vs \(expected)")
+    try expect(!(abs(alongChord - expected) <= 0.1 * expected), "fixture: the chord integral must differ from the certified path work: \(alongChord) vs \(expected)")
+    print("W38 expected=\(expected) certifiedLeg=\(alongLeg) rel=\(abs(alongLeg - expected) / expected) chordIntegral=\(alongChord) legs=\(certified.polylineLegs)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -2531,6 +2565,7 @@ private enum WorldTestMain {
             ("W35 deferred admission of a window without a legal history", testW35DeferredWindowAdmission),
             ("W36 a hole ring pushes a legal body in the hole", testW36HoleRingPushesInnerBody),
             ("W37 polyline certificate for a slide past a convex corner", testW37PolylineCertificate),
+            ("W38 path work along the certified path", testW38CertifiedPathWork),
         ]
         var failures = 0
         for (name, test) in tests {

@@ -391,6 +391,8 @@ struct WorldSegmentDiagnostic {
     var deferredPairs: Int = 0
     /// Legs of the solver polyline that certified the piece when the straight chord x0 -> x did not (0: chord accepted).
     var polylineLegs: Int = 0
+    /// Earliest contact of the straight chord when the polyline certified the piece (nil: chord accepted, or ground).
+    var chordEvent: WorldSeedConstraint?
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -451,6 +453,10 @@ struct WorldFrozenSegment {
     var seedRounds: Int = 0
     var seedConstraints: [WorldSeedConstraint] = []
     var failingEvent: WorldSeedConstraint?
+    /// Failures after Newton only: the solved end state x and the solver polyline (seed z, then the accepted Newton
+    /// iterates) that the acceptance check tried after the chord.
+    var solvedPositions: [[Vec2]] = []
+    var solverPolyline: [[[Vec2]]] = []
 }
 
 struct WorldStepResult {
@@ -1879,12 +1885,15 @@ struct World {
     }
 
     /// External work (end-point and path rule) and the drag and material dissipation F_diss(x1).(x1-x0) of one piece.
-    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double) -> (external: Double, path: Double, drag: Double, material: Double) {
+    /// The path rule runs along (x0, W0) -> (`externalLegEnd`, W1), the leg of the certified path that carries the
+    /// external motion: x1 when the chord certified the piece, the seed z when the solver polyline did (its later legs
+    /// keep W1 and add no external work).
+    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, externalLegEnd: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double) {
         var external = 0.0
         var path = 0.0
         for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
             external += endPointExternalWork(x1: x1, from: w0, to: w1, obstacle: k)
-            path += pathExternalWork(x0: x0, x1: x1, from: w0, to: w1, obstacle: k)
+            path += pathExternalWork(x0: x0, x1: externalLegEnd ?? x1, from: w0, to: w1, obstacle: k)
         }
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w1)
         let positions = islandPositions(layout: layout, bodyPositions: x1, external: w1)
@@ -1956,19 +1965,20 @@ struct World {
     /// accepted Newton iterates), the path (x0, W0) -> (z, W1) -> iterates -> x at W1 is checked leg by leg with the same
     /// CCD and triangle test; a tangential slide past a convex corner at contact distance is reached that way while its
     /// chord cuts the corner. `violation` is the end-state violation, or the chord violation when neither path is
-    /// certified; `polylineLegs` counts the legs when the polyline certified the piece.
-    func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int) {
-        if let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0) }
-        guard let chord = pathViolation(x0: x0, x: x, from: w0, to: w1) else { return (nil, 0) }
-        if polyline.isEmpty { return (chord, 0) }
+    /// certified; `polylineLegs` counts the legs when the polyline certified the piece, and `chord` is then the chord
+    /// violation that the polyline overrode.
+    func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int, chord: (reason: WorldStopReason, event: WorldSeedConstraint?)?) {
+        if let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0, nil) }
+        guard let chord = pathViolation(x0: x0, x: x, from: w0, to: w1) else { return (nil, 0, nil) }
+        if polyline.isEmpty { return (chord, 0, chord) }
         var start = x0
         var frames = w0
         for point in polyline + [x] {
-            if pathViolation(x0: start, x: point, from: frames, to: w1) != nil { return (chord, 0) }
+            if pathViolation(x0: start, x: point, from: frames, to: w1) != nil { return (chord, 0, chord) }
             start = point
             frames = w1
         }
-        return (nil, polyline.count + 1)
+        return (nil, polyline.count + 1, chord)
     }
 
     /// Acceptance by the straight chord alone.
@@ -2082,12 +2092,18 @@ struct World {
         let x = x0.indices.map { b in
             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
         }
-        let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: [z] + solution.path)
+        let polyline = [z] + solution.path
+        let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: polyline)
         if let violation = accepted.violation {
-            return failure(violation.reason, iterate: z, event: violation.event)
+            guard case .failed(var record) = failure(violation.reason, iterate: z, event: violation.event) else { preconditionFailure() }
+            record.solvedPositions = x
+            record.solverPolyline = polyline
+            return .failed(record)
         }
         let ledgerStarted = clock()
-        let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h)
+        // The path rule integrates dE/dW . dW along the certified path: the chord, or else the polyline, whose only leg
+        // with external motion is the first one (x0, W0) -> (z, W1).
+        let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, externalLegEnd: accepted.polylineLegs > 0 ? z : x)
         let ledgerCPU = Kernel.cpuSeconds(since: ledgerStarted)
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2120,6 +2136,7 @@ struct World {
         diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) }
         diagnostic.deferredPairs = pairAdmitted.reduce(0) { $0 + $1.filter { !$0 }.count }
         diagnostic.polylineLegs = accepted.polylineLegs
+        diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil
         return .committed(diagnostic)
     }
 

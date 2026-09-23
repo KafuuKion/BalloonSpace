@@ -42,8 +42,8 @@ W21 insideBox=obstacleIntersection pastPlate=acceptPathContact event=(point 0, e
 PASS W21 acceptance checks reject
 W22 unsplitSeed=seedTriangleInfeasible rounds=6 constraints=5 step=converged splits=1 h=[0.0020833333333333333, 0.0020833333333333333] seed=[6, 5]/[5, 4] time=0.004166666666666667 contactPointMoved=0.0030015816127643754 endGap=5.163793728882836e-06
 PASS W22 seed triangle check and successful split
-W23 slow: seedRounds=7 constraints=6 AonB=3 BonA=3 slack=-1.802486111757151e-18 frame=completed crossRows=4 gap=3.4639051141730362e-06; fast: first splits=3 depths=[2, 2, 2, 2] reasons=["completed", "completed", "converged", "converged"] time-h=0.0; strict=acceptPathContact event=(point 1 owner 0, edge owner 1) unchanged=true; second splits=2 depths=[2, 2, 1] gap=0.000222713224758509
-PASS W23 two-body seed, post-Newton atomicity and split
+W23 slow: seedRounds=7 constraints=6 AonB=3 BonA=3 slack=-1.802486111757151e-18 frame=completed crossRows=4 gap=3.4639051141730362e-06; fast: first splits=2 depths=[2, 2, 1] reasons=["completed", "completed", "completed"] time-h=0.0; strict=completed polylineLegs=10 chord=acceptPathContact event=(point 1 owner 0, edge owner 1) gap=8.85724569267442e-06; second splits=0 depths=[0] gap=8.85724569267442e-06; postNewton=acceptPathContact unchanged=true
+PASS W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity
 W24 seedRounds=4 groundConstraints=3 slack=-6.505213034913027e-19 frames=30 constrainedSegments=60 minGroundGap=5.2368994679415776e-06 endMinY=7.978833038699366e-06
 PASS W24 ground seed constraint
 W25 kktError=9.325873406851315e-15 active=[0, 1, 2, 3] unitMetricShift=0.6195222644938223; twoBodyUnequalMass: constraints=3 active=3 |z-y|max=0.0018114656101505169 kktError=4.336808689942018e-19 unitMetricShift=0.0007682247147263319; fixed: seedRounds=4 constraints=3 withFixed=3 slack=-5.488773498207866e-19 step=completed crossRows=3
@@ -69,4 +69,8 @@ PASS W34 weight and inertia are separate
 FAIL W35 deferred admission of a window without a legal history: frame 0 must advance: obstacleIntersection
 W36 frames=60 contactFrames=4 minCrossGap=8.31000059084317e-06 innerVelocity=Vec2(x: 0.3054773805369532, y: -0.0005581263607278018) ringVelocity=Vec2(x: 0.2917266542771227, y: 1.5115922269704293e-05)
 PASS W36 a hole ring pushes a legal body in the hole
-RESULT passed=35 failed=1 total=36
+W37 chord=acceptPathContact event=(t 0.3333333333333197) polylineLegs=2 throughFace=acceptPathContact invertedLeg=acceptTriangleInfeasible inverted=acceptPathContact lastLeg=acceptPathContact slideFrames=2 certifiedPieces=1 minExternalGap=8.595397835772973e-06
+PASS W37 polyline certificate for a slide past a convex corner
+W38 expected=7.719532879815624e-07 certifiedLeg=7.718471905333474e-07 rel=0.00013744024394586314 chordIntegral=2.59764140099141e-07 legs=3
+PASS W38 path work along the certified path
+RESULT passed=37 failed=1 total=38

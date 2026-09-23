@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1479,7 +1479,7 @@
+@@ -1485,7 +1485,7 @@
                      let gap = positions[q].y - ground.y
                      let dy = displacements[q].y
                      let root: Double? = gap <= 0.0 ? 0.0 : (dy < 0.0 && gap + dy <= 0.0 ? gap / -dy : nil)

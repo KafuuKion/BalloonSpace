@@ -68,4 +68,6 @@ W36 frames=60 contactFrames=4 minCrossGap=8.31000059084317e-06 innerVelocity=Vec
 PASS W36 a hole ring pushes a legal body in the hole
 W37 chord=acceptPathContact event=(t 0.3333333333333197) polylineLegs=2 throughFace=acceptPathContact invertedLeg=acceptTriangleInfeasible inverted=acceptPathContact lastLeg=acceptPathContact slideFrames=2 certifiedPieces=1 minExternalGap=8.595397835772973e-06
 PASS W37 polyline certificate for a slide past a convex corner
-RESULT passed=33 failed=4 total=37
+W38 expected=7.719532879815624e-07 certifiedLeg=7.718471905333474e-07 rel=0.00013744024394586314 chordIntegral=2.59764140099141e-07 legs=3
+PASS W38 path work along the certified path
+RESULT passed=34 failed=4 total=38
