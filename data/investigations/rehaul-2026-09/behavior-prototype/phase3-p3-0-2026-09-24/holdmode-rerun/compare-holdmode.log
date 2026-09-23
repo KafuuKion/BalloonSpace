@@ -1,0 +1,6 @@
+commit=c1701f1
+squeeze: reference=multi-asset/results-squeeze.ndjson (03d647b) records 421/421 differingFrameRecords=0 first=None differingHeaderKeys={}
+drop-round-normal: reference=multi-asset/results-drop-round-normal.ndjson (03d647b) records 241/241 differingFrameRecords=0 first=None differingHeaderKeys={'parameters': ({'shape': 'round', 'state': 'normal', 'substeps': '2', 'tau': '0.04'}, {'seconds': '2.0', 'shape': 'round', 'state': 'normal', 'substeps': '2', 'tau': '0.04'})}
+stack: reference=multi-asset/results-stack.ndjson (03d647b) records 422/422 differingFrameRecords=0 first=None differingHeaderKeys={}
+rebound-0.04-2: reference=multi-asset/results-rebound-0.04-2.ndjson (03d647b) records 70/70 differingFrameRecords=0 first=None differingHeaderKeys={}
+push-round: reference=multi-asset/review-rerun/results-push-round.ndjson (4ef26eb) records 361/361 differingFrameRecords=0 first=None differingHeaderKeys={}

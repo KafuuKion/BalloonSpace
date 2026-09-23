@@ -1,0 +1,210 @@
+{
+ "drag-hold": {
+  "finalCentroid": [
+   0.3679626675425715,
+   -0.25439402160540253
+  ],
+  "finalCentroidVelocity": [
+   -0.0008356817174194831,
+   0.008051381607375457
+  ],
+  "finalEnergyResidualJ": -0.009762189455527103,
+  "finalFill": 0.5,
+  "firstFramePieces": [
+   0.6091727667506641,
+   0.07235366005499025
+  ],
+  "frame61Pieces": [
+   0.2793461891868326,
+   0.25347598278669564
+  ],
+  "frames": 90,
+  "inputWorkJ": 0.03400211234659555,
+  "lastFramePieces": [
+   0.0004793835961583158,
+   0.00044672340194015125
+  ],
+  "maxAbsReading": 0.6091727667506641,
+  "maxInvertedTriangles": 0,
+  "maxStrictSelfCrossings": 0,
+  "meanFrameCPUSeconds": 0.013076455555555557,
+  "minimumTriangleAreaRatio": 0.9468502261899233,
+  "reading": "grabForceNewton",
+  "residualOverInput": -0.28710538204267,
+  "sourceCommit": "c1701f1",
+  "splits": 0,
+  "status": "completed",
+  "steadyMaxAbsPiece1MinusPiece2": 0.051911050620042754,
+  "steadyMeanAbsPiece1MinusPiece2": 0.005369049707880367,
+  "steadyMeanPiece1": 0.3248808766958692,
+  "steadyMeanPiece2": 0.32561462479490627,
+  "taskID": "P3-0-D5"
+ },
+ "drag-hold-differenceRule": {
+  "finalEnergyResidualJ": 4.156904477211136,
+  "frames": 90,
+  "inputWorkJ": -4.132664554320069,
+  "sourceCommit": "c1701f1",
+  "status": "completed",
+  "taskID": "P3-0-D5-R60"
+ },
+ "drag-holdMinusRamp": {
+  "finalCentroidDifference": [
+   -1.4938317923207656e-06,
+   1.4919666411705723e-05
+  ]
+ },
+ "drag-ramp": {
+  "finalCentroid": [
+   0.36796416137436383,
+   -0.25440894127181424
+  ],
+  "finalCentroidVelocity": [
+   -0.0008641637352871814,
+   0.008043552584778674
+  ],
+  "finalEnergyResidualJ": -0.0003284427186310714,
+  "finalFill": 0.5,
+  "firstFramePieces": [
+   0.30448719053573414,
+   0.27619238235588667
+  ],
+  "frame61Pieces": [
+   0.30448449608229916,
+   0.26861336847420775
+  ],
+  "frames": 90,
+  "inputWorkJ": 0.0012973110160828987,
+  "lastFramePieces": [
+   0.0004965426674237682,
+   0.0004683339055095697
+  ],
+  "maxAbsReading": 0.30448719053573414,
+  "maxInvertedTriangles": 0,
+  "maxStrictSelfCrossings": 0,
+  "meanFrameCPUSeconds": 0.011567555555555555,
+  "minimumTriangleAreaRatio": 0.9456672537602886,
+  "reading": "grabForceNewton",
+  "residualOverInput": -0.25317191834443176,
+  "sourceCommit": "c1701f1",
+  "splits": 0,
+  "status": "completed",
+  "steadyMaxAbsPiece1MinusPiece2": 0.003123956054421787,
+  "steadyMeanAbsPiece1MinusPiece2": 0.00039000217479390214,
+  "steadyMeanPiece1": 0.003031108874294845,
+  "steadyMeanPiece2": 0.0027330169102073244,
+  "taskID": "P3-0-D5"
+ },
+ "drag-ramp-differenceRule": {
+  "finalEnergyResidualJ": 2.0830048906147014,
+  "frames": 90,
+  "inputWorkJ": -2.0820360223172494,
+  "sourceCommit": "c1701f1",
+  "status": "completed",
+  "taskID": "P3-0-D5-R60"
+ },
+ "fill-hold": {
+  "finalCentroid": [
+   0.2694723606520943,
+   -0.2664610586321968
+  ],
+  "finalCentroidVelocity": [
+   -7.959900530562247e-08,
+   1.3440254105609188e-05
+  ],
+  "finalEnergyResidualJ": -0.015772961897141557,
+  "finalFill": 0.8,
+  "firstFramePieces": [
+   -0.00010345038214115698,
+   -9.052021209210448e-06
+  ],
+  "frame61Pieces": [
+   2.098050198018342e-06,
+   2.0164807618128222e-07
+  ],
+  "frames": 90,
+  "inputWorkJ": 0.06382355112880439,
+  "lastFramePieces": [
+   -4.7235881316110007e-07,
+   -4.723587275351493e-07
+  ],
+  "maxAbsReading": 0.00010345038214115698,
+  "maxInvertedTriangles": 0,
+  "maxStrictSelfCrossings": 0,
+  "meanFrameCPUSeconds": 0.0133297,
+  "minimumTriangleAreaRatio": 1.0052074175744912,
+  "reading": "areaResidualSquareMeters",
+  "residualOverInput": -0.24713388111716988,
+  "sourceCommit": "c1701f1",
+  "splits": 0,
+  "status": "completed",
+  "steadyMaxAbsPiece1MinusPiece2": 9.276990139482633e-05,
+  "steadyMeanAbsPiece1MinusPiece2": 9.114382393272141e-05,
+  "steadyMeanPiece1": -9.55944632309036e-05,
+  "steadyMeanPiece2": -4.450639298182179e-06,
+  "taskID": "P3-0-D5"
+ },
+ "fill-hold-differenceRule": {
+  "finalEnergyResidualJ": 0.15920571416309776,
+  "frames": 90,
+  "inputWorkJ": -0.11115512493143492,
+  "sourceCommit": "c1701f1",
+  "status": "completed",
+  "taskID": "P3-0-D5-R60"
+ },
+ "fill-holdMinusRamp": {
+  "finalCentroidDifference": [
+   -1.7576633815075127e-08,
+   5.605583244805423e-07
+  ]
+ },
+ "fill-ramp": {
+  "finalCentroid": [
+   0.2694723782287281,
+   -0.2664616191905213
+  ],
+  "finalCentroidVelocity": [
+   -4.4242204200815424e-08,
+   1.2367079762459818e-05
+  ],
+  "finalEnergyResidualJ": -9.202549745718908e-05,
+  "finalFill": 0.7999999999999999,
+  "firstFramePieces": [
+   -5.1866504333655805e-05,
+   -5.6362556810449216e-05
+  ],
+  "frame61Pieces": [
+   -1.618226202620976e-07,
+   1.14943091411579e-06
+  ],
+  "frames": 90,
+  "inputWorkJ": 0.03362091625370731,
+  "lastFramePieces": [
+   -4.7235887508378926e-07,
+   -4.723587801042095e-07
+  ],
+  "maxAbsReading": 5.6362556810449216e-05,
+  "maxInvertedTriangles": 0,
+  "maxStrictSelfCrossings": 0,
+  "meanFrameCPUSeconds": 0.011452244444444445,
+  "minimumTriangleAreaRatio": 1.0044189801402423,
+  "reading": "areaResidualSquareMeters",
+  "residualOverInput": -0.0027371501943240944,
+  "sourceCommit": "c1701f1",
+  "splits": 0,
+  "status": "completed",
+  "steadyMaxAbsPiece1MinusPiece2": 7.209984052847229e-08,
+  "steadyMeanAbsPiece1MinusPiece2": 6.332218161930748e-08,
+  "steadyMeanPiece1": -5.017766673088065e-05,
+  "steadyMeanPiece2": -5.0114344549261336e-05,
+  "taskID": "P3-0-D5"
+ },
+ "fill-ramp-differenceRule": {
+  "finalEnergyResidualJ": 0.08737662893562637,
+  "frames": 90,
+  "inputWorkJ": -0.05384773817937623,
+  "sourceCommit": "c1701f1",
+  "status": "completed",
+  "taskID": "P3-0-D5-R60"
+ }
+}
