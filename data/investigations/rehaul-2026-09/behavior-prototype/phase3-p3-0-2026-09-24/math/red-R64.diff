@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2173,7 +2173,7 @@
+             let g1 = kernel.grab
+             var moveStart = grabs0[b]
+             if inputs.grabSwitched[b] {
+-                hand += grabEnergy(inputs.switchedGrabs[b], at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
++                hand += 0.0 * (grabEnergy(inputs.switchedGrabs[b], at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b))
+                 moveStart = inputs.switchedGrabs[b]
+             }
+             precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")

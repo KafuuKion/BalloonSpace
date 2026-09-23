@@ -259,6 +259,151 @@ struct WorldConfiguration {
     var maxSplitDepth: Int = 3
     /// Prototype input: space-time CCD rounds of the seed search per segment.
     var seedRoundBudget: Int = 128
+    /// Zero-order hold of fill and grab commands (the decision 273 semantics): a command changes the Kernel value at once
+    /// and every piece of the next step uses it. Kept only for the bitwise comparison with phase 2; the default lays every
+    /// command out as an input over the next frame (`InputSchedule`).
+    var inputHoldMode: Bool = false
+}
+
+// MARK: Input schedule (phase 3 design 0.3)
+
+/// Value of a target input channel, interpolated linearly between knots; `a + (b - a) * s` returns `a` exactly when the
+/// two knots are equal.
+protocol ScheduledInputValue: Equatable {
+    static func interpolate(_ a: Self, _ b: Self, _ s: Double) -> Self
+}
+
+extension Double: ScheduledInputValue {
+    static func interpolate(_ a: Double, _ b: Double, _ s: Double) -> Double { a + (b - a) * s }
+}
+
+extension Vec2: ScheduledInputValue {
+    static func interpolate(_ a: Vec2, _ b: Vec2, _ s: Double) -> Vec2 { a + (b - a) * s }
+}
+
+/// Target channel u(t): piecewise linear through time-ordered knots, constant before the first and after the last knot.
+struct PiecewiseLinearInput<Value: ScheduledInputValue> {
+    private(set) var knots: [(time: Double, value: Value)]
+
+    init(_ value: Value, at time: Double) { knots = [(time, value)] }
+
+    func value(at time: Double) -> Value {
+        if time <= knots[0].time { return knots[0].value }
+        for k in knots.indices.dropFirst() where time < knots[k].time {
+            let a = knots[k - 1], b = knots[k]
+            return Value.interpolate(a.value, b.value, (time - a.time) / (b.time - a.time))
+        }
+        return knots[knots.count - 1].value
+    }
+
+    /// A command arriving at `time`: one linear segment from u(time) to `value` at time + duration. Knots after `time` are
+    /// replaced and knots before it are dropped (the committed input time never goes back).
+    mutating func ramp(to value: Value, from time: Double, duration: Double) {
+        knots = [(time, self.value(at: time)), (time + duration, value)]
+    }
+}
+
+/// Rate channel: a piecewise constant rate on [start, end) intervals and zero elsewhere; the input of a piece [t0, t1]
+/// is the exact integral.
+struct PiecewiseConstantRateInput {
+    private(set) var pieces: [(start: Double, end: Double, rate: Double)] = []
+
+    func integral(from t0: Double, to t1: Double) -> Double {
+        pieces.reduce(0.0) { $0 + $1.rate * max(0.0, min($1.end, t1) - max($1.start, t0)) }
+    }
+
+    /// A command arriving at `start`: rate `rate` on [start, end); later intervals are replaced.
+    mutating func set(rate: Double, from start: Double, to end: Double) { pieces = [(start, end, rate)] }
+}
+
+/// Prescribed inputs of the World (phase 3 design 0.3). Commands arrive at a frame start; `World.step(dt:)` lays every
+/// pending command out over its frame [inputTime, inputTime + dt]. Implicit Euler takes every input at the piece end:
+/// a target channel is u(t1), a rate channel adds its integral over [t0, t1] to the committed value, so split pieces
+/// advance the same time-parameterized input. The committed input time is `World.inputTime`; a failed piece does not
+/// advance it, and the laid-out command stays scheduled.
+/// This batch connects two channels: the grab target of every body (target class; grab creation, a changed vertex or
+/// compliance and release are discrete and take effect at once) and the fill of every body (rate class, commanded as a
+/// level reached at the end of the next frame, i.e. the rate (level - fill)/dt over that frame). Later batches add target
+/// channels of the same `PiecewiseLinearInput` type (gravity, softness, environment density and pressure, rubber-band
+/// window endpoints, tether rest lengths) and rate channels of `PiecewiseConstantRateInput` (per-chamber gas input,
+/// leaks, automatic inflation, deflation), all taken at the piece end in the same way.
+/// `holdMode` is the decision 273 zero-order hold: a command sets the Kernel value at once and the channels stay
+/// constant; it exists only for the bitwise comparison with phase 2.
+struct InputSchedule {
+    let holdMode: Bool
+    /// Grab target channel of every body; nil when the body is not grabbed.
+    private(set) var grabTargets: [PiecewiseLinearInput<Vec2>?]
+    /// Fill rate channel of every body (fill units per second).
+    private(set) var fillRates: [PiecewiseConstantRateInput]
+    /// Commands waiting for the next frame start (ramp mode only).
+    private(set) var pendingGrabTargets: [Vec2?]
+    private(set) var pendingFills: [Double?]
+    /// Discrete grab events since the last committed piece: `grabSwitched[b]` is true after a new grab, a release or a
+    /// changed vertex or compliance, and `switchedGrabs[b]` is the grab the last such event left (nil after a release).
+    /// Several events between two pieces telescope, so the last one is enough for the switched energy. Cleared on commit.
+    private(set) var grabSwitched: [Bool]
+    private(set) var switchedGrabs: [GrabConstraint?]
+
+    init(holdMode: Bool, grabs: [GrabConstraint?], at time: Double) {
+        self.holdMode = holdMode
+        grabTargets = grabs.map { $0.map { PiecewiseLinearInput($0.target, at: time) } }
+        fillRates = Array(repeating: PiecewiseConstantRateInput(), count: grabs.count)
+        pendingGrabTargets = Array(repeating: nil, count: grabs.count)
+        pendingFills = Array(repeating: nil, count: grabs.count)
+        grabSwitched = Array(repeating: false, count: grabs.count)
+        switchedGrabs = Array(repeating: nil, count: grabs.count)
+    }
+
+    /// Grab command for `body` whose Kernel grab is `current`. A target move of the same grab is a scheduled input (held at
+    /// once in hold mode); anything else is a discrete event that replaces the channel and is recorded for the input work.
+    /// Returns the grab the Kernel must hold now.
+    mutating func commandGrab(_ value: GrabConstraint?, current: GrabConstraint?, body: Int, at time: Double) -> GrabConstraint? {
+        pendingGrabTargets[body] = nil
+        let move = value != nil && current?.vertex == value?.vertex && current?.compliance == value?.compliance && grabTargets[body] != nil
+        if !move {
+            grabSwitched[body] = true
+            switchedGrabs[body] = value
+        }
+        guard let value else {
+            grabTargets[body] = nil
+            return nil
+        }
+        guard !holdMode, move, let current else {
+            grabTargets[body] = PiecewiseLinearInput(value.target, at: time)
+            return value
+        }
+        pendingGrabTargets[body] = value.target
+        return current
+    }
+
+    /// A piece committed: the recorded grab events are booked.
+    mutating func clearGrabSwitches() {
+        grabSwitched = Array(repeating: false, count: grabSwitched.count)
+        switchedGrabs = Array(repeating: nil, count: switchedGrabs.count)
+    }
+
+    /// Fill command (ramp mode): the level to reach at the end of the next frame.
+    mutating func commandFill(_ level: Double, body: Int) {
+        pendingFills[body] = min(max(level, 0.0), 1.0)
+    }
+
+    /// Frame start: every pending command becomes an input over [time, time + dt]; `fills` are the committed fills.
+    mutating func layOut(at time: Double, frame dt: Double, fills: [Double]) {
+        for body in fillRates.indices {
+            if let level = pendingFills[body] { fillRates[body].set(rate: (level - fills[body]) / dt, from: time, to: time + dt) }
+            if let target = pendingGrabTargets[body] { grabTargets[body]?.ramp(to: target, from: time, duration: dt) }
+            pendingFills[body] = nil
+            pendingGrabTargets[body] = nil
+        }
+    }
+
+    /// Fill of `body` at the end t1 of a piece that starts at the committed input time t0 with fill `start`.
+    func fill(body: Int, start: Double, from t0: Double, to t1: Double) -> Double {
+        start + fillRates[body].integral(from: t0, to: t1)
+    }
+
+    /// Grab target of `body` at the end t1 of a piece (nil without a grab channel).
+    func grabTarget(body: Int, at t1: Double) -> Vec2? { grabTargets[body]?.value(at: t1) }
 }
 
 enum WorldNewtonStart {
@@ -285,6 +430,8 @@ enum WorldInputError: Error, Equatable {
     case obstacleInsideBodyMaterial(obstacle: Int, body: Int)
     case bodyBelowGround(body: Int)
     case invalidWeightRatio(body: Int)
+    /// `KernelParameters.dampingRate` is a uniform velocity decay in the inertial target; every 2.x model sets it to 0.
+    case nonzeroDampingRate(body: Int)
 }
 
 enum WorldStopReason: String {
@@ -393,6 +540,18 @@ struct WorldSegmentDiagnostic {
     var polylineLegs: Int = 0
     /// Earliest contact of the straight chord when the polyline certified the piece (nil: chord accepted, or ground).
     var chordEvent: WorldSeedConstraint?
+    /// Committed input time after the piece (its end t1) and the inputs every body took there (fill, grab target).
+    var inputTime: Double = 0.0
+    var fills: [Double] = []
+    var grabTargets: [Vec2?] = []
+    /// End-point input work (dE/du)(x1; u1).(u1 - u0) of the fill (gas input) and of the grab target (hand), u0 being the
+    /// inputs committed by the previous piece (`World.inputWork`); positive when the input does positive work on the bodies.
+    var gasInputWork: Double = 0.0
+    var handWork: Double = 0.0
+    /// Readings at x1: grab force on every grabbed body (target - x_v)/compliance, and the shared-cavity residual
+    /// A(x1) - A_goal(f1) of every body.
+    var grabForces: [Vec2?] = []
+    var areaResiduals: [Double] = []
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -457,6 +616,10 @@ struct WorldFrozenSegment {
     /// iterates) that the acceptance check tried after the chord.
     var solvedPositions: [[Vec2]] = []
     var solverPolyline: [[[Vec2]]] = []
+    /// Committed input time at the piece start, and the inputs the failed piece took at its end (fill, grab).
+    var inputTime: Double = 0.0
+    var inputFills: [Double] = []
+    var inputGrabs: [GrabConstraint?] = []
 }
 
 struct WorldStepResult {
@@ -535,6 +698,13 @@ struct World {
     private(set) var pairAdmitted: [[Bool]]
     /// Every deferral and admission, in order; written with the body state.
     private(set) var pairEvents: [WorldPairEvent] = []
+    /// Committed input time (it equals `time`); written only together with the body state, so a failed piece leaves it.
+    private(set) var inputTime: Double = 0.0
+    private(set) var inputs: InputSchedule
+    /// Inputs committed by the last piece: u0 of the next piece's end-point input work. A hold-mode command changes the
+    /// Kernel value at once, so its jump is booked by the next piece. Written with the body state.
+    private(set) var inputStartFills: [Double]
+    private(set) var inputStartGrabs: [GrabConstraint?]
 
     init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil) throws {
         guard configuration.selfContact == .disabled || configuration.selfContact == .boundaryIntegratedBarrier else {
@@ -558,6 +728,7 @@ struct World {
                 throw WorldInputError.nonUniformShearModulus(body: index)
             }
             guard kernel.grab?.compliance != 0.0 else { throw WorldInputError.zeroComplianceGrab(body: index) }
+            guard kernel.parameters.dampingRate == 0.0 else { throw WorldInputError.nonzeroDampingRate(body: index) }
             guard kernel.topologyIsValid(positions: kernel.state.positions, checkOrientation: true) else {
                 throw WorldInputError.bodyTopologyInvalid(body: index)
             }
@@ -586,6 +757,9 @@ struct World {
         self.obstacleOffsets = configuration.obstacles.map { $0.offset(at: 0.0) }
         self.windowIntervals = configuration.windows.map { $0.interval(at: 0.0) }
         self.configuration = configuration
+        self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
+        self.inputStartFills = kernels.map(\.fill)
+        self.inputStartGrabs = kernels.map(\.grab)
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
         }
@@ -596,8 +770,17 @@ struct World {
         2.0 * first * second / (first + second)
     }
 
-    mutating func setFill(_ amount: Double, body: Int) { bodies[body].kernel.setFill(amount) }
-    mutating func setGrab(_ value: GrabConstraint?, body: Int) { bodies[body].kernel.setGrab(value) }
+    /// Fill command. Hold mode sets the Kernel fill at once; otherwise `amount` is reached at the end of the next frame.
+    mutating func setFill(_ amount: Double, body: Int) {
+        precondition(amount.isFinite, "fill must be finite")
+        if inputs.holdMode { bodies[body].kernel.setFill(amount) } else { inputs.commandFill(amount, body: body) }
+    }
+
+    /// Grab command. A new grab, a changed vertex or compliance and a release take effect at once; a target move of the same
+    /// grab is laid out over the next frame (at once in hold mode).
+    mutating func setGrab(_ value: GrabConstraint?, body: Int) {
+        bodies[body].kernel.setGrab(inputs.commandGrab(value, current: bodies[body].kernel.grab, body: body, at: inputTime))
+    }
 
     // MARK: External geometry frames
 
@@ -1937,6 +2120,73 @@ struct World {
         return (external, path, drag, total - drag)
     }
 
+    /// End-point input work of one piece: W = (dE/du)(x1; u1).(u1 - u0) over the stored terms that depend on the input,
+    /// the rule of `externalWork` (design 0.4 wrote the difference Phi(x1; u1) - Phi(x1; u0); it differs by
+    /// -(1/2) E_uu du^2, which for a stiff grab tracking a moving target is k du^2/2 per piece and turns the booked work
+    /// negative, while the implicit Euler identity Delta KE + Delta Pi + grad_x D.dx = W - (1/2)[dx; du]^T H [dx; du]
+    /// - (1/2)|dv|_M^2 holds for the derivative of the stored energy E at the end, see README). u1 are the inputs held by
+    /// `self` (the trial at the piece end), u0 = (`fills0`, `grabs0`) those committed by the previous piece.
+    /// Fill: the body's stored energy at x1 (shared-cavity row and material energy, both moving with the inflation
+    /// reference; evaluated with start = target = x1, so inertia, drag and the 271 material dissipation vanish: the
+    /// dissipation potential is booked as grad_x D.dx by `segmentLedger` and its fill dependence is not an input of the
+    /// identity), differentiated in the fill by the one-sided second-order stencil (3 E(f1) - 4 E(f1 - d) + E(f1 - 2d))/(2d)
+    /// with |d| = min(1e-6, |f1 - f0|/2) on the side of f0, so the stencil stays inside [f0, f1] and a keyframe kink of the
+    /// reference at f1 is approached from the piece's own side.
+    /// Grab: a discrete event since the last piece (new grab, release, other vertex or compliance; `InputSchedule` records
+    /// it) books the switched energy at the piece start, E_grab(x0; gs) - E_grab(x0; g0) with gs the grab the last event
+    /// left, like `admissionEnergy`; a target move from gs (or from g0 without an event) to g1 books ((u1 - x1_v)/c).(u1 - u0).
+    /// A release and a regrab between two pieces are therefore booked alike whether or not a piece lies between them.
+    /// Same sign as `externalWork` (positive when the input does positive work on the bodies).
+    func inputWork(x0: [[Vec2]], x1: [[Vec2]], h: Double, fills0: [Double], grabs0: [GrabConstraint?]) -> (gas: Double, hand: Double) {
+        func storedPotential(_ kernel: Kernel, fill: Double, body b: Int) -> Double {
+            var probe = kernel
+            probe.setGrab(nil)
+            probe.setFill(fill)
+            probe.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+            var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
+            var dofCount = 0
+            for particle in dofByParticle.indices where probe.state.inverseMasses[particle] > 0.0 {
+                dofByParticle[particle] = dofCount
+                dofCount += 2
+            }
+            return probe.makeGlobalEnergySystem(
+                positions: x1[b], inertialTarget: x1[b], substepStart: x1[b], h: h, dofByParticle: dofByParticle, dofCount: dofCount,
+                areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+            ).energy
+        }
+        func grabEnergy(_ grab: GrabConstraint?, at positions: [Vec2], body b: Int) -> Double {
+            guard let grab, bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 else { return 0.0 }
+            let r = positions[grab.vertex] - grab.target
+            let stiffness = 1.0 / grab.compliance
+            return 0.5 * stiffness * r.x * r.x + 0.5 * stiffness * r.y * r.y
+        }
+        var gas = 0.0
+        var hand = 0.0
+        for b in bodies.indices {
+            let kernel = bodies[b].kernel
+            let f1 = kernel.fill, f0 = fills0[b]
+            if f1 != f0 {
+                let d = (f1 > f0 ? 1.0 : -1.0) * min(World.fillDerivativeStep, 0.5 * abs(f1 - f0))
+                let derivative = (3.0 * storedPotential(kernel, fill: f1, body: b) - 4.0 * storedPotential(kernel, fill: f1 - d, body: b) + storedPotential(kernel, fill: f1 - 2.0 * d, body: b)) / (2.0 * d)
+                gas += derivative * (f1 - f0)
+            }
+            let g1 = kernel.grab
+            var moveStart = grabs0[b]
+            if inputs.grabSwitched[b] {
+                hand += grabEnergy(inputs.switchedGrabs[b], at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
+                moveStart = inputs.switchedGrabs[b]
+            }
+            precondition(g1?.vertex == moveStart?.vertex && g1?.compliance == moveStart?.compliance, "a grab changes vertex or compliance only through a recorded event")
+            if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
+                hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
+            }
+        }
+        return (gas, hand)
+    }
+
+    /// Fill step of the one-sided derivative stencil of the gas input work.
+    static let fillDerivativeStep = 1e-6
+
     // MARK: World state transitions
 
     /// First reason the pair (body b, external k) is not strictly legal at `positions` with the external geometry at
@@ -2053,9 +2303,16 @@ struct World {
     mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
         let cpuStarted = clock()
         var trial = self
-        for b in trial.bodies.indices { trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode) }
-        let x0 = trial.bodies.map(\.kernel.state.positions)
         let t1 = time + h
+        // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
+        for b in trial.bodies.indices {
+            trial.bodies[b].kernel.setFill(inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
+            if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
+                trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
+            }
+            trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+        }
+        let x0 = trial.bodies.map(\.kernel.state.positions)
         let w0 = obstacleOffsets
         let w1 = configuration.obstacles.map { $0.offset(at: t1) }
         let intervals = configuration.windows.map { $0.interval(at: time + 0.5 * h) }
@@ -2096,6 +2353,8 @@ struct World {
             record.seedRounds = seedRounds
             record.seedConstraints = seedConstraints
             record.failingEvent = event
+            record.inputFills = trial.bodies.map(\.kernel.fill)
+            record.inputGrabs = trial.bodies.map(\.kernel.grab)
             return .failed(record)
         }
         let z: [[Vec2]]
@@ -2127,6 +2386,7 @@ struct World {
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
         let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
+        let inputWork = trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
         let ledgerCPU = Kernel.cpuSeconds(since: ledgerStarted)
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2141,6 +2401,10 @@ struct World {
         trial.obstacleTime = t1
         trial.obstacleOffsets = w1
         trial.windowIntervals = intervals
+        trial.inputTime = t1
+        trial.inputStartFills = trial.bodies.map(\.kernel.fill)
+        trial.inputStartGrabs = trial.bodies.map(\.kernel.grab)
+        trial.inputs.clearGrabSwitches()
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
         diagnostic.splitDepth = splitDepth
@@ -2160,6 +2424,17 @@ struct World {
         diagnostic.deferredPairs = pairAdmitted.reduce(0) { $0 + $1.filter { !$0 }.count }
         diagnostic.polylineLegs = accepted.polylineLegs
         diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil
+        diagnostic.inputTime = inputTime
+        diagnostic.fills = inputStartFills
+        diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
+        diagnostic.gasInputWork = inputWork.gas
+        diagnostic.handWork = inputWork.hand
+        diagnostic.grabForces = bodies.indices.map { b in
+            inputStartGrabs[b].flatMap { grab in
+                bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target - x[b][grab.vertex]) / grab.compliance : nil
+            }
+        }
+        diagnostic.areaResiduals = bodies.indices.map { Geometry.netArea(positions: x[$0], rings: bodies[$0].kernel.reference.rings) - bodies[$0].kernel.areaGoal }
         return .committed(diagnostic)
     }
 
@@ -2202,6 +2477,7 @@ struct World {
             record.reason = .nonFiniteState
             return WorldStepResult(stopReason: .nonFiniteState, segments: segments, failure: record)
         }
+        inputs.layOut(at: inputTime, frame: dt, fills: bodies.map(\.kernel.fill))
         let h = dt / Double(substeps)
         var splits: [WorldStopReason] = []
         for _ in 0..<substeps {
@@ -2221,7 +2497,7 @@ struct World {
             inverseMasses: bodies.map(\.kernel.state.inverseMasses),
             inertialTarget: inertialTarget, initialIterate: initialIterate,
             fills: bodies.map(\.kernel.fill), grabs: bodies.map(\.kernel.grab),
-            obstacleTime: obstacleTime
+            obstacleTime: obstacleTime, inputTime: inputTime
         )
     }
 
