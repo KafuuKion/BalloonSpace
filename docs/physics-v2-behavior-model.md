@@ -2,7 +2,7 @@
 
 2026-09-21设计候选。上一轮主裁决见`docs/handoff/astra-v2-decision-2026-09-21.md`。本文件保留设计推导与历史候选，不是产品接口合同或验收结果。1.x产品、公开命令和现有资产格式不改。
 
-2026-09-23当前声明：当前已完成限定数学与动态门的data原型采用均匀三角面材料、删除重复膜/颈距离边并保留knot；269显式global mode分离normal以上的整体归一材料参考与raw X面积目标，数学门55/55通过，round/treble各270帧周期均0 stop/cross/invert且放空恢复成立。实际treble孔normal至max增加70.59%，未满足缩孔期待；round水滴形已在raw normal。notes固定支撑删边释放较留边版更快，40子步机械能均下降，但产品手感未验收。270将notes实际惯性质量按normal材料三角面积份额分配，并在隐式材料步加入二次空气阻力；数学57/57通过、错h幂红控56/57，真实动态尚未开始。原55数学项仍保留。产品释放手感、压力颈区材料语义、孔形变化、地面/窗口多球及任意SVG三态仍未验收；默认单SVG通常自动生成合理三态，手动编辑是独立能力。1.x仍为1.2.2build16，产品Sources未改。详细结果见决策记录§4.1、`docs/handoff/v2-contact-discretization-review-2026-09-23.md`、`docs/handoff/v2-shape-pressure-separation-2026-09-23.md`、`docs/handoff/v2-release-inertia-and-air-drag-2026-09-23.md`。
+2026-09-23当前声明：当前已完成限定数学与动态门的data原型采用均匀三角面材料、删除重复膜/颈距离边并保留knot；269显式global mode分离normal以上的整体归一材料参考与raw X面积目标，数学门55/55通过，round/treble各270帧周期均0 stop/cross/invert且放空恢复成立。实际treble孔normal至max增加70.59%，未满足缩孔期待；round水滴形已在raw normal。notes固定支撑删边释放较留边版更快，40子步机械能均下降，但产品手感未验收。270将notes实际惯性质量按normal材料三角面积份额分配，并在隐式材料步加入二次空气阻力；数学57/57通过、错h幂红控56/57。固定支撑短对照及normal初态完整D轨已完成；完整384帧零stop/cross/invert，末形变6.140mm，但边界速度仍0.247m/s，未判静置或手感通过。原55数学项仍保留。271冻结应变率材料耗散设计已登记，数学实现进行中；有限旋转有四阶离散耗散，首候选tau=0.04s是建模假设而非实测。产品释放手感、压力颈区材料语义、孔形变化、地面/窗口多球及任意SVG三态仍未验收；默认单SVG通常自动生成合理三态，手动编辑是独立能力。1.x仍为1.2.2build16，产品Sources未改。详细结果见决策记录§4.1、`docs/handoff/v2-contact-discretization-review-2026-09-23.md`、`docs/handoff/v2-shape-pressure-separation-2026-09-23.md`、`docs/handoff/v2-release-inertia-and-air-drag-2026-09-23.md`。
 
 ## 目标与取舍
 
@@ -36,7 +36,7 @@ normal到max应同时记录实际面积、有效压力、颈长和宽。若原�
 
 ## 求解与验收
 
-当前data原型以均匀三角面材料、共享腔面积目标和boundary-integrated接触项在同一材料时间步耦合，并以K0稀疏基系统与接触/面积Schur项求解；删除重复膜/颈距离边并保留knot，CCD及既定子步/outer预算不变。269仅在显式global实验模式中分离normal以上的材料参考形状和raw面积目标；默认模式仍不切换。270在此global步中加入按材料面积份额分配的惯性质量和隐式二次阻力，57/57数学门通过，真实动态尚未开始。当前均为data原型，不是正式产品内核或App性能结论。
+当前data原型以均匀三角面材料、共享腔面积目标和boundary-integrated接触项在同一材料时间步耦合，并以K0稀疏基系统与接触/面积Schur项求解；删除重复膜/颈距离边并保留knot，CCD及既定子步/outer预算不变。269仅在显式global实验模式中分离normal以上的材料参考形状和raw面积目标；默认模式仍不切换。270在此global步中加入按材料面积份额分配的惯性质量和隐式二次阻力，数学57/57通过、错h幂红控56/57；notes固定支撑4×40子步对照和normal初态完整D轨384帧已完成，拓扑门为0 stop/cross/invert，释放末形变由61.623mm降至6.140mm，但末边界速度仍0.247m/s，静置和手感未通过。下一项材料内耗散定义正在复核，尚无数学或动态结果。当前均为data原型，不是正式产品内核或App性能结论。
 
 ### 历史候选与失败证据（截至2026-09-22）
 
