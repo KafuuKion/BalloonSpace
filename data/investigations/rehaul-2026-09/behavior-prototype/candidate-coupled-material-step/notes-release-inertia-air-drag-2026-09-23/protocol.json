@@ -1,0 +1,53 @@
+{
+  "date": "2026-09-23",
+  "kernelSourceCommit": "42215ac3f2b2a36c775535513724ed5e8b1a5524",
+  "kernelBlob": "c25b0c9ac475c10057994ce3197a8104a12cc8e1",
+  "releaseSnapshotCommit": "8c547017f1275bfea1385afae86a669a42b4770a",
+  "releaseSnapshotBlob": "867058c1054037b3d73a4cd0b3b33b93b1eee6d3",
+  "reference": "sharedCavity, uniform triangle mu, knot distance only",
+  "fill": 0.5,
+  "fixedSupportVertices": [
+    83,
+    84
+  ],
+  "grabRemovedAtRelease": true,
+  "dtSeconds": 0.008333333333333333,
+  "releaseSubsteps": 40,
+  "substepDurationSeconds": 0.004166666666666667,
+  "areaCoupling": "sharedCavity",
+  "selfContact": "boundaryIntegratedBarrier",
+  "shapeEnergy": "compressionResistant",
+  "gravity": "zero",
+  "ground": null,
+  "outerIterationsPerSubstep": 8,
+  "normalNetAreaSquareMeters": 0.07314846947476294,
+  "airDensityKilogramsPerCubicMeter": 1.204317574558035,
+  "dragCoefficientCd": 0.47,
+  "wholeBalloonAirDragCoefficient": 0.020702087025012555,
+  "latexMassKg": 0.0028,
+  "standardAirMassKg": 0.0190939507032803,
+  "ambientAddedMassKg": 0.008949281470054879,
+  "actualTotalMassKg": 0.030843232173335178,
+  "variants": {
+    "A": {
+      "massKg": 0.030843232173335178,
+      "airDragCoefficient": 0,
+      "dampingRatePerSecond": 1.5
+    },
+    "B": {
+      "massKg": 0.0028,
+      "airDragCoefficient": 0.020702087025012555,
+      "dampingRatePerSecond": 1.5
+    },
+    "C": {
+      "massKg": 0.030843232173335178,
+      "airDragCoefficient": 0.020702087025012555,
+      "dampingRatePerSecond": 1.5
+    },
+    "D": {
+      "massKg": 0.030843232173335178,
+      "airDragCoefficient": 0.020702087025012555,
+      "dampingRatePerSecond": 0
+    }
+  }
+}

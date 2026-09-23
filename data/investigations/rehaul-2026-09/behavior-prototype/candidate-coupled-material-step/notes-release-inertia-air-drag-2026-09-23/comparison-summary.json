@@ -1,0 +1,334 @@
+{
+  "method": "Boundary mass-weighted least-squares translation and rotation relative to f264, with no scale or nonrigid matching. Signed angle is counterclockwise from f264. The former grab point 41 residual uses the same fit as all boundary vertices.",
+  "frames": [
+    265,
+    267,
+    284
+  ],
+  "variants": {
+    "A": {
+      "condition": {
+        "totalMassKg": 0.03084323217333517,
+        "airDragCoefficient": 0,
+        "dampingRatePerSecond": 1.5
+      },
+      "f264MechanicalEnergyJ": 0.2344313448129877,
+      "f264BoundaryRigidRemovedRMSFromNormalMeters": 0.06140866444943489,
+      "f284MechanicalEnergyJ": 0.05420590828070153,
+      "airDragWork40SubstepsJ": 0,
+      "largestPositiveMechanicalIncrementJ": 0.0,
+      "maximumVelocityReconstructionErrorMetersPerSecond": 0,
+      "selectedFrames": {
+        "265": {
+          "angleDegrees": 1.8894266407356368,
+          "massCenterTranslationMeters": [
+            0.004595941493297312,
+            -0.002630446356641336
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.005552619844466256,
+          "grabWorldDisplacementMeters": 0.034860421222242706,
+          "grabRigidPredictedDisplacementMeters": 0.008806283530541185,
+          "grabNonrigidResidualMeters": 0.026322576093592842,
+          "grabNonrigidResidualVectorMeters": [
+            0.024667672706905952,
+            -0.009186072905651932
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.06013173786467481,
+          "boundarySpeedRMSMetersPerSecond": 1.4130926640534915,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 5.64008644224237,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 5.64008644224237,
+          "allParticlePeakSubstepSpeedVertex": 41,
+          "mechanicalEnergyJ": 0.1765086331008327,
+          "maximumFrameDisplacementMeters": 0.034860421222242706
+        },
+        "267": {
+          "angleDegrees": 9.718047220220896,
+          "massCenterTranslationMeters": [
+            0.021696221701227925,
+            -0.01230574444724003
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.027703669902108007,
+          "grabWorldDisplacementMeters": 0.10731325500313117,
+          "grabRigidPredictedDisplacementMeters": 0.04318200499047622,
+          "grabNonrigidResidualMeters": 0.06435494084767854,
+          "grabNonrigidResidualVectorMeters": [
+            0.056912541407637185,
+            -0.030041987984023077
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.03582784445549853,
+          "boundarySpeedRMSMetersPerSecond": 2.771885866274758,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 5.346974562015255,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 5.346974562015255,
+          "allParticlePeakSubstepSpeedVertex": 42,
+          "mechanicalEnergyJ": 0.14144494504887356,
+          "maximumFrameDisplacementMeters": 0.041734609274715326
+        },
+        "284": {
+          "angleDegrees": 26.890706820997643,
+          "massCenterTranslationMeters": [
+            0.10216315871475501,
+            -0.03297303040481181
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.14176130856098143,
+          "grabWorldDisplacementMeters": 0.44444271706018224,
+          "grabRigidPredictedDisplacementMeters": 0.15677815157370495,
+          "grabNonrigidResidualMeters": 0.2986806006668962,
+          "grabNonrigidResidualVectorMeters": [
+            0.2981685768771665,
+            0.017481446673064005
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.09167425154191625,
+          "boundarySpeedRMSMetersPerSecond": 0.8813992181079835,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 1.8187264332033815,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 1.8187264332033815,
+          "allParticlePeakSubstepSpeedVertex": 37,
+          "mechanicalEnergyJ": 0.05420590828070153,
+          "maximumFrameDisplacementMeters": 0.014314476245269742
+        }
+      }
+    },
+    "B": {
+      "condition": {
+        "totalMassKg": 0.0028,
+        "airDragCoefficient": 0.020702087025012555,
+        "dampingRatePerSecond": 1.5
+      },
+      "f264MechanicalEnergyJ": 0.2344313448129877,
+      "f264BoundaryRigidRemovedRMSFromNormalMeters": 0.06140866444943489,
+      "f284MechanicalEnergyJ": 0.0002712545766115368,
+      "airDragWork40SubstepsJ": -0.06531910710711643,
+      "largestPositiveMechanicalIncrementJ": 0.0,
+      "maximumVelocityReconstructionErrorMetersPerSecond": 0,
+      "selectedFrames": {
+        "265": {
+          "angleDegrees": 10.22414926566108,
+          "massCenterTranslationMeters": [
+            0.022403632677072904,
+            -0.013608099109459038
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.030195585144877978,
+          "grabWorldDisplacementMeters": 0.10748462224624135,
+          "grabRigidPredictedDisplacementMeters": 0.04548364526114117,
+          "grabNonrigidResidualMeters": 0.062493991219144646,
+          "grabNonrigidResidualVectorMeters": [
+            0.05656748454176225,
+            -0.026563483038111124
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.03403191182210468,
+          "boundarySpeedRMSMetersPerSecond": 6.063525808678803,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 11.555102377958006,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 14.56821983902575,
+          "allParticlePeakSubstepSpeedVertex": 41,
+          "mechanicalEnergyJ": 0.08007335605067517,
+          "maximumFrameDisplacementMeters": 0.10748462224624135
+        },
+        "267": {
+          "angleDegrees": 22.221776538257956,
+          "massCenterTranslationMeters": [
+            0.04414350296316294,
+            -0.0301271785338888
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.07948216331066126,
+          "grabWorldDisplacementMeters": 0.2466324819096021,
+          "grabRigidPredictedDisplacementMeters": 0.0955982042203216,
+          "grabNonrigidResidualMeters": 0.15629269284428518,
+          "grabNonrigidResidualVectorMeters": [
+            0.1532664955220503,
+            -0.03060697938228163
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.020758910643620985,
+          "boundarySpeedRMSMetersPerSecond": 2.7972287354521796,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 6.617907357522665,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 7.617686905445581,
+          "allParticlePeakSubstepSpeedVertex": 40,
+          "mechanicalEnergyJ": 0.012239094649236329,
+          "maximumFrameDisplacementMeters": 0.05920879969790122
+        },
+        "284": {
+          "angleDegrees": 26.320088806641373,
+          "massCenterTranslationMeters": [
+            0.03340709042661766,
+            -0.0035900065367450718
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.06545725867511917,
+          "grabWorldDisplacementMeters": 0.21373606437521747,
+          "grabRigidPredictedDisplacementMeters": 0.08091773126776056,
+          "grabNonrigidResidualMeters": 0.1341756997809939,
+          "grabNonrigidResidualVectorMeters": [
+            0.13210822664249608,
+            -0.023463479390199105
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.0049280120154164804,
+          "boundarySpeedRMSMetersPerSecond": 0.397775261135365,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 0.8991266723876575,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 1.0325219371796523,
+          "allParticlePeakSubstepSpeedVertex": 41,
+          "mechanicalEnergyJ": 0.0002712545766115368,
+          "maximumFrameDisplacementMeters": 0.008046328582050967
+        }
+      }
+    },
+    "C": {
+      "condition": {
+        "totalMassKg": 0.03084323217333517,
+        "airDragCoefficient": 0.020702087025012555,
+        "dampingRatePerSecond": 1.5
+      },
+      "f264MechanicalEnergyJ": 0.2344313448129877,
+      "f264BoundaryRigidRemovedRMSFromNormalMeters": 0.06140866444943489,
+      "f284MechanicalEnergyJ": 0.042468432344143534,
+      "airDragWork40SubstepsJ": -0.022986389929345933,
+      "largestPositiveMechanicalIncrementJ": 0.0,
+      "maximumVelocityReconstructionErrorMetersPerSecond": 0,
+      "selectedFrames": {
+        "265": {
+          "angleDegrees": 1.8838157358058474,
+          "massCenterTranslationMeters": [
+            0.004583740872391329,
+            -0.002621966652708696
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.005538461728922982,
+          "grabWorldDisplacementMeters": 0.034781678282025455,
+          "grabRigidPredictedDisplacementMeters": 0.008780860653392586,
+          "grabNonrigidResidualMeters": 0.026268814293026535,
+          "grabNonrigidResidualVectorMeters": [
+            0.024619930425323427,
+            -0.009160219987191853
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.060144876250283474,
+          "boundarySpeedRMSMetersPerSecond": 1.4073343438434445,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 5.622296835635222,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 5.622296835635222,
+          "allParticlePeakSubstepSpeedVertex": 41,
+          "mechanicalEnergyJ": 0.17645500449568546,
+          "maximumFrameDisplacementMeters": 0.034781678282025455
+        },
+        "267": {
+          "angleDegrees": 9.61454859680599,
+          "massCenterTranslationMeters": [
+            0.021447747806886908,
+            -0.012193941563048927
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.02736622597891145,
+          "grabWorldDisplacementMeters": 0.106581403497573,
+          "grabRigidPredictedDisplacementMeters": 0.04271728207006792,
+          "grabNonrigidResidualMeters": 0.0640746441215414,
+          "grabNonrigidResidualVectorMeters": [
+            0.056532623577695895,
+            -0.030159948453615137
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.03617255673525361,
+          "boundarySpeedRMSMetersPerSecond": 2.725207206153789,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 5.291885001663465,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 5.291885001663465,
+          "allParticlePeakSubstepSpeedVertex": 42,
+          "mechanicalEnergyJ": 0.1385064700804544,
+          "maximumFrameDisplacementMeters": 0.04127439566790548
+        },
+        "284": {
+          "angleDegrees": 26.311415669662804,
+          "massCenterTranslationMeters": [
+            0.09688892553826395,
+            -0.03275177361641013
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.134154421974887,
+          "grabWorldDisplacementMeters": 0.4243551468533167,
+          "grabRigidPredictedDisplacementMeters": 0.15075096562739818,
+          "grabNonrigidResidualMeters": 0.2829833176822932,
+          "grabNonrigidResidualVectorMeters": [
+            0.28292985872672605,
+            0.005500284297425995
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.08321382734288146,
+          "boundarySpeedRMSMetersPerSecond": 0.7170913974255664,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 1.5395069576283038,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 1.5395069576283038,
+          "allParticlePeakSubstepSpeedVertex": 37,
+          "mechanicalEnergyJ": 0.042468432344143534,
+          "maximumFrameDisplacementMeters": 0.012158414249009887
+        }
+      }
+    },
+    "D": {
+      "condition": {
+        "totalMassKg": 0.03084323217333517,
+        "airDragCoefficient": 0.020702087025012555,
+        "dampingRatePerSecond": 0
+      },
+      "f264MechanicalEnergyJ": 0.2344313448129877,
+      "f264BoundaryRigidRemovedRMSFromNormalMeters": 0.06140866444943489,
+      "f284MechanicalEnergyJ": 0.05386574130035169,
+      "airDragWork40SubstepsJ": -0.02691813191609989,
+      "largestPositiveMechanicalIncrementJ": 0.0,
+      "maximumVelocityReconstructionErrorMetersPerSecond": 0,
+      "selectedFrames": {
+        "265": {
+          "angleDegrees": 1.8864475233433222,
+          "massCenterTranslationMeters": [
+            0.004590976278413678,
+            -0.00262474171175886
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.005542652457869648,
+          "grabWorldDisplacementMeters": 0.034804095497749564,
+          "grabRigidPredictedDisplacementMeters": 0.008793276821476027,
+          "grabNonrigidResidualMeters": 0.026278877400857114,
+          "grabNonrigidResidualVectorMeters": [
+            0.024629491844057882,
+            -0.00916337977783116
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.060144633616404826,
+          "boundarySpeedRMSMetersPerSecond": 1.4096170521585774,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 5.62767709019423,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 5.62767709019423,
+          "allParticlePeakSubstepSpeedVertex": 41,
+          "mechanicalEnergyJ": 0.17648387117705852,
+          "maximumFrameDisplacementMeters": 0.034804095497749564
+        },
+        "267": {
+          "angleDegrees": 9.670644948824561,
+          "massCenterTranslationMeters": [
+            0.021621252922522538,
+            -0.01226414577792434
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.027534445783327876,
+          "grabWorldDisplacementMeters": 0.10678718314211734,
+          "grabRigidPredictedDisplacementMeters": 0.0430063770333641,
+          "grabNonrigidResidualMeters": 0.0640005904043048,
+          "grabNonrigidResidualVectorMeters": [
+            0.05657043216767055,
+            -0.02993095014299707
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.03601639179350254,
+          "boundarySpeedRMSMetersPerSecond": 2.7422399059586273,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 5.272232329418625,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 5.272232329418625,
+          "allParticlePeakSubstepSpeedVertex": 42,
+          "mechanicalEnergyJ": 0.1403189086022312,
+          "maximumFrameDisplacementMeters": 0.041435001097245
+        },
+        "284": {
+          "angleDegrees": 26.3915367154885,
+          "massCenterTranslationMeters": [
+            0.10246438596280644,
+            -0.0345597799801205
+          ],
+          "boundaryRigidRemovedRMSMeters": 0.14128823866868995,
+          "grabWorldDisplacementMeters": 0.443868444417598,
+          "grabRigidPredictedDisplacementMeters": 0.15673421656481581,
+          "grabNonrigidResidualMeters": 0.2980649880521596,
+          "grabNonrigidResidualVectorMeters": [
+            0.29771853848267005,
+            0.014366939349665153
+          ],
+          "boundaryRigidRemovedRMSFromNormalMeters": 0.09120133621286952,
+          "boundarySpeedRMSMetersPerSecond": 0.8753336485443792,
+          "boundarySingleVertexMaximumSpeedMetersPerSecond": 1.8317570524462345,
+          "allParticlePeakSubstepSpeedMetersPerSecond": 1.8317570524462345,
+          "allParticlePeakSubstepSpeedVertex": 37,
+          "mechanicalEnergyJ": 0.05386574130035169,
+          "maximumFrameDisplacementMeters": 0.014402040445354255
+        }
+      }
+    }
+  }
+}
