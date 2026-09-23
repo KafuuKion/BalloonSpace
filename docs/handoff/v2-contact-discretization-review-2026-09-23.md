@@ -18,11 +18,11 @@
 
 决策266候选已接入独立`behavior-prototype/Kernel.swift`数据原型，不是产品Kernel变更。曲率实验仍使用原能量与参数，已回答同一既有模型的动态问题，不证明新离散候选有效；不基于失败帧继续增加数值帽。
 
-决策265状态：反例分析与证据归档已完成，现有areaWeightedBarrier保留其历史A/B结果且尚未修复。决策266状态：独立data原型数学门53/53通过；漏掉`g_perp`红控51/53，漏掉共享顶点校正红控52/53。notes12帧前门、384帧完整手势、round/treble各165帧径向及各自充气首3帧共4条后置回归均0 stop、0严格交叉、0主体交叉、0材料反向，限定验证门已完成且不重复、不扫notes参数。完整手势峰力7.673693N，f24实际移动199.851864mm/目标200mm；hold去刚体形变61.988016mm到末态0.576836mm、下降99.06944%，minGap3.227e-9m、minJ0.391442；release首帧移动80.085840mm。抓点末态距初态21.686372mm主要含整体姿态差，不与去刚体形变混称。主代理已看`full-contours.png`，拉动与保持连续折弯、末态轮廓接近初态；release首帧仍有明显大位移，产品手感未验收。模型定义和PSD近似同时改变，不能单因归因。
+决策265状态：反例分析与证据归档已完成，现有areaWeightedBarrier保留其历史A/B结果且尚未修复。决策266状态：独立data原型数学门53/53通过；漏掉`g_perp`红控51/53，漏掉共享顶点校正红控52/53。notes12帧前门、384帧完整手势、round/treble各165帧径向及各自充气首3帧共4条后置回归均0 stop、0严格交叉、0主体交叉、0材料反向，限定验证门已完成且不重复、不扫notes参数。后续自由悬空对照也已完成384帧，0 stop/cross/invert，原固定版83/84尖凹没有复现；f24实移200.002581mm、去刚体形变2.984732mm，hold末形变0.000662mm，f384抓点仍距初态约199.920mm是整球世界位移，不是形变未恢复，详见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-free-drag-2026-09-23/README.md`。该无支撑零重力对照不是产品验收。完整手势峰力7.673693N，f24实际移动199.851864mm/目标200mm；hold去刚体形变61.988016mm到末态0.576836mm、下降99.06944%，minGap3.227e-9m、minJ0.391442；release首帧移动80.085840mm。抓点末态距初态21.686372mm主要含整体姿态差，不与去刚体形变混称。主代理已看`full-contours.png`，拉动与保持连续折弯、末态轮廓接近初态；release首帧仍有明显大位移，产品手感未验收。模型定义和PSD近似同时改变，不能单因归因。
 
 ## 已完成的限定动态门与后续边界
 
-本次12帧、384帧和4条后置回归均已完成，不重复运行这些门，也不扫描notes参数。完整数据、轮廓图和逐场景机器耗时见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-boundary-integrated-contact-2026-09-23/README.md`。本机完整手势swiftc -O编译加运行real17.77s、物理步累计2.187s；运行前load average为11.57/9.67/8.42，未能枚举其他Swift进程，因此只能作为原型成本记录，不能称App性能。
+本次12帧、384帧和4条后置回归均已完成，不重复运行这些门，也不扫描notes参数。固定支撑门与无支撑自由拖拽是不同工况：后者只验证自由悬空无重力下的整球运动和局部形变恢复，不取代真实产品拖拽验收。完整数据、轮廓图和逐场景机器耗时见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-boundary-integrated-contact-2026-09-23/README.md`。本机完整手势swiftc -O编译加运行real17.77s、物理步累计2.187s；运行前load average为11.57/9.67/8.42，未能枚举其他Swift进程，因此只能作为原型成本记录，不能称App性能。
 
 产品手感、地面/窗口多球、压力驱动颈部和通用SVG自动三态均尚未验收。下一步先明确可见颈区材料语义与压力驱动，再接产品内容物/附加质量、气动阻力及地面/窗口多球；通用SVG仍为独立目标，默认单SVG应通常自动生成合理三态，手动编辑能力独立验收。本原型同时更改能量定义和PSD近似，不能把动态差异单独归因于权重，也不能称已修复SVG。
 

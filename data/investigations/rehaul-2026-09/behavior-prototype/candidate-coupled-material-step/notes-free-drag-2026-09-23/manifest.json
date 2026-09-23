@@ -1,0 +1,23 @@
+{
+  "taskId": "notes-free-drag-2026-09-23",
+  "date": "2026-09-23",
+  "kernelSourceCommit": "e47f4354baefc6ebaefa3d531100c38eedb473b3",
+  "kernelBlob": "866e7e159b627e2d26e878d3fb2f35b0e10cd9bd",
+  "fixedSupportBaselineResult": "../notes-boundary-integrated-contact-2026-09-23/full-results.json",
+  "soleProtocolDifference": "fixedSupportVertices [84,83] changed to [] by not zeroing those inverse masses",
+  "asset": "notes.balloonmesh",
+  "initialState": "normal",
+  "fill": 0.5,
+  "grabVertex": 41,
+  "move": "200 mm along existing direction in 24 frames at 1 m/s",
+  "holdFrames": 240,
+  "releaseFrames": 120,
+  "gravity": [0, 0],
+  "ground": null,
+  "areaCoupling": "sharedCavity",
+  "selfContact": "boundaryIntegratedBarrier",
+  "shapeEnergy": "compressionResistant",
+  "dtSeconds": 0.008333333333333333,
+  "substeps": 2,
+  "outerIterationsPerSubstep": 8
+}
