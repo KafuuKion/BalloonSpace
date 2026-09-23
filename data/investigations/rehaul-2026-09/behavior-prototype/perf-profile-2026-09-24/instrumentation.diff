@@ -1,0 +1,628 @@
+--- a/Kernel.swift	2026-09-24 02:05:43
++++ b/Kernel.swift	2026-09-24 02:05:43
+@@ -1575,6 +1575,13 @@
+         positions: [Vec2], sources: [Int], kappas: [Double], target: TargetGraph,
+         dofByParticle: [Int], dofCount: Int
+     ) -> BoundaryIntegratedContribution {
++        prof("biContact") { evaluate__body(positions: positions, sources: sources, kappas: kappas, target: target, dofByParticle: dofByParticle, dofCount: dofCount) }
++    }
++
++    static func evaluate__body(
++        positions: [Vec2], sources: [Int], kappas: [Double], target: TargetGraph,
++        dofByParticle: [Int], dofCount: Int
++    ) -> BoundaryIntegratedContribution {
+         precondition(sources.count == kappas.count)
+         var result = BoundaryIntegratedContribution(
+             energy: 0.0, gradient: Array(repeating: 0.0, count: dofCount),
+@@ -2206,6 +2213,10 @@
+ 
+     /// Unconstrained implicit-Euler prediction y from the current committed state; fixed particles keep their position.
+     func globalInertialTarget(h: Double, gravity: Vec2) -> [Vec2] {
++        prof("predict") { globalInertialTarget__body(h: h, gravity: gravity) }
++    }
++
++    func globalInertialTarget__body(h: Double, gravity: Vec2) -> [Vec2] {
+         let substepStart = state.positions
+         let damping = exp(-parameters.dampingRate * h)
+         var inertialTarget = substepStart
+@@ -2224,6 +2235,21 @@
+     }
+ 
+     func makeGlobalEnergySystem(
++        positions: [Vec2],
++        inertialTarget: [Vec2],
++        substepStart: [Vec2],
++        h: Double,
++        dofByParticle: [Int],
++        dofCount: Int,
++        areaCoupling: GlobalMaterialAreaCoupling,
++        selfContact: GlobalMaterialSelfContact,
++        selfContactKappas: [Double]?,
++        shapeEnergy: GlobalMaterialShapeEnergy
++    ) -> GlobalEnergySystem {
++        prof("kernelSystem") { makeGlobalEnergySystem__body(positions: positions, inertialTarget: inertialTarget, substepStart: substepStart, h: h, dofByParticle: dofByParticle, dofCount: dofCount, areaCoupling: areaCoupling, selfContact: selfContact, selfContactKappas: selfContactKappas, shapeEnergy: shapeEnergy) }
++    }
++
++    func makeGlobalEnergySystem__body(
+         positions: [Vec2],
+         inertialTarget: [Vec2],
+         substepStart: [Vec2],
+@@ -2244,6 +2270,7 @@
+         var lowRankRows: [GlobalLowRankRow] = []
+         var nextPatternIndex = 0
+ 
++        prof("inertiaDrag") {
+         for particle in positions.indices {
+             let base = dofByParticle[particle]
+             if base < 0 { continue }
+@@ -2270,6 +2297,7 @@
+             baseDiagonal[base + 1] += drag.hyy
+             dragOffDiagonal[base / 2] = drag.hxy
+         }
++        }
+ 
+         func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
+             var result: [GlobalEnergyJacobianEntry] = []
+@@ -2293,6 +2321,7 @@
+             rows.append(GlobalEnergyRow(patternIndex: patternIndex, residual: residual, inverseCompliance: inverseCompliance, jacobian: jacobian))
+         }
+ 
++        prof("distance") {
+         for constraint in reference.distanceConstraints {
+             let patternIndex = nextPatternIndex
+             nextPatternIndex += 1
+@@ -2309,11 +2338,14 @@
+                 jacobian: entries(indices: [constraint.i, constraint.j], gradients: [direction, -direction])
+             )
+         }
++        }
+ 
++        prof("material") {
+         for index in reference.triangleConstraints.indices {
+             let constraint = reference.triangleConstraints[index]
+             let metric = activeShapeMetrics[index]
+             let indices = [constraint.i0, constraint.i1, constraint.i2]
++            if Prof.fine { Prof.state.enter("shape") }
+             switch shapeEnergy {
+             case .scaleInvariantShear:
+                 let evaluation = constraint.evaluate(positions: positions, metric: metric)
+@@ -2326,6 +2358,7 @@
+                 guard let evaluation = constraint.compressionResistantEvaluation(positions: positions, metric: metric) else {
+                     energy = .infinity
+                     nextPatternIndex += 3
++                    if Prof.fine { Prof.state.exit() }
+                     continue
+                 }
+                 energy += evaluation.energy
+@@ -2349,6 +2382,8 @@
+                     nextPatternIndex += 1
+                 }
+             }
++            if Prof.fine { Prof.state.exit() }
++            if Prof.fine { Prof.state.enter("dissip") }
+             if parameters.materialRelaxationTime > 0.0 {
+                 let strainRate = constraint.frozenStrainRate(start: substepStart, positions: positions, metric: metric)
+                 let weight = constraint.shearModulusMu2D * parameters.materialRelaxationTime * metric.referenceArea / h
+@@ -2363,7 +2398,9 @@
+                     nextPatternIndex += 1
+                 }
+             }
++            if Prof.fine { Prof.state.exit() }
+         }
++        }
+ 
+         if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
+             for index in reference.triangleAreaConstraints.indices {
+@@ -2384,6 +2421,7 @@
+             }
+         }
+ 
++        prof("area") {
+         if areaCoupling == .sharedCavity {
+             var particleGradients = Array(repeating: Vec2.zero, count: positions.count)
+             let actualArea = orientedNetAreaAndGradients(positions: positions, gradients: &particleGradients)
+@@ -2407,6 +2445,7 @@
+                 }
+             ))
+         }
++        }
+ 
+         if let grab {
+             let base = dofByParticle[grab.vertex]
+@@ -2459,6 +2498,7 @@
+             }
+         }
+ 
++        prof("selfContact") {
+         if selfContact == .boundaryIntegratedBarrier {
+             let contact = BoundaryIntegratedContact.evaluate(
+                 positions: positions,
+@@ -2481,6 +2521,7 @@
+                 ))
+             }
+         }
++        }
+ 
+         return GlobalEnergySystem(
+             energy: energy,
+@@ -2592,6 +2633,12 @@
+ 
+     /// Builds the lower-triangle K0 pattern and its symbolic Cholesky factorization from row DOF lists.
+     static func makeGlobalSparsePattern(
++        rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool, backend: SparseBackend = .selected
++    ) -> GlobalSparsePattern? {
++        prof("pattern") { makeGlobalSparsePattern__body(rowDOFs: rowDOFs, dofCount: dofCount, includeDragCoupling: includeDragCoupling, backend: backend) }
++    }
++
++    static func makeGlobalSparsePattern__body(
+         rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool, backend: SparseBackend = .selected
+     ) -> GlobalSparsePattern? {
+         if dofCount == 0 {
+@@ -2605,6 +2652,7 @@
+                 portableFactorization: nil
+             )
+         }
++        Prof.state.enter("patternBuild")
+         var keys: Set<SparseSymmetricKey> = []
+         keys.reserveCapacity(dofCount * 8)
+         for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
+@@ -2646,9 +2694,10 @@
+             }
+             return slots
+         }
++        Prof.state.exit()
+ 
+         if backend == .portable {
+-            guard let portable = try? PortableSparseCholesky(dimension: dofCount, columnStarts: columnStarts, rowIndices: rowIndices) else {
++            guard let portable = prof("symbolic", { try? PortableSparseCholesky(dimension: dofCount, columnStarts: columnStarts, rowIndices: rowIndices) }) else {
+                 return nil
+             }
+             return GlobalSparsePattern(
+@@ -2679,7 +2728,7 @@
+                     attributes: attributes,
+                     blockSize: 1
+                 )
+-                symbolicFactorization = SparseFactor(SparseFactorizationCholesky, structure)
++                symbolicFactorization = prof("symbolic") { SparseFactor(SparseFactorizationCholesky, structure) }
+             }
+         }
+         guard let symbolicFactorization else { return nil }
+@@ -2702,8 +2751,16 @@
+         system: GlobalEnergySystem,
+         pattern: inout GlobalSparsePattern
+     ) -> SparseSolveResult? {
++        prof("linear") { solveSparsePositiveDefinite__body(system: system, pattern: &pattern) }
++    }
++
++    static func solveSparsePositiveDefinite__body(
++        system: GlobalEnergySystem,
++        pattern: inout GlobalSparsePattern
++    ) -> SparseSolveResult? {
+         let count = system.baseGradient.count
+         if count == 0 { return SparseSolveResult(solution: [], residualNorm: 0.0, relativeResidual: 0.0) }
++        Prof.state.enter("values")
+         var values = Array(repeating: 0.0, count: pattern.rowIndices.count)
+         for dof in 0..<count {
+             values[pattern.diagonalSlots[dof]] += system.baseDiagonal[dof]
+@@ -2723,13 +2780,14 @@
+                 }
+             }
+         }
++        Prof.state.exit()
+ 
+         if pattern.portableFactorization != nil {
+-            guard pattern.portableFactorization!.factorize(values: values) else { return nil }
+-            let solvedColumns = [pattern.portableFactorization!.solve(system.baseGradient)]
+-                + pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
++            guard prof("numeric", { pattern.portableFactorization!.factorize(values: values) }) else { return nil }
++            let solvedColumns = [prof("rhsDense") { pattern.portableFactorization!.solve(system.baseGradient) }]
++                + prof("rhsLowRank") { pattern.portableFactorization!.solve(sparseRightHandSides: system.lowRankRows.map { row in
+                     (indices: row.jacobian.map(\.dof), values: row.jacobian.map(\.value))
+-                })
++                }) }
+             if !solvedColumns.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return nil }
+             return completeSchurSolve(system: system, solvedColumns: solvedColumns)
+         }
+@@ -2764,7 +2822,7 @@
+                         blockSize: 1
+                     )
+                     let matrix = SparseMatrix_Double(structure: structure, data: valueBuffer.baseAddress!)
+-                    let factor = SparseFactor(symbolicFactorization, matrix)
++                    let factor = prof("numeric") { SparseFactor(symbolicFactorization, matrix) }
+                     factorizationSucceeded = factor.status == SparseStatusOK
+                     if factorizationSucceeded {
+                         for index in rightHandSides.indices {
+@@ -2772,7 +2830,7 @@
+                                 solvedColumns[index].withUnsafeMutableBufferPointer { solutionBuffer in
+                                     let rhsVector = DenseVector_Double(count: Int32(count), data: rhsBuffer.baseAddress!)
+                                     let solutionVector = DenseVector_Double(count: Int32(count), data: solutionBuffer.baseAddress!)
+-                                    SparseSolve(factor, rhsVector, solutionVector)
++                                    prof(index == 0 ? "rhsDense" : "rhsLowRank") { SparseSolve(factor, rhsVector, solutionVector) }
+                                 }
+                             }
+                         }
+@@ -2787,6 +2845,10 @@
+ 
+     /// Low-rank Schur completion and residual from K0⁻¹ applied to the base gradient and to every low-rank row.
+     private static func completeSchurSolve(system: GlobalEnergySystem, solvedColumns: [[Double]]) -> SparseSolveResult? {
++        prof("schur") { completeSchurSolve__body(system: system, solvedColumns: solvedColumns) }
++    }
++
++    private static func completeSchurSolve__body(system: GlobalEnergySystem, solvedColumns: [[Double]]) -> SparseSolveResult? {
+         let count = system.baseGradient.count
+         let z = solvedColumns[0]
+         let inverseJacobians = Array(solvedColumns.dropFirst())
+@@ -2824,13 +2886,16 @@
+                 rightHandSide: scaledRightHandSide
+             ) else { return nil }
+             let lambda = zip(scales, scaledSolution).map(*)
++            Prof.state.enter("schurUpdate")
+             for row in 0..<lowRankCount {
+                 for dof in 0..<count {
+                     solution[dof] -= inverseJacobians[row][dof] * lambda[row]
+                 }
+             }
++            Prof.state.exit()
+         }
+ 
++        Prof.state.enter("residual")
+         var product = zip(system.baseDiagonal, solution).map(*)
+         for index in system.dragOffDiagonal.indices {
+             let base = 2 * index
+@@ -2856,6 +2921,7 @@
+             residualSquared += residual * residual
+             rhsSquared += rightHandSide[dof] * rightHandSide[dof]
+         }
++        Prof.state.exit()
+         let residualNorm = sqrt(residualSquared)
+         let relative = rhsSquared > 0.0 ? residualNorm / sqrt(rhsSquared) : residualNorm
+         return SparseSolveResult(solution: solution, residualNorm: residualNorm, relativeResidual: relative)
+@@ -3044,6 +3110,10 @@
+     }
+ 
+     mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
++        prof("reference") { updateActiveInflationReference__body(mode: mode) }
++    }
++
++    mutating func updateActiveInflationReference__body(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
+         guard let geometry = reference.inflationReferenceGeometry else {
+             activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
+             return
+@@ -3142,6 +3212,10 @@
+     }
+ 
+     func feasiblePredictionScale(positions: [Vec2], displacements: [Vec2]) -> Double {
++        prof("triangle") { feasiblePredictionScale__body(positions: positions, displacements: displacements) }
++    }
++
++    func feasiblePredictionScale__body(positions: [Vec2], displacements: [Vec2]) -> Double {
+         var scale = 1.0
+         for triangle in materialTriangles {
+             let points = triangle.indices.map { positions[$0] }
+--- a/World.swift	2026-09-24 02:05:43
++++ b/World.swift	2026-09-24 02:05:43
+@@ -729,6 +729,10 @@
+ 
+     /// Island index space for `bodyIndices` and the external node counts of `external` (default: committed frames).
+     func makeLayout(bodyIndices: [Int], external: [ExternalFrame]? = nil) -> IslandLayout {
++        prof("layout") { makeLayout__body(bodyIndices: bodyIndices, external: external) }
++    }
++
++    func makeLayout__body(bodyIndices: [Int], external: [ExternalFrame]? = nil) -> IslandLayout {
+         let external = external ?? committedExternal
+         var particleOffsets: [Int] = []
+         var particleCounts: [Int] = []
+@@ -901,6 +905,10 @@
+ 
+     /// E_AB = mu_AB*(I(A->B)+I(B->A))/(2h) for island bodies `first` and `second`.
+     func crossContact(layout: IslandLayout, positions: [Vec2], first: Int, second: Int) -> BoundaryIntegratedContribution {
++        prof("cross") { crossContact__body(layout: layout, positions: positions, first: first, second: second) }
++    }
++
++    func crossContact__body(layout: IslandLayout, positions: [Vec2], first: Int, second: Int) -> BoundaryIntegratedContribution {
+         let mu = Self.pairShearModulus(bodies[layout.bodyIndices[first]].shearModulusMu2D, bodies[layout.bodyIndices[second]].shearModulusMu2D)
+         var total = BoundaryIntegratedContribution(
+             energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
+@@ -999,6 +1007,10 @@
+     /// E_AW = mu_A*(I(A->W)+I(W->A))/(2h) of island body `body` and external geometry `obstacle` of `external` (default:
+     /// committed frames).
+     func externalContact(layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, external: [ExternalFrame]? = nil) -> BoundaryIntegratedContribution {
++        prof("external") { externalContact__body(layout: layout, positions: positions, body: body, obstacle: obstacle, external: external) }
++    }
++
++    func externalContact__body(layout: IslandLayout, positions: [Vec2], body: Int, obstacle: Int, external: [ExternalFrame]? = nil) -> BoundaryIntegratedContribution {
+         var total = BoundaryIntegratedContribution(
+             energy: 0.0, gradient: Array(repeating: 0.0, count: layout.dofCount),
+             baseGradient: Array(repeating: 0.0, count: layout.dofCount), rows: []
+@@ -1013,6 +1025,10 @@
+     /// E_ground = mu_A/h*Sum_i w_i b(g_i) over boundary points with exact signed height g_i < h; no PP term. Each active
+     /// free point gives one rank-one y row (Schur side, not K0), so the gradient is carried by the row, not baseGradient.
+     func groundContact(layout: IslandLayout, positions: [Vec2], body: Int, ground: Ground) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
++        prof("ground") { groundContact__body(layout: layout, positions: positions, body: body, ground: ground) }
++    }
++
++    func groundContact__body(layout: IslandLayout, positions: [Vec2], body: Int, ground: Ground) -> (energy: Double, gradient: [Int: Double], rows: [GlobalLowRankRow]) {
+         let h = SelfContactBarrier.activationDistance
+         let mu = bodies[layout.bodyIndices[body]].shearModulusMu2D
+         var energy = 0.0
+@@ -1063,6 +1079,13 @@
+         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
+         external: [ExternalFrame]? = nil
+     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
++        prof("assemble") { assemble__body(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external) }
++    }
++
++    func assemble__body(
++        layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
++        external: [ExternalFrame]? = nil
++    ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
+         let external = external ?? committedExternal
+         var counts = WorldContactCounts()
+         let areaRows = configuration.areaCoupling == .sharedCavity ? 1 : 0
+@@ -1086,6 +1109,7 @@
+                 system = part
+                 continue
+             }
++            Prof.state.enter("merge")
+             merged.energy += part.energy
+             for dof in 0..<layout.dofCount {
+                 merged.gradient[dof] += part.gradient[dof]
+@@ -1099,6 +1123,7 @@
+             })
+             merged.lowRankRows.append(contentsOf: part.lowRankRows)
+             system = merged
++            Prof.state.exit()
+         }
+         guard var total = system else { preconditionFailure("island must contain a body") }
+         let h0 = SelfContactBarrier.activationDistance
+@@ -1106,7 +1131,7 @@
+         for first in layout.bodyIndices.indices {
+             for second in layout.bodyIndices.indices where second > first {
+                 if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }
+-                counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total)
++                counts.crossRows += prof("addContact") { Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total) }
+             }
+         }
+         for obstacle in external.indices {
+@@ -1153,6 +1178,10 @@
+     /// Earliest contact fraction of the linear motion (bodies, polylines, windows behind their broad phase, ground);
+     /// `external` holds the frames at the start of the motion (default: committed).
+     func earliestContactFraction(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> Double? {
++        prof("ccd") { earliestContactFraction__body(layout: layout, positions: positions, displacements: displacements, external: external) }
++    }
++
++    func earliestContactFraction__body(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> Double? {
+         var fraction = BoundaryCCD.earliestContactFraction(
+             positions: positions, displacements: displacements,
+             edges: layout.ccdEdges, owners: layout.ccdOwners,
+@@ -1199,6 +1228,13 @@
+         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
+         substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil
+     ) -> IslandResult {
++        prof("island") { solveIsland__body(layout: layout, islandIndex: islandIndex, initialIterate: initialIterate, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external) }
++    }
++
++    func solveIsland__body(
++        layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
++        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil
++    ) -> IslandResult {
+         let external = external ?? committedExternal
+         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
+         var pathLower: [Vec2] = []
+@@ -1226,7 +1262,7 @@
+         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
+             || !external.isEmpty || configuration.ground != nil
+         func energy(_ trial: [Vec2]) -> Double {
+-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external).system.energy
++            prof("lineEnergy") { assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external).system.energy }
+         }
+         func record(_ accepted: [Vec2]) {
+             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
+@@ -1322,9 +1358,14 @@
+     /// islands start from the x0/y/initial-iterate bounds grown by h; after solving, any two bodies of different
+     /// islands whose Newton-path bounds come within h are merged and re-solved.
+     func solveSegment(initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil) -> WorldSegmentSolution {
++        prof("solve") { solveSegment__body(initialIterate: initialIterate, inertialTarget: inertialTarget, h: h, external: external) }
++    }
++
++    func solveSegment__body(initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil) -> WorldSegmentSolution {
+         let external = external ?? committedExternal
+         let substepStart = bodies.map(\.kernel.state.positions)
+         let h0 = SelfContactBarrier.activationDistance
++        Prof.state.enter("islandBuild")
+         let initialBoxes = bodies.indices.map { b -> (lower: Vec2, upper: Vec2) in
+             let all = substepStart[b] + inertialTarget[b] + initialIterate[b]
+             return Self.bounds(Array(all.indices), positions: all)
+@@ -1345,6 +1386,7 @@
+             if let index = groups.firstIndex(where: { root($0[0]) == root(body) }) { groups[index].append(body) }
+             else { groups.append([body]) }
+         }
++        Prof.state.exit()
+         var solved: [[Int]: IslandResult] = [:]
+         var merges = 0
+         while true {
+@@ -1371,6 +1413,7 @@
+                 let result = solved[group]!
+                 return (result.pathLower[local], result.pathUpper[local])
+             }
++            Prof.state.enter("mergeSearch")
+             var mergePair: (Int, Int)?
+             search: for i in groups.indices {
+                 for j in groups.indices where j > i {
+@@ -1382,6 +1425,7 @@
+                     }
+                 }
+             }
++            Prof.state.exit()
+             guard let (i, j) = mergePair else { break }
+             let merged = (groups[i] + groups[j]).sorted()
+             groups.remove(at: j)
+@@ -1409,6 +1453,10 @@
+     /// End-state feasibility of a solved segment against every body pair, external geometry (its polygon in `external`,
+     /// default committed) and the ground.
+     func endStateViolation(_ positions: [[Vec2]], external: [ExternalFrame]? = nil) -> WorldStopReason? {
++        prof("endState") { endStateViolation__body(positions, external: external) }
++    }
++
++    func endStateViolation__body(_ positions: [[Vec2]], external: [ExternalFrame]? = nil) -> WorldStopReason? {
+         let external = external ?? committedExternal
+         if !positions.allSatisfy({ $0.allSatisfy(\.isFinite) }) { return .nonFiniteState }
+         for b in bodies.indices where !bodies[b].kernel.topologyIsValid(positions: positions[b], checkOrientation: true) {
+@@ -1442,6 +1490,10 @@
+     /// Island-space start positions (bodies at `start`, external geometry at W0) and displacements (bodies `end - start`,
+     /// external geometry W1 - W0) of the linear space-time path (start, W0) -> (end, W1).
+     func relativePath(layout: IslandLayout, start: [[Vec2]], end: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (positions: [Vec2], displacements: [Vec2]) {
++        prof("path") { relativePath__body(layout: layout, start: start, end: end, from: w0, to: w1) }
++    }
++
++    func relativePath__body(layout: IslandLayout, start: [[Vec2]], end: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (positions: [Vec2], displacements: [Vec2]) {
+         let positions = islandPositions(layout: layout, bodyPositions: start, external: w0)
+         var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
+         for k in layout.bodyIndices.indices {
+@@ -1469,6 +1521,10 @@
+     /// body edge against the unsplit external polyline edges and window polygon edges (both moving; windows behind the SDF
+     /// broad phase with the start frames `external`), and every boundary point against the ground.
+     func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
++        prof("ccd") { earliestSpaceTimeEvent__body(layout: layout, positions: positions, displacements: displacements, external: external) }
++    }
++
++    func earliestSpaceTimeEvent__body(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
+         var event = BoundaryCCD.earliestContactEvent(
+             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
+             includeSameOwner: configuration.selfContact != .disabled
+@@ -1545,6 +1601,10 @@
+     /// least-distance problem is solved exactly by Lawson-Hanson NNLS on its Gram matrix (Lawson and Hanson, ch. 23): a
+     /// zero NNLS residual certifies that the constraints admit no position.
+     static func seedProjection(rows: [[(dof: Int, value: Double)]], rhs: [Double], target: [Double], mass: [Double]) -> SeedProjection {
++        prof("nnls") { seedProjection__body(rows: rows, rhs: rhs, target: target, mass: mass) }
++    }
++
++    static func seedProjection__body(rows: [[(dof: Int, value: Double)]], rhs: [Double], target: [Double], mass: [Double]) -> SeedProjection {
+         var unitRows: [[(dof: Int, value: Double)]] = []
+         var unitRHS: [Double] = []
+         for (c, row) in rows.enumerated() {
+@@ -1679,6 +1739,10 @@
+     /// (x0, W0) -> (z, W1) finds an event, adds the relative normal constraint of the earliest event and re-projects y
+     /// onto all constraints in the mass metric; finally the material triangles must stay feasible along x0 -> z.
+     func feasibleSeed(x0: [[Vec2]], y: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> SeedOutcome {
++        prof("seed") { feasibleSeed__body(x0: x0, y: y, from: w0, to: w1) }
++    }
++
++    func feasibleSeed__body(x0: [[Vec2]], y: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> SeedOutcome {
+         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
+         var target = Array(repeating: 0.0, count: layout.dofCount)
+         var mass = Array(repeating: 0.0, count: layout.dofCount)
+@@ -1857,6 +1921,10 @@
+     /// state, where implicit Euler evaluates the contact force (for a translation it equals the translation times the
+     /// impulse delivered, W15).
+     func endPointExternalWork(x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], obstacle k: Int) -> Double {
++        prof("endWork") { endPointExternalWork__body(x1: x1, from: w0, to: w1, obstacle: k) }
++    }
++
++    func endPointExternalWork__body(x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], obstacle k: Int) -> Double {
+         externalRate(
+             positions: x1, frames: w1, obstacle: k, nodeChange: ExternalFrame.displacements(from: w0[k], to: w1[k]),
+             weightChange: zip(w1[k].weights, w0[k].weights).map { $0 - $1 }
+@@ -1868,6 +1936,10 @@
+     /// It includes the weight derivative of a resizing window and, unlike the end-point rule, the potential changes of
+     /// nodes sliding past body features inside the piece; at fixed x it equals E(x, W1) - E(x, W0) to quadrature error (W32).
+     func pathExternalWork(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], obstacle k: Int) -> Double {
++        prof("pathWork") { pathExternalWork__body(x0: x0, x1: x1, from: w0, to: w1, obstacle: k) }
++    }
++
++    func pathExternalWork__body(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], obstacle k: Int) -> Double {
+         let nodeChange = ExternalFrame.displacements(from: w0[k], to: w1[k])
+         let weightChange = zip(w1[k].weights, w0[k].weights).map { $0 - $1 }
+         let pieces = workSubintervals(x0: x0, x1: x1, from: w0[k], to: w1[k], external: k)
+@@ -1911,6 +1983,10 @@
+     /// (the later legs keep W1 and add no external work). A chord rejected only for a cross-body corner cut therefore
+     /// keeps the chord integral, independent of z; where the chord meets k the booked value depends on z (W38).
+     func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, polylineSeed: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double) {
++        prof("ledger") { segmentLedger__body(x0: x0, x1: x1, from: w0, to: w1, h: h, polylineSeed: polylineSeed) }
++    }
++
++    func segmentLedger__body(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, polylineSeed: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double) {
+         var external = 0.0
+         var path = 0.0
+         for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
+@@ -1944,6 +2020,10 @@
+     /// or nil with its contact energy E_AW there. At a strictly positive gap E_AW is finite and at most of order
+     /// mu*w*h*log(h/d), so admission switches on a small, booked potential.
+     func pairBlock(body b: Int, external k: Int, positions: [[Vec2]], frames: [ExternalFrame]) -> (block: WorldPairBlock?, energy: Double?) {
++        prof("admission") { pairBlock__body(body: b, external: k, positions: positions, frames: frames) }
++    }
++
++    func pairBlock__body(body b: Int, external k: Int, positions: [[Vec2]], frames: [ExternalFrame]) -> (block: WorldPairBlock?, energy: Double?) {
+         let frame = frames[k]
+         let vertices = frame.corners.map { frame.nodes[$0] }
+         let ring = Array(vertices.indices)
+@@ -1991,13 +2071,17 @@
+     /// certified; `polylineLegs` counts the legs when the polyline certified the piece, and `chord` is then the chord
+     /// violation that the polyline overrode.
+     func acceptance(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int, chord: (reason: WorldStopReason, event: WorldSeedConstraint?)?) {
++        prof("accept") { acceptance__body(x0: x0, x: x, from: w0, to: w1, via: polyline) }
++    }
++
++    func acceptance__body(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], via polyline: [[[Vec2]]]) -> (violation: (reason: WorldStopReason, event: WorldSeedConstraint?)?, polylineLegs: Int, chord: (reason: WorldStopReason, event: WorldSeedConstraint?)?) {
+         if let violation = endStateViolation(x, external: w1) { return ((violation, nil), 0, nil) }
+         guard let chord = pathViolation(x0: x0, x: x, from: w0, to: w1) else { return (nil, 0, nil) }
+         if polyline.isEmpty { return (chord, 0, chord) }
+         var start = x0
+         var frames = w0
+         for point in polyline + [x] {
+-            if pathViolation(x0: start, x: point, from: frames, to: w1) != nil { return (chord, 0, chord) }
++            if prof("polyline", { pathViolation(x0: start, x: point, from: frames, to: w1) }) != nil { return (chord, 0, chord) }
+             start = point
+             frames = w1
+         }
+@@ -2012,6 +2096,10 @@
+     /// First violation of the straight space-time path (x0, W0) -> (x, W1): a CCD event, or a material triangle that is
+     /// infeasible along x0 -> x.
+     func pathViolation(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
++        prof("pathCheck") { pathViolation__body(x0: x0, x: x, from: w0, to: w1) }
++    }
++
++    func pathViolation__body(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
+         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
+         let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
+         if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
+@@ -2051,6 +2139,10 @@
+     /// A window whose keyframe interval changes at the piece start is re-split there (same polygon, new collinear nodes);
+     /// the jump of its potential at x0 is booked as `resampleEnergy`.
+     mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
++        prof("segment") { advanceSegment__body(h: h, gravity: gravity, splitDepth: splitDepth) }
++    }
++
++    mutating func advanceSegment__body(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
+         let cpuStarted = clock()
+         var trial = self
+         for b in trial.bodies.indices { trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode) }
+@@ -2128,6 +2220,7 @@
+         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
+         let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
+         let ledgerCPU = Kernel.cpuSeconds(since: ledgerStarted)
++        Prof.state.enter("commit")
+         for b in trial.bodies.indices {
+             var state = trial.bodies[b].kernel.state
+             for particle in state.positions.indices {
+@@ -2142,6 +2235,7 @@
+         trial.obstacleOffsets = w1
+         trial.windowIntervals = intervals
+         self = trial
++        Prof.state.exit()
+         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
+         diagnostic.splitDepth = splitDepth
+         diagnostic.seedRounds = seedRounds
+@@ -2317,6 +2411,12 @@
+     private func segmentDiagnostic(
+         solution: WorldSegmentSolution, reason: WorldStopReason, positions: [[Vec2]], h: Double, cpuStarted: clock_t
+     ) -> WorldSegmentDiagnostic {
++        prof("diagnostic") { segmentDiagnostic__body(solution: solution, reason: reason, positions: positions, h: h, cpuStarted: cpuStarted) }
++    }
++
++    private func segmentDiagnostic__body(
++        solution: WorldSegmentSolution, reason: WorldStopReason, positions: [[Vec2]], h: Double, cpuStarted: clock_t
++    ) -> WorldSegmentDiagnostic {
+         let contact = contactState(positions: positions)
+         let momentum = momentum()
+         return WorldSegmentDiagnostic(

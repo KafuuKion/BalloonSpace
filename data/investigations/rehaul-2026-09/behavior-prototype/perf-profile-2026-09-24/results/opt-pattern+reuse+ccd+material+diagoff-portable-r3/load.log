@@ -1,0 +1,14 @@
+2026-09-24T02:36:26+0800 start cost-1 arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 4.74 7.56 11.37
+2026-09-24T02:36:27+0800 end cost-1 load averages: 4.74 7.56 11.37
+2026-09-24T02:36:27+0800 start cost-2 arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 4.74 7.56 11.37
+2026-09-24T02:36:29+0800 end cost-2 load averages: 8.77 8.35 11.63
+2026-09-24T02:36:29+0800 start cost-3 arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 8.77 8.35 11.63
+2026-09-24T02:36:33+0800 end cost-3 load averages: 8.77 8.35 11.63
+2026-09-24T02:36:33+0800 start cost-5 arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 8.77 8.35 11.63
+2026-09-24T02:36:45+0800 end cost-5 load averages: 11.54 8.95 11.79
+2026-09-24T02:36:45+0800 start drop-round-normal arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 11.54 8.95 11.79
+2026-09-24T02:36:47+0800 end drop-round-normal load averages: 11.54 8.95 11.79
+2026-09-24T02:36:47+0800 start drop-treble-normal arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 11.54 8.95 11.79
+2026-09-24T02:36:48+0800 end drop-treble-normal load averages: 11.54 8.95 11.79
+2026-09-24T02:36:48+0800 start rebound-0.04-2 arm=opt-pattern+reuse+ccd+material+diagoff backend=portable commit=829598d fine=0 load averages: 11.54 8.95 11.79
+2026-09-24T02:36:48+0800 end rebound-0.04-2 load averages: 11.54 8.95 11.79

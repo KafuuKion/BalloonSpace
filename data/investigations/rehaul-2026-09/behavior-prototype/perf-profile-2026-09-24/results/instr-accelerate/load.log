@@ -1,0 +1,14 @@
+2026-09-24T02:02:30+0800 start cost-1 arm=instr backend=accelerate commit=829598d fine=0 load averages: 17.59 14.03 9.59
+2026-09-24T02:02:39+0800 end cost-1 load averages: 17.46 14.06 9.63
+2026-09-24T02:02:39+0800 start cost-2 arm=instr backend=accelerate commit=829598d fine=0 load averages: 17.46 14.06 9.63
+2026-09-24T02:02:58+0800 end cost-2 load averages: 17.90 14.43 9.87
+2026-09-24T02:02:58+0800 start cost-3 arm=instr backend=accelerate commit=829598d fine=0 load averages: 17.90 14.43 9.87
+2026-09-24T02:03:27+0800 end cost-3 load averages: 14.92 14.10 9.91
+2026-09-24T02:03:27+0800 start cost-5 arm=instr backend=accelerate commit=829598d fine=0 load averages: 14.92 14.10 9.91
+2026-09-24T02:04:18+0800 end cost-5 load averages: 9.06 12.63 9.60
+2026-09-24T02:04:18+0800 start drop-round-normal arm=instr backend=accelerate commit=829598d fine=0 load averages: 9.06 12.63 9.60
+2026-09-24T02:04:22+0800 end drop-round-normal load averages: 8.50 12.46 9.56
+2026-09-24T02:04:22+0800 start drop-treble-normal arm=instr backend=accelerate commit=829598d fine=0 load averages: 8.50 12.46 9.56
+2026-09-24T02:04:27+0800 end drop-treble-normal load averages: 7.90 12.27 9.51
+2026-09-24T02:04:27+0800 start rebound-0.04-2 arm=instr backend=accelerate commit=829598d fine=0 load averages: 7.90 12.27 9.51
+2026-09-24T02:04:30+0800 end rebound-0.04-2 load averages: 7.90 12.27 9.51
