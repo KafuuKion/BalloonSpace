@@ -1,6 +1,6 @@
 {
  "task": "TSR-SSF-2026-09-23 stage A default",
- "started": "2026-09-23 17:17:35",
+ "started": "2026-09-23 17:54:10",
  "params": {
   "rho_H": 0.72,
   "beta_J": 1.5,
@@ -128,6 +128,20 @@
      "a1_mm": 9.851322376265015,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 1.8540724511240114e-14,
+     "bodySimilarityDev": 2.1760371282653068e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06214566319409339,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999994,
     "deflMinTriRatio": {
      "min": 0.03614511523734803,
      "median": 0.05311413378588038,
@@ -268,6 +282,22 @@
       "holeLawTarget": 0.7199999999999965,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.8540724511240114e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 2.1760371282653068e-14,
+      "passed": true
      }
     },
     "report": {
@@ -288,6 +318,12 @@
       "median": 1.7248444444444457,
       "max": 1.724844444445028
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06214566319409339,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999994,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.0000000000000342,
@@ -324,7 +360,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.2315080165863037
+   "seconds": 0.22662878036499023
   },
   "treble": {
    "kind": "asset",
@@ -448,6 +484,20 @@
       0.0010734808104192473
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 3.4825498040902403e-10,
+     "nozzleSimilarityDev": 1.687538997430238e-14,
+     "bodySimilarityDev": 1.5576429035490946e-13,
+     "bodyVertices": 128,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05854620315276592,
+     "M": 1.7152519764341334,
+     "holeShareOfOuter_N": 0.009556503786449363
+    },
+    "deflatedKnotRestRatio": 0.9800000000000009,
     "deflMinTriRatio": {
      "min": 0.025645278854676094,
      "median": 0.05292087599310755,
@@ -611,6 +661,22 @@
        0.0010734808104192473
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444438437591,
+      "netRatioRelDev": 3.4825498040902403e-10,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.687538997430238e-14,
+      "bodyVertices": 128,
+      "bodySimilarityDev": 1.5576429035490946e-13,
+      "passed": true
      }
     },
     "report": {
@@ -631,6 +697,12 @@
       "median": 1.7246466870282406,
       "max": 1.9354508402249921
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05854620315276592,
+      "M": 1.7152519764341334,
+      "holeShareOfOuter_N": 0.009556503786449363
+     },
+     "deflatedKnotRestRatio": 0.9800000000000009,
      "authorContribution": {
       "scale269": 1.313333333104646,
       "rootWidth": 0.9998834286676945,
@@ -667,7 +739,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 6.793677091598511
+   "seconds": 6.592752933502197
   },
   "notes": {
    "kind": "asset",
@@ -779,6 +851,20 @@
      "a1_mm": 9.153264061155177,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 8.770761894538737e-15,
+     "bodySimilarityDev": 2.9531932455029164e-14,
+     "bodyVertices": 76,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05859267122439883,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999985,
     "deflMinTriRatio": {
      "min": 0.014157747822380787,
      "median": 0.05321443562337136,
@@ -919,6 +1005,22 @@
       "holeLawTarget": 0.7199999999999965,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 8.770761894538737e-15,
+      "bodyVertices": 76,
+      "bodySimilarityDev": 2.9531932455029164e-14,
+      "passed": true
      }
     },
     "report": {
@@ -939,6 +1041,12 @@
       "median": 1.7248444444444462,
       "max": 1.724844444444546
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05859267122439883,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999985,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.000000000000002,
@@ -975,7 +1083,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.20081806182861328
+   "seconds": 0.19795012474060059
   },
   "bunny": {
    "kind": "asset",
@@ -1088,6 +1196,20 @@
      "a1_mm": 9.229459913323856,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 4.440892098500626e-16,
+     "nozzleSimilarityDev": 4.218847493575595e-15,
+     "bodySimilarityDev": 2.5091040356528538e-14,
+     "bodyVertices": 80,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05908963122105132,
+     "M": 1.7248444444444457,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "deflMinTriRatio": {
      "min": 0.030894655767078942,
      "median": 0.05314493715512737,
@@ -1230,6 +1352,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444457,
+      "netRatioRelDev": 4.440892098500626e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 4.218847493575595e-15,
+      "bodyVertices": 80,
+      "bodySimilarityDev": 2.5091040356528538e-14,
+      "passed": true
      }
     },
     "report": {
@@ -1250,6 +1388,12 @@
       "median": 1.7248444444444457,
       "max": 1.7248444444445392
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05908963122105132,
+      "M": 1.7248444444444457,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000012,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 0.9999999999999634,
@@ -1286,7 +1430,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.20478105545043945
+   "seconds": 0.2078568935394287
   },
   "donut": {
    "kind": "asset",
@@ -1414,6 +1558,20 @@
       0.0009479126878949584
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 4.2134584710140643e-10,
+     "nozzleSimilarityDev": 8.770761894538737e-15,
+     "bodySimilarityDev": 3.3084646133829665e-14,
+     "bodyVertices": 114,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06485318965495372,
+     "M": 1.659070305358389,
+     "holeShareOfOuter_N": 0.06551830154893505
+    },
+    "deflatedKnotRestRatio": 0.98,
     "deflMinTriRatio": {
      "min": 0.02799885917927084,
      "median": 0.05375565642529366,
@@ -1582,6 +1740,22 @@
        0.0009479126878949584
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444437176889,
+      "netRatioRelDev": 4.2134584710140643e-10,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 8.770761894538737e-15,
+      "bodyVertices": 114,
+      "bodySimilarityDev": 3.3084646133829665e-14,
+      "passed": true
      }
     },
     "report": {
@@ -1602,6 +1776,12 @@
       "median": 1.7290729445597468,
       "max": 1.8767970868305204
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06485318965495372,
+      "M": 1.659070305358389,
+      "holeShareOfOuter_N": 0.06551830154893505
+     },
+     "deflatedKnotRestRatio": 0.98,
      "authorContribution": {
       "scale269": 1.3133333330566497,
       "rootWidth": 0.9864845699077346,
@@ -1638,7 +1818,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 6.921309947967529
+   "seconds": 6.784499883651733
   },
   "heart": {
    "kind": "asset",
@@ -1753,6 +1933,20 @@
      "a1_mm": 9.643979495503142,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 6.661338147750939e-16,
+     "nozzleSimilarityDev": 5.329070518200751e-15,
+     "bodySimilarityDev": 3.1530333899354446e-14,
+     "bodyVertices": 80,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05898552834429276,
+     "M": 1.724844444444446,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999995,
     "deflMinTriRatio": {
      "min": 0.04220542209526448,
      "median": 0.05306430942082012,
@@ -1893,6 +2087,22 @@
       "holeLawTarget": 0.7199999999999965,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444446,
+      "netRatioRelDev": 6.661338147750939e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 5.329070518200751e-15,
+      "bodyVertices": 80,
+      "bodySimilarityDev": 3.1530333899354446e-14,
+      "passed": true
      }
     },
     "report": {
@@ -1913,6 +2123,12 @@
       "median": 1.7248444444444462,
       "max": 1.7248444444446407
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05898552834429276,
+      "M": 1.724844444444446,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999995,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 0.9999999999999505,
@@ -1949,7 +2165,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.2144639492034912
+   "seconds": 0.2252490520477295
   },
   "rabbit-cookie": {
    "kind": "asset",
@@ -2062,6 +2278,20 @@
      "a1_mm": 9.472453784844186,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 6.661338147750939e-16,
+     "nozzleSimilarityDev": 1.2212453270876722e-14,
+     "bodySimilarityDev": 5.240252676230739e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.056774989413842625,
+     "M": 1.7248444444444462,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000001,
     "deflMinTriRatio": {
      "min": 0.025171055463082424,
      "median": 0.0529898598696945,
@@ -2203,6 +2433,22 @@
       "holeLawTarget": 0.7199999999999961,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444462,
+      "netRatioRelDev": 6.661338147750939e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.2212453270876722e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 5.240252676230739e-14,
+      "passed": true
      }
     },
     "report": {
@@ -2223,6 +2469,12 @@
       "median": 1.7248444444444462,
       "max": 1.7248444444446736
      },
+     "outerLoopAreaRatio": {
+      "D": 0.056774989413842625,
+      "M": 1.7248444444444462,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000001,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 0.9999999999999818,
@@ -2259,7 +2511,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.20487093925476074
+   "seconds": 0.20309782028198242
   },
   "new-cloud-nodecal": {
    "kind": "newsvg",
@@ -2373,6 +2625,20 @@
      "a1_mm": 31.150469446604433,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 5.10702591327572e-15,
+     "bodySimilarityDev": 6.639133687258436e-14,
+     "bodyVertices": 55,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.1295887789360198,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000006,
     "deflMinTriRatio": {
      "min": 0.029647139295885586,
      "median": 0.06751787668542816,
@@ -2513,6 +2779,22 @@
       "holeLawTarget": 0.7199999999999964,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 5.10702591327572e-15,
+      "bodyVertices": 55,
+      "bodySimilarityDev": 6.639133687258436e-14,
+      "passed": true
      }
     },
     "report": {
@@ -2533,6 +2815,12 @@
       "median": 1.7248444444444468,
       "max": 1.7248444444447268
      },
+     "outerLoopAreaRatio": {
+      "D": 0.1295887789360198,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000006,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.0000000000000118,
@@ -2569,7 +2857,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.2218480110168457
+   "seconds": 0.22141218185424805
   },
   "new-flower6": {
    "kind": "newsvg",
@@ -2681,6 +2969,20 @@
      "a1_mm": 8.649301167324042,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 9.992007221626409e-16,
+     "nozzleSimilarityDev": 1.887379141862766e-14,
+     "bodySimilarityDev": 4.629630012686903e-14,
+     "bodyVertices": 84,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.057261041247201216,
+     "M": 1.724844444444443,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.979999999999997,
     "deflMinTriRatio": {
      "min": 0.03263902439700488,
      "median": 0.052982920675455195,
@@ -2821,6 +3123,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444443,
+      "netRatioRelDev": 9.992007221626409e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.887379141862766e-14,
+      "bodyVertices": 84,
+      "bodySimilarityDev": 4.629630012686903e-14,
+      "passed": true
      }
     },
     "report": {
@@ -2841,6 +3159,12 @@
       "median": 1.724844444444441,
       "max": 1.7248444444450173
      },
+     "outerLoopAreaRatio": {
+      "D": 0.057261041247201216,
+      "M": 1.724844444444443,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.979999999999997,
      "authorContribution": {
       "scale269": 1.3133333333333328,
       "rootWidth": 1.000000000000088,
@@ -2877,7 +3201,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.20448589324951172
+   "seconds": 0.20206713676452637
   },
   "new-glasses": {
    "kind": "newsvg",
@@ -3012,6 +3336,20 @@
       0.0009399878871610978
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 4.657012886433165e-09,
+     "nozzleSimilarityDev": 1.0325074129013956e-14,
+     "bodySimilarityDev": 6.727951529228449e-14,
+     "bodyVertices": 156,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06336519569730699,
+     "M": 1.5276857217989028,
+     "holeShareOfOuter_N": 0.1963865891639535
+    },
+    "deflatedKnotRestRatio": 0.979999999999999,
     "deflMinTriRatio": {
      "min": 0.01366082390218369,
      "median": 0.05489297904165996,
@@ -3201,6 +3539,22 @@
        0.0009399878871610978
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844436411822,
+      "netRatioRelDev": 4.657012886433165e-09,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.0325074129013956e-14,
+      "bodyVertices": 156,
+      "bodySimilarityDev": 6.727951529228449e-14,
+      "passed": true
      }
     },
     "report": {
@@ -3221,6 +3575,12 @@
       "median": 1.7388911485630136,
       "max": 1.901298209789999
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06336519569730699,
+      "M": 1.5276857217989028,
+      "holeShareOfOuter_N": 0.1963865891639535
+     },
+     "deflatedKnotRestRatio": 0.979999999999999,
      "authorContribution": {
       "scale269": 1.3133333302752284,
       "rootWidth": 0.9752625989794584,
@@ -3257,7 +3617,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 13.888988971710205
+   "seconds": 13.278900861740112
   },
   "new-star5": {
    "kind": "newsvg",
@@ -3369,6 +3729,20 @@
      "a1_mm": 9.004564204426247,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 5.551115123125783e-16,
+     "nozzleSimilarityDev": 5.240252676230739e-14,
+     "bodySimilarityDev": 3.086420008457935e-14,
+     "bodyVertices": 83,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.0566502793030087,
+     "M": 1.724844444444444,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000039,
     "deflMinTriRatio": {
      "min": 0.020197563052553734,
      "median": 0.05290962487329,
@@ -3513,6 +3887,22 @@
       "holeLawTarget": 0.7199999999999964,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444444,
+      "netRatioRelDev": 5.551115123125783e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 5.240252676230739e-14,
+      "bodyVertices": 83,
+      "bodySimilarityDev": 3.086420008457935e-14,
+      "passed": true
      }
     },
     "report": {
@@ -3533,6 +3923,12 @@
       "median": 1.7248444444444453,
       "max": 1.724844444444628
      },
+     "outerLoopAreaRatio": {
+      "D": 0.0566502793030087,
+      "M": 1.724844444444444,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000039,
      "authorContribution": {
       "scale269": 1.3133333333333332,
       "rootWidth": 1.0000000000000726,
@@ -3569,7 +3965,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.20647335052490234
+   "seconds": 0.20270586013793945
   },
   "new-tadpole": {
    "kind": "newsvg",
@@ -3682,6 +4078,20 @@
      "a1_mm": 11.455261552534415,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 6.661338147750939e-16,
+     "nozzleSimilarityDev": 2.1760371282653068e-14,
+     "bodySimilarityDev": 5.029310301551959e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05802735466565229,
+     "M": 1.7248444444444437,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999985,
     "deflMinTriRatio": {
      "min": 0.025769636344760795,
      "median": 0.053194968288175284,
@@ -3822,6 +4232,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444437,
+      "netRatioRelDev": 6.661338147750939e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.1760371282653068e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 5.029310301551959e-14,
+      "passed": true
      }
     },
     "report": {
@@ -3842,6 +4268,12 @@
       "median": 1.7248444444444495,
       "max": 1.7248444444447582
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05802735466565229,
+      "M": 1.7248444444444437,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999985,
      "authorContribution": {
       "scale269": 1.313333333333333,
       "rootWidth": 1.0000000000000064,
@@ -3878,7 +4310,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.20098185539245605
+   "seconds": 0.20046687126159668
   },
   "syn-chole": {
    "kind": "synthetic",
@@ -4007,6 +4439,20 @@
       0.006781193207975544
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 1.234729205656926e-06,
+     "nozzleSimilarityDev": 1.554312234475219e-14,
+     "bodySimilarityDev": 4.118927421359331e-14,
+     "bodyVertices": 118,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.059684701355609285,
+     "M": 1.5810482493494857,
+     "holeShareOfOuter_N": 0.14401471560016862
+    },
+    "deflatedKnotRestRatio": 0.980000000000002,
     "deflMinTriRatio": {
      "min": 0.021439608878918125,
      "median": 0.05307878401585508,
@@ -4175,6 +4621,22 @@
        0.006781193207975544
       ],
       "passed": false
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724842314728634,
+      "netRatioRelDev": 1.234729205656926e-06,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.554312234475219e-14,
+      "bodyVertices": 118,
+      "bodySimilarityDev": 4.118927421359331e-14,
+      "passed": true
      }
     },
     "report": {
@@ -4195,6 +4657,12 @@
       "median": 1.729383970251988,
       "max": 2.2027122913373822
      },
+     "outerLoopAreaRatio": {
+      "D": 0.059684701355609285,
+      "M": 1.5810482493494857,
+      "holeShareOfOuter_N": 0.14401471560016862
+     },
+     "deflatedKnotRestRatio": 0.980000000000002,
      "authorContribution": {
       "scale269": 1.3133325225275714,
       "rootWidth": 0.9645176714613387,
@@ -4234,7 +4702,7 @@
      "C7"
     ]
    },
-   "seconds": 6.775652885437012
+   "seconds": 6.742027044296265
   },
   "syn-disc": {
    "kind": "synthetic",
@@ -4348,6 +4816,20 @@
      "a1_mm": 9.680535100779487,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 1.1102230246251565e-15,
+     "nozzleSimilarityDev": 1.9761969838327786e-14,
+     "bodySimilarityDev": 3.8413716652030416e-14,
+     "bodyVertices": 70,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05968470135560646,
+     "M": 1.7248444444444466,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000039,
     "deflMinTriRatio": {
      "min": 0.014080383495680412,
      "median": 0.053489872945801833,
@@ -4488,6 +4970,22 @@
       "holeLawTarget": 0.7199999999999973,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444466,
+      "netRatioRelDev": 1.1102230246251565e-15,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.9761969838327786e-14,
+      "bodyVertices": 70,
+      "bodySimilarityDev": 3.8413716652030416e-14,
+      "passed": true
      }
     },
     "report": {
@@ -4508,6 +5006,12 @@
       "median": 1.7248444444444417,
       "max": 1.7248444444446793
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05968470135560646,
+      "M": 1.7248444444444466,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000039,
      "authorContribution": {
       "scale269": 1.3133333333333341,
       "rootWidth": 0.9999999999999312,
@@ -4544,7 +5048,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.2241830825805664
+   "seconds": 0.21987318992614746
   },
   "syn-ellhole25": {
    "kind": "synthetic",
@@ -4670,6 +5174,20 @@
       0.0009483242655502488
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 7.69815322598788e-11,
+     "nozzleSimilarityDev": 1.3322676295501878e-14,
+     "bodySimilarityDev": 2.275957200481571e-13,
+     "bodyVertices": 118,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.0596847013556131,
+     "M": 1.6998999888861066,
+     "holeShareOfOuter_N": 0.024847557938428154
+    },
+    "deflatedKnotRestRatio": 0.9799999999999999,
     "deflMinTriRatio": {
      "min": 0.018569579591659575,
      "median": 0.05333632959376014,
@@ -4838,6 +5356,22 @@
        0.0009483242655502488
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444443116637,
+      "netRatioRelDev": 7.69815322598788e-11,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.3322676295501878e-14,
+      "bodyVertices": 118,
+      "bodySimilarityDev": 2.275957200481571e-13,
+      "passed": true
      }
     },
     "report": {
@@ -4858,6 +5392,12 @@
       "median": 1.7284754593033735,
       "max": 1.9120344005217191
      },
+     "outerLoopAreaRatio": {
+      "D": 0.0596847013556131,
+      "M": 1.6998999888861066,
+      "holeShareOfOuter_N": 0.024847557938428154
+     },
+     "deflatedKnotRestRatio": 0.9799999999999999,
      "authorContribution": {
       "scale269": 1.3133333332827823,
       "rootWidth": 0.9944679415988731,
@@ -4894,7 +5434,7 @@
     "passedAllWithC2": false,
     "failed": []
    },
-   "seconds": 6.988150119781494
+   "seconds": 6.928681135177612
   },
   "syn-ellhole5": {
    "kind": "synthetic",
@@ -5020,6 +5560,20 @@
       0.0010157097813280336
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 1.0694656271681424e-10,
+     "nozzleSimilarityDev": 1.2878587085651816e-14,
+     "bodySimilarityDev": 1.7030821197749901e-13,
+     "bodyVertices": 118,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.0596847013556085,
+     "M": 1.7004038529616199,
+     "holeShareOfOuter_N": 0.02434727101254635
+    },
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "deflMinTriRatio": {
      "min": 0.021762720757395708,
      "median": 0.05333545947566022,
@@ -5188,6 +5742,22 @@
        0.0010157097813280336
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444442599786,
+      "netRatioRelDev": 1.0694656271681424e-10,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.2878587085651816e-14,
+      "bodyVertices": 118,
+      "bodySimilarityDev": 1.7030821197749901e-13,
+      "passed": true
      }
     },
     "report": {
@@ -5208,6 +5778,12 @@
       "median": 1.731443330448856,
       "max": 1.9133507853903675
      },
+     "outerLoopAreaRatio": {
+      "D": 0.0596847013556085,
+      "M": 1.7004038529616199,
+      "holeShareOfOuter_N": 0.02434727101254635
+     },
+     "deflatedKnotRestRatio": 0.9800000000000012,
      "authorContribution": {
       "scale269": 1.3133333332631052,
       "rootWidth": 0.9947651903616579,
@@ -5244,7 +5820,7 @@
     "passedAllWithC2": false,
     "failed": []
    },
-   "seconds": 6.904565095901489
+   "seconds": 6.887190103530884
   },
   "syn-offcentre": {
    "kind": "synthetic",
@@ -5370,6 +5946,20 @@
       0.000939048789048158
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 3.065982467909123e-09,
+     "nozzleSimilarityDev": 4.1744385725905886e-14,
+     "bodySimilarityDev": 9.9253938401489e-14,
+     "bodyVertices": 118,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.0596847013556098,
+     "M": 1.6624823593435973,
+     "holeShareOfOuter_N": 0.06211838251286623
+    },
+    "deflatedKnotRestRatio": 0.9799999999999996,
     "deflMinTriRatio": {
      "min": 0.01960176389579411,
      "median": 0.05346370594062727,
@@ -5533,6 +6123,22 @@
        0.000939048789048158
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844439156102,
+      "netRatioRelDev": 3.065982467909123e-09,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 4.1744385725905886e-14,
+      "bodyVertices": 118,
+      "bodySimilarityDev": 9.9253938401489e-14,
+      "passed": true
      }
     },
     "report": {
@@ -5553,6 +6159,12 @@
       "median": 1.7203930530399867,
       "max": 2.0124992100296946
      },
+     "outerLoopAreaRatio": {
+      "D": 0.0596847013556098,
+      "M": 1.6624823593435973,
+      "holeShareOfOuter_N": 0.06211838251286623
+     },
+     "deflatedKnotRestRatio": 0.9799999999999996,
      "authorContribution": {
       "scale269": 1.313333331320005,
       "rootWidth": 0.9971113752719588,
@@ -5589,7 +6201,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 6.654415130615234
+   "seconds": 6.536519289016724
   },
   "syn-thinring": {
    "kind": "synthetic",
@@ -5715,6 +6327,20 @@
       0.0009404257627440016
      ]
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 1.616508853774512e-06,
+     "nozzleSimilarityDev": 2.3314683517128287e-14,
+     "bodySimilarityDev": 3.985700658404312e-14,
+     "bodyVertices": 113,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05968470135561001,
+     "M": 0.9162195314396286,
+     "holeShareOfOuter_N": 0.8050516713782643
+    },
+    "deflatedKnotRestRatio": 0.9799999999999981,
     "deflMinTriRatio": {
      "min": 0.027525743905039396,
      "median": 0.052743161041877845,
@@ -5883,6 +6509,22 @@
        0.0009404257627440016
       ],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724841656218129,
+      "netRatioRelDev": 1.616508853774512e-06,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.3314683517128287e-14,
+      "bodyVertices": 113,
+      "bodySimilarityDev": 3.985700658404312e-14,
+      "passed": true
      }
     },
     "report": {
@@ -5903,6 +6545,12 @@
       "median": 1.8229476636923725,
       "max": 2.1978286919752823
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05968470135561001,
+      "M": 0.9162195314396286,
+      "holeShareOfOuter_N": 0.8050516713782643
+     },
+     "deflatedKnotRestRatio": 0.9799999999999981,
      "authorContribution": {
       "scale269": 1.313332271825424,
       "rootWidth": 0.7964839314413739,
@@ -5939,7 +6587,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 6.213812351226807
+   "seconds": 6.050940036773682
   },
   "syn-uarm": {
    "kind": "synthetic",
@@ -6054,6 +6702,20 @@
      "a1_mm": 9.058501905282936,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 4.440892098500626e-16,
+     "nozzleSimilarityDev": 1.354472090042691e-14,
+     "bodySimilarityDev": 7.882583474838611e-14,
+     "bodyVertices": 50,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06956843563731874,
+     "M": 1.7248444444444457,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000023,
     "deflMinTriRatio": {
      "min": -0.1476682952024026,
      "median": 0.05594438703129502,
@@ -6194,6 +6856,22 @@
       "holeLawTarget": 0.7199999999999984,
       "holeLawDev": [],
       "passed": false
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444457,
+      "netRatioRelDev": 4.440892098500626e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.354472090042691e-14,
+      "bodyVertices": 50,
+      "bodySimilarityDev": 7.882583474838611e-14,
+      "passed": true
      }
     },
     "report": {
@@ -6214,6 +6892,12 @@
       "median": 1.7248444444444413,
       "max": 1.7248444444451856
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06956843563731874,
+      "M": 1.7248444444444457,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000023,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 1.0000000000000233,
@@ -6253,7 +6937,7 @@
      "C7"
     ]
    },
-   "seconds": 0.22792696952819824
+   "seconds": 0.20748186111450195
   },
   "necksweep-L14.00": {
    "kind": "necksweep",
@@ -6351,6 +7035,20 @@
      "a1_mm": 9.278480661492786,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 0.0,
+     "nozzleSimilarityDev": 1.687538997430238e-14,
+     "bodySimilarityDev": 4.04121180963557e-14,
+     "bodyVertices": 72,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06190376847650241,
+     "M": 1.7248444444444448,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999983,
     "deflMinTriRatio": {
      "min": 0.024031619542505465,
      "median": 0.054093714038594407,
@@ -6493,6 +7191,22 @@
       "holeLawTarget": 0.7199999999999971,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444448,
+      "netRatioRelDev": 0.0,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.687538997430238e-14,
+      "bodyVertices": 72,
+      "bodySimilarityDev": 4.04121180963557e-14,
+      "passed": true
      }
     },
     "report": {
@@ -6513,6 +7227,12 @@
       "median": 1.724844444444443,
       "max": 1.7248444444451272
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06190376847650241,
+      "M": 1.7248444444444448,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999983,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.0000000000000144,
@@ -6549,7 +7269,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.11045193672180176
+   "seconds": 0.09571385383605957
   },
   "necksweep-L14.50": {
    "kind": "necksweep",
@@ -6646,6 +7366,20 @@
      "a1_mm": 9.604940309756397,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 6.661338147750939e-16,
+     "nozzleSimilarityDev": 1.4654943925052066e-14,
+     "bodySimilarityDev": 3.175237850427948e-14,
+     "bodyVertices": 73,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.061729798980515685,
+     "M": 1.724844444444446,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000028,
     "deflMinTriRatio": {
      "min": 0.01893163698000796,
      "median": 0.0539733062408507,
@@ -6788,6 +7522,22 @@
       "holeLawTarget": 0.7199999999999966,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444446,
+      "netRatioRelDev": 6.661338147750939e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.4654943925052066e-14,
+      "bodyVertices": 73,
+      "bodySimilarityDev": 3.175237850427948e-14,
+      "passed": true
      }
     },
     "report": {
@@ -6808,6 +7558,12 @@
       "median": 1.7248444444444464,
       "max": 1.7248444444447129
      },
+     "outerLoopAreaRatio": {
+      "D": 0.061729798980515685,
+      "M": 1.724844444444446,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000028,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 0.9999999999999603,
@@ -6844,7 +7600,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.10975813865661621
+   "seconds": 0.09515070915222168
   },
   "necksweep-L15.00": {
    "kind": "necksweep",
@@ -6941,6 +7697,20 @@
      "a1_mm": 9.813053131177618,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 3.774758283725532e-14,
+     "bodySimilarityDev": 5.440092820663267e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06174429630287948,
+     "M": 1.7248444444444444,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999994,
     "deflMinTriRatio": {
      "min": 0.016015691178582925,
      "median": 0.05391641098770253,
@@ -7083,6 +7853,22 @@
       "holeLawTarget": 0.7199999999999965,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444444,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 3.774758283725532e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 5.440092820663267e-14,
+      "passed": true
      }
     },
     "report": {
@@ -7103,6 +7889,12 @@
       "median": 1.7248444444444444,
       "max": 1.7248444444445266
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06174429630287948,
+      "M": 1.7248444444444444,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999994,
      "authorContribution": {
       "scale269": 1.3133333333333332,
       "rootWidth": 0.9999999999999779,
@@ -7139,7 +7931,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.10902118682861328
+   "seconds": 0.09749197959899902
   },
   "necksweep-L15.50": {
    "kind": "necksweep",
@@ -7236,6 +8028,20 @@
      "a1_mm": 9.664645604777037,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 7.771561172376096e-16,
+     "nozzleSimilarityDev": 8.770761894538737e-15,
+     "bodySimilarityDev": 3.042011087472929e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.061885316902901034,
+     "M": 1.7248444444444435,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999999,
     "deflMinTriRatio": {
      "min": 0.017256351713943848,
      "median": 0.053924518040104355,
@@ -7377,6 +8183,22 @@
       "holeLawTarget": 0.719999999999997,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444435,
+      "netRatioRelDev": 7.771561172376096e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 8.770761894538737e-15,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 3.042011087472929e-14,
+      "passed": true
      }
     },
     "report": {
@@ -7397,6 +8219,12 @@
       "median": 1.7248444444444444,
       "max": 1.7248444444445998
      },
+     "outerLoopAreaRatio": {
+      "D": 0.061885316902901034,
+      "M": 1.7248444444444435,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999999,
      "authorContribution": {
       "scale269": 1.313333333333333,
       "rootWidth": 0.9999999999999667,
@@ -7433,7 +8261,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1076970100402832
+   "seconds": 0.09681582450866699
   },
   "necksweep-L16.00": {
    "kind": "necksweep",
@@ -7530,6 +8358,20 @@
      "a1_mm": 9.716507184064998,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 9.325873406851315e-15,
+     "bodySimilarityDev": 5.717648576819556e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06189298171042832,
+     "M": 1.7248444444444453,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000001,
     "deflMinTriRatio": {
      "min": 0.016993379446070687,
      "median": 0.053906960747919924,
@@ -7671,6 +8513,22 @@
       "holeLawTarget": 0.7199999999999966,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444453,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 9.325873406851315e-15,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 5.717648576819556e-14,
+      "passed": true
      }
     },
     "report": {
@@ -7691,6 +8549,12 @@
       "median": 1.724844444444446,
       "max": 1.7248444444448134
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06189298171042832,
+      "M": 1.7248444444444453,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000001,
      "authorContribution": {
       "scale269": 1.3133333333333337,
       "rootWidth": 0.9999999999999667,
@@ -7727,7 +8591,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.1078190803527832
+   "seconds": 0.09725594520568848
   },
   "necksweep-L16.25": {
    "kind": "necksweep",
@@ -7824,6 +8688,20 @@
      "a1_mm": 9.89459893476437,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 0.0,
+     "nozzleSimilarityDev": 1.709743457922741e-14,
+     "bodySimilarityDev": 3.219646771412954e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.061650253072794516,
+     "M": 1.7248444444444448,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.979999999999999,
     "deflMinTriRatio": {
      "min": 0.015672179520787918,
      "median": 0.05380875140017943,
@@ -7966,6 +8844,22 @@
       "holeLawTarget": 0.7199999999999965,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444448,
+      "netRatioRelDev": 0.0,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.709743457922741e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 3.219646771412954e-14,
+      "passed": true
      }
     },
     "report": {
@@ -7986,6 +8880,12 @@
       "median": 1.7248444444444453,
       "max": 1.7248444444445934
      },
+     "outerLoopAreaRatio": {
+      "D": 0.061650253072794516,
+      "M": 1.7248444444444448,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.979999999999999,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.0000000000000033,
@@ -8022,7 +8922,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.10784006118774414
+   "seconds": 0.09740591049194336
   },
   "necksweep-L16.50": {
    "kind": "necksweep",
@@ -8119,6 +9019,20 @@
      "a1_mm": 10.004990891614527,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 2.3647750424515834e-14,
+     "bodySimilarityDev": 3.352873534367973e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.061616032280828355,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999978,
     "deflMinTriRatio": {
      "min": 0.015620818669062063,
      "median": 0.05373883405140932,
@@ -8261,6 +9175,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.3647750424515834e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 3.352873534367973e-14,
+      "passed": true
      }
     },
     "report": {
@@ -8281,6 +9211,12 @@
       "median": 1.7248444444444448,
       "max": 1.7248444444447868
      },
+     "outerLoopAreaRatio": {
+      "D": 0.061616032280828355,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999978,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 0.9999999999999907,
@@ -8317,7 +9253,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.10821104049682617
+   "seconds": 0.0956721305847168
   },
   "necksweep-L16.75": {
    "kind": "necksweep",
@@ -8414,6 +9350,20 @@
      "a1_mm": 10.17660914251922,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 5.551115123125783e-16,
+     "nozzleSimilarityDev": 2.020605904817785e-14,
+     "bodySimilarityDev": 3.530509218307998e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06152777775881853,
+     "M": 1.724844444444444,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999998,
     "deflMinTriRatio": {
      "min": 0.016132151858998467,
      "median": 0.05367852288661494,
@@ -8555,6 +9505,22 @@
       "holeLawTarget": 0.7199999999999966,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444444,
+      "netRatioRelDev": 5.551115123125783e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.020605904817785e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 3.530509218307998e-14,
+      "passed": true
      }
     },
     "report": {
@@ -8575,6 +9541,12 @@
       "median": 1.7248444444444444,
       "max": 1.7248444444445834
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06152777775881853,
+      "M": 1.724844444444444,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999998,
      "authorContribution": {
       "scale269": 1.3133333333333332,
       "rootWidth": 0.999999999999943,
@@ -8611,7 +9583,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.11077570915222168
+   "seconds": 0.0995340347290039
   },
   "necksweep-L17.00": {
    "kind": "necksweep",
@@ -8708,6 +9680,20 @@
      "a1_mm": 10.104057839543971,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 5.551115123125783e-16,
+     "nozzleSimilarityDev": 1.7319479184152442e-14,
+     "bodySimilarityDev": 4.873879078104437e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06136365608122373,
+     "M": 1.724844444444444,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "deflMinTriRatio": {
      "min": 0.018663507340314356,
      "median": 0.05364298480200291,
@@ -8849,6 +9835,22 @@
       "holeLawTarget": 0.719999999999997,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444444,
+      "netRatioRelDev": 5.551115123125783e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.7319479184152442e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 4.873879078104437e-14,
+      "passed": true
      }
     },
     "report": {
@@ -8869,6 +9871,12 @@
       "median": 1.724844444444444,
       "max": 1.7248444444446625
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06136365608122373,
+      "M": 1.724844444444444,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000012,
      "authorContribution": {
       "scale269": 1.3133333333333332,
       "rootWidth": 0.9999999999999849,
@@ -8905,7 +9913,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.10976696014404297
+   "seconds": 0.09594106674194336
   },
   "necksweep-L17.50": {
    "kind": "necksweep",
@@ -9002,6 +10010,20 @@
      "a1_mm": 10.118832078770799,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 0.0,
+     "nozzleSimilarityDev": 1.1324274851176597e-14,
+     "bodySimilarityDev": 3.019806626980426e-14,
+     "bodyVertices": 74,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06143426812173722,
+     "M": 1.7248444444444448,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000015,
     "deflMinTriRatio": {
      "min": 0.021832511958263398,
      "median": 0.05363681770361631,
@@ -9143,6 +10165,22 @@
       "holeLawTarget": 0.7199999999999966,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444448,
+      "netRatioRelDev": 0.0,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.1324274851176597e-14,
+      "bodyVertices": 74,
+      "bodySimilarityDev": 3.019806626980426e-14,
+      "passed": true
      }
     },
     "report": {
@@ -9163,6 +10201,12 @@
       "median": 1.7248444444444444,
       "max": 1.7248444444445798
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06143426812173722,
+      "M": 1.7248444444444448,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000015,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 0.9999999999999599,
@@ -9199,7 +10243,7 @@
     "passedAllWithC2": false,
     "failed": []
    },
-   "seconds": 0.10718107223510742
+   "seconds": 0.09609794616699219
   },
   "necksweep-L18.00": {
    "kind": "necksweep",
@@ -9296,6 +10340,20 @@
      "a1_mm": 9.778420222326332,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 5.551115123125783e-16,
+     "nozzleSimilarityDev": 1.1546319456101628e-14,
+     "bodySimilarityDev": 2.531308496145357e-14,
+     "bodyVertices": 75,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06140187702176905,
+     "M": 1.724844444444444,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000015,
     "deflMinTriRatio": {
      "min": 0.02256231619387167,
      "median": 0.05364014233573769,
@@ -9437,6 +10495,22 @@
       "holeLawTarget": 0.719999999999997,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444444,
+      "netRatioRelDev": 5.551115123125783e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.1546319456101628e-14,
+      "bodyVertices": 75,
+      "bodySimilarityDev": 2.531308496145357e-14,
+      "passed": true
      }
     },
     "report": {
@@ -9457,6 +10531,12 @@
       "median": 1.7248444444444453,
       "max": 1.7248444444447197
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06140187702176905,
+      "M": 1.724844444444444,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000015,
      "authorContribution": {
       "scale269": 1.3133333333333332,
       "rootWidth": 0.9999999999999767,
@@ -9493,7 +10573,7 @@
     "passedAllWithC2": false,
     "failed": []
    },
-   "seconds": 0.10582399368286133
+   "seconds": 0.09530806541442871
   },
   "necksweep-L18.50": {
    "kind": "necksweep",
@@ -9590,6 +10670,20 @@
      "a1_mm": 10.182010911143502,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 6.661338147750939e-16,
+     "nozzleSimilarityDev": 1.3988810110276972e-14,
+     "bodySimilarityDev": 2.4091839634365897e-14,
+     "bodyVertices": 75,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.06141613381920105,
+     "M": 1.724844444444446,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999982,
     "deflMinTriRatio": {
      "min": 0.020774509561131603,
      "median": 0.053610990144800696,
@@ -9731,6 +10825,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444446,
+      "netRatioRelDev": 6.661338147750939e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.3988810110276972e-14,
+      "bodyVertices": 75,
+      "bodySimilarityDev": 2.4091839634365897e-14,
+      "passed": true
      }
     },
     "report": {
@@ -9751,6 +10861,12 @@
       "median": 1.7248444444444446,
       "max": 1.7248444444447355
      },
+     "outerLoopAreaRatio": {
+      "D": 0.06141613381920105,
+      "M": 1.724844444444446,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999982,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 1.0000000000000209,
@@ -9787,7 +10903,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.10029220581054688
+   "seconds": 0.09568262100219727
   },
   "necksweep-L19.00": {
    "kind": "necksweep",
@@ -9883,6 +10999,20 @@
      "a1_mm": 9.667044268555236,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 3.441691376337985e-14,
+     "bodySimilarityDev": 2.475797344914099e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.056448570487092446,
+     "M": 1.7248444444444453,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000019,
     "deflMinTriRatio": {
      "min": 0.025469129170898587,
      "median": 0.0529788746575822,
@@ -10024,6 +11154,22 @@
       "holeLawTarget": 0.7199999999999966,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444453,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 3.441691376337985e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 2.475797344914099e-14,
+      "passed": true
      }
     },
     "report": {
@@ -10044,6 +11190,12 @@
       "median": 1.7248444444444462,
       "max": 1.724844444444574
      },
+     "outerLoopAreaRatio": {
+      "D": 0.056448570487092446,
+      "M": 1.7248444444444453,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000019,
      "authorContribution": {
       "scale269": 1.3133333333333337,
       "rootWidth": 1.0000000000000133,
@@ -10080,7 +11232,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09765791893005371
+   "seconds": 0.09518694877624512
   },
   "necksweep-L19.50": {
    "kind": "necksweep",
@@ -10176,6 +11328,20 @@
      "a1_mm": 9.703014599089844,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 1.1102230246251565e-16,
+     "nozzleSimilarityDev": 2.731148640577885e-14,
+     "bodySimilarityDev": 2.90878432451791e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05665037992216637,
+     "M": 1.7248444444444446,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000023,
     "deflMinTriRatio": {
      "min": 0.024404425365499773,
      "median": 0.05298659569592582,
@@ -10317,6 +11483,22 @@
       "holeLawTarget": 0.7199999999999964,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444446,
+      "netRatioRelDev": 1.1102230246251565e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.731148640577885e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 2.90878432451791e-14,
+      "passed": true
      }
     },
     "report": {
@@ -10337,6 +11519,12 @@
       "median": 1.7248444444444453,
       "max": 1.724844444444623
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05665037992216637,
+      "M": 1.7248444444444446,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000023,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.0000000000000189,
@@ -10373,7 +11561,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09567999839782715
+   "seconds": 0.09550809860229492
   },
   "necksweep-L20.00": {
    "kind": "necksweep",
@@ -10469,6 +11657,20 @@
      "a1_mm": 9.472453784844186,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 6.661338147750939e-16,
+     "nozzleSimilarityDev": 1.2212453270876722e-14,
+     "bodySimilarityDev": 5.240252676230739e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.056774989413842625,
+     "M": 1.7248444444444462,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000001,
     "deflMinTriRatio": {
      "min": 0.025171055463082424,
      "median": 0.0529898598696945,
@@ -10610,6 +11812,22 @@
       "holeLawTarget": 0.7199999999999961,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444462,
+      "netRatioRelDev": 6.661338147750939e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.2212453270876722e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 5.240252676230739e-14,
+      "passed": true
      }
     },
     "report": {
@@ -10630,6 +11848,12 @@
       "median": 1.7248444444444462,
       "max": 1.7248444444446736
      },
+     "outerLoopAreaRatio": {
+      "D": 0.056774989413842625,
+      "M": 1.7248444444444462,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000001,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 0.9999999999999818,
@@ -10666,7 +11890,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09593701362609863
+   "seconds": 0.0960078239440918
   },
   "necksweep-L20.50": {
    "kind": "necksweep",
@@ -10762,6 +11986,20 @@
      "a1_mm": 9.862648231481932,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 3.1530333899354446e-14,
+     "bodySimilarityDev": 3.197442310920451e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05688455887200022,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999988,
     "deflMinTriRatio": {
      "min": 0.024220226311251796,
      "median": 0.05299144797963047,
@@ -10903,6 +12141,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 3.1530333899354446e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 3.197442310920451e-14,
+      "passed": true
      }
     },
     "report": {
@@ -10923,6 +12177,12 @@
       "median": 1.7248444444444444,
       "max": 1.7248444444447197
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05688455887200022,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999988,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 0.9999999999999618,
@@ -10959,7 +12219,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09730100631713867
+   "seconds": 0.096588134765625
   },
   "necksweep-L21.00": {
    "kind": "necksweep",
@@ -11054,6 +12314,20 @@
      "a1_mm": 9.26426696573313,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 2.5868196473766147e-14,
+     "bodySimilarityDev": 4.884981308350689e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.056994730662175114,
+     "M": 1.7248444444444453,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999981,
     "deflMinTriRatio": {
      "min": 0.026190667827510197,
      "median": 0.05300520730362632,
@@ -11195,6 +12469,22 @@
       "holeLawTarget": 0.7199999999999969,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444453,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.5868196473766147e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 4.884981308350689e-14,
+      "passed": true
      }
     },
     "report": {
@@ -11215,6 +12505,12 @@
       "median": 1.7248444444444448,
       "max": 1.7248444444447433
      },
+     "outerLoopAreaRatio": {
+      "D": 0.056994730662175114,
+      "M": 1.7248444444444453,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999981,
      "authorContribution": {
       "scale269": 1.3133333333333337,
       "rootWidth": 1.000000000000015,
@@ -11251,7 +12547,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09548473358154297
+   "seconds": 0.09538412094116211
   },
   "necksweep-L21.50": {
    "kind": "necksweep",
@@ -11346,6 +12642,20 @@
      "a1_mm": 9.265662528352872,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 9.992007221626409e-15,
+     "bodySimilarityDev": 6.794564910705958e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05736922435125606,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999973,
     "deflMinTriRatio": {
      "min": 0.02415390345954827,
      "median": 0.053038432230479465,
@@ -11487,6 +12797,22 @@
       "holeLawTarget": 0.7199999999999966,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 9.992007221626409e-15,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 6.794564910705958e-14,
+      "passed": true
      }
     },
     "report": {
@@ -11507,6 +12833,12 @@
       "median": 1.7248444444444444,
       "max": 1.7248444444445494
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05736922435125606,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999973,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 0.9999999999999702,
@@ -11543,7 +12875,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09611916542053223
+   "seconds": 0.09391617774963379
   },
   "necksweep-L22.00": {
    "kind": "necksweep",
@@ -11638,6 +12970,20 @@
      "a1_mm": 9.134468916939353,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 4.440892098500626e-16,
+     "nozzleSimilarityDev": 1.0769163338864018e-14,
+     "bodySimilarityDev": 5.573319583618286e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.0574734646015652,
+     "M": 1.7248444444444457,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999975,
     "deflMinTriRatio": {
      "min": 0.024947792819951145,
      "median": 0.053043294354496055,
@@ -11780,6 +13126,22 @@
       "holeLawTarget": 0.7199999999999961,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444457,
+      "netRatioRelDev": 4.440892098500626e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 1.0769163338864018e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 5.573319583618286e-14,
+      "passed": true
      }
     },
     "report": {
@@ -11800,6 +13162,12 @@
       "median": 1.7248444444444468,
       "max": 1.72484444444475
      },
+     "outerLoopAreaRatio": {
+      "D": 0.0574734646015652,
+      "M": 1.7248444444444457,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999975,
      "authorContribution": {
       "scale269": 1.313333333333334,
       "rootWidth": 0.9999999999999978,
@@ -11836,7 +13204,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09709477424621582
+   "seconds": 0.09697508811950684
   },
   "necksweep-L22.50": {
    "kind": "necksweep",
@@ -11931,6 +13299,20 @@
      "a1_mm": 9.533765796885278,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 2.220446049250313e-16,
+     "nozzleSimilarityDev": 2.0539125955565396e-14,
+     "bodySimilarityDev": 3.4861002973229915e-14,
+     "bodyVertices": 78,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.05769579277302585,
+     "M": 1.724844444444445,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9799999999999992,
     "deflMinTriRatio": {
      "min": 0.02324816949287302,
      "median": 0.05305350497815482,
@@ -12073,6 +13455,22 @@
       "holeLawTarget": 0.7199999999999965,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.724844444444445,
+      "netRatioRelDev": 2.220446049250313e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 2.0539125955565396e-14,
+      "bodyVertices": 78,
+      "bodySimilarityDev": 3.4861002973229915e-14,
+      "passed": true
      }
     },
     "report": {
@@ -12093,6 +13491,12 @@
       "median": 1.724844444444445,
       "max": 1.724844444444529
      },
+     "outerLoopAreaRatio": {
+      "D": 0.05769579277302585,
+      "M": 1.724844444444445,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9799999999999992,
      "authorContribution": {
       "scale269": 1.3133333333333335,
       "rootWidth": 1.000000000000006,
@@ -12129,7 +13533,7 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09606790542602539
+   "seconds": 0.09608292579650879
   },
   "necksweep-L23.00": {
    "kind": "necksweep",
@@ -12224,6 +13628,20 @@
      "a1_mm": 8.877328261511833,
      "holeLawDev": []
     },
+    "C8": {
+     "passed": true,
+     "netRatioRelDev": 4.440892098500626e-16,
+     "nozzleSimilarityDev": 9.769962616701378e-15,
+     "bodySimilarityDev": 2.9753977059954195e-14,
+     "bodyVertices": 77,
+     "declaredMatchesDesign": true
+    },
+    "outerLoopAreaRatio": {
+     "D": 0.058208857194070554,
+     "M": 1.7248444444444455,
+     "holeShareOfOuter_N": 0.0
+    },
+    "deflatedKnotRestRatio": 0.9800000000000011,
     "deflMinTriRatio": {
      "min": 0.024114344898790524,
      "median": 0.05311164255932517,
@@ -12366,6 +13784,22 @@
       "holeLawTarget": 0.7199999999999963,
       "holeLawDev": [],
       "passed": true
+     },
+     "C8": {
+      "lambdaStd": [
+       4.354285714285713
+      ],
+      "lambdaMax": 5.805714285714285,
+      "rho_A": 1.7248444444444448,
+      "sigma_b": 0.22965879265091868,
+      "sigma_n": 0.98,
+      "netRatio_M": 1.7248444444444455,
+      "netRatioRelDev": 4.440892098500626e-16,
+      "declaredMatchesDesign": true,
+      "nozzleSimilarityDev": 9.769962616701378e-15,
+      "bodyVertices": 77,
+      "bodySimilarityDev": 2.9753977059954195e-14,
+      "passed": true
      }
     },
     "report": {
@@ -12386,6 +13820,12 @@
       "median": 1.7248444444444473,
       "max": 1.7248444444446618
      },
+     "outerLoopAreaRatio": {
+      "D": 0.058208857194070554,
+      "M": 1.7248444444444455,
+      "holeShareOfOuter_N": 0.0
+     },
+     "deflatedKnotRestRatio": 0.9800000000000011,
      "authorContribution": {
       "scale269": 1.3133333333333337,
       "rootWidth": 0.9999999999999366,
@@ -12422,8 +13862,8 @@
     "passedAllWithC2": true,
     "failed": []
    },
-   "seconds": 0.09612369537353516
+   "seconds": 0.09461784362792969
   }
  },
- "finished": "2026-09-23 17:18:41"
+ "finished": "2026-09-23 17:55:15"
 }

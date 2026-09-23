@@ -9,7 +9,16 @@ This file does not import the generator. The only shared module is areatable_rep
 AreaTableBuilder). Generator-only checks (C5 target band, C7) read the generator's declared constants from its sidecar
 JSON and recompute the geometric quantities here with their own code.
 
-mode='generator': C1-C7 with the C5 target band.  mode='manual': C1, C3-C6 with C5 reduced to hole area > 0.
+mode='generator': C1-C8 with the C5 target band.  mode='manual': C1, C3-C6 with C5 reduced to hole area > 0.
+
+C8 (generator only, added after the stage A review, finding C-1; not in the design 3.5 table): the generator's own
+endpoint targets. The targets are computed here from the design constants (3.1) and the asset's lambda fields, not read
+from the sidecar; the sidecar's declared values must match them.
+  * max net-area ratio within 1e-3 (relative) of rho_A = (0.985 lambda_max / lambda_std)^2;
+  * deflated nozzle: the six nozzle points are a sigma_n = 0.98 similarity of normal (15 pairwise distance ratios within
+    1e-3 of sigma_n). The knot pair distance is the knot spring rest length (probe/AssetAdapter.swift:166-172);
+  * deflated body: every boundary vertex with u < u_J - L_b (certifier's own neck frame on normal) is a
+    sigma_b = 1/lambda_std similarity of normal (all pairwise distance ratios within 1e-3 of sigma_b).
 """
 import json
 import math
@@ -19,6 +28,22 @@ import numpy as np
 from areatable_replica import build as build_area_tables
 
 NFILL = 65
+SIGMA_N = 0.98          # design 3.1: deflated neck and nozzle similarity ratio
+RHO_A_FACTOR = 0.985    # design 3.1: rho_A = (0.985 lambda_max / lambda_std)^2
+C8_TOL = 1e-3
+
+
+def pair_ratio_dev(B0, B1, ids, target):
+    """max |d1/d0 / target - 1| over all pairs of ids (distances in B0 and B1)."""
+    ids = list(ids)
+    I, J = np.triu_indices(len(ids), 1)
+    a = np.asarray(ids)
+    d0 = np.linalg.norm(B0[a[I]] - B0[a[J]], axis=1)
+    d1 = np.linalg.norm(B1[a[I]] - B1[a[J]], axis=1)
+    keep = d0 > 1e-9
+    if not keep.any():
+        return None
+    return float(np.max(np.abs(d1[keep] / d0[keep] / target - 1)))
 
 
 def cross2(u, v):
@@ -459,6 +484,33 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         c7['passed'] = bool(jn is not None and c7['slabContamination'] == 0 and all(x <= 0.005 for x in c7['holeLawDev']))
         ck['C7'] = c7
 
+        # C8 (generator only): endpoint targets from the design constants and the asset's lambda fields
+        lstd = sorted({c['lambdaStd'] for c in A.d['chambers']})
+        lam_ok = len(lstd) == 1 and 'lambdaMax' in A.d
+        c8 = dict(lambdaStd=lstd, lambdaMax=A.d.get('lambdaMax'))
+        if lam_ok:
+            rho_A = (RHO_A_FACTOR * A.d['lambdaMax'] / lstd[0]) ** 2
+            sig_b = 1.0 / lstd[0]
+            netM = A.net(A.M) / An
+            c8.update(rho_A=rho_A, sigma_b=sig_b, sigma_n=SIGMA_N, netRatio_M=netM, netRatioRelDev=abs(netM / rho_A - 1))
+            c8['declaredMatchesDesign'] = bool(abs(sidecar['rho_A'] - rho_A) <= 1e-12 * rho_A and abs(sidecar['sigma_b'] - sig_b) <= 1e-12
+                                               and abs(sidecar['params']['sigma_n'] - SIGMA_N) <= 1e-12)
+            c8['nozzleSimilarityDev'] = pair_ratio_dev(A.N, A.D, A.noz['vertices'], SIGMA_N)
+            if jn is not None:
+                Lb = sidecar['params']['Lb_factor'] * 2 * jn['hwr']
+                uN = (A.N - jn['O']) @ A.ax
+                body = np.nonzero(uN < jn['uJ'] - Lb)[0]
+                c8['bodyVertices'] = int(len(body))
+                c8['bodySimilarityDev'] = pair_ratio_dev(A.N, A.D, body, sig_b) if len(body) >= 3 else None
+            else:
+                c8['bodySimilarityDev'] = None
+            c8['passed'] = bool(c8['declaredMatchesDesign'] and c8['netRatioRelDev'] < C8_TOL
+                                and c8['nozzleSimilarityDev'] is not None and c8['nozzleSimilarityDev'] < C8_TOL
+                                and c8['bodySimilarityDev'] is not None and c8['bodySimilarityDev'] < C8_TOL)
+        else:
+            c8['passed'] = False
+        ck['C8'] = c8
+
     # report-only quantities
     rD = tri_area(XD, T) / aN
     i = int(np.argmin(rD))
@@ -470,6 +522,15 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
                                       threshold=(sb * sb / 4 if sb else None))
     rM = tri_area(XM, T) / aN
     rp['maxTriAreaRatio'] = dict(min=float(rM.min()), median=float(np.median(rM)), max=float(rM.max()))
+    # outer-loop area (gas plus holes) ratios and the hole share of the normal outer area (review E1, report only)
+    oL = [L for L in A.loops if L['kind'] == 'outer'][0]
+    oids = A.loop_ids(oL)
+    oN = abs(shoelace(A.N[oids]))
+    rp['outerLoopAreaRatio'] = dict(D=abs(shoelace(A.D[oids])) / oN, M=abs(shoelace(A.M[oids])) / oN,
+                                    holeShareOfOuter_N=sum(abs(shoelace(A.N[A.loop_ids(L)])) for L in holes) / oN)
+    # deflated knot rest length (knot pair distance, probe/AssetAdapter.swift:166-172) relative to normal, both modes
+    k0_, k1_ = A.noz['knot']
+    rp['deflatedKnotRestRatio'] = float(np.linalg.norm(A.D[k0_] - A.D[k1_]) / np.linalg.norm(A.N[k0_] - A.N[k1_]))
     if advected is not None:
         rp['advected'] = advected
 
@@ -510,7 +571,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         contrib['upperNeck'] = span(A.M) / span(A.N) / lam269
     rp['authorContribution'] = contrib
 
-    keys = ['C1', 'C3', 'C4', 'C5', 'C6'] + (['C7'] if 'C7' in ck else [])
+    keys = ['C1', 'C3', 'C4', 'C5', 'C6'] + [k for k in ('C7', 'C8') if k in ck]
     out['passedAll'] = bool(all(ck[k]['passed'] for k in keys))
     if mode == 'generator':
         out['passedAllWithC2'] = bool(out['passedAll'] and ck['C2']['allPositive'])

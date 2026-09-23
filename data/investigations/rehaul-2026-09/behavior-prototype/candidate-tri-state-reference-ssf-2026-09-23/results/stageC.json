@@ -1,6 +1,6 @@
 {
  "task": "TSR-SSF-2026-09-23 stage C",
- "started": "2026-09-23 17:26:28",
+ "started": "2026-09-23 17:55:59",
  "legacy": {
   "round": {
    "passed": false,
@@ -68,6 +68,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.02442612399735193,
+   "deflatedKnotRestRatio": 0.9840755018059603,
    "X_mat_knotWidth": 0.9639106805013478,
    "X_mat_lipWidth": 0.7916563390539844
   },
@@ -143,6 +144,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.04906377883823027,
+   "deflatedKnotRestRatio": 0.9715219326864524,
    "X_mat_knotWidth": 1.1421262499951348,
    "X_mat_lipWidth": 0.7992127157203002
   },
@@ -212,6 +214,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.026985157084695354,
+   "deflatedKnotRestRatio": 0.9726605532265263,
    "X_mat_knotWidth": 0.9616532500656729,
    "X_mat_lipWidth": 0.7994184539152296
   },
@@ -281,6 +284,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.008719366228043013,
+   "deflatedKnotRestRatio": 0.9740698055861834,
    "X_mat_knotWidth": 1.039139578064329,
    "X_mat_lipWidth": 0.799899926606126
   },
@@ -356,6 +360,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.021434324989201038,
+   "deflatedKnotRestRatio": 0.9810201252887925,
    "X_mat_knotWidth": 0.8853343963541519,
    "X_mat_lipWidth": 0.7993470682996151
   },
@@ -425,6 +430,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.04028023542560813,
+   "deflatedKnotRestRatio": 0.9842403457975629,
    "X_mat_knotWidth": 0.8866128700897123,
    "X_mat_lipWidth": 0.7995018446527686
   },
@@ -494,6 +500,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.03546472040643019,
+   "deflatedKnotRestRatio": 0.988777767581331,
    "X_mat_knotWidth": 0.7993290452819337,
    "X_mat_lipWidth": 0.7688040337534204
   }
@@ -576,6 +583,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.025645278854676094,
+    "deflatedKnotRestRatio": 0.9800000000000009,
     "X_mat_knotWidth": 1.000772162672188,
     "X_mat_lipWidth": 1.0007721626721893
    }
@@ -657,6 +665,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.025645278854676094,
+    "deflatedKnotRestRatio": 0.9800000000000009,
     "X_mat_knotWidth": 0.9992337843185561,
     "X_mat_lipWidth": 0.9992337843185575
    }
@@ -740,6 +749,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.02799885917927084,
+    "deflatedKnotRestRatio": 0.98,
     "X_mat_knotWidth": 1.005729971377483,
     "X_mat_lipWidth": 1.0057299713774752
    },
@@ -813,6 +823,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.02799885917927084,
+    "deflatedKnotRestRatio": 0.98,
     "X_mat_knotWidth": 1.0000018838024318,
     "X_mat_lipWidth": 1.0000018838024312
    }
@@ -896,6 +907,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.02799885917927084,
+    "deflatedKnotRestRatio": 0.98,
     "X_mat_knotWidth": 0.9945479532196129,
     "X_mat_lipWidth": 0.9945479532196051
    },
@@ -969,6 +981,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.02799885917927084,
+    "deflatedKnotRestRatio": 0.98,
     "X_mat_knotWidth": 0.9999982250796703,
     "X_mat_lipWidth": 0.9999982250796688
    }
@@ -1046,6 +1059,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.030894655767078942,
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "X_mat_knotWidth": 0.9972006408423523,
     "X_mat_lipWidth": 0.9972006408423243
    },
@@ -1113,6 +1127,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.030894655767078942,
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "X_mat_knotWidth": 0.9999981119133449,
     "X_mat_lipWidth": 0.999998111913344
    }
@@ -1188,6 +1203,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.013862830234452164,
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "X_mat_knotWidth": 0.9999999999999998,
     "X_mat_lipWidth": 0.9999999999999718
    }
@@ -1263,6 +1279,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.030894655767078942,
+    "deflatedKnotRestRatio": 0.9800000000000012,
     "X_mat_knotWidth": 1.0007859621573276,
     "X_mat_lipWidth": 1.0007859621572996
    }
@@ -1341,6 +1358,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.025171055463082424,
+    "deflatedKnotRestRatio": 0.9800000000000001,
     "X_mat_knotWidth": 0.9974167728634546,
     "X_mat_lipWidth": 0.9974167728635216
    },
@@ -1408,6 +1426,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.025171055463082424,
+    "deflatedKnotRestRatio": 0.9800000000000001,
     "X_mat_knotWidth": 0.9999993939549434,
     "X_mat_lipWidth": 0.9999993939549422
    }
@@ -1484,6 +1503,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.027879743830983947,
+    "deflatedKnotRestRatio": 0.9800000000000001,
     "X_mat_knotWidth": 0.9999999999999799,
     "X_mat_lipWidth": 1.0000000000000464
    }
@@ -1568,6 +1588,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.025645278854676094,
+    "deflatedKnotRestRatio": 0.9800000000000009,
     "X_mat_knotWidth": 0.997800400505512,
     "X_mat_lipWidth": 0.9978004005055133
    },
@@ -1641,6 +1662,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.025645278854676094,
+    "deflatedKnotRestRatio": 0.9800000000000009,
     "X_mat_knotWidth": 0.9999988280028526,
     "X_mat_lipWidth": 0.9999988280028508
    }
@@ -1723,6 +1745,7 @@
      "axis": true
     },
     "deflTriRatioMin": 0.029648417988394803,
+    "deflatedKnotRestRatio": 0.9800000000000009,
     "X_mat_knotWidth": 0.9999911250816357,
     "X_mat_lipWidth": 0.999991125081637
    }
@@ -1823,6 +1846,7 @@
     "axis": true
    },
    "deflTriRatioMin": 0.025645278854676094,
+   "deflatedKnotRestRatio": 0.9800000000000009,
    "X_mat_knotWidth": 0.9979803741784696,
    "X_mat_lipWidth": 0.997980374178471
   },
@@ -1920,9 +1944,133 @@
     "axis": true
    },
    "deflTriRatioMin": 0.025645278854676094,
+   "deflatedKnotRestRatio": 0.9800000000000009,
    "X_mat_knotWidth": 0.9979811760555302,
    "X_mat_lipWidth": 0.9979811760555315
+  },
+  "treble-hole-rotated-180-midchord": {
+   "passed": false,
+   "failed": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "C1": {
+    "DN": 0.31140287681037593,
+    "NM": -44.66339814291323,
+    "nonPos": [
+     0,
+     48
+    ],
+    "worstDN": {
+     "tri": 472,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 492,
+     "fill": 1.0
+    }
+   },
+   "C2": [
+    0.09307534657956307,
+    -1.7935080525621383
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 92,
+    "firstDN": [],
+    "firstNM": [
+     {
+      "t": 0.4769165122738117,
+      "vertex": 115,
+      "edge": [
+       113,
+       114
+      ],
+      "u": 0.4701384388278796
+     },
+     {
+      "t": 0.4769649252636705,
+      "vertex": 113,
+      "edge": [
+       115,
+       116
+      ],
+      "u": 0.22286001417625936
+     }
+    ],
+    "minNonAdjGap_mm": 0.020057576150847006,
+    "minRing5Gap_mm": 0.04439323751689538
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05860219503328992,
+     1.7248444438437591
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": false,
+    "holes": [
+     {
+      "ratioD": 0.05274316104186316,
+      "ratioM": 0.7210811823016532,
+      "minPathArea_mm2": -8.03249899795325
+     }
+    ]
+   },
+   "C6": {
+    "passed": true,
+    "roles": true,
+    "knotSimDev": 8.874918617673977e-06,
+    "knotPairRatios": [
+     1.3133216773785295,
+     1.3133216773781968,
+     1.3133216773785092,
+     1.3133216773785228,
+     1.3133216773783443,
+     1.3133216773785312
+    ],
+    "bodyScale": 1.313333333104646,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.025645278854676094,
+   "deflatedKnotRestRatio": 0.9800000000000009,
+   "X_mat_knotWidth": 0.9999911250816357,
+   "X_mat_lipWidth": 0.999991125081637,
+   "endpointView": {
+    "triMin_mm2": {
+     "D": 0.31140287681037593,
+     "N": 5.8252033295116785,
+     "M": -44.66339814291322
+    },
+    "allTrianglesPositiveAtKeyframes": false,
+    "holeArea_mm2": {
+     "D": [
+      37.233239928810555
+     ],
+     "N": [
+      705.934934374864
+     ],
+     "M": [
+      509.0363971070669
+     ]
+    },
+    "holesPositiveAtKeyframes": true,
+    "netArea_m2": {
+     "D": 0.004287550279662197,
+     "N": 0.07316364646796225,
+     "M": 0.12619590910161377
+    },
+    "netIncreasingAtKeyframes": true
+   }
   }
  },
- "finished": "2026-09-23 17:26:31"
+ "finished": "2026-09-23 17:56:02"
 }

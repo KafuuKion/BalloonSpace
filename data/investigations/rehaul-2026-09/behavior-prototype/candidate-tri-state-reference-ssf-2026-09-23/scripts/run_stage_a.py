@@ -1,10 +1,11 @@
 """Stage A (design doc 10.1): static generation and certification.
 
 Writes (incrementally, one JSON per part):
-  results/stageA-default.json      default constants, every input: generation, C1-C7, reports, sym(D Phi), author table
-  results/stageA-determinism.json  two independent CLI runs byte-compared, RK4 120/240/480 endpoint differences
+  results/stageA-default.json      default constants, every input: generation, C1-C8, reports, sym(D Phi), author table
+  results/stageA-determinism.json  two independent CLI runs byte-compared, RK4 120/240/480 endpoint differences,
+                                   RK4 order sweep on treble (2..32 steps against 480)
   results/stageA-sweep.json        constant sweep (separable per chord, full factorial for treble, donut, rabbit-cookie)
-  results/stageA-red.json          red controls R2-R6 (R1 in stageA-annulus.json, R7 in stageC.json)
+  results/stageA-red.json          red controls R2-R6, R8-R10 (R1 in stageA-annulus.json, R7 in stageC.json)
   generated-assets/<name>.balloonmesh and <name>.ssf.json for the default run (not for the neck sweep)
 Usage: python3 run_stage_a.py [default|determinism|sweep|red|all]
 """
@@ -79,6 +80,9 @@ def summary(r):
                             aspectM=h['aspect_M']) for h in ck['C5']['holes']],
              C6_knotSimDev=ck['C6']['knotBlockSimilarityDev'], C6_orderOK=ck['C6']['orderOK'], C6_axisOK=ck['C6']['axisOK'],
              C7=dict((k, ck['C7'].get(k)) for k in ('junctionFound', 'slabContamination', 'bandLateralPoints', 'uJ_mm', 'a1_mm', 'holeLawDev')),
+             C8=dict((k, ck['C8'].get(k)) for k in ('passed', 'netRatioRelDev', 'nozzleSimilarityDev', 'bodySimilarityDev', 'bodyVertices',
+                                                    'declaredMatchesDesign')),
+             outerLoopAreaRatio=r['report']['outerLoopAreaRatio'], deflatedKnotRestRatio=r['report']['deflatedKnotRestRatio'],
              deflMinTriRatio=r['report']['deflatedTriAreaRatio'])
     return s
 
@@ -144,6 +148,16 @@ def part_determinism():
                                     maxDiff_mm_240_480=float(np.max(np.linalg.norm(Ms[240] - Ms[480], axis=1)) * 1e3))
         print(name, out['cli'][name], out['rk4'].get(name), flush=True)
         save('stageA-determinism.json', out)
+    # RK4 order on treble: endpoint difference of 2..32 steps against 480 steps (s_m re-estimated per step count,
+    # as the generator does); fourth order means the difference falls about 16x per doubling
+    path = os.path.join(WT, 'Resources', 'meshes', 'treble.balloonmesh')
+    ref = gen.generate(path, dict(rk4_steps=480))[2]['M']
+    order = {}
+    for st in (2, 4, 8, 16, 32):
+        order[st] = float(np.max(np.linalg.norm(gen.generate(path, dict(rk4_steps=st))[2]['M'] - ref, axis=1)) * 1e3)
+    out['rk4OrderTreble'] = dict(reference_steps=480, maxDiff_mm=order,
+                                 reductionPerDoubling=[order[a] / order[b] for a, b in ((2, 4), (4, 8), (8, 16), (16, 32))])
+    print('rk4 order treble', out['rk4OrderTreble'], flush=True)
     out['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
     save('stageA-determinism.json', out)
 
@@ -202,12 +216,31 @@ def part_sweep():
     save('stageA-sweep.json', out)
 
 
+def endpoint_view(a):
+    """What an endpoint-only certificate would see (review C-2): triangle orientation, hole areas and net areas at the
+    three key frames only. A mid-chord red control is meaningful when all of these are clean."""
+    A = cert.Asset(a)
+    X = {k: A.mat(B) for k, B in (('D', A.D), ('N', A.N), ('M', A.M))}
+    aN = cert.tri_area(X['N'], A.T)
+    sgn = 1.0 if (aN > 0).sum() >= (aN < 0).sum() else -1.0
+    triMin = {k: float((sgn * cert.tri_area(B, A.T)).min() * 1e6) for k, B in X.items()}
+    holes = [L for L in A.loops if L['kind'] == 'hole']
+    hole = {}
+    for k, B in (('D', A.D), ('N', A.N), ('M', A.M)):
+        hole[k] = [float(np.sign(cert.shoelace(A.N[A.loop_ids(L)])) * cert.shoelace(B[A.loop_ids(L)]) * 1e6) for L in holes]
+    net = {k: float(A.net(B)) for k, B in (('D', A.D), ('N', A.N), ('M', A.M))}
+    return dict(triMin_mm2=triMin, allTrianglesPositiveAtKeyframes=bool(min(triMin.values()) > 0), holeArea_mm2=hole,
+                holesPositiveAtKeyframes=bool(all(v > 0 for vs in hole.values() for v in vs)),
+                netArea_m2=net, netIncreasingAtKeyframes=bool(net['D'] < net['N'] < net['M']))
+
+
 def part_red():
     out = dict(task='TSR-SSF-2026-09-23 stage A red controls', started=time.strftime('%Y-%m-%d %H:%M:%S'))
     R = lambda sh: os.path.join(WT, 'Resources', 'meshes', sh + '.balloonmesh')
     # R2: legacy raw max of treble and donut must fail C5 (generator band)
     s0 = math.log(gen.RHO_A)
-    pseudo = dict(params=dict(gen.DEFAULTS), kappa=-math.log(0.72) / s0, s_m=s0, sigma_b=gen.SIGMA_B, neck=dict(uJ=float('nan'), a1=float('nan')))
+    pseudo = dict(params=dict(gen.DEFAULTS), kappa=-math.log(0.72) / s0, s_m=s0, rho_A=gen.RHO_A, sigma_b=gen.SIGMA_B,
+                  neck=dict(uJ=float('nan'), a1=float('nan')))
     out['R2'] = {}
     for sh in ('treble', 'donut'):
         r = cert.certify(R(sh), 'generator', pseudo, R(sh))
@@ -256,6 +289,70 @@ def part_red():
             e[lab] = dict(holeRatio_M=sc['holeRatioMax'], netRatio_M=sc['netRatioMax'], rho_A=gen.RHO_A, C5=r['checks']['C5'].get('passed'),
                           C7holeLawDev=r['checks']['C7']['holeLawDev'], failed=r['failed'])
         out['R6'][nm] = e
+    # R8 (review C-1): generator endpoint faults must be caught by C8. Faults go in through the public params or the
+    # module constant the generator reads at call time; the sidecar therefore declares the faulty value itself.
+    out['R8'] = {}
+    faults = [('sigma_n_eq_sigma_b', dict(sigma_n=gen.SIGMA_B), None), ('sigma_n_0.6', dict(sigma_n=0.6), None),
+              ('rho_A_1.3', None, ('RHO_A', 1.3)), ('lateral_blend_reversed', None, ('band_flip', None))]
+    for sh in ('treble', 'donut', 'bunny', 'notes'):
+        e = {}
+        for lab, p, patch in faults:
+            saved_rho, saved_t = gen.RHO_A, gen.NeckFrameMap.t
+            try:
+                if patch and patch[0] == 'RHO_A':
+                    gen.RHO_A = patch[1]
+                if patch and patch[0] == 'band_flip':
+                    gen.NeckFrameMap.t = lambda self, u: 1.0 - gen.S((u - (self.uJ - self.Lb)) / self.Lb)
+                a_, sc, ctx, r = run_one(R(sh), p)
+            finally:
+                gen.RHO_A, gen.NeckFrameMap.t = saved_rho, saved_t
+            if a_ is None:
+                e[lab] = r
+                continue
+            c8 = r['checks']['C8']
+            e[lab] = dict(failed=r['failed'], C2allPositive=r['checks']['C2']['allPositive'],
+                          C1toC7passed=all(r['checks'][k]['passed'] for k in ('C1', 'C3', 'C4', 'C5', 'C6', 'C7')),
+                          C8=dict((k, c8.get(k)) for k in ('declaredMatchesDesign', 'netRatio_M', 'netRatioRelDev', 'nozzleSimilarityDev',
+                                                           'bodySimilarityDev')),
+                          deflatedKnotRestRatio=r['report']['deflatedKnotRestRatio'])
+        out['R8'][sh] = e
+    # R9 (review C-2, I1): max = c + 1.3 diag(-0.7, -1.3) (N - c) on round. Both key frames are orientation-preserving
+    # linear images of normal, so every triangle is positive at N and at M; the chord passes through det = 0 in between.
+    a = json.load(open(os.path.join(GA, 'round.balloonmesh')))
+    A = cert.Asset(a)
+    c = A.N.mean(0)
+    Mn = c + (A.N - c) @ (1.3 * np.diag([-0.7, -1.3])).T
+    a['keyframes']['max'] = [dict(x=float(x), y=float(y)) for x, y in Mn]
+    r = cert.certify(a, 'manual', None, R('round'))
+    out['R9'] = dict(construction='round max = c + 1.3 diag(-0.7,-1.3)(N-c), c = boundary mean', failed=r['failed'],
+                     C1NM=dict((k, r['checks']['C1']['NM'][k]) for k in ('minTri_mm2', 'fill', 'nonPositive')),
+                     C5=r['checks']['C5']['passed'], C4=r['checks']['C4']['passed'], endpointView=endpoint_view(a))
+    # R10 (review C-2, C4 without the replica): treble max = c + 1.01 R(theta)(N - c) about the generator's area centroid,
+    # theta chosen so that the net area dips by 5e-4 of its normal value right after t=0 (below the AreaTableBuilder
+    # chamber tolerance 2e-3); only the exact quadratic of C4 can see it.
+    a = json.load(open(os.path.join(GA, 'treble.balloonmesh')))
+    sc = json.load(open(os.path.join(GA, 'treble.ssf.json')))
+    A = cert.Asset(a)
+    c = np.array(sc['knot']['c'])
+    sp, target = 1.01, 5e-4
+
+    def dip(th):
+        x, y = sp * math.cos(th), sp * math.sin(th)
+        return (1 - x) ** 2 / ((1 - x) ** 2 + y * y)
+    lo, hi = math.acos(1 / sp), math.pi / 2
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if dip(mid) < target else (lo, mid)
+    th = lo
+    Rm = np.array([[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]])
+    Mn = c + sp * (A.N - c) @ Rm.T
+    a['keyframes']['max'] = [dict(x=float(x), y=float(y)) for x, y in Mn]
+    r = cert.certify(a, 'manual', None, R('treble'))
+    out['R10'] = dict(construction='treble max = c + 1.01 R(theta)(N-c)', theta_deg=math.degrees(th), designedDip=dip(th), failed=r['failed'],
+                      C4=dict(chordNM=r['checks']['C4']['chords']['NM'], areaTableError=r['checks']['C4']['areaTableError'],
+                              areaTableWorstRelDrop=max(r['checks']['C4']['areaTableWorstRelDrop'].values()),
+                              replicaTolerance=2e-3),
+                      endpointView=endpoint_view(a))
     out['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
     save('stageA-red.json', out)
     print(json.dumps(jsonable(out), indent=1)[:4000])

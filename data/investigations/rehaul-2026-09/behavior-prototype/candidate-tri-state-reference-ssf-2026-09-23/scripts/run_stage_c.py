@@ -18,6 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ssf_certifier as cert  # noqa: E402
+from run_stage_a import endpoint_view  # noqa: E402
 
 BASE = os.path.dirname(HERE)
 WT = os.path.abspath(os.path.join(BASE, '..', '..', '..', '..', '..'))
@@ -132,7 +133,8 @@ def brief(r):
                 C5=dict(passed=ck['C5']['passed'], holes=[dict(ratioD=h['holeRatio_D'], ratioM=h['holeRatio_M'], minPathArea_mm2=h['minPathArea_mm2']) for h in ck['C5']['holes']]),
                 C6=dict(passed=ck['C6']['passed'], roles=ck['C6']['rolesUnchanged'], knotSimDev=ck['C6']['knotBlockSimilarityDev'],
                         knotPairRatios=ck['C6']['knotBlockPairRatios'], bodyScale=ck['C6']['bodyScale'], order=ck['C6']['orderOK'], axis=ck['C6']['axisOK']),
-                deflTriRatioMin=r['report']['deflatedTriAreaRatio']['min'], X_mat_knotWidth=r['report']['authorContribution']['knotWidth'],
+                deflTriRatioMin=r['report']['deflatedTriAreaRatio']['min'], deflatedKnotRestRatio=r['report']['deflatedKnotRestRatio'],
+                X_mat_knotWidth=r['report']['authorContribution']['knotWidth'],
                 X_mat_lipWidth=r['report']['authorContribution']['lipWidth'])
 
 
@@ -175,8 +177,15 @@ def main():
     M2[ids] = c + rel - 2 * np.outer(rel @ ax, ax) * 1.0
     M2[ids] = c + 0.02 * (M2[ids] - c)
     out['R7']['treble-hole-collapsed-slit'] = brief(cert.certify(put(a, 'max', M2), 'manual', None, R('treble')))
+    # mid-chord variant (review C-2, I2): the max hole ring rotated by 180 degrees about its centroid. The hole area is the
+    # same at both key frames; on the N->M chord the ring passes through its centroid near t = 0.5.
+    M3 = M.copy()
+    M3[ids] = c - (M[ids] - c)
+    a3 = put(a, 'max', M3)
+    out['R7']['treble-hole-rotated-180-midchord'] = brief(cert.certify(a3, 'manual', None, R('treble')))
+    out['R7']['treble-hole-rotated-180-midchord']['endpointView'] = endpoint_view(a3)
     for k, v in out['R7'].items():
-        print('R7', k, v['failed'], v['C5'], flush=True)
+        print('R7', k, v['failed'], v['C5'], v.get('endpointView'), flush=True)
     out['finished'] = time.strftime('%Y-%m-%d %H:%M:%S')
     with open(os.path.join(BASE, 'results', 'stageC.json'), 'w') as f:
         json.dump(json.loads(json.dumps(out, default=float)), f, indent=1)
