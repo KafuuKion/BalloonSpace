@@ -112,15 +112,12 @@
 - `~/Documents/Dev/BalloonSpace/scripts/dev/amalgamate.py`：把BalloonCore合并成单文件，本机`swiftc -O`直接编出参考试验驱动程序（无工具链时也可提交在线编译器）。
 - `~/Documents/Dev/BalloonSpace/scripts/dev/harness_main.swift`：参考试验驱动程序，输出JSON。
 - `~/Documents/Dev/BalloonSpace/scripts/dev/compare_reference.py`：Swift结果与Python参考按指引3.3容差对照，生成Markdown报告。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/startup-prompt-2026-09-19.md`：**当前有效的启动提示词**（2026-09-19，给单人高能力 agent，三层阅读顺序、门禁命令与数字、测试规模纪律、缓存保活）。
+- `~/Documents/Dev/BalloonSpace/data/archives/startup-prompts-2026-09/`：已停用的启动提示词与重构提示词（2026-09-15至09-19，含原`docs/handoff/startup-prompt-*.md`与`rehaul-prompt-2026-09-19.md`），README记录原路径、停用原因与替代口径；当前接手入口见`CLAUDE.md`。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/next-round-plan-2026-09-19.md`：下一轮待办清单与方案（A1 到 A7 需求方定案、B1 到 B16 未做项，每条带入口、模型、额度量级、推进顺序）。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/project-memory-2026-09-19.md`：编排者会话记忆的导出（工作规则与踩过的坑）。
 - `~/Documents/Dev/BalloonSpace/scripts/dev/keepalive.sh`：等子 agent 期间的缓存保活（后台 sleep 55 分钟后退出唤醒主 agent）。
 - `~/Documents/Dev/BalloonSpace/scripts/dev/{deflated_main,neck_contact_main,retreat_flicker_main,liquid_main,ear_capture_main,notes_fold_main,neck_main,band_main,notes_spawn_main}.swift`：物理探针（与 `amalgamate.py` 合并后 `swiftc -O` 编译），用法见各自文件头与 `data/investigations/<主题>/README.md`；2026-09-18 到 19 新增 `deflated_main`（放气态抓取与抽动七支量具）、`retreat_flicker_main`（退避换层与钻缝 21 格）、`liquid_main`（液体出流与液面）、`neck_contact_main --knot/--corner`。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/startup-prompt-dev.md`：开发代理（模块开发）的启动提示词（2026-09-15版，平台中立）。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/startup-prompt-next.md`：后续开发启动提示词（2026-09-15，同一代理接手内核与应用层，取代下面两份）。
-- `~/Documents/Dev/BalloonSpace/docs/handoff/startup-prompt-art.md`：美术代理的启动提示词（覆盖JSON、balloonc运行、装饰素材、审核页）。
-- `~/Documents/Dev/BalloonSpace/__deprecated/docs/handoff/startup-prompt-core-2026-09-14.md`：2026-09-14给核心模块agent的旧启动提示词（已被上面两份取代）。
+- `~/Documents/Dev/BalloonSpace/__deprecated/docs/handoff/startup-prompt-core-2026-09-14.md`：2026-09-14给核心模块agent的旧启动提示词（已被`data/archives/startup-prompts-2026-09/`中各份取代）。
 
 ## 构建与打包
 
