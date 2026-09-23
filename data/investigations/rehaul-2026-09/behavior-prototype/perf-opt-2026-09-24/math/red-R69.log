@@ -1,6 +1,6 @@
 W1 notch substeps=6 stop=["completed", "completed", "converged", "converged", "converged", "converged"] maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=56 grab=41 supports=[84,83] bitwise=true
 PASS W1 single-body World equals Kernel
-W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1
+W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1
 PASS W2 generalized contact equals legacy evaluate
 W3 rows=48/48 energy=1.580639064625676e-05 energyBitwise=true gradientBitwise=true baseRel=7.920190475479263e-17 psdRel=2.5912007036819816e-16
 PASS W3 exchange invariance
@@ -89,12 +89,14 @@ W45 releaseRegrab: booked=0.00017657479789625293 | release=-0.000174014829344172
 PASS W45 grab events and zero-order hold in the input ledger
 W46 builderCases=28 (largest dofs=1296) cachedEqualsRebuild=true bothBackendsBitwise=true distinctKeyCounters=5/5 evictions=2
 PASS W46 hash-free pattern builder and pattern cache
-W47 frames=10 pieces=20 outers=114 chained=94 cacheHits=18 misses=2 missesAtGrabSwitch=1 equalTo=[capacity0,noReuse,neither,capacity1] finalStateHash=13f3db7a2d3f7b59
+W47 frames=10 pieces=20 outers=114 chained=94 cacheHits=18 misses=2 missesAtGrabSwitch=1 ownInstance=true equalTo=[capacity0,noReuse,neither,capacity1] finalStateHash=13f3db7a2d3f7b59
 PASS W47 pattern cache and accepted-assembly reuse in the World
-W48 trials=400 constructedPairs=292 toleranceOnly=255 droppedByHalfMargin=206 contactsCompared=287 margin=2.0x tieEvent=Optional((fraction: 0.5, point: 0, edge0: 2, edge1: 3))
+W48 trials=400 constructedPairs=361 toleranceOnly=345 droppedAtHalfMargin=324 droppedAtMargin0.99=219 tightPairs=200 contactsCompared=357 margin=2.0x tieEvent=Optional((fraction: 0.5, point: 0, edge0: 2, edge1: 3)) nonFiniteTrials=2000 allPairsReturned=2000 nonFiniteContacts=1887
 PASS W48 CCD broad-phase margin and tie order
 W49 frames=10 configurations=["none", "ledgerOff", "convergedEnergyOff", "residualOff", "segmentStateOff"] stateHashEqual=true finalStateHash=13f3db7a2d3f7b59 convergedOuters=17 pieces=20
 PASS W49 diagnostics off leave the state bitwise unchanged
 W50 assembly=2b3e4bcd84041d59 solve-accelerate-sharedCavity=5464c19a74d04900 solve-accelerate-localCells=345e20fd666d49c7 solve-portable-sharedCavity=31c97bc9f4c6726b solve-portable-localCells=b4b6e4565d4bcdee pattern=7b3175425b6b1ddc ccd=d027237809090675 scenario-accelerate=ef2783ea58772ce scenario-final-state-accelerate=13f3db7a2d3f7b59
 PASS W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087
-RESULT passed=49 failed=1 total=50
+W51 variants=["none", "ledgerOff", "convergedEnergyOff", "residualOff", "segmentStateOff"] fixtures=W12[merges=1|lines=13] W13[rejected=1|lines=17] W16[rejected=1,splits=3|lines=8] W22[splits=1|lines=10] W23[splits=2,pathRejections=1,polylinePieces=3,rejected=1|lines=49] W35[admissions=1,deferredPieces=10|lines=120] W37[polylinePieces=1|lines=160] W21[|lines=12] equal=true
+PASS W51 diagnostics off on the rejection, split, polyline, window and merge paths
+RESULT passed=50 failed=1 total=51

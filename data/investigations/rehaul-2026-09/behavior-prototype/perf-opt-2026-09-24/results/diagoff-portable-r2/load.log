@@ -1,14 +1,14 @@
-2026-09-24T04:46:54+0800 start cost-1 arm=diagoff backend=portable commit=6c1730a load averages: 4.41 4.52 4.78
-2026-09-24T04:46:55+0800 end cost-1 load averages: 4.41 4.52 4.78
-2026-09-24T04:46:55+0800 start cost-2 arm=diagoff backend=portable commit=6c1730a load averages: 4.41 4.52 4.78
-2026-09-24T04:46:57+0800 end cost-2 load averages: 4.29 4.50 4.77
-2026-09-24T04:46:57+0800 start cost-3 arm=diagoff backend=portable commit=6c1730a load averages: 4.29 4.50 4.77
-2026-09-24T04:47:02+0800 end cost-3 load averages: 4.27 4.49 4.76
-2026-09-24T04:47:02+0800 start cost-5 arm=diagoff backend=portable commit=6c1730a load averages: 4.27 4.49 4.76
-2026-09-24T04:47:18+0800 end cost-5 load averages: 4.58 4.54 4.78
-2026-09-24T04:47:18+0800 start drop-round-normal arm=diagoff backend=portable commit=6c1730a load averages: 4.58 4.54 4.78
-2026-09-24T04:47:19+0800 end drop-round-normal load averages: 4.58 4.54 4.78
-2026-09-24T04:47:19+0800 start drop-treble-normal arm=diagoff backend=portable commit=6c1730a load averages: 4.58 4.54 4.78
-2026-09-24T04:47:20+0800 end drop-treble-normal load averages: 4.58 4.54 4.78
-2026-09-24T04:47:20+0800 start rebound-0.04-2 arm=diagoff backend=portable commit=6c1730a load averages: 4.58 4.54 4.78
-2026-09-24T04:47:21+0800 end rebound-0.04-2 load averages: 4.58 4.54 4.78
+2026-09-24T06:16:48+0800 start cost-1 arm=diagoff backend=portable commit=6aaced5 load averages: 3.60 4.38 4.76
+2026-09-24T06:16:49+0800 end cost-1 load averages: 3.71 4.39 4.76
+2026-09-24T06:16:52+0800 start cost-2 arm=diagoff backend=portable commit=6aaced5 load averages: 3.71 4.39 4.76
+2026-09-24T06:16:54+0800 end cost-2 load averages: 3.74 4.38 4.75
+2026-09-24T06:17:26+0800 start cost-3 arm=diagoff backend=portable commit=6aaced5 load averages: 5.05 4.67 4.85
+2026-09-24T06:17:30+0800 end cost-3 load averages: 4.81 4.63 4.83
+2026-09-24T06:17:44+0800 start cost-5 arm=diagoff backend=portable commit=6aaced5 load averages: 8.73 5.46 5.12
+2026-09-24T06:17:55+0800 end cost-5 load averages: 7.91 5.39 5.10
+2026-09-24T06:18:30+0800 start drop-round-normal arm=diagoff backend=portable commit=6aaced5 load averages: 5.63 5.11 5.01
+2026-09-24T06:18:31+0800 end drop-round-normal load averages: 5.63 5.11 5.01
+2026-09-24T06:18:42+0800 start drop-treble-normal arm=diagoff backend=portable commit=6aaced5 load averages: 5.66 5.14 5.02
+2026-09-24T06:18:43+0800 end drop-treble-normal load averages: 5.66 5.14 5.02
+2026-09-24T06:18:44+0800 start rebound-0.04-2 arm=diagoff backend=portable commit=6aaced5 load averages: 5.66 5.14 5.02
+2026-09-24T06:18:44+0800 end rebound-0.04-2 load averages: 5.37 5.08 5.00

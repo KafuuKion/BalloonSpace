@@ -83,8 +83,10 @@ PASS W44 dampingRate guard
 FAIL W45 grab events and zero-order hold in the input ledger: grab events: the residual must be first order: ratio 1.750257058243505 extrapolated -7.516194467725425e-08 residual -3.009572328596131e-07 of |input| 3.487290683177093e-05
 FAIL W46 hash-free pattern builder and pattern cache: round-pair: the builder must equal the Set/Dictionary construction
 FAIL W47 pattern cache and accepted-assembly reuse in the World: perf scenario frame 3 must advance: seedTriangleInfeasible Optional(main.WorldStopReason.seedTriangleInfeasible)
-W48 trials=400 constructedPairs=292 toleranceOnly=255 droppedByHalfMargin=206 contactsCompared=287 margin=2.0x tieEvent=Optional((fraction: 0.5, point: 0, edge0: 2, edge1: 3))
+W48 trials=400 constructedPairs=361 toleranceOnly=345 droppedAtHalfMargin=324 droppedAtMargin0.99=219 tightPairs=200 contactsCompared=357 margin=2.0x tieEvent=Optional((fraction: 0.5, point: 0, edge0: 2, edge1: 3)) nonFiniteTrials=2000 allPairsReturned=2000 nonFiniteContacts=1887
 PASS W48 CCD broad-phase margin and tie order
 FAIL W49 diagnostics off leave the state bitwise unchanged: perf scenario frame 3 must advance: seedTriangleInfeasible Optional(main.WorldStopReason.seedTriangleInfeasible)
 FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: perf scenario frame 3 must advance: seedTriangleInfeasible Optional(main.WorldStopReason.seedTriangleInfeasible)
-RESULT passed=38 failed=12 total=50
+W51 variants=["none", "ledgerOff", "convergedEnergyOff", "residualOff", "segmentStateOff"] fixtures=W12[merges=1|lines=13] W13[rejected=1|lines=17] W16[rejected=1,splits=3|lines=8] W22[splits=1|lines=10] W23[splits=7,pathRejections=1,polylinePieces=1,rejected=4|lines=46] W35[admissions=1,deferredPieces=10|lines=120] W37[polylinePieces=1|lines=160] W21[|lines=12] equal=true
+PASS W51 diagnostics off on the rejection, split, polyline, window and merge paths
+RESULT passed=39 failed=12 total=51

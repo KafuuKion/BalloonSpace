@@ -1,0 +1,23 @@
+P-OPT perf tag=r1 rotate=0 opt=6aaced5 start 2026-09-24T06:14:11+0800  6:14  up 14:33, 2 users, load averages: 4.84 5.09 5.05
+base-portable-r1 cost-1: MULTI mode=cost status=completed frames=240
+opt-portable-r1 cost-1: MULTI mode=cost status=completed frames=240
+diagoff-portable-r1 cost-1: MULTI mode=cost status=completed frames=240
+opt-portable-r1 cost-2: MULTI mode=cost status=completed frames=240
+diagoff-portable-r1 cost-2: MULTI mode=cost status=completed frames=240
+base-portable-r1 cost-2: MULTI mode=cost status=completed frames=240
+diagoff-portable-r1 cost-3: MULTI mode=cost status=completed frames=240
+base-portable-r1 cost-3: MULTI mode=cost status=completed frames=240
+opt-portable-r1 cost-3: MULTI mode=cost status=completed frames=240
+base-portable-r1 cost-5: MULTI mode=cost status=completed frames=240
+opt-portable-r1 cost-5: MULTI mode=cost status=completed frames=240
+diagoff-portable-r1 cost-5: MULTI mode=cost status=completed frames=240
+opt-portable-r1 drop-round-normal: MULTI mode=drop status=completed frames=240
+diagoff-portable-r1 drop-round-normal: MULTI mode=drop status=completed frames=240
+base-portable-r1 drop-round-normal: MULTI mode=drop status=completed frames=240
+diagoff-portable-r1 drop-treble-normal: MULTI mode=drop status=completed frames=240
+base-portable-r1 drop-treble-normal: MULTI mode=drop status=completed frames=240
+opt-portable-r1 drop-treble-normal: MULTI mode=drop status=completed frames=240
+base-portable-r1 rebound-0.04-2: MULTI mode=rebound status=completed frames=69
+opt-portable-r1 rebound-0.04-2: MULTI mode=rebound status=completed frames=69
+diagoff-portable-r1 rebound-0.04-2: MULTI mode=rebound status=completed frames=69
+P-OPT perf tag=r1 end 2026-09-24T06:16:47+0800  6:16  up 14:36, 2 users, load averages: 3.60 4.38 4.76
