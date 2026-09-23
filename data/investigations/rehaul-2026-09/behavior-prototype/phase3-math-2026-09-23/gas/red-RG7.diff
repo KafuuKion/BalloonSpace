@@ -1,0 +1,11 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -220,7 +220,7 @@
+     /// N_k(f) = P_eq(f) (V_k(f) - V_L) / RT for given conditions (no branch logic).
+     public func equilibriumMoles(fill: Double, tensionRatio: Double, ambientPressure: Double, liquidVolume: Double) -> Double {
+         let a = chamberArea.area(at: fill)
+-        return (ambientPressure + tensionRatio * membranePressure(area: a)) * (volume(area: a) - liquidVolume) / P3GasConstants.rt
++        return (ambientPressure + tensionRatio * membranePressure(area: a)) * volume(area: a) / P3GasConstants.rt
+     }
+ 
+     /// Fixed standard moles n_std = N_k(0.5; s = 50, standard air, V_L = 0) (C14, 1.x standardMolesPerChamber).

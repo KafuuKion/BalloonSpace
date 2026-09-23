@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -378,7 +378,7 @@
+ 
+     static func returns(_ s: P3RetreatState, reason: P3RetreatReason, readings r: P3RetreatReadings, box: P3RetreatRect,
+                         settings: P3RetreatSettings) -> Bool {
+-        let dwell = s.retreatedDuration >= P3RetreatTiming.minimumDwell
++        let dwell = s.retreatedDuration >= 0
+         switch reason {
+         case .crowd:
+             return !(settings.canRetreat && r.crowded)

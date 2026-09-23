@@ -1,0 +1,11 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -337,7 +337,7 @@
+         nodeMoles = moles
+         let lowVolume = response.volume(fill: fL) - liquidVolume
+         belowGasVolume = moles[0] > 0 && lowVolume > 0 ? lowVolume : nil
+-        let limitVolume = response.volume(fill: 1.0) - liquidVolume
++        let limitVolume = response.volume(fill: 1.0)
+         limitGasVolume = limitVolume > 0 ? limitVolume : P3GasConstants.minimumGasVolumeFraction * response.volume(fill: 1.0)
+         // Cumulative G over the normal branch: G(N_L) is the below-deflated value (0 at n = 0).
+         var potential = [Double](repeating: 0, count: sortedNodes.count)
