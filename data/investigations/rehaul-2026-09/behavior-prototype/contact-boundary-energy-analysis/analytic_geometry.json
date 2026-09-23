@@ -1,0 +1,50 @@
+{
+  "units": "H=1 geometry length unit; density has length squared; directed integral has length cubed; multiply by mu/H and 1/2 for joules",
+  "fixedQueryFlatTarget": {
+    "unsplitEdgeSum": 0.17328679513998632,
+    "unsplitCorrected": 0.17328679513998632,
+    "splitEdgeSum": 0.34657359027997264,
+    "splitVertexCorrection": 0.17328679513998632,
+    "splitCorrected": 0.17328679513998632,
+    "unsplitAndSplitQueryNormalForcePerPositiveCoefficient": 1.1931471805599454
+  },
+  "sharedVertexLocalGroups": {
+    "bothEndpoint": {
+      "edgeParameters": [
+        1.0,
+        0.0
+      ],
+      "corrected": 0.17328679513998632,
+      "remainingPrimitive": "point-point"
+    },
+    "oneEndpointOneInterior": {
+      "edgeParameters": [
+        1.0,
+        0.125
+      ],
+      "corrected": 0.17328679513998635,
+      "remainingPrimitive": "point-edge"
+    },
+    "bothInterior": {
+      "edgeParameters": [
+        0.75,
+        0.25
+      ],
+      "corrected": 0.6956977240470084,
+      "remainingPrimitive": "two point-edge minus point-point"
+    }
+  },
+  "concaveTarget": {
+    "corrected": 0.6956977240470084,
+    "nearestEdgeBarrier": 0.4344922595934974
+  },
+  "twoIndependentTargetLoops": {
+    "corrected": 0.34657359027997264,
+    "oneLoopCorrected": 0.17328679513998632
+  },
+  "closedSourceLoopMidpointInsertion": {
+    "unsplitDirectedNodeIntegral": 0.31847359359441046,
+    "splitDirectedNodeIntegral": 0.3118449314409544,
+    "relativeDifference": -0.020813851718889977
+  }
+}
