@@ -2153,6 +2153,143 @@ private func testQuadraticAirDragRefinementAndImplicitTranslation() throws {
     }
 }
 
+private func testFrozenMaterialDissipationDifferentialAndWork() throws {
+    let reference = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let triangle = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: reference, shearModulusMu2D: 5.0)
+    let metric = triangle.metric(referencePositions: reference)
+    let start = [Vec2(x: 0.1, y: -0.05), Vec2(x: 1.12, y: 0.08), Vec2(x: 0.18, y: 0.94)]
+    let current = [Vec2(x: 0.11, y: -0.04), Vec2(x: 1.17, y: 0.10), Vec2(x: 0.21, y: 1.01)]
+    let h = 0.08
+    let tau = 0.3
+    let weight = 5.0 * tau * 0.5 / h
+    func independentEnergy(_ points: [Vec2]) -> Double {
+        let f01 = start[1] - start[0]
+        let f02 = start[2] - start[0]
+        let df1 = points[1] - points[0] - f01
+        let df2 = points[2] - points[0] - f02
+        let residuals = [Vec2.dot(f01, df1), Vec2.dot(f02, df2), (Vec2.dot(f01, df2) + Vec2.dot(f02, df1)) / sqrt(2.0)]
+        return 0.5 * weight * residuals.reduce(0.0) { $0 + $1 * $1 }
+    }
+    func analyticGradient(_ points: [Vec2]) -> [Double] {
+        let evaluation = triangle.frozenStrainRate(start: start, positions: points, metric: metric)
+        var result = Array(repeating: 0.0, count: 6)
+        for row in 0..<3 {
+            for vertex in 0..<3 {
+                result[2 * vertex] += weight * evaluation.residuals[row] * evaluation.gradients[row][vertex].x
+                result[2 * vertex + 1] += weight * evaluation.residuals[row] * evaluation.gradients[row][vertex].y
+            }
+        }
+        return result
+    }
+    let evaluation = triangle.frozenStrainRate(start: start, positions: current, metric: metric)
+    var hessian = Array(repeating: Array(repeating: 0.0, count: 6), count: 6)
+    for row in 0..<3 {
+        let jacobian = (0..<3).flatMap { vertex in [evaluation.gradients[row][vertex].x, evaluation.gradients[row][vertex].y] }
+        for i in 0..<6 { for j in 0..<6 { hessian[i][j] += weight * jacobian[i] * jacobian[j] } }
+    }
+    let epsilon = 1e-6
+    let gradient = analyticGradient(current)
+    for dof in 0..<6 {
+        var plus = current
+        var minus = current
+        if dof % 2 == 0 { plus[dof / 2].x += epsilon; minus[dof / 2].x -= epsilon }
+        else { plus[dof / 2].y += epsilon; minus[dof / 2].y -= epsilon }
+        try expectNear((independentEnergy(plus) - independentEnergy(minus)) / (2.0 * epsilon), gradient[dof], tolerance: 1e-9, "frozen strain-rate energy gradient")
+        let plusGradient = analyticGradient(plus)
+        let minusGradient = analyticGradient(minus)
+        for other in 0..<6 {
+            try expectNear((plusGradient[other] - minusGradient[other]) / (2.0 * epsilon), hessian[other][dof], tolerance: 1e-9, "frozen strain-rate exact Hessian")
+            try expectNear(hessian[other][dof], hessian[dof][other], tolerance: 1e-12, "frozen strain-rate Hessian symmetry")
+        }
+    }
+    for direction in [[1.0, -2.0, 0.3, 1.1, -0.8, 0.5], [0.0, 1.0, -1.0, 0.0, 2.0, -1.0]] {
+        let quadratic = (0..<6).reduce(0.0) { sum, i in sum + direction[i] * (0..<6).reduce(0.0) { $0 + hessian[i][$1] * direction[$1] } }
+        try expect(quadratic >= -1e-12, "frozen strain-rate Hessian must be PSD")
+    }
+    try expect(analyticGradient(start).allSatisfy { $0 == 0.0 }, "stationary material has no viscosity")
+    let changedMetric = triangle.metric(referencePositions: [Vec2.zero, Vec2(x: 1.2, y: 0.1), Vec2(x: -0.1, y: 0.9)])
+    let unchangedPositions = triangle.frozenStrainRate(start: start, positions: start, metric: changedMetric)
+    try expect(unchangedPositions.residuals.allSatisfy { $0 == 0.0 }, "changing the common material reference must not create motion")
+    let angle = 0.6
+    let c = cos(angle)
+    let s = sin(angle)
+    let rotated = [Vec2.zero, Vec2(x: c, y: s), Vec2(x: -s, y: c)]
+    let rotation = triangle.frozenStrainRate(start: reference, positions: rotated, metric: metric)
+    let rotationNormSquared = rotation.residuals.reduce(0.0) { $0 + $1 * $1 }
+    try expectNear(rotationNormSquared, 2.0 * (c - 1.0) * (c - 1.0), tolerance: 1e-14, "finite rotation has the documented fourth-order discretization cost")
+    let infinitesimalRotation = [Vec2.zero, Vec2(x: 1.0, y: 0.2), Vec2(x: -0.2, y: 1.0)]
+    let translated = infinitesimalRotation.map { $0 + Vec2(x: 0.4, y: -0.3) }
+    let rigidRate = triangle.frozenStrainRate(start: reference, positions: translated, metric: metric)
+    try expect(rigidRate.residuals.allSatisfy { abs($0) < 1e-15 }, "translation and instantaneous rotation lie in the frozen operator nullspace")
+
+    let compressedRotation = [Vec2.zero, Vec2(x: 0.4, y: 0.8 * sqrt(3.0) / 2.0), Vec2(x: -0.8 * sqrt(3.0) / 2.0, y: 0.4)]
+    let greenResidual = 0.5 * (0.8 * 0.8 - 1.0)
+    let greenEndpointProjection = 2.0 * greenResidual * (0.8 * 0.8 - 0.4)
+    try expectNear(-greenEndpointProjection, 0.0864, tolerance: 1e-14, "rejected finite-Green endpoint force performs positive work")
+    let frozen = triangle.frozenStrainRate(start: reference, positions: compressedRotation, metric: metric)
+    let frozenNormSquared = frozen.residuals.reduce(0.0) { $0 + $1 * $1 }
+    try expectNear(-frozenNormSquared, -0.72, tolerance: 1e-14, "frozen operator has negative discrete work on the same path")
+    try expectNear(1.0 - 1.2 * (5.0 / 7.0) + 0.84 * (5.0 / 7.0) * (5.0 / 7.0), 4.0 / 7.0, tolerance: 1e-14, "rejected path stays noninverted")
+}
+
+private func testFrozenMaterialDissipationImplicitStretch() throws {
+    let normal = [Vec2.zero, Vec2(x: 1.0, y: 0.0), Vec2(x: 0.0, y: 1.0)]
+    let q0 = 1.14
+    let v0 = 0.4
+    let mass = 0.2
+    let mu = 5.0
+    let tau = 0.3
+    let alpha = 0.05
+    func scalarGradient(_ q: Double, h: Double, tau: Double) -> Double {
+        mass * (q - q0 - h * v0) / (h * h)
+            + mu * 0.5 * (q - 1.0 / q)
+            + (q - 1.0) / (4.0 * alpha)
+            + mu * tau * 0.5 * q0 * q0 * (q - q0) / h
+    }
+    func independentRoot(h: Double, tau: Double) -> Double {
+        var lower = 0.5
+        var upper = 1.6
+        for _ in 0..<100 {
+            let middle = 0.5 * (lower + upper)
+            if scalarGradient(middle, h: h, tau: tau) < 0.0 { lower = middle }
+            else { upper = middle }
+        }
+        return 0.5 * (lower + upper)
+    }
+    func makeKernel(tau: Double) throws -> Kernel {
+        let shape = try TriangleShapeConstraint(i0: 0, i1: 1, i2: 2, referencePositions: normal, shearModulusMu2D: mu)
+        let area = try TriangleAreaConstraint(i0: 0, i1: 1, i2: 2, deflatedArea: 0.5, normalArea: 0.5, maxArea: 0.5)
+        let reference = ReferenceShape(
+            restPositions: normal, rings: [Ring(indices: [0, 1, 2], role: .outer)],
+            distanceConstraints: [], angleConstraints: [], fillCurve: FillCurve(deflatedArea: 0.5, normalArea: 0.5, maxArea: 0.5),
+            neck: nil, triangleConstraints: [shape], triangleAreaConstraints: [area]
+        )
+        return try Kernel(
+            state: ParticleState(positions: [normal[0], normal[1], Vec2(x: 0.0, y: q0)], velocities: [.zero, .zero, Vec2(x: 0.0, y: v0)], inverseMasses: [0.0, 0.0, 1.0 / mass]),
+            reference: reference, parameters: KernelParameters(areaCompliance: alpha, dampingRate: 0.0, materialRelaxationTime: tau)
+        )
+    }
+    for h in [0.05, 0.12] {
+        var kernel = try makeKernel(tau: tau)
+        let expected = independentRoot(h: h, tau: tau)
+        let result = try kernel.stepGlobalMaterialExperiment(dt: h, substeps: 1, gravity: .zero, shapeEnergy: .compressionResistant)
+        try expect(result.failure == nil && (result.stopReason == .completed || result.stopReason == .converged), "implicit material stretch must solve")
+        try expectNear(kernel.state.positions[2].y, expected, tolerance: 1e-7, "coupled step must match independent scalar root at both h")
+        try expectNear(kernel.state.positions[2].x, 0.0, tolerance: 1e-10, "single-axis stretch must not create lateral motion")
+        print("MATERIAL-VISCOSITY h=\(h) expectedQ=\(expected) actualQ=\(kernel.state.positions[2].y)")
+    }
+    var stationary = try makeKernel(tau: tau)
+    var control = try makeKernel(tau: 0.0)
+    stationary.state.positions[2] = normal[2]
+    control.state.positions[2] = normal[2]
+    stationary.state.velocities[2] = .zero
+    control.state.velocities[2] = .zero
+    let stationaryResult = try stationary.stepGlobalMaterialExperiment(dt: 0.05, substeps: 1, gravity: .zero, shapeEnergy: .compressionResistant)
+    let controlResult = try control.stepGlobalMaterialExperiment(dt: 0.05, substeps: 1, gravity: .zero, shapeEnergy: .compressionResistant)
+    try expect(stationaryResult.failure == nil && controlResult.failure == nil, "stationary comparison must solve")
+    try expectNear(stationary.state.positions[2].y, control.state.positions[2].y, tolerance: 1e-7, "zero viscosity at rest should not change the static force")
+}
+
 @main
 private enum KernelTestMain {
     static func main() {
@@ -2214,6 +2351,8 @@ private enum KernelTestMain {
             ("separated inflation coupled response and mode reset", testSeparatedInflationReferenceCoupledStep),
             ("quadratic air drag differential", testQuadraticAirDragEnergyGradientAndHessian),
             ("quadratic air drag refinement and implicit translation", testQuadraticAirDragRefinementAndImplicitTranslation),
+            ("frozen material dissipation differential and work", testFrozenMaterialDissipationDifferentialAndWork),
+            ("frozen material dissipation implicit stretch", testFrozenMaterialDissipationImplicitStretch),
         ]
 
         var failures = 0

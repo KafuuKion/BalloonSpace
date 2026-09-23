@@ -1,0 +1,5 @@
+--- data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift	2026-09-23 13:20:15
++++ /private/tmp/balloon-v2-material-dissipation-wrong-h-Kernel.swift	2026-09-23 13:22:29
+@@ -2193 +2193 @@
+-                let weight = constraint.shearModulusMu2D * parameters.materialRelaxationTime * metric.referenceArea / h
++                let weight = constraint.shearModulusMu2D * parameters.materialRelaxationTime * metric.referenceArea

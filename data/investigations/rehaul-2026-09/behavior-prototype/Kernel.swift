@@ -152,6 +152,11 @@ public struct TriangleCompressionEvaluation: Sendable {
     public var determinantHessianWeight: Double
 }
 
+struct TriangleFrozenStrainRateEvaluation {
+    let residuals: [Double]
+    let gradients: [TriangleShapeGradients]
+}
+
 struct TriangleShapeMetric: Sendable {
     let inv00: Double
     let inv01: Double
@@ -233,6 +238,28 @@ public struct TriangleShapeConstraint: Sendable {
             determinantF: Vec2.cross(f1, f2),
             gradientsC1: TriangleShapeGradients(i0: -(gradient1I1 + gradient1I2), i1: gradient1I1, i2: gradient1I2),
             gradientsC2: TriangleShapeGradients(i0: -(gradient2I1 + gradient2I2), i1: gradient2I1, i2: gradient2I2)
+        )
+    }
+
+    func frozenStrainRate(start: [Vec2], positions: [Vec2], metric: TriangleShapeMetric) -> TriangleFrozenStrainRateEvaluation {
+        func columns(_ points: [Vec2]) -> (Vec2, Vec2) {
+            let edge1 = points[i1] - points[i0]
+            let edge2 = points[i2] - points[i0]
+            return (edge1 * metric.inv00 + edge2 * metric.inv10, edge1 * metric.inv01 + edge2 * metric.inv11)
+        }
+        let (f01, f02) = columns(start)
+        let (f1, f2) = columns(positions)
+        let df1 = f1 - f01
+        let df2 = f2 - f02
+        func gradients(_ derivativeF1: Vec2, _ derivativeF2: Vec2) -> TriangleShapeGradients {
+            let i1Gradient = derivativeF1 * metric.inv00 + derivativeF2 * metric.inv01
+            let i2Gradient = derivativeF1 * metric.inv10 + derivativeF2 * metric.inv11
+            return TriangleShapeGradients(i0: -(i1Gradient + i2Gradient), i1: i1Gradient, i2: i2Gradient)
+        }
+        let shearScale = 1.0 / sqrt(2.0)
+        return TriangleFrozenStrainRateEvaluation(
+            residuals: [Vec2.dot(f01, df1), Vec2.dot(f02, df2), (Vec2.dot(f01, df2) + Vec2.dot(f02, df1)) * shearScale],
+            gradients: [gradients(f01, .zero), gradients(.zero, f02), gradients(f02 * shearScale, f01 * shearScale)]
         )
     }
 
@@ -504,17 +531,20 @@ public struct KernelParameters: Sendable {
     public var dampingRate: Double
     public var geometryTolerance: Double
     public var airDragCoefficient: Double
+    public var materialRelaxationTime: Double
 
     public init(
         areaCompliance: Double = PrototypeDefaults.areaCompliance,
         dampingRate: Double = PrototypeDefaults.dampingRate,
         geometryTolerance: Double = 1e-9,
-        airDragCoefficient: Double = 0.0
+        airDragCoefficient: Double = 0.0,
+        materialRelaxationTime: Double = 0.0
     ) {
         self.areaCompliance = areaCompliance
         self.dampingRate = dampingRate
         self.geometryTolerance = geometryTolerance
         self.airDragCoefficient = airDragCoefficient
+        self.materialRelaxationTime = materialRelaxationTime
     }
 }
 
@@ -2158,6 +2188,20 @@ public struct Kernel: Sendable {
                     nextPatternIndex += 1
                 }
             }
+            if parameters.materialRelaxationTime > 0.0 {
+                let strainRate = constraint.frozenStrainRate(start: substepStart, positions: positions, metric: metric)
+                let weight = constraint.shearModulusMu2D * parameters.materialRelaxationTime * metric.referenceArea / h
+                for component in 0..<3 {
+                    let rowGradients = strainRate.gradients[component]
+                    addRow(
+                        patternIndex: nextPatternIndex,
+                        residual: strainRate.residuals[component],
+                        inverseCompliance: weight,
+                        jacobian: entries(indices: indices, gradients: [rowGradients.i0, rowGradients.i1, rowGradients.i2])
+                    )
+                    nextPatternIndex += 1
+                }
+            }
         }
 
         if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
@@ -2347,7 +2391,7 @@ public struct Kernel: Sendable {
         var rowDOFs: [[Int]] = []
         rowDOFs.reserveCapacity(
             reference.distanceConstraints.count
-                + (shapeEnergy == .scaleInvariantShear ? 2 : 3) * reference.triangleConstraints.count
+                + ((shapeEnergy == .scaleInvariantShear ? 2 : 3) + (parameters.materialRelaxationTime > 0.0 ? 3 : 0)) * reference.triangleConstraints.count
                 + reference.triangleAreaConstraints.count
                 + (grab == nil ? 0 : 2)
         )
@@ -2359,6 +2403,11 @@ public struct Kernel: Sendable {
             rowDOFs.append(shapeDOFs)
             rowDOFs.append(shapeDOFs)
             if shapeEnergy == .compressionResistant { rowDOFs.append(shapeDOFs) }
+            if parameters.materialRelaxationTime > 0.0 {
+                rowDOFs.append(shapeDOFs)
+                rowDOFs.append(shapeDOFs)
+                rowDOFs.append(shapeDOFs)
+            }
         }
         if areaCoupling == .localCells && normalTriangleAreaSum > 0.0 {
             for constraint in reference.triangleAreaConstraints {
@@ -2673,7 +2722,7 @@ public struct Kernel: Sendable {
         guard fillAreas.allSatisfy({ $0.isFinite && $0 >= 0.0 }), fillAreas[0] <= fillAreas[1], fillAreas[1] <= fillAreas[2] else {
             throw KernelInputError.invalidReference
         }
-        guard parameters.areaCompliance > 0.0, parameters.areaCompliance.isFinite, parameters.dampingRate >= 0.0, parameters.dampingRate.isFinite, parameters.geometryTolerance > 0.0, parameters.geometryTolerance.isFinite, parameters.airDragCoefficient >= 0.0, parameters.airDragCoefficient.isFinite else {
+        guard parameters.areaCompliance > 0.0, parameters.areaCompliance.isFinite, parameters.dampingRate >= 0.0, parameters.dampingRate.isFinite, parameters.geometryTolerance > 0.0, parameters.geometryTolerance.isFinite, parameters.airDragCoefficient >= 0.0, parameters.airDragCoefficient.isFinite, parameters.materialRelaxationTime >= 0.0, parameters.materialRelaxationTime.isFinite else {
             throw KernelInputError.invalidParameters
         }
         if !reference.rings.isEmpty && reference.rings.filter({ $0.role == .outer }).count != 1 {
