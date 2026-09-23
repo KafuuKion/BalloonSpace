@@ -1,0 +1,134 @@
+{
+ "determinism_maxabs_m": 0.0,
+ "round": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 4,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 324
+ },
+ "treble": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 6,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 382
+ },
+ "notes": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 10,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 178
+ },
+ "bunny": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 4,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 204
+ },
+ "donut": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 22,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 485
+ },
+ "heart": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 1,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 300
+ },
+ "rabbit-cookie": {
+  "neckSlabBodyPts": 0,
+  "bandLateralPts": 6,
+  "knotSlabPts": 4,
+  "nozzleOrderOK": true,
+  "totalPts": 237
+ },
+ "treble_stress": [
+  [
+   0.0,
+   1.0,
+   5.8252033295116785,
+   0,
+   0,
+   4.2317003502095
+  ],
+  [
+   0.375,
+   0.7985413239466459,
+   5.775752679181099,
+   0,
+   0,
+   3.2079428723060652
+  ],
+  [
+   0.75,
+   0.6377164311725684,
+   5.122965734903893,
+   0,
+   0,
+   2.4034485199912012
+  ],
+  [
+   1.125,
+   0.5093469672301483,
+   4.140940162768865,
+   0,
+   0,
+   1.7979968602288032
+  ],
+  [
+   1.5,
+   0.4069043493075967,
+   3.097230294625973,
+   0,
+   0,
+   1.2559587097345
+  ],
+  [
+   1.875,
+   0.3251889744365717,
+   2.055459138290581,
+   0,
+   0,
+   0.8449668460820764
+  ],
+  [
+   2.25,
+   0.2600706759939492,
+   0.9340247717399554,
+   0,
+   0,
+   0.5602695317884927
+  ],
+  [
+   2.625,
+   0.20826989867752305,
+   -0.411860711883212,
+   1,
+   0,
+   0.3692971354758953
+  ],
+  [
+   3.0,
+   0.16718381425904935,
+   -2.1779378761551254,
+   1,
+   0,
+   0.2422796824967167
+  ],
+  [
+   3.0,
+   0.16718381425904935,
+   -2.1779378761551254,
+   1,
+   0,
+   0.2422796824967167
+  ]
+ ]
+}
