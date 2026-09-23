@@ -966,6 +966,42 @@ private func testW11InitialLegality() throws {
     print("W11 " + outcomes.joined(separator: "; "))
 }
 
+// MARK: W12 island merge after the Newton path leaves the initial broad phase
+
+private func testW12IslandMergeOnPathOverlap() throws {
+    func square(x0: Double) -> [Vec2] {
+        let corners = [Vec2(x: x0, y: 0.0), Vec2(x: x0 + 0.01, y: 0.0), Vec2(x: x0 + 0.01, y: 0.01), Vec2(x: x0, y: 0.01)]
+        var points: [Vec2] = []
+        for side in 0..<4 {
+            let next: Vec2 = corners[(side + 1) % 4]
+            points.append(corners[side])
+            points.append((corners[side] + next) * 0.5)
+        }
+        return points
+    }
+    var a = try fanKernel(boundary: square(x0: 0.0), center: Vec2(x: 0.005, y: 0.005), mu: 60.0, mass: 1e-4)
+    let b = try fanKernel(boundary: square(x0: 0.012), center: Vec2(x: 0.017, y: 0.005), mu: 60.0, mass: 1e-4)
+    // Grab on A's right mid vertex toward a target 4 mm inside B; y = x0, so the initial x0/y boxes are 2 mm apart.
+    a.setGrab(GrabConstraint(vertex: 3, target: Vec2(x: 0.016, y: 0.005), compliance: 1e-3))
+    var alone = try World(bodies: [a])
+    let aloneResult = alone.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    let aloneReach = alone.bodies[0].kernel.state.positions[3].x
+    try expect(aloneResult.stopReason.isSuccess && aloneReach > 0.012, "A alone must travel past B's boundary to exercise the merge: x=\(aloneReach)")
+    var world = try World(bodies: [a, b])
+    let result = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+    let segment = result.segments[0]
+    try expect(result.stopReason.isSuccess, "merged island must solve: \(result.stopReason)")
+    try expect(segment.islandMerges == 1 && segment.islands == [[0, 1]], "path overlap must merge the islands: \(segment.islands) merges \(segment.islandMerges)")
+    try expect((segment.minimumCrossGap ?? 0.0) > 0.0 && segment.crossRows > 0, "merged solve must end in positive-gap contact")
+    let reach = world.bodies[0].kernel.state.positions[3].x
+    let leftB = world.bodies[1].kernel.state.positions[7].x
+    let inside = world.bodies[0].kernel.state.positions.prefix(8).contains {
+        World.pointInMaterial($0, rings: world.bodies[1].kernel.reference.rings, positions: world.bodies[1].kernel.state.positions)
+    }
+    try expect(!inside && world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "A must stay outside B after the merged solve")
+    print("W12 aloneReach=\(aloneReach) islands=\(segment.islands) merges=\(segment.islandMerges) stop=\(segment.stopReason) crossRows=\(segment.crossRows) minGap=\(segment.minimumCrossGap!) reach=\(reach) BleftMid=\(leftB) outer=\(segment.outer.count)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -985,6 +1021,7 @@ private enum WorldTestMain {
             ("W9 ground derivatives", testW9GroundDerivatives),
             ("W10 ground and flat wall scale", testW10GroundAndFlatWallScale),
             ("W11 initial legality", testW11InitialLegality),
+            ("W12 island merge on Newton path overlap", testW12IslandMergeOnPathOverlap),
         ]
         var failures = 0
         for (name, test) in tests {
