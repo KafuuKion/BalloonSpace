@@ -51,7 +51,7 @@
 - `~/Documents/Dev/BalloonSpace/docs/requirements/BalloonBoard-requirements-v1.md`：需求v1全文（由Word机械转换，未改写）。
 - `~/Documents/Dev/BalloonSpace/docs/requirements/source/`：需求原始docx。
 - `~/Documents/Dev/BalloonSpace/docs/requirements/media/`：需求内嵌图（球皮阻力曲线示意）。
-- `~/Documents/Dev/BalloonSpace/docs/requirements-open-questions.md`：口径清单Q1到Q35与C1到C5全部已确认（F节为P6前平台决策，G节为开发分工）；H节Q36、Q37为P1实现中登记的需求空白，按建议默认实现待确认；新问题从Q38起编号。
+- `~/Documents/Dev/BalloonSpace/docs/requirements-open-questions.md`：口径清单Q1到Q35与C1到C5全部已确认（F节为P6前平台决策，G节为开发分工）；H节Q36、Q37为P1实现中登记的需求空白，按建议默认实现待确认；其后按登记顺序续编，2.x自动三态的Q55到Q57按建议默认继续，待需求方目检。
 
 ## 设计文档（2026-09-14新增）
 
@@ -194,6 +194,9 @@
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-world-contact-contract-2026-09-23.md`与`~/Documents/Dev/BalloonSpace/docs/handoff/v2-reference-authoring-decision-2026-09-23.md`：决策272设计合同，世界接触及作者三态生成均未实施；裸Poisson增长已由圆环拓扑反例否决，非真实资产闭孔预测。只读审查和几何证据见`docs/handoff/v2-contact-world-design-audit-2026-09-23.md`与`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/poisson-geometric-growth-audit-2026-09-23/README.md`。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/World.swift`与`WorldTests.swift`：决策273的data原型世界层，每球一个Kernel的联合接触、外部折线、地面、移动外部几何的严格正间隙seed与整段原子提交；WorldTests独立@main，26项。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/world-contact-2026-09-23/README.md`：决策273证据入口，含`math/`（绿门、KernelTests回归、红控R1到R25的diff与日志、`run-math.sh`）、`two-ball/`（两只round相撞D2）、`wall-push/`（直墙推round D1）。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md`：决策274单SVG自动三态（源项散度流SSF）设计，第0节为编排者决定1到7与第二轮实测细化。
+- `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/README.md`：决策274证据入口，含`scripts/`（生成器`ssf_generator.py`、边界元`hole_bem.py`、认证器`ssf_certifier.py`、阶段A与C运行脚本）、`results/`、`generated-assets/`、`inputs/`（合成与新SVG及其编译产物）、`figures/`与`dynamic/`（有限阶段B的18条270帧运行与分析）。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/claude-v2-progress-2026-09-23.md`：Claude Opus 5.5的2.x进展、编排者裁决与中断恢复记录。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-full-d-2026-09-23/README.md`：270实际惯性与空气阻力从notes normal初态出发的384帧D轨，0 stop/cross/invert，释放末残余去刚体形变6.140mm、边界速度RMS0.247m/s，未判静置或产品手感通过。短状态对照见同目录`notes-release-inertia-air-drag-2026-09-23/README.md`。
 
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-v2-next-stage-2026-09-23.md`：Fable下一阶段统一接手入口，包含当前背景、行为边界、266至272接续、实施顺序、升级Astra条件及可复制启动提示。
