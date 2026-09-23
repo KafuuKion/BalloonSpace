@@ -1,0 +1,394 @@
+{
+  "round": {
+    "asset": "Resources/meshes/round.balloonmesh",
+    "sourceSVG": "round-ice-front.svg",
+    "outerLoopCount": 96,
+    "nozzleVertices": [
+      93,
+      94,
+      95,
+      0,
+      1,
+      2
+    ],
+    "rootPair": [
+      93,
+      2
+    ],
+    "knotPair": [
+      94,
+      1
+    ],
+    "lipPair": [
+      95,
+      0
+    ],
+    "rootMidpoint_mm": [
+      269.162,
+      -499.161
+    ],
+    "rootWidth_mm": 11.531,
+    "inwardAxis": [
+      0,
+      1
+    ],
+    "opposingSamples": [
+      {
+        "leftVertex": 93,
+        "rightVertex": 2,
+        "left": {
+          "x_mm": 263.406,
+          "y_mm": -499.492,
+          "inward_axis_mm": -0.33
+        },
+        "right": {
+          "x_mm": 274.918,
+          "y_mm": -498.831,
+          "inward_axis_mm": 0.33
+        }
+      },
+      {
+        "leftVertex": 92,
+        "rightVertex": 3,
+        "left": {
+          "x_mm": 265.421,
+          "y_mm": -495.562,
+          "inward_axis_mm": 3.599
+        },
+        "right": {
+          "x_mm": 273.698,
+          "y_mm": -494.673,
+          "inward_axis_mm": 4.488
+        }
+      },
+      {
+        "leftVertex": 91,
+        "rightVertex": 4,
+        "left": {
+          "x_mm": 263.388,
+          "y_mm": -485.173,
+          "inward_axis_mm": 13.988
+        },
+        "right": {
+          "x_mm": 275.535,
+          "y_mm": -485.285,
+          "inward_axis_mm": 13.876
+        }
+      },
+      {
+        "leftVertex": 90,
+        "rightVertex": 5,
+        "left": {
+          "x_mm": 260.582,
+          "y_mm": -470.838,
+          "inward_axis_mm": 28.323
+        },
+        "right": {
+          "x_mm": 278.341,
+          "y_mm": -470.95,
+          "inward_axis_mm": 28.211
+        }
+      },
+      {
+        "leftVertex": 89,
+        "rightVertex": 6,
+        "left": {
+          "x_mm": 258.949,
+          "y_mm": -462.496,
+          "inward_axis_mm": 36.665
+        },
+        "right": {
+          "x_mm": 280.166,
+          "y_mm": -461.624,
+          "inward_axis_mm": 37.537
+        }
+      },
+      {
+        "leftVertex": 88,
+        "rightVertex": 7,
+        "left": {
+          "x_mm": 256.39,
+          "y_mm": -458.48,
+          "inward_axis_mm": 40.681
+        },
+        "right": {
+          "x_mm": 283.213,
+          "y_mm": -457.905,
+          "inward_axis_mm": 41.256
+        }
+      },
+      {
+        "leftVertex": 87,
+        "rightVertex": 8,
+        "left": {
+          "x_mm": 251.592,
+          "y_mm": -455.397,
+          "inward_axis_mm": 43.764
+        },
+        "right": {
+          "x_mm": 287.823,
+          "y_mm": -455.075,
+          "inward_axis_mm": 44.086
+        }
+      }
+    ],
+    "sections": [
+      {
+        "inward_axis_mm": 1,
+        "left_transverse_mm": 5.074,
+        "right_transverse_mm": -5.559,
+        "width_mm": 10.633
+      },
+      {
+        "inward_axis_mm": 5,
+        "left_transverse_mm": 4.015,
+        "right_transverse_mm": -4.636,
+        "width_mm": 8.651
+      },
+      {
+        "inward_axis_mm": 10,
+        "left_transverse_mm": 4.994,
+        "right_transverse_mm": -5.614,
+        "width_mm": 10.608
+      },
+      {
+        "inward_axis_mm": 15,
+        "left_transverse_mm": 5.973,
+        "right_transverse_mm": -6.593,
+        "width_mm": 12.565
+      },
+      {
+        "inward_axis_mm": 20,
+        "left_transverse_mm": 6.951,
+        "right_transverse_mm": -7.571,
+        "width_mm": 14.523
+      },
+      {
+        "inward_axis_mm": 25,
+        "left_transverse_mm": 7.93,
+        "right_transverse_mm": -8.55,
+        "width_mm": 16.48
+      },
+      {
+        "inward_axis_mm": 30,
+        "left_transverse_mm": 8.908,
+        "right_transverse_mm": -9.529,
+        "width_mm": 18.437
+      },
+      {
+        "inward_axis_mm": 35,
+        "left_transverse_mm": 9.887,
+        "right_transverse_mm": -10.507,
+        "width_mm": 20.394
+      },
+      {
+        "inward_axis_mm": 40,
+        "left_transverse_mm": 12.338,
+        "right_transverse_mm": -13.021,
+        "width_mm": 25.359
+      },
+      {
+        "inward_axis_mm": 44,
+        "left_transverse_mm": 17.863,
+        "right_transverse_mm": -18.52,
+        "width_mm": 36.383
+      }
+    ]
+  },
+  "treble": {
+    "asset": "Resources/meshes/treble.balloonmesh",
+    "sourceSVG": "treble-ice-front.svg",
+    "outerLoopCount": 96,
+    "nozzleVertices": [
+      93,
+      94,
+      95,
+      0,
+      1,
+      2
+    ],
+    "rootPair": [
+      93,
+      2
+    ],
+    "knotPair": [
+      94,
+      1
+    ],
+    "lipPair": [
+      95,
+      0
+    ],
+    "rootMidpoint_mm": [
+      180.081,
+      -488.274
+    ],
+    "rootWidth_mm": 7.994,
+    "inwardAxis": [
+      0.0480154748266562,
+      0.9988465919134784
+    ],
+    "opposingSamples": [
+      {
+        "leftVertex": 93,
+        "rightVertex": 2,
+        "left": {
+          "x_mm": 176.16,
+          "y_mm": -489.051,
+          "inward_axis_mm": -0.964
+        },
+        "right": {
+          "x_mm": 184.002,
+          "y_mm": -487.498,
+          "inward_axis_mm": 0.964
+        }
+      },
+      {
+        "leftVertex": 92,
+        "rightVertex": 3,
+        "left": {
+          "x_mm": 172.576,
+          "y_mm": -473.148,
+          "inward_axis_mm": 14.749
+        },
+        "right": {
+          "x_mm": 189.187,
+          "y_mm": -471.733,
+          "inward_axis_mm": 16.96
+        }
+      },
+      {
+        "leftVertex": 91,
+        "rightVertex": 4,
+        "left": {
+          "x_mm": 170.293,
+          "y_mm": -463.017,
+          "inward_axis_mm": 24.759
+        },
+        "right": {
+          "x_mm": 193.435,
+          "y_mm": -463.364,
+          "inward_axis_mm": 25.523
+        }
+      },
+      {
+        "leftVertex": 90,
+        "rightVertex": 5,
+        "left": {
+          "x_mm": 159.013,
+          "y_mm": -460.953,
+          "inward_axis_mm": 26.278
+        },
+        "right": {
+          "x_mm": 204.724,
+          "y_mm": -462.329,
+          "inward_axis_mm": 27.098
+        }
+      },
+      {
+        "leftVertex": 89,
+        "rightVertex": 6,
+        "left": {
+          "x_mm": 141.317,
+          "y_mm": -456.77,
+          "inward_axis_mm": 29.607
+        },
+        "right": {
+          "x_mm": 222.446,
+          "y_mm": -458.817,
+          "inward_axis_mm": 31.457
+        }
+      },
+      {
+        "leftVertex": 88,
+        "rightVertex": 7,
+        "left": {
+          "x_mm": 126.585,
+          "y_mm": -450.326,
+          "inward_axis_mm": 35.336
+        },
+        "right": {
+          "x_mm": 238.865,
+          "y_mm": -452.742,
+          "inward_axis_mm": 38.314
+        }
+      },
+      {
+        "leftVertex": 87,
+        "rightVertex": 8,
+        "left": {
+          "x_mm": 114.705,
+          "y_mm": -440.967,
+          "inward_axis_mm": 44.113
+        },
+        "right": {
+          "x_mm": 253.548,
+          "y_mm": -444.077,
+          "inward_axis_mm": 47.674
+        }
+      }
+    ],
+    "sections": [
+      {
+        "inward_axis_mm": 1,
+        "left_transverse_mm": 4.422,
+        "right_transverse_mm": -3.889,
+        "width_mm": 8.311
+      },
+      {
+        "inward_axis_mm": 5,
+        "left_transverse_mm": 5.528,
+        "right_transverse_mm": -4.995,
+        "width_mm": 10.523
+      },
+      {
+        "inward_axis_mm": 10,
+        "left_transverse_mm": 6.91,
+        "right_transverse_mm": -6.377,
+        "width_mm": 13.287
+      },
+      {
+        "inward_axis_mm": 15,
+        "left_transverse_mm": 8.292,
+        "right_transverse_mm": -7.759,
+        "width_mm": 16.051
+      },
+      {
+        "inward_axis_mm": 20,
+        "left_transverse_mm": 9.674,
+        "right_transverse_mm": -9.665,
+        "width_mm": 19.339
+      },
+      {
+        "inward_axis_mm": 25,
+        "left_transverse_mm": 12.796,
+        "right_transverse_mm": -11.907,
+        "width_mm": 24.703
+      },
+      {
+        "inward_axis_mm": 30,
+        "left_transverse_mm": 41.264,
+        "right_transverse_mm": -35.04,
+        "width_mm": 76.304
+      },
+      {
+        "inward_axis_mm": 35,
+        "left_transverse_mm": 54.376,
+        "right_transverse_mm": -49.224,
+        "width_mm": 103.6
+      },
+      {
+        "inward_axis_mm": 40,
+        "left_transverse_mm": 61.801,
+        "right_transverse_mm": -59.576,
+        "width_mm": 121.377
+      },
+      {
+        "inward_axis_mm": 44,
+        "left_transverse_mm": 67.414,
+        "right_transverse_mm": -65.666,
+        "width_mm": 133.08
+      }
+    ]
+  }
+}
