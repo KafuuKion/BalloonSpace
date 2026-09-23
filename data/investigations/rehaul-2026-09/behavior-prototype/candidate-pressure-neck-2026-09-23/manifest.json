@@ -1,0 +1,22 @@
+{
+  "taskId": "candidate-pressure-neck-2026-09-23",
+  "date": "2026-09-23",
+  "worktreeBase": "1c616ab30dbdbaedc420af5e95cd3a044f791c99",
+  "kernelSourceCommit": "e47f4354baefc6ebaefa3d531100c38eedb473b3",
+  "kernelBlob": "866e7e159b627e2d26e878d3fb2f35b0e10cd9bd",
+  "shapes": ["round", "treble"],
+  "variants": ["fixed-normal-baseline", "fixed-normal-local-soft-zone"],
+  "selfContact": "boundaryIntegratedBarrier",
+  "areaCoupling": "sharedCavity",
+  "shapeEnergy": "compressionResistant",
+  "gravity": [0, 0],
+  "ground": null,
+  "grab": null,
+  "materialReference": "normal-fixed",
+  "areaGoal": "existing FillCurve",
+  "dtSeconds": 0.008333333333333333,
+  "substeps": 2,
+  "outerIterationsPerSubstep": 8,
+  "materialSofteningRatio": 0.7,
+  "ratioSource": "existing neckEA/membraneEA = 6/20 = 0.3; candidate local q=1 retains 0.3 of body modulus"
+}
