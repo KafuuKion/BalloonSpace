@@ -1,0 +1,46 @@
+{
+  "date": "2026-09-23",
+  "method": "boundary vertex correspondence; least-squares translation and proper rotation only; no scale or nonrigid fit",
+  "shapes": {
+    "round": {
+      "f90": {
+        "rawKeyframe": "standard",
+        "rmsAfterRigidAlignmentMeters": 1.0299836945472983e-16,
+        "maxAfterRigidAlignmentMeters": 2.0014830212433605e-16,
+        "rotationRadians": -0.0027342508156618893
+      },
+      "f180": {
+        "rawKeyframe": "max",
+        "rmsAfterRigidAlignmentMeters": 0.0013630798009573067,
+        "maxAfterRigidAlignmentMeters": 0.0030518842624852193,
+        "rotationRadians": -0.0025997002666951247
+      },
+      "rawMaxAgainstRawNormal": {
+        "rmsAfterRigidAlignmentMeters": 0.05362000638826183,
+        "maxAfterRigidAlignmentMeters": 0.07128922120671514,
+        "rotationRadians": 2.0283085510945337e-17,
+        "scaleApplied": 1.0
+      }
+    },
+    "treble": {
+      "f90": {
+        "rawKeyframe": "standard",
+        "rmsAfterRigidAlignmentMeters": 4.6177632790514674e-08,
+        "maxAfterRigidAlignmentMeters": 1.0951199615042722e-07,
+        "rotationRadians": -0.0010484941178968321
+      },
+      "f180": {
+        "rawKeyframe": "max",
+        "rmsAfterRigidAlignmentMeters": 0.0013918601450539027,
+        "maxAfterRigidAlignmentMeters": 0.0060907152466930965,
+        "rotationRadians": -0.0010704041277224156
+      },
+      "rawMaxAgainstRawNormal": {
+        "rmsAfterRigidAlignmentMeters": 0.05028137547607849,
+        "maxAfterRigidAlignmentMeters": 0.09212509494052462,
+        "rotationRadians": -2.4202815623203044e-16,
+        "scaleApplied": 1.0
+      }
+    }
+  }
+}
