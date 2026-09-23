@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -390,7 +390,7 @@
+             let line = max(settings.coverageThreshold - settings.coverageHysteresis, settings.coverageThreshold * 0.5)
+             return dwell && r.coverage < line
+         case .manualOnce, .spawnedBehind:
+-            return overlapRatio(r.windows, box: box) { $0.blocksNormalLayer } <= P3RetreatTiming.crushReleaseMaxOverlap
++            return overlapRatio(r.windows, box: box) { $0.blocksNormalLayer } <= P3RetreatTiming.squeezeReleaseMaxOverlap
+         case .squeeze:
+             return dwell && !releaseBlocked(r, box: box, maxOverlap: P3RetreatTiming.squeezeReleaseMaxOverlap,
+                                             settings: settings) { s.blockers.contains($0.id) }

@@ -1,0 +1,17 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -490,7 +490,13 @@
+             let dp = tensionRatio * response.membranePressureDerivative(area: area) * response.chamberArea.derivative(at: f)
+             return moles(f) * rt * dp / p
+         }
+-        return muTimesMoles(b) - muTimesMoles(a) - parts
++        _ = parts
++        return gaussLegendre(from: a, to: b) { f in
++            let p = pressure(f)
++            return p > 0 ? rt * log(p / P3GasConstants.referencePressure) * molesDerivative(
++                response: response, fill: f, tensionRatio: tensionRatio, ambientPressure: ambientPressure,
++                liquidVolume: liquidVolume) : 0.0
++        }
+     }
+ 
+     /// RT (n ln(n RT / (V p_ref)) - n), the antiderivative of the fixed-volume ideal-gas chemical potential (0 at n = 0).

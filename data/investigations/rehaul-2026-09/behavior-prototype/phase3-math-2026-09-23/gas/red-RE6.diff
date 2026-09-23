@@ -1,0 +1,11 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -605,7 +605,7 @@
+         }
+         let area = wetArea(positions: positions, loops: loops, eta: eta, up: up, level: top)
+         let isFull = area < liquidArea
+-        let level = isFull ? top : solveLevel(positions: positions, loops: loops, eta: eta, up: up, target: liquidArea,
++        let level = isFull ? top : solveLevel(positions: positions, loops: loops, eta: eta, up: up, target: 0.5 * area,
+                                                bottom: bottom, top: top)
+         var gradient = [Vec2](repeating: .zero, count: positions.count)
+         var g = 0.0

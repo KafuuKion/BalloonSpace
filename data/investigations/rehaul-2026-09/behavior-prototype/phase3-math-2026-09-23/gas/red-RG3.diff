@@ -1,0 +1,11 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -13,7 +13,7 @@
+     /// Uniform fill grid of the table (65 points, the 1.x area table resolution); breakpoints are added to it.
+     public static let tableIntervals = 64
+     /// Relative half width delta_s of the Hermite band that makes g_k(n) C1 at the limit moles N_k(1) (M13).
+-    public static let limitBlendFraction = 0.02
++    public static let limitBlendFraction = 0.0
+     /// Declared lower bound of the gas volume of a chamber that liquid fills to its limit volume (D.2).
+     public static let minimumGasVolumeFraction = 1e-3
+     public static var rt: Double { gasConstant * temperature }

@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -464,6 +464,7 @@
+         if behind && !front { return .behind }
+         if !front && !behind { return .normal }
+         if held { return .front }
+-        return random.nextUnitDouble() < settings.behindChance ? .behind : .front
++        _ = random.nextUnitDouble()
++        return .behind
+     }
+ }

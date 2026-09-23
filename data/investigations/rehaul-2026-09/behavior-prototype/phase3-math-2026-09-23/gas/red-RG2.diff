@@ -1,0 +1,11 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -396,7 +396,7 @@
+ 
+     public func state(moles n: Double) -> P3CellGasState {
+         let rt = P3GasConstants.rt
+-        let pRef = P3GasConstants.referencePressure
++        let pRef = ambientPressure
+         let branch: P3GasBranch
+         let f: Double
+         let pressure: Double

@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -156,7 +156,7 @@
+ }
+ 
+ public enum P3RetreatTiming {
+-    public static let squeezeDelay = 0.16 // s, Q12
++    public static let squeezeDelay = 0.10 // s, Q12
+     public static let crushDelay = 3.0 // s, decision 169
+     public static let crowdDelay = 0.6 // s, cover and crowd
+     public static let minimumDwell = 0.35 // s, squeeze, crush and cover returns

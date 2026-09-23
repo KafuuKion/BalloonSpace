@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -331,7 +331,7 @@
+         if s.isRetreated { return false }
+         let contacts = r.contacts.compactMap { c -> (P3RetreatContactSource, Vec2)? in
+             let length = c.force.length
+-            return length > forceThreshold ? (c.source, c.force / length) : nil
++            return length > forceThreshold ? (c.source, c.force) : nil
+         }
+         if (threshold.isInfinite && balloonThreshold.isInfinite) || contacts.isEmpty {
+             decay()

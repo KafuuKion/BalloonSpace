@@ -1,0 +1,37 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -352,17 +352,17 @@
+         nodePotential = potential
+         // Hermite band [N1(1 - delta), N1(1 + delta)] from the normal branch to the constant limit area (M13).
+         let n1 = moles[moles.count - 1]
+-        limitArea = response.targetArea.area(at: 1.0)
++        limitArea = response.chamberArea.area(at: 1.0)
+         if n1 > 0 {
+             let start = max(n1 * (1.0 - P3GasConstants.limitBlendFraction), moles[0])
+             blendStart = start
+             blendEnd = n1 * (1.0 + P3GasConstants.limitBlendFraction)
+             let fa = Self.invert(nodes: sortedNodes, nodeMoles: moles, target: start, response: response,
+                                  tensionRatio: tensionRatio, ambientPressure: ambientPressure, liquidVolume: liquidVolume)
+-            blendStartArea = response.targetArea.area(at: fa)
++            blendStartArea = response.chamberArea.area(at: fa)
+             let dn = Self.molesDerivative(response: response, fill: fa, tensionRatio: tensionRatio,
+                                           ambientPressure: ambientPressure, liquidVolume: liquidVolume)
+-            blendStartSlope = dn > 0 ? response.targetArea.derivative(at: fa) / dn : 0.0
++            blendStartSlope = dn > 0 ? response.chamberArea.derivative(at: fa) / dn : 0.0
+         } else {
+             blendStart = 0
+             blendEnd = 0
+@@ -447,11 +447,11 @@
+             return (value, slope)
+         }
+         switch branch {
+-        case .belowDeflated: return (response.targetArea.area(at: liquidFill), 0.0)
++        case .belowDeflated: return (response.chamberArea.area(at: liquidFill), 0.0)
+         case .limit: return (limitArea, 0.0)
+         case .normal:
+             let dn = molesDerivative(atFill: f)
+-            return (response.targetArea.area(at: f), dn > 0 ? response.targetArea.derivative(at: f) / dn : 0.0)
++            return (response.chamberArea.area(at: f), dn > 0 ? response.chamberArea.derivative(at: f) / dn : 0.0)
+         }
+     }
+ 

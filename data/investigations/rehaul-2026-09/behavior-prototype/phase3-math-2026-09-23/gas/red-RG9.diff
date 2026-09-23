@@ -1,0 +1,11 @@
+--- a/P3GasMediumMath.swift
++++ b/P3GasMediumMath.swift
+@@ -342,7 +342,7 @@
+         // Cumulative G over the normal branch: G(N_L) is the below-deflated value (0 at n = 0).
+         var potential = [Double](repeating: 0, count: sortedNodes.count)
+         if let v = belowGasVolume {
+-            potential[0] = Self.idealGasPotential(moles: moles[0], gasVolume: v)
++            potential[0] = 0.0 * Self.idealGasPotential(moles: moles[0], gasVolume: v)
+         }
+         for k in 1..<sortedNodes.count {
+             potential[k] = potential[k - 1] + Self.normalPotentialIncrement(

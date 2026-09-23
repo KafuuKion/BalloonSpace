@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -297,7 +297,7 @@
+                     s.crowdDuration = max(0, s.crowdDuration - dt * P3RetreatTiming.crowdDecayRate)
+                 }
+             } else {
+-                let delay = (crushed && !r.crowded && !covered) ? P3RetreatTiming.crushDelay : P3RetreatTiming.crowdDelay
++                let delay = (crushed && !r.crowded && !covered) ? P3RetreatTiming.squeezeDelay : P3RetreatTiming.crowdDelay
+                 s.crowdDuration += dt
+                 if s.crowdDuration >= delay {
+                     let reason: P3RetreatReason = r.crowded ? .crowd : (covered ? .cover : .crush)
