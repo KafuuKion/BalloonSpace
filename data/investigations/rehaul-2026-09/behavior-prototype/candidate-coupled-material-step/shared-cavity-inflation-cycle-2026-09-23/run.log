@@ -1,0 +1,3 @@
+CYCLE shape=round status=ran-to-end frames=271 stop=converged failure=none
+CYCLE shape=treble status=ran-to-end frames=271 stop=converged failure=none
+SHARED-CAVITY-CYCLE completed=2 failed=0 exceptions=0

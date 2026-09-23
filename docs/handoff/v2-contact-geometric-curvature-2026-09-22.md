@@ -70,4 +70,4 @@ positiveEigenvector = (u, lambdaPlus) / hypot(u, lambdaPlus)
 
 更正后的notes刚度来源只读审查见`data/investigations/rehaul-2026-09/behavior-prototype/notes-stiffness-provenance/README.md`。真实构造链为`makeSharedInflationReference`→`makeLocalInflationReference`→`makeLocalShapeReference`→`makeNormalSlackReferenceShape`；最后一步把全部distanceConstraints（包括knot）的restLength改成normal态两端距离，compliance按最终restLength/EA计算。因此原始未拉伸边长和deflated结长是覆盖前输入，并不直接决定当前刚度。统一EA为20N（主体）、颈6N、结100N，μ约73.95；未继承旧notes抓取防穿衰减或notes专用加硬。标准态几何和三角划分确实继承，但这不构成release动态因果结论。
 
-决策263实验按现有数学、完整手势、释放诊断和后置四回归门收口；产品手感/观感仍未验收。下一probe为round/treble既有270帧完整inflation-cycle，另一Sol执行中、尚无结果。决策265接触采样问题仍待改，默认单SVG自动生成合理三态、手动编辑作为独立能力的定案保持不变。
+决策263实验按现有数学、完整手势、释放诊断和后置四回归门收口；产品手感/观感仍未验收。同一既有阶段的round/treble 270帧完整共享腔充放气周期现已完成：两者均0 stop、0严格交叉、0材料反向，放空恢复成立。treble孔缩小是用户允许的正向行为；相对max资产孔面积59.815%只是比较值，max资产不是孔面积硬基准，不据此自动判失败。max极限形态尚待视觉验收，颈部随真实压力鼓起仍未证实。逐帧和轮廓证据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/shared-cavity-inflation-cycle-2026-09-23/README.md`，重放driver及专用驱动已归档。接触离散候选解析由另一Sol进行中，尚未实施；决策265未新增或改号。默认单SVG自动生成合理三态、手动编辑作为独立能力的定案保持不变。
