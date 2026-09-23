@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1975,7 +1975,7 @@
+@@ -1996,7 +1996,7 @@
          if polyline.isEmpty { return (chord, 0, chord) }
          var start = x0
          var frames = w0

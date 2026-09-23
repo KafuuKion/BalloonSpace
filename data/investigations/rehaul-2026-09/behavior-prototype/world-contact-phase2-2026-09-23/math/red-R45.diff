@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1895,7 +1895,7 @@
+@@ -1915,7 +1915,7 @@
          var path = 0.0
          for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
              external += endPointExternalWork(x1: x1, from: w0, to: w1, obstacle: k)
--            path += pathExternalWork(x0: x0, x1: externalLegEnd ?? x1, from: w0, to: w1, obstacle: k)
-+            path += pathExternalWork(x0: x0, x1: x1, from: w0, to: w1, obstacle: k)
+-            let legEnd = polylineSeed.flatMap { chordMeetsExternal(x0: x0, x: x1, from: w0, to: w1, external: k) ? $0 : nil } ?? x1
++            let legEnd = x1
+             path += pathExternalWork(x0: x0, x1: legEnd, from: w0, to: w1, obstacle: k)
          }
          let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w1)
-         let positions = islandPositions(layout: layout, bodyPositions: x1, external: w1)

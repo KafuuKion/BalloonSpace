@@ -7,7 +7,8 @@ import Foundation
 //   stack (I3-D9):    two round normal side by side (10 mm apart) settle on the ground for 0.5 s; then a World is built
 //                     from their end state plus a third round whose lowest point is 50 mm above their tops, centred
 //                     between them; 3 s more. No friction.
-//   drop (I3-D10):    --shape S --state deflated|normal|max (fill 0, 0.5, 1 held), lowest point 20 mm above the ground; 2 s.
+//   drop (I3-D10):    --shape S --state deflated|normal|max (fill 0, 0.5, 1 held), lowest point 20 mm above the ground;
+//                     --seconds s (default 2).
 //   push (I3-D11):    --shape S normal resting 2h above the ground with a resting round 20 mm to its right; a straight
 //                     wall 20 mm to its left stands still for 0.5 s, moves +x at 0.3 m/s for 1.0 s and stops; 3 s.
 //   cost (I3-D12):    --count 1|2|3|5 round normal loosely stacked on the ground (5 mm gaps); 2 s.
@@ -361,6 +362,7 @@ enum MultiAssetMain {
         let substeps = Int(argument("--substeps", arguments) ?? "2")!
         let hold = Double(argument("--hold", arguments) ?? "1.0")!
         let approach = Double(argument("--approach", arguments) ?? "0.060")!
+        let seconds = Double(argument("--seconds", arguments) ?? "2")!
         var parameters: [String: String] = ["tau": "\(tau)", "substeps": "\(substeps)"]
 
         func body(_ name: String, _ frame: AssetFrame = .normal, drag: Bool = true, velocity: Vec2 = .zero, place: ([Vec2]) -> Vec2) throws -> RunBody {
@@ -397,7 +399,8 @@ enum MultiAssetMain {
             let a = try body(shape, state) { _ in .zero }
             configuration.ground = Ground(y: bounds(a.kernel.state.positions).lower.y - 0.020)
             runBodies = [a]
-            phases = [240]
+            phases = [Int((seconds / dt).rounded())]
+            parameters["seconds"] = "\(seconds)"
             parameters["shape"] = shape
             parameters["state"] = stateName
         case "push":

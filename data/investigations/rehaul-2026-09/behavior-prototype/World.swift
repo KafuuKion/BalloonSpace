@@ -1886,16 +1886,37 @@ struct World {
         return work
     }
 
+    /// Whether the straight chord (x0, W0) -> (x, W1) has a space-time CCD event between external geometry k and a body
+    /// admitted to it (body-body, other external and ground events are ignored: all body edges share one owner).
+    func chordMeetsExternal(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], external k: Int) -> Bool {
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
+        let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
+        if w0[k].window != nil {
+            return windowCCDLists(layout: layout, positions: path.positions, displacements: path.displacements, external: w0).contains { list in
+                list.owners.last == -1 - k
+                    && BoundaryCCD.earliestContactFraction(positions: path.positions, displacements: path.displacements, edges: list.edges, owners: list.owners, includeSameOwner: false) != nil
+            }
+        }
+        let selected = layout.ccdEdges.indices.filter { layout.ccdOwners[$0] >= 0 || layout.ccdOwners[$0] == -1 - k }
+        return BoundaryCCD.earliestContactFraction(
+            positions: path.positions, displacements: path.displacements, edges: selected.map { layout.ccdEdges[$0] },
+            owners: selected.map { min(layout.ccdOwners[$0], 0) }, includeSameOwner: false
+        ) != nil
+    }
+
     /// External work (end-point and path rule) and the drag and material dissipation F_diss(x1).(x1-x0) of one piece.
-    /// The path rule runs along (x0, W0) -> (`externalLegEnd`, W1), the leg of the certified path that carries the
-    /// external motion: x1 when the chord certified the piece, the seed z when the solver polyline did (its later legs
-    /// keep W1 and add no external work).
-    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, externalLegEnd: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double) {
+    /// The path rule of geometry k runs along the chord (x0, W0) -> (x1, W1) unless the chord meets k itself, where its
+    /// integrand is evaluated inside k and means nothing; only then, when the solver polyline certified the piece
+    /// (`polylineSeed` is its seed z), it runs along the polyline leg that carries the external motion, (x0, W0) -> (z, W1)
+    /// (the later legs keep W1 and add no external work). A chord rejected only for a cross-body corner cut therefore
+    /// keeps the chord integral, independent of z; where the chord meets k the booked value depends on z (W38).
+    func segmentLedger(x0: [[Vec2]], x1: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame], h: Double, polylineSeed: [[Vec2]]? = nil) -> (external: Double, path: Double, drag: Double, material: Double) {
         var external = 0.0
         var path = 0.0
         for k in w0.indices where w0[k].translation.map({ $0 != w1[k].translation }) ?? (w0[k].nodes != w1[k].nodes) {
             external += endPointExternalWork(x1: x1, from: w0, to: w1, obstacle: k)
-            path += pathExternalWork(x0: x0, x1: externalLegEnd ?? x1, from: w0, to: w1, obstacle: k)
+            let legEnd = polylineSeed.flatMap { chordMeetsExternal(x0: x0, x: x1, from: w0, to: w1, external: k) ? $0 : nil } ?? x1
+            path += pathExternalWork(x0: x0, x1: legEnd, from: w0, to: w1, obstacle: k)
         }
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w1)
         let positions = islandPositions(layout: layout, bodyPositions: x1, external: w1)
@@ -2103,9 +2124,9 @@ struct World {
             return .failed(record)
         }
         let ledgerStarted = clock()
-        // The path rule integrates dE/dW . dW along the certified path: the chord, or else the polyline, whose only leg
-        // with external motion is the first one (x0, W0) -> (z, W1).
-        let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, externalLegEnd: accepted.polylineLegs > 0 ? z : x)
+        // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
+        // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
+        let ledger = trial.segmentLedger(x0: x0, x1: x, from: frames0, to: frames1, h: h, polylineSeed: accepted.polylineLegs > 0 ? z : nil)
         let ledgerCPU = Kernel.cpuSeconds(since: ledgerStarted)
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state

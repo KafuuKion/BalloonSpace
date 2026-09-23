@@ -2134,6 +2134,7 @@ private func testW32WindowResizeWorkLedger() throws {
         // pieces in which a node slides past a slab corner (a change on the time scale h/v, far below the piece).
         let h = 1.0 / 240.0
         var worstPiece = 0.0
+        var worstPieceOfChange = 0.0
         var endPointWorst = 0.0
         var total = 0.0
         var subintervals = 0
@@ -2143,13 +2144,17 @@ private func testW32WindowResizeWorkLedger() throws {
             let work = world.pathExternalWork(x0: x, x1: x, from: [frame(t0)], to: [frame(t1)], obstacle: 0)
             let exact = energy(t1) - energy(t0)
             worstPiece = max(worstPiece, abs(work - exact) / scale)
+            worstPieceOfChange = max(worstPieceOfChange, abs(work - exact) / abs(exact))
             let endPoint = world.endPointExternalWork(x1: x, from: [frame(t0)], to: [frame(t1)], obstacle: 0)
             endPointWorst = max(endPointWorst, abs(endPoint - exact) / scale)
             total += work
             subintervals = max(subintervals, world.workSubintervals(x0: x, x1: x, from: frame(t0), to: frame(t1), external: 0))
         }
         let exactTotal = energy(0.15 + 12.0 * h) - energy(0.15)
-        try expect(worstPiece <= 1e-3 && abs(total - exactTotal) <= 1e-3 * scale, "r=\(radius): each piece's path ledger must equal the energy difference: worst \(worstPiece) of E, total \(total) vs \(exactTotal)")
+        // Tolerances on the energy change itself (each piece changes E by about 3e-3 of E): a ledger error scaled by E
+        // would pass a wrong weight interpolation.
+        let totalOfChange = abs(total - exactTotal) / abs(exactTotal)
+        try expect(worstPieceOfChange <= 0.07 && totalOfChange <= 0.01, "r=\(radius): each piece's path ledger must equal the energy difference: worst \(worstPieceOfChange) of the piece's change (\(worstPiece) of E), total \(total) vs \(exactTotal) (\(totalOfChange))")
         // A slab touching the fixed left edge: its nodes and weights do not move, E(x, W(t)) is constant and no work may
         // be booked, although the reaction force on the window is not zero (reaction times the right-edge motion would be).
         let leftSlab = try fanKernel(
@@ -2165,7 +2170,37 @@ private func testW32WindowResizeWorkLedger() throws {
         let reaction = leftWorld.externalRate(positions: leftX, frames: [frame(0.2)], obstacle: 0, nodeChange: Array(repeating: Vec2(x: 0.3 * h, y: 0.0), count: frame(0.2).nodes.count), weightChange: Array(repeating: 0.0, count: frame(0.2).nodes.count))
         try expect(leftEnergy > 0.0 && leftEnergy == leftWorld.externalEnergy(positions: leftX, external: [frame(0.2 + h)], obstacle: 0) && leftWork == 0.0 && leftEndPoint == 0.0 && abs(reaction) > 0.0,
                    "r=\(radius): a body on the fixed edge must receive no work: E \(leftEnergy) path \(leftWork) endPoint \(leftEndPoint) (reaction x right-edge motion \(reaction))")
-        report.append("r=\(radius) E(0.15)=\(scale) dE(0.15..0.2)=\(exactTotal) worstRateRelErr=\(worst) weightTermShare=\(weightShare) pathLedgerWorstPieceErr/E=\(worstPiece) endPointRuleWorstPieceErr/E=\(endPointWorst) ledgerTotal=\(total) maxSubintervals=\(subintervals) leftEdgeE=\(leftEnergy) leftEdgeWork=\(leftWork) reactionTimesRightEdgeMotion=\(reaction)")
+        // (d) Interpolated frames inside a piece equal the frames built at that time (nodes, weights and rectangle are all
+        // affine in t within a keyframe interval); the path rule and its SDF broad phase evaluate these frames.
+        var interpolationError = 0.0
+        for fraction in [0.25, 0.5, 0.75] {
+            let direct = frame(0.2 + fraction * h)
+            let interpolated = World.interpolatedFrame(frame(0.2), frame(0.2 + h), fraction)
+            let rectangles = [direct.window!.rectangle, interpolated.window!.rectangle]
+            interpolationError = max(interpolationError,
+                                     zip(direct.nodes, interpolated.nodes).map { ($0 - $1).length }.max()!,
+                                     zip(direct.weights, interpolated.weights).map { abs($0 - $1) }.max()!,
+                                     abs(rectangles[0].left - rectangles[1].left), abs(rectangles[0].right - rectangles[1].right),
+                                     abs(rectangles[0].bottom - rectangles[1].bottom), abs(rectangles[0].top - rectangles[1].top))
+        }
+        try expect(interpolationError <= 1e-15, "r=\(radius) (d): interpolated frames must equal the frames at that time: \(interpolationError)")
+        // (e) A retreating edge: the right edge moves left at 0.3 m/s and its bottom-right corner passes over the top-right
+        // corner of a slab 0.4h below the bottom edge within one piece. Early in the piece the slab corner is under the
+        // edge; at W1 it is 1.25 mm clear of the window, so a broad phase on the end rectangle would drop it. The path rule
+        // at fixed x must still equal E(x, W1) - E(x, W0).
+        var shrunk = windowRect
+        shrunk.right -= 0.15
+        let shrinking = KinematicWindow(radius: radius, keyframes: [WindowKeyframe(time: 0.0, rectangle: windowRect), WindowKeyframe(time: 0.5, rectangle: shrunk)])
+        let r0 = shrinking.rectangle(at: 0.2)
+        let slabCenter = r0.right - 0.0005 - 0.015
+        let retreatSlab = try slabBelowBottomEdge(r0, u: (slabCenter - r0.left) / (r0.right - r0.left), gap: 0.4 * hContact)
+        let retreatWorld = try World(bodies: [retreatSlab], configuration: WorldConfiguration(windows: [shrinking]))
+        let retreatX = [retreatSlab.state.positions]
+        let s0 = splitFrame(shrinking, at: 0.2, interval: 1), s1 = splitFrame(shrinking, at: 0.2 + h, interval: 1)
+        let retreatExact = retreatWorld.externalEnergy(positions: retreatX, external: [s1], obstacle: 0) - retreatWorld.externalEnergy(positions: retreatX, external: [s0], obstacle: 0)
+        let retreatWork = retreatWorld.pathExternalWork(x0: retreatX, x1: retreatX, from: [s0], to: [s1], obstacle: 0)
+        try expect(retreatExact < 0.0 && abs(retreatWork - retreatExact) <= 1e-2 * abs(retreatExact), "r=\(radius) (e): the retreating edge's path work must equal the energy change: \(retreatWork) vs \(retreatExact)")
+        report.append("r=\(radius) E(0.15)=\(scale) dE(0.15..0.2)=\(exactTotal) worstRateRelErr=\(worst) weightTermShare=\(weightShare) pathLedgerWorstPieceErr/E=\(worstPiece) pathLedgerWorstPieceErr/dEpiece=\(worstPieceOfChange) ledgerTotalErr/dE=\(totalOfChange) endPointRuleWorstPieceErr/E=\(endPointWorst) ledgerTotal=\(total) maxSubintervals=\(subintervals) leftEdgeE=\(leftEnergy) leftEdgeWork=\(leftWork) reactionTimesRightEdgeMotion=\(reaction) interpolatedFrameErr=\(interpolationError) retreatExact=\(retreatExact) retreatPathWork=\(retreatWork)")
     }
     print("W32 " + report.joined(separator: " | "))
 }
@@ -2251,6 +2286,8 @@ private func centroidVelocity(_ state: ParticleState) -> Vec2 {
 private func testW34WeightAndInertia() throws {
     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
     let roundRatio = (json["weight_to_inertia_ratio"] as! NSNumber).doubleValue
+    let roundWeight = (json["weight_mass_kg"] as! NSNumber).doubleValue, roundInertia = (json["inertial_mass_kg"] as! NSNumber).doubleValue
+    try expect(abs(roundRatio - roundWeight / roundInertia) <= 1e-15 * roundRatio, "the mass file's ratio must be weight/inertia: \(roundRatio) vs \(roundWeight / roundInertia)")
     let g = Vec2(x: 0.0, y: -9.80665)
     // (a) Two free bodies far apart, one with the round normal weight/inertia and one net buoyant: each centroid
     // accelerates with g times its own ratio (internal forces sum to zero; drag off).
@@ -2400,7 +2437,27 @@ private func testW35DeferredWindowAdmission() throws {
                    "gap \(gapFraction)h: the body must be pushed off with no more than the booked energy: KE \(kinetic) + stored \(stored) vs \(e0), gap \(gap)")
         near.append("gap=\(gapFraction)h E0=\(e0) booked=\(booked) endKE=\(kinetic) endStored=\(stored) velocity=\(centroidVelocity(state).x) minGap=\(gap)")
     }
-    print("W35 overlap: inserted=\(world.pairEvents[0].block!) deferredPieces=\(deferredPieces) admittedAtPiece=\(Int(pieceIndex)) admissionEnergy=\(admitted.energy!) groundRowsWhileDeferred=\(groundRowsWhileDeferred) bitwiseWhileDeferred=true minGapAfter=\(minimumGap) pushed=\(pushed); near: \(near.joined(separator: "; "))")
+    // (c) and (d) The other two blocks of the runtime admission check, at zero gravity with static windows: (c) a small
+    // window wholly inside the body's material (no boundary crossing, no body boundary point inside it), (d) a thin bar
+    // across the top of the body that crosses its boundary with no body vertex inside the bar and no bar vertex in the
+    // material. Neither may be admitted: the end-state check does not look for either configuration.
+    var blocked: [String] = []
+    for (name, rectangle, expected) in [
+        ("insideMaterial", WindowRectangle(left: -0.001, right: 0.001, bottom: -0.001, top: 0.001), WorldPairBlock.obstacleInsideBodyMaterial),
+        ("crossingBar", WindowRectangle(left: -0.01, right: 0.01, bottom: 0.0047, top: 0.0048), WorldPairBlock.boundariesIntersect),
+    ] {
+        let resting = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
+        var pierced = try World(bodies: [resting])
+        let k = try pierced.insertWindow(KinematicWindow(radius: 0.0, keyframes: [WindowKeyframe(time: 0.0, rectangle: rectangle)]))
+        for frame in 0..<3 {
+            let result = pierced.step(gravity: .zero)
+            try expect(result.stopReason.isSuccess && result.segments.allSatisfy { $0.pairAdmissions.isEmpty }, "\(name) frame \(frame): the pair must stay deferred: \(result.stopReason)")
+        }
+        try expect(pierced.pairEvents.count == 1 && pierced.pairEvents[0].block == expected && !pierced.pairAdmitted[0][k],
+                   "\(name): the window must be inserted deferred with block \(expected): \(pierced.pairEvents)")
+        blocked.append("\(name)=\(expected)")
+    }
+    print("W35 overlap: inserted=\(world.pairEvents[0].block!) deferredPieces=\(deferredPieces) admittedAtPiece=\(Int(pieceIndex)) admissionEnergy=\(admitted.energy!) groundRowsWhileDeferred=\(groundRowsWhileDeferred) bitwiseWhileDeferred=true minGapAfter=\(minimumGap) pushed=\(pushed); near: \(near.joined(separator: "; ")); blocked: \(blocked.joined(separator: " "))")
 }
 
 // MARK: W36 a hole ring pushes a legal body in the hole
@@ -2473,6 +2530,7 @@ private func testW37PolylineCertificate() throws {
     let sliding = try fanKernel(boundary: diamond.map { $0 + (start - center) }, center: start, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: x0.count))
     var slide = try World(bodies: [sliding], configuration: WorldConfiguration(obstacles: [square], maxSplitDepth: 0))
     var certified = 0
+    var certifiedLegs: [Int] = []
     var minimumGap = Double.infinity
     var frame = 0
     while slide.bodies[0].kernel.state.positions[0].x < 0.004 {
@@ -2480,11 +2538,43 @@ private func testW37PolylineCertificate() throws {
         try expect(frame <= 40, "(f) the diamond must pass the corner within 40 frames")
         let result = slide.step(gravity: Vec2(x: 0.0, y: -2.0 * 9.80665))
         try expect(result.stopReason.isSuccess && result.splits == 0, "(f) frame \(frame) must advance without splits: \(result.stopReason)")
-        certified += result.segments.filter { $0.polylineLegs > 0 }.count
+        for segment in result.segments where segment.polylineLegs > 0 {
+            certified += 1
+            // The certified polyline is x0 -> z -> every accepted Newton iterate -> x: one leg per accepted step plus two.
+            let accepted = segment.outer.filter { $0.acceptedStepScale > 0.0 }.count
+            try expect(segment.polylineLegs == accepted + 2, "(f) frame \(frame): the polyline must pass through every accepted Newton iterate: \(segment.polylineLegs) legs, \(accepted) accepted steps")
+            certifiedLegs.append(segment.polylineLegs)
+        }
         minimumGap = min(minimumGap, result.segments.compactMap(\.minimumExternalGap).min() ?? .infinity)
     }
     try expect(certified > 0 && minimumGap > 0.0, "(f) the slide past the corner must need the polyline certificate: \(certified) pieces, gap \(minimumGap)")
-    print("W37 chord=\(chord!.reason) event=(t \(chord!.event!.eventFraction)) polylineLegs=\(around.polylineLegs) throughFace=\(down.violation!.reason) invertedLeg=\(foldLeg!.reason) inverted=\(fold.violation!.reason) lastLeg=\(back.violation!.reason) slideFrames=\(frame) certifiedPieces=\(certified) minExternalGap=\(minimumGap)")
+    // (g) An intermediate iterate can be necessary: with z = x0 the leg z -> x is the chord and cuts the corner, while
+    // z -> (iterate over the corner) -> x is certified.
+    let seedOnly = world.acceptance(x0: [x0], x: [x], from: frames, to: frames, via: [[x0]])
+    let seedIterate = world.acceptance(x0: [x0], x: [x], from: frames, to: frames, via: [[x0], [over]])
+    try expect(seedOnly.violation?.reason == .acceptPathContact && seedIterate.violation == nil && seedIterate.polylineLegs == 3,
+               "(g) z -> x must be rejected and z -> iterate -> x certified: \(String(describing: seedOnly.violation?.reason)), \(String(describing: seedIterate.violation?.reason)) legs \(seedIterate.polylineLegs)")
+    // (h) Moving geometry: the square rises 2 mm over the piece. After the seed leg the square stays at W1, so the leg
+    // (z, W1) -> (p, W1) must be checked with the square raised; there it runs below the raised corner, while the same
+    // leg swept from W0 (square still low) and every other leg are contact-free. The chord cuts the corner as well, so
+    // the polyline must be rejected.
+    let low = world.externalFrames(offsets: [.zero], time: 0.0, intervals: [])
+    let high = world.externalFrames(offsets: [Vec2(x: 0.0, y: 0.002)], time: 0.0, intervals: [])
+    func bottomAt(_ q: Vec2) -> [Vec2] { moved(q - x0[0]) }
+    let hx0 = bottomAt(Vec2(x: -0.001, y: 0.0001)), hz = bottomAt(Vec2(x: -0.002, y: 0.0022))
+    let hp = bottomAt(Vec2(x: 0.0015, y: 0.0007)), hx = bottomAt(Vec2(x: 0.0016, y: 0.0005))
+    try expect(world.endStateViolation([hx0], external: low) == nil && [hz, hp, hx].allSatisfy { world.endStateViolation([$0], external: high) == nil },
+               "(h) fixture: x0 must be legal at W0 and z, p, x at W1")
+    let seedLeg = world.pathViolation(x0: [hx0], x: [hz], from: low, to: high)
+    let middleRaised = world.pathViolation(x0: [hz], x: [hp], from: high, to: high)
+    let middleSwept = world.pathViolation(x0: [hz], x: [hp], from: low, to: high)
+    let lastSwept = world.pathViolation(x0: [hp], x: [hx], from: low, to: high)
+    let raisedChord = world.acceptanceViolation(x0: [hx0], x: [hx], from: low, to: high)
+    try expect(seedLeg == nil && middleSwept == nil && lastSwept == nil && middleRaised?.reason == .acceptPathContact && raisedChord?.reason == .acceptPathContact,
+               "(h) fixture: only the chord and the middle leg at W1 may reach contact: seed \(String(describing: seedLeg?.reason)), middle at W1 \(String(describing: middleRaised?.reason)), swept \(String(describing: middleSwept?.reason)), last swept \(String(describing: lastSwept?.reason)), chord \(String(describing: raisedChord?.reason))")
+    let raised = world.acceptance(x0: [hx0], x: [hx], from: low, to: high, via: [[hz], [hp]])
+    try expect(raised.violation?.reason == .acceptPathContact && raised.polylineLegs == 0, "(h) a polyline whose later leg crosses the geometry at W1 must be rejected: \(String(describing: raised.violation?.reason)), legs \(raised.polylineLegs)")
+    print("W37 chord=\(chord!.reason) event=(t \(chord!.event!.eventFraction)) polylineLegs=\(around.polylineLegs) throughFace=\(down.violation!.reason) invertedLeg=\(foldLeg!.reason) inverted=\(fold.violation!.reason) lastLeg=\(back.violation!.reason) slideFrames=\(frame) certifiedPieces=\(certified) certifiedLegs=\(certifiedLegs) minExternalGap=\(minimumGap) seedOnly=\(seedOnly.violation!.reason) seedIterateLegs=\(seedIterate.polylineLegs) movingMiddleLegAtW1=\(middleRaised!.reason) movingPolyline=\(raised.violation!.reason)")
 }
 
 // MARK: W38 path work along the certified path
@@ -2513,12 +2603,57 @@ private func testW38CertifiedPathWork() throws {
                "fixture: the chord must reach contact and the polyline certify x: \(String(describing: chord?.reason)), \(String(describing: certified.violation?.reason)), legs \(certified.polylineLegs)")
     let expected = world.externalEnergy(positions: [x0], external: w1, obstacle: 0) - world.externalEnergy(positions: [x0], external: w0, obstacle: 0)
     let h = 1.0 / 240.0
-    let alongLeg = world.segmentLedger(x0: [x0], x1: [x], from: w0, to: w1, h: h, externalLegEnd: [x0]).path
+    let alongLeg = world.segmentLedger(x0: [x0], x1: [x], from: w0, to: w1, h: h, polylineSeed: [x0]).path
     let alongChord = world.segmentLedger(x0: [x0], x1: [x], from: w0, to: w1, h: h).path
     try expect(expected > 0.0 && abs(alongLeg - expected) <= 1e-3 * expected,
                "the path rule on the certified leg must equal E(x0,W1)-E(x0,W0): \(alongLeg) vs \(expected)")
     try expect(!(abs(alongChord - expected) <= 0.1 * expected), "fixture: the chord integral must differ from the certified path work: \(alongChord) vs \(expected)")
-    print("W38 expected=\(expected) certifiedLeg=\(alongLeg) rel=\(abs(alongLeg - expected) / expected) chordIntegral=\(alongChord) legs=\(certified.polylineLegs)")
+    // (b) Here the chord meets the moving square itself, so the ledger runs along the seed leg (x0, W0) -> (z, W1) and
+    // depends on z: same end points and W0 -> W1, three certified seeds. Each booked value is the integral along its own
+    // seed leg; they differ (recorded as a property of the rule, not a physical quantity).
+    try expect(world.chordMeetsExternal(x0: [x0], x: [x], from: w0, to: w1, external: 0), "(b) fixture: the chord must meet the moving square")
+    let half = moved(Vec2(x: 0.001, y: 0.0))
+    var seedValues: [String] = []
+    var booked: [Double] = []
+    for (name, z, via) in [("x0", x0, [[x0], [over]]), ("over", over, [[over]]), ("half", half, [[half], [over]])] {
+        let accepted = world.acceptance(x0: [x0], x: [x], from: w0, to: w1, via: via)
+        let value = world.segmentLedger(x0: [x0], x1: [x], from: w0, to: w1, h: h, polylineSeed: [z]).path
+        let leg = world.pathExternalWork(x0: [x0], x1: [z], from: w0, to: w1, obstacle: 0)
+        try expect(accepted.violation == nil && value == leg, "(b) z=\(name): the certified piece must book the seed-leg integral: \(String(describing: accepted.violation?.reason)), \(value) vs \(leg)")
+        booked.append(value)
+        seedValues.append("\(name):legs=\(accepted.polylineLegs),work=\(value)")
+    }
+    try expect(booked.max()! > 1.5 * booked.min()!, "(b) fixture: the seed-leg ledger must depend on z here: \(booked)")
+    // (c) A chord rejected only for a cross-body corner cut while a moving wall is in range of the sliding body: the
+    // chord never meets the wall, so the ledger is the chord integral for every certified seed (independent of z), and
+    // it differs from the seed-leg integral that the earlier rule booked.
+    let blockCenter = Vec2(x: -0.01, y: -0.01)
+    let block = try fanKernel(boundary: square.vertices, center: blockCenter, mu: 60.0, mass: 1e-4)
+    let leftVertex = diamond[3].x
+    let wall = KinematicPolyline(vertices: [Vec2(x: leftVertex - 0.008, y: 0.001), Vec2(x: leftVertex - 0.5 * hContact, y: 0.001),
+                                            Vec2(x: leftVertex - 0.5 * hContact, y: 0.006), Vec2(x: leftVertex - 0.008, y: 0.006)])
+    let pair = try World(bodies: [body, block], configuration: WorldConfiguration(obstacles: [wall]))
+    let v0 = pair.externalFrames(offsets: [.zero], time: 0.0, intervals: [])
+    let v1 = pair.externalFrames(offsets: [Vec2(x: 0.25 * hContact, y: 0.0)], time: 0.0, intervals: [])
+    let b0 = block.state.positions
+    let pairChord = pair.acceptanceViolation(x0: [x0, b0], x: [x, b0], from: v0, to: v1)
+    try expect(pairChord?.reason == .acceptPathContact && (pairChord?.event).map { $0.pointOwner >= 0 && $0.edgeOwner >= 0 && $0.pointOwner != $0.edgeOwner } ?? false
+               && !pair.chordMeetsExternal(x0: [x0, b0], x: [x, b0], from: v0, to: v1, external: 0),
+               "(c) fixture: the chord must be rejected by a cross-body event only: \(String(describing: pairChord?.reason)) \(String(describing: pairChord?.event))")
+    let chordValue = pair.segmentLedger(x0: [x0, b0], x1: [x, b0], from: v0, to: v1, h: h).path
+    var crossValues: [String] = []
+    for (name, z, via) in [("x0", [x0, b0], [[x0, b0], [over, b0]]), ("over", [over, b0], [[over, b0]])] {
+        let accepted = pair.acceptance(x0: [x0, b0], x: [x, b0], from: v0, to: v1, via: via)
+        let value = pair.segmentLedger(x0: [x0, b0], x1: [x, b0], from: v0, to: v1, h: h, polylineSeed: z).path
+        let seedLeg = pair.pathExternalWork(x0: [x0, b0], x1: z, from: v0, to: v1, obstacle: 0)
+        try expect(accepted.violation == nil && accepted.polylineLegs > 0 && value == chordValue, "(c) z=\(name): the certified piece must book the chord integral: \(String(describing: accepted.violation?.reason)), \(value) vs \(chordValue)")
+        if name == "x0" {
+            try expect(!(abs(seedLeg - chordValue) <= 0.1 * abs(chordValue)), "(c) fixture: with z = x0 the seed-leg integral must differ from the chord integral: \(seedLeg) vs \(chordValue)")
+        }
+        crossValues.append("\(name):legs=\(accepted.polylineLegs),seedLeg=\(seedLeg)")
+    }
+    try expect(chordValue != 0.0, "(c) fixture: the wall must be in range along the chord: \(chordValue)")
+    print("W38 expected=\(expected) certifiedLeg=\(alongLeg) rel=\(abs(alongLeg - expected) / expected) chordIntegral=\(alongChord) legs=\(certified.polylineLegs) | chordMeetsSquare seeds \(seedValues.joined(separator: " ")) | crossBodyOnly chordEvent=(point owner \(pairChord!.event!.pointOwner), edge owner \(pairChord!.event!.edgeOwner)) booked=\(chordValue) \(crossValues.joined(separator: " "))")
 }
 
 @main

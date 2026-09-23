@@ -4,10 +4,12 @@
 # rebound protocol over tau and substeps (I3-D13). Kernel.swift and World.swift come from the fixed code commit;
 # single-threaded Accelerate. Masses from ../mass (normal-state 1.x construction of every shape).
 # Usage: SOURCE_COMMIT=<commit> run-multi-asset.sh <run> [<run> ...]
-#   runs: squeeze squeeze-hold0 squeeze-30mm stack drop-<shape>-<state> push-<shape> cost-<n> rebound-<tau>-<substeps>
+#   runs: squeeze squeeze-hold0 squeeze-30mm stack drop-<shape>-<state> drop10s-<shape>-<state> push-<shape> cost-<n>
+#         rebound-<tau>-<substeps>
 # CHORD_ONLY=1 builds World.swift with ../math/red-R41.diff of the same commit (acceptance by the straight chord only,
 # the rule before the solver-polyline certificate) and writes to multi-asset/chord-only/; it reproduces the chord
 # failures of the fa184f5 runs and re-examines each frozen acceptPathContact piece (chordAnalysis in the failure file).
+# OUTPUT_DIR=<dir> writes to multi-asset/<dir>/ instead (reruns at a later code commit, compared with compare-rerun.py).
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -20,6 +22,7 @@ if [ "${CHORD_ONLY:-0}" = 1 ]; then
   OUTPUT="$SOURCE/chord-only"
   SCRATCH="$SCRATCH-chord-only"
 fi
+[ -z "${OUTPUT_DIR:-}" ] || OUTPUT="$SOURCE/$OUTPUT_DIR"
 mkdir -p "$SCRATCH/module-cache" "$OUTPUT"
 if [ ! -x "$SCRATCH/multi-asset" ] || [ "$SOURCE/MultiAssetMain.swift" -nt "$SCRATCH/multi-asset" ]; then
   git -C "$ROOT" show "$SOURCE_COMMIT:data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift" > "$SCRATCH/Kernel.swift"
@@ -47,6 +50,7 @@ for run in "$@"; do
         squeeze-hold0) task="I3-D8"; args=(--mode squeeze --hold 0) ;;
         squeeze-30mm) task="I3-D8"; args=(--mode squeeze --approach 0.030) ;;
         stack) task="I3-D9"; args=(--mode stack) ;;
+        drop10s-*) task="I3-D10"; rest="${run#drop10s-}"; state="${rest##*-}"; shape="${rest%-*}"; args=(--mode drop --shape "$shape" --state "$state" --seconds 10) ;;
         drop-*) task="I3-D10"; rest="${run#drop-}"; state="${rest##*-}"; shape="${rest%-*}"; args=(--mode drop --shape "$shape" --state "$state") ;;
         push-*) task="I3-D11"; args=(--mode push --shape "${run#push-}") ;;
         cost-*) task="I3-D12"; args=(--mode cost --count "${run#cost-}") ;;

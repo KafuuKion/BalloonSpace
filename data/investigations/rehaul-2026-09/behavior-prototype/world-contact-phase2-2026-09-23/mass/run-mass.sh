@@ -23,6 +23,8 @@ pairs = [
     ("content_mass_kg", o["content_mass_kg"]),
     ("displaced_ambient_mass_kg", o["displaced_air_mass_kg"]),
     ("ambient_added_mass_kg", o["added_mass_kg"]),
+    # The ratio that scales gravity (W34 and the runners read it from this file) against the oracle's weight/inertia.
+    ("weight_to_inertia_ratio", (o["latex_mass_kg"] + o["content_mass_kg"] - o["displaced_air_mass_kg"]) / o["inertial_mass_kg"]),
 ]
 worst = max(abs(p[k] - v) / abs(v) for k, v in pairs)
 fields = " ".join(f"{k}={p[k]:.12e}/{v:.12e}" for k, v in pairs)
