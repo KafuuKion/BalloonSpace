@@ -1,0 +1,180 @@
+{
+ "task": "TSR-SSF-2026-09-23 stage A determinism",
+ "started": "2026-09-23 17:07:03",
+ "cli": {
+  "round": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 595116
+  },
+  "treble": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 936831
+  },
+  "notes": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 231947
+  },
+  "bunny": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 299786
+  },
+  "donut": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 1324170
+  },
+  "heart": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 535718
+  },
+  "rabbit-cookie": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 381267
+  },
+  "new-cloud-nodecal": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 667256
+  },
+  "new-flower6": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 365604
+  },
+  "new-glasses": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 1480656
+  },
+  "new-star5": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 337461
+  },
+  "new-tadpole": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 321939
+  },
+  "syn-chole": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 606263
+  },
+  "syn-disc": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 690390
+  },
+  "syn-ellhole25": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 1632454
+  },
+  "syn-ellhole5": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 1491849
+  },
+  "syn-offcentre": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 1408781
+  },
+  "syn-thinring": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 45013
+  },
+  "syn-uarm": {
+   "twoRunsByteIdentical": true,
+   "identicalToGeneratedAssets": true,
+   "bytes": 378420
+  }
+ },
+ "rk4": {
+  "round": {
+   "maxDiff_mm_120_240": 1.2412670766236365e-12,
+   "maxDiff_mm_240_480": 1.680072297996111e-12
+  },
+  "treble": {
+   "maxDiff_mm_120_240": 3.1697608627266775e-12,
+   "maxDiff_mm_240_480": 1.2911564428300668e-12
+  },
+  "notes": {
+   "maxDiff_mm_120_240": 1.2875715499064634e-12,
+   "maxDiff_mm_240_480": 1.3743915342634358e-12
+  },
+  "bunny": {
+   "maxDiff_mm_120_240": 1.012983452169639e-12,
+   "maxDiff_mm_240_480": 1.3334236103572997e-12
+  },
+  "donut": {
+   "maxDiff_mm_120_240": 4.245786650252757e-12,
+   "maxDiff_mm_240_480": 1.447553722489536e-12
+  },
+  "heart": {
+   "maxDiff_mm_120_240": 1.342635627393543e-12,
+   "maxDiff_mm_240_480": 1.4655364458042814e-12
+  },
+  "rabbit-cookie": {
+   "maxDiff_mm_120_240": 1.1105699151271773e-12,
+   "maxDiff_mm_240_480": 1.2658490090568384e-12
+  },
+  "new-cloud-nodecal": {
+   "maxDiff_mm_120_240": 1.8073121439532109e-12,
+   "maxDiff_mm_240_480": 2.7755575615628914e-12
+  },
+  "new-flower6": {
+   "maxDiff_mm_120_240": 2.220446049250313e-12,
+   "maxDiff_mm_240_480": 2.342018036142089e-12
+  },
+  "new-glasses": {
+   "maxDiff_mm_120_240": 2.268878675608915e-11,
+   "maxDiff_mm_240_480": 3.1264164235997257e-12
+  },
+  "new-star5": {
+   "maxDiff_mm_120_240": 2.355138688025663e-12,
+   "maxDiff_mm_240_480": 2.791609379366768e-12
+  },
+  "new-tadpole": {
+   "maxDiff_mm_120_240": 1.9003957039824483e-12,
+   "maxDiff_mm_240_480": 3.4421390178013258e-12
+  },
+  "syn-chole": {
+   "maxDiff_mm_120_240": 1.2588308695936153e-11,
+   "maxDiff_mm_240_480": 2.830524433501838e-12
+  },
+  "syn-disc": {
+   "maxDiff_mm_120_240": 1.7235296186091125e-12,
+   "maxDiff_mm_240_480": 3.834691684006084e-12
+  },
+  "syn-ellhole25": {
+   "maxDiff_mm_120_240": 3.2878350919498196e-12,
+   "maxDiff_mm_240_480": 2.895107444979072e-12
+  },
+  "syn-ellhole5": {
+   "maxDiff_mm_120_240": 7.395285487712795e-12,
+   "maxDiff_mm_240_480": 2.6950077933603725e-12
+  },
+  "syn-offcentre": {
+   "maxDiff_mm_120_240": 2.8206875982171632e-11,
+   "maxDiff_mm_240_480": 3.967397163063965e-12
+  },
+  "syn-thinring": {
+   "maxDiff_mm_120_240": 3.395038773686749e-10,
+   "maxDiff_mm_240_480": 2.3093706409668854e-11
+  },
+  "syn-uarm": {
+   "maxDiff_mm_120_240": 1.5895974606912447e-12,
+   "maxDiff_mm_240_480": 3.2770391163218097e-12
+  }
+ },
+ "finished": "2026-09-23 17:07:41"
+}

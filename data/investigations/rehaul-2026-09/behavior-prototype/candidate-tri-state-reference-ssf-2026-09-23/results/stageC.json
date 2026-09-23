@@ -1,0 +1,1928 @@
+{
+ "task": "TSR-SSF-2026-09-23 stage C",
+ "started": "2026-09-23 17:26:28",
+ "legacy": {
+  "round": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 1.5436753927372056,
+    "NM": 6.316541633797358,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 8,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 0,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    -0.011792647105043973,
+    0.967955669715542
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 0.27221306076476276,
+    "minRing5Gap_mm": 5.9908286777156725
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05424744751756826,
+     1.7612350681735667
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": []
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.2507067156855376,
+    "knotPairRatios": [
+     1.2792206296051942,
+     1.5905596788099108,
+     1.1971717109283062,
+     1.1831747591018416,
+     1.6598320411374061,
+     1.0506192544197719
+    ],
+    "bodyScale": 1.3271153183403341,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.02442612399735193,
+   "X_mat_knotWidth": 0.9639106805013478,
+   "X_mat_lipWidth": 0.7916563390539844
+  },
+  "treble": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 0.3096255610301778,
+    "NM": 5.8252033295116785,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 472,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 472,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    0.16181719840518785,
+    0.2653302126718178
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 0.24872565610864994,
+    "minRing5Gap_mm": 0.9732992853469167
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05389802430627429,
+     1.7267816500360236
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": [
+     {
+      "ratioD": 0.05266590823891964,
+      "ratioM": 1.725899501502013,
+      "minPathArea_mm2": 37.17870447643434
+     }
+    ]
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.20078728427969983,
+    "knotPairRatios": [
+     1.5008345736503965,
+     1.5599835995531004,
+     1.170226860553069,
+     1.4187224487586476,
+     1.4741493182816126,
+     1.0502219657933278
+    ],
+    "bodyScale": 1.3140706411894392,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.04906377883823027,
+   "X_mat_knotWidth": 1.1421262499951348,
+   "X_mat_lipWidth": 0.7992127157203002
+  },
+  "notes": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 3.9457462178086753,
+    "NM": 5.537013854568607,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 14,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 0,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    0.11836811935401995,
+    1.0405894926186896
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 1.225938183297979,
+    "minRing5Gap_mm": 5.123181592293184
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05378426014470529,
+     1.7264924851107826
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": []
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.2005815460847704,
+    "knotPairRatios": [
+     1.2635744912401348,
+     1.4431062365744989,
+     1.1656992045292769,
+     1.1859211610712537,
+     1.5482424490890834,
+     1.0504043594974886
+    ],
+    "bodyScale": 1.3139606101823533,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.026985157084695354,
+   "X_mat_knotWidth": 0.9616532500656729,
+   "X_mat_lipWidth": 0.7994184539152296
+  },
+  "bunny": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 0.3195963337602499,
+    "NM": 12.53051803165307,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 195,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 9,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    -0.21336455508025626,
+    0.39832669380094265
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 0.9671656271066048,
+    "minRing5Gap_mm": 6.47375158203061
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.060178415389300494,
+     1.7237874067021945
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": []
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.20010007339387403,
+    "knotPairRatios": [
+     1.3643184054682678,
+     1.3863878972923487,
+     1.152212775973409,
+     1.2906273097877332,
+     1.3677537938932463,
+     1.0502132874529921
+    ],
+    "bodyScale": 1.312930846123357,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.008719366228043013,
+   "X_mat_knotWidth": 1.039139578064329,
+   "X_mat_lipWidth": 0.799899926606126
+  },
+  "donut": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 1.117632918220165,
+    "NM": 7.6136363753339875,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 394,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 0,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    -0.4474379820741827,
+    0.9939896076929183
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 0.4718175883581441,
+    "minRing5Gap_mm": 4.513348636311149
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05916156453546943,
+     1.7259160598793692
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": [
+     {
+      "ratioD": 0.05265885482869737,
+      "ratioM": 1.724731050010331,
+      "minPathArea_mm2": 271.08961761078064
+     }
+    ]
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.2006529317003849,
+    "knotPairRatios": [
+     1.1631003124665544,
+     1.3041872065511928,
+     1.1187073267897718,
+     1.1213086246130035,
+     1.3263504473086598,
+     1.0501352130191033
+    ],
+    "bodyScale": 1.3137412454054145,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.021434324989201038,
+   "X_mat_knotWidth": 0.8853343963541519,
+   "X_mat_lipWidth": 0.7993470682996151
+  },
+  "heart": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 1.2787577143110904,
+    "NM": 6.244700912164854,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 352,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 0,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    0.09857754254834812,
+    0.9753685953058812
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 0.5251338273537891,
+    "minRing5Gap_mm": 4.821113701394444
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.053993195924135866,
+     1.7263648721185911
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": []
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.20049815534723137,
+    "knotPairRatios": [
+     1.16493133267817,
+     1.280184435313503,
+     1.1126650377882903,
+     1.1258148416128237,
+     1.3664051395915693,
+     1.0504751067687124
+    ],
+    "bodyScale": 1.3139120488520497,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.04028023542560813,
+   "X_mat_knotWidth": 0.8866128700897123,
+   "X_mat_lipWidth": 0.7995018446527686
+  },
+  "rabbit-cookie": {
+   "passed": false,
+   "failed": [
+    "C6"
+   ],
+   "C1": {
+    "DN": 2.190121072563289,
+    "NM": 4.734440731184221,
+    "nonPos": [
+     0,
+     0
+    ],
+    "worstDN": {
+     "tri": 133,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 0,
+     "fill": 0.5
+    }
+   },
+   "C2": [
+    -0.1361197079563889,
+    0.97591273413641
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 0,
+    "firstDN": [],
+    "firstNM": [],
+    "minNonAdjGap_mm": 0.7025952345604786,
+    "minRing5Gap_mm": 5.3536376806382036
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05728816094267529,
+     1.7225862734821398
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": true,
+    "holes": []
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.23119596624657957,
+    "knotPairRatios": [
+     1.049098063425393,
+     1.0850061878655572,
+     1.0305275094622002,
+     1.035488150861357,
+     1.1115350853778105,
+     1.0090347995297269
+    ],
+    "bodyScale": 1.312473342008187,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.03546472040643019,
+   "X_mat_knotWidth": 0.7993290452819337,
+   "X_mat_lipWidth": 0.7688040337534204
+  }
+ },
+ "edits": {
+  "treble-expand-hole-1.00": {
+   "shape": "treble",
+   "edit": {
+    "alpha": 1.1776274461946894,
+    "fromRatio": 0.7210811823016285,
+    "toRatio": 1.0
+   },
+   "raw": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.31140287681037593,
+     "NM": 5.3730771842030505,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 472,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 472,
+      "fill": 1.0
+     }
+    },
+    "C2": [
+     0.09307534657956307,
+     0.7060376050771437
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.24911141917192361,
+     "minRing5Gap_mm": 0.9718471932896068
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05860219503328992,
+      1.7221532365738481
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186316,
+       "ratioM": 0.9999999999999951,
+       "minPathArea_mm2": 37.233239928810555
+      }
+     ]
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 0.0007721626721892694,
+     "knotPairRatios": [
+      1.3133216773785295,
+      1.3133216773781968,
+      1.3133216773785092,
+      1.3133216773785228,
+      1.3133216773783443,
+      1.3133216773785312
+     ],
+     "bodyScale": 1.312308361847111,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.025645278854676094,
+    "X_mat_knotWidth": 1.000772162672188,
+    "X_mat_lipWidth": 1.0007721626721893
+   }
+  },
+  "treble-shrink-hole-0.45": {
+   "shape": "treble",
+   "edit": {
+    "alpha": 0.7899765065582405,
+    "fromRatio": 0.7210811823016285,
+    "toRatio": 0.45
+   },
+   "raw": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.31140287681037593,
+     "NM": 5.03319067471751,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 472,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 472,
+      "fill": 1.0
+     }
+    },
+    "C2": [
+     0.09307534657956307,
+     0.4627302647590816
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.24911141917192361,
+     "minRing5Gap_mm": 0.9718471932896068
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05860219503328992,
+      1.7274600280290302
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186316,
+       "ratioM": 0.45000000000001256,
+       "minPathArea_mm2": 37.233239928810555
+      }
+     ]
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 0.0007662156816969912,
+     "knotPairRatios": [
+      1.3133216773785295,
+      1.3133216773781968,
+      1.3133216773785092,
+      1.3133216773785228,
+      1.3133216773783443,
+      1.3133216773785312
+     ],
+     "bodyScale": 1.3143287366671361,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.025645278854676094,
+    "X_mat_knotWidth": 0.9992337843185561,
+    "X_mat_lipWidth": 0.9992337843185575
+   }
+  },
+  "donut-expand-hole-1.00": {
+   "shape": "donut",
+   "edit": {
+    "alpha": 1.1777430512638551,
+    "fromRatio": 0.720939629271701,
+    "toRatio": 1.0
+   },
+   "raw": {
+    "passed": false,
+    "failed": [
+     "C6"
+    ],
+    "C1": {
+     "DN": 1.134045916883532,
+     "NM": 7.6136363753339875,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 394,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.08626439586822399,
+     0.9708431192974435
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.0944591301504,
+     "minRing5Gap_mm": 4.516348212993658
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.06570224695351128,
+      1.705278986684084
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186874,
+       "ratioM": 1.0000000000000047,
+       "minPathArea_mm2": 271.5236289307227
+      }
+     ]
+    },
+    "C6": {
+     "passed": false,
+     "roles": true,
+     "knotSimDev": 0.005729971377516074,
+     "knotPairRatios": [
+      1.3133458702671652,
+      1.3133458702672085,
+      1.3133458702671683,
+      1.3133458702671552,
+      1.3133458702671577,
+      1.313345870267155
+     ],
+     "bodyScale": 1.305863310872958,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.02799885917927084,
+    "X_mat_knotWidth": 1.005729971377483,
+    "X_mat_lipWidth": 1.0057299713774752
+   },
+   "knotRescaled": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 1.134045916883532,
+     "NM": 7.6136363753339875,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 394,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.08626439586822399,
+     0.9708430486478252
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.0944591301504,
+     "minRing5Gap_mm": 4.516348212993658
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.06570224695351128,
+      1.7052725618848354
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186874,
+       "ratioM": 1.0000000000000047,
+       "minPathArea_mm2": 271.5236289307227
+      }
+     ]
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 1.8838024360423589e-06,
+     "knotPairRatios": [
+      1.3058633108729585,
+      1.305863310872964,
+      1.305863310872959,
+      1.305863310872957,
+      1.3058633108729558,
+      1.3058633108729574
+     ],
+     "bodyScale": 1.3058608508891119,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.02799885917927084,
+    "X_mat_knotWidth": 1.0000018838024318,
+    "X_mat_lipWidth": 1.0000018838024312
+   }
+  },
+  "donut-shrink-hole-0.45": {
+   "shape": "donut",
+   "edit": {
+    "alpha": 0.7900540567961999,
+    "fromRatio": 0.720939629271701,
+    "toRatio": 0.45
+   },
+   "raw": {
+    "passed": false,
+    "failed": [
+     "C6"
+    ],
+    "C1": {
+     "DN": 1.134045916883532,
+     "NM": 7.6136363753339875,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 394,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.08626439586822399,
+     0.6496748107812172
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.0944591301504,
+     "minRing5Gap_mm": 4.516348212993658
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.06570224695351128,
+      1.7438405400153516
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186874,
+       "ratioM": 0.45000000000000245,
+       "minPathArea_mm2": 271.5236289307227
+      }
+     ]
+    },
+    "C6": {
+     "passed": false,
+     "roles": true,
+     "knotSimDev": 0.0054520467803949035,
+     "knotPairRatios": [
+      1.3133458702671652,
+      1.3133458702672085,
+      1.3133458702671683,
+      1.3133458702671552,
+      1.3133458702671577,
+      1.313345870267155
+     ],
+     "bodyScale": 1.3205455463615603,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.02799885917927084,
+    "X_mat_knotWidth": 0.9945479532196129,
+    "X_mat_lipWidth": 0.9945479532196051
+   },
+   "knotRescaled": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 1.134045916883532,
+     "NM": 7.6136363753339875,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 394,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.08626439586822399,
+     0.6496748792507101
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.0944591301504,
+     "minRing5Gap_mm": 4.516348212993658
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.06570224695351128,
+      1.7438467303878875
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186874,
+       "ratioM": 0.45000000000000245,
+       "minPathArea_mm2": 271.5236289307227
+      }
+     ]
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 1.7749203311545614e-06,
+     "knotPairRatios": [
+      1.3205455463615612,
+      1.3205455463615616,
+      1.3205455463615599,
+      1.320545546361561,
+      1.320545546361567,
+      1.3205455463615592
+     ],
+     "bodyScale": 1.3205478902288579,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.02799885917927084,
+    "X_mat_knotWidth": 0.9999982250796703,
+    "X_mat_lipWidth": 0.9999982250796688
+   }
+  },
+  "bunny-ear-lengthen-max": {
+   "shape": "bunny",
+   "edit": {
+    "tipVertex": 60,
+    "mode": "lengthen",
+    "key": "max"
+   },
+   "raw": {
+    "passed": false,
+    "failed": [
+     "C6"
+    ],
+    "C1": {
+     "DN": 0.9108785896217128,
+     "NM": 12.53051803165307,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 0,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 9,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.02572719784995149,
+     1.1852556565689927
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.9153292891685928,
+     "minRing5Gap_mm": 7.632692222857628
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05908963122105132,
+      1.7345420642826799
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": false,
+     "roles": true,
+     "knotSimDev": 0.0027993591576765953,
+     "knotPairRatios": [
+      1.3133333333333337,
+      1.3133333333333361,
+      1.3133333333333068,
+      1.313333333333329,
+      1.3133333333332957,
+      1.3133333333332968
+     ],
+     "bodyScale": 1.317020145739115,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.030894655767078942,
+    "X_mat_knotWidth": 0.9972006408423523,
+    "X_mat_lipWidth": 0.9972006408423243
+   },
+   "knotRescaled": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.9108785896217128,
+     "NM": 12.53051803165307,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 0,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 9,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.02572719784995149,
+     1.185255720903056
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.9153292891685928,
+     "minRing5Gap_mm": 7.632692222857628
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05908963122105132,
+      1.7345486142326705
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 1.8880866560211373e-06,
+     "knotPairRatios": [
+      1.317020145739112,
+      1.3170201457391169,
+      1.317020145739112,
+      1.3170201457391113,
+      1.3170201457391109,
+      1.3170201457391109
+     ],
+     "bodyScale": 1.3170226323919687,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.030894655767078942,
+    "X_mat_knotWidth": 0.9999981119133449,
+    "X_mat_lipWidth": 0.999998111913344
+   }
+  },
+  "bunny-ear-bend-deflated": {
+   "shape": "bunny",
+   "edit": {
+    "tipVertex": 60,
+    "mode": "bend",
+    "key": "deflated"
+   },
+   "raw": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.9108785896216371,
+     "NM": 12.53051803165307,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 0,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 9,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.025796790325317134,
+     1.3133333333330086
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.9153292891685928,
+     "minRing5Gap_mm": 6.888977395484643
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05900539648151825,
+      1.7248444444444457
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 2.90878432451791e-14,
+     "knotPairRatios": [
+      1.3133333333333337,
+      1.3133333333333361,
+      1.3133333333333068,
+      1.313333333333329,
+      1.3133333333332957,
+      1.3133333333332968
+     ],
+     "bodyScale": 1.313333333333334,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.013862830234452164,
+    "X_mat_knotWidth": 0.9999999999999998,
+    "X_mat_lipWidth": 0.9999999999999718
+   }
+  },
+  "bunny-ear-bend-max": {
+   "shape": "bunny",
+   "edit": {
+    "tipVertex": 60,
+    "mode": "bend",
+    "key": "max"
+   },
+   "raw": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.9108785896217128,
+     "NM": 12.53051803165307,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 0,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 9,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.02572719784995149,
+     0.34159105110232063
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.9153292891685928,
+     "minRing5Gap_mm": 7.632692222857628
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05908963122105132,
+      1.7221363126749205
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 0.0007859621573294007,
+     "knotPairRatios": [
+      1.3133333333333337,
+      1.3133333333333361,
+      1.3133333333333068,
+      1.313333333333329,
+      1.3133333333332957,
+      1.3133333333332968
+     ],
+     "bodyScale": 1.3123019136901846,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.030894655767078942,
+    "X_mat_knotWidth": 1.0007859621573276,
+    "X_mat_lipWidth": 1.0007859621572996
+   }
+  },
+  "rabbit-cookie-neck-plus8mm-max": {
+   "shape": "rabbit-cookie",
+   "edit": {
+    "key": "max",
+    "delta_mm": 8.0,
+    "uJ_mm": -12.504450878726708,
+    "Lb_mm": 32.14492204943201
+   },
+   "raw": {
+    "passed": false,
+    "failed": [
+     "C6"
+    ],
+    "C1": {
+     "DN": 2.3758235655030115,
+     "NM": 4.734440731184221,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 133,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.10931007031148525,
+     1.2656428118376188
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.1055605155139008,
+     "minRing5Gap_mm": 6.106461610768539
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.056774989413842625,
+      1.733790423695774
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": false,
+     "roles": true,
+     "knotSimDev": 0.002583227136834898,
+     "knotPairRatios": [
+      1.313333333333309,
+      1.3133333333333375,
+      1.31333333333338,
+      1.3133333333333028,
+      1.3133333333329278,
+      1.3133333333333972
+     ],
+     "bodyScale": 1.3167347582925628,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.025171055463082424,
+    "X_mat_knotWidth": 0.9974167728634546,
+    "X_mat_lipWidth": 0.9974167728635216
+   },
+   "knotRescaled": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 2.3758235655030115,
+     "NM": 4.734440731184221,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 133,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.10931007031148525,
+     1.2656451653647298
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.1055605155139008,
+     "minRing5Gap_mm": 6.106461610768539
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.056774989413842625,
+      1.7337925252079178
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 6.06045057804927e-07,
+     "knotPairRatios": [
+      1.3167347582925637,
+      1.3167347582925624,
+      1.3167347582925621,
+      1.3167347582925641,
+      1.3167347582925724,
+      1.3167347582925621
+     ],
+     "bodyScale": 1.3167355562936385,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.025171055463082424,
+    "X_mat_knotWidth": 0.9999993939549434,
+    "X_mat_lipWidth": 0.9999993939549422
+   }
+  },
+  "rabbit-cookie-neck-plus5mm-deflated": {
+   "shape": "rabbit-cookie",
+   "edit": {
+    "key": "deflated",
+    "delta_mm": 5.0,
+    "uJ_mm": -9.330732381588135,
+    "Lb_mm": 23.986312392216238
+   },
+   "raw": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 2.3241212025292572,
+     "NM": 4.734440731184221,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 133,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 0,
+      "fill": 0.5
+     }
+    },
+    "C2": [
+     0.11026469306860025,
+     1.3133333333329271
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 1.1055605155139008,
+     "minRing5Gap_mm": 6.106461610768539
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05875028267226742,
+      1.7248444444444462
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": []
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 3.091971123581061e-13,
+     "knotPairRatios": [
+      1.3133333333333075,
+      1.3133333333333375,
+      1.313333333333378,
+      1.3133333333333006,
+      1.3133333333329278,
+      1.3133333333333947
+     ],
+     "bodyScale": 1.313333333333334,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.027879743830983947,
+    "X_mat_knotWidth": 0.9999999999999799,
+    "X_mat_lipWidth": 1.0000000000000464
+   }
+  },
+  "treble-neck-plus8mm-max": {
+   "shape": "treble",
+   "edit": {
+    "key": "max",
+    "delta_mm": 8.0,
+    "uJ_mm": -28.785990752603553,
+    "Lb_mm": 31.49614251674803
+   },
+   "raw": {
+    "passed": false,
+    "failed": [
+     "C6"
+    ],
+    "C1": {
+     "DN": 0.31140287681037593,
+     "NM": 5.3971501818912335,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 472,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 472,
+      "fill": 1.0
+     }
+    },
+    "C2": [
+     0.09307534657956307,
+     0.6150445904668306
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.24911141917192361,
+     "minRing5Gap_mm": 0.9718471932896068
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05860219503328992,
+      1.7324267363265198
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186316,
+       "ratioM": 0.7210811823016285,
+       "minPathArea_mm2": 37.233239928810555
+      }
+     ]
+    },
+    "C6": {
+     "passed": false,
+     "roles": true,
+     "knotSimDev": 0.0021995994947408004,
+     "knotPairRatios": [
+      1.3133216773785295,
+      1.3133216773781968,
+      1.3133216773785092,
+      1.3133216773785228,
+      1.3133216773783443,
+      1.3133216773785312
+     ],
+     "bodyScale": 1.3162168272463772,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.025645278854676094,
+    "X_mat_knotWidth": 0.997800400505512,
+    "X_mat_lipWidth": 0.9978004005055133
+   },
+   "knotRescaled": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.31140287681037593,
+     "NM": 5.397152619248172,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 472,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 472,
+      "fill": 1.0
+     }
+    },
+    "C2": [
+     0.09307534657956307,
+     0.6150446214822354
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.24911141917192361,
+     "minRing5Gap_mm": 0.9718471932896068
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.05860219503328992,
+      1.7324307971320478
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186316,
+       "ratioM": 0.7210811823016285,
+       "minPathArea_mm2": 37.233239928810555
+      }
+     ]
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 1.1719971492185621e-06,
+     "knotPairRatios": [
+      1.3162168272463783,
+      1.3162168272463786,
+      1.316216827246377,
+      1.3162168272463786,
+      1.3162168272463997,
+      1.316216827246376
+     ],
+     "bodyScale": 1.3162183698505532,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.025645278854676094,
+    "X_mat_knotWidth": 0.9999988280028526,
+    "X_mat_lipWidth": 0.9999988280028508
+   }
+  },
+  "treble-neck-plus5mm-deflated": {
+   "shape": "treble",
+   "edit": {
+    "key": "deflated",
+    "delta_mm": 5.0,
+    "uJ_mm": -21.480092366906586,
+    "Lb_mm": 23.502406301572638
+   },
+   "raw": {
+    "passed": true,
+    "failed": [],
+    "C1": {
+     "DN": 0.31415977387183364,
+     "NM": 5.391396816467489,
+     "nonPos": [
+      0,
+      0
+     ],
+     "worstDN": {
+      "tri": 472,
+      "fill": 0.0
+     },
+     "worstNM": {
+      "tri": 472,
+      "fill": 1.0
+     }
+    },
+    "C2": [
+     0.10551604098756025,
+     0.615462441457075
+    ],
+    "C3": {
+     "DN": 0,
+     "NM": 0,
+     "firstDN": [],
+     "firstNM": [],
+     "minNonAdjGap_mm": 0.24911141917192361,
+     "minRing5Gap_mm": 0.9718471932896068
+    },
+    "C4": {
+     "passed": true,
+     "netRatio_D_M": [
+      0.06025386969773984,
+      1.7248444438437591
+     ],
+     "areaTableError": null,
+     "chords": {
+      "DN": true,
+      "NM": true
+     }
+    },
+    "C5": {
+     "passed": true,
+     "holes": [
+      {
+       "ratioD": 0.05274316104186316,
+       "ratioM": 0.7210811823016285,
+       "minPathArea_mm2": 37.233239928810555
+      }
+     ]
+    },
+    "C6": {
+     "passed": true,
+     "roles": true,
+     "knotSimDev": 8.874918617673977e-06,
+     "knotPairRatios": [
+      1.3133216773785295,
+      1.3133216773781968,
+      1.3133216773785092,
+      1.3133216773785228,
+      1.3133216773783443,
+      1.3133216773785312
+     ],
+     "bodyScale": 1.313333333104646,
+     "order": true,
+     "axis": true
+    },
+    "deflTriRatioMin": 0.029648417988394803,
+    "X_mat_knotWidth": 0.9999911250816357,
+    "X_mat_lipWidth": 0.999991125081637
+   }
+  }
+ },
+ "R7": {
+  "treble-hole-closed-to-point": {
+   "passed": false,
+   "failed": [
+    "C1",
+    "C3",
+    "C5",
+    "C6"
+   ],
+   "C1": {
+    "DN": 0.31140287681037593,
+    "NM": -1.6940658945086007e-15,
+    "nonPos": [
+     0,
+     43
+    ],
+    "worstDN": {
+     "tri": 472,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 483,
+     "fill": 1.0
+    }
+   },
+   "C2": [
+    0.09307534657956307,
+    -0.5199875288300261
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 5040,
+    "firstDN": [],
+    "firstNM": [
+     {
+      "t": 0.9999999814162417,
+      "vertex": 110,
+      "edge": [
+       96,
+       97
+      ],
+      "u": 0.594752205923034
+     },
+     {
+      "t": 0.9999999834976413,
+      "vertex": 135,
+      "edge": [
+       117,
+       118
+      ],
+      "u": 0.17155711561739745
+     }
+    ],
+    "minNonAdjGap_mm": 0.0,
+    "minRing5Gap_mm": 0.0
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05860219503328992,
+     1.7318019483105433
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": false,
+    "holes": [
+     {
+      "ratioD": 0.05274316104186316,
+      "ratioM": 0.0,
+      "minPathArea_mm2": -0.0
+     }
+    ]
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.0020196258217831664,
+    "knotPairRatios": [
+     1.3133216773785295,
+     1.3133216773781968,
+     1.3133216773785092,
+     1.3133216773785228,
+     1.3133216773783443,
+     1.3133216773785312
+    ],
+    "bodyScale": 1.3159794634835846,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.025645278854676094,
+   "X_mat_knotWidth": 0.9979803741784696,
+   "X_mat_lipWidth": 0.997980374178471
+  },
+  "treble-hole-collapsed-slit": {
+   "passed": false,
+   "failed": [
+    "C1",
+    "C3",
+    "C5",
+    "C6"
+   ],
+   "C1": {
+    "DN": 0.31140287681037593,
+    "NM": -0.5583890764691429,
+    "nonPos": [
+     0,
+     19
+    ],
+    "worstDN": {
+     "tri": 472,
+     "fill": 0.0
+    },
+    "worstNM": {
+     "tri": 541,
+     "fill": 1.0
+    }
+   },
+   "C2": [
+    0.09307534657956307,
+    -0.48543540057839424
+   ],
+   "C3": {
+    "DN": 0,
+    "NM": 46,
+    "firstDN": [],
+    "firstNM": [
+     {
+      "t": 0.9831930673536754,
+      "vertex": 125,
+      "edge": [
+       126,
+       127
+      ],
+      "u": 0.6133346810213174
+     },
+     {
+      "t": 0.9832537694048622,
+      "vertex": 127,
+      "edge": [
+       124,
+       125
+      ],
+      "u": 0.795992762547166
+     }
+    ],
+    "minNonAdjGap_mm": 0.014170576964200968,
+    "minRing5Gap_mm": 0.05623519993024572
+   },
+   "C4": {
+    "passed": true,
+    "netRatio_D_M": [
+     0.05860219503328992,
+     1.7317991653087565
+    ],
+    "areaTableError": null,
+    "chords": {
+     "DN": true,
+     "NM": true
+    }
+   },
+   "C5": {
+    "passed": false,
+    "holes": [
+     {
+      "ratioD": 0.05274316104186316,
+      "ratioM": 0.0002884324729293465,
+      "minPathArea_mm2": -0.20361455884895796
+     }
+    ]
+   },
+   "C6": {
+    "passed": false,
+    "roles": true,
+    "knotSimDev": 0.0020188239447225254,
+    "knotPairRatios": [
+     1.3133216773785295,
+     1.3133216773781968,
+     1.3133216773785092,
+     1.3133216773785228,
+     1.3133216773783443,
+     1.3133216773785312
+    ],
+    "bodyScale": 1.3159784060951596,
+    "order": true,
+    "axis": true
+   },
+   "deflTriRatioMin": 0.025645278854676094,
+   "X_mat_knotWidth": 0.9979811760555302,
+   "X_mat_lipWidth": 0.9979811760555315
+  }
+ },
+ "finished": "2026-09-23 17:26:31"
+}

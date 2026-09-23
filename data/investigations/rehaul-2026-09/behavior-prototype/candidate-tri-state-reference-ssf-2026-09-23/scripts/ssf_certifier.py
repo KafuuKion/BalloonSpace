@@ -1,0 +1,518 @@
+"""Independent tri-state certifier (design doc section 3.5, C1-C7).
+
+The certified object is the path the 2.x data Kernel actually replays:
+  fill <= 0.5: lerp(deflated, normal, 2f); fill > 0.5: lerp(normal, max, 2f-1)
+  (data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift:334-349),
+  interior material points rebuilt from each keyframe boundary with the asset meanValueWeights
+  (probe/AssetAdapter.swift:316-337).
+This file does not import the generator. The only shared module is areatable_replica.py (a replica of the Swift
+AreaTableBuilder). Generator-only checks (C5 target band, C7) read the generator's declared constants from its sidecar
+JSON and recompute the geometric quantities here with their own code.
+
+mode='generator': C1-C7 with the C5 target band.  mode='manual': C1, C3-C6 with C5 reduced to hole area > 0.
+"""
+import json
+import math
+
+import numpy as np
+
+from areatable_replica import build as build_area_tables
+
+NFILL = 65
+
+
+def cross2(u, v):
+    return u[..., 0] * v[..., 1] - u[..., 1] * v[..., 0]
+
+
+def shoelace(Q):
+    x, y = Q[:, 0], Q[:, 1]
+    return 0.5 * np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)
+
+
+def smooth(t):
+    t = np.clip(t, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+class Asset:
+    def __init__(self, source):
+        if isinstance(source, str):
+            with open(source) as f:
+                d = json.load(f)
+        else:
+            d = source
+        self.d = d
+        self.nb = d['vertexCount']
+        kf = d['keyframes']
+        self.D = np.array([[p['x'], p['y']] for p in kf['deflated']], float)
+        self.N = np.array([[p['x'], p['y']] for p in kf['standard']], float)
+        self.M = np.array([[p['x'], p['y']] for p in kf['max']], float)
+        self.loops = d['loops']
+        W = d['interior']['meanValueWeights']
+        self.Wm = np.zeros((len(W), self.nb))
+        for i, m in enumerate(W):
+            self.Wm[i, m['indices']] = m['weights']
+        self.T = np.array(d['interior']['triangles'], int)
+        self.noz = d['nozzle']
+        nzt = [t for t in d['throats'] if t['isNozzle']]
+        self.root = (nzt[0]['vertexIDs'][0], nzt[0]['vertexIDs'][-1]) if nzt else None
+        ax = np.array([self.noz['axis']['x'], self.noz['axis']['y']], float)
+        self.ax = ax / np.linalg.norm(ax)
+        self.pp = np.array([-self.ax[1], self.ax[0]])
+        E = []
+        ring = []
+        for li, L in enumerate(self.loops):
+            s, c = L['start'], L['count']
+            for i in range(c):
+                E.append((s + i, s + (i + 1) % c))
+                ring.append((li, i, c))
+        self.E = np.array(E, int)
+        self.ring = np.array(ring, int)
+
+    def mat(self, B):
+        return np.vstack([B, self.Wm @ B])
+
+    def loop_ids(self, L):
+        return np.arange(L['start'], L['start'] + L['count'])
+
+    def net(self, B):
+        v = 0.0
+        for L in self.loops:
+            a = abs(shoelace(B[self.loop_ids(L)]))
+            v += a if L['kind'] == 'outer' else -a
+        return v
+
+
+# ------------------------------------------------------------------ C1 / C2
+def chord_triangle_min(X0, X1, T, sign):
+    """Kernel.swift:2811-2830 referenceSegmentStaysPositive, vectorised. Returns (min value of 2*oriented area on
+    t in [0,1], argmin t) per triangle."""
+    e1 = X0[T[:, 1]] - X0[T[:, 0]]
+    e2 = X0[T[:, 2]] - X0[T[:, 0]]
+    d0 = X1[T[:, 0]] - X0[T[:, 0]]
+    de1 = X1[T[:, 1]] - X0[T[:, 1]] - d0
+    de2 = X1[T[:, 2]] - X0[T[:, 2]] - d0
+    a = sign * cross2(e1, e2)
+    b = sign * (cross2(de1, e2) + cross2(e1, de2))
+    c = sign * cross2(de1, de2)
+    m = np.minimum(a, a + b + c)
+    tm = np.where(a <= a + b + c, 0.0, 1.0)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        v = np.where(c > 0, -b / (2 * np.where(c > 0, c, 1)), -1.0)
+    inside = (v > 0) & (v < 1)
+    mv = a + b * v + c * v * v
+    better = inside & (mv < m)
+    m = np.where(better, mv, m)
+    tm = np.where(better, v, tm)
+    return m, tm
+
+
+def affine(X0, X1, T):
+    a, b, c = X0[T[:, 0]], X0[T[:, 1]], X0[T[:, 2]]
+    E0 = np.stack([b - a, c - a], -1)
+    a1, b1, c1 = X1[T[:, 0]], X1[T[:, 1]], X1[T[:, 2]]
+    E1 = np.stack([b1 - a1, c1 - a1], -1)
+    return E1 @ np.linalg.inv(E0)
+
+
+def tri_area(X, T):
+    return 0.5 * cross2(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]])
+
+
+# ------------------------------------------------------------------ C3
+def ccd_contacts(P0, P1, E, nb):
+    """Exact vertex-edge contact times on the linear chord P(t) = P0 + t (P1 - P0), t in [0,1].
+    For every boundary edge (a,b) and every boundary vertex p not in {a,b}: cross(e(t), w(t)) = 0 is quadratic in t;
+    each real root in [0,1] whose projection parameter lies in [0,1] is a contact."""
+    d = P1 - P0
+    hits = []
+    V = np.arange(nb)
+    for (a, b) in E:
+        m = (V != a) & (V != b)
+        idx = V[m]
+        q0, qd = P0[a], d[a]
+        e0 = P0[b] - q0
+        ed = d[b] - qd
+        w0 = P0[idx] - q0
+        wd = d[idx] - qd
+        c0 = e0[0] * w0[:, 1] - e0[1] * w0[:, 0]
+        c1 = e0[0] * wd[:, 1] - e0[1] * wd[:, 0] + ed[0] * w0[:, 1] - ed[1] * w0[:, 0]
+        c2 = ed[0] * wd[:, 1] - ed[1] * wd[:, 0]
+        scale = np.abs(c0) + np.abs(c1) + np.abs(c2) + 1e-300
+        quad = np.abs(c2) > 1e-13 * scale
+        disc = c1 * c1 - 4 * c2 * c0
+        ok = quad & (disc >= 0)
+        sq = np.sqrt(np.where(ok, disc, 0.0))
+        qq = -0.5 * (c1 + np.where(c1 >= 0, 1.0, -1.0) * sq)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            r1 = np.where(ok, qq / np.where(quad, c2, 1.0), np.nan)
+            r2 = np.where(ok & (np.abs(qq) > 0), c0 / np.where(np.abs(qq) > 0, qq, 1.0), np.nan)
+            lin = (~quad) & (np.abs(c1) > 1e-13 * scale)
+            r3 = np.where(lin, -c0 / np.where(lin, c1, 1.0), np.nan)
+            r4 = np.where((~quad) & (~lin) & (np.abs(c0) <= 1e-13 * scale), 0.0, np.nan)  # identically collinear
+        for r in (r1, r2, r3, r4):
+            sel = np.isfinite(r) & (r >= 0) & (r <= 1)
+            for k in np.nonzero(sel)[0]:
+                t = r[k]
+                e = e0 + t * ed
+                w = w0[k] + t * wd[k]
+                ee = e @ e
+                u = (e @ w) / ee if ee > 0 else 0.0   # zero-length edge: the vertex touches the edge point itself
+                if 0 <= u <= 1:
+                    hits.append(dict(t=float(t), vertex=int(idx[k]), edge=[int(a), int(b)], u=float(u)))
+    # de-duplicate roots found by two formulas
+    seen = set()
+    out = []
+    for h in hits:
+        key = (h['vertex'], h['edge'][0], round(h['t'], 12))
+        if key not in seen:
+            seen.add(key)
+            out.append(h)
+    return out
+
+
+def seg_seg_dist(A, B, C, D):
+    def ps(p, a, b):
+        ab = b - a
+        t = np.clip(np.einsum('ij,ij->i', p - a, ab) / np.maximum(np.einsum('ij,ij->i', ab, ab), 1e-300), 0, 1)
+        return np.linalg.norm(p - (a + t[:, None] * ab), axis=1)
+    d1 = cross2(D - C, A - C)
+    d2 = cross2(D - C, B - C)
+    d3 = cross2(B - A, C - A)
+    d4 = cross2(B - A, D - A)
+    crossing = (d1 * d2 < 0) & (d3 * d4 < 0)
+    g = np.minimum.reduce([ps(A, C, D), ps(B, C, D), ps(C, A, B), ps(D, A, B)])
+    return np.where(crossing, 0.0, g)
+
+
+class GapPairs:
+    def __init__(self, asset):
+        E = asset.E
+        R = asset.ring
+        n = len(E)
+        I, J = np.triu_indices(n, 1)
+        share = (E[I, 0] == E[J, 0]) | (E[I, 0] == E[J, 1]) | (E[I, 1] == E[J, 0]) | (E[I, 1] == E[J, 1])
+        same = R[I, 0] == R[J, 0]
+        sep = np.minimum((R[I, 1] - R[J, 1]) % R[I, 2], (R[J, 1] - R[I, 1]) % R[I, 2])
+        self.nonadj = (I[~share], J[~share])
+        far = ~share & (~same | (sep >= 5))
+        self.far = (I[far], J[far])
+        self.E = E
+
+    def gaps(self, B, which):
+        I, J = which
+        E = self.E
+        return seg_seg_dist(B[E[I, 0]], B[E[I, 1]], B[E[J, 0]], B[E[J, 1]])
+
+
+def replay(D, N, M, f):
+    if f <= 0.5:
+        t = f / 0.5
+        return D + (N - D) * t
+    t = (f - 0.5) / 0.5
+    return N + (M - N) * t
+
+
+def poly_area_quadratic(P0, P1):
+    """signed shoelace area of P0 + t (P1-P0) = A0 + A1 t + A2 t^2."""
+    d = P1 - P0
+    P0n, dn = np.roll(P0, -1, 0), np.roll(d, -1, 0)
+    A0 = 0.5 * np.sum(cross2(P0, P0n))
+    A1 = 0.5 * np.sum(cross2(P0, dn) + cross2(d, P0n))
+    A2 = 0.5 * np.sum(cross2(d, dn))
+    return A0, A1, A2
+
+
+def quad_min(A0, A1, A2, end0=None, end1=None):
+    """Minimum of A0 + A1 t + A2 t^2 on [0,1]; the endpoint values are taken exactly from end0/end1 when given
+    (shoelace of the key frames), so that a hole collapsed to a point in a key frame gives exactly 0."""
+    cands = [A0 if end0 is None else end0, A0 + A1 + A2 if end1 is None else end1]
+    if A2 > 0:
+        v = -A1 / (2 * A2)
+        if 0 < v < 1:
+            cands.append(A0 + A1 * v + A2 * v * v)
+    return min(cands)
+
+
+def pca_std(Q):
+    C = Q - Q.mean(0)
+    return np.sqrt(np.linalg.eigvalsh(np.cov(C.T)))
+
+
+def ring_gap(B, ids, minsep=5):
+    Q = B[ids]
+    n = len(ids)
+    A = Q
+    Bn = np.roll(Q, -1, 0)
+    I, J = np.triu_indices(n, 1)
+    sep = np.minimum((I - J) % n, (J - I) % n)
+    m = sep >= minsep
+    I, J = I[m], J[m]
+    return float(seg_seg_dist(A[I], Bn[I], A[J], Bn[J]).min())
+
+
+# ------------------------------------------------------------------ neck frame (independent re-implementation for C7)
+def junction(asset, beta_J):
+    P = asset.N
+    n = [L for L in asset.loops if L['kind'] == 'outer'][0]['count']
+    lip = asset.noz['lips']
+    O = (P[lip[0]] + P[lip[1]]) / 2
+    u = (P[:n] - O) @ asset.ax
+    w = (P[:n] - O) @ asset.pp
+    r0, r1 = asset.root
+    hwr = 0.5 * np.linalg.norm(P[r0] - P[r1])
+    uJ = []
+    walked = []
+    for start, step in ((r0, -1), (r1, 1)):
+        j = start
+        ok = False
+        for _ in range(n // 4):
+            j = (j + step) % n
+            if abs(w[j]) >= beta_J * hwr:
+                uJ.append(u[j])
+                ok = True
+                break
+            walked.append(j)
+        if not ok:
+            return None
+    neck = list(asset.noz['vertices']) + walked
+    a1 = float(np.max(np.abs(w[neck])))
+    return dict(O=O, uJ=float(max(uJ)), a1=a1, a2=2 * a1, hwr=float(hwr), neck=neck)
+
+
+# ------------------------------------------------------------------ main entry
+def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=None, advected=None):
+    """asset_src: path or dict. sidecar: generator sidecar dict (generator mode). reference: normal-compile asset (path or
+    dict) used for the 'other fields unchanged' and C6 index/role comparison. advected: optional dict with generator
+    passive-run interior points for the report-only comparison."""
+    A = Asset(asset_src)
+    nb = A.nb
+    out = dict(mode=mode, checks={}, report={})
+    ck = out['checks']
+    rp = out['report']
+    XD, XN, XM = A.mat(A.D), A.mat(A.N), A.mat(A.M)
+    T = A.T
+    aN = tri_area(XN, T)
+    sign = np.where(aN > 0, 1.0, -1.0)
+    majority = 1.0 if (aN > 0).sum() >= (aN < 0).sum() else -1.0
+    normal_ok = bool(np.all(sign == majority) and np.all(aN != 0))
+
+    # C1
+    c1 = {}
+    for lab, X0, X1, f0, f1 in (('DN', XD, XN, 0.0, 0.5), ('NM', XN, XM, 0.5, 1.0)):
+        m, tm = chord_triangle_min(X0, X1, T, majority)
+        i = int(np.argmin(m))
+        c1[lab] = dict(minTri_mm2=float(0.5 * m[i] * 1e6), triangle=i, t=float(tm[i]), fill=float(f0 + (f1 - f0) * tm[i]),
+                       nonPositive=int((m <= 0).sum()),
+                       minChordAreaRatio=float(np.min(0.5 * m / np.abs(aN))))
+    ck['C1'] = dict(passed=bool(normal_ok and c1['DN']['nonPositive'] == 0 and c1['NM']['nonPositive'] == 0),
+                    normalOrientationConsistent=normal_ok, **c1)
+
+    # C2 (report; generator mode also requires > 0 per section 10.1)
+    c2 = {}
+    for lab, X1 in (('DN', XD), ('NM', XM)):
+        Am = affine(XN, X1, T)
+        Ssym = 0.5 * (Am + np.swapaxes(Am, 1, 2))
+        lam = np.linalg.eigvalsh(Ssym)[:, 0]
+        c2[lab] = dict(lambdaMin=float(lam.min()), triangle=int(np.argmin(lam)), nonPositive=int((lam <= 0).sum()))
+    ck['C2'] = dict(allPositive=bool(c2['DN']['nonPositive'] == 0 and c2['NM']['nonPositive'] == 0), **c2)
+
+    # C3
+    hits = {}
+    for lab, P1 in (('DN', A.D[:nb]), ('NM', A.M[:nb])):
+        h = ccd_contacts(A.N[:nb], P1, A.E, nb)
+        hits[lab] = dict(count=len(h), first=sorted(h, key=lambda x: x['t'])[:5])
+    gp = GapPairs(A)
+    g_na, g_far = [], []
+    for k in range(NFILL):
+        f = k / (NFILL - 1)
+        B = replay(A.D, A.N, A.M, f)
+        g_na.append(float(gp.gaps(B, gp.nonadj).min()))
+        g_far.append(float(gp.gaps(B, gp.far).min()))
+    base = gp.gaps(A.N, gp.nonadj).min()
+    ck['C3'] = dict(passed=bool(hits['DN']['count'] == 0 and hits['NM']['count'] == 0 and base > 0),
+                    contactsDN=hits['DN'], contactsNM=hits['NM'], normalSimple=bool(base > 0),
+                    minNonAdjacentGap_mm=min(g_na) * 1e3, minNonAdjacentGapFill=float(np.argmin(g_na) / (NFILL - 1)),
+                    minRingSep5Gap_mm=min(g_far) * 1e3, minRingSep5GapFill=float(np.argmin(g_far) / (NFILL - 1)),
+                    ringSep5Gap_mm_D_N_M=[g_far[0] * 1e3, g_far[NFILL // 2] * 1e3, g_far[-1] * 1e3])
+
+    # C4
+    def net_quad(P0, P1):
+        tot = np.zeros(3)
+        for L in A.loops:
+            ids = A.loop_ids(L)
+            q = np.array(poly_area_quadratic(P0[ids], P1[ids]))
+            s = np.sign(shoelace(A.N[ids]))
+            tot += (1 if L['kind'] == 'outer' else -1) * s * q
+        return tot
+    mono = {}
+    for lab, P0, P1 in (('DN', A.D, A.N), ('NM', A.N, A.M)):
+        a0, a1, a2 = net_quad(P0[:nb], P1[:nb])
+        mono[lab] = dict(dA_dt_start=float(a1), dA_dt_end=float(a1 + 2 * a2), monotoneIncreasing=bool(a1 > 0 and a1 + 2 * a2 > 0))
+    chambers = [(c['name'], c['vertexIDs']) for c in A.d['chambers']]
+    throats = [(t['name'], t['vertexIDs']) for t in A.d['throats']]
+    tabs, err = build_area_tables(chambers, throats, [tuple(q) for q in A.D.tolist()], [tuple(q) for q in A.N.tolist()],
+                                  [tuple(q) for q in A.M.tolist()])
+    An = A.net(A.N)
+    ck['C4'] = dict(passed=bool(mono['DN']['monotoneIncreasing'] and mono['NM']['monotoneIncreasing'] and err is None),
+                    netRatio_D_M=[A.net(A.D) / An, A.net(A.M) / An], chords=mono, areaTableError=err,
+                    areaTableWorstRelDrop={t['regionName']: t['worstRelDrop'] for t in (tabs or [])})
+
+    # C5
+    holes = [L for L in A.loops if L['kind'] == 'hole']
+    hole_rep = []
+    area_pos = True
+    for L in holes:
+        ids = A.loop_ids(L)
+        mins = []
+        hn = abs(shoelace(A.N[ids]))
+        s = np.sign(shoelace(A.N[ids]))
+        for P0, P1 in ((A.D, A.N), (A.N, A.M)):
+            q = poly_area_quadratic(P0[ids], P1[ids])
+            mins.append(quad_min(*(s * np.array(q)), end0=s * shoelace(P0[ids]), end1=s * shoelace(P1[ids])))
+        hm = abs(shoelace(A.M[ids]))
+        hd = abs(shoelace(A.D[ids]))
+        sN, sM = pca_std(A.N[ids]), pca_std(A.M[ids])
+        gN, gM = ring_gap(A.N, ids), ring_gap(A.M, ids)
+        pos = bool(min(mins) > 1e-9 * hn)   # strictly positive up to 1e-9 of the normal hole area (round-off)
+        area_pos &= pos
+        hole_rep.append(dict(start=L['start'], holeRatio_D=hd / hn, holeRatio_M=hm / hn, minPathArea_mm2=min(mins) * 1e6,
+                             pcaStd_mm_N=(sN * 1e3).tolist(), pcaStd_mm_M=(sM * 1e3).tolist(), pcaMinorRatio=float(sM[0] / sN[0]),
+                             aspect_N=float(sN[1] / sN[0]) if sN[0] > 0 else float('inf'),
+                             aspect_M=float(sM[1] / sM[0]) if sM[0] > 0 else float('inf'),
+                             ringGap5_mm_N=gN * 1e3, ringGap5_mm_M=gM * 1e3, ringGap5Ratio=gM / gN))
+    c5 = dict(holes=hole_rep, allHoleAreasPositive=area_pos)
+    if mode == 'generator' and sidecar is not None:
+        rho = sidecar['params']['rho_H'] if sidecar['params'].get('sink', True) else None
+        band = all(abs(h['holeRatio_M'] - rho) <= 0.005 for h in hole_rep) if rho is not None else None
+        slit = [h for h in hole_rep if h['pcaMinorRatio'] < 0.6 or h['ringGap5Ratio'] < 0.6]
+        c5.update(targetBandOK=band, slitWarning=bool(slit))
+        c5['passed'] = bool(area_pos and (band is not False) and not slit)
+    else:
+        c5['passed'] = bool(area_pos)
+    ck['C5'] = c5
+
+    # C6
+    n_out = [L for L in A.loops if L['kind'] == 'outer'][0]['count']
+    exp_vertices = [n_out - 3, n_out - 2, n_out - 1, 0, 1, 2]
+    roles_ok = (A.noz['vertices'] == exp_vertices and A.noz['lips'] == [n_out - 1, 0] and A.noz['knot'] == [n_out - 2, 1]
+                and A.root == (n_out - 3, 2))
+    if reference is not None:
+        R = Asset(reference)
+        roles_ok = roles_ok and R.noz == A.noz and R.root == A.root
+    kl = list(A.noz['knot']) + list(A.noz['lips'])
+    pairs = [(i, j) for a_, i in enumerate(kl) for j in kl[a_ + 1:]]
+    body = math.sqrt(A.net(A.M) / An)
+    ratios = np.array([np.linalg.norm(A.M[i] - A.M[j]) / np.linalg.norm(A.N[i] - A.N[j]) for i, j in pairs])
+    sim_dev = float(np.max(np.abs(ratios / body - 1)))
+    order = {}
+    axis_ok = True
+    for lab, B in (('D', A.D), ('N', A.N), ('M', A.M)):
+        uk = float(np.min(B[kl] @ A.ax))
+        ur = float(np.max(B[list(A.root)] @ A.ax))
+        order[lab] = dict(u_k_minus_u_r_mm=(uk - ur) * 1e3)
+        lm = (B[A.noz['lips'][0]] + B[A.noz['lips'][1]]) / 2
+        rm = (B[A.root[0]] + B[A.root[1]]) / 2
+        order[lab]['axisDot'] = float((lm - rm) @ A.ax / np.linalg.norm(lm - rm))
+        axis_ok &= order[lab]['axisDot'] > 0
+    order_ok = all(v['u_k_minus_u_r_mm'] > 0 for v in order.values())
+    ck['C6'] = dict(passed=bool(roles_ok and sim_dev < 1e-3 and order_ok and axis_ok), rolesUnchanged=bool(roles_ok),
+                    knotBlockSimilarityDev=sim_dev, bodyScale=body, knotBlockPairRatios=ratios.tolist(),
+                    orderAndAxis=order, orderOK=bool(order_ok), axisOK=bool(axis_ok))
+
+    # other fields unchanged versus the normal compile (section 3.4)
+    if reference is not None:
+        Rd = R.d
+        diff = []
+        for k in Rd:
+            if k in ('keyframes', 'areaTables'):
+                continue
+            if Rd[k] != A.d.get(k):
+                diff.append(k)
+        if Rd['keyframes']['standard'] != A.d['keyframes']['standard']:
+            diff.append('keyframes.standard')
+        if set(A.d) != set(Rd):
+            diff.append('keyset')
+        rp['fieldsChangedVersusNormal'] = diff
+
+    # C7 (generator only)
+    if mode == 'generator' and sidecar is not None:
+        jn = junction(A, sidecar['params']['beta_J'])
+        c7 = dict(junctionFound=jn is not None)
+        if jn is not None:
+            R_ = XN - jn['O']
+            u = R_ @ A.ax
+            w = np.abs(R_ @ A.pp)
+            c7['slabContamination'] = int(np.sum((u > jn['uJ']) & (w > jn['a2'])))
+            Lb = sidecar['params']['Lb_factor'] * 2 * jn['hwr']
+            c7['bandLateralPoints'] = int(np.sum((u > jn['uJ'] - Lb) & (u <= jn['uJ']) & (w > jn['a2'])))
+            c7['uJ_mm'] = jn['uJ'] * 1e3
+            c7['a1_mm'] = jn['a1'] * 1e3
+            c7['matchesSidecar'] = bool(abs(jn['uJ'] - sidecar['neck']['uJ']) < 1e-12 and abs(jn['a1'] - sidecar['neck']['a1']) < 1e-12)
+        if sidecar['params'].get('sink', True):
+            law = math.exp(-sidecar['kappa'] * sidecar['s_m'])
+        else:
+            law = math.exp(sidecar['s_m'])
+        c7['holeLawTarget'] = law
+        c7['holeLawDev'] = [abs(h['holeRatio_M'] - law) for h in hole_rep]
+        c7['passed'] = bool(jn is not None and c7['slabContamination'] == 0 and all(x <= 0.005 for x in c7['holeLawDev']))
+        ck['C7'] = c7
+
+    # report-only quantities
+    rD = tri_area(XD, T) / aN
+    i = int(np.argmin(rD))
+    cen = XN[T[i]].mean(0)
+    sb = sigma_b if sigma_b is not None else (sidecar['sigma_b'] if sidecar else None)
+    rp['deflatedTriAreaRatio'] = dict(min=float(rD.min()), median=float(np.median(rD)), triangle=i,
+                                      centroidNormal_mm=(cen * 1e3).tolist(),
+                                      overCompressedFlag=(bool(rD.min() < sb * sb / 4) if sb else None),
+                                      threshold=(sb * sb / 4 if sb else None))
+    rM = tri_area(XM, T) / aN
+    rp['maxTriAreaRatio'] = dict(min=float(rM.min()), median=float(np.median(rM)), max=float(rM.max()))
+    if advected is not None:
+        rp['advected'] = advected
+
+    # author-geometry contribution (section 8.3), max in X_mat (269 normalisation) relative to normal
+    lam269 = math.sqrt(A.net(A.M) / An)
+
+    def dist(B, i, j):
+        return float(np.linalg.norm(B[i] - B[j]))
+
+    r0, r1 = A.root
+    l0, l1 = A.noz['lips']
+    k0, k1 = A.noz['knot']
+
+    def axial(B):
+        return float(np.linalg.norm((B[l0] + B[l1]) / 2 - (B[r0] + B[r1]) / 2))
+
+    quad = [k0, l0, l1, k1]
+    qa = lambda B: abs(shoelace(B[quad]))
+    contrib = dict(scale269=lam269,
+                   rootWidth=dist(A.M, r0, r1) / dist(A.N, r0, r1) / lam269,
+                   neckSpecAxial=axial(A.M) / axial(A.N) / lam269,
+                   knotWidth=dist(A.M, k0, k1) / dist(A.N, k0, k1) / lam269,
+                   lipWidth=dist(A.M, l0, l1) / dist(A.N, l0, l1) / lam269,
+                   knotBlockArea=qa(A.M) / qa(A.N) / lam269 ** 2,
+                   raw=dict(rootWidth=dist(A.M, r0, r1) / dist(A.N, r0, r1), knotWidth=dist(A.M, k0, k1) / dist(A.N, k0, k1),
+                            lipWidth=dist(A.M, l0, l1) / dist(A.N, l0, l1)),
+                   deflated=dict(rootWidth=dist(A.D, r0, r1) / dist(A.N, r0, r1), knotWidth=dist(A.D, k0, k1) / dist(A.N, k0, k1),
+                                 lipWidth=dist(A.D, l0, l1) / dist(A.N, l0, l1), neckSpecAxial=axial(A.D) / axial(A.N)),
+                   mm_N=dict(rootWidth=dist(A.N, r0, r1) * 1e3, knotWidth=dist(A.N, k0, k1) * 1e3, lipWidth=dist(A.N, l0, l1) * 1e3,
+                             neckSpecAxial=axial(A.N) * 1e3))
+    jn = junction(A, sidecar['params']['beta_J'] if sidecar else 1.5)
+    if jn is not None:
+        def span(B):
+            v = B[jn['neck']]
+            lm = (B[l0] + B[l1]) / 2
+            return float(-((v - lm) @ A.ax).min())
+        contrib['upperNeck_mm_N_D_Mraw'] = [span(A.N) * 1e3, span(A.D) * 1e3, span(A.M) * 1e3]
+        contrib['upperNeck'] = span(A.M) / span(A.N) / lam269
+    rp['authorContribution'] = contrib
+
+    keys = ['C1', 'C3', 'C4', 'C5', 'C6'] + (['C7'] if 'C7' in ck else [])
+    out['passedAll'] = bool(all(ck[k]['passed'] for k in keys))
+    if mode == 'generator':
+        out['passedAllWithC2'] = bool(out['passedAll'] and ck['C2']['allPositive'])
+    out['failed'] = [k for k in keys if not ck[k]['passed']]
+    return out

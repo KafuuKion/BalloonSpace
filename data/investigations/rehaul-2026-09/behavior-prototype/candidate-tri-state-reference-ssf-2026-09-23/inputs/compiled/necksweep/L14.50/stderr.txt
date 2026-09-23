@@ -1,0 +1,2 @@
+rabbit-cookie: regions c1: defl 3.16e-03 std 5.50e-02 max 9.49e-02; t0: defl 6.79e-04 std 1.29e-02 max 2.20e-02; t1: defl 2.66e-04 std 5.11e-03 max 8.76e-03; nozzle: defl 2.22e-05 std 2.24e-05 max 3.31e-05; 
+rabbit-cookie: ok (1 chambers, 2 throats, warnings: 2)

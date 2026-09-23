@@ -1,0 +1,2 @@
+syn-disc: regions c0: defl 3.87e-03 std 7.32e-02 max 1.26e-01; nozzle: defl 3.31e-05 std 3.37e-05 max 4.61e-05; 
+syn-disc: ok (1 chambers, 0 throats, warnings: 0)

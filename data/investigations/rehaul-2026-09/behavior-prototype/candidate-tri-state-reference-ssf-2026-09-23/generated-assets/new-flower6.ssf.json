@@ -1,0 +1,63 @@
+{
+ "generator": "ssf_generator.py",
+ "normalSource": "~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-tri-state-ssf-2026-09-23/data/investigations/rehaul-2026-09/behavior-prototype/candidate-tri-state-reference-ssf-2026-09-23/inputs/compiled/new-flower6.balloonmesh",
+ "params": {
+  "rho_H": 0.72,
+  "beta_J": 1.5,
+  "Lb_factor": 3.0,
+  "rk4_steps": 240,
+  "chi_factor": 1.5,
+  "sigma_n": 0.98,
+  "sink": true
+ },
+ "rho_A": 1.7248444444444448,
+ "sigma_b": 0.22965879265091868,
+ "kappa": 0.6026084190633183,
+ "s_m0": 0.5451368692834657,
+ "s_m": 0.545136869283473,
+ "netRatioMax": 1.724844444444443,
+ "holeRatioMax": [],
+ "lambdaCheck": {
+  "lambdaMax": 5.805714285714285,
+  "chamberLambdaStd": [
+   4.354285714285713
+  ],
+  "matchesGlobal": true
+ },
+ "knot": {
+  "u_k": -0.000812063922555839,
+  "u_r": -0.003297764366869904,
+  "h_k": 0.008014597366266363,
+  "k0": [
+   0.502052858263397,
+   -0.7063528609763243
+  ],
+  "k_final": [
+   0.5020673188292102,
+   -0.7701117604693661
+  ],
+  "c": [
+   0.5020067075214387,
+   -0.5028670115304451
+  ]
+ },
+ "neck": {
+  "O": [
+   0.5026875620644546,
+   -0.706827150457894
+  ],
+  "uJ": -0.013996413697682009,
+  "a1": 0.008649301167324042,
+  "a2": 0.017298602334648083,
+  "Lb": 0.02411743785361693,
+  "hwr": 0.0040195729756028215,
+  "neckVertices": [
+   93,
+   94,
+   95,
+   0,
+   1,
+   2
+  ]
+ }
+}

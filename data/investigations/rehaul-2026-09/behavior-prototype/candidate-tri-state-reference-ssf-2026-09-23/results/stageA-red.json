@@ -1,0 +1,227 @@
+{
+ "task": "TSR-SSF-2026-09-23 stage A red controls",
+ "started": "2026-09-23 17:18:41",
+ "R2": {
+  "treble": {
+   "C5passed": false,
+   "holeRatio_M": [
+    1.725899501502013
+   ],
+   "targetBandOK": false,
+   "failed": [
+    "C5",
+    "C6",
+    "C7"
+   ]
+  },
+  "donut": {
+   "C5passed": false,
+   "holeRatio_M": [
+    1.724731050010331
+   ],
+   "targetBandOK": false,
+   "failed": [
+    "C5",
+    "C6",
+    "C7"
+   ]
+  }
+ },
+ "R3": {
+  "C3passed": false,
+  "contactsNM": 2,
+  "firstContacts": [
+   {
+    "t": 0.12590425687881687,
+    "vertex": 96,
+    "edge": [
+     39,
+     40
+    ],
+    "u": 0.9438968748040756
+   },
+   {
+    "t": 0.21931992078331172,
+    "vertex": 40,
+    "edge": [
+     143,
+     96
+    ],
+    "u": 0.5993059054816716
+   }
+  ],
+  "failed": [
+   "C1",
+   "C3",
+   "C6"
+  ]
+ },
+ "R4": {
+  "vertex": 30,
+  "triangle": [
+   29,
+   30,
+   243
+  ],
+  "C1passed": false,
+  "nonPositiveNM": 1,
+  "minTri_mm2": -58.11952668661432,
+  "failed": [
+   "C1"
+  ]
+ },
+ "R5": {
+  "C7": {
+   "junctionFound": true,
+   "slabContamination": 26,
+   "bandLateralPoints": 13,
+   "uJ_mm": -13.026774054418023,
+   "a1_mm": 9.058501905282936,
+   "matchesSidecar": true,
+   "holeLawTarget": 0.7199999999999984,
+   "holeLawDev": [],
+   "passed": false
+  },
+  "generation": null
+ },
+ "R6": {
+  "treble": {
+   "noSink": {
+    "holeRatio_M": [
+     1.7248444444444295
+    ],
+    "netRatio_M": 1.7248444444444455,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     2.864375403532904e-14
+    ],
+    "failed": []
+   },
+   "rhoH1": {
+    "holeRatio_M": [
+     1.0009136451955503
+    ],
+    "netRatio_M": 1.724844444055001,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     0.0009136451955502611
+    ],
+    "failed": []
+   }
+  },
+  "donut": {
+   "noSink": {
+    "holeRatio_M": [
+     1.724844444444444
+    ],
+    "netRatio_M": 1.7248444444444457,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     1.509903313490213e-14
+    ],
+    "failed": []
+   },
+   "rhoH1": {
+    "holeRatio_M": [
+     1.0008205696413384
+    ],
+    "netRatio_M": 1.7248444439932502,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     0.0008205696413383645
+    ],
+    "failed": []
+   }
+  },
+  "syn-ellhole5": {
+   "noSink": {
+    "holeRatio_M": [
+     1.7248444444445248
+    ],
+    "netRatio_M": 1.724844444444444,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     6.572520305780927e-14
+    ],
+    "failed": []
+   },
+   "rhoH1": {
+    "holeRatio_M": [
+     1.0008781161424791
+    ],
+    "netRatio_M": 1.7248444443310906,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     0.000878116142479124
+    ],
+    "failed": []
+   }
+  },
+  "syn-chole": {
+   "noSink": {
+    "holeRatio_M": [
+     1.7248444444444475
+    ],
+    "netRatio_M": 1.7248444444444428,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     7.993605777301127e-15
+    ],
+    "failed": []
+   },
+   "rhoH1": {
+    "holeRatio_M": [
+     1.0055246072956228
+    ],
+    "netRatio_M": 1.7248433519060784,
+    "rho_A": 1.7248444444444448,
+    "C5": false,
+    "C7holeLawDev": [
+     0.005524607295622763
+    ],
+    "failed": [
+     "C5",
+     "C7"
+    ]
+   }
+  },
+  "new-glasses": {
+   "noSink": {
+    "holeRatio_M": [
+     1.7248444444444617,
+     1.7248444444444617
+    ],
+    "netRatio_M": 1.724844444444445,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     1.5543122344752192e-15,
+     1.5543122344752192e-15
+    ],
+    "failed": []
+   },
+   "rhoH1": {
+    "holeRatio_M": [
+     1.0008142727022018,
+     1.0008142727021756
+    ],
+    "netRatio_M": 1.7248444395521698,
+    "rho_A": 1.7248444444444448,
+    "C5": true,
+    "C7holeLawDev": [
+     0.0008142727022018015,
+     0.0008142727021756002
+    ],
+    "failed": []
+   }
+  }
+ },
+ "finished": "2026-09-23 17:18:46"
+}

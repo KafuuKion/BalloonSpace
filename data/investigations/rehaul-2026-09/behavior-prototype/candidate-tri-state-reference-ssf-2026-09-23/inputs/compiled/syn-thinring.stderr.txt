@@ -1,0 +1,2 @@
+syn-thinring: regions s0: defl 4.58e-03 std 1.33e-02 max 1.92e-02; s1: defl 6.82e-04 std 1.26e-02 max 1.82e-02; s2: defl 6.42e-04 std 1.21e-02 max 1.75e-02; s3: defl 6.42e-04 std 1.21e-02 max 1.75e-02; s4: defl 6.42e-04 std 1.21e-02 max 1.75e-02; s5: defl 6.72e-04 std 1.26e-02 max 1.81e-02; nozzle: defl 1.44e-04 std 1.77e-04 max 5.83e-04; 
+syn-thinring: ok (6 chambers, 0 throats, warnings: 0)

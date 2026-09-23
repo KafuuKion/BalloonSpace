@@ -1,0 +1,2 @@
+new-glasses: regions s0: defl 1.20e-03 std 1.35e-02 max 1.95e-02; s1: defl 2.11e-03 std 3.99e-02 max 5.75e-02; s2: defl 5.59e-04 std 1.06e-02 max 1.53e-02; s3: defl 2.95e-04 std 5.60e-03 max 8.06e-03; s4: defl 2.75e-04 std 5.22e-03 max 7.51e-03; s5: defl 3.92e-04 std 7.41e-03 max 1.07e-02; nozzle: defl 4.63e-05 std 4.70e-05 max 5.41e-05; 
+new-glasses: ok (6 chambers, 0 throats, warnings: 1)
