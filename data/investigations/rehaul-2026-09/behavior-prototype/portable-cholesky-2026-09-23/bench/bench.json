@@ -3,232 +3,232 @@
   "tri-state-donut": {
    "accelerate": {
     "frames": 270,
-    "maxSeconds": 0.028489,
-    "medianSeconds": 0.020443999999999997,
-    "p99Seconds": 0.02577116,
-    "totalSeconds": 5.00696
+    "maxSeconds": 0.017927,
+    "medianSeconds": 0.0119595,
+    "p99Seconds": 0.01572281,
+    "totalSeconds": 2.9540129999999998
    },
    "portable-1": {
     "frames": 270,
-    "maxSeconds": 0.032782,
-    "medianSeconds": 0.025638,
-    "p99Seconds": 0.03215614,
-    "totalSeconds": 6.299878999999999
+    "maxSeconds": 0.016642,
+    "medianSeconds": 0.012976999999999999,
+    "p99Seconds": 0.0163616,
+    "totalSeconds": 3.231077
    },
    "portable-1/accelerate": {
-    "median": 1.2540598708667583,
-    "p99": 1.2477567948047352,
-    "total": 1.2582243517024299
+    "median": 1.08507880764246,
+    "p99": 1.0406282337571973,
+    "total": 1.093792410527645
    },
    "portable-2": {
     "frames": 270,
-    "maxSeconds": 0.035457,
-    "medianSeconds": 0.0245695,
-    "p99Seconds": 0.0329392,
-    "totalSeconds": 6.075864000000001
+    "maxSeconds": 0.023868,
+    "medianSeconds": 0.0150975,
+    "p99Seconds": 0.02274602,
+    "totalSeconds": 3.762354
    },
    "portable-2/accelerate": {
-    "median": 1.2017951477206028,
-    "p99": 1.2781419229867805,
-    "total": 1.213483630785946
+    "median": 1.2623855512354196,
+    "p99": 1.4466892368476116,
+    "total": 1.2736416528972623
    }
   },
   "tri-state-round": {
    "accelerate": {
     "frames": 270,
-    "maxSeconds": 0.024964,
-    "medianSeconds": 0.012049,
-    "p99Seconds": 0.02212799,
-    "totalSeconds": 3.1205979999999998
+    "maxSeconds": 0.012876,
+    "medianSeconds": 0.0069724999999999995,
+    "p99Seconds": 0.01201611,
+    "totalSeconds": 1.90213
    },
    "portable-1": {
     "frames": 270,
-    "maxSeconds": 0.03063,
-    "medianSeconds": 0.015231999999999999,
-    "p99Seconds": 0.02663337,
-    "totalSeconds": 3.9400300000000006
+    "maxSeconds": 0.014063,
+    "medianSeconds": 0.0080585,
+    "p99Seconds": 0.012643350000000003,
+    "totalSeconds": 2.049465
    },
    "portable-1/accelerate": {
-    "median": 1.2641713005228647,
-    "p99": 1.2036054788528014,
-    "total": 1.2625881321464671
+    "median": 1.1557547508067407,
+    "p99": 1.0521999216052451,
+    "total": 1.0774579024567195
    },
    "portable-2": {
     "frames": 270,
-    "maxSeconds": 0.028771,
-    "medianSeconds": 0.0165895,
-    "p99Seconds": 0.026369,
-    "totalSeconds": 4.134365
+    "maxSeconds": 0.015289,
+    "medianSeconds": 0.00825,
+    "p99Seconds": 0.01286952,
+    "totalSeconds": 2.1354509999999998
    },
    "portable-2/accelerate": {
-    "median": 1.376836251971118,
-    "p99": 1.1916581668737196,
-    "total": 1.3248630550939275
+    "median": 1.183219792040158,
+    "p99": 1.07102215275992,
+    "total": 1.1226630146204517
    }
   },
   "tri-state-treble": {
    "accelerate": {
     "frames": 270,
-    "maxSeconds": 0.03964,
-    "medianSeconds": 0.0188775,
-    "p99Seconds": 0.03834216,
-    "totalSeconds": 5.701848
+    "maxSeconds": 0.022612,
+    "medianSeconds": 0.01217,
+    "p99Seconds": 0.01984061,
+    "totalSeconds": 3.505065
    },
    "portable-1": {
     "frames": 270,
-    "maxSeconds": 0.038298,
-    "medianSeconds": 0.0211645,
-    "p99Seconds": 0.03712795,
-    "totalSeconds": 6.14485
+    "maxSeconds": 0.025028,
+    "medianSeconds": 0.0126795,
+    "p99Seconds": 0.024325140000000002,
+    "totalSeconds": 3.611744
    },
    "portable-1/accelerate": {
-    "median": 1.1211495166203151,
-    "p99": 0.9683322483657676,
-    "total": 1.077694459761116
+    "median": 1.0418652423993426,
+    "p99": 1.2260278287814739,
+    "total": 1.0304356695239603
    },
    "portable-2": {
     "frames": 270,
-    "maxSeconds": 0.041663,
-    "medianSeconds": 0.0212515,
-    "p99Seconds": 0.04072455,
-    "totalSeconds": 5.989508
+    "maxSeconds": 0.026452,
+    "medianSeconds": 0.011804,
+    "p99Seconds": 0.026085479999999998,
+    "totalSeconds": 3.516337
    },
    "portable-2/accelerate": {
-    "median": 1.1257581777248047,
-    "p99": 1.0621349970893659,
-    "total": 1.0504503101450617
+    "median": 0.9699260476581758,
+    "p99": 1.314751915389698,
+    "total": 1.0032159175364794
    }
   },
   "two-ball-a": {
    "accelerate": {
     "frames": 69,
-    "maxSeconds": 0.092796,
-    "medianSeconds": 0.04125,
-    "p99Seconds": 0.09193443999999999,
-    "totalSeconds": 2.979187
+    "maxSeconds": 0.06683,
+    "medianSeconds": 0.033525,
+    "p99Seconds": 0.06649068,
+    "totalSeconds": 2.4385660000000002
    },
    "portable-1": {
     "frames": 69,
-    "maxSeconds": 0.098096,
-    "medianSeconds": 0.035684,
-    "p99Seconds": 0.09261383999999995,
-    "totalSeconds": 2.6872249999999998
+    "maxSeconds": 0.070825,
+    "medianSeconds": 0.034762,
+    "p99Seconds": 0.070468,
+    "totalSeconds": 2.55773
    },
    "portable-1/accelerate": {
-    "median": 0.8650666666666667,
-    "p99": 1.0073900488217469,
-    "total": 0.9019994381017371
+    "median": 1.0368978374347502,
+    "p99": 1.0598177067823642,
+    "total": 1.0488664239557182
    },
    "portable-2": {
     "frames": 69,
-    "maxSeconds": 0.089302,
-    "medianSeconds": 0.037785,
-    "p99Seconds": 0.08671119999999997,
-    "totalSeconds": 2.788114
+    "maxSeconds": 0.069597,
+    "medianSeconds": 0.035144,
+    "p99Seconds": 0.06776575999999998,
+    "totalSeconds": 2.545992
    },
    "portable-2/accelerate": {
-    "median": 0.9159999999999999,
-    "p99": 0.9431851654287553,
-    "total": 0.9358640461307062
+    "median": 1.0482923191648024,
+    "p99": 1.0191768229772953,
+    "total": 1.0440529393094138
    }
   },
   "two-ball-b": {
    "accelerate": {
     "frames": 69,
-    "maxSeconds": 0.083142,
-    "medianSeconds": 0.0338,
-    "p99Seconds": 0.08179355999999999,
-    "totalSeconds": 2.5536910000000006
+    "maxSeconds": 0.069395,
+    "medianSeconds": 0.033441,
+    "p99Seconds": 0.06859327999999999,
+    "totalSeconds": 2.413074
    },
    "portable-1": {
     "frames": 69,
-    "maxSeconds": 0.086731,
-    "medianSeconds": 0.060518,
-    "p99Seconds": 0.08640595999999999,
-    "totalSeconds": 4.0135179999999995
+    "maxSeconds": 0.07376,
+    "medianSeconds": 0.034257,
+    "p99Seconds": 0.07296032,
+    "totalSeconds": 2.553172
    },
    "portable-1/accelerate": {
-    "median": 1.7904733727810653,
-    "p99": 1.0563907476334322,
-    "total": 1.5716537357103888
+    "median": 1.0244011841751146,
+    "p99": 1.0636657118598207,
+    "total": 1.0580578962766993
    },
    "portable-2": {
     "frames": 69,
-    "maxSeconds": 0.110433,
-    "medianSeconds": 0.047161,
-    "p99Seconds": 0.10338003999999992,
-    "totalSeconds": 3.5359010000000004
+    "maxSeconds": 0.069177,
+    "medianSeconds": 0.033351,
+    "p99Seconds": 0.06643863999999998,
+    "totalSeconds": 2.43168
    },
    "portable-2/accelerate": {
-    "median": 1.3952958579881658,
-    "p99": 1.263914176128291,
-    "total": 1.3846236682511703
+    "median": 0.9973086929218624,
+    "p99": 0.9685881765677335,
+    "total": 1.0077104970672264
    }
   },
   "wall-push-0.3": {
    "accelerate": {
     "frames": 240,
-    "maxSeconds": 0.036273,
-    "medianSeconds": 0.018375,
-    "p99Seconds": 0.029677349999999998,
-    "totalSeconds": 4.668556000000001
+    "maxSeconds": 0.033971,
+    "medianSeconds": 0.015722,
+    "p99Seconds": 0.024588969999999984,
+    "totalSeconds": 3.890955
    },
    "portable-1": {
     "frames": 240,
-    "maxSeconds": 0.037172,
-    "medianSeconds": 0.017636,
-    "p99Seconds": 0.028079559999999962,
-    "totalSeconds": 4.46111
+    "maxSeconds": 0.032845,
+    "medianSeconds": 0.0167285,
+    "p99Seconds": 0.023414179999999996,
+    "totalSeconds": 4.114791
    },
    "portable-1/accelerate": {
-    "median": 0.95978231292517,
-    "p99": 0.9461612980943367,
-    "total": 0.9555652754299186
+    "median": 1.0640185727006743,
+    "p99": 0.9522228869285705,
+    "total": 1.0575272651572687
    },
    "portable-2": {
     "frames": 240,
-    "maxSeconds": 0.043945,
-    "medianSeconds": 0.022548,
-    "p99Seconds": 0.03518670999999998,
-    "totalSeconds": 5.893193999999999
+    "maxSeconds": 0.042996,
+    "medianSeconds": 0.016341500000000002,
+    "p99Seconds": 0.029430539999999897,
+    "totalSeconds": 4.087629
    },
    "portable-2/accelerate": {
-    "median": 1.2271020408163265,
-    "p99": 1.1856419120979462,
-    "total": 1.2623162279728461
+    "median": 1.0394033837934107,
+    "p99": 1.1969000734882314,
+    "total": 1.050546459673782
    }
   },
   "wall-push-1.0": {
    "accelerate": {
     "frames": 240,
-    "maxSeconds": 0.069667,
-    "medianSeconds": 0.0270645,
-    "p99Seconds": 0.05889351999999999,
-    "totalSeconds": 6.768305
+    "maxSeconds": 0.036559,
+    "medianSeconds": 0.015664,
+    "p99Seconds": 0.033182509999999985,
+    "totalSeconds": 4.022819
    },
    "portable-1": {
     "frames": 240,
-    "maxSeconds": 0.059113,
-    "medianSeconds": 0.0302645,
-    "p99Seconds": 0.056579839999999965,
-    "totalSeconds": 7.427397
+    "maxSeconds": 0.048615,
+    "medianSeconds": 0.017714,
+    "p99Seconds": 0.04047957999999993,
+    "totalSeconds": 4.478275999999999
    },
    "portable-1/accelerate": {
-    "median": 1.118236065694914,
-    "p99": 0.9607141838355047,
-    "total": 1.0973791813459943
+    "median": 1.1308733401430031,
+    "p99": 1.2199071137174358,
+    "total": 1.113218367517902
    },
    "portable-2": {
     "frames": 240,
-    "maxSeconds": 0.067418,
-    "medianSeconds": 0.030732000000000002,
-    "p99Seconds": 0.05622855,
-    "totalSeconds": 7.593350000000001
+    "maxSeconds": 0.039846,
+    "medianSeconds": 0.017681500000000003,
+    "p99Seconds": 0.03368724,
+    "totalSeconds": 4.547067
    },
    "portable-2/accelerate": {
-    "median": 1.1355096159175304,
-    "p99": 0.9547493510321681,
-    "total": 1.1218983187075644
+    "median": 1.1287985188968337,
+    "p99": 1.0152107239627146,
+    "total": 1.1303185651653729
    }
   }
  },
@@ -244,314 +244,314 @@
    "phases": {
     "denseSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.0000654188574585,
-      "medianMicroseconds": 50.937,
-      "p90Microseconds": 54.666,
+      "cpuOverWallMedian": 1.0015865424476513,
+      "medianMicroseconds": 24.708,
+      "p90Microseconds": 32.4713,
       "perSystemMedianMicroseconds": {
-       "1": 53.875,
-       "16": 43.666,
-       "32": 53.875,
-       "4": 54.167,
-       "48": 41.709,
-       "8": 51.208
+       "1": 26.5,
+       "16": 24.416,
+       "32": 24.791,
+       "4": 24.625,
+       "48": 28.959,
+       "8": 24.458
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9985637392128262,
-      "medianMicroseconds": 54.208,
-      "p90Microseconds": 55.271100000000004,
+      "cpuOverWallMedian": 1.0026876075203015,
+      "medianMicroseconds": 28.3545,
+      "p90Microseconds": 32.667,
       "perSystemMedianMicroseconds": {
-       "1": 54.084,
-       "16": 54.375,
-       "32": 54.167,
-       "4": 53.958,
-       "48": 54.25,
-       "8": 54.292
+       "1": 28.5,
+       "16": 28.792,
+       "32": 26.459,
+       "4": 28.375,
+       "48": 26.375,
+       "8": 28.334
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0642165812670554,
-      "p90": 1.011069037427286
+      "median": 1.1475837785332688,
+      "p90": 1.006026860643091
      },
      "portable": {
-      "cpuOverWallMedian": 1.001572200699367,
-      "medianMicroseconds": 59.583,
-      "p90Microseconds": 71.959,
+      "cpuOverWallMedian": 1.0013714403116034,
+      "medianMicroseconds": 33.6665,
+      "p90Microseconds": 39.6796,
       "perSystemMedianMicroseconds": {
-       "1": 58.75,
-       "16": 58.375,
-       "32": 58.459,
-       "4": 60.042,
-       "48": 58.708,
-       "8": 60.25
+       "1": 36.583,
+       "16": 34.125,
+       "32": 31.958,
+       "4": 31.917,
+       "48": 33.917,
+       "8": 29.042
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.169739089463455,
-      "p90": 1.316339223649069
+      "median": 1.3625748745345638,
+      "p90": 1.2219898802942908
      }
     },
     "kernelSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9757159650218821,
-      "medianMicroseconds": 732.8335,
-      "p90Microseconds": 893.858,
+      "cpuOverWallMedian": 0.9996960638972154,
+      "medianMicroseconds": 423.66650000000004,
+      "p90Microseconds": 588.2875000000001,
       "perSystemMedianMicroseconds": {
-       "1": 678.834,
-       "16": 725.5,
-       "32": 770.542,
-       "4": 809.958,
-       "48": 804.042,
-       "8": 782.25
+       "1": 426.708,
+       "16": 410.416,
+       "32": 422.583,
+       "4": 420.709,
+       "48": 488.75,
+       "8": 442.375
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.272275900396647,
-      "medianMicroseconds": 732.979,
-      "p90Microseconds": 902.8082999999999,
+      "cpuOverWallMedian": 1.9825947774251933,
+      "medianMicroseconds": 448.3745,
+      "p90Microseconds": 516.4251,
       "perSystemMedianMicroseconds": {
-       "1": 625.541,
-       "16": 745.041,
-       "32": 743.25,
-       "4": 778.708,
-       "48": 738.042,
-       "8": 734.375
+       "1": 384.125,
+       "16": 457.875,
+       "32": 426.625,
+       "4": 456.208,
+       "48": 447.917,
+       "8": 465.083
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.000198544416979,
-      "p90": 1.0100131117023061
+      "median": 1.0583194564592668,
+      "p90": 0.8778447612774365
      },
      "portable": {
-      "cpuOverWallMedian": 0.9828748194653023,
-      "medianMicroseconds": 972.6255,
-      "p90Microseconds": 1270.933,
+      "cpuOverWallMedian": 0.9999082531332671,
+      "medianMicroseconds": 489.5625,
+      "p90Microseconds": 565.65,
       "perSystemMedianMicroseconds": {
-       "1": 813.958,
-       "16": 1122.125,
-       "32": 982.417,
-       "4": 1110.625,
-       "48": 955.208,
-       "8": 1101.541
+       "1": 483.125,
+       "16": 514.375,
+       "32": 464.792,
+       "4": 489.334,
+       "48": 527.084,
+       "8": 445.25
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.327212115712505,
-      "p90": 1.4218511217665446
+      "median": 1.1555374333349462,
+      "p90": 0.9615196651297194
      }
     },
     "lowRankSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9996388298692562,
-      "medianMicroseconds": 43.07633333333334,
-      "p90Microseconds": 54.486333333333334,
+      "cpuOverWallMedian": 1.0005393908333842,
+      "medianMicroseconds": 24.666666666666668,
+      "p90Microseconds": 32.5,
       "perSystemMedianMicroseconds": {
-       "1": 53.875,
-       "16": 41.31933333333333,
-       "32": 43.31933333333333,
-       "4": 54.125,
-       "48": 41.47233333333333,
-       "8": 54.125
+       "1": 26.542,
+       "16": 24.416666666666668,
+       "32": 24.778000000000002,
+       "4": 24.597333333333335,
+       "48": 28.861,
+       "8": 24.471999999999998
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0003824008003488,
-      "medianMicroseconds": 54.153,
-      "p90Microseconds": 54.8611,
+      "cpuOverWallMedian": 1.0007585036805575,
+      "medianMicroseconds": 28.319333333333333,
+      "p90Microseconds": 32.52766666666667,
       "perSystemMedianMicroseconds": {
-       "1": 53.959,
-       "16": 54.19433333333333,
-       "32": 54.013666666666666,
-       "4": 53.77766666666667,
-       "48": 54.5,
-       "8": 54.43066666666667
+       "1": 28.5,
+       "16": 28.652666666666665,
+       "32": 26.305666666666667,
+       "4": 28.430333333333333,
+       "48": 26.305666666666667,
+       "8": 28.125
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2571404251367726,
-      "p90": 1.0068781774022844
+      "median": 1.148081081081081,
+      "p90": 1.000851282051282
      },
      "portable": {
-      "cpuOverWallMedian": 0.997797944176134,
-      "medianMicroseconds": 50.14583333333333,
-      "p90Microseconds": 71.7213,
+      "cpuOverWallMedian": 1.0004184880511504,
+      "medianMicroseconds": 34.104166666666664,
+      "p90Microseconds": 40.111,
       "perSystemMedianMicroseconds": {
-       "1": 71.666,
-       "16": 48.40266666666667,
-       "32": 48.31966666666667,
-       "4": 49.15266666666667,
-       "48": 48.375,
-       "8": 53.458333333333336
+       "1": 37.042,
+       "16": 34.291666666666664,
+       "32": 32.19433333333333,
+       "4": 32.097,
+       "48": 34.18066666666667,
+       "8": 29.180666666666667
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1641156396784,
-      "p90": 1.3163172416324582
+      "median": 1.382601351351351,
+      "p90": 1.2341846153846152
      }
     },
     "numeric": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.989072592565696,
-      "medianMicroseconds": 233.958,
-      "p90Microseconds": 310.14639999999997,
+      "cpuOverWallMedian": 1.0003363136706769,
+      "medianMicroseconds": 154.959,
+      "p90Microseconds": 206.2329,
       "perSystemMedianMicroseconds": {
-       "1": 231.333,
-       "16": 257.083,
-       "32": 231.334,
-       "4": 236.875,
-       "48": 239.208,
-       "8": 232.5
+       "1": 165.042,
+       "16": 155.125,
+       "32": 153.542,
+       "4": 153.666,
+       "48": 185.0,
+       "8": 153.667
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 2.472977922612582,
-      "medianMicroseconds": 162.125,
-      "p90Microseconds": 247.1958,
+      "cpuOverWallMedian": 4.614455737203926,
+      "medianMicroseconds": 124.333,
+      "p90Microseconds": 156.825,
       "perSystemMedianMicroseconds": {
-       "1": 163.958,
-       "16": 185.292,
-       "32": 123.833,
-       "4": 174.625,
-       "48": 158.166,
-       "8": 133.5
+       "1": 115.042,
+       "16": 136.458,
+       "32": 123.0,
+       "4": 121.333,
+       "48": 127.667,
+       "8": 132.959
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 0.6929662589011703,
-      "p90": 0.7970294028884424
+      "median": 0.8023606244232345,
+      "p90": 0.7604266826485977
      },
      "portable": {
-      "cpuOverWallMedian": 0.9885912672847514,
-      "medianMicroseconds": 481.1665,
-      "p90Microseconds": 572.4125,
+      "cpuOverWallMedian": 1.000232590498003,
+      "medianMicroseconds": 205.3955,
+      "p90Microseconds": 240.1919,
       "perSystemMedianMicroseconds": {
-       "1": 403.25,
-       "16": 532.167,
-       "32": 402.583,
-       "4": 534.708,
-       "48": 417.875,
-       "8": 480.5
+       "1": 221.417,
+       "16": 206.708,
+       "32": 192.625,
+       "4": 193.584,
+       "48": 205.917,
+       "8": 178.333
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 2.0566362338539395,
-      "p90": 1.8456203264006936
+      "median": 1.3254828696622978,
+      "p90": 1.1646633490582734
      }
     },
     "patternBuild": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9486780111272515,
-      "medianMicroseconds": 10711.3125,
-      "p90Microseconds": 12141.633800000001,
+      "cpuOverWallMedian": 0.9983404409034843,
+      "medianMicroseconds": 5985.937,
+      "p90Microseconds": 7732.7964,
       "perSystemMedianMicroseconds": {
-       "1": 10595.917,
-       "16": 10702.667,
-       "32": 10494.667,
-       "4": 10911.958,
-       "48": 10846.667,
-       "8": 10639.417
+       "1": 6368.042,
+       "16": 5958.875,
+       "32": 5739.666,
+       "4": 5724.417,
+       "48": 6318.0,
+       "8": 5497.583
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9608559983962521,
-      "medianMicroseconds": 10944.0,
-      "p90Microseconds": 12218.0294,
+      "cpuOverWallMedian": 0.9984703213433466,
+      "medianMicroseconds": 6468.9165,
+      "p90Microseconds": 8193.9794,
       "perSystemMedianMicroseconds": {
-       "1": 10971.417,
-       "16": 11068.0,
-       "32": 10669.375,
-       "4": 10798.25,
-       "48": 10957.75,
-       "8": 10938.417
+       "1": 6188.042,
+       "16": 6589.25,
+       "32": 6148.709,
+       "4": 6521.791,
+       "48": 6452.541,
+       "8": 6810.125
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0217235282790975,
-      "p90": 1.0062920362496848
+      "median": 1.08068569715986,
+      "p90": 1.0596398736167423
      },
      "portable": {
-      "cpuOverWallMedian": 0.9724296344302916,
-      "medianMicroseconds": 13066.7915,
-      "p90Microseconds": 14801.4374,
+      "cpuOverWallMedian": 0.9991960842851206,
+      "medianMicroseconds": 5654.354,
+      "p90Microseconds": 6825.546400000001,
       "perSystemMedianMicroseconds": {
-       "1": 12511.541,
-       "16": 13306.0,
-       "32": 13201.584,
-       "4": 12966.5,
-       "48": 12650.125,
-       "8": 13427.792
+       "1": 6577.833,
+       "16": 5657.833,
+       "32": 5658.333,
+       "4": 5811.958,
+       "48": 5555.792,
+       "8": 5167.833
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.2199057305068823,
-      "p90": 1.2190647192802009
+      "median": 0.9446063331438337,
+      "p90": 0.8826750436620834
      }
     },
     "symbolic": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9899636049146838,
-      "medianMicroseconds": 347.7705,
-      "p90Microseconds": 551.0786,
+      "cpuOverWallMedian": 0.9995696731311196,
+      "medianMicroseconds": 177.97899999999998,
+      "p90Microseconds": 287.6752,
       "perSystemMedianMicroseconds": {
-       "1": 368.833,
-       "16": 370.625,
-       "32": 316.458,
-       "4": 296.25,
-       "48": 419.917,
-       "8": 340.458
+       "1": 192.625,
+       "16": 172.0,
+       "32": 170.959,
+       "4": 173.0,
+       "48": 215.125,
+       "8": 170.542
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9878780630060296,
-      "medianMicroseconds": 381.83349999999996,
-      "p90Microseconds": 570.5123,
+      "cpuOverWallMedian": 1.000387267204054,
+      "medianMicroseconds": 202.6875,
+      "p90Microseconds": 257.47060000000005,
       "perSystemMedianMicroseconds": {
-       "1": 370.625,
-       "16": 432.75,
-       "32": 362.542,
-       "4": 383.833,
-       "48": 338.709,
-       "8": 391.083
+       "1": 206.0,
+       "16": 208.083,
+       "32": 189.875,
+       "4": 205.125,
+       "48": 189.25,
+       "8": 202.708
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.097946778119478,
-      "p90": 1.035264842438084
+      "median": 1.138828176357885,
+      "p90": 0.89500450508073
      },
      "portable": {
-      "cpuOverWallMedian": 0.9669445523579456,
-      "medianMicroseconds": 2937.9375,
-      "p90Microseconds": 3475.2957,
+      "cpuOverWallMedian": 0.9997439454703454,
+      "medianMicroseconds": 507.2505,
+      "p90Microseconds": 638.3502,
       "perSystemMedianMicroseconds": {
-       "1": 2960.042,
-       "16": 2932.292,
-       "32": 2904.291,
-       "4": 2958.458,
-       "48": 2914.75,
-       "8": 2932.0
+       "1": 547.25,
+       "16": 508.5,
+       "32": 488.291,
+       "4": 483.375,
+       "48": 521.416,
+       "8": 438.625
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 8.44792039577825,
-      "p90": 6.306352124724132
+      "median": 2.850058152928155,
+      "p90": 2.2189962846988545
      }
     }
    },
@@ -567,314 +567,314 @@
    "phases": {
     "denseSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.0040915140397817,
-      "medianMicroseconds": 12.6455,
-      "p90Microseconds": 15.0,
+      "cpuOverWallMedian": 1.0050016317711874,
+      "medianMicroseconds": 7.375,
+      "p90Microseconds": 8.167,
       "perSystemMedianMicroseconds": {
-       "1": 12.791,
-       "16": 14.459,
-       "32": 14.584,
-       "4": 14.667,
-       "48": 12.5,
-       "8": 11.583
+       "1": 7.042,
+       "16": 7.541,
+       "32": 8.125,
+       "4": 6.875,
+       "48": 7.958,
+       "8": 6.917
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0074542345502429,
-      "medianMicroseconds": 14.667,
-      "p90Microseconds": 14.959,
+      "cpuOverWallMedian": 1.0094799903120482,
+      "medianMicroseconds": 8.0,
+      "p90Microseconds": 9.291,
       "perSystemMedianMicroseconds": {
-       "1": 14.667,
-       "16": 14.667,
-       "32": 14.625,
-       "4": 14.625,
-       "48": 14.667,
-       "8": 14.709
+       "1": 9.042,
+       "16": 8.958,
+       "32": 7.459,
+       "4": 7.958,
+       "48": 7.375,
+       "8": 8.041
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.1598592384642759,
-      "p90": 0.9972666666666666
+      "median": 1.0847457627118644,
+      "p90": 1.1376270356311988
      },
      "portable": {
-      "cpuOverWallMedian": 1.0058764743035078,
-      "medianMicroseconds": 13.0,
-      "p90Microseconds": 13.709,
+      "cpuOverWallMedian": 1.0038455792362657,
+      "medianMicroseconds": 7.834,
+      "p90Microseconds": 10.375,
       "perSystemMedianMicroseconds": {
-       "1": 12.833,
-       "16": 13.0,
-       "32": 13.541,
-       "4": 13.5,
-       "48": 12.792,
-       "8": 12.959
+       "1": 7.334,
+       "16": 7.833,
+       "32": 8.375,
+       "4": 7.834,
+       "48": 7.834,
+       "8": 7.875
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.0280336878731564,
-      "p90": 0.9139333333333333
+      "median": 1.0622372881355933,
+      "p90": 1.2703563119872658
      }
     },
     "kernelSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9881598228504247,
-      "medianMicroseconds": 211.91649999999998,
-      "p90Microseconds": 264.0037,
+      "cpuOverWallMedian": 1.0002508218783073,
+      "medianMicroseconds": 127.5835,
+      "p90Microseconds": 168.3043,
       "perSystemMedianMicroseconds": {
-       "1": 191.209,
-       "16": 226.333,
-       "32": 236.5,
-       "4": 210.5,
-       "48": 242.917,
-       "8": 221.75
+       "1": 107.75,
+       "16": 131.75,
+       "32": 159.25,
+       "4": 127.5,
+       "48": 167.708,
+       "8": 128.5
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.357387890167041,
-      "medianMicroseconds": 263.66650000000004,
-      "p90Microseconds": 331.90810000000005,
+      "cpuOverWallMedian": 2.17316107451597,
+      "medianMicroseconds": 188.10399999999998,
+      "p90Microseconds": 240.4087,
       "perSystemMedianMicroseconds": {
-       "1": 208.542,
-       "16": 251.625,
-       "32": 291.667,
-       "4": 255.042,
-       "48": 311.209,
-       "8": 263.5
+       "1": 181.875,
+       "16": 208.209,
+       "32": 217.084,
+       "4": 184.791,
+       "48": 212.958,
+       "8": 184.958
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2441999561147907,
-      "p90": 1.2572100315260737
+      "median": 1.4743599289876825,
+      "p90": 1.428416861601278
      },
      "portable": {
-      "cpuOverWallMedian": 0.9946211149429303,
-      "medianMicroseconds": 213.5205,
-      "p90Microseconds": 261.2124,
+      "cpuOverWallMedian": 1.0002678507205953,
+      "medianMicroseconds": 112.7705,
+      "p90Microseconds": 146.8582,
       "perSystemMedianMicroseconds": {
-       "1": 160.917,
-       "16": 211.958,
-       "32": 243.5,
-       "4": 210.333,
-       "48": 250.292,
-       "8": 212.833
+       "1": 89.0,
+       "16": 112.458,
+       "32": 121.416,
+       "4": 112.541,
+       "48": 115.375,
+       "8": 112.458
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.0075690189296256,
-      "p90": 0.9894270421210006
+      "median": 0.8838956448130048,
+      "p90": 0.8725754481614552
      }
     },
     "lowRankSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.0010564646530897,
-      "medianMicroseconds": 12.53125,
-      "p90Microseconds": 14.83324,
+      "cpuOverWallMedian": 1.001177126708769,
+      "medianMicroseconds": 7.402833333333334,
+      "p90Microseconds": 8.2666,
       "perSystemMedianMicroseconds": {
-       "1": 12.75,
-       "16": 14.541666666666666,
-       "32": 14.7416,
-       "4": 14.583333333333334,
-       "48": 12.527666666666667,
-       "8": 11.930666666666667
+       "1": 7.0,
+       "16": 7.514,
+       "32": 8.1834,
+       "4": 6.916666666666667,
+       "48": 7.979166666666667,
+       "8": 6.9446666666666665
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.000770134991801,
-      "medianMicroseconds": 14.708333333333334,
-      "p90Microseconds": 14.980633333333333,
+      "cpuOverWallMedian": 1.0023476172481216,
+      "medianMicroseconds": 8.027666666666667,
+      "p90Microseconds": 9.2083,
       "perSystemMedianMicroseconds": {
-       "1": 14.625,
-       "16": 14.722333333333333,
-       "32": 14.616800000000001,
-       "4": 14.722333333333333,
-       "48": 14.798499999999999,
-       "8": 14.735999999999999
+       "1": 9.041,
+       "16": 9.0,
+       "32": 7.5084,
+       "4": 7.9863333333333335,
+       "48": 7.382000000000001,
+       "8": 8.055666666666667
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.173732335827099,
-      "p90": 1.0099366917364874
+      "median": 1.084404619852759,
+      "p90": 1.11391624126001
      },
      "portable": {
-      "cpuOverWallMedian": 0.9993003263409026,
-      "medianMicroseconds": 13.852766666666668,
-      "p90Microseconds": 20.542,
+      "cpuOverWallMedian": 1.0015600381995007,
+      "medianMicroseconds": 6.5553333333333335,
+      "p90Microseconds": 10.601433333333333,
       "perSystemMedianMicroseconds": {
-       "1": 20.542,
-       "16": 14.263666666666666,
-       "32": 13.875,
-       "4": 13.514000000000001,
-       "48": 12.166666666666666,
-       "8": 12.597
+       "1": 7.625,
+       "16": 8.0,
+       "32": 4.8334,
+       "4": 8.041666666666666,
+       "48": 5.395833333333333,
+       "8": 8.055333333333333
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.105457689110557,
-      "p90": 1.3848626463267635
+      "median": 0.8855168066280928,
+      "p90": 1.2824417938854344
      }
     },
     "numeric": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.0011824737621082,
-      "medianMicroseconds": 54.8125,
-      "p90Microseconds": 81.0375,
+      "cpuOverWallMedian": 1.0015539084695277,
+      "medianMicroseconds": 40.25,
+      "p90Microseconds": 47.25,
       "perSystemMedianMicroseconds": {
-       "1": 69.458,
-       "16": 79.709,
-       "32": 54.625,
-       "4": 54.5,
-       "48": 54.334,
-       "8": 68.125
+       "1": 40.125,
+       "16": 40.333,
+       "32": 47.166,
+       "4": 39.333,
+       "48": 45.875,
+       "8": 39.625
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 2.2541331812228576,
-      "medianMicroseconds": 70.25,
-      "p90Microseconds": 101.2329,
+      "cpuOverWallMedian": 3.1908519793803674,
+      "medianMicroseconds": 81.417,
+      "p90Microseconds": 101.4545,
       "perSystemMedianMicroseconds": {
-       "1": 66.208,
-       "16": 69.708,
-       "32": 69.916,
-       "4": 71.0,
-       "48": 76.25,
-       "8": 71.667
+       "1": 73.958,
+       "16": 70.083,
+       "32": 84.5,
+       "4": 85.167,
+       "48": 85.583,
+       "8": 83.208
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.281641961231471,
-      "p90": 1.2492105506709859
+      "median": 2.0227826086956524,
+      "p90": 2.1471851851851853
      },
      "portable": {
-      "cpuOverWallMedian": 1.0025563379093434,
-      "medianMicroseconds": 38.2295,
-      "p90Microseconds": 50.084,
+      "cpuOverWallMedian": 1.0013100536719501,
+      "medianMicroseconds": 22.958,
+      "p90Microseconds": 30.6663,
       "perSystemMedianMicroseconds": {
-       "1": 37.334,
-       "16": 49.667,
-       "32": 37.417,
-       "4": 37.916,
-       "48": 49.542,
-       "8": 49.5
+       "1": 21.583,
+       "16": 22.833,
+       "32": 24.833,
+       "4": 22.834,
+       "48": 23.0,
+       "8": 26.75
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 0.6974595210946408,
-      "p90": 0.618034860404134
+      "median": 0.5703850931677018,
+      "p90": 0.6490222222222222
      }
     },
     "patternBuild": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9794890737553659,
-      "medianMicroseconds": 3274.5005,
-      "p90Microseconds": 3833.6625,
+      "cpuOverWallMedian": 0.9996433185851227,
+      "medianMicroseconds": 1724.5625,
+      "p90Microseconds": 2029.6037999999999,
       "perSystemMedianMicroseconds": {
-       "1": 3394.084,
-       "16": 3276.417,
-       "32": 3264.541,
-       "4": 3354.375,
-       "48": 3191.0,
-       "8": 3083.709
+       "1": 1703.167,
+       "16": 1678.458,
+       "32": 1970.209,
+       "4": 1695.834,
+       "48": 1919.166,
+       "8": 1691.208
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9777303411705265,
-      "medianMicroseconds": 3464.4795,
-      "p90Microseconds": 3855.7205,
+      "cpuOverWallMedian": 0.999778915665452,
+      "medianMicroseconds": 1975.958,
+      "p90Microseconds": 2296.6,
       "perSystemMedianMicroseconds": {
-       "1": 3409.5,
-       "16": 3464.875,
-       "32": 3492.875,
-       "4": 3449.375,
-       "48": 3482.0,
-       "8": 3453.959
+       "1": 2170.5,
+       "16": 2212.584,
+       "32": 1947.792,
+       "4": 2014.834,
+       "48": 1858.625,
+       "8": 1924.875
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.058017703768865,
-      "p90": 1.005753766796112
+      "median": 1.1457734932772805,
+      "p90": 1.1315508967809382
      },
      "portable": {
-      "cpuOverWallMedian": 0.9661539997606019,
-      "medianMicroseconds": 3789.3540000000003,
-      "p90Microseconds": 4424.1331,
+      "cpuOverWallMedian": 0.9992720198509957,
+      "medianMicroseconds": 1855.4375,
+      "p90Microseconds": 2451.1874000000003,
       "perSystemMedianMicroseconds": {
-       "1": 3899.417,
-       "16": 3789.542,
-       "32": 3775.209,
-       "4": 3743.25,
-       "48": 3696.541,
-       "8": 3900.167
+       "1": 1714.25,
+       "16": 1840.666,
+       "32": 2039.25,
+       "4": 1916.167,
+       "48": 1859.542,
+       "8": 1841.542
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1572311563244533,
-      "p90": 1.1540225828434298
+      "median": 1.0758888123799515,
+      "p90": 1.2077171909118423
      }
     },
     "symbolic": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9968199257719776,
-      "medianMicroseconds": 98.3125,
-      "p90Microseconds": 121.8375,
+      "cpuOverWallMedian": 1.0008370852656954,
+      "medianMicroseconds": 54.916,
+      "p90Microseconds": 64.583,
       "perSystemMedianMicroseconds": {
-       "1": 99.0,
-       "16": 101.375,
-       "32": 99.083,
-       "4": 98.5,
-       "48": 91.375,
-       "8": 92.708
+       "1": 54.667,
+       "16": 55.083,
+       "32": 63.625,
+       "4": 54.541,
+       "48": 61.584,
+       "8": 54.583
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9992076094316682,
-      "medianMicroseconds": 100.166,
-      "p90Microseconds": 130.3248,
+      "cpuOverWallMedian": 1.001056946173926,
+      "medianMicroseconds": 61.667,
+      "p90Microseconds": 71.79129999999999,
       "perSystemMedianMicroseconds": {
-       "1": 98.834,
-       "16": 102.25,
-       "32": 100.584,
-       "4": 100.334,
-       "48": 98.916,
-       "8": 103.042
+       "1": 71.75,
+       "16": 69.208,
+       "32": 61.25,
+       "4": 62.334,
+       "48": 57.375,
+       "8": 61.292
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0188531468531468,
-      "p90": 1.0696608187134504
+      "median": 1.1229332070799039,
+      "p90": 1.1116129631636809
      },
      "portable": {
-      "cpuOverWallMedian": 0.9865218083404342,
-      "medianMicroseconds": 466.125,
-      "p90Microseconds": 594.0537,
+      "cpuOverWallMedian": 1.0001845354035308,
+      "medianMicroseconds": 145.08350000000002,
+      "p90Microseconds": 192.4829,
       "perSystemMedianMicroseconds": {
-       "1": 465.291,
-       "16": 472.167,
-       "32": 446.833,
-       "4": 474.667,
-       "48": 467.708,
-       "8": 463.584
+       "1": 137.375,
+       "16": 144.708,
+       "32": 152.667,
+       "4": 147.167,
+       "48": 141.5,
+       "8": 146.25
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 4.741258741258742,
-      "p90": 4.87578701138812
+      "median": 2.6419167455750605,
+      "p90": 2.9803957697846184
      }
     }
    },
@@ -890,314 +890,314 @@
    "phases": {
     "denseSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.0027382108698948,
-      "medianMicroseconds": 28.4165,
-      "p90Microseconds": 35.3333,
+      "cpuOverWallMedian": 1.0038079786162906,
+      "medianMicroseconds": 17.5625,
+      "p90Microseconds": 27.6793,
       "perSystemMedianMicroseconds": {
-       "1": 27.708,
-       "16": 28.083,
-       "32": 33.166,
-       "4": 33.75,
-       "48": 27.292,
-       "8": 28.375
+       "1": 19.125,
+       "16": 17.625,
+       "32": 16.0,
+       "4": 17.5,
+       "48": 16.125,
+       "8": 21.5
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0035817092298198,
-      "medianMicroseconds": 34.917,
-      "p90Microseconds": 38.25,
+      "cpuOverWallMedian": 1.0046866621738424,
+      "medianMicroseconds": 18.0415,
+      "p90Microseconds": 21.542,
       "perSystemMedianMicroseconds": {
-       "1": 38.125,
-       "16": 34.917,
-       "32": 27.542,
-       "4": 34.958,
-       "48": 28.083,
-       "8": 34.959
+       "1": 18.459,
+       "16": 18.625,
+       "32": 21.167,
+       "4": 17.541,
+       "48": 21.0,
+       "8": 16.958
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2287579399292665,
-      "p90": 1.082548191083199
+      "median": 1.027274021352313,
+      "p90": 0.7782711267987269
      },
      "portable": {
-      "cpuOverWallMedian": 1.0012066661321506,
-      "medianMicroseconds": 36.666,
-      "p90Microseconds": 37.8876,
+      "cpuOverWallMedian": 1.0020569999852658,
+      "medianMicroseconds": 21.75,
+      "p90Microseconds": 25.208,
       "perSystemMedianMicroseconds": {
-       "1": 36.5,
-       "16": 37.25,
-       "32": 37.291,
-       "4": 36.417,
-       "48": 36.667,
-       "8": 37.208
+       "1": 21.75,
+       "16": 19.333,
+       "32": 21.75,
+       "4": 21.875,
+       "48": 23.25,
+       "8": 21.875
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.2903066880157654,
-      "p90": 1.0722915776335638
+      "median": 1.2384341637010676,
+      "p90": 0.9107166727482269
      }
     },
     "kernelSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9903734033631402,
-      "medianMicroseconds": 509.41700000000003,
-      "p90Microseconds": 623.3212,
+      "cpuOverWallMedian": 0.9992520730214666,
+      "medianMicroseconds": 296.41650000000004,
+      "p90Microseconds": 588.8293,
       "perSystemMedianMicroseconds": {
-       "1": 440.583,
-       "16": 551.208,
-       "32": 551.791,
-       "4": 506.166,
-       "48": 546.583,
-       "8": 549.417
+       "1": 255.292,
+       "16": 313.666,
+       "32": 297.75,
+       "4": 295.084,
+       "48": 305.125,
+       "8": 380.125
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.3688331833829368,
-      "medianMicroseconds": 525.3955,
-      "p90Microseconds": 628.2788,
+      "cpuOverWallMedian": 2.109258779420114,
+      "medianMicroseconds": 316.54150000000004,
+      "p90Microseconds": 418.9123,
       "perSystemMedianMicroseconds": {
-       "1": 411.75,
-       "16": 537.334,
-       "32": 554.708,
-       "4": 478.792,
-       "48": 538.834,
-       "8": 549.458
+       "1": 267.75,
+       "16": 338.5,
+       "32": 385.75,
+       "4": 309.708,
+       "48": 393.583,
+       "8": 313.75
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0313662480835935,
-      "p90": 1.007953523801212
+      "median": 1.0678943311185443,
+      "p90": 0.7114324983488424
      },
      "portable": {
-      "cpuOverWallMedian": 0.9943487173096948,
-      "medianMicroseconds": 636.604,
-      "p90Microseconds": 765.0543,
+      "cpuOverWallMedian": 1.0001049324546463,
+      "medianMicroseconds": 318.75,
+      "p90Microseconds": 365.8163,
       "perSystemMedianMicroseconds": {
-       "1": 606.5,
-       "16": 693.625,
-       "32": 694.666,
-       "4": 666.75,
-       "48": 681.417,
-       "8": 643.875
+       "1": 279.041,
+       "16": 308.709,
+       "32": 330.584,
+       "4": 323.083,
+       "48": 340.917,
+       "8": 327.542
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.2496716835127215,
-      "p90": 1.227383730891874
+      "median": 1.0753449959769446,
+      "p90": 0.6212603550808359
      }
     },
     "lowRankSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9959822499814042,
-      "medianMicroseconds": 28.13025,
-      "p90Microseconds": 36.11663333333333,
+      "cpuOverWallMedian": 1.0004914486465428,
+      "medianMicroseconds": 17.598958333333336,
+      "p90Microseconds": 28.5928,
       "perSystemMedianMicroseconds": {
-       "1": 28.667,
-       "16": 27.9585,
-       "32": 27.79175,
-       "4": 34.833333333333336,
-       "48": 27.27075,
-       "8": 28.1875
+       "1": 19.209,
+       "16": 17.771,
+       "32": 15.92725,
+       "4": 17.458333333333332,
+       "48": 16.073,
+       "8": 21.3645
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0007595513005114,
-      "medianMicroseconds": 34.916666666666664,
-      "p90Microseconds": 38.084,
+      "cpuOverWallMedian": 1.0006571178848573,
+      "medianMicroseconds": 18.417,
+      "p90Microseconds": 22.150000000000002,
       "perSystemMedianMicroseconds": {
-       "1": 38.041,
-       "16": 35.05225,
-       "32": 32.7915,
-       "4": 34.97233333333333,
-       "48": 27.78125,
-       "8": 34.9585
+       "1": 18.5,
+       "16": 18.59375,
+       "32": 21.1355,
+       "4": 17.430666666666667,
+       "48": 20.896,
+       "8": 16.92725
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2412497815222638,
-      "p90": 1.0544725929603997
+      "median": 1.0464823912400119,
+      "p90": 0.7746705464312694
      },
      "portable": {
-      "cpuOverWallMedian": 0.9992339631377567,
-      "medianMicroseconds": 34.666624999999996,
-      "p90Microseconds": 46.296,
+      "cpuOverWallMedian": 1.0005472218875524,
+      "medianMicroseconds": 20.79175,
+      "p90Microseconds": 25.5,
       "perSystemMedianMicroseconds": {
-       "1": 46.25,
-       "16": 34.573,
-       "32": 32.78125,
-       "4": 33.264,
-       "48": 34.8855,
-       "8": 34.5625
+       "1": 22.0,
+       "16": 20.09375,
+       "32": 21.125,
+       "4": 21.958333333333332,
+       "48": 19.3645,
+       "8": 20.21875
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.2323610703779737,
-      "p90": 1.2818470529275985
+      "median": 1.1814193548387095,
+      "p90": 0.8918329089840799
      }
     },
     "numeric": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9989516172261341,
-      "medianMicroseconds": 147.9375,
-      "p90Microseconds": 191.075,
+      "cpuOverWallMedian": 1.0003855182580712,
+      "medianMicroseconds": 105.854,
+      "p90Microseconds": 171.4043,
       "perSystemMedianMicroseconds": {
-       "1": 149.208,
-       "16": 145.209,
-       "32": 144.958,
-       "4": 167.25,
-       "48": 143.416,
-       "8": 145.292
+       "1": 107.5,
+       "16": 105.333,
+       "32": 99.875,
+       "4": 106.083,
+       "48": 99.916,
+       "8": 129.375
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 2.6055556820878927,
-      "medianMicroseconds": 115.708,
-      "p90Microseconds": 162.9458,
+      "cpuOverWallMedian": 3.7836439741005083,
+      "medianMicroseconds": 110.1875,
+      "p90Microseconds": 130.9412,
       "perSystemMedianMicroseconds": {
-       "1": 117.958,
-       "16": 118.25,
-       "32": 116.25,
-       "4": 103.459,
-       "48": 113.5,
-       "8": 113.542
+       "1": 107.083,
+       "16": 113.458,
+       "32": 116.458,
+       "4": 106.042,
+       "48": 118.583,
+       "8": 105.666
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 0.7821411068863541,
-      "p90": 0.8527845087007719
+      "median": 1.0409384624104898,
+      "p90": 0.7639318266811276
      },
      "portable": {
-      "cpuOverWallMedian": 0.9845409777996412,
-      "medianMicroseconds": 278.02049999999997,
-      "p90Microseconds": 311.02060000000006,
+      "cpuOverWallMedian": 1.0002876486419385,
+      "medianMicroseconds": 120.4795,
+      "p90Microseconds": 139.833,
       "perSystemMedianMicroseconds": {
-       "1": 224.583,
-       "16": 290.625,
-       "32": 289.708,
-       "4": 293.292,
-       "48": 274.292,
-       "8": 221.917
+       "1": 126.958,
+       "16": 107.75,
+       "32": 119.5,
+       "4": 120.083,
+       "48": 129.167,
+       "8": 120.959
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.8793105196451203,
-      "p90": 1.6277409394216935
+      "median": 1.13816672019952,
+      "p90": 0.8158080048166819
      }
     },
     "patternBuild": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9762733176479728,
-      "medianMicroseconds": 7120.728999999999,
-      "p90Microseconds": 8090.725,
+      "cpuOverWallMedian": 0.9979835873366157,
+      "medianMicroseconds": 3974.0205,
+      "p90Microseconds": 6952.903700000001,
       "perSystemMedianMicroseconds": {
-       "1": 7186.417,
-       "16": 6943.541,
-       "32": 7162.167,
-       "4": 7024.667,
-       "48": 7153.25,
-       "8": 7142.875
+       "1": 4022.791,
+       "16": 4388.0,
+       "32": 3842.959,
+       "4": 3873.666,
+       "48": 3814.667,
+       "8": 4847.167
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9218025208592484,
-      "medianMicroseconds": 7282.396,
-      "p90Microseconds": 8684.725,
+      "cpuOverWallMedian": 0.9995176353898616,
+      "medianMicroseconds": 4197.1255,
+      "p90Microseconds": 5045.6331,
       "perSystemMedianMicroseconds": {
-       "1": 7277.167,
-       "16": 7293.25,
-       "32": 7332.625,
-       "4": 7218.125,
-       "48": 7315.292,
-       "8": 7189.417
+       "1": 4001.667,
+       "16": 4343.75,
+       "32": 4829.834,
+       "4": 4060.875,
+       "48": 4451.667,
+       "8": 4068.625
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0227037147460605,
-      "p90": 1.0734174007891752
+      "median": 1.0561408779849022,
+      "p90": 0.7256871830397995
      },
      "portable": {
-      "cpuOverWallMedian": 0.9633037641730636,
-      "medianMicroseconds": 8532.229,
-      "p90Microseconds": 9856.821300000001,
+      "cpuOverWallMedian": 0.9993864086507058,
+      "medianMicroseconds": 4061.5205,
+      "p90Microseconds": 4728.017000000001,
       "perSystemMedianMicroseconds": {
-       "1": 8572.167,
-       "16": 8436.0,
-       "32": 8679.792,
-       "4": 8471.583,
-       "48": 8645.084,
-       "8": 8431.833
+       "1": 4271.417,
+       "16": 3790.042,
+       "32": 4016.167,
+       "4": 4063.541,
+       "48": 4247.25,
+       "8": 4078.417
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1982240863259928,
-      "p90": 1.2182865318003022
+      "median": 1.0220180041849305,
+      "p90": 0.6800061102529006
      }
     },
     "symbolic": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.999141508829594,
-      "medianMicroseconds": 196.83350000000002,
-      "p90Microseconds": 327.4624,
+      "cpuOverWallMedian": 0.9982781045628182,
+      "medianMicroseconds": 122.375,
+      "p90Microseconds": 267.5751,
       "perSystemMedianMicroseconds": {
-       "1": 184.209,
-       "16": 227.375,
-       "32": 194.833,
-       "4": 200.125,
-       "48": 196.042,
-       "8": 231.541
+       "1": 124.833,
+       "16": 116.75,
+       "32": 112.5,
+       "4": 116.375,
+       "48": 147.084,
+       "8": 142.5
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9982151946687108,
-      "medianMicroseconds": 210.47899999999998,
-      "p90Microseconds": 273.5089000000001,
+      "cpuOverWallMedian": 1.0004320795596442,
+      "medianMicroseconds": 119.104,
+      "p90Microseconds": 157.02120000000002,
       "perSystemMedianMicroseconds": {
-       "1": 208.375,
-       "16": 210.125,
-       "32": 210.541,
-       "4": 215.334,
-       "48": 211.667,
-       "8": 210.458
+       "1": 118.959,
+       "16": 127.834,
+       "32": 142.5,
+       "4": 117.584,
+       "48": 143.0,
+       "8": 116.375
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.069325089479179,
-      "p90": 0.835237572313646
+      "median": 0.973270684371808,
+      "p90": 0.5868303889263239
      },
      "portable": {
-      "cpuOverWallMedian": 0.9794256471913216,
-      "medianMicroseconds": 1665.9375,
-      "p90Microseconds": 2011.3751000000002,
+      "cpuOverWallMedian": 1.0000783898525145,
+      "medianMicroseconds": 320.0,
+      "p90Microseconds": 370.5457,
       "perSystemMedianMicroseconds": {
-       "1": 1607.167,
-       "16": 1629.25,
-       "32": 1743.125,
-       "4": 1645.291,
-       "48": 1717.083,
-       "8": 1632.583
+       "1": 320.75,
+       "16": 285.041,
+       "32": 339.375,
+       "4": 320.709,
+       "48": 340.709,
+       "8": 321.792
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 8.46368885377743,
-      "p90": 6.142308552065826
+      "median": 2.6149131767109295,
+      "p90": 1.3848287826483106
      }
     }
    },
@@ -1213,314 +1213,314 @@
    "phases": {
     "denseSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.002077410591365,
-      "medianMicroseconds": 30.583,
-      "p90Microseconds": 38.9296,
+      "cpuOverWallMedian": 1.0017723306293016,
+      "medianMicroseconds": 17.708,
+      "p90Microseconds": 23.125,
       "perSystemMedianMicroseconds": {
-       "1": 37.875,
-       "16": 30.125,
-       "32": 38.625,
-       "4": 29.667,
-       "48": 30.75,
-       "8": 30.208
+       "1": 16.542,
+       "16": 18.208,
+       "32": 17.542,
+       "4": 17.459,
+       "48": 17.333,
+       "8": 17.833
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0031848399019232,
-      "medianMicroseconds": 38.5,
-      "p90Microseconds": 38.9293,
+      "cpuOverWallMedian": 1.0043264205314566,
+      "medianMicroseconds": 22.833,
+      "p90Microseconds": 29.417,
       "perSystemMedianMicroseconds": {
-       "1": 38.583,
-       "16": 38.625,
-       "32": 31.542,
-       "4": 29.792,
-       "48": 38.584,
-       "8": 38.5
+       "1": 22.958,
+       "16": 20.333,
+       "32": 23.333,
+       "4": 22.791,
+       "48": 22.875,
+       "8": 21.292
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2588693064774548,
-      "p90": 0.9999922937815954
+      "median": 1.2894172125592953,
+      "p90": 1.2720864864864865
      },
      "portable": {
-      "cpuOverWallMedian": 1.0019780375357548,
-      "medianMicroseconds": 36.542,
-      "p90Microseconds": 37.9293,
+      "cpuOverWallMedian": 1.0015780374327787,
+      "medianMicroseconds": 19.8125,
+      "p90Microseconds": 22.709,
       "perSystemMedianMicroseconds": {
-       "1": 36.666,
-       "16": 36.333,
-       "32": 36.333,
-       "4": 36.625,
-       "48": 36.583,
-       "8": 36.584
+       "1": 21.083,
+       "16": 19.875,
+       "32": 19.792,
+       "4": 21.0,
+       "48": 18.667,
+       "8": 18.083
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1948468103194587,
-      "p90": 0.9743048990999136
+      "median": 1.1188445900158122,
+      "p90": 0.9820108108108108
      }
     },
     "kernelSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9888600332058268,
-      "medianMicroseconds": 515.437,
-      "p90Microseconds": 667.692,
+      "cpuOverWallMedian": 1.0002162384198723,
+      "medianMicroseconds": 295.97950000000003,
+      "p90Microseconds": 388.9286,
       "perSystemMedianMicroseconds": {
-       "1": 437.833,
-       "16": 504.041,
-       "32": 509.708,
-       "4": 542.125,
-       "48": 567.583,
-       "8": 559.208
+       "1": 245.125,
+       "16": 294.416,
+       "32": 290.792,
+       "4": 299.75,
+       "48": 287.708,
+       "8": 300.333
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.350557610313071,
-      "medianMicroseconds": 530.9375,
-      "p90Microseconds": 681.0168,
+      "cpuOverWallMedian": 1.9589205112945565,
+      "medianMicroseconds": 349.4165,
+      "p90Microseconds": 486.817,
       "perSystemMedianMicroseconds": {
-       "1": 440.917,
-       "16": 498.708,
-       "32": 575.375,
-       "4": 570.916,
-       "48": 586.25,
-       "8": 522.708
+       "1": 327.208,
+       "16": 323.667,
+       "32": 398.667,
+       "4": 385.334,
+       "48": 410.791,
+       "8": 321.041
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.030072540388059,
-      "p90": 1.0199565068923995
+      "median": 1.1805429092217534,
+      "p90": 1.2516873276997371
      },
      "portable": {
-      "cpuOverWallMedian": 0.9861066891722183,
-      "medianMicroseconds": 576.75,
-      "p90Microseconds": 713.0705,
+      "cpuOverWallMedian": 1.0001430045792343,
+      "medianMicroseconds": 269.292,
+      "p90Microseconds": 325.8043,
       "perSystemMedianMicroseconds": {
-       "1": 553.875,
-       "16": 557.417,
-       "32": 561.167,
-       "4": 629.834,
-       "48": 649.25,
-       "8": 558.0
+       "1": 259.041,
+       "16": 265.333,
+       "32": 292.042,
+       "4": 308.375,
+       "48": 277.584,
+       "8": 266.583
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.118953431748206,
-      "p90": 1.067963222563697
+      "median": 0.9098332823725965,
+      "p90": 0.8376969448891133
      }
     },
     "lowRankSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9997937402238453,
-      "medianMicroseconds": 32.395833333333336,
-      "p90Microseconds": 39.40143333333334,
+      "cpuOverWallMedian": 1.0010126445597773,
+      "medianMicroseconds": 17.756833333333333,
+      "p90Microseconds": 23.152666666666665,
       "perSystemMedianMicroseconds": {
-       "1": 36.542,
-       "16": 29.875,
-       "32": 38.611333333333334,
-       "4": 29.888666666666666,
-       "48": 38.486333333333334,
-       "8": 29.972333333333335
+       "1": 16.583,
+       "16": 18.25,
+       "32": 17.555666666666667,
+       "4": 17.458333333333332,
+       "48": 17.305333333333333,
+       "8": 17.916666666666668
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0001534713697338,
-      "medianMicroseconds": 38.40975,
-      "p90Microseconds": 39.09733333333333,
+      "cpuOverWallMedian": 1.0008264024971372,
+      "medianMicroseconds": 22.833333333333332,
+      "p90Microseconds": 29.337533333333333,
       "perSystemMedianMicroseconds": {
-       "1": 38.541,
-       "16": 38.5625,
-       "32": 31.611,
-       "4": 30.180666666666667,
-       "48": 38.90266666666667,
-       "8": 38.514
+       "1": 22.917,
+       "16": 20.4165,
+       "32": 23.555666666666667,
+       "4": 22.833333333333332,
+       "48": 22.861,
+       "8": 20.430333333333333
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.1856385852090032,
-      "p90": 0.992282006661348
+      "median": 1.2858899390844838,
+      "p90": 1.2671340954245731
      },
      "portable": {
-      "cpuOverWallMedian": 0.9974222351854223,
-      "medianMicroseconds": 36.47233333333333,
-      "p90Microseconds": 49.541,
+      "cpuOverWallMedian": 1.0008292432774186,
+      "medianMicroseconds": 20.118166666666667,
+      "p90Microseconds": 23.0,
       "perSystemMedianMicroseconds": {
-       "1": 49.541,
-       "16": 38.75,
-       "32": 31.916666666666668,
-       "4": 36.583333333333336,
-       "48": 35.97233333333333,
-       "8": 33.34733333333333
+       "1": 21.5,
+       "16": 20.0835,
+       "32": 20.139,
+       "4": 21.319333333333333,
+       "48": 18.986,
+       "8": 18.264
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1258340836012861,
-      "p90": 1.2573400460050943
+      "median": 1.1329816690288246,
+      "p90": 0.9934060871317919
      }
     },
     "numeric": {
      "accelerate-1": {
-      "cpuOverWallMedian": 1.0000628047050264,
-      "medianMicroseconds": 154.5,
-      "p90Microseconds": 185.7707,
+      "cpuOverWallMedian": 1.0004803625527796,
+      "medianMicroseconds": 102.4585,
+      "p90Microseconds": 147.108,
       "perSystemMedianMicroseconds": {
-       "1": 147.958,
-       "16": 149.25,
-       "32": 166.125,
-       "4": 169.458,
-       "48": 168.917,
-       "8": 152.041
+       "1": 95.917,
+       "16": 103.375,
+       "32": 101.792,
+       "4": 101.375,
+       "48": 103.0,
+       "8": 102.375
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 2.467161038992462,
-      "medianMicroseconds": 120.7085,
-      "p90Microseconds": 174.3124,
+      "cpuOverWallMedian": 3.712844060841295,
+      "medianMicroseconds": 111.583,
+      "p90Microseconds": 142.8876,
       "perSystemMedianMicroseconds": {
-       "1": 120.875,
-       "16": 105.292,
-       "32": 126.167,
-       "4": 129.584,
-       "48": 152.667,
-       "8": 104.0
+       "1": 103.958,
+       "16": 115.0,
+       "32": 115.5,
+       "4": 115.708,
+       "48": 113.167,
+       "8": 102.666
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 0.7812847896440129,
-      "p90": 0.9383201979644799
+      "median": 1.089055568840067,
+      "p90": 0.9713108736438534
      },
      "portable": {
-      "cpuOverWallMedian": 0.9985235132009271,
-      "medianMicroseconds": 177.60399999999998,
-      "p90Microseconds": 235.11710000000002,
+      "cpuOverWallMedian": 1.0002333372230274,
+      "medianMicroseconds": 86.5415,
+      "p90Microseconds": 103.68390000000001,
       "perSystemMedianMicroseconds": {
-       "1": 214.708,
-       "16": 176.542,
-       "32": 175.917,
-       "4": 189.417,
-       "48": 175.959,
-       "8": 177.541
+       "1": 93.042,
+       "16": 86.584,
+       "32": 85.583,
+       "4": 92.208,
+       "48": 82.75,
+       "8": 79.584
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1495404530744335,
-      "p90": 1.2656306941837439
+      "median": 0.8446492970324571,
+      "p90": 0.7048148299208745
      }
     },
     "patternBuild": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9592566281473307,
-      "medianMicroseconds": 8253.9995,
-      "p90Microseconds": 9487.0831,
+      "cpuOverWallMedian": 0.9994351497347349,
+      "medianMicroseconds": 4415.896,
+      "p90Microseconds": 6228.9748,
       "perSystemMedianMicroseconds": {
-       "1": 8380.042,
-       "16": 8172.792,
-       "32": 8079.917,
-       "4": 8172.917,
-       "48": 8286.917,
-       "8": 8367.625
+       "1": 4516.0,
+       "16": 4371.834,
+       "32": 4339.75,
+       "4": 4149.125,
+       "48": 4283.542,
+       "8": 4550.292
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9582104056710805,
-      "medianMicroseconds": 8337.5415,
-      "p90Microseconds": 9329.458,
+      "cpuOverWallMedian": 0.998715118813194,
+      "medianMicroseconds": 5588.5419999999995,
+      "p90Microseconds": 7462.066900000001,
       "perSystemMedianMicroseconds": {
-       "1": 8218.084,
-       "16": 8042.083,
-       "32": 8454.125,
-       "4": 8390.166,
-       "48": 8439.834,
-       "8": 8119.875
+       "1": 5717.75,
+       "16": 4937.583,
+       "32": 5869.375,
+       "4": 5707.0,
+       "48": 5589.459,
+       "8": 5172.958
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0101213963000604,
-      "p90": 0.9833852936315063
+      "median": 1.2655510908771401,
+      "p90": 1.1979606820692228
      },
      "portable": {
-      "cpuOverWallMedian": 0.9597371411752318,
-      "medianMicroseconds": 9615.0625,
-      "p90Microseconds": 11130.5332,
+      "cpuOverWallMedian": 0.9995510214082941,
+      "medianMicroseconds": 4371.333,
+      "p90Microseconds": 5077.7411,
       "perSystemMedianMicroseconds": {
-       "1": 9678.708,
-       "16": 9533.292,
-       "32": 9597.667,
-       "4": 9709.167,
-       "48": 9836.666,
-       "8": 9239.25
+       "1": 4801.667,
+       "16": 4156.875,
+       "32": 4427.042,
+       "4": 4590.333,
+       "48": 4197.041,
+       "8": 4087.375
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 1.1648973930759263,
-      "p90": 1.1732302840269209
+      "median": 0.9899085032799685,
+      "p90": 0.8151808705342651
      }
     },
     "symbolic": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.993333999831533,
-      "medianMicroseconds": 246.083,
-      "p90Microseconds": 418.95860000000005,
+      "cpuOverWallMedian": 1.0002681240510647,
+      "medianMicroseconds": 127.0415,
+      "p90Microseconds": 192.209,
       "perSystemMedianMicroseconds": {
-       "1": 272.041,
-       "16": 225.792,
-       "32": 209.833,
-       "4": 226.416,
-       "48": 262.292,
-       "8": 247.209
+       "1": 122.458,
+       "16": 129.584,
+       "32": 123.333,
+       "4": 127.416,
+       "48": 131.459,
+       "8": 125.75
       },
       "samples": 558
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9987635070910514,
-      "medianMicroseconds": 248.72899999999998,
-      "p90Microseconds": 354.9919,
+      "cpuOverWallMedian": 1.0003968645361594,
+      "medianMicroseconds": 162.833,
+      "p90Microseconds": 225.6205,
       "perSystemMedianMicroseconds": {
-       "1": 220.459,
-       "16": 249.167,
-       "32": 248.458,
-       "4": 241.417,
-       "48": 289.333,
-       "8": 217.292
+       "1": 161.166,
+       "16": 143.125,
+       "32": 170.333,
+       "4": 162.541,
+       "48": 165.333,
+       "8": 142.667
       },
       "samples": 558
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0107524696951842,
-      "p90": 0.8473197590406306
+      "median": 1.281730773015117,
+      "p90": 1.173829009047443
      },
      "portable": {
-      "cpuOverWallMedian": 0.9903423465985588,
-      "medianMicroseconds": 1585.8125,
-      "p90Microseconds": 1877.1124,
+      "cpuOverWallMedian": 0.9994194007230095,
+      "medianMicroseconds": 346.063,
+      "p90Microseconds": 407.43760000000003,
       "perSystemMedianMicroseconds": {
-       "1": 1661.583,
-       "16": 1510.875,
-       "32": 1592.542,
-       "4": 1652.333,
-       "48": 1609.5,
-       "8": 1472.375
+       "1": 368.458,
+       "16": 338.916,
+       "32": 346.167,
+       "4": 358.625,
+       "48": 333.416,
+       "8": 316.709
       },
       "samples": 558
      },
      "portable/accelerate-1": {
-      "median": 6.444218007745354,
-      "p90": 4.48042455746224
+      "median": 2.7240153808007617,
+      "p90": 2.119763382567934
      }
     }
    },
@@ -1536,368 +1536,368 @@
    "phases": {
     "denseSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9975198277513189,
-      "medianMicroseconds": 55.875,
-      "p90Microseconds": 71.208,
+      "cpuOverWallMedian": 1.0011610493493963,
+      "medianMicroseconds": 38.084,
+      "p90Microseconds": 44.3334,
       "perSystemMedianMicroseconds": {
-       "1": 66.083,
-       "10": 55.542,
-       "14": 56.0,
-       "20": 54.958,
-       "3": 70.625,
-       "4": 55.583,
-       "5": 70.25,
-       "6": 55.667,
-       "8": 55.166
+       "1": 43.875,
+       "10": 42.0,
+       "14": 43.5,
+       "20": 34.833,
+       "3": 42.333,
+       "4": 42.541,
+       "5": 37.875,
+       "6": 35.209,
+       "8": 38.5
       },
       "samples": 837
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.0001186176074757,
-      "medianMicroseconds": 70.541,
-      "p90Microseconds": 72.083,
+      "cpuOverWallMedian": 1.0025745437450972,
+      "medianMicroseconds": 32.708,
+      "p90Microseconds": 42.016799999999996,
       "perSystemMedianMicroseconds": {
-       "1": 70.25,
-       "10": 70.583,
-       "14": 70.708,
-       "20": 70.875,
-       "3": 70.209,
-       "4": 70.5,
-       "5": 57.042,
-       "6": 71.083,
-       "8": 70.25
+       "1": 32.958,
+       "10": 35.25,
+       "14": 33.083,
+       "20": 35.5,
+       "3": 34.417,
+       "4": 32.209,
+       "5": 29.666,
+       "6": 32.209,
+       "8": 31.917
       },
       "samples": 837
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2624787472035794,
-      "p90": 1.0122879451746996
+      "median": 0.8588383573154079,
+      "p90": 0.947745943239183
      },
      "portable": {
-      "cpuOverWallMedian": 1.000749719907236,
-      "medianMicroseconds": 73.25,
-      "p90Microseconds": 89.417,
+      "cpuOverWallMedian": 1.000861169205472,
+      "medianMicroseconds": 39.042,
+      "p90Microseconds": 46.3914,
       "perSystemMedianMicroseconds": {
-       "1": 72.459,
-       "10": 73.75,
-       "14": 74.459,
-       "20": 73.041,
-       "3": 72.584,
-       "4": 74.584,
-       "5": 72.834,
-       "6": 74.458,
-       "8": 72.667
+       "1": 43.292,
+       "10": 36.917,
+       "14": 36.959,
+       "20": 40.666,
+       "3": 38.375,
+       "4": 36.875,
+       "5": 40.708,
+       "6": 40.625,
+       "8": 36.958
       },
       "samples": 837
      },
      "portable/accelerate-1": {
-      "median": 1.3109619686800895,
-      "p90": 1.2557156499269746
+      "median": 1.0251549207016069,
+      "p90": 1.0464209828255897
      }
     },
     "kernelSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.970220754472373,
-      "medianMicroseconds": 1036.916,
-      "p90Microseconds": 2067.8838,
+      "cpuOverWallMedian": 0.9998854879748449,
+      "medianMicroseconds": 684.333,
+      "p90Microseconds": 1177.042,
       "perSystemMedianMicroseconds": {
-       "1": 962.625,
-       "10": 958.333,
-       "14": 900.541,
-       "20": 991.167,
-       "3": 862.875,
-       "4": 1336.708,
-       "5": 2014.167,
-       "6": 2052.291,
-       "8": 1281.5
+       "1": 670.167,
+       "10": 674.709,
+       "14": 583.708,
+       "20": 583.875,
+       "3": 640.917,
+       "4": 919.75,
+       "5": 1158.292,
+       "6": 1181.208,
+       "8": 772.708
       },
       "samples": 837
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 1.2556049866712502,
-      "medianMicroseconds": 1113.583,
-      "p90Microseconds": 1974.2832,
+      "cpuOverWallMedian": 1.9399762904073043,
+      "medianMicroseconds": 555.708,
+      "p90Microseconds": 950.2164,
       "perSystemMedianMicroseconds": {
-       "1": 868.0,
-       "10": 920.666,
-       "14": 880.584,
-       "20": 911.25,
-       "3": 887.208,
-       "4": 1535.959,
-       "5": 1931.917,
-       "6": 1953.75,
-       "8": 1217.417
+       "1": 502.583,
+       "10": 484.667,
+       "14": 463.833,
+       "20": 480.416,
+       "3": 507.959,
+       "4": 734.875,
+       "5": 879.834,
+       "6": 954.416,
+       "8": 594.0
       },
       "samples": 837
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.07393752242226,
-      "p90": 0.9547360446462224
+      "median": 0.8120432596411397,
+      "p90": 0.8072918383541114
      },
      "portable": {
-      "cpuOverWallMedian": 0.983737756499623,
-      "medianMicroseconds": 1294.375,
-      "p90Microseconds": 2102.6585999999998,
+      "cpuOverWallMedian": 0.9997037872470375,
+      "medianMicroseconds": 608.5,
+      "p90Microseconds": 1017.0586,
       "perSystemMedianMicroseconds": {
-       "1": 1139.625,
-       "10": 1226.916,
-       "14": 1066.333,
-       "20": 1227.666,
-       "3": 1067.791,
-       "4": 1612.833,
-       "5": 2026.292,
-       "6": 2035.125,
-       "8": 1448.083
+       "1": 632.75,
+       "10": 504.292,
+       "14": 507.542,
+       "20": 560.416,
+       "3": 550.667,
+       "4": 714.416,
+       "5": 934.958,
+       "6": 1020.042,
+       "8": 630.583
       },
       "samples": 837
      },
      "portable/accelerate-1": {
-      "median": 1.248293015056186,
-      "p90": 1.0168166122293718
+      "median": 0.8891869893750558,
+      "p90": 0.8640801262826645
      }
     },
     "lowRankSolve": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9844303502385346,
-      "medianMicroseconds": 56.104166666666664,
-      "p90Microseconds": 72.54424,
+      "cpuOverWallMedian": 1.0002717545672841,
+      "medianMicroseconds": 38.0835,
+      "p90Microseconds": 44.0,
       "perSystemMedianMicroseconds": {
-       "1": 65.625,
-       "10": 70.479,
-       "14": 65.7295,
-       "20": 55.021,
-       "3": 55.3335,
-       "4": 54.9917,
-       "5": 61.3020625,
-       "6": 58.7708125,
-       "8": 55.11116666666666
+       "1": 44.1455,
+       "10": 41.9795,
+       "14": 43.4165,
+       "20": 34.7915,
+       "3": 38.125,
+       "4": 42.7875,
+       "5": 35.3255,
+       "6": 37.9635625,
+       "8": 38.270833333333336
       },
       "samples": 837
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9897570193717268,
-      "medianMicroseconds": 70.5234375,
-      "p90Microseconds": 73.215625,
+      "cpuOverWallMedian": 1.0003692417480141,
+      "medianMicroseconds": 32.521,
+      "p90Microseconds": 38.48479999999999,
       "perSystemMedianMicroseconds": {
-       "1": 70.479,
-       "10": 70.5415,
-       "14": 70.896,
-       "20": 70.75,
-       "3": 70.7085,
-       "4": 70.225,
-       "5": 67.515625,
-       "6": 66.5286875,
-       "8": 70.54166666666667
+       "1": 32.917,
+       "10": 35.2085,
+       "14": 32.875,
+       "20": 35.4165,
+       "3": 34.375,
+       "4": 32.1208,
+       "5": 31.541625,
+       "6": 32.234375,
+       "8": 31.9515
       },
       "samples": 837
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.2570089119940586,
-      "p90": 1.0092548353942368
+      "median": 0.8539393700684024,
+      "p90": 0.8746545454545452
      },
      "portable": {
-      "cpuOverWallMedian": 0.9911947767728695,
-      "medianMicroseconds": 62.792,
-      "p90Microseconds": 72.0707,
+      "cpuOverWallMedian": 1.000200262566622,
+      "medianMicroseconds": 36.9795,
+      "p90Microseconds": 43.583,
       "perSystemMedianMicroseconds": {
-       "1": 64.1875,
-       "10": 64.2085,
-       "14": 70.5415,
-       "20": 70.7915,
-       "3": 63.7915,
-       "4": 59.9042,
-       "5": 52.010375,
-       "6": 51.4296875,
-       "8": 53.729166666666664
+       "1": 43.583,
+       "10": 37.125,
+       "14": 37.229,
+       "20": 40.875,
+       "3": 38.5625,
+       "4": 27.341699999999996,
+       "5": 29.541625,
+       "6": 26.966125,
+       "8": 29.277666666666665
       },
       "samples": 837
      },
      "portable/accelerate-1": {
-      "median": 1.1192038618640923,
-      "p90": 0.9934723969814833
+      "median": 0.9710110677852614,
+      "p90": 0.9905227272727273
      }
     },
     "numeric": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9896420989649561,
-      "medianMicroseconds": 286.625,
-      "p90Microseconds": 372.2002,
+      "cpuOverWallMedian": 1.0003237464040564,
+      "medianMicroseconds": 218.0,
+      "p90Microseconds": 264.89959999999996,
       "perSystemMedianMicroseconds": {
-       "1": 284.459,
-       "10": 286.0,
-       "14": 317.292,
-       "20": 292.917,
-       "3": 286.208,
-       "4": 288.875,
-       "5": 285.375,
-       "6": 293.875,
-       "8": 284.208
+       "1": 250.334,
+       "10": 245.125,
+       "14": 249.209,
+       "20": 201.375,
+       "3": 242.25,
+       "4": 244.459,
+       "5": 215.875,
+       "6": 202.875,
+       "8": 220.959
       },
       "samples": 837
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 2.639855680749502,
-      "medianMicroseconds": 174.667,
-      "p90Microseconds": 253.0334,
+      "cpuOverWallMedian": 4.818489460930985,
+      "medianMicroseconds": 128.125,
+      "p90Microseconds": 161.25,
       "perSystemMedianMicroseconds": {
-       "1": 155.583,
-       "10": 186.625,
-       "14": 171.125,
-       "20": 187.875,
-       "3": 184.625,
-       "4": 197.125,
-       "5": 183.417,
-       "6": 138.208,
-       "8": 172.75
+       "1": 132.792,
+       "10": 125.334,
+       "14": 128.542,
+       "20": 134.875,
+       "3": 133.208,
+       "4": 120.208,
+       "5": 122.25,
+       "6": 129.292,
+       "8": 127.333
       },
       "samples": 837
      },
      "accelerate-default/accelerate-1": {
-      "median": 0.6093920627998256,
-      "p90": 0.6798314455500024
+      "median": 0.5877293577981652,
+      "p90": 0.6087211909719759
      },
      "portable": {
-      "cpuOverWallMedian": 0.9904579270721932,
-      "medianMicroseconds": 462.042,
-      "p90Microseconds": 603.3747999999999,
+      "cpuOverWallMedian": 1.0000406573906604,
+      "medianMicroseconds": 222.291,
+      "p90Microseconds": 278.81699999999995,
       "perSystemMedianMicroseconds": {
-       "1": 565.833,
-       "10": 459.0,
-       "14": 501.541,
-       "20": 445.667,
-       "3": 441.75,
-       "4": 443.875,
-       "5": 443.5,
-       "6": 582.167,
-       "8": 530.709
+       "1": 243.292,
+       "10": 205.292,
+       "14": 204.833,
+       "20": 227.5,
+       "3": 219.625,
+       "4": 208.042,
+       "5": 224.916,
+       "6": 224.042,
+       "8": 204.25
       },
       "samples": 837
      },
      "portable/accelerate-1": {
-      "median": 1.6120087221979937,
-      "p90": 1.621102836591705
+      "median": 1.019683486238532,
+      "p90": 1.0525383956789667
      }
     },
     "patternBuild": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.944669382927461,
-      "medianMicroseconds": 14628.625,
-      "p90Microseconds": 16894.499799999998,
+      "cpuOverWallMedian": 0.9989245913320112,
+      "medianMicroseconds": 8923.125,
+      "p90Microseconds": 10348.65,
       "perSystemMedianMicroseconds": {
-       "1": 14757.917,
-       "10": 14485.792,
-       "14": 14923.0,
-       "20": 14704.25,
-       "3": 14227.083,
-       "4": 14356.541,
-       "5": 14290.083,
-       "6": 14872.0,
-       "8": 14986.875
+       "1": 9789.708,
+       "10": 9796.334,
+       "14": 8768.541,
+       "20": 8201.0,
+       "3": 9185.458,
+       "4": 9100.084,
+       "5": 8779.416,
+       "6": 8513.833,
+       "8": 9005.791
       },
       "samples": 837
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9663351339997652,
-      "medianMicroseconds": 14565.5,
-      "p90Microseconds": 16411.091800000002,
+      "cpuOverWallMedian": 0.9987003700400369,
+      "medianMicroseconds": 7962.417,
+      "p90Microseconds": 9449.3918,
       "perSystemMedianMicroseconds": {
-       "1": 14884.791,
-       "10": 14426.375,
-       "14": 14712.208,
-       "20": 14382.792,
-       "3": 14343.083,
-       "4": 14387.375,
-       "5": 14670.167,
-       "6": 14829.042,
-       "8": 14412.959
+       "1": 8368.958,
+       "10": 8356.167,
+       "14": 7895.959,
+       "20": 7770.917,
+       "3": 8060.75,
+       "4": 7919.708,
+       "5": 7275.667,
+       "6": 7769.958,
+       "8": 7873.875
       },
       "samples": 837
      },
      "accelerate-default/accelerate-1": {
-      "median": 0.9956848302557486,
-      "p90": 0.9713866639603028
+      "median": 0.892335028367304,
+      "p90": 0.9131038154735158
      },
      "portable": {
-      "cpuOverWallMedian": 0.9590397185926195,
-      "medianMicroseconds": 17239.167,
-      "p90Microseconds": 19544.3746,
+      "cpuOverWallMedian": 0.9991189185371706,
+      "medianMicroseconds": 7446.667,
+      "p90Microseconds": 9010.383,
       "perSystemMedianMicroseconds": {
-       "1": 17404.416,
-       "10": 17431.291,
-       "14": 16660.958,
-       "20": 16839.875,
-       "3": 17137.416,
-       "4": 16780.958,
-       "5": 17386.5,
-       "6": 17597.375,
-       "8": 17339.917
+       "1": 8175.459,
+       "10": 7029.667,
+       "14": 7145.209,
+       "20": 8142.834,
+       "3": 7690.584,
+       "4": 7087.667,
+       "5": 7390.375,
+       "6": 8535.25,
+       "8": 7123.583
       },
       "samples": 837
      },
      "portable/accelerate-1": {
-      "median": 1.1784543660118434,
-      "p90": 1.156848372628351
+      "median": 0.8345357708202004,
+      "p90": 0.8706819730109725
      }
     },
     "symbolic": {
      "accelerate-1": {
-      "cpuOverWallMedian": 0.9861652486818426,
-      "medianMicroseconds": 431.375,
-      "p90Microseconds": 633.242,
+      "cpuOverWallMedian": 1.0002024167743189,
+      "medianMicroseconds": 252.042,
+      "p90Microseconds": 315.15039999999993,
       "perSystemMedianMicroseconds": {
-       "1": 435.708,
-       "10": 437.541,
-       "14": 456.833,
-       "20": 439.417,
-       "3": 431.292,
-       "4": 427.0,
-       "5": 369.5,
-       "6": 428.208,
-       "8": 457.791
+       "1": 297.833,
+       "10": 278.416,
+       "14": 271.667,
+       "20": 232.25,
+       "3": 279.292,
+       "4": 278.875,
+       "5": 239.25,
+       "6": 235.541,
+       "8": 259.166
       },
       "samples": 837
      },
      "accelerate-default": {
-      "cpuOverWallMedian": 0.9800840717198865,
-      "medianMicroseconds": 435.958,
-      "p90Microseconds": 676.1329999999999,
+      "cpuOverWallMedian": 1.0002879434646945,
+      "medianMicroseconds": 218.416,
+      "p90Microseconds": 288.6504,
       "perSystemMedianMicroseconds": {
-       "1": 425.125,
-       "10": 458.042,
-       "14": 469.25,
-       "20": 454.5,
-       "3": 437.667,
-       "4": 439.417,
-       "5": 427.083,
-       "6": 437.625,
-       "8": 424.625
+       "1": 232.917,
+       "10": 213.084,
+       "14": 218.042,
+       "20": 236.834,
+       "3": 239.166,
+       "4": 213.958,
+       "5": 200.833,
+       "6": 214.166,
+       "8": 221.667
       },
       "samples": 837
      },
      "accelerate-default/accelerate-1": {
-      "median": 1.0106241669081426,
-      "p90": 1.0677323993038996
+      "median": 0.8665857277755294,
+      "p90": 0.9159131640004267
      },
      "portable": {
-      "cpuOverWallMedian": 0.9742413027479981,
-      "medianMicroseconds": 3317.792,
-      "p90Microseconds": 3916.892,
+      "cpuOverWallMedian": 0.9997629171406799,
+      "medianMicroseconds": 586.917,
+      "p90Microseconds": 706.2578,
       "perSystemMedianMicroseconds": {
-       "1": 3416.792,
-       "10": 3398.458,
-       "14": 3139.083,
-       "20": 3342.291,
-       "3": 3124.459,
-       "4": 3134.708,
-       "5": 3358.083,
-       "6": 3350.958,
-       "8": 3318.292
+       "1": 680.917,
+       "10": 546.125,
+       "14": 553.334,
+       "20": 604.458,
+       "3": 581.834,
+       "4": 556.5,
+       "5": 602.334,
+       "6": 599.5,
+       "8": 544.417
       },
       "samples": 837
      },
      "portable/accelerate-1": {
-      "median": 7.691201390901188,
-      "p90": 6.185458323989881
+      "median": 2.3286476063513226,
+      "p90": 2.2410182566799857
      }
     }
    },

@@ -1,17 +1,23 @@
   trivial n=0 and n=1 ok
 PASS P1 n=0 and n=1
-FAIL P2 grid Laplacians against dense Cholesky: grid9x7: nnz(L) 397 != brute force 398
-FAIL P3 grid with dense rows: grid10x8+denseRows: nnz(L) 2371 != brute force 2372
+FAIL P2 grid Laplacians against dense Cholesky: grid9x7: nnz(L) 395 != brute force 396
+FAIL P3 grid with dense rows: grid10x8+denseRows: nnz(L) 2305 != brute force 2306
   arrow n=40 nnzA=79 nnzL=79 denseRel=4.732969744502797e-16 residual=1.6951522411137093e-16
-FAIL P4 arrow, band and disconnected block diagonal: band3: nnz(L) 233 != brute force 234
-FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: round 0: error 0.01979341742128451 residual 0.035594643777542415
+FAIL P4 arrow, band and disconnected block diagonal: band3: nnz(L) 234 != brute force 235
+FAIL P5 same pattern with new values, symbolic reuse equals re-analysis: round 0: error 0.019025572118579942 residual 0.02721673098590472
   not positive definite: indefinite, path Laplacian, rank-deficient block, zero diagonal, NaN, +inf diagonal and off-diagonal all fail
 PASS P6 not positive definite inputs fail
-FAIL P7 sparse and multiple right-hand sides: sparse right-hand sides against dense oracle: 0.0292094019568692
+FAIL P7 sparse and multiple right-hand sides: sparse right-hand sides against dense oracle: 0.18600326384376067
   invalid structures rejected: 5
 PASS P8 invalid structures rejected
   in-process determinism: 3 matrices bitwise equal across two analyses and repeated solves
 PASS P9 in-process bitwise determinism
 FAIL P10 elimination tree, L pattern and postorder on the natural order: grid7x5: natural-order nnz(L) 1008 != 1009
-RESULT passed=4 failed=6 total=10
+  grid9x7 nnzL=395 exactMinimumDegree=398 natural=605
+  grid8x6x2 nnzL=1019 exactMinimumDegree=1036 natural=1592
+  grid20x15 nnzL=2526 exactMinimumDegree=2577 natural=5919
+  grid12x10x2 nnzL=3815 exactMinimumDegree=3960 natural=5984
+  grid10x8+denseRows nnzL=2305 exactMinimumDegree=2449 natural=11863
+PASS P11 ordering quality against exact minimum degree
+RESULT passed=5 failed=6 total=11
 EXIT status=1

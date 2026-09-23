@@ -11,5 +11,6 @@ FAIL P7 sparse and multiple right-hand sides: inconsistentEliminationTree
 PASS P8 invalid structures rejected
 FAIL P9 in-process bitwise determinism: inconsistentEliminationTree
 FAIL P10 elimination tree, L pattern and postorder on the natural order: grid7x5: natural-order elimination tree differs from brute force
-RESULT passed=2 failed=8 total=10
+FAIL P11 ordering quality against exact minimum degree: inconsistentEliminationTree
+RESULT passed=2 failed=9 total=11
 EXIT status=1

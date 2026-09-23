@@ -1,5 +1,6 @@
-R1: red 5 FAIL lines, RESULT passed=5 failed=5 total=10, exit=1
-R2: red 6 FAIL lines, RESULT passed=4 failed=6 total=10, exit=1
-R3: red 8 FAIL lines, RESULT passed=2 failed=8 total=10, exit=1
-R4: red 2 FAIL lines, RESULT passed=8 failed=2 total=10, exit=1
-R5: red 1 FAIL lines, RESULT passed=9 failed=1 total=10, exit=1
+R1: red 6 FAIL lines, RESULT passed=5 failed=6 total=11, exit=1
+R2: red 6 FAIL lines, RESULT passed=5 failed=6 total=11, exit=1
+R3: red 9 FAIL lines, RESULT passed=2 failed=9 total=11, exit=1
+R4: red 2 FAIL lines, RESULT passed=9 failed=2 total=11, exit=1
+R5: red 1 FAIL lines, RESULT passed=10 failed=1 total=11, exit=1
+R6: red 1 FAIL lines, RESULT passed=10 failed=1 total=11, exit=1

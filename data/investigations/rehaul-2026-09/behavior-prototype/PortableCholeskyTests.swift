@@ -484,6 +484,47 @@ private func testSymbolicBuildingBlocks() throws {
     summaryLines.append("natural-order elimination tree, L pattern and postorder: \(fixtures.count) fixtures equal brute force")
 }
 
+/// Exact minimum degree on the dense elimination graph (ties to the smaller index), the ordering-quality oracle.
+private func exactMinimumDegreeOrder(_ matrix: TestMatrix) -> [Int] {
+    let n = matrix.n
+    var adjacent = (0..<n).map { i in (0..<n).map { j in i != j && matrix.dense[i][j] != 0.0 } }
+    var eliminated = Array(repeating: false, count: n)
+    var order: [Int] = []
+    for _ in 0..<n {
+        var best = -1
+        var bestDegree = Int.max
+        for i in 0..<n where !eliminated[i] {
+            let degree = (0..<n).filter { !eliminated[$0] && adjacent[i][$0] }.count
+            if degree < bestDegree { best = i; bestDegree = degree }
+        }
+        let neighbours = (0..<n).filter { !eliminated[$0] && adjacent[best][$0] }
+        for a in neighbours { for b in neighbours where a != b { adjacent[a][b] = true } }
+        eliminated[best] = true
+        order.append(best)
+    }
+    return order
+}
+
+/// The ordering must be a fill-reducing one: nnz(L) within 10% of exact minimum degree and below the natural order's.
+private func testOrderingQuality() throws {
+    let fixtures = [
+        gridMatrix("grid9x7", width: 9, height: 7, dofsPerNode: 1, seed: 11),
+        gridMatrix("grid8x6x2", width: 8, height: 6, dofsPerNode: 2, seed: 12),
+        gridMatrix("grid20x15", width: 20, height: 15, dofsPerNode: 1, seed: 13, diagonals: false),
+        gridMatrix("grid12x10x2", width: 12, height: 10, dofsPerNode: 2, seed: 14),
+        withDenseRows(gridMatrix("grid10x8", width: 10, height: 8, dofsPerNode: 2, seed: 21), rows: [7, 93], seed: 22),
+    ]
+    for matrix in fixtures {
+        let (factor, _) = try analyse(matrix)
+        let oracle = bruteForceSymbolic(matrix, permutation: exactMinimumDegreeOrder(matrix)).nonzeros
+        let natural = bruteForceSymbolic(matrix, permutation: Array(0..<matrix.n)).nonzeros
+        let ours = factor.factorNonzeroCount
+        summaryLines.append("\(matrix.name) nnzL=\(ours) exactMinimumDegree=\(oracle) natural=\(natural)")
+        try expect(Double(ours) <= 1.10 * Double(oracle), "\(matrix.name): nnz(L) \(ours) above 1.10 x exact minimum degree \(oracle)")
+        try expect(ours < natural, "\(matrix.name): nnz(L) \(ours) not below the natural order's \(natural)")
+    }
+}
+
 /// Bitwise determinism inside one process: two independent analyses and factorizations of the same input.
 private func testInProcessDeterminism() throws {
     for matrix in determinismMatrices() {
@@ -546,6 +587,7 @@ private enum PortableCholeskyTestMain {
             ("P8 invalid structures rejected", testInvalidStructure),
             ("P9 in-process bitwise determinism", testInProcessDeterminism),
             ("P10 elimination tree, L pattern and postorder on the natural order", testSymbolicBuildingBlocks),
+            ("P11 ordering quality against exact minimum degree", testOrderingQuality),
         ]
         var passed = 0
         for (name, test) in tests {

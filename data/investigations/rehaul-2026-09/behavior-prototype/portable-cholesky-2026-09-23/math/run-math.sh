@@ -1,5 +1,5 @@
 #!/bin/bash
-# Decision 273 portable sparse Cholesky: mathematical gates P1-P10, red controls R1-R5, cross-process determinism,
+# Decision 273 portable sparse Cholesky: mathematical gates P1-P11, red controls R1-R6, cross-process determinism,
 # KernelTests/WorldTests under both backends against the base commit, backend routing controls, and the bitwise gates
 # without the single-thread setting. Rebuilds everything from the working tree; about 6 min on an idle machine.
 set -euo pipefail
@@ -44,7 +44,7 @@ if cmp -s "$SCRATCH/dump-1.txt" "$SCRATCH/dump-2.txt"; then same=identical; else
 echo "two processes: $(wc -l < "$SCRATCH/dump-1.txt" | tr -d ' ') lines of bit patterns, $same, sha256 $(shasum -a 256 "$SCRATCH/dump-1.txt" | cut -c1-16)" | tee "$MATH/determinism.log"
 
 # 4. Red controls: each fault must turn at least one gate red (a FAIL line, failed>0 and a nonzero exit).
-for fault in R1 R2 R3 R4 R5; do
+for fault in R1 R2 R3 R4 R5 R6; do
   mkdir -p "$SCRATCH/$fault"
   cp "$PROTOTYPE/PortableSparseCholesky.swift" "$SCRATCH/$fault/PortableSparseCholesky.swift"
   (cd "$SCRATCH/$fault" && patch -s -p1 < "$MATH/red-$fault.diff")

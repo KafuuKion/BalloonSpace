@@ -7,9 +7,9 @@ import Foundation
 /// sparse columns (`columnStarts`, `rowIndices`), every column starting at its diagonal with strictly ascending rows; the
 /// numeric values are supplied per input slot, in the same order as `rowIndices`.
 ///
-/// Symbolic analysis (once per pattern): fill-reducing minimum degree ordering on the graph of the matrix with adjacent
-/// indistinguishable columns merged (two DOFs of one particle), dense rows ordered last, elimination tree by Liu's
-/// ancestor algorithm, postorder, and the pattern of L from the row subtrees. Numeric factorization is left-looking and
+/// Symbolic analysis (once per pattern): approximate minimum degree ordering on the quotient graph with supervariables,
+/// dense rows ordered last, elimination tree by Liu's ancestor algorithm, postorder, and the pattern of L from the row
+/// subtrees. Numeric factorization is left-looking and
 /// column by column; a non-positive or non-finite pivot fails the factorization without any perturbation.
 struct PortableSparseCholesky: Sendable {
     enum AnalysisError: Error, Equatable {
@@ -36,17 +36,20 @@ struct PortableSparseCholesky: Sendable {
     private(set) var factorValues: [Double]
     private(set) var isFactorized = false
 
-    // Workspace owned by the factorization and reused by every call: `scatter` is the factorization's column vector;
-    // `sparseForward` holds zero between calls, and every sparse solve clears the reach it used; `backWork` is fully
+    /// Fundamental supernodes over pivot columns: supernode s holds columns supernodeStart[s]..<supernodeStart[s+1], each
+    /// the parent of the previous with one row fewer, so they share the rows below the supernode.
+    let supernodeStart: [Int]
+    private let supernodeOf: [Int]
+
+    // Workspace owned by the factorization and reused by every call: `rowPosition` maps a row to its place in the
+    // current supernode's first column, `update` is the dense block of one descendant's update, and `backWork` is fully
     // overwritten by every solve.
-    private var scatter: [Double]
-    private var sparseForward: [Double]
+    private var rowPosition: [Int]
+    private var update: [Double]
     private var backWork: [Double]
-    private var rowListHead: [Int]
-    private var rowListNext: [Int]
-    private var columnCursor: [Int]
-    private var reachMarked: [Bool]
-    private var reach: [Int]
+    private var supernodeListHead: [Int]
+    private var supernodeListNext: [Int]
+    private var supernodeCursor: [Int]
 
     var factorNonzeroCount: Int { factorRowIndices.count }
 
@@ -72,7 +75,7 @@ struct PortableSparseCholesky: Sendable {
             }
         }
         let rows = rowIndices.map { Int($0) }
-        let permutation = Self.minimumDegreeOrdering(dimension: n, columnStarts: columnStarts, rowIndices: rows)
+        let permutation = Self.approximateMinimumDegreeOrdering(dimension: n, columnStarts: columnStarts, rowIndices: rows)
 
         // Elimination tree of the ordered matrix, then postorder it; the postordered tree has the same fill.
         var inverse = Array(repeating: 0, count: n)
@@ -98,21 +101,42 @@ struct PortableSparseCholesky: Sendable {
         self.matrixRowIndices = matrix.rowIndices
         self.matrixSourceSlots = matrix.sourceSlots
         self.factorValues = Array(repeating: 0.0, count: factor.rowIndices.count)
-        self.scatter = Array(repeating: 0.0, count: n)
-        self.sparseForward = Array(repeating: 0.0, count: n)
+        // Column j+1 continues the supernode of column j when it is j's parent, j's only child, and has one row fewer.
+        var childCount = Array(repeating: 0, count: n)
+        for j in 0..<n where parent[j] != -1 { childCount[parent[j]] += 1 }
+        var starts: [Int] = []
+        var supernodeOf = Array(repeating: 0, count: n)
+        var largestUpdate = 0
+        for j in 0..<n {
+            let length = factor.columnStarts[j + 1] - factor.columnStarts[j]
+            if j == 0 || !(parent[j - 1] == j && childCount[j] == 1 && factor.columnStarts[j] - factor.columnStarts[j - 1] == length + 1) {
+                starts.append(j)
+            }
+            supernodeOf[j] = starts.count - 1
+        }
+        starts.append(n)
+        for s in 0..<(starts.count - 1) {
+            let width = starts[s + 1] - starts[s]
+            let length = factor.columnStarts[starts[s] + 1] - factor.columnStarts[starts[s]]
+            largestUpdate = max(largestUpdate, (length - width) * (length - width))
+        }
+        self.supernodeStart = starts
+        self.supernodeOf = supernodeOf
+        self.rowPosition = Array(repeating: 0, count: n)
+        self.update = Array(repeating: 0.0, count: largestUpdate)
         self.backWork = Array(repeating: 0.0, count: n)
-        self.rowListHead = Array(repeating: -1, count: n)
-        self.rowListNext = Array(repeating: -1, count: n)
-        self.columnCursor = Array(repeating: 0, count: n)
-        self.reachMarked = Array(repeating: false, count: n)
-        self.reach = []
-        self.reach.reserveCapacity(n)
+        self.supernodeListHead = Array(repeating: -1, count: starts.count - 1)
+        self.supernodeListNext = Array(repeating: -1, count: starts.count - 1)
+        self.supernodeCursor = Array(repeating: 0, count: starts.count - 1)
     }
 
     // MARK: Numeric factorization
 
-    /// Left-looking factorization of the values given per input slot. Returns false at the first pivot that is not a
-    /// finite positive number; the factor is then unusable until the next successful call.
+    /// Supernodal left-looking factorization of the values given per input slot. For each supernode J in order: its
+    /// columns receive the input values; every earlier supernode K with rows in J's column range subtracts its update
+    /// L(r, K) L(c, K)ᵀ, formed as a dense block over K's rows r at and below J and K's rows c inside J, then scattered
+    /// into J; finally J's columns are factored among themselves column by column. Returns false at the first pivot that
+    /// is not a finite positive number; the factor is then unusable until the next successful call.
     mutating func factorize(values: [Double]) -> Bool {
         precondition(values.count == inputEntryCount, "values must follow the analysed input slots")
         isFactorized = false
@@ -122,56 +146,101 @@ struct PortableSparseCholesky: Sendable {
             return true
         }
         var succeeded = true
+        let supernodeCount = supernodeStart.count - 1
         values.withUnsafeBufferPointer { input in
         factorColumnStarts.withUnsafeBufferPointer { lStart in
         factorRowIndices.withUnsafeBufferPointer { lRow in
         matrixColumnStarts.withUnsafeBufferPointer { aStart in
         matrixRowIndices.withUnsafeBufferPointer { aRow in
         matrixSourceSlots.withUnsafeBufferPointer { aSlot in
+        supernodeStart.withUnsafeBufferPointer { superStart in
+        supernodeOf.withUnsafeBufferPointer { superOf in
         factorValues.withUnsafeMutableBufferPointer { l in
-        scatter.withUnsafeMutableBufferPointer { w in
-        rowListHead.withUnsafeMutableBufferPointer { head in
-        rowListNext.withUnsafeMutableBufferPointer { next in
-        columnCursor.withUnsafeMutableBufferPointer { cursor in
-            for k in 0..<n { head[k] = -1 }
-            for j in 0..<n {
-                let start = lStart[j]
-                let end = lStart[j + 1]
-                for p in start..<end { w[lRow[p]] = 0.0 }
-                for q in aStart[j]..<aStart[j + 1] { w[aRow[q]] = input[aSlot[q]] }
-                // Every earlier column k with L(j,k) != 0 is linked in row j's list; its cursor points at that entry.
-                var k = head[j]
-                while k != -1 {
-                    let nextColumn = next[k]
-                    let position = cursor[k]
-                    let ljk = l[position]
-                    let columnEnd = lStart[k + 1]
-                    for p in position..<columnEnd { w[lRow[p]] -= l[p] * ljk }
-                    let following = position + 1
-                    if following < columnEnd {
-                        cursor[k] = following
-                        let row = lRow[following]
-                        next[k] = head[row]
-                        head[row] = k
+        rowPosition.withUnsafeMutableBufferPointer { position in
+        update.withUnsafeMutableBufferPointer { block in
+        supernodeListHead.withUnsafeMutableBufferPointer { head in
+        supernodeListNext.withUnsafeMutableBufferPointer { next in
+        supernodeCursor.withUnsafeMutableBufferPointer { cursor in
+            for s in 0..<supernodeCount { head[s] = -1 }
+            for target in 0..<supernodeCount {
+                let first = superStart[target]
+                let end = superStart[target + 1]
+                let firstColumn = lStart[first]
+                let length = lStart[first + 1] - firstColumn
+                // Entry (row r, column first + t) of the target lives at lStart[first + t] + position[r] - t.
+                for q in 0..<length { position[lRow[firstColumn + q]] = q }
+                for j in first..<end {
+                    for p in lStart[j]..<lStart[j + 1] { l[p] = 0.0 }
+                    let offset = lStart[j] - (j - first)
+                    for q in aStart[j]..<aStart[j + 1] { l[offset + position[aRow[q]]] = input[aSlot[q]] }
+                }
+                // Updates from every descendant supernode linked to this one; its cursor is its first row inside it.
+                var source = head[target]
+                while source != -1 {
+                    let following = next[source]
+                    let sourceFirst = superStart[source]
+                    let sourceWidth = superStart[source + 1] - sourceFirst
+                    let sourceColumn = lStart[sourceFirst]
+                    let sourceLength = lStart[sourceFirst + 1] - sourceColumn
+                    let top = cursor[source]
+                    var inside = top
+                    while inside < sourceLength && lRow[sourceColumn + inside] < end { inside += 1 }
+                    let rows = sourceLength - top
+                    let columns = inside - top
+                    // Column-major block[c * rows + r] = sum over the source's columns of L(row top+r) L(row top+c), r >= c.
+                    for c in 0..<columns {
+                        let base = lStart[sourceFirst] + top
+                        let lc = l[base + c]
+                        for r in c..<rows { block[c * rows + r] = l[base + r] * lc }
                     }
-                    k = nextColumn
+                    for t in 1..<max(sourceWidth, 1) {
+                        let base = lStart[sourceFirst + t] - t + top
+                        for c in 0..<columns {
+                            let lc = l[base + c]
+                            for r in c..<rows { block[c * rows + r] += l[base + r] * lc }
+                        }
+                    }
+                    for c in 0..<columns {
+                        let j = lRow[sourceColumn + top + c]
+                        let offset = lStart[j] - (j - first)
+                        for r in c..<rows { l[offset + position[lRow[sourceColumn + top + r]]] -= block[c * rows + r] }
+                    }
+                    if inside < sourceLength {
+                        cursor[source] = inside
+                        let owner = superOf[lRow[sourceColumn + inside]]
+                        next[source] = head[owner]
+                        head[owner] = source
+                    }
+                    source = following
                 }
-                let pivot = w[j]
-                guard pivot > 0.0, pivot.isFinite else {
-                    succeeded = false
-                    return
+                // Dense left-looking factorization inside the supernode.
+                for t in 0..<(end - first) {
+                    let j = first + t
+                    let column = lStart[j]
+                    let columnLength = lStart[j + 1] - column
+                    for u in 0..<t {
+                        let base = lStart[first + u] + (t - u)
+                        let ljk = l[base]
+                        for q in 0..<columnLength { l[column + q] -= l[base + q] * ljk }
+                    }
+                    let pivot = l[column]
+                    guard pivot > 0.0, pivot.isFinite else {
+                        succeeded = false
+                        return
+                    }
+                    let diagonal = pivot.squareRoot()
+                    l[column] = diagonal
+                    for q in 1..<max(columnLength, 1) { l[column + q] /= diagonal }
                 }
-                let diagonal = pivot.squareRoot()
-                l[start] = diagonal
-                for p in (start + 1)..<end { l[p] = w[lRow[p]] / diagonal }
-                if start + 1 < end {
-                    cursor[j] = start + 1
-                    let row = lRow[start + 1]
-                    next[j] = head[row]
-                    head[row] = j
+                let width = end - first
+                if width < length {
+                    cursor[target] = width
+                    let owner = superOf[lRow[firstColumn + width]]
+                    next[target] = head[owner]
+                    head[owner] = target
                 }
             }
-        }}}}}}}}}}}
+        }}}}}}}}}}}}}}
         isFactorized = succeeded
         return succeeded
     }
@@ -200,55 +269,76 @@ struct PortableSparseCholesky: Sendable {
         return solution
     }
 
-    /// Solves `A x = b` for several dense right-hand sides with the same factor.
+    /// Solves `A x = b` for several dense right-hand sides with the same factor. From four right-hand sides on they are
+    /// swept together, interleaved in one block, so every entry of L is read once per sweep; each right-hand side still
+    /// sees exactly the operations of `solve(_:)` in the same order, so the results are bitwise equal to single solves.
     mutating func solve(rightHandSides: [[Double]]) -> [[Double]] {
-        rightHandSides.map { solve($0) }
-    }
-
-    /// Solves `A x = b` for several sparse right-hand sides given as (original index, value) lists; a repeated index
-    /// keeps its last value. The forward sweep only visits the elimination-tree reach of each right-hand side's entries,
-    /// so the shared workspace is cleared on that reach after every solve.
-    mutating func solve(sparseRightHandSides: [(indices: [Int], values: [Double])]) -> [[Double]] {
+        let count = rightHandSides.count
+        if count < 4 { return rightHandSides.map { solve($0) } }
         precondition(isFactorized, "solve requires a successful factorization")
         let n = dimension
-        var solutions: [[Double]] = []
-        solutions.reserveCapacity(sparseRightHandSides.count)
-        for entry in sparseRightHandSides {
-            precondition(entry.indices.count == entry.values.count)
-            var solution = Array(repeating: 0.0, count: n)
-            if n == 0 || entry.indices.isEmpty {
-                solutions.append(solution)
-                continue
-            }
-            reach.removeAll(keepingCapacity: true)
-            for index in entry.indices {
-                var node = inversePermutation[index]
-                while node != -1 && !reachMarked[node] {
-                    reachMarked[node] = true
-                    reach.append(node)
-                    node = parent[node]
+        precondition(rightHandSides.allSatisfy { $0.count == n })
+        // block[k * count + c] is pivot row k of right-hand side c.
+        var block = Array(repeating: 0.0, count: n * count)
+        var accumulator = Array(repeating: 0.0, count: count)
+        var solutions = Array(repeating: Array(repeating: 0.0, count: n), count: count)
+        permutation.withUnsafeBufferPointer { perm in
+        factorColumnStarts.withUnsafeBufferPointer { lStart in
+        factorRowIndices.withUnsafeBufferPointer { lRow in
+        factorValues.withUnsafeBufferPointer { l in
+        block.withUnsafeMutableBufferPointer { y in
+        accumulator.withUnsafeMutableBufferPointer { sum in
+            for c in 0..<count {
+                rightHandSides[c].withUnsafeBufferPointer { b in
+                    for k in 0..<n { y[k * count + c] = b[perm[k]] }
                 }
             }
-            reach.sort()
-            let visited = reach
-            inversePermutation.withUnsafeBufferPointer { inverse in
-            permutation.withUnsafeBufferPointer { perm in
-            factorColumnStarts.withUnsafeBufferPointer { lStart in
-            factorRowIndices.withUnsafeBufferPointer { lRow in
-            factorValues.withUnsafeBufferPointer { l in
-            sparseForward.withUnsafeMutableBufferPointer { y in
-            backWork.withUnsafeMutableBufferPointer { z in
-            solution.withUnsafeMutableBufferPointer { x in
-                for (index, value) in zip(entry.indices, entry.values) { y[inverse[index]] = value }
-                Self.forwardSweep(y, columns: visited, lStart: lStart, lRow: lRow, l: l)
-                Self.backwardSweep(input: y, output: z, lStart: lStart, lRow: lRow, l: l)
-                for k in 0..<n { x[perm[k]] = z[k] }
-                for node in visited { y[node] = 0.0 }
-            }}}}}}}}
-            for node in visited { reachMarked[node] = false }
-            solutions.append(solution)
-        }
+            for j in 0..<n {
+                let start = lStart[j]
+                let diagonal = l[start]
+                let row = j * count
+                for c in 0..<count { y[row + c] /= diagonal }
+                for p in (start + 1)..<lStart[j + 1] {
+                    let target = lRow[p] * count
+                    let value = l[p]
+                    for c in 0..<count { y[target + c] -= value * y[row + c] }
+                }
+            }
+            var j = n - 1
+            while j >= 0 {
+                let start = lStart[j]
+                let row = j * count
+                for c in 0..<count { sum[c] = y[row + c] }
+                for p in (start + 1)..<lStart[j + 1] {
+                    let source = lRow[p] * count
+                    let value = l[p]
+                    for c in 0..<count { sum[c] -= value * y[source + c] }
+                }
+                let diagonal = l[start]
+                for c in 0..<count { y[row + c] = sum[c] / diagonal }
+                j -= 1
+            }
+            for c in 0..<count {
+                solutions[c].withUnsafeMutableBufferPointer { x in
+                    for k in 0..<n { x[perm[k]] = y[k * count + c] }
+                }
+            }
+        }}}}}}
         return solutions
+    }
+
+    /// Solves `A x = b` for right-hand sides given as (original index, value) lists; a repeated index keeps its last
+    /// value, as the kernel's dense construction does. They are expanded and solved as dense right-hand sides: in the
+    /// kernel's systems the elimination-tree reach of a row covers nearly every pivot, so a reach-restricted forward
+    /// sweep saves nothing.
+    mutating func solve(sparseRightHandSides: [(indices: [Int], values: [Double])]) -> [[Double]] {
+        let n = dimension
+        return solve(rightHandSides: sparseRightHandSides.map { entry in
+            precondition(entry.indices.count == entry.values.count)
+            var vector = Array(repeating: 0.0, count: n)
+            for (index, value) in zip(entry.indices, entry.values) { vector[index] = value }
+            return vector
+        })
     }
 
     /// Column-oriented `L y = b` in place over the given ascending pivot columns (all others hold zero).
@@ -281,138 +371,261 @@ struct PortableSparseCholesky: Sendable {
 
     // MARK: Symbolic analysis
 
-    /// Minimum external degree ordering on the explicit elimination graph. Adjacent columns with identical closed
-    /// neighbourhoods are merged into one weighted node first; nodes whose degree exceeds max(16, 10 sqrt(n)) are
-    /// ordered last in index order. Ties are broken by the smaller node index.
-    static func minimumDegreeOrdering(dimension n: Int, columnStarts: [Int], rowIndices: [Int]) -> [Int] {
+    /// Approximate minimum degree ordering on the quotient graph, after Amestoy, Davis and Duff (1996). An eliminated
+    /// supervariable p becomes an element whose variable list Lp is the union of its variables and of the variables of
+    /// its elements, which are absorbed into it; every variable of Lp drops the absorbed elements and the variables of Lp
+    /// and gains p; variables of Lp whose element and variable lists are then equal are merged into one weighted
+    /// supervariable (the two DOFs of a particle, and larger groups later); and each variable i of Lp gets the
+    /// approximate external degree min(n_left - |i|, d_i + |Lp \ i|, |A_i| + |Lp \ i| + sum over its other elements e of
+    /// |Le \ Lp|). An element whose |Le \ Lp| is zero is absorbed too (aggressive absorption). The next pivot is the head
+    /// of the lowest nonempty degree bucket (last inserted first). Nodes of degree above max(16, 10 sqrt(n)) are left out
+    /// and ordered last in index order. Every step is a fixed function of the pattern, so the order is deterministic.
+    static func approximateMinimumDegreeOrdering(dimension n: Int, columnStarts: [Int], rowIndices: [Int]) -> [Int] {
         if n == 0 { return [] }
-        // Symmetric off-diagonal adjacency; lists come out ascending because columns are visited in order.
-        var degreeCount = Array(repeating: 0, count: n)
+        // Node lists live in one integer workspace: a variable's list is its elements (the first `elementCount`) followed
+        // by its variables; an element's list is its variables. New elements are appended at the end.
+        var listStart = Array(repeating: 0, count: n + 1)
         for column in 0..<n {
             for position in (columnStarts[column] + 1)..<columnStarts[column + 1] {
-                degreeCount[column] += 1
-                degreeCount[rowIndices[position]] += 1
+                listStart[column + 1] += 1
+                listStart[rowIndices[position] + 1] += 1
             }
         }
-        var adjacency: [[Int]] = degreeCount.map { count in
-            var list: [Int] = []
-            list.reserveCapacity(count)
-            return list
-        }
+        for i in 0..<n { listStart[i + 1] += listStart[i] }
+        var workspace = Array(repeating: 0, count: listStart[n])
+        var listLength = Array(repeating: 0, count: n)
         for column in 0..<n {
             for position in (columnStarts[column] + 1)..<columnStarts[column + 1] {
                 let row = rowIndices[position]
-                adjacency[column].append(row)
-                adjacency[row].append(column)
+                workspace[listStart[column] + listLength[column]] = row
+                listLength[column] += 1
+                workspace[listStart[row] + listLength[row]] = column
+                listLength[row] += 1
             }
         }
-        for node in 0..<n { adjacency[node].sort() }
+        listStart.removeLast()
+        var elementCount = Array(repeating: 0, count: n)
 
-        // Merge runs of consecutive indistinguishable columns: closed neighbourhoods adj(i)+{i} and adj(i+1)+{i+1} equal.
-        func indistinguishable(_ a: Int, _ b: Int) -> Bool {
-            let first = adjacency[a]
-            let second = adjacency[b]
-            guard first.count == second.count else { return false }
-            var i = 0
-            var j = 0
-            var sawB = false
-            var sawA = false
-            while i < first.count || j < second.count {
-                if i < first.count && first[i] == b { sawB = true; i += 1; continue }
-                if j < second.count && second[j] == a { sawA = true; j += 1; continue }
-                guard i < first.count, j < second.count, first[i] == second[j] else { return false }
-                i += 1
-                j += 1
-            }
-            return sawA && sawB
-        }
-        var groupOf = Array(repeating: 0, count: n)
-        var groupMembers: [[Int]] = [[0]]
-        for node in 1..<n {
-            if indistinguishable(node - 1, node) {
-                groupOf[node] = groupMembers.count - 1
-                groupMembers[groupMembers.count - 1].append(node)
-            } else {
-                groupOf[node] = groupMembers.count
-                groupMembers.append([node])
-            }
-        }
-        let groupCount = groupMembers.count
-        let weight = groupMembers.map(\.count)
-        var graph: [[Int]] = groupMembers.map { members in
-            var neighbours: [Int] = []
-            for node in adjacency[members[0]] {
-                let group = groupOf[node]
-                if group != groupOf[members[0]] && neighbours.last != group { neighbours.append(group) }
-            }
-            return neighbours
-        }
-        adjacency = []
+        enum State { case variable, element, absorbed, merged, dense }
+        var state = Array(repeating: State.variable, count: n)
+        var weight = Array(repeating: 1, count: n)
+        var degree = Array(repeating: 0, count: n)          // external degree of a variable, |Le| of an element
+        var memberNext = Array(repeating: -1, count: n)
+        var memberTail = Array(0..<n)
 
-        // Dense nodes leave the graph and are eliminated last.
         let denseThreshold = max(16.0, 10.0 * Double(n).squareRoot())
-        var dense = Array(repeating: false, count: groupCount)
-        for group in 0..<groupCount {
-            let degree = graph[group].reduce(0) { $0 + weight[$1] }
-            if Double(degree) > denseThreshold { dense[group] = true }
+        var hasDense = false
+        for i in 0..<n where Double(listLength[i]) > denseThreshold {
+            state[i] = .dense
+            hasDense = true
         }
-        if dense.contains(true) {
-            for group in 0..<groupCount { graph[group] = dense[group] ? [] : graph[group].filter { !dense[$0] } }
+        if hasDense {
+            for i in 0..<n {
+                if state[i] == .dense { listLength[i] = 0; continue }
+                var q = listStart[i]
+                for r in listStart[i]..<(listStart[i] + listLength[i]) where state[workspace[r]] != .dense {
+                    workspace[q] = workspace[r]
+                    q += 1
+                }
+                listLength[i] = q - listStart[i]
+            }
         }
 
-        var degree = Array(repeating: 0, count: groupCount)
-        var heap = MinimumDegreeHeap()
-        for group in 0..<groupCount where !dense[group] {
-            degree[group] = graph[group].reduce(0) { $0 + weight[$1] }
-            heap.push(degree: degree[group], node: group)
+        // Degree buckets: doubly linked lists, a node is inserted at the head of its bucket.
+        var bucketHead = Array(repeating: -1, count: n + 1)
+        var bucketNext = Array(repeating: -1, count: n)
+        var bucketPrevious = Array(repeating: -1, count: n)
+        func insert(_ i: Int, _ d: Int) {
+            bucketPrevious[i] = -1
+            bucketNext[i] = bucketHead[d]
+            if bucketHead[d] != -1 { bucketPrevious[bucketHead[d]] = i }
+            bucketHead[d] = i
         }
-        var eliminated = dense
+        func remove(_ i: Int) {
+            let d = degree[i]
+            if bucketPrevious[i] != -1 { bucketNext[bucketPrevious[i]] = bucketNext[i] } else { bucketHead[d] = bucketNext[i] }
+            if bucketNext[i] != -1 { bucketPrevious[bucketNext[i]] = bucketPrevious[i] }
+        }
+        var remaining = 0
+        var minimumDegree = n
+        for i in (0..<n).reversed() where state[i] == .variable {
+            degree[i] = listLength[i]
+            remaining += 1
+            insert(i, degree[i])
+            minimumDegree = min(minimumDegree, degree[i])
+        }
+
         var order: [Int] = []
         order.reserveCapacity(n)
-        var merged: [Int] = []
-        merged.reserveCapacity(groupCount)
-        while let (currentDegree, pivot) = heap.pop() {
-            if eliminated[pivot] || degree[pivot] != currentDegree { continue }
-            eliminated[pivot] = true
-            order.append(contentsOf: groupMembers[pivot])
-            let clique = graph[pivot]
-            graph[pivot] = []
-            for neighbour in clique {
-                // New adjacency: ascending union of the old one and the pivot's clique, without the node and the pivot.
-                merged.removeAll(keepingCapacity: true)
-                var newDegree = 0
-                graph[neighbour].withUnsafeBufferPointer { old in
-                clique.withUnsafeBufferPointer { add in
-                weight.withUnsafeBufferPointer { weights in
-                    var i = 0
-                    var j = 0
-                    while i < old.count || j < add.count {
-                        let value: Int
-                        if j == add.count || (i < old.count && old[i] < add[j]) {
-                            value = old[i]
-                            i += 1
-                        } else if i == old.count || add[j] < old[i] {
-                            value = add[j]
-                            j += 1
-                        } else {
-                            value = old[i]
-                            i += 1
-                            j += 1
-                        }
-                        if value != neighbour && value != pivot {
-                            merged.append(value)
-                            newDegree += weights[value]
+        var inPivot = Array(repeating: -1, count: n)
+        var outsideStamp = Array(repeating: -1, count: n)
+        var outside = Array(repeating: 0, count: n)
+        var mark = Array(repeating: 0, count: n)
+        var stamp = 0
+        var keptVariables: [Int] = []
+        var candidates: [(hash: Int, node: Int)] = []
+
+        while remaining > 0 {
+            while bucketHead[minimumDegree] == -1 { minimumDegree += 1 }
+            let pivot = bucketHead[minimumDegree]
+            remove(pivot)
+            // Lp: the variables of every element of the pivot, then its own variables; those elements are absorbed.
+            let pivotStart = workspace.count
+            var pivotWeight = 0
+            inPivot[pivot] = pivot
+            let base = listStart[pivot]
+            for r in base..<(base + elementCount[pivot]) {
+                let e = workspace[r]
+                if state[e] != .element { continue }
+                for s in listStart[e]..<(listStart[e] + listLength[e]) {
+                    let v = workspace[s]
+                    if state[v] == .variable && inPivot[v] != pivot {
+                        inPivot[v] = pivot
+                        workspace.append(v)
+                        pivotWeight += weight[v]
+                    }
+                }
+                state[e] = .absorbed
+            }
+            for r in (base + elementCount[pivot])..<(base + listLength[pivot]) {
+                let v = workspace[r]
+                if state[v] == .variable && inPivot[v] != pivot {
+                    inPivot[v] = pivot
+                    workspace.append(v)
+                    pivotWeight += weight[v]
+                }
+            }
+            let pivotEnd = workspace.count
+            var member = pivot
+            while member != -1 { order.append(member); member = memberNext[member] }
+            remaining -= weight[pivot]
+            state[pivot] = .element
+            listStart[pivot] = pivotStart
+            listLength[pivot] = pivotEnd - pivotStart
+            elementCount[pivot] = 0
+
+            // Rewrite each list of Lp as (live elements, the pivot, variables outside Lp); it never grows, because every
+            // variable of Lp lost the pivot from its variables or an absorbed element from its elements.
+            for r in pivotStart..<pivotEnd {
+                let i = workspace[r]
+                remove(i)
+                let start = listStart[i]
+                var q = start
+                for s in start..<(start + elementCount[i]) where state[workspace[s]] == .element {
+                    workspace[q] = workspace[s]
+                    q += 1
+                }
+                keptVariables.removeAll(keepingCapacity: true)
+                for s in (start + elementCount[i])..<(start + listLength[i]) {
+                    let v = workspace[s]
+                    if state[v] == .variable && inPivot[v] != pivot { keptVariables.append(v) }
+                }
+                workspace[q] = pivot
+                q += 1
+                elementCount[i] = q - start
+                for v in keptVariables {
+                    workspace[q] = v
+                    q += 1
+                }
+                precondition(q - start <= listLength[i], "variable list grew")
+                listLength[i] = q - start
+            }
+            // Supervariables: equal lists after the rewrite; candidates with equal hashes are compared as sets.
+            candidates.removeAll(keepingCapacity: true)
+            for r in pivotStart..<pivotEnd {
+                let i = workspace[r]
+                var h = listLength[i] &* 1_000_003 &+ elementCount[i]
+                for s in listStart[i]..<(listStart[i] + listLength[i]) { h &+= workspace[s] }
+                candidates.append((hash: h, node: i))
+            }
+            candidates.sort { $0.hash < $1.hash || ($0.hash == $1.hash && $0.node < $1.node) }
+            var first = 0
+            while first < candidates.count {
+                var last = first + 1
+                while last < candidates.count && candidates[last].hash == candidates[first].hash { last += 1 }
+                if last - first > 1 {
+                    for a in first..<last {
+                        let i = candidates[a].node
+                        if state[i] != .variable { continue }
+                        stamp += 1
+                        for s in listStart[i]..<(listStart[i] + listLength[i]) { mark[workspace[s]] = stamp }
+                        for b in (a + 1)..<last {
+                            let j = candidates[b].node
+                            guard state[j] == .variable, listLength[j] == listLength[i], elementCount[j] == elementCount[i] else { continue }
+                            var same = true
+                            for s in listStart[j]..<(listStart[j] + listLength[j]) where mark[workspace[s]] != stamp {
+                                same = false
+                                break
+                            }
+                            if !same { continue }
+                            weight[i] += weight[j]
+                            weight[j] = 0
+                            state[j] = .merged
+                            memberNext[memberTail[i]] = j
+                            memberTail[i] = memberTail[j]
                         }
                     }
-                }}}
-                graph[neighbour].removeAll(keepingCapacity: true)
-                graph[neighbour].append(contentsOf: merged)
-                degree[neighbour] = newDegree
-                heap.push(degree: newDegree, node: neighbour)
+                }
+                first = last
             }
+            // |Le \ Lp| of every other element next to Lp.
+            var liveWeight = 0
+            for r in pivotStart..<pivotEnd {
+                let i = workspace[r]
+                if state[i] != .variable { continue }
+                liveWeight += weight[i]
+                for s in listStart[i]..<(listStart[i] + elementCount[i]) {
+                    let e = workspace[s]
+                    if e == pivot { continue }
+                    if outsideStamp[e] != pivot {
+                        outsideStamp[e] = pivot
+                        outside[e] = degree[e]
+                    }
+                    outside[e] -= weight[i]
+                }
+            }
+            degree[pivot] = liveWeight
+            // Approximate external degree; an element inside Lp is absorbed into the pivot.
+            var q = pivotStart
+            for r in pivotStart..<pivotEnd {
+                let i = workspace[r]
+                if state[i] != .variable { continue }
+                workspace[q] = i
+                q += 1
+                let start = listStart[i]
+                var write = start
+                var elementSum = 0
+                for s in start..<(start + elementCount[i]) {
+                    let e = workspace[s]
+                    if e != pivot {
+                        if outside[e] == 0 { state[e] = .absorbed }
+                        if state[e] != .element { continue }
+                        elementSum += outside[e]
+                    }
+                    workspace[write] = e
+                    write += 1
+                }
+                let newElementCount = write - start
+                var external = 0
+                for s in (start + elementCount[i])..<(start + listLength[i]) {
+                    let v = workspace[s]
+                    if state[v] != .variable { continue }
+                    external += weight[v]
+                    workspace[write] = v
+                    write += 1
+                }
+                elementCount[i] = newElementCount
+                listLength[i] = write - start
+                let others = liveWeight - weight[i]
+                let d = min(remaining - weight[i], degree[i] + others, external + others + elementSum)
+                degree[i] = d
+                insert(i, d)
+                minimumDegree = min(minimumDegree, d)
+            }
+            listLength[pivot] = q - pivotStart
         }
-        for group in 0..<groupCount where dense[group] { order.append(contentsOf: groupMembers[group]) }
-        precondition(order.count == n)
+        for i in 0..<n where state[i] == .dense { order.append(i) }
+        precondition(order.count == n, "ordering lost variables")
         return order
     }
 
@@ -582,53 +795,5 @@ struct PortableSparseCholesky: Sendable {
             if pass == 1 { return (starts, rows) }
         }
         preconditionFailure("unreachable")
-    }
-}
-
-/// Binary min-heap of (degree, node) ordered by degree, then node index; stale entries are skipped by the caller.
-private struct MinimumDegreeHeap {
-    private var degrees: [Int] = []
-    private var nodes: [Int] = []
-
-    private func less(_ a: Int, _ b: Int) -> Bool {
-        degrees[a] < degrees[b] || (degrees[a] == degrees[b] && nodes[a] < nodes[b])
-    }
-
-    private mutating func swapAt(_ a: Int, _ b: Int) {
-        degrees.swapAt(a, b)
-        nodes.swapAt(a, b)
-    }
-
-    mutating func push(degree: Int, node: Int) {
-        degrees.append(degree)
-        nodes.append(node)
-        var child = degrees.count - 1
-        while child > 0 {
-            let up = (child - 1) / 2
-            if !less(child, up) { break }
-            swapAt(child, up)
-            child = up
-        }
-    }
-
-    mutating func pop() -> (Int, Int)? {
-        guard !degrees.isEmpty else { return nil }
-        let top = (degrees[0], nodes[0])
-        let last = degrees.count - 1
-        swapAt(0, last)
-        degrees.removeLast()
-        nodes.removeLast()
-        var index = 0
-        while true {
-            let left = 2 * index + 1
-            let right = left + 1
-            var smallest = index
-            if left < degrees.count && less(left, smallest) { smallest = left }
-            if right < degrees.count && less(right, smallest) { smallest = right }
-            if smallest == index { break }
-            swapAt(index, smallest)
-            index = smallest
-        }
-        return top
     }
 }
