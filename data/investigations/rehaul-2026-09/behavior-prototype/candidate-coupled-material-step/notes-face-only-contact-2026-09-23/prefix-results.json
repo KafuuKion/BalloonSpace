@@ -1,0 +1,3638 @@
+{
+  "areaCoupling" : "sharedCavity",
+  "asset" : "notes",
+  "budget" : {
+    "dtSeconds" : 0.008333333333333333,
+    "holdFrames" : 240,
+    "moveFrames" : 24,
+    "outerIterationsPerSubstep" : 8,
+    "releaseFrames" : 120,
+    "substeps" : 2
+  },
+  "date" : "2026-09-23",
+  "dragDirection" : [
+    -0.9533999322530077,
+    0.301709411818658
+  ],
+  "executionStatus" : "ran-to-requested-end",
+  "fixedSupportVertices" : [
+    84,
+    83
+  ],
+  "frames" : [
+    {
+      "actualNetAreaSquareMeters" : 0.07314846947476293,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : 6.938893903907228e-17,
+      "boundaryResidualSpeedMetersPerSecond" : 0,
+      "boundaryRigidRemovedDeformationMeters" : 4.617741122979738e-18,
+      "boundarySpeedMaxMetersPerSecond" : 0,
+      "boundarySpeedRMSMetersPerSecond" : 0,
+      "elapsedSeconds" : 0,
+      "feasibilityLimitedUpdateCount" : 0,
+      "frame" : 0,
+      "grabFollowingErrorMeters" : 0,
+      "grabPositionMeters" : [
+        0.34291699597916286,
+        -0.40847991880090256
+      ],
+      "grabReactionForceNewtons" : 0,
+      "grabSpeedMetersPerSecond" : 0,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 0,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0,
+      "minimumFeasibilityStepScale" : 1,
+      "minimumMaterialJacobian" : 0.9999999999999993,
+      "minimumNonAdjacentBoundaryGapMeters" : 0.0021263239512861695,
+      "outerDiagnostics" : [
+
+      ],
+      "phase" : "move",
+      "positionsMeters" : [
+        [
+          0.15347691347807288,
+          -0.4349514905966195
+        ],
+        [
+          0.15491089637935104,
+          -0.4333814757608122
+        ],
+        [
+          0.15208490276869818,
+          -0.42875298555454855
+        ],
+        [
+          0.15519481845299493,
+          -0.41880627814636984
+        ],
+        [
+          0.1590988776730559,
+          -0.4086502601265252
+        ],
+        [
+          0.16850481442274254,
+          -0.40624022909347784
+        ],
+        [
+          0.18550385843096595,
+          -0.39985897421452576
+        ],
+        [
+          0.20228146948361708,
+          -0.39030526569694596
+        ],
+        [
+          0.21584924750150905,
+          -0.3796082482324905
+        ],
+        [
+          0.2264769637038722,
+          -0.3665770787550833
+        ],
+        [
+          0.23443483749189134,
+          -0.3507592844542005
+        ],
+        [
+          0.23981684474833895,
+          -0.3323793361394544
+        ],
+        [
+          0.2435727150935126,
+          -0.3111723618324351
+        ],
+        [
+          0.24651241389895964,
+          -0.2886165551939534
+        ],
+        [
+          0.2489382546274291,
+          -0.2656926455508824
+        ],
+        [
+          0.2519681588829532,
+          -0.2435216675178674
+        ],
+        [
+          0.2561371150465356,
+          -0.22359626391568596
+        ],
+        [
+          0.2608363161363442,
+          -0.212975084273998
+        ],
+        [
+          0.2682384710033321,
+          -0.21002073823440426
+        ],
+        [
+          0.28634998353364277,
+          -0.20875772851438967
+        ],
+        [
+          0.30913137764149845,
+          -0.20850033439237312
+        ],
+        [
+          0.3324198885888218,
+          -0.20868914653397896
+        ],
+        [
+          0.34736248539006315,
+          -0.20962232590852412
+        ],
+        [
+          0.35168546187459254,
+          -0.21579320055545786
+        ],
+        [
+          0.3521501346611663,
+          -0.22749935237214208
+        ],
+        [
+          0.34920870902446316,
+          -0.24543594785221784
+        ],
+        [
+          0.3441099245856121,
+          -0.25566277406864923
+        ],
+        [
+          0.33583274119548834,
+          -0.2618205925925413
+        ],
+        [
+          0.32074518888647807,
+          -0.26683586322743935
+        ],
+        [
+          0.3037856926998277,
+          -0.27474594720180845
+        ],
+        [
+          0.2888793212560003,
+          -0.28527933840578096
+        ],
+        [
+          0.27636572234786855,
+          -0.29822643651225145
+        ],
+        [
+          0.2676452463533172,
+          -0.3122440307534543
+        ],
+        [
+          0.26308877727713126,
+          -0.3276796903050797
+        ],
+        [
+          0.2616515289507894,
+          -0.3455745187338923
+        ],
+        [
+          0.26404101805714075,
+          -0.3612614752408043
+        ],
+        [
+          0.2702816776950722,
+          -0.3755626458781878
+        ],
+        [
+          0.28025065542831046,
+          -0.3871896982716795
+        ],
+        [
+          0.2946141907476556,
+          -0.39820309812975796
+        ],
+        [
+          0.30999846723399804,
+          -0.4055516468915936
+        ],
+        [
+          0.3261369528296818,
+          -0.4089768586408731
+        ],
+        [
+          0.34291699597916286,
+          -0.40847991880090256
+        ],
+        [
+          0.3601482617465918,
+          -0.40418539199456577
+        ],
+        [
+          0.3774890943051689,
+          -0.39643730957407625
+        ],
+        [
+          0.3938392654258011,
+          -0.38622577516133194
+        ],
+        [
+          0.4061057910339634,
+          -0.3744966788797351
+        ],
+        [
+          0.41475246962468243,
+          -0.3606911601283812
+        ],
+        [
+          0.4214056030217928,
+          -0.34318259103084414
+        ],
+        [
+          0.4262851375267081,
+          -0.32279383879382006
+        ],
+        [
+          0.43007924706301265,
+          -0.30076620440163704
+        ],
+        [
+          0.43316257225730087,
+          -0.2779926327947622
+        ],
+        [
+          0.43577152473587866,
+          -0.25486150090243764
+        ],
+        [
+          0.4380398248100384,
+          -0.2315457024819148
+        ],
+        [
+          0.4399700268402694,
+          -0.20829149662992583
+        ],
+        [
+          0.44137087225085575,
+          -0.1853460190775676
+        ],
+        [
+          0.44181373984254474,
+          -0.16303876662011751
+        ],
+        [
+          0.44118732609748823,
+          -0.14354560096974125
+        ],
+        [
+          0.4369930804156186,
+          -0.1348519553315701
+        ],
+        [
+          0.4282259353013373,
+          -0.1268009649727221
+        ],
+        [
+          0.414698166951584,
+          -0.12152590352688072
+        ],
+        [
+          0.39646723477528417,
+          -0.11871398324366568
+        ],
+        [
+          0.3747104324020009,
+          -0.11785439890816718
+        ],
+        [
+          0.3512649447395032,
+          -0.11756303722608136
+        ],
+        [
+          0.32759928499331276,
+          -0.11745550738983117
+        ],
+        [
+          0.3039071830887013,
+          -0.1174551406489333
+        ],
+        [
+          0.280353023454321,
+          -0.11762088783175856
+        ],
+        [
+          0.25706151695062796,
+          -0.11808855729595756
+        ],
+        [
+          0.23499579832840115,
+          -0.11923930346438957
+        ],
+        [
+          0.21468864403277194,
+          -0.12213835374782109
+        ],
+        [
+          0.19989108448827228,
+          -0.1271849761223063
+        ],
+        [
+          0.19057496236560165,
+          -0.13477358164911996
+        ],
+        [
+          0.18369252263712346,
+          -0.14711565213670072
+        ],
+        [
+          0.17725843421166,
+          -0.16630754011113574
+        ],
+        [
+          0.17208810537151906,
+          -0.1873440165577275
+        ],
+        [
+          0.16803993353093394,
+          -0.2093146588042228
+        ],
+        [
+          0.16476557642428824,
+          -0.23196289248811064
+        ],
+        [
+          0.16149613617651146,
+          -0.2526834798001486
+        ],
+        [
+          0.1574404645086241,
+          -0.2603698965024567
+        ],
+        [
+          0.14607722237003884,
+          -0.2632996201926261
+        ],
+        [
+          0.12883562003575308,
+          -0.26865838038608447
+        ],
+        [
+          0.11250026598019477,
+          -0.2773953488276906
+        ],
+        [
+          0.09896488270510014,
+          -0.2883938601588362
+        ],
+        [
+          0.08679959078898286,
+          -0.30284402758935897
+        ],
+        [
+          0.0791912505472646,
+          -0.3168287871659575
+        ],
+        [
+          0.0759022841745272,
+          -0.33202320487920045
+        ],
+        [
+          0.07597906947600776,
+          -0.3497884415197763
+        ],
+        [
+          0.07983393177474518,
+          -0.3655564710680738
+        ],
+        [
+          0.08711497803350904,
+          -0.3790770299880013
+        ],
+        [
+          0.09756253278086897,
+          -0.38918358214271215
+        ],
+        [
+          0.11091464823165394,
+          -0.398152317255788
+        ],
+        [
+          0.1266077682890709,
+          -0.40540188835096225
+        ],
+        [
+          0.13651716412593248,
+          -0.40885884062305944
+        ],
+        [
+          0.1398302594600235,
+          -0.4185427668735587
+        ],
+        [
+          0.14352608921154567,
+          -0.4301029905387969
+        ],
+        [
+          0.13915193092658937,
+          -0.4341957221495247
+        ],
+        [
+          0.14313851648181677,
+          -0.43498459540312173
+        ],
+        [
+          0.11646672535561518,
+          -0.3746247069256626
+        ],
+        [
+          0.14350968614300721,
+          -0.3746247069256628
+        ],
+        [
+          0.17055264693039926,
+          -0.37462470692566263
+        ],
+        [
+          0.19759560771779144,
+          -0.3746247069256627
+        ],
+        [
+          0.3057674508673597,
+          -0.37462470692566285
+        ],
+        [
+          0.3328104116547515,
+          -0.3746247069256628
+        ],
+        [
+          0.3598533724421435,
+          -0.3746247069256628
+        ],
+        [
+          0.10294524496191922,
+          -0.3512055028837812
+        ],
+        [
+          0.12998820574931128,
+          -0.35120550288378133
+        ],
+        [
+          0.1570311665367033,
+          -0.35120550288378116
+        ],
+        [
+          0.18407412732409534,
+          -0.3512055028837813
+        ],
+        [
+          0.21111708811148747,
+          -0.3512055028837814
+        ],
+        [
+          0.29224597047366346,
+          -0.35120550288378116
+        ],
+        [
+          0.31928893126105545,
+          -0.3512055028837811
+        ],
+        [
+          0.3463318920484475,
+          -0.3512055028837811
+        ],
+        [
+          0.3733748528358398,
+          -0.35120550288378144
+        ],
+        [
+          0.4004178136232318,
+          -0.3512055028837811
+        ],
+        [
+          0.11646672535561528,
+          -0.3277862988418998
+        ],
+        [
+          0.14350968614300727,
+          -0.32778629884189964
+        ],
+        [
+          0.1705526469303992,
+          -0.3277862988418996
+        ],
+        [
+          0.19759560771779136,
+          -0.32778629884189964
+        ],
+        [
+          0.2246385685051834,
+          -0.3277862988418999
+        ],
+        [
+          0.27872449007996747,
+          -0.32778629884189986
+        ],
+        [
+          0.30576745086735935,
+          -0.3277862988418995
+        ],
+        [
+          0.3328104116547516,
+          -0.3277862988418997
+        ],
+        [
+          0.3598533724421434,
+          -0.32778629884189964
+        ],
+        [
+          0.3868963332295356,
+          -0.3277862988418999
+        ],
+        [
+          0.12998820574931125,
+          -0.3043670948000184
+        ],
+        [
+          0.15703116653670332,
+          -0.3043670948000184
+        ],
+        [
+          0.18407412732409528,
+          -0.30436709480001817
+        ],
+        [
+          0.21111708811148738,
+          -0.3043670948000185
+        ],
+        [
+          0.2922459704736634,
+          -0.30436709480001817
+        ],
+        [
+          0.31928893126105556,
+          -0.30436709480001845
+        ],
+        [
+          0.34633189204844766,
+          -0.3043670948000183
+        ],
+        [
+          0.37337485283583965,
+          -0.30436709480001833
+        ],
+        [
+          0.4004178136232314,
+          -0.30436709480001817
+        ],
+        [
+          0.1435096861430073,
+          -0.2809478907581368
+        ],
+        [
+          0.17055264693039937,
+          -0.2809478907581369
+        ],
+        [
+          0.19759560771779133,
+          -0.28094789075813686
+        ],
+        [
+          0.22463856850518363,
+          -0.28094789075813725
+        ],
+        [
+          0.3328104116547514,
+          -0.28094789075813675
+        ],
+        [
+          0.35985337244214366,
+          -0.280947890758137
+        ],
+        [
+          0.38689633322953554,
+          -0.28094789075813664
+        ],
+        [
+          0.41393929401692764,
+          -0.2809478907581368
+        ],
+        [
+          0.18407412732409542,
+          -0.25752868671625545
+        ],
+        [
+          0.21111708811148733,
+          -0.25752868671625534
+        ],
+        [
+          0.3733748528358398,
+          -0.25752868671625545
+        ],
+        [
+          0.40041781362323164,
+          -0.2575286867162553
+        ],
+        [
+          0.19759560771779136,
+          -0.23410948267437381
+        ],
+        [
+          0.22463856850518338,
+          -0.23410948267437393
+        ],
+        [
+          0.38689633322953565,
+          -0.2341094826743739
+        ],
+        [
+          0.4139392940169276,
+          -0.23410948267437387
+        ],
+        [
+          0.1840741273240954,
+          -0.21069027863249254
+        ],
+        [
+          0.21111708811148727,
+          -0.2106902786324924
+        ],
+        [
+          0.2381600488988794,
+          -0.2106902786324922
+        ],
+        [
+          0.37337485283583977,
+          -0.21069027863249232
+        ],
+        [
+          0.40041781362323176,
+          -0.21069027863249248
+        ],
+        [
+          0.19759560771779133,
+          -0.18727107459061093
+        ],
+        [
+          0.22463856850518332,
+          -0.1872710745906108
+        ],
+        [
+          0.2516815292925755,
+          -0.18727107459061088
+        ],
+        [
+          0.27872449007996725,
+          -0.1872710745906108
+        ],
+        [
+          0.30576745086735957,
+          -0.18727107459061088
+        ],
+        [
+          0.3328104116547517,
+          -0.18727107459061096
+        ],
+        [
+          0.35985337244214377,
+          -0.18727107459061096
+        ],
+        [
+          0.38689633322953554,
+          -0.18727107459061096
+        ],
+        [
+          0.4139392940169274,
+          -0.1872710745906108
+        ],
+        [
+          0.21111708811148744,
+          -0.16385187054872943
+        ],
+        [
+          0.23816004889887946,
+          -0.1638518705487295
+        ],
+        [
+          0.2652030096862716,
+          -0.16385187054872943
+        ],
+        [
+          0.2922459704736634,
+          -0.16385187054872932
+        ],
+        [
+          0.3192889312610554,
+          -0.16385187054872932
+        ],
+        [
+          0.3463318920484479,
+          -0.16385187054872957
+        ],
+        [
+          0.37337485283583977,
+          -0.16385187054872952
+        ],
+        [
+          0.4004178136232318,
+          -0.16385187054872938
+        ],
+        [
+          0.22463856850518332,
+          -0.1404326665068479
+        ],
+        [
+          0.25168152929257526,
+          -0.14043266650684788
+        ],
+        [
+          0.27872449007996747,
+          -0.140432666506848
+        ],
+        [
+          0.30576745086735974,
+          -0.14043266650684796
+        ],
+        [
+          0.3328104116547515,
+          -0.14043266650684785
+        ],
+        [
+          0.3598533724421437,
+          -0.14043266650684808
+        ],
+        [
+          0.3868963332295355,
+          -0.1404326665068479
+        ],
+        [
+          0.41393929401692786,
+          -0.14043266650684794
+        ]
+      ],
+      "sharedCavityPressureNewtonsPerMeter" : -1.3877787807814457e-12,
+      "stopReason" : "initial",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.34291699597916286,
+        -0.40847991880090256
+      ],
+      "timeSeconds" : 0
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.073149029619515,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : 5.601447521375036e-07,
+      "boundaryResidualSpeedMetersPerSecond" : 0.18545631723710215,
+      "boundaryRigidRemovedDeformationMeters" : 0.003119849742443538,
+      "boundarySpeedMaxMetersPerSecond" : 0.47480179860259053,
+      "boundarySpeedRMSMetersPerSecond" : 0.21792611152488253,
+      "elapsedSeconds" : 0.015841960906982422,
+      "feasibilityLimitedUpdateCount" : 0,
+      "frame" : 1,
+      "grabFollowingErrorMeters" : 1.4424384580208532e-06,
+      "grabPositionMeters" : [
+        0.334970582819749,
+        -0.4059653873228826
+      ],
+      "grabReactionForceNewtons" : 0.07212192290104265,
+      "grabSpeedMetersPerSecond" : 0.0010709737951318855,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 37,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.009214976611139146,
+      "minimumFeasibilityStepScale" : 1,
+      "minimumMaterialJacobian" : 0.9740558802928008,
+      "minimumNonAdjacentBoundaryGapMeters" : 0.0021262763632977784,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.007211,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0006452008502297494,
+          "phiBefore" : 1.7361111111111152,
+          "relativeLinearResidual" : 2.7501946982363346e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.001072,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0006267902420197761,
+          "phiBefore" : 0.0006452008502297494,
+          "relativeLinearResidual" : 4.1124731676077172e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000897,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0006267901136150973,
+          "phiBefore" : 0.0006267902420197761,
+          "relativeLinearResidual" : 1.915573586008439e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00073,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0006267901135834701,
+          "phiBefore" : 0.0006267901136150973,
+          "relativeLinearResidual" : 1.2360769475642368e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000855,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0003302582417604455,
+          "phiBefore" : 0.0006210256791095441,
+          "relativeLinearResidual" : 1.344330719006018e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000886,
+          "outerIteration" : 1,
+          "phiAfter" : 0.00033014192362751306,
+          "phiBefore" : 0.0003302582417604455,
+          "relativeLinearResidual" : 1.828291661954185e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000826,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0003301419224620901,
+          "phiBefore" : 0.00033014192362751306,
+          "relativeLinearResidual" : 7.302398290136847e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00079,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0003301419224620058,
+          "phiBefore" : 0.0003301419224620901,
+          "relativeLinearResidual" : 5.170100076312145e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : -0.011202895042750072,
+      "stopReason" : "converged",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.3349719965437211,
+        -0.40596567370241377
+      ],
+      "timeSeconds" : 0.008333333333333333
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07314833574981053,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -1.337249523336581e-07,
+      "boundaryResidualSpeedMetersPerSecond" : 0.19943423494185514,
+      "boundaryRigidRemovedDeformationMeters" : 0.005990928802693983,
+      "boundarySpeedMaxMetersPerSecond" : 0.4841078658838118,
+      "boundarySpeedRMSMetersPerSecond" : 0.2789120379510503,
+      "elapsedSeconds" : 0.005888938903808594,
+      "feasibilityLimitedUpdateCount" : 0,
+      "frame" : 2,
+      "grabFollowingErrorMeters" : 1.4673546515069819e-06,
+      "grabPositionMeters" : [
+        0.3270255301818218,
+        -0.40345139315761086
+      ],
+      "grabReactionForceNewtons" : 0.07336773257534909,
+      "grabSpeedMetersPerSecond" : 0.0008991271613338447,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 39,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.00852419659582112,
+      "minimumFeasibilityStepScale" : 1,
+      "minimumMaterialJacobian" : 0.9580538626465959,
+      "minimumNonAdjacentBoundaryGapMeters" : 0.002126339598536348,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000892,
+          "outerIteration" : 0,
+          "phiAfter" : 0.00048318279864682453,
+          "phiBefore" : 1.7356751155697014,
+          "relativeLinearResidual" : 1.5265343724409877e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000898,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0004735036794431448,
+          "phiBefore" : 0.00048318279864682453,
+          "relativeLinearResidual" : 7.763886175412766e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000831,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0004735036444903107,
+          "phiBefore" : 0.0004735036794431448,
+          "relativeLinearResidual" : 3.998391022514841e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000835,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0004735036444846704,
+          "phiBefore" : 0.0004735036444903107,
+          "relativeLinearResidual" : 1.1858660023701874e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000817,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0004545487740646312,
+          "phiBefore" : 0.0007273713410220731,
+          "relativeLinearResidual" : 2.5171578146990344e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000765,
+          "outerIteration" : 1,
+          "phiAfter" : 0.00045443375275999113,
+          "phiBefore" : 0.0004545487740646312,
+          "relativeLinearResidual" : 8.346635100085996e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000823,
+          "outerIteration" : 2,
+          "phiAfter" : 0.00045443375048399897,
+          "phiBefore" : 0.00045443375275999113,
+          "relativeLinearResidual" : 3.234581578564476e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000878,
+          "outerIteration" : 3,
+          "phiAfter" : 0.00045443375048334676,
+          "phiBefore" : 0.00045443375048399897,
+          "relativeLinearResidual" : 2.0731602631153942e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.002674499046673162,
+      "stopReason" : "converged",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.3270269971082794,
+        -0.4034514286039249
+      ],
+      "timeSeconds" : 0.016666666666666666
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07314735810731776,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -1.1113674451002087e-06,
+      "boundaryResidualSpeedMetersPerSecond" : 0.23070357502896105,
+      "boundaryRigidRemovedDeformationMeters" : 0.008844415950397304,
+      "boundarySpeedMaxMetersPerSecond" : 0.5664845297373688,
+      "boundarySpeedRMSMetersPerSecond" : 0.36237061149092703,
+      "elapsedSeconds" : 0.00548100471496582,
+      "feasibilityLimitedUpdateCount" : 0,
+      "frame" : 3,
+      "grabFollowingErrorMeters" : 1.3191138803207053e-06,
+      "grabPositionMeters" : [
+        0.31908068004335977,
+        -0.40093712094356126
+      ],
+      "grabReactionForceNewtons" : 0.06595569401603525,
+      "grabSpeedMetersPerSecond" : 0.0009068119760187767,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 39,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.008475901120056221,
+      "minimumFeasibilityStepScale" : 1,
+      "minimumMaterialJacobian" : 0.9505373089326787,
+      "minimumNonAdjacentBoundaryGapMeters" : 0.0021264259178048165,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000837,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0006298500684200064,
+          "phiBefore" : 1.7358455862251552,
+          "relativeLinearResidual" : 1.4082192120551898e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000791,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0006223273031127842,
+          "phiBefore" : 0.0006298500684200064,
+          "relativeLinearResidual" : 7.916629841852787e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000795,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0006223272681480655,
+          "phiBefore" : 0.0006223273031127842,
+          "relativeLinearResidual" : 3.922199600751264e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000747,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0006223272681414112,
+          "phiBefore" : 0.0006223272681480655,
+          "relativeLinearResidual" : 1.2045311518908765e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000705,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0005619026721131916,
+          "phiBefore" : 0.0009228402018954134,
+          "relativeLinearResidual" : 4.224267048437282e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000753,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0005616812046860436,
+          "phiBefore" : 0.0005619026721131916,
+          "relativeLinearResidual" : 1.8333210029464174e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000797,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0005616812018498605,
+          "phiBefore" : 0.0005616812046860436,
+          "relativeLinearResidual" : 8.826026408960119e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000757,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0005616812018487385,
+          "phiBefore" : 0.0005616812018498605,
+          "relativeLinearResidual" : 2.5800785729628778e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.022227348902004174,
+      "stopReason" : "converged",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.3190819976728377,
+        -0.4009371835054361
+      ],
+      "timeSeconds" : 0.025
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07314227930507097,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -6.190169691888681e-06,
+      "boundaryResidualSpeedMetersPerSecond" : 0.2074157953202393,
+      "boundaryRigidRemovedDeformationMeters" : 0.01159264848818291,
+      "boundarySpeedMaxMetersPerSecond" : 0.5297333082515542,
+      "boundarySpeedRMSMetersPerSecond" : 0.3723151433445525,
+      "elapsedSeconds" : 0.007423043251037598,
+      "feasibilityLimitedUpdateCount" : 4,
+      "frame" : 4,
+      "grabFollowingErrorMeters" : 6.39474781328469e-07,
+      "grabPositionMeters" : [
+        0.31113636734200506,
+        -0.3984228340086632
+      ],
+      "grabReactionForceNewtons" : 0.031973739066423444,
+      "grabSpeedMetersPerSecond" : 0.00076705679485395,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 40,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.00836973600596384,
+      "minimumFeasibilityStepScale" : 0.006418883606535287,
+      "minimumMaterialJacobian" : 0.947309023070945,
+      "minimumNonAdjacentBoundaryGapMeters" : 8.48397354712554e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.897724905040897,
+          "cpuSeconds" : 0.000897,
+          "outerIteration" : 0,
+          "phiAfter" : 0.018939963647245053,
+          "phiBefore" : 1.7361064623546725,
+          "relativeLinearResidual" : 2.7506168809742524e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000735,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0007836339650861477,
+          "phiBefore" : 0.018939963647245053,
+          "relativeLinearResidual" : 1.6693098768013814e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000726,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0007836319128472332,
+          "phiBefore" : 0.0007836339650861477,
+          "relativeLinearResidual" : 3.682595621649396e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000703,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0007836319126953443,
+          "phiBefore" : 0.0007836319128472332,
+          "relativeLinearResidual" : 2.0067929714350093e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.02279572563020356,
+          "cpuSeconds" : 0.000734,
+          "outerIteration" : 0,
+          "phiAfter" : 0.00114247508414048,
+          "phiBefore" : 0.001159632400558107,
+          "relativeLinearResidual" : 3.2811684939275596e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000754,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0008049981914267219,
+          "phiBefore" : 0.00114247508414048,
+          "relativeLinearResidual" : 3.48952603711617e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.005801572617482808,
+          "cpuSeconds" : 0.000922,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0008043398999086184,
+          "phiBefore" : 0.0008049981914267219,
+          "relativeLinearResidual" : 6.528294891925237e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.0032094418032676433,
+          "cpuSeconds" : 0.000884,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0008042601476319291,
+          "phiBefore" : 0.0008043398999086184,
+          "relativeLinearResidual" : 8.373551352415446e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000723,
+          "outerIteration" : 4,
+          "phiAfter" : 0.0007986741119710543,
+          "phiBefore" : 0.0008042601476319291,
+          "relativeLinearResidual" : 6.033960279145774e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000688,
+          "outerIteration" : 5,
+          "phiAfter" : 0.0007981640533964248,
+          "phiBefore" : 0.0007986741119710543,
+          "relativeLinearResidual" : 7.005706141190031e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000701,
+          "outerIteration" : 6,
+          "phiAfter" : 0.0007981487696896618,
+          "phiBefore" : 0.0007981640533964248,
+          "relativeLinearResidual" : 2.802229664046263e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000684,
+          "outerIteration" : 7,
+          "phiAfter" : 0.0007981484810875533,
+          "phiBefore" : 0.0007981487696896618,
+          "relativeLinearResidual" : 8.534287882916533e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.12380339383777361,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.31113699823739593,
+        -0.3984229384069473
+      ],
+      "timeSeconds" : 0.03333333333333333
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07313355117871231,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -1.4918296050547841e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.1701910616898746,
+      "boundaryRigidRemovedDeformationMeters" : 0.01385561005837006,
+      "boundarySpeedMaxMetersPerSecond" : 0.4551979700031247,
+      "boundarySpeedRMSMetersPerSecond" : 0.2864819149503885,
+      "elapsedSeconds" : 0.008628010749816895,
+      "feasibilityLimitedUpdateCount" : 1,
+      "frame" : 5,
+      "grabFollowingErrorMeters" : 1.755799288924139e-06,
+      "grabPositionMeters" : [
+        0.3031937445100624,
+        -0.395908505334141
+      ],
+      "grabReactionForceNewtons" : 0.08778996444620694,
+      "grabSpeedMetersPerSecond" : 0.0007470647635412666,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 41,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.00833109273349066,
+      "minimumFeasibilityStepScale" : 0.0056898704812907855,
+      "minimumMaterialJacobian" : 0.9375094529118021,
+      "minimumNonAdjacentBoundaryGapMeters" : 7.104252870350967e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00085,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0016373814804015,
+          "phiBefore" : 1.7365892842629171,
+          "relativeLinearResidual" : 3.4937242596685953e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.0056898704812907855,
+          "cpuSeconds" : 0.000684,
+          "outerIteration" : 1,
+          "phiAfter" : 0.001633987379385259,
+          "phiBefore" : 0.0016373814804015,
+          "relativeLinearResidual" : 4.576830101529951e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000688,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0016176777885667092,
+          "phiBefore" : 0.001633987379385259,
+          "relativeLinearResidual" : 8.710709420572422e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000741,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0016171172794347145,
+          "phiBefore" : 0.0016176777885667092,
+          "relativeLinearResidual" : 9.253312536515129e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000696,
+          "outerIteration" : 4,
+          "phiAfter" : 0.0016170921600550082,
+          "phiBefore" : 0.0016171172794347145,
+          "relativeLinearResidual" : 1.6018450485143203e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000703,
+          "outerIteration" : 5,
+          "phiAfter" : 0.0016170906074813632,
+          "phiBefore" : 0.0016170921600550082,
+          "relativeLinearResidual" : 2.5583933816676694e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000691,
+          "outerIteration" : 6,
+          "phiAfter" : 0.0016170905132666348,
+          "phiBefore" : 0.0016170906074813632,
+          "relativeLinearResidual" : 8.08874795444923e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000708,
+          "outerIteration" : 7,
+          "phiAfter" : 0.001617090507477971,
+          "phiBefore" : 0.0016170905132666348,
+          "relativeLinearResidual" : 5.384776480181106e-09,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000695,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0016443575729124544,
+          "phiBefore" : 0.0018711984571075332,
+          "relativeLinearResidual" : 3.721903409697572e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000698,
+          "outerIteration" : 1,
+          "phiAfter" : 0.001643050766673106,
+          "phiBefore" : 0.0016443575729124544,
+          "relativeLinearResidual" : 1.1394532503030873e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000712,
+          "outerIteration" : 2,
+          "phiAfter" : 0.0016428894576145507,
+          "phiBefore" : 0.001643050766673106,
+          "relativeLinearResidual" : 9.153482387323007e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000727,
+          "outerIteration" : 3,
+          "phiAfter" : 0.0016428774490611464,
+          "phiBefore" : 0.0016428894576145507,
+          "relativeLinearResidual" : 5.162502339020142e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000675,
+          "outerIteration" : 4,
+          "phiAfter" : 0.0016428769245902203,
+          "phiBefore" : 0.0016428774490611464,
+          "relativeLinearResidual" : 4.852917251410737e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000435,
+          "outerIteration" : 5,
+          "phiAfter" : 0.0016428768914452448,
+          "phiBefore" : 0.0016428769245902203,
+          "relativeLinearResidual" : 9.031793766718534e-10,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000613,
+          "outerIteration" : 6,
+          "phiAfter" : 0.0016428768892686827,
+          "phiBefore" : 0.0016428768914452448,
+          "relativeLinearResidual" : 7.8784432003949e-09,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000672,
+          "outerIteration" : 7,
+          "phiAfter" : 0.0016428768891256506,
+          "phiBefore" : 0.0016428768892686827,
+          "relativeLinearResidual" : 1.9912935161094308e-08,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.2983659210109568,
+      "stopReason" : "converged",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.30319199880195424,
+        -0.39590869330845846
+      ],
+      "timeSeconds" : 0.041666666666666664
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07312545157110195,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -2.3017903660910166e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.15324536099946479,
+      "boundaryRigidRemovedDeformationMeters" : 0.01626783344595207,
+      "boundarySpeedMaxMetersPerSecond" : 0.327614718055995,
+      "boundarySpeedRMSMetersPerSecond" : 0.20991198967656594,
+      "elapsedSeconds" : 0.008111000061035156,
+      "feasibilityLimitedUpdateCount" : 3,
+      "frame" : 6,
+      "grabFollowingErrorMeters" : 4.011328766306864e-06,
+      "grabPositionMeters" : [
+        0.29525101069273507,
+        -0.39339445272738466
+      ],
+      "grabReactionForceNewtons" : 0.2005664383153432,
+      "grabSpeedMetersPerSecond" : 0.000723724673672066,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 41,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.00833111523161539,
+      "minimumFeasibilityStepScale" : 0.06471863676714822,
+      "minimumMaterialJacobian" : 0.907796723536265,
+      "minimumNonAdjacentBoundaryGapMeters" : 6.632710552622799e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.38027340645488505,
+          "cpuSeconds" : 0.000839,
+          "outerIteration" : 0,
+          "phiAfter" : 0.6697367827128152,
+          "phiBefore" : 1.7383229266063938,
+          "relativeLinearResidual" : 1.6209406520652234e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.3925314360659856,
+          "cpuSeconds" : 0.000628,
+          "outerIteration" : 1,
+          "phiAfter" : 0.2493064504791519,
+          "phiBefore" : 0.6697367827128152,
+          "relativeLinearResidual" : 1.0717993695446568e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.06471863676714822,
+          "cpuSeconds" : 0.000691,
+          "outerIteration" : 2,
+          "phiAfter" : 0.2185098305402427,
+          "phiBefore" : 0.2493064504791519,
+          "relativeLinearResidual" : 7.630627215703575e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000693,
+          "outerIteration" : 3,
+          "phiAfter" : 0.003424295275059316,
+          "phiBefore" : 0.2185098305402427,
+          "relativeLinearResidual" : 1.3313162283450644e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000695,
+          "outerIteration" : 4,
+          "phiAfter" : 0.00340684113296465,
+          "phiBefore" : 0.003424295275059316,
+          "relativeLinearResidual" : 2.588571999190099e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000692,
+          "outerIteration" : 5,
+          "phiAfter" : 0.0034018433081770432,
+          "phiBefore" : 0.00340684113296465,
+          "relativeLinearResidual" : 1.9215881651453898e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000719,
+          "outerIteration" : 6,
+          "phiAfter" : 0.0033991542377477153,
+          "phiBefore" : 0.0034018433081770432,
+          "relativeLinearResidual" : 3.266552138189836e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000711,
+          "outerIteration" : 7,
+          "phiAfter" : 0.0033984650980745253,
+          "phiBefore" : 0.0033991542377477153,
+          "relativeLinearResidual" : 2.7891115020303625e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000684,
+          "outerIteration" : 0,
+          "phiAfter" : 0.0033953993246908843,
+          "phiBefore" : 0.0035542605547380524,
+          "relativeLinearResidual" : 5.9376623371344735e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000673,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0033950941404407063,
+          "phiBefore" : 0.0033953993246908843,
+          "relativeLinearResidual" : 3.645791607852777e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000721,
+          "outerIteration" : 2,
+          "phiAfter" : 0.003395092872252054,
+          "phiBefore" : 0.0033950941404407063,
+          "relativeLinearResidual" : 2.506121513491069e-10,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000668,
+          "outerIteration" : 3,
+          "phiAfter" : 0.003395092752450809,
+          "phiBefore" : 0.003395092872252054,
+          "relativeLinearResidual" : 1.0154765661871458e-09,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000699,
+          "outerIteration" : 4,
+          "phiAfter" : 0.0033950927346906926,
+          "phiBefore" : 0.003395092752450809,
+          "relativeLinearResidual" : 1.1247105829785537e-08,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000635,
+          "outerIteration" : 5,
+          "phiAfter" : 0.0033950927320189972,
+          "phiBefore" : 0.0033950927346906926,
+          "relativeLinearResidual" : 5.649223757578343e-08,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000671,
+          "outerIteration" : 6,
+          "phiAfter" : 0.003395092731616964,
+          "phiBefore" : 0.0033950927320189972,
+          "relativeLinearResidual" : 9.291012719254537e-08,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.4603580732182033,
+      "stopReason" : "converged",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.29524699936651244,
+        -0.39339444820996966
+      ],
+      "timeSeconds" : 0.05
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07311813487931382,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -3.0334595449044155e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.1530758935172648,
+      "boundaryRigidRemovedDeformationMeters" : 0.018700592633396337,
+      "boundarySpeedMaxMetersPerSecond" : 0.5604470051041894,
+      "boundarySpeedRMSMetersPerSecond" : 0.28805577094695894,
+      "elapsedSeconds" : 0.008064985275268555,
+      "feasibilityLimitedUpdateCount" : 2,
+      "frame" : 7,
+      "grabFollowingErrorMeters" : 6.110146341094161e-06,
+      "grabPositionMeters" : [
+        0.2873080867395347,
+        -0.3908807366384559
+      ],
+      "grabReactionForceNewtons" : 0.305507317054708,
+      "grabSpeedMetersPerSecond" : 0.0007509109726416104,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 41,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.008331194962432694,
+      "minimumFeasibilityStepScale" : 0.2849875951974582,
+      "minimumMaterialJacobian" : 0.8823132027785691,
+      "minimumNonAdjacentBoundaryGapMeters" : 6.645192353303382e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.36911209384170063,
+          "cpuSeconds" : 0.000769,
+          "outerIteration" : 0,
+          "phiAfter" : 0.6966300142032353,
+          "phiBefore" : 1.7409289369007819,
+          "relativeLinearResidual" : 7.78404917242783e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000612,
+          "outerIteration" : 1,
+          "phiAfter" : 0.00613954681573087,
+          "phiBefore" : 0.6966300142032353,
+          "relativeLinearResidual" : 1.903960502374495e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.2849875951974582,
+          "cpuSeconds" : 0.000675,
+          "outerIteration" : 2,
+          "phiAfter" : 0.006104867727250378,
+          "phiBefore" : 0.00613954681573087,
+          "relativeLinearResidual" : 5.738418430550988e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000653,
+          "outerIteration" : 3,
+          "phiAfter" : 0.006084223891210765,
+          "phiBefore" : 0.006104867727250378,
+          "relativeLinearResidual" : 3.1734066627416704e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000691,
+          "outerIteration" : 4,
+          "phiAfter" : 0.006069594373256271,
+          "phiBefore" : 0.006084223891210765,
+          "relativeLinearResidual" : 3.11272481251135e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000632,
+          "outerIteration" : 5,
+          "phiAfter" : 0.006062325885334353,
+          "phiBefore" : 0.006069594373256271,
+          "relativeLinearResidual" : 1.848978239767469e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00061,
+          "outerIteration" : 6,
+          "phiAfter" : 0.006057397615136409,
+          "phiBefore" : 0.006062325885334353,
+          "relativeLinearResidual" : 8.435422434485674e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000627,
+          "outerIteration" : 7,
+          "phiAfter" : 0.006054206559719702,
+          "phiBefore" : 0.006057397615136409,
+          "relativeLinearResidual" : 3.876493387164752e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000595,
+          "outerIteration" : 0,
+          "phiAfter" : 0.005981815624287958,
+          "phiBefore" : 0.006192218022696391,
+          "relativeLinearResidual" : 6.6977363176662575e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000674,
+          "outerIteration" : 1,
+          "phiAfter" : 0.0059764951232330775,
+          "phiBefore" : 0.005981815624287958,
+          "relativeLinearResidual" : 7.29630200497241e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000623,
+          "outerIteration" : 2,
+          "phiAfter" : 0.005975266297196811,
+          "phiBefore" : 0.0059764951232330775,
+          "relativeLinearResidual" : 1.931916575751762e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000613,
+          "outerIteration" : 3,
+          "phiAfter" : 0.005974995119446806,
+          "phiBefore" : 0.005975266297196811,
+          "relativeLinearResidual" : 6.798120846430201e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000616,
+          "outerIteration" : 4,
+          "phiAfter" : 0.005974939985364796,
+          "phiBefore" : 0.005974995119446806,
+          "relativeLinearResidual" : 1.726982483804044e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000619,
+          "outerIteration" : 5,
+          "phiAfter" : 0.00597492816740207,
+          "phiBefore" : 0.005974939985364796,
+          "relativeLinearResidual" : 2.005602267827137e-10,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000632,
+          "outerIteration" : 6,
+          "phiAfter" : 0.005974925612842579,
+          "phiBefore" : 0.00597492816740207,
+          "relativeLinearResidual" : 4.440681330574577e-10,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000597,
+          "outerIteration" : 7,
+          "phiAfter" : 0.005974925058117061,
+          "phiBefore" : 0.005974925612842579,
+          "relativeLinearResidual" : 6.881000394646845e-09,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.6066919089808831,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.28730199993107075,
+        -0.39088020311148086
+      ],
+      "timeSeconds" : 0.058333333333333334
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07311198025904575,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -3.64892157171115e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.20895813071885003,
+      "boundaryRigidRemovedDeformationMeters" : 0.021414073882055577,
+      "boundarySpeedMaxMetersPerSecond" : 0.8063519882606429,
+      "boundarySpeedRMSMetersPerSecond" : 0.4205462131500703,
+      "elapsedSeconds" : 0.008726954460144043,
+      "feasibilityLimitedUpdateCount" : 9,
+      "frame" : 8,
+      "grabFollowingErrorMeters" : 7.673793667874842e-06,
+      "grabPositionMeters" : [
+        0.27936453266063743,
+        -0.3883674255277425
+      ],
+      "grabReactionForceNewtons" : 0.38368968339374204,
+      "grabSpeedMetersPerSecond" : 0.0008963482343897324,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 41,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.008331673549989848,
+      "minimumFeasibilityStepScale" : 0.0027755569837357706,
+      "minimumMaterialJacobian" : 0.8445310133524138,
+      "minimumNonAdjacentBoundaryGapMeters" : 4.653430260152743e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.29600461277171136,
+          "cpuSeconds" : 0.000721,
+          "outerIteration" : 0,
+          "phiAfter" : 0.8693804309918555,
+          "phiBefore" : 1.7444531022199254,
+          "relativeLinearResidual" : 8.432062347459649e-16,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.0027755569837357706,
+          "cpuSeconds" : 0.000587,
+          "outerIteration" : 1,
+          "phiAfter" : 0.8646179548334016,
+          "phiBefore" : 0.8693804309918555,
+          "relativeLinearResidual" : 8.964711553509124e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000608,
+          "outerIteration" : 2,
+          "phiAfter" : 0.00954278221054403,
+          "phiBefore" : 0.8646179548334016,
+          "relativeLinearResidual" : 1.1577940090020272e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.004395457985134776,
+          "cpuSeconds" : 0.000639,
+          "outerIteration" : 3,
+          "phiAfter" : 0.00954007198144604,
+          "phiBefore" : 0.00954278221054403,
+          "relativeLinearResidual" : 1.8099557849376478e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.3419565973655618,
+          "cpuSeconds" : 0.000592,
+          "outerIteration" : 4,
+          "phiAfter" : 0.009488627043454262,
+          "phiBefore" : 0.00954007198144604,
+          "relativeLinearResidual" : 2.258459357665278e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.34147926422297503,
+          "cpuSeconds" : 0.00058,
+          "outerIteration" : 5,
+          "phiAfter" : 0.009457361484316116,
+          "phiBefore" : 0.009488627043454262,
+          "relativeLinearResidual" : 6.190315520711493e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.8092487897247013,
+          "cpuSeconds" : 0.000599,
+          "outerIteration" : 6,
+          "phiAfter" : 0.009407896803998329,
+          "phiBefore" : 0.009457361484316116,
+          "relativeLinearResidual" : 4.523007833772187e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.14252686375138438,
+          "cpuSeconds" : 0.000774,
+          "outerIteration" : 7,
+          "phiAfter" : 0.009403910344870722,
+          "phiBefore" : 0.009407896803998329,
+          "relativeLinearResidual" : 5.686045343935725e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000735,
+          "outerIteration" : 0,
+          "phiAfter" : 0.009309556278025153,
+          "phiBefore" : 0.009644772703075899,
+          "relativeLinearResidual" : 6.495948925466733e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000507,
+          "outerIteration" : 1,
+          "phiAfter" : 0.009260932531440823,
+          "phiBefore" : 0.009309556278025153,
+          "relativeLinearResidual" : 1.203589535336383e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.00872024672537944,
+          "cpuSeconds" : 0.000681,
+          "outerIteration" : 2,
+          "phiAfter" : 0.009260821946252794,
+          "phiBefore" : 0.009260932531440823,
+          "relativeLinearResidual" : 9.730129508241372e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000507,
+          "outerIteration" : 3,
+          "phiAfter" : 0.00921945561841867,
+          "phiBefore" : 0.009260821946252794,
+          "relativeLinearResidual" : 6.759242219075997e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000503,
+          "outerIteration" : 4,
+          "phiAfter" : 0.00919841782196805,
+          "phiBefore" : 0.00921945561841867,
+          "relativeLinearResidual" : 3.80187012611417e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.003150732330433506,
+          "cpuSeconds" : 0.000732,
+          "outerIteration" : 5,
+          "phiAfter" : 0.009198290318104662,
+          "phiBefore" : 0.00919841782196805,
+          "relativeLinearResidual" : 7.201144159500874e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00053,
+          "outerIteration" : 6,
+          "phiAfter" : 0.009188715957909566,
+          "phiBefore" : 0.009198290318104662,
+          "relativeLinearResidual" : 2.0467558597442503e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000511,
+          "outerIteration" : 7,
+          "phiAfter" : 0.009177259613270587,
+          "phiBefore" : 0.009188715957909566,
+          "relativeLinearResidual" : 4.78157378073774e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.72978431434223,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.279357000495629,
+        -0.388365958012992
+      ],
+      "timeSeconds" : 0.06666666666666667
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07310552859774656,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -4.294087701629812e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.2105411576223948,
+      "boundaryRigidRemovedDeformationMeters" : 0.02407659141888622,
+      "boundarySpeedMaxMetersPerSecond" : 0.9428483823651836,
+      "boundarySpeedRMSMetersPerSecond" : 0.4876759170059868,
+      "elapsedSeconds" : 0.008149981498718262,
+      "feasibilityLimitedUpdateCount" : 5,
+      "frame" : 9,
+      "grabFollowingErrorMeters" : 9.746126050642944e-06,
+      "grabPositionMeters" : [
+        0.27142141303753464,
+        -0.3858542430637888
+      ],
+      "grabReactionForceNewtons" : 0.48730630253214713,
+      "grabSpeedMetersPerSecond" : 0.0008395023783135404,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 41,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.008331220525471947,
+      "minimumFeasibilityStepScale" : 0.0023364558915564848,
+      "minimumMaterialJacobian" : 0.8249799842710175,
+      "minimumNonAdjacentBoundaryGapMeters" : 6.237812353689765e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.15325457597888847,
+          "cpuSeconds" : 0.000536,
+          "outerIteration" : 0,
+          "phiAfter" : 1.257449080582807,
+          "phiBefore" : 1.748477669534635,
+          "relativeLinearResidual" : 9.124373050671462e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000538,
+          "outerIteration" : 1,
+          "phiAfter" : 0.01361331583987614,
+          "phiBefore" : 1.257449080582807,
+          "relativeLinearResidual" : 2.0334839204020638e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000693,
+          "outerIteration" : 2,
+          "phiAfter" : 0.013570457117011957,
+          "phiBefore" : 0.01361331583987614,
+          "relativeLinearResidual" : 3.0778547188041124e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000596,
+          "outerIteration" : 3,
+          "phiAfter" : 0.013444621686568025,
+          "phiBefore" : 0.013570457117011957,
+          "relativeLinearResidual" : 1.2864939232564464e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.0023364558915564848,
+          "cpuSeconds" : 0.000567,
+          "outerIteration" : 4,
+          "phiAfter" : 0.013441965310548087,
+          "phiBefore" : 0.013444621686568025,
+          "relativeLinearResidual" : 1.0504995891054943e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.6305731321388066,
+          "cpuSeconds" : 0.000595,
+          "outerIteration" : 5,
+          "phiAfter" : 0.013416085380776958,
+          "phiBefore" : 0.013441965310548087,
+          "relativeLinearResidual" : 3.099620238358862e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000549,
+          "outerIteration" : 6,
+          "phiAfter" : 0.01337843958990303,
+          "phiBefore" : 0.013416085380776958,
+          "relativeLinearResidual" : 4.640499768330661e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.21566356197814687,
+          "cpuSeconds" : 0.000509,
+          "outerIteration" : 7,
+          "phiAfter" : 0.013372095061741458,
+          "phiBefore" : 0.01337843958990303,
+          "relativeLinearResidual" : 1.3699953046411072e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000522,
+          "outerIteration" : 0,
+          "phiAfter" : 0.013314647507807139,
+          "phiBefore" : 0.013726503481132777,
+          "relativeLinearResidual" : 4.719929207943025e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000621,
+          "outerIteration" : 1,
+          "phiAfter" : 0.013272646258779948,
+          "phiBefore" : 0.013314647507807139,
+          "relativeLinearResidual" : 1.8582050989976146e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000525,
+          "outerIteration" : 2,
+          "phiAfter" : 0.013243394665907269,
+          "phiBefore" : 0.013272646258779948,
+          "relativeLinearResidual" : 2.1345808959186417e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.540403629975799,
+          "cpuSeconds" : 0.000482,
+          "outerIteration" : 3,
+          "phiAfter" : 0.013227028032641093,
+          "phiBefore" : 0.013243394665907269,
+          "relativeLinearResidual" : 1.887395831088042e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00055,
+          "outerIteration" : 4,
+          "phiAfter" : 0.013219884092976277,
+          "phiBefore" : 0.013227028032641093,
+          "relativeLinearResidual" : 7.779275205103433e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000582,
+          "outerIteration" : 5,
+          "phiAfter" : 0.013217248955798892,
+          "phiBefore" : 0.013219884092976277,
+          "relativeLinearResidual" : 5.32068646793468e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000622,
+          "outerIteration" : 6,
+          "phiAfter" : 0.0132062347540814,
+          "phiBefore" : 0.013217248955798892,
+          "relativeLinearResidual" : 3.4315154170780647e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000544,
+          "outerIteration" : 7,
+          "phiAfter" : 0.013201609671434317,
+          "phiBefore" : 0.0132062347540814,
+          "relativeLinearResidual" : 1.153578072348618e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.8588175403259624,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.27141200106018726,
+        -0.3858517129145032
+      ],
+      "timeSeconds" : 0.075
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07310093322782524,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -4.753624693762393e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.22521869743620176,
+      "boundaryRigidRemovedDeformationMeters" : 0.026970639039455784,
+      "boundarySpeedMaxMetersPerSecond" : 1.0222767742654817,
+      "boundarySpeedRMSMetersPerSecond" : 0.5195163160967218,
+      "elapsedSeconds" : 0.007777094841003418,
+      "feasibilityLimitedUpdateCount" : 11,
+      "frame" : 10,
+      "grabFollowingErrorMeters" : 1.108851000873444e-05,
+      "grabPositionMeters" : [
+        0.26347760287452227,
+        -0.38334071874778636
+      ],
+      "grabReactionForceNewtons" : 0.554425500436722,
+      "grabSpeedMetersPerSecond" : 0.0009422578637990206,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 57,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.008948350082829645,
+      "minimumFeasibilityStepScale" : 0.0027406041608049065,
+      "minimumMaterialJacobian" : 0.8012821997669635,
+      "minimumNonAdjacentBoundaryGapMeters" : 4.749961117337021e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.32668880308724474,
+          "cpuSeconds" : 0.000592,
+          "outerIteration" : 0,
+          "phiAfter" : 0.8049977446799175,
+          "phiBefore" : 1.7534955616494767,
+          "relativeLinearResidual" : 3.2124779615191754e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.0027406041608049065,
+          "cpuSeconds" : 0.000544,
+          "outerIteration" : 1,
+          "phiAfter" : 0.8006994661310212,
+          "phiBefore" : 0.8049977446799175,
+          "relativeLinearResidual" : 9.937686885710843e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00058,
+          "outerIteration" : 2,
+          "phiAfter" : 0.01840585107449837,
+          "phiBefore" : 0.8006994661310212,
+          "relativeLinearResidual" : 2.096530978970862e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.0018490144727768565,
+          "cpuSeconds" : 0.000683,
+          "outerIteration" : 3,
+          "phiAfter" : 0.01840347912067418,
+          "phiBefore" : 0.01840585107449837,
+          "relativeLinearResidual" : 6.048466560207306e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.5931331763001974,
+          "cpuSeconds" : 0.00058,
+          "outerIteration" : 4,
+          "phiAfter" : 0.01832609286898194,
+          "phiBefore" : 0.01840347912067418,
+          "relativeLinearResidual" : 3.1020869630271063e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.5032784523805067,
+          "cpuSeconds" : 0.000565,
+          "outerIteration" : 5,
+          "phiAfter" : 0.018262049744036626,
+          "phiBefore" : 0.01832609286898194,
+          "relativeLinearResidual" : 1.9387022942516884e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.6691736716821111,
+          "cpuSeconds" : 0.000558,
+          "outerIteration" : 6,
+          "phiAfter" : 0.018213220978091273,
+          "phiBefore" : 0.018262049744036626,
+          "relativeLinearResidual" : 2.8300952759218277e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.5157566702062355,
+          "cpuSeconds" : 0.000486,
+          "outerIteration" : 7,
+          "phiAfter" : 0.018169440418469806,
+          "phiBefore" : 0.018213220978091273,
+          "relativeLinearResidual" : 1.495103659506606e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.7200672405085348,
+          "cpuSeconds" : 0.000475,
+          "outerIteration" : 0,
+          "phiAfter" : 0.018132607417193188,
+          "phiBefore" : 0.018573834844334197,
+          "relativeLinearResidual" : 1.8504300235018227e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.862530825479102,
+          "cpuSeconds" : 0.0005,
+          "outerIteration" : 1,
+          "phiAfter" : 0.018054910322593654,
+          "phiBefore" : 0.018132607417193188,
+          "relativeLinearResidual" : 9.017509909322386e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.6918424208571653,
+          "cpuSeconds" : 0.000534,
+          "outerIteration" : 2,
+          "phiAfter" : 0.01801847357715247,
+          "phiBefore" : 0.018054910322593654,
+          "relativeLinearResidual" : 8.192702113754651e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00048,
+          "outerIteration" : 3,
+          "phiAfter" : 0.017987160955238425,
+          "phiBefore" : 0.01801847357715247,
+          "relativeLinearResidual" : 6.258622633196703e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.692629314090459,
+          "cpuSeconds" : 0.000488,
+          "outerIteration" : 4,
+          "phiAfter" : 0.017962526566145443,
+          "phiBefore" : 0.017987160955238425,
+          "relativeLinearResidual" : 8.319964628153923e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000485,
+          "outerIteration" : 5,
+          "phiAfter" : 0.01793026682204864,
+          "phiBefore" : 0.017962526566145443,
+          "relativeLinearResidual" : 1.555579415783317e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000482,
+          "outerIteration" : 6,
+          "phiAfter" : 0.017903575203350914,
+          "phiBefore" : 0.01793026682204864,
+          "relativeLinearResidual" : 2.9192810507795194e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000538,
+          "outerIteration" : 7,
+          "phiAfter" : 0.017875826203957255,
+          "phiBefore" : 0.017903575203350914,
+          "relativeLinearResidual" : 6.463131325842775e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 0.9507249387524785,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.26346700162474557,
+        -0.3833374678160144
+      ],
+      "timeSeconds" : 0.08333333333333333
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.07309453322652688,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -5.393624823597787e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.21496945712043652,
+      "boundaryRigidRemovedDeformationMeters" : 0.029788186603974,
+      "boundarySpeedMaxMetersPerSecond" : 1.0571578854974082,
+      "boundarySpeedRMSMetersPerSecond" : 0.5214153187409046,
+      "elapsedSeconds" : 0.008154034614562988,
+      "feasibilityLimitedUpdateCount" : 6,
+      "frame" : 11,
+      "grabFollowingErrorMeters" : 1.2933061514920051e-05,
+      "grabPositionMeters" : [
+        0.25553426729496476,
+        -0.38082732530978836
+      ],
+      "grabReactionForceNewtons" : 0.6466530757460025,
+      "grabSpeedMetersPerSecond" : 0.0009230004712243649,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 57,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.009398436986293774,
+      "minimumFeasibilityStepScale" : 0.020119490092662968,
+      "minimumMaterialJacobian" : 0.7802735175567981,
+      "minimumNonAdjacentBoundaryGapMeters" : 2.643489794478028e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.1632348410196502,
+          "cpuSeconds" : 0.000632,
+          "outerIteration" : 0,
+          "phiAfter" : 1.2385218381441716,
+          "phiBefore" : 1.7587820859367531,
+          "relativeLinearResidual" : 1.4054275766712324e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.020119490092662968,
+          "cpuSeconds" : 0.000558,
+          "outerIteration" : 1,
+          "phiAfter" : 1.190125939721274,
+          "phiBefore" : 1.2385218381441716,
+          "relativeLinearResidual" : 8.276288643284189e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.44103122118904303,
+          "cpuSeconds" : 0.000549,
+          "outerIteration" : 2,
+          "phiAfter" : 0.38811305887203207,
+          "phiBefore" : 1.190125939721274,
+          "relativeLinearResidual" : 8.427736064895788e-15,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.6415844414893906,
+          "cpuSeconds" : 0.000516,
+          "outerIteration" : 3,
+          "phiAfter" : 0.07041663219647255,
+          "phiBefore" : 0.38811305887203207,
+          "relativeLinearResidual" : 3.245581613270278e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.5780620354946455,
+          "cpuSeconds" : 0.000532,
+          "outerIteration" : 4,
+          "phiAfter" : 0.03185261802431161,
+          "phiBefore" : 0.07041663219647255,
+          "relativeLinearResidual" : 3.555945729689904e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000581,
+          "outerIteration" : 5,
+          "phiAfter" : 0.023457791416323138,
+          "phiBefore" : 0.03185261802431161,
+          "relativeLinearResidual" : 4.0737822181301826e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000546,
+          "outerIteration" : 6,
+          "phiAfter" : 0.02343690075627535,
+          "phiBefore" : 0.023457791416323138,
+          "relativeLinearResidual" : 3.1752463135214935e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000527,
+          "outerIteration" : 7,
+          "phiAfter" : 0.023415818013775843,
+          "phiBefore" : 0.02343690075627535,
+          "relativeLinearResidual" : 1.114547378776751e-11,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000543,
+          "outerIteration" : 0,
+          "phiAfter" : 0.02334387387533866,
+          "phiBefore" : 0.023851441579753486,
+          "relativeLinearResidual" : 9.579578322826837e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.00055,
+          "outerIteration" : 1,
+          "phiAfter" : 0.023301363692173473,
+          "phiBefore" : 0.02334387387533866,
+          "relativeLinearResidual" : 1.6301664118820475e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000563,
+          "outerIteration" : 2,
+          "phiAfter" : 0.023265383940984048,
+          "phiBefore" : 0.023301363692173473,
+          "relativeLinearResidual" : 3.490979883368022e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 0.8723309204084438,
+          "cpuSeconds" : 0.000532,
+          "outerIteration" : 3,
+          "phiAfter" : 0.023234038578061035,
+          "phiBefore" : 0.023265383940984048,
+          "relativeLinearResidual" : 4.709696584345157e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000564,
+          "outerIteration" : 4,
+          "phiAfter" : 0.0232154589711878,
+          "phiBefore" : 0.023234038578061035,
+          "relativeLinearResidual" : 9.480305188871452e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000542,
+          "outerIteration" : 5,
+          "phiAfter" : 0.023188703193015227,
+          "phiBefore" : 0.0232154589711878,
+          "relativeLinearResidual" : 4.224137545758322e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000566,
+          "outerIteration" : 6,
+          "phiAfter" : 0.023166393738762857,
+          "phiBefore" : 0.023188703193015227,
+          "relativeLinearResidual" : 4.07772284424257e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000536,
+          "outerIteration" : 7,
+          "phiAfter" : 0.023141398693677314,
+          "phiBefore" : 0.023166393738762857,
+          "relativeLinearResidual" : 8.249869900959941e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "sharedCavityPressureNewtonsPerMeter" : 1.0787249647195574,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.2555220021893038,
+        -0.38082322271752556
+      ],
+      "timeSeconds" : 0.09166666666666666
+    },
+    {
+      "actualNetAreaSquareMeters" : 0.073089288034467,
+      "areaGoalSquareMeters" : 0.07314846947476286,
+      "areaResidualSquareMeters" : -5.91814402958607e-05,
+      "boundaryResidualSpeedMetersPerSecond" : 0.22736658689275166,
+      "boundaryRigidRemovedDeformationMeters" : 0.03260681764946815,
+      "boundarySpeedMaxMetersPerSecond" : 1.0993672360054778,
+      "boundarySpeedRMSMetersPerSecond" : 0.5581592280630494,
+      "elapsedSeconds" : 0.008100032806396484,
+      "feasibilityLimitedUpdateCount" : 5,
+      "frame" : 12,
+      "grabFollowingErrorMeters" : 1.45015535216447e-05,
+      "grabPositionMeters" : [
+        0.24759087349782002,
+        -0.37831320816469827
+      ],
+      "grabReactionForceNewtons" : 0.725077676082235,
+      "grabSpeedMetersPerSecond" : 0.0009315234044075765,
+      "invertedTriangles" : 0,
+      "maximumDisplacementVertex" : 57,
+      "maximumParticleDisplacementFromFrameEntryMeters" : 0.009664097059350436,
+      "minimumFeasibilityStepScale" : 0.0032118412043776507,
+      "minimumMaterialJacobian" : 0.7596880704978034,
+      "minimumNonAdjacentBoundaryGapMeters" : 4.276535595744897e-06,
+      "outerDiagnostics" : [
+        {
+          "acceptedStepScale" : 0.33069634107444795,
+          "cpuSeconds" : 0.0006,
+          "outerIteration" : 0,
+          "phiAfter" : 0.8070056170845403,
+          "phiBefore" : 1.7648197120997489,
+          "relativeLinearResidual" : 1.605154989362656e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.3662304587234728,
+          "cpuSeconds" : 0.000524,
+          "outerIteration" : 1,
+          "phiAfter" : 0.34190621903031493,
+          "phiBefore" : 0.8070056170845403,
+          "relativeLinearResidual" : 8.937314587098698e-14,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000504,
+          "outerIteration" : 2,
+          "phiAfter" : 0.029579671724134282,
+          "phiBefore" : 0.34190621903031493,
+          "relativeLinearResidual" : 3.1396767796649924e-13,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.5428883222078911,
+          "cpuSeconds" : 0.000546,
+          "outerIteration" : 3,
+          "phiAfter" : 0.029521321832571695,
+          "phiBefore" : 0.029579671724134282,
+          "relativeLinearResidual" : 2.4892612791106056e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000523,
+          "outerIteration" : 4,
+          "phiAfter" : 0.02949460599568289,
+          "phiBefore" : 0.029521321832571695,
+          "relativeLinearResidual" : 9.356431355542212e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000618,
+          "outerIteration" : 5,
+          "phiAfter" : 0.029478082154211487,
+          "phiBefore" : 0.02949460599568289,
+          "relativeLinearResidual" : 7.557323554819754e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000526,
+          "outerIteration" : 6,
+          "phiAfter" : 0.029411341174162605,
+          "phiBefore" : 0.029478082154211487,
+          "relativeLinearResidual" : 4.10891902044271e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.0016059206021888253,
+          "cpuSeconds" : 0.000622,
+          "outerIteration" : 7,
+          "phiAfter" : 0.029409995838899777,
+          "phiBefore" : 0.029411341174162605,
+          "relativeLinearResidual" : 4.166302551234049e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 0
+        },
+        {
+          "acceptedStepScale" : 0.4044072358846636,
+          "cpuSeconds" : 0.000552,
+          "outerIteration" : 0,
+          "phiAfter" : 0.029513399820238657,
+          "phiBefore" : 0.02987955319482989,
+          "relativeLinearResidual" : 7.63056634966265e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000593,
+          "outerIteration" : 1,
+          "phiAfter" : 0.02930433216225164,
+          "phiBefore" : 0.029513399820238657,
+          "relativeLinearResidual" : 4.760283004997983e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000573,
+          "outerIteration" : 2,
+          "phiAfter" : 0.02926672037081854,
+          "phiBefore" : 0.02930433216225164,
+          "relativeLinearResidual" : 4.090051591062287e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000547,
+          "outerIteration" : 3,
+          "phiAfter" : 0.02924094427846263,
+          "phiBefore" : 0.02926672037081854,
+          "relativeLinearResidual" : 3.5731336279744137e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000494,
+          "outerIteration" : 4,
+          "phiAfter" : 0.029215190438287214,
+          "phiBefore" : 0.02924094427846263,
+          "relativeLinearResidual" : 5.865417813718802e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000513,
+          "outerIteration" : 5,
+          "phiAfter" : 0.029191946223749814,
+          "phiBefore" : 0.029215190438287214,
+          "relativeLinearResidual" : 3.8396401824960736e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.000497,
+          "outerIteration" : 6,
+          "phiAfter" : 0.029171554251827873,
+          "phiBefore" : 0.029191946223749814,
+          "relativeLinearResidual" : 3.5034321326255197e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        },
+        {
+          "acceptedStepScale" : 1,
+          "cpuSeconds" : 0.0005,
+          "outerIteration" : 7,
+          "phiAfter" : 0.029156930727839803,
+          "phiBefore" : 0.029171554251827873,
+          "relativeLinearResidual" : 2.112919114712295e-12,
+          "relativeLinearResidualWasNonFinite" : false,
+          "substepIndex" : 1
+        }
+      ],
+      "phase" : "move",
+      "positionsMeters" : [
+        [
+          0.15650384742846704,
+          -0.4282122658261099
+        ],
+        [
+          0.1578069406285511,
+          -0.4265251511079959
+        ],
+        [
+          0.15463125198516875,
+          -0.4220964078400936
+        ],
+        [
+          0.15693912853444758,
+          -0.41185114323323424
+        ],
+        [
+          0.1599428167473761,
+          -0.40132480071243376
+        ],
+        [
+          0.1690199739215081,
+          -0.39802132990605826
+        ],
+        [
+          0.18520811781640759,
+          -0.3900769419698998
+        ],
+        [
+          0.20069630739011862,
+          -0.3787673802649343
+        ],
+        [
+          0.21272244113823116,
+          -0.36650811567857033
+        ],
+        [
+          0.22098201921089808,
+          -0.35225821122151874
+        ],
+        [
+          0.22527713732464527,
+          -0.3358774173662746
+        ],
+        [
+          0.22586762132050986,
+          -0.3181002323720009
+        ],
+        [
+          0.22824659477486114,
+          -0.29953648348877576
+        ],
+        [
+          0.23457915412307298,
+          -0.2805556273979189
+        ],
+        [
+          0.24076673503407392,
+          -0.26020888525820096
+        ],
+        [
+          0.24786847130758413,
+          -0.2403477228041039
+        ],
+        [
+          0.2562260405245528,
+          -0.2224718901510155
+        ],
+        [
+          0.2636985955033037,
+          -0.21347576509430477
+        ],
+        [
+          0.2720698325730151,
+          -0.21231948635545553
+        ],
+        [
+          0.2911793744759613,
+          -0.21492897260560934
+        ],
+        [
+          0.3148082041037457,
+          -0.21917427319075072
+        ],
+        [
+          0.3388014782272705,
+          -0.22354157163989827
+        ],
+        [
+          0.35390566761633563,
+          -0.22655745437613545
+        ],
+        [
+          0.3573015623945732,
+          -0.23295069936696433
+        ],
+        [
+          0.35641494888722647,
+          -0.2427125128192523
+        ],
+        [
+          0.34910220963963334,
+          -0.2559428649752663
+        ],
+        [
+          0.3426854310392599,
+          -0.2619168434094039
+        ],
+        [
+          0.3343366397937546,
+          -0.26183332485751015
+        ],
+        [
+          0.3220607061687403,
+          -0.25606352117758563
+        ],
+        [
+          0.3053945420662627,
+          -0.2514173287599696
+        ],
+        [
+          0.2882410239415401,
+          -0.2502291961576008
+        ],
+        [
+          0.2710742654411206,
+          -0.2526999842719003
+        ],
+        [
+          0.25621143730923657,
+          -0.2584663972938579
+        ],
+        [
+          0.24408361364474468,
+          -0.2683131576439093
+        ],
+        [
+          0.2341695215727829,
+          -0.28180289198450587
+        ],
+        [
+          0.22954897074529831,
+          -0.2956463280545694
+        ],
+        [
+          0.2270352127112375,
+          -0.3090353005472669
+        ],
+        [
+          0.22573351625712515,
+          -0.3223410274402554
+        ],
+        [
+          0.22544377022101203,
+          -0.3384386310128469
+        ],
+        [
+          0.22974156230658643,
+          -0.3536260318990913
+        ],
+        [
+          0.23730240465295593,
+          -0.3667805974996567
+        ],
+        [
+          0.24759087349782002,
+          -0.37831320816469827
+        ],
+        [
+          0.26647694678638695,
+          -0.3872571635186069
+        ],
+        [
+          0.2873581489568616,
+          -0.39323087327816086
+        ],
+        [
+          0.30852544030352685,
+          -0.39551282290294626
+        ],
+        [
+          0.3267576266728089,
+          -0.3932237663067443
+        ],
+        [
+          0.34324574619950465,
+          -0.38697456982388884
+        ],
+        [
+          0.36035817020495087,
+          -0.37576240606372585
+        ],
+        [
+          0.3774605023830282,
+          -0.36053212086502173
+        ],
+        [
+          0.3942176122608619,
+          -0.34205897283948267
+        ],
+        [
+          0.4097178217472647,
+          -0.32089439665903635
+        ],
+        [
+          0.4233233770181704,
+          -0.2984472661109327
+        ],
+        [
+          0.43446341722814397,
+          -0.27446127923521546
+        ],
+        [
+          0.44355995124517167,
+          -0.2506929125447294
+        ],
+        [
+          0.4507055934053278,
+          -0.22720400477333688
+        ],
+        [
+          0.4563104438837256,
+          -0.2046977222781731
+        ],
+        [
+          0.4600203781971871,
+          -0.1850877890052405
+        ],
+        [
+          0.45787567951280067,
+          -0.17548923865664676
+        ],
+        [
+          0.45108628824139596,
+          -0.16544252930794337
+        ],
+        [
+          0.4389125118841387,
+          -0.15700617023298544
+        ],
+        [
+          0.4214196710427633,
+          -0.14982341687150158
+        ],
+        [
+          0.3997269531785874,
+          -0.14378978625176955
+        ],
+        [
+          0.3759595261629107,
+          -0.1381392072448785
+        ],
+        [
+          0.35183897173935985,
+          -0.13297131881339921
+        ],
+        [
+          0.32774883383979037,
+          -0.1281697922750381
+        ],
+        [
+          0.3039106656285346,
+          -0.12363327943667769
+        ],
+        [
+          0.2804167280732981,
+          -0.11942228229714333
+        ],
+        [
+          0.25813933208495243,
+          -0.11607228307948238
+        ],
+        [
+          0.23736359477802066,
+          -0.11468963964814483
+        ],
+        [
+          0.22161947228687676,
+          -0.11653454429833847
+        ],
+        [
+          0.21074175619611923,
+          -0.12203793595358595
+        ],
+        [
+          0.2011679729605678,
+          -0.13273525209779805
+        ],
+        [
+          0.1903828500280437,
+          -0.15035097451809312
+        ],
+        [
+          0.18021108805837835,
+          -0.17029440891730246
+        ],
+        [
+          0.1707944827213992,
+          -0.19197733298758995
+        ],
+        [
+          0.16196142859955054,
+          -0.21554616389853698
+        ],
+        [
+          0.15461542100763115,
+          -0.23840873189500336
+        ],
+        [
+          0.1489872199321403,
+          -0.24724766544923008
+        ],
+        [
+          0.13667297837076786,
+          -0.25237966667589695
+        ],
+        [
+          0.11895285350089423,
+          -0.2605337081790742
+        ],
+        [
+          0.103563198302461,
+          -0.2718756932785429
+        ],
+        [
+          0.09176157066094862,
+          -0.2850460601332761
+        ],
+        [
+          0.0825002929413246,
+          -0.3015436075889069
+        ],
+        [
+          0.0791912505472646,
+          -0.3168287871659575
+        ],
+        [
+          0.0759022841745272,
+          -0.33202320487920045
+        ],
+        [
+          0.07510998648919873,
+          -0.34860854007466974
+        ],
+        [
+          0.07907744768097869,
+          -0.3638591882319002
+        ],
+        [
+          0.08666920339717181,
+          -0.37690836411873874
+        ],
+        [
+          0.09750644634407413,
+          -0.38638666503069513
+        ],
+        [
+          0.11131142023532324,
+          -0.3945138666818173
+        ],
+        [
+          0.12738439932459406,
+          -0.4007153565368473
+        ],
+        [
+          0.13748593584346566,
+          -0.4033687723277622
+        ],
+        [
+          0.14152387442727357,
+          -0.41282158935327823
+        ],
+        [
+          0.14615661225727242,
+          -0.42413840583609874
+        ],
+        [
+          0.1421644932102057,
+          -0.42860974768000765
+        ],
+        [
+          0.1461840629481611,
+          -0.4290756090575573
+        ],
+        [
+          0.11543835386773615,
+          -0.3705403919161462
+        ],
+        [
+          0.1417174456095427,
+          -0.36834967554151415
+        ],
+        [
+          0.16789280073260035,
+          -0.3660963719491282
+        ],
+        [
+          0.19410529538219473,
+          -0.3637108180073887
+        ],
+        [
+          0.25000144710362215,
+          -0.3301758360903631
+        ],
+        [
+          0.2682871195118119,
+          -0.3479821918070332
+        ],
+        [
+          0.2882652496614923,
+          -0.3655933199402341
+        ],
+        [
+          0.10150099712149777,
+          -0.34809587606067643
+        ],
+        [
+          0.12719903010301736,
+          -0.3456052891326727
+        ],
+        [
+          0.1527145479675828,
+          -0.3433184829913514
+        ],
+        [
+          0.1781559386794626,
+          -0.3413389857142413
+        ],
+        [
+          0.2035537725455989,
+          -0.3392696207814806
+        ],
+        [
+          0.25506148482481106,
+          -0.30404816657983336
+        ],
+        [
+          0.27404680110243174,
+          -0.32138458929821334
+        ],
+        [
+          0.29383495004726223,
+          -0.3386438765924363
+        ],
+        [
+          0.31501157102120503,
+          -0.3550420280282786
+        ],
+        [
+          0.33743450310099105,
+          -0.3707913205690407
+        ],
+        [
+          0.11327599059393605,
+          -0.32281039939643136
+        ],
+        [
+          0.1382666808263587,
+          -0.3201061957407265
+        ],
+        [
+          0.16333801549054067,
+          -0.31810334875107044
+        ],
+        [
+          0.1881021823518372,
+          -0.316692815725988
+        ],
+        [
+          0.2121138844275559,
+          -0.3153081196025174
+        ],
+        [
+          0.25664305451190444,
+          -0.27748875198645373
+        ],
+        [
+          0.2774424465977395,
+          -0.2943307391034568
+        ],
+        [
+          0.29769704962741156,
+          -0.311588179117013
+        ],
+        [
+          0.3187582422342698,
+          -0.328074932535986
+        ],
+        [
+          0.34090034531044416,
+          -0.34352102421847247
+        ],
+        [
+          0.12354478006425135,
+          -0.29702902706767553
+        ],
+        [
+          0.14928074935246136,
+          -0.2944213432712606
+        ],
+        [
+          0.17468202060951324,
+          -0.29304505821746274
+        ],
+        [
+          0.19963637113317595,
+          -0.2926368906157711
+        ],
+        [
+          0.27987867966977403,
+          -0.2673438830519852
+        ],
+        [
+          0.3002408611229449,
+          -0.2845530444730107
+        ],
+        [
+          0.32118491011918765,
+          -0.30128035524756996
+        ],
+        [
+          0.34327181332842016,
+          -0.31653843357799233
+        ],
+        [
+          0.3663288543918745,
+          -0.33050071082745003
+        ],
+        [
+          0.1349119184969402,
+          -0.27100170131075213
+        ],
+        [
+          0.16175045381101963,
+          -0.2688697290330039
+        ],
+        [
+          0.18825661417010162,
+          -0.2690041583388765
+        ],
+        [
+          0.214472804685651,
+          -0.2707096966526391
+        ],
+        [
+          0.32288032414702866,
+          -0.27479875817093324
+        ],
+        [
+          0.34426782078894647,
+          -0.29014320247364744
+        ],
+        [
+          0.36716786065847556,
+          -0.30323320621778804
+        ],
+        [
+          0.39097552515387596,
+          -0.31553576140177797
+        ],
+        [
+          0.17697100208673053,
+          -0.2445376513199208
+        ],
+        [
+          0.2044836638710404,
+          -0.24677204728521623
+        ],
+        [
+          0.36623352450301144,
+          -0.27655297279858365
+        ],
+        [
+          0.38978327057746426,
+          -0.2874546494314672
+        ],
+        [
+          0.19494128083814596,
+          -0.22211090129888827
+        ],
+        [
+          0.22236132114442586,
+          -0.22621765815479575
+        ],
+        [
+          0.38603360060869935,
+          -0.2600131787165724
+        ],
+        [
+          0.4109664891995902,
+          -0.2693813582204003
+        ],
+        [
+          0.18641914103503643,
+          -0.19635433963100135
+        ],
+        [
+          0.213787585598127,
+          -0.20112967092474568
+        ],
+        [
+          0.24124326196237983,
+          -0.20629065952408795
+        ],
+        [
+          0.3794053996678048,
+          -0.23349419730295376
+        ],
+        [
+          0.40499017226451256,
+          -0.24164049365398635
+        ],
+        [
+          0.20560974338033242,
+          -0.175477207799106
+        ],
+        [
+          0.23289252828477497,
+          -0.18083111335869825
+        ],
+        [
+          0.2603450115986821,
+          -0.18642771589364032
+        ],
+        [
+          0.28783699042389244,
+          -0.19213595994734384
+        ],
+        [
+          0.3154130792939313,
+          -0.19751359321782266
+        ],
+        [
+          0.34292254961325286,
+          -0.20256805222825228
+        ],
+        [
+          0.37036570762133386,
+          -0.20795399113431082
+        ],
+        [
+          0.39725307272635,
+          -0.21470647324448675
+        ],
+        [
+          0.4236174328108896,
+          -0.22207160431506442
+        ],
+        [
+          0.22462019130956215,
+          -0.15509940280141007
+        ],
+        [
+          0.2518066742719358,
+          -0.1606684170821159
+        ],
+        [
+          0.2791144810608095,
+          -0.1662364428819915
+        ],
+        [
+          0.30646865487699887,
+          -0.17169720521087034
+        ],
+        [
+          0.33386939213620104,
+          -0.17700008181538862
+        ],
+        [
+          0.3612799293270969,
+          -0.18245165732223956
+        ],
+        [
+          0.38856256091966856,
+          -0.1885261238622641
+        ],
+        [
+          0.41545144485655033,
+          -0.1952728677972899
+        ],
+        [
+          0.24333027555266598,
+          -0.1348386629310839
+        ],
+        [
+          0.270432085242585,
+          -0.1403916082448523
+        ],
+        [
+          0.2976574115074961,
+          -0.14585283370593688
+        ],
+        [
+          0.3249895715432783,
+          -0.15123556101399915
+        ],
+        [
+          0.3524095573736601,
+          -0.15669677489987202
+        ],
+        [
+          0.37981209771819013,
+          -0.162529388562866
+        ],
+        [
+          0.40701197563731395,
+          -0.1688650488436538
+        ],
+        [
+          0.4338927112438594,
+          -0.17544044367252104
+        ]
+      ],
+      "sharedCavityPressureNewtonsPerMeter" : 1.183628805917214,
+      "stopReason" : "completed",
+      "strictAllCrossings" : [
+
+      ],
+      "strictBodyCrossings" : [
+
+      ],
+      "targetMeters" : [
+        0.24757700275386207,
+        -0.37830897761903676
+      ],
+      "timeSeconds" : 0.1
+    }
+  ],
+  "grabVertex" : 41,
+  "initialState" : "normal-fill-0.5",
+  "maximumSingleFrameDisplacementFrame" : 12,
+  "maximumSingleFrameDisplacementVertex" : 57,
+  "maximumSingleFrameParticleDisplacementMeters" : 0.009664097059350436,
+  "minimumBoundaryGapMeters" : 2.643489794478028e-06,
+  "minimumMaterialJacobian" : 0.7596880704978034,
+  "peakBoundaryRigidRemovedDeformationMeters" : 0.03260681764946815,
+  "peakGrabFollowingErrorMeters" : 1.45015535216447e-05,
+  "peakGrabReactionForceNewtons" : 0.725077676082235,
+  "peakInvertedTriangles" : 0,
+  "peakStrictAllCrossings" : 0,
+  "peakStrictBodyCrossings" : 0,
+  "purpose" : "real fixed-support notes gesture with membrane and neck distance constraints removed, knot retained, and unchanged contact, triangle material, mass, damping, CCD, and iteration budget",
+  "requestedLastFrame" : 12,
+  "runKind" : "prefix-through-frame-12",
+  "selfContact" : "boundaryIntegratedBarrier",
+  "shapeEnergy" : "compressionResistant",
+  "sourceCommit" : "a3e6d8984ec17de94deb4527735b4713801f94d9",
+  "targetDisplacementMeters" : 0.2,
+  "targetSpeedMetersPerSecond" : 1,
+  "totalWallSeconds" : 0.10034704208374023
+}

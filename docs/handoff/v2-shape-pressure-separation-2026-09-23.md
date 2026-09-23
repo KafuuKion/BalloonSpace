@@ -1,8 +1,8 @@
 # 2.x三态形状参考与压力分离候选
 
-2026-09-23，决策269。状态：data Kernel候选数学门已通过55/55（含原53项），两项故障注入红控各53/55；尚无资产三态动态结果。1.x、Sources、公开产品接口和资产格式不改。
+2026-09-23，决策269。状态：data Kernel候选数学门已通过55/55（含原53项），两项故障注入红控各53/55；尚无资产三态动态结果；dynamics agent正在跑round/treble完整三态周期，暂无结果。1.x、Sources、公开产品接口和资产格式不改。
 
-决策268的均匀面材料候选已在两形状的固定normal参考对照中实现上颈长宽同增：round上颈38.428→50.570mm，treble14.895→19.367mm，所有预定截面也变宽，回程恢复。额外软区不是这项行为的必要条件，后续候选采用均匀面材料，移除膜与气嘴边DistanceConstraint，仅保留knot跨边。数据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。notes在该材料下的大外力验证另行并行，不重复旧留边对照。
+决策268的均匀面材料候选已在两形状的固定normal参考对照中实现上颈长宽同增：round上颈38.428→50.570mm，treble14.895→19.367mm，所有预定截面也变宽，回程恢复。额外软区不是这项行为的必要条件，后续候选采用均匀面材料，移除膜与气嘴边DistanceConstraint，仅保留knot跨边。数据见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。notes在该材料下的固定支撑大外力对照已完成，删边释放表现较留边版差，不能称手感通过；详情见`docs/handoff/v2-membrane-energy-and-pressure-2026-09-23.md`及其数据目录。
 
 ## 原理与最小入口
 
@@ -30,3 +30,6 @@ X_raw为既有关键帧插值；A_raw为它的外环减孔净面积，A_normal�
 ## Data Kernel数学门结果
 
 显式`inflationReferenceMode: .normalAreaAboveNormal`候选仅在`stepGlobalMaterialExperiment`与`.sharedCavity`组合时可选，默认仍为`.sharedGeometry`。55/55通过，原53项回归完整保留；让新材料参考误读raw X、让A_goal也误用归一面积的两项故障注入红控各为53/55。切换模式每步重算参考，切回默认无残留。常规`step`、旧`.localCells`及Sources未改。证据与红控差异见`data/investigations/rehaul-2026-09/behavior-prototype/kernel/shape-pressure-separation/README.md`。本轮未运行真实资产三态周期；后续round/treble周期由另行任务执行。
+
+
+当前待办：Kernel agent正在做notes删边释放的40子步机械能诊断，尚无结论；dynamics agent正在跑round/treble资产三态周期，尚无结果。静态与数学结果不代替资产行为验收。

@@ -31,4 +31,9 @@ round、treble各两条，共4条12帧前门，通过后从初态各跑一次240
 
 2026-09-23归档的round/treble各12帧前门及各240帧全程均0 stop、0严格交叉、0材料反向。f120保留速度：四轨边界速度RMS为1.54e-7至2.41e-6m/s，不能把无速度当作结论前提。uniform-face令round上颈从38.428增至50.570mm、treble从14.895增至19.367mm，且两形状root、25%、50%、75%、shoulder固定截面均变宽；f240截面、长度及面积回到各自f0精度内。soft-neck-face不是达成该目标的必要条件，round上颈增至74.537mm；因此下一验证选uniform-face，267局部软颈材料仅留作调查、不纳入默认。这里只能说明固定normal参考下的限定因果门成立，不能称完整三态或产品验收，也不能推广至共同X主原型。
 
-下一步并行开展notes固定支撑大外力对照和独立shape/size参考候选实现；两项均尚无结果。后者的具体设计细节尚待另行登记，本交接不预先定稿。完整原始动态、静态检查、绘图脚本及图见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。
+notes固定支撑大外力对照已完成，结果见本交接末尾及其原始目录。shape/size分离设计和data数学原型也已登记为决策269；round/treble完整三态周期仍在进行，暂无结果。完整原始动态、静态检查、绘图脚本及图见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-face-only-neck-2026-09-23/README.md`。
+
+
+## Notes固定支撑大外力对照
+
+固定支撑notes 384帧对照已完成：删去91条membrane及5条neck距离边、保留1条knot后，0停止、0严格交叉、0材料反向，但松手行为未验收且比留边对照变差。峰值抓力由7.673693N降至4.936919N；release最大单帧位移f265由80.085840mm增至123.696mm，f266/f267为116.227/102.571mm，f267沿拖拽轴投影为-130.228mm；f384去刚体形变/残余速度为1.116mm/0.011811m/s，留边对照为0.576836mm/0.002584m/s。f265至f267反向超调明显，零交错不代表手感通过。原固定支撑场景83/84附近凹陷仍在，属支撑协议形态，不能泛化为自由拖拽缺陷。`phi`不是机械总能量，本次未做能量归因，也不推断缺质量或阻尼是原因。Kernel agent正做40个release子步机械能诊断，dynamics agent正跑269 round/treble三态周期，两者均未有结论。完整结果、分析脚本和runner见`data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-face-only-contact-2026-09-23/README.md`。

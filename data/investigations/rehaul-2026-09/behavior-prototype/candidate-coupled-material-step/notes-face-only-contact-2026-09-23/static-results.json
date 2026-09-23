@@ -1,0 +1,24 @@
+{
+  "asset" : "notes",
+  "contactScaleUnchanged" : true,
+  "date" : "2026-09-23",
+  "faceOnlyDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 0,
+    "neck" : 0
+  },
+  "inflationReferenceUnchanged" : true,
+  "knotConstraintsUnchanged" : true,
+  "materialMassKilograms" : 0.0027999999999999995,
+  "materialMassesUnchanged" : true,
+  "originalDistanceCounts" : {
+    "knot" : 1,
+    "membrane" : 91,
+    "neck" : 5
+  },
+  "sourceCommit" : "a3e6d8984ec17de94deb4527735b4713801f94d9",
+  "triangleAreaConstraintsUnchanged" : true,
+  "triangleTopologyDmAndAreaUnchanged" : true,
+  "uniformTriangleMu2D" : 73.94816028131501,
+  "uniformTriangleMuUnchanged" : true
+}
