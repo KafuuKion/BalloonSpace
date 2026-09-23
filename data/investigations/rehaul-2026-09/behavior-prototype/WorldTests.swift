@@ -1,0 +1,1265 @@
+import Foundation
+import Accelerate
+
+// Decision 272 world-contact math gates W1-W11. Build (from behavior-prototype):
+// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift World.swift WorldTests.swift \
+//   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
+//   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
+
+private enum TestFailure: Error, CustomStringConvertible {
+    case assertion(String)
+
+    var description: String {
+        switch self {
+        case .assertion(let message): return message
+        }
+    }
+}
+
+private func expect(_ condition: @autoclosure () -> Bool, _ message: String) throws {
+    if !condition() { throw TestFailure.assertion(message) }
+}
+
+private func expectNear(_ actual: Double, _ expected: Double, tolerance: Double, _ message: String) throws {
+    try expect(abs(actual - expected) <= tolerance, "\(message): actual=\(actual), expected=\(expected), tolerance=\(tolerance)")
+}
+
+private func relative(_ difference: Double, _ scale: Double) -> Double { scale > 0.0 ? difference / scale : difference }
+
+private enum Paths {
+    static let prototype = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    static let root = prototype.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    static let assets = root.appendingPathComponent("Resources/meshes")
+    static let notesMass = prototype.appendingPathComponent("physics-1x-mass-drag-audit/notes-normal-asset-values.json")
+}
+
+private func loadAsset(_ name: String) throws -> ProbeAsset {
+    try AssetAdapter.load(Paths.assets.appendingPathComponent("\(name).balloonmesh"))
+}
+
+private struct LCG {
+    var state: UInt64
+    mutating func next() -> Double {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return Double(state >> 11) / Double(1 << 53)
+    }
+}
+
+private let hContact = SelfContactBarrier.activationDistance
+
+// MARK: Fixtures
+
+/// Face-only 271 construction of a real asset: shared inflation reference, knot distance rows only, normal material state.
+private func assetKernel(
+    _ asset: ProbeAsset, positions: [Vec2]? = nil, velocity: Vec2 = .zero, totalMass: Double? = nil,
+    airDrag: Double = 0.0, tau: Double = 0.04, muScale: Double = 1.0, fixed: [Int] = []
+) throws -> Kernel {
+    let original = try asset.makeSharedInflationReference()
+    var reference = original
+    reference.distanceConstraints = original.distanceConstraints.filter { $0.region == .knot }
+    if muScale != 1.0 {
+        reference.triangleConstraints = try reference.triangleConstraints.map {
+            try TriangleShapeConstraint(i0: $0.i0, i1: $0.i1, i2: $0.i2, referencePositions: asset.materialNormal, shearModulusMu2D: $0.shearModulusMu2D * muScale)
+        }
+    }
+    var state = asset.makeMaterialState(frame: .normal)
+    if let positions { state.positions = positions; state.previousPositions = positions }
+    if let totalMass {
+        let latexMass = asset.materialMasses.reduce(0.0, +)
+        for vertex in state.inverseMasses.indices { state.inverseMasses[vertex] *= latexMass / totalMass }
+    }
+    state.velocities = Array(repeating: velocity, count: state.positions.count)
+    for vertex in fixed { state.inverseMasses[vertex] = 0.0 }
+    return try Kernel(state: state, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: tau))
+}
+
+/// Star polygon triangulated as a fan from `center` (appended as the last particle); rest = current positions.
+private func fanKernel(
+    boundary: [Vec2], center: Vec2, mu: Double = 1.0, mass: Double = 1e-9, velocities: [Vec2]? = nil,
+    fixed: Set<Int> = [], airDrag: Double = 0.0, tau: Double = 0.0, rest: [Vec2]? = nil
+) throws -> Kernel {
+    let positions = boundary + [center]
+    let restPositions = rest ?? positions
+    let c = boundary.count
+    let triangles = try (0..<c).map { i in
+        try TriangleShapeConstraint(i0: i, i1: (i + 1) % c, i2: c, referencePositions: restPositions, shearModulusMu2D: mu)
+    }
+    let area = Geometry.signedArea(positions: restPositions, indices: Array(0..<c))
+    let reference = ReferenceShape(
+        restPositions: restPositions, rings: [Ring(indices: Array(0..<c), role: .outer)],
+        distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: abs(area), normalArea: abs(area), maxArea: abs(area)),
+        neck: nil, triangleConstraints: triangles
+    )
+    let inverseMasses = positions.indices.map { fixed.contains($0) ? 0.0 : 1.0 / mass }
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: velocities ?? Array(repeating: .zero, count: positions.count), inverseMasses: inverseMasses),
+        reference: reference,
+        parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: tau)
+    )
+}
+
+/// Annulus body: outer and hole rings of `count` vertices, triangulated as a quad strip.
+private func annulusKernel(center: Vec2, outerRadius: Double, innerRadius: Double, count: Int, mu: Double = 1.0) throws -> Kernel {
+    var positions: [Vec2] = []
+    for k in 0..<count {
+        let angle = 2.0 * Double.pi * Double(k) / Double(count)
+        positions.append(center + Vec2(x: cos(angle), y: sin(angle)) * outerRadius)
+    }
+    for k in 0..<count {
+        let angle = 2.0 * Double.pi * Double(k) / Double(count)
+        positions.append(center + Vec2(x: cos(angle), y: sin(angle)) * innerRadius)
+    }
+    var triangles: [TriangleShapeConstraint] = []
+    for k in 0..<count {
+        let o0 = k, o1 = (k + 1) % count, i0 = count + k, i1 = count + (k + 1) % count
+        triangles.append(try TriangleShapeConstraint(i0: o0, i1: o1, i2: i1, referencePositions: positions, shearModulusMu2D: mu))
+        triangles.append(try TriangleShapeConstraint(i0: o0, i1: i1, i2: i0, referencePositions: positions, shearModulusMu2D: mu))
+    }
+    let area = Geometry.netArea(positions: positions, rings: [Ring(indices: Array(0..<count), role: .outer), Ring(indices: Array(count..<(2 * count)), role: .hole)])
+    let reference = ReferenceShape(
+        restPositions: positions,
+        rings: [Ring(indices: Array(0..<count), role: .outer), Ring(indices: Array(count..<(2 * count)), role: .hole)],
+        distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: area, normalArea: area, maxArea: area), neck: nil, triangleConstraints: triangles
+    )
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: Array(repeating: .zero, count: positions.count), inverseMasses: Array(repeating: 1e3, count: positions.count)),
+        reference: reference, parameters: KernelParameters(dampingRate: 0.0)
+    )
+}
+
+private func circle(center: Vec2, radius: Double, count: Int) -> [Vec2] {
+    (0..<count).map { k in
+        let angle = 2.0 * Double.pi * Double(k) / Double(count)
+        return center + Vec2(x: cos(angle), y: sin(angle)) * radius
+    }
+}
+
+/// Decision 266 concave notch (KernelTests Schur fixture): vertex 5 sits 0.5h above the V vertex 1; a floating triangle
+/// carries the material modulus.
+private func notchPositions(offset: Vec2 = .zero) -> [Vec2] {
+    let boundary = [
+        Vec2(x: -1, y: 1), Vec2(x: 0, y: 0), Vec2(x: 1, y: 1), Vec2(x: 4, y: 4),
+        Vec2(x: 4, y: 8), Vec2(x: 0, y: 0.5), Vec2(x: -4, y: 8), Vec2(x: -4, y: 4),
+    ].map { $0 * hContact + offset }
+    return boundary + [Vec2(x: 2e-4, y: 2e-4), Vec2(x: 3e-4, y: 2e-4), Vec2(x: 2e-4, y: 3e-4)].map { $0 + offset }
+}
+
+private func notchKernel(offset: Vec2 = .zero, velocities: [Vec2]? = nil, mass: Double = 1e-9, areaCoupling: Bool = false) throws -> Kernel {
+    let positions = notchPositions(offset: offset)
+    let ring = Ring(indices: Array(0..<8), role: .outer)
+    let shape = try TriangleShapeConstraint(i0: 8, i1: 9, i2: 10, referencePositions: positions, shearModulusMu2D: 1.0)
+    let area = Geometry.netArea(positions: positions, rings: [ring])
+    let reference = ReferenceShape(
+        restPositions: positions, rings: [ring], distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: area, normalArea: area, maxArea: area), neck: nil, triangleConstraints: [shape]
+    )
+    return try Kernel(
+        state: ParticleState(positions: positions, velocities: velocities ?? Array(repeating: .zero, count: positions.count), inverseMasses: Array(repeating: 1.0 / mass, count: positions.count)),
+        reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: areaCoupling ? 1e-12 : 0.0, materialRelaxationTime: areaCoupling ? 0.04 : 0.0)
+    )
+}
+
+private func denseSolve(_ matrix: [[Double]], _ rhs: [Double]) -> [Double] {
+    var a = matrix
+    var b = rhs
+    let n = b.count
+    for pivot in 0..<n {
+        let largest = (pivot..<n).max { abs(a[$0][pivot]) < abs(a[$1][pivot]) }!
+        a.swapAt(pivot, largest)
+        b.swapAt(pivot, largest)
+        for row in (pivot + 1)..<n {
+            let factor = a[row][pivot] / a[pivot][pivot]
+            if factor == 0.0 { continue }
+            for column in pivot..<n { a[row][column] -= factor * a[pivot][column] }
+            b[row] -= factor * b[pivot]
+        }
+    }
+    var x = Array(repeating: 0.0, count: n)
+    for row in (0..<n).reversed() {
+        var value = b[row]
+        for column in (row + 1)..<n { value -= a[row][column] * x[column] }
+        x[row] = value / a[row][row]
+    }
+    return x
+}
+
+/// Cyclic two-sided Jacobi, independent of the kernel's largest-pivot Jacobi; returns eigenvalues and column vectors.
+private func symmetricEigen(_ matrix: [[Double]]) -> (values: [Double], vectors: [[Double]]) {
+    let n = matrix.count
+    var a = matrix
+    var v = (0..<n).map { row in (0..<n).map { row == $0 ? 1.0 : 0.0 } }
+    let scale = matrix.flatMap { $0 }.reduce(0.0) { max($0, abs($1)) }
+    for _ in 0..<200 {
+        var off = 0.0
+        for p in 0..<n { for q in (p + 1)..<n { off = max(off, abs(a[p][q])) } }
+        if off <= 1e-15 * scale { break }
+        for p in 0..<n {
+            for q in (p + 1)..<n where a[p][q] != 0.0 {
+                let theta = (a[q][q] - a[p][p]) / (2.0 * a[p][q])
+                let t = (theta >= 0.0 ? 1.0 : -1.0) / (abs(theta) + sqrt(theta * theta + 1.0))
+                let c = 1.0 / sqrt(t * t + 1.0)
+                let s = t * c
+                for k in 0..<n {
+                    let kp = a[k][p], kq = a[k][q]
+                    a[k][p] = c * kp - s * kq
+                    a[k][q] = s * kp + c * kq
+                }
+                for k in 0..<n {
+                    let pk = a[p][k], qk = a[q][k]
+                    a[p][k] = c * pk - s * qk
+                    a[q][k] = s * pk + c * qk
+                }
+                for k in 0..<n {
+                    let kp = v[k][p], kq = v[k][q]
+                    v[k][p] = c * kp - s * kq
+                    v[k][q] = s * kp + c * kq
+                }
+            }
+        }
+    }
+    return ((0..<n).map { a[$0][$0] }, v)
+}
+
+private func psdProjection(_ matrix: [[Double]]) -> [[Double]] {
+    let n = matrix.count
+    let spectrum = symmetricEigen(matrix)
+    let magnitude = spectrum.values.reduce(0.0) { max($0, abs($1)) }
+    var result = Array(repeating: Array(repeating: 0.0, count: n), count: n)
+    for column in 0..<n where spectrum.values[column] > 1e-12 * magnitude {
+        for i in 0..<n { for j in 0..<n { result[i][j] += spectrum.values[column] * spectrum.vectors[i][column] * spectrum.vectors[j][column] } }
+    }
+    return result
+}
+
+/// Dense PSD matrix Sum_r s_r v_r v_r^T of contact spectral rows, restricted to `dofs`.
+private func rowMatrix(_ rows: [BoundaryIntegratedSpectralRow], dofs: [Int]) -> [[Double]] {
+    let local = Dictionary(uniqueKeysWithValues: dofs.enumerated().map { ($0.element, $0.offset) })
+    var result = Array(repeating: Array(repeating: 0.0, count: dofs.count), count: dofs.count)
+    for row in rows {
+        for (i, di) in row.dofs.enumerated() {
+            guard let a = local[di] else { continue }
+            for (j, dj) in row.dofs.enumerated() {
+                guard let b = local[dj] else { continue }
+                result[a][b] += row.secondDerivative * row.values[i] * row.values[j]
+            }
+        }
+    }
+    return result
+}
+
+private func maxAbs(_ matrix: [[Double]]) -> Double { matrix.flatMap { $0 }.reduce(0.0) { max($0, abs($1)) } }
+private func maxAbsDifference(_ a: [[Double]], _ b: [[Double]]) -> Double {
+    zip(a.flatMap { $0 }, b.flatMap { $0 }).reduce(0.0) { max($0, abs($1.0 - $1.1)) }
+}
+
+private func reconstructGradient(_ contribution: BoundaryIntegratedContribution) -> [Double] {
+    var result = contribution.baseGradient
+    for row in contribution.rows {
+        for (local, dof) in row.dofs.enumerated() { result[dof] += row.firstDerivative * row.values[local] }
+    }
+    return result
+}
+
+/// Two real round bodies: B is A shifted right by its width plus 4 mm and up by 3.1 mm; the facing boundary vertices
+/// within 20 mm of the midline are flattened onto two parallel vertical lines with pseudo-random gaps so that every
+/// flattened vertex is within h of the other body. Only the contact functions are evaluated on this configuration.
+private func flattenedRoundPatch(_ asset: ProbeAsset, seed: UInt64 = 7) -> (a: [Vec2], b: [Vec2]) {
+    let base = asset.materialNormal
+    let outer = asset.rings[0].indices
+    let maxX = outer.map { base[$0].x }.max()!
+    let minX = outer.map { base[$0].x }.min()!
+    let shift = Vec2(x: maxX - minX + 0.004, y: 0.0031)
+    var a = base
+    var b = base.map { $0 + shift }
+    let midline = maxX + 0.002
+    var random = LCG(state: seed)
+    for vertex in outer {
+        if a[vertex].x > midline - 0.02 { a[vertex].x = midline - hContact * (0.1 + 0.35 * random.next()) }
+        if b[vertex].x < midline + 0.02 { b[vertex].x = midline + hContact * (0.1 + 0.35 * random.next()) }
+    }
+    return (a, b)
+}
+
+private func notesMassInput() throws -> (totalMass: Double, airDrag: Double) {
+    let input = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.notesMass)) as! [String: Any]
+    let totalMass = (input["standard_inertial_mass_total_kg"] as! NSNumber).doubleValue
+    let normalArea = (input["normal_net_area_m2"] as! NSNumber).doubleValue
+    let airDrag = 0.5 * (input["default_air_density_kg_m3"] as! NSNumber).doubleValue * 0.47 * normalArea
+    return (totalMass, airDrag)
+}
+
+// MARK: W1 single-body World equals Kernel
+
+private func compareBitwise(_ kernel: Kernel, _ world: World, label: String, substep: Int) throws -> Double {
+    let a = kernel.state
+    let b = world.bodies[0].kernel.state
+    var maxDifference = 0.0
+    var mismatches = 0
+    for index in a.positions.indices {
+        if a.positions[index] != b.positions[index] || a.velocities[index] != b.velocities[index] { mismatches += 1 }
+        maxDifference = max(maxDifference, (a.positions[index] - b.positions[index]).length, (a.velocities[index] - b.velocities[index]).length)
+    }
+    try expect(mismatches == 0, "\(label) substep \(substep): \(mismatches) particles differ, max difference \(maxDifference)")
+    return maxDifference
+}
+
+private func testW1SingleBodyWorldMatchesKernel() throws {
+    // (i) concave notch with active boundary-integrated self contact, CCD-limited steps.
+    var random = LCG(state: 3)
+    var velocities = (0..<11).map { _ in Vec2(x: (random.next() - 0.5) * 2e-4, y: (random.next() - 0.5) * 2e-4) }
+    velocities[5] = Vec2(x: 0.0, y: -1.5e-3)
+    var kernelA = try notchKernel(velocities: velocities)
+    var worldA = try World(bodies: [kernelA], configuration: WorldConfiguration(areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear))
+    var notchReasons: [String] = []
+    var notchSelfRows = 0
+    for substep in 0..<6 {
+        let k = try kernelA.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: Vec2(x: 0.0, y: -0.01), areaCoupling: .localCells, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .scaleInvariantShear)
+        let w = worldA.step(dt: 1.0 / 240.0, substeps: 1, gravity: Vec2(x: 0.0, y: -0.01))
+        try expect(k.failure == nil && (k.stopReason == .converged || k.stopReason == .completed), "notch kernel substep \(substep) stopped \(k.stopReason)")
+        try expect(w.stopReason.isSuccess, "notch world substep \(substep) stopped \(w.stopReason)")
+        notchReasons.append(k.stopReason.rawValue)
+        notchSelfRows = max(notchSelfRows, w.segments.last!.outer.map(\.selfRows).max() ?? 0)
+        _ = try compareBitwise(kernelA, worldA, label: "notch", substep: substep)
+    }
+    try expect(notchSelfRows > 0, "notch fixture must exercise active self-contact rows")
+
+    // (ii) fan square: shared cavity, drag, tau, gravity, one fixed vertex, moving grab.
+    var square: [Vec2] = []
+    for side in 0..<4 {
+        let corners = [Vec2(x: 0, y: 0), Vec2(x: 0.1, y: 0), Vec2(x: 0.1, y: 0.1), Vec2(x: 0, y: 0.1)]
+        let a = corners[side], b = corners[(side + 1) % 4]
+        for j in 0..<3 { square.append(a + (b - a) * (Double(j) / 3.0)) }
+    }
+    let fanVelocities = (0..<13).map { i in Vec2(x: 0.05 * sin(Double(i)), y: 0.05 * cos(Double(i))) }
+    var kernelB = try fanKernel(boundary: square, center: Vec2(x: 0.05, y: 0.05), mu: 60.0, mass: 1e-3, velocities: fanVelocities, fixed: [0], airDrag: 2e-3, tau: 0.04)
+    kernelB.setGrab(GrabConstraint(vertex: 6, target: Vec2(x: 0.12, y: 0.11)))
+    var worldB = try World(bodies: [kernelB])
+    for frame in 0..<3 {
+        let target = Vec2(x: 0.1 + 0.01 * Double(frame + 1), y: 0.1 + 0.005 * Double(frame + 1))
+        kernelB.setGrab(GrabConstraint(vertex: 6, target: target))
+        worldB.setGrab(GrabConstraint(vertex: 6, target: target), body: 0)
+        let k = try kernelB.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant)
+        let w = worldB.step(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81))
+        try expect(k.failure == nil && w.stopReason.isSuccess, "fan frame \(frame): kernel \(k.stopReason) world \(w.stopReason)")
+        _ = try compareBitwise(kernelB, worldB, label: "fan", substep: frame)
+    }
+
+    // (iii) real notes normal with the decision 271 fixed supports, moving grab, measured mass and air drag.
+    let asset = try loadAsset("notes")
+    let mass = try notesMassInput()
+    let nearHead = Array(77...91)
+    let farHead = Array(27...41)
+    let nearCenter = nearHead.map { asset.normal[$0] }.reduce(.zero, +) / Double(nearHead.count)
+    let grabVertex = farHead.max { ProbeGeometry.distance(asset.normal[$0], nearCenter) < ProbeGeometry.distance(asset.normal[$1], nearCenter) }!
+    let supportVertex = nearHead.min { asset.normal[$0].x < asset.normal[$1].x }!
+    let supportNeighbor = [((supportVertex - 1) + asset.raw.vertexCount) % asset.raw.vertexCount, (supportVertex + 1) % asset.raw.vertexCount]
+        .filter { nearHead.contains($0) }
+        .min { ProbeGeometry.distance(asset.normal[supportVertex], asset.normal[$0]) < ProbeGeometry.distance(asset.normal[supportVertex], asset.normal[$1]) }!
+    try expect([supportVertex, supportNeighbor] == [84, 83], "notes supports must match decision 271")
+    let grabStart = asset.normal[grabVertex]
+    let direction = (nearCenter - grabStart) / (nearCenter - grabStart).length
+    var kernelC = try assetKernel(asset, totalMass: mass.totalMass, airDrag: mass.airDrag, fixed: [84, 83])
+    var worldC = try World(bodies: [kernelC])
+    var controlC = kernelC
+    var notesSubsteps = 0
+    var notesOuter = 0
+    for frame in 1...6 {
+        let grab = GrabConstraint(vertex: grabVertex, target: grabStart + direction * (0.2 * Double(frame) / 24.0))
+        kernelC.setFill(0.5)
+        kernelC.setGrab(grab)
+        worldC.setFill(0.5, body: 0)
+        worldC.setGrab(grab, body: 0)
+        for _ in 0..<2 {
+            let k = try kernelC.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant)
+            let w = worldC.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
+            controlC.setFill(0.5)
+            controlC.setGrab(grab)
+            _ = try controlC.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant)
+            try expect(zip(controlC.state.positions, kernelC.state.positions).allSatisfy { $0 == $1 }, "Kernel must be bitwise reproducible against its own copy (threading control)")
+            try expect(k.failure == nil && w.stopReason.isSuccess, "notes frame \(frame): kernel \(k.stopReason) world \(w.stopReason)")
+            notesOuter += k.outerDiagnostics.count
+            notesSubsteps += 1
+            _ = try compareBitwise(kernelC, worldC, label: "notes", substep: notesSubsteps)
+        }
+    }
+    print("W1 notch substeps=6 stop=\(notchReasons) maxSelfRows=\(notchSelfRows) bitwise=true; fan substeps=6 bitwise=true; notes substeps=\(notesSubsteps) outer=\(notesOuter) grab=\(grabVertex) supports=[84,83] bitwise=true")
+}
+
+// MARK: W2 generalized contact equals the verbatim legacy evaluate
+
+private struct ContactCase {
+    let name: String
+    let positions: [Vec2]
+    let rest: [Vec2]
+    let rings: [Ring]
+    let dofByParticle: [Int]
+    let dofCount: Int
+    let multiGroup: Bool
+}
+
+private func outwardNormal(_ positions: [Vec2], ring: [Int], edge: Int, orientation: Double) -> Vec2 {
+    let a = positions[ring[edge]]
+    let b = positions[ring[(edge + 1) % ring.count]]
+    let t = (b - a) / (b - a).length
+    return Vec2(x: t.y, y: -t.x) * orientation
+}
+
+private func nearContactCases() throws -> [ContactCase] {
+    var cases: [ContactCase] = []
+    for name in ["round", "treble", "notes"] {
+        let asset = try loadAsset(name)
+        let rest = asset.materialNormal
+        let rings = asset.rings.map { Ring(indices: $0.indices, role: $0.kind == "hole" ? .hole : .outer) }
+        let outer = rings[0].indices
+        let orientation = Geometry.signedArea(positions: rest, indices: outer) >= 0.0 ? 1.0 : -1.0
+        var p = rest
+        let n = outer.count
+        // PE: vertex 5 placed 0.4h outside edge (40,41) midpoint.
+        let e = 40
+        let mid = (p[outer[e]] + p[outer[e + 1]]) * 0.5
+        p[outer[5]] = mid + outwardNormal(p, ring: outer, edge: e, orientation: orientation) * (0.4 * hContact)
+        // PE+PE-PP from inside a convex target vertex (concave from the query side).
+        let v = outer[60]
+        let inward = -(outwardNormal(p, ring: outer, edge: 59, orientation: orientation) + outwardNormal(p, ring: outer, edge: 60, orientation: orientation))
+        p[outer[15]] = p[v] + inward / inward.length * (0.5 * hContact)
+        // Collinear target: vertex 71 moved onto chord 70-72; query near it with a tangential offset.
+        p[outer[71]] = (p[outer[70]] + p[outer[72]]) * 0.5
+        let chord = (p[outer[72]] - p[outer[70]]) / (p[outer[72]] - p[outer[70]]).length
+        p[outer[25]] = p[outer[71]] + Vec2(x: chord.y, y: -chord.x) * (orientation * 0.3 * hContact) + chord * (0.2 * hContact)
+        // Near-zero gap query.
+        let e2 = 50
+        let mid2 = (p[outer[e2]] * 0.3 + p[outer[e2 + 1]] * 0.7)
+        p[outer[33]] = mid2 + outwardNormal(p, ring: outer, edge: e2, orientation: orientation) * (0.05 * hContact)
+        var holeNote = ""
+        if rings.count > 1 {
+            let hole = rings[1].indices
+            let holeOrientation = Geometry.signedArea(positions: rest, indices: hole) >= 0.0 ? 1.0 : -1.0
+            // Outer vertex near a hole edge (inside the hole), and a hole vertex near a non-adjacent hole vertex.
+            let hm = (p[hole[10]] + p[hole[11]]) * 0.5
+            p[outer[80]] = hm + outwardNormal(p, ring: hole, edge: 10, orientation: -holeOrientation) * (0.45 * hContact)
+            let hv = hole[30]
+            let holeInward = outwardNormal(p, ring: hole, edge: 29, orientation: holeOrientation) + outwardNormal(p, ring: hole, edge: 30, orientation: holeOrientation)
+            p[hole[20]] = p[hv] + holeInward / holeInward.length * (0.6 * hContact)
+            holeNote = "hole"
+        }
+        let allFree = p.indices.map { 2 * $0 }
+        cases.append(ContactCase(name: "\(name)-single-group\(holeNote)", positions: p, rest: rest, rings: rings, dofByParticle: allFree, dofCount: 2 * p.count, multiGroup: false))
+        var partlyFixed = Array(repeating: -1, count: p.count)
+        var next = 0
+        for particle in p.indices where particle % 7 != 3 {
+            partlyFixed[particle] = next
+            next += 2
+        }
+        cases.append(ContactCase(name: "\(name)-fixed-dofs", positions: p, rest: rest, rings: rings, dofByParticle: partlyFixed, dofCount: next, multiGroup: false))
+        // Two groups for one source: vertex 88 moved to the far side of source 44 placed near edge (84,85).
+        var q = p
+        let e3 = 84
+        let mid3 = (q[outer[e3]] + q[outer[(e3 + 1) % n]]) * 0.5
+        let normal3 = outwardNormal(q, ring: outer, edge: e3, orientation: orientation)
+        q[outer[44]] = mid3 + normal3 * (0.4 * hContact)
+        q[outer[90]] = q[outer[44]] + normal3 * (0.6 * hContact)
+        cases.append(ContactCase(name: "\(name)-two-groups", positions: q, rest: rest, rings: rings, dofByParticle: allFree, dofCount: 2 * q.count, multiGroup: true))
+    }
+    return cases
+}
+
+private func rowsEqual(_ a: BoundaryIntegratedSpectralRow, _ b: BoundaryIntegratedSpectralRow) -> Bool {
+    a.secondDerivative == b.secondDerivative && a.firstDerivative == b.firstDerivative && a.dofs == b.dofs && a.values == b.values
+}
+
+private func testW2GeneralizedContactMatchesLegacy() throws {
+    var summary: [String] = []
+    for item in try nearContactCases() {
+        let legacy = LegacyBoundaryIntegratedContact.evaluate(
+            positions: item.positions, restPositions: item.rest, rings: item.rings, shearModulusMu2D: 73.9,
+            dofByParticle: item.dofByParticle, dofCount: item.dofCount
+        )
+        let current = BoundaryIntegratedContact.evaluate(
+            positions: item.positions, restPositions: item.rest, rings: item.rings, shearModulusMu2D: 73.9,
+            dofByParticle: item.dofByParticle, dofCount: item.dofCount
+        )
+        try expect(legacy.rows.count > 0 && legacy.energy > 0.0, "\(item.name) must activate contact")
+        let bitwise = legacy.energy == current.energy && legacy.gradient == current.gradient
+            && legacy.baseGradient == current.baseGradient && legacy.rows.count == current.rows.count
+            && zip(legacy.rows, current.rows).allSatisfy(rowsEqual)
+        if item.multiGroup {
+            // Legacy visits groups in Dictionary storage order, which Swift seeds per table; compare as multisets.
+            let key: (BoundaryIntegratedSpectralRow) -> String = { "\($0.dofs)|\($0.secondDerivative)|\($0.firstDerivative)|\($0.values)" }
+            try expect(legacy.rows.map(key).sorted() == current.rows.map(key).sorted(), "\(item.name) rows must match as a multiset")
+            let energyError = abs(legacy.energy - current.energy) / legacy.energy
+            let gradientScale = legacy.gradient.reduce(0.0) { max($0, abs($1)) }
+            let gradientError = zip(legacy.gradient, current.gradient).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / gradientScale
+            let baseError = zip(legacy.baseGradient, current.baseGradient).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / gradientScale
+            try expect(energyError <= 4.0 * Double.ulpOfOne && gradientError <= 4.0 * Double.ulpOfOne && baseError <= 4.0 * Double.ulpOfOne,
+                       "\(item.name) order-only differences must be rounding: energy \(energyError) gradient \(gradientError) base \(baseError)")
+            var legacyOrders: Set<String> = []
+            var legacyEnergies: Set<UInt64> = []
+            for _ in 0..<40 {
+                let again = LegacyBoundaryIntegratedContact.evaluate(
+                    positions: item.positions, restPositions: item.rest, rings: item.rings, shearModulusMu2D: 73.9,
+                    dofByParticle: item.dofByParticle, dofCount: item.dofCount
+                )
+                legacyOrders.insert(again.rows.map(key).joined(separator: ";"))
+                legacyEnergies.insert(again.energy.bitPattern)
+            }
+            var currentOrders: Set<String> = []
+            for _ in 0..<40 {
+                let again = BoundaryIntegratedContact.evaluate(
+                    positions: item.positions, restPositions: item.rest, rings: item.rings, shearModulusMu2D: 73.9,
+                    dofByParticle: item.dofByParticle, dofCount: item.dofCount
+                )
+                currentOrders.insert(again.rows.map(key).joined(separator: ";") + "#\(again.energy.bitPattern)")
+            }
+            try expect(currentOrders.count == 1, "\(item.name) generalized evaluation must be deterministic")
+            summary.append("\(item.name): rows=\(legacy.rows.count) bitwiseThisCall=\(bitwise) multisetRows=true energyRel=\(energyError) gradRel=\(gradientError) baseRel=\(baseError) legacyRowOrdersOver40=\(legacyOrders.count) legacyEnergyBitPatterns=\(legacyEnergies.count) currentDistinct=\(currentOrders.count)")
+        } else {
+            try expect(bitwise, "\(item.name) single-group contact must be bitwise identical")
+            summary.append("\(item.name): rows=\(legacy.rows.count) energy=\(legacy.energy) bitwise=true")
+        }
+    }
+    print("W2 " + summary.joined(separator: " | "))
+}
+
+// MARK: W3-W6 two-body energy
+
+private func twoRoundWorld(_ asset: ProbeAsset, muScaleB: Double = 1.0, swap: Bool = false, seed: UInt64 = 7) throws -> (World, IslandLayout, [Vec2]) {
+    let patch = flattenedRoundPatch(asset, seed: seed)
+    let a = try assetKernel(asset, positions: patch.a)
+    let b = try assetKernel(asset, positions: patch.b, muScale: muScaleB)
+    // Positions are deliberately not a legal material state (flattened boundary only); bypass World legality by using a
+    // world built from the unflattened states and then evaluating the contact functions on the flattened positions.
+    let legalA = try assetKernel(asset)
+    let legalB = try assetKernel(asset, positions: asset.materialNormal.map { $0 + Vec2(x: 1.0, y: 0.0) }, muScale: muScaleB)
+    let world = try World(bodies: swap ? [legalB, legalA] : [legalA, legalB])
+    let layout = world.makeLayout(bodyIndices: [0, 1])
+    let positions = world.islandPositions(layout: layout, bodyPositions: swap ? [b.state.positions, a.state.positions] : [a.state.positions, b.state.positions])
+    return (world, layout, positions)
+}
+
+private func testW3ExchangeInvariance() throws {
+    let asset = try loadAsset("round")
+    let (world, layout, positions) = try twoRoundWorld(asset)
+    let (swappedWorld, swappedLayout, swappedPositions) = try twoRoundWorld(asset, swap: true)
+    let direct = world.crossContact(layout: layout, positions: positions, first: 0, second: 1)
+    let swapped = swappedWorld.crossContact(layout: swappedLayout, positions: swappedPositions, first: 0, second: 1)
+    try expect(direct.rows.count >= 20, "patch must activate many cross rows, got \(direct.rows.count)")
+    let bodyDOFs = 2 * layout.bodyDOFMaps[0].filter { $0 >= 0 }.count
+    func permuted(_ dof: Int) -> Int { dof < bodyDOFs ? dof + bodyDOFs : dof - bodyDOFs }
+    try expect(direct.energy == swapped.energy, "E(A,B) must equal E(B,A) bitwise: \(direct.energy) vs \(swapped.energy)")
+    var gradientMismatch = 0
+    var baseDifference = 0.0
+    let scale = direct.gradient.reduce(0.0) { max($0, abs($1)) }
+    for dof in 0..<layout.dofCount {
+        if direct.gradient[dof] != swapped.gradient[permuted(dof)] { gradientMismatch += 1 }
+        baseDifference = max(baseDifference, abs(direct.baseGradient[dof] - swapped.baseGradient[permuted(dof)]))
+    }
+    try expect(gradientMismatch == 0, "exact gradient must permute bitwise, mismatches \(gradientMismatch)")
+    try expect(baseDifference <= 1e-12 * scale, "baseGradient must permute to rounding: \(baseDifference / scale)")
+    let activeDofs = Array(Set(direct.rows.flatMap(\.dofs))).sorted()
+    let directMatrix = rowMatrix(direct.rows, dofs: activeDofs)
+    let swappedMatrix = rowMatrix(swapped.rows, dofs: activeDofs.map(permuted))
+    let psdError = maxAbsDifference(directMatrix, swappedMatrix) / maxAbs(directMatrix)
+    try expect(psdError <= 1e-12, "PSD reconstruction must permute to rounding: \(psdError)")
+    print("W3 rows=\(direct.rows.count)/\(swapped.rows.count) energy=\(direct.energy) energyBitwise=true gradientBitwise=true baseRel=\(baseDifference / scale) psdRel=\(psdError)")
+}
+
+private func testW4ActionReaction() throws {
+    let asset = try loadAsset("round")
+    let (world, layout, positions) = try twoRoundWorld(asset, seed: 11)
+    let contact = world.crossContact(layout: layout, positions: positions, first: 0, second: 1)
+    var force = Vec2.zero
+    var torque = 0.0
+    var forceScale = 0.0
+    var torqueScale = 0.0
+    for particle in 0..<layout.particleCount {
+        let base = layout.dofByParticle[particle]
+        if base < 0 { continue }
+        let g = Vec2(x: contact.gradient[base], y: contact.gradient[base + 1])
+        force += g
+        torque += Vec2.cross(positions[particle], g)
+        forceScale += g.length
+        torqueScale += positions[particle].length * g.length
+    }
+    let activeSources = Set(contact.rows.flatMap(\.dofs)).count
+    try expect(force.length <= 1e-13 * forceScale, "sum of E_AB gradient must vanish: \(force.length / forceScale)")
+    try expect(abs(torque) <= 1e-13 * torqueScale, "sum of x cross E_AB gradient must vanish: \(abs(torque) / torqueScale)")
+    print("W4 rows=\(contact.rows.count) activeDofs=\(activeSources) |sumF|/sum|F|=\(force.length / forceScale) |sumTorque|/sum|x||F|=\(abs(torque) / torqueScale) sum|F|=\(forceScale)N")
+}
+
+/// Single-source cross-body query against the notch target, all DOFs free; returns positions and contribution closure.
+private func singleSourceQuery(_ source: Vec2, target: [Vec2], rings: [Ring], kappa: Double) -> (positions: [Vec2], evaluate: ([Vec2]) -> BoundaryIntegratedContribution) {
+    let positions = target + [source]
+    let graph = BoundaryIntegratedContact.TargetGraph(rings: rings, particleCount: positions.count)
+    let dofs = positions.indices.map { 2 * $0 }
+    return (positions, { p in
+        BoundaryIntegratedContact.evaluate(positions: p, sources: [positions.count - 1], kappas: [kappa], target: graph, dofByParticle: dofs, dofCount: 2 * p.count)
+    })
+}
+
+private func testW5FiniteDifferences() throws {
+    // Full E_AB on the real round patch: gradient against central energy differences and exact force decomposition.
+    let asset = try loadAsset("round")
+    let (world, layout, positions) = try twoRoundWorld(asset, seed: 5)
+    let contact = world.crossContact(layout: layout, positions: positions, first: 0, second: 1)
+    let activeDofs = Array(Set(contact.rows.flatMap(\.dofs))).sorted()
+    let step = 1e-10
+    var gradientError = 0.0
+    let gradientScale = contact.gradient.reduce(0.0) { max($0, abs($1)) }
+    let particleByDOF = Dictionary(uniqueKeysWithValues: layout.dofByParticle.enumerated().compactMap { $0.element >= 0 ? ($0.element, $0.offset) : nil })
+    for dof in activeDofs {
+        var plus = positions
+        var minus = positions
+        let particle = particleByDOF[dof - dof % 2]!
+        if dof % 2 == 0 { plus[particle].x += step; minus[particle].x -= step } else { plus[particle].y += step; minus[particle].y -= step }
+        let fd = (world.crossContact(layout: layout, positions: plus, first: 0, second: 1).energy - world.crossContact(layout: layout, positions: minus, first: 0, second: 1).energy) / (2.0 * step)
+        gradientError = max(gradientError, abs(fd - contact.gradient[dof]))
+    }
+    try expect(gradientError <= 1e-5 * gradientScale, "E_AB gradient must match energy FD: \(gradientError / gradientScale)")
+    let reconstructed = reconstructGradient(contact)
+    let reconstructionError = zip(reconstructed, contact.gradient).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / gradientScale
+    try expect(reconstructionError <= 1e-13, "total gradient must equal baseGradient plus row forces: \(reconstructionError)")
+    let perpendicular = sqrt(contact.baseGradient.reduce(0.0) { $0 + $1 * $1 }) / sqrt(contact.gradient.reduce(0.0) { $0 + $1 * $1 })
+
+    // Per-group exact Hessian: single cross-body sources forming PE, PE+PE-PP (notch, uncancelled) and cancelled PP groups.
+    let target = Array(notchPositions().prefix(8))
+    let rings = [Ring(indices: Array(0..<8), role: .outer)]
+    let sources: [(String, Vec2)] = [
+        ("PE", Vec2(x: 2.5 * hContact, y: 2.5 * hContact) + Vec2(x: 0.35, y: -0.35) * hContact),
+        ("PE+PE-PP", Vec2(x: 0.0, y: 1.45 * hContact)),
+        ("PP-cancel", Vec2(x: 0.3 * hContact, y: -0.6 * hContact)),
+    ]
+    var groupSummary: [String] = []
+    for (name, source) in sources {
+        let query = singleSourceQuery(source, target: target, rings: rings, kappa: 2.0)
+        let result = query.evaluate(query.positions)
+        try expect(!result.rows.isEmpty, "\(name) query must be active")
+        try expect(result.rows.allSatisfy { $0.dofs == result.rows[0].dofs }, "\(name) query must form exactly one local group")
+        let dofs = Array(Set(result.rows.flatMap(\.dofs))).sorted()
+        let fdStep = 1e-9
+        var hessian = Array(repeating: Array(repeating: 0.0, count: dofs.count), count: dofs.count)
+        var energyGradientError = 0.0
+        for (column, dof) in dofs.enumerated() {
+            var plus = query.positions
+            var minus = query.positions
+            if dof % 2 == 0 { plus[dof / 2].x += fdStep; minus[dof / 2].x -= fdStep } else { plus[dof / 2].y += fdStep; minus[dof / 2].y -= fdStep }
+            let p = query.evaluate(plus)
+            let m = query.evaluate(minus)
+            energyGradientError = max(energyGradientError, abs((p.energy - m.energy) / (2.0 * fdStep) - result.gradient[dof]))
+            for (row, other) in dofs.enumerated() { hessian[row][column] = (p.gradient[other] - m.gradient[other]) / (2.0 * fdStep) }
+        }
+        let symmetric = dofs.indices.map { i in dofs.indices.map { j in 0.5 * (hessian[i][j] + hessian[j][i]) } }
+        var eigenResidual = 0.0
+        for row in result.rows {
+            let vector = dofs.map { dof in row.dofs.firstIndex(of: dof).map { row.values[$0] } ?? 0.0 }
+            for i in dofs.indices {
+                let product = zip(symmetric[i], vector).reduce(0.0) { $0 + $1.0 * $1.1 }
+                eigenResidual = max(eigenResidual, abs(product - row.secondDerivative * vector[i]))
+            }
+        }
+        eigenResidual /= maxAbs(symmetric)
+        try expect(eigenResidual <= 1e-5, "\(name) rows must be eigenmodes of the FD Hessian: \(eigenResidual)")
+        let projection = psdProjection(symmetric)
+        let reconstructionMatrix = rowMatrix(result.rows, dofs: dofs)
+        let psdError = maxAbsDifference(projection, reconstructionMatrix) / maxAbs(symmetric)
+        let localScale = result.gradient.reduce(0.0) { max($0, abs($1)) }
+        let negativeEigen = symmetricEigen(symmetric).values.filter { $0 < -1e-9 * maxAbs(symmetric) }.count
+        let groupReconstruction = zip(reconstructGradient(result), result.gradient).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / localScale
+        try expect(energyGradientError <= 1e-6 * localScale, "\(name) gradient FD: \(energyGradientError / localScale)")
+        try expect(psdError <= 1e-5, "\(name) PSD rows must equal the projection of the exact group Hessian: \(psdError)")
+        try expect(groupReconstruction <= 1e-13, "\(name) force decomposition: \(groupReconstruction)")
+        groupSummary.append("\(name) rows=\(result.rows.count) negEig=\(negativeEigen) gradFDRel=\(energyGradientError / localScale) eigenRel=\(eigenResidual) psdRel=\(psdError)")
+    }
+    print("W5 patch rows=\(contact.rows.count) gradFDRel=\(gradientError / gradientScale) reconstructRel=\(reconstructionError) |g_perp|/|g|=\(perpendicular); " + groupSummary.joined(separator: "; "))
+}
+
+private func testW6ScaleOracleAndPairModulus() throws {
+    let asset = try loadAsset("round")
+    let patch = flattenedRoundPatch(asset, seed: 13)
+    var a = patch.a
+    let outer = asset.rings[0].indices
+    // Self contact inside A as well, so the combined-ring oracle must separate it.
+    let e = 40
+    let normal = outwardNormal(a, ring: outer, edge: e, orientation: Geometry.signedArea(positions: asset.materialNormal, indices: outer) >= 0 ? 1.0 : -1.0)
+    a[outer[5]] = (a[outer[e]] + a[outer[e + 1]]) * 0.5 + normal * (0.4 * hContact)
+    let (world, layout, _) = try twoRoundWorld(asset, seed: 13)
+    let positions = world.islandPositions(layout: layout, bodyPositions: [a, patch.b])
+    let mu = world.bodies[0].shearModulusMu2D
+    let cross = world.crossContact(layout: layout, positions: positions, first: 0, second: 1)
+    let count = a.count
+    let ringsA = asset.rings.map { Ring(indices: $0.indices, role: $0.kind == "hole" ? .hole : .outer) }
+    let ringsB = ringsA.map { Ring(indices: $0.indices.map { $0 + count }, role: $0.role) }
+    let combinedPositions = a + patch.b
+    let combinedRest = asset.materialNormal + asset.materialNormal
+    let allFree = combinedPositions.indices.map { 2 * $0 }
+    let combined = LegacyBoundaryIntegratedContact.evaluate(positions: combinedPositions, restPositions: combinedRest, rings: ringsA + ringsB, shearModulusMu2D: mu, dofByParticle: allFree, dofCount: 2 * combinedPositions.count)
+    let aloneA = LegacyBoundaryIntegratedContact.evaluate(positions: a, restPositions: asset.materialNormal, rings: ringsA, shearModulusMu2D: mu, dofByParticle: a.indices.map { 2 * $0 }, dofCount: 2 * count)
+    let aloneB = LegacyBoundaryIntegratedContact.evaluate(positions: patch.b, restPositions: asset.materialNormal, rings: ringsA, shearModulusMu2D: mu, dofByParticle: patch.b.indices.map { 2 * $0 }, dofCount: 2 * count)
+    try expect(aloneA.energy > 0.0, "A must carry its own self contact in the oracle fixture")
+    let oracle = combined.energy - aloneA.energy - aloneB.energy
+    let energyError = abs(cross.energy - oracle) / cross.energy
+    var gradientError = 0.0
+    let scale = cross.gradient.reduce(0.0) { max($0, abs($1)) }
+    for dof in 0..<(2 * combinedPositions.count) {
+        let own = dof < 2 * count ? aloneA.gradient[dof] : aloneB.gradient[dof - 2 * count]
+        gradientError = max(gradientError, abs(combined.gradient[dof] - own - cross.gradient[dof]))
+    }
+    try expect(energyError <= 1e-12, "equal-material E_AB must equal combined-ring self contact minus each body: \(energyError)")
+    try expect(gradientError <= 1e-12 * scale, "equal-material E_AB gradient oracle: \(gradientError / scale)")
+
+    let pairEqual = World.pairShearModulus(mu, mu)
+    let pairSymmetric = World.pairShearModulus(2.0 * mu, 5.0 * mu) == World.pairShearModulus(5.0 * mu, 2.0 * mu)
+    let rigidLimit = World.pairShearModulus(mu, 1e12 * mu) / (2.0 * mu)
+    try expectNear(pairEqual, mu, tolerance: 1e-14 * mu, "equal materials must give mu_AB = mu")
+    try expect(pairSymmetric, "mu_AB must be symmetric")
+    try expectNear(rigidLimit, 1.0, tolerance: 1e-11, "mu_B to infinity must give 2 mu_A")
+    let (stiffWorld, stiffLayout, _) = try twoRoundWorld(asset, muScaleB: 3.0, seed: 13)
+    let stiff = stiffWorld.crossContact(layout: stiffLayout, positions: positions, first: 0, second: 1)
+    let expectedRatio = (2.0 * mu * 3.0 * mu / (mu + 3.0 * mu)) / mu
+    let ratio = stiff.energy / cross.energy
+    try expectNear(ratio, expectedRatio, tolerance: 1e-12, "unequal-material E_AB must scale with the harmonic mu_AB")
+    print("W6 E_AB=\(cross.energy) oracle=\(oracle) energyRel=\(energyError) gradRel=\(gradientError / scale) selfA=\(aloneA.energy) muAB(mu,mu)/mu=\(pairEqual / mu) muAB(mu,1e12mu)/(2mu)=\(rigidLimit) E(mu,3mu)/E(mu,mu)=\(ratio) expected=\(expectedRatio)")
+}
+
+// MARK: W7 collinear target split
+
+private func testW7CollinearSplitCancellation() throws {
+    let side = 40.0 * hContact
+    let unsplit = [Vec2(x: 0, y: 0), Vec2(x: side, y: 0), Vec2(x: side, y: side), Vec2(x: 0, y: side)]
+    var split = unsplit
+    split.insert(Vec2(x: 0.5 * side, y: 0), at: 1)
+    var bent = unsplit
+    bent.insert(Vec2(x: 0.5 * side, y: 0.3 * hContact), at: 1)
+    var lines: [String] = []
+    for (label, tangential) in [("above-node", 0.0), ("offset", 0.3 * hContact), ("interior", 3.0 * hContact)] {
+        let query = Vec2(x: 0.5 * side + tangential, y: -0.5 * hContact)
+        func psi(_ target: [Vec2]) -> BoundaryIntegratedContribution {
+            singleSourceQuery(query, target: target, rings: [Ring(indices: Array(target.indices), role: .outer)], kappa: 1.0).evaluate(target + [query])
+        }
+        let before = psi(unsplit)
+        let after = psi(split)
+        let control = psi(bent)
+        let qBefore = 2 * unsplit.count
+        let qAfter = 2 * split.count
+        let energyError = abs(after.energy - before.energy) / before.energy
+        let forceError = max(abs(after.gradient[qAfter] - before.gradient[qBefore]), abs(after.gradient[qAfter + 1] - before.gradient[qBefore + 1])) / Vec2(x: before.gradient[qBefore], y: before.gradient[qBefore + 1]).length
+        try expect(before.energy > 0.0, "\(label) query must be active")
+        try expect(energyError <= 1e-13, "\(label) collinear split must leave Psi_B unchanged: \(energyError)")
+        try expect(forceError <= 1e-12, "\(label) collinear split must leave the query force unchanged: \(forceError)")
+        let controlChange = abs(control.energy - before.energy) / before.energy
+        try expect(controlChange > 1e-3, "\(label) non-collinear split must change the energy: \(controlChange)")
+        lines.append("\(label) energyRel=\(energyError) forceRel=\(forceError) bentControlRel=\(controlChange)")
+    }
+    // External straight edge: I(A->W) for one source must not depend on the quadrature split of the obstacle edge.
+    // Query 0.5h above the edge; with spacing 1e-4 a split node lies 0.3h tangentially from its foot (PE+PP-PP case).
+    let body = try fanKernel(boundary: [Vec2(x: 0.3e-3 + 0.3 * hContact, y: 0.5 * hContact), Vec2(x: 2e-3, y: 1e-3), Vec2(x: -1.4e-3, y: 1e-3)], center: Vec2(x: 0.3e-3, y: 0.7e-3))
+    let obstacle = KinematicPolyline(vertices: [Vec2(x: 5e-3, y: 0.0), Vec2(x: -5e-3, y: 0.0), Vec2(x: -5e-3, y: -5e-3), Vec2(x: 5e-3, y: -5e-3)])
+    var energies: [Double] = []
+    for spacing in [1.0, 5e-3, 1e-3, 1e-4, 0.37e-3] {
+        let world = try World(bodies: [body], configuration: WorldConfiguration(kinematicQuadratureSpacing: spacing, obstacles: [obstacle]))
+        let layout = world.makeLayout(bodyIndices: [0])
+        let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
+        let contribution = World.sourceContact(
+            positions: positions, sources: [layout.bodySources[0][0]], weights: [layout.bodySourceWeights[0][0]], mu: 1.0,
+            target: layout.obstacleTargets[0], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+        )
+        energies.append(contribution?.energy ?? 0.0)
+    }
+    let externalError = energies.map { abs($0 - energies[0]) / energies[0] }.max()!
+    try expect(energies[0] > 0.0 && externalError <= 1e-13, "I(A->W) must be invariant to the collinear quadrature split: \(externalError)")
+    print("W7 " + lines.joined(separator: "; ") + "; external I(A->W) spacings=[1,5e-3,1e-3,1e-4,3.7e-4] maxRel=\(externalError)")
+}
+
+// MARK: W8 joint Schur against a dense direct solve
+
+private func testW8JointSchurMatchesDense() throws {
+    let notchVelocities = (0..<11).map { i in Vec2(x: 1e-4 * sin(Double(i) + 0.3), y: -1e-4 * cos(Double(i))) }
+    let notch = try notchKernel(velocities: notchVelocities, areaCoupling: true)
+    let lower = [(-3.0, -5.0), (3.0, -5.0), (3.0, -0.5), (1.3, -0.5), (0.4, -0.5), (-1.0, -0.5), (-3.0, -0.5)].map { Vec2(x: $0.0, y: $0.1) * hContact }
+    let fanVelocities = (0..<8).map { i in Vec2(x: 2e-4 * cos(Double(i)), y: 3e-4 * sin(Double(i) + 1.0)) }
+    let fan = try fanKernel(boundary: lower, center: Vec2(x: 0.0, y: -2.75 * hContact), mass: 2e-9, velocities: fanVelocities, airDrag: 1e-12, tau: 0.04)
+    let world = try World(bodies: [notch, fan])
+    let layout = world.makeLayout(bodyIndices: [0, 1])
+    let h = 1.0 / 240.0
+    let starts = [notch.state.positions, fan.state.positions]
+    let targets = [notch.globalInertialTarget(h: h, gravity: .zero), fan.globalInertialTarget(h: h, gravity: .zero)]
+    let positions = world.islandPositions(layout: layout, bodyPositions: starts)
+    let (system, counts) = world.assemble(layout: layout, positions: positions, substepStart: starts, inertialTarget: targets, h: h)
+    try expect(counts.crossRows > 0 && counts.selfRows > 0, "fixture must have cross and self rows: \(counts)")
+    let areaRows = system.lowRankRows.filter { $0.secondDerivative == 1.0 / PrototypeDefaults.areaCompliance }.count
+    try expect(areaRows == 2, "both shared-cavity rows must be present, got \(areaRows)")
+
+    // Assembly: the island gradient equals each body's own system plus E_AB.
+    var expectedGradient = Array(repeating: 0.0, count: layout.dofCount)
+    for k in 0..<2 {
+        let part = world.bodies[k].kernel.makeGlobalEnergySystem(
+            positions: starts[k], inertialTarget: targets[k], substepStart: starts[k], h: h,
+            dofByParticle: layout.bodyDOFMaps[k], dofCount: layout.dofCount, areaCoupling: .sharedCavity,
+            selfContact: .boundaryIntegratedBarrier, selfContactKappas: nil, shapeEnergy: .compressionResistant
+        )
+        for dof in 0..<layout.dofCount { expectedGradient[dof] += part.gradient[dof] }
+    }
+    let cross = world.crossContact(layout: layout, positions: positions, first: 0, second: 1)
+    for dof in 0..<layout.dofCount { expectedGradient[dof] += cross.gradient[dof] }
+    let gradientScale = system.gradient.reduce(0.0) { max($0, abs($1)) }
+    let assemblyError = zip(expectedGradient, system.gradient).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / gradientScale
+    try expect(assemblyError <= 1e-14, "island gradient assembly: \(assemblyError)")
+
+    var pattern = Kernel.makeGlobalSparsePattern(rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling)!
+    defer { if let symbolic = pattern.symbolicFactorization { SparseCleanup(symbolic) } }
+    let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern)!
+    let n = layout.dofCount
+    var matrix = (0..<n).map { row in (0..<n).map { row == $0 ? system.baseDiagonal[row] : 0.0 } }
+    for index in system.dragOffDiagonal.indices {
+        matrix[2 * index][2 * index + 1] += system.dragOffDiagonal[index]
+        matrix[2 * index + 1][2 * index] += system.dragOffDiagonal[index]
+    }
+    for row in system.rows {
+        for a in row.jacobian { for b in row.jacobian { matrix[a.dof][b.dof] += row.inverseCompliance * a.value * b.value } }
+    }
+    for row in system.lowRankRows {
+        for a in row.jacobian { for b in row.jacobian { matrix[a.dof][b.dof] += row.secondDerivative * a.value * b.value } }
+    }
+    let dense = denseSolve(matrix, system.gradient.map { -$0 })
+    let scale = dense.reduce(0.0) { max($0, abs($1)) }
+    let error = zip(dense, linear.solution).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / scale
+    try expect(error <= 1e-9, "joint Schur direction must equal the dense direct solve: \(error)")
+    try expect(linear.relativeResidual <= 1e-9, "joint Schur residual: \(linear.relativeResidual)")
+    print("W8 dofs=\(n) lowRank=\(system.lowRankRows.count) cross=\(counts.crossRows) self=\(counts.selfRows) area=\(areaRows) K0rows=\(system.rows.count) assemblyRel=\(assemblyError) denseRel=\(error) schurResidual=\(linear.relativeResidual)")
+}
+
+// MARK: W9 ground
+
+private func testW9GroundDerivatives() throws {
+    let heights = [0.3, 0.6, 1.5, 0.2, 0.9, 3.0]
+    let bottom = heights.enumerated().map { Vec2(x: Double($0.offset) * 2.0 * hContact, y: $0.element * hContact) }
+    let boundary = bottom + [Vec2(x: 10.0 * hContact, y: 20.0 * hContact), Vec2(x: 0.0, y: 20.0 * hContact)]
+    let body = try fanKernel(boundary: boundary, center: Vec2(x: 5.0 * hContact, y: 10.0 * hContact), mu: 3.0, fixed: [3])
+    let ground = Ground(y: 0.0)
+    let world = try World(bodies: [body], configuration: WorldConfiguration(ground: ground))
+    let layout = world.makeLayout(bodyIndices: [0])
+    let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
+    let contact = world.groundContact(layout: layout, positions: positions, body: 0, ground: ground)
+    let weights = world.bodies[0].boundaryWeights
+    var expected = 0.0
+    for (vertex, g) in heights.enumerated() where g < 1.0 {
+        let d = g * hContact
+        expected += 3.0 * weights[vertex] / hContact * (-(d - hContact) * (d - hContact) * log(d / hContact))
+    }
+    try expectNear(contact.energy, expected, tolerance: 1e-14 * expected, "ground energy must be the per-point sum without PP terms")
+    let activeFree = heights.enumerated().filter { $0.element < 1.0 && $0.offset != 3 }.map(\.offset)
+    try expect(contact.rows.count == activeFree.count, "one Schur row per active free point: \(contact.rows.count)")
+    try expect(Set(contact.gradient.keys) == Set(activeFree.map { layout.dofByParticle[$0] + 1 }), "ground gradient must act only on active y DOFs")
+    let step = 1e-11
+    var gradientError = 0.0
+    var hessianError = 0.0
+    var gradientScale = 0.0
+    for vertex in activeFree {
+        let dof = layout.dofByParticle[vertex] + 1
+        var plus = positions
+        var minus = positions
+        plus[vertex].y += step
+        minus[vertex].y -= step
+        let p = world.groundContact(layout: layout, positions: plus, body: 0, ground: ground)
+        let m = world.groundContact(layout: layout, positions: minus, body: 0, ground: ground)
+        let g = contact.gradient[dof]!
+        gradientScale = max(gradientScale, abs(g))
+        gradientError = max(gradientError, abs((p.energy - m.energy) / (2.0 * step) - g))
+        let curvature = contact.rows.first { $0.jacobian[0].dof == dof }!.secondDerivative
+        hessianError = max(hessianError, abs(((p.gradient[dof] ?? 0.0) - (m.gradient[dof] ?? 0.0)) / (2.0 * step) - curvature) / curvature)
+        for other in activeFree where other != vertex {
+            let otherDOF = layout.dofByParticle[other] + 1
+            try expect((p.gradient[otherDOF] ?? 0.0) == (m.gradient[otherDOF] ?? 0.0), "ground Hessian must be diagonal")
+        }
+    }
+    try expect(gradientError <= 1e-6 * gradientScale, "ground gradient FD: \(gradientError / gradientScale)")
+    try expect(hessianError <= 1e-5, "ground Hessian FD: \(hessianError)")
+    let (system, counts) = world.assemble(layout: layout, positions: positions, substepStart: [body.state.positions], inertialTarget: [body.state.positions], h: 1.0 / 240.0)
+    let groundFree = WorldConfiguration()
+    let plain = try World(bodies: [body], configuration: groundFree)
+    let (plainSystem, _) = plain.assemble(layout: plain.makeLayout(bodyIndices: [0]), positions: positions, substepStart: [body.state.positions], inertialTarget: [body.state.positions], h: 1.0 / 240.0)
+    try expect(system.baseDiagonal == plainSystem.baseDiagonal && system.baseGradient == plainSystem.baseGradient, "ground must not enter K0 or baseGradient")
+    try expect(system.lowRankRows.count - plainSystem.lowRankRows.count == counts.groundRows, "ground rows must be Schur rows")
+    let push = positions.indices.map { $0 == 0 ? Vec2(x: 0.0, y: -0.6 * hContact) : Vec2.zero }
+    let fraction = world.earliestContactFraction(layout: layout, positions: positions, displacements: push)
+    try expect(fraction != nil && abs(fraction! - 0.5) <= 1e-12, "ground CCD must return the linear root g0/-dy: \(String(describing: fraction))")
+    print("W9 energy=\(contact.energy) expected=\(expected) activeRows=\(contact.rows.count) gradFDRel=\(gradientError / gradientScale) hessFDRel=\(hessianError) groundInK0=false ccdFraction=\(fraction!)")
+}
+
+// MARK: W10 ground and flat external edge scale
+
+private func testW10GroundAndFlatWallScale() throws {
+    let s = 5e-3
+    let length = 0.1
+    let height = 0.05
+    let d = 0.5 * hContact
+    func rectangleBoundary(spacing: Double) -> [Vec2] {
+        var points: [Vec2] = []
+        let nx = Int((length / spacing).rounded())
+        let ny = Int((height / spacing).rounded())
+        for i in 0..<nx { points.append(Vec2(x: Double(i) * length / Double(nx), y: d)) }
+        for j in 0..<ny { points.append(Vec2(x: length, y: d + Double(j) * height / Double(ny))) }
+        for i in 0..<nx { points.append(Vec2(x: length - Double(i) * length / Double(nx), y: d + height)) }
+        for j in 0..<ny { points.append(Vec2(x: 0.0, y: d + height - Double(j) * height / Double(ny))) }
+        return points
+    }
+    let mu = 5.0
+    var lines: [String] = []
+    for (label, bodySpacing, wallOffset, wallSpacing) in [("aligned", s, 0.0, s), ("half-offset", s, 0.5 * s, s), ("wall-2x-denser", s, 0.0, 0.5 * s)] {
+        let body = try fanKernel(boundary: rectangleBoundary(spacing: bodySpacing), center: Vec2(x: 0.5 * length, y: d + 0.5 * height), mu: mu)
+        let groundWorld = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+        let groundLayout = groundWorld.makeLayout(bodyIndices: [0])
+        let groundPositions = groundWorld.islandPositions(layout: groundLayout, bodyPositions: [body.state.positions])
+        let groundEnergy = groundWorld.groundContact(layout: groundLayout, positions: groundPositions, body: 0, ground: Ground(y: 0.0)).energy
+        let margin = 4.0 * s
+        let wall = KinematicPolyline(vertices: [
+            Vec2(x: length + margin + wallOffset, y: 0.0), Vec2(x: -margin + wallOffset, y: 0.0),
+            Vec2(x: -margin + wallOffset, y: -0.05), Vec2(x: length + margin + wallOffset, y: -0.05),
+        ])
+        let wallWorld = try World(bodies: [body], configuration: WorldConfiguration(kinematicQuadratureSpacing: wallSpacing, obstacles: [wall]))
+        let wallLayout = wallWorld.makeLayout(bodyIndices: [0])
+        let wallPositions = wallWorld.islandPositions(layout: wallLayout, bodyPositions: [body.state.positions])
+        let forward = World.sourceContact(
+            positions: wallPositions, sources: wallLayout.bodySources[0], weights: wallLayout.bodySourceWeights[0], mu: mu,
+            target: wallLayout.obstacleTargets[0], dofByParticle: wallLayout.dofByParticle, dofCount: wallLayout.dofCount
+        )?.energy ?? 0.0
+        let reverse = World.sourceContact(
+            positions: wallPositions, sources: wallLayout.obstacleSources[0], weights: wallWorld.quadratures[0].weights, mu: mu,
+            target: wallLayout.bodyTargets[0], dofByParticle: wallLayout.dofByParticle, dofCount: wallLayout.dofCount
+        )?.energy ?? 0.0
+        let wallEnergy = wallWorld.externalContact(layout: wallLayout, positions: wallPositions, body: 0, obstacle: 0).energy
+        try expectNear(wallEnergy, forward + reverse, tolerance: 1e-14 * wallEnergy, "E_AW must be I(A->W)+I(W->A) scaled")
+        let ratio = wallEnergy / groundEnergy
+        if label == "aligned" { try expectNear(ratio, 1.0, tolerance: 1e-12, "aligned equal-density flat wall must match the ground scale") }
+        lines.append("\(label) E_ground=\(groundEnergy) E_AW=\(wallEnergy) ratio=\(ratio) I(A->W)/I(W->A)=\(forward / reverse)")
+    }
+    print("W10 " + lines.joined(separator: "; "))
+}
+
+// MARK: W11 initial legality
+
+private func testW11InitialLegality() throws {
+    let ring = try annulusKernel(center: .zero, outerRadius: 0.05, innerRadius: 0.03, count: 24)
+    let inHole = try fanKernel(boundary: circle(center: Vec2(x: 0.005, y: 0.0), radius: 0.01, count: 12), center: Vec2(x: 0.005, y: 0.0))
+    _ = try World(bodies: [ring, inHole])
+    var outcomes = ["hole: legal"]
+    func expectThrow(_ label: String, _ expected: WorldInputError, _ make: () throws -> World) throws {
+        do {
+            _ = try make()
+            throw TestFailure.assertion("\(label) must be rejected")
+        } catch let error as WorldInputError {
+            try expect(error == expected, "\(label): expected \(expected), got \(error)")
+            outcomes.append("\(label): \(error)")
+        }
+    }
+    let inMaterial = try fanKernel(boundary: circle(center: Vec2(x: 0.04, y: 0.0), radius: 0.004, count: 10), center: Vec2(x: 0.04, y: 0.0))
+    try expectThrow("material nesting", .materialContainment(inner: 1, outer: 0)) { try World(bodies: [ring, inMaterial]) }
+    let big = try fanKernel(boundary: circle(center: .zero, radius: 0.1, count: 16), center: .zero)
+    let small = try fanKernel(boundary: circle(center: Vec2(x: 0.02, y: 0.0), radius: 0.01, count: 10), center: Vec2(x: 0.02, y: 0.0))
+    try expectThrow("full nesting without hole", .materialContainment(inner: 1, outer: 0)) { try World(bodies: [big, small]) }
+    let overlap = try fanKernel(boundary: circle(center: Vec2(x: 0.15, y: 0.0), radius: 0.1, count: 16), center: Vec2(x: 0.15, y: 0.0))
+    try expectThrow("boundary intersection", .boundariesIntersect(first: 0, second: 1)) { try World(bodies: [big, overlap]) }
+    let box = KinematicPolyline(vertices: [Vec2(x: -0.2, y: -0.2), Vec2(x: 0.2, y: -0.2), Vec2(x: 0.2, y: 0.2), Vec2(x: -0.2, y: 0.2)])
+    try expectThrow("inside external polygon", .bodyInsideObstacle(body: 0, obstacle: 0)) { try World(bodies: [small], configuration: WorldConfiguration(obstacles: [box])) }
+    try expectThrow("below ground", .bodyBelowGround(body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(ground: Ground(y: -0.005))) }
+    print("W11 " + outcomes.joined(separator: "; "))
+}
+
+@main
+private enum WorldTestMain {
+    static func main() {
+        setvbuf(stdout, nil, _IOLBF, 0)
+        // Accelerate's threaded sparse factorization is not bitwise reproducible run to run (W1 control); bitwise gates
+        // therefore run single-threaded.
+        setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
+        let tests: [(String, () throws -> Void)] = [
+            ("W1 single-body World equals Kernel", testW1SingleBodyWorldMatchesKernel),
+            ("W2 generalized contact equals legacy evaluate", testW2GeneralizedContactMatchesLegacy),
+            ("W3 exchange invariance", testW3ExchangeInvariance),
+            ("W4 action-reaction", testW4ActionReaction),
+            ("W5 finite differences and PSD projection", testW5FiniteDifferences),
+            ("W6 scale oracle and pair modulus", testW6ScaleOracleAndPairModulus),
+            ("W7 collinear split PE-PP cancellation", testW7CollinearSplitCancellation),
+            ("W8 joint Schur equals dense solve", testW8JointSchurMatchesDense),
+            ("W9 ground derivatives", testW9GroundDerivatives),
+            ("W10 ground and flat wall scale", testW10GroundAndFlatWallScale),
+            ("W11 initial legality", testW11InitialLegality),
+        ]
+        var failures = 0
+        for (name, test) in tests {
+            do {
+                try test()
+                print("PASS \(name)")
+            } catch {
+                failures += 1
+                print("FAIL \(name): \(error)")
+            }
+        }
+        print("RESULT passed=\(tests.count - failures) failed=\(failures) total=\(tests.count)")
+        if failures > 0 { exit(1) }
+    }
+}
+
+// MARK: Verbatim decision 266 oracle
+// Byte-for-byte copy of `enum BoundaryIntegratedContact` from Kernel.swift at 57206f6 (lines 1299-1558), renamed only.
+enum LegacyBoundaryIntegratedContact {
+    private struct Edge {
+        let a: Int
+        let b: Int
+    }
+
+    private struct Differential {
+        let particles: [Int]
+        let distance: Double
+        let gradient: [Double]
+        let hessian: [[Double]]
+    }
+
+    private struct ActiveEdge {
+        let differential: Differential
+    }
+
+    private struct Correction {
+        let vertex: Int
+        let first: Int
+        let second: Int
+        let differential: Differential
+    }
+
+    static func referenceWeights(restPositions: [Vec2], rings: [Ring], particleCount: Int) -> [Double] {
+        var weights = Array(repeating: 0.0, count: particleCount)
+        for ring in rings {
+            for local in ring.indices.indices {
+                let vertex = ring.indices[local]
+                let previous = ring.indices[(local + ring.indices.count - 1) % ring.indices.count]
+                let next = ring.indices[(local + 1) % ring.indices.count]
+                weights[vertex] = 0.5 * ((restPositions[vertex] - restPositions[previous]).length + (restPositions[next] - restPositions[vertex]).length)
+            }
+        }
+        return weights
+    }
+
+    private static func pointPoint(_ q: Int, _ v: Int, positions: [Vec2]) -> Differential? {
+        let delta = positions[q] - positions[v]
+        let d = delta.length
+        guard d > 0.0 else { return nil }
+        let normal = delta / d
+        let j = [normal.x, normal.y, -normal.x, -normal.y]
+        var h = Array(repeating: Array(repeating: 0.0, count: 4), count: 4)
+        let nx = [normal.x, normal.y]
+        for i in 0..<4 {
+            for k in 0..<4 {
+                let sign = (i < 2 ? 1.0 : -1.0) * (k < 2 ? 1.0 : -1.0)
+                h[i][k] = sign * ((i % 2 == k % 2 ? 1.0 : 0.0) - nx[i % 2] * nx[k % 2]) / d
+            }
+        }
+        return Differential(particles: [q, v], distance: d, gradient: j, hessian: h)
+    }
+
+    private static func pointEdge(_ q: Int, _ edge: Edge, value: PointEdgeDistanceEvaluation, positions: [Vec2]) -> Differential? {
+        if value.edgeParameter == 0.0 { return pointPoint(q, edge.a, positions: positions) }
+        if value.edgeParameter == 1.0 { return pointPoint(q, edge.b, positions: positions) }
+        let delta = positions[edge.b] - positions[edge.a]
+        let length = delta.length
+        let tangent = delta / length
+        let normal = value.normal
+        let t = value.edgeParameter
+        let j = [value.vertexGradient.x, value.vertexGradient.y, value.edge0Gradient.x, value.edge0Gradient.y, value.edge1Gradient.x, value.edge1Gradient.y]
+        let a = [tangent, -tangent * (1.0 - t), -tangent * t]
+        let b = [Vec2.zero, -normal, normal]
+        let av = a.flatMap { [$0.x, $0.y] }
+        let bv = b.flatMap { [$0.x, $0.y] }
+        var h = Array(repeating: Array(repeating: 0.0, count: 6), count: 6)
+        for i in 0..<6 {
+            for k in 0..<6 {
+                h[i][k] = -(av[i] * bv[k] + bv[i] * av[k]) / length - value.distance * bv[i] * bv[k] / (length * length)
+            }
+        }
+        return Differential(particles: [q, edge.a, edge.b], distance: value.distance, gradient: j, hessian: h)
+    }
+
+    private static func eigenpairs(_ source: [[Double]]) -> (values: [Double], vectors: [[Double]]) {
+        let n = source.count
+        var a = source
+        var vectors = Array(repeating: Array(repeating: 0.0, count: n), count: n)
+        for i in 0..<n { vectors[i][i] = 1.0 }
+        let scale = source.flatMap { $0 }.reduce(0.0) { max($0, abs($1)) }
+        let tolerance = 32.0 * Double.ulpOfOne * Double(n) * scale
+        for _ in 0..<(50 * n * n) {
+            var p = 0
+            var q = 0
+            var largest = 0.0
+            for i in 0..<n {
+                for k in (i + 1)..<n where abs(a[i][k]) > largest {
+                    largest = abs(a[i][k])
+                    p = i
+                    q = k
+                }
+            }
+            if largest <= tolerance { break }
+            let tau = (a[q][q] - a[p][p]) / (2.0 * a[p][q])
+            let t = (tau >= 0.0 ? 1.0 : -1.0) / (abs(tau) + sqrt(1.0 + tau * tau))
+            let c = 1.0 / sqrt(1.0 + t * t)
+            let s = t * c
+            let apq = a[p][q]
+            a[p][p] -= t * apq
+            a[q][q] += t * apq
+            a[p][q] = 0.0
+            a[q][p] = 0.0
+            for k in 0..<n where k != p && k != q {
+                let kp = a[k][p]
+                let kq = a[k][q]
+                a[k][p] = c * kp - s * kq
+                a[p][k] = a[k][p]
+                a[k][q] = s * kp + c * kq
+                a[q][k] = a[k][q]
+            }
+            for k in 0..<n {
+                let vp = vectors[k][p]
+                let vq = vectors[k][q]
+                vectors[k][p] = c * vp - s * vq
+                vectors[k][q] = s * vp + c * vq
+            }
+        }
+        return ((0..<n).map { a[$0][$0] }, vectors)
+    }
+
+    static func evaluate(
+        positions: [Vec2], restPositions: [Vec2], rings: [Ring],
+        shearModulusMu2D: Double, dofByParticle: [Int], dofCount: Int,
+        sourceVertices: [Int]? = nil
+    ) -> BoundaryIntegratedContribution {
+        var result = BoundaryIntegratedContribution(
+            energy: 0.0, gradient: Array(repeating: 0.0, count: dofCount),
+            baseGradient: Array(repeating: 0.0, count: dofCount), rows: []
+        )
+        let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
+        var edges: [Edge] = []
+        var incoming = Array(repeating: -1, count: positions.count)
+        var outgoing = Array(repeating: -1, count: positions.count)
+        var vertices: [Int] = []
+        for ring in rings {
+            for local in ring.indices.indices {
+                let a = ring.indices[local]
+                let b = ring.indices[(local + 1) % ring.indices.count]
+                let edgeID = edges.count
+                edges.append(Edge(a: a, b: b))
+                outgoing[a] = edgeID
+                incoming[b] = edgeID
+                vertices.append(a)
+            }
+        }
+        let h = SelfContactBarrier.activationDistance
+        for q in sourceVertices ?? vertices {
+            let kappa = shearModulusMu2D * weights[q] / (2.0 * h)
+            var active: [ActiveEdge] = []
+            var activeByEdge: [Int: Int] = [:]
+            for edgeID in edges.indices {
+                let edge = edges[edgeID]
+                if edge.a == q || edge.b == q { continue }
+                guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
+                    result.energy = .infinity
+                    return result
+                }
+                if distance.distance >= h { continue }
+                guard let differential = pointEdge(q, edge, value: distance, positions: positions) else {
+                    result.energy = .infinity
+                    return result
+                }
+                activeByEdge[edgeID] = active.count
+                active.append(ActiveEdge(differential: differential))
+            }
+            if active.isEmpty { continue }
+            var parent = Array(active.indices)
+            func root(_ index: Int) -> Int {
+                var current = index
+                while parent[current] != current { current = parent[current] }
+                return current
+            }
+            var corrections: [Correction] = []
+            for v in vertices {
+                guard let first = activeByEdge[incoming[v]], let second = activeByEdge[outgoing[v]] else { continue }
+                let distance = (positions[q] - positions[v]).length
+                guard distance > 0.0 else {
+                    result.energy = .infinity
+                    return result
+                }
+                if distance >= h { continue }
+                guard let differential = pointPoint(q, v, positions: positions) else {
+                    result.energy = .infinity
+                    return result
+                }
+                corrections.append(Correction(vertex: v, first: first, second: second, differential: differential))
+                parent[root(second)] = root(first)
+            }
+            var groups: [Int: [Int]] = [:]
+            for index in active.indices { groups[root(index), default: []].append(index) }
+            for group in groups.values {
+                let groupSet = Set(group)
+                let groupCorrections = corrections.filter { groupSet.contains($0.first) }
+                var cancelledEdges: Set<Int> = []
+                var remainingCorrections: [Correction] = []
+                for correction in groupCorrections {
+                    let endpoint = [correction.first, correction.second].first { index in
+                        !cancelledEdges.contains(index)
+                            && active[index].differential.particles.count == 2
+                            && active[index].differential.particles[1] == correction.vertex
+                    }
+                    if let endpoint { cancelledEdges.insert(endpoint) }
+                    else { remainingCorrections.append(correction) }
+                }
+                let positive = group.filter { !cancelledEdges.contains($0) }.map { active[$0].differential }
+                let signed = positive.map { ($0, 1.0) } + remainingCorrections.map { ($0.differential, -1.0) }
+                let freeDofs = Array(Set(signed.flatMap { differential, _ in
+                    differential.particles.flatMap { particle -> [Int] in
+                        let base = dofByParticle[particle]
+                        return base >= 0 ? [base, base + 1] : []
+                    }
+                })).sorted()
+                let localByGlobal = Dictionary(uniqueKeysWithValues: freeDofs.enumerated().map { ($0.element, $0.offset) })
+                var g = Array(repeating: 0.0, count: freeDofs.count)
+                var matrix = Array(repeating: Array(repeating: 0.0, count: freeDofs.count), count: freeDofs.count)
+                for (differential, sign) in signed {
+                    let barrier = SelfContactBarrier.evaluate(distance: differential.distance, stiffnessKappa: kappa)
+                    result.energy += sign * barrier.energy
+                    let localDofs = differential.particles.flatMap { particle -> [Int] in
+                        let base = dofByParticle[particle]
+                        return base >= 0 ? [base, base + 1] : [-1, -1]
+                    }
+                    for i in localDofs.indices {
+                        guard let localI = localByGlobal[localDofs[i]] else { continue }
+                        g[localI] += sign * barrier.firstDerivative * differential.gradient[i]
+                        for j in localDofs.indices {
+                            guard let localJ = localByGlobal[localDofs[j]] else { continue }
+                            matrix[localI][localJ] += sign * (
+                                barrier.secondDerivative * differential.gradient[i] * differential.gradient[j]
+                                    + barrier.firstDerivative * differential.hessian[i][j]
+                            )
+                        }
+                    }
+                }
+                for (local, dof) in freeDofs.enumerated() { result.gradient[dof] += g[local] }
+                if freeDofs.isEmpty { continue }
+                let spectrum = eigenpairs(matrix)
+                let magnitude = spectrum.values.reduce(0.0) { max($0, abs($1)) }
+                let eigenTolerance = 32.0 * Double.ulpOfOne * Double(freeDofs.count) * magnitude
+                for column in spectrum.values.indices {
+                    let vector = spectrum.vectors.map { $0[column] }
+                    let coefficient = zip(vector, g).reduce(0.0) { $0 + $1.0 * $1.1 }
+                    if spectrum.values[column] > eigenTolerance {
+                        result.rows.append(BoundaryIntegratedSpectralRow(
+                            secondDerivative: spectrum.values[column], firstDerivative: coefficient,
+                            dofs: freeDofs, values: vector
+                        ))
+                    } else {
+                        for (local, dof) in freeDofs.enumerated() {
+                            result.baseGradient[dof] += coefficient * vector[local]
+                        }
+                    }
+                }
+            }
+        }
+        return result
+    }
+}

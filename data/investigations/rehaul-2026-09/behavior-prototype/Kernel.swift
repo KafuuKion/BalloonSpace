@@ -821,6 +821,47 @@ public enum BoundaryCCD {
         return earliest
     }
 
+    /// Earliest contact fraction over an explicit edge list in a shared index space. Pairs of two edges with a negative
+    /// owner (static external geometry) are skipped, same-owner pairs are tested only when `includeSameOwner` is true,
+    /// and pairs sharing a topological vertex are skipped exactly as in `earliestContact`.
+    static func earliestContactFraction(
+        positions: [Vec2],
+        displacements: [Vec2],
+        edges: [(i0: Int, i1: Int)],
+        owners: [Int],
+        includeSameOwner: Bool
+    ) -> Double? {
+        precondition(positions.count == displacements.count && edges.count == owners.count)
+        var earliest: Double?
+        for firstIndex in edges.indices {
+            let first = edges[firstIndex]
+            for secondIndex in edges.indices where secondIndex > firstIndex {
+                if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
+                if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
+                let second = edges[secondIndex]
+                if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
+                let lengthScale = pairLengthScale(
+                    positions[first.i0], positions[first.i1], displacements[first.i0], displacements[first.i1],
+                    positions[second.i0], positions[second.i1], displacements[second.i0], displacements[second.i1]
+                )
+                let coordinateTolerance = scaledCoordinateTolerance(lengthScale)
+                if !sweptBoundsOverlap(
+                    positions[first.i0], positions[first.i1], displacements[first.i0], displacements[first.i1],
+                    positions[second.i0], positions[second.i1], displacements[second.i0], displacements[second.i1],
+                    tolerance: coordinateTolerance
+                ) { continue }
+                guard let fraction = firstContactFraction(
+                    firstStart0: positions[first.i0], firstStart1: positions[first.i1],
+                    firstDisplacement0: displacements[first.i0], firstDisplacement1: displacements[first.i1],
+                    secondStart0: positions[second.i0], secondStart1: positions[second.i1],
+                    secondDisplacement0: displacements[second.i0], secondDisplacement1: displacements[second.i1]
+                ) else { continue }
+                if earliest == nil || fraction < earliest! { earliest = fraction }
+            }
+        }
+        return earliest
+    }
+
     static func firstContactFraction(
         firstStart0: Vec2,
         firstStart1: Vec2,
@@ -1219,7 +1260,7 @@ enum FeasibleAreaStep {
     }
 }
 
-private struct MaterialTriangle: Sendable {
+struct MaterialTriangle: Sendable {
     let indices: [Int]
     let orientationSign: Double
     var minimumOrientedArea: Double
@@ -1254,25 +1295,25 @@ private struct SelfContactPair: Sendable {
     let edge1: Int
 }
 
-private struct GlobalEnergyJacobianEntry {
+struct GlobalEnergyJacobianEntry {
     let dof: Int
     let value: Double
 }
 
-private struct GlobalEnergyRow {
+struct GlobalEnergyRow {
     let patternIndex: Int
     let residual: Double
     let inverseCompliance: Double
     let jacobian: [GlobalEnergyJacobianEntry]
 }
 
-private struct GlobalLowRankRow {
+struct GlobalLowRankRow {
     let firstDerivative: Double
     let secondDerivative: Double
     let jacobian: [GlobalEnergyJacobianEntry]
 }
 
-private struct GlobalEnergySystem {
+struct GlobalEnergySystem {
     var energy: Double
     var gradient: [Double]
     var baseGradient: [Double]
@@ -1297,7 +1338,7 @@ struct BoundaryIntegratedContribution {
 }
 
 enum BoundaryIntegratedContact {
-    private struct Edge {
+    struct Edge {
         let a: Int
         let b: Int
     }
@@ -1418,38 +1459,76 @@ enum BoundaryIntegratedContact {
         return ((0..<n).map { a[$0][$0] }, vectors)
     }
 
+    /// Directed ring edges of one target boundary graph in a shared particle index space, with the incoming and
+    /// outgoing target edge of every target vertex. Shared-vertex PP corrections are formed only from this pair,
+    /// so the graphs of different bodies or external geometry never pair with each other.
+    struct TargetGraph {
+        let edges: [Edge]
+        let incoming: [Int]
+        let outgoing: [Int]
+        let vertices: [Int]
+
+        init(rings: [Ring], particleCount: Int) {
+            var edges: [Edge] = []
+            var incoming = Array(repeating: -1, count: particleCount)
+            var outgoing = Array(repeating: -1, count: particleCount)
+            var vertices: [Int] = []
+            for ring in rings {
+                for local in ring.indices.indices {
+                    let a = ring.indices[local]
+                    let b = ring.indices[(local + 1) % ring.indices.count]
+                    let edgeID = edges.count
+                    edges.append(Edge(a: a, b: b))
+                    outgoing[a] = edgeID
+                    incoming[b] = edgeID
+                    vertices.append(a)
+                }
+            }
+            self.edges = edges
+            self.incoming = incoming
+            self.outgoing = outgoing
+            self.vertices = vertices
+        }
+    }
+
+    /// Single-body boundary-integrated self contact (decision 266): sources are the body's own boundary vertices
+    /// with kappa_q = mu*w_q/(2h) against the body's own target graph, excluding edges incident to the source.
     static func evaluate(
         positions: [Vec2], restPositions: [Vec2], rings: [Ring],
         shearModulusMu2D: Double, dofByParticle: [Int], dofCount: Int,
         sourceVertices: [Int]? = nil
     ) -> BoundaryIntegratedContribution {
+        let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
+        let target = TargetGraph(rings: rings, particleCount: positions.count)
+        let h = SelfContactBarrier.activationDistance
+        let sources = sourceVertices ?? target.vertices
+        let kappas = sources.map { q in shearModulusMu2D * weights[q] / (2.0 * h) }
+        return evaluate(
+            positions: positions, sources: sources, kappas: kappas, target: target,
+            dofByParticle: dofByParticle, dofCount: dofCount
+        )
+    }
+
+    /// Sum over sources q of kappa_q*Psi_target(x_q): the PE sum over target edges not incident to q minus the PP
+    /// correction at target vertices whose incoming and outgoing target edges are both active. Each connected local
+    /// group has its exact Hessian eigendecomposed; positive modes become low-rank rows and the gradient component in
+    /// the remaining modes goes to baseGradient. Groups are visited in ascending root order so sums are deterministic.
+    static func evaluate(
+        positions: [Vec2], sources: [Int], kappas: [Double], target: TargetGraph,
+        dofByParticle: [Int], dofCount: Int
+    ) -> BoundaryIntegratedContribution {
+        precondition(sources.count == kappas.count)
         var result = BoundaryIntegratedContribution(
             energy: 0.0, gradient: Array(repeating: 0.0, count: dofCount),
             baseGradient: Array(repeating: 0.0, count: dofCount), rows: []
         )
-        let weights = referenceWeights(restPositions: restPositions, rings: rings, particleCount: positions.count)
-        var edges: [Edge] = []
-        var incoming = Array(repeating: -1, count: positions.count)
-        var outgoing = Array(repeating: -1, count: positions.count)
-        var vertices: [Int] = []
-        for ring in rings {
-            for local in ring.indices.indices {
-                let a = ring.indices[local]
-                let b = ring.indices[(local + 1) % ring.indices.count]
-                let edgeID = edges.count
-                edges.append(Edge(a: a, b: b))
-                outgoing[a] = edgeID
-                incoming[b] = edgeID
-                vertices.append(a)
-            }
-        }
         let h = SelfContactBarrier.activationDistance
-        for q in sourceVertices ?? vertices {
-            let kappa = shearModulusMu2D * weights[q] / (2.0 * h)
+        for (sourceIndex, q) in sources.enumerated() {
+            let kappa = kappas[sourceIndex]
             var active: [ActiveEdge] = []
             var activeByEdge: [Int: Int] = [:]
-            for edgeID in edges.indices {
-                let edge = edges[edgeID]
+            for edgeID in target.edges.indices {
+                let edge = target.edges[edgeID]
                 if edge.a == q || edge.b == q { continue }
                 guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: positions[q], edge0: positions[edge.a], edge1: positions[edge.b]) else {
                     result.energy = .infinity
@@ -1471,8 +1550,8 @@ enum BoundaryIntegratedContact {
                 return current
             }
             var corrections: [Correction] = []
-            for v in vertices {
-                guard let first = activeByEdge[incoming[v]], let second = activeByEdge[outgoing[v]] else { continue }
+            for v in target.vertices {
+                guard let first = activeByEdge[target.incoming[v]], let second = activeByEdge[target.outgoing[v]] else { continue }
                 let distance = (positions[q] - positions[v]).length
                 guard distance > 0.0 else {
                     result.energy = .infinity
@@ -1488,7 +1567,8 @@ enum BoundaryIntegratedContact {
             }
             var groups: [Int: [Int]] = [:]
             for index in active.indices { groups[root(index), default: []].append(index) }
-            for group in groups.values {
+            for key in groups.keys.sorted() {
+                let group = groups[key]!
                 let groupSet = Set(group)
                 let groupCorrections = corrections.filter { groupSet.contains($0.first) }
                 var cancelledEdges: Set<Int> = []
@@ -1557,7 +1637,7 @@ enum BoundaryIntegratedContact {
     }
 }
 
-private struct SparseSymmetricKey: Hashable {
+struct SparseSymmetricKey: Hashable {
     let column: Int
     let row: Int
 
@@ -1567,13 +1647,13 @@ private struct SparseSymmetricKey: Hashable {
     }
 }
 
-private struct SparseSolveResult {
+struct SparseSolveResult {
     var solution: [Double]
     var residualNorm: Double
     var relativeResidual: Double
 }
 
-private struct GlobalSparsePattern {
+struct GlobalSparsePattern {
     var columnStarts: [Int]
     var rowIndices: [Int32]
     let diagonalSlots: [Int]
@@ -1583,7 +1663,7 @@ private struct GlobalSparsePattern {
 }
 
 public struct Kernel: Sendable {
-    private static let globalMaterialCorrectionTolerance = 1e-7 // m
+    static let globalMaterialCorrectionTolerance = 1e-7 // m
 
     public var state: ParticleState
     public let reference: ReferenceShape
@@ -1594,7 +1674,7 @@ public struct Kernel: Sendable {
 
     private let ringOrientationSigns: [Double]
     private let normalTriangleAreaSum: Double
-    private let materialTriangles: [MaterialTriangle]
+    let materialTriangles: [MaterialTriangle]
     private let normalMaterialAreaShares: [Double]
     let airDragCoefficients: [Double]
     private let selfContactPairs: [SelfContactPair]
@@ -1871,12 +1951,7 @@ public struct Kernel: Sendable {
             stopReason = .completed
             updateActiveInflationReference(mode: inflationReferenceMode)
             let substepStart = state.positions
-            let damping = exp(-parameters.dampingRate * h)
-            var inertialTarget = substepStart
-            for particle in state.positions.indices where state.inverseMasses[particle] > 0.0 {
-                let dampedVelocity = state.velocities[particle] * damping
-                inertialTarget[particle] = substepStart[particle] + dampedVelocity * h + gravity * (h * h)
-            }
+            let inertialTarget = globalInertialTarget(h: h, gravity: gravity)
 
             var abortRemainingSubsteps = false
             for outerIteration in 0..<outerIterationBudget {
@@ -2055,6 +2130,18 @@ public struct Kernel: Sendable {
         return (dofByParticle, next)
     }
 
+    /// Unconstrained implicit-Euler prediction y from the current committed state; fixed particles keep their position.
+    func globalInertialTarget(h: Double, gravity: Vec2) -> [Vec2] {
+        let substepStart = state.positions
+        let damping = exp(-parameters.dampingRate * h)
+        var inertialTarget = substepStart
+        for particle in state.positions.indices where state.inverseMasses[particle] > 0.0 {
+            let dampedVelocity = state.velocities[particle] * damping
+            inertialTarget[particle] = substepStart[particle] + dampedVelocity * h + gravity * (h * h)
+        }
+        return inertialTarget
+    }
+
     private func displacements(from vector: [Double], dofByParticle: [Int]) -> [Vec2] {
         state.positions.indices.map { particle in
             let base = dofByParticle[particle]
@@ -2062,7 +2149,7 @@ public struct Kernel: Sendable {
         }
     }
 
-    private func makeGlobalEnergySystem(
+    func makeGlobalEnergySystem(
         positions: [Vec2],
         inertialTarget: [Vec2],
         substepStart: [Vec2],
@@ -2332,7 +2419,7 @@ public struct Kernel: Sendable {
         )
     }
 
-    private func globalEnergy(
+    func globalEnergy(
         positions: [Vec2],
         inertialTarget: [Vec2],
         substepStart: [Vec2],
@@ -2365,16 +2452,21 @@ public struct Kernel: Sendable {
         shapeEnergy: GlobalMaterialShapeEnergy
     ) -> GlobalSparsePattern? {
         if dofCount == 0 {
-            return GlobalSparsePattern(
-                columnStarts: [0],
-                rowIndices: [],
-                diagonalSlots: [],
-                dragCouplingSlots: [],
-                rowPairSlots: [],
-                symbolicFactorization: nil
-            )
+            return Self.makeGlobalSparsePattern(rowDOFs: [], dofCount: 0, includeDragCoupling: false)
         }
+        return Self.makeGlobalSparsePattern(
+            rowDOFs: makeGlobalRowDOFs(dofByParticle: dofByParticle, areaCoupling: areaCoupling, shapeEnergy: shapeEnergy),
+            dofCount: dofCount,
+            includeDragCoupling: parameters.airDragCoefficient > 0.0
+        )
+    }
 
+    /// DOF lists of the K0 rows in the same order as `makeGlobalEnergySystem` assigns `patternIndex`.
+    func makeGlobalRowDOFs(
+        dofByParticle: [Int],
+        areaCoupling: GlobalMaterialAreaCoupling,
+        shapeEnergy: GlobalMaterialShapeEnergy
+    ) -> [[Int]] {
         func dofs(for indices: [Int]) -> [Int] {
             var result: [Int] = []
             result.reserveCapacity(indices.count * 2)
@@ -2421,10 +2513,25 @@ public struct Kernel: Sendable {
                 rowDOFs.append([base + 1])
             }
         }
+        return rowDOFs
+    }
+
+    /// Builds the lower-triangle K0 pattern and its symbolic Cholesky factorization from row DOF lists.
+    static func makeGlobalSparsePattern(rowDOFs: [[Int]], dofCount: Int, includeDragCoupling: Bool) -> GlobalSparsePattern? {
+        if dofCount == 0 {
+            return GlobalSparsePattern(
+                columnStarts: [0],
+                rowIndices: [],
+                diagonalSlots: [],
+                dragCouplingSlots: [],
+                rowPairSlots: [],
+                symbolicFactorization: nil
+            )
+        }
         var keys: Set<SparseSymmetricKey> = []
         keys.reserveCapacity(dofCount * 8)
         for dof in 0..<dofCount { keys.insert(SparseSymmetricKey(dof, dof)) }
-        if parameters.airDragCoefficient > 0.0 {
+        if includeDragCoupling {
             for base in stride(from: 0, to: dofCount, by: 2) {
                 keys.insert(SparseSymmetricKey(base, base + 1))
             }
@@ -2451,7 +2558,7 @@ public struct Kernel: Sendable {
         }
         columnStarts[dofCount] = entryIndex
         let diagonalSlots = (0..<dofCount).map { slotByKey[SparseSymmetricKey($0, $0)]! }
-        let dragCouplingSlots = parameters.airDragCoefficient > 0.0
+        let dragCouplingSlots = includeDragCoupling
             ? stride(from: 0, to: dofCount, by: 2).map { slotByKey[SparseSymmetricKey($0, $0 + 1)]! }
             : []
         let rowPairSlots = rowDOFs.map { dofs in
@@ -2499,7 +2606,7 @@ public struct Kernel: Sendable {
         )
     }
 
-    private static func solveSparsePositiveDefinite(
+    static func solveSparsePositiveDefinite(
         system: GlobalEnergySystem,
         pattern: inout GlobalSparsePattern
     ) -> SparseSolveResult? {
@@ -2688,7 +2795,7 @@ public struct Kernel: Sendable {
         return solution.allSatisfy(\.isFinite) ? solution : nil
     }
 
-    private static func cpuSeconds(since started: clock_t) -> Double {
+    static func cpuSeconds(since started: clock_t) -> Double {
         Double(clock() - started) / Double(CLOCKS_PER_SEC)
     }
 
@@ -2830,7 +2937,7 @@ public struct Kernel: Sendable {
         return minimum > 0.0
     }
 
-    private mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
+    mutating func updateActiveInflationReference(mode: GlobalMaterialInflationReferenceMode = .sharedGeometry) {
         guard let geometry = reference.inflationReferenceGeometry else {
             activeAreaGoals = reference.triangleAreaConstraints.map { $0.goal(at: fill) }
             return
@@ -2925,9 +3032,13 @@ public struct Kernel: Sendable {
     }
 
     private func feasiblePredictionScale(displacements: [Vec2]) -> Double {
+        feasiblePredictionScale(positions: state.positions, displacements: displacements)
+    }
+
+    func feasiblePredictionScale(positions: [Vec2], displacements: [Vec2]) -> Double {
         var scale = 1.0
         for triangle in materialTriangles {
-            let points = triangle.indices.map { state.positions[$0] }
+            let points = triangle.indices.map { positions[$0] }
             let deltas = triangle.indices.map { displacements[$0] }
             scale = min(scale, FeasibleAreaStep.scale(
                 positions: points,
@@ -3232,7 +3343,7 @@ public struct Kernel: Sendable {
         return true
     }
 
-    private func topologyIsValid(positions: [Vec2], checkOrientation: Bool) -> Bool {
+    func topologyIsValid(positions: [Vec2], checkOrientation: Bool) -> Bool {
         if !positions.allSatisfy(\.isFinite) { return false }
         if !materialConstraintsAreGeometricallyValid(positions: positions) { return false }
         if !triangleShapesAreOrientationValid(positions: positions) { return false }

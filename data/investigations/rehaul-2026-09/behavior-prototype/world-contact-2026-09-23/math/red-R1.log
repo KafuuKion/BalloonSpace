@@ -1,0 +1,21 @@
+W1 notch substeps=6 stop=["completed", "completed", "converged", "converged", "converged", "converged"] maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=56 grab=41 supports=[84,83] bitwise=true
+PASS W1 single-body World equals Kernel
+W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1
+PASS W2 generalized contact equals legacy evaluate
+FAIL W3 exchange invariance: E(A,B) must equal E(B,A) bitwise: 7.856559938017311e-06 vs 7.949830708239448e-06
+W4 rows=24 activeDofs=50 |sumF|/sum|F|=1.0281693914161891e-16 |sumTorque|/sum|x||F|=5.269704615355166e-17 sum|F|=11.607909764128767N
+PASS W4 action-reaction
+W5 patch rows=24 gradFDRel=8.315812170073167e-08 reconstructRel=1.5291694243126344e-15 |g_perp|/|g|=2.8919257014853937e-05; PE rows=2 negEig=1 gradFDRel=1.951011571567656e-08 eigenRel=2.7381358652646295e-08 psdRel=1.913087504784273e-08; PE+PE-PP rows=4 negEig=2 gradFDRel=1.1631119339967056e-09 eigenRel=4.098513258691985e-08 psdRel=3.272714595653655e-08; PP-cancel rows=1 negEig=1 gradFDRel=3.137843372840539e-08 eigenRel=4.159669078530634e-09 psdRel=2.0128213946324015e-09
+PASS W5 finite differences and PSD projection
+FAIL W6 scale oracle and pair modulus: equal-material E_AB must equal combined-ring self contact minus each body: 1.0419413291815107
+W7 above-node energyRel=0.0 forceRel=0.0 bentControlRel=0.9483468063954431; offset energyRel=0.0 forceRel=0.0 bentControlRel=0.9447107030264112; interior energyRel=0.0 forceRel=0.0 bentControlRel=0.9025446162650859; external I(A->W) spacings=[1,5e-3,1e-3,1e-4,3.7e-4] maxRel=0.0
+PASS W7 collinear split PE-PP cancellation
+W8 dofs=38 lowRank=15 cross=2 self=11 area=2 K0rows=48 assemblyRel=0.0 denseRel=4.710458918471818e-11 schurResidual=1.0568844670064853e-10
+PASS W8 joint Schur equals dense solve
+W9 energy=2.6706782566741204e-09 expected=2.6706782566741204e-09 activeRows=3 gradFDRel=3.523540274659273e-11 hessFDRel=7.995112100010941e-11 groundInK0=false ccdFraction=0.5
+PASS W9 ground derivatives
+W10 aligned E_ground=9.097556744849285e-07 E_AW=9.097556744849285e-07 ratio=1.0 I(A->W)/I(W->A)=1.0; half-offset E_ground=9.097556744849285e-07 E_AW=8.880948250924301e-07 ratio=0.9761904761904762 I(A->W)/I(W->A)=1.05; wall-2x-denser E_ground=9.097556744849285e-07 E_AW=8.989252497886794e-07 ratio=0.9880952380952381 I(A->W)/I(W->A)=1.024390243902439
+PASS W10 ground and flat wall scale
+W11 hole: legal; material nesting: materialContainment(inner: 1, outer: 0); full nesting without hole: materialContainment(inner: 1, outer: 0); boundary intersection: boundariesIntersect(first: 0, second: 1); inside external polygon: bodyInsideObstacle(body: 0, obstacle: 0); below ground: bodyBelowGround(body: 0)
+PASS W11 initial legality
+RESULT passed=9 failed=2 total=11
