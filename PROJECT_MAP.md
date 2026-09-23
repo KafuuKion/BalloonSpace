@@ -1,6 +1,6 @@
 # BalloonSpace 项目地图
 
-更新日期：2026-09-22
+更新日期：2026-09-23
 
 ## 入口
 
@@ -12,6 +12,7 @@
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-separated-solve-2026-09-22.md`：决策261接触项分离求解的方案、冻结与动态记录。frame9中原稀疏表示numeric状态-1，分离后的K0与3条接触加1条面积行的小系统均分解成功，15/15门检通过；独立原型46/46，反转`Jz`和漏接触负控均43/46且新增集成回归真实变红。notes12帧及384帧的数值和拓扑门完成，但200mm移动仅54.852111mm、释放形变仅恢复0.002689mm，行为未通过。原始证据为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-solve-freeze/`、`contact-separated-solve/`和`candidate-coupled-material-step/notes-contact-separated-solve/`。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-distance-precision-2026-09-22.md`：决策262的距离梯度精度修正。Decimal旧3/3红、新3/3绿，旧Kernel加新增回归46/47、新Kernel47/47；动态12帧完成但完整手势f42 stalled，未通过。原始证据为`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-separated-recovery-diagnosis/`、`contact-distance-precision/`和`candidate-coupled-material-step/notes-contact-distance-precision/`。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-geometric-curvature-2026-09-22.md`：决策263的冻结输入离线曲率候选。它明确补充二阶近似的一条正曲率low-rank行，尚未接入正式Kernel或产生新动态结果。冻结证据与重放入口已归档于`~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-geometric-curvature-freeze/README.md`，来源提交`dfd2acd`；公式红绿3/3、漏行0/3，frame42候选完成但单帧最大位移84.2996mm，只证明冻结推进。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-contact-discretization-review-2026-09-23.md`：决策265接触离散反例与模型替换边界。内部三角面积份额反例和共线边拆分的point-edge重复计数分析已留档，模型选择待定；计算见`~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/contact-discretization-review/`。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-generality-review-2026-09-22.md`：决策264的路线复核。通用数学修正不等于模型或产品通过；曲率仍只有冻结A/B证据，完整动态未通过。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/custom-shape-readiness/README.md`：SVG到`balloonmesh`到2.x适配的准备度审查及自接触面积权重随内部细分改变的解析反例。后续应统一接触离散定义，不按形状或节点数加倍率。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/seven-shape-normal-smoke/`：七个既有资产的12帧normal零重力烟雾。各项converged、0严格交叉、0材料反向，面积和位移约1e-16；只覆盖初始化与基础静置，不证明SVG泛化或完整观感。
