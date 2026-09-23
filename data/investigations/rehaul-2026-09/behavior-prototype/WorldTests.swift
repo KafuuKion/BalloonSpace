@@ -1072,12 +1072,12 @@ private func testW13NaiveBaselineCannotAdvance() throws {
     let advance = speed * hSegment
     var naive = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0))
     let x0 = naive.bodies[0].kernel.state.positions
-    let w1 = [wall.offset(at: hSegment)]
-    let startViolation = naive.endStateViolation([x0], obstacleOffsets: w1)
+    let w1 = naive.externalFrames(at: hSegment)
+    let startViolation = naive.endStateViolation([x0], external: w1)
     try expect(startViolation != nil, "x0 must be an infeasible state against the wall at W1")
     let y = [naive.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)]
-    let newton = naive.solveSegment(initialIterate: [x0], inertialTarget: y, h: hSegment, obstacleOffsets: w1)
-    let newtonViolation = newton.stopReason.isSuccess ? naive.endStateViolation(newton.positions, obstacleOffsets: w1) : newton.stopReason
+    let newton = naive.solveSegment(initialIterate: [x0], inertialTarget: y, h: hSegment, external: w1)
+    let newtonViolation = newton.stopReason.isSuccess ? naive.endStateViolation(newton.positions, external: w1) : newton.stopReason
     try expect(newtonViolation != nil, "Newton from x0 with the wall at W1 must not produce a committable state")
     let before = stateSnapshot(naive)
     let naiveResult = naive.step(dt: hSegment, substeps: 1, gravity: .zero)
@@ -1105,15 +1105,15 @@ private func testW14SeedProperties() throws {
     let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
     let x0 = world.bodies[0].kernel.state.positions
     let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
-    let w0 = world.obstacleOffsets
-    let w1 = [wall.offset(at: hSegment)]
-    let seed = world.feasibleSeed(x0: [x0], y: [y], w0: w0, w1: w1)
+    let w0 = world.committedExternal
+    let w1 = world.externalFrames(at: hSegment)
+    let seed = world.feasibleSeed(x0: [x0], y: [y], from: w0, to: w1)
     guard let zs = seed.z else { throw TestFailure.assertion("seed must be found: \(seed.reason)") }
     let z = zs[0]
     let layout = world.makeLayout(bodyIndices: [0])
     let seedPath = world.relativePath(layout: layout, start: [x0], end: [z], from: w0, to: w1)
     try expect(world.earliestSpaceTimeEvent(layout: layout, positions: seedPath.positions, displacements: seedPath.displacements) == nil, "(x0,W0)->(z,W1) must be contact-free")
-    let seedGap = world.contactState(positions: [z], obstacleOffsets: w1).external ?? 0.0
+    let seedGap = world.contactState(positions: [z], external: w1).external ?? 0.0
     try expect(seedGap > 0.0 && !seed.constraints.isEmpty && maxDistance(z, y) > 0.0, "z must be a strictly positive-gap correction of y")
     try expect(world.bodies[0].kernel.feasiblePredictionScale(positions: x0, displacements: zip(z, x0).map { $0 - $1 }) == 1.0, "x0->z must keep every triangle feasible")
     var committed = world
@@ -1123,20 +1123,20 @@ private func testW14SeedProperties() throws {
     let x = state.positions
     try expect(maxDistance(x, z) > 1e-7, "z must not be committed")
     try expect(state.previousPositions == x0 && zip(zip(x, x0), state.velocities).allSatisfy { ($0.0 - $0.1) / hSegment == $1 }, "commit must be x with v=(x-x0)/h")
-    let fromSeed = world.solveSegment(initialIterate: [z], inertialTarget: [y], h: hSegment, obstacleOffsets: w1)
+    let fromSeed = world.solveSegment(initialIterate: [z], inertialTarget: [y], h: hSegment, external: w1)
     try expect(fromSeed.positions[0] == x, "committed result must be Newton from z toward y")
     func gradientNorm(_ positions: [Vec2], target: [Vec2]) -> Double {
-        let island = world.islandPositions(layout: layout, bodyPositions: [positions], obstacleOffsets: w1)
-        return norm(world.assemble(layout: layout, positions: island, substepStart: [x0], inertialTarget: [target], h: hSegment).system.gradient)
+        let island = world.islandPositions(layout: layout, bodyPositions: [positions], external: w1)
+        return norm(world.assemble(layout: layout, positions: island, substepStart: [x0], inertialTarget: [target], h: hSegment, external: w1).system.gradient)
     }
     let gradientAtX = gradientNorm(x, target: y)
     let gradientAtZ = gradientNorm(z, target: y)
     let gradientWrongTarget = gradientNorm(x, target: z)
     try expect(gradientAtX <= 1e-6 * gradientAtZ && gradientWrongTarget >= 1e3 * gradientAtX, "x must be a stationary point of the true-target energy: |g(x)|=\(gradientAtX) |g(z)|=\(gradientAtZ) |g_z(x)|=\(gradientWrongTarget)")
-    let rigid = x0.map { $0 + (w1[0] - w0[0]) }
+    let rigid = x0.map { $0 + (w1[0].translation! - w0[0].translation!) }
     let rigidPath = world.relativePath(layout: layout, start: [x0], end: [rigid], from: w0, to: w1)
     try expect(world.earliestSpaceTimeEvent(layout: layout, positions: rigidPath.positions, displacements: rigidPath.displacements) == nil, "rigid wall-following start must be feasible")
-    let fromRigid = world.solveSegment(initialIterate: [rigid], inertialTarget: [y], h: hSegment, obstacleOffsets: w1)
+    let fromRigid = world.solveSegment(initialIterate: [rigid], inertialTarget: [y], h: hSegment, external: w1)
     try expect(fromRigid.stopReason == .converged, "Newton from the rigid start must converge: \(fromRigid.stopReason)")
     let spread = maxDistance(fromRigid.positions[0], x)
     try expect(spread <= 1e-8, "two feasible starts must reach the same solution: \(spread)")
@@ -1254,15 +1254,15 @@ private func testW17RelativeCCDTunneling() throws {
     let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: travel / hSegment, y: 0.0))
     var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate]))
     let x0 = strip.state.positions
-    let w0 = world.obstacleOffsets
-    let w1 = [plate.offset(at: hSegment)]
+    let w0 = world.committedExternal
+    let w1 = world.externalFrames(at: hSegment)
     let layout = world.makeLayout(bodyIndices: [0])
     let path = world.relativePath(layout: layout, start: [x0], end: [x0], from: w0, to: w1)
     let relative = world.earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements)
     let fraction = BoundaryCCD.earliestContactFraction(positions: path.positions, displacements: path.displacements, edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true)
-    let atW1 = world.islandPositions(layout: layout, bodyPositions: [x0], obstacleOffsets: w1)
+    let atW1 = world.islandPositions(layout: layout, bodyPositions: [x0], external: w1)
     let staticEvent = BoundaryCCD.earliestContactEvent(positions: atW1, displacements: Array(repeating: .zero, count: atW1.count), edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true)
-    try expect(staticEvent == nil && world.endStateViolation([x0], obstacleOffsets: w1) == nil, "fixture: with the plate at rest at W1 nothing overlaps the strip")
+    try expect(staticEvent == nil && world.endStateViolation([x0], external: w1) == nil, "fixture: with the plate at rest at W1 nothing overlaps the strip")
     try expect(relative != nil && relative!.fraction == fraction, "only the relative space-time CCD sees the crossing: \(String(describing: relative)) fraction \(String(describing: fraction))")
     let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(result.stopReason.isSuccess, "the strip must be carried by the plate: \(result.stopReason)")
@@ -1325,7 +1325,7 @@ private func testW19HoleRingCCD() throws {
     let y = world.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
     let yInMaterial = y[1].prefix(12).filter { World.pointInMaterial($0, rings: rings, positions: x0[0]) }.count
     try expect(yInMaterial > 0, "fixture: y must carry the small body across the hole edge")
-    let seed = world.feasibleSeed(x0: x0, y: y, w0: [], w1: [])
+    let seed = world.feasibleSeed(x0: x0, y: y, from: [], to: [])
     // Body 0 has layout offset 0, so its hole ring keeps its local indices.
     let hole = Set(rings.first { $0.role == .hole }!.indices)
     let holeConstraints = seed.constraints.filter { ($0.edgeOwner == 0 && hole.contains($0.edge0)) || ($0.pointOwner == 0 && hole.contains($0.point)) }
@@ -1381,14 +1381,14 @@ private func testW21AcceptanceChecks() throws {
     let boxed = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [box]))
     let inside = translated(Vec2(x: 0.04, y: 0.0))
     try expect(!World.ringSetsIntersect([Ring(indices: Array(box.vertices.indices), role: .outer)], box.vertices, body.reference.rings, inside), "fixture (a): no edge may cross the box")
-    let a = boxed.acceptanceViolation(x0: [x0], x: [inside], w0: [.zero], w1: [.zero])
+    let a = boxed.acceptanceViolation(x0: [x0], x: [inside], from: boxed.committedExternal, to: boxed.committedExternal)
     try expect(a?.reason == .obstacleIntersection, "an end state inside the obstacle must be rejected by the end-state check: \(String(describing: a?.reason))")
     // (b) End state past a thin static plate: the end is legal, only the space-time path CCD sees the crossing.
     let plate = KinematicPolyline(vertices: [Vec2(x: 0.008, y: -0.02), Vec2(x: 0.009, y: -0.02), Vec2(x: 0.009, y: 0.02), Vec2(x: 0.008, y: 0.02)])
     let plated = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [plate]))
     let past = translated(Vec2(x: 0.02, y: 0.0))
     try expect(plated.endStateViolation([past]) == nil, "fixture (b): the end state must be legal")
-    let b = plated.acceptanceViolation(x0: [x0], x: [past], w0: [.zero], w1: [.zero])
+    let b = plated.acceptanceViolation(x0: [x0], x: [past], from: plated.committedExternal, to: plated.committedExternal)
     try expect(b?.reason == .acceptPathContact && b?.event != nil, "a path through the plate must be rejected by the path CCD: \(String(describing: b?.reason))")
     // (c) x = A x0 with A = diag(-1, -4): the end polygon is legal with the same orientation (det A = 4), but along the
     // straight path det((1-t)I + tA) = (1-2t)(1-5t) < 0 for 0.2 < t < 0.5, so every triangle inverts on the way. Self
@@ -1396,9 +1396,9 @@ private func testW21AcceptanceChecks() throws {
     let free = try World(bodies: [body], configuration: WorldConfiguration(selfContact: .disabled))
     let mapped = x0.map { Vec2(x: -$0.x, y: -4.0 * $0.y) }
     try expect(free.endStateViolation([mapped]) == nil, "fixture (c): the mapped end state must be legal")
-    let c = free.acceptanceViolation(x0: [x0], x: [mapped], w0: [], w1: [])
+    let c = free.acceptanceViolation(x0: [x0], x: [mapped], from: [], to: [])
     try expect(c?.reason == .acceptTriangleInfeasible, "a path that inverts the triangles must be rejected by the triangle check: \(String(describing: c?.reason))")
-    let control = plated.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.001, y: 0.0))], w0: [.zero], w1: [.zero])
+    let control = plated.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.001, y: 0.0))], from: plated.committedExternal, to: plated.committedExternal)
     try expect(control == nil, "a clean short translation must pass every check: \(String(describing: control?.reason))")
     print("W21 insideBox=\(a!.reason) pastPlate=\(b!.reason) event=(point \(b!.event!.point), edge \(b!.event!.edge0)-\(b!.event!.edge1), t \(b!.event!.eventFraction)) invertedPath=\(c!.reason) control=nil")
 }
@@ -1416,7 +1416,7 @@ private func testW22SeedTriangleAndSplit() throws {
     let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
     // The wall covers 3 mm of a 5 mm radius in one segment; projecting only the constrained points drags the wall-side
     // boundary past the fixed-in-place centre, so the contact-free candidate inverts triangles.
-    let seed = world.feasibleSeed(x0: [x0], y: [y], w0: world.obstacleOffsets, w1: [wall.offset(at: hSegment)])
+    let seed = world.feasibleSeed(x0: [x0], y: [y], from: world.committedExternal, to: world.externalFrames(at: hSegment))
     try expect(seed.reason == .seedTriangleInfeasible && seed.z == nil && !seed.constraints.isEmpty, "the unsplit seed must be rejected by the triangle check: \(seed.reason)")
     let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(result.stopReason.isSuccess && result.splits == 1 && result.segments.map(\.splitDepth) == [1, 1] && result.segments.map(\.h) == [0.5 * hSegment, 0.5 * hSegment], "the halves must succeed: \(result.stopReason) splits \(result.splits) h \(result.segments.map(\.h))")
@@ -1442,10 +1442,10 @@ private func twoFanWorld(relativeSpeed: Double, configuration: WorldConfiguratio
 
 /// Smallest n.[(z_p-x0_p) - (1-s)(z_a-x0_a) - s(z_b-x0_b)] over the constraints, recomputed from the recorded point, edge,
 /// s and n with every particle's own displacement (external nodes W1-W0, fixed particles 0).
-private func worstConstraintSlack(_ world: World, _ constraints: [WorldSeedConstraint], x0: [[Vec2]], z: [[Vec2]], w0: [Vec2], w1: [Vec2]) -> Double {
-    let layout = world.makeLayout(bodyIndices: Array(world.bodies.indices))
-    let start = world.islandPositions(layout: layout, bodyPositions: x0, obstacleOffsets: w0)
-    let end = world.islandPositions(layout: layout, bodyPositions: z, obstacleOffsets: w1)
+private func worstConstraintSlack(_ world: World, _ constraints: [WorldSeedConstraint], x0: [[Vec2]], z: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> Double {
+    let layout = world.makeLayout(bodyIndices: Array(world.bodies.indices), external: w0)
+    let start = world.islandPositions(layout: layout, bodyPositions: x0, external: w0)
+    let end = world.islandPositions(layout: layout, bodyPositions: z, external: w1)
     return constraints.map { c -> Double in
         func d(_ i: Int) -> Vec2 { end[i] - start[i] }
         if c.edge0 < 0 { return Vec2.dot(c.normal, d(c.point)) }
@@ -1458,11 +1458,11 @@ private func testW23TwoBodySeedAtomicitySplit() throws {
     var slow = try twoFanWorld(relativeSpeed: 1.0)
     let x0 = slow.bodies.map(\.kernel.state.positions)
     let y = slow.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
-    let seed = slow.feasibleSeed(x0: x0, y: y, w0: [], w1: [])
+    let seed = slow.feasibleSeed(x0: x0, y: y, from: [], to: [])
     guard let z = seed.z else { throw TestFailure.assertion("two-body seed must be found: \(seed.reason)") }
     let aOnB = seed.constraints.filter { $0.pointOwner == 0 && $0.edgeOwner == 1 }.count
     let bOnA = seed.constraints.filter { $0.pointOwner == 1 && $0.edgeOwner == 0 }.count
-    let slack = worstConstraintSlack(slow, seed.constraints, x0: x0, z: z, w0: [], w1: [])
+    let slack = worstConstraintSlack(slow, seed.constraints, x0: x0, z: z, from: [], to: [])
     let layout = slow.makeLayout(bodyIndices: [0, 1])
     let seedPath = slow.relativePath(layout: layout, start: x0, end: z, from: [], to: [])
     try expect(seed.rounds > 1 && aOnB > 0 && bOnA > 0, "the seed must constrain both bodies against each other: A on B \(aOnB), B on A \(bOnA)")
@@ -1499,7 +1499,7 @@ private func testW24GroundSeed() throws {
     var world = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
     let x0 = world.bodies[0].kernel.state.positions
     let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: gravity)
-    let seed = world.feasibleSeed(x0: [x0], y: [y], w0: [], w1: [])
+    let seed = world.feasibleSeed(x0: [x0], y: [y], from: [], to: [])
     guard let z = seed.z?[0] else { throw TestFailure.assertion("ground seed must be found: \(seed.reason)") }
     let ground = seed.constraints.filter { $0.edge0 == -1 && $0.normal == Vec2(x: 0.0, y: 1.0) }
     try expect(y.contains { $0.y <= 0.0 } && !ground.isEmpty && ground.count == seed.constraints.count, "y must cross the ground and the seed must add ground constraints: \(ground.count) of \(seed.constraints.count)")
@@ -1576,12 +1576,12 @@ private func testW25SeedProjectionMetric() throws {
     var world = try World(bodies: [bodyA, bodyB])
     let x0 = world.bodies.map(\.kernel.state.positions)
     let y = world.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
-    let seed = world.feasibleSeed(x0: x0, y: y, w0: [], w1: [])
+    let seed = world.feasibleSeed(x0: x0, y: y, from: [], to: [])
     guard let zs = seed.z else { throw TestFailure.assertion("seed with fixed particles must be found: \(seed.reason)") }
     let offset = world.makeLayout(bodyIndices: [0, 1]).particleOffsets[1]
     let fixed = Set([7, 8, 9].map { $0 + offset })
     let withFixed = seed.constraints.filter { fixed.contains($0.point) || fixed.contains($0.edge0) || fixed.contains($0.edge1) }
-    let slack = worstConstraintSlack(world, seed.constraints, x0: x0, z: zs, w0: [], w1: [])
+    let slack = worstConstraintSlack(world, seed.constraints, x0: x0, z: zs, from: [], to: [])
     try expect(!withFixed.isEmpty && [7, 8, 9].allSatisfy { zs[1][$0] == x0[1][$0] } && slack >= -1e-15, "fixed particles must stay at x0 and their constraints hold with zero fixed displacement: \(withFixed.count) constraints, slack \(slack)")
     let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(result.stopReason.isSuccess && [7, 8, 9].allSatisfy { world.bodies[1].kernel.state.positions[$0] == x0[1][$0] }, "the step must advance with the fixed particles in place: \(result.stopReason)")
@@ -1592,7 +1592,7 @@ private func testW25SeedProjectionMetric() throws {
     let pair = try World(bodies: [light, heavy])
     let px0 = pair.bodies.map(\.kernel.state.positions)
     let py = pair.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
-    let pairSeed = pair.feasibleSeed(x0: px0, y: py, w0: [], w1: [])
+    let pairSeed = pair.feasibleSeed(x0: px0, y: py, from: [], to: [])
     guard let pz = pairSeed.z else { throw TestFailure.assertion("two-body seed must be found: \(pairSeed.reason)") }
     let layout = pair.makeLayout(bodyIndices: [0, 1])
     let flatX0 = pair.islandPositions(layout: layout, bodyPositions: px0)
@@ -1677,6 +1677,548 @@ private func testW26LedgerRefinement() throws {
     print("W26 frames=\(frames) residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(ratio) extrapolated=\(extrapolated) extrapolated/(drag+material)=\(extrapolated / scale) drag(16)=\(fine.drag) material(16)=\(fine.material)")
 }
 
+// MARK: Window geometry (decision 272 phase 2, task I1)
+
+private let windowRect = WindowRectangle(left: -0.1, right: 0.15, bottom: -0.05, top: 0.08)
+
+private func staticWindow(radius: Double, rect: WindowRectangle = windowRect) -> KinematicWindow {
+    KinematicWindow(radius: radius, keyframes: [WindowKeyframe(time: 0.0, rectangle: rect)])
+}
+
+/// Signed distance to a closed polygon (positive outside, 0 on it).
+private func polygonSignedDistance(_ p: Vec2, _ vertices: [Vec2]) -> Double {
+    var distance = Double.infinity
+    for k in vertices.indices { distance = min(distance, World.pointSegmentDistance(p, vertices[k], vertices[(k + 1) % vertices.count])) }
+    return World.pointInRing(p, indices: Array(vertices.indices), positions: vertices) ? -distance : distance
+}
+
+/// Points on the true rounded-rectangle boundary: `perSide` on every straight part and `perArc` on every quarter arc,
+/// plus every tangent point angle k*theta of the circumscribed polygon.
+private func trueBoundarySamples(_ window: KinematicWindow, _ rect: WindowRectangle, perSide: Int, perArc: Int) -> [Vec2] {
+    let r = window.radius
+    let n = window.quarterSegments
+    let theta = 0.5 * Double.pi / Double(n)
+    var points: [Vec2] = []
+    for j in 0...perSide {
+        let u = Double(j) / Double(perSide)
+        let x = (rect.left + r) + u * (rect.right - rect.left - 2.0 * r)
+        let y = (rect.bottom + r) + u * (rect.top - rect.bottom - 2.0 * r)
+        points += [Vec2(x: x, y: rect.bottom), Vec2(x: x, y: rect.top), Vec2(x: rect.left, y: y), Vec2(x: rect.right, y: y)]
+    }
+    let centers = [(Vec2(x: rect.right - r, y: rect.bottom + r), -0.5 * Double.pi), (Vec2(x: rect.right - r, y: rect.top - r), 0.0),
+                   (Vec2(x: rect.left + r, y: rect.top - r), 0.5 * Double.pi), (Vec2(x: rect.left + r, y: rect.bottom + r), Double.pi)]
+    for (center, start) in centers {
+        var angles = (0...perArc).map { start + 0.5 * Double.pi * Double($0) / Double(perArc) }
+        angles += (0...n).map { start + Double($0) * theta }
+        points += angles.map { center + Vec2(x: cos($0), y: sin($0)) * r }
+    }
+    return points
+}
+
+private func testW27WindowPolygon() throws {
+    let tolerance = KinematicWindow.geometryTolerance
+    var report: [String] = []
+    for radius in [0.0, 1e-6, 1e-4, 2e-3, 0.0214] {
+        let window = staticWindow(radius: radius)
+        let n = window.quarterSegments
+        let deviation = { (m: Int) in radius * (1.0 / cos(0.25 * Double.pi / Double(m)) - 1.0) }
+        let closedForm = radius > 0.0 ? Int((0.25 * Double.pi / acos(radius / (radius + tolerance))).rounded(.up)) : 1
+        try expect(deviation(n) <= tolerance && (n == 1 || deviation(n - 1) > tolerance) && n == max(closedForm, 1), "r=\(radius): n=\(n) must be the smallest count with deviation <= h/4 (closed form \(closedForm))")
+        let polygon = window.polygon(windowRect)
+        try expect(polygon.count == 4 * n, "r=\(radius): 4n vertices")
+        // The four straight edges join the last vertex of one arc to the first of the next and are exactly axis-aligned.
+        let straight = [(polygon[4 * n - 1], polygon[0]), (polygon[n - 1], polygon[n]), (polygon[2 * n - 1], polygon[2 * n]), (polygon[3 * n - 1], polygon[3 * n])]
+        try expect(straight[0].0.y == windowRect.bottom && straight[0].1.y == windowRect.bottom && straight[1].0.x == windowRect.right && straight[1].1.x == windowRect.right
+                   && straight[2].0.y == windowRect.top && straight[2].1.y == windowRect.top && straight[3].0.x == windowRect.left && straight[3].1.x == windowRect.left,
+                   "r=\(radius): straight edges must lie exactly on the rectangle sides")
+        if radius == 0.0 {
+            try expect(polygon == [Vec2(x: windowRect.right, y: windowRect.bottom), Vec2(x: windowRect.right, y: windowRect.top), Vec2(x: windowRect.left, y: windowRect.top), Vec2(x: windowRect.left, y: windowRect.bottom)], "r=0 must give the rectangle")
+        }
+        // Measured deviation: the polygon points farthest from the true shape are its vertices.
+        let measured = polygon.map { window.signedDistance($0, windowRect) }.max()!
+        let minimumVertex = polygon.map { window.signedDistance($0, windowRect) }.min()!
+        try expect(measured <= tolerance && abs(measured - deviation(n)) <= 1e-15 && minimumVertex >= -1e-15, "r=\(radius): vertex deviation \(measured) must equal r(1/cos-1)=\(deviation(n)) <= h/4")
+        if n >= 16 { try expect(measured >= 0.85 * tolerance, "r=\(radius): with n=\(n) the deviation must be close to h/4: \(measured / tolerance)") }
+        // Containment: every dense sample of the true boundary is inside the polygon or on it (to rounding).
+        let samples = trueBoundarySamples(window, windowRect, perSide: 4000, perArc: 4000)
+        let signed = samples.map { polygonSignedDistance($0, polygon) }
+        let excess = signed.max()!
+        let farthest = signed.map { -$0 }.max()!
+        try expect(excess <= 1e-16, "r=\(radius): true boundary must not leave the polygon: excess \(excess)")
+        try expect(farthest <= measured + 1e-15, "r=\(radius): true boundary within the deviation of the polygon: \(farthest)")
+        report.append("r=\(radius) n=\(n) closedForm=\(closedForm) deviation=\(measured) ratio=\(measured / tolerance) deviation(n-1)=\(n > 1 ? deviation(n - 1) : .nan) samples=\(samples.count) maxOutside=\(excess) maxTrueToPolygon=\(farthest)")
+    }
+    print("W27 " + report.joined(separator: " | "))
+}
+
+/// World with one window and the World with the same polygon as a static polyline (no broad phase), one fan body each.
+private func windowAndPolylineWorlds(window: KinematicWindow, body: Kernel, configuration: WorldConfiguration = WorldConfiguration()) throws -> (World, World) {
+    var windowed = configuration
+    windowed.windows = [window]
+    var plain = configuration
+    plain.obstacles = [KinematicPolyline(vertices: window.polygon(window.rectangle(at: 0.0)))]
+    return (try World(bodies: [body], configuration: windowed), try World(bodies: [body], configuration: plain))
+}
+
+private func contributionsEqual(_ a: BoundaryIntegratedContribution, _ b: BoundaryIntegratedContribution) -> Bool {
+    a.energy == b.energy && a.gradient == b.gradient && a.baseGradient == b.baseGradient && a.rows.count == b.rows.count
+        && zip(a.rows, b.rows).allSatisfy { rowsEqual($0.0, $0.1) }
+}
+
+/// Fan body whose vertex 0 sits at `point`, the body extending along `outward`.
+private func fanAt(point: Vec2, outward: Vec2, radius: Double, count: Int, spin: Double) throws -> Kernel {
+    let u = outward / outward.length
+    let center = point + u * radius
+    let base = atan2(-u.y, -u.x)
+    let boundary = (0..<count).map { k -> Vec2 in
+        if k == 0 { return point }
+        let angle = base + 2.0 * Double.pi * Double(k) / Double(count) + (k % 2 == 0 ? spin : -spin) * 0.3 / Double(count)
+        return center + Vec2(x: cos(angle), y: sin(angle)) * radius
+    }
+    return try fanKernel(boundary: boundary, center: center, mu: 60.0, mass: 1e-4)
+}
+
+private func testW28WindowBroadPhase() throws {
+    let h = hContact
+    var report: [String] = []
+    for radius in [0.0, 2e-3] {
+        let window = staticWindow(radius: radius)
+        let polygon = window.polygon(windowRect)
+        var rng = LCG(state: radius == 0.0 ? 11 : 13)
+        var trials = 0
+        var activeSourcePairs = 0
+        var activeReversePairs = 0
+        var nonzeroEnergies = 0
+        var constructed = 0
+        var minimumSlack = Double.infinity
+        for trial in 0..<900 {
+            // Body vertex 0 at gap d from a polygon point (random edge point, or a vertex pushed along its bisector for
+            // the constructed samples), direction tilted up to 25 degrees off the outward normal (illegal draws are skipped).
+            let k = Int(rng.next() * Double(polygon.count))
+            let a = polygon[k], b = polygon[(k + 1) % polygon.count]
+            let tangent = (b - a) / (b - a).length
+            let normal = Vec2(x: tangent.y, y: -tangent.x)
+            let atVertex = trial % 3 == 0
+            let foot: Vec2
+            var outward: Vec2
+            if atVertex {
+                let prev = polygon[(k + polygon.count - 1) % polygon.count]
+                let incoming = (a - prev) / (a - prev).length
+                outward = Vec2(x: incoming.y, y: -incoming.x) + normal
+                outward = outward / outward.length
+                foot = a
+                constructed += 1
+            } else {
+                foot = a + (b - a) * rng.next()
+                let tilt = (rng.next() - 0.5) * 50.0 * Double.pi / 180.0
+                outward = Vec2(x: normal.x * cos(tilt) - normal.y * sin(tilt), y: normal.x * sin(tilt) + normal.y * cos(tilt))
+            }
+            let gap = atVertex ? 0.9 * h : (0.02 + 1.6 * rng.next()) * h
+            let point = foot + outward * gap
+            guard let body = try? fanAt(point: point, outward: outward, radius: 0.002 + 0.006 * rng.next(), count: 12 + Int(rng.next() * 12.0), spin: rng.next()),
+                  let (windowed, plain) = try? windowAndPolylineWorlds(window: window, body: body) else { continue }
+            trials += 1
+            let layout = windowed.makeLayout(bodyIndices: [0])
+            let positions = windowed.islandPositions(layout: layout, bodyPositions: [body.state.positions])
+            let plainLayout = plain.makeLayout(bodyIndices: [0])
+            let plainPositions = plain.islandPositions(layout: plainLayout, bodyPositions: [body.state.positions])
+            try expect(positions == plainPositions && layout.particleCount == plainLayout.particleCount, "fixture: window and polyline must share nodes")
+            let filtered = windowed.externalContact(layout: layout, positions: positions, body: 0, obstacle: 0)
+            let full = plain.externalContact(layout: plainLayout, positions: plainPositions, body: 0, obstacle: 0)
+            try expect(contributionsEqual(filtered, full), "r=\(radius) trial \(trial): the SDF-filtered contact must equal the full evaluation: \(filtered.energy) vs \(full.energy) rows \(filtered.rows.count) vs \(full.rows.count)")
+            if full.energy > 0.0 { nonzeroEnergies += 1 }
+            // Pair check: every source within h of a window piece and every window node within h of a body edge is selected.
+            let frame = windowed.committedExternal[0]
+            let candidates = World.windowCandidates(positions: positions, sources: layout.bodySources[0], edges: layout.bodyTargets[0].edges, window: window, rectangle: windowRect)
+            let selectedSources = Set(candidates.sources.map { layout.bodySources[0][$0] })
+            let selectedEdges = Set(candidates.edges)
+            let nodes = layout.obstacleSources[0]
+            for q in layout.bodySources[0] {
+                for j in nodes.indices where World.pointSegmentDistance(positions[q], positions[nodes[j]], positions[nodes[(j + 1) % nodes.count]]) < h {
+                    activeSourcePairs += 1
+                    minimumSlack = min(minimumSlack, World.windowBand - window.signedDistance(positions[q], windowRect))
+                    try expect(selectedSources.contains(q), "r=\(radius) trial \(trial): source \(q) within h of piece \(j) must be selected (sd \(window.signedDistance(positions[q], windowRect)))")
+                }
+            }
+            for (e, edge) in layout.bodyTargets[0].edges.enumerated() {
+                for q in nodes where World.pointSegmentDistance(positions[q], positions[edge.a], positions[edge.b]) < h {
+                    activeReversePairs += 1
+                    try expect(selectedEdges.contains(e), "r=\(radius) trial \(trial): body edge \(e) within h of window node \(q) must be selected")
+                }
+            }
+            _ = frame
+        }
+        try expect(trials >= 500 && activeSourcePairs > 100 && activeReversePairs > 100 && nonzeroEnergies > 300, "fixture: enough active samples: trials \(trials) pairs \(activeSourcePairs)/\(activeReversePairs) nonzero \(nonzeroEnergies)")
+        // CCD: a body moving up to 6 mm toward the window (static, then translating) finds the same earliest event as the
+        // unfiltered polygon; the start SDF of the moving edges may be far outside the band.
+        var events = 0
+        var farStarts = 0
+        for trial in 0..<300 {
+            let k = Int(rng.next() * Double(polygon.count))
+            let a = polygon[k], b = polygon[(k + 1) % polygon.count]
+            let tangent = (b - a) / (b - a).length
+            let normal = Vec2(x: tangent.y, y: -tangent.x)
+            let foot = a + (b - a) * rng.next()
+            let startGap = (0.5 + 4.0 * rng.next()) * 1e-3
+            guard let body = try? fanAt(point: foot + normal * startGap, outward: normal, radius: 0.004, count: 16, spin: rng.next()),
+                  let (windowed, plain) = try? windowAndPolylineWorlds(window: window, body: body) else { continue }
+            let travel = startGap * (0.6 + 0.8 * rng.next())
+            let direction = Vec2(x: -normal.x + 0.4 * (rng.next() - 0.5), y: -normal.y + 0.4 * (rng.next() - 0.5))
+            let end = body.state.positions.map { $0 + direction / direction.length * travel }
+            let layout = windowed.makeLayout(bodyIndices: [0])
+            let path = windowed.relativePath(layout: layout, start: [body.state.positions], end: [end], from: windowed.committedExternal, to: windowed.committedExternal)
+            let plainPath = plain.relativePath(layout: plain.makeLayout(bodyIndices: [0]), start: [body.state.positions], end: [end], from: plain.committedExternal, to: plain.committedExternal)
+            let filtered = windowed.earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements)
+            let full = plain.earliestSpaceTimeEvent(layout: plain.makeLayout(bodyIndices: [0]), positions: plainPath.positions, displacements: plainPath.displacements)
+            try expect(filtered?.fraction == full?.fraction && filtered?.point == full?.point && filtered?.edge0 == full?.edge0 && filtered?.edge1 == full?.edge1,
+                       "r=\(radius) CCD trial \(trial): filtered event \(String(describing: filtered)) must equal the full event \(String(describing: full))")
+            let lineSearch = windowed.earliestContactFraction(layout: layout, positions: path.positions, displacements: path.displacements)
+            let plainLineSearch = plain.earliestContactFraction(layout: plain.makeLayout(bodyIndices: [0]), positions: plainPath.positions, displacements: plainPath.displacements)
+            try expect(lineSearch == plainLineSearch, "r=\(radius) CCD trial \(trial): line-search fraction \(String(describing: lineSearch)) vs \(String(describing: plainLineSearch))")
+            if full != nil { events += 1 }
+            if layout.bodyTargets[0].edges.allSatisfy({ min(window.signedDistance(path.positions[$0.a], windowRect), window.signedDistance(path.positions[$0.b], windowRect)) - 0.5 * (path.positions[$0.b] - path.positions[$0.a]).length > World.windowBand }) { farStarts += 1 }
+            // Moving window, static body: the window's own motion enters the margin.
+            let moving = KinematicWindow(radius: radius, keyframes: [WindowKeyframe(time: 0.0, rectangle: windowRect), WindowKeyframe(time: 1.0, rectangle: windowRect - WindowRectangle(left: normal.x, right: normal.x, bottom: normal.y, top: normal.y) * (-travel))])
+            guard let movingWorld = try? World(bodies: [body], configuration: WorldConfiguration(windows: [moving])) else { continue }
+            let movingLayout = movingWorld.makeLayout(bodyIndices: [0])
+            let movingPath = movingWorld.relativePath(layout: movingLayout, start: [body.state.positions], end: [body.state.positions], from: movingWorld.committedExternal, to: movingWorld.externalFrames(at: 1.0))
+            let movingEvent = movingWorld.earliestSpaceTimeEvent(layout: movingLayout, positions: movingPath.positions, displacements: movingPath.displacements)
+            let movingFull = BoundaryCCD.earliestContactEvent(positions: movingPath.positions, displacements: movingPath.displacements, edges: movingLayout.bodyEdges + movingLayout.windowEdges[0].edges, owners: Array(repeating: 0, count: movingLayout.bodyEdges.count) + Array(repeating: -1, count: movingLayout.windowEdges[0].edges.count), includeSameOwner: false)
+            try expect(movingEvent?.fraction == movingFull?.fraction && movingEvent?.point == movingFull?.point, "r=\(radius) moving window trial \(trial): \(String(describing: movingEvent)) vs \(String(describing: movingFull))")
+        }
+        try expect(events > 100 && farStarts > 100, "fixture: enough CCD events with far starts: \(events) \(farStarts)")
+        report.append("r=\(radius) trials=\(trials) constructedAtVertex=\(constructed) activeSourcePairs=\(activeSourcePairs) activeReversePairs=\(activeReversePairs) nonzeroEnergies=\(nonzeroEnergies) minBandSlack/h=\(minimumSlack / h) ccdEvents=\(events) ccdFarStarts=\(farStarts)")
+    }
+    print("W28 band=h+h/4 " + report.joined(separator: " | "))
+}
+
+/// Diamond body (square rotated 45 degrees, half-diagonal `a`) whose upper-right edge (vertices 0 and 1) faces a window
+/// corner along n = (1,1)/sqrt(2); no body vertex lies within millimetres of the corner.
+private func diamondKernel(a: Double, mass: Double = 1e-4, velocity: Vec2 = .zero) throws -> Kernel {
+    let boundary = [Vec2(x: a, y: 0.0), Vec2(x: 0.0, y: a), Vec2(x: -a, y: 0.0), Vec2(x: 0.0, y: -a)]
+    return try fanKernel(boundary: boundary, center: .zero, mu: 60.0, mass: mass, velocities: Array(repeating: velocity, count: 5))
+}
+
+/// Window of side `side` whose bottom-left corner feature faces the diamond edge midpoint at gap `gap` along n: for r = 0
+/// the apex, for r > 0 the arc edge tangent at 225 degrees (a tangent angle when 45 degrees is a multiple of theta).
+private func cornerWindowRectangle(a: Double, radius: Double, gap: Double, side: Double = 0.1) -> WindowRectangle {
+    let s = 1.0 / 2.0.squareRoot()
+    let mid = Vec2(x: 0.5 * a, y: 0.5 * a)
+    let left = mid.x + gap * s - radius * (1.0 - s)
+    let bottom = mid.y + gap * s - radius * (1.0 - s)
+    return WindowRectangle(left: left, right: left + side, bottom: bottom, top: bottom + side)
+}
+
+private func testW29WindowCornerBarrier() throws {
+    let a = 0.01
+    let n = Vec2(x: 1.0, y: 1.0) / 2.0.squareRoot()
+    var report: [String] = []
+    for radius in [0.0, 2e-3] {
+        try expect(radius == 0.0 || KinematicWindow.quarterSegments(radius: radius) % 2 == 0, "fixture: 45 degrees must be a tangent angle")
+        let body = try diamondKernel(a: a)
+        var energies: [Double] = []
+        var reverse: [Double] = []
+        var gradients: [Double] = []
+        var lines: [String] = []
+        for gap in [0.8, 0.4, 0.1, 1e-2, 1e-3, 1e-4].map({ $0 * hContact }) {
+            let window = staticWindow(radius: radius, rect: cornerWindowRectangle(a: a, radius: radius, gap: gap))
+            let world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+            let frames = world.committedExternal
+            let layout = world.makeLayout(bodyIndices: [0])
+            let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
+            let polygonGap = World.minimumGap(points: frames[0].corners.map { frames[0].nodes[$0] }, rings: body.reference.rings, positions: body.state.positions)
+            try expect(abs(polygonGap - gap) <= 1e-6 * hContact, "fixture: polygon gap \(polygonGap) vs \(gap)")
+            let parts = world.externalParts(layout: layout, positions: positions, body: 0, obstacle: 0, frame: frames[0], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount)
+            let forward = parts.first.flatMap { $0 }?.energy ?? 0.0
+            let backward = parts.count > 1 ? (parts[1]?.energy ?? 0.0) : 0.0
+            let total = world.externalContact(layout: layout, positions: positions, body: 0, obstacle: 0)
+            try expect(forward == 0.0 && backward > 0.0 && total.energy == backward, "r=\(radius) gap=\(gap): the corner must be seen by I(W->A) only: I(A->W)=\(forward) I(W->A)=\(backward)")
+            // Body gradient: along +n on the two edge vertices (the force -g pushes the edge away from the corner).
+            var g = Vec2.zero
+            for particle in [0, 1] {
+                let base = layout.dofByParticle[particle]
+                g += Vec2(x: total.gradient[base], y: total.gradient[base + 1])
+            }
+            let tangential = abs(Vec2.cross(n, g))
+            try expect(Vec2.dot(g, n) > 0.0 && tangential <= 1e-6 * g.length, "r=\(radius) gap=\(gap): body gradient must point along +n: \(g)")
+            // Finite differences: body edge moved along n, and the window moved along n (generalized force via the ledger).
+            let step = 1e-3 * gap
+            func energy(bodyShift: Double, windowShift: Double) throws -> Double {
+                let shifted = body.state.positions.enumerated().map { $0.offset < 2 ? $0.element + n * bodyShift : $0.element }
+                let moved = staticWindow(radius: radius, rect: cornerWindowRectangle(a: a, radius: radius, gap: gap + windowShift))
+                let w = try World(bodies: [body], configuration: WorldConfiguration(windows: [moved]))
+                return w.externalEnergy(positions: [shifted], external: w.committedExternal, obstacle: 0)
+            }
+            let fdBody = (try energy(bodyShift: step, windowShift: 0.0) - energy(bodyShift: -step, windowShift: 0.0)) / (2.0 * step)
+            try expect(abs(fdBody - Vec2.dot(g, n)) <= 1e-4 * abs(fdBody), "r=\(radius) gap=\(gap): body gradient FD \(fdBody) vs \(Vec2.dot(g, n))")
+            let rate = world.externalRate(positions: [body.state.positions], frames: frames, obstacle: 0, nodeChange: Array(repeating: n, count: frames[0].nodes.count), weightChange: Array(repeating: 0.0, count: frames[0].nodes.count))
+            let fdWindow = (try energy(bodyShift: 0.0, windowShift: step) - energy(bodyShift: 0.0, windowShift: -step)) / (2.0 * step)
+            try expect(rate < 0.0 && abs(fdWindow - rate) <= 1e-4 * abs(fdWindow), "r=\(radius) gap=\(gap): dE/dW.n \(rate) must be negative and match FD \(fdWindow)")
+            energies.append(total.energy)
+            reverse.append(backward)
+            gradients.append(g.length)
+            lines.append("gap/h=\(gap / hContact) E=\(total.energy) |g|=\(g.length) dE/dW.n=\(rate) fdW=\(fdWindow) rows=\(total.rows.count)")
+        }
+        try expect(zip(energies, energies.dropFirst()).allSatisfy { $0 < $1 } && zip(gradients, gradients.dropFirst()).allSatisfy { $0 < $1 }, "r=\(radius): energy and gradient must grow as the gap closes")
+        // Divergence: b ~ h^2 log(h/d) and b' ~ h^2/d as d -> 0.
+        try expect(energies[5] / energies[3] > 1.9 && gradients[5] / gradients[3] > 90.0, "r=\(radius): barrier must diverge: E ratio \(energies[5] / energies[3]) |g| ratio \(gradients[5] / gradients[3])")
+        report.append("r=\(radius): " + lines.joined(separator: "; ") + " E(1e-4h)/E(1e-2h)=\(energies[5] / energies[3]) |g|(1e-4h)/|g|(1e-2h)=\(gradients[5] / gradients[3])")
+    }
+    print("W29 " + report.joined(separator: " | "))
+}
+
+private func testW30WindowCornerPush() throws {
+    let a = 0.01
+    let n = Vec2(x: 1.0, y: 1.0) / 2.0.squareRoot()
+    let speed = 0.3
+    var report: [String] = []
+    for radius in [0.0, 2e-3] {
+        let body = try diamondKernel(a: a, mass: 1e-3)
+        let start = cornerWindowRectangle(a: a, radius: radius, gap: 0.5 * hContact)
+        let travel = -speed * 0.1
+        let shift = WindowRectangle(left: n.x, right: n.x, bottom: n.y, top: n.y) * travel
+        let window = KinematicWindow(radius: radius, keyframes: [WindowKeyframe(time: 0.0, rectangle: start), WindowKeyframe(time: 0.1, rectangle: start + shift)])
+        var world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        let mid0 = (body.state.positions[0] + body.state.positions[1]) * 0.5
+        var minimumGap = Double.infinity
+        var maxRows = 0
+        var seedConstraints = 0
+        for frame in 0..<12 {
+            let result = world.step(gravity: .zero)
+            try expect(result.stopReason.isSuccess, "r=\(radius) frame \(frame): the corner push must advance: \(result.stopReason) \(String(describing: result.failure?.reason))")
+            for segment in result.segments {
+                minimumGap = min(minimumGap, segment.minimumExternalGap ?? .infinity)
+                maxRows = max(maxRows, segment.externalRows)
+                seedConstraints += segment.seedConstraints
+            }
+            try expect(world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "r=\(radius) frame \(frame): the end state must be legal")
+        }
+        let positions = world.bodies[0].kernel.state.positions
+        let mid = (positions[0] + positions[1]) * 0.5
+        let advance = Vec2.dot(mid - mid0, -n)
+        // The window corner travels 30 mm along -n; the edge midpoint must stay ahead of it with a positive gap.
+        try expect(minimumGap >= 0.01 * hContact && maxRows > 0 && advance >= abs(travel) - 1e-3, "r=\(radius): the edge must be pushed ahead of the corner with a positive gap: min gap \(minimumGap) rows \(maxRows) advance \(advance)")
+        report.append("r=\(radius) minGap/h=\(minimumGap / hContact) maxExternalRows=\(maxRows) seedConstraints=\(seedConstraints) midpointAdvance=\(advance) windowTravel=\(abs(travel))")
+    }
+    print("W30 " + report.joined(separator: " | "))
+}
+
+/// Window whose right edge moves outward at `speed` with keyframes every `interval` seconds until `stop`.
+private func wideningWindow(radius: Double, speed: Double, interval: Double, stop: Double, rect: WindowRectangle = windowRect) -> KinematicWindow {
+    let count = Int((stop / interval).rounded())
+    return KinematicWindow(radius: radius, keyframes: (0...count).map { k in
+        let t = Double(k) * interval
+        var r = rect
+        r.right += speed * t
+        return WindowKeyframe(time: t, rectangle: r)
+    })
+}
+
+private func splitFrame(_ window: KinematicWindow, at time: Double, interval: Int, spacing: Double = 5e-3) -> ExternalFrame {
+    window.frame(window.rectangle(at: time), splitCounts: window.splitCounts(interval: interval, spacing: spacing))
+}
+
+/// Rectangular slab (30 mm x 5 mm, corners only, fan-triangulated) below the bottom edge of `rect`: its top edge is
+/// parallel to the window edge at gap `gap`, centred at fraction `u` of the edge, so several window nodes face it.
+private func slabBelowBottomEdge(_ rect: WindowRectangle, u: Double, gap: Double, mass: Double = 1e-4) throws -> Kernel {
+    let cx = rect.left + u * (rect.right - rect.left)
+    let top = rect.bottom - gap
+    let boundary = [Vec2(x: cx - 0.015, y: top - 0.005), Vec2(x: cx + 0.015, y: top - 0.005), Vec2(x: cx + 0.015, y: top), Vec2(x: cx - 0.015, y: top)]
+    return try fanKernel(boundary: boundary, center: Vec2(x: cx, y: top - 0.0025), mu: 60.0, mass: mass)
+}
+
+/// The same slab resting above the top edge of `rect` at gap `gap` (bottom edge parallel to the window edge).
+private func slabAboveTopEdge(_ rect: WindowRectangle, u: Double, gap: Double, mass: Double = 1e-4) throws -> Kernel {
+    let cx = rect.left + u * (rect.right - rect.left)
+    let bottom = rect.top + gap
+    let boundary = [Vec2(x: cx - 0.015, y: bottom), Vec2(x: cx + 0.015, y: bottom), Vec2(x: cx + 0.015, y: bottom + 0.005), Vec2(x: cx - 0.015, y: bottom + 0.005)]
+    return try fanKernel(boundary: boundary, center: Vec2(x: cx, y: bottom + 0.0025), mu: 60.0, mass: mass)
+}
+
+private func testW31WindowResizeGeometry() throws {
+    let spacing = 5e-3
+    var report: [String] = []
+    for radius in [0.0, 2e-3] {
+        let window = wideningWindow(radius: radius, speed: 0.3, interval: 0.5, stop: 1.0)
+        // Split counts: fixed per keyframe interval at ceil(longest length in the interval / spacing).
+        let counts = (0...3).map { window.splitCounts(interval: $0, spacing: spacing) }
+        for interval in 1...2 {
+            let t0 = window.keyframes[interval - 1].time, t1 = window.keyframes[interval].time
+            let samples = (0...50).map { t0 + (t1 - t0) * Double($0) / 50.0 }
+            let polygons = samples.map { window.polygon(window.rectangle(at: $0)) }
+            for e in counts[interval].indices {
+                let lengths = polygons.map { ($0[(e + 1) % $0.count] - $0[e]).length }
+                let longest = lengths.max()!
+                try expect(counts[interval][e] == max(1, Int((longest / spacing * (1.0 - 1e-12)).rounded(.up))), "r=\(radius) interval \(interval) edge \(e): count must be ceil(max length / spacing)")
+            }
+            // Nodes affine in time: the node at the interval midpoint is the mean of the end nodes.
+            let start = splitFrame(window, at: t0, interval: interval), end = splitFrame(window, at: t1, interval: interval)
+            let middle = splitFrame(window, at: 0.5 * (t0 + t1), interval: interval)
+            let affine = zip(middle.nodes, zip(start.nodes, end.nodes)).map { ($0.0 - ($0.1.0 + $0.1.1) * 0.5).length }.max()!
+            try expect(affine <= 1e-15, "r=\(radius) interval \(interval): nodes must move affinely: \(affine)")
+            // Weights are the current arc-length shares and sum to the current perimeter; they vary continuously.
+            let perimeter = zip(middle.nodes, middle.nodes.dropFirst() + [middle.nodes[0]]).reduce(0.0) { $0 + ($1.1 - $1.0).length }
+            let weightSum = middle.weights.reduce(0.0, +)
+            let near = splitFrame(window, at: 0.5 * (t0 + t1) + 1e-9, interval: interval)
+            let jump = zip(near.weights, middle.weights).map { abs($0 - $1) }.max()!
+            try expect(abs(weightSum - perimeter) <= 1e-14 && jump <= 1e-9, "r=\(radius): weights must be continuous arc-length shares: sum \(weightSum) perimeter \(perimeter) jump \(jump)")
+        }
+        try expect(counts[1] != counts[2] && counts[2] == counts[3], "r=\(radius): the widening edges must gain pieces at t=0.5 and keep them after the last keyframe: \(zip(counts[1], counts[2]).filter { $0 != $1 })")
+        // Re-split at t = 0.5: the polygon is the same; for a body under the bottom edge I(A->W) is unchanged (collinear
+        // split) and only I(W->A) jumps; the jump is the booked resample energy of the World below.
+        let rect = window.rectangle(at: 0.5)
+        let body = try slabBelowBottomEdge(rect, u: 0.63, gap: 0.5 * hContact)
+        let world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        let old = [splitFrame(window, at: 0.5, interval: 1)]
+        let new = [splitFrame(window, at: 0.5, interval: 2)]
+        try expect(old[0].corners.map { old[0].nodes[$0] } == new[0].corners.map { new[0].nodes[$0] } && old[0].nodes.count < new[0].nodes.count, "the re-split must keep the polygon and add nodes")
+        func parts(_ frames: [ExternalFrame]) -> (forward: Double, reverse: Double) {
+            let layout = world.makeLayout(bodyIndices: [0], external: frames)
+            let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions], external: frames)
+            let p = world.externalParts(layout: layout, positions: positions, body: 0, obstacle: 0, frame: frames[0], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount)
+            return (p.first.flatMap { $0 }?.energy ?? 0.0, p.count > 1 ? (p[1]?.energy ?? 0.0) : 0.0)
+        }
+        let before = parts(old), after = parts(new)
+        let jump = world.externalEnergy(positions: [body.state.positions], external: new, obstacle: 0) - world.externalEnergy(positions: [body.state.positions], external: old, obstacle: 0)
+        try expect(before.forward > 0.0 && abs(after.forward - before.forward) <= 1e-12 * before.forward, "r=\(radius): I(A->W) must not change under the collinear re-split: \(before.forward) -> \(after.forward)")
+        try expect(after.reverse != before.reverse && abs(jump - (after.reverse - before.reverse)) <= 1e-12 * abs(before.reverse), "r=\(radius): the jump must be the I(W->A) change: \(jump) vs \(after.reverse - before.reverse)")
+        report.append("r=\(radius) bottomPieces=\(counts[1][4 * window.quarterSegments - 1])->\(counts[2][4 * window.quarterSegments - 1]) nodes=\(old[0].nodes.count)->\(new[0].nodes.count) I(A->W)=\(before.forward)->\(after.forward) I(W->A)=\(before.reverse)->\(after.reverse) dE_resample=\(jump)")
+    }
+    print("W31 " + report.joined(separator: " | "))
+}
+
+private func testW32WindowResizeWorkLedger() throws {
+    var report: [String] = []
+    for radius in [0.0, 2e-3] {
+        let window = wideningWindow(radius: radius, speed: 0.3, interval: 0.5, stop: 1.0)
+        // Slab fixed at x under the bottom edge, 0.7 of the way along it at t = 0.2, gap 0.4h: the bottom-edge nodes slide
+        // past its corners and their weights grow as the window widens.
+        let body = try slabBelowBottomEdge(window.rectangle(at: 0.2), u: 0.7, gap: 0.4 * hContact)
+        let world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        let x = [body.state.positions]
+        func frame(_ t: Double) -> ExternalFrame { splitFrame(window, at: t, interval: 1) }
+        func energy(_ t: Double) -> Double { world.externalEnergy(positions: x, external: [frame(t)], obstacle: 0) }
+        // Node and weight velocities of the interval (both affine in t).
+        let a = frame(0.1), b = frame(0.4)
+        let nodeRate = zip(b.nodes, a.nodes).map { ($0 - $1) / 0.3 }
+        let weightRate = zip(b.weights, a.weights).map { ($0 - $1) / 0.3 }
+        // Pointwise: dE/dW . dW/dt equals the central difference of E(x, W(t)); the weight term is a sizeable part.
+        var worst = 0.0
+        var weightShare = 0.0
+        for t in [0.16, 0.18, 0.2, 0.22, 0.24] {
+            let rate = world.externalRate(positions: x, frames: [frame(t)], obstacle: 0, nodeChange: nodeRate, weightChange: weightRate)
+            let nodeOnly = world.externalRate(positions: x, frames: [frame(t)], obstacle: 0, nodeChange: nodeRate, weightChange: Array(repeating: 0.0, count: weightRate.count))
+            let fd = (energy(t + 1e-6) - energy(t - 1e-6)) / 2e-6
+            worst = max(worst, abs(rate - fd) / abs(fd))
+            weightShare = max(weightShare, abs(rate - nodeOnly) / abs(rate))
+        }
+        try expect(worst <= 1e-5 && weightShare >= 0.05, "r=\(radius): dE/dW.dW/dt must equal the FD of E(x,W(t)) (worst rel \(worst)) with a weight term that matters (\(weightShare))")
+        // Pieces of 1/240 s at fixed x over [0.15, 0.2]: the path ledger of each piece equals E(x,W1) - E(x,W0), including
+        // pieces in which a node slides past a slab corner (a change on the time scale h/v, far below the piece).
+        let h = 1.0 / 240.0
+        var worstPiece = 0.0
+        var endPointWorst = 0.0
+        var total = 0.0
+        var subintervals = 0
+        let scale = abs(energy(0.15))
+        for k in 0..<12 {
+            let t0 = 0.15 + Double(k) * h, t1 = t0 + h
+            let work = world.pathExternalWork(x0: x, x1: x, from: [frame(t0)], to: [frame(t1)], obstacle: 0)
+            let exact = energy(t1) - energy(t0)
+            worstPiece = max(worstPiece, abs(work - exact) / scale)
+            let endPoint = world.endPointExternalWork(x1: x, from: [frame(t0)], to: [frame(t1)], obstacle: 0)
+            endPointWorst = max(endPointWorst, abs(endPoint - exact) / scale)
+            total += work
+            subintervals = max(subintervals, world.workSubintervals(x0: x, x1: x, from: frame(t0), to: frame(t1)))
+        }
+        let exactTotal = energy(0.15 + 12.0 * h) - energy(0.15)
+        try expect(worstPiece <= 1e-3 && abs(total - exactTotal) <= 1e-3 * scale, "r=\(radius): each piece's path ledger must equal the energy difference: worst \(worstPiece) of E, total \(total) vs \(exactTotal)")
+        // A slab touching the fixed left edge: its nodes and weights do not move, E(x, W(t)) is constant and no work may
+        // be booked, although the reaction force on the window is not zero (reaction times the right-edge motion would be).
+        let leftSlab = try fanKernel(
+            boundary: [Vec2(x: windowRect.left - 0.4 * hContact - 0.005, y: -0.03), Vec2(x: windowRect.left - 0.4 * hContact, y: -0.03),
+                       Vec2(x: windowRect.left - 0.4 * hContact, y: 0.0), Vec2(x: windowRect.left - 0.4 * hContact - 0.005, y: 0.0)],
+            center: Vec2(x: windowRect.left - 0.4 * hContact - 0.0025, y: -0.015), mu: 60.0, mass: 1e-4
+        )
+        let leftWorld = try World(bodies: [leftSlab], configuration: WorldConfiguration(windows: [window]))
+        let leftX = [leftSlab.state.positions]
+        let leftEnergy = leftWorld.externalEnergy(positions: leftX, external: [frame(0.2)], obstacle: 0)
+        let leftWork = leftWorld.pathExternalWork(x0: leftX, x1: leftX, from: [frame(0.2)], to: [frame(0.2 + h)], obstacle: 0)
+        let leftEndPoint = leftWorld.endPointExternalWork(x1: leftX, from: [frame(0.2)], to: [frame(0.2 + h)], obstacle: 0)
+        let reaction = leftWorld.externalRate(positions: leftX, frames: [frame(0.2)], obstacle: 0, nodeChange: Array(repeating: Vec2(x: 0.3 * h, y: 0.0), count: frame(0.2).nodes.count), weightChange: Array(repeating: 0.0, count: frame(0.2).nodes.count))
+        try expect(leftEnergy > 0.0 && leftEnergy == leftWorld.externalEnergy(positions: leftX, external: [frame(0.2 + h)], obstacle: 0) && leftWork == 0.0 && leftEndPoint == 0.0 && abs(reaction) > 0.0,
+                   "r=\(radius): a body on the fixed edge must receive no work: E \(leftEnergy) path \(leftWork) endPoint \(leftEndPoint) (reaction x right-edge motion \(reaction))")
+        report.append("r=\(radius) E(0.15)=\(scale) dE(0.15..0.2)=\(exactTotal) worstRateRelErr=\(worst) weightTermShare=\(weightShare) pathLedgerWorstPieceErr/E=\(worstPiece) endPointRuleWorstPieceErr/E=\(endPointWorst) ledgerTotal=\(total) maxSubintervals=\(subintervals) leftEdgeE=\(leftEnergy) leftEdgeWork=\(leftWork) reactionTimesRightEdgeMotion=\(reaction)")
+    }
+    print("W32 " + report.joined(separator: " | "))
+}
+
+private func testW33WindowResizeStep() throws {
+    var report: [String] = []
+    let gravity = Vec2(x: 0.0, y: -9.81)
+    for radius in [0.0, 2e-3] {
+        // A slab settles under gravity on the top edge of a static window for 0.5 s; then the window widens at 0.3 m/s
+        // (keyframes 0.5, 0.6, 0.7 s) and the top-edge nodes slide under the slab; re-splits at 0.5 and 0.6 s.
+        var keyframes = [WindowKeyframe(time: 0.0, rectangle: windowRect)]
+        for t in [0.5, 0.6, 0.7] {
+            var r = windowRect
+            r.right += 0.3 * (t - 0.5)
+            keyframes.append(WindowKeyframe(time: t, rectangle: r))
+        }
+        let window = KinematicWindow(radius: radius, keyframes: keyframes)
+        let body = try slabAboveTopEdge(windowRect, u: 0.5, gap: 0.5 * hContact, mass: 1e-4)
+        var world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        let masses = world.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
+        func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+        for frame in 0..<60 {
+            let result = world.step(gravity: gravity)
+            try expect(result.stopReason.isSuccess && result.segments.allSatisfy { $0.pathExternalWork == 0.0 && $0.resampleEnergy == 0.0 }, "r=\(radius) settle frame \(frame): \(result.stopReason)")
+        }
+        let start = world.bodies[0].kernel.state.positions
+        let kinetic0 = kinetic()
+        let stored0 = world.storedEnergy(positions: [start])
+        var work = 0.0, endPointWork = 0.0, resample = 0.0
+        var resampleTimes: [Double] = []
+        var minimumGap = Double.infinity
+        var before = world.committedExternal
+        var intervalsBefore = world.windowIntervals
+        var x0 = [start]
+        for frame in 60..<84 {
+            let result = world.step(gravity: gravity)
+            try expect(result.stopReason.isSuccess, "r=\(radius) frame \(frame): \(result.stopReason)")
+            for (i, segment) in result.segments.enumerated() {
+                work += segment.pathExternalWork
+                endPointWork += segment.externalWork
+                minimumGap = min(minimumGap, segment.minimumExternalGap ?? .infinity)
+                if segment.windowIntervals != intervalsBefore {
+                    resample += segment.resampleEnergy
+                    resampleTimes.append(segment.time - segment.h)
+                    // The booked jump is the potential change of the re-split at the committed start state.
+                    try expect(i == 0 && segment.resampleEnergy != 0.0, "fixture: the re-split must fall on a frame start and change the reverse integral: frame \(frame) piece \(i) dE \(segment.resampleEnergy)")
+                    let new = world.externalFrames(offsets: [], time: segment.time - segment.h, intervals: segment.windowIntervals)
+                    let direct = world.externalEnergy(positions: x0, external: new, obstacle: 0) - world.externalEnergy(positions: x0, external: before, obstacle: 0)
+                    try expect(abs(direct - segment.resampleEnergy) <= 1e-12 * abs(direct), "r=\(radius): booked resample \(segment.resampleEnergy) vs direct \(direct)")
+                } else if segment.resampleEnergy != 0.0 {
+                    throw TestFailure.assertion("r=\(radius): resample energy without a re-split")
+                }
+                intervalsBefore = segment.windowIntervals
+                before = world.committedExternal
+                x0 = world.bodies.map(\.kernel.state.positions)
+            }
+            try expect(world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "r=\(radius) frame \(frame): legal end state")
+        }
+        let end = world.bodies[0].kernel.state.positions
+        let stored1 = world.storedEnergy(positions: [end])
+        let gravityWork = zip(zip(end, start), masses).reduce(0.0) { $0 + $1.1 * Vec2.dot(gravity, $1.0.0 - $1.0.1) }
+        let balance = (kinetic() - kinetic0) + (stored1 - stored0) - gravityWork - resample
+        let residual = balance - work
+        let endPointResidual = balance - endPointWork
+        try expect(resampleTimes.count == 2 && abs(resampleTimes[0] - 0.5) < 1e-9 && abs(resampleTimes[1] - 0.6) < 1e-9 && minimumGap > 0.0, "r=\(radius): re-splits at 0.5 and 0.6 s with positive gaps: \(resampleTimes) \(minimumGap)")
+        report.append("r=\(radius) resampleTimes=\(resampleTimes) resampleEnergy=\(resample) pathExternalWork=\(work) endPointExternalWork=\(endPointWork) dKE=\(kinetic() - kinetic0) dStored=\(stored1 - stored0) gravityWork=\(gravityWork) pathResidual=\(residual) endPointResidual=\(endPointResidual) minGap/h=\(minimumGap / hContact)")
+    }
+    print("W33 " + report.joined(separator: " | "))
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -1711,6 +2253,13 @@ private enum WorldTestMain {
             ("W24 ground seed constraint", testW24GroundSeed),
             ("W25 seed projection mass metric and fixed particles", testW25SeedProjectionMetric),
             ("W26 dissipation ledger under refinement", testW26LedgerRefinement),
+            ("W27 window circumscribed polygon", testW27WindowPolygon),
+            ("W28 window SDF broad phase", testW28WindowBroadPhase),
+            ("W29 window corner barrier on an edge midpoint", testW29WindowCornerBarrier),
+            ("W30 window corner pushes an edge midpoint", testW30WindowCornerPush),
+            ("W31 window resize nodes, weights and re-split", testW31WindowResizeGeometry),
+            ("W32 window resize work ledger against E(x,W(t))", testW32WindowResizeWorkLedger),
+            ("W33 window resize step with re-split events", testW33WindowResizeStep),
         ]
         var failures = 0
         for (name, test) in tests {

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1838,7 +1838,7 @@
+     /// Acceptance of a solved segment: the end state is feasible against W1, the full space-time path (x0, W0) -> (x, W1)
+     /// is contact-free and every material triangle stays feasible along x0 -> x. Returns the first violation.
+     func acceptanceViolation(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
+-        if let violation = endStateViolation(x, external: w1) { return (violation, nil) }
++        if false, let violation = endStateViolation(x, external: w1) { return (violation, nil) }
+         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
+         let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
+         if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {

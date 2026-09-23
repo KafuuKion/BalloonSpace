@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -845,10 +845,6 @@
+         Self.accumulate(Self.sourceContact(
+             positions: positions, sources: layout.bodySources[first], weights: layout.bodySourceWeights[first], mu: mu,
+             target: layout.bodyTargets[second], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+-        ), into: &total)
+-        Self.accumulate(Self.sourceContact(
+-            positions: positions, sources: layout.bodySources[second], weights: layout.bodySourceWeights[second], mu: mu,
+-            target: layout.bodyTargets[first], dofByParticle: layout.dofByParticle, dofCount: layout.dofCount
+         ), into: &total)
+         return total
+     }
