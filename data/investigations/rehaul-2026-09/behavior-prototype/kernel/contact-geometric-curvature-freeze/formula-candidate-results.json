@@ -1,0 +1,102 @@
+{
+  "date": "2026-09-22",
+  "fixedEdgeDegeneration": {
+    "aRowNorm": 1.0,
+    "bRowNorm": 0.0,
+    "freeParticles": [
+      "v"
+    ],
+    "geometryRowAdded": false,
+    "passed": true
+  },
+  "mode": "candidate",
+  "passed": true,
+  "results": [
+    {
+      "aRowNorm": 1.2580075694567232,
+      "aValueMeters": -0.008000914975509357,
+      "bRowNorm": 1.414213562373095,
+      "bValueMeters": -0.0009149764433727774,
+      "barrierFirstDerivativeNewtons": -20977561694.456043,
+      "barrierSecondDerivativeNewtonsPerMeter": 2.574670216433738e+22,
+      "checks": {
+        "interiorProjection": true,
+        "negativeEigenvalue": true,
+        "positiveEigenvalue": true,
+        "psdIncrementPositive": true,
+        "rowsOrthogonal": true,
+        "secondDerivativeMatchesCross": true
+      },
+      "dSecondABMeters": -0.0007176441505436738,
+      "dSecondCrossMeters": -0.0007176441505436739,
+      "distanceMeters": 8.14765036692214e-13,
+      "lambdaMinusJoules": -1829291197059.2344,
+      "lambdaPlusJoules": 1829291197141.3594,
+      "mode": "candidate",
+      "name": "frame265-substep0-outer0-vertex34-edge11-12",
+      "passed": true,
+      "psdDirectionalIncrementJoules": 44907001.427213445,
+      "qDotDirectionMeters": -0.004954679949448288,
+      "uJoules": 1829291197100.2969,
+      "vJoules": 82.12522220019306
+    },
+    {
+      "aRowNorm": 1.2580862840183313,
+      "aValueMeters": -0.007996151218022954,
+      "bRowNorm": 1.4142135623730951,
+      "bValueMeters": -0.000914318001486128,
+      "barrierFirstDerivativeNewtons": -1105978073.2516203,
+      "barrierSecondDerivativeNewtonsPerMeter": 7.156074158398886e+19,
+      "checks": {
+        "interiorProjection": true,
+        "negativeEigenvalue": true,
+        "positiveEigenvalue": true,
+        "psdIncrementPositive": true,
+        "rowsOrthogonal": true,
+        "secondDerivativeMatchesCross": true
+      },
+      "dSecondABMeters": -0.0007166938710354512,
+      "dSecondCrossMeters": -0.0007166938710354515,
+      "distanceMeters": 1.545455158014167e-11,
+      "lambdaMinusJoules": -96448919770.51762,
+      "lambdaPlusJoules": 96448919852.64421,
+      "mode": "candidate",
+      "name": "frame265-substep0-outer1-vertex34-edge11-12",
+      "passed": true,
+      "psdDirectionalIncrementJoules": 2364568.878790152,
+      "qDotDirectionMeters": -0.004951391884767991,
+      "uJoules": 96448919811.58092,
+      "vJoules": 82.12658654621025
+    },
+    {
+      "aRowNorm": 1.2581055758579607,
+      "aValueMeters": -0.007997436577481972,
+      "bRowNorm": 1.4142135623730951,
+      "bValueMeters": -0.0009143608602627004,
+      "barrierFirstDerivativeNewtons": -1080117895.4538407,
+      "barrierSecondDerivativeNewtonsPerMeter": 6.825326373038377e+19,
+      "checks": {
+        "interiorProjection": true,
+        "negativeEigenvalue": true,
+        "positiveEigenvalue": true,
+        "psdIncrementPositive": true,
+        "rowsOrthogonal": true,
+        "secondDerivativeMatchesCross": true
+      },
+      "dSecondABMeters": -0.0007168409965029385,
+      "dSecondCrossMeters": -0.0007168409965029384,
+      "distanceMeters": 1.5824577697488414e-11,
+      "lambdaMinusJoules": -94194957238.80539,
+      "lambdaPlusJoules": 94194957320.93167,
+      "mode": "candidate",
+      "name": "frame384-substep0-outer0-vertex34-edge11-12",
+      "passed": true,
+      "psdDirectionalIncrementJoules": 2309939.7196536777,
+      "qDotDirectionMeters": -0.004952066823972463,
+      "uJoules": 94194957279.86853,
+      "vJoules": 82.12627031779712
+    }
+  ],
+  "source": "/private/tmp/balloon-v2-kernel/data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-distance-precision/fixtures.json",
+  "taskID": "contact-geometric-curvature-freeze-2026-09-22"
+}

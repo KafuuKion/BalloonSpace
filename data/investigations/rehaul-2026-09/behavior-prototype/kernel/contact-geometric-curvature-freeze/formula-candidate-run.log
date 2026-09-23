@@ -1,0 +1,4 @@
+candidate frame265-substep0-outer0-vertex34-edge11-12 passed=True d2AB=-0.0007176441505436738 d2Cross=-0.00071764415054367391 lambdaPlus=1829291197141.3594 psd=44907001.427213445
+candidate frame265-substep0-outer1-vertex34-edge11-12 passed=True d2AB=-0.00071669387103545125 d2Cross=-0.00071669387103545147 lambdaPlus=96448919852.644211 psd=2364568.8787901518
+candidate frame384-substep0-outer0-vertex34-edge11-12 passed=True d2AB=-0.00071684099650293849 d2Cross=-0.00071684099650293838 lambdaPlus=94194957320.931671 psd=2309939.7196536777
+fixed-edge passed=True aNorm=1 bNorm=0 added=False

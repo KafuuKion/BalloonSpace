@@ -48,3 +48,8 @@ positiveEigenvector = (u, lambdaPlus) / hypot(u, lambdaPlus)
 在相同冻结输入上比较当前近似和候选的未缩步方向、真实gradient内积、材料可行性、CCD尺度、line search尺度、实际能量下降和停止原因。记录实际结果，不能为了通过修改预算或设置一个事后门限。旧失败若没有逐位重现，应如实记载，不多轮追逐舍入分支。
 
 若候选在该实际输入上改善接受步与推进，提交离线证据后再接入正式原型并跑既有数学回归、notes前缀与完整手势。若新小系统数值失败或没有改善，保存反例，不加下一层补偿。只有完整跟随、可见局部形变及松手恢复改善，才能进入原有round与treble回归；零交叉或有限数值本身不代表通过。
+
+
+## 当前状态（2026-09-23）
+
+冻结证据已从提交`dfd2acd`保存至`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-geometric-curvature-freeze/`。公式红绿3/3、故意漏行0/3；frame42 base stalled、candidate completed且16个outer全部接受，line search零折半，但单帧最大位移84.2996mm。因此只称冻结推进，不称动态成功。正式Kernel接入及真实完整动态仍待完成和验证。1.x仍为1.2.2build16，未改动。
