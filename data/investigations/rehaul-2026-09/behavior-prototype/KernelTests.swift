@@ -298,6 +298,111 @@ private func testSelfContactNearZeroInteriorDistanceGradientPrecision() throws {
     try expectNear((endpointEvaluation.normal - endpointDelta / endpointDelta.length).length, 0.0, tolerance: 1e-14, "endpoint normal must use the direct point-point difference")
 }
 
+private struct ContactCurvatureFixtures: Decodable {
+    struct Case: Decodable {
+        let name: String
+        let edge0: [Double]
+        let edge1: [Double]
+        let vertex: [Double]
+        let edge0Direction: [Double]
+        let edge1Direction: [Double]
+        let vertexDirection: [Double]
+    }
+    let cases: [Case]
+}
+
+private func testContactGeometricCurvatureMatchesIndependentCrossDerivative() throws {
+    let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("kernel/contact-distance-precision/fixtures.json")
+    let fixtures = try JSONDecoder().decode(ContactCurvatureFixtures.self, from: Data(contentsOf: source))
+    try expect(fixtures.cases.count == 3, "curvature regression must use all three saved real directions")
+    // Independent frozen values: kernel/contact-geometric-curvature-freeze/formula-candidate-results.json.
+    let expectedEigenvalues = [1.829291197141359e12, 9.644891985264421e10, 9.419495732093167e10]
+    let expectedIncrements = [4.490700142721345e7, 2.364568878790152e6, 2.309939719653678e6]
+    let stiffness = SelfContactBarrier.areaWeightedStiffness(
+        shearModulusMu2D: 73.94816028131501, normalAreaShare: 0.0002311313909900206
+    )
+    func vec(_ components: [Double]) -> Vec2 { Vec2(x: components[0], y: components[1]) }
+    for (caseIndex, fixture) in fixtures.cases.enumerated() {
+        let edge0 = vec(fixture.edge0)
+        let edge1 = vec(fixture.edge1)
+        let vertex = vec(fixture.vertex)
+        let da = vec(fixture.edge0Direction)
+        let db = vec(fixture.edge1Direction)
+        let dv = vec(fixture.vertexDirection)
+        let edge = edge1 - edge0
+        let relative = vertex - edge0
+        let edgeMotion = db - da
+        let relativeMotion = dv - da
+        let length = edge.length
+        let c0 = Vec2.cross(edge, relative)
+        let c1 = Vec2.cross(edgeMotion, relative) + Vec2.cross(edge, relativeMotion)
+        let c2 = Vec2.cross(edgeMotion, relativeMotion)
+        let edgeDotMotion = Vec2.dot(edge, edgeMotion)
+        let sign = c0 >= 0.0 ? 1.0 : -1.0
+        let crossSecond = sign * (
+            2.0 * c2 / length
+            - 2.0 * c1 * edgeDotMotion / pow(length, 3.0)
+            - c0 * edgeMotion.lengthSquared / pow(length, 3.0)
+            + 3.0 * c0 * edgeDotMotion * edgeDotMotion / pow(length, 5.0)
+        )
+        guard let distance = SelfContactBarrier.pointEdgeDistance(vertex: vertex, edge0: edge0, edge1: edge1) else {
+            throw TestFailure.assertion("saved contact distance must exist: \(fixture.name)")
+        }
+        try expect(distance.edgeParameter > 0.0 && distance.edgeParameter < 1.0, "saved contact must project into the edge: \(fixture.name)")
+        let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: stiffness)
+        guard let row = ContactGeometricCurvature.positiveRow(
+            edge0: edge0, edge1: edge1, distance: distance,
+            firstDerivative: barrier.firstDerivative, free: [true, true, true]
+        ) else { throw TestFailure.assertion("interior contact must add positive curvature: \(fixture.name)") }
+        let tangent = edge / length
+        let a = Vec2.dot(tangent, dv - da * (1.0 - distance.edgeParameter) - db * distance.edgeParameter)
+        let b = Vec2.dot(distance.normal, db - da)
+        let abSecond = -2.0 * a * b / length - distance.distance * b * b / (length * length)
+        try expectNear(abSecond, crossSecond, tolerance: 1e-15, "A/B distance second derivative must match independent cross formula: \(fixture.name)")
+        let qDirection = Vec2.dot(row.jacobian[0], dv) + Vec2.dot(row.jacobian[1], da) + Vec2.dot(row.jacobian[2], db)
+        try expect(row.secondDerivative > 0.0 && row.secondDerivative * qDirection * qDirection > 0.0,
+                   "saved direction must receive positive curvature: \(fixture.name)")
+        try expectNear(row.secondDerivative, expectedEigenvalues[caseIndex], tolerance: 1e-9 * expectedEigenvalues[caseIndex],
+                       "positive eigenvalue must match frozen independent result: \(fixture.name)")
+        try expectNear(row.secondDerivative * qDirection * qDirection, expectedIncrements[caseIndex],
+                       tolerance: 1e-9 * expectedIncrements[caseIndex],
+                       "directional PSD increment must match frozen independent result: \(fixture.name)")
+    }
+}
+
+private func testContactGeometricCurvatureRespectsFreeDOFAndEndpoints() throws {
+    let edge0 = Vec2(x: -1e-4, y: 0.0)
+    let edge1 = Vec2(x: 1e-4, y: 0.0)
+    let vertex = Vec2(x: 0.0, y: 0.5 * SelfContactBarrier.activationDistance)
+    let distance = SelfContactBarrier.pointEdgeDistance(vertex: vertex, edge0: edge0, edge1: edge1)!
+    let first = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: 1.0).firstDerivative
+    try expect(ContactGeometricCurvature.positiveRow(
+        edge0: edge0, edge1: edge1, distance: distance, firstDerivative: first, free: [true, false, false]
+    ) == nil, "two fixed edge particles must leave no positive geometric curvature")
+    let partial = ContactGeometricCurvature.positiveRow(
+        edge0: edge0, edge1: edge1, distance: distance, firstDerivative: first, free: [true, true, false]
+    )
+    try expect(partial != nil && partial!.jacobian[2] == .zero, "fixed DOF must be removed before positive eigenspace projection")
+    let q = partial!.jacobian
+    let qNormSquared = q.reduce(0.0) { $0 + $1.lengthSquared }
+    try expectNear(qNormSquared, 1.0, tolerance: 1e-14, "free-DOF positive eigenvector must be normalized")
+    let tangent = (edge1 - edge0) / (edge1 - edge0).length
+    let a = Vec2.dot(tangent, q[0] - q[1] * (1.0 - distance.edgeParameter))
+    let b = Vec2.dot(distance.normal, -q[1])
+    let length = (edge1 - edge0).length
+    let qDistanceSecond = -2.0 * a * b / length - distance.distance * b * b / (length * length)
+    try expectNear(first * qDistanceSecond, partial!.secondDerivative,
+                   tolerance: 1e-12 * partial!.secondDerivative,
+                   "free-DOF row must be the positive eigenvector of the true distance Hessian")
+    let endpointVertex = Vec2(x: 1.05e-4, y: 2e-6)
+    let endpoint = SelfContactBarrier.pointEdgeDistance(vertex: endpointVertex, edge0: edge0, edge1: edge1)!
+    let endpointFirst = SelfContactBarrier.evaluate(distance: endpoint.distance, stiffnessKappa: 1.0).firstDerivative
+    try expect(ContactGeometricCurvature.positiveRow(
+        edge0: edge0, edge1: edge1, distance: endpoint, firstDerivative: endpointFirst, free: [true, true, true]
+    ) == nil, "endpoint contact must not add a positive geometric row")
+}
+
 private func testAreaWeightedSelfContactBarrierScaleAndBalance() throws {
     let vertex = Vec2(x: 0.005, y: 0.6 * SelfContactBarrier.activationDistance)
     let edge0 = Vec2(x: -0.01, y: 0.0)
@@ -1470,6 +1575,95 @@ private func testContactAndSharedAreaLowRankSolveMatchesDirectAssembly() throws 
     )
 }
 
+private func testContactCurvatureAndSharedAreaSolveMatchesDirectAssembly() throws {
+    let positions = [
+        Vec2(x: -1e-4, y: 0.0), Vec2(x: 1e-4, y: 0.0), Vec2(x: 1e-4, y: 1.2e-4),
+        Vec2(x: 0.0, y: 0.5 * SelfContactBarrier.activationDistance), Vec2(x: -1e-4, y: 0.8e-4),
+        Vec2(x: 2e-4, y: 2e-4), Vec2(x: 3e-4, y: 2e-4), Vec2(x: 2e-4, y: 3e-4),
+    ]
+    let ring = Ring(indices: [0, 1, 2, 3, 4], role: .outer)
+    let area = Geometry.netArea(positions: positions, rings: [ring])
+    let shape = try TriangleShapeConstraint(i0: 5, i1: 6, i2: 7, referencePositions: positions, shearModulusMu2D: 1.0)
+    let reference = ReferenceShape(
+        restPositions: positions, rings: [ring], distanceConstraints: [], angleConstraints: [],
+        fillCurve: FillCurve(deflatedArea: area, normalArea: area, maxArea: area),
+        neck: nil, triangleConstraints: [shape]
+    )
+    let dt = 0.1
+    let inverseMass = 1e7
+    let massCoefficient = (1.0 / inverseMass) / (dt * dt)
+    let distance = SelfContactBarrier.pointEdgeDistance(vertex: positions[3], edge0: positions[0], edge1: positions[1])!
+    let barrier = SelfContactBarrier.evaluate(distance: distance.distance, stiffnessKappa: 1.0)
+    let contactJ = [distance.edge0Gradient.x, distance.edge0Gradient.y, distance.vertexGradient.x, distance.vertexGradient.y]
+    let desiredGradient = [5e-13, -2e-13, 3e-13, 4e-13]
+    var velocities = Array(repeating: Vec2.zero, count: positions.count)
+    velocities[0] = Vec2(
+        x: (barrier.firstDerivative * contactJ[0] - desiredGradient[0]) / (massCoefficient * dt),
+        y: (barrier.firstDerivative * contactJ[1] - desiredGradient[1]) / (massCoefficient * dt)
+    )
+    velocities[3] = Vec2(
+        x: (barrier.firstDerivative * contactJ[2] - desiredGradient[2]) / (massCoefficient * dt),
+        y: (barrier.firstDerivative * contactJ[3] - desiredGradient[3]) / (massCoefficient * dt)
+    )
+    var inverseMasses = Array(repeating: 0.0, count: positions.count)
+    inverseMasses[0] = inverseMass
+    inverseMasses[3] = inverseMass
+    var kernel = try Kernel(
+        state: ParticleState(positions: positions, velocities: velocities, inverseMasses: inverseMasses),
+        reference: reference,
+        parameters: KernelParameters(areaCompliance: 1e9, dampingRate: 0.0)
+    )
+    guard let curvature = ContactGeometricCurvature.positiveRow(
+        edge0: positions[0], edge1: positions[1], distance: distance,
+        firstDerivative: barrier.firstDerivative, free: [true, true, false]
+    ) else { throw TestFailure.assertion("direct solve fixture must have a positive curvature row") }
+    let curvatureJ = [curvature.jacobian[1].x, curvature.jacobian[1].y,
+                      curvature.jacobian[0].x, curvature.jacobian[0].y]
+    func polygonAreaGradient(_ index: Int) -> Vec2 {
+        let previous = positions[(index + 4) % 5]
+        let next = positions[(index + 1) % 5]
+        return Vec2(x: 0.5 * (next.y - previous.y), y: 0.5 * (previous.x - next.x))
+    }
+    let area0 = polygonAreaGradient(0)
+    let area3 = polygonAreaGradient(3)
+    let areaJ = [area0.x, area0.y, area3.x, area3.y]
+    var matrix = (0..<4).map { row in (0..<4).map { column in row == column ? massCoefficient : 0.0 } }
+    for row in 0..<4 {
+        for column in 0..<4 {
+            matrix[row][column] += barrier.secondDerivative * contactJ[row] * contactJ[column]
+                + 1e-9 * areaJ[row] * areaJ[column]
+                + curvature.secondDerivative * curvatureJ[row] * curvatureJ[column]
+        }
+    }
+    var right = desiredGradient.map { -$0 }
+    for pivot in 0..<4 {
+        let largest = (pivot..<4).max { abs(matrix[$0][pivot]) < abs(matrix[$1][pivot]) }!
+        matrix.swapAt(pivot, largest)
+        right.swapAt(pivot, largest)
+        for row in (pivot + 1)..<4 {
+            let multiple = matrix[row][pivot] / matrix[pivot][pivot]
+            for column in pivot..<4 { matrix[row][column] -= multiple * matrix[pivot][column] }
+            right[row] -= multiple * right[pivot]
+        }
+    }
+    var expected = Array(repeating: 0.0, count: 4)
+    for row in (0..<4).reversed() {
+        expected[row] = (right[row] - ((row + 1)..<4).reduce(0.0) { $0 + matrix[row][$1] * expected[$1] }) / matrix[row][row]
+    }
+    try expect(expected.allSatisfy { abs($0) < 1e-7 }, "direct solve fixture must take one submicron outer step")
+    let result = try kernel.stepGlobalMaterialExperiment(
+        dt: dt, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .barrier
+    )
+    try expect(result.failure == nil && result.stopReason == .converged && result.outerDiagnostics.count == 1,
+               "curvature and shared-area fixture must converge in one outer step")
+    let actual = [kernel.state.positions[0].x - positions[0].x, kernel.state.positions[0].y - positions[0].y,
+                  kernel.state.positions[3].x - positions[3].x, kernel.state.positions[3].y - positions[3].y]
+    for index in 0..<4 {
+        try expectNear(actual[index], expected[index], tolerance: 1e-12,
+                       "actual Schur solve must include positive contact curvature at DOF \(index)")
+    }
+}
+
 private func testSharedCavityCompressionChangesPressureAndFarBoundaryWork() throws {
     let goal = 1.2
     let alpha = 0.05
@@ -1538,6 +1732,8 @@ private enum KernelTestMain {
             ("static segment dimensioned tolerance", testStaticSegmentIntersectionUsesDimensionedTolerance),
             ("self-contact barrier math", testSelfContactBarrierDerivativesAndBalance),
             ("self-contact near-zero interior gradient", testSelfContactNearZeroInteriorDistanceGradientPrecision),
+            ("contact geometric curvature cross derivative", testContactGeometricCurvatureMatchesIndependentCrossDerivative),
+            ("contact geometric curvature free DOF and endpoints", testContactGeometricCurvatureRespectsFreeDOFAndEndpoints),
             ("area-weighted self-contact math", testAreaWeightedSelfContactBarrierScaleAndBalance),
             ("discrete compliance normalization", testComplianceUsesDiscreteLengthNormalization),
             ("fill changes only area goal", testFillChangesOnlyAreaGoal),
@@ -1576,6 +1772,7 @@ private enum KernelTestMain {
             ("shared cavity rank-one analytic triangle", testSharedCavityAreaRankOneAnalyticTriangle),
             ("shared cavity pressure far-boundary work", testSharedCavityCompressionChangesPressureAndFarBoundaryWork),
             ("contact and shared-area low-rank direct match", testContactAndSharedAreaLowRankSolveMatchesDirectAssembly),
+            ("contact curvature and shared-area direct match", testContactCurvatureAndSharedAreaSolveMatchesDirectAssembly),
         ]
 
         var failures = 0

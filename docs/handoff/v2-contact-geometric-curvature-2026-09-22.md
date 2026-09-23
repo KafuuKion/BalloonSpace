@@ -52,4 +52,11 @@ positiveEigenvector = (u, lambdaPlus) / hypot(u, lambdaPlus)
 
 ## 当前状态（2026-09-23）
 
-冻结证据已从提交`dfd2acd`保存至`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-geometric-curvature-freeze/`。公式红绿3/3、故意漏行0/3；frame42 base stalled、candidate completed且16个outer全部接受，line search零折半，但单帧最大位移84.2996mm。因此只称冻结推进，不称动态成功。正式Kernel接入及真实完整动态仍待完成和验证。1.x仍为1.2.2build16，未改动。
+冻结证据已从提交`dfd2acd`保存至`data/investigations/rehaul-2026-09/behavior-prototype/kernel/contact-geometric-curvature-freeze/`。公式红绿3/3、故意漏行0/3；frame42 base stalled、candidate completed且16个outer全部接受，line search零折半，但单帧最大位移84.2996mm。因此只称冻结推进，不称动态成功；该冻结试验本身不包含正式数据原型接入或完整动态结果。1.x仍为1.2.2build16，未改动。
+
+
+## 决策263进度（2026-09-23）
+
+接触几何正曲率行已接入独立`behavior-prototype/Kernel.swift`数据原型，来源提交`847fcfe`，本次按显式路径归档两份源码快照及`kernel/contact-geometric-curvature/`。数学门50/50通过；故意漏掉正式组装行时为49/50，唯一失败是独立小系统矩阵回归，说明实际Schur组装需要该低秩行。能量、gradient、参数、CCD和每子步8次outer预算均未改动。既有测试日志已留档，本次未重跑测试。notes真实动态由另一Sol执行中，尚无结果，不据此宣称动态通过。
+
+决策265的接触离散反例仍未修复，统一接触模型选择待定，见`docs/handoff/v2-contact-discretization-review-2026-09-23.md`。

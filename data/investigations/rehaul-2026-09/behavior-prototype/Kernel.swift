@@ -1057,6 +1057,44 @@ public enum SelfContactBarrier {
     }
 }
 
+struct ContactGeometricCurvatureRow {
+    let secondDerivative: Double
+    let jacobian: [Vec2] // vertex, edge0, edge1
+}
+
+enum ContactGeometricCurvature {
+    static func positiveRow(
+        edge0: Vec2,
+        edge1: Vec2,
+        distance: PointEdgeDistanceEvaluation,
+        firstDerivative: Double,
+        free: [Bool]
+    ) -> ContactGeometricCurvatureRow? {
+        guard distance.edgeParameter > 0.0, distance.edgeParameter < 1.0, firstDerivative < 0.0 else { return nil }
+        precondition(free.count == 3)
+        let edge = edge1 - edge0
+        let length = edge.length
+        let tangent = edge / length
+        let normal = distance.normal
+        let parameter = distance.edgeParameter
+        let a = [tangent, -tangent * (1.0 - parameter), -tangent * parameter]
+        let b = [Vec2.zero, -normal, normal]
+        let aNorm = sqrt(zip(a, free).reduce(0.0) { $0 + ($1.1 ? $1.0.lengthSquared : 0.0) })
+        let bNorm = sqrt(zip(b, free).reduce(0.0) { $0 + ($1.1 ? $1.0.lengthSquared : 0.0) })
+        guard aNorm > 0.0, bNorm > 0.0 else { return nil }
+        let u = (-firstDerivative / length) * aNorm * bNorm
+        let v = (-firstDerivative * distance.distance / (length * length)) * bNorm * bNorm
+        let lambdaPlus = 0.5 * (v + hypot(v, 2.0 * u))
+        let eigenvectorNorm = hypot(u, lambdaPlus)
+        let aWeight = u / eigenvectorNorm
+        let bWeight = lambdaPlus / eigenvectorNorm
+        let jacobian = a.indices.map { index in
+            free[index] ? a[index] * (aWeight / aNorm) + b[index] * (bWeight / bNorm) : .zero
+        }
+        return ContactGeometricCurvatureRow(secondDerivative: lambdaPlus, jacobian: jacobian)
+    }
+}
+
 enum FeasibleAreaStep {
     static let safetyFraction = 0.9
 
@@ -1837,6 +1875,19 @@ public struct Kernel: Sendable {
                         firstDerivative: barrier.firstDerivative,
                         secondDerivative: barrier.secondDerivative,
                         jacobian: jacobian
+                    ))
+                }
+                if let curvature = ContactGeometricCurvature.positiveRow(
+                    edge0: positions[pair.edge0],
+                    edge1: positions[pair.edge1],
+                    distance: distance,
+                    firstDerivative: barrier.firstDerivative,
+                    free: indices.map { dofByParticle[$0] >= 0 }
+                ) {
+                    lowRankRows.append(GlobalLowRankRow(
+                        firstDerivative: 0.0,
+                        secondDerivative: curvature.secondDerivative,
+                        jacobian: entries(indices: indices, gradients: curvature.jacobian)
                     ))
                 }
             }
