@@ -1,0 +1,9 @@
+Captured UTC: 2026-09-23T02:46:47.478428+00:00
+Architecture: arm64
+Python-reported logical CPUs: 10
+Swift compiler: Apple Swift version 6.3.3 (swiftlang-6.3.3.1.3 clang-2100.1.1.101)
+Target: arm64-apple-macosx26.0
+Uptime/load at start: 10:46  2 users, load averages: 11.57 9.67 8.42
+Parallel compile process inventory: unavailable; sandbox denied ps. This task launches one runner at a time and no own parallel compiles.
+Runner compiler flags: -swift-version 6 -warnings-as-errors -O -framework Accelerate
+Uptime/load after sequential regression runs: 10:57  2 users, load averages: 6.15 6.51 7.14
