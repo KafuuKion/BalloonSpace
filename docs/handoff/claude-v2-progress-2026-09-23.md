@@ -73,6 +73,8 @@
 
 边界阻力合入集成分支完成（`wf_6f7334aa-4a2`，分支`claude/v2-integ-bfd-2026-09-24`头`9e3bfd4`）：冲突只在World与WorldTests，两侧并存；集成分支41处World构造固定为.decision270后，101门与479169a、82门与62b0282在确定性哈希下逐行相同；WorldTests 128门四份全过；新增组合门W68至W72；红控270个（RB1至RB49、RY1至RY9），29个单独验证变红；审查确认I1至I3并修复（W69加Newton目标的力矩平衡）。编排者对`9e3bfd4`后台跑全量红控（任务P3-INTEG-BFD-RED，约4至5小时）。同时在另一worktree（`.claude/worktrees/v2-integ-bfd-fix-2026-09-25`，分支`claude/v2-integ-bfd-fix-2026-09-25`，`wf_15ae56c0-b54`）补做：RX16的W67(e)逐段独立核对、RX7登记改W62、朝向保持随变质量重定基（裁决19）、wall与combo动态在BFD开时复跑；全量跑完后合并补做分支，再重跑受影响红控，然后合入main并一并登记决策。
 
+补做分支完成（`wf_15ae56c0-b54`，头`53cd666`）：W67(e)逐段独立核对摩擦耗散（RX16变红）、RX7登记改W62、朝向保持随变质量重定基（新门W73、红控RY11与RY12）、wall与combo在BFD开时复跑（0交叉0拆分，GD2反转判据与φ_f=0相同仍不过）；WorldTests 129门四份全过。编排者挂了后台链：全量P3-INTEG-BFD-RED结束后，自动在补做worktree以独立构建目录重跑受影响的36个红控（任务P3-INTEG-BFD-FIX-RED）。串行下一条SSF-Q67批开跑（`wf_1a42f5d1-0fa`，worktree`.claude/worktrees/v2-ssf-q67-2026-09-25`，分支`claude/v2-ssf-q67-2026-09-25`，基点main`594e4c8`）：生成器Q67颈部项与Q68极限分数0.995（数值不稳时按需求方补充取0.985到0.995之间能稳定收敛的最高值）、资产字段、认证C8、C11、C12、P3ChamberResponse的stretchArea、七资产重出与极限处的收敛检查。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
