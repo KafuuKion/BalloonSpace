@@ -7364,6 +7364,9 @@ private func testW62FrictionOnlyOnAdmittedPairs() throws {
     let touchingCross = frameKinds(touching)[.cross, default: 0]
     try expect(touchingCross > 0, "(a) the same discs admitted 0.5 h apart must build cross frames: \(touchingCross)")
     for piece in 0..<24 {
+        // The frames the piece would build at its start (checked before the step, which also asserts it per island).
+        let startCross = frameKinds(excluded)[.cross, default: 0]
+        try expect(startCross == 0, "(a) piece \(piece): an excluded pair must build no cross frame at the piece start: \(startCross)")
         let r = excluded.step(dt: hSegment, substeps: 1, gravity: .zero)
         let q = frictionless.step(dt: hSegment, substeps: 1, gravity: .zero)
         try expect(r.stopReason.isSuccess && q.stopReason.isSuccess && r.segments.allSatisfy { $0.frictionFrames == 0 },
@@ -7413,7 +7416,9 @@ private func testW63SeparationAndFrictionOnOnePair() throws {
     // friction within h) and no E_sep. Two discs overlap by 200 mm^2 at rest, zero gravity, default friction, A (back)
     // returns to the normal layer: every piece before the admission builds no frame, stores E_sep(x1) > 0 and is bitwise
     // the frictionless World; the admission happens at the same piece in both, books separationRelease = 0 (disjoint domains)
-    // and builds frames exactly when E_AB(x0) > 0; afterwards no piece stores E_sep.
+    // and builds frames exactly when E_AB(x0) > 0; afterwards no piece stores E_sep. (b) The C9 sequence of W67 (two
+    // discs meeting at 0.2 m/s each, A to front, normal, back, normal) in pieces of 1/960 s: every piece in which the pair is
+    // deferred builds no friction frame, while its vertices sweep through B's boundary (and so through the band h).
     let a = try layerDisc(center: .zero)
     let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
     let b = translated(a, by: Vec2(x: offset, y: 0.0))
@@ -7456,7 +7461,26 @@ private func testW63SeparationAndFrictionOnOnePair() throws {
         }
     }
     guard let at = admittedAt else { throw TestFailure.assertion("the pair must be admitted within 2.5 s") }
-    print("W63 deferredPieces=\(deferredPieces) maxEsep=\(maxSeparation) admittedAtPiece=\(at) admissionEnergy=\(admissionEnergy) admissionFrames=\(admissionFrames) framePiecesAfter120=\(framePiecesAfter)")
+    var sweep = try World(bodies: [
+        try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0), airDrag: 1e-2),
+        try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0), airDrag: 1e-2),
+    ], configuration: withFriction())
+    let commands: [Int: WorldLayer] = [2: .front, 8: .normal, 11: .back, 13: .normal]
+    var sweepDeferred = 0, sweepFramePieces = 0
+    for piece in 0..<(72 * 8) {
+        if piece % 8 == 0, let layer = commands[piece / 8] { sweep.setLayer(layer, body: 0) }
+        let r = sweep.step(dt: frameDt / 8.0, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments.count == 1, "(b) piece \(piece): \(r.stopReason)")
+        // Transitions happen only at a piece start, so the committed state is the state of the whole piece.
+        if sweep.pairState(0, 1) == .deferred {
+            sweepDeferred += 1
+            try expect(r.segments[0].frictionFrames == 0, "(b) piece \(piece): a deferred pair must build no friction frame: \(r.segments[0].frictionFrames)")
+        } else if r.segments[0].frictionFrames > 0 {
+            sweepFramePieces += 1
+        }
+    }
+    try expect(sweepDeferred >= 16 && sweepFramePieces > 0, "(b) the sweep must defer the pair and collide with friction: deferred \(sweepDeferred), frame pieces \(sweepFramePieces)")
+    print("W63 deferredPieces=\(deferredPieces) maxEsep=\(maxSeparation) admittedAtPiece=\(at) admissionEnergy=\(admissionEnergy) admissionFrames=\(admissionFrames) framePiecesAfter120=\(framePiecesAfter) | sweep: deferredPieces=\(sweepDeferred) admittedFramePieces=\(sweepFramePieces)")
 }
 
 /// Every ledger row of a piece by name (the rows `WorldSegmentDiagnostic.ledgerInput` and `ledgerDissipation` sum).

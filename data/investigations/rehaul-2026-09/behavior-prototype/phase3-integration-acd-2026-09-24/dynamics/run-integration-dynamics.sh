@@ -7,6 +7,7 @@
 #     friction and ledger fields); summary by the P3-B analyze-hand-dynamics.py on this directory.
 #   combo: two rounds on the ground with the default friction, B inflated at the P3-D1 hold rate while grabbed, dragged
 #     against A, pressed and released; summary by analyze-integration.py.
+#   <run>-f0: the same run with mu = 0 (the frictionless baseline of the ledger residual and of GD2).
 # Every run writes results-<run>.ndjson line by line (header with commit and task) and run-<run>.log.
 # Usage: SOURCE_COMMIT=<commit> run-integration-dynamics.sh [run ...]
 set -euo pipefail
@@ -33,9 +34,11 @@ swiftc -swift-version 6 -warnings-as-errors -O -framework Accelerate \
 mu() { awk -v s="$1" 'BEGIN { f = (s > 99 ? 99 : s) / 100.0; printf "%.17g", 0.25 * f / (1.0 - f) }'; }
 export VECLIB_MAXIMUM_THREADS=1 BALLOON_SPARSE_BACKEND=accelerate
 RUNS=("$@")
-if [ ${#RUNS[@]} -eq 0 ]; then RUNS=(wall-round-normal ball combo); fi
+if [ ${#RUNS[@]} -eq 0 ]; then RUNS=(wall-round-normal ball combo wall-round-normal-f0 ball-f0 combo-f0); fi
 for run in "${RUNS[@]}"; do
-  case "$run" in
+  friction=(--balloon-mu "$(mu 80)" --window-mu "$(mu 60)")
+  [[ "$run" == *-f0 ]] && friction=(--balloon-mu 0 --window-mu 0)
+  case "${run%-f0}" in
     wall-round-normal) args=(--mode wall --shape round --state normal) ;;
     ball) args=(--mode ball) ;;
     combo) args=(--mode combo) ;;
@@ -43,7 +46,7 @@ for run in "${RUNS[@]}"; do
   esac
   "$SCRATCH/integration-dynamics" --assets "$ROOT/Resources/meshes" --mass-dir "$PROTOTYPE/world-contact-phase2-2026-09-23/mass" \
     --output "$OUTPUT/results-$run.ndjson" --task "P3-INTEG-ACD" --commit "$SOURCE_COMMIT" \
-    --balloon-mu "$(mu 80)" --window-mu "$(mu 60)" "${args[@]}" > "$OUTPUT/run-$run.log"
+    "${friction[@]}" "${args[@]}" > "$OUTPUT/run-$run.log"
   echo "$run: $(tail -1 "$OUTPUT/run-$run.log")"
 done
 python3 "$PROTOTYPE/phase3-p3b-grab-2026-09-24/dynamics/analyze-hand-dynamics.py" "$OUTPUT" > "$OUTPUT/analyze-hand.log"

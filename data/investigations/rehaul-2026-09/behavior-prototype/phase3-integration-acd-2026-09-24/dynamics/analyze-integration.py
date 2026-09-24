@@ -30,7 +30,7 @@ def summary(header, rows):
     scale = sum(abs(v) for v in s['rowsJ'].values())
     s['residualOverRowScale'] = s['residualJ'] / scale if scale > 0 else None
     for key in ('minimumCrossGap', 'minimumGroundGap', 'minimumExternalGap'):
-        values = [r[key] for r in rows if r[key] is not None]
+        values = [r[key] for r in rows if r.get(key) is not None]
         if values: s[key + 'Min'] = min(values)
     return s
 
@@ -39,10 +39,10 @@ def combo(header, rows, s):
     hold = [r for r in rows if 0.090 / 0.3 + 0.25 <= r['time'] <= release]
     drag = [r for r in rows if r['time'] <= release]
     after = [r for r in rows if r['time'] > release + 1e-9]
-    contact = [r for r in rows if r['pairDistance'] is not None and r['pairDistance'] < BARRIER_ACTIVATION]
+    contact = [r for r in rows if r.get('pairDistance') is not None and r['pairDistance'] < BARRIER_ACTIVATION]
     spans, previous = [], False
     for r in rows:
-        inside = r['pairDistance'] is not None and r['pairDistance'] < BARRIER_ACTIVATION
+        inside = r.get('pairDistance') is not None and r['pairDistance'] < BARRIER_ACTIVATION
         if inside and not previous: spans.append([r['time'], r['time']])
         if inside: spans[-1][1] = r['time']
         previous = inside
