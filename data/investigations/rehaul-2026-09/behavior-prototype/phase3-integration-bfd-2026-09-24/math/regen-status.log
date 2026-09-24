@@ -98,7 +98,7 @@ R97|P3-B|R97|ok|phase3-integration-acd-2026-09-24/math/red-R97.diff
 R98|P3-B|R98|ok|phase3-integration-acd-2026-09-24/math/red-R98.diff
 R99|P3-B|R99|ok|phase3-integration-acd-2026-09-24/math/red-R99.diff
 R100|P3-B|R100|ok|phase3-integration-acd-2026-09-24/math/red-R100.diff
-R101|P3-B|R101|ok|phase3-integration-acd-2026-09-24/math/red-R101.diff
+R101|P3-B|R101|reanchored|phase3-integration-acd-2026-09-24/math/red-R101.diff
 R102|P3-B|R102|reanchored|phase3-integration-acd-2026-09-24/math/red-R102.diff
 R103|P3-B|R103|ok|phase3-integration-acd-2026-09-24/math/red-R103.diff
 R104|P3-B|R104|ok|phase3-integration-acd-2026-09-24/math/red-R104.diff
@@ -236,7 +236,7 @@ RB23|BFD|R133|ok|boundary-drag-impl-2026-09-24/math/red-R133.diff
 RB24|BFD|R134|ok|boundary-drag-impl-2026-09-24/math/red-R134.diff
 RB25|BFD|R135|ok|boundary-drag-impl-2026-09-24/math/red-R135.diff
 RB26|BFD|R136|ok|boundary-drag-impl-2026-09-24/math/red-R136.diff
-RB27|BFD|R137|ok|boundary-drag-impl-2026-09-24/math/red-R137.diff
+RB27|BFD|R137|reanchored|boundary-drag-impl-2026-09-24/math/red-R137.diff
 RB28|BFD|R138|ok|boundary-drag-impl-2026-09-24/math/red-R138.diff
 RB29|BFD|R139|ok|boundary-drag-impl-2026-09-24/math/red-R139.diff
 RB30|BFD|R140|ok|boundary-drag-impl-2026-09-24/math/red-R140.diff

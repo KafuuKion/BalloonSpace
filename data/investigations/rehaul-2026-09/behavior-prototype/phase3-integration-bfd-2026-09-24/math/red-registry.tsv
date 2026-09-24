@@ -99,7 +99,7 @@ R97	P3-B	R97	手事件的开关能量置0	G8	phase3-p3b-grab-2026-09-24/README.m
 R98	P3-B	R98	阻尼读数置0	G2	phase3-p3b-grab-2026-09-24/README.md	上下文匹配（集成ACD的red-R98.diff）
 R99	P3-B	R99	贴住的球仍生成E_grab	G9	phase3-p3b-grab-2026-09-24/README.md	上下文匹配（集成ACD的red-R99.diff）
 R100	P3-B	R100	手耗散取反号	G8	phase3-p3b-grab-2026-09-24/README.md	上下文匹配（集成ACD的red-R100.diff）
-R101	P3-B	R101	手目标在段起点取值	G5	phase3-p3b-grab-2026-09-24/README.md	上下文匹配（集成ACD的red-R101.diff）
+R101	P3-B	R101	手目标在段起点取值	G5	phase3-p3b-grab-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R101.diff相同）
 R102	P3-B	R102	提交后保留D_hand（已提交World的储能含D_hand）	G8	phase3-p3b-grab-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R102.diff相同）
 R103	P3-B	R103	锚点σ取0.3·sqrt(A)（漏π）	G1	phase3-p3b-grab-2026-09-24/README.md	上下文匹配（集成ACD的red-R103.diff）
 R104	P3-B	R104	力上限取M·g而无2N下限	G1	phase3-p3b-grab-2026-09-24/README.md	上下文匹配（集成ACD的red-R104.diff）
@@ -200,7 +200,7 @@ RX3	集成	-	摩擦帧的球对判断由「已加入」改为「过滤成立」�
 RX4	集成	-	统一账本的输入行漏掉frictionInputWork	W64	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX4.diff相同）
 RX5	集成	-	统一账本的耗散行漏掉handDissipation	W64	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX5.diff相同）
 RX6	集成	-	变质量更新从段起点移到求解之后（段终点）	W65	本README	上下文匹配（集成ACD的red-RX6.diff）
-RX7	集成	-	摩擦帧在段起点层级转换之前构造	W66	本README	上下文匹配（集成ACD的red-RX7.diff）
+RX7	集成	-	摩擦帧在段起点层级转换之前构造	W62	本README	上下文匹配（集成ACD的red-RX7.diff）；预定门由集成ACD登记的W66改为W62（集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，W66没有运行）
 RX8	集成	-	统一账本的输入行漏掉separationAdmission	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX8.diff相同）
 RX9	集成	-	统一账本的耗散行漏掉massAccretionLoss	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX9.diff相同）
 RX10	集成	-	统一账本的输入行漏掉massOutflowKinetic	W67	本README	按改动行重锚（上下文变化，改动行与集成ACD的red-RX10.diff相同）
@@ -237,7 +237,7 @@ RB23	BFD	R133	设置允许时仍建OH（BR22）	BM20	boundary-drag-impl-2026-09-
 RB24	BFD	R134	`τ_max`漏乘力臂（BR23）	BM18	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R134.diff）
 RB25	BFD	R135	松手不移除OH（BR24）	BM19	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R135.diff）
 RB26	BFD	R136	弹簧用主值`H(|δ|)`（BR25）	BM18	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R136.diff）
-RB27	BFD	R137	重定基时重置`δ`（BR26）	BM21	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R137.diff）
+RB27	BFD	R137	重定基时重置`δ`（BR26）	BM21	boundary-drag-impl-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与BFD分支的red-R137.diff相同）
 RB28	BFD	R138	Gauss-Newton曲率`k_θcosδ`（BR27）	BM18	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R138.diff）
 RB29	BFD	R139	grab的`τ_max`取`F·ℓ_p`（BR28）	BM18	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R139.diff）
 RB30	BFD	R140	`k_θ`与`c_θ`取`I_p`（BR29）	BM18	boundary-drag-impl-2026-09-24/README.md	上下文匹配（BFD分支的red-R140.diff）
@@ -270,3 +270,5 @@ RY7	集成BFD	-	移除朝向保持时不记开关能量（-E_OH(x0)不进handWor
 RY8	集成BFD	-	setHandRotation不刷新已按下的手输入（只影响之后的按下，命令次序有关）	W72	本README	新增
 RY9	集成BFD	-	World.setBoundaryDrag只校验、不把参数下传到Kernel	W72	本README	新增
 RY10	集成BFD	-	只有Newton目标里的D_ω用最后一次setBoundaryDrag（World构造）时的质量，账本仍用段起点气体更新后的质量（RY3去掉账本一处）	W69	本README	新增
+RY11	集成BFD	-	朝向保持不随段起点的气体变质量重定基（z的权重、I_p与k_θ、c_θ、τ_max停在按下时）	W73	本README	新增
+RY12	集成BFD	-	随气体变质量的重定基不记开关能量（E_OH(x0;新)-E_OH(x0;旧)不进handWork）	W73	本README	新增

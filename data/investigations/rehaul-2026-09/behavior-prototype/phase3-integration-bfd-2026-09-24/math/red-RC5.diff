@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4316,7 +4316,7 @@
+@@ -4331,7 +4331,7 @@
                          add(.bodies(a, b), old, .excluded, switched: -energy)
                      case .deferred:
                          let energy = separationEnergy(a, b, positions: x0)

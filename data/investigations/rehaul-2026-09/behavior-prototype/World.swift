@@ -3202,7 +3202,7 @@ struct HandInputs {
 
     /// Piece [t0, t1] from the committed state `x0`: every anchor takes its target u(t1) (hold mode keeps the commanded
     /// value), and every effective anchor gets the relative damping D_hand with g1 - g0 its target move on this piece.
-    mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
+    mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], inverseMasses: [[Double]], h: Double) {
         for kind in HandKind.allCases {
             for b in anchors[kind.rawValue].indices {
                 if !holdMode, let channel = channels[kind.rawValue][b] { anchors[kind.rawValue][b]?.target = channel.value(at: t1) }
@@ -3214,7 +3214,7 @@ struct HandInputs {
                 )
             }
         }
-        prepareOrientation(from: t0, to: t1, x0: x0, h: h)
+        prepareOrientation(from: t0, to: t1, x0: x0, inverseMasses: inverseMasses, h: h)
     }
 
     /// A piece committed: its effective anchors are u0 of the next piece and the recorded events are booked.
@@ -3259,7 +3259,7 @@ extension World {
     /// Hand terms of a piece on the trial (called by `advanceSegment` after the other end-point inputs).
     mutating func prepareHandPiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
         if hands.isIdle { return }
-        hands.preparePiece(from: t0, to: t1, x0: x0, h: h)
+        hands.preparePiece(from: t0, to: t1, x0: x0, inverseMasses: bodies.map(\.kernel.state.inverseMasses), h: h)
     }
 
     /// E_grab, E_move and, on a trial piece, D_hand of every island body, in the island index space: the spring rows (two
@@ -3565,17 +3565,20 @@ struct OrientationHold: Equatable, Sendable {
     }
 
     /// Rebased hold (A.2.5): reference R_{-theta(x0)}(x0 - c(x0)), so theta(x0), delta and the target stay; coefficients of
-    /// every locking input recomputed on the current configuration by `anchors`.
-    func rebased(at positions: [Vec2], anchors: [HandAnchor?]) -> OrientationHold {
+    /// every locking input recomputed on the current configuration by `anchors`. With `masses` (the gas variable-mass
+    /// update, orchestrator ruling 19) the weights of z, the centroid c(x0) and I_p take the new masses; theta(x0) is that
+    /// of the old weights, so the angle and the target stay continuous as well.
+    func rebased(at positions: [Vec2], anchors: [HandAnchor?], masses newMasses: [Double]? = nil) -> OrientationHold {
         let theta = angle(positions)
         let (s, c) = (sin(-theta), cos(-theta))
-        let centroid = centroid(positions)
+        let weights = newMasses ?? masses
+        let centroid = OrientationHold(particles: particles, masses: weights, reference: reference, polarInertia: polarInertia).centroid(positions)
         let reference = particles.map { p -> Vec2 in
             let d = positions[p] - centroid
             return Vec2(x: c * d.x - s * d.y, y: s * d.x + c * d.y)
         }
-        let inertia = zip(reference, masses).reduce(0.0) { $0 + $1.1 * $1.0.lengthSquared }
-        var hold = OrientationHold(particles: particles, masses: masses, reference: reference, polarInertia: inertia)
+        let inertia = zip(reference, weights).reduce(0.0) { $0 + $1.1 * $1.0.lengthSquared }
+        var hold = OrientationHold(particles: particles, masses: weights, reference: reference, polarInertia: inertia)
         for kind in locking {
             guard let anchor = anchors[kind.rawValue] else { continue }
             hold.kindCoefficients[kind.rawValue] = hold.coefficients(for: kind, anchor: anchor, positions: positions)
@@ -3640,11 +3643,23 @@ extension HandInputs {
         if hold == nil { orientationTarget[b] = 0.0 }
     }
 
-    /// Piece start x0 (A.2.5): a hold whose correlation kappa(x0) fell below 0.98 is rebased (recorded as a switch), then
-    /// the piece freezes z(x0) and the target step.
-    mutating func prepareOrientation(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
+    /// Piece start x0 (A.2.5): a hold whose particle masses differ from `inverseMasses` (the gas variable-mass update at
+    /// this piece start, orchestrator ruling 19) is rebased with the new masses, so the weights of z, I_p and k_theta,
+    /// c_theta, tau_max follow I(x0) as D_w does; a hold whose correlation kappa(x0) fell below 0.98 is rebased. Each
+    /// rebase is recorded as a switch (booked E_OH(x0; new) - E_OH(x0; committed) as `admissionEnergy` is), then the
+    /// piece freezes z(x0) and the target step.
+    mutating func prepareOrientation(from t0: Double, to t1: Double, x0: [[Vec2]], inverseMasses: [[Double]], h: Double) {
         for b in orientation.indices {
             guard var hold = orientation[b] else { continue }
+            let masses = hold.particles.map { p -> Double in
+                precondition(inverseMasses[b][p] > 0.0, "a particle of an orientation hold became kinematic")
+                return 1.0 / inverseMasses[b][p]
+            }
+            if masses != hold.masses {
+                hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) }, masses: masses)
+                orientation[b] = hold
+                orientationSwitched[b] = true
+            }
             if hold.correlation(x0[b]) < OrientationHold.correlationThreshold {
                 hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) })
                 orientation[b] = hold

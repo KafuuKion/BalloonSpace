@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3683,7 +3683,6 @@
+@@ -3698,7 +3698,6 @@
          guard let configuration else { return }
          var kernels = bodies.map(\.kernel)
          for b in bodies.indices where body == nil || body == b { try configuration.apply(to: &kernels[b]) }

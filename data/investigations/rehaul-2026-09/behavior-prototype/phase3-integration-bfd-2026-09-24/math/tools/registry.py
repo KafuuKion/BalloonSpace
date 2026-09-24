@@ -3,7 +3,8 @@
 name, origin track, original name, fault, named gates the control must fail, fault description source, diff regeneration.
 Rows R1-R110, RF, RA, RC, RD, RX copy fault, gates and source from phase3-integration-acd-2026-09-24/math/red-registry.tsv
 (R23, R59, R73, R94, R110 also take the named gate of the boundary drag branch's run-math.sh); RB1-RB49 take the fault from
-the boundary drag README table and the gate from its run-math.sh; RY1-RY10 are the combination faults of this integration."""
+the boundary drag README table and the gate from its run-math.sh; RY1-RY12 are the combination faults of this integration (RY11, RY12 of the follow-up branch, gate W73); RX7 takes
+the gate W62 of the ACD full red run."""
 import os, re, sys
 proto, status_file, out = sys.argv[1:4]
 acd = os.path.join(proto, "phase3-integration-acd-2026-09-24/math/red-registry.tsv")
@@ -34,7 +35,12 @@ y_rows = {
     "RY8": ("setHandRotation不刷新已按下的手输入（只影响之后的按下，命令次序有关）", "W72"),
     "RY9": ("World.setBoundaryDrag只校验、不把参数下传到Kernel", "W72"),
     "RY10": ("只有Newton目标里的D_ω用最后一次setBoundaryDrag（World构造）时的质量，账本仍用段起点气体更新后的质量（RY3去掉账本一处）", "W69"),
+    "RY11": ("朝向保持不随段起点的气体变质量重定基（z的权重、I_p与k_θ、c_θ、τ_max停在按下时）", "W73"),
+    "RY12": ("随气体变质量的重定基不记开关能量（E_OH(x0;新)-E_OH(x0;旧)不进handWork）", "W73"),
 }
+# Named gates changed after the ACD full red run (P3-INTEG-ACD-RED): RX7 is detected by W62, whose FAIL is followed by a
+# World precondition crash in W63, so W66 never runs in the full run.
+gate_override = {"RX7": "W62"}
 manual = {"RB6": "手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）"}
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
@@ -59,6 +65,9 @@ for name, st in status.items():
                 if g not in gates: gates.append(g)
             how += ("；集成ACD的版本在合并后的源码上下文不符打不上，" + ("其改动行少了BFD分支给HandInputs加的rotation参数，故障相同"
                     if name == "R94" else "其改动行与BFD分支的版本相同"))
+        if name in gate_override:
+            gates = gate_override[name].split()
+            how += "；预定门由集成ACD登记的%s改为%s（集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，%s没有运行）" % (cols[4], gate_override[name], cols[4])
         lines.append("\t".join([name, cols[1], cols[2], cols[3], " ".join(gates), cols[5], how]))
     else:
         fault, gate = bfd_faults[orig]

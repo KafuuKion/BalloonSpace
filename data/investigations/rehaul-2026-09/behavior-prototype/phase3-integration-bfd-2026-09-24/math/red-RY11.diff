@@ -1,0 +1,15 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3655,11 +3655,7 @@
+                 precondition(inverseMasses[b][p] > 0.0, "a particle of an orientation hold became kinematic")
+                 return 1.0 / inverseMasses[b][p]
+             }
+-            if masses != hold.masses {
+-                hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) }, masses: masses)
+-                orientation[b] = hold
+-                orientationSwitched[b] = true
+-            }
++            _ = masses
+             if hold.correlation(x0[b]) < OrientationHold.correlationThreshold {
+                 hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) })
+                 orientation[b] = hold

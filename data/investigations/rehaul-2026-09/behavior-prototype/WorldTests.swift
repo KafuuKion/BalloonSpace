@@ -7733,6 +7733,18 @@ private func testW66PieceStartOrder() throws {
 /// drags the square along. Frame 2 moves the square to the back layer (W1 released with -E_W1(x0), W2 admitted with
 /// E_W2(x0), the same geometry, so the forces do not jump) and frame 3 moves it back. Ledger frames 1 to 12.
 private func coincidentWindowsRun(carry: Double, substeps: Int) throws -> UnifiedLedger {
+    var world = try coincidentWindowsWorld(carry: carry, substeps: substeps)
+    return try unifiedLedgerRun(&world, frames: 1...12, substeps: substeps, gravity: Vec2(x: 0.0, y: -9.81), command: coincidentWindowsCommand)
+}
+
+/// The layer commands of the coincident-window ledger frames.
+private func coincidentWindowsCommand(_ world: inout World, _ frame: Int) {
+    if frame == 2 { world.setLayer(.back, body: 0) }
+    if frame == 3 { world.setLayer(.normal, body: 0) }
+}
+
+/// The coincident-window World after its 30 settling frames at `substeps` per frame (the start of ledger frame 1).
+private func coincidentWindowsWorld(carry: Double, substeps: Int) throws -> World {
     let settle = 30
     let still = Double(settle) * frameDt
     let rise = 1e-3
@@ -7752,10 +7764,58 @@ private func coincidentWindowsRun(carry: Double, substeps: Int) throws -> Unifie
     }
     let splits = [1, 2].map { configuration.windows[0].splitCounts(interval: $0, spacing: configuration.kinematicQuadratureSpacing).max()! }
     try expect(splits == [40, 41], "the top and bottom edges must go from 40 to 41 pieces at the ledger start: \(splits)")
-    return try unifiedLedgerRun(&world, frames: 1...12, substeps: substeps, gravity: gravity) { world, frame in
-        if frame == 2 { world.setLayer(.back, body: 0) }
-        if frame == 3 { world.setLayer(.normal, body: 0) }
+    return world
+}
+
+/// W67 (e) piece by piece (integration of the boundary drag, the RX16 gap of the ACD full red run): the carried fixture
+/// at `substeps` per frame, advanced one piece per `step` call. Before every piece the frames are those the World freezes
+/// at x0 (a probe copy takes the piece-start external geometry W0 with this piece's window split and the pair
+/// transitions of `advancePairStates`, then `frictionFrames`); after it, every frame's slip s = t . Sum_k c_k (x1_k -
+/// x0_k), with x1 of the committed bodies and the window nodes at W1, gives the independent dissipation
+/// mu lambda f1(|s|; v_eps h) |s| (P3ContactMath `SmoothCoulomb`). Returns the worst |frictionDissipation - independent|
+/// relative to the independent value of the piece (pieces whose independent value is 0 must book exactly 0), the pieces
+/// with frames, those that also switch a pair state and the smallest independent value among them.
+private func carriedFrictionPieces(substeps: Int) throws -> (worst: Double, framePieces: Int, transitionPieces: Int, transitionMinimum: Double, total: Double) {
+    var world = try coincidentWindowsWorld(carry: 0.1, substeps: substeps)
+    let h = frameDt / Double(substeps)
+    let epsilon = world.configuration.frictionCreepSpeed * h
+    var worst = 0.0, framePieces = 0, transitionPieces = 0, transitionMinimum = Double.infinity, total = 0.0
+    for frame in 1...12 {
+        coincidentWindowsCommand(&world, frame)
+        for piece in 0..<substeps {
+            var probe = world
+            let x0 = probe.bodies.map(\.kernel.state.positions)
+            let intervals = probe.configuration.windows.map { $0.interval(at: probe.time + 0.5 * h) }
+            let frames0 = probe.externalFrames(offsets: probe.obstacleOffsets, time: probe.time, intervals: intervals)
+            _ = probe.advancePairStates(x0: x0, frames: frames0)
+            let frames = probe.frictionFrames(x0: x0, external: frames0)
+            let r = world.step(dt: h, substeps: 1, gravity: Vec2(x: 0.0, y: -9.81))
+            try expect(r.stopReason.isSuccess && r.segments.count == 1, "(e) frame \(frame) piece \(piece): \(r.stopReason)")
+            let s = r.segments[0]
+            try expect(s.frictionFrames == frames.count, "(e) frame \(frame) piece \(piece): the piece must freeze the frames of x0 after the transitions: \(s.frictionFrames) vs \(frames.count)")
+            let frames1 = world.committedExternal
+            var independent = 0.0
+            for f in frames {
+                var relative = Vec2.zero
+                for k in f.owners.indices {
+                    let x1 = f.owners[k] >= 0 ? world.bodies[f.owners[k]].kernel.state.positions[f.indices[k]] : frames1[-1 - f.owners[k]].nodes[f.indices[k]]
+                    relative += (x1 - f.startPositions[k]) * f.coefficients[k]
+                }
+                let slip = abs(Vec2.dot(f.tangent, relative))
+                independent += f.mu * f.normalForce * SmoothCoulomb.f1(slip, epsilon: epsilon) * slip
+            }
+            let difference = abs(s.frictionDissipation - independent)
+            worst = max(worst, independent > 0.0 ? difference / independent : (difference == 0.0 ? 0.0 : .infinity))
+            total += independent
+            if frames.isEmpty { continue }
+            framePieces += 1
+            if !s.pairTransitions.isEmpty {
+                transitionPieces += 1
+                transitionMinimum = min(transitionMinimum, independent)
+            }
+        }
     }
+    return (worst, framePieces, transitionPieces, transitionMinimum, total)
 }
 
 private func testW67UnifiedLedger() throws {
@@ -7797,12 +7857,22 @@ private func testW67UnifiedLedger() throws {
     let substeps = [8, 16, 32]
     let carried = try substeps.map { try coincidentWindowsRun(carry: 0.1, substeps: $0) }
     try expect(carried.allSatisfy { $0.transitionFrictionPieces >= 2 }, "(e) both transition pieces must build friction frames: \(carried.map(\.transitionFrictionPieces))")
+    // (e) piece by piece at 32 substeps: the booked frictionDissipation of every piece equals the independent value of its
+    // frozen frames and displacement to 1e-9 relative, and both transition pieces carry at least 1e-3 of the mean piece
+    // dissipation, so a row missing on them fails here (the closure alone passes it: the missing amount shrinks at first
+    // order with the substeps, gap RX16 of the ACD full red run).
+    let pieces = try carriedFrictionPieces(substeps: 32)
+    let meanPiece = pieces.total / Double(pieces.framePieces)
+    try expect(pieces.transitionPieces >= 2 && pieces.transitionMinimum >= 1e-3 * meanPiece,
+               "(e) both transition pieces must build friction frames that dissipate: \(pieces.transitionPieces) pieces, smallest \(pieces.transitionMinimum) J (mean \(meanPiece) J)")
+    try expect(pieces.worst <= 1e-9, "(e) frictionDissipation of every piece must equal the independent value of its frozen frames: worst relative \(pieces.worst)")
     let summary = [
         try expectUnifiedClosure("layers", try substeps.map { try layerRun(substeps: $0) }, matter: ["separationAdmission", "separationRelease"]),
         try expectUnifiedClosure("toMax", try substeps.map { try gasRun(frame: .normal, target: .maximum, substeps: $0) }, matter: ["gasInputWork", "massAccretionLoss"]),
         try expectUnifiedClosure("toStandard", try substeps.map { try gasRun(frame: .max, target: .standard, substeps: $0) }, matter: ["gasInputWork", "massOutflowKinetic"]),
         try expectUnifiedClosure("windows", try substeps.map { try coincidentWindowsRun(carry: 0.0, substeps: $0) }, matter: ["releaseEnergy", "admissionEnergy", "externalWork", "resampleEnergy"], firstOrder: false),
-        try expectUnifiedClosure("carried", carried, matter: ["frictionDissipation", "frictionInputWork"]) + " transitionFrictionPieces=\(carried[2].transitionFrictionPieces)",
+        try expectUnifiedClosure("carried", carried, matter: ["frictionDissipation", "frictionInputWork"]) + " transitionFrictionPieces=\(carried[2].transitionFrictionPieces)"
+            + " perPiece32: framePieces=\(pieces.framePieces) transitionPieces=\(pieces.transitionPieces) transitionMinimum=\(pieces.transitionMinimum) meanPiece=\(meanPiece) total=\(pieces.total) worstRel=\(pieces.worst)",
     ]
     print("W67 " + summary.joined(separator: " | "))
 }
@@ -10308,6 +10378,110 @@ private func testW72PieceStartOrderWithBoundaryDrag() throws {
     print("W72 \(firstRow) | orders=\(orders.count) orderIndependent12=true invalidThrows=true")
 }
 
+private func testW73OrientationHoldFollowsGasMass() throws {
+    // Orchestrator ruling 19: after the gas variable-mass update at a piece start, a body's orientation hold is rebased with
+    // the updated masses (the weights of z, I_p and k_theta, c_theta, tau_max of every locking input follow I(x0), as D_w
+    // does), keeping theta(x0) and the target continuous and booking E_OH(x0; new) - E_OH(x0; old) in handWork as
+    // `admissionEnergy` is booked. A round on the mole path (zero gravity, World default drag) spins at 4 rad/s and is taken
+    // by a grab at its top vertex (static target) or by a move anchor (static target) with that input's rotation setting
+    // off, and gets toMax; 1 substep, 72 pieces. On every piece (a) the hold's weights are the updated masses (bitwise) and
+    // I_p, k_theta, c_theta, tau_max, tau_d equal the independent values from I(x0) of the updated masses and the anchor
+    // lever arm about the updated centroid (1e-12 relative); (b) theta(x0) of the new hold equals that of the committed
+    // hold and the target stays 0 (1e-12 rad); (c) from piece 1 on (no hand event, static targets, no target rate) handWork
+    // equals the independent switched energy E_OH(x0; new) - E_OH(x0; committed) (1e-12 relative to the sum of |switch|).
+    // The mass (and k_theta) grows by more than 20% and Sum |switch| exceeds 10% of the largest E_OH(x0). (d) The one
+    // ledger closes over 8, 16 and 32 substeps (frames 1 to 12, spin 2 rad/s, hand and toMax from frame 1) at first order
+    // with gasInputWork above ten times the residual; massAccretionLoss, handWork and handDissipation are registered (the
+    // residual is the numerical error of the 0.16 J gas input as in W69 (c), so (c) checks the switched energy piece by
+    // piece).
+    let f = try gasFixture()
+    var rows: [String] = []
+    for kind in HandKind.allCases {
+        let locked = kind == .grab ? HandRotationSettings(allowRotationWhileMoving: true, allowSpinWhileGrabbed: false)
+            : HandRotationSettings(allowRotationWhileMoving: false, allowSpinWhileGrabbed: true)
+        func start(spin: Double) throws -> World {
+            var kernel = try gasKernel(f, frame: .normal, velocities: nil, drag: true)
+            kernel.state.velocities = gasSwirl(kernel.state.positions, translation: .zero, spin: spin, radial: 0.0)
+            var world = try World(bodies: [kernel], configuration: WorldConfiguration(handRotation: locked), weightRatios: [f.ratio])
+            world.setGasSettings(WorldGasSettings())
+            world.registerGas(body: 0, registration: f.registration, molePath: true)
+            return world
+        }
+        /// The hand on the committed body: a grab at its top vertex or a move anchor, both with the target where they are.
+        func hand(_ world: World) -> HandAnchor {
+            let kernel = world.bodies[0].kernel
+            let top = kernel.state.positions.indices.max { kernel.state.positions[$0].y < kernel.state.positions[$1].y }!
+            return kind == .grab ? handGrabAt(kernel, vertex: top) : HandAnchor.move(kernel: kernel, gravity: gStandard)
+        }
+        var world = try start(spin: 4.0)
+        let anchor = hand(world)
+        world.gasRamp(body: 0, to: .maximum)
+        world.beginHand(kind, anchor, body: 0)
+        var worstWeights = 0, worstCoefficient = 0.0, worstAngle = 0.0, worstTarget = 0.0, worstWork = 0.0
+        var massPieces = 0, switchSum = 0.0, switchScale = 0.0, largestEnergy = 0.0
+        var stiffnessRange = (Double.infinity, 0.0), massRange = (Double.infinity, 0.0)
+        var works: [(booked: Double, independent: Double)] = []
+        for piece in 0..<72 {
+            var probe = world
+            _ = probe.applyGasMassUpdate()
+            let updated = probe.bodies[0].kernel.state.inverseMasses
+            let x0 = world.bodies[0].kernel.state.positions
+            guard let committed = world.hands.orientation[0] else { throw TestFailure.assertion("\(kind): piece \(piece): the locking input must hold the orientation") }
+            let committedTarget = world.hands.orientationTarget[0]
+            if updated != world.bodies[0].kernel.state.inverseMasses { massPieces += 1 }
+            let r = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(r.stopReason.isSuccess && r.segments.count == 1, "piece \(piece): \(r.stopReason)")
+            guard let hold = world.hands.orientation[0] else { throw TestFailure.assertion("\(kind): piece \(piece): the hold must stay") }
+            if hold.masses != hold.particles.map({ 1.0 / updated[$0] }) { worstWeights += 1 }
+            var centroid = Vec2.zero, mass = 0.0
+            for p in hold.particles { centroid += x0[p] / updated[p]; mass += 1.0 / updated[p] }
+            centroid = centroid / mass
+            let inertia = hold.particles.reduce(0.0) { $0 + (x0[$1] - centroid).lengthSquared / updated[$1] }
+            let arm = kind == .move ? 0.0 : (anchor.anchor(positions: x0) - centroid).length
+            let ia = inertia + mass * arm * arm
+            let omega = HandAnchor.angularFrequency
+            let lever = max(sqrt(inertia / mass), arm)
+            let expected = [inertia, omega * omega * ia, 2.0 * HandAnchor.dampingRatio * omega * ia, anchor.forceCap * lever, anchor.dampingCap * lever]
+            let k = hold.coefficients
+            let actual = [hold.polarInertia, k.stiffness, k.damping, k.torqueCap, k.dampingCap]
+            for (a, e) in zip(actual, expected) { worstCoefficient = max(worstCoefficient, abs(a - e) / abs(e)) }
+            worstAngle = max(worstAngle, abs(OrientationHold.wrappedDifference(hold.z(x0), committed.angle(x0))))
+            worstTarget = max(worstTarget, abs(world.hands.orientationTarget[0] - committedTarget), abs(committedTarget))
+            let switched = hold.energy(x0, target: committedTarget) - committed.energy(x0, target: committedTarget)
+            largestEnergy = max(largestEnergy, hold.energy(x0, target: committedTarget))
+            if piece > 0 {
+                works.append((r.segments[0].handWork, switched))
+                switchSum += switched
+                switchScale += abs(switched)
+            }
+            stiffnessRange = (min(stiffnessRange.0, k.stiffness), max(stiffnessRange.1, k.stiffness))
+            massRange = (min(massRange.0, mass), max(massRange.1, mass))
+        }
+        for w in works { worstWork = max(worstWork, abs(w.booked - w.independent) / switchScale) }
+        try expect(massPieces >= 60 && massRange.1 >= 1.2 * massRange.0 && stiffnessRange.1 >= 1.2 * stiffnessRange.0 && switchScale >= 0.1 * largestEnergy && largestEnergy > 0.0,
+                   "\(kind): the fixture must grow the mass under a loaded hold: \(massPieces) pieces, mass \(massRange), k_theta \(stiffnessRange), switched \(switchScale) J, largest E_OH(x0) \(largestEnergy) J")
+        try expect(worstWeights == 0 && worstCoefficient <= 1e-12, "\(kind): (a) the hold must follow the updated masses: \(worstWeights) pieces with stale weights, worst coefficient \(worstCoefficient)")
+        try expect(worstAngle <= 1e-12 && worstTarget <= 1e-12, "\(kind): (b) the rebase must keep theta(x0) and the target: angle \(worstAngle) rad, target \(worstTarget) rad")
+        try expect(worstWork <= 1e-12, "\(kind): (c) handWork must book E_OH(x0; new) - E_OH(x0; committed): worst \(worstWork) of Sum |switch| \(switchScale) J")
+        func ledger(substeps: Int) throws -> UnifiedLedger {
+            var w = try start(spin: 2.0)
+            // A first frame takes the Kernel masses to M(n0) (the fixture starts from the phase-2 standard mass), as in W69.
+            _ = w.step(dt: frameDt, substeps: substeps, gravity: .zero)
+            return try unifiedLedgerRun(&w, frames: 1...12, substeps: substeps) { w, frame in
+                if frame == 1 {
+                    w.gasRamp(body: 0, to: .maximum)
+                    w.beginHand(kind, hand(w), body: 0)
+                }
+            }
+        }
+        let runs = try [8, 16, 32].map { try ledger(substeps: $0) }
+        let closure = try expectUnifiedClosure("\(kind)", runs, matter: ["gasInputWork"])
+            + " massAccretionLoss=\(runs[2].rows["massAccretionLoss"]!) handWork=\(runs[2].rows["handWork"]!) handDissipation=\(runs[2].rows["handDissipation"]!)"
+        rows.append("\(kind): massPieces=\(massPieces) inertialMass=\(massRange.0)...\(massRange.1) kTheta=\(stiffnessRange.0)...\(stiffnessRange.1) staleWeightPieces=\(worstWeights) worstCoefficientRel=\(worstCoefficient) worstAngle=\(worstAngle) worstTarget=\(worstTarget) switchSum=\(switchSum) switchAbs=\(switchScale) largestEOH=\(largestEnergy) worstWorkRel=\(worstWork) | \(closure)")
+    }
+    print("W73 " + rows.joined(separator: " | "))
+}
+
 
 @main
 private enum WorldTestMain {
@@ -10446,6 +10620,7 @@ private enum WorldTestMain {
             ("W70 boundary drag with layers and pair states", testW70BoundaryDragWithLayers),
             ("W71 orientation hold with friction and hands in one ledger", testW71OrientationHoldWithFrictionAndHands),
             ("W72 piece-start order with the rotation settings and the boundary drag", testW72PieceStartOrderWithBoundaryDrag),
+            ("W73 orientation hold rebased on the gas variable mass", testW73OrientationHoldFollowsGasMass),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
