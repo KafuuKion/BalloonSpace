@@ -1,0 +1,10 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -195,7 +195,6 @@
+                 let membrane = lengths.reduce(0.0, +)
+                 let lam = Self.lambdaAtStandardPressure(chamberStandardPressure, standardArea: area, membraneLength: membrane,
+                                                         thickness: thickness, law: law)
+-                if lam.isFinite && lam >= 1.0 { lambda = lam }
+             }
+             let deflatedArea = area / (lambda * lambda)
+             regions.append(WorldGasRegion(

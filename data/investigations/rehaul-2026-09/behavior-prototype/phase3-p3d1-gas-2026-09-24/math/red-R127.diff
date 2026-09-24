@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3208,7 +3208,7 @@
+         switch target {
+         case .maximum where !settings.allowOverInflation: return
+         case .empty where cell.autoInflating: return
+-        case .standard, .maximum: autoTie(body: body)
++        case .standard, .maximum: break
+         default: break
+         }
+         let goal: Double

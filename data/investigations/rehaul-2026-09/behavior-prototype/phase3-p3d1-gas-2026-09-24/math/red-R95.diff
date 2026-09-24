@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2843,7 +2843,7 @@
+         let spring = HuberAnchor.move(particles: particles, masses: masses, target: .zero, stiffness: 1.0, forceCap: 1.0)
+         let coefficients = defaultCoefficients(mass: masses.reduce(0.0, +), gravity: gravity)
+         return HandAnchor(
+-            particles: particles, weights: spring.weights, target: spring.anchor(positions: kernel.state.positions),
++            particles: particles, weights: Array(repeating: 1.0 / Double(particles.count), count: particles.count), target: spring.anchor(positions: kernel.state.positions),
+             stiffness: coefficients.stiffness, damping: coefficients.damping, forceCap: coefficients.cap, dampingCap: coefficients.cap
+         )
+     }

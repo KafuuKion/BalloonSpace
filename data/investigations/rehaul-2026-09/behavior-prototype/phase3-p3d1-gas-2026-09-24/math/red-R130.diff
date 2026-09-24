@@ -1,0 +1,10 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -187,7 +187,6 @@
+                 // membrane pressure at lambda_std equal the chamber's standard pressure (it changes neither volume nor content).
+                 let deflatedArea = area / (lambda * lambda)
+                 let unit = law.tension(lambda) * (perimeter0(lengths, lambda: lambda) * lambda) / (deflatedArea * lambda * lambda)
+-                if unit > 0 && chamberStandardPressure > 0 { thickness = chamberStandardPressure / unit }
+             }
+             if th.isNozzle {
+                 // 1.x GasNetwork.init: the nozzle lambda_std is its equilibrium stretch at the chamber's standard pressure

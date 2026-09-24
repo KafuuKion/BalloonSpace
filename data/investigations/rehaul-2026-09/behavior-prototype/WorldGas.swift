@@ -1,0 +1,512 @@
+import Foundation
+
+// Phase 3 batch P3-D1: single-cell gas bookkeeping of the World (design docs/handoff/v2-world-phase3-design-2026-09-23.md
+// D.2, D.3 and the J row P3-D1). Pure data and functions; the World hooks live in World.swift (MARK "Phase 3 D1").
+// Compiled together with Kernel.swift (Vec2) and P3GasMediumMath.swift (P3FillMap, P3ChamberResponse, P3LatexLaw).
+// Multi-cell gas, transfer, nozzle outflow, thrust and the jet belong to P3-D2 and P3-D3; the types keep one cell per
+// body but carry the per-region data and the vented amounts those batches need.
+
+// MARK: Asset registration (port of 1.x MeshInstantiation.makeRegions and GasNetwork.init for one chamber)
+
+/// The fields of a `.balloonmesh` file the gas registration reads (the probe adapter does not decode chambers).
+struct GasMeshFile: Decodable {
+    struct Point: Decodable { let x: Double; let y: Double }
+    struct Loop: Decodable { let start: Int; let count: Int }
+    struct Keyframes: Decodable { let deflated: [Point]; let standard: [Point]; let max: [Point] }
+    struct Chamber: Decodable {
+        let name: String
+        let kind: String
+        let vertexIDs: [Int]
+        let lambdaStd: Double
+        let thicknessScale: Double?
+        let maxLambdaFraction: Double?
+    }
+    struct Throat: Decodable {
+        let name: String
+        let isNozzle: Bool
+        let vertexIDs: [Int]
+        let lambdaStd: Double
+        let thicknessScale: Double?
+    }
+    let shape: String
+    let vertexCount: Int
+    let loops: [Loop]
+    let keyframes: Keyframes
+    let chambers: [Chamber]
+    let throats: [Throat]
+}
+
+enum WorldGasRegistrationError: Error, Equatable {
+    /// More than one chamber: the 1.x lambda re-derivation (decision 55), the tube thickness alignment (decision 69) and the
+    /// cells, transfer and interface blend of design D.2 are P3-D2.
+    case multipleChambers(count: Int)
+    case invalidAsset(String)
+}
+
+/// 1.x constants of the gas side (PhysicsConstants, BalloonCalibration, GasEnvironment.standardAir, SolverOptions).
+enum WorldGasConstants {
+    static let molarMassAir = 28.97e-3 // kg/mol
+    static let latexMass = 2.8e-3 // kg, BalloonCalibration
+    static let addedMassCoefficient = 0.5 // 1.x addedMassCoefficientSphere
+    static let blobVolumeCoefficient = 4.0 / (3.0 * Double.pi.squareRoot()) // 1.x areaToVolumeCoefficient
+    static var standardAirDensity: Double {
+        P3GasConstants.standardAtmosphere * molarMassAir / (P3GasConstants.gasConstant * P3GasConstants.temperature)
+    }
+}
+
+/// One 1.x region (chamber or throat) of a registered body, with the constants of the 1.x construction and its signed
+/// area along the author raw keyframe path (the path the Kernel inflation reference interpolates).
+struct WorldGasRegion: Sendable {
+    let name: String
+    let isThroat: Bool
+    let isNozzle: Bool
+    let vertexIDs: [Int]
+    /// A_std (1.x `Region.standardArea`, signed shoelace on the standard frame).
+    let standardArea: Double
+    let lambdaStd: Double
+    let deflatedArea: Double
+    /// l0 = sum of the region's own membrane edges divided by lambda_std (closing chords are not membrane).
+    let perimeter0: Double
+    let thicknessScale: Double
+    let volumeModel: P3VolumeModel
+    let area: P3KeyframeAreaCurve
+
+    func volume(fill: Double) -> Double {
+        let a = area.area(at: fill)
+        switch volumeModel {
+        case let .blob(coefficient): return coefficient * pow(max(a - deflatedArea, 0.0), 1.5)
+        case let .tube(length):
+            let d = max(a - deflatedArea, 0.0)
+            return Double.pi / 2.0 * d * d / length
+        }
+    }
+}
+
+/// Gas registration of one single-chamber asset: the regions of the 1.x construction, the declared response of its one
+/// cell (P3-M `P3ChamberResponse`: the 1.x chamber holds the gas, the 2.x cell target is the whole material, all loops)
+/// and the 1.x limit moles for comparison. The fixed standard and limit moles n_std = N(0.5; s = 50, standard air,
+/// V_L = 0) and n_max = N(1; same) are properties of `response` (C14), independent of the current conditions.
+struct WorldGasRegistration: Sendable {
+    let shape: String
+    let regions: [WorldGasRegion]
+    let chamberIndex: Int
+    let response: P3ChamberResponse
+    /// 1.x `GasNetwork.maxMolesPerChamber` (lambda = maxLambdaFraction * lambda_max), reported next to n_max = N(1).
+    let limitMoles1x: Double
+    let latexMass: Double
+
+    var chamber: WorldGasRegion { regions[chamberIndex] }
+    var standardMoles: Double { response.standardMoles }
+    var limitMoles: Double { response.limitMoles }
+    /// V_std = V(0.5) of the chamber (1.x `targetVolume(.standard)`), the liquid part of the occupancy.
+    var standardVolume: Double { response.standardVolume }
+
+    /// Total region volume at the declared fill (chamber and every throat, 1.x models): the displaced ambient volume of the
+    /// 1.x mass and buoyancy (`updateMasses` adds C_a rho V of every region; gravity lifts rho V).
+    func regionVolume(fill: Double) -> Double { regions.reduce(0.0) { $0 + $1.volume(fill: fill) } }
+
+    /// 1.x inertial mass latex + n M + C_a rho V (air content; 270 construction formula) and weight mass latex + n M - rho V.
+    func masses(moles: Double, fill: Double, molarMass: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
+        let volume = regionVolume(fill: fill)
+        let content = moles * molarMass
+        return (latexMass + content + WorldGasConstants.addedMassCoefficient * ambientDensity * volume,
+                latexMass + content - ambientDensity * volume)
+    }
+
+    static func load(url: URL, law: P3LatexLaw = .calibrated) throws -> WorldGasRegistration {
+        try make(file: JSONDecoder().decode(GasMeshFile.self, from: Data(contentsOf: url)), law: law)
+    }
+
+    static func make(file: GasMeshFile, law: P3LatexLaw = .calibrated) throws -> WorldGasRegistration {
+        guard file.chambers.count == 1 else { throw WorldGasRegistrationError.multipleChambers(count: file.chambers.count) }
+        let deflated = file.keyframes.deflated.map { Vec2(x: $0.x, y: $0.y) }
+        let standard = file.keyframes.standard.map { Vec2(x: $0.x, y: $0.y) }
+        let maxFrame = file.keyframes.max.map { Vec2(x: $0.x, y: $0.y) }
+        guard deflated.count == file.vertexCount, standard.count == file.vertexCount, maxFrame.count == file.vertexCount else {
+            throw WorldGasRegistrationError.invalidAsset("keyframe size")
+        }
+        // Ring successor and predecessor as 1.x SoftBalloon.init.
+        var next = Array(repeating: -1, count: file.vertexCount)
+        var prev = Array(repeating: -1, count: file.vertexCount)
+        var loopOf = Array(repeating: -1, count: file.vertexCount)
+        for (li, loop) in file.loops.enumerated() {
+            for k in 0..<loop.count {
+                let i = loop.start + k
+                next[i] = loop.start + (k + 1) % loop.count
+                prev[i] = loop.start + (k - 1 + loop.count) % loop.count
+                loopOf[i] = li
+            }
+        }
+        guard !next.contains(-1) else { throw WorldGasRegistrationError.invalidAsset("loops do not cover the vertices") }
+        /// Membrane edges of a region polygon (1.x `SoftBalloon.init` edge ownership): i -> j along the ring, or the reversed
+        /// traversal of a hole ring; closing chords are not membrane. Lengths on the standard frame.
+        func membraneLengths(_ ids: [Int]) -> [Double] {
+            var lengths: [Double] = []
+            for k in 0..<ids.count {
+                let i = ids[k], j = ids[(k + 1) % ids.count]
+                if next[i] == j {
+                    lengths.append((standard[j] - standard[i]).length)
+                } else if prev[i] == j && loopOf[i] != 0 {
+                    lengths.append((standard[i] - standard[j]).length)
+                }
+            }
+            return lengths
+        }
+        func curve(_ ids: [Int]) -> P3KeyframeAreaCurve { P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: maxFrame, loops: [ids]) }
+        func perimeter0(_ lengths: [Double], lambda: Double) -> Double { lengths.map { $0 / lambda }.reduce(0.0, +) }
+        func blob(standardArea: Double, deflatedArea: Double) -> P3VolumeModel {
+            // 1.x Region.init: standardVolume = c A_std^1.5, volumeCoefficient = standardVolume / (A_std - A_defl)^1.5.
+            let standardVolume = WorldGasConstants.blobVolumeCoefficient * pow(standardArea, 1.5)
+            return .blob(coefficient: standardVolume / pow(standardArea - deflatedArea, 1.5))
+        }
+        let c = file.chambers[0]
+        let chamberCurve = curve(c.vertexIDs)
+        let chamberArea = chamberCurve.area(at: 0.5)
+        let chamberDeflated = chamberArea / (c.lambdaStd * c.lambdaStd)
+        let chamberLengths = membraneLengths(c.vertexIDs)
+        let chamberL0 = perimeter0(chamberLengths, lambda: c.lambdaStd)
+        let chamberModel: P3VolumeModel = c.kind == "ringSector"
+            ? .tube(standardMembraneLength: max(chamberL0 * c.lambdaStd, 1e-9))
+            : blob(standardArea: chamberArea, deflatedArea: chamberDeflated)
+        let chamberThickness = c.thicknessScale ?? 1.0
+        var regions = [WorldGasRegion(
+            name: c.name, isThroat: false, isNozzle: false, vertexIDs: c.vertexIDs, standardArea: chamberArea, lambdaStd: c.lambdaStd,
+            deflatedArea: chamberDeflated, perimeter0: chamberL0, thicknessScale: chamberThickness, volumeModel: chamberModel, area: chamberCurve
+        )]
+        // Membrane pressure of the chamber at its lambda_std on the reference geometry (1.x membranePressure(atLambda:)).
+        let lamStd = c.lambdaStd
+        let chamberStandardPressure = lamStd <= 1 || chamberDeflated <= 0 ? 0.0
+            : law.tension(lamStd) * chamberThickness * (chamberL0 * lamStd) / (chamberDeflated * lamStd * lamStd)
+        for th in file.throats {
+            let area = PolygonArea.signed(standard, th.vertexIDs)
+            let lengths = membraneLengths(th.vertexIDs)
+            var lambda = th.lambdaStd
+            var thickness = th.thicknessScale ?? 1.0
+            if !th.isNozzle && thickness == 1.0 && lambda > 1.0 {
+                // 1.x decision 74: a non-nozzle throat (ear, foot) of thickness 1 gets the thickness that makes its
+                // membrane pressure at lambda_std equal the chamber's standard pressure (it changes neither volume nor content).
+                let deflatedArea = area / (lambda * lambda)
+                let unit = law.tension(lambda) * (perimeter0(lengths, lambda: lambda) * lambda) / (deflatedArea * lambda * lambda)
+                if unit > 0 && chamberStandardPressure > 0 { thickness = chamberStandardPressure / unit }
+            }
+            if th.isNozzle {
+                // 1.x GasNetwork.init: the nozzle lambda_std is its equilibrium stretch at the chamber's standard pressure
+                // (Region.lambdaAtStandardPressure with the current membrane length), then Region.resetLambdaStd.
+                let membrane = lengths.reduce(0.0, +)
+                let lam = Self.lambdaAtStandardPressure(chamberStandardPressure, standardArea: area, membraneLength: membrane,
+                                                        thickness: thickness, law: law)
+                if lam.isFinite && lam >= 1.0 { lambda = lam }
+            }
+            let deflatedArea = area / (lambda * lambda)
+            regions.append(WorldGasRegion(
+                name: th.name, isThroat: true, isNozzle: th.isNozzle, vertexIDs: th.vertexIDs, standardArea: area, lambdaStd: lambda,
+                deflatedArea: deflatedArea, perimeter0: perimeter0(lengths, lambda: lambda), thicknessScale: thickness,
+                volumeModel: blob(standardArea: area, deflatedArea: deflatedArea), area: curve(th.vertexIDs)
+            ))
+        }
+        let allLoops = file.loops.map { Array($0.start..<($0.start + $0.count)) }
+        let response = P3ChamberResponse(
+            chamberArea: chamberCurve,
+            targetArea: P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: maxFrame, loops: allLoops),
+            deflatedArea: chamberDeflated, perimeter0: chamberL0, thicknessScale: chamberThickness, volumeModel: chamberModel, law: law
+        )
+        // 1.x maxMolesPerChamber: molesForEquilibrium at lambda = maxLambdaFraction * lambda_max on the reference geometry.
+        let fraction = c.maxLambdaFraction ?? (c.kind == "ringSector" ? 0.9 : 0.985)
+        let lamMax = fraction * law.lambdaMax
+        let aMax = chamberDeflated * lamMax * lamMax
+        let limit1x = (P3GasConstants.standardAtmosphere + response.membranePressure(area: aMax)) * response.volume(area: aMax) / P3GasConstants.rt
+        return WorldGasRegistration(shape: file.shape, regions: regions, chamberIndex: 0, response: response,
+                                    limitMoles1x: limit1x, latexMass: WorldGasConstants.latexMass)
+    }
+
+    /// 1.x Region.lambdaAtStandardPressure: T(lambda) k_t = dp A_std / l_std by 48 bisection steps on [1, 0.98 lambda_max].
+    static func lambdaAtStandardPressure(_ dp: Double, standardArea: Double, membraneLength: Double, thickness: Double, law: P3LatexLaw) -> Double {
+        guard dp > 0, membraneLength > 0, thickness > 0 else { return 1.0 }
+        let target = dp * standardArea / (membraneLength * thickness)
+        var lo = 1.0, hi = law.lambdaMax * 0.98
+        if law.tension(hi) <= target { return hi }
+        for _ in 0..<48 {
+            let mid = 0.5 * (lo + hi)
+            if law.tension(mid) < target { lo = mid } else { hi = mid }
+        }
+        return 0.5 * (lo + hi)
+    }
+}
+
+enum PolygonArea {
+    /// 1.x PolygonMath.signedArea(of:indices:) in the same summation order.
+    static func signed(_ positions: [Vec2], _ ids: [Int]) -> Double {
+        if ids.count < 3 { return 0 }
+        var a = 0.0
+        for k in 0..<ids.count {
+            let p = positions[ids[k]], q = positions[ids[(k + 1) % ids.count]]
+            a += p.x * q.y - q.x * p.y
+        }
+        return 0.5 * a
+    }
+}
+
+// MARK: Settings and rate channel
+
+/// 1.x `PhysicsSettings` gas fields (defaults as in 1.x) and the ambient of this batch (standard air; the environment
+/// channels are P3-E1).
+struct WorldGasSettings: Equatable, Sendable {
+    var singleInflateVolume = 771.12e-6 // m^3 at ambient pressure (Q2)
+    var singleDeflateVolume = 771.12e-6
+    var singlePuffSmoothingDuration = 0.1 // s (Q20)
+    var majorChangeTransitionDuration = 0.5 // s; effective max(0.5, value) (1.x effectiveTransitionDuration)
+    var allowOverInflation = true
+    /// 1.x slider: the recovery rate is slider/100 (n_max - n_std)/0.2 per second while n > n_std.
+    var overInflationRecoverySlider = 100.0 * 0.2 / 60.0
+    /// 1.x `overInflationRecoveryLocation == .nozzle`: the recovered gas leaves through the nozzle (thrust in P3-D3).
+    var overInflationRecoveryAtNozzle = false
+    var skinLeakEnabled = false
+    var skinLeakRate = 4.28e-6 // m^3/s at ambient pressure
+    var nozzleLeakEnabled = false
+    var nozzleLeakRate = 4.28e-6
+    var autoInflateRate = 514.08e-6 // m^3/s at ambient pressure
+    var autoTieOnInflate = true
+    /// 1.x `deflatePlacement == .nozzleVent`: a deflation leaves through the nozzle (thrust in P3-D3).
+    var deflateThroughNozzle = false
+    var ambientPressure = P3GasConstants.standardAtmosphere
+    var ambientDensity = WorldGasConstants.standardAirDensity
+    /// 1.x `PhysicsWorld.inflateHoldPeriod`: holding inflates one single volume per this period.
+    static let inflateHoldPeriod = 0.5
+    /// Q24: an empty body (moles and liquid below this fraction of the standard amounts) unties once.
+    static let untieFraction = 0.01
+    /// Design D.2: a piece removes at most this fraction of the moles at its start (input shaping, 1.x protection).
+    static let removalCap = 0.95
+
+    var effectiveTransitionDuration: Double { max(0.5, majorChangeTransitionDuration) }
+    var rt: Double { P3GasConstants.rt }
+}
+
+/// Rate channel of one cell (design 0.3 rate class): additive pieces with a constant rate on [start, end) (mol/s) and
+/// impulses (a zero-length smoothing: the whole amount enters the piece that contains `start`, no infinite rate). The
+/// input of a piece [t0, t1] is the exact integral. Commands add pieces from the committed input time, like the 1.x
+/// ramps that accumulate (`GasNetwork.ramps`).
+struct GasRateChannel: Sendable {
+    private(set) var pieces: [(start: Double, end: Double, rate: Double)] = []
+    private(set) var impulses: [(time: Double, amount: Double)] = []
+
+    var isEmpty: Bool { pieces.isEmpty && impulses.isEmpty }
+
+    mutating func add(amount: Double, from start: Double, duration: Double) {
+        if amount == 0 { return }
+        if duration > 0 { pieces.append((start, start + duration, amount / duration)) } else { impulses.append((start, amount)) }
+    }
+
+    func integral(from t0: Double, to t1: Double) -> Double {
+        var sum = 0.0
+        for p in pieces { sum += p.rate * max(0.0, min(p.end, t1) - max(p.start, t0)) }
+        for i in impulses where i.time >= t0 && i.time < t1 { sum += i.amount }
+        return sum
+    }
+
+    /// Scheduled input after `time` (1.x `pendingMoles`).
+    func remaining(after time: Double) -> Double {
+        var sum = 0.0
+        for p in pieces { sum += p.rate * max(0.0, p.end - max(p.start, time)) }
+        for i in impulses where i.time >= time { sum += i.amount }
+        return sum
+    }
+
+    /// Drops what lies entirely before the committed input time.
+    mutating func prune(before time: Double) {
+        pieces.removeAll { $0.end <= time }
+        impulses.removeAll { $0.time < time }
+    }
+}
+
+// MARK: Cell state, piece input and readings
+
+enum WorldGasTarget: Equatable, Sendable {
+    case standard
+    case maximum
+    case empty
+}
+
+/// Committed gas state of one body (design D.3): moles n (the state), liquid volume (0 in this batch; the occupancy and
+/// the fill map already take it), the nozzle knot and the Q24 untie arm, the automatic inflation and hold switches, and the
+/// inertial mass the Kernel masses currently carry. `onMolePath` is false while the body has never had a gas input: the
+/// World then keeps the committed fill as it is (bypass, design GS1a); the first gas input switches it on for good.
+struct WorldGasCell: Sendable {
+    let registration: WorldGasRegistration
+    /// Declared fill response for the current conditions (softness 50, standard air, the committed liquid volume).
+    let map: P3FillMap
+    var moles: Double
+    var liquidVolume = 0.0
+    var molarMass = WorldGasConstants.molarMassAir
+    var tied: Bool
+    var untieArmed: Bool
+    var autoInflating = false
+    /// +1 while an inflate hold is down, -1 for a deflate hold (1.x inflateHold), nil otherwise.
+    var hold: Int?
+    var onMolePath: Bool
+    /// Total inertial mass of the Kernel particle masses and the weight / inertia ratio that goes with it.
+    var inertialMass: Double
+    var weightRatio: Double
+    /// Committed input totals since registration (design D.3 conservation: n = n_initial + input - output).
+    let initialMoles: Double
+    var totalInput = 0.0
+    var totalOutput = 0.0
+    /// Moles that left through the nozzle (vented deflation, nozzle leak, recovery at the nozzle): the source of the
+    /// thrust of P3-D3, only counted here.
+    var totalVented = 0.0
+
+    var standardMoles: Double { registration.standardMoles }
+    var limitMoles: Double { registration.limitMoles }
+
+    /// Declared fill Phi(n) with the three branches (f_L below N(f_L), 1 above N(1)); it drives the Kernel area target
+    /// and material reference.
+    func fill(moles n: Double) -> Double { map.fill(forMoles: n) }
+
+    /// 1.x occupancy of the standard form: n / n_std + V_L / V_std.
+    func occupancy(moles n: Double) -> Double {
+        (standardMoles > 0 ? n / standardMoles : 0) + (registration.standardVolume > 0 ? liquidVolume / registration.standardVolume : 0)
+    }
+
+    func masses(moles n: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
+        registration.masses(moles: n, fill: fill(moles: n), molarMass: molarMass, ambientDensity: ambientDensity)
+    }
+}
+
+/// Prescribed gas input of one cell over one piece, by source (mol; negative removes). `total` is what the piece adds to n.
+struct WorldGasPieceInput: Sendable, Equatable {
+    var scheduled = 0.0
+    var automatic = 0.0
+    var hold = 0.0
+    var skinLeak = 0.0
+    var nozzleLeak = 0.0
+    var recovery = 0.0
+    /// Factor applied to every removal when the removals of the piece exceed the 95% cap (1 otherwise).
+    var removalScale = 1.0
+    var vented = 0.0
+    var total = 0.0
+
+    /// Input of `cell` over [t0, t1] (h = t1 - t0) from its committed moles: the scheduled channel (in hold mode the whole
+    /// frame of the channel enters the piece that holds the frame start), then in the 1.x order automatic inflation (to the
+    /// standard amount), the hold rate, skin and nozzle leaks and the over-inflation recovery (to the standard amount),
+    /// each against the running total; then the 95% removal cap. Pure input shaping: every term is prescribed from the
+    /// committed state, none depends on the piece's unknowns.
+    static func make(cell: WorldGasCell, channel: GasRateChannel, pendingAfter: Double, settings: WorldGasSettings,
+                     from t0: Double, to t1: Double, holdFrame: (start: Double, end: Double)?) -> WorldGasPieceInput {
+        var input = WorldGasPieceInput()
+        let h = t1 - t0
+        let p = settings.ambientPressure
+        let rt = settings.rt
+        let nStd = cell.standardMoles
+        if let frame = holdFrame {
+            input.scheduled = frame.start >= t0 && frame.start < t1 ? channel.integral(from: frame.start, to: frame.end) : 0.0
+        } else {
+            input.scheduled = channel.integral(from: t0, to: t1)
+        }
+        var running = cell.moles + input.scheduled
+        if cell.autoInflating && p > 0 && running < nStd {
+            input.automatic = min(p * settings.autoInflateRate / rt * h, nStd - running)
+            running += input.automatic
+        }
+        if let direction = cell.hold, p > 0 {
+            if direction > 0 {
+                var dn = p * settings.singleInflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h
+                if !settings.allowOverInflation { dn = min(dn, max(nStd - (running + pendingAfter), 0.0)) }
+                input.hold = dn
+            } else {
+                input.hold = -p * settings.singleDeflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h
+            }
+            running += input.hold
+        }
+        if settings.skinLeakEnabled && p > 0 {
+            input.skinLeak = -p * settings.skinLeakRate / rt * h
+            running += input.skinLeak
+        }
+        if settings.nozzleLeakEnabled && p > 0 {
+            input.nozzleLeak = -p * settings.nozzleLeakRate / rt * h
+            running += input.nozzleLeak
+        }
+        if settings.overInflationRecoverySlider > 0 && running > nStd {
+            let rate = settings.overInflationRecoverySlider / 100.0 * (cell.limitMoles - nStd) / 0.2
+            input.recovery = -min(rate * h, running - nStd)
+        }
+        let removals = [input.scheduled, input.automatic, input.hold, input.skinLeak, input.nozzleLeak, input.recovery].filter { $0 < 0 }.reduce(0.0, +)
+        let additions = [input.scheduled, input.automatic, input.hold].filter { $0 > 0 }.reduce(0.0, +)
+        let cap = WorldGasSettings.removalCap * cell.moles
+        if -removals > cap + additions {
+            input.removalScale = removals < 0 ? -(cap + additions) / removals : 1.0
+            if input.scheduled < 0 { input.scheduled *= input.removalScale }
+            if input.hold < 0 { input.hold *= input.removalScale }
+            input.skinLeak *= input.removalScale
+            input.nozzleLeak *= input.removalScale
+            input.recovery *= input.removalScale
+        }
+        let deflationVented = settings.deflateThroughNozzle ? min(input.scheduled, 0.0) + min(input.hold, 0.0) : 0.0
+        input.vented = -(deflationVented + input.nozzleLeak + (settings.overInflationRecoveryAtNozzle ? input.recovery : 0.0))
+        input.total = input.scheduled + input.automatic + input.hold + input.skinLeak + input.nozzleLeak + input.recovery
+        return input
+    }
+}
+
+enum WorldGasEventKind: String, Sendable {
+    /// `setNozzleTied(true)`.
+    case tie
+    /// `setNozzleTied(false)` (1.x openNozzle).
+    case open
+    /// An inflating command on an open nozzle with `autoTieOnInflate` (1.x `PhysicsWorld.inflate`); it disarms the untie.
+    case autoTie
+    /// Q24: the committed moles (and liquid) fell below 1% of the standard amounts while armed; exactly once per descent.
+    case autoUntie
+}
+
+struct WorldGasEvent: Sendable {
+    var time: Double
+    var body: Int
+    var kind: WorldGasEventKind
+    var moles: Double
+}
+
+/// Readings of one gas body at the committed end of a piece (1.x snapshot口径 where one exists).
+struct WorldGasReading: Sendable {
+    var body: Int
+    var moles: Double
+    var input: WorldGasPieceInput
+    var branch: P3GasBranch
+    var fill: Double
+    /// P_k(n) (Pa) and the 1.x `pressureDeltaPa`: the equilibrium pressure of the nozzle cell minus p_env.
+    var pressure: Double
+    var pressureDelta: Double
+    var chemicalPotential: Double
+    /// 1.x occupancy n/n_std + V_L/V_std, `fillRatio` n/n_std and the limit ratio n/n_max.
+    var occupancy: Double
+    var standardRatio: Double
+    var limitRatio: Double
+    var tied: Bool
+    var inertialMass: Double
+    var weightRatio: Double
+}
+
+/// Gas ledger and readings of one committed piece.
+struct WorldGasRecord: Sendable {
+    /// Momentum-conserving accretion loss at the piece start (>= 0, a dissipation) and the kinetic energy the outflow
+    /// carried away (<= 0, booked as an input row), both from the mass update before the inertial target.
+    var massAccretionLoss = 0.0
+    var massOutflowKinetic = 0.0
+    /// Part of `gasInputWork` from the gas bodies ((dE/dn)(x1; n1) (n1 - n0)); NaN with the ledger off.
+    var gasInputWork = 0.0
+    var readings: [WorldGasReading] = []
+    var events: [WorldGasEvent] = []
+}
+
+/// Gas state of the World: one optional cell per body (empty until a body is registered), the rate channels, the
+/// settings, the committed event log and the hold-mode frame. Written only together with the body state.
+struct WorldGas: Sendable {
+    var cells: [WorldGasCell?] = []
+    var channels: [GasRateChannel] = []
+    var settings = WorldGasSettings()
+    var events: [WorldGasEvent] = []
+    /// Zero-order hold (decision 273 semantics, `WorldConfiguration.inputHoldMode`): the frame laid out last.
+    var holdFrame: (start: Double, end: Double)?
+
+    var isEmpty: Bool { cells.allSatisfy { $0 == nil } }
+
+    func cell(_ body: Int) -> WorldGasCell? { body < cells.count ? cells[body] : nil }
+}

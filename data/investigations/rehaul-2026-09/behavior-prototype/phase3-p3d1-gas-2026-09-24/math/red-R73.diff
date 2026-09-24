@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2278,7 +2278,7 @@
+                 dofCount += 2
+             }
+             return probe.makeGlobalEnergySystem(
+-                positions: x1[b], inertialTarget: x1[b], substepStart: x1[b], h: h, dofByParticle: dofByParticle, dofCount: dofCount,
++                positions: x1[b], inertialTarget: x1[b], substepStart: x0[b], h: h, dofByParticle: dofByParticle, dofCount: dofCount,
+                 areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+             ).energy
+         }

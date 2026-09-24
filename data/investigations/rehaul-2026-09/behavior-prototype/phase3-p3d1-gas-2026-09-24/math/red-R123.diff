@@ -1,0 +1,11 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -403,7 +403,7 @@
+         }
+         var running = cell.moles + input.scheduled
+         if cell.autoInflating && p > 0 && running < nStd {
+-            input.automatic = min(p * settings.autoInflateRate / rt * h, nStd - running)
++            input.automatic = p * settings.autoInflateRate / rt * h
+             running += input.automatic
+         }
+         if let direction = cell.hold, p > 0 {
