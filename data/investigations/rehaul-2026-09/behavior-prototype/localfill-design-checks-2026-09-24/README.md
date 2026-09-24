@@ -6,3 +6,5 @@
 - `energymin/`：设计2中轴节点图能量最小化的示意核对与输出。
 - `refevent/`：设计3逐三角事件续推，`load.py`与`geom.py`读`Resources/meshes`的notes与bunny网格，`checks.py`为各用例，`ck*.log`为输出。
 - `orchestrator/tub.py`：编排者对1.x `LatexLaw.calibrated`归一浴缸曲线峰、谷与C支回峰点的复算。
+
+- `review/`：独立审查的复算脚本（chk*.py）与编排者重跑输出，以及颈部开启压力换算neck.py，对应设计文档第13节。
