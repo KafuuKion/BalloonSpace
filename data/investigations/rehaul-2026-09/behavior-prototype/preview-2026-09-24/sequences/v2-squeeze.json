@@ -1,10 +1,12 @@
 {
   "bodies" : [
     {
+      "assetSHA256" : "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
       "color" : 0,
       "loopSizes" : [
         96
       ],
+      "massSHA256" : "9f1bb9e3b875903948dcb78d1a42ed3c158ea82525e275587b1350fb0e12ce50",
       "renderOffset" : [
         0,
         0
@@ -14,10 +16,12 @@
       "world" : 0
     },
     {
+      "assetSHA256" : "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
       "color" : 3,
       "loopSizes" : [
         96
       ],
+      "massSHA256" : "9f1bb9e3b875903948dcb78d1a42ed3c158ea82525e275587b1350fb0e12ce50",
       "renderOffset" : [
         0,
         0
@@ -29,20 +33,21 @@
   ],
   "camera" : [
     -0.86,
-    -0.1,
+    0.14,
     1.72,
     0.9675
   ],
-  "caption" : "零重力，两只round标准态相距20mm，外侧顶点各抓住，0.5s内相向各移60mm，保持1s后同时松手；μ=0（摩擦未合入），data原型32e8405",
-  "cpuSeconds" : 9.415489,
+  "caption" : "零重力，两只round标准态相距20mm，t=0起外侧顶点各抓住，0.2至0.7s相向各移60mm，保持到1.7s同时松手；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 5.414828999999997,
   "engine" : "v2",
-  "finishedAt" : "2026-09-24T08:30:05Z",
+  "finishedAt" : "2026-09-24T11:12:27Z",
   "format" : "balloon-seq\/1",
   "frameCount" : 241,
   "frameInterval" : 0.016666666666666666,
+  "inputsSHA256" : "f770e6b955bfe35792f2444ac3444cd42ccb2662b673b2e45baa3f523d0d70d4",
   "scene" : "squeeze",
-  "sourceCommit" : "32e8405",
-  "startedAt" : "2026-09-24T08:29:55Z",
+  "sourceCommit" : "32e8405d4a5de6856b2fcad321707cc434ed8ed8",
+  "startedAt" : "2026-09-24T11:12:22Z",
   "status" : [
     "completed"
   ],

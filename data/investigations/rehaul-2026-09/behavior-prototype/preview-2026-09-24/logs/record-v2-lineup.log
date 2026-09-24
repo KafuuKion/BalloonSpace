@@ -1,5 +1,5 @@
-t=1.00 cpu=4.2s
-t=2.00 cpu=8.8s
-t=3.00 cpu=13.6s
-t=4.00 cpu=17.5s
-DONE scene=lineup frames=241 status=["completed", "completed", "completed", "completed", "completed", "completed", "completed"] cpu=17.5s
+t=1.00 cpu=2.9s
+t=2.00 cpu=6.8s
+t=3.00 cpu=10.6s
+t=4.00 cpu=14.1s
+DONE scene=lineup frames=241 status=["completed", "completed", "completed", "completed", "completed", "completed", "completed"] cpu=14.1s

@@ -7,7 +7,9 @@
 # Nothing opens a window: frames come from BalloonRenderer.render(texture:) and are piped to ffmpeg.
 # The build is keyed on the SHA-256 of the files it compiles (working tree), so an edit always rebuilds; the script
 # refuses to run while Sources/ differs from HEAD (the videos claim unmodified product code) unless ALLOW_DIRTY_SOURCES=1.
-# The legacy command exits with status 3 when the chamber derivation check is outside its tolerance (pipefail stops here).
+# The legacy command exits with status 3 when the derivation check (chamber lambda and shape, throat shape) is outside its
+# tolerance, the render command with status 3 when the 2.x self-check fails (pipefail stops here). The render logs are
+# copied to OUT_DIR/logs (the evidence the README cites), next to the manifests record-v2.sh copies to sequences/.
 # Usage: [SEQ_DIR=<dir>] [OUT_DIR=<dir>] [ALLOW_DIRTY_SOURCES=1] render.sh [v2 scene ...] [--compare scene ...]
 set -euo pipefail
 
@@ -29,8 +31,9 @@ BUILD="${TMPDIR:-/tmp}/bs-preview-2026-09-24/product-$(content_hash "${LIB_FILES
 DRIVER="$BUILD/seqrender-$(content_hash "${DRIVER_FILES[@]}")"
 SEQ_DIR="${SEQ_DIR:-${TMPDIR:-/tmp}/bs-preview-2026-09-24/seq}"
 OUT_DIR="${OUT_DIR:-$HERE}"
+MASS_DIR="$ROOT/data/investigations/rehaul-2026-09/behavior-prototype/world-contact-phase2-2026-09-23/mass"
 FFMPEG=/opt/homebrew/bin/ffmpeg
-mkdir -p "$BUILD/mc" "$OUT_DIR"
+mkdir -p "$BUILD/mc" "$OUT_DIR/logs"
 
 if [ ! -f "$BUILD/libBalloonMeshKit.a" ]; then
   swiftc -O -swift-version 5 -parse-as-library -emit-library -static -emit-module -module-name BalloonCore \
@@ -60,15 +63,17 @@ done
 for scene in ${V2[@]+"${V2[@]}"}; do
   width=1280
   [ "$scene" = lineup ] && width=1920
-  "$DRIVER" render --assets "$ROOT/Resources/meshes" --seq "$SEQ_DIR/v2-$scene" --out "$OUT_DIR/v2-$scene.mp4" --width "$width" \
-    | tee "$SEQ_DIR/render-v2-$scene.log" | tail -1
+  "$DRIVER" render --assets "$ROOT/Resources/meshes" --mass-dir "$MASS_DIR" --seq "$SEQ_DIR/v2-$scene" --out "$OUT_DIR/v2-$scene.mp4" \
+    --width "$width" | tee "$SEQ_DIR/render-v2-$scene.log" | tail -1
+  grep -v BalloonRenderMesh "$SEQ_DIR/render-v2-$scene.log" > "$OUT_DIR/logs/render-v2-$scene.log"
 done
 for scene in ${COMPARE[@]+"${COMPARE[@]}"}; do
   width=960
-  "$DRIVER" render --assets "$ROOT/Resources/meshes" --seq "$SEQ_DIR/v2-$scene" --out "$SEQ_DIR/half-v2-$scene.mp4" --width "$width" \
-    --label "2.x data原型（左）" > "$SEQ_DIR/render-half-v2-$scene.log"
+  "$DRIVER" render --assets "$ROOT/Resources/meshes" --mass-dir "$MASS_DIR" --seq "$SEQ_DIR/v2-$scene" --out "$SEQ_DIR/half-v2-$scene.mp4" \
+    --width "$width" --label "2.x data原型（左）" > "$SEQ_DIR/render-half-v2-$scene.log"
   "$DRIVER" legacy --assets "$ROOT/Resources/meshes" --scene "$scene" --out "$SEQ_DIR/half-legacy-$scene.mp4" --width "$width" \
     --label "1.x legacy（右）" | tee "$SEQ_DIR/render-legacy-$scene.log" | tail -2
+  grep -v BalloonRenderMesh "$SEQ_DIR/render-legacy-$scene.log" > "$OUT_DIR/logs/render-legacy-$scene.log"
   stack=hstack
   # If one half ends first (a stopped 2.x run), it holds its last frame (framesync repeats it) until the other ends.
   "$FFMPEG" -y -loglevel error -i "$SEQ_DIR/half-v2-$scene.mp4" -i "$SEQ_DIR/half-legacy-$scene.mp4" \

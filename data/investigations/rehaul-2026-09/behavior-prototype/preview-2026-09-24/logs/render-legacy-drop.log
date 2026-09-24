@@ -1,2 +1,2 @@
 RENDERED /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T//bs-preview-2026-09-24/seq/half-legacy-drop.mp4 frames=301 size=960x540
-DERIVATION chambers: max|lambda - lambda_1x| = 0.0000, max|shape - shape_1x| = 0.0005; throats and 3 vertices around: max|lambda - lambda_1x| = 3.7420, max|shape - shape_1x| = 0.0190; 602 balloon frames
+DERIVATION chambers (corners included): max|lambda - lambda_1x| = 0.0000 (tolerance 0.005), max|shape - shape_1x| = 0.0005 (tolerance 0.05); throat shape (neighbour chamber): max|min(shape,0) - min(shape_1x,0)| = 0.0188 (tolerance 0.05), raw max|shape - shape_1x| = 0.0190; throat interiors (reported only): max|lambda - lambda_1x| = 0.2738, throat lambda implied by 1.x [1.016, 1.028], derived geometric [0.605, 1.030]; 602 balloon frames

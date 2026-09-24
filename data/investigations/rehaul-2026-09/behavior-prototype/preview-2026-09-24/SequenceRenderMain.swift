@@ -11,8 +11,9 @@ import BalloonCore
 // no screen capture: every frame is rendered into an MTLTexture, read back, composited with CoreGraphics over a plain
 // backdrop (ground, walls, cursor, text) and piped as raw BGRA to ffmpeg (libx264, yuv420p).
 //
-//   render --assets DIR --seq STEM --out FILE.mp4 --width W [--label TEXT]
-//       a balloon-seq/1 sequence written by V2SequenceMain (2.x data prototype)
+//   render --assets DIR [--mass-dir DIR] --seq STEM --out FILE.mp4 --width W [--label TEXT]
+//       a balloon-seq/1 sequence written by V2SequenceMain (2.x data prototype); with --mass-dir the mass files are checked
+//       against the recorded SHA-256 too, and the 2.x self-check (SELFCHECK line) runs on every frame
 //   legacy --assets DIR --scene drop|throw|move|inflate|stack|lineup --out FILE.mp4 --width W [--label TEXT]
 //       the same scene script run live on the product 1.x PhysicsWorld (legacy engine, 60 Hz realElapsed steps), rendered
 //       from its own snapshots; it also prints how far the 2.x snapshot derivation (lambda and region shape from geometry)
@@ -20,15 +21,16 @@ import BalloonCore
 //
 // Snapshot of a 2.x body: vertices = the asset boundary positions; loopSizes from the asset; per region (chambers then
 // throats, the order `BalloonMeshBuffers` indexes): a chamber takes lambda = boundary-edge perimeter / (standard-keyframe
-// perimeter / lambdaStd) as 1.x `lambdaMean`, and every region (throats too) its shape from its polygon area as 1.x
-// `Region.shapeParameter` (A_defl = A_std / lambdaStd^2, A_max = A_defl lambdaMax^2). A throat takes its geometric stretch
-// (perimeter over the asset `unstretchedEdgeLength` of its edges); per vertex the corners a throat shares with a chamber
-// keep the chamber lambda and the two throat vertices after each corner blend linearly toward the throat lambda (weights
-// 1/3, 2/3), as 1.x `SoftBalloon.lambdaPerVertex` (Q25). The one intended difference left is the throat lambda itself:
-// 1.x uses the pressure target sqrt(A_target / A_defl) (and the target area for the shape), 2.x the geometry. The
-// derivation check of the legacy command compares chamber vertices (corners included) and chamber shapes against
-// tolerances and exits with status 3 when they are exceeded; throat interiors are reported only. Nozzle frame from the
-// knot and lip pairs as 1.x `makeSnapshot`.
+// perimeter / lambdaStd) as 1.x `lambdaMean` and its shape from its polygon area as 1.x `Region.shapeParameter`
+// (A_defl = A_std / lambdaStd^2, A_max = A_defl lambdaMax^2). A throat takes the shape of its neighbour chamber (its own
+// polygon area saturates toward -1 under ordinary neck deformation) and its geometric stretch (perimeter over the asset
+// `unstretchedEdgeLength` of its edges); per vertex the corners a throat shares with a chamber keep the chamber lambda and
+// the two throat vertices after each corner blend linearly toward the throat lambda (weights 1/3, 2/3), as 1.x
+// `SoftBalloon.lambdaPerVertex` (Q25). What stays different is the throat lambda itself: 1.x uses the pressure target
+// sqrt(A_target / A_defl), 2.x the geometry; the legacy command prints the throat lambda the 1.x vertex field implies next
+// to the derived one. Its derivation check compares chamber vertices (corners included), chamber shapes and the negative
+// part of throat shapes (the only part the renderer reads) against tolerances and exits with status 3 when they are
+// exceeded; throat-interior lambda is reported only. Nozzle frame from the knot and lip pairs as 1.x `makeSnapshot`.
 //
 // A sequence is rendered only when every body's .balloonmesh still hashes as recorded and its vertex and loop counts match.
 
@@ -86,8 +88,9 @@ struct ShapeTables {
     let deflatedArea: [Double]
     let standardArea: [Double]
     let loopSizes: [Int]
-    /// Number of chambers (regions after them are throats).
+    /// Number of chambers (regions after them are throats) and the chamber whose shape each throat takes.
     let chamberCount: Int
+    let throatChamber: [Int]
     /// Ring neighbours of every vertex.
     let next: [Int]
     let previous: [Int]
@@ -119,6 +122,10 @@ struct ShapeTables {
             defl.append(area / (lambdaStd * lambdaStd))
         }
         chamberCount = asset.chambers.count
+        throatChamber = asset.throats.map { throat in
+            if let name = throat.neighbors.first, let k = asset.chambers.firstIndex(where: { $0.name == name }) { return k }
+            return asset.chambers.firstIndex { !Set($0.vertexIDs).isDisjoint(with: throat.vertexIDs) } ?? 0
+        }
         let chamberVertices = Set(asset.chambers.flatMap(\.vertexIDs))
         throatInterior = Set(asset.throats.flatMap(\.vertexIDs)).subtracting(chamberVertices)
         self.next = next
@@ -146,11 +153,16 @@ struct ShapeTables {
         for r in regionVertices.indices {
             let perimeter = regionEdges[r].reduce(0.0) { $0 + Double(simd_distance(p[$1.0], p[$1.1])) }
             lambda.append(Float(min(restPerimeter[r] > 0 ? perimeter / restPerimeter[r] : 1.0, asset.lambdaMax)))
+            // A throat takes the shape of its neighbour chamber: its own polygon area has a span of only about a quarter of
+            // A_std below the standard state, so ordinary neck deformation saturated it toward -1 and switched on the
+            // product's deflated render smoothing (A7) on standard balloons (review round 2, V3).
+            if r >= chamberCount { continue }
             let a = ShapeTables.area(regionVertices[r], p)
             let ad = deflatedArea[r], astd = standardArea[r], amax = ad * asset.lambdaMax * asset.lambdaMax
             let s = a <= astd ? max(-1.0, (a - ad) / max(astd - ad, 1e-12) - 1.0) : min(1.0, (a - astd) / max(amax - astd, 1e-12))
             shape.append(Float(s))
         }
+        for chamber in throatChamber { shape.append(shape[chamber]) }
         return (lambda, shape)
     }
 
@@ -175,6 +187,28 @@ struct ShapeTables {
                     }
                 }
             }
+        }
+        return out
+    }
+
+    /// The throat lambda a 1.x per-vertex field implies: each throat-interior vertex is lamC (1 - w) + lamT w, with lamC
+    /// and w taken from this derivation (chamber lambdas agree with 1.x within the check tolerance), solved for lamT and
+    /// averaged over the throat. One value per throat.
+    func impliedThroatLambda(derived regionLambda: [Float], vertexLambda1x: [Float]) -> [Float] {
+        var out: [Float] = []
+        for t in chamberCount..<regionVertices.count {
+            var zero = regionLambda, one = regionLambda
+            zero[t] = 0
+            one[t] = 1
+            let base = vertexLambda(zero), unit = vertexLambda(one)
+            var sum: Float = 0, count: Float = 0
+            for u in regionVertices[t] where throatInterior.contains(u) {
+                let w = unit[u] - base[u]
+                guard w > 0.2 else { continue }
+                sum += (min(vertexLambda1x[u], Float(asset.lambdaMax)) - base[u]) / w
+                count += 1
+            }
+            out.append(count > 0 ? sum / count : .nan)
         }
         return out
     }
@@ -374,7 +408,7 @@ func wrap(_ caption: String, limit: Int) -> [String] {
 
 // MARK: - 2.x sequence
 
-func renderSequence(assetsDirectory: String, stem: String, output: String, width: Int, label: String) {
+func renderSequence(assetsDirectory: String, massDirectory: String?, stem: String, output: String, width: Int, label: String) {
     guard let manifestData = try? Data(contentsOf: URL(fileURLWithPath: stem + ".json")),
           let manifest = try? JSONDecoder().decode(SeqManifest.self, from: manifestData),
           let frames = try? Data(contentsOf: URL(fileURLWithPath: stem + ".bin")) else { fail("cannot read \(stem)") }
@@ -391,6 +425,13 @@ func renderSequence(assetsDirectory: String, stem: String, output: String, width
         guard info.vertexCount == table.asset.vertexCount, info.loopSizes == table.loopSizes else {
             fail("body \(b): \(info.shape) vertexCount/loops \(info.vertexCount)/\(info.loopSizes) vs asset \(table.asset.vertexCount)/\(table.loopSizes)")
         }
+        guard info.renderOffset.count == 2, info.renderOffset.allSatisfy(\.isFinite) else { fail("body \(b): bad renderOffset \(info.renderOffset)") }
+        if let massDirectory {
+            let path = "\(massDirectory)/\(info.shape)-standard-mass.json"
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { fail("body \(b): cannot read \(path)") }
+            let sha = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard sha == info.massSHA256 else { fail("body \(b): \(path) sha256 \(sha) differs from the recorded \(info.massSHA256)") }
+        }
     }
     let sink = FrameSink(assets: assets, width: width, camera: manifest.camera, ground: manifest.ground, walls: manifest.walls, output: output)
     let floats = frames.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
@@ -398,6 +439,13 @@ func renderSequence(assetsDirectory: String, stem: String, output: String, width
     guard floats.count == perFrame * manifest.frameCount else { fail("frame size mismatch \(floats.count) vs \(perFrame) x \(manifest.frameCount)") }
     let stopped = manifest.status.filter { $0 != "completed" }
     let captionLines = wrap(manifest.caption, limit: width >= 1200 ? 80 : 60)
+    // 2.x self-check (review round 2, V5): frame 0 of a scene that starts from the standard keyframe must derive chamber
+    // lambda = lambdaStd and shape 0 (this pins the bin layout and vertex order against the asset; renderOffset is a pure
+    // translation, invisible to lambda and shape, and is only checked to be finite), fill and
+    // flags must be in range, and outside the inflate scene no region shape may fall below `standardShapeFloor` (a
+    // negative region shape switches on the product's deflated render smoothing).
+    let startsStandard = manifest.scene != "inflate"
+    var frame0Lambda = 0.0, frame0Shape = 0.0, minShape = Double.infinity, fillRange = (Double.infinity, -Double.infinity)
     for n in 0..<manifest.frameCount {
         var k = n * perFrame
         let cursorCount = Int(floats[k])
@@ -411,6 +459,10 @@ func renderSequence(assetsDirectory: String, stem: String, output: String, width
         var stoppedAt: [SIMD2<Double>] = []
         for (b, info) in manifest.bodies.enumerated() {
             let fill = Double(floats[k]), flags = Int(floats[k + 1])
+            guard fill.isFinite, fill >= -1e-6, fill <= 1 + 1e-6, Float(flags) == floats[k + 1], (0...3).contains(flags) else {
+                fail("frame \(n) body \(b): fill \(fill) or flags \(floats[k + 1]) out of range")
+            }
+            fillRange = (min(fillRange.0, fill), max(fillRange.1, fill))
             k += 2
             let offset = SIMD2<Float>(Float(info.renderOffset[0]), Float(info.renderOffset[1]))
             var p: [SIMD2<Float>] = []
@@ -418,6 +470,14 @@ func renderSequence(assetsDirectory: String, stem: String, output: String, width
             for v in 0..<info.vertexCount { p.append(SIMD2(floats[k + 2 * v], floats[k + 2 * v + 1]) + offset) }
             k += 2 * info.vertexCount
             guard let table = tables[info.shape] else { fail("no asset \(info.shape)") }
+            let state = table.regionState(p)
+            minShape = min(minShape, Double(state.shape.min() ?? 0))
+            if n == 0 {
+                for c in 0..<table.chamberCount {
+                    frame0Lambda = max(frame0Lambda, abs(Double(state.lambda[c]) - table.asset.chambers[c].lambdaStd))
+                    frame0Shape = max(frame0Shape, abs(Double(state.shape[c])))
+                }
+            }
             balloons.append(table.snapshot(id: b + 1, positions: p, color: palette(info.color), grabbed: flags & 1 != 0))
             fills.append(fill)
             if flags & 2 != 0 {
@@ -433,7 +493,20 @@ func renderSequence(assetsDirectory: String, stem: String, output: String, width
     }
     sink.finish()
     print("RENDERED \(output) frames=\(manifest.frameCount) size=\(width)x\(sink.height)")
+    print(String(format: "SELFCHECK frame 0 chambers max|lambda - lambdaStd| = %.4f, max|shape| = %.4f%@; min region shape %.4f%@; fill [%.3f, %.3f]",
+                 frame0Lambda, frame0Shape, startsStandard ? String(format: " (tolerance %.3f, %.3f)", frame0LambdaTolerance, frame0ShapeTolerance) : " (deflated start, reported only)",
+                 minShape, startsStandard ? String(format: " (floor %.2f)", standardShapeFloor) : " (reported only)", fillRange.0, fillRange.1))
+    if startsStandard && (frame0Lambda > frame0LambdaTolerance || frame0Shape > frame0ShapeTolerance || minShape < standardShapeFloor) {
+        FileHandle.standardError.write(Data("SELFCHECK FAILED\n".utf8))
+        exit(3)
+    }
 }
+
+/// Tolerances of the 2.x self-check. Frame 0 is the translated standard keyframe, so only float rounding remains (all seven
+/// scenes give 0.0000); rotating one body's vertex order by a single index already moves the chamber lambda by 0.0022.
+let frame0LambdaTolerance = 0.001
+let frame0ShapeTolerance = 0.001
+let standardShapeFloor = -0.1
 
 // MARK: - 1.x legacy engine
 
@@ -618,10 +691,16 @@ func renderLegacy(assetsDirectory: String, scene: String, output: String, width:
     let sink = FrameSink(assets: assets, width: width, camera: camera, ground: 0.0, walls: walls + bands, output: output)
     let captionLines = wrap(caption + (walls.isEmpty ? "" : "，左右墙（屏幕边界）在±0.8m") + "；1.x legacy引擎（1.2.2build16的BalloonCore），60Hz步进，含1.x默认摩擦", limit: width >= 1200 ? 80 : 60)
     let frames = Int((duration * 60).rounded())
-    var lambdaError = 0.0, shapeError = 0.0, transitionShapeError = 0.0, throatLambdaError = 0.0, throatShapeError = 0.0, compared = 0
-    // 1.x region shapes follow the target area, the geometry lags it while a fill changes: the inflate transitions (and
-    // 0.5 s after each) are reported apart from the chamber shape check.
-    let transitions: [(Double, Double)] = scene == "inflate" ? [(0.3, 2.8), (3.3, 5.8), (6.3, 9.8)] : []
+    var lambdaError = 0.0, shapeError = 0.0, transitionShapeError = 0.0, throatLambdaError = 0.0, throatShapeError = 0.0
+    var transitionThroatShapeError = 0.0, throatRawShapeError = 0.0, compared = 0
+    // Throat lambda: the value implied by the 1.x per-vertex field against the derived geometric one, outside the
+    // report-only windows.
+    var throat1x = (Float.infinity, -Float.infinity), throatDerived = (Float.infinity, -Float.infinity)
+    // 1.x region shapes follow the target area, the geometry lags it while a fill changes, and a 1.x balloon born with
+    // fill 0 has target area A_defl while its geometry is the rescaled deflated keyframe: in the inflate scene the time
+    // before the first fill command, the transitions with 0.5 s after each, and the empty state after the last one are
+    // reported apart from the shape checks.
+    let transitions: [(Double, Double)] = scene == "inflate" ? [(0.0, 2.8), (3.3, 5.8), (6.3, 10.5)] : []
     var cursors: [(SIMD2<Double>, Int)] = []
     for n in 0...frames {
         let t = Double(n) / 60.0
@@ -644,10 +723,26 @@ func renderLegacy(assetsDirectory: String, scene: String, output: String, width:
                 }
                 let inTransition = transitions.contains { t >= $0.0 - 1e-9 && t <= $0.1 + 1e-9 }
                 for r in state.shape.indices where r < b.regionShape.count {
-                    let e = Double(abs(state.shape[r] - b.regionShape[r]))
-                    if r >= table.chamberCount { throatShapeError = max(throatShapeError, e) }
-                    else if inTransition { transitionShapeError = max(transitionShapeError, e) }
-                    else { shapeError = max(shapeError, e) }
+                    // The renderer reads a region shape only through clamp(-shape, 0, 1) (the A7 deflated smoothing
+                    // strength), so a throat is compared on its negative part; above the standard state a 1.x throat
+                    // stays near 0 while its chamber goes to 1, which no render path sees (raw difference reported).
+                    let isThroat = r >= table.chamberCount
+                    if isThroat && !inTransition { throatRawShapeError = max(throatRawShapeError, Double(abs(state.shape[r] - b.regionShape[r]))) }
+                    let e = isThroat ? Double(abs(min(state.shape[r], 0) - min(b.regionShape[r], 0))) : Double(abs(state.shape[r] - b.regionShape[r]))
+                    switch (r >= table.chamberCount, inTransition) {
+                    case (true, true): transitionThroatShapeError = max(transitionThroatShapeError, e)
+                    case (true, false): throatShapeError = max(throatShapeError, e)
+                    case (false, true): transitionShapeError = max(transitionShapeError, e)
+                    case (false, false): shapeError = max(shapeError, e)
+                    }
+                }
+                if !inTransition {
+                    let implied = table.impliedThroatLambda(derived: state.lambda, vertexLambda1x: b.lambdaPerVertex)
+                    for (k, value) in implied.enumerated() where value.isFinite {
+                        let geometric = state.lambda[table.chamberCount + k]
+                        throat1x = (min(throat1x.0, value), max(throat1x.1, value))
+                        throatDerived = (min(throatDerived.0, geometric), max(throatDerived.1, geometric))
+                    }
                 }
                 compared += 1
                 if ProcessInfo.processInfo.environment["DEBUG_DERIVATION"] != nil, n % 60 == 0 {
@@ -664,12 +759,12 @@ func renderLegacy(assetsDirectory: String, scene: String, output: String, width:
     }
     sink.finish()
     print("RENDERED \(output) frames=\(frames + 1) size=\(width)x\(sink.height)")
-    print(String(format: "DERIVATION chambers (corners included): max|lambda - lambda_1x| = %.4f (tolerance %.3f), max|shape - shape_1x| = %.4f (tolerance %.2f)%@; throat interiors (reported only): max|lambda - lambda_1x| = %.4f, throat max|shape - shape_1x| = %.4f; %d balloon frames",
-                 lambdaError, lambdaTolerance, shapeError, shapeTolerance,
-                 transitions.isEmpty ? "" : String(format: ", in fill transitions (reported only) %.4f", transitionShapeError),
-                 throatLambdaError, throatShapeError, compared))
-    if lambdaError > lambdaTolerance || shapeError > shapeTolerance || compared == 0 {
-        FileHandle.standardError.write(Data("DERIVATION FAILED: chamber lambda or shape outside tolerance\n".utf8))
+    print(String(format: "DERIVATION chambers (corners included): max|lambda - lambda_1x| = %.4f (tolerance %.3f), max|shape - shape_1x| = %.4f (tolerance %.2f); throat shape (neighbour chamber): max|min(shape,0) - min(shape_1x,0)| = %.4f (tolerance %.2f), raw max|shape - shape_1x| = %.4f%@; throat interiors (reported only): max|lambda - lambda_1x| = %.4f, throat lambda implied by 1.x [%.3f, %.3f], derived geometric [%.3f, %.3f]; %d balloon frames",
+                 lambdaError, lambdaTolerance, shapeError, shapeTolerance, throatShapeError, shapeTolerance, throatRawShapeError,
+                 transitions.isEmpty ? "" : String(format: "; in report-only fill windows chamber shape %.4f, throat shape %.4f", transitionShapeError, transitionThroatShapeError),
+                 throatLambdaError, throat1x.0, throat1x.1, throatDerived.0, throatDerived.1, compared))
+    if lambdaError > lambdaTolerance || shapeError > shapeTolerance || throatShapeError > shapeTolerance || compared == 0 {
+        FileHandle.standardError.write(Data("DERIVATION FAILED: chamber lambda, chamber shape or throat shape outside tolerance\n".utf8))
         exit(3)
     }
 }
@@ -690,7 +785,7 @@ enum SequenceRenderMain {
         switch arguments[1] {
         case "render":
             guard let stem = argument("--seq") else { fail("--seq STEM") }
-            renderSequence(assetsDirectory: assets, stem: stem, output: output, width: width, label: argument("--label") ?? "2.x data原型")
+            renderSequence(assetsDirectory: assets, massDirectory: argument("--mass-dir"), stem: stem, output: output, width: width, label: argument("--label") ?? "2.x data原型")
         case "legacy":
             guard let scene = argument("--scene") else { fail("--scene S") }
             renderLegacy(assetsDirectory: assets, scene: scene, output: output, width: width, label: argument("--label") ?? "1.x legacy")
