@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3142,7 +3142,6 @@
+                 committed[kind.rawValue][b] = effective(kind, body: b)
+                 switched[kind.rawValue][b] = false
+                 switchedAnchors[kind.rawValue][b] = nil
+-                pieceDamping[kind.rawValue][b] = nil
+             }
+         }
+     }

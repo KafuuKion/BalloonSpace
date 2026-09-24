@@ -1,0 +1,20 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2417,7 +2417,7 @@
+             if f1 != f0 && !(self.gas.cell(b)?.onMolePath ?? false) {
+                 let d = (f1 > f0 ? 1.0 : -1.0) * min(World.fillDerivativeStep, 0.5 * abs(f1 - f0))
+                 let derivative = (3.0 * storedPotential(kernel, fill: f1, body: b) - 4.0 * storedPotential(kernel, fill: f1 - d, body: b) + storedPotential(kernel, fill: f1 - 2.0 * d, body: b)) / (2.0 * d)
+-                gas += derivative * (f1 - f0)
++                gas += storedPotential(kernel, fill: f1, body: b) - storedPotential(kernel, fill: f0, body: b) + 0.0 * derivative
+             }
+             let g1 = kernel.grab
+             var moveStart = grabs0[b]
+@@ -2426,7 +2426,7 @@
+                 moveStart = inputs.switchedGrabs[b]
+             }
+             if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
+-                hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
++                hand += grabEnergy(g1, at: x1[b], body: b) - grabEnergy(moveStart, at: x1[b], body: b)
+             }
+         }
+         return (gas, hand)

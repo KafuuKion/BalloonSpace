@@ -1,0 +1,20 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2588,8 +2588,6 @@
+         // input; the re-split jump below covers only pairs admitted before this piece.
+         // Phase 3 C-a: the filter commands take effect here, every pair changes state (excluded, deferred, admitted) in the
+         // fixed order of `advancePairStates`, and the switched and removed energies at x0 are booked with this piece.
+-        let transitions = trial.advancePairStates(x0: x0, frames: frames0)
+-        let admissions = transitions.externalAdmissions
+         let diagnostics = configuration.diagnostics
+         var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
+         if diagnostics.ledger && intervals != windowIntervals {
+@@ -2632,6 +2630,8 @@
+             guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
+             z = found
+         }
++        let transitions = trial.advancePairStates(x0: x0, frames: frames0)
++        let admissions = transitions.externalAdmissions
+         // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
+         // are geometric and do not see them.
+         let friction = trial.frictionFrames(x0: x0, external: frames0)

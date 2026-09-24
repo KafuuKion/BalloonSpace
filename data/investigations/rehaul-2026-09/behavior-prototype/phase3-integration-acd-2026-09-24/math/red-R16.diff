@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2156,7 +2156,7 @@
+             // n.[(z_p-x0_p) - (1-s)(z_a-x0_a) - s(z_b-x0_b)] >= 0; known displacements (external nodes, fixed particles) move to the right side.
+             let terms: [(particle: Int, coefficient: Double)] = constraint.edge0 < 0
+                 ? [(constraint.point, 1.0)]
+-                : [(constraint.point, 1.0), (constraint.edge0, -(1.0 - constraint.edgeParameter)), (constraint.edge1, -constraint.edgeParameter)]
++                : (constraint.edgeOwner >= 0 ? [(constraint.point, 1.0)] : [(constraint.point, 1.0), (constraint.edge0, -(1.0 - constraint.edgeParameter)), (constraint.edge1, -constraint.edgeParameter)])
+             var row: [(dof: Int, value: Double)] = []
+             var bound = 0.0
+             for term in terms {

@@ -1,0 +1,10 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -1199,7 +1199,6 @@
+                 l += 1
+             }
+         }
+-        pairs.sort { $0.0 < $1.0 || ($0.0 == $1.0 && $0.1 < $1.1) }
+         return pairs
+     }
+ 

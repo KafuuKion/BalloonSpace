@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4228,6 +4228,6 @@
+     /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
+     /// holds E_grab and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
+     var ledgerDissipation: Double {
+-        dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
++        dragDissipation + materialDissipation + frictionDissipation + handDissipation
+     }
+ }

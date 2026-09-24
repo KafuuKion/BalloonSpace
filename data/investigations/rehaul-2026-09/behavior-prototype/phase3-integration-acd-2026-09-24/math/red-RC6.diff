@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3822,7 +3822,7 @@
+                 let check = bodyPairBlock(a, b, positions: x0)
+                 let separation = separationEnergy(a, b, positions: x0)
+                 if old == .excluded {
+-                    record.separationAdmission += separation
++                    record.separationAdmission += 0.0 * separation
+                     add(.bodies(a, b), .excluded, .deferred, block: check.block, separation: separation)
+                 }
+                 guard check.block == nil, let energy = check.energy else { continue }
