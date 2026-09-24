@@ -35,10 +35,14 @@ private enum Paths {
     static let root = prototype.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     static let assets = root.appendingPathComponent("Resources/meshes")
     static let notesMass = prototype.appendingPathComponent("physics-1x-mass-drag-audit/notes-normal-asset-values.json")
+    /// SSF-Q67 assets (Q67 neck term, deflated rest lengths, Q68 fraction), ssf-q67-2026-09-25/assets; GS6 and GS7 only.
+    static let q67Assets = prototype.appendingPathComponent("ssf-q67-2026-09-25/assets")
+    /// Q68 limit stretch fraction the SSF-Q67 assets were generated with (ssf-q67-2026-09-25/README.md).
+    static let q67LambdaFraction = 0.995
 }
 
-private func loadAsset(_ name: String) throws -> ProbeAsset {
-    try AssetAdapter.load(Paths.assets.appendingPathComponent("\(name).balloonmesh"))
+private func loadAsset(_ name: String, from directory: URL = Paths.assets) throws -> ProbeAsset {
+    try AssetAdapter.load(directory.appendingPathComponent("\(name).balloonmesh"))
 }
 
 private struct LCG {
@@ -6378,13 +6382,13 @@ private struct GasFixture {
 
 /// A real asset with its phase-2 1.x standard-state mass file (inertial mass on the latex shares, weight / inertia, 270 drag)
 /// and the P3-D1 gas registration of the same `.balloonmesh`.
-private func gasFixture(_ shape: String = "round") throws -> GasFixture {
+private func gasFixture(_ shape: String = "round", assets: URL = Paths.assets) throws -> GasFixture {
     let url = Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/\(shape)-standard-mass.json")
     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
     func number(_ key: String) -> Double { (json[key] as! NSNumber).doubleValue }
     return GasFixture(
-        asset: try loadAsset(shape),
-        registration: try WorldGasRegistration.load(url: Paths.assets.appendingPathComponent("\(shape).balloonmesh")),
+        asset: try loadAsset(shape, from: assets),
+        registration: try WorldGasRegistration.load(url: assets.appendingPathComponent("\(shape).balloonmesh")),
         inertial: number("inertial_mass_kg"), weight: number("weight_mass_kg"), ratio: number("weight_to_inertia_ratio"),
         airDrag: 0.5 * number("default_air_density_kg_m3") * 0.47 * number("normal_net_area_m2")
     )
@@ -6656,10 +6660,39 @@ private func testGS6GasRegistration() throws {
     // single-chamber shapes; Phi(N(f)) returns f (1e-12) on 11 fills; the cell target curve (all loops) equals the Kernel
     // area goal of the same asset on 5 fills (1e-12, the inflation reference interpolates the same keyframes); donut (six
     // chambers) is refused.
+    // SSF-Q67 re-anchor: the same gate on the SSF-Q67 assets (Paths.q67Assets, second line "GS6-Q67"); the registration
+    // constants only read the standard key frame, so the oracle values hold unchanged; in addition the pressure table A~
+    // (P3ChamberResponse.stretchArea, the chamber area without the Q67 neck term) equals the chamber area bitwise on
+    // f <= 0.5 and differs above it, lambda(1) = sqrt(A~(1) / A_defl) is within 5e-4 of the Q68 fraction times lambda_max and below the
+    // hardening clamp, and no kink fill lies in (0.5, 1) (the fuller structural gate LF0c is ssf-q67-2026-09-25/lf0c).
+    try gs6Registration(assets: Paths.assets, label: "GS6")
+    try gs6Registration(assets: Paths.q67Assets, label: "GS6-Q67")
+}
+
+private func gs6Registration(assets: URL, label: String) throws {
+    let q67 = label != "GS6"
     let oracle = try JSONDecoder().decode([Oracle1xShape].self, from: Data(contentsOf: gasOracleDirectory.appendingPathComponent("registration-1x.json")))
     var worstConstant = 0.0, worstInverse = 0.0, worstGoal = 0.0
+    var worstLowStretch = 0.0, worstLambda1 = 0.0, minHighStretchDifference = Double.infinity, maxLambda1 = 0.0
+    var interiorKinks = 0
     for shape in gasShapes {
-        let registration = try WorldGasRegistration.load(url: Paths.assets.appendingPathComponent("\(shape).balloonmesh"))
+        let registration = try WorldGasRegistration.load(url: assets.appendingPathComponent("\(shape).balloonmesh"))
+        if q67 {
+            let r = registration.response
+            for k in 0...32 {
+                let f = 0.5 * Double(k) / 32.0
+                worstLowStretch = max(worstLowStretch, abs(r.stretchArea.area(at: f) - r.chamberArea.area(at: f)))
+            }
+            for k in 1...8 {
+                let f = 0.5 + 0.5 * Double(k) / 8.0
+                minHighStretchDifference = min(minHighStretchDifference, (r.chamberArea.area(at: f) - r.stretchArea.area(at: f)) / r.chamberArea.area(at: f))
+            }
+            let lambda1 = r.lambda(fill: 1.0)
+            maxLambda1 = max(maxLambda1, lambda1)
+            worstLambda1 = max(worstLambda1, abs(lambda1 / (Paths.q67LambdaFraction * r.law.lambdaMax) - 1.0))
+            try expect(lambda1 < r.law.clampLambda, "\(shape): lambda(1) \(lambda1) must stay below the hardening clamp \(r.law.clampLambda)")
+            interiorKinks += r.kinkFills().filter { $0 > 0.5 && $0 < 1.0 }.count
+        }
         guard let reference = oracle.first(where: { $0.shape == shape }) else { throw TestFailure.assertion("oracle misses \(shape)") }
         try expect(registration.regions.map(\.name) == reference.regions.map(\.name), "\(shape): region order")
         for (mine, theirs) in zip(registration.regions, reference.regions) {
@@ -6680,7 +6713,7 @@ private func testGS6GasRegistration() throws {
             worstInverse = max(worstInverse, abs(map.fill(forMoles: map.moles(atFill: fill)) - fill))
         }
         if shape == "round" || shape == "notes" {
-            var kernel = try gasKernel(try gasFixture(shape), frame: .normal, velocities: nil, drag: false)
+            var kernel = try gasKernel(try gasFixture(shape, assets: assets), frame: .normal, velocities: nil, drag: false)
             for fill in [0.0, 0.25, 0.5, 0.75, 1.0] {
                 kernel.setFill(fill)
                 worstGoal = max(worstGoal, abs(kernel.areaGoal - registration.response.targetArea.area(at: fill)) / kernel.areaGoal)
@@ -6690,7 +6723,7 @@ private func testGS6GasRegistration() throws {
     // Reported, not gated (README, deviations): the World drives the Kernel with f = Phi(n), so its target is A_goal(Phi(n)),
     // not the Hermite-blended g(n) of the P3-M map; the largest difference over the band [N(1)(1 - 2%), N(1)(1 + 2%)] and the
     // slope dA_goal(Phi(n))/dn just below N(1), both relative to A_goal(1) / N(1), for the round.
-    let round = try WorldGasRegistration.load(url: Paths.assets.appendingPathComponent("round.balloonmesh"))
+    let round = try WorldGasRegistration.load(url: assets.appendingPathComponent("round.balloonmesh"))
     let roundMap = P3FillMap(response: round.response, softness: 50.0, ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0.0)
     let a1 = round.response.targetArea.area(at: 1.0), n1 = roundMap.limitMoles
     var bandDifference = 0.0
@@ -6704,9 +6737,15 @@ private func testGS6GasRegistration() throws {
     try expect(worstInverse <= 1e-12, "Phi(N(f)) worst \(worstInverse)")
     try expect(worstGoal <= 1e-12, "cell target curve vs Kernel area goal worst relative \(worstGoal)")
     var refused = false
-    do { _ = try WorldGasRegistration.load(url: Paths.assets.appendingPathComponent("donut.balloonmesh")) } catch WorldGasRegistrationError.multipleChambers(let count) { refused = count == 6 }
+    do { _ = try WorldGasRegistration.load(url: assets.appendingPathComponent("donut.balloonmesh")) } catch WorldGasRegistrationError.multipleChambers(let count) { refused = count == 6 }
     try expect(refused, "a six-chamber asset must be refused (P3-D2)")
-    print("GS6 constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
+    if q67 {
+        try expect(worstLowStretch == 0.0 && minHighStretchDifference > 0.0 && worstLambda1 <= 5e-4 && interiorKinks == 0,
+                   "\(label): stretch table: f <= 0.5 bitwise \(worstLowStretch), above 0.5 smaller than the chamber area by at least \(minHighStretchDifference), lambda(1) rel \(worstLambda1), interior kinks \(interiorKinks)")
+        print("\(label) constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused) stretchLowMaxAbs=\(worstLowStretch) stretchHighMinRelBelowChamber=\(minHighStretchDifference) lambda1Rel=\(worstLambda1) lambda1Max=\(maxLambda1) interiorKinks=\(interiorKinks) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
+    } else {
+        print("GS6 constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
+    }
 }
 
 private func testGS7GasFixedStandard() throws {
@@ -6716,12 +6755,22 @@ private func testGS7GasFixedStandard() throws {
     // three deflations and toMax followed by toStandard in the same frame both end at the fixed n_std (1e-12, the ramps
     // count the scheduled moles) with fillRatio 1; at half the standard ambient pressure (density halved) toStandard from
     // the normal frame also ends at the same fixed n_std, and the same moles then fill a larger form (fill > 0.5).
+    // SSF-Q67 re-anchor: the same gate on the SSF-Q67 assets (second line "GS7-Q67"); n_std, the 1.x limit definition and
+    // the masses only read the standard key frame and the chamber fields, so the oracle and mass-file values hold; the
+    // reported n_max/n_max1x and n_max/n_std change with the Q68 fraction and the Q67 neck volume.
+    try gs7FixedStandard(assets: Paths.assets, label: "GS7")
+    try gs7FixedStandard(assets: Paths.q67Assets, label: "GS7-Q67")
+}
+
+private func gs7FixedStandard(assets: URL, label: String) throws {
     let oracle = try JSONDecoder().decode([Oracle1xShape].self, from: Data(contentsOf: gasOracleDirectory.appendingPathComponent("registration-1x.json")))
     var worstStandard = 0.0, worstLimit1x = 0.0, worstMass = 0.0
     var limitRatios: [String] = []
+    var nMaxOverStd: [String] = []
     for shape in gasShapes {
-        let f = try gasFixture(shape)
+        let f = try gasFixture(shape, assets: assets)
         let reference = oracle.first { $0.shape == shape }!
+        nMaxOverStd.append("\(shape)=\(String(format: "%.4f", f.registration.limitMoles / f.registration.standardMoles))")
         worstStandard = max(worstStandard, abs(f.registration.standardMoles - reference.standardMoles) / reference.standardMoles)
         worstLimit1x = max(worstLimit1x, abs(f.registration.limitMoles1x - reference.maxMoles) / reference.maxMoles)
         limitRatios.append("\(shape)=\(String(format: "%.5f", f.registration.limitMoles / reference.maxMoles))")
@@ -6731,7 +6780,7 @@ private func testGS7GasFixedStandard() throws {
     }
     try expect(worstStandard <= 1e-9 && worstLimit1x <= 1e-9, "fixed moles vs 1.x: standard \(worstStandard) limit(1.x definition) \(worstLimit1x)")
     try expect(worstMass <= 1e-12, "mass at the standard state vs the phase-2 mass files: \(worstMass)")
-    let f = try gasFixture()
+    let f = try gasFixture(assets: assets)
     var world = try gasWorld(f, drag: true)
     for _ in 0..<3 { world.gasDeflateOnce(body: 0) }
     world.gasRamp(body: 0, to: .standard)
@@ -6796,7 +6845,8 @@ private func testGS7GasFixedStandard() throws {
         try expect(back.onMolePath && trip <= 1e-12, "\(label) archive round trip: fillRatio \(saved) -> \(reading.standardRatio), n \(cell.moles) -> \(back.moles), fill \(source.bodies[0].kernel.fill) -> \(restored.bodies[0].kernel.fill)")
         trips.append("\(label)=\(saved)")
     }
-    print("GS7 standardRel=\(worstStandard) limit1xRel=\(worstLimit1x) massRel=\(worstMass) nMax/nMax1x \(limitRatios.joined(separator: " ")) afterDeflationRel=\(abs(afterDeflation - nStd) / nStd) finalRel=\(abs(final - nStd) / nStd) halfAmbient: start/nStd=\(lowStart / nStd) finalRel=\(abs(lowFinal - nStd) / nStd) fill=\(lowReading!.fill) massRel=\(lowMassRel) ratioDiff=\(lowRatioDiff) ambientEffectOnRatio=\(ambientEffect) roundTrip: fillRatio \(trips.joined(separator: " ")) worst=\(worstTrip)")
+    let extra = label == "GS7" ? "" : " nMax/nStd \(nMaxOverStd.joined(separator: " "))"
+    print("\(label) standardRel=\(worstStandard) limit1xRel=\(worstLimit1x) massRel=\(worstMass) nMax/nMax1x \(limitRatios.joined(separator: " ")) afterDeflationRel=\(abs(afterDeflation - nStd) / nStd) finalRel=\(abs(final - nStd) / nStd) halfAmbient: start/nStd=\(lowStart / nStd) finalRel=\(abs(lowFinal - nStd) / nStd) fill=\(lowReading!.fill) massRel=\(lowMassRel) ratioDiff=\(lowRatioDiff) ambientEffectOnRatio=\(ambientEffect) roundTrip: fillRatio \(trips.joined(separator: " ")) worst=\(worstTrip)\(extra)")
 }
 
 private func testGS8GasInputWork() throws {

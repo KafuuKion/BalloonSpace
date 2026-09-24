@@ -73,6 +73,9 @@ struct BalloonMeshInput: Codable {
     let throats: [AssetThroat]
     let unstretchedEdgeLength: [Double]
     let interior: AssetInterior
+    /// SSF-Q67 assets (ssf-q67-2026-09-25): the Q67 neck term of the max key frame, M_SSF = max - maxNeckDisplacement;
+    /// absent in the legacy and decision-274 round-2 assets.
+    let maxNeckDisplacement: [AssetPoint]?
 }
 
 enum AssetFrame: String, CaseIterable {
@@ -106,6 +109,8 @@ struct ProbeAsset {
     let rootPair: (Int, Int)
     let lipPair: (Int, Int)
     let knotPair: (Int, Int)
+    /// SSF-Q67: the Q67 neck term per boundary vertex (nil for assets without it).
+    let maxNeckDisplacement: [Vec2]?
 
     var shape: String { raw.shape }
 
@@ -373,6 +378,31 @@ enum AssetAdapter {
                 previousEdge[vertex] = loop.start + (local - 1 + loop.count) % loop.count
             }
         }
+        // SSF-Q67 assets: the skin rest is the deflated key frame (Q57 ruling), so unstretchedEdgeLength must be the deflated
+        // edge length on every edge outside the knot block (both end points nozzle vertices keep the compiled value). The
+        // two uses of the field below follow it: the boundary mass partition `masses` (used only by makeState, the
+        // boundary-only probe path; the 2.x World kernels use materialMasses from the normal triangle areas) and the
+        // rest length of the ring distance constraints of makeReferenceShape (tension-only rows in the Kernel; the
+        // normal-slack, local-shape and shared-inflation references replace it by the normal edge length, and the World
+        // kernels keep only the knot row, whose rest is the deflated knot distance).
+        var neckDelta: [Vec2]? = nil
+        if let delta = raw.maxNeckDisplacement {
+            guard delta.count == raw.vertexCount, delta.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else {
+                throw AssetAdapterError.invalid("\(raw.shape): maxNeckDisplacement count or values")
+            }
+            neckDelta = delta.map(\.vector)
+            let nozzle = Set(raw.nozzle.vertices)
+            for loop in raw.loops {
+                for local in 0..<loop.count {
+                    let i = loop.start + local, j = loop.start + (local + 1) % loop.count
+                    if nozzle.contains(i) && nozzle.contains(j) { continue }
+                    let restDeflated = ProbeGeometry.distance(deflated[i], deflated[j])
+                    guard abs(raw.unstretchedEdgeLength[i] - restDeflated) <= 1e-12 * restDeflated else {
+                        throw AssetAdapterError.invalid("\(raw.shape): unstretchedEdgeLength[\(i)] is not the deflated edge length of an SSF-Q67 asset")
+                    }
+                }
+            }
+        }
         let masses = (0..<raw.vertexCount).map { vertex in
             ProbeMaterial.latexMassKg
                 * (raw.unstretchedEdgeLength[previousEdge[vertex]] + raw.unstretchedEdgeLength[vertex])
@@ -396,7 +426,8 @@ enum AssetAdapter {
             materialTriangles: raw.interior.triangles,
             rootPair: rootPair,
             lipPair: lipPair,
-            knotPair: knotPair
+            knotPair: knotPair,
+            maxNeckDisplacement: neckDelta
         )
     }
 }

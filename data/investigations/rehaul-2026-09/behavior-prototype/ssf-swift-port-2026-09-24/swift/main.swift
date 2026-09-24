@@ -3,7 +3,8 @@
 //   ssf generate <normal.balloonmesh> <out.balloonmesh> [<out.ssf.json>] [--compat] [--params '<json>']
 //               [--ignore-area-table]     (diagnostics only: write the asset although the area table fails)
 //   ssf certify <asset.balloonmesh> [--sidecar s.json] [--reference normal.balloonmesh] [--mode manual] [--sigma-b x]
-//               [--compat] [--out cert.json]
+//               [--compat] [--out cert.json] [--lambda-fraction f] [--no-neck-max]   (SSF-Q67 design, default 0.995 and
+//               the Q67 neck checks C11, C12; batch and certcases take lambdaFraction and neckMax in certify / the case)
 //               certifier rules: product (default) or, with --compat, the Python rules (see SSFCertifier.swift);
 //               never taken from the sidecar
 //   ssf batch <jobs.json> <outdir>       generate and certify a list of jobs (stage A, product mode, red regeneration);
@@ -87,6 +88,8 @@ case "certify":
     o.reference = option(args, "--reference").map(loadJSON)
     o.sigmaB = option(args, "--sigma-b").flatMap(Double.init)
     o.rules = args.contains("--compat") ? .compat : .product
+    if let f = option(args, "--lambda-fraction").flatMap(Double.init) { o.lambdaFraction = f }
+    if args.contains("--no-neck-max") { o.neckMax = false }
     let c = certify(loadJSON(args[1]), o)
     if let out = option(args, "--out") {
         do { try JSONWriter.save(c, to: out, pretty: true) } catch { die("\(error)") }
@@ -120,6 +123,8 @@ case "batch":
                 o.reference = cj["reference"].flatMap { $0.string }.map(loadJSON)
                 o.sigmaB = cj["sigmaB"]?.number
                 o.rules = certRules(cj["rules"], default: job["mode"]?.string == "compat" ? .compat : .product)
+                if let f = cj["lambdaFraction"]?.number { o.lambdaFraction = f }
+                if let b = cj["neckMax"], !b.isNull { o.neckMax = b.bool }
                 let t1 = Date()
                 let c = certify(r.asset, o)
                 let cp = "\(outdir)/\(name).cert.json"
@@ -156,6 +161,8 @@ case "certcases":
         }
         o.sigmaB = cs["sigmaB"]?.number
         o.rules = certRules(cs["rules"], default: .product)
+        if let f = cs["lambdaFraction"]?.number { o.lambdaFraction = f }
+        if let b = cs["neckMax"], !b.isNull { o.neckMax = b.bool }
         let a = loadJSON(cs["asset"]!.string!)
         let t1 = Date()
         let c = certify(a, o)

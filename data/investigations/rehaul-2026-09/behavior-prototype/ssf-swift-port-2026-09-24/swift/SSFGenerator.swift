@@ -12,12 +12,19 @@
 //   * kappaFromCorrectedSm: kappa_j = -ln(rho_H_eff_j) / s_m with the net-area corrected s_m (Python: the uncorrected s0).
 // Red-control faults (script level in Python, done there by patching modules) are explicit fields of GenFaults.
 // No shape names, no per-shape constants.
+//
+// SSF-Q67 batch (2026-09-25; Q57 ruling, Q67, Q68), as ssf_generator.py: lambdaFraction (default 0.995) sets rho_A,
+// LREF and S_B; neckMax (default on) adds Delta = F_M - A_body (F_M the neck-frame map with sigma_b -> S_B,
+// sigma_neck -> LREF sigma_neck, sigma_n -> S_B; Delta = 0 on the body rows) to the source-flow max and writes the field
+// maxNeckDisplacement; restEdges "deflated" (default) rewrites unstretchedEdgeLength from the deflated key frame (knot-block
+// edges kept). lambda_fraction 0.985, neck_max false, rest_edges "normal" reproduce the decision-274 round-2 output.
 
 import Foundation
 
 let LSTD = 4.354285714285713          // LatexLaw.calibrated lambda_std (asset chambers[].lambdaStd)
 let LMAX = 5.805714285714285          // LatexLaw.calibrated lambda_max (asset lambdaMax)
-let RHO_A_DESIGN = (0.985 * LMAX / LSTD) * (0.985 * LMAX / LSTD)
+let LAMBDA_FRACTION = 0.995          // Q68 (decision 274 round 2: 0.985)
+let RHO_A_DESIGN = (LAMBDA_FRACTION * LMAX / LSTD) * (LAMBDA_FRACTION * LMAX / LSTD)
 let SIGMA_B = 1.0 / LSTD
 let SIGMA_NECK = pow(LSTD, -0.5)
 
@@ -46,6 +53,10 @@ struct GenParams {
     var LkFactor = 1.0
     var flankRule = true
     var knotRamp = "below_root"
+    // SSF-Q67
+    var lambdaFraction = LAMBDA_FRACTION
+    var neckMax = true
+    var restEdges = "deflated"
     // product port rules
     var totalHoleShare = true
     var kappaFromCorrectedSm = true
@@ -81,6 +92,9 @@ struct GenParams {
             case "Lk_factor": LkFactor = v.double
             case "flank_rule": flankRule = v.bool
             case "knot_ramp": knotRamp = v.string ?? knotRamp
+            case "lambda_fraction": lambdaFraction = v.double
+            case "neck_max": neckMax = v.bool
+            case "rest_edges": restEdges = v.string ?? restEdges
             case "port_totalHoleShare": totalHoleShare = v.bool
             case "port_kappaFromCorrectedSm": kappaFromCorrectedSm = v.bool
             case "diag_ignoreAreaTable": ignoreAreaTable = v.bool
@@ -94,7 +108,8 @@ struct GenParams {
               ("chi_factor", .num(chiFactor)), ("sigma_n", .num(sigmaN)), ("sigma_neck", .num(sigmaNeck)), ("sink", .bool(sink)),
               ("hole_flow", .string(holeFlow)), ("tube", .bool(tube)), ("bem_sub", .int(bemSub)), ("frame", .string(frame)),
               ("hole_slip", .string(holeSlip)), ("Lk_factor", .num(LkFactor)), ("flank_rule", .bool(flankRule)),
-              ("knot_ramp", .string(knotRamp))])
+              ("knot_ramp", .string(knotRamp)), ("lambda_fraction", .num(lambdaFraction)), ("neck_max", .bool(neckMax)),
+              ("rest_edges", .string(restEdges))])
     }
 }
 
@@ -312,13 +327,13 @@ struct NeckFrameMap {
     let faults: GenFaults
     let gx: [Double], gw: [Double]
 
-    init(_ nm: NormalInput, _ p: GenParams, sigmaB: Double) throws {
+    init(_ nm: NormalInput, _ p: GenParams, sigmaB: Double, sigmaN: Double? = nil, sigmaNeck: Double? = nil) throws {
         self.nm = nm
         frame = p.frame
         faults = p.faults
         sb = sigmaB
-        sn = p.sigmaN
-        sk = p.frame == "rootwidth" ? p.sigmaN : p.sigmaNeck
+        sn = sigmaN ?? p.sigmaN
+        sk = p.frame == "rootwidth" ? sn : (sigmaNeck ?? p.sigmaNeck)
         let P = nm.P
         let n = nm.outer.count
         let O0 = (P[nm.lip.0] + P[nm.lip.1]) / 2
@@ -446,6 +461,62 @@ struct NeckFrameMap {
     }
 }
 
+// MARK: - Q67 neck term and rest lengths (SSF-Q67 batch)
+
+/// Delta = F_M(N) - A_body(N) on every boundary vertex, exactly 0 on the body rows u <= u_J - L_b (ssf_generator.py
+/// neck_displacement): F_M the neck-frame map with sigma_b -> S_B, sigma_neck -> LREF sigma_neck, sigma_n -> S_B,
+/// A_body(x) = O + (S_B u + C) a + S_B w p, C = h_M(u_b) - S_B u_b.
+func neckDisplacement(_ nm: NormalInput, _ p: GenParams, _ dm: NeckFrameMap, _ rhoA: Double) throws -> ([V2], JSON) {
+    let SB = rhoA.squareRoot()
+    let lref = SB * LSTD
+    let fM = try NeckFrameMap(nm, p, sigmaB: SB, sigmaN: SB, sigmaNeck: lref * p.sigmaNeck)
+    if fM.uJ != dm.uJ || fM.a1 != dm.a1 {
+        throw GenerationFailure(code: "neck_frame_mismatch", detail: [("uJ", fM.uJ), ("uJ_deflated", dm.uJ)])
+    }
+    let ub = fM.uJ - fM.Lb
+    let C = fM.h(ub) - SB * ub
+    let mapped = fM.apply(nm.P)
+    var delta = [V2](repeating: .zero, count: nm.P.count)
+    var maxNorm = 0.0
+    var nonzero = 0
+    for i in 0..<nm.P.count {
+        let R = nm.P[i] - fM.O
+        let u = R.dot(nm.ax), w = R.dot(nm.pp)
+        if u <= ub { continue }
+        let body = fM.O + (SB * u + C) * nm.ax + (SB * w) * nm.pp
+        delta[i] = mapped[i] - body
+        let m = delta[i].norm
+        if m > 0 { nonzero += 1 }
+        maxNorm = max(maxNorm, m)
+    }
+    let info: JSON = .obj([("S_B", .num(SB)), ("lambdaRef", .num(lref)), ("sigmaNeckMax", .num(lref * p.sigmaNeck)), ("bodyRowU", .num(ub)),
+                           ("bodyAffineC", .num(C)), ("nonzeroVertices", .int(nonzero)), ("maxNorm", .num(maxNorm)),
+                           ("knotBlockDelta", .nums([delta[nm.lip.0].x, delta[nm.lip.0].y]))])
+    return (delta, info)
+}
+
+/// unstretchedEdgeLength from the deflated key frame (edge i -> next(i) of its loop); knot-block edges (both end points
+/// among the six nozzle vertices) keep the compiled value.
+func deflatedRestLengths(_ nm: NormalInput, _ D: [V2]) -> ([Double], JSON) {
+    let old = nm.raw["unstretchedEdgeLength"]!.array.map { $0.double }
+    let noz = Set(nm.nozzleVertices)
+    var out = old
+    var kept: [Int] = []
+    for L in nm.loops {
+        for k in 0..<L.count {
+            let i = L.start + k, j = L.start + (k + 1) % L.count
+            if noz.contains(i) && noz.contains(j) {
+                kept.append(i)
+                continue
+            }
+            out[i] = (D[j] - D[i]).norm
+        }
+    }
+    let ratio = zip(out, old).map { $0 / $1 }
+    return (out, .obj([("rule", .string("deflated key frame edge, knot-block edges kept")), ("keptEdges", .ints(kept)),
+                       ("maxRatioToCompiled", .num(ratio.max()!)), ("minRatioToCompiled", .num(ratio.min()!))]))
+}
+
 // MARK: - generation
 
 struct GenerationResult {
@@ -467,7 +538,8 @@ func v2JSON(_ v: V2) -> JSON { .nums([v.x, v.y]) }
 func generateSSF(_ normalPath: String, _ p: GenParams) throws -> GenerationResult {
     let t0 = Date()
     let nm = try NormalInput(path: normalPath)
-    let rhoA = p.faults.rhoA ?? RHO_A_DESIGN
+    let rhoA = p.faults.rhoA ?? (p.lambdaFraction == LAMBDA_FRACTION ? RHO_A_DESIGN
+        : (p.lambdaFraction * LMAX / LSTD) * (p.lambdaFraction * LMAX / LSTD))
     let s0 = log(rhoA)
     let Aouter = abs(shoelace(nm.loopPoints(nm.P, nm.outer)))
     let holeShare = nm.holeAreas(nm.P).map { $0 / Aouter }
@@ -488,7 +560,16 @@ func generateSSF(_ normalPath: String, _ p: GenParams) throws -> GenerationResul
         kappa = rhoEff.map { -log($0) / sm }
         flow = try SourceFlow(nm, kappa: kappa, params: p)
     }
-    let (M, kfin) = flow.integrate(sm, p.rk4Steps)
+    let (Mssf, kfin) = flow.integrate(sm, p.rk4Steps)
+    var M = Mssf
+    var delta: [V2]? = nil
+    var neckInfo: JSON = .null
+    if p.neckMax {
+        let r = try neckDisplacement(nm, p, dm, rhoA)
+        delta = r.0
+        neckInfo = r.1
+        for i in 0..<M.count { M[i] = Mssf[i] + r.0[i] }
+    }
 
     let (tables, err) = AreaTables.build(AreaTables.regions(nm.raw), D, nm.P, M, continueOnFailure: p.ignoreAreaTable)
     if let e = err, !p.ignoreAreaTable {
@@ -504,24 +585,39 @@ func generateSSF(_ normalPath: String, _ p: GenParams) throws -> GenerationResul
         let n = a["regionName"]!.string!
         return .obj([("regionName", .string(n)), ("values", .nums(byName[n]!))])
     }))
+    var restInfo: JSON = .null
+    if p.restEdges == "deflated" {
+        let r = deflatedRestLengths(nm, D)
+        asset.set("unstretchedEdgeLength", .nums(r.0))
+        restInfo = r.1
+    } else if p.restEdges != "normal" {
+        fatalError("rest_edges \(p.restEdges)")
+    }
+    if let delta {
+        asset.set("maxNeckDisplacement", pointsJSON(delta))
+        asset = .obj(asset.object.sorted { $0.0 < $1.0 })
+    }
     let Hn = nm.holeAreas(nm.P), Hm = nm.holeAreas(M)
     let holeRatio = zip(Hm, Hn).map { $0 / $1 }
     let netRatio = nm.netArea(M) / An
+    let lref = rhoA.squareRoot() * LSTD
     var params = p.json
     params.set("port_totalHoleShare", .bool(p.totalHoleShare))
     params.set("port_kappaFromCorrectedSm", .bool(p.kappaFromCorrectedSm))
     if p.ignoreAreaTable { params.set("diag_ignoreAreaTable", .bool(true)) }
     let sidecar: JSON = .obj([
         ("generator", .string("ssf-swift (SSFGenerator.swift)")), ("normalSource", .string(normalPath)), ("params", params),
-        ("rho_A", .num(rhoA)), ("sigma_b", .num(SIGMA_B)), ("sigma_neck", .num(p.sigmaNeck)), ("kappa", .nums(kappa)),
+        ("rho_A", .num(rhoA)), ("lambdaFraction", .num(p.lambdaFraction)), ("lambdaRef", .num(lref)), ("S_B", .num(rhoA.squareRoot())),
+        ("sigma_b", .num(SIGMA_B)), ("sigma_neck", .num(p.sigmaNeck)), ("kappa", .nums(kappa)),
         ("kappa0", .nums(kappa0)), ("s_m0", .num(s0)), ("s_m", .num(sm)), ("holeShare", .nums(holeShare)),
         ("holeShareForTube", .nums(shareForTube)), ("rhoTube", .nums(tubes)), ("rhoHEff", .nums(rhoEff)),
-        ("netRatioMax", .num(netRatio)), ("holeRatioMax", .nums(holeRatio)), ("lambdaCheck", nm.lambdaCheck),
+        ("netRatioMax", .num(netRatio)), ("netRatioMaxSSF", .num(nm.netArea(Mssf) / An)), ("holeRatioMax", .nums(holeRatio)), ("lambdaCheck", nm.lambdaCheck),
         ("knot", .obj([("u_k", .num(flow.uK)), ("u_r", .num(flow.uR)), ("h_k", .num(flow.hK)), ("k0", v2JSON(flow.k0)),
                        ("k_final", v2JSON(kfin)), ("c", v2JSON(flow.c))])),
         ("neck", .obj([("frame", .string(dm.frame)), ("O", v2JSON(dm.O)), ("uJ", .num(dm.uJ)), ("a1", .num(dm.a1)), ("a2", .num(dm.a2)),
                        ("Lb", .num(dm.Lb)), ("hwr", .num(dm.hwr)), ("h_k", .num(dm.hK)), ("u_k", .num(dm.uK)), ("u_r", .num(dm.uR)),
                        ("Lk", .num(dm.Lk)), ("uJ_walk", .num(dm.uJwalk)), ("u_flank", .opt(dm.uFlank)), ("neckVertices", .ints(dm.neckv))])),
+        ("neckMax", neckInfo), ("restEdges", restInfo),
     ] + (p.ignoreAreaTable ? [("diagnosticIgnoredAreaTableError", err.map { e in
         JSON.obj([("region", .string(e.region)), ("index", .int(e.index)), ("relDrop", .num(e.relDrop)), ("tol", .num(e.tol))]) } ?? .null)] : []))
     return GenerationResult(asset: asset, sidecar: sidecar, D: D, M: M, sm: sm, kappa: kappa, rhoEff: rhoEff, holeRatioMax: holeRatio,
