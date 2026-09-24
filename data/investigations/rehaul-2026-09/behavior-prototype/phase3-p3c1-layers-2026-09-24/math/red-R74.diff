@@ -1,0 +1,15 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2332,9 +2332,9 @@
+             }
+             let g1 = kernel.grab
+             var moveStart = grabs0[b]
+-            if inputs.grabSwitched[b] {
+-                hand += grabEnergy(inputs.switchedGrabs[b], at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
+-                moveStart = inputs.switchedGrabs[b]
++            if g1?.vertex != grabs0[b]?.vertex || g1?.compliance != grabs0[b]?.compliance {
++                hand += grabEnergy(g1, at: x0[b], body: b) - grabEnergy(grabs0[b], at: x0[b], body: b)
++                moveStart = g1
+             }
+             if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {
+                 hand += Vec2.dot((g1.target - x1[b][g1.vertex]) / g1.compliance, g1.target - moveStart.target)
