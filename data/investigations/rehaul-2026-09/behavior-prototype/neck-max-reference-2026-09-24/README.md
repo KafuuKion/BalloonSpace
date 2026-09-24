@@ -11,15 +11,16 @@
 |`q67_reference.py`|任务第2、3步的静态部分：按Q67规则生成max（调用SSF生成器的`NeckFrameMap`），与红控一起量LF0b的各项判据、C1（N→max弦上三角有向面积二次式的精确最小值）、C3简版（65个fill上外环自交计数）、269归一、气量上限估算；输出`results/q67.txt`与`q67.json`（含Q67 max外环）|
 |`tub_neck.py`|同一乳胶律加几何能否给出颈部标准态与后开；主体C支腔压表；气量上限估算模型的标定；输出`results/tub_neck.txt`|
 |`figure.py`|`results/q67-overlay.png`：normal（灰）、SSF原max（蓝，等比放大）与Q67 max（红）叠放，下排为颈部放大|
+|`review_checks.py`|独立审查N1至N7的复算（第5节）：两套资产的`unstretchedEdgeLength`与各类M/unstr、三种静止参考读法、C8面积项、C11可达性、主体口径与气量上限、chainJump、孔环；输出`results/review.txt`与`results/q67-readings.png`（三种读法的max颈部叠放）|
 
-重跑：`python3 measure_current.py > results/current.txt; python3 q67_reference.py > results/q67.txt; python3 tub_neck.py > results/tub_neck.txt; python3 figure.py`，合计约15 s，需要numpy与matplotlib。
+重跑：`python3 measure_current.py > results/current.txt; python3 q67_reference.py > results/q67.txt; python3 tub_neck.py > results/tub_neck.txt; python3 figure.py; python3 review_checks.py > results/review.txt`，合计约20 s，需要numpy与matplotlib。
 
 ## 1 现状
 
 λ为边长（或三角面积的平方根）相对放气态关键帧之比，λ_ref=0.985·λ_max=5.7186。
 
-- SSF资产：max对normal是精确相似（主体尺度1.3133，无孔形状残差为0；neck_main与269两种口径的e_L、e_W都为0，treble不超过0.002，donut不超过0.036）。主体边标准态4.28到4.42、max 5.62到5.80（0.98到1.01·λ_ref）；颈身核心标准态2.087、max 2.741（0.479·λ_ref，七形状相同）；颈圈过渡带0.55到0.68·λ_ref；扎紧段约0.34·λ_ref；结块1.34（0.234·λ_ref）。三角口径的颈身为0.45到0.48·λ_ref。「max是等比放大、颈部球皮在max时拉伸远低于主体」成立。
-- legacy资产：max也近似等比（主体尺度1.3124到1.3271，round的`maxLambdaFraction=0.995`最大），269口径的上颈e_L为-0.032到+0.004，只有颈根宽+17%到+26%（rabbit-cookie为-15%），neck_main的e_L为-0.004到+0.067。但legacy的放气态颈身已接近按主体比例缩小：颈身边max为0.77到1.05·λ_ref，三角0.58到0.86·λ_ref；按资产`unstretchedEdgeLength`量，颈身标准态4.35、max 5.60到5.70，与主体（5.71到5.78）几乎相同。偏低的只有结口到颈根的两条边（max约2.0）与结块。所以「颈部拉伸远低于主体」在legacy资产上不成立，Q67的鼓起来自SSF的放气态颈身（Q57的σ_neck）。
+- SSF资产：max对normal是精确相似（主体尺度1.3133，无孔形状残差为0；neck_main与269两种口径的e_L、e_W都为0，treble不超过0.002，donut不超过0.036）。主体边标准态4.28到4.42、max 5.62到5.80（0.98到1.01·λ_ref）；颈身核心标准态2.087、max 2.741（0.479·λ_ref，七形状相同）；颈圈过渡带0.55到0.68·λ_ref；扎紧段约0.34·λ_ref；结块1.34（0.234·λ_ref）。三角口径的颈身为0.45到0.48·λ_ref。以放气态关键帧为静止参考，「max是等比放大、颈部球皮在max时拉伸远低于主体」成立；但以资产自带的`unstretchedEdgeLength`（与legacy逐位相同，颈身边为N/λ_std）为静止参考，SSF原max各类边都是5.705到5.793，颈身5.719即λ_ref，等比放大已满足Q67（审查N1，第5节）。
+- legacy资产：max也近似等比（主体尺度1.3124到1.3271，round的`maxLambdaFraction=0.995`最大），269口径的上颈e_L为-0.032到+0.004，只有颈根宽+17%到+26%（rabbit-cookie为-15%，donut为+7.5%），neck_main的e_L为-0.004到+0.067。但legacy的放气态颈身已接近按主体比例缩小：颈身边max为0.77到1.16·λ_ref（treble只有一条颈身边，为1.16），三角0.58到0.86·λ_ref；按资产`unstretchedEdgeLength`量，颈身标准态4.35、max 5.43到5.66，主体5.71到5.78。偏低的只有结口到颈根的两条边（max约2.0）与结块。所以「颈部拉伸远低于主体」在legacy资产上不成立，Q67的鼓起来自所选静止参考中的颈身比例（SSF放气态为Q57的σ_neck）。
 
 ## 2 Q67 max参考
 
@@ -54,7 +55,7 @@
 估算模型：1.x团块体积律`V∝(A-A_defl)^1.5`、`A_defl=A_std/λ_std²`、P3-M的膜压口径`T(λ)·λ/A`，标准压差取P3-D1 GS9的4410.26 Pa。标定：legacy round得ΔP_max 120 kPa（P3-D1实测112 kPa）、n_max/n_std 5.06（1.x约4.7），误差约7%，只用于相对变化。
 
 - legacy round因`maxLambdaFraction=0.995`约5.1倍；其余legacy形状与全部SSF形状λ(1)约为0.985·λ_max，约3.1倍。换用SSF资产本身就使round的极限气量下降，与Q67无关。
-- Q67使max面积增加4.1%到6.4%。若P3-M仍按整腔`sqrt(A/A_defl)`取λ，λ(1)升到5.83到5.90，越过硬化截断，ΔP_max约1.14 MPa、n_max约30倍（红控R-LF14b）；腔压按主体（颈部掩码外）取λ时n_max/n_std为3.26到3.36，比SSF原max多5.2%到8.3%。
+- Q67使max面积增加4.1%到6.4%。若P3-M仍按整腔`sqrt(A/A_defl)`取λ，λ(1)升到5.83到5.90，越过硬化截断，ΔP_max约1.14 MPa、n_max约30倍（红控R-LF14b）；腔压按主体取λ、Laplace分母取含颈部的面积时n_max/n_std为3.26到3.36，比SSF原max多5.2%到8.3%。这一估算已被第5节取代：按审查N5，λ、周长与Laplace分母都取不含颈部项的面积表，只有体积按实际面积，n_max/n_std为3.30到3.41（+6.4%到+10.1%）；「颈部掩码外的三角」口径不可用（主体λ(1)为5.74到5.81）。
 
 ## 局限
 
@@ -62,3 +63,12 @@
 - 颈框、颈部掩码与三角分类取SSF sidecar的颈框（u_J、L_b、a1、u_r、L_k），legacy资产借用同一颈框（标准态逐位相同）。
 - 气量估算没有用P3-M的实际登记常数（1.x `deflatedArea`、厚度对齐），只看相对变化。
 - 转角判据的30°与LF0b各类容差是按本次实测留的余量，暂定。
+
+## 5 独立审查N1至N10的复算（`review_checks.py`，`results/review.txt`）
+
+- N1静止参考：七形状SSF与legacy的`unstretchedEdgeLength`逐位相同；SSF原max的M/unstr主体、过渡带、颈身、扎紧段都是5.705到5.793，Q67 max的颈身为11.4到12.2（2.09·λ_ref）。三种读法（σ_neck、颈身核心e、269上颈e_L、50%站e_W、放气态上颈长/normal）：unstr 0.230、0、0到+0.036、0到+0.003、0.32到0.53；+20% 0.276、+0.200、+0.117到+0.205、+0.137到+0.204、0.36到0.56；Q57 0.479、+1.087、+0.634到+0.950、+0.734到+1.082、0.54到0.68。叠放图`results/q67-readings.png`（七形状max颈部放大，蓝为等比放大即unstr读法，绿为+20%，红为Q57默认）。
+- N2 C8面积项：Q67整腔净面积比偏离ρ_A为+4.07%到+6.42%；颈部掩码外的主体三角面积比偏离+0.7%到+3.3%（均值坐标内点带入Δ），所以C8改为对`M_SSF=max-Δ`核对。
+- N3 C11可达性：treble与donut的Q67外环（扎紧段与结块之外）相对放气态最佳相似的残差为1.18 mm与1.48 mm，SSF原max在donut颈框行偏离主体相似1.25 mm，1e-3·a1为9到12 μm；无孔形状残差为0。
+- N5主体口径：颈部掩码外三角给出的主体λ(1)为5.739到5.811（clampLambda 5.8029，notes与rabbit-cookie越过）；不含颈部项的面积表给出λ(1)=λ_ref（差不超过5e-9）；269在颈框行外主体上的尺度：整腔面积0.964到0.985，掩码三角0.981到1.000，不含颈部项的表与SSF原资产逐位相同（无孔1.000，treble 0.998、donut 0.981）。气量上限按压力项全取不含颈部项的表：n_max/n_std 3.30到3.41，+6.4%到+10.1%，ΔP_max 38.41 kPa不变。
+- N6：chainJump Q67 2.24到3.77，等比放大1.65到1.95，比值1.26到2.00；转角绝对值最大105.3°（rabbit-cookie），相对normal的转角变化绝对值最大28.7°（donut）与27.3°（heart），按转角增加量计最大23.4°（rabbit-cookie，第2节），两者都在30°内。
+- N7：treble与donut孔环边标准态4.354、max 3.695（0.646·λ_ref，max/std 0.849）。

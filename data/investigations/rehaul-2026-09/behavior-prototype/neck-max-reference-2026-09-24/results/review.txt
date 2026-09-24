@@ -1,0 +1,141 @@
+LREF=5.7186 rho_A=1.72484; sigma_neck: Q57 0.4792 (e=+1.087), +20% reading 0.2756 (e=+0.200), body sigma_b 0.2297
+
+=== round
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.740
+     band N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 9.366
+     neck N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 11.933
+     ramp N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 9.987
+     collar N/unstr 1.016 M_SSF/unstr 1.334 Q67/unstr 1.328
+     tail N/unstr 1.016 M_SSF/unstr 1.334 Q67/unstr 1.334
+  N2 net M/N vs rho_A: SSF +0.00000  Q67 +0.05173 ; body-only (outside neck mask) M/N vs rho_A: SSF -0.000000  Q67 +0.007277
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.739399 vs LREF 5.718629 (diff +2.1e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7173
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff +0.0e+00)
+     269 body boundary scale at f=1: whole Q67 area 0.9785, triangle mask 0.9998, delta-free table 1.003457
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.7186, max resid 0.000 mm; 1e-3*a1 = 11.0 um; SSF max neck rows vs body similarity of normal: 0.000 mm
+  N6 chainJump Q67 3.77 proportional 1.89 (x1.99); turning max N 38.2 deg, Q67 50.3 deg, change 23.5 deg
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.320 | max e_L up +0.000 main -0.000 e_W q50 -0.000 q75 -0.000 | chainJump 1.89 turn max 38.2 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.361 | max e_L up +0.175 main +0.161 e_W q50 +0.199 q75 +0.199 | chainJump 2.26 turn max 36.8 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.539 | max e_L up +0.950 main +0.875 e_W q50 +1.080 q75 +1.080 | chainJump 3.77 turn max 50.3 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.351 (+8.1%); earlier estimate (Laplace denominator Q67 area) 3.305 (+6.6%); dP_max delta-free 38.41 kPa
+
+=== notes
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.814
+     stem N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.719
+     band N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 9.582
+     neck N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 11.929
+     ramp N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 10.942
+     collar N/unstr 1.028 M_SSF/unstr 1.350 Q67/unstr 1.339
+     tail N/unstr 1.028 M_SSF/unstr 1.350 Q67/unstr 1.350
+  N2 net M/N vs rho_A: SSF +0.00000  Q67 +0.06421 ; body-only (outside neck mask) M/N vs rho_A: SSF +0.000000  Q67 +0.032693
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.811358 vs LREF 5.718629 (diff +9.3e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7155
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff +0.0e+00)
+     269 body boundary scale at f=1: whole Q67 area 0.9846, triangle mask 0.9995, delta-free table 1.015674
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.7186, max resid 0.000 mm; 1e-3*a1 = 11.7 um; SSF max neck rows vs body similarity of normal: 0.000 mm
+  N6 chainJump Q67 3.15 proportional 1.65 (x1.91); turning max N 64.6 deg, Q67 80.8 deg, change 20.0 deg
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.450 | max e_L up +0.000 main -0.000 e_W q50 +0.000 q75 +0.000 | chainJump 1.65 turn max 64.6 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.482 | max e_L up +0.139 main +0.114 e_W q50 +0.148 q75 +0.190 | chainJump 1.88 turn max 69.5 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.625 | max e_L up +0.745 main +0.616 e_W q50 +0.794 q75 +1.017 | chainJump 3.15 turn max 80.8 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.412 (+10.1%); earlier estimate (Laplace denominator Q67 area) 3.356 (+8.3%); dP_max delta-free 38.41 kPa
+
+=== bunny
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.645
+     ear N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.719
+     band N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 8.453
+     neck N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 11.693
+     ramp N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 10.810
+     collar N/unstr 1.027 M_SSF/unstr 1.348 Q67/unstr 1.342
+     tail N/unstr 1.027 M_SSF/unstr 1.348 Q67/unstr 1.348
+  N2 net M/N vs rho_A: SSF +0.00000  Q67 +0.05828 ; body-only (outside neck mask) M/N vs rho_A: SSF -0.000000  Q67 +0.020766
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.777701 vs LREF 5.718629 (diff +5.9e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7158
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff +1.8e-15)
+     269 body boundary scale at f=1: whole Q67 area 0.9793, triangle mask 0.9971, delta-free table 1.007442
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.7186, max resid 0.000 mm; 1e-3*a1 = 11.0 um; SSF max neck rows vs body similarity of normal: 0.000 mm
+  N6 chainJump Q67 3.44 proportional 1.74 (x1.98); turning max N 47.3 deg, Q67 53.3 deg, change 14.2 deg
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.321 | max e_L up +0.000 main -0.000 e_W q50 +0.000 q75 -0.000 | chainJump 1.74 turn max 47.3 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.361 | max e_L up +0.175 main +0.145 e_W q50 +0.196 q75 +0.198 | chainJump 2.04 turn max 47.1 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.539 | max e_L up +0.944 main +0.784 e_W q50 +1.060 q75 +1.071 | chainJump 3.44 turn max 53.3 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.383 (+9.2%); earlier estimate (Laplace denominator Q67 area) 3.332 (+7.5%); dP_max delta-free 38.41 kPa
+
+=== heart
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.684
+     band N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 9.190
+     neck N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 11.887
+     ramp N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 7.505
+     collar N/unstr 1.016 M_SSF/unstr 1.334 Q67/unstr 1.329
+     tail N/unstr 1.016 M_SSF/unstr 1.334 Q67/unstr 1.334
+  N2 net M/N vs rho_A: SSF +0.00000  Q67 +0.05177 ; body-only (outside neck mask) M/N vs rho_A: SSF -0.000000  Q67 +0.008650
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.743308 vs LREF 5.718629 (diff +2.5e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7170
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff +1.8e-15)
+     269 body boundary scale at f=1: whole Q67 area 0.9785, triangle mask 0.9992, delta-free table 1.003510
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.7186, max resid 0.000 mm; 1e-3*a1 = 11.9 um; SSF max neck rows vs body similarity of normal: 0.000 mm
+  N6 chainJump Q67 3.27 proportional 1.94 (x1.69); turning max N 49.1 deg, Q67 71.7 deg, change 27.3 deg
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.352 | max e_L up -0.000 main -0.000 e_W q50 +0.000 q75 +0.000 | chainJump 1.94 turn max 49.1 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.391 | max e_L up +0.167 main +0.158 e_W q50 +0.178 q75 +0.199 | chainJump 2.27 turn max 54.5 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.561 | max e_L up +0.903 main +0.856 e_W q50 +0.967 q75 +1.079 | chainJump 3.27 turn max 71.7 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.351 (+8.1%); earlier estimate (Laplace denominator Q67 area) 3.306 (+6.7%); dP_max delta-free 38.41 kPa
+
+=== treble
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.705 Q67/unstr 5.671
+     band N/unstr 4.354 M_SSF/unstr 5.718 Q67/unstr 9.204
+     neck N/unstr 4.354 M_SSF/unstr 5.721 Q67/unstr 11.376
+     ramp N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 11.015
+     collar N/unstr 1.029 M_SSF/unstr 1.352 Q67/unstr 1.348
+     tail N/unstr 1.029 M_SSF/unstr 1.352 Q67/unstr 1.352
+     hole N/unstr 4.354 M_SSF/unstr 3.695 Q67/unstr 3.695
+  N2 net M/N vs rho_A: SSF -0.00000  Q67 +0.04071 ; body-only (outside neck mask) M/N vs rho_A: SSF -0.000003  Q67 +0.016470
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.765529 vs LREF 5.718629 (diff +4.7e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7152
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff -2.4e-09)
+     269 body boundary scale at f=1: whole Q67 area 0.9842, triangle mask 0.9959, delta-free table 1.004082
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.7088, max resid 1.181 mm; 1e-3*a1 = 9.0 um; SSF max neck rows vs body similarity of normal: 0.673 mm
+  N6 chainJump Q67 3.66 proportional 1.83 (x2.00); turning max N 66.9 deg, Q67 67.4 deg, change 11.8 deg
+  N7 hole ring edge stretch vs deflated: std 4.354 max 3.695 (0.646 LREF, max/std 0.849)
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.397 | max e_L up +0.002 main +0.002 e_W q50 +0.002 q75 +0.002 | chainJump 1.83 turn max 67.0 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.432 | max e_L up +0.158 main +0.129 e_W q50 +0.137 q75 +0.171 | chainJump 2.16 turn max 66.0 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.589 | max e_L up +0.846 main +0.690 e_W q50 +0.734 q75 +0.919 | chainJump 3.66 turn max 67.4 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.297 (+6.4%); earlier estimate (Laplace denominator Q67 area) 3.261 (+5.2%); dP_max delta-free 38.41 kPa
+
+=== rabbit-cookie
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.640
+     ear N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 5.719
+     band N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 10.493
+     neck N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 12.154
+     ramp N/unstr 4.354 M_SSF/unstr 5.719 Q67/unstr 9.806
+     collar N/unstr 1.011 M_SSF/unstr 1.328 Q67/unstr 1.322
+     tail N/unstr 1.011 M_SSF/unstr 1.328 Q67/unstr 1.328
+  N2 net M/N vs rho_A: SSF +0.00000  Q67 +0.05214 ; body-only (outside neck mask) M/N vs rho_A: SSF -0.000000  Q67 +0.030353
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.804770 vs LREF 5.718629 (diff +8.6e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7150
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff +1.8e-15)
+     269 body boundary scale at f=1: whole Q67 area 0.9851, triangle mask 0.9954, delta-free table 1.010440
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.7186, max resid 0.000 mm; 1e-3*a1 = 10.7 um; SSF max neck rows vs body similarity of normal: 0.000 mm
+  N6 chainJump Q67 2.24 proportional 1.78 (x1.26); turning max N 81.9 deg, Q67 105.3 deg, change 23.4 deg
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.534 | max e_L up -0.000 main +0.000 e_W q50 -0.000 q75 -0.000 | chainJump 1.78 turn max 81.9 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.561 | max e_L up +0.117 main +0.140 e_W q50 +0.137 q75 +0.164 | chainJump 1.80 turn max 88.4 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.682 | max e_L up +0.634 main +0.756 e_W q50 +0.736 q75 +0.882 | chainJump 2.24 turn max 105.3 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.353 (+8.2%); earlier estimate (Laplace denominator Q67 area) 3.307 (+6.7%); dP_max delta-free 38.41 kPa
+
+=== donut
+  N1 unstretchedEdgeLength SSF == legacy: True
+     body N/unstr 4.354 M_SSF/unstr 5.608 Q67/unstr 5.541
+     band N/unstr 4.354 M_SSF/unstr 5.610 Q67/unstr 8.612
+     neck N/unstr 4.354 M_SSF/unstr 5.793 Q67/unstr 12.007
+     ramp N/unstr 4.354 M_SSF/unstr 5.790 Q67/unstr 10.118
+     collar N/unstr 1.019 M_SSF/unstr 1.365 Q67/unstr 1.363
+     tail N/unstr 1.019 M_SSF/unstr 1.339 Q67/unstr 1.339
+     hole N/unstr 4.354 M_SSF/unstr 3.695 Q67/unstr 3.695
+  N2 net M/N vs rho_A: SSF -0.00000  Q67 +0.06413 ; body-only (outside neck mask) M/N vs rho_A: SSF +0.000050  Q67 +0.027399
+  N5 triangle-mask body lambda(1)=lambda_std*sqrt(Abody Q67/N) 5.796442 vs LREF 5.718629 (diff +7.8e-02, lambda_max 5.8057); vs deflated sqrt(Abody Q67/D) 5.7125
+     delta-free table (SSF max, same fills): lambda(1)=lambda_std*sqrt(A_SSF(1)/A_N) 5.718629 (diff -4.9e-09)
+     269 body boundary scale at f=1: whole Q67 area 0.9641, triangle mask 0.9812, delta-free table 0.994576
+  N3 Q67 outer ring (u<=u_r-L_k, knot/lip excluded) vs best similarity of deflated: scale 5.6117, max resid 1.477 mm; 1e-3*a1 = 11.9 um; SSF max neck rows vs body similarity of normal: 1.246 mm
+  N6 chainJump Q67 3.71 proportional 1.95 (x1.90); turning max N 55.4 deg, Q67 54.5 deg, change 28.7 deg
+  N7 hole ring edge stretch vs deflated: std 4.354 max 3.695 (0.646 LREF, max/std 0.849)
+  readings unstr sigma_neck 0.2297 e_core +0.000 | deflated upper neck / normal 0.345 | max e_L up +0.036 main +0.033 e_W q50 +0.003 q75 +0.002 | chainJump 1.95 turn max 56.1 deg
+  readings +20%  sigma_neck 0.2756 e_core +0.200 | deflated upper neck / normal 0.383 | max e_L up +0.205 main +0.183 e_W q50 +0.204 q75 +0.203 | chainJump 2.33 turn max 55.6 deg
+  readings Q57   sigma_neck 0.4792 e_core +1.087 | deflated upper neck / normal 0.556 | max e_L up +0.947 main +0.842 e_W q50 +1.082 q75 +1.080 | chainJump 3.71 turn max 54.5 deg
+  N5 gas: n_max/n_std SSF 3.099; Q67 pressure on delta-free table 3.412 (+10.1%); earlier estimate (Laplace denominator Q67 area) 3.355 (+8.3%); dP_max delta-free 38.41 kPa
