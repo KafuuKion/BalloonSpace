@@ -1,0 +1,1510 @@
+{
+ "reproduction": {
+  "maxDifference": 0.0,
+  "records": [
+   630,
+   630
+  ],
+  "run": "spin-move-round-1.0-v0-0"
+ },
+ "runs": {
+  "bd1-move-notes-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.2876208333333343,
+     "newtonMax": 3,
+     "newtonMean": 2.033333333333333,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.588445833333332,
+     "newtonMax": 3,
+     "newtonMean": 2.0541666666666667,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9286589282178659,
+   "dent": {
+    "bfd": {
+     "bodyDentGD6Window": 9.286028511126183e-05,
+     "dentGD6Window": 0.000469066237362167,
+     "followErrorMaxAfter0.2s": 0.002678590103295426,
+     "leewardBulgeWholeMotion": 0.000400604799848626,
+     "width": 0.3659114556680175
+    },
+    "d270": {
+     "bodyDentGD6Window": 8.497052104750821e-16,
+     "dentGD6Window": 8.497052104750821e-16,
+     "followErrorMaxAfter0.2s": 0.002693343581574824,
+     "leewardBulgeWholeMotion": 8.09712407101569e-16,
+     "width": 0.3659114556680175
+    },
+    "visc": {
+     "bodyDentGD6Window": 7.251238654155302e-05,
+     "dentGD6Window": 0.0005416578150074095,
+     "followErrorMaxAfter0.2s": 0.002902958253695213,
+     "leewardBulgeWholeMotion": 0.0004723588480662273,
+     "width": 0.3659114556680175
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.997971602434077,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:16Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.4037833333333327,
+    "newtonMax": 3,
+    "newtonMean": 2.05,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd1-move-notes-3.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.2935687499999995,
+     "newtonMax": 3,
+     "newtonMean": 2.15,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.752906250000001,
+     "newtonMax": 3,
+     "newtonMean": 2.16875,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9145675592839376,
+   "dent": {
+    "bfd": {
+     "bodyDentGD6Window": 0.0007518248315917798,
+     "dentGD6Window": 0.0031180895451686373,
+     "followErrorMaxAfter0.2s": 0.05313169321686791,
+     "leewardBulgeWholeMotion": 0.0026404228268608414,
+     "width": 0.3659114556680175
+    },
+    "d270": {
+     "bodyDentGD6Window": 5.576662729940626e-16,
+     "dentGD6Window": 5.576662729940626e-16,
+     "followErrorMaxAfter0.2s": 0.052958449487087854,
+     "leewardBulgeWholeMotion": 4.494802085401217e-16,
+     "width": 0.3659114556680175
+    },
+    "visc": {
+     "bodyDentGD6Window": 0.0006814267425697929,
+     "dentGD6Window": 0.0033093475114763537,
+     "followErrorMaxAfter0.2s": 0.053270136159656194,
+     "leewardBulgeWholeMotion": 0.0028330748306692713,
+     "width": 0.3659114556680175
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:16Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.5177187499999985,
+    "newtonMax": 3,
+    "newtonMean": 2.16875,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd1-move-round-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.336587500000001,
+     "newtonMax": 3,
+     "newtonMean": 2.033333333333333,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.900449999999995,
+     "newtonMax": 3,
+     "newtonMean": 2.0833333333333335,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9431956929125568,
+   "dent": {
+    "bfd": {
+     "bodyDentGD6Window": 2.097834451687259e-05,
+     "dentGD6Window": 0.0002642307679659921,
+     "followErrorMaxAfter0.2s": 0.0028016237644610943,
+     "leewardBulgeWholeMotion": 0.00034626168504835956,
+     "width": 0.28052249296463877
+    },
+    "d270": {
+     "bodyDentGD6Window": 1.4271537650939563e-15,
+     "dentGD6Window": 1.4617040398280332e-15,
+     "followErrorMaxAfter0.2s": 0.002583684797706523,
+     "leewardBulgeWholeMotion": 1.3297234246362748e-15,
+     "width": 0.28052249296463877
+    },
+    "visc": {
+     "bodyDentGD6Window": 1.5929206103176297e-05,
+     "dentGD6Window": 0.00034948602604331874,
+     "followErrorMaxAfter0.2s": 0.002973056956504244,
+     "leewardBulgeWholeMotion": 0.0004381675130310625,
+     "width": 0.28052249296463877
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9979999999999999,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:40Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.622083333333334,
+    "newtonMax": 3,
+    "newtonMean": 2.0791666666666666,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd3-throw-notes-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.6076883333333325,
+     "newtonMax": 3,
+     "newtonMean": 2.0166666666666666,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.297058333333331,
+     "newtonMax": 3,
+     "newtonMean": 2.0183333333333335,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 1.0263801165984043,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9991742361684557,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:44Z",
+   "taskID": "BFD-ADD-A",
+   "throw": {
+    "bfd": {
+     "0.0": 1.171833317326799,
+     "0.5": 0.7637486902656027,
+     "1.0": 0.5821492219589433,
+     "2.0": 0.44300200721539124,
+     "omegaEnd": -0.4542955235191911,
+     "rotationEndDeg": -207.3217386924557
+    },
+    "bfdRelTo270": {
+     "0.5": -0.08861377521358205,
+     "1.0": -0.10368998227122084,
+     "2.0": -0.012784654779435689
+    },
+    "d270": {
+     "0.0": 1.189301676099008,
+     "0.5": 0.8380077177977823,
+     "1.0": 0.6494953871363512,
+     "2.0": 0.4487389801628493,
+     "omegaEnd": -0.6456796006434099,
+     "rotationEndDeg": -238.58984120373069
+    },
+    "visc": {
+     "0.0": 1.1520868842448826,
+     "0.5": 0.7171999294395002,
+     "1.0": 0.5115667731080391,
+     "2.0": 0.32361905357306575,
+     "omegaEnd": -0.24314794938804607,
+     "rotationEndDeg": -181.05684584435696
+    },
+    "viscRelTo270": {
+     "0.5": -0.14416071092490101,
+     "1.0": -0.21236273076002032,
+     "2.0": -0.2788256249643768
+    }
+   },
+   "totals": {
+    "cpuMeanMs": 2.3576550000000007,
+    "newtonMax": 3,
+    "newtonMean": 2.0166666666666666,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd3-throw-round-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.684723333333334,
+     "newtonMax": 3,
+     "newtonMean": 2.015,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.561283333333337,
+     "newtonMax": 3,
+     "newtonMean": 2.0166666666666666,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9288259517606507,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:40Z",
+   "taskID": "BFD-ADD-A",
+   "throw": {
+    "bfd": {
+     "0.0": 1.2233643820034814,
+     "0.5": 0.7959025617045998,
+     "1.0": 0.5869188573634476,
+     "2.0": 0.39336604842308454,
+     "omegaEnd": 0.3682682046901678,
+     "rotationEndDeg": -151.35310380528495
+    },
+    "bfdRelTo270": {
+     "0.5": -0.08980858332775465,
+     "1.0": -0.12407023344261159,
+     "2.0": -0.140977908156534
+    },
+    "d270": {
+     "0.0": 1.2660486799434076,
+     "0.5": 0.8744342641842334,
+     "1.0": 0.6700524171820051,
+     "2.0": 0.45792308737825227,
+     "omegaEnd": -0.643708332815712,
+     "rotationEndDeg": -260.0134962596641
+    },
+    "visc": {
+     "0.0": 1.1865408108859579,
+     "0.5": 0.7434922620807521,
+     "1.0": 0.5290555691985386,
+     "2.0": 0.3272491215496097,
+     "omegaEnd": 0.2345332393054708,
+     "rotationEndDeg": -140.19883834581523
+    },
+    "viscRelTo270": {
+     "0.5": -0.14974482069917294,
+     "1.0": -0.21042659405132458,
+     "2.0": -0.28536225717901753
+    }
+   },
+   "totals": {
+    "cpuMeanMs": 4.236638333333331,
+    "newtonMax": 3,
+    "newtonMean": 2.0166666666666666,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd4-drop-bunny-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.7979750000000014,
+     "newtonMax": 2,
+     "newtonMean": 1.9479166666666667,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.492206250000001,
+     "newtonMax": 2,
+     "newtonMean": 1.9270833333333333,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 1.0698017736961638,
+   "drop": {
+    "bfd": {
+     "rotationAt1mDeg": 0.08414616005540827,
+     "rotationAt2sDeg": 0.11225368608038783,
+     "speedAt1m": 0.9432091555483338,
+     "speedAt2s": 0.9859195762953515
+    },
+    "d270": {
+     "rotationAt1mDeg": -2.7779111054737246e-14,
+     "rotationAt2sDeg": -2.4500698735770166e-14,
+     "speedAt1m": 0.792451633539647,
+     "speedAt2s": 0.7974463525277627
+    },
+    "speedAt1mBFDRelTo270": 0.19024192219189162,
+    "speedAt1mRelTo270": -0.008713415396689572,
+    "speedAt2sBFDRelTo270": 0.23634596003876918,
+    "speedAt2sRelTo270": -0.015772043009623427,
+    "visc": {
+     "rotationAt1mDeg": 0.058012762398295795,
+     "rotationAt2sDeg": 0.05758684153345417,
+     "speedAt1m": 0.7855466732748309,
+     "speedAt2s": 0.7848689943578275
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0335135135135136,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:40Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.6661666666666664,
+    "newtonMax": 2,
+    "newtonMean": 1.9916666666666667,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd4-drop-round-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.453637499999999,
+     "newtonMax": 2,
+     "newtonMean": 1.9604166666666667,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.073210416666664,
+     "newtonMax": 2,
+     "newtonMean": 1.9520833333333334,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 1.018474677785387,
+   "drop": {
+    "bfd": {
+     "rotationAt1mDeg": -0.5900774557420779,
+     "rotationAt2sDeg": -2.374386480514409,
+     "speedAt1m": 1.2207969081812209,
+     "speedAt2s": 1.4096634285819285
+    },
+    "d270": {
+     "rotationAt1mDeg": -3.5854942831042234e-13,
+     "rotationAt2sDeg": -6.384866019585179e-12,
+     "speedAt1m": 1.118948555730786,
+     "speedAt2s": 1.2251177235339796
+    },
+    "speedAt1mBFDRelTo270": 0.0910214789847219,
+    "speedAt1mRelTo270": -0.0009051689158376952,
+    "speedAt2sBFDRelTo270": 0.1506350789829467,
+    "speedAt2sRelTo270": 0.01368032718368628,
+    "visc": {
+     "rotationAt1mDeg": -0.38192394276644465,
+     "rotationAt2sDeg": -1.167209329060671,
+     "speedAt1m": 1.1179357182797172,
+     "speedAt2s": 1.2418777348304573
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0202774813233724,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:40Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.148461666666663,
+    "newtonMax": 2,
+    "newtonMean": 1.9916666666666667,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "bd7-follow-round-deflated-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 6.067850000000001,
+     "newtonMax": 5,
+     "newtonMean": 2.870833333333333,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 5.314850000000003,
+     "newtonMax": 5,
+     "newtonMean": 2.779166666666667,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 1.0116121182473004,
+   "dent": {
+    "bfd": {
+     "bodyDentGD6Window": 3.541525182897316e-05,
+     "dentGD6Window": 3.541525182897316e-05,
+     "followErrorMaxAfter0.2s": 0.006119074736022661,
+     "leewardBulgeWholeMotion": 0.0013002785171359148,
+     "width": 0.060059012219939256
+    },
+    "d270": {
+     "bodyDentGD6Window": 8.63035441134243e-05,
+     "dentGD6Window": 8.63035441134243e-05,
+     "followErrorMaxAfter0.2s": 0.006648871559608462,
+     "leewardBulgeWholeMotion": 0.0013101417603318046,
+     "width": 0.060059012219939256
+    },
+    "visc": {
+     "bodyDentGD6Window": 3.9029219993559484e-05,
+     "dentGD6Window": 3.9029219993559484e-05,
+     "followErrorMaxAfter0.2s": 0.006131642152636871,
+     "leewardBulgeWholeMotion": 0.0012988005329773668,
+     "width": 0.060059012219939256
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9985007496251873,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:44Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 5.376566666666667,
+    "newtonMax": 5,
+    "newtonMean": 2.775,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "spin-move-notes-1.0-v0-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.3760099206349232,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.529339285714283,
+     "newtonMax": 3,
+     "newtonMean": 2.00515873015873,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.8821296420500057,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9998020977637048,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -5.078735354847828,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.2670997245595527,
+     "omegaAtStop": -0.32910526065284473,
+     "rotationAfterStopDeg": -169.4587935819537,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": 7.502374887420859e-12,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": 1.1828482996621516e-11,
+     "omegaAtStop": 4.933730111260444e-13,
+     "rotationAfterStopDeg": 3.519615335966847e-09,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -4.233316218786543,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.012248419223597443,
+     "omegaAtStop": -0.26740336650682517,
+     "rotationAfterStopDeg": -46.852879394146456,
+     "settleAfterStopS": 5.3833333333333195
+    }
+   },
+   "startedAt": "2026-09-24T07:51:11Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.2312051587301576,
+    "newtonMax": 3,
+    "newtonMean": 2.0047619047619047,
+    "status": "completed"
+   },
+   "vn": 0.0,
+   "vt": 0.2
+  },
+  "spin-move-notes-1.0-v0.02-0.1": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.3760099206349232,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.529339285714283,
+     "newtonMax": 3,
+     "newtonMean": 2.00515873015873,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9608587160051041,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9998020977637048,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -5.078735354847828,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.2670997245595527,
+     "omegaAtStop": -0.32910526065284473,
+     "rotationAfterStopDeg": -169.4587935819537,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": 7.502374887420859e-12,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": 1.1828482996621516e-11,
+     "omegaAtStop": 4.933730111260444e-13,
+     "rotationAfterStopDeg": 3.519615335966847e-09,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -4.779009073087421,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.05461043904683148,
+     "omegaAtStop": -0.30554545027311025,
+     "rotationAfterStopDeg": -82.33024141082947,
+     "settleAfterStopS": null
+    }
+   },
+   "startedAt": "2026-09-24T07:50:57Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.430337698412693,
+    "newtonMax": 3,
+    "newtonMean": 2.0047619047619047,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.1
+  },
+  "spin-move-notes-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.3760099206349232,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.529339285714283,
+     "newtonMax": 3,
+     "newtonMean": 2.00515873015873,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9813744570661613,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9998020977637048,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -5.078735354847828,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.2670997245595527,
+     "omegaAtStop": -0.32910526065284473,
+     "rotationAfterStopDeg": -169.4587935819537,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": 7.502374887420859e-12,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": 1.1828482996621516e-11,
+     "omegaAtStop": 4.933730111260444e-13,
+     "rotationAfterStopDeg": 3.519615335966847e-09,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -4.363375463214018,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.011323799106677426,
+     "omegaAtStop": -0.275461786319411,
+     "rotationAfterStopDeg": -46.83268289678878,
+     "settleAfterStopS": 5.283333333333325
+    }
+   },
+   "startedAt": "2026-09-24T07:49:48Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.482228968253967,
+    "newtonMax": 3,
+    "newtonMean": 2.0047619047619047,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "spin-move-notes-1.0-v0.02-0.3": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.3760099206349232,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.529339285714283,
+     "newtonMax": 3,
+     "newtonMean": 2.00515873015873,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9576465715448914,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.9998020977637048,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -5.078735354847828,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.2670997245595527,
+     "omegaAtStop": -0.32910526065284473,
+     "rotationAfterStopDeg": -169.4587935819537,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": 7.502374887420859e-12,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": 1.1828482996621516e-11,
+     "omegaAtStop": 4.933730111260444e-13,
+     "rotationAfterStopDeg": 3.519615335966847e-09,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -3.965993416042209,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.002288746163383795,
+     "omegaAtStop": -0.24725045869739806,
+     "rotationAfterStopDeg": -29.71247280312643,
+     "settleAfterStopS": 3.3666666666667537
+    }
+   },
+   "startedAt": "2026-09-24T07:50:57Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.422213095238088,
+    "newtonMax": 3,
+    "newtonMean": 2.0047619047619047,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.3
+  },
+  "spin-move-round-1.0-v0-0": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.45108333333333,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.644776984126979,
+     "newtonMax": 3,
+     "newtonMean": 2.007936507936508,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9779890161657948,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -14.01630953625695,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.42304623769893696,
+     "omegaAtStop": -0.8952139539887156,
+     "rotationAfterStopDeg": -342.2693013810837,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": -2.3534009009352054e-13,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -3.6710838978456205e-13,
+     "omegaAtStop": -1.1056253346017559e-14,
+     "rotationAfterStopDeg": -1.544615355594566e-10,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -14.01630953625695,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.42304623769893696,
+     "omegaAtStop": -0.8952139539887156,
+     "rotationAfterStopDeg": -342.2693013810837,
+     "settleAfterStopS": null
+    }
+   },
+   "startedAt": "2026-09-24T07:49:48Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.542540873015872,
+    "newtonMax": 3,
+    "newtonMean": 2.007936507936508,
+    "status": "completed"
+   },
+   "vn": 0.0,
+   "vt": 0.0
+  },
+  "spin-move-round-1.0-v0-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.45108333333333,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.644776984126979,
+     "newtonMax": 3,
+     "newtonMean": 2.007936507936508,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9533528785276657,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.999802371541502,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -14.01630953625695,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.42304623769893696,
+     "omegaAtStop": -0.8952139539887156,
+     "rotationAfterStopDeg": -342.2693013810837,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": -2.3534009009352054e-13,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -3.6710838978456205e-13,
+     "omegaAtStop": -1.1056253346017559e-14,
+     "rotationAfterStopDeg": -1.544615355594566e-10,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -12.615181350452124,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.003446985602142094,
+     "omegaAtStop": -0.7752412813522483,
+     "rotationAfterStopDeg": -76.99783338404018,
+     "settleAfterStopS": 4.916666666666679
+    }
+   },
+   "startedAt": "2026-09-24T07:50:57Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.428111507936506,
+    "newtonMax": 3,
+    "newtonMean": 2.0075396825396825,
+    "status": "completed"
+   },
+   "vn": 0.0,
+   "vt": 0.2
+  },
+  "spin-move-round-1.0-v0.02-0.1": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.45108333333333,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.644776984126979,
+     "newtonMax": 3,
+     "newtonMean": 2.007936507936508,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9448683527273072,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -14.01630953625695,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.42304623769893696,
+     "omegaAtStop": -0.8952139539887156,
+     "rotationAfterStopDeg": -342.2693013810837,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": -2.3534009009352054e-13,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -3.6710838978456205e-13,
+     "omegaAtStop": -1.1056253346017559e-14,
+     "rotationAfterStopDeg": -1.544615355594566e-10,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -13.583344665983633,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.039843092320391786,
+     "omegaAtStop": -0.8500745364756302,
+     "rotationAfterStopDeg": -140.77278100721296,
+     "settleAfterStopS": 9.183333333333104
+    }
+   },
+   "startedAt": "2026-09-24T07:50:44Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.388702777777769,
+    "newtonMax": 3,
+    "newtonMean": 2.007936507936508,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.1
+  },
+  "spin-move-round-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.45108333333333,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.644776984126979,
+     "newtonMax": 3,
+     "newtonMean": 2.007936507936508,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9743788850388228,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 0.999802371541502,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -14.01630953625695,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.42304623769893696,
+     "omegaAtStop": -0.8952139539887156,
+     "rotationAfterStopDeg": -342.2693013810837,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": -2.3534009009352054e-13,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -3.6710838978456205e-13,
+     "omegaAtStop": -1.1056253346017559e-14,
+     "rotationAfterStopDeg": -1.544615355594566e-10,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -12.895759842095815,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.0030917303875743537,
+     "omegaAtStop": -0.7918880074932227,
+     "rotationAfterStopDeg": -76.79789784720339,
+     "settleAfterStopS": 4.833333333333351
+    }
+   },
+   "startedAt": "2026-09-24T07:49:48Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.525772619047632,
+    "newtonMax": 3,
+    "newtonMean": 2.0075396825396825,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "spin-move-round-1.0-v0.02-0.3": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.45108333333333,
+     "newtonMax": 3,
+     "newtonMean": 2.003174603174603,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.644776984126979,
+     "newtonMax": 3,
+     "newtonMean": 2.007936507936508,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9578311976637359,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "spin": {
+    "bfd": {
+     "angleAtStopDeg": -14.01630953625695,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.42304623769893696,
+     "omegaAtStop": -0.8952139539887156,
+     "rotationAfterStopDeg": -342.2693013810837,
+     "settleAfterStopS": null
+    },
+    "d270": {
+     "angleAtStopDeg": -2.3534009009352054e-13,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -3.6710838978456205e-13,
+     "omegaAtStop": -1.1056253346017559e-14,
+     "rotationAfterStopDeg": -1.544615355594566e-10,
+     "settleAfterStopS": 0.0
+    },
+    "visc": {
+     "angleAtStopDeg": -12.251459320460524,
+     "endTimeS": 10.499999999999725,
+     "finalOmega": -0.0002225971816502513,
+     "omegaAtStop": -0.7386306989415323,
+     "rotationAfterStopDeg": -49.87788933239761,
+     "settleAfterStopS": 3.2333333333334138
+    }
+   },
+   "startedAt": "2026-09-24T07:50:57Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.4489123015873,
+    "newtonMax": 3,
+    "newtonMean": 2.007936507936508,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.3
+  },
+  "vane-follow-round-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.638032916666658,
+     "newtonMax": 3,
+     "newtonMean": 2.0079166666666666,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.563252916666662,
+     "newtonMax": 3,
+     "newtonMean": 2.0079166666666666,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9505534566122299,
+   "follow": {
+    "bfd": {
+     "dampingRatioFirstExtrema": 0.3035157404217145,
+     "extremaRelDeg": [
+      [
+       0.783,
+       -67.161
+      ],
+      [
+       2.1,
+       17.288
+      ],
+      [
+       3.417,
+       -9.076
+      ],
+      [
+       4.717,
+       0.594
+      ]
+     ],
+     "finalAngleDeg": -37.87539061219122,
+     "firstOvershootDeg": 67.16127463805307,
+     "maxAngleAtS": 0.7666666666666652,
+     "maxAngleDeg": -105.08400178782631,
+     "periodFirstExtremaS": 2.6333333333333995,
+     "settleDuringMotionS": 5.000000000000036,
+     "significantSwings": 3
+    },
+    "d270": {
+     "dampingRatioFirstExtrema": 0.2259772769396466,
+     "extremaRelDeg": [
+      [
+       0.817,
+       -86.215
+      ],
+      [
+       2.267,
+       23.634
+      ],
+      [
+       3.667,
+       -20.071
+      ]
+     ],
+     "finalAngleDeg": -22.454539661217396,
+     "firstOvershootDeg": 86.21545760896541,
+     "maxAngleAtS": 0.7999999999999984,
+     "maxAngleDeg": -108.70077544372364,
+     "periodFirstExtremaS": 2.8500000000000787,
+     "settleDuringMotionS": 4.9333333333333735,
+     "significantSwings": 3
+    },
+    "visc": {
+     "dampingRatioFirstExtrema": 0.3366912261280418,
+     "extremaRelDeg": [
+      [
+       0.75,
+       -58.001
+      ],
+      [
+       2.05,
+       14.57
+      ],
+      [
+       3.35,
+       -6.134
+      ],
+      [
+       4.633,
+       0.596
+      ]
+     ],
+     "finalAngleDeg": -42.28554035222946,
+     "firstOvershootDeg": 58.001194809841735,
+     "maxAngleAtS": 0.7499999999999986,
+     "maxAngleDeg": -100.2867351620712,
+     "periodFirstExtremaS": 2.6000000000000627,
+     "settleDuringMotionS": 4.383333333333405,
+     "significantSwings": 3
+    }
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:44Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.337615833333335,
+    "newtonMax": 3,
+    "newtonMean": 2.0079166666666666,
+    "status": "completed"
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "vane-move-notes-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 2.3037160416666733,
+     "newtonMax": 3,
+     "newtonMean": 2.0016666666666665,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 2.612738541666663,
+     "newtonMax": 3,
+     "newtonMean": 2.002291666666667,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.928958081578677,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:16Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 2.4271245833333333,
+    "newtonMax": 3,
+    "newtonMean": 2.002291666666667,
+    "status": "completed"
+   },
+   "vane": {
+    "bfd": {
+     "dampingRatioFirstExtrema": 0.291338693046248,
+     "extremaRelDeg": [
+      [
+       3.867,
+       -16.629
+      ],
+      [
+       6.567,
+       8.013
+      ],
+      [
+       9.333,
+       -2.454
+      ],
+      [
+       12.033,
+       1.678
+      ],
+      [
+       14.783,
+       -0.029
+      ]
+     ],
+     "finalAngleDeg": -82.19098967672892,
+     "firstOvershootDeg": 16.628852356199605,
+     "maxAngleAtS": 3.8666666666667537,
+     "maxAngleDeg": -98.81984203292852,
+     "periodFirstExtremaS": 5.46666666666637,
+     "settleDuringMotionS": 8.733333333333158,
+     "significantSwings": 3
+    },
+    "linearised": {
+     "dampedPeriodS": 5.653439079909655,
+     "kLin": 0.3139228192782561,
+     "omegaN": 1.2147370888207516,
+     "zeta": 0.40362692094721864,
+     "zetaBFD": 0.2744126151656245
+    },
+    "visc": {
+     "dampingRatioFirstExtrema": 0.4136778274602829,
+     "extremaRelDeg": [
+      [
+       4.833,
+       -7.514
+      ],
+      [
+       7.8,
+       1.803
+      ],
+      [
+       10.933,
+       -0.462
+      ],
+      [
+       14.517,
+       0.031
+      ]
+     ],
+     "finalAngleDeg": -79.57817446764165,
+     "firstOvershootDeg": 7.513947340623666,
+     "maxAngleAtS": 4.8166666666667135,
+     "maxAngleDeg": -87.09305712823105,
+     "periodFirstExtremaS": 5.933333333332996,
+     "settleDuringMotionS": 6.849999999999931,
+     "significantSwings": 1
+    }
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "vane-move-round-1.0-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.292601875000012,
+     "newtonMax": 3,
+     "newtonMean": 2.0016666666666665,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.6367231250000165,
+     "newtonMax": 3,
+     "newtonMean": 2.003125,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9548435135427646,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:49:48Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.427345000000003,
+    "newtonMax": 3,
+    "newtonMean": 2.003125,
+    "status": "completed"
+   },
+   "vane": {
+    "bfd": {
+     "dampingRatioFirstExtrema": 0.18668538714444802,
+     "extremaRelDeg": [
+      [
+       2.4,
+       -36.104
+      ],
+      [
+       4.417,
+       19.605
+      ],
+      [
+       6.383,
+       -10.94
+      ],
+      [
+       8.3,
+       6.511
+      ],
+      [
+       10.217,
+       -3.573
+      ],
+      [
+       12.133,
+       2.273
+      ],
+      [
+       14.05,
+       -1.121
+      ]
+     ],
+     "finalAngleDeg": -89.53275879884046,
+     "firstOvershootDeg": 36.10434050112554,
+     "maxAngleAtS": 2.400000000000014,
+     "maxAngleDeg": -125.637099299966,
+     "periodFirstExtremaS": 3.983333333333277,
+     "settleDuringMotionS": 11.64999999999966,
+     "significantSwings": 6
+    },
+    "linearised": {
+     "dampedPeriodS": 3.984824727223247,
+     "kLin": 0.5384068675941933,
+     "omegaN": 1.6724000464200666,
+     "zeta": 0.33329197589503723,
+     "zetaBFD": 0.17232365113724224
+    },
+    "visc": {
+     "dampingRatioFirstExtrema": 0.33840070610320655,
+     "extremaRelDeg": [
+      [
+       2.617,
+       -19.222
+      ],
+      [
+       4.65,
+       6.176
+      ],
+      [
+       6.667,
+       -2.007
+      ],
+      [
+       8.683,
+       0.69
+      ],
+      [
+       10.75,
+       -0.198
+      ],
+      [
+       13.0,
+       0.082
+      ]
+     ],
+     "finalAngleDeg": -89.5246660109983,
+     "firstOvershootDeg": 19.221611713864515,
+     "maxAngleAtS": 2.600000000000024,
+     "maxAngleDeg": -108.75319110471115,
+     "periodFirstExtremaS": 4.049999999999917,
+     "settleDuringMotionS": 6.199999999999968,
+     "significantSwings": 3
+    }
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  },
+  "vane-move-round-110deg-v0.02-0.2": {
+   "batch1Totals": {
+    "f0": {
+     "cpuMeanMs": 4.407970000000001,
+     "newtonMax": 3,
+     "newtonMean": 2.0016666666666665,
+     "status": "completed"
+    },
+    "f1": {
+     "cpuMeanMs": 4.680447291666663,
+     "newtonMax": 3,
+     "newtonMean": 2.0027083333333335,
+     "status": "completed"
+    }
+   },
+   "cpuRatioToBatch1BFD": 0.9275079522981874,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff",
+   "startedAt": "2026-09-24T07:50:16Z",
+   "taskID": "BFD-ADD-A",
+   "totals": {
+    "cpuMeanMs": 4.341152083333344,
+    "newtonMax": 3,
+    "newtonMean": 2.0027083333333335,
+    "status": "completed"
+   },
+   "vane": {
+    "bfd": {
+     "dampingRatioFirstExtrema": 0.1667453908014334,
+     "extremaRelDeg": [
+      [
+       1.967,
+       11.974
+      ],
+      [
+       3.9,
+       -6.549
+      ],
+      [
+       5.817,
+       4.138
+      ],
+      [
+       7.717,
+       -2.059
+      ],
+      [
+       9.633,
+       1.539
+      ],
+      [
+       11.55,
+       -0.55
+      ],
+      [
+       13.483,
+       0.662
+      ]
+     ],
+     "finalAngleDeg": 20.375880886783904,
+     "firstOvershootDeg": 11.973888995949062,
+     "maxAngleAtS": 1.9499999999999944,
+     "maxAngleDeg": 32.353168209797936,
+     "periodFirstExtremaS": 3.8499999999999956,
+     "settleDuringMotionS": 8.716666666666493,
+     "significantSwings": 4
+    },
+    "linearised": {
+     "dampedPeriodS": 3.984824727223247,
+     "kLin": 0.5384068675941933,
+     "omegaN": 1.6724000464200666,
+     "zeta": 0.33329197589503723,
+     "zetaBFD": 0.17232365113724224
+    },
+    "visc": {
+     "dampingRatioFirstExtrema": 0.33343485294704867,
+     "extremaRelDeg": [
+      [
+       2.05,
+       6.572
+      ],
+      [
+       4.067,
+       -2.166
+      ],
+      [
+       6.083,
+       0.712
+      ],
+      [
+       8.133,
+       -0.236
+      ],
+      [
+       10.367,
+       0.066
+      ]
+     ],
+     "finalAngleDeg": 20.497623117542044,
+     "firstOvershootDeg": 6.571994467503443,
+     "maxAngleAtS": 2.033333333333329,
+     "maxAngleDeg": 27.069809366852777,
+     "periodFirstExtremaS": 4.033333333333312,
+     "settleDuringMotionS": 3.633333333333409,
+     "significantSwings": 2
+    }
+   },
+   "vn": 0.02,
+   "vt": 0.2
+  }
+ }
+}
