@@ -1,0 +1,7 @@
+round          P=1.0725 I=3.8135e-04 M=0.03065 C/M=0.6790  rot k per v_cn=0.652 per v_ct=2.627 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [0.860,1.450] per v_ct mean 1.155 [0.860,1.450]
+notes          P=1.6226 I=5.0800e-04 M=0.03084 C/M=0.6712  rot k per v_cn=0.540 per v_ct=1.516 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [0.873,1.437] per v_ct mean 1.155 [0.873,1.437]
+donut          P=1.0591 I=1.8630e-04 M=0.01386 C/M=1.4993  rot k per v_cn=0.466 per v_ct=6.073 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [1.130,1.180] per v_ct mean 1.155 [1.130,1.180]
+heart          P=1.1295 I=3.9621e-04 M=0.03064 C/M=0.6784  rot k per v_cn=0.603 per v_ct=2.361 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [1.121,1.189] per v_ct mean 1.155 [1.121,1.189]
+bunny          P=1.4446 I=3.1106e-04 M=0.02112 C/M=0.9839  rot k per v_cn=1.687 per v_ct=2.289 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [0.640,1.670] per v_ct mean 1.155 [0.640,1.670]
+treble         P=1.4155 I=5.1524e-04 M=0.03077 C/M=0.6729  rot k per v_cn=0.885 per v_ct=1.626 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [0.986,1.324] per v_ct mean 1.155 [0.986,1.324]
+rabbit-cookie  P=1.2993 I=3.7343e-04 M=0.02368 C/M=0.8733  rot k per v_cn=1.343 per v_ct=2.129 1/s/(m/s) | trans lin F/(C*1m/s) per v_cn mean 1.155 [0.868,1.442] per v_ct mean 1.155 [0.868,1.442]

@@ -1,0 +1,12 @@
+step=60 t=0.250 stop=converged err=0.0036 cross=0 inv=0 cpu=0.002
+step=120 t=0.500 stop=converged err=0.0032 cross=0 inv=0 cpu=0.002
+step=180 t=0.750 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=240 t=1.000 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=300 t=1.250 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=360 t=1.500 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=420 t=1.750 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=480 t=2.000 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=540 t=2.250 stop=converged err=- cross=0 inv=0 cpu=0.002
+step=600 t=2.500 stop=converged err=- cross=0 inv=0 cpu=0.002
+TOTALS steps=600 cpuTotalS=1.1855119999999995 cpuMeanMs=1.9758533333333326 newtonTotal=1210 newtonMean=2.0166666666666666 newtonMax=3 newtonMaxStep=1
+DONE mode=throw shape=notes state=normal speed=1.0 formShare=0.0 visc=0.0,0.0 rot=0.0 lockMove=false lockGrab=false status=completed

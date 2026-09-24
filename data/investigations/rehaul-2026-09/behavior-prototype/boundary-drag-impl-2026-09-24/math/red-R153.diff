@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2903,7 +2903,7 @@
+             energy += term.energy
+             gradient[vertex] += term.gradient
+         }
+-        if let rotation = RigidRotationDrag.evaluate(
++        if !rigidRotationDragUsesRow(h: h), let rotation = RigidRotationDrag.evaluate(
+             positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
+         ) {
+             energy += rotation.energy

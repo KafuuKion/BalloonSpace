@@ -1,0 +1,106 @@
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+index 7478b7c..3c6de82 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+@@ -564,6 +564,9 @@ public struct KernelParameters: Sendable {
+     public var leewardFraction: Double
+     /// BFD tangential skin-friction ratio kappa_t.
+     public var tangentialRatio: Double
++    /// Addendum A (scratch): low-speed viscous BFD term a/(2h) [v_n s_n^2 + v_t s_t^2], v_n and v_t in m/s.
++    public var viscousNormalSpeed: Double
++    public var viscousTangentialSpeed: Double
+ 
+     public init(
+         areaCompliance: Double = PrototypeDefaults.areaCompliance,
+@@ -573,7 +576,9 @@ public struct KernelParameters: Sendable {
+         materialRelaxationTime: Double = 0.0,
+         formDragShare: Double = 0.0,
+         leewardFraction: Double = 1.0,
+-        tangentialRatio: Double = 0.02
++        tangentialRatio: Double = 0.02,
++        viscousNormalSpeed: Double = 0.0,
++        viscousTangentialSpeed: Double = 0.0
+     ) {
+         self.areaCompliance = areaCompliance
+         self.dampingRate = dampingRate
+@@ -583,6 +588,8 @@ public struct KernelParameters: Sendable {
+         self.formDragShare = formDragShare
+         self.leewardFraction = leewardFraction
+         self.tangentialRatio = tangentialRatio
++        self.viscousNormalSpeed = viscousNormalSpeed
++        self.viscousTangentialSpeed = viscousTangentialSpeed
+     }
+ }
+ 
+@@ -615,16 +622,16 @@ enum QuadraticAirDrag {
+ /// w = 1 windward (s_n > 0) and lambda leeward; gradient a/h^2 (w |s_n| s_n n + kappa |s_t| s_t t) and Hessian
+ /// a/h^2 (2 w |s_n| n n^T + 2 kappa |s_t| t t^T).
+ enum BoundaryFormDrag {
+-    static func evaluate(relative r: Vec2, normal n: Vec2, weight a: Double, lambda: Double, kappa: Double, h: Double) -> QuadraticAirDragEvaluation {
++    static func evaluate(relative r: Vec2, normal n: Vec2, weight a: Double, lambda: Double, kappa: Double, h: Double, vn: Double = 0.0, vt: Double = 0.0) -> QuadraticAirDragEvaluation {
+         let sn = Vec2.dot(n, r)
+         let t = Vec2(x: -n.y, y: n.x)
+         let st = Vec2.dot(t, r)
+         let w = sn > 0.0 ? 1.0 : lambda
+         let scale = a / (h * h)
+         let an = abs(sn), at = abs(st)
+-        let energy = scale * (w * an * an * an + kappa * at * at * at) / 3.0
+-        let gn = scale * w * an * sn, gt = scale * kappa * at * st
+-        let hn = 2.0 * scale * w * an, ht = 2.0 * scale * kappa * at
++        let energy = scale * (w * an * an * an + kappa * at * at * at) / 3.0 + scale * h * (vn * sn * sn + vt * st * st) / 2.0
++        let gn = scale * w * an * sn + scale * h * vn * sn, gt = scale * kappa * at * st + scale * h * vt * st
++        let hn = 2.0 * scale * w * an + scale * h * vn, ht = 2.0 * scale * kappa * at + scale * h * vt
+         return QuadraticAirDragEvaluation(
+             energy: energy,
+             gradient: n * gn + t * gt,
+@@ -2399,7 +2406,8 @@ public struct Kernel: Sendable {
+             for vertex in [i, j] where state.inverseMasses[vertex] > 0.0 {
+                 let term = BoundaryFormDrag.evaluate(
+                     relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+-                    lambda: parameters.leewardFraction, kappa: parameters.tangentialRatio, h: h
++                    lambda: parameters.leewardFraction, kappa: parameters.tangentialRatio, h: h,
++                    vn: parameters.viscousNormalSpeed, vt: parameters.viscousTangentialSpeed
+                 )
+                 energy += term.energy
+                 gradient[vertex] = gradient[vertex] + term.gradient
+@@ -2499,7 +2507,8 @@ public struct Kernel: Sendable {
+                     if base < 0 { continue }
+                     let term = BoundaryFormDrag.evaluate(
+                         relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+-                        lambda: parameters.leewardFraction, kappa: parameters.tangentialRatio, h: h
++                        lambda: parameters.leewardFraction, kappa: parameters.tangentialRatio, h: h,
++                    vn: parameters.viscousNormalSpeed, vt: parameters.viscousTangentialSpeed
+                     )
+                     energy += term.energy
+                     gradient[base] += term.gradient.x
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift b/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
+index 7a6b701..00ef709 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
+@@ -159,6 +159,8 @@ func bounds(_ p: [Vec2]) -> (lower: Vec2, upper: Vec2) {
+ }
+ 
+ nonisolated(unsafe) var formShareArgument = 0.0
++nonisolated(unsafe) var viscNArgument = 0.0
++nonisolated(unsafe) var viscTArgument = 0.0
+ 
+ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory: String, place: ([Vec2]) -> Vec2) throws -> Body {
+     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(massDirectory)/\(shape)-standard-mass.json"))) as! [String: Any]
+@@ -174,7 +176,7 @@ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory
+     particles.previousPositions = particles.positions
+     for vertex in particles.inverseMasses.indices { particles.inverseMasses[vertex] *= latexMass / inertial }
+     particles.velocities = Array(repeating: .zero, count: particles.positions.count)
+-    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04, formDragShare: formShareArgument))
++    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04, formDragShare: formShareArgument, viscousNormalSpeed: viscNArgument, viscousTangentialSpeed: viscTArgument))
+     kernel.setFill(state == .deflated ? 0.0 : (state == .normal ? 0.5 : 1.0))
+     return Body(
+         kernel: kernel, masses: asset.materialMasses.map { $0 * inertial / latexMass }, outer: asset.rings[0].indices, loops: asset.rings,
+@@ -368,6 +370,8 @@ enum HandDynamicsMain {
+             throw RunError.usage("--assets --mass-dir --output --mode follow|still|wall|throw|move|ball [--shape --state --speed --frame 1 --commit --task]")
+         }
+         formShareArgument = Double(argument("--form-share") ?? "0")!
++        viscNArgument = Double(argument("--visc-n") ?? "0")!
++        viscTArgument = Double(argument("--visc-t") ?? "0")!
+         if mode == "table" {
+             let encoder = JSONEncoder()
+             encoder.outputFormatting = [.sortedKeys]

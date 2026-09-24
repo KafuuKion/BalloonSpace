@@ -1,0 +1,4 @@
+step=60 t=0.250 stop=converged err=- cross=0 inv=0 cpu=0.008
+step=120 t=0.500 stop=converged err=- cross=0 inv=0 cpu=0.006
+TOTALS steps=144 cpuTotalS=1.1685199999999993 cpuMeanMs=8.114722222222218 newtonTotal=591 newtonMean=4.104166666666667 newtonMax=8 newtonMaxStep=5
+DONE mode=collide shape=round state=normal speed=0.3 formShare=0.0 visc=0.0,0.0 rot=0.0 lockMove=false lockGrab=false status=completed

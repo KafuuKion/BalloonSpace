@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -301,7 +301,7 @@
+ 
+     /// (v_n, v_t, k_w) handed to the Kernel.
+     var lowSpeedTerms: (viscousNormal: Double, viscousTangential: Double, rotational: Double) {
+-        let on = formDragShare > 0.0
++        let on = formDragShare > 0.0 && formDragShare < 0.0
+         return (
+             viscousNormalSpeed ?? (on ? Self.defaultViscousSpeed : 0.0),
+             viscousTangentialSpeed ?? (on ? Self.defaultViscousSpeed : 0.0),

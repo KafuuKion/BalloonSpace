@@ -1,0 +1,11 @@
+round  M=0.03065 I=3.8135e-04 ell=111.5mm k_theta=0.2578Nm/rad tau_max=0.2231Nm delta_c=49.6deg c_theta=1.7847e-02Nms k/I=676 tau/I=585   {'grad': '1.10e-07', 'transl': '5.80e-14', 'rot': '5.02e-14', 'netF': '1.88e-15', 'torque': '2.18e-14', 'gn': '1.34e-02', 'chord': '2.22e-16'}
+notes  M=0.03084 I=5.0800e-04 ell=128.3mm k_theta=0.3434Nm/rad tau_max=0.2567Nm delta_c=42.8deg c_theta=2.3775e-02Nms k/I=676 tau/I=505   {'grad': '6.30e-09', 'transl': '9.77e-15', 'rot': '8.24e-15', 'netF': '5.14e-16', 'torque': '6.16e-15', 'gn': '1.02e-02', 'chord': '4.44e-16'}
+bunny  M=0.02112 I=3.1106e-04 ell=121.3mm k_theta=0.2103Nm/rad tau_max=0.2427Nm delta_c=66.1deg c_theta=1.4557e-02Nms k/I=676 tau/I=780   {'grad': '3.40e-08', 'transl': '2.89e-15', 'rot': '2.44e-15', 'netF': '2.63e-16', 'torque': '1.60e-15', 'gn': '2.26e-02', 'chord': '2.22e-16'}
+donut  M=0.01386 I=1.8630e-04 ell=115.9mm k_theta=0.1259Nm/rad tau_max=0.2319Nm delta_c=105.5deg c_theta=8.7187e-03Nms k/I=676 tau/I=1245   {'grad': '8.69e-08', 'transl': '2.80e-14', 'rot': '1.89e-14', 'netF': '1.18e-15', 'torque': '1.14e-14', 'gn': '2.87e-02', 'chord': '4.44e-16'}
+unwrapped 3.0 3.0
+unwrapped 3.05 3.05
+unwrapped 3.1 3.1
+unwrapped 3.15 3.15
+unwrapped 3.2 3.2
+unwrapped 3.25 3.25
+unwrapped 3.3 3.3
