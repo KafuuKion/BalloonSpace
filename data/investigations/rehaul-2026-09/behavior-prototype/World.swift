@@ -580,6 +580,10 @@ struct WorldSegmentDiagnostic {
     /// A(x1) - A_goal(f1) of every body.
     var grabForces: [Vec2?] = []
     var areaResiduals: [Double] = []
+    /// Phase 3 B hands (`HandInputs`): dissipation of the relative hand damping on this piece (J, >= 0; its hand work is in
+    /// `handWork`), and the hand force readings at x1 of every active grab or move.
+    var handDissipation: Double = 0.0
+    var handReadings: [WorldHandReading] = []
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -648,6 +652,8 @@ struct WorldFrozenSegment {
     var inputTime: Double = 0.0
     var inputFills: [Double] = []
     var inputGrabs: [GrabConstraint?] = []
+    /// Hand anchors [kind][body] the failed piece took at its end (targets at t1).
+    var inputHands: [[HandAnchor?]] = []
 }
 
 struct WorldStepResult {
@@ -801,6 +807,8 @@ struct World {
     /// Kernel value at once, so its jump is booked by the next piece. Written with the body state.
     private(set) var inputStartFills: [Double]
     private(set) var inputStartGrabs: [GrabConstraint?]
+    /// Phase 3 B grab and move anchors, their target channels and the committed hand inputs; written with the body state.
+    private(set) var hands: HandInputs
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
 
@@ -861,6 +869,7 @@ struct World {
         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
         self.inputStartFills = kernels.map(\.fill)
         self.inputStartGrabs = kernels.map(\.grab)
+        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count)
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
         }
@@ -1408,6 +1417,7 @@ struct World {
                 counts.groundRows += contact.rows.count
             }
         }
+        addHandTerms(layout: layout, positions: positions, to: &total)
         return (total, counts)
     }
 
@@ -2436,6 +2446,7 @@ struct World {
             trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
         }
         let x0 = trial.bodies.map(\.kernel.state.positions)
+        trial.prepareHandPiece(from: inputTime, to: t1, x0: x0, h: h)
         let w0 = obstacleOffsets
         let w1 = configuration.obstacles.map { $0.offset(at: t1) }
         let intervals = configuration.windows.map { $0.interval(at: time + 0.5 * h) }
@@ -2479,6 +2490,7 @@ struct World {
             record.failingEvent = event
             record.inputFills = trial.bodies.map(\.kernel.fill)
             record.inputGrabs = trial.bodies.map(\.kernel.grab)
+            record.inputHands = trial.hands.anchors
             return .failed(record)
         }
         let z: [[Vec2]]
@@ -2517,6 +2529,7 @@ struct World {
         let inputWork = diagnostics.ledger
             ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
             : (gas: .nan, hand: .nan)
+        let handRecord = trial.handRecord(x0: x0, x1: x)
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2535,6 +2548,7 @@ struct World {
         trial.inputStartFills = trial.bodies.map(\.kernel.fill)
         trial.inputStartGrabs = trial.bodies.map(\.kernel.grab)
         trial.inputs.clearGrabSwitches()
+        trial.hands.commitPiece()
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
         diagnostic.splitDepth = splitDepth
@@ -2559,6 +2573,7 @@ struct World {
         diagnostic.grabTargets = inputStartGrabs.map { $0?.target }
         diagnostic.gasInputWork = inputWork.gas
         diagnostic.handWork = inputWork.hand
+        if let handRecord { handRecord.apply(to: &diagnostic) }
         if diagnostics.segmentState {
             diagnostic.grabForces = bodies.indices.map { b in
                 inputStartGrabs[b].flatMap { grab in
@@ -2610,6 +2625,7 @@ struct World {
             return WorldStepResult(stopReason: .nonFiniteState, segments: segments, failure: record)
         }
         inputs.layOut(at: inputTime, frame: dt, fills: bodies.map(\.kernel.fill))
+        hands.layOut(at: inputTime, frame: dt)
         let h = dt / Double(substeps)
         var splits: [WorldStopReason] = []
         for _ in 0..<substeps {
@@ -2736,5 +2752,348 @@ struct World {
             linearMomentum: momentum.linear, angularMomentum: momentum.angular,
             cpuSeconds: Kernel.cpuSeconds(since: cpuStarted)
         )
+    }
+}
+
+// MARK: Phase 3 B grab, move and hand-force reading (design B.2, B.3)
+
+/// The two hand inputs of a body: `grab` holds a Gaussian arc-length anchor near the cursor, `move` the mass-weighted
+/// centroid (a uniform acceleration field, no particular point is pulled).
+enum HandKind: Int, CaseIterable, Sendable {
+    case grab
+    case move
+}
+
+/// One hand input on one body: anchor a(x) = sum_i w_i x_i over body-local `particles` with weights frozen at creation,
+/// the Huber spring E = H_{k,F}(|a(x) - target|) and the relative Huber damping D_hand = H_{c/h,F_d}(|a(x) - a(x0) -
+/// (g1 - g0)|) of a piece (P3ContactMath `HuberAnchor`). Only the target changes after creation; anything else is a new
+/// anchor (a discrete event).
+struct HandAnchor: Equatable, Sendable {
+    let particles: [Int]
+    let weights: [Double]
+    var target: Vec2
+    /// k = omega_g^2 M (N/m), c = 2 zeta omega_g M (N s/m), F = F_d = max(2 N, M |g|) by default.
+    let stiffness: Double
+    let damping: Double
+    let forceCap: Double
+    let dampingCap: Double
+
+    static let angularFrequency = 26.0  // rad/s, 1.x grabAngularFrequency
+    static let dampingRatio = 0.9       // 1.x grabDampingRatio
+    static let minimumForceCap = 2.0    // N, 1.x grabMaxForce
+    static let weightForceMultiple = 1.0 // 1.x grabMaxForceWeightMultiple
+
+    /// 1.x coefficients for inertial mass M = sum of the body's free particle masses (the Kernel masses are the inertial
+    /// masses, added mass included) and gravity magnitude g: k, c and the common cap F = F_d = max(2 N, 1 x M g).
+    static func defaultCoefficients(mass: Double, gravity: Double) -> (stiffness: Double, damping: Double, cap: Double) {
+        let omega = angularFrequency
+        return (omega * omega * mass, 2.0 * dampingRatio * omega * mass, max(minimumForceCap, weightForceMultiple * mass * gravity))
+    }
+
+    static func inertialMass(_ kernel: Kernel) -> Double {
+        kernel.state.inverseMasses.reduce(0.0) { $0 + ($1 > 0.0 ? 1.0 / $1 : 0.0) }
+    }
+
+    /// Grab at `point` (design B.2): normalized Gaussian weights in the arc-length distance along the ring that holds the
+    /// boundary point closest to `point`, measured from that point, sigma = 0.3 sqrt(A/pi) with A the body's current net
+    /// area; target = `point`, default coefficients.
+    static func grab(kernel: Kernel, point: Vec2, gravity: Double) -> HandAnchor {
+        let positions = kernel.state.positions
+        var best = (distance: Double.infinity, ring: 0)
+        for (index, ring) in kernel.reference.rings.enumerated() {
+            let n = ring.indices.count
+            for k in 0..<n {
+                let distance = World.pointSegmentDistance(point, positions[ring.indices[k]], positions[ring.indices[(k + 1) % n]])
+                if distance < best.distance { best = (distance, index) }
+            }
+        }
+        let sigma = GrabWeights.sigma(area: Geometry.netArea(positions: positions, rings: kernel.reference.rings))
+        let anchor = GrabWeights.gaussianArcLength(positions: positions, ring: kernel.reference.rings[best.ring].indices, point: point, sigma: sigma)
+        let coefficients = defaultCoefficients(mass: inertialMass(kernel), gravity: gravity)
+        return HandAnchor(
+            particles: anchor.particles, weights: anchor.weights, target: point, stiffness: coefficients.stiffness,
+            damping: coefficients.damping, forceCap: coefficients.cap, dampingCap: coefficients.cap
+        )
+    }
+
+    /// Move (design B.2): weights m_i/M over the free particles, target the current mass-weighted centroid (the caller
+    /// moves it as cursor minus the press offset), default coefficients.
+    static func move(kernel: Kernel, gravity: Double) -> HandAnchor {
+        let particles = kernel.state.inverseMasses.indices.filter { kernel.state.inverseMasses[$0] > 0.0 }
+        let masses = particles.map { 1.0 / kernel.state.inverseMasses[$0] }
+        let spring = HuberAnchor.move(particles: particles, masses: masses, target: .zero, stiffness: 1.0, forceCap: 1.0)
+        let coefficients = defaultCoefficients(mass: masses.reduce(0.0, +), gravity: gravity)
+        return HandAnchor(
+            particles: particles, weights: spring.weights, target: spring.anchor(positions: kernel.state.positions),
+            stiffness: coefficients.stiffness, damping: coefficients.damping, forceCap: coefficients.cap, dampingCap: coefficients.cap
+        )
+    }
+
+    /// E_hand in body-local particle indices.
+    var spring: HuberAnchor {
+        HuberAnchor.grab(particles: particles, weights: weights, target: target, stiffness: stiffness, forceCap: forceCap)
+    }
+
+    func anchor(positions: [Vec2]) -> Vec2 { spring.anchor(positions: positions) }
+
+    /// E_hand at body-local `positions`.
+    func energy(positions: [Vec2]) -> Double {
+        Huber.value((anchor(positions: positions) - target).length, stiffness: stiffness, cap: forceCap)
+    }
+}
+
+extension HuberAnchor {
+    /// The same term with its particles shifted into an island index space.
+    func shifted(by offset: Int) -> HuberAnchor {
+        HuberAnchor(particles: particles.map { $0 + offset }, weights: weights, target: target, stiffness: stiffness, forceCap: forceCap)
+    }
+}
+
+/// Hand force on one body at the committed end state x1 of a piece: the spring force f(a(x1) - g1) and the relative
+/// damping force, both acting on the anchor (the force implicit Euler applied to the body).
+struct WorldHandReading: Sendable {
+    var body: Int
+    var kind: HandKind
+    var target: Vec2
+    var anchor: Vec2
+    var spring: Vec2
+    var damping: Vec2
+    var total: Vec2 { spring + damping }
+}
+
+/// Hand ledger and readings of one committed piece, filled into its `WorldSegmentDiagnostic`.
+struct WorldHandRecord {
+    /// Switched energies of the hand events since the last piece plus F_hand(x1) . (g1 - g0); NaN with the ledger off.
+    var work: Double
+    var dissipation: Double
+    var readings: [WorldHandReading]
+
+    func apply(to diagnostic: inout WorldSegmentDiagnostic) {
+        diagnostic.handWork += work
+        diagnostic.handDissipation = dissipation
+        diagnostic.handReadings = readings
+    }
+}
+
+/// Hand inputs of the World (design B.3 with the design 0.3 input schedule). Every (kind, body) holds an optional
+/// `HandAnchor`; its target is a target channel: `move(_:to:body:at:)` is laid out over the next frame by `layOut`
+/// (held at once in hold mode) and every piece takes it at its end. Creating an anchor, ending it and pinning or
+/// unpinning a grabbed body are discrete events that take effect at once; they are recorded (as P3-0 does for the
+/// single-vertex grab) and booked by the next piece with the switched energy at its start, like `admissionEnergy`.
+/// A pinned body keeps its grab selection but has no E_grab (1.x `applyGrabSpring` returns for a pinned body); pinning
+/// itself belongs to P3-G, only the switch is here. `committed` are the effective anchors of the last committed piece
+/// (u0), `pieceDamping` the relative damping terms of the piece being solved (set by `World.prepareHandPiece` on the
+/// trial, empty in every committed World, so the stored energy never contains D_hand).
+struct HandInputs {
+    let holdMode: Bool
+    private(set) var anchors: [[HandAnchor?]]
+    private(set) var channels: [[PiecewiseLinearInput<Vec2>?]]
+    private(set) var pending: [[Vec2?]]
+    private(set) var pinned: [Bool]
+    private(set) var switched: [[Bool]]
+    private(set) var switchedAnchors: [[HandAnchor?]]
+    private(set) var committed: [[HandAnchor?]]
+    private(set) var pieceDamping: [[HuberAnchor?]]
+
+    init(holdMode: Bool, bodyCount: Int) {
+        self.holdMode = holdMode
+        let none = Array(repeating: [HandAnchor?](repeating: nil, count: bodyCount), count: HandKind.allCases.count)
+        anchors = none
+        channels = Array(repeating: Array(repeating: nil, count: bodyCount), count: HandKind.allCases.count)
+        pending = Array(repeating: Array(repeating: nil, count: bodyCount), count: HandKind.allCases.count)
+        pinned = Array(repeating: false, count: bodyCount)
+        switched = Array(repeating: Array(repeating: false, count: bodyCount), count: HandKind.allCases.count)
+        switchedAnchors = none
+        committed = none
+        pieceDamping = Array(repeating: Array(repeating: nil, count: bodyCount), count: HandKind.allCases.count)
+    }
+
+    /// The anchor that enters the energy: none for the grab of a pinned body.
+    func effective(_ kind: HandKind, body: Int) -> HandAnchor? {
+        kind == .grab && pinned[body] ? nil : anchors[kind.rawValue][body]
+    }
+
+    /// Anything to evaluate or book: an effective anchor, a committed one or a recorded event.
+    var isIdle: Bool {
+        HandKind.allCases.allSatisfy { kind in
+            anchors[kind.rawValue].indices.allSatisfy { b in
+                effective(kind, body: b) == nil && committed[kind.rawValue][b] == nil && !switched[kind.rawValue][b]
+            }
+        }
+    }
+
+    /// The start g0 of this piece's target move: the anchor the last event left, or the committed one.
+    func moveStart(_ kind: HandKind, body: Int) -> HandAnchor? {
+        switched[kind.rawValue][body] ? switchedAnchors[kind.rawValue][body] : committed[kind.rawValue][body]
+    }
+
+    private mutating func record(_ kind: HandKind, body: Int) {
+        switched[kind.rawValue][body] = true
+        switchedAnchors[kind.rawValue][body] = effective(kind, body: body)
+    }
+
+    mutating func begin(_ kind: HandKind, _ anchor: HandAnchor, body: Int, at time: Double) {
+        precondition(anchor.target.isFinite && anchor.stiffness > 0.0 && anchor.damping > 0.0 && anchor.forceCap > 0.0 && anchor.dampingCap > 0.0,
+                     "hand anchor is invalid")
+        precondition(!anchor.particles.isEmpty && anchor.particles.count == anchor.weights.count, "hand anchor has no support")
+        anchors[kind.rawValue][body] = anchor
+        channels[kind.rawValue][body] = PiecewiseLinearInput(anchor.target, at: time)
+        pending[kind.rawValue][body] = nil
+        record(kind, body: body)
+    }
+
+    mutating func move(_ kind: HandKind, to target: Vec2, body: Int, at time: Double) {
+        precondition(anchors[kind.rawValue][body] != nil && target.isFinite, "hand move without an anchor")
+        if holdMode {
+            anchors[kind.rawValue][body]!.target = target
+            channels[kind.rawValue][body] = PiecewiseLinearInput(target, at: time)
+        } else {
+            pending[kind.rawValue][body] = target
+        }
+    }
+
+    mutating func end(_ kind: HandKind, body: Int) {
+        anchors[kind.rawValue][body] = nil
+        channels[kind.rawValue][body] = nil
+        pending[kind.rawValue][body] = nil
+        record(kind, body: body)
+    }
+
+    mutating func setPinned(_ value: Bool, body: Int) {
+        guard pinned[body] != value else { return }
+        pinned[body] = value
+        record(.grab, body: body)
+    }
+
+    /// Frame start: every pending target becomes a linear ramp over [time, time + dt].
+    mutating func layOut(at time: Double, frame dt: Double) {
+        for kind in HandKind.allCases {
+            for b in pending[kind.rawValue].indices {
+                if let target = pending[kind.rawValue][b] { channels[kind.rawValue][b]?.ramp(to: target, from: time, duration: dt) }
+                pending[kind.rawValue][b] = nil
+            }
+        }
+    }
+
+    /// Piece [t0, t1] from the committed state `x0`: every anchor takes its target u(t1) (hold mode keeps the commanded
+    /// value), and every effective anchor gets the relative damping D_hand with g1 - g0 its target move on this piece.
+    mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
+        for kind in HandKind.allCases {
+            for b in anchors[kind.rawValue].indices {
+                if !holdMode, let channel = channels[kind.rawValue][b] { anchors[kind.rawValue][b]?.target = channel.value(at: t1) }
+                guard let anchor = effective(kind, body: b) else { continue }
+                let start = moveStart(kind, body: b) ?? anchor
+                pieceDamping[kind.rawValue][b] = HuberAnchor.handDamping(
+                    particles: anchor.particles, weights: anchor.weights, startPositions: x0[b], handStart: start.target,
+                    handEnd: anchor.target, damping: anchor.damping, forceCap: anchor.dampingCap, h: h
+                )
+            }
+        }
+    }
+
+    /// A piece committed: its effective anchors are u0 of the next piece and the recorded events are booked.
+    mutating func commitPiece() {
+        for kind in HandKind.allCases {
+            for b in anchors[kind.rawValue].indices {
+                committed[kind.rawValue][b] = effective(kind, body: b)
+                switched[kind.rawValue][b] = false
+                switchedAnchors[kind.rawValue][b] = nil
+                pieceDamping[kind.rawValue][b] = nil
+            }
+        }
+    }
+}
+
+extension World {
+    /// Grab or move command: a new anchor takes effect at once (a discrete event, booked at the next piece start).
+    mutating func beginHand(_ kind: HandKind, _ anchor: HandAnchor, body: Int) {
+        precondition(anchor.particles.allSatisfy { bodies[body].kernel.state.positions.indices.contains($0) }, "hand anchor particle out of range")
+        hands.begin(kind, anchor, body: body, at: inputTime)
+    }
+
+    /// Target command of an existing anchor: laid out over the next frame (at once in hold mode).
+    mutating func moveHand(_ kind: HandKind, to target: Vec2, body: Int) {
+        hands.move(kind, to: target, body: body, at: inputTime)
+    }
+
+    /// Release (grabEnd, dragEnd): both terms leave at once; positions and velocities stay continuous.
+    mutating func endHand(_ kind: HandKind, body: Int) {
+        hands.end(kind, body: body)
+    }
+
+    /// P3-G interface only: a pinned body keeps its grab selection without E_grab.
+    mutating func setPinned(_ pinned: Bool, body: Int) {
+        hands.setPinned(pinned, body: body)
+    }
+
+    /// Hand terms of a piece on the trial (called by `advanceSegment` after the other end-point inputs).
+    mutating func prepareHandPiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
+        if hands.isIdle { return }
+        hands.preparePiece(from: t0, to: t1, x0: x0, h: h)
+    }
+
+    /// E_grab, E_move and, on a trial piece, D_hand of every island body, in the island index space: the spring rows (two
+    /// in the quadratic segment, one across n beyond the kink) and the damping rows go to the Schur side, the
+    /// zero-curvature gradients to baseGradient (P3ContactMath `P3Contribution`).
+    func handContributions(layout: IslandLayout) -> [HuberAnchor] {
+        if hands.isIdle { return [] }
+        var terms: [HuberAnchor] = []
+        for (k, body) in layout.bodyIndices.enumerated() {
+            let offset = layout.particleOffsets[k]
+            for kind in HandKind.allCases {
+                guard let anchor = hands.effective(kind, body: body) else { continue }
+                terms.append(anchor.spring.shifted(by: offset))
+                if let damping = hands.pieceDamping[kind.rawValue][body] { terms.append(damping.shifted(by: offset)) }
+            }
+        }
+        return terms
+    }
+
+    func addHandTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {
+        for term in handContributions(layout: layout) {
+            let contribution = term.evaluate(positions: positions, dofByParticle: layout.dofByParticle)
+            system.energy += contribution.energy
+            for entry in contribution.baseGradient {
+                system.gradient[entry.dof] += entry.value
+                system.baseGradient[entry.dof] += entry.value
+            }
+            for row in contribution.rows {
+                for entry in row.jacobian { system.gradient[entry.dof] += row.firstDerivative * entry.value }
+                system.lowRankRows.append(row)
+            }
+        }
+    }
+
+    /// Hand ledger and readings of a solved piece on the trial (before commit), or nil without any hand input. Work: for a
+    /// recorded event the switched spring energy E(x0; gs) - E(x0; g0) (the `admissionEnergy` rule), then for every
+    /// effective anchor F_hand(x1) . (g1 - gs) with F_hand = spring + damping force on the anchor, the end-point rule of
+    /// `externalWork` (implicit Euler: Delta KE + Delta Pi + grad_x D_hand . dx = F_hand . dg + ..., and grad_x D_hand . dx
+    /// = -F_damp . dg + D_diss). Dissipation D_diss = -F_damp . (a(x1) - a(x0) - (g1 - gs)) >= 0.
+    func handRecord(x0: [[Vec2]], x1: [[Vec2]]) -> WorldHandRecord? {
+        if hands.isIdle { return nil }
+        let diagnostics = configuration.diagnostics
+        var work = 0.0
+        var dissipation = 0.0
+        var readings: [WorldHandReading] = []
+        for kind in HandKind.allCases {
+            for b in bodies.indices {
+                if hands.switched[kind.rawValue][b] {
+                    let after = hands.switchedAnchors[kind.rawValue][b]?.energy(positions: x0[b]) ?? 0.0
+                    let before = hands.committed[kind.rawValue][b]?.energy(positions: x0[b]) ?? 0.0
+                    work += after - before
+                }
+                guard let anchor = hands.effective(kind, body: b), let damping = hands.pieceDamping[kind.rawValue][b] else { continue }
+                let start = hands.moveStart(kind, body: b) ?? anchor
+                let springForce = anchor.spring.force(positions: x1[b])
+                let dampingForce = damping.force(positions: x1[b])
+                let position = anchor.anchor(positions: x1[b])
+                work += Vec2.dot(springForce + dampingForce, anchor.target - start.target)
+                dissipation -= Vec2.dot(dampingForce, position - damping.target)
+                if diagnostics.segmentState {
+                    readings.append(WorldHandReading(body: b, kind: kind, target: anchor.target, anchor: position, spring: springForce, damping: dampingForce))
+                }
+            }
+        }
+        return WorldHandRecord(work: diagnostics.ledger ? work : .nan, dissipation: diagnostics.ledger ? dissipation : .nan, readings: readings)
     }
 }

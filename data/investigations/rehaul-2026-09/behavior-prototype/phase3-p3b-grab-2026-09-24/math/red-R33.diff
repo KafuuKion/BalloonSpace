@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2474,7 +2474,7 @@
+                     - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
+             }
+         }
+-        let y = trial.bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity * $0.weightRatio) }
++        let y = trial.bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity) }
+         var seedRounds = 0
+         var seedConstraints: [WorldSeedConstraint] = []
+         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
