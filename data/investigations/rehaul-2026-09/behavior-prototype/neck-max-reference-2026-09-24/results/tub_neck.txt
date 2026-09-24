@@ -1,0 +1,40 @@
+tub: peak λ=1.476 P=1.019, valley λ=3.029 P=0.868, P(λ_std)=1, P(LREF=5.719)=8.709
+
+A. SSF neck at standard: λ_n=sqrt(λ_std)=2.087, P=0.929, dP/dλ=-0.142 (descending, unstable branch)
+B. same law, equal pressure Λ=1 without size factor: A branch λ=1.352, C branch λ=4.354 (= body λ_std); the author neck (λ=2.087) is neither
+
+C. 2D Laplace size factor k = body rest radius / neck rest half-width (SSF deflated keyframe):
+  round  a1·σ_neck                k= 6.93  neck λ_eq(Λ=1)=1.017 (author 2.087)  neck peak Λ=7.06  body Λ(LREF)=8.71  -> opens at body λ=5.697 (λ-linear fill 0.992)
+  round  mean station half-width  k= 9.43  neck λ_eq(Λ=1)=1.012 (author 2.087)  neck peak Λ=9.60  body Λ(LREF)=8.71  -> never opens before max
+  notes  a1·σ_neck                k= 6.52  neck λ_eq(Λ=1)=1.018 (author 2.087)  neck peak Λ=6.64  body Λ(LREF)=8.71  -> opens at body λ=5.690 (λ-linear fill 0.989)
+  notes  mean station half-width  k= 4.86  neck λ_eq(Λ=1)=1.025 (author 2.087)  neck peak Λ=4.95  body Λ(LREF)=8.71  -> opens at body λ=5.647 (λ-linear fill 0.974)
+  bunny  a1·σ_neck                k= 6.95  neck λ_eq(Λ=1)=1.017 (author 2.087)  neck peak Λ=7.08  body Λ(LREF)=8.71  -> opens at body λ=5.697 (λ-linear fill 0.992)
+  bunny  mean station half-width  k= 5.67  neck λ_eq(Λ=1)=1.021 (author 2.087)  neck peak Λ=5.78  body Λ(LREF)=8.71  -> opens at body λ=5.671 (λ-linear fill 0.983)
+  heart  a1·σ_neck                k= 6.41  neck λ_eq(Λ=1)=1.019 (author 2.087)  neck peak Λ=6.53  body Λ(LREF)=8.71  -> opens at body λ=5.688 (λ-linear fill 0.989)
+  heart  mean station half-width  k= 8.01  neck λ_eq(Λ=1)=1.015 (author 2.087)  neck peak Λ=8.16  body Λ(LREF)=8.71  -> opens at body λ=5.712 (λ-linear fill 0.998)
+
+D. body C-branch Λ vs λ-linear fill (standard 0.5 -> max 1) and pressure-paced neck parameter g=(Λ-1)/(Λ(1)-1):
+  f=0.50 λ=4.354 Λ=1.000 g=0.000
+  f=0.60 λ=4.627 Λ=1.094 g=0.012
+  f=0.70 λ=4.900 Λ=1.257 g=0.033
+  f=0.80 λ=5.173 Λ=1.579 g=0.075
+  f=0.90 λ=5.446 Λ=2.424 g=0.185
+  f=0.95 λ=5.582 Λ=3.641 g=0.343
+  f=0.98 λ=5.664 Λ=5.508 g=0.585
+  f=1.00 λ=5.719 Λ=8.709 g=1.000
+
+E. gas-limit model calibration (legacy assets; P3-D1 GS9 round: ΔP_max 112463 Pa; 1.x round n_max ~4.7 n_std):
+  round         legacy λ(1)=5.7786 (0.9953 λmax), ΔP_max=119733 Pa, n_max/n_std=5.064
+  round         ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
+  notes         legacy λ(1)=5.7214 (0.9855 λmax), ΔP_max= 39598 Pa, n_max/n_std=3.130
+  notes         ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
+  bunny         legacy λ(1)=5.7169 (0.9847 λmax), ΔP_max= 37687 Pa, n_max/n_std=3.080
+  bunny         ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
+  heart         legacy λ(1)=5.7211 (0.9854 λmax), ΔP_max= 39503 Pa, n_max/n_std=3.128
+  heart         ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
+  treble        legacy λ(1)=5.7218 (0.9856 λmax), ΔP_max= 39814 Pa, n_max/n_std=3.136
+  treble        ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
+  rabbit-cookie legacy λ(1)=5.7149 (0.9844 λmax), ΔP_max= 36899 Pa, n_max/n_std=3.060
+  rabbit-cookie ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
+  donut         legacy λ(1)=5.7204 (0.9853 λmax), ΔP_max= 39174 Pa, n_max/n_std=3.119
+  donut         ssf    λ(1)=5.7186 (0.9850 λmax), ΔP_max= 38410 Pa, n_max/n_std=3.099
