@@ -1,0 +1,8083 @@
+{
+ "pythonSecondsRed": 1085.958487033844,
+ "pythonSecondsStageC": 10.235355138778687,
+ "certs": {
+  "c000": {
+   "tag": "R2",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 290,
+    "tag": "R2",
+    "locals": {
+     "sh": "treble"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.5601090459245936e-11,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax",
+   "secondsPython": 0.48936904199945275,
+   "secondsSwift": 0.05437600612640381
+  },
+  "c001": {
+   "tag": "R2",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 290,
+    "tag": "R2",
+    "locals": {
+     "sh": "donut"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.7229593130351333e-12,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveRms",
+   "secondsPython": 0.4788786249991972,
+   "secondsSwift": 0.05506002902984619
+  },
+  "c002": {
+   "tag": "R3",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 302,
+    "tag": "R3",
+    "locals": {
+     "sh": "donut"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C1",
+    "C3"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.504815650041881e-11,
+   "worstPath": "checks.C5.holes[0].areaMomentMinorRatio",
+   "secondsPython": 0.4247149580041878,
+   "secondsSwift": 0.05304098129272461
+  },
+  "c003": {
+   "tag": "R4",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 319,
+    "tag": "R4",
+    "locals": {
+     "sh": "donut"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C1"
+   ],
+   "failedSwift": [
+    "C1"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.580614999717434e-12,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.1740007920016069,
+   "secondsSwift": 0.023048996925354004
+  },
+  "c004": {
+   "tag": "R5",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 327,
+    "tag": "R5",
+    "locals": {
+     "sh": "donut"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.21106587500253227,
+   "secondsSwift": 0.022061944007873535
+  },
+  "c005": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "treble",
+     "lab": "noSink"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0005193750146362503,
+   "worstPath": "checks.C5.holes[0].placement.outerUmeyamaDev_mm",
+   "secondsPython": 0.42672266700537875,
+   "secondsSwift": 0.05441391468048096
+  },
+  "c006": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "treble",
+     "lab": "rhoH1"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0007466497355932393,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3850062080018688,
+   "secondsSwift": 0.05573606491088867
+  },
+  "c007": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "donut",
+     "lab": "noSink"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00024678909817150974,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.4064184160088189,
+   "secondsSwift": 0.05522298812866211
+  },
+  "c008": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "donut",
+     "lab": "rhoH1"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0002126605499944312,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.6116176249925047,
+   "secondsSwift": 0.05495309829711914
+  },
+  "c009": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-ellhole5",
+     "lab": "noSink"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.002403952521772206,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.44388958300987724,
+   "secondsSwift": 0.05574393272399902
+  },
+  "c010": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-ellhole5",
+     "lab": "rhoH1"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.002047150106608361,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.40604441599862184,
+   "secondsSwift": 0.05330097675323486
+  },
+  "c011": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-chole",
+     "lab": "noSink"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00034848900141089354,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3435836249991553,
+   "secondsSwift": 0.05341494083404541
+  },
+  "c012": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-chole",
+     "lab": "rhoH1"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0001742218560840712,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.44379337500140537,
+   "secondsSwift": 0.05254995822906494
+  },
+  "c013": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "noSink"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.000595089407537187,
+   "worstPath": "checks.C5.holes[1].placement.outerUmeyamaDev_mm",
+   "secondsPython": 0.8005381250113714,
+   "secondsSwift": 0.09054803848266602
+  },
+  "c014": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "rhoH1"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0004903564590455162,
+   "worstPath": "checks.C5.holes[1].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.6511455410072813,
+   "secondsSwift": 0.09686601161956787
+  },
+  "c015": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.6616019579960266,
+   "secondsSwift": 0.054376959800720215
+  },
+  "c016": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 1.0192405420093564,
+   "secondsSwift": 0.052400946617126465
+  },
+  "c017": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0002796876513947054,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.6478230829961831,
+   "secondsSwift": 0.05458402633666992
+  },
+  "c018": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 2.4196587089973036,
+   "secondsSwift": 0.05403900146484375
+  },
+  "c019": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.4717456249927636,
+   "secondsSwift": 0.05415499210357666
+  },
+  "c020": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.6296530419931514,
+   "secondsSwift": 0.05990099906921387
+  },
+  "c021": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.4263297919969773,
+   "secondsSwift": 0.059625983238220215
+  },
+  "c022": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.5210148330079392,
+   "secondsSwift": 0.09589099884033203
+  },
+  "c023": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00018658752455110364,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.5364280409994535,
+   "secondsSwift": 0.060816049575805664
+  },
+  "c024": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.40888233300938737,
+   "secondsSwift": 0.056640028953552246
+  },
+  "c025": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.7609113330108812,
+   "secondsSwift": 0.05499601364135742
+  },
+  "c026": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.45249812499969266,
+   "secondsSwift": 0.05431795120239258
+  },
+  "c027": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251565e-06,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.21094250000896864,
+   "secondsSwift": 0.02383100986480713
+  },
+  "c028": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251565e-06,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.21654062499874271,
+   "secondsSwift": 0.02245807647705078
+  },
+  "c029": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.24643612500221934,
+   "secondsSwift": 0.02347111701965332
+  },
+  "c030": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251565e-06,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.3711034589941846,
+   "secondsSwift": 0.02190399169921875
+  },
+  "c031": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251565e-06,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.2939489999989746,
+   "secondsSwift": 0.021905064582824707
+  },
+  "c032": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251565e-06,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.2219314999965718,
+   "secondsSwift": 0.02261495590209961
+  },
+  "c033": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.34363620799558703,
+   "secondsSwift": 0.022889018058776855
+  },
+  "c034": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.2836902499984717,
+   "secondsSwift": 0.02630007266998291
+  },
+  "c035": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.4680400048704115e-14,
+   "worstPath": "checks.C9.bodyResidualRel",
+   "secondsPython": 0.16583045800507534,
+   "secondsSwift": 0.0277559757232666
+  },
+  "c036": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.1760185419989284,
+   "secondsSwift": 0.02493107318878174
+  },
+  "c037": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.18271454199566506,
+   "secondsSwift": 0.023795008659362793
+  },
+  "c038": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.2336555419897195,
+   "secondsSwift": 0.0238189697265625
+  },
+  "c039": {
+   "tag": "R9",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 375,
+    "tag": "R9",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C4",
+    "C6"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C4",
+    "C6"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 1,
+   "leafMismatches": [
+    [
+     "checks.C2.NM.triangle",
+     45,
+     243
+    ]
+   ],
+   "maxRel": 2.8049648810639393e-14,
+   "worstPath": "checks.C1.NM.minTri_mm2",
+   "secondsPython": 0.2700523750099819,
+   "secondsSwift": 0.029400944709777832
+  },
+  "c040": {
+   "tag": "R10",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 399,
+    "tag": "R10",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C4"
+   ],
+   "failedSwift": [
+    "C4"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 1,
+   "leafMismatches": [
+    [
+     "checks.C2.NM.triangle",
+     603,
+     242
+    ]
+   ],
+   "maxRel": 9.976363287784681e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.37452483299421147,
+   "secondsSwift": 0.1684420108795166
+  },
+  "c041": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "neumann"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.5392021250008838,
+   "secondsSwift": 0.05883598327636719
+  },
+  "c042": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "uniform"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.37999608300742693,
+   "secondsSwift": 0.05385792255401611
+  },
+  "c043": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole25",
+     "lab": "neumann"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0021105982333639558,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.6699492500047199,
+   "secondsSwift": 0.06220602989196777
+  },
+  "c044": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole25",
+     "lab": "uniform"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0006403873842797284,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.46491404199332464,
+   "secondsSwift": 0.05967700481414795
+  },
+  "c045": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "neumann"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.002030448808888343,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.42188820798764937,
+   "secondsSwift": 0.05972898006439209
+  },
+  "c046": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "uniform"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.004042100421067628,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3842365000018617,
+   "secondsSwift": 0.05691194534301758
+  },
+  "c047": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-chole",
+     "lab": "neumann"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00042921985380567416,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.39419520799128804,
+   "secondsSwift": 0.05381202697753906
+  },
+  "c048": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-chole",
+     "lab": "uniform"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5",
+    "C7"
+   ],
+   "failedSwift": [
+    "C5",
+    "C7"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 8.092468515240357e-10,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.48347399999329355,
+   "secondsSwift": 0.058579087257385254
+  },
+  "c049": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "neumann"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3727643330057617,
+   "secondsSwift": 0.05999302864074707
+  },
+  "c050": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "uniform"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251564e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.3911215840053046,
+   "secondsSwift": 0.05939507484436035
+  },
+  "c051": {
+   "tag": "R12",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 424,
+    "tag": "R12",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "default"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00037598921175260863,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.7082498329982627,
+   "secondsSwift": 0.05796003341674805
+  },
+  "c052": {
+   "tag": "R12",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 424,
+    "tag": "R12",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "noTube"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5",
+    "C6",
+    "C10"
+   ],
+   "failedSwift": [
+    "C5",
+    "C6",
+    "C10"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.000186011725984785,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3348725419928087,
+   "secondsSwift": 0.054702043533325195
+  },
+  "c053": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round1Compile_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C7",
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C7",
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.17438083299202845,
+   "secondsSwift": 0.025990962982177734
+  },
+  "c054": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round1Compile_round2Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.18511845800094306,
+   "secondsSwift": 0.026684045791625977
+  },
+  "c055": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round2Compile_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.16436616600549314,
+   "secondsSwift": 0.02894902229309082
+  },
+  "c056": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.17554508399916813,
+   "secondsSwift": 0.026005983352661133
+  },
+  "c057": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.15137508399493527,
+   "secondsSwift": 0.024488091468811035
+  },
+  "c058": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.4662351669976488,
+   "secondsSwift": 0.06166696548461914
+  },
+  "c059": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 5.86248333751958e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.4137341669993475,
+   "secondsSwift": 0.06026601791381836
+  },
+  "c060": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5",
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.362516316822323e-11,
+   "worstPath": "checks.C5.holes[0].areaMomentAspect_N_M[1]",
+   "secondsPython": 0.445136750000529,
+   "secondsSwift": 0.06145501136779785
+  },
+  "c061": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-chole",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5",
+    "C6",
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1572176944359147e-13,
+   "worstPath": "checks.C5.holes[0].placement.centroidShift_mm",
+   "secondsPython": 0.36413129199354444,
+   "secondsSwift": 0.05976998805999756
+  },
+  "c062": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-disc",
+     "lab": "belowRoot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 6.661338147750939e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.1875247089919867,
+   "secondsSwift": 0.025362014770507812
+  },
+  "c063": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-disc",
+     "lab": "rootToKnot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 6.661338147750939e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.2393045000062557,
+   "secondsSwift": 0.02373206615447998
+  },
+  "c064": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "belowRoot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.002030448808888343,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.4020541670033708,
+   "secondsSwift": 0.0645519495010376
+  },
+  "c065": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "rootToKnot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.002030448808888343,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.38513908299501054,
+   "secondsSwift": 0.06515002250671387
+  },
+  "c066": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-offcentre",
+     "lab": "belowRoot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0004486783505122222,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.46177708299364895,
+   "secondsSwift": 0.06244504451751709
+  },
+  "c067": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-offcentre",
+     "lab": "rootToKnot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0004486783505122222,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3906916249979986,
+   "secondsSwift": 0.06059706211090088
+  },
+  "c068": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "round",
+     "lab": "belowRoot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.18908904200361576,
+   "secondsSwift": 0.02587306499481201
+  },
+  "c069": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "round",
+     "lab": "rootToKnot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.3071509169967612,
+   "secondsSwift": 0.02745497226715088
+  },
+  "c070": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "belowRoot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.6274830420006765,
+   "secondsSwift": 0.06349992752075195
+  },
+  "c071": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "rootToKnot"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.5536882919986965,
+   "secondsSwift": 0.061499953269958496
+  },
+  "c072": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "treble"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.4680108329921495,
+   "secondsSwift": 0.07068502902984619
+  },
+  "c073": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "donut"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.425640788412478e-05,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.35725004199775867,
+   "secondsSwift": 0.05953502655029297
+  },
+  "c074": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "new-glasses"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0012656974472486473,
+   "worstPath": "checks.C5.holes[1].placement.dev_mm",
+   "secondsPython": 0.7770384169998579,
+   "secondsSwift": 0.10824704170227051
+  },
+  "c075": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-chole"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00042921985380567416,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.509167249998427,
+   "secondsSwift": 0.057479023933410645
+  },
+  "c076": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-ellhole25"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0021105982333639558,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.360131209003157,
+   "secondsSwift": 0.05665898323059082
+  },
+  "c077": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-ellhole5"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.002030448808888343,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3689729999896372,
+   "secondsSwift": 0.05778193473815918
+  },
+  "c078": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-offcentre"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0004486783505122222,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.5084009589918423,
+   "secondsSwift": 0.05964100360870361
+  },
+  "c079": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-thinring"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00037598921175260863,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3428921669983538,
+   "secondsSwift": 0.0521320104598999
+  },
+  "c080": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "treble"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0001962051526967079,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3852895830059424,
+   "secondsSwift": 0.059172987937927246
+  },
+  "c081": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "donut"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0001705055568750961,
+   "worstPath": "checks.C5.holes[0].placement.centroidShift_mm",
+   "secondsPython": 0.4280902089958545,
+   "secondsSwift": 0.05923902988433838
+  },
+  "c082": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "new-glasses"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0005802158034424741,
+   "worstPath": "checks.C5.holes[1].placement.centroidShift_mm",
+   "secondsPython": 0.6752547499927459,
+   "secondsSwift": 0.1062929630279541
+  },
+  "c083": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-chole"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00015481490806390619,
+   "worstPath": "checks.C5.holes[0].placement.centroidShift_mm",
+   "secondsPython": 0.4813089169911109,
+   "secondsSwift": 0.05609703063964844
+  },
+  "c084": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-ellhole25"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00031244461206587763,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3719425840099575,
+   "secondsSwift": 0.058757901191711426
+  },
+  "c085": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-ellhole5"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.000597598460708916,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.5104674169997452,
+   "secondsSwift": 0.055989980697631836
+  },
+  "c086": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-offcentre"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0007938735217663883,
+   "worstPath": "checks.C5.holes[0].placement.centroidShift_mm",
+   "secondsPython": 0.4143147080030758,
+   "secondsSwift": 0.05854499340057373
+  },
+  "c087": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-thinring"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00029967677198488457,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.33986733299389016,
+   "secondsSwift": 0.054476022720336914
+  },
+  "c088": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "notes"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.17208220799511764,
+   "secondsSwift": 0.02304399013519287
+  },
+  "c089": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "rabbit-cookie"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.3637445420026779,
+   "secondsSwift": 0.023925065994262695
+  },
+  "c090": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "round"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.24936141600483097,
+   "secondsSwift": 0.02361297607421875
+  },
+  "c091": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "treble"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.49679220899997745,
+   "secondsSwift": 0.05436897277832031
+  },
+  "c092": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "new-flower6"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.1859419579996029,
+   "secondsSwift": 0.02530992031097412
+  },
+  "c093": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "necksweep-L14.00"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2204460492503128e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.3948482910054736,
+   "secondsSwift": 0.024141907691955566
+  },
+  "c094": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "treble",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00022065466956997906,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.4868614170118235,
+   "secondsSwift": 0.05561399459838867
+  },
+  "c095": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "donut",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 5.884800527401256e-05,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3906757499935338,
+   "secondsSwift": 0.05694305896759033
+  },
+  "c096": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "new-glasses",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0015485500381653236,
+   "worstPath": "checks.C5.holes[1].placement.dev_mm",
+   "secondsPython": 0.6235103329963749,
+   "secondsSwift": 0.11212003231048584
+  },
+  "c097": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-chole",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00043214809391509725,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.41814333299407735,
+   "secondsSwift": 0.06371498107910156
+  },
+  "c098": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole25",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0017593175806218876,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3749032919877209,
+   "secondsSwift": 0.06197702884674072
+  },
+  "c099": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole5",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0003609835486846582,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.7559211250045337,
+   "secondsSwift": 0.06038093566894531
+  },
+  "c100": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-offcentre",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C6"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C6"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0006917213623292334,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.39697279200481717,
+   "secondsSwift": 0.06331408023834229
+  },
+  "c101": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0007544353437432813,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.4697942079947097,
+   "secondsSwift": 0.05573892593383789
+  },
+  "c102": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "treble",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0008341741384079707,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.34933262500271667,
+   "secondsSwift": 0.05806398391723633
+  },
+  "c103": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "donut",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00017549122358622604,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.38100466701143887,
+   "secondsSwift": 0.06287407875061035
+  },
+  "c104": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "new-glasses",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0003140184917367551,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.678657625001506,
+   "secondsSwift": 0.10838711261749268
+  },
+  "c105": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-chole",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5",
+    "C6",
+    "C8"
+   ],
+   "failedSwift": [
+    "C5",
+    "C6",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0006426126282747819,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.37217062499257736,
+   "secondsSwift": 0.05465900897979736
+  },
+  "c106": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole25",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00021221315636355754,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3738419590081321,
+   "secondsSwift": 0.06003296375274658
+  },
+  "c107": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole5",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0023547214051782527,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.4066056669980753,
+   "secondsSwift": 0.057484984397888184
+  },
+  "c108": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-offcentre",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.001177498805691731,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3616740830038907,
+   "secondsSwift": 0.05969810485839844
+  },
+  "c109": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "F8_collocation"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C6"
+   ],
+   "failedSwift": [
+    "C6"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00020565986306588562,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.4853129160037497,
+   "secondsSwift": 0.06067705154418945
+  },
+  "c110": {
+   "tag": "R19",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 560,
+    "tag": "R19",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "default"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00016751724551840137,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3586627079930622,
+   "secondsSwift": 0.05575299263000488
+  },
+  "c111": {
+   "tag": "R19",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 560,
+    "tag": "R19",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "noTube"
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.0008751891744273725,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3670224999950733,
+   "secondsSwift": 0.055425047874450684
+  },
+  "c112": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "round",
+     "lab": "noTube",
+     "k": 1.0
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.1685161670029629,
+   "secondsSwift": 0.026083946228027344
+  },
+  "c113": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "round",
+     "lab": "noTube",
+     "k": 1.35
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.17883691599126905,
+   "secondsSwift": 0.02587103843688965
+  },
+  "c114": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "round",
+     "lab": "noTube",
+     "k": 1.6
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.1750738749979064,
+   "secondsSwift": 0.024353981018066406
+  },
+  "c115": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "round",
+     "lab": "noTube",
+     "k": 2.0
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C4",
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C4",
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 7.771561172376096e-07,
+   "worstPath": "checks.C8.netRatioRelDev",
+   "secondsPython": 0.1688664169923868,
+   "secondsSwift": 0.025436997413635254
+  },
+  "c116": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "treble",
+     "lab": "noTube",
+     "k": 1.0
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.38345487500191666,
+   "secondsSwift": 0.055209994316101074
+  },
+  "c117": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "treble",
+     "lab": "noTube",
+     "k": 1.35
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.38914395800384227,
+   "secondsSwift": 0.055796027183532715
+  },
+  "c118": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "treble",
+     "lab": "noTube",
+     "k": 1.6
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3364493749977555,
+   "secondsSwift": 0.05725204944610596
+  },
+  "c119": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "treble",
+     "lab": "noTube",
+     "k": 2.0
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00047945467472474535,
+   "worstPath": "checks.C5.holes[0].placement.dev_mm",
+   "secondsPython": 0.3773972920025699,
+   "secondsSwift": 0.05513298511505127
+  },
+  "c120": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "heart",
+     "lab": "noTube",
+     "k": 1.0
+    }
+   },
+   "mode": "generator",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.0848679607743978e-14,
+   "worstPath": "checks.C1.DN.minChordAreaRatio",
+   "secondsPython": 0.17100933300389443,
+   "secondsSwift": 0.02530193328857422
+  },
+  "c121": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "heart",
+     "lab": "noTube",
+     "k": 1.35
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.313435812466944e-15,
+   "worstPath": "report.deflatedTriAreaRatio.median",
+   "secondsPython": 0.21677583298878744,
+   "secondsSwift": 0.024986982345581055
+  },
+  "c122": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "heart",
+     "lab": "noTube",
+     "k": 1.6
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.7318426812291494e-14,
+   "worstPath": "report.deflatedTriAreaRatio.median",
+   "secondsPython": 0.16477979099727236,
+   "secondsSwift": 0.024499058723449707
+  },
+  "c123": {
+   "tag": "R20",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 579,
+    "tag": "R20",
+    "locals": {
+     "nm": "heart",
+     "lab": "noTube",
+     "k": 2.0
+    }
+   },
+   "mode": "generator",
+   "failedPython": [
+    "C4",
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C4",
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.5494321614162624e-14,
+   "worstPath": "checks.C1.DN.minTri_mm2",
+   "secondsPython": 0.18041433399775997,
+   "secondsSwift": 0.025485992431640625
+  },
+  "c124": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "round"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 3.19127307056739e-14,
+   "worstPath": "report.C9.bodyResidualRel",
+   "secondsPython": 0.18252654100069776,
+   "secondsSwift": 0.023546934127807617
+  },
+  "c125": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "treble"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.5601090459245936e-11,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax",
+   "secondsPython": 0.36063879101129714,
+   "secondsSwift": 0.05491900444030762
+  },
+  "c126": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "notes"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.3673284837168057e-13,
+   "worstPath": "report.C9.bodyResidualRel",
+   "secondsPython": 0.1615483750065323,
+   "secondsSwift": 0.023123979568481445
+  },
+  "c127": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "bunny"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 9.867951655903905e-14,
+   "worstPath": "checks.C1.DN.minChordAreaRatio",
+   "secondsPython": 0.2339094170019962,
+   "secondsSwift": 0.023495912551879883
+  },
+  "c128": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "donut"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.7229593130351333e-12,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveRms",
+   "secondsPython": 0.3912694579921663,
+   "secondsSwift": 0.059805989265441895
+  },
+  "c129": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "heart"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.2165006671645518e-13,
+   "worstPath": "report.C9.bodyResidualMax_mm_deflated",
+   "secondsPython": 0.20718495799519587,
+   "secondsSwift": 0.024296045303344727
+  },
+  "c130": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 147,
+    "tag": null,
+    "locals": {
+     "sh": "rabbit-cookie"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.282018354865618e-15,
+   "worstPath": "checks.C2.DN.lambdaMin",
+   "secondsPython": 0.20429229098954238,
+   "secondsSwift": 0.025563955307006836
+  },
+  "c131": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "treble",
+     "name": "treble-expand-hole-1.00"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00010936548319532037,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.34914162500353996,
+   "secondsSwift": 0.05955696105957031
+  },
+  "c132": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "treble",
+     "name": "treble-shrink-hole-0.45"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00011186197022027927,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.39987612499680836,
+   "secondsSwift": 0.059100985527038574
+  },
+  "c133": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "donut",
+     "name": "donut-expand-hole-1.00"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 8.799184657610793e-08,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveRms",
+   "secondsPython": 0.3687061250093393,
+   "secondsSwift": 0.058737993240356445
+  },
+  "c134": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 165,
+    "tag": null,
+    "locals": {
+     "sh": "donut",
+     "name": "donut-expand-hole-1.00"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 8.799184657610793e-08,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveRms",
+   "secondsPython": 0.3758219999872381,
+   "secondsSwift": 0.05845296382904053
+  },
+  "c135": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "donut",
+     "name": "donut-shrink-hole-0.45"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 3.3233870418695383e-06,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.36178425000980496,
+   "secondsSwift": 0.06081593036651611
+  },
+  "c136": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 165,
+    "tag": null,
+    "locals": {
+     "sh": "donut",
+     "name": "donut-shrink-hole-0.45"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 3.3233870418695383e-06,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.37067558300623205,
+   "secondsSwift": 0.05676102638244629
+  },
+  "c137": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "bunny",
+     "name": "bunny-ear-lengthen-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1897969807630734e-13,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.1647725829971023,
+   "secondsSwift": 0.023254990577697754
+  },
+  "c138": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 165,
+    "tag": null,
+    "locals": {
+     "sh": "bunny",
+     "name": "bunny-ear-lengthen-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.7640446018017076e-10,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.20284979199641384,
+   "secondsSwift": 0.024449944496154785
+  },
+  "c139": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "bunny",
+     "name": "bunny-ear-bend-deflated"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 4.4408920985006256e-07,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.21275258300011046,
+   "secondsSwift": 0.023408055305480957
+  },
+  "c140": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "bunny",
+     "name": "bunny-ear-bend-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.825130992050694e-13,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.15879883398883976,
+   "secondsSwift": 0.024415016174316406
+  },
+  "c141": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "rabbit-cookie",
+     "name": "rabbit-cookie-neck-plus8mm-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.8116772552389994e-14,
+   "worstPath": "checks.C2.DN.lambdaMin",
+   "secondsPython": 0.18011866699089296,
+   "secondsSwift": 0.024195075035095215
+  },
+  "c142": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 165,
+    "tag": null,
+    "locals": {
+     "sh": "rabbit-cookie",
+     "name": "rabbit-cookie-neck-plus8mm-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 2.2180431140332614e-10,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.16788533399812877,
+   "secondsSwift": 0.025635957717895508
+  },
+  "c143": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "rabbit-cookie",
+     "name": "rabbit-cookie-neck-plus5mm-deflated"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.1102230246251564e-07,
+   "worstPath": "checks.C6.knotBlockSimilarityDev",
+   "secondsPython": 0.1726105409907177,
+   "secondsSwift": 0.02536904811859131
+  },
+  "c144": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "treble",
+     "name": "treble-neck-plus8mm-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00023262327505873986,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3610676670068642,
+   "secondsSwift": 0.05964100360870361
+  },
+  "c145": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 165,
+    "tag": null,
+    "locals": {
+     "sh": "treble",
+     "name": "treble-neck-plus8mm-max"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00023262327505873986,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.35866500000702217,
+   "secondsSwift": 0.06102097034454346
+  },
+  "c146": {
+   "tag": "stageC-legacy/edit",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 163,
+    "tag": null,
+    "locals": {
+     "sh": "treble",
+     "name": "treble-neck-plus5mm-deflated"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00023262327505873986,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.3328564580006059,
+   "secondsSwift": 0.06056702136993408
+  },
+  "c147": {
+   "tag": "stageC-R7",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 176,
+    "tag": "R7",
+    "locals": {
+     "sh": "treble",
+     "name": "treble-neck-plus5mm-deflated"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 1,
+   "leafMismatches": [
+    [
+     "checks.C1.NM.nonPositive",
+     46,
+     45
+    ]
+   ],
+   "maxRel": 0.00023965326948656242,
+   "worstPath": "checks.C5.holes[0].pcaStd_mm_M[1]",
+   "secondsPython": 0.3672797500039451,
+   "secondsSwift": 0.05773591995239258
+  },
+  "c148": {
+   "tag": "stageC-R7",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 182,
+    "tag": "R7",
+    "locals": {
+     "sh": "treble",
+     "name": "treble-neck-plus5mm-deflated"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 1.2677569353795705e-14,
+   "worstPath": "checks.C1.DN.minTri_mm2",
+   "secondsPython": 0.3613511669973377,
+   "secondsSwift": 0.05978202819824219
+  },
+  "c149": {
+   "tag": "stageC-mid-chord variant",
+   "label": {
+    "func": "main",
+    "file": "run_stage_c.py",
+    "line": 188,
+    "tag": "mid-chord variant",
+    "locals": {
+     "sh": "treble",
+     "name": "treble-neck-plus5mm-deflated"
+    }
+   },
+   "mode": "manual",
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "leafMismatchCount": 0,
+   "leafMismatches": [],
+   "maxRel": 0.00041937437952952074,
+   "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+   "secondsPython": 0.40802616700239014,
+   "secondsSwift": 0.05826008319854736
+  }
+ },
+ "gens": {
+  "g000": {
+   "tag": "R5",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 327,
+    "tag": "R5",
+    "locals": {
+     "sh": "donut"
+    }
+   },
+   "params": {
+    "flank_rule": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 0.0,
+    "maxMaxAbs_m": 9.992007221626409e-16,
+    "areaTablesMaxAbs_m2": 3.191891195797325e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 188,
+     "tokens": 69597
+    }
+   },
+   "failedPython": [
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.11673754200455733,
+   "secondsSwift": 0.013825058937072754
+  },
+  "g001": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "treble",
+     "lab": "noSink"
+    }
+   },
+   "params": {
+    "sink": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 3.0531133177191805e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 296,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.1523717910022242,
+   "secondsSwift": 0.02813100814819336
+  },
+  "g002": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "treble",
+     "lab": "rhoH1"
+    }
+   },
+   "params": {
+    "rho_H": 1.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 3.469446951953614e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 301,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 11.125543916990864,
+   "secondsSwift": 1.4666550159454346
+  },
+  "g003": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "donut",
+     "lab": "noSink"
+    }
+   },
+   "params": {
+    "sink": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.3306690738754696e-16,
+    "areaTablesMaxAbs_m2": 4.163336342344337e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 418,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.13247079199936707,
+   "secondsSwift": 0.03248095512390137
+  },
+  "g004": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "donut",
+     "lab": "rhoH1"
+    }
+   },
+   "params": {
+    "rho_H": 1.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.0122792321330962e-16,
+    "areaTablesMaxAbs_m2": 4.5102810375396984e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 419,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.17281775000447,
+   "secondsSwift": 1.4365100860595703
+  },
+  "g005": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-ellhole5",
+     "lab": "noSink"
+    }
+   },
+   "params": {
+    "sink": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 2.636779683484747e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 414,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.14702937500260305,
+   "secondsSwift": 0.04523110389709473
+  },
+  "g006": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-ellhole5",
+     "lab": "rhoH1"
+    }
+   },
+   "params": {
+    "rho_H": 1.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 9.992007221626409e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 471,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.788200333990972,
+   "secondsSwift": 1.533276915550232
+  },
+  "g007": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-chole",
+     "lab": "noSink"
+    }
+   },
+   "params": {
+    "sink": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 396,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.13647895900066942,
+   "secondsSwift": 0.017788052558898926
+  },
+  "g008": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "syn-chole",
+     "lab": "rhoH1"
+    }
+   },
+   "params": {
+    "rho_H": 1.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 7.771561172376096e-16,
+    "areaTablesMaxAbs_m2": 2.498001805406602e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 417,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.470773583001574,
+   "secondsSwift": 1.782099962234497
+  },
+  "g009": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "noSink"
+    }
+   },
+   "params": {
+    "sink": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 2.498001805406602e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 253,
+     "tokens": 248687
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.7126880419964436,
+   "secondsSwift": 0.04282701015472412
+  },
+  "g010": {
+   "tag": "R6",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 335,
+    "tag": "R6",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "rhoH1"
+    }
+   },
+   "params": {
+    "rho_H": 1.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 273,
+     "tokens": 248687
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 42.8019931250019,
+   "secondsSwift": 4.589424967765808
+  },
+  "g011": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "params": {
+    "sigma_n": 0.22965879265091868
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 301,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 15.220637250007712,
+   "secondsSwift": 1.6814379692077637
+  },
+  "g012": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "params": {
+    "sigma_n": 0.6
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 298,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 22.88354204200732,
+   "secondsSwift": 1.758201003074646
+  },
+  "g013": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "params": {},
+   "faults": {
+    "rhoA": 1.3
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.3306690738754696e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 282,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 20.892646000007517,
+   "secondsSwift": 1.7268340587615967
+  },
+  "g014": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bandFlip": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 263,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.224639082996873,
+   "secondsSwift": 1.7285540103912354
+  },
+  "g015": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "params": {
+    "sigma_neck": 0.98
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 300,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.773702042002697,
+   "secondsSwift": 1.4871339797973633
+  },
+  "g016": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "treble",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 292,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 16.05746216699481,
+   "secondsSwift": 1.695533037185669
+  },
+  "g017": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "params": {
+    "sigma_n": 0.22965879265091868
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 436,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.901445041003171,
+   "secondsSwift": 1.8677929639816284
+  },
+  "g018": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "params": {
+    "sigma_n": 0.6
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 463,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 15.338134582998464,
+   "secondsSwift": 1.9346929788589478
+  },
+  "g019": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "params": {},
+   "faults": {
+    "rhoA": 1.3
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 1.6653345369377348e-16,
+    "areaTablesMaxAbs_m2": 3.469446951953614e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 364,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.314288958004909,
+   "secondsSwift": 2.042804002761841
+  },
+  "g020": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bandFlip": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 0.0,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 406,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.982566833001329,
+   "secondsSwift": 1.7028509378433228
+  },
+  "g021": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "params": {
+    "sigma_neck": 0.98
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 422,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 15.766679541004123,
+   "secondsSwift": 1.5732110738754272
+  },
+  "g022": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "donut",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 485,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 13.909124249999877,
+   "secondsSwift": 1.5510669946670532
+  },
+  "g023": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "params": {
+    "sigma_n": 0.22965879265091868
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 228,
+     "tokens": 55281
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.1167710830050055,
+   "secondsSwift": 0.010583043098449707
+  },
+  "g024": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "params": {
+    "sigma_n": 0.6
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 250,
+     "tokens": 55281
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.11260429199319333,
+   "secondsSwift": 0.010833978652954102
+  },
+  "g025": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "params": {},
+   "faults": {
+    "rhoA": 1.3
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.3245294578089215e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 299,
+     "tokens": 55281
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.1614807909936644,
+   "secondsSwift": 0.010658025741577148
+  },
+  "g026": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bandFlip": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 192,
+     "tokens": 55281
+    }
+   },
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.09387991699622944,
+   "secondsSwift": 0.010271072387695312
+  },
+  "g027": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "params": {
+    "sigma_neck": 0.98
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 204,
+     "tokens": 55281
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.12655987500329502,
+   "secondsSwift": 0.012545943260192871
+  },
+  "g028": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "bunny",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 228,
+     "tokens": 55281
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.17659662499499973,
+   "secondsSwift": 0.011289000511169434
+  },
+  "g029": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "sigma_n_eq_sigma_b"
+    }
+   },
+   "params": {
+    "sigma_n": 0.22965879265091868
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 183,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.11112591699929908,
+   "secondsSwift": 0.010295987129211426
+  },
+  "g030": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "sigma_n_0.6"
+    }
+   },
+   "params": {
+    "sigma_n": 0.6
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 198,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.3576885829970706,
+   "secondsSwift": 0.009202003479003906
+  },
+  "g031": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "rho_A_1.3"
+    }
+   },
+   "params": {},
+   "faults": {
+    "rhoA": 1.3
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 1.6653345369377348e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 175,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.08062449999852106,
+   "secondsSwift": 0.008538961410522461
+  },
+  "g032": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "lateral_blend_reversed"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bandFlip": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 0.0,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 172,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.09435979199770372,
+   "secondsSwift": 0.010415911674499512
+  },
+  "g033": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "sigma_neck_eq_sigma_n"
+    }
+   },
+   "params": {
+    "sigma_neck": 0.98
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 184,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.09069104200170841,
+   "secondsSwift": 0.00922393798828125
+  },
+  "g034": {
+   "tag": "R8",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 354,
+    "tag": "R8",
+    "locals": {
+     "sh": "notes",
+     "nm": "new-glasses",
+     "lab": "round1_frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 189,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.09977245800837409,
+   "secondsSwift": 0.010879993438720703
+  },
+  "g035": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "neumann"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 296,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.266436249992694,
+   "secondsSwift": 2.28348708152771
+  },
+  "g036": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "uniform"
+    }
+   },
+   "params": {
+    "hole_flow": "uniform"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.3306690738754696e-16,
+    "areaTablesMaxAbs_m2": 3.191891195797325e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 279,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 2.3696047500125133,
+   "secondsSwift": 0.8022329807281494
+  },
+  "g037": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole25",
+     "lab": "neumann"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.5543122344752192e-15,
+    "areaTablesMaxAbs_m2": 2.498001805406602e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 472,
+     "tokens": 281297
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.832825207995484,
+   "secondsSwift": 2.036679983139038
+  },
+  "g038": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole25",
+     "lab": "uniform"
+    }
+   },
+   "params": {
+    "hole_flow": "uniform"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 2.220446049250313e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 475,
+     "tokens": 281297
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 2.904406667003059,
+   "secondsSwift": 0.771164059638977
+  },
+  "g039": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "neumann"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 463,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 16.377838792002876,
+   "secondsSwift": 1.8761579990386963
+  },
+  "g040": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "uniform"
+    }
+   },
+   "params": {
+    "hole_flow": "uniform"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 441,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 1.4807380419952096,
+   "secondsSwift": 0.6575459241867065
+  },
+  "g041": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-chole",
+     "lab": "neumann"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 410,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 10.633069417002844,
+   "secondsSwift": 1.942868947982788
+  },
+  "g042": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-chole",
+     "lab": "uniform"
+    }
+   },
+   "params": {
+    "hole_flow": "uniform"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 407,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [
+    "C5",
+    "C7"
+   ],
+   "failedSwift": [
+    "C5",
+    "C7"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 1.605890916995122,
+   "secondsSwift": 0.6515750885009766
+  },
+  "g043": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "neumann"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 459,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 10.437580584009993,
+   "secondsSwift": 1.690524935722351
+  },
+  "g044": {
+   "tag": "R11",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 411,
+    "tag": "R11",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "uniform"
+    }
+   },
+   "params": {
+    "hole_flow": "uniform"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 7.632783294297951e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 432,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 1.3483434160007164,
+   "secondsSwift": 0.6920510530471802
+  },
+  "g045": {
+   "tag": "R12",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 424,
+    "tag": "R12",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "default"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 9.992007221626409e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 309,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 11.302193209005054,
+   "secondsSwift": 1.8134469985961914
+  },
+  "g046": {
+   "tag": "R12",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 424,
+    "tag": "R12",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "noTube"
+    }
+   },
+   "params": {
+    "tube": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.5543122344752192e-15,
+    "areaTablesMaxAbs_m2": 6.106226635438361e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 383,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [
+    "C5",
+    "C6",
+    "C10"
+   ],
+   "failedSwift": [
+    "C5",
+    "C6",
+    "C10"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 10.616672957999981,
+   "secondsSwift": 1.8267070055007935
+  },
+  "g047": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round1Compile_round1Frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 241,
+     "tokens": 121779
+    }
+   },
+   "failedPython": [
+    "C7",
+    "C8",
+    "C9"
+   ],
+   "failedSwift": [
+    "C7",
+    "C8",
+    "C9"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.12119633299880661,
+   "secondsSwift": 0.020187973976135254
+  },
+  "g048": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round1Compile_round2Frame"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 218,
+     "tokens": 121779
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C7",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.11360112500551622,
+   "secondsSwift": 0.0220109224319458
+  },
+  "g049": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round2Compile_round1Frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 126,
+     "tokens": 107061
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.12969375000102445,
+   "secondsSwift": 0.02047097682952881
+  },
+  "g050": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "round_round1Frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 140,
+     "tokens": 108403
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.10111979099747259,
+   "secondsSwift": 0.01841902732849121
+  },
+  "g051": {
+   "tag": "R13",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 434,
+    "tag": "R13",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "params": {
+    "frame": "rootwidth",
+    "beta_J": 1.5,
+    "Lb_factor": 3.0
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 189,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.10604579201026354,
+   "secondsSwift": 0.009768962860107422
+  },
+  "g052": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "params": {
+    "hole_slip": "flow"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 6.9111383282915995e-15,
+    "areaTablesMaxAbs_m2": 2.636779683484747e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 293,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 12.493979417005903,
+   "secondsSwift": 1.9447970390319824
+  },
+  "g053": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "donut",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "params": {
+    "hole_slip": "flow"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.220446049250313e-16,
+    "areaTablesMaxAbs_m2": 5.551115123125783e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 444,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 21.224934333004057,
+   "secondsSwift": 1.729348063468933
+  },
+  "g054": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "params": {
+    "hole_slip": "flow"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 0.008017074223109655,
+    "areaTablesMaxAbs_m2": 0.0003093322986641306,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 532,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C3",
+    "C5",
+    "C7",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C5"
+   ],
+   "sameVerdict": false,
+   "secondsPython": 14.735265749986866,
+   "secondsSwift": 2.1153149604797363
+  },
+  "g055": {
+   "tag": "R14",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 445,
+    "tag": "R14",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-chole",
+     "lab": "notes_round1Frame"
+    }
+   },
+   "params": {
+    "hole_slip": "flow"
+   },
+   "faults": {},
+   "python": null,
+   "swift": "area_table",
+   "sameFailure": false
+  },
+  "g056": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-disc",
+     "lab": "belowRoot"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 3.191891195797325e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 218,
+     "tokens": 125793
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 0.15327233300195076,
+   "secondsSwift": 0.019297003746032715
+  },
+  "g057": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-disc",
+     "lab": "rootToKnot"
+    }
+   },
+   "params": {
+    "knot_ramp": "root_to_knot"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 3.191891195797325e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 215,
+     "tokens": 125793
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.11243370799638797,
+   "secondsSwift": 0.0208890438079834
+  },
+  "g058": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "belowRoot"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 463,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.671035792009206,
+   "secondsSwift": 1.9871410131454468
+  },
+  "g059": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-ellhole5",
+     "lab": "rootToKnot"
+    }
+   },
+   "params": {
+    "knot_ramp": "root_to_knot"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 458,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 10.625956832998781,
+   "secondsSwift": 1.7360581159591675
+  },
+  "g060": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-offcentre",
+     "lab": "belowRoot"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 9.43689570931383e-16,
+    "areaTablesMaxAbs_m2": 3.608224830031759e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 281,
+     "tokens": 243331
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 10.497017042012885,
+   "secondsSwift": 1.4441770315170288
+  },
+  "g061": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "syn-offcentre",
+     "lab": "rootToKnot"
+    }
+   },
+   "params": {
+    "knot_ramp": "root_to_knot"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 9.43689570931383e-16,
+    "areaTablesMaxAbs_m2": 3.608224830031759e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 276,
+     "tokens": 243331
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C8"
+   ],
+   "failedSwift": [
+    "C1",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 12.59723075000511,
+   "secondsSwift": 1.411492943763733
+  },
+  "g062": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "round",
+     "lab": "belowRoot"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 150,
+     "tokens": 108403
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 0.0948706249910174,
+   "secondsSwift": 0.016975998878479004
+  },
+  "g063": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "round",
+     "lab": "rootToKnot"
+    }
+   },
+   "params": {
+    "knot_ramp": "root_to_knot"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 134,
+     "tokens": 108403
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.29166820899990853,
+   "secondsSwift": 0.017220020294189453
+  },
+  "g064": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "belowRoot"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 296,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 14.65312112501124,
+   "secondsSwift": 1.761252999305725
+  },
+  "g065": {
+   "tag": "R15",
+   "label": {
+    "func": "part_red",
+    "file": "run_stage_a.py",
+    "line": 456,
+    "tag": "R15",
+    "locals": {
+     "sh": "notes",
+     "nm": "treble",
+     "lab": "rootToKnot"
+    }
+   },
+   "params": {
+    "knot_ramp": "root_to_knot"
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 289,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.411068792003789,
+   "secondsSwift": 1.6512149572372437
+  },
+  "g066": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "treble"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 296,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 14.783126374997664,
+   "secondsSwift": 2.0419799089431763
+  },
+  "g067": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "donut"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 459,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 15.417531041995971,
+   "secondsSwift": 1.9415429830551147
+  },
+  "g068": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "new-glasses"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.3592239273284576e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 446,
+     "tokens": 248687
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 41.19812883299892,
+   "secondsSwift": 7.742202997207642
+  },
+  "g069": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-chole"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 410,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.30523345900292,
+   "secondsSwift": 2.170536994934082
+  },
+  "g070": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-ellhole25"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.5543122344752192e-15,
+    "areaTablesMaxAbs_m2": 2.498001805406602e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 472,
+     "tokens": 281297
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 11.79811200000404,
+   "secondsSwift": 2.0959529876708984
+  },
+  "g071": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-ellhole5"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 463,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.819833250003285,
+   "secondsSwift": 1.8746429681777954
+  },
+  "g072": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-offcentre"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 9.43689570931383e-16,
+    "areaTablesMaxAbs_m2": 3.608224830031759e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 281,
+     "tokens": 243331
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.929228499997407,
+   "secondsSwift": 1.9805190563201904
+  },
+  "g073": {
+   "tag": "",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 501,
+    "tag": null,
+    "locals": {
+     "nm": "syn-thinring"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 9.992007221626409e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 309,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 11.552427250004257,
+   "secondsSwift": 2.0192679166793823
+  },
+  "g074": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "treble"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 276,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C5"
+   ],
+   "failedSwift": [
+    "C1",
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 12.157472791004693,
+   "secondsSwift": 2.041754961013794
+  },
+  "g075": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "donut"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.0816681711721685e-16,
+    "areaTablesMaxAbs_m2": 4.5102810375396984e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 377,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 11.137268500009668,
+   "secondsSwift": 1.9115879535675049
+  },
+  "g076": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "new-glasses"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 371,
+     "tokens": 248687
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 30.694446041001356,
+   "secondsSwift": 7.535804986953735
+  },
+  "g077": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-chole"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 389,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 14.567457875004038,
+   "secondsSwift": 1.9503629207611084
+  },
+  "g078": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-ellhole25"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.4432899320127035e-15,
+    "areaTablesMaxAbs_m2": 2.3592239273284576e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 462,
+     "tokens": 281297
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 12.371423834003508,
+   "secondsSwift": 1.87527596950531
+  },
+  "g079": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-ellhole5"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 7.771561172376096e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 434,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 19.591521458001807,
+   "secondsSwift": 1.7696260213851929
+  },
+  "g080": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-offcentre"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 4.996003610813204e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 279,
+     "tokens": 243331
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 12.79119891600567,
+   "secondsSwift": 1.7480319738388062
+  },
+  "g081": {
+   "tag": "R16",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 508,
+    "tag": "R16",
+    "locals": {
+     "nm": "syn-thinring"
+    }
+   },
+   "params": {},
+   "faults": {
+    "vSimNoTranslation": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 7.771561172376096e-16,
+    "areaTablesMaxAbs_m2": 5.551115123125783e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 233,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 11.571771583010559,
+   "secondsSwift": 1.8883260488510132
+  },
+  "g082": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "notes"
+    }
+   },
+   "params": {},
+   "faults": {
+    "hprimeKnotRatio": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 188,
+     "tokens": 43283
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.09100783299072646,
+   "secondsSwift": 0.010190010070800781
+  },
+  "g083": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "rabbit-cookie"
+    }
+   },
+   "params": {},
+   "faults": {
+    "hprimeKnotRatio": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 9.71445146547012e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 278,
+     "tokens": 69797
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.12808229199436028,
+   "secondsSwift": 0.01338505744934082
+  },
+  "g084": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "round"
+    }
+   },
+   "params": {},
+   "faults": {
+    "hprimeKnotRatio": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 152,
+     "tokens": 108403
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.1140235000057146,
+   "secondsSwift": 0.021641969680786133
+  },
+  "g085": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "treble"
+    }
+   },
+   "params": {},
+   "faults": {
+    "hprimeKnotRatio": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 298,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 13.67155549999734,
+   "secondsSwift": 1.9322960376739502
+  },
+  "g086": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "new-flower6"
+    }
+   },
+   "params": {},
+   "faults": {
+    "hprimeKnotRatio": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 183,
+     "tokens": 67367
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.2163499580055941,
+   "secondsSwift": 0.013960957527160645
+  },
+  "g087": {
+   "tag": "R17",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 526,
+    "tag": "R17",
+    "locals": {
+     "nm": "necksweep-L14.00"
+    }
+   },
+   "params": {},
+   "faults": {
+    "hprimeKnotRatio": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 5.273559366969494e-16,
+    "areaTablesMaxAbs_m2": 1.3877787807814457e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 306,
+     "tokens": 71783
+    }
+   },
+   "failedPython": [
+    "C8"
+   ],
+   "failedSwift": [
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 0.1049541669926839,
+   "secondsSwift": 0.02168595790863037
+  },
+  "g088": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "treble",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 3.3306690738754696e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 292,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 16.80496079099248,
+   "secondsSwift": 2.0769309997558594
+  },
+  "g089": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "donut",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.498001805406602e-16,
+    "areaTablesMaxAbs_m2": 8.673617379884035e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 449,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.730418791994452,
+   "secondsSwift": 1.8730920553207397
+  },
+  "g090": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "new-glasses",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.636779683484747e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 454,
+     "tokens": 248687
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 36.653887082997244,
+   "secondsSwift": 7.559546947479248
+  },
+  "g091": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-chole",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 406,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.117658792005386,
+   "secondsSwift": 2.185142993927002
+  },
+  "g092": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole25",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.6653345369377348e-15,
+    "areaTablesMaxAbs_m2": 2.498001805406602e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 472,
+     "tokens": 281297
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 12.107252541987691,
+   "secondsSwift": 2.1089720726013184
+  },
+  "g093": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole5",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 2.3592239273284576e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 440,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 15.32314520800719,
+   "secondsSwift": 1.991429090499878
+  },
+  "g094": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-offcentre",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 7.771561172376096e-16,
+    "areaTablesMaxAbs_m2": 6.245004513516506e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 295,
+     "tokens": 243331
+    }
+   },
+   "failedPython": [
+    "C1",
+    "C3",
+    "C6"
+   ],
+   "failedSwift": [
+    "C1",
+    "C3",
+    "C6"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 12.330759167001816,
+   "secondsSwift": 1.8805530071258545
+  },
+  "g095": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "F6_dataAboutC"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemDataAboutC": true
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 7.771561172376096e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 343,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.224618249994819,
+   "secondsSwift": 1.710155963897705
+  },
+  "g096": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "treble",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.3592239273284576e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 284,
+     "tokens": 161671
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 3.780593208997743,
+   "secondsSwift": 0.3984140157699585
+  },
+  "g097": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "donut",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.220446049250313e-16,
+    "areaTablesMaxAbs_m2": 5.551115123125783e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 429,
+     "tokens": 228367
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 3.768490250004106,
+   "secondsSwift": 0.40500009059906006
+  },
+  "g098": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "new-glasses",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.3592239273284576e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 438,
+     "tokens": 248687
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 7.729463499999838,
+   "secondsSwift": 1.4813849925994873
+  },
+  "g099": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-chole",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 8.881784197001252e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 418,
+     "tokens": 106447
+    }
+   },
+   "failedPython": [
+    "C5",
+    "C6",
+    "C8"
+   ],
+   "failedSwift": [
+    "C5",
+    "C6",
+    "C8"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 3.8308187920047203,
+   "secondsSwift": 0.49115800857543945
+  },
+  "g100": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole25",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 9.992007221626409e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 468,
+     "tokens": 281297
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 3.935412083999836,
+   "secondsSwift": 0.4069889783859253
+  },
+  "g101": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-ellhole5",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 455,
+     "tokens": 257691
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 3.9260947500006296,
+   "secondsSwift": 0.3989570140838623
+  },
+  "g102": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-offcentre",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 8.881784197001252e-16,
+    "areaTablesMaxAbs_m2": 6.38378239159465e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 279,
+     "tokens": 243331
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 3.9518147079943446,
+   "secondsSwift": 0.3696650266647339
+  },
+  "g103": {
+   "tag": "R18",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 546,
+    "tag": "R18",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "F8_collocation"
+    }
+   },
+   "params": {},
+   "faults": {
+    "bemGauss": 1
+   },
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 6.661338147750939e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 313,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [
+    "C6"
+   ],
+   "failedSwift": [
+    "C6"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 3.564855250006076,
+   "secondsSwift": 0.3671990633010864
+  },
+  "g104": {
+   "tag": "R19",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 560,
+    "tag": "R19",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "default"
+    }
+   },
+   "params": {},
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.1102230246251565e-15,
+    "areaTablesMaxAbs_m2": 8.881784197001252e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 388,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [],
+   "failedSwift": [],
+   "sameVerdict": true,
+   "secondsPython": 13.361984791001305,
+   "secondsSwift": 1.6874529123306274
+  },
+  "g105": {
+   "tag": "R19",
+   "label": {
+    "func": "red_review2",
+    "file": "run_stage_a.py",
+    "line": 560,
+    "tag": "R19",
+    "locals": {
+     "nm": "syn-thinring",
+     "lab": "noTube"
+    }
+   },
+   "params": {
+    "tube": false
+   },
+   "faults": {},
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.5543122344752192e-15,
+    "areaTablesMaxAbs_m2": 7.771561172376096e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 386,
+     "tokens": 10789
+    }
+   },
+   "failedPython": [
+    "C5"
+   ],
+   "failedSwift": [
+    "C5"
+   ],
+   "sameVerdict": true,
+   "secondsPython": 11.230407583003398,
+   "secondsSwift": 1.5920130014419556
+  }
+ },
+ "certCount": 150,
+ "genCount": 106,
+ "allCertVerdictsEqual": true,
+ "allRegenerationVerdictsEqual": false,
+ "certMaxRel": 0.004042100421067628,
+ "regenKeyframeMaxAbs_m": 0.008017074223109655,
+ "byTag": {
+  "": {
+   "cases": 8,
+   "sameVerdict": 8
+  },
+  "R10": {
+   "cases": 1,
+   "sameVerdict": 1
+  },
+  "R11": {
+   "cases": 10,
+   "sameVerdict": 10
+  },
+  "R12": {
+   "cases": 2,
+   "sameVerdict": 2
+  },
+  "R13": {
+   "cases": 5,
+   "sameVerdict": 5
+  },
+  "R14": {
+   "cases": 4,
+   "sameVerdict": 4
+  },
+  "R15": {
+   "cases": 10,
+   "sameVerdict": 10
+  },
+  "R16": {
+   "cases": 8,
+   "sameVerdict": 8
+  },
+  "R17": {
+   "cases": 6,
+   "sameVerdict": 6
+  },
+  "R18": {
+   "cases": 16,
+   "sameVerdict": 16
+  },
+  "R19": {
+   "cases": 2,
+   "sameVerdict": 2
+  },
+  "R2": {
+   "cases": 2,
+   "sameVerdict": 2
+  },
+  "R20": {
+   "cases": 12,
+   "sameVerdict": 12
+  },
+  "R3": {
+   "cases": 1,
+   "sameVerdict": 1
+  },
+  "R4": {
+   "cases": 1,
+   "sameVerdict": 1
+  },
+  "R5": {
+   "cases": 1,
+   "sameVerdict": 1
+  },
+  "R6": {
+   "cases": 10,
+   "sameVerdict": 10
+  },
+  "R8": {
+   "cases": 24,
+   "sameVerdict": 24
+  },
+  "R9": {
+   "cases": 1,
+   "sameVerdict": 1
+  },
+  "stageC-R7": {
+   "cases": 2,
+   "sameVerdict": 2
+  },
+  "stageC-legacy/edit": {
+   "cases": 23,
+   "sameVerdict": 23
+  },
+  "stageC-mid-chord variant": {
+   "cases": 1,
+   "sameVerdict": 1
+  }
+ },
+ "verdictDifferences": [],
+ "regenDifferences": [
+  [
+   "g054",
+   "R14",
+   [
+    "C1",
+    "C3",
+    "C5",
+    "C7",
+    "C8"
+   ],
+   [
+    "C1",
+    "C3",
+    "C5"
+   ]
+  ],
+  [
+   "g055",
+   "R14",
+   null,
+   "area_table"
+  ]
+ ]
+}

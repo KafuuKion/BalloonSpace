@@ -1,0 +1,19 @@
+{
+ "treble": {
+  "unperturbedFailure": null,
+  "perturbedFailure": null,
+  "pythonSelfPerturbationMaxDiff_m": 4.7549183492074714e-14,
+  "swiftVsPythonMaxDiff_m": 7.028082248928975e-15
+ },
+ "syn-ellhole5": {
+  "unperturbedFailure": null,
+  "perturbedFailure": null,
+  "pythonSelfPerturbationMaxDiff_m": 0.010268717310671733,
+  "swiftVsPythonMaxDiff_m": 0.00919405588684432
+ },
+ "syn-chole": {
+  "unperturbedFailure": null,
+  "perturbedFailure": null,
+  "pythonSelfPerturbationMaxDiff_m": 0.1168174128628385
+ }
+}

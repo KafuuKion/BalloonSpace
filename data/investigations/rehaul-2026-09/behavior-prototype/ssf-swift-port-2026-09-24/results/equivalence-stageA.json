@@ -1,0 +1,2725 @@
+{
+ "inputs": {
+  "round": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 150,
+     "tokens": 108403
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.3322676295501878e-15,
+    "maxRel": 8.146380017072993e-16,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C2.NM.triangle",
+      6,
+      12
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 8.495426584431698e-13,
+    "maxRel": 1.9984014443252818e-06,
+    "worstPath": "checks.C8.bodySimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.9968028886505635e-14,
+    "maxRel": 7.771561172376096e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "treble": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.0816681711721685e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 296,
+     "tokens": 161671
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 2.453592884421596e-14,
+    "maxRel": 3.407711855916931e-14,
+    "worstPath": "holeRatioMax[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      20,
+      16
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 2.7753799258789513e-11,
+    "maxRel": 0.0023893086941904015,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 9.07629527091558e-12,
+    "maxRel": 0.00047945467472474535,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "notes": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 191,
+     "tokens": 43283
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 6.661338147750939e-16,
+    "maxRel": 1.4268230619555182e-15,
+    "worstPath": "knot.k_final[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      17,
+      14
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.6342482922482304e-13,
+    "maxRel": 1.376676550535194e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 7.283063041541027e-14,
+    "maxRel": 4.4408920985006256e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "bunny": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 231,
+     "tokens": 55281
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 8.881784197001252e-16,
+    "maxRel": 6.403768897925384e-16,
+    "worstPath": "knot.c[1]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.254862963013693e-13,
+    "maxRel": 2.5646151868841116e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 4.085620730620576e-14,
+    "maxRel": 1.1102230246251565e-06,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "donut": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.636779683484747e-16,
+    "areaTablesMaxAbs_m2": 9.020562075079397e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 459,
+     "tokens": 228367
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.5543122344752192e-15,
+    "maxRel": 2.036738809656935e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      20,
+      40
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 2.4741320103771614e-13,
+    "maxRel": 0.00020009926618537837,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.694200335577989e-13,
+    "maxRel": 4.425640788412478e-05,
+    "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "heart": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 1.3877787807814457e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 196,
+     "tokens": 97695
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.3322676295501878e-15,
+    "maxRel": 1.1254536485884925e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      27,
+      62
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 7.027711745877241e-13,
+    "maxRel": 2.020605904817785e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.684341886080802e-14,
+    "maxRel": 2.0848679607743978e-14,
+    "worstPath": "checks.C1.DN.minChordAreaRatio",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "rabbit-cookie": {
+   "kind": "asset",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 9.71445146547012e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 270,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.5543122344752192e-15,
+    "maxRel": 1.083145883835984e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      37,
+      29
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 5.057065877167588e-13,
+    "maxRel": 1.021405182655144e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.9968028886505635e-14,
+    "maxRel": 2.2204460492503128e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "new-cloud-nodecal": {
+   "kind": "newsvg",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 135,
+     "tokens": 107061
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 4.218847493575595e-15,
+    "maxRel": 2.4459292588175595e-15,
+    "worstPath": "netRatioMax",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.220446049250313e-13,
+    "maxRel": 6.439293542825908e-06,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 7.460698725481052e-14,
+    "maxRel": 2.2204460492503128e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "new-flower6": {
+   "kind": "newsvg",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 186,
+     "tokens": 67367
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.5543122344752192e-15,
+    "maxRel": 2.851233005975545e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.220446049250313e-13,
+    "maxRel": 4.3076653355456074e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.1013412404281553e-13,
+    "maxRel": 7.771561172376096e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "new-glasses": {
+   "kind": "newsvg",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 2.3592239273284576e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 446,
+     "tokens": 248687
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.5432100042289676e-14,
+    "maxRel": 2.143177732543691e-14,
+    "worstPath": "holeRatioMax[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 4.750200233161195e-12,
+    "maxRel": 0.0033306690738754696,
+    "worstPath": "checks.C5.holes[1].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.2656974472486473e-12,
+    "maxRel": 0.0012656974472486473,
+    "worstPath": "checks.C5.holes[1].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "new-star5": {
+   "kind": "newsvg",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 7.771561172376096e-16,
+    "areaTablesMaxAbs_m2": 3.0531133177191805e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 303,
+     "tokens": 61929
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 3.1086244689504383e-15,
+    "maxRel": 4.073190008536482e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C2.NM.triangle",
+      6,
+      5
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.3717915692268434e-12,
+    "maxRel": 2.1538326677728037e-05,
+    "worstPath": "checks.C8.bodySimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.684341886080802e-14,
+    "maxRel": 1.1102230246251564e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "new-tadpole": {
+   "kind": "newsvg",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 4.440892098500626e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 154,
+     "tokens": 59339
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 3.3306690738754696e-16,
+    "maxRel": 5.132075829358205e-16,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      28,
+      34
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 2.01993977100301e-12,
+    "maxRel": 7.793765632868599e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.412203687323199e-13,
+    "maxRel": 3.3306690738754696e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-chole": {
+   "kind": "synthetic",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 410,
+     "tokens": 106447
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.5765166949677223e-14,
+    "maxRel": 2.1899094137929523e-14,
+    "worstPath": "holeRatioMax[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      28,
+      15
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 3.867572928584195e-12,
+    "maxRel": 0.0028141060237147296,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 4.292198538056742e-13,
+    "maxRel": 0.00042921985380567416,
+    "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-disc": {
+   "kind": "synthetic",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 6.661338147750939e-16,
+    "areaTablesMaxAbs_m2": 3.191891195797325e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 218,
+     "tokens": 125793
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 8.881784197001252e-16,
+    "maxRel": 1.3112132838969037e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      0,
+      37
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 3.374633905650626e-12,
+    "maxRel": 7.061018436615996e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.861977570020827e-14,
+    "maxRel": 6.661338147750939e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-ellhole25": {
+   "kind": "synthetic",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.5543122344752192e-15,
+    "areaTablesMaxAbs_m2": 2.498001805406602e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 472,
+     "tokens": 281297
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 2.9753977059954195e-14,
+    "maxRel": 4.132465042555294e-14,
+    "worstPath": "holeRatioMax[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.0245141380855785e-11,
+    "maxRel": 0.008535901025839707,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.8839153287663066e-11,
+    "maxRel": 0.0021105982333639558,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-ellhole5": {
+   "kind": "synthetic",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 2.7755575615628914e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 463,
+     "tokens": 257691
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 5.306866057708248e-14,
+    "maxRel": 7.370592717528835e-14,
+    "worstPath": "holeRatioMax[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.0151790519330461e-10,
+    "maxRel": 0.0013319903773753843,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.404805243827468e-10,
+    "maxRel": 0.002030448808888343,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-offcentre": {
+   "kind": "synthetic",
+   "asset": {
+    "deflatedMaxAbs_m": 1.1102230246251565e-16,
+    "maxMaxAbs_m": 9.43689570931383e-16,
+    "areaTablesMaxAbs_m2": 3.608224830031759e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 281,
+     "tokens": 243331
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.1435297153639112e-14,
+    "maxRel": 1.5882232391384197e-14,
+    "worstPath": "holeRatioMax[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 6.327049995036305e-12,
+    "maxRel": 0.004850004655690029,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.191402863147232e-13,
+    "maxRel": 0.0004486783505122222,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-thinring": {
+   "kind": "synthetic",
+   "asset": {
+    "deflatedMaxAbs_m": 2.220446049250313e-16,
+    "maxMaxAbs_m": 1.3322676295501878e-15,
+    "areaTablesMaxAbs_m2": 9.992007221626409e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 309,
+     "tokens": 10789
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 6.217248937900877e-15,
+    "maxRel": 1.1440450134014236e-14,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      73,
+      67
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.3322676295501878e-12,
+    "maxRel": 0.0006661338147750939,
+    "worstPath": "checks.C5.holes[0].placement.dev_mm",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 4.4364512064021255e-13,
+    "maxRel": 0.00037598921175260863,
+    "worstPath": "checks.C5.holes[0].shapeVsSimilarN.curveMax_mm",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": true,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "syn-uarm": {
+   "kind": "synthetic",
+   "python": "neck_flanked",
+   "swift": "neck_flanked",
+   "sameFailure": true
+  },
+  "necksweep-L14.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 5.273559366969494e-16,
+    "areaTablesMaxAbs_m2": 1.3877787807814457e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 322,
+     "tokens": 71783
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 2.6645352591003757e-15,
+    "maxRel": 2.4439140051219e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.0392908755818553e-11,
+    "maxRel": 2.3092638912203256e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.861977570020827e-14,
+    "maxRel": 2.2204460492503128e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L14.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.608224830031759e-16,
+    "areaTablesMaxAbs_m2": 1.942890293094024e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 260,
+     "tokens": 71337
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.3322676295501878e-15,
+    "maxRel": 2.443914005121901e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      5,
+      11
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 3.4277025662277083e-12,
+    "maxRel": 1.6653345369377348e-06,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.2434497875801753e-14,
+    "maxRel": 1.1102230246251565e-06,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L15.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.3306690738754696e-16,
+    "areaTablesMaxAbs_m2": 1.1102230246251565e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 225,
+     "tokens": 71337
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 4.440892098500626e-16,
+    "maxRel": 8.146380017072993e-16,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      18,
+      19
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.1102230246251565e-13,
+    "maxRel": 5.773159728050814e-06,
+    "worstPath": "checks.C8.bodySimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.842170943040401e-14,
+    "maxRel": 1.253918921884853e-14,
+    "worstPath": "checks.C1.DN.minChordAreaRatio",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L15.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.718447854656915e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 258,
+     "tokens": 70689
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.3322676295501878e-15,
+    "maxRel": 2.443914005121905e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      57,
+      52
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 2.3001600624183993e-12,
+    "maxRel": 3.419486915845482e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.0302869668521453e-13,
+    "maxRel": 7.771561172376096e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L16.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.220446049250313e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 204,
+     "tokens": 70689
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 4.440892098500626e-16,
+    "maxRel": 8.146380017072999e-16,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.1013412404281553e-13,
+    "maxRel": 1.2212453270876722e-06,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.684341886080802e-14,
+    "maxRel": 2.2204460492503128e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L16.25": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 300,
+     "tokens": 70891
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 4.440892098500626e-16,
+    "maxRel": 1.7329961856334924e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.2079226507921703e-13,
+    "maxRel": 1.021405182655144e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 9.237055564881302e-14,
+    "maxRel": 1.1102230246251564e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L16.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.718447854656915e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 210,
+     "tokens": 70891
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 6.661338147750939e-16,
+    "maxRel": 1.945354718120568e-15,
+    "worstPath": "knot.c[1]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.5158985178231887e-12,
+    "maxRel": 3.3306690738754696e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 7.460698725481052e-14,
+    "maxRel": 8.881784197001251e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L16.75": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 1.6653345369377348e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 153,
+     "tokens": 70689
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 6.661338147750939e-16,
+    "maxRel": 4.073190008536503e-16,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      38,
+      45
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.865174681370263e-14,
+    "maxRel": 1.3877787807814455e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.6415315207705135e-14,
+    "maxRel": 1.710898737394899e-14,
+    "worstPath": "checks.C2.DN.lambdaMin",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L17.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.498001805406602e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 222,
+     "tokens": 71135
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.7763568394002505e-15,
+    "maxRel": 1.0807003014254659e-15,
+    "worstPath": "knot.c[1]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C2.NM.triangle",
+      14,
+      140
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.9753088054130785e-12,
+    "maxRel": 2.4424906541753444e-06,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 6.217248937900877e-15,
+    "maxRel": 3.3306690738754696e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L17.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 293,
+     "tokens": 70243
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 8.881784197001252e-16,
+    "maxRel": 1.9496417137834723e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 9.519052213136092e-13,
+    "maxRel": 1.6653345369377348e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.9968028886505635e-14,
+    "maxRel": 7.771561172376096e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L18.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 1.6653345369377348e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 209,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 8.881784197001252e-16,
+    "maxRel": 8.146380017073009e-16,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C2.NM.triangle",
+      5,
+      0
+     ],
+     [
+      "checks.C8.designMapDevAt",
+      32,
+      21
+     ]
+    ],
+    "leafMismatchCount": 2,
+    "maxAbs": 9.658940314238862e-13,
+    "maxRel": 2.5979218776228663e-05,
+    "worstPath": "checks.C8.bodySimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.9968028886505635e-14,
+    "maxRel": 2.0520737330930552e-14,
+    "worstPath": "checks.C2.DN.lambdaMin",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L18.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.996003610813204e-16,
+    "areaTablesMaxAbs_m2": 1.1102230246251565e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 262,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 8.881784197001252e-16,
+    "maxRel": 1.7330265319379501e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 7.522871214860061e-13,
+    "maxRel": 1.6209256159527285e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.730349362740526e-14,
+    "maxRel": 4.4408920985006256e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L19.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.3306690738754696e-16,
+    "areaTablesMaxAbs_m2": 1.8041124150158794e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 247,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.1102230246251565e-15,
+    "maxRel": 2.0365950042682476e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      12,
+      19
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 1.1102230246251565e-13,
+    "maxRel": 2.4202861936828413e-05,
+    "worstPath": "checks.C8.bodySimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.684341886080802e-14,
+    "maxRel": 4.4408920985006256e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L19.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.3306690738754696e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 243,
+     "tokens": 69351
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 4.440892098500626e-16,
+    "maxRel": 8.66517451740956e-16,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.0047518372857667e-12,
+    "maxRel": 3.3306690738754696e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 2.042810365310288e-14,
+    "maxRel": 5.551115123125783e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L20.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 3.885780586188048e-16,
+    "areaTablesMaxAbs_m2": 9.71445146547012e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 270,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.5543122344752192e-15,
+    "maxRel": 1.083145883835984e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      37,
+      29
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 5.057065877167588e-13,
+    "maxRel": 1.021405182655144e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 3.9968028886505635e-14,
+    "maxRel": 2.2204460492503128e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L20.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.220446049250313e-16,
+    "areaTablesMaxAbs_m2": 1.6653345369377348e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 209,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 6.661338147750939e-16,
+    "maxRel": 1.2219570025609505e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 7.283063041541027e-14,
+    "maxRel": 2.375877272697835e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.0658141036401503e-13,
+    "maxRel": 4.4408920985006256e-07,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L21.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 2.7755575615628914e-16,
+    "areaTablesMaxAbs_m2": 1.5265566588595902e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 195,
+     "tokens": 69351
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.9984014443252818e-15,
+    "maxRel": 1.2219570025609515e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.6653345369377348e-13,
+    "maxRel": 1.7985612998927536e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 5.684341886080802e-14,
+    "maxRel": 4.4408920985006256e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L21.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.3021142204224816e-16,
+    "areaTablesMaxAbs_m2": 1.3877787807814457e-16,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 244,
+     "tokens": 69797
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 1.1102230246251565e-15,
+    "maxRel": 1.6292760034145987e-15,
+    "worstPath": "s_m",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.176836406102666e-13,
+    "maxRel": 7.038813976123492e-05,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 7.993605777301127e-15,
+    "maxRel": 1.1102230246251564e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L22.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.996003610813204e-16,
+    "areaTablesMaxAbs_m2": 5.551115123125783e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 266,
+     "tokens": 69553
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 3.3306690738754696e-16,
+    "maxRel": 1.2997783983114131e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      20,
+      2
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 6.636913241209186e-13,
+    "maxRel": 2.220446049250313e-06,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C8.designMapDevAt",
+      17,
+      2
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 5.684341886080802e-14,
+    "maxRel": 2.2204460492503128e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L22.50": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 5.551115123125783e-16,
+    "areaTablesMaxAbs_m2": 8.326672684688674e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 297,
+     "tokens": 69553
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 4.440892098500626e-16,
+    "maxRel": 1.7279824767699973e-15,
+    "worstPath": "knot.c[1]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C2.NM.triangle",
+      361,
+      6
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 4.440892098500626e-13,
+    "maxRel": 2.220446049250313e-06,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 1.3677947663381929e-13,
+    "maxRel": 6.661338147750939e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  },
+  "necksweep-L23.00": {
+   "kind": "necksweep",
+   "asset": {
+    "deflatedMaxAbs_m": 5.551115123125783e-17,
+    "maxMaxAbs_m": 4.440892098500626e-16,
+    "areaTablesMaxAbs_m2": 6.938893903907228e-17,
+    "otherFieldsEqual": true,
+    "bytesEqual": false,
+    "tokens": {
+     "sameTokenCount": true,
+     "formatDiffs": 0,
+     "valueDiffs": 272,
+     "tokens": 70445
+    }
+   },
+   "sidecar": {
+    "mismatches": [],
+    "maxAbs": 8.881784197001252e-16,
+    "maxRel": 1.5164094295146086e-15,
+    "worstPath": "knot.c[0]",
+    "only": []
+   },
+   "certSwiftOnSwift": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [
+     [
+      "checks.C2.NM.triangle",
+      0,
+      4
+     ]
+    ],
+    "leafMismatchCount": 1,
+    "maxAbs": 2.7777780076121417e-13,
+    "maxRel": 0.00011035616864774055,
+    "worstPath": "checks.C6.knotBlockSimilarityDev",
+    "onlyOneSide": []
+   },
+   "certSwiftOnPython": {
+    "failedSwift": [],
+    "failedPython": [],
+    "sameVerdict": true,
+    "passedAllWithC2": [
+     true,
+     true
+    ],
+    "leafMismatches": [],
+    "leafMismatchCount": 0,
+    "maxAbs": 4.085620730620576e-14,
+    "maxRel": 3.3306690738754696e-07,
+    "worstPath": "checks.C8.netRatioRelDev",
+    "onlyOneSide": []
+   },
+   "pythonFreshEqualsCommittedAsset": null,
+   "pythonFreshCertVsCommitted": {
+    "mismatches": 0,
+    "maxAbs": 0.0
+   },
+   "swiftTwoRunsByteIdentical": true
+  }
+ },
+ "allVerdictsEqual": true,
+ "worst": {
+  "keyframeMaxAbs_m": 1.5543122344752192e-15,
+  "areaTableMaxAbs_m2": 9.992007221626409e-16,
+  "sidecarMaxAbs": 5.306866057708248e-14,
+  "sidecarMaxRel": 7.370592717528835e-14,
+  "certMaxRel": 0.008535901025839707,
+  "certMaxRelPath": "syn-ellhole25:certSwiftOnSwift:checks.C5.holes[0].placement.dev_mm"
+ },
+ "swiftDeterministic": true,
+ "pythonFreshReproducesCommitted": true,
+ "anyLeafMismatch": [
+  [
+   "round",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C2.NM.triangle",
+     6,
+     12
+    ]
+   ]
+  ],
+  [
+   "treble",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     20,
+     16
+    ]
+   ]
+  ],
+  [
+   "notes",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     17,
+     14
+    ]
+   ]
+  ],
+  [
+   "donut",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     20,
+     40
+    ]
+   ]
+  ],
+  [
+   "heart",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     27,
+     62
+    ]
+   ]
+  ],
+  [
+   "rabbit-cookie",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     37,
+     29
+    ]
+   ]
+  ],
+  [
+   "new-star5",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C2.NM.triangle",
+     6,
+     5
+    ]
+   ]
+  ],
+  [
+   "new-tadpole",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     28,
+     34
+    ]
+   ]
+  ],
+  [
+   "syn-chole",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     28,
+     15
+    ]
+   ]
+  ],
+  [
+   "syn-disc",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     0,
+     37
+    ]
+   ]
+  ],
+  [
+   "syn-thinring",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     73,
+     67
+    ]
+   ]
+  ],
+  [
+   "necksweep-L14.50",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     5,
+     11
+    ]
+   ]
+  ],
+  [
+   "necksweep-L15.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     18,
+     19
+    ]
+   ]
+  ],
+  [
+   "necksweep-L15.50",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     57,
+     52
+    ]
+   ]
+  ],
+  [
+   "necksweep-L16.75",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     38,
+     45
+    ]
+   ]
+  ],
+  [
+   "necksweep-L17.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C2.NM.triangle",
+     14,
+     140
+    ]
+   ]
+  ],
+  [
+   "necksweep-L18.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C2.NM.triangle",
+     5,
+     0
+    ],
+    [
+     "checks.C8.designMapDevAt",
+     32,
+     21
+    ]
+   ]
+  ],
+  [
+   "necksweep-L19.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     12,
+     19
+    ]
+   ]
+  ],
+  [
+   "necksweep-L20.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     37,
+     29
+    ]
+   ]
+  ],
+  [
+   "necksweep-L22.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     20,
+     2
+    ]
+   ]
+  ],
+  [
+   "necksweep-L22.00",
+   "certSwiftOnPython",
+   [
+    [
+     "checks.C8.designMapDevAt",
+     17,
+     2
+    ]
+   ]
+  ],
+  [
+   "necksweep-L22.50",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C2.NM.triangle",
+     361,
+     6
+    ]
+   ]
+  ],
+  [
+   "necksweep-L23.00",
+   "certSwiftOnSwift",
+   [
+    [
+     "checks.C2.NM.triangle",
+     0,
+     4
+    ]
+   ]
+  ]
+ ]
+}

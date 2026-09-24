@@ -1,0 +1,401 @@
+{
+ "note": "single-threaded, same machine, measured sequentially; see README for the load average",
+ "inputs": {
+  "round": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.11723875001189299,
+   "pyCertify": 0.21150783299526665,
+   "swGenerate": 0.02082204818725586,
+   "swCertify": 0.03319597244262695,
+   "speedupGenerate": 5.630509974693508,
+   "speedupCertify": 6.371490799397984
+  },
+  "treble": {
+   "kind": "asset",
+   "holes": true,
+   "pyGenerate": 12.236242040991783,
+   "pyCertify": 0.3676467500044964,
+   "swGenerate": 1.8557640314102173,
+   "swCertify": 0.05599701404571533,
+   "speedupGenerate": 6.593641127796467,
+   "speedupCertify": 6.565470610707095
+  },
+  "notes": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.0960577500081854,
+   "pyCertify": 0.16444033299922012,
+   "swGenerate": 0.008391022682189941,
+   "swCertify": 0.026270031929016113,
+   "speedupGenerate": 11.447680890205346,
+   "speedupCertify": 6.259616792379699
+  },
+  "bunny": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.09428666699386667,
+   "pyCertify": 0.15892487500968855,
+   "swGenerate": 0.01114201545715332,
+   "swCertify": 0.027576923370361328,
+   "speedupGenerate": 8.462263165622643,
+   "speedupCertify": 5.762966117550851
+  },
+  "donut": {
+   "kind": "asset",
+   "holes": true,
+   "pyGenerate": 11.063595375002478,
+   "pyCertify": 0.40429470800154377,
+   "swGenerate": 1.675355076789856,
+   "swCertify": 0.06347298622131348,
+   "speedupGenerate": 6.603731667558741,
+   "speedupCertify": 6.369555492345599
+  },
+  "heart": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.13179908400343265,
+   "pyCertify": 0.19227799998770934,
+   "swGenerate": 0.018656015396118164,
+   "swCertify": 0.027552008628845215,
+   "speedupGenerate": 7.06469635691106,
+   "speedupCertify": 6.978728940524736
+  },
+  "rabbit-cookie": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.12356687500141561,
+   "pyCertify": 0.21907733300758991,
+   "swGenerate": 0.012899994850158691,
+   "swCertify": 0.02832496166229248,
+   "speedupGenerate": 9.578831343478834,
+   "speedupCertify": 7.734426461704128
+  },
+  "new-cloud-nodecal": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.1276907499996014,
+   "pyCertify": 0.1989072500000475,
+   "swGenerate": 0.01889193058013916,
+   "swCertify": 0.025859951972961426,
+   "speedupGenerate": 6.759010121169989,
+   "speedupCertify": 7.6917099539867815
+  },
+  "new-flower6": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.0961597909918055,
+   "pyCertify": 0.17311704199528322,
+   "swGenerate": 0.013913989067077637,
+   "swCertify": 0.026782989501953125,
+   "speedupGenerate": 6.911015275937829,
+   "speedupCertify": 6.463693755421097
+  },
+  "new-glasses": {
+   "kind": "newsvg",
+   "holes": true,
+   "pyGenerate": 34.71481562500412,
+   "pyCertify": 0.707959833991481,
+   "swGenerate": 7.655753970146179,
+   "swCertify": 0.20917999744415283,
+   "speedupGenerate": 4.534473777550256,
+   "speedupCertify": 3.384452828385243
+  },
+  "new-star5": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.10441387500031851,
+   "pyCertify": 0.17488049999519717,
+   "swGenerate": 0.021049976348876953,
+   "swCertify": 0.05987191200256348,
+   "speedupGenerate": 4.960284670623354,
+   "speedupCertify": 2.9209105596579157
+  },
+  "new-tadpole": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.09142595800221898,
+   "pyCertify": 0.17496179199952167,
+   "swGenerate": 0.017442941665649414,
+   "swCertify": 0.039681077003479004,
+   "speedupGenerate": 5.241430015343408,
+   "speedupCertify": 4.409199679337888
+  },
+  "syn-chole": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 10.633071374992142,
+   "pyCertify": 0.410363041999517,
+   "swGenerate": 2.993507981300354,
+   "swCertify": 0.08075201511383057,
+   "speedupGenerate": 3.552043769856003,
+   "speedupCertify": 5.081768441580763
+  },
+  "syn-disc": {
+   "kind": "synthetic",
+   "holes": false,
+   "pyGenerate": 0.22324654200929217,
+   "pyCertify": 0.20364716699987184,
+   "swGenerate": 0.025577068328857422,
+   "swCertify": 0.03772091865539551,
+   "speedupGenerate": 8.728386660226162,
+   "speedupCertify": 5.398785985577863
+  },
+  "syn-ellhole25": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 13.542893959005596,
+   "pyCertify": 0.48142812500009313,
+   "swGenerate": 3.2374439239501953,
+   "swCertify": 0.2051839828491211,
+   "speedupGenerate": 4.183205725608713,
+   "speedupCertify": 2.3463241053961994
+  },
+  "syn-ellhole5": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 16.48004624999885,
+   "pyCertify": 0.8057210000115447,
+   "swGenerate": 2.735079050064087,
+   "swCertify": 0.07247805595397949,
+   "speedupGenerate": 6.025436906334645,
+   "speedupCertify": 11.116757884940284
+  },
+  "syn-offcentre": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 16.48050904199772,
+   "pyCertify": 0.6439393329928862,
+   "swGenerate": 2.3905609846115112,
+   "swCertify": 0.07695901393890381,
+   "speedupGenerate": 6.893992308954193,
+   "speedupCertify": 8.367302282538294
+  },
+  "syn-thinring": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 16.46526458299195,
+   "pyCertify": 0.5032338330056518,
+   "swGenerate": 2.0832040309906006,
+   "swCertify": 0.09141802787780762,
+   "speedupGenerate": 7.903817551256572,
+   "speedupCertify": 5.5047548573055085
+  },
+  "necksweep-L14.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.2284757090092171,
+   "pyCertify": 0.40811837499495596,
+   "swGenerate": 0.027444958686828613,
+   "swCertify": 0.05059003829956055,
+   "speedupGenerate": 8.324869846456252,
+   "speedupCertify": 8.06716872951055
+  },
+  "necksweep-L14.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.18605158300488256,
+   "pyCertify": 0.29193174999090843,
+   "swGenerate": 0.019634008407592773,
+   "swCertify": 0.035441040992736816,
+   "speedupGenerate": 9.475985705136683,
+   "speedupCertify": 8.237109910251679
+  },
+  "necksweep-L15.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.1687930000043707,
+   "pyCertify": 0.22953645800589584,
+   "swGenerate": 0.019996047019958496,
+   "swCertify": 0.027821063995361328,
+   "speedupGenerate": 8.441318418380126,
+   "speedupCertify": 8.250455771359679
+  },
+  "necksweep-L15.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.28799441699811723,
+   "pyCertify": 0.25187187499250285,
+   "swGenerate": 0.015146970748901367,
+   "swCertify": 0.035388946533203125,
+   "speedupGenerate": 19.013334202088288,
+   "speedupCertify": 7.117247040857461
+  },
+  "necksweep-L16.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.14508849999401718,
+   "pyCertify": 0.36955225000565406,
+   "swGenerate": 0.015197038650512695,
+   "swCertify": 0.030848979949951172,
+   "speedupGenerate": 9.547156082880818,
+   "speedupCertify": 11.979399338493815
+  },
+  "necksweep-L16.25": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.18494466599076986,
+   "pyCertify": 0.21108870900934562,
+   "swGenerate": 0.013595938682556152,
+   "swCertify": 0.03021705150604248,
+   "speedupGenerate": 13.602934693141664,
+   "speedupCertify": 6.985748062385715
+  },
+  "necksweep-L16.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.27039362500363495,
+   "pyCertify": 0.4453304170019692,
+   "swGenerate": 0.019947052001953125,
+   "swCertify": 0.034281015396118164,
+   "speedupGenerate": 13.555568260270201,
+   "speedupCertify": 12.990584201085143
+  },
+  "necksweep-L16.75": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.3850222500041127,
+   "pyCertify": 0.610569749987917,
+   "swGenerate": 0.01639091968536377,
+   "swCertify": 0.031697988510131836,
+   "speedupGenerate": 23.48997233803283,
+   "speedupCertify": 19.262097649911023
+  },
+  "necksweep-L17.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.12413529198965989,
+   "pyCertify": 0.21081104200857226,
+   "swGenerate": 0.01571202278137207,
+   "swCertify": 0.030792951583862305,
+   "speedupGenerate": 7.9006563137645625,
+   "speedupCertify": 6.846081040151157
+  },
+  "necksweep-L17.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.23026733398728538,
+   "pyCertify": 0.38442370800476056,
+   "swGenerate": 0.013815999031066895,
+   "swCertify": 0.03470301628112793,
+   "speedupGenerate": 16.666716136089924,
+   "speedupCertify": 11.077530116994945
+  },
+  "necksweep-L18.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.3303485000069486,
+   "pyCertify": 0.7830498749972321,
+   "swGenerate": 0.018476009368896484,
+   "swCertify": 0.033033013343811035,
+   "speedupGenerate": 17.879862118011,
+   "speedupCertify": 23.70506943605682
+  },
+  "necksweep-L18.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.35969750001095235,
+   "pyCertify": 0.2769571249955334,
+   "swGenerate": 0.016934990882873535,
+   "swCertify": 0.027526021003723145,
+   "speedupGenerate": 21.23989924167699,
+   "speedupCertify": 10.06164766633261
+  },
+  "necksweep-L19.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.5107997500017518,
+   "pyCertify": 0.44171745899075177,
+   "swGenerate": 0.015580058097839355,
+   "swCertify": 0.03393208980560303,
+   "speedupGenerate": 32.78548428985574,
+   "speedupCertify": 13.017690968088068
+  },
+  "necksweep-L19.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.2512623749935301,
+   "pyCertify": 0.5535602910094894,
+   "swGenerate": 0.01684701442718506,
+   "swCertify": 0.02535998821258545,
+   "speedupGenerate": 14.914356254606304,
+   "speedupCertify": 21.828097330690913
+  },
+  "necksweep-L20.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.15150900000298861,
+   "pyCertify": 0.3848946250072913,
+   "swGenerate": 0.014871001243591309,
+   "swCertify": 0.03672909736633301,
+   "speedupGenerate": 10.188217828862179,
+   "speedupCertify": 10.479283527400193
+  },
+  "necksweep-L20.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.23217087499506306,
+   "pyCertify": 0.4232961670059012,
+   "swGenerate": 0.013509988784790039,
+   "swCertify": 0.02802407741546631,
+   "speedupGenerate": 17.18512714506826,
+   "speedupCertify": 15.10473157529485
+  },
+  "necksweep-L21.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.16146683300030418,
+   "pyCertify": 0.25002470800245646,
+   "swGenerate": 0.01628100872039795,
+   "swCertify": 0.029520034790039062,
+   "speedupGenerate": 9.917495640058691,
+   "speedupCertify": 8.469661698597395
+  },
+  "necksweep-L21.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.11652645799040329,
+   "pyCertify": 0.20638133300235495,
+   "swGenerate": 0.014292001724243164,
+   "swCertify": 0.02831399440765381,
+   "speedupGenerate": 8.153263639252323,
+   "speedupCertify": 7.289022171543771
+  },
+  "necksweep-L22.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.18171345799055416,
+   "pyCertify": 0.22536533400125336,
+   "swGenerate": 0.014999985694885254,
+   "swCertify": 0.028236031532287598,
+   "speedupGenerate": 12.11424208574515,
+   "speedupCertify": 7.981480462066722
+  },
+  "necksweep-L22.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.1550315829954343,
+   "pyCertify": 0.2784305840032175,
+   "swGenerate": 0.01449596881866455,
+   "swCertify": 0.033824920654296875,
+   "speedupGenerate": 10.694806600012862,
+   "speedupCertify": 8.231522162280303
+  },
+  "necksweep-L23.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.12880387500626966,
+   "pyCertify": 0.18497687499620952,
+   "swGenerate": 0.016384005546569824,
+   "swCertify": 0.04100906848907471,
+   "speedupGenerate": 7.861561975193313,
+   "speedupCertify": 4.510633423567997
+  }
+ },
+ "total": {
+  "pyGen": 137.61282087498694,
+  "pyCert": 13.618217460010783,
+  "swGen": 25.14500904083252,
+  "swCert": 1.8755682706832886
+ }
+}

@@ -1,0 +1,272 @@
+{
+ "edge": {
+  "treble": {
+   "correct": {
+    "swiftRms": 0.0002674206719922787,
+    "pythonRms": 0.0002674206719922628,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 5.928590951498336e-14
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 4.1126762678753765,
+    "pythonRms": 4.1126762678753535,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 5.551115123125783e-15
+   },
+   "F8_collocation": {
+    "swiftRms": 0.013088638134953364,
+    "pythonRms": 0.01308863813495322,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.1102230246251565e-14
+   }
+  },
+  "donut": {
+   "correct": {
+    "swiftRms": 0.00025842821291083653,
+    "pythonRms": 0.00025842821291079295,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 1.687538997430238e-13
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 0.15419406400175523,
+    "pythonRms": 0.15419406400176022,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 3.241851231905457e-14
+   },
+   "F8_collocation": {
+    "swiftRms": 0.013102241406635191,
+    "pythonRms": 0.0131022414066352,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 6.661338147750939e-16
+   }
+  },
+  "new-glasses": {
+   "correct": {
+    "swiftRms": 0.00029566310183087006,
+    "pythonRms": 0.0002956631018308809,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 3.6637359812630166e-14
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 1.2325064928976721,
+    "pythonRms": 1.2325064928976703,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.3322676295501878e-15
+   },
+   "F8_collocation": {
+    "swiftRms": 0.01499522916932922,
+    "pythonRms": 0.014995229169329246,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.7763568394002505e-15
+   }
+  },
+  "syn-chole": {
+   "correct": {
+    "swiftRms": 0.004079147146132318,
+    "pythonRms": 0.004079147146132606,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 7.061018436615996e-14
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 0.09830382040827951,
+    "pythonRms": 0.09830382040828242,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 2.964295475749168e-14
+   },
+   "F8_collocation": {
+    "swiftRms": 0.1409820145942766,
+    "pythonRms": 0.1409820145942765,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 6.661338147750939e-16
+   }
+  },
+  "syn-ellhole25": {
+   "correct": {
+    "swiftRms": 0.00026141886674237527,
+    "pythonRms": 0.0002614188667423441,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 1.192379528447418e-13
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 0.015014150719087087,
+    "pythonRms": 0.015014150719034048,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 3.532507619752323e-12
+   },
+   "F8_collocation": {
+    "swiftRms": 0.012974124754370165,
+    "pythonRms": 0.01297412475437043,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 2.042810365310288e-14
+   }
+  },
+  "syn-ellhole5": {
+   "correct": {
+    "swiftRms": 0.0003471736922099592,
+    "pythonRms": 0.0003471736922099243,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 1.0058620603103918e-13
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 0.011925364071721461,
+    "pythonRms": 0.011925364071701992,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.6324719354088302e-12
+   },
+   "F8_collocation": {
+    "swiftRms": 0.016515924965515287,
+    "pythonRms": 0.016515924965515044,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.4654943925052066e-14
+   }
+  },
+  "syn-offcentre": {
+   "correct": {
+    "swiftRms": 0.0002677576762836303,
+    "pythonRms": 0.0002677576762834836,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 5.477840403500522e-13
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 2.114650294551323,
+    "pythonRms": 2.1146502945513483,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.199040866595169e-14
+   },
+   "F8_collocation": {
+    "swiftRms": 0.013573228231469824,
+    "pythonRms": 0.013573228231469982,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 1.1657341758564144e-14
+   }
+  },
+  "syn-thinring": {
+   "correct": {
+    "swiftRms": 0.00026778948952648445,
+    "pythonRms": 0.0002677894895265386,
+    "swiftPassed": true,
+    "pythonPassed": true,
+    "relDiff": 2.0228263508670352e-13
+   },
+   "F6_dataAboutC": {
+    "swiftRms": 0.017555178345794,
+    "pythonRms": 0.017555178345793506,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 2.7977620220553945e-14
+   },
+   "F8_collocation": {
+    "swiftRms": 0.013573205996460492,
+    "pythonRms": 0.013573205996460457,
+    "swiftPassed": false,
+    "pythonPassed": false,
+    "relDiff": 2.6645352591003757e-15
+   }
+  }
+ },
+ "multiHoleThinWeb": {
+  "perHole": {
+   "swift": {
+    "rhoHEff": [
+     0.72,
+     0.72
+    ],
+    "outerLoopAreaRatio": 0.9677706875598631,
+    "predicted": 0.9679202455555549,
+    "holeRatios": [
+     0.7199999999999996,
+     0.7199999999999998
+    ],
+    "netRatio": 1.7242382715973819,
+    "minOuterToHoleVertexGap_mm": 12.05793461623539
+   },
+   "python": {
+    "rhoHEff": [
+     0.72,
+     0.72
+    ],
+    "outerLoopAreaRatio": 0.9677706875598623,
+    "predicted": 0.9679202455555557,
+    "holeRatios": [
+     0.7200000000000001,
+     0.72
+    ],
+    "netRatio": 1.7242382715973745,
+    "minOuterToHoleVertexGap_mm": 12.05793461623539
+   },
+   "outerRatioDiff": 7.771561172376096e-16,
+   "holeRatioDiff": 4.440892098500626e-16
+  },
+  "totalShare": {
+   "swift": {
+    "rhoHEff": [
+     0.8927298193536545,
+     0.8927298193536545
+    ],
+    "outerLoopAreaRatio": 1.0978129532036218,
+    "predicted": 1.098033300229179,
+    "holeRatios": [
+     0.8927298193536536,
+     0.8927298193536541
+    ],
+    "netRatio": 1.7239513568953235,
+    "minOuterToHoleVertexGap_mm": 11.473275171720541
+   },
+   "python": {
+    "rhoHEff": [
+     0.8927298193536543,
+     0.8927298193536543
+    ],
+    "outerLoopAreaRatio": 1.0978129532036212,
+    "predicted": 1.0980333002291798,
+    "holeRatios": [
+     0.892729819353654,
+     0.892729819353654
+    ],
+    "netRatio": 1.7239513568953184,
+    "minOuterToHoleVertexGap_mm": 11.473275171720532
+   },
+   "outerRatioDiff": 6.661338147750939e-16,
+   "holeRatioDiff": 4.440892098500626e-16
+  }
+ },
+ "allEdgeVerdictsEqual": true,
+ "R1": {
+  "swift": {
+   "q0": 0.1,
+   "closeTimeNumeric": 0.33509966800268176,
+   "closeTimeClosedForm": 0.335099707084162,
+   "netRatioAtCloseNumeric": 1.3980797220921288,
+   "netRatioAtCloseClosedForm": 1.3980797767311548
+  },
+  "python": {
+   "q0": 0.1,
+   "closeTimeNumeric": 0.33509966800268176,
+   "closeTimeClosedForm": 0.335099707084162,
+   "netRatioAtCloseNumeric": 1.3980797220921288,
+   "netRatioAtCloseClosedForm": 1.3980797767311548
+  },
+  "closeTimeDiff": 0.0
+ }
+}
