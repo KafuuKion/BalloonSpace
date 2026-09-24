@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2720,7 +2720,7 @@
+             ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
+             : (gas: .nan, hand: .nan)
+         let handRecord = trial.handRecord(x0: x0, x1: x)
+-        let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
++        let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x0, external: frames1, h: h) : .nan
+         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
+         let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
+         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0

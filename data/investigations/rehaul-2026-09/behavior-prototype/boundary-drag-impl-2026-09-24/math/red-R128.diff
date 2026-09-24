@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2898,7 +2898,7 @@
+             let term = BoundaryFormDrag.evaluate(
+                 relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+                 lambda: p.leewardFraction, kappa: p.tangentialRatio,
+-                viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
++                viscousNormal: 0.0, viscousTangential: 0.0, h: h
+             )
+             energy += term.energy
+             gradient[vertex] += term.gradient

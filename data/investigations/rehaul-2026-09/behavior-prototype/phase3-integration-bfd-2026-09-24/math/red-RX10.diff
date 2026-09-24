@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4747,7 +4747,7 @@
+     /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
+     var ledgerInput: Double {
+         externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
+-            + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
++            + gasInputWork + handWork
+     }
+ 
+     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the

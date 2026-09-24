@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3742,7 +3742,7 @@
+             if hands.orientationSwitched[b] {
+                 let after = hands.orientation[b]?.energy(x0[b], target: hands.orientationTarget[b]) ?? 0.0
+                 let before = hands.committedOrientation[b]?.energy(x0[b], target: hands.committedOrientationTarget[b]) ?? 0.0
+-                work += after - before
++                work += 0.0 * (after - before)
+             }
+             guard let hold = hands.orientation[b], let piece = hands.pieceOrientation[b] else { continue }
+             let torque = hold.torques(x1[b], target: piece.target, piece: piece)

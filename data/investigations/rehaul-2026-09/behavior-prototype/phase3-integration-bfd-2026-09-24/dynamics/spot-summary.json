@@ -1,0 +1,80 @@
+{
+ "ball": {
+  "aDisplacementMm": [
+   -2.0645897170080696,
+   -0.17699920071151398
+  ],
+  "bEndMinusAxMm": 400.7637280652435,
+  "bRotationDegDuringDrag": [
+   -16.561526614460252,
+   27.854863225987614
+  ],
+  "balloonFriction": 1.0000000000000002,
+  "contactSpans": [
+   [
+    4.8750000000000435,
+    4.975000000000038
+   ]
+  ],
+  "endTime": 6.574999999999947,
+  "frictionFramesMax": 4,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "minPieceFrictionDissipationJ": 1.0852429683281225e-18,
+  "minimumCrossGapMin": 7.624123998786042e-06,
+  "minimumGroundGapMin": 8.780756038939685e-06,
+  "residualJ": -0.0007917332582450688,
+  "residualOverRowScale": -0.08384374395917478,
+  "rowsJ": {
+   "dragDissipation": 0.0030432652173873094,
+   "frictionDissipation": 7.929300758052025e-06,
+   "handDissipation": 0.001111610047829411,
+   "handWork": 0.004959618760722478,
+   "materialDissipation": 0.0003205383166971546
+  },
+  "splits": 0,
+  "steps": 1578,
+  "stopped": [],
+  "taskID": "P3-INTEG-BFD",
+  "windowFriction": 0.37499999999999994
+ },
+ "ball-phi0": {
+  "aDisplacementMm": [
+   -0.9120341718685254,
+   -0.05626183563256504
+  ],
+  "bEndMinusAxMm": 417.1618831948155,
+  "bRotationDegDuringDrag": [
+   -17.238286332576184,
+   35.150162629423725
+  ],
+  "balloonFriction": 1.0000000000000002,
+  "contactSpans": [
+   [
+    4.804166666666714,
+    4.9041666666667085
+   ]
+  ],
+  "endTime": 6.574999999999947,
+  "frictionFramesMax": 4,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "minPieceFrictionDissipationJ": 1.7134844987608613e-17,
+  "minimumCrossGapMin": 7.489580185336121e-06,
+  "minimumGroundGapMin": 8.748110353340444e-06,
+  "residualJ": -0.0007987722995436873,
+  "residualOverRowScale": -0.09676584902353741,
+  "rowsJ": {
+   "dragDissipation": 0.002215938098429903,
+   "frictionDissipation": 8.608053144106384e-06,
+   "handDissipation": 0.0010710496007174447,
+   "handWork": 0.0046261251824218095,
+   "materialDissipation": 0.0003329712692418042
+  },
+  "splits": 0,
+  "steps": 1578,
+  "stopped": [],
+  "taskID": "P3-INTEG-BFD",
+  "windowFriction": 0.37499999999999994
+ }
+}

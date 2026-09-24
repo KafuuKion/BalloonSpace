@@ -1,0 +1,19 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3111,6 +3111,7 @@
+     private(set) var committedOrientationTarget: [Double]
+     private(set) var orientationSwitched: [Bool]
+     private(set) var pieceOrientation: [OrientationPiece?]
++    var pinnedHolds: [Int: OrientationHold] = [:]
+ 
+     init(holdMode: Bool, bodyCount: Int, rotation: HandRotationSettings = .allowed) {
+         self.holdMode = holdMode
+@@ -3620,6 +3621,8 @@
+     mutating func refreshOrientation(body b: Int, positions: [Vec2], inverseMasses: [Double], renewed: HandKind?) {
+         let locking = HandKind.allCases.filter { effective($0, body: b) != nil && !rotation.allows($0) }
+         var hold = orientation[b]
++        if locking.isEmpty, pinned[b], let current = hold { pinnedHolds[b] = current }
++        if hold == nil, !locking.isEmpty, let restored = pinnedHolds[b] { hold = restored; pinnedHolds[b] = nil }
+         if locking.isEmpty {
+             hold = nil
+         } else {

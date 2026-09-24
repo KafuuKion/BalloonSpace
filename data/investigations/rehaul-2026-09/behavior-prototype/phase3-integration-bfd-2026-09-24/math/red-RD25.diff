@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4697,7 +4697,7 @@
+             cell.totalOutput += max(-input.total, 0.0)
+             cell.totalVented += input.vented
+             if cell.autoInflating && n1 >= cell.standardGasGoal { cell.autoInflating = false }
+-            let empty = n1 < WorldGasSettings.untieFraction * cell.standardMoles
++            let empty = n1 < WorldGasSettings.untieFraction * cell.limitMoles
+                 && cell.liquidVolume < WorldGasSettings.untieFraction * cell.registration.standardVolume
+             if empty {
+                 if cell.untieArmed {

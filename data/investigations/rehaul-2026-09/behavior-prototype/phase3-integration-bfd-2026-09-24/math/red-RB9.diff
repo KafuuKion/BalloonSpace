@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2860,7 +2860,7 @@
+             baseGradient[base + 1] += term.gradient.y
+             baseDiagonal[base] += term.hxx
+             baseDiagonal[base + 1] += term.hyy
+-            dragOffDiagonal[base / 2] += term.hxy
++            dragOffDiagonal[base / 2] = term.hxy
+         }
+         guard let rotation = RigidRotationDrag.evaluate(
+             positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h

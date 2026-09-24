@@ -1,0 +1,26 @@
+step=60 t=0.250 stop=converged err=0.0070 cross=0 inv=0 cpu=0.001
+step=120 t=0.500 stop=converged err=0.0018 cross=0 inv=0 cpu=0.002
+step=180 t=0.750 stop=converged err=0.0021 cross=0 inv=0 cpu=0.002
+step=240 t=1.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=300 t=1.250 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=360 t=1.500 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=420 t=1.750 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=480 t=2.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=540 t=2.250 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=600 t=2.500 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=660 t=2.750 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=720 t=3.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=780 t=3.250 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=840 t=3.500 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=900 t=3.750 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=960 t=4.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=1020 t=4.250 stop=converged err=0.0020 cross=0 inv=0 cpu=0.001
+step=1080 t=4.500 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=1140 t=4.750 stop=converged err=0.0020 cross=0 inv=0 cpu=0.001
+step=1200 t=5.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.001
+step=1260 t=5.250 stop=converged err=0.0075 cross=0 inv=0 cpu=0.001
+step=1320 t=5.500 stop=converged err=0.0021 cross=0 inv=0 cpu=0.001
+step=1380 t=5.750 stop=converged err=0.0018 cross=0 inv=0 cpu=0.001
+step=1440 t=6.000 stop=converged err=0.0019 cross=0 inv=0 cpu=0.001
+TOTALS steps=1470 cpuTotalS=2.529373999999999 cpuMeanMs=1.720662585034013 newtonTotal=2963 newtonMean=2.015646258503401 newtonMax=3 newtonMaxStep=1231
+DONE mode=follow shape=notes state=normal speed=1.0 formShare=1.0 visc=0.003,0.003 rot=0.6 lockMove=false lockGrab=true status=completed

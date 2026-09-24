@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3686,7 +3686,6 @@
+     /// committed state (the next piece start) and booked by that piece.
+     mutating func setHandRotation(_ settings: HandRotationSettings) {
+         hands.setRotation(settings)
+-        for b in bodies.indices { refreshOrientation(body: b, renewed: nil) }
+     }
+ 
+     /// Boundary drag change while running (integration of the boundary drag with P3-A, P3-C1 and P3-D1): the parameters of

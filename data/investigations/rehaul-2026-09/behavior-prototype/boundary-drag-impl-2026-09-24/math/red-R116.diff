@@ -1,0 +1,21 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2826,6 +2826,18 @@
+             body(i, normal, weight)
+             body(j, normal, weight)
+         }
++        for hole in reference.rings where hole.role == .hole {
++            let h = hole.indices
++            for k in h.indices {
++                let i = h[k], j = h[(k + 1) % h.count]
++                let chord = substepStart[j] - substepStart[i]
++                let length = chord.length
++                if length < 1e-12 { continue }
++                let normal = Vec2(x: chord.y, y: -chord.x) * (1.0 / length)
++                body(i, normal, formDragBeta * 0.5 * length)
++                body(j, normal, formDragBeta * 0.5 * length)
++            }
++        }
+     }
+ 
+     /// BFD (design 2.5 with addendum A.1.2) and the rigid-rotation drag D_w (addendum A.1.1) after the decision 270 loop:

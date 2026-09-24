@@ -1,0 +1,33 @@
+presettle t=1.00 kineticJ=3.0640110632642894e-10 centroid=(0.26947240291298974,-0.2675296758154641)
+presettle t=2.00 kineticJ=4.059819327546976e-07 centroid=(0.2694729820419626,-0.26754711334835035)
+presettle t=3.00 kineticJ=0.0006236138296975537 centroid=(0.2697870311710311,-0.2878454238799039)
+presettle t=4.00 kineticJ=6.908386239176459e-06 centroid=(0.2722671645773443,-0.3563154839641587)
+presettle t=5.00 kineticJ=0.00021581558750927043 centroid=(0.2749852309247542,-0.3703124715357709)
+presettle t=6.00 kineticJ=6.330974033313909e-08 centroid=(0.27680902558362214,-0.36952533749686733)
+step=60 t=0.250 stop=converged err=0.0017 cross=0 inv=0 cpu=0.007
+step=120 t=0.500 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=180 t=0.750 stop=converged err=0.0038 cross=0 inv=0 cpu=0.006
+step=240 t=1.000 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=300 t=1.250 stop=converged err=0.0017 cross=0 inv=0 cpu=0.007
+step=360 t=1.500 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=420 t=1.750 stop=converged err=0.0017 cross=0 inv=0 cpu=0.007
+step=480 t=2.000 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=540 t=2.250 stop=converged err=0.0017 cross=0 inv=0 cpu=0.005
+step=600 t=2.500 stop=converged err=0.0017 cross=0 inv=0 cpu=0.005
+step=660 t=2.750 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=720 t=3.000 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=780 t=3.250 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=840 t=3.500 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=900 t=3.750 stop=converged err=0.0017 cross=0 inv=0 cpu=0.005
+step=960 t=4.000 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=1020 t=4.250 stop=converged err=0.0017 cross=0 inv=0 cpu=0.008
+step=1080 t=4.500 stop=converged err=0.0017 cross=0 inv=0 cpu=0.007
+step=1140 t=4.750 stop=converged err=0.0017 cross=0 inv=0 cpu=0.008
+step=1200 t=5.000 stop=converged err=0.0015 cross=0 inv=0 cpu=0.010
+step=1260 t=5.250 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=1320 t=5.500 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=1380 t=5.750 stop=converged err=0.0017 cross=0 inv=0 cpu=0.006
+step=1440 t=6.000 stop=converged err=0.0017 cross=0 inv=0 cpu=0.007
+step=1500 t=6.250 stop=converged err=0.0022 cross=0 inv=0 cpu=0.006
+step=1560 t=6.500 stop=converged err=0.0019 cross=0 inv=0 cpu=0.006
+DONE mode=ball shape=round state=normal speed=0.3 status=completed

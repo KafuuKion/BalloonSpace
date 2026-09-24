@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3325,8 +3325,8 @@
+     func spring(delta: Double) -> (energy: Double, slope: Double, curvature: Double) {
+         let k = coefficients
+         let half = 0.5 * delta
+-        let rho = 2.0 * abs(sin(half))
+-        let cosHalf = cos(half)
++        let rho = abs(delta)
++        let cosHalf = 1.0 + 0.0 * half
+         let sign: Double = delta > 0.0 ? 1.0 : (delta < 0.0 ? -1.0 : 0.0)
+         let energy = Huber.value(rho, stiffness: k.stiffness, cap: k.torqueCap)
+         let slope = Huber.slope(rho, stiffness: k.stiffness, cap: k.torqueCap) * sign * cosHalf

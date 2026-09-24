@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4501,7 +4501,7 @@
+         let settings = gas.settings
+         guard settings.ambientPressure > 0 else { return }
+         var n = settings.ambientPressure * settings.singleInflateVolume / settings.rt
+-        if !settings.allowOverInflation {
++        if !settings.allowOverInflation && cell.moles < 0.0 {
+             n = min(n, max(cell.standardGasGoal - (cell.moles + gas.channels[body].remaining(after: inputTime)), 0.0))
+             if n <= 0 { return }
+         }

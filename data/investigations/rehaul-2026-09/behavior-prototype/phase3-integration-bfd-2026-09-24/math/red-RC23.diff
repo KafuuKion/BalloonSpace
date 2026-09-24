@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4196,10 +4196,6 @@
+     func bodyPairBlock(_ a: Int, _ b: Int, positions: [[Vec2]]) -> (block: WorldPairBlock?, energy: Double?) {
+         let ringsA = bodies[a].kernel.reference.rings, ringsB = bodies[b].kernel.reference.rings
+         if Self.ringSetsIntersect(ringsA, positions[a], ringsB, positions[b]) { return (.boundariesIntersect, nil) }
+-        if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: ringsB, positions: positions[b]) })
+-            || bodies[b].boundaryVertices.contains(where: { Self.pointInMaterial(positions[b][$0], rings: ringsA, positions: positions[a]) }) {
+-            return (.materialContainment, nil)
+-        }
+         let energy = bodyPairEnergy(a, b, positions: positions)
+         return energy.isFinite ? (nil, energy) : (.touching, nil)
+     }

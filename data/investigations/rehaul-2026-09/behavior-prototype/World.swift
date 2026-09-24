@@ -243,6 +243,13 @@ extension BoundaryIntegratedContact.TargetGraph {
 }
 
 struct WorldConfiguration {
+    /// Boundary drag pass-down (docs/handoff/v2-boundary-drag-design-2026-09-24.md section 11 batch 3 and addendum A.1):
+    /// set on every body's Kernel at construction; nil keeps the Kernels' own parameters. The default is the BFD with the
+    /// addendum A low-speed terms; `.decision270` (phi_f = 0) is the decision 270 isotropic drag, bitwise the earlier World.
+    /// Because the default is not nil it overrides whatever BFD fields a Kernel was built with (a Kernel made with
+    /// `formDragShare: 0` still runs with phi_f = 1); pass nil to keep them. Invalid values make `World.init` throw
+    /// `KernelInputError.invalidParameters`.
+    var boundaryDrag: BoundaryDragConfiguration? = .standard
     var areaCoupling: GlobalMaterialAreaCoupling = .sharedCavity
     var selfContact: GlobalMaterialSelfContact = .boundaryIntegratedBarrier
     var shapeEnergy: GlobalMaterialShapeEnergy = .compressionResistant
@@ -283,6 +290,44 @@ struct WorldConfiguration {
     var windowFriction: Double = 0.0
     /// Static-creep speed v_eps of the smooth Coulomb law; eps = v_eps * h on a piece of length h (design A.2, K item 21).
     var frictionCreepSpeed: Double = FrictionCoefficient.defaultCreepSpeed
+    /// Addendum A.2.9: rotation settings at construction; changed while running only through `World.setHandRotation`.
+    var handRotation: HandRotationSettings = .allowed
+}
+
+/// Boundary drag parameters the World passes to each body's Kernel (design 2.2, addendum A.1). The low-speed terms left
+/// nil take the addendum A defaults when phi_f > 0 (v_n = v_t = 0.003 m/s, k_w = 0.6/s) and 0 otherwise; every term is
+/// multiplied by phi_f inside the Kernel, so phi_f = 0 switches all of them off whatever they are set to.
+struct BoundaryDragConfiguration: Equatable, Sendable {
+    var formDragShare: Double = 1.0
+    var leewardFraction: Double = 1.0
+    var tangentialRatio: Double = 0.02
+    var viscousNormalSpeed: Double?
+    var viscousTangentialSpeed: Double?
+    var rotationalDampingRate: Double?
+
+    static let standard = BoundaryDragConfiguration()
+    static let decision270 = BoundaryDragConfiguration(formDragShare: 0.0)
+    static let defaultViscousSpeed = 0.003      // m/s, addendum A.1.2
+    static let defaultRotationalDampingRate = 0.6 // 1/s, addendum A.1.1
+
+    /// (v_n, v_t, k_w) handed to the Kernel.
+    var lowSpeedTerms: (viscousNormal: Double, viscousTangential: Double, rotational: Double) {
+        let on = formDragShare > 0.0
+        return (
+            viscousNormalSpeed ?? (on ? Self.defaultViscousSpeed : 0.0),
+            viscousTangentialSpeed ?? (on ? Self.defaultViscousSpeed : 0.0),
+            rotationalDampingRate ?? (on ? Self.defaultRotationalDampingRate : 0.0)
+        )
+    }
+
+    /// Throws `KernelInputError.invalidParameters` for values outside `boundaryDragIsValid` (review M2).
+    func apply(to kernel: inout Kernel) throws {
+        let low = lowSpeedTerms
+        try kernel.setBoundaryDrag(
+            formDragShare: formDragShare, leewardFraction: leewardFraction, tangentialRatio: tangentialRatio,
+            viscousNormalSpeed: low.viscousNormal, viscousTangentialSpeed: low.viscousTangential, rotationalDampingRate: low.rotational
+        )
+    }
 }
 
 /// Switches of the diagnostic quantities of `World.step`. Off values: NaN for doubles, nil gaps, 0 contact rows, empty
@@ -624,6 +669,9 @@ struct WorldSegmentDiagnostic {
     var separationEnergy: Double = 0.0
     /// Phase 3 D1 gas ledger rows, readings and events of the piece (nil without a gas body).
     var gas: WorldGasRecord?
+    /// Addendum A.2.7: orientation-hold readings at x1 (with `diagnostics.segmentState`); their work and dissipation are in
+    /// `handWork` and `handDissipation`.
+    var orientationReadings: [WorldOrientationReading] = []
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -700,6 +748,8 @@ struct WorldFrozenSegment {
     var inputPairFilter: WorldPairFilter?
     /// Phase 3 D1: end-point moles of the failed piece's gas bodies (nil for a non-gas or bypassed body).
     var inputMoles: [Double?] = []
+    /// Orientation holds [body] of the failed piece (addendum A.2.7).
+    var inputOrientations: [OrientationHold?] = []
 }
 
 struct WorldStepResult {
@@ -878,7 +928,9 @@ struct World {
         guard weightRatios.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidWeightRatio(body: -1) }
         guard layers.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidLayers }
         var bodies: [WorldBody] = []
-        for (index, kernel) in kernels.enumerated() {
+        for (index, given) in kernels.enumerated() {
+            var kernel = given
+            try configuration.boundaryDrag?.apply(to: &kernel)
             guard configuration.inflationReferenceMode == .sharedGeometry
                 || (configuration.areaCoupling == .sharedCavity && kernel.reference.inflationReferenceGeometry != nil) else {
                 throw WorldInputError.inflationReferenceModeUnsupported(body: index)
@@ -931,7 +983,7 @@ struct World {
         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
         self.inputStartFills = kernels.map(\.fill)
         self.inputStartGrabs = kernels.map(\.grab)
-        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count)
+        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
         self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
@@ -1182,7 +1234,7 @@ struct World {
             dofCount: nextDOF,
             rowDOFs: rowDOFs,
             rowOffsets: rowOffsets,
-            includeDragCoupling: bodyIndices.contains { bodies[$0].kernel.parameters.airDragCoefficient > 0.0 },
+            includeDragCoupling: bodyIndices.contains { bodies[$0].kernel.needsDragCoupling },
             bodyRings: bodyRings,
             bodyTargets: bodyTargets,
             bodySources: bodySources,
@@ -1419,9 +1471,11 @@ struct World {
 
     /// One island system: body inertia/material/drag/dissipation/self-contact/area rows on shifted DOFs, then the
     /// cross-body, external and ground rows, all in one K0 + Schur system.
+    /// `includeDrag: false` leaves out the decision 270, BFD and D_w terms (they store no energy): the conservative
+    /// assemblies of the ledger (design 5.4), where the segment start equals the evaluated state.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
-        external: [ExternalFrame]? = nil, friction: [FrictionRow] = []
+        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -1439,9 +1493,10 @@ struct World {
                 areaCoupling: configuration.areaCoupling,
                 selfContact: configuration.selfContact,
                 selfContactKappas: nil,
-                shapeEnergy: configuration.shapeEnergy
+                shapeEnergy: configuration.shapeEnergy,
+                includeDrag: includeDrag
             )
-            counts.selfRows += part.lowRankRows.count - areaRows
+            counts.selfRows += part.lowRankRows.count - areaRows - part.rigidRotationRows
             guard var merged = system else {
                 system = part
                 continue
@@ -2196,7 +2251,7 @@ struct World {
         let external = external ?? committedExternal
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
         let positions = islandPositions(layout: layout, bodyPositions: bodyPositions, external: external)
-        return assemble(layout: layout, positions: positions, substepStart: bodyPositions, inertialTarget: bodyPositions, h: 1.0, external: external).system.energy
+        return assemble(layout: layout, positions: positions, substepStart: bodyPositions, inertialTarget: bodyPositions, h: 1.0, external: external, includeDrag: false).system.energy
     }
 
     /// External-geometry contact energy Sum_A E_AW of external geometry k at a state.
@@ -2353,17 +2408,20 @@ struct World {
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w1)
         let positions = islandPositions(layout: layout, bodyPositions: x1, external: w1)
         let dissipative = assemble(layout: layout, positions: positions, substepStart: x0, inertialTarget: x1, h: h, external: w1).system.gradient
-        let conservative = assemble(layout: layout, positions: positions, substepStart: x1, inertialTarget: x1, h: h, external: w1).system.gradient
+        let conservative = assemble(layout: layout, positions: positions, substepStart: x1, inertialTarget: x1, h: h, external: w1, includeDrag: false).system.gradient
         var total = 0.0
         var drag = 0.0
         for k in layout.bodyIndices.indices {
             let kernel = bodies[layout.bodyIndices[k]].kernel
+            // BFD and D_w dissipation grad D(x1; x0) . (x1 - x0) (design 5.7, BR7), booked as drag and not as material.
+            let formDrag = kernel.formDragEvaluation(positions: x1[k], substepStart: x0[k], h: h).gradient
             for particle in 0..<layout.particleCounts[k] {
                 let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
                 if base < 0 { continue }
                 let delta = x1[k][particle] - x0[k][particle]
                 total += (dissipative[base] - conservative[base]) * delta.x + (dissipative[base + 1] - conservative[base + 1]) * delta.y
                 drag += Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)
+                drag += Vec2.dot(formDrag[particle], delta)
             }
         }
         return (external, path, drag, total - drag)
@@ -2400,7 +2458,8 @@ struct World {
             }
             return probe.makeGlobalEnergySystem(
                 positions: x1[b], inertialTarget: x1[b], substepStart: x1[b], h: h, dofByParticle: dofByParticle, dofCount: dofCount,
-                areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+                areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy,
+                includeDrag: false
             ).energy
         }
         func grabEnergy(_ grab: GrabConstraint?, at positions: [Vec2], body b: Int) -> Double {
@@ -2618,6 +2677,7 @@ struct World {
             record.inputHands = trial.hands.anchors
             record.inputPairFilter = trial.pairFilter
             record.inputMoles = gasPiece.indices.map { b in gasPiece[b].flatMap { input in trial.gas.cell(b).map { $0.moles + input.total } } }
+            record.inputOrientations = trial.hands.orientation
             return .failed(record)
         }
         let z: [[Vec2]]
@@ -3011,11 +3071,13 @@ struct WorldHandRecord {
     var work: Double
     var dissipation: Double
     var readings: [WorldHandReading]
+    var orientationReadings: [WorldOrientationReading] = []
 
     func apply(to diagnostic: inout WorldSegmentDiagnostic) {
         diagnostic.handWork += work
         diagnostic.handDissipation = dissipation
         diagnostic.handReadings = readings
+        diagnostic.orientationReadings = orientationReadings
     }
 }
 
@@ -3038,9 +3100,28 @@ struct HandInputs {
     private(set) var switchedAnchors: [[HandAnchor?]]
     private(set) var committed: [[HandAnchor?]]
     private(set) var pieceDamping: [[HuberAnchor?]]
+    /// Addendum A.2: rotation settings, the orientation hold of every body (at most one), its target theta_g (0; a
+    /// test-only rate channel moves it), the committed hold and target of the last piece, the switch flag and the frozen
+    /// damping data of the piece being solved.
+    private(set) var rotation: HandRotationSettings
+    private(set) var orientation: [OrientationHold?]
+    private(set) var orientationTarget: [Double]
+    private(set) var orientationTargetRate: [Double]
+    private(set) var committedOrientation: [OrientationHold?]
+    private(set) var committedOrientationTarget: [Double]
+    private(set) var orientationSwitched: [Bool]
+    private(set) var pieceOrientation: [OrientationPiece?]
 
-    init(holdMode: Bool, bodyCount: Int) {
+    init(holdMode: Bool, bodyCount: Int, rotation: HandRotationSettings = .allowed) {
         self.holdMode = holdMode
+        self.rotation = rotation
+        orientation = Array(repeating: nil, count: bodyCount)
+        orientationTarget = Array(repeating: 0.0, count: bodyCount)
+        orientationTargetRate = Array(repeating: 0.0, count: bodyCount)
+        committedOrientation = Array(repeating: nil, count: bodyCount)
+        committedOrientationTarget = Array(repeating: 0.0, count: bodyCount)
+        orientationSwitched = Array(repeating: false, count: bodyCount)
+        pieceOrientation = Array(repeating: nil, count: bodyCount)
         let none = Array(repeating: [HandAnchor?](repeating: nil, count: bodyCount), count: HandKind.allCases.count)
         anchors = none
         channels = Array(repeating: Array(repeating: nil, count: bodyCount), count: HandKind.allCases.count)
@@ -3063,7 +3144,7 @@ struct HandInputs {
             anchors[kind.rawValue].indices.allSatisfy { b in
                 effective(kind, body: b) == nil && committed[kind.rawValue][b] == nil && !switched[kind.rawValue][b]
             }
-        }
+        } && orientationIsIdle
     }
 
     /// The start g0 of this piece's target move: the anchor the last event left, or the committed one.
@@ -3121,7 +3202,7 @@ struct HandInputs {
 
     /// Piece [t0, t1] from the committed state `x0`: every anchor takes its target u(t1) (hold mode keeps the commanded
     /// value), and every effective anchor gets the relative damping D_hand with g1 - g0 its target move on this piece.
-    mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
+    mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], inverseMasses: [[Double]], h: Double) {
         for kind in HandKind.allCases {
             for b in anchors[kind.rawValue].indices {
                 if !holdMode, let channel = channels[kind.rawValue][b] { anchors[kind.rawValue][b]?.target = channel.value(at: t1) }
@@ -3133,6 +3214,7 @@ struct HandInputs {
                 )
             }
         }
+        prepareOrientation(from: t0, to: t1, x0: x0, inverseMasses: inverseMasses, h: h)
     }
 
     /// A piece committed: its effective anchors are u0 of the next piece and the recorded events are booked.
@@ -3145,6 +3227,7 @@ struct HandInputs {
                 pieceDamping[kind.rawValue][b] = nil
             }
         }
+        commitOrientation()
     }
 }
 
@@ -3153,6 +3236,7 @@ extension World {
     mutating func beginHand(_ kind: HandKind, _ anchor: HandAnchor, body: Int) {
         precondition(anchor.particles.allSatisfy { bodies[body].kernel.state.positions.indices.contains($0) }, "hand anchor particle out of range")
         hands.begin(kind, anchor, body: body, at: inputTime)
+        refreshOrientation(body: body, renewed: kind)
     }
 
     /// Target command of an existing anchor: laid out over the next frame (at once in hold mode).
@@ -3163,17 +3247,19 @@ extension World {
     /// Release (grabEnd, dragEnd): both terms leave at once; positions and velocities stay continuous.
     mutating func endHand(_ kind: HandKind, body: Int) {
         hands.end(kind, body: body)
+        refreshOrientation(body: body, renewed: nil)
     }
 
     /// P3-G interface only: a pinned body keeps its grab selection without E_grab.
     mutating func setPinned(_ pinned: Bool, body: Int) {
         hands.setPinned(pinned, body: body)
+        refreshOrientation(body: body, renewed: nil)
     }
 
     /// Hand terms of a piece on the trial (called by `advanceSegment` after the other end-point inputs).
     mutating func prepareHandPiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
         if hands.isIdle { return }
-        hands.preparePiece(from: t0, to: t1, x0: x0, h: h)
+        hands.preparePiece(from: t0, to: t1, x0: x0, inverseMasses: bodies.map(\.kernel.state.inverseMasses), h: h)
     }
 
     /// E_grab, E_move and, on a trial piece, D_hand of every island body, in the island index space: the spring rows (two
@@ -3206,6 +3292,7 @@ extension World {
                 system.lowRankRows.append(row)
             }
         }
+        addOrientationTerms(layout: layout, positions: positions, to: &system)
     }
 
     /// Hand ledger and readings of a solved piece on the trial (before commit), or nil without any hand input. Work: for a
@@ -3238,7 +3325,442 @@ extension World {
                 }
             }
         }
-        return WorldHandRecord(work: diagnostics.ledger ? work : .nan, dissipation: diagnostics.ledger ? dissipation : .nan, readings: readings)
+        let orientationReadings = orientationRecord(x0: x0, x1: x1, work: &work, dissipation: &dissipation)
+        return WorldHandRecord(
+            work: diagnostics.ledger ? work : .nan, dissipation: diagnostics.ledger ? dissipation : .nan, readings: readings,
+            orientationReadings: orientationReadings
+        )
+    }
+}
+
+// MARK: Addendum A.2 rotation settings and orientation hold (docs/handoff/v2-boundary-drag-design-2026-09-24.md)
+
+/// The two rotation settings (addendum A.2.1, Q62): allowed (the default) creates no term and leaves every result bitwise
+/// unchanged; not allowed holds the body's orientation while that hand input is active.
+struct HandRotationSettings: Equatable, Sendable {
+    /// 「拖移过程中允许气球旋转」: the move input (`HandKind.move`).
+    var allowRotationWhileMoving = true
+    /// 「抓取时允许气球自转」: the grab input (`HandKind.grab`).
+    var allowSpinWhileGrabbed = true
+
+    func allows(_ kind: HandKind) -> Bool { kind == .move ? allowRotationWhileMoving : allowSpinWhileGrabbed }
+
+    static let allowed = HandRotationSettings()
+}
+
+/// Rotational coefficients of one locking hand input (addendum A.2.4): k_theta = omega_g^2 I_a, c_theta = 2 zeta omega_g
+/// I_a, tau_max = F max(l_p, l_a), tau_d = F_d max(l_p, l_a) with I_a = I_p + M l_a^2, l_p = sqrt(I_p/M) and l_a the
+/// anchor lever arm about the mass centroid (0 for a move).
+struct OrientationCoefficients: Equatable, Sendable {
+    var stiffness: Double
+    var damping: Double
+    var torqueCap: Double
+    var dampingCap: Double
+
+    /// Element-wise maximum (one hold per body shared by its locking inputs, A.2.1).
+    func merged(with other: OrientationCoefficients) -> OrientationCoefficients {
+        OrientationCoefficients(
+            stiffness: max(stiffness, other.stiffness), damping: max(damping, other.damping),
+            torqueCap: max(torqueCap, other.torqueCap), dampingCap: max(dampingCap, other.dampingCap)
+        )
+    }
+}
+
+/// Frozen damping data of one piece: z(x0) of the hold's reference, the target step Delta theta_g of the piece, and the
+/// piece-end target theta_g1.
+struct OrientationPiece: Equatable, Sendable {
+    let startZ: Vec2
+    let targetStep: Double
+    let target: Double
+    let h: Double
+}
+
+/// Orientation hold OH of one body (addendum A.2.2 to A.2.6). The reference r_i0 over the body's free particles is
+/// frozen at creation (relative to the mass centroid, sum m r0 = 0); z(x) = sum m_i conj(r_i0) x_i with C = Re z and
+/// S = Im z linear in x, theta = arg z (the mass-weighted Procrustes angle). Spring E = H_{k,tau_max}(rho) with the chord
+/// rho = 2 |sin(delta/2)|, delta = theta - theta_g; relative damping D = H_{c/h,tau_d}(|u|) with u = arg(z(x) conj(z(x0)))
+/// - Delta theta_g. Every force is -E'(theta) grad theta: zero net force, torque -E' about the centroid.
+struct OrientationHold: Equatable, Sendable {
+    let particles: [Int]
+    let masses: [Double]
+    let reference: [Vec2]
+    let polarInertia: Double
+    /// Coefficients of the locking inputs indexed by `HandKind.rawValue` (nil: that input does not lock).
+    var kindCoefficients: [OrientationCoefficients?] = Array(repeating: nil, count: HandKind.allCases.count)
+
+    static let correlationThreshold = 0.98
+    static let trialCollapseFraction = 0.5
+
+    var locking: [HandKind] { HandKind.allCases.filter { kindCoefficients[$0.rawValue] != nil } }
+
+    var coefficients: OrientationCoefficients {
+        let present = kindCoefficients.compactMap { $0 }
+        precondition(!present.isEmpty, "orientation hold without a locking input")
+        return present.dropFirst().reduce(present[0]) { $0.merged(with: $1) }
+    }
+
+    var totalMass: Double { masses.reduce(0.0, +) }
+
+    /// Reference at body-local `positions`: every free particle, r_i0 = x_i - c(x) with the mass centroid c.
+    static func reference(positions: [Vec2], inverseMasses: [Double]) -> OrientationHold {
+        let particles = inverseMasses.indices.filter { inverseMasses[$0] > 0.0 }
+        let masses = particles.map { 1.0 / inverseMasses[$0] }
+        let total = masses.reduce(0.0, +)
+        var centroid = Vec2.zero
+        for (k, p) in particles.enumerated() { centroid += positions[p] * masses[k] }
+        centroid = centroid / total
+        let reference = particles.map { positions[$0] - centroid }
+        let inertia = zip(reference, masses).reduce(0.0) { $0 + $1.1 * $1.0.lengthSquared }
+        return OrientationHold(particles: particles, masses: masses, reference: reference, polarInertia: inertia)
+    }
+
+    func centroid(_ positions: [Vec2]) -> Vec2 {
+        var c = Vec2.zero
+        for (k, p) in particles.enumerated() { c += positions[p] * masses[k] }
+        return c / totalMass
+    }
+
+    /// z(x) as (C, S).
+    func z(_ positions: [Vec2]) -> Vec2 {
+        var c = 0.0, s = 0.0
+        for (k, p) in particles.enumerated() {
+            let r = reference[k], x = positions[p]
+            c += masses[k] * (r.x * x.x + r.y * x.y)
+            s += masses[k] * (r.x * x.y - r.y * x.x)
+        }
+        return Vec2(x: c, y: s)
+    }
+
+    func angle(_ positions: [Vec2]) -> Double {
+        let value = z(positions)
+        return atan2(value.y, value.x)
+    }
+
+    /// I(x) about the current mass centroid.
+    func inertia(_ positions: [Vec2]) -> Double {
+        let c = centroid(positions)
+        var total = 0.0
+        for (k, p) in particles.enumerated() { total += masses[k] * (positions[p] - c).lengthSquared }
+        return total
+    }
+
+    /// kappa = |z| / sqrt(I_p I(x)), the correlation of x with the reference (1 for a rigid motion and scaling).
+    func correlation(_ positions: [Vec2]) -> Double {
+        z(positions).length / sqrt(polarInertia * inertia(positions))
+    }
+
+    /// grad theta per entry of `particles`: m_i (C perp(r0_i) - S r0_i) / |z|^2.
+    func angleGradient(_ positions: [Vec2]) -> [Vec2] {
+        let value = z(positions)
+        let scale = 1.0 / value.lengthSquared
+        return particles.indices.map { k in
+            let r = reference[k]
+            return Vec2(x: value.x * -r.y - value.y * r.x, y: value.x * r.x - value.y * r.y) * (masses[k] * scale)
+        }
+    }
+
+    /// Wrapped delta = arg(z e^{-i theta_g}) in (-pi, pi].
+    static func wrappedDifference(_ value: Vec2, _ angle: Double) -> Double {
+        let (s, c) = (sin(angle), cos(angle))
+        return atan2(value.y * c - value.x * s, value.x * c + value.y * s)
+    }
+
+    /// Spring at delta: energy H(rho), slope dE/d theta and the Gauss-Newton curvature H''(rho) cos^2(delta/2).
+    func spring(delta: Double) -> (energy: Double, slope: Double, curvature: Double) {
+        let k = coefficients
+        let half = 0.5 * delta
+        let rho = 2.0 * abs(sin(half))
+        let cosHalf = cos(half)
+        let sign: Double = delta > 0.0 ? 1.0 : (delta < 0.0 ? -1.0 : 0.0)
+        let energy = Huber.value(rho, stiffness: k.stiffness, cap: k.torqueCap)
+        let slope = Huber.slope(rho, stiffness: k.stiffness, cap: k.torqueCap) * sign * cosHalf
+        let curvature = rho <= k.torqueCap / k.stiffness ? k.stiffness * cosHalf * cosHalf : 0.0
+        return (energy, slope, curvature)
+    }
+
+    /// Damping at u: energy, slope dD/du and curvature (c/h in the quadratic segment).
+    func damping(u: Double, h: Double) -> (energy: Double, slope: Double, curvature: Double) {
+        let k = coefficients
+        let stiffness = k.damping / h
+        let r = abs(u)
+        let sign: Double = u > 0.0 ? 1.0 : (u < 0.0 ? -1.0 : 0.0)
+        let energy = Huber.value(r, stiffness: stiffness, cap: k.dampingCap)
+        let slope = Huber.slope(r, stiffness: stiffness, cap: k.dampingCap) * sign
+        return (energy, slope, r <= k.dampingCap / stiffness ? stiffness : 0.0)
+    }
+
+    /// u of a piece at x.
+    func pieceIncrement(_ positions: [Vec2], piece: OrientationPiece) -> Double {
+        let value = z(positions)
+        let s = piece.startZ
+        return atan2(value.y * s.x - value.x * s.y, value.x * s.x + value.y * s.y) - piece.targetStep
+    }
+
+    /// E_OH at x with target theta_g (the stored part).
+    func energy(_ positions: [Vec2], target: Double) -> Double {
+        spring(delta: Self.wrappedDifference(z(positions), target)).energy
+    }
+
+    /// Spring and damping torques about the centroid at x (-dE/d theta, -dD/du).
+    func torques(_ positions: [Vec2], target: Double, piece: OrientationPiece?) -> (spring: Double, damping: Double) {
+        let spring = -spring(delta: Self.wrappedDifference(z(positions), target)).slope
+        guard let piece else { return (spring, 0.0) }
+        return (spring, -damping(u: pieceIncrement(positions, piece: piece), h: piece.h).slope)
+    }
+
+    /// E_OH (and D_OH on a trial piece) in an island DOF space; `offset` shifts the body-local particles. Rows along
+    /// grad theta carry the Gauss-Newton curvature; a zero-curvature term goes to baseGradient (A.2.6). A trial whose |z|
+    /// fell below half of |z(x0)| is infeasible (energy +infinity, A.2.5).
+    func contribution(positions: [Vec2], offset: Int, dofByParticle: [Int], target: Double, piece: OrientationPiece?) -> P3Contribution {
+        let local = particles.map { offset + $0 }
+        var islandPositions = positions
+        if offset != 0 {
+            islandPositions = Array(repeating: .zero, count: (particles.last ?? 0) + 1)
+            for p in particles { islandPositions[p] = positions[offset + p] }
+        }
+        let value = z(islandPositions)
+        if let piece, value.length < Self.trialCollapseFraction * piece.startZ.length {
+            return P3Contribution(energy: .infinity, baseGradient: [], rows: [])
+        }
+        let gradient = angleGradient(islandPositions)
+        var jacobian: [GlobalEnergyJacobianEntry] = []
+        jacobian.reserveCapacity(2 * particles.count)
+        for (k, particle) in local.enumerated() {
+            let base = dofByParticle[particle]
+            if base < 0 { continue }
+            jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: gradient[k].x))
+            jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: gradient[k].y))
+        }
+        var result = P3Contribution(energy: 0.0, baseGradient: [], rows: [])
+        func add(energy: Double, slope: Double, curvature: Double) {
+            result.energy += energy
+            if jacobian.isEmpty || slope == 0.0 && curvature == 0.0 { return }
+            if curvature > 0.0 {
+                result.rows.append(GlobalLowRankRow(firstDerivative: slope, secondDerivative: curvature, jacobian: jacobian))
+            } else {
+                result.baseGradient.append(contentsOf: jacobian.map { GlobalEnergyJacobianEntry(dof: $0.dof, value: slope * $0.value) })
+            }
+        }
+        let spring = spring(delta: Self.wrappedDifference(value, target))
+        add(energy: spring.energy, slope: spring.slope, curvature: spring.curvature)
+        if let piece {
+            let d = damping(u: pieceIncrement(islandPositions, piece: piece), h: piece.h)
+            add(energy: d.energy, slope: d.slope, curvature: d.curvature)
+        }
+        return result
+    }
+
+    /// Coefficients of a hand input locking this hold at body-local `positions` (A.2.4).
+    func coefficients(for kind: HandKind, anchor: HandAnchor, positions: [Vec2]) -> OrientationCoefficients {
+        let mass = totalMass
+        let lp = sqrt(polarInertia / mass)
+        let la = kind == .move ? 0.0 : (anchor.anchor(positions: positions) - centroid(positions)).length
+        let ia = polarInertia + mass * la * la
+        let omega = HandAnchor.angularFrequency
+        let arm = max(lp, la)
+        return OrientationCoefficients(
+            stiffness: omega * omega * ia, damping: 2.0 * HandAnchor.dampingRatio * omega * ia,
+            torqueCap: anchor.forceCap * arm, dampingCap: anchor.dampingCap * arm
+        )
+    }
+
+    /// Rebased hold (A.2.5): reference R_{-theta(x0)}(x0 - c(x0)), so theta(x0), delta and the target stay; coefficients of
+    /// every locking input recomputed on the current configuration by `anchors`. With `masses` (the gas variable-mass
+    /// update, orchestrator ruling 19) the weights of z, the centroid c(x0) and I_p take the new masses; theta(x0) is that
+    /// of the old weights, so the angle and the target stay continuous as well.
+    func rebased(at positions: [Vec2], anchors: [HandAnchor?], masses newMasses: [Double]? = nil) -> OrientationHold {
+        let theta = angle(positions)
+        let (s, c) = (sin(-theta), cos(-theta))
+        let weights = newMasses ?? masses
+        let centroid = OrientationHold(particles: particles, masses: weights, reference: reference, polarInertia: polarInertia).centroid(positions)
+        let reference = particles.map { p -> Vec2 in
+            let d = positions[p] - centroid
+            return Vec2(x: c * d.x - s * d.y, y: s * d.x + c * d.y)
+        }
+        let inertia = zip(reference, weights).reduce(0.0) { $0 + $1.1 * $1.0.lengthSquared }
+        var hold = OrientationHold(particles: particles, masses: weights, reference: reference, polarInertia: inertia)
+        for kind in locking {
+            guard let anchor = anchors[kind.rawValue] else { continue }
+            hold.kindCoefficients[kind.rawValue] = hold.coefficients(for: kind, anchor: anchor, positions: positions)
+        }
+        return hold
+    }
+}
+
+/// Orientation reading of one committed piece at x1 (addendum A.2.7).
+struct WorldOrientationReading: Sendable {
+    var body: Int
+    var locking: [HandKind]
+    var angle: Double
+    var target: Double
+    var delta: Double
+    var correlation: Double
+    var springTorque: Double
+    var dampingTorque: Double
+}
+
+extension HandInputs {
+    var orientationIsIdle: Bool {
+        orientation.indices.allSatisfy { orientation[$0] == nil && committedOrientation[$0] == nil && !orientationSwitched[$0] }
+    }
+
+    mutating func setRotation(_ settings: HandRotationSettings) { rotation = settings }
+
+    /// Test-only target channel of the hold angle (rad/s): theta_g moves linearly in time, so a piece has Delta theta_g =
+    /// rate (t1 - t0). The product inputs never move it.
+    mutating func setOrientationTargetRate(_ rate: Double, body: Int) {
+        precondition(rate.isFinite)
+        orientationTargetRate[body] = rate
+    }
+
+    /// Creates, merges or removes the body's hold after a hand event or a settings change (addendum A.2.1): the locking
+    /// inputs are the effective hand inputs whose rotation is not allowed (a pinned grab is not effective). A new hold takes
+    /// the committed `positions` as reference and theta_g = 0; an input joining an existing hold, or `renewed` (a new press),
+    /// gets its coefficients at `positions`. Any change is a recorded event booked by the next piece at its start.
+    mutating func refreshOrientation(body b: Int, positions: [Vec2], inverseMasses: [Double], renewed: HandKind?) {
+        let locking = HandKind.allCases.filter { effective($0, body: b) != nil && !rotation.allows($0) }
+        var hold = orientation[b]
+        if locking.isEmpty {
+            hold = nil
+        } else {
+            var updated = hold ?? OrientationHold.reference(positions: positions, inverseMasses: inverseMasses)
+            if hold == nil { orientationTarget[b] = 0.0 }
+            for kind in HandKind.allCases {
+                if let anchor = effective(kind, body: b), locking.contains(kind) {
+                    if updated.kindCoefficients[kind.rawValue] == nil || kind == renewed {
+                        updated.kindCoefficients[kind.rawValue] = updated.coefficients(for: kind, anchor: anchor, positions: positions)
+                    }
+                } else {
+                    updated.kindCoefficients[kind.rawValue] = nil
+                }
+            }
+            hold = updated
+        }
+        if hold != orientation[b] {
+            orientation[b] = hold
+            orientationSwitched[b] = true
+        }
+        if hold == nil { orientationTarget[b] = 0.0 }
+    }
+
+    /// Piece start x0 (A.2.5): a hold whose particle masses differ from `inverseMasses` (the gas variable-mass update at
+    /// this piece start, orchestrator ruling 19) is rebased with the new masses, so the weights of z, I_p and k_theta,
+    /// c_theta, tau_max follow I(x0) as D_w does; a hold whose correlation kappa(x0) fell below 0.98 is rebased. Each
+    /// rebase is recorded as a switch (booked E_OH(x0; new) - E_OH(x0; committed) as `admissionEnergy` is), then the
+    /// piece freezes z(x0) and the target step.
+    mutating func prepareOrientation(from t0: Double, to t1: Double, x0: [[Vec2]], inverseMasses: [[Double]], h: Double) {
+        for b in orientation.indices {
+            guard var hold = orientation[b] else { continue }
+            let masses = hold.particles.map { p -> Double in
+                precondition(inverseMasses[b][p] > 0.0, "a particle of an orientation hold became kinematic")
+                return 1.0 / inverseMasses[b][p]
+            }
+            if masses != hold.masses {
+                hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) }, masses: masses)
+                orientation[b] = hold
+                orientationSwitched[b] = true
+            }
+            if hold.correlation(x0[b]) < OrientationHold.correlationThreshold {
+                hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) })
+                orientation[b] = hold
+                orientationSwitched[b] = true
+            }
+            let step = orientationTargetRate[b] * (t1 - t0)
+            pieceOrientation[b] = OrientationPiece(startZ: hold.z(x0[b]), targetStep: step, target: orientationTarget[b] + step, h: h)
+        }
+    }
+
+    mutating func commitOrientation() {
+        for b in orientation.indices {
+            if let piece = pieceOrientation[b] { orientationTarget[b] = piece.target }
+            committedOrientation[b] = orientation[b]
+            committedOrientationTarget[b] = orientationTarget[b]
+            orientationSwitched[b] = false
+            pieceOrientation[b] = nil
+        }
+    }
+}
+
+extension World {
+    /// Settings change (addendum A.2.9): a discrete event; every body's hold is created, merged or removed at once from the
+    /// committed state (the next piece start) and booked by that piece.
+    mutating func setHandRotation(_ settings: HandRotationSettings) {
+        hands.setRotation(settings)
+        for b in bodies.indices { refreshOrientation(body: b, renewed: nil) }
+    }
+
+    /// Boundary drag change while running (integration of the boundary drag with P3-A, P3-C1 and P3-D1): the parameters of
+    /// `configuration` go to the Kernel of `body` (every body when nil) at once, so the next piece start freezes its BFD
+    /// frame and D_w with them (the command order within a frame does not matter, gate W72). The drag is a dissipation
+    /// potential that stores nothing (design 5.4), so the change books no switched energy. Invalid values throw
+    /// `KernelInputError.invalidParameters` and leave every body unchanged; nil keeps each Kernel's own parameters (no-op).
+    mutating func setBoundaryDrag(_ configuration: BoundaryDragConfiguration?, body: Int? = nil) throws {
+        guard let configuration else { return }
+        var kernels = bodies.map(\.kernel)
+        for b in bodies.indices where body == nil || body == b { try configuration.apply(to: &kernels[b]) }
+        for b in bodies.indices { bodies[b].kernel = kernels[b] }
+    }
+
+    /// Test-only rotating target of the hold (BM19).
+    mutating func setOrientationTargetRate(_ rate: Double, body: Int) {
+        hands.setOrientationTargetRate(rate, body: body)
+    }
+
+    mutating func refreshOrientation(body: Int, renewed: HandKind?) {
+        let state = bodies[body].kernel.state
+        hands.refreshOrientation(body: body, positions: state.positions, inverseMasses: state.inverseMasses, renewed: renewed)
+    }
+
+    /// E_OH and, on a trial piece, D_OH of every island body (A.2.6): at most two dense rows along grad theta per body.
+    func addOrientationTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {
+        for (k, body) in layout.bodyIndices.enumerated() {
+            guard let hold = hands.orientation[body] else { continue }
+            let piece = hands.pieceOrientation[body]
+            let contribution = hold.contribution(
+                positions: positions, offset: layout.particleOffsets[k], dofByParticle: layout.dofByParticle,
+                target: piece?.target ?? hands.orientationTarget[body], piece: piece
+            )
+            system.energy += contribution.energy
+            for entry in contribution.baseGradient {
+                system.gradient[entry.dof] += entry.value
+                system.baseGradient[entry.dof] += entry.value
+            }
+            for row in contribution.rows {
+                for entry in row.jacobian { system.gradient[entry.dof] += row.firstDerivative * entry.value }
+                system.lowRankRows.append(row)
+            }
+        }
+    }
+
+    /// Orientation ledger of a solved piece (A.2.7) added to the hand rows: the switched energy E_OH(x0; after) -
+    /// E_OH(x0; committed) of a recorded change (creation, merge, removal, rebase), the target work (tau_spring +
+    /// tau_damp)(x1) Delta theta_g and the dissipation -tau_damp(x1) (grad theta(x1) . (x1 - x0) - Delta theta_g), which
+    /// make grad_x D_OH(x1) . dx = -tau_damp Delta theta_g + D_diss exact. Returns the readings.
+    func orientationRecord(x0: [[Vec2]], x1: [[Vec2]], work: inout Double, dissipation: inout Double) -> [WorldOrientationReading] {
+        var readings: [WorldOrientationReading] = []
+        for b in bodies.indices {
+            if hands.orientationSwitched[b] {
+                let after = hands.orientation[b]?.energy(x0[b], target: hands.orientationTarget[b]) ?? 0.0
+                let before = hands.committedOrientation[b]?.energy(x0[b], target: hands.committedOrientationTarget[b]) ?? 0.0
+                work += after - before
+            }
+            guard let hold = hands.orientation[b], let piece = hands.pieceOrientation[b] else { continue }
+            let torque = hold.torques(x1[b], target: piece.target, piece: piece)
+            let gradient = hold.angleGradient(x1[b])
+            var turn = 0.0
+            for (k, p) in hold.particles.enumerated() { turn += Vec2.dot(gradient[k], x1[b][p] - x0[b][p]) }
+            work += (torque.spring + torque.damping) * piece.targetStep
+            dissipation -= torque.damping * (turn - piece.targetStep)
+            if configuration.diagnostics.segmentState {
+                let angle = hold.angle(x1[b])
+                readings.append(WorldOrientationReading(
+                    body: b, locking: hold.locking, angle: angle, target: piece.target,
+                    delta: OrientationHold.wrappedDifference(hold.z(x1[b]), piece.target), correlation: hold.correlation(x1[b]),
+                    springTorque: torque.spring, dampingTorque: torque.damping
+                ))
+            }
+        }
+        return readings
     }
 }
 
@@ -4126,9 +4648,12 @@ extension World {
             dofByParticle[particle] = dofCount
             dofCount += 2
         }
+        // includeDrag: false as in the three conservative assemblies of the boundary drag design 5.4 (with start = positions
+        // every drag term is 0 anyway, so the value is bitwise the same).
         return probe.makeGlobalEnergySystem(
             positions: positions, inertialTarget: positions, substepStart: positions, h: h, dofByParticle: dofByParticle, dofCount: dofCount,
-            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy,
+            includeDrag: false
         ).energy
     }
 
@@ -4217,16 +4742,20 @@ extension WorldSegmentDiagnostic {
     /// geometry through the stored energy (`externalWork`) and through friction (`frictionInputWork`), the window re-split
     /// jump, the switched pair potentials (`admissionEnergy`, `releaseEnergy`), the separation potential switched on and
     /// removed (`separationAdmission`, `separationRelease`), the fill and gas input (`gasInputWork`), the hands
-    /// (`handWork`) and the kinetic energy the gas outflow carries away (`massOutflowKinetic`, <= 0). NaN with the ledger off.
+    /// (`handWork`: grab and move springs and, from the boundary drag addendum A.2.7, the orientation hold's switched energy
+    /// E_OH(x0; after) - E_OH(x0; before) and its target work) and the kinetic energy the gas outflow carries away
+    /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
     var ledgerInput: Double {
         externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
             + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
     }
 
-    /// Every dissipation row of the piece (J, >= 0): air drag, the 271 material viscosity, friction, the relative hand
-    /// damping and the momentum-conserving gas accretion loss. The energy residual of pieces p is
+    /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
+    /// boundary drag, the BFD cubic and linear terms and D_w, each once as grad D(x1; x0) . (x1 - x0)), the 271 material
+    /// viscosity, friction, the relative hand damping (`handDissipation`, with the orientation hold's damping of addendum
+    /// A.2.7) and the momentum-conserving gas accretion loss. The energy residual of pieces p is
     /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
-    /// holds E_grab and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
+    /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
     var ledgerDissipation: Double {
         dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
     }

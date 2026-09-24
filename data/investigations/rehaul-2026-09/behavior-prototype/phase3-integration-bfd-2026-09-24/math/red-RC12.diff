@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4347,7 +4347,7 @@
+                     record.separationAdmission += separation
+                     add(.bodies(a, b), .excluded, .deferred, block: check.block, separation: separation)
+                 }
+-                guard check.block == nil, let energy = check.energy else { continue }
++                guard check.block == nil, let energy = check.energy, energy == 0.0 else { continue }
+                 record.admissionEnergy += energy
+                 record.separationRelease -= separation
+                 pairFilter.bodyAdmitted[a][b] = true

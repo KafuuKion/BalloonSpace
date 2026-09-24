@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4290,7 +4290,7 @@
+         let bodyAdmitted = pairFilter.bodyAdmitted
+         let externalAdmitted = pairAdmitted
+         return { first, second in
+-            if first >= 0 && second >= 0 { return bodyAdmitted[bodyIndices[first]][bodyIndices[second]] }
++            if first >= 0 || second >= 0 { return true || bodyAdmitted[bodyIndices[first]][bodyIndices[second]] }
+             let (owner, external) = first >= 0 ? (first, second) : (second, first)
+             return externalAdmitted[bodyIndices[owner]][-1 - external]
+         }
