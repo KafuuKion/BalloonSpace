@@ -1,0 +1,12 @@
+# python3 chk6.py mu   (scalar mu, notes nozzle 10 s; (order, others' max fill when first region >= 0.45))
+notes 10s mh x1.00 (['LH', 'LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'RH'], 0.0371)
+notes 10s mh x0.50 (['LS1', 'LS2', 'BL', 'BR', 'LH', 'RS2', 'RS1', 'RH'], 0.0389)
+notes 10s mh x0.25 (['LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'LH', 'RH'], 0.0415)
+notes 10s mh x2.00 (['LS1', 'LS2', 'RS2', 'BL', 'RS1', 'BR', 'LH', 'RH'], 0.0380)   # x2 exceeds the convexity bound
+# python3 chk6.py rate (scalar mu)
+notes nozzle 3s (['LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'LH', 'RH'], 0.0406)
+bunny ear 3s (['EAR_L', 'HEAD', 'BODY', 'EAR_R'], 0.0370)
+notes nozzle 1.5s (['LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'LH', 'RH'], 0.0471)
+bunny ear 1.5s (['EAR_L', 'HEAD', 'EAR_R', 'BODY'], 0.0405)
+notes nozzle 0.75s (['LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'LH', 'RH'], 0.0616)
+bunny ear 0.75s (['EAR_L', 'EAR_R', 'HEAD', 'BODY'], 0.0478)

@@ -1,0 +1,10 @@
+== notes history: nozzle to 0.25 ... | fglob | area-weighted mean local fill per region | P | open
+ 0.100 | LH 0.189  LS 0.000  TOP 0.000  RS 0.000  RH 0.000 | P 1.081 | open 22/258
+ 0.200 | LH 0.475  LS 0.000  TOP 0.000  RS 0.000  RH 0.000 | P 1.125 | open 53/258
+ 0.250 | LH 0.674  LS 0.001  TOP 0.000  RS 0.000  RH 0.000 | P 1.347 | open 67/258
+== notes ... then cursor at RH from the committed state | fglob | area-weighted mean local fill per region | P | open
+ 0.300 | LH 0.674  LS 0.001  TOP 0.000  RS 0.000  RH 0.194 | P 1.024 | open 91/258
+ 0.350 | LH 0.674  LS 0.001  TOP 0.000  RS 0.000  RH 0.417 | P 1.065 | open 115/258
+ 0.400 | LH 0.674  LS 0.001  TOP 0.000  RS 0.001  RH 0.700 | P 1.482 | open 133/258
+ 0.450 | LH 0.674  LS 0.001  TOP 0.323  RS 0.297  RH 0.499 | P 0.999 | open 189/258
+ 0.500 | LH 0.500  LS 0.500  TOP 0.500  RS 0.500  RH 0.500 | P 1.000 | open 250/258

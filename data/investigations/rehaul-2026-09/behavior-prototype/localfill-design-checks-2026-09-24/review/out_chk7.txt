@@ -1,0 +1,6 @@
+notes 10 per-region mu: ['LH', 'LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'RH'] others when first>=0.45: 0.036 end [0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5]
+notes 3 per-region mu: ['LH', 'LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'RH'] others when first>=0.45: 0.037 end [0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5]
+notes 0.75 per-region mu: ['LH', 'LS1', 'LS2', 'BL', 'BR', 'RS2', 'RS1', 'RH'] others when first>=0.45: 0.038 end [0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5]
+bunny 10 per-region mu: ['EAR_L', 'HEAD', 'BODY', 'EAR_R'] others when first>=0.45: 0.035 end [0.5 0.5 0.5 0.5]
+bunny 3 per-region mu: ['EAR_L', 'HEAD', 'BODY', 'EAR_R'] others when first>=0.45: 0.037 end [0.5   0.5   0.5   0.499]
+bunny 0.75 per-region mu: ['EAR_L', 'HEAD', 'BODY', 'EAR_R'] others when first>=0.45: 0.052 end [0.522 0.522 0.522 0.353]
