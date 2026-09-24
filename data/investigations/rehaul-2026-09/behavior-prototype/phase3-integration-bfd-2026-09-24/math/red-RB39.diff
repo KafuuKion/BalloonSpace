@@ -1,0 +1,10 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2072,7 +2072,6 @@
+         updated.viscousNormalSpeed = viscousNormalSpeed
+         updated.viscousTangentialSpeed = viscousTangentialSpeed
+         updated.rotationalDampingRate = rotationalDampingRate
+-        guard updated.boundaryDragIsValid else { throw KernelInputError.invalidParameters }
+         parameters = updated
+         let drag = Self.dragCoefficients(parameters: updated, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
+         airDragCoefficients = drag.perParticle

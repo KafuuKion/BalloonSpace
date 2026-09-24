@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4558,7 +4558,7 @@
+     /// Frame start: the zero-order hold (`inputHoldMode`) books a frame's scheduled channel in the piece holding the frame start.
+     mutating func layOutGas(at time: Double, frame dt: Double) {
+         if gas.isEmpty { return }
+-        gas.holdFrame = inputs.holdMode ? (time, time + dt) : nil
++        gas.holdFrame = (time, time + dt)
+     }
+ 
+     /// Prescribed input of every gas body over [t0, t1] from its committed state (nil for a non-gas body and for a bypassed

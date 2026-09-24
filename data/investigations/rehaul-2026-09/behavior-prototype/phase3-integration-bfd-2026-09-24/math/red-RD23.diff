@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4498,7 +4498,7 @@
+         let cell = gasCommandCell(body)
+         let settings = gas.settings
+         guard settings.ambientPressure > 0, settings.singleDeflateVolume > 0 else { return }
+-        let n = min(settings.ambientPressure * settings.singleDeflateVolume / settings.rt, max(cell.moles - pendingRemoval(body: body), 0.0))
++        let n = min(settings.ambientPressure * settings.singleDeflateVolume / settings.rt, cell.moles)
+         if n <= 0 { return }
+         gas.channels[body].add(amount: -n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+     }

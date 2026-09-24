@@ -1,0 +1,12 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3247,6 +3247,9 @@
+     /// Release (grabEnd, dragEnd): both terms leave at once; positions and velocities stay continuous.
+     mutating func endHand(_ kind: HandKind, body: Int) {
+         hands.end(kind, body: body)
++        let state = bodies[body].kernel.state
++        let mean = HandAnchor.move(kernel: bodies[body].kernel, gravity: 0.0).spring.anchor(positions: state.velocities)
++        for i in state.velocities.indices where state.inverseMasses[i] > 0.0 { bodies[body].kernel.state.velocities[i] = mean }
+         refreshOrientation(body: body, renewed: nil)
+     }
+ 

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1625,7 +1625,7 @@
+         // displacement tolerance; the Newton stop must resolve the slip well below eps or the sticking force keeps a bias
+         // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
+         // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance of the DOFs stays 1e-7 m.
+-        let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
++        let slipTolerance = Kernel.globalMaterialCorrectionTolerance
+         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
+         var pathLower: [Vec2] = []
+         var pathUpper: [Vec2] = []

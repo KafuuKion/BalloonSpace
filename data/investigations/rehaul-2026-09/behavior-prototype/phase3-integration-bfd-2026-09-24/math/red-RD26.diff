@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4429,7 +4429,7 @@
+             gas.cells = Array(repeating: nil, count: bodies.count)
+             gas.channels = Array(repeating: GasRateChannel(), count: bodies.count)
+         }
+-        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: liquidVolume)
++        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: 0.0)
+         let moles: Double
+         if let standardRatio {
+             precondition(standardRatio.isFinite && standardRatio > 0.0, "a restored gas body has a positive finite fillRatio")

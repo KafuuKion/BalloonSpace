@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4685,7 +4685,7 @@
+             let empty = n1 < WorldGasSettings.untieFraction * cell.standardMoles
+                 && cell.liquidVolume < WorldGasSettings.untieFraction * cell.registration.standardVolume
+             if empty {
+-                if cell.untieArmed {
++                if true {
+                     if cell.tied {
+                         cell.tied = false
+                         events.append(WorldGasEvent(time: t1, body: b, kind: .autoUntie, moles: n1))

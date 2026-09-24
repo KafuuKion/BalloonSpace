@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -474,7 +474,7 @@
+     /// Frame start: every pending command becomes an input over [time, time + dt]; `fills` are the committed fills.
+     mutating func layOut(at time: Double, frame dt: Double, fills: [Double]) {
+         for body in fillRates.indices {
+-            if let level = pendingFills[body] { fillRates[body].set(rate: (level - fills[body]) / dt, from: time, to: time + dt) }
++            if let level = pendingFills[body] { fillRates[body].set(rate: (level - fills[body]) / dt, from: time, to: time + dt) } else { fillRates[body] = PiecewiseConstantRateInput() }
+             if let target = pendingGrabTargets[body] { grabTargets[body]?.ramp(to: target, from: time, duration: dt) }
+             pendingFills[body] = nil
+             pendingGrabTargets[body] = nil

@@ -1,0 +1,15 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2898,10 +2898,11 @@
+         var energy = 0.0
+         guard formDragBeta > 0.0 else { return (0.0, gradient) }
+         let p = parameters
++        let meanShift = formDragOuterRing.reduce(Vec2.zero) { $0 + (positions[$1] - substepStart[$1]) } / Double(formDragOuterRing.count)
+         forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
+             if state.inverseMasses[vertex] <= 0.0 { return }
+             let term = BoundaryFormDrag.evaluate(
+-                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
++                relative: meanShift, normal: normal, weight: weight,
+                 lambda: p.leewardFraction, kappa: p.tangentialRatio,
+                 viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
+             )

@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -4267,9 +4267,8 @@
+     /// CCD is then the unfiltered one (bitwise the phase-2 path). Window CCD lists filter their own pairs.
+     func ccdOwnerFilter(layout: IslandLayout) -> ((Int, Int) -> Bool)? {
+         let bodyIndices = layout.bodyIndices
+-        let polylines = configuration.obstacles.count
+         let allAdmitted = bodyIndices.allSatisfy { a in
+-            bodyIndices.allSatisfy { b in a == b || pairFilter.bodyAdmitted[a][b] } && (0..<polylines).allSatisfy { pairAdmitted[a][$0] }
++            bodyIndices.allSatisfy { b in a == b || pairFilter.bodyAdmitted[a][b] }
+         }
+         if allAdmitted { return nil }
+         let bodyAdmitted = pairFilter.bodyAdmitted

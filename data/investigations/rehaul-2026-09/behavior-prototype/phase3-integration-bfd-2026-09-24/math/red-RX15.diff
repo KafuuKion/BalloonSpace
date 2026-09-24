@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3838,7 +3838,7 @@
+         if muWindow > 0.0 {
+             for k in 0..<externalCount {
+                 let box = Self.bounds(layout.obstacleSources[k], positions: positions)
+-                for a in layout.bodyIndices.indices where layout.admitted[a][k] && Self.boxesOverlap(boxes[a], box, margin: h0) {
++                for a in layout.bodyIndices.indices where (layout.admitted[a][k] || !externalPairFilter(body: layout.bodyIndices[a], external: k, pairFilter)) && Self.boxesOverlap(boxes[a], box, margin: h0) {
+                     guard let sides = externalSides(layout: layout, positions: positions, body: a, obstacle: k, frame: frames0[k]) else { continue }
+                     let mu = bodies[a].shearModulusMu2D
+                     if !sides.externalTarget.edges.isEmpty {

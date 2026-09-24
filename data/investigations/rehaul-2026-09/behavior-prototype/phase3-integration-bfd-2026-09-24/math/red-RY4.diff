@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -697,7 +697,7 @@
+         var jacobian = Array(repeating: Vec2.zero, count: positions.count)
+         var q = 0.0
+         for p in positions.indices where inverseMasses[p] > 0.0 {
+-            let r = substepStart[p] - centroid
++            let r = substepStart[p]
+             jacobian[p] = Vec2(x: -r.y, y: r.x) * (1.0 / (inverseMasses[p] * inertia))
+             q += Vec2.dot(jacobian[p], positions[p] - substepStart[p])
+         }

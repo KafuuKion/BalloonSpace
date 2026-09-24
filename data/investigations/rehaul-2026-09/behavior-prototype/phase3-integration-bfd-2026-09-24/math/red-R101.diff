@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3205,7 +3205,7 @@
+     mutating func preparePiece(from t0: Double, to t1: Double, x0: [[Vec2]], h: Double) {
+         for kind in HandKind.allCases {
+             for b in anchors[kind.rawValue].indices {
+-                if !holdMode, let channel = channels[kind.rawValue][b] { anchors[kind.rawValue][b]?.target = channel.value(at: t1) }
++                if !holdMode, let channel = channels[kind.rawValue][b] { anchors[kind.rawValue][b]?.target = channel.value(at: t0) }
+                 guard let anchor = effective(kind, body: b) else { continue }
+                 let start = moveStart(kind, body: b) ?? anchor
+                 pieceDamping[kind.rawValue][b] = HuberAnchor.handDamping(

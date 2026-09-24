@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""registry.py <prototype> <regen-status.log> <out.tsv>: red-registry.tsv of this integration, one row per control: new
+name, origin track, original name, fault, named gates the control must fail, fault description source, diff regeneration.
+Rows R1-R110, RF, RA, RC, RD, RX copy fault, gates and source from phase3-integration-acd-2026-09-24/math/red-registry.tsv
+(R23, R59, R73, R94, R110 also take the named gate of the boundary drag branch's run-math.sh); RB1-RB49 take the fault from
+the boundary drag README table and the gate from its run-math.sh; RY1-RY9 are the combination faults of this integration."""
+import os, re, sys
+proto, status_file, out = sys.argv[1:4]
+acd = os.path.join(proto, "phase3-integration-acd-2026-09-24/math/red-registry.tsv")
+bfd_dir = os.path.join(proto, "boundary-drag-impl-2026-09-24")
+inherited = {}
+for line in open(acd).read().split("\n")[1:]:
+    if line.strip():
+        cols = line.split("\t")
+        inherited[cols[0]] = cols
+bfd_gates = dict(re.findall(r'(R\d+)\) echo "([^"]*)"', open(os.path.join(bfd_dir, "math/run-math.sh")).read()))
+bfd_faults = {}
+for line in open(os.path.join(bfd_dir, "README.md")):
+    line = line.replace("\\|", "\u0000")
+    m = re.match(r"^\|(R1[1-5]\d(?:、R\d+)*)\|([^|]*)\|([^|]*)\|([^|]*)\|", line)
+    if not m: continue
+    names = m.group(1).split("、")
+    faults = [f.strip() for f in m.group(3).split("；")]
+    if len(faults) != len(names): faults = [m.group(3).strip()] * len(names)
+    for n, f in zip(names, faults): bfd_faults[n] = (("%s（%s）" % (f, m.group(2).strip())).replace("\u0000", "|"), m.group(4).strip())
+y_rows = {
+    "RY1": ("D_ω系数乘10（k_ω由0.6/s变为6/s）", "W68"),
+    "RY2": ("D_ω不进Newton目标（求解不带D_ω，账本仍记）", "W68"),
+    "RY3": ("D_ω用最后一次setBoundaryDrag（World构造）时的质量，不用段起点气体更新后的质量", "W69"),
+    "RY4": ("D_ω的力臂取相对原点而非x0质量质心（转动阻尼带出净力）", "W69"),
+    "RY5": ("账本的BFD与D_ω drag行只记布局中第一只球", "W70"),
+    "RY6": ("朝向保持的阻尼耗散不记进handDissipation", "W71"),
+    "RY7": ("移除朝向保持时不记开关能量（-E_OH(x0)不进handWork）", "W71"),
+    "RY8": ("setHandRotation不刷新已按下的手输入（只影响之后的按下，命令次序有关）", "W72"),
+    "RY9": ("World.setBoundaryDrag只校验、不把参数下传到Kernel", "W72"),
+}
+manual = {"RB6": "手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）"}
+status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
+lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
+for name, st in status.items():
+    _, origin, orig, mode, source = st[:5]
+    sources = source.split(",")
+    def origin_of(path):
+        return "BFD分支" if path.startswith("boundary-drag-impl") else "集成ACD"
+    if mode == "ok":
+        how = "上下文匹配（%s）" % "、".join("%s的%s" % (origin_of(s), os.path.basename(s)) for s in sources)
+    elif mode == "reanchored":
+        how = "按改动行重锚（上下文变化，改动行与%s的%s相同）" % (origin_of(sources[0]), os.path.basename(sources[0]))
+    elif name in manual:
+        how = manual[name]
+    else:
+        raise SystemExit("unhandled control %s: %s" % (name, source))
+    if name in inherited:
+        cols = inherited[name]
+        gates = cols[4].split()
+        if name in ("R23", "R59", "R73", "R94", "R110"):
+            for g in bfd_gates[name].split():
+                if g not in gates: gates.append(g)
+            how += ("；集成ACD的版本在合并后的源码上下文不符打不上，" + ("其改动行少了BFD分支给HandInputs加的rotation参数，故障相同"
+                    if name == "R94" else "其改动行与BFD分支的版本相同"))
+        lines.append("\t".join([name, cols[1], cols[2], cols[3], " ".join(gates), cols[5], how]))
+    else:
+        fault, gate = bfd_faults[orig]
+        assert bfd_gates[orig] == gate, (orig, bfd_gates[orig], gate)
+        lines.append("\t".join([name, "BFD", orig, fault, bfd_gates[orig], "boundary-drag-impl-2026-09-24/README.md", how]))
+for name, (fault, gate) in y_rows.items():
+    lines.append("\t".join([name, "集成BFD", "-", fault, gate, "本README", "新增"]))
+open(out, "w").write("\n".join(lines) + "\n")
