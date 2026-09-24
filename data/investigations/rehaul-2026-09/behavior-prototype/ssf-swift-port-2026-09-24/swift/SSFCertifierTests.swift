@@ -1,8 +1,9 @@
-// Unit fixtures of certifier paths that the recorded Python red controls and stage C do not reach (review S3):
-// the C3 vertex-edge CCD on a degenerate (linear) contact equation, the identically collinear branch, and the
-// quadratic branch next to them. Each fixture is a single moving edge (vertices 0, 1) and one moving vertex (2); the
-// expected contacts are closed form. `ssf selftest` writes the result, port_checks.py `selftest` runs the same
-// fixtures through the Python ccd_contacts.
+// Unit fixtures of certifier paths that the recorded Python red controls and stage C do not reach: the C3 vertex-edge
+// CCD on a degenerate (linear) contact equation, the identically collinear branch, and the quadratic branch next to
+// them. Each fixture is a single moving edge (vertices 0, 1) and one moving vertex (2); the expected contacts are closed
+// form. They test ccdContacts alone; how the D->N contacts feed the C3 verdict is tested by the dnContact asset fixtures
+// of port_checks.py (jobs, review). `ssf selftest <out.json>` writes the result; `port_checks.py review` runs the same
+// fixtures through the Python ccd_contacts and compares.
 
 import Foundation
 

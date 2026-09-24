@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the Swift SSF port (Foundation only, no Accelerate) into $TMPDIR/ssf-swift-port/ssf, and type-check that the
-# certifier builds without SSFGenerator.swift (independence of the certifier, review S5).
+# certifier builds without SSFGenerator.swift (independence of the certifier).
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(dirname "$HERE")/swift"

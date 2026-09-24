@@ -3,11 +3,13 @@
 //   ssf generate <normal.balloonmesh> <out.balloonmesh> [<out.ssf.json>] [--compat] [--params '<json>']
 //               [--ignore-area-table]     (diagnostics only: write the asset although the area table fails)
 //   ssf certify <asset.balloonmesh> [--sidecar s.json] [--reference normal.balloonmesh] [--mode manual] [--sigma-b x]
-//               [--total-share | --per-hole] [--out cert.json]
-//               hole-share rule of C5: the flag if given, else the sidecar's params.port_totalHoleShare, else per-hole
-//               for a sidecar without that key (Python), else total (product); the certificate reports rule and source
-//   ssf batch <jobs.json> <outdir>       generate and certify a list of jobs (stage A, product mode, red regeneration)
-//   ssf certcases <cases.json> <outdir>  certify saved assets (the Python red-control and stage C cases)
+//               [--compat] [--out cert.json]
+//               certifier rules: product (default) or, with --compat, the Python rules (see SSFCertifier.swift);
+//               never taken from the sidecar
+//   ssf batch <jobs.json> <outdir>       generate and certify a list of jobs (stage A, product mode, red regeneration);
+//                                        certify.rules, else the job's generation mode, gives the certifier rules
+//   ssf certcases <cases.json> <outdir>  certify saved assets (the Python red-control and stage C cases); each case's
+//                                        rules field (product if absent) gives the certifier rules
 //   ssf edge <out.json>                  BEM edge normal-velocity check with red controls F6/F8, multi-hole thin web
 //   ssf poisson                          R1: bare Poisson closure time of the q0 = 0.1 annulus
 //   ssf selftest <out.json>              certifier unit fixtures (C3 CCD linear, collinear and quadratic branches)
@@ -22,6 +24,12 @@ func die(_ m: String) -> Never {
 
 func loadJSON(_ p: String) -> JSON {
     do { return try JSONParser.parse(file: p) } catch { die("cannot read \(p): \(error)") }
+}
+
+func certRules(_ j: JSON?, default d: CertRules) -> CertRules {
+    guard let s = j?.string else { return d }
+    guard let r = CertRules(rawValue: s) else { die("unknown certifier rules \(s)") }
+    return r
 }
 
 func option(_ args: [String], _ name: String) -> String? {
@@ -78,8 +86,7 @@ case "certify":
     o.sidecar = option(args, "--sidecar").map(loadJSON)
     o.reference = option(args, "--reference").map(loadJSON)
     o.sigmaB = option(args, "--sigma-b").flatMap(Double.init)
-    if args.contains("--total-share") && args.contains("--per-hole") { die("--total-share and --per-hole exclude each other") }
-    o.totalHoleShare = args.contains("--total-share") ? true : (args.contains("--per-hole") ? false : nil)
+    o.rules = args.contains("--compat") ? .compat : .product
     let c = certify(loadJSON(args[1]), o)
     if let out = option(args, "--out") {
         do { try JSONWriter.save(c, to: out, pretty: true) } catch { die("\(error)") }
@@ -87,7 +94,7 @@ case "certify":
     print(JSONWriter.compact(.obj([("passedAll", c["passedAll"]!), ("passedAllWithC2", c["passedAllWithC2"] ?? .null), ("failed", c["failed"]!)])))
 
 case "batch":
-    // jobs: [{name, path, mode: compat|product, params?, faults?, certify?: {mode, reference?, sigmaB?, totalShare?}}]
+    // jobs: [{name, path, mode: compat|product, params?, faults?, certify?: {mode, reference?, sigmaB?, rules?}}]
     guard args.count >= 3 else { die("usage: ssf batch <jobs.json> <outdir>") }
     let jobs = loadJSON(args[1]).array
     let outdir = args[2]
@@ -112,7 +119,7 @@ case "batch":
                 o.sidecar = r.sidecar
                 o.reference = cj["reference"].flatMap { $0.string }.map(loadJSON)
                 o.sigmaB = cj["sigmaB"]?.number
-                o.totalHoleShare = cj["totalShare"].flatMap { $0.isNull ? nil : $0.bool }
+                o.rules = certRules(cj["rules"], default: job["mode"]?.string == "compat" ? .compat : .product)
                 let t1 = Date()
                 let c = certify(r.asset, o)
                 let cp = "\(outdir)/\(name).cert.json"
@@ -131,7 +138,7 @@ case "batch":
     do { try JSONWriter.save(s, to: "\(outdir)/summary.json", pretty: true) } catch { die("\(error)") }
 
 case "certcases":
-    // cases: [{id, asset, sidecar?, mode, reference?, sigmaB?, totalShare?}]
+    // cases: [{id, asset, sidecar?, mode, reference?, sigmaB?, rules?}]
     guard args.count >= 3 else { die("usage: ssf certcases <cases.json> <outdir>") }
     let cases = loadJSON(args[1]).array
     let outdir = args[2]
@@ -148,7 +155,7 @@ case "certcases":
             o.reference = refCache[r]
         }
         o.sigmaB = cs["sigmaB"]?.number
-        o.totalHoleShare = cs["totalShare"].flatMap { $0.isNull ? nil : $0.bool }
+        o.rules = certRules(cs["rules"], default: .product)
         let a = loadJSON(cs["asset"]!.string!)
         let t1 = Date()
         let c = certify(a, o)

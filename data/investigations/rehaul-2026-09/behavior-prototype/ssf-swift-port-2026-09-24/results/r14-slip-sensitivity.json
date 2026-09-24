@@ -2,18 +2,24 @@
  "treble": {
   "unperturbedFailure": null,
   "perturbedFailure": null,
-  "pythonSelfPerturbationMaxDiff_m": 4.7549183492074714e-14,
-  "swiftVsPythonMaxDiff_m": 7.028082248928975e-15
+  "pythonSelfPerturbation_maxAbs_m": 4.7420400939302e-14,
+  "pythonSelfPerturbation_maxNorm_m": 4.7549183492074714e-14,
+  "swiftVsPython_maxAbs_m": 6.9111383282915995e-15,
+  "swiftVsPython_maxNorm_m": 7.028082248928975e-15
  },
  "syn-ellhole5": {
   "unperturbedFailure": null,
   "perturbedFailure": null,
-  "pythonSelfPerturbationMaxDiff_m": 0.010268717310671733,
-  "swiftVsPythonMaxDiff_m": 0.00919405588684432
+  "pythonSelfPerturbation_maxAbs_m": 0.008026934520301954,
+  "pythonSelfPerturbation_maxNorm_m": 0.010268717310671733,
+  "swiftVsPython_maxAbs_m": 0.008017074223109655,
+  "swiftVsPython_maxNorm_m": 0.00919405588684432
  },
  "syn-chole": {
   "unperturbedFailure": null,
   "perturbedFailure": null,
-  "pythonSelfPerturbationMaxDiff_m": 0.1168174128628385
+  "pythonSelfPerturbation_maxAbs_m": 0.08767600727177338,
+  "pythonSelfPerturbation_maxNorm_m": 0.1168174128628385,
+  "swift": "no asset (Swift generation failed)"
  }
 }

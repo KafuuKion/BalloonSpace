@@ -2647,6 +2647,93 @@
      "tol": 0.002
     }
    }
+  },
+  "syn-twoport": {
+   "kind": "synthetic-rule1",
+   "maxEndpointShift_mm": 0.006101833856751717,
+   "outerMaxEndpointShift_mm": 0.003582257732851395,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7201214415115831,
+     0.7201214415115761
+    ],
+    "product": [
+     0.7200000000000067,
+     0.7199999999999941
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72,
+     0.72
+    ],
+    "product": [
+     0.72,
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183,
+     0.6026084190633183
+    ],
+    "product": [
+     0.6029179581618778,
+     0.6029179581618778
+    ]
+   },
+   "s_m": {
+    "compat": 0.5448569950935777,
+    "product": 0.5448569950935777
+   },
+   "netRatio": {
+    "compat": 1.7248442803451165,
+    "product": 1.7248443420573625
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.375146525146609,
+    "product": 1.3751042971815644
+   },
+   "C2": {
+    "compat": [
+     0.14557080012711918,
+     0.734550269202098
+    ],
+    "product": [
+     0.14557080012711918,
+     0.7344667391572586
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.559474977626282,
+     6.020224633313173
+    ],
+    "product": [
+     2.559474977626282,
+     6.020224633313173
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     0.00012144151158310912,
+     0.00012144151157611471
+    ],
+    "product": [
+     6.772360450213455e-15,
+     5.88418203051333e-15
+    ]
+   }
   }
  },
  "productPassedAllWithC2": [
@@ -2688,7 +2775,8 @@
   "necksweep-L21.50",
   "necksweep-L22.00",
   "necksweep-L22.50",
-  "necksweep-L23.00"
+  "necksweep-L23.00",
+  "syn-twoport"
  ],
  "productFailed": [],
  "unchangedByteIdentical": [
@@ -2724,6 +2812,78 @@
   "necksweep-L22.50",
   "necksweep-L23.00"
  ],
+ "rule2Criterion": {
+  "definition": "product mode: |holeRatio_M - rho_H_eff| < 1e-09 for every hole (compat listed for contrast)",
+  "inputs": {
+   "treble": {
+    "productMaxDev": 1.1213252548714081e-14,
+    "compatMaxDev": 1.1840250323857937e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "donut": {
+    "productMaxDev": 3.774758283725532e-15,
+    "compatMaxDev": 1.670006282450398e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "new-glasses": {
+    "productMaxDev": 3.1086244689504383e-15,
+    "compatMaxDev": 5.694198649841553e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-chole": {
+    "productMaxDev": 1.1102230246251565e-14,
+    "compatMaxDev": 9.95853809430125e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-ellhole25": {
+    "productMaxDev": 3.3306690738754696e-15,
+    "compatMaxDev": 5.5355230770270936e-06,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-ellhole5": {
+    "productMaxDev": 1.942890293094024e-14,
+    "compatMaxDev": 5.332147440806345e-06,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-offcentre": {
+    "productMaxDev": 1.8318679906315083e-14,
+    "compatMaxDev": 5.65612190261966e-06,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-thinring": {
+    "productMaxDev": 2.220446049250313e-16,
+    "compatMaxDev": 0.00024184934336646258,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-twoport": {
+    "productMaxDev": 6.772360450213455e-15,
+    "compatMaxDev": 0.00012144151158310912,
+    "productOK": true,
+    "compatOK": false
+   }
+  },
+  "productAllOK": true,
+  "compatDetectedOn": [
+   "treble",
+   "donut",
+   "new-glasses",
+   "syn-chole",
+   "syn-ellhole25",
+   "syn-ellhole5",
+   "syn-offcentre",
+   "syn-thinring",
+   "syn-twoport"
+  ]
+ },
+ "rule1AssetLevel": "see review-regressions.json (rule1AssetLevel, twoWindowDiagnostic)",
  "singleRule": {
   "rule1": {
    "treble": {
@@ -2746,8 +2906,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.7152417564211404,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "donut": {
     "bytesEqualToCompat": true,
@@ -2769,8 +2931,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.6590098345364004,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "new-glasses": {
     "bytesEqualToCompat": true,
@@ -2796,8 +2960,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.5275176258858905,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "syn-chole": {
     "bytesEqualToCompat": true,
@@ -2819,8 +2985,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.580117625875861,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "syn-ellhole25": {
     "bytesEqualToCompat": true,
@@ -2842,8 +3010,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.6998766511216794,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "syn-ellhole5": {
     "bytesEqualToCompat": true,
@@ -2865,8 +3035,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.7003793539613195,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "syn-offcentre": {
     "bytesEqualToCompat": true,
@@ -2888,8 +3060,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.6624254845040378,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "syn-thinring": {
     "bytesEqualToCompat": true,
@@ -2911,8 +3085,10 @@
      ]
     ],
     "outerLoopAreaRatio": 1.0760603649037384,
-    "failed": [],
-    "passedAllWithC2": true
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    },
    "syn-twowindow": {
     "result": {
@@ -2949,6 +3125,35 @@
       "tol": 0.002
      }
     }
+   },
+   "syn-twoport": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7201214415115831,
+      0.7201214415115761
+     ],
+     [
+      0.7201214415115831,
+      0.7201214415115761
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72,
+      0.72
+     ],
+     [
+      0.72,
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.375146525146609,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
    }
   },
   "rule2": {
@@ -3175,6 +3380,33 @@
       "tol": 0.002
      }
     }
+   },
+   "syn-twoport": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.006101833856751717,
+    "holeRatio": [
+     [
+      0.7201214415115831,
+      0.7201214415115761
+     ],
+     [
+      0.7200000000000067,
+      0.7199999999999941
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72,
+      0.72
+     ],
+     [
+      0.72,
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.3751042971815644,
+    "failed": [],
+    "passedAllWithC2": true
    }
   }
  }

@@ -8,10 +8,15 @@
 // AreaTableBuilder, as Python shares areatable_replica.py).
 // mode 'generator': C1-C10 with the C5 target band; mode 'manual': C1, C3-C6, C5 reduced to hole area > 0 and C6 to
 // nozzle identity, order and axis.
-// holeShareRule: 'perHole' (Python) or 'total' (product port rule 1: rho_tube of the total hole share of the outer loop).
-// Resolved in this order (reported as C5.holeShareRule and C5.holeShareRuleSource): the explicit option; the generator's
-// declaration params.port_totalHoleShare in the sidecar; 'perHole' for a sidecar without that key (the Python generator);
-// 'total' (product) when there is no sidecar.
+// Rules (CertOptions.rules, chosen by the caller, never read from the certified sidecar):
+//   product (default): the two product port rules of decision 274. C5 target band with rho_tube of the total hole share
+//     of the outer loop (rule 1), and every max hole ratio equal to the certifier's own rho_H_eff within 1e-9
+//     (C5.holeRatioExact; rule 2 makes the hole ratio exactly rho_H_eff, the Python kappa misses it by up to 2.4e-4,
+//     below the 0.005 of the C5 band and of the C7 law).
+//   compat: the Python certifier (per-hole share, no exactness check), for the data-side equivalence only.
+// Under both rules C5 also fails when the sidecar declares a port rule (params.port_totalHoleShare, and under product
+// params.port_kappaFromCorrectedSm) that contradicts the certifier's rules; a sidecar without the keys (Python) is
+// reported as undeclared and not failed on that account.
 
 import Foundation
 
@@ -460,19 +465,15 @@ struct CertOptions {
     var sidecar: JSON? = nil
     var reference: JSON? = nil
     var sigmaB: Double? = nil
-    /// nil: take the rule from the sidecar (see the file header); true / false: force total / per-hole
-    var totalHoleShare: Bool? = nil
+    /// product (default) or compat, see the file header
+    var rules: CertRules = .product
 }
 
-/// C5 hole-share rule of a certification: (useTotalShare, source)
-func resolveHoleShareRule(_ opt: CertOptions) -> (Bool, String) {
-    if let t = opt.totalHoleShare { return (t, "option") }
-    if let sc = opt.sidecar {
-        if let v = sc["params"]?["port_totalHoleShare"], !v.isNull { return (v.bool, "sidecar") }
-        return (false, "sidecarWithoutPortKey")
-    }
-    return (true, "defaultProduct")
+enum CertRules: String {
+    case product, compat
 }
+
+let HOLE_RATIO_EXACT_TOL = 1e-9
 
 private func argmin(_ a: [Double]) -> Int {
     var k = 0
@@ -588,7 +589,7 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
     let rhoA0 = pow(CERT_RHO_A_FACTOR * (A.d["lambdaMax"]?.double ?? .nan) / lstd0, 2)
     let shares = holes.map { abs(shoelace(A.pts(A.N, A.ids($0)))) / outerN }
     let totalShare = shares.reduce(0, +)
-    let (useTotal, ruleSource) = resolveHoleShareRule(opt)
+    let useTotal = opt.rules == .product
     var holeRep: [[(String, JSON)]] = []
     var areaPos = true
     var holeRatioM: [Double] = [], amMinor: [Double] = [], gapRatio: [Double] = [], tubes: [Double] = []
@@ -642,6 +643,12 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         let rhoList = tubes.map { max(rhoH, $0) }
         for i in 0..<holeRep.count { holeRep[i].append(("targetRhoHEff", .num(rhoList[i]))) }
         let band = zip(holeRatioM, rhoList).allSatisfy { abs($0 - $1) <= 0.005 }
+        let exactDev = zip(holeRatioM, rhoList).map { abs($0 - $1) }
+        let exactOK = exactDev.allSatisfy { $0 < HOLE_RATIO_EXACT_TOL }
+        // the sidecar's declaration of the port rules against the certifier's rules
+        let decTotal = prm["port_totalHoleShare"].flatMap { $0.isNull ? nil : $0.bool }
+        let decKappa = prm["port_kappaFromCorrectedSm"].flatMap { $0.isNull ? nil : $0.bool }
+        let declOK = decTotal.map { $0 == useTotal } != false && (opt.rules == .compat || decKappa != false)
         var declaredMatch: JSON = .null
         if let dec = sc["rhoHEff"], !dec.isNull {
             let dv = dec.array.map { $0.double }
@@ -674,8 +681,12 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
               ("rhoHDeclared", .num(rhoH)), ("rhoHIsDesignDefault", .bool(abs(rhoH - RHO_H_DESIGN) < 1e-12)),
               ("sidecarSwitches", .obj([("tube", prm["tube"] ?? .bool(true)), ("sink", prm["sink"] ?? .bool(true))])),
               ("placementOK", .bool(placeOK)), ("materialCentroid", v2JSONc(cmat)), ("targetBandOK", .bool(band)), ("slitWarning", .bool(slit)),
-              ("holeShareRule", .string(useTotal ? "total" : "perHole")), ("holeShareRuleSource", .string(ruleSource))]
-        passed["C5"] = areaPos && band && placeOK && !slit
+              ("certRules", .string(opt.rules.rawValue)), ("holeShareRule", .string(useTotal ? "total" : "perHole")),
+              ("sidecarRuleDeclaration", .obj([("port_totalHoleShare", decTotal.map { .bool($0) } ?? .null),
+                                               ("port_kappaFromCorrectedSm", decKappa.map { .bool($0) } ?? .null)])),
+              ("ruleDeclarationOK", .bool(declOK)), ("holeRatioExactDev", .nums(exactDev)),
+              ("holeRatioExactOK", opt.rules == .product ? .bool(exactOK) : .null)]
+        passed["C5"] = areaPos && band && placeOK && !slit && declOK && (opt.rules == .compat || exactOK)
     } else {
         c5 = [("holes", .array(holeRep.map { .obj($0) })), ("allHoleAreasPositive", .bool(areaPos))]
         passed["C5"] = areaPos

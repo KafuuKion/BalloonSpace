@@ -49,7 +49,7 @@ struct GenParams {
     // product port rules
     var totalHoleShare = true
     var kappaFromCorrectedSm = true
-    // diagnostics only (review S1): write the asset although the area table fails; never on a product path
+    // diagnostics only: write the asset although the area table fails; never on a product path
     var ignoreAreaTable = false
     var faults = GenFaults()
 
