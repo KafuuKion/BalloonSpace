@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // 2.x preview recorder (task V2-PREVIEW). Runs a scene with the data-prototype World (Kernel.swift, World.swift and
@@ -13,6 +14,10 @@ import Foundation
 // Bodies as in the phase-2 and P3-B runners: 271 face-only construction with the shared inflation reference, knot distance
 // rows only, the normal-state 1.x inertial mass spread over the latex triangle-area shares, air drag 0.5 rho 0.47 A_normal,
 // tau 0.04, gravity g * weight / inertia.
+//
+// The manifest records the resolved source commit, the SHA-256 of all compiled inputs (from record-v2.sh) and, per body,
+// the SHA-256 of the .balloonmesh file and of the mass file it was built from; the renderer refuses a sequence whose
+// assets no longer hash the same.
 
 let g = 9.80665
 let h0 = SelfContactBarrier.activationDistance
@@ -25,6 +30,8 @@ struct Body {
     let masses: [Double]
     let ratio: Double
     let inertial: Double
+    let assetSHA256: String
+    let massSHA256: String
 }
 
 struct SeqBodyInfo: Codable {
@@ -34,6 +41,8 @@ struct SeqBodyInfo: Codable {
     let loopSizes: [Int]
     let world: Int
     let renderOffset: [Double]
+    let assetSHA256: String
+    let massSHA256: String
 }
 
 struct SeqManifest: Codable {
@@ -44,6 +53,7 @@ struct SeqManifest: Codable {
     let caption: String
     let taskID: String
     let sourceCommit: String
+    let inputsSHA256: String
     let startedAt: String
     var finishedAt: String
     let frameInterval: Double
@@ -64,6 +74,10 @@ func argument(_ name: String) -> String? {
     return arguments[index + 1]
 }
 
+func sha256(_ path: String) throws -> String {
+    SHA256.hash(data: try Data(contentsOf: URL(fileURLWithPath: path))).map { String(format: "%02x", $0) }.joined()
+}
+
 func number(_ json: [String: Any], _ key: String) -> Double { (json[key] as! NSNumber).doubleValue }
 
 func bounds(_ p: [Vec2]) -> (lower: Vec2, upper: Vec2) {
@@ -73,10 +87,12 @@ func bounds(_ p: [Vec2]) -> (lower: Vec2, upper: Vec2) {
 /// Asset body whose keyframe `state` is translated so that its bounding box is centred at `centerX` with its lowest point
 /// at `bottom`.
 func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory: String, centerX: Double, bottom: Double) throws -> Body {
-    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(massDirectory)/\(shape)-standard-mass.json"))) as! [String: Any]
+    let massPath = "\(massDirectory)/\(shape)-standard-mass.json"
+    let assetPath = URL(fileURLWithPath: assets).appendingPathComponent("\(shape).balloonmesh").path
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: massPath))) as! [String: Any]
     let inertial = number(json, "inertial_mass_kg")
     let airDrag = 0.5 * number(json, "default_air_density_kg_m3") * 0.47 * number(json, "normal_net_area_m2")
-    let asset = try AssetAdapter.load(URL(fileURLWithPath: assets).appendingPathComponent("\(shape).balloonmesh"))
+    let asset = try AssetAdapter.load(URL(fileURLWithPath: assetPath))
     let original = try asset.makeSharedInflationReference()
     var reference = original
     reference.distanceConstraints = original.distanceConstraints.filter { $0.region == .knot }
@@ -91,7 +107,8 @@ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory
     kernel.setFill(state == .deflated ? 0.0 : (state == .normal ? 0.5 : 1.0))
     return Body(
         kernel: kernel, shape: shape, vertexCount: asset.raw.vertexCount, loopSizes: asset.rings.map(\.count),
-        masses: asset.materialMasses.map { $0 * inertial / latexMass }, ratio: number(json, "weight_to_inertia_ratio"), inertial: inertial
+        masses: asset.materialMasses.map { $0 * inertial / latexMass }, ratio: number(json, "weight_to_inertia_ratio"), inertial: inertial,
+        assetSHA256: try sha256(assetPath), massSHA256: try sha256(massPath)
     )
 }
 
@@ -127,6 +144,7 @@ enum V2SequenceMain {
             throw RunError.usage("--assets --mass-dir --output <stem> --scene drop|throw|move|squeeze|stack|inflate|lineup [--commit]")
         }
         let commit = argument("--commit") ?? "working-tree"
+        let inputsSHA256 = argument("--inputs-sha256") ?? "unknown"
         let dt = PrototypeDefaults.timeStep
         let substeps = PrototypeDefaults.substeps
 
@@ -201,8 +219,11 @@ enum V2SequenceMain {
             title = "移动notes（1m/s）"
             caption = "notes标准态，移动（质量加权质心）上提0.1m后以1m/s右移0.8m，停0.7s后松手落地"
         case "squeeze":
-            // Zero gravity (as the phase-2 squeeze): two round normal 20 mm apart, each grabbed at its outermost outer vertex,
-            // the targets move 60 mm toward each other in 0.5 s, hold 1.0 s, both release, 2.5 s more.
+            // Zero gravity (as the phase-2 squeeze): two round normal 20 mm apart, each grabbed at its outermost outer vertex
+            // from t = 0, the targets move 60 mm toward each other over 0.2-0.7 s, hold to 1.7 s, both release, 2.3 s more.
+            // During the hold the pair turns about the grab points and rises, after the release both drift up and apart, so
+            // the camera is raised 0.24 m to keep the whole run (y 0.25 to 0.91 m) below the title lines; the physics is
+            // translation invariant here (no gravity, ground or walls), so the bodies keep their placement.
             gravity = .zero
             groundY = nil
             let a = try body("round", x: -0.15, bottom: 0.25)
@@ -215,6 +236,7 @@ enum V2SequenceMain {
             c.diagnostics = .none
             configurations = [c]
             colors = [[0, 3]]
+            camera = [-0.86, 0.14, 1.72, 0.9675]
             duration = 4.0
             let leftmost: (Body) -> Int = { body in (0..<body.vertexCount).min { body.kernel.state.positions[$0].x < body.kernel.state.positions[$1].x }! }
             let rightmost: (Body) -> Int = { body in (0..<body.vertexCount).max { body.kernel.state.positions[$0].x < body.kernel.state.positions[$1].x }! }
@@ -223,7 +245,7 @@ enum V2SequenceMain {
                 HandScript(kind: .grab, world: 0, body: 1, pressVertex: rightmost, path: { t in Vec2(x: -0.060 * min(max(t - 0.2, 0.0) / 0.5, 1.0), y: 0.0) }, release: 1.7)
             ]
             title = "两只round挤压后松手"
-            caption = "零重力，两只round标准态相距20mm，外侧顶点各抓住，0.5s内相向各移60mm，保持1s后同时松手"
+            caption = "零重力，两只round标准态相距20mm，t=0起外侧顶点各抓住，0.2至0.7s相向各移60mm，保持到1.7s同时松手"
         case "stack":
             // Two round normal side by side (10 mm apart) on the ground and a third one 50 mm above their tops, centred; all
             // present from t = 0; 5 s.
@@ -281,8 +303,8 @@ enum V2SequenceMain {
         for (w, bodies) in worlds.enumerated() {
             states.append(try World(bodies: bodies.map(\.kernel), configuration: configurations[w], weightRatios: bodies.map(\.ratio)))
         }
-        // Hands: anchors are created when the cursor first moves (press at t_press = first time the path leaves zero is not
-        // needed: every hand presses at t = 0.3 s, or 0.2 s for the squeeze).
+        // Hands press (the anchor is created and the cursor drawn) at t = 0.3 s, except the squeeze whose two grabs are held
+        // from t = 0 (their paths stay at the press point until 0.2 s).
         let pressTime = scene == "squeeze" ? 0.0 : 0.3
         var pressed = Array(repeating: false, count: hands.count)
         var released = Array(repeating: false, count: hands.count)
@@ -293,13 +315,13 @@ enum V2SequenceMain {
         let formatter = ISO8601DateFormatter()
         var manifest = SeqManifest(
             format: "balloon-seq/1", engine: "v2", scene: scene, title: title,
-            caption: caption + (walls.isEmpty ? "" : "，左右墙在±0.8m") + "；μ=0（摩擦未合入），data原型\(commit.prefix(7))", taskID: "V2-PREVIEW", sourceCommit: commit,
+            caption: caption + (walls.isEmpty ? "" : "，左右墙在±0.8m") + "；μ=0（摩擦未合入），data原型\(commit.prefix(7))", taskID: "V2-PREVIEW", sourceCommit: commit, inputsSHA256: inputsSHA256,
             startedAt: formatter.string(from: Date()), finishedAt: "", frameInterval: 2.0 * dt, frameCount: 0, camera: camera,
             ground: groundY, walls: (walls + bands).map { $0.map { [$0.x, $0.y] } },
             bodies: worlds.enumerated().flatMap { w, bodies in
                 bodies.enumerated().map { b, body in
                     SeqBodyInfo(shape: body.shape, color: colors[w][b], vertexCount: body.vertexCount, loopSizes: body.loopSizes, world: w,
-                                renderOffset: [offsets[w][b].x, offsets[w][b].y])
+                                renderOffset: [offsets[w][b].x, offsets[w][b].y], assetSHA256: body.assetSHA256, massSHA256: body.massSHA256)
                 }
             },
             status: Array(repeating: "completed", count: worlds.count), cpuSeconds: 0.0

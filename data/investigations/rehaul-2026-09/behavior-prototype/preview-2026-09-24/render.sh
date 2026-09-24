@@ -5,19 +5,34 @@
 #   legacy-<scene>.mp4    the same scene script live on the product 1.x PhysicsWorld (half width, for the comparison)
 #   compare-<scene>.mp4   2.x (left) and 1.x (right) side by side, same scene script and camera
 # Nothing opens a window: frames come from BalloonRenderer.render(texture:) and are piped to ffmpeg.
-# Usage: [SEQ_DIR=<dir>] [OUT_DIR=<dir>] render.sh [v2 scene ...] [--compare scene ...]
+# The build is keyed on the SHA-256 of the files it compiles (working tree), so an edit always rebuilds; the script
+# refuses to run while Sources/ differs from HEAD (the videos claim unmodified product code) unless ALLOW_DIRTY_SOURCES=1.
+# The legacy command exits with status 3 when the chamber derivation check is outside its tolerance (pipefail stops here).
+# Usage: [SEQ_DIR=<dir>] [OUT_DIR=<dir>] [ALLOW_DIRTY_SOURCES=1] render.sh [v2 scene ...] [--compare scene ...]
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 HERE="$ROOT/data/investigations/rehaul-2026-09/behavior-prototype/preview-2026-09-24"
-# Keyed by the tree of Sources/ (the product code the driver is built from).
-BUILD="${TMPDIR:-/tmp}/bs-preview-2026-09-24/product-$(git -C "$ROOT" rev-parse --short=10 HEAD:Sources)"
+if [ -n "$(git -C "$ROOT" status --porcelain -- Sources)" ] && [ "${ALLOW_DIRTY_SOURCES:-0}" != 1 ]; then
+  echo "Sources/ has uncommitted changes; commit them or set ALLOW_DIRTY_SOURCES=1" >&2
+  git -C "$ROOT" status --short -- Sources >&2
+  exit 1
+fi
+content_hash() { (cd "$ROOT" && shasum -a 256 "$@" | shasum -a 256 | cut -c1-16); }
+LIB_FILES=()
+for f in "$ROOT"/Sources/BalloonCore/*.swift "$ROOT"/Sources/BalloonMeshKit/*.swift; do LIB_FILES+=("${f#"$ROOT"/}"); done
+APP_SOURCES=()
+for f in "$ROOT"/Sources/BalloonSpace/*.swift; do [ "$(basename "$f")" = main.swift ] || APP_SOURCES+=("$f"); done
+DRIVER_FILES=()
+for f in "${APP_SOURCES[@]}" "$HERE/SequenceRenderMain.swift"; do DRIVER_FILES+=("${f#"$ROOT"/}"); done
+BUILD="${TMPDIR:-/tmp}/bs-preview-2026-09-24/product-$(content_hash "${LIB_FILES[@]}")"
+DRIVER="$BUILD/seqrender-$(content_hash "${DRIVER_FILES[@]}")"
 SEQ_DIR="${SEQ_DIR:-${TMPDIR:-/tmp}/bs-preview-2026-09-24/seq}"
 OUT_DIR="${OUT_DIR:-$HERE}"
 FFMPEG=/opt/homebrew/bin/ffmpeg
 mkdir -p "$BUILD/mc" "$OUT_DIR"
 
-if [ ! -f "$BUILD/libBalloonCore.a" ]; then
+if [ ! -f "$BUILD/libBalloonMeshKit.a" ]; then
   swiftc -O -swift-version 5 -parse-as-library -emit-library -static -emit-module -module-name BalloonCore \
     -emit-module-path "$BUILD/BalloonCore.swiftmodule" -o "$BUILD/libBalloonCore.a" "$ROOT"/Sources/BalloonCore/*.swift \
     -module-cache-path "$BUILD/mc" 2> "$BUILD/core.log"
@@ -25,13 +40,13 @@ if [ ! -f "$BUILD/libBalloonCore.a" ]; then
     -emit-module-path "$BUILD/BalloonMeshKit.swiftmodule" -o "$BUILD/libBalloonMeshKit.a" "$ROOT"/Sources/BalloonMeshKit/*.swift \
     -module-cache-path "$BUILD/mc" 2> "$BUILD/meshkit.log"
 fi
-if [ ! -x "$BUILD/seqrender" ] || [ "$HERE/SequenceRenderMain.swift" -nt "$BUILD/seqrender" ]; then
-  APP_SOURCES=()
-  for f in "$ROOT"/Sources/BalloonSpace/*.swift; do [ "$(basename "$f")" = main.swift ] || APP_SOURCES+=("$f"); done
+if [ ! -x "$DRIVER" ]; then
   swiftc -O -swift-version 5 -parse-as-library -module-name PreviewDriver -I "$BUILD" -L "$BUILD" -lBalloonCore -lBalloonMeshKit \
-    "${APP_SOURCES[@]}" "$HERE/SequenceRenderMain.swift" -module-cache-path "$BUILD/mc" -o "$BUILD/seqrender" 2> "$BUILD/driver.log" \
+    "${APP_SOURCES[@]}" "$HERE/SequenceRenderMain.swift" -module-cache-path "$BUILD/mc" -o "$DRIVER.tmp" 2> "$BUILD/driver.log" \
     || { grep -E "error" "$BUILD/driver.log" | head -20; exit 1; }
+  mv "$DRIVER.tmp" "$DRIVER"
 fi
+echo "product build $BUILD, driver $DRIVER"
 
 V2=()
 COMPARE=()
@@ -45,14 +60,14 @@ done
 for scene in ${V2[@]+"${V2[@]}"}; do
   width=1280
   [ "$scene" = lineup ] && width=1920
-  "$BUILD/seqrender" render --assets "$ROOT/Resources/meshes" --seq "$SEQ_DIR/v2-$scene" --out "$OUT_DIR/v2-$scene.mp4" --width "$width" \
+  "$DRIVER" render --assets "$ROOT/Resources/meshes" --seq "$SEQ_DIR/v2-$scene" --out "$OUT_DIR/v2-$scene.mp4" --width "$width" \
     | tee "$SEQ_DIR/render-v2-$scene.log" | tail -1
 done
 for scene in ${COMPARE[@]+"${COMPARE[@]}"}; do
   width=960
-  "$BUILD/seqrender" render --assets "$ROOT/Resources/meshes" --seq "$SEQ_DIR/v2-$scene" --out "$SEQ_DIR/half-v2-$scene.mp4" --width "$width" \
+  "$DRIVER" render --assets "$ROOT/Resources/meshes" --seq "$SEQ_DIR/v2-$scene" --out "$SEQ_DIR/half-v2-$scene.mp4" --width "$width" \
     --label "2.x data原型（左）" > "$SEQ_DIR/render-half-v2-$scene.log"
-  "$BUILD/seqrender" legacy --assets "$ROOT/Resources/meshes" --scene "$scene" --out "$SEQ_DIR/half-legacy-$scene.mp4" --width "$width" \
+  "$DRIVER" legacy --assets "$ROOT/Resources/meshes" --scene "$scene" --out "$SEQ_DIR/half-legacy-$scene.mp4" --width "$width" \
     --label "1.x legacy（右）" | tee "$SEQ_DIR/render-legacy-$scene.log" | tail -2
   stack=hstack
   # If one half ends first (a stopped 2.x run), it holds its last frame (framesync repeats it) until the other ends.

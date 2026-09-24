@@ -1,5 +1,6 @@
 import AppKit
 import CoreText
+import CryptoKit
 import Metal
 import simd
 import BalloonCore
@@ -19,12 +20,17 @@ import BalloonCore
 //
 // Snapshot of a 2.x body: vertices = the asset boundary positions; loopSizes from the asset; per region (chambers then
 // throats, the order `BalloonMeshBuffers` indexes): a chamber takes lambda = boundary-edge perimeter / (standard-keyframe
-// perimeter / lambdaStd) as 1.x `lambdaMean` and the region shape from its polygon area as 1.x `Region.shapeParameter`
-// (A_defl = A_std / lambdaStd^2, A_max = A_defl lambdaMax^2); a throat takes its geometric stretch (perimeter over the
-// asset `unstretchedEdgeLength` of its edges) and the shape of its neighbour chamber. 1.x instead renders a throat with
-// the pressure-target lambda sqrt(A_target / A_defl) blended into the chamber over two vertices, about 3.2 on a standard
-// round neck against about 1.0 to 1.6 geometric; the derivation check of the legacy command reports chambers and throats
-// separately. Nozzle frame from the knot and lip pairs as 1.x `makeSnapshot`.
+// perimeter / lambdaStd) as 1.x `lambdaMean`, and every region (throats too) its shape from its polygon area as 1.x
+// `Region.shapeParameter` (A_defl = A_std / lambdaStd^2, A_max = A_defl lambdaMax^2). A throat takes its geometric stretch
+// (perimeter over the asset `unstretchedEdgeLength` of its edges); per vertex the corners a throat shares with a chamber
+// keep the chamber lambda and the two throat vertices after each corner blend linearly toward the throat lambda (weights
+// 1/3, 2/3), as 1.x `SoftBalloon.lambdaPerVertex` (Q25). The one intended difference left is the throat lambda itself:
+// 1.x uses the pressure target sqrt(A_target / A_defl) (and the target area for the shape), 2.x the geometry. The
+// derivation check of the legacy command compares chamber vertices (corners included) and chamber shapes against
+// tolerances and exits with status 3 when they are exceeded; throat interiors are reported only. Nozzle frame from the
+// knot and lip pairs as 1.x `makeSnapshot`.
+//
+// A sequence is rendered only when every body's .balloonmesh still hashes as recorded and its vertex and loop counts match.
 
 struct SeqBodyInfo: Codable {
     let shape: String
@@ -33,6 +39,8 @@ struct SeqBodyInfo: Codable {
     let loopSizes: [Int]
     let world: Int
     let renderOffset: [Double]
+    let assetSHA256: String
+    let massSHA256: String
 }
 
 struct SeqManifest: Codable {
@@ -43,6 +51,7 @@ struct SeqManifest: Codable {
     let caption: String
     let taskID: String
     let sourceCommit: String
+    let inputsSHA256: String
     let startedAt: String
     let finishedAt: String
     let frameInterval: Double
@@ -77,14 +86,23 @@ struct ShapeTables {
     let deflatedArea: [Double]
     let standardArea: [Double]
     let loopSizes: [Int]
-    /// Number of chambers (regions after them are throats) and the chamber whose shape each throat takes.
+    /// Number of chambers (regions after them are throats).
     let chamberCount: Int
-    let throatChamber: [Int]
+    /// Ring neighbours of every vertex.
+    let next: [Int]
+    let previous: [Int]
+    /// Vertices of a throat that no chamber holds (the corners a throat shares with a chamber are chamber vertices).
+    let throatInterior: Set<Int>
 
     init(asset: BalloonMeshAsset) {
         self.asset = asset
-        var next = [Int](repeating: 0, count: asset.vertexCount)
-        for loop in asset.loops { for k in 0..<loop.count { next[loop.start + k] = loop.start + (k + 1) % loop.count } }
+        var next = [Int](repeating: 0, count: asset.vertexCount), previous = next
+        for loop in asset.loops {
+            for k in 0..<loop.count {
+                next[loop.start + k] = loop.start + (k + 1) % loop.count
+                previous[loop.start + k] = loop.start + (k + loop.count - 1) % loop.count
+            }
+        }
         let std = asset.keyframes.standard
         var vertices: [[Int]] = [], edges: [[(Int, Int)]] = [], rest: [Double] = [], defl: [Double] = [], stdArea: [Double] = []
         let regions: [([Int], Double, Bool)] = asset.chambers.map { ($0.vertexIDs, $0.lambdaStd, false) }
@@ -101,10 +119,10 @@ struct ShapeTables {
             defl.append(area / (lambdaStd * lambdaStd))
         }
         chamberCount = asset.chambers.count
-        throatChamber = asset.throats.map { throat in
-            if let name = throat.neighbors.first, let k = asset.chambers.firstIndex(where: { $0.name == name }) { return k }
-            return asset.chambers.firstIndex { !Set($0.vertexIDs).isDisjoint(with: throat.vertexIDs) } ?? 0
-        }
+        let chamberVertices = Set(asset.chambers.flatMap(\.vertexIDs))
+        throatInterior = Set(asset.throats.flatMap(\.vertexIDs)).subtracting(chamberVertices)
+        self.next = next
+        self.previous = previous
         regionVertices = vertices
         regionEdges = edges
         restPerimeter = rest
@@ -128,20 +146,36 @@ struct ShapeTables {
         for r in regionVertices.indices {
             let perimeter = regionEdges[r].reduce(0.0) { $0 + Double(simd_distance(p[$1.0], p[$1.1])) }
             lambda.append(Float(min(restPerimeter[r] > 0 ? perimeter / restPerimeter[r] : 1.0, asset.lambdaMax)))
-            if r >= chamberCount { continue }
             let a = ShapeTables.area(regionVertices[r], p)
             let ad = deflatedArea[r], astd = standardArea[r], amax = ad * asset.lambdaMax * asset.lambdaMax
             let s = a <= astd ? max(-1.0, (a - ad) / max(astd - ad, 1e-12) - 1.0) : min(1.0, (a - astd) / max(amax - astd, 1e-12))
             shape.append(Float(s))
         }
-        for chamber in throatChamber { shape.append(shape[chamber]) }
         return (lambda, shape)
     }
 
-    /// Per-vertex lambda as `BalloonMeshBuffers` indexes regions (chambers first, throats override).
+    /// Per-vertex lambda as 1.x `SoftBalloon.lambdaPerVertex`: the region value (chambers first, throats override), then
+    /// every corner a throat shares with a chamber takes the chamber lambda and the next two throat vertices on each side
+    /// blend linearly toward the throat lambda.
     func vertexLambda(_ regionLambda: [Float]) -> [Float] {
         var out = [Float](repeating: 1, count: asset.vertexCount)
         for r in regionVertices.indices { for v in regionVertices[r] { out[v] = regionLambda[r] } }
+        for t in chamberCount..<regionVertices.count {
+            let ids = Set(regionVertices[t])
+            for v in regionVertices[t] {
+                for c in 0..<chamberCount where regionVertices[c].contains(v) {
+                    let lamC = regionLambda[c], lamT = regionLambda[t]
+                    out[v] = lamC
+                    var forward = v, backward = v
+                    for step in 1...2 {
+                        let w = Float(step) / 3.0
+                        forward = next[forward]
+                        backward = previous[backward]
+                        for u in [forward, backward] where ids.contains(u) && throatInterior.contains(u) { out[u] = lamC * (1 - w) + lamT * w }
+                    }
+                }
+            }
+        }
         return out
     }
 
@@ -312,9 +346,14 @@ final class FrameSink {
     }
 }
 
-func loadAssets(_ directory: String) -> [BalloonMeshAsset] {
+/// Every .balloonmesh of `directory` with the SHA-256 of its file.
+func loadAssets(_ directory: String) -> [(asset: BalloonMeshAsset, sha256: String)] {
     let names = ((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []).filter { $0.hasSuffix(".balloonmesh") }.sorted()
-    return names.compactMap { try? BalloonMeshAsset.load(Data(contentsOf: URL(fileURLWithPath: directory).appendingPathComponent($0))) }
+    return names.compactMap { name in
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: directory).appendingPathComponent(name)),
+              let asset = try? BalloonMeshAsset.load(data) else { return nil }
+        return (asset, SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
+    }
 }
 
 func palette(_ k: Int) -> BalloonColor { ColorPreset.defaults[k % ColorPreset.defaults.count].balloonColor }
@@ -339,9 +378,20 @@ func renderSequence(assetsDirectory: String, stem: String, output: String, width
     guard let manifestData = try? Data(contentsOf: URL(fileURLWithPath: stem + ".json")),
           let manifest = try? JSONDecoder().decode(SeqManifest.self, from: manifestData),
           let frames = try? Data(contentsOf: URL(fileURLWithPath: stem + ".bin")) else { fail("cannot read \(stem)") }
-    let assets = loadAssets(assetsDirectory)
-    var tables: [String: ShapeTables] = [:]
-    for asset in assets { tables[asset.shape] = ShapeTables(asset: asset) }
+    let loaded = loadAssets(assetsDirectory)
+    let assets = loaded.map(\.asset)
+    var tables: [String: ShapeTables] = [:], hashes: [String: String] = [:]
+    for (asset, sha) in loaded { tables[asset.shape] = ShapeTables(asset: asset); hashes[asset.shape] = sha }
+    // The sequence must match the assets it is drawn with: same file bytes, vertex count and loops.
+    for (b, info) in manifest.bodies.enumerated() {
+        guard let table = tables[info.shape] else { fail("body \(b): no asset \(info.shape) in \(assetsDirectory)") }
+        guard hashes[info.shape] == info.assetSHA256 else {
+            fail("body \(b): \(info.shape).balloonmesh sha256 \(hashes[info.shape] ?? "-") differs from the recorded \(info.assetSHA256)")
+        }
+        guard info.vertexCount == table.asset.vertexCount, info.loopSizes == table.loopSizes else {
+            fail("body \(b): \(info.shape) vertexCount/loops \(info.vertexCount)/\(info.loopSizes) vs asset \(table.asset.vertexCount)/\(table.loopSizes)")
+        }
+    }
     let sink = FrameSink(assets: assets, width: width, camera: manifest.camera, ground: manifest.ground, walls: manifest.walls, output: output)
     let floats = frames.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
     let perFrame = 7 + manifest.bodies.reduce(0) { $0 + 2 + 2 * $1.vertexCount }
@@ -442,7 +492,7 @@ final class LegacyScene {
 }
 
 func renderLegacy(assetsDirectory: String, scene: String, output: String, width: Int, label: String) {
-    let assets = loadAssets(assetsDirectory)
+    let assets = loadAssets(assetsDirectory).map(\.asset)
     var tables: [String: ShapeTables] = [:]
     for asset in assets { tables[asset.shape] = ShapeTables(asset: asset) }
     let h0 = 1e-5
@@ -568,7 +618,10 @@ func renderLegacy(assetsDirectory: String, scene: String, output: String, width:
     let sink = FrameSink(assets: assets, width: width, camera: camera, ground: 0.0, walls: walls + bands, output: output)
     let captionLines = wrap(caption + (walls.isEmpty ? "" : "，左右墙（屏幕边界）在±0.8m") + "；1.x legacy引擎（1.2.2build16的BalloonCore），60Hz步进，含1.x默认摩擦", limit: width >= 1200 ? 80 : 60)
     let frames = Int((duration * 60).rounded())
-    var lambdaError = 0.0, shapeError = 0.0, throatLambdaError = 0.0, throatShapeError = 0.0, compared = 0
+    var lambdaError = 0.0, shapeError = 0.0, transitionShapeError = 0.0, throatLambdaError = 0.0, throatShapeError = 0.0, compared = 0
+    // 1.x region shapes follow the target area, the geometry lags it while a fill changes: the inflate transitions (and
+    // 0.5 s after each) are reported apart from the chamber shape check.
+    let transitions: [(Double, Double)] = scene == "inflate" ? [(0.3, 2.8), (3.3, 5.8), (6.3, 9.8)] : []
     var cursors: [(SIMD2<Double>, Int)] = []
     for n in 0...frames {
         let t = Double(n) / 60.0
@@ -583,18 +636,18 @@ func renderLegacy(assetsDirectory: String, scene: String, output: String, width:
                 guard let table = tables[b.shape.rawValue], b.vertices.count == table.asset.vertexCount else { continue }
                 let state = table.regionState(b.vertices)
                 let derived = table.vertexLambda(state.lambda)
-                // Chamber vertices outside every throat and more than two ring steps from one (1.x blends there).
-                var nearThroat = Set<Int>()
-                for r in table.chamberCount..<table.regionVertices.count {
-                    for v in table.regionVertices[r] { for d in -3...3 { nearThroat.insert(((v + d) % b.vertices.count + b.vertices.count) % b.vertices.count) } }
-                }
+                // Chamber vertices (corners shared with a throat included) against the throat interiors, where 1.x uses the
+                // pressure-target throat lambda.
                 for i in derived.indices {
                     let e = Double(abs(derived[i] - min(b.lambdaPerVertex[i], Float(table.asset.lambdaMax))))
-                    if nearThroat.contains(i) { throatLambdaError = max(throatLambdaError, e) } else { lambdaError = max(lambdaError, e) }
+                    if table.throatInterior.contains(i) { throatLambdaError = max(throatLambdaError, e) } else { lambdaError = max(lambdaError, e) }
                 }
+                let inTransition = transitions.contains { t >= $0.0 - 1e-9 && t <= $0.1 + 1e-9 }
                 for r in state.shape.indices where r < b.regionShape.count {
                     let e = Double(abs(state.shape[r] - b.regionShape[r]))
-                    if r < table.chamberCount { shapeError = max(shapeError, e) } else { throatShapeError = max(throatShapeError, e) }
+                    if r >= table.chamberCount { throatShapeError = max(throatShapeError, e) }
+                    else if inTransition { transitionShapeError = max(transitionShapeError, e) }
+                    else { shapeError = max(shapeError, e) }
                 }
                 compared += 1
                 if ProcessInfo.processInfo.environment["DEBUG_DERIVATION"] != nil, n % 60 == 0 {
@@ -611,9 +664,19 @@ func renderLegacy(assetsDirectory: String, scene: String, output: String, width:
     }
     sink.finish()
     print("RENDERED \(output) frames=\(frames + 1) size=\(width)x\(sink.height)")
-    print(String(format: "DERIVATION chambers: max|lambda - lambda_1x| = %.4f, max|shape - shape_1x| = %.4f; throats and 3 vertices around: max|lambda - lambda_1x| = %.4f, max|shape - shape_1x| = %.4f; %d balloon frames",
-                 lambdaError, shapeError, throatLambdaError, throatShapeError, compared))
+    print(String(format: "DERIVATION chambers (corners included): max|lambda - lambda_1x| = %.4f (tolerance %.3f), max|shape - shape_1x| = %.4f (tolerance %.2f)%@; throat interiors (reported only): max|lambda - lambda_1x| = %.4f, throat max|shape - shape_1x| = %.4f; %d balloon frames",
+                 lambdaError, lambdaTolerance, shapeError, shapeTolerance,
+                 transitions.isEmpty ? "" : String(format: ", in fill transitions (reported only) %.4f", transitionShapeError),
+                 throatLambdaError, throatShapeError, compared))
+    if lambdaError > lambdaTolerance || shapeError > shapeTolerance || compared == 0 {
+        FileHandle.standardError.write(Data("DERIVATION FAILED: chamber lambda or shape outside tolerance\n".utf8))
+        exit(3)
+    }
 }
+
+/// Tolerances of the chamber derivation check (same geometry, so only float rounding and the 1.x fill bookkeeping remain).
+let lambdaTolerance = 0.005
+let shapeTolerance = 0.05
 
 @main
 enum SequenceRenderMain {
