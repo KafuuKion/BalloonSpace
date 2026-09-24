@@ -3276,7 +3276,9 @@ extension World {
     /// direction's integral at the source q (PP correction included, `FrictionFrame.pointTarget`), beta from the closest
     /// active target edge; the ground frames from the ground barrier. Directions: A -> B and B -> A of body pairs
     /// (`balloonFriction`, kappa_q = mu_AB w_q / (2h)), I(A -> W) and I(W -> A) of every admitted body-external pair and the
-    /// ground (`windowFriction`, kappa_q = mu_A w_q / (2h) and mu_A w_q / h). A deferred pair has no frame. Ordered by
+    /// ground (`windowFriction`, kappa_q = mu_A w_q / (2h) and mu_A w_q / h). Only admitted pairs have frames: a deferred or
+    /// excluded body-external, body-body or ground pair has none (phase 3 C-a states, taken after the piece-start
+    /// transitions `advancePairStates`, so a pair admitted at this piece start has frames in this piece). Ordered by
     /// (source owner, source index, target). Empty when both coefficients are 0.
     func frictionFrames(x0: [[Vec2]], external frames0: [ExternalFrame]) -> [WorldFrictionFrame] {
         let muBall = configuration.balloonFriction
@@ -3313,7 +3315,9 @@ extension World {
         let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
         if muBall > 0.0 {
             for a in layout.bodyIndices.indices {
-                for b in layout.bodyIndices.indices where b != a && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
+                // Only admitted body pairs (phase 3 C-a): an excluded pair is in no energy and not in one island, a deferred
+                // pair carries E_sep instead of the barrier (design A.3; the frame layout indexes bodies as the World does).
+                for b in layout.bodyIndices.indices where b != a && pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
                     let mu = Self.pairShearModulus(bodies[a].shearModulusMu2D, bodies[b].shearModulusMu2D)
                     for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
                         add(FrictionFrame.pointTarget(
@@ -3348,7 +3352,7 @@ extension World {
                 }
             }
             if let ground = configuration.ground {
-                for a in layout.bodyIndices.indices where boxes[a].lower.y - ground.y < h0 {
+                for a in layout.bodyIndices.indices where pairFilter.groundAdmitted[a] && boxes[a].lower.y - ground.y < h0 {
                     let mu = bodies[a].shearModulusMu2D
                     for (local, q) in layout.bodySources[a].enumerated() {
                         add(FrictionFrame.ground(
@@ -4203,5 +4207,27 @@ extension World {
             ))
         }
         return readings
+    }
+}
+
+// MARK: One energy ledger over the phase 3 rows (integration of P3-A, P3-B, P3-C1, P3-D1)
+
+extension WorldSegmentDiagnostic {
+    /// Every input row of the piece (J, positive when done on the bodies; design 0.4 with decision 277): the external
+    /// geometry through the stored energy (`externalWork`) and through friction (`frictionInputWork`), the window re-split
+    /// jump, the switched pair potentials (`admissionEnergy`, `releaseEnergy`), the separation potential switched on and
+    /// removed (`separationAdmission`, `separationRelease`), the fill and gas input (`gasInputWork`), the hands
+    /// (`handWork`) and the kinetic energy the gas outflow carries away (`massOutflowKinetic`, <= 0). NaN with the ledger off.
+    var ledgerInput: Double {
+        externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
+            + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+    }
+
+    /// Every dissipation row of the piece (J, >= 0): air drag, the 271 material viscosity, friction, the relative hand
+    /// damping and the momentum-conserving gas accretion loss. The energy residual of pieces p is
+    /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
+    /// holds E_grab and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
+    var ledgerDissipation: Double {
+        dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
     }
 }

@@ -3,7 +3,8 @@ import Accelerate
 
 // Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45, the perf-opt batch gates W46-W51, the
 // phase 3 batch P3-B hand gates G1-G9, the phase 3 batch P3-A friction gates W52-W61, the phase 3 batch P3-C1 layer and
-// pair-state gates C1-C3, C7-C12 and the phase 3 batch P3-D1 gas gates GS1a-GS17.
+// pair-state gates C1-C3, C7-C12, the phase 3 batch P3-D1 gas gates GS1a-GS17 and the integration gates W62-W67 of
+// P3-A, P3-C1 and P3-D1.
 // Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift P3GasMediumMath.swift WorldGas.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
@@ -7336,6 +7337,360 @@ private func testGS17GasRecoveryOverlap1x() throws {
     print("GS17 frames=\(pairs.count) worstMoles/nStd=\(worst) end2x/nStd=\(end2x / nStd) end1x/nStd=\(end1x / nStd)")
 }
 
+// MARK: Integration of P3-A, P3-C1 and P3-D1: combination gates W62-W67
+
+/// Friction frames of the committed state, counted by kind.
+private func frameKinds(_ world: World) -> [WorldFrictionFrame.Kind: Int] {
+    var kinds: [WorldFrictionFrame.Kind: Int] = [:]
+    for frame in world.frictionFrames(x0: world.bodies.map(\.kernel.state.positions), external: world.committedExternal) { kinds[frame.kind, default: 0] += 1 }
+    return kinds
+}
+
+private func testW62FrictionOnlyOnAdmittedPairs() throws {
+    // Design A.3 with C-a: friction frames exist only for admitted pairs, taken after the piece-start transitions.
+    // (a) Two discs of different layers overlapping by 200 mm^2, A moving through B at 0.3 m/s, zero gravity, default
+    // friction: the committed state builds no cross frame and every piece is bitwise the frictionless World (the same discs
+    // in one layer 0.5 h apart do build cross frames). (b) A removing disc resting 0.5 h above the ground (gravity): the
+    // piece that excludes its ground pair builds no frame, nor do the following ones. (c) A removing disc resting on a
+    // window keeps the window (1.x) and its window frames.
+    let a = try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))
+    let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
+    let b = translated(try layerDisc(center: .zero), by: Vec2(x: offset, y: 0.0))
+    var excluded = try World(bodies: [a, b], configuration: withFriction(), layers: [.back, .normal])
+    var frictionless = try World(bodies: [a, b], layers: [.back, .normal])
+    let excludedKinds = frameKinds(excluded)
+    try expect(excludedKinds[.cross, default: 0] == 0, "(a) an excluded overlapping pair must build no cross frame: \(excludedKinds)")
+    let touching = try World(bodies: [try layerDisc(center: .zero), translated(try layerDisc(center: .zero), by: Vec2(x: 0.04 + 0.5 * hContact, y: 0.0))], configuration: withFriction())
+    let touchingCross = frameKinds(touching)[.cross, default: 0]
+    try expect(touchingCross > 0, "(a) the same discs admitted 0.5 h apart must build cross frames: \(touchingCross)")
+    for piece in 0..<24 {
+        let r = excluded.step(dt: hSegment, substeps: 1, gravity: .zero)
+        let q = frictionless.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && q.stopReason.isSuccess && r.segments.allSatisfy { $0.frictionFrames == 0 },
+                   "(a) piece \(piece): \(r.stopReason), frames \(r.segments.map(\.frictionFrames))")
+        try expect(sameState(excluded, 0, frictionless, 0) && sameState(excluded, 1, frictionless, 1), "(a) piece \(piece): an excluded pair must move bitwise as with mu = 0")
+    }
+    let overlapAfter = overlapArea(excluded, 0, 1)
+    let g = Vec2(x: 0.0, y: -9.80665)
+    let resting = try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 0.5 * hContact))
+    var groundConfiguration = withFriction()
+    groundConfiguration.ground = Ground(y: 0.0)
+    var removing = try World(bodies: [resting], configuration: groundConfiguration)
+    let groundBefore = frameKinds(removing)[.ground, default: 0]
+    try expect(groundBefore > 0, "(b) a disc 0.5 h above the ground must build ground frames: \(groundBefore)")
+    removing.setRemoving(true, body: 0)
+    var groundFramesAfter = 0
+    for piece in 0..<6 {
+        let r = removing.step(dt: hSegment, substeps: 1, gravity: g)
+        try expect(r.stopReason.isSuccess, "(b) piece \(piece): \(r.stopReason)")
+        if piece == 0 {
+            try expect(r.segments[0].pairTransitions.contains { $0.pair == .ground(body: 0) && $0.from == .admitted && $0.to == .excluded },
+                       "(b) the first piece must exclude the ground pair: \(r.segments[0].pairTransitions)")
+        }
+        groundFramesAfter += r.segments.reduce(0) { $0 + $1.frictionFrames }
+        try expect(groundFramesAfter == 0, "(b) piece \(piece): the pieces of a removing body must build no ground frame: \(groundFramesAfter)")
+    }
+    try expect(groundFramesAfter == 0, "(b) the pieces of a removing body must build no ground frame: \(groundFramesAfter)")
+    let window = KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: -0.1, right: 0.1, bottom: -0.02, top: 0.0))])
+    var windowConfiguration = withFriction()
+    windowConfiguration.windows = [window]
+    var onWindow = try World(bodies: [resting], configuration: windowConfiguration)
+    onWindow.setRemoving(true, body: 0)
+    var windowFrames = 0
+    for piece in 0..<12 {
+        let r = onWindow.step(dt: hSegment, substeps: 1, gravity: g)
+        try expect(r.stopReason.isSuccess && onWindow.pairState(body: 0, external: 0) == .admitted, "(c) piece \(piece): \(r.stopReason)")
+        windowFrames += r.segments.reduce(0) { $0 + $1.frictionFrames }
+    }
+    let windowKinds = frameKinds(onWindow)
+    try expect(windowFrames > 0 && windowKinds[.external, default: 0] > 0 && windowKinds.keys.allSatisfy { $0 == .external },
+               "(c) a removing body keeps its window frames: pieces \(windowFrames), end \(windowKinds)")
+    print("W62 excluded: crossFrames=0 bitwise24=true overlapAfter=\(overlapAfter)m2 touchingCross=\(touchingCross) | removing: groundFramesBefore=\(groundBefore) groundFramesAfter=\(groundFramesAfter) | window: frames=\(windowFrames) endExternal=\(windowKinds[.external, default: 0])")
+}
+
+private func testW63SeparationAndFrictionOnOnePair() throws {
+    // C-a with A on one body pair: a deferred pair carries E_sep and no friction, an admitted pair the barrier (with
+    // friction within h) and no E_sep. Two discs overlap by 200 mm^2 at rest, zero gravity, default friction, A (back)
+    // returns to the normal layer: every piece before the admission builds no frame, stores E_sep(x1) > 0 and is bitwise
+    // the frictionless World; the admission happens at the same piece in both, books separationRelease = 0 (disjoint domains)
+    // and builds frames exactly when E_AB(x0) > 0; afterwards no piece stores E_sep.
+    let a = try layerDisc(center: .zero)
+    let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
+    let b = translated(a, by: Vec2(x: offset, y: 0.0))
+    var friction = try World(bodies: [a, b], configuration: withFriction(), layers: [.back, .normal])
+    var reference = try World(bodies: [a, b], layers: [.back, .normal])
+    friction.setLayer(.normal, body: 0)
+    reference.setLayer(.normal, body: 0)
+    var admittedAt: Int?
+    var deferredPieces = 0
+    var maxSeparation = 0.0
+    var admissionFrames = 0
+    var admissionEnergy = 0.0
+    var framePiecesAfter = 0
+    for piece in 0..<600 {
+        let x0 = friction.bodies.map(\.kernel.state.positions)
+        let e0 = friction.bodyPairEnergy(0, 1, positions: x0)
+        let r = friction.step(dt: hSegment, substeps: 1, gravity: .zero)
+        let q = reference.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && q.stopReason.isSuccess && r.segments.count == 1, "piece \(piece): \(r.stopReason) / \(q.stopReason)")
+        let segment = r.segments[0]
+        if admittedAt == nil {
+            if segment.pairTransitions.contains(where: { $0.to == .admitted }) {
+                try expect(q.segments[0].pairTransitions == segment.pairTransitions, "piece \(piece): the admission must come at the same piece as without friction")
+                try expect(segment.separationRelease == 0.0 && segment.admissionEnergy == e0 && (segment.frictionFrames > 0) == (e0 > 0.0),
+                           "piece \(piece): admission books E_AB(x0) \(e0), separation release 0 and frames iff E_AB(x0) > 0: \(segment.admissionEnergy), \(segment.separationRelease), \(segment.frictionFrames)")
+                admittedAt = piece
+                admissionFrames = segment.frictionFrames
+                admissionEnergy = e0
+            } else {
+                try expect(segment.frictionFrames == 0 && segment.deferredBodyPairs == 1 && (piece > 0 || segment.separationEnergy > 0.0),
+                           "piece \(piece): a deferred overlapping pair has E_sep and no friction frame: frames \(segment.frictionFrames), E_sep \(segment.separationEnergy)")
+                try expect(sameState(friction, 0, reference, 0) && sameState(friction, 1, reference, 1), "piece \(piece): while deferred friction must not act (bitwise as mu = 0)")
+                deferredPieces += 1
+                maxSeparation = max(maxSeparation, segment.separationEnergy)
+            }
+        } else {
+            try expect(segment.separationEnergy == 0.0 && segment.deferredBodyPairs == 0, "piece \(piece): an admitted pair stores no E_sep: \(segment.separationEnergy)")
+            if segment.frictionFrames > 0 { framePiecesAfter += 1 }
+            if piece - admittedAt! >= 120 { break }
+        }
+    }
+    guard let at = admittedAt else { throw TestFailure.assertion("the pair must be admitted within 2.5 s") }
+    print("W63 deferredPieces=\(deferredPieces) maxEsep=\(maxSeparation) admittedAtPiece=\(at) admissionEnergy=\(admissionEnergy) admissionFrames=\(admissionFrames) framePiecesAfter120=\(framePiecesAfter)")
+}
+
+/// Every ledger row of a piece by name (the rows `WorldSegmentDiagnostic.ledgerInput` and `ledgerDissipation` sum).
+private func unifiedLedgerRows(_ s: WorldSegmentDiagnostic) -> [(String, Double)] {
+    [("externalWork", s.externalWork), ("frictionInputWork", s.frictionInputWork), ("resampleEnergy", s.resampleEnergy),
+     ("admissionEnergy", s.admissionEnergy), ("releaseEnergy", s.releaseEnergy), ("separationAdmission", s.separationAdmission),
+     ("separationRelease", s.separationRelease), ("gasInputWork", s.gasInputWork), ("handWork", s.handWork),
+     ("massOutflowKinetic", s.gas?.massOutflowKinetic ?? 0.0), ("dragDissipation", s.dragDissipation),
+     ("materialDissipation", s.materialDissipation), ("frictionDissipation", s.frictionDissipation),
+     ("handDissipation", s.handDissipation), ("massAccretionLoss", s.gas?.massAccretionLoss ?? 0.0)]
+}
+
+/// Zero-gravity energy residual of frames `frames` with the World's one ledger definition: Delta KE + Delta Pi +
+/// Sum ledgerDissipation - Sum ledgerInput (KE with the current masses, Pi = storedEnergy), and the sum of every row.
+private func unifiedLedgerRun(_ world: inout World, frames: ClosedRange<Int>, substeps: Int, command: (inout World, Int) -> Void) throws -> (residual: Double, rows: [String: Double]) {
+    let kinetic0 = kineticEnergy(world)
+    let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    var dissipation = 0.0, input = 0.0
+    var rows: [String: Double] = [:]
+    for frame in frames {
+        command(&world, frame)
+        let step = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "ledger substeps \(substeps) frame \(frame): \(step.stopReason)")
+        for segment in step.segments {
+            dissipation += segment.ledgerDissipation
+            input += segment.ledgerInput
+            for (name, value) in unifiedLedgerRows(segment) { rows[name, default: 0.0] += value }
+        }
+    }
+    let residual = kineticEnergy(world) - kinetic0 + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0 + dissipation - input
+    return (residual, rows)
+}
+
+/// Closure of one fixture at 8 and 16 substeps per frame: the residual shrinks and every row in `matter` exceeds ten times
+/// the fine residual (so the fixture exercises it and the ledger would not close without it).
+private func expectUnifiedClosure(_ name: String, coarse: (residual: Double, rows: [String: Double]), fine: (residual: Double, rows: [String: Double]), matter: [String]) throws -> String {
+    try expect(fine.residual.isFinite && abs(fine.residual) < abs(coarse.residual), "\(name): the residual must shrink with the substeps: \(coarse.residual) -> \(fine.residual) (rows \(fine.rows.filter { $0.value != 0.0 }.sorted { $0.key < $1.key }))")
+    for row in matter {
+        let value = fine.rows[row] ?? 0.0
+        try expect(abs(value) >= 10.0 * abs(fine.residual), "\(name): row \(row) = \(value) must exceed ten times the residual \(fine.residual) (rows \(fine.rows.filter { $0.value != 0.0 }.sorted { $0.key < $1.key }))")
+    }
+    let shown = matter.map { "\($0)=\(fine.rows[$0]!)" }.joined(separator: " ")
+    return "\(name): residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(coarse.residual / fine.residual) \(shown)"
+}
+
+private func testW64FrictionWithHandsLedger() throws {
+    // A with B in one ledger: a disc (r 20 mm, zero gravity, drag 1e-2) rests 0.5 h above a window that moves at 0.05 m/s;
+    // from frame 1 a grab at its lowest vertex (or a move anchor) pulls it 10 mm into the window and then drags it the other
+    // way at 0.1 m/s. The residual Delta KE + Delta Pi + Sum ledgerDissipation - Sum ledgerInput of frames 1 to 12 shrinks
+    // from 8 to 16 substeps, and handWork, handDissipation, frictionDissipation and frictionInputWork each exceed ten times it.
+    var summary: [String] = []
+    for kind in HandKind.allCases {
+        func run(substeps: Int) throws -> (residual: Double, rows: [String: Double]) {
+            let rest = WindowRectangle(left: -0.2, right: 0.2, bottom: -0.02, top: 0.0)
+            let moved = WindowRectangle(left: rest.left + 0.05, right: rest.right + 0.05, bottom: rest.bottom, top: rest.top)
+            var configuration = withFriction()
+            configuration.windows = [KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: 0.0, rectangle: rest), WindowKeyframe(time: 1.0, rectangle: moved)])]
+            let body = try handDisc(center: Vec2(x: 0.0, y: 0.02 + 0.5 * hContact), airDrag: 1e-2)
+            var world = try World(bodies: [body], configuration: configuration)
+            var anchor = kind == .grab ? handGrabAt(body, vertex: 18) : HandAnchor.move(kernel: body, gravity: gStandard)
+            let start = anchor.target
+            anchor.target = start - Vec2(x: 0.0, y: 0.01)
+            return try unifiedLedgerRun(&world, frames: 1...12, substeps: substeps) { world, frame in
+                if frame == 1 { world.beginHand(kind, anchor, body: 0) } else {
+                    world.moveHand(kind, to: anchor.target - Vec2(x: 0.1 * Double(frame - 1) * frameDt, y: 0.0), body: 0)
+                }
+            }
+        }
+        let coarse = try run(substeps: 8)
+        let fine = try run(substeps: 16)
+        summary.append(try expectUnifiedClosure("\(kind)", coarse: coarse, fine: fine, matter: ["handWork", "handDissipation", "frictionDissipation", "frictionInputWork"]))
+    }
+    print("W64 " + summary.joined(separator: " | "))
+}
+
+private func testW65GasMassUpdateWithFrozenFriction() throws {
+    // D1 with A: the variable-mass update is at the piece start, before the inertial target, and the friction frames are
+    // frozen at the same x0 (lambda from the barrier, independent of the masses). A round on the mole path slides at 0.2
+    // m/s on the ground (gravity, no drag, default window friction) while toMax adds mass: on every piece the frames the
+    // piece builds are those of the committed x0, and the horizontal momentum after the piece minus the momentum after the
+    // piece-start mass update equals h times the friction force implicit Euler applies at x1 (the ground barrier is
+    // vertical and the internal forces sum to 0).
+    let f = try gasFixture()
+    var configuration = withFriction()
+    configuration.ground = Ground(y: 0.0)
+    var kernel = try gasKernel(f, frame: .normal, velocities: nil, drag: false)
+    kernel = translated(kernel, by: Vec2(x: 0.0, y: 0.5 * hContact - kernel.state.positions.map(\.y).min()!))
+    kernel.state.velocities = kernel.state.velocities.map { _ in Vec2(x: 0.2, y: 0.0) }
+    var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [f.ratio])
+    world.setGasSettings(WorldGasSettings())
+    world.registerGas(body: 0, registration: f.registration, molePath: true)
+    world.gasRamp(body: 0, to: .maximum)
+    var worst = 0.0
+    var framePieces = 0
+    var massRange = (Double.infinity, 0.0)
+    var accretion = 0.0
+    for piece in 0..<72 {
+        let before = world
+        var probe = before
+        _ = probe.applyGasMassUpdate()
+        let frames = before.frictionFrames(x0: before.bodies.map(\.kernel.state.positions), external: before.committedExternal)
+        let r = world.step(dt: hSegment, substeps: 1, gravity: gasGravity)
+        try expect(r.stopReason.isSuccess && r.segments.count == 1, "piece \(piece): \(r.stopReason)")
+        try expect(r.segments[0].frictionFrames == frames.count, "piece \(piece): the piece's frames must be those of the committed x0: \(r.segments[0].frictionFrames) vs \(frames.count)")
+        let layout = world.makeLayout(bodyIndices: [0], external: world.committedExternal)
+        let positions = world.islandPositions(layout: layout, bodyPositions: world.bodies.map(\.kernel.state.positions), external: world.committedExternal)
+        var force = 0.0, scale = 0.0
+        for row in world.islandFrictionRows(frames, layout: layout, h: hSegment) {
+            let s = row.slip(positions: positions)
+            let sign: Double = s > 0.0 ? 1.0 : (s < 0.0 ? -1.0 : 0.0)
+            force -= row.mu * row.frame.normalForce * SmoothCoulomb.f1(abs(s), epsilon: row.epsilon) * sign * row.frame.tangent.x
+            scale += row.mu * row.frame.normalForce
+        }
+        if frames.isEmpty { continue }
+        framePieces += 1
+        let impulse = momentumNow(world).x - momentumNow(probe).x
+        worst = max(worst, abs(impulse - hSegment * force) / (hSegment * scale))
+        let mass = HandAnchor.inertialMass(world.bodies[0].kernel)
+        massRange = (min(massRange.0, mass), max(massRange.1, mass))
+        accretion += r.segments[0].gas?.massAccretionLoss ?? 0.0
+    }
+    try expect(framePieces >= 20 && massRange.1 >= 1.2 * massRange.0 && accretion > 0.0, "the fixture must slide with friction while the mass grows: \(framePieces) pieces, mass \(massRange), worst \(worst)")
+    try expect(worst <= 1e-8, "momentum after the piece-start mass update must change by h F_friction(x1): worst relative \(worst)")
+    print("W65 framePieces=\(framePieces) inertialMass=\(massRange.0)...\(massRange.1) accretionLoss=\(accretion) worstImpulseRel=\(worst) endVx=\(centroidVelocity(world.bodies[0].kernel.state).x)")
+}
+
+private func testW66PieceStartOrder() throws {
+    // The fixed order at a piece start (World.advanceSegment): gas input and variable-mass update, end fill, hand terms,
+    // pair transitions, inertial target, seed, friction frames. A round gas body (restored at 1.3 n_std, open nozzle, zero
+    // gravity, moving at 0.05 m/s) and a disc 0.5 h from its right side, default friction. (i) The disc is in the back layer; in one frame it
+    // returns to the normal layer and the round gets toMax (auto tie event): the first piece defers and admits the pair
+    // with E_AB(x0), books the accretion loss KE0 (1 - 1/r) of the committed velocities, and builds the cross frames of
+    // the just admitted pair (the frames of x0 after the transitions). (ii) The same commands in the other order commit
+    // bitwise the same states and rows for 12 pieces. (iii) Both normal and touching; in one frame the disc goes to the
+    // front layer and the round gets toMax: the first piece books -E_AB(x0), builds no frame and advances.
+    let f = try gasFixture()
+    let roundKernel = try gasKernel(f, frame: .normal, velocities: nil, drag: false)
+    var round = roundKernel
+    round.state.velocities = round.state.velocities.map { _ in Vec2(x: 0.0, y: 0.05) }
+    let right = round.state.positions.max { $0.x < $1.x }!
+    let disc = try layerDisc(center: Vec2(x: right.x + 0.02 + 0.5 * hContact, y: right.y))
+    func world(layers: [WorldLayer]) throws -> World {
+        var w = try World(bodies: [round, disc], configuration: withFriction(), weightRatios: [f.ratio, 1.0], layers: layers)
+        w.setGasSettings(WorldGasSettings())
+        // Restored at 1.3 n_std (archive path): the first piece's mass update takes the phase-2 standard mass to M(n0).
+        w.registerGas(body: 0, registration: f.registration, tied: false, standardRatio: 1.3)
+        return w
+    }
+    var first = try world(layers: [.normal, .back])
+    let e0 = first.bodyPairEnergy(0, 1, positions: first.bodies.map(\.kernel.state.positions))
+    var probe = first
+    let expectedLoss = probe.applyGasMassUpdate()
+    first.gasRamp(body: 0, to: .maximum)
+    first.setLayer(.normal, body: 1)
+    var afterTransitions = first
+    _ = afterTransitions.advancePairStates(x0: first.bodies.map(\.kernel.state.positions), frames: first.committedExternal)
+    let expectedFrames = afterTransitions.frictionFrames(x0: first.bodies.map(\.kernel.state.positions), external: first.committedExternal)
+    var second = try world(layers: [.normal, .back])
+    second.setLayer(.normal, body: 1)
+    second.gasRamp(body: 0, to: .maximum)
+    var rows: [String] = []
+    for piece in 0..<12 {
+        let r = first.step(dt: hSegment, substeps: 1, gravity: .zero)
+        let q = second.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && q.stopReason.isSuccess && r.segments.count == 1 && q.segments.count == 1, "(i) piece \(piece): \(r.stopReason) / \(q.stopReason)")
+        let s = r.segments[0], t = q.segments[0]
+        if piece == 0 {
+            let loss = s.gas?.massAccretionLoss ?? 0.0
+            try expect(s.pairTransitions.map { "\($0.from)->\($0.to)" } == ["excluded->deferred", "deferred->admitted"] && s.admissionEnergy == e0 && e0 > 0.0,
+                       "(i) the first piece must defer and admit the pair with E_AB(x0) \(e0): \(s.pairTransitions) \(s.admissionEnergy)")
+            try expect(expectedLoss.loss > 1e-6 && abs(loss - expectedLoss.loss) <= 1e-12 * expectedLoss.loss,
+                       "(i) accretion loss of the committed velocities: \(loss) vs \(expectedLoss.loss)")
+            try expect(first.gas.events.contains { $0.kind == .autoTie && $0.time == 0.0 }, "(i) toMax on the open nozzle must tie it first")
+            let cross = expectedFrames.filter { $0.kind == .cross }.count
+            try expect(cross > 0 && s.frictionFrames == expectedFrames.count, "(i) the admission piece must build the frames of x0 after the transitions: \(s.frictionFrames) vs \(expectedFrames.count) (cross \(cross))")
+            rows.append("admission E_AB=\(e0) loss=\(loss) frames=\(s.frictionFrames) cross=\(cross)")
+        }
+        try expect(stateHash(first) == stateHash(second) && s.pairTransitions == t.pairTransitions && s.frictionFrames == t.frictionFrames
+                   && s.ledgerInput.bitPattern == t.ledgerInput.bitPattern && s.ledgerDissipation.bitPattern == t.ledgerDissipation.bitPattern,
+                   "(ii) piece \(piece): the command order must not matter")
+    }
+    var third = try world(layers: [.normal, .normal])
+    let x0 = third.bodies.map(\.kernel.state.positions)
+    let release = third.bodyPairEnergy(0, 1, positions: x0)
+    let thirdFrames = frameKinds(third)[.cross, default: 0]
+    third.setLayer(.front, body: 1)
+    third.gasRamp(body: 0, to: .maximum)
+    let r = third.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(r.stopReason.isSuccess && r.segments.count == 1, "(iii) \(r.stopReason)")
+    let s = r.segments[0]
+    try expect(thirdFrames > 0 && s.releaseEnergy == -release && release > 0.0 && s.frictionFrames == 0 && (s.gas?.massAccretionLoss ?? 0.0) > 1e-6,
+               "(iii) exclusion in contact: release \(s.releaseEnergy) vs \(-release), frames \(s.frictionFrames) (before \(thirdFrames))")
+    rows.append("exclusion release=\(s.releaseEnergy) framesBefore=\(thirdFrames) framesInPiece=\(s.frictionFrames)")
+    print("W66 " + rows.joined(separator: " | ") + " | orderIndependent12=true")
+}
+
+private func testW67UnifiedLedger() throws {
+    // The one ledger definition (WorldSegmentDiagnostic.ledgerInput and ledgerDissipation) over rows of three batches, zero
+    // gravity, 8 and 16 substeps: (a) the C9 transition sequence (release, E_sep on and off, admission) with default balloon
+    // friction; (b) a round on the mole path coasting at 1 m/s gets toMax (accretion loss) and (c) from the max keyframe
+    // toStandard (outflow kinetic energy), 12 frames each. The residual shrinks and the named rows exceed ten times it.
+    func layerRun(substeps: Int) throws -> (residual: Double, rows: [String: Double]) {
+        var world = try World(bodies: [
+            try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0), airDrag: 1e-2),
+            try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0), airDrag: 1e-2),
+        ], configuration: withFriction())
+        let commands: [Int: WorldLayer] = [2: .front, 8: .normal, 11: .back, 13: .normal]
+        let first = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(first.stopReason.isSuccess && first.segments.contains { $0.frictionFrames > 0 }, "(a) frame 1 must collide with friction")
+        return try unifiedLedgerRun(&world, frames: 2...72, substeps: substeps) { world, frame in
+            if let layer = commands[frame] { world.setLayer(layer, body: 0) }
+        }
+    }
+    let f = try gasFixture()
+    func gasRun(frame: AssetFrame, target: WorldGasTarget, substeps: Int) throws -> (residual: Double, rows: [String: Double]) {
+        var kernel = try gasKernel(f, frame: frame, velocities: nil, drag: true)
+        kernel.state.velocities = kernel.state.velocities.map { _ in Vec2(x: 1.0, y: 0.0) }
+        var world = try World(bodies: [kernel], weightRatios: [f.ratio])
+        world.setGasSettings(WorldGasSettings())
+        world.registerGas(body: 0, registration: f.registration, molePath: true)
+        // A first frame takes the Kernel masses to M(n0) (the fixture starts from the phase-2 standard mass), as in GS13.
+        _ = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        return try unifiedLedgerRun(&world, frames: 1...12, substeps: substeps) { world, frame in
+            if frame == 1 { world.gasRamp(body: 0, to: target) }
+        }
+    }
+    let summary = [
+        try expectUnifiedClosure("layers", coarse: try layerRun(substeps: 8), fine: try layerRun(substeps: 16), matter: ["separationAdmission", "separationRelease"]),
+        try expectUnifiedClosure("toMax", coarse: try gasRun(frame: .normal, target: .maximum, substeps: 8), fine: try gasRun(frame: .normal, target: .maximum, substeps: 16), matter: ["gasInputWork", "massAccretionLoss"]),
+        try expectUnifiedClosure("toStandard", coarse: try gasRun(frame: .max, target: .standard, substeps: 8), fine: try gasRun(frame: .max, target: .standard, substeps: 16), matter: ["gasInputWork", "massOutflowKinetic"]),
+    ]
+    print("W67 " + summary.joined(separator: " | "))
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -7440,6 +7795,12 @@ private enum WorldTestMain {
             ("GS15 gravity factor W(n)/M(n) of a mole-path body", testGS15GasGravityFactor),
             ("GS16 failed and split gas pieces", testGS16GasFailedAndSplitPiece),
             ("GS17 recovery overlap with toStandard against 1.x", testGS17GasRecoveryOverlap1x),
+            ("W62 friction frames only on admitted pairs", testW62FrictionOnlyOnAdmittedPairs),
+            ("W63 separation potential and friction on one body pair", testW63SeparationAndFrictionOnOnePair),
+            ("W64 friction with grab and move in one ledger", testW64FrictionWithHandsLedger),
+            ("W65 gas mass update and friction frozen at the piece start", testW65GasMassUpdateWithFrozenFriction),
+            ("W66 piece-start order of gas input, pair transitions and friction frames", testW66PieceStartOrder),
+            ("W67 one ledger over the rows of friction, hands, pair states and gas", testW67UnifiedLedger),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
