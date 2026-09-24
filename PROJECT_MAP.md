@@ -201,6 +201,7 @@
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/PortableSparseCholesky.swift`与`PortableCholeskyTests.swift`：决策276只依赖Foundation的确定性稀疏Cholesky（将来移入BalloonCore）；编译`Kernel.swift`须同时编译它，后端由`BALLOON_SPARSE_BACKEND`选择；证据、真实系统对照、动态A/B与bench在`portable-cholesky-2026-09-23/`。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/P3ContactMath.swift`、`P3GasMediumMath.swift`、`P3RetreatController.swift`及测试`P3ContactMathTests.swift`、`P3GasMediumTests.swift`：第三阶段纯数学部件P3-M（摩擦行、Huber抓取与移动势、多边形交集与饱和分离势；充盈映射Φ、静水势、退避控制器），尚未接入World；证据与重放在`phase3-math-2026-09-23/contact/`与`gas/`的README和`run-math.sh`。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/v2-world-phase3-design-2026-09-23.md`：2.x世界第三阶段设计（摩擦、抓取与移动、层级与共享气嘴、气体输入与气体网络、介质与浮力、柔软度0/100、连接、挤压与退避），J节为实施分批，K节为待确认口径（已登记Q58），M节为审查处理。
+- `~/Documents/Dev/BalloonSpace/docs/handoff/v2-boundary-drag-design-2026-09-24.md`：边界迎风阻力设计（替代决策270的均匀阻力场），含风向标转向、下落终速与凹陷量级、门与分批；口径Q59至Q61，风向标转向待需求方裁决。
 - `~/Documents/Dev/BalloonSpace/docs/handoff/claude-v2-progress-2026-09-23.md`：Claude Opus 5.5的2.x进展、编排者裁决与中断恢复记录。
 - `~/Documents/Dev/BalloonSpace/data/investigations/rehaul-2026-09/behavior-prototype/candidate-coupled-material-step/notes-release-full-d-2026-09-23/README.md`：270实际惯性与空气阻力从notes normal初态出发的384帧D轨，0 stop/cross/invert，释放末残余去刚体形变6.140mm、边界速度RMS0.247m/s，未判静置或产品手感通过。短状态对照见同目录`notes-release-inertia-air-drag-2026-09-23/README.md`。
 
