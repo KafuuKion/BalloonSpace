@@ -1,0 +1,12 @@
+2026-09-24T17:02:06+0800 start cost-1 arm=instr-opt-treesolve+par+scatter+tri+layout backend=portable diag=off commit=32e8405 load averages: 16.51 12.53 16.66
+2026-09-24T17:02:08+0800 end cost-1 load averages: 16.51 12.53 16.66
+2026-09-24T17:02:08+0800 start cost-2 arm=instr-opt-treesolve+par+scatter+tri+layout backend=portable diag=off commit=32e8405 load averages: 16.51 12.53 16.66
+2026-09-24T17:02:11+0800 end cost-2 load averages: 16.71 12.64 16.67
+2026-09-24T17:02:11+0800 start cost-3 arm=instr-opt-treesolve+par+scatter+tri+layout backend=portable diag=off commit=32e8405 load averages: 16.71 12.64 16.67
+2026-09-24T17:02:17+0800 end cost-3 load averages: 16.41 12.64 16.65
+2026-09-24T17:02:17+0800 start cost-5 arm=instr-opt-treesolve+par+scatter+tri+layout backend=portable diag=off commit=32e8405 load averages: 16.41 12.64 16.65
+2026-09-24T17:02:32+0800 end cost-5 load averages: 18.86 13.38 16.84
+2026-09-24T17:02:32+0800 start rebound-0.04-2 arm=instr-opt-treesolve+par+scatter+tri+layout backend=portable diag=off commit=32e8405 load averages: 18.86 13.38 16.84
+2026-09-24T17:02:33+0800 end rebound-0.04-2 load averages: 18.86 13.38 16.84
+2026-09-24T17:02:33+0800 start squeeze arm=instr-opt-treesolve+par+scatter+tri+layout backend=portable diag=off commit=32e8405 load averages: 18.86 13.38 16.84
+2026-09-24T17:02:41+0800 end squeeze load averages: 19.34 13.66 16.90

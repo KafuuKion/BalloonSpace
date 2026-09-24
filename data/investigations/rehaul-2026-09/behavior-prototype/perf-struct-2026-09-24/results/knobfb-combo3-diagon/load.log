@@ -1,0 +1,12 @@
+2026-09-24T16:59:57+0800 start cost-1 arm=opt-treesolve+par+scatter+tri+layout+outer+warmfb backend=portable diag=on commit=32e8405 STRUCT_TOL=1e-6 STRUCT_WARM=1 STRUCT_CHORD=1e-3 load averages: 8.98 10.93 16.92
+2026-09-24T16:59:58+0800 end cost-1 load averages: 8.98 10.93 16.92
+2026-09-24T16:59:58+0800 start cost-2 arm=opt-treesolve+par+scatter+tri+layout+outer+warmfb backend=portable diag=on commit=32e8405 STRUCT_TOL=1e-6 STRUCT_WARM=1 STRUCT_CHORD=1e-3 load averages: 8.98 10.93 16.92
+2026-09-24T17:00:01+0800 end cost-2 load averages: 8.98 10.90 16.87
+2026-09-24T17:00:01+0800 start cost-3 arm=opt-treesolve+par+scatter+tri+layout+outer+warmfb backend=portable diag=on commit=32e8405 STRUCT_TOL=1e-6 STRUCT_WARM=1 STRUCT_CHORD=1e-3 load averages: 8.98 10.90 16.87
+2026-09-24T17:00:05+0800 end cost-3 load averages: 9.22 10.92 16.84
+2026-09-24T17:00:05+0800 start cost-5 arm=opt-treesolve+par+scatter+tri+layout+outer+warmfb backend=portable diag=on commit=32e8405 STRUCT_TOL=1e-6 STRUCT_WARM=1 STRUCT_CHORD=1e-3 load averages: 9.22 10.92 16.84
+2026-09-24T17:00:17+0800 end cost-5 load averages: 8.70 10.75 16.71
+2026-09-24T17:00:17+0800 start rebound-0.04-2 arm=opt-treesolve+par+scatter+tri+layout+outer+warmfb backend=portable diag=on commit=32e8405 STRUCT_TOL=1e-6 STRUCT_WARM=1 STRUCT_CHORD=1e-3 load averages: 8.70 10.75 16.71
+2026-09-24T17:00:18+0800 end rebound-0.04-2 load averages: 8.70 10.75 16.71
+2026-09-24T17:00:18+0800 start squeeze arm=opt-treesolve+par+scatter+tri+layout+outer+warmfb backend=portable diag=on commit=32e8405 STRUCT_TOL=1e-6 STRUCT_WARM=1 STRUCT_CHORD=1e-3 load averages: 8.70 10.75 16.71
+2026-09-24T17:00:27+0800 end squeeze load averages: 9.40 10.83 16.67
