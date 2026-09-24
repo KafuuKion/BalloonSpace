@@ -98,6 +98,9 @@ struct WindowKeyframe {
 struct KinematicWindow {
     let radius: Double
     let keyframes: [WindowKeyframe]
+    /// Layer the window blocks (1.x `WindowObstacle.layer`, `.normal` for an ordinary window): its pair with a body exists
+    /// only while the body is in this layer (phase 3 design C.2).
+    var layer: WorldLayer = .normal
 
     /// Maximum Hausdorff deviation of the circumscribed polygon from the true rounded rectangle (m).
     static let geometryTolerance = 0.25 * SelfContactBarrier.activationDistance
@@ -272,6 +275,14 @@ struct WorldConfiguration {
     /// The Newton system of an outer iteration after an accepted line-search step is the full assembly of the accepted
     /// trial (the same pure function of the same positions); false assembles it again (kept for the bitwise comparison).
     var reuseAcceptedAssembly: Bool = true
+    /// Phase 3 A smooth-Coulomb friction coefficients (design A.2): body-body contacts use `balloonFriction`, body-window,
+    /// body-polyline and body-ground contacts use `windowFriction` (the 1.x ground shares the window slider). 0 builds no
+    /// friction frame, so the World is bitwise the phase 2 / P3-0 World (gate F5). `FrictionCoefficient.mu(slider:)` maps
+    /// the product sliders (Q13, slider 100 to mu_cap).
+    var balloonFriction: Double = 0.0
+    var windowFriction: Double = 0.0
+    /// Static-creep speed v_eps of the smooth Coulomb law; eps = v_eps * h on a piece of length h (design A.2, K item 21).
+    var frictionCreepSpeed: Double = FrictionCoefficient.defaultCreepSpeed
 }
 
 /// Switches of the diagnostic quantities of `World.step`. Off values: NaN for doubles, nil gaps, 0 contact rows, empty
@@ -460,6 +471,10 @@ enum WorldInputError: Error, Equatable {
     case invalidWeightRatio(body: Int)
     /// `KernelParameters.dampingRate` is a uniform velocity decay in the inertial target; every 2.x model sets it to 0.
     case nonzeroDampingRate(body: Int)
+    /// A friction coefficient is negative or not finite, or the creep speed is not positive and finite.
+    case invalidFriction
+    /// `layers` does not have one entry per body.
+    case invalidLayers
 }
 
 enum WorldStopReason: String {
@@ -519,6 +534,8 @@ struct WorldOuterDiagnostic {
     var externalRows: Int
     var groundRows: Int
     var selfRows: Int
+    /// Friction rows (sticking frozen frames, |s| < eps) of the system assembled at the start of this outer iteration.
+    var frictionRows: Int = 0
 }
 
 struct WorldSegmentDiagnostic {
@@ -584,6 +601,29 @@ struct WorldSegmentDiagnostic {
     /// `handWork`), and the hand force readings at x1 of every active grab or move.
     var handDissipation: Double = 0.0
     var handReadings: [WorldHandReading] = []
+    /// Friction frames frozen at the start of this piece (design A.2) and the friction dissipation
+    /// Sum_q mu*lambda_q*f1(|s_q(x1)|)*|s_q(x1)| >= 0 at the committed end state (NaN with the ledger off).
+    var frictionFrames: Int = 0
+    var frictionDissipation: Double = 0.0
+    /// Work the prescribed external geometry does on the bodies through friction (the end-point rule of design 0.4
+    /// applied to D_fric): Sum_q mu*lambda_q*f1(|s_q(x1)|)*sgn(s_q(x1))*c_q, c_q the prescribed part of s_q(x1) (the
+    /// window or polyline nodes' W1 - W0); positive when the geometry does positive work (NaN with the ledger off).
+    var frictionInputWork: Double = 0.0
+    /// Phase 3 C-a (`World.advancePairStates`): pair transitions at the start of this piece in their fixed order, the
+    /// potential of admitted pairs removed there (-E_pair(x0) summed, J, <= 0; `admissionEnergy` holds the admitted ones,
+    /// body-external, body-body and ground), the separation potential E_sep(x0) switched on in body pairs entering the
+    /// deferred state (input, J, >= 0) and removed from deferred pairs that were admitted or excluded (negative input, J,
+    /// <= 0), the committed layers, the deferred body pairs after the piece and the separation potential E_sep(x1) stored
+    /// in them (segmentState; NaN when off).
+    var pairTransitions: [WorldPairTransition] = []
+    var releaseEnergy: Double = 0.0
+    var separationAdmission: Double = 0.0
+    var separationRelease: Double = 0.0
+    var layers: [WorldLayer] = []
+    var deferredBodyPairs: Int = 0
+    var separationEnergy: Double = 0.0
+    /// Phase 3 D1 gas ledger rows, readings and events of the piece (nil without a gas body).
+    var gas: WorldGasRecord?
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -607,6 +647,8 @@ enum WorldPairBlock: String {
     case obstacleInsideBodyMaterial
     /// No crossing or containment, but some distance is zero (the contact energy is infinite).
     case touching
+    /// Body pair only: a boundary vertex of one body lies in the other's material (phase 3 C-a).
+    case materialContainment
 }
 
 /// Insertion (deferral) or admission of one body-window pair.
@@ -654,6 +696,10 @@ struct WorldFrozenSegment {
     var inputGrabs: [GrabConstraint?] = []
     /// Hand anchors [kind][body] the failed piece took at its end (targets at t1).
     var inputHands: [[HandAnchor?]] = []
+    /// Layers, removal flags and pair admissions the failed piece took after its start transitions (phase 3 C-a).
+    var inputPairFilter: WorldPairFilter?
+    /// Phase 3 D1: end-point moles of the failed piece's gas bodies (nil for a non-gas or bypassed body).
+    var inputMoles: [Double?] = []
 }
 
 struct WorldStepResult {
@@ -714,6 +760,7 @@ struct WorldContactCounts {
     var externalRows = 0
     var groundRows = 0
     var selfRows = 0
+    var frictionRows = 0
 }
 
 /// K0 patterns of the islands a World solves, each with its symbolic analysis (the Accelerate symbolic factorization, or
@@ -809,10 +856,19 @@ struct World {
     private(set) var inputStartGrabs: [GrabConstraint?]
     /// Phase 3 B grab and move anchors, their target channels and the committed hand inputs; written with the body state.
     private(set) var hands: HandInputs
+    /// Phase 3 C-a pair filter (design C.2, C.3): committed layer and removal flag of every body, the admission of every
+    /// body pair [a][b] (symmetric) and of every body's ground pair, the filter commands waiting for the next piece start and
+    /// every transition in order. A pair is excluded while its filter fails, deferred while the filter holds and it is not
+    /// admitted, admitted otherwise (`WorldPairState`); admitted implies the filter holds. Written with the body state.
+    private(set) var pairFilter: WorldPairFilter
+    /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
+    private(set) var gas = WorldGas()
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
 
-    init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil) throws {
+    /// `layers` (default all `.normal`) is the committed layer of every body; the initial state is checked strictly only for
+    /// the pairs whose filter holds (a restored state may overlap a body of another layer).
+    init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil, layers: [WorldLayer]? = nil) throws {
         guard configuration.selfContact == .disabled || configuration.selfContact == .boundaryIntegratedBarrier else {
             throw WorldInputError.unsupportedSelfContact
         }
@@ -820,6 +876,7 @@ struct World {
             throw WorldInputError.invalidQuadratureSpacing
         }
         guard weightRatios.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidWeightRatio(body: -1) }
+        guard layers.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidLayers }
         var bodies: [WorldBody] = []
         for (index, kernel) in kernels.enumerated() {
             guard configuration.inflationReferenceMode == .sharedGeometry
@@ -860,6 +917,11 @@ struct World {
         guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0 else {
             throw WorldInputError.invalidSegmentControl
         }
+        guard configuration.balloonFriction >= 0.0, configuration.balloonFriction.isFinite,
+              configuration.windowFriction >= 0.0, configuration.windowFriction.isFinite,
+              configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
+            throw WorldInputError.invalidFriction
+        }
         self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
         self.bodies = bodies
         self.pairAdmitted = Array(repeating: Array(repeating: true, count: configuration.obstacles.count + configuration.windows.count), count: bodies.count)
@@ -870,8 +932,12 @@ struct World {
         self.inputStartFills = kernels.map(\.fill)
         self.inputStartGrabs = kernels.map(\.grab)
         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count)
+        self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
+        }
+        for b in bodies.indices {
+            for k in 0..<externalCount where !externalPairFilter(body: b, external: k, pairFilter) { pairAdmitted[b][k] = false }
         }
         try validateInitialState()
     }
@@ -883,6 +949,7 @@ struct World {
     /// Fill command. Hold mode sets the Kernel fill at once; otherwise `amount` is reached at the end of the next frame.
     mutating func setFill(_ amount: Double, body: Int) {
         precondition(amount.isFinite, "fill must be finite")
+        precondition(gas.cell(body) == nil, "a gas body takes gas commands, not fill levels")
         if inputs.holdMode { bodies[body].kernel.setFill(amount) } else { inputs.commandFill(amount, body: body) }
     }
 
@@ -920,14 +987,14 @@ struct World {
     private func validateInitialState() throws {
         let positions = bodies.map(\.kernel.state.positions)
         for a in bodies.indices {
-            for b in bodies.indices where b > a {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
                 if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
                     throw WorldInputError.boundariesIntersect(first: a, second: b)
                 }
             }
         }
         for a in bodies.indices {
-            for b in bodies.indices where b != a {
+            for b in bodies.indices where b != a && pairFilter.bodyAdmitted[a][b] {
                 if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: bodies[b].kernel.reference.rings, positions: positions[b]) }) {
                     throw WorldInputError.materialContainment(inner: a, outer: b)
                 }
@@ -936,7 +1003,7 @@ struct World {
         for (k, frame) in committedExternal.enumerated() {
             let vertices = frame.corners.map { frame.nodes[$0] }
             let ring = [Ring(indices: Array(vertices.indices), role: .outer)]
-            for a in bodies.indices {
+            for a in bodies.indices where pairAdmitted[a][k] {
                 if Self.ringSetsIntersect(ring, vertices, bodies[a].kernel.reference.rings, positions[a]) {
                     throw WorldInputError.obstacleIntersectsBody(obstacle: k, body: a)
                 }
@@ -1354,7 +1421,7 @@ struct World {
     /// cross-body, external and ground rows, all in one K0 + Schur system.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
-        external: [ExternalFrame]? = nil
+        external: [ExternalFrame]? = nil, friction: [FrictionRow] = []
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -1399,6 +1466,7 @@ struct World {
         for first in layout.bodyIndices.indices {
             for second in layout.bodyIndices.indices where second > first {
                 if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }
+                if !pairFilter.bodyAdmitted[layout.bodyIndices[first]][layout.bodyIndices[second]] { continue }
                 counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total)
             }
         }
@@ -1409,7 +1477,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for body in layout.bodyIndices.indices where boxes[body].lower.y - ground.y < h0 {
+            for body in layout.bodyIndices.indices where boxes[body].lower.y - ground.y < h0 && pairFilter.groundAdmitted[layout.bodyIndices[body]] {
                 let contact = groundContact(layout: layout, positions: positions, body: body, ground: ground)
                 total.energy += contact.energy
                 for (dof, value) in contact.gradient { total.gradient[dof] += value }
@@ -1418,6 +1486,8 @@ struct World {
             }
         }
         addHandTerms(layout: layout, positions: positions, to: &total)
+        addSeparationTerms(layout: layout, positions: positions, to: &total)
+        if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
         return (total, counts)
     }
 
@@ -1450,7 +1520,7 @@ struct World {
         var fraction = BoundaryCCD.earliestContactFraction(
             positions: positions, displacements: displacements,
             edges: layout.ccdEdges, owners: layout.ccdOwners,
-            includeSameOwner: configuration.selfContact != .disabled
+            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout)
         )
         if !layout.windowEdges.isEmpty {
             for list in windowCCDLists(layout: layout, positions: positions, displacements: displacements, external: external ?? committedExternal) {
@@ -1460,7 +1530,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for sources in layout.bodySources {
+            for (k, sources) in layout.bodySources.enumerated() where pairFilter.groundAdmitted[layout.bodyIndices[k]] {
                 for q in sources where layout.dofByParticle[q] >= 0 {
                     let gap = positions[q].y - ground.y
                     let dy = displacements[q].y
@@ -1491,9 +1561,16 @@ struct World {
 
     func solveIsland(
         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
-        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil
+        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
+        friction frictionFrames: [WorldFrictionFrame] = []
     ) -> IslandResult {
         let external = external ?? committedExternal
+        let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
+        // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
+        // displacement tolerance; the Newton stop must resolve the slip well below eps or the sticking force keeps a bias
+        // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
+        // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance of the DOFs stays 1e-7 m.
+        let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
         var pathLower: [Vec2] = []
         var pathUpper: [Vec2] = []
@@ -1520,7 +1597,7 @@ struct World {
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil
         func energy(_ trial: [Vec2]) -> Double {
-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external).system.energy
+            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction).system.energy
         }
         func record(_ accepted: [Vec2]) {
             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
@@ -1536,14 +1613,15 @@ struct World {
         var carried: (system: GlobalEnergySystem, counts: WorldContactCounts)?
         for outerIteration in 0..<configuration.outerIterationBudget {
             let cpuStarted = clock()
-            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
             carried = nil
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
                 WorldOuterDiagnostic(
                     island: islandIndex, outerIteration: outerIteration, energyBefore: system.energy, energyAfter: after,
                     acceptedStepScale: scale, linearResidualNorm: residual, relativeLinearResidual: relative,
                     cpuSeconds: Kernel.cpuSeconds(since: cpuStarted), crossRows: counts.crossRows,
-                    externalRows: counts.externalRows, groundRows: counts.groundRows, selfRows: counts.selfRows
+                    externalRows: counts.externalRows, groundRows: counts.groundRows, selfRows: counts.selfRows,
+                    frictionRows: counts.frictionRows
                 )
             }
             let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
@@ -1557,61 +1635,105 @@ struct World {
                 stopReason = .factorizationFailed
                 break
             }
-            var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
-            for particle in 0..<layout.particleCount {
-                let base = layout.dofByParticle[particle]
-                if base >= 0 { displacements[particle] = Vec2(x: linear.solution[base], y: linear.solution[base + 1]) }
-            }
-            let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
-            var materialScale = 1.0
-            for k in layout.bodyIndices.indices {
-                materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
-                    positions: bodySlice(positions, layout: layout, body: k),
-                    displacements: bodySlice(displacements, layout: layout, body: k)
-                ))
-            }
-            var feasibilityScale = materialScale
-            if contactCCD && materialScale > 0.0 {
-                let materialLimitedDisplacements = displacements.map { $0 * materialScale }
-                if let fraction = earliestContactFraction(layout: layout, positions: positions, displacements: materialLimitedDisplacements, external: external) {
-                    feasibilityScale *= 0.9 * fraction
+            // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
+            // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
+            // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
+            var candidates = [(solution: linear.solution, predicted: 0)]
+            if !friction.isEmpty {
+                let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
+                if predicted.predicted > 0 && zip(system.gradient, predicted.solution).reduce(0.0, { $0 + $1.0 * $1.1 }) < 0.0 {
+                    candidates.insert(predicted, at: 0)
                 }
             }
-            if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && feasibilityScale == 1.0 {
-                let trial = zip(positions, displacements).map { $0 + $1 }
+            var converged = false
+            var accepted: (positions: [Vec2], assembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?)?
+            for (candidate, direction) in candidates.enumerated() {
+                var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
+                for particle in 0..<layout.particleCount {
+                    let base = layout.dofByParticle[particle]
+                    if base >= 0 { displacements[particle] = Vec2(x: direction.solution[base], y: direction.solution[base + 1]) }
+                }
+                let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
+                let slipCorrection = friction.reduce(0.0) { worst, row in
+                    var relative = Vec2.zero
+                    for (k, particle) in row.frame.particles.enumerated() { relative += displacements[particle] * row.frame.coefficients[k] }
+                    return max(worst, abs(Vec2.dot(row.frame.tangent, relative)))
+                }
+                var materialScale = 1.0
+                for k in layout.bodyIndices.indices {
+                    materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
+                        positions: bodySlice(positions, layout: layout, body: k),
+                        displacements: bodySlice(displacements, layout: layout, body: k)
+                    ))
+                }
+                var feasibilityScale = materialScale
+                if contactCCD && materialScale > 0.0 {
+                    let materialLimitedDisplacements = displacements.map { $0 * materialScale }
+                    if let fraction = earliestContactFraction(layout: layout, positions: positions, displacements: materialLimitedDisplacements, external: external) {
+                        feasibilityScale *= 0.9 * fraction
+                    }
+                }
+                if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
+                    && feasibilityScale == 1.0 && direction.predicted == 0 {
+                    let trial = zip(positions, displacements).map { $0 + $1 }
+                    outerDiagnostics.append(diagnostic(
+                        after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                        residual: linear.residualNorm, relative: linear.relativeResidual
+                    ))
+                    positions = trial
+                    record(trial)
+                    converged = true
+                    break
+                }
+                var acceptedScale = feasibilityScale
+                var acceptedPositions: [Vec2]?
+                var acceptedEnergy = system.energy
+                var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
+                while acceptedScale >= Double.ulpOfOne {
+                    let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
+                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+                    let trialEnergy = trialAssembly.system.energy
+                    if trialEnergy.isFinite && trialEnergy < system.energy {
+                        acceptedPositions = trial
+                        acceptedEnergy = trialEnergy
+                        acceptedAssembly = trialAssembly
+                        break
+                    }
+                    acceptedScale *= 0.5
+                }
+                if acceptedPositions == nil && candidate + 1 < candidates.count { continue }
+                // With friction the slip stop lies at 1e-3 eps; when the exact full step is feasible and already below the
+                // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
+                // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
+                if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
+                    && maximumCorrection <= Kernel.globalMaterialCorrectionTolerance {
+                    let trial = zip(positions, displacements).map { $0 + $1 }
+                    outerDiagnostics.append(diagnostic(
+                        after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                        residual: linear.residualNorm, relative: linear.relativeResidual
+                    ))
+                    positions = trial
+                    record(trial)
+                    converged = true
+                    break
+                }
                 outerDiagnostics.append(diagnostic(
-                    after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                    after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
                     residual: linear.residualNorm, relative: linear.relativeResidual
                 ))
-                positions = trial
-                record(trial)
+                accepted = acceptedPositions.map { ($0, acceptedAssembly) }
+                break
+            }
+            if converged {
                 stopReason = .converged
                 break
             }
-            var acceptedScale = feasibilityScale
-            var acceptedPositions: [Vec2]?
-            var acceptedEnergy = system.energy
-            var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
-            while acceptedScale >= Double.ulpOfOne {
-                let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
-                let trialEnergy = trialAssembly.system.energy
-                if trialEnergy.isFinite && trialEnergy < system.energy {
-                    acceptedPositions = trial
-                    acceptedEnergy = trialEnergy
-                    acceptedAssembly = trialAssembly
-                    break
-                }
-                acceptedScale *= 0.5
-            }
-            outerDiagnostics.append(diagnostic(
-                after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
-                residual: linear.residualNorm, relative: linear.relativeResidual
-            ))
-            guard let acceptedPositions else {
+            guard let accepted else {
                 stopReason = .stalled
                 break
             }
+            let acceptedPositions = accepted.positions
+            let acceptedAssembly = accepted.assembly
             positions = acceptedPositions
             record(acceptedPositions)
             if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
@@ -1625,7 +1747,10 @@ struct World {
     /// inertial prediction y, with the external geometry fixed at `external` (default: committed frames). Contact
     /// islands start from the x0/y/initial-iterate bounds grown by h; after solving, any two bodies of different
     /// islands whose Newton-path bounds come within h are merged and re-solved.
-    func solveSegment(initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil) -> WorldSegmentSolution {
+    func solveSegment(
+        initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
+        friction: [WorldFrictionFrame] = []
+    ) -> WorldSegmentSolution {
         let external = external ?? committedExternal
         let substepStart = bodies.map(\.kernel.state.positions)
         let h0 = SelfContactBarrier.activationDistance
@@ -1640,7 +1765,7 @@ struct World {
             return current
         }
         for a in bodies.indices {
-            for b in bodies.indices where b > a && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
+            for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
                 parent[root(b)] = root(a)
             }
         }
@@ -1659,7 +1784,7 @@ struct World {
                     initialIterate: group.map { initialIterate[$0] },
                     substepStart: group.map { substepStart[$0] },
                     inertialTarget: group.map { inertialTarget[$0] },
-                    h: h, external: external
+                    h: h, external: external, friction: friction
                 )
                 solved[group] = result
                 if !result.stopReason.isSuccess {
@@ -1679,7 +1804,7 @@ struct World {
             search: for i in groups.indices {
                 for j in groups.indices where j > i {
                     for a in groups[i] {
-                        for b in groups[j] where Self.boxesOverlap(pathBox(a), pathBox(b), margin: h0) {
+                        for b in groups[j] where bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(pathBox(a), pathBox(b), margin: h0) {
                             mergePair = (i, j)
                             break search
                         }
@@ -1719,7 +1844,7 @@ struct World {
             return .invalidTopology
         }
         for a in bodies.indices {
-            for b in bodies.indices where b > a {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
                 if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
                     return .crossBodyIntersection
                 }
@@ -1736,7 +1861,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for b in bodies.indices where positions[b].contains(where: { $0.y <= ground.y }) { return .groundPenetration }
+            for b in bodies.indices where pairFilter.groundAdmitted[b] && positions[b].contains(where: { $0.y <= ground.y }) { return .groundPenetration }
         }
         return nil
     }
@@ -1775,7 +1900,7 @@ struct World {
     func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
         var event = BoundaryCCD.earliestContactEvent(
             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
-            includeSameOwner: configuration.selfContact != .disabled
+            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout)
         ).map { SpaceTimeEvent(fraction: $0.fraction, point: $0.point, edge0: $0.edge0, edge1: $0.edge1) }
         if !layout.windowEdges.isEmpty {
             for list in windowCCDLists(layout: layout, positions: positions, displacements: displacements, external: external ?? committedExternal) {
@@ -1786,7 +1911,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for sources in layout.bodySources {
+            for (k, sources) in layout.bodySources.enumerated() where pairFilter.groundAdmitted[layout.bodyIndices[k]] {
                 for q in sources {
                     let gap = positions[q].y - ground.y
                     let dy = displacements[q].y
@@ -2201,7 +2326,10 @@ struct World {
                     && BoundaryCCD.earliestContactFraction(positions: path.positions, displacements: path.displacements, edges: list.edges, owners: list.owners, includeSameOwner: false) != nil
             }
         }
-        let selected = layout.ccdEdges.indices.filter { layout.ccdOwners[$0] >= 0 || layout.ccdOwners[$0] == -1 - k }
+        let selected = layout.ccdEdges.indices.filter {
+            let owner = layout.ccdOwners[$0]
+            return owner >= 0 ? pairAdmitted[layout.bodyIndices[owner]][k] : owner == -1 - k
+        }
         return BoundaryCCD.earliestContactFraction(
             positions: path.positions, displacements: path.displacements, edges: selected.map { layout.ccdEdges[$0] },
             owners: selected.map { min(layout.ccdOwners[$0], 0) }, includeSameOwner: false
@@ -2286,7 +2414,7 @@ struct World {
         for b in bodies.indices {
             let kernel = bodies[b].kernel
             let f1 = kernel.fill, f0 = fills0[b]
-            if f1 != f0 {
+            if f1 != f0 && !(self.gas.cell(b)?.onMolePath ?? false) {
                 let d = (f1 > f0 ? 1.0 : -1.0) * min(World.fillDerivativeStep, 0.5 * abs(f1 - f0))
                 let derivative = (3.0 * storedPotential(kernel, fill: f1, body: b) - 4.0 * storedPotential(kernel, fill: f1 - d, body: b) + storedPotential(kernel, fill: f1 - 2.0 * d, body: b)) / (2.0 * d)
                 gas += derivative * (f1 - f0)
@@ -2356,7 +2484,7 @@ struct World {
         let k = externalCount - 1
         let frames = committedExternal
         let positions = bodies.map(\.kernel.state.positions)
-        for b in bodies.indices {
+        for b in bodies.indices where externalPairFilter(body: b, external: k, pairFilter) {
             let check = pairBlock(body: b, external: k, positions: positions, frames: frames)
             pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
         }
@@ -2437,9 +2565,12 @@ struct World {
         let cpuStarted = clock()
         var trial = self
         let t1 = time + h
+        // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
+        let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1)
+        let gasMass = trial.applyGasMassUpdate()
         // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
         for b in trial.bodies.indices {
-            trial.bodies[b].kernel.setFill(inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
+            trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
             if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
                 trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
             }
@@ -2455,16 +2586,10 @@ struct World {
         // A deferred pair is admitted at the piece start where it is strictly legal; from then on it takes part in the seed,
         // the Newton energy, the CCD and the acceptance of this piece. The potential it switches on at x0 is booked as an
         // input; the re-split jump below covers only pairs admitted before this piece.
-        var admissions: [WorldPairEvent] = []
-        for b in bodies.indices {
-            for k in 0..<externalCount where !trial.pairAdmitted[b][k] {
-                let check = trial.pairBlock(body: b, external: k, positions: x0, frames: frames0)
-                if check.block != nil { continue }
-                trial.pairAdmitted[b][k] = true
-                admissions.append(WorldPairEvent(time: time, body: b, external: k, admitted: true, block: nil, energy: check.energy))
-            }
-        }
-        trial.pairEvents.append(contentsOf: admissions)
+        // Phase 3 C-a: the filter commands take effect here, every pair changes state (excluded, deferred, admitted) in the
+        // fixed order of `advancePairStates`, and the switched and removed energies at x0 are booked with this piece.
+        let transitions = trial.advancePairStates(x0: x0, frames: frames0)
+        let admissions = transitions.externalAdmissions
         let diagnostics = configuration.diagnostics
         var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
         if diagnostics.ledger && intervals != windowIntervals {
@@ -2474,7 +2599,7 @@ struct World {
                     - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
             }
         }
-        let y = trial.bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity * $0.weightRatio) }
+        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
         var seedRounds = 0
         var seedConstraints: [WorldSeedConstraint] = []
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
@@ -2491,6 +2616,8 @@ struct World {
             record.inputFills = trial.bodies.map(\.kernel.fill)
             record.inputGrabs = trial.bodies.map(\.kernel.grab)
             record.inputHands = trial.hands.anchors
+            record.inputPairFilter = trial.pairFilter
+            record.inputMoles = gasPiece.indices.map { b in gasPiece[b].flatMap { input in trial.gas.cell(b).map { $0.moles + input.total } } }
             return .failed(record)
         }
         let z: [[Vec2]]
@@ -2505,7 +2632,10 @@ struct World {
             guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
             z = found
         }
-        let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1)
+        // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
+        // are geometric and do not see them.
+        let friction = trial.frictionFrames(x0: x0, external: frames0)
+        let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1, friction: friction)
         guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }
         let x = x0.indices.map { b in
             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
@@ -2530,6 +2660,9 @@ struct World {
             ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
             : (gas: .nan, hand: .nan)
         let handRecord = trial.handRecord(x0: x0, x1: x)
+        let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
+        let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
+        let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2549,6 +2682,7 @@ struct World {
         trial.inputStartGrabs = trial.bodies.map(\.kernel.grab)
         trial.inputs.clearGrabSwitches()
         trial.hands.commitPiece()
+        let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
         diagnostic.splitDepth = splitDepth
@@ -2564,8 +2698,9 @@ struct World {
         diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }
         diagnostic.windowIntervals = intervals
         diagnostic.pairAdmissions = admissions
-        diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) }
-        diagnostic.deferredPairs = pairAdmitted.reduce(0) { $0 + $1.filter { !$0 }.count }
+        diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) } + transitions.admissionEnergy
+        diagnostic.deferredPairs = deferredExternalPairs
+        transitions.apply(to: &diagnostic, world: self)
         diagnostic.polylineLegs = accepted.polylineLegs
         diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil
         diagnostic.inputTime = inputTime
@@ -2574,6 +2709,14 @@ struct World {
         diagnostic.gasInputWork = inputWork.gas
         diagnostic.handWork = inputWork.hand
         if let handRecord { handRecord.apply(to: &diagnostic) }
+        diagnostic.frictionFrames = friction.count
+        diagnostic.frictionDissipation = frictionDissipation
+        diagnostic.frictionInputWork = frictionInputWork
+        if !gas.isEmpty {
+            diagnostic.gasInputWork += gasWork
+            diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
+                                            readings: diagnostics.segmentState ? gasReadings(inputs: gasPiece) : [], events: gasEvents)
+        }
         if diagnostics.segmentState {
             diagnostic.grabForces = bodies.indices.map { b in
                 inputStartGrabs[b].flatMap { grab in
@@ -2626,6 +2769,7 @@ struct World {
         }
         inputs.layOut(at: inputTime, frame: dt, fills: bodies.map(\.kernel.fill))
         hands.layOut(at: inputTime, frame: dt)
+        layOutGas(at: inputTime, frame: dt)
         let h = dt / Double(substeps)
         var splits: [WorldStopReason] = []
         for _ in 0..<substeps {
@@ -2689,7 +2833,7 @@ struct World {
         var crossGap: Double?
         let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
         for a in bodies.indices {
-            for b in bodies.indices where b > a {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
                 let gap = min(
                     Self.minimumGap(points: bodies[a].boundaryVertices.map { bodyPositions[a][$0] }, rings: bodies[b].kernel.reference.rings, positions: bodyPositions[b]),
                     Self.minimumGap(points: bodies[b].boundaryVertices.map { bodyPositions[b][$0] }, rings: bodies[a].kernel.reference.rings, positions: bodyPositions[a])
@@ -2715,7 +2859,7 @@ struct World {
         }
         var groundGap: Double?
         if let ground = configuration.ground {
-            for b in bodies.indices {
+            for b in bodies.indices where pairFilter.groundAdmitted[b] {
                 let gap = bodies[b].boundaryVertices.map { bodyPositions[b][$0].y - ground.y }.min() ?? .infinity
                 groundGap = min(groundGap ?? gap, gap)
                 counts.groundRows += groundContact(layout: layout, positions: positions, body: b, ground: ground).rows.count
@@ -3095,5 +3239,995 @@ extension World {
             }
         }
         return WorldHandRecord(work: diagnostics.ledger ? work : .nan, dissipation: diagnostics.ledger ? dissipation : .nan, readings: readings)
+    }
+}
+
+// MARK: Friction (phase 3 A)
+
+/// One smooth-Coulomb friction frame frozen at a piece start x0 (design A.2), in world identity so that every island of
+/// the piece can map it into its own index space: particle k is `indices[k]` of body `owners[k]` (owner >= 0) or node
+/// `indices[k]` of external geometry -1-owner. Particle 0 is the source q (coefficient 1), the others the target points
+/// (coefficients -beta); s(x) = tangent . Sum_k coefficients[k] (x_k - startPositions[k]). External nodes are prescribed:
+/// their start positions are those of W0 and the Newton positions those of W1, so W1 - W0 lands in the constant part.
+struct WorldFrictionFrame {
+    enum Kind: Equatable {
+        case cross
+        case external
+        case ground
+    }
+
+    let kind: Kind
+    let owners: [Int]
+    let indices: [Int]
+    let coefficients: [Double]
+    let startPositions: [Vec2]
+    let normal: Vec2
+    let tangent: Vec2
+    let normalForce: Double
+    let mu: Double
+    /// (source owner, source index, target) with body owners 0..<B, external k as B + k and the ground as B + E; the
+    /// frames of a piece are in ascending key order.
+    let key: [Int]
+}
+
+extension World {
+    /// Friction frames of the admitted contacts at the piece start x0 with the external geometry at `frames0` (design A.2):
+    /// for every contact direction with an active target within h, lambda_q, n_q and t_q from the net gradient of that
+    /// direction's integral at the source q (PP correction included, `FrictionFrame.pointTarget`), beta from the closest
+    /// active target edge; the ground frames from the ground barrier. Directions: A -> B and B -> A of body pairs
+    /// (`balloonFriction`, kappa_q = mu_AB w_q / (2h)), I(A -> W) and I(W -> A) of every admitted body-external pair and the
+    /// ground (`windowFriction`, kappa_q = mu_A w_q / (2h) and mu_A w_q / h). Only admitted pairs have frames: a deferred or
+    /// excluded body-external, body-body or ground pair has none (phase 3 C-a states, taken after the piece-start
+    /// transitions `advancePairStates`, so a pair admitted at this piece start has frames in this piece). Ordered by
+    /// (source owner, source index, target). Empty when both coefficients are 0.
+    func frictionFrames(x0: [[Vec2]], external frames0: [ExternalFrame]) -> [WorldFrictionFrame] {
+        let muBall = configuration.balloonFriction
+        let muWindow = configuration.windowFriction
+        if muBall == 0.0 && muWindow == 0.0 { return [] }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames0)
+        let positions = islandPositions(layout: layout, bodyPositions: x0, external: frames0)
+        let h0 = SelfContactBarrier.activationDistance
+        let bodyCount = bodies.count
+        let externalCount = frames0.count
+        func identity(_ particle: Int) -> (owner: Int, index: Int) {
+            if particle < layout.obstacleNodeOffsets.first ?? layout.particleCount {
+                let k = layout.particleOffsets.lastIndex { $0 <= particle }!
+                return (layout.bodyIndices[k], particle - layout.particleOffsets[k])
+            }
+            let k = layout.obstacleNodeOffsets.lastIndex { $0 <= particle }!
+            return (-1 - k, particle - layout.obstacleNodeOffsets[k])
+        }
+        var frames: [WorldFrictionFrame] = []
+        func add(_ frame: FrictionFrame?, kind: WorldFrictionFrame.Kind, mu: Double, target: Int) {
+            guard let frame else { return }
+            let ids = frame.particles.map(identity)
+            let source = ids[0]
+            frames.append(WorldFrictionFrame(
+                kind: kind, owners: ids.map(\.owner), indices: ids.map(\.index), coefficients: frame.coefficients,
+                startPositions: frame.startPositions, normal: frame.normal, tangent: frame.tangent,
+                normalForce: frame.normalForce, mu: mu,
+                key: [source.owner >= 0 ? source.owner : bodyCount - 1 - source.owner, source.index, target]
+            ))
+        }
+        func inside(_ p: Vec2, _ box: (lower: Vec2, upper: Vec2)) -> Bool {
+            p.x >= box.lower.x - h0 && p.x <= box.upper.x + h0 && p.y >= box.lower.y - h0 && p.y <= box.upper.y + h0
+        }
+        let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
+        if muBall > 0.0 {
+            for a in layout.bodyIndices.indices {
+                // Only admitted body pairs (phase 3 C-a): an excluded pair is in no energy and not in one island, a deferred
+                // pair carries E_sep instead of the barrier (design A.3; the frame layout indexes bodies as the World does).
+                for b in layout.bodyIndices.indices where b != a && pairFilter.bodyAdmitted[a][b] && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
+                    let mu = Self.pairShearModulus(bodies[a].shearModulusMu2D, bodies[b].shearModulusMu2D)
+                    for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
+                        add(FrictionFrame.pointTarget(
+                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / (2.0 * h0),
+                            target: layout.bodyTargets[b]
+                        ), kind: .cross, mu: muBall, target: b)
+                    }
+                }
+            }
+        }
+        if muWindow > 0.0 {
+            for k in 0..<externalCount {
+                let box = Self.bounds(layout.obstacleSources[k], positions: positions)
+                for a in layout.bodyIndices.indices where layout.admitted[a][k] && Self.boxesOverlap(boxes[a], box, margin: h0) {
+                    guard let sides = externalSides(layout: layout, positions: positions, body: a, obstacle: k, frame: frames0[k]) else { continue }
+                    let mu = bodies[a].shearModulusMu2D
+                    if !sides.externalTarget.edges.isEmpty {
+                        for (i, q) in sides.sources.enumerated() {
+                            add(FrictionFrame.pointTarget(
+                                positions: positions, source: q, kappa: mu * sides.weights[i] / (2.0 * h0), target: sides.externalTarget
+                            ), kind: .external, mu: muWindow, target: bodyCount + k)
+                        }
+                    }
+                    if !sides.target.edges.isEmpty {
+                        let targetBox = Self.bounds(sides.target.edges.flatMap { [$0.a, $0.b] }, positions: positions)
+                        for (j, node) in layout.obstacleSources[k].enumerated() where inside(positions[node], targetBox) {
+                            add(FrictionFrame.pointTarget(
+                                positions: positions, source: node, kappa: mu * frames0[k].weights[j] / (2.0 * h0), target: sides.target
+                            ), kind: .external, mu: muWindow, target: a)
+                        }
+                    }
+                }
+            }
+            if let ground = configuration.ground {
+                for a in layout.bodyIndices.indices where pairFilter.groundAdmitted[a] && boxes[a].lower.y - ground.y < h0 {
+                    let mu = bodies[a].shearModulusMu2D
+                    for (local, q) in layout.bodySources[a].enumerated() {
+                        add(FrictionFrame.ground(
+                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / h0, ground: ground
+                        ), kind: .ground, mu: muWindow, target: bodyCount + externalCount)
+                    }
+                }
+            }
+        }
+        return frames.sorted { $0.key.lexicographicallyPrecedes($1.key) }
+    }
+
+    /// The frames whose bodies belong to `layout`, as friction rows in its index space (a frame joins bodies that are within
+    /// h at x0, so they share the piece's island).
+    func islandFrictionRows(_ frames: [WorldFrictionFrame], layout: IslandLayout, h: Double) -> [FrictionRow] {
+        var rows: [FrictionRow] = []
+        for frame in frames {
+            var particles: [Int] = []
+            var present = 0
+            var absent = 0
+            for (owner, index) in zip(frame.owners, frame.indices) {
+                if owner < 0 {
+                    particles.append(layout.obstacleNodeOffsets[-1 - owner] + index)
+                } else if let k = layout.bodyIndices.firstIndex(of: owner) {
+                    particles.append(layout.particleOffsets[k] + index)
+                    present += 1
+                } else {
+                    absent += 1
+                }
+            }
+            if present == 0 { continue }
+            precondition(absent == 0, "a friction frame joins bodies of different islands")
+            rows.append(FrictionRow(
+                frame: FrictionFrame(
+                    particles: particles, coefficients: frame.coefficients, startPositions: frame.startPositions,
+                    normal: frame.normal, tangent: frame.tangent, normalForce: frame.normalForce
+                ),
+                mu: frame.mu, creepSpeed: configuration.frictionCreepSpeed, h: h
+            ))
+        }
+        return rows
+    }
+
+    /// Newton tolerance of the slip correction J_q d of every friction row, as a fraction of eps = v_eps h.
+    static let frictionCorrectionFraction = 1e-3
+
+    /// Passes of the slip-state prediction in `frictionDirection`.
+    static let frictionPredictionPasses = 4
+
+    /// Newton direction with the slip state predicted (a primal active-set step). On the sliding branch (|s| >= eps) the
+    /// friction curvature is 0, so the exact Newton step `exact` carries a sliding frame straight through its sticking
+    /// well (width eps = v_eps h, curvature 2 mu lambda/eps), and the line search then only accepts steps of order eps:
+    /// one well per outer iteration. Here every sliding frame whose predicted slip s + J d enters |s| < eps or changes
+    /// sign is modelled on its sticking branch for this step: its term is replaced by the quadratic
+    /// Q(s) = mu lambda (eps/3 + s^2/eps) (the stick branch of f0 without its cubic term, Q >= mu lambda f0(|s|), equal at
+    /// s = 0), i.e. slope 2 mu lambda s/eps and curvature 2 mu lambda/eps, and the system is solved again; the prediction
+    /// is repeated with the new direction (a frame once predicted stays predicted) for at most
+    /// `frictionPredictionPasses` passes. Only the direction changes: energy, gradient, line search and acceptance use
+    /// the exact potential, and `solveIsland` declares convergence only on an exact direction (`predicted == 0`).
+    /// Falls back to `exact` when no frame is predicted or a solve fails.
+    func frictionDirection(
+        system: GlobalEnergySystem, friction: [FrictionRow], positions: [Vec2], layout: IslandLayout,
+        pattern: inout GlobalSparsePattern, exact: [Double]
+    ) -> (solution: [Double], predicted: Int) {
+        struct Sliding {
+            let row: Int
+            let slip: Double
+            let slope: Double
+            let jacobian: [GlobalEnergyJacobianEntry]
+        }
+        var sliding: [Sliding] = []
+        for (index, row) in friction.enumerated() {
+            let s = row.slip(positions: positions)
+            if abs(s) < row.epsilon { continue }
+            var jacobian: [GlobalEnergyJacobianEntry] = []
+            for (k, particle) in row.frame.particles.enumerated() {
+                let base = layout.dofByParticle[particle]
+                if base < 0 { continue }
+                let value = row.frame.tangent * row.frame.coefficients[k]
+                if value.x != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
+                if value.y != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
+            }
+            if jacobian.isEmpty { continue }
+            sliding.append(Sliding(row: index, slip: s, slope: row.mu * row.frame.normalForce * (s > 0.0 ? 1.0 : -1.0), jacobian: jacobian))
+        }
+        var predicted = Array(repeating: false, count: sliding.count)
+        var solution = exact
+        var count = 0
+        for _ in 0..<World.frictionPredictionPasses {
+            var changed = false
+            for (k, frame) in sliding.enumerated() where !predicted[k] {
+                let next = frame.slip + frame.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
+                if next * frame.slip <= 0.0 || abs(next) < friction[frame.row].epsilon {
+                    predicted[k] = true
+                    changed = true
+                    count += 1
+                }
+            }
+            if !changed { break }
+            var model = system
+            for (k, frame) in sliding.enumerated() where predicted[k] {
+                let row = friction[frame.row]
+                let scale = row.mu * row.frame.normalForce
+                for entry in frame.jacobian { model.baseGradient[entry.dof] -= frame.slope * entry.value }
+                model.lowRankRows.append(GlobalLowRankRow(
+                    firstDerivative: 2.0 * scale * frame.slip / row.epsilon, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
+                ))
+            }
+            guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false) else {
+                return (exact, 0)
+            }
+            solution = linear.solution
+        }
+        return (solution, count)
+    }
+
+    /// Adds D_fric = Sum mu*lambda*f0(|s|) to an island system: energy, the full gradient, the sliding-branch gradient as
+    /// base gradient and one Schur row per sticking frame (P3-M: no row where f1' = 0). Returns the row count.
+    static func addFriction(_ friction: [FrictionRow], positions: [Vec2], layout: IslandLayout, to system: inout GlobalEnergySystem) -> Int {
+        var count = 0
+        for row in friction {
+            let contribution = row.evaluate(positions: positions, dofByParticle: layout.dofByParticle)
+            system.energy += contribution.energy
+            for entry in contribution.baseGradient {
+                system.gradient[entry.dof] += entry.value
+                system.baseGradient[entry.dof] += entry.value
+            }
+            for lowRank in contribution.rows {
+                for entry in lowRank.jacobian { system.gradient[entry.dof] += lowRank.firstDerivative * entry.value }
+                system.lowRankRows.append(lowRank)
+            }
+            count += contribution.rows.count
+        }
+        return count
+    }
+
+    /// frictionDissipation of a piece: Sum mu*lambda*f1(|s(x1)|)*|s(x1)| over its frames at the committed end state with
+    /// the external geometry at W1 (the friction force implicit Euler applies times the slip, >= 0).
+    func frictionDissipation(_ frames: [WorldFrictionFrame], x1: [[Vec2]], external frames1: [ExternalFrame], h: Double) -> Double {
+        if frames.isEmpty { return 0.0 }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames1)
+        let positions = islandPositions(layout: layout, bodyPositions: x1, external: frames1)
+        return islandFrictionRows(frames, layout: layout, h: h).reduce(0.0) { $0 + $1.dissipation(positions: positions) }
+    }
+
+    /// frictionInputWork of a piece: s_q(x1) = J dx_free + c_q with c_q = t . Sum_k coefficients[k] (W1_k - W0_k) over the
+    /// prescribed particles (no DOF), so the friction force implicit Euler applies does -frictionDissipation +
+    /// Sum_q mu*lambda_q*f1(|s_q|)*sgn(s_q)*c_q on the free DOFs; the second sum is the input of the moving geometry.
+    func frictionInputWork(_ frames: [WorldFrictionFrame], x1: [[Vec2]], external frames1: [ExternalFrame], h: Double) -> Double {
+        if frames.isEmpty { return 0.0 }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames1)
+        let positions = islandPositions(layout: layout, bodyPositions: x1, external: frames1)
+        return islandFrictionRows(frames, layout: layout, h: h).reduce(0.0) { total, row in
+            var prescribed = Vec2.zero
+            for (k, particle) in row.frame.particles.enumerated() where layout.dofByParticle[particle] < 0 {
+                prescribed += (positions[particle] - row.frame.startPositions[k]) * row.frame.coefficients[k]
+            }
+            let c = Vec2.dot(row.frame.tangent, prescribed)
+            if c == 0.0 { return total }
+            let s = row.slip(positions: positions)
+            let sign: Double = s > 0.0 ? 1.0 : (s < 0.0 ? -1.0 : 0.0)
+            return total + row.mu * row.frame.normalForce * SmoothCoulomb.f1(abs(s), epsilon: row.epsilon) * sign * c
+        }
+    }
+}
+
+// MARK: Phase 3 C-a layer filter, pair states and the separation potential (design C.2, C.3)
+
+/// Layer of a body (1.x `BalloonLayer`): behind the windows, the window layer, in front of the windows.
+enum WorldLayer: Int, Sendable {
+    case back
+    case normal
+    case front
+}
+
+/// State of one object pair (design C.2): `excluded` while its filter fails, `deferred` while the filter holds but the
+/// pair has not been strictly legal at a piece start, `admitted` in the energy, the CCD and the acceptance check.
+enum WorldPairState: String, Sendable {
+    case excluded
+    case deferred
+    case admitted
+}
+
+/// A pair of the World: two bodies (a < b), a body and an external geometry (polyline or window), a body and the ground.
+enum WorldPairKey: Equatable, Sendable {
+    case bodies(Int, Int)
+    case external(body: Int, external: Int)
+    case ground(body: Int)
+}
+
+/// One pair transition at a piece start, booked with that piece. `switchedEnergy` is the contact potential the transition
+/// switches on (+E_pair(x0) on admission) or removes (-E_pair(x0) when an admitted pair is excluded), 0 otherwise;
+/// `separationSwitched` is the separation potential of a body pair switched on when it enters the deferred state
+/// (+E_sep(x0)) or removed when it leaves it (-E_sep(x0), 0 at admission, where the domains are disjoint). `block` tells
+/// why a pair entering the deferred state is not strictly legal at x0.
+struct WorldPairTransition: Equatable, Sendable {
+    var time: Double
+    var pair: WorldPairKey
+    var from: WorldPairState
+    var to: WorldPairState
+    var block: WorldPairBlock?
+    var switchedEnergy: Double
+    var separationSwitched: Double
+}
+
+/// Filter inputs and pair admissions of the World (design C.3). Filters: two bodies interact while they share a layer and
+/// neither is being removed; a body and a window while the body is in the window's layer (a removing body keeps its
+/// windows, as in 1.x); a body and a polyline or the ground (the screen-boundary class) while the body is not being
+/// removed, whatever its layer. The admissions of body-external pairs stay in `World.pairAdmitted`.
+struct WorldPairFilter {
+    var layers: [WorldLayer]
+    var removing: [Bool]
+    /// [a][b], symmetric; the diagonal is unused.
+    var bodyAdmitted: [[Bool]]
+    var groundAdmitted: [Bool]
+    /// Layer and removal commands waiting for the next piece start (a failed piece leaves them waiting).
+    var pendingLayers: [WorldLayer?]
+    var pendingRemoving: [Bool?]
+    /// Every transition in order (body pairs, then body-external pairs, then ground pairs at each piece start).
+    var transitions: [WorldPairTransition] = []
+
+    init(layers: [WorldLayer]) {
+        self.layers = layers
+        removing = Array(repeating: false, count: layers.count)
+        bodyAdmitted = layers.indices.map { a in layers.indices.map { b in layers[a] == layers[b] } }
+        groundAdmitted = Array(repeating: true, count: layers.count)
+        pendingLayers = Array(repeating: nil, count: layers.count)
+        pendingRemoving = Array(repeating: nil, count: layers.count)
+    }
+}
+
+/// Pair transitions of one piece start (`World.advancePairStates`), filled into its diagnostic.
+struct WorldPairTransitionRecord {
+    var transitions: [WorldPairTransition] = []
+    /// Body-external admissions in the phase-2 event form (`WorldSegmentDiagnostic.pairAdmissions`).
+    var externalAdmissions: [WorldPairEvent] = []
+    /// Admission energy of body-body and ground pairs (the body-external ones are in `externalAdmissions`).
+    var admissionEnergy = 0.0
+    var releaseEnergy = 0.0
+    var separationAdmission = 0.0
+    var separationRelease = 0.0
+
+    func apply(to diagnostic: inout WorldSegmentDiagnostic, world: World) {
+        diagnostic.pairTransitions = transitions
+        diagnostic.releaseEnergy = releaseEnergy
+        diagnostic.separationAdmission = separationAdmission
+        diagnostic.separationRelease = separationRelease
+        diagnostic.layers = world.pairFilter.layers
+        diagnostic.deferredBodyPairs = world.deferredBodyPairs.count
+        diagnostic.separationEnergy = world.configuration.diagnostics.segmentState
+            ? world.separationEnergy(positions: world.bodies.map(\.kernel.state.positions)) : .nan
+    }
+}
+
+extension World {
+    // MARK: Filters and states
+
+    func bodyPairFilter(_ a: Int, _ b: Int, _ filter: WorldPairFilter) -> Bool {
+        filter.layers[a] == filter.layers[b] && !filter.removing[a] && !filter.removing[b]
+    }
+
+    func externalPairFilter(body b: Int, external k: Int, _ filter: WorldPairFilter) -> Bool {
+        k < configuration.obstacles.count ? !filter.removing[b] : filter.layers[b] == configuration.windows[k - configuration.obstacles.count].layer
+    }
+
+    func groundPairFilter(body b: Int, _ filter: WorldPairFilter) -> Bool { !filter.removing[b] }
+
+    private static func state(filter: Bool, admitted: Bool) -> WorldPairState {
+        admitted ? .admitted : (filter ? .deferred : .excluded)
+    }
+
+    func pairState(_ a: Int, _ b: Int) -> WorldPairState {
+        Self.state(filter: bodyPairFilter(a, b, pairFilter), admitted: pairFilter.bodyAdmitted[a][b])
+    }
+
+    func pairState(body b: Int, external k: Int) -> WorldPairState {
+        Self.state(filter: externalPairFilter(body: b, external: k, pairFilter), admitted: pairAdmitted[b][k])
+    }
+
+    func groundPairState(body b: Int) -> WorldPairState {
+        Self.state(filter: groundPairFilter(body: b, pairFilter), admitted: pairFilter.groundAdmitted[b])
+    }
+
+    var layers: [WorldLayer] { pairFilter.layers }
+
+    /// Deferred body pairs (a < b) in ascending order.
+    var deferredBodyPairs: [(Int, Int)] {
+        var pairs: [(Int, Int)] = []
+        for a in bodies.indices {
+            for b in bodies.indices where b > a && !pairFilter.bodyAdmitted[a][b] && bodyPairFilter(a, b, pairFilter) { pairs.append((a, b)) }
+        }
+        return pairs
+    }
+
+    var deferredExternalPairs: Int {
+        bodies.indices.reduce(0) { total, b in
+            total + (0..<externalCount).filter { !pairAdmitted[b][$0] && externalPairFilter(body: b, external: $0, pairFilter) }.count
+        }
+    }
+
+    // MARK: Commands (the one transition interface; P3-H retreat and P3-G connections issue the same commands)
+
+    /// Layer command: takes effect at the next piece start together with the pair transitions it causes, and is committed
+    /// with that piece (a failed piece leaves it waiting), so a snapshot never shows a layer with the other layer's pairs.
+    mutating func setLayer(_ layer: WorldLayer, body: Int) {
+        pairFilter.pendingLayers[body] = layer
+    }
+
+    /// Removal command (1.x `isRemoving`), taking effect like `setLayer`.
+    mutating func setRemoving(_ removing: Bool, body: Int) {
+        pairFilter.pendingRemoving[body] = removing
+    }
+
+    // MARK: Strict legality of a body pair
+
+    /// First reason the body pair (a, b) is not strictly legal at `positions` (boundary intersection, a boundary vertex of
+    /// one in the other's material: containment; a body inside the other's hole is legal), or nil with E_AB there
+    /// (infinite: touching).
+    func bodyPairBlock(_ a: Int, _ b: Int, positions: [[Vec2]]) -> (block: WorldPairBlock?, energy: Double?) {
+        let ringsA = bodies[a].kernel.reference.rings, ringsB = bodies[b].kernel.reference.rings
+        if Self.ringSetsIntersect(ringsA, positions[a], ringsB, positions[b]) { return (.boundariesIntersect, nil) }
+        if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: ringsB, positions: positions[b]) })
+            || bodies[b].boundaryVertices.contains(where: { Self.pointInMaterial(positions[b][$0], rings: ringsA, positions: positions[a]) }) {
+            return (.materialContainment, nil)
+        }
+        let energy = bodyPairEnergy(a, b, positions: positions)
+        return energy.isFinite ? (nil, energy) : (.touching, nil)
+    }
+
+    /// E_AB of bodies a and b at `positions` (whether or not the pair is admitted).
+    func bodyPairEnergy(_ a: Int, _ b: Int, positions: [[Vec2]]) -> Double {
+        let layout = makeLayout(bodyIndices: [a, b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[a], positions[b]], external: [])
+        return crossContact(layout: layout, positions: island, first: 0, second: 1).energy
+    }
+
+    /// E_ground of body b at `positions` (whether or not the pair is admitted); infinite at or below the ground.
+    func groundPairEnergy(_ b: Int, positions: [[Vec2]]) -> Double {
+        guard let ground = configuration.ground else { return 0.0 }
+        let layout = makeLayout(bodyIndices: [b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[b]], external: [])
+        return groundContact(layout: layout, positions: island, body: 0, ground: ground).energy
+    }
+
+    // MARK: Separation potential of deferred body pairs
+
+    /// E_sep = P_sep Hub(A_ov; A_c) of the pair (a, b): P_sep = F_sep / l_ref with l_ref = 2 sqrt(A_normal / pi) of the
+    /// smaller body (A_normal: its normal reference area), F_sep = 0.1 N, A_c = 1 cm^2 (P3ContactMath defaults).
+    func separationPotential(_ a: Int, _ b: Int) -> SeparationPotential {
+        SeparationPotential(
+            pressure: SeparationPotential.pressure(normalAreas: [bodies[a].kernel.reference.fillCurve.normalArea, bodies[b].kernel.reference.fillCurve.normalArea]),
+            saturationArea: SeparationPotential.defaultSaturationArea
+        )
+    }
+
+    /// E_sep of every deferred body pair of the island, in the island index space (local pairs ascending): A_ov is the
+    /// overlap of the two material domains (outer rings minus holes) with its exact vertex Jacobian (P3ContactMath
+    /// `PolygonOverlapMath`); the quadratic segment gives one Schur row on grad A_ov, the linear segment only the gradient
+    /// (design C.2 drops the Hessian of A_ov itself). It enters no CCD and no acceptance check.
+    func separationContributions(layout: IslandLayout, positions: [Vec2]) -> [P3Contribution] {
+        var terms: [P3Contribution] = []
+        for first in layout.bodyIndices.indices {
+            for second in layout.bodyIndices.indices where second > first {
+                let a = layout.bodyIndices[first], b = layout.bodyIndices[second]
+                guard !pairFilter.bodyAdmitted[a][b] && bodyPairFilter(a, b, pairFilter) else { continue }
+                let overlap = PolygonOverlapMath.overlap(positions: positions, first: layout.bodyRings[first], second: layout.bodyRings[second])
+                if overlap.area <= 0.0 { continue }
+                terms.append(separationPotential(a, b).evaluate(overlap: overlap, dofByParticle: layout.dofByParticle))
+            }
+        }
+        return terms
+    }
+
+    func addSeparationTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {
+        for contribution in separationContributions(layout: layout, positions: positions) {
+            system.energy += contribution.energy
+            for entry in contribution.baseGradient {
+                system.gradient[entry.dof] += entry.value
+                system.baseGradient[entry.dof] += entry.value
+            }
+            for row in contribution.rows {
+                for entry in row.jacobian { system.gradient[entry.dof] += row.firstDerivative * entry.value }
+                system.lowRankRows.append(row)
+            }
+        }
+    }
+
+    /// E_sep of the deferred pair (a, b) at `positions` (0 when the material domains do not overlap).
+    func separationEnergy(_ a: Int, _ b: Int, positions: [[Vec2]]) -> Double {
+        let layout = makeLayout(bodyIndices: [a, b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[a], positions[b]], external: [])
+        let overlap = PolygonOverlapMath.overlap(positions: island, first: layout.bodyRings[0], second: layout.bodyRings[1])
+        return overlap.area > 0.0 ? separationPotential(a, b).energy(area: overlap.area) : 0.0
+    }
+
+    /// Sum of E_sep over the deferred body pairs at `positions`.
+    func separationEnergy(positions: [[Vec2]]) -> Double {
+        deferredBodyPairs.reduce(0.0) { $0 + separationEnergy($1.0, $1.1, positions: positions) }
+    }
+
+    // MARK: CCD pair filter
+
+    /// Owner-pair filter of the CCD edge list of `layout` (owners: local body index, or -1-k for polyline k): only admitted
+    /// body pairs and admitted body-polyline pairs are tested. Nil when every such pair of the island is admitted, so the
+    /// CCD is then the unfiltered one (bitwise the phase-2 path). Window CCD lists filter their own pairs.
+    func ccdOwnerFilter(layout: IslandLayout) -> ((Int, Int) -> Bool)? {
+        let bodyIndices = layout.bodyIndices
+        let polylines = configuration.obstacles.count
+        let allAdmitted = bodyIndices.allSatisfy { a in
+            bodyIndices.allSatisfy { b in a == b || pairFilter.bodyAdmitted[a][b] } && (0..<polylines).allSatisfy { pairAdmitted[a][$0] }
+        }
+        if allAdmitted { return nil }
+        let bodyAdmitted = pairFilter.bodyAdmitted
+        let externalAdmitted = pairAdmitted
+        return { first, second in
+            if first >= 0 && second >= 0 { return bodyAdmitted[bodyIndices[first]][bodyIndices[second]] }
+            let (owner, external) = first >= 0 ? (first, second) : (second, first)
+            return externalAdmitted[bodyIndices[owner]][-1 - external]
+        }
+    }
+
+    // MARK: Transitions at a piece start
+
+    /// Applies the waiting filter commands on the trial and moves every pair to its new state at the piece start x0, in
+    /// the fixed order body pairs (a < b ascending), body-external pairs (body, then external ascending), ground pairs
+    /// (body ascending):
+    /// - admitted -> excluded: the pair's potential leaves at once, -E_pair(x0) is booked as `releaseEnergy`;
+    /// - deferred -> excluded: a body pair's E_sep(x0) leaves, booked as `separationRelease`;
+    /// - excluded -> deferred: recorded with the reason it is not strictly legal at x0, if so; a body pair's E_sep(x0) is
+    ///   switched on and booked as `separationAdmission` (the same switch rule as `admissionEnergy`);
+    /// - deferred -> admitted when strictly legal at x0 (boundaries apart, no material containment, finite E_pair): the
+    ///   potential switched on is booked as `admissionEnergy`, a body pair's E_sep(x0) (0 there) as `separationRelease`.
+    /// Positions and velocities are not touched: only forces jump.
+    mutating func advancePairStates(x0: [[Vec2]], frames: [ExternalFrame]) -> WorldPairTransitionRecord {
+        let before = pairFilter
+        for b in bodies.indices {
+            if let layer = pairFilter.pendingLayers[b] { pairFilter.layers[b] = layer }
+            if let removing = pairFilter.pendingRemoving[b] { pairFilter.removing[b] = removing }
+            pairFilter.pendingLayers[b] = nil
+            pairFilter.pendingRemoving[b] = nil
+        }
+        var record = WorldPairTransitionRecord()
+        func add(_ pair: WorldPairKey, _ from: WorldPairState, _ to: WorldPairState, block: WorldPairBlock? = nil, switched: Double = 0.0, separation: Double = 0.0) {
+            record.transitions.append(WorldPairTransition(time: time, pair: pair, from: from, to: to, block: block, switchedEnergy: switched, separationSwitched: separation))
+        }
+        for a in bodies.indices {
+            for b in bodies.indices where b > a {
+                let old = Self.state(filter: bodyPairFilter(a, b, before), admitted: before.bodyAdmitted[a][b])
+                if !bodyPairFilter(a, b, pairFilter) {
+                    switch old {
+                    case .admitted:
+                        let energy = bodyPairEnergy(a, b, positions: x0)
+                        record.releaseEnergy -= energy
+                        add(.bodies(a, b), old, .excluded, switched: -energy)
+                    case .deferred:
+                        let energy = separationEnergy(a, b, positions: x0)
+                        record.separationRelease -= energy
+                        add(.bodies(a, b), old, .excluded, separation: -energy)
+                    case .excluded:
+                        break
+                    }
+                    pairFilter.bodyAdmitted[a][b] = false
+                    pairFilter.bodyAdmitted[b][a] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let check = bodyPairBlock(a, b, positions: x0)
+                let separation = separationEnergy(a, b, positions: x0)
+                if old == .excluded {
+                    record.separationAdmission += separation
+                    add(.bodies(a, b), .excluded, .deferred, block: check.block, separation: separation)
+                }
+                guard check.block == nil, let energy = check.energy else { continue }
+                record.admissionEnergy += energy
+                record.separationRelease -= separation
+                pairFilter.bodyAdmitted[a][b] = true
+                pairFilter.bodyAdmitted[b][a] = true
+                add(.bodies(a, b), .deferred, .admitted, switched: energy, separation: -separation)
+            }
+        }
+        for b in bodies.indices {
+            for k in 0..<externalCount {
+                let old = Self.state(filter: externalPairFilter(body: b, external: k, before), admitted: pairAdmitted[b][k])
+                if !externalPairFilter(body: b, external: k, pairFilter) {
+                    if old == .admitted {
+                        let layout = makeLayout(bodyIndices: [b], external: frames)
+                        let island = islandPositions(layout: layout, bodyPositions: [x0[b]], external: frames)
+                        let energy = externalContact(layout: layout, positions: island, body: 0, obstacle: k, external: frames).energy
+                        record.releaseEnergy -= energy
+                        add(.external(body: b, external: k), old, .excluded, switched: -energy)
+                    } else if old == .deferred {
+                        add(.external(body: b, external: k), old, .excluded)
+                    }
+                    pairAdmitted[b][k] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let check = pairBlock(body: b, external: k, positions: x0, frames: frames)
+                if old == .excluded {
+                    add(.external(body: b, external: k), .excluded, .deferred, block: check.block)
+                    pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
+                }
+                guard check.block == nil else { continue }
+                pairAdmitted[b][k] = true
+                let event = WorldPairEvent(time: time, body: b, external: k, admitted: true, block: nil, energy: check.energy)
+                record.externalAdmissions.append(event)
+                pairEvents.append(event)
+                add(.external(body: b, external: k), .deferred, .admitted, switched: check.energy ?? 0.0)
+            }
+        }
+        if configuration.ground != nil {
+            for b in bodies.indices {
+                let old = Self.state(filter: groundPairFilter(body: b, before), admitted: before.groundAdmitted[b])
+                if !groundPairFilter(body: b, pairFilter) {
+                    if old == .admitted {
+                        let energy = groundPairEnergy(b, positions: x0)
+                        record.releaseEnergy -= energy
+                        add(.ground(body: b), old, .excluded, switched: -energy)
+                    } else if old == .deferred {
+                        add(.ground(body: b), old, .excluded)
+                    }
+                    pairFilter.groundAdmitted[b] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let below = x0[b].contains { $0.y <= configuration.ground!.y }
+                let energy = below ? Double.infinity : groundPairEnergy(b, positions: x0)
+                let block: WorldPairBlock? = below ? .bodyInsideObstacle : (energy.isFinite ? nil : .touching)
+                if old == .excluded { add(.ground(body: b), .excluded, .deferred, block: block) }
+                guard block == nil else { continue }
+                record.admissionEnergy += energy
+                pairFilter.groundAdmitted[b] = true
+                add(.ground(body: b), .deferred, .admitted, switched: energy)
+            }
+        }
+        pairFilter.transitions.append(contentsOf: record.transitions)
+        return record
+    }
+}
+
+// MARK: Phase 3 D1 single-cell gas (design D.2, D.3; data and pure functions in WorldGas.swift)
+
+extension World {
+    /// Gas settings (1.x `PhysicsSettings` gas fields). The ambient enters the fill maps, so it changes only before the
+    /// first registration (environment channels are P3-E1).
+    mutating func setGasSettings(_ settings: WorldGasSettings) {
+        precondition(gas.isEmpty || (settings.ambientPressure == gas.settings.ambientPressure && settings.ambientDensity == gas.settings.ambientDensity),
+                     "the ambient of the gas maps is fixed once a body is registered")
+        gas.settings = settings
+    }
+
+    /// Registers `body` as a gas body with the committed moles n = N(fill; V_L) of its committed fill (softness 50, the
+    /// settings' ambient, the liquid volume V_L that the gas does not fill). Until its first gas input the body keeps its
+    /// committed fill and masses (bypass, GS1a); `molePath` switches the n and Phi path on at once (GS1b). The Q24 untie
+    /// arm starts armed only at or above 1% of the standard amounts (a body registered empty does not untie at once).
+    /// `standardRatio` is the archive restore (design D.2 `restoreBalloon(fill:)`, 1.x `spawn(restore:)`): the snapshot
+    /// `fillRatio` gives n = fillRatio n_std of the fixed standard, the Kernel fill becomes Phi(n) and the body is on the
+    /// mole path at once (its masses follow M(n) from the first piece; placing the restored body is P3-C1). A body with a
+    /// fill command still pending or laid out cannot be registered (its fill would leave Phi(n) on the bypass), and a wet
+    /// body must start at or above the liquid fill f_L.
+    mutating func registerGas(body: Int, registration: WorldGasRegistration, tied: Bool = true, molePath: Bool = false, liquidVolume: Double = 0.0,
+                              standardRatio: Double? = nil) {
+        precondition(liquidVolume >= 0.0 && liquidVolume.isFinite, "liquid volume must be finite and nonnegative")
+        precondition(inputs.pendingFills[body] == nil && !inputs.fillRates[body].pieces.contains { $0.end > inputTime && $0.rate != 0.0 },
+                     "register a gas body only without a pending or scheduled fill command (body \(body))")
+        if gas.cells.isEmpty {
+            gas.cells = Array(repeating: nil, count: bodies.count)
+            gas.channels = Array(repeating: GasRateChannel(), count: bodies.count)
+        }
+        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: liquidVolume)
+        let moles: Double
+        if let standardRatio {
+            precondition(standardRatio.isFinite && standardRatio > 0.0, "a restored gas body has a positive finite fillRatio")
+            moles = standardRatio * registration.standardMoles
+            bodies[body].kernel.setFill(map.fill(forMoles: moles))
+            bodies[body].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+            inputStartFills[body] = bodies[body].kernel.fill
+        } else {
+            precondition(bodies[body].kernel.fill >= map.liquidFill, "a wet gas body registers at or above the liquid fill f_L = \(map.liquidFill) (body \(body))")
+            moles = map.moles(atFill: bodies[body].kernel.fill)
+        }
+        precondition(moles.isFinite && moles > 0.0, "a gas body starts with positive finite moles")
+        let kernel = bodies[body].kernel
+        gas.cells[body] = WorldGasCell(
+            registration: registration, map: map, moles: moles, liquidVolume: liquidVolume, tied: tied,
+            untieArmed: moles >= WorldGasSettings.untieFraction * registration.standardMoles
+                || liquidVolume >= WorldGasSettings.untieFraction * registration.standardVolume, onMolePath: molePath || standardRatio != nil,
+            inertialMass: HandAnchor.inertialMass(kernel), weightRatio: bodies[body].weightRatio, initialMoles: moles
+        )
+    }
+
+    // MARK: Gas commands (1.x GasNetwork and PhysicsWorld.inflate, design D.2 table; every command arrives at inputTime)
+
+    private mutating func gasCommandCell(_ body: Int) -> WorldGasCell {
+        guard let cell = gas.cell(body) else { preconditionFailure("body \(body) has no gas registration") }
+        return cell
+    }
+
+    /// 1.x `PhysicsWorld.inflate`: an inflating command ties an open nozzle first when `autoTieOnInflate` is on and disarms
+    /// the untie (the moles are still below 1%, or the same piece would untie it again).
+    private mutating func autoTie(body: Int) {
+        guard var cell = gas.cell(body), gas.settings.autoTieOnInflate, !cell.tied else { return }
+        cell.tied = true
+        cell.untieArmed = false
+        gas.cells[body] = cell
+        gas.events.append(WorldGasEvent(time: inputTime, body: body, kind: .autoTie, moles: cell.moles))
+    }
+
+    /// Scheduled removals not yet applied (1.x `pendingRemoval`).
+    private func pendingRemoval(body: Int) -> Double {
+        let channel = gas.channels[body]
+        var sum = 0.0
+        for p in channel.pieces where p.rate < 0 { sum -= p.rate * max(0.0, p.end - max(p.start, inputTime)) }
+        for i in channel.impulses where i.amount < 0 && i.time >= inputTime { sum -= i.amount }
+        return sum
+    }
+
+    /// `inflate(.once)` (1.x `addPuff`): p V / RT over the single-puff smoothing; with over-inflation forbidden it is cut to the
+    /// room left to the standard gas goal (committed plus scheduled moles; the liquid takes its share of the capacity). A
+    /// zero smoothing is an impulse into the first piece.
+    mutating func gasInflateOnce(body: Int) {
+        let cell = gasCommandCell(body)
+        autoTie(body: body)
+        let settings = gas.settings
+        guard settings.ambientPressure > 0 else { return }
+        var n = settings.ambientPressure * settings.singleInflateVolume / settings.rt
+        if !settings.allowOverInflation {
+            n = min(n, max(cell.standardGasGoal - (cell.moles + gas.channels[body].remaining(after: inputTime)), 0.0))
+            if n <= 0 { return }
+        }
+        gas.channels[body].add(amount: n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+    }
+
+    /// `deflateOnce` (1.x `removePuff`, single chamber): p V / RT, at most the moles not yet scheduled for removal.
+    mutating func gasDeflateOnce(body: Int) {
+        let cell = gasCommandCell(body)
+        let settings = gas.settings
+        guard settings.ambientPressure > 0, settings.singleDeflateVolume > 0 else { return }
+        let n = min(settings.ambientPressure * settings.singleDeflateVolume / settings.rt, max(cell.moles - pendingRemoval(body: body), 0.0))
+        if n <= 0 { return }
+        gas.channels[body].add(amount: -n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+    }
+
+    /// `toStandard`, `toMax`, `toEmpty` (1.x `rampTotal`): linear to the gas goal (1 - V_L/V_goal) n_goal of the fixed
+    /// n_std or n_max = N(1) (exactly n_std and n_max without liquid; with liquid the gas completes one capacity, the 1.x
+    /// occupancy pricing; the proportional liquid drain of an over-full 1.x body needs the liquid channel, P3-E), or 0,
+    /// over the effective transition duration, from the committed plus scheduled moles. As in 1.x `PhysicsWorld.inflate`,
+    /// `toStandard` and `toMax` first tie an open nozzle; then `toMax` does nothing with over-inflation forbidden and
+    /// `toEmpty` nothing while inflating automatically.
+    mutating func gasRamp(body: Int, to target: WorldGasTarget) {
+        let cell = gasCommandCell(body)
+        let settings = gas.settings
+        if target != .empty { autoTie(body: body) }
+        switch target {
+        case .maximum where !settings.allowOverInflation: return
+        case .empty where cell.autoInflating: return
+        default: break
+        }
+        let goal: Double
+        switch target {
+        case .standard: goal = cell.standardGasGoal
+        case .maximum: goal = cell.limitGasGoal
+        case .empty: goal = 0.0
+        }
+        let delta = goal - (cell.moles + gas.channels[body].remaining(after: inputTime))
+        if abs(delta) < 1e-12 { return }
+        gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration)
+    }
+
+    /// `autoInflate` (1.x): p * autoInflateRate / RT until the standard gas goal; it switches itself off there.
+    mutating func gasAutoInflate(_ on: Bool, body: Int) {
+        var cell = gasCommandCell(body)
+        cell.autoInflating = on
+        gas.cells[body] = cell
+    }
+
+    /// `inflateHoldBegin/Set/End` (1.x IF-3): +1 inflates, -1 deflates one single volume per 0.5 s while held, nil ends.
+    mutating func gasHold(_ direction: Int?, body: Int) {
+        precondition(direction == nil || direction == 1 || direction == -1, "hold direction is +1, -1 or nil")
+        _ = gasCommandCell(body)
+        if direction == 1 { autoTie(body: body) }
+        gas.cells[body]!.hold = direction
+    }
+
+    /// `tieNozzle` / `openNozzle`: discrete, at once; they do not touch the untie arm (1.x).
+    mutating func setNozzleTied(_ tied: Bool, body: Int) {
+        var cell = gasCommandCell(body)
+        guard cell.tied != tied else { return }
+        cell.tied = tied
+        gas.cells[body] = cell
+        gas.events.append(WorldGasEvent(time: inputTime, body: body, kind: tied ? .tie : .open, moles: cell.moles))
+    }
+
+    // MARK: Gas pieces
+
+    /// Frame start: the zero-order hold (`inputHoldMode`) books a frame's scheduled channel in the piece holding the frame start.
+    mutating func layOutGas(at time: Double, frame dt: Double) {
+        if gas.isEmpty { return }
+        gas.holdFrame = inputs.holdMode ? (time, time + dt) : nil
+    }
+
+    /// Prescribed input of every gas body over [t0, t1] from its committed state (nil for a non-gas body and for a bypassed
+    /// body without input); the first nonzero input switches a body onto the mole path. Called on the trial.
+    mutating func prepareGasPiece(from t0: Double, to t1: Double) -> [WorldGasPieceInput?] {
+        if gas.isEmpty { return Array(repeating: nil, count: bodies.count) }
+        var out: [WorldGasPieceInput?] = []
+        for b in bodies.indices {
+            guard var cell = gas.cell(b) else { out.append(nil); continue }
+            let input = WorldGasPieceInput.make(cell: cell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
+                                                settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame)
+            if !cell.onMolePath && input.total == 0 { out.append(nil); continue }
+            cell.onMolePath = true
+            gas.cells[b] = cell
+            out.append(input)
+        }
+        return out
+    }
+
+    /// End fill of a mole-path body: Phi(n0 + input) (nil otherwise, the fill channel applies).
+    func gasPieceFill(body: Int, input: WorldGasPieceInput?) -> Double? {
+        guard let input, let cell = gas.cell(body) else { return nil }
+        return cell.fill(moles: cell.moles + input.total)
+    }
+
+    /// Gravity factor of `body`: weight / inertia from the committed moles on the mole path, the body's constant otherwise.
+    func weightRatio(body: Int) -> Double {
+        if let cell = gas.cell(body), cell.onMolePath { return cell.weightRatio }
+        return bodies[body].weightRatio
+    }
+
+    /// Design D.2 variable mass at the piece start, from the committed moles n0 and before the inertial target (on the trial,
+    /// so a failed piece leaves it). Masses scale uniformly by r = M(n0)/M (the shares of the 270 construction stay); when
+    /// the mass grows the added mass comes from rest (pump, ambient), momentum is conserved, v' = v/r, and the lost kinetic
+    /// energy KE (1 - 1/r) >= 0 is `massAccretionLoss`; when it shrinks the velocities stay and the outflow carries
+    /// KE (1 - r), booked as the input row `massOutflowKinetic` = -KE (1 - r) <= 0.
+    mutating func applyGasMassUpdate() -> (loss: Double, outflow: Double) {
+        if gas.isEmpty { return (0.0, 0.0) }
+        var loss = 0.0, outflow = 0.0
+        for b in bodies.indices {
+            guard var cell = gas.cell(b), cell.onMolePath else { continue }
+            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
+            if target.inertial != cell.inertialMass {
+                let r = target.inertial / cell.inertialMass
+                var state = bodies[b].kernel.state
+                var kinetic = 0.0
+                for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
+                    kinetic += 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i]
+                    state.inverseMasses[i] /= r
+                    if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
+                }
+                if r > 1.0 { loss += kinetic * (1.0 - 1.0 / r) } else { outflow -= kinetic * (1.0 - r) }
+                bodies[b].kernel.state = state
+                cell.inertialMass = target.inertial
+            }
+            cell.weightRatio = target.weight / target.inertial
+            gas.cells[b] = cell
+        }
+        return (loss, outflow)
+    }
+
+    /// Stored energy of one body at `positions` with the Kernel fill `fill` (the storedEnergy terms that move with the
+    /// fill: shared-cavity row and material energy; start = target = positions, so inertia, drag and D_mat vanish).
+    func storedBodyPotential(body b: Int, fill: Double, positions: [Vec2], h: Double) -> Double {
+        var probe = bodies[b].kernel
+        probe.setGrab(nil)
+        probe.setFill(fill)
+        probe.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+        var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
+        var dofCount = 0
+        for particle in dofByParticle.indices where probe.state.inverseMasses[particle] > 0.0 {
+            dofByParticle[particle] = dofCount
+            dofCount += 2
+        }
+        return probe.makeGlobalEnergySystem(
+            positions: positions, inertialTarget: positions, substepStart: positions, h: h, dofByParticle: dofByParticle, dofCount: dofCount,
+            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+        ).energy
+    }
+
+    /// Step of the one-sided mole stencil of the gas input work, relative to n_std.
+    static let moleDerivativeStep = 1e-6
+
+    /// Gas input work of the mole-path bodies (decision 277 end-point rule with u = n): (dE/dn)(x1; n1) (n1 - n0), E the
+    /// stored energy at x1 with the fill Phi(n), differentiated by the one-sided second-order stencil
+    /// (3 (E(n1) - E(n1 - d)) - (E(n1 - d) - E(n1 - 2d))) / (2d) (differences first, so a flat branch books 0 exactly),
+    /// |d| = min(1e-6 n_std, |n1 - n0| / 2) on the side of n0 (a branch or
+    /// keyframe kink at n1 is approached from the piece's own side). The cell potential G_k does not enter (README: it does
+    /// not depend on x, so for one cell with prescribed n it closes on its own and only matters for transfer, P3-D2).
+    func gasInputWork(x1: [[Vec2]], h: Double, inputs: [WorldGasPieceInput?]) -> Double {
+        var work = 0.0
+        for b in bodies.indices {
+            guard let input = inputs[b], input.total != 0, let cell = gas.cell(b) else { continue }
+            let n0 = cell.moles, n1 = n0 + input.total
+            let d = (n1 > n0 ? 1.0 : -1.0) * min(World.moleDerivativeStep * cell.standardMoles, 0.5 * abs(n1 - n0))
+            func energy(_ n: Double) -> Double { storedBodyPotential(body: b, fill: cell.fill(moles: n), positions: x1[b], h: h) }
+            let e1 = energy(n1), e2 = energy(n1 - d), e3 = energy(n1 - 2.0 * d)
+            work += (3.0 * (e1 - e2) - (e2 - e3)) / (2.0 * d) * (n1 - n0)
+        }
+        return work
+    }
+
+    /// A piece committed at t1 (on the trial): n1 = n0 + input (design D.3 acceptance: finite and positive, which the 95%
+    /// cap guarantees), the input totals, the automatic inflation stop (1.x switches it off at the first substep at or
+    /// above the standard gas goal), the Q24 untie (exactly once per descent below 1%) and the pruned channels. Returns the
+    /// piece's events (also appended to the committed log).
+    mutating func commitGasPiece(_ inputs: [WorldGasPieceInput?], at t1: Double) -> [WorldGasEvent] {
+        if gas.isEmpty { return [] }
+        var events: [WorldGasEvent] = []
+        for b in bodies.indices {
+            // A bypassed body (no input) still gets the stop and untie checks at its unchanged moles.
+            guard var cell = gas.cell(b) else { continue }
+            let input = inputs[b] ?? WorldGasPieceInput()
+            let n1 = cell.moles + input.total
+            precondition(n1.isFinite && n1 > 0.0, "gas moles must stay finite and positive (body \(b))")
+            cell.moles = n1
+            cell.totalInput += max(input.total, 0.0)
+            cell.totalOutput += max(-input.total, 0.0)
+            cell.totalVented += input.vented
+            if cell.autoInflating && n1 >= cell.standardGasGoal { cell.autoInflating = false }
+            let empty = n1 < WorldGasSettings.untieFraction * cell.standardMoles
+                && cell.liquidVolume < WorldGasSettings.untieFraction * cell.registration.standardVolume
+            if empty {
+                if cell.untieArmed {
+                    if cell.tied {
+                        cell.tied = false
+                        events.append(WorldGasEvent(time: t1, body: b, kind: .autoUntie, moles: n1))
+                    }
+                    cell.untieArmed = false
+                }
+            } else {
+                cell.untieArmed = true
+            }
+            gas.cells[b] = cell
+            gas.channels[b].prune(before: t1)
+        }
+        gas.events.append(contentsOf: events)
+        return events
+    }
+
+    /// Readings of every gas body at its committed moles (after `commitGasPiece`).
+    func gasReadings(inputs: [WorldGasPieceInput?]) -> [WorldGasReading] {
+        var readings: [WorldGasReading] = []
+        for b in bodies.indices {
+            guard let cell = gas.cell(b) else { continue }
+            let state = cell.map.state(moles: cell.moles)
+            readings.append(WorldGasReading(
+                body: b, moles: cell.moles, input: inputs[b] ?? WorldGasPieceInput(), branch: state.branch, fill: state.fill,
+                pressure: state.pressure, pressureDelta: state.pressure - gas.settings.ambientPressure,
+                chemicalPotential: state.chemicalPotential, occupancy: cell.occupancy(moles: cell.moles),
+                standardRatio: cell.moles / cell.standardMoles, limitRatio: cell.moles / cell.limitMoles, tied: cell.tied,
+                inertialMass: cell.inertialMass, weightRatio: weightRatio(body: b)
+            ))
+        }
+        return readings
+    }
+}
+
+// MARK: One energy ledger over the phase 3 rows (integration of P3-A, P3-B, P3-C1, P3-D1)
+
+extension WorldSegmentDiagnostic {
+    /// Every input row of the piece (J, positive when done on the bodies; design 0.4 with decision 277): the external
+    /// geometry through the stored energy (`externalWork`) and through friction (`frictionInputWork`), the window re-split
+    /// jump, the switched pair potentials (`admissionEnergy`, `releaseEnergy`), the separation potential switched on and
+    /// removed (`separationAdmission`, `separationRelease`), the fill and gas input (`gasInputWork`), the hands
+    /// (`handWork`) and the kinetic energy the gas outflow carries away (`massOutflowKinetic`, <= 0). NaN with the ledger off.
+    var ledgerInput: Double {
+        externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
+            + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
+    }
+
+    /// Every dissipation row of the piece (J, >= 0): air drag, the 271 material viscosity, friction, the relative hand
+    /// damping and the momentum-conserving gas accretion loss. The energy residual of pieces p is
+    /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
+    /// holds E_grab and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
+    var ledgerDissipation: Double {
+        dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
     }
 }

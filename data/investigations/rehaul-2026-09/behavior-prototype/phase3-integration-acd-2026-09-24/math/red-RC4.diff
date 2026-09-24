@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3805,7 +3805,7 @@
+                     switch old {
+                     case .admitted:
+                         let energy = bodyPairEnergy(a, b, positions: x0)
+-                        record.releaseEnergy -= energy
++                        record.releaseEnergy -= 0.0 * energy
+                         add(.bodies(a, b), old, .excluded, switched: -energy)
+                     case .deferred:
+                         let energy = separationEnergy(a, b, positions: x0)

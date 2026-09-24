@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -875,7 +875,7 @@
+         self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
+         self.inputStartFills = kernels.map(\.fill)
+         self.inputStartGrabs = kernels.map(\.grab)
+-        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count)
++        self.hands = HandInputs(holdMode: true, bodyCount: kernels.count)
+         self.quadratures = configuration.obstacles.map {
+             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
+         }

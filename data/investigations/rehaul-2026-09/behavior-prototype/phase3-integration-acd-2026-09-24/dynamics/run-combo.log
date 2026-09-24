@@ -1,0 +1,8 @@
+step=60 t=0.250 stop=converged err=0.0019 cross=0 inv=0 cpu=0.011
+step=120 t=0.500 stop=converged err=0.0015 cross=0 inv=0 cpu=0.014
+step=180 t=0.750 stop=converged err=0.0024 cross=0 inv=0 cpu=0.014
+step=240 t=1.000 stop=converged err=- cross=0 inv=0 cpu=0.014
+step=300 t=1.250 stop=converged err=- cross=0 inv=0 cpu=0.014
+step=360 t=1.500 stop=converged err=- cross=0 inv=0 cpu=0.010
+step=420 t=1.750 stop=converged err=- cross=0 inv=0 cpu=0.013
+DONE mode=combo shape=round state=normal speed=0.3 status=completed

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2967,7 +2967,7 @@
+                     particles: particles, coefficients: frame.coefficients, startPositions: frame.startPositions,
+                     normal: frame.normal, tangent: frame.tangent, normalForce: frame.normalForce
+                 ),
+-                mu: frame.mu, creepSpeed: configuration.frictionCreepSpeed, h: h
++                mu: frame.mu, creepSpeed: FrictionCoefficient.defaultCreepSpeed, h: h
+             ))
+         }
+         return rows

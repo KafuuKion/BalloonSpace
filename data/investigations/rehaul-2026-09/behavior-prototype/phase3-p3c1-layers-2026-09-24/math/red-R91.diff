@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -1178,7 +1178,7 @@
+             lower = Vec2(x: min(lower.x, minX[e]), y: min(lower.y, minY[e]))
+             upper = Vec2(x: max(upper.x, maxX[e]), y: max(upper.y, maxY[e]))
+         }
+-        guard finite && scale.isFinite else {
++        guard lower.isFinite && upper.isFinite && scale.isFinite && (finite || lower.isFinite) else {
+             // Non-finite input: fall back to every pair so the exact code sees exactly what it saw before.
+             var all: [(Int, Int)] = []
+             for i in 0..<m { for j in (i + 1)..<m { all.append((i, j)) } }

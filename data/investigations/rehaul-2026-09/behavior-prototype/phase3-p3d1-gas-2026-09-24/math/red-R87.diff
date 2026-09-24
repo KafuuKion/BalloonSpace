@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1591,7 +1591,7 @@
+                     residual: linear.residualNorm, relative: linear.relativeResidual
+                 ))
+                 positions = trial
+-                record(trial)
++                if diagnostics.convergedEnergy { record(trial) }
+                 stopReason = .converged
+                 break
+             }

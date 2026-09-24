@@ -1,0 +1,225 @@
+P3-INTEG-ACD-RED commit 479169a start 2026-09-24 21:04:46
+kernel accelerate: RESULT passed=59 failed=0 total=59
+kernel portable: RESULT passed=59 failed=0 total=59
+world accelerate: RESULT passed=101 failed=0 total=101
+world portable: RESULT passed=101 failed=0 total=101
+world accelerate deterministic hashing: RESULT passed=101 failed=0 total=101
+world portable deterministic hashing: RESULT passed=101 failed=0 total=101
+p3m contact math: RESULT passed=12 failed=0 total=12
+R1: RESULT passed=84 failed=17 total=101 | W3 W6 W23 W36 W47 W49 W50 W51 W53 W56 W57 W58 W59 C2 C10 W63 W66 | named: W3 W6 W23 W36 W47 W49 W50 W51 | ok
+R3: RESULT passed=81 failed=20 total=101 | W13 W14 W15 W16 W17 W18 W22 W23 W28 W30 W35 W37 W42 W47 W49 W50 W51 W56 W57 GS16 | named: W13 W14 W15 W16 W17 W18 W22 W23 W28 W30 W35 W37 W42 W47 W49 W50 W51 | ok
+R2: RESULT passed=100 failed=1 total=101 | W6 | named: W6 | ok
+R4: RESULT passed=83 failed=18 total=101 | W13 W14 W15 W17 W18 W22 W30 W35 W42 W47 W49 W50 W53 W56 W57 W61 GS16 W65 | named: W13 W14 W15 W17 W18 W22 W30 W35 W42 W47 W49 W50 | ok
+R5: RESULT passed=99 failed=2 total=101 | W6 W52 | named: W6 | ok
+R7: RESULT passed=100 failed=1 total=101 | W18 | named: W18 | ok
+R6: RESULT passed=94 failed=7 total=101 | W13 W16 W22 W23 W42 C10 GS16 | named: W13 W16 W22 W23 W42 | ok
+R8: RESULT passed=99 failed=2 total=101 | W19 W36 | named: W19 W36 | ok
+R11: RESULT passed=99 failed=2 total=101 | W21 W37 | named: W21 W37 | ok
+R9: RESULT passed=98 failed=3 total=101 | W20 W28 W50 | named: W20 W28 W50 | ok
+R10: RESULT passed=96 failed=5 total=101 | W21 W23 W37 W38 W51 | named: W21 W23 W37 W38 W51 | ok
+R12: RESULT passed=100 failed=1 total=101 | W21 | named: W21 | ok
+R16: RESULT passed=85 failed=16 total=101 | W18 W23 W25 W30 W36 W47 W50 W51 W53 W58 W59 C2 C8 C10 W63 W66 | named: W18 W23 W25 W30 W36 W47 W50 W51 | ok
+R15: RESULT passed=97 failed=4 total=101 | W22 W23 W42 GS16 | named: W22 W23 W42 | ok
+R13: RESULT passed=100 failed=1 total=101 | W21 | named: W21 | ok
+R14: RESULT passed=100 failed=1 total=101 | W22 | named: W22 | ok
+R17: RESULT passed=92 failed=9 total=101 | W23 W47 W50 W51 W58 W59 C2 W63 W66 | named: W23 W47 W50 W51 | ok
+R20: RESULT passed=89 failed=12 total=101 | W24 W34 W47 W49 W50 W54 W56 W57 W59 W61 C10 W65 | named: W24 W34 W47 W49 W50 | ok
+R19: RESULT passed=100 failed=1 total=101 | W16 | named: W16 | ok
+R18: RESULT passed=100 failed=1 total=101 | W23 | named: W23 | ok
+R22: RESULT passed=92 failed=9 total=101 | W26 W43 W45 W50 G8 C9 GS13 W64 W67 | named: W26 W43 W45 W50 | ok
+R21: RESULT passed=99 failed=2 total=101 | W25 W50 | named: W25 W50 | ok
+R23: RESULT passed=99 failed=2 total=101 | W26 W50 | named: W26 W50 | ok
+R24: RESULT passed=100 failed=1 total=101 | W11 | named: W11 | ok
+R28: RESULT passed=93 failed=8 total=101 | W28 W29 W30 W31 W32 W33 W55 W67 | named: W28 W29 W30 W31 W32 W33 | ok
+R25: RESULT passed=100 failed=1 total=101 | W11 | named: W11 | ok
+R26: RESULT passed=100 failed=1 total=101 | W28 | named: W28 | ok
+R27: RESULT passed=100 failed=1 total=101 | W28 | named: W28 | ok
+R29: RESULT passed=100 failed=1 total=101 | W32 | named: W32 | ok
+R30: RESULT passed=99 failed=2 total=101 | W32 W67 | named: W32 | ok
+R31: RESULT passed=99 failed=2 total=101 | W33 W67 | named: W33 | ok
+R32: RESULT passed=99 failed=2 total=101 | W27 W29 | named: W27 W29 | ok
+R33: RESULT passed=95 failed=6 total=101 | W34 W54 W59 W61 GS15 W65 | named: W34 | ok
+R34: RESULT passed=98 failed=3 total=101 | W35 W51 W57 | named: W35 W51 | ok
+R35: RESULT passed=100 failed=1 total=101 | W36 | named: W36 | ok
+R36: RESULT passed=96 failed=5 total=101 | W35 W51 W57 C8 C11 | named: W35 W51 | ok
+R37: RESULT passed=94 failed=7 total=101 | W35 W51 W57 C1 C3 C8 W62 | named: W35 W51 | ok
+R39: RESULT passed=93 failed=8 total=101 | W35 W51 W57 C1 C3 C8 C11 W62 | named: W35 W51 | ok
+R38: RESULT passed=94 failed=7 total=101 | W35 W57 C1 C3 C11 W62 W67 | named: W35 | ok
+R40: RESULT passed=99 failed=2 total=101 | W35 W67 | named: W35 | ok
+R41: RESULT passed=97 failed=4 total=101 | W23 W37 W38 W51 | named: W23 W37 W38 W51 | ok
+R42: RESULT passed=98 failed=3 total=101 | W23 W37 W51 | named: W23 W37 W51 | ok
+R43: RESULT passed=99 failed=2 total=101 | W23 W51 | named: W23 W51 | ok
+R44: RESULT passed=100 failed=1 total=101 | W37 | named: W37 | ok
+R45: RESULT passed=100 failed=1 total=101 | W38 | named: W38 | ok
+R46: RESULT passed=98 failed=3 total=101 | W23 W37 W51 | named: W23 W37 W51 | ok
+R47: RESULT passed=100 failed=1 total=101 | W35 | named: W35 | ok
+R48: RESULT passed=99 failed=2 total=101 | W35 C11 | named: W35 | ok
+R49: RESULT passed=100 failed=1 total=101 | W37 | named: W37 | ok
+R50: RESULT passed=100 failed=1 total=101 | W32 | named: W32 | ok
+R51: RESULT passed=100 failed=1 total=101 | W32 | named: W32 | ok
+R52: RESULT passed=100 failed=1 total=101 | W37 | named: W37 | ok
+R53: RESULT passed=100 failed=1 total=101 | W38 | named: W38 | ok
+R55: RESULT passed=91 failed=10 total=101 | W39 W41 W42 W43 W45 W47 W50 GS5 GS13 W67 | named: W39 W41 W42 W43 W45 W47 W50 | ok
+R54: RESULT passed=100 failed=1 total=101 | W44 | named: W44 | ok
+R56: RESULT passed=94 failed=7 total=101 | W39 W41 W42 W43 W45 W49 W50 | named: W39 W41 W42 W43 W45 W49 W50 | ok
+R57: RESULT passed=99 failed=2 total=101 | W42 GS16 | named: W42 | ok
+R58: RESULT passed=94 failed=7 total=101 | W39 W41 W42 W43 W45 W47 W50 | named: W39 W41 W42 W43 W45 W47 W50 | ok
+R59: RESULT passed=98 failed=3 total=101 | W43 W45 W50 | named: W43 W45 W50 | ok
+R60: RESULT passed=98 failed=3 total=101 | W43 W45 W50 | named: W43 W45 W50 | ok
+R61: RESULT passed=100 failed=1 total=101 | W43 | named: W43 | ok
+R62: RESULT passed=99 failed=2 total=101 | W43 W50 | named: W43 W50 | ok
+R63: RESULT passed=99 failed=2 total=101 | W45 W50 | named: W45 W50 | ok
+R64: RESULT passed=99 failed=2 total=101 | W45 W50 | named: W45 W50 | ok
+R65: RESULT passed=100 failed=1 total=101 | W45 | named: W45 | ok
+R66: RESULT passed=99 failed=2 total=101 | W39 W50 | named: W39 W50 | ok
+R67: RESULT passed=99 failed=2 total=101 | W39 W50 | named: W39 W50 | ok
+R68: RESULT passed=99 failed=2 total=101 | W39 W50 | named: W39 W50 | ok
+R69: RESULT passed=100 failed=1 total=101 | W42 | named: W42 | ok
+R70: RESULT passed=100 failed=1 total=101 | W42 | named: W42 | ok
+R71: RESULT passed=99 failed=2 total=101 | W39 W45 | named: W39 W45 | ok
+R72: RESULT passed=100 failed=1 total=101 | W44 | named: W44 | ok
+R73: RESULT passed=99 failed=2 total=101 | W43 W50 | named: W43 W50 | ok
+R74: RESULT passed=100 failed=1 total=101 | W45 | named: W45 | ok
+R75: RESULT passed=100 failed=1 total=101 | W46 | named: W46 | ok
+R76: RESULT passed=98 failed=3 total=101 | W46 W47 W50 | named: W46 W47 W50 | ok
+bash: line 1: 91247 Trace/BPT trap: 5       BALLOON_SPARSE_BACKEND=accelerate "$dir/world-tests" > "$log" 2>&1
+R77: PASS GS8 gas input work end-point rule | W1 W14 W15 W22 W23 W24 W26 W30 W33 W34 W35 W36 W37 W41 W42 W43 W45 W47 W49 W50 W51 G1 G2 G3 G4 G5 G6 G8 W53 W54 W55 W57 W58 W59 W61 C1 C2 C3 C9 C11 GS1a GS1b GS3 GS5 GS7 | named: W1 W14 W15 W22 W23 W24 W26 W30 W33 W34 W35 W36 W37 W41 W42 W43 W45 W47 W49 W50 W51 | ok
+R78: RESULT passed=96 failed=5 total=101 | W1 W47 W50 GS11 W67 | named: W1 W47 W50 | ok
+R79: RESULT passed=100 failed=1 total=101 | W48 | named: W48 | ok
+R80: RESULT passed=98 failed=3 total=101 | W25 W48 W53 | named: W25 W48 | ok
+R81: RESULT passed=98 failed=3 total=101 | W49 W51 G9 | named: W49 W51 | ok
+R82: RESULT passed=88 failed=13 total=101 | W49 W51 G9 W53 W54 W55 W57 W58 W59 W60 W61 W65 W67 | named: W49 W51 | ok
+R84: RESULT passed=100 failed=1 total=101 | W50 | named: W50 | ok
+R86: RESULT passed=100 failed=1 total=101 | W51 | named: W51 | ok
+R87: RESULT passed=100 failed=1 total=101 | W51 | named: W51 | ok
+R83: RESULT passed=66 failed=35 total=101 | W8 W14 W15 W23 W26 W33 W34 W35 W43 W45 W47 W49 W50 G2 G3 G5 G6 G7 G8 W53 W54 W55 W57 W58 W59 W61 C2 C9 GS5 GS11 GS13 GS15 W64 W65 W67 | named: W8 W14 W15 W23 W26 W33 W34 W35 W43 W45 W47 W49 W50 | ok
+R85: RESULT passed=71 failed=30 total=101 | W8 W14 W15 W23 W33 W34 W43 W45 W46 W47 W49 W50 G2 G3 G5 G6 G7 W53 W54 W55 W56 W57 W58 W59 W61 C9 GS1b GS13 W65 W67 | named: W8 W14 W15 W23 W33 W34 W43 W45 W46 W47 W49 W50 | ok
+R88: RESULT passed=100 failed=1 total=101 | W51 | named: W51 | ok
+R89: RESULT passed=100 failed=1 total=101 | W47 | named: W47 | ok
+R90: RESULT passed=100 failed=1 total=101 | W48 | named: W48 | ok
+R91: RESULT passed=100 failed=1 total=101 | W48 | named: W48 | ok
+R92: RESULT passed=97 failed=4 total=101 | G1 G5 G8 W64 | named: G5 | ok
+R93: RESULT passed=100 failed=1 total=101 | G1 | named: G1 | ok
+R94: RESULT passed=96 failed=5 total=101 | G3 G5 G7 G8 W64 | named: G7 | ok
+R95: RESULT passed=100 failed=1 total=101 | G6 | named: G6 | ok
+R96: RESULT passed=99 failed=2 total=101 | G8 W64 | named: G8 | ok
+R97: RESULT passed=98 failed=3 total=101 | G3 G8 W64 | named: G8 | ok
+R98: RESULT passed=97 failed=4 total=101 | G1 G2 G3 G8 | named: G2 | ok
+R99: RESULT passed=99 failed=2 total=101 | G8 G9 | named: G9 | ok
+R100: RESULT passed=99 failed=2 total=101 | G8 W64 | named: G8 | ok
+R101: RESULT passed=99 failed=2 total=101 | G5 G8 | named: G5 | ok
+R102: RESULT passed=100 failed=1 total=101 | G8 | named: G8 | ok
+R103: RESULT passed=100 failed=1 total=101 | G1 | named: G1 | ok
+R104: RESULT passed=100 failed=1 total=101 | G1 | named: G1 | ok
+R105: RESULT passed=95 failed=6 total=101 | G1 G2 G3 G5 G8 W64 | named: G2 | ok
+R106: RESULT passed=100 failed=1 total=101 | G8 | named: G8 | ok
+R107: RESULT passed=100 failed=1 total=101 | G6 | named: G6 | ok
+R108: RESULT passed=100 failed=1 total=101 | G1 | named: G1 | ok
+R109: RESULT passed=100 failed=1 total=101 | G8 | named: G8 | ok
+R110: RESULT passed=99 failed=2 total=101 | G3 G8 | named: G3 | ok
+RF1: RESULT passed=97 failed=4 total=101 | W52 W53 W55 W67 | named: W53 W55 | ok
+RF2: RESULT passed=86 failed=15 total=101 | W52 W53 W54 W55 W57 W58 W59 W60 W61 W62 W63 W64 W65 W66 W67 | named: W52 | ok
+RF3: RESULT passed=96 failed=5 total=101 | W53 W55 W59 W64 W67 | named: W55 W53 | ok
+RF4: RESULT passed=92 failed=9 total=101 | W52 W54 W55 W57 W58 W59 W61 W65 W67 | named: W52 | ok
+RF6: RESULT passed=100 failed=1 total=101 | W54 | named: W54 | ok
+RA7: RESULT passed=98 failed=3 total=101 | W57 W62 W67 | named: W57 | ok
+RA8: RESULT passed=98 failed=3 total=101 | W52 W54 W65 | named: W54 W52 | ok
+RA9: RESULT passed=100 failed=1 total=101 | W57 | named: W57 | ok
+RA10: RESULT passed=100 failed=1 total=101 | W52 | named: W52 | ok
+RA11: RESULT passed=96 failed=5 total=101 | W54 W59 W61 W65 W67 | named: W54 | ok
+RA12: RESULT passed=97 failed=4 total=101 | W53 W55 W64 W67 | named: W53 | ok
+RA13: RESULT passed=97 failed=4 total=101 | W58 W61 W65 W67 | named: W58 | ok
+RA14: RESULT passed=98 failed=3 total=101 | W55 W64 W67 | named: W55 | ok
+RA15: RESULT passed=100 failed=1 total=101 | W59 | named: W59 | ok
+RA16: RESULT passed=100 failed=1 total=101 | W52 | named: W52 | ok
+RA17: RESULT passed=100 failed=1 total=101 | W52 | named: W52 | ok
+RA18: RESULT passed=100 failed=1 total=101 | W57 | named: W57 | ok
+RA19: RESULT passed=100 failed=1 total=101 | W54 | named: W54 | ok
+RA20: RESULT passed=100 failed=1 total=101 | W60 | named: W60 | ok
+RC1: RESULT passed=95 failed=6 total=101 | C2 C7 C8 C9 W63 W67 | named: C2 | ok
+RA21: RESULT passed=100 failed=1 total=101 | W61 | named: W61 | ok
+RC2: RESULT passed=96 failed=5 total=101 | C2 C7 C9 W63 W67 | named: C2 C7 | ok
+RC3: RESULT passed=98 failed=3 total=101 | C2 C7 C12 | named: C7 C12 | ok
+RC5: RESULT passed=99 failed=2 total=101 | C9 W67 | named: C9 | ok
+RC4: RESULT passed=98 failed=3 total=101 | C3 C9 W66 | named: C3 C9 | ok
+RC6: RESULT passed=98 failed=3 total=101 | C2 C9 W67 | named: C2 C9 | ok
+RC7: RESULT passed=91 failed=10 total=101 | C1 C2 C3 C8 C9 C11 W62 W63 W66 W67 | named: C1 C8 | ok
+RC8: RESULT passed=91 failed=10 total=101 | C1 C2 C3 C8 C9 C11 W62 W63 W66 W67 | named: C1 C8 | ok
+RC9: RESULT passed=98 failed=3 total=101 | C1 C3 C8 | named: C1 | ok
+RC10: RESULT passed=98 failed=3 total=101 | C7 C9 W67 | named: C7 | ok
+RC11: RESULT passed=100 failed=1 total=101 | C7 | named: C7 | ok
+RC12: RESULT passed=99 failed=2 total=101 | C2 W66 | named: C2 | ok
+RC13: RESULT passed=95 failed=6 total=101 | C1 C3 C8 C10 W62 W67 | named: C1 | ok
+RC14: RESULT passed=97 failed=4 total=101 | C3 C10 C11 W62 | named: C3 C11 | ok
+RC15: RESULT passed=94 failed=7 total=101 | C2 C7 C8 C9 C10 W66 W67 | named: C2 C10 | ok
+RC16: RESULT passed=99 failed=2 total=101 | C7 C10 | named: C10 | ok
+RC17: RESULT passed=98 failed=3 total=101 | C2 C9 W67 | named: C2 C9 | ok
+RC18: RESULT passed=96 failed=5 total=101 | C2 C8 C9 W63 W67 | named: C2 C8 | ok
+RC19: RESULT passed=98 failed=3 total=101 | C2 C7 W66 | named: C7 | ok
+RC20: RESULT passed=98 failed=3 total=101 | C10 C11 W62 | named: C11 | ok
+RC21: RESULT passed=100 failed=1 total=101 | C11 | named: C11 | ok
+RC22: RESULT passed=100 failed=1 total=101 | C11 | named: C11 | ok
+RC23: RESULT passed=100 failed=1 total=101 | C2 | named: C2 | ok
+RC24: RESULT passed=100 failed=1 total=101 | C2 | named: C2 | ok
+RC25: RESULT passed=100 failed=1 total=101 | C11 | named: C11 | ok
+RD1: RESULT passed=100 failed=1 total=101 | GS1a | named: GS1a | ok
+RD2: RESULT passed=97 failed=4 total=101 | GS5 GS7 GS13 W67 | named: GS5 | ok
+RD3: RESULT passed=98 failed=3 total=101 | GS5 GS13 W67 | named: GS5 | ok
+RD4: RESULT passed=98 failed=3 total=101 | GS12 GS13 W67 | named: GS12 | ok
+RD5: RESULT passed=95 failed=6 total=101 | GS12 GS13 GS16 W65 W66 W67 | named: GS12 | ok
+RD6: RESULT passed=98 failed=3 total=101 | GS12 GS13 W67 | named: GS12 | ok
+RD7: RESULT passed=98 failed=3 total=101 | GS12 GS13 W67 | named: GS12 | ok
+RD8: RESULT passed=96 failed=5 total=101 | GS7 GS12 GS14 GS15 W65 | named: GS12 | ok
+RD9: RESULT passed=100 failed=1 total=101 | GS8 | named: GS8 | ok
+RD10: RESULT passed=98 failed=3 total=101 | GS8 GS13 W67 | named: GS8 | ok
+bash: line 1:  7458 Trace/BPT trap: 5       BALLOON_SPARSE_BACKEND=accelerate "$dir/world-tests" > "$log" 2>&1
+RD12: FAIL GS10 gas input shaping: 95% cap: -0.97 | GS10 | named: GS10 | ok
+RD11: RESULT passed=98 failed=3 total=101 | GS8 GS13 W67 | named: GS8 | ok
+RD13: RESULT passed=99 failed=2 total=101 | GS10 GS14 | named: GS10 | ok
+RD14: RESULT passed=99 failed=2 total=101 | GS10 GS17 | named: GS10 | ok
+RD15: RESULT passed=99 failed=2 total=101 | GS10 GS14 | named: GS10 | ok
+RD16: RESULT passed=100 failed=1 total=101 | GS11 | named: GS11 | ok
+RD17: RESULT passed=99 failed=2 total=101 | GS11 W66 | named: GS11 | ok
+RD18: RESULT passed=96 failed=5 total=101 | GS1b GS6 GS7 GS9 GS17 | named: GS6 | ok
+RD19: RESULT passed=100 failed=1 total=101 | GS6 | named: GS6 | ok
+RD20: RESULT passed=100 failed=1 total=101 | GS6 | named: GS6 | ok
+RD21: RESULT passed=99 failed=2 total=101 | GS9 GS14 | named: GS9 | ok
+RD22: RESULT passed=97 failed=4 total=101 | GS3 GS7 GS12 GS14 | named: GS7 | ok
+RD23: RESULT passed=100 failed=1 total=101 | GS10 | named: GS10 | ok
+RD24: RESULT passed=95 failed=6 total=101 | GS3 GS7 GS10 GS11 GS14 GS17 | named: GS7 | ok
+RD25: RESULT passed=100 failed=1 total=101 | GS11 | named: GS11 | ok
+RD26: RESULT passed=100 failed=1 total=101 | GS14 | named: GS14 | ok
+RD27: RESULT passed=100 failed=1 total=101 | GS14 | named: GS14 | ok
+RD28: RESULT passed=100 failed=1 total=101 | GS14 | named: GS14 | ok
+RD29: RESULT passed=100 failed=1 total=101 | GS14 | named: GS14 | ok
+RD30: RESULT passed=99 failed=2 total=101 | GS7 GS14 | named: GS7 GS14 | ok
+RD31: RESULT passed=99 failed=2 total=101 | GS15 W65 | named: GS15 | ok
+RD32: RESULT passed=100 failed=1 total=101 | GS16 | named: GS16 | ok
+RD33: RESULT passed=100 failed=1 total=101 | GS16 | named: GS16 | ok
+RD34: RESULT passed=100 failed=1 total=101 | GS11 | named: GS11 | ok
+RD35: RESULT passed=99 failed=2 total=101 | GS10 GS14 | named: GS10 | ok
+RD36: RESULT passed=100 failed=1 total=101 | GS11 | named: GS11 | ok
+RD37: RESULT passed=100 failed=1 total=101 | GS14 | named: GS14 | ok
+RD38: RESULT passed=100 failed=1 total=101 | GS7 | named: GS7 | ok
+RD39: RESULT passed=100 failed=1 total=101 | GS17 | named: GS17 | ok
+RD40: RESULT passed=100 failed=1 total=101 | GS7 | named: GS7 | ok
+bash: line 1: 79664 Trace/BPT trap: 5       BALLOON_SPARSE_BACKEND=accelerate "$dir/world-tests" > "$log" 2>&1
+RX1: FAIL W62 friction frames only on admitted pairs: (a) piece 15: an excluded pair must build no cross frame at the piece start: 4 | W62 | named: W62 | ok
+RX2: RESULT passed=100 failed=1 total=101 | W62 | named: W62 | ok
+RX3: RESULT passed=99 failed=2 total=101 | W63 W67 | named: W63 | ok
+RX4: RESULT passed=99 failed=2 total=101 | W64 W67 | named: W64 | ok
+RX5: RESULT passed=100 failed=1 total=101 | W64 | named: W64 | ok
+RX6: RESULT passed=97 failed=4 total=101 | GS13 GS15 W65 W67 | named: W65 | ok
+bash: line 1: 90562 Trace/BPT trap: 5       BALLOON_SPARSE_BACKEND=accelerate "$dir/world-tests" > "$log" 2>&1
+RX7: FAIL W62 friction frames only on admitted pairs: (b) piece 0: the pieces of a removing body must build no ground frame: 1 | W62 | named: W66 | CHECK FAILED (expected W66 to fail)
+RX8: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX9: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX10: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX11: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX12: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX13: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX14: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+RX15: RESULT passed=99 failed=2 total=101 | W62 W67 | named: W62 | ok
+RX16: RESULT passed=101 failed=0 total=101 | | named: W67 | CHECK FAILED (expected W67 to fail)
+RX17: RESULT passed=100 failed=1 total=101 | W67 | named: W67 | ok
+P3-INTEG-ACD-RED end 2026-09-24 23:41:20

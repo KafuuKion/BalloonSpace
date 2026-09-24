@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3720,7 +3720,7 @@
+                 guard !pairFilter.bodyAdmitted[a][b] && bodyPairFilter(a, b, pairFilter) else { continue }
+                 let overlap = PolygonOverlapMath.overlap(positions: positions, first: layout.bodyRings[first], second: layout.bodyRings[second])
+                 if overlap.area <= 0.0 { continue }
+-                terms.append(separationPotential(a, b).evaluate(overlap: overlap, dofByParticle: layout.dofByParticle))
++                terms.append(separationPotential(a, b).evaluate(overlap: PolygonOverlap(area: overlap.area, gradient: overlap.gradient.indices.map { $0 < layout.particleOffsets[second] ? overlap.gradient[$0] : .zero }), dofByParticle: layout.dofByParticle))
+             }
+         }
+         return terms

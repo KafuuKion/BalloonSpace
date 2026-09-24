@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2642,7 +2642,7 @@
+         }
+         let polyline = [z] + solution.path
+         let accepted = trial.acceptance(x0: x0, x: x, from: frames0, to: frames1, via: polyline)
+-        if let violation = accepted.violation {
++        if let violation = accepted.violation, diagnostics.ledger {
+             guard case .failed(var record) = failure(violation.reason, iterate: z, event: violation.event) else { preconditionFailure() }
+             record.solvedPositions = x
+             record.solverPolyline = polyline

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1736,7 +1736,7 @@
+             let acceptedAssembly = accepted.assembly
+             positions = acceptedPositions
+             record(acceptedPositions)
+-            if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
++            if configuration.reuseAcceptedAssembly { carried = acceptedAssembly.map { _ in (system, counts) } }
+         }
+         return finish(stopReason, outerDiagnostics)
+     }

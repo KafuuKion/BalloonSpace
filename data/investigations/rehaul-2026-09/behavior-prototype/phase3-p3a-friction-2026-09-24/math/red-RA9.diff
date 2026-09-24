@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2933,7 +2933,7 @@
+                 }
+             }
+         }
+-        return frames.sorted { $0.key.lexicographicallyPrecedes($1.key) }
++        return frames
+     }
+ 
+     /// The frames whose bodies belong to `layout`, as friction rows in its index space (a frame joins bodies that are within

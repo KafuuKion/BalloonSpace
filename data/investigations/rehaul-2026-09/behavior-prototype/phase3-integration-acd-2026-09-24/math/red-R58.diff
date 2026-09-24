@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2570,8 +2570,8 @@
+         let gasMass = trial.applyGasMassUpdate()
+         // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
+         for b in trial.bodies.indices {
+-            trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
+-            if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
++            trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: .infinity))
++            if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: .infinity) {
+                 trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
+             }
+             trial.bodies[b].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)

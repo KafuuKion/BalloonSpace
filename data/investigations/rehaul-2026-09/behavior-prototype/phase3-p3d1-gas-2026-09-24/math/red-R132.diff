@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3217,7 +3217,7 @@
+         case .maximum: goal = cell.limitMoles
+         case .empty: goal = 0.0
+         }
+-        let delta = goal - (cell.moles + gas.channels[body].remaining(after: inputTime))
++        let delta = goal - cell.moles
+         if abs(delta) < 1e-12 { return }
+         gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration)
+     }

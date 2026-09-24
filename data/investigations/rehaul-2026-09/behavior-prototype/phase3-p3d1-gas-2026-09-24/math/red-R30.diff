@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2120,7 +2120,7 @@
+             for part in externalParts(layout: layout, positions: positions, body: body, obstacle: k, frame: frames[k], dofByParticle: dofByParticle, dofCount: dofCount).compactMap({ $0 }) {
+                 for (j, node) in layout.obstacleSources[k].enumerated() {
+                     let gradient = Vec2(x: part.gradient[2 * node], y: part.gradient[2 * node + 1])
+-                    if translated { force += gradient } else { rate += Vec2.dot(gradient, nodeChange[j]) }
++                    if translated { force += gradient } else { rate += Vec2.dot(gradient, nodeChange[0 * j]) }
+                 }
+             }
+             if !translated, weightChange.contains(where: { $0 != 0.0 }),

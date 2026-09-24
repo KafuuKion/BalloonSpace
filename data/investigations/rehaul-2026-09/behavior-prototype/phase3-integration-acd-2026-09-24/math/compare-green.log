@@ -1,0 +1,10 @@
+green-dh.log P3-B: 60 gates compared, 0 differ 
+green-dh.log P3-A: 10 gates compared, 0 differ 
+green-dh.log P3-C1: 9 gates compared, 0 differ 
+green-dh.log P3-D1: 16 gates compared, 0 differ 
+green-dh.log: gates only in the integration: W62 W63 W64 W65 W66 W67
+green-portable-dh.log P3-B: 60 gates compared, 0 differ 
+green-portable-dh.log P3-A: 10 gates compared, 0 differ 
+green-portable-dh.log P3-C1: 9 gates compared, 0 differ 
+green-portable-dh.log P3-D1: 16 gates compared, 0 differ 
+green-portable-dh.log: gates only in the integration: W62 W63 W64 W65 W66 W67
