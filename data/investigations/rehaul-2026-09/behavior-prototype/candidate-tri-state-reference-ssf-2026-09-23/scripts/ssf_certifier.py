@@ -67,8 +67,14 @@ SSF-Q67 batch (2026-09-25; Q57 ruling, Q67, Q68; SSF design addendum "按Q67的m
   * C12 (generator, gate LF0b): per-class triangle area stretch relative to the deflated key frame against LREF (body,
     ears and stems, band, neck body), knot block (max/normal = S_B, body-basis 269 normalization 1, knot triangles bounded,
     ramp between knot and neck), C1 chord ratio, upper-neck widths non-decreasing, no flare, turning increase and
-    absolute bound, chainJump against the proportional (M_SSF) baseline, body-basis 269 scale against M_SSF, visibility
-    e_L and e_W of the 269 upper neck; hole rings, neck_main readings and the net area over M_SSF reported only.
+    absolute bound, chainJump against the proportional (M_SSF) baseline, body rows (hole-free shapes: body-basis 269
+    scale 1 within 1e-3 and a similarity of normal within 1e-3 a1; shapes with holes: report only), visibility e_L and
+    e_W of the 269 upper neck; hole rings, neck_main readings, the net area over M_SSF and the edges and triangles whose
+    stretch relative to deflated exceeds lambda_max reported only.
+  * Review fixes (task SSF-Q67-2026-09-25): in generator mode C11 and C12 run whenever the design has the neck term or
+    the asset carries maxNeckDisplacement, also without a sidecar; a missing sidecar fails C7 and C8 (and through
+    frameConstantsAtDesignDefault C11) instead of dropping them (S1). The former body term |sM - sMS| g269 is 0 whenever
+    C11 holds and is kept as a report (S4).
   certify(..., design=dict(lambda_fraction=0.985, neck_max=False)) certifies the decision-274 round-2 assets as before
   (no C11, C12).
 """
@@ -91,7 +97,8 @@ LF0B_CLASS_TOL = dict(body=0.03, earStem=0.03, band=0.05, neck=0.10)
 # stretch S_B / sigma_n = 1.34); the knot block follows S_B, so the bound is rescaled by fraction / 0.985 (Q68: the
 # tolerances computed at 0.985 are recomputed at the new fraction), 1.4142 at 0.995
 LF0B = dict(knotSimilarityTol=1e-3, knot269Tol=0.005, knotTriangleMax0985=1.40, c1MinChordRatio=0.5, flareMax=2.0,
-            turnIncreaseMaxDeg=30.0, turnAbsMaxDeg=110.0, chainJumpFactorMax=2.5, body269Tol=1e-3, visibilityMin=0.07)
+            turnIncreaseMaxDeg=30.0, turnAbsMaxDeg=110.0, chainJumpFactorMax=2.5, body269Tol=1e-3, visibilityMin=0.07,
+            bodyResidualTolA1=1e-3)
 C8_TOL = 1e-3
 BETA_J_DEFAULT = 1.3    # second round: junction at 1.3 x knot-block half-width
 C9_NET_EXCESS = 1.5
@@ -720,10 +727,19 @@ def neck_checks(A, jn, ck, frac, An, XN, T):
     oids = A.loop_ids(oL)
     uo = (A.N[oids] - O) @ ax
     bodyv = oids[uo < uJ - Lb]
-    sM = umeyama(A.N[bodyv], A.M[bodyv])[0]
+    sM, RM, tM = umeyama(A.N[bodyv], A.M[bodyv])
     sMS = umeyama(A.N[bodyv], A.MS[bodyv])[0]
-    body269 = abs(sM * g269 - sMS * g269)
-    c12.update(bodyScale=sM, bodyScaleSSF=sMS, bodyScale269=sM * g269, body269DevFromSSF=body269)
+    # review S4: M and M_SSF agree on the body rows whenever C11 holds, so |sM - sMS| g269 (body269DevFromSSF) is
+    # reported only. The gate compares with a target the certifier derives itself: without holes the source flow is a
+    # pure similarity on the body, so the body-basis 269 scale is 1 and the body rows are a similarity of normal; with
+    # holes the source-flow body is not similar (treble 0.998, donut 0.981) and the certifier has no closed form, report only
+    resM = np.linalg.norm((sM * (RM @ A.N[bodyv].T)).T + tM - A.M[bodyv], axis=1)
+    has_holes = any(L['kind'] == 'hole' for L in A.loops)
+    body_dev1 = abs(sM * g269 - 1)
+    body_res = float(resM.max() / jn['a1'])
+    c12.update(bodyScale=sM, bodyScaleSSF=sMS, bodyScale269=sM * g269, body269DevFromSSF=abs(sM * g269 - sMS * g269),
+               body269DevFromOne=body_dev1, bodySimilarityResidualRelA1=body_res, body269Gated=not has_holes)
+    body_ok = True if has_holes else (body_dev1 <= LF0B['body269Tol'] and body_res <= LF0B['bodyResidualTolA1'])
     # upper neck (269 domain), visibility, waist and flare
     dom = upper_neck_domain(A)
     vis_ok = waist_ok = flare_ok = False
@@ -777,12 +793,33 @@ def neck_checks(A, jn, ck, frac, An, XN, T):
         lM = np.linalg.norm(A.M[nx] - A.M[ids], axis=1).sum()
         holes.append(dict(start=L['start'], edgeStretchStd=lS / lD, edgeStretchMax=lM / lD, overLREF=lM / lD / lref))
     c12['holeRings'] = holes
+    # review S5 (report only): edge and triangle stretch relative to deflated against lambda_max
+    lmax = A.d['lambdaMax']
+    # (no argmax index: many edges sit at LREF to round-off, the index of the largest would be round-off noise)
+    over_e, emax = [], 0.0
+    for L in A.loops:
+        ids = A.loop_ids(L)
+        for k in range(len(ids)):
+            i, j = int(ids[k]), int(ids[(k + 1) % len(ids)])
+            lam = float(np.linalg.norm(A.M[j] - A.M[i]) / np.linalg.norm(A.D[j] - A.D[i]))
+            emax = max(emax, lam)
+            if lam > lmax:
+                over_e.append(dict(edge=i, to=j, loop=L['kind'], stretch=lam, overLambdaMax=lam / lmax - 1,
+                                   neckDeltaNonzero=bool(np.linalg.norm(A.Dx[i]) > 1e-12 or np.linalg.norm(A.Dx[j]) > 1e-12)))
+    tri_l = np.sqrt(np.where(aM / aD > 0, aM / aD, 0.0))
+    over_t = {c: int(np.sum((cls == c) & (tri_l > lmax))) for c in ('body', 'earStem', 'band', 'neck', 'ramp', 'tie')
+              if (cls == c).any()}
+    c12['overLambdaMax'] = dict(lambdaMax=lmax, edgeStretchMax=emax,
+                                edgeStretchMaxOverLambdaMax=emax / lmax, edgesOver=over_e,
+                                triangleStretchMax=float(tri_l.max()), triangleStretchMaxOverLambdaMax=float(tri_l.max() / lmax),
+                                trianglesOverByClass=over_t,
+                                triangleStretchMaxByClass={c: float(tri_l[cls == c].max()) for c in over_t})
     c12['netAreaOverMSSF'] = A.net(A.M) / A.net(A.MS)
     c12['c1OK'] = bool(c1r >= LF0B['c1MinChordRatio'])
     c12['knotOK'] = bool(knot_ok)
     c12['turnOK'] = bool(turn_ok)
     c12['chainJumpOK'] = bool(cj_ok)
-    c12['body269OK'] = bool(body269 <= LF0B['body269Tol'])
+    c12['body269OK'] = bool(body_ok)
     c12['passed'] = bool(class_ok and knot_ok and c12['c1OK'] and waist_ok and flare_ok and turn_ok and cj_ok
                          and c12['body269OK'] and vis_ok)
     return c11, c12
@@ -996,10 +1033,14 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             diff.append('keyset')
         rp['fieldsChangedVersusNormal'] = diff
 
-    # C7 (generator only)
+    # C7 (generator only). Review S1: in generator mode a missing sidecar fails C7 and C8 (their declared constants cannot
+    # be checked) instead of dropping them, and C11 and C12 run without it (they read no sidecar constant)
+    jn = junction(A, FRAME_DEFAULTS['beta_J']) if mode == 'generator' else None
+    if mode == 'generator' and sidecar is None:
+        ck['C7'] = dict(passed=False, sidecarMissing=True, junctionFound=jn is not None)
+        ck['C8'] = dict(passed=False, sidecarMissing=True, frameConstantsAtDesignDefault=False)
     if mode == 'generator' and sidecar is not None:
         FD = FRAME_DEFAULTS
-        jn = junction(A, FD['beta_J'])
         c7 = dict(junctionFound=jn is not None, frameConstants='design defaults')
         if jn is not None:
             R_ = XN - jn['O']
@@ -1090,9 +1131,11 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             c8['passed'] = False
         ck['C8'] = c8
 
-    # C11 and C12 (generator only, SSF-Q67 design)
-    if mode == 'generator' and sidecar is not None and dz['neck_max']:
+    # C11 and C12 (generator only, SSF-Q67 design): required whenever the design has the neck term or the asset carries
+    # maxNeckDisplacement, with or without a sidecar (review S1)
+    if mode == 'generator' and (dz['neck_max'] or A.hasNeckField):
         c11, c12 = neck_checks(A, jn, ck, frac, An, XN, T)
+        c11['sidecarMissing'] = sidecar is None
         c11['frameConstantsAtDesignDefault'] = bool(ck['C8'].get('frameConstantsAtDesignDefault', False))
         c11['passed'] = bool(c11['passed'] and c11['frameConstantsAtDesignDefault'])
         ck['C11'] = c11

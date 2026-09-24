@@ -24,6 +24,11 @@
 // CertOptions.lambdaFraction, default 0.995), frameConstantsAtDesignDefault is part of C8 and C11; C11 re-derives Delta in
 // closed form; C12 is gate LF0b of the local-fill design. CertOptions(lambdaFraction: 0.985, neckMax: false) certifies the
 // decision-274 round-2 assets as before.
+// Review fixes (task SSF-Q67-2026-09-25): in generator mode C11 and C12 run whenever CertOptions.neckMax or the asset has
+// maxNeckDisplacement, also without a sidecar, and a missing sidecar fails C7 and C8 instead of dropping them (S1); the
+// C12 body term gates, for hole-free shapes, the body-basis 269 scale against 1 and the body rows' similarity residual
+// (report only with holes; the former |sM - sMS| g269 is 0 whenever C11 holds and is reported only, S4); edges and
+// triangles whose stretch relative to deflated exceeds lambda_max are reported (S5).
 
 import Foundation
 
@@ -35,11 +40,12 @@ let LF0B_CLASS_TOL: [(String, Double)] = [("body", 0.03), ("earStem", 0.03), ("b
 struct LF0BLimits {
     static let knotSimilarityTol = 1e-3, knot269Tol = 0.005, knotTriangleMax0985 = 1.40, c1MinChordRatio = 0.5, flareMax = 2.0
     static let turnIncreaseMaxDeg = 30.0, turnAbsMaxDeg = 110.0, chainJumpFactorMax = 2.5, body269Tol = 1e-3, visibilityMin = 0.07
+    static let bodyResidualTolA1 = 1e-3
     static var json: JSON {
         .obj([("knotSimilarityTol", .num(knotSimilarityTol)), ("knot269Tol", .num(knot269Tol)), ("knotTriangleMax0985", .num(knotTriangleMax0985)),
               ("c1MinChordRatio", .num(c1MinChordRatio)), ("flareMax", .num(flareMax)), ("turnIncreaseMaxDeg", .num(turnIncreaseMaxDeg)),
               ("turnAbsMaxDeg", .num(turnAbsMaxDeg)), ("chainJumpFactorMax", .num(chainJumpFactorMax)), ("body269Tol", .num(body269Tol)),
-              ("visibilityMin", .num(visibilityMin))])
+              ("visibilityMin", .num(visibilityMin)), ("bodyResidualTolA1", .num(bodyResidualTolA1))])
     }
 }
 let C8_TOL = 1e-3
@@ -767,12 +773,20 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         rp.append(("fieldsChangedVersusNormal", .array(diff.map { .string($0) })))
     }
 
-    // C7 and C8 (generator only)
+    // C7 and C8 (generator only). Review S1: in generator mode a missing sidecar fails C7 and C8 instead of dropping them,
+    // and C11 and C12 run without it (they read no sidecar constant)
+    let fdBeta = FRAME_DEFAULTS[0].1, fdLb = FRAME_DEFAULTS[1].1, fdLk = FRAME_DEFAULTS[2].1
+    let jnG: Junction? = gen ? junction(A, fdBeta) : nil
+    var frameAtDefault = false
+    if gen && opt.sidecar == nil {
+        passed["C7"] = false
+        passed["C8"] = false
+        ck.append(("C7", .obj([("passed", .bool(false)), ("sidecarMissing", .bool(true)), ("junctionFound", .bool(jnG != nil))])))
+        ck.append(("C8", .obj([("passed", .bool(false)), ("sidecarMissing", .bool(true)), ("frameConstantsAtDesignDefault", .bool(false))])))
+    }
     if gen, let sc = opt.sidecar {
-        var frameAtDefault = false
         let prm = sc["params"]!
-        let fdBeta = FRAME_DEFAULTS[0].1, fdLb = FRAME_DEFAULTS[1].1, fdLk = FRAME_DEFAULTS[2].1
-        let jn = junction(A, fdBeta)
+        let jn = jnG
         var c7: [(String, JSON)] = [("junctionFound", .bool(jn != nil)), ("frameConstants", .string("design defaults"))]
         var c7ok = jn != nil
         if let jn = jn {
@@ -867,20 +881,22 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         passed["C8"] = c8ok
         c8.append(("passed", .bool(c8ok)))
         ck.append(("C8", .obj(c8)))
+    }
 
-        // C11 and C12 (SSF-Q67 design)
-        if opt.neckMax {
-            let c1NM = ck.first { $0.0 == "C1" }!.1["NM"]!["minChordAreaRatio"]!.double
-            var (c11, c11ok, c12, c12ok) = neckChecks(A, jn, frac: frac, An: An, XN: XN, c1NM: c1NM)
-            c11.append(("frameConstantsAtDesignDefault", .bool(frameAtDefault)))
-            c11ok = c11ok && frameAtDefault
-            c11.append(("passed", .bool(c11ok)))
-            c12.append(("passed", .bool(c12ok)))
-            passed["C11"] = c11ok
-            passed["C12"] = c12ok
-            ck.append(("C11", .obj(c11)))
-            ck.append(("C12", .obj(c12)))
-        }
+    // C11 and C12 (SSF-Q67 design): required whenever the design has the neck term or the asset carries
+    // maxNeckDisplacement, with or without a sidecar (review S1)
+    if gen && (opt.neckMax || A.hasNeckField) {
+        let c1NM = ck.first { $0.0 == "C1" }!.1["NM"]!["minChordAreaRatio"]!.double
+        var (c11, c11ok, c12, c12ok) = neckChecks(A, jnG, frac: frac, An: An, XN: XN, c1NM: c1NM)
+        c11.append(("sidecarMissing", .bool(opt.sidecar == nil)))
+        c11.append(("frameConstantsAtDesignDefault", .bool(frameAtDefault)))
+        c11ok = c11ok && frameAtDefault
+        c11.append(("passed", .bool(c11ok)))
+        c12.append(("passed", .bool(c12ok)))
+        passed["C11"] = c11ok
+        passed["C12"] = c12ok
+        ck.append(("C11", .obj(c11)))
+        ck.append(("C12", .obj(c12)))
     }
 
     // C9 and C10

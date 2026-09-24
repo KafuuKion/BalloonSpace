@@ -380,8 +380,10 @@ enum AssetAdapter {
         }
         // SSF-Q67 assets: the skin rest is the deflated key frame (Q57 ruling), so unstretchedEdgeLength must be the deflated
         // edge length on every edge outside the knot block (both end points nozzle vertices keep the compiled value). The
-        // two uses of the field below follow it: the boundary mass partition `masses` (used only by makeState, the
-        // boundary-only probe path; the 2.x World kernels use materialMasses from the normal triangle areas) and the
+        // two uses of the field below follow it: the boundary mass partition `masses` (read by makeState, the
+        // boundary-only probe path, and as the weights of rigidRemovedRMS and residualSpeedRMS diagnostics in several
+        // probe runners, whose readings on SSF-Q67 assets shift with the larger neck mass share; the 2.x World kernels
+        // use materialMasses from the normal triangle areas) and the
         // rest length of the ring distance constraints of makeReferenceShape (tension-only rows in the Kernel; the
         // normal-slack, local-shape and shared-inflation references replace it by the normal edge length, and the World
         // kernels keep only the knot row, whose rest is the deflated knot distance).

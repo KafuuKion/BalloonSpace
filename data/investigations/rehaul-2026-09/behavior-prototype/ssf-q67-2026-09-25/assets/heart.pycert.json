@@ -198,6 +198,7 @@
    "deltaNonzeroVertices": 23,
    "bodyAffineC": -0.07030065990087658,
    "passed": true,
+   "sidecarMissing": false,
    "frameConstantsAtDesignDefault": true
   },
   "C12": {
@@ -219,7 +220,8 @@
     "turnAbsMaxDeg": 110.0,
     "chainJumpFactorMax": 2.5,
     "body269Tol": 0.001,
-    "visibilityMin": 0.07
+    "visibilityMin": 0.07,
+    "bodyResidualTolA1": 0.001
    },
    "triangleClasses": {
     "body": {
@@ -277,6 +279,9 @@
    "bodyScaleSSF": 1.3266666666666667,
    "bodyScale269": 0.9999999999999999,
    "body269DevFromSSF": 0.0,
+   "body269DevFromOne": 1.1102230246251565e-16,
+   "bodySimilarityResidualRelA1": 8.00887227845996e-14,
+   "body269Gated": true,
    "upperNeck": {
     "shoulder_mm": 27.75459681746357,
     "length_mm_N_M_MSSF": [
@@ -339,6 +344,28 @@
     }
    },
    "holeRings": [],
+   "overLambdaMax": {
+    "lambdaMax": 5.805714285714285,
+    "edgeStretchMax": 5.776685714285999,
+    "edgeStretchMaxOverLambdaMax": 0.9950000000000491,
+    "edgesOver": [],
+    "triangleStretchMax": 5.881042808581171,
+    "triangleStretchMaxOverLambdaMax": 1.0129748932103395,
+    "trianglesOverByClass": {
+     "body": 1,
+     "band": 4,
+     "neck": 0,
+     "ramp": 0,
+     "tie": 0
+    },
+    "triangleStretchMaxByClass": {
+     "body": 5.8100961519508525,
+     "band": 5.881042808581171,
+     "neck": 5.776685714285763,
+     "ramp": 3.910527923514922,
+     "tie": 1.3595038349891397
+    }
+   },
    "netAreaOverMSSF": 1.051769653468421,
    "c1OK": true,
    "knotOK": true,

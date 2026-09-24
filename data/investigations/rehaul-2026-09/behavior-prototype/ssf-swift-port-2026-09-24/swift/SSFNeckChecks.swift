@@ -229,10 +229,19 @@ func neckChecks(_ A: CertAsset, _ jnIn: Junction?, frac: Double, An: Double, XN:
     let oids = A.ids(A.outer)
     let uo = oids.map { (A.N[$0] - O).dot(ax) }
     let bodyv = (0..<oids.count).filter { uo[$0] < jn.uJ - Lb }.map { oids[$0] }
-    let sM = umeyama(A.pts(A.N, bodyv), A.pts(A.M, bodyv)).0
+    let (sM, RM, tM) = umeyama(A.pts(A.N, bodyv), A.pts(A.M, bodyv))
     let sMS = umeyama(A.pts(A.N, bodyv), A.pts(A.MS, bodyv)).0
-    let body269 = abs(sM * g269 - sMS * g269)
-    c12 += [("bodyScale", .num(sM)), ("bodyScaleSSF", .num(sMS)), ("bodyScale269", .num(sM * g269)), ("body269DevFromSSF", .num(body269))]
+    // review S4: M and M_SSF agree on the body rows whenever C11 holds, so |sM - sMS| g269 is reported only; hole-free
+    // shapes gate the body-basis 269 scale against 1 and the similarity residual of the body rows (the source flow is a
+    // pure similarity there), shapes with holes report only (no closed form for the source-flow body)
+    let resM = bodyv.map { (sM * RM.apply(A.N[$0]) + tM - A.M[$0]).norm }.max() ?? .nan
+    let hasHoles = !A.holes.isEmpty
+    let bodyDev1 = abs(sM * g269 - 1)
+    let bodyRes = resM / jn.a1
+    c12 += [("bodyScale", .num(sM)), ("bodyScaleSSF", .num(sMS)), ("bodyScale269", .num(sM * g269)),
+            ("body269DevFromSSF", .num(abs(sM * g269 - sMS * g269))), ("body269DevFromOne", .num(bodyDev1)),
+            ("bodySimilarityResidualRelA1", .num(bodyRes)), ("body269Gated", .bool(!hasHoles))]
+    let bodyOK = hasHoles || (bodyDev1 <= LF0BLimits.body269Tol && bodyRes <= LF0BLimits.bodyResidualTolA1)
     // upper neck
     var visOK = false, waistOK = false, flareOK = false
     if let dom = upperNeckDomain(A) {
@@ -286,10 +295,40 @@ func neckChecks(_ A: CertAsset, _ jnIn: Junction?, frac: Double, An: Double, XN:
         }
         holes.append(.obj([("start", .int(L.start)), ("edgeStretchStd", .num(lS / lD)), ("edgeStretchMax", .num(lM / lD)), ("overLREF", .num(lM / lD / lref))]))
     }
+    // review S5 (report only): edge and triangle stretch relative to deflated against lambda_max
+    let lmax = A.d["lambdaMax"]!.double
+    var overE: [JSON] = []
+    var emax = 0.0     // no argmax index: many edges sit at LREF to round-off
+    for L in [A.outer] + A.holes {
+        let ids = A.ids(L)
+        for k in 0..<ids.count {
+            let i = ids[k], j = ids[(k + 1) % ids.count]
+            let lam = (A.M[j] - A.M[i]).norm / (A.D[j] - A.D[i]).norm
+            emax = max(emax, lam)
+            if lam > lmax {
+                overE.append(.obj([("edge", .int(i)), ("to", .int(j)), ("loop", .string(L.start == A.outer.start ? "outer" : "hole")),
+                                   ("stretch", .num(lam)), ("overLambdaMax", .num(lam / lmax - 1)),
+                                   ("neckDeltaNonzero", .bool(A.Dx[i].norm > 1e-12 || A.Dx[j].norm > 1e-12))]))
+            }
+        }
+    }
+    let triL = (0..<T.count).map { k -> Double in let r = aM[k] / aD[k]; return r > 0 ? r.squareRoot() : 0.0 }
+    var overT: [(String, JSON)] = [], triMaxBy: [(String, JSON)] = []
+    for c in ["body", "earStem", "band", "neck", "ramp", "tie"] {
+        let idx = (0..<T.count).filter { cls[$0] == c }
+        if idx.isEmpty { continue }
+        overT.append((c, .int(idx.filter { triL[$0] > lmax }.count)))
+        triMaxBy.append((c, .num(idx.map { triL[$0] }.max()!)))
+    }
+    let triMax = triL.max()!
+    c12.append(("holeRings", .array(holes)))
+    c12.append(("overLambdaMax", .obj([("lambdaMax", .num(lmax)), ("edgeStretchMax", .num(emax)),
+                                       ("edgeStretchMaxOverLambdaMax", .num(emax / lmax)), ("edgesOver", .array(overE)),
+                                       ("triangleStretchMax", .num(triMax)), ("triangleStretchMaxOverLambdaMax", .num(triMax / lmax)),
+                                       ("trianglesOverByClass", .obj(overT)), ("triangleStretchMaxByClass", .obj(triMaxBy))])))
     let c1OK = c1NM >= LF0BLimits.c1MinChordRatio
-    let body269OK = body269 <= LF0BLimits.body269Tol
-    c12 += [("holeRings", .array(holes)), ("netAreaOverMSSF", .num(A.net(A.M) / A.net(A.MS))), ("c1OK", .bool(c1OK)), ("knotOK", .bool(knotOK)),
-            ("turnOK", .bool(turnOK)), ("chainJumpOK", .bool(cjOK)), ("body269OK", .bool(body269OK))]
-    let c12ok = classOK && knotOK && c1OK && waistOK && flareOK && turnOK && cjOK && body269OK && visOK
+    c12 += [("netAreaOverMSSF", .num(A.net(A.M) / A.net(A.MS))), ("c1OK", .bool(c1OK)), ("knotOK", .bool(knotOK)),
+            ("turnOK", .bool(turnOK)), ("chainJumpOK", .bool(cjOK)), ("body269OK", .bool(bodyOK))]
+    let c12ok = classOK && knotOK && c1OK && waistOK && flareOK && turnOK && cjOK && bodyOK && visOK
     return (c11, c11ok, c12, c12ok)
 }

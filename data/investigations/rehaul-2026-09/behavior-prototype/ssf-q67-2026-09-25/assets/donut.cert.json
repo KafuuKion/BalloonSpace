@@ -264,6 +264,7 @@
    "deltaMaxNorm_mm": 63.47872486513451,
    "deltaNonzeroVertices": 30,
    "bodyAffineC": -0.0634787248651345,
+   "sidecarMissing": false,
    "frameConstantsAtDesignDefault": true,
    "passed": true
   },
@@ -286,7 +287,8 @@
     "turnAbsMaxDeg": 110.0,
     "chainJumpFactorMax": 2.5,
     "body269Tol": 0.001,
-    "visibilityMin": 0.07
+    "visibilityMin": 0.07,
+    "bodyResidualTolA1": 0.001
    },
    "triangleClasses": {
     "body": {
@@ -344,6 +346,9 @@
    "bodyScaleSSF": 1.3008557079269012,
    "bodyScale269": 0.980544503980772,
    "body269DevFromSSF": 0.0,
+   "body269DevFromOne": 0.019455496019228025,
+   "bodySimilarityResidualRelA1": 0.05147357769079335,
+   "body269Gated": false,
    "upperNeck": {
     "shoulder_mm": 29.949340895264523,
     "length_mm_N_M_MSSF": [
@@ -413,6 +418,53 @@
      "overLREF": 0.6395940734350679
     }
    ],
+   "overLambdaMax": {
+    "lambdaMax": 5.805714285714285,
+    "edgeStretchMax": 5.8189056051678865,
+    "edgeStretchMaxOverLambdaMax": 1.00227212687439,
+    "edgesOver": [
+     {
+      "edge": 4,
+      "to": 5,
+      "loop": "outer",
+      "stretch": 5.815995778640914,
+      "overLambdaMax": 0.001770926439133902,
+      "neckDeltaNonzero": true
+     },
+     {
+      "edge": 89,
+      "to": 90,
+      "loop": "outer",
+      "stretch": 5.805895460276619,
+      "overLambdaMax": 3.120624843355735e-05,
+      "neckDeltaNonzero": true
+     },
+     {
+      "edge": 90,
+      "to": 91,
+      "loop": "outer",
+      "stretch": 5.8189056051678865,
+      "overLambdaMax": 0.0022721268743899348,
+      "neckDeltaNonzero": true
+     }
+    ],
+    "triangleStretchMax": 6.037314016907887,
+    "triangleStretchMaxOverLambdaMax": 1.03989168598315,
+    "trianglesOverByClass": {
+     "body": 290,
+     "band": 16,
+     "neck": 0,
+     "ramp": 0,
+     "tie": 0
+    },
+    "triangleStretchMaxByClass": {
+     "body": 6.030445632508795,
+     "band": 6.037314016907887,
+     "neck": 5.7772060357015205,
+     "ramp": 3.429176313266673,
+     "tie": 1.3640491891398066
+    }
+   },
    "netAreaOverMSSF": 1.064119047885951,
    "c1OK": true,
    "knotOK": true,

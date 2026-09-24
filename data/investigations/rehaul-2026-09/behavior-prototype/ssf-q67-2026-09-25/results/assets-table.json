@@ -45,7 +45,32 @@
   "c8NetDev": 4.440892098500626e-16,
   "c11Dev": 1.0114727687424743e-14,
   "c1MinChord": 1.0,
-  "holeRings": []
+  "holeRings": [],
+  "body269DevFromOne": 1.1102230246251565e-15,
+  "bodyResidual": 7.152192537633361e-14,
+  "body269Gated": true,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 5.776685714286063,
+   "edgeStretchMaxOverLambdaMax": 0.9950000000000602,
+   "edgesOver": [],
+   "triangleStretchMax": 5.882534151387832,
+   "triangleStretchMaxOverLambdaMax": 1.0132317682016443,
+   "trianglesOverByClass": {
+    "body": 0,
+    "band": 6,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 5.795916907746691,
+    "band": 5.882534151387832,
+    "neck": 5.776685714285738,
+    "ramp": 3.476542618566405,
+    "tie": 1.3597774326878065
+   }
+  }
  },
  {
   "shape": "notes",
@@ -93,7 +118,32 @@
   "c8NetDev": 3.3306690738754696e-16,
   "c11Dev": 9.483504201425588e-15,
   "c1MinChord": 1.0,
-  "holeRings": []
+  "holeRings": [],
+  "body269DevFromOne": 6.661338147750939e-16,
+  "bodyResidual": 7.116578514134687e-14,
+  "body269Gated": true,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 5.776685714285948,
+   "edgeStretchMaxOverLambdaMax": 0.9950000000000404,
+   "edgesOver": [],
+   "triangleStretchMax": 5.876441561641648,
+   "triangleStretchMaxOverLambdaMax": 1.0121823555977247,
+   "trianglesOverByClass": {
+    "body": 1,
+    "band": 5,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 5.808379578225367,
+    "band": 5.876441561641648,
+    "neck": 5.7766857142857315,
+    "ramp": 4.563019301635625,
+    "tie": 1.3794722610998087
+   }
+  }
  },
  {
   "shape": "bunny",
@@ -142,7 +192,34 @@
   "c8NetDev": 6.661338147750939e-16,
   "c11Dev": 1.0050906748351039e-14,
   "c1MinChord": 1.0,
-  "holeRings": []
+  "holeRings": [],
+  "body269DevFromOne": 0.0,
+  "bodyResidual": 6.999646586440169e-14,
+  "body269Gated": true,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 5.776685714286441,
+   "edgeStretchMaxOverLambdaMax": 0.9950000000001253,
+   "edgesOver": [],
+   "triangleStretchMax": 6.031600021656542,
+   "triangleStretchMaxOverLambdaMax": 1.0389074840451722,
+   "trianglesOverByClass": {
+    "body": 3,
+    "earStem": 0,
+    "band": 6,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 5.8393918616584495,
+    "earStem": 5.778580379972029,
+    "band": 6.031600021656542,
+    "neck": 5.776685714285806,
+    "ramp": 2.4353904502809773,
+    "tie": 1.3960395876312277
+   }
+  }
  },
  {
   "shape": "heart",
@@ -190,7 +267,32 @@
   "c8NetDev": 1.1102230246251565e-16,
   "c11Dev": 9.357666286232046e-15,
   "c1MinChord": 1.0,
-  "holeRings": []
+  "holeRings": [],
+  "body269DevFromOne": 6.661338147750939e-16,
+  "bodyResidual": 9.25475088055512e-14,
+  "body269Gated": true,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 5.776685714285999,
+   "edgeStretchMaxOverLambdaMax": 0.9950000000000491,
+   "edgesOver": [],
+   "triangleStretchMax": 5.881042808581176,
+   "triangleStretchMaxOverLambdaMax": 1.0129748932103404,
+   "trianglesOverByClass": {
+    "body": 1,
+    "band": 4,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 5.810096151950789,
+    "band": 5.881042808581176,
+    "neck": 5.776685714285763,
+    "ramp": 3.910527923514922,
+    "tie": 1.3595038349891397
+   }
+  }
  },
  {
   "shape": "treble",
@@ -245,7 +347,73 @@
     "edgeStretchMax": 3.6947339469541594,
     "overLREF": 0.639594073435067
    }
-  ]
+  ],
+  "body269DevFromOne": 0.00225277942395663,
+  "bodyResidual": 0.1315998773532099,
+  "body269Gated": false,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 5.838383336652626,
+   "edgeStretchMaxOverLambdaMax": 1.005627051096663,
+   "edgesOver": [
+    {
+     "edge": 25,
+     "to": 26,
+     "loop": "outer",
+     "stretch": 5.809530005901986,
+     "overLambdaMax": 0.000657235268550771,
+     "neckDeltaNonzero": false
+    },
+    {
+     "edge": 26,
+     "to": 27,
+     "loop": "outer",
+     "stretch": 5.817344442171216,
+     "overLambdaMax": 0.0020032257676800835,
+     "neckDeltaNonzero": false
+    },
+    {
+     "edge": 27,
+     "to": 28,
+     "loop": "outer",
+     "stretch": 5.838383336652626,
+     "overLambdaMax": 0.0056270510966629494,
+     "neckDeltaNonzero": false
+    },
+    {
+     "edge": 53,
+     "to": 54,
+     "loop": "outer",
+     "stretch": 5.821852732414571,
+     "overLambdaMax": 0.0027797521383365886,
+     "neckDeltaNonzero": false
+    },
+    {
+     "edge": 54,
+     "to": 55,
+     "loop": "outer",
+     "stretch": 5.807378982159581,
+     "overLambdaMax": 0.0002867341318177896,
+     "neckDeltaNonzero": false
+    }
+   ],
+   "triangleStretchMax": 6.591639342393847,
+   "triangleStretchMaxOverLambdaMax": 1.1353709497233497,
+   "trianglesOverByClass": {
+    "body": 62,
+    "band": 6,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 6.591639342393847,
+    "band": 5.988639622486891,
+    "neck": 5.776668800571118,
+    "ramp": 2.5224315493474,
+    "tie": 1.4063492172465393
+   }
+  }
  },
  {
   "shape": "rabbit-cookie",
@@ -294,7 +462,51 @@
   "c8NetDev": 3.3306690738754696e-16,
   "c11Dev": 5.16387150339936e-15,
   "c1MinChord": 1.0,
-  "holeRings": []
+  "holeRings": [],
+  "body269DevFromOne": 0.0,
+  "bodyResidual": 6.205044850743829e-14,
+  "body269Gated": true,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 6.051207565330088,
+   "edgeStretchMaxOverLambdaMax": 1.0422847676503597,
+   "edgesOver": [
+    {
+     "edge": 3,
+     "to": 4,
+     "loop": "outer",
+     "stretch": 5.980787818720035,
+     "overLambdaMax": 0.03015538216142355,
+     "neckDeltaNonzero": true
+    },
+    {
+     "edge": 91,
+     "to": 92,
+     "loop": "outer",
+     "stretch": 6.051207565330088,
+     "overLambdaMax": 0.04228476765035971,
+     "neckDeltaNonzero": true
+    }
+   ],
+   "triangleStretchMax": 5.93300885241708,
+   "triangleStretchMaxOverLambdaMax": 1.0219257373749893,
+   "trianglesOverByClass": {
+    "body": 3,
+    "earStem": 0,
+    "band": 5,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 5.865147253688591,
+    "earStem": 5.780045079316197,
+    "band": 5.93300885241708,
+    "neck": 5.699232066441742,
+    "ramp": 3.0546177851987597,
+    "tie": 1.3611726980834165
+   }
+  }
  },
  {
   "shape": "donut",
@@ -349,6 +561,56 @@
     "edgeStretchMax": 3.6947339469541642,
     "overLREF": 0.6395940734350679
    }
-  ]
+  ],
+  "body269DevFromOne": 0.019455496019228025,
+  "bodyResidual": 0.05147357769079335,
+  "body269Gated": false,
+  "overLambdaMax": {
+   "lambdaMax": 5.805714285714285,
+   "edgeStretchMax": 5.8189056051678865,
+   "edgeStretchMaxOverLambdaMax": 1.00227212687439,
+   "edgesOver": [
+    {
+     "edge": 4,
+     "to": 5,
+     "loop": "outer",
+     "stretch": 5.815995778640914,
+     "overLambdaMax": 0.001770926439133902,
+     "neckDeltaNonzero": true
+    },
+    {
+     "edge": 89,
+     "to": 90,
+     "loop": "outer",
+     "stretch": 5.805895460276619,
+     "overLambdaMax": 3.120624843355735e-05,
+     "neckDeltaNonzero": true
+    },
+    {
+     "edge": 90,
+     "to": 91,
+     "loop": "outer",
+     "stretch": 5.8189056051678865,
+     "overLambdaMax": 0.0022721268743899348,
+     "neckDeltaNonzero": true
+    }
+   ],
+   "triangleStretchMax": 6.037314016907887,
+   "triangleStretchMaxOverLambdaMax": 1.03989168598315,
+   "trianglesOverByClass": {
+    "body": 290,
+    "band": 16,
+    "neck": 0,
+    "ramp": 0,
+    "tie": 0
+   },
+   "triangleStretchMaxByClass": {
+    "body": 6.030445632508795,
+    "band": 6.037314016907887,
+    "neck": 5.7772060357015205,
+    "ramp": 3.429176313266673,
+    "tie": 1.3640491891398066
+   }
+  }
  }
 ]
