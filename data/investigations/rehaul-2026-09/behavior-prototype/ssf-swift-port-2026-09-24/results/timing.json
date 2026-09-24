@@ -1,0 +1,401 @@
+{
+ "note": "single-threaded, same machine, measured sequentially; see README for the load average",
+ "inputs": {
+  "round": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.11723875001189299,
+   "pyCertify": 0.21150783299526665,
+   "swGenerate": 0.010417938232421875,
+   "swCertify": 0.016911983489990234,
+   "speedupGenerate": 11.253546277230932,
+   "speedupCertify": 12.506388332300151
+  },
+  "treble": {
+   "kind": "asset",
+   "holes": true,
+   "pyGenerate": 12.236242040991783,
+   "pyCertify": 0.3676467500044964,
+   "swGenerate": 0.9075629711151123,
+   "swCertify": 0.03574705123901367,
+   "speedupGenerate": 13.482526756195497,
+   "speedupCertify": 10.284673483871966
+  },
+  "notes": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.0960577500081854,
+   "pyCertify": 0.16444033299922012,
+   "swGenerate": 0.005664944648742676,
+   "swCertify": 0.01579904556274414,
+   "speedupGenerate": 16.95652048948179,
+   "speedupCertify": 10.408244747833896
+  },
+  "bunny": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.09428666699386667,
+   "pyCertify": 0.15892487500968855,
+   "swGenerate": 0.006528973579406738,
+   "swCertify": 0.015388965606689453,
+   "speedupGenerate": 14.441269496212929,
+   "speedupCertify": 10.327196711688357
+  },
+  "donut": {
+   "kind": "asset",
+   "holes": true,
+   "pyGenerate": 11.063595375002478,
+   "pyCertify": 0.40429470800154377,
+   "swGenerate": 0.827754020690918,
+   "swCertify": 0.036456942558288574,
+   "speedupGenerate": 13.365800827844733,
+   "speedupCertify": 11.089649313162889
+  },
+  "heart": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.13179908400343265,
+   "pyCertify": 0.19227799998770934,
+   "swGenerate": 0.009516000747680664,
+   "swCertify": 0.016266942024230957,
+   "speedupGenerate": 13.850259946181284,
+   "speedupCertify": 11.820168763206713
+  },
+  "rabbit-cookie": {
+   "kind": "asset",
+   "holes": false,
+   "pyGenerate": 0.12356687500141561,
+   "pyCertify": 0.21907733300758991,
+   "swGenerate": 0.008067011833190918,
+   "swCertify": 0.015833020210266113,
+   "speedupGenerate": 15.317552218407812,
+   "speedupCertify": 13.836736775308378
+  },
+  "new-cloud-nodecal": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.1276907499996014,
+   "pyCertify": 0.1989072500000475,
+   "swGenerate": 0.010828971862792969,
+   "swCertify": 0.015780925750732422,
+   "speedupGenerate": 11.791585721847824,
+   "speedupCertify": 12.604282736126292
+  },
+  "new-flower6": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.0961597909918055,
+   "pyCertify": 0.17311704199528322,
+   "swGenerate": 0.0073059797286987305,
+   "swCertify": 0.015695929527282715,
+   "speedupGenerate": 13.16179274547926,
+   "speedupCertify": 11.029422736281443
+  },
+  "new-glasses": {
+   "kind": "newsvg",
+   "holes": true,
+   "pyGenerate": 34.71481562500412,
+   "pyCertify": 0.707959833991481,
+   "swGenerate": 3.3747670650482178,
+   "swCertify": 0.06599807739257812,
+   "speedupGenerate": 10.286581253129578,
+   "speedupCertify": 10.726976632672262
+  },
+  "new-star5": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.10441387500031851,
+   "pyCertify": 0.17488049999519717,
+   "swGenerate": 0.007089018821716309,
+   "swCertify": 0.016125082969665527,
+   "speedupGenerate": 14.728960047398925,
+   "speedupCertify": 10.845246522091204
+  },
+  "new-tadpole": {
+   "kind": "newsvg",
+   "holes": false,
+   "pyGenerate": 0.09142595800221898,
+   "pyCertify": 0.17496179199952167,
+   "swGenerate": 0.006807923316955566,
+   "swCertify": 0.015257000923156738,
+   "speedupGenerate": 13.429346034864524,
+   "speedupCertify": 11.467639864527277
+  },
+  "syn-chole": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 10.633071374992142,
+   "pyCertify": 0.410363041999517,
+   "swGenerate": 0.9125609397888184,
+   "swCertify": 0.03357994556427002,
+   "speedupGenerate": 11.651902806022806,
+   "speedupCertify": 12.220479667368922
+  },
+  "syn-disc": {
+   "kind": "synthetic",
+   "holes": false,
+   "pyGenerate": 0.22324654200929217,
+   "pyCertify": 0.20364716699987184,
+   "swGenerate": 0.010984063148498535,
+   "swCertify": 0.015663981437683105,
+   "speedupGenerate": 20.32458653879906,
+   "speedupCertify": 13.000983677748392
+  },
+  "syn-ellhole25": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 13.542893959005596,
+   "pyCertify": 0.48142812500009313,
+   "swGenerate": 0.8883229494094849,
+   "swCertify": 0.03774702548980713,
+   "speedupGenerate": 15.24546221394851,
+   "speedupCertify": 12.754067870330436
+  },
+  "syn-ellhole5": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 16.48004624999885,
+   "pyCertify": 0.8057210000115447,
+   "swGenerate": 0.904600977897644,
+   "swCertify": 0.0378800630569458,
+   "speedupGenerate": 18.218028338085187,
+   "speedupCertify": 21.270318341347252
+  },
+  "syn-offcentre": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 16.48050904199772,
+   "pyCertify": 0.6439393329928862,
+   "swGenerate": 0.8205260038375854,
+   "swCertify": 0.03900301456451416,
+   "speedupGenerate": 20.085297680900634,
+   "speedupCertify": 16.509988783758192
+  },
+  "syn-thinring": {
+   "kind": "synthetic",
+   "holes": true,
+   "pyGenerate": 16.46526458299195,
+   "pyCertify": 0.5032338330056518,
+   "swGenerate": 0.8119219541549683,
+   "swCertify": 0.03289806842803955,
+   "speedupGenerate": 20.2793686003092,
+   "speedupCertify": 15.296759264344455
+  },
+  "necksweep-L14.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.2284757090092171,
+   "pyCertify": 0.40811837499495596,
+   "swGenerate": 0.007513999938964844,
+   "swCertify": 0.015086054801940918,
+   "speedupGenerate": 30.406668999879276,
+   "speedupCertify": 27.052690736775588
+  },
+  "necksweep-L14.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.18605158300488256,
+   "pyCertify": 0.29193174999090843,
+   "swGenerate": 0.0076819658279418945,
+   "swCertify": 0.015111088752746582,
+   "speedupGenerate": 24.219267199568936,
+   "speedupCertify": 19.319041451453796
+  },
+  "necksweep-L15.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.1687930000043707,
+   "pyCertify": 0.22953645800589584,
+   "swGenerate": 0.007606983184814453,
+   "swCertify": 0.015128016471862793,
+   "speedupGenerate": 22.189216921279133,
+   "speedupCertify": 15.172938133219246
+  },
+  "necksweep-L15.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.28799441699811723,
+   "pyCertify": 0.25187187499250285,
+   "swGenerate": 0.007581949234008789,
+   "swCertify": 0.014721035957336426,
+   "speedupGenerate": 37.98421858409708,
+   "speedupCertify": 17.10965693735563
+  },
+  "necksweep-L16.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.14508849999401718,
+   "pyCertify": 0.36955225000565406,
+   "swGenerate": 0.007348060607910156,
+   "swCertify": 0.015174031257629395,
+   "speedupGenerate": 19.745141981794493,
+   "speedupCertify": 24.354256540749237
+  },
+  "necksweep-L16.25": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.18494466599076986,
+   "pyCertify": 0.21108870900934562,
+   "swGenerate": 0.007372021675109863,
+   "swCertify": 0.015411019325256348,
+   "speedupGenerate": 25.08737414801669,
+   "speedupCertify": 13.697258082299781
+  },
+  "necksweep-L16.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.27039362500363495,
+   "pyCertify": 0.4453304170019692,
+   "swGenerate": 0.007036089897155762,
+   "swCertify": 0.015092015266418457,
+   "speedupGenerate": 38.42952960463704,
+   "speedupCertify": 29.50768397331818
+  },
+  "necksweep-L16.75": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.3850222500041127,
+   "pyCertify": 0.610569749987917,
+   "swGenerate": 0.007719993591308594,
+   "swCertify": 0.014638900756835938,
+   "speedupGenerate": 49.873389848092955,
+   "speedupCertify": 41.70871571096613
+  },
+  "necksweep-L17.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.12413529198965989,
+   "pyCertify": 0.21081104200857226,
+   "swGenerate": 0.007383942604064941,
+   "swCertify": 0.014545083045959473,
+   "speedupGenerate": 16.811519082139405,
+   "speedupCertify": 14.493629313937411
+  },
+  "necksweep-L17.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.23026733398728538,
+   "pyCertify": 0.38442370800476056,
+   "swGenerate": 0.007277965545654297,
+   "swCertify": 0.014809012413024902,
+   "speedupGenerate": 31.63897005871084,
+   "speedupCertify": 25.958767356197914
+  },
+  "necksweep-L18.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.3303485000069486,
+   "pyCertify": 0.7830498749972321,
+   "swGenerate": 0.007283926010131836,
+   "swCertify": 0.014643073081970215,
+   "speedupGenerate": 45.353082876931836,
+   "speedupCertify": 53.475788218348036
+  },
+  "necksweep-L18.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.35969750001095235,
+   "pyCertify": 0.2769571249955334,
+   "swGenerate": 0.007418036460876465,
+   "swCertify": 0.014674067497253418,
+   "speedupGenerate": 48.48958372044088,
+   "speedupCertify": 18.873916522966255
+  },
+  "necksweep-L19.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.5107997500017518,
+   "pyCertify": 0.44171745899075177,
+   "swGenerate": 0.0069980621337890625,
+   "swCertify": 0.015133023262023926,
+   "speedupGenerate": 72.99159970807263,
+   "speedupCertify": 29.18897640891325
+  },
+  "necksweep-L19.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.2512623749935301,
+   "pyCertify": 0.5535602910094894,
+   "swGenerate": 0.007760047912597656,
+   "swCertify": 0.015023946762084961,
+   "speedupGenerate": 32.37897211763744,
+   "speedupCertify": 36.84519785483243
+  },
+  "necksweep-L20.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.15150900000298861,
+   "pyCertify": 0.3848946250072913,
+   "swGenerate": 0.007688999176025391,
+   "swCertify": 0.014970898628234863,
+   "speedupGenerate": 19.70464510848171,
+   "speedupCertify": 25.709520488061187
+  },
+  "necksweep-L20.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.23217087499506306,
+   "pyCertify": 0.4232961670059012,
+   "swGenerate": 0.00789797306060791,
+   "swCertify": 0.015210986137390137,
+   "speedupGenerate": 29.396260687826754,
+   "speedupCertify": 27.82831850496508
+  },
+  "necksweep-L21.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.16146683300030418,
+   "pyCertify": 0.25002470800245646,
+   "swGenerate": 0.007287025451660156,
+   "swCertify": 0.015219926834106445,
+   "speedupGenerate": 22.15812666930074,
+   "speedupCertify": 16.427457945604196
+  },
+  "necksweep-L21.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.11652645799040329,
+   "pyCertify": 0.20638133300235495,
+   "swGenerate": 0.007680058479309082,
+   "swCertify": 0.015380024909973145,
+   "speedupGenerate": 15.172600352502304,
+   "speedupCertify": 13.41879055530836
+  },
+  "necksweep-L22.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.18171345799055416,
+   "pyCertify": 0.22536533400125336,
+   "swGenerate": 0.0074329376220703125,
+   "swCertify": 0.015249013900756836,
+   "speedupGenerate": 24.447058112125138,
+   "speedupCertify": 14.779010332600462
+  },
+  "necksweep-L22.50": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.1550315829954343,
+   "pyCertify": 0.2784305840032175,
+   "swGenerate": 0.007808089256286621,
+   "swCertify": 0.01530301570892334,
+   "speedupGenerate": 19.855252406420924,
+   "speedupCertify": 18.194491157769765
+  },
+  "necksweep-L23.00": {
+   "kind": "necksweep",
+   "holes": false,
+   "pyGenerate": 0.12880387500626966,
+   "pyCertify": 0.18497687499620952,
+   "swGenerate": 0.008013010025024414,
+   "swCertify": 0.015264034271240234,
+   "speedupGenerate": 16.074343424508225,
+   "speedupCertify": 12.118478752680353
+  }
+ },
+ "total": {
+  "pyGen": 137.61282087498694,
+  "pyCert": 13.618217460010783,
+  "swGen": 9.689018845558167,
+  "swCert": 0.7938213348388672
+ }
+}

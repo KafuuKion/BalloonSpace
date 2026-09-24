@@ -1,0 +1,2 @@
+syn-twoport: regions s0: defl 1.43e-03 std 1.51e-02 max 2.17e-02; s1: defl 2.63e-03 std 4.98e-02 max 7.18e-02; s2: defl 5.75e-04 std 1.09e-02 max 1.57e-02; s3: defl 2.78e-04 std 5.26e-03 max 7.58e-03; s4: defl 2.84e-04 std 5.40e-03 max 7.77e-03; s5: defl 3.48e-04 std 6.53e-03 max 9.40e-03; nozzle: defl 5.71e-05 std 5.80e-05 max 6.69e-05; 
+syn-twoport: ok (6 chambers, 0 throats, warnings: 1)

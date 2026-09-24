@@ -2,6 +2,8 @@
 
 日期：2026-09-23。本目录归档决策272形状部分之后的第一轮设计研究及后续有界验证。设计文档为`docs/handoff/v2-tri-state-reference-ssf-design-2026-09-23.md`，第0节记录编排者对草稿的两处决定（max结块随主体相似、默认孔比ρ_H=0.72登记为Q55），以及阶段A与有限阶段B之后的第二轮决定3到7；第二轮实施与重跑见「第二轮」一节，其后的独立审查与修复见最后的「第二轮审查与修复」一节。
 
+2026-09-25 SSF-Q67批（`ssf-q67-2026-09-25/README.md`）改了`scripts/ssf_generator.py`与`scripts/ssf_certifier.py`：默认参数改为Q68的极限拉伸分数0.995、Q67的max颈部项（资产新字段`maxNeckDisplacement`）与按放气态边长重生成的`unstretchedEdgeLength`，认证器改C5、C6、C7、C8对`M_SSF=max-maxNeckDisplacement`的口径并新增C11、C12。本目录的`generated-assets/`与`results/`仍是决策274第二轮的归档；重跑`run_stage_a.py`、`run_stage_c.py`会按新默认运行并覆盖`results/`，重现第二轮须给生成器`lambda_fraction=0.985, neck_max=False, rest_edges='normal'`、给认证器`design=dict(lambda_fraction=0.985, neck_max=False)`（第二轮资产逐字节重现）。
+
 ## design-phase
 
 设计阶段为只读研究，没有改Sources、Resources、资产格式或data Kernel，也没有运行任何动力学。流程是一份事实简报、三位独立设计者各提出一个候选（几何增长、变形能量作者求解、映射参数化）、两位独立评审打分，最后综合选定源项散度流（SSF）并嫁接另两份候选中被评审认可的认证器与弦族思路。

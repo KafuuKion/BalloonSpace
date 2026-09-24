@@ -1,0 +1,411 @@
+--- ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-perf-struct-2026-09-24/data/investigations/rehaul-2026-09/behavior-prototype/World.swift	2026-09-24 15:45:17
++++ World.swift	2026-09-24 16:24:41
+@@ -1360,9 +1360,8 @@
+         var counts = WorldContactCounts()
+         let areaRows = configuration.areaCoupling == .sharedCavity ? 1 : 0
+         var system: GlobalEnergySystem?
+-        for k in layout.bodyIndices.indices {
+-            let body = bodies[layout.bodyIndices[k]]
+-            let part = body.kernel.makeGlobalEnergySystem(
++        let parts = StructParallel.map(layout.bodyIndices.count) { k in
++            bodies[layout.bodyIndices[k]].kernel.makeGlobalEnergySystem(
+                 positions: bodySlice(positions, layout: layout, body: k),
+                 inertialTarget: inertialTarget[k],
+                 substepStart: substepStart[k],
+@@ -1374,6 +1373,9 @@
+                 selfContactKappas: nil,
+                 shapeEnergy: configuration.shapeEnergy
+             )
++        }
++        for k in layout.bodyIndices.indices {
++            let part = parts[k]
+             counts.selfRows += part.lowRankRows.count - areaRows
+             guard var merged = system else {
+                 system = part
+@@ -1396,12 +1398,19 @@
+         guard var total = system else { preconditionFailure("island must contain a body") }
+         let h0 = SelfContactBarrier.activationDistance
+         let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
++        var crossPairs: [(Int, Int)] = []
+         for first in layout.bodyIndices.indices {
+             for second in layout.bodyIndices.indices where second > first {
+                 if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }
+-                counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total)
++                crossPairs.append((first, second))
+             }
+         }
++        let crossContributions = StructParallel.map(crossPairs.count) { i in
++            crossContact(layout: layout, positions: positions, first: crossPairs[i].0, second: crossPairs[i].1)
++        }
++        for contribution in crossContributions {
++            counts.crossRows += Self.addContact(contribution, to: &total)
++        }
+         for obstacle in external.indices {
+             let box = Self.bounds(layout.obstacleSources[obstacle], positions: positions)
+             for body in layout.bodyIndices.indices where layout.admitted[body][obstacle] && Self.boxesOverlap(boxes[body], box, margin: h0) {
+@@ -1491,7 +1500,8 @@
+ 
+     func solveIsland(
+         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
+-        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil
++        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
++        presetLookup: ((pattern: GlobalSparsePattern, callerReleases: Bool)?)? = nil
+     ) -> IslandResult {
+         let external = external ?? committedExternal
+         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
+@@ -1511,7 +1521,7 @@
+             )
+         }
+         var outerDiagnostics: [WorldOuterDiagnostic] = []
+-        guard let lookup = patternCache.pattern(
++        guard let lookup = presetLookup ?? patternCache.pattern(
+             rowDOFs: layout.rowDOFs, dofCount: layout.dofCount, includeDragCoupling: layout.includeDragCoupling
+         ) else { return finish(.factorizationFailed, outerDiagnostics) }
+         var pattern = lookup.pattern
+@@ -1564,12 +1574,15 @@
+             }
+             let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
+             var materialScale = 1.0
+-            for k in layout.bodyIndices.indices {
+-                materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
++            let bodyScales = StructParallel.map(layout.bodyIndices.count) { k in
++                bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
+                     positions: bodySlice(positions, layout: layout, body: k),
+                     displacements: bodySlice(displacements, layout: layout, body: k)
+-                ))
++                )
+             }
++            for k in layout.bodyIndices.indices {
++                materialScale = min(materialScale, bodyScales[k])
++            }
+             var feasibilityScale = materialScale
+             if contactCCD && materialScale > 0.0 {
+                 let materialLimitedDisplacements = displacements.map { $0 * materialScale }
+@@ -1652,15 +1665,24 @@
+         var solved: [[Int]: IslandResult] = [:]
+         var merges = 0
+         while true {
+-            for (index, group) in groups.enumerated() where solved[group] == nil {
+-                let layout = makeLayout(bodyIndices: group, external: external)
+-                let result = solveIsland(
+-                    layout: layout, islandIndex: index,
++            let pending = groups.enumerated().filter { solved[$0.element] == nil }
++            let pendingLayouts = pending.map { makeLayout(bodyIndices: $0.element, external: external) }
++            let pendingLookups = pendingLayouts.map {
++                patternCache.pattern(rowDOFs: $0.rowDOFs, dofCount: $0.dofCount, includeDragCoupling: $0.includeDragCoupling)
++            }
++            let pendingResults = StructParallel.map(pending.count) { p in
++                let group = pending[p].element
++                return solveIsland(
++                    layout: pendingLayouts[p], islandIndex: pending[p].offset,
+                     initialIterate: group.map { initialIterate[$0] },
+                     substepStart: group.map { substepStart[$0] },
+                     inertialTarget: group.map { inertialTarget[$0] },
+-                    h: h, external: external
++                    h: h, external: external, presetLookup: .some(pendingLookups[p])
+                 )
++            }
++            for p in pending.indices {
++                let group = pending[p].element
++                let result = pendingResults[p]
+                 solved[group] = result
+                 if !result.stopReason.isSuccess {
+                     return WorldSegmentSolution(
+@@ -3095,5 +3117,44 @@
+             }
+         }
+         return WorldHandRecord(work: diagnostics.ledger ? work : .nan, dissipation: diagnostics.ledger ? dissipation : .nan, readings: readings)
++    }
++}
++
++
++// MARK: perf-struct parallel helper (arm par)
++
++struct StructUnsafeBox<T>: @unchecked Sendable { let value: T }
++
++enum StructParallel {
++    static let threads: Int = max(1, Int(ProcessInfo.processInfo.environment["STRUCT_THREADS"] ?? "1") ?? 1)
++
++    /// Runs body(i) for every i in 0..<count; with more than one thread the calls run concurrently (static striding over
++    /// min(threads, count) workers) and must write disjoint memory only.
++    static func forEach(_ count: Int, _ body: (Int) -> Void) {
++        if threads <= 1 || count <= 1 {
++            for i in 0..<count { body(i) }
++            return
++        }
++        withoutActuallyEscaping(body) { escapable in
++            let box = StructUnsafeBox(value: escapable)
++            let workers = min(threads, count)
++            DispatchQueue.concurrentPerform(iterations: workers) { worker in
++                var i = worker
++                while i < count {
++                    box.value(i)
++                    i += workers
++                }
++            }
++        }
+     }
++
++    static func map<T>(_ count: Int, _ body: (Int) -> T) -> [T] {
++        if threads <= 1 || count <= 1 { return (0..<count).map(body) }
++        var results = [T?](repeating: nil, count: count)
++        results.withUnsafeMutableBufferPointer { buffer in
++            let slots = StructUnsafeBox(value: buffer.baseAddress!)
++            forEach(count) { i in slots.value[i] = body(i) }
++        }
++        return results.map { $0! }
++    }
+ }
+--- ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-perf-struct-2026-09-24/data/investigations/rehaul-2026-09/behavior-prototype/PortableSparseCholesky.swift	2026-09-24 15:45:17
++++ PortableSparseCholesky.swift	2026-09-24 16:24:41
+@@ -44,6 +44,13 @@
+     /// the parent of the previous with one row fewer, so they share the rows below the supernode.
+     let supernodeStart: [Int]
+     private let supernodeOf: [Int]
++    /// Elimination-tree forest over pivots: tree t covers pivots treeStart[t]..<treeStart[t+1] (postorder keeps each tree
++    /// contiguous, ending at its root); treeOfPivot maps a pivot to its tree.
++    let treeStart: [Int]
++    let treeOfPivot: [Int]
++    /// Supernodes of tree t: treeSupernodeStart[t]..<treeSupernodeStart[t+1] (a supernode is a parent chain, so it never
++    /// spans two trees).
++    let treeSupernodeStart: [Int]
+ 
+     // Workspace owned by the factorization and reused by every call: `rowPosition` maps a row to its place in the
+     // current supernode's first column, `update` is the dense block of one descendant's update, and `backWork` is fully
+@@ -126,6 +133,16 @@
+         }
+         self.supernodeStart = starts
+         self.supernodeOf = supernodeOf
++        var trees = [0]
++        var treeOf = Array(repeating: 0, count: n)
++        for k in 0..<n {
++            treeOf[k] = trees.count - 1
++            if parent[k] == -1 { trees.append(k + 1) }
++        }
++        if trees.last != n { trees.append(n) }
++        self.treeStart = trees
++        self.treeOfPivot = treeOf
++        self.treeSupernodeStart = trees.map { $0 == n ? starts.count - 1 : supernodeOf[$0] }
+         self.rowPosition = Array(repeating: 0, count: n)
+         self.update = Array(repeating: 0.0, count: largestUpdate)
+         self.backWork = Array(repeating: 0.0, count: n)
+@@ -151,6 +168,9 @@
+         }
+         var succeeded = true
+         let supernodeCount = supernodeStart.count - 1
++        let updateCount = update.count
++        let supernodeRanges = treeSupernodeStart
++        var treeOK = Array(repeating: true, count: supernodeRanges.count - 1)
+         values.withUnsafeBufferPointer { input in
+         factorColumnStarts.withUnsafeBufferPointer { lStart in
+         factorRowIndices.withUnsafeBufferPointer { lRow in
+@@ -161,12 +181,17 @@
+         supernodeOf.withUnsafeBufferPointer { superOf in
+         factorValues.withUnsafeMutableBufferPointer { l in
+         rowPosition.withUnsafeMutableBufferPointer { position in
+-        update.withUnsafeMutableBufferPointer { block in
+         supernodeListHead.withUnsafeMutableBufferPointer { head in
+         supernodeListNext.withUnsafeMutableBufferPointer { next in
+         supernodeCursor.withUnsafeMutableBufferPointer { cursor in
+             for s in 0..<supernodeCount { head[s] = -1 }
+-            for target in 0..<supernodeCount {
++            treeOK.withUnsafeMutableBufferPointer { ok in
++            let box = StructUnsafeBox(value: (input, lStart, lRow, aStart, aRow, aSlot, superStart, superOf, l, position, head, next, cursor, ok))
++            StructParallel.forEach(supernodeRanges.count - 1) { tree in
++            let (input, lStart, lRow, aStart, aRow, aSlot, superStart, superOf, l, position, head, next, cursor, ok) = box.value
++            let block = UnsafeMutableBufferPointer<Double>.allocate(capacity: max(updateCount, 1))
++            defer { block.deallocate() }
++            for target in supernodeRanges[tree]..<supernodeRanges[tree + 1] {
+                 let first = superStart[target]
+                 let end = superStart[target + 1]
+                 let firstColumn = lStart[first]
+@@ -229,7 +254,7 @@
+                     }
+                     let pivot = l[column]
+                     guard pivot > 0.0, pivot.isFinite else {
+-                        succeeded = false
++                        ok[tree] = false
+                         return
+                     }
+                     let diagonal = pivot.squareRoot()
+@@ -244,7 +269,10 @@
+                     head[owner] = target
+                 }
+             }
+-        }}}}}}}}}}}}}}
++            }
++            }
++            if !treeOK.allSatisfy({ $0 }) { succeeded = false }
++        }}}}}}}}}}}}}
+         isFactorized = succeeded
+         return succeeded
+     }
+@@ -266,8 +294,13 @@
+         backWork.withUnsafeMutableBufferPointer { y in
+         solution.withUnsafeMutableBufferPointer { x in
+             for k in 0..<n { y[k] = b[perm[k]] }
+-            Self.forwardSweep(y, columns: 0..<n, lStart: lStart, lRow: lRow, l: l)
+-            Self.backwardSweep(input: y, output: y, lStart: lStart, lRow: lRow, l: l)
++            let box = StructUnsafeBox(value: (y, lStart, lRow, l))
++            let trees = treeStart
++            StructParallel.forEach(trees.count - 1) { t in
++                let (y, lStart, lRow, l) = box.value
++                Self.forwardSweep(y, columns: trees[t]..<trees[t + 1], lStart: lStart, lRow: lRow, l: l)
++                Self.backwardSweep(y, range: trees[t]..<trees[t + 1], lStart: lStart, lRow: lRow, l: l)
++            }
+             for k in 0..<n { x[perm[k]] = y[k] }
+         }}}}}}}
+         return solution
+@@ -337,14 +370,125 @@
+     /// sweep saves nothing.
+     mutating func solve(sparseRightHandSides: [(indices: [Int], values: [Double])]) -> [[Double]] {
+         let n = dimension
+-        return solve(rightHandSides: sparseRightHandSides.map { entry in
++        let count = sparseRightHandSides.count
++        precondition(count == 0 || isFactorized, "solve requires a successful factorization")
++        var flat = Array(repeating: 0.0, count: n * count)
++        if count == 0 || n == 0 { return Array(repeating: Array(repeating: 0.0, count: n), count: count) }
++        let treeCount = treeStart.count - 1
++        var columnsOfTree = Array(repeating: [Int](), count: treeCount)
++        var mark = Array(repeating: -1, count: treeCount)
++        for c in 0..<count {
++            let entry = sparseRightHandSides[c]
+             precondition(entry.indices.count == entry.values.count)
+-            var vector = Array(repeating: 0.0, count: n)
+-            for (index, value) in zip(entry.indices, entry.values) { vector[index] = value }
+-            return vector
+-        })
++            for index in entry.indices {
++                let t = treeOfPivot[inversePermutation[index]]
++                if mark[t] != c {
++                    mark[t] = c
++                    columnsOfTree[t].append(c)
++                }
++            }
++        }
++        flat.withUnsafeMutableBufferPointer { out in
++            let box = StructUnsafeBox(value: out)
++            let touched = (0..<treeCount).filter { !columnsOfTree[$0].isEmpty }
++            StructParallel.forEach(touched.count) { i in
++                let t = touched[i]
++                let out = box.value
++                Self.solveTree(
++                    t, columns: columnsOfTree[t], rightHandSides: sparseRightHandSides, dimension: n, count: count,
++                    treeStart: treeStart, treeOfPivot: treeOfPivot, permutation: permutation, inversePermutation: inversePermutation,
++                    lStart: factorColumnStarts, lRow: factorRowIndices, l: factorValues, out: out
++                )
++            }
++        }
++        return (0..<count).map { c in Array(flat[(c * n)..<((c + 1) * n)]) }
+     }
+ 
++    /// Blocked forward and backward sweeps of the given right-hand sides over tree t only; out[c * n + i] receives the
++    /// solution at original index i of the tree's pivots (other entries are left untouched).
++    static func solveTree(
++        _ t: Int, columns: [Int], rightHandSides: [(indices: [Int], values: [Double])], dimension n: Int, count: Int,
++        treeStart: [Int], treeOfPivot: [Int], permutation: [Int], inversePermutation: [Int],
++        lStart: [Int], lRow: [Int], l: [Double], out: UnsafeMutableBufferPointer<Double>
++    ) {
++        let start = treeStart[t]
++        let end = treeStart[t + 1]
++        let m = columns.count
++        var block = Array(repeating: 0.0, count: (end - start) * m)
++        var accumulator = Array(repeating: 0.0, count: m)
++        for (local, c) in columns.enumerated() {
++            let entry = rightHandSides[c]
++            for (index, value) in zip(entry.indices, entry.values) {
++                let k = inversePermutation[index]
++                if treeOfPivot[k] == t { block[(k - start) * m + local] = value }
++            }
++        }
++        lStart.withUnsafeBufferPointer { lStart in
++        lRow.withUnsafeBufferPointer { lRow in
++        l.withUnsafeBufferPointer { l in
++        block.withUnsafeMutableBufferPointer { blockBuffer in
++        accumulator.withUnsafeMutableBufferPointer { sum in
++          // y is addressed by global pivot: y[k * m + c] for k in start..<end (the pointer is offset by start * m).
++          let y = blockBuffer.baseAddress! - start * m
++          if m < 4 {
++            // Fewer than four columns: one column at a time, as solve(rightHandSides:) does (same operations either way).
++            var column = Array(repeating: 0.0, count: end - start)
++            column.withUnsafeMutableBufferPointer { columnBuffer in
++                let v = columnBuffer.baseAddress! - start
++                for c in 0..<m {
++                    for k in start..<end { v[k] = y[k * m + c] }
++                    for j in start..<end {
++                        let s = lStart[j]
++                        let value = v[j] / l[s]
++                        v[j] = value
++                        for p in (s + 1)..<lStart[j + 1] { v[lRow[p]] -= l[p] * value }
++                    }
++                    var j = end - 1
++                    while j >= start {
++                        let s = lStart[j]
++                        var value = v[j]
++                        for p in (s + 1)..<lStart[j + 1] { value -= l[p] * v[lRow[p]] }
++                        v[j] = value / l[s]
++                        j -= 1
++                    }
++                    for k in start..<end { y[k * m + c] = v[k] }
++                }
++            }
++          } else {
++            for j in start..<end {
++                let s = lStart[j]
++                let diagonal = l[s]
++                let row = j * m
++                for c in 0..<m { y[row + c] /= diagonal }
++                for p in (s + 1)..<lStart[j + 1] {
++                    let target = lRow[p] * m
++                    let value = l[p]
++                    for c in 0..<m { y[target + c] -= value * y[row + c] }
++                }
++            }
++            var j = end - 1
++            while j >= start {
++                let s = lStart[j]
++                let row = j * m
++                for c in 0..<m { sum[c] = y[row + c] }
++                for p in (s + 1)..<lStart[j + 1] {
++                    let source = lRow[p] * m
++                    let value = l[p]
++                    for c in 0..<m { sum[c] -= value * y[source + c] }
++                }
++                let diagonal = l[s]
++                for c in 0..<m { y[row + c] = sum[c] / diagonal }
++                j -= 1
++            }
++          }
++            permutation.withUnsafeBufferPointer { perm in
++                for (local, c) in columns.enumerated() {
++                    for k in start..<end { out[c * n + perm[k]] = y[k * m + local] }
++                }
++            }
++        }}}}}
++    }
++
+     /// Column-oriented `L y = b` in place over the given ascending pivot columns (all others hold zero).
+     private static func forwardSweep<Columns: Sequence>(
+         _ y: UnsafeMutableBufferPointer<Double>, columns: Columns,
+@@ -358,6 +502,21 @@
+         }
+     }
+ 
++    /// `backwardSweep(input: y, output: y, ...)` over the pivots of one tree only (same operations, same order).
++    private static func backwardSweep(
++        _ y: UnsafeMutableBufferPointer<Double>, range: Range<Int>,
++        lStart: UnsafeBufferPointer<Int>, lRow: UnsafeBufferPointer<Int>, l: UnsafeBufferPointer<Double>
++    ) {
++        var j = range.upperBound - 1
++        while j >= range.lowerBound {
++            let start = lStart[j]
++            var value = y[j]
++            for p in (start + 1)..<lStart[j + 1] { value -= l[p] * y[lRow[p]] }
++            y[j] = value / l[start]
++            j -= 1
++        }
++    }
++
+     /// Row-oriented `Lᵀ x = y` from the last pivot down; `output` may alias `input`.
+     private static func backwardSweep(
+         input: UnsafeMutableBufferPointer<Double>, output: UnsafeMutableBufferPointer<Double>,

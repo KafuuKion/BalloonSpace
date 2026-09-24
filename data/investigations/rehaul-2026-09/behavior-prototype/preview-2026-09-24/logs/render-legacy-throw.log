@@ -1,0 +1,2 @@
+RENDERED /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T//bs-preview-2026-09-24/seq/half-legacy-throw.mp4 frames=301 size=960x540
+DERIVATION chambers (corners included): max|lambda - lambda_1x| = 0.0000 (tolerance 0.005), max|shape - shape_1x| = 0.0003 (tolerance 0.05); throat shape (neighbour chamber): max|min(shape,0) - min(shape_1x,0)| = 0.0003 (tolerance 0.05), raw max|shape - shape_1x| = 0.0009; throat interiors (reported only): max|lambda - lambda_1x| = 0.2092, throat lambda implied by 1.x [1.016, 1.016], derived geometric [0.702, 1.003]; 301 balloon frames

@@ -1,0 +1,272 @@
+--- /var/folders/61/xkzbh2bd0v7_m0vjv_cr0q940000gr/T//balloon-v2-newton-budget/src-479169a/data/investigations/rehaul-2026-09/behavior-prototype/World.swift	2026-09-24 21:04:38
++++ World.swift	2026-09-25 00:34:18
+@@ -253,7 +253,7 @@
+     var obstacles: [KinematicPolyline] = []
+     /// Rounded-rectangle windows; in the external index space they follow the polylines.
+     var windows: [KinematicWindow] = []
+-    var outerIterationBudget: Int = 8
++    var outerIterationBudget: Int = NB.budget
+     /// Newton start of every segment. `.feasibleSeed` is the decision 272 algorithm; `.committedStart` starts from x0 with
+     /// the external geometry already at W1 (the first-batch path) and is kept only for the W1 Kernel comparison and the
+     /// naive-baseline gate.
+@@ -503,6 +503,8 @@
+     case acceptPathContact
+     /// Acceptance: a material triangle inverts or flattens along x0 -> x.
+     case acceptTriangleInfeasible
++    /// newton-budget arm: the island solve ran out of its outer budget without converging and the policy fails it.
++    case budgetExhausted
+ 
+     var isSuccess: Bool { self == .completed || self == .converged }
+ }
+@@ -536,6 +538,9 @@
+     var selfRows: Int
+     /// Friction rows (sticking frozen frames, |s| < eps) of the system assembled at the start of this outer iteration.
+     var frictionRows: Int = 0
++    /// newton-budget arm: q of the exact direction and the feasibility scale of the last evaluated candidate.
++    var nbQ: Double = .nan
++    var nbFeasibility: Double = .nan
+ }
+ 
+ struct WorldSegmentDiagnostic {
+@@ -1611,7 +1616,22 @@
+         var stopReason: WorldStopReason = .completed
+         // Full assembly of the accepted line-search trial: the Newton system of the next outer iteration at those positions.
+         var carried: (system: GlobalEnergySystem, counts: WorldContactCounts)?
+-        for outerIteration in 0..<configuration.outerIterationBudget {
++        var nbQ: [Double] = []
++        var nbC: [Double] = []
++        var nbD: [Double] = []
++        var nbSoftCommitted = false
++        var nbInertia = 0.0
++        for k in layout.bodyIndices.indices {
++            let state = bodies[layout.bodyIndices[k]].kernel.state
++            for particle in 0..<layout.particleCounts[k] where layout.dofByParticle[layout.particleOffsets[k] + particle] >= 0 {
++                nbInertia += 1.0 / state.inverseMasses[particle]
++            }
++        }
++        nbInertia /= h * h
++        var nbLimit = configuration.outerIterationBudget
++        let nbRange = ["adaptive", "predict", "extend", "stagnation", "soft"].contains(NB.policy) ? max(configuration.outerIterationBudget + 1, NB.cap) : configuration.outerIterationBudget
++        for outerIteration in 0..<nbRange {
++            if outerIteration >= nbLimit && !NB.extend(q: nbQ, at: outerIteration, limit: &nbLimit, budget: configuration.outerIterationBudget) { break }
+             let cpuStarted = clock()
+             let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+             carried = nil
+@@ -1638,6 +1658,34 @@
+             // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
+             // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
+             // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
++            var nbCorrection = 0.0
++            for particle in 0..<layout.particleCount {
++                let base = layout.dofByParticle[particle]
++                if base >= 0 { nbCorrection = max(nbCorrection, Vec2(x: linear.solution[base], y: linear.solution[base + 1]).length) }
++            }
++            var nbSlip = 0.0
++            for row in friction {
++                var relative = Vec2.zero
++                for (k, particle) in row.frame.particles.enumerated() {
++                    let base = layout.dofByParticle[particle]
++                    if base >= 0 { relative += Vec2(x: linear.solution[base], y: linear.solution[base + 1]) * row.frame.coefficients[k] }
++                }
++                nbSlip = max(nbSlip, abs(Vec2.dot(row.frame.tangent, relative)))
++            }
++            nbC.append(nbCorrection)
++            var nbDecrement = 0.0
++            for dof in 0..<layout.dofCount { nbDecrement -= system.gradient[dof] * linear.solution[dof] }
++            nbD.append(nbDecrement / (Kernel.globalMaterialCorrectionTolerance * Kernel.globalMaterialCorrectionTolerance * nbInertia))
++            let nbCertified = NB.soft > 0.0 && outerIteration >= configuration.outerIterationBudget
++                && nbDecrement <= NB.soft * NB.soft * nbInertia
++            nbQ.append(max(nbCorrection / NB.tolerance, friction.isEmpty ? 0.0 : nbSlip / slipTolerance))
++            var nbFeasibility = Double.nan
++            defer {
++                if outerDiagnostics.count == outerIteration + 1 {
++                    outerDiagnostics[outerIteration].nbQ = nbQ[outerIteration]
++                    outerDiagnostics[outerIteration].nbFeasibility = nbFeasibility
++                }
++            }
+             var candidates = [(solution: linear.solution, predicted: 0)]
+             if !friction.isEmpty {
+                 let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
+@@ -1673,7 +1721,8 @@
+                         feasibilityScale *= 0.9 * fraction
+                     }
+                 }
+-                if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
++                nbFeasibility = feasibilityScale
++                if (maximumCorrection <= NB.tolerance && slipCorrection <= slipTolerance || nbCertified)
+                     && feasibilityScale == 1.0 && direction.predicted == 0 {
+                     let trial = zip(positions, displacements).map { $0 + $1 }
+                     outerDiagnostics.append(diagnostic(
+@@ -1683,6 +1732,7 @@
+                     positions = trial
+                     record(trial)
+                     converged = true
++                    nbSoftCommitted = !(maximumCorrection <= NB.tolerance && slipCorrection <= slipTolerance)
+                     break
+                 }
+                 var acceptedScale = feasibilityScale
+@@ -1706,7 +1756,7 @@
+                 // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
+                 // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
+                 if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
+-                    && maximumCorrection <= Kernel.globalMaterialCorrectionTolerance {
++                    && maximumCorrection <= NB.tolerance {
+                     let trial = zip(positions, displacements).map { $0 + $1 }
+                     outerDiagnostics.append(diagnostic(
+                         after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+@@ -1725,7 +1775,7 @@
+                 break
+             }
+             if converged {
+-                stopReason = .converged
++                stopReason = nbSoftCommitted ? .completed : .converged
+                 break
+             }
+             guard let accepted else {
+@@ -1738,6 +1788,16 @@
+             record(acceptedPositions)
+             if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
+         }
++        if stopReason == .completed && !nbSoftCommitted && NB.policy != "base" && !(NB.commitAtMax && NB.splitDepth >= NB.maxSplitDepth) {
++            stopReason = .budgetExhausted
++        }
++        if NB.enabled {
++            let scales = outerDiagnostics.map(\.acceptedStepScale)
++            let feasibility = outerDiagnostics.map(\.nbFeasibility)
++            let rows = outerDiagnostics.map { Double($0.frictionRows) }
++            let cross = outerDiagnostics.map { Double($0.crossRows) }
++            NB.islands.append("{\"bodies\":\(layout.bodyIndices),\"outers\":\(outerDiagnostics.count),\"stop\":\"\(stopReason.rawValue)\",\"q\":\(NB.list(nbQ)),\"corr\":\(NB.list(nbC)),\"dec\":\(NB.list(nbD)),\"certified\":\(nbSoftCommitted),\"scale\":\(NB.list(scales)),\"feas\":\(NB.list(feasibility)),\"frictionRows\":\(NB.list(rows)),\"crossRows\":\(NB.list(cross)),\"frictionFrames\":\(friction.count)}")
++        }
+         return finish(stopReason, outerDiagnostics)
+     }
+ 
+@@ -2140,6 +2200,21 @@
+                 for k in layout.bodyIndices.indices {
+                     let displacement = zip(z[k], x0[k]).map { $0 - $1 }
+                     if bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(positions: x0[k], displacements: displacement) < 1.0 {
++                        if NB.enabled {
++                            let kernel = bodies[layout.bodyIndices[k]].kernel
++                            let rest = kernel.reference.restPositions
++                            var worst = (scale: 2.0, ratio: 0.0, index: -1)
++                            for (index, t) in kernel.reference.triangleConstraints.enumerated() {
++                                let ids = [t.i0, t.i1, t.i2]
++                                let sign = Geometry.signedArea(positions: rest, indices: ids) >= 0.0 ? 1.0 : -1.0
++                                let scale = FeasibleAreaStep.scale(positions: ids.map { x0[k][$0] }, displacements: ids.map { displacement[$0] }, orientationSign: sign, minimumOrientedArea: t.referenceArea * TriangleShapeConstraint.minimumDeterminantF)
++                                if scale < worst.scale {
++                                    worst = (scale, Geometry.signedArea(positions: x0[k], indices: ids) / Geometry.signedArea(positions: rest, indices: ids), index)
++                                }
++                            }
++                            let move = displacement.reduce(0.0) { max($0, $1.length) }
++                            NB.log("{\"kind\":\"seedTriangle\",\"t0\":\(time),\"body\":\(k),\"triangle\":\(worst.index),\"scale\":\(NB.g(worst.scale)),\"startRatio\":\(NB.g(worst.ratio)),\"maxSeedMove\":\(NB.g(move))}")
++                        }
+                         return SeedOutcome(z: nil, reason: .seedTriangleInfeasible, rounds: round, constraints: constraints, failingEvent: nil)
+                     }
+                 }
+@@ -2563,6 +2638,9 @@
+     /// the jump of its potential at x0 is booked as `resampleEnergy`.
+     mutating func advanceSegment(h: Double, gravity: Vec2, splitDepth: Int) -> SegmentOutcome {
+         let cpuStarted = clock()
++        NB.splitDepth = splitDepth
++        NB.maxSplitDepth = configuration.maxSplitDepth
++        NB.islands = []
+         var trial = self
+         let t1 = time + h
+         // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
+@@ -2603,6 +2681,9 @@
+         var seedRounds = 0
+         var seedConstraints: [WorldSeedConstraint] = []
+         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
++            if NB.enabled {
++                NB.log("{\"kind\":\"fail\",\"t0\":\(time),\"h\":\(h),\"depth\":\(splitDepth),\"reason\":\"\(reason.rawValue)\",\"islands\":[\(NB.islands.joined(separator: ","))]}")
++            }
+             var record = frozen(inertialTarget: y, initialIterate: iterate, h: h)
+             record.reason = reason
+             record.splitDepth = splitDepth
+@@ -2724,6 +2805,16 @@
+                 }
+             }
+             diagnostic.areaResiduals = bodies.indices.map { Geometry.netArea(positions: x[$0], rings: bodies[$0].kernel.reference.rings) - bodies[$0].kernel.areaGoal }
++        }
++        if NB.enabled {
++            let ratios = bodies.indices.map { b -> Double in
++                let rest = bodies[b].kernel.reference.restPositions
++                return bodies[b].kernel.reference.triangleConstraints.reduce(Double.infinity) { worst, t in
++                    let indices = [t.i0, t.i1, t.i2]
++                    return min(worst, Geometry.signedArea(positions: x[b], indices: indices) / Geometry.signedArea(positions: rest, indices: indices))
++                }
++            }
++            NB.log("{\"kind\":\"commit\",\"t0\":\(time - h),\"h\":\(h),\"depth\":\(splitDepth),\"reason\":\"\(solution.stopReason.rawValue)\",\"groups\":\(solution.islands),\"minTriangleRatio\":\(NB.list(ratios)),\"islands\":[\(NB.islands.joined(separator: ","))]}")
+         }
+         return .committed(diagnostic)
+     }
+@@ -4231,3 +4322,70 @@
+         dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+     }
+ }
++
++
++// MARK: newton-budget arm nb (census and outer-budget policies)
++
++enum NB {
++    static let environment = ProcessInfo.processInfo.environment
++    static let policy = environment["NB_POLICY"] ?? "base"
++    static let cap = Int(environment["NB_CAP"] ?? "") ?? 64
++    static let rho = Double(environment["NB_RHO"] ?? "") ?? 0.7
++    static let window = Int(environment["NB_WINDOW"] ?? "") ?? 3
++    static let commitAtMax = environment["NB_COMMIT_AT_MAX"] == "1"
++    static let budget = Int(environment["NB_BUDGET"] ?? "") ?? 8
++    static let tolerance = Double(environment["NB_TOL"] ?? "") ?? Kernel.globalMaterialCorrectionTolerance
++    /// Certificate distance delta (m) of NB_SOFT: 0 = off.
++    static let soft = Double(environment["NB_SOFT"] ?? "") ?? 0.0
++    nonisolated(unsafe) static var splitDepth = 0
++    nonisolated(unsafe) static var maxSplitDepth = 3
++    nonisolated(unsafe) static var islands: [String] = []
++    static let census: FileHandle? = {
++        guard let path = environment["NB_CENSUS"] else { return nil }
++        if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: nil) }
++        let handle = FileHandle(forWritingAtPath: path)
++        handle?.seekToEndOfFile()
++        return handle
++    }()
++    static var enabled: Bool { census != nil }
++    static func log(_ line: String) { census?.write((line + "\n").data(using: .utf8)!) }
++    static func g(_ value: Double) -> String { value.isFinite ? String(format: "%.4g", value) : "null" }
++    static func list(_ values: [Double]) -> String { "[" + values.map(g).joined(separator: ",") + "]" }
++
++    /// Whether the solve may run outer iteration `k` (k >= limit); updates `limit`.
++    static func extend(q: [Double], at k: Int, limit: inout Int, budget: Int) -> Bool {
++        switch policy {
++        case "adaptive":
++            guard k < cap, q.count >= 2, q[k - 1] <= rho * q[k - 2] else { return false }
++            limit = k + 1
++            return true
++        case "extend":
++            guard k < cap else { return false }
++            limit = k + 1
++            return true
++        case "stagnation":
++            guard k < cap else { return false }
++            if k >= 2 * window, q.count >= k {
++                let recent = q[(k - window)..<k].min()!
++                let before = q[(k - 2 * window)..<(k - window)].min()!
++                guard recent <= 0.5 * before else { return false }
++            }
++            limit = k + 1
++            return true
++        case "soft":
++            guard k == budget else { return false }
++            limit = k + 1
++            return true
++        case "predict":
++            guard k == budget, k < cap, q.count > window, q[k - 1] > 0.0 else { return false }
++            let rate = pow(q[k - 1] / q[k - 1 - window], 1.0 / Double(window))
++            guard rate < 1.0, rate > 0.0 else { return false }
++            let remaining = q[k - 1] <= 1.0 ? 1 : Int((Foundation.log(q[k - 1]) / -Foundation.log(rate)).rounded(.up)) + 1
++            guard k + remaining <= cap else { return false }
++            limit = k + remaining
++            return true
++        default:
++            return false
++        }
++    }
++}

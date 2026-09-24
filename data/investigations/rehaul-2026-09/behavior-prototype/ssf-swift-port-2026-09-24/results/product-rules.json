@@ -1,0 +1,3413 @@
+{
+ "inputs": {
+  "round": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834742,
+    "product": 0.5451368692834742
+   },
+   "netRatio": {
+    "compat": 1.7248444444444437,
+    "product": 1.7248444444444437
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444437,
+    "product": 1.7248444444444437
+   },
+   "C2": {
+    "compat": [
+     0.15559932915126373,
+     1.31333333333307
+    ],
+    "product": [
+     0.15559932915126373,
+     1.31333333333307
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.998330445082911,
+     6.316541633797358
+    ],
+    "product": [
+     2.998330445082911,
+     6.316541633797358
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "treble": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.00017209637113508458,
+   "outerMaxEndpointShift_mm": 1.4719057675047253e-05,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7200118402503238
+    ],
+    "product": [
+     0.7200000000000112
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72
+    ],
+    "product": [
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183
+    ],
+    "product": [
+     0.6026385866800275
+    ]
+   },
+   "s_m": {
+    "compat": 0.545109580157794,
+    "product": 0.545109580157794
+   },
+   "netRatio": {
+    "compat": 1.7248444429940077,
+    "product": 1.7248444435394066
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7152417564211404,
+    "product": 1.7152416438099296
+   },
+   "C2": {
+    "compat": [
+     0.14570429232563328,
+     0.6716630052212429
+    ],
+    "product": [
+     0.14570429232563328,
+     0.6716533570912756
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     0.3108870184361738,
+     5.825203329511711
+    ],
+    "product": [
+     0.3108870184361738,
+     5.825203329511711
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     1.1840250323857937e-05
+    ],
+    "product": [
+     1.1213252548714081e-14
+    ]
+   }
+  },
+  "notes": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834739,
+    "product": 0.5451368692834739
+   },
+   "netRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "C2": {
+    "compat": [
+     0.13258168838789325,
+     1.3133333333331942
+    ],
+    "product": [
+     0.13258168838789325,
+     1.3133333333331942
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     4.124846404971538,
+     5.537013854568607
+    ],
+    "product": [
+     4.124846404971538,
+     5.537013854568607
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "bunny": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.545136869283473,
+    "product": 0.545136869283473
+   },
+   "netRatio": {
+    "compat": 1.7248444444444466,
+    "product": 1.7248444444444466
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444466,
+    "product": 1.7248444444444466
+   },
+   "C2": {
+    "compat": [
+     0.15424258665963975,
+     1.3133333333330095
+    ],
+    "product": [
+     0.15424258665963975,
+     1.3133333333330095
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     0.9108785896217635,
+     12.53051803165307
+    ],
+    "product": [
+     0.9108785896217635,
+     12.53051803165307
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "donut": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.0004152812301420283,
+   "outerMaxEndpointShift_mm": 7.43631323222293e-05,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7200167000628245
+    ],
+    "product": [
+     0.7199999999999962
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72
+    ],
+    "product": [
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183
+    ],
+    "product": [
+     0.6026509696625937
+    ]
+   },
+   "s_m": {
+    "compat": 0.5450983795080522,
+    "product": 0.5450983795080522
+   },
+   "netRatio": {
+    "compat": 1.7248444415049402,
+    "product": 1.7248444426102658
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.6590098345364004,
+    "product": 1.6590087414095545
+   },
+   "C2": {
+    "compat": [
+     0.162384819797274,
+     0.8411268029757629
+    ],
+    "product": [
+     0.162384819797274,
+     0.8411168019082821
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.1060702625442762,
+     7.6136363753339875
+    ],
+    "product": [
+     1.1060702625442762,
+     7.6136363753339875
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     1.670006282450398e-05
+    ],
+    "product": [
+     3.774758283725532e-15
+    ]
+   }
+  },
+  "heart": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834735,
+    "product": 0.5451368692834735
+   },
+   "netRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "C2": {
+    "compat": [
+     0.16877756123970442,
+     1.3133333333330122
+    ],
+    "product": [
+     0.16877756123970442,
+     1.3133333333330122
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.2890165122357267,
+     6.244700912164854
+    ],
+    "product": [
+     1.2890165122357267,
+     6.244700912164854
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "rabbit-cookie": {
+   "kind": "asset",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834748,
+    "product": 0.5451368692834748
+   },
+   "netRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "C2": {
+    "compat": [
+     0.16239597901606043,
+     1.3133333333329138
+    ],
+    "product": [
+     0.16239597901606043,
+     1.3133333333329138
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.3244752223957796,
+     4.734440731184221
+    ],
+    "product": [
+     2.3244752223957796,
+     4.734440731184221
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "new-cloud-nodecal": {
+   "kind": "newsvg",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834719,
+    "product": 0.5451368692834719
+   },
+   "netRatio": {
+    "compat": 1.7248444444444484,
+    "product": 1.7248444444444484
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444484,
+    "product": 1.7248444444444484
+   },
+   "C2": {
+    "compat": [
+     0.16068031601152943,
+     1.3133333333330526
+    ],
+    "product": [
+     0.16068031601152943,
+     1.3133333333330526
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.9026817997002676,
+     5.8176813204793785
+    ],
+    "product": [
+     2.9026817997002676,
+     5.8176813204793785
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "new-flower6": {
+   "kind": "newsvg",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834746,
+    "product": 0.5451368692834746
+   },
+   "netRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "C2": {
+    "compat": [
+     0.1568204101265126,
+     1.3133333333329897
+    ],
+    "product": [
+     0.1568204101265126,
+     1.3133333333329897
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.738146133908305,
+     3.4504717633530793
+    ],
+    "product": [
+     2.738146133908305,
+     3.4504717633530793
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "new-glasses": {
+   "kind": "newsvg",
+   "maxEndpointShift_mm": 0.0017946542885493898,
+   "outerMaxEndpointShift_mm": 0.0008058016082570258,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7200569419864984,
+     0.7200569419864908
+    ],
+    "product": [
+     0.7199999999999983,
+     0.7200000000000031
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72,
+     0.72
+    ],
+    "product": [
+     0.72,
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183,
+     0.6026084190633183
+    ],
+    "product": [
+     0.6027535239212248,
+     0.6027535239212248
+    ]
+   },
+   "s_m": {
+    "compat": 0.5450056348653866,
+    "product": 0.5450056348653866
+   },
+   "netRatio": {
+    "compat": 1.7248444094571367,
+    "product": 1.7248444226138067
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.5275176258858905,
+    "product": 1.527506453816259
+   },
+   "C2": {
+    "compat": [
+     0.1516658668049963,
+     0.8115498335356972
+    ],
+    "product": [
+     0.1516658668049963,
+     0.8115140940327381
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.6677974996132099,
+     4.875613789451028
+    ],
+    "product": [
+     1.6677974996132099,
+     4.875613789451028
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     5.694198649841553e-05,
+     5.6941986490866014e-05
+    ],
+    "product": [
+     1.6653345369377348e-15,
+     3.1086244689504383e-15
+    ]
+   }
+  },
+  "new-star5": {
+   "kind": "newsvg",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834762,
+    "product": 0.5451368692834762
+   },
+   "netRatio": {
+    "compat": 1.724844444444447,
+    "product": 1.724844444444447
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.724844444444447,
+    "product": 1.724844444444447
+   },
+   "C2": {
+    "compat": [
+     0.1971726673627482,
+     1.3133333333328872
+    ],
+    "product": [
+     0.1971726673627482,
+     1.3133333333328872
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.984196347829876,
+     3.0216245947133755
+    ],
+    "product": [
+     2.984196347829876,
+     3.0216245947133755
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "new-tadpole": {
+   "kind": "newsvg",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.545136869283473,
+    "product": 0.545136869283473
+   },
+   "netRatio": {
+    "compat": 1.7248444444444435,
+    "product": 1.7248444444444435
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444435,
+    "product": 1.7248444444444435
+   },
+   "C2": {
+    "compat": [
+     0.14946388474750424,
+     1.3133333333330397
+    ],
+    "product": [
+     0.14946388474750424,
+     1.3133333333330397
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     0.6932745812931926,
+     5.179116929256381
+    ],
+    "product": [
+     0.6932745812931926,
+     5.179116929256381
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "syn-chole": {
+   "kind": "synthetic",
+   "maxEndpointShift_mm": 0.0053810570233299125,
+   "outerMaxEndpointShift_mm": 0.0012618719793616438,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.719900414619057
+    ],
+    "product": [
+     0.7200000000000111
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72
+    ],
+    "product": [
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183
+    ],
+    "product": [
+     0.602354786655947
+    ]
+   },
+   "s_m": {
+    "compat": 0.5453664090490096,
+    "product": 0.5453664090490096
+   },
+   "netRatio": {
+    "compat": 1.7248443393968522,
+    "product": 1.7248443788920043
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.580117625875861,
+    "product": 1.5801320014434457
+   },
+   "C2": {
+    "compat": [
+     0.15585640627970215,
+     0.4728556511482199
+    ],
+    "product": [
+     0.15585640627970215,
+     0.4729619755354403
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     3.1826488898234633,
+     3.4023248806550344
+    ],
+    "product": [
+     3.1826488898234633,
+     3.4023248806550344
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     9.95853809430125e-05
+    ],
+    "product": [
+     1.1102230246251565e-14
+    ]
+   }
+  },
+  "syn-disc": {
+   "kind": "synthetic",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834719,
+    "product": 0.5451368692834719
+   },
+   "netRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "C2": {
+    "compat": [
+     0.16111907717376014,
+     1.3133333333328339
+    ],
+    "product": [
+     0.16111907717376014,
+     1.3133333333328339
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.332332488672191,
+     2.907046935070525
+    ],
+    "product": [
+     2.332332488672191,
+     2.907046935070525
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "syn-ellhole25": {
+   "kind": "synthetic",
+   "maxEndpointShift_mm": 0.00012579885965726846,
+   "outerMaxEndpointShift_mm": 8.262027857315882e-06,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.720005535523077
+    ],
+    "product": [
+     0.7200000000000033
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72
+    ],
+    "product": [
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183
+    ],
+    "product": [
+     0.6026225226349864
+    ]
+   },
+   "s_m": {
+    "compat": 0.545124111086392,
+    "product": 0.545124111086392
+   },
+   "netRatio": {
+    "compat": 1.7248444441218747,
+    "product": 1.7248444442431654
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.6998766511216794,
+    "product": 1.6998765136957257
+   },
+   "C2": {
+    "compat": [
+     0.1536979833666795,
+     0.7398672995477682
+    ],
+    "product": [
+     0.1536979833666795,
+     0.7398632717957305
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     0.4398677799996502,
+     2.9815867815624917
+    ],
+    "product": [
+     0.4398677799996502,
+     2.9815867815624917
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     5.5355230770270936e-06
+    ],
+    "product": [
+     3.3306690738754696e-15
+    ]
+   }
+  },
+  "syn-ellhole5": {
+   "kind": "synthetic",
+   "maxEndpointShift_mm": 0.00016929021863613396,
+   "outerMaxEndpointShift_mm": 7.908641737739684e-06,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7200053321474408
+    ],
+    "product": [
+     0.7199999999999805
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72
+    ],
+    "product": [
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183
+    ],
+    "product": [
+     0.6026220044586695
+    ]
+   },
+   "s_m": {
+    "compat": 0.5451245798220207,
+    "product": 0.5451245798220207
+   },
+   "netRatio": {
+    "compat": 1.7248444441451336,
+    "product": 1.72484444425768
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7003793539613195,
+    "product": 1.7003792242478863
+   },
+   "C2": {
+    "compat": [
+     0.15699563044493695,
+     0.5428832858488835
+    ],
+    "product": [
+     0.15699563044493695,
+     0.5428780686759301
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     0.4648455421925207,
+     2.9800587021956804
+    ],
+    "product": [
+     0.4648455421925207,
+     2.9800587021956804
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     5.332147440806345e-06
+    ],
+    "product": [
+     1.942890293094024e-14
+    ]
+   }
+  },
+  "syn-offcentre": {
+   "kind": "synthetic",
+   "maxEndpointShift_mm": 0.00013114524685037566,
+   "outerMaxEndpointShift_mm": 9.116606524702267e-05,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7200056561219026
+    ],
+    "product": [
+     0.7199999999999817
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72
+    ],
+    "product": [
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183
+    ],
+    "product": [
+     0.6026228299064581
+    ]
+   },
+   "s_m": {
+    "compat": 0.5451238331329532,
+    "product": 0.5451238331329532
+   },
+   "netRatio": {
+    "compat": 1.7248444447391278,
+    "product": 1.7248444446283253
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.6624254845040378,
+    "product": 1.6624251330509734
+   },
+   "C2": {
+    "compat": [
+     0.15383398523652386,
+     0.8237252657162714
+    ],
+    "product": [
+     0.15383398523652386,
+     0.823721781479789
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.0385931311290542,
+     3.100850653894113
+    ],
+    "product": [
+     1.0385931311290542,
+     3.100850653894113
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     5.65612190261966e-06
+    ],
+    "product": [
+     1.8318679906315083e-14
+    ]
+   }
+  },
+  "syn-thinring": {
+   "kind": "synthetic",
+   "maxEndpointShift_mm": 0.0396950179984468,
+   "outerMaxEndpointShift_mm": 0.03296562880794839,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.918954838844763
+    ],
+    "product": [
+     0.9187129895013963
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.9187129895013966
+    ],
+    "product": [
+     0.9187129895013966
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.1555233512527354
+    ],
+    "product": [
+     0.15600769394791367
+    ]
+   },
+   "s_m": {
+    "compat": 0.5434444331360667,
+    "product": 0.5434444331360667
+   },
+   "netRatio": {
+    "compat": 1.7248377472528276,
+    "product": 1.7248386493373191
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.0760603649037384,
+    "product": 1.0758658395455032
+   },
+   "C2": {
+    "compat": [
+     0.1686513467409692,
+     0.5599737571131643
+    ],
+    "product": [
+     0.1686513467409692,
+     0.5597256009092465
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     15.300234707281495,
+     13.525390373067987
+    ],
+    "product": [
+     15.300234707281495,
+     13.520336827780314
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     0.00024184934336646258
+    ],
+    "product": [
+     2.220446049250313e-16
+    ]
+   }
+  },
+  "syn-uarm": {
+   "kind": "synthetic",
+   "compat": {
+    "generationFailure": "neck_flanked",
+    "detail": {
+     "u_flank_mm": 55.29399223480001,
+     "neck_body_top_mm": -13.087798342249949
+    }
+   },
+   "product": {
+    "generationFailure": "neck_flanked",
+    "detail": {
+     "u_flank_mm": 55.29399223480001,
+     "neck_body_top_mm": -13.087798342249949
+    }
+   }
+  },
+  "necksweep-L14.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834737,
+    "product": 0.5451368692834737
+   },
+   "netRatio": {
+    "compat": 1.7248444444444475,
+    "product": 1.7248444444444475
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444475,
+    "product": 1.7248444444444475
+   },
+   "C2": {
+    "compat": [
+     0.1598745970168679,
+     1.3133333333330868
+    ],
+    "product": [
+     0.1598745970168679,
+     1.3133333333330868
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.356359890248212,
+     2.4535192526533285
+    ],
+    "product": [
+     2.356359890248212,
+     2.4535192526533285
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L14.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834722,
+    "product": 0.5451368692834722
+   },
+   "netRatio": {
+    "compat": 1.7248444444444455,
+    "product": 1.7248444444444455
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444455,
+    "product": 1.7248444444444455
+   },
+   "C2": {
+    "compat": [
+     0.15963638492090235,
+     1.3133333333330408
+    ],
+    "product": [
+     0.15963638492090235,
+     1.3133333333330408
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.741261676358729,
+     2.9989749416651756
+    ],
+    "product": [
+     2.741261676358729,
+     2.9989749416651756
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L15.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834742,
+    "product": 0.5451368692834742
+   },
+   "netRatio": {
+    "compat": 1.7248444444444444,
+    "product": 1.7248444444444444
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444444,
+    "product": 1.7248444444444444
+   },
+   "C2": {
+    "compat": [
+     0.16020991792566747,
+     1.3133333333330417
+    ],
+    "product": [
+     0.16020991792566747,
+     1.3133333333330417
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.135909269244271,
+     2.135909269244271
+    ],
+    "product": [
+     2.135909269244271,
+     2.135909269244271
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L15.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834713,
+    "product": 0.5451368692834713
+   },
+   "netRatio": {
+    "compat": 1.7248444444444433,
+    "product": 1.7248444444444433
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444433,
+    "product": 1.7248444444444433
+   },
+   "C2": {
+    "compat": [
+     0.16096371957355654,
+     1.3133333333329376
+    ],
+    "product": [
+     0.16096371957355654,
+     1.3133333333329376
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.5231139470369084,
+     2.523113947036909
+    ],
+    "product": [
+     2.5231139470369084,
+     2.523113947036909
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L16.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834737,
+    "product": 0.5451368692834737
+   },
+   "netRatio": {
+    "compat": 1.7248444444444453,
+    "product": 1.7248444444444453
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444453,
+    "product": 1.7248444444444453
+   },
+   "C2": {
+    "compat": [
+     0.16170066742359152,
+     1.3133333333331776
+    ],
+    "product": [
+     0.16170066742359152,
+     1.3133333333331776
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.7161140063938194,
+     4.030245663626293
+    ],
+    "product": [
+     2.7161140063938194,
+     4.030245663626293
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L16.25": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834735,
+    "product": 0.5451368692834735
+   },
+   "netRatio": {
+    "compat": 1.7248444444444453,
+    "product": 1.7248444444444453
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444453,
+    "product": 1.7248444444444453
+   },
+   "C2": {
+    "compat": [
+     0.1602677279665029,
+     1.3133333333329547
+    ],
+    "product": [
+     0.1602677279665029,
+     1.3133333333329547
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.7203025466905464,
+     2.7210058244745716
+    ],
+    "product": [
+     2.7203025466905464,
+     2.7210058244745716
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L16.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.545136869283473,
+    "product": 0.545136869283473
+   },
+   "netRatio": {
+    "compat": 1.7248444444444444,
+    "product": 1.7248444444444444
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444444,
+    "product": 1.7248444444444444
+   },
+   "C2": {
+    "compat": [
+     0.15893489559040702,
+     1.3133333333330113
+    ],
+    "product": [
+     0.15893489559040702,
+     1.3133333333330113
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.7803091359568641,
+     1.780309135956864
+    ],
+    "product": [
+     1.7803091359568641,
+     1.780309135956864
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L16.75": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.545136869283473,
+    "product": 0.545136869283473
+   },
+   "netRatio": {
+    "compat": 1.7248444444444433,
+    "product": 1.7248444444444433
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444433,
+    "product": 1.7248444444444433
+   },
+   "C2": {
+    "compat": [
+     0.1541166420813216,
+     1.3133333333328705
+    ],
+    "product": [
+     0.1541166420813216,
+     1.3133333333328705
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.686184961970287,
+     3.677586961634074
+    ],
+    "product": [
+     2.686184961970287,
+     3.677586961634074
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L17.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834728,
+    "product": 0.5451368692834728
+   },
+   "netRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "C2": {
+    "compat": [
+     0.15057582462215577,
+     1.3133333333332509
+    ],
+    "product": [
+     0.15057582462215577,
+     1.3133333333332509
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.649471572759711,
+     3.6822947532817643
+    ],
+    "product": [
+     2.649471572759711,
+     3.6822947532817643
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L17.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834739,
+    "product": 0.5451368692834739
+   },
+   "netRatio": {
+    "compat": 1.724844444444444,
+    "product": 1.724844444444444
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.724844444444444,
+    "product": 1.724844444444444
+   },
+   "C2": {
+    "compat": [
+     0.14433475484785324,
+     1.3133333333329318
+    ],
+    "product": [
+     0.14433475484785324,
+     1.3133333333329318
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.6016905350356256,
+     3.9493578144866266
+    ],
+    "product": [
+     2.6016905350356256,
+     3.9493578144866266
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L18.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.545136869283473,
+    "product": 0.545136869283473
+   },
+   "netRatio": {
+    "compat": 1.7248444444444448,
+    "product": 1.7248444444444448
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444448,
+    "product": 1.7248444444444448
+   },
+   "C2": {
+    "compat": [
+     0.1379613542699984,
+     1.3133333333331834
+    ],
+    "product": [
+     0.1379613542699984,
+     1.3133333333331834
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.555027849953816,
+     4.397893730184349
+    ],
+    "product": [
+     2.555027849953816,
+     4.397893730184349
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L18.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834722,
+    "product": 0.5451368692834722
+   },
+   "netRatio": {
+    "compat": 1.724844444444445,
+    "product": 1.724844444444445
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.724844444444445,
+    "product": 1.724844444444445
+   },
+   "C2": {
+    "compat": [
+     0.16196449921877537,
+     1.3133333333331627
+    ],
+    "product": [
+     0.16196449921877537,
+     1.3133333333331627
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.5719872468757914,
+     4.115800786303113
+    ],
+    "product": [
+     2.5719872468757914,
+     4.115800786303113
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L19.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834744,
+    "product": 0.5451368692834744
+   },
+   "netRatio": {
+    "compat": 1.7248444444444448,
+    "product": 1.7248444444444448
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444448,
+    "product": 1.7248444444444448
+   },
+   "C2": {
+    "compat": [
+     0.1621960435572954,
+     1.3133333333331212
+    ],
+    "product": [
+     0.1621960435572954,
+     1.3133333333331212
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.441309757688732,
+     4.219474396075136
+    ],
+    "product": [
+     2.441309757688732,
+     4.219474396075136
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L19.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834735,
+    "product": 0.5451368692834735
+   },
+   "netRatio": {
+    "compat": 1.724844444444445,
+    "product": 1.724844444444445
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.724844444444445,
+    "product": 1.724844444444445
+   },
+   "C2": {
+    "compat": [
+     0.16203535829760274,
+     1.313333333333085
+    ],
+    "product": [
+     0.16203535829760274,
+     1.313333333333085
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.436055801384292,
+     4.251484683998608
+    ],
+    "product": [
+     2.436055801384292,
+     4.251484683998608
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L20.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834748,
+    "product": 0.5451368692834748
+   },
+   "netRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "C2": {
+    "compat": [
+     0.16239597901606043,
+     1.3133333333329138
+    ],
+    "product": [
+     0.16239597901606043,
+     1.3133333333329138
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.3244752223957796,
+     4.734440731184221
+    ],
+    "product": [
+     2.3244752223957796,
+     4.734440731184221
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L20.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834735,
+    "product": 0.5451368692834735
+   },
+   "netRatio": {
+    "compat": 1.7248444444444455,
+    "product": 1.7248444444444455
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444455,
+    "product": 1.7248444444444455
+   },
+   "C2": {
+    "compat": [
+     0.16163754208465017,
+     1.3133333333332435
+    ],
+    "product": [
+     0.16163754208465017,
+     1.3133333333332435
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.3043604589043887,
+     4.205273620342513
+    ],
+    "product": [
+     2.3043604589043887,
+     4.205273620342513
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L21.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834724,
+    "product": 0.5451368692834724
+   },
+   "netRatio": {
+    "compat": 1.7248444444444433,
+    "product": 1.7248444444444433
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444433,
+    "product": 1.7248444444444433
+   },
+   "C2": {
+    "compat": [
+     0.16229241787484092,
+     1.3133333333329151
+    ],
+    "product": [
+     0.16229241787484092,
+     1.3133333333329151
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.128477214410746,
+     4.445807088254301
+    ],
+    "product": [
+     2.128477214410746,
+     4.445807088254301
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L21.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834742,
+    "product": 0.5451368692834742
+   },
+   "netRatio": {
+    "compat": 1.7248444444444462,
+    "product": 1.7248444444444462
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444462,
+    "product": 1.7248444444444462
+   },
+   "C2": {
+    "compat": [
+     0.15641012084421357,
+     1.3133333333330843
+    ],
+    "product": [
+     0.15641012084421357,
+     1.3133333333330843
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.045891516497562,
+     4.0801255917931085
+    ],
+    "product": [
+     2.045891516497562,
+     4.0801255917931085
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L22.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834748,
+    "product": 0.5451368692834748
+   },
+   "netRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444457,
+    "product": 1.7248444444444457
+   },
+   "C2": {
+    "compat": [
+     0.13968919481963232,
+     1.3133333333332193
+    ],
+    "product": [
+     0.13968919481963232,
+     1.3133333333332193
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.9315315711586338,
+     4.507559261074677
+    ],
+    "product": [
+     1.9315315711586338,
+     4.507559261074677
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L22.50": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834733,
+    "product": 0.5451368692834733
+   },
+   "netRatio": {
+    "compat": 1.7248444444444453,
+    "product": 1.7248444444444453
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444453,
+    "product": 1.7248444444444453
+   },
+   "C2": {
+    "compat": [
+     0.13908697492969102,
+     1.3133333333332409
+    ],
+    "product": [
+     0.13908697492969102,
+     1.3133333333332409
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.9900172081638925,
+     3.655158635356518
+    ],
+    "product": [
+     1.9900172081638925,
+     3.655158635356518
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "necksweep-L23.00": {
+   "kind": "necksweep",
+   "maxEndpointShift_mm": 0.0,
+   "outerMaxEndpointShift_mm": 0.0,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": true,
+   "holeRatio": {
+    "compat": [],
+    "product": []
+   },
+   "rhoHEff": {
+    "compat": [],
+    "product": []
+   },
+   "kappa": {
+    "compat": [],
+    "product": []
+   },
+   "s_m": {
+    "compat": 0.5451368692834742,
+    "product": 0.5451368692834742
+   },
+   "netRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.7248444444444446,
+    "product": 1.7248444444444446
+   },
+   "C2": {
+    "compat": [
+     0.1404174224139129,
+     1.313333333333097
+    ],
+    "product": [
+     0.1404174224139129,
+     1.313333333333097
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     1.7393990003119053,
+     4.174987674540586
+    ],
+    "product": [
+     1.7393990003119053,
+     4.174987674540586
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [],
+    "product": []
+   }
+  },
+  "syn-twowindow": {
+   "kind": "synthetic-rule1",
+   "compat": {
+    "generationFailure": "area_table",
+    "detail": {
+     "index": 33.0,
+     "relDrop": 0.0051860592292764076,
+     "tol": 0.002
+    }
+   },
+   "product": {
+    "generationFailure": "area_table",
+    "detail": {
+     "index": 34.0,
+     "relDrop": 0.0036586028803867817,
+     "tol": 0.002
+    }
+   }
+  },
+  "syn-twowindow-b": {
+   "kind": "synthetic-rule1",
+   "compat": {
+    "generationFailure": "area_table",
+    "detail": {
+     "index": 33.0,
+     "relDrop": 0.002836317473500687,
+     "tol": 0.002
+    }
+   },
+   "product": {
+    "generationFailure": "area_table",
+    "detail": {
+     "index": 45.0,
+     "relDrop": 0.0022654467134944453,
+     "tol": 0.002
+    }
+   }
+  },
+  "syn-twoport": {
+   "kind": "synthetic-rule1",
+   "maxEndpointShift_mm": 0.006101833856751717,
+   "outerMaxEndpointShift_mm": 0.003582257732851395,
+   "deflatedShift_mm": 0.0,
+   "bytesEqual": false,
+   "holeRatio": {
+    "compat": [
+     0.7201214415115831,
+     0.7201214415115761
+    ],
+    "product": [
+     0.7200000000000067,
+     0.7199999999999941
+    ]
+   },
+   "rhoHEff": {
+    "compat": [
+     0.72,
+     0.72
+    ],
+    "product": [
+     0.72,
+     0.72
+    ]
+   },
+   "kappa": {
+    "compat": [
+     0.6026084190633183,
+     0.6026084190633183
+    ],
+    "product": [
+     0.6029179581618778,
+     0.6029179581618778
+    ]
+   },
+   "s_m": {
+    "compat": 0.5448569950935777,
+    "product": 0.5448569950935777
+   },
+   "netRatio": {
+    "compat": 1.7248442803451165,
+    "product": 1.7248443420573625
+   },
+   "outerLoopAreaRatio": {
+    "compat": 1.375146525146609,
+    "product": 1.3751042971815644
+   },
+   "C2": {
+    "compat": [
+     0.14557080012711918,
+     0.734550269202098
+    ],
+    "product": [
+     0.14557080012711918,
+     0.7344667391572586
+    ]
+   },
+   "C1minTri_mm2": {
+    "compat": [
+     2.559474977626282,
+     6.020224633313173
+    ],
+    "product": [
+     2.559474977626282,
+     6.020224633313173
+    ]
+   },
+   "failed": {
+    "compat": [],
+    "product": []
+   },
+   "passedAllWithC2": {
+    "compat": true,
+    "product": true
+   },
+   "holeTargetDev": {
+    "compat": [
+     0.00012144151158310912,
+     0.00012144151157611471
+    ],
+    "product": [
+     6.772360450213455e-15,
+     5.88418203051333e-15
+    ]
+   }
+  }
+ },
+ "productPassedAllWithC2": [
+  "round",
+  "treble",
+  "notes",
+  "bunny",
+  "donut",
+  "heart",
+  "rabbit-cookie",
+  "new-cloud-nodecal",
+  "new-flower6",
+  "new-glasses",
+  "new-star5",
+  "new-tadpole",
+  "syn-chole",
+  "syn-disc",
+  "syn-ellhole25",
+  "syn-ellhole5",
+  "syn-offcentre",
+  "syn-thinring",
+  "necksweep-L14.00",
+  "necksweep-L14.50",
+  "necksweep-L15.00",
+  "necksweep-L15.50",
+  "necksweep-L16.00",
+  "necksweep-L16.25",
+  "necksweep-L16.50",
+  "necksweep-L16.75",
+  "necksweep-L17.00",
+  "necksweep-L17.50",
+  "necksweep-L18.00",
+  "necksweep-L18.50",
+  "necksweep-L19.00",
+  "necksweep-L19.50",
+  "necksweep-L20.00",
+  "necksweep-L20.50",
+  "necksweep-L21.00",
+  "necksweep-L21.50",
+  "necksweep-L22.00",
+  "necksweep-L22.50",
+  "necksweep-L23.00",
+  "syn-twoport"
+ ],
+ "productFailed": [],
+ "unchangedByteIdentical": [
+  "round",
+  "notes",
+  "bunny",
+  "heart",
+  "rabbit-cookie",
+  "new-cloud-nodecal",
+  "new-flower6",
+  "new-star5",
+  "new-tadpole",
+  "syn-disc",
+  "necksweep-L14.00",
+  "necksweep-L14.50",
+  "necksweep-L15.00",
+  "necksweep-L15.50",
+  "necksweep-L16.00",
+  "necksweep-L16.25",
+  "necksweep-L16.50",
+  "necksweep-L16.75",
+  "necksweep-L17.00",
+  "necksweep-L17.50",
+  "necksweep-L18.00",
+  "necksweep-L18.50",
+  "necksweep-L19.00",
+  "necksweep-L19.50",
+  "necksweep-L20.00",
+  "necksweep-L20.50",
+  "necksweep-L21.00",
+  "necksweep-L21.50",
+  "necksweep-L22.00",
+  "necksweep-L22.50",
+  "necksweep-L23.00"
+ ],
+ "rule2Criterion": {
+  "definition": "product mode: |holeRatio_M - rho_H_eff| < 1e-09 for every hole (compat listed for contrast)",
+  "inputs": {
+   "treble": {
+    "productMaxDev": 1.1213252548714081e-14,
+    "compatMaxDev": 1.1840250323857937e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "donut": {
+    "productMaxDev": 3.774758283725532e-15,
+    "compatMaxDev": 1.670006282450398e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "new-glasses": {
+    "productMaxDev": 3.1086244689504383e-15,
+    "compatMaxDev": 5.694198649841553e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-chole": {
+    "productMaxDev": 1.1102230246251565e-14,
+    "compatMaxDev": 9.95853809430125e-05,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-ellhole25": {
+    "productMaxDev": 3.3306690738754696e-15,
+    "compatMaxDev": 5.5355230770270936e-06,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-ellhole5": {
+    "productMaxDev": 1.942890293094024e-14,
+    "compatMaxDev": 5.332147440806345e-06,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-offcentre": {
+    "productMaxDev": 1.8318679906315083e-14,
+    "compatMaxDev": 5.65612190261966e-06,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-thinring": {
+    "productMaxDev": 2.220446049250313e-16,
+    "compatMaxDev": 0.00024184934336646258,
+    "productOK": true,
+    "compatOK": false
+   },
+   "syn-twoport": {
+    "productMaxDev": 6.772360450213455e-15,
+    "compatMaxDev": 0.00012144151158310912,
+    "productOK": true,
+    "compatOK": false
+   }
+  },
+  "productAllOK": true,
+  "compatDetectedOn": [
+   "treble",
+   "donut",
+   "new-glasses",
+   "syn-chole",
+   "syn-ellhole25",
+   "syn-ellhole5",
+   "syn-offcentre",
+   "syn-thinring",
+   "syn-twoport"
+  ]
+ },
+ "rule1AssetLevel": "see review-regressions.json (rule1AssetLevel, twoWindowDiagnostic)",
+ "singleRule": {
+  "rule1": {
+   "treble": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7200118402503238
+     ],
+     [
+      0.7200118402503238
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.7152417564211404,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "donut": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7200167000628245
+     ],
+     [
+      0.7200167000628245
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.6590098345364004,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "new-glasses": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7200569419864984,
+      0.7200569419864908
+     ],
+     [
+      0.7200569419864984,
+      0.7200569419864908
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72,
+      0.72
+     ],
+     [
+      0.72,
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.5275176258858905,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "syn-chole": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.719900414619057
+     ],
+     [
+      0.719900414619057
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.580117625875861,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "syn-ellhole25": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.720005535523077
+     ],
+     [
+      0.720005535523077
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.6998766511216794,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "syn-ellhole5": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7200053321474408
+     ],
+     [
+      0.7200053321474408
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.7003793539613195,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "syn-offcentre": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7200056561219026
+     ],
+     [
+      0.7200056561219026
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.6624254845040378,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "syn-thinring": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.918954838844763
+     ],
+     [
+      0.918954838844763
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.9187129895013966
+     ],
+     [
+      0.9187129895013966
+     ]
+    ],
+    "outerLoopAreaRatio": 1.0760603649037384,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   },
+   "syn-twowindow": {
+    "result": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 34.0,
+      "relDrop": 0.0036414689759005914,
+      "tol": 0.002
+     }
+    },
+    "compat": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 33.0,
+      "relDrop": 0.0051860592292764076,
+      "tol": 0.002
+     }
+    }
+   },
+   "syn-twowindow-b": {
+    "result": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 45.0,
+      "relDrop": 0.0022653341181393485,
+      "tol": 0.002
+     }
+    },
+    "compat": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 33.0,
+      "relDrop": 0.002836317473500687,
+      "tol": 0.002
+     }
+    }
+   },
+   "syn-twoport": {
+    "bytesEqualToCompat": true,
+    "maxEndpointShift_mm": 0.0,
+    "holeRatio": [
+     [
+      0.7201214415115831,
+      0.7201214415115761
+     ],
+     [
+      0.7201214415115831,
+      0.7201214415115761
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72,
+      0.72
+     ],
+     [
+      0.72,
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.375146525146609,
+    "failed": [
+     "C5"
+    ],
+    "passedAllWithC2": false
+   }
+  },
+  "rule2": {
+   "treble": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.00017209637113508458,
+    "holeRatio": [
+     [
+      0.7200118402503238
+     ],
+     [
+      0.7200000000000112
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.7152416438099296,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "donut": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.0004152812301420283,
+    "holeRatio": [
+     [
+      0.7200167000628245
+     ],
+     [
+      0.7199999999999962
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.6590087414095545,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "new-glasses": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.0017946542885493898,
+    "holeRatio": [
+     [
+      0.7200569419864984,
+      0.7200569419864908
+     ],
+     [
+      0.7199999999999983,
+      0.7200000000000031
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72,
+      0.72
+     ],
+     [
+      0.72,
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.527506453816259,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "syn-chole": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.0053810570233299125,
+    "holeRatio": [
+     [
+      0.719900414619057
+     ],
+     [
+      0.7200000000000111
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.5801320014434457,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "syn-ellhole25": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.00012579885965726846,
+    "holeRatio": [
+     [
+      0.720005535523077
+     ],
+     [
+      0.7200000000000033
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.6998765136957257,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "syn-ellhole5": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.00016929021863613396,
+    "holeRatio": [
+     [
+      0.7200053321474408
+     ],
+     [
+      0.7199999999999805
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.7003792242478863,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "syn-offcentre": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.00013114524685037566,
+    "holeRatio": [
+     [
+      0.7200056561219026
+     ],
+     [
+      0.7199999999999817
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72
+     ],
+     [
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.6624251330509734,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "syn-thinring": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.0396950179984468,
+    "holeRatio": [
+     [
+      0.918954838844763
+     ],
+     [
+      0.9187129895013963
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.9187129895013966
+     ],
+     [
+      0.9187129895013966
+     ]
+    ],
+    "outerLoopAreaRatio": 1.0758658395455032,
+    "failed": [],
+    "passedAllWithC2": true
+   },
+   "syn-twowindow": {
+    "result": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 33.0,
+      "relDrop": 0.005208246364008159,
+      "tol": 0.002
+     }
+    },
+    "compat": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 33.0,
+      "relDrop": 0.0051860592292764076,
+      "tol": 0.002
+     }
+    }
+   },
+   "syn-twowindow-b": {
+    "result": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 33.0,
+      "relDrop": 0.0028376038581978407,
+      "tol": 0.002
+     }
+    },
+    "compat": {
+     "generationFailure": "area_table",
+     "detail": {
+      "index": 33.0,
+      "relDrop": 0.002836317473500687,
+      "tol": 0.002
+     }
+    }
+   },
+   "syn-twoport": {
+    "bytesEqualToCompat": false,
+    "maxEndpointShift_mm": 0.006101833856751717,
+    "holeRatio": [
+     [
+      0.7201214415115831,
+      0.7201214415115761
+     ],
+     [
+      0.7200000000000067,
+      0.7199999999999941
+     ]
+    ],
+    "rhoHEff": [
+     [
+      0.72,
+      0.72
+     ],
+     [
+      0.72,
+      0.72
+     ]
+    ],
+    "outerLoopAreaRatio": 1.3751042971815644,
+    "failed": [],
+    "passedAllWithC2": true
+   }
+  }
+ }
+}

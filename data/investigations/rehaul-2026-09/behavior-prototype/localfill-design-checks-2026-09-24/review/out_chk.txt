@@ -1,0 +1,14 @@
+lambda-linear fills peak/valley/Cback: 0.07095400340715502 0.3024488926746167 0.5099446337308349  area fills: 0.03281149378476017 0.2275871430123323 0.5162985329824971
+LH crosses 0.2 at t=0.921 Lambda max in prior 0.2s=0.9539, fills of others max(excl opened)=
+LS1 crosses 0.2 at t=3.433 Lambda max in prior 0.2s=1.0289, fills of others max(excl opened)=
+LS2 crosses 0.2 at t=3.925 Lambda max in prior 0.2s=1.0298, fills of others max(excl opened)=
+BL crosses 0.2 at t=4.400 Lambda max in prior 0.2s=1.0282, fills of others max(excl opened)=
+BR crosses 0.2 at t=4.963 Lambda max in prior 0.2s=1.0279, fills of others max(excl opened)=
+RS2 crosses 0.2 at t=5.546 Lambda max in prior 0.2s=1.0305, fills of others max(excl opened)=
+RS1 crosses 0.2 at t=6.046 Lambda max in prior 0.2s=1.0320, fills of others max(excl opened)=
+RH crosses 0.2 at t=6.713 Lambda max in prior 0.2s=1.0326, fills of others max(excl opened)=
+h=1/240 min slope P'+1/(mu h) = 0.1174
+h=1/120 min slope P'+1/(mu h) = 0.01067
+h=1/60 min slope P'+1/(mu h) = -0.04268
+h=1/30 min slope P'+1/(mu h) = -0.06935
+mu h (area per pressure) = 9.373076926460776  df per step per 0.1 Pstd excess by region: [0.0074 0.0469 0.0469 0.0391 0.0391 0.0469 0.0469 0.0074]

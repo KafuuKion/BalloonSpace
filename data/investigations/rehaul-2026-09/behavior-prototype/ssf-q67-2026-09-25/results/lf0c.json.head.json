@@ -1,0 +1,11 @@
+{
+  "fraction" : {
+    "value" : 0.995
+  },
+  "passed" : {
+    "all" : 1
+  },
+  "redControlsRed" : {
+    "all" : 1
+  }
+}
