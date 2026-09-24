@@ -3132,20 +3132,38 @@ extension World {
     /// settings' ambient, the liquid volume V_L that the gas does not fill). Until its first gas input the body keeps its
     /// committed fill and masses (bypass, GS1a); `molePath` switches the n and Phi path on at once (GS1b). The Q24 untie
     /// arm starts armed only at or above 1% of the standard amounts (a body registered empty does not untie at once).
-    mutating func registerGas(body: Int, registration: WorldGasRegistration, tied: Bool = true, molePath: Bool = false, liquidVolume: Double = 0.0) {
+    /// `standardRatio` is the archive restore (design D.2 `restoreBalloon(fill:)`, 1.x `spawn(restore:)`): the snapshot
+    /// `fillRatio` gives n = fillRatio n_std of the fixed standard, the Kernel fill becomes Phi(n) and the body is on the
+    /// mole path at once (its masses follow M(n) from the first piece; placing the restored body is P3-C1). A body with a
+    /// fill command still pending or laid out cannot be registered (its fill would leave Phi(n) on the bypass), and a wet
+    /// body must start at or above the liquid fill f_L.
+    mutating func registerGas(body: Int, registration: WorldGasRegistration, tied: Bool = true, molePath: Bool = false, liquidVolume: Double = 0.0,
+                              standardRatio: Double? = nil) {
         precondition(liquidVolume >= 0.0 && liquidVolume.isFinite, "liquid volume must be finite and nonnegative")
+        precondition(inputs.pendingFills[body] == nil && !inputs.fillRates[body].pieces.contains { $0.end > inputTime && $0.rate != 0.0 },
+                     "register a gas body only without a pending or scheduled fill command (body \(body))")
         if gas.cells.isEmpty {
             gas.cells = Array(repeating: nil, count: bodies.count)
             gas.channels = Array(repeating: GasRateChannel(), count: bodies.count)
         }
         let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: liquidVolume)
-        let kernel = bodies[body].kernel
-        let moles = map.moles(atFill: kernel.fill)
+        let moles: Double
+        if let standardRatio {
+            precondition(standardRatio.isFinite && standardRatio > 0.0, "a restored gas body has a positive finite fillRatio")
+            moles = standardRatio * registration.standardMoles
+            bodies[body].kernel.setFill(map.fill(forMoles: moles))
+            bodies[body].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+            inputStartFills[body] = bodies[body].kernel.fill
+        } else {
+            precondition(bodies[body].kernel.fill >= map.liquidFill, "a wet gas body registers at or above the liquid fill f_L = \(map.liquidFill) (body \(body))")
+            moles = map.moles(atFill: bodies[body].kernel.fill)
+        }
         precondition(moles.isFinite && moles > 0.0, "a gas body starts with positive finite moles")
+        let kernel = bodies[body].kernel
         gas.cells[body] = WorldGasCell(
             registration: registration, map: map, moles: moles, liquidVolume: liquidVolume, tied: tied,
             untieArmed: moles >= WorldGasSettings.untieFraction * registration.standardMoles
-                || liquidVolume >= WorldGasSettings.untieFraction * registration.standardVolume, onMolePath: molePath,
+                || liquidVolume >= WorldGasSettings.untieFraction * registration.standardVolume, onMolePath: molePath || standardRatio != nil,
             inertialMass: HandAnchor.inertialMass(kernel), weightRatio: bodies[body].weightRatio, initialMoles: moles
         )
     }
@@ -3205,15 +3223,16 @@ extension World {
     /// `toStandard`, `toMax`, `toEmpty` (1.x `rampTotal`): linear to the gas goal (1 - V_L/V_goal) n_goal of the fixed
     /// n_std or n_max = N(1) (exactly n_std and n_max without liquid; with liquid the gas completes one capacity, the 1.x
     /// occupancy pricing; the proportional liquid drain of an over-full 1.x body needs the liquid channel, P3-E), or 0,
-    /// over the effective transition duration, from the committed plus scheduled moles. `toMax` does nothing with
-    /// over-inflation forbidden, `toEmpty` nothing while inflating automatically (1.x `PhysicsWorld.inflate`).
+    /// over the effective transition duration, from the committed plus scheduled moles. As in 1.x `PhysicsWorld.inflate`,
+    /// `toStandard` and `toMax` first tie an open nozzle; then `toMax` does nothing with over-inflation forbidden and
+    /// `toEmpty` nothing while inflating automatically.
     mutating func gasRamp(body: Int, to target: WorldGasTarget) {
         let cell = gasCommandCell(body)
         let settings = gas.settings
+        if target != .empty { autoTie(body: body) }
         switch target {
         case .maximum where !settings.allowOverInflation: return
         case .empty where cell.autoInflating: return
-        case .standard, .maximum: autoTie(body: body)
         default: break
         }
         let goal: Double

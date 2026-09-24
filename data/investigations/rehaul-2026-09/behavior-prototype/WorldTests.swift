@@ -5121,7 +5121,39 @@ private func testGS7GasFixedStandard() throws {
     let lowFinal = low.gas.cell(0)!.moles
     try expect(lowStart < nStd && abs(lowFinal - nStd) <= 1e-12 * nStd && abs(lowReading!.standardRatio - 1.0) <= 1e-12 && lowReading!.fill > 0.5 && low.bodies[0].kernel.fill == lowReading!.fill,
                "half ambient: toStandard must end at the fixed n_std: start \(lowStart) end \(lowFinal) vs \(nStd), fill \(lowReading!.fill)")
-    print("GS7 standardRel=\(worstStandard) limit1xRel=\(worstLimit1x) massRel=\(worstMass) nMax/nMax1x \(limitRatios.joined(separator: " ")) afterDeflationRel=\(abs(afterDeflation - nStd) / nStd) finalRel=\(abs(final - nStd) / nStd) halfAmbient: start/nStd=\(lowStart / nStd) finalRel=\(abs(lowFinal - nStd) / nStd) fill=\(lowReading!.fill)")
+    // The masses at the half ambient: C_a rho V added mass and rho V buoyancy with the settings' density (1.x updateMasses),
+    // not the standard air density.
+    let lowCell = low.gas.cell(0)!
+    let lowMasses = f.registration.masses(moles: lowCell.moles, fill: lowCell.fill(moles: lowCell.moles), molarMass: WorldGasConstants.molarMassAir,
+                                          ambientDensity: thin.ambientDensity)
+    let standardAirMasses = f.registration.masses(moles: lowCell.moles, fill: lowCell.fill(moles: lowCell.moles), molarMass: WorldGasConstants.molarMassAir,
+                                                  ambientDensity: WorldGasConstants.standardAirDensity)
+    let lowMassRel = abs(lowCell.inertialMass - lowMasses.inertial) / lowMasses.inertial
+    let lowKernelRel = abs(HandAnchor.inertialMass(low.bodies[0].kernel) - lowMasses.inertial) / lowMasses.inertial
+    let lowRatioDiff = abs(low.weightRatio(body: 0) - lowMasses.weight / lowMasses.inertial)
+    let ambientEffect = abs(standardAirMasses.weight / standardAirMasses.inertial - lowMasses.weight / lowMasses.inertial)
+    try expect(lowMassRel <= 1e-14 && lowKernelRel <= 1e-12 && lowRatioDiff <= 1e-14 && ambientEffect > 1e-3,
+               "half ambient masses: inertia \(lowCell.inertialMass) vs \(lowMasses.inertial) (Kernel \(lowKernelRel)), weight ratio \(low.weightRatio(body: 0)) vs \(lowMasses.weight / lowMasses.inertial) (standard air \(standardAirMasses.weight / standardAirMasses.inertial))")
+    // Archive round trip (design D.2 restoreBalloon(fill:)): the snapshot fillRatio n/n_std restores the same moles of the
+    // fixed n_std into a fresh World with the Kernel fill Phi(n); at the half ambient the same fillRatio 1 is the larger form.
+    world.gasRamp(body: 0, to: .maximum)
+    for _ in 0..<20 { try expect(world.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "partial toMax run") }
+    var worstTrip = 0.0
+    var trips: [String] = []
+    for (label, source, settings) in [("standard", world, WorldGasSettings()), ("halfAmbient", low, thin)] {
+        let cell = source.gas.cell(0)!
+        let saved = source.gasReadings(inputs: [nil])[0].standardRatio
+        var restored = try gasWorld(f, drag: true, register: false, settings: settings)
+        restored.registerGas(body: 0, registration: f.registration, standardRatio: saved)
+        let back = restored.gas.cell(0)!
+        let reading = restored.gasReadings(inputs: [nil])[0]
+        let trip = max(abs(back.moles - cell.moles) / nStd, abs(reading.standardRatio - saved), abs(restored.bodies[0].kernel.fill - cell.fill(moles: cell.moles)),
+                       abs(restored.bodies[0].kernel.fill - source.bodies[0].kernel.fill))
+        worstTrip = max(worstTrip, trip)
+        try expect(back.onMolePath && trip <= 1e-12, "\(label) archive round trip: fillRatio \(saved) -> \(reading.standardRatio), n \(cell.moles) -> \(back.moles), fill \(source.bodies[0].kernel.fill) -> \(restored.bodies[0].kernel.fill)")
+        trips.append("\(label)=\(saved)")
+    }
+    print("GS7 standardRel=\(worstStandard) limit1xRel=\(worstLimit1x) massRel=\(worstMass) nMax/nMax1x \(limitRatios.joined(separator: " ")) afterDeflationRel=\(abs(afterDeflation - nStd) / nStd) finalRel=\(abs(final - nStd) / nStd) halfAmbient: start/nStd=\(lowStart / nStd) finalRel=\(abs(lowFinal - nStd) / nStd) fill=\(lowReading!.fill) massRel=\(lowMassRel) ratioDiff=\(lowRatioDiff) ambientEffectOnRatio=\(ambientEffect) roundTrip: fillRatio \(trips.joined(separator: " ")) worst=\(worstTrip)")
 }
 
 private func testGS8GasInputWork() throws {
@@ -5287,6 +5319,29 @@ private func testGS10GasInputShaping() throws {
     auto.gasAutoInflate(true, body: 0)
     for _ in 0..<24 { try expect(auto.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "automatic inflation run") }
     try expect(auto.gas.cell(0)!.moles == nStd && !auto.gas.cell(0)!.autoInflating, "automatic inflation stops at n_std: \(auto.gas.cell(0)!.moles) vs \(nStd)")
+    // Holding inflate with over-inflation forbidden (1.x inflateHold, requirement 4.1.4.3; recovery off so nothing else
+    // pulls the moles back): the hold refills a deflation and stops at the standard gas goal n_std, never above it.
+    var holdSettings = forbid
+    holdSettings.overInflationRecoverySlider = 0.0
+    var held = try gasWorld(f, drag: false, settings: holdSettings)
+    held.gasDeflateOnce(body: 0)
+    for _ in 0..<12 { try expect(held.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "deflation before the hold") }
+    let holdStart = held.gas.cell(0)!.moles
+    held.gasHold(1, body: 0)
+    var holdAdded = 0.0, holdPeak = 0.0
+    for _ in 0..<90 {
+        let result = held.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "forbidden over-inflation hold run: \(result.stopReason)")
+        for segment in result.segments {
+            let reading = segment.gas!.readings[0]
+            holdAdded += reading.input.hold
+            holdPeak = max(holdPeak, reading.moles)
+        }
+    }
+    held.gasHold(nil, body: 0)
+    try expect(holdStart < 0.99 * nStd && abs(held.gas.cell(0)!.moles - nStd) <= 1e-12 * nStd && holdPeak <= nStd * (1.0 + 1e-14) && abs(holdAdded - (nStd - holdStart)) <= 1e-12 * nStd,
+               "a forbidden over-inflation hold stops at n_std: start \(holdStart / nStd) end \(held.gas.cell(0)!.moles / nStd) peak \(holdPeak / nStd) added \(holdAdded)")
+    checks.append("holdStop=\(held.gas.cell(0)!.moles / nStd) holdPeak=\(holdPeak / nStd)")
     print("GS10 \(checks.joined(separator: " ")) autoStop=\(auto.gas.cell(0)!.moles)")
     _ = empty
 }
@@ -5330,7 +5385,21 @@ private func testGS11GasKnotEvents() throws {
     try expect(kinds == [.autoTie, .autoUntie, .tie, .open, .autoTie], "event sequence: \(kinds)")
     try expect(untiePieces.count == 1 && untiePieces[0].before >= 0.01 * nStd && untiePieces[0].after < 0.01 * nStd,
                "the untie fires once, where n crosses 1%: \(untiePieces)")
-    print("GS11 events=\(kinds.map(\.rawValue)) untieAt=\(untiePieces[0].after / nStd) before=\(untiePieces[0].before / nStd)")
+    // 1.x PhysicsWorld.inflate ties before it refuses: toMax with over-inflation forbidden on an open nozzle ties it (and
+    // schedules nothing); an inflate hold on an open nozzle ties it once when it begins and not again while it is held.
+    var forbid = WorldGasSettings()
+    forbid.allowOverInflation = false
+    var open = try gasWorld(f, drag: false, tied: false, settings: forbid)
+    open.gasRamp(body: 0, to: .maximum)
+    try expect(open.gas.cell(0)!.tied && open.gas.events.map(\.kind) == [.autoTie] && open.gas.channels[0].isEmpty,
+               "toMax refused by forbidden over-inflation still ties first: tied \(open.gas.cell(0)!.tied) events \(open.gas.events.map(\.kind))")
+    open.setNozzleTied(false, body: 0)
+    open.gasHold(1, body: 0)
+    for _ in 0..<3 { try expect(open.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "hold run") }
+    open.gasHold(nil, body: 0)
+    let openKinds = open.gas.events.map(\.kind)
+    try expect(open.gas.cell(0)!.tied && openKinds == [.autoTie, .open, .autoTie], "an inflate hold ties an open nozzle once: \(openKinds)")
+    print("GS11 events=\(kinds.map(\.rawValue)) untieAt=\(untiePieces[0].after / nStd) before=\(untiePieces[0].before / nStd) forbiddenToMaxAndHold=\(openKinds.map(\.rawValue))")
 }
 
 private func testGS12GasVariableMass() throws {
@@ -5467,6 +5536,19 @@ private func testGS14GasLiquidOccupancy() throws {
     for _ in 0..<200 { try expect(world.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "wet automatic inflation run") }
     try expect(abs(world.gas.cell(0)!.moles - world.gas.cell(0)!.standardGasGoal) <= 1e-15 * nStd && !world.gas.cell(0)!.autoInflating,
                "wet automatic inflation stops at the gas goal: \(world.gas.cell(0)!.moles / nStd)")
+    // An inflate hold with over-inflation forbidden stops at the same gas goal (the liquid takes its share of the capacity).
+    world.gasDeflateOnce(body: 0)
+    for _ in 0..<13 { _ = world.step(dt: frameDt, substeps: 2, gravity: .zero) }
+    world.gasHold(1, body: 0)
+    var wetHoldPeak = 0.0
+    for _ in 0..<90 {
+        let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "wet hold run: \(result.stopReason)")
+        wetHoldPeak = max(wetHoldPeak, result.segments.map { $0.gas!.readings[0].moles }.max()!)
+    }
+    world.gasHold(nil, body: 0)
+    try expect(abs(world.gas.cell(0)!.moles - goal) <= 1e-12 * nStd && wetHoldPeak <= goal + 1e-14 * nStd,
+               "wet forbidden hold stops at the gas goal: n \(world.gas.cell(0)!.moles / nStd) peak \(wetHoldPeak / nStd) goal \(goal / nStd)")
     // toMax (over-inflation allowed) ends at the limit gas goal, the limit form.
     world.setGasSettings(WorldGasSettings())
     var settings = world.gas.settings
@@ -5487,6 +5569,129 @@ private func testGS14GasLiquidOccupancy() throws {
     try expect(world.gas.cell(0)!.moles < 0.01 * nStd && world.gas.cell(0)!.tied && !world.gas.events.contains { $0.kind == .autoUntie },
                "the liquid keeps the knot: n \(world.gas.cell(0)!.moles / nStd) tied \(world.gas.cell(0)!.tied)")
     print("GS14 liquid/Vstd=0.25 n0/nStd=\(n0 / nStd) fill=\(world.gas.cell(0)!.fill(moles: n0)) dryFill=\(dry.fill(forMoles: n0)) massWet=\(expected.inertial) massDry=\(dryMasses.inertial) limitGoal/nMax=\(limitGoal / registration.limitMoles) emptyN/nStd=\(world.gas.cell(0)!.moles / nStd)")
+}
+
+/// The coast protocol of the P3-D1 dynamics (round normal at rest, 1/240 s pieces, toMax at piece 24 and toStandard at
+/// piece 192, 360 pieces, no air drag and no hand): `observe` sees the World before and after every piece and the result.
+private func gasCoastRun(_ f: GasFixture, molePath: Bool, gravity: Vec2, observe: (World, World, WorldStepResult) throws -> Void) throws {
+    var world = try gasWorld(f, drag: false, molePath: molePath)
+    for k in 0..<360 {
+        if k == 24 { world.gasRamp(body: 0, to: .maximum) }
+        if k == 192 { world.gasRamp(body: 0, to: .standard) }
+        let before = world
+        let result = world.step(dt: hSegment, substeps: 1, gravity: gravity)
+        try expect(result.stopReason.isSuccess && result.splits == 0 && result.segments.count == 1, "coast piece \(k): \(result.stopReason) splits \(result.splits)")
+        try observe(before, world, result)
+    }
+}
+
+private func testGS15GasGravityFactor() throws {
+    // Design D.2 gravity factor W(n)/M(n) (the W34 pattern on a mole-path body): with gravity, no air drag and no hand the
+    // internal forces sum to zero, so over every piece of the coast protocol (toMax, over-inflation recovery, toStandard)
+    // the momentum after the piece minus the momentum after the piece-start mass update is h g W(n0), W the 1.x weight mass
+    // M_latex + n M_air - rho V(Phi(n0)) computed independently; i.e. the centroid accelerates with g W(n0)/M(n0). The
+    // body's constant phase-2 ratio differs from W/M by far more than the tolerance while the moles change.
+    let f = try gasFixture()
+    var worst = 0.0, constantGap = 0.0
+    var ratioRange = (Double.infinity, -Double.infinity)
+    var pieces = 0
+    try gasCoastRun(f, molePath: true, gravity: gasGravity) { before, after, _ in
+        let cell = before.gas.cell(0)!
+        var probe = before
+        _ = probe.applyGasMassUpdate()
+        let masses = f.registration.masses(moles: cell.moles, fill: cell.fill(moles: cell.moles), molarMass: WorldGasConstants.molarMassAir,
+                                           ambientDensity: WorldGasConstants.standardAirDensity)
+        let impulse = momentumNow(after) - momentumNow(probe)
+        worst = max(worst, (impulse - gasGravity * (hSegment * masses.weight)).length / (hSegment * gasGravity.length * masses.inertial))
+        let ratio = masses.weight / masses.inertial
+        constantGap = max(constantGap, abs(ratio - f.ratio))
+        ratioRange = (min(ratioRange.0, ratio), max(ratioRange.1, ratio))
+        pieces += 1
+    }
+    try expect(pieces == 360 && worst <= 1e-9, "centroid acceleration must be g W(n0)/M(n0) on every piece: worst relative \(worst) over \(pieces) pieces")
+    try expect(constantGap >= 1e3 * 1e-9, "the fixture must separate W(n)/M(n) from the constant ratio: \(constantGap)")
+    print("GS15 pieces=\(pieces) worstAccelerationRel=\(worst) weightRatioRange=\(ratioRange.0)...\(ratioRange.1) constantRatio=\(f.ratio) maxGapToConstant=\(constantGap)")
+}
+
+private func testGS16GasFailedAndSplitPiece() throws {
+    // Design D.3 and decision 273 atomicity with gas (W42 wall fixture: the fan disc of W13, registered as a mole-path gas
+    // body whose M(n_std) is 1.2x its Kernel mass, moving parallel to the wall, toMax commanded, over-inflation recovery
+    // off): (i) without splits the piece fails and the World is bitwise unchanged (positions, velocities, masses, fill, time,
+    // moles, masses and weight ratio of the cell, channel, events), and the frozen record carries the piece-end moles
+    // n0 + (n_max - n_std) h / T; (ii) with splits the same frame commits two halves, each books its own mass update (the
+    // first the 1.2x accretion from rest mass, the second the growth over the first half, both > 0; the first equals the
+    // update on a copy of the start World bitwise) and the halves' inputs add up to the frame's.
+    let radius = 0.005
+    let gap = 0.5 * hContact
+    var settings = WorldGasSettings()
+    settings.overInflationRecoverySlider = 0.0
+    let registration = try fanGasRegistration(radius: radius, count: 16, mass: 1.2e-4)
+    func fixture(maxSplitDepth: Int) throws -> World {
+        var body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
+        body.state.velocities = body.state.velocities.map { _ in Vec2(x: 0.0, y: 0.05) }
+        let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
+        var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], maxSplitDepth: maxSplitDepth))
+        world.setGasSettings(settings)
+        world.registerGas(body: 0, registration: registration, molePath: true)
+        world.gasRamp(body: 0, to: .maximum)
+        return world
+    }
+    func cellBits(_ world: World) -> [UInt64] {
+        let c = world.gas.cell(0)!
+        return [c.moles, c.inertialMass, c.weightRatio, c.totalInput, c.totalOutput, world.gas.channels[0].remaining(after: 0.0), world.inputTime].map(\.bitPattern)
+            + [c.onMolePath ? 1 : 0, c.tied ? 1 : 0, UInt64(world.gas.events.count)]
+    }
+    let nStd = registration.standardMoles
+    let delta = (registration.limitMoles - nStd) * hSegment / settings.effectiveTransitionDuration
+    var failing = try fixture(maxSplitDepth: 0)
+    let n0 = failing.gas.cell(0)!.moles
+    let before = (stateSnapshot(failing), massBits(failing), cellBits(failing))
+    let failed = failing.step(dt: hSegment, substeps: 1, gravity: .zero)
+    guard let record = failed.failure else { throw TestFailure.assertion("fixture: the unsplit gas piece must fail: \(failed.stopReason)") }
+    try expect(failed.segments.isEmpty && stateSnapshot(failing) == before.0 && massBits(failing) == before.1 && cellBits(failing) == before.2,
+               "a failed gas piece must leave the World bitwise unchanged (\(failed.stopReason))")
+    let frozenMoles = record.inputMoles.first.flatMap { $0 } ?? .nan
+    try expect(abs(frozenMoles - (n0 + delta)) <= 1e-15 * nStd, "the frozen record carries the piece-end moles: \(frozenMoles) vs \(n0 + delta) (n0 \(n0))")
+    var split = try fixture(maxSplitDepth: 3)
+    var probe = split
+    let firstUpdate = probe.applyGasMassUpdate()
+    let halves = split.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(halves.stopReason.isSuccess && halves.splits == 1 && halves.segments.count == 2, "fixture: one successful split: \(halves.stopReason) splits \(halves.splits)")
+    let records = halves.segments.map { $0.gas! }
+    let inputs = records.map { $0.readings[0].input.total }
+    try expect(records[0].massAccretionLoss == firstUpdate.loss && firstUpdate.loss > 0.0 && records[1].massAccretionLoss > 0.0 && records.allSatisfy { $0.massOutflowKinetic == 0.0 },
+               "every half books its own mass update: \(records.map(\.massAccretionLoss)) (start copy \(firstUpdate.loss))")
+    try expect(abs(inputs.reduce(0.0, +) - delta) <= 1e-15 * nStd && abs(split.gas.cell(0)!.moles - (n0 + delta)) <= 1e-15 * nStd,
+               "the halves add the frame's input: \(inputs) vs \(delta)")
+    print("GS16 failed: reason=\(failed.stopReason) bitwiseUnchanged=true frozenMoles-n0=\(frozenMoles - n0) delta=\(delta) | split: h=\(halves.segments.map(\.h)) accretionLoss=\(records.map(\.massAccretionLoss)) inputs=\(inputs)")
+}
+
+private func testGS17GasRecoveryOverlap1x() throws {
+    // 1.x overlap of the over-inflation recovery with toStandard (oracle/recovery-1x.ndjson, the 1.x round born standard and
+    // tied, toMax at 0.1 s, toStandard at 0.8 s): 1.x record k is its state after frame k (two 1/240 s substeps), the 2.x
+    // coast piece 2k+1. The moles follow 1.x to 2e-3 n_std (the 2.x n_max = N(1) is 0.034% below the 1.x limit), and both
+    // stop 2-5% below n_std: toStandard schedules its ramp from the moles at the command while the recovery keeps draining.
+    let f = try gasFixture()
+    let lines = try String(contentsOf: gasOracleDirectory.appendingPathComponent("recovery-1x.ndjson"), encoding: .utf8).split(separator: "\n")
+    let oracle = try lines.map { line -> (frame: Int, moles: Double, tied: Bool) in
+        let json = try JSONSerialization.jsonObject(with: Data(line.utf8)) as! [String: Any]
+        return ((json["frame"] as! NSNumber).intValue, (json["moles"] as! NSNumber).doubleValue, json["tied"] as! Bool)
+    }
+    var moles: [Double] = [], tied: [Bool] = []
+    try gasCoastRun(f, molePath: false, gravity: .zero) { _, _, result in
+        moles.append(result.segments[0].gas!.readings[0].moles)
+        tied.append(result.segments[0].gas!.readings[0].tied)
+    }
+    let nStd = f.registration.standardMoles
+    let pairs: [(moles1x: Double, tied1x: Bool, moles2x: Double, tied2x: Bool)] = oracle.filter { 2 * $0.frame + 1 < moles.count }.map {
+        ($0.moles, $0.tied, moles[2 * $0.frame + 1], tied[2 * $0.frame + 1])
+    }
+    let worst: Double = pairs.map { abs($0.moles1x - $0.moles2x) }.max()! / nStd
+    let end1x: Double = pairs.last!.moles1x, end2x: Double = pairs.last!.moles2x
+    try expect(pairs.count == 180 && worst <= 2e-3 && pairs.allSatisfy { $0.tied1x == $0.tied2x }, "moles vs 1.x recovery overlap: worst \(worst) n_std over \(pairs.count) frames")
+    try expect(abs(end2x - end1x) <= 2e-3 * nStd && 1.0 - end2x / nStd >= 0.02 && 1.0 - end2x / nStd <= 0.05 && 1.0 - end1x / nStd >= 0.02,
+               "both stop below n_std: 2.x \(end2x / nStd) 1.x \(end1x / nStd)")
+    print("GS17 frames=\(pairs.count) worstMoles/nStd=\(worst) end2x/nStd=\(end2x / nStd) end1x/nStd=\(end1x / nStd)")
 }
 
 @main
@@ -5571,6 +5776,9 @@ private enum WorldTestMain {
             ("GS12 variable mass update", testGS12GasVariableMass),
             ("GS13 gas energy ledger", testGS13GasLedger),
             ("GS14 liquid occupancy of the gas commands", testGS14GasLiquidOccupancy),
+            ("GS15 gravity factor W(n)/M(n) of a mole-path body", testGS15GasGravityFactor),
+            ("GS16 failed and split gas pieces", testGS16GasFailedAndSplitPiece),
+            ("GS17 recovery overlap with toStandard against 1.x", testGS17GasRecoveryOverlap1x),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

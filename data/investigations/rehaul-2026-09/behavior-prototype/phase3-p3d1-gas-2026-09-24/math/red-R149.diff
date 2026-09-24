@@ -1,0 +1,11 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -435,7 +435,7 @@
+             input.nozzleLeak = -p * settings.nozzleLeakRate / rt * h
+             running += input.nozzleLeak
+         }
+-        if settings.overInflationRecoverySlider > 0 && running > nStd {
++        if settings.overInflationRecoverySlider > 0 && running > nStd && input.scheduled >= 0 {
+             let rate = settings.overInflationRecoverySlider / 100.0 * (cell.limitMoles - nStd) / 0.2
+             input.recovery = -min(rate * h, running - nStd)
+         }
