@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -647,7 +647,7 @@
+         let st = Vec2.dot(t, r)
+         let w = sn > 0.0 ? 1.0 : lambda
+         let cubic = a / (h * h)
+-        let linear = a / h
++        let linear = a / (h * h)
+         let an = abs(sn), at = abs(st)
+         let energy = cubic * (w * an * an * an + kappa * at * at * at) / 3.0 + linear * (vn * sn * sn + vt * st * st) / 2.0
+         let gn = cubic * w * an * sn + linear * vn * sn

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3259,7 +3259,7 @@
+         let masses = particles.map { 1.0 / inverseMasses[$0] }
+         let total = masses.reduce(0.0, +)
+         var centroid = Vec2.zero
+-        for (k, p) in particles.enumerated() { centroid += positions[p] * masses[k] }
++        for p in particles { centroid += positions[p] * (total / Double(particles.count)) }
+         centroid = centroid / total
+         let reference = particles.map { positions[$0] - centroid }
+         let inertia = zip(reference, masses).reduce(0.0) { $0 + $1.1 * $1.0.lengthSquared }

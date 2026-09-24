@@ -1,0 +1,42 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -678,7 +678,7 @@
+     var energy: Double { 0.5 * coefficient * q * q }
+     var slope: Double { coefficient * q }
+ 
+-    static func evaluate(positions: [Vec2], substepStart: [Vec2], inverseMasses: [Double], rate: Double, h: Double) -> RigidRotationDrag? {
++    static func evaluate(positions: [Vec2], substepStart: [Vec2], inverseMasses: [Double], rate: Double, h: Double, reference: [Vec2]) -> RigidRotationDrag? {
+         guard rate > 0.0 else { return nil }
+         var mass = 0.0
+         var centroid = Vec2.zero
+@@ -701,7 +701,11 @@
+             jacobian[p] = Vec2(x: -r.y, y: r.x) * (1.0 / (inverseMasses[p] * inertia))
+             q += Vec2.dot(jacobian[p], positions[p] - substepStart[p])
+         }
+-        return RigidRotationDrag(jacobian: jacobian, q: q, coefficient: rate * inertia / h, inertia: inertia)
++        var restMass = 0.0, restCentroid = Vec2.zero, restInertia = 0.0
++        for p in positions.indices where inverseMasses[p] > 0.0 { restMass += 1.0 / inverseMasses[p]; restCentroid += reference[p] / inverseMasses[p] }
++        restCentroid = restCentroid / restMass
++        for p in positions.indices where inverseMasses[p] > 0.0 { restInertia += (reference[p] - restCentroid).lengthSquared / inverseMasses[p] }
++        return RigidRotationDrag(jacobian: jacobian, q: q, coefficient: rate * restInertia / h, inertia: inertia)
+     }
+ 
+     /// Addendum A.1.1: the Hessian is dropped (gradient on the K0 side) while its mass-metric size k_w h relative to the
+@@ -2848,7 +2852,7 @@
+             dragOffDiagonal[base / 2] += term.hxy
+         }
+         guard let rotation = RigidRotationDrag.evaluate(
+-            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
++            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h, reference: reference.restPositions
+         ) else { return }
+         energy += rotation.energy
+         let slope = rotation.slope
+@@ -2892,7 +2896,7 @@
+             gradient[vertex] += term.gradient
+         }
+         if let rotation = RigidRotationDrag.evaluate(
+-            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
++            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h, reference: reference.restPositions
+         ) {
+             energy += rotation.energy
+             for particle in positions.indices { gradient[particle] += rotation.jacobian[particle] * rotation.slope }

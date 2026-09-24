@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -2072,7 +2072,7 @@
+     var needsDragCoupling: Bool { formDragBeta > 0.0 || airDragCoefficients.contains { $0 > 0.0 } }
+ 
+     /// Rate phi_f k_w of the rigid-rotation drag, 0 while the BFD is off (addendum A.1.1).
+-    var rigidRotationDragRate: Double { formDragBeta > 0.0 ? parameters.formDragShare * parameters.rotationalDampingRate : 0.0 }
++    var rigidRotationDragRate: Double { formDragBeta > 0.0 ? parameters.rotationalDampingRate : 0.0 }
+ 
+     /// Test-only override of the D_w row rule (addendum A.1.1, BM22(e)): nil builds the row exactly when phi_f k_w h > 0.02.
+     var rigidRotationRowOverride: Bool?

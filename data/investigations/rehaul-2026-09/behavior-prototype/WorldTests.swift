@@ -6065,13 +6065,16 @@ private func holdBooking(before: World, after: World, segment: WorldSegmentDiagn
     }
     guard let hold = after.hands.orientation[0], let reading = segment.orientationReadings.first else { return booking }
     let step = rate * segment.h
-    booking.targetWork = (reading.springTorque + reading.dampingTorque) * step
+    // The damping torque from the test's own relative turn u = theta(x1) - theta(x0) - Delta theta_g (not the World's
+    // pieceIncrement), the spring torque from the reading.
+    let u = wrapped(hold.angle(x1) - hold.angle(x0)) - step
+    let dampingTorque = -hold.damping(u: u, h: segment.h).slope
+    booking.targetWork = (reading.springTorque + dampingTorque) * step
     let gradient = hold.angleGradient(x1)
     var turn = 0.0
     for (k, p) in hold.particles.enumerated() { turn += Vec2.dot(gradient[k], x1[p] - x0[p]) }
-    booking.dissipation = -reading.dampingTorque * (turn - step)
-    let piece = OrientationPiece(startZ: hold.z(x0), targetStep: step, target: reading.target, h: segment.h)
-    booking.firstOrderGap = abs(booking.dissipation - (-reading.dampingTorque * hold.pieceIncrement(x1, piece: piece)))
+    booking.dissipation = -dampingTorque * (turn - step)
+    booking.firstOrderGap = abs(booking.dissipation - (-dampingTorque * u))
     return booking
 }
 
@@ -6238,9 +6241,10 @@ private func testBM20AllowedBitwise() throws {
 }
 
 private func testBM21DegenerateRebase() throws {
-    // A disc released toward an elliptic rest shape (aspect 2) under a locked move: kappa(x0) falls below 0.98 and the hold
-    // rebases at that piece start with theta(x0) and delta unchanged (1e-12), the coefficients of the current configuration
-    // and the booked switch E_new(x0) - E_old(x0); the non-rigid share sqrt(1 - kappa^2) is registered; a trial with
+    // A disc released toward an elliptic rest shape (aspect 2) under a locked move whose target turns at 8 rad/s: kappa(x0)
+    // falls below 0.98 and the hold rebases at that piece start with theta(x0) (not 0) and delta unchanged (1e-12), the
+    // coefficients of the current configuration and the booked switch E_new(x0) - E_old(x0) (plus the target work of the
+    // piece); the non-rigid share sqrt(1 - kappa^2) is registered; a trial with
     // |z(x)| < 0.5 |z(x0)| is infeasible (energy +infinity); every piece converges without NaN.
     let radius = 0.02
     let boundary = circle(center: .zero, radius: radius, count: 24)
@@ -6248,7 +6252,11 @@ private func testBM21DegenerateRebase() throws {
     let body = try fanKernel(boundary: boundary, center: .zero, mu: 60.0, mass: 2e-3, tau: 0.04, rest: rest)
     var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, handRotation: lockedRotation))
     world.beginHand(.move, HandAnchor.move(kernel: body, gravity: gStandard), body: 0)
-    var rebases = 0
+    // The target turns at 8 rad/s (test channel) so that theta(x0) is not 0 when the rebase happens.
+    let rate = 8.0
+    world.setOrientationTargetRate(rate, body: 0)
+    var rebases = 0, firstRebase = -1
+    var thetaAtRebase = 0.0
     var worstContinuity = 0.0, worstCoefficients = 0.0, worstSwitch = 0.0
     var maximumNonRigid = 0.0
     for frame in 0..<120 {
@@ -6265,13 +6273,17 @@ private func testBM21DegenerateRebase() throws {
         if new != old {
             try expect(kappa < OrientationHold.correlationThreshold && frame > 0, "frame \(frame): rebase only below the threshold: kappa \(kappa)")
             rebases += 1
+            if firstRebase < 0 { firstRebase = frame; thetaAtRebase = old.angle(x0) }
             worstContinuity = max(worstContinuity, abs(wrapped(new.angle(x0) - old.angle(x0))), abs(OrientationHold.wrappedDifference(new.z(x0), target) - OrientationHold.wrappedDifference(old.z(x0), target)))
             let anchor = world.hands.anchors[HandKind.move.rawValue][0]!
             let expected = new.coefficients(for: .move, anchor: anchor, positions: x0)
             let actual = new.coefficients
             worstCoefficients = max(worstCoefficients, abs(actual.stiffness - expected.stiffness) / expected.stiffness, abs(actual.torqueCap - expected.torqueCap) / expected.torqueCap)
             let switched = new.energy(x0, target: target) - old.energy(x0, target: target)
-            worstSwitch = max(worstSwitch, abs(step.segments[0].handWork - switched) / max(abs(switched), 1e-18))
+            let reading = step.segments[0].orientationReadings[0]
+            let targetWork = (reading.springTorque + reading.dampingTorque) * rate * step.segments[0].h
+            try expect(abs(old.angle(x0)) >= 0.05, "frame \(frame): theta(x0) must be visibly non-zero at the rebase: \(old.angle(x0))")
+            worstSwitch = max(worstSwitch, abs(step.segments[0].handWork - switched - targetWork) / max(abs(switched) + abs(targetWork), 1e-18))
             try expect(new.correlation(x0) >= 1.0 - 1e-12, "rebased hold must have kappa(x0) = 1: \(new.correlation(x0))")
         }
     }
@@ -6283,7 +6295,7 @@ private func testBM21DegenerateRebase() throws {
     let collapsed = rigidlyMoved(x, masses: masses, alpha: 0.0, scale: 0.3, shift: .zero)
     let trial = hold.contribution(positions: collapsed, offset: 0, dofByParticle: identityDOFs(x.count), target: 0.0, piece: piece)
     try expect(trial.energy == .infinity, "collapsed trial must be infeasible: \(trial.energy)")
-    print("BM21 rebases=\(rebases) continuity=\(worstContinuity) coefficients=\(worstCoefficients) switch=\(worstSwitch) maxNonRigid=\(maximumNonRigid) collapsedTrialInfeasible=true")
+    print("BM21 rebases=\(rebases) firstRebaseFrame=\(firstRebase) thetaAtRebase=\(thetaAtRebase) continuity=\(worstContinuity) coefficients=\(worstCoefficients) switch=\(worstSwitch) maxNonRigid=\(maximumNonRigid) collapsedTrialInfeasible=true")
 }
 
 @main

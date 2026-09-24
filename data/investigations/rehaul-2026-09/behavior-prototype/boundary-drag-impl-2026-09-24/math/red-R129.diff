@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3277,8 +3277,8 @@
+         var c = 0.0, s = 0.0
+         for (k, p) in particles.enumerated() {
+             let r = reference[k], x = positions[p]
+-            c += masses[k] * (r.x * x.x + r.y * x.y)
+-            s += masses[k] * (r.x * x.y - r.y * x.x)
++            c += (r.x * x.x + r.y * x.y)
++            s += (r.x * x.y - r.y * x.x)
+         }
+         return Vec2(x: c, y: s)
+     }
