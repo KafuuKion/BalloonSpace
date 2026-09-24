@@ -2,7 +2,7 @@ import Foundation
 import Accelerate
 
 // Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45, the perf-opt batch gates W46-W51 and the
-// phase 3 P3-A friction gates W52-W57.
+// phase 3 P3-A friction gates W52-W58.
 // Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
@@ -4560,6 +4560,46 @@ private func testW57FrictionFramesPieceRules() throws {
     print("W57 pieces=\(pieces.count) maxFrames=\(pieces.map(\.frictionFrames).max()!) endKinds=\(kinds.map { "\($0.key):\($0.value)" }.sorted()) seedRounds=\(first.seedRounds) seedConstraints=\(first.seedConstraints) deferredPieces=\(deferredPieces) groundFramesWhileDeferred=\(groundFrames)")
 }
 
+/// The phase 2 D13 rebound (two round normal head-on at 0.5 m/s each, 20 mm apart, zero gravity, no drag, tau 0.04, round
+/// inertial mass) with the default balloon friction, `frames` frames of two pieces, Newton outer budget `budget`.
+private func frictionRebound(budget: Int, frames: Int) throws -> (restitution: Double, pieces: [WorldSegmentDiagnostic], world: World) {
+    let asset = try loadAsset("round")
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
+    let inertial = (json["inertial_mass_kg"] as! NSNumber).doubleValue
+    let base = asset.materialNormal
+    let maxX = asset.rings[0].indices.map { base[$0].x }.max()!, minX = asset.rings[0].indices.map { base[$0].x }.min()!
+    let a = try assetKernel(asset, velocity: Vec2(x: 0.5, y: 0.0), totalMass: inertial)
+    let b = try assetKernel(asset, positions: base.map { $0 + Vec2(x: maxX - minX + 0.020, y: 0.0) }, velocity: Vec2(x: -0.5, y: 0.0), totalMass: inertial)
+    var configuration = withFriction()
+    configuration.outerIterationBudget = budget
+    var world = try World(bodies: [a, b], configuration: configuration)
+    var pieces: [WorldSegmentDiagnostic] = []
+    for frame in 0..<frames {
+        let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "budget \(budget) frame \(frame) must advance: \(result.stopReason)")
+        pieces.append(contentsOf: result.segments)
+    }
+    return (centroidVelocity(world.bodies[1].kernel.state).x - centroidVelocity(world.bodies[0].kernel.state).x, pieces, world)
+}
+
+private func testW58FrictionNewtonWithinBudget() throws {
+    let frames = 16
+    let budget8 = try frictionRebound(budget: 8, frames: frames)
+    let reference = try frictionRebound(budget: 64, frames: frames)
+    let completed8 = budget8.pieces.filter { $0.stopReason == .completed && $0.frictionFrames > 0 }.count
+    let completedReference = reference.pieces.filter { $0.stopReason == .completed }.count
+    let frictionPieces = budget8.pieces.filter { $0.frictionFrames > 0 }.count
+    var worst = 0.0
+    for (p, q) in zip(budget8.world.bodies, reference.world.bodies) {
+        worst = max(worst, maxDistance(p.kernel.state.positions, q.kernel.state.positions))
+    }
+    let difference = abs(budget8.restitution - reference.restitution)
+    print("W58 frames=\(frames) frictionPieces=\(frictionPieces) completedWithFriction(budget 8)=\(completed8) completed(budget 64)=\(completedReference) restitution(8)=\(budget8.restitution) restitution(64)=\(reference.restitution) maxEndPositionDifference=\(worst)m outer(8)=\(budget8.pieces.map(\.outer.count))")
+    try expect(frictionPieces >= 6 && completedReference == 0, "the impact must build friction frames and converge with budget 64: \(frictionPieces) pieces, \(completedReference) completed")
+    try expect(completed8 <= 4, "with the slip-state prediction at most the frictionless count of pieces (4) may use up the budget 8: \(completed8)")
+    try expect(difference <= 1e-3 * reference.restitution && worst <= 1e-5, "budget 8 must reach the converged rebound: e \(budget8.restitution) vs \(reference.restitution), positions \(worst) m")
+}
+
 #endif
 
 @main
@@ -4628,6 +4668,7 @@ private enum WorldTestMain {
             ("W55 FD1s a moving window carries a block by friction: sliding at mu g, then no slip", testW55WindowCarriesBlock),
             ("W56 F5 zero friction is bitwise the frictionless World", testW56FrictionOffIsBitwise),
             ("W57 friction frame order, seed and deferred pairs", testW57FrictionFramesPieceRules),
+            ("W58 frictional Newton reaches the converged rebound within the budget 8", testW58FrictionNewtonWithinBudget),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

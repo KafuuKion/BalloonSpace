@@ -1578,10 +1578,14 @@ struct World {
                 stopReason = .factorizationFailed
                 break
             }
+            // With friction the direction may come from the slip-state prediction (`frictionDirection`); convergence is
+            // declared only on the exact Newton direction.
+            let direction = friction.isEmpty ? (solution: linear.solution, predicted: 0)
+                : frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
             var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
             for particle in 0..<layout.particleCount {
                 let base = layout.dofByParticle[particle]
-                if base >= 0 { displacements[particle] = Vec2(x: linear.solution[base], y: linear.solution[base + 1]) }
+                if base >= 0 { displacements[particle] = Vec2(x: direction.solution[base], y: direction.solution[base + 1]) }
             }
             let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
             var materialScale = 1.0
@@ -1598,7 +1602,7 @@ struct World {
                     feasibilityScale *= 0.9 * fraction
                 }
             }
-            if maximumCorrection <= correctionTolerance && feasibilityScale == 1.0 {
+            if maximumCorrection <= correctionTolerance && feasibilityScale == 1.0 && direction.predicted == 0 {
                 let trial = zip(positions, displacements).map { $0 + $1 }
                 outerDiagnostics.append(diagnostic(
                     after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
@@ -2931,6 +2935,76 @@ extension World {
 
     /// Newton displacement tolerance of an island with friction frames, as a fraction of eps = v_eps h.
     static let frictionCorrectionFraction = 1e-3
+
+    /// Passes of the slip-state prediction in `frictionDirection`.
+    static let frictionPredictionPasses = 4
+
+    /// Newton direction with the slip state predicted (a primal active-set step). On the sliding branch (|s| >= eps) the
+    /// friction curvature is 0, so the exact Newton step `exact` carries a sliding frame straight through its sticking
+    /// well (width eps = v_eps h, curvature 2 mu lambda/eps), and the line search then only accepts steps of order eps:
+    /// one well per outer iteration. Here every sliding frame whose predicted slip s + J d enters |s| < eps or changes
+    /// sign is modelled on its sticking branch for this step: its term is replaced by the quadratic
+    /// Q(s) = mu lambda (eps/3 + s^2/eps) (the stick branch of f0 without its cubic term, Q >= mu lambda f0(|s|), equal at
+    /// s = 0), i.e. slope 2 mu lambda s/eps and curvature 2 mu lambda/eps, and the system is solved again; the prediction
+    /// is repeated with the new direction (a frame once predicted stays predicted) for at most
+    /// `frictionPredictionPasses` passes. Only the direction changes: energy, gradient, line search and acceptance use
+    /// the exact potential, and `solveIsland` declares convergence only on an exact direction (`predicted == 0`).
+    /// Falls back to `exact` when no frame is predicted or a solve fails.
+    func frictionDirection(
+        system: GlobalEnergySystem, friction: [FrictionRow], positions: [Vec2], layout: IslandLayout,
+        pattern: inout GlobalSparsePattern, exact: [Double]
+    ) -> (solution: [Double], predicted: Int) {
+        struct Sliding {
+            let row: Int
+            let slip: Double
+            let slope: Double
+            let jacobian: [GlobalEnergyJacobianEntry]
+        }
+        var sliding: [Sliding] = []
+        for (index, row) in friction.enumerated() {
+            let s = row.slip(positions: positions)
+            if abs(s) < row.epsilon { continue }
+            var jacobian: [GlobalEnergyJacobianEntry] = []
+            for (k, particle) in row.frame.particles.enumerated() {
+                let base = layout.dofByParticle[particle]
+                if base < 0 { continue }
+                let value = row.frame.tangent * row.frame.coefficients[k]
+                if value.x != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
+                if value.y != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
+            }
+            if jacobian.isEmpty { continue }
+            sliding.append(Sliding(row: index, slip: s, slope: row.mu * row.frame.normalForce * (s > 0.0 ? 1.0 : -1.0), jacobian: jacobian))
+        }
+        var predicted = Array(repeating: false, count: sliding.count)
+        var solution = exact
+        var count = 0
+        for _ in 0..<World.frictionPredictionPasses {
+            var changed = false
+            for (k, frame) in sliding.enumerated() where !predicted[k] {
+                let next = frame.slip + frame.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
+                if next * frame.slip <= 0.0 || abs(next) < friction[frame.row].epsilon {
+                    predicted[k] = true
+                    changed = true
+                    count += 1
+                }
+            }
+            if !changed { break }
+            var model = system
+            for (k, frame) in sliding.enumerated() where predicted[k] {
+                let row = friction[frame.row]
+                let scale = row.mu * row.frame.normalForce
+                for entry in frame.jacobian { model.baseGradient[entry.dof] -= frame.slope * entry.value }
+                model.lowRankRows.append(GlobalLowRankRow(
+                    firstDerivative: 2.0 * scale * frame.slip / row.epsilon, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
+                ))
+            }
+            guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false) else {
+                return (exact, 0)
+            }
+            solution = linear.solution
+        }
+        return (solution, count)
+    }
 
     /// Adds D_fric = Sum mu*lambda*f0(|s|) to an island system: energy, the full gradient, the sliding-branch gradient as
     /// base gradient and one Schur row per sticking frame (P3-M: no row where f1' = 0). Returns the row count.
