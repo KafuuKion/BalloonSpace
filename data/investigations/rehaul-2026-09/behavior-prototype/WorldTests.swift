@@ -4762,8 +4762,9 @@ private func testW58FrictionNewtonWithinBudget() throws {
     let difference = abs(budget8.restitution - reference.restitution)
     print("W58 frames=\(frames) frictionPieces=\(frictionPieces) completedWithFriction(budget 8)=\(completed8) completedFrictionless(budget 8)=\(completedFrictionless) completed(budget 64)=\(completedReference) restitution(8)=\(budget8.restitution) restitution(64)=\(reference.restitution) maxEndPositionDifference=\(worst)m outer(8)=\(budget8.pieces.map(\.outer.count))")
     try expect(frictionPieces >= 6 && completedReference == 0, "the impact must build friction frames and converge with budget 64: \(frictionPieces) pieces, \(completedReference) completed")
-    // The frictionless rebound commits 2 pieces that use up the budget 8, with friction and the slip-state prediction 4, with
-    // the exact direction alone 11 (red control RA13). The bound allows the frictionless count plus 4, between the two.
+    // The frictionless rebound commits 2 pieces that use up the budget 8, with friction and the slip-state prediction also 2
+    // (4 with the slip tolerance applied to every DOF before the review fix M3), with the exact direction alone 11 (red
+    // control RA13). The bound allows the frictionless count plus 4, between the two.
     try expect(completed8 <= completedFrictionless + 4, "with the slip-state prediction at most the frictionless count (\(completedFrictionless)) plus 4 pieces may use up the budget 8: \(completed8)")
     try expect(difference <= 1e-3 * reference.restitution && worst <= 1e-5, "budget 8 must reach the converged rebound: e \(budget8.restitution) vs \(reference.restitution), positions \(worst) m")
 }

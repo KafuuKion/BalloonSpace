@@ -16,6 +16,8 @@
 #         drop10f0-<shape>-<state> (the same without friction)
 #         rf5b-hold0-rf5 rf5b-hold0-b80w60 (red control RF5b of FD5: squeeze-hold0 built with red-RF5b.diff, friction along
 #         the normal in FrictionFrame.pointTarget, at ball mu 1e6 and at the default sliders)
+#         ra11-<run> (cost comparison: <run> built with ../math/red-RA11.diff, the slip tolerance of the friction rows
+#         left at the displacement tolerance 1e-7 m; task suffix -RA11)
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -54,16 +56,18 @@ export VECLIB_MAXIMUM_THREADS=1 BALLOON_SPARSE_BACKEND=accelerate
 for run in "$@"; do
     friction=($(sliders "$run"))
     binary="$SCRATCH"
+    base="$run"
     case "$run" in
         rf5b-*) binary="$SCRATCH-RF5b"; build "$binary" "$SOURCE/red-RF5b.diff" ;;
+        ra11-*) binary="$SCRATCH-RA11"; build "$binary" "$SOURCE/../math/red-RA11.diff"; base="${run#ra11-}" ;;
         *) build "$binary" ;;
     esac
-    case "$run" in
+    case "$base" in
         carry-*) task="P3-A-FD1"; args=(--mode carry) ;;
         press-*) task="P3-A-FD2"; args=(--mode press-slide) ;;
         drop50-*) task="P3-A-FD3"; args=(--mode drop --shape round --state normal --height 0.050 --seconds 10) ;;
         push) task="P3-A-FD4"; args=(--mode push) ;;
-        squeeze-b100w100-outer*) task="P3-A-FD5-DIAG"; args=(--mode squeeze --outer-budget "${run##*-outer}") ;;
+        squeeze-b100w100-outer*) task="P3-A-FD5-DIAG"; args=(--mode squeeze --outer-budget "${base##*-outer}") ;;
         squeeze-rf5) task="P3-A-RF5"; args=(--mode squeeze); friction=(--ball-mu 1e6 --window-mu "$(mu 60)") ;;
         squeeze-hold0-rf5) task="P3-A-RF5"; args=(--mode squeeze --hold 0); friction=(--ball-mu 1e6 --window-mu "$(mu 60)") ;;
         squeeze-hold0-*) task="P3-A-FD5"; args=(--mode squeeze --hold 0) ;;
@@ -76,13 +80,14 @@ for run in "$@"; do
         pyramid-rest) task="P3-A-FD7"; args=(--mode pyramid-rest) ;;
         wall-rest) task="P3-A-FD7"; args=(--mode wall-rest) ;;
         rebound-*)
-            task="P3-A-REBOUND"; rest="${run#rebound-}"; rest="${rest%-b0}"
+            task="P3-A-REBOUND"; rest="${base#rebound-}"; rest="${rest%-b0}"
             args=(--mode rebound --tau "${rest%-*}" --substeps "${rest##*-}")
-            [[ "$run" == *-b0 ]] && friction=(--ball-mu 0 --window-mu 0) ;;
-        drop10f0-*) task="P3-A-DROP10-F0"; rest="${run#drop10f0-}"; args=(--mode drop --shape "${rest%-*}" --state "${rest##*-}" --height 0.020 --seconds 10); friction=(--ball-mu 0 --window-mu 0) ;;
-        drop10-*) task="P3-A-DROP10"; rest="${run#drop10-}"; args=(--mode drop --shape "${rest%-*}" --state "${rest##*-}" --height 0.020 --seconds 10) ;;
+            [[ "$base" == *-b0 ]] && friction=(--ball-mu 0 --window-mu 0) ;;
+        drop10f0-*) task="P3-A-DROP10-F0"; rest="${base#drop10f0-}"; args=(--mode drop --shape "${rest%-*}" --state "${rest##*-}" --height 0.020 --seconds 10); friction=(--ball-mu 0 --window-mu 0) ;;
+        drop10-*) task="P3-A-DROP10"; rest="${base#drop10-}"; args=(--mode drop --shape "${rest%-*}" --state "${rest##*-}" --height 0.020 --seconds 10) ;;
         *) echo "unknown run $run"; exit 2 ;;
     esac
+    [ "$base" = "$run" ] || task="$task-RA11"
     rm -f "$SOURCE/failure-$run.json"
     "$binary/friction" \
       --assets "$ROOT/Resources/meshes" \

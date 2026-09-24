@@ -83,6 +83,8 @@ def common(header, records):
         "minGroundGap": min([r.get("minimumSubstepGroundGapMeters") for r in records if r.get("minimumSubstepGroundGapMeters") is not None] or [None], key=lambda v: v if v is not None else math.inf),
         "minExternalGap": min([r.get("minimumSubstepExternalGapMeters") for r in records if r.get("minimumSubstepExternalGapMeters") is not None] or [None], key=lambda v: v if v is not None else math.inf),
         "cpuMedian": statistics.median(r["cpuSeconds"] for r in records), "cpuMax": max(r["cpuSeconds"] for r in records),
+        "cpuTotal": sum(r["cpuSeconds"] for r in records),
+        "outerPerPiece": sum(sum(r["outerIterations"]) for r in records) / sum(len(r["outerIterations"]) for r in records),
         "failed": os.path.exists(os.path.join(HERE, "failure-%s.json" % header.get("run", ""))),
     }
 
@@ -340,7 +342,7 @@ def main():
         summary[run] = drop(run)
     summary["push"] = push("push")
     for run in ["squeeze-b80w60", "squeeze-b100w100", "squeeze-rf5", "squeeze-hold0-b0w0", "squeeze-hold0-b80w60", "squeeze-hold0-b100w100", "squeeze-hold0-rf5",
-                "rf5b-hold0-rf5", "rf5b-hold0-b80w60"]:
+                "rf5b-hold0-rf5", "rf5b-hold0-b80w60", "squeeze-b100w100-outer16", "squeeze-b100w100-outer64"]:
         summary[run] = squeeze(run)
     for run in ["ear-b80w60", "ear-b100w100", "ear-throw-b80w60", "ear-throw-b100w100"]:
         summary[run] = ear(run)
@@ -352,6 +354,10 @@ def main():
                         "heart-max", "rabbit-cookie-normal", "rabbit-cookie-max", "bunny-normal", "bunny-deflated"]:
         summary["drop10-" + shape_state] = drop("drop10-" + shape_state)
         summary["drop10f0-" + shape_state] = drop("drop10f0-" + shape_state)
+    # Cost comparison: the same runs built with ../math/red-RA11.diff (slip tolerance left at 1e-7 m).
+    for run in ["drop10-treble-max", "drop10-heart-max", "drop50-w60", "wall-rest", "carry-w60", "press-b80", "rebound-0.04-2", "squeeze-b100w100"]:
+        header, records = load("ra11-" + run)
+        summary["ra11-" + run] = common(header, records) if header is not None else None
     for run, value in summary.items():
         if value is not None:
             value["failed"] = os.path.exists(os.path.join(HERE, "failure-%s.json" % run))

@@ -1,6 +1,6 @@
 W1 notch substeps=6 stop=["completed", "completed", "converged", "converged", "converged", "converged"] maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=56 grab=41 supports=[84,83] bitwise=true
 PASS W1 single-body World equals Kernel
-W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1
+W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1
 PASS W2 generalized contact equals legacy evaluate
 W3 rows=48/48 energy=1.580639064625676e-05 energyBitwise=true gradientBitwise=true baseRel=7.920190475479263e-17 psdRel=2.5912007036819816e-16
 PASS W3 exchange invariance
@@ -102,10 +102,13 @@ W51 variants=["none", "ledgerOff", "convergedEnergyOff", "residualOff", "segment
 PASS W51 diagnostics off on the rejection, split, polyline, window and merge paths
 FAIL W52 F1 friction frames, derivatives and ledger in the World: cross: friction dissipation must be non-negative: -7.407492992952033e-07
 FAIL W53 F2 friction Galilean invariance: drift 0.0 frame 1 must advance unsplit: stalled splits 3
-FAIL W54 F4 static creep and sliding on the ground: F3 load 0.25: frictionDissipation >= 0: -1.4293628175366978e-06
+FAIL W54 F4 static creep and sliding on the ground: F3 load 0.25: frictionDissipation >= 0: -1.4293628175364896e-06
 FAIL W55 FD1s a moving window carries a block (sliding at mu g, then no slip) and rolls a disc: mu 0.37499999999999994 frame 0 must advance unsplit: completed
 W56 frames=10 finalStateHash=13f3db7a2d3f7b59 bitwise=true frictionFrames=0 rejected=5/5
 PASS W56 F5 zero friction is bitwise the frictionless World
 FAIL W57 friction frame order, seed and deferred pairs: perf scenario frame 0 must advance: stalled Optional(main.WorldStopReason.stalled)
 FAIL W58 frictional Newton reaches the converged rebound within the budget 8: budget 8 frame 2 must advance: stalled
-RESULT passed=52 failed=6 total=58
+FAIL W59 a converged friction piece ends at a stationary point of the objective frozen at x0: piece 1 must commit unsplit
+FAIL W60 slip-state prediction passes on a constructed island: fixture: exact step A 8.85857864376269 eps, B -5.578174593052022 eps
+FAIL W61 rounding-floor convergence in the treble max landing: piece 43 must commit unsplit
+RESULT passed=52 failed=9 total=61
