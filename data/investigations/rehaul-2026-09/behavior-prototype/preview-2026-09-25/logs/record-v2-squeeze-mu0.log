@@ -1,0 +1,5 @@
+t=1.00 cpu=2.2s
+t=2.00 cpu=5.8s
+t=3.00 cpu=6.8s
+t=4.00 cpu=7.9s
+DONE scene=squeeze-mu0 frames=241 status=["completed"] cpu=7.9s splitSteps=0 maxOuter=8
