@@ -4092,7 +4092,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
 private let defaultBalloonFriction = FrictionCoefficient.mu(slider: 80.0)
 private let defaultWindowFriction = FrictionCoefficient.mu(slider: 60.0)
 
-private func withFriction(_ base: WorldConfiguration = WorldConfiguration(), balloon: Double = defaultBalloonFriction, window: Double = defaultWindowFriction) -> WorldConfiguration {
+private func withFriction(_ base: WorldConfiguration = WorldConfiguration(boundaryDrag: .decision270), balloon: Double = defaultBalloonFriction, window: Double = defaultWindowFriction) -> WorldConfiguration {
     var configuration = base
     configuration.balloonFriction = balloon
     configuration.windowFriction = window
@@ -4627,7 +4627,7 @@ private func testW55WindowCarriesBlock() throws {
 }
 
 private func testW56FrictionOffIsBitwise() throws {
-    var zero = WorldConfiguration()
+    var zero = WorldConfiguration(boundaryDrag: .decision270)
     zero.balloonFriction = 0.0
     zero.windowFriction = 0.0
     zero.frictionCreepSpeed = 5e-4
@@ -4641,7 +4641,7 @@ private func testW56FrictionOffIsBitwise() throws {
     let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
     var rejected = 0
     for (balloon, window, creep) in [(-0.1, 0.0, 1e-4), (0.0, Double.nan, 1e-4), (Double.infinity, 0.0, 1e-4), (1.0, 0.375, 0.0), (1.0, 0.375, -1e-4)] {
-        var configuration = WorldConfiguration()
+        var configuration = WorldConfiguration(boundaryDrag: .decision270)
         configuration.balloonFriction = balloon
         configuration.windowFriction = window
         configuration.frictionCreepSpeed = creep
@@ -4916,7 +4916,7 @@ private func testW60SlipStatePredictionPasses() throws {
     // A through its well but leaves B outside; with A on its sticking quadratic the step moves B into its well, so the
     // prediction needs a second pass. The returned direction must model both frames and equal the minimizer of the
     // quadratic model with both frames sticking (solved here in closed form).
-    let world = try World(bodies: [try squareKernel(corner: .zero, side: 0.01, perSide: 4, mu: 600.0, mass: 1e-4)])
+    let world = try World(bodies: [try squareKernel(corner: .zero, side: 0.01, perSide: 4, mu: 600.0, mass: 1e-4)], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let layout = world.makeLayout(bodyIndices: [0])
     let positions = world.islandPositions(layout: layout, bodyPositions: world.bodies.map(\.kernel.state.positions))
     let h = hSegment
@@ -5674,9 +5674,9 @@ private func testC1LayersDoNotInteract() throws {
     let asset = try loadAsset("round")
     let roundA = try assetKernel(asset, positions: asset.materialNormal.map { $0 + Vec2(x: -0.25, y: 0.0) }, velocity: Vec2(x: 0.5, y: 0.0))
     let roundB = try assetKernel(asset)
-    var world = try World(bodies: [roundA, roundB], layers: [.back, .normal])
-    var aloneA = try World(bodies: [roundA])
-    var aloneB = try World(bodies: [roundB])
+    var world = try World(bodies: [roundA, roundB], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
+    var aloneA = try World(bodies: [roundA], configuration: WorldConfiguration(boundaryDrag: .decision270))
+    var aloneB = try World(bodies: [roundB], configuration: WorldConfiguration(boundaryDrag: .decision270))
     try expect(world.pairState(0, 1) == .excluded && overlapArea(world, 0, 1) > 0.0, "the rounds must start overlapping in different layers")
     for frame in 0..<30 {
         let r = world.step(gravity: .zero), ra = aloneA.step(gravity: .zero), rb = aloneB.step(gravity: .zero)
@@ -5693,8 +5693,8 @@ private func testC1LayersDoNotInteract() throws {
     backWindow.layer = .back
     let discA = try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))
     let discB = try layerDisc(center: Vec2(x: 0.0, y: 0.3), velocity: Vec2(x: 0.3, y: 0.0))
-    var windowed = try World(bodies: [discA, discB], configuration: WorldConfiguration(windows: [normalWindow, backWindow]), layers: [.back, .normal])
-    var aloneDiscA = try World(bodies: [discA]), aloneDiscB = try World(bodies: [discB])
+    var windowed = try World(bodies: [discA, discB], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [normalWindow, backWindow]), layers: [.back, .normal])
+    var aloneDiscA = try World(bodies: [discA], configuration: WorldConfiguration(boundaryDrag: .decision270)), aloneDiscB = try World(bodies: [discB], configuration: WorldConfiguration(boundaryDrag: .decision270))
     try expect(windowed.pairState(body: 0, external: 0) == .excluded && windowed.pairState(body: 0, external: 1) == .admitted
                && windowed.pairState(body: 1, external: 0) == .admitted && windowed.pairState(body: 1, external: 1) == .excluded, "window pair states")
     for frame in 0..<24 {
@@ -5705,7 +5705,7 @@ private func testC1LayersDoNotInteract() throws {
         try expect(sameState(windowed, 0, aloneDiscA, 0) && sameState(windowed, 1, aloneDiscB, 0), "windows frame \(frame): each disc must move bitwise as alone")
     }
     let insideA = windowed.bodies[0].kernel.state.positions.map(\.x).max()! - 0.025
-    var blocked = try World(bodies: [discB], configuration: WorldConfiguration(windows: [backWindow]), layers: [.back])
+    var blocked = try World(bodies: [discB], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [backWindow]), layers: [.back])
     var rows = 0
     var gap = Double.infinity
     for frame in 0..<24 {
@@ -5731,7 +5731,7 @@ private func testC2BodyPairDeferral() throws {
         let a = try layerDisc(center: .zero)
         let s = overlapOffset(target, a: a, b: a, range: 0.04)
         let b = translated(a, by: Vec2(x: s, y: 0.0))
-        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
         let normalAreas = [a.reference.fillCurve.normalArea, b.reference.fillCurve.normalArea]
         let closed = separationClosedForm(area: overlapArea(world, 0, 1), normalAreas: normalAreas)
         world.setLayer(.normal, body: 0)
@@ -5784,7 +5784,7 @@ private func testC2BodyPairDeferral() throws {
     for gapFraction in [0.5, 1e-3] {
         let a = try layerDisc(center: .zero)
         let b = translated(a, by: Vec2(x: 0.04 + gapFraction * hContact, y: 0.0))
-        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
         let e0 = world.bodyPairEnergy(0, 1, positions: world.bodies.map(\.kernel.state.positions))
         world.setLayer(.normal, body: 0)
         var booked = 0.0
@@ -5815,7 +5815,7 @@ private func testC2BodyPairDeferral() throws {
     do {
         let a = try layerDisc(center: .zero, velocity: Vec2(x: 1.0, y: 0.0))
         let b = try layerDisc(center: Vec2(x: 0.042, y: 0.0))
-        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
         world.setLayer(.normal, body: 0)
         var firstSeed = 0
         var splits = 0
@@ -5842,7 +5842,7 @@ private func testC2BodyPairDeferral() throws {
     for offset in [0.0, 0.01] {
         let a = try layerDisc(center: Vec2(x: offset, y: 0.0), radius: 0.008)
         let b = try layerDisc(center: .zero, radius: 0.03, count: 36)
-        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
         let ringsA = a.reference.rings, ringsB = b.reference.rings
         let area0 = Geometry.netArea(positions: a.state.positions, rings: ringsA)
         world.setLayer(.normal, body: 0)
@@ -5899,7 +5899,7 @@ private func testC3ExclusionReleases() throws {
         return segment
     }
     // (a)
-    var discs = try World(bodies: [try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0)), try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0))])
+    var discs = try World(bodies: [try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0)), try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0))], configuration: WorldConfiguration(boundaryDrag: .decision270))
     try pressUntilContact(&discs, rows: \.crossRows, label: "discs")
     let eAB = discs.bodyPairEnergy(0, 1, positions: discs.bodies.map(\.kernel.state.positions))
     discs.setLayer(.front, body: 0)
@@ -5912,7 +5912,7 @@ private func testC3ExclusionReleases() throws {
     summary.append("discs E_AB(x0)=\(eAB) overlapAfter=\(overlapArea(discs, 0, 1))")
     // (b)
     let window = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.021, right: 0.08, bottom: -0.05, top: 0.05))])
-    var pressed = try World(bodies: [try layerDisc(center: .zero, velocity: Vec2(x: 0.2, y: 0.0))], configuration: WorldConfiguration(windows: [window]))
+    var pressed = try World(bodies: [try layerDisc(center: .zero, velocity: Vec2(x: 0.2, y: 0.0))], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
     try pressUntilContact(&pressed, rows: \.externalRows, label: "window")
     let layout = pressed.makeLayout(bodyIndices: [0])
     let eAW = pressed.externalContact(layout: layout, positions: pressed.islandPositions(layout: layout, bodyPositions: [pressed.bodies[0].kernel.state.positions]), body: 0, obstacle: 0).energy
@@ -5926,7 +5926,7 @@ private func testC3ExclusionReleases() throws {
     try expect(inside > 0.0, "window: the excluded disc must enter the window's area: \(inside)")
     summary.append("window E_AW(x0)=\(eAW) inside=\(inside)")
     // (c)
-    var resting = try World(bodies: [try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 2.0 * hContact))], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+    var resting = try World(bodies: [try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 2.0 * hContact))], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)))
     try pressUntilContact(&resting, rows: \.groundRows, label: "ground")
     let eG = resting.groundPairEnergy(0, positions: resting.bodies.map(\.kernel.state.positions))
     resting.setRemoving(true, body: 0)
@@ -5954,7 +5954,7 @@ private func testC7SeparationPotentialInWorld() throws {
         let s = overlapOffset(target, a: a, b: bBase, range: 0.06)
         let b = translated(bBase, by: Vec2(x: s, y: 0.0))
         let x = try layerDisc(center: Vec2(x: 0.0, y: 0.5))
-        let excluded = try World(bodies: [x, a, b], layers: [.normal, .back, .normal])
+        let excluded = try World(bodies: [x, a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.normal, .back, .normal])
         var deferred = excluded
         deferred.setLayer(.normal, body: 1)
         let positions = excluded.bodies.map(\.kernel.state.positions)
@@ -6043,7 +6043,7 @@ private func testC8ExcludedAndDeferredPairsStayOut() throws {
     let s = overlapOffset(3e-4, a: a, b: a, range: 0.04)
     let b = translated(a, by: Vec2(x: s, y: 0.0))
     let c = try layerDisc(center: Vec2(x: s + 0.045, y: 0.0), velocity: Vec2(x: -0.3, y: 0.0))
-    var world = try World(bodies: [a, b, c], layers: [.back, .normal, .normal])
+    var world = try World(bodies: [a, b, c], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal, .normal])
     let positions = world.bodies.map(\.kernel.state.positions)
     try expect(world.endStateViolation(positions) == nil, "an excluded overlap must not be an end-state violation")
     let layout = world.makeLayout(bodyIndices: [0, 1, 2])
@@ -6060,7 +6060,7 @@ private func testC8ExcludedAndDeferredPairsStayOut() throws {
                "A through B must be free, C toward B must be seen: \(String(describing: seen))")
     let moved = [positions[0].map { $0 + Vec2(x: 0.01, y: 0.0) }, positions[1], positions[2]]
     try expect(world.pathViolation(x0: positions, x: moved, from: world.committedExternal, to: world.committedExternal) == nil, "the acceptance check must pass A through B")
-    let aloneStored = try World(bodies: [a]).storedEnergy(positions: [positions[0]]) + (try World(bodies: [b, c])).storedEnergy(positions: [positions[1], positions[2]])
+    let aloneStored = try World(bodies: [a], configuration: WorldConfiguration(boundaryDrag: .decision270)).storedEnergy(positions: [positions[0]]) + (try World(bodies: [b, c], configuration: WorldConfiguration(boundaryDrag: .decision270))).storedEnergy(positions: [positions[1], positions[2]])
     let stored = world.storedEnergy(positions: positions)
     try expect(abs(stored - aloneStored) <= 1e-15 + 1e-12 * abs(aloneStored), "the excluded overlap must add no stored energy: \(stored) vs \(aloneStored)")
     var seedConstraints = 0
@@ -6072,7 +6072,7 @@ private func testC8ExcludedAndDeferredPairsStayOut() throws {
         crossRows = max(crossRows, r.segments.map(\.crossRows).max()!)
     }
     try expect(seedConstraints > 0 && crossRows > 0 && centroidVelocity(world.bodies[2].kernel.state).x > -0.3, "C must still hit B: seed \(seedConstraints), rows \(crossRows)")
-    var pair = try World(bodies: [a, b], layers: [.back, .normal])
+    var pair = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
     pair.setLayer(.normal, body: 0)
     let r = pair.step(gravity: .zero)
     try expect(r.stopReason.isSuccess && r.segments.allSatisfy { $0.islands == [[0, 1]] && $0.crossRows == 0 && $0.seedConstraints == 0 && $0.separationEnergy > 0.0 && $0.outer.allSatisfy { $0.crossRows == 0 } },
@@ -6081,8 +6081,8 @@ private func testC8ExcludedAndDeferredPairsStayOut() throws {
     // (A, B) is deferred; (ii) a back disc under a normal window that returns to the normal layer is deferred against the
     // window (body inside the polygon) and moves bitwise as without the window until the pair is admitted.
     let d = try layerDisc(center: Vec2(x: 0.0, y: 0.4), velocity: Vec2(x: 0.05, y: 0.0))
-    var triple = try World(bodies: [a, b, d], layers: [.back, .normal, .normal])
-    var aloneD = try World(bodies: [d])
+    var triple = try World(bodies: [a, b, d], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal, .normal])
+    var aloneD = try World(bodies: [d], configuration: WorldConfiguration(boundaryDrag: .decision270))
     triple.setLayer(.normal, body: 0)
     var deferredPieces = 0
     for piece in 0..<40 {
@@ -6098,8 +6098,8 @@ private func testC8ExcludedAndDeferredPairsStayOut() throws {
         WindowKeyframe(time: 24.0 * hSegment, rectangle: WindowRectangle(left: 0.03, right: 0.09, bottom: -0.03, top: 0.03)),
     ])
     let under = try layerDisc(center: .zero, velocity: Vec2(x: -0.01, y: 0.0))
-    var covered = try World(bodies: [under], configuration: WorldConfiguration(windows: [cover]), layers: [.back])
-    var uncovered = try World(bodies: [under])
+    var covered = try World(bodies: [under], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [cover]), layers: [.back])
+    var uncovered = try World(bodies: [under], configuration: WorldConfiguration(boundaryDrag: .decision270))
     covered.setLayer(.normal, body: 0)
     var coveredPieces = 0
     var admittedAt: Int?
@@ -6133,7 +6133,7 @@ private func testC9TransitionLedger() throws {
         var world = try World(bodies: [
             try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0), airDrag: 1e-2),
             try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0), airDrag: 1e-2),
-        ])
+        ], configuration: WorldConfiguration(boundaryDrag: .decision270))
         let commands: [Int: WorldLayer] = [2: .front, 8: .normal, 11: .back, 13: .normal]
         let first = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
         try expect(first.stopReason.isSuccess && first.segments.contains { $0.crossRows > 0 }, "ledger substeps \(substeps): frame 1 must collide")
@@ -6188,7 +6188,7 @@ private func testC10OrderAtomicityAndRegression() throws {
     // body pairs, body-window pairs, ground pairs. (b) A failed piece leaves layers, pair tables, commands and transitions
     // unchanged. (c) All-normal layers commanded every frame are bitwise the default World with no transition.
     let window = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.3, right: 0.4, bottom: 0.0, top: 0.1))])
-    let configuration = WorldConfiguration(ground: Ground(y: -0.1), windows: [window])
+    let configuration = WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: -0.1), windows: [window])
     func discs() throws -> [Kernel] {
         [try layerDisc(center: .zero, velocity: Vec2(x: 0.05, y: 0.0)), try layerDisc(center: Vec2(x: 0.1, y: 0.0)), try layerDisc(center: Vec2(x: 0.2, y: 0.0))]
     }
@@ -6222,7 +6222,7 @@ private func testC10OrderAtomicityAndRegression() throws {
     let gap = 0.5 * hContact
     let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
     let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
-    var failing = try World(bodies: [strip, try layerDisc(center: Vec2(x: 0.5, y: 0.0))], configuration: WorldConfiguration(obstacles: [lower, upper], inputHoldMode: true))
+    var failing = try World(bodies: [strip, try layerDisc(center: Vec2(x: 0.5, y: 0.0))], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [lower, upper], inputHoldMode: true))
     failing.setLayer(.back, body: 1)
     let before = stateSnapshot(failing)
     let result = failing.step(dt: hSegment, substeps: 1, gravity: .zero)
@@ -6232,7 +6232,7 @@ private func testC10OrderAtomicityAndRegression() throws {
     // (c)
     func contact(explicit: Bool) throws -> (hash: String, transitions: Int, rows: Int) {
         let bodies = [try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0)), try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0))]
-        var world = explicit ? try World(bodies: bodies, configuration: WorldConfiguration(ground: Ground(y: -0.021)), layers: [.normal, .normal]) : try World(bodies: bodies, configuration: WorldConfiguration(ground: Ground(y: -0.021)))
+        var world = explicit ? try World(bodies: bodies, configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: -0.021)), layers: [.normal, .normal]) : try World(bodies: bodies, configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: -0.021)))
         var rows = 0
         for _ in 0..<30 {
             if explicit {
@@ -6258,7 +6258,7 @@ private func testC11RemovingFilter() throws {
     let window = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.1, right: 0.2, bottom: 0.05, top: 0.15))])
     let a = try layerDisc(center: Vec2(x: 0.0, y: 0.1), velocity: Vec2(x: 0.3, y: 0.0))
     let b = try layerDisc(center: Vec2(x: 0.045, y: 0.1))
-    var world = try World(bodies: [a, b], configuration: WorldConfiguration(ground: Ground(y: 0.078), windows: [window]))
+    var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.078), windows: [window]))
     world.setRemoving(true, body: 0)
     var externalRows = 0
     var externalGap = Double.infinity
@@ -6279,7 +6279,7 @@ private func testC11RemovingFilter() throws {
     // inside the rectangle, it stops being removed: the pair goes excluded -> deferred with bodyInsideObstacle, stays
     // without rows while the disc leaves the rectangle and is admitted once strictly legal.
     let wall = movingRectangle(x0: 0.03, x1: 0.10, y0: -0.05, y1: 0.05, velocity: .zero)
-    var through = try World(bodies: [try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))], configuration: WorldConfiguration(obstacles: [wall]))
+    var through = try World(bodies: [try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
     through.setRemoving(true, body: 0)
     var polylineAdmittedAt: Int?
     var deferredFrames = 0
@@ -6314,7 +6314,7 @@ private func testC11RemovingFilter() throws {
     // (c) Ground re-admission inside the barrier range: a disc at rest 0.5 h above the ground, zero gravity, is removing for
     // one piece (admitted -> excluded, release -E_ground(x0)), then not: the next piece start defers and admits the ground
     // pair and books E_ground(x0) > 0; the barrier then pushes the disc up with no more than that energy.
-    var hovering = try World(bodies: [try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 0.5 * hContact))], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+    var hovering = try World(bodies: [try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 0.5 * hContact))], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)))
     let groundEnergy0 = hovering.groundPairEnergy(0, positions: hovering.bodies.map(\.kernel.state.positions))
     hovering.setRemoving(true, body: 0)
     let removed = hovering.step(dt: hSegment, substeps: 1, gravity: .zero)
@@ -6356,7 +6356,7 @@ private func testC12SeparationEnergyPrecondition() throws {
     var values: [Double] = []
     for share in [0.3, 0.4, 0.95] {
         let s = overlapOffset(share * normalArea, a: a, b: a, range: 0.4)
-        let world = try World(bodies: [a, translated(a, by: Vec2(x: s, y: 0.0))], layers: [.back, .normal])
+        let world = try World(bodies: [a, translated(a, by: Vec2(x: s, y: 0.0))], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
         values.append(world.separationEnergy(0, 1, positions: world.bodies.map(\.kernel.state.positions)))
     }
     let bound = 0.5 * massA * 0.7 * 0.7
@@ -6402,7 +6402,7 @@ private func gasKernel(_ f: GasFixture, frame: AssetFrame, velocities: [Vec2]?, 
 
 private func gasWorld(
     _ f: GasFixture, frame: AssetFrame = .normal, velocities: [Vec2]? = nil, drag: Bool = true, register: Bool = true, tied: Bool = true,
-    molePath: Bool = false, settings: WorldGasSettings = WorldGasSettings(), configuration: WorldConfiguration = WorldConfiguration()
+    molePath: Bool = false, settings: WorldGasSettings = WorldGasSettings(), configuration: WorldConfiguration = WorldConfiguration(boundaryDrag: .decision270)
 ) throws -> World {
     var world = try World(bodies: [try gasKernel(f, frame: frame, velocities: velocities, drag: drag)], configuration: configuration, weightRatios: [f.ratio])
     world.setGasSettings(settings)
@@ -6581,10 +6581,10 @@ private func testGS5GasSplitConsistency() throws {
     func run(_ label: String, substeps: Int, hold: Bool) throws -> (positions: [Vec2], moles: Double, work: Double) {
         var world: World
         if label == "fan" {
-            world = try World(bodies: [try inflatingFan()], configuration: WorldConfiguration(inputHoldMode: hold))
+            world = try World(bodies: [try inflatingFan()], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: hold))
             world.registerGas(body: 0, registration: fan, molePath: true)
         } else {
-            world = try gasWorld(round, drag: true, molePath: true, configuration: WorldConfiguration(inputHoldMode: hold))
+            world = try gasWorld(round, drag: true, molePath: true, configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: hold))
         }
         world.gasRamp(body: 0, to: .maximum)
         let result = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
@@ -6824,7 +6824,7 @@ private func testGS8GasInputWork() throws {
     var below = try gasWorld(f, drag: false, molePath: true)
     var probeKernel = below.bodies[0].kernel
     probeKernel.setFill(0.98)
-    below = try World(bodies: [probeKernel], weightRatios: [f.ratio])
+    below = try World(bodies: [probeKernel], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [f.ratio])
     below.registerGas(body: 0, registration: f.registration, molePath: true)
     let nBelow = below.gas.cell(0)!.moles
     let x = below.bodies[0].kernel.state.positions
@@ -7274,7 +7274,7 @@ private func testGS16GasFailedAndSplitPiece() throws {
         var body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
         body.state.velocities = body.state.velocities.map { _ in Vec2(x: 0.0, y: 0.05) }
         let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
-        var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], maxSplitDepth: maxSplitDepth))
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], maxSplitDepth: maxSplitDepth))
         world.setGasSettings(settings)
         world.registerGas(body: 0, registration: registration, molePath: true)
         world.gasRamp(body: 0, to: .maximum)
@@ -7360,7 +7360,7 @@ private func testW62FrictionOnlyOnAdmittedPairs() throws {
     let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
     let b = translated(try layerDisc(center: .zero), by: Vec2(x: offset, y: 0.0))
     var excluded = try World(bodies: [a, b], configuration: withFriction(), layers: [.back, .normal])
-    var frictionless = try World(bodies: [a, b], layers: [.back, .normal])
+    var frictionless = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
     let excludedKinds = frameKinds(excluded)
     try expect(excludedKinds[.cross, default: 0] == 0, "(a) an excluded overlapping pair must build no cross frame: \(excludedKinds)")
     let touching = try World(bodies: [try layerDisc(center: .zero), translated(try layerDisc(center: .zero), by: Vec2(x: 0.04 + 0.5 * hContact, y: 0.0))], configuration: withFriction())
@@ -7445,7 +7445,7 @@ private func testW63SeparationAndFrictionOnOnePair() throws {
     let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
     let b = translated(a, by: Vec2(x: offset, y: 0.0))
     var friction = try World(bodies: [a, b], configuration: withFriction(), layers: [.back, .normal])
-    var reference = try World(bodies: [a, b], layers: [.back, .normal])
+    var reference = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), layers: [.back, .normal])
     friction.setLayer(.normal, body: 0)
     reference.setLayer(.normal, body: 0)
     var admittedAt: Int?
@@ -7785,7 +7785,7 @@ private func testW67UnifiedLedger() throws {
     func gasRun(frame: AssetFrame, target: WorldGasTarget, substeps: Int) throws -> UnifiedLedger {
         var kernel = try gasKernel(f, frame: frame, velocities: nil, drag: true)
         kernel.state.velocities = kernel.state.velocities.map { _ in Vec2(x: 1.0, y: 0.0) }
-        var world = try World(bodies: [kernel], weightRatios: [f.ratio])
+        var world = try World(bodies: [kernel], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [f.ratio])
         world.setGasSettings(WorldGasSettings())
         world.registerGas(body: 0, registration: f.registration, molePath: true)
         // A first frame takes the Kernel masses to M(n0) (the fixture starts from the phase-2 standard mass), as in GS13.
