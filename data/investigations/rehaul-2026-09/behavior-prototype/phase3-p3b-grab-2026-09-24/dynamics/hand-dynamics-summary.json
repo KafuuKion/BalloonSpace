@@ -1,48 +1,132 @@
 {
  "ball": {
   "aDisplacement": [
-   1.1258753952748246,
-   -0.1038699806140464
+   0.09074101217149272,
+   -0.0005318273443795096
+  ],
+  "aDisplacementDuringContact": [
+   0.0103994243845687,
+   5.888568333012323e-05
   ],
   "bFinalMinusA": [
-   -0.6692653738819494,
-   0.10054972387479355
+   0.31422810493906717,
+   0.399503126177351
   ],
-  "endTime": 3.204166666666721,
+  "bMinusAxAtContactStartEnd": [
+   -0.022162551870935965,
+   0.025131644666561925
+  ],
+  "bRotationDegAtContact": -0.6385373364104993,
+  "bRotationDegDrag": [
+   -17.906007229010786,
+   2.1008871848195336
+  ],
+  "contactNormalFirst": [
+   -0.3320315238615211,
+   0.9432682901286336
+  ],
+  "contactNormalYMin": 0.9432682901286336,
+  "contactSpans": [
+   [
+    4.920833333333374,
+    5.17083333333336
+   ]
+  ],
+  "endTime": 6.574999999999947,
   "forceCap": 2,
-  "jitterDrag": {
-   "handForceAlongMeanN": 0.03615667906015259,
-   "handForceHighShare": 0.0001633451808449605,
-   "maxReversalsPerSecond": 3.4123222748815167,
-   "maxVertexHighShare": 0.12662570338313495,
-   "maxVertexRMSSpeed": 0.04148299849612333,
-   "medianReversalsPerSecond": 1.1374407582938388,
-   "medianVertexHighShare": 0.008945832958529052,
-   "medianVertexRMSSpeed": 0.010985870843877785,
+  "handForceBeforeContactMeanN": 0.03521537205117114,
+  "handForceInContactMinN": 0.004455786420859106,
+  "jitterApproach": {
+   "handForceAlongMeanN": 0.035307338583403236,
+   "handForceHighShare": 6.639456272110149e-05,
+   "maxReversalsPerSecond": 0.5369127516778524,
+   "maxVertexHighShare": 0.01949712642136522,
+   "maxVertexRMSSpeed": 2.4494444781815914e-05,
+   "medianReversalsPerSecond": 0.2684563758389262,
+   "medianVertexHighShare": 0.019107514887250973,
+   "medianVertexRMSSpeed": 1.8706428925789194e-05,
    "passForce": true,
-   "passReversals": false,
+   "passReversals": true,
+   "passShare": true,
+   "samples": 894,
+   "vertices": 16
+  },
+  "jitterAroundContact": {
+   "handForceAlongMeanN": 0.024511094806001294,
+   "handForceHighShare": 0.0003046868968916076,
+   "maxReversalsPerSecond": 1.3259668508287292,
+   "maxVertexHighShare": 0.12177120137307615,
+   "maxVertexRMSSpeed": 0.0013945489606149734,
+   "medianReversalsPerSecond": 1.3259668508287292,
+   "medianVertexHighShare": 0.03126941031454221,
+   "medianVertexRMSSpeed": 0.0010661412068649978,
+   "passForce": true,
+   "passReversals": true,
    "passShare": false,
-   "samples": 422,
-   "vertices": 23
+   "samples": 181,
+   "vertices": 16
+  },
+  "jitterContact": {
+   "handForceAlongMeanN": 0.004892517800870483,
+   "handForceHighShare": 0.0014581693621912202,
+   "maxReversalsPerSecond": 0.0,
+   "maxVertexHighShare": 0.022514135675833706,
+   "maxVertexRMSSpeed": 0.002320906798163081,
+   "medianReversalsPerSecond": 0.0,
+   "medianVertexHighShare": 0.009220718882335055,
+   "medianVertexRMSSpeed": 0.0017814694857523506,
+   "passForce": true,
+   "passReversals": true,
+   "passShare": true,
+   "samples": 61,
+   "vertices": 16
+  },
+  "jitterDrag": {
+   "handForceAlongMeanN": 0.03355663674878151,
+   "handForceHighShare": 0.0004234194058330989,
+   "maxReversalsPerSecond": 0.7798537774167345,
+   "maxVertexHighShare": 0.14424561923519583,
+   "maxVertexRMSSpeed": 0.000535381132949682,
+   "medianReversalsPerSecond": 0.3899268887083672,
+   "medianVertexHighShare": 0.0450928815252041,
+   "medianVertexRMSSpeed": 0.00040934717489642125,
+   "passForce": true,
+   "passReversals": true,
+   "passShare": false,
+   "samples": 1231,
+   "vertices": 16
   },
   "maxCrossings": 0,
-  "maxFollowError": 0.005673611782021857,
+  "maxFollowError": 0.0017367579158941247,
   "maxInverted": 0,
-  "meanCPUms": 6.569334200260078,
-  "minCrossGap": 6.138175985099844e-06,
-  "minGroundGap": 1.7713406574859647e-07,
+  "meanCPUms": 9.746588719898606,
+  "minCrossGap": 7.649467913123001e-06,
+  "minGroundGap": 8.542909651909625e-06,
+  "passContactOnTop": true,
   "sourceCommit": "c5122fb",
   "splits": 0,
-  "startedAt": "2026-09-24T00:35:36Z",
+  "startedAt": "2026-09-24T01:50:29Z",
   "status": "completed",
-  "steps": 769,
+  "steps": 1578,
   "stiffness": 20.719285221937973,
   "taskID": "P3-B-GD",
-  "width": 0.28052249296463877,
+  "width": 0.2805224929646388,
   "windows": {
+   "approach": [
+    0.95,
+    4.670833333333374
+   ],
+   "aroundContact": [
+    4.670833333333374,
+    5.42083333333336
+   ],
+   "contact": [
+    4.920833333333374,
+    5.17083333333336
+   ],
    "drag": [
     0.95,
-    2.704166666666721
+    6.074999999999947
    ]
   }
  },
