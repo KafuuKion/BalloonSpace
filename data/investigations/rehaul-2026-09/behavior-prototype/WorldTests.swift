@@ -4454,6 +4454,40 @@ private func windowCarryRun(mu: Double, speed: Double, still: Double, frames: In
     return (vcm, slip, minimum)
 }
 
+/// A 48-gon fan (bottom edge flat on the window top, stiff material) on a symmetric window that stands still for 6 frames
+/// and then translates at `speed`: per frame the centroid velocity, the lowest boundary vertex velocity relative to the
+/// window, and V/(1 + M R^2/I) with I about the centroid and R from the centroid to the lowest point.
+private func windowRollRun(speed: Double, frames: Int) throws -> (vcm: [Double], slip: [Double], expected: [Double]) {
+    let radius = 0.005
+    let count = 48
+    let half = Double.pi / Double(count)
+    let still = 6.0 * frameDt
+    let rect = WindowRectangle(left: -0.05, right: 0.05, bottom: -0.02, top: 0.0)
+    let moved = WindowRectangle(left: rect.left + speed, right: rect.right + speed, bottom: rect.bottom, top: rect.top)
+    let window = KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: still, rectangle: rect), WindowKeyframe(time: still + 1.0, rectangle: moved)])
+    let center = Vec2(x: 0.0, y: radius * cos(half) + 0.5 * hContact)
+    let boundary = (0..<count).map { k in center + Vec2(x: cos(2.0 * half * Double(k) + half), y: sin(2.0 * half * Double(k) + half)) * radius }
+    let body = try fanKernel(boundary: boundary, center: center, mu: 600.0, mass: 1e-4)
+    var configuration = withFriction()
+    configuration.windows = [window]
+    var world = try World(bodies: [body], configuration: configuration)
+    var vcm: [Double] = [], slip: [Double] = [], expected: [Double] = []
+    for frame in 0..<frames {
+        let result = world.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81))
+        try expect(result.stopReason.isSuccess && result.splits == 0, "rolling frame \(frame) must advance unsplit: \(result.stopReason)")
+        let state = world.bodies[0].kernel.state
+        let c = state.positions.reduce(Vec2.zero, +) / Double(state.positions.count)
+        var inertia = 0.0
+        for p in state.positions { inertia += 1e-4 * (p - c).lengthSquared }
+        let bottom = (0..<count).min { state.positions[$0].y < state.positions[$1].y }!
+        let r = c.y - state.positions[bottom].y
+        vcm.append(centroidVelocity(state).x)
+        slip.append(state.velocities[bottom].x - (world.time > still + 1e-12 ? speed : 0.0))
+        expected.append(speed / (1.0 + 1e-4 * Double(state.positions.count) * r * r / inertia))
+    }
+    return (vcm, slip, expected)
+}
+
 private func testW55WindowCarriesBlock() throws {
     let speed = 0.05
     let still = 6.0 * frameDt
@@ -4475,6 +4509,15 @@ private func testW55WindowCarriesBlock() throws {
     // Without friction a collinear quadrature node of the moving window that passes under the block's bottom corner pushes
     // it through the reverse integral I(W->A) (a frictionless phase 2 property): one kick of 4e-4 m/s at frame 17.
     try expect(frictionlessSpeed <= 0.02 * speed, "mu_w = 0: the window must slide under the block: \(frictionlessSpeed) m/s")
+    // A disc on the moving window: the contact point takes the window speed (no slip) and right after the step the centroid
+    // moves at V/(1 + M R^2/I) (rolling); later the polygon's vertex impacts bring it toward V (not checked).
+    let roll = try windowRollRun(speed: speed, frames: 18)
+    let early = (6..<9).map { roll.vcm[$0] }.reduce(0.0, +) / 3.0
+    let expected = (6..<9).map { roll.expected[$0] }.reduce(0.0, +) / 3.0
+    let rollSlip = (6..<18).map { abs(roll.slip[$0]) }.max()!
+    print("W55 disc: earlyVcm=\(early) expected V/(1+MR^2/I)=\(expected) rel=\(early / expected - 1.0) maxContactSlip=\(rollSlip)")
+    try expect(abs(early / expected - 1.0) <= 0.15, "mu_w = 0.375: the disc must start rolling at V/(1+MR^2/I): \(early) vs \(expected)")
+    try expect(rollSlip <= 0.1 * speed, "mu_w = 0.375: the disc's contact point must move with the window: \(rollSlip) m/s")
 }
 
 private func testW56FrictionOffIsBitwise() throws {
@@ -4665,7 +4708,7 @@ private enum WorldTestMain {
             ("W52 F1 friction frames, derivatives and ledger in the World", testW52FrictionFrameDerivatives),
             ("W53 F2 friction Galilean invariance", testW53FrictionGalilean),
             ("W54 F4 static creep and sliding on the ground", testW54FrictionCreepAndSliding),
-            ("W55 FD1s a moving window carries a block by friction: sliding at mu g, then no slip", testW55WindowCarriesBlock),
+            ("W55 FD1s a moving window carries a block (sliding at mu g, then no slip) and rolls a disc", testW55WindowCarriesBlock),
             ("W56 F5 zero friction is bitwise the frictionless World", testW56FrictionOffIsBitwise),
             ("W57 friction frame order, seed and deferred pairs", testW57FrictionFramesPieceRules),
             ("W58 frictional Newton reaches the converged rebound within the budget 8", testW58FrictionNewtonWithinBudget),

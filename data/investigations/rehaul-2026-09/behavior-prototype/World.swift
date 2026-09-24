@@ -1578,65 +1578,84 @@ struct World {
                 stopReason = .factorizationFailed
                 break
             }
-            // With friction the direction may come from the slip-state prediction (`frictionDirection`); convergence is
-            // declared only on the exact Newton direction.
-            let direction = friction.isEmpty ? (solution: linear.solution, predicted: 0)
-                : frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
-            var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
-            for particle in 0..<layout.particleCount {
-                let base = layout.dofByParticle[particle]
-                if base >= 0 { displacements[particle] = Vec2(x: direction.solution[base], y: direction.solution[base + 1]) }
-            }
-            let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
-            var materialScale = 1.0
-            for k in layout.bodyIndices.indices {
-                materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
-                    positions: bodySlice(positions, layout: layout, body: k),
-                    displacements: bodySlice(displacements, layout: layout, body: k)
-                ))
-            }
-            var feasibilityScale = materialScale
-            if contactCCD && materialScale > 0.0 {
-                let materialLimitedDisplacements = displacements.map { $0 * materialScale }
-                if let fraction = earliestContactFraction(layout: layout, positions: positions, displacements: materialLimitedDisplacements, external: external) {
-                    feasibilityScale *= 0.9 * fraction
+            // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
+            // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
+            // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
+            var candidates = [(solution: linear.solution, predicted: 0)]
+            if !friction.isEmpty {
+                let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
+                if predicted.predicted > 0 && zip(system.gradient, predicted.solution).reduce(0.0, { $0 + $1.0 * $1.1 }) < 0.0 {
+                    candidates.insert(predicted, at: 0)
                 }
             }
-            if maximumCorrection <= correctionTolerance && feasibilityScale == 1.0 && direction.predicted == 0 {
-                let trial = zip(positions, displacements).map { $0 + $1 }
+            var converged = false
+            var accepted: (positions: [Vec2], assembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?)?
+            for (candidate, direction) in candidates.enumerated() {
+                var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
+                for particle in 0..<layout.particleCount {
+                    let base = layout.dofByParticle[particle]
+                    if base >= 0 { displacements[particle] = Vec2(x: direction.solution[base], y: direction.solution[base + 1]) }
+                }
+                let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
+                var materialScale = 1.0
+                for k in layout.bodyIndices.indices {
+                    materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
+                        positions: bodySlice(positions, layout: layout, body: k),
+                        displacements: bodySlice(displacements, layout: layout, body: k)
+                    ))
+                }
+                var feasibilityScale = materialScale
+                if contactCCD && materialScale > 0.0 {
+                    let materialLimitedDisplacements = displacements.map { $0 * materialScale }
+                    if let fraction = earliestContactFraction(layout: layout, positions: positions, displacements: materialLimitedDisplacements, external: external) {
+                        feasibilityScale *= 0.9 * fraction
+                    }
+                }
+                if maximumCorrection <= correctionTolerance && feasibilityScale == 1.0 && direction.predicted == 0 {
+                    let trial = zip(positions, displacements).map { $0 + $1 }
+                    outerDiagnostics.append(diagnostic(
+                        after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                        residual: linear.residualNorm, relative: linear.relativeResidual
+                    ))
+                    positions = trial
+                    record(trial)
+                    converged = true
+                    break
+                }
+                var acceptedScale = feasibilityScale
+                var acceptedPositions: [Vec2]?
+                var acceptedEnergy = system.energy
+                var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
+                while acceptedScale >= Double.ulpOfOne {
+                    let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
+                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+                    let trialEnergy = trialAssembly.system.energy
+                    if trialEnergy.isFinite && trialEnergy < system.energy {
+                        acceptedPositions = trial
+                        acceptedEnergy = trialEnergy
+                        acceptedAssembly = trialAssembly
+                        break
+                    }
+                    acceptedScale *= 0.5
+                }
+                if acceptedPositions == nil && candidate + 1 < candidates.count { continue }
                 outerDiagnostics.append(diagnostic(
-                    after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                    after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
                     residual: linear.residualNorm, relative: linear.relativeResidual
                 ))
-                positions = trial
-                record(trial)
+                accepted = acceptedPositions.map { ($0, acceptedAssembly) }
+                break
+            }
+            if converged {
                 stopReason = .converged
                 break
             }
-            var acceptedScale = feasibilityScale
-            var acceptedPositions: [Vec2]?
-            var acceptedEnergy = system.energy
-            var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
-            while acceptedScale >= Double.ulpOfOne {
-                let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
-                let trialEnergy = trialAssembly.system.energy
-                if trialEnergy.isFinite && trialEnergy < system.energy {
-                    acceptedPositions = trial
-                    acceptedEnergy = trialEnergy
-                    acceptedAssembly = trialAssembly
-                    break
-                }
-                acceptedScale *= 0.5
-            }
-            outerDiagnostics.append(diagnostic(
-                after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
-                residual: linear.residualNorm, relative: linear.relativeResidual
-            ))
-            guard let acceptedPositions else {
+            guard let accepted else {
                 stopReason = .stalled
                 break
             }
+            let acceptedPositions = accepted.positions
+            let acceptedAssembly = accepted.assembly
             positions = acceptedPositions
             record(acceptedPositions)
             if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
