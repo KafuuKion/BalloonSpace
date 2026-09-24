@@ -9,8 +9,14 @@
                                                generation (faults included); writes ../results/equivalence-red.json
   python3 port_checks.py flow <tmp>            Swift edge / multi-hole / R1 against the Python results;
                                                writes ../results/equivalence-flow.json
+  python3 port_checks.py review <tmp>          review regressions (S1 two-window diagnostics with the area table
+                                               ignored, S3 asset-level rule 1, slit path, CCD fixtures, S4 rule
+                                               resolution), Python certifier on the same assets;
+                                               writes ../results/review-regressions.json
 <tmp> layout: py/stagea (python_reference_dump.py stagea), py/cases (python_reference_dump.py cases), sw/<run>
 (ssf batch / certcases outputs). Only the summaries are written into the evidence directory.
+Review runs: ssf batch <tmp>/jobs-review.json <tmp>/sw/review; ssf certcases <tmp>/cases-review-cross.json
+<tmp>/sw/review-cross; ssf selftest <tmp>/sw/review/selftest.json; scripts/review_mutants.sh <tmp>.
 """
 import filecmp
 import json
@@ -60,6 +66,11 @@ def twowindow_inputs():
     return [(n, os.path.join(BASE, 'inputs', 'compiled', n + '.balloonmesh'), 'synthetic-rule1') for n in TWOWINDOW]
 
 
+REVIEW_RULE1 = (('product', 'product', {}), ('compat', 'compat', {}), ('rule1', 'compat', dict(port_totalHoleShare=True)),
+                ('rule2', 'compat', dict(port_kappaFromCorrectedSm=True)))
+REVIEW_SLIT_RHO = (0.35, 0.4, 0.45)
+
+
 def jobs(tmp):
     os.makedirs(tmp, exist_ok=True)
     for mode in ('compat', 'product'):
@@ -107,6 +118,27 @@ def jobs(tmp):
             gj.append(e)
         with open(os.path.join(tmp, 'jobs-red-regen.json'), 'w') as f:
             json.dump(gj, f, indent=1)
+    # review regressions (S1, S3, S4)
+    ng = os.path.join(CAND, 'inputs', 'compiled', 'new-glasses.balloonmesh')
+    rv = []
+    for name, path, kind in twowindow_inputs():
+        for mode in ('compat', 'product'):
+            rv.append(dict(name=f'{name}-{mode}-diag', path=path, mode=mode, params=dict(diag_ignoreAreaTable=True),
+                           certify=dict(mode='generator', reference=path)))
+    for lab, mode, prm in REVIEW_RULE1:
+        rv.append(dict(name=f'ng-rh0.2-{lab}', path=ng, mode=mode, params=dict(rho_H=0.2, **prm), certify=dict(mode='generator', reference=ng)))
+    for r in REVIEW_SLIT_RHO:
+        rv.append(dict(name=f'ng-slit-rh{r}', path=ng, mode='product', params=dict(rho_H=r), certify=dict(mode='generator', reference=ng)))
+    with open(os.path.join(tmp, 'jobs-review.json'), 'w') as f:
+        json.dump(rv, f, indent=1)
+    rd = os.path.join(tmp, 'sw', 'review')
+    cross = []
+    for j in rv:
+        for rule, tot in (('perHole', False), ('total', True)):
+            cross.append(dict(id=f"{j['name']}-{rule}", asset=os.path.join(rd, j['name'] + '.balloonmesh'),
+                              sidecar=os.path.join(rd, j['name'] + '.ssf.json'), mode='generator', reference=j['path'], totalShare=tot))
+    with open(os.path.join(tmp, 'cases-review-cross.json'), 'w') as f:
+        json.dump(cross, f, indent=1)
     print('jobs written to', tmp)
 
 
@@ -156,13 +188,43 @@ def sidecar_diff(ps, pp):
     return jsondiff.compare({k: s[k] for k in SIDE_KEYS if k in s}, {k: p[k] for k in SIDE_KEYS if k in p})
 
 
+# README equivalence gate (compat mode): keyframes, sidecar and certificate tolerances
+GATE = dict(keyframeMaxAbs_m=1e-12, sidecarMaxRel=1e-9, certLargeThreshold=jsondiff.LARGE, certMaxRelLarge=jsondiff.LARGE_REL_TOL,
+            certMaxAbsSmall=jsondiff.SMALL_ABS_TOL,
+            note='certificate numbers with max(|x|,|y|) > certLargeThreshold: relative difference <= certMaxRelLarge; the others: absolute '
+                 'difference <= certMaxAbsSmall; verdicts (failed, passedAll, passedAllWithC2) equal; no boolean or string leaf differs; '
+                 'integer leaves (argmin / argmax indices, counts) are listed, not gated; keys only in the Swift certificate are allowed '
+                 'only for the rule report added by review S4 (C5.holeShareRule, C5.holeShareRuleSource)')
+SWIFT_ONLY_KEYS = ('.holeShareRule', '.holeShareRuleSource')
+
+
 def cert_diff(ps, pp):
-    s, p = load(ps), load(pp)
+    s, p = (load(ps) if isinstance(ps, str) else ps), (load(pp) if isinstance(pp, str) else pp)
     d = jsondiff.compare(s, p)
-    return dict(failedSwift=s['failed'], failedPython=p['failed'], sameVerdict=bool(s['failed'] == p['failed'] and s.get('passedAllWithC2') == p.get('passedAllWithC2')
-                                                                                   and s['passedAll'] == p['passedAll']),
+    same = bool(s['failed'] == p['failed'] and s.get('passedAllWithC2') == p.get('passedAllWithC2') and s['passedAll'] == p['passedAll'])
+    unexpected = [k for k in d['only'] if not k.endswith(SWIFT_ONLY_KEYS)]
+    gate = dict(verdictEqual=same, largeRelOK=d['maxRelLarge'] <= GATE['certMaxRelLarge'], smallAbsOK=d['maxAbsSmall'] <= GATE['certMaxAbsSmall'],
+                noBoolOrStringMismatch=not d['otherMismatches'], onlyExpectedExtraKeys=not unexpected)
+    gate['passed'] = bool(all(gate.values()))
+    return dict(failedSwift=s['failed'], failedPython=p['failed'], sameVerdict=same,
                 passedAllWithC2=[s.get('passedAllWithC2'), p.get('passedAllWithC2')], leafMismatches=d['mismatches'][:10],
-                leafMismatchCount=len(d['mismatches']), maxAbs=d['maxAbs'], maxRel=d['maxRel'], worstPath=d['worstPath'], onlyOneSide=d['only'][:10])
+                leafMismatchCount=len(d['mismatches']), maxAbs=d['maxAbs'], maxRelFloored1e9=d['maxRel'], worstPathFloored1e9=d['worstPath'],
+                maxRelLarge=d['maxRelLarge'], worstLargePath=d['worstLargePath'], maxAbsSmall=d['maxAbsSmall'], worstSmallPath=d['worstSmallPath'],
+                intMismatchCount=len(d['intMismatches']), intMismatches=d['intMismatches'][:10], otherMismatches=d['otherMismatches'][:10],
+                onlyOneSide=d['only'][:10], unexpectedOneSideKeys=unexpected[:10], gate=gate)
+
+
+def worst_update(w, lab, name, d):
+    """accumulate the certificate gate quantities per comparison label"""
+    x = w.setdefault(lab, dict(maxRelLarge=0.0, maxRelLargeAt=None, maxAbsSmall=0.0, maxAbsSmallAt=None, maxRelFloored1e9=0.0,
+                               maxRelFloored1e9At=None, intMismatchCount=0, gateFailures=[]))
+    for k in ('maxRelLarge', 'maxAbsSmall', 'maxRelFloored1e9'):
+        if d[k] > x[k]:
+            x[k] = d[k]
+            x[k + 'At'] = f"{name}:{d[{'maxRelLarge': 'worstLargePath', 'maxAbsSmall': 'worstSmallPath', 'maxRelFloored1e9': 'worstPathFloored1e9'}[k]]}"
+    x['intMismatchCount'] += d['intMismatchCount']
+    if not d['gate']['passed']:
+        x['gateFailures'].append(name)
 
 
 def by_name(summary):
@@ -181,7 +243,8 @@ def stagea(tmp):
     sxs = {r['id']: r for r in load(os.path.join(sx, 'summary.json'))}
     committed = load(os.path.join(CAND, 'results', 'stageA-default.json'))['inputs']
     eq = dict(inputs={})
-    worst = dict(keyframeMaxAbs_m=0.0, areaTableMaxAbs_m2=0.0, sidecarMaxAbs=0.0, sidecarMaxRel=0.0, certMaxRel=0.0, certMaxRelPath=None)
+    worst = dict(keyframeMaxAbs_m=0.0, areaTableMaxAbs_m2=0.0, sidecarMaxAbs=0.0, sidecarMaxRel=0.0, cert={})
+    gate_fail = []
     all_same = True
     for name, path, kind in stagea_inputs():
         e = dict(kind=kind)
@@ -208,22 +271,30 @@ def stagea(tmp):
         e['swiftTwoRunsByteIdentical'] = all(filecmp.cmp(os.path.join(sc_, name + ext), os.path.join(sc2, name + ext), shallow=False)
                                              for ext in ('.balloonmesh', '.ssf.json', '.cert.json'))
         all_same &= e['certSwiftOnSwift']['sameVerdict'] and e['certSwiftOnPython']['sameVerdict'] and e['asset']['otherFieldsEqual']
+        e['gate'] = dict(keyframesOK=max(e['asset']['deflatedMaxAbs_m'], e['asset']['maxMaxAbs_m']) <= GATE['keyframeMaxAbs_m'],
+                         otherFieldsEqual=e['asset']['otherFieldsEqual'], sidecarOK=e['sidecar']['maxRel'] <= GATE['sidecarMaxRel'],
+                         certSwiftOnSwiftOK=e['certSwiftOnSwift']['gate']['passed'], certSwiftOnPythonOK=e['certSwiftOnPython']['gate']['passed'])
+        e['gate']['passed'] = bool(all(e['gate'].values()))
+        if not e['gate']['passed']:
+            gate_fail.append(name)
         worst['keyframeMaxAbs_m'] = max(worst['keyframeMaxAbs_m'], e['asset']['deflatedMaxAbs_m'], e['asset']['maxMaxAbs_m'])
         worst['areaTableMaxAbs_m2'] = max(worst['areaTableMaxAbs_m2'], e['asset']['areaTablesMaxAbs_m2'])
         worst['sidecarMaxAbs'] = max(worst['sidecarMaxAbs'], e['sidecar']['maxAbs'])
         worst['sidecarMaxRel'] = max(worst['sidecarMaxRel'], e['sidecar']['maxRel'])
         for lab in ('certSwiftOnSwift', 'certSwiftOnPython'):
-            if e[lab]['maxRel'] > worst['certMaxRel']:
-                worst['certMaxRel'], worst['certMaxRelPath'] = e[lab]['maxRel'], f"{name}:{lab}:{e[lab]['worstPath']}"
+            worst_update(worst['cert'], lab, name, e[lab])
         eq['inputs'][name] = e
     eq['allVerdictsEqual'] = bool(all_same)
+    eq['gateDefinition'] = GATE
+    eq['gatePassed'] = not gate_fail and all(v.get('sameFailure', True) for v in eq['inputs'].values())
+    eq['gateFailures'] = gate_fail
     eq['worst'] = worst
     eq['swiftDeterministic'] = all(v.get('swiftTwoRunsByteIdentical', True) for v in eq['inputs'].values())
     eq['pythonFreshReproducesCommitted'] = all(v.get('pythonFreshEqualsCommittedAsset') in (True, None) for v in eq['inputs'].values())
     eq['anyLeafMismatch'] = [(n, lab, v[lab]['leafMismatches']) for n, v in eq['inputs'].items() for lab in ('certSwiftOnSwift', 'certSwiftOnPython')
                              if lab in v and v[lab]['leafMismatchCount']]
     save('equivalence-stageA.json', eq)
-    print('stage A: all verdicts equal', eq['allVerdictsEqual'], 'worst', worst, 'deterministic', eq['swiftDeterministic'],
+    print('stage A: gate passed', eq['gatePassed'], 'all verdicts equal', eq['allVerdictsEqual'], 'worst', worst, 'deterministic', eq['swiftDeterministic'],
           'python reproduces committed', eq['pythonFreshReproducesCommitted'])
     print('leaf mismatches', eq['anyLeafMismatch'])
 
@@ -265,6 +336,19 @@ def stagea(tmp):
     pr['productPassedAllWithC2'] = prod_ok
     pr['productFailed'] = prod_bad
     pr['unchangedByteIdentical'] = [n for n, e in pr['inputs'].items() if e.get('bytesEqual')]
+    # rule 2 criterion (review S3): in product mode every hole ratio equals its rho_H_eff; compat must miss it on holed inputs
+    tol2 = 1e-9
+    r2 = {}
+    for n, e in pr['inputs'].items():
+        if 'holeTargetDev' not in e or not e['holeTargetDev']['product']:
+            continue
+        r2[n] = dict(productMaxDev=max(e['holeTargetDev']['product']), compatMaxDev=max(e['holeTargetDev']['compat']),
+                     productOK=max(e['holeTargetDev']['product']) < tol2, compatOK=max(e['holeTargetDev']['compat']) < tol2)
+    pr['rule2Criterion'] = dict(definition=f'product mode: |holeRatio_M - rho_H_eff| < {tol2} for every hole (compat listed for contrast)',
+                                inputs=r2, productAllOK=all(v['productOK'] for v in r2.values()),
+                                compatDetectedOn=[n for n, v in r2.items() if not v['compatOK']])
+    pr['rule1AssetLevel'] = 'see review-regressions.json (rule1AssetLevel, twoWindowDiagnostic)'
+
     # each rule alone against compat (holed inputs)
     pr['singleRule'] = {}
     for lab in ('rule1', 'rule2'):
@@ -326,14 +410,15 @@ def cases(tmp):
     out = dict(pythonSecondsRed=m['secondsRed'], pythonSecondsStageC=m['secondsStageC'], certs={}, gens={})
     same_all = True
     groups = {}
-    worst_rel = 0.0
+    wcert = {}
     for c in m['certs']:
         s = sw[c['id']]
         d = cert_diff(s['certificate'], c['certificate'])
         e = dict(tag=rtag(c['label']), label=c['label'], mode=c['mode'], failedPython=c['failed'], failedSwift=s['failed'], sameVerdict=d['sameVerdict'],
-                 leafMismatchCount=d['leafMismatchCount'], leafMismatches=d['leafMismatches'], maxRel=d['maxRel'], worstPath=d['worstPath'],
-                 secondsPython=c['seconds'], secondsSwift=s['seconds'])
-        worst_rel = max(worst_rel, d['maxRel'])
+                 leafMismatchCount=d['leafMismatchCount'], leafMismatches=d['leafMismatches'], maxRelLarge=d['maxRelLarge'],
+                 maxAbsSmall=d['maxAbsSmall'], maxRelFloored1e9=d['maxRelFloored1e9'], worstPathFloored1e9=d['worstPathFloored1e9'],
+                 intMismatches=d['intMismatches'], gate=d['gate'], secondsPython=c['seconds'], secondsSwift=s['seconds'])
+        worst_update(wcert, 'certSwiftOnPythonRecorded', c['id'], d)
         same_all &= d['sameVerdict']
         groups.setdefault(e['tag'], []).append(d['sameVerdict'])
         out['certs'][c['id']] = e
@@ -363,7 +448,9 @@ def cases(tmp):
     out['genCount'] = len(m['gens'])
     out['allCertVerdictsEqual'] = bool(same_all)
     out['allRegenerationVerdictsEqual'] = bool(gsame)
-    out['certMaxRel'] = worst_rel
+    out['gateDefinition'] = GATE
+    out['cert'] = wcert['certSwiftOnPythonRecorded']
+    out['certGatePassed'] = not out['cert']['gateFailures']
     out['regenKeyframeMaxAbs_m'] = gworst
     out['byTag'] = {k: dict(cases=len(v), sameVerdict=sum(v)) for k, v in sorted(groups.items())}
     out['verdictDifferences'] = [(k, v['tag'], v['failedPython'], v['failedSwift']) for k, v in out['certs'].items() if not v['sameVerdict']]
@@ -371,7 +458,7 @@ def cases(tmp):
                                for k, v in out['gens'].items() if not (v.get('sameVerdict', True) and v.get('sameFailure', True))]
     save('equivalence-red.json', out)
     print('certs', out['certCount'], 'same', out['allCertVerdictsEqual'], 'gens', out['genCount'], 'same', out['allRegenerationVerdictsEqual'],
-          'regen keyframe max', gworst, 'cert maxRel', worst_rel)
+          'regen keyframe max', gworst, 'cert gate', out['certGatePassed'], out['cert'])
     print('byTag', out['byTag'])
     print('differences', out['verdictDifferences'], out['regenDifferences'])
 
@@ -400,5 +487,113 @@ def flow(tmp):
     print('R1', out['R1'])
 
 
+# ---------------------------------------------------------------- review regressions
+def review(tmp):
+    sys.path.insert(0, os.path.join(CAND, 'scripts'))
+    import ssf_certifier as pcert  # noqa: E402  (read only; certify() writes nothing)
+    rd, xd = os.path.join(tmp, 'sw', 'review'), os.path.join(tmp, 'sw', 'review-cross')
+    jobsl = {j['name']: j for j in load(os.path.join(tmp, 'jobs-review.json'))}
+    rows = by_name(os.path.join(rd, 'summary.json'))
+    xs = {r['id']: r for r in load(os.path.join(xd, 'summary.json'))}
+    out = dict(note='generated by port_checks.py review; the Python certifier (candidate scripts, read only) certifies the same Swift assets '
+                    'with its own per-hole rule, compared with the Swift per-hole certification under the README gate')
+
+    def py_cert(name):
+        j = jobsl[name]
+        return pcert.certify(os.path.join(rd, name + '.balloonmesh'), 'generator', load(os.path.join(rd, name + '.ssf.json')), j['path'])
+
+    def py_vs_swift(name):
+        d = cert_diff(load(xs[name + '-perHole']['certificate']), json.loads(json.dumps(py_cert(name), default=float)))
+        return dict(failedSwiftPerHole=d['failedSwift'], failedPython=d['failedPython'], gate=d['gate'], maxRelLarge=d['maxRelLarge'],
+                    maxAbsSmall=d['maxAbsSmall'], intMismatches=d['intMismatches'])
+
+    # S1: the two thin-web two-hole inputs with the area-table failure ignored (diagnostics only)
+    tw = {}
+    for name in [n for n in jobsl if n.startswith('syn-twowindow')]:
+        r = rows[name]
+        sc, c = load(r['sidecar']), load(r['certificate'])
+        k = c['checks']
+        tw[name] = dict(ignoredAreaTableError=sc.get('diagnosticIgnoredAreaTableError'), failed=r['failed'],
+                        holeShareRule=k['C5']['holeShareRule'], holeShare=sc['holeShare'], rhoHEff=sc['rhoHEff'], holeRatioMax=sc['holeRatioMax'],
+                        C1=dict(DN=[k['C1']['DN']['nonPositive'], k['C1']['DN']['minTri_mm2']], NM=[k['C1']['NM']['nonPositive'], k['C1']['NM']['minTri_mm2']]),
+                        C1_fields='[nonPositive triangles, minTri_mm2]',
+                        C2lambdaMin=dict(DN=k['C2']['DN']['lambdaMin'], NM=k['C2']['NM']['lambdaMin']),
+                        C3contacts=dict(DN=k['C3']['contactsDN']['count'], NM=k['C3']['contactsNM']['count']),
+                        C4areaTableError=k['C4']['areaTableError'], C10outerLoopAreaRatio=k['C10']['outerLoopAreaRatio_M'],
+                        pythonCertifierPerHole=py_vs_swift(name))
+    out['twoWindowDiagnostic'] = tw
+
+    # S3: asset-level rule 1 through generateSSF and certify
+    ngs = load(os.path.join(rd, 'ng-rh0.2-product.ssf.json'))
+    rho_a = ngs['rho_A']
+    total = sum(ngs['holeShare'])
+    expect_total = pcert.rho_tube(total, rho_a)
+    r1 = dict(rho_H=0.2, totalHoleShare=total, rhoTubeTotal=expect_total, rhoTubePerHole=[pcert.rho_tube(f, rho_a) for f in ngs['holeShare']], variants={})
+    for lab, mode, prm in REVIEW_RULE1:
+        name = f'ng-rh0.2-{lab}'
+        r, c = rows[name], load(rows[name]['certificate'])
+        c5 = c['checks']['C5']
+        tot_rule = mode == 'product' or prm.get('port_totalHoleShare', False)
+        exact = mode == 'product' or prm.get('port_kappaFromCorrectedSm', False)
+        target = max(0.2, expect_total) if tot_rule else 0.2
+        v = dict(holeRatioMax=r['holeRatioMax'], rhoHEff=r['rhoHEff'], failed=r['failed'], slitWarning=c5['slitWarning'],
+                 certRuleFromSidecar=[c5['holeShareRule'], c5['holeShareRuleSource']], targetBandOKOwnRule=c5['targetBandOK'],
+                 declaredRhoHEffMatchesOwnRule=c5['declaredRhoHEffMatches'])
+        for rule in ('perHole', 'total'):
+            cc = load(xs[f'{name}-{rule}']['certificate'])['checks']['C5']
+            v[f'targetBandOK_{rule}'] = cc['targetBandOK']
+            v[f'declaredRhoHEffMatches_{rule}'] = cc['declaredRhoHEffMatches']
+        v['rhoHEffExpected'] = target
+        v['rhoHEffAsExpected'] = all(abs(x - target) < 1e-12 for x in r['rhoHEff'])
+        v['holeRatioEqualsRhoHEff_1e-9'] = all(abs(h - target) < 1e-9 for h in r['holeRatioMax']) if exact else None
+        v['ownRuleConsistent'] = bool(c5['targetBandOK'] and c5['declaredRhoHEffMatches'])
+        v['otherRuleRejects'] = not (v['targetBandOK_perHole' if tot_rule else 'targetBandOK_total'])
+        v['pythonCertifierPerHole'] = py_vs_swift(name)
+        r1['variants'][lab] = v
+    r1['passed'] = bool(all(v['rhoHEffAsExpected'] and v['ownRuleConsistent'] and v['otherRuleRejects'] and v['holeRatioEqualsRhoHEff_1e-9'] in (True, None)
+                            for v in r1['variants'].values()))
+    out['rule1AssetLevel'] = r1
+
+    # S3: slit path of C5 (thresholds 0.6), probed on both sides
+    sl = {}
+    for name in ['ng-rh0.2-product'] + [f'ng-slit-rh{r}' for r in REVIEW_SLIT_RHO]:
+        c = load(rows[name]['certificate'])
+        c5 = c['checks']['C5']
+        sl[name] = dict(failed=c['failed'], slitWarning=c5['slitWarning'], areaMomentMinorRatio=[h['areaMomentMinorRatio'] for h in c5['holes']],
+                        ringGap5Ratio=[h['ringGap5Ratio'] for h in c5['holes']], targetBandOK=c5['targetBandOK'],
+                        pythonCertifierPerHole=py_vs_swift(name))
+    out['slitPath'] = dict(threshold=0.6, cases=sl,
+                           probedBelowAbove0p1=[n for n, v in sl.items() if v['slitWarning'] and min(v['areaMomentMinorRatio'] + v['ringGap5Ratio']) > 0.1],
+                           probedNoSlit=[n for n, v in sl.items() if not v['slitWarning']])
+
+    # S3: CCD fixtures, Swift against the Python ccd_contacts
+    st = load(os.path.join(rd, 'selftest.json'))
+    fx = []
+    for f in st['ccd']:
+        P0, P1 = np.array(f['P0'], float), np.array(f['P1'], float)
+        ph = sorted(pcert.ccd_contacts(P0, P1, np.array([[0, 1]]), 3), key=lambda h: h['t'])
+        same = len(ph) == len(f['contacts']) and all(abs(a['t'] - b['t']) <= 1e-15 and abs(a['u'] - b['u']) <= 1e-15 and a['vertex'] == b['vertex']
+                                                   for a, b in zip(ph, f['contacts']))
+        fx.append(dict(name=f['name'], branch=f['branch'], swiftPassed=f['passed'], swift=f['contacts'], python=ph, pythonEqualsSwift=bool(same)))
+    out['ccdFixtures'] = dict(cases=fx, allPassed=bool(st['allPassed'] and all(x['pythonEqualsSwift'] for x in fx)))
+
+    # S4: rule resolution recorded in the certificates
+    out['holeShareRuleResolution'] = {n: [load(rows[n]['certificate'])['checks']['C5']['holeShareRule'],
+                                          load(rows[n]['certificate'])['checks']['C5']['holeShareRuleSource']] for n in rows}
+    # S3: the two faults the recorded red controls missed (scripts/review_mutants.sh), against these regressions
+    mu = os.path.join(tmp, 'mutants')
+    if os.path.exists(os.path.join(mu, 'slit', 'out', 'summary.json')) and os.path.exists(os.path.join(mu, 'lin', 'selftest.json')):
+        ms = {r['id']: r['failed'] for r in load(os.path.join(mu, 'slit', 'out', 'summary.json'))}
+        diff = [(k, xs[k]['failed'], ms[k]) for k in xs if xs[k]['failed'] != ms[k]]
+        ml = load(os.path.join(mu, 'lin', 'selftest.json'))
+        out['mutationChecks'] = dict(
+            slitThreshold0p6to0p1=dict(verdictDifferences=diff, detected=bool(diff)),
+            ccdLinearRootRemoved=dict(failedFixtures=[f['name'] for f in ml['ccd'] if not f['passed']], detected=not ml['allPassed']))
+    save('review-regressions.json', out)
+    print(json.dumps(dict(twoWindow={n: (v['failed'], v['C1']['NM'], v['C3contacts'], v['C10outerLoopAreaRatio']) for n, v in tw.items()},
+                          rule1=r1['passed'], slit=out['slitPath']['probedBelowAbove0p1'], noslit=out['slitPath']['probedNoSlit'],
+                          ccd=out['ccdFixtures']['allPassed'], mutants=out.get('mutationChecks')), indent=1, default=str))
+
+
 if __name__ == '__main__':
-    {'jobs': jobs, 'stagea': stagea, 'cases': cases, 'flow': flow}[sys.argv[1]](sys.argv[2])
+    {'jobs': jobs, 'stagea': stagea, 'cases': cases, 'flow': flow, 'review': review}[sys.argv[1]](sys.argv[2])

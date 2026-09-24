@@ -1,12 +1,16 @@
 // ssf: command line entry of the Swift SSF port (decision 274 generator and certifier).
 //
 //   ssf generate <normal.balloonmesh> <out.balloonmesh> [<out.ssf.json>] [--compat] [--params '<json>']
+//               [--ignore-area-table]     (diagnostics only: write the asset although the area table fails)
 //   ssf certify <asset.balloonmesh> [--sidecar s.json] [--reference normal.balloonmesh] [--mode manual] [--sigma-b x]
-//               [--total-share] [--out cert.json]
+//               [--total-share | --per-hole] [--out cert.json]
+//               hole-share rule of C5: the flag if given, else the sidecar's params.port_totalHoleShare, else per-hole
+//               for a sidecar without that key (Python), else total (product); the certificate reports rule and source
 //   ssf batch <jobs.json> <outdir>       generate and certify a list of jobs (stage A, product mode, red regeneration)
 //   ssf certcases <cases.json> <outdir>  certify saved assets (the Python red-control and stage C cases)
 //   ssf edge <out.json>                  BEM edge normal-velocity check with red controls F6/F8, multi-hole thin web
 //   ssf poisson                          R1: bare Poisson closure time of the q0 = 0.1 annulus
+//   ssf selftest <out.json>              certifier unit fixtures (C3 CCD linear, collinear and quadratic branches)
 // Exit code 0 on success, 2 on a generation failure (single generate), 1 on usage or I/O errors.
 
 import Foundation
@@ -49,14 +53,15 @@ func failureJSON(_ e: GenerationFailure) -> JSON {
 }
 
 let args = Array(CommandLine.arguments.dropFirst())
-guard let cmd = args.first else { die("usage: ssf generate|certify|batch|certcases|edge|poisson ...") }
+guard let cmd = args.first else { die("usage: ssf generate|certify|batch|certcases|edge|poisson|selftest ...") }
 
 switch cmd {
 case "generate":
     guard args.count >= 3 else { die("usage: ssf generate <normal> <out> [<sidecar>] [--compat] [--params json]") }
     let mode = args.contains("--compat") ? "compat" : "product"
     let ov = option(args, "--params").map { try? JSONParser.parse($0.data(using: .utf8)!) } ?? nil
-    let p = params(mode: mode, overrides: ov, faultsJSON: nil)
+    var p = params(mode: mode, overrides: ov, faultsJSON: nil)
+    if args.contains("--ignore-area-table") { p.ignoreAreaTable = true }
     do {
         let r = try generateSSF(args[1], p)
         try JSONWriter.save(r.asset, to: args[2])
@@ -73,7 +78,8 @@ case "certify":
     o.sidecar = option(args, "--sidecar").map(loadJSON)
     o.reference = option(args, "--reference").map(loadJSON)
     o.sigmaB = option(args, "--sigma-b").flatMap(Double.init)
-    o.totalHoleShare = args.contains("--total-share")
+    if args.contains("--total-share") && args.contains("--per-hole") { die("--total-share and --per-hole exclude each other") }
+    o.totalHoleShare = args.contains("--total-share") ? true : (args.contains("--per-hole") ? false : nil)
     let c = certify(loadJSON(args[1]), o)
     if let out = option(args, "--out") {
         do { try JSONWriter.save(c, to: out, pretty: true) } catch { die("\(error)") }
@@ -106,7 +112,7 @@ case "batch":
                 o.sidecar = r.sidecar
                 o.reference = cj["reference"].flatMap { $0.string }.map(loadJSON)
                 o.sigmaB = cj["sigmaB"]?.number
-                o.totalHoleShare = cj["totalShare"]?.bool ?? false
+                o.totalHoleShare = cj["totalShare"].flatMap { $0.isNull ? nil : $0.bool }
                 let t1 = Date()
                 let c = certify(r.asset, o)
                 let cp = "\(outdir)/\(name).cert.json"
@@ -142,7 +148,7 @@ case "certcases":
             o.reference = refCache[r]
         }
         o.sigmaB = cs["sigmaB"]?.number
-        o.totalHoleShare = cs["totalShare"]?.bool ?? false
+        o.totalHoleShare = cs["totalShare"].flatMap { $0.isNull ? nil : $0.bool }
         let a = loadJSON(cs["asset"]!.string!)
         let t1 = Date()
         let c = certify(a, o)
@@ -159,6 +165,13 @@ case "edge":
     guard args.count >= 2 else { die("usage: ssf edge <out.json> <input>...") }
     let out = runEdgeChecks(inputs: Array(args.dropFirst(2)))
     do { try JSONWriter.save(out, to: args[1], pretty: true) } catch { die("\(error)") }
+
+case "selftest":
+    guard args.count >= 2 else { die("usage: ssf selftest <out.json>") }
+    let (r, ok) = ccdSelfTest()
+    do { try JSONWriter.save(r, to: args[1], pretty: true) } catch { die("\(error)") }
+    print("selftest", ok ? "passed" : "FAILED")
+    if !ok { exit(3) }
 
 case "poisson":
     print(JSONWriter.pretty(poissonClosure(q0: 0.1)))

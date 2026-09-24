@@ -3,11 +3,15 @@
 //
 // The certified object is the path the 2.x data Kernel replays: fill <= 0.5 lerp(deflated, normal, 2f), fill > 0.5
 // lerp(normal, max, 2f - 1), interior points rebuilt from each key-frame boundary with the asset meanValueWeights.
-// This file does not use the generator's types or code; the only shared pieces are the JSON reader, the small numerics of
-// SSFMath.swift and the AreaTables builder (the replica of the Swift balloonc AreaTableBuilder, as in Python).
+// This file does not use SSFGenerator.swift; the only shared pieces are the JSON reader (SSFJSON.swift), the small
+// numerics of SSFMath.swift and SSFShared.swift (LoopInfo and the AreaTables replica of the Swift balloonc
+// AreaTableBuilder, as Python shares areatable_replica.py).
 // mode 'generator': C1-C10 with the C5 target band; mode 'manual': C1, C3-C6, C5 reduced to hole area > 0 and C6 to
 // nozzle identity, order and axis.
 // holeShareRule: 'perHole' (Python) or 'total' (product port rule 1: rho_tube of the total hole share of the outer loop).
+// Resolved in this order (reported as C5.holeShareRule and C5.holeShareRuleSource): the explicit option; the generator's
+// declaration params.port_totalHoleShare in the sidecar; 'perHole' for a sidecar without that key (the Python generator);
+// 'total' (product) when there is no sidecar.
 
 import Foundation
 
@@ -456,7 +460,18 @@ struct CertOptions {
     var sidecar: JSON? = nil
     var reference: JSON? = nil
     var sigmaB: Double? = nil
-    var totalHoleShare = false
+    /// nil: take the rule from the sidecar (see the file header); true / false: force total / per-hole
+    var totalHoleShare: Bool? = nil
+}
+
+/// C5 hole-share rule of a certification: (useTotalShare, source)
+func resolveHoleShareRule(_ opt: CertOptions) -> (Bool, String) {
+    if let t = opt.totalHoleShare { return (t, "option") }
+    if let sc = opt.sidecar {
+        if let v = sc["params"]?["port_totalHoleShare"], !v.isNull { return (v.bool, "sidecar") }
+        return (false, "sidecarWithoutPortKey")
+    }
+    return (true, "defaultProduct")
 }
 
 private func argmin(_ a: [Double]) -> Int {
@@ -573,6 +588,7 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
     let rhoA0 = pow(CERT_RHO_A_FACTOR * (A.d["lambdaMax"]?.double ?? .nan) / lstd0, 2)
     let shares = holes.map { abs(shoelace(A.pts(A.N, A.ids($0)))) / outerN }
     let totalShare = shares.reduce(0, +)
+    let (useTotal, ruleSource) = resolveHoleShareRule(opt)
     var holeRep: [[(String, JSON)]] = []
     var areaPos = true
     var holeRatioM: [Double] = [], amMinor: [Double] = [], gapRatio: [Double] = [], tubes: [Double] = []
@@ -596,11 +612,11 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
                                    ("pcaStd_mm_M", .nums([sM.0 * 1e3, sM.1 * 1e3])), ("pcaMinorRatio", .num(sM.0 / sN.0)),
                                    ("aspect_N", .num(sN.0 > 0 ? sN.1 / sN.0 : .infinity)), ("aspect_M", .num(sM.0 > 0 ? sM.1 / sM.0 : .infinity)),
                                    ("ringGap5_mm_N", .num(gN * 1e3)), ("ringGap5_mm_M", .num(gM * 1e3)), ("ringGap5Ratio", .num(gM / gN))]
-        let f = opt.totalHoleShare ? totalShare : shares[hi]
+        let f = useTotal ? totalShare : shares[hi]
         let rt = certRhoTube(f, rhoA0)
         tubes.append(rt)
         h.append(("holeShare_N", .num(shares[hi])))
-        if opt.totalHoleShare { h.append(("holeShareForTube", .num(f))) }
+        if useTotal { h.append(("holeShareForTube", .num(f))) }
         h.append(("rhoTube", .num(rt)))
         var minorR = 0.0
         if abs(shoelace(HM)) > 1e-9 * abs(shoelace(HN)) && sgn(shoelace(HM)) == sgn(shoelace(HN)) {
@@ -657,7 +673,8 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         c5 = [("holes", .array(holeRep.map { .obj($0) })), ("allHoleAreasPositive", .bool(areaPos)), ("declaredRhoHEffMatches", declaredMatch),
               ("rhoHDeclared", .num(rhoH)), ("rhoHIsDesignDefault", .bool(abs(rhoH - RHO_H_DESIGN) < 1e-12)),
               ("sidecarSwitches", .obj([("tube", prm["tube"] ?? .bool(true)), ("sink", prm["sink"] ?? .bool(true))])),
-              ("placementOK", .bool(placeOK)), ("materialCentroid", v2JSONc(cmat)), ("targetBandOK", .bool(band)), ("slitWarning", .bool(slit))]
+              ("placementOK", .bool(placeOK)), ("materialCentroid", v2JSONc(cmat)), ("targetBandOK", .bool(band)), ("slitWarning", .bool(slit)),
+              ("holeShareRule", .string(useTotal ? "total" : "perHole")), ("holeShareRuleSource", .string(ruleSource))]
         passed["C5"] = areaPos && band && placeOK && !slit
     } else {
         c5 = [("holes", .array(holeRep.map { .obj($0) })), ("allHoleAreasPositive", .bool(areaPos))]

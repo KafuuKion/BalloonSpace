@@ -49,6 +49,8 @@ struct GenParams {
     // product port rules
     var totalHoleShare = true
     var kappaFromCorrectedSm = true
+    // diagnostics only (review S1): write the asset although the area table fails; never on a product path
+    var ignoreAreaTable = false
     var faults = GenFaults()
 
     static var product: GenParams { GenParams() }
@@ -81,6 +83,7 @@ struct GenParams {
             case "knot_ramp": knotRamp = v.string ?? knotRamp
             case "port_totalHoleShare": totalHoleShare = v.bool
             case "port_kappaFromCorrectedSm": kappaFromCorrectedSm = v.bool
+            case "diag_ignoreAreaTable": ignoreAreaTable = v.bool
             default: break
             }
         }
@@ -112,12 +115,6 @@ func rhoTube(_ f: Double, _ rhoA: Double) -> Double {
 }
 
 // MARK: - input
-
-struct LoopInfo {
-    let kind: String
-    let start: Int
-    let count: Int
-}
 
 struct NormalInput {
     let raw: JSON
@@ -449,65 +446,6 @@ struct NeckFrameMap {
     }
 }
 
-// MARK: - area tables (Sources/BalloonMeshKit/KeyframeGenerator.swift AreaTableBuilder, 65 samples)
-
-enum AreaTables {
-    static let sampleCount = 65
-    static let chamberTol = 2e-3
-    static let throatTol = 0.1
-
-    static func blend(_ D: [V2], _ N: [V2], _ M: [V2], _ sIn: Double) -> [V2] {
-        let s = min(max(sIn, -1.0), 1.0)
-        if s <= 0 {
-            let t = s + 1.0
-            return (0..<N.count).map { V2(D[$0].x + (N[$0].x - D[$0].x) * t, D[$0].y + (N[$0].y - D[$0].y) * t) }
-        }
-        return (0..<N.count).map { V2(N[$0].x + (M[$0].x - N[$0].x) * s, N[$0].y + (M[$0].y - N[$0].y) * s) }
-    }
-
-    static func signedArea(_ P: [V2], _ ids: [Int]) -> Double {
-        let n = ids.count
-        if n < 3 { return 0 }
-        var a = 0.0
-        for k in 0..<n {
-            let p = P[ids[k]], q = P[ids[(k + 1) % n]]
-            a += p.x * q.y - q.x * p.y
-        }
-        return 0.5 * a
-    }
-
-    struct Table { let name: String; let values: [Double]; let worstRelDrop: Double }
-    struct Failure { let region: String; let index: Int; let relDrop: Double; let tol: Double }
-
-    /// regions: chambers then throats, as (name, vertexIDs, isThroat)
-    static func build(_ regions: [(String, [Int], Bool)], _ D: [V2], _ N: [V2], _ M: [V2]) -> ([Table]?, Failure?) {
-        var blends: [[V2]] = []
-        for k in 0..<sampleCount {
-            blends.append(blend(D, N, M, -1.0 + 2.0 * Double(k) / Double(sampleCount - 1)))
-        }
-        var tables: [Table] = []
-        for (name, ids, isThroat) in regions {
-            let tol = isThroat ? throatTol : chamberTol
-            var values = blends.map { signedArea($0, ids) }
-            let scale = max(abs(signedArea(N, ids)), 1e-9)
-            var worst = 0.0
-            for k in 1..<sampleCount where values[k] < values[k - 1] {
-                let drop = values[k - 1] - values[k]
-                worst = max(worst, drop / scale)
-                if drop > tol * scale { return (nil, Failure(region: name, index: k, relDrop: drop / scale, tol: tol)) }
-                values[k] = values[k - 1]
-            }
-            tables.append(Table(name: name, values: values, worstRelDrop: worst))
-        }
-        return (tables, nil)
-    }
-
-    static func regions(_ d: JSON) -> [(String, [Int], Bool)] {
-        d["chambers"]!.array.map { ($0["name"]!.string!, $0["vertexIDs"]!.array.map { $0.int }, false) }
-            + d["throats"]!.array.map { ($0["name"]!.string!, $0["vertexIDs"]!.array.map { $0.int }, true) }
-    }
-}
-
 // MARK: - generation
 
 struct GenerationResult {
@@ -552,8 +490,8 @@ func generateSSF(_ normalPath: String, _ p: GenParams) throws -> GenerationResul
     }
     let (M, kfin) = flow.integrate(sm, p.rk4Steps)
 
-    let (tables, err) = AreaTables.build(AreaTables.regions(nm.raw), D, nm.P, M)
-    if let e = err {
+    let (tables, err) = AreaTables.build(AreaTables.regions(nm.raw), D, nm.P, M, continueOnFailure: p.ignoreAreaTable)
+    if let e = err, !p.ignoreAreaTable {
         throw GenerationFailure(code: "area_table", detail: [("index", Double(e.index)), ("relDrop", e.relDrop), ("tol", e.tol)])
     }
     var asset = nm.raw
@@ -572,6 +510,7 @@ func generateSSF(_ normalPath: String, _ p: GenParams) throws -> GenerationResul
     var params = p.json
     params.set("port_totalHoleShare", .bool(p.totalHoleShare))
     params.set("port_kappaFromCorrectedSm", .bool(p.kappaFromCorrectedSm))
+    if p.ignoreAreaTable { params.set("diag_ignoreAreaTable", .bool(true)) }
     let sidecar: JSON = .obj([
         ("generator", .string("ssf-swift (SSFGenerator.swift)")), ("normalSource", .string(normalPath)), ("params", params),
         ("rho_A", .num(rhoA)), ("sigma_b", .num(SIGMA_B)), ("sigma_neck", .num(p.sigmaNeck)), ("kappa", .nums(kappa)),
@@ -583,7 +522,8 @@ func generateSSF(_ normalPath: String, _ p: GenParams) throws -> GenerationResul
         ("neck", .obj([("frame", .string(dm.frame)), ("O", v2JSON(dm.O)), ("uJ", .num(dm.uJ)), ("a1", .num(dm.a1)), ("a2", .num(dm.a2)),
                        ("Lb", .num(dm.Lb)), ("hwr", .num(dm.hwr)), ("h_k", .num(dm.hK)), ("u_k", .num(dm.uK)), ("u_r", .num(dm.uR)),
                        ("Lk", .num(dm.Lk)), ("uJ_walk", .num(dm.uJwalk)), ("u_flank", .opt(dm.uFlank)), ("neckVertices", .ints(dm.neckv))])),
-    ])
+    ] + (p.ignoreAreaTable ? [("diagnosticIgnoredAreaTableError", err.map { e in
+        JSON.obj([("region", .string(e.region)), ("index", .int(e.index)), ("relDrop", .num(e.relDrop)), ("tol", .num(e.tol))]) } ?? .null)] : []))
     return GenerationResult(asset: asset, sidecar: sidecar, D: D, M: M, sm: sm, kappa: kappa, rhoEff: rhoEff, holeRatioMax: holeRatio,
                             netRatioMax: netRatio, seconds: Date().timeIntervalSince(t0))
 }
