@@ -2074,6 +2074,14 @@ public struct Kernel: Sendable {
     /// Rate phi_f k_w of the rigid-rotation drag, 0 while the BFD is off (addendum A.1.1).
     var rigidRotationDragRate: Double { formDragBeta > 0.0 ? parameters.formDragShare * parameters.rotationalDampingRate : 0.0 }
 
+    /// Test-only override of the D_w row rule (addendum A.1.1, BM22(e)): nil builds the row exactly when phi_f k_w h > 0.02.
+    var rigidRotationRowOverride: Bool?
+
+    /// D_w enters as one dense low-rank row at this h (addendum A.1.1).
+    func rigidRotationDragUsesRow(h: Double) -> Bool {
+        rigidRotationDragRate > 0.0 && (rigidRotationRowOverride ?? (rigidRotationDragRate * h > RigidRotationDrag.rowThreshold))
+    }
+
     public var areaGoal: Double {
         guard let geometry = reference.inflationReferenceGeometry else { return reference.fillCurve.area(at: fill) }
         let positions = geometry.positions(at: fill)
@@ -2844,7 +2852,7 @@ public struct Kernel: Sendable {
         ) else { return }
         energy += rotation.energy
         let slope = rotation.slope
-        let withRow = rigidRotationDragRate * h > RigidRotationDrag.rowThreshold
+        let withRow = rigidRotationDragUsesRow(h: h)
         var jacobian: [GlobalEnergyJacobianEntry] = []
         for particle in positions.indices {
             let base = dofByParticle[particle]

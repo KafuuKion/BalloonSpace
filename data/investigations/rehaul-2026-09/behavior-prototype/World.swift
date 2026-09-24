@@ -1425,7 +1425,7 @@ struct World {
                 shapeEnergy: configuration.shapeEnergy,
                 includeDrag: includeDrag
             )
-            counts.selfRows += part.lowRankRows.count - areaRows
+            counts.selfRows += part.lowRankRows.count - areaRows - (includeDrag && body.kernel.rigidRotationDragUsesRow(h: h) ? 1 : 0)
             guard var merged = system else {
                 system = part
                 continue
