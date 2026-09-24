@@ -1,0 +1,2 @@
+syn-twowindow: regions s0: defl 3.78e-03 std 3.16e-02 max 4.55e-02; s1: defl 7.55e-03 std 1.43e-01 max 2.06e-01; s2: defl 9.12e-04 std 1.73e-02 max 2.48e-02; s3: defl 9.58e-05 std 1.81e-03 max 2.61e-03; s4: defl 2.64e-04 std 5.01e-03 max 7.22e-03; s5: defl 2.26e-04 std 4.26e-03 max 6.13e-03; nozzle: defl 1.68e-04 std 1.71e-04 max 1.98e-04; 
+syn-twowindow: ok (6 chambers, 0 throats, warnings: 1)
