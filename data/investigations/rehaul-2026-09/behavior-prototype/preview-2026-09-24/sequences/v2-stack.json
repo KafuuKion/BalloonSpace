@@ -1,0 +1,110 @@
+{
+  "bodies" : [
+    {
+      "assetSHA256" : "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+      "color" : 0,
+      "loopSizes" : [
+        96
+      ],
+      "massSHA256" : "9f1bb9e3b875903948dcb78d1a42ed3c158ea82525e275587b1350fb0e12ce50",
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    },
+    {
+      "assetSHA256" : "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+      "color" : 2,
+      "loopSizes" : [
+        96
+      ],
+      "massSHA256" : "9f1bb9e3b875903948dcb78d1a42ed3c158ea82525e275587b1350fb0e12ce50",
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    },
+    {
+      "assetSHA256" : "49aa6439efe95dc0a93e987a0a2c64f4a542c66d7d4720ae08aaab359ed68ebb",
+      "color" : 1,
+      "loopSizes" : [
+        96
+      ],
+      "massSHA256" : "9f1bb9e3b875903948dcb78d1a42ed3c158ea82525e275587b1350fb0e12ce50",
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    }
+  ],
+  "camera" : [
+    -0.86,
+    -0.1,
+    1.72,
+    0.9675
+  ],
+  "caption" : "两只round标准态并排（间隔10mm）置于地面，第三只在其顶上方50mm居中下落，5s，左右墙在±0.8m；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 7.812003000000004,
+  "engine" : "v2",
+  "finishedAt" : "2026-09-24T11:12:35Z",
+  "format" : "balloon-seq\/1",
+  "frameCount" : 301,
+  "frameInterval" : 0.016666666666666666,
+  "ground" : 0,
+  "inputsSHA256" : "f770e6b955bfe35792f2444ac3444cd42ccb2662b673b2e45baa3f523d0d70d4",
+  "scene" : "stack",
+  "sourceCommit" : "32e8405d4a5de6856b2fcad321707cc434ed8ed8",
+  "startedAt" : "2026-09-24T11:12:27Z",
+  "status" : [
+    "completed"
+  ],
+  "taskID" : "V2-PREVIEW",
+  "title" : "三只round叠放",
+  "walls" : [
+    [
+      [
+        -1,
+        -0.3
+      ],
+      [
+        -0.8,
+        -0.3
+      ],
+      [
+        -0.8,
+        1.2
+      ],
+      [
+        -1,
+        1.2
+      ]
+    ],
+    [
+      [
+        0.8,
+        -0.3
+      ],
+      [
+        1,
+        -0.3
+      ],
+      [
+        1,
+        1.2
+      ],
+      [
+        0.8,
+        1.2
+      ]
+    ]
+  ]
+}
