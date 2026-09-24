@@ -74,6 +74,9 @@ def common(header, records):
         "cumulativeFrictionDissipation": records[-1]["cumulativeFrictionDissipationJ"],
         "cumulativeMaterialDissipation": records[-1]["cumulativeMaterialDissipationJ"],
         "energyResidual": records[-1]["energyResidualJ"],
+        # frictionInputWork (work of the moving window or polyline through friction) exists in the records from the review fix
+        # on; the residual of such a record subtracts it. Records of c88cc86 have no such field (None here).
+        "cumulativeFrictionInputWork": records[-1].get("cumulativeFrictionInputWorkJ"),
         "maxFrictionRows": max(r["maxFrictionRowsDuringSolve"] for r in records),
         "maxFrictionFrames": max(max(r["frictionFrames"] or [0]) for r in records),
         "minCrossGap": min([r.get("minimumSubstepCrossGapMeters") for r in records if r.get("minimumSubstepCrossGapMeters") is not None] or [None], key=lambda v: v if v is not None else math.inf),
@@ -231,6 +234,7 @@ def squeeze(run):
     if after:
         gaps = [(r["timeSeconds"] - release, r["pairs"][0]["gapMeters"], r["pairs"][0]["relativeTangentialSpeed"], r["pairs"][0]["relativeNormalSpeed"]) for r in after]
         out["gapAfterRelease"] = [[round(t, 4), g, vt, vn] for t, g, vt, vn in gaps[::6]]
+        out["gapAt0.042s"] = gaps[4][1] if len(gaps) > 4 else None
         g05 = [g for t, g, _, _ in gaps if t <= 0.5 + 1e-9]
         g1 = [x for x in gaps if abs(x[0] - 1.0) < 1e-6]
         out["gapAt0.5s"] = g05[-1] if g05 else None
@@ -255,12 +259,22 @@ def ear(run):
     out["maxEarVerticesInHull"] = max(x[1] for x in rows)
     out["maxEarDepthInHull"] = max(x[2] for x in rows)
     out["atRelease"] = before[-1][1:] if before else None
-    exit_time = None
-    for x in after:
-        if x[1] == 0:
-            exit_time = x[0] - release
-            break
-    out["earExitAfterRelease"] = exit_time
+    if header["mode"] == "ear":
+        exit_time = None
+        for x in after:
+            if x[1] == 0:
+                exit_time = x[0] - release
+                break
+        out["earExitAfterRelease"] = exit_time
+    else:
+        # ear-throw has no release: the ear enters the hull on impact; exit is the first frame after the first in-hull
+        # frame with no ear vertex in the hull.
+        entered = next((i for i, x in enumerate(rows) if x[1] > 0), None)
+        exit_index = next((i for i in range(entered, len(rows)) if rows[i][1] == 0), None) if entered is not None else None
+        out["earFirstInHullTime"] = rows[entered][0] if entered is not None else None
+        out["earExitTime"] = rows[exit_index][0] if exit_index is not None else None
+        out["earFramesInHull"] = exit_index - entered if exit_index is not None else None
+        out["earExitAfterFirstInHull"] = rows[exit_index][0] - rows[entered][0] if exit_index is not None else None
     within2 = [x for x in after if x[0] - release <= 2.0 + 1e-9]
     out["earInHullAt2s"] = within2[-1][1:3] if within2 else None
     out["gapAt2s"] = within2[-1][3] if within2 else None
@@ -325,7 +339,8 @@ def main():
     for run in ["drop50-w60", "drop50-w0"]:
         summary[run] = drop(run)
     summary["push"] = push("push")
-    for run in ["squeeze-b80w60", "squeeze-b100w100", "squeeze-rf5", "squeeze-hold0-b0w0", "squeeze-hold0-b80w60", "squeeze-hold0-b100w100", "squeeze-hold0-rf5"]:
+    for run in ["squeeze-b80w60", "squeeze-b100w100", "squeeze-rf5", "squeeze-hold0-b0w0", "squeeze-hold0-b80w60", "squeeze-hold0-b100w100", "squeeze-hold0-rf5",
+                "rf5b-hold0-rf5", "rf5b-hold0-b80w60"]:
         summary[run] = squeeze(run)
     for run in ["ear-b80w60", "ear-b100w100", "ear-throw-b80w60", "ear-throw-b100w100"]:
         summary[run] = ear(run)

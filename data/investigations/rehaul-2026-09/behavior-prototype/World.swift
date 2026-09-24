@@ -596,6 +596,10 @@ struct WorldSegmentDiagnostic {
     /// Sum_q mu*lambda_q*f1(|s_q(x1)|)*|s_q(x1)| >= 0 at the committed end state (NaN with the ledger off).
     var frictionFrames: Int = 0
     var frictionDissipation: Double = 0.0
+    /// Work the prescribed external geometry does on the bodies through friction (the end-point rule of design 0.4
+    /// applied to D_fric): Sum_q mu*lambda_q*f1(|s_q(x1)|)*sgn(s_q(x1))*c_q, c_q the prescribed part of s_q(x1) (the
+    /// window or polyline nodes' W1 - W0); positive when the geometry does positive work (NaN with the ledger off).
+    var frictionInputWork: Double = 0.0
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -2593,6 +2597,7 @@ struct World {
             ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
             : (gas: .nan, hand: .nan)
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
+        let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2637,6 +2642,7 @@ struct World {
         diagnostic.handWork = inputWork.hand
         diagnostic.frictionFrames = friction.count
         diagnostic.frictionDissipation = frictionDissipation
+        diagnostic.frictionInputWork = frictionInputWork
         if diagnostics.segmentState {
             diagnostic.grabForces = bodies.indices.map { b in
                 inputStartGrabs[b].flatMap { grab in
@@ -3067,5 +3073,25 @@ extension World {
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames1)
         let positions = islandPositions(layout: layout, bodyPositions: x1, external: frames1)
         return islandFrictionRows(frames, layout: layout, h: h).reduce(0.0) { $0 + $1.dissipation(positions: positions) }
+    }
+
+    /// frictionInputWork of a piece: s_q(x1) = J dx_free + c_q with c_q = t . Sum_k coefficients[k] (W1_k - W0_k) over the
+    /// prescribed particles (no DOF), so the friction force implicit Euler applies does -frictionDissipation +
+    /// Sum_q mu*lambda_q*f1(|s_q|)*sgn(s_q)*c_q on the free DOFs; the second sum is the input of the moving geometry.
+    func frictionInputWork(_ frames: [WorldFrictionFrame], x1: [[Vec2]], external frames1: [ExternalFrame], h: Double) -> Double {
+        if frames.isEmpty { return 0.0 }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames1)
+        let positions = islandPositions(layout: layout, bodyPositions: x1, external: frames1)
+        return islandFrictionRows(frames, layout: layout, h: h).reduce(0.0) { total, row in
+            var prescribed = Vec2.zero
+            for (k, particle) in row.frame.particles.enumerated() where layout.dofByParticle[particle] < 0 {
+                prescribed += (positions[particle] - row.frame.startPositions[k]) * row.frame.coefficients[k]
+            }
+            let c = Vec2.dot(row.frame.tangent, prescribed)
+            if c == 0.0 { return total }
+            let s = row.slip(positions: positions)
+            let sign: Double = s > 0.0 ? 1.0 : (s < 0.0 ? -1.0 : 0.0)
+            return total + row.mu * row.frame.normalForce * SmoothCoulomb.f1(abs(s), epsilon: row.epsilon) * sign * c
+        }
     }
 }

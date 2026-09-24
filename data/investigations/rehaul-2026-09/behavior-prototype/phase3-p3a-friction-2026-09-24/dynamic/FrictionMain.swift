@@ -109,8 +109,12 @@ struct FrictionRecord: Codable {
     let cumulativeDragDissipationJ: Double
     let cumulativeExternalWorkJ: Double
     let cumulativeHandWorkJ: Double
+    /// Work of the moving window or polyline through friction (`WorldSegmentDiagnostic.frictionInputWork`), this frame and
+    /// since the start.
+    let frictionInputWorkJ: Double
+    let cumulativeFrictionInputWorkJ: Double
     /// Change of kinetic + weight potential + stored energy + drag + material + friction dissipation - external work -
-    /// hand work since the start.
+    /// hand work - friction input work since the start.
     let energyResidualJ: Double
     /// ear: bunny ear vertices inside the round's convex hull and their deepest distance to the hull boundary.
     let earVerticesInHull: Int?
@@ -551,7 +555,7 @@ enum FrictionMain {
             initialStoredEnergyJ: stored0
         )))
 
-        var cumulative = (work: 0.0, drag: 0.0, material: 0.0, friction: 0.0, hand: 0.0)
+        var cumulative = (work: 0.0, drag: 0.0, material: 0.0, friction: 0.0, hand: 0.0, frictionInput: 0.0)
         var contactStarted = false
         var separationFrame: Int?
         for frame in 1...frames {
@@ -570,6 +574,8 @@ enum FrictionMain {
             let material = result.segments.reduce(0.0) { $0 + $1.materialDissipation }
             let friction = result.segments.reduce(0.0) { $0 + $1.frictionDissipation }
             let hand = result.segments.reduce(0.0) { $0 + $1.handWork }
+            let frictionInput = result.segments.reduce(0.0) { $0 + $1.frictionInputWork }
+            cumulative.frictionInput += frictionInput
             cumulative.work += work
             cumulative.drag += drag
             cumulative.material += material
@@ -700,7 +706,9 @@ enum FrictionMain {
                 frictionDissipationJ: friction, minimumPieceFrictionDissipationJ: result.segments.map(\.frictionDissipation).min() ?? 0.0,
                 handWorkJ: hand, cumulativeFrictionDissipationJ: cumulative.friction, cumulativeMaterialDissipationJ: cumulative.material,
                 cumulativeDragDissipationJ: cumulative.drag, cumulativeExternalWorkJ: cumulative.work, cumulativeHandWorkJ: cumulative.hand,
-                energyResidualJ: (mechanical - energy0) + (stored - stored0) + cumulative.drag + cumulative.material + cumulative.friction - cumulative.work - cumulative.hand,
+                frictionInputWorkJ: frictionInput, cumulativeFrictionInputWorkJ: cumulative.frictionInput,
+                energyResidualJ: (mechanical - energy0) + (stored - stored0) + cumulative.drag + cumulative.material + cumulative.friction
+                    - cumulative.work - cumulative.hand - cumulative.frictionInput,
                 earVerticesInHull: earCount, earDepthInHullMeters: earDepth, cpuSeconds: cpu
             )
             try handle.write(contentsOf: encodeLine(record))

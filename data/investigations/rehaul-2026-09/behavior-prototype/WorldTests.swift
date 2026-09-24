@@ -2,7 +2,7 @@ import Foundation
 import Accelerate
 
 // Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45, the perf-opt batch gates W46-W51 and the
-// phase 3 P3-A friction gates W52-W58.
+// phase 3 P3-A friction gates W52-W61.
 // Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
@@ -4083,7 +4083,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
     print("W51 variants=\(diagnosticsOffVariants.map(\.0)) fixtures=\(summary.joined(separator: " ")) equal=true")
 }
 
-// MARK: Phase 3 P3-A friction gates W52-W57
+// MARK: Phase 3 P3-A friction gates W52-W61
 
 /// Q13 defaults: balloon slider 80 (mu = 1), window slider 60 (mu = 0.375).
 private let defaultBalloonFriction = FrictionCoefficient.mu(slider: 80.0)
@@ -4114,6 +4114,20 @@ private func squareKernel(corner: Vec2, side: Double, perSide: Int, mu: Double, 
     let center = corner + Vec2(x: 0.5 * side, y: 0.5 * side)
     return try fanKernel(boundary: boundary, center: center, mu: mu, mass: mass, velocities: Array(repeating: velocity, count: boundary.count + 1), tau: tau)
 }
+
+/// Two square fans of different materials (mu 60 and 600) side by side, 0.5h apart, the right one raised by a third of an
+/// edge so that vertices meet edges; with `ground` both rest 0.5h above the ground.
+private func mixedSquarePair(_ configuration: WorldConfiguration, ground: Bool = false) throws -> World {
+    let side = 0.01
+    let a = try squareKernel(corner: Vec2(x: 0.0, y: 0.5 * hContact), side: side, perSide: 4, mu: 60.0, mass: 1e-4)
+    let b = try squareKernel(corner: Vec2(x: side + 0.5 * hContact, y: 0.5 * hContact + (ground ? 0.0 : side / 12.0)), side: side, perSide: 4, mu: 600.0, mass: 1e-4)
+    var configuration = configuration
+    if ground { configuration.ground = Ground(y: 0.0) }
+    return try World(bodies: [a, b], configuration: configuration)
+}
+
+/// Harmonic pair modulus written out here (not `World.pairShearModulus`).
+private func harmonicModulus(_ a: Double, _ b: Double) -> Double { 2.0 / (1.0 / a + 1.0 / b) }
 
 /// Independent slip of a world frame at island positions (world identity mapped through `layout`).
 private func frameSlip(_ frame: WorldFrictionFrame, layout: IslandLayout, positions: [Vec2]) -> Double {
@@ -4153,6 +4167,11 @@ private func testW52FrictionFrameDerivatives() throws {
         let legalB = try assetKernel(asset, positions: asset.materialNormal.map { $0 + Vec2(x: 1.0, y: 0.0) })
         let world = try World(bodies: [legalA, legalB], configuration: withFriction())
         fixtures.append(Fixture(name: "cross", world: world, x0: [patch.a, patch.b], frames0: world.committedExternal, frames1: world.committedExternal))
+    }
+    // (d) Two squares of different materials (mu 60 and 600): the cross frames use the harmonic pair modulus.
+    do {
+        let world = try mixedSquarePair(withFriction())
+        fixtures.append(Fixture(name: "mixed", world: world, x0: world.bodies.map(\.kernel.state.positions), frames0: world.committedExternal, frames1: world.committedExternal))
     }
     // (b) A square body resting 0.5h above the top edge of a window that moves 0.4 eps tangentially over the piece: body
     // vertices against window pieces and window nodes against the body's bottom edge.
@@ -4198,7 +4217,7 @@ private func testW52FrictionFrameDerivatives() throws {
             switch frame.kind {
             case .cross:
                 let b = frame.key[2]
-                let mu = World.pairShearModulus(world.bodies[owner].shearModulusMu2D, world.bodies[b].shearModulusMu2D)
+                let mu = harmonicModulus(world.bodies[owner].shearModulusMu2D, world.bodies[b].shearModulusMu2D)
                 let c = World.sourceContact(positions: positions0, sources: layout0.bodySources[owner], weights: layout0.bodySourceWeights[owner], mu: mu,
                                             target: layout0.bodyTargets[b], dofByParticle: allDOF, dofCount: 2 * layout0.particleCount)!
                 gradient = Vec2(x: c.gradient[2 * q], y: c.gradient[2 * q + 1])
@@ -4218,6 +4237,37 @@ private func testW52FrictionFrameDerivatives() throws {
             worstLambda = max(worstLambda, (frame.normal * frame.normalForce + gradient).length / frame.normalForce)
         }
         try expect(worstLambda <= 1e-9, "\(fixture.name): lambda n must equal minus the net direction gradient at the source: \(worstLambda)")
+        // Body pairs: frames of both directions (A -> B and B -> A), and on every body the frames' lambda n add up to the net
+        // cross-contact force: F_A = Sum_{A -> B} lambda n - Sum_{B -> A} lambda n = -grad_A (I(A -> B) + I(B -> A)).
+        var worstCrossForce = 0.0
+        if kinds[.cross, default: 0] > 0 {
+            for a in world.bodies.indices {
+                for b in world.bodies.indices where b != a {
+                    try expect(frames.contains { $0.kind == .cross && $0.owners[0] == a && $0.key[2] == b },
+                               "\(fixture.name): body pair \(a), \(b) must have frames of the direction \(a) -> \(b)")
+                }
+            }
+            let mu = harmonicModulus(world.bodies[0].shearModulusMu2D, world.bodies[1].shearModulusMu2D)
+            var contact = Array(repeating: 0.0, count: 2 * layout0.particleCount)
+            for (a, b) in [(0, 1), (1, 0)] {
+                let c = World.sourceContact(positions: positions0, sources: layout0.bodySources[a], weights: layout0.bodySourceWeights[a], mu: mu,
+                                            target: layout0.bodyTargets[b], dofByParticle: allDOF, dofCount: 2 * layout0.particleCount)!
+                for dof in contact.indices { contact[dof] += c.gradient[dof] }
+            }
+            for body in 0..<2 {
+                var fromFrames = Vec2.zero
+                for frame in frames where frame.kind == .cross {
+                    fromFrames += frame.normal * (frame.normalForce * (frame.owners[0] == body ? 1.0 : -1.0))
+                }
+                var expected = Vec2.zero
+                for i in 0..<world.bodies[body].kernel.state.positions.count {
+                    let particle = layout0.particleOffsets[body] + i
+                    expected -= Vec2(x: contact[2 * particle], y: contact[2 * particle + 1])
+                }
+                worstCrossForce = max(worstCrossForce, (fromFrames - expected).length / expected.length)
+            }
+            try expect(worstCrossForce <= 1e-9, "\(fixture.name): the frames' lambda n must add up to the net cross-contact force on each body: \(worstCrossForce)")
+        }
         // Derivatives of D_fric in the island of the piece (external nodes at W1).
         let layout = world.makeLayout(bodyIndices: Array(world.bodies.indices), external: fixture.frames1)
         let rows = world.islandFrictionRows(frames, layout: layout, h: h)
@@ -4277,7 +4327,7 @@ private func testW52FrictionFrameDerivatives() throws {
                     for dof in 0..<layout.dofCount { worstHessian = max(worstHessian, abs((gp[dof] - gm[dof]) / (2.0 * eta) - hd[dof]) / hScale) }
                 }
             }
-            if fixture.name == "cross" {
+            if kinds[.cross, default: 0] > 0 {
                 var sum = Vec2.zero
                 var total = 0.0
                 for particle in free {
@@ -4314,7 +4364,7 @@ private func testW52FrictionFrameDerivatives() throws {
         try expect(worstBalance <= 1e-12, "\(fixture.name): source and target friction forces must balance: \(worstBalance)")
         try expect(worstLedger <= 1e-12, "\(fixture.name): frictionDissipation must equal mu lambda f1(|s|)|s|: \(worstLedger)")
         try expect(stickCounts[0] > 0 && stickCounts[2] < frames.count, "\(fixture.name): the amplitudes must cover sticking and sliding frames: \(stickCounts) of \(frames.count)")
-        summary.append("\(fixture.name)[frames=\(frames.count) kinds=\(kinds.map { "\($0.key):\($0.value)" }.sorted()) stick(0.3,1,3eps)=\(stickCounts) lambdaRel=\(worstLambda) gradRel=\(worstGradient) hessRel=\(worstHessian) balance=\(worstBalance) ledgerRel=\(worstLedger) startSlip=\(worstStart)]")
+        summary.append("\(fixture.name)[frames=\(frames.count) kinds=\(kinds.map { "\($0.key):\($0.value)" }.sorted()) stick(0.3,1,3eps)=\(stickCounts) lambdaRel=\(worstLambda) crossForceRel=\(worstCrossForce) gradRel=\(worstGradient) hessRel=\(worstHessian) balance=\(worstBalance) ledgerRel=\(worstLedger) startSlip=\(worstStart)]")
     }
     print("W52 \(summary.joined(separator: " "))")
 }
@@ -4425,13 +4475,32 @@ private func testW54FrictionCreepAndSliding() throws {
             if error > 0.02 { failures.append("load \(load): acceleration \(measured) vs \(expected) (\(error))") }
         }
     }
+    // The configured creep speed: load 0.5 with v_eps = 5e-4 m/s (five times the default) creeps at 5e-4 (1 - sqrt(0.5)).
+    var configured = configuration
+    configured.frictionCreepSpeed = 5e-4
+    var creepWorld = try World(bodies: [body], configuration: configured, weightRatios: [ratio])
+    for _ in 0..<60 { _ = creepWorld.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -g)) }
+    var creepVelocities: [Double] = []
+    for frame in 0..<60 {
+        let result = creepWorld.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.5 * mu * g, y: -g))
+        try expect(result.stopReason.isSuccess && result.splits == 0, "v_eps 5e-4 frame \(frame) must advance unsplit: \(result.stopReason)")
+        creepVelocities.append(centroidVelocity(creepWorld.bodies[0].kernel.state).x)
+    }
+    let configuredExpected = configured.frictionCreepSpeed * (1.0 - 0.5.squareRoot())
+    let configuredMeasured = creepVelocities.suffix(20).reduce(0.0, +) / 20.0
+    let configuredError = abs(configuredMeasured - configuredExpected) / configuredExpected
+    report.append("vEps5e-4load0.5:creep=\(configuredMeasured) expected=\(configuredExpected) rel=\(configuredError)")
+    if configuredError > 0.02 { failures.append("v_eps 5e-4 load 0.5: creep \(configuredMeasured) vs \(configuredExpected) (\(configuredError))") }
     print("W54 inertia=\(totalMass)kg weight=\(totalMass * ratio)kg lambda=\(lambda)N frozenLambda=\(frozenLambda)N frames=\(frozen.count) \(report.joined(separator: " "))")
     try expect(failures.isEmpty, "creep and sliding must follow v_eps(1-sqrt(1-F/(mu lambda))) and (F-mu lambda)/m: \(failures)")
 }
 
 /// The square body resting on a window's top edge; the window stands still for `still` s and then translates at `speed`.
-/// Per frame: the centroid velocity and the largest bottom-vertex speed relative to the window.
-private func windowCarryRun(mu: Double, speed: Double, still: Double, frames: Int) throws -> (vcm: [Double], slip: [Double], minimum: Double) {
+/// Per frame: the centroid velocity and the largest bottom-vertex speed relative to the window. Ledger over the frames
+/// from `ledgerFrom` on: `residual` = Delta KE + Delta Pi - gravity work + drag + material + friction dissipation -
+/// external work, re-split and admission inputs - friction input work, `frictionInput` the booked frictionInputWork and
+/// `balance` the residual without it.
+private func windowCarryRun(mu: Double, speed: Double, still: Double, frames: Int, ledgerFrom: Int = 0) throws -> (vcm: [Double], slip: [Double], minimum: Double, residual: Double, frictionInput: Double, balance: Double) {
     let rect = WindowRectangle(left: -0.1, right: 0.1, bottom: -0.02, top: 0.0)
     let moved = WindowRectangle(left: rect.left + speed, right: rect.right + speed, bottom: rect.bottom, top: rect.top)
     let window = KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: still, rectangle: rect), WindowKeyframe(time: still + 1.0, rectangle: moved)])
@@ -4439,19 +4508,41 @@ private func windowCarryRun(mu: Double, speed: Double, still: Double, frames: In
     var configuration = withFriction(window: mu)
     configuration.windows = [window]
     var world = try World(bodies: [body], configuration: configuration)
+    let gravity = Vec2(x: 0.0, y: -9.81)
+    let masses = body.state.inverseMasses.map { 1.0 / $0 }
+    func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+    var start = body.state.positions
+    var kinetic0 = kinetic()
+    var stored0 = world.storedEnergy(positions: [start])
+    var dissipation = 0.0
+    var input = 0.0
+    var frictionInput = 0.0
     var vcm: [Double] = []
     var slip: [Double] = []
     var minimum = Double.infinity
     for frame in 0..<frames {
-        let result = world.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81))
+        if frame == ledgerFrom {
+            start = world.bodies[0].kernel.state.positions
+            kinetic0 = kinetic()
+            stored0 = world.storedEnergy(positions: [start])
+        }
+        let result = world.step(dt: frameDt, substeps: 2, gravity: gravity)
         try expect(result.stopReason.isSuccess && result.splits == 0, "mu \(mu) frame \(frame) must advance unsplit: \(result.stopReason)")
         minimum = min(minimum, result.segments.map(\.frictionDissipation).min()!)
+        for segment in result.segments where frame >= ledgerFrom {
+            dissipation += segment.dragDissipation + segment.materialDissipation + segment.frictionDissipation
+            input += segment.externalWork + segment.resampleEnergy + segment.admissionEnergy
+            frictionInput += segment.frictionInputWork
+        }
         let state = world.bodies[0].kernel.state
         let windowSpeed = world.time > still + 1e-12 ? speed : 0.0
         vcm.append(centroidVelocity(state).x)
         slip.append((0...4).map { abs(state.velocities[$0].x - windowSpeed) }.max()!)
     }
-    return (vcm, slip, minimum)
+    let end = world.bodies[0].kernel.state.positions
+    let gravityWork = zip(zip(end, start), masses).reduce(0.0) { $0 + $1.1 * Vec2.dot(gravity, $1.0.0 - $1.0.1) }
+    let balance = (kinetic() - kinetic0) + (world.storedEnergy(positions: [end]) - stored0) - gravityWork + dissipation - input
+    return (vcm, slip, minimum, balance - frictionInput, frictionInput, balance)
 }
 
 /// A 48-gon fan (bottom edge flat on the window top, stiff material) on a symmetric window that stands still for 6 frames
@@ -4502,6 +4593,18 @@ private func testW55WindowCarriesBlock() throws {
     let slidingError = abs(slidingSpeed - mu * g * frameDt) / (mu * g * frameDt)
     let stuck = (12..<frames).map { carried.slip[$0] }.max()!
     let frictionlessSpeed = frictionless.vcm.map(abs).max()!
+    // Ledger closure with a moving window and friction: the block settles on the still window for 0.5 s, then the window
+    // moves at 0.2 m/s for 0.25 s and carries it (sliding, then sticking). From the step on, the window's work through
+    // friction (frictionInputWork) closes the balance up to implicit-Euler numerical dissipation (residual <= 0); without
+    // it the balance shows the input as energy created. Without friction the row is exactly 0 (the frictionless residual is
+    // printed only: the window's quadrature nodes sliding under the block give it a small end-point-rule term of either sign).
+    let ledger = try windowCarryRun(mu: mu, speed: 0.2, still: 60.0 * frameDt, frames: 90, ledgerFrom: 60)
+    let ledgerFrictionless = try windowCarryRun(mu: 0.0, speed: 0.2, still: 60.0 * frameDt, frames: 90, ledgerFrom: 60)
+    print("W55 ledger: residual=\(ledger.residual) frictionInputWork=\(ledger.frictionInput) balanceWithoutFrictionInput=\(ledger.balance) finalVcm=\(ledger.vcm.last!) frictionlessResidual=\(ledgerFrictionless.residual) frictionlessFrictionInput=\(ledgerFrictionless.frictionInput)")
+    try expect(ledger.frictionInput > 0.0 && ledger.residual <= 0.0 && abs(ledger.residual) <= 0.1 * ledger.frictionInput,
+               "mu_w = 0.375: with the friction input the residual must be small numerical dissipation: residual \(ledger.residual) input \(ledger.frictionInput)")
+    try expect(ledger.balance >= 10.0 * abs(ledger.residual), "mu_w = 0.375: without the friction input the balance must not close: \(ledger.balance) vs residual \(ledger.residual)")
+    try expect(ledgerFrictionless.frictionInput == 0.0, "mu_w = 0: no friction input: \(ledgerFrictionless.frictionInput)")
     print("W55 V=\(speed) firstFrameGain=\(slidingSpeed) expected(mu g dt)=\(mu * g * frameDt) rel=\(slidingError) maxSlipAfter0.05s=\(stuck) frictionlessMaxVcm=\(frictionlessSpeed) minPieceDissipation=\(min(carried.minimum, frictionless.minimum)) vcm=\(carried.vcm.suffix(24).map { String(format: "%.5f", $0) }.joined(separator: ",")) frictionlessVcm=\(frictionless.vcm.map { String(format: "%.1e", $0) }.joined(separator: ","))")
     try expect(min(carried.minimum, frictionless.minimum) >= -1e-15, "F3: frictionDissipation >= 0")
     try expect(slidingError <= 0.02, "mu_w = 0.375: the block must first slide with acceleration mu g: \(slidingSpeed) vs \(mu * g * frameDt)")
@@ -4600,22 +4703,26 @@ private func testW57FrictionFramesPieceRules() throws {
                    "frame \(frame): a deferred pair must not add friction (bitwise as without the window)")
     }
     try expect(externalFrames == 0 && groundFrames > 0, "a deferred pair builds no frame while the ground does: external \(externalFrames) ground \(groundFrames)")
-    print("W57 pieces=\(pieces.count) maxFrames=\(pieces.map(\.frictionFrames).max()!) endKinds=\(kinds.map { "\($0.key):\($0.value)" }.sorted()) seedRounds=\(first.seedRounds) seedConstraints=\(first.seedConstraints) deferredPieces=\(deferredPieces) groundFramesWhileDeferred=\(groundFrames)")
+    // (c) One coefficient 0: two touching squares on the ground build only ground frames with the balloon coefficient 0
+    // and only cross frames with the window coefficient 0.
+    var split: [String] = []
+    for (balloon, window) in [(0.0, defaultWindowFriction), (defaultBalloonFriction, 0.0)] {
+        let pair = try mixedSquarePair(withFriction(balloon: balloon, window: window), ground: true)
+        let built = pair.frictionFrames(x0: pair.bodies.map(\.kernel.state.positions), external: pair.committedExternal)
+        let cross = built.filter { $0.kind == .cross }.count
+        let ground = built.filter { $0.kind == .ground }.count
+        split.append("(\(balloon),\(window)):cross=\(cross),ground=\(ground)")
+        try expect(balloon == 0.0 ? cross == 0 && ground > 0 : cross > 0 && ground == 0,
+                   "balloon \(balloon) window \(window): a zero coefficient drops only its own contacts: cross \(cross) ground \(ground)")
+    }
+    print("W57 pieces=\(pieces.count) maxFrames=\(pieces.map(\.frictionFrames).max()!) endKinds=\(kinds.map { "\($0.key):\($0.value)" }.sorted()) seedRounds=\(first.seedRounds) seedConstraints=\(first.seedConstraints) deferredPieces=\(deferredPieces) groundFramesWhileDeferred=\(groundFrames) oneZero=\(split.joined(separator: " "))")
 }
 
 /// The phase 2 D13 rebound (two round normal head-on at 0.5 m/s each, 20 mm apart, zero gravity, no drag, tau 0.04, round
-/// inertial mass) with the default balloon friction, `frames` frames of two pieces, Newton outer budget `budget`.
-private func frictionRebound(budget: Int, frames: Int) throws -> (restitution: Double, pieces: [WorldSegmentDiagnostic], world: World) {
-    let asset = try loadAsset("round")
-    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
-    let inertial = (json["inertial_mass_kg"] as! NSNumber).doubleValue
-    let base = asset.materialNormal
-    let maxX = asset.rings[0].indices.map { base[$0].x }.max()!, minX = asset.rings[0].indices.map { base[$0].x }.min()!
-    let a = try assetKernel(asset, velocity: Vec2(x: 0.5, y: 0.0), totalMass: inertial)
-    let b = try assetKernel(asset, positions: base.map { $0 + Vec2(x: maxX - minX + 0.020, y: 0.0) }, velocity: Vec2(x: -0.5, y: 0.0), totalMass: inertial)
-    var configuration = withFriction()
-    configuration.outerIterationBudget = budget
-    var world = try World(bodies: [a, b], configuration: configuration)
+/// inertial mass) with the balloon friction `balloon` (default slider 80), `frames` frames of two pieces, Newton outer
+/// budget `budget`.
+private func frictionRebound(budget: Int, frames: Int, balloon: Double = defaultBalloonFriction) throws -> (restitution: Double, pieces: [WorldSegmentDiagnostic], world: World) {
+    var world = try reboundWorld(budget: budget, balloon: balloon)
     var pieces: [WorldSegmentDiagnostic] = []
     for frame in 0..<frames {
         let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
@@ -4625,11 +4732,27 @@ private func frictionRebound(budget: Int, frames: Int) throws -> (restitution: D
     return (centroidVelocity(world.bodies[1].kernel.state).x - centroidVelocity(world.bodies[0].kernel.state).x, pieces, world)
 }
 
+/// The World of `frictionRebound` before its first frame.
+private func reboundWorld(budget: Int, balloon: Double) throws -> World {
+    let asset = try loadAsset("round")
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
+    let inertial = (json["inertial_mass_kg"] as! NSNumber).doubleValue
+    let base = asset.materialNormal
+    let maxX = asset.rings[0].indices.map { base[$0].x }.max()!, minX = asset.rings[0].indices.map { base[$0].x }.min()!
+    let a = try assetKernel(asset, velocity: Vec2(x: 0.5, y: 0.0), totalMass: inertial)
+    let b = try assetKernel(asset, positions: base.map { $0 + Vec2(x: maxX - minX + 0.020, y: 0.0) }, velocity: Vec2(x: -0.5, y: 0.0), totalMass: inertial)
+    var configuration = withFriction(balloon: balloon)
+    configuration.outerIterationBudget = budget
+    return try World(bodies: [a, b], configuration: configuration)
+}
+
 private func testW58FrictionNewtonWithinBudget() throws {
     let frames = 16
     let budget8 = try frictionRebound(budget: 8, frames: frames)
     let reference = try frictionRebound(budget: 64, frames: frames)
+    let frictionless = try frictionRebound(budget: 8, frames: frames, balloon: 0.0)
     let completed8 = budget8.pieces.filter { $0.stopReason == .completed && $0.frictionFrames > 0 }.count
+    let completedFrictionless = frictionless.pieces.filter { $0.stopReason == .completed }.count
     let completedReference = reference.pieces.filter { $0.stopReason == .completed }.count
     let frictionPieces = budget8.pieces.filter { $0.frictionFrames > 0 }.count
     var worst = 0.0
@@ -4637,10 +4760,199 @@ private func testW58FrictionNewtonWithinBudget() throws {
         worst = max(worst, maxDistance(p.kernel.state.positions, q.kernel.state.positions))
     }
     let difference = abs(budget8.restitution - reference.restitution)
-    print("W58 frames=\(frames) frictionPieces=\(frictionPieces) completedWithFriction(budget 8)=\(completed8) completed(budget 64)=\(completedReference) restitution(8)=\(budget8.restitution) restitution(64)=\(reference.restitution) maxEndPositionDifference=\(worst)m outer(8)=\(budget8.pieces.map(\.outer.count))")
+    print("W58 frames=\(frames) frictionPieces=\(frictionPieces) completedWithFriction(budget 8)=\(completed8) completedFrictionless(budget 8)=\(completedFrictionless) completed(budget 64)=\(completedReference) restitution(8)=\(budget8.restitution) restitution(64)=\(reference.restitution) maxEndPositionDifference=\(worst)m outer(8)=\(budget8.pieces.map(\.outer.count))")
     try expect(frictionPieces >= 6 && completedReference == 0, "the impact must build friction frames and converge with budget 64: \(frictionPieces) pieces, \(completedReference) completed")
-    try expect(completed8 <= 4, "with the slip-state prediction at most the frictionless count of pieces (4) may use up the budget 8: \(completed8)")
+    // The frictionless rebound commits 2 pieces that use up the budget 8, with friction and the slip-state prediction 4, with
+    // the exact direction alone 11 (red control RA13). The bound allows the frictionless count plus 4, between the two.
+    try expect(completed8 <= completedFrictionless + 4, "with the slip-state prediction at most the frictionless count (\(completedFrictionless)) plus 4 pieces may use up the budget 8: \(completed8)")
     try expect(difference <= 1e-3 * reference.restitution && worst <= 1e-5, "budget 8 must reach the converged rebound: e \(budget8.restitution) vs \(reference.restitution), positions \(worst) m")
+}
+
+/// Advances `world` by `pieces` pieces of hSegment through `advanceSegment` (no keyframe lies inside a piece) and, for
+/// every converged piece with friction frames, restarts Newton from the committed x1 toward the same inertial target on
+/// the objective with the frames frozen at x0, built here from the World before the piece. Returns the largest move of a
+/// restart, the number of checked pieces and whether every restart converged in its first outer iteration.
+private func frozenObjectiveStationarity(_ world: inout World, pieces: Int, gravity: Vec2) throws -> (worst: Double, checked: Int, firstOuter: Bool) {
+    let h = hSegment
+    var worst = 0.0
+    var checked = 0
+    var firstOuter = true
+    for piece in 0..<pieces {
+        let before = world
+        let t1 = world.time + h
+        let intervals = world.configuration.windows.map { $0.interval(at: world.time + 0.5 * h) }
+        let frames0 = world.externalFrames(offsets: world.obstacleOffsets, time: world.time, intervals: intervals)
+        let frames1 = world.externalFrames(offsets: world.configuration.obstacles.map { $0.offset(at: t1) }, time: t1, intervals: intervals)
+        let x0 = world.bodies.map(\.kernel.state.positions)
+        let y = world.bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity * $0.weightRatio) }
+        let frames = world.frictionFrames(x0: x0, external: frames0)
+        guard case .committed(let diagnostic) = world.advanceSegment(h: h, gravity: gravity, splitDepth: 0) else {
+            throw TestFailure.assertion("piece \(piece) must commit unsplit")
+        }
+        try expect(diagnostic.frictionFrames == frames.count, "piece \(piece): the piece must use the frames of its start: \(diagnostic.frictionFrames) vs \(frames.count)")
+        if diagnostic.stopReason != .converged || frames.isEmpty { continue }
+        let x1 = world.bodies.map(\.kernel.state.positions)
+        let restart = before.solveSegment(initialIterate: x1, inertialTarget: y, h: h, external: frames1, friction: frames)
+        try expect(restart.stopReason == .converged, "piece \(piece): the restart must converge: \(restart.stopReason)")
+        firstOuter = firstOuter && restart.outer.count == 1
+        for b in x1.indices { worst = max(worst, maxDistance(restart.positions[b], x1[b])) }
+        checked += 1
+    }
+    return (worst, checked, firstOuter)
+}
+
+private func testW59ConvergedPieceIsFrozenStationaryPoint() throws {
+    // A converged piece with friction must end at a stationary point of its objective with the frames frozen at x0 (lambda,
+    // n, t and beta of the piece start, design A.2): Newton restarted there converges in its first outer iteration and moves
+    // by at most the friction correction tolerance 1e-3 eps = 4.2e-10 m (frames refreshed inside the piece end elsewhere:
+    // red control RA15 takes n and t from the frames at the seed z and moves the rebound restart by 5.6e-9 m). Fixtures: (a) the
+    // W55 block on the window that starts to move at 0.05 s (window frames with W1 != W0, sliding and sticking), (b) the W58
+    // rebound (cross frames through the impact), (c) the W54 square dropped 0.5h onto the ground with a lateral load of
+    // half the sliding limit.
+    var report: [String] = []
+    var worst = 0.0
+    var total = 0
+    var firstOuter = true
+    do {
+        let rect = WindowRectangle(left: -0.1, right: 0.1, bottom: -0.02, top: 0.0)
+        let moved = WindowRectangle(left: rect.left + 0.05, right: rect.right + 0.05, bottom: rect.bottom, top: rect.top)
+        let still = 6.0 * frameDt
+        let window = KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: still, rectangle: rect), WindowKeyframe(time: still + 1.0, rectangle: moved)])
+        let body = try squareKernel(corner: Vec2(x: -0.005, y: 0.5 * hContact), side: 0.01, perSide: 4, mu: 600.0, mass: 1e-4, tau: 0.04)
+        var configuration = withFriction()
+        configuration.windows = [window]
+        var world = try World(bodies: [body], configuration: configuration)
+        let result = try frozenObjectiveStationarity(&world, pieces: 40, gravity: Vec2(x: 0.0, y: -9.81))
+        report.append("window[checked=\(result.checked) worst=\(result.worst) firstOuter=\(result.firstOuter)]")
+        worst = max(worst, result.worst)
+        total += result.checked
+        firstOuter = firstOuter && result.firstOuter
+        try expect(result.checked >= 20, "window: the fixture must have converged friction pieces: \(result.checked)")
+    }
+    do {
+        var world = try reboundWorld(budget: 8, balloon: defaultBalloonFriction)
+        let result = try frozenObjectiveStationarity(&world, pieces: 32, gravity: .zero)
+        report.append("rebound[checked=\(result.checked) worst=\(result.worst) firstOuter=\(result.firstOuter)]")
+        worst = max(worst, result.worst)
+        total += result.checked
+        firstOuter = firstOuter && result.firstOuter
+        try expect(result.checked >= 4, "rebound: the impact must have converged friction pieces: \(result.checked)")
+    }
+    do {
+        let g = 9.81
+        let body = try squareKernel(corner: Vec2(x: 0.0, y: 0.5 * hContact), side: 0.01, perSide: 4, mu: 600.0, mass: 1e-4, tau: 0.04)
+        var configuration = withFriction()
+        configuration.ground = Ground(y: 0.0)
+        var world = try World(bodies: [body], configuration: configuration, weightRatios: [0.117])
+        let result = try frozenObjectiveStationarity(&world, pieces: 40, gravity: Vec2(x: 0.5 * defaultWindowFriction * g, y: -g))
+        report.append("ground[checked=\(result.checked) worst=\(result.worst) firstOuter=\(result.firstOuter)]")
+        worst = max(worst, result.worst)
+        total += result.checked
+        firstOuter = firstOuter && result.firstOuter
+        try expect(result.checked >= 20, "ground: the fixture must have converged friction pieces: \(result.checked)")
+    }
+    print("W59 \(report.joined(separator: " ")) checked=\(total) worstRestartMove=\(worst)m")
+    let tolerance = World.frictionCorrectionFraction * FrictionCoefficient.defaultCreepSpeed * hSegment
+    try expect(firstOuter && worst <= tolerance, "a converged piece must end at a stationary point of the objective frozen at x0: restart moves \(worst) m (first outer: \(firstOuter))")
+}
+
+private func testW61RoundingFloorConvergence() throws {
+    // The P3-A treble max landing (the runner's 271 construction: shared inflation reference with knot distance rows, fill
+    // 1, standard inertial mass, asset air drag, tau 0.04, weight/inertia ratio; lowest point 20 mm above the ground, default
+    // friction) for 130 frames. Without the rounding-floor convergence of solveIsland (a feasible exact full step at most
+    // 1e-7 m whose line search finds no energy decrease) the piece at frame 126 stalls; with it every piece commits
+    // unsplit and every converged piece ends at a stationary point of its frozen objective (as in W59, with the floor's
+    // bound 1e-7 m on the restart move).
+    let asset = try loadAsset("treble")
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/treble-standard-mass.json"))) as! [String: Any]
+    let inertial = (json["inertial_mass_kg"] as! NSNumber).doubleValue
+    let airDrag = 0.5 * (json["default_air_density_kg_m3"] as! NSNumber).doubleValue * 0.47 * (json["normal_net_area_m2"] as! NSNumber).doubleValue
+    let ratio = (json["weight_to_inertia_ratio"] as! NSNumber).doubleValue
+    let original = try asset.makeSharedInflationReference()
+    var reference = original
+    reference.distanceConstraints = original.distanceConstraints.filter { $0.region == .knot }
+    let latexMass = asset.materialMasses.reduce(0.0, +)
+    let masses = asset.materialMasses.map { $0 * inertial / latexMass }
+    let keyframe = asset.materialPositions(for: .max)
+    let center = zip(keyframe, masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / inertial
+    var particles = asset.makeMaterialState(frame: .max)
+    // The runner's rotation by 0 about the mass centroid, kept for the same rounding.
+    particles.positions = keyframe.map { center + Vec2(x: cos(0.0) * ($0 - center).x - sin(0.0) * ($0 - center).y, y: sin(0.0) * ($0 - center).x + cos(0.0) * ($0 - center).y) + .zero }
+    particles.previousPositions = particles.positions
+    for vertex in particles.inverseMasses.indices { particles.inverseMasses[vertex] *= latexMass / inertial }
+    particles.velocities = Array(repeating: .zero, count: particles.positions.count)
+    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04))
+    kernel.setFill(1.0)
+    var configuration = withFriction()
+    configuration.ground = Ground(y: particles.positions.map(\.y).min()! - 0.020)
+    var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [ratio])
+    let result = try frozenObjectiveStationarity(&world, pieces: 260, gravity: Vec2(x: 0.0, y: -9.80665))
+    print("W61 pieces=260 checked=\(result.checked) worstRestartMove=\(result.worst)m firstOuter=\(result.firstOuter) groundY=\(configuration.ground!.y)")
+    try expect(result.checked >= 200, "the landing must have converged friction pieces: \(result.checked)")
+    try expect(result.firstOuter && result.worst <= Kernel.globalMaterialCorrectionTolerance, "a converged piece must end at a stationary point of its frozen objective: \(result.worst) m (first outer: \(result.firstOuter))")
+}
+
+private func testW60SlipStatePredictionPasses() throws {
+    // frictionDirection on a constructed island: one free particle pulled toward a target displacement u by a quadratic
+    // K/2 |d - u|^2 (the other particles held by the same K at rest) with two sliding frames on it, A along t_A = (1, 0)
+    // with a large mu lambda and B along t_B = (-1, 1)/sqrt(2) with a small one, both at s = 2 eps. The exact step carries
+    // A through its well but leaves B outside; with A on its sticking quadratic the step moves B into its well, so the
+    // prediction needs a second pass. The returned direction must model both frames and equal the minimizer of the
+    // quadratic model with both frames sticking (solved here in closed form).
+    let world = try World(bodies: [try squareKernel(corner: .zero, side: 0.01, perSide: 4, mu: 600.0, mass: 1e-4)])
+    let layout = world.makeLayout(bodyIndices: [0])
+    let positions = world.islandPositions(layout: layout, bodyPositions: world.bodies.map(\.kernel.state.positions))
+    let h = hSegment
+    let epsilon = FrictionCoefficient.defaultCreepSpeed * h
+    let k = 1.0
+    let tA = Vec2(x: 1.0, y: 0.0)
+    let tB = Vec2(x: -1.0, y: 1.0) * (1.0 / 2.0.squareRoot())
+    let forceA = 5.0 * k * epsilon, forceB = 0.1 * k * epsilon
+    let slipA = 2.0 * epsilon, slipB = 2.0 * epsilon
+    let u = (Vec2(x: -3.0, y: -4.0) * epsilon) + (tA * forceA + tB * forceB) * (1.0 / k)
+    let particle = 0
+    let base = layout.dofByParticle[particle]
+    func row(_ t: Vec2, slip: Double, force: Double) -> FrictionRow {
+        FrictionRow(
+            frame: FrictionFrame(particles: [particle], coefficients: [1.0], startPositions: [positions[particle] - t * slip],
+                                 normal: Vec2(x: -t.y, y: t.x), tangent: t, normalForce: force),
+            mu: 1.0, h: h
+        )
+    }
+    let rows = [row(tA, slip: slipA, force: forceA), row(tB, slip: slipB, force: forceB)]
+    var system = emptySystem(layout.dofCount)
+    system.baseDiagonal = Array(repeating: k, count: layout.dofCount)
+    for (dof, value) in [(base, -k * u.x), (base + 1, -k * u.y)] {
+        system.gradient[dof] = value
+        system.baseGradient[dof] = value
+    }
+    try expect(World.addFriction(rows, positions: positions, layout: layout, to: &system) == 0, "both frames must start on the sliding branch")
+    guard var pattern = Kernel.makeGlobalSparsePattern(rowDOFs: [], dofCount: layout.dofCount, includeDragCoupling: false) else {
+        throw TestFailure.assertion("diagonal pattern")
+    }
+    defer { WorldPatternCache.release(pattern) }
+    let exact = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: false)!.solution
+    let dExact = Vec2(x: exact[base], y: exact[base + 1])
+    let nextA = slipA + Vec2.dot(tA, dExact), nextB = slipB + Vec2.dot(tB, dExact)
+    // Fixture: the exact step flips A and leaves B on its side outside the well.
+    try expect(nextA * slipA <= 0.0 && nextB * slipB > 0.0 && abs(nextB) >= epsilon, "fixture: exact step A \(nextA / epsilon) eps, B \(nextB / epsilon) eps")
+    // Fixture: with A alone on its sticking quadratic, B enters its well (closed form; only the x row couples to A).
+    let dxA = (k * u.x - 2.0 * forceA * slipA / epsilon - forceB * tB.x) / (k + 2.0 * forceA / epsilon)
+    let dyA = u.y - forceB * tB.y / k
+    let secondB = slipB + Vec2.dot(tB, Vec2(x: dxA, y: dyA))
+    try expect(abs(secondB) < epsilon, "fixture: with A sticking B must enter its well: \(secondB / epsilon) eps")
+    let direction = world.frictionDirection(system: system, friction: rows, positions: positions, layout: layout, pattern: &pattern, exact: exact)
+    // Both frames sticking: [K I + c_A t_A t_A^T + c_B t_B t_B^T] d = K u - c_A s_A t_A - c_B s_B t_B, c = 2 mu lambda/eps.
+    let cA = 2.0 * forceA / epsilon, cB = 2.0 * forceB / epsilon
+    let m11 = k + cA * tA.x * tA.x + cB * tB.x * tB.x, m12 = cA * tA.x * tA.y + cB * tB.x * tB.y, m22 = k + cA * tA.y * tA.y + cB * tB.y * tB.y
+    let r = u * k - tA * (cA * slipA) - tB * (cB * slipB)
+    let det = m11 * m22 - m12 * m12
+    let expected = Vec2(x: (m22 * r.x - m12 * r.y) / det, y: (m11 * r.y - m12 * r.x) / det)
+    let got = Vec2(x: direction.solution[base], y: direction.solution[base + 1])
+    let others = direction.solution.indices.filter { $0 != base && $0 != base + 1 }.map { abs(direction.solution[$0]) }.max()!
+    print("W60 exact(A,B)=(\(nextA / epsilon),\(nextB / epsilon))eps withAsticking B=\(secondB / epsilon)eps predicted=\(direction.predicted) direction=(\(got.x / epsilon),\(got.y / epsilon))eps expected=(\(expected.x / epsilon),\(expected.y / epsilon))eps relError=\((got - expected).length / expected.length) others=\(others)")
+    try expect(direction.predicted == 2, "the prediction must reach B in a second pass: \(direction.predicted) frames predicted")
+    try expect((got - expected).length <= 1e-9 * expected.length && others == 0.0, "the direction must minimize the model with both frames sticking: \(got) vs \(expected)")
 }
 
 #endif
@@ -4712,6 +5024,9 @@ private enum WorldTestMain {
             ("W56 F5 zero friction is bitwise the frictionless World", testW56FrictionOffIsBitwise),
             ("W57 friction frame order, seed and deferred pairs", testW57FrictionFramesPieceRules),
             ("W58 frictional Newton reaches the converged rebound within the budget 8", testW58FrictionNewtonWithinBudget),
+            ("W59 a converged friction piece ends at a stationary point of the objective frozen at x0", testW59ConvergedPieceIsFrozenStationaryPoint),
+            ("W60 slip-state prediction passes on a constructed island", testW60SlipStatePredictionPasses),
+            ("W61 rounding-floor convergence in the treble max landing", testW61RoundingFloorConvergence),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

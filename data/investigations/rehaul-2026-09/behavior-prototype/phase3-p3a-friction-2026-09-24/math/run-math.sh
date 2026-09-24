@@ -11,7 +11,11 @@
 # approximation v_eps F/(2 mu lambda) (WorldTests.swift), RA7 deferred body-external pairs build friction frames, RA8 the
 # ground uses the balloon coefficient, RA9 frames left in construction order, RA10 body-body kappa w/h instead of w/(2h),
 # RA11 the Newton tolerance of an island with friction left at 1e-7 m, RA12 frictionDissipation booked at x0, RA13 the
-# slip-state prediction of the Newton direction switched off (exact direction only).
+# slip-state prediction of the Newton direction switched off (exact direction only). Review fixes: RA14 frictionInputWork
+# booked as 0, RA15 n and t of the frames taken from frames rebuilt at the seed z (lambda kept at x0), RA16 only the A -> B
+# direction of body pairs (b > a), RA17 the arithmetic instead of the harmonic pair modulus in the cross kappa, RA18 no
+# frames when either coefficient is 0, RA19 the default creep speed in the friction rows instead of the configured one,
+# RA20 one slip-state prediction pass, RA21 the rounding-floor convergence removed.
 # A red diff patches World.swift, Kernel.swift, P3ContactMath.swift or WorldTests.swift; the first three are copied into
 # the fault directory. WorldTests.swift finds its fixtures from its own path (#filePath), so a patched copy is placed in a
 # mirrored tree (fault/data/investigations/rehaul-2026-09/behavior-prototype with the fixture folders and Resources
@@ -83,5 +87,5 @@ export MATH PROTOTYPE ROOT SCRATCH
 if [ -n "${RED_LIST:-}" ]; then
   printf '%s\n' $RED_LIST | xargs -P 4 -I{} bash -c 'red {}'
 else
-  { seq -f 'R%g' 1 91; printf '%s\n' RF1 RF2 RF3 RF4 RF6 RA7 RA8 RA9 RA10 RA11 RA12 RA13; } | xargs -P 4 -I{} bash -c 'red {}'
+  { seq -f 'R%g' 1 91; printf '%s\n' RF1 RF2 RF3 RF4 RF6 RA7 RA8 RA9 RA10 RA11 RA12 RA13 RA14 RA15 RA16 RA17 RA18 RA19 RA20 RA21; } | xargs -P 4 -I{} bash -c 'red {}'
 fi
