@@ -228,7 +228,7 @@
 
 问题：放气态主体按1/λ_std缩到约0.23倍，颈身若不缩则比例像带长柄的小球，若随主体同比缩小又过短（legacy上颈约为normal的0.33倍）。真实乳胶气球放气后颈长约为主体的0.3倍。影响：只影响放气态观感与再充气起点，不影响normal与max。建议默认：结块（knot与lip）保持0.98，可充气颈身按λ_std^(-1/2)（约0.48）缩小并平滑过渡到主体。按建议默认继续，需求方可在开发包中目检后调整。
 
-2026-09-24编排备注（Q67之后，待需求方确认）：按Q67的设计（`docs/handoff/v2-single-cavity-local-fill-design-2026-09-24.md`第2.13节），max态颈身相对主体的鼓起等于`σ_neck·λ_std-1`，本条的放气态颈身比例因此也决定max颈部鼓多少，「不影响normal与max」不再成立。三种读法：σ_neck取主体同比0.230时约0%（等比放大），取0.276时为+20%（与需求方转述原话「再伸长、加宽各20%」一致，放气态上颈约为normal的0.36倍），本条默认0.479时为+108.7%。设计暂推荐0.276，待需求方看叠放图（`data/investigations/rehaul-2026-09/behavior-prototype/neck-max-reference-2026-09-24/results/q67-readings.png`）后定本条默认。
+2026-09-24编排备注（Q67之后，待需求方确认）：按Q67的设计（`docs/handoff/v2-single-cavity-local-fill-design-2026-09-24.md`第2.13节），max态颈身相对主体的鼓起等于`σ_neck·λ_std-1`，本条的放气态颈身比例因此也决定max颈部鼓多少，「不影响normal与max」不再成立。三种读法：σ_neck取主体同比0.230时约0%（等比放大），取0.276时为+20%（对应编排者已否决的旧提案「再伸长、加宽各20%」，放气态上颈约为normal的0.36倍），本条默认0.479时为+108.7%。编排者推荐0.479（本条默认），待需求方看叠放图（`data/investigations/rehaul-2026-09/behavior-prototype/neck-max-reference-2026-09-24/results/q67-readings.png`）后定本条默认。
 
 **Q58 2.x世界第三阶段的21条行为口径（2026-09-23，Claude Opus 5.5登记）**
 
