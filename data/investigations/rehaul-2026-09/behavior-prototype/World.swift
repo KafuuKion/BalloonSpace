@@ -1639,6 +1639,21 @@ struct World {
                     acceptedScale *= 0.5
                 }
                 if acceptedPositions == nil && candidate + 1 < candidates.count { continue }
+                // With friction the stop lies at 1e-3 eps; when the exact full step is feasible and already below the
+                // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
+                // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
+                if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
+                    && maximumCorrection <= Kernel.globalMaterialCorrectionTolerance {
+                    let trial = zip(positions, displacements).map { $0 + $1 }
+                    outerDiagnostics.append(diagnostic(
+                        after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                        residual: linear.residualNorm, relative: linear.relativeResidual
+                    ))
+                    positions = trial
+                    record(trial)
+                    converged = true
+                    break
+                }
                 outerDiagnostics.append(diagnostic(
                     after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
                     residual: linear.residualNorm, relative: linear.relativeResidual
