@@ -4771,12 +4771,14 @@ private func testW58FrictionNewtonWithinBudget() throws {
 /// Advances `world` by `pieces` pieces of hSegment through `advanceSegment` (no keyframe lies inside a piece) and, for
 /// every converged piece with friction frames, restarts Newton from the committed x1 toward the same inertial target on
 /// the objective with the frames frozen at x0, built here from the World before the piece. Returns the largest move of a
-/// restart, the number of checked pieces and whether every restart converged in its first outer iteration.
-private func frozenObjectiveStationarity(_ world: inout World, pieces: Int, gravity: Vec2) throws -> (worst: Double, checked: Int, firstOuter: Bool) {
+/// restart over all particles, the largest change of a frozen frame's slip, the number of checked pieces and the most outer
+/// iterations of a restart.
+private func frozenObjectiveStationarity(_ world: inout World, pieces: Int, gravity: Vec2) throws -> (worst: Double, worstSlip: Double, checked: Int, maxOuter: Int) {
     let h = hSegment
     var worst = 0.0
+    var worstSlip = 0.0
     var checked = 0
-    var firstOuter = true
+    var maxOuter = 0
     for piece in 0..<pieces {
         let before = world
         let t1 = world.time + h
@@ -4794,25 +4796,31 @@ private func frozenObjectiveStationarity(_ world: inout World, pieces: Int, grav
         let x1 = world.bodies.map(\.kernel.state.positions)
         let restart = before.solveSegment(initialIterate: x1, inertialTarget: y, h: h, external: frames1, friction: frames)
         try expect(restart.stopReason == .converged, "piece \(piece): the restart must converge: \(restart.stopReason)")
-        firstOuter = firstOuter && restart.outer.count == 1
+        maxOuter = max(maxOuter, restart.outer.count)
         for b in x1.indices { worst = max(worst, maxDistance(restart.positions[b], x1[b])) }
+        let layout = world.makeLayout(bodyIndices: Array(world.bodies.indices), external: frames1)
+        let p1 = world.islandPositions(layout: layout, bodyPositions: x1, external: frames1)
+        let p2 = world.islandPositions(layout: layout, bodyPositions: restart.positions, external: frames1)
+        for frame in frames { worstSlip = max(worstSlip, abs(frameSlip(frame, layout: layout, positions: p2) - frameSlip(frame, layout: layout, positions: p1))) }
         checked += 1
     }
-    return (worst, checked, firstOuter)
+    return (worst, worstSlip, checked, maxOuter)
 }
 
 private func testW59ConvergedPieceIsFrozenStationaryPoint() throws {
     // A converged piece with friction must end at a stationary point of its objective with the frames frozen at x0 (lambda,
-    // n, t and beta of the piece start, design A.2): Newton restarted there converges in its first outer iteration and moves
-    // by at most the friction correction tolerance 1e-3 eps = 4.2e-10 m (frames refreshed inside the piece end elsewhere:
-    // red control RA15 takes n and t from the frames at the seed z and moves the rebound restart by 5.6e-9 m). Fixtures: (a) the
+    // n, t and beta of the piece start, design A.2): Newton restarted there converges in its first outer iteration, changes
+    // no frozen frame's slip by more than the slip tolerance 1e-3 eps = 4.2e-10 m and moves no particle by more than the
+    // displacement tolerance 1e-7 m (frames refreshed inside the piece end elsewhere: red control RA15 takes n and t from
+    // the frames at the seed z, and the rebound restart then changes a slip by 7.2e-9 m in two outers). Fixtures: (a) the
     // W55 block on the window that starts to move at 0.05 s (window frames with W1 != W0, sliding and sticking), (b) the W58
     // rebound (cross frames through the impact), (c) the W54 square dropped 0.5h onto the ground with a lateral load of
     // half the sliding limit.
     var report: [String] = []
     var worst = 0.0
+    var worstSlip = 0.0
     var total = 0
-    var firstOuter = true
+    var maxOuter = 0
     do {
         let rect = WindowRectangle(left: -0.1, right: 0.1, bottom: -0.02, top: 0.0)
         let moved = WindowRectangle(left: rect.left + 0.05, right: rect.right + 0.05, bottom: rect.bottom, top: rect.top)
@@ -4823,19 +4831,21 @@ private func testW59ConvergedPieceIsFrozenStationaryPoint() throws {
         configuration.windows = [window]
         var world = try World(bodies: [body], configuration: configuration)
         let result = try frozenObjectiveStationarity(&world, pieces: 40, gravity: Vec2(x: 0.0, y: -9.81))
-        report.append("window[checked=\(result.checked) worst=\(result.worst) firstOuter=\(result.firstOuter)]")
+        report.append("window[checked=\(result.checked) worstMove=\(result.worst) worstSlip=\(result.worstSlip) maxOuter=\(result.maxOuter)]")
         worst = max(worst, result.worst)
+        worstSlip = max(worstSlip, result.worstSlip)
         total += result.checked
-        firstOuter = firstOuter && result.firstOuter
+        maxOuter = max(maxOuter, result.maxOuter)
         try expect(result.checked >= 20, "window: the fixture must have converged friction pieces: \(result.checked)")
     }
     do {
         var world = try reboundWorld(budget: 8, balloon: defaultBalloonFriction)
         let result = try frozenObjectiveStationarity(&world, pieces: 32, gravity: .zero)
-        report.append("rebound[checked=\(result.checked) worst=\(result.worst) firstOuter=\(result.firstOuter)]")
+        report.append("rebound[checked=\(result.checked) worstMove=\(result.worst) worstSlip=\(result.worstSlip) maxOuter=\(result.maxOuter)]")
         worst = max(worst, result.worst)
+        worstSlip = max(worstSlip, result.worstSlip)
         total += result.checked
-        firstOuter = firstOuter && result.firstOuter
+        maxOuter = max(maxOuter, result.maxOuter)
         try expect(result.checked >= 4, "rebound: the impact must have converged friction pieces: \(result.checked)")
     }
     do {
@@ -4845,15 +4855,17 @@ private func testW59ConvergedPieceIsFrozenStationaryPoint() throws {
         configuration.ground = Ground(y: 0.0)
         var world = try World(bodies: [body], configuration: configuration, weightRatios: [0.117])
         let result = try frozenObjectiveStationarity(&world, pieces: 40, gravity: Vec2(x: 0.5 * defaultWindowFriction * g, y: -g))
-        report.append("ground[checked=\(result.checked) worst=\(result.worst) firstOuter=\(result.firstOuter)]")
+        report.append("ground[checked=\(result.checked) worstMove=\(result.worst) worstSlip=\(result.worstSlip) maxOuter=\(result.maxOuter)]")
         worst = max(worst, result.worst)
+        worstSlip = max(worstSlip, result.worstSlip)
         total += result.checked
-        firstOuter = firstOuter && result.firstOuter
+        maxOuter = max(maxOuter, result.maxOuter)
         try expect(result.checked >= 20, "ground: the fixture must have converged friction pieces: \(result.checked)")
     }
-    print("W59 \(report.joined(separator: " ")) checked=\(total) worstRestartMove=\(worst)m")
-    let tolerance = World.frictionCorrectionFraction * FrictionCoefficient.defaultCreepSpeed * hSegment
-    try expect(firstOuter && worst <= tolerance, "a converged piece must end at a stationary point of the objective frozen at x0: restart moves \(worst) m (first outer: \(firstOuter))")
+    print("W59 \(report.joined(separator: " ")) checked=\(total) worstRestartMove=\(worst)m worstSlipChange=\(worstSlip)m maxOuter=\(maxOuter)")
+    let slipTolerance = World.frictionCorrectionFraction * FrictionCoefficient.defaultCreepSpeed * hSegment
+    try expect(maxOuter == 1 && worstSlip <= slipTolerance && worst <= Kernel.globalMaterialCorrectionTolerance,
+               "a converged piece must end at a stationary point of the objective frozen at x0: restart slip change \(worstSlip) m, move \(worst) m, outer \(maxOuter)")
 }
 
 private func testW61RoundingFloorConvergence() throws {
@@ -4861,8 +4873,9 @@ private func testW61RoundingFloorConvergence() throws {
     // 1, standard inertial mass, asset air drag, tau 0.04, weight/inertia ratio; lowest point 20 mm above the ground, default
     // friction) for 130 frames. Without the rounding-floor convergence of solveIsland (a feasible exact full step at most
     // 1e-7 m whose line search finds no energy decrease) the piece at frame 126 stalls; with it every piece commits
-    // unsplit and every converged piece ends at a stationary point of its frozen objective (as in W59, with the floor's
-    // bound 1e-7 m on the restart move).
+    // unsplit and every converged piece ends at a stationary point of its frozen objective: the restart of W59 converges
+    // and moves by at most the floor's bound 1e-7 m (a piece converged on the floor can take a second restart outer, and
+    // its slip change can exceed 1e-3 eps, so neither is required here).
     let asset = try loadAsset("treble")
     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/treble-standard-mass.json"))) as! [String: Any]
     let inertial = (json["inertial_mass_kg"] as! NSNumber).doubleValue
@@ -4887,9 +4900,9 @@ private func testW61RoundingFloorConvergence() throws {
     configuration.ground = Ground(y: particles.positions.map(\.y).min()! - 0.020)
     var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [ratio])
     let result = try frozenObjectiveStationarity(&world, pieces: 260, gravity: Vec2(x: 0.0, y: -9.80665))
-    print("W61 pieces=260 checked=\(result.checked) worstRestartMove=\(result.worst)m firstOuter=\(result.firstOuter) groundY=\(configuration.ground!.y)")
+    print("W61 pieces=260 checked=\(result.checked) worstRestartMove=\(result.worst)m worstSlipChange=\(result.worstSlip)m maxOuter=\(result.maxOuter) groundY=\(configuration.ground!.y)")
     try expect(result.checked >= 200, "the landing must have converged friction pieces: \(result.checked)")
-    try expect(result.firstOuter && result.worst <= Kernel.globalMaterialCorrectionTolerance, "a converged piece must end at a stationary point of its frozen objective: \(result.worst) m (first outer: \(result.firstOuter))")
+    try expect(result.worst <= Kernel.globalMaterialCorrectionTolerance, "a converged piece must end at a stationary point of its frozen objective: \(result.worst) m, outer \(result.maxOuter)")
 }
 
 private func testW60SlipStatePredictionPasses() throws {

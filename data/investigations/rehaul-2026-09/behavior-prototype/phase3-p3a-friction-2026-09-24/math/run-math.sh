@@ -10,7 +10,7 @@
 # at W1), RF4 f1' without its 2/eps term (P3ContactMath.swift), RF6 the W54 creep expectation replaced by the linear
 # approximation v_eps F/(2 mu lambda) (WorldTests.swift), RA7 deferred body-external pairs build friction frames, RA8 the
 # ground uses the balloon coefficient, RA9 frames left in construction order, RA10 body-body kappa w/h instead of w/(2h),
-# RA11 the Newton tolerance of an island with friction left at 1e-7 m, RA12 frictionDissipation booked at x0, RA13 the
+# RA11 the slip-correction tolerance of the friction rows left at the displacement tolerance 1e-7 m, RA12 frictionDissipation booked at x0, RA13 the
 # slip-state prediction of the Newton direction switched off (exact direction only). Review fixes: RA14 frictionInputWork
 # booked as 0, RA15 n and t of the frames taken from frames rebuilt at the seed z (lambda kept at x0), RA16 only the A -> B
 # direction of body pairs (b > a), RA17 the arithmetic instead of the harmonic pair modulus in the cross kappa, RA18 no

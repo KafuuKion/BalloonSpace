@@ -1514,10 +1514,10 @@ struct World {
         let external = external ?? committedExternal
         let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
         // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
-        // displacement tolerance; with friction the Newton stop must lie well below eps or the sticking force keeps a
-        // bias of order mu lambda (tolerance / eps) (P3-A README, gate W54). Without friction the tolerance is unchanged.
-        let correctionTolerance = friction.isEmpty ? Kernel.globalMaterialCorrectionTolerance
-            : min(Kernel.globalMaterialCorrectionTolerance, World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h)
+        // displacement tolerance; the Newton stop must resolve the slip well below eps or the sticking force keeps a bias
+        // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
+        // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance of the DOFs stays 1e-7 m.
+        let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
         var pathLower: [Vec2] = []
         var pathUpper: [Vec2] = []
@@ -1601,6 +1601,11 @@ struct World {
                     if base >= 0 { displacements[particle] = Vec2(x: direction.solution[base], y: direction.solution[base + 1]) }
                 }
                 let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
+                let slipCorrection = friction.reduce(0.0) { worst, row in
+                    var relative = Vec2.zero
+                    for (k, particle) in row.frame.particles.enumerated() { relative += displacements[particle] * row.frame.coefficients[k] }
+                    return max(worst, abs(Vec2.dot(row.frame.tangent, relative)))
+                }
                 var materialScale = 1.0
                 for k in layout.bodyIndices.indices {
                     materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
@@ -1615,7 +1620,8 @@ struct World {
                         feasibilityScale *= 0.9 * fraction
                     }
                 }
-                if maximumCorrection <= correctionTolerance && feasibilityScale == 1.0 && direction.predicted == 0 {
+                if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
+                    && feasibilityScale == 1.0 && direction.predicted == 0 {
                     let trial = zip(positions, displacements).map { $0 + $1 }
                     outerDiagnostics.append(diagnostic(
                         after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
@@ -1643,7 +1649,7 @@ struct World {
                     acceptedScale *= 0.5
                 }
                 if acceptedPositions == nil && candidate + 1 < candidates.count { continue }
-                // With friction the stop lies at 1e-3 eps; when the exact full step is feasible and already below the
+                // With friction the slip stop lies at 1e-3 eps; when the exact full step is feasible and already below the
                 // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
                 // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
                 if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
@@ -2973,7 +2979,7 @@ extension World {
         return rows
     }
 
-    /// Newton displacement tolerance of an island with friction frames, as a fraction of eps = v_eps h.
+    /// Newton tolerance of the slip correction J_q d of every friction row, as a fraction of eps = v_eps h.
     static let frictionCorrectionFraction = 1e-3
 
     /// Passes of the slip-state prediction in `frictionDirection`.
