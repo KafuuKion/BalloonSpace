@@ -1,0 +1,25 @@
+NB5 jump threshold 0.0001 J, first 80 frames
+policy-base/squeeze-b100w100: frames 75 last 75 positive 9 max +0.0186 J (frame 75, stored 0.0806 J) final -0.03242 J over-threshold [75] NB5 FAIL
+extend32/squeeze-b100w100: frames 80 last 80 positive 8 max +1.91e-05 J (frame 68, stored 0.105 J) final -0.05214 J over-threshold [] NB5 PASS
+extend64/squeeze-b100w100: frames 80 last 80 positive 8 max +1.91e-05 J (frame 68, stored 0.105 J) final -0.05214 J over-threshold [] NB5 PASS
+stag64/squeeze-b100w100: frames 80 last 80 positive 8 max +1.91e-05 J (frame 68, stored 0.105 J) final -0.05214 J over-threshold [] NB5 PASS
+ref-b64/squeeze-b100w100: frames 80 last 80 positive 9 max +0.00134 J (frame 75, stored 0.0731 J) final -0.05064 J over-threshold [75] NB5 FAIL
+ref-acc/squeeze-b100w100: frames 80 last 80 positive 9 max +0.00132 J (frame 75, stored 0.0731 J) final -0.05067 J over-threshold [75] NB5 FAIL
+ledger-h/squeeze-b100w100-s4: frames 80 last 80 positive 7 max +1.06e-05 J (frame 69, stored 0.105 J) final -0.05008 J over-threshold [] NB5 PASS
+ledger-h/squeeze-b100w100-s8: frames 80 last 80 positive 7 max +7.69e-06 J (frame 70, stored 0.103 J) final -0.04805 J over-threshold [] NB5 PASS
+NB5 jump threshold 0.0001 J
+extend32/squeeze-b100w100: frames 420 last 420 positive 24 max +1.99e-05 J (frame 100, stored 0.0527 J) final -0.05858 J over-threshold [] NB5 PASS
+ref-acc/squeeze-b100w100: frames 420 last 420 positive 26 max +0.00132 J (frame 75, stored 0.0731 J) final -0.05713 J over-threshold [75] NB5 FAIL
+ledger-h/squeeze-b100w100-s4: frames 420 last 420 positive 23 max +1.06e-05 J (frame 69, stored 0.105 J) final -0.05344 J over-threshold [] NB5 PASS
+ledger-h/squeeze-b100w100-s8: frames 420 last 420 positive 24 max +7.69e-06 J (frame 70, stored 0.103 J) final -0.04978 J over-threshold [] NB5 PASS
+NB5 jump threshold 0.0001 J
+policy-base/rebound-0.04-2: frames 69 last 69 positive 1 max +4.34e-18 J (frame 2, stored 2.12e-28 J) final -0.002733 J over-threshold [] NB5 PASS
+extend32/rebound-0.04-2: frames 69 last 69 positive 1 max +4.34e-18 J (frame 2, stored 2.12e-28 J) final -0.002733 J over-threshold [] NB5 PASS
+ra13-base/rebound-0.04-2: frames 72 last 72 positive 4 max +0.004 J (frame 5, stored 0.00389 J) final 0.005882 J over-threshold [4, 5, 7] NB5 FAIL
+ra13-b64/rebound-0.04-2: frames 69 last 69 positive 1 max +4.34e-18 J (frame 2, stored 2.12e-28 J) final -0.002733 J over-threshold [] NB5 PASS
+ra13-extend32/rebound-0.04-2: frames 69 last 69 positive 1 max +4.34e-18 J (frame 2, stored 2.12e-28 J) final -0.00244 J over-threshold [] NB5 PASS
+ra13-stag64/rebound-0.04-2: frames 69 last 69 positive 1 max +4.34e-18 J (frame 2, stored 2.12e-28 J) final -0.002412 J over-threshold [] NB5 PASS
+h scaling (tolerance 1e-9 m, budget 64): sum of positive per-frame increments in frames 62-73 and 88-107
+  h=1/240 ref-acc/squeeze-b100w100: 0.000108 J, 0.00021 J, largest 1.96e-05 J
+  h=1/480 ledger-h/squeeze-b100w100-s4: 5.49e-05 J, 0.000113 J, largest 1.06e-05 J
+  h=1/960 ledger-h/squeeze-b100w100-s8: 2.82e-05 J, 5.75e-05 J, largest 7.69e-06 J
