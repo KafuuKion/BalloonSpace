@@ -332,9 +332,9 @@ BFD开时combo照常完成，0交叉、0拆分、0反三角，最小地面间隙
 
 `RX7 RX8 RX9 RX10 RX11 RX12 RX13 RX14 RX16 RX17 R101 R110 RB19 RB20 RB21 RB22 RB23 RB24 RB25 RB26 RB27 RB28 RB29 RB30 RB36 RB37 RB43 RB44 RB45 RB46 RY6 RY7 RY8 RY9 RY11 RY12`
 
-命令（任务标识P3-INTEG-BFD-FIX-RED，在合并了本分支的worktree里运行，日志首行写HEAD）：
+命令（任务标识P3-INTEG-BFD-FIX-RED，在合并了本分支的worktree里运行，日志首行写HEAD）。须等P3-INTEG-BFD-RED结束后再运行：两次运行同时占4路会互相拖慢，且旧版`run-math.sh`的构建目录固定为`$TMPDIR/balloon-v2-integ-bfd/math`，两次运行会互相删改同名红控的源码与二进制。本命令另用`MATH_SCRATCH`指定`balloon-v2-integ-bfd-fix/math`，与全量运行的目录分开；P3-INTEG-BFD-RED结束前也不要把本分支合入`v2-integ-bfd-2026-09-24`的worktree，那里每个红控开始时才读取源码与diff，中途换文件会让后面的红控跑在新源码上。
 
-`cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-integ-bfd-fix-2026-09-25 && M=data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-bfd-2026-09-24/math && (echo "P3-INTEG-BFD-FIX-RED commit $(git rev-parse --short HEAD) start $(date '+%F %T')"; SKIP_GREEN=1 JOBS=4 RED_LIST="RX7 RX8 RX9 RX10 RX11 RX12 RX13 RX14 RX16 RX17 R101 R110 RB19 RB20 RB21 RB22 RB23 RB24 RB25 RB26 RB27 RB28 RB29 RB30 RB36 RB37 RB43 RB44 RB45 RB46 RY6 RY7 RY8 RY9 RY11 RY12" bash $M/run-math.sh; echo "P3-INTEG-BFD-FIX-RED end $(date '+%F %T')") 2>&1 | tee $M/run-math-fix-red-$(date +%Y%m%d-%H%M).log`
+`cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-integ-bfd-fix-2026-09-25 && M=data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-bfd-2026-09-24/math && (echo "P3-INTEG-BFD-FIX-RED commit $(git rev-parse --short HEAD) start $(date '+%F %T')"; MATH_SCRATCH="${TMPDIR:-/tmp}/balloon-v2-integ-bfd-fix/math" SKIP_GREEN=1 JOBS=4 RED_LIST="RX7 RX8 RX9 RX10 RX11 RX12 RX13 RX14 RX16 RX17 R101 R110 RB19 RB20 RB21 RB22 RB23 RB24 RB25 RB26 RB27 RB28 RB29 RB30 RB36 RB37 RB43 RB44 RB45 RB46 RY6 RY7 RY8 RY9 RY11 RY12" bash $M/run-math.sh; echo "P3-INTEG-BFD-FIX-RED end $(date '+%F %T')") 2>&1 | tee $M/run-math-fix-red-$(date +%Y%m%d-%H%M).log`
 
 若要全部273个在合并结果上重跑，用「全量红控」一节的命令（在本分支上约4.5至5小时）。
 
@@ -344,6 +344,18 @@ BFD开时combo照常完成，0交叉、0拆分、0反三角，最小地面间隙
 - 重定基每个有变质量的段都执行一次，每次是O(n)的参考重算，没有计时。
 - W73(d)与W69(c)一样，残差由气体输入的数值误差决定，开关能量（约1e-4J）小于残差，闭合只保证没有破坏一阶收敛，记账由(c)逐段核对。
 - 动态复跑只有wall与combo各一条，BFD开时的差别是整体开关的读数，没有按成分归因。
+
+### 审查F1：重跑命令与全量运行共用构建目录
+
+独立审查指出，`run-math.sh`的构建目录固定为`$TMPDIR/balloon-v2-integ-bfd/math`，`red()`对每个红控先`rm -rf`再打补丁、编译、运行。若在P3-INTEG-BFD-RED结束前从终端启动上面的P3-INTEG-BFD-FIX-RED命令，两次运行用同一目录，RX7至RX17、RB19至RB46、RY6至RY12会互相删改源码与二进制，结果可能是编译错误、跑错补丁或误报`CHECK FAILED (no FAIL)`，而原来的命令没有写须等全量运行结束。
+
+此条成立，修改如下：
+
+- `run-math.sh`的构建目录改为`${MATH_SCRATCH:-${TMPDIR:-/tmp}/balloon-v2-integ-bfd/math}`，默认值不变，所以全量运行的命令与目录不受影响；脚本头注释写明两次运行不得共用该目录。
+- 上面的重跑命令加`MATH_SCRATCH="${TMPDIR:-/tmp}/balloon-v2-integ-bfd-fix/math"`，并写明须等P3-INTEG-BFD-RED结束后再运行，结束前也不要把本分支合入全量运行所在的worktree。
+- 进展记录（main上的handoff文件）里交出此命令的地方不在本分支，由编排者同步同一条说明与新命令。
+
+本分支此前的单独验证没有与全量运行冲突：执行者的会话里`TMPDIR`指向会话自己的scratchpad，那些红控建在scratchpad下的`balloon-v2-integ-bfd/math`，全量运行的目录（`/var/folders/.../T/balloon-v2-integ-bfd/math`）里没有RX、RB19至RB46或RY的目录（审查在02:52的`ls`也是如此）。修改后的验证：`MATH_SCRATCH`指向scratchpad下的`f1-check/math`，`SKIP_GREEN=1 NAMED_ONLY=1 RED_LIST="RY11"`运行，RY11照常使W73变红，构建目录只出现在`f1-check/math`，全量运行的目录前后都是同样的条目、没有RY11（`math/selfcheck-named-gates.log`末段）。`regen.sh`的输出目录`$TMPDIR/balloon-v2-integ-bfd/regen`不在交出的命令里，全量运行也不用它，未改。
 
 ## 提交
 

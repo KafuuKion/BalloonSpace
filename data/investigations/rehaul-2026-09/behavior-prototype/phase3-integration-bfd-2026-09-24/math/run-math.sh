@@ -15,7 +15,8 @@
 # "FAIL <gate> " line for every named gate of the registry (not the exit code).
 # Optional: RED_LIST="RY1 RB3" runs only those, SKIP_GREEN=1 skips the green runs, SKIP_RED=1 skips the red controls,
 # NAMED_ONLY=1 runs each red control only on its named gates (WORLD_TESTS_ONLY; the single-gate self tests, the full run
-# leaves it unset), JOBS (default 4) sets the parallel red controls. Every red log is written as math/red-<name>.log when
+# leaves it unset), JOBS (default 4) sets the parallel red controls, MATH_SCRATCH sets the build directory (default
+# $TMPDIR/balloon-v2-integ-bfd/math). Every red log is written as math/red-<name>.log when
 # that control ends. Full run: 273 red controls of about 3 to 3.5 minutes each (build about 2 minutes, all 129 gates about
 # 2 minutes single-threaded), about 3.5 to 4 hours with JOBS=4.
 set -euo pipefail
@@ -23,7 +24,9 @@ set -euo pipefail
 MATH="$(cd "$(dirname "$0")" && pwd)"
 PROTOTYPE="$(cd "$MATH/../.." && pwd)"
 ROOT="$(cd "$PROTOTYPE/../../../.." && pwd)"
-SCRATCH="${TMPDIR:-/tmp}/balloon-v2-integ-bfd/math"
+# MATH_SCRATCH overrides the build directory. Two runs must never share it: red() deletes and rebuilds $SCRATCH/<name>
+# for every control, so a second run on the same directory overwrites the other run's patched sources and binaries.
+SCRATCH="${MATH_SCRATCH:-${TMPDIR:-/tmp}/balloon-v2-integ-bfd/math}"
 mkdir -p "$SCRATCH/module-cache"
 export VECLIB_MAXIMUM_THREADS=1
 SOURCES="Kernel.swift P3ContactMath.swift P3GasMediumMath.swift WorldGas.swift World.swift"

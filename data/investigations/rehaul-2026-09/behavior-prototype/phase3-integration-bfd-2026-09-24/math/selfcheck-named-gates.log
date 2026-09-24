@@ -128,3 +128,5 @@ RX7: W62 FAILs, then the next gate W63 traps on a World precondition (-O build, 
     run alone with the same binary: WORLD_TESTS_ONLY=W63 traps (exit 133); WORLD_TESTS_ONLY=W66 FAILs: (i) the admission piece must build the frames of x0 after the transitions: 0 vs 2 (cross 2); WORLD_TESTS_ONLY=W67 traps
 RX16: RESULT passed=128 failed=1 total=129 | named: W67 | ok
     FAIL W67 one ledger over the rows of friction, hands, pair states and gas: (e) frictionDissipation of every piece must equal the independent value of its frozen frames: worst relative 1.0
+# Review F1 (2026-09-25 02:54:52 to 02:56:49, commit 41d6658 plus the MATH_SCRATCH override in run-math.sh): MATH_SCRATCH=<session scratchpad>/f1-check/math SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST="RY11" run-math.sh (Accelerate single-threaded), while P3-INTEG-BFD-RED was running in the other worktree. The control was built only under f1-check/math (entries RY11, module-cache); $TMPDIR/balloon-v2-integ-bfd/math of the full run had the same 83 listing lines before and after and no RY11 directory.
+RY11: RESULT passed=0 failed=1 total=1 | W73 | named: W73 | ok
