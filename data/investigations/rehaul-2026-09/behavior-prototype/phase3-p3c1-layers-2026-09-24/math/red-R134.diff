@@ -1,0 +1,20 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2496,8 +2496,6 @@
+         // input; the re-split jump below covers only pairs admitted before this piece.
+         // Phase 3 C-a: the filter commands take effect here, every pair changes state (excluded, deferred, admitted) in the
+         // fixed order of `advancePairStates`, and the switched and removed energies at x0 are booked with this piece.
+-        let transitions = trial.advancePairStates(x0: x0, frames: frames0)
+-        let admissions = transitions.externalAdmissions
+         let diagnostics = configuration.diagnostics
+         var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
+         if diagnostics.ledger && intervals != windowIntervals {
+@@ -2539,6 +2537,8 @@
+             guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
+             z = found
+         }
++        let transitions = trial.advancePairStates(x0: x0, frames: frames0)
++        let admissions = transitions.externalAdmissions
+         let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1)
+         guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }
+         let x = x0.indices.map { b in

@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2302,7 +2302,6 @@
+             var probe = kernel
+             probe.setGrab(nil)
+             probe.setFill(fill)
+-            probe.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+             var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
+             var dofCount = 0
+             for particle in dofByParticle.indices where probe.state.inverseMasses[particle] > 0.0 {

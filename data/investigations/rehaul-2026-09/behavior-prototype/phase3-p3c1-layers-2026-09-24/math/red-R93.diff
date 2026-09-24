@@ -1,0 +1,15 @@
+--- a/P3ContactMath.swift
++++ b/P3ContactMath.swift
+@@ -326,9 +326,9 @@
+         let along = linearJacobian(particles: particles, coefficients: weights, direction: n, dofByParticle: dofByParticle)
+         let across = linearJacobian(particles: particles, coefficients: weights, direction: n.perpendicularCCW, dofByParticle: dofByParticle)
+         return P3Contribution(
+-            energy: energy,
+-            baseGradient: along.map { GlobalEnergyJacobianEntry(dof: $0.dof, value: forceCap * $0.value) },
+-            rows: across.isEmpty ? [] : [GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: forceCap / r, jacobian: across)]
++            energy: 0.5 * min(forceCap, stiffness * r) * r,
++            baseGradient: along.map { GlobalEnergyJacobianEntry(dof: $0.dof, value: 0.5 * forceCap * $0.value) },
++            rows: across.isEmpty ? [] : [GlobalLowRankRow(firstDerivative: 0.0, secondDerivative: 0.5 * forceCap / r, jacobian: across)]
+         )
+     }
+ }

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2598,7 +2598,7 @@
+         diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }
+         diagnostic.windowIntervals = intervals
+         diagnostic.pairAdmissions = admissions
+-        diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) } + transitions.admissionEnergy
++        diagnostic.admissionEnergy = 0.0 * admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) } + transitions.admissionEnergy
+         diagnostic.deferredPairs = deferredExternalPairs
+         transitions.apply(to: &diagnostic, world: self)
+         diagnostic.polylineLegs = accepted.polylineLegs

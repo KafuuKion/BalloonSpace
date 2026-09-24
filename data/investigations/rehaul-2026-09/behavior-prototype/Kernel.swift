@@ -847,13 +847,15 @@ public enum BoundaryCCD {
 
     /// Earliest contact fraction over an explicit edge list in a shared index space. Pairs of two edges with a negative
     /// owner (static external geometry) are skipped, same-owner pairs are tested only when `includeSameOwner` is true,
-    /// and pairs sharing a topological vertex are skipped exactly as in `earliestContact`.
+    /// pairs of two different owners are skipped when `ownerPairAllowed` returns false for them (nil: every pair is
+    /// tested), and pairs sharing a topological vertex are skipped exactly as in `earliestContact`.
     static func earliestContactFraction(
         positions: [Vec2],
         displacements: [Vec2],
         edges: [(i0: Int, i1: Int)],
         owners: [Int],
-        includeSameOwner: Bool
+        includeSameOwner: Bool,
+        ownerPairAllowed: ((Int, Int) -> Bool)? = nil
     ) -> Double? {
         precondition(positions.count == displacements.count && edges.count == owners.count)
         var earliest: Double?
@@ -862,6 +864,7 @@ public enum BoundaryCCD {
             do {
                 if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
                 if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
+                if let allowed = ownerPairAllowed, owners[firstIndex] != owners[secondIndex], !allowed(owners[firstIndex], owners[secondIndex]) { continue }
                 let second = edges[secondIndex]
                 if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
                 let lengthScale = pairLengthScale(
@@ -894,7 +897,8 @@ public enum BoundaryCCD {
         displacements: [Vec2],
         edges: [(i0: Int, i1: Int)],
         owners: [Int],
-        includeSameOwner: Bool
+        includeSameOwner: Bool,
+        ownerPairAllowed: ((Int, Int) -> Bool)? = nil
     ) -> (fraction: Double, point: Int, edge0: Int, edge1: Int)? {
         precondition(positions.count == displacements.count && edges.count == owners.count)
         var earliest: (fraction: Double, point: Int, edge0: Int, edge1: Int)?
@@ -903,6 +907,7 @@ public enum BoundaryCCD {
             do {
                 if owners[firstIndex] < 0 && owners[secondIndex] < 0 { continue }
                 if owners[firstIndex] == owners[secondIndex] && !includeSameOwner { continue }
+                if let allowed = ownerPairAllowed, owners[firstIndex] != owners[secondIndex], !allowed(owners[firstIndex], owners[secondIndex]) { continue }
                 let second = edges[secondIndex]
                 if first.i0 == second.i0 || first.i0 == second.i1 || first.i1 == second.i0 || first.i1 == second.i1 { continue }
                 let lengthScale = pairLengthScale(

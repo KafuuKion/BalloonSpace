@@ -98,6 +98,9 @@ struct WindowKeyframe {
 struct KinematicWindow {
     let radius: Double
     let keyframes: [WindowKeyframe]
+    /// Layer the window blocks (1.x `WindowObstacle.layer`, `.normal` for an ordinary window): its pair with a body exists
+    /// only while the body is in this layer (phase 3 design C.2).
+    var layer: WorldLayer = .normal
 
     /// Maximum Hausdorff deviation of the circumscribed polygon from the true rounded rectangle (m).
     static let geometryTolerance = 0.25 * SelfContactBarrier.activationDistance
@@ -470,6 +473,8 @@ enum WorldInputError: Error, Equatable {
     case nonzeroDampingRate(body: Int)
     /// A friction coefficient is negative or not finite, or the creep speed is not positive and finite.
     case invalidFriction
+    /// `layers` does not have one entry per body.
+    case invalidLayers
 }
 
 enum WorldStopReason: String {
@@ -604,6 +609,19 @@ struct WorldSegmentDiagnostic {
     /// applied to D_fric): Sum_q mu*lambda_q*f1(|s_q(x1)|)*sgn(s_q(x1))*c_q, c_q the prescribed part of s_q(x1) (the
     /// window or polyline nodes' W1 - W0); positive when the geometry does positive work (NaN with the ledger off).
     var frictionInputWork: Double = 0.0
+    /// Phase 3 C-a (`World.advancePairStates`): pair transitions at the start of this piece in their fixed order, the
+    /// potential of admitted pairs removed there (-E_pair(x0) summed, J, <= 0; `admissionEnergy` holds the admitted ones,
+    /// body-external, body-body and ground), the separation potential E_sep(x0) switched on in body pairs entering the
+    /// deferred state (input, J, >= 0) and removed from deferred pairs that were admitted or excluded (negative input, J,
+    /// <= 0), the committed layers, the deferred body pairs after the piece and the separation potential E_sep(x1) stored
+    /// in them (segmentState; NaN when off).
+    var pairTransitions: [WorldPairTransition] = []
+    var releaseEnergy: Double = 0.0
+    var separationAdmission: Double = 0.0
+    var separationRelease: Double = 0.0
+    var layers: [WorldLayer] = []
+    var deferredBodyPairs: Int = 0
+    var separationEnergy: Double = 0.0
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -627,6 +645,8 @@ enum WorldPairBlock: String {
     case obstacleInsideBodyMaterial
     /// No crossing or containment, but some distance is zero (the contact energy is infinite).
     case touching
+    /// Body pair only: a boundary vertex of one body lies in the other's material (phase 3 C-a).
+    case materialContainment
 }
 
 /// Insertion (deferral) or admission of one body-window pair.
@@ -674,6 +694,8 @@ struct WorldFrozenSegment {
     var inputGrabs: [GrabConstraint?] = []
     /// Hand anchors [kind][body] the failed piece took at its end (targets at t1).
     var inputHands: [[HandAnchor?]] = []
+    /// Layers, removal flags and pair admissions the failed piece took after its start transitions (phase 3 C-a).
+    var inputPairFilter: WorldPairFilter?
 }
 
 struct WorldStepResult {
@@ -830,10 +852,17 @@ struct World {
     private(set) var inputStartGrabs: [GrabConstraint?]
     /// Phase 3 B grab and move anchors, their target channels and the committed hand inputs; written with the body state.
     private(set) var hands: HandInputs
+    /// Phase 3 C-a pair filter (design C.2, C.3): committed layer and removal flag of every body, the admission of every
+    /// body pair [a][b] (symmetric) and of every body's ground pair, the filter commands waiting for the next piece start and
+    /// every transition in order. A pair is excluded while its filter fails, deferred while the filter holds and it is not
+    /// admitted, admitted otherwise (`WorldPairState`); admitted implies the filter holds. Written with the body state.
+    private(set) var pairFilter: WorldPairFilter
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
 
-    init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil) throws {
+    /// `layers` (default all `.normal`) is the committed layer of every body; the initial state is checked strictly only for
+    /// the pairs whose filter holds (a restored state may overlap a body of another layer).
+    init(bodies kernels: [Kernel], configuration: WorldConfiguration = WorldConfiguration(), weightRatios: [Double]? = nil, layers: [WorldLayer]? = nil) throws {
         guard configuration.selfContact == .disabled || configuration.selfContact == .boundaryIntegratedBarrier else {
             throw WorldInputError.unsupportedSelfContact
         }
@@ -841,6 +870,7 @@ struct World {
             throw WorldInputError.invalidQuadratureSpacing
         }
         guard weightRatios.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidWeightRatio(body: -1) }
+        guard layers.map({ $0.count == kernels.count }) ?? true else { throw WorldInputError.invalidLayers }
         var bodies: [WorldBody] = []
         for (index, kernel) in kernels.enumerated() {
             guard configuration.inflationReferenceMode == .sharedGeometry
@@ -896,8 +926,12 @@ struct World {
         self.inputStartFills = kernels.map(\.fill)
         self.inputStartGrabs = kernels.map(\.grab)
         self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count)
+        self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
         self.quadratures = configuration.obstacles.map {
             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)
+        }
+        for b in bodies.indices {
+            for k in 0..<externalCount where !externalPairFilter(body: b, external: k, pairFilter) { pairAdmitted[b][k] = false }
         }
         try validateInitialState()
     }
@@ -946,14 +980,14 @@ struct World {
     private func validateInitialState() throws {
         let positions = bodies.map(\.kernel.state.positions)
         for a in bodies.indices {
-            for b in bodies.indices where b > a {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
                 if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
                     throw WorldInputError.boundariesIntersect(first: a, second: b)
                 }
             }
         }
         for a in bodies.indices {
-            for b in bodies.indices where b != a {
+            for b in bodies.indices where b != a && pairFilter.bodyAdmitted[a][b] {
                 if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: bodies[b].kernel.reference.rings, positions: positions[b]) }) {
                     throw WorldInputError.materialContainment(inner: a, outer: b)
                 }
@@ -962,7 +996,7 @@ struct World {
         for (k, frame) in committedExternal.enumerated() {
             let vertices = frame.corners.map { frame.nodes[$0] }
             let ring = [Ring(indices: Array(vertices.indices), role: .outer)]
-            for a in bodies.indices {
+            for a in bodies.indices where pairAdmitted[a][k] {
                 if Self.ringSetsIntersect(ring, vertices, bodies[a].kernel.reference.rings, positions[a]) {
                     throw WorldInputError.obstacleIntersectsBody(obstacle: k, body: a)
                 }
@@ -1425,6 +1459,7 @@ struct World {
         for first in layout.bodyIndices.indices {
             for second in layout.bodyIndices.indices where second > first {
                 if !Self.boxesOverlap(boxes[first], boxes[second], margin: h0) { continue }
+                if !pairFilter.bodyAdmitted[layout.bodyIndices[first]][layout.bodyIndices[second]] { continue }
                 counts.crossRows += Self.addContact(crossContact(layout: layout, positions: positions, first: first, second: second), to: &total)
             }
         }
@@ -1435,7 +1470,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for body in layout.bodyIndices.indices where boxes[body].lower.y - ground.y < h0 {
+            for body in layout.bodyIndices.indices where boxes[body].lower.y - ground.y < h0 && pairFilter.groundAdmitted[layout.bodyIndices[body]] {
                 let contact = groundContact(layout: layout, positions: positions, body: body, ground: ground)
                 total.energy += contact.energy
                 for (dof, value) in contact.gradient { total.gradient[dof] += value }
@@ -1444,6 +1479,7 @@ struct World {
             }
         }
         addHandTerms(layout: layout, positions: positions, to: &total)
+        addSeparationTerms(layout: layout, positions: positions, to: &total)
         if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
         return (total, counts)
     }
@@ -1477,7 +1513,7 @@ struct World {
         var fraction = BoundaryCCD.earliestContactFraction(
             positions: positions, displacements: displacements,
             edges: layout.ccdEdges, owners: layout.ccdOwners,
-            includeSameOwner: configuration.selfContact != .disabled
+            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout)
         )
         if !layout.windowEdges.isEmpty {
             for list in windowCCDLists(layout: layout, positions: positions, displacements: displacements, external: external ?? committedExternal) {
@@ -1487,7 +1523,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for sources in layout.bodySources {
+            for (k, sources) in layout.bodySources.enumerated() where pairFilter.groundAdmitted[layout.bodyIndices[k]] {
                 for q in sources where layout.dofByParticle[q] >= 0 {
                     let gap = positions[q].y - ground.y
                     let dy = displacements[q].y
@@ -1722,7 +1758,7 @@ struct World {
             return current
         }
         for a in bodies.indices {
-            for b in bodies.indices where b > a && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
+            for b in bodies.indices where b > a && bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(initialBoxes[a], initialBoxes[b], margin: h0) {
                 parent[root(b)] = root(a)
             }
         }
@@ -1761,7 +1797,7 @@ struct World {
             search: for i in groups.indices {
                 for j in groups.indices where j > i {
                     for a in groups[i] {
-                        for b in groups[j] where Self.boxesOverlap(pathBox(a), pathBox(b), margin: h0) {
+                        for b in groups[j] where bodyPairFilter(a, b, pairFilter) && Self.boxesOverlap(pathBox(a), pathBox(b), margin: h0) {
                             mergePair = (i, j)
                             break search
                         }
@@ -1801,7 +1837,7 @@ struct World {
             return .invalidTopology
         }
         for a in bodies.indices {
-            for b in bodies.indices where b > a {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
                 if Self.ringSetsIntersect(bodies[a].kernel.reference.rings, positions[a], bodies[b].kernel.reference.rings, positions[b]) {
                     return .crossBodyIntersection
                 }
@@ -1818,7 +1854,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for b in bodies.indices where positions[b].contains(where: { $0.y <= ground.y }) { return .groundPenetration }
+            for b in bodies.indices where pairFilter.groundAdmitted[b] && positions[b].contains(where: { $0.y <= ground.y }) { return .groundPenetration }
         }
         return nil
     }
@@ -1857,7 +1893,7 @@ struct World {
     func earliestSpaceTimeEvent(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]? = nil) -> SpaceTimeEvent? {
         var event = BoundaryCCD.earliestContactEvent(
             positions: positions, displacements: displacements, edges: layout.ccdEdges, owners: layout.ccdOwners,
-            includeSameOwner: configuration.selfContact != .disabled
+            includeSameOwner: configuration.selfContact != .disabled, ownerPairAllowed: ccdOwnerFilter(layout: layout)
         ).map { SpaceTimeEvent(fraction: $0.fraction, point: $0.point, edge0: $0.edge0, edge1: $0.edge1) }
         if !layout.windowEdges.isEmpty {
             for list in windowCCDLists(layout: layout, positions: positions, displacements: displacements, external: external ?? committedExternal) {
@@ -1868,7 +1904,7 @@ struct World {
             }
         }
         if let ground = configuration.ground {
-            for sources in layout.bodySources {
+            for (k, sources) in layout.bodySources.enumerated() where pairFilter.groundAdmitted[layout.bodyIndices[k]] {
                 for q in sources {
                     let gap = positions[q].y - ground.y
                     let dy = displacements[q].y
@@ -2283,7 +2319,10 @@ struct World {
                     && BoundaryCCD.earliestContactFraction(positions: path.positions, displacements: path.displacements, edges: list.edges, owners: list.owners, includeSameOwner: false) != nil
             }
         }
-        let selected = layout.ccdEdges.indices.filter { layout.ccdOwners[$0] >= 0 || layout.ccdOwners[$0] == -1 - k }
+        let selected = layout.ccdEdges.indices.filter {
+            let owner = layout.ccdOwners[$0]
+            return owner >= 0 ? pairAdmitted[layout.bodyIndices[owner]][k] : owner == -1 - k
+        }
         return BoundaryCCD.earliestContactFraction(
             positions: path.positions, displacements: path.displacements, edges: selected.map { layout.ccdEdges[$0] },
             owners: selected.map { min(layout.ccdOwners[$0], 0) }, includeSameOwner: false
@@ -2438,7 +2477,7 @@ struct World {
         let k = externalCount - 1
         let frames = committedExternal
         let positions = bodies.map(\.kernel.state.positions)
-        for b in bodies.indices {
+        for b in bodies.indices where externalPairFilter(body: b, external: k, pairFilter) {
             let check = pairBlock(body: b, external: k, positions: positions, frames: frames)
             pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
         }
@@ -2537,16 +2576,10 @@ struct World {
         // A deferred pair is admitted at the piece start where it is strictly legal; from then on it takes part in the seed,
         // the Newton energy, the CCD and the acceptance of this piece. The potential it switches on at x0 is booked as an
         // input; the re-split jump below covers only pairs admitted before this piece.
-        var admissions: [WorldPairEvent] = []
-        for b in bodies.indices {
-            for k in 0..<externalCount where !trial.pairAdmitted[b][k] {
-                let check = trial.pairBlock(body: b, external: k, positions: x0, frames: frames0)
-                if check.block != nil { continue }
-                trial.pairAdmitted[b][k] = true
-                admissions.append(WorldPairEvent(time: time, body: b, external: k, admitted: true, block: nil, energy: check.energy))
-            }
-        }
-        trial.pairEvents.append(contentsOf: admissions)
+        // Phase 3 C-a: the filter commands take effect here, every pair changes state (excluded, deferred, admitted) in the
+        // fixed order of `advancePairStates`, and the switched and removed energies at x0 are booked with this piece.
+        let transitions = trial.advancePairStates(x0: x0, frames: frames0)
+        let admissions = transitions.externalAdmissions
         let diagnostics = configuration.diagnostics
         var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
         if diagnostics.ledger && intervals != windowIntervals {
@@ -2573,6 +2606,7 @@ struct World {
             record.inputFills = trial.bodies.map(\.kernel.fill)
             record.inputGrabs = trial.bodies.map(\.kernel.grab)
             record.inputHands = trial.hands.anchors
+            record.inputPairFilter = trial.pairFilter
             return .failed(record)
         }
         let z: [[Vec2]]
@@ -2651,8 +2685,9 @@ struct World {
         diagnostic.windowRectangles = configuration.windows.map { $0.rectangle(at: t1) }
         diagnostic.windowIntervals = intervals
         diagnostic.pairAdmissions = admissions
-        diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) }
-        diagnostic.deferredPairs = pairAdmitted.reduce(0) { $0 + $1.filter { !$0 }.count }
+        diagnostic.admissionEnergy = admissions.reduce(0.0) { $0 + ($1.energy ?? 0.0) } + transitions.admissionEnergy
+        diagnostic.deferredPairs = deferredExternalPairs
+        transitions.apply(to: &diagnostic, world: self)
         diagnostic.polylineLegs = accepted.polylineLegs
         diagnostic.chordEvent = accepted.polylineLegs > 0 ? accepted.chord?.event : nil
         diagnostic.inputTime = inputTime
@@ -2779,7 +2814,7 @@ struct World {
         var crossGap: Double?
         let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
         for a in bodies.indices {
-            for b in bodies.indices where b > a {
+            for b in bodies.indices where b > a && pairFilter.bodyAdmitted[a][b] {
                 let gap = min(
                     Self.minimumGap(points: bodies[a].boundaryVertices.map { bodyPositions[a][$0] }, rings: bodies[b].kernel.reference.rings, positions: bodyPositions[b]),
                     Self.minimumGap(points: bodies[b].boundaryVertices.map { bodyPositions[b][$0] }, rings: bodies[a].kernel.reference.rings, positions: bodyPositions[a])
@@ -2805,7 +2840,7 @@ struct World {
         }
         var groundGap: Double?
         if let ground = configuration.ground {
-            for b in bodies.indices {
+            for b in bodies.indices where pairFilter.groundAdmitted[b] {
                 let gap = bodies[b].boundaryVertices.map { bodyPositions[b][$0].y - ground.y }.min() ?? .infinity
                 groundGap = min(groundGap ?? gap, gap)
                 counts.groundRows += groundContact(layout: layout, positions: positions, body: b, ground: ground).rows.count
@@ -3458,5 +3493,379 @@ extension World {
             let sign: Double = s > 0.0 ? 1.0 : (s < 0.0 ? -1.0 : 0.0)
             return total + row.mu * row.frame.normalForce * SmoothCoulomb.f1(abs(s), epsilon: row.epsilon) * sign * c
         }
+    }
+}
+
+// MARK: Phase 3 C-a layer filter, pair states and the separation potential (design C.2, C.3)
+
+/// Layer of a body (1.x `BalloonLayer`): behind the windows, the window layer, in front of the windows.
+enum WorldLayer: Int, Sendable {
+    case back
+    case normal
+    case front
+}
+
+/// State of one object pair (design C.2): `excluded` while its filter fails, `deferred` while the filter holds but the
+/// pair has not been strictly legal at a piece start, `admitted` in the energy, the CCD and the acceptance check.
+enum WorldPairState: String, Sendable {
+    case excluded
+    case deferred
+    case admitted
+}
+
+/// A pair of the World: two bodies (a < b), a body and an external geometry (polyline or window), a body and the ground.
+enum WorldPairKey: Equatable, Sendable {
+    case bodies(Int, Int)
+    case external(body: Int, external: Int)
+    case ground(body: Int)
+}
+
+/// One pair transition at a piece start, booked with that piece. `switchedEnergy` is the contact potential the transition
+/// switches on (+E_pair(x0) on admission) or removes (-E_pair(x0) when an admitted pair is excluded), 0 otherwise;
+/// `separationSwitched` is the separation potential of a body pair switched on when it enters the deferred state
+/// (+E_sep(x0)) or removed when it leaves it (-E_sep(x0), 0 at admission, where the domains are disjoint). `block` tells
+/// why a pair entering the deferred state is not strictly legal at x0.
+struct WorldPairTransition: Equatable, Sendable {
+    var time: Double
+    var pair: WorldPairKey
+    var from: WorldPairState
+    var to: WorldPairState
+    var block: WorldPairBlock?
+    var switchedEnergy: Double
+    var separationSwitched: Double
+}
+
+/// Filter inputs and pair admissions of the World (design C.3). Filters: two bodies interact while they share a layer and
+/// neither is being removed; a body and a window while the body is in the window's layer (a removing body keeps its
+/// windows, as in 1.x); a body and a polyline or the ground (the screen-boundary class) while the body is not being
+/// removed, whatever its layer. The admissions of body-external pairs stay in `World.pairAdmitted`.
+struct WorldPairFilter {
+    var layers: [WorldLayer]
+    var removing: [Bool]
+    /// [a][b], symmetric; the diagonal is unused.
+    var bodyAdmitted: [[Bool]]
+    var groundAdmitted: [Bool]
+    /// Layer and removal commands waiting for the next piece start (a failed piece leaves them waiting).
+    var pendingLayers: [WorldLayer?]
+    var pendingRemoving: [Bool?]
+    /// Every transition in order (body pairs, then body-external pairs, then ground pairs at each piece start).
+    var transitions: [WorldPairTransition] = []
+
+    init(layers: [WorldLayer]) {
+        self.layers = layers
+        removing = Array(repeating: false, count: layers.count)
+        bodyAdmitted = layers.indices.map { a in layers.indices.map { b in layers[a] == layers[b] } }
+        groundAdmitted = Array(repeating: true, count: layers.count)
+        pendingLayers = Array(repeating: nil, count: layers.count)
+        pendingRemoving = Array(repeating: nil, count: layers.count)
+    }
+}
+
+/// Pair transitions of one piece start (`World.advancePairStates`), filled into its diagnostic.
+struct WorldPairTransitionRecord {
+    var transitions: [WorldPairTransition] = []
+    /// Body-external admissions in the phase-2 event form (`WorldSegmentDiagnostic.pairAdmissions`).
+    var externalAdmissions: [WorldPairEvent] = []
+    /// Admission energy of body-body and ground pairs (the body-external ones are in `externalAdmissions`).
+    var admissionEnergy = 0.0
+    var releaseEnergy = 0.0
+    var separationAdmission = 0.0
+    var separationRelease = 0.0
+
+    func apply(to diagnostic: inout WorldSegmentDiagnostic, world: World) {
+        diagnostic.pairTransitions = transitions
+        diagnostic.releaseEnergy = releaseEnergy
+        diagnostic.separationAdmission = separationAdmission
+        diagnostic.separationRelease = separationRelease
+        diagnostic.layers = world.pairFilter.layers
+        diagnostic.deferredBodyPairs = world.deferredBodyPairs.count
+        diagnostic.separationEnergy = world.configuration.diagnostics.segmentState
+            ? world.separationEnergy(positions: world.bodies.map(\.kernel.state.positions)) : .nan
+    }
+}
+
+extension World {
+    // MARK: Filters and states
+
+    func bodyPairFilter(_ a: Int, _ b: Int, _ filter: WorldPairFilter) -> Bool {
+        filter.layers[a] == filter.layers[b] && !filter.removing[a] && !filter.removing[b]
+    }
+
+    func externalPairFilter(body b: Int, external k: Int, _ filter: WorldPairFilter) -> Bool {
+        k < configuration.obstacles.count ? !filter.removing[b] : filter.layers[b] == configuration.windows[k - configuration.obstacles.count].layer
+    }
+
+    func groundPairFilter(body b: Int, _ filter: WorldPairFilter) -> Bool { !filter.removing[b] }
+
+    private static func state(filter: Bool, admitted: Bool) -> WorldPairState {
+        admitted ? .admitted : (filter ? .deferred : .excluded)
+    }
+
+    func pairState(_ a: Int, _ b: Int) -> WorldPairState {
+        Self.state(filter: bodyPairFilter(a, b, pairFilter), admitted: pairFilter.bodyAdmitted[a][b])
+    }
+
+    func pairState(body b: Int, external k: Int) -> WorldPairState {
+        Self.state(filter: externalPairFilter(body: b, external: k, pairFilter), admitted: pairAdmitted[b][k])
+    }
+
+    func groundPairState(body b: Int) -> WorldPairState {
+        Self.state(filter: groundPairFilter(body: b, pairFilter), admitted: pairFilter.groundAdmitted[b])
+    }
+
+    var layers: [WorldLayer] { pairFilter.layers }
+
+    /// Deferred body pairs (a < b) in ascending order.
+    var deferredBodyPairs: [(Int, Int)] {
+        var pairs: [(Int, Int)] = []
+        for a in bodies.indices {
+            for b in bodies.indices where b > a && !pairFilter.bodyAdmitted[a][b] && bodyPairFilter(a, b, pairFilter) { pairs.append((a, b)) }
+        }
+        return pairs
+    }
+
+    var deferredExternalPairs: Int {
+        bodies.indices.reduce(0) { total, b in
+            total + (0..<externalCount).filter { !pairAdmitted[b][$0] && externalPairFilter(body: b, external: $0, pairFilter) }.count
+        }
+    }
+
+    // MARK: Commands (the one transition interface; P3-H retreat and P3-G connections issue the same commands)
+
+    /// Layer command: takes effect at the next piece start together with the pair transitions it causes, and is committed
+    /// with that piece (a failed piece leaves it waiting), so a snapshot never shows a layer with the other layer's pairs.
+    mutating func setLayer(_ layer: WorldLayer, body: Int) {
+        pairFilter.pendingLayers[body] = layer
+    }
+
+    /// Removal command (1.x `isRemoving`), taking effect like `setLayer`.
+    mutating func setRemoving(_ removing: Bool, body: Int) {
+        pairFilter.pendingRemoving[body] = removing
+    }
+
+    // MARK: Strict legality of a body pair
+
+    /// First reason the body pair (a, b) is not strictly legal at `positions` (boundary intersection, a boundary vertex of
+    /// one in the other's material: containment; a body inside the other's hole is legal), or nil with E_AB there
+    /// (infinite: touching).
+    func bodyPairBlock(_ a: Int, _ b: Int, positions: [[Vec2]]) -> (block: WorldPairBlock?, energy: Double?) {
+        let ringsA = bodies[a].kernel.reference.rings, ringsB = bodies[b].kernel.reference.rings
+        if Self.ringSetsIntersect(ringsA, positions[a], ringsB, positions[b]) { return (.boundariesIntersect, nil) }
+        if bodies[a].boundaryVertices.contains(where: { Self.pointInMaterial(positions[a][$0], rings: ringsB, positions: positions[b]) })
+            || bodies[b].boundaryVertices.contains(where: { Self.pointInMaterial(positions[b][$0], rings: ringsA, positions: positions[a]) }) {
+            return (.materialContainment, nil)
+        }
+        let energy = bodyPairEnergy(a, b, positions: positions)
+        return energy.isFinite ? (nil, energy) : (.touching, nil)
+    }
+
+    /// E_AB of bodies a and b at `positions` (whether or not the pair is admitted).
+    func bodyPairEnergy(_ a: Int, _ b: Int, positions: [[Vec2]]) -> Double {
+        let layout = makeLayout(bodyIndices: [a, b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[a], positions[b]], external: [])
+        return crossContact(layout: layout, positions: island, first: 0, second: 1).energy
+    }
+
+    /// E_ground of body b at `positions` (whether or not the pair is admitted); infinite at or below the ground.
+    func groundPairEnergy(_ b: Int, positions: [[Vec2]]) -> Double {
+        guard let ground = configuration.ground else { return 0.0 }
+        let layout = makeLayout(bodyIndices: [b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[b]], external: [])
+        return groundContact(layout: layout, positions: island, body: 0, ground: ground).energy
+    }
+
+    // MARK: Separation potential of deferred body pairs
+
+    /// E_sep = P_sep Hub(A_ov; A_c) of the pair (a, b): P_sep = F_sep / l_ref with l_ref = 2 sqrt(A_normal / pi) of the
+    /// smaller body (A_normal: its normal reference area), F_sep = 0.1 N, A_c = 1 cm^2 (P3ContactMath defaults).
+    func separationPotential(_ a: Int, _ b: Int) -> SeparationPotential {
+        SeparationPotential(
+            pressure: SeparationPotential.pressure(normalAreas: [bodies[a].kernel.reference.fillCurve.normalArea, bodies[b].kernel.reference.fillCurve.normalArea]),
+            saturationArea: SeparationPotential.defaultSaturationArea
+        )
+    }
+
+    /// E_sep of every deferred body pair of the island, in the island index space (local pairs ascending): A_ov is the
+    /// overlap of the two material domains (outer rings minus holes) with its exact vertex Jacobian (P3ContactMath
+    /// `PolygonOverlapMath`); the quadratic segment gives one Schur row on grad A_ov, the linear segment only the gradient
+    /// (design C.2 drops the Hessian of A_ov itself). It enters no CCD and no acceptance check.
+    func separationContributions(layout: IslandLayout, positions: [Vec2]) -> [P3Contribution] {
+        var terms: [P3Contribution] = []
+        for first in layout.bodyIndices.indices {
+            for second in layout.bodyIndices.indices where second > first {
+                let a = layout.bodyIndices[first], b = layout.bodyIndices[second]
+                guard !pairFilter.bodyAdmitted[a][b] && bodyPairFilter(a, b, pairFilter) else { continue }
+                let overlap = PolygonOverlapMath.overlap(positions: positions, first: layout.bodyRings[first], second: layout.bodyRings[second])
+                if overlap.area <= 0.0 { continue }
+                terms.append(separationPotential(a, b).evaluate(overlap: overlap, dofByParticle: layout.dofByParticle))
+            }
+        }
+        return terms
+    }
+
+    func addSeparationTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {
+        for contribution in separationContributions(layout: layout, positions: positions) {
+            system.energy += contribution.energy
+            for entry in contribution.baseGradient {
+                system.gradient[entry.dof] += entry.value
+                system.baseGradient[entry.dof] += entry.value
+            }
+            for row in contribution.rows {
+                for entry in row.jacobian { system.gradient[entry.dof] += row.firstDerivative * entry.value }
+                system.lowRankRows.append(row)
+            }
+        }
+    }
+
+    /// E_sep of the deferred pair (a, b) at `positions` (0 when the material domains do not overlap).
+    func separationEnergy(_ a: Int, _ b: Int, positions: [[Vec2]]) -> Double {
+        let layout = makeLayout(bodyIndices: [a, b], external: [])
+        let island = islandPositions(layout: layout, bodyPositions: [positions[a], positions[b]], external: [])
+        let overlap = PolygonOverlapMath.overlap(positions: island, first: layout.bodyRings[0], second: layout.bodyRings[1])
+        return overlap.area > 0.0 ? separationPotential(a, b).energy(area: overlap.area) : 0.0
+    }
+
+    /// Sum of E_sep over the deferred body pairs at `positions`.
+    func separationEnergy(positions: [[Vec2]]) -> Double {
+        deferredBodyPairs.reduce(0.0) { $0 + separationEnergy($1.0, $1.1, positions: positions) }
+    }
+
+    // MARK: CCD pair filter
+
+    /// Owner-pair filter of the CCD edge list of `layout` (owners: local body index, or -1-k for polyline k): only admitted
+    /// body pairs and admitted body-polyline pairs are tested. Nil when every such pair of the island is admitted, so the
+    /// CCD is then the unfiltered one (bitwise the phase-2 path). Window CCD lists filter their own pairs.
+    func ccdOwnerFilter(layout: IslandLayout) -> ((Int, Int) -> Bool)? {
+        let bodyIndices = layout.bodyIndices
+        let polylines = configuration.obstacles.count
+        let allAdmitted = bodyIndices.allSatisfy { a in
+            bodyIndices.allSatisfy { b in a == b || pairFilter.bodyAdmitted[a][b] } && (0..<polylines).allSatisfy { pairAdmitted[a][$0] }
+        }
+        if allAdmitted { return nil }
+        let bodyAdmitted = pairFilter.bodyAdmitted
+        let externalAdmitted = pairAdmitted
+        return { first, second in
+            if first >= 0 && second >= 0 { return bodyAdmitted[bodyIndices[first]][bodyIndices[second]] }
+            let (owner, external) = first >= 0 ? (first, second) : (second, first)
+            return externalAdmitted[bodyIndices[owner]][-1 - external]
+        }
+    }
+
+    // MARK: Transitions at a piece start
+
+    /// Applies the waiting filter commands on the trial and moves every pair to its new state at the piece start x0, in
+    /// the fixed order body pairs (a < b ascending), body-external pairs (body, then external ascending), ground pairs
+    /// (body ascending):
+    /// - admitted -> excluded: the pair's potential leaves at once, -E_pair(x0) is booked as `releaseEnergy`;
+    /// - deferred -> excluded: a body pair's E_sep(x0) leaves, booked as `separationRelease`;
+    /// - excluded -> deferred: recorded with the reason it is not strictly legal at x0, if so; a body pair's E_sep(x0) is
+    ///   switched on and booked as `separationAdmission` (the same switch rule as `admissionEnergy`);
+    /// - deferred -> admitted when strictly legal at x0 (boundaries apart, no material containment, finite E_pair): the
+    ///   potential switched on is booked as `admissionEnergy`, a body pair's E_sep(x0) (0 there) as `separationRelease`.
+    /// Positions and velocities are not touched: only forces jump.
+    mutating func advancePairStates(x0: [[Vec2]], frames: [ExternalFrame]) -> WorldPairTransitionRecord {
+        let before = pairFilter
+        for b in bodies.indices {
+            if let layer = pairFilter.pendingLayers[b] { pairFilter.layers[b] = layer }
+            if let removing = pairFilter.pendingRemoving[b] { pairFilter.removing[b] = removing }
+            pairFilter.pendingLayers[b] = nil
+            pairFilter.pendingRemoving[b] = nil
+        }
+        var record = WorldPairTransitionRecord()
+        func add(_ pair: WorldPairKey, _ from: WorldPairState, _ to: WorldPairState, block: WorldPairBlock? = nil, switched: Double = 0.0, separation: Double = 0.0) {
+            record.transitions.append(WorldPairTransition(time: time, pair: pair, from: from, to: to, block: block, switchedEnergy: switched, separationSwitched: separation))
+        }
+        for a in bodies.indices {
+            for b in bodies.indices where b > a {
+                let old = Self.state(filter: bodyPairFilter(a, b, before), admitted: before.bodyAdmitted[a][b])
+                if !bodyPairFilter(a, b, pairFilter) {
+                    switch old {
+                    case .admitted:
+                        let energy = bodyPairEnergy(a, b, positions: x0)
+                        record.releaseEnergy -= energy
+                        add(.bodies(a, b), old, .excluded, switched: -energy)
+                    case .deferred:
+                        let energy = separationEnergy(a, b, positions: x0)
+                        record.separationRelease -= energy
+                        add(.bodies(a, b), old, .excluded, separation: -energy)
+                    case .excluded:
+                        break
+                    }
+                    pairFilter.bodyAdmitted[a][b] = false
+                    pairFilter.bodyAdmitted[b][a] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let check = bodyPairBlock(a, b, positions: x0)
+                let separation = separationEnergy(a, b, positions: x0)
+                if old == .excluded {
+                    record.separationAdmission += separation
+                    add(.bodies(a, b), .excluded, .deferred, block: check.block, separation: separation)
+                }
+                guard check.block == nil, let energy = check.energy else { continue }
+                record.admissionEnergy += energy
+                record.separationRelease -= separation
+                pairFilter.bodyAdmitted[a][b] = true
+                pairFilter.bodyAdmitted[b][a] = true
+                add(.bodies(a, b), .deferred, .admitted, switched: energy, separation: -separation)
+            }
+        }
+        for b in bodies.indices {
+            for k in 0..<externalCount {
+                let old = Self.state(filter: externalPairFilter(body: b, external: k, before), admitted: pairAdmitted[b][k])
+                if !externalPairFilter(body: b, external: k, pairFilter) {
+                    if old == .admitted {
+                        let layout = makeLayout(bodyIndices: [b], external: frames)
+                        let island = islandPositions(layout: layout, bodyPositions: [x0[b]], external: frames)
+                        let energy = externalContact(layout: layout, positions: island, body: 0, obstacle: k, external: frames).energy
+                        record.releaseEnergy -= energy
+                        add(.external(body: b, external: k), old, .excluded, switched: -energy)
+                    } else if old == .deferred {
+                        add(.external(body: b, external: k), old, .excluded)
+                    }
+                    pairAdmitted[b][k] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let check = pairBlock(body: b, external: k, positions: x0, frames: frames)
+                if old == .excluded {
+                    add(.external(body: b, external: k), .excluded, .deferred, block: check.block)
+                    pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
+                }
+                guard check.block == nil else { continue }
+                pairAdmitted[b][k] = true
+                let event = WorldPairEvent(time: time, body: b, external: k, admitted: true, block: nil, energy: check.energy)
+                record.externalAdmissions.append(event)
+                pairEvents.append(event)
+                add(.external(body: b, external: k), .deferred, .admitted, switched: check.energy ?? 0.0)
+            }
+        }
+        if configuration.ground != nil {
+            for b in bodies.indices {
+                let old = Self.state(filter: groundPairFilter(body: b, before), admitted: before.groundAdmitted[b])
+                if !groundPairFilter(body: b, pairFilter) {
+                    if old == .admitted {
+                        let energy = groundPairEnergy(b, positions: x0)
+                        record.releaseEnergy -= energy
+                        add(.ground(body: b), old, .excluded, switched: -energy)
+                    } else if old == .deferred {
+                        add(.ground(body: b), old, .excluded)
+                    }
+                    pairFilter.groundAdmitted[b] = false
+                    continue
+                }
+                if old == .admitted { continue }
+                let below = x0[b].contains { $0.y <= configuration.ground!.y }
+                let energy = below ? Double.infinity : groundPairEnergy(b, positions: x0)
+                let block: WorldPairBlock? = below ? .bodyInsideObstacle : (energy.isFinite ? nil : .touching)
+                if old == .excluded { add(.ground(body: b), .excluded, .deferred, block: block) }
+                guard block == nil else { continue }
+                record.admissionEnergy += energy
+                pairFilter.groundAdmitted[b] = true
+                add(.ground(body: b), .deferred, .admitted, switched: energy)
+            }
+        }
+        pairFilter.transitions.append(contentsOf: record.transitions)
+        return record
     }
 }

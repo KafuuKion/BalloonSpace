@@ -2,7 +2,8 @@ import Foundation
 import Accelerate
 
 // Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45, the perf-opt batch gates W46-W51, the
-// phase 3 batch P3-B hand gates G1-G9 and the phase 3 batch P3-A friction gates W52-W61.
+// phase 3 batch P3-B hand gates G1-G9, the phase 3 batch P3-A friction gates W52-W61 and the phase 3 batch P3-C1 layer
+// and pair-state gates C1-C3, C7-C12.
 // Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
@@ -5608,6 +5609,761 @@ private func testG9PinnedAndDiagnostics() throws {
     print("G9 pinnedBitwiseFree=true grabKept=true diagnosticsOffBitwise=true readingsOn=\(on.readings) stateHash=\(on.hash)")
 }
 
+// MARK: Phase 3 C-a layer filter, pair states and the separation potential (design C.4 C1-C3, CD1 precondition)
+
+/// Layer disc: 24-gon of radius r fanned to its centre, mu 60 N/m, 2 g per particle (M = 0.05 kg for 24 + 1 particles),
+/// tau 0.04; fixed particles get zero velocity.
+private func layerDisc(center: Vec2, radius: Double = 0.02, count: Int = 24, velocity: Vec2 = .zero, fixed: Set<Int> = [], airDrag: Double = 0.0) throws -> Kernel {
+    let velocities = (0...count).map { fixed.contains($0) ? Vec2.zero : velocity }
+    return try fanKernel(boundary: circle(center: center, radius: radius, count: count), center: center, mu: 60.0, mass: 2e-3,
+                         velocities: velocities, fixed: fixed, airDrag: airDrag, tau: 0.04)
+}
+
+private func translated(_ kernel: Kernel, by offset: Vec2) -> Kernel {
+    var moved = kernel
+    moved.state.positions = kernel.state.positions.map { $0 + offset }
+    moved.state.previousPositions = moved.state.positions
+    return moved
+}
+
+/// Overlap area of the material domains of two bodies (P3ContactMath, the function the World uses).
+private func materialOverlap(_ a: [Vec2], _ ringsA: [Ring], _ b: [Vec2], _ ringsB: [Ring]) -> PolygonOverlap {
+    let n = a.count
+    return PolygonOverlapMath.overlap(positions: a + b, first: ringsA, second: ringsB.map { Ring(indices: $0.indices.map { $0 + n }, role: $0.role) })
+}
+
+private func overlapArea(_ world: World, _ a: Int, _ b: Int) -> Double {
+    materialOverlap(world.bodies[a].kernel.state.positions, world.bodies[a].kernel.reference.rings, world.bodies[b].kernel.state.positions, world.bodies[b].kernel.reference.rings).area
+}
+
+/// Offset s along +x of `b` (placed at its own positions + s) at which its material overlap with `a` is `target`
+/// (bisection on [0, range], the overlap decreasing in s).
+private func overlapOffset(_ target: Double, a: Kernel, b: Kernel, range: Double) -> Double {
+    var lower = 0.0, upper = range
+    for _ in 0..<80 {
+        let middle = 0.5 * (lower + upper)
+        let area = materialOverlap(a.state.positions, a.reference.rings, b.state.positions.map { $0 + Vec2(x: middle, y: 0.0) }, b.reference.rings).area
+        if area > target { lower = middle } else { upper = middle }
+    }
+    return 0.5 * (lower + upper)
+}
+
+/// E_sep closed form: P_sep Hub(A; A_c), P_sep = F_sep / (2 sqrt(A_small / pi)), F_sep = 0.1 N, A_c = 1 cm^2.
+private func separationClosedForm(area: Double, normalAreas: [Double]) -> (energy: Double, pressure: Double, slope: Double) {
+    let pressure = 0.1 / (2.0 * sqrt(normalAreas.min()! / Double.pi))
+    let ac = 1e-4
+    let hub = area <= ac ? area * area / (2.0 * ac) : area - 0.5 * ac
+    return (pressure * hub, pressure, pressure * min(area / ac, 1.0))
+}
+
+private func kineticEnergy(_ world: World) -> Double {
+    world.bodies.reduce(0.0) { total, body in
+        total + zip(body.kernel.state.velocities, body.kernel.state.inverseMasses).reduce(0.0) { $0 + ($1.1 > 0.0 ? 0.5 * $1.0.lengthSquared / $1.1 : 0.0) }
+    }
+}
+
+private func sameState(_ a: World, _ bodyA: Int, _ b: World, _ bodyB: Int) -> Bool {
+    a.bodies[bodyA].kernel.state.positions == b.bodies[bodyB].kernel.state.positions && a.bodies[bodyA].kernel.state.velocities == b.bodies[bodyB].kernel.state.velocities
+}
+
+private func testC1LayersDoNotInteract() throws {
+    // (a) Two round normal bodies in different layers: A (back) starts 56 mm into B (normal) and moves through it at
+    // 0.5 m/s, zero gravity. Every frame both are bitwise the bodies alone; the pair enters no island, seed, row or check.
+    let asset = try loadAsset("round")
+    let roundA = try assetKernel(asset, positions: asset.materialNormal.map { $0 + Vec2(x: -0.25, y: 0.0) }, velocity: Vec2(x: 0.5, y: 0.0))
+    let roundB = try assetKernel(asset)
+    var world = try World(bodies: [roundA, roundB], layers: [.back, .normal])
+    var aloneA = try World(bodies: [roundA])
+    var aloneB = try World(bodies: [roundB])
+    try expect(world.pairState(0, 1) == .excluded && overlapArea(world, 0, 1) > 0.0, "the rounds must start overlapping in different layers")
+    for frame in 0..<30 {
+        let r = world.step(gravity: .zero), ra = aloneA.step(gravity: .zero), rb = aloneB.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess && ra.stopReason.isSuccess && rb.stopReason.isSuccess, "rounds frame \(frame): \(r.stopReason)")
+        try expect(r.segments.allSatisfy { $0.islands == [[0], [1]] && $0.crossRows == 0 && $0.seedConstraints == 0 && $0.outer.allSatisfy { $0.crossRows == 0 } && $0.pairTransitions.isEmpty },
+                   "rounds frame \(frame): the excluded pair must enter no island, seed or row")
+        try expect(sameState(world, 0, aloneA, 0) && sameState(world, 1, aloneB, 0), "rounds frame \(frame): each round must move bitwise as alone")
+    }
+    let roundOverlap = overlapArea(world, 0, 1)
+    // (b) Windows of another layer: disc A (back) runs through a normal window, disc B (normal) through a back window, both
+    // at 0.3 m/s; each is bitwise the disc alone without windows. (c) A back disc against a back window is blocked.
+    let normalWindow = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.025, right: 0.08, bottom: -0.05, top: 0.05))])
+    var backWindow = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.025, right: 0.08, bottom: 0.25, top: 0.35))])
+    backWindow.layer = .back
+    let discA = try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))
+    let discB = try layerDisc(center: Vec2(x: 0.0, y: 0.3), velocity: Vec2(x: 0.3, y: 0.0))
+    var windowed = try World(bodies: [discA, discB], configuration: WorldConfiguration(windows: [normalWindow, backWindow]), layers: [.back, .normal])
+    var aloneDiscA = try World(bodies: [discA]), aloneDiscB = try World(bodies: [discB])
+    try expect(windowed.pairState(body: 0, external: 0) == .excluded && windowed.pairState(body: 0, external: 1) == .admitted
+               && windowed.pairState(body: 1, external: 0) == .admitted && windowed.pairState(body: 1, external: 1) == .excluded, "window pair states")
+    for frame in 0..<24 {
+        let r = windowed.step(gravity: .zero)
+        _ = aloneDiscA.step(gravity: .zero)
+        _ = aloneDiscB.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments.allSatisfy { $0.externalRows == 0 && $0.outer.allSatisfy { $0.externalRows == 0 } }, "windows frame \(frame): \(r.stopReason)")
+        try expect(sameState(windowed, 0, aloneDiscA, 0) && sameState(windowed, 1, aloneDiscB, 0), "windows frame \(frame): each disc must move bitwise as alone")
+    }
+    let insideA = windowed.bodies[0].kernel.state.positions.map(\.x).max()! - 0.025
+    var blocked = try World(bodies: [discB], configuration: WorldConfiguration(windows: [backWindow]), layers: [.back])
+    var rows = 0
+    var gap = Double.infinity
+    for frame in 0..<24 {
+        let r = blocked.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess, "blocked frame \(frame): \(r.stopReason)")
+        rows = max(rows, r.segments.map(\.externalRows).max()!)
+        gap = min(gap, r.segments.compactMap(\.minimumExternalGap).min() ?? .infinity)
+    }
+    let blockedRight = blocked.bodies[0].kernel.state.positions.map(\.x).max()!
+    try expect(rows > 0 && gap > 0.0 && blockedRight < 0.025 && centroidVelocity(blocked.bodies[0].kernel.state).x < 0.0,
+               "a back disc must be stopped by a back window: rows \(rows), gap \(gap), right \(blockedRight)")
+    print("C1 rounds: frames=30 bitwise=true islandsSeparate=true endOverlap=\(roundOverlap)m2 | windows: frames=24 bitwise=true discAInsideNormalWindow=\(insideA)m | sameLayer: rows=\(rows) minGap=\(gap) right=\(blockedRight) vx=\(centroidVelocity(blocked.bodies[0].kernel.state).x)")
+}
+
+private func testC2BodyPairDeferral() throws {
+    // Design C2: A (back) overlaps B (normal) by 10, 50 or 200 mm^2 at rest, zero gravity; A returns to the normal layer.
+    // The first piece defers the pair (excluded -> deferred, boundaries intersect) and switches on E_sep(x0); while
+    // deferred no barrier row, no seed constraint and the two discs share one island; every piece start before the
+    // admission is not strictly legal and the first strictly legal one admits the pair and books E_AB(x0); after it 0.5 s
+    // with a positive gap and no crossing. Failure: not admitted within 2 s.
+    var summary: [String] = []
+    for target in [10e-6, 50e-6, 200e-6] {
+        let a = try layerDisc(center: .zero)
+        let s = overlapOffset(target, a: a, b: a, range: 0.04)
+        let b = translated(a, by: Vec2(x: s, y: 0.0))
+        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        let normalAreas = [a.reference.fillCurve.normalArea, b.reference.fillCurve.normalArea]
+        let closed = separationClosedForm(area: overlapArea(world, 0, 1), normalAreas: normalAreas)
+        world.setLayer(.normal, body: 0)
+        try expect(world.layers == [.back, .normal] && world.pairState(0, 1) == .excluded, "\(target): the command waits for the next piece start")
+        var admittedAt: Int?
+        var pieces = 0
+        var maxCentroidSpeed = 0.0
+        var minGap = Double.infinity
+        var admissionEnergy = 0.0
+        while pieces < 600 {
+            let x0 = world.bodies.map(\.kernel.state.positions)
+            let check = world.bodyPairBlock(0, 1, positions: x0)
+            let r = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(r.stopReason.isSuccess && r.segments.count == 1, "\(target) piece \(pieces): \(r.stopReason)")
+            let segment = r.segments[0]
+            if pieces == 0 {
+                let expected = [WorldPairTransition(time: 0.0, pair: .bodies(0, 1), from: .excluded, to: .deferred, block: .boundariesIntersect, switchedEnergy: 0.0, separationSwitched: world.separationEnergy(0, 1, positions: x0))]
+                try expect(segment.pairTransitions == expected && segment.separationAdmission == expected[0].separationSwitched && world.layers == [.normal, .normal],
+                           "\(target): the first piece must defer the pair and book E_sep(x0): \(segment.pairTransitions)")
+                try expect(abs(segment.separationAdmission - closed.energy) <= 1e-12 * closed.energy, "\(target): E_sep(x0) \(segment.separationAdmission) vs closed form \(closed.energy)")
+            }
+            let admission = segment.pairTransitions.first { $0.to == .admitted }
+            if admittedAt == nil {
+                if let admission {
+                    guard check.block == nil, let energy = check.energy, energy.isFinite else { throw TestFailure.assertion("\(target): admitted at a piece start that is not strictly legal: \(check)") }
+                    try expect(admission.from == .deferred && admission.switchedEnergy == energy && admission.separationSwitched == 0.0 && segment.admissionEnergy == energy && segment.separationRelease == 0.0,
+                               "\(target): the admission must book E_AB(x0) = \(energy): \(admission)")
+                    admittedAt = pieces
+                    admissionEnergy = energy
+                } else {
+                    try expect(check.block != nil, "\(target) piece \(pieces): a strictly legal piece start must admit the pair at once")
+                    try expect(segment.islands == [[0, 1]] && segment.crossRows == 0 && segment.outer.allSatisfy { $0.crossRows == 0 } && segment.seedConstraints == 0 && segment.deferredBodyPairs == 1,
+                               "\(target) piece \(pieces): the deferred pair must share one island without barrier rows or seed constraints")
+                }
+            } else {
+                try expect(world.pairState(0, 1) == .admitted && world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil && (segment.minimumCrossGap ?? 0.0) > 0.0,
+                           "\(target) piece \(pieces): after admission the discs must not cross")
+                minGap = min(minGap, segment.minimumCrossGap!)
+            }
+            for body in world.bodies { maxCentroidSpeed = max(maxCentroidSpeed, centroidVelocity(body.kernel.state).length) }
+            pieces += 1
+            if let at = admittedAt, pieces - at > 120 { break }
+        }
+        guard let at = admittedAt else { throw TestFailure.assertion("\(target): the pair must separate and be admitted within 2 s") }
+        try expect(at < 480, "\(target): admitted after 2 s (piece \(at))")
+        summary.append("A_ov=\(target) E_sep0=\(closed.energy) admittedAtPiece=\(at) (t=\(Double(at) * hSegment)s) admissionEnergy=\(admissionEnergy) maxCentroidSpeed=\(maxCentroidSpeed) minGapAfter=\(minGap)")
+    }
+    // (b) A back disc whose tip is 0.5 h (1e-3 h) from B's tip returns to the normal layer: strictly legal at once, so the
+    // first piece start defers and admits it and books E_AB(x0) > 0; the discs are pushed apart with no more than that.
+    for gapFraction in [0.5, 1e-3] {
+        let a = try layerDisc(center: .zero)
+        let b = translated(a, by: Vec2(x: 0.04 + gapFraction * hContact, y: 0.0))
+        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        let e0 = world.bodyPairEnergy(0, 1, positions: world.bodies.map(\.kernel.state.positions))
+        world.setLayer(.normal, body: 0)
+        var booked = 0.0
+        var gap = Double.infinity
+        for piece in 0..<48 {
+            let r = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(r.stopReason.isSuccess, "gap \(gapFraction)h piece \(piece): \(r.stopReason)")
+            let segment = r.segments[0]
+            if piece == 0 {
+                try expect(segment.pairTransitions == [
+                    WorldPairTransition(time: 0.0, pair: .bodies(0, 1), from: .excluded, to: .deferred, block: nil, switchedEnergy: 0.0, separationSwitched: 0.0),
+                    WorldPairTransition(time: 0.0, pair: .bodies(0, 1), from: .deferred, to: .admitted, block: nil, switchedEnergy: e0, separationSwitched: -0.0),
+                ], "gap \(gapFraction)h: the first piece start must defer and admit the pair with E_AB(x0): \(segment.pairTransitions)")
+            }
+            booked += segment.admissionEnergy + segment.separationAdmission + segment.separationRelease + segment.releaseEnergy
+            gap = min(gap, segment.minimumCrossGap ?? .infinity)
+        }
+        let stored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        let kinetic = kineticEnergy(world)
+        let apart = centroidVelocity(world.bodies[1].kernel.state).x - centroidVelocity(world.bodies[0].kernel.state).x
+        try expect(e0 > 0.0 && e0.isFinite && booked == e0 && gap > 0.0 && kinetic + stored <= e0 && apart > 0.0,
+                   "gap \(gapFraction)h: pushed apart with no more than E0: E0 \(e0), booked \(booked), KE \(kinetic) + stored \(stored), gap \(gap), apart \(apart)")
+        summary.append("near gap=\(gapFraction)h E0=\(e0) endKE=\(kinetic) endStored=\(stored) separating=\(apart) minGap=\(gap)")
+    }
+    // (c) A back disc approaching B at 1 m/s with 2 mm between the tips returns to the normal layer: the pair is admitted
+    // at the first piece start and takes part in that piece's seed (the piece moves A 4.2 mm, more than the gap), so the
+    // first piece has seed constraints and no split, and the discs never cross.
+    do {
+        let a = try layerDisc(center: .zero, velocity: Vec2(x: 1.0, y: 0.0))
+        let b = try layerDisc(center: Vec2(x: 0.042, y: 0.0))
+        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        world.setLayer(.normal, body: 0)
+        var firstSeed = 0
+        var splits = 0
+        var gap = Double.infinity
+        for piece in 0..<48 {
+            let r = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(r.stopReason.isSuccess, "approach piece \(piece): \(r.stopReason)")
+            splits += r.splits
+            if piece == 0 {
+                try expect(r.segments.count == 1 && r.segments[0].pairTransitions.map(\.to) == [.deferred, .admitted] && r.segments[0].seedConstraints > 0,
+                           "approach: the pair admitted at the piece start must be in that piece's seed: pieces \(r.segments.count), seed \(r.segments.map(\.seedConstraints)), \(r.segments.map(\.pairTransitions))")
+                firstSeed = r.segments[0].seedConstraints
+            }
+            gap = min(gap, r.segments.compactMap(\.minimumCrossGap).min() ?? .infinity)
+            try expect(world.endStateViolation(world.bodies.map(\.kernel.state.positions)) == nil, "approach piece \(piece): crossing")
+        }
+        try expect(splits == 0 && gap > 0.0, "approach: splits \(splits), gap \(gap)")
+        summary.append("approach 1m/s: firstPieceSeedConstraints=\(firstSeed) splits=0 minGap=\(gap)")
+    }
+    // (d) A small disc (r 8 mm) wholly inside B's material (r 30 mm, 36 edges), centred and 10 mm off centre, returns to the
+    // normal layer: the boundaries do not intersect, so the first piece defers the pair with materialContainment, and no
+    // piece start where a boundary vertex of A lies in B's material (checked here independently) admits it. E_sep then
+    // only squeezes A (A_ov = area(A), no net force): the pair stays deferred (design C.5, left to P3-H).
+    for offset in [0.0, 0.01] {
+        let a = try layerDisc(center: Vec2(x: offset, y: 0.0), radius: 0.008)
+        let b = try layerDisc(center: .zero, radius: 0.03, count: 36)
+        var world = try World(bodies: [a, b], layers: [.back, .normal])
+        let ringsA = a.reference.rings, ringsB = b.reference.rings
+        let area0 = Geometry.netArea(positions: a.state.positions, rings: ringsA)
+        world.setLayer(.normal, body: 0)
+        var containedPieces = 0
+        for piece in 0..<240 {
+            let x0 = world.bodies.map(\.kernel.state.positions)
+            let contained = world.bodies[0].boundaryVertices.contains { World.pointInMaterial(x0[0][$0], rings: ringsB, positions: x0[1]) }
+            let r = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(r.stopReason.isSuccess && r.segments.count == 1, "contained \(offset) piece \(piece): \(r.stopReason)")
+            if piece == 0 {
+                let expected = [WorldPairTransition(time: 0.0, pair: .bodies(0, 1), from: .excluded, to: .deferred, block: .materialContainment, switchedEnergy: 0.0, separationSwitched: world.separationEnergy(0, 1, positions: x0))]
+                try expect(contained && r.segments[0].pairTransitions == expected, "contained \(offset): the first piece must defer the pair with materialContainment: \(r.segments[0].pairTransitions)")
+            }
+            if contained {
+                containedPieces += 1
+                try expect(world.pairState(0, 1) != .admitted, "contained \(offset) piece \(piece): a body inside the other's material must not be admitted")
+            }
+        }
+        let positions = world.bodies.map(\.kernel.state.positions)
+        let areaRatio = Geometry.netArea(positions: positions[0], rings: ringsA) / area0
+        summary.append("contained offset=\(offset) containedPieces=\(containedPieces)/240 state=\(world.pairState(0, 1)) areaRatio=\(areaRatio) E_sep=\(world.separationEnergy(0, 1, positions: positions)) centroidSpeedA=\(centroidVelocity(world.bodies[0].kernel.state).length)")
+    }
+    print("C2 " + summary.joined(separator: " | "))
+}
+
+private func testC3ExclusionReleases() throws {
+    // Design C3: an admitted pair switched to another layer (or a removing body leaving the ground) is excluded at the next
+    // piece start: its potential leaves at once and releaseEnergy = -E_pair(x0); positions are not touched (only forces
+    // jump) and the pair then takes part in nothing. (a) two discs colliding, (b) a disc pressed on a window, (c) a disc
+    // resting on the ground.
+    var summary: [String] = []
+    func pressUntilContact(_ world: inout World, rows: (WorldSegmentDiagnostic) -> Int, label: String) throws {
+        var streak = 0
+        for piece in 0..<240 {
+            let r = world.step(dt: hSegment, substeps: 1, gravity: world.configuration.ground == nil ? .zero : Vec2(x: 0.0, y: -gStandard))
+            try expect(r.stopReason.isSuccess, "\(label) piece \(piece): \(r.stopReason)")
+            streak = rows(r.segments[0]) > 0 ? streak + 1 : 0
+            if streak == 3 { return }
+        }
+        throw TestFailure.assertion("\(label): no sustained contact")
+    }
+    func excludeStep(_ world: inout World, expected: Double, pair: WorldPairKey, label: String) throws -> WorldSegmentDiagnostic {
+        let x0 = world.bodies.map(\.kernel.state.positions)
+        let t0 = world.time
+        let speed = world.bodies.map { $0.kernel.state.velocities.map(\.length).max()! }.max()!
+        let r = world.step(dt: hSegment, substeps: 1, gravity: world.configuration.ground == nil ? .zero : Vec2(x: 0.0, y: -gStandard))
+        try expect(r.stopReason.isSuccess, "\(label): \(r.stopReason)")
+        let segment = r.segments[0]
+        try expect(expected > 0.0 && segment.pairTransitions == [WorldPairTransition(time: t0, pair: pair, from: .admitted, to: .excluded, block: nil, switchedEnergy: -expected, separationSwitched: 0.0)]
+                   && segment.releaseEnergy == -expected, "\(label): release must be -E_pair(x0) = \(-expected): \(segment.pairTransitions) \(segment.releaseEnergy)")
+        let jump = zip(world.bodies, x0).map { body, start in zip(body.kernel.state.previousPositions, start).allSatisfy { $0 == $1 } }
+        let moved = zip(world.bodies, x0).map { maxDistance($0.kernel.state.positions, $1) }.max()!
+        try expect(jump.allSatisfy { $0 } && moved <= 2.0 * speed * hSegment, "\(label): positions must stay continuous: moved \(moved) vs speed h \(speed * hSegment)")
+        return segment
+    }
+    // (a)
+    var discs = try World(bodies: [try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0)), try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0))])
+    try pressUntilContact(&discs, rows: \.crossRows, label: "discs")
+    let eAB = discs.bodyPairEnergy(0, 1, positions: discs.bodies.map(\.kernel.state.positions))
+    discs.setLayer(.front, body: 0)
+    let cut = try excludeStep(&discs, expected: eAB, pair: .bodies(0, 1), label: "discs")
+    try expect(cut.islands == [[0], [1]] && discs.pairState(0, 1) == .excluded, "discs: the excluded pair must leave the island")
+    for piece in 0..<24 {
+        let r = discs.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments[0].crossRows == 0, "discs after piece \(piece): \(r.stopReason)")
+    }
+    summary.append("discs E_AB(x0)=\(eAB) overlapAfter=\(overlapArea(discs, 0, 1))")
+    // (b)
+    let window = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.021, right: 0.08, bottom: -0.05, top: 0.05))])
+    var pressed = try World(bodies: [try layerDisc(center: .zero, velocity: Vec2(x: 0.2, y: 0.0))], configuration: WorldConfiguration(windows: [window]))
+    try pressUntilContact(&pressed, rows: \.externalRows, label: "window")
+    let layout = pressed.makeLayout(bodyIndices: [0])
+    let eAW = pressed.externalContact(layout: layout, positions: pressed.islandPositions(layout: layout, bodyPositions: [pressed.bodies[0].kernel.state.positions]), body: 0, obstacle: 0).energy
+    pressed.setLayer(.back, body: 0)
+    _ = try excludeStep(&pressed, expected: eAW, pair: .external(body: 0, external: 0), label: "window")
+    for piece in 0..<24 {
+        let r = pressed.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments[0].externalRows == 0, "window after piece \(piece): \(r.stopReason)")
+    }
+    let inside = pressed.bodies[0].kernel.state.positions.map(\.x).max()! - 0.021
+    try expect(inside > 0.0, "window: the excluded disc must enter the window's area: \(inside)")
+    summary.append("window E_AW(x0)=\(eAW) inside=\(inside)")
+    // (c)
+    var resting = try World(bodies: [try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 2.0 * hContact))], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+    try pressUntilContact(&resting, rows: \.groundRows, label: "ground")
+    let eG = resting.groundPairEnergy(0, positions: resting.bodies.map(\.kernel.state.positions))
+    resting.setRemoving(true, body: 0)
+    _ = try excludeStep(&resting, expected: eG, pair: .ground(body: 0), label: "ground")
+    for piece in 0..<48 {
+        let r = resting.step(dt: hSegment, substeps: 1, gravity: Vec2(x: 0.0, y: -gStandard))
+        try expect(r.stopReason.isSuccess && r.segments[0].groundRows == 0, "ground after piece \(piece): \(r.stopReason)")
+    }
+    let below = resting.bodies[0].kernel.state.positions.map(\.y).min()!
+    try expect(below < 0.0 && resting.groundPairState(body: 0) == .excluded, "ground: the removing disc must fall through: \(below)")
+    summary.append("ground E_ground(x0)=\(eG) lowest=\(below)")
+    print("C3 " + summary.joined(separator: " | "))
+}
+
+private func testC7SeparationPotentialInWorld() throws {
+    // E_sep wiring: bodies X (normal, far), A (back, r 20 mm) and B (normal, r 30 mm, one fixed particle); A returns to the
+    // normal layer, so (A, B) is deferred. On the island [A, B] (B has a DOF offset) the assembled energy exceeds the
+    // excluded one by the closed form P_sep Hub(A_ov; A_c), P_sep from the smaller body; the gradient difference matches
+    // central differences; the quadratic segment (0.4 A_c) adds exactly one row (P A/A_c, P/A_c, grad A_ov over the free
+    // DOFs), the linear segment (3 A_c) no row and the gradient P grad A_ov. The stored energy contains E_sep.
+    var summary: [String] = []
+    for target in [0.4e-4, 3e-4] {
+        let a = try layerDisc(center: .zero)
+        let bBase = try layerDisc(center: .zero, radius: 0.03, count: 36, fixed: [5])
+        let s = overlapOffset(target, a: a, b: bBase, range: 0.06)
+        let b = translated(bBase, by: Vec2(x: s, y: 0.0))
+        let x = try layerDisc(center: Vec2(x: 0.0, y: 0.5))
+        let excluded = try World(bodies: [x, a, b], layers: [.normal, .back, .normal])
+        var deferred = excluded
+        deferred.setLayer(.normal, body: 1)
+        let positions = excluded.bodies.map(\.kernel.state.positions)
+        let record = deferred.advancePairStates(x0: positions, frames: deferred.committedExternal)
+        try expect(deferred.pairState(1, 2) == .deferred && deferred.pairState(0, 1) == .admitted && deferred.pairState(0, 2) == .admitted
+                   && record.transitions.map(\.pair) == [.bodies(0, 1), .bodies(0, 1), .bodies(1, 2)] && record.transitions[1].to == .admitted,
+                   "\(target): transitions \(record.transitions)")
+        let layout = deferred.makeLayout(bodyIndices: [1, 2])
+        let excludedLayout = excluded.makeLayout(bodyIndices: [1, 2])
+        // A generic state: B shifted 0.1 mm down and A given a small shear, start and target at the rest positions.
+        var bodyPositions = [positions[1], positions[2]]
+        for i in bodyPositions[0].indices { bodyPositions[0][i] += Vec2(x: 1e-4 * bodyPositions[0][i].y, y: 0.0) }
+        for i in bodyPositions[1].indices where i != 5 { bodyPositions[1][i] += Vec2(x: 0.0, y: -1e-4) }
+        let start = [positions[1], positions[2]]
+        func systems(_ island: [Vec2]) -> (d: GlobalEnergySystem, e: GlobalEnergySystem) {
+            (deferred.assemble(layout: layout, positions: island, substepStart: start, inertialTarget: start, h: hSegment).system,
+             excluded.assemble(layout: excludedLayout, positions: island, substepStart: start, inertialTarget: start, h: hSegment).system)
+        }
+        let island = deferred.islandPositions(layout: layout, bodyPositions: bodyPositions)
+        let (sd, se) = systems(island)
+        let overlap = materialOverlap(bodyPositions[0], a.reference.rings, bodyPositions[1], b.reference.rings)
+        let closed = separationClosedForm(area: overlap.area, normalAreas: [a.reference.fillCurve.normalArea, b.reference.fillCurve.normalArea])
+        let potential = deferred.separationPotential(1, 2)
+        try expect(potential.pressure == closed.pressure && closed.pressure == 0.1 / (2.0 * sqrt(a.reference.fillCurve.normalArea / Double.pi)), "\(target): P_sep must come from the smaller body")
+        let energyDifference = sd.energy - se.energy
+        try expect(abs(energyDifference - closed.energy) <= 1e-9 * closed.energy, "\(target): energy increment \(energyDifference) vs closed form \(closed.energy)")
+        // Central differences of the energy increment on every free DOF.
+        var worst = 0.0
+        var scale = 0.0
+        let gradientDifference = zip(sd.gradient, se.gradient).map { $0 - $1 }
+        for particle in 0..<layout.particleCount where layout.dofByParticle[particle] >= 0 {
+            for axis in 0..<2 {
+                let step = 1e-8
+                var plus = island, minus = island
+                if axis == 0 { plus[particle].x += step; minus[particle].x -= step } else { plus[particle].y += step; minus[particle].y -= step }
+                let p = systems(plus), m = systems(minus)
+                let fd = ((p.d.energy - p.e.energy) - (m.d.energy - m.e.energy)) / (2.0 * step)
+                let analytic = gradientDifference[layout.dofByParticle[particle] + axis]
+                worst = max(worst, abs(fd - analytic))
+                scale = max(scale, abs(analytic))
+            }
+        }
+        try expect(worst <= 1e-6 * scale, "\(target): gradient against central differences: \(worst) of \(scale)")
+        // Rows and gradient form.
+        var expectedJacobian: [GlobalEnergyJacobianEntry] = []
+        var gradientA = Array(repeating: 0.0, count: layout.dofCount)
+        for particle in 0..<layout.particleCount {
+            let base = layout.dofByParticle[particle]
+            let local = particle < layout.particleCounts[0] ? particle : particle - layout.particleCounts[0]
+            let value = particle < layout.particleCounts[0] ? overlap.gradient[local] : overlap.gradient[layout.particleCounts[0] + local]
+            if base < 0 { continue }
+            gradientA[base] = value.x
+            gradientA[base + 1] = value.y
+            if value.x != 0.0 { expectedJacobian.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
+            if value.y != 0.0 { expectedJacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
+        }
+        let secondBody = expectedJacobian.filter { $0.dof >= layout.bodyDOFMaps[0].filter { $0 >= 0 }.count * 2 }.count
+        let fixedDOFs = layout.dofByParticle[layout.particleCounts[0] + 5]
+        try expect(secondBody > 0 && fixedDOFs < 0, "\(target): the Jacobian must reach the second body's free DOFs")
+        let formError = zip(gradientDifference, gradientA).reduce(0.0) { max($0, abs($1.0 - closed.slope * $1.1)) }
+        try expect(formError <= 1e-12 * closed.slope * gradientA.map(abs).max()!, "\(target): gradient must be P_sep Hub'(A) grad A: \(formError)")
+        if overlap.area <= 1e-4 {
+            let row = sd.lowRankRows.last!
+            try expect(sd.lowRankRows.count == se.lowRankRows.count + 1 && abs(row.firstDerivative - closed.slope) <= 1e-12 * closed.slope
+                       && row.secondDerivative == closed.pressure / 1e-4 && row.jacobian.map(\.dof) == expectedJacobian.map(\.dof)
+                       && zip(row.jacobian, expectedJacobian).allSatisfy { $0.value == $1.value } && sd.baseGradient == se.baseGradient,
+                       "\(target): the quadratic segment must add one row (P A/A_c, P/A_c, grad A)")
+        } else {
+            let baseDifference = zip(sd.baseGradient, se.baseGradient).map { $0 - $1 }
+            try expect(sd.lowRankRows.count == se.lowRankRows.count && zip(baseDifference, gradientA).allSatisfy { abs($0 - closed.pressure * $1) <= 1e-12 * closed.pressure * abs($1) + 1e-18 },
+                       "\(target): the linear segment must add no row and P grad A to the base gradient")
+        }
+        let stored = deferred.storedEnergy(positions: [positions[0], bodyPositions[0], bodyPositions[1]]) - excluded.storedEnergy(positions: [positions[0], bodyPositions[0], bodyPositions[1]])
+        try expect(abs(stored - closed.energy) <= 1e-9 * closed.energy, "\(target): the stored energy must contain E_sep: \(stored) vs \(closed.energy)")
+        summary.append("A_ov=\(overlap.area) P_sep=\(closed.pressure) E_sep=\(closed.energy) dE=\(energyDifference) fdErr=\(worst / scale) rows+\(sd.lowRankRows.count - se.lowRankRows.count) secondBodyEntries=\(secondBody)")
+    }
+    print("C7 " + summary.joined(separator: " | "))
+}
+
+private func testC8ExcludedAndDeferredPairsStayOut() throws {
+    // An excluded overlap (A back, B normal, 300 mm^2) is no end-state violation, is invisible to the line-search CCD and
+    // the space-time event, lets a path of A through B pass the acceptance check and adds no stored energy; C (normal)
+    // approaching B is still seen and pushed. A deferred overlap shares an island (E_sep acts on both) without rows or seed
+    // constraints.
+    let a = try layerDisc(center: .zero)
+    let s = overlapOffset(3e-4, a: a, b: a, range: 0.04)
+    let b = translated(a, by: Vec2(x: s, y: 0.0))
+    let c = try layerDisc(center: Vec2(x: s + 0.045, y: 0.0), velocity: Vec2(x: -0.3, y: 0.0))
+    var world = try World(bodies: [a, b, c], layers: [.back, .normal, .normal])
+    let positions = world.bodies.map(\.kernel.state.positions)
+    try expect(world.endStateViolation(positions) == nil, "an excluded overlap must not be an end-state violation")
+    let layout = world.makeLayout(bodyIndices: [0, 1, 2])
+    let island = world.islandPositions(layout: layout, bodyPositions: positions)
+    let zero = Array(repeating: Vec2.zero, count: island.count)
+    let unfiltered = BoundaryCCD.earliestContactFraction(positions: island, displacements: zero, edges: layout.ccdEdges, owners: layout.ccdOwners, includeSameOwner: true)
+    try expect(unfiltered == 0.0 && world.earliestContactFraction(layout: layout, positions: island, displacements: zero) == nil
+               && world.earliestSpaceTimeEvent(layout: layout, positions: island, displacements: zero) == nil, "the CCD must not see the excluded overlap (unfiltered \(String(describing: unfiltered)))")
+    var throughA = zero, towardB = zero
+    for particle in 0..<layout.particleCounts[0] { throughA[particle] = Vec2(x: 0.01, y: 0.0) }
+    for particle in 0..<layout.particleCounts[2] { towardB[layout.particleOffsets[2] + particle] = Vec2(x: -0.01, y: 0.0) }
+    let seen = world.earliestContactFraction(layout: layout, positions: island, displacements: towardB)
+    try expect(world.earliestContactFraction(layout: layout, positions: island, displacements: throughA) == nil && seen != nil && world.earliestSpaceTimeEvent(layout: layout, positions: island, displacements: towardB) != nil,
+               "A through B must be free, C toward B must be seen: \(String(describing: seen))")
+    let moved = [positions[0].map { $0 + Vec2(x: 0.01, y: 0.0) }, positions[1], positions[2]]
+    try expect(world.pathViolation(x0: positions, x: moved, from: world.committedExternal, to: world.committedExternal) == nil, "the acceptance check must pass A through B")
+    let aloneStored = try World(bodies: [a]).storedEnergy(positions: [positions[0]]) + (try World(bodies: [b, c])).storedEnergy(positions: [positions[1], positions[2]])
+    let stored = world.storedEnergy(positions: positions)
+    try expect(abs(stored - aloneStored) <= 1e-15 + 1e-12 * abs(aloneStored), "the excluded overlap must add no stored energy: \(stored) vs \(aloneStored)")
+    var seedConstraints = 0
+    var crossRows = 0
+    for frame in 0..<12 {
+        let r = world.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments.allSatisfy { $0.islands.contains([0]) }, "three discs frame \(frame): \(r.stopReason) \(r.segments.map(\.islands))")
+        seedConstraints += r.segments.reduce(0) { $0 + $1.seedConstraints }
+        crossRows = max(crossRows, r.segments.map(\.crossRows).max()!)
+    }
+    try expect(seedConstraints > 0 && crossRows > 0 && centroidVelocity(world.bodies[2].kernel.state).x > -0.3, "C must still hit B: seed \(seedConstraints), rows \(crossRows)")
+    var pair = try World(bodies: [a, b], layers: [.back, .normal])
+    pair.setLayer(.normal, body: 0)
+    let r = pair.step(gravity: .zero)
+    try expect(r.stopReason.isSuccess && r.segments.allSatisfy { $0.islands == [[0, 1]] && $0.crossRows == 0 && $0.seedConstraints == 0 && $0.separationEnergy > 0.0 && $0.outer.allSatisfy { $0.crossRows == 0 } },
+               "a deferred overlap must share one island without rows or constraints: \(r.segments.map(\.islands))")
+    // While a pair is deferred nothing else changes bitwise: (i) a far disc D of the same world is bitwise D alone while
+    // (A, B) is deferred; (ii) a back disc under a normal window that returns to the normal layer is deferred against the
+    // window (body inside the polygon) and moves bitwise as without the window until the pair is admitted.
+    let d = try layerDisc(center: Vec2(x: 0.0, y: 0.4), velocity: Vec2(x: 0.05, y: 0.0))
+    var triple = try World(bodies: [a, b, d], layers: [.back, .normal, .normal])
+    var aloneD = try World(bodies: [d])
+    triple.setLayer(.normal, body: 0)
+    var deferredPieces = 0
+    for piece in 0..<40 {
+        let r = triple.step(dt: hSegment, substeps: 1, gravity: .zero)
+        _ = aloneD.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && sameState(triple, 2, aloneD, 0), "far disc piece \(piece): bitwise as alone while (A, B) is deferred")
+        if triple.pairState(0, 1) == .deferred { deferredPieces += 1 }
+    }
+    try expect(deferredPieces >= 10, "the pair must stay deferred for a while: \(deferredPieces)")
+    let cover = KinematicWindow(radius: 0.0, keyframes: [
+        WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: -0.03, right: 0.03, bottom: -0.03, top: 0.03)),
+        WindowKeyframe(time: 4.0 * hSegment, rectangle: WindowRectangle(left: -0.03, right: 0.03, bottom: -0.03, top: 0.03)),
+        WindowKeyframe(time: 24.0 * hSegment, rectangle: WindowRectangle(left: 0.03, right: 0.09, bottom: -0.03, top: 0.03)),
+    ])
+    let under = try layerDisc(center: .zero, velocity: Vec2(x: -0.01, y: 0.0))
+    var covered = try World(bodies: [under], configuration: WorldConfiguration(windows: [cover]), layers: [.back])
+    var uncovered = try World(bodies: [under])
+    covered.setLayer(.normal, body: 0)
+    var coveredPieces = 0
+    var admittedAt: Int?
+    for piece in 0..<40 {
+        let r = covered.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess, "covered piece \(piece): \(r.stopReason)")
+        if piece == 0 {
+            try expect(r.segments[0].pairTransitions == [WorldPairTransition(time: 0.0, pair: .external(body: 0, external: 0), from: .excluded, to: .deferred, block: .bodyInsideObstacle, switchedEnergy: 0.0, separationSwitched: 0.0)],
+                       "the returning disc must be deferred against the window: \(r.segments[0].pairTransitions)")
+        }
+        if admittedAt == nil, r.segments[0].pairAdmissions.isEmpty {
+            _ = uncovered.step(dt: hSegment, substeps: 1, gravity: .zero)
+            try expect(sameState(covered, 0, uncovered, 0) && r.segments[0].externalRows == 0, "covered piece \(piece): bitwise as without the window while deferred")
+            coveredPieces += 1
+        } else if admittedAt == nil {
+            admittedAt = piece
+        }
+    }
+    try expect(coveredPieces >= 10 && admittedAt != nil, "the window pair must be deferred for a while and then admitted: \(coveredPieces), \(String(describing: admittedAt))")
+    print("C8 unfilteredFraction=\(unfiltered!) filtered=nil towardB=\(seen!) acceptanceThrough=nil storedDifference=\(stored - aloneStored) threeDiscs: seedConstraints=\(seedConstraints) crossRows=\(crossRows) | deferred: islands=\(r.segments[0].islands) E_sep=\(r.segments.last!.separationEnergy) farDiscBitwise=true deferredPieces=\(deferredPieces) | window via layer: bitwisePieces=\(coveredPieces) admittedAtPiece=\(admittedAt!)")
+}
+
+private func testC9TransitionLedger() throws {
+    // Ledger of a transition sequence: two discs collide (0.4 m/s), A is excluded in contact (releaseEnergy), passes into B,
+    // returns deferred (+E_sep), is excluded while overlapping (-E_sep), returns again and is admitted once apart. Closed
+    // forms at the frame-start pieces; from the end of frame 1 (the collision of frame 1 is the phase-2 barrier impact,
+    // whose implicit Euler dissipation is not yet in its first-order range at these substeps) to frame 72, Delta KE + Delta
+    // Pi + drag + material - (admission + release + separation admission + separation release) converges at first order
+    // (8 and 16 substeps) and closes only with the booked transitions.
+    func run(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double, kinds: [String]) {
+        var world = try World(bodies: [
+            try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0), airDrag: 1e-2),
+            try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0), airDrag: 1e-2),
+        ])
+        let commands: [Int: WorldLayer] = [2: .front, 8: .normal, 11: .back, 13: .normal]
+        let first = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(first.stopReason.isSuccess && first.segments.contains { $0.crossRows > 0 }, "ledger substeps \(substeps): frame 1 must collide")
+        let kinetic0 = kineticEnergy(world)
+        let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+        var dissipation = 0.0, input = 0.0, scale = 0.0
+        var kinds: [String] = []
+        for frame in 2...72 {
+            let x0 = world.bodies.map(\.kernel.state.positions)
+            let expectedRelease = world.pairState(0, 1) == .admitted ? -world.bodyPairEnergy(0, 1, positions: x0) : 0.0
+            let expectedSeparation = world.separationEnergy(0, 1, positions: x0)
+            if let layer = commands[frame] { world.setLayer(layer, body: 0) }
+            let step = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+            try expect(step.stopReason.isSuccess, "ledger substeps \(substeps) frame \(frame): \(step.stopReason)")
+            for (index, segment) in step.segments.enumerated() {
+                for transition in segment.pairTransitions { kinds.append("f\(frame):\(transition.from.rawValue)->\(transition.to.rawValue)") }
+                if index == 0, commands[frame] != nil, let transition = segment.pairTransitions.first {
+                    switch (transition.from, transition.to) {
+                    case (.admitted, .excluded):
+                        try expect(segment.releaseEnergy == expectedRelease && expectedRelease < 0.0, "frame \(frame): release \(segment.releaseEnergy) vs \(expectedRelease)")
+                    case (.excluded, .deferred):
+                        try expect(segment.separationAdmission == expectedSeparation && expectedSeparation > 0.0, "frame \(frame): E_sep on \(segment.separationAdmission) vs \(expectedSeparation)")
+                    case (.deferred, .excluded):
+                        try expect(segment.separationRelease == -expectedSeparation && expectedSeparation > 0.0, "frame \(frame): E_sep off \(segment.separationRelease) vs \(-expectedSeparation)")
+                    default:
+                        break
+                    }
+                }
+                dissipation += segment.dragDissipation + segment.materialDissipation
+                let booked = segment.admissionEnergy + segment.releaseEnergy + segment.separationAdmission + segment.separationRelease
+                input += booked
+                scale += abs(segment.admissionEnergy) + abs(segment.releaseEnergy) + abs(segment.separationAdmission) + abs(segment.separationRelease)
+            }
+        }
+        let balance = kineticEnergy(world) - kinetic0 + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0 + dissipation
+        return (balance - input, input, scale, balance, kinds)
+    }
+    let coarse = try run(substeps: 8)
+    let fine = try run(substeps: 16)
+    let expectedKinds = ["admitted->excluded", "excluded->deferred", "deferred->excluded", "excluded->deferred", "deferred->admitted"]
+    try expect(fine.kinds.map { String($0.split(separator: ":")[1]) } == expectedKinds && coarse.kinds.map { String($0.split(separator: ":")[1]) } == expectedKinds,
+               "transition sequence: \(coarse.kinds) / \(fine.kinds)")
+    let ratio = coarse.residual / fine.residual
+    let extrapolated = 2.0 * fine.residual - coarse.residual
+    try expect(ratio >= 1.6 && ratio <= 2.4 && abs(extrapolated) <= 0.01 * fine.scale, "ledger residual must converge at first order: \(coarse.residual), \(fine.residual), ratio \(ratio), extrapolated \(extrapolated) of \(fine.scale)")
+    try expect(abs(fine.balance) >= 10.0 * abs(fine.residual), "the ledger must not close without the transition inputs: balance \(fine.balance), residual \(fine.residual)")
+    print("C9 transitions=\(fine.kinds) residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(ratio) extrapolated=\(extrapolated) inputs=\(fine.input) scale=\(fine.scale) balanceWithoutInputs=\(fine.balance)")
+}
+
+private func testC10OrderAtomicityAndRegression() throws {
+    // (a) Commands of one frame in either order commit bitwise the same state and the same transitions, in the fixed order
+    // body pairs, body-window pairs, ground pairs. (b) A failed piece leaves layers, pair tables, commands and transitions
+    // unchanged. (c) All-normal layers commanded every frame are bitwise the default World with no transition.
+    let window = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.3, right: 0.4, bottom: 0.0, top: 0.1))])
+    let configuration = WorldConfiguration(ground: Ground(y: -0.1), windows: [window])
+    func discs() throws -> [Kernel] {
+        [try layerDisc(center: .zero, velocity: Vec2(x: 0.05, y: 0.0)), try layerDisc(center: Vec2(x: 0.1, y: 0.0)), try layerDisc(center: Vec2(x: 0.2, y: 0.0))]
+    }
+    func ordered(_ reverse: Bool) throws -> (hash: String, transitions: [WorldPairTransition]) {
+        var world = try World(bodies: try discs(), configuration: configuration)
+        _ = world.step(gravity: .zero)
+        if reverse {
+            world.setRemoving(true, body: 1)
+            world.setLayer(.back, body: 2)
+            world.setLayer(.front, body: 0)
+        } else {
+            world.setLayer(.front, body: 0)
+            world.setLayer(.back, body: 2)
+            world.setRemoving(true, body: 1)
+        }
+        let r = world.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess, "order: \(r.stopReason)")
+        for _ in 0..<3 { _ = world.step(gravity: .zero) }
+        return (stateHash(world) + "\(world.layers)\(world.pairFilter.removing)", world.pairFilter.transitions)
+    }
+    let forward = try ordered(false)
+    let backward = try ordered(true)
+    let expected: [WorldPairKey] = [.bodies(0, 1), .bodies(0, 2), .bodies(1, 2), .external(body: 0, external: 0), .external(body: 2, external: 0), .ground(body: 1)]
+    try expect(forward.hash == backward.hash && forward.transitions == backward.transitions && forward.transitions.map(\.pair) == expected
+               && forward.transitions.allSatisfy { $0.to == .excluded && $0.from == .admitted },
+               "command order must not matter and transitions must follow the fixed order: \(forward.transitions.map(\.pair))")
+    // (b)
+    let thickness = 1e-3
+    let rail0 = (0...4).map { Vec2(x: Double($0) * 0.01 / 4.0, y: 0.0) }
+    let strip = try stripKernel(rail0: rail0, rail1: rail0.map { $0 + Vec2(x: 0.0, y: thickness) })
+    let gap = 0.5 * hContact
+    let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
+    let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
+    var failing = try World(bodies: [strip, try layerDisc(center: Vec2(x: 0.5, y: 0.0))], configuration: WorldConfiguration(obstacles: [lower, upper], inputHoldMode: true))
+    failing.setLayer(.back, body: 1)
+    let before = stateSnapshot(failing)
+    let result = failing.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(!result.stopReason.isSuccess && stateSnapshot(failing) == before && failing.layers == [.normal, .normal] && failing.pairFilter.pendingLayers == [nil, .back]
+               && failing.pairFilter.transitions.isEmpty && failing.pairState(0, 1) == .admitted,
+               "a failed piece must leave layers, pairs and commands unchanged: \(result.stopReason) \(failing.layers)")
+    // (c)
+    func contact(explicit: Bool) throws -> (hash: String, transitions: Int, rows: Int) {
+        let bodies = [try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0)), try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0))]
+        var world = explicit ? try World(bodies: bodies, configuration: WorldConfiguration(ground: Ground(y: -0.021)), layers: [.normal, .normal]) : try World(bodies: bodies, configuration: WorldConfiguration(ground: Ground(y: -0.021)))
+        var rows = 0
+        for _ in 0..<30 {
+            if explicit {
+                world.setLayer(.normal, body: 0)
+                world.setLayer(.normal, body: 1)
+                world.setRemoving(false, body: 0)
+            }
+            let r = world.step(gravity: Vec2(x: 0.0, y: -gStandard))
+            try expect(r.stopReason.isSuccess, "regression: \(r.stopReason)")
+            rows = max(rows, r.segments.map(\.crossRows).max()!)
+        }
+        return (stateHash(world), world.pairFilter.transitions.count, rows)
+    }
+    let plain = try contact(explicit: false)
+    let explicit = try contact(explicit: true)
+    try expect(plain.hash == explicit.hash && plain.transitions == 0 && explicit.transitions == 0 && plain.rows > 0, "all-normal commands must be bitwise the default World: \(plain) \(explicit)")
+    print("C10 order: transitions=\(forward.transitions.map { "\($0.pair)" }) orderIndependent=true | failed: reason=\(result.stopReason) unchanged=true pending=\(failing.pairFilter.pendingLayers) | regression: bitwise=true crossRows=\(plain.rows) hash=\(plain.hash)")
+}
+
+private func testC11RemovingFilter() throws {
+    // 1.x isRemoving: the body leaves its body pairs, the ground and the polylines but keeps its windows. (a) body pair,
+    // ground and window.
+    let window = KinematicWindow(radius: 0.005, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: 0.1, right: 0.2, bottom: 0.05, top: 0.15))])
+    let a = try layerDisc(center: Vec2(x: 0.0, y: 0.1), velocity: Vec2(x: 0.3, y: 0.0))
+    let b = try layerDisc(center: Vec2(x: 0.045, y: 0.1))
+    var world = try World(bodies: [a, b], configuration: WorldConfiguration(ground: Ground(y: 0.078), windows: [window]))
+    world.setRemoving(true, body: 0)
+    var externalRows = 0
+    var externalGap = Double.infinity
+    for frame in 0..<60 {
+        let r = world.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments.allSatisfy { $0.crossRows == 0 && $0.groundRows == 0 }, "removing frame \(frame): \(r.stopReason)")
+        if frame == 0 {
+            try expect(r.segments[0].pairTransitions.map(\.pair) == [.bodies(0, 1), .ground(body: 0)] && world.pairState(body: 0, external: 0) == .admitted,
+                       "removing leaves the body pair and the ground, not the window: \(r.segments[0].pairTransitions)")
+        }
+        externalRows = max(externalRows, r.segments.map(\.externalRows).max()!)
+        externalGap = min(externalGap, r.segments.compactMap(\.minimumExternalGap).min() ?? .infinity)
+    }
+    let right = world.bodies[0].kernel.state.positions.map(\.x).max()!
+    try expect(externalRows > 0 && externalGap > 0.0 && right < 0.1, "the removing disc must still be stopped by its window: rows \(externalRows), gap \(externalGap), right \(right)")
+    // (b) Polylines: a removing disc alone (so the island has no body pair) runs at 0.3 m/s into a static rectangle
+    // polyline and passes through it without rows or failures (its CCD and seed skip the polyline); at frame 24, wholly
+    // inside the rectangle, it stops being removed: the pair goes excluded -> deferred with bodyInsideObstacle, stays
+    // without rows while the disc leaves the rectangle and is admitted once strictly legal.
+    let wall = movingRectangle(x0: 0.03, x1: 0.10, y0: -0.05, y1: 0.05, velocity: .zero)
+    var through = try World(bodies: [try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))], configuration: WorldConfiguration(obstacles: [wall]))
+    through.setRemoving(true, body: 0)
+    var polylineAdmittedAt: Int?
+    var deferredFrames = 0
+    for frame in 0..<72 {
+        if frame == 24 {
+            let xs = through.bodies[0].kernel.state.positions.map(\.x)
+            try expect(xs.min()! > 0.03 && xs.max()! < 0.10 && through.pairState(body: 0, external: 0) == .excluded, "polyline: the removing disc must be wholly inside the rectangle at frame 24: \(xs.min()!) to \(xs.max()!)")
+            through.setRemoving(false, body: 0)
+        }
+        let t0 = through.time
+        let r = through.step(gravity: .zero)
+        try expect(r.stopReason.isSuccess, "polyline frame \(frame): \(r.stopReason)")
+        if frame == 0 {
+            try expect(r.segments[0].pairTransitions.map(\.pair) == [.external(body: 0, external: 0)] && r.segments[0].pairTransitions[0].to == .excluded, "polyline: removing must exclude the polyline: \(r.segments[0].pairTransitions)")
+        }
+        if frame == 24 {
+            try expect(r.segments[0].pairTransitions == [WorldPairTransition(time: t0, pair: .external(body: 0, external: 0), from: .excluded, to: .deferred, block: .bodyInsideObstacle, switchedEnergy: 0.0, separationSwitched: 0.0)],
+                       "polyline: un-removing inside the rectangle must defer the pair with bodyInsideObstacle: \(r.segments[0].pairTransitions)")
+        }
+        if polylineAdmittedAt == nil {
+            if r.segments.contains(where: { !$0.pairAdmissions.isEmpty }) {
+                polylineAdmittedAt = frame
+            } else {
+                try expect(r.segments.allSatisfy { $0.externalRows == 0 && $0.outer.allSatisfy { $0.externalRows == 0 } }, "polyline frame \(frame): no rows before the admission")
+                if frame >= 24 { deferredFrames += 1 }
+            }
+        }
+    }
+    let throughLeft = through.bodies[0].kernel.state.positions.map(\.x).min()!
+    try expect(polylineAdmittedAt != nil && throughLeft > 0.10 && through.pairState(body: 0, external: 0) == .admitted && centroidVelocity(through.bodies[0].kernel.state).x > 0.29,
+               "polyline: the disc must pass through and be admitted once outside: \(String(describing: polylineAdmittedAt)), left \(throughLeft)")
+    // (c) Ground re-admission inside the barrier range: a disc at rest 0.5 h above the ground, zero gravity, is removing for
+    // one piece (admitted -> excluded, release -E_ground(x0)), then not: the next piece start defers and admits the ground
+    // pair and books E_ground(x0) > 0; the barrier then pushes the disc up with no more than that energy.
+    var hovering = try World(bodies: [try layerDisc(center: Vec2(x: 0.0, y: 0.02 + 0.5 * hContact))], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+    let groundEnergy0 = hovering.groundPairEnergy(0, positions: hovering.bodies.map(\.kernel.state.positions))
+    hovering.setRemoving(true, body: 0)
+    let removed = hovering.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(removed.stopReason.isSuccess && removed.segments[0].releaseEnergy == -groundEnergy0 && groundEnergy0 > 0.0, "ground: release \(removed.segments[0].releaseEnergy) vs \(-groundEnergy0)")
+    let x1 = hovering.bodies.map(\.kernel.state.positions)
+    let groundEnergy1 = hovering.groundPairEnergy(0, positions: x1)
+    let t1 = hovering.time
+    hovering.setRemoving(false, body: 0)
+    var groundBooked = 0.0
+    for piece in 0..<48 {
+        let r = hovering.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess, "ground re-admission piece \(piece): \(r.stopReason)")
+        if piece == 0 {
+            try expect(r.segments[0].pairTransitions == [
+                WorldPairTransition(time: t1, pair: .ground(body: 0), from: .excluded, to: .deferred, block: nil, switchedEnergy: 0.0, separationSwitched: 0.0),
+                WorldPairTransition(time: t1, pair: .ground(body: 0), from: .deferred, to: .admitted, block: nil, switchedEnergy: groundEnergy1, separationSwitched: 0.0),
+            ] && r.segments[0].admissionEnergy == groundEnergy1 && groundEnergy1 > 0.0, "ground: re-admission must book E_ground(x0) = \(groundEnergy1): \(r.segments[0].pairTransitions) \(r.segments[0].admissionEnergy)")
+        }
+        groundBooked += r.segments.reduce(0.0) { $0 + $1.admissionEnergy + $1.releaseEnergy }
+    }
+    let hoverStored = hovering.storedEnergy(positions: hovering.bodies.map(\.kernel.state.positions))
+    let hoverKinetic = kineticEnergy(hovering)
+    try expect(groundBooked == groundEnergy1 && hoverKinetic + hoverStored <= groundEnergy1 && centroidVelocity(hovering.bodies[0].kernel.state).y > 0.0
+               && hovering.bodies[0].kernel.state.positions.map(\.y).min()! > 0.0,
+               "ground: pushed up with no more than E_ground(x0): booked \(groundBooked), KE \(hoverKinetic) + stored \(hoverStored)")
+    print("C11 transitions=\(world.pairFilter.transitions.map { "\($0.pair)" }) passedThroughB=true groundOff=true windowRows=\(externalRows) windowGap=\(externalGap) right=\(right) | polyline: deferredFrames=\(deferredFrames) admittedAtFrame=\(polylineAdmittedAt!) left=\(throughLeft) | ground: E_ground(x0)=\(groundEnergy1) endKE=\(hoverKinetic) endStored=\(hoverStored)")
+}
+
+private func testC12SeparationEnergyPrecondition() throws {
+    // Design CD1 precondition: two round normal bodies with the 1.x standard inertial mass overlapping 30 % of the normal
+    // net area store E_sep <= (1/2) M_A (0.7 m/s)^2, so no separation can exceed the CD1 centroid bound; the design values
+    // 7.2e-3, 9.6e-3, 2.3e-2 J at 30, 40, 95 % hold within 2 %.
+    let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Paths.prototype.appendingPathComponent("world-contact-phase2-2026-09-23/mass/round-standard-mass.json"))) as! [String: Any]
+    let inertial = (json["inertial_mass_kg"] as! NSNumber).doubleValue
+    let normalArea = (json["normal_net_area_m2"] as! NSNumber).doubleValue
+    let asset = try loadAsset("round")
+    let a = try assetKernel(asset, totalMass: inertial)
+    let massA = a.state.inverseMasses.reduce(0.0) { $0 + 1.0 / $1 }
+    var values: [Double] = []
+    for share in [0.3, 0.4, 0.95] {
+        let s = overlapOffset(share * normalArea, a: a, b: a, range: 0.4)
+        let world = try World(bodies: [a, translated(a, by: Vec2(x: s, y: 0.0))], layers: [.back, .normal])
+        values.append(world.separationEnergy(0, 1, positions: world.bodies.map(\.kernel.state.positions)))
+    }
+    let bound = 0.5 * massA * 0.7 * 0.7
+    let design = [7.2e-3, 9.6e-3, 2.3e-2]
+    try expect(values[0] <= bound, "E_sep at 30 % must not exceed (1/2) M_A (0.7 m/s)^2: \(values[0]) vs \(bound)")
+    try expect(zip(values, design).allSatisfy { abs($0 - $1) <= 0.02 * $1 }, "E_sep must match the design values: \(values)")
+    print("C12 M_A=\(massA) A_normal=\(normalArea) E_sep(30%,40%,95%)=\(values) bound=\(bound) margin=\(bound - values[0]) speedBound=\(sqrt(2.0 * values[0] / massA))")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -5687,6 +6443,15 @@ private enum WorldTestMain {
             ("W59 a converged friction piece ends at a stationary point of the objective frozen at x0", testW59ConvergedPieceIsFrozenStationaryPoint),
             ("W60 slip-state prediction passes on a constructed island", testW60SlipStatePredictionPasses),
             ("W61 rounding-floor convergence in the treble max landing", testW61RoundingFloorConvergence),
+            ("C1 different layers do not interact", testC1LayersDoNotInteract),
+            ("C2 body pair deferral, separation and admission", testC2BodyPairDeferral),
+            ("C3 exclusion releases the pair potential", testC3ExclusionReleases),
+            ("C7 separation potential in the World: closed form, derivatives, rows", testC7SeparationPotentialInWorld),
+            ("C8 excluded and deferred pairs stay out of CCD, acceptance and stored energy", testC8ExcludedAndDeferredPairsStayOut),
+            ("C9 transition ledger: closed forms and closure", testC9TransitionLedger),
+            ("C10 transition order, atomicity and all-normal regression", testC10OrderAtomicityAndRegression),
+            ("C11 removing filter", testC11RemovingFilter),
+            ("C12 CD1 separation energy precondition", testC12SeparationEnergyPrecondition),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

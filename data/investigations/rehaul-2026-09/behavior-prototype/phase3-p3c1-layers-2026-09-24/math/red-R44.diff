@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2418,7 +2418,7 @@
+         if polyline.isEmpty { return (chord, 0, chord) }
+         var start = x0
+         var frames = w0
+-        for point in polyline + [x] {
++        for point in polyline {
+             if pathViolation(x0: start, x: point, from: frames, to: w1) != nil { return (chord, 0, chord) }
+             start = point
+             frames = w1
