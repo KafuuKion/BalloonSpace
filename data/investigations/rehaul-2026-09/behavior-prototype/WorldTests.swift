@@ -9832,6 +9832,454 @@ private func testBM21DegenerateRebase() throws {
     print("BM21 rebases=\(rebases) firstRebaseFrame=\(firstRebase) thetaAtRebase=\(thetaAtRebase) continuity=\(worstContinuity) coefficients=\(worstCoefficients) switch=\(worstSwitch) maxNonRigid=\(maximumNonRigid) collapsedTrialInfeasible=true")
 }
 
+// MARK: Integration of the boundary drag with P3-A, P3-C1 and P3-D1: combination gates W68-W72
+
+/// Rigid-body reading of a state over the free particles: mass, mass centroid, centroid velocity, polar inertia about the
+/// centroid and the angular velocity of the least-squares rigid fit sum m r x v / sum m |r|^2.
+private func rigidReading(_ state: ParticleState) -> (mass: Double, centroid: Vec2, velocity: Vec2, inertia: Double, omega: Double) {
+    var mass = 0.0, c = Vec2.zero, v = Vec2.zero
+    for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
+        let m = 1.0 / state.inverseMasses[i]
+        mass += m
+        c += state.positions[i] * m
+        v += state.velocities[i] * m
+    }
+    c = c / mass
+    v = v / mass
+    var inertia = 0.0, spin = 0.0
+    for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
+        let m = 1.0 / state.inverseMasses[i]
+        let r = state.positions[i] - c
+        inertia += m * r.lengthSquared
+        spin += m * Vec2.cross(r, state.velocities[i] - v)
+    }
+    return (mass, c, v, inertia, spin / inertia)
+}
+
+/// Independent drag row of one body over a piece x0 -> x1 (the row the World books as `dragDissipation`): the decision 270
+/// part, the BFD cubic and linear parts on the outer ring frozen at x0 (`bfdReference`, design 2.2 and A.1.2) and D_w on
+/// the frame of x0 with the masses `inverseMasses` (addendum A.1.1: c0, I0 = sum m |x0 - c0|^2, g = m perp(r0) / I0,
+/// q = sum g . (x1 - x0), D_w = rate I0 q^2 / (2 h), rate = phi_f k_w while beta > 0), each as grad D(x1; x0) . (x1 - x0).
+/// Returns the row, its D_w part, the D_w net force and the net drag force -Sum grad D with the scale Sum |grad D|.
+private func independentDragRow(_ kernel: Kernel, x0: [Vec2], x1: [Vec2], inverseMasses: [Double], h: Double)
+    -> (row: Double, rotation: Double, rotationForce: Vec2, force: Vec2, scale: Double) {
+    let free = inverseMasses.map { $0 > 0.0 }
+    let p = kernel.parameters
+    var gradient = Array(repeating: Vec2.zero, count: x0.count)
+    for i in x0.indices where free[i] {
+        gradient[i] += QuadraticAirDrag.evaluate(displacement: x1[i] - x0[i], coefficient: kernel.airDragCoefficients[i], h: h).gradient
+    }
+    if kernel.formDragBeta > 0.0 {
+        let bfd = bfdReference(ring: kernel.formDragOuterRing, x0: x0, x: x1, beta: kernel.formDragBeta, lambda: p.leewardFraction, kappa: p.tangentialRatio,
+                               vn: p.viscousNormalSpeed, vt: p.viscousTangentialSpeed, h: h, free: free)
+        for i in x0.indices { gradient[i] += bfd.gradient[i] }
+    }
+    var rotation = 0.0
+    var rotationForce = Vec2.zero
+    let rate = kernel.formDragBeta > 0.0 ? p.formDragShare * p.rotationalDampingRate : 0.0
+    if rate > 0.0 {
+        var mass = 0.0, c = Vec2.zero
+        for i in x0.indices where free[i] { mass += 1.0 / inverseMasses[i]; c += x0[i] / inverseMasses[i] }
+        c = c / mass
+        var inertia = 0.0
+        for i in x0.indices where free[i] { inertia += (x0[i] - c).lengthSquared / inverseMasses[i] }
+        var q = 0.0
+        var g = Array(repeating: Vec2.zero, count: x0.count)
+        for i in x0.indices where free[i] {
+            let r = x0[i] - c
+            g[i] = Vec2(x: -r.y, y: r.x) * (1.0 / (inverseMasses[i] * inertia))
+            q += Vec2.dot(g[i], x1[i] - x0[i])
+        }
+        let coefficient = rate * inertia / h
+        rotation = coefficient * q * q
+        for i in x0.indices where free[i] {
+            gradient[i] += g[i] * (coefficient * q)
+            rotationForce = rotationForce - g[i] * (coefficient * q)
+        }
+    }
+    var row = 0.0, force = Vec2.zero, scale = 0.0
+    for i in x0.indices where free[i] {
+        row += Vec2.dot(gradient[i], x1[i] - x0[i])
+        force = force - gradient[i]
+        scale += gradient[i].length
+    }
+    return (row, rotation, rotationForce, force, scale)
+}
+
+/// Round of the P3-D1 gas fixture (1.x standard inertial mass, 270 drag C) resting on the ground at y = 0 after 0.5 s under
+/// gravity with default friction and phi_f = 0 (60 frames, 2 substeps), velocities left as they are.
+private func restingRound(_ f: GasFixture) throws -> Kernel {
+    var kernel = try gasKernel(f, frame: .normal, velocities: nil, drag: true)
+    kernel = translated(kernel, by: Vec2(x: 0.0, y: 0.5 * hContact - kernel.state.positions.map(\.y).min()!))
+    var configuration = withFriction()
+    configuration.ground = Ground(y: 0.0)
+    var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [f.ratio])
+    for frame in 0..<60 {
+        let r = world.step(dt: frameDt, substeps: 2, gravity: gasGravity)
+        try expect(r.stopReason.isSuccess, "settling frame \(frame): \(r.stopReason)")
+    }
+    return world.bodies[0].kernel
+}
+
+private func testW68BoundaryDragWithFriction() throws {
+    // BFD with A (addendum A.1.5 rolling resistance): the round rests on the ground (restingRound), then starts rolling
+    // without slip at 0.3 and 1 m/s (v = V + omega perp(r), omega = -V / R with R the centroid height), or sliding at 1 m/s
+    // without spin; gravity, default friction (window and ground mu 0.375), 0.5 s (60 frames, 2 substeps). Three drag
+    // settings: phi_f = 0 (decision 270 with friction only, the reference), the BFD without the low-speed terms, and the
+    // World default (BFD, linear terms, D_w). Registered: the decay rate -ln(v(T)/V)/T of the centroid speed and its excess
+    // over the reference. Required: in every run the ball rolls at the end (|omega| R / v in [0.8, 1.2]) and keeps at least
+    // half its speed; the default's excess decay over the reference is at most k_w = 0.6/s (D_w dissipates at most
+    // 2 k_w KE_rot <= 2 k_w KE, so it cannot slow the speed faster than k_w, and the BFD and linear terms replace the
+    // decision 270 drag of the same total); the D_w and linear share (default minus BFD without low-speed terms) lies
+    // within [0.5, 1.5] of the rigid rolling estimate k_w I / (I + M R^2) (plus the linear rate).
+    let f = try gasFixture()
+    let rest = try restingRound(f)
+    let reading = rigidReading(rest.state)
+    let radius = reading.centroid.y
+    let duration = 1.0
+    let rolling = BoundaryDragConfiguration.defaultRotationalDampingRate * reading.inertia / (reading.inertia + reading.mass * radius * radius)
+    func run(_ drag: BoundaryDragConfiguration, speed: Double, roll: Bool) throws -> (decay: Double, ratio: Double, end: Double, travel: Double) {
+        var kernel = rest
+        let c = reading.centroid
+        let omega = roll ? -speed / radius : 0.0
+        kernel.state.velocities = kernel.state.positions.map { x in let r = x - c; return Vec2(x: speed, y: 0.0) + Vec2(x: -r.y, y: r.x) * omega }
+        var configuration = withFriction(WorldConfiguration(boundaryDrag: drag))
+        configuration.ground = Ground(y: 0.0)
+        var world = try World(bodies: [kernel], configuration: configuration, weightRatios: [f.ratio])
+        for frame in 0..<Int((duration / frameDt).rounded()) {
+            let r = world.step(dt: frameDt, substeps: 2, gravity: gasGravity)
+            try expect(r.stopReason.isSuccess, "\(drag.formDragShare) \(speed) frame \(frame): \(r.stopReason)")
+        }
+        let end = rigidReading(world.bodies[0].kernel.state)
+        return (-log(end.velocity.x / speed) / duration, abs(end.omega) * end.centroid.y / end.velocity.x, end.velocity.x, end.centroid.x - c.x)
+    }
+    var rows: [String] = []
+    var checks: [(String, Double, Double)] = []
+    var rolls: [(String, Bool, [Double], Double)] = []
+    for (speed, roll) in [(0.3, true), (1.0, true), (1.0, false)] {
+        let reference = try run(.decision270, speed: speed, roll: roll)
+        let cubic = try run(cubicDrag(), speed: speed, roll: roll)
+        let standard = try run(.standard, speed: speed, roll: roll)
+        let name = "\(roll ? "roll" : "slide")\(speed)"
+        rolls.append((name, roll, [reference, cubic, standard].map(\.ratio), standard.end / reference.end))
+        let excess = standard.decay - reference.decay
+        let lowSpeed = standard.decay - cubic.decay
+        checks.append((name, excess, lowSpeed))
+        rows.append("\(name): decay270=\(reference.decay) decayCubic=\(cubic.decay) decayDefault=\(standard.decay) excess=\(excess) lowSpeedShare=\(lowSpeed) rollRatio=\(standard.ratio) vEnd=\(standard.end) travel=\(standard.travel) travel270=\(reference.travel)")
+    }
+    for (name, roll, ratios, kept) in rolls {
+        let rolled = roll ? ratios.allSatisfy { $0 >= 0.8 && $0 <= 1.2 } : ratios[2] >= 0.8 * ratios[0]
+        try expect(rolled && kept >= 0.8,
+                   "\(name): the ball must still roll (omega R / v \(ratios)) and keep 80% of the reference speed (\(kept)) (\(rows))")
+    }
+    for (name, excess, lowSpeed) in checks {
+        try expect(excess <= BoundaryDragConfiguration.defaultRotationalDampingRate,
+                   "\(name): the default decays faster than friction with the 270 drag by \(excess)/s > k_w (\(rows))")
+        try expect(lowSpeed >= 0.5 * rolling && lowSpeed <= 1.5 * rolling + 0.05,
+                   "\(name): the D_w and linear share \(lowSpeed)/s must lie within 0.5 and 1.5 times the rolling estimate \(rolling)/s (plus 0.05/s for the linear terms) (\(rows))")
+    }
+    print("W68 R=\(radius) I/(I+MR^2)=\(reading.inertia / (reading.inertia + reading.mass * radius * radius)) rollingEstimate=\(rolling) | " + rows.joined(separator: " | "))
+}
+
+private func testW69BoundaryDragWithGasMass() throws {
+    // BFD with D1: D_w freezes its frame at the piece start after the variable-mass update, so I(x0) and g carry the masses
+    // of the piece. A round on the mole path (zero gravity, World default drag) moves at 0.5 m/s and spins at 4 rad/s and
+    // gets toMax; 1 substep, 72 pieces. (a) The drag row of every piece equals the independent row with the updated masses
+    // (1e-9 relative); with the pre-update masses it would differ by more than 1e3 times that on the pieces where the
+    // mass changes. (b) The momentum after the piece minus the momentum after the piece-start update equals h times the net
+    // drag force at x1 (internal forces sum to 0; D_w adds no net force) to 1e-8 relative to h Sum |grad D|. (c) The one
+    // ledger closes over 8, 16 and 32 substeps (frames 1 to 12 with toMax, 1 m/s as in W67 and spin 2 rad/s: at 4 rad/s the residual of the
+    // gas input is not yet monotone at 8 substeps, with phi_f = 0 as well), first order, with gasInputWork and
+    // massAccretionLoss above ten times the residual; dragDissipation is registered (the residual is the numerical error
+    // of the 0.16 J gas input, so a D_w error hides in it, which is why (a) checks the drag row piece by piece).
+    let f = try gasFixture()
+    func start(speed: Double, spin: Double) throws -> World {
+        var kernel = try gasKernel(f, frame: .normal, velocities: nil, drag: true)
+        kernel.state.velocities = gasSwirl(kernel.state.positions, translation: Vec2(x: speed, y: 0.0), spin: spin, radial: 0.0)
+        var world = try World(bodies: [kernel], configuration: WorldConfiguration(), weightRatios: [f.ratio])
+        world.setGasSettings(WorldGasSettings())
+        world.registerGas(body: 0, registration: f.registration, molePath: true)
+        return world
+    }
+    var world = try start(speed: 0.5, spin: 4.0)
+    world.gasRamp(body: 0, to: .maximum)
+    var worstRow = 0.0, worstMomentum = 0.0, worstNet = 0.0, staleDifference = 0.0, largestSeparation = 0.0
+    var massPieces = 0, rotationShare = 0.0, rowSum = 0.0
+    var massRange = (Double.infinity, 0.0)
+    for piece in 0..<72 {
+        var probe = world
+        _ = probe.applyGasMassUpdate()
+        let x0 = world.bodies[0].kernel.state.positions
+        let before = world.bodies[0].kernel.state.inverseMasses
+        let updated = probe.bodies[0].kernel.state.inverseMasses
+        let r = world.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments.count == 1, "piece \(piece): \(r.stopReason)")
+        let kernel = world.bodies[0].kernel
+        try expect(kernel.state.inverseMasses == updated, "piece \(piece): the committed masses must be those of the piece-start update")
+        let x1 = kernel.state.positions
+        let independent = independentDragRow(kernel, x0: x0, x1: x1, inverseMasses: updated, h: hSegment)
+        let row = r.segments[0].dragDissipation
+        worstRow = max(worstRow, abs(row - independent.row) / abs(independent.row))
+        if before != updated {
+            massPieces += 1
+            let stale = independentDragRow(kernel, x0: x0, x1: x1, inverseMasses: before, h: hSegment)
+            staleDifference += abs(stale.row - independent.row)
+            largestSeparation = max(largestSeparation, abs(stale.row - independent.row) / abs(independent.row))
+        }
+        let impulse = momentumNow(world) - momentumNow(probe)
+        worstMomentum = max(worstMomentum, (impulse - independent.force * hSegment).length / (hSegment * independent.scale))
+        worstNet = max(worstNet, independent.rotationForce.length / independent.scale)
+        rotationShare += independent.rotation
+        rowSum += independent.row
+        let mass = HandAnchor.inertialMass(kernel)
+        massRange = (min(massRange.0, mass), max(massRange.1, mass))
+    }
+    try expect(massPieces >= 60 && massRange.1 >= 1.2 * massRange.0 && rotationShare >= 0.1 * rowSum,
+               "the fixture must grow the mass while D_w matters: \(massPieces) pieces, mass \(massRange), D_w share \(rotationShare / rowSum)")
+    let separation = staleDifference / rowSum
+    try expect(worstRow <= 1e-9 && separation >= 1e3 * 1e-9,
+               "(a) the drag row must use the updated masses: worst \(worstRow), pre-update rows off by \(separation) of the drag (largest piece \(largestSeparation))")
+    try expect(worstMomentum <= 1e-8 && worstNet <= 1e-12, "(b) momentum after the mass update must change by h F_drag(x1): worst \(worstMomentum), D_w net force \(worstNet)")
+    func ledger(substeps: Int) throws -> UnifiedLedger {
+        var w = try start(speed: 1.0, spin: 2.0)
+        _ = w.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        return try unifiedLedgerRun(&w, frames: 1...12, substeps: substeps) { w, frame in
+            if frame == 1 { w.gasRamp(body: 0, to: .maximum) }
+        }
+    }
+    let runs = try [8, 16, 32].map { try ledger(substeps: $0) }
+    let closure = try expectUnifiedClosure("toMax", runs, matter: ["gasInputWork", "massAccretionLoss"]) + " dragDissipation=\(runs[2].rows["dragDissipation"]!)"
+    print("W69 massPieces=\(massPieces) inertialMass=\(massRange.0)...\(massRange.1) DwShare=\(rotationShare / rowSum) worstRowRel=\(worstRow) preUpdateRowsOff=\(separation) preUpdateLargestPiece=\(largestSeparation) worstMomentumRel=\(worstMomentum) DwNetForceRel=\(worstNet) | \(closure)")
+}
+
+private func testW70BoundaryDragWithLayers() throws {
+    // BFD with C-a: the drag is a per-body dissipation, so excluded and deferred pairs do not change it. Discs with air drag
+    // C = 1e-2 (World default: BFD, linear terms, D_w), zero gravity. (a) A (back) spins at 5 rad/s and passes at 0.3 m/s
+    // through B (normal) that it overlaps by 200 mm^2: 24 pieces, both discs bitwise the discs alone, and the drag row the sum
+    // of the single-disc rows (1e-14 relative). (b) The C9 sequence of W63(b) (the discs meet at 0.2 m/s each, A spinning
+    // at 15 rad/s, A to front, normal, back, normal) in pieces of 1/960 s: on every piece, excluded, deferred (E_sep on) or
+    // admitted, the drag row equals the independent sum of both discs (1e-9). (c) The W67(a) closure with the World default
+    // drag: 8, 16 and 32 substeps, first order, separationAdmission, separationRelease and dragDissipation above ten times
+    // the residual.
+    func spun(_ kernel: Kernel, spin: Double) -> Kernel {
+        var k = kernel
+        let c = rigidReading(k.state).centroid
+        k.state.velocities = zip(k.state.positions, k.state.velocities).map { x, v in let r = x - c; return v + Vec2(x: -r.y, y: r.x) * spin }
+        return k
+    }
+    let a = spun(try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0), airDrag: 1e-2), spin: 5.0)
+    let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
+    let b = translated(try layerDisc(center: .zero, airDrag: 1e-2), by: Vec2(x: offset, y: 0.0))
+    var pair = try World(bodies: [a, b], configuration: withFriction(WorldConfiguration()), layers: [.back, .normal])
+    var aloneA = try World(bodies: [a], configuration: withFriction(WorldConfiguration()))
+    var aloneB = try World(bodies: [b], configuration: withFriction(WorldConfiguration()))
+    var worstSum = 0.0, dragA = 0.0
+    for piece in 0..<24 {
+        let r = pair.step(dt: hSegment, substeps: 1, gravity: .zero)
+        let p = aloneA.step(dt: hSegment, substeps: 1, gravity: .zero), q = aloneB.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && p.stopReason.isSuccess && q.stopReason.isSuccess, "(a) piece \(piece)")
+        try expect(sameState(pair, 0, aloneA, 0) && sameState(pair, 1, aloneB, 0), "(a) piece \(piece): excluded discs must move bitwise as alone")
+        let single = p.segments[0].dragDissipation + q.segments[0].dragDissipation
+        worstSum = max(worstSum, abs(r.segments[0].dragDissipation - single) / abs(single))
+        dragA += p.segments[0].dragDissipation
+    }
+    try expect(worstSum <= 1e-14 && dragA > 0.0 && overlapArea(pair, 0, 1) > 0.0, "(a) the drag row must be the sum of the single-disc rows: \(worstSum)")
+    func sweepWorld() throws -> World {
+        try World(bodies: [
+            spun(try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0), airDrag: 1e-2), spin: 15.0),
+            try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0), airDrag: 1e-2),
+        ], configuration: withFriction(WorldConfiguration()))
+    }
+    var sweep = try sweepWorld()
+    let commands: [Int: WorldLayer] = [2: .front, 8: .normal, 11: .back, 13: .normal]
+    var worstRow = 0.0
+    var counts: [WorldPairState: Int] = [:]
+    var separationPieces = 0
+    for piece in 0..<(72 * 8) {
+        if piece % 8 == 0, let layer = commands[piece / 8] { sweep.setLayer(layer, body: 0) }
+        let x0 = sweep.bodies.map(\.kernel.state.positions)
+        let r = sweep.step(dt: frameDt / 8.0, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && r.segments.count == 1, "(b) piece \(piece): \(r.stopReason)")
+        var independent = 0.0
+        for k in sweep.bodies.indices {
+            let kernel = sweep.bodies[k].kernel
+            independent += independentDragRow(kernel, x0: x0[k], x1: kernel.state.positions, inverseMasses: kernel.state.inverseMasses, h: frameDt / 8.0).row
+        }
+        worstRow = max(worstRow, abs(r.segments[0].dragDissipation - independent) / abs(independent))
+        counts[sweep.pairState(0, 1), default: 0] += 1
+        if r.segments[0].separationEnergy > 0.0 { separationPieces += 1 }
+    }
+    try expect(worstRow <= 1e-9 && counts[.deferred, default: 0] >= 16 && counts[.excluded, default: 0] > 0 && counts[.admitted, default: 0] > 0 && separationPieces > 0,
+               "(b) the drag row must equal the independent rows in every pair state: worst \(worstRow), states \(counts), E_sep pieces \(separationPieces)")
+    func layerRun(substeps: Int) throws -> UnifiedLedger {
+        var world = try sweepWorld()
+        let first = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(first.stopReason.isSuccess, "(c) frame 1: \(first.stopReason)")
+        return try unifiedLedgerRun(&world, frames: 2...72, substeps: substeps) { world, frame in
+            if let layer = commands[frame] { world.setLayer(layer, body: 0) }
+        }
+    }
+    let closure = try expectUnifiedClosure("layers", try [8, 16, 32].map { try layerRun(substeps: $0) }, matter: ["separationAdmission", "separationRelease", "dragDissipation"])
+    print("W70 excluded: bitwise24=true worstSumRel=\(worstSum) dragA=\(dragA) | sweep: worstRowRel=\(worstRow) excluded=\(counts[.excluded, default: 0]) deferred=\(counts[.deferred, default: 0]) admitted=\(counts[.admitted, default: 0]) EsepPieces=\(separationPieces) | \(closure)")
+}
+
+/// `unifiedLedgerRun` without gravity that hands every committed piece to `inspect` (in order).
+private func unifiedLedgerInspecting(_ world: inout World, frames: ClosedRange<Int>, substeps: Int, command: (inout World, Int) -> Void,
+                                     inspect: (WorldSegmentDiagnostic) -> Void) throws -> UnifiedLedger {
+    let kinetic0 = kineticEnergy(world)
+    let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    var dissipation = 0.0, input = 0.0
+    var rows: [String: Double] = [:]
+    for frame in frames {
+        command(&world, frame)
+        let step = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "ledger substeps \(substeps) frame \(frame): \(step.stopReason)")
+        for segment in step.segments {
+            dissipation += segment.ledgerDissipation
+            input += segment.ledgerInput
+            for (name, value) in unifiedLedgerRows(segment) { rows[name, default: 0.0] += value }
+            inspect(segment)
+        }
+    }
+    let residual = kineticEnergy(world) - kinetic0 + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0 + dissipation - input
+    return (residual, rows, 0)
+}
+
+private func testW71OrientationHoldWithFrictionAndHands() throws {
+    // Addendum A.2 with A and B: the W64 fixture (disc r 20 mm, zero gravity, drag 1e-2 with the World default BFD, on a
+    // window moving at (0.05, 0.01) m/s, default friction; frame 1 a grab at the top vertex, or a move anchor, pulls it
+    // 10 mm into the window and then drags it the other way at 0.1 m/s) with that input's rotation setting off and the disc
+    // spinning at 5 rad/s when the hand takes it, so the orientation hold stops the spin while the hand, the friction and
+    // the drag act; frame 8 switches the setting back on (the hold is removed, booking -E_OH(x0)). Frames 1 to 12 at 8, 16
+    // and 32 substeps: the residual shrinks at first order; handWork, handDissipation, frictionDissipation,
+    // frictionInputWork and externalWork and the hold's own damping dissipation (from the readings, -tau_damp times the
+    // turn of the piece) each exceed ten times it, the removal energy E_OH(x0) five times. dragDissipation (about 1e-5 J,
+    // of the order of the residual that the stiff hand spring sets) is registered; the drag row itself is checked piece by
+    // piece in W69 and W70.
+    var summary: [String] = []
+    let spin = 5.0, removalFrame = 8, rise = 0.01, press = 0.01, dragSpeed = 0.1
+    for kind in HandKind.allCases {
+        let locked = kind == .grab ? HandRotationSettings(allowRotationWhileMoving: true, allowSpinWhileGrabbed: false)
+            : HandRotationSettings(allowRotationWhileMoving: false, allowSpinWhileGrabbed: true)
+        func run(substeps: Int) throws -> (ledger: UnifiedLedger, removal: Double, holdDamping: Double, holdPieces: Int) {
+            let rest = WindowRectangle(left: -0.2, right: 0.2, bottom: -0.02, top: 0.0)
+            let moved = WindowRectangle(left: rest.left + 0.05, right: rest.right + 0.05, bottom: rest.bottom + rise, top: rest.top + rise)
+            var configuration = withFriction(WorldConfiguration(handRotation: locked))
+            configuration.windows = [KinematicWindow(radius: 0.002, keyframes: [WindowKeyframe(time: 0.0, rectangle: rest), WindowKeyframe(time: 1.0, rectangle: moved)])]
+            var body = try handDisc(center: Vec2(x: 0.0, y: 0.02 + 0.5 * hContact), airDrag: 1e-2)
+            let c = rigidReading(body.state).centroid
+            body.state.velocities = body.state.positions.map { x in Vec2(x: -(x - c).y, y: (x - c).x) * spin }
+            var world = try World(bodies: [body], configuration: configuration)
+            var anchor = kind == .grab ? handGrabAt(body, vertex: 6) : HandAnchor.move(kernel: body, gravity: gStandard)
+            let start = anchor.target
+            anchor.target = start - Vec2(x: 0.0, y: press)
+            var removal = 0.0, holdDamping = 0.0, holdPieces = 0
+            var angle = 0.0
+            let ledger = try unifiedLedgerInspecting(&world, frames: 1...12, substeps: substeps, command: { world, frame in
+                if frame == 1 { world.beginHand(kind, anchor, body: 0) } else {
+                    world.moveHand(kind, to: anchor.target - Vec2(x: dragSpeed * Double(frame - 1) * frameDt, y: 0.0), body: 0)
+                }
+                if frame == removalFrame, let hold = world.hands.orientation[0] {
+                    removal = hold.energy(world.bodies[0].kernel.state.positions, target: world.hands.orientationTarget[0])
+                    world.setHandRotation(.allowed)
+                }
+            }, inspect: { segment in
+                guard let reading = segment.orientationReadings.first else { return }
+                holdDamping -= reading.dampingTorque * (reading.angle - angle)
+                angle = reading.angle
+                holdPieces += 1
+            })
+            return (ledger, removal, holdDamping, holdPieces)
+        }
+        let runs = try [8, 16, 32].map { try run(substeps: $0) }
+        let fine = runs[2]
+        try expect(fine.holdPieces == (removalFrame - 1) * 32 && runs.allSatisfy { $0.removal > 0.0 }, "\(kind): the hold must act until the removal frame and be removed with E_OH > 0: \(fine.holdPieces) pieces, removal \(runs.map(\.removal))")
+        try expect(abs(fine.removal) >= 5.0 * abs(fine.ledger.residual) && abs(fine.holdDamping) >= 10.0 * abs(fine.ledger.residual),
+                   "\(kind): the hold's removal energy \(fine.removal) must exceed five and its damping \(fine.holdDamping) ten times the residual \(fine.ledger.residual)")
+        summary.append(try expectUnifiedClosure("\(kind)", runs.map(\.ledger), matter: ["handWork", "handDissipation", "frictionDissipation", "frictionInputWork", "externalWork"])
+            + " removalEOH=\(fine.removal) holdDamping=\(fine.holdDamping) dragDissipation=\(fine.ledger.rows["dragDissipation"]!) holdPieces=\(fine.holdPieces)")
+    }
+    print("W71 " + summary.joined(separator: " | "))
+}
+
+private func testW72PieceStartOrderWithBoundaryDrag() throws {
+    // The W66 order gate with the boundary drag commands: the W66 round gas body (1.3 n_std, open nozzle, 0.05 m/s) and the
+    // disc 0.5 h to its right in the back layer, World default drag with C on both, default friction, zero gravity. In one
+    // frame: the disc returns to the normal layer, the round gets toMax, both rotation settings go off, a grab takes the
+    // round's top vertex, a move takes the disc and the round's boundary drag changes to phi_f = 0.5. Three command orders
+    // commit bitwise the same states and ledger rows for 12 pieces, and every command acts on the first piece: the pair is
+    // admitted, both bodies carry an orientation hold, the round's D_w rate is phi_f k_w = 0.3/s and its drag row that of
+    // phi_f = 0.5.
+    let f = try gasFixture()
+    var round = try gasKernel(f, frame: .normal, velocities: nil, drag: true)
+    round.state.velocities = round.state.velocities.map { _ in Vec2(x: 0.0, y: 0.05) }
+    let right = round.state.positions.max { $0.x < $1.x }!
+    let disc = try layerDisc(center: Vec2(x: right.x + 0.02 + 0.5 * hContact, y: right.y), airDrag: 1e-2)
+    let top = round.state.positions.indices.max { round.state.positions[$0].y < round.state.positions[$1].y }!
+    let half = BoundaryDragConfiguration(formDragShare: 0.5)
+    func world() throws -> World {
+        var w = try World(bodies: [round, disc], configuration: withFriction(WorldConfiguration()), weightRatios: [f.ratio, 1.0], layers: [.normal, .back])
+        w.setGasSettings(WorldGasSettings())
+        w.registerGas(body: 0, registration: f.registration, tied: false, standardRatio: 1.3)
+        return w
+    }
+    let commands: [(inout World) throws -> Void] = [
+        { $0.setLayer(.normal, body: 1) },
+        { $0.gasRamp(body: 0, to: .maximum) },
+        { $0.setHandRotation(HandRotationSettings(allowRotationWhileMoving: false, allowSpinWhileGrabbed: false)) },
+        { $0.beginHand(.grab, handGrabAt(round, vertex: top), body: 0) },
+        { $0.beginHand(.move, HandAnchor.move(kernel: disc, gravity: gStandard), body: 1) },
+        { try $0.setBoundaryDrag(half, body: 0) },
+    ]
+    let orders = [[0, 1, 2, 3, 4, 5], [5, 4, 3, 2, 1, 0], [3, 0, 5, 2, 4, 1]]
+    var worlds = try orders.map { order -> World in
+        var w = try world()
+        for index in order { try commands[index](&w) }
+        return w
+    }
+    var reference = try world()
+    for index in 0..<5 { try commands[index](&reference) }
+    var firstRow = ""
+    for piece in 0..<12 {
+        let x0 = worlds[0].bodies.map(\.kernel.state.positions)
+        let results = worlds.indices.map { worlds[$0].step(dt: hSegment, substeps: 1, gravity: .zero) }
+        try expect(results.allSatisfy { $0.stopReason.isSuccess && $0.segments.count == 1 }, "piece \(piece): \(results.map(\.stopReason))")
+        let s = results[0].segments[0]
+        for k in 1..<worlds.count {
+            let t = results[k].segments[0]
+            try expect(stateHash(worlds[0]) == stateHash(worlds[k]) && s.pairTransitions == t.pairTransitions && s.frictionFrames == t.frictionFrames
+                       && s.ledgerInput.bitPattern == t.ledgerInput.bitPattern && s.ledgerDissipation.bitPattern == t.ledgerDissipation.bitPattern
+                       && s.dragDissipation.bitPattern == t.dragDissipation.bitPattern && s.handWork.bitPattern == t.handWork.bitPattern,
+                       "piece \(piece): order \(orders[k]) must commit bitwise the order \(orders[0])")
+        }
+        let q = reference.step(dt: hSegment, substeps: 1, gravity: .zero)
+        if piece == 0 {
+            let kernel = worlds[0].bodies[0].kernel
+            var independent = 0.0
+            for k in worlds[0].bodies.indices {
+                let body = worlds[0].bodies[k].kernel
+                independent += independentDragRow(body, x0: x0[k], x1: body.state.positions, inverseMasses: body.state.inverseMasses, h: hSegment).row
+            }
+            try expect(s.pairTransitions.contains { $0.to == .admitted } && s.orientationReadings.count == 2 && worlds[0].gas.events.contains { $0.kind == .autoTie },
+                       "the first piece must admit the pair, hold both bodies and tie the nozzle: \(s.pairTransitions) \(s.orientationReadings.count)")
+            try expect(kernel.parameters.formDragShare == 0.5 && kernel.rigidRotationDragRate == 0.5 * BoundaryDragConfiguration.defaultRotationalDampingRate
+                       && worlds[0].bodies[1].kernel.parameters.formDragShare == 1.0,
+                       "setBoundaryDrag must change only the round: \(kernel.parameters.formDragShare) \(kernel.rigidRotationDragRate)")
+            let drift = abs(s.dragDissipation - independent) / abs(independent)
+            let change = abs(s.dragDissipation - q.segments[0].dragDissipation) / abs(independent)
+            try expect(drift <= 1e-9 && change > 1e-3, "the first piece's drag row must be that of phi_f = 0.5: \(drift), change against phi_f = 1: \(change)")
+            firstRow = "transitions=\(s.pairTransitions.map { "\($0.from)->\($0.to)" }) holds=\(s.orientationReadings.count) DwRate=\(kernel.rigidRotationDragRate) dragRow=\(s.dragDissipation) dragRowPhi1=\(q.segments[0].dragDissipation) dragRowRel=\(drift)"
+        }
+    }
+    var invalid = try world()
+    let before = stateHash(invalid)
+    var threw = false
+    do { try invalid.setBoundaryDrag(BoundaryDragConfiguration(formDragShare: 1.5)) } catch KernelInputError.invalidParameters { threw = true }
+    try expect(threw && stateHash(invalid) == before && invalid.bodies.allSatisfy { $0.kernel.parameters.formDragShare == 1.0 }, "an invalid drag must throw and leave every body unchanged")
+    print("W72 \(firstRow) | orders=\(orders.count) orderIndependent12=true invalidThrows=true")
+}
+
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -9964,6 +10412,11 @@ private enum WorldTestMain {
             ("BM19 orientation ledger", testBM19OrientationLedger),
             ("BM20 rotation allowed leaves everything bitwise", testBM20AllowedBitwise),
             ("BM21 orientation rebase and degeneracy", testBM21DegenerateRebase),
+            ("W68 boundary drag with friction: rolling resistance on the ground", testW68BoundaryDragWithFriction),
+            ("W69 boundary drag with the gas variable mass", testW69BoundaryDragWithGasMass),
+            ("W70 boundary drag with layers and pair states", testW70BoundaryDragWithLayers),
+            ("W71 orientation hold with friction and hands in one ledger", testW71OrientationHoldWithFrictionAndHands),
+            ("W72 piece-start order with the rotation settings and the boundary drag", testW72PieceStartOrderWithBoundaryDrag),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

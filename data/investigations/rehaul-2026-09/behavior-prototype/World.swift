@@ -3674,6 +3674,18 @@ extension World {
         for b in bodies.indices { refreshOrientation(body: b, renewed: nil) }
     }
 
+    /// Boundary drag change while running (integration of the boundary drag with P3-A, P3-C1 and P3-D1): the parameters of
+    /// `configuration` go to the Kernel of `body` (every body when nil) at once, so the next piece start freezes its BFD
+    /// frame and D_w with them (the command order within a frame does not matter, gate W72). The drag is a dissipation
+    /// potential that stores nothing (design 5.4), so the change books no switched energy. Invalid values throw
+    /// `KernelInputError.invalidParameters` and leave every body unchanged; nil keeps each Kernel's own parameters (no-op).
+    mutating func setBoundaryDrag(_ configuration: BoundaryDragConfiguration?, body: Int? = nil) throws {
+        guard let configuration else { return }
+        var kernels = bodies.map(\.kernel)
+        for b in bodies.indices where body == nil || body == b { try configuration.apply(to: &kernels[b]) }
+        for b in bodies.indices { bodies[b].kernel = kernels[b] }
+    }
+
     /// Test-only rotating target of the hold (BM19).
     mutating func setOrientationTargetRate(_ rate: Double, body: Int) {
         hands.setOrientationTargetRate(rate, body: body)
@@ -4621,9 +4633,12 @@ extension World {
             dofByParticle[particle] = dofCount
             dofCount += 2
         }
+        // includeDrag: false as in the three conservative assemblies of the boundary drag design 5.4 (with start = positions
+        // every drag term is 0 anyway, so the value is bitwise the same).
         return probe.makeGlobalEnergySystem(
             positions: positions, inertialTarget: positions, substepStart: positions, h: h, dofByParticle: dofByParticle, dofCount: dofCount,
-            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy,
+            includeDrag: false
         ).energy
     }
 
@@ -4712,16 +4727,20 @@ extension WorldSegmentDiagnostic {
     /// geometry through the stored energy (`externalWork`) and through friction (`frictionInputWork`), the window re-split
     /// jump, the switched pair potentials (`admissionEnergy`, `releaseEnergy`), the separation potential switched on and
     /// removed (`separationAdmission`, `separationRelease`), the fill and gas input (`gasInputWork`), the hands
-    /// (`handWork`) and the kinetic energy the gas outflow carries away (`massOutflowKinetic`, <= 0). NaN with the ledger off.
+    /// (`handWork`: grab and move springs and, from the boundary drag addendum A.2.7, the orientation hold's switched energy
+    /// E_OH(x0; after) - E_OH(x0; before) and its target work) and the kinetic energy the gas outflow carries away
+    /// (`massOutflowKinetic`, <= 0). NaN with the ledger off.
     var ledgerInput: Double {
         externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
             + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
     }
 
-    /// Every dissipation row of the piece (J, >= 0): air drag, the 271 material viscosity, friction, the relative hand
-    /// damping and the momentum-conserving gas accretion loss. The energy residual of pieces p is
+    /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the
+    /// boundary drag, the BFD cubic and linear terms and D_w, each once as grad D(x1; x0) . (x1 - x0)), the 271 material
+    /// viscosity, friction, the relative hand damping (`handDissipation`, with the orientation hold's damping of addendum
+    /// A.2.7) and the momentum-conserving gas accretion loss. The energy residual of pieces p is
     /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
-    /// holds E_grab and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
+    /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
     var ledgerDissipation: Double {
         dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
     }
