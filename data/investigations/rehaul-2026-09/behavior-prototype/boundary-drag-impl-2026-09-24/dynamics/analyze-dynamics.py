@@ -158,7 +158,7 @@ def throw(rows, header):
     end = motion_end(header)
     after = [r for r in rows if r['time'] > end + 1e-9]
     bfd = header['formDragShare'] > 0
-    pred = predict_throw(header['shape'], after, header['inertialMassKg'], header['airDragC'], bfd, header['viscousNormalSpeed'] if bfd else 0.0)
+    pred = predict_throw(header['shape'], after, header['inertialMassKg'], header['airDragC'], bfd, header.get('viscousNormalSpeed', 0.0) if bfd else 0.0)
     t0 = after[0]['time']
     tr = np.array([r['time'] for r in after]); vel = np.array([r['centroidVelocities'][0] for r in after])
     res = {}
@@ -196,15 +196,19 @@ def follow_error(rows, t_from, t_to):
     return max(vals) if vals else None
 
 
-def envelope_tau(rows, t0, t1):
-    """Decay time constant of the local maxima of the de-rigidified boundary mean displacement after t0 (fit of ln on the
-    maxima within [t0 + 0.1, t1]); None with fewer than 4 maxima."""
+def envelope_tau(rows, t0, t1, window=0.25):
+    """Decay time constant of the envelope of the de-rigidified boundary mean displacement after the release t0: the
+    maximum over consecutive `window` s windows in [t0 + 0.1, t1], fitted by ln; also the envelope values."""
     sel = [r for r in rows if t0 + 0.1 <= r['time'] <= t1]
-    peaks = [(sel[i]['time'], sel[i]['deRigidMean']) for i in range(1, len(sel) - 1) if sel[i]['deRigidMean'] >= sel[i - 1]['deRigidMean'] and sel[i]['deRigidMean'] > sel[i + 1]['deRigidMean']]
-    if len(peaks) < 4: return None, len(peaks)
-    t = np.array([p[0] for p in peaks]); y = np.log([p[1] for p in peaks])
+    env = []
+    start = sel[0]['time']
+    while start < t1 - 1e-9:
+        block = [r['deRigidMean'] for r in sel if start <= r['time'] < start + window]
+        if block: env.append((start + 0.5 * window, max(block)))
+        start += window
+    t = np.array([p[0] for p in env]); y = np.log([p[1] for p in env])
     slope = np.polyfit(t, y, 1)[0]
-    return (float(-1.0 / slope) if slope < 0 else None), len(peaks)
+    return (float(-1.0 / slope) if slope < 0 else None), [round(v * 1e3, 4) for _, v in env]
 
 
 def window_mean_omega(rows, t_end, window):
@@ -385,14 +389,17 @@ for base in ('spin-move-round-1.0', 'spin-move-notes-1.0', 'spin-move-round-defl
     if not lm: continue
     th = max(abs(r['rotation']) for r in lm[1]) * DEG
     gates[f'BD14a hold {base}'] = {'maxAbsRotationDeg': th, 'pass': th <= 1.0}
-for base in ('spinrel-move-round-1.0', 'spinrel-move-notes-1.0'):
+for base in ('spinrel-move-round-1.0', 'spinrel-move-notes-1.0', 'spinrel0g-move-round-1.0', 'spinrel0g-move-notes-1.0'):
     lm = get(f'{base}__def__lm')
     if not lm: continue
     rel_t = lm[0]['releaseTime']
-    after = [r for r in lm[1] if r['time'] >= rel_t + 1.0]
-    w = max(abs(r['omega']) for r in after)
-    gates[f'BD14a release {base}'] = {'releaseTime': rel_t, 'maxOmegaFrom1sAfterRelease': w, 'maxAbsRotationBeforeReleaseDeg': max(abs(r['rotation']) for r in lm[1] if r['time'] <= rel_t) * DEG,
-                                      'rotationAfterReleaseDeg': (lm[1][-1]['rotation'] - interp(lm[1], 'rotation', rel_t)) * DEG, 'pass': w < 0.05}
+    # Released while held still (gravity on): within 1 s of the release |omega| < 0.05 rad/s (no spin from the release);
+    # afterwards the free fall turns the round knot-down pose (the unstable fall direction of BM9), registered.
+    first = [r for r in lm[1] if rel_t - 1e-9 <= r['time'] <= rel_t + 1.0 + 1e-9]
+    w = max(abs(r['omega']) for r in first)
+    gates[f'BD14a release {base}'] = {'releaseTime': rel_t, 'maxOmegaWithin1sAfterRelease': w, 'maxAbsRotationBeforeReleaseDeg': max(abs(r['rotation']) for r in lm[1] if r['time'] <= rel_t) * DEG,
+                                      'rotationAfterReleaseDeg': (lm[1][-1]['rotation'] - interp(lm[1], 'rotation', rel_t)) * DEG,
+                                      'maxOmegaLaterFall': max(abs(r['omega']) for r in lm[1] if r['time'] > rel_t + 1.0), 'pass': w < 0.05}
 for base in ('ramp-follow-round-1.0', 'ramp-follow-notes-1.0'):
     lg, de = get(f'{base}__def__lg'), get(f'{base}__def')
     if not (lg and de): continue
@@ -448,7 +455,7 @@ for base, tr in (('neutral-round-0.3', 10.0), ('neutral-round-0.1', 30.0)):
 rels = {c: get(f'rel-notes-1.0__{c}') for c in ('f0', 'def', 'iso25')}
 if all(rels.values()):
     taus = {c: envelope_tau(v[1], motion_end(v[0]), motion_end(v[0]) + 4.0) for c, v in rels.items()}
-    e = {'tau': {c: t[0] for c, t in taus.items()}, 'maxima': {c: t[1] for c, t in taus.items()}}
+    e = {'tau': {c: t[0] for c, t in taus.items()}, 'envelopeMm': {c: t[1] for c, t in taus.items()}}
     if taus['f0'][0] and taus['def'][0]: e['ratioDefTo270'] = taus['def'][0] / taus['f0'][0]
     if taus['f0'][0] and taus['iso25'][0]: e['ratioIso25To270'] = taus['iso25'][0] / taus['f0'][0]
     e['pass'] = e.get('ratioDefTo270') is not None and e['ratioDefTo270'] <= 1.5
@@ -457,7 +464,7 @@ if all(rels.values()):
 # BD6 bunny spin, window-mean omega at 8 s (1 s and 2 s windows)
 bd6 = {}
 for c in ('def', 'bfd'):
-    for suffix, label in (('', 'lambda1'), ('__l0', 'lambda0'), ('__t0', 'lambda1-tau0')):
+    for suffix, label in (('', 'lambda1'), ('__l0', 'lambda0'), ('__t0', 'lambda1-tau0'), ('__l0t0', 'lambda0-tau0')):
         base = get(f'spin-bunny-0__{c}{suffix}')
         if not base: continue
         for r in ('0.1', '0.25'):
@@ -472,9 +479,10 @@ if bd6:
     for c in ('def', 'bfd'):
         for r in ('0.1', '0.25'):
             for win in (1.0, 2.0):
-                one, zero = bd6.get(f'{c} lambda1 rms{r} window{win}'), bd6.get(f'{c} lambda0 rms{r} window{win}')
-                if one and zero:
-                    checks.append({'case': f'{c} rms{r} window{win}', 'delta1': one['deltaDegS'], 'delta0': zero['deltaDegS'],
+                for one_label, zero_label in (('lambda1', 'lambda0'), ('lambda1-tau0', 'lambda0-tau0')):
+                  one, zero = bd6.get(f'{c} {one_label} rms{r} window{win}'), bd6.get(f'{c} {zero_label} rms{r} window{win}')
+                  if one and zero:
+                    checks.append({'case': f'{c} {one_label} rms{r} window{win}', 'delta1': one['deltaDegS'], 'delta0': zero['deltaDegS'],
                                    # |Delta_1| <= 0.1 |Delta_0| where the control is measurable (|Delta_0| >= 0.05 deg/s), always |Delta_1| <= 0.05.
                                    'pass': (abs(zero['deltaDegS']) < 0.05 or abs(one['deltaDegS']) <= 0.1 * abs(zero['deltaDegS'])) and abs(one['deltaDegS']) <= 0.05
                                            and one['omegaBar8sDegS'] <= 1.02 * one['omega0DegS']})

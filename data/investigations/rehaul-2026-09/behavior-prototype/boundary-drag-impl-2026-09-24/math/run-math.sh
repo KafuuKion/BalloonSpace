@@ -13,7 +13,8 @@
 #   R133 BR22, R134 BR23, R135 BR24, R136 BR25, R137 BR26, R138 BR27, R139 BR28, R140 BR29, R141 BR30, R142 BR31,
 #   R143 BR32, R144 BR33, R145 BR34, R146 BR35, R147 BR36; each must fail its named gate below.
 # Run from the behavior-prototype directory or anywhere (the binaries run with the prototype as working directory).
-# Optional: RED_LIST="R111 R112" runs only those, SKIP_GREEN=1 skips the green runs, NAMED_ONLY=1 runs every red
+# Optional: RED_LIST="R111 R112" runs only those, SKIP_GREEN=1 skips the green runs, SKIP_RED=1 skips the red controls,
+# NAMED_ONLY=1 runs every red
 # control only on its named gates (WORLD_TESTS_ONLY; faster single-gate self tests, the full run leaves it unset).
 set -euo pipefail
 
@@ -107,7 +108,9 @@ red() {
 }
 export -f red build_world_tests expected
 export MATH PROTOTYPE P3B SCRATCH
-if [ -n "${RED_LIST:-}" ]; then
+if [ "${SKIP_RED:-0}" = 1 ]; then
+  exit 0
+elif [ -n "${RED_LIST:-}" ]; then
   printf '%s\n' $RED_LIST | xargs -P 4 -I{} bash -c 'red {}'
 else
   seq -f 'R%g' 1 147 | xargs -P 4 -I{} bash -c 'red {}'

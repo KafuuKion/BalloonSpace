@@ -7,7 +7,7 @@
 #                 def  the World default (phi_f = 1, v_n = v_t = 0.003 m/s, k_w = 0.6/s)
 #                 iso25  phi_f = 0.75 (phi_iso = 0.25) with the default low-speed terms
 #   settings      lm   "拖移过程中允许气球旋转" off (move locked), lg "抓取时允许气球自转" off (grab locked),
-#                 tg   both off from 1 s to 6 s, l0 (spin mode) lambda = 0, t0 (spin mode) tau = 0
+#                 tg   both off from 1 s to 6 s, l0 (spin mode) lambda = 0, t0 (spin mode) tau = 0, l0t0 both
 # Every run writes results-<run>.ndjson (gzipped) and run-<run>.log here; BD5 (notes release, NotesReleaseMain.swift)
 # writes bd5-<group>.json and run-bd5-<group>.log. analyze-dynamics.py writes dynamics-summary.json and analyze.log.
 # Usage: run-dynamics.sh [run ...]   (default: all runs; about 6 minutes on this machine plus 2 minutes of compilation)
@@ -35,6 +35,7 @@ if [ ${#RUNS[@]} -eq 0 ]; then
            bd7-follow-round-deflated-1.0 bd7-follow-notes-deflated-1.0 bd7-drop-round-deflated; do RUNS+=(${s}__f0 ${s}__def); done
   for s in spin-move-round-1.0 spin-move-notes-1.0 spin-move-round-deflated-1.0 spin-move-notes-deflated-1.0; do RUNS+=(${s}__def ${s}__def__lm); done
   RUNS+=(spin-move-round-1.0__bfd spinrel-move-round-1.0__def__lm spinrel-move-notes-1.0__def__lm spin-move-round-0.3__def spin-move-round-3.0__def)
+  RUNS+=(spinrel0g-move-round-1.0__def__lm spinrel0g-move-notes-1.0__def__lm)
   RUNS+=(throwspin-round-deflated-1.0__def throwspin-notes-deflated-1.0__def)
   for s in vane-move-round-1.0 vane-move-round-110deg vane-move-notes-1.0 move-round-3.0 move-notes-3.0; do RUNS+=(${s}__def ${s}__def__lm); done
   RUNS+=(vane-move-heart-0.3__def vane-move-treble-0.3__def vane-move-round-1.0__def__tg)
@@ -46,6 +47,7 @@ if [ ${#RUNS[@]} -eq 0 ]; then
     for c in def bfd; do RUNS+=(spin-bunny-${r}__${c} spin-bunny-${r}__${c}__l0 spin-bunny-${r}__${c}__t0); done
   done
   RUNS+=(spin-bunny-0__def spin-bunny-0__def__l0 spin-bunny-0__def__t0 spin-bunny-0__bfd spin-bunny-0__bfd__l0 spin-bunny-0__bfd__t0)
+  RUNS+=(spin-bunny-0__bfd__l0t0 spin-bunny-0.1__bfd__l0t0 spin-bunny-0.25__bfd__l0t0)
   RUNS+=(bd5-f0-tau0 bd5-f0-tau0.04 bd5-def-tau0 bd5-def-tau0.04)
   for s in gd5-throw-round gd7-ball; do RUNS+=(${s}__f0 ${s}__def); done
   RUNS+=(bd8-collide__f0 bd8-collide__def bd8-collide-nodrag__def)
@@ -76,7 +78,7 @@ run_one() {
   esac
   case "$settings" in
     "") ;; lm) args+=(--lock-move 1) ;; lg) args+=(--lock-grab 1) ;; tg) args+=(--toggle-at 1,6) ;;
-    l0) args+=(--lambda 0) ;; t0) args+=(--tau 0) ;;
+    l0) args+=(--lambda 0) ;; t0) args+=(--tau 0) ;; l0t0) args+=(--lambda 0 --tau 0) ;;
     *) echo "unknown settings $settings"; return 2 ;;
   esac
   case "$base" in
@@ -104,6 +106,9 @@ run_one() {
     # BD14(a): locked move, 0.5 s at 1 m/s, held, released 2 s into the hold, 8 s more.
     spinrel-move-round-1.0) args+=(--mode move --shape round --state normal --speed 1.0 --travel 0.5 --hold 10 --release-after 2 --record-every 4) ;;
     spinrel-move-notes-1.0) args+=(--mode move --shape notes --state normal --speed 1.0 --travel 0.5 --hold 10 --release-after 2 --record-every 4) ;;
+    # The same without gravity: after the release nothing turns the body except the release itself.
+    spinrel0g-move-round-1.0) args+=(--mode move --shape round --state normal --speed 1.0 --travel 0.5 --hold 10 --release-after 2 --gravity 0 --record-every 4) ;;
+    spinrel0g-move-notes-1.0) args+=(--mode move --shape notes --state normal --speed 1.0 --travel 0.5 --hold 10 --release-after 2 --gravity 0 --record-every 4) ;;
     throwspin-notes-deflated-1.0) args+=(--mode throw --shape notes --state deflated --speed 1.0 --travel 0.5 --after 10 --gravity 0 --record-every 4) ;;
     throwspin-round-deflated-1.0) args+=(--mode throw --shape round --state deflated --speed 1.0 --travel 0.5 --after 10 --gravity 0 --record-every 4) ;;
     vane-move-notes-1.0) args+=(--mode move --shape notes --state normal --speed 1.0 --travel 15 --hold 5 --record-every 4) ;;
@@ -124,8 +129,9 @@ run_one() {
     glide-notes-0.3) args+=(--mode throw --hand move --shape notes --state normal --speed 0.3 --travel 0.15 --after 5 --gravity 0 --record-every 4) ;;
     neutral-round-0.3) args+=(--mode drop --shape round --state normal --hold 20 --gravity-scale 0.053281 --record-every 4) ;;
     neutral-round-0.1) args+=(--mode drop --shape round --state normal --hold 40 --gravity-scale 0.0059201 --record-every 8) ;;
-    # BD9: notes moved 2 s at 1 m/s by the move hand, released, 4 s without gravity.
-    rel-notes-1.0) args+=(--mode throw --hand move --shape notes --state normal --speed 1.0 --travel 2.0 --after 4 --gravity 0 --record-every 1) ;;
+    # BD9: notes grabbed at the top vertex, moved 2 s at 1 m/s, released, 4 s without gravity (a move hand is a uniform
+    # field and leaves the decision 270 body undeformed, so there would be no mode to compare).
+    rel-notes-1.0) args+=(--mode throw --shape notes --state normal --speed 1.0 --travel 2.0 --after 4 --gravity 0 --record-every 1) ;;
     # BD6: bunny spinning at 1 deg/s with six ring modes of boundary RMS 0.1 / 0.25 m/s (0: spin only), 8 s, no gravity.
     spin-bunny-0.1) args+=(--mode spin --shape bunny --state normal --spin-deg 1 --mode-rms 0.1 --hold 8 --gravity 0 --record-every 2) ;;
     spin-bunny-0.25) args+=(--mode spin --shape bunny --state normal --spin-deg 1 --mode-rms 0.25 --hold 8 --gravity 0 --record-every 2) ;;
