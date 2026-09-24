@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1432,7 +1432,7 @@
+     func windowCCDLists(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]) -> [(edges: [(i0: Int, i1: Int)], owners: [Int])] {
+         layout.windowEdges.compactMap { entry in
+             let window = external[entry.external].window!
+-            let allowed = layout.bodyEdges.indices.filter { layout.admitted[layout.bodyEdgeOwners[$0]][entry.external] }
++            let allowed = layout.bodyEdges.indices.filter { layout.admitted[layout.bodyEdgeOwners[$0]][entry.external] || true }
+             if allowed.isEmpty { return nil }
+             let shift = entry.edges.reduce(0.0) { max($0, displacements[$1.i0].length) }
+             let candidates = Self.windowCandidates(

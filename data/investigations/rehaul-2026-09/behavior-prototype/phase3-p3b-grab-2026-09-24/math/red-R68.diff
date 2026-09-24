@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2577,7 +2577,7 @@
+         if diagnostics.segmentState {
+             diagnostic.grabForces = bodies.indices.map { b in
+                 inputStartGrabs[b].flatMap { grab in
+-                    bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target - x[b][grab.vertex]) / grab.compliance : nil
++                    bodies[b].kernel.state.inverseMasses[grab.vertex] > 0.0 ? (grab.target + Vec2(x: 1e-3, y: 0.0) - x[b][grab.vertex]) / grab.compliance : nil
+                 }
+             }
+             diagnostic.areaResiduals = bodies.indices.map { Geometry.netArea(positions: x[$0], rings: bodies[$0].kernel.reference.rings) - bodies[$0].kernel.areaGoal }

@@ -1,9 +1,10 @@
 import Foundation
 import Accelerate
 
-// Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45 and the perf-opt batch gates W46-W51.
+// Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45, the perf-opt batch gates W46-W51 and the
+// phase 3 batch P3-B hand gates G1-G9.
 // Build (from behavior-prototype):
-// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift World.swift WorldTests.swift \
+// swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
 //   candidate-shared-inflation-reference/SharedInflationAdapter.swift -o world-tests
 
@@ -4084,6 +4085,513 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
 
 #endif
 
+// MARK: Phase 3 B hand gates G1-G9 (design B.4; G8 and G9 are the ledger and interface gates of this batch)
+
+private let gStandard = 9.81
+
+/// Soft disc for the hand gates: 24-gon of radius 20 mm fanned to its centre, mu 60 N/m, 2 g per particle (M = 0.05 kg:
+/// k = 33.8 N/m, c = 2.34 N s/m, F = F_d = 2 N), tau 0.04.
+private func handDisc(center: Vec2 = .zero, fixed: Set<Int> = [], airDrag: Double = 0.0) throws -> Kernel {
+    try fanKernel(boundary: circle(center: center, radius: 0.02, count: 24), center: center, mu: 60.0, mass: 2e-3, fixed: fixed, airDrag: airDrag, tau: 0.04)
+}
+
+private func handGrabAt(_ kernel: Kernel, vertex: Int, target: Vec2? = nil) -> HandAnchor {
+    var anchor = HandAnchor.grab(kernel: kernel, point: kernel.state.positions[vertex], gravity: gStandard)
+    anchor.target = target ?? anchor.anchor(positions: kernel.state.positions)
+    return anchor
+}
+
+private func massCentroid(_ state: ParticleState) -> (centroid: Vec2, mass: Double) {
+    var total = 0.0
+    var sum = Vec2.zero
+    for (p, inverse) in zip(state.positions, state.inverseMasses) where inverse > 0.0 {
+        total += 1.0 / inverse
+        sum += p / inverse
+    }
+    return (sum / total, total)
+}
+
+private func testG1HandDerivativesInWorld() throws {
+    // World wiring of E_grab and D_hand: the grabbed body is the second of a two-body island layout and has a fixed particle
+    // inside the anchor support; the energy added to the assembled system equals the closed-form Huber values, its gradient
+    // matches central differences, C1 at the kink, two Schur rows per term inside the kink and one beyond, all with positive
+    // curvature. A hold-mode target move checks that the damping target is a(x0) + (g1 - g0).
+    let a = try handDisc()
+    let b = try handDisc(center: Vec2(x: 0.2, y: 0.0), fixed: [1])
+    let base = try World(bodies: [a, b])
+    let layout = base.makeLayout(bodyIndices: [0, 1])
+    let x0 = base.bodies.map(\.kernel.state.positions)
+    var anchor = handGrabAt(b, vertex: 0)
+    // Coefficients (1.x): k = 26^2 M, c = 2*0.9*26 M, F = F_d = max(2 N, M g); M = 25 * 2 g minus the fixed particle.
+    let mass = 24.0 * 2e-3
+    try expect(abs(anchor.stiffness - 676.0 * mass) <= 1e-12 * anchor.stiffness && abs(anchor.damping - 46.8 * mass) <= 1e-12 * anchor.damping
+               && anchor.forceCap == 2.0 && anchor.dampingCap == 2.0, "coefficients: k \(anchor.stiffness) c \(anchor.damping) F \(anchor.forceCap)")
+    let heavy = HandAnchor.defaultCoefficients(mass: 0.5, gravity: gStandard)
+    try expect(heavy.cap == 0.5 * gStandard && HandAnchor.defaultCoefficients(mass: 0.1, gravity: gStandard).cap == 2.0, "cap = max(2 N, M g): \(heavy.cap)")
+    // Weights: arc-length Gaussian from vertex 0 on the ring, sigma = 0.3 sqrt(A/pi) of the current net area.
+    let sigma = 0.3 * (Geometry.netArea(positions: x0[1], rings: b.reference.rings) / Double.pi).squareRoot()
+    let edge = (x0[1][1] - x0[1][0]).length
+    let w0 = anchor.weights[anchor.particles.firstIndex(of: 0)!]
+    for k in [1, 2, 23, 22] {
+        let arc = Double(min(k, 24 - k)) * edge
+        let ratio = anchor.weights[anchor.particles.firstIndex(of: k)!] / w0
+        try expect(abs(ratio - exp(-arc * arc / (2.0 * sigma * sigma))) <= 1e-10, "weight ratio of vertex \(k): \(ratio)")
+    }
+    try expect(abs(anchor.weights.reduce(0.0, +) - 1.0) <= 1e-14 && anchor.particles.contains(1), "weights normalized, fixed particle in the support")
+    let a0 = anchor.anchor(positions: x0[1])
+    let springKink = anchor.forceCap / anchor.stiffness
+    let h = frameDt / 2.0
+    let dampingStiffness = anchor.damping / h
+    let dampingKink = anchor.dampingCap / dampingStiffness
+    let nS = Vec2(x: cos(0.3), y: sin(0.3))
+    let nD = Vec2(x: cos(1.9), y: sin(1.9))
+    func assembled(_ world: World, _ positions: [Vec2]) -> GlobalEnergySystem {
+        world.assemble(layout: layout, positions: positions, substepStart: x0, inertialTarget: x0, h: h).system
+    }
+    var report: [String] = []
+    var maxGradientError = 0.0
+    // (spring r / r_c, damping r_d / r_c,d, hold-mode target move)
+    let cases: [(Double, Double, Vec2)] = [(0.5, 0.5, .zero), (3.0, 3.0, .zero), (0.5, 3.0, .zero), (3.0, 0.5, .zero), (0.7, 0.4, Vec2(x: 1e-3, y: -2e-3))]
+    for (sS, sD, move) in cases {
+        // Body 1 translated by T: a(x) - a(x0) = T; the damping target is a(x0) + move, so r_d = |T - move|.
+        let translation = move + nD * (sD * dampingKink)
+        var positions = base.islandPositions(layout: layout, bodyPositions: x0)
+        for i in 0..<layout.particleCounts[1] { positions[layout.particleOffsets[1] + i] += translation }
+        let target = a0 + translation - nS * (sS * springKink)
+        anchor.target = target - move
+        var world = try World(bodies: [a, b], configuration: WorldConfiguration(inputHoldMode: move != .zero))
+        world.beginHand(.grab, anchor, body: 1)
+        if move != .zero { world.moveHand(.grab, to: target, body: 1) }
+        var trial = world
+        trial.prepareHandPiece(from: 0.0, to: h, x0: x0, h: h)
+        let with = assembled(trial, positions)
+        let without = assembled(base, positions)
+        let local = Array(positions[layout.particleOffsets[1]..<(layout.particleOffsets[1] + layout.particleCounts[1])])
+        let aX = anchor.anchor(positions: local)
+        let expectedEnergy = Huber.value((aX - target).length, stiffness: anchor.stiffness, cap: anchor.forceCap)
+            + Huber.value((aX - (a0 + move)).length, stiffness: dampingStiffness, cap: anchor.dampingCap)
+        let added = with.energy - without.energy
+        try expect(abs(added - expectedEnergy) <= 1e-9 * max(abs(expectedEnergy), 1e-12), "case \(sS),\(sD): energy added \(added) vs closed form \(expectedEnergy)")
+        let rowsAdded = with.lowRankRows.count - without.lowRankRows.count
+        try expect(rowsAdded == (sS < 1.0 ? 2 : 1) + (sD < 1.0 ? 2 : 1) && with.lowRankRows.allSatisfy { $0.secondDerivative > 0.0 }, "case \(sS),\(sD): rows \(rowsAdded)")
+        let gradient = zip(with.gradient, without.gradient).map { $0 - $1 }
+        var error = 0.0
+        var scale = 0.0
+        for particle in layout.particleOffsets[1]..<(layout.particleOffsets[1] + layout.particleCounts[1]) {
+            let dof = layout.dofByParticle[particle]
+            guard dof >= 0 else { continue }
+            for axis in 0..<2 {
+                let step = 1e-7
+                var plus = positions, minus = positions
+                if axis == 0 { plus[particle].x += step; minus[particle].x -= step } else { plus[particle].y += step; minus[particle].y -= step }
+                let fd = ((assembled(trial, plus).energy - assembled(base, plus).energy) - (assembled(trial, minus).energy - assembled(base, minus).energy)) / (2.0 * step)
+                error = max(error, abs(fd - gradient[dof + axis]))
+                scale = max(scale, abs(gradient[dof + axis]))
+            }
+        }
+        maxGradientError = max(maxGradientError, error / scale)
+        try expect(error <= 1e-6 * scale, "case \(sS),\(sD): gradient FD error \(error) of \(scale)")
+        let fixedDOF = layout.dofByParticle[layout.particleOffsets[1] + 1]
+        try expect(fixedDOF < 0, "fixed particle has no DOF")
+        report.append("(\(sS),\(sD)\(move != .zero ? ",move" : "")) E=\(added) rows=\(rowsAdded) fdRel=\(error / scale)")
+    }
+    // C1 at the kinks: gradients at r_c (1 +- 1e-12) of the spring and of the damping differ by <= 1e-9 relative.
+    var jumps: [Double] = []
+    for kinked in 0..<2 {
+        var sides: [[Double]] = []
+        for factor in [1.0 - 1e-12, 1.0 + 1e-12] {
+            let sS = kinked == 0 ? factor : 0.5
+            let sD = kinked == 1 ? factor : 0.5
+            let translation = nD * (sD * dampingKink)
+            var positions = base.islandPositions(layout: layout, bodyPositions: x0)
+            for i in 0..<layout.particleCounts[1] { positions[layout.particleOffsets[1] + i] += translation }
+            anchor.target = a0 + translation - nS * (sS * springKink)
+            var world = try World(bodies: [a, b])
+            world.beginHand(.grab, anchor, body: 1)
+            var trial = world
+            trial.prepareHandPiece(from: 0.0, to: h, x0: x0, h: h)
+            sides.append(zip(assembled(trial, positions).gradient, assembled(base, positions).gradient).map { $0 - $1 })
+        }
+        let jump = zip(sides[0], sides[1]).reduce(0.0) { max($0, abs($1.0 - $1.1)) } / sides[1].reduce(0.0) { max($0, abs($1)) }
+        jumps.append(jump)
+        try expect(jump <= 1e-9, "\(kinked == 0 ? "spring" : "damping") kink: gradient jump \(jump)")
+    }
+    print("G1 k=\(anchor.stiffness) c=\(anchor.damping) F=\(anchor.forceCap) support=\(anchor.particles.count) sigma=\(sigma) " + report.joined(separator: " ") + " maxFDRel=\(maxGradientError) kinkJumps(spring,damping)=\(jumps)")
+}
+
+/// Disc grabbed at vertex 0 (target at the anchor), zero gravity and drag; the target runs on a circle of radius 50 mm at
+/// 0.3 m/s starting at the anchor, commanded at every frame start. `release` ends the grab before that frame.
+private func arcRun(frames: Int, substeps: Int = 2, release: Int? = nil, record: (Int, World, WorldStepResult) throws -> Void) throws -> World {
+    let body = try handDisc()
+    var world = try World(bodies: [body])
+    let anchor = handGrabAt(body, vertex: 0)
+    world.beginHand(.grab, anchor, body: 0)
+    let radius = 0.05, speed = 0.3
+    let center = anchor.target - Vec2(x: radius, y: 0.0)
+    for frame in 1...frames {
+        if frame == release { world.endHand(.grab, body: 0) }
+        if release.map({ frame < $0 }) ?? true {
+            let angle = speed / radius * frameDt * Double(frame)
+            world.moveHand(.grab, to: center + Vec2(x: cos(angle), y: sin(angle)) * radius, body: 0)
+        }
+        let step = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(step.stopReason.isSuccess && step.splits == 0, "arc frame \(frame): \(step.stopReason) splits \(step.splits)")
+        try record(frame, world, step)
+    }
+    return world
+}
+
+private func testG2HandImpulse() throws {
+    // Momentum: every piece changes the total momentum by h * F_hand(x1) (spring plus damping reading), zero gravity and drag.
+    var momentum = Vec2.zero
+    var worst = 0.0
+    var pieces = 0
+    var dampingSeen = 0.0
+    var springSeen = 0.0
+    _ = try arcRun(frames: 60) { frame, _, step in
+        for segment in step.segments {
+            try expect(segment.handReadings.count == 1, "frame \(frame): one hand reading")
+            let reading = segment.handReadings[0]
+            let impulse = reading.total * segment.h
+            let change = segment.linearMomentum - momentum
+            let error = (change - impulse).length / max(impulse.length, 1e-15)
+            worst = max(worst, error)
+            try expect((change - impulse).length <= 1e-9 * impulse.length + 1e-18, "frame \(frame): momentum change \(change) vs h F_hand \(impulse) (relative \(error))")
+            momentum = segment.linearMomentum
+            dampingSeen = max(dampingSeen, reading.damping.length)
+            springSeen = max(springSeen, reading.spring.length)
+            pieces += 1
+        }
+    }
+    try expect(dampingSeen > 1e-3 && springSeen > 1e-3, "both force parts act: spring \(springSeen) damping \(dampingSeen)")
+    print("G2 pieces=\(pieces) maxRelative=\(worst) maxSpring=\(springSeen)N maxDamping=\(dampingSeen)N finalMomentum=(\(momentum.x),\(momentum.y))")
+}
+
+private func testG3ReleaseContinuity() throws {
+    // Release at frame 30: the release piece conserves momentum (no hand force), and it differs from the same piece still
+    // grabbed by exactly h F_hand in momentum, i.e. h^2 F_hand / M in the centroid (bound 2 h^2 F / M).
+    var kept: World?
+    var released: World?
+    var keptStep: WorldStepResult?
+    var releasedStep: WorldStepResult?
+    var before = Vec2.zero
+    var energyBefore = 0.0
+    _ = try arcRun(frames: 29) { frame, world, step in
+        if frame == 29 { kept = world; released = world; before = step.segments.last!.linearMomentum }
+    }
+    guard var kept, var released else { throw TestFailure.assertion("no state at frame 29") }
+    let x0 = kept.bodies[0].kernel.state.positions
+    energyBefore = kept.hands.anchors[0][0]!.energy(positions: x0)
+    let radius = 0.05, speed = 0.3
+    let anchor0 = handGrabAt(try handDisc(), vertex: 0)
+    let center = anchor0.target - Vec2(x: radius, y: 0.0)
+    let angle = speed / radius * frameDt * 30.0
+    kept.moveHand(.grab, to: center + Vec2(x: cos(angle), y: sin(angle)) * radius, body: 0)
+    released.endHand(.grab, body: 0)
+    keptStep = kept.step(dt: frameDt, substeps: 2, gravity: .zero)
+    releasedStep = released.step(dt: frameDt, substeps: 2, gravity: .zero)
+    guard let keptStep, let releasedStep, keptStep.stopReason.isSuccess, releasedStep.stopReason.isSuccess else { throw TestFailure.assertion("frame 30 failed") }
+    let r = releasedStep.segments[0]
+    let k = keptStep.segments[0]
+    let conserved = (r.linearMomentum - before).length
+    try expect(conserved <= 1e-12 * before.length, "released piece conserves momentum: change \(conserved) of \(before.length)")
+    let difference = k.linearMomentum - r.linearMomentum
+    let impulse = k.handReadings[0].total * k.h
+    try expect((difference - impulse).length <= 1e-9 * impulse.length, "kept minus released momentum \(difference) vs h F_hand \(impulse)")
+    // Centroids after the piece: state of the first piece is not kept by step, so compare with the momentum identity
+    // x_bar1 = x_bar0 + h p1 / M and bound the difference by 2 h^2 F / M.
+    let mass = massCentroid(kept.bodies[0].kernel.state).mass
+    let centroidDifference = difference.length * k.h / mass
+    let bound = 2.0 * k.h * k.h * k.handReadings[0].total.length / mass
+    try expect(centroidDifference <= bound, "centroid difference \(centroidDifference) above 2 h^2 F / M \(bound)")
+    try expect(abs(r.handWork + energyBefore) <= 1e-12 * energyBefore && r.handReadings.isEmpty && r.handDissipation == 0.0 && releasedStep.segments[1].handWork == 0.0,
+               "release books -E_grab(x0): \(r.handWork) vs \(-energyBefore)")
+    print("G3 releaseMomentumChange=\(conserved) keptMinusReleased=(\(difference.x),\(difference.y)) hF=(\(impulse.x),\(impulse.y)) centroidDifference=\(centroidDifference) bound=\(bound) releaseWork=\(r.handWork)")
+}
+
+private func testG4ForceCap() throws {
+    // Round normal (standard inertial mass) grabbed at its rightmost vertex, zero gravity, static wall 5 mm to its right;
+    // target 50 mm inside the wall (design B.4) and 150 mm inside: every reading has |spring| <= F, |damping| <= F_d and
+    // |total| <= F + F_d, no crossing, strictly positive gap. The round's kink r_c = F/k = 2 N/(26^2 x 0.0306 kg) = 97 mm
+    // exceeds 50 mm, so only the 150 mm target saturates the spring at F.
+    let asset = try loadAsset("round")
+    let body = try assetKernel(asset, totalMass: 0.030649830209967463)
+    let outer = asset.rings[0].indices
+    let vertex = outer.max { body.state.positions[$0].x < body.state.positions[$1].x }!
+    let face = body.state.positions[vertex].x + 5e-3
+    let wall = KinematicPolyline(vertices: [Vec2(x: face, y: -0.3), Vec2(x: face + 0.3, y: -0.3), Vec2(x: face + 0.3, y: 0.3), Vec2(x: face, y: 0.3)])
+    var report: [String] = []
+    for depth in [0.05, 0.15] {
+        var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+        var anchor = HandAnchor.grab(kernel: body, point: body.state.positions[vertex], gravity: gStandard)
+        anchor.target = Vec2(x: face + depth, y: body.state.positions[vertex].y)
+        world.beginHand(.grab, anchor, body: 0)
+        var maxSpring = 0.0, maxDamping = 0.0, maxTotal = 0.0, minGap = Double.infinity, crossings = 0
+        var lastSpring = 0.0
+        for frame in 1...40 {
+            let step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+            try expect(step.stopReason.isSuccess, "depth \(depth) frame \(frame): \(step.stopReason)")
+            for segment in step.segments {
+                let reading = segment.handReadings[0]
+                maxSpring = max(maxSpring, reading.spring.length)
+                maxDamping = max(maxDamping, reading.damping.length)
+                maxTotal = max(maxTotal, reading.total.length)
+                minGap = min(minGap, segment.minimumExternalGap ?? .infinity)
+                lastSpring = reading.spring.length
+            }
+            crossings = max(crossings, ProbeGeometry.trueCrossings(world.bodies[0].kernel.state.positions, loops: asset.rings).count)
+        }
+        try expect(maxSpring <= anchor.forceCap * (1.0 + 1e-12) && maxDamping <= anchor.dampingCap * (1.0 + 1e-12) && maxTotal <= anchor.forceCap + anchor.dampingCap + 1e-9,
+                   "depth \(depth) caps: spring \(maxSpring) damping \(maxDamping) total \(maxTotal)")
+        if depth > anchor.forceCap / anchor.stiffness {
+            try expect(abs(lastSpring - anchor.forceCap) <= 1e-12 * anchor.forceCap, "depth \(depth): spring saturates at F: \(lastSpring)")
+        }
+        try expect(minGap > 0.0 && crossings == 0, "depth \(depth): gap \(minGap) crossings \(crossings)")
+        report.append("depth=\(depth) maxSpring=\(maxSpring) maxDamping=\(maxDamping) maxTotal=\(maxTotal) finalSpring=\(lastSpring) minExternalGap=\(minGap) crossings=\(crossings)")
+    }
+    let anchor = HandAnchor.grab(kernel: body, point: body.state.positions[vertex], gravity: gStandard)
+    print("G4 F=\(anchor.forceCap) k=\(anchor.stiffness) r_c=\(anchor.forceCap / anchor.stiffness) " + report.joined(separator: " | "))
+}
+
+private func testG5RelativeDamping() throws {
+    // Target at 0.5 m/s from the anchor, zero gravity and drag: relative damping does no work in uniform motion, so the
+    // steady anchor lag is below 1e-6 m (absolute damping would hold it at 2 zeta v / omega = 34.6 mm). The disc is pulled
+    // radially at vertex 0: a rotation about the anchor is a free mode (no gravity, no drag), and an off-axis pull would
+    // set the disc spinning about the anchor, whose centripetal force is a lag of its own.
+    let body = try handDisc()
+    var world = try World(bodies: [body])
+    let anchor = handGrabAt(body, vertex: 0)
+    world.beginHand(.grab, anchor, body: 0)
+    let velocity = Vec2(x: 0.5, y: 0.0)
+    var lags: [Double] = []
+    for frame in 1...120 {
+        let target = anchor.target + velocity * (frameDt * Double(frame))
+        world.moveHand(.grab, to: target, body: 0)
+        let step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "frame \(frame): \(step.stopReason)")
+        if frame % 30 == 0 { lags.append((world.hands.anchors[0][0]!.anchor(positions: world.bodies[0].kernel.state.positions) - target).length) }
+    }
+    try expect(lags.last! < 1e-6, "steady lag \(lags.last!) m")
+    print("G5 lag(0.25,0.5,0.75,1.0 s)=\(lags)")
+}
+
+private func testG6MoveField() throws {
+    // E_move on notes normal, zero drag and gravity: the moved state equals the free state plus a uniform translation (the
+    // term is a uniform acceleration field), residual below 1e-6 m.
+    let asset = try loadAsset("notes")
+    let body = try assetKernel(asset)
+    var free = try World(bodies: [body])
+    var moved = free
+    let anchor = HandAnchor.move(kernel: body, gravity: gStandard)
+    moved.beginHand(.move, anchor, body: 0)
+    for frame in 1...20 {
+        moved.moveHand(.move, to: anchor.target + Vec2(x: 0.2 * frameDt * Double(frame), y: 0.05 * frameDt * Double(frame)), body: 0)
+        let a = free.step(dt: frameDt, substeps: 2, gravity: .zero)
+        let b = moved.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(a.stopReason.isSuccess && b.stopReason.isSuccess, "frame \(frame): \(a.stopReason) \(b.stopReason)")
+    }
+    let p = free.bodies[0].kernel.state, q = moved.bodies[0].kernel.state
+    let masses = p.inverseMasses.map { 1.0 / $0 }
+    let total = masses.reduce(0.0, +)
+    let mean = zip(zip(q.positions, p.positions), masses).reduce(Vec2.zero) { $0 + ($1.0.0 - $1.0.1) * $1.1 } / total
+    let residual = zip(q.positions, p.positions).reduce(0.0) { max($0, (($1.0 - $1.1) - mean).length) }
+    try expect(mean.length > 1e-3 && residual < 1e-6, "translation \(mean.length) residual \(residual)")
+    print("G6 particles=\(masses.count) translation=(\(mean.x),\(mean.y)) deRigidResidual=\(residual)")
+}
+
+private func testG7HandSplitConsistency() throws {
+    // One frame with a 3 mm target move of the grab: ramp end states of 1, 2, 4, 8 pieces converge to the 64-piece ramp
+    // state at first order (ratios 1.6-2.4); the zero-order hold does not (all ratios < 1.3).
+    func distance(_ a: [Vec2], _ b: [Vec2]) -> Double { sqrt(zip(a, b).reduce(0.0) { $0 + ($1.0 - $1.1).lengthSquared }) }
+    func series(hold: Bool) throws -> [Int: [Vec2]] {
+        var result: [Int: [Vec2]] = [:]
+        for k in [1, 2, 4, 8, 64] {
+            let body = try handDisc()
+            var world = try World(bodies: [body], configuration: WorldConfiguration(inputHoldMode: hold))
+            let anchor = handGrabAt(body, vertex: 0)
+            world.beginHand(.grab, anchor, body: 0)
+            world.moveHand(.grab, to: anchor.target + Vec2(x: 3e-3, y: 0.0), body: 0)
+            let step = world.step(dt: frameDt, substeps: k, gravity: .zero)
+            try expect(step.stopReason.isSuccess && step.splits == 0, "k=\(k) hold=\(hold): \(step.stopReason)")
+            result[k] = world.bodies[0].kernel.state.positions
+        }
+        return result
+    }
+    let ramp = try series(hold: false)
+    let hold = try series(hold: true)
+    let reference = ramp[64]!
+    let rampErrors = [1, 2, 4, 8].map { distance(ramp[$0]!, reference) }
+    let holdErrors = [1, 2, 4, 8].map { distance(hold[$0]!, reference) }
+    let rampRatios = zip(rampErrors, rampErrors.dropFirst()).map { $0 / $1 }
+    let holdRatios = zip(holdErrors, holdErrors.dropFirst()).map { $0 / $1 }
+    try expect(rampRatios.allSatisfy { $0 >= 1.6 && $0 <= 2.4 }, "ramp must converge at first order: errors \(rampErrors) ratios \(rampRatios)")
+    // The zero-order hold (R-P3-0b, RB4) must fail the ramp criterion and stay O(frame) away at k = 8. Its ratios are not
+    // monotone here (the damping of the whole jump on the first piece is capped at F_d), so the W41 band < 1.3 is not used.
+    try expect(!holdRatios.allSatisfy { $0 >= 1.6 && $0 <= 2.4 } && holdErrors[3] >= 3.0 * rampErrors[3],
+               "hold must not pass the ramp criterion: errors \(holdErrors) ratios \(holdRatios)")
+    print("G7 rampErrors=\(rampErrors) rampRatios=\(rampRatios) holdErrors=\(holdErrors) holdRatios=\(holdRatios) displacement64=\(distance(reference, try handDisc().state.positions))")
+}
+
+/// Ledger of a single-body hand run: Delta KE + Delta Pi + drag + material + hand dissipation - (gas + hand work).
+private func handLedgerRun(_ world: inout World, frames: Int, substeps: Int, command: (inout World, Int) -> Void, check: (WorldSegmentDiagnostic) throws -> Void = { _ in }) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
+    let masses = world.bodies[0].kernel.state.inverseMasses.map { $0 > 0.0 ? 1.0 / $0 : 0.0 }
+    func kinetic(_ world: World) -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
+    let kinetic0 = kinetic(world)
+    let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    var dissipation = 0.0, input = 0.0, scale = 0.0
+    for frame in 1...frames {
+        command(&world, frame)
+        let step = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "hand ledger substeps \(substeps) frame \(frame): \(step.stopReason)")
+        for segment in step.segments {
+            try check(segment)
+            dissipation += segment.dragDissipation + segment.materialDissipation + segment.handDissipation
+            input += segment.gasInputWork + segment.handWork
+            scale += abs(segment.gasInputWork) + abs(segment.handWork)
+        }
+    }
+    let balance = kinetic(world) - kinetic0 + (world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0) + dissipation
+    return (balance - input, input, scale, balance)
+}
+
+private func testG8HandLedger() throws {
+    // (i) Closed forms per piece: a new grab books E(x0; g), a target move F_hand(x1).(g1 - g0), a pin -E(x0), an unpin
+    // +E(x0), a release -E(x0); the dissipation is -F_damp.(a(x1) - a(x0) - (g1 - g0)) >= 0. (ii) Over an event sequence
+    // with grab and move, drag and tau, the residual converges at first order and closes only with the hand work.
+    let body = try handDisc(airDrag: 1e-2)
+    var world = try World(bodies: [body])
+    var anchor = handGrabAt(body, vertex: 3)
+    anchor.target += Vec2(x: 2e-3, y: 1e-3)
+    var x0 = world.bodies[0].kernel.state.positions
+    world.beginHand(.grab, anchor, body: 0)
+    var step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+    let created = anchor.energy(positions: x0)
+    try expect(abs(step.segments[0].handWork - (created + Vec2.dot(step.segments[0].handReadings[0].total, .zero))) <= 1e-12 * created, "new grab: \(step.segments[0].handWork) vs \(created)")
+    // The committed World stores E_grab and never D_hand: stored energy minus that of the same state without hands.
+    let x1 = world.bodies[0].kernel.state.positions
+    let storedHand = world.storedEnergy(positions: [x1]) - (try World(bodies: [body])).storedEnergy(positions: [x1])
+    try expect(abs(storedHand - anchor.energy(positions: x1)) <= 1e-9 * anchor.energy(positions: x1), "stored hand energy \(storedHand) vs E_grab(x1) \(anchor.energy(positions: x1))")
+    var closedForm: [String] = ["create=\(created) storedHand=\(storedHand)"]
+    var target = anchor.target
+    for n in 1...3 {
+        x0 = world.bodies[0].kernel.state.positions
+        let previous = target
+        target += Vec2(x: 1.5e-3, y: -0.5e-3 * Double(n))
+        world.moveHand(.grab, to: target, body: 0)
+        step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+        let segment = step.segments[0]
+        let reading = segment.handReadings[0]
+        let expected = Vec2.dot(reading.total, target - previous)
+        let a0 = anchor.anchor(positions: x0)
+        let dissipation = -Vec2.dot(reading.damping, reading.anchor - a0 - (target - previous))
+        try expect(abs(segment.handWork - expected) <= 1e-12 * abs(expected), "move \(n): \(segment.handWork) vs \(expected)")
+        try expect(abs(segment.handDissipation - dissipation) <= 1e-12 * abs(dissipation) && dissipation > 0.0, "move \(n): dissipation \(segment.handDissipation) vs \(dissipation)")
+        closedForm.append("move\(n)=\(expected)/diss=\(dissipation)")
+    }
+    for (label, action) in [("pin", 0), ("unpin", 1), ("release", 2)] {
+        x0 = world.bodies[0].kernel.state.positions
+        var held = anchor
+        held.target = target
+        let energy = held.energy(positions: x0)
+        switch action {
+        case 0: world.setPinned(true, body: 0)
+        case 1: world.setPinned(false, body: 0)
+        default: world.endHand(.grab, body: 0)
+        }
+        step = world.step(dt: frameDt, substeps: 1, gravity: .zero)
+        let expected = action == 1 ? energy : -energy
+        try expect(abs(step.segments[0].handWork - expected) <= 1e-12 * energy, "\(label): \(step.segments[0].handWork) vs \(expected)")
+        closedForm.append("\(label)=\(expected)")
+    }
+    func eventRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
+        var events = try World(bodies: [try handDisc(airDrag: 1e-2)])
+        var grabTarget = Vec2.zero, moveTarget = Vec2.zero
+        return try handLedgerRun(&events, frames: 16, substeps: substeps, command: { world, frame in
+            let kernel = world.bodies[0].kernel
+            switch frame {
+            case 2:
+                var grab = handGrabAt(kernel, vertex: 0)
+                grab.target += Vec2(x: 1e-3, y: 0.0)
+                grabTarget = grab.target
+                world.beginHand(.grab, grab, body: 0)
+            case 3, 4, 5, 11:
+                grabTarget += Vec2(x: 1e-3, y: 5e-4)
+                world.moveHand(.grab, to: grabTarget, body: 0)
+            case 6:
+                let move = HandAnchor.move(kernel: kernel, gravity: gStandard)
+                moveTarget = move.target
+                world.beginHand(.move, move, body: 0)
+            case 7, 8, 13:
+                moveTarget += Vec2(x: 0.0, y: 1e-3)
+                world.moveHand(.move, to: moveTarget, body: 0)
+            case 9: world.setPinned(true, body: 0)
+            case 10: world.setPinned(false, body: 0)
+            case 12: world.endHand(.grab, body: 0)
+            case 14:
+                world.endHand(.move, body: 0)
+                var grab = handGrabAt(kernel, vertex: 12)
+                grab.target += Vec2(x: -1e-3, y: 0.0)
+                world.beginHand(.grab, grab, body: 0)
+            default: break
+            }
+        }, check: { segment in
+            try expect(segment.handDissipation >= 0.0, "hand dissipation must be >= 0: \(segment.handDissipation)")
+        })
+    }
+    let coarse = try eventRun(substeps: 8)
+    let fine = try eventRun(substeps: 16)
+    let ratio = coarse.residual / fine.residual
+    let extrapolated = 2.0 * fine.residual - coarse.residual
+    try expect(ratio >= 1.8 && ratio <= 2.2 && abs(extrapolated) <= 0.01 * fine.scale,
+               "hand events: residual must be first order: ratio \(ratio) extrapolated \(extrapolated) residual \(fine.residual) of |input| \(fine.scale)")
+    try expect(abs(fine.balance) >= 10.0 * abs(fine.residual), "hand events: without the hand work the balance must not close: \(fine.balance)")
+    print("G8 " + closedForm.joined(separator: " ") + " | events: residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(ratio) extrapolated=\(extrapolated) |input|(16)=\(fine.scale) balanceWithoutInput(16)=\(fine.balance)")
+}
+
+private func testG9PinnedAndDiagnostics() throws {
+    // (i) A pinned body keeps its grab selection without E_grab: bitwise the free run, zero hand work, no reading.
+    // (ii) With grab and move active, the diagnostics switched off leave the state bitwise unchanged and report NaN work and
+    // dissipation and no readings.
+    let body = try handDisc()
+    var free = try World(bodies: [body])
+    var pinned = free
+    pinned.setPinned(true, body: 0)
+    let anchor = handGrabAt(body, vertex: 0)
+    pinned.beginHand(.grab, anchor, body: 0)
+    for frame in 1...6 {
+        pinned.moveHand(.grab, to: anchor.target + Vec2(x: 2e-3 * Double(frame), y: 0.0), body: 0)
+        let a = free.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -gStandard))
+        let b = pinned.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -gStandard))
+        try expect(a.stopReason.isSuccess && b.stopReason.isSuccess && b.segments.allSatisfy { $0.handWork == 0.0 && $0.handReadings.isEmpty }, "pinned frame \(frame)")
+    }
+    try expect(stateHash(free) == stateHash(pinned) && pinned.hands.anchors[0][0] != nil, "pinned: state bitwise the free run with the grab kept")
+    func run(_ diagnostics: WorldDiagnostics) throws -> (hash: String, work: [Double], readings: Int) {
+        let body = try handDisc(airDrag: 1e-2)
+        var world = try World(bodies: [body], configuration: WorldConfiguration(diagnostics: diagnostics))
+        var grab = handGrabAt(body, vertex: 0)
+        grab.target += Vec2(x: 1e-3, y: 0.0)
+        world.beginHand(.grab, grab, body: 0)
+        world.beginHand(.move, HandAnchor.move(kernel: body, gravity: gStandard), body: 0)
+        var work: [Double] = []
+        var readings = 0
+        for frame in 1...8 {
+            world.moveHand(.grab, to: grab.target + Vec2(x: 1e-3 * Double(frame), y: 0.0), body: 0)
+            if frame == 5 { world.setPinned(true, body: 0) }
+            let step = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+            try expect(step.stopReason.isSuccess, "diagnostics frame \(frame): \(step.stopReason)")
+            work += step.segments.flatMap { [$0.handWork, $0.handDissipation] }
+            readings += step.segments.reduce(0) { $0 + $1.handReadings.count }
+        }
+        return (stateHash(world), work, readings)
+    }
+    let on = try run(.all)
+    let off = try run(.none)
+    let ledgerOff = try run(WorldDiagnostics(ledger: false))
+    try expect(on.hash == off.hash && on.hash == ledgerOff.hash, "diagnostics off must leave the state bitwise unchanged")
+    try expect(off.work.allSatisfy(\.isNaN) && off.readings == 0 && on.readings == 2 * 8 + 8 && on.work.allSatisfy(\.isFinite), "off: NaN work and no readings; on: \(on.readings) readings")
+    print("G9 pinnedBitwiseFree=true grabKept=true diagnosticsOffBitwise=true readingsOn=\(on.readings) stateHash=\(on.hash)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -4144,6 +4652,15 @@ private enum WorldTestMain {
             ("W49 diagnostics off leave the state bitwise unchanged", testW49DiagnosticsOff),
             ("W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087", testW50BitwiseAgainstBase),
             ("W51 diagnostics off on the rejection, split, polyline, window and merge paths", testW51DiagnosticsOffOnAllPaths),
+            ("G1 hand terms in the World: closed form, derivatives, kinks, rows and coefficients", testG1HandDerivativesInWorld),
+            ("G2 hand impulse per piece", testG2HandImpulse),
+            ("G3 release continuity", testG3ReleaseContinuity),
+            ("G4 hand force caps against a wall", testG4ForceCap),
+            ("G5 relative hand damping in uniform motion", testG5RelativeDamping),
+            ("G6 move is a uniform field", testG6MoveField),
+            ("G7 hand target split consistency", testG7HandSplitConsistency),
+            ("G8 hand ledger: events, moves and closure", testG8HandLedger),
+            ("G9 pinned grab interface and hand diagnostics off", testG9PinnedAndDiagnostics),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
