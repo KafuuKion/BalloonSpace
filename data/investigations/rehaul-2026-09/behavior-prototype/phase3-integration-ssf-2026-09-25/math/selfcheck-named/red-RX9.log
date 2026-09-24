@@ -1,0 +1,2 @@
+FAIL W67 one ledger over the rows of friction, hands, pair states and gas: toMax: the residual must shrink at first order from 16 to 32 substeps: [-0.006936128662728802, -0.0067969808904649875, -0.006648921836003102], ratio 1.0222681297981522 (rows [(key: "dragDissipation", value: 0.0010632667688173169), (key: "gasInputWork", value: 0.1608414124951867), (key: "massAccretionLoss", value: 0.006396075875369465), (key: "materialDissipation", value: 0.15878828314281088)])
+RESULT passed=0 failed=1 total=1
