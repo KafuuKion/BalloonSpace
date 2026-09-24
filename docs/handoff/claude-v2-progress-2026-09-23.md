@@ -65,6 +65,8 @@
 
 需求方裁决Q67（颈部按整只球皮的拉伸能力鼓起，不另设颈部律）后，颈部max参考修订轨开跑（`wf_57f7a756-933`，worktree`.claude/worktrees/v2-neck-max-2026-09-24`，分支`claude/v2-neck-max-2026-09-24`，基点main`ff8c364`，只改局部充盈设计文档与证据）。需求方同意后，牛顿预算策略的设计与原型轨开跑（`wf_50873254-f75`，worktree`.claude/worktrees/v2-newton-budget-2026-09-24`，分支`claude/v2-newton-budget-2026-09-24`，基点`479169a`，只新增设计文档`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`与证据目录，原型在$TMPDIR副本上，不改Kernel与World），实施等边界阻力合入后再做。
 
+集成全量红控P3-INTEG-ACD-RED（`479169a`，21:04至23:41）：两后端KernelTests 59/59，四份WorldTests 101/101，P3-M接触12/12，212个红控210个按登记变红；RX7由W62先检出后进程崩溃（登记门应为W62），RX16未检出（W67(e)测试缺口，补法为逐段独立重算摩擦耗散）。编排者据此把集成合入main（`9ab2c02`，README末节记录两处），两处缺口在边界阻力合入轨中修复并由其全量红控验证；决策号（P3-A、P3-C1、P3-D1、集成、边界阻力）待边界阻力合入后一并登记，差异文档的「分支待合入」状态届时一并更新。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
