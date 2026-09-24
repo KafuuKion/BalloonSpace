@@ -1,5 +1,6 @@
 #!/bin/bash
-# P3-C1 layer dynamics (task P3-C1-LD, design C.4 CD1 and the two runs of the task; mu = 0, friction is another track).
+# P3-C1 layer dynamics (task P3-C1-LD, design C.4 CD1 side by side and stacked, and the two runs of the task; mu = 0,
+# friction is another track).
 # Kernel.swift, World.swift and P3ContactMath.swift come from SOURCE_COMMIT; single-threaded Accelerate. Every run writes
 # results-<run>.ndjson frame by frame (header, one record per frame, summary last) and run-<run>.log.
 # Usage: SOURCE_COMMIT=<commit> run-layer-dynamics.sh [run ...]   (default: all runs)
@@ -23,7 +24,7 @@ swiftc -swift-version 6 -warnings-as-errors -O -framework Accelerate \
 
 export VECLIB_MAXIMUM_THREADS=1
 RUNS=("$@")
-if [ ${#RUNS[@]} -eq 0 ]; then RUNS=(rejoin-free rejoin-ground exclude-rejoin); fi
+if [ ${#RUNS[@]} -eq 0 ]; then RUNS=(rejoin-free rejoin-ground exclude-rejoin rejoin-stacked-30 rejoin-stacked-10 rejoin-stacked-3); fi
 for run in "${RUNS[@]}"; do
   "$SCRATCH/layer-dynamics" --assets "$ROOT/Resources/meshes" --mass-dir "$PROTOTYPE/world-contact-phase2-2026-09-23/mass" \
     --output "$OUTPUT/results-$run.ndjson" --task "P3-C1-LD" --commit "$SOURCE_COMMIT" --mode "$run" > "$OUTPUT/run-$run.log"

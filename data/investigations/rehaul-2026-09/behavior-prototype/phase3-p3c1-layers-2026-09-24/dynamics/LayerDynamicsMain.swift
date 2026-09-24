@@ -12,6 +12,9 @@ import Foundation
 //   exclude-rejoin: zero gravity; A moves at 0.3 m/s toward B at rest (tips 2 mm apart); two frames after the first frame
 //                   with cross-body rows A goes to the front layer (excluded while in contact), 0.25 s later back to the
 //                   normal layer (deferred while it overlaps B, admitted once apart); 2 s in total.
+//   rejoin-stacked-<p>: CD1 stacked (added by the review fixes): B is A translated along +y so that they overlap by p % of
+//                   the normal net area (p = 30, 10, 3), A stands on the ground (lowest point 2h above it), gravity; at t = 0
+//                   A (back) returns to the normal layer, so E_sep has to lift B against its weight; 4 s.
 
 let g = 9.80665
 let h0 = SelfContactBarrier.activationDistance
@@ -179,10 +182,12 @@ enum LayerDynamicsMain {
     static func main() throws {
         setvbuf(stdout, nil, _IOLBF, 0)
         setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
+        let stackedShares = ["rejoin-stacked-30": 0.3, "rejoin-stacked-10": 0.1, "rejoin-stacked-3": 0.03]
         guard let assets = argument("--assets"), let massDirectory = argument("--mass-dir"), let output = argument("--output"),
-              let mode = argument("--mode"), ["rejoin-free", "rejoin-ground", "exclude-rejoin"].contains(mode) else {
-            throw RunError.usage("--assets --mass-dir --output --mode rejoin-free|rejoin-ground|exclude-rejoin [--commit --task]")
+              let mode = argument("--mode"), ["rejoin-free", "rejoin-ground", "exclude-rejoin"].contains(mode) || stackedShares[mode] != nil else {
+            throw RunError.usage("--assets --mass-dir --output --mode rejoin-free|rejoin-ground|exclude-rejoin|rejoin-stacked-30|rejoin-stacked-10|rejoin-stacked-3 [--commit --task]")
         }
+        let stackedShare = stackedShares[mode]
         let commit = argument("--commit") ?? "working-tree"
         let task = argument("--task") ?? "P3-C1-LD"
         let dt = 1.0 / 120.0
@@ -190,16 +195,18 @@ enum LayerDynamicsMain {
         let massJSON = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(massDirectory)/round-standard-mass.json"))) as! [String: Any]
         let normalArea = number(massJSON, "normal_net_area_m2")
 
-        // Placement: B is A translated by s along +x; for the rejoin runs s gives a 30 % overlap of the normal net area.
+        // Placement: B is A translated by s along +x (along +y when stacked); for the rejoin runs s gives a 30 % overlap of the
+        // normal net area (the stacked share when stacked).
         var probeA = try assetBody("round", assets: assets, massDirectory: massDirectory, translation: .zero, velocity: .zero)
         let positionsA = probeA.kernel.state.positions
         let rings = probeA.kernel.reference.rings
         let n = positionsA.count
+        let axis = stackedShare == nil ? Vec2(x: 1.0, y: 0.0) : Vec2(x: 0.0, y: 1.0)
         func overlapAt(_ s: Double) -> Double {
-            PolygonOverlapMath.overlap(positions: positionsA + positionsA.map { $0 + Vec2(x: s, y: 0.0) }, first: rings,
+            PolygonOverlapMath.overlap(positions: positionsA + positionsA.map { $0 + axis * s }, first: rings,
                                        second: rings.map { Ring(indices: $0.indices.map { $0 + n }, role: $0.role) }).area
         }
-        let width = positionsA.map(\.x).max()! - positionsA.map(\.x).min()!
+        let width = stackedShare == nil ? positionsA.map(\.x).max()! - positionsA.map(\.x).min()! : positionsA.map(\.y).max()! - positionsA.map(\.y).min()!
         var s: Double
         if mode == "exclude-rejoin" {
             // Rightmost point of A and leftmost point of B (= A shifted) 2 mm apart.
@@ -208,17 +215,18 @@ enum LayerDynamicsMain {
             var lower = 0.0, upper = width
             for _ in 0..<80 {
                 let middle = 0.5 * (lower + upper)
-                if overlapAt(middle) > 0.3 * normalArea { lower = middle } else { upper = middle }
+                if overlapAt(middle) > (stackedShare ?? 0.3) * normalArea { lower = middle } else { upper = middle }
             }
             s = 0.5 * (lower + upper)
         }
         let lowest = positionsA.map(\.y).min()!
         let groundY = lowest - 2.0 * h0
         var configuration = WorldConfiguration()
-        let gravity = mode == "rejoin-ground" ? Vec2(x: 0.0, y: -g) : .zero
-        if mode == "rejoin-ground" { configuration.ground = Ground(y: groundY) }
+        let onGround = mode == "rejoin-ground" || stackedShare != nil
+        let gravity = onGround ? Vec2(x: 0.0, y: -g) : .zero
+        if onGround { configuration.ground = Ground(y: groundY) }
         probeA = try assetBody("round", assets: assets, massDirectory: massDirectory, translation: .zero, velocity: mode == "exclude-rejoin" ? Vec2(x: 0.3, y: 0.0) : .zero)
-        let bodyB = try assetBody("round", assets: assets, massDirectory: massDirectory, translation: Vec2(x: s, y: 0.0), velocity: .zero)
+        let bodyB = try assetBody("round", assets: assets, massDirectory: massDirectory, translation: axis * s, velocity: .zero)
         let bodies = [probeA, bodyB]
         let layers: [WorldLayer] = mode == "exclude-rejoin" ? [.normal, .normal] : [.back, .normal]
         var world = try World(bodies: bodies.map(\.kernel), configuration: configuration, weightRatios: bodies.map(\.ratio), layers: layers)
@@ -244,7 +252,7 @@ enum LayerDynamicsMain {
         print("mode=\(mode) offset=\(s) overlap=\(initialOverlap) (\(initialOverlap / normalArea) of A_normal) P_sep=\(potential.pressure) E_sep0=\(initialEnergy) bound=\(0.5 * bodies[0].inertial * 0.49)")
 
         let settle = mode == "rejoin-ground" ? 1.0 : 0.0
-        let total = settle + 2.0
+        let total = settle + (stackedShare == nil ? 2.0 : 4.0)
         let frames = Int((total / dt).rounded())
         var switchTime: Double?, excludeTime: Double?, deferredTime: Double?, admittedTime: Double?
         var contactFrame: Int?
@@ -256,13 +264,14 @@ enum LayerDynamicsMain {
         for frame in 1...frames {
             let t0 = world.time
             switch mode {
-            case "rejoin-free":
-                if frame == 1 { world.setLayer(.normal, body: 0); switchTime = t0 }
             case "rejoin-ground":
                 if switchTime == nil && t0 >= settle - 1e-9 { world.setLayer(.normal, body: 0); switchTime = t0 }
-            default:
+            case "exclude-rejoin":
                 if let c = contactFrame, frame == c + 2 { world.setLayer(.front, body: 0); excludeTime = t0 }
                 if let e = excludeTime, switchTime == nil, t0 >= e + 0.25 - 1e-9 { world.setLayer(.normal, body: 0); switchTime = t0 }
+            default:
+                // rejoin-free and rejoin-stacked-<p>
+                if frame == 1 { world.setLayer(.normal, body: 0); switchTime = t0 }
             }
             let started = clock()
             let result = world.step(dt: dt, substeps: substeps, gravity: gravity)
