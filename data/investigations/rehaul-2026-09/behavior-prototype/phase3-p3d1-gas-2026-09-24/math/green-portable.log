@@ -1,6 +1,6 @@
 W1 notch substeps=6 stop=["completed", "completed", "converged", "converged", "converged", "converged"] maxSelfRows=14 bitwise=true; fan substeps=6 bitwise=true; notes substeps=12 outer=56 grab=41 supports=[84,83] bitwise=true
 PASS W1 single-body World equals Kernel
-W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=4.389564882413756e-23 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1
+W2 round-single-group: rows=14 energy=2.158556542463694e-05 bitwise=true | round-fixed-dofs: rows=14 energy=2.158556542463694e-05 bitwise=true | round-two-groups: rows=19 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | treble-single-grouphole: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-fixed-dofs: rows=20 energy=3.095514696019046e-05 bitwise=true | treble-two-groups: rows=27 bitwiseThisCall=false multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=1 legacyEnergyBitPatterns=1 currentDistinct=1 | notes-single-group: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-fixed-dofs: rows=14 energy=3.311270258892009e-05 bitwise=true | notes-two-groups: rows=20 bitwiseThisCall=true multisetRows=true energyRel=0.0 gradRel=0.0 baseRel=0.0 legacyRowOrdersOver40=2 legacyEnergyBitPatterns=1 currentDistinct=1
 PASS W2 generalized contact equals legacy evaluate
 W3 rows=48/48 energy=1.580639064625676e-05 energyBitwise=true gradientBitwise=true baseRel=7.920190475479263e-17 psdRel=2.5912007036819816e-16
 PASS W3 exchange invariance
@@ -128,20 +128,26 @@ GS5 fan: rampErrors=[1.875178160387044e-05, 8.338719059806385e-06, 3.72137601039
 PASS GS5 gas rate channel split consistency
 GS6 constantsRel=0.0 inverse=2.220446049250313e-16 areaGoalRel=1.2566509775190153e-14 donutRefused=true INFO roundHermiteBandMaxRel=9.449313097668992e-05 roundKinkSlopeRel=0.018926091425760797
 PASS GS6 gas registration against the 1.x construction
-GS7 standardRel=0.0 limit1xRel=0.0 massRel=1.3996930856989214e-15 nMax/nMax1x round=0.99966 heart=1.00243 notes=1.00580 treble=1.00653 bunny=1.00701 rabbit-cookie=1.00118 afterDeflationRel=0.0 finalRel=0.0 halfAmbient: start/nStd=0.5208552165033808 finalRel=0.0 fill=0.818680810849107
+GS7 standardRel=0.0 limit1xRel=0.0 massRel=1.3996930856989214e-15 nMax/nMax1x round=0.99966 heart=1.00243 notes=1.00580 treble=1.00653 bunny=1.00701 rabbit-cookie=1.00118 afterDeflationRel=0.0 finalRel=0.0 halfAmbient: start/nStd=0.5208552165033808 finalRel=0.0 fill=0.818680810849107 massRel=0.0 ratioDiff=0.0 ambientEffectOnRatio=0.4689745264600693 roundTrip: fillRatio standard=2.2810313686772563 halfAmbient=1.0 worst=0.0
 PASS GS7 fixed standard and limit moles
 GS8 booked=0.01747143929457801 central=0.017471437395990164 rel=1.086680965586877e-07 kinkFromBelow=1.0295966973583646 backward=1.0295985627408715 limitBranch=0.0
 PASS GS8 gas input work end-point rule
 GS9 standardDeltaP=4410.263630095389 1x=4410.263630127549 rel=7.292020466758504e-12 snapshot1x=4410.096789824893 limitDeltaP=112463.35298086234 limitRatio=1.0034927820746302
 PASS GS9 gas readings
-GS10 auto=8.904550378679016e-05 recovery=-0.0001749092262205819 cap=-0.95 autoStop=0.649920007555822
+GS10 auto=8.904550378679016e-05 recovery=-0.0001749092262205819 cap=-0.95 holdStop=1.0 holdPeak=1.0 autoStop=0.649920007555822
 PASS GS10 gas input shaping
-GS11 events=["autoTie", "autoUntie", "tie", "open", "autoTie"] untieAt=0.008333333333336499 before=0.016666666666669803
+GS11 events=["autoTie", "autoUntie", "tie", "open", "autoTie"] untieAt=0.008333333333336499 before=0.016666666666669803 forbiddenToMaxAndHold=["autoTie", "open", "autoTie"]
 PASS GS11 knot events
 GS12 grow: r=1.0579374351953512 loss=0.00018011245341711357 outflow=0.0 momentum=0.00923312914649618->0.00923312914649618 ratio=0.11260442074177207 | shrink: r=0.9995787858247264 loss=0.0 outflow=-1.057088681937733e-06 momentum=0.009180493632078934->0.009176626678025086 ratio=0.10881846163519643
 PASS GS12 variable mass update
 GS13 normal->maximum: residual8=-0.00047522177232553475 residual16=-0.000364761046504819 ratio=1.302830378625028 massRows=0.001309625273930878 input=0.1602994648357074 scale=0.32002204209033075 | max->standard: residual8=-5.641750024445426e-07 residual16=-3.4967648302160754e-07 ratio=1.6134199176605208 massRows=8.991378502521159e-05 input=3.0227494360800747e-05 scale=0.00016382366627027184
 PASS GS13 gas energy ledger
-GS14 liquid/Vstd=0.25 n0/nStd=0.7499999999999999 fill=0.5 dryFill=0.4444164635590734 massWet=3.7646896579666507 massDry=0.025942784555244458 limitGoal/nMax=0.8966808867174975 emptyN/nStd=0.0018215283935731116
+GS14 liquid/Vstd=0.25 n0/nStd=0.7499999999999999 fill=0.5 dryFill=0.4444164635590734 massWet=3.7646896579666507 massDry=0.025942784555244458 limitGoal/nMax=0.8966808867174975 emptyN/nStd=0.0018215283935800353
 PASS GS14 liquid occupancy of the gas commands
-RESULT passed=73 failed=0 total=73
+GS15 pieces=360 worstAccelerationRel=1.0396997687263617e-12 weightRatioRange=0.09362585348899875...0.4318697457717262 constantRatio=0.11696271764584439 maxGapToConstant=0.31490702812588184
+PASS GS15 gravity factor W(n)/M(n) of a mole-path body
+GS16 failed: reason=seedTriangleInfeasible bitwiseUnchanged=true frozenMoles-n0=2.670936614866509e-06 delta=2.670936614866511e-06 | split: h=[0.0020833333333333333, 0.0020833333333333333] accretionLoss=[3.5416666666666647e-07, 2.285237676540891e-09] inputs=[1.3354683074332555e-06, 1.3354683074332555e-06]
+PASS GS16 failed and split gas pieces
+GS17 frames=180 worstMoles/nStd=0.0016338165769522442 end2x/nStd=0.9680818654779016 end1x/nStd=0.9680682961049402
+PASS GS17 recovery overlap with toStandard against 1.x
+RESULT passed=76 failed=0 total=76
