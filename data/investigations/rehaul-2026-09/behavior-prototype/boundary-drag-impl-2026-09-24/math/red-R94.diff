@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -917,7 +917,7 @@
+@@ -921,7 +921,7 @@
          self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
          self.inputStartFills = kernels.map(\.fill)
          self.inputStartGrabs = kernels.map(\.grab)

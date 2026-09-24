@@ -22,16 +22,16 @@
      }
  
      /// Addendum A.1.1: the Hessian is dropped (gradient on the K0 side) while its mass-metric size k_w h relative to the
-@@ -2848,7 +2852,7 @@
+@@ -2858,7 +2862,7 @@
              dragOffDiagonal[base / 2] += term.hxy
          }
          guard let rotation = RigidRotationDrag.evaluate(
 -            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
 +            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h, reference: reference.restPositions
-         ) else { return }
+         ) else { return 0 }
          energy += rotation.energy
          let slope = rotation.slope
-@@ -2892,7 +2896,7 @@
+@@ -2904,7 +2908,7 @@
              gradient[vertex] += term.gradient
          }
          if let rotation = RigidRotationDrag.evaluate(

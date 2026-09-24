@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2881,10 +2881,11 @@
+@@ -2893,10 +2893,11 @@
          var energy = 0.0
          guard formDragBeta > 0.0 else { return (0.0, gradient) }
          let p = parameters

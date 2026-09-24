@@ -1584,6 +1584,9 @@ struct GlobalEnergySystem {
     var baseDiagonal: [Double]
     var dragOffDiagonal: [Double]
     var lowRankRows: [GlobalLowRankRow]
+    /// Low-rank rows of `lowRankRows` that the rigid-rotation drag D_w actually appended (0 or 1 per body; diagnostic
+    /// row counts only, review M3).
+    var rigidRotationRows: Int = 0
 }
 
 struct BoundaryIntegratedSpectralRow {
@@ -2033,26 +2036,30 @@ public struct Kernel: Sendable {
 
     /// Decision 270 per-particle coefficients phi_iso C a_i / A_normal (phi_iso = 1 - phi_f; the product with 1 is exact, so
     /// phi_f = 0 is bitwise the decision 270 value) and the BFD beta (design 2.2). `airDragCoefficient` stays the whole-body
-    /// C; the decision 270 part is never switched off through it (design 2.5, BR9).
+    /// C; the decision 270 part is never switched off through it (design 2.5, BR9). A body without an outer ring (reference
+    /// perimeter 0, allowed by the Kernel input validation) has no BFD: its effective share is 0, so the whole C stays in
+    /// the decision 270 coefficients and the design 2.2 total C |V|^2 is kept (review M1) instead of silently vanishing.
     private static func dragCoefficients(parameters: KernelParameters, areaShares: [Double], referencePerimeter: Double) -> (perParticle: [Double], beta: Double) {
         let totalMaterialArea = areaShares.reduce(0.0, +)
-        let isotropicShare = 1.0 - parameters.formDragShare
+        let share = referencePerimeter > 0.0 ? parameters.formDragShare : 0.0
+        let isotropicShare = 1.0 - share
         let perParticle = totalMaterialArea > 0.0
             ? areaShares.map { isotropicShare * parameters.airDragCoefficient * $0 / totalMaterialArea }
             : Array(repeating: 0.0, count: areaShares.count)
-        let beta = parameters.formDragShare > 0.0 && parameters.airDragCoefficient > 0.0 && referencePerimeter > 0.0
-            ? parameters.formDragShare * parameters.airDragCoefficient
+        let beta = share > 0.0 && parameters.airDragCoefficient > 0.0
+            ? share * parameters.airDragCoefficient
                 / (referencePerimeter * (4.0 / (3.0 * Double.pi)) * (0.5 * (1.0 + parameters.leewardFraction) + parameters.tangentialRatio))
             : 0.0
         return (perParticle, beta)
     }
 
     /// Sets the boundary-drag fields of the parameters (the World's parameter pass-down, design 11 batch 3) and recomputes
-    /// the decision 270 coefficients and beta; everything else is unchanged.
+    /// the decision 270 coefficients and beta; everything else is unchanged. Invalid values (`boundaryDragIsValid`) throw
+    /// `KernelInputError.invalidParameters` like the Kernel input validation and leave the Kernel unchanged (review M2).
     public mutating func setBoundaryDrag(
         formDragShare: Double, leewardFraction: Double, tangentialRatio: Double,
         viscousNormalSpeed: Double, viscousTangentialSpeed: Double, rotationalDampingRate: Double
-    ) {
+    ) throws {
         var updated = parameters
         updated.formDragShare = formDragShare
         updated.leewardFraction = leewardFraction
@@ -2060,7 +2067,7 @@ public struct Kernel: Sendable {
         updated.viscousNormalSpeed = viscousNormalSpeed
         updated.viscousTangentialSpeed = viscousTangentialSpeed
         updated.rotationalDampingRate = rotationalDampingRate
-        precondition(updated.boundaryDragIsValid, "boundary drag parameters are invalid")
+        guard updated.boundaryDragIsValid else { throw KernelInputError.invalidParameters }
         parameters = updated
         let drag = Self.dragCoefficients(parameters: updated, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
         airDragCoefficients = drag.perParticle
@@ -2573,8 +2580,9 @@ public struct Kernel: Sendable {
             // Accumulated (design 2.5): with the loop order below the value is the same as the former assignment.
             dragOffDiagonal[base / 2] += drag.hxy
         }
+        var rigidRotationRows = 0
         if includeDrag {
-            addBoundaryDrag(
+            rigidRotationRows = addBoundaryDrag(
                 positions: positions, substepStart: substepStart, h: h, dofByParticle: dofByParticle,
                 energy: &energy, gradient: &gradient, baseGradient: &baseGradient, baseDiagonal: &baseDiagonal,
                 dragOffDiagonal: &dragOffDiagonal, lowRankRows: &lowRankRows
@@ -2798,7 +2806,8 @@ public struct Kernel: Sendable {
             rows: rows,
             baseDiagonal: baseDiagonal,
             dragOffDiagonal: dragOffDiagonal,
-            lowRankRows: lowRankRows
+            lowRankRows: lowRankRows,
+            rigidRotationRows: rigidRotationRows
         )
     }
 
@@ -2823,12 +2832,13 @@ public struct Kernel: Sendable {
     /// every end-point 2x2 block is accumulated into baseDiagonal and dragOffDiagonal with += (a boundary vertex has two
     /// outer edges), gradients into gradient and baseGradient, fixed particles skipped; no pattern change. D_w keeps its
     /// gradient on the K0 side without a row while k_w h <= 0.02 and adds one dense low-rank row above it.
+    /// Returns the number of low-rank rows it appended (the D_w row, 0 or 1).
     private func addBoundaryDrag(
         positions: [Vec2], substepStart: [Vec2], h: Double, dofByParticle: [Int],
         energy: inout Double, gradient: inout [Double], baseGradient: inout [Double], baseDiagonal: inout [Double],
         dragOffDiagonal: inout [Double], lowRankRows: inout [GlobalLowRankRow]
-    ) {
-        guard formDragBeta > 0.0 else { return }
+    ) -> Int {
+        guard formDragBeta > 0.0 else { return 0 }
         let p = parameters
         forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
             let base = dofByParticle[vertex]
@@ -2849,7 +2859,7 @@ public struct Kernel: Sendable {
         }
         guard let rotation = RigidRotationDrag.evaluate(
             positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
-        ) else { return }
+        ) else { return 0 }
         energy += rotation.energy
         let slope = rotation.slope
         let withRow = rigidRotationDragUsesRow(h: h)
@@ -2870,7 +2880,9 @@ public struct Kernel: Sendable {
         }
         if withRow && !jacobian.isEmpty {
             lowRankRows.append(GlobalLowRankRow(firstDerivative: slope, secondDerivative: rotation.coefficient, jacobian: jacobian))
+            return 1
         }
+        return 0
     }
 
     /// Ledger evaluation of the BFD (cubic and linear parts) plus D_w at `positions` with the geometry frozen at

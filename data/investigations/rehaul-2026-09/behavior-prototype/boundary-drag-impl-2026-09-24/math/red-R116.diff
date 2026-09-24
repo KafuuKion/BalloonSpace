@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2817,6 +2817,18 @@
+@@ -2826,6 +2826,18 @@
              body(i, normal, weight)
              body(j, normal, weight)
          }

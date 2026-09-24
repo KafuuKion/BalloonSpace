@@ -2,7 +2,7 @@
 # Boundary drag batches 2 and 3 with addendum A (task BFD-IMPL, docs/handoff/v2-boundary-drag-design-2026-09-24.md):
 # rebuilds KernelTests and WorldTests from the working tree, runs the green gates with both sparse backends (Accelerate
 # single-threaded and portable; WorldTests also with SWIFT_DETERMINISTIC_HASHING=1, which fixes the one intentionally
-# unstable W2 legacy line), the P3-M contact math unit gates (12/12 required) and the red controls R1-R147.
+# unstable W2 legacy line), the P3-M contact math unit gates (12/12 required) and the red controls R1-R159.
 # Copied from phase3-p3b-grab-2026-09-24/math/run-math.sh and extended:
 # - WorldTests now has 82 gates: W1-W51, G1-G9 and BM1-BM9, BM11-BM23 (BM10 belongs to the D-3 batch).
 # - R1-R110 are the P3-B faults; R23, R59, R73, R94 and R110 are regenerated here against the current World.swift with
@@ -12,6 +12,9 @@
 #   R122-R123 BR12, R124 BR13, R125 BR14, R126 BR15, R127 BR16, R128 BR17, R129 BR18, R130 BR19, R131 BR20, R132 BR21,
 #   R133 BR22, R134 BR23, R135 BR24, R136 BR25, R137 BR26, R138 BR27, R139 BR28, R140 BR29, R141 BR30, R142 BR31,
 #   R143 BR32, R144 BR33, R145 BR34, R146 BR35, R147 BR36; each must fail its named gate below.
+# - R148-R159 are one fault per item of the independent review, each on the gate added or tightened for it (README
+#   "审查与修复"): R148 M1, R149 M2, R150 M3, R151 M4, R152 M5, R153 M7, R154 E1, R155 E2, R156 E3, R157 E4, R158 E5,
+#   R159 E6.
 # Run from the behavior-prototype directory or anywhere (the binaries run with the prototype as working directory).
 # Optional: RED_LIST="R111 R112" runs only those, SKIP_GREEN=1 skips the green runs, SKIP_RED=1 skips the red controls,
 # NAMED_ONLY=1 runs every red
@@ -78,6 +81,8 @@ expected() {
     R135) echo "BM19" ;; R136) echo "BM18" ;; R137) echo "BM21" ;; R138) echo "BM18" ;; R139) echo "BM18" ;; R140) echo "BM18" ;;
     R141) echo "BM23" ;; R142) echo "BM23" ;; R143) echo "BM22" ;; R144) echo "BM22" ;; R145) echo "BM22" ;; R146) echo "BM19" ;;
     R147) echo "BM19" ;;
+    R148) echo "BM23" ;; R149) echo "BM23" ;; R150) echo "BM22" ;; R151) echo "BM12" ;; R152) echo "BM2" ;; R153) echo "BM19" ;;
+    R154) echo "BM18" ;; R155) echo "BM19" ;; R156) echo "BM19" ;; R157) echo "BM23" ;; R158) echo "BM14" ;; R159) echo "BM22" ;;
     *) echo "" ;;
   esac
 }
@@ -113,5 +118,5 @@ if [ "${SKIP_RED:-0}" = 1 ]; then
 elif [ -n "${RED_LIST:-}" ]; then
   printf '%s\n' $RED_LIST | xargs -P 4 -I{} bash -c 'red {}'
 else
-  seq -f 'R%g' 1 147 | xargs -P 4 -I{} bash -c 'red {}'
+  seq -f 'R%g' 1 159 | xargs -P 4 -I{} bash -c 'red {}'
 fi

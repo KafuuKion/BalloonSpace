@@ -243,6 +243,9 @@ struct WorldConfiguration {
     /// Boundary drag pass-down (docs/handoff/v2-boundary-drag-design-2026-09-24.md section 11 batch 3 and addendum A.1):
     /// set on every body's Kernel at construction; nil keeps the Kernels' own parameters. The default is the BFD with the
     /// addendum A low-speed terms; `.decision270` (phi_f = 0) is the decision 270 isotropic drag, bitwise the earlier World.
+    /// Because the default is not nil it overrides whatever BFD fields a Kernel was built with (a Kernel made with
+    /// `formDragShare: 0` still runs with phi_f = 1); pass nil to keep them. Invalid values make `World.init` throw
+    /// `KernelInputError.invalidParameters`.
     var boundaryDrag: BoundaryDragConfiguration? = .standard
     var areaCoupling: GlobalMaterialAreaCoupling = .sharedCavity
     var selfContact: GlobalMaterialSelfContact = .boundaryIntegratedBarrier
@@ -306,9 +309,10 @@ struct BoundaryDragConfiguration: Equatable, Sendable {
         )
     }
 
-    func apply(to kernel: inout Kernel) {
+    /// Throws `KernelInputError.invalidParameters` for values outside `boundaryDragIsValid` (review M2).
+    func apply(to kernel: inout Kernel) throws {
         let low = lowSpeedTerms
-        kernel.setBoundaryDrag(
+        try kernel.setBoundaryDrag(
             formDragShare: formDragShare, leewardFraction: leewardFraction, tangentialRatio: tangentialRatio,
             viscousNormalSpeed: low.viscousNormal, viscousTangentialSpeed: low.viscousTangential, rotationalDampingRate: low.rotational
         )
@@ -869,7 +873,7 @@ struct World {
         var bodies: [WorldBody] = []
         for (index, given) in kernels.enumerated() {
             var kernel = given
-            configuration.boundaryDrag?.apply(to: &kernel)
+            try configuration.boundaryDrag?.apply(to: &kernel)
             guard configuration.inflationReferenceMode == .sharedGeometry
                 || (configuration.areaCoupling == .sharedCavity && kernel.reference.inflationReferenceGeometry != nil) else {
                 throw WorldInputError.inflationReferenceModeUnsupported(body: index)
@@ -1425,7 +1429,7 @@ struct World {
                 shapeEnergy: configuration.shapeEnergy,
                 includeDrag: includeDrag
             )
-            counts.selfRows += part.lowRankRows.count - areaRows - (includeDrag && body.kernel.rigidRotationDragUsesRow(h: h) ? 1 : 0)
+            counts.selfRows += part.lowRankRows.count - areaRows - part.rigidRotationRows
             guard var merged = system else {
                 system = part
                 continue

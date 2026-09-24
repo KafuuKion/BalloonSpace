@@ -5,6 +5,7 @@ Kernel.swift and World.swift of the behavior prototype.
 - R23, R59, R73, R94, R110: the P3-B faults whose context changed here (same changed lines, regenerated).
 - R111-R147: the design red controls BR1-BR36 that apply to batches 2 and 3 and addendum A (BR11 belongs to D-3); the
   mapping BR -> R and the gate each one must turn red are in FAULTS below and in run-math.sh.
+- R148-R159: one fault per item of the independent review (M1-M5, M7, E1-E6) that its added or tightened gate must turn red.
 
 Every fault is a list of exact (file, old, new) replacements; each old string must occur exactly once. The diffs have
 a/<file> b/<file> headers and apply with patch -p1 inside a directory holding World.swift, Kernel.swift and
@@ -193,8 +194,8 @@ FAULTS = [
          "    static func evaluate(positions: [Vec2], substepStart: [Vec2], inverseMasses: [Double], rate: Double, h: Double) -> RigidRotationDrag? {\n",
          "    static func evaluate(positions: [Vec2], substepStart: [Vec2], inverseMasses: [Double], rate: Double, h: Double, reference: [Vec2]) -> RigidRotationDrag? {\n"),
         ("Kernel.swift",
-         "        guard let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h\n        ) else { return }\n",
-         "        guard let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h, reference: reference.restPositions\n        ) else { return }\n"),
+         "        guard let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h\n        ) else { return 0 }\n",
+         "        guard let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h, reference: reference.restPositions\n        ) else { return 0 }\n"),
         ("Kernel.swift",
          "        if let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h\n        ) {\n",
          "        if let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h, reference: reference.restPositions\n        ) {\n")]),
@@ -215,6 +216,56 @@ FAULTS = [
          "        var hold = orientation[b]\n        if locking.isEmpty, pinned[b], let current = hold { pinnedHolds[b] = current }\n"
          "        if hold == nil, !locking.isEmpty, let restored = pinnedHolds[b] { hold = restored; pinnedHolds[b] = nil }\n"
          "        if locking.isEmpty {\n")]),
+    # Review fixes (README "审查与修复"): one fault per review item that the added or tightened gate must turn red.
+    ("R148", "review M1: a ringless body keeps phi_f (no fallback), so all air drag vanishes", [
+        ("Kernel.swift", "        let share = referencePerimeter > 0.0 ? parameters.formDragShare : 0.0\n", "        let share = parameters.formDragShare\n"),
+        ("Kernel.swift", "        let beta = share > 0.0 && parameters.airDragCoefficient > 0.0\n", "        let beta = share > 0.0 && parameters.airDragCoefficient > 0.0 && referencePerimeter > 0.0\n")]),
+    ("R149", "review M2: invalid boundary drag values accepted by the pass-down", [
+        ("Kernel.swift", "        guard updated.boundaryDragIsValid else { throw KernelInputError.invalidParameters }\n", "")]),
+    ("R150", "review M3: the World subtracts a D_w row by the row rule, not by the rows appended", [
+        ("World.swift",
+         "            counts.selfRows += part.lowRankRows.count - areaRows - part.rigidRotationRows\n",
+         "            counts.selfRows += part.lowRankRows.count - areaRows - (includeDrag && body.kernel.rigidRotationDragUsesRow(h: h) ? 1 : 0)\n")]),
+    ("R151", "review M4: BFD edge normals from the reference ring instead of the segment start (unit, so within beta P |V|^2)", [
+        ("Kernel.swift",
+         "            let normal = Vec2(x: chord.y, y: -chord.x) * (formDragOuterSign / length)\n",
+         "            let restChord = reference.restPositions[j] - reference.restPositions[i]\n            let normal = Vec2(x: restChord.y, y: -restChord.x) * (formDragOuterSign / restChord.length) + 0.0 * chord\n")]),
+    ("R152", "review M5: the ledger's BFD linear normal term with 2 v_n", [
+        ("Kernel.swift",
+         "            if state.inverseMasses[vertex] <= 0.0 { return }\n            let term = BoundaryFormDrag.evaluate(\n                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,\n                lambda: p.leewardFraction, kappa: p.tangentialRatio,\n                viscousNormal: p.viscousNormalSpeed,",
+         "            if state.inverseMasses[vertex] <= 0.0 { return }\n            let term = BoundaryFormDrag.evaluate(\n                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,\n                lambda: p.leewardFraction, kappa: p.tangentialRatio,\n                viscousNormal: 2.0 * p.viscousNormalSpeed,")]),
+    ("R153", "review M7: the ledger leaves D_w out when D_w has a row", [
+        ("Kernel.swift",
+         "        if let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h\n        ) {\n",
+         "        if !rigidRotationDragUsesRow(h: h), let rotation = RigidRotationDrag.evaluate(\n            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h\n        ) {\n")]),
+    ("R154", "review E1: hold rows on the body-local particles without the island offset", [
+        ("World.swift", "        let local = particles.map { offset + $0 }\n", "        let local = particles.map { $0 + 0 * offset }\n")]),
+    ("R155", "review E2: an input joining or leaving an existing hold on a press is not recorded as a switch", [
+        ("World.swift",
+         "        if hold != orientation[b] {\n            orientation[b] = hold\n            orientationSwitched[b] = true\n        }\n",
+         "        if hold != orientation[b] {\n            let joined = orientation[b] != nil && hold != nil && renewed != nil\n            orientation[b] = hold\n            if !joined { orientationSwitched[b] = true }\n        }\n")]),
+    ("R156", "review E3: a renewed press keeps the coefficients of the old anchor", [
+        ("World.swift",
+         "                    if updated.kindCoefficients[kind.rawValue] == nil || kind == renewed {\n",
+         "                    if updated.kindCoefficients[kind.rawValue] == nil || (kind == renewed && false) {\n")]),
+    ("R157", "review E4: D_w not gated on beta > 0 (acts on a body without air drag)", [
+        ("Kernel.swift",
+         "    var rigidRotationDragRate: Double { formDragBeta > 0.0 ? parameters.formDragShare * parameters.rotationalDampingRate : 0.0 }\n",
+         "    var rigidRotationDragRate: Double { parameters.formDragShare * parameters.rotationalDampingRate }\n"),
+        ("Kernel.swift",
+         "    ) -> Int {\n        guard formDragBeta > 0.0 else { return 0 }\n",
+         "    ) -> Int {\n        guard formDragBeta >= 0.0 else { return 0 }\n"),
+        ("Kernel.swift",
+         "        var energy = 0.0\n        guard formDragBeta > 0.0 else { return (0.0, gradient) }\n",
+         "        var energy = 0.0\n        guard formDragBeta >= 0.0 else { return (0.0, gradient) }\n")]),
+    ("R158", "review E5: hand work of a target move without the damping force (the P3-B R96 fault) under the World default", [
+        ("World.swift",
+         "                work += Vec2.dot(springForce + dampingForce, anchor.target - start.target)\n",
+         "                work += Vec2.dot(springForce, anchor.target - start.target)\n")]),
+    ("R159", "review E6: the D_w row with half its curvature", [
+        ("Kernel.swift",
+         "            lowRankRows.append(GlobalLowRankRow(firstDerivative: slope, secondDerivative: rotation.coefficient, jacobian: jacobian))\n",
+         "            lowRankRows.append(GlobalLowRankRow(firstDerivative: slope, secondDerivative: 0.5 * rotation.coefficient, jacobian: jacobian))\n")]),
 ]
 
 

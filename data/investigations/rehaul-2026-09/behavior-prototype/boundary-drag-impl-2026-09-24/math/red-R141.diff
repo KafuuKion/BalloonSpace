@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -298,7 +298,7 @@
+@@ -301,7 +301,7 @@
  
      /// (v_n, v_t, k_w) handed to the Kernel.
      var lowSpeedTerms: (viscousNormal: Double, viscousTangential: Double, rotational: Double) {

@@ -198,7 +198,7 @@ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory
     var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: tauArgument))
     kernel.setFill(state == .deflated ? 0.0 : (state == .normal ? 0.5 : 1.0))
     // The same pass-down the World does (table mode evaluates the Kernel alone).
-    dragArgument.apply(to: &kernel)
+    try dragArgument.apply(to: &kernel)
     return Body(
         kernel: kernel, masses: asset.materialMasses.map { $0 * inertial / latexMass }, outer: asset.rings[0].indices, loops: asset.rings,
         triangles: asset.materialTriangles, reference: asset.materialPositions(for: state).map { $0 + translation },
