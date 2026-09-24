@@ -1,7 +1,8 @@
 #!/bin/bash
 # Phase 3 batch P3-B (grab, move and hand-force reading): rebuilds KernelTests and WorldTests from the working tree, runs
 # the green gates with both sparse backends (Accelerate single-threaded and portable; WorldTests also with
-# SWIFT_DETERMINISTIC_HASHING=1, which fixes the one intentionally unstable W2 legacy line) and the red controls R1-R105.
+# SWIFT_DETERMINISTIC_HASHING=1, which fixes the one intentionally unstable W2 legacy line), the P3-M contact math unit gates
+# on the working-tree P3ContactMath.swift (12/12 required) and the red controls R1-R110.
 # WorldTests now compiles P3ContactMath.swift (HuberAnchor, GrabWeights) with World.swift.
 # R1-R91 are the faults of perf-opt-2026-09-24/math regenerated against the current World.swift with the same changed
 # lines (R65 re-anchored after the new hand-record line). R92-R105 belong to this batch:
@@ -11,8 +12,12 @@
 # R97 switched energy of hand events set to 0, R98 damping reading set to 0, R99 pinned grab still in the energy, R100 hand
 # dissipation with the wrong sign, R101 hand target taken at the piece start (a consistent first-order scheme too, so G7 cannot see it; G5 sees the one-piece lag v h), R102 committed World keeps D_hand, R103
 # anchor sigma 0.3 sqrt(A) without pi, R104 force cap M g without the 2 N floor, R105 D_hand left out of the Newton energy.
+# Review fixes: R106 hand work of an event piece with g0 from the committed anchor instead of the anchor the event left,
+# R107 move target at the plain particle mean instead of the mass-weighted centroid, R108 grab caps max(2 N, M g / 2), R109
+# switch energy k r^2 / 2 without the Huber cap, R110 release replaces the body's velocities by their mass-weighted mean
+# (momentum preserving).
 # A red diff patches World.swift, Kernel.swift or P3ContactMath.swift; all three are copied into the fault directory. Red
-# controls run four at a time; every red log must contain at least one FAIL and R92-R105 must fail their named gates.
+# controls run four at a time; every red log must contain at least one FAIL and R92-R110 must fail their named gates.
 # Optional: RED_LIST="R92 R93" runs only those, SKIP_GREEN=1 skips the green runs.
 set -euo pipefail
 
@@ -50,6 +55,15 @@ if [ "${SKIP_GREEN:-0}" != 1 ]; then
   echo "world accelerate deterministic hashing: $(tail -1 "$MATH/green-dh.log")"
   BALLOON_SPARSE_BACKEND=portable SWIFT_DETERMINISTIC_HASHING=1 "$SCRATCH/world-tests" > "$MATH/green-portable-dh.log" 2>&1 || true
   echo "world portable deterministic hashing: $(tail -1 "$MATH/green-portable-dh.log")"
+
+  # P3-M contact math unit gates (phase3-math-2026-09-23/contact) on the P3ContactMath.swift this build uses.
+  swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate \
+    "$PROTOTYPE/Kernel.swift" "$PROTOTYPE/PortableSparseCholesky.swift" "$PROTOTYPE/P3ContactMath.swift" "$PROTOTYPE/P3ContactMathTests.swift" \
+    -module-cache-path "$SCRATCH/module-cache" -o "$SCRATCH/p3m-contact-tests"
+  "$SCRATCH/p3m-contact-tests" > "$MATH/p3m-contact-green.log" 2>&1 || true
+  p3m="$(tail -1 "$MATH/p3m-contact-green.log")"
+  [ "$p3m" = "RESULT passed=12 failed=0 total=12" ] || p3m="$p3m CHECK FAILED (expected 12/12)"
+  echo "p3m contact math: $p3m"
 fi
 
 # Named gates every new red control must turn red.
@@ -57,7 +71,8 @@ expected() {
   case "$1" in
     R92) echo "G5" ;; R93) echo "G1" ;; R94) echo "G7" ;; R95) echo "G6" ;; R96) echo "G8" ;; R97) echo "G8" ;;
     R98) echo "G2" ;; R99) echo "G9" ;; R100) echo "G8" ;; R101) echo "G5" ;; R102) echo "G8" ;; R103) echo "G1" ;;
-    R104) echo "G1" ;; R105) echo "G2" ;; *) echo "" ;;
+    R104) echo "G1" ;; R105) echo "G2" ;; R106) echo "G8" ;; R107) echo "G6" ;; R108) echo "G1" ;; R109) echo "G8" ;;
+    R110) echo "G3" ;; *) echo "" ;;
   esac
 }
 
@@ -82,5 +97,5 @@ export MATH PROTOTYPE SCRATCH
 if [ -n "${RED_LIST:-}" ]; then
   printf '%s\n' $RED_LIST | xargs -P 4 -I{} bash -c 'red {}'
 else
-  seq -f 'R%g' 1 105 | xargs -P 4 -I{} bash -c 'red {}'
+  seq -f 'R%g' 1 110 | xargs -P 4 -I{} bash -c 'red {}'
 fi

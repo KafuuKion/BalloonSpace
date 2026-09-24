@@ -15,10 +15,22 @@ import Foundation
 //   throw (GD5):       follow at 1.0 m/s, released at the end of the 0.5 m (cursor still moving), 1 s more.
 //   move (GD6):        move (mass-weighted centroid) pressed at the top outer vertex, cursor +x at --speed for 0.5 m,
 //                      held 0.5 s.
-//   ball (GD7, GD2):   round A settled 0.5 s on the ground; round B grabbed at its bottom outer vertex, cursor from left of A
-//                      along y = top(A) - 10 mm at 0.3 m/s until B has passed A, 0.5 s more.
+//   ball (GD7, GD2):   round A settled alone 6 s on the ground (ballPresettle); round B hanging from a grab at its top outer vertex, bottom 30 mm above
+//                      top(A) - 10 mm and 20 mm + ballApproach left of A; 0.5 s settling with the cursor held, then the
+//                      cursor goes down 30 mm in 0.2 s (B's bottom then 10 mm below the top of A, plus the grab sag of
+//                      about 1.7 mm), accelerates along that line to 0.3 m/s over ballRamp and keeps 0.3 m/s until B would
+//                      have passed A, 0.5 s more. Records B's rotation and the closest A-B pair direction (the contact
+//                      normal when the pair is within the barrier range).
 
 let g = 9.80665
+/// Ball mode: B hanging from its top vertex swings about the grab with a period of about 3.0 s. A cursor that accelerates
+/// uniformly over one period leaves little residual swing, so B reaches A upright (in results-ball the rotation of B peaks
+/// at -8.3 deg during the ramp, stays within -1.6 to -2.3 deg from 3.45 s to 4.5 s and within -0.6 to -1.6 deg until the
+/// contact at 4.92 s); the approach is 0.5 x 0.3 x 3.0 m.
+let ballRamp = 3.0
+let ballApproach = 0.5 * 0.3 * ballRamp
+/// Ball mode: A alone on the ground for this long before the scenario starts (it topples off its knot and comes to rest).
+let ballPresettle = 6.0
 let h0 = SelfContactBarrier.activationDistance
 
 struct Body {
@@ -74,6 +86,11 @@ struct Record: Codable {
     let crossings: Int
     let inverted: Int
     let cpuSeconds: Double
+    /// Ball mode: rotation of B (rad, mass-weighted rigid fit against t = 0) and the unit direction from the closest point
+    /// of A's outer ring to the closest point of B's outer ring (vertex-segment pairs both ways) with that distance.
+    let handledRotation: Double?
+    let pairDirection: [Double]?
+    let pairDistance: Double?
 }
 
 struct Header: Codable {
@@ -131,6 +148,27 @@ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory
         triangles: asset.materialTriangles, reference: asset.materialPositions(for: state).map { $0 + translation },
         ratio: number(json, "weight_to_inertia_ratio"), inertial: inertial, airDrag: airDrag
     )
+}
+
+/// Closest pair between two outer rings (vertex of one against a segment of the other, both ways): the point on `a`, the
+/// point on `b` and their distance.
+func closestPair(_ a: [Vec2], ringA: [Int], _ b: [Vec2], ringB: [Int]) -> (onA: Vec2, onB: Vec2, distance: Double) {
+    func project(_ p: Vec2, _ s0: Vec2, _ s1: Vec2) -> Vec2 {
+        let d = s1 - s0
+        let t = max(0.0, min(1.0, Vec2.dot(p - s0, d) / d.lengthSquared))
+        return s0 + d * t
+    }
+    var best = (onA: Vec2.zero, onB: Vec2.zero, distance: Double.infinity)
+    for (ring, other, vertices, points, fromA) in [(ringB, ringA, b, a, false), (ringA, ringB, a, b, true)] {
+        for i in ring {
+            for k in other.indices {
+                let q = project(vertices[i], points[other[k]], points[other[(k + 1) % other.count]])
+                let distance = (vertices[i] - q).length
+                if distance < best.distance { best = fromA ? (vertices[i], q, distance) : (q, vertices[i], distance) }
+            }
+        }
+    }
+    return best
 }
 
 /// Mass-weighted rigid fit of `reference` onto `current`: aligned reference positions and the rotation.
@@ -229,26 +267,42 @@ enum HandDynamicsMain {
             release = travel + 1.0
             duration = travel + 2.0
         default:
-            let a = try assetBody("round", state: .normal, assets: assets, massDirectory: massDirectory) { _ in .zero }
+            var a = try assetBody("round", state: .normal, assets: assets, massDirectory: massDirectory) { _ in .zero }
+            configuration.ground = Ground(y: bounds(a.kernel.state.positions).lower.y - 2.0 * h0)
+            // A alone comes to rest first: placed knot down it stands on the knot and topples onto its side.
+            var alone = try World(bodies: [a.kernel], configuration: configuration, weightRatios: [a.ratio])
+            for n in 1...Int((ballPresettle / h).rounded()) {
+                let result = alone.step(dt: h, substeps: 1, gravity: Vec2(x: 0.0, y: -g))
+                guard result.stopReason.isSuccess else { throw RunError.usage("A presettle stopped: \(result.stopReason.rawValue) at step \(n)") }
+                if n % 240 == 0 {
+                    let state = alone.bodies[0].kernel.state
+                    let kinetic = zip(state.velocities, a.masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared }
+                    let centroid = zip(state.positions, a.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / a.inertial
+                    print("presettle t=\(String(format: "%.2f", alone.time)) kineticJ=\(kinetic) centroid=(\(centroid.x),\(centroid.y))")
+                }
+            }
+            a.kernel = alone.bodies[0].kernel
             let aBounds = bounds(a.kernel.state.positions)
-            configuration.ground = Ground(y: aBounds.lower.y - 2.0 * h0)
             let b = try assetBody("round", state: .normal, assets: assets, massDirectory: massDirectory) { p in
                 let q = bounds(p)
-                return Vec2(x: aBounds.lower.x - 0.020 - q.upper.x, y: aBounds.upper.y - 0.010 - q.lower.y + 0.030)
+                return Vec2(x: aBounds.lower.x - 0.020 - ballApproach - q.upper.x, y: aBounds.upper.y - 0.010 - q.lower.y + 0.030)
             }
             bodies = [a, b]
             handled = 1
             settle = 0.5
-            pressVertex = b.outer.min { b.kernel.state.positions[$0].y < b.kernel.state.positions[$1].y }!
+            pressVertex = b.outer.max { b.kernel.state.positions[$0].y < b.kernel.state.positions[$1].y }!
             cursor0 = b.kernel.state.positions[pressVertex]
-            let line = aBounds.upper.y - 0.010
+            let line = cursor0.y - 0.030
             let travel = (aBounds.upper.x - aBounds.lower.x) + (bounds(b.kernel.state.positions).upper.x - bounds(b.kernel.state.positions).lower.x) + 0.040
-            // Down to the pressing line in 0.2 s, then along it at 0.3 m/s.
+            // Down to the pressing line in 0.2 s, then along it: uniform acceleration to 0.3 m/s over one swing period of the
+            // hanging B (no residual swing), then 0.3 m/s across A.
             cursorAt = { t in
                 if t < 0.2 { return cursor0 + Vec2(x: 0.0, y: (line - cursor0.y) * t / 0.2) }
-                return Vec2(x: cursor0.x + 0.3 * min(t - 0.2, travel / 0.3), y: line)
+                let s = t - 0.2
+                if s < ballRamp { return Vec2(x: cursor0.x + 0.5 * (0.3 / ballRamp) * s * s, y: line) }
+                return Vec2(x: cursor0.x + ballApproach + 0.3 * min(s - ballRamp, travel / 0.3), y: line)
             }
-            duration = 0.2 + travel / 0.3 + 0.5
+            duration = 0.2 + ballRamp + travel / 0.3 + 0.5
         }
 
         var world = try World(bodies: bodies.map(\.kernel), configuration: configuration, weightRatios: bodies.map(\.ratio))
@@ -335,6 +389,8 @@ enum HandDynamicsMain {
             let deRigid = deRigidVelocities(states[handled], masses: handledBody.masses, indices: neighbourhood).flatMap { [$0.x, $0.y] }
             let crossings = states.indices.reduce(0) { $0 + ProbeGeometry.trueCrossings(states[$1].positions, loops: bodies[$1].loops).count }
             let inverted = states.indices.reduce(0) { $0 + ProbeGeometry.triangleMeasurement(current: states[$1].positions, reference: bodies[$1].reference, triangles: bodies[$1].triangles).invertedCount }
+            let pair = mode == "ball" ? closestPair(states[0].positions, ringA: bodies[0].outer, states[1].positions, ringB: bodies[1].outer) : nil
+            let direction = pair.map { ($0.onB - $0.onA) / $0.distance }
             try write(Record(
                 kind: "step", step: n, time: world.time, stopReason: result.stopReason.rawValue, splits: result.splits, pieces: result.segments.count,
                 cursor: [cursor.x, cursor.y], hands: hands,
@@ -344,7 +400,8 @@ enum HandDynamicsMain {
                 deRigidMax: displacement.max()!, deRigidMean: displacement.reduce(0.0, +) / Double(displacement.count), deRigidNearPress: near,
                 extentX: current.map(\.x).max()! - current.map(\.x).min()!,
                 minimumCrossGap: last?.minimumCrossGap, minimumExternalGap: last?.minimumExternalGap, minimumGroundGap: last?.minimumGroundGap,
-                crossings: crossings, inverted: inverted, cpuSeconds: cpu
+                crossings: crossings, inverted: inverted, cpuSeconds: cpu,
+                handledRotation: mode == "ball" ? fit.angle : nil, pairDirection: direction.map { [$0.x, $0.y] }, pairDistance: pair?.distance
             ))
             if n % 60 == 0 { print("step=\(n) t=\(String(format: "%.3f", world.time)) stop=\(result.stopReason.rawValue) err=\(hands.first.map { String(format: "%.4f", $0.followError) } ?? "-") cross=\(crossings) inv=\(inverted) cpu=\(String(format: "%.3f", cpu))") }
             if !result.stopReason.isSuccess {

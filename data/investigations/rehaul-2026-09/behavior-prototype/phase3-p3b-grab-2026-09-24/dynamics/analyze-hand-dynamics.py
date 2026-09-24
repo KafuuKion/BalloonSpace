@@ -10,6 +10,8 @@ removed, Hann window) with its 20 Hz+ share. Samples are the piece ends (240 Hz)
 import json, math, sys, os
 import numpy as np
 
+BARRIER_ACTIVATION = 1e-5  # SelfContactBarrier.activationDistance (m)
+
 def load(path):
     header, rows = None, []
     with open(path) as f:
@@ -159,6 +161,34 @@ def main(directory):
             s['bFinalMinusA'] = [rows[-1]['centroids'][1][0] - rows[-1]['centroids'][0][0], rows[-1]['centroids'][1][1] - rows[-1]['centroids'][0][1]]
             s['maxFollowError'] = max(r['hands'][0]['followError'] for r in drag)
             s['windows'] = {'drag': [settle + 0.45, end - 0.5]}
+            # Contact: A-B pair within the barrier activation distance; pairDirection (closest point of A to closest point
+            # of B) is then the contact normal on A, pointing up on A's upper surface.
+            contact = [r for r in rows if r['minimumCrossGap'] is not None and r['minimumCrossGap'] < BARRIER_ACTIVATION]
+            if contact:
+                t0, t1 = contact[0]['time'], contact[-1]['time']
+                spans, previous = [], None
+                for r in rows:
+                    inside = r['minimumCrossGap'] is not None and r['minimumCrossGap'] < BARRIER_ACTIVATION
+                    if inside and not previous: spans.append([r['time'], r['time']])
+                    if inside: spans[-1][1] = r['time']
+                    previous = inside
+                s['contactSpans'] = spans
+                s['contactNormalYMin'] = min(r['pairDirection'][1] for r in contact)
+                s['contactNormalFirst'] = contact[0]['pairDirection']
+                s['passContactOnTop'] = s['contactNormalYMin'] >= 0.7
+                rel = lambda r: r['centroids'][1][0] - r['centroids'][0][0]
+                s['bMinusAxAtContactStartEnd'] = [rel(contact[0]), rel(contact[-1])]
+                s['aDisplacementDuringContact'] = [contact[-1]['centroids'][0][k] - contact[0]['centroids'][0][k] for k in (0, 1)]
+                force = lambda r: math.hypot(*np.add(r['hands'][0]['spring'], r['hands'][0]['damping']))
+                before = window(rows, t0 - 0.5, t0 - 1e-6)
+                s['handForceBeforeContactMeanN'] = sum(force(r) for r in before) / len(before)
+                s['handForceInContactMinN'] = min(force(r) for r in contact)
+                s['bRotationDegDrag'] = [math.degrees(min(r['handledRotation'] for r in drag)), math.degrees(max(r['handledRotation'] for r in drag))]
+                s['bRotationDegAtContact'] = math.degrees(contact[0]['handledRotation'])
+                s['jitterContact'] = jitter(window(rows, t0, t1), dt)
+                s['jitterAroundContact'] = jitter(window(rows, t0 - 0.25, t1 + 0.25), dt)
+                s['jitterApproach'] = jitter(window(rows, settle + 0.45, t0 - 0.25), dt)
+                s['windows'].update({'contact': [t0, t1], 'aroundContact': [t0 - 0.25, t1 + 0.25], 'approach': [settle + 0.45, t0 - 0.25]})
         else:
             continue
         out[run] = s

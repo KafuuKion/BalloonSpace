@@ -4216,7 +4216,32 @@ private func testG1HandDerivativesInWorld() throws {
         jumps.append(jump)
         try expect(jump <= 1e-9, "\(kinked == 0 ? "spring" : "damping") kink: gradient jump \(jump)")
     }
-    print("G1 k=\(anchor.stiffness) c=\(anchor.damping) F=\(anchor.forceCap) support=\(anchor.particles.count) sigma=\(sigma) " + report.joined(separator: " ") + " maxFDRel=\(maxGradientError) kinkJumps(spring,damping)=\(jumps)")
+    // Heavy body through both constructors (M = 25 x 20 g = 0.5 kg, M g = 4.905 N above the 2 N floor): F = F_d = M g, and
+    // in a hold-mode World the spring reading saturates at M g (target 3 r_c away) and the damping reading saturates at M g
+    // on the next frame (a 0.2 m target jump, far beyond the damping kink F_d h / c).
+    var heavyReport: [String] = []
+    let heavyBody = try fanKernel(boundary: circle(center: .zero, radius: 0.02, count: 24), center: .zero, mu: 60.0, mass: 2e-2, tau: 0.04)
+    let heavyMass = 25.0 * 2e-2
+    for kind in HandKind.allCases {
+        var heavy = kind == .grab ? HandAnchor.grab(kernel: heavyBody, point: heavyBody.state.positions[0], gravity: gStandard) : HandAnchor.move(kernel: heavyBody, gravity: gStandard)
+        let cap = heavyMass * gStandard
+        try expect(abs(heavy.forceCap - cap) <= 1e-12 * cap && abs(heavy.dampingCap - cap) <= 1e-12 * cap
+                   && abs(heavy.stiffness - 676.0 * heavyMass) <= 1e-12 * heavy.stiffness && abs(heavy.damping - 46.8 * heavyMass) <= 1e-12 * heavy.damping,
+                   "heavy \(kind): F \(heavy.forceCap) F_d \(heavy.dampingCap) vs M g \(cap)")
+        heavy.target = heavy.anchor(positions: heavyBody.state.positions) + Vec2(x: 3.0 * heavy.forceCap / heavy.stiffness, y: 0.0)
+        var world = try World(bodies: [heavyBody], configuration: WorldConfiguration(inputHoldMode: true))
+        world.beginHand(kind, heavy, body: 0)
+        let first = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        world.moveHand(kind, to: heavy.target + Vec2(x: 0.0, y: 0.2), body: 0)
+        let second = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(first.stopReason.isSuccess && second.stopReason.isSuccess, "heavy \(kind): \(first.stopReason) \(second.stopReason)")
+        let springs = (first.segments + second.segments).map { $0.handReadings[0].spring.length }
+        let dampings = (first.segments + second.segments).map { $0.handReadings[0].damping.length }
+        try expect(springs.allSatisfy { abs($0 - cap) <= 1e-12 * cap }, "heavy \(kind): spring readings \(springs) must saturate at M g \(cap)")
+        try expect(dampings.allSatisfy { $0 <= cap * (1.0 + 1e-12) } && abs(dampings[2] - cap) <= 1e-12 * cap, "heavy \(kind): damping readings \(dampings), jump piece must saturate at M g \(cap)")
+        heavyReport.append("\(kind)(F=\(heavy.forceCap) spring=\(springs.max()!) jumpDamping=\(dampings[2]))")
+    }
+    print("G1 k=\(anchor.stiffness) c=\(anchor.damping) F=\(anchor.forceCap) support=\(anchor.particles.count) sigma=\(sigma) " + report.joined(separator: " ") + " maxFDRel=\(maxGradientError) kinkJumps(spring,damping)=\(jumps) heavy: " + heavyReport.joined(separator: " "))
 }
 
 /// Disc grabbed at vertex 0 (target at the anchor), zero gravity and drag; the target runs on a circle of radius 50 mm at
@@ -4268,8 +4293,9 @@ private func testG2HandImpulse() throws {
 }
 
 private func testG3ReleaseContinuity() throws {
-    // Release at frame 30: the release piece conserves momentum (no hand force), and it differs from the same piece still
-    // grabbed by exactly h F_hand in momentum, i.e. h^2 F_hand / M in the centroid (bound 2 h^2 F / M).
+    // Release at frame 30: the release piece conserves momentum (no hand force) and differs from the same piece still
+    // grabbed by exactly h F_hand in momentum; per vertex, positions and velocities after the piece differ from the kept
+    // piece within the implicit Euler bounds h^2 ||f||_{M^-1} and h ||f||_{M^-1} (mass norm).
     var kept: World?
     var released: World?
     var keptStep: WorldStepResult?
@@ -4280,6 +4306,7 @@ private func testG3ReleaseContinuity() throws {
         if frame == 29 { kept = world; released = world; before = step.segments.last!.linearMomentum }
     }
     guard var kept, var released else { throw TestFailure.assertion("no state at frame 29") }
+    var keptPiece = kept, releasedPiece = released
     let x0 = kept.bodies[0].kernel.state.positions
     energyBefore = kept.hands.anchors[0][0]!.energy(positions: x0)
     let radius = 0.05, speed = 0.3
@@ -4298,15 +4325,37 @@ private func testG3ReleaseContinuity() throws {
     let difference = k.linearMomentum - r.linearMomentum
     let impulse = k.handReadings[0].total * k.h
     try expect((difference - impulse).length <= 1e-9 * impulse.length, "kept minus released momentum \(difference) vs h F_hand \(impulse)")
-    // Centroids after the piece: state of the first piece is not kept by step, so compare with the momentum identity
-    // x_bar1 = x_bar0 + h p1 / M and bound the difference by 2 h^2 F / M.
-    let mass = massCentroid(kept.bodies[0].kernel.state).mass
-    let centroidDifference = difference.length * k.h / mass
-    let bound = 2.0 * k.h * k.h * k.handReadings[0].total.length / mass
-    try expect(centroidDifference <= bound, "centroid difference \(centroidDifference) above 2 h^2 F / M \(bound)")
     try expect(abs(r.handWork + energyBefore) <= 1e-12 * energyBefore && r.handReadings.isEmpty && r.handDissipation == 0.0 && releasedStep.segments[1].handWork == 0.0,
                "release books -E_grab(x0): \(r.handWork) vs \(-energyBefore)")
-    print("G3 releaseMomentumChange=\(conserved) keptMinusReleased=(\(difference.x),\(difference.y)) hF=(\(impulse.x),\(impulse.y)) centroidDifference=\(centroidDifference) bound=\(bound) releaseWork=\(r.handWork)")
+    // Per-vertex continuity (design G3): the release piece alone, as a half-frame step from the same x0, v0 (the kept world
+    // commanded to the chord midpoint, which is the first-piece target of the two-substep frame). Subtracting the two
+    // implicit Euler equations, M (x_k - x_r) / h^2 + (grad Phi(x_k) - grad Phi(x_r)) = f_k with f_k,i = w_i F_hand(x_k);
+    // where the rest of the energy is convex along the segment this gives ||x_k - x_r||_M <= h^2 ||f_k||_{M^-1} and, with
+    // v = (x - x0) / h, ||v_k - v_r||_M <= h ||f_k||_{M^-1}.
+    let target29 = center + Vec2(x: cos(speed / radius * frameDt * 29.0), y: sin(speed / radius * frameDt * 29.0)) * radius
+    let target30 = center + Vec2(x: cos(angle), y: sin(angle)) * radius
+    keptPiece.moveHand(.grab, to: (target29 + target30) * 0.5, body: 0)
+    releasedPiece.endHand(.grab, body: 0)
+    let keptHalf = keptPiece.step(dt: frameDt / 2.0, substeps: 1, gravity: .zero)
+    let releasedHalf = releasedPiece.step(dt: frameDt / 2.0, substeps: 1, gravity: .zero)
+    try expect(keptHalf.stopReason.isSuccess && releasedHalf.stopReason.isSuccess && keptHalf.segments.count == 1 && releasedHalf.segments.count == 1, "half-frame release pieces failed")
+    let halfImpulse = keptHalf.segments[0].linearMomentum - releasedHalf.segments[0].linearMomentum
+    try expect((halfImpulse - difference).length <= 1e-9 * difference.length, "half-frame piece must equal the first piece: \(halfImpulse) vs \(difference)")
+    let hPiece = keptHalf.segments[0].h
+    let keptState = keptPiece.bodies[0].kernel.state, releasedState = releasedPiece.bodies[0].kernel.state
+    let masses = keptState.inverseMasses.map { 1.0 / $0 }
+    let handForce = keptHalf.segments[0].handReadings[0].total
+    let grabbed = keptPiece.hands.anchors[0][0]!
+    let forceNorm = zip(grabbed.particles, grabbed.weights).reduce(0.0) { $0 + ($1.1 * handForce).lengthSquared / masses[$1.0] }.squareRoot()
+    func massNorm(_ a: [Vec2], _ b: [Vec2]) -> Double { zip(zip(a, b), masses).reduce(0.0) { $0 + $1.1 * ($1.0.0 - $1.0.1).lengthSquared }.squareRoot() }
+    let positionDifference = massNorm(keptState.positions, releasedState.positions)
+    let velocityDifference = massNorm(keptState.velocities, releasedState.velocities)
+    let positionBound = hPiece * hPiece * forceNorm, velocityBound = hPiece * forceNorm
+    let vertexPosition = zip(keptState.positions, releasedState.positions).reduce(0.0) { max($0, ($1.0 - $1.1).length) }
+    let vertexVelocity = zip(keptState.velocities, releasedState.velocities).reduce(0.0) { max($0, ($1.0 - $1.1).length) }
+    try expect(positionDifference <= positionBound && velocityDifference <= velocityBound,
+               "per-vertex release continuity: ||dx||_M \(positionDifference) (bound \(positionBound)), ||dv||_M \(velocityDifference) (bound \(velocityBound))")
+    print("G3 releaseMomentumChange=\(conserved) keptMinusReleased=(\(difference.x),\(difference.y)) hF=(\(impulse.x),\(impulse.y)) releaseWork=\(r.handWork) | piece: ||dx||_M=\(positionDifference) bound=\(positionBound) ||dv||_M=\(velocityDifference) bound=\(velocityBound) maxVertex|dx|=\(vertexPosition) maxVertex|dv|=\(vertexVelocity)")
 }
 
 private func testG4ForceCap() throws {
@@ -4377,7 +4426,7 @@ private func testG5RelativeDamping() throws {
 
 private func testG6MoveField() throws {
     // E_move on notes normal, zero drag and gravity: the moved state equals the free state plus a uniform translation (the
-    // term is a uniform acceleration field), residual below 1e-6 m.
+    // term is a uniform acceleration field), residual below 1e-6 m; and a press without motion pulls nothing.
     let asset = try loadAsset("notes")
     let body = try assetKernel(asset)
     var free = try World(bodies: [body])
@@ -4396,7 +4445,26 @@ private func testG6MoveField() throws {
     let mean = zip(zip(q.positions, p.positions), masses).reduce(Vec2.zero) { $0 + ($1.0.0 - $1.0.1) * $1.1 } / total
     let residual = zip(q.positions, p.positions).reduce(0.0) { max($0, (($1.0 - $1.1) - mean).length) }
     try expect(mean.length > 1e-3 && residual < 1e-6, "translation \(mean.length) residual \(residual)")
-    print("G6 particles=\(masses.count) translation=(\(mean.x),\(mean.y)) deRigidResidual=\(residual)")
+    // Press (design B.2): the move target starts at the mass-weighted centroid. Notes has non-uniform particle masses, so a
+    // target at any other point (the plain mean, say) would pull at press; without cursor motion beginHand(.move) gives
+    // E_move(x0) = 0, zero switch energy and zero hand readings (the centroid does not move without external force).
+    let particleMasses = body.state.inverseMasses.filter { $0 > 0.0 }.map { 1.0 / $0 }
+    let centroid = massCentroid(body.state).centroid
+    try expect(particleMasses.max()! >= 1.05 * particleMasses.min()!, "notes masses must be non-uniform: \(particleMasses.min()!)-\(particleMasses.max()!)")
+    try expect((anchor.target - centroid).length <= 1e-12 && anchor.energy(positions: body.state.positions) <= 1e-24, "press target \(anchor.target) vs centroid \(centroid)")
+    var pressed = try World(bodies: [body])
+    pressed.beginHand(.move, anchor, body: 0)
+    var pressWork = 0.0, pressForce = 0.0
+    for frame in 1...2 {
+        let step = pressed.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(step.stopReason.isSuccess, "press frame \(frame): \(step.stopReason)")
+        for segment in step.segments {
+            pressWork = max(pressWork, abs(segment.handWork))
+            pressForce = max(pressForce, segment.handReadings[0].total.length)
+        }
+    }
+    try expect(pressWork <= 1e-18 && pressForce <= 1e-9, "press without motion: |hand work| \(pressWork) J, |F_hand| \(pressForce) N")
+    print("G6 particles=\(masses.count) translation=(\(mean.x),\(mean.y)) deRigidResidual=\(residual) | press: massRange=\(particleMasses.min()!)-\(particleMasses.max()!) maxHandWork=\(pressWork) maxHandForce=\(pressForce)")
 }
 
 private func testG7HandSplitConsistency() throws {
@@ -4457,7 +4525,8 @@ private func handLedgerRun(_ world: inout World, frames: Int, substeps: Int, com
 private func testG8HandLedger() throws {
     // (i) Closed forms per piece: a new grab books E(x0; g), a target move F_hand(x1).(g1 - g0), a pin -E(x0), an unpin
     // +E(x0), a release -E(x0); the dissipation is -F_damp.(a(x1) - a(x0) - (g1 - g0)) >= 0. (ii) Over an event sequence
-    // with grab and move, drag and tau, the residual converges at first order and closes only with the hand work.
+    // with grab and move, drag and tau, the residual converges at first order and closes only with the hand work. (iii)
+    // An event and a move in the same frame. (iv) Switch energies beyond the kink against F (r - r_c / 2).
     let body = try handDisc(airDrag: 1e-2)
     var world = try World(bodies: [body])
     var anchor = handGrabAt(body, vertex: 3)
@@ -4502,6 +4571,67 @@ private func testG8HandLedger() throws {
         let expected = action == 1 ? energy : -energy
         try expect(abs(step.segments[0].handWork - expected) <= 1e-12 * energy, "\(label): \(step.segments[0].handWork) vs \(expected)")
         closedForm.append("\(label)=\(expected)")
+    }
+    // (iii) An event and a target move before the same step: the piece books E(x0; gs) - E(x0; g0) + F_hand(x1).(g1 - gs),
+    // gs the target the event left (not the committed one): a new grab, a regrab of a held body and an unpin, each followed
+    // by a move command in the same frame (the first frame of every dynamics run is the first case).
+    do {
+        var events = try World(bodies: [try handDisc()])
+        func piece(_ label: String, switched: Double, start: Vec2, end: Vec2) throws {
+            let x0 = events.bodies[0].kernel.state.positions
+            events.moveHand(.grab, to: end, body: 0)
+            let segment = events.step(dt: frameDt, substeps: 1, gravity: .zero).segments[0]
+            let reading = segment.handReadings[0]
+            let expected = switched + Vec2.dot(reading.total, end - start)
+            let a0 = events.hands.anchors[0][0]!.anchor(positions: x0)
+            let dissipation = -Vec2.dot(reading.damping, reading.anchor - a0 - (end - start))
+            try expect(abs(Vec2.dot(reading.total, end - start)) >= 0.1 * abs(switched), "\(label): the move term must be visible")
+            try expect(abs(segment.handWork - expected) <= 1e-12 * abs(expected), "\(label): hand work \(segment.handWork) vs E(x0;gs) - E(x0;g0) + F.(g1 - gs) \(expected)")
+            try expect(abs(segment.handDissipation - dissipation) <= 1e-12 * abs(dissipation) && dissipation > 0.0, "\(label): dissipation \(segment.handDissipation) vs \(dissipation)")
+            closedForm.append("\(label)=\(expected)")
+        }
+        let kernel0 = events.bodies[0].kernel
+        var first = handGrabAt(kernel0, vertex: 5)
+        first.target += Vec2(x: 1e-3, y: 0.0)
+        events.beginHand(.grab, first, body: 0)
+        let g1 = first.target + Vec2(x: 2e-3, y: 1e-3)
+        try piece("beginMove", switched: first.energy(positions: kernel0.state.positions), start: first.target, end: g1)
+        var held = first
+        held.target = g1
+        let x0 = events.bodies[0].kernel.state.positions
+        var second = handGrabAt(events.bodies[0].kernel, vertex: 14)
+        second.target += Vec2(x: -1e-3, y: 0.0)
+        events.beginHand(.grab, second, body: 0)
+        try piece("regrabMove", switched: second.energy(positions: x0) - held.energy(positions: x0), start: second.target, end: second.target + Vec2(x: 1e-3, y: 2e-3))
+        events.setPinned(true, body: 0)
+        let pinnedTarget = events.hands.anchors[0][0]!.target + Vec2(x: 1e-3, y: 0.0)
+        events.moveHand(.grab, to: pinnedTarget, body: 0)
+        let pinnedStep = events.step(dt: frameDt, substeps: 1, gravity: .zero)
+        try expect(pinnedStep.stopReason.isSuccess && pinnedStep.segments[0].handReadings.isEmpty && (events.hands.anchors[0][0]!.target - pinnedTarget).length <= 1e-15, "pinned frame")
+        events.setPinned(false, body: 0)
+        let unpinned = events.hands.anchors[0][0]!
+        try piece("unpinMove", switched: unpinned.energy(positions: events.bodies[0].kernel.state.positions), start: unpinned.target, end: unpinned.target + Vec2(x: 0.0, y: 1.5e-3))
+    }
+    // (iv) Switch energies beyond the kink r_c = F/k (59 mm for the disc) against the closed form F (r - r_c / 2), and the
+    // in-zone creation of (i) against k r^2 / 2, independently of HandAnchor.energy and Huber.value.
+    do {
+        let rInZone = (anchor.anchor(positions: body.state.positions) - anchor.target).length
+        try expect(abs(created - 0.5 * anchor.stiffness * rInZone * rInZone) <= 1e-12 * created, "in-zone creation \(created) vs k r^2 / 2")
+        let far = try handDisc()
+        var outside = try World(bodies: [far])
+        var grab = handGrabAt(far, vertex: 7)
+        let kink = grab.forceCap / grab.stiffness
+        grab.target += Vec2(x: cos(0.7), y: sin(0.7)) * (1.7 * kink)
+        func closed(_ r: Double) -> Double { grab.forceCap * (r - 0.5 * kink) }
+        let r0 = (grab.anchor(positions: far.state.positions) - grab.target).length
+        outside.beginHand(.grab, grab, body: 0)
+        let begin = outside.step(dt: frameDt, substeps: 1, gravity: .zero)
+        try expect(begin.stopReason.isSuccess && abs(begin.segments[0].handWork - closed(r0)) <= 1e-12 * closed(r0), "create beyond the kink: \(begin.segments[0].handWork) vs F (r - r_c/2) \(closed(r0))")
+        let r1 = (grab.anchor(positions: outside.bodies[0].kernel.state.positions) - grab.target).length
+        outside.endHand(.grab, body: 0)
+        let end = outside.step(dt: frameDt, substeps: 1, gravity: .zero)
+        try expect(r1 > kink && end.stopReason.isSuccess && abs(end.segments[0].handWork + closed(r1)) <= 1e-12 * closed(r1), "release beyond the kink (r \(r1), r_c \(kink)): \(end.segments[0].handWork) vs -F (r - r_c/2) \(-closed(r1))")
+        closedForm.append("createFar(r=\(r0))=\(closed(r0)) releaseFar(r=\(r1))=\(-closed(r1))")
     }
     func eventRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
         var events = try World(bodies: [try handDisc(airDrag: 1e-2)])
