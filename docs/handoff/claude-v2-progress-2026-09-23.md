@@ -77,6 +77,8 @@
 
 SSF-Q67批完成（`wf_1a42f5d1-0fa`，分支头`d3dbe8b`）：Python与Swift生成器实现Q67颈部项（σ_neck=Q57默认）与参数化的极限拉伸分数，资产新增maxNeckDisplacement并按放气态边长重写unstretchedEdgeLength，认证C8改对M_SSF、C11独立重推Δ、新增C12与LF0c，P3ChamberResponse新增stretchArea（WorldGas登记同步），七资产两种认证器C1至C12全过，红控全红，WorldTests 101门与集成逐行相同外新增GS6-Q67、GS7-Q67；审查S1至S6修复（无sidecar时C7、C8、C11、C12不再静默缺席等）。P3-D1极限检查在0.995下充到极限与静置0事件。发现统一0.995使六个非round形状的极限气量为1.x的1.7到1.9倍，编排者按裁决20改为逐资产分数，续跑轨`wf_8815415d-1ca`在同一worktree重出六个资产。
 
+第二批预览（需求方Q66复检）开跑（`wf_83e613ff-da2`，worktree`.claude/worktrees/v2-preview2-2026-09-25`，分支`claude/v2-preview2-2026-09-25`，基点SSF-Q67分支`d3dbe8b`，含摩擦、P3-D1真实气量与SSF-Q67资产，不含边界阻力）：两只round默认摩擦挤压松手（含高压变体）、round与notes用真实气量从放气态充到极限再放气，与1.x并排，证据`data/investigations/rehaul-2026-09/behavior-prototype/preview-2026-09-25/`。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
