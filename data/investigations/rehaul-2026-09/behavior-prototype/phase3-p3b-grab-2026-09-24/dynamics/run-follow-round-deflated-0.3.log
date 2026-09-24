@@ -1,0 +1,9 @@
+step=60 t=0.250 stop=converged err=0.0021 cross=0 inv=0 cpu=0.002
+step=120 t=0.500 stop=converged err=0.0010 cross=0 inv=0 cpu=0.002
+step=180 t=0.750 stop=converged err=0.0024 cross=0 inv=0 cpu=0.002
+step=240 t=1.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+step=300 t=1.250 stop=converged err=0.0013 cross=0 inv=0 cpu=0.002
+step=360 t=1.500 stop=converged err=0.0022 cross=0 inv=0 cpu=0.002
+step=420 t=1.750 stop=converged err=0.0011 cross=0 inv=0 cpu=0.002
+step=480 t=2.000 stop=converged err=0.0020 cross=0 inv=0 cpu=0.002
+DONE mode=follow shape=round state=deflated speed=0.3 status=completed
