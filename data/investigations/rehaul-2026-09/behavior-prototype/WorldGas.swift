@@ -49,6 +49,7 @@ enum WorldGasConstants {
     static let latexMass = 2.8e-3 // kg, BalloonCalibration
     static let addedMassCoefficient = 0.5 // 1.x addedMassCoefficientSphere
     static let blobVolumeCoefficient = 4.0 / (3.0 * Double.pi.squareRoot()) // 1.x areaToVolumeCoefficient
+    static let waterDensity = 998.21 // kg/m^3, 1.x PhysicsConstants.waterDensity (Region.liquidMass)
     static var standardAirDensity: Double {
         P3GasConstants.standardAtmosphere * molarMassAir / (P3GasConstants.gasConstant * P3GasConstants.temperature)
     }
@@ -100,15 +101,18 @@ struct WorldGasRegistration: Sendable {
     var limitMoles: Double { response.limitMoles }
     /// V_std = V(0.5) of the chamber (1.x `targetVolume(.standard)`), the liquid part of the occupancy.
     var standardVolume: Double { response.standardVolume }
+    /// V(1) of the chamber, the liquid part of the occupancy of the limit form (n_max = N(1) is on the same path).
+    var limitVolume: Double { response.volume(fill: 1.0) }
 
     /// Total region volume at the declared fill (chamber and every throat, 1.x models): the displaced ambient volume of the
     /// 1.x mass and buoyancy (`updateMasses` adds C_a rho V of every region; gravity lifts rho V).
     func regionVolume(fill: Double) -> Double { regions.reduce(0.0) { $0 + $1.volume(fill: fill) } }
 
-    /// 1.x inertial mass latex + n M + C_a rho V (air content; 270 construction formula) and weight mass latex + n M - rho V.
-    func masses(moles: Double, fill: Double, molarMass: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
+    /// 1.x inertial mass latex + n M + rho_w V_L + C_a rho V (270 construction formula) and weight mass
+    /// latex + n M + rho_w V_L - rho V (1.x `updateMasses`: gas and liquid content, added mass of every region).
+    func masses(moles: Double, fill: Double, molarMass: Double, ambientDensity: Double, liquidVolume: Double = 0.0) -> (inertial: Double, weight: Double) {
         let volume = regionVolume(fill: fill)
-        let content = moles * molarMass
+        let content = moles * molarMass + liquidVolume * WorldGasConstants.waterDensity
         return (latexMass + content + WorldGasConstants.addedMassCoefficient * ambientDensity * volume,
                 latexMass + content - ambientDensity * volume)
     }
@@ -332,10 +336,12 @@ enum WorldGasTarget: Equatable, Sendable {
 /// World then keeps the committed fill as it is (bypass, design GS1a); the first gas input switches it on for good.
 struct WorldGasCell: Sendable {
     let registration: WorldGasRegistration
-    /// Declared fill response for the current conditions (softness 50, standard air, the committed liquid volume).
+    /// Declared fill response for the current conditions (softness 50, the settings' ambient, the liquid volume).
     let map: P3FillMap
     var moles: Double
-    var liquidVolume = 0.0
+    /// Liquid volume V_L (m^3), fixed at registration in this batch (liquid inputs are P3-E): it enters the map (the gas
+    /// fills V(f) - V_L), the occupancy, the gas goals of the commands and the masses.
+    let liquidVolume: Double
     var molarMass = WorldGasConstants.molarMassAir
     var tied: Bool
     var untieArmed: Bool
@@ -356,6 +362,10 @@ struct WorldGasCell: Sendable {
 
     var standardMoles: Double { registration.standardMoles }
     var limitMoles: Double { registration.limitMoles }
+    /// Gas moles that complete one standard (limit) capacity next to the liquid: (1 - V_L/V_goal) n_goal (1.x
+    /// `rampTotal` and `addPuff` price gas and liquid as one capacity; without liquid exactly n_std and n_max).
+    var standardGasGoal: Double { max(1.0 - liquidVolume / registration.standardVolume, 0.0) * standardMoles }
+    var limitGasGoal: Double { max(1.0 - liquidVolume / registration.limitVolume, 0.0) * limitMoles }
 
     /// Declared fill Phi(n) with the three branches (f_L below N(f_L), 1 above N(1)); it drives the Kernel area target
     /// and material reference.
@@ -367,7 +377,7 @@ struct WorldGasCell: Sendable {
     }
 
     func masses(moles n: Double, ambientDensity: Double) -> (inertial: Double, weight: Double) {
-        registration.masses(moles: n, fill: fill(moles: n), molarMass: molarMass, ambientDensity: ambientDensity)
+        registration.masses(moles: n, fill: fill(moles: n), molarMass: molarMass, ambientDensity: ambientDensity, liquidVolume: liquidVolume)
     }
 }
 
@@ -386,7 +396,7 @@ struct WorldGasPieceInput: Sendable, Equatable {
 
     /// Input of `cell` over [t0, t1] (h = t1 - t0) from its committed moles: the scheduled channel (in hold mode the whole
     /// frame of the channel enters the piece that holds the frame start), then in the 1.x order automatic inflation (to the
-    /// standard amount), the hold rate, skin and nozzle leaks and the over-inflation recovery (to the standard amount),
+    /// standard gas goal), the hold rate, skin and nozzle leaks and the over-inflation recovery (to the standard amount),
     /// each against the running total; then the 95% removal cap. Pure input shaping: every term is prescribed from the
     /// committed state, none depends on the piece's unknowns.
     static func make(cell: WorldGasCell, channel: GasRateChannel, pendingAfter: Double, settings: WorldGasSettings,
@@ -396,20 +406,21 @@ struct WorldGasPieceInput: Sendable, Equatable {
         let p = settings.ambientPressure
         let rt = settings.rt
         let nStd = cell.standardMoles
+        let goal = cell.standardGasGoal
         if let frame = holdFrame {
             input.scheduled = frame.start >= t0 && frame.start < t1 ? channel.integral(from: frame.start, to: frame.end) : 0.0
         } else {
             input.scheduled = channel.integral(from: t0, to: t1)
         }
         var running = cell.moles + input.scheduled
-        if cell.autoInflating && p > 0 && running < nStd {
-            input.automatic = min(p * settings.autoInflateRate / rt * h, nStd - running)
+        if cell.autoInflating && p > 0 && running < goal {
+            input.automatic = min(p * settings.autoInflateRate / rt * h, goal - running)
             running += input.automatic
         }
         if let direction = cell.hold, p > 0 {
             if direction > 0 {
                 var dn = p * settings.singleInflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h
-                if !settings.allowOverInflation { dn = min(dn, max(nStd - (running + pendingAfter), 0.0)) }
+                if !settings.allowOverInflation { dn = min(dn, max(goal - (running + pendingAfter), 0.0)) }
                 input.hold = dn
             } else {
                 input.hold = -p * settings.singleDeflateVolume / (rt * WorldGasSettings.inflateHoldPeriod) * h

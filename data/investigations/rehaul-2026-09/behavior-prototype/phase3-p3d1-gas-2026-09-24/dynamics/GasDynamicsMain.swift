@@ -13,7 +13,10 @@ import Foundation
 //          piece end (h = 1/240 s, one piece per step) for 1.5 s; toMax at t = 0.2 s, toStandard at t = 0.9 s. One record
 //          per piece.
 //   move:  as grab with the move anchor (mass-weighted centroid) pressed at the top outer vertex.
-//   cycle8: the cycle with 8 substeps per frame (the ledger residual against the substeps).
+//   cycle8, cycle32: the cycle with 8 and 32 substeps per frame (the ledger residual against the substeps).
+//   coast: round normal, every particle at 0.3 m/s along +x, no hand and no air drag (the only forces are internal),
+//          h = 1/240 s one piece per step for 1.5 s; toMax at t = 0.1 s, toStandard at t = 0.8 s. Growing mass conserves
+//          the momentum (centroid velocity p0/M), shrinking mass keeps the centroid velocity. One record per piece.
 // Every record carries the gas readings, the mass update rows, the ledger rows and the running energy residual
 // Delta KE + Delta Pi + drag + material + hand dissipation + accretion loss - gas input work - hand work - outflow kinetic.
 
@@ -101,7 +104,8 @@ struct GasDynamicsMain {
         let shape = "round"
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(massDirectory)/\(shape)-standard-mass.json"))) as! [String: Any]
         let inertial = number(json, "inertial_mass_kg")
-        let airDrag = 0.5 * number(json, "default_air_density_kg_m3") * 0.47 * number(json, "normal_net_area_m2")
+        let isCoast = mode == "coast"
+        let airDrag = isCoast ? 0.0 : 0.5 * number(json, "default_air_density_kg_m3") * 0.47 * number(json, "normal_net_area_m2")
         let url = URL(fileURLWithPath: assets).appendingPathComponent("\(shape).balloonmesh")
         let asset = try AssetAdapter.load(url)
         let registration = try WorldGasRegistration.load(url: url)
@@ -112,6 +116,7 @@ struct GasDynamicsMain {
         let frame: AssetFrame = isCycle ? .deflated : .normal
         var particles = asset.makeMaterialState(frame: frame)
         particles.previousPositions = particles.positions
+        if isCoast { particles.velocities = particles.velocities.map { _ in Vec2(x: 0.3, y: 0.0) } }
         let latexMass = asset.materialMasses.reduce(0.0, +)
         for vertex in particles.inverseMasses.indices { particles.inverseMasses[vertex] *= latexMass / inertial }
         var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04))
@@ -124,20 +129,20 @@ struct GasDynamicsMain {
         var world = try World(bodies: [kernel], weightRatios: [number(json, "weight_to_inertia_ratio")])
         world.registerGas(body: 0, registration: registration, tied: !isCycle)
 
-        let (dt, substeps) = isCycle ? (1.0 / 120.0, mode == "cycle8" ? 8 : 2) : (1.0 / 240.0, 1)
+        let (dt, substeps) = isCycle ? (1.0 / 120.0, mode == "cycle8" ? 8 : (mode == "cycle32" ? 32 : 2)) : (1.0 / 240.0, 1)
         let count = isCycle ? 541 : 360
         let top = asset.rings[0].indices.max { reference0[$0].y < reference0[$1].y }!
         let cursor0 = reference0[top]
         let handKind: HandKind = mode == "move" ? .move : .grab
         var moveOffset = Vec2.zero
-        if !isCycle {
+        if !isCycle && !isCoast {
             let anchor = mode == "move" ? HandAnchor.move(kernel: world.bodies[0].kernel, gravity: g) : HandAnchor.grab(kernel: world.bodies[0].kernel, point: cursor0, gravity: g)
             moveOffset = anchor.target - cursor0
             world.beginHand(handKind, anchor, body: 0)
         }
         let commands: [Int: (String, WorldGasTarget)] = isCycle
             ? [0: ("toStandard", .standard), 180: ("toMax", .maximum), 360: ("toEmpty", .empty)]
-            : [48: ("toMax", .maximum), 216: ("toStandard", .standard)]
+            : (isCoast ? [24: ("toMax", .maximum), 192: ("toStandard", .standard)] : [48: ("toMax", .maximum), 216: ("toStandard", .standard)])
 
         FileManager.default.createFile(atPath: output, contents: nil)
         let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: output))
@@ -167,7 +172,7 @@ struct GasDynamicsMain {
             let command = commands[k]
             if let command { world.gasRamp(body: 0, to: command.1) }
             var cursor: Vec2? = nil
-            if !isCycle {
+            if !isCycle && !isCoast {
                 let t = Double(k + 1) * dt
                 let c = cursor0 + Vec2(x: 0.3 * t, y: 0.0)
                 world.moveHand(handKind, to: c + moveOffset, body: 0)

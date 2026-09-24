@@ -1,6 +1,7 @@
 #!/bin/bash
 # P3-D1 1.x oracle (task P3-D1-ORACLE): builds the unchanged Sources/BalloonCore as a Swift 5 module (as the P3-M gas
-# run-math.sh does, -Onone) and Oracle1xGasMain.swift against it, writes registration-1x.json and cycle-1x.ndjson here.
+# run-math.sh does, -Onone) and Oracle1xGasMain.swift against it, writes registration-1x.json, cycle-1x.ndjson and
+# recovery-1x.ndjson here.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(git -C "$HERE" rev-parse --show-toplevel)"

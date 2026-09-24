@@ -9,6 +9,9 @@ import BalloonCore
 //    t = 0 toStandard, t = 1.5 s toMax, t = 3.0 s toEmpty, until t = 4.5 s. One record per 1/120 s frame (2 substeps of
 //    1/240 s): moles, fillRatio, the snapshot pressureDeltaPa (A_eq on the current shape) and the same equilibrium solved on
 //    the reference geometry (perimeterNow = l0, areaNow = A_defl, the 2.x declared path, P3-M GM3), knot state, chamber area.
+// 3. recovery-1x.ndjson: a second 1.x round, spawned standard and tied, gravity 0, default gas settings; toMax at
+//    t = 0.1 s and toStandard at t = 0.8 s (while the over-inflation recovery is still draining), until t = 1.5 s; one
+//    record per 1/120 s frame (the gas schedule of the 2.x coast run, whose pieces are the 1/240 s substeps).
 // Usage: oracle <repository root> <output directory>
 
 struct RegionRecord: Codable {
@@ -41,6 +44,16 @@ struct CycleRecord: Codable {
     let referencePressureDeltaPa: Double
     let tied: Bool
     let chamberArea: Double
+}
+
+struct RecoveryRecord: Codable {
+    let frame: Int
+    let time: Double
+    let command: String?
+    let moles: Double
+    let fillRatio: Double
+    let pressureDeltaPa: Double
+    let tied: Bool
 }
 
 let arguments = CommandLine.arguments
@@ -106,4 +119,27 @@ for k in 0...540 {
     handle.write("\n".data(using: .utf8)!)
 }
 try handle.close()
-print("oracle done: \(shapes.count) shapes, 541 cycle records")
+
+// Protocol 3: toStandard while the recovery drains (1.x rampTotal counts the moles at the command; the recovery keeps
+// removing while n > n_std, so the two overlap).
+let world2 = PhysicsWorld(settings: settings, rng: RandomSource(seed: 20260924))
+var snapshot2 = world2.step(realElapsed: frame, obstacles: obstacles, commands: try names.map { WorldCommand.registerMesh(try BalloonMeshAsset.load(Data(contentsOf: root.appendingPathComponent("Resources/meshes/\($0)")))) } + [.addBalloon(shape: .round, color: .ice, count: 1)])
+while snapshot2.balloons.isEmpty { snapshot2 = world2.step(realElapsed: frame, obstacles: obstacles, commands: []) }
+let id2 = snapshot2.balloons[0].id
+let schedule2: [Int: (String, InflateMode)] = [12: ("toMax", .toMax), 96: ("toStandard", .toStandard)]
+let url2 = output.appendingPathComponent("recovery-1x.ndjson")
+FileManager.default.createFile(atPath: url2.path, contents: nil)
+let handle2 = try FileHandle(forWritingTo: url2)
+for k in 0...180 {
+    let command = schedule2[k]
+    if k > 0 || command != nil {
+        snapshot2 = world2.step(realElapsed: frame, obstacles: obstacles, commands: command.map { [.inflate(id: id2, mode: $0.1, cursor: nil)] } ?? [])
+    }
+    guard let b = snapshot2.balloons.first else { fatalError("round missing") }
+    let record = RecoveryRecord(frame: k, time: Double(k) * frame, command: command?.0, moles: b.totalMoles, fillRatio: b.fillRatio,
+                                pressureDeltaPa: b.pressureDeltaPa, tied: b.nozzle.isTied)
+    handle2.write(try encoder.encode(record))
+    handle2.write("\n".data(using: .utf8)!)
+}
+try handle2.close()
+print("oracle done: \(shapes.count) shapes, 541 cycle records, 181 recovery records")

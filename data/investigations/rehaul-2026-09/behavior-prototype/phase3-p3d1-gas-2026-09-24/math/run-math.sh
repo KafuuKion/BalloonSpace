@@ -2,7 +2,7 @@
 # Phase 3 batch P3-D1 (single-cell gas bookkeeping): rebuilds KernelTests and WorldTests from the working tree, runs the
 # green gates with both sparse backends (Accelerate single-threaded and portable; WorldTests also with
 # SWIFT_DETERMINISTIC_HASHING=1, which fixes the one intentionally unstable W2 legacy line), the P3-M contact math unit gates
-# on the working-tree P3ContactMath.swift (12/12 required) and the red controls R1-R135.
+# on the working-tree P3ContactMath.swift (12/12 required) and the red controls R1-R140.
 # WorldTests now also compiles P3GasMediumMath.swift (P3FillMap, P3ChamberResponse) and WorldGas.swift (registration, cell,
 # rate channel, piece input) with World.swift.
 # R1-R110 are the faults of phase3-p3b-grab-2026-09-24/math regenerated against the current World.swift with the same
@@ -15,9 +15,11 @@
 # without the arm, R127 no auto tie on the ramps, R128 membrane length with the closing chord, R129 nozzle lambda_std not
 # re-derived, R130 decision-74 throat thickness left out, R131 occupancy against n_max, R132 ramps ignore the scheduled
 # moles, R133 deflation not limited by the scheduled removals, R134 the first input does not leave the bypass, R135 untie
-# threshold at 1% of n_max.
+# threshold at 1% of n_max, R136 the fill map without the liquid volume, R137 ramp goals ignore the liquid, R138 no liquid
+# mass, R139 automatic and hold inflation stop at n_std despite the liquid, R140 standard gas goal from the current
+# ambient (design RD9 for the ambient; softness is P3-F).
 # A red diff patches World.swift, Kernel.swift, P3ContactMath.swift or WorldGas.swift; all are copied into the fault
-# directory. Red controls run four at a time; every red log must contain at least one FAIL and R92-R135 must fail their
+# directory. Red controls run four at a time; every red log must contain at least one FAIL and R92-R140 must fail their
 # named gates (R122 may also stop the process at the positive-moles precondition after GS10 printed its FAIL).
 # Optional: RED_LIST="R111 R112" runs only those, SKIP_GREEN=1 skips the green runs.
 set -euo pipefail
@@ -78,8 +80,9 @@ expected() {
     R111) echo "GS1a" ;; R112) echo "GS5" ;; R113) echo "GS5" ;; R114) echo "GS12" ;; R115) echo "GS12" ;; R116) echo "GS12" ;;
     R117) echo "GS12" ;; R118) echo "GS12" ;; R119) echo "GS8" ;; R120) echo "GS8" ;; R121) echo "GS8" ;; R122) echo "GS10" ;;
     R123) echo "GS10" ;; R124) echo "GS10" ;; R125) echo "GS10" ;; R126) echo "GS11" ;; R127) echo "GS11" ;; R128) echo "GS6" ;;
-    R129) echo "GS6 GS7" ;; R130) echo "GS6" ;; R131) echo "GS9" ;; R132) echo "GS7" ;; R133) echo "GS10" ;; R134) echo "GS7" ;;
-    R135) echo "GS11" ;; *) echo "" ;;
+    R129) echo "GS6" ;; R130) echo "GS6" ;; R131) echo "GS9" ;; R132) echo "GS7" ;; R133) echo "GS10" ;; R134) echo "GS7" ;;
+    R135) echo "GS11" ;; R136) echo "GS14" ;; R137) echo "GS14" ;; R138) echo "GS14" ;; R139) echo "GS14" ;;
+    R140) echo "GS7 GS14" ;; *) echo "" ;;
   esac
 }
 
@@ -104,5 +107,5 @@ export MATH PROTOTYPE SCRATCH
 if [ -n "${RED_LIST:-}" ]; then
   printf '%s\n' $RED_LIST | xargs -P 4 -I{} bash -c 'red {}'
 else
-  seq -f 'R%g' 1 135 | xargs -P 4 -I{} bash -c 'red {}'
+  seq -f 'R%g' 1 140 | xargs -P 4 -I{} bash -c 'red {}'
 fi

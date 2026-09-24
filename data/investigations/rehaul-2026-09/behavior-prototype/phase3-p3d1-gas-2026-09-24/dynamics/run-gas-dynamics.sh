@@ -3,7 +3,7 @@
 # come from SOURCE_COMMIT (SOURCE_COMMIT=working-tree builds the working tree instead, for trials); single-threaded
 # Accelerate. Every run writes results-<run>.ndjson line by line and run-<run>.log; analyze-gas-dynamics.py compares the cycle
 # with ../oracle/cycle-1x.ndjson and writes gas-dynamics-summary.json.
-# Usage: SOURCE_COMMIT=<commit> run-gas-dynamics.sh [cycle cycle8 grab move]
+# Usage: SOURCE_COMMIT=<commit> run-gas-dynamics.sh [cycle cycle8 cycle32 grab move coast]
 set -euo pipefail
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 PROTOTYPE="$ROOT/data/investigations/rehaul-2026-09/behavior-prototype"
@@ -24,7 +24,7 @@ swiftc -swift-version 6 -warnings-as-errors -O -framework Accelerate \
   "$OUTPUT/GasDynamicsMain.swift" -module-cache-path "$SCRATCH/module-cache" -o "$SCRATCH/gas-dynamics"
 export VECLIB_MAXIMUM_THREADS=1
 RUNS=("$@")
-if [ ${#RUNS[@]} -eq 0 ]; then RUNS=(cycle cycle8 grab move); fi
+if [ ${#RUNS[@]} -eq 0 ]; then RUNS=(cycle cycle8 cycle32 grab move coast); fi
 for run in "${RUNS[@]}"; do
   "$SCRATCH/gas-dynamics" --mode "$run" --assets "$ROOT/Resources/meshes" --mass-dir "$PROTOTYPE/world-contact-phase2-2026-09-23/mass" \
     --output "$OUTPUT/results-$run.ndjson" --task "P3-D1-GSD" --commit "$SOURCE_COMMIT" > "$OUTPUT/run-$run.log"

@@ -2,7 +2,7 @@ import Foundation
 import Accelerate
 
 // Decision 272 world-contact math gates W1-W38, phase 3 batch P3-0 gates W39-W45, the perf-opt batch gates W46-W51, the
-// phase 3 batch P3-B hand gates G1-G9 and the phase 3 batch P3-D1 gas gates GS1a-GS13.
+// phase 3 batch P3-B hand gates G1-G9 and the phase 3 batch P3-D1 gas gates GS1a-GS14.
 // Build (from behavior-prototype):
 // swiftc -swift-version 6 -O -warnings-as-errors -framework Accelerate Kernel.swift PortableSparseCholesky.swift P3ContactMath.swift P3GasMediumMath.swift WorldGas.swift World.swift WorldTests.swift \
 //   probe/AssetAdapter.swift probe/Metrics.swift candidate-local-inflation/CandidateLocalInflationAdapter.swift \
@@ -4722,7 +4722,7 @@ private func testG9PinnedAndDiagnostics() throws {
     print("G9 pinnedBitwiseFree=true grabKept=true diagnosticsOffBitwise=true readingsOn=\(on.readings) stateHash=\(on.hash)")
 }
 
-// MARK: Phase 3 D1 single-cell gas gates GS1a-GS13 (WorldGas.swift and the World hooks)
+// MARK: Phase 3 D1 single-cell gas gates GS1a-GS14 (WorldGas.swift and the World hooks)
 
 private struct GasFixture {
     let asset: ProbeAsset
@@ -5044,13 +5044,26 @@ private func testGS6GasRegistration() throws {
             }
         }
     }
+    // Reported, not gated (README, deviations): the World drives the Kernel with f = Phi(n), so its target is A_goal(Phi(n)),
+    // not the Hermite-blended g(n) of the P3-M map; the largest difference over the band [N(1)(1 - 2%), N(1)(1 + 2%)] and the
+    // slope dA_goal(Phi(n))/dn just below N(1), both relative to A_goal(1) / N(1), for the round.
+    let round = try WorldGasRegistration.load(url: Paths.assets.appendingPathComponent("round.balloonmesh"))
+    let roundMap = P3FillMap(response: round.response, softness: 50.0, ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0.0)
+    let a1 = round.response.targetArea.area(at: 1.0), n1 = roundMap.limitMoles
+    var bandDifference = 0.0
+    for k in 0...400 {
+        let n = n1 * (0.98 + 0.04 * Double(k) / 400.0)
+        bandDifference = max(bandDifference, abs(roundMap.state(moles: n).targetArea - round.response.targetArea.area(at: roundMap.fill(forMoles: n))) / a1)
+    }
+    let below = n1 * (1.0 - 1e-7)
+    let kinkSlope = (round.response.targetArea.area(at: roundMap.fill(forMoles: below)) - round.response.targetArea.area(at: roundMap.fill(forMoles: n1 * (1.0 - 2e-7)))) / (1e-7 * n1) * n1 / a1
     try expect(worstConstant <= 1e-12, "registration constants vs 1.x worst relative \(worstConstant)")
     try expect(worstInverse <= 1e-12, "Phi(N(f)) worst \(worstInverse)")
     try expect(worstGoal <= 1e-12, "cell target curve vs Kernel area goal worst relative \(worstGoal)")
     var refused = false
     do { _ = try WorldGasRegistration.load(url: Paths.assets.appendingPathComponent("donut.balloonmesh")) } catch WorldGasRegistrationError.multipleChambers(let count) { refused = count == 6 }
     try expect(refused, "a six-chamber asset must be refused (P3-D2)")
-    print("GS6 constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused)")
+    print("GS6 constantsRel=\(worstConstant) inverse=\(worstInverse) areaGoalRel=\(worstGoal) donutRefused=\(refused) INFO roundHermiteBandMaxRel=\(bandDifference) roundKinkSlopeRel=\(kinkSlope)")
 }
 
 private func testGS7GasFixedStandard() throws {
@@ -5058,7 +5071,8 @@ private func testGS7GasFixedStandard() throws {
     // ported 1.x maxMolesPerChamber equals the oracle (1e-9) and n_max = N(1) is reported against it; the mass at (n_std,
     // f = 0.5) equals the phase-2 mass files (inertial and weight, 1e-12) for the six shapes; in a World, toStandard after
     // three deflations and toMax followed by toStandard in the same frame both end at the fixed n_std (1e-12, the ramps
-    // count the scheduled moles) with fillRatio 1.
+    // count the scheduled moles) with fillRatio 1; at half the standard ambient pressure (density halved) toStandard from
+    // the normal frame also ends at the same fixed n_std, and the same moles then fill a larger form (fill > 0.5).
     let oracle = try JSONDecoder().decode([Oracle1xShape].self, from: Data(contentsOf: gasOracleDirectory.appendingPathComponent("registration-1x.json")))
     var worstStandard = 0.0, worstLimit1x = 0.0, worstMass = 0.0
     var limitRatios: [String] = []
@@ -5092,7 +5106,22 @@ private func testGS7GasFixedStandard() throws {
     let final = world.gas.cell(0)!.moles
     try expect(abs(afterDeflation - nStd) <= 1e-12 * nStd && abs(final - nStd) <= 1e-12 * nStd && abs(ratio - 1.0) <= 1e-12,
                "toStandard must end at the fixed n_std: \(afterDeflation) \(final) vs \(nStd), fillRatio \(ratio)")
-    print("GS7 standardRel=\(worstStandard) limit1xRel=\(worstLimit1x) massRel=\(worstMass) nMax/nMax1x \(limitRatios.joined(separator: " ")) afterDeflationRel=\(abs(afterDeflation - nStd) / nStd) finalRel=\(abs(final - nStd) / nStd)")
+    var thin = WorldGasSettings()
+    thin.ambientPressure = 0.5 * P3GasConstants.standardAtmosphere
+    thin.ambientDensity = 0.5 * WorldGasConstants.standardAirDensity
+    var low = try gasWorld(f, drag: true, settings: thin)
+    let lowStart = low.gas.cell(0)!.moles
+    low.gasRamp(body: 0, to: .standard)
+    var lowReading: WorldGasReading?
+    for _ in 0..<61 {
+        let result = low.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "half-ambient toStandard run: \(result.stopReason)")
+        lowReading = result.segments.last!.gas!.readings[0]
+    }
+    let lowFinal = low.gas.cell(0)!.moles
+    try expect(lowStart < nStd && abs(lowFinal - nStd) <= 1e-12 * nStd && abs(lowReading!.standardRatio - 1.0) <= 1e-12 && lowReading!.fill > 0.5 && low.bodies[0].kernel.fill == lowReading!.fill,
+               "half ambient: toStandard must end at the fixed n_std: start \(lowStart) end \(lowFinal) vs \(nStd), fill \(lowReading!.fill)")
+    print("GS7 standardRel=\(worstStandard) limit1xRel=\(worstLimit1x) massRel=\(worstMass) nMax/nMax1x \(limitRatios.joined(separator: " ")) afterDeflationRel=\(abs(afterDeflation - nStd) / nStd) finalRel=\(abs(final - nStd) / nStd) halfAmbient: start/nStd=\(lowStart / nStd) finalRel=\(abs(lowFinal - nStd) / nStd) fill=\(lowReading!.fill)")
 }
 
 private func testGS8GasInputWork() throws {
@@ -5386,6 +5415,80 @@ private func testGS13GasLedger() throws {
     print("GS13 " + lines.joined(separator: " | "))
 }
 
+private func testGS14GasLiquidOccupancy() throws {
+    // Design D.2 liquid occupancy (C13) with a fixed liquid volume V_L = V_std/4 (liquid inputs are P3-E): registered at the
+    // normal frame the body holds n = N(0.5; V_L) = (1 - V_L/V_std) n_std, reads occupancy n/n_std + V_L/V_std = 1 and keeps
+    // the fill 0.5 (the dry map would put the same moles at a smaller form); toStandard at occupancy 1 adds nothing; two
+    // deflations and toStandard return to the same gas goal; with over-inflation forbidden a puff is cut to zero and the
+    // automatic inflation stops at the gas goal; toMax ends at (1 - V_L/V(1)) n_max, the limit form f = 1; the masses carry
+    // rho_w V_L (1.x Region.liquidMass) in inertia and weight; Q24 does not untie while the liquid stays.
+    let f = try gasFixture()
+    let registration = f.registration
+    let liquid = 0.25 * registration.standardVolume
+    var forbid = WorldGasSettings()
+    forbid.allowOverInflation = false
+    var world = try gasWorld(f, drag: true, register: false, settings: forbid)
+    world.registerGas(body: 0, registration: registration, liquidVolume: liquid)
+    let nStd = registration.standardMoles
+    let goal = world.gas.cell(0)!.standardGasGoal
+    let n0 = world.gas.cell(0)!.moles
+    let dry = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: P3GasConstants.standardAtmosphere, liquidVolume: 0.0)
+    try expect(abs(n0 / nStd - 0.75) <= 1e-12 && abs(goal - n0) <= 1e-12 * nStd && abs(world.gas.cell(0)!.occupancy(moles: n0) - 1.0) <= 1e-12,
+               "registered wet: n/n_std \(n0 / nStd) goal \(goal / nStd) occupancy \(world.gas.cell(0)!.occupancy(moles: n0))")
+    try expect(abs(world.gas.cell(0)!.fill(moles: n0) - 0.5) <= 1e-12 && dry.fill(forMoles: n0) < 0.45,
+               "the liquid is counted: fill \(world.gas.cell(0)!.fill(moles: n0)) vs dry \(dry.fill(forMoles: n0))")
+    world.gasRamp(body: 0, to: .standard)
+    world.gasInflateOnce(body: 0)
+    let scheduledAtFull = world.gas.channels[0].remaining(after: world.inputTime)
+    try expect(abs(scheduledAtFull) <= 1e-12 * nStd, "at occupancy 1: toStandard schedules nothing and a forbidden puff is cut to zero: \(scheduledAtFull)")
+    world.gasDeflateOnce(body: 0)
+    world.gasDeflateOnce(body: 0)
+    world.gasRamp(body: 0, to: .standard)
+    var reading: WorldGasReading?
+    for _ in 0..<61 {
+        let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "wet toStandard run: \(result.stopReason)")
+        reading = result.segments.last!.gas!.readings[0]
+    }
+    try expect(abs(world.gas.cell(0)!.moles - goal) <= 1e-12 * nStd && abs(reading!.occupancy - 1.0) <= 1e-12 && abs(reading!.fill - 0.5) <= 1e-12,
+               "wet toStandard returns to the gas goal: n \(world.gas.cell(0)!.moles / nStd) occupancy \(reading!.occupancy) fill \(reading!.fill)")
+    let cell = world.gas.cell(0)!
+    let expected = registration.masses(moles: cell.moles, fill: cell.fill(moles: cell.moles), molarMass: WorldGasConstants.molarMassAir,
+                                       ambientDensity: WorldGasConstants.standardAirDensity, liquidVolume: liquid)
+    let dryMasses = registration.masses(moles: cell.moles, fill: cell.fill(moles: cell.moles), molarMass: WorldGasConstants.molarMassAir,
+                                        ambientDensity: WorldGasConstants.standardAirDensity)
+    try expect(abs(cell.inertialMass - expected.inertial) <= 1e-14 * expected.inertial && abs(expected.inertial - dryMasses.inertial - WorldGasConstants.waterDensity * liquid) <= 1e-14 * expected.inertial
+               && abs(world.weightRatio(body: 0) - expected.weight / expected.inertial) <= 1e-14 && abs(HandAnchor.inertialMass(world.bodies[0].kernel) - expected.inertial) <= 1e-12 * expected.inertial,
+               "wet masses: \(cell.inertialMass) vs \(expected.inertial), weight ratio \(world.weightRatio(body: 0))")
+    // Automatic inflation from below stops at the gas goal.
+    world.gasDeflateOnce(body: 0)
+    for _ in 0..<13 { _ = world.step(dt: frameDt, substeps: 2, gravity: .zero) }
+    world.gasAutoInflate(true, body: 0)
+    for _ in 0..<200 { try expect(world.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "wet automatic inflation run") }
+    try expect(abs(world.gas.cell(0)!.moles - world.gas.cell(0)!.standardGasGoal) <= 1e-15 * nStd && !world.gas.cell(0)!.autoInflating,
+               "wet automatic inflation stops at the gas goal: \(world.gas.cell(0)!.moles / nStd)")
+    // toMax (over-inflation allowed) ends at the limit gas goal, the limit form.
+    world.setGasSettings(WorldGasSettings())
+    var settings = world.gas.settings
+    settings.overInflationRecoverySlider = 0.0
+    world.setGasSettings(settings)
+    world.gasRamp(body: 0, to: .maximum)
+    for _ in 0..<61 {
+        let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
+        try expect(result.stopReason.isSuccess, "wet toMax run: \(result.stopReason)")
+        reading = result.segments.last!.gas!.readings[0]
+    }
+    let limitGoal = (1.0 - liquid / registration.limitVolume) * registration.limitMoles
+    try expect(abs(world.gas.cell(0)!.moles - limitGoal) <= 1e-12 * nStd && reading!.fill >= 1.0 - 1e-9 && reading!.occupancy > 1.0,
+               "wet toMax: n \(world.gas.cell(0)!.moles) vs \(limitGoal), fill \(reading!.fill)")
+    // toEmpty drains the gas only: the liquid keeps the body from counting as empty (no untie).
+    world.gasRamp(body: 0, to: .empty)
+    for _ in 0..<70 { try expect(world.step(dt: frameDt, substeps: 2, gravity: .zero).stopReason.isSuccess, "wet toEmpty run") }
+    try expect(world.gas.cell(0)!.moles < 0.01 * nStd && world.gas.cell(0)!.tied && !world.gas.events.contains { $0.kind == .autoUntie },
+               "the liquid keeps the knot: n \(world.gas.cell(0)!.moles / nStd) tied \(world.gas.cell(0)!.tied)")
+    print("GS14 liquid/Vstd=0.25 n0/nStd=\(n0 / nStd) fill=\(world.gas.cell(0)!.fill(moles: n0)) dryFill=\(dry.fill(forMoles: n0)) massWet=\(expected.inertial) massDry=\(dryMasses.inertial) limitGoal/nMax=\(limitGoal / registration.limitMoles) emptyN/nStd=\(world.gas.cell(0)!.moles / nStd)")
+}
+
 @main
 private enum WorldTestMain {
     static func main() {
@@ -5467,6 +5570,7 @@ private enum WorldTestMain {
             ("GS11 knot events", testGS11GasKnotEvents),
             ("GS12 variable mass update", testGS12GasVariableMass),
             ("GS13 gas energy ledger", testGS13GasLedger),
+            ("GS14 liquid occupancy of the gas commands", testGS14GasLiquidOccupancy),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

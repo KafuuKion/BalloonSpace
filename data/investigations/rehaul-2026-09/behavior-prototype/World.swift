@@ -3128,22 +3128,24 @@ extension World {
         gas.settings = settings
     }
 
-    /// Registers `body` as a gas body with the committed moles n = N(fill) of its committed fill (softness 50, the settings'
-    /// ambient, no liquid). Until its first gas input the body keeps its committed fill and masses (bypass, GS1a);
-    /// `molePath` switches the n and Phi path on at once (GS1b). The Q24 untie arm starts armed only at or above 1% of the
-    /// standard moles (a body registered empty does not untie at once).
-    mutating func registerGas(body: Int, registration: WorldGasRegistration, tied: Bool = true, molePath: Bool = false) {
+    /// Registers `body` as a gas body with the committed moles n = N(fill; V_L) of its committed fill (softness 50, the
+    /// settings' ambient, the liquid volume V_L that the gas does not fill). Until its first gas input the body keeps its
+    /// committed fill and masses (bypass, GS1a); `molePath` switches the n and Phi path on at once (GS1b). The Q24 untie
+    /// arm starts armed only at or above 1% of the standard amounts (a body registered empty does not untie at once).
+    mutating func registerGas(body: Int, registration: WorldGasRegistration, tied: Bool = true, molePath: Bool = false, liquidVolume: Double = 0.0) {
+        precondition(liquidVolume >= 0.0 && liquidVolume.isFinite, "liquid volume must be finite and nonnegative")
         if gas.cells.isEmpty {
             gas.cells = Array(repeating: nil, count: bodies.count)
             gas.channels = Array(repeating: GasRateChannel(), count: bodies.count)
         }
-        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: 0.0)
+        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: liquidVolume)
         let kernel = bodies[body].kernel
         let moles = map.moles(atFill: kernel.fill)
         precondition(moles.isFinite && moles > 0.0, "a gas body starts with positive finite moles")
         gas.cells[body] = WorldGasCell(
-            registration: registration, map: map, moles: moles, tied: tied,
-            untieArmed: moles >= WorldGasSettings.untieFraction * registration.standardMoles, onMolePath: molePath,
+            registration: registration, map: map, moles: moles, liquidVolume: liquidVolume, tied: tied,
+            untieArmed: moles >= WorldGasSettings.untieFraction * registration.standardMoles
+                || liquidVolume >= WorldGasSettings.untieFraction * registration.standardVolume, onMolePath: molePath,
             inertialMass: HandAnchor.inertialMass(kernel), weightRatio: bodies[body].weightRatio, initialMoles: moles
         )
     }
@@ -3175,7 +3177,8 @@ extension World {
     }
 
     /// `inflate(.once)` (1.x `addPuff`): p V / RT over the single-puff smoothing; with over-inflation forbidden it is cut to the
-    /// room left to the standard moles (committed plus scheduled). A zero smoothing is an impulse into the first piece.
+    /// room left to the standard gas goal (committed plus scheduled moles; the liquid takes its share of the capacity). A
+    /// zero smoothing is an impulse into the first piece.
     mutating func gasInflateOnce(body: Int) {
         let cell = gasCommandCell(body)
         autoTie(body: body)
@@ -3183,7 +3186,7 @@ extension World {
         guard settings.ambientPressure > 0 else { return }
         var n = settings.ambientPressure * settings.singleInflateVolume / settings.rt
         if !settings.allowOverInflation {
-            n = min(n, max(cell.standardMoles - (cell.moles + gas.channels[body].remaining(after: inputTime)), 0.0))
+            n = min(n, max(cell.standardGasGoal - (cell.moles + gas.channels[body].remaining(after: inputTime)), 0.0))
             if n <= 0 { return }
         }
         gas.channels[body].add(amount: n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
@@ -3199,9 +3202,11 @@ extension World {
         gas.channels[body].add(amount: -n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
     }
 
-    /// `toStandard`, `toMax`, `toEmpty` (1.x `rampTotal` without liquid): linear to the fixed n_std, n_max = N(1) or 0 over the
-    /// effective transition duration, from the committed plus scheduled moles. `toMax` does nothing with over-inflation
-    /// forbidden, `toEmpty` nothing while inflating automatically (1.x `PhysicsWorld.inflate`).
+    /// `toStandard`, `toMax`, `toEmpty` (1.x `rampTotal`): linear to the gas goal (1 - V_L/V_goal) n_goal of the fixed
+    /// n_std or n_max = N(1) (exactly n_std and n_max without liquid; with liquid the gas completes one capacity, the 1.x
+    /// occupancy pricing; the proportional liquid drain of an over-full 1.x body needs the liquid channel, P3-E), or 0,
+    /// over the effective transition duration, from the committed plus scheduled moles. `toMax` does nothing with
+    /// over-inflation forbidden, `toEmpty` nothing while inflating automatically (1.x `PhysicsWorld.inflate`).
     mutating func gasRamp(body: Int, to target: WorldGasTarget) {
         let cell = gasCommandCell(body)
         let settings = gas.settings
@@ -3213,8 +3218,8 @@ extension World {
         }
         let goal: Double
         switch target {
-        case .standard: goal = cell.standardMoles
-        case .maximum: goal = cell.limitMoles
+        case .standard: goal = cell.standardGasGoal
+        case .maximum: goal = cell.limitGasGoal
         case .empty: goal = 0.0
         }
         let delta = goal - (cell.moles + gas.channels[body].remaining(after: inputTime))
@@ -3222,7 +3227,7 @@ extension World {
         gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration)
     }
 
-    /// `autoInflate` (1.x): p * autoInflateRate / RT until the standard moles; it switches itself off there.
+    /// `autoInflate` (1.x): p * autoInflateRate / RT until the standard gas goal; it switches itself off there.
     mutating func gasAutoInflate(_ on: Bool, body: Int) {
         var cell = gasCommandCell(body)
         cell.autoInflating = on
@@ -3356,7 +3361,8 @@ extension World {
 
     /// A piece committed at t1 (on the trial): n1 = n0 + input (design D.3 acceptance: finite and positive, which the 95%
     /// cap guarantees), the input totals, the automatic inflation stop (1.x switches it off at the first substep at or
-    /// above the standard moles), the Q24 untie (exactly once per descent below 1%) and the pruned channels. Returns the piece's events (also appended to the committed log).
+    /// above the standard gas goal), the Q24 untie (exactly once per descent below 1%) and the pruned channels. Returns the
+    /// piece's events (also appended to the committed log).
     mutating func commitGasPiece(_ inputs: [WorldGasPieceInput?], at t1: Double) -> [WorldGasEvent] {
         if gas.isEmpty { return [] }
         var events: [WorldGasEvent] = []
@@ -3370,7 +3376,7 @@ extension World {
             cell.totalInput += max(input.total, 0.0)
             cell.totalOutput += max(-input.total, 0.0)
             cell.totalVented += input.vented
-            if cell.autoInflating && n1 >= cell.standardMoles { cell.autoInflating = false }
+            if cell.autoInflating && n1 >= cell.standardGasGoal { cell.autoInflating = false }
             let empty = n1 < WorldGasSettings.untieFraction * cell.standardMoles
                 && cell.liquidVolume < WorldGasSettings.untieFraction * cell.registration.standardVolume
             if empty {
