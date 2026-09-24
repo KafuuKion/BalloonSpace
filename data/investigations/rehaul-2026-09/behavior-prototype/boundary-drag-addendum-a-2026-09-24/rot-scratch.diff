@@ -1,0 +1,150 @@
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+index 3c6de82..1ca2a86 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+@@ -567,6 +567,8 @@ public struct KernelParameters: Sendable {
+     /// Addendum A (scratch): low-speed viscous BFD term a/(2h) [v_n s_n^2 + v_t s_t^2], v_n and v_t in m/s.
+     public var viscousNormalSpeed: Double
+     public var viscousTangentialSpeed: Double
++    /// Addendum A review (scratch): rigid-rotation drag D_w = phi_f k_w I0/(2h) q^2, q = sum m perp(r0).(x - x0)/I0, k_w in 1/s.
++    public var rotationalDampingRate: Double
+ 
+     public init(
+         areaCompliance: Double = PrototypeDefaults.areaCompliance,
+@@ -578,7 +580,8 @@ public struct KernelParameters: Sendable {
+         leewardFraction: Double = 1.0,
+         tangentialRatio: Double = 0.02,
+         viscousNormalSpeed: Double = 0.0,
+-        viscousTangentialSpeed: Double = 0.0
++        viscousTangentialSpeed: Double = 0.0,
++        rotationalDampingRate: Double = 0.0
+     ) {
+         self.areaCompliance = areaCompliance
+         self.dampingRate = dampingRate
+@@ -590,6 +593,7 @@ public struct KernelParameters: Sendable {
+         self.tangentialRatio = tangentialRatio
+         self.viscousNormalSpeed = viscousNormalSpeed
+         self.viscousTangentialSpeed = viscousTangentialSpeed
++        self.rotationalDampingRate = rotationalDampingRate
+     }
+ }
+ 
+@@ -621,6 +625,31 @@ enum QuadraticAirDrag {
+ /// BFD end-point term of one outer edge (design 2.2 and 2.4): a/(3h^2) [w |s_n|^3 + kappa |s_t|^3] with s = n.r, t.r,
+ /// w = 1 windward (s_n > 0) and lambda leeward; gradient a/h^2 (w |s_n| s_n n + kappa |s_t| s_t t) and Hessian
+ /// a/h^2 (2 w |s_n| n n^T + 2 kappa |s_t| t t^T).
++/// Addendum A review (scratch): rigid-rotation drag with the frozen segment-start frame. r0_i = x0_i - c(x0) over free
++/// particles, g_i = m_i perp(r0_i)/I0, q = sum g_i.(x_i - x0_i) (the linearized rotation increment), D = coef q^2/2 with
++/// coef = phi_f k I0/h; gradient coef q g_i, Hessian coef g g^T (one dense low-rank row).
++nonisolated(unsafe) var rotationRowEnabled = true
++
++enum RigidRotationDrag {
++    static func evaluate(positions: [Vec2], substepStart: [Vec2], inverseMasses: [Double], rate: Double, h: Double) -> (energy: Double, q: Double, coef: Double, jac: [Vec2]) {
++        var jac = Array(repeating: Vec2.zero, count: positions.count)
++        var mass = 0.0, cx = 0.0, cy = 0.0
++        for p in positions.indices where inverseMasses[p] > 0.0 { let m = 1.0 / inverseMasses[p]; mass += m; cx += m * substepStart[p].x; cy += m * substepStart[p].y }
++        guard rate > 0.0, mass > 0.0 else { return (0.0, 0.0, 0.0, jac) }
++        cx /= mass; cy /= mass
++        var inertia = 0.0
++        for p in positions.indices where inverseMasses[p] > 0.0 { let m = 1.0 / inverseMasses[p]; let rx = substepStart[p].x - cx, ry = substepStart[p].y - cy; inertia += m * (rx * rx + ry * ry) }
++        var q = 0.0
++        for p in positions.indices where inverseMasses[p] > 0.0 {
++            let m = 1.0 / inverseMasses[p]; let rx = substepStart[p].x - cx, ry = substepStart[p].y - cy
++            jac[p] = Vec2(x: -m * ry / inertia, y: m * rx / inertia)
++            q += Vec2.dot(jac[p], positions[p] - substepStart[p])
++        }
++        let coef = rate * inertia / h
++        return (0.5 * coef * q * q, q, coef, jac)
++    }
++}
++
+ enum BoundaryFormDrag {
+     static func evaluate(relative r: Vec2, normal n: Vec2, weight a: Double, lambda: Double, kappa: Double, h: Double, vn: Double = 0.0, vt: Double = 0.0) -> QuadraticAirDragEvaluation {
+         let sn = Vec2.dot(n, r)
+@@ -2413,6 +2442,11 @@ public struct Kernel: Sendable {
+                 gradient[vertex] = gradient[vertex] + term.gradient
+             }
+         }
++        let rot = RigidRotationDrag.evaluate(positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: parameters.formDragShare * parameters.rotationalDampingRate, h: h)
++        if rot.coef > 0.0 {
++            energy += rot.energy
++            for p in positions.indices { gradient[p] = gradient[p] + rot.jac[p] * (rot.coef * rot.q) }
++        }
+         return (energy, gradient)
+     }
+ 
+@@ -2520,6 +2554,25 @@ public struct Kernel: Sendable {
+                     dragOffDiagonal[base / 2] += term.hxy
+                 }
+             }
++            let rot = RigidRotationDrag.evaluate(positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: parameters.formDragShare * parameters.rotationalDampingRate, h: h)
++            if rot.coef > 0.0 {
++                energy += rot.energy
++                var jacobian: [GlobalEnergyJacobianEntry] = []
++                for p in positions.indices {
++                    let base = dofByParticle[p]
++                    if base < 0 { continue }
++                    gradient[base] += rot.coef * rot.q * rot.jac[p].x
++                    gradient[base + 1] += rot.coef * rot.q * rot.jac[p].y
++                    // Without the row the Hessian is omitted and the gradient goes to the K0 side (P3 single-term convention).
++                    if !rotationRowEnabled {
++                        baseGradient[base] += rot.coef * rot.q * rot.jac[p].x
++                        baseGradient[base + 1] += rot.coef * rot.q * rot.jac[p].y
++                    }
++                    jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: rot.jac[p].x))
++                    jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: rot.jac[p].y))
++                }
++                if rotationRowEnabled { lowRankRows.append(GlobalLowRankRow(firstDerivative: rot.coef * rot.q, secondDerivative: rot.coef, jacobian: jacobian)) }
++            }
+         }
+ 
+         func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
+diff --git a/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift b/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
+index 00ef709..62fd891 100644
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
+@@ -161,6 +161,7 @@ func bounds(_ p: [Vec2]) -> (lower: Vec2, upper: Vec2) {
+ nonisolated(unsafe) var formShareArgument = 0.0
+ nonisolated(unsafe) var viscNArgument = 0.0
+ nonisolated(unsafe) var viscTArgument = 0.0
++nonisolated(unsafe) var rotDampArgument = 0.0
+ 
+ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory: String, place: ([Vec2]) -> Vec2) throws -> Body {
+     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(massDirectory)/\(shape)-standard-mass.json"))) as! [String: Any]
+@@ -176,7 +177,7 @@ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory
+     particles.previousPositions = particles.positions
+     for vertex in particles.inverseMasses.indices { particles.inverseMasses[vertex] *= latexMass / inertial }
+     particles.velocities = Array(repeating: .zero, count: particles.positions.count)
+-    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04, formDragShare: formShareArgument, viscousNormalSpeed: viscNArgument, viscousTangentialSpeed: viscTArgument))
++    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04, formDragShare: formShareArgument, viscousNormalSpeed: viscNArgument, viscousTangentialSpeed: viscTArgument, rotationalDampingRate: rotDampArgument))
+     kernel.setFill(state == .deflated ? 0.0 : (state == .normal ? 0.5 : 1.0))
+     return Body(
+         kernel: kernel, masses: asset.materialMasses.map { $0 * inertial / latexMass }, outer: asset.rings[0].indices, loops: asset.rings,
+@@ -372,6 +373,8 @@ enum HandDynamicsMain {
+         formShareArgument = Double(argument("--form-share") ?? "0")!
+         viscNArgument = Double(argument("--visc-n") ?? "0")!
+         viscTArgument = Double(argument("--visc-t") ?? "0")!
++        rotDampArgument = Double(argument("--rot-damp") ?? "0")!
++        rotationRowEnabled = (argument("--rot-row") ?? "1") == "1"
+         if mode == "table" {
+             let encoder = JSONEncoder()
+             encoder.outputFormatting = [.sortedKeys]
+@@ -427,7 +430,7 @@ enum HandDynamicsMain {
+             bodies = [body]
+             pressVertex = body.outer.max { body.kernel.state.positions[$0].y < body.kernel.state.positions[$1].y }!
+             cursor0 = body.kernel.state.positions[pressVertex]
+-            kind = mode == "move" ? .move : .grab
++            kind = (mode == "move" || argument("--hand") == "move") ? .move : .grab
+             let v = speed
+             if mode == "still" {
+                 cursorAt = { t in cursor0 + Vec2(x: 0.05 * max(0.0, t - 2.0), y: 0.0) }
+@@ -491,7 +494,8 @@ enum HandDynamicsMain {
+         }
+ 
+         var world = try World(bodies: bodies.map(\.kernel), configuration: configuration, weightRatios: bodies.map(\.ratio))
+-        let gravity = gravityOn ? Vec2(x: 0.0, y: -g) : Vec2.zero
++        let gravityScale = Double(argument("--gravity-scale") ?? "1")!
++        let gravity = gravityOn ? Vec2(x: 0.0, y: -g * gravityScale) : Vec2.zero
+         // Ball mode: A (and B, held by nothing yet) settle first; B is held by its grab at the start position.
+         let handledBody = bodies[handled]
+         var anchor: HandAnchor

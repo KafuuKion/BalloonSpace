@@ -1,0 +1,1926 @@
+{
+ "reproduction": {
+  "maxDifference": 0.0,
+  "records": [
+   630,
+   630
+  ],
+  "run": "spin-move-round-1.0__bfd"
+ },
+ "runs": {
+  "bd1-move-notes-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.9124877057822667,
+   "dent": {
+    "bodyDent": 9.271591253781443e-05,
+    "dent": 0.0004721202039688512,
+    "followError": 0.002684389171754252,
+    "leewardBulge": 0.00040342171577886397,
+    "width": 0.3659114556680175
+   },
+   "dentAddendumFirstChoice": {
+    "bodyDent": 7.251238654155302e-05,
+    "dent": 0.0005416578150074095,
+    "followError": 0.002902958253695213,
+    "leewardBulge": 0.0004723588480662273,
+    "width": 0.3659114556680175
+   },
+   "dentBatch1BFD": {
+    "bodyDent": 9.286028511126183e-05,
+    "dent": 0.000469066237362167,
+    "followError": 0.002678590103295426,
+    "leewardBulge": 0.000400604799848626,
+    "width": 0.3659114556680175
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:35Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.3619249999999994,
+    "newtonMax": 3,
+    "newtonMean": 2.0541666666666667
+   }
+  },
+  "bd1-move-notes-3.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.868025836332058,
+   "dent": {
+    "bodyDent": 0.0007498731508990905,
+    "dent": 0.003129802884816884,
+    "followError": 0.05313575870468021,
+    "leewardBulge": 0.002651411085113857,
+    "width": 0.3659114556680175
+   },
+   "dentAddendumFirstChoice": {
+    "bodyDent": 0.0006814267425697929,
+    "dent": 0.0033093475114763537,
+    "followError": 0.053270136159656194,
+    "leewardBulge": 0.0028330748306692713,
+    "width": 0.3659114556680175
+   },
+   "dentBatch1BFD": {
+    "bodyDent": 0.0007518248315917798,
+    "dent": 0.0031180895451686373,
+    "followError": 0.05313169321686791,
+    "leewardBulge": 0.0026404228268608414,
+    "width": 0.3659114556680175
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:35Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.3895937500000004,
+    "newtonMax": 3,
+    "newtonMean": 2.16875
+   }
+  },
+  "bd1-move-round-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.8632149428453856,
+   "dent": {
+    "bodyDent": 2.051209456431838e-05,
+    "dent": 0.00026883727811253074,
+    "followError": 0.002808064277141808,
+    "leewardBulge": 0.0003490733749886103,
+    "width": 0.28052249296463877
+   },
+   "dentAddendumFirstChoice": {
+    "bodyDent": 1.5929206103176297e-05,
+    "dent": 0.00034948602604331874,
+    "followError": 0.002973056956504244,
+    "leewardBulge": 0.0004381675130310625,
+    "width": 0.28052249296463877
+   },
+   "dentBatch1BFD": {
+    "bodyDent": 2.097834451687259e-05,
+    "dent": 0.0002642307679659921,
+    "followError": 0.0028016237644610943,
+    "leewardBulge": 0.00034626168504835956,
+    "width": 0.28052249296463877
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 0.9979999999999999,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:35Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.230141666666666,
+    "newtonMax": 3,
+    "newtonMean": 2.0791666666666666
+   }
+  },
+  "bd1-move-round-1.0__n0.003_0.003_0.6_norow": {
+   "againstRow": {
+    "cpuRatio": 1.1059785231779082,
+    "maxDifference": 1.8396333543169163e-06,
+    "newtonMax": [
+     3,
+     3
+    ],
+    "newtonRatio": 1.0
+   },
+   "cpuRatioToBatch1BFD": 0.954697187673242,
+   "dent": {
+    "bodyDent": 2.051208064520971e-05,
+    "dent": 0.00026883753698286975,
+    "followError": 0.0028080643688638864,
+    "leewardBulge": 0.0003490734920225451,
+    "width": 0.28052249296463877
+   },
+   "dentAddendumFirstChoice": {
+    "bodyDent": 1.5929206103176297e-05,
+    "dent": 0.00034948602604331874,
+    "followError": 0.002973056956504244,
+    "leewardBulge": 0.0004381675130310625,
+    "width": 0.28052249296463877
+   },
+   "dentBatch1BFD": {
+    "bodyDent": 2.097834451687259e-05,
+    "dent": 0.0002642307679659921,
+    "followError": 0.0028016237644610943,
+    "leewardBulge": 0.00034626168504835956,
+    "width": 0.28052249296463877
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 0.9979999999999999,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:03:20Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.678445833333334,
+    "newtonMax": 3,
+    "newtonMean": 2.0791666666666666
+   }
+  },
+  "bd3-throw-notes-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 1.003521170192313,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBatch1BFD": 0.9991742361684557,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:38Z",
+   "taskID": "BFD-ADD-A-REV",
+   "throw": {
+    "addendumFirstChoiceRelTo270": {
+     "0.5": -0.14416071092490101,
+     "1.0": -0.21236273076002032,
+     "2.0": -0.2788256249643768
+    },
+    "batch1BFDRelTo270": {
+     "0.5": -0.08861377521358205,
+     "1.0": -0.10368998227122084,
+     "2.0": -0.012784654779435689
+    },
+    "omegaEnd": 0.03423557325763611,
+    "relTo270": {
+     "0.5": -0.09739891887000618,
+     "1.0": -0.1286067346868408,
+     "2.0": -0.1495757948645513
+    }
+   },
+   "totals": {
+    "cpuMeanMs": 2.3051466666666687,
+    "newtonMax": 3,
+    "newtonMean": 2.0166666666666666
+   }
+  },
+  "bd3-throw-round-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.9184304855724066,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:38Z",
+   "taskID": "BFD-ADD-A-REV",
+   "throw": {
+    "addendumFirstChoiceRelTo270": {
+     "0.5": -0.14974482069917294,
+     "1.0": -0.21042659405132458,
+     "2.0": -0.28536225717901753
+    },
+    "batch1BFDRelTo270": {
+     "0.5": -0.08980858332775465,
+     "1.0": -0.12407023344261159,
+     "2.0": -0.140977908156534
+    },
+    "omegaEnd": 0.3269942625167304,
+    "relTo270": {
+     "0.5": -0.0905620069104256,
+     "1.0": -0.11255658116017597,
+     "2.0": -0.11253618930812037
+    }
+   },
+   "totals": {
+    "cpuMeanMs": 4.189221666666662,
+    "newtonMax": 3,
+    "newtonMean": 2.0166666666666666
+   }
+  },
+  "bd4-drop-bunny__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 1.0250201670374057,
+   "drop": {
+    "batch1BFDRelTo270": 0.19024192219189162,
+    "rotationAt2sDeg": 0.09421345231121714,
+    "speedAt1m": 0.9398707930953422,
+    "speedAt1mRelTo270": 0.18602922035407699
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.6119274506298386,
+   "newtonRatioToBatch1BFD": 1.0101621621621621,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:38Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.5545616666666677,
+    "newtonMax": 2,
+    "newtonMean": 1.9466666666666668
+   }
+  },
+  "bd4-drop-round__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.9332855277445464,
+   "drop": {
+    "batch1BFDRelTo270": 0.0910214789847219,
+    "rotationAt2sDeg": -1.8235639830746229,
+    "speedAt1m": 1.2184170018913738,
+    "speedAt1mRelTo270": 0.08889456593080358
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 1.0057630736392742,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:35Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 3.8014683333333315,
+    "newtonMax": 2,
+    "newtonMean": 1.9633333333333334
+   }
+  },
+  "bd7-follow-round-deflated-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 1.0546550388690799,
+   "dent": {
+    "bodyDent": 3.763009855908284e-05,
+    "dent": 3.763009855908284e-05,
+    "followError": 0.005991411225767245,
+    "leewardBulge": 0.0012854216815026067,
+    "width": 0.060059012219939256
+   },
+   "dentAddendumFirstChoice": {
+    "bodyDent": 3.9029219993559484e-05,
+    "dent": 3.9029219993559484e-05,
+    "followError": 0.006131642152636871,
+    "leewardBulge": 0.0012988005329773668,
+    "width": 0.060059012219939256
+   },
+   "dentBatch1BFD": {
+    "bodyDent": 3.541525182897316e-05,
+    "dent": 3.541525182897316e-05,
+    "followError": 0.006119074736022661,
+    "leewardBulge": 0.0013002785171359148,
+    "width": 0.060059012219939256
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 0.9985007496251873,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:49Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 5.605333333333332,
+    "newtonMax": 5,
+    "newtonMean": 2.775
+   }
+  },
+  "glide-notes-0.3__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "glide": {
+    "distance2s": 0.4963641325488294,
+    "distance5s": 1.0303490385971577,
+    "speed2s": 0.2097152638172772,
+    "speedAtRelease": 0.2999942745196397
+   },
+   "glideRelTo270": {
+    "distance2s": -0.015262342432780795,
+    "distance5s": -0.0070008765481073265,
+    "speed2s": -0.019605134157438475
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:03Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.303123484848488,
+    "newtonMax": 2,
+    "newtonMean": 2.0
+   }
+  },
+  "glide-notes-0.3__f0": {
+   "cpuRatioToBFD": 0.973369827470793,
+   "glide": {
+    "distance2s": 0.5040572265460936,
+    "distance5s": 1.0376132408006848,
+    "speed2s": 0.21390897802901662,
+    "speedAtRelease": 0.29999183994811757
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 0.984469696969697,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:03Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.2417909090909043,
+    "newtonMax": 2,
+    "newtonMean": 1.968939393939394
+   }
+  },
+  "glide-notes-0.3__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 1.032946693275238,
+   "glide": {
+    "distance2s": 0.49374327228356213,
+    "distance5s": 1.0107712044884316,
+    "speed2s": 0.2070017700851723,
+    "speedAtRelease": 0.29999395374906634
+   },
+   "glideRelTo270": {
+    "distance2s": -0.020461871627562855,
+    "distance5s": -0.025869018683242984,
+    "speed2s": -0.032290406917410364
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:10Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.3790037878787884,
+    "newtonMax": 2,
+    "newtonMean": 2.0
+   }
+  },
+  "glide-notes-0.3__n0.02_0.2_0": {
+   "cpuRatioToBFD": 0.9966820421410575,
+   "glide": {
+    "distance2s": 0.4331251487935013,
+    "distance5s": 0.7612337141101456,
+    "speed2s": 0.15670160372504321,
+    "speedAtRelease": 0.2999931406782259
+   },
+   "glideRelTo270": {
+    "distance2s": -0.1407222712362124,
+    "distance5s": -0.26636083255574894,
+    "speed2s": -0.267437930053657
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.3139228192782561,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:03Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.2954818181818197,
+    "newtonMax": 2,
+    "newtonMean": 2.0
+   }
+  },
+  "glide-round-0.1__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "glide": {
+    "distance2s": 0.18463184368972213,
+    "distance5s": 0.4172257230982221,
+    "speed2s": 0.08548833981776305,
+    "speedAtRelease": 0.09999734977391718
+   },
+   "glideRelTo270": {
+    "distance2s": -0.015345719724807139,
+    "distance5s": -0.030677799949176077,
+    "speed2s": -0.029026618093152545
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:49Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.169274242424249,
+    "newtonMax": 2,
+    "newtonMean": 1.8977272727272727
+   }
+  },
+  "glide-round-0.1__f0": {
+   "cpuRatioToBFD": 0.8474345691296452,
+   "glide": {
+    "distance2s": 0.1875093089912948,
+    "distance5s": 0.43043038019385704,
+    "speed2s": 0.08804395816688265,
+    "speedAtRelease": 0.09999714540915604
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 0.6758483033932136,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:49Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 3.5331871212121215,
+    "newtonMax": 2,
+    "newtonMean": 1.2825757575757575
+   }
+  },
+  "glide-round-0.1__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 0.9606584388460883,
+   "glide": {
+    "distance2s": 0.183766497537707,
+    "distance5s": 0.41224239105515903,
+    "speed2s": 0.08465647297392268,
+    "speedAtRelease": 0.09999731559727917
+   },
+   "glideRelTo270": {
+    "distance2s": -0.019960670079380294,
+    "distance5s": -0.042255356442327585,
+    "speed2s": -0.038474930744698876
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBFD": 0.8578842315369261,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:56Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.005248484848487,
+    "newtonMax": 2,
+    "newtonMean": 1.628030303030303
+   }
+  },
+  "glide-round-0.1__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.0124069627698427,
+   "glide": {
+    "distance2s": 0.16301351406405845,
+    "distance5s": 0.3155532829913004,
+    "speed2s": 0.06620444484247885,
+    "speedAtRelease": 0.0999973806534495
+   },
+   "glideRelTo270": {
+    "distance2s": -0.13063775371479602,
+    "distance5s": -0.26688891511518853,
+    "speed2s": -0.24805237950579373
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5384068675941933,
+   "newtonRatioToBFD": 1.0387225548902195,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:49Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.2210022727272705,
+    "newtonMax": 2,
+    "newtonMean": 1.9712121212121212
+   }
+  },
+  "glide-round-0.3__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "glide": {
+    "distance2s": 0.4874044430612506,
+    "distance5s": 0.9986230311245664,
+    "speed2s": 0.20233506865417664,
+    "speedAtRelease": 0.29999653832820794
+   },
+   "glideRelTo270": {
+    "distance2s": -0.03132991608945246,
+    "distance5s": -0.0344451803246103,
+    "speed2s": -0.050948282490888785
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:56Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.218115151515149,
+    "newtonMax": 3,
+    "newtonMean": 2.0022727272727274
+   }
+  },
+  "glide-round-0.3__f0": {
+   "cpuRatioToBFD": 0.9877797996807423,
+   "glide": {
+    "distance2s": 0.5031686754416793,
+    "distance5s": 1.034247886060259,
+    "speed2s": 0.21319709444836882,
+    "speedAtRelease": 0.29999184794672124
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 0.9833522512296632,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:56Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.166568939393938,
+    "newtonMax": 2,
+    "newtonMean": 1.968939393939394
+   }
+  },
+  "glide-round-0.3__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 1.0097578769204687,
+   "glide": {
+    "distance2s": 0.48422195493119885,
+    "distance5s": 0.9713261961355976,
+    "speed2s": 0.19893205868908032,
+    "speedAtRelease": 0.29999558815797217
+   },
+   "glideRelTo270": {
+    "distance2s": -0.037654809282094304,
+    "distance5s": -0.06083811315713483,
+    "speed2s": -0.06691008522512087
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:03Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.259274999999998,
+    "newtonMax": 3,
+    "newtonMean": 2.0022727272727274
+   }
+  },
+  "glide-round-0.3__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.001015820652338,
+   "glide": {
+    "distance2s": 0.43471990831323537,
+    "distance5s": 0.7711209544682637,
+    "speed2s": 0.15862396449431423,
+    "speedAtRelease": 0.29999578325275217
+   },
+   "glideRelTo270": {
+    "distance2s": -0.13603543000438156,
+    "distance5s": -0.25441379686481147,
+    "speed2s": -0.255975017367185
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5384068675941933,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:56Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.222399999999998,
+    "newtonMax": 3,
+    "newtonMean": 2.0022727272727274
+   }
+  },
+  "neutral-round-0.1__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "speedAtRefRelTo270": 0.16706150820495447,
+   "startedAt": "2026-09-24T09:02:33Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.1167555196926103,
+    "rotationAtRefDeg": -4.591251683803969,
+    "rotationEndDeg": -21.897313610250716,
+    "speedAtRef": 0.11280214631336807,
+    "tRef": 30.0
+   },
+   "totals": {
+    "cpuMeanMs": 3.5671388541666587,
+    "newtonMax": 2,
+    "newtonMean": 1.32875
+   }
+  },
+  "neutral-round-0.1__f0": {
+   "cpuRatioToBFD": 1.012680184600568,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0630291627469426,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:33Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.09900300014687854,
+    "rotationAtRefDeg": -1.0037551547132926e-11,
+    "rotationEndDeg": -1.419454588379206e-10,
+    "speedAtRef": 0.09665484254284756,
+    "tRef": 30.0
+   },
+   "totals": {
+    "cpuMeanMs": 3.61237083333335,
+    "newtonMax": 2,
+    "newtonMean": 1.4125
+   }
+  },
+  "neutral-round-0.1__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 0.9558440758996497,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBFD": 0.9856538099717779,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "speedAtRefRelTo270": 0.12305283851582494,
+   "speedAtRefRelToBFD": -0.037708954823485574,
+   "startedAt": "2026-09-24T09:03:20Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.11320223530843053,
+    "rotationAtRefDeg": -0.5135615949230472,
+    "rotationEndDeg": -1.0736937421862207,
+    "speedAtRef": 0.10854849527404507,
+    "tRef": 30.0
+   },
+   "totals": {
+    "cpuMeanMs": 3.409628541666665,
+    "newtonMax": 2,
+    "newtonMean": 1.3096875
+   }
+  },
+  "neutral-round-0.1__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.1221711214458647,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5384068675941933,
+   "newtonRatioToBFD": 1.3470523675133268,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "speedAtRefRelTo270": -0.6848583105993993,
+   "speedAtRefRelToBFD": -0.729969939728955,
+   "startedAt": "2026-09-24T09:02:33Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.030483564350967274,
+    "rotationAtRefDeg": 0.31667409751295744,
+    "rotationEndDeg": 0.4589192115543325,
+    "speedAtRef": 0.030459970367702028,
+    "tRef": 30.0
+   },
+   "totals": {
+    "cpuMeanMs": 4.0029402083333165,
+    "newtonMax": 2,
+    "newtonMean": 1.7898958333333332
+   }
+  },
+  "neutral-round-0.3__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "speedAtRefRelTo270": 0.16704790186459406,
+   "startedAt": "2026-09-24T09:02:10Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.3056746674232507,
+    "rotationAtRefDeg": -4.592295711361575,
+    "rotationEndDeg": -186.6426162091792,
+    "speedAtRef": 0.3383851169636557,
+    "tRef": 10.0
+   },
+   "totals": {
+    "cpuMeanMs": 4.018001666666663,
+    "newtonMax": 2,
+    "newtonMean": 1.9064583333333334
+   }
+  },
+  "neutral-round-0.3__f0": {
+   "cpuRatioToBFD": 0.9987039058802483,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0083051032674024,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:02:10Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.2997361000395092,
+    "rotationAtRefDeg": -4.169166782591694e-14,
+    "rotationEndDeg": 1.5331991500314414e-10,
+    "speedAtRef": 0.28994963824793935,
+    "tRef": 10.0
+   },
+   "totals": {
+    "cpuMeanMs": 4.012793958333344,
+    "newtonMax": 2,
+    "newtonMean": 1.9222916666666667
+   }
+  },
+  "neutral-round-0.3__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 1.0576867398014222,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBFD": 1.0019669981422794,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "speedAtRefRelTo270": 0.15251547976544866,
+   "speedAtRefRelToBFD": -0.012452292725882996,
+   "startedAt": "2026-09-24T09:02:33Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.3502170904945221,
+    "rotationAtRefDeg": -1.5189375088521693,
+    "rotationEndDeg": -27.35381542642236,
+    "speedAtRef": 0.3341714464331421,
+    "tRef": 10.0
+   },
+   "totals": {
+    "cpuMeanMs": 4.249787083333344,
+    "newtonMax": 2,
+    "newtonMean": 1.9102083333333333
+   }
+  },
+  "neutral-round-0.3__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.030528235221409,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5384068675941933,
+   "newtonRatioToBFD": 1.0373729647033112,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "speedAtRefRelTo270": -0.32036280953594076,
+   "speedAtRefRelToBFD": -0.4176441349337916,
+   "startedAt": "2026-09-24T09:02:10Z",
+   "taskID": "BFD-ADD-A-REV",
+   "terminal": {
+    "meanSpeedLast2s": 0.20193197502088808,
+    "rotationAtRefDeg": 0.06867572245425807,
+    "rotationEndDeg": 0.008665952854106205,
+    "speedAtRef": 0.19706055751489984,
+    "tRef": 10.0
+   },
+   "totals": {
+    "cpuMeanMs": 4.140664166666676,
+    "newtonMax": 2,
+    "newtonMean": 1.9777083333333334
+   }
+  },
+  "spin-move-notes-1.0__n0.003_0.003_0.5": {
+   "cpuRatioToBatch1BFD": 0.871234802363064,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5061667199348661,
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.5138706864150726,
+    "finalOmega": -0.001799306174472206,
+    "maxOmegaAfterStop": 0.2938833324607167,
+    "omegaAt5sAfterStop": -0.022608170962522264,
+    "omegaAtStop": -0.29349422528094726,
+    "predictedSettleS": 3.4965454830992138,
+    "rotationAfterStopDeg": -32.40484009472333,
+    "settleAfterStopS": 3.4333333333334237
+   },
+   "spinAddendumFirstChoice": {
+    "decayRateFit": 0.3221076785075155,
+    "finalOmega": -0.011323799106677426,
+    "maxOmegaAfterStop": 0.27618285221623157,
+    "omegaAt5sAfterStop": -0.05485813489492852,
+    "omegaAtStop": -0.275461786319411,
+    "rotationAfterStopDeg": -46.83268289678878,
+    "settleAfterStopS": 5.283333333333325
+   },
+   "spinBatch1BFD": {
+    "decayRateFit": 0.02061182825635274,
+    "finalOmega": -0.2670997245595527,
+    "maxOmegaAfterStop": 0.3316702040153211,
+    "omegaAt5sAfterStop": -0.2946564826569129,
+    "omegaAtStop": -0.32910526065284473,
+    "rotationAfterStopDeg": -169.4587935819537,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:16Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.203648412698417,
+    "newtonMax": 3,
+    "newtonMean": 2.00515873015873
+   }
+  },
+  "spin-move-notes-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.9793989113475446,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.6133064782504156,
+    "finalOmega": -0.0006533992873117249,
+    "maxOmegaAfterStop": 0.28699393378260146,
+    "omegaAt5sAfterStop": -0.013502283183006723,
+    "omegaAtStop": -0.2869739761106258,
+    "predictedSettleS": 2.882653357866996,
+    "rotationAfterStopDeg": -26.668963264453804,
+    "settleAfterStopS": 2.833333333333394
+   },
+   "spinAddendumFirstChoice": {
+    "decayRateFit": 0.3221076785075155,
+    "finalOmega": -0.011323799106677426,
+    "maxOmegaAfterStop": 0.27618285221623157,
+    "omegaAt5sAfterStop": -0.05485813489492852,
+    "omegaAtStop": -0.275461786319411,
+    "rotationAfterStopDeg": -46.83268289678878,
+    "settleAfterStopS": 5.283333333333325
+   },
+   "spinBatch1BFD": {
+    "decayRateFit": 0.02061182825635274,
+    "finalOmega": -0.2670997245595527,
+    "maxOmegaAfterStop": 0.3316702040153211,
+    "omegaAt5sAfterStop": -0.2946564826569129,
+    "omegaAtStop": -0.32910526065284473,
+    "rotationAfterStopDeg": -169.4587935819537,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:27Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.477232142857145,
+    "newtonMax": 3,
+    "newtonMean": 2.00515873015873
+   }
+  },
+  "spin-move-notes-deflated-1.0__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.005123029310635172,
+    "finalOmega": -0.47497922020746136,
+    "maxOmegaAfterStop": 0.5011431774639914,
+    "omegaAt5sAfterStop": -0.4870804081540755,
+    "omegaAtStop": -0.4953955858117141,
+    "predictedSettleS": null,
+    "rotationAfterStopDeg": -279.1608754104945,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:40Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.285857142857146,
+    "newtonMax": 5,
+    "newtonMean": 2.003174603174603
+   }
+  },
+  "spin-move-notes-deflated-1.0__n0.003_0.003_0.5": {
+   "cpuRatioToBFD": 1.012405995458618,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5061667199348661,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.5021124666328154,
+    "finalOmega": -0.002950379597239526,
+    "maxOmegaAfterStop": 0.4423452087355117,
+    "omegaAt5sAfterStop": -0.03614828189254353,
+    "omegaAtStop": -0.4405981179706676,
+    "predictedSettleS": 4.29919643412431,
+    "rotationAfterStopDeg": -50.36871767996382,
+    "settleAfterStopS": 4.350000000000045
+   },
+   "startedAt": "2026-09-24T09:00:40Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.314215476190481,
+    "newtonMax": 5,
+    "newtonMean": 2.003174603174603
+   }
+  },
+  "spin-move-notes-deflated-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 0.9710559756681838,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.6018249785932746,
+    "finalOmega": -0.0010641747314041876,
+    "maxOmegaAfterStop": 0.43148631867074655,
+    "omegaAt5sAfterStop": -0.021468485980150182,
+    "omegaAtStop": -0.4303333133185875,
+    "predictedSettleS": 3.5510643845175367,
+    "rotationAfterStopDeg": -41.234723661947555,
+    "settleAfterStopS": 3.583333333333422
+   },
+   "startedAt": "2026-09-24T09:00:50Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.219695238095233,
+    "newtonMax": 5,
+    "newtonMean": 2.003174603174603
+   }
+  },
+  "spin-move-notes-deflated-1.0__n0.02_0.2_0": {
+   "cpuRatioToBFD": 0.9835553680672707,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.3139228192782561,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.08178635135808364,
+    "finalOmega": -0.22401370863728035,
+    "maxOmegaAfterStop": 0.5083622854392902,
+    "omegaAt5sAfterStop": -0.33598390898953145,
+    "omegaAtStop": -0.5035399040277962,
+    "predictedSettleS": 7.357349689273408,
+    "rotationAfterStopDeg": -198.2034223334582,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:40Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.2482670634920603,
+    "newtonMax": 5,
+    "newtonMean": 2.003174603174603
+   }
+  },
+  "spin-move-round-1.0__bfd": {
+   "cpuRatioToBatch1BFD": 0.8681744249685467,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.07093630769755487,
+    "finalOmega": -0.42304623769893696,
+    "maxOmegaAfterStop": 0.9010383099728998,
+    "omegaAt5sAfterStop": -0.5706669833808041,
+    "omegaAtStop": -0.8952139539887156,
+    "predictedSettleS": null,
+    "rotationAfterStopDeg": -342.2693013810837,
+    "settleAfterStopS": null
+   },
+   "spinAddendumFirstChoice": {
+    "decayRateFit": 0.5621840490582312,
+    "finalOmega": -0.0030917303875743537,
+    "maxOmegaAfterStop": 0.7916696672595382,
+    "omegaAt5sAfterStop": -0.04592010786395171,
+    "omegaAtStop": -0.7918880074932227,
+    "rotationAfterStopDeg": -76.79789784720339,
+    "settleAfterStopS": 4.833333333333351
+   },
+   "spinBatch1BFD": {
+    "decayRateFit": 0.07093630769755487,
+    "finalOmega": -0.42304623769893696,
+    "maxOmegaAfterStop": 0.9010383099728998,
+    "omegaAt5sAfterStop": -0.5706669833808041,
+    "omegaAtStop": -0.8952139539887156,
+    "rotationAfterStopDeg": -342.2693013810837,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:16Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.032476587301581,
+    "newtonMax": 3,
+    "newtonMean": 2.007936507936508
+   }
+  },
+  "spin-move-round-1.0__n0.003_0.003_0.5": {
+   "cpuRatioToBatch1BFD": 0.8874461995971239,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.509836829821948,
+   "newtonRatioToBatch1BFD": 0.999802371541502,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.5340568981368207,
+    "finalOmega": -0.004119318618356457,
+    "maxOmegaAfterStop": 0.8018549690285133,
+    "omegaAt5sAfterStop": -0.05315515939724578,
+    "omegaAtStop": -0.8017987344662679,
+    "predictedSettleS": 5.442593500713233,
+    "rotationAfterStopDeg": -81.51531017863739,
+    "settleAfterStopS": 5.116666666666668
+   },
+   "spinAddendumFirstChoice": {
+    "decayRateFit": 0.5621840490582312,
+    "finalOmega": -0.0030917303875743537,
+    "maxOmegaAfterStop": 0.7916696672595382,
+    "omegaAt5sAfterStop": -0.04592010786395171,
+    "omegaAtStop": -0.7918880074932227,
+    "rotationAfterStopDeg": -76.79789784720339,
+    "settleAfterStopS": 4.833333333333351
+   },
+   "spinBatch1BFD": {
+    "decayRateFit": 0.07093630769755487,
+    "finalOmega": -0.42304623769893696,
+    "maxOmegaAfterStop": 0.9010383099728998,
+    "omegaAt5sAfterStop": -0.5706669833808041,
+    "omegaAtStop": -0.8952139539887156,
+    "rotationAfterStopDeg": -342.2693013810837,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:16Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.121989682539678,
+    "newtonMax": 3,
+    "newtonMean": 2.0075396825396825
+   }
+  },
+  "spin-move-round-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.8968865694681157,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 0.999802371541502,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.6328657845377766,
+    "finalOmega": -0.0015300473908095985,
+    "maxOmegaAfterStop": 0.7837409639739289,
+    "omegaAt5sAfterStop": -0.03234396432619806,
+    "omegaAtStop": -0.7846602444462396,
+    "predictedSettleS": 4.514695856998944,
+    "rotationAfterStopDeg": -67.9883119565043,
+    "settleAfterStopS": 4.283333333333382
+   },
+   "spinAddendumFirstChoice": {
+    "decayRateFit": 0.5621840490582312,
+    "finalOmega": -0.0030917303875743537,
+    "maxOmegaAfterStop": 0.7916696672595382,
+    "omegaAt5sAfterStop": -0.04592010786395171,
+    "omegaAtStop": -0.7918880074932227,
+    "rotationAfterStopDeg": -76.79789784720339,
+    "settleAfterStopS": 4.833333333333351
+   },
+   "spinBatch1BFD": {
+    "decayRateFit": 0.07093630769755487,
+    "finalOmega": -0.42304623769893696,
+    "maxOmegaAfterStop": 0.9010383099728998,
+    "omegaAt5sAfterStop": -0.5706669833808041,
+    "omegaAtStop": -0.8952139539887156,
+    "rotationAfterStopDeg": -342.2693013810837,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:16Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.165838095238107,
+    "newtonMax": 3,
+    "newtonMean": 2.0075396825396825
+   }
+  },
+  "spin-move-round-1.0__n0.003_0.003_0.6_norow": {
+   "againstRow": {
+    "cpuRatio": 1.1047514019930769,
+    "maxDifference": 2.002927862343462e-06,
+    "newtonMax": [
+     3,
+     3
+    ],
+    "newtonRatio": 1.0
+   },
+   "cpuRatioToBatch1BFD": 0.990836695048662,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 0.999802371541502,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.6328631879916435,
+    "finalOmega": -0.0015302552808890563,
+    "maxOmegaAfterStop": 0.7837381278105487,
+    "omegaAt5sAfterStop": -0.03234418238413982,
+    "omegaAtStop": -0.7846573537134989,
+    "predictedSettleS": 4.514689815934857,
+    "rotationAfterStopDeg": -67.9884191641209,
+    "settleAfterStopS": 4.283333333333382
+   },
+   "spinAddendumFirstChoice": {
+    "decayRateFit": 0.5621840490582312,
+    "finalOmega": -0.0030917303875743537,
+    "maxOmegaAfterStop": 0.7916696672595382,
+    "omegaAt5sAfterStop": -0.04592010786395171,
+    "omegaAtStop": -0.7918880074932227,
+    "rotationAfterStopDeg": -76.79789784720339,
+    "settleAfterStopS": 4.833333333333351
+   },
+   "spinBatch1BFD": {
+    "decayRateFit": 0.07093630769755487,
+    "finalOmega": -0.42304623769893696,
+    "maxOmegaAfterStop": 0.9010383099728998,
+    "omegaAt5sAfterStop": -0.5706669833808041,
+    "omegaAtStop": -0.8952139539887156,
+    "rotationAfterStopDeg": -342.2693013810837,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:03:20Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.602215476190468,
+    "newtonMax": 3,
+    "newtonMean": 2.0075396825396825
+   }
+  },
+  "spin-move-round-deflated-1.0__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": -1.0041037122600922,
+    "maxOmegaAfterStop": 1.347711020905257,
+    "omegaAt5sAfterStop": -1.1403348503532966,
+    "omegaAtStop": -1.3341846122877463,
+    "predictedSettleS": null,
+    "rotationAfterStopDeg": -659.3409767893513,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:27Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.2484785714285636,
+    "newtonMax": 4,
+    "newtonMean": 2.0067460317460317
+   }
+  },
+  "spin-move-round-deflated-1.0__n0.003_0.003_0.5": {
+   "cpuRatioToBFD": 1.0225692372040558,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.509836829821948,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.5061251832840833,
+    "finalOmega": -0.007591738462038843,
+    "maxOmegaAfterStop": 1.1956783716280432,
+    "omegaAt5sAfterStop": -0.0936757557329579,
+    "omegaAtStop": -1.1915956631350573,
+    "predictedSettleS": 6.219687143788633,
+    "rotationAfterStopDeg": -132.6451261678671,
+    "settleAfterStopS": 6.233333333333271
+   },
+   "startedAt": "2026-09-24T09:00:27Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.344363492063483,
+    "newtonMax": 4,
+    "newtonMean": 2.0067460317460317
+   }
+  },
+  "spin-move-round-deflated-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 0.8423448693024223,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.6056462437926267,
+    "finalOmega": -0.0027570066860142205,
+    "maxOmegaAfterStop": 1.1671276241227448,
+    "omegaAt5sAfterStop": -0.05597957469707266,
+    "omegaAtStop": -1.1645980874819903,
+    "predictedSettleS": 5.162214149451187,
+    "rotationAfterStopDeg": -109.10031355297596,
+    "settleAfterStopS": 5.183333333333331
+   },
+   "startedAt": "2026-09-24T09:00:40Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 3.5786841269841347,
+    "newtonMax": 4,
+    "newtonMean": 2.0067460317460317
+   }
+  },
+  "spin-move-round-deflated-1.0__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.0135826401346704,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5384068675941933,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.15827024607798018,
+    "finalOmega": -0.29119225230612616,
+    "maxOmegaAfterStop": 1.507076961285593,
+    "omegaAt5sAfterStop": -0.6336790996762783,
+    "omegaAtStop": -1.4940643173051602,
+    "predictedSettleS": 6.309786546600272,
+    "rotationAfterStopDeg": -409.8701407016272,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:27Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.306184126984136,
+    "newtonMax": 4,
+    "newtonMean": 2.0067460317460317
+   }
+  },
+  "throwspin-notes-deflated-1.0__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": -1.0313484115011315,
+    "maxOmegaAfterStop": 7.158947715001833,
+    "omegaAt5sAfterStop": -1.9051964377982493,
+    "omegaAtStop": -7.288724822658271,
+    "predictedSettleS": null,
+    "rotationAfterStopDeg": -1321.986529543464,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:01:02Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.3121432539682605,
+    "newtonMax": 5,
+    "newtonMean": 2.0345238095238094
+   }
+  },
+  "throwspin-notes-deflated-1.0__n0.003_0.003_0.5": {
+   "cpuRatioToBFD": 1.0220694706914009,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5061667199348661,
+   "newtonRatioToBFD": 0.9968792666276575,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": 0.08753222040566677,
+    "maxOmegaAfterStop": 6.634381297012534,
+    "omegaAt5sAfterStop": -0.7214495179900684,
+    "omegaAtStop": -6.80292662193857,
+    "predictedSettleS": 9.706456361568309,
+    "rotationAfterStopDeg": -553.34570806905,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:01:02Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.3631710317460333,
+    "newtonMax": 5,
+    "newtonMean": 2.028174603174603
+   }
+  },
+  "throwspin-notes-deflated-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 1.0144174965816222,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "newtonRatioToBFD": 0.9968792666276575,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": 0.15234016619975674,
+    "maxOmegaAfterStop": 6.53263436061138,
+    "omegaAt5sAfterStop": 0.026236592053218086,
+    "omegaAtStop": -6.708298773038298,
+    "predictedSettleS": 8.08206306155909,
+    "rotationAfterStopDeg": -324.05369900148514,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:01:14Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.345478571428569,
+    "newtonMax": 5,
+    "newtonMean": 2.028174603174603
+   }
+  },
+  "throwspin-notes-deflated-1.0__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.0003772353727274,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.3139228192782561,
+   "newtonRatioToBFD": 0.9984396333138288,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.27148021520027604,
+    "finalOmega": -0.4065930973248606,
+    "maxOmegaAfterStop": 6.962245356174818,
+    "omegaAt5sAfterStop": -1.569799087917617,
+    "omegaAtStop": -7.092911703165294,
+    "predictedSettleS": 15.783587248104954,
+    "rotationAfterStopDeg": -1074.4119337941502,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:01:02Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.31301547619047,
+    "newtonMax": 5,
+    "newtonMean": 2.0313492063492062
+   }
+  },
+  "throwspin-round-deflated-1.0__bfd": {
+   "cpuRatioToBFD": 1.0,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.0,
+   "newtonRatioToBFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": 0.16996187042136496,
+    "finalOmega": -0.15036810089612052,
+    "maxOmegaAfterStop": 6.860211628289629,
+    "omegaAt5sAfterStop": -0.8514811616441498,
+    "omegaAtStop": -6.972476904419592,
+    "predictedSettleS": null,
+    "rotationAfterStopDeg": -1030.4787392818919,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:50Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 3.9781880952380986,
+    "newtonMax": 5,
+    "newtonMean": 2.039285714285714
+   }
+  },
+  "throwspin-round-deflated-1.0__n0.003_0.003_0.5": {
+   "cpuRatioToBFD": 1.0271360675684484,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.509836829821948,
+   "newtonRatioToBFD": 0.9998054096127651,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": -0.10830349454963877,
+    "maxOmegaAfterStop": 6.485215875366458,
+    "omegaAt5sAfterStop": 0.6278080211753462,
+    "omegaAtStop": -6.641824664710538,
+    "predictedSettleS": 9.589575943153545,
+    "rotationAfterStopDeg": -187.47797637298115,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:50Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.086140476190477,
+    "newtonMax": 5,
+    "newtonMean": 2.0388888888888888
+   }
+  },
+  "throwspin-round-deflated-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBFD": 1.0557103347479917,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBFD": 0.9998054096127651,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": -0.04581210699809881,
+    "maxOmegaAfterStop": 6.412717279419866,
+    "omegaAt5sAfterStop": 0.31824393416710595,
+    "omegaAtStop": -6.577707293844706,
+    "predictedSettleS": 8.001187012618031,
+    "rotationAfterStopDeg": -190.36200638856678,
+    "settleAfterStopS": 9.916666666666396
+   },
+   "startedAt": "2026-09-24T09:01:02Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.199814285714289,
+    "newtonMax": 5,
+    "newtonMean": 2.0388888888888888
+   }
+  },
+  "throwspin-round-deflated-1.0__n0.02_0.2_0": {
+   "cpuRatioToBFD": 1.009452037768651,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.5384068675941933,
+   "newtonRatioToBFD": 0.9992216384510605,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "spin": {
+    "decayRateFit": null,
+    "finalOmega": 0.14659606546247436,
+    "maxOmegaAfterStop": 6.582844494344025,
+    "omegaAt5sAfterStop": -0.10526726102672045,
+    "omegaAtStop": -6.703461904193664,
+    "predictedSettleS": 9.097871263255824,
+    "rotationAfterStopDeg": -484.0816041290561,
+    "settleAfterStopS": null
+   },
+   "startedAt": "2026-09-24T09:00:50Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.015790079365086,
+    "newtonMax": 5,
+    "newtonMean": 2.0376984126984126
+   }
+  },
+  "vane-follow-round-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.8825819337393366,
+   "follow": {
+    "angleAt1.5sDeg": -47.571780137325696,
+    "dampingRatioFirstExtrema": 0.34158054909638647,
+    "finalAngleDeg": -38.70171347381903,
+    "firstOvershootDeg": 61.3079549731583,
+    "maxAngleDeg": -100.03551836934697,
+    "settleDuringMotionS": 4.483333333333399,
+    "significantSwings": 3
+   },
+   "followAddendumFirstChoice": {
+    "angleAt1.5sDeg": -47.8874830534824,
+    "dampingRatioFirstExtrema": 0.3366912261280418,
+    "finalAngleDeg": -42.28554035222946,
+    "firstOvershootDeg": 58.001194809841735,
+    "maxAngleDeg": -100.2867351620712,
+    "settleDuringMotionS": 4.383333333333405,
+    "significantSwings": 3
+   },
+   "followBatch1BFD": {
+    "angleAt1.5sDeg": -48.21162086504052,
+    "dampingRatioFirstExtrema": 0.3035157404217145,
+    "finalAngleDeg": -37.87539061219122,
+    "firstOvershootDeg": 67.16127463805307,
+    "maxAngleDeg": -105.08400178782631,
+    "settleDuringMotionS": 5.000000000000036,
+    "significantSwings": 3
+   },
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "newtonRatioToBatch1BFD": 0.9997924880680639,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:38Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.02744458333333,
+    "newtonMax": 3,
+    "newtonMean": 2.0075
+   }
+  },
+  "vane-move-notes-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.9000438955135305,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.606166719934866,
+   "linearised": {
+    "kTotal": 0.606166719934866,
+    "omegaN": 1.2147370888207516,
+    "zeta": 0.5239179301483602,
+    "zetaBFD": 0.2744126151656245
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:14Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 2.351579375000004,
+    "newtonMax": 3,
+    "newtonMean": 2.002291666666667
+   },
+   "vane": {
+    "angleAt1.5sDeg": -26.58751537798063,
+    "dampingRatioFirstExtrema": 0.5200814883060254,
+    "finalAngleDeg": -81.6646759738664,
+    "firstOvershootDeg": 4.27568860732516,
+    "maxAngleDeg": -85.9423836479174,
+    "settleDuringMotionS": 4.783333333333382,
+    "significantSwings": 1
+   },
+   "vaneAddendumFirstChoice": {
+    "angleAt1.5sDeg": -26.396647484847808,
+    "dampingRatioFirstExtrema": 0.4136778274602829,
+    "finalAngleDeg": -79.57817446764165,
+    "firstOvershootDeg": 7.513947340623666,
+    "maxAngleDeg": -87.09305712823105,
+    "settleDuringMotionS": 6.849999999999931,
+    "significantSwings": 1
+   },
+   "vaneBatch1BFD": {
+    "angleAt1.5sDeg": -33.671709318472246,
+    "dampingRatioFirstExtrema": 0.291338693046248,
+    "finalAngleDeg": -82.19098967672892,
+    "firstOvershootDeg": 16.628852356199605,
+    "maxAngleDeg": -98.81984203292852,
+    "settleDuringMotionS": 8.733333333333158,
+    "significantSwings": 3
+   }
+  },
+  "vane-move-round-1.0__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.8794409449812982,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "linearised": {
+    "kTotal": 0.609836829821948,
+    "omegaN": 1.6724000464200666,
+    "zeta": 0.35464750096233716,
+    "zetaBFD": 0.17232365113724224
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:14Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.077724166666653,
+    "newtonMax": 3,
+    "newtonMean": 2.003125
+   },
+   "vane": {
+    "angleAt1.5sDeg": -71.22805952482956,
+    "dampingRatioFirstExtrema": 0.35719506454821565,
+    "finalAngleDeg": -89.42120120065405,
+    "firstOvershootDeg": 17.619053988604502,
+    "maxAngleDeg": -107.04025518925856,
+    "settleDuringMotionS": 6.149999999999971,
+    "significantSwings": 2
+   },
+   "vaneAddendumFirstChoice": {
+    "angleAt1.5sDeg": -72.54442530079285,
+    "dampingRatioFirstExtrema": 0.33840070610320655,
+    "finalAngleDeg": -89.5246660109983,
+    "firstOvershootDeg": 19.221611713864515,
+    "maxAngleDeg": -108.75319110471115,
+    "settleDuringMotionS": 6.199999999999968,
+    "significantSwings": 3
+   },
+   "vaneBatch1BFD": {
+    "angleAt1.5sDeg": -88.0406417259564,
+    "dampingRatioFirstExtrema": 0.18668538714444802,
+    "finalAngleDeg": -89.53275879884046,
+    "firstOvershootDeg": 36.10434050112554,
+    "maxAngleDeg": -125.637099299966,
+    "settleDuringMotionS": 11.64999999999966,
+    "significantSwings": 6
+   }
+  },
+  "vane-move-round-1.0__n0.003_0.003_0.6_norow": {
+   "againstRow": {
+    "cpuRatio": 1.111850329503652,
+    "maxDifference": 3.2864148256095405e-06,
+    "newtonMax": [
+     3,
+     3
+    ],
+    "newtonRatio": 1.0
+   },
+   "cpuRatioToBatch1BFD": 0.9778067044564595,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "linearised": {
+    "kTotal": 0.609836829821948,
+    "omegaN": 1.6724000464200666,
+    "zeta": 0.35464750096233716,
+    "zetaBFD": 0.17232365113724224
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:03:20Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.533818958333322,
+    "newtonMax": 3,
+    "newtonMean": 2.003125
+   },
+   "vane": {
+    "angleAt1.5sDeg": -71.22789732092613,
+    "dampingRatioFirstExtrema": 0.3571939101200184,
+    "finalAngleDeg": -89.42120196178946,
+    "firstOvershootDeg": 17.619148824006544,
+    "maxAngleDeg": -107.04035078579601,
+    "settleDuringMotionS": 6.149999999999971,
+    "significantSwings": 2
+   },
+   "vaneAddendumFirstChoice": {
+    "angleAt1.5sDeg": -72.54442530079285,
+    "dampingRatioFirstExtrema": 0.33840070610320655,
+    "finalAngleDeg": -89.5246660109983,
+    "firstOvershootDeg": 19.221611713864515,
+    "maxAngleDeg": -108.75319110471115,
+    "settleDuringMotionS": 6.199999999999968,
+    "significantSwings": 3
+   },
+   "vaneBatch1BFD": {
+    "angleAt1.5sDeg": -88.0406417259564,
+    "dampingRatioFirstExtrema": 0.18668538714444802,
+    "finalAngleDeg": -89.53275879884046,
+    "firstOvershootDeg": 36.10434050112554,
+    "maxAngleDeg": -125.637099299966,
+    "settleDuringMotionS": 11.64999999999966,
+    "significantSwings": 6
+   }
+  },
+  "vane-move-round-110deg__n0.003_0.003_0.6": {
+   "cpuRatioToBatch1BFD": 0.8694196205517584,
+   "health": {
+    "allConverged": true,
+    "maxCrossings": 0,
+    "maxInverted": 0,
+    "splits": 0
+   },
+   "kTotalNormal": 0.609836829821948,
+   "linearised": {
+    "kTotal": 0.609836829821948,
+    "omegaN": 1.6724000464200666,
+    "zeta": 0.35464750096233716,
+    "zetaBFD": 0.17232365113724224
+   },
+   "newtonRatioToBatch1BFD": 1.0,
+   "sourceCommit": "9770cc8+bfd-scratch.diff+visc-scratch.diff+rot-scratch.diff",
+   "startedAt": "2026-09-24T09:01:14Z",
+   "taskID": "BFD-ADD-A-REV",
+   "totals": {
+    "cpuMeanMs": 4.069272708333336,
+    "newtonMax": 3,
+    "newtonMean": 2.0027083333333335
+   },
+   "vane": {
+    "angleAt1.5sDeg": 23.702371089055074,
+    "dampingRatioFirstExtrema": 0.35308257823616307,
+    "finalAngleDeg": 20.59323451597936,
+    "firstOvershootDeg": 6.121451379349474,
+    "maxAngleDeg": 26.716559544677377,
+    "settleDuringMotionS": 3.600000000000074,
+    "significantSwings": 1
+   },
+   "vaneAddendumFirstChoice": {
+    "angleAt1.5sDeg": 24.02164445096035,
+    "dampingRatioFirstExtrema": 0.33343485294704867,
+    "finalAngleDeg": 20.497623117542044,
+    "firstOvershootDeg": 6.571994467503443,
+    "maxAngleDeg": 27.069809366852777,
+    "settleDuringMotionS": 3.633333333333409,
+    "significantSwings": 2
+   },
+   "vaneBatch1BFD": {
+    "angleAt1.5sDeg": 28.977807604599423,
+    "dampingRatioFirstExtrema": 0.1667453908014334,
+    "finalAngleDeg": 20.375880886783904,
+    "firstOvershootDeg": 11.973888995949062,
+    "maxAngleDeg": 32.353168209797936,
+    "settleDuringMotionS": 8.716666666666493,
+    "significantSwings": 4
+   }
+  }
+ }
+}

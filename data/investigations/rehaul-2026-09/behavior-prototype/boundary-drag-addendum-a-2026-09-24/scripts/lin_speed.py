@@ -1,11 +1,11 @@
 """Addendum A (low-speed viscous BFD): along-velocity drag coefficient over C at 1 and 3 m/s (mean, min, max over 360
 directions) and the -y terminal velocity and 1 m drop speed (rigid, no rotation) against decision 270, for (v_n, v_t)
-candidates. Reference normal-state meshes and the phase-2 standard masses."""
+candidates (review X1 adds the isotropic (0.003, 0.003)). Reference normal-state meshes and the phase-2 standard masses."""
 import numpy as np, json
 from mesh import load, MASS
 lam, kt = 1.0, 0.02
 g=9.80665
-cands=[(0.0,0.0),(0.02,0.1),(0.02,0.2),(0.02,0.3),(0.0,0.2)]
+cands=[(0.0,0.0),(0.02,0.1),(0.02,0.2),(0.02,0.3),(0.0,0.2),(0.003,0.003)]
 res={}
 for shape in ['round','notes','donut','heart','bunny','treble','rabbit-cookie']:
     d=load(shape); X,m,M,C=d['X'],d['m'],d['M'],d['C']
