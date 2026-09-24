@@ -7352,7 +7352,9 @@ private func testW62FrictionOnlyOnAdmittedPairs() throws {
     // friction: the committed state builds no cross frame and every piece is bitwise the frictionless World (the same discs
     // in one layer 0.5 h apart do build cross frames). (b) A removing disc resting 0.5 h above the ground (gravity): the
     // piece that excludes its ground pair builds no frame, nor do the following ones. (c) A removing disc resting on a
-    // window keeps the window (1.x) and its window frames.
+    // window keeps the window (1.x) and its window frames. (d) A back-layer disc passes at 0.3 m/s through a window of the
+    // normal layer (the window part of C8 with default friction): the excluded body-window pair builds no window frame
+    // at any piece start and every piece is bitwise the disc alone.
     let a = try layerDisc(center: .zero, velocity: Vec2(x: 0.3, y: 0.0))
     let offset = overlapOffset(200e-6, a: a, b: a, range: 0.04)
     let b = translated(try layerDisc(center: .zero), by: Vec2(x: offset, y: 0.0))
@@ -7408,7 +7410,26 @@ private func testW62FrictionOnlyOnAdmittedPairs() throws {
     let windowKinds = frameKinds(onWindow)
     try expect(windowFrames > 0 && windowKinds[.external, default: 0] > 0 && windowKinds.keys.allSatisfy { $0 == .external },
                "(c) a removing body keeps its window frames: pieces \(windowFrames), end \(windowKinds)")
-    print("W62 excluded: crossFrames=0 bitwise24=true overlapAfter=\(overlapAfter)m2 touchingCross=\(touchingCross) | removing: groundFramesBefore=\(groundBefore) groundFramesAfter=\(groundFramesAfter) | window: frames=\(windowFrames) endExternal=\(windowKinds[.external, default: 0])")
+    let layerWindow = KinematicWindow(radius: 0.0, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: -0.03, right: 0.03, bottom: -0.03, top: 0.03))])
+    var layerWindowConfiguration = withFriction()
+    layerWindowConfiguration.windows = [layerWindow]
+    let crossing = try layerDisc(center: Vec2(x: -0.04, y: 0.0), velocity: Vec2(x: 0.3, y: 0.0))
+    var throughWindow = try World(bodies: [crossing], configuration: layerWindowConfiguration, layers: [.back])
+    var alone = try World(bodies: [crossing], configuration: withFriction())
+    var insidePieces = 0
+    for piece in 0..<24 {
+        let startExternal = frameKinds(throughWindow)[.external, default: 0]
+        try expect(startExternal == 0 && throughWindow.pairState(body: 0, external: 0) == .excluded,
+                   "(d) piece \(piece): an excluded body-window pair must build no window frame at the piece start: \(startExternal)")
+        let r = throughWindow.step(dt: hSegment, substeps: 1, gravity: .zero)
+        let q = alone.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(r.stopReason.isSuccess && q.stopReason.isSuccess && r.segments.allSatisfy { $0.frictionFrames == 0 },
+                   "(d) piece \(piece): \(r.stopReason), frames \(r.segments.map(\.frictionFrames))")
+        try expect(sameState(throughWindow, 0, alone, 0), "(d) piece \(piece): the disc must move bitwise as without the window")
+        if throughWindow.bodies[0].kernel.state.positions.contains(where: { abs($0.x) < 0.03 && abs($0.y) < 0.03 }) { insidePieces += 1 }
+    }
+    try expect(insidePieces == 24, "(d) the disc must overlap the window on every piece: \(insidePieces)")
+    print("W62 excluded: crossFrames=0 bitwise24=true overlapAfter=\(overlapAfter)m2 touchingCross=\(touchingCross) | removing: groundFramesBefore=\(groundBefore) groundFramesAfter=\(groundFramesAfter) | window: frames=\(windowFrames) endExternal=\(windowKinds[.external, default: 0]) | layerWindow: windowFrames=0 bitwise24=true insidePieces=\(insidePieces)")
 }
 
 private func testW63SeparationAndFrictionOnOnePair() throws {
@@ -7493,47 +7514,76 @@ private func unifiedLedgerRows(_ s: WorldSegmentDiagnostic) -> [(String, Double)
      ("handDissipation", s.handDissipation), ("massAccretionLoss", s.gas?.massAccretionLoss ?? 0.0)]
 }
 
-/// Zero-gravity energy residual of frames `frames` with the World's one ledger definition: Delta KE + Delta Pi +
-/// Sum ledgerDissipation - Sum ledgerInput (KE with the current masses, Pi = storedEnergy), and the sum of every row.
-private func unifiedLedgerRun(_ world: inout World, frames: ClosedRange<Int>, substeps: Int, command: (inout World, Int) -> Void) throws -> (residual: Double, rows: [String: Double]) {
+/// One fixture's ledger: the residual, the sum of every row and the pieces that both switch a pair state and build friction
+/// frames (the combination of friction with pair transitions).
+private typealias UnifiedLedger = (residual: Double, rows: [String: Double], transitionFrictionPieces: Int)
+
+/// Energy residual of frames `frames` with the World's one ledger definition: Delta KE + Delta Pi - gravity work +
+/// Sum ledgerDissipation - Sum ledgerInput (KE with the current masses, Pi = storedEnergy; gravity work with constant
+/// masses, so only for Worlds without gas bodies), and the sum of every row.
+private func unifiedLedgerRun(_ world: inout World, frames: ClosedRange<Int>, substeps: Int, gravity: Vec2 = .zero, command: (inout World, Int) -> Void) throws -> UnifiedLedger {
+    precondition(gravity == .zero || world.gas.isEmpty, "the gravity work here assumes constant masses")
     let kinetic0 = kineticEnergy(world)
     let stored0 = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
-    var dissipation = 0.0, input = 0.0
+    var dissipation = 0.0, input = 0.0, gravityWork = 0.0
     var rows: [String: Double] = [:]
+    var transitionFrictionPieces = 0
     for frame in frames {
         command(&world, frame)
-        let step = world.step(dt: frameDt, substeps: substeps, gravity: .zero)
+        let start = world.bodies.map(\.kernel.state.positions)
+        let step = world.step(dt: frameDt, substeps: substeps, gravity: gravity)
         try expect(step.stopReason.isSuccess, "ledger substeps \(substeps) frame \(frame): \(step.stopReason)")
+        if gravity != .zero {
+            for (b, body) in world.bodies.enumerated() {
+                let g = gravity * world.weightRatio(body: b)
+                for (i, inverse) in body.kernel.state.inverseMasses.enumerated() where inverse > 0.0 {
+                    gravityWork += Vec2.dot(g, body.kernel.state.positions[i] - start[b][i]) / inverse
+                }
+            }
+        }
         for segment in step.segments {
             dissipation += segment.ledgerDissipation
             input += segment.ledgerInput
             for (name, value) in unifiedLedgerRows(segment) { rows[name, default: 0.0] += value }
+            if !segment.pairTransitions.isEmpty && segment.frictionFrames > 0 { transitionFrictionPieces += 1 }
         }
     }
-    let residual = kineticEnergy(world) - kinetic0 + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0 + dissipation - input
-    return (residual, rows)
+    let residual = kineticEnergy(world) - kinetic0 + world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions)) - stored0 - gravityWork + dissipation - input
+    return (residual, rows, transitionFrictionPieces)
 }
 
-/// Closure of one fixture at 8 and 16 substeps per frame: the residual shrinks and every row in `matter` exceeds ten times
-/// the fine residual (so the fixture exercises it and the ledger would not close without it).
-private func expectUnifiedClosure(_ name: String, coarse: (residual: Double, rows: [String: Double]), fine: (residual: Double, rows: [String: Double]), matter: [String]) throws -> String {
-    try expect(fine.residual.isFinite && abs(fine.residual) < abs(coarse.residual), "\(name): the residual must shrink with the substeps: \(coarse.residual) -> \(fine.residual) (rows \(fine.rows.filter { $0.value != 0.0 }.sorted { $0.key < $1.key }))")
+/// Closure of one fixture at 8, 16 and 32 substeps per frame: the residual shrinks at every refinement, and (unless the
+/// fixture is marked as a stiff transient) shrinks at first order from 16 to 32 substeps, r(16)/r(32) in [1.5, 2.5]; every
+/// row in `matter` exceeds ten times the finest residual (so the fixture exercises it and the ledger would not close
+/// without it). The ratio bounds an unbooked row that barely depends on the substeps: it shifts r(16) and r(32) by the same
+/// d and moves the ratio toward 1, so d of the same sign cannot exceed about |r(32)| (a first-order r(16) = 2 r(32)
+/// leaves the ratio >= 1.5 only for |d| <= |r(32)|).
+private func expectUnifiedClosure(_ name: String, _ runs: [UnifiedLedger], matter: [String], firstOrder: Bool = true) throws -> String {
+    precondition(runs.count == 3)
+    let r = runs.map(\.residual), fine = runs[2]
+    let shown = fine.rows.filter { $0.value != 0.0 }.sorted { $0.key < $1.key }
+    try expect(r.allSatisfy(\.isFinite) && abs(r[1]) < abs(r[0]) && abs(r[2]) < abs(r[1]), "\(name): the residual must shrink with the substeps: \(r) (rows \(shown))")
+    let ratio = r[1] / r[2]
+    if firstOrder {
+        try expect(ratio >= 1.5 && ratio <= 2.5, "\(name): the residual must shrink at first order from 16 to 32 substeps: \(r), ratio \(ratio) (rows \(shown))")
+    }
     for row in matter {
         let value = fine.rows[row] ?? 0.0
-        try expect(abs(value) >= 10.0 * abs(fine.residual), "\(name): row \(row) = \(value) must exceed ten times the residual \(fine.residual) (rows \(fine.rows.filter { $0.value != 0.0 }.sorted { $0.key < $1.key }))")
+        try expect(abs(value) >= 10.0 * abs(fine.residual), "\(name): row \(row) = \(value) must exceed ten times the residual \(fine.residual) (rows \(shown))")
     }
-    let shown = matter.map { "\($0)=\(fine.rows[$0]!)" }.joined(separator: " ")
-    return "\(name): residual(8)=\(coarse.residual) residual(16)=\(fine.residual) ratio=\(coarse.residual / fine.residual) \(shown)"
+    let values = matter.map { "\($0)=\(fine.rows[$0]!)" }.joined(separator: " ")
+    return "\(name): residual(8)=\(r[0]) residual(16)=\(r[1]) residual(32)=\(r[2]) ratio16/32=\(ratio) \(values)"
 }
 
 private func testW64FrictionWithHandsLedger() throws {
     // A with B in one ledger: a disc (r 20 mm, zero gravity, drag 1e-2) rests 0.5 h above a window that moves at 0.05 m/s;
     // from frame 1 a grab at its lowest vertex (or a move anchor) pulls it 10 mm into the window and then drags it the other
     // way at 0.1 m/s. The residual Delta KE + Delta Pi + Sum ledgerDissipation - Sum ledgerInput of frames 1 to 12 shrinks
-    // from 8 to 16 substeps, and handWork, handDissipation, frictionDissipation and frictionInputWork each exceed ten times it.
+    // at first order over 8, 16 and 32 substeps, and handWork, handDissipation, frictionDissipation and frictionInputWork
+    // each exceed ten times it.
     var summary: [String] = []
     for kind in HandKind.allCases {
-        func run(substeps: Int) throws -> (residual: Double, rows: [String: Double]) {
+        func run(substeps: Int) throws -> UnifiedLedger {
             let rest = WindowRectangle(left: -0.2, right: 0.2, bottom: -0.02, top: 0.0)
             let moved = WindowRectangle(left: rest.left + 0.05, right: rest.right + 0.05, bottom: rest.bottom, top: rest.top)
             var configuration = withFriction()
@@ -7549,9 +7599,7 @@ private func testW64FrictionWithHandsLedger() throws {
                 }
             }
         }
-        let coarse = try run(substeps: 8)
-        let fine = try run(substeps: 16)
-        summary.append(try expectUnifiedClosure("\(kind)", coarse: coarse, fine: fine, matter: ["handWork", "handDissipation", "frictionDissipation", "frictionInputWork"]))
+        summary.append(try expectUnifiedClosure("\(kind)", try [8, 16, 32].map { try run(substeps: $0) }, matter: ["handWork", "handDissipation", "frictionDissipation", "frictionInputWork"]))
     }
     print("W64 " + summary.joined(separator: " | "))
 }
@@ -7677,12 +7725,50 @@ private func testW66PieceStartOrder() throws {
     print("W66 " + rows.joined(separator: " | ") + " | orderIndependent12=true")
 }
 
+/// W67 (d), (e): a square fan (side 50 mm, 40 boundary vertices, 41 g) rests under gravity on two coincident windows of
+/// sharp corners, W1 in the normal layer and W2 in the back layer, that rise at 1 mm/s from t = 0 (30 settling frames
+/// before the ledger). At the start of ledger frame 1 the top edge grows by 1 um, so its split goes from 40 to 41 pieces
+/// (a re-split, `resampleEnergy`); with `carry` both windows also translate at `carry` m/s from then on, and friction
+/// drags the square along. Frame 2 moves the square to the back layer (W1 released with -E_W1(x0), W2 admitted with
+/// E_W2(x0), the same geometry, so the forces do not jump) and frame 3 moves it back. Ledger frames 1 to 12.
+private func coincidentWindowsRun(carry: Double, substeps: Int) throws -> UnifiedLedger {
+    let settle = 30
+    let still = Double(settle) * frameDt
+    let rise = 1e-3
+    func keyframe(_ frame: Int, grow: Double) -> WindowKeyframe {
+        let t = Double(frame) * frameDt
+        return WindowKeyframe(time: still + t, rectangle: WindowRectangle(left: -0.1 + carry * t, right: 0.1 + carry * t + grow, bottom: -0.02, top: rise * (still + t)))
+    }
+    let keyframes = [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: -0.1, right: 0.1, bottom: -0.02, top: 0.0)), keyframe(0, grow: 0.0), keyframe(1, grow: 1e-6), keyframe(12, grow: 1e-6)]
+    var configuration = withFriction()
+    configuration.windows = [KinematicWindow(radius: 0.0, keyframes: keyframes), KinematicWindow(radius: 0.0, keyframes: keyframes, layer: .back)]
+    let square = try squareKernel(corner: Vec2(x: -0.025, y: 0.5 * hContact), side: 0.05, perSide: 10, mu: 600.0, mass: 1e-3, tau: 0.04)
+    var world = try World(bodies: [square], configuration: configuration)
+    let gravity = Vec2(x: 0.0, y: -9.81)
+    for frame in 0..<settle {
+        let r = world.step(dt: frameDt, substeps: substeps, gravity: gravity)
+        try expect(r.stopReason.isSuccess, "settle frame \(frame): \(r.stopReason)")
+    }
+    let splits = [1, 2].map { configuration.windows[0].splitCounts(interval: $0, spacing: configuration.kinematicQuadratureSpacing).max()! }
+    try expect(splits == [40, 41], "the top and bottom edges must go from 40 to 41 pieces at the ledger start: \(splits)")
+    return try unifiedLedgerRun(&world, frames: 1...12, substeps: substeps, gravity: gravity) { world, frame in
+        if frame == 2 { world.setLayer(.back, body: 0) }
+        if frame == 3 { world.setLayer(.normal, body: 0) }
+    }
+}
+
 private func testW67UnifiedLedger() throws {
-    // The one ledger definition (WorldSegmentDiagnostic.ledgerInput and ledgerDissipation) over rows of three batches, zero
-    // gravity, 8 and 16 substeps: (a) the C9 transition sequence (release, E_sep on and off, admission) with default balloon
-    // friction; (b) a round on the mole path coasting at 1 m/s gets toMax (accretion loss) and (c) from the max keyframe
-    // toStandard (outflow kinetic energy), 12 frames each. The residual shrinks and the named rows exceed ten times it.
-    func layerRun(substeps: Int) throws -> (residual: Double, rows: [String: Double]) {
+    // The one ledger definition (WorldSegmentDiagnostic.ledgerInput and ledgerDissipation) over the rows of all batches,
+    // 8, 16 and 32 substeps: (a) the C9 transition sequence (separation potential on and off; zero gravity) with default
+    // balloon friction switched on, although its only collision (frame 1) lies before the ledger window, so no friction
+    // frame falls inside it; (b) a round on the mole path coasting at 1 m/s gets toMax (accretion loss) and (c) from the
+    // max keyframe toStandard (outflow kinetic energy), 12 frames each, zero gravity; (d) the square on the coincident
+    // rising windows (`coincidentWindowsRun`, gravity): the release and admission of a window pair, the external work of
+    // the rising window and the re-split jump; (e) the same with the windows carrying the square at 0.1 m/s, so friction
+    // slides it while both transitions happen (their pieces build friction frames). The residual shrinks (at first order
+    // except in (d), whose residual is the stiff barrier transient of the re-split and shrinks only slowly) and the named
+    // rows exceed ten times it.
+    func layerRun(substeps: Int) throws -> UnifiedLedger {
         var world = try World(bodies: [
             try layerDisc(center: Vec2(x: -0.0205, y: 0.0), velocity: Vec2(x: 0.2, y: 0.0), airDrag: 1e-2),
             try layerDisc(center: Vec2(x: 0.0205, y: 0.0), velocity: Vec2(x: -0.2, y: 0.0), airDrag: 1e-2),
@@ -7695,7 +7781,7 @@ private func testW67UnifiedLedger() throws {
         }
     }
     let f = try gasFixture()
-    func gasRun(frame: AssetFrame, target: WorldGasTarget, substeps: Int) throws -> (residual: Double, rows: [String: Double]) {
+    func gasRun(frame: AssetFrame, target: WorldGasTarget, substeps: Int) throws -> UnifiedLedger {
         var kernel = try gasKernel(f, frame: frame, velocities: nil, drag: true)
         kernel.state.velocities = kernel.state.velocities.map { _ in Vec2(x: 1.0, y: 0.0) }
         var world = try World(bodies: [kernel], weightRatios: [f.ratio])
@@ -7707,10 +7793,15 @@ private func testW67UnifiedLedger() throws {
             if frame == 1 { world.gasRamp(body: 0, to: target) }
         }
     }
+    let substeps = [8, 16, 32]
+    let carried = try substeps.map { try coincidentWindowsRun(carry: 0.1, substeps: $0) }
+    try expect(carried.allSatisfy { $0.transitionFrictionPieces >= 2 }, "(e) both transition pieces must build friction frames: \(carried.map(\.transitionFrictionPieces))")
     let summary = [
-        try expectUnifiedClosure("layers", coarse: try layerRun(substeps: 8), fine: try layerRun(substeps: 16), matter: ["separationAdmission", "separationRelease"]),
-        try expectUnifiedClosure("toMax", coarse: try gasRun(frame: .normal, target: .maximum, substeps: 8), fine: try gasRun(frame: .normal, target: .maximum, substeps: 16), matter: ["gasInputWork", "massAccretionLoss"]),
-        try expectUnifiedClosure("toStandard", coarse: try gasRun(frame: .max, target: .standard, substeps: 8), fine: try gasRun(frame: .max, target: .standard, substeps: 16), matter: ["gasInputWork", "massOutflowKinetic"]),
+        try expectUnifiedClosure("layers", try substeps.map { try layerRun(substeps: $0) }, matter: ["separationAdmission", "separationRelease"]),
+        try expectUnifiedClosure("toMax", try substeps.map { try gasRun(frame: .normal, target: .maximum, substeps: $0) }, matter: ["gasInputWork", "massAccretionLoss"]),
+        try expectUnifiedClosure("toStandard", try substeps.map { try gasRun(frame: .max, target: .standard, substeps: $0) }, matter: ["gasInputWork", "massOutflowKinetic"]),
+        try expectUnifiedClosure("windows", try substeps.map { try coincidentWindowsRun(carry: 0.0, substeps: $0) }, matter: ["releaseEnergy", "admissionEnergy", "externalWork", "resampleEnergy"], firstOrder: false),
+        try expectUnifiedClosure("carried", carried, matter: ["frictionDissipation", "frictionInputWork"]) + " transitionFrictionPieces=\(carried[2].transitionFrictionPieces)",
     ]
     print("W67 " + summary.joined(separator: " | "))
 }

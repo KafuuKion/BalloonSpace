@@ -5,14 +5,14 @@
 # unstable W2 legacy line), the P3-M contact math unit gates on the working-tree P3ContactMath.swift (12/12 required) and
 # every red control of red-registry.tsv (one row per control: new name, origin track and name, fault, named gates).
 # Names: R1-R110 as in phase3-p3b-grab-2026-09-24/math, RF1-RF4, RF6 and RA7-RA21 as in P3-A, RC1-RC25 = P3-C1 R111-R135,
-# RD1-RD40 = P3-D1 R111-R150, RX1-RX10 the combination faults of this integration (gates W62-W67). Every diff was
+# RD1-RD40 = P3-D1 R111-R150, RX1-RX17 the combination faults of this integration (gates W62-W67). Every diff was
 # regenerated against the integrated sources with the changed lines of its origin (see the registry's last column).
 # A red diff patches World.swift, Kernel.swift, P3ContactMath.swift, P3GasMediumMath.swift, WorldGas.swift or
 # WorldTests.swift. WorldTests.swift finds its fixtures from its own path (#filePath), so a patched copy is placed in a
 # mirrored tree whose other entries link to the prototype directory. A red control passes only when its log contains at
 # least one FAIL and a "FAIL <gate> " line for every named gate of the registry (not the exit code).
 # Optional: RED_LIST="RX1 RC3" runs only those, SKIP_GREEN=1 skips the green runs, JOBS (default 4) sets the parallel
-# red controls. Full run: about 205 red controls of about 3 minutes each, i.e. about 2.5 to 3 hours with JOBS=4.
+# red controls. Full run: about 212 red controls of about 3 minutes each, i.e. about 2.5 to 3 hours with JOBS=4.
 set -euo pipefail
 
 MATH="$(cd "$(dirname "$0")" && pwd)"

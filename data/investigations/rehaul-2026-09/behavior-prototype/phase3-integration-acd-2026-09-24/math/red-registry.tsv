@@ -204,3 +204,10 @@ RX7	集成	-	摩擦帧在段起点层级转换之前构造	W66	本README	新增
 RX8	集成	-	统一账本的输入行漏掉separationAdmission	W67	本README	新增
 RX9	集成	-	统一账本的耗散行漏掉massAccretionLoss	W67	本README	新增
 RX10	集成	-	统一账本的输入行漏掉massOutflowKinetic	W67	本README	新增
+RX11	集成	-	统一账本的输入行漏掉admissionEnergy	W67	本README	新增
+RX12	集成	-	统一账本的输入行漏掉releaseEnergy	W67	本README	新增
+RX13	集成	-	统一账本的输入行漏掉externalWork	W67	本README	新增
+RX14	集成	-	统一账本的输入行漏掉resampleEnergy	W67	本README	新增
+RX15	集成	-	摩擦帧的窗与折线循环也为排除的球与窗对建帧（窗在另一层级时仍有窗摩擦）	W62	本README	新增
+RX16	集成	-	有对的转换的段不记frictionDissipation	W67	本README	新增
+RX17	集成	-	统一账本的耗散行漏掉dragDissipation	W67	本README	新增
