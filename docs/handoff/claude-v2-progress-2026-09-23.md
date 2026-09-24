@@ -63,6 +63,8 @@
 
 边界阻力实施轨（`wf_101ed08d-470`）的审查（改为两路串行）、核验与修复完成：修复提交`62b0282`（无外环回退270、非法参数抛错、自接触行数按实际D_ω行扣除、BM2、BM12、BM14、BM18、BM19、BM22、BM23补门，红控加到R153）。集成轨修复提交`479169a`后，编排者在集成worktree后台跑全量红控（任务P3-INTEG-ACD-RED，约3小时）。串行下一条为边界阻力合入集成分支（`wf_6f7334aa-4a2`，worktree`.claude/worktrees/v2-integ-bfd-2026-09-24`，分支`claude/v2-integ-bfd-2026-09-24`，基点`479169a`）：解决三文件冲突、把集成分支的C、GS、W62至W67门固定为.decision270保持可比、BFD与摩擦、气体变质量、层级、朝向保持的组合门、红控统一为RB与RY编号，一路审查、核验与修复；全量由编排者跑（任务P3-INTEG-BFD-RED）。
 
+需求方裁决Q67（颈部按整只球皮的拉伸能力鼓起，不另设颈部律）后，颈部max参考修订轨开跑（`wf_57f7a756-933`，worktree`.claude/worktrees/v2-neck-max-2026-09-24`，分支`claude/v2-neck-max-2026-09-24`，基点main`ff8c364`，只改局部充盈设计文档与证据）。需求方同意后，牛顿预算策略的设计与原型轨开跑（`wf_50873254-f75`，worktree`.claude/worktrees/v2-newton-budget-2026-09-24`，分支`claude/v2-newton-budget-2026-09-24`，基点`479169a`，只新增设计文档`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`与证据目录，原型在$TMPDIR副本上，不改Kernel与World），实施等边界阻力合入后再做。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
