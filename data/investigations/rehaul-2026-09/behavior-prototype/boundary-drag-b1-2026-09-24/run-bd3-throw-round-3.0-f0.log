@@ -1,0 +1,11 @@
+step=60 t=0.250 stop=converged err=0.0224 cross=0 inv=0 cpu=0.006
+step=120 t=0.500 stop=converged err=- cross=0 inv=0 cpu=0.005
+step=180 t=0.750 stop=converged err=- cross=0 inv=0 cpu=0.004
+step=240 t=1.000 stop=converged err=- cross=0 inv=0 cpu=0.005
+step=300 t=1.250 stop=converged err=- cross=0 inv=0 cpu=0.005
+step=360 t=1.500 stop=converged err=- cross=0 inv=0 cpu=0.004
+step=420 t=1.750 stop=converged err=- cross=0 inv=0 cpu=0.005
+step=480 t=2.000 stop=converged err=- cross=0 inv=0 cpu=0.005
+step=540 t=2.250 stop=converged err=- cross=0 inv=0 cpu=0.005
+TOTALS steps=560 cpuTotalS=2.707969000000005 cpuMeanMs=4.835658928571438 newtonTotal=1207 newtonMean=2.155357142857143 newtonMax=4 newtonMaxStep=2
+DONE mode=throw shape=round state=normal speed=3.0 formShare=0.0 status=completed

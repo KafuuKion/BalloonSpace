@@ -1,0 +1,640 @@
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/Kernel.swift
+@@ -556,19 +556,33 @@
+     public var geometryTolerance: Double
+     public var airDragCoefficient: Double
+     public var materialRelaxationTime: Double
++    /// BFD (boundary drag design 2.2, scratch batch 1): share phi_f of the whole-body drag C = airDragCoefficient carried
++    /// by the outer-ring cubic dissipation potential; the decision 270 per-particle coefficients are scaled by
++    /// phi_iso = 1 - phi_f. 0 keeps decision 270 unchanged.
++    public var formDragShare: Double
++    /// BFD leeward weight lambda (phi_lambda(s) = max(s,0)^3 + lambda max(-s,0)^3).
++    public var leewardFraction: Double
++    /// BFD tangential skin-friction ratio kappa_t.
++    public var tangentialRatio: Double
+ 
+     public init(
+         areaCompliance: Double = PrototypeDefaults.areaCompliance,
+         dampingRate: Double = PrototypeDefaults.dampingRate,
+         geometryTolerance: Double = 1e-9,
+         airDragCoefficient: Double = 0.0,
+-        materialRelaxationTime: Double = 0.0
++        materialRelaxationTime: Double = 0.0,
++        formDragShare: Double = 0.0,
++        leewardFraction: Double = 1.0,
++        tangentialRatio: Double = 0.02
+     ) {
+         self.areaCompliance = areaCompliance
+         self.dampingRate = dampingRate
+         self.geometryTolerance = geometryTolerance
+         self.airDragCoefficient = airDragCoefficient
+         self.materialRelaxationTime = materialRelaxationTime
++        self.formDragShare = formDragShare
++        self.leewardFraction = leewardFraction
++        self.tangentialRatio = tangentialRatio
+     }
+ }
+ 
+@@ -597,6 +611,30 @@
+     }
+ }
+ 
++/// BFD end-point term of one outer edge (design 2.2 and 2.4): a/(3h^2) [w |s_n|^3 + kappa |s_t|^3] with s = n.r, t.r,
++/// w = 1 windward (s_n > 0) and lambda leeward; gradient a/h^2 (w |s_n| s_n n + kappa |s_t| s_t t) and Hessian
++/// a/h^2 (2 w |s_n| n n^T + 2 kappa |s_t| t t^T).
++enum BoundaryFormDrag {
++    static func evaluate(relative r: Vec2, normal n: Vec2, weight a: Double, lambda: Double, kappa: Double, h: Double) -> QuadraticAirDragEvaluation {
++        let sn = Vec2.dot(n, r)
++        let t = Vec2(x: -n.y, y: n.x)
++        let st = Vec2.dot(t, r)
++        let w = sn > 0.0 ? 1.0 : lambda
++        let scale = a / (h * h)
++        let an = abs(sn), at = abs(st)
++        let energy = scale * (w * an * an * an + kappa * at * at * at) / 3.0
++        let gn = scale * w * an * sn, gt = scale * kappa * at * st
++        let hn = 2.0 * scale * w * an, ht = 2.0 * scale * kappa * at
++        return QuadraticAirDragEvaluation(
++            energy: energy,
++            gradient: n * gn + t * gt,
++            hxx: hn * n.x * n.x + ht * t.x * t.x,
++            hxy: hn * n.x * n.y + ht * t.x * t.y,
++            hyy: hn * n.y * n.y + ht * t.y * t.y
++        )
++    }
++}
++
+ public struct GrabConstraint: Sendable {
+     public var vertex: Int
+     public var target: Vec2
+@@ -1844,6 +1882,12 @@
+     let materialTriangles: [MaterialTriangle]
+     private let normalMaterialAreaShares: [Double]
+     let airDragCoefficients: [Double]
++    /// BFD (scratch): beta = phi_f C / (P_ref (4/(3 pi)) ((1+lambda)/2 + kappa_t)), P_ref the reference outer perimeter;
++    /// the outer ring (vertex order) and its orientation sign.
++    let formDragBeta: Double
++    let formDragReferencePerimeter: Double
++    let formDragOuterRing: [Int]
++    let formDragOuterSign: Double
+     private let selfContactPairs: [SelfContactPair]
+     private let incidentMaterialTriangles: [[Int]]
+     private let distanceAffectedTriangles: [[Int]]
+@@ -1880,9 +1924,30 @@
+         }
+         self.normalMaterialAreaShares = normalMaterialAreaShares
+         let totalMaterialArea = normalMaterialAreaShares.reduce(0.0, +)
++        let isotropicShare = 1.0 - parameters.formDragShare
+         self.airDragCoefficients = totalMaterialArea > 0.0
+-            ? normalMaterialAreaShares.map { parameters.airDragCoefficient * $0 / totalMaterialArea }
++            ? normalMaterialAreaShares.map { isotropicShare * parameters.airDragCoefficient * $0 / totalMaterialArea }
+             : Array(repeating: 0.0, count: state.positions.count)
++        // Design 2.5: the K0 drag coupling slot is keyed on airDragCoefficient > 0; BFD must never be switched on without it.
++        precondition(parameters.formDragShare == 0.0 || parameters.airDragCoefficient > 0.0, "formDragShare > 0 needs airDragCoefficient > 0 (drag coupling slot)")
++        precondition(parameters.formDragShare >= 0.0 && parameters.formDragShare <= 1.0 && parameters.leewardFraction >= 0.0 && parameters.tangentialRatio >= 0.0)
++        if let outerRing = reference.rings.first(where: { $0.role == .outer }) {
++            let idx = outerRing.indices
++            var perimeter = 0.0
++            for k in idx.indices { perimeter += (reference.restPositions[idx[(k + 1) % idx.count]] - reference.restPositions[idx[k]]).length }
++            self.formDragOuterRing = idx
++            self.formDragOuterSign = Geometry.signedArea(positions: reference.restPositions, indices: idx) >= 0.0 ? 1.0 : -1.0
++            self.formDragReferencePerimeter = perimeter
++            self.formDragBeta = parameters.formDragShare > 0.0
++                ? parameters.formDragShare * parameters.airDragCoefficient
++                    / (perimeter * (4.0 / (3.0 * Double.pi)) * (0.5 * (1.0 + parameters.leewardFraction) + parameters.tangentialRatio))
++                : 0.0
++        } else {
++            self.formDragOuterRing = []
++            self.formDragOuterSign = 1.0
++            self.formDragReferencePerimeter = 0.0
++            self.formDragBeta = 0.0
++        }
+         self.incidentMaterialTriangles = materialTopology.incident
+         self.distanceAffectedTriangles = reference.distanceConstraints.map { Self.unionIncident([$0.i, $0.j], incident: materialTopology.incident) }
+         self.angleAffectedTriangles = reference.angleConstraints.map { Self.unionIncident([$0.previous, $0.center, $0.next], incident: materialTopology.incident) }
+@@ -2313,7 +2378,34 @@
+         state.positions.indices.map { particle in
+             let base = dofByParticle[particle]
+             return base >= 0 ? Vec2(x: vector[base], y: vector[base + 1]) : .zero
++        }
++    }
++
++    /// BFD energy and gradient per particle at `positions` with the frozen geometry of `substepStart` (still air). The ledger
++    /// books grad D . (x1 - x0) = 3 D; fixed particles (inverse mass 0) are skipped like dof < 0 in the assembly.
++    func formDragEvaluation(positions: [Vec2], substepStart: [Vec2], h: Double) -> (energy: Double, gradient: [Vec2]) {
++        var gradient = Array(repeating: Vec2.zero, count: positions.count)
++        var energy = 0.0
++        guard formDragBeta > 0.0 else { return (0.0, gradient) }
++        let ring = formDragOuterRing
++        let count = ring.count
++        for k in 0..<count {
++            let i = ring[k], j = ring[(k + 1) % count]
++            let chord = substepStart[j] - substepStart[i]
++            let length = chord.length
++            if length < 1e-12 { continue }
++            let normal = Vec2(x: chord.y, y: -chord.x) * (formDragOuterSign / length)
++            let weight = formDragBeta * 0.5 * length
++            for vertex in [i, j] where state.inverseMasses[vertex] > 0.0 {
++                let term = BoundaryFormDrag.evaluate(
++                    relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
++                    lambda: parameters.leewardFraction, kappa: parameters.tangentialRatio, h: h
++                )
++                energy += term.energy
++                gradient[vertex] = gradient[vertex] + term.gradient
++            }
+         }
++        return (energy, gradient)
+     }
+ 
+     func makeGlobalEnergySystem(
+@@ -2388,7 +2480,37 @@
+             baseGradient[base + 1] += drag.gradient.y
+             baseDiagonal[base] += drag.hxx
+             baseDiagonal[base + 1] += drag.hyy
+-            dragOffDiagonal[base / 2] = drag.hxy
++            dragOffDiagonal[base / 2] += drag.hxy
++        }
++        // BFD after the decision 270 loop (design 2.5): frozen outer-edge geometry at the segment start x0, the xy terms
++        // accumulated with += (a boundary vertex has two outer edges). Holes are skipped.
++        if formDragBeta > 0.0 {
++            let ring = formDragOuterRing
++            let count = ring.count
++            for k in 0..<count {
++                let i = ring[k], j = ring[(k + 1) % count]
++                let chord = substepStart[j] - substepStart[i]
++                let length = chord.length
++                if length < 1e-12 { continue }
++                let normal = Vec2(x: chord.y, y: -chord.x) * (formDragOuterSign / length)
++                let weight = formDragBeta * 0.5 * length
++                for vertex in [i, j] {
++                    let base = dofByParticle[vertex]
++                    if base < 0 { continue }
++                    let term = BoundaryFormDrag.evaluate(
++                        relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
++                        lambda: parameters.leewardFraction, kappa: parameters.tangentialRatio, h: h
++                    )
++                    energy += term.energy
++                    gradient[base] += term.gradient.x
++                    gradient[base + 1] += term.gradient.y
++                    baseGradient[base] += term.gradient.x
++                    baseGradient[base + 1] += term.gradient.y
++                    baseDiagonal[base] += term.hxx
++                    baseDiagonal[base + 1] += term.hyy
++                    dragOffDiagonal[base / 2] += term.hxy
++                }
++            }
+         }
+ 
+         func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
+@@ -2650,7 +2772,7 @@
+         return Self.makeGlobalSparsePattern(
+             rowDOFs: makeGlobalRowDOFs(dofByParticle: dofByParticle, areaCoupling: areaCoupling, shapeEnergy: shapeEnergy),
+             dofCount: dofCount,
+-            includeDragCoupling: parameters.airDragCoefficient > 0.0
++            includeDragCoupling: parameters.airDragCoefficient > 0.0 || parameters.formDragShare > 0.0
+         )
+     }
+ 
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/World.swift
+@@ -1115,7 +1115,7 @@
+             dofCount: nextDOF,
+             rowDOFs: rowDOFs,
+             rowOffsets: rowOffsets,
+-            includeDragCoupling: bodyIndices.contains { bodies[$0].kernel.parameters.airDragCoefficient > 0.0 },
++            includeDragCoupling: bodyIndices.contains { bodies[$0].kernel.parameters.airDragCoefficient > 0.0 || bodies[$0].kernel.parameters.formDragShare > 0.0 },
+             bodyRings: bodyRings,
+             bodyTargets: bodyTargets,
+             bodySources: bodySources,
+@@ -2230,12 +2230,15 @@
+         var drag = 0.0
+         for k in layout.bodyIndices.indices {
+             let kernel = bodies[layout.bodyIndices[k]].kernel
++            // BFD dissipation grad D(x1; x0) . (x1 - x0) (design 5.7, BR7), booked as drag and not as material.
++            let formDrag = kernel.formDragEvaluation(positions: x1[k], substepStart: x0[k], h: h).gradient
+             for particle in 0..<layout.particleCounts[k] {
+                 let base = layout.dofByParticle[layout.particleOffsets[k] + particle]
+                 if base < 0 { continue }
+                 let delta = x1[k][particle] - x0[k][particle]
+                 total += (dissipative[base] - conservative[base]) * delta.x + (dissipative[base + 1] - conservative[base + 1]) * delta.y
+                 drag += Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)
++                drag += Vec2.dot(formDrag[particle], delta)
+             }
+         }
+         return (external, path, drag, total - drag)
+--- a/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
++++ b/data/investigations/rehaul-2026-09/behavior-prototype/phase3-p3b-grab-2026-09-24/dynamics/HandDynamicsMain.swift
+@@ -1,5 +1,11 @@
+ import Foundation
+ 
++// Boundary drag batch 1 (design docs/handoff/v2-boundary-drag-design-2026-09-24.md section 11), scratch copy of the P3-B
++// runner: --form-share phi_f switches the BFD share (0 = decision 270 only), --travel/--hold/--direction/--gravity/--after
++// generalise the move, follow and throw scenarios, "drop" is a free fall from rest in the asset orientation and "table"
++// writes the rigid-translation BFD force and torque table of the seven assets (BM9, BM4 self-check). Every record also
++// carries the body rotation, its angular velocity, the Newton iterations of the step and the dent readings of design 4.
++
+ // Phase 3 batch P3-B hand dynamics (design B.4 GD1-GD7). Asset bodies as in the phase-2 runners: 271 face-only
+ // construction, knot distance rows only, the normal-state 1.x inertial mass spread over the latex triangle-area shares,
+ // air drag 0.5 rho 0.47 A_normal, tau 0.04, gravity g * weight / inertia with g = 9.80665. Hands with the default 1.x
+@@ -43,6 +49,7 @@
+     let ratio: Double
+     let inertial: Double
+     let airDrag: Double
++    let formShare: Double
+ }
+ 
+ struct HandRecord: Codable {
+@@ -91,6 +98,21 @@
+     let handledRotation: Double?
+     let pairDirection: [Double]?
+     let pairDistance: Double?
++    /// Batch 1: unwrapped mass-weighted rigid-fit rotation of the handled body against t = 0 (rad), its angular velocity
++    /// L / I about the mass centroid (rad/s), Newton (outer) iterations summed over the pieces and islands of the step,
++    /// the GD6 dent without the nozzle vertices {0, 1, 2, 93, 94, 95}, the body-stagnation dent (outer vertices farther
++    /// than 15 % of the perimeter in arc from the nozzle point), and the largest leeward outward de-rigidified
++    /// displacement (reference normal . direction < -0.5, nozzle excluded). Windward/leeward use the motion direction.
++    let rotation: Double
++    let omega: Double
++    let newtonIterations: Int
++    let windwardDent: Double
++    let bodyDent: Double
++    let leewardBulge: Double
++    /// The same dents with the windward set chosen every record from the rotated reference normals against the current
++    /// centroid velocity direction (the motion direction while |v| < 0.05 m/s), nozzle excluded: follows a turning body.
++    let dynamicWindwardDent: Double
++    let dynamicBodyDent: Double
+ }
+ 
+ struct Header: Codable {
+@@ -111,6 +133,15 @@
+     let sourceCommit: String
+     let taskID: String
+     let startedAt: String
++    let formDragShare: Double
++    let formDragBeta: Double
++    let referencePerimeter: Double
++    let airDragC: Double
++    let direction: [Double]
++    let gravityOn: Bool
++    let travel: Double
++    let releaseTime: Double?
++    let momentOfInertia: Double
+ }
+ 
+ enum RunError: Error { case usage(String) }
+@@ -127,6 +158,8 @@
+     (Vec2(x: p.map(\.x).min()!, y: p.map(\.y).min()!), Vec2(x: p.map(\.x).max()!, y: p.map(\.y).max()!))
+ }
+ 
++nonisolated(unsafe) var formShareArgument = 0.0
++
+ func assetBody(_ shape: String, state: AssetFrame, assets: String, massDirectory: String, place: ([Vec2]) -> Vec2) throws -> Body {
+     let json = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "\(massDirectory)/\(shape)-standard-mass.json"))) as! [String: Any]
+     let inertial = number(json, "inertial_mass_kg")
+@@ -141,12 +174,12 @@
+     particles.previousPositions = particles.positions
+     for vertex in particles.inverseMasses.indices { particles.inverseMasses[vertex] *= latexMass / inertial }
+     particles.velocities = Array(repeating: .zero, count: particles.positions.count)
+-    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04))
++    var kernel = try Kernel(state: particles, reference: reference, parameters: KernelParameters(dampingRate: 0.0, airDragCoefficient: airDrag, materialRelaxationTime: 0.04, formDragShare: formShareArgument))
+     kernel.setFill(state == .deflated ? 0.0 : (state == .normal ? 0.5 : 1.0))
+     return Body(
+         kernel: kernel, masses: asset.materialMasses.map { $0 * inertial / latexMass }, outer: asset.rings[0].indices, loops: asset.rings,
+         triangles: asset.materialTriangles, reference: asset.materialPositions(for: state).map { $0 + translation },
+-        ratio: number(json, "weight_to_inertia_ratio"), inertial: inertial, airDrag: airDrag
++        ratio: number(json, "weight_to_inertia_ratio"), inertial: inertial, airDrag: airDrag, formShare: formShareArgument
+     )
+ }
+ 
+@@ -188,8 +221,126 @@
+         let d = r - cr
+         return cx + Vec2(x: cs * d.x - sn * d.y, y: sn * d.x + cs * d.y)
+     }, angle)
++}
++
++func angularVelocity(_ state: ParticleState, masses: [Double]) -> Double {
++    let total = masses.reduce(0.0, +)
++    let x = zip(state.positions, masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / total
++    let v = zip(state.velocities, masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / total
++    var angular = 0.0, inertia = 0.0
++    for i in masses.indices {
++        let r = state.positions[i] - x
++        angular += masses[i] * Vec2.cross(r, state.velocities[i] - v)
++        inertia += masses[i] * r.lengthSquared
++    }
++    return angular / inertia
++}
++
++struct TableRow: Codable {
++    let angleDeg: Double
++    let along: Double
++    let lateral: Double
++    let force: [Double]
++    let torque: Double
++    let leverArm: Double
++    let angularAcceleration: Double
++}
++
++struct ZeroTorque: Codable {
++    let angleDeg: Double
++    let stable: Bool
++    let slope: Double
++    let naturalFrequency: Double?
++    let rotationalDamping: Double
++    let dampingRatio: Double?
+ }
+ 
++struct AssetTable: Codable {
++    let shape: String
++    let inertialMassKg: Double
++    let airDragC: Double
++    let referencePerimeter: Double
++    let beta: Double
++    let identityRelative: Double
++    let average72: Double
++    let average360: Double
++    let alongRange: [Double]
++    let lateralMax: Double
++    let leverArmMax: Double
++    let angularAccelerationMax: Double
++    let alongMinusY: Double
++    let momentOfInertia: Double
++    let zeroTorque: [ZeroTorque]
++    let rows360: [TableRow]
++}
++
++/// BM9 / BM4 (scratch): rigid translation at |V| = 1 m/s in the reference (t = 0) configuration, force -grad D with
++/// r = V h (independent of h), along/lateral coefficients over C, torque about the mass centroid, zero-torque directions,
++/// their stability (d tau / d phi > 0 with phi the body-frame velocity angle), omega_n = sqrt(tau'/I) and the rotational
++/// damping c = -d tau / d omega of the rigid field V + omega x r.
++func table(shape: String, assets: String, massDirectory: String) throws -> AssetTable {
++    let body = try assetBody(shape, state: .normal, assets: assets, massDirectory: massDirectory) { _ in .zero }
++    let kernel = body.kernel
++    let x0 = kernel.state.positions
++    let masses = body.masses
++    let total = masses.reduce(0.0, +)
++    let c = zip(x0, masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / total
++    let inertia = zip(x0, masses).reduce(0.0) { $0 + $1.1 * ($1.0 - c).lengthSquared }
++    let h = 1.0 / 240.0
++    func response(_ velocity: (Int) -> Vec2) -> (force: Vec2, torque: Double) {
++        let x = x0.indices.map { x0[$0] + velocity($0) * h }
++        let g = kernel.formDragEvaluation(positions: x, substepStart: x0, h: h).gradient
++        var f = Vec2.zero, tau = 0.0
++        for i in g.indices {
++            f = f - g[i]
++            tau += Vec2.cross(x0[i] - c, g[i] * -1.0)
++        }
++        return (f, tau)
++    }
++    func row(_ phi: Double) -> TableRow {
++        let u = Vec2(x: cos(phi), y: sin(phi))
++        let (f, tau) = response { _ in u }
++        let along = -Vec2.dot(f, u) / body.airDrag
++        let lateral = Vec2.dot(f, Vec2(x: -u.y, y: u.x)) / body.airDrag
++        return TableRow(angleDeg: phi * 180.0 / .pi, along: along, lateral: lateral, force: [f.x, f.y], torque: tau, leverArm: abs(tau) / f.length, angularAcceleration: tau / inertia)
++    }
++    let rows = (0..<360).map { row(Double($0) * 2.0 * .pi / 360.0) }
++    let rows72 = (0..<72).map { row(Double($0) * 2.0 * .pi / 72.0) }
++    let p = kernel.parameters
++    let identity = kernel.formDragBeta * kernel.formDragReferencePerimeter * (4.0 / (3.0 * .pi)) * (0.5 * (1.0 + p.leewardFraction) + p.tangentialRatio) / (p.formDragShare * p.airDragCoefficient) - 1.0
++    func tau(_ phi: Double) -> Double { response { _ in Vec2(x: cos(phi), y: sin(phi)) }.torque }
++    var zeros: [ZeroTorque] = []
++    let n = 3600
++    for k in 0..<n {
++        var a = Double(k) * 2.0 * .pi / Double(n), b = Double(k + 1) * 2.0 * .pi / Double(n)
++        var ta = tau(a)
++        let tb = tau(b)
++        if ta == 0.0 || ta * tb > 0.0 { continue }
++        for _ in 0..<60 {
++            let m = 0.5 * (a + b), tm = tau(m)
++            if (tm > 0.0) == (ta > 0.0) { a = m; ta = tm } else { b = m }
++        }
++        let phi = 0.5 * (a + b)
++        let d = 1e-5
++        let slope = (tau(phi + d) - tau(phi - d)) / (2.0 * d)
++        let u = Vec2(x: cos(phi), y: sin(phi))
++        let w = 1e-4
++        let tp = response { i in u + Vec2(x: -(x0[i] - c).y, y: (x0[i] - c).x) * w }.torque
++        let tm = response { i in u - Vec2(x: -(x0[i] - c).y, y: (x0[i] - c).x) * w }.torque
++        let damping = -(tp - tm) / (2.0 * w)
++        let omegaN = slope > 0.0 ? sqrt(slope / inertia) : nil
++        zeros.append(ZeroTorque(angleDeg: phi * 180.0 / .pi, stable: slope > 0.0, slope: slope, naturalFrequency: omegaN, rotationalDamping: damping, dampingRatio: omegaN.map { damping / (2.0 * inertia * $0) }))
++    }
++    let down = row(1.5 * .pi)
++    return AssetTable(
++        shape: shape, inertialMassKg: body.inertial, airDragC: body.airDrag, referencePerimeter: kernel.formDragReferencePerimeter, beta: kernel.formDragBeta,
++        identityRelative: identity, average72: rows72.map(\.along).reduce(0.0, +) / 72.0, average360: rows.map(\.along).reduce(0.0, +) / 360.0,
++        alongRange: [rows.map(\.along).min()!, rows.map(\.along).max()!], lateralMax: rows.map { abs($0.lateral) }.max()!,
++        leverArmMax: rows.map(\.leverArm).max()!, angularAccelerationMax: rows.map { abs($0.angularAcceleration) }.max()!,
++        alongMinusY: down.along, momentOfInertia: inertia, zeroTorque: zeros, rows360: rows
++    )
++}
++
+ func deRigidVelocities(_ state: ParticleState, masses: [Double], indices: [Int]) -> [Vec2] {
+     let total = masses.reduce(0.0, +)
+     let x = zip(state.positions, masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / total
+@@ -213,9 +364,23 @@
+         setvbuf(stdout, nil, _IOLBF, 0)
+         setenv("VECLIB_MAXIMUM_THREADS", "1", 1)
+         guard let assets = argument("--assets"), let massDirectory = argument("--mass-dir"), let output = argument("--output"),
+-              let mode = argument("--mode"), ["follow", "still", "wall", "throw", "move", "ball"].contains(mode) else {
++              let mode = argument("--mode"), ["follow", "still", "wall", "throw", "move", "ball", "drop", "table"].contains(mode) else {
+             throw RunError.usage("--assets --mass-dir --output --mode follow|still|wall|throw|move|ball [--shape --state --speed --frame 1 --commit --task]")
+         }
++        formShareArgument = Double(argument("--form-share") ?? "0")!
++        if mode == "table" {
++            let encoder = JSONEncoder()
++            encoder.outputFormatting = [.sortedKeys]
++            var tables: [AssetTable] = []
++            for shape in ["round", "notes", "donut", "heart", "bunny", "treble", "rabbit-cookie"] {
++                let t = try table(shape: shape, assets: assets, massDirectory: massDirectory)
++                print("\(shape) P_ref=\(t.referencePerimeter) identity=\(t.identityRelative) avg72=\(t.average72) avg360=\(t.average360) along=\(t.alongRange) lateral=\(t.lateralMax) lever=\(t.leverArmMax) alpha=\(t.angularAccelerationMax) down=\(t.alongMinusY)")
++                for z in t.zeroTorque { print("   zero phi=\(String(format: "%.2f", z.angleDeg)) stable=\(z.stable) omegaN=\(z.naturalFrequency.map { String(format: "%.4f", $0) } ?? "-") zeta=\(z.dampingRatio.map { String(format: "%.4f", $0) } ?? "-")") }
++                tables.append(t)
++            }
++            try encoder.encode(tables).write(to: URL(fileURLWithPath: output))
++            return
++        }
+         let shape = argument("--shape") ?? "round"
+         let stateName = argument("--state") ?? "normal"
+         guard let state = AssetFrame(rawValue: stateName) else { throw RunError.usage("--state deflated|normal|max") }
+@@ -225,6 +390,16 @@
+         let task = argument("--task") ?? "P3-B-GD"
+         let h = 1.0 / 240.0
+         let (dt, substeps) = frameMode ? (1.0 / 120.0, 2) : (h, 1)
++        let directionDeg = Double(argument("--direction") ?? "0")!
++        let direction = mode == "drop" ? Vec2(x: 0.0, y: -1.0) : Vec2(x: cos(directionDeg * .pi / 180.0), y: sin(directionDeg * .pi / 180.0))
++        let gravityOn = (argument("--gravity") ?? "1") == "1"
++        let travelArgument = argument("--travel").map { Double($0)! }
++        let holdArgument = argument("--hold").map { Double($0)! }
++        let afterArgument = argument("--after").map { Double($0)! }
++        var travelDistance = 0.0
++        var hasHand = true
++        let recordEvery = Int(argument("--record-every") ?? "1")!
++        var cpuTotal = 0.0, newtonTotal = 0, newtonMax = 0, newtonMaxStep = 0, stepsDone = 0
+ 
+         var configuration = WorldConfiguration()
+         var bodies: [Body] = []
+@@ -238,20 +413,26 @@
+         var duration = 0.0
+         var settle = 0.0
+         switch mode {
++        case "drop":
++            let body = try assetBody(shape, state: state, assets: assets, massDirectory: massDirectory) { _ in .zero }
++            bodies = [body]
++            hasHand = false
++            duration = holdArgument ?? 3.0
+         case "follow", "throw", "move", "still":
+             let body = try assetBody(shape, state: state, assets: assets, massDirectory: massDirectory) { _ in .zero }
+             bodies = [body]
+             pressVertex = body.outer.max { body.kernel.state.positions[$0].y < body.kernel.state.positions[$1].y }!
+             cursor0 = body.kernel.state.positions[pressVertex]
+             kind = mode == "move" ? .move : .grab
+-            let v = mode == "throw" ? 1.0 : speed
++            let v = speed
+             if mode == "still" {
+                 cursorAt = { t in cursor0 + Vec2(x: 0.05 * max(0.0, t - 2.0), y: 0.0) }
+                 duration = 4.0
+             } else {
+-                let travel = 0.5 / v
+-                cursorAt = { t in cursor0 + Vec2(x: v * min(t, travel), y: 0.0) }
+-                duration = travel + (mode == "throw" ? 1.0 : 0.5)
++                travelDistance = travelArgument ?? 0.5
++                let travel = travelDistance / v
++                cursorAt = { t in cursor0 + direction * (v * min(t, travel)) }
++                duration = travel + (mode == "throw" ? (afterArgument ?? 1.0) : (holdArgument ?? 0.5))
+                 if mode == "throw" { release = travel }
+             }
+         case "wall":
+@@ -306,7 +487,7 @@
+         }
+ 
+         var world = try World(bodies: bodies.map(\.kernel), configuration: configuration, weightRatios: bodies.map(\.ratio))
+-        let gravity = Vec2(x: 0.0, y: -g)
++        let gravity = gravityOn ? Vec2(x: 0.0, y: -g) : Vec2.zero
+         // Ball mode: A (and B, held by nothing yet) settle first; B is held by its grab at the start position.
+         let handledBody = bodies[handled]
+         var anchor: HandAnchor
+@@ -316,7 +497,7 @@
+             anchor = HandAnchor.grab(kernel: handledBody.kernel, point: cursor0, gravity: g)
+         }
+         let moveOffset = anchor.target - cursor0
+-        world.beginHand(kind, anchor, body: handled)
++        if hasHand { world.beginHand(kind, anchor, body: handled) }
+         let grabSupport = HandAnchor.grab(kernel: handledBody.kernel, point: cursor0, gravity: g)
+         let peak = grabSupport.weights.max()!
+         let neighbourhood = zip(grabSupport.particles, grabSupport.weights).filter { $0.1 >= peak * exp(-2.0) }.map(\.0)
+@@ -333,6 +514,26 @@
+         }
+         let windward = ring.indices.filter { normals[$0].x > 0.5 }
+         let nearPress = neighbourhood
++        // Batch 1 dent sets (design 4 and BD1): nozzle vertices excluded; body stagnation excludes 15 % perimeter of arc on
++        // both sides of the nozzle point (midpoint of the lips 95 and 0, i.e. the ring start).
++        let nozzle: Set<Int> = [0, 1, 2, 93, 94, 95]
++        var arc = [0.0]
++        for k in 1..<ring.count { arc.append(arc[k - 1] + (reference0[ring[k]] - reference0[ring[k - 1]]).length) }
++        let perimeter = arc[ring.count - 1] + (reference0[ring[0]] - reference0[ring[ring.count - 1]]).length
++        let lipsHalf = 0.5 * (reference0[ring[0]] - reference0[ring[ring.count - 1]]).length
++        let arcFromNozzle = ring.indices.map { k -> Double in
++            let s = arc[k] + lipsHalf
++            return min(s, perimeter - s)
++        }
++        let windwardDentSet = ring.indices.filter { Vec2.dot(normals[$0], direction) > 0.5 && !nozzle.contains(ring[$0]) }
++        let bodyDentSet = windwardDentSet.filter { arcFromNozzle[$0] > 0.15 * perimeter }
++        let leewardSet = ring.indices.filter { Vec2.dot(normals[$0], direction) < -0.5 && !nozzle.contains(ring[$0]) }
++        let momentOfInertia: Double = {
++            let c = zip(reference0, handledBody.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / handledBody.masses.reduce(0.0, +)
++            return zip(reference0, handledBody.masses).reduce(0.0) { $0 + $1.1 * ($1.0 - c).lengthSquared }
++        }()
++        var previousAngle = 0.0
++        var unwrapped = 0.0
+ 
+         FileManager.default.createFile(atPath: output, contents: nil)
+         let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: output))
+@@ -348,7 +549,10 @@
+             kind: "header", mode: mode, shape: mode == "ball" ? "round+round" : shape, state: stateName, speed: speed, dt: dt, substeps: substeps,
+             inertialMassKg: handledBody.inertial, weightRatio: handledBody.ratio, stiffness: anchor.stiffness, damping: anchor.damping,
+             forceCap: anchor.forceCap, sigmaArcSupport: neighbourhood.count, width: width, sourceCommit: commit, taskID: task,
+-            startedAt: ISO8601DateFormatter().string(from: Date())
++            startedAt: ISO8601DateFormatter().string(from: Date()),
++            formDragShare: handledBody.formShare, formDragBeta: handledBody.kernel.formDragBeta, referencePerimeter: handledBody.kernel.formDragReferencePerimeter,
++            airDragC: handledBody.airDrag, direction: [direction.x, direction.y], gravityOn: gravityOn, travel: travelDistance, releaseTime: release,
++            momentOfInertia: momentOfInertia
+         ))
+         // Ball mode: settle with B held at its start (cursor fixed) before the drag starts.
+         let settleSteps = Int((settle / dt).rounded())
+@@ -358,11 +562,11 @@
+         for n in 1...(settleSteps + steps) {
+             let t = Double(n - settleSteps) * dt
+             let cursor = n <= settleSteps ? cursor0 : cursorAt(t)
+-            if let release, !released, t > release + 1e-12 {
++            if hasHand, let release, !released, t > release + 1e-12 {
+                 world.endHand(kind, body: handled)
+                 released = true
+             }
+-            if !released { world.moveHand(kind, to: kind == .move ? cursor + moveOffset : cursor, body: handled) }
++            if hasHand && !released { world.moveHand(kind, to: kind == .move ? cursor + moveOffset : cursor, body: handled) }
+             let started = clock()
+             let result = world.step(dt: dt, substeps: substeps, gravity: gravity)
+             let cpu = Double(clock() - started) / Double(CLOCKS_PER_SEC)
+@@ -386,12 +590,37 @@
+             let boundary = handledBody.loops.flatMap(\.indices)
+             let displacement = boundary.map { (current[$0] - fit.aligned[$0]).length }
+             let near = nearPress.map { (current[$0] - fit.aligned[$0]).length }.max() ?? 0.0
++            func dent(_ set: [Int], sign: Double) -> Double {
++                var best = -Double.infinity
++                for k in set {
++                    let i = ring[k]
++                    let n = Vec2(x: cs * normals[k].x - sn * normals[k].y, y: sn * normals[k].x + cs * normals[k].y)
++                    best = max(best, sign * Vec2.dot(current[i] - fit.aligned[i], n))
++                }
++                return set.isEmpty ? 0.0 : best
++            }
++            var jump = fit.angle - previousAngle
++            if jump > .pi { jump -= 2.0 * .pi }
++            if jump < -.pi { jump += 2.0 * .pi }
++            unwrapped += jump
++            previousAngle = fit.angle
++            let newton = result.segments.reduce(0) { $0 + $1.outer.count }
++            let handledVelocity = zip(states[handled].velocities, handledBody.masses).reduce(Vec2.zero) { $0 + $1.0 * $1.1 } / handledBody.masses.reduce(0.0, +)
++            let flow = handledVelocity.length >= 0.05 ? handledVelocity / handledVelocity.length : direction
++            let dynamicSet = ring.indices.filter { k in
++                let n = Vec2(x: cs * normals[k].x - sn * normals[k].y, y: sn * normals[k].x + cs * normals[k].y)
++                return Vec2.dot(n, flow) > 0.5 && !nozzle.contains(ring[k])
++            }
++            cpuTotal += cpu
++            newtonTotal += newton
++            stepsDone += 1
++            if newton > newtonMax { newtonMax = newton; newtonMaxStep = n }
+             let deRigid = deRigidVelocities(states[handled], masses: handledBody.masses, indices: neighbourhood).flatMap { [$0.x, $0.y] }
+             let crossings = states.indices.reduce(0) { $0 + ProbeGeometry.trueCrossings(states[$1].positions, loops: bodies[$1].loops).count }
+             let inverted = states.indices.reduce(0) { $0 + ProbeGeometry.triangleMeasurement(current: states[$1].positions, reference: bodies[$1].reference, triangles: bodies[$1].triangles).invertedCount }
+             let pair = mode == "ball" ? closestPair(states[0].positions, ringA: bodies[0].outer, states[1].positions, ringB: bodies[1].outer) : nil
+-            let direction = pair.map { ($0.onB - $0.onA) / $0.distance }
+-            try write(Record(
++            let pairUnit = pair.map { ($0.onB - $0.onA) / $0.distance }
++            if n % recordEvery == 0 || !result.stopReason.isSuccess { try write(Record(
+                 kind: "step", step: n, time: world.time, stopReason: result.stopReason.rawValue, splits: result.splits, pieces: result.segments.count,
+                 cursor: [cursor.x, cursor.y], hands: hands,
+                 handWorkJ: result.segments.reduce(0.0) { $0 + $1.handWork }, handDissipationJ: result.segments.reduce(0.0) { $0 + $1.handDissipation },
+@@ -401,14 +630,18 @@
+                 extentX: current.map(\.x).max()! - current.map(\.x).min()!,
+                 minimumCrossGap: last?.minimumCrossGap, minimumExternalGap: last?.minimumExternalGap, minimumGroundGap: last?.minimumGroundGap,
+                 crossings: crossings, inverted: inverted, cpuSeconds: cpu,
+-                handledRotation: mode == "ball" ? fit.angle : nil, pairDirection: direction.map { [$0.x, $0.y] }, pairDistance: pair?.distance
+-            ))
++                handledRotation: mode == "ball" ? fit.angle : nil, pairDirection: pairUnit.map { [$0.x, $0.y] }, pairDistance: pair?.distance,
++                rotation: unwrapped, omega: angularVelocity(states[handled], masses: handledBody.masses), newtonIterations: newton,
++                windwardDent: dent(windwardDentSet, sign: -1.0), bodyDent: dent(bodyDentSet, sign: -1.0), leewardBulge: dent(leewardSet, sign: 1.0),
++                dynamicWindwardDent: dent(dynamicSet, sign: -1.0), dynamicBodyDent: dent(dynamicSet.filter { arcFromNozzle[$0] > 0.15 * perimeter }, sign: -1.0)
++            )) }
+             if n % 60 == 0 { print("step=\(n) t=\(String(format: "%.3f", world.time)) stop=\(result.stopReason.rawValue) err=\(hands.first.map { String(format: "%.4f", $0.followError) } ?? "-") cross=\(crossings) inv=\(inverted) cpu=\(String(format: "%.3f", cpu))") }
+             if !result.stopReason.isSuccess {
+                 status = "stopped:\(result.stopReason.rawValue) at step \(n)"
+                 break
+             }
+         }
+-        print("DONE mode=\(mode) shape=\(shape) state=\(stateName) speed=\(speed) status=\(status)")
++        print("TOTALS steps=\(stepsDone) cpuTotalS=\(cpuTotal) cpuMeanMs=\(1e3 * cpuTotal / Double(max(stepsDone, 1))) newtonTotal=\(newtonTotal) newtonMean=\(Double(newtonTotal) / Double(max(stepsDone, 1))) newtonMax=\(newtonMax) newtonMaxStep=\(newtonMaxStep)")
++        print("DONE mode=\(mode) shape=\(shape) state=\(stateName) speed=\(speed) formShare=\(formShareArgument) status=\(status)")
+     }
+ }
