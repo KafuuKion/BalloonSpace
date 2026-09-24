@@ -1,0 +1,12 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1512,8 +1512,7 @@
+         // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
+         // displacement tolerance; with friction the Newton stop must lie well below eps or the sticking force keeps a
+         // bias of order mu lambda (tolerance / eps) (P3-A README, gate W54). Without friction the tolerance is unchanged.
+-        let correctionTolerance = friction.isEmpty ? Kernel.globalMaterialCorrectionTolerance
+-            : min(Kernel.globalMaterialCorrectionTolerance, World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h)
++        let correctionTolerance = Kernel.globalMaterialCorrectionTolerance
+         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
+         var pathLower: [Vec2] = []
+         var pathUpper: [Vec2] = []

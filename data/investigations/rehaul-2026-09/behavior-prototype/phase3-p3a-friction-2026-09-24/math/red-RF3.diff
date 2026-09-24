@@ -1,0 +1,17 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2567,7 +2567,13 @@
+         }
+         // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
+         // are geometric and do not see them.
+-        let friction = trial.frictionFrames(x0: x0, external: frames0)
++        let friction = trial.frictionFrames(x0: x0, external: frames0).map { f in
++            WorldFrictionFrame(
++                kind: f.kind, owners: f.owners, indices: f.indices, coefficients: f.coefficients,
++                startPositions: f.owners.indices.map { f.owners[$0] < 0 ? frames1[-1 - f.owners[$0]].nodes[f.indices[$0]] : f.startPositions[$0] },
++                normal: f.normal, tangent: f.tangent, normalForce: f.normalForce, mu: f.mu, key: f.key
++            )
++        }
+         let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1, friction: friction)
+         guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }
+         let x = x0.indices.map { b in
