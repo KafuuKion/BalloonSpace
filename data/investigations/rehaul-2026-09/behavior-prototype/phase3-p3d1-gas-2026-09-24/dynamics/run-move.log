@@ -1,0 +1,7 @@
+k=0 t=0.004 n=0.64992 fill=0.5000 dP=4410.3 M=0.03065 cross=0 inv=0 residual=-5.159e-05 cpu=0.005
+k=60 t=0.254 n=0.92050 fill=0.6739 dP=5373.0 M=0.04127 cross=0 inv=0 residual=-8.847e-04 cpu=0.005
+k=120 t=0.504 n=2.16936 fill=0.9858 dP=47733.6 M=0.08651 cross=0 inv=0 residual=5.919e-04 cpu=0.006
+k=180 t=0.754 n=3.14535 fill=0.9999 dP=110201.2 M=0.11588 cross=0 inv=0 residual=5.885e-04 cpu=0.006
+k=240 t=1.004 n=2.61625 fill=0.9951 dP=75907.5 M=0.10100 cross=0 inv=0 residual=5.862e-04 cpu=0.006
+k=300 t=1.254 n=1.36110 fill=0.8749 dP=10123.3 M=0.06105 cross=0 inv=0 residual=-1.619e-06 cpu=0.005
+DONE mode=move status=completed events=[]
