@@ -1,0 +1,6 @@
+2026-09-24T19:21:28+0800 start cost-2 arm=opt-treesolve+par+scatter+tri+layout backend=accelerate diag=off source=32e8405 build=977010e9c548 harness=615b860 STRUCT_THREADS=4 STRUCT_PATTERN_CACHE_CAPACITY=1 load averages: 16.09 19.11 19.12
+2026-09-24T19:21:31+0800 end cost-2 load averages: 15.61 18.96 19.07
+2026-09-24T19:21:31+0800 start cost-3 arm=opt-treesolve+par+scatter+tri+layout backend=accelerate diag=off source=32e8405 build=977010e9c548 harness=615b860 STRUCT_THREADS=4 STRUCT_PATTERN_CACHE_CAPACITY=1 load averages: 15.61 18.96 19.07
+2026-09-24T19:21:35+0800 end cost-3 load averages: 15.00 18.77 19.01
+2026-09-24T19:21:35+0800 start cost-5 arm=opt-treesolve+par+scatter+tri+layout backend=accelerate diag=off source=32e8405 build=977010e9c548 harness=615b860 STRUCT_THREADS=4 STRUCT_PATTERN_CACHE_CAPACITY=1 load averages: 15.00 18.77 19.01
+2026-09-24T19:21:47+0800 end cost-5 load averages: 14.78 18.60 18.94

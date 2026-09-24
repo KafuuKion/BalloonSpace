@@ -1,0 +1,2049 @@
+[
+ {
+  "spec": "base:base-portable-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.076245008694534e-07,
+   "boundaryVelocityLast30Max": 0.013807720634574253,
+   "residualEnd": -3.214475223890909e-06,
+   "residualMaxAbs": 3.2147214374475253e-06,
+   "outerTotal": 966,
+   "maxDeformation": 0.00010469621685278316
+  },
+  "maxCentroidDiff": 1.095497950409641e-06,
+  "maxCentroidVelocityDiff": 2.1559271601970997e-05,
+  "endCentroidDiff": 1.912973429283736e-08
+ },
+ {
+  "spec": "base:base-portable-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2152490018587883e-06,
+   "boundaryVelocityLast30Max": 0.01380772063593752,
+   "residualEnd": -6.42895044777988e-06,
+   "residualMaxAbs": 6.429442874889304e-06,
+   "outerTotal": 1932,
+   "maxDeformation": 0.00010469621685278316
+  },
+  "maxCentroidDiff": 1.095497950409641e-06,
+  "maxCentroidVelocityDiff": 2.155927160427818e-05,
+  "endCentroidDiff": 1.912973855457862e-08
+ },
+ {
+  "spec": "base:base-portable-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0016516151209370897,
+   "boundaryVelocityLast30Max": 0.27983364637414854,
+   "residualEnd": -0.004261657546639121,
+   "residualMaxAbs": 0.004261657546639121,
+   "outerTotal": 2559,
+   "maxDeformation": 0.0011203392682920688
+  },
+  "maxCentroidDiff": 0.0005850542289906617,
+  "maxCentroidVelocityDiff": 0.003287163158634283,
+  "endCentroidDiff": 0.0005850542289906617
+ },
+ {
+  "spec": "base:base-portable-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009552140422926372,
+   "boundaryVelocityLast30Max": 0.500047072035326,
+   "residualEnd": -0.007369406162031838,
+   "residualMaxAbs": 0.007369406162031838,
+   "outerTotal": 4043,
+   "maxDeformation": 0.001277186164996509
+  },
+  "maxCentroidDiff": 0.017193314650767566,
+  "maxCentroidVelocityDiff": 0.44223586708818685,
+  "endCentroidDiff": 0.0047108068398640296
+ },
+ {
+  "spec": "base:base-portable-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133773073922025,
+   "boundaryVelocityLast30Max": 0.18763885727850574,
+   "residualEnd": -0.0027332885803642718,
+   "residualMaxAbs": 0.0027332885803642718,
+   "outerTotal": 564,
+   "maxDeformation": 0.0006479190117816166
+  },
+  "maxCentroidDiff": 2.934404944525829e-07,
+  "maxCentroidVelocityDiff": 9.349439111049161e-07,
+  "endCentroidDiff": 2.934404944525829e-07,
+  "restitution": [
+   0.13486454631727796,
+   0.1348647270156707
+  ]
+ },
+ {
+  "spec": "base:base-portable-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019485216612680604,
+   "boundaryVelocityLast30Max": 0.3043220949740328,
+   "residualEnd": 0.125589868134178,
+   "residualMaxAbs": 0.13542123776256237,
+   "outerTotal": 3297,
+   "maxDeformation": 0.006476703001599645
+  },
+  "maxCentroidDiff": 0.05388161191934888,
+  "maxCentroidVelocityDiff": 0.05983098778970361,
+  "endCentroidDiff": 0.05388161191934888
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-warm-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.078242450051151e-07,
+   "boundaryVelocityLast30Max": 0.013809974762977894,
+   "residualEnd": -3.2144575099938587e-06,
+   "residualMaxAbs": 3.2146973574768994e-06,
+   "outerTotal": 551,
+   "maxDeformation": 0.0001046962119376756
+  },
+  "maxCentroidDiff": 1.0963581912326605e-06,
+  "maxCentroidVelocityDiff": 2.1577155110925955e-05,
+  "endCentroidDiff": 3.53435203397203e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-warm-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2156484900511337e-06,
+   "boundaryVelocityLast30Max": 0.013809974763444186,
+   "residualEnd": -6.428915019986105e-06,
+   "residualMaxAbs": 6.429394714940253e-06,
+   "outerTotal": 1102,
+   "maxDeformation": 0.00010469621193767839
+  },
+  "maxCentroidDiff": 1.0963581912326605e-06,
+  "maxCentroidVelocityDiff": 2.1577155118000157e-05,
+  "endCentroidDiff": 3.53435203397203e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-warm-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0018291148744376253,
+   "boundaryVelocityLast30Max": 0.28699744524874493,
+   "residualEnd": -0.003863275445257131,
+   "residualMaxAbs": 0.003863275445257131,
+   "outerTotal": 2432,
+   "maxDeformation": 0.0011211273204063535
+  },
+  "maxCentroidDiff": 0.009136272404335817,
+  "maxCentroidVelocityDiff": 0.047568177551331296,
+  "endCentroidDiff": 0.009136272404335817
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-warm-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009119448670784121,
+   "boundaryVelocityLast30Max": 0.5006129726439345,
+   "residualEnd": -0.007447437849432751,
+   "residualMaxAbs": 0.007447437849432751,
+   "outerTotal": 3681,
+   "maxDeformation": 0.0012797033193601213
+  },
+  "maxCentroidDiff": 0.027422638765740498,
+  "maxCentroidVelocityDiff": 0.43804126955994294,
+  "endCentroidDiff": 0.010257429149745496
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-warm-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006138158619929864,
+   "boundaryVelocityLast30Max": 0.19146107940894913,
+   "residualEnd": -0.0027308458385594788,
+   "residualMaxAbs": 0.0027308458385594788,
+   "outerTotal": 374,
+   "maxDeformation": 0.0006489098208722803
+  },
+  "maxCentroidDiff": 0.0012438349712365552,
+  "maxCentroidVelocityDiff": 0.0022744100545708207,
+  "endCentroidDiff": 0.0012438349712365552,
+  "restitution": [
+   0.13486454631727796,
+   0.1348962220833783
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-warm-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019393559299381248,
+   "boundaryVelocityLast30Max": 0.3094259351772115,
+   "residualEnd": 0.13133342601341375,
+   "residualMaxAbs": 0.14341571270632625,
+   "outerTotal": 2812,
+   "maxDeformation": 0.006490102468586863
+  },
+  "maxCentroidDiff": 0.07180815916813958,
+  "maxCentroidVelocityDiff": 0.1772057071181578,
+  "endCentroidDiff": 0.07180815916813958
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-chord3-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.076223974055192e-07,
+   "boundaryVelocityLast30Max": 0.013807696845450329,
+   "residualEnd": -3.2144739336100557e-06,
+   "residualMaxAbs": 3.2147202001772733e-06,
+   "outerTotal": 966,
+   "maxDeformation": 0.00010469621790775395
+  },
+  "maxCentroidDiff": 1.0954983720723457e-06,
+  "maxCentroidVelocityDiff": 2.1558367492822332e-05,
+  "endCentroidDiff": 1.9003573332947925e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-chord3-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.215244795239656e-06,
+   "boundaryVelocityLast30Max": 0.013807696850310539,
+   "residualEnd": -6.4289478672180175e-06,
+   "residualMaxAbs": 6.429440400345568e-06,
+   "outerTotal": 1932,
+   "maxDeformation": 0.00010469621790775635
+  },
+  "maxCentroidDiff": 1.0954983720723457e-06,
+  "maxCentroidVelocityDiff": 2.155836749583728e-05,
+  "endCentroidDiff": 1.9003602040113023e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-chord3-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0016442205250776552,
+   "boundaryVelocityLast30Max": 0.277842024561961,
+   "residualEnd": -0.004330919254150398,
+   "residualMaxAbs": 0.004330919254150398,
+   "outerTotal": 2581,
+   "maxDeformation": 0.001120282288513356
+  },
+  "maxCentroidDiff": 0.0007689833823308952,
+  "maxCentroidVelocityDiff": 0.012577752305132191,
+  "endCentroidDiff": 0.0007689833823308952
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-chord3-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009668696499478008,
+   "boundaryVelocityLast30Max": 0.500308792416678,
+   "residualEnd": -0.008274280816168055,
+   "residualMaxAbs": 0.008274280816168055,
+   "outerTotal": 4079,
+   "maxDeformation": 0.0012655348670859551
+  },
+  "maxCentroidDiff": 0.01997957646259362,
+  "maxCentroidVelocityDiff": 0.4507168691127145,
+  "endCentroidDiff": 0.006025283810556748
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-chord3-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133771347067164,
+   "boundaryVelocityLast30Max": 0.18763881293470744,
+   "residualEnd": -0.0027332902282156584,
+   "residualMaxAbs": 0.0027332902282156584,
+   "outerTotal": 564,
+   "maxDeformation": 0.0006479189652955316
+  },
+  "maxCentroidDiff": 2.865613576461407e-07,
+  "maxCentroidVelocityDiff": 9.037534946633159e-07,
+  "endCentroidDiff": 2.865613576461407e-07,
+  "restitution": [
+   0.13486454631727796,
+   0.13486470681692697
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-chord3-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001943945829164559,
+   "boundaryVelocityLast30Max": 0.30434699618229805,
+   "residualEnd": 0.12560341401396674,
+   "residualMaxAbs": 0.13542080554874597,
+   "outerTotal": 3289,
+   "maxDeformation": 0.006479856886680581
+  },
+  "maxCentroidDiff": 0.061570837735209466,
+  "maxCentroidVelocityDiff": 0.0847586103637138,
+  "endCentroidDiff": 0.061570837735209466
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-wc3-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.078202241227534e-07,
+   "boundaryVelocityLast30Max": 0.013809929167610292,
+   "residualEnd": -3.214457561321633e-06,
+   "residualMaxAbs": 3.2146974074081398e-06,
+   "outerTotal": 551,
+   "maxDeformation": 0.00010469621194850492
+  },
+  "maxCentroidDiff": 1.0963569878619241e-06,
+  "maxCentroidVelocityDiff": 2.15771335786257e-05,
+  "endCentroidDiff": 3.501872473679857e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-wc3-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.215640448229119e-06,
+   "boundaryVelocityLast30Max": 0.013809929167610292,
+   "residualEnd": -6.42891512265753e-06,
+   "residualMaxAbs": 6.429394814814037e-06,
+   "outerTotal": 1102,
+   "maxDeformation": 0.00010469621194851375
+  },
+  "maxCentroidDiff": 1.0963569878619241e-06,
+  "maxCentroidVelocityDiff": 2.157713358496091e-05,
+  "endCentroidDiff": 3.501872473679857e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-wc3-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0018253004509952457,
+   "boundaryVelocityLast30Max": 0.28698084352403685,
+   "residualEnd": -0.003591402226050401,
+   "residualMaxAbs": 0.003591402226050401,
+   "outerTotal": 2421,
+   "maxDeformation": 0.0011211265679167187
+  },
+  "maxCentroidDiff": 0.009133197564053739,
+  "maxCentroidVelocityDiff": 0.051988638535632695,
+  "endCentroidDiff": 0.009133197564053739
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-wc3-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009482954628274996,
+   "boundaryVelocityLast30Max": 0.5007556880192338,
+   "residualEnd": -0.00760857074618905,
+   "residualMaxAbs": 0.00760857074618905,
+   "outerTotal": 3710,
+   "maxDeformation": 0.00126962650065117
+  },
+  "maxCentroidDiff": 0.026452315463877045,
+  "maxCentroidVelocityDiff": 0.44156883827681004,
+  "endCentroidDiff": 0.008365488368007892
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-wc3-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006138163334035632,
+   "boundaryVelocityLast30Max": 0.19146146612801107,
+   "residualEnd": -0.0027308447969530804,
+   "residualMaxAbs": 0.0027308447969530804,
+   "outerTotal": 374,
+   "maxDeformation": 0.0006489097016547895
+  },
+  "maxCentroidDiff": 0.0012438530626241121,
+  "maxCentroidVelocityDiff": 0.002274462439486446,
+  "endCentroidDiff": 0.0012438530626241121,
+  "restitution": [
+   0.13486454631727796,
+   0.13489622790129605
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-wc3-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001946855911833307,
+   "boundaryVelocityLast30Max": 0.30908086087214154,
+   "residualEnd": 0.13268510967639907,
+   "residualMaxAbs": 0.14387934040680428,
+   "outerTotal": 2816,
+   "maxDeformation": 0.0064686430409114076
+  },
+  "maxCentroidDiff": 0.061958136635956576,
+  "maxCentroidVelocityDiff": 0.16976958778826515,
+  "endCentroidDiff": 0.061958136635956576
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol6-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.079867439101033e-07,
+   "boundaryVelocityLast30Max": 0.01381182840205376,
+   "residualEnd": -3.1879854896882354e-06,
+   "residualMaxAbs": 2.3485521650181113e-05,
+   "outerTotal": 963,
+   "maxDeformation": 0.00010468565747378466
+  },
+  "maxCentroidDiff": 2.0207875405797715e-06,
+  "maxCentroidVelocityDiff": 0.00021755258355262742,
+  "endCentroidDiff": 4.8390601452280927e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol6-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2159734877907423e-06,
+   "boundaryVelocityLast30Max": 0.01381182840205376,
+   "residualEnd": -6.375970979377826e-06,
+   "residualMaxAbs": 4.697104330035954e-05,
+   "outerTotal": 1926,
+   "maxDeformation": 0.00010468565747378466
+  },
+  "maxCentroidDiff": 2.0207875405797715e-06,
+  "maxCentroidVelocityDiff": 0.00021755258355262742,
+  "endCentroidDiff": 4.8390601452280927e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol6-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0017360720605904356,
+   "boundaryVelocityLast30Max": 0.279364718337194,
+   "residualEnd": -0.004149364040537571,
+   "residualMaxAbs": 0.004149364040537571,
+   "outerTotal": 2145,
+   "maxDeformation": 0.0011207189402327108
+  },
+  "maxCentroidDiff": 0.004169626782455339,
+  "maxCentroidVelocityDiff": 0.0225394104201013,
+  "endCentroidDiff": 0.004169626782455339
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol6-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009524404143787833,
+   "boundaryVelocityLast30Max": 0.4996871021434274,
+   "residualEnd": -0.006972544408945885,
+   "residualMaxAbs": 0.006972544408945885,
+   "outerTotal": 3443,
+   "maxDeformation": 0.0012795791584899058
+  },
+  "maxCentroidDiff": 0.017725441864032923,
+  "maxCentroidVelocityDiff": 0.4444669863093451,
+  "endCentroidDiff": 0.004900910648607262
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol6-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006127058573751809,
+   "boundaryVelocityLast30Max": 0.187570833805237,
+   "residualEnd": -0.002733069193214234,
+   "residualMaxAbs": 0.002733069193214234,
+   "outerTotal": 544,
+   "maxDeformation": 0.0006479419755367347
+  },
+  "maxCentroidDiff": 6.717547457127053e-05,
+  "maxCentroidVelocityDiff": 0.00013106664932691566,
+  "endCentroidDiff": 6.717547457127053e-05,
+  "restitution": [
+   0.13486454631727796,
+   0.1346029191356283
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol6-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019443833698357478,
+   "boundaryVelocityLast30Max": 0.3031136108573733,
+   "residualEnd": 0.12461654084736326,
+   "residualMaxAbs": 0.13354851401006537,
+   "outerTotal": 3101,
+   "maxDeformation": 0.006472022072647263
+  },
+  "maxCentroidDiff": 0.06372218548165483,
+  "maxCentroidVelocityDiff": 0.032590695372851204,
+  "endCentroidDiff": 0.06372218548165483
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-combo3-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.077692586543259e-07,
+   "boundaryVelocityLast30Max": 0.013809351222514152,
+   "residualEnd": -3.187715181441902e-06,
+   "residualMaxAbs": 2.348552182851637e-05,
+   "outerTotal": 504,
+   "maxDeformation": 0.00010468609192032066
+  },
+  "maxCentroidDiff": 1.9719144913610265e-06,
+  "maxCentroidVelocityDiff": 0.00021755357630329902,
+  "endCentroidDiff": 3.090185459485499e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-combo3-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.215538516952739e-06,
+   "boundaryVelocityLast30Max": 0.013809351222514152,
+   "residualEnd": -6.375430362875964e-06,
+   "residualMaxAbs": 4.697104365703295e-05,
+   "outerTotal": 1008,
+   "maxDeformation": 0.00010468609192032183
+  },
+  "maxCentroidDiff": 1.9719144913610265e-06,
+  "maxCentroidVelocityDiff": 0.00021755357630329902,
+  "endCentroidDiff": 3.090185459485499e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-combo3-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0018687367965429128,
+   "boundaryVelocityLast30Max": 0.3014840661479817,
+   "residualEnd": -0.0034594661587172733,
+   "residualMaxAbs": 0.0034594661587172733,
+   "outerTotal": 1842,
+   "maxDeformation": 0.0011214460376691617
+  },
+  "maxCentroidDiff": 0.012029022547860504,
+  "maxCentroidVelocityDiff": 0.0638883867364545,
+  "endCentroidDiff": 0.012029022547860504
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-combo3-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009141965383509526,
+   "boundaryVelocityLast30Max": 0.4971830818871844,
+   "residualEnd": -0.007217151178818156,
+   "residualMaxAbs": 0.007217151178818156,
+   "outerTotal": 2768,
+   "maxDeformation": 0.0012753152909260339
+  },
+  "maxCentroidDiff": 0.03823942500450034,
+  "maxCentroidVelocityDiff": 0.4088473156035967,
+  "endCentroidDiff": 0.015824712582698724
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-combo3-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006130895712209201,
+   "boundaryVelocityLast30Max": 0.1913509021159932,
+   "residualEnd": -0.002730930445675527,
+   "residualMaxAbs": 0.002730930445675527,
+   "outerTotal": 335,
+   "maxDeformation": 0.0006489062714108118
+  },
+  "maxCentroidDiff": 0.001229219809819453,
+  "maxCentroidVelocityDiff": 0.0022679598140963805,
+  "endCentroidDiff": 0.001229219809819453,
+  "restitution": [
+   0.13486454631727796,
+   0.1346220717143856
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-combo3-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001974076208509357,
+   "boundaryVelocityLast30Max": 0.30333942247692497,
+   "residualEnd": 0.1275297329836842,
+   "residualMaxAbs": 0.13903808378480975,
+   "outerTotal": 2270,
+   "maxDeformation": 0.00645126786049321
+  },
+  "maxCentroidDiff": 0.008892943911360314,
+  "maxCentroidVelocityDiff": 0.016561683920329393,
+  "endCentroidDiff": 0.008892943911360314
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol5-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.090569727166738e-07,
+   "boundaryVelocityLast30Max": 0.013823957415106664,
+   "residualEnd": -3.165699265784546e-06,
+   "residualMaxAbs": 2.3485521650181113e-05,
+   "outerTotal": 959,
+   "maxDeformation": 0.00010467941980873415
+  },
+  "maxCentroidDiff": 2.957760664779042e-06,
+  "maxCentroidVelocityDiff": 0.00021755258355262742,
+  "endCentroidDiff": 1.348404995322682e-07
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol5-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.218113945587236e-06,
+   "boundaryVelocityLast30Max": 0.013823957416849967,
+   "residualEnd": -6.33139853157746e-06,
+   "residualMaxAbs": 4.697104330035954e-05,
+   "outerTotal": 1918,
+   "maxDeformation": 0.00010467941980873543
+  },
+  "maxCentroidDiff": 2.957760664779042e-06,
+  "maxCentroidVelocityDiff": 0.00021755258355262742,
+  "endCentroidDiff": 1.3484050635676804e-07
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol5-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019361577243621885,
+   "boundaryVelocityLast30Max": 0.3137417590500928,
+   "residualEnd": -0.004356692808588195,
+   "residualMaxAbs": 0.004356692808588195,
+   "outerTotal": 1949,
+   "maxDeformation": 0.0011215882930491804
+  },
+  "maxCentroidDiff": 0.015038186504216858,
+  "maxCentroidVelocityDiff": 0.0760463417433439,
+  "endCentroidDiff": 0.015038186504216858
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol5-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.01016419986350043,
+   "boundaryVelocityLast30Max": 0.4985304921624834,
+   "residualEnd": -0.00892860893462805,
+   "residualMaxAbs": 0.00892860893462805,
+   "outerTotal": 2887,
+   "maxDeformation": 0.001263052149488553
+  },
+  "maxCentroidDiff": 0.008723590331818975,
+  "maxCentroidVelocityDiff": 0.33194632728747864,
+  "endCentroidDiff": 0.0047580187589431906
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol5-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006141968186731088,
+   "boundaryVelocityLast30Max": 0.18801940512548318,
+   "residualEnd": -0.002732170528044942,
+   "residualMaxAbs": 0.002732170528044942,
+   "outerTotal": 316,
+   "maxDeformation": 0.000647936708539604
+  },
+  "maxCentroidDiff": 0.00011962092443426111,
+  "maxCentroidVelocityDiff": 0.0005382649561670593,
+  "endCentroidDiff": 0.00011962092443426111,
+  "restitution": [
+   0.13486454631727796,
+   0.1344392946743625
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-tol5-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001963321747694919,
+   "boundaryVelocityLast30Max": 0.3039523606436167,
+   "residualEnd": 0.12473624023803498,
+   "residualMaxAbs": 0.13350146859893103,
+   "outerTotal": 2481,
+   "maxDeformation": 0.0064618531007014845
+  },
+  "maxCentroidDiff": 0.02326532168062796,
+  "maxCentroidVelocityDiff": 0.05337546777495283,
+  "endCentroidDiff": 0.02326532168062796
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-b4-diagon",
+  "scene": "cost-1",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.07389031871801e-07,
+   "boundaryVelocityLast30Max": 0.013805051155509231,
+   "residualEnd": -3.2971429330414834e-06,
+   "residualMaxAbs": 3.2973900662631834e-06,
+   "outerTotal": 1452,
+   "maxDeformation": 0.0001047118193647995
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 6.080531451636016e-07,
+   "boundaryVelocityLast30Max": 0.013812581246530523,
+   "residualEnd": -3.198362662066748e-06,
+   "residualMaxAbs": 6.036810669748002e-06,
+   "outerTotal": 963,
+   "maxDeformation": 0.00010468837725066316
+  },
+  "maxCentroidDiff": 1.7866286223244823e-06,
+  "maxCentroidVelocityDiff": 0.0001639342027761788,
+  "endCentroidDiff": 5.375429444421124e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-b4-diagon",
+  "scene": "cost-2",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2147780638148442e-06,
+   "boundaryVelocityLast30Max": 0.013805051156316256,
+   "residualEnd": -6.594285866057942e-06,
+   "residualMaxAbs": 6.594780132512015e-06,
+   "outerTotal": 2904,
+   "maxDeformation": 0.00010471181936480966
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 1.2161062900839867e-06,
+   "boundaryVelocityLast30Max": 0.013812581246530523,
+   "residualEnd": -6.3967253241395945e-06,
+   "residualMaxAbs": 1.2073621339498532e-05,
+   "outerTotal": 1926,
+   "maxDeformation": 0.00010468837725066884
+  },
+  "maxCentroidDiff": 1.7866286223244823e-06,
+  "maxCentroidVelocityDiff": 0.0001639342027810707,
+  "endCentroidDiff": 5.375429444421124e-08
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-b4-diagon",
+  "scene": "cost-3",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001661562562009253,
+   "boundaryVelocityLast30Max": 0.2797679569410784,
+   "residualEnd": -0.004271857040380557,
+   "residualMaxAbs": 0.004271857040380557,
+   "outerTotal": 3644,
+   "maxDeformation": 0.0011203851845248277
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.001473480263523052,
+   "boundaryVelocityLast30Max": 0.2748506910851221,
+   "residualEnd": 0.013766201624738881,
+   "residualMaxAbs": 0.01489262392754911,
+   "outerTotal": 2281,
+   "maxDeformation": 0.0011607790279273568
+  },
+  "maxCentroidDiff": 0.011174446468429064,
+  "maxCentroidVelocityDiff": 0.21314475071364675,
+  "endCentroidDiff": 0.011174446468429064
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-b4-diagon",
+  "scene": "cost-5",
+  "reference": {
+   "frames": 240,
+   "stops": [
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009978679799426593,
+   "boundaryVelocityLast30Max": 0.4981108747408544,
+   "residualEnd": -0.008880789688766134,
+   "residualMaxAbs": 0.008880789688766134,
+   "outerTotal": 5693,
+   "maxDeformation": 0.0012591561003992822
+  },
+  "arm": {
+   "frames": 240,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.009484685326790811,
+   "boundaryVelocityLast30Max": 0.5178355120986557,
+   "residualEnd": 0.04379593084657495,
+   "residualMaxAbs": 0.046185860790985175,
+   "outerTotal": 3033,
+   "maxDeformation": 0.0013319880663946037
+  },
+  "maxCentroidDiff": 0.03024165546324314,
+  "maxCentroidVelocityDiff": 0.5362581224435062,
+  "endCentroidDiff": 0.012404158594558049
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-b4-diagon",
+  "scene": "rebound-0.04-2",
+  "reference": {
+   "frames": 69,
+   "stops": [
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006133761443703925,
+   "boundaryVelocityLast30Max": 0.18763785237324598,
+   "residualEnd": -0.0027333028764060024,
+   "residualMaxAbs": 0.0027333028764060024,
+   "outerTotal": 607,
+   "maxDeformation": 0.0006479185927863355
+  },
+  "arm": {
+   "frames": 69,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 0,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0006985502073511154,
+   "boundaryVelocityLast30Max": 0.19875600290129147,
+   "residualEnd": -0.00014841370174148352,
+   "residualMaxAbs": 0.0010108209389825392,
+   "outerTotal": 542,
+   "maxDeformation": 0.0007198969295377156
+  },
+  "maxCentroidDiff": 0.006871233985877031,
+  "maxCentroidVelocityDiff": 0.03815574264889325,
+  "endCentroidDiff": 0.006871233985877031,
+  "restitution": [
+   0.13486454631727796,
+   0.16251365692339434
+  ]
+ },
+ {
+  "spec": "opt-treesolve+par+scatter+tri+layout+outer:knob-b4-diagon",
+  "scene": "squeeze",
+  "reference": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 2,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.0019846929313582003,
+   "boundaryVelocityLast30Max": 0.30375250640917,
+   "residualEnd": 0.12468664703597016,
+   "residualMaxAbs": 0.1335350076878575,
+   "outerTotal": 4768,
+   "maxDeformation": 0.006440639709464322
+  },
+  "arm": {
+   "frames": 420,
+   "stops": [
+    "completed",
+    "converged"
+   ],
+   "splits": 1,
+   "selfCross": 0,
+   "inverted": 0,
+   "crossBody": 0,
+   "wall": 0,
+   "keLast30": 0.002114458336830123,
+   "boundaryVelocityLast30Max": 0.29718310593350367,
+   "residualEnd": 0.12205527691378643,
+   "residualMaxAbs": 0.13708639679383153,
+   "outerTotal": 2973,
+   "maxDeformation": 0.006892880238375427
+  },
+  "maxCentroidDiff": 0.3029634075390127,
+  "maxCentroidVelocityDiff": 0.2604258289531013,
+  "endCentroidDiff": 0.3029634075390127
+ }
+]
