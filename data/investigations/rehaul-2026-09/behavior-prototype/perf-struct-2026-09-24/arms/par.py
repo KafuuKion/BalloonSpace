@@ -6,7 +6,13 @@ into their own slot; every reduction and every write of shared state then happen
 - World.solveSegment: the islands of one pass are solved concurrently; layouts and pattern-cache lookups are made first,
   serially, in group order; results are committed and checked for failure in group order, so the committed state, the
   outer diagnostics and the path are those of the serial loop (a failing island still returns before later islands are
-  recorded).
+  recorded). The lookups are hoisted only when the pass has at most `patternCache.capacity` pending islands (or the
+  capacity is 0): a later lookup of the same pass could otherwise evict, and for Accelerate release, the symbolic
+  factorization of an island not yet solved; such a pass runs the original serial loop instead. For the eviction gate,
+  STRUCT_PATTERN_CACHE_CAPACITY overrides WorldConfiguration.patternCacheCapacity (unset: unchanged).
+- Total concurrency is not capped at STRUCT_THREADS: every level (islands, bodies, cross pairs, trees) calls
+  concurrentPerform with up to STRUCT_THREADS workers, and an island task calls the body and tree levels again, so with
+  several islands more than STRUCT_THREADS threads can run at once (bounded by the GCD pool width).
 - World.assemble: every body's Kernel.makeGlobalEnergySystem and every overlapping cross-body contact contribution are
   computed concurrently; the merge loop, addContact, external, ground and hand terms then run serially in the original
   order on the same values.
@@ -110,22 +116,31 @@ edit(w_path, [
                 solved[group] = result
                 if !result.stopReason.isSuccess {""", """            let pending = groups.enumerated().filter { solved[$0.element] == nil }
             let pendingLayouts = pending.map { makeLayout(bodyIndices: $0.element, external: external) }
-            let pendingLookups = pendingLayouts.map {
-                patternCache.pattern(rowDOFs: $0.rowDOFs, dofCount: $0.dofCount, includeDragCoupling: $0.includeDragCoupling)
-            }
-            let pendingResults = StructParallel.map(pending.count) { p in
+            // Hoisting every lookup of the pass before any solve is safe only while no lookup of the pass can evict an
+            // earlier one (at most `capacity` lookups, each inserted at the front, or capacity 0 where every caller owns
+            // its pattern); otherwise an Accelerate symbolic factorization could be released before its island is
+            // solved, so such a pass runs the original serial loop (lookup inside solveIsland, failure checked at once).
+            let hoistLookups = pending.count > 1 && (patternCache.capacity == 0 || pending.count <= patternCache.capacity)
+            func solvePending(_ p: Int, _ preset: ((pattern: GlobalSparsePattern, callerReleases: Bool)?)?) -> IslandResult {
                 let group = pending[p].element
                 return solveIsland(
                     layout: pendingLayouts[p], islandIndex: pending[p].offset,
                     initialIterate: group.map { initialIterate[$0] },
                     substepStart: group.map { substepStart[$0] },
                     inertialTarget: group.map { inertialTarget[$0] },
-                    h: h, external: external, presetLookup: .some(pendingLookups[p])
+                    h: h, external: external, presetLookup: preset
                 )
+            }
+            var pendingResults = [IslandResult?](repeating: nil, count: pending.count)
+            if hoistLookups {
+                let pendingLookups = pendingLayouts.map {
+                    patternCache.pattern(rowDOFs: $0.rowDOFs, dofCount: $0.dofCount, includeDragCoupling: $0.includeDragCoupling)
+                }
+                pendingResults = StructParallel.map(pending.count) { p in solvePending(p, .some(pendingLookups[p])) }
             }
             for p in pending.indices {
                 let group = pending[p].element
-                let result = pendingResults[p]
+                let result = pendingResults[p] ?? solvePending(p, nil)
                 solved[group] = result
                 if !result.stopReason.isSuccess {"""),
 ("assemble parts", """        var system: GlobalEnergySystem?
@@ -177,6 +192,10 @@ edit(w_path, [
         for contribution in crossContributions {
             counts.crossRows += Self.addContact(contribution, to: &total)
         }"""),
+("pattern cache capacity override", """        self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)""",
+ """        self.patternCache = WorldPatternCache(
+            capacity: Int(ProcessInfo.processInfo.environment["STRUCT_PATTERN_CACHE_CAPACITY"] ?? "") ?? configuration.patternCacheCapacity
+        )"""),
 ])
 open(w_path, "a").write(helper)
 

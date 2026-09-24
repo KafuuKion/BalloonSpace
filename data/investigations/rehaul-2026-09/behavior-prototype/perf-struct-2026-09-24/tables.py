@@ -166,7 +166,7 @@ def main():
             r = c.get(sc)
             if r is None:
                 cells.append("-"); continue
-            same = "同" if r["firstStateDiff"] is None and r["firstRecordDiff"] is None else "异"
+            same = "同" if r["identical"] else ("帧数不等" if not r["sameLength"] else "异")
             cells.append(f"{r['instructionRatio']:.3f}，{same}")
         rows.append([label] + cells)
     table(["臂"] + [NAMES[s] for s in SCENES], rows)
@@ -300,4 +300,5 @@ def main():
     json.dump(out, open(os.path.join(HERE, "summary.json"), "w"), indent=1, default=str)
 
 
-main()
+if __name__ == "__main__":
+    main()

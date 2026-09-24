@@ -5,6 +5,11 @@ Usage: compare.py <reference dir> <arm dir> [<arm dir> ...]  (directories under 
 Per scene: frames, per-frame stateHash/recordHash equality with the reference (first differing frame), total
 instruction ratio (all threads of the process), per-frame thread CPU and wall medians and p99 (ms), effective GHz,
 outer iterations per substep (mean, max) and their ratio to the reference.
+"identical" (the README's 「同」) needs every frame's stateHash and recordHash equal AND the same frame count AND the same
+last-frame stopReason; the hash search alone only covers the common prefix, so an arm that stopped early would pass it.
+GHz is all-thread cycles over main-thread CPU time: meaningful for single-threaded arms only (a parallel arm counts
+the cycles of every worker against the main thread's time), so it is printed as "-" for an arm whose load.log shows
+STRUCT_THREADS above 1.
 """
 import gzip, json, os, statistics as st, sys
 
@@ -27,6 +32,14 @@ def load(arm, scene):
         return None
     frames = [json.loads(l) for l in raw]
     return [f for f in frames if f.get("kind") == "frame"]
+
+
+def parallel(arm):
+    """True when results/<arm>/load.log records a run with STRUCT_THREADS above 1."""
+    path = os.path.join(HERE, "results", arm, "load.log")
+    if not os.path.exists(path):
+        return False
+    return any(int(w.split("=")[1]) > 1 for line in open(path) for w in line.split() if w.startswith("STRUCT_THREADS="))
 
 
 def pct(values, q):
@@ -56,8 +69,10 @@ def compare(reference, arm):
         state = next((a[i]["frame"] for i in range(n) if a[i]["stateHash"] != b[i]["stateHash"]), None)
         record = next((a[i]["frame"] for i in range(n) if a[i]["recordHash"] != b[i]["recordHash"]), None)
         sa, sb = summary(a[:n]), summary(b[:n])
+        sameLength = len(a) == len(b) and a[-1]["stopReason"] == b[-1]["stopReason"]
         rows[scene] = dict(reference=sa, arm=sb, framesReference=len(a), framesArm=len(b),
-                           firstStateDiff=state, firstRecordDiff=record,
+                           firstStateDiff=state, firstRecordDiff=record, sameLength=sameLength,
+                           identical=sameLength and state is None and record is None,
                            instructionRatio=sb["instructions"] / sa["instructions"],
                            outerRatio=sb["outerTotal"] / sa["outerTotal"])
     return rows
@@ -71,7 +86,10 @@ if __name__ == "__main__":
             s, t = r["reference"], r["arm"]
             same = "state same" if r["firstStateDiff"] is None else f"state differs from f{r['firstStateDiff']}"
             same += ", record same" if r["firstRecordDiff"] is None else f", record differs from f{r['firstRecordDiff']}"
+            same += "" if r["sameLength"] else " (in the common prefix; FRAME COUNT OR LAST STOP REASON DIFFERS)"
+            same += ", IDENTICAL" if r["identical"] else ", NOT IDENTICAL"
+            ghz = lambda x, name: "-" if parallel(name) else f"{x:.2f}"
             print(f"  {scene:15s} frames {r['framesReference']}/{r['framesArm']} {same}; ins {r['instructionRatio']:.3f} "
                   f"({s['insPerFrame']:.0f}->{t['insPerFrame']:.0f}M/frame); thread med {s['threadMedian']:.1f}->{t['threadMedian']:.1f} "
                   f"p99 {s['threadP99']:.1f}->{t['threadP99']:.1f}; wall med {s['wallMedian']:.1f}->{t['wallMedian']:.1f} "
-                  f"p99 {s['wallP99']:.1f}->{t['wallP99']:.1f}; GHz {s['ghz']:.2f}/{t['ghz']:.2f}; outer mean {s['outerMean']:.2f}->{t['outerMean']:.2f} max {s['outerMax']}->{t['outerMax']}")
+                  f"p99 {s['wallP99']:.1f}->{t['wallP99']:.1f}; GHz {ghz(s['ghz'], ref)}/{ghz(t['ghz'], arm)}; outer mean {s['outerMean']:.2f}->{t['outerMean']:.2f} max {s['outerMax']}->{t['outerMax']}")

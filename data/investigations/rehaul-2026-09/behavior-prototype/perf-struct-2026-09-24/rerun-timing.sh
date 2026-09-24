@@ -4,7 +4,9 @@
 # follow the arm. Give every round its own TAG and ROTATE (0, 1, 2, 3).
 # Arms: base (main 32e8405), nochange-t1 and nochange-t4 (treesolve+par+scatter+tri+layout, 1 and 4 threads), and
 # knob-t4 (the same plus arms/outer.py and arms/warmfb.py with KNOB_ENV, default warm start + 1e-6 m + chord 1e-3 m, 4 threads).
-# Usage: TAG=<round> ROTATE=<n> [KNOB_ENV="STRUCT_WARM=1 STRUCT_TOL=1e-6 STRUCT_CHORD=1e-3"] bash rerun-timing.sh
+# Sources: run-struct.sh compiles SOURCE_COMMIT (default 32e8405) extracted with git archive, never the checkout's working
+# tree, so this can run on any checkout that contains this directory (the worktree, or main after merging).
+# Usage: TAG=<round> ROTATE=<n> [SOURCE_COMMIT=32e8405] [KNOB_ENV="STRUCT_WARM=1 STRUCT_TOL=1e-6 STRUCT_CHORD=1e-3"] bash rerun-timing.sh
 # Output: results/timing-<arm>-<TAG>/ (profile-<scene>.ndjson per frame: thread CPU, wall, instructions, hashes).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -13,7 +15,8 @@ ROTATE="${ROTATE:-0}"
 KNOB_ENV="${KNOB_ENV:-STRUCT_WARM=1 STRUCT_TOL=1e-6 STRUCT_CHORD=1e-3}"
 read -r -a SCENES <<< "cost-1 cost-2 cost-3 cost-5 rebound-0.04-2 squeeze"
 ARMS=(base nochange-t1 nochange-t4 knob-t4)
-echo "P-STRUCT timing tag=$TAG rotate=$ROTATE commit=$(git -C "$HERE" rev-parse --short HEAD) start $(date '+%Y-%m-%dT%H:%M:%S%z') $(uptime)"
+export SOURCE_COMMIT="${SOURCE_COMMIT:-32e8405}"
+echo "P-STRUCT timing tag=$TAG rotate=$ROTATE source=$(git -C "$HERE" rev-parse --short "$SOURCE_COMMIT^{commit}") harness=$(git -C "$HERE" rev-parse --short HEAD) start $(date '+%Y-%m-%dT%H:%M:%S%z') $(uptime)"
 for i in "${!SCENES[@]}"; do
   for k in 0 1 2 3; do
     arm=${ARMS[$(( (i + ROTATE + k) % 4 ))]}
