@@ -1,0 +1,7 @@
+k=0 t=0.004 n=0.64992 fill=0.5000 dP=4410.3 M=0.03065 cross=0 inv=0 residual=-3.534e-17 cpu=0.004
+k=60 t=0.254 n=1.42005 fill=0.8938 dP=11448.0 M=0.06171 cross=0 inv=0 residual=4.105e-04 cpu=0.005
+k=120 t=0.504 n=2.66890 fill=0.9957 dP=79291.9 M=0.10132 cross=0 inv=0 residual=8.310e-04 cpu=0.005
+k=180 t=0.754 n=3.14115 fill=0.9998 dP=109927.3 M=0.11576 cross=0 inv=0 residual=8.313e-04 cpu=0.004
+k=240 t=1.004 n=2.11419 fill=0.9839 dP=44372.7 M=0.08610 cross=0 inv=0 residual=8.245e-04 cpu=0.005
+k=300 t=1.254 n=0.85904 fill=0.6382 dP=5089.0 M=0.04044 cross=0 inv=0 residual=-9.799e-04 cpu=0.006
+DONE mode=coast status=completed events=[]

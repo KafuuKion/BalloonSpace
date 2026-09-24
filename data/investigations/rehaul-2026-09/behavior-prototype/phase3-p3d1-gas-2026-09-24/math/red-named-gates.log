@@ -1,0 +1,35 @@
+# Named-gate red checks (task P3-D1, 2026-09-24): each fault built on its own with -warnings-as-errors and run with WORLD_TESTS_ONLY set to its named gates (accelerate, single-threaded). World.swift, WorldGas.swift, Kernel.swift, P3-M files and red diffs as in ac1ea04; WorldTests.swift as in ac1ea04, or for the first batch without the GS6 INFO line added later (no gate changed). R129 was run with GS6 GS7 named; only GS6 is expected (the nozzle lambda does not change the standard-state mass), run-math.sh names GS6.
+R111 [GS1a]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS1a gas body without input is bitwise the bypass: normal frame 0: the bypassed gas body must commit the same state bitwise 
+R113 [GS5]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS5 gas rate channel split consistency: fan: the zero-order hold must not converge to the ramp: errors [9.371942519679108e-06, 5.2945768042940824e-06, 2.72 
+R114 [GS12]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS12 variable mass update: grow: momentum Vec2(x: 0.008763699082240391, y: -0.002906587729936367) -> Vec2(x: 0.00927144532988925, y: -0.003074987968179161) 
+R115 [GS12]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS12 variable mass update: grow: loss 0.0 
+R116 [GS12]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS12 variable mass update: shrink: velocities stay 
+R117 [GS12]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS12 variable mass update: shrink: outflow 0.0 
+R118 [GS12]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS12 variable mass update: grow: weight ratio 
+R119 [GS8]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS8 gas input work end-point rule: limit kink: from below 0.0 (backward difference 1.0295985627408715), inside the limit branch 0.0 
+R122 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: 95% cap: -0.97 
+R120 [GS8]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS8 gas input work end-point rule: gasInputWork vs central difference of storedEnergy: 4.557536706420435 vs 0.017471437395992495 rel 259.8564254401769 
+R121 [GS8]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS8 gas input work end-point rule: gasInputWork vs central difference of storedEnergy: 0.01747143929453287 vs 0.017471437395992495 rel 1.0866537941287874e- 
+R123 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: automatic inflation: 8.904550378679016e-05 2.137092090882964 
+R124 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: recovery: -3.498184524411638e-05 -0.324960003777911 
+R125 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: at n_std with over-inflation forbidden: once cut to zero room, toMax refused 
+R126 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: standard: tied and armed 
+R127 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: standard: tied and armed 
+R128 [GS6]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS6 gas registration against the 1.x construction: registration constants vs 1.x worst relative 0.6682931051496604 
+R131 [GS9]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS9 gas readings: standard readings must be the map state at n 
+R132 [GS7]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS7 fixed standard and limit moles: toStandard must end at the fixed n_std: 0.5537508634660875 3.244142720527914 vs 0.649920007555822, fillRatio 4.99160309 
+R137 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: at occupancy 1: toStandard schedules nothing and a forbidden puff is cut to zero: 0.16248000188895556 
+R138 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: wet masses: 0.025942784555244458 vs 3.7646896579666507, weight ratio -0.043255118416141436 
+R140 [GS7 GS14]: RESULT passed=0 failed=2 total=2 | ok | FAIL GS7 fixed standard and limit moles: half ambient: toStandard must end at the fixed n_std: start 0.3385142262453666 end 0.3385142262453666 vs 0.649920007555 FAIL GS14 liquid occupancy of the gas commands: registered wet: n/n_std 0.7499999999999999 goal 0.5625 occupancy 0.9999999999999999 
+R139 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: wet automatic inflation stops at the gas goal: 0.750000000000006 
+R130 [GS6]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS6 gas registration against the 1.x construction: registration constants vs 1.x worst relative 1.243554069596878 
+R112 [GS5]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS5 gas rate channel split consistency: fan: ramp split must converge to first order: errors [4.980667553621873e-06, 1.4370826269881796e-06, 4.209794080924 
+R33 [W34]: RESULT passed=0 failed=1 total=1 | ok | FAIL W34 weight and inertia are separate: centroid acceleration must be g * weight/inertia: [-9.80665000000004, -9.806650000000074] vs [-1.1470124350016198, 3.9 
+R129 [GS6 GS7]: RESULT passed=1 failed=1 total=2 | CHECK FAILED (GS7 did not fail) | FAIL GS6 gas registration against the 1.x construction: registration constants vs 1.x worst relative 0.9723116411080114 
+R56 [W39 W41 W42 W43 W45 W49 W50]: RESULT passed=0 failed=7 total=7 | ok | FAIL W39 input channels and frame-start commands: each piece takes the target at its end: [main.Vec2(x: 0.005, y: 0.0), main.Vec2(x: 0.006, y: 0.0)] FAIL W41 ramp split consistency of grab target and fill: grab: ramp split must converge to first order: errors [2.0657216102996648e-05, 8.50912091737233e-06, 3. FAIL W42 input 
+R133 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: deflations are limited by the scheduled removals: 1.3318963964748884 vs 0.649920007555822 
+R58 [W39 W41 W42 W43 W45 W47 W50]: RESULT passed=0 failed=7 total=7 | ok | FAIL W39 input channels and frame-start commands: each piece takes the target at its end: [main.Vec2(x: 0.007, y: 0.0), main.Vec2(x: 0.007, y: 0.0)] FAIL W41 ramp split consistency of grab target and fill: grab: the zero-order hold must not converge to the ramp: errors [2.5488040064342754e-05, 1.321951024947 FAIL W42 input 
+R62 [W43 W50]: RESULT passed=0 failed=2 total=2 | ok | FAIL W43 end-point input work and ledger closure: kink from 0.55: gasInputWork must be the own-side derivative: 7.858264010447188e-07 vs 3.929132009267348e-07 FAIL W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087: scenario-accelerate must equal the base commit bitwise: 1a72f9fc23353682 vs ef2783 
+R136 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: registered wet: n/n_std 1.0 goal 0.75 occupancy 1.25 
+R134 [GS7]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS7 fixed standard and limit moles: half ambient: toStandard must end at the fixed n_std: start 0.3385142262453666 end 0.3385142262453666 vs 0.649920007555 
+R135 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: the untie fires once, where n crosses 1%: [(before: 0.032496000377793065, after: 0.0270800003148279)] 
