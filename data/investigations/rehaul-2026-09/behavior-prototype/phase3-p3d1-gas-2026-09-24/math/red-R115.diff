@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3303,7 +3303,7 @@
+                     state.inverseMasses[i] /= r
+                     if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
+                 }
+-                if r > 1.0 { loss += kinetic * (1.0 - 1.0 / r) } else { outflow -= kinetic * (1.0 - r) }
++                if r > 1.0 { loss += 0.0 } else { outflow -= kinetic * (1.0 - r) }
+                 bodies[b].kernel.state = state
+                 cell.inertialMass = target.inertial
+             }

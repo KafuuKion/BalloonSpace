@@ -1,0 +1,26 @@
+# Named-gate red checks after the review fixes (task P3-D1-REVIEW, 2026-09-24): each fault patched onto the sources of 976b181 (World.swift, WorldGas.swift, Kernel.swift and the P3-M files; WorldTests.swift as in 976b181), built on its own with -warnings-as-errors and run with WORLD_TESTS_ONLY set to its named gates (accelerate, single-threaded). R141-R150 are new, R127 and R136 re-anchored, the others are the earlier controls whose named gate (GS7, GS10, GS11, GS14) gained checks in this fix.
+R122 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: 95% cap: -0.97 
+R123 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: automatic inflation: 8.904550378679016e-05 2.137092090882964 
+R124 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: recovery: -3.498184524411638e-05 -0.324960003777911 
+R125 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: at n_std with over-inflation forbidden: once cut to zero room, toMax refused 
+R126 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: standard: tied and armed 
+R127 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: standard: tied and armed 
+R132 [GS7]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS7 fixed standard and limit moles: toStandard must end at the fixed n_std: 0.5537508634660875 3.244142720527914 vs 0.649920007555822, fillRatio 4.991603093938099 
+R133 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: deflations are limited by the scheduled removals: 1.3318963964748884 vs 0.649920007555822 
+R134 [GS7]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS7 fixed standard and limit moles: half ambient: toStandard must end at the fixed n_std: start 0.3385142262453666 end 0.3385142262453666 vs 0.649920007555822, fill 0.5 
+R135 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: the untie fires once, where n crosses 1%: [(before: 0.032496000377793065, after: 0.0270800003148279)] 
+R136 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: registered wet: n/n_std 1.0 goal 0.75 occupancy 1.25 
+R137 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: at occupancy 1: toStandard schedules nothing and a forbidden puff is cut to zero: 0.16248000188895556 
+R138 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: wet masses: 0.025942784555244458 vs 3.7646896579666507, weight ratio -0.043255118416141436 
+R139 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: wet automatic inflation stops at the gas goal: 0.750000000000006 
+R140 [GS7 GS14]: RESULT passed=0 failed=2 total=2 | ok | FAIL GS7 fixed standard and limit moles: half ambient: toStandard must end at the fixed n_std: start 0.3385142262453666 end 0.3385142262453666 vs 0.649920007555822, fill 0.5 FAIL GS14 liquid occupancy of the gas commands: registered wet: n/n_std 0.7499999999999999 goal 0.5625 occupancy 0.9999999999999999 
+R141 [GS15]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS15 gravity factor W(n)/M(n) of a mole-path body: centroid acceleration must be g W(n0)/M(n0) on every piece: worst relative 0.3149070281259438 over 360 pieces 
+R142 [GS16]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS16 failed and split gas pieces: a failed gas piece must leave the World bitwise unchanged (seedTriangleInfeasible) 
+R143 [GS16]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS16 failed and split gas pieces: the frozen record carries the piece-end moles: 4.708937598349176e-05 vs 4.976031259835827e-05 (n0 4.708937598349176e-05) 
+R144 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: toMax refused by forbidden over-inflation still ties first: tied false events [] 
+R145 [GS10]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS10 gas input shaping: a forbidden over-inflation hold stops at n_std: start 0.9506764201893098 end 1.024661789905339 peak 1.024661789905339 added 0.048084572044866665 
+R146 [GS11]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS11 knot events: an inflate hold ties an open nozzle once: [main.WorldGasEventKind.autoTie, main.WorldGasEventKind.open] 
+R147 [GS14]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS14 liquid occupancy of the gas commands: wet forbidden hold stops at the gas goal: n 0.7746617899053516 peak 0.7746617899053516 goal 0.75 
+R148 [GS7]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS7 fixed standard and limit moles: half ambient masses: inertia 0.03801874126484369 vs 0.029823461941867926 (Kernel 0.27479302499991576), weight ratio -0.29335360145981804 vs 0.17562092500025125 
+R149 [GS17]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS17 recovery overlap with toStandard against 1.x: moles vs 1.x recovery overlap: worst 0.031931703895069274 n_std over 180 frames 
+R150 [GS7]: RESULT passed=0 failed=1 total=1 | ok | FAIL GS7 fixed standard and limit moles: halfAmbient archive round trip: fillRatio 1.0 -> 0.5208552165033808, n 0.649920007555822 -> 0.3385142262453666, fill 0.818680810849107 -> 0.5 

@@ -622,6 +622,8 @@ struct WorldSegmentDiagnostic {
     var layers: [WorldLayer] = []
     var deferredBodyPairs: Int = 0
     var separationEnergy: Double = 0.0
+    /// Phase 3 D1 gas ledger rows, readings and events of the piece (nil without a gas body).
+    var gas: WorldGasRecord?
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -696,6 +698,8 @@ struct WorldFrozenSegment {
     var inputHands: [[HandAnchor?]] = []
     /// Layers, removal flags and pair admissions the failed piece took after its start transitions (phase 3 C-a).
     var inputPairFilter: WorldPairFilter?
+    /// Phase 3 D1: end-point moles of the failed piece's gas bodies (nil for a non-gas or bypassed body).
+    var inputMoles: [Double?] = []
 }
 
 struct WorldStepResult {
@@ -857,6 +861,8 @@ struct World {
     /// every transition in order. A pair is excluded while its filter fails, deferred while the filter holds and it is not
     /// admitted, admitted otherwise (`WorldPairState`); admitted implies the filter holds. Written with the body state.
     private(set) var pairFilter: WorldPairFilter
+    /// Phase 3 D1 single-cell gas (WorldGas.swift): cells, rate channels, settings and events; written with the body state.
+    private(set) var gas = WorldGas()
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
 
@@ -943,6 +949,7 @@ struct World {
     /// Fill command. Hold mode sets the Kernel fill at once; otherwise `amount` is reached at the end of the next frame.
     mutating func setFill(_ amount: Double, body: Int) {
         precondition(amount.isFinite, "fill must be finite")
+        precondition(gas.cell(body) == nil, "a gas body takes gas commands, not fill levels")
         if inputs.holdMode { bodies[body].kernel.setFill(amount) } else { inputs.commandFill(amount, body: body) }
     }
 
@@ -2407,7 +2414,7 @@ struct World {
         for b in bodies.indices {
             let kernel = bodies[b].kernel
             let f1 = kernel.fill, f0 = fills0[b]
-            if f1 != f0 {
+            if f1 != f0 && !(self.gas.cell(b)?.onMolePath ?? false) {
                 let d = (f1 > f0 ? 1.0 : -1.0) * min(World.fillDerivativeStep, 0.5 * abs(f1 - f0))
                 let derivative = (3.0 * storedPotential(kernel, fill: f1, body: b) - 4.0 * storedPotential(kernel, fill: f1 - d, body: b) + storedPotential(kernel, fill: f1 - 2.0 * d, body: b)) / (2.0 * d)
                 gas += derivative * (f1 - f0)
@@ -2558,9 +2565,12 @@ struct World {
         let cpuStarted = clock()
         var trial = self
         let t1 = time + h
+        // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
+        let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1)
+        let gasMass = trial.applyGasMassUpdate()
         // Implicit Euler takes every input at the piece end t1 (design 0.3); the inflation reference follows the end fill.
         for b in trial.bodies.indices {
-            trial.bodies[b].kernel.setFill(inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
+            trial.bodies[b].kernel.setFill(trial.gasPieceFill(body: b, input: gasPiece[b]) ?? inputs.fill(body: b, start: bodies[b].kernel.fill, from: inputTime, to: t1))
             if let grab = trial.bodies[b].kernel.grab, let target = inputs.grabTarget(body: b, at: t1) {
                 trial.bodies[b].kernel.setGrab(GrabConstraint(vertex: grab.vertex, target: target, compliance: grab.compliance))
             }
@@ -2589,7 +2599,7 @@ struct World {
                     - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
             }
         }
-        let y = trial.bodies.map { $0.kernel.globalInertialTarget(h: h, gravity: gravity * $0.weightRatio) }
+        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
         var seedRounds = 0
         var seedConstraints: [WorldSeedConstraint] = []
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
@@ -2607,6 +2617,7 @@ struct World {
             record.inputGrabs = trial.bodies.map(\.kernel.grab)
             record.inputHands = trial.hands.anchors
             record.inputPairFilter = trial.pairFilter
+            record.inputMoles = gasPiece.indices.map { b in gasPiece[b].flatMap { input in trial.gas.cell(b).map { $0.moles + input.total } } }
             return .failed(record)
         }
         let z: [[Vec2]]
@@ -2651,6 +2662,7 @@ struct World {
         let handRecord = trial.handRecord(x0: x0, x1: x)
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
+        let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2670,6 +2682,7 @@ struct World {
         trial.inputStartGrabs = trial.bodies.map(\.kernel.grab)
         trial.inputs.clearGrabSwitches()
         trial.hands.commitPiece()
+        let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
         diagnostic.splitDepth = splitDepth
@@ -2699,6 +2712,11 @@ struct World {
         diagnostic.frictionFrames = friction.count
         diagnostic.frictionDissipation = frictionDissipation
         diagnostic.frictionInputWork = frictionInputWork
+        if !gas.isEmpty {
+            diagnostic.gasInputWork += gasWork
+            diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
+                                            readings: diagnostics.segmentState ? gasReadings(inputs: gasPiece) : [], events: gasEvents)
+        }
         if diagnostics.segmentState {
             diagnostic.grabForces = bodies.indices.map { b in
                 inputStartGrabs[b].flatMap { grab in
@@ -2751,6 +2769,7 @@ struct World {
         }
         inputs.layOut(at: inputTime, frame: dt, fills: bodies.map(\.kernel.fill))
         hands.layOut(at: inputTime, frame: dt)
+        layOutGas(at: inputTime, frame: dt)
         let h = dt / Double(substeps)
         var splits: [WorldStopReason] = []
         for _ in 0..<substeps {
@@ -3867,5 +3886,322 @@ extension World {
         }
         pairFilter.transitions.append(contentsOf: record.transitions)
         return record
+    }
+}
+
+// MARK: Phase 3 D1 single-cell gas (design D.2, D.3; data and pure functions in WorldGas.swift)
+
+extension World {
+    /// Gas settings (1.x `PhysicsSettings` gas fields). The ambient enters the fill maps, so it changes only before the
+    /// first registration (environment channels are P3-E1).
+    mutating func setGasSettings(_ settings: WorldGasSettings) {
+        precondition(gas.isEmpty || (settings.ambientPressure == gas.settings.ambientPressure && settings.ambientDensity == gas.settings.ambientDensity),
+                     "the ambient of the gas maps is fixed once a body is registered")
+        gas.settings = settings
+    }
+
+    /// Registers `body` as a gas body with the committed moles n = N(fill; V_L) of its committed fill (softness 50, the
+    /// settings' ambient, the liquid volume V_L that the gas does not fill). Until its first gas input the body keeps its
+    /// committed fill and masses (bypass, GS1a); `molePath` switches the n and Phi path on at once (GS1b). The Q24 untie
+    /// arm starts armed only at or above 1% of the standard amounts (a body registered empty does not untie at once).
+    /// `standardRatio` is the archive restore (design D.2 `restoreBalloon(fill:)`, 1.x `spawn(restore:)`): the snapshot
+    /// `fillRatio` gives n = fillRatio n_std of the fixed standard, the Kernel fill becomes Phi(n) and the body is on the
+    /// mole path at once (its masses follow M(n) from the first piece; placing the restored body is P3-C1). A body with a
+    /// fill command still pending or laid out cannot be registered (its fill would leave Phi(n) on the bypass), and a wet
+    /// body must start at or above the liquid fill f_L.
+    mutating func registerGas(body: Int, registration: WorldGasRegistration, tied: Bool = true, molePath: Bool = false, liquidVolume: Double = 0.0,
+                              standardRatio: Double? = nil) {
+        precondition(liquidVolume >= 0.0 && liquidVolume.isFinite, "liquid volume must be finite and nonnegative")
+        precondition(inputs.pendingFills[body] == nil && !inputs.fillRates[body].pieces.contains { $0.end > inputTime && $0.rate != 0.0 },
+                     "register a gas body only without a pending or scheduled fill command (body \(body))")
+        if gas.cells.isEmpty {
+            gas.cells = Array(repeating: nil, count: bodies.count)
+            gas.channels = Array(repeating: GasRateChannel(), count: bodies.count)
+        }
+        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: liquidVolume)
+        let moles: Double
+        if let standardRatio {
+            precondition(standardRatio.isFinite && standardRatio > 0.0, "a restored gas body has a positive finite fillRatio")
+            moles = standardRatio * registration.standardMoles
+            bodies[body].kernel.setFill(map.fill(forMoles: moles))
+            bodies[body].kernel.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+            inputStartFills[body] = bodies[body].kernel.fill
+        } else {
+            precondition(bodies[body].kernel.fill >= map.liquidFill, "a wet gas body registers at or above the liquid fill f_L = \(map.liquidFill) (body \(body))")
+            moles = map.moles(atFill: bodies[body].kernel.fill)
+        }
+        precondition(moles.isFinite && moles > 0.0, "a gas body starts with positive finite moles")
+        let kernel = bodies[body].kernel
+        gas.cells[body] = WorldGasCell(
+            registration: registration, map: map, moles: moles, liquidVolume: liquidVolume, tied: tied,
+            untieArmed: moles >= WorldGasSettings.untieFraction * registration.standardMoles
+                || liquidVolume >= WorldGasSettings.untieFraction * registration.standardVolume, onMolePath: molePath || standardRatio != nil,
+            inertialMass: HandAnchor.inertialMass(kernel), weightRatio: bodies[body].weightRatio, initialMoles: moles
+        )
+    }
+
+    // MARK: Gas commands (1.x GasNetwork and PhysicsWorld.inflate, design D.2 table; every command arrives at inputTime)
+
+    private mutating func gasCommandCell(_ body: Int) -> WorldGasCell {
+        guard let cell = gas.cell(body) else { preconditionFailure("body \(body) has no gas registration") }
+        return cell
+    }
+
+    /// 1.x `PhysicsWorld.inflate`: an inflating command ties an open nozzle first when `autoTieOnInflate` is on and disarms
+    /// the untie (the moles are still below 1%, or the same piece would untie it again).
+    private mutating func autoTie(body: Int) {
+        guard var cell = gas.cell(body), gas.settings.autoTieOnInflate, !cell.tied else { return }
+        cell.tied = true
+        cell.untieArmed = false
+        gas.cells[body] = cell
+        gas.events.append(WorldGasEvent(time: inputTime, body: body, kind: .autoTie, moles: cell.moles))
+    }
+
+    /// Scheduled removals not yet applied (1.x `pendingRemoval`).
+    private func pendingRemoval(body: Int) -> Double {
+        let channel = gas.channels[body]
+        var sum = 0.0
+        for p in channel.pieces where p.rate < 0 { sum -= p.rate * max(0.0, p.end - max(p.start, inputTime)) }
+        for i in channel.impulses where i.amount < 0 && i.time >= inputTime { sum -= i.amount }
+        return sum
+    }
+
+    /// `inflate(.once)` (1.x `addPuff`): p V / RT over the single-puff smoothing; with over-inflation forbidden it is cut to the
+    /// room left to the standard gas goal (committed plus scheduled moles; the liquid takes its share of the capacity). A
+    /// zero smoothing is an impulse into the first piece.
+    mutating func gasInflateOnce(body: Int) {
+        let cell = gasCommandCell(body)
+        autoTie(body: body)
+        let settings = gas.settings
+        guard settings.ambientPressure > 0 else { return }
+        var n = settings.ambientPressure * settings.singleInflateVolume / settings.rt
+        if !settings.allowOverInflation {
+            n = min(n, max(cell.standardGasGoal - (cell.moles + gas.channels[body].remaining(after: inputTime)), 0.0))
+            if n <= 0 { return }
+        }
+        gas.channels[body].add(amount: n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+    }
+
+    /// `deflateOnce` (1.x `removePuff`, single chamber): p V / RT, at most the moles not yet scheduled for removal.
+    mutating func gasDeflateOnce(body: Int) {
+        let cell = gasCommandCell(body)
+        let settings = gas.settings
+        guard settings.ambientPressure > 0, settings.singleDeflateVolume > 0 else { return }
+        let n = min(settings.ambientPressure * settings.singleDeflateVolume / settings.rt, max(cell.moles - pendingRemoval(body: body), 0.0))
+        if n <= 0 { return }
+        gas.channels[body].add(amount: -n, from: inputTime, duration: max(settings.singlePuffSmoothingDuration, 0.0))
+    }
+
+    /// `toStandard`, `toMax`, `toEmpty` (1.x `rampTotal`): linear to the gas goal (1 - V_L/V_goal) n_goal of the fixed
+    /// n_std or n_max = N(1) (exactly n_std and n_max without liquid; with liquid the gas completes one capacity, the 1.x
+    /// occupancy pricing; the proportional liquid drain of an over-full 1.x body needs the liquid channel, P3-E), or 0,
+    /// over the effective transition duration, from the committed plus scheduled moles. As in 1.x `PhysicsWorld.inflate`,
+    /// `toStandard` and `toMax` first tie an open nozzle; then `toMax` does nothing with over-inflation forbidden and
+    /// `toEmpty` nothing while inflating automatically.
+    mutating func gasRamp(body: Int, to target: WorldGasTarget) {
+        let cell = gasCommandCell(body)
+        let settings = gas.settings
+        if target != .empty { autoTie(body: body) }
+        switch target {
+        case .maximum where !settings.allowOverInflation: return
+        case .empty where cell.autoInflating: return
+        default: break
+        }
+        let goal: Double
+        switch target {
+        case .standard: goal = cell.standardGasGoal
+        case .maximum: goal = cell.limitGasGoal
+        case .empty: goal = 0.0
+        }
+        let delta = goal - (cell.moles + gas.channels[body].remaining(after: inputTime))
+        if abs(delta) < 1e-12 { return }
+        gas.channels[body].add(amount: delta, from: inputTime, duration: settings.effectiveTransitionDuration)
+    }
+
+    /// `autoInflate` (1.x): p * autoInflateRate / RT until the standard gas goal; it switches itself off there.
+    mutating func gasAutoInflate(_ on: Bool, body: Int) {
+        var cell = gasCommandCell(body)
+        cell.autoInflating = on
+        gas.cells[body] = cell
+    }
+
+    /// `inflateHoldBegin/Set/End` (1.x IF-3): +1 inflates, -1 deflates one single volume per 0.5 s while held, nil ends.
+    mutating func gasHold(_ direction: Int?, body: Int) {
+        precondition(direction == nil || direction == 1 || direction == -1, "hold direction is +1, -1 or nil")
+        _ = gasCommandCell(body)
+        if direction == 1 { autoTie(body: body) }
+        gas.cells[body]!.hold = direction
+    }
+
+    /// `tieNozzle` / `openNozzle`: discrete, at once; they do not touch the untie arm (1.x).
+    mutating func setNozzleTied(_ tied: Bool, body: Int) {
+        var cell = gasCommandCell(body)
+        guard cell.tied != tied else { return }
+        cell.tied = tied
+        gas.cells[body] = cell
+        gas.events.append(WorldGasEvent(time: inputTime, body: body, kind: tied ? .tie : .open, moles: cell.moles))
+    }
+
+    // MARK: Gas pieces
+
+    /// Frame start: the zero-order hold (`inputHoldMode`) books a frame's scheduled channel in the piece holding the frame start.
+    mutating func layOutGas(at time: Double, frame dt: Double) {
+        if gas.isEmpty { return }
+        gas.holdFrame = inputs.holdMode ? (time, time + dt) : nil
+    }
+
+    /// Prescribed input of every gas body over [t0, t1] from its committed state (nil for a non-gas body and for a bypassed
+    /// body without input); the first nonzero input switches a body onto the mole path. Called on the trial.
+    mutating func prepareGasPiece(from t0: Double, to t1: Double) -> [WorldGasPieceInput?] {
+        if gas.isEmpty { return Array(repeating: nil, count: bodies.count) }
+        var out: [WorldGasPieceInput?] = []
+        for b in bodies.indices {
+            guard var cell = gas.cell(b) else { out.append(nil); continue }
+            let input = WorldGasPieceInput.make(cell: cell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
+                                                settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame)
+            if !cell.onMolePath && input.total == 0 { out.append(nil); continue }
+            cell.onMolePath = true
+            gas.cells[b] = cell
+            out.append(input)
+        }
+        return out
+    }
+
+    /// End fill of a mole-path body: Phi(n0 + input) (nil otherwise, the fill channel applies).
+    func gasPieceFill(body: Int, input: WorldGasPieceInput?) -> Double? {
+        guard let input, let cell = gas.cell(body) else { return nil }
+        return cell.fill(moles: cell.moles + input.total)
+    }
+
+    /// Gravity factor of `body`: weight / inertia from the committed moles on the mole path, the body's constant otherwise.
+    func weightRatio(body: Int) -> Double {
+        if let cell = gas.cell(body), cell.onMolePath { return cell.weightRatio }
+        return bodies[body].weightRatio
+    }
+
+    /// Design D.2 variable mass at the piece start, from the committed moles n0 and before the inertial target (on the trial,
+    /// so a failed piece leaves it). Masses scale uniformly by r = M(n0)/M (the shares of the 270 construction stay); when
+    /// the mass grows the added mass comes from rest (pump, ambient), momentum is conserved, v' = v/r, and the lost kinetic
+    /// energy KE (1 - 1/r) >= 0 is `massAccretionLoss`; when it shrinks the velocities stay and the outflow carries
+    /// KE (1 - r), booked as the input row `massOutflowKinetic` = -KE (1 - r) <= 0.
+    mutating func applyGasMassUpdate() -> (loss: Double, outflow: Double) {
+        if gas.isEmpty { return (0.0, 0.0) }
+        var loss = 0.0, outflow = 0.0
+        for b in bodies.indices {
+            guard var cell = gas.cell(b), cell.onMolePath else { continue }
+            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
+            if target.inertial != cell.inertialMass {
+                let r = target.inertial / cell.inertialMass
+                var state = bodies[b].kernel.state
+                var kinetic = 0.0
+                for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
+                    kinetic += 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i]
+                    state.inverseMasses[i] /= r
+                    if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
+                }
+                if r > 1.0 { loss += kinetic * (1.0 - 1.0 / r) } else { outflow -= kinetic * (1.0 - r) }
+                bodies[b].kernel.state = state
+                cell.inertialMass = target.inertial
+            }
+            cell.weightRatio = target.weight / target.inertial
+            gas.cells[b] = cell
+        }
+        return (loss, outflow)
+    }
+
+    /// Stored energy of one body at `positions` with the Kernel fill `fill` (the storedEnergy terms that move with the
+    /// fill: shared-cavity row and material energy; start = target = positions, so inertia, drag and D_mat vanish).
+    func storedBodyPotential(body b: Int, fill: Double, positions: [Vec2], h: Double) -> Double {
+        var probe = bodies[b].kernel
+        probe.setGrab(nil)
+        probe.setFill(fill)
+        probe.updateActiveInflationReference(mode: configuration.inflationReferenceMode)
+        var dofByParticle = Array(repeating: -1, count: probe.state.positions.count)
+        var dofCount = 0
+        for particle in dofByParticle.indices where probe.state.inverseMasses[particle] > 0.0 {
+            dofByParticle[particle] = dofCount
+            dofCount += 2
+        }
+        return probe.makeGlobalEnergySystem(
+            positions: positions, inertialTarget: positions, substepStart: positions, h: h, dofByParticle: dofByParticle, dofCount: dofCount,
+            areaCoupling: configuration.areaCoupling, selfContact: .disabled, selfContactKappas: nil, shapeEnergy: configuration.shapeEnergy
+        ).energy
+    }
+
+    /// Step of the one-sided mole stencil of the gas input work, relative to n_std.
+    static let moleDerivativeStep = 1e-6
+
+    /// Gas input work of the mole-path bodies (decision 277 end-point rule with u = n): (dE/dn)(x1; n1) (n1 - n0), E the
+    /// stored energy at x1 with the fill Phi(n), differentiated by the one-sided second-order stencil
+    /// (3 (E(n1) - E(n1 - d)) - (E(n1 - d) - E(n1 - 2d))) / (2d) (differences first, so a flat branch books 0 exactly),
+    /// |d| = min(1e-6 n_std, |n1 - n0| / 2) on the side of n0 (a branch or
+    /// keyframe kink at n1 is approached from the piece's own side). The cell potential G_k does not enter (README: it does
+    /// not depend on x, so for one cell with prescribed n it closes on its own and only matters for transfer, P3-D2).
+    func gasInputWork(x1: [[Vec2]], h: Double, inputs: [WorldGasPieceInput?]) -> Double {
+        var work = 0.0
+        for b in bodies.indices {
+            guard let input = inputs[b], input.total != 0, let cell = gas.cell(b) else { continue }
+            let n0 = cell.moles, n1 = n0 + input.total
+            let d = (n1 > n0 ? 1.0 : -1.0) * min(World.moleDerivativeStep * cell.standardMoles, 0.5 * abs(n1 - n0))
+            func energy(_ n: Double) -> Double { storedBodyPotential(body: b, fill: cell.fill(moles: n), positions: x1[b], h: h) }
+            let e1 = energy(n1), e2 = energy(n1 - d), e3 = energy(n1 - 2.0 * d)
+            work += (3.0 * (e1 - e2) - (e2 - e3)) / (2.0 * d) * (n1 - n0)
+        }
+        return work
+    }
+
+    /// A piece committed at t1 (on the trial): n1 = n0 + input (design D.3 acceptance: finite and positive, which the 95%
+    /// cap guarantees), the input totals, the automatic inflation stop (1.x switches it off at the first substep at or
+    /// above the standard gas goal), the Q24 untie (exactly once per descent below 1%) and the pruned channels. Returns the
+    /// piece's events (also appended to the committed log).
+    mutating func commitGasPiece(_ inputs: [WorldGasPieceInput?], at t1: Double) -> [WorldGasEvent] {
+        if gas.isEmpty { return [] }
+        var events: [WorldGasEvent] = []
+        for b in bodies.indices {
+            // A bypassed body (no input) still gets the stop and untie checks at its unchanged moles.
+            guard var cell = gas.cell(b) else { continue }
+            let input = inputs[b] ?? WorldGasPieceInput()
+            let n1 = cell.moles + input.total
+            precondition(n1.isFinite && n1 > 0.0, "gas moles must stay finite and positive (body \(b))")
+            cell.moles = n1
+            cell.totalInput += max(input.total, 0.0)
+            cell.totalOutput += max(-input.total, 0.0)
+            cell.totalVented += input.vented
+            if cell.autoInflating && n1 >= cell.standardGasGoal { cell.autoInflating = false }
+            let empty = n1 < WorldGasSettings.untieFraction * cell.standardMoles
+                && cell.liquidVolume < WorldGasSettings.untieFraction * cell.registration.standardVolume
+            if empty {
+                if cell.untieArmed {
+                    if cell.tied {
+                        cell.tied = false
+                        events.append(WorldGasEvent(time: t1, body: b, kind: .autoUntie, moles: n1))
+                    }
+                    cell.untieArmed = false
+                }
+            } else {
+                cell.untieArmed = true
+            }
+            gas.cells[b] = cell
+            gas.channels[b].prune(before: t1)
+        }
+        gas.events.append(contentsOf: events)
+        return events
+    }
+
+    /// Readings of every gas body at its committed moles (after `commitGasPiece`).
+    func gasReadings(inputs: [WorldGasPieceInput?]) -> [WorldGasReading] {
+        var readings: [WorldGasReading] = []
+        for b in bodies.indices {
+            guard let cell = gas.cell(b) else { continue }
+            let state = cell.map.state(moles: cell.moles)
+            readings.append(WorldGasReading(
+                body: b, moles: cell.moles, input: inputs[b] ?? WorldGasPieceInput(), branch: state.branch, fill: state.fill,
+                pressure: state.pressure, pressureDelta: state.pressure - gas.settings.ambientPressure,
+                chemicalPotential: state.chemicalPotential, occupancy: cell.occupancy(moles: cell.moles),
+                standardRatio: cell.moles / cell.standardMoles, limitRatio: cell.moles / cell.limitMoles, tied: cell.tied,
+                inertialMass: cell.inertialMass, weightRatio: weightRatio(body: b)
+            ))
+        }
+        return readings
     }
 }

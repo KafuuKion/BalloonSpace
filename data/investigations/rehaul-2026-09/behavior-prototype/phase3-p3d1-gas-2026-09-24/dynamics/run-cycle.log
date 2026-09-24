@@ -1,0 +1,11 @@
+k=0 t=0.008 n=0.01085 fill=0.0699 dP=4493.5 M=0.00303 cross=0 inv=0 residual=2.142e-02 cpu=0.028
+k=60 t=0.508 n=0.64992 fill=0.5000 dP=4410.3 M=0.03065 cross=0 inv=0 residual=6.395e-02 cpu=0.010
+k=120 t=1.008 n=0.64992 fill=0.5000 dP=4410.3 M=0.03065 cross=0 inv=0 residual=6.075e-02 cpu=0.006
+k=180 t=1.508 n=0.69155 fill=0.5298 dP=4517.4 M=0.03154 cross=0 inv=0 residual=5.899e-02 cpu=0.016
+k=240 t=2.008 n=3.14727 fill=0.9999 dP=110326.7 M=0.11594 cross=0 inv=0 residual=6.377e-02 cpu=0.011
+k=300 t=2.508 n=3.12628 fill=0.9997 dP=108957.5 M=0.11533 cross=0 inv=0 residual=6.375e-02 cpu=0.010
+k=360 t=3.008 n=3.05353 fill=0.9993 dP=104215.7 M=0.11396 cross=0 inv=0 residual=6.374e-02 cpu=0.010
+k=420 t=3.508 n=0.00047 fill=0.0096 dP=2119.0 M=0.00282 cross=0 inv=0 residual=-1.594e+00 cpu=0.043
+k=480 t=4.008 n=0.00047 fill=0.0096 dP=2119.0 M=0.00282 cross=0 inv=0 residual=-1.641e+00 cpu=0.009
+k=540 t=4.508 n=0.00047 fill=0.0096 dP=2119.0 M=0.00282 cross=0 inv=0 residual=-1.641e+00 cpu=0.008
+DONE mode=cycle status=completed events=["autoTie@0.0000", "autoUntie@3.5000"]

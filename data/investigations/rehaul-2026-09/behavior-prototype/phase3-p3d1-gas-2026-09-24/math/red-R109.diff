@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2857,7 +2857,7 @@
+ 
+     /// E_hand at body-local `positions`.
+     func energy(positions: [Vec2]) -> Double {
+-        Huber.value((anchor(positions: positions) - target).length, stiffness: stiffness, cap: forceCap)
++        0.5 * stiffness * (anchor(positions: positions) - target).lengthSquared
+     }
+ }
+ 

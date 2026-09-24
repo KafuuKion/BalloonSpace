@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2404,7 +2404,7 @@
+     func pathViolation(x0: [[Vec2]], x: [[Vec2]], from w0: [ExternalFrame], to w1: [ExternalFrame]) -> (reason: WorldStopReason, event: WorldSeedConstraint?)? {
+         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: w0)
+         let path = relativePath(layout: layout, start: x0, end: x, from: w0, to: w1)
+-        if let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
++        if false, let event = earliestSpaceTimeEvent(layout: layout, positions: path.positions, displacements: path.displacements, external: w0) {
+             let constraint = event.point >= 0 ? seedConstraint(layout: layout, event: event, positions: path.positions, displacements: path.displacements) : nil
+             return (.acceptPathContact, constraint)
+         }
