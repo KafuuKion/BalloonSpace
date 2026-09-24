@@ -23,6 +23,8 @@
 |边界阻力批1（scratch动态实测）|`claude/v2-drag-b1-2026-09-24`|完成（`0e6b8ad`，独立核查可信度高）：BD1迎风凹陷在窗口内（notes 1m/s 0.47mm、3m/s 3.1mm，round 0.26至0.34mm），BD3、BD4、BD7成立，CPU约+3%；风向标转向实测（1m/s round摆7次约12s静定），短暂移动后停手持续自转（round停后10s再转342°）。G2已请示需求方，裁决见Q62|
 |边界阻力实施（BFD加增补A）|`claude/v2-bfd-impl-2026-09-24`，基点`9770cc8`|运行中（`wf_101ed08d-470`）：设计增补A（低速粘性阻尼含切向、两个旋转设置项的朝向保持势）与审查修订，再实施设计批2与批3加增补，审查、核验与定向修复；全量由编排者重跑|
 |提前并行四轨（需求方2026-09-24同意）|`claude/v2-perf-struct-2026-09-24`、`claude/v2-integ-design-2026-09-24`、`claude/v2-ssf-swift-2026-09-24`、`claude/v2-preview-2026-09-24`，基点`32e8405`|运行中（`wf_837b6153-73f`）：多球结构性性能（剖析与scratch原型、成本上限选项）；产品接入设计（`docs/handoff/v2-product-integration-design-2026-09-24.md`）；SSF生成器与认证器的Swift移植（含总孔份额与κ修正）；2.x动态预览视频（产品离屏渲染出MP4，供提前目检）；各带审查与修复|
+|单腔局部充盈分配设计（Q63）|`claude/v2-localfill-design-2026-09-24`，基点`bad3595`|运行中（`wf_2cee5587-80d`）：三个独立角度（充盈前沿、准静态能量最小化、参考几何路径）、两位评审、综合成`docs/handoff/v2-single-cavity-local-fill-design-2026-09-24.md`、对抗审查与修订；只写设计|
+|1.x与2.x差异文档|`claude/v2-diffdoc-2026-09-24`，基点`bf49677`|运行中（`wf_a6d20afd-3c2`）：汇编`docs/v2-vs-v1-differences.md`第一版（按主题的差异条目与「已知的2.x未达项」），完整性审查后修订|
 
 需求方2026-09-23晚锁屏离席至次日：期间只做离屏测试（命令行编译、数值运行、Python出图后按文件查看），不调用Chrome或任何浏览器，不截屏、不启动需要显示的App、不做nextDrawable或EDR显示侧测试。
 
