@@ -313,7 +313,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     var velocities = (0..<11).map { _ in Vec2(x: (random.next() - 0.5) * 2e-4, y: (random.next() - 0.5) * 2e-4) }
     velocities[5] = Vec2(x: 0.0, y: -1.5e-3)
     var kernelA = try notchKernel(velocities: velocities)
-    var worldA = try World(bodies: [kernelA], configuration: WorldConfiguration(areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear, newtonStart: .committedStart))
+    var worldA = try World(bodies: [kernelA], configuration: WorldConfiguration(boundaryDrag: .decision270, areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear, newtonStart: .committedStart))
     var notchReasons: [String] = []
     var notchSelfRows = 0
     for substep in 0..<6 {
@@ -337,7 +337,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     let fanVelocities = (0..<13).map { i in Vec2(x: 0.05 * sin(Double(i)), y: 0.05 * cos(Double(i))) }
     var kernelB = try fanKernel(boundary: square, center: Vec2(x: 0.05, y: 0.05), mu: 60.0, mass: 1e-3, velocities: fanVelocities, fixed: [0], airDrag: 2e-3, tau: 0.04)
     kernelB.setGrab(GrabConstraint(vertex: 6, target: Vec2(x: 0.12, y: 0.11)))
-    var worldB = try World(bodies: [kernelB], configuration: WorldConfiguration(newtonStart: .committedStart, inputHoldMode: true))
+    var worldB = try World(bodies: [kernelB], configuration: WorldConfiguration(boundaryDrag: .decision270, newtonStart: .committedStart, inputHoldMode: true))
     for frame in 0..<3 {
         let target = Vec2(x: 0.1 + 0.01 * Double(frame + 1), y: 0.1 + 0.005 * Double(frame + 1))
         kernelB.setGrab(GrabConstraint(vertex: 6, target: target))
@@ -363,7 +363,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     let grabStart = asset.normal[grabVertex]
     let direction = (nearCenter - grabStart) / (nearCenter - grabStart).length
     var kernelC = try assetKernel(asset, totalMass: mass.totalMass, airDrag: mass.airDrag, fixed: [84, 83])
-    var worldC = try World(bodies: [kernelC], configuration: WorldConfiguration(newtonStart: .committedStart, inputHoldMode: true))
+    var worldC = try World(bodies: [kernelC], configuration: WorldConfiguration(boundaryDrag: .decision270, newtonStart: .committedStart, inputHoldMode: true))
     var controlC = kernelC
     var notesSubsteps = 0
     var notesOuter = 0
@@ -534,7 +534,7 @@ private func twoRoundWorld(_ asset: ProbeAsset, muScaleB: Double = 1.0, swap: Bo
     // world built from the unflattened states and then evaluating the contact functions on the flattened positions.
     let legalA = try assetKernel(asset)
     let legalB = try assetKernel(asset, positions: asset.materialNormal.map { $0 + Vec2(x: 1.0, y: 0.0) }, muScale: muScaleB)
-    let world = try World(bodies: swap ? [legalB, legalA] : [legalA, legalB])
+    let world = try World(bodies: swap ? [legalB, legalA] : [legalA, legalB], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let layout = world.makeLayout(bodyIndices: [0, 1])
     let positions = world.islandPositions(layout: layout, bodyPositions: swap ? [b.state.positions, a.state.positions] : [a.state.positions, b.state.positions])
     return (world, layout, positions)
@@ -759,7 +759,7 @@ private func testW7CollinearSplitCancellation() throws {
     let obstacle = KinematicPolyline(vertices: [Vec2(x: 5e-3, y: 0.0), Vec2(x: -5e-3, y: 0.0), Vec2(x: -5e-3, y: -5e-3), Vec2(x: 5e-3, y: -5e-3)])
     var energies: [Double] = []
     for spacing in [1.0, 5e-3, 1e-3, 1e-4, 0.37e-3] {
-        let world = try World(bodies: [body], configuration: WorldConfiguration(kinematicQuadratureSpacing: spacing, obstacles: [obstacle]))
+        let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, kinematicQuadratureSpacing: spacing, obstacles: [obstacle]))
         let layout = world.makeLayout(bodyIndices: [0])
         let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
         let contribution = World.sourceContact(
@@ -781,7 +781,7 @@ private func testW8JointSchurMatchesDense() throws {
     let lower = [(-3.0, -5.0), (3.0, -5.0), (3.0, -0.5), (1.3, -0.5), (0.4, -0.5), (-1.0, -0.5), (-3.0, -0.5)].map { Vec2(x: $0.0, y: $0.1) * hContact }
     let fanVelocities = (0..<8).map { i in Vec2(x: 2e-4 * cos(Double(i)), y: 3e-4 * sin(Double(i) + 1.0)) }
     let fan = try fanKernel(boundary: lower, center: Vec2(x: 0.0, y: -2.75 * hContact), mass: 2e-9, velocities: fanVelocities, airDrag: 1e-12, tau: 0.04)
-    let world = try World(bodies: [notch, fan])
+    let world = try World(bodies: [notch, fan], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let layout = world.makeLayout(bodyIndices: [0, 1])
     let h = 1.0 / 240.0
     let starts = [notch.state.positions, fan.state.positions]
@@ -839,7 +839,7 @@ private func testW9GroundDerivatives() throws {
     let boundary = bottom + [Vec2(x: 10.0 * hContact, y: 20.0 * hContact), Vec2(x: 0.0, y: 20.0 * hContact)]
     let body = try fanKernel(boundary: boundary, center: Vec2(x: 5.0 * hContact, y: 10.0 * hContact), mu: 3.0, fixed: [3])
     let ground = Ground(y: 0.0)
-    let world = try World(bodies: [body], configuration: WorldConfiguration(ground: ground))
+    let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: ground))
     let layout = world.makeLayout(bodyIndices: [0])
     let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
     let contact = world.groundContact(layout: layout, positions: positions, body: 0, ground: ground)
@@ -878,7 +878,7 @@ private func testW9GroundDerivatives() throws {
     try expect(gradientError <= 1e-6 * gradientScale, "ground gradient FD: \(gradientError / gradientScale)")
     try expect(hessianError <= 1e-5, "ground Hessian FD: \(hessianError)")
     let (system, counts) = world.assemble(layout: layout, positions: positions, substepStart: [body.state.positions], inertialTarget: [body.state.positions], h: 1.0 / 240.0)
-    let groundFree = WorldConfiguration()
+    let groundFree = WorldConfiguration(boundaryDrag: .decision270)
     let plain = try World(bodies: [body], configuration: groundFree)
     let (plainSystem, _) = plain.assemble(layout: plain.makeLayout(bodyIndices: [0]), positions: positions, substepStart: [body.state.positions], inertialTarget: [body.state.positions], h: 1.0 / 240.0)
     try expect(system.baseDiagonal == plainSystem.baseDiagonal && system.baseGradient == plainSystem.baseGradient, "ground must not enter K0 or baseGradient")
@@ -910,7 +910,7 @@ private func testW10GroundAndFlatWallScale() throws {
     var lines: [String] = []
     for (label, bodySpacing, wallOffset, wallSpacing) in [("aligned", s, 0.0, s), ("half-offset", s, 0.5 * s, s), ("wall-2x-denser", s, 0.0, 0.5 * s)] {
         let body = try fanKernel(boundary: rectangleBoundary(spacing: bodySpacing), center: Vec2(x: 0.5 * length, y: d + 0.5 * height), mu: mu)
-        let groundWorld = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+        let groundWorld = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)))
         let groundLayout = groundWorld.makeLayout(bodyIndices: [0])
         let groundPositions = groundWorld.islandPositions(layout: groundLayout, bodyPositions: [body.state.positions])
         let groundEnergy = groundWorld.groundContact(layout: groundLayout, positions: groundPositions, body: 0, ground: Ground(y: 0.0)).energy
@@ -919,7 +919,7 @@ private func testW10GroundAndFlatWallScale() throws {
             Vec2(x: length + margin + wallOffset, y: 0.0), Vec2(x: -margin + wallOffset, y: 0.0),
             Vec2(x: -margin + wallOffset, y: -0.05), Vec2(x: length + margin + wallOffset, y: -0.05),
         ])
-        let wallWorld = try World(bodies: [body], configuration: WorldConfiguration(kinematicQuadratureSpacing: wallSpacing, obstacles: [wall]))
+        let wallWorld = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, kinematicQuadratureSpacing: wallSpacing, obstacles: [wall]))
         let wallLayout = wallWorld.makeLayout(bodyIndices: [0])
         let wallPositions = wallWorld.islandPositions(layout: wallLayout, bodyPositions: [body.state.positions])
         let forward = World.sourceContact(
@@ -944,7 +944,7 @@ private func testW10GroundAndFlatWallScale() throws {
 private func testW11InitialLegality() throws {
     let ring = try annulusKernel(center: .zero, outerRadius: 0.05, innerRadius: 0.03, count: 24)
     let inHole = try fanKernel(boundary: circle(center: Vec2(x: 0.005, y: 0.0), radius: 0.01, count: 12), center: Vec2(x: 0.005, y: 0.0))
-    _ = try World(bodies: [ring, inHole])
+    _ = try World(bodies: [ring, inHole], configuration: WorldConfiguration(boundaryDrag: .decision270))
     var outcomes = ["hole: legal"]
     func expectThrow(_ label: String, _ expected: WorldInputError, _ make: () throws -> World) throws {
         do {
@@ -956,19 +956,19 @@ private func testW11InitialLegality() throws {
         }
     }
     let inMaterial = try fanKernel(boundary: circle(center: Vec2(x: 0.04, y: 0.0), radius: 0.004, count: 10), center: Vec2(x: 0.04, y: 0.0))
-    try expectThrow("material nesting", .materialContainment(inner: 1, outer: 0)) { try World(bodies: [ring, inMaterial]) }
+    try expectThrow("material nesting", .materialContainment(inner: 1, outer: 0)) { try World(bodies: [ring, inMaterial], configuration: WorldConfiguration(boundaryDrag: .decision270)) }
     let big = try fanKernel(boundary: circle(center: .zero, radius: 0.1, count: 16), center: .zero)
     let small = try fanKernel(boundary: circle(center: Vec2(x: 0.02, y: 0.0), radius: 0.01, count: 10), center: Vec2(x: 0.02, y: 0.0))
-    try expectThrow("full nesting without hole", .materialContainment(inner: 1, outer: 0)) { try World(bodies: [big, small]) }
+    try expectThrow("full nesting without hole", .materialContainment(inner: 1, outer: 0)) { try World(bodies: [big, small], configuration: WorldConfiguration(boundaryDrag: .decision270)) }
     let overlap = try fanKernel(boundary: circle(center: Vec2(x: 0.15, y: 0.0), radius: 0.1, count: 16), center: Vec2(x: 0.15, y: 0.0))
-    try expectThrow("boundary intersection", .boundariesIntersect(first: 0, second: 1)) { try World(bodies: [big, overlap]) }
+    try expectThrow("boundary intersection", .boundariesIntersect(first: 0, second: 1)) { try World(bodies: [big, overlap], configuration: WorldConfiguration(boundaryDrag: .decision270)) }
     let box = KinematicPolyline(vertices: [Vec2(x: -0.2, y: -0.2), Vec2(x: 0.2, y: -0.2), Vec2(x: 0.2, y: 0.2), Vec2(x: -0.2, y: 0.2)])
-    try expectThrow("inside external polygon", .bodyInsideObstacle(body: 0, obstacle: 0)) { try World(bodies: [small], configuration: WorldConfiguration(obstacles: [box])) }
+    try expectThrow("inside external polygon", .bodyInsideObstacle(body: 0, obstacle: 0)) { try World(bodies: [small], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [box])) }
     let crossingBox = KinematicPolyline(vertices: [Vec2(x: 0.025, y: -0.02), Vec2(x: 0.05, y: -0.02), Vec2(x: 0.05, y: 0.02), Vec2(x: 0.025, y: 0.02)])
-    try expectThrow("external polygon crossing the boundary", .obstacleIntersectsBody(obstacle: 0, body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(obstacles: [crossingBox])) }
+    try expectThrow("external polygon crossing the boundary", .obstacleIntersectsBody(obstacle: 0, body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [crossingBox])) }
     let pebble = KinematicPolyline(vertices: [Vec2(x: -0.05, y: -0.005), Vec2(x: -0.04, y: -0.005), Vec2(x: -0.045, y: 0.005)])
-    try expectThrow("external polygon inside the material", .obstacleInsideBodyMaterial(obstacle: 0, body: 0)) { try World(bodies: [big], configuration: WorldConfiguration(obstacles: [pebble])) }
-    try expectThrow("below ground", .bodyBelowGround(body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(ground: Ground(y: -0.005))) }
+    try expectThrow("external polygon inside the material", .obstacleInsideBodyMaterial(obstacle: 0, body: 0)) { try World(bodies: [big], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [pebble])) }
+    try expectThrow("below ground", .bodyBelowGround(body: 0)) { try World(bodies: [small], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: -0.005))) }
     print("W11 " + outcomes.joined(separator: "; "))
 }
 
@@ -989,11 +989,11 @@ private func testW12IslandMergeOnPathOverlap() throws {
     let b = try fanKernel(boundary: square(x0: 0.012), center: Vec2(x: 0.017, y: 0.005), mu: 60.0, mass: 1e-4)
     // Grab on A's right mid vertex toward a target 4 mm inside B; y = x0, so the initial x0/y boxes are 2 mm apart.
     a.setGrab(GrabConstraint(vertex: 3, target: Vec2(x: 0.016, y: 0.005), compliance: 1e-3))
-    var alone = try World(bodies: [a])
+    var alone = try World(bodies: [a], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let aloneResult = alone.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
     let aloneReach = alone.bodies[0].kernel.state.positions[3].x
     try expect(aloneResult.stopReason.isSuccess && aloneReach > 0.012, "A alone must travel past B's boundary to exercise the merge: x=\(aloneReach)")
-    var world = try World(bodies: [a, b])
+    var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let result = world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
     let segment = result.segments[0]
     try expect(result.stopReason.isSuccess, "merged island must solve: \(result.stopReason)")
@@ -1072,7 +1072,7 @@ private func testW13NaiveBaselineCannotAdvance() throws {
     let speed = 0.2
     let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: speed, y: 0.0))
     let advance = speed * hSegment
-    var naive = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0))
+    var naive = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0))
     let x0 = naive.bodies[0].kernel.state.positions
     let w1 = naive.externalFrames(at: hSegment)
     let startViolation = naive.endStateViolation([x0], external: w1)
@@ -1084,10 +1084,10 @@ private func testW13NaiveBaselineCannotAdvance() throws {
     let before = stateSnapshot(naive)
     let naiveResult = naive.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(naiveResult.stopReason == .infeasibleStart && stateSnapshot(naive) == before, "naive start must be rejected without advancing: \(naiveResult.stopReason)")
-    var naiveSplit = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], newtonStart: .committedStart))
+    var naiveSplit = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], newtonStart: .committedStart))
     let splitResult = naiveSplit.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(!splitResult.stopReason.isSuccess && naiveSplit.time == 0.0, "halving to depth 3 must not rescue the naive start: \(splitResult.stopReason) time \(naiveSplit.time)")
-    var seeded = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], maxSplitDepth: 0))
+    var seeded = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], maxSplitDepth: 0))
     let seededResult = seeded.step(dt: hSegment, substeps: 1, gravity: .zero)
     try expect(seededResult.stopReason.isSuccess, "seeded segment must advance: \(seededResult.stopReason)")
     let segment = seededResult.segments[0]
@@ -1104,7 +1104,7 @@ private func testW14SeedProperties() throws {
     let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: -0.05, y: 0.01), count: 17), tau: 0.04)
     let gap = 0.5 * hContact
     let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 0.2, y: 0.0))
-    let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
     let x0 = world.bodies[0].kernel.state.positions
     let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
     let w0 = world.committedExternal
@@ -1156,7 +1156,7 @@ private func testW15SustainedPush() throws {
     let speed = 0.2
     let face = -radius - gap
     let wall = movingRectangle(x0: face - 0.02, x1: face, y0: -0.05, y1: 0.05, velocity: Vec2(x: speed, y: 0.0))
-    var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
     let masses = world.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
     let totalMass = masses.reduce(0.0, +)
     func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
@@ -1226,7 +1226,7 @@ private func testW16AtomicSeedFailure() throws {
     let speed = 1.5
     let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: speed))
     let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -speed))
-    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [lower, upper], inputHoldMode: true))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [lower, upper], inputHoldMode: true))
     world.setFill(0.7, body: 0)
     let before = stateSnapshot(world)
     let result = world.step(dt: hSegment, substeps: 1, gravity: .zero)
@@ -1254,7 +1254,7 @@ private func testW17RelativeCCDTunneling() throws {
     let strip = try stripKernel(rail0: rail0, rail1: rail1)
     let travel = 3e-3
     let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: travel / hSegment, y: 0.0))
-    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate]))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [plate]))
     let x0 = strip.state.positions
     let w0 = world.committedExternal
     let w1 = world.externalFrames(at: hSegment)
@@ -1288,13 +1288,13 @@ private func testW18KeyframeInsideSegment() throws {
         vertices: [Vec2(x: -1.5e-3, y: -0.01), Vec2(x: -0.5e-3, y: -0.01), Vec2(x: -0.5e-3, y: 0.03), Vec2(x: -1.5e-3, y: 0.03)],
         keyframes: [KinematicKeyframe(time: 0.0, offset: .zero), KinematicKeyframe(time: 0.5 * hSegment, offset: Vec2(x: reach, y: 0.0)), KinematicKeyframe(time: hSegment, offset: .zero)]
     )
-    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate]))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [plate]))
     let cuts = world.interiorKeyframeTimes(from: 0.0, to: hSegment)
     try expect(cuts == [0.5 * hSegment], "the interior keyframe must cut the segment: \(cuts)")
     // Rounding guard: 240 substeps of 1/240 s end 2.3e-15 s before a keyframe at 1 s (D1); that keyframe is no cut.
     var accumulated = 0.0
     for _ in 0..<240 { accumulated += hSegment }
-    let stopping = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [movingRectangle(x0: -1.0, x1: -0.5, y0: -1.0, y1: 1.0, velocity: Vec2(x: 1.0, y: 0.0))]))
+    let stopping = try World(bodies: [strip], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [movingRectangle(x0: -1.0, x1: -0.5, y0: -1.0, y1: 1.0, velocity: Vec2(x: 1.0, y: 0.0))]))
     let nearEnd = stopping.interiorKeyframeTimes(from: accumulated - hSegment, to: accumulated) + stopping.interiorKeyframeTimes(from: accumulated, to: accumulated + hSegment)
     let straddle = stopping.interiorKeyframeTimes(from: 1.0 - 0.5 * hSegment, to: 1.0 + 0.5 * hSegment)
     try expect(accumulated != 1.0 && nearEnd.isEmpty && straddle == [1.0], "a keyframe at rounding distance from a segment end must not cut, a mid-segment one must: \(accumulated) \(nearEnd) \(straddle)")
@@ -1321,7 +1321,7 @@ private func testW19HoleRingCCD() throws {
         boundary: circle(center: Vec2(x: start, y: 0.0), radius: radius, count: 12), center: Vec2(x: start, y: 0.0), mu: 60.0, mass: 1e-4,
         velocities: Array(repeating: Vec2(x: 1e-3 / hSegment, y: 0.0), count: 13)
     )
-    var world = try World(bodies: [ring, small])
+    var world = try World(bodies: [ring, small], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let rings = world.bodies[0].kernel.reference.rings
     let x0 = world.bodies.map(\.kernel.state.positions)
     let y = world.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
@@ -1380,14 +1380,14 @@ private func testW21AcceptanceChecks() throws {
     func translated(_ d: Vec2) -> [Vec2] { x0.map { $0 + d } }
     // (a) End state wholly inside a static box: no edge crosses the box, only the point-in-polygon test sees it.
     let box = KinematicPolyline(vertices: [Vec2(x: 0.02, y: -0.02), Vec2(x: 0.06, y: -0.02), Vec2(x: 0.06, y: 0.02), Vec2(x: 0.02, y: 0.02)])
-    let boxed = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [box]))
+    let boxed = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [box]))
     let inside = translated(Vec2(x: 0.04, y: 0.0))
     try expect(!World.ringSetsIntersect([Ring(indices: Array(box.vertices.indices), role: .outer)], box.vertices, body.reference.rings, inside), "fixture (a): no edge may cross the box")
     let a = boxed.acceptanceViolation(x0: [x0], x: [inside], from: boxed.committedExternal, to: boxed.committedExternal)
     try expect(a?.reason == .obstacleIntersection, "an end state inside the obstacle must be rejected by the end-state check: \(String(describing: a?.reason))")
     // (b) End state past a thin static plate: the end is legal, only the space-time path CCD sees the crossing.
     let plate = KinematicPolyline(vertices: [Vec2(x: 0.008, y: -0.02), Vec2(x: 0.009, y: -0.02), Vec2(x: 0.009, y: 0.02), Vec2(x: 0.008, y: 0.02)])
-    let plated = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [plate]))
+    let plated = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [plate]))
     let past = translated(Vec2(x: 0.02, y: 0.0))
     try expect(plated.endStateViolation([past]) == nil, "fixture (b): the end state must be legal")
     let b = plated.acceptanceViolation(x0: [x0], x: [past], from: plated.committedExternal, to: plated.committedExternal)
@@ -1395,7 +1395,7 @@ private func testW21AcceptanceChecks() throws {
     // (c) x = A x0 with A = diag(-1, -4): the end polygon is legal with the same orientation (det A = 4), but along the
     // straight path det((1-t)I + tA) = (1-2t)(1-5t) < 0 for 0.2 < t < 0.5, so every triangle inverts on the way. Self
     // contact is off so that the collapse is not reported first by the path CCD.
-    let free = try World(bodies: [body], configuration: WorldConfiguration(selfContact: .disabled))
+    let free = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, selfContact: .disabled))
     let mapped = x0.map { Vec2(x: -$0.x, y: -4.0 * $0.y) }
     try expect(free.endStateViolation([mapped]) == nil, "fixture (c): the mapped end state must be legal")
     let c = free.acceptanceViolation(x0: [x0], x: [mapped], from: [], to: [])
@@ -1413,7 +1413,7 @@ private func testW22SeedTriangleAndSplit() throws {
     let gap = 0.5 * hContact
     let travel = 3e-3
     let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: travel / hSegment, y: 0.0), stop: hSegment)
-    var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
     let x0 = world.bodies[0].kernel.state.positions
     let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
     // The wall covers 3 mm of a 5 mm radius in one segment; projecting only the constrained points drags the wall-side
@@ -1434,7 +1434,7 @@ private func testW22SeedTriangleAndSplit() throws {
 // MARK: W23 two moving bodies: seed constraints on both sides, a successful split, a polyline-certified unsplit segment
 // and post-Newton atomicity
 
-private func twoFanWorld(relativeSpeed: Double, configuration: WorldConfiguration = WorldConfiguration()) throws -> World {
+private func twoFanWorld(relativeSpeed: Double, configuration: WorldConfiguration = WorldConfiguration(boundaryDrag: .decision270)) throws -> World {
     let radius = 0.005
     let ca = Vec2(x: -radius - 0.25 * hContact, y: 0.0)
     let cb = Vec2(x: radius + 0.25 * hContact, y: 0.001)
@@ -1485,7 +1485,7 @@ private func testW23TwoBodySeedAtomicitySplit() throws {
     // (iii) The next unsplit segment passes the seed and Newton; its straight chord (x0,W0)->(x,W1) reaches contact, and
     // before the polyline certificate (W37) this rejected it. The solver polyline x0 -> z -> Newton iterates -> x is
     // contact-free, so the piece is now accepted unsplit and the chord rejection only remains as the first check.
-    var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: WorldConfiguration(maxSplitDepth: 0))
+    var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: WorldConfiguration(boundaryDrag: .decision270, maxSplitDepth: 0))
     let x0Strict = strict.bodies.map(\.kernel.state.positions)
     let accepted = strict.step(dt: hSegment, substeps: 1, gravity: .zero)
     let chord = strict.acceptanceViolation(x0: x0Strict, x: strict.bodies.map(\.kernel.state.positions), from: [], to: [])
@@ -1500,7 +1500,7 @@ private func testW23TwoBodySeedAtomicitySplit() throws {
     let rail0 = (0...4).map { Vec2(x: 0.0, y: Double($0) * 0.005) }
     let strip = try stripKernel(rail0: rail0, rail1: rail0.map { $0 + Vec2(x: 1e-3, y: 0.0) })
     let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0))
-    var naive = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [plate], newtonStart: .committedStart, maxSplitDepth: 0))
+    var naive = try World(bodies: [strip], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [plate], newtonStart: .committedStart, maxSplitDepth: 0))
     let before = stateSnapshot(naive)
     let rejected = naive.step(dt: hSegment, substeps: 1, gravity: Vec2(x: 0.0, y: -9.81))
     try expect(rejected.stopReason == .acceptPathContact && rejected.failure?.failingEvent != nil, "the swept committed-start segment must be rejected after Newton: \(rejected.stopReason)")
@@ -1515,7 +1515,7 @@ private func testW24GroundSeed() throws {
     let center = Vec2(x: 0.0, y: radius + 0.5 * hContact)
     let body = try fanKernel(boundary: circle(center: center, radius: radius, count: 16), center: center, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.05, y: -0.3), count: 17), tau: 0.04)
     let gravity = Vec2(x: 0.0, y: -9.81)
-    var world = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)))
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)))
     let x0 = world.bodies[0].kernel.state.positions
     let y = world.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: gravity)
     let seed = world.feasibleSeed(x0: [x0], y: [y], from: [], to: [])
@@ -1592,7 +1592,7 @@ private func testW25SeedProjectionMetric() throws {
     let cb = Vec2(x: radius + 0.25 * hContact, y: 0.001)
     let bodyA = try fanKernel(boundary: circle(center: ca, radius: radius, count: 16), center: ca, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: 17))
     let bodyB = try fanKernel(boundary: circle(center: cb, radius: radius, count: 16), center: cb, mu: 60.0, mass: 1e-4, fixed: [7, 8, 9])
-    var world = try World(bodies: [bodyA, bodyB])
+    var world = try World(bodies: [bodyA, bodyB], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let x0 = world.bodies.map(\.kernel.state.positions)
     let y = world.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
     let seed = world.feasibleSeed(x0: x0, y: y, from: [], to: [])
@@ -1608,7 +1608,7 @@ private func testW25SeedProjectionMetric() throws {
     // projection of y onto the recorded two-sided constraints, which differs from the unit-metric projection.
     let light = try fanKernel(boundary: circle(center: ca, radius: radius, count: 16), center: ca, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.25, y: 0.0), count: 17), tau: 0.04)
     let heavy = try fanKernel(boundary: circle(center: cb, radius: radius, count: 16), center: cb, mu: 60.0, mass: 4e-4, velocities: Array(repeating: Vec2(x: -0.25, y: 0.0), count: 17), tau: 0.04)
-    let pair = try World(bodies: [light, heavy])
+    let pair = try World(bodies: [light, heavy], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let px0 = pair.bodies.map(\.kernel.state.positions)
     let py = pair.bodies.map { $0.kernel.globalInertialTarget(h: hSegment, gravity: .zero) }
     let pairSeed = pair.feasibleSeed(x0: px0, y: py, from: [], to: [])
@@ -1665,7 +1665,7 @@ private func testW26LedgerRefinement() throws {
         let boundary = circle(center: .zero, radius: radius, count: 16)
         let velocities = (boundary + [.zero]).map { Vec2(x: 0.01 * $0.x / radius + 0.1, y: -0.01 * $0.y / radius) }
         let body = try fanKernel(boundary: boundary, center: .zero, mu: 60.0, mass: 0.1, velocities: velocities, airDrag: 0.1, tau: 0.04)
-        var world = try World(bodies: [body])
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
         let masses = world.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
         func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
         let kinetic0 = kinetic()
@@ -1771,7 +1771,7 @@ private func testW27WindowPolygon() throws {
 }
 
 /// World with one window and the World with the same polygon as a static polyline (no broad phase), one fan body each.
-private func windowAndPolylineWorlds(window: KinematicWindow, body: Kernel, configuration: WorldConfiguration = WorldConfiguration()) throws -> (World, World) {
+private func windowAndPolylineWorlds(window: KinematicWindow, body: Kernel, configuration: WorldConfiguration = WorldConfiguration(boundaryDrag: .decision270)) throws -> (World, World) {
     var windowed = configuration
     windowed.windows = [window]
     var plain = configuration
@@ -1898,7 +1898,7 @@ private func testW28WindowBroadPhase() throws {
             if layout.bodyTargets[0].edges.allSatisfy({ min(window.signedDistance(path.positions[$0.a], windowRect), window.signedDistance(path.positions[$0.b], windowRect)) - 0.5 * (path.positions[$0.b] - path.positions[$0.a]).length > World.windowBand }) { farStarts += 1 }
             // Moving window, static body: the window's own motion enters the margin.
             let moving = KinematicWindow(radius: radius, keyframes: [WindowKeyframe(time: 0.0, rectangle: windowRect), WindowKeyframe(time: 1.0, rectangle: windowRect - WindowRectangle(left: normal.x, right: normal.x, bottom: normal.y, top: normal.y) * (-travel))])
-            guard let movingWorld = try? World(bodies: [body], configuration: WorldConfiguration(windows: [moving])) else { continue }
+            guard let movingWorld = try? World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [moving])) else { continue }
             let movingLayout = movingWorld.makeLayout(bodyIndices: [0])
             let movingPath = movingWorld.relativePath(layout: movingLayout, start: [body.state.positions], end: [body.state.positions], from: movingWorld.committedExternal, to: movingWorld.externalFrames(at: 1.0))
             let movingEvent = movingWorld.earliestSpaceTimeEvent(layout: movingLayout, positions: movingPath.positions, displacements: movingPath.displacements)
@@ -1941,7 +1941,7 @@ private func testW29WindowCornerBarrier() throws {
         var lines: [String] = []
         for gap in [0.8, 0.4, 0.1, 1e-2, 1e-3, 1e-4].map({ $0 * hContact }) {
             let window = staticWindow(radius: radius, rect: cornerWindowRectangle(a: a, radius: radius, gap: gap))
-            let world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+            let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
             let frames = world.committedExternal
             let layout = world.makeLayout(bodyIndices: [0])
             let positions = world.islandPositions(layout: layout, bodyPositions: [body.state.positions])
@@ -1965,7 +1965,7 @@ private func testW29WindowCornerBarrier() throws {
             func energy(bodyShift: Double, windowShift: Double) throws -> Double {
                 let shifted = body.state.positions.enumerated().map { $0.offset < 2 ? $0.element + n * bodyShift : $0.element }
                 let moved = staticWindow(radius: radius, rect: cornerWindowRectangle(a: a, radius: radius, gap: gap + windowShift))
-                let w = try World(bodies: [body], configuration: WorldConfiguration(windows: [moved]))
+                let w = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [moved]))
                 return w.externalEnergy(positions: [shifted], external: w.committedExternal, obstacle: 0)
             }
             let fdBody = (try energy(bodyShift: step, windowShift: 0.0) - energy(bodyShift: -step, windowShift: 0.0)) / (2.0 * step)
@@ -1997,7 +1997,7 @@ private func testW30WindowCornerPush() throws {
         let travel = -speed * 0.1
         let shift = WindowRectangle(left: n.x, right: n.x, bottom: n.y, top: n.y) * travel
         let window = KinematicWindow(radius: radius, keyframes: [WindowKeyframe(time: 0.0, rectangle: start), WindowKeyframe(time: 0.1, rectangle: start + shift)])
-        var world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
         let mid0 = (body.state.positions[0] + body.state.positions[1]) * 0.5
         var minimumGap = Double.infinity
         var maxRows = 0
@@ -2087,7 +2087,7 @@ private func testW31WindowResizeGeometry() throws {
         // split) and only I(W->A) jumps; the jump is the booked resample energy of the World below.
         let rect = window.rectangle(at: 0.5)
         let body = try slabBelowBottomEdge(rect, u: 0.63, gap: 0.5 * hContact)
-        let world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
         let old = [splitFrame(window, at: 0.5, interval: 1)]
         let new = [splitFrame(window, at: 0.5, interval: 2)]
         try expect(old[0].corners.map { old[0].nodes[$0] } == new[0].corners.map { new[0].nodes[$0] } && old[0].nodes.count < new[0].nodes.count, "the re-split must keep the polygon and add nodes")
@@ -2113,7 +2113,7 @@ private func testW32WindowResizeWorkLedger() throws {
         // Slab fixed at x under the bottom edge, 0.7 of the way along it at t = 0.2, gap 0.4h: the bottom-edge nodes slide
         // past its corners and their weights grow as the window widens.
         let body = try slabBelowBottomEdge(window.rectangle(at: 0.2), u: 0.7, gap: 0.4 * hContact)
-        let world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
         let x = [body.state.positions]
         func frame(_ t: Double) -> ExternalFrame { splitFrame(window, at: t, interval: 1) }
         func energy(_ t: Double) -> Double { world.externalEnergy(positions: x, external: [frame(t)], obstacle: 0) }
@@ -2164,7 +2164,7 @@ private func testW32WindowResizeWorkLedger() throws {
                        Vec2(x: windowRect.left - 0.4 * hContact, y: 0.0), Vec2(x: windowRect.left - 0.4 * hContact - 0.005, y: 0.0)],
             center: Vec2(x: windowRect.left - 0.4 * hContact - 0.0025, y: -0.015), mu: 60.0, mass: 1e-4
         )
-        let leftWorld = try World(bodies: [leftSlab], configuration: WorldConfiguration(windows: [window]))
+        let leftWorld = try World(bodies: [leftSlab], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
         let leftX = [leftSlab.state.positions]
         let leftEnergy = leftWorld.externalEnergy(positions: leftX, external: [frame(0.2)], obstacle: 0)
         let leftWork = leftWorld.pathExternalWork(x0: leftX, x1: leftX, from: [frame(0.2)], to: [frame(0.2 + h)], obstacle: 0)
@@ -2196,7 +2196,7 @@ private func testW32WindowResizeWorkLedger() throws {
         let r0 = shrinking.rectangle(at: 0.2)
         let slabCenter = r0.right - 0.0005 - 0.015
         let retreatSlab = try slabBelowBottomEdge(r0, u: (slabCenter - r0.left) / (r0.right - r0.left), gap: 0.4 * hContact)
-        let retreatWorld = try World(bodies: [retreatSlab], configuration: WorldConfiguration(windows: [shrinking]))
+        let retreatWorld = try World(bodies: [retreatSlab], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [shrinking]))
         let retreatX = [retreatSlab.state.positions]
         let s0 = splitFrame(shrinking, at: 0.2, interval: 1), s1 = splitFrame(shrinking, at: 0.2 + h, interval: 1)
         let retreatExact = retreatWorld.externalEnergy(positions: retreatX, external: [s1], obstacle: 0) - retreatWorld.externalEnergy(positions: retreatX, external: [s0], obstacle: 0)
@@ -2221,7 +2221,7 @@ private func testW33WindowResizeStep() throws {
         }
         let window = KinematicWindow(radius: radius, keyframes: keyframes)
         let body = try slabAboveTopEdge(windowRect, u: 0.5, gap: 0.5 * hContact, mass: 1e-4)
-        var world = try World(bodies: [body], configuration: WorldConfiguration(windows: [window]))
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, windows: [window]))
         let masses = world.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
         func kinetic() -> Double { zip(world.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
         for frame in 0..<60 {
@@ -2297,7 +2297,7 @@ private func testW34WeightAndInertia() throws {
     let a = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
     let bCenter = Vec2(x: 0.1, y: 0.0)
     let b = try fanKernel(boundary: circle(center: bCenter, radius: 0.008, count: 20), center: bCenter, mu: 60.0, mass: 3e-4, tau: 0.04)
-    var world = try World(bodies: [a, b], weightRatios: ratios)
+    var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: ratios)
     let frames = 24
     for frame in 0..<frames {
         let result = world.step(gravity: g)
@@ -2313,8 +2313,8 @@ private func testW34WeightAndInertia() throws {
     }
     try expect(errors.allSatisfy { $0 <= 1e-9 }, "centroid acceleration must be g * weight/inertia: \(measured) vs \(ratios.map { g.y * $0 }), relative \(errors)")
     // Ratio 1 is the unscaled gravity, bitwise.
-    var unit = try World(bodies: [a], weightRatios: [1.0])
-    var plain = try World(bodies: [a])
+    var unit = try World(bodies: [a], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [1.0])
+    var plain = try World(bodies: [a], configuration: WorldConfiguration(boundaryDrag: .decision270))
     for _ in 0..<6 {
         _ = unit.step(gravity: g)
         _ = plain.step(gravity: g)
@@ -2322,7 +2322,7 @@ private func testW34WeightAndInertia() throws {
     try expect(stateSnapshot(unit) == stateSnapshot(plain), "weight ratio 1 must equal the unscaled world bitwise")
     // The ratio acts on gravity only: a grab at zero gravity moves a body with ratio 0.1 exactly like ratio 1 (inertia,
     // grab and contact all use the Kernel inertial masses).
-    var grabbed = [try World(bodies: [a], weightRatios: [0.1]), try World(bodies: [a], weightRatios: [1.0])]
+    var grabbed = [try World(bodies: [a], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [0.1]), try World(bodies: [a], configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: [1.0])]
     for k in grabbed.indices {
         grabbed[k].setGrab(GrabConstraint(vertex: 0, target: Vec2(x: 0.01, y: 0.004), compliance: 1e-2), body: 0)
         for _ in 0..<12 { _ = grabbed[k].step(gravity: .zero) }
@@ -2333,7 +2333,7 @@ private func testW34WeightAndInertia() throws {
     func settle(ratio: Double) throws -> (force: Double, weight: Double, speed: Double, gap: Double) {
         let center = Vec2(x: 0.0, y: 0.005 + 2.0 * hContact)
         let body = try fanKernel(boundary: circle(center: center, radius: 0.005, count: 16), center: center, mu: 60.0, mass: 1e-4, tau: 0.04)
-        var resting = try World(bodies: [body], configuration: WorldConfiguration(ground: Ground(y: 0.0)), weightRatios: [ratio])
+        var resting = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)), weightRatios: [ratio])
         for frame in 0..<240 {
             let result = resting.step(gravity: g)
             try expect(result.stopReason.isSuccess, "ratio \(ratio) frame \(frame) must advance: \(result.stopReason)")
@@ -2361,7 +2361,7 @@ private func testW35DeferredWindowAdmission() throws {
     let radius = 0.005
     let center = Vec2(x: 0.0, y: radius + 2.0 * hContact)
     let body = try fanKernel(boundary: circle(center: center, radius: radius, count: 16), center: center, mu: 60.0, mass: 1e-4, tau: 0.04)
-    let configuration = WorldConfiguration(ground: Ground(y: 0.0))
+    let configuration = WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0))
     // (a) A window appears around a body resting on the ground, moves left 25 mm in 20 pieces, waits, then moves right
     // 50 mm at 0.3 m/s and pushes the body. Keyframes sit on piece ends (no cut). At the end of piece 3 its right edge
     // passes 0.5h from boundary vertex 3 inside it, so a deferred pair left in the energy would act there.
@@ -2416,7 +2416,7 @@ private func testW35DeferredWindowAdmission() throws {
         let free = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
         let right = -radius - gapFraction * hContact
         let appearing = KinematicWindow(radius: 0.0, keyframes: [WindowKeyframe(time: 0.0, rectangle: WindowRectangle(left: right - 0.02, right: right, bottom: -0.02, top: 0.02))])
-        var close = try World(bodies: [free])
+        var close = try World(bodies: [free], configuration: WorldConfiguration(boundaryDrag: .decision270))
         _ = try close.insertWindow(appearing)
         var booked = 0.0
         var gap = Double.infinity
@@ -2449,7 +2449,7 @@ private func testW35DeferredWindowAdmission() throws {
         ("crossingBar", WindowRectangle(left: -0.01, right: 0.01, bottom: 0.0047, top: 0.0048), WorldPairBlock.boundariesIntersect),
     ] {
         let resting = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
-        var pierced = try World(bodies: [resting])
+        var pierced = try World(bodies: [resting], configuration: WorldConfiguration(boundaryDrag: .decision270))
         let k = try pierced.insertWindow(KinematicWindow(radius: 0.0, keyframes: [WindowKeyframe(time: 0.0, rectangle: rectangle)]))
         for frame in 0..<3 {
             let result = pierced.step(gravity: .zero)
@@ -2469,7 +2469,7 @@ private func testW36HoleRingPushesInnerBody() throws {
     var ring = try annulusKernel(center: .zero, outerRadius: 0.05, innerRadius: inner, count: 24, mu: 60.0)
     ring.state.velocities = Array(repeating: Vec2(x: 0.3, y: 0.0), count: ring.state.positions.count)
     let small = try fanKernel(boundary: circle(center: .zero, radius: 0.012, count: 12), center: .zero, mu: 60.0, mass: 1e-4, tau: 0.04)
-    var world = try World(bodies: [ring, small])
+    var world = try World(bodies: [ring, small], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let rings = world.bodies[0].kernel.reference.rings
     let hole = rings.first { $0.role == .hole }!.indices
     var contactFrames = 0
@@ -2500,7 +2500,7 @@ private func testW37PolylineCertificate() throws {
     let start = Vec2(x: -0.003, y: 0.5 * hContact + r)
     let diamond = [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { center + $0 }
     let body = try fanKernel(boundary: diamond, center: center, mu: 60.0, mass: 1e-4)
-    let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [square]))
+    let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [square]))
     let frames = world.committedExternal
     let x0 = body.state.positions
     func moved(_ d: Vec2) -> [Vec2] { x0.map { $0 + d } }
@@ -2530,7 +2530,7 @@ private func testW37PolylineCertificate() throws {
     // 0.5 m/s past the corner, without splits. Every piece must be accepted with positive gaps, and at least one piece
     // is certified by the polyline.
     let sliding = try fanKernel(boundary: diamond.map { $0 + (start - center) }, center: start, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: x0.count))
-    var slide = try World(bodies: [sliding], configuration: WorldConfiguration(obstacles: [square], maxSplitDepth: 0))
+    var slide = try World(bodies: [sliding], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [square], maxSplitDepth: 0))
     var certified = 0
     var certifiedLegs: [Int] = []
     var minimumGap = Double.infinity
@@ -2592,7 +2592,7 @@ private func testW38CertifiedPathWork() throws {
     let center = Vec2(x: -0.001, y: 0.5 * hContact + r)
     let diamond = [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { center + $0 }
     let body = try fanKernel(boundary: diamond, center: center, mu: 60.0, mass: 1e-4)
-    let world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [square]))
+    let world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [square]))
     let w0 = world.externalFrames(offsets: [.zero], time: 0.0, intervals: [])
     let w1 = world.externalFrames(offsets: [Vec2(x: 0.0, y: 0.25 * hContact)], time: 0.0, intervals: [])
     let x0 = body.state.positions
@@ -2634,7 +2634,7 @@ private func testW38CertifiedPathWork() throws {
     let leftVertex = diamond[3].x
     let wall = KinematicPolyline(vertices: [Vec2(x: leftVertex - 0.008, y: 0.001), Vec2(x: leftVertex - 0.5 * hContact, y: 0.001),
                                             Vec2(x: leftVertex - 0.5 * hContact, y: 0.006), Vec2(x: leftVertex - 0.008, y: 0.006)])
-    let pair = try World(bodies: [body, block], configuration: WorldConfiguration(obstacles: [wall]))
+    let pair = try World(bodies: [body, block], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
     let v0 = pair.externalFrames(offsets: [.zero], time: 0.0, intervals: [])
     let v1 = pair.externalFrames(offsets: [Vec2(x: 0.25 * hContact, y: 0.0)], time: 0.0, intervals: [])
     let b0 = block.state.positions
@@ -2691,7 +2691,7 @@ private func testW39InputChannels() throws {
     // a new grab, a changed vertex and a release act at once; hold mode acts at once.
     let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-3, fillScale: (0.6, 1.4))
     let start = body.state.positions[0]
-    var world = try World(bodies: [body])
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     world.setGrab(GrabConstraint(vertex: 0, target: start, compliance: 0.1), body: 0)
     try expect(world.bodies[0].kernel.grab?.target == start && world.inputs.grabTargets[0] != nil, "a new grab acts at once")
     let moved = start + Vec2(x: 0.002, y: 0.0)
@@ -2734,7 +2734,7 @@ private func testW39InputChannels() throws {
     world.setGrab(GrabConstraint(vertex: 3, target: regrabTarget, compliance: 0.2), body: 0)
     try expect(world.bodies[0].kernel.grab?.target == regrabTarget && world.inputs.pendingGrabTargets[0] == nil && world.inputs.switchedGrabs[0]?.target == regrabTarget,
                "a release and a regrab before the next piece are one recorded event that ends at the regrab")
-    var held = try World(bodies: [body], configuration: WorldConfiguration(inputHoldMode: true))
+    var held = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: true))
     held.setGrab(GrabConstraint(vertex: 0, target: start, compliance: 0.1), body: 0)
     held.setGrab(GrabConstraint(vertex: 0, target: moved, compliance: 0.1), body: 0)
     held.setFill(0.6, body: 0)
@@ -2812,7 +2812,7 @@ private func storedAtFill(_ world: World, positions: [Vec2], fill: Double) throw
     probe.setGrab(nil)
     probe.setFill(fill)
     probe.updateActiveInflationReference(mode: world.configuration.inflationReferenceMode)
-    return try World(bodies: [probe], configuration: WorldConfiguration(inputHoldMode: true)).storedEnergy(positions: [positions])
+    return try World(bodies: [probe], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: true)).storedEnergy(positions: [positions])
 }
 
 private func testW40RampWithoutCommandsEqualsHold() throws {
@@ -2821,7 +2821,7 @@ private func testW40RampWithoutCommandsEqualsHold() throws {
         var body = try inflatingFan(airDrag: 1e-2)
         body.setGrab(GrabConstraint(vertex: 2, target: body.state.positions[2] + Vec2(x: 0.001, y: 0.0), compliance: 0.1))
         body.setFill(0.55)
-        var world = try World(bodies: [body], configuration: WorldConfiguration(inputHoldMode: hold))
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: hold))
         var work = 0.0
         for _ in 0..<6 {
             if recommand {
@@ -2846,7 +2846,7 @@ private func testW40RampWithoutCommandsEqualsHold() throws {
 private func splitSeries(hold: Bool, make: () throws -> Kernel, command: (inout World) -> Void) throws -> [Int: [Vec2]] {
     var result: [Int: [Vec2]] = [:]
     for k in [1, 2, 4, 8, 64] {
-        var world = try World(bodies: [try make()], configuration: WorldConfiguration(inputHoldMode: hold))
+        var world = try World(bodies: [try make()], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: hold))
         command(&world)
         let step = world.step(dt: frameDt, substeps: k, gravity: .zero)
         try expect(step.stopReason.isSuccess && step.splits == 0, "k=\(k) hold=\(hold) must advance unsplit: \(step.stopReason)")
@@ -2900,7 +2900,7 @@ private func testW42InputTimeAtomicity() throws {
     let gap = 0.5 * hContact
     let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
     let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: thickness + gap, y1: thickness + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
-    var world = try World(bodies: [strip], configuration: WorldConfiguration(obstacles: [lower, upper]))
+    var world = try World(bodies: [strip], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [lower, upper]))
     let commanded = grabStart + Vec2(x: 0.001, y: 0.0)
     world.setFill(0.7, body: 0)
     world.setGrab(GrabConstraint(vertex: 0, target: commanded, compliance: 1.0), body: 0)
@@ -2922,7 +2922,7 @@ private func testW42InputTimeAtomicity() throws {
     let start = body.state.positions[4]
     body.setGrab(GrabConstraint(vertex: 4, target: start, compliance: 1.0))
     let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
-    var split = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+    var split = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
     let end = start + Vec2(x: 0.0, y: 0.002)
     split.setGrab(GrabConstraint(vertex: 4, target: end, compliance: 1.0), body: 0)
     split.setFill(0.6, body: 0)
@@ -2937,7 +2937,7 @@ private func testW42InputTimeAtomicity() throws {
     try expect((targets[0] - (start + end) * 0.5).length <= 1e-18 && (targets[1] - end).length <= 1e-18, "each half must take the target at its own end: \(targets)")
     // (iii) The laid-out command survives a failure and is continued: without splits the whole piece fails; two half frames
     // without a new command then advance the rest of the same ramp from the committed input time, bitwise like (ii).
-    var resumed = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall], maxSplitDepth: 0))
+    var resumed = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], maxSplitDepth: 0))
     resumed.setGrab(GrabConstraint(vertex: 4, target: end, compliance: 1.0), body: 0)
     resumed.setFill(0.6, body: 0)
     let unsplit = resumed.step(dt: hSegment, substeps: 1, gravity: .zero)
@@ -2969,7 +2969,7 @@ private func testW43InputLedger() throws {
     let c = 1e-2
     kernel.setGrab(GrabConstraint(vertex: grabVertex, target: grabStart, compliance: c))
     kernel.setFill(0.52)
-    var world = try World(bodies: [kernel])
+    var world = try World(bodies: [kernel], configuration: WorldConfiguration(boundaryDrag: .decision270))
     _ = world.step(dt: frameDt, substeps: 1, gravity: .zero)
     let grabEnd = grabStart + Vec2(x: 0.004, y: 0.001)
     world.setGrab(GrabConstraint(vertex: grabVertex, target: grabEnd, compliance: c), body: 0)
@@ -2992,7 +2992,7 @@ private func testW43InputLedger() throws {
         probe.setGrab(nil)
         probe.setFill(fill)
         probe.updateActiveInflationReference(mode: committed.configuration.inflationReferenceMode)
-        let probeWorld = try World(bodies: [probe], configuration: WorldConfiguration(inputHoldMode: true))
+        let probeWorld = try World(bodies: [probe], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: true))
         let layout = probeWorld.makeLayout(bodyIndices: [0])
         let positions = probeWorld.islandPositions(layout: layout, bodyPositions: [x1])
         return probeWorld.assemble(layout: layout, positions: positions, substepStart: [x0], inertialTarget: [x1], h: frameDt).system.energy
@@ -3017,7 +3017,7 @@ private func testW43InputLedger() throws {
         var body = try inflatingFan(mass: 1e-2, mu: 60.0, airDrag: 1e-2)
         let start = body.state.positions[0]
         body.setGrab(GrabConstraint(vertex: 0, target: start, compliance: 0.1))
-        var ledgerWorld = try World(bodies: [body])
+        var ledgerWorld = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
         let masses = ledgerWorld.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
         func kinetic() -> Double { zip(ledgerWorld.bodies[0].kernel.state.velocities, masses).reduce(0.0) { $0 + 0.5 * $1.1 * $1.0.lengthSquared } }
         let stored0 = ledgerWorld.storedEnergy(positions: ledgerWorld.bodies.map(\.kernel.state.positions))
@@ -3046,7 +3046,7 @@ private func testW43InputLedger() throws {
     // (iii-b) The same closure on a fan whose inflation reference moves with the fill (material energy and cavity goal):
     // fill 0.5 -> 0.56 over 12 frames.
     func referenceRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
-        var fan = try World(bodies: [try referenceFan()])
+        var fan = try World(bodies: [try referenceFan()], configuration: WorldConfiguration(boundaryDrag: .decision270))
         return try ledgerRun(&fan, frames: 12, substeps: substeps) { world, frame in world.setFill(0.5 + 0.005 * Double(frame), body: 0) }
     }
     let referenceCoarse = try referenceRun(substeps: 8)
@@ -3060,7 +3060,7 @@ private func testW43InputLedger() throws {
     // derivative of the stored energy on the piece's own side (second-order stencil with step 1e-5), not the other side's.
     var kinkReport: [String] = []
     for startFill in [0.55, 0.45] {
-        var world = try World(bodies: [try referenceFan()])
+        var world = try World(bodies: [try referenceFan()], configuration: WorldConfiguration(boundaryDrag: .decision270))
         world.setFill(startFill, body: 0)
         try expect(world.step(dt: frameDt, substeps: 1, gravity: .zero).stopReason.isSuccess, "kink fixture: first frame")
         let f0 = world.bodies[0].kernel.fill
@@ -3090,7 +3090,7 @@ private func testW43InputLedger() throws {
     let stiffStart = stiffBody.state.positions[0]
     let stiffCompliance = PrototypeDefaults.grabCompliance
     stiffBody.setGrab(GrabConstraint(vertex: 0, target: stiffStart, compliance: stiffCompliance))
-    var stiff = try World(bodies: [stiffBody])
+    var stiff = try World(bodies: [stiffBody], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let stiffMasses = stiff.bodies[0].kernel.state.inverseMasses.map { 1.0 / $0 }
     let stiffStored0 = stiff.storedEnergy(positions: stiff.bodies.map(\.kernel.state.positions))
     var stiffDissipation = 0.0
@@ -3126,7 +3126,7 @@ private func testW45GrabEventLedger() throws {
     let start = body.state.positions
     let g0 = GrabConstraint(vertex: 0, target: start[0] + Vec2(x: 1e-3, y: 0.0), compliance: 0.1)
     body.setGrab(g0)
-    var world = try World(bodies: [body])
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     for _ in 0..<3 { _ = world.step(dt: frameDt, substeps: 2, gravity: .zero) }
     // (i) A release and a regrab with a jumped target in one frame book the switched energy at x0, as they would in two
     // frames; the second piece has no event and an unchanged target.
@@ -3165,7 +3165,7 @@ private func testW45GrabEventLedger() throws {
     // (iv) Ledger closure under refinement over a sequence of events (new grab with an offset, target move, vertex change,
     // compliance change, release, release and regrab in one frame).
     func eventRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
-        var events = try World(bodies: [try disc()])
+        var events = try World(bodies: [try disc()], configuration: WorldConfiguration(boundaryDrag: .decision270))
         return try ledgerRun(&events, frames: 16, substeps: substeps) { world, frame in
             let positions = world.bodies[0].kernel.state.positions
             switch frame {
@@ -3193,7 +3193,7 @@ private func testW45GrabEventLedger() throws {
     // rule ((u1 - x1_v)/c).(u1 - u0); later pieces of the frame book nothing; the residual is numerical dissipation.
     var heldBody = try disc()
     heldBody.setGrab(GrabConstraint(vertex: 0, target: start[0], compliance: 0.1))
-    var held = try World(bodies: [heldBody], configuration: WorldConfiguration(inputHoldMode: true))
+    var held = try World(bodies: [heldBody], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: true))
     let jump = GrabConstraint(vertex: 0, target: start[0] + Vec2(x: 1e-3, y: 0.0), compliance: 0.1)
     held.setGrab(jump, body: 0)
     step = held.step(dt: frameDt, substeps: 1, gravity: .zero)
@@ -3221,14 +3221,14 @@ private func testW44DampingRateGuard() throws {
     let small = try Kernel(state: body.state, reference: body.reference, parameters: KernelParameters(dampingRate: 1e-12))
     for bodies in [[damped], [body, dampedShifted], [small]] {
         do {
-            _ = try World(bodies: bodies)
+            _ = try World(bodies: bodies, configuration: WorldConfiguration(boundaryDrag: .decision270))
         } catch let error as WorldInputError {
             errors.append(error)
         }
     }
     try expect(damped.parameters.dampingRate == PrototypeDefaults.dampingRate && errors == [.nonzeroDampingRate(body: 0), .nonzeroDampingRate(body: 1), .nonzeroDampingRate(body: 0)],
                "a World with dampingRate != 0 must be an input error: \(errors)")
-    _ = try World(bodies: [body, shifted])
+    _ = try World(bodies: [body, shifted], configuration: WorldConfiguration(boundaryDrag: .decision270))
     print("W44 default dampingRate=\(PrototypeDefaults.dampingRate) errors=\(errors) zeroAccepted=true")
 }
 
@@ -3312,7 +3312,7 @@ private func solverLine(_ s: WorldSegmentDiagnostic) -> String {
     return "\(s.stopReason) \(bits(s.time)) \(bits(s.h)) \(s.islands) m\(s.islandMerges) d\(s.splitDepth) r\(s.seedRounds) c\(s.seedConstraints) p\(s.polylineLegs) t\(bits(s.inputTime)) f\(s.fills.map(bits)) g\(s.grabTargets.map { $0.map(vbits) ?? "-" }) a\(s.pairAdmissions.count) q\(s.deferredPairs) \(outer)"
 }
 
-private func perfScenario(_ base: WorldConfiguration = WorldConfiguration(), frames: Int = 10) throws -> PerfScenarioRun {
+private func perfScenario(_ base: WorldConfiguration = WorldConfiguration(boundaryDrag: .decision270), frames: Int = 10) throws -> PerfScenarioRun {
     let radius = 0.005
     let ca = Vec2(x: -radius - 0.3 * hContact, y: radius + 0.4 * hContact)
     let cb = Vec2(x: radius + 0.3 * hContact, y: radius + 0.4 * hContact + 1e-4)
@@ -3504,7 +3504,7 @@ private func testW46PatternBuilderAndCache() throws {
     grabbed.setGrab(GrabConstraint(vertex: 5, target: grabbed.state.positions[5], compliance: 0.05))
     let (_, pairLayout, _) = try twoRoundWorld(asset)
     cases.append(("round-pair", pairLayout.rowDOFs, pairLayout.dofCount, pairLayout.includeDragCoupling))
-    let grabWorld = try World(bodies: [grabbed])
+    let grabWorld = try World(bodies: [grabbed], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let grabLayout = grabWorld.makeLayout(bodyIndices: [0])
     cases.append(("round-grab-drag-fixed", grabLayout.rowDOFs, grabLayout.dofCount, grabLayout.includeDragCoupling))
     let notch = try notchKernel(areaCoupling: true)
@@ -3559,10 +3559,10 @@ private func testW46PatternBuilderAndCache() throws {
     // the same rows without drag coupling, and the same key on the other backend.
     var otherGrab = grabbed
     otherGrab.setGrab(GrabConstraint(vertex: 6, target: grabbed.state.positions[6], compliance: 0.05))
-    let otherLayout = try World(bodies: [otherGrab]).makeLayout(bodyIndices: [0])
+    let otherLayout = try World(bodies: [otherGrab], configuration: WorldConfiguration(boundaryDrag: .decision270)).makeLayout(bodyIndices: [0])
     var dragless = try assetKernel(asset, airDrag: 0.0, tau: 0.04, fixed: [0, 17, 40])
     dragless.setGrab(grabbed.grab)
-    let draglessLayout = try World(bodies: [dragless]).makeLayout(bodyIndices: [0])
+    let draglessLayout = try World(bodies: [dragless], configuration: WorldConfiguration(boundaryDrag: .decision270)).makeLayout(bodyIndices: [0])
     try expect(otherLayout.rowDOFs.count == grabLayout.rowDOFs.count && otherLayout.rowDOFs.map(\.count) == grabLayout.rowDOFs.map(\.count)
                && otherLayout.rowDOFs != grabLayout.rowDOFs && otherLayout.dofCount == grabLayout.dofCount
                && draglessLayout.rowDOFs == grabLayout.rowDOFs && draglessLayout.includeDragCoupling != grabLayout.includeDragCoupling,
@@ -3615,13 +3615,13 @@ private func goldenSystem(_ kernel: Kernel, layout: IslandLayout) throws -> Glob
 
 private func testW47CacheAndReuseInWorld() throws {
     let reference = try perfScenario()
-    var noCache = WorldConfiguration()
+    var noCache = WorldConfiguration(boundaryDrag: .decision270)
     noCache.patternCacheCapacity = 0
-    var noReuse = WorldConfiguration()
+    var noReuse = WorldConfiguration(boundaryDrag: .decision270)
     noReuse.reuseAcceptedAssembly = false
     var neither = noCache
     neither.reuseAcceptedAssembly = false
-    var tiny = WorldConfiguration()
+    var tiny = WorldConfiguration(boundaryDrag: .decision270)
     tiny.patternCacheCapacity = 1
     for (name, configuration) in [("capacity0", noCache), ("noReuse", noReuse), ("neither", neither), ("capacity1", tiny)] {
         let run = try perfScenario(configuration)
@@ -3644,8 +3644,8 @@ private func testW47CacheAndReuseInWorld() throws {
     // (the earlier gates ran many other lookups in this process), a freshly built World starts empty with its own
     // instance, and only value copies share the instance.
     try expect(counters.last!.hits == 18 && counters.last!.misses == 2, "the scenario's own lookups must be 18 hits and 2 misses: \(counters.last!.hits)/\(counters.last!.misses)")
-    let first = try World(bodies: reference.world.bodies.map(\.kernel))
-    let second = try World(bodies: reference.world.bodies.map(\.kernel))
+    let first = try World(bodies: reference.world.bodies.map(\.kernel), configuration: WorldConfiguration(boundaryDrag: .decision270))
+    let second = try World(bodies: reference.world.bodies.map(\.kernel), configuration: WorldConfiguration(boundaryDrag: .decision270))
     let copy = first
     try expect(first.patternCache !== second.patternCache && first.patternCache !== reference.world.patternCache && copy.patternCache === first.patternCache,
                "every World must own its cache instance (value copies share it)")
@@ -3863,7 +3863,7 @@ private func testW49DiagnosticsOff() throws {
     let partial = diagnosticsOffVariants
     var off: PerfScenarioRun?
     for (name, diagnostics) in partial {
-        var configuration = WorldConfiguration()
+        var configuration = WorldConfiguration(boundaryDrag: .decision270)
         configuration.diagnostics = diagnostics
         let run = try perfScenario(configuration)
         try expect(run.hashes == on.hashes, "\(name): stateHash must equal diagnostics on in every frame")
@@ -3949,7 +3949,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
             var a = try fanKernel(boundary: square(x0: 0.0), center: Vec2(x: 0.005, y: 0.005), mu: 60.0, mass: 1e-4)
             let b = try fanKernel(boundary: square(x0: 0.012), center: Vec2(x: 0.017, y: 0.005), mu: 60.0, mass: 1e-4)
             a.setGrab(GrabConstraint(vertex: 3, target: Vec2(x: 0.016, y: 0.005), compliance: 1e-3))
-            var world = try World(bodies: [a, b], configuration: configured(WorldConfiguration(), d))
+            var world = try World(bodies: [a, b], configuration: configured(WorldConfiguration(boundaryDrag: .decision270), d))
             var run = DiagnosticsFixtureRun()
             record(&run, world, world.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero))
             return run
@@ -3959,9 +3959,9 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
             let gap = 0.5 * hContact
             let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 0.2, y: 0.0))
             var run = DiagnosticsFixtureRun()
-            var naive = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0), d))
+            var naive = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], newtonStart: .committedStart, maxSplitDepth: 0), d))
             record(&run, naive, naive.step(dt: hSegment, substeps: 1, gravity: .zero))
-            var seeded = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [wall], maxSplitDepth: 0), d))
+            var seeded = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall], maxSplitDepth: 0), d))
             record(&run, seeded, seeded.step(dt: hSegment, substeps: 1, gravity: .zero))
             return run
         }),
@@ -3971,7 +3971,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
             let gap = 0.5 * hContact
             let lower = movingRectangle(x0: -0.01, x1: 0.02, y0: -gap - 0.01, y1: -gap, velocity: Vec2(x: 0.0, y: 1.5))
             let upper = movingRectangle(x0: -0.01, x1: 0.02, y0: 1e-3 + gap, y1: 1e-3 + gap + 0.01, velocity: Vec2(x: 0.0, y: -1.5))
-            var world = try World(bodies: [strip], configuration: configured(WorldConfiguration(obstacles: [lower, upper], inputHoldMode: true), d))
+            var world = try World(bodies: [strip], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [lower, upper], inputHoldMode: true), d))
             world.setFill(0.7, body: 0)
             var run = DiagnosticsFixtureRun()
             record(&run, world, world.step(dt: hSegment, substeps: 1, gravity: .zero))
@@ -3981,22 +3981,22 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
             let body = try fanKernel(boundary: circle(center: .zero, radius: radius, count: 16), center: .zero, mu: 60.0, mass: 1e-4)
             let gap = 0.5 * hContact
             let wall = movingRectangle(x0: -radius - gap - 0.01, x1: -radius - gap, y0: -0.02, y1: 0.02, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0), stop: hSegment)
-            var world = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [wall]), d))
+            var world = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]), d))
             var run = DiagnosticsFixtureRun()
             record(&run, world, world.step(dt: hSegment, substeps: 1, gravity: .zero))
             return run
         }),
         ("W23 two-body splits, polyline-certified unsplit piece and post-Newton rejection", ["splits", "pathRejections", "polylinePieces", "rejected"], { d in
             var run = DiagnosticsFixtureRun()
-            var fast = try twoFanWorld(relativeSpeed: 4.0, configuration: configured(WorldConfiguration(), d))
+            var fast = try twoFanWorld(relativeSpeed: 4.0, configuration: configured(WorldConfiguration(boundaryDrag: .decision270), d))
             record(&run, fast, fast.step(dt: hSegment, substeps: 1, gravity: .zero))
-            var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: configured(WorldConfiguration(maxSplitDepth: 0), d))
+            var strict = try World(bodies: fast.bodies.map(\.kernel), configuration: configured(WorldConfiguration(boundaryDrag: .decision270, maxSplitDepth: 0), d))
             record(&run, strict, strict.step(dt: hSegment, substeps: 1, gravity: .zero))
             record(&run, fast, fast.step(dt: hSegment, substeps: 1, gravity: .zero))
             let rail0 = (0...4).map { Vec2(x: 0.0, y: Double($0) * 0.005) }
             let strip = try stripKernel(rail0: rail0, rail1: rail0.map { $0 + Vec2(x: 1e-3, y: 0.0) })
             let plate = movingRectangle(x0: -1.5e-3, x1: -0.5e-3, y0: -0.01, y1: 0.03, velocity: Vec2(x: 3e-3 / hSegment, y: 0.0))
-            var naive = try World(bodies: [strip], configuration: configured(WorldConfiguration(obstacles: [plate], newtonStart: .committedStart, maxSplitDepth: 0), d))
+            var naive = try World(bodies: [strip], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [plate], newtonStart: .committedStart, maxSplitDepth: 0), d))
             record(&run, naive, naive.step(dt: hSegment, substeps: 1, gravity: Vec2(x: 0.0, y: -9.81)))
             return run
         }),
@@ -4009,7 +4009,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
                 WindowKeyframe(time: 0.0, rectangle: start), WindowKeyframe(time: 20.0 * hSegment, rectangle: shifted(-0.025)),
                 WindowKeyframe(time: 34.0 * hSegment, rectangle: shifted(-0.025)), WindowKeyframe(time: 74.0 * hSegment, rectangle: shifted(0.025)),
             ])
-            var world = try World(bodies: [body], configuration: configured(WorldConfiguration(ground: Ground(y: 0.0)), d))
+            var world = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, ground: Ground(y: 0.0)), d))
             _ = try world.insertWindow(window)
             var run = DiagnosticsFixtureRun()
             for _ in 0..<12 { record(&run, world, world.step(gravity: Vec2(x: 0.0, y: -9.80665))) }
@@ -4021,7 +4021,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
             let start = Vec2(x: -0.003, y: 0.5 * hContact + r)
             let diamond = [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { start + $0 }
             let sliding = try fanKernel(boundary: diamond, center: start, mu: 60.0, mass: 1e-4, velocities: Array(repeating: Vec2(x: 0.5, y: 0.0), count: 5))
-            var slide = try World(bodies: [sliding], configuration: configured(WorldConfiguration(obstacles: [square], maxSplitDepth: 0), d))
+            var slide = try World(bodies: [sliding], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [square], maxSplitDepth: 0), d))
             var run = DiagnosticsFixtureRun()
             for _ in 0..<16 { record(&run, slide, slide.step(gravity: Vec2(x: 0.0, y: -2.0 * 9.80665))) }
             return run
@@ -4036,10 +4036,10 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
                 violation.map { "\($0.reason) \($0.event.map { "\($0.point),\($0.edge0),\($0.edge1),\(perfBits($0.eventFraction))" } ?? "-")" } ?? "nil"
             }
             let box = KinematicPolyline(vertices: [Vec2(x: 0.02, y: -0.02), Vec2(x: 0.06, y: -0.02), Vec2(x: 0.06, y: 0.02), Vec2(x: 0.02, y: 0.02)])
-            let boxed = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [box]), d))
+            let boxed = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [box]), d))
             let plate = KinematicPolyline(vertices: [Vec2(x: 0.008, y: -0.02), Vec2(x: 0.009, y: -0.02), Vec2(x: 0.009, y: 0.02), Vec2(x: 0.008, y: 0.02)])
-            let plated = try World(bodies: [body], configuration: configured(WorldConfiguration(obstacles: [plate]), d))
-            let free = try World(bodies: [body], configuration: configured(WorldConfiguration(selfContact: .disabled), d))
+            let plated = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [plate]), d))
+            let free = try World(bodies: [body], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, selfContact: .disabled), d))
             var run = DiagnosticsFixtureRun()
             run.trace.append(reason(boxed.acceptanceViolation(x0: [x0], x: [translated(Vec2(x: 0.04, y: 0.0))], from: boxed.committedExternal, to: boxed.committedExternal)))
             run.trace.append("\(String(describing: boxed.endStateViolation([translated(Vec2(x: 0.04, y: 0.0))])))")
@@ -4050,7 +4050,7 @@ private func testW51DiagnosticsOffOnAllPaths() throws {
             let r = 0.003
             let center = Vec2(x: -0.001, y: 0.5 * hContact + r)
             let diamond = try fanKernel(boundary: [Vec2(x: 0.0, y: -r), Vec2(x: r, y: 0.0), Vec2(x: 0.0, y: r), Vec2(x: -r, y: 0.0)].map { center + $0 }, center: center, mu: 60.0, mass: 1e-4)
-            let world = try World(bodies: [diamond], configuration: configured(WorldConfiguration(obstacles: [square]), d))
+            let world = try World(bodies: [diamond], configuration: configured(WorldConfiguration(boundaryDrag: .decision270, obstacles: [square]), d))
             let frames = world.committedExternal
             let y0 = diamond.state.positions
             func moved(_ v: Vec2) -> [Vec2] { y0.map { $0 + v } }
@@ -4118,7 +4118,7 @@ private func testG1HandDerivativesInWorld() throws {
     // curvature. A hold-mode target move checks that the damping target is a(x0) + (g1 - g0).
     let a = try handDisc()
     let b = try handDisc(center: Vec2(x: 0.2, y: 0.0), fixed: [1])
-    let base = try World(bodies: [a, b])
+    let base = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let layout = base.makeLayout(bodyIndices: [0, 1])
     let x0 = base.bodies.map(\.kernel.state.positions)
     var anchor = handGrabAt(b, vertex: 0)
@@ -4159,7 +4159,7 @@ private func testG1HandDerivativesInWorld() throws {
         for i in 0..<layout.particleCounts[1] { positions[layout.particleOffsets[1] + i] += translation }
         let target = a0 + translation - nS * (sS * springKink)
         anchor.target = target - move
-        var world = try World(bodies: [a, b], configuration: WorldConfiguration(inputHoldMode: move != .zero))
+        var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: move != .zero))
         world.beginHand(.grab, anchor, body: 1)
         if move != .zero { world.moveHand(.grab, to: target, body: 1) }
         var trial = world
@@ -4206,7 +4206,7 @@ private func testG1HandDerivativesInWorld() throws {
             var positions = base.islandPositions(layout: layout, bodyPositions: x0)
             for i in 0..<layout.particleCounts[1] { positions[layout.particleOffsets[1] + i] += translation }
             anchor.target = a0 + translation - nS * (sS * springKink)
-            var world = try World(bodies: [a, b])
+            var world = try World(bodies: [a, b], configuration: WorldConfiguration(boundaryDrag: .decision270))
             world.beginHand(.grab, anchor, body: 1)
             var trial = world
             trial.prepareHandPiece(from: 0.0, to: h, x0: x0, h: h)
@@ -4229,7 +4229,7 @@ private func testG1HandDerivativesInWorld() throws {
                    && abs(heavy.stiffness - 676.0 * heavyMass) <= 1e-12 * heavy.stiffness && abs(heavy.damping - 46.8 * heavyMass) <= 1e-12 * heavy.damping,
                    "heavy \(kind): F \(heavy.forceCap) F_d \(heavy.dampingCap) vs M g \(cap)")
         heavy.target = heavy.anchor(positions: heavyBody.state.positions) + Vec2(x: 3.0 * heavy.forceCap / heavy.stiffness, y: 0.0)
-        var world = try World(bodies: [heavyBody], configuration: WorldConfiguration(inputHoldMode: true))
+        var world = try World(bodies: [heavyBody], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: true))
         world.beginHand(kind, heavy, body: 0)
         let first = world.step(dt: frameDt, substeps: 2, gravity: .zero)
         world.moveHand(kind, to: heavy.target + Vec2(x: 0.0, y: 0.2), body: 0)
@@ -4248,7 +4248,7 @@ private func testG1HandDerivativesInWorld() throws {
 /// 0.3 m/s starting at the anchor, commanded at every frame start. `release` ends the grab before that frame.
 private func arcRun(frames: Int, substeps: Int = 2, release: Int? = nil, record: (Int, World, WorldStepResult) throws -> Void) throws -> World {
     let body = try handDisc()
-    var world = try World(bodies: [body])
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let anchor = handGrabAt(body, vertex: 0)
     world.beginHand(.grab, anchor, body: 0)
     let radius = 0.05, speed = 0.3
@@ -4371,7 +4371,7 @@ private func testG4ForceCap() throws {
     let wall = KinematicPolyline(vertices: [Vec2(x: face, y: -0.3), Vec2(x: face + 0.3, y: -0.3), Vec2(x: face + 0.3, y: 0.3), Vec2(x: face, y: 0.3)])
     var report: [String] = []
     for depth in [0.05, 0.15] {
-        var world = try World(bodies: [body], configuration: WorldConfiguration(obstacles: [wall]))
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, obstacles: [wall]))
         var anchor = HandAnchor.grab(kernel: body, point: body.state.positions[vertex], gravity: gStandard)
         anchor.target = Vec2(x: face + depth, y: body.state.positions[vertex].y)
         world.beginHand(.grab, anchor, body: 0)
@@ -4408,7 +4408,7 @@ private func testG5RelativeDamping() throws {
     // radially at vertex 0: a rotation about the anchor is a free mode (no gravity, no drag), and an off-axis pull would
     // set the disc spinning about the anchor, whose centripetal force is a lag of its own.
     let body = try handDisc()
-    var world = try World(bodies: [body])
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     let anchor = handGrabAt(body, vertex: 0)
     world.beginHand(.grab, anchor, body: 0)
     let velocity = Vec2(x: 0.5, y: 0.0)
@@ -4429,7 +4429,7 @@ private func testG6MoveField() throws {
     // term is a uniform acceleration field), residual below 1e-6 m; and a press without motion pulls nothing.
     let asset = try loadAsset("notes")
     let body = try assetKernel(asset)
-    var free = try World(bodies: [body])
+    var free = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     var moved = free
     let anchor = HandAnchor.move(kernel: body, gravity: gStandard)
     moved.beginHand(.move, anchor, body: 0)
@@ -4452,7 +4452,7 @@ private func testG6MoveField() throws {
     let centroid = massCentroid(body.state).centroid
     try expect(particleMasses.max()! >= 1.05 * particleMasses.min()!, "notes masses must be non-uniform: \(particleMasses.min()!)-\(particleMasses.max()!)")
     try expect((anchor.target - centroid).length <= 1e-12 && anchor.energy(positions: body.state.positions) <= 1e-24, "press target \(anchor.target) vs centroid \(centroid)")
-    var pressed = try World(bodies: [body])
+    var pressed = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     pressed.beginHand(.move, anchor, body: 0)
     var pressWork = 0.0, pressForce = 0.0
     for frame in 1...2 {
@@ -4475,7 +4475,7 @@ private func testG7HandSplitConsistency() throws {
         var result: [Int: [Vec2]] = [:]
         for k in [1, 2, 4, 8, 64] {
             let body = try handDisc()
-            var world = try World(bodies: [body], configuration: WorldConfiguration(inputHoldMode: hold))
+            var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, inputHoldMode: hold))
             let anchor = handGrabAt(body, vertex: 0)
             world.beginHand(.grab, anchor, body: 0)
             world.moveHand(.grab, to: anchor.target + Vec2(x: 3e-3, y: 0.0), body: 0)
@@ -4528,7 +4528,7 @@ private func testG8HandLedger() throws {
     // with grab and move, drag and tau, the residual converges at first order and closes only with the hand work. (iii)
     // An event and a move in the same frame. (iv) Switch energies beyond the kink against F (r - r_c / 2).
     let body = try handDisc(airDrag: 1e-2)
-    var world = try World(bodies: [body])
+    var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     var anchor = handGrabAt(body, vertex: 3)
     anchor.target += Vec2(x: 2e-3, y: 1e-3)
     var x0 = world.bodies[0].kernel.state.positions
@@ -4538,7 +4538,7 @@ private func testG8HandLedger() throws {
     try expect(abs(step.segments[0].handWork - (created + Vec2.dot(step.segments[0].handReadings[0].total, .zero))) <= 1e-12 * created, "new grab: \(step.segments[0].handWork) vs \(created)")
     // The committed World stores E_grab and never D_hand: stored energy minus that of the same state without hands.
     let x1 = world.bodies[0].kernel.state.positions
-    let storedHand = world.storedEnergy(positions: [x1]) - (try World(bodies: [body])).storedEnergy(positions: [x1])
+    let storedHand = world.storedEnergy(positions: [x1]) - (try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))).storedEnergy(positions: [x1])
     try expect(abs(storedHand - anchor.energy(positions: x1)) <= 1e-9 * anchor.energy(positions: x1), "stored hand energy \(storedHand) vs E_grab(x1) \(anchor.energy(positions: x1))")
     var closedForm: [String] = ["create=\(created) storedHand=\(storedHand)"]
     var target = anchor.target
@@ -4576,7 +4576,7 @@ private func testG8HandLedger() throws {
     // gs the target the event left (not the committed one): a new grab, a regrab of a held body and an unpin, each followed
     // by a move command in the same frame (the first frame of every dynamics run is the first case).
     do {
-        var events = try World(bodies: [try handDisc()])
+        var events = try World(bodies: [try handDisc()], configuration: WorldConfiguration(boundaryDrag: .decision270))
         func piece(_ label: String, switched: Double, start: Vec2, end: Vec2) throws {
             let x0 = events.bodies[0].kernel.state.positions
             events.moveHand(.grab, to: end, body: 0)
@@ -4618,7 +4618,7 @@ private func testG8HandLedger() throws {
         let rInZone = (anchor.anchor(positions: body.state.positions) - anchor.target).length
         try expect(abs(created - 0.5 * anchor.stiffness * rInZone * rInZone) <= 1e-12 * created, "in-zone creation \(created) vs k r^2 / 2")
         let far = try handDisc()
-        var outside = try World(bodies: [far])
+        var outside = try World(bodies: [far], configuration: WorldConfiguration(boundaryDrag: .decision270))
         var grab = handGrabAt(far, vertex: 7)
         let kink = grab.forceCap / grab.stiffness
         grab.target += Vec2(x: cos(0.7), y: sin(0.7)) * (1.7 * kink)
@@ -4634,7 +4634,7 @@ private func testG8HandLedger() throws {
         closedForm.append("createFar(r=\(r0))=\(closed(r0)) releaseFar(r=\(r1))=\(-closed(r1))")
     }
     func eventRun(substeps: Int) throws -> (residual: Double, input: Double, scale: Double, balance: Double) {
-        var events = try World(bodies: [try handDisc(airDrag: 1e-2)])
+        var events = try World(bodies: [try handDisc(airDrag: 1e-2)], configuration: WorldConfiguration(boundaryDrag: .decision270))
         var grabTarget = Vec2.zero, moveTarget = Vec2.zero
         return try handLedgerRun(&events, frames: 16, substeps: substeps, command: { world, frame in
             let kernel = world.bodies[0].kernel
@@ -4683,7 +4683,7 @@ private func testG9PinnedAndDiagnostics() throws {
     // (ii) With grab and move active, the diagnostics switched off leave the state bitwise unchanged and report NaN work and
     // dissipation and no readings.
     let body = try handDisc()
-    var free = try World(bodies: [body])
+    var free = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270))
     var pinned = free
     pinned.setPinned(true, body: 0)
     let anchor = handGrabAt(body, vertex: 0)
@@ -4697,7 +4697,7 @@ private func testG9PinnedAndDiagnostics() throws {
     try expect(stateHash(free) == stateHash(pinned) && pinned.hands.anchors[0][0] != nil, "pinned: state bitwise the free run with the grab kept")
     func run(_ diagnostics: WorldDiagnostics) throws -> (hash: String, work: [Double], readings: Int) {
         let body = try handDisc(airDrag: 1e-2)
-        var world = try World(bodies: [body], configuration: WorldConfiguration(diagnostics: diagnostics))
+        var world = try World(bodies: [body], configuration: WorldConfiguration(boundaryDrag: .decision270, diagnostics: diagnostics))
         var grab = handGrabAt(body, vertex: 0)
         grab.target += Vec2(x: 1e-3, y: 0.0)
         world.beginHand(.grab, grab, body: 0)

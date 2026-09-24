@@ -556,19 +556,53 @@ public struct KernelParameters: Sendable {
     public var geometryTolerance: Double
     public var airDragCoefficient: Double
     public var materialRelaxationTime: Double
+    /// Boundary form drag BFD (docs/handoff/v2-boundary-drag-design-2026-09-24.md 2.2): share phi_f of the whole-body drag
+    /// C = `airDragCoefficient` carried by the outer-ring end-point dissipation potential; the decision 270 per-particle
+    /// coefficients are scaled by phi_iso = 1 - phi_f. 0 (the Kernel default) keeps decision 270 bitwise unchanged; the
+    /// World sets it from `WorldConfiguration.boundaryDrag` (default 1).
+    public var formDragShare: Double
+    /// BFD leeward weight lambda: phi_lambda(s) = max(s, 0)^3 + lambda max(-s, 0)^3 (design 2.2, default 1).
+    public var leewardFraction: Double
+    /// BFD tangential skin-friction ratio kappa_t (design 2.2, default 0.02).
+    public var tangentialRatio: Double
+    /// Addendum A.1.2: low-Reynolds linear BFD term a_e/(2h) [v_n s_n^2 + v_t s_t^2], v_n and v_t in m/s (Kernel default 0,
+    /// World default 0.003 each when phi_f > 0).
+    public var viscousNormalSpeed: Double
+    public var viscousTangentialSpeed: Double
+    /// Addendum A.1.1: rigid-rotation drag D_w = phi_f k_w I0/(2h) q^2 with k_w in 1/s (Kernel default 0, World default 0.6
+    /// when phi_f > 0). It is assembled only while the BFD is on (beta > 0).
+    public var rotationalDampingRate: Double
 
     public init(
         areaCompliance: Double = PrototypeDefaults.areaCompliance,
         dampingRate: Double = PrototypeDefaults.dampingRate,
         geometryTolerance: Double = 1e-9,
         airDragCoefficient: Double = 0.0,
-        materialRelaxationTime: Double = 0.0
+        materialRelaxationTime: Double = 0.0,
+        formDragShare: Double = 0.0,
+        leewardFraction: Double = 1.0,
+        tangentialRatio: Double = 0.02,
+        viscousNormalSpeed: Double = 0.0,
+        viscousTangentialSpeed: Double = 0.0,
+        rotationalDampingRate: Double = 0.0
     ) {
         self.areaCompliance = areaCompliance
         self.dampingRate = dampingRate
         self.geometryTolerance = geometryTolerance
         self.airDragCoefficient = airDragCoefficient
         self.materialRelaxationTime = materialRelaxationTime
+        self.formDragShare = formDragShare
+        self.leewardFraction = leewardFraction
+        self.tangentialRatio = tangentialRatio
+        self.viscousNormalSpeed = viscousNormalSpeed
+        self.viscousTangentialSpeed = viscousTangentialSpeed
+        self.rotationalDampingRate = rotationalDampingRate
+    }
+
+    /// The BFD fields are finite and in range: phi_f in [0, 1], the other coefficients non-negative.
+    var boundaryDragIsValid: Bool {
+        let values = [formDragShare, leewardFraction, tangentialRatio, viscousNormalSpeed, viscousTangentialSpeed, rotationalDampingRate]
+        return values.allSatisfy { $0.isFinite && $0 >= 0.0 } && formDragShare <= 1.0
     }
 }
 
@@ -595,6 +629,84 @@ enum QuadraticAirDrag {
             hyy: scale * (distance + displacement.y * displacement.y / distance)
         )
     }
+}
+
+/// BFD end-point term of one outer edge (design 2.2, 2.4 and addendum A.1.2): with s_n = n.r, s_t = t.r (t = perp(n)),
+/// w = 1 windward (s_n > 0) and lambda leeward,
+/// D = a/(3h^2) [w |s_n|^3 + kappa |s_t|^3] + a/(2h) [v_n s_n^2 + v_t s_t^2],
+/// gradient a/h^2 (w |s_n| s_n n + kappa |s_t| s_t t) + a/h (v_n s_n n + v_t s_t t) and Hessian
+/// a/h^2 (2 w |s_n| n n^T + 2 kappa |s_t| t t^T) + a/h (v_n n n^T + v_t t t^T). All zero at r = 0 except the linear
+/// Hessian.
+enum BoundaryFormDrag {
+    static func evaluate(
+        relative r: Vec2, normal n: Vec2, weight a: Double, lambda: Double, kappa: Double,
+        viscousNormal vn: Double, viscousTangential vt: Double, h: Double
+    ) -> QuadraticAirDragEvaluation {
+        let sn = Vec2.dot(n, r)
+        let t = Vec2(x: -n.y, y: n.x)
+        let st = Vec2.dot(t, r)
+        let w = sn > 0.0 ? 1.0 : lambda
+        let cubic = a / (h * h)
+        let linear = a / h
+        let an = abs(sn), at = abs(st)
+        let energy = cubic * (w * an * an * an + kappa * at * at * at) / 3.0 + linear * (vn * sn * sn + vt * st * st) / 2.0
+        let gn = cubic * w * an * sn + linear * vn * sn
+        let gt = cubic * kappa * at * st + linear * vt * st
+        let hn = 2.0 * cubic * w * an + linear * vn
+        let ht = 2.0 * cubic * kappa * at + linear * vt
+        return QuadraticAirDragEvaluation(
+            energy: energy,
+            gradient: n * gn + t * gt,
+            hxx: hn * n.x * n.x + ht * t.x * t.x,
+            hxy: hn * n.x * n.y + ht * t.x * t.y,
+            hyy: hn * n.y * n.y + ht * t.y * t.y
+        )
+    }
+}
+
+/// Addendum A.1.1 rigid-rotation drag on the frozen segment-start frame: over the free particles c0 = sum m x0 / M,
+/// r0_i = x0_i - c0, I0 = sum m |r0|^2, g_i = m_i perp(r0_i) / I0 (perp(v) = (-v_y, v_x)), the linearized rotation
+/// increment q(x) = sum g_i . (x_i - x0_i) and D_w = coefficient q^2 / 2 with coefficient = rate I0 / h (rate = phi_f k_w).
+/// Gradient coefficient q g_i, constant rank-one Hessian coefficient g g^T. Translations give q = 0 exactly up to rounding
+/// (sum g_i = 0); grad D_w . (x - x0) = 2 D_w.
+struct RigidRotationDrag {
+    let jacobian: [Vec2]
+    let q: Double
+    let coefficient: Double
+    let inertia: Double
+
+    var energy: Double { 0.5 * coefficient * q * q }
+    var slope: Double { coefficient * q }
+
+    static func evaluate(positions: [Vec2], substepStart: [Vec2], inverseMasses: [Double], rate: Double, h: Double) -> RigidRotationDrag? {
+        guard rate > 0.0 else { return nil }
+        var mass = 0.0
+        var centroid = Vec2.zero
+        for p in positions.indices where inverseMasses[p] > 0.0 {
+            let m = 1.0 / inverseMasses[p]
+            mass += m
+            centroid += substepStart[p] * m
+        }
+        guard mass > 0.0 else { return nil }
+        centroid = centroid / mass
+        var inertia = 0.0
+        for p in positions.indices where inverseMasses[p] > 0.0 {
+            inertia += (substepStart[p] - centroid).lengthSquared / inverseMasses[p]
+        }
+        guard inertia > 0.0 else { return nil }
+        var jacobian = Array(repeating: Vec2.zero, count: positions.count)
+        var q = 0.0
+        for p in positions.indices where inverseMasses[p] > 0.0 {
+            let r = substepStart[p] - centroid
+            jacobian[p] = Vec2(x: -r.y, y: r.x) * (1.0 / (inverseMasses[p] * inertia))
+            q += Vec2.dot(jacobian[p], positions[p] - substepStart[p])
+        }
+        return RigidRotationDrag(jacobian: jacobian, q: q, coefficient: rate * inertia / h, inertia: inertia)
+    }
+
+    /// Addendum A.1.1: the Hessian is dropped (gradient on the K0 side) while its mass-metric size k_w h relative to the
+    /// inertia is at most this; above it one dense low-rank row carries it.
+    static let rowThreshold = 0.02
 }
 
 public struct GrabConstraint: Sendable {
@@ -1834,7 +1946,7 @@ public struct Kernel: Sendable {
 
     public var state: ParticleState
     public let reference: ReferenceShape
-    public let parameters: KernelParameters
+    public private(set) var parameters: KernelParameters
     public private(set) var fill: Double = 0.5
     public private(set) var grab: GrabConstraint?
     public private(set) var failure: KernelFailure?
@@ -1843,7 +1955,13 @@ public struct Kernel: Sendable {
     private let normalTriangleAreaSum: Double
     let materialTriangles: [MaterialTriangle]
     private let normalMaterialAreaShares: [Double]
-    let airDragCoefficients: [Double]
+    private(set) var airDragCoefficients: [Double]
+    /// BFD (design 2.2): beta = phi_f C / (P_ref (4/(3 pi)) ((1 + lambda)/2 + kappa_t)) with P_ref the reference outer
+    /// perimeter (0 without the BFD), the outer ring in vertex order and its orientation sign (+1 counter-clockwise).
+    private(set) var formDragBeta: Double = 0.0
+    let formDragReferencePerimeter: Double
+    let formDragOuterRing: [Int]
+    let formDragOuterSign: Double
     private let selfContactPairs: [SelfContactPair]
     private let incidentMaterialTriangles: [[Int]]
     private let distanceAffectedTriangles: [[Int]]
@@ -1879,10 +1997,21 @@ public struct Kernel: Sendable {
             for vertex in triangle.indices { normalMaterialAreaShares[vertex] += areaShare }
         }
         self.normalMaterialAreaShares = normalMaterialAreaShares
-        let totalMaterialArea = normalMaterialAreaShares.reduce(0.0, +)
-        self.airDragCoefficients = totalMaterialArea > 0.0
-            ? normalMaterialAreaShares.map { parameters.airDragCoefficient * $0 / totalMaterialArea }
-            : Array(repeating: 0.0, count: state.positions.count)
+        if let outerRing = reference.rings.first(where: { $0.role == .outer }) {
+            let indices = outerRing.indices
+            var perimeter = 0.0
+            for k in indices.indices { perimeter += (reference.restPositions[indices[(k + 1) % indices.count]] - reference.restPositions[indices[k]]).length }
+            self.formDragOuterRing = indices
+            self.formDragOuterSign = Geometry.signedArea(positions: reference.restPositions, indices: indices) >= 0.0 ? 1.0 : -1.0
+            self.formDragReferencePerimeter = perimeter
+        } else {
+            self.formDragOuterRing = []
+            self.formDragOuterSign = 1.0
+            self.formDragReferencePerimeter = 0.0
+        }
+        let drag = Self.dragCoefficients(parameters: parameters, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
+        self.airDragCoefficients = drag.perParticle
+        self.formDragBeta = drag.beta
         self.incidentMaterialTriangles = materialTopology.incident
         self.distanceAffectedTriangles = reference.distanceConstraints.map { Self.unionIncident([$0.i, $0.j], incident: materialTopology.incident) }
         self.angleAffectedTriangles = reference.angleConstraints.map { Self.unionIncident([$0.previous, $0.center, $0.next], incident: materialTopology.incident) }
@@ -1901,6 +2030,49 @@ public struct Kernel: Sendable {
             throw KernelInputError.invalidRing
         }
     }
+
+    /// Decision 270 per-particle coefficients phi_iso C a_i / A_normal (phi_iso = 1 - phi_f; the product with 1 is exact, so
+    /// phi_f = 0 is bitwise the decision 270 value) and the BFD beta (design 2.2). `airDragCoefficient` stays the whole-body
+    /// C; the decision 270 part is never switched off through it (design 2.5, BR9).
+    private static func dragCoefficients(parameters: KernelParameters, areaShares: [Double], referencePerimeter: Double) -> (perParticle: [Double], beta: Double) {
+        let totalMaterialArea = areaShares.reduce(0.0, +)
+        let isotropicShare = 1.0 - parameters.formDragShare
+        let perParticle = totalMaterialArea > 0.0
+            ? areaShares.map { isotropicShare * parameters.airDragCoefficient * $0 / totalMaterialArea }
+            : Array(repeating: 0.0, count: areaShares.count)
+        let beta = parameters.formDragShare > 0.0 && parameters.airDragCoefficient > 0.0 && referencePerimeter > 0.0
+            ? parameters.formDragShare * parameters.airDragCoefficient
+                / (referencePerimeter * (4.0 / (3.0 * Double.pi)) * (0.5 * (1.0 + parameters.leewardFraction) + parameters.tangentialRatio))
+            : 0.0
+        return (perParticle, beta)
+    }
+
+    /// Sets the boundary-drag fields of the parameters (the World's parameter pass-down, design 11 batch 3) and recomputes
+    /// the decision 270 coefficients and beta; everything else is unchanged.
+    public mutating func setBoundaryDrag(
+        formDragShare: Double, leewardFraction: Double, tangentialRatio: Double,
+        viscousNormalSpeed: Double, viscousTangentialSpeed: Double, rotationalDampingRate: Double
+    ) {
+        var updated = parameters
+        updated.formDragShare = formDragShare
+        updated.leewardFraction = leewardFraction
+        updated.tangentialRatio = tangentialRatio
+        updated.viscousNormalSpeed = viscousNormalSpeed
+        updated.viscousTangentialSpeed = viscousTangentialSpeed
+        updated.rotationalDampingRate = rotationalDampingRate
+        precondition(updated.boundaryDragIsValid, "boundary drag parameters are invalid")
+        parameters = updated
+        let drag = Self.dragCoefficients(parameters: updated, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
+        airDragCoefficients = drag.perParticle
+        formDragBeta = drag.beta
+    }
+
+    /// The K0 drag coupling slot (the xy entry of every particle block) is needed: a decision 270 coefficient or the BFD
+    /// is on. Design 2.5: the slot follows the coefficients, not `airDragCoefficient` alone.
+    var needsDragCoupling: Bool { formDragBeta > 0.0 || airDragCoefficients.contains { $0 > 0.0 } }
+
+    /// Rate phi_f k_w of the rigid-rotation drag, 0 while the BFD is off (addendum A.1.1).
+    var rigidRotationDragRate: Double { formDragBeta > 0.0 ? parameters.formDragShare * parameters.rotationalDampingRate : 0.0 }
 
     public var areaGoal: Double {
         guard let geometry = reference.inflationReferenceGeometry else { return reference.fillCurve.area(at: fill) }
@@ -2326,7 +2498,8 @@ public struct Kernel: Sendable {
         areaCoupling: GlobalMaterialAreaCoupling,
         selfContact: GlobalMaterialSelfContact,
         selfContactKappas: [Double]?,
-        shapeEnergy: GlobalMaterialShapeEnergy
+        shapeEnergy: GlobalMaterialShapeEnergy,
+        includeDrag: Bool = true
     ) -> GlobalEnergySystem {
         var energy = 0.0
         var gradient = Array(repeating: 0.0, count: dofCount)
@@ -2377,6 +2550,7 @@ public struct Kernel: Sendable {
             baseGradient[base + 1] += coefficient * displacement.y
             baseDiagonal[base] = coefficient
             baseDiagonal[base + 1] = coefficient
+            if !includeDrag { continue }
             let drag = QuadraticAirDrag.evaluate(
                 displacement: positions[particle] - substepStart[particle],
                 coefficient: airDragCoefficients[particle], h: h
@@ -2388,7 +2562,15 @@ public struct Kernel: Sendable {
             baseGradient[base + 1] += drag.gradient.y
             baseDiagonal[base] += drag.hxx
             baseDiagonal[base + 1] += drag.hyy
-            dragOffDiagonal[base / 2] = drag.hxy
+            // Accumulated (design 2.5): with the loop order below the value is the same as the former assignment.
+            dragOffDiagonal[base / 2] += drag.hxy
+        }
+        if includeDrag {
+            addBoundaryDrag(
+                positions: positions, substepStart: substepStart, h: h, dofByParticle: dofByParticle,
+                energy: &energy, gradient: &gradient, baseGradient: &baseGradient, baseDiagonal: &baseDiagonal,
+                dragOffDiagonal: &dragOffDiagonal, lowRankRows: &lowRankRows
+            )
         }
 
         func entries(indices: [Int], gradients: [Vec2]) -> [GlobalEnergyJacobianEntry] {
@@ -2612,6 +2794,104 @@ public struct Kernel: Sendable {
         )
     }
 
+    /// Outer edges e = (i, j) with the frozen segment-start length L_e, outward normal n_e (design 2.1; edges shorter than
+    /// 1e-12 m skipped) and end-point weight a_e = beta L_e / 2; holes are not in the ring.
+    func forEachFormDragEndPoint(substepStart: [Vec2], _ body: (_ vertex: Int, _ normal: Vec2, _ weight: Double) -> Void) {
+        let ring = formDragOuterRing
+        let count = ring.count
+        for k in 0..<count {
+            let i = ring[k], j = ring[(k + 1) % count]
+            let chord = substepStart[j] - substepStart[i]
+            let length = chord.length
+            if length < 1e-12 { continue }
+            let normal = Vec2(x: chord.y, y: -chord.x) * (formDragOuterSign / length)
+            let weight = formDragBeta * 0.5 * length
+            body(i, normal, weight)
+            body(j, normal, weight)
+        }
+    }
+
+    /// BFD (design 2.5 with addendum A.1.2) and the rigid-rotation drag D_w (addendum A.1.1) after the decision 270 loop:
+    /// every end-point 2x2 block is accumulated into baseDiagonal and dragOffDiagonal with += (a boundary vertex has two
+    /// outer edges), gradients into gradient and baseGradient, fixed particles skipped; no pattern change. D_w keeps its
+    /// gradient on the K0 side without a row while k_w h <= 0.02 and adds one dense low-rank row above it.
+    private func addBoundaryDrag(
+        positions: [Vec2], substepStart: [Vec2], h: Double, dofByParticle: [Int],
+        energy: inout Double, gradient: inout [Double], baseGradient: inout [Double], baseDiagonal: inout [Double],
+        dragOffDiagonal: inout [Double], lowRankRows: inout [GlobalLowRankRow]
+    ) {
+        guard formDragBeta > 0.0 else { return }
+        let p = parameters
+        forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
+            let base = dofByParticle[vertex]
+            if base < 0 { return }
+            let term = BoundaryFormDrag.evaluate(
+                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+                lambda: p.leewardFraction, kappa: p.tangentialRatio,
+                viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
+            )
+            energy += term.energy
+            gradient[base] += term.gradient.x
+            gradient[base + 1] += term.gradient.y
+            baseGradient[base] += term.gradient.x
+            baseGradient[base + 1] += term.gradient.y
+            baseDiagonal[base] += term.hxx
+            baseDiagonal[base + 1] += term.hyy
+            dragOffDiagonal[base / 2] += term.hxy
+        }
+        guard let rotation = RigidRotationDrag.evaluate(
+            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
+        ) else { return }
+        energy += rotation.energy
+        let slope = rotation.slope
+        let withRow = rigidRotationDragRate * h > RigidRotationDrag.rowThreshold
+        var jacobian: [GlobalEnergyJacobianEntry] = []
+        for particle in positions.indices {
+            let base = dofByParticle[particle]
+            if base < 0 { continue }
+            let g = rotation.jacobian[particle]
+            gradient[base] += slope * g.x
+            gradient[base + 1] += slope * g.y
+            if withRow {
+                jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: g.x))
+                jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: g.y))
+            } else {
+                baseGradient[base] += slope * g.x
+                baseGradient[base + 1] += slope * g.y
+            }
+        }
+        if withRow && !jacobian.isEmpty {
+            lowRankRows.append(GlobalLowRankRow(firstDerivative: slope, secondDerivative: rotation.coefficient, jacobian: jacobian))
+        }
+    }
+
+    /// Ledger evaluation of the BFD (cubic and linear parts) plus D_w at `positions` with the geometry frozen at
+    /// `substepStart`, per particle (fixed particles, inverse mass 0, get no term). Static air: the drag row books
+    /// grad D . (x1 - x0) = 3 D_cubic + 2 D_linear + 2 D_w (design 5.7, addendum A.1).
+    func formDragEvaluation(positions: [Vec2], substepStart: [Vec2], h: Double) -> (energy: Double, gradient: [Vec2]) {
+        var gradient = Array(repeating: Vec2.zero, count: positions.count)
+        var energy = 0.0
+        guard formDragBeta > 0.0 else { return (0.0, gradient) }
+        let p = parameters
+        forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
+            if state.inverseMasses[vertex] <= 0.0 { return }
+            let term = BoundaryFormDrag.evaluate(
+                relative: positions[vertex] - substepStart[vertex], normal: normal, weight: weight,
+                lambda: p.leewardFraction, kappa: p.tangentialRatio,
+                viscousNormal: p.viscousNormalSpeed, viscousTangential: p.viscousTangentialSpeed, h: h
+            )
+            energy += term.energy
+            gradient[vertex] += term.gradient
+        }
+        if let rotation = RigidRotationDrag.evaluate(
+            positions: positions, substepStart: substepStart, inverseMasses: state.inverseMasses, rate: rigidRotationDragRate, h: h
+        ) {
+            energy += rotation.energy
+            for particle in positions.indices { gradient[particle] += rotation.jacobian[particle] * rotation.slope }
+        }
+        return (energy, gradient)
+    }
+
     func globalEnergy(
         positions: [Vec2],
         inertialTarget: [Vec2],
@@ -2650,7 +2930,7 @@ public struct Kernel: Sendable {
         return Self.makeGlobalSparsePattern(
             rowDOFs: makeGlobalRowDOFs(dofByParticle: dofByParticle, areaCoupling: areaCoupling, shapeEnergy: shapeEnergy),
             dofCount: dofCount,
-            includeDragCoupling: parameters.airDragCoefficient > 0.0
+            includeDragCoupling: needsDragCoupling
         )
     }
 
@@ -2864,6 +3144,9 @@ public struct Kernel: Sendable {
         for index in pattern.dragCouplingSlots.indices {
             values[pattern.dragCouplingSlots[index]] += system.dragOffDiagonal[index]
         }
+        // Design 2.5: a drag xy entry needs the coupling slot; without it the block would be silently dropped.
+        precondition(!pattern.dragCouplingSlots.isEmpty || system.dragOffDiagonal.allSatisfy { $0 == 0.0 },
+                     "drag coupling entries without the K0 drag coupling slots")
         for row in system.rows {
             let slots = pattern.rowPairSlots[row.patternIndex]
             var pairIndex = 0
@@ -3089,7 +3372,7 @@ public struct Kernel: Sendable {
         guard fillAreas.allSatisfy({ $0.isFinite && $0 >= 0.0 }), fillAreas[0] <= fillAreas[1], fillAreas[1] <= fillAreas[2] else {
             throw KernelInputError.invalidReference
         }
-        guard parameters.areaCompliance > 0.0, parameters.areaCompliance.isFinite, parameters.dampingRate >= 0.0, parameters.dampingRate.isFinite, parameters.geometryTolerance > 0.0, parameters.geometryTolerance.isFinite, parameters.airDragCoefficient >= 0.0, parameters.airDragCoefficient.isFinite, parameters.materialRelaxationTime >= 0.0, parameters.materialRelaxationTime.isFinite else {
+        guard parameters.areaCompliance > 0.0, parameters.areaCompliance.isFinite, parameters.dampingRate >= 0.0, parameters.dampingRate.isFinite, parameters.geometryTolerance > 0.0, parameters.geometryTolerance.isFinite, parameters.airDragCoefficient >= 0.0, parameters.airDragCoefficient.isFinite, parameters.materialRelaxationTime >= 0.0, parameters.materialRelaxationTime.isFinite, parameters.boundaryDragIsValid else {
             throw KernelInputError.invalidParameters
         }
         if !reference.rings.isEmpty && reference.rings.filter({ $0.role == .outer }).count != 1 {
