@@ -75,3 +75,15 @@ RX4: FAIL W71 orientation hold with friction and hands in one ledger RESULT pass
 RX5: FAIL W71 orientation hold with friction and hands in one ledger RESULT passed=4 failed=1 total=5 
 RX17: FAIL W69 boundary drag with the gas variable mass FAIL W70 boundary drag with layers and pair states FAIL W71 orientation hold with friction and hands in one ledger RESULT passed=2 failed=3 total=5 
 R23: FAIL W72 piece-start order with the rotation settings and the boundary drag RESULT passed=4 failed=1 total=5 
+# Review fixes (2026-09-25 01:24:28 to 01:26:17, commit d0424aa plus the uncommitted W69 torque balance, W68 comment and RY10): SKIP_GREEN=1 NAMED_ONLY=1 JOBS=5 RED_LIST="RY1 RY2 RY3 RY4 RY10" run-math.sh (Accelerate single-threaded).
+RY1: RESULT passed=0 failed=1 total=1 | named: W68 | ok
+    FAIL W68 boundary drag with friction: rolling resistance on the ground: roll0.3: the ball must still roll (omega R / v [1.0043049433324334, 1.0010358328589597, 0.8727640713354713]) and keep 80% of the reference speed (0.668923384571857) (["roll0.3: decay270=0.20369279867100767 decayCubic=0.165875303
+RY2: RESULT passed=0 failed=1 total=1 | named: W68 | ok
+    FAIL W68 boundary drag with friction: rolling resistance on the ground: roll0.3: the D_w and linear share 0.003293362158233365/s must lie within 0.5 and 1.5 times the rolling estimate 0.1096719294589038/s (plus 0.05/s for the linear terms) (["roll0.3: decay270=0.20369279867100767 decayCubic=0.165875
+RY3: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 0.4418008641179904, pre-update rows off by 0.00541864013501403 of the drag (largest piece 0.006016596660104517)
+RY4: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (a) the drag row must use the updated masses: worst 1.8951934971241924, pre-update rows off by 0.0061805822200176755 of the drag (largest piece 0.007401249411843583)
+RY10: RESULT passed=0 failed=1 total=1 | named: W69 | ok
+    FAIL W69 boundary drag with the gas variable mass: (b) the Newton objective must carry the drag torque with the updated masses: worst torque residual 0.4663363913910123 of Sum |x1 - c| |grad D|
+# Before the fix: red-RY10.diff on the sources with the committed d0424aa WorldTests.swift (no torque balance), W69 alone: RESULT passed=1 failed=0 total=1 (worstRowRel=7.57e-16, worstMomentumRel=2.17e-11, DwNetForceRel=4.64e-15, residual(32)=-2.342e-4 J, DwShare 0.360 against 0.353 green), so W69 (a) and the linear momentum could not tell the solver-side mass fault.

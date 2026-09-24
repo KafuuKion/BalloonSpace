@@ -3,7 +3,7 @@
 name, origin track, original name, fault, named gates the control must fail, fault description source, diff regeneration.
 Rows R1-R110, RF, RA, RC, RD, RX copy fault, gates and source from phase3-integration-acd-2026-09-24/math/red-registry.tsv
 (R23, R59, R73, R94, R110 also take the named gate of the boundary drag branch's run-math.sh); RB1-RB49 take the fault from
-the boundary drag README table and the gate from its run-math.sh; RY1-RY9 are the combination faults of this integration."""
+the boundary drag README table and the gate from its run-math.sh; RY1-RY10 are the combination faults of this integration."""
 import os, re, sys
 proto, status_file, out = sys.argv[1:4]
 acd = os.path.join(proto, "phase3-integration-acd-2026-09-24/math/red-registry.tsv")
@@ -33,6 +33,7 @@ y_rows = {
     "RY7": ("移除朝向保持时不记开关能量（-E_OH(x0)不进handWork）", "W71"),
     "RY8": ("setHandRotation不刷新已按下的手输入（只影响之后的按下，命令次序有关）", "W72"),
     "RY9": ("World.setBoundaryDrag只校验、不把参数下传到Kernel", "W72"),
+    "RY10": ("只有Newton目标里的D_ω用最后一次setBoundaryDrag（World构造）时的质量，账本仍用段起点气体更新后的质量（RY3去掉账本一处）", "W69"),
 }
 manual = {"RB6": "手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）"}
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}

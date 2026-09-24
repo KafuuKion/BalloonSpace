@@ -269,3 +269,4 @@ RY6	集成BFD	-	朝向保持的阻尼耗散不记进handDissipation	W71	本READM
 RY7	集成BFD	-	移除朝向保持时不记开关能量（-E_OH(x0)不进handWork）	W71	本README	新增
 RY8	集成BFD	-	setHandRotation不刷新已按下的手输入（只影响之后的按下，命令次序有关）	W72	本README	新增
 RY9	集成BFD	-	World.setBoundaryDrag只校验、不把参数下传到Kernel	W72	本README	新增
+RY10	集成BFD	-	只有Newton目标里的D_ω用最后一次setBoundaryDrag（World构造）时的质量，账本仍用段起点气体更新后的质量（RY3去掉账本一处）	W69	本README	新增

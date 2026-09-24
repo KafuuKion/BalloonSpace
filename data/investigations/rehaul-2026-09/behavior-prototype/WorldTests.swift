@@ -9860,9 +9860,10 @@ private func rigidReading(_ state: ParticleState) -> (mass: Double, centroid: Ve
 /// part, the BFD cubic and linear parts on the outer ring frozen at x0 (`bfdReference`, design 2.2 and A.1.2) and D_w on
 /// the frame of x0 with the masses `inverseMasses` (addendum A.1.1: c0, I0 = sum m |x0 - c0|^2, g = m perp(r0) / I0,
 /// q = sum g . (x1 - x0), D_w = rate I0 q^2 / (2 h), rate = phi_f k_w while beta > 0), each as grad D(x1; x0) . (x1 - x0).
-/// Returns the row, its D_w part, the D_w net force and the net drag force -Sum grad D with the scale Sum |grad D|.
+/// Returns the row, its D_w part, the D_w net force, the net drag force -Sum grad D with the scale Sum |grad D|, and the
+/// per-particle drag gradient grad D(x1; x0).
 private func independentDragRow(_ kernel: Kernel, x0: [Vec2], x1: [Vec2], inverseMasses: [Double], h: Double)
-    -> (row: Double, rotation: Double, rotationForce: Vec2, force: Vec2, scale: Double) {
+    -> (row: Double, rotation: Double, rotationForce: Vec2, force: Vec2, scale: Double, gradient: [Vec2]) {
     let free = inverseMasses.map { $0 > 0.0 }
     let p = kernel.parameters
     var gradient = Array(repeating: Vec2.zero, count: x0.count)
@@ -9903,7 +9904,7 @@ private func independentDragRow(_ kernel: Kernel, x0: [Vec2], x1: [Vec2], invers
         force = force - gradient[i]
         scale += gradient[i].length
     }
-    return (row, rotation, rotationForce, force, scale)
+    return (row, rotation, rotationForce, force, scale, gradient)
 }
 
 /// Round of the P3-D1 gas fixture (1.x standard inertial mass, 270 drag C) resting on the ground at y = 0 after 0.5 s under
@@ -9924,14 +9925,16 @@ private func restingRound(_ f: GasFixture) throws -> Kernel {
 private func testW68BoundaryDragWithFriction() throws {
     // BFD with A (addendum A.1.5 rolling resistance): the round rests on the ground (restingRound), then starts rolling
     // without slip at 0.3 and 1 m/s (v = V + omega perp(r), omega = -V / R with R the centroid height), or sliding at 1 m/s
-    // without spin; gravity, default friction (window and ground mu 0.375), 0.5 s (60 frames, 2 substeps). Three drag
-    // settings: phi_f = 0 (decision 270 with friction only, the reference), the BFD without the low-speed terms, and the
-    // World default (BFD, linear terms, D_w). Registered: the decay rate -ln(v(T)/V)/T of the centroid speed and its excess
-    // over the reference. Required: in every run the ball rolls at the end (|omega| R / v in [0.8, 1.2]) and keeps at least
-    // half its speed; the default's excess decay over the reference is at most k_w = 0.6/s (D_w dissipates at most
-    // 2 k_w KE_rot <= 2 k_w KE, so it cannot slow the speed faster than k_w, and the BFD and linear terms replace the
-    // decision 270 drag of the same total); the D_w and linear share (default minus BFD without low-speed terms) lies
-    // within [0.5, 1.5] of the rigid rolling estimate k_w I / (I + M R^2) (plus the linear rate).
+    // without spin; gravity, default friction (window and ground mu 0.375), 1 s (120 frames, 2 substeps; a 0.5 s window
+    // left the 0.3 m/s roll in its start transient). Three drag settings: phi_f = 0 (decision 270 with friction only, the
+    // reference), the BFD without the low-speed terms, and the World default (BFD, linear terms, D_w). Registered: the
+    // decay rate -ln(v(T)/V)/T of the centroid speed and its excess over the reference. Required: the ball rolls at the end
+    // (rolling starts: |omega| R / v in [0.8, 1.2] for all three settings; slide start: the default's |omega| R / v at
+    // least 0.8 times that of phi_f = 0) and the default's end speed is at least 80% of the phi_f = 0 end speed; the
+    // default's excess decay over the reference is at most k_w = 0.6/s (D_w dissipates at most 2 k_w KE_rot <= 2 k_w KE, so
+    // it cannot slow the speed faster than k_w, and the BFD and linear terms replace the decision 270 drag of the same
+    // total); the D_w and linear share (default minus BFD without low-speed terms) lies within [0.5, 1.5] of the rigid
+    // rolling estimate k_w I / (I + M R^2) (plus 0.05/s for the linear terms).
     let f = try gasFixture()
     let rest = try restingRound(f)
     let reading = rigidReading(rest.state)
@@ -9987,7 +9990,15 @@ private func testW69BoundaryDragWithGasMass() throws {
     // gets toMax; 1 substep, 72 pieces. (a) The drag row of every piece equals the independent row with the updated masses
     // (1e-9 relative); with the pre-update masses it would differ by more than 1e3 times that on the pieces where the
     // mass changes. (b) The momentum after the piece minus the momentum after the piece-start update equals h times the net
-    // drag force at x1 (internal forces sum to 0; D_w adds no net force) to 1e-8 relative to h Sum |grad D|. (c) The one
+    // drag force at x1 (internal forces sum to 0; D_w adds no net force) to 1e-8 relative to h Sum |grad D|; and the torque
+    // balance of the Newton objective about the x0 centroid c: Sum (x1 - c) x (G_c + grad D) = 0 to 1e-3 relative to
+    // Sum |x1 - c| |grad D|, where G_c is the World's own assembly without drag (includeDrag: false: inertia toward the
+    // target y of the updated masses and velocities, material with its relaxation rows frozen at x0, area, self-contact)
+    // at x1 from x0, and grad D the independent drag gradient with the updated masses. (a) recomputes the row at the
+    // solver's own x1, so it checks the ledger only; this balance is what checks that the Newton objective carries D_w with
+    // the updated masses (a solver on stale masses brakes the spin by I0_old / I0 of k_w). G_c is needed because the
+    // relaxation rows linearized at x0 are not exactly rotation invariant over a finite step, so the plain angular
+    // momentum change is not the drag torque alone; the Newton tolerance leaves about 1e-5 of the scale. (c) The one
     // ledger closes over 8, 16 and 32 substeps (frames 1 to 12 with toMax, 1 m/s as in W67 and spin 2 rad/s: at 4 rad/s the residual of the
     // gas input is not yet monotone at 8 substeps, with phi_f = 0 as well), first order, with gasInputWork and
     // massAccretionLoss above ten times the residual; dragDissipation is registered (the residual is the numerical error
@@ -10003,7 +10014,7 @@ private func testW69BoundaryDragWithGasMass() throws {
     }
     var world = try start(speed: 0.5, spin: 4.0)
     world.gasRamp(body: 0, to: .maximum)
-    var worstRow = 0.0, worstMomentum = 0.0, worstNet = 0.0, staleDifference = 0.0, largestSeparation = 0.0
+    var worstRow = 0.0, worstMomentum = 0.0, worstNet = 0.0, staleDifference = 0.0, largestSeparation = 0.0, worstTorque = 0.0
     var massPieces = 0, rotationShare = 0.0, rowSum = 0.0
     var massRange = (Double.infinity, 0.0)
     for piece in 0..<72 {
@@ -10029,6 +10040,23 @@ private func testW69BoundaryDragWithGasMass() throws {
         let impulse = momentumNow(world) - momentumNow(probe)
         worstMomentum = max(worstMomentum, (impulse - independent.force * hSegment).length / (hSegment * independent.scale))
         worstNet = max(worstNet, independent.rotationForce.length / independent.scale)
+        let layout = world.makeLayout(bodyIndices: [0])
+        let target = probe.bodies[0].kernel.globalInertialTarget(h: hSegment, gravity: .zero)
+        let conservative = world.assemble(
+            layout: layout, positions: world.islandPositions(layout: layout, bodyPositions: [x1]), substepStart: [x0],
+            inertialTarget: [target], h: hSegment, includeDrag: false
+        ).system.gradient
+        let dofs = layout.bodyDOFMaps[0]
+        var centroid = Vec2.zero, total = 0.0
+        for i in x0.indices where updated[i] > 0.0 { centroid += x0[i] / updated[i]; total += 1.0 / updated[i] }
+        centroid = centroid / total
+        var torque = 0.0, torqueScale = 0.0
+        for i in x0.indices where dofs[i] >= 0 {
+            let r = x1[i] - centroid
+            torque += Vec2.cross(r, Vec2(x: conservative[dofs[i]], y: conservative[dofs[i] + 1]) + independent.gradient[i])
+            torqueScale += r.length * independent.gradient[i].length
+        }
+        worstTorque = max(worstTorque, abs(torque) / torqueScale)
         rotationShare += independent.rotation
         rowSum += independent.row
         let mass = HandAnchor.inertialMass(kernel)
@@ -10040,6 +10068,7 @@ private func testW69BoundaryDragWithGasMass() throws {
     try expect(worstRow <= 1e-9 && separation >= 1e3 * 1e-9,
                "(a) the drag row must use the updated masses: worst \(worstRow), pre-update rows off by \(separation) of the drag (largest piece \(largestSeparation))")
     try expect(worstMomentum <= 1e-8 && worstNet <= 1e-12, "(b) momentum after the mass update must change by h F_drag(x1): worst \(worstMomentum), D_w net force \(worstNet)")
+    try expect(worstTorque <= 1e-3, "(b) the Newton objective must carry the drag torque with the updated masses: worst torque residual \(worstTorque) of Sum |x1 - c| |grad D|")
     func ledger(substeps: Int) throws -> UnifiedLedger {
         var w = try start(speed: 1.0, spin: 2.0)
         _ = w.step(dt: frameDt, substeps: substeps, gravity: .zero)
@@ -10049,7 +10078,7 @@ private func testW69BoundaryDragWithGasMass() throws {
     }
     let runs = try [8, 16, 32].map { try ledger(substeps: $0) }
     let closure = try expectUnifiedClosure("toMax", runs, matter: ["gasInputWork", "massAccretionLoss"]) + " dragDissipation=\(runs[2].rows["dragDissipation"]!)"
-    print("W69 massPieces=\(massPieces) inertialMass=\(massRange.0)...\(massRange.1) DwShare=\(rotationShare / rowSum) worstRowRel=\(worstRow) preUpdateRowsOff=\(separation) preUpdateLargestPiece=\(largestSeparation) worstMomentumRel=\(worstMomentum) DwNetForceRel=\(worstNet) | \(closure)")
+    print("W69 massPieces=\(massPieces) inertialMass=\(massRange.0)...\(massRange.1) DwShare=\(rotationShare / rowSum) worstRowRel=\(worstRow) preUpdateRowsOff=\(separation) preUpdateLargestPiece=\(largestSeparation) worstMomentumRel=\(worstMomentum) DwNetForceRel=\(worstNet) worstTorqueResidualRel=\(worstTorque) | \(closure)")
 }
 
 private func testW70BoundaryDragWithLayers() throws {

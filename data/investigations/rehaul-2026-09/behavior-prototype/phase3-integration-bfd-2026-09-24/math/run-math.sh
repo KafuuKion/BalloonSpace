@@ -7,7 +7,7 @@
 # logs gate by gate against the two merged branches) and every red control of red-registry.tsv (one row per control).
 # Copied from phase3-integration-acd-2026-09-24/math/run-math.sh. WorldTests has 128 gates: W1-W51, G1-G9, W52-W61, C1-C3
 # and C7-C12, GS1a-GS17, W62-W67, BM1-BM9 and BM11-BM23, W68-W72. Names: R1-R110, RF, RA, RC, RD and RX as in the ACD
-# integration; RB1-RB49 = boundary drag R111-R159; RY1-RY9 the combination faults of this integration (gates W68-W72).
+# integration; RB1-RB49 = boundary drag R111-R159; RY1-RY10 the combination faults of this integration (gates W68-W72).
 # Every diff was regenerated against the integrated sources (regen.sh; the registry's last column says how). A red diff
 # patches World.swift, Kernel.swift, P3ContactMath.swift, P3GasMediumMath.swift, WorldGas.swift or WorldTests.swift.
 # WorldTests.swift finds its fixtures from its own path (#filePath), so a patched copy is placed in a mirrored tree whose
@@ -16,7 +16,7 @@
 # Optional: RED_LIST="RY1 RB3" runs only those, SKIP_GREEN=1 skips the green runs, SKIP_RED=1 skips the red controls,
 # NAMED_ONLY=1 runs each red control only on its named gates (WORLD_TESTS_ONLY; the single-gate self tests, the full run
 # leaves it unset), JOBS (default 4) sets the parallel red controls. Every red log is written as math/red-<name>.log when
-# that control ends. Full run: 270 red controls of about 3 to 3.5 minutes each (build about 2 minutes, all 128 gates about
+# that control ends. Full run: 271 red controls of about 3 to 3.5 minutes each (build about 2 minutes, all 128 gates about
 # 2 minutes single-threaded), about 3.5 to 4 hours with JOBS=4.
 set -euo pipefail
 
