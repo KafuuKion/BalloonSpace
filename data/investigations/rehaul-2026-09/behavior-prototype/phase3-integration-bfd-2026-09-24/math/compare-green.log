@@ -1,7 +1,9 @@
 green-dh.log ACD: 101 gates compared, 0 differ 
 green-dh.log BFD: 82 gates compared, 0 differ 
-green-dh.log: gates only in this integration: W68 W69 W70 W71 W72
+green-dh.log BFD integration 9e3bfd4: 128 gates compared, 1 differ ['W72']
+green-dh.log: gates only in this integration: W73
 green-portable-dh.log ACD: 98 gates compared, 0 differ 
 green-portable-dh.log BFD: 82 gates compared, 0 differ 
 green-portable-dh.log ACD portable 479169a (W62 W64 W67): 3 gates compared, 0 differ 
-green-portable-dh.log: gates only in this integration: W68 W69 W70 W71 W72
+green-portable-dh.log BFD integration 9e3bfd4: 128 gates compared, 1 differ ['W72']
+green-portable-dh.log: gates only in this integration: W73

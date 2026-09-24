@@ -10389,11 +10389,11 @@ private func testW73OrientationHoldFollowsGasMass() throws {
     // lever arm about the updated centroid (1e-12 relative); (b) theta(x0) of the new hold equals that of the committed
     // hold and the target stays 0 (1e-12 rad); (c) from piece 1 on (no hand event, static targets, no target rate) handWork
     // equals the independent switched energy E_OH(x0; new) - E_OH(x0; committed) (1e-12 relative to the sum of |switch|).
-    // The mass (and k_theta) grows by more than 20% and Sum |switch| exceeds 10% of the largest E_OH(x0). (d) The one
-    // ledger closes over 8, 16 and 32 substeps (frames 1 to 12, spin 2 rad/s, hand and toMax from frame 1) at first order
-    // with gasInputWork above ten times the residual; massAccretionLoss, handWork and handDissipation are registered (the
-    // residual is the numerical error of the 0.16 J gas input as in W69 (c), so (c) checks the switched energy piece by
-    // piece).
+    // The mass grows by more than 20%, k_theta as well ((a)), and Sum |switch| exceeds 10% of the largest E_OH(x0) ((c)).
+    // (d) The one ledger closes over 8, 16 and 32 substeps (frames 1 to 12, spin 2 rad/s, hand and toMax from frame 1) at
+    // first order with gasInputWork above ten times the residual; massAccretionLoss, handWork and handDissipation are
+    // registered (the residual is the numerical error of the 0.16 J gas input as in W69 (c), so (c) checks the switched
+    // energy piece by piece).
     let f = try gasFixture()
     var rows: [String] = []
     for kind in HandKind.allCases {
@@ -10458,11 +10458,13 @@ private func testW73OrientationHoldFollowsGasMass() throws {
             massRange = (min(massRange.0, mass), max(massRange.1, mass))
         }
         for w in works { worstWork = max(worstWork, abs(w.booked - w.independent) / switchScale) }
-        try expect(massPieces >= 60 && massRange.1 >= 1.2 * massRange.0 && stiffnessRange.1 >= 1.2 * stiffnessRange.0 && switchScale >= 0.1 * largestEnergy && largestEnergy > 0.0,
-                   "\(kind): the fixture must grow the mass under a loaded hold: \(massPieces) pieces, mass \(massRange), k_theta \(stiffnessRange), switched \(switchScale) J, largest E_OH(x0) \(largestEnergy) J")
-        try expect(worstWeights == 0 && worstCoefficient <= 1e-12, "\(kind): (a) the hold must follow the updated masses: \(worstWeights) pieces with stale weights, worst coefficient \(worstCoefficient)")
+        try expect(massPieces >= 60 && massRange.1 >= 1.2 * massRange.0 && largestEnergy > 0.0,
+                   "\(kind): the fixture must grow the mass under a loaded hold: \(massPieces) pieces, mass \(massRange), largest E_OH(x0) \(largestEnergy) J")
+        try expect(worstWeights == 0 && worstCoefficient <= 1e-12 && stiffnessRange.1 >= 1.2 * stiffnessRange.0,
+                   "\(kind): (a) the hold must follow the updated masses: \(worstWeights) pieces with stale weights, worst coefficient \(worstCoefficient), k_theta \(stiffnessRange)")
         try expect(worstAngle <= 1e-12 && worstTarget <= 1e-12, "\(kind): (b) the rebase must keep theta(x0) and the target: angle \(worstAngle) rad, target \(worstTarget) rad")
-        try expect(worstWork <= 1e-12, "\(kind): (c) handWork must book E_OH(x0; new) - E_OH(x0; committed): worst \(worstWork) of Sum |switch| \(switchScale) J")
+        try expect(switchScale >= 0.1 * largestEnergy && worstWork <= 1e-12,
+                   "\(kind): (c) handWork must book E_OH(x0; new) - E_OH(x0; committed): worst \(worstWork) of Sum |switch| \(switchScale) J (largest E_OH(x0) \(largestEnergy) J)")
         func ledger(substeps: Int) throws -> UnifiedLedger {
             var w = try start(spin: 2.0)
             // A first frame takes the Kernel masses to M(n0) (the fixture starts from the phase-2 standard mass), as in W69.
