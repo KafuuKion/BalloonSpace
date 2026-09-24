@@ -1,0 +1,11 @@
+t=1.00 cpu=0.8s
+t=2.00 cpu=1.9s
+t=3.00 cpu=2.6s
+t=4.00 cpu=3.4s
+t=5.00 cpu=4.2s
+t=6.00 cpu=4.8s
+t=7.00 cpu=5.6s
+t=8.00 cpu=6.3s
+t=9.00 cpu=7.0s
+t=10.00 cpu=7.9s
+DONE scene=inflate frames=631 status=["completed"] cpu=8.4s

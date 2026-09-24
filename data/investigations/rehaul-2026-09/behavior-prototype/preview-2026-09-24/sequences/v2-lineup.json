@@ -1,0 +1,145 @@
+{
+  "bodies" : [
+    {
+      "color" : 0,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        -1.125,
+        0.8
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    },
+    {
+      "color" : 1,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        -0.375,
+        0.8
+      ],
+      "shape" : "heart",
+      "vertexCount" : 96,
+      "world" : 1
+    },
+    {
+      "color" : 2,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0.375,
+        0.8
+      ],
+      "shape" : "bunny",
+      "vertexCount" : 96,
+      "world" : 2
+    },
+    {
+      "color" : 3,
+      "loopSizes" : [
+        96,
+        48
+      ],
+      "renderOffset" : [
+        1.125,
+        0.8
+      ],
+      "shape" : "donut",
+      "vertexCount" : 144,
+      "world" : 3
+    },
+    {
+      "color" : 4,
+      "loopSizes" : [
+        96,
+        48
+      ],
+      "renderOffset" : [
+        -0.75,
+        0
+      ],
+      "shape" : "treble",
+      "vertexCount" : 144,
+      "world" : 4
+    },
+    {
+      "color" : 5,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "notes",
+      "vertexCount" : 96,
+      "world" : 5
+    },
+    {
+      "color" : 6,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0.75,
+        0
+      ],
+      "shape" : "rabbit-cookie",
+      "vertexCount" : 96,
+      "world" : 6
+    }
+  ],
+  "camera" : [
+    -1.5,
+    -0.1,
+    3,
+    1.6
+  ],
+  "caption" : "七个形状标准态各自独立世界，最低点离地100mm下落，4s（两行排布只为出图，上行地面画在0.8m）；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 17.474452000000017,
+  "engine" : "v2",
+  "finishedAt" : "2026-09-24T08:49:17Z",
+  "format" : "balloon-seq\/1",
+  "frameCount" : 241,
+  "frameInterval" : 0.016666666666666666,
+  "ground" : 0,
+  "scene" : "lineup",
+  "sourceCommit" : "32e8405",
+  "startedAt" : "2026-09-24T08:48:57Z",
+  "status" : [
+    "completed",
+    "completed",
+    "completed",
+    "completed",
+    "completed",
+    "completed",
+    "completed"
+  ],
+  "taskID" : "V2-PREVIEW",
+  "title" : "七形状normal落地一览",
+  "walls" : [
+    [
+      [
+        -1.6,
+        0.7
+      ],
+      [
+        1.6,
+        0.7
+      ],
+      [
+        1.6,
+        0.8
+      ],
+      [
+        -1.6,
+        0.8
+      ]
+    ]
+  ]
+}

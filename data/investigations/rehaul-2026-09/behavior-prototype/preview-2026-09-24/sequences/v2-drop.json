@@ -1,0 +1,90 @@
+{
+  "bodies" : [
+    {
+      "color" : 0,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    },
+    {
+      "color" : 1,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "notes",
+      "vertexCount" : 96,
+      "world" : 0
+    }
+  ],
+  "camera" : [
+    -0.86,
+    -0.1,
+    1.72,
+    0.9675
+  ],
+  "caption" : "round、notes标准态，最低点离地150mm自由下落，5s，左右墙在±0.8m；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 5.9014160000000055,
+  "engine" : "v2",
+  "finishedAt" : "2026-09-24T08:29:40Z",
+  "format" : "balloon-seq\/1",
+  "frameCount" : 301,
+  "frameInterval" : 0.016666666666666666,
+  "ground" : 0,
+  "scene" : "drop",
+  "sourceCommit" : "32e8405",
+  "startedAt" : "2026-09-24T08:29:31Z",
+  "status" : [
+    "completed"
+  ],
+  "taskID" : "V2-PREVIEW",
+  "title" : "round与notes落地静置",
+  "walls" : [
+    [
+      [
+        -1,
+        -0.3
+      ],
+      [
+        -0.8,
+        -0.3
+      ],
+      [
+        -0.8,
+        1.2
+      ],
+      [
+        -1,
+        1.2
+      ]
+    ],
+    [
+      [
+        0.8,
+        -0.3
+      ],
+      [
+        1,
+        -0.3
+      ],
+      [
+        1,
+        1.2
+      ],
+      [
+        0.8,
+        1.2
+      ]
+    ]
+  ]
+}

@@ -1,0 +1,6 @@
+t=1.00 cpu=3.4s
+t=2.00 cpu=6.0s
+t=3.00 cpu=8.5s
+t=4.00 cpu=11.0s
+t=5.00 cpu=13.2s
+DONE scene=stack frames=301 status=["completed"] cpu=13.2s

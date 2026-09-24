@@ -1,0 +1,77 @@
+{
+  "bodies" : [
+    {
+      "color" : 0,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    }
+  ],
+  "camera" : [
+    -0.86,
+    -0.1,
+    1.72,
+    0.9675
+  ],
+  "caption" : "round标准态，抓顶点，上提0.2m、左拖0.4m（0.5m\/s）、右甩0.75m（1.5m\/s）移动中松手，左右墙在±0.8m；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 3.8217100000000004,
+  "engine" : "v2",
+  "finishedAt" : "2026-09-24T08:29:51Z",
+  "format" : "balloon-seq\/1",
+  "frameCount" : 301,
+  "frameInterval" : 0.016666666666666666,
+  "ground" : 0,
+  "scene" : "throw",
+  "sourceCommit" : "32e8405",
+  "startedAt" : "2026-09-24T08:29:42Z",
+  "status" : [
+    "completed"
+  ],
+  "taskID" : "V2-PREVIEW",
+  "title" : "抓住round拖动并甩出",
+  "walls" : [
+    [
+      [
+        -1,
+        -0.3
+      ],
+      [
+        -0.8,
+        -0.3
+      ],
+      [
+        -0.8,
+        1.2
+      ],
+      [
+        -1,
+        1.2
+      ]
+    ],
+    [
+      [
+        0.8,
+        -0.3
+      ],
+      [
+        1,
+        -0.3
+      ],
+      [
+        1,
+        1.2
+      ],
+      [
+        0.8,
+        1.2
+      ]
+    ]
+  ]
+}

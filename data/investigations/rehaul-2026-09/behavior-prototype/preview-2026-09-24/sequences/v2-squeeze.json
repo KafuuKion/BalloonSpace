@@ -1,0 +1,54 @@
+{
+  "bodies" : [
+    {
+      "color" : 0,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    },
+    {
+      "color" : 3,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    }
+  ],
+  "camera" : [
+    -0.86,
+    -0.1,
+    1.72,
+    0.9675
+  ],
+  "caption" : "零重力，两只round标准态相距20mm，外侧顶点各抓住，0.5s内相向各移60mm，保持1s后同时松手；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 9.415489,
+  "engine" : "v2",
+  "finishedAt" : "2026-09-24T08:30:05Z",
+  "format" : "balloon-seq\/1",
+  "frameCount" : 241,
+  "frameInterval" : 0.016666666666666666,
+  "scene" : "squeeze",
+  "sourceCommit" : "32e8405",
+  "startedAt" : "2026-09-24T08:29:55Z",
+  "status" : [
+    "completed"
+  ],
+  "taskID" : "V2-PREVIEW",
+  "title" : "两只round挤压后松手",
+  "walls" : [
+
+  ]
+}

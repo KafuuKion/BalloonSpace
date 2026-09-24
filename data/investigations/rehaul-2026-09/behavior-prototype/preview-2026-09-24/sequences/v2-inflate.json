@@ -1,0 +1,77 @@
+{
+  "bodies" : [
+    {
+      "color" : 0,
+      "loopSizes" : [
+        96
+      ],
+      "renderOffset" : [
+        0,
+        0
+      ],
+      "shape" : "round",
+      "vertexCount" : 96,
+      "world" : 0
+    }
+  ],
+  "camera" : [
+    -0.86,
+    -0.1,
+    1.72,
+    0.9675
+  ],
+  "caption" : "round从放气态关键帧起在地面上充气：0.3至2.3s充到标准，3.3至5.3s充到极限，6.3至9.3s放回放气态（fill线性斜坡），左右墙在±0.8m；μ=0（摩擦未合入），data原型32e8405",
+  "cpuSeconds" : 8.351624000000013,
+  "engine" : "v2",
+  "finishedAt" : "2026-09-24T08:30:30Z",
+  "format" : "balloon-seq\/1",
+  "frameCount" : 631,
+  "frameInterval" : 0.016666666666666666,
+  "ground" : 0,
+  "scene" : "inflate",
+  "sourceCommit" : "32e8405",
+  "startedAt" : "2026-09-24T08:30:20Z",
+  "status" : [
+    "completed"
+  ],
+  "taskID" : "V2-PREVIEW",
+  "title" : "round充放气（放气态→标准→极限→放气）",
+  "walls" : [
+    [
+      [
+        -1,
+        -0.3
+      ],
+      [
+        -0.8,
+        -0.3
+      ],
+      [
+        -0.8,
+        1.2
+      ],
+      [
+        -1,
+        1.2
+      ]
+    ],
+    [
+      [
+        0.8,
+        -0.3
+      ],
+      [
+        1,
+        -0.3
+      ],
+      [
+        1,
+        1.2
+      ],
+      [
+        0.8,
+        1.2
+      ]
+    ]
+  ]
+}
