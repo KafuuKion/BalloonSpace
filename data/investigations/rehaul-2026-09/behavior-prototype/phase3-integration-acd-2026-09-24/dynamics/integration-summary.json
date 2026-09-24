@@ -1,0 +1,337 @@
+{
+ "ball": {
+  "balloonFriction": 1.0000000000000002,
+  "endTime": 6.574999999999947,
+  "frictionFramesMax": 4,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "meanCPUms": 11.130647021546261,
+  "minPieceFrictionDissipationJ": 1.7134844987608613e-17,
+  "minimumCrossGapMin": 7.489580185336121e-06,
+  "minimumGroundGapMin": 8.748110353340444e-06,
+  "residualJ": -0.0007987722995436873,
+  "residualOverRowScale": -0.09676584902353741,
+  "rowsJ": {
+   "dragDissipation": 0.002215938098429903,
+   "frictionDissipation": 8.608053144106384e-06,
+   "handDissipation": 0.0010710496007174447,
+   "handWork": 0.0046261251824218095,
+   "materialDissipation": 0.0003329712692418042
+  },
+  "sourceCommit": "1700be2",
+  "splits": 0,
+  "startedAt": "2026-09-24T10:55:48Z",
+  "steps": 1578,
+  "stopped": [],
+  "taskID": "P3-INTEG-ACD",
+  "windowFriction": 0.37499999999999994
+ },
+ "ball-f0": {
+  "balloonFriction": 0,
+  "endTime": 6.574999999999947,
+  "frictionFramesMax": 0,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "meanCPUms": 9.542475285171102,
+  "minPieceFrictionDissipationJ": 0,
+  "minimumCrossGapMin": 7.649467913123001e-06,
+  "minimumGroundGapMin": 8.542909651909625e-06,
+  "residualJ": -0.0007759128509360427,
+  "residualOverRowScale": -0.09798209442810264,
+  "rowsJ": {
+   "dragDissipation": 0.0021099010898534016,
+   "handDissipation": 0.0011658972080327784,
+   "handWork": 0.0043737530424546684,
+   "materialDissipation": 0.0002693735965555805
+  },
+  "sourceCommit": "1700be2",
+  "splits": 0,
+  "startedAt": "2026-09-24T11:04:48Z",
+  "steps": 1578,
+  "stopped": [],
+  "taskID": "P3-INTEG-ACD",
+  "windowFriction": 0
+ },
+ "combo": {
+  "aDisplacement": [
+   -0.001284349319178535,
+   -0.0008350675372950644
+  ],
+  "bDisplacement": [
+   0.04073932264577734,
+   -0.00047986088070300914
+  ],
+  "bRotationDeg": [
+   -19.649720171302057,
+   13.762147283014041
+  ],
+  "balloonFriction": 1.0000000000000002,
+  "centroidVelocitiesEnd": [
+   [
+    -0.026983678106479378,
+    -0.0007804107085890657
+   ],
+   [
+    -0.038072481463726555,
+    0.0032544829664859125
+   ]
+  ],
+  "contactNormalFirst": [
+   -0.8466951325847784,
+   0.5320783330086319
+  ],
+  "contactSpans": [
+   [
+    0.624999999999999,
+    0.7124999999999987
+   ],
+   [
+    0.816666666666665,
+    0.9499999999999978
+   ]
+  ],
+  "endTime": 1.799999999999995,
+  "followErrorMax": 0.007152326930116945,
+  "frictionDissipationAfterJ": 4.7088594379968096e-05,
+  "frictionDissipationDragJ": 0.00016786926116418675,
+  "frictionDissipationHoldJ": 0.00015608340828701715,
+  "frictionFramesMax": 5,
+  "gasInertialMassKg": [
+   0.0306498302099675,
+   0.0314053287342996
+  ],
+  "gasMoles": [
+   0.6500122348409618,
+   0.6676276463026638,
+   0.649920007555822
+  ],
+  "gasWeightRatio": [
+   0.115039753353052,
+   0.11696271764584425
+  ],
+  "handAtRelease": {
+   "damping": [
+    -0.001934305094221977,
+    -0.009431436330897063
+   ],
+   "followError": 0.001965206321581098,
+   "spring": [
+    0.006929798130208166,
+    0.04012364106450223
+   ]
+  },
+  "handDampingMaxN": 0.2461122909649513,
+  "handHoldSpringMeanXY": [
+   0.008438472232674318,
+   0.04155203131507813
+  ],
+  "handHoldSpringN": [
+   0.034452749323064975,
+   0.05279858111505274
+  ],
+  "handSpringMaxN": 0.148191101665641,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "meanCPUms": 13.77469212962963,
+  "minPieceFrictionDissipationJ": 5.552106064203064e-13,
+  "minimumCrossGapMin": 7.291529930581135e-06,
+  "minimumGroundGapMin": 8.433739707935928e-06,
+  "pairDistanceAfterRelease": {
+   "0.200": 0.0007855785507265387,
+   "0.400": 0.008437285043077383,
+   "0.600": 0.018494354705677864,
+   "0.800": 0.03016099259309037,
+   "1.000": 0.042029504037114467
+  },
+  "pairDistanceAtRelease": 0.0008869900041966187,
+  "residualJ": -0.000914075518624984,
+  "residualOverRowScale": -0.2101587269712094,
+  "rowsJ": {
+   "dragDissipation": 9.161526976212522e-05,
+   "frictionDissipation": 0.00021495785554415486,
+   "gasInputWork": 2.542853175565447e-05,
+   "handDissipation": 0.0010409552813129147,
+   "handWork": 0.002315912266110688,
+   "massAccretionLoss": 8.892873142293836e-06,
+   "massOutflowKinetic": -1.1225868328901356e-06,
+   "materialDissipation": 0.0006505683979867278
+  },
+  "sourceCommit": "1700be2",
+  "splits": 0,
+  "startedAt": "2026-09-24T10:56:23Z",
+  "steps": 432,
+  "stopped": [],
+  "taskID": "P3-INTEG-ACD",
+  "windowFriction": 0.37499999999999994
+ },
+ "combo-f0": {
+  "aDisplacement": [
+   0.07191751122953904,
+   -0.0009490849262740464
+  ],
+  "bDisplacement": [
+   0.16742953558783055,
+   -0.000270621759505707
+  ],
+  "bRotationDeg": [
+   -19.981601987365575,
+   17.00280787383436
+  ],
+  "balloonFriction": 0,
+  "centroidVelocitiesEnd": [
+   [
+    0.11188203377353667,
+    -5.5284336337653415e-05
+   ],
+   [
+    0.03081559281073491,
+    0.0028218994445530225
+   ]
+  ],
+  "contactNormalFirst": [
+   -0.7634478054104703,
+   0.6458695289405878
+  ],
+  "contactSpans": [
+   [
+    0.7541666666666652,
+    0.8124999999999983
+   ],
+   [
+    0.8333333333333316,
+    0.8541666666666649
+   ],
+   [
+    1.058333333333331,
+    1.237499999999997
+   ],
+   [
+    1.3749999999999964,
+    1.5749999999999957
+   ]
+  ],
+  "endTime": 1.799999999999995,
+  "followErrorMax": 0.007153129424039388,
+  "frictionDissipationAfterJ": 0,
+  "frictionDissipationDragJ": 0,
+  "frictionDissipationHoldJ": 0,
+  "frictionFramesMax": 0,
+  "gasInertialMassKg": [
+   0.0306498302099675,
+   0.0314053287342996
+  ],
+  "gasMoles": [
+   0.6500122348409618,
+   0.6676276463026638,
+   0.649920007555822
+  ],
+  "gasWeightRatio": [
+   0.115039753353052,
+   0.11696271764584425
+  ],
+  "handAtRelease": {
+   "damping": [
+    -0.0014282191125413136,
+    0.000977476708289042
+   ],
+   "followError": 0.0018694000903359542,
+   "spring": [
+    0.006399469077359701,
+    0.038200310289322255
+   ]
+  },
+  "handDampingMaxN": 0.24649000493437886,
+  "handHoldSpringMeanXY": [
+   0.007911178090795676,
+   0.03586544554880778
+  ],
+  "handHoldSpringN": [
+   0.03426566015241492,
+   0.03873263366558725
+  ],
+  "handSpringMaxN": 0.14820772876610894,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "meanCPUms": 11.616050925925926,
+  "minPieceFrictionDissipationJ": 0,
+  "minimumCrossGapMin": 8.458210783987945e-06,
+  "minimumGroundGapMin": 8.00427782665647e-06,
+  "pairDistanceAfterRelease": {
+   "0.200": 0.004308267938980822,
+   "0.400": 9.093406894618763e-06,
+   "0.600": 9.4365972701615e-06,
+   "0.800": 0.00036175374837455165,
+   "1.000": 0.009304066563063278
+  },
+  "pairDistanceAtRelease": 9.591684173253836e-06,
+  "residualJ": -0.0009264715960312778,
+  "residualOverRowScale": -0.22088736416728505,
+  "rowsJ": {
+   "dragDissipation": 0.00018129209828222933,
+   "gasInputWork": 2.4416626430098056e-05,
+   "handDissipation": 0.0010223052407372622,
+   "handWork": 0.002327048851343729,
+   "massAccretionLoss": 1.1143707247960881e-05,
+   "massOutflowKinetic": -9.6735630432142e-06,
+   "materialDissipation": 0.0006184367744704813
+  },
+  "sourceCommit": "1700be2",
+  "splits": 0,
+  "startedAt": "2026-09-24T11:05:15Z",
+  "steps": 432,
+  "stopped": [],
+  "taskID": "P3-INTEG-ACD",
+  "windowFriction": 0
+ },
+ "wall-round-normal": {
+  "balloonFriction": 1.0000000000000002,
+  "endTime": 2.233333333333339,
+  "frictionFramesMax": 17,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "meanCPUms": 12.424085820895522,
+  "minPieceFrictionDissipationJ": 0,
+  "minimumExternalGapMin": 6.100675247810994e-06,
+  "residualJ": -0.0024023796119640242,
+  "residualOverRowScale": -0.04511467899342345,
+  "rowsJ": {
+   "dragDissipation": 0.005251826420879195,
+   "frictionDissipation": 3.156789934664492e-05,
+   "handDissipation": 0.02019723523957136,
+   "handWork": 0.024921703736879464,
+   "materialDissipation": 0.002848175530266972
+  },
+  "sourceCommit": "1700be2",
+  "splits": 0,
+  "startedAt": "2026-09-24T10:55:31Z",
+  "steps": 536,
+  "stopped": [],
+  "taskID": "P3-INTEG-ACD",
+  "windowFriction": 0.37499999999999994
+ },
+ "wall-round-normal-f0": {
+  "balloonFriction": 0,
+  "endTime": 2.233333333333339,
+  "frictionFramesMax": 0,
+  "maxCrossings": 0,
+  "maxInverted": 0,
+  "meanCPUms": 7.712033582089553,
+  "minPieceFrictionDissipationJ": 0,
+  "minimumExternalGapMin": 6.100675247810994e-06,
+  "residualJ": -0.002403895619083933,
+  "residualOverRowScale": -0.04519985944844205,
+  "rowsJ": {
+   "dragDissipation": 0.0053074388283055485,
+   "handDissipation": 0.020164932878584126,
+   "handWork": 0.024863689092056253,
+   "materialDissipation": 0.00284763597396054
+  },
+  "sourceCommit": "1700be2",
+  "splits": 0,
+  "startedAt": "2026-09-24T11:04:36Z",
+  "steps": 536,
+  "stopped": [],
+  "taskID": "P3-INTEG-ACD",
+  "windowFriction": 0
+ }
+}

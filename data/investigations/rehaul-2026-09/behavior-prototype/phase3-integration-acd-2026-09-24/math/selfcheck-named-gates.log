@@ -1,0 +1,20 @@
+# Named-gate self check of the re-anchored and new red controls (run-math.sh with SKIP_GREEN=1 and WORLD_TESTS_ONLY="W45 W52 W53 W55 W61 C2 GS7 GS16 W62 W63 W64 W65 W66 W67", Accelerate single-threaded, 2026-09-24, on the working tree of the commit that adds this file); the full logs come from the orchestrator's full run.
+RX4: RESULT passed=13 failed=1 total=14 | W64 | named: W64 | ok
+RX2: RESULT passed=13 failed=1 total=14 | W62 | named: W62 | ok
+RX5: RESULT passed=13 failed=1 total=14 | W64 | named: W64 | ok
+RX7: (run ended by the World precondition after FAIL W66) | W62 W66 | named: W66 | ok
+RX6: RESULT passed=12 failed=2 total=14 | W65 W67 | named: W65 | ok
+RX8: RESULT passed=13 failed=1 total=14 | W67 | named: W67 | ok
+RA14: RESULT passed=12 failed=2 total=14 | W55 W64 | named: W55 | ok
+RA21: RESULT passed=13 failed=1 total=14 | W61 | named: W61 | ok
+RA17: RESULT passed=13 failed=1 total=14 | W52 | named: W52 | ok
+RA16: RESULT passed=13 failed=1 total=14 | W52 | named: W52 | ok
+RD22: RESULT passed=13 failed=1 total=14 | GS7 | named: GS7 | ok
+RC24: RESULT passed=13 failed=1 total=14 | C2 | named: C2 | ok
+RD33: RESULT passed=13 failed=1 total=14 | GS16 | named: GS16 | ok
+RX1: FAIL W62 friction frames only on admitted pairs: (a) piece 15: an excluded pair must build no cross frame at the piece start: 4 | W62 | named: W62 | ok
+RX3: RESULT passed=12 failed=2 total=14 | W63 W67 | named: W63 | ok
+RX9: RESULT passed=13 failed=1 total=14 | W67 | named: W67 | ok
+RX10: RESULT passed=13 failed=1 total=14 | W67 | named: W67 | ok
+R65: RESULT passed=13 failed=1 total=14 | W45 | named: W45 | ok
+RA12: RESULT passed=11 failed=3 total=14 | W53 W55 W64 | named: W53 | ok
