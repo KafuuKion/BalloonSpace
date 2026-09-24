@@ -5,7 +5,7 @@
 #   P3-A runs (FrictionMain.swift, the arguments of phase3-p3a-friction-2026-09-24/dynamic/run-friction.sh):
 #     squeeze-b100w100 squeeze-b80w60 squeeze-hold0-b100w100 rebound-0.04-2 rebound-0.04-2-b0 rebound-0.04-8
 #     drop10-<shape>-<state> press-b80 carry-w60 push ear-b100w100 ear-throw-b100w100 stack-rest pyramid-rest wall-rest
-#     squeeze-b100w100-outer<n>
+#     squeeze-b100w100-outer<n> squeeze-b100w100-s<n> (FD5 100/100 with n substeps per 1/120 s frame)
 #   P-STRUCT runs (ProfileMain.swift, PERF_DIAGNOSTICS=on so the ledger is recorded): pstruct-cost-<n>
 #     pstruct-rebound-0.04-2 pstruct-squeeze
 # Output (scratch, $TMPDIR/balloon-v2-newton-budget/results): <label>/<run>.ndjson (frame records; P-STRUCT: the full record, profile lines to scratch),
@@ -48,6 +48,7 @@ case "$RUN" in
     friction=($(sliders "$RUN"))
     case "$RUN" in
       squeeze-b100w100-outer*) args=(--mode squeeze --outer-budget "${RUN##*-outer}") ;;
+      squeeze-b100w100-s[0-9]*) args=(--mode squeeze --substeps "${RUN##*-s}") ;;
       squeeze-hold0-*) args=(--mode squeeze --hold 0) ;;
       squeeze-*) args=(--mode squeeze) ;;
       rebound-*) rest="${RUN#rebound-}"; rest="${rest%-b0}"; args=(--mode rebound --tau "${rest%-*}" --substeps "${rest##*-}")
