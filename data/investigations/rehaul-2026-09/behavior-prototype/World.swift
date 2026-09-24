@@ -272,6 +272,14 @@ struct WorldConfiguration {
     /// The Newton system of an outer iteration after an accepted line-search step is the full assembly of the accepted
     /// trial (the same pure function of the same positions); false assembles it again (kept for the bitwise comparison).
     var reuseAcceptedAssembly: Bool = true
+    /// Phase 3 A smooth-Coulomb friction coefficients (design A.2): body-body contacts use `balloonFriction`, body-window,
+    /// body-polyline and body-ground contacts use `windowFriction` (the 1.x ground shares the window slider). 0 builds no
+    /// friction frame, so the World is bitwise the phase 2 / P3-0 World (gate F5). `FrictionCoefficient.mu(slider:)` maps
+    /// the product sliders (Q13, slider 100 to mu_cap).
+    var balloonFriction: Double = 0.0
+    var windowFriction: Double = 0.0
+    /// Static-creep speed v_eps of the smooth Coulomb law; eps = v_eps * h on a piece of length h (design A.2, K item 21).
+    var frictionCreepSpeed: Double = FrictionCoefficient.defaultCreepSpeed
 }
 
 /// Switches of the diagnostic quantities of `World.step`. Off values: NaN for doubles, nil gaps, 0 contact rows, empty
@@ -460,6 +468,8 @@ enum WorldInputError: Error, Equatable {
     case invalidWeightRatio(body: Int)
     /// `KernelParameters.dampingRate` is a uniform velocity decay in the inertial target; every 2.x model sets it to 0.
     case nonzeroDampingRate(body: Int)
+    /// A friction coefficient is negative or not finite, or the creep speed is not positive and finite.
+    case invalidFriction
 }
 
 enum WorldStopReason: String {
@@ -519,6 +529,8 @@ struct WorldOuterDiagnostic {
     var externalRows: Int
     var groundRows: Int
     var selfRows: Int
+    /// Friction rows (sticking frozen frames, |s| < eps) of the system assembled at the start of this outer iteration.
+    var frictionRows: Int = 0
 }
 
 struct WorldSegmentDiagnostic {
@@ -584,6 +596,14 @@ struct WorldSegmentDiagnostic {
     /// `handWork`), and the hand force readings at x1 of every active grab or move.
     var handDissipation: Double = 0.0
     var handReadings: [WorldHandReading] = []
+    /// Friction frames frozen at the start of this piece (design A.2) and the friction dissipation
+    /// Sum_q mu*lambda_q*f1(|s_q(x1)|)*|s_q(x1)| >= 0 at the committed end state (NaN with the ledger off).
+    var frictionFrames: Int = 0
+    var frictionDissipation: Double = 0.0
+    /// Work the prescribed external geometry does on the bodies through friction (the end-point rule of design 0.4
+    /// applied to D_fric): Sum_q mu*lambda_q*f1(|s_q(x1)|)*sgn(s_q(x1))*c_q, c_q the prescribed part of s_q(x1) (the
+    /// window or polyline nodes' W1 - W0); positive when the geometry does positive work (NaN with the ledger off).
+    var frictionInputWork: Double = 0.0
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -714,6 +734,7 @@ struct WorldContactCounts {
     var externalRows = 0
     var groundRows = 0
     var selfRows = 0
+    var frictionRows = 0
 }
 
 /// K0 patterns of the islands a World solves, each with its symbolic analysis (the Accelerate symbolic factorization, or
@@ -859,6 +880,11 @@ struct World {
         }
         guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0 else {
             throw WorldInputError.invalidSegmentControl
+        }
+        guard configuration.balloonFriction >= 0.0, configuration.balloonFriction.isFinite,
+              configuration.windowFriction >= 0.0, configuration.windowFriction.isFinite,
+              configuration.frictionCreepSpeed > 0.0, configuration.frictionCreepSpeed.isFinite else {
+            throw WorldInputError.invalidFriction
         }
         self.patternCache = WorldPatternCache(capacity: configuration.patternCacheCapacity)
         self.bodies = bodies
@@ -1354,7 +1380,7 @@ struct World {
     /// cross-body, external and ground rows, all in one K0 + Schur system.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
-        external: [ExternalFrame]? = nil
+        external: [ExternalFrame]? = nil, friction: [FrictionRow] = []
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -1418,6 +1444,7 @@ struct World {
             }
         }
         addHandTerms(layout: layout, positions: positions, to: &total)
+        if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
         return (total, counts)
     }
 
@@ -1491,9 +1518,16 @@ struct World {
 
     func solveIsland(
         layout: IslandLayout, islandIndex: Int, initialIterate: [[Vec2]],
-        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil
+        substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
+        friction frictionFrames: [WorldFrictionFrame] = []
     ) -> IslandResult {
         let external = external ?? committedExternal
+        let friction = islandFrictionRows(frictionFrames, layout: layout, h: h)
+        // A friction frame resolves the slip on the scale eps = v_eps h (4.2e-7 m at h = 1/240 s), of the order of the
+        // displacement tolerance; the Newton stop must resolve the slip well below eps or the sticking force keeps a bias
+        // of order mu lambda (correction / eps) (P3-A README, gate W54). So with friction the predicted slip correction
+        // J_q d of every row must also be at most 1e-3 eps; the displacement tolerance of the DOFs stays 1e-7 m.
+        let slipTolerance = World.frictionCorrectionFraction * configuration.frictionCreepSpeed * h
         var positions = islandPositions(layout: layout, bodyPositions: initialIterate, external: external)
         var pathLower: [Vec2] = []
         var pathUpper: [Vec2] = []
@@ -1520,7 +1554,7 @@ struct World {
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil
         func energy(_ trial: [Vec2]) -> Double {
-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external).system.energy
+            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction).system.energy
         }
         func record(_ accepted: [Vec2]) {
             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
@@ -1536,14 +1570,15 @@ struct World {
         var carried: (system: GlobalEnergySystem, counts: WorldContactCounts)?
         for outerIteration in 0..<configuration.outerIterationBudget {
             let cpuStarted = clock()
-            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
             carried = nil
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
                 WorldOuterDiagnostic(
                     island: islandIndex, outerIteration: outerIteration, energyBefore: system.energy, energyAfter: after,
                     acceptedStepScale: scale, linearResidualNorm: residual, relativeLinearResidual: relative,
                     cpuSeconds: Kernel.cpuSeconds(since: cpuStarted), crossRows: counts.crossRows,
-                    externalRows: counts.externalRows, groundRows: counts.groundRows, selfRows: counts.selfRows
+                    externalRows: counts.externalRows, groundRows: counts.groundRows, selfRows: counts.selfRows,
+                    frictionRows: counts.frictionRows
                 )
             }
             let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
@@ -1557,61 +1592,105 @@ struct World {
                 stopReason = .factorizationFailed
                 break
             }
-            var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
-            for particle in 0..<layout.particleCount {
-                let base = layout.dofByParticle[particle]
-                if base >= 0 { displacements[particle] = Vec2(x: linear.solution[base], y: linear.solution[base + 1]) }
-            }
-            let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
-            var materialScale = 1.0
-            for k in layout.bodyIndices.indices {
-                materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
-                    positions: bodySlice(positions, layout: layout, body: k),
-                    displacements: bodySlice(displacements, layout: layout, body: k)
-                ))
-            }
-            var feasibilityScale = materialScale
-            if contactCCD && materialScale > 0.0 {
-                let materialLimitedDisplacements = displacements.map { $0 * materialScale }
-                if let fraction = earliestContactFraction(layout: layout, positions: positions, displacements: materialLimitedDisplacements, external: external) {
-                    feasibilityScale *= 0.9 * fraction
+            // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
+            // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
+            // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
+            var candidates = [(solution: linear.solution, predicted: 0)]
+            if !friction.isEmpty {
+                let predicted = frictionDirection(system: system, friction: friction, positions: positions, layout: layout, pattern: &pattern, exact: linear.solution)
+                if predicted.predicted > 0 && zip(system.gradient, predicted.solution).reduce(0.0, { $0 + $1.0 * $1.1 }) < 0.0 {
+                    candidates.insert(predicted, at: 0)
                 }
             }
-            if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && feasibilityScale == 1.0 {
-                let trial = zip(positions, displacements).map { $0 + $1 }
+            var converged = false
+            var accepted: (positions: [Vec2], assembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?)?
+            for (candidate, direction) in candidates.enumerated() {
+                var displacements = Array(repeating: Vec2.zero, count: layout.particleCount)
+                for particle in 0..<layout.particleCount {
+                    let base = layout.dofByParticle[particle]
+                    if base >= 0 { displacements[particle] = Vec2(x: direction.solution[base], y: direction.solution[base + 1]) }
+                }
+                let maximumCorrection = displacements.reduce(0.0) { max($0, $1.length) }
+                let slipCorrection = friction.reduce(0.0) { worst, row in
+                    var relative = Vec2.zero
+                    for (k, particle) in row.frame.particles.enumerated() { relative += displacements[particle] * row.frame.coefficients[k] }
+                    return max(worst, abs(Vec2.dot(row.frame.tangent, relative)))
+                }
+                var materialScale = 1.0
+                for k in layout.bodyIndices.indices {
+                    materialScale = min(materialScale, bodies[layout.bodyIndices[k]].kernel.feasiblePredictionScale(
+                        positions: bodySlice(positions, layout: layout, body: k),
+                        displacements: bodySlice(displacements, layout: layout, body: k)
+                    ))
+                }
+                var feasibilityScale = materialScale
+                if contactCCD && materialScale > 0.0 {
+                    let materialLimitedDisplacements = displacements.map { $0 * materialScale }
+                    if let fraction = earliestContactFraction(layout: layout, positions: positions, displacements: materialLimitedDisplacements, external: external) {
+                        feasibilityScale *= 0.9 * fraction
+                    }
+                }
+                if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
+                    && feasibilityScale == 1.0 && direction.predicted == 0 {
+                    let trial = zip(positions, displacements).map { $0 + $1 }
+                    outerDiagnostics.append(diagnostic(
+                        after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                        residual: linear.residualNorm, relative: linear.relativeResidual
+                    ))
+                    positions = trial
+                    record(trial)
+                    converged = true
+                    break
+                }
+                var acceptedScale = feasibilityScale
+                var acceptedPositions: [Vec2]?
+                var acceptedEnergy = system.energy
+                var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
+                while acceptedScale >= Double.ulpOfOne {
+                    let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
+                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+                    let trialEnergy = trialAssembly.system.energy
+                    if trialEnergy.isFinite && trialEnergy < system.energy {
+                        acceptedPositions = trial
+                        acceptedEnergy = trialEnergy
+                        acceptedAssembly = trialAssembly
+                        break
+                    }
+                    acceptedScale *= 0.5
+                }
+                if acceptedPositions == nil && candidate + 1 < candidates.count { continue }
+                // With friction the slip stop lies at 1e-3 eps; when the exact full step is feasible and already below the
+                // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
+                // the rounding of the assembled energy), the island has converged to the resolution the energy allows.
+                if acceptedPositions == nil && !friction.isEmpty && direction.predicted == 0 && feasibilityScale == 1.0
+                    && maximumCorrection <= Kernel.globalMaterialCorrectionTolerance {
+                    let trial = zip(positions, displacements).map { $0 + $1 }
+                    outerDiagnostics.append(diagnostic(
+                        after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                        residual: linear.residualNorm, relative: linear.relativeResidual
+                    ))
+                    positions = trial
+                    record(trial)
+                    converged = true
+                    break
+                }
                 outerDiagnostics.append(diagnostic(
-                    after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,
+                    after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
                     residual: linear.residualNorm, relative: linear.relativeResidual
                 ))
-                positions = trial
-                record(trial)
+                accepted = acceptedPositions.map { ($0, acceptedAssembly) }
+                break
+            }
+            if converged {
                 stopReason = .converged
                 break
             }
-            var acceptedScale = feasibilityScale
-            var acceptedPositions: [Vec2]?
-            var acceptedEnergy = system.energy
-            var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
-            while acceptedScale >= Double.ulpOfOne {
-                let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external)
-                let trialEnergy = trialAssembly.system.energy
-                if trialEnergy.isFinite && trialEnergy < system.energy {
-                    acceptedPositions = trial
-                    acceptedEnergy = trialEnergy
-                    acceptedAssembly = trialAssembly
-                    break
-                }
-                acceptedScale *= 0.5
-            }
-            outerDiagnostics.append(diagnostic(
-                after: acceptedEnergy, scale: acceptedPositions == nil ? 0.0 : acceptedScale,
-                residual: linear.residualNorm, relative: linear.relativeResidual
-            ))
-            guard let acceptedPositions else {
+            guard let accepted else {
                 stopReason = .stalled
                 break
             }
+            let acceptedPositions = accepted.positions
+            let acceptedAssembly = accepted.assembly
             positions = acceptedPositions
             record(acceptedPositions)
             if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
@@ -1625,7 +1704,10 @@ struct World {
     /// inertial prediction y, with the external geometry fixed at `external` (default: committed frames). Contact
     /// islands start from the x0/y/initial-iterate bounds grown by h; after solving, any two bodies of different
     /// islands whose Newton-path bounds come within h are merged and re-solved.
-    func solveSegment(initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil) -> WorldSegmentSolution {
+    func solveSegment(
+        initialIterate: [[Vec2]], inertialTarget: [[Vec2]], h: Double, external: [ExternalFrame]? = nil,
+        friction: [WorldFrictionFrame] = []
+    ) -> WorldSegmentSolution {
         let external = external ?? committedExternal
         let substepStart = bodies.map(\.kernel.state.positions)
         let h0 = SelfContactBarrier.activationDistance
@@ -1659,7 +1741,7 @@ struct World {
                     initialIterate: group.map { initialIterate[$0] },
                     substepStart: group.map { substepStart[$0] },
                     inertialTarget: group.map { inertialTarget[$0] },
-                    h: h, external: external
+                    h: h, external: external, friction: friction
                 )
                 solved[group] = result
                 if !result.stopReason.isSuccess {
@@ -2505,7 +2587,10 @@ struct World {
             guard let found = seed.z else { return failure(seed.reason, iterate: x0, event: seed.failingEvent) }
             z = found
         }
-        let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1)
+        // Friction frames frozen at x0 (design A.2) enter only the Newton objective; the seed above and the acceptance below
+        // are geometric and do not see them.
+        let friction = trial.frictionFrames(x0: x0, external: frames0)
+        let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1, friction: friction)
         guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }
         let x = x0.indices.map { b in
             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
@@ -2530,6 +2615,8 @@ struct World {
             ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
             : (gas: .nan, hand: .nan)
         let handRecord = trial.handRecord(x0: x0, x1: x)
+        let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
+        let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -2574,6 +2661,9 @@ struct World {
         diagnostic.gasInputWork = inputWork.gas
         diagnostic.handWork = inputWork.hand
         if let handRecord { handRecord.apply(to: &diagnostic) }
+        diagnostic.frictionFrames = friction.count
+        diagnostic.frictionDissipation = frictionDissipation
+        diagnostic.frictionInputWork = frictionInputWork
         if diagnostics.segmentState {
             diagnostic.grabForces = bodies.indices.map { b in
                 inputStartGrabs[b].flatMap { grab in
@@ -3095,5 +3185,278 @@ extension World {
             }
         }
         return WorldHandRecord(work: diagnostics.ledger ? work : .nan, dissipation: diagnostics.ledger ? dissipation : .nan, readings: readings)
+    }
+}
+
+// MARK: Friction (phase 3 A)
+
+/// One smooth-Coulomb friction frame frozen at a piece start x0 (design A.2), in world identity so that every island of
+/// the piece can map it into its own index space: particle k is `indices[k]` of body `owners[k]` (owner >= 0) or node
+/// `indices[k]` of external geometry -1-owner. Particle 0 is the source q (coefficient 1), the others the target points
+/// (coefficients -beta); s(x) = tangent . Sum_k coefficients[k] (x_k - startPositions[k]). External nodes are prescribed:
+/// their start positions are those of W0 and the Newton positions those of W1, so W1 - W0 lands in the constant part.
+struct WorldFrictionFrame {
+    enum Kind: Equatable {
+        case cross
+        case external
+        case ground
+    }
+
+    let kind: Kind
+    let owners: [Int]
+    let indices: [Int]
+    let coefficients: [Double]
+    let startPositions: [Vec2]
+    let normal: Vec2
+    let tangent: Vec2
+    let normalForce: Double
+    let mu: Double
+    /// (source owner, source index, target) with body owners 0..<B, external k as B + k and the ground as B + E; the
+    /// frames of a piece are in ascending key order.
+    let key: [Int]
+}
+
+extension World {
+    /// Friction frames of the admitted contacts at the piece start x0 with the external geometry at `frames0` (design A.2):
+    /// for every contact direction with an active target within h, lambda_q, n_q and t_q from the net gradient of that
+    /// direction's integral at the source q (PP correction included, `FrictionFrame.pointTarget`), beta from the closest
+    /// active target edge; the ground frames from the ground barrier. Directions: A -> B and B -> A of body pairs
+    /// (`balloonFriction`, kappa_q = mu_AB w_q / (2h)), I(A -> W) and I(W -> A) of every admitted body-external pair and the
+    /// ground (`windowFriction`, kappa_q = mu_A w_q / (2h) and mu_A w_q / h). A deferred pair has no frame. Ordered by
+    /// (source owner, source index, target). Empty when both coefficients are 0.
+    func frictionFrames(x0: [[Vec2]], external frames0: [ExternalFrame]) -> [WorldFrictionFrame] {
+        let muBall = configuration.balloonFriction
+        let muWindow = configuration.windowFriction
+        if muBall == 0.0 && muWindow == 0.0 { return [] }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames0)
+        let positions = islandPositions(layout: layout, bodyPositions: x0, external: frames0)
+        let h0 = SelfContactBarrier.activationDistance
+        let bodyCount = bodies.count
+        let externalCount = frames0.count
+        func identity(_ particle: Int) -> (owner: Int, index: Int) {
+            if particle < layout.obstacleNodeOffsets.first ?? layout.particleCount {
+                let k = layout.particleOffsets.lastIndex { $0 <= particle }!
+                return (layout.bodyIndices[k], particle - layout.particleOffsets[k])
+            }
+            let k = layout.obstacleNodeOffsets.lastIndex { $0 <= particle }!
+            return (-1 - k, particle - layout.obstacleNodeOffsets[k])
+        }
+        var frames: [WorldFrictionFrame] = []
+        func add(_ frame: FrictionFrame?, kind: WorldFrictionFrame.Kind, mu: Double, target: Int) {
+            guard let frame else { return }
+            let ids = frame.particles.map(identity)
+            let source = ids[0]
+            frames.append(WorldFrictionFrame(
+                kind: kind, owners: ids.map(\.owner), indices: ids.map(\.index), coefficients: frame.coefficients,
+                startPositions: frame.startPositions, normal: frame.normal, tangent: frame.tangent,
+                normalForce: frame.normalForce, mu: mu,
+                key: [source.owner >= 0 ? source.owner : bodyCount - 1 - source.owner, source.index, target]
+            ))
+        }
+        func inside(_ p: Vec2, _ box: (lower: Vec2, upper: Vec2)) -> Bool {
+            p.x >= box.lower.x - h0 && p.x <= box.upper.x + h0 && p.y >= box.lower.y - h0 && p.y <= box.upper.y + h0
+        }
+        let boxes = layout.bodySources.map { Self.bounds($0, positions: positions) }
+        if muBall > 0.0 {
+            for a in layout.bodyIndices.indices {
+                for b in layout.bodyIndices.indices where b != a && Self.boxesOverlap(boxes[a], boxes[b], margin: h0) {
+                    let mu = Self.pairShearModulus(bodies[a].shearModulusMu2D, bodies[b].shearModulusMu2D)
+                    for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
+                        add(FrictionFrame.pointTarget(
+                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / (2.0 * h0),
+                            target: layout.bodyTargets[b]
+                        ), kind: .cross, mu: muBall, target: b)
+                    }
+                }
+            }
+        }
+        if muWindow > 0.0 {
+            for k in 0..<externalCount {
+                let box = Self.bounds(layout.obstacleSources[k], positions: positions)
+                for a in layout.bodyIndices.indices where layout.admitted[a][k] && Self.boxesOverlap(boxes[a], box, margin: h0) {
+                    guard let sides = externalSides(layout: layout, positions: positions, body: a, obstacle: k, frame: frames0[k]) else { continue }
+                    let mu = bodies[a].shearModulusMu2D
+                    if !sides.externalTarget.edges.isEmpty {
+                        for (i, q) in sides.sources.enumerated() {
+                            add(FrictionFrame.pointTarget(
+                                positions: positions, source: q, kappa: mu * sides.weights[i] / (2.0 * h0), target: sides.externalTarget
+                            ), kind: .external, mu: muWindow, target: bodyCount + k)
+                        }
+                    }
+                    if !sides.target.edges.isEmpty {
+                        let targetBox = Self.bounds(sides.target.edges.flatMap { [$0.a, $0.b] }, positions: positions)
+                        for (j, node) in layout.obstacleSources[k].enumerated() where inside(positions[node], targetBox) {
+                            add(FrictionFrame.pointTarget(
+                                positions: positions, source: node, kappa: mu * frames0[k].weights[j] / (2.0 * h0), target: sides.target
+                            ), kind: .external, mu: muWindow, target: a)
+                        }
+                    }
+                }
+            }
+            if let ground = configuration.ground {
+                for a in layout.bodyIndices.indices where boxes[a].lower.y - ground.y < h0 {
+                    let mu = bodies[a].shearModulusMu2D
+                    for (local, q) in layout.bodySources[a].enumerated() {
+                        add(FrictionFrame.ground(
+                            positions: positions, source: q, kappa: mu * layout.bodySourceWeights[a][local] / h0, ground: ground
+                        ), kind: .ground, mu: muWindow, target: bodyCount + externalCount)
+                    }
+                }
+            }
+        }
+        return frames.sorted { $0.key.lexicographicallyPrecedes($1.key) }
+    }
+
+    /// The frames whose bodies belong to `layout`, as friction rows in its index space (a frame joins bodies that are within
+    /// h at x0, so they share the piece's island).
+    func islandFrictionRows(_ frames: [WorldFrictionFrame], layout: IslandLayout, h: Double) -> [FrictionRow] {
+        var rows: [FrictionRow] = []
+        for frame in frames {
+            var particles: [Int] = []
+            var present = 0
+            var absent = 0
+            for (owner, index) in zip(frame.owners, frame.indices) {
+                if owner < 0 {
+                    particles.append(layout.obstacleNodeOffsets[-1 - owner] + index)
+                } else if let k = layout.bodyIndices.firstIndex(of: owner) {
+                    particles.append(layout.particleOffsets[k] + index)
+                    present += 1
+                } else {
+                    absent += 1
+                }
+            }
+            if present == 0 { continue }
+            precondition(absent == 0, "a friction frame joins bodies of different islands")
+            rows.append(FrictionRow(
+                frame: FrictionFrame(
+                    particles: particles, coefficients: frame.coefficients, startPositions: frame.startPositions,
+                    normal: frame.normal, tangent: frame.tangent, normalForce: frame.normalForce
+                ),
+                mu: frame.mu, creepSpeed: configuration.frictionCreepSpeed, h: h
+            ))
+        }
+        return rows
+    }
+
+    /// Newton tolerance of the slip correction J_q d of every friction row, as a fraction of eps = v_eps h.
+    static let frictionCorrectionFraction = 1e-3
+
+    /// Passes of the slip-state prediction in `frictionDirection`.
+    static let frictionPredictionPasses = 4
+
+    /// Newton direction with the slip state predicted (a primal active-set step). On the sliding branch (|s| >= eps) the
+    /// friction curvature is 0, so the exact Newton step `exact` carries a sliding frame straight through its sticking
+    /// well (width eps = v_eps h, curvature 2 mu lambda/eps), and the line search then only accepts steps of order eps:
+    /// one well per outer iteration. Here every sliding frame whose predicted slip s + J d enters |s| < eps or changes
+    /// sign is modelled on its sticking branch for this step: its term is replaced by the quadratic
+    /// Q(s) = mu lambda (eps/3 + s^2/eps) (the stick branch of f0 without its cubic term, Q >= mu lambda f0(|s|), equal at
+    /// s = 0), i.e. slope 2 mu lambda s/eps and curvature 2 mu lambda/eps, and the system is solved again; the prediction
+    /// is repeated with the new direction (a frame once predicted stays predicted) for at most
+    /// `frictionPredictionPasses` passes. Only the direction changes: energy, gradient, line search and acceptance use
+    /// the exact potential, and `solveIsland` declares convergence only on an exact direction (`predicted == 0`).
+    /// Falls back to `exact` when no frame is predicted or a solve fails.
+    func frictionDirection(
+        system: GlobalEnergySystem, friction: [FrictionRow], positions: [Vec2], layout: IslandLayout,
+        pattern: inout GlobalSparsePattern, exact: [Double]
+    ) -> (solution: [Double], predicted: Int) {
+        struct Sliding {
+            let row: Int
+            let slip: Double
+            let slope: Double
+            let jacobian: [GlobalEnergyJacobianEntry]
+        }
+        var sliding: [Sliding] = []
+        for (index, row) in friction.enumerated() {
+            let s = row.slip(positions: positions)
+            if abs(s) < row.epsilon { continue }
+            var jacobian: [GlobalEnergyJacobianEntry] = []
+            for (k, particle) in row.frame.particles.enumerated() {
+                let base = layout.dofByParticle[particle]
+                if base < 0 { continue }
+                let value = row.frame.tangent * row.frame.coefficients[k]
+                if value.x != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
+                if value.y != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
+            }
+            if jacobian.isEmpty { continue }
+            sliding.append(Sliding(row: index, slip: s, slope: row.mu * row.frame.normalForce * (s > 0.0 ? 1.0 : -1.0), jacobian: jacobian))
+        }
+        var predicted = Array(repeating: false, count: sliding.count)
+        var solution = exact
+        var count = 0
+        for _ in 0..<World.frictionPredictionPasses {
+            var changed = false
+            for (k, frame) in sliding.enumerated() where !predicted[k] {
+                let next = frame.slip + frame.jacobian.reduce(0.0) { $0 + $1.value * solution[$1.dof] }
+                if next * frame.slip <= 0.0 || abs(next) < friction[frame.row].epsilon {
+                    predicted[k] = true
+                    changed = true
+                    count += 1
+                }
+            }
+            if !changed { break }
+            var model = system
+            for (k, frame) in sliding.enumerated() where predicted[k] {
+                let row = friction[frame.row]
+                let scale = row.mu * row.frame.normalForce
+                for entry in frame.jacobian { model.baseGradient[entry.dof] -= frame.slope * entry.value }
+                model.lowRankRows.append(GlobalLowRankRow(
+                    firstDerivative: 2.0 * scale * frame.slip / row.epsilon, secondDerivative: 2.0 * scale / row.epsilon, jacobian: frame.jacobian
+                ))
+            }
+            guard let linear = Kernel.solveSparsePositiveDefinite(system: model, pattern: &pattern, residualCheck: false) else {
+                return (exact, 0)
+            }
+            solution = linear.solution
+        }
+        return (solution, count)
+    }
+
+    /// Adds D_fric = Sum mu*lambda*f0(|s|) to an island system: energy, the full gradient, the sliding-branch gradient as
+    /// base gradient and one Schur row per sticking frame (P3-M: no row where f1' = 0). Returns the row count.
+    static func addFriction(_ friction: [FrictionRow], positions: [Vec2], layout: IslandLayout, to system: inout GlobalEnergySystem) -> Int {
+        var count = 0
+        for row in friction {
+            let contribution = row.evaluate(positions: positions, dofByParticle: layout.dofByParticle)
+            system.energy += contribution.energy
+            for entry in contribution.baseGradient {
+                system.gradient[entry.dof] += entry.value
+                system.baseGradient[entry.dof] += entry.value
+            }
+            for lowRank in contribution.rows {
+                for entry in lowRank.jacobian { system.gradient[entry.dof] += lowRank.firstDerivative * entry.value }
+                system.lowRankRows.append(lowRank)
+            }
+            count += contribution.rows.count
+        }
+        return count
+    }
+
+    /// frictionDissipation of a piece: Sum mu*lambda*f1(|s(x1)|)*|s(x1)| over its frames at the committed end state with
+    /// the external geometry at W1 (the friction force implicit Euler applies times the slip, >= 0).
+    func frictionDissipation(_ frames: [WorldFrictionFrame], x1: [[Vec2]], external frames1: [ExternalFrame], h: Double) -> Double {
+        if frames.isEmpty { return 0.0 }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames1)
+        let positions = islandPositions(layout: layout, bodyPositions: x1, external: frames1)
+        return islandFrictionRows(frames, layout: layout, h: h).reduce(0.0) { $0 + $1.dissipation(positions: positions) }
+    }
+
+    /// frictionInputWork of a piece: s_q(x1) = J dx_free + c_q with c_q = t . Sum_k coefficients[k] (W1_k - W0_k) over the
+    /// prescribed particles (no DOF), so the friction force implicit Euler applies does -frictionDissipation +
+    /// Sum_q mu*lambda_q*f1(|s_q|)*sgn(s_q)*c_q on the free DOFs; the second sum is the input of the moving geometry.
+    func frictionInputWork(_ frames: [WorldFrictionFrame], x1: [[Vec2]], external frames1: [ExternalFrame], h: Double) -> Double {
+        if frames.isEmpty { return 0.0 }
+        let layout = makeLayout(bodyIndices: Array(bodies.indices), external: frames1)
+        let positions = islandPositions(layout: layout, bodyPositions: x1, external: frames1)
+        return islandFrictionRows(frames, layout: layout, h: h).reduce(0.0) { total, row in
+            var prescribed = Vec2.zero
+            for (k, particle) in row.frame.particles.enumerated() where layout.dofByParticle[particle] < 0 {
+                prescribed += (positions[particle] - row.frame.startPositions[k]) * row.frame.coefficients[k]
+            }
+            let c = Vec2.dot(row.frame.tangent, prescribed)
+            if c == 0.0 { return total }
+            let s = row.slip(positions: positions)
+            let sign: Double = s > 0.0 ? 1.0 : (s < 0.0 ? -1.0 : 0.0)
+            return total + row.mu * row.frame.normalForce * SmoothCoulomb.f1(abs(s), epsilon: row.epsilon) * sign * c
+        }
     }
 }

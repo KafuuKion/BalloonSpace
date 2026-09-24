@@ -1,0 +1,11 @@
+--- a/Kernel.swift
++++ b/Kernel.swift
+@@ -282,7 +282,7 @@
+         }
+         let shearScale = 1.0 / sqrt(2.0)
+         return TriangleFrozenStrainRateComponents(
+-            r0: Vec2.dot(f01, df1), r1: Vec2.dot(f02, df2), r2: (Vec2.dot(f01, df2) + Vec2.dot(f02, df1)) * shearScale,
++            r0: Vec2.dot(f01, df1), r1: Vec2.dot(f02, df2), r2: Vec2.dot(f01, df2) * shearScale + Vec2.dot(f02, df1) * shearScale,
+             g0: gradients(f01, .zero), g1: gradients(.zero, f02), g2: gradients(f02 * shearScale, f01 * shearScale)
+         )
+     }
