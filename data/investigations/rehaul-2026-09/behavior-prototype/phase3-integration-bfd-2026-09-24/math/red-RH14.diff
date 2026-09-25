@@ -1,7 +1,7 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5385,6 +5385,7 @@
-             if result.layer != readings.layer { setLayer(WorldLayer(result.layer), body: b) }
+@@ -5405,6 +5405,7 @@
+             if let layer = pairFilter.pendingLayers[b], layer != prior { frame.issuedLayers.append(WorldRetreatIssuedLayer(body: b, prior: prior, layer: layer)) }
          }
          retreat.pending = frame
 +        _ = commitRetreatFrame()

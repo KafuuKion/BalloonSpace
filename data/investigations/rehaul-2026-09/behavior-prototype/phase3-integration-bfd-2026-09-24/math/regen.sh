@@ -9,7 +9,7 @@
 # R6, R57 and the first group of RX7 are pure insertions), RN1-RN5 and (after the independent review N1-N3) RN6-RN10 are
 # written from tools/manual too; P3-H (phase3-p3h-retreat-2026-09-25) writes RX4, RX8 and RX11-RX14 from tools/manual (P3-H
 # rewrote the first line of `ledgerInput` as `let input = ...`, the changed lines only gain that prefix) and adds RH1-RH4 and
-# RH6-RH17 (RH5 of the design is the P3-M RR3). regen-status.log lists the outcome per control.
+# RH6-RH17 (RH5 of the design is the P3-M RR3), and after its independent review H1-H4 RH18-RH22. regen-status.log lists the outcome per control.
 set -euo pipefail
 MATH="$(cd "$(dirname "$0")" && pwd)"
 PROTOTYPE="$(cd "$MATH/../.." && pwd)"
@@ -19,7 +19,8 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 python3 "$MATH/tools/make-table.py" "$PROTOTYPE" "$MATH/tools/regen-table.txt"
 python3 "$MATH/tools/regen.py" "$PROTOTYPE" "$MATH/tools/regen-table.txt" "$OUT" > "$MATH/regen-status.log"
 for name in R6 R15 R57 RX7 RB6 RY1 RY2 RY3 RY4 RY5 RY6 RY7 RY8 RY9 RY10 RY11 RY12 RN1 RN2 RN3 RN4 RN5 RN6 RN7 RN8 RN9 RN10 \
-    RX4 RX8 RX11 RX12 RX13 RX14 RH1 RH2 RH3 RH4 RH6 RH7 RH8 RH9 RH10 RH11 RH12 RH13 RH14 RH15 RH16 RH17; do
+    RX4 RX8 RX11 RX12 RX13 RX14 RH1 RH2 RH3 RH4 RH6 RH7 RH8 RH9 RH10 RH11 RH12 RH13 RH14 RH15 RH16 RH17 \
+    RH18 RH19 RH20 RH21 RH22; do
   python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$MATH/tools/manual/$name.py"
 done
 rm -f "$MATH"/red-*.diff

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5285,7 +5285,7 @@
+             cross += u.x * v.y - u.y * v.x
+         }
+         let length = (dot * dot + cross * cross).squareRoot()
+-        let (c, s) = length > 1e-18 && length.isFinite ? (dot / length, cross / length) : (1.0, 0.0)
++        let (c, s) = length > 1e-18 && length.isFinite ? (dot / length, -cross / length) : (1.0, 0.0)
+         return free.map { r in
+             let u = r - cRest
+             return cNow + Vec2(x: c * u.x - s * u.y, y: s * u.x + c * u.y)

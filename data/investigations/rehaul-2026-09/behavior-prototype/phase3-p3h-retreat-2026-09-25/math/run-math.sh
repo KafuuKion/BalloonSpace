@@ -2,8 +2,9 @@
 # P3-H retreat (task P3-H-RED): the full red run of claude/v2-p3h-2026-09-25. Copied from
 # ../../newton-budget-impl-2026-09-25/math-i3/run-math.sh; P3RetreatController.swift is added to SOURCES and to both
 # WorldTests builds (RH1, RH4 and RH8 patch it), the directories, the default build directory ($TMPDIR/balloon-v2-p3h/red)
-# and the green comparison (compare-green.py here, against math-rv plus the 11 P3-H gates) change; WorldTests has 145 gates
-# and the registry 299 red controls (283 plus RH1-RH4 and RH6-RH17). The header of the copied script follows.
+# and the green comparison (compare-green.py here, against math-rv plus the 12 P3-H gates) change; WorldTests has 146 gates
+# and the registry 304 red controls (283 plus RH1-RH4, RH6-RH17 and, after the independent review H1-H4, RH18-RH22). The
+# header of the copied script follows.
 # Newton outer cap, NB-I3 (task P3-NEWTON-RED): the full red run of the implementation (claude/v2-newton-impl-2026-09-25).
 # Copied from phase3-integration-ssf-2026-09-25/math/run-math.sh; only the directories, the default build directory and the
 # green comparison change:

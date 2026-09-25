@@ -298,3 +298,8 @@ RH14	P3-H	-	控制器帧在帧首即提交（不随首段提交）	H2 HD1	phase3
 RH15	P3-H	-	插入窗口开启的E_sep不记账	HD5 C16	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH15.py）
 RH16	P3-H	-	分离驱动上限不含重量（F_d只取F_sep）	C15	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH16.py）
 RH17	P3-H	-	分离驱动不看预测进度，总以上限推	C15	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH17.py）
+RH18	P3-H	-	重算控制器帧前不撤回上一次未提交帧写进pendingLayers的层级命令（独立审查H1）	H2	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH18.py）
+RH19	P3-H	-	窗口对deferred→excluded（遮盖退避、换层）不记separationRelease=-E_sep(x0)（独立审查H2）	HD6	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH19.py）
+RH20	P3-H	-	自由参考形不按restFrameRotation旋转到当前朝向（只平移，独立审查H4）	HF1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH20.py）
+RH21	P3-H	-	自由参考形的restFrameRotation角度取反（独立审查H4）	HF1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH21.py）
+RH22	P3-H	-	窗口对admitted→excluded（挤压退避）不记releaseEnergy=-E_AW(x0)，转换仍带switchedEnergy（独立审查H3）	HD1	phase3-p3h-retreat-2026-09-25/README.md	新增（tools/manual/RH22.py）

@@ -50,3 +50,17 @@ RX10: RESULT passed=0 failed=1 total=1 | W67 | named: W67 | ok
 RX16: RESULT passed=0 failed=1 total=1 | W67 | named: W67 | ok
 RX17: RESULT passed=0 failed=1 total=1 | W67 | named: W67 | ok
 RB27: RESULT passed=0 failed=1 total=1 | BM21 | named: BM21 | ok
+# independent review H1-H4 (after 3ecc461): SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1, 2026-09-25
+RH18: RESULT passed=0 failed=1 total=1 | H2 | named: H2 | ok
+RH19: 4608 |                     } | | named: HD6 | CHECK FAILED (expected HD6 to fail)
+RH20: RESULT passed=0 failed=1 total=1 | HF1 | named: HF1 | ok
+RH21: RESULT passed=0 failed=1 total=1 | HF1 | named: HF1 | ok
+RH19: RESULT passed=0 failed=1 total=1 | HD6 | named: HD6 | ok
+RH22: RESULT passed=0 failed=1 total=1 | HD1 | named: HD1 | ok
+RH6: RESULT passed=0 failed=1 total=1 | HD1 | named: HD1 | ok
+RH3: RESULT passed=0 failed=1 total=1 | H2 | named: H2 | ok
+RH13: RESULT passed=0 failed=1 total=1 | H2 | named: H2 | ok
+RH14: RESULT passed=0 failed=2 total=2 | H2 HD1 | named: H2 HD1 | ok
+RH1: RESULT passed=0 failed=2 total=2 | HD1 HD6 | named: HD1 HD6 | ok
+RH2: RESULT passed=0 failed=1 total=1 | HD6 | named: HD6 | ok
+RH8: RESULT passed=0 failed=1 total=1 | HD6 | named: HD6 | ok

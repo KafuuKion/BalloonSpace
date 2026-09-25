@@ -3,11 +3,11 @@
 review fixes in ../../newton-budget-impl-2026-09-25/math-rv (3e47e61, the base 3340018 changes no Swift source after it):
 the 134 gates there must be identical (without deterministic hashing W2's legacy-oracle fields bitwiseThisCall, baseRel,
 legacyRowOrdersOver40, legacyEnergyBitPatterns and currentDistinct follow the process hash seed and are reported apart),
-and the 11 P3-H gates must be present and PASS. Prints one line per log."""
+and the 12 P3-H gates (11 plus HF1 of the independent review) must be present and PASS. Prints one line per log."""
 import os, re
 here = os.path.dirname(os.path.abspath(__file__))
 ref_dir = os.path.join(here, "..", "..", "newton-budget-impl-2026-09-25", "math-rv")
-new_gates = ["H2", "HD1", "HD2", "HD3", "HD4", "HD5", "HD6", "C13", "C14", "C15", "C16"]
+new_gates = ["H2", "HD1", "HD2", "HD3", "HD4", "HD5", "HD6", "C13", "C14", "C15", "C16", "HF1"]
 def blocks(path):
     res, pending = {}, []
     for line in open(path):

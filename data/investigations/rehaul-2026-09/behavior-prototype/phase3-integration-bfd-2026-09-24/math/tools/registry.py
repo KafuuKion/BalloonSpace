@@ -88,6 +88,11 @@ h_rows = {
     "RH15": ("插入窗口开启的E_sep不记账", "HD5 C16"),
     "RH16": ("分离驱动上限不含重量（F_d只取F_sep）", "C15"),
     "RH17": ("分离驱动不看预测进度，总以上限推", "C15"),
+    "RH18": ("重算控制器帧前不撤回上一次未提交帧写进pendingLayers的层级命令（独立审查H1）", "H2"),
+    "RH19": ("窗口对deferred→excluded（遮盖退避、换层）不记separationRelease=-E_sep(x0)（独立审查H2）", "HD6"),
+    "RH20": ("自由参考形不按restFrameRotation旋转到当前朝向（只平移，独立审查H4）", "HF1"),
+    "RH21": ("自由参考形的restFrameRotation角度取反（独立审查H4）", "HF1"),
+    "RH22": ("窗口对admitted→excluded（挤压退避）不记releaseEnergy=-E_AW(x0)，转换仍带switchedEnergy（独立审查H3）", "HD1"),
 }
 p3h_manual = "手工重生（tools/manual/{name}.py；P3-H把ledgerInput的第一行改成let input = ...，集成ACD的版本上下文与删去行都不符，改动行只比集成ACD的版本多let input = 前缀，故障相同）"
 for name in ("RX4", "RX8", "RX11", "RX12", "RX13", "RX14"):
