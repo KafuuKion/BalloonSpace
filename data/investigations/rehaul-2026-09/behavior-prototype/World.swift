@@ -2816,8 +2816,6 @@ struct World {
         let cpuStarted = clock()
         var trial = self
         let t1 = time + h
-        // P3-E1: with the environment channels on, the inertial target uses g(t1) (target class, taken at the piece end).
-        let gravity = environment?.gravity.value(at: t1) ?? gravity
         // Gas bodies (phase 3 D1): prescribed input over the piece and the variable-mass update from the committed moles.
         let gasPiece = trial.prepareGasPiece(from: inputTime, to: t1)
         let gasMass = trial.applyGasMassUpdate()
@@ -2852,6 +2850,9 @@ struct World {
                     - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
             }
         }
+        // P3-E1: with the environment channels on, the inertial target (and everything below) uses g(t1) (target class,
+        // taken at the piece end); per-particle bodies take m_w,i / m_i (`inertialTarget`).
+        let gravity = environment?.gravity.value(at: t1) ?? gravity
         let y = trial.bodies.indices.map { trial.inertialTarget(body: $0, h: h, gravity: gravity) }
         // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
@@ -2925,6 +2926,8 @@ struct World {
         let holdTerms = trial.pieceHolds
         trial.pieceHolds = []
         let holdDissipation = diagnostics.ledger ? holdTerms.reduce(0.0) { $0 + $1.dissipation(x[$1.body]) } : .nan
+        // P3-E1: the medium record (rho_env(t0), p_env(t1), g(t1), mediumChangeWork, gravity work) before the commit.
+        let medium = trial.mediumRecord(x0: x0, x1: x, h: h, inputs: gasPiece, gravity: gravity, ledger: diagnostics.ledger)
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
@@ -2938,7 +2941,6 @@ struct World {
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
         let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
-        let medium = trial.mediumRecord(x0: x0, x1: x, h: h, inputs: gasPiece, gravity: gravity, ledger: diagnostics.ledger)
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state
@@ -3000,6 +3002,9 @@ struct World {
         diagnostic.retreatHoldDissipation = holdTerms.isEmpty ? 0.0 : holdDissipation
         diagnostic.frictionInputWork = frictionInputWork
         diagnostic.medium = medium
+        // P3-E1: the environment pressure's input work is a part of gasInputWork (like the gas bodies' part below), only
+        // when the pressure moved (every other piece bitwise unchanged).
+        if let work = medium?.mediumChangeWork, work != 0.0 { diagnostic.gasInputWork += work }
         if !gas.isEmpty {
             diagnostic.gasInputWork += gasWork
             diagnostic.gas = WorldGasRecord(massAccretionLoss: gasMass.loss, massOutflowKinetic: gasMass.outflow, gasInputWork: gasWork,
@@ -4723,7 +4728,7 @@ extension World {
             gas.cells = Array(repeating: nil, count: bodies.count)
             gas.channels = Array(repeating: GasRateChannel(), count: bodies.count)
         }
-        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: currentAmbient.pressure, liquidVolume: liquidVolume)
+        let map = P3FillMap(response: registration.response, softness: 50.0, ambientPressure: gas.settings.ambientPressure, liquidVolume: liquidVolume)
         let moles: Double
         if let standardRatio {
             precondition(standardRatio.isFinite && standardRatio > 0.0, "a restored gas body has a positive finite fillRatio")
@@ -4756,7 +4761,7 @@ extension World {
             cell.distribution = distribution
             cell.onMolePath = true
             if knotThickness != 1.0 {
-                let parts = cell.massParts(moles: moles, ambientDensity: currentAmbient.density)
+                let parts = cell.massParts(moles: moles, ambientDensity: gas.settings.ambientDensity)
                 let masses = distribution.masses(latex: parts.latex, content: parts.content, displaced: parts.displaced, added: parts.added)
                 var state = bodies[body].kernel.state
                 for i in state.inverseMasses.indices where state.inverseMasses[i] > 0.0 { state.inverseMasses[i] = 1.0 / masses.inertial[i] }
@@ -4801,7 +4806,7 @@ extension World {
     mutating func gasInflateOnce(body: Int) {
         let cell = gasCommandCell(body)
         autoTie(body: body)
-        let settings = gasSettings(at: inputTime)
+        let settings = gas.settings
         guard settings.ambientPressure > 0 else { return }
         var n = settings.ambientPressure * settings.singleInflateVolume / settings.rt
         if !settings.allowOverInflation {
@@ -4814,7 +4819,7 @@ extension World {
     /// `deflateOnce` (1.x `removePuff`, single chamber): p V / RT, at most the moles not yet scheduled for removal.
     mutating func gasDeflateOnce(body: Int) {
         let cell = gasCommandCell(body)
-        let settings = gasSettings(at: inputTime)
+        let settings = gas.settings
         guard settings.ambientPressure > 0, settings.singleDeflateVolume > 0 else { return }
         let n = min(settings.ambientPressure * settings.singleDeflateVolume / settings.rt, max(cell.moles - pendingRemoval(body: body), 0.0))
         if n <= 0 { return }
@@ -4884,19 +4889,20 @@ extension World {
     mutating func prepareGasPiece(from t0: Double, to t1: Double) -> [WorldGasPieceInput?] {
         if gas.isEmpty { return Array(repeating: nil, count: bodies.count) }
         var out: [WorldGasPieceInput?] = []
-        // P3-E1: the rates use p_env(t0); the end fill uses the map of p_env(t1); any environment switches a body onto the
-        // mole path (its masses must follow M(n; rho_env)).
-        let settings = gasSettings(at: t0)
+        // P3-E1: the settings carry the committed p_env(t0) and rho_env(t0) (`commitEnvironment`), so the rates use p_env(t0);
+        // the end fill uses the map of p_env(t1); any environment switches a body onto the mole path (its masses must follow
+        // M(n; rho_env)).
         let endPressure = environment?.pressure.value(at: t1)
         gasPieceMaps = Array(repeating: nil, count: bodies.count)
         for b in bodies.indices {
             guard var cell = gas.cell(b) else { out.append(nil); continue }
             let input = WorldGasPieceInput.make(cell: cell, channel: gas.channels[b], pendingAfter: gas.channels[b].remaining(after: t1),
-                                                settings: settings, from: t0, to: t1, holdFrame: gas.holdFrame)
+                                                settings: gas.settings, from: t0, to: t1, holdFrame: gas.holdFrame)
             if let p1 = endPressure, p1 != cell.map.ambientPressure {
                 gasPieceMaps[b] = P3FillMap(response: cell.registration.response, softness: 50.0, ambientPressure: p1, liquidVolume: cell.liquidVolume)
             }
-            if !cell.onMolePath && input.total == 0 && environment == nil { out.append(nil); continue }
+            if environment != nil { cell.onMolePath = true }
+            if !cell.onMolePath && input.total == 0 { out.append(nil); continue }
             cell.onMolePath = true
             gas.cells[b] = cell
             out.append(input)
@@ -4907,7 +4913,8 @@ extension World {
     /// End fill of a mole-path body: Phi(n0 + input) (nil otherwise, the fill channel applies).
     func gasPieceFill(body: Int, input: WorldGasPieceInput?) -> Double? {
         guard let input, let cell = gas.cell(body) else { return nil }
-        return pieceMap(body).fill(forMoles: cell.moles + input.total)
+        if body < gasPieceMaps.count, let map = gasPieceMaps[body] { return map.fill(forMoles: cell.moles + input.total) } // P3-E1: p_env(t1)
+        return cell.fill(moles: cell.moles + input.total)
     }
 
     /// Gravity factor of `body`: weight / inertia from the committed moles on the mole path, the body's constant otherwise.
@@ -4924,64 +4931,72 @@ extension World {
     mutating func applyGasMassUpdate() -> (loss: Double, outflow: Double) {
         if gas.isEmpty { return (0.0, 0.0) }
         var loss = 0.0, outflow = 0.0
-        // P3-E1: rho_env at the piece start (frozen; the gas settings' density without environment channels).
-        let density = currentAmbient.density
         for b in bodies.indices {
             guard var cell = gas.cell(b), cell.onMolePath else { continue }
+            // P3-E1: rho_env(t0) is the settings' committed density; a per-particle body takes its own path; both then move
+            // an active hold's target and scale the drag (`finishMassUpdate`).
             let before = bodies[b].kernel.state
-            if let distribution = cell.distribution {
-                // Per-particle path (design E.2, Q58 item 20 per particle): a particle whose mass grows keeps its momentum,
-                // v' = m0 v / m1, and loses 1/2 m0 v^2 (1 - m0/m1) >= 0; one whose mass shrinks keeps its velocity and the
-                // outflow carries 1/2 (m0 - m1) v^2.
-                let parts = cell.massParts(moles: cell.moles, ambientDensity: density)
-                let target = distribution.masses(latex: parts.latex, content: parts.content, displaced: parts.displaced, added: parts.added)
-                var state = before
+            if cell.distribution != nil { applyParticleMassUpdate(body: b, loss: &loss, outflow: &outflow); finishMassUpdate(body: b, before: before); continue }
+            let target = cell.masses(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
+            if target.inertial != cell.inertialMass {
+                let r = target.inertial / cell.inertialMass
+                var state = bodies[b].kernel.state
+                var kinetic = 0.0
                 for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
-                    // Unchanged when the target's inverse mass is the committed one (1/(1/m) need not be m).
-                    if 1.0 / target.inertial[i] == state.inverseMasses[i] { continue }
-                    let m0 = 1.0 / state.inverseMasses[i], m1 = target.inertial[i]
-                    let kinetic = 0.5 * m0 * state.velocities[i].lengthSquared
-                    if m1 > m0 {
-                        state.velocities[i] = state.velocities[i] * (m0 / m1)
-                        loss += kinetic * (1.0 - m0 / m1)
-                    } else {
-                        outflow -= kinetic * (1.0 - m1 / m0)
-                    }
-                    state.inverseMasses[i] = 1.0 / m1
+                    kinetic += 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i]
+                    state.inverseMasses[i] /= r
+                    if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
                 }
+                if r > 1.0 { loss += kinetic * (1.0 - 1.0 / r) } else { outflow -= kinetic * (1.0 - r) }
                 bodies[b].kernel.state = state
-                cell.inertialMass = HandAnchor.inertialMass(bodies[b].kernel)
-                cell.weightRatios = zip(target.weight, target.inertial).map { $0 / $1 }
-                cell.weightRatio = target.weight.reduce(0.0, +) / target.inertial.reduce(0.0, +)
-            } else {
-                let target = cell.masses(moles: cell.moles, ambientDensity: density)
-                if target.inertial != cell.inertialMass {
-                    let r = target.inertial / cell.inertialMass
-                    var state = before
-                    var kinetic = 0.0
-                    for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
-                        kinetic += 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i]
-                        state.inverseMasses[i] /= r
-                        if r > 1.0 { state.velocities[i] = state.velocities[i] / r }
-                    }
-                    if r > 1.0 { loss += kinetic * (1.0 - 1.0 / r) } else { outflow -= kinetic * (1.0 - r) }
-                    bodies[b].kernel.state = state
-                    cell.inertialMass = target.inertial
-                }
-                cell.weightRatio = target.weight / target.inertial
+                cell.inertialMass = target.inertial
             }
-            // P3-E1 with the P3-H follow-up: an active rigid-mode hold's target moves with the same rule (below).
-            if b < retreat.holds.count, let hold = retreat.holds[b], before.inverseMasses != bodies[b].kernel.state.inverseMasses {
-                retreat.holds[b] = World.heldTarget(hold, before: before, after: bodies[b].kernel.state)
-            }
-            // P3-E1: the whole-body drag C follows rho_env (the 270 coefficients and the BFD beta; D_w follows I(x0)).
-            if environment != nil && cell.referenceDensity > 0.0 {
-                let c = cell.baseAirDrag * (density / cell.referenceDensity)
-                if c != bodies[b].kernel.parameters.airDragCoefficient { try? bodies[b].kernel.setAirDragCoefficient(c) }
-            }
+            cell.weightRatio = target.weight / target.inertial
             gas.cells[b] = cell
+            finishMassUpdate(body: b, before: before)
         }
         return (loss, outflow)
+    }
+
+    /// P3-E1 per-particle path (design E.2, Q58 item 20 per particle) of `applyGasMassUpdate`: m_i and m_w,i of the
+    /// distribution at the committed moles and rho_env(t0); a particle whose mass grows keeps its momentum, v' = m0 v / m1,
+    /// and loses 1/2 m0 v^2 (1 - m0/m1) >= 0; one whose mass shrinks keeps its velocity and the outflow carries
+    /// 1/2 (m0 - m1) v^2.
+    private mutating func applyParticleMassUpdate(body b: Int, loss: inout Double, outflow: inout Double) {
+        guard var cell = gas.cell(b), let distribution = cell.distribution else { return }
+        let parts = cell.massParts(moles: cell.moles, ambientDensity: gas.settings.ambientDensity)
+        let target = distribution.masses(latex: parts.latex, content: parts.content, displaced: parts.displaced, added: parts.added)
+        var state = bodies[b].kernel.state
+        for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
+            // Unchanged when the target's inverse mass is the committed one (1/(1/m) need not be m).
+            if 1.0 / target.inertial[i] == state.inverseMasses[i] { continue }
+            let m0 = 1.0 / state.inverseMasses[i], m1 = target.inertial[i]
+            let kinetic = 0.5 * m0 * state.velocities[i].lengthSquared
+            if m1 > m0 {
+                state.velocities[i] = state.velocities[i] * (m0 / m1)
+                loss += kinetic * (1.0 - m0 / m1)
+            } else {
+                outflow -= kinetic * (1.0 - m1 / m0)
+            }
+            state.inverseMasses[i] = 1.0 / m1
+        }
+        bodies[b].kernel.state = state
+        cell.inertialMass = HandAnchor.inertialMass(bodies[b].kernel)
+        cell.weightRatios = zip(target.weight, target.inertial).map { $0 / $1 }
+        cell.weightRatio = target.weight.reduce(0.0, +) / target.inertial.reduce(0.0, +)
+        gas.cells[b] = cell
+    }
+
+    /// P3-E1 after a body's mass update: an active rigid-mode hold's target moves with the same rule (`heldTarget`), and
+    /// with the environment channels on the whole-body drag C follows rho_env(t0) (the 270 coefficients and the BFD beta;
+    /// D_w follows I(x0) through the masses).
+    private mutating func finishMassUpdate(body b: Int, before: ParticleState) {
+        if b < retreat.holds.count, let hold = retreat.holds[b], before.inverseMasses != bodies[b].kernel.state.inverseMasses {
+            retreat.holds[b] = World.heldTarget(hold, before: before, after: bodies[b].kernel.state)
+        }
+        guard environment != nil, let cell = gas.cell(b), cell.referenceDensity > 0.0 else { return }
+        let c = cell.baseAirDrag * (gas.settings.ambientDensity / cell.referenceDensity)
+        if c != bodies[b].kernel.parameters.airDragCoefficient { try? bodies[b].kernel.setAirDragCoefficient(c) }
     }
 
     /// Target (V*, w*) of a rigid-mode hold after a variable-mass update at the piece start (P3-E1): the rigid velocity field
@@ -5086,6 +5101,7 @@ extension World {
     /// above the standard gas goal), the Q24 untie (exactly once per descent below 1%) and the pruned channels. Returns the
     /// piece's events (also appended to the committed log).
     mutating func commitGasPiece(_ inputs: [WorldGasPieceInput?], at t1: Double) -> [WorldGasEvent] {
+        commitEnvironment(at: t1) // P3-E1: the settings' ambient becomes p_env(t1), rho_env(t1)
         if gas.isEmpty { return [] }
         var events: [WorldGasEvent] = []
         for b in bodies.indices {
@@ -5129,7 +5145,7 @@ extension World {
             let state = cell.map.state(moles: cell.moles)
             readings.append(WorldGasReading(
                 body: b, moles: cell.moles, input: inputs[b] ?? WorldGasPieceInput(), branch: state.branch, fill: state.fill,
-                pressure: state.pressure, pressureDelta: state.pressure - currentAmbient.pressure,
+                pressure: state.pressure, pressureDelta: state.pressure - gas.settings.ambientPressure,
                 chemicalPotential: state.chemicalPotential, occupancy: cell.occupancy(moles: cell.moles),
                 standardRatio: cell.moles / cell.standardMoles, limitRatio: cell.moles / cell.limitMoles, tied: cell.tied,
                 inertialMass: cell.inertialMass, weightRatio: weightRatio(body: b)
@@ -5148,7 +5164,7 @@ struct WorldMediumRecord: Sendable {
     var pressure: Double
     var gravity: Vec2
     /// Input work of the environment pressure (decision 277 end-point rule with u = p_env): (dE/dp)(x1; n1, p1) (p1 - p0)
-    /// over the mole-path gas bodies, E the stored energy at x1 with the fill Phi(n1; p). NaN with the ledger off; 0 when
+    /// over the mole-path gas bodies (booked as a part of the piece's `gasInputWork`, like `WorldGasRecord.gasInputWork`), E the stored energy at x1 with the fill Phi(n1; p). NaN with the ledger off; 0 when
     /// p_env does not move. rho_env enters no stored energy (it acts through the masses, i.e. the accretion and outflow rows
     /// and the gravity work), g neither (gravity is the work row below, not a potential of Pi).
     var mediumChangeWork: Double
@@ -5158,23 +5174,19 @@ struct WorldMediumRecord: Sendable {
 }
 
 extension World {
-    /// Committed environment at the input time (the gas settings' ambient and zero gravity without channels).
-    var currentAmbient: WorldEnvironmentValue {
-        environment?.value(at: inputTime)
-            ?? WorldEnvironmentValue(density: gas.settings.ambientDensity, pressure: gas.settings.ambientPressure, gravity: .zero)
-    }
-
-    /// Gas settings with the environment's p_env and rho_env at `time` (the settings themselves without channels).
-    func gasSettings(at time: Double) -> WorldGasSettings {
-        guard let environment else { return gas.settings }
-        var settings = gas.settings
-        settings.ambientPressure = environment.pressure.value(at: time)
-        settings.ambientDensity = environment.density.value(at: time)
-        return settings
+    /// A piece committed at t1 (on the trial): with the environment channels on, the gas settings' ambient pressure and
+    /// density become p_env(t1) and rho_env(t1), so every reader of the settings (registration, commands, the rates of the
+    /// next piece, its masses and drag at rho_env(t0), the readings) sees the committed environment; without channels the
+    /// settings stay as set.
+    mutating func commitEnvironment(at t1: Double) {
+        guard let environment else { return }
+        gas.settings.ambientPressure = environment.pressure.value(at: t1)
+        gas.settings.ambientDensity = environment.density.value(at: t1)
     }
 
     /// Switches the environment channels on with the gas settings' ambient and the gravity the steps have used so far
-    /// (from here on the step's `gravity` argument is not read: g is the channel's value at the piece end).
+    /// (from here on the step's `gravity` argument is not read: g is the channel's value at the piece end, and
+    /// `setGasSettings` must keep the committed ambient, which only `setEnvironment` changes).
     mutating func enableEnvironment(gravity: Vec2) {
         precondition(environment == nil, "the environment channels are on already")
         precondition(gravity.x.isFinite && gravity.y.isFinite, "gravity must be finite")
@@ -5240,7 +5252,7 @@ extension World {
         let perParticle = gas.cells.contains { $0?.distribution != nil }
         guard environment != nil || perParticle else { return nil }
         let t1 = inputTime + h
-        let p0 = currentAmbient.pressure
+        let p0 = gas.settings.ambientPressure
         let p1 = environment?.pressure.value(at: t1) ?? p0
         var work = ledger ? 0.0 : Double.nan
         var gravityWork = ledger ? 0.0 : Double.nan
@@ -5260,7 +5272,7 @@ extension World {
             }
         }
         let value = environment?.value(at: t1)
-        return WorldMediumRecord(density: currentAmbient.density, pressure: p1, gravity: value?.gravity ?? gravity,
+        return WorldMediumRecord(density: gas.settings.ambientDensity, pressure: p1, gravity: value?.gravity ?? gravity,
                                  mediumChangeWork: work, gravityWork: gravityWork)
     }
 }
@@ -5279,9 +5291,7 @@ extension WorldSegmentDiagnostic {
         let input = externalWork + frictionInputWork + resampleEnergy + admissionEnergy + releaseEnergy + separationAdmission + separationRelease
             + gasInputWork + handWork + (gas?.massOutflowKinetic ?? 0.0)
         // Phase 3 H: the separation drive's work (only when a drive term acted, so every earlier piece is bitwise unchanged).
-        let driven = separationDrives > 0 ? input + separationDriveWork : input
-        // P3-E1: the environment pressure's input work (only with a medium record, same rule).
-        return medium.map { driven + $0.mediumChangeWork } ?? driven
+        return separationDrives > 0 ? input + separationDriveWork : input
     }
 
     /// Every dissipation row of the piece (J, >= 0): air drag (`dragDissipation`: the decision 270 part and, from the

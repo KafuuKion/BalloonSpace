@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2843,7 +2843,7 @@
-                     - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
-             }
+@@ -5026,7 +5026,7 @@
+     /// Kernel's target with the body ratio otherwise (bitwise the earlier path).
+     func inertialTarget(body b: Int, h: Double, gravity: Vec2) -> [Vec2] {
+         guard let cell = gas.cell(b), cell.onMolePath, let ratios = cell.weightRatios else {
+-            return bodies[b].kernel.globalInertialTarget(h: h, gravity: gravity * weightRatio(body: b))
++            return bodies[b].kernel.globalInertialTarget(h: h, gravity: gravity)
          }
--        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
-+        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity) }
-         // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
-         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
-         // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.
+         let kernel = bodies[b].kernel
+         let damping = exp(-kernel.parameters.dampingRate * h)

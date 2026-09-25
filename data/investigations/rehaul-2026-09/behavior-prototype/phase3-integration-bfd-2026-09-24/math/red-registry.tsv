@@ -31,7 +31,7 @@ R29	P3-B	R29	外部功的权重导数项删去	W32	world-contact-phase2-2026-09-
 R30	P3-B	R30	窗口节点位移全部取第一个节点的位移（把resize当平移，反力点乘平移）	W32	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R30.diff）
 R31	P3-B	R31	ΔE_resample不记账	W33	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R31.diff）
 R32	P3-B	R32	弧上内部顶点放在半径r而不是r/cos(θ/2)（内接）	W27 W29	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R32.diff）
-R33	P3-B	R33	重力不乘`weightRatio`	W34	world-contact-phase2-2026-09-23/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-R33.diff相同）
+R33	P3-B	R33	重力不乘`weightRatio`	W34	world-contact-phase2-2026-09-23/README.md	手工重生（tools/manual/R33.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）
 R34	P3-B	R34	`insertWindow`把新对直接记为已加入（任务要求的「不延迟直接加入」）	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R34.diff）
 R35	P3-B	R35	跨球目标图只用外环，孔环不作为E_AB的目标	W36	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R35.diff）
 R36	P3-B	R36	加入检查去掉「球边界点在多边形内」	W35 W51	world-contact-phase2-2026-09-23/README.md	上下文匹配（集成ACD的red-R36.diff）
@@ -154,16 +154,16 @@ RC22	P3-C1	R132	移除中的球保留折线	C11	phase3-p3c1-layers-2026-09-24/RE
 RC23	P3-C1	R133	球对严格合法检查去掉材料域包含	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC23.diff）
 RC24	P3-C1	R134	段起点转换移到seed之后	C2	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC24.diff）
 RC25	P3-C1	R135	地面再加入不记加入能	C11	phase3-p3c1-layers-2026-09-24/README.md	上下文匹配（集成ACD的red-RC25.diff）
-RD1	P3-D1	R111	每个气体球都走气体路径（无旁路）	GS1a	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD1.diff）
-RD2	P3-D1	R112	段终点fill取Φ(n0)而非Φ(n0+Δn)	GS5	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD2.diff）
+RD1	P3-D1	R111	每个气体球都走气体路径（无旁路）	GS1a	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD1.diff相同）
+RD2	P3-D1	R112	段终点fill取Φ(n0)而非Φ(n0+Δn)	GS5	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD2.diff相同）
 RD3	P3-D1	R113	气体通道总是零阶保持	GS5	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD3.diff）
 RD4	P3-D1	R114	增质量时速度不变	GS12	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD4.diff）
 RD5	P3-D1	R115	增质量损失记0	GS12	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD5.diff）
 RD6	P3-D1	R116	减质量时也把速度除以r	GS12	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD6.diff）
 RD7	P3-D1	R117	流出动能记0	GS12	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD7.diff）
 RD8	P3-D1	R118	重力因子不按n重算	GS12	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD8.diff）
-RD9	P3-D1	R119	单侧差分取在n1的另一侧	GS8	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD9.diff）
-RD10	P3-D1	R120	输入功多加化学势项μ·Δn	GS8	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD10.diff）
+RD9	P3-D1	R119	单侧差分取在n1的另一侧	GS8	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD9.diff相同）
+RD10	P3-D1	R120	输入功多加化学势项μ·Δn	GS8	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD10.diff相同）
 RD11	P3-D1	R121	气体球同时进fill差分（重复记账）	GS8	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD11.diff）
 RD12	P3-D1	R122	去掉95%上限	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD12.diff）
 RD13	P3-D1	R123	自动充气不截到n_std	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD13.diff）
@@ -177,21 +177,21 @@ RD20	P3-D1	R130	漏掉决策74的喉道厚度对齐	GS6	phase3-p3d1-gas-2026-09-
 RD21	P3-D1	R131	占用率按n_max计	GS9	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD21.diff）
 RD22	P3-D1	R132	斜坡不计已排定的气量	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD22.diff）
 RD23	P3-D1	R133	放气不受已排定扣减限制	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD23.diff）
-RD24	P3-D1	R134	第一段输入不离开旁路	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD24.diff）
+RD24	P3-D1	R134	第一段输入不离开旁路	GS7	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD24.diff相同）
 RD25	P3-D1	R135	解结门限取1%的n_max	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD25.diff）
 RD26	P3-D1	R136	充盈映射不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD26.diff）
 RD27	P3-D1	R137	斜坡目标不计液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD27.diff）
 RD28	P3-D1	R138	质量不含液体	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD28.diff）
 RD29	P3-D1	R139	自动充气与按住充气截到n_std而非气量目标	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD29.diff）
 RD30	P3-D1	R140	标准气量目标按当前环境的N(0.5)	GS7 GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD30.diff）
-RD31	P3-D1	R141	惯性目标的重力用body的常数比而非W(n)/M(n)	GS15	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD31.diff相同）
+RD31	P3-D1	R141	惯性目标的重力用body的常数比而非W(n)/M(n)	GS15	phase3-p3d1-gas-2026-09-24/README.md	手工重生（tools/manual/RD31.py；P3-E1把惯性目标移进World.inertialTarget，集成ACD的删去行已不存在，改动行改在其均匀路径的return上，故障相同）
 RD32	P3-D1	R142	质量更新作用在已提交的World上（试探副本之前）	GS16	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD32.diff）
 RD33	P3-D1	R143	冻结现场的inputMoles记n0	GS16	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD33.diff相同）
 RD34	P3-D1	R144	禁止过充时toMax在自动打结之前返回	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD34.diff）
 RD35	P3-D1	R145	禁止过充时按住充气不截断	GS10	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD35.diff）
 RD36	P3-D1	R146	按住充气开始时不自动打结	GS11	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD36.diff）
 RD37	P3-D1	R147	按住充气截到n_std而非气量目标（R139的按住一半）	GS14	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD37.diff）
-RD38	P3-D1	R148	质量按标准空气密度而非设置中的环境密度	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD38.diff）
+RD38	P3-D1	R148	质量按标准空气密度而非设置中的环境密度	GS7	phase3-p3d1-gas-2026-09-24/README.md	按改动行重锚（上下文变化，改动行与集成ACD的red-RD38.diff相同）
 RD39	P3-D1	R149	本段排定输入为负时暂停过充恢复	GS17	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD39.diff）
 RD40	P3-D1	R150	存档恢复按当前环境的N(0.5)而非固定n_std	GS7	phase3-p3d1-gas-2026-09-24/README.md	上下文匹配（集成ACD的red-RD40.diff）
 RX1	集成	-	摩擦帧的球对循环去掉加入判断（排除与延迟的球对也建跨球帧）	W62	本README	上下文匹配（集成ACD的red-RX1.diff）
@@ -315,3 +315,14 @@ RH31	P3-H跟进	-	保持取k=2000/s、T=0.3s（独立审查F1的变异；HD1至H
 RH32	P3-H跟进	-	压扁退避不开始保持（只有挤压与遮盖，独立审查F4）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH32.py）
 RH33	P3-H跟进	-	保持的平移行用均匀份额1/N而非m_i/M（非均匀质量时与形变模态耦合，独立审查F5）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH33.py）
 RH34	P3-H跟进	-	触地球的保持目标保留V*指向地面的分量（窗口仍在下降时把球压向地面，独立审查F3）	HD7	phase3-p3h-hold-2026-09-25/README.md	新增（tools/manual/RH34.py）
+RE1	P3-E1	-	附加质量Ca·rho·v_i计入重量m_w,i（设计E.4的RE1）	E2	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE1.py）
+RE3	P3-E1	-	阻力C不随rho_env缩放（水中仍为空气值，设计E.4的RE3）	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE3.py）
+RE5	P3-E1	-	增质量时保持速度（两条质量路径，设计E.4的RE5）	E5	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE5.py）
+RE7	P3-E1	-	忽略kappa_knot（乳胶按普通面积份额，结口三角仍计数）	E3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE7.py）
+RE8	P3-E1	-	逐粒子惯性目标用球级比值W/M而非m_w,i/m_i（没有结口乳胶的力矩）	E3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE8.py）
+RE9	P3-E1	-	mediumChangeWork不计入该段gasInputWork（介质记录里仍有）	EM1	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE9.py）
+RE10	P3-E1	-	变质量时退避保持的目标(V*, w*)不更新	EM2	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE10.py）
+RE11	P3-E1	-	环境通道的过渡用原始设置值而非max(0.5s, 设置)（Q20、Q21）	EM3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE11.py）
+RE12	P3-E1	-	setGas接受液体水内容物（按其摩尔质量当作气体，Q77）	EM3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE12.py）
+RE13	P3-E1	-	p_env(t1)的充盈映射不提交进气室（下一段读旧气压的映射）	EM3	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE13.py）
+RE14	P3-E1	-	环境通道开启时惯性目标仍用step的gravity参数而非g(t1)	E4	phase3-p3e1-medium-2026-09-26/README.md	新增（tools/manual/RE14.py）

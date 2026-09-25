@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3547,7 +3547,7 @@
+@@ -3563,7 +3563,7 @@
                  let dampingForce = damping.force(positions: x1[b])
                  let position = anchor.anchor(positions: x1[b])
                  work += Vec2.dot(springForce + dampingForce, anchor.target - start.target)

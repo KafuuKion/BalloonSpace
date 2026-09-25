@@ -4032,11 +4032,11 @@ extension Kernel {
     /// throws `KernelInputError.invalidParameters` and leaves the Kernel unchanged.
     mutating func setAirDragCoefficient(_ coefficient: Double) throws {
         guard coefficient >= 0.0, coefficient.isFinite else { throw KernelInputError.invalidParameters }
-        var updated = parameters
-        updated.airDragCoefficient = coefficient
-        parameters = updated
-        let drag = Self.dragCoefficients(parameters: updated, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
-        airDragCoefficients = drag.perParticle
-        formDragBeta = drag.beta
+        // Names and a tuple assignment of their own (the red-control anchors in setBoundaryDrag stay unique).
+        var scaled = parameters
+        scaled.airDragCoefficient = coefficient
+        parameters = scaled
+        let rebuilt = Self.dragCoefficients(parameters: scaled, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
+        (airDragCoefficients, formDragBeta) = (rebuilt.perParticle, rebuilt.beta)
     }
 }

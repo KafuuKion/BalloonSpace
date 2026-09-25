@@ -1,0 +1,11 @@
+--- a/WorldGas.swift
++++ b/WorldGas.swift
+@@ -635,7 +635,7 @@
+         for triangle in kernel.materialTriangles {
+             let isKnot = !nozzle.isEmpty && triangle.indices.allSatisfy { nozzle.contains($0) }
+             if isKnot { knot += 1 }
+-            let share = abs(Geometry.signedArea(positions: rest, indices: triangle.indices)) / 3.0 * (isKnot ? knotThickness : 1.0)
++            let share = abs(Geometry.signedArea(positions: rest, indices: triangle.indices)) / 3.0 * 1.0
+             for vertex in triangle.indices { latex[vertex] += share }
+         }
+         let area = kernel.materialAreaShares

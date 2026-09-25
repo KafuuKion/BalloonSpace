@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5329,7 +5329,7 @@
+@@ -5608,7 +5608,7 @@
      func windowSeparationPairs(body b: Int) -> [Int] {
          guard configuration.windowSeparation else { return [] }
          let first = configuration.obstacles.count

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1989,7 +1989,7 @@
+@@ -1996,7 +1996,7 @@
              return current
          }
          for a in bodies.indices {
@@ -9,7 +9,7 @@
                  parent[root(b)] = root(a)
              }
          }
-@@ -2039,7 +2039,7 @@
+@@ -2046,7 +2046,7 @@
              search: for i in groups.indices {
                  for j in groups.indices where j > i {
                      for a in groups[i] {

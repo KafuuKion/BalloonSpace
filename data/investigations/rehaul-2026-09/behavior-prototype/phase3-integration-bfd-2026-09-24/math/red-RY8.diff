@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3914,7 +3914,6 @@
+@@ -3930,7 +3930,6 @@
      /// committed state (the next piece start) and booked by that piece.
      mutating func setHandRotation(_ settings: HandRotationSettings) {
          hands.setRotation(settings)

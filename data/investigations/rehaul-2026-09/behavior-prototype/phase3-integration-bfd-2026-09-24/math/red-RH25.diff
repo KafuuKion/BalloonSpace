@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2915,7 +2915,7 @@
+@@ -2925,7 +2925,7 @@
          // only as its own row grad E_hold(x1).(x1 - x0)).
          let holdTerms = trial.pieceHolds
          trial.pieceHolds = []
 -        let holdDissipation = diagnostics.ledger ? holdTerms.reduce(0.0) { $0 + $1.dissipation(x[$1.body]) } : .nan
 +        let holdDissipation = diagnostics.ledger ? holdTerms.reduce(0.0) { $0 + $1.energy(x[$1.body]) - $1.energy(x0[$1.body]) } : .nan
+         // P3-E1: the medium record (rho_env(t0), p_env(t1), g(t1), mediumChangeWork, gravity work) before the commit.
+         let medium = trial.mediumRecord(x0: x0, x1: x, h: h, inputs: gasPiece, gravity: gravity, ledger: diagnostics.ledger)
          let ledgerStarted = clock()
-         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
-         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).

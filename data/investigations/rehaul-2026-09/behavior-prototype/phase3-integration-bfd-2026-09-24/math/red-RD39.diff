@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -445,7 +445,7 @@
+@@ -461,7 +461,7 @@
              input.nozzleLeak = -p * settings.nozzleLeakRate / rt * h
              running += input.nozzleLeak
          }

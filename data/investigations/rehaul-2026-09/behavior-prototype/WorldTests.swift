@@ -12375,8 +12375,8 @@ private func testE1PerParticleMassRegression() throws {
 }
 
 private func testE2BuoyancyAcceleration() throws {
-    // Design E2: air, helium, carbon dioxide (and hydrogen, reported) rounds with kappa_knot, zero drag, free space: the mass
-    // centroid accelerates with g sum m_w / sum m (1e-12 relative); helium and hydrogen rise, carbon dioxide is heavier than
+    // Design E2: air, helium, carbon dioxide (and hydrogen) rounds with kappa_knot, zero drag, free space: the mass centroid
+    // accelerates with g W / M of the 1.x formula (1e-12 relative; the per-particle sums equal W and M to 1e-12); helium and hydrogen rise, carbon dioxide is heavier than
     // air. The torque of the knot latex turns the bodies meanwhile (internal forces sum to zero).
     let f = try gasFixture()
     var lines: [String] = []
@@ -12387,7 +12387,12 @@ private func testE2BuoyancyAcceleration() throws {
         try expect(first.stopReason.isSuccess, "\(species.id): \(first.stopReason)")
         let v1 = centroidVelocity(world.bodies[0].kernel.state), t1 = world.time
         let weights = world.weightMasses(body: 0), masses = inertialMasses(world)
-        let expected = e1Gravity * (weights.reduce(0.0, +) / masses.reduce(0.0, +))
+        // Independent of the per-particle split: the 1.x formula W / M = (latex + n M_gas - rho V) / (latex + n M_gas + C_a rho V).
+        let cell = world.gas.cell(0)!
+        let whole = cell.registration.masses(moles: cell.moles, fill: cell.fill(moles: cell.moles), molarMass: species.molarMass, ambientDensity: WorldGasConstants.standardAirDensity)
+        let expected = e1Gravity * (whole.weight / whole.inertial)
+        try expect(abs(weights.reduce(0.0, +) - whole.weight) <= 1e-12 * abs(whole.weight) && abs(masses.reduce(0.0, +) - whole.inertial) <= 1e-12 * whole.inertial,
+                   "\(species.id): per-particle sums \(weights.reduce(0.0, +)), \(masses.reduce(0.0, +)) vs the 1.x formula \(whole)")
         for frame in 0..<12 {
             let step = world.step(dt: frameDt, substeps: 2, gravity: e1Gravity)
             try expect(step.stopReason.isSuccess, "\(species.id) frame \(frame): \(step.stopReason)")

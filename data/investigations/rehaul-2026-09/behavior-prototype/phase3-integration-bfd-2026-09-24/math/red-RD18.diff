@@ -1,6 +1,6 @@
 --- a/WorldGas.swift
 +++ b/WorldGas.swift
-@@ -161,6 +161,8 @@
+@@ -167,6 +167,8 @@
                      lengths.append((standard[j] - standard[i]).length)
                  } else if prev[i] == j && loopOf[i] != 0 {
                      lengths.append((standard[i] - standard[j]).length)

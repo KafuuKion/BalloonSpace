@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4412,6 +4412,7 @@
+@@ -4428,6 +4428,7 @@
      /// with that piece (a failed piece leaves it waiting), so a snapshot never shows a layer with the other layer's pairs.
      mutating func setLayer(_ layer: WorldLayer, body: Int) {
          pairFilter.pendingLayers[body] = layer

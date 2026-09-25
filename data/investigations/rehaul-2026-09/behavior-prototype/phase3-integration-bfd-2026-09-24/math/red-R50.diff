@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2450,7 +2450,7 @@
+@@ -2457,7 +2457,7 @@
      static func interpolatedFrame(_ w0: ExternalFrame, _ w1: ExternalFrame, _ s: Double) -> ExternalFrame {
          var frame = w1
          frame.nodes = zip(w0.nodes, w1.nodes).map { $0 + ($1 - $0) * s }

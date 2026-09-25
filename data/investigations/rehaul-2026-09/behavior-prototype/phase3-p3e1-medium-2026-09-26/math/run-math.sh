@@ -1,4 +1,8 @@
 #!/bin/bash
+# P3-E1 (environment medium, task P3-E1-RED): copy of ../../phase3-p3h-hold-2026-09-25/math/run-math.sh with the build
+# directory $TMPDIR/balloon-v2-p3e1/red, the logs here and compare-green.py here (against the P3-H follow-up logs of the
+# base 488bad3 plus the nine P3-E1 gates); WorldTests has 157 gates and the registry 327 red controls (316 plus RE1, RE3,
+# RE5, RE7-RE14). The header of the copied script follows.
 # P3-H follow-up (rigid-mode hold, task P3-HOLD-RED): copy of ../../phase3-p3h-retreat-2026-09-25/math/run-math.sh with the
 # build directory $TMPDIR/balloon-v2-p3e1/red, the logs here and compare-green.py here (against the P3-H logs on main plus
 # HD7); WorldTests has 147 gates and the registry 311 red controls (304 plus RH23-RH29). The header of the copied script

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5201,7 +5201,7 @@
+         if let density, !(density >= 0.0 && density.isFinite) { throw WorldGasCommandError.invalidEnvironment }
+         if let pressure, !(pressure >= 0.0 && pressure.isFinite) { throw WorldGasCommandError.invalidEnvironment }
+         if let gravity, !(gravity.x.isFinite && gravity.y.isFinite) { throw WorldGasCommandError.invalidEnvironment }
+-        let duration = gas.settings.effectiveTransitionDuration
++        let duration = gas.settings.majorChangeTransitionDuration
+         if let density { channels.density.ramp(to: density, from: inputTime, duration: duration) }
+         if let pressure { channels.pressure.ramp(to: pressure, from: inputTime, duration: duration) }
+         if let gravity { channels.gravity.ramp(to: gravity, from: inputTime, duration: duration) }
