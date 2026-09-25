@@ -16,4 +16,4 @@ preview round-neck beta low: 480 frames
 preview round-neck baseline very-low: 480 frames
 preview round-neck kappa very-low: 480 frames
 preview round-neck beta very-low: 480 frames
-elapsed 32.2 s
+elapsed 39.2 s

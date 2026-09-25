@@ -86,10 +86,12 @@ struct LFGatesMain {
         if want("preview") { try LFPreview.all(&ctx) }
         lfNote("elapsed \(fmt(Date().timeIntervalSince(t0), 1)) s")
         let name = groups.sorted().joined(separator: "-")
+        try lfLog.write(to: ctx.out.appendingPathComponent("gates-\(name).txt"), atomically: true, encoding: .utf8)
+        // non-finite readings (never reached, empty windows) are written as null
         let rows: [[String: Any]] = lfRows.map { ["gate": $0.gate, "shape": $0.shape, "setting": $0.setting, "pass": $0.pass,
-                                                   "detail": $0.detail, "numbers": $0.numbers] }
+                                                   "detail": $0.detail,
+                                                   "numbers": $0.numbers.mapValues { $0.isFinite ? $0 as Any : NSNull() }] }
         try JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys, .prettyPrinted])
             .write(to: ctx.out.appendingPathComponent("gates-\(name).json"))
-        try lfLog.write(to: ctx.out.appendingPathComponent("gates-\(name).txt"), atomically: true, encoding: .utf8)
     }
 }

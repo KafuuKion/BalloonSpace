@@ -1,0 +1,416 @@
+[
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 8.67e-04 vs L(1e-3 w) 8.67e-04 per m; theta and premium L 5.71e-03 vs 5.71e-03",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.00086710987800787975,
+      "L6" : 0.00086721175920783473
+    },
+    "pass" : true,
+    "setting" : "baseline inside LH",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.88e-03 vs L(1e-3 w) 1.88e-03 per m; theta and premium L 1.45e-02 vs 1.45e-02",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.0018818807181570139,
+      "L6" : 0.0018818376909163789
+    },
+    "pass" : true,
+    "setting" : "baseline across LH-LS",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.28e-03 vs L(1e-3 w) 1.28e-03 per m; theta and premium L 5.68e-03 vs 5.68e-03; crossing the boundary falls back to the nozzle (jump 2.72e-03 allowed), committed change 1.34e-04 vs the largest inside change 2.81e-03: true",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.0012834780081576774,
+      "L6" : 0.001283489696580194
+    },
+    "pass" : true,
+    "setting" : "baseline out of the balloon",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "cursor move without gas (after 2 s settling): bitwise unchanged true; 1 s trajectories with the cursor displaced by eps: |df|\/eps 2.24e-01, 2.24e-01, 2.24e-01 for eps\/w 1e-6, 1e-5, 1e-4 (linear in eps: true)",
+    "gate" : "LF8-static",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 9.01e-03 vs L(1e-3 w) 9.01e-03 per m; theta and premium L 1.94e-02 vs 1.94e-02",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.00900820439610538,
+      "L6" : 0.0090082012221529579
+    },
+    "pass" : true,
+    "setting" : "baseline across ear segments",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 2.19e-02 vs L(1e-3 w) 2.19e-02 per m; theta and premium L 6.04e+01 vs 6.04e+01",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.021899107492021227,
+      "L6" : 0.021897813732694761
+    },
+    "pass" : true,
+    "setting" : "baseline across ear root",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "cursor move without gas (after 2 s settling): bitwise unchanged true; 1 s trajectories with the cursor displaced by eps: |df|\/eps 7.00e-02, 7.00e-02, 7.00e-02 for eps\/w 1e-6, 1e-5, 1e-4 (linear in eps: true)",
+    "gate" : "LF8-static",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 6.65e-04 vs L(1e-3 w) 6.65e-04 per m; theta and premium L 4.78e-03 vs 4.78e-03",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.00066491231899746227,
+      "L6" : 0.00066490567578903425
+    },
+    "pass" : true,
+    "setting" : "kappa inside LH",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.07e-02 vs L(1e-3 w) 1.07e-02 per m; theta and premium L 1.48e-01 vs 1.48e-01",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.010651320989647377,
+      "L6" : 0.010651008444786652
+    },
+    "pass" : true,
+    "setting" : "kappa across LH-LS",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 6.63e-04 vs L(1e-3 w) 6.63e-04 per m; theta and premium L 4.76e-03 vs 4.76e-03; crossing the boundary falls back to the nozzle (jump 1.84e-04 allowed), committed change 2.11e-04 vs the largest inside change 4.54e-04: true",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.0006628083938837214,
+      "L6" : 0.0006628134563956866
+    },
+    "pass" : true,
+    "setting" : "kappa out of the balloon",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "cursor move without gas (after 2 s settling): bitwise unchanged true; 1 s trajectories with the cursor displaced by eps: |df|\/eps 3.13e-03, 3.13e-03, 3.13e-03 for eps\/w 1e-6, 1e-5, 1e-4 (linear in eps: true)",
+    "gate" : "LF8-static",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 4.23e-03 vs L(1e-3 w) 4.23e-03 per m; theta and premium L 1.92e-02 vs 1.92e-02",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.0042281704764783341,
+      "L6" : 0.0042281644670884716
+    },
+    "pass" : true,
+    "setting" : "kappa across ear segments",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 2.19e-02 vs L(1e-3 w) 2.19e-02 per m; theta and premium L 6.04e+01 vs 6.04e+01",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.021903520846651404,
+      "L6" : 0.021902227908148879
+    },
+    "pass" : true,
+    "setting" : "kappa across ear root",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "cursor move without gas (after 2 s settling): bitwise unchanged true; 1 s trajectories with the cursor displaced by eps: |df|\/eps 5.65e-02, 5.65e-02, 5.65e-02 for eps\/w 1e-6, 1e-5, 1e-4 (linear in eps: true)",
+    "gate" : "LF8-static",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 7.54e-04 vs L(1e-3 w) 7.53e-04 per m; theta and premium L 5.99e-03 vs 5.99e-03",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.0007534766467128791,
+      "L6" : 0.00075356923854109838
+    },
+    "pass" : true,
+    "setting" : "beta inside LH",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 2.68e-02 vs L(1e-3 w) 2.68e-02 per m; theta and premium L 1.51e-01 vs 1.51e-01",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.026790275942828429,
+      "L6" : 0.026795389001691303
+    },
+    "pass" : true,
+    "setting" : "beta across LH-LS",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 7.50e-04 vs L(1e-3 w) 7.50e-04 per m; theta and premium L 5.95e-03 vs 5.95e-03; crossing the boundary falls back to the nozzle (jump 2.43e-03 allowed), committed change 1.25e-04 vs the largest inside change 2.50e-03: true",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.00074977428698718535,
+      "L6" : 0.00074978306277671955
+    },
+    "pass" : true,
+    "setting" : "beta out of the balloon",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "cursor move without gas (after 2 s settling): bitwise unchanged true; 1 s trajectories with the cursor displaced by eps: |df|\/eps 2.41e-03, 2.41e-03, 2.41e-03 for eps\/w 1e-6, 1e-5, 1e-4 (linear in eps: true)",
+    "gate" : "LF8-static",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.70e+00 vs L(1e-3 w) 1.70e+00 per m; theta and premium L 7.52e+01 vs 7.52e+01",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 1.7030945622502143,
+      "L6" : 1.7032063261597794
+    },
+    "pass" : true,
+    "setting" : "beta across ear segments",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 7.32e-01 vs L(1e-3 w) 7.32e-01 per m; theta and premium L 6.05e+01 vs 6.05e+01",
+    "gate" : "LF8",
+    "numbers" : {
+      "L3" : 0.73158166938688485,
+      "L6" : 0.73160410293053402
+    },
+    "pass" : true,
+    "setting" : "beta across ear root",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "cursor move without gas (after 2 s settling): bitwise unchanged true; 1 s trajectories with the cursor displaced by eps: |df|\/eps 3.96e+00, 3.96e+00, 3.96e+00 for eps\/w 1e-6, 1e-5, 1e-4 (linear in eps: true)",
+    "gate" : "LF8-static",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "nozzle ramp to 0.4 of n_std in 1.2 s, segments H=1\/120 split 1, 2, 4, 8 vs 64: max |df| 3.64e-01, 4.43e-02, 1.81e-02, 7.96e-03, ratios 8.22, 2.45, 2.27 (need 1.6..2.4); dead-zone segment bitwise split independent true; same split bitwise repeatable true",
+    "gate" : "LF9",
+    "numbers" : {
+      "r1" : 8.2214478718521153,
+      "r2" : 2.4496721002375001,
+      "r3" : 2.2718733601816181
+    },
+    "pass" : false,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "nozzle ramp to 0.4 of n_std in 1.2 s, segments H=1\/120 split 1, 2, 4, 8 vs 64: max |df| 9.51e-02, 4.81e-02, 2.23e-02, 1.06e-02, ratios 1.98, 2.16, 2.11 (need 1.6..2.4); dead-zone segment bitwise split independent true; same split bitwise repeatable true",
+    "gate" : "LF9",
+    "numbers" : {
+      "r1" : 1.9763452780892246,
+      "r2" : 2.1579512707789896,
+      "r3" : 2.1070535801704144
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "nozzle ramp to 0.4 of n_std in 1.2 s, segments H=1\/120 split 1, 2, 4, 8 vs 64: max |df| 5.77e-02, 2.28e-02, 1.12e-02, 5.22e-03, ratios 2.53, 2.03, 2.15 (need 1.6..2.4); dead-zone segment bitwise split independent true; same split bitwise repeatable true",
+    "gate" : "LF9",
+    "numbers" : {
+      "r1" : 2.5323872092953668,
+      "r2" : 2.0332345841634965,
+      "r3" : 2.1490809168156653
+    },
+    "pass" : false,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "stop at F=0.25 (LH 0.523 LS 0.063 BL 0.063 BR 0.059 RS 0.057 RH 0.057 NECK 0.500), 1 s settle, 10 s rest: bitwise still true, quick-check hit rate 1.000",
+    "gate" : "LF10",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "stop at F=0.12 (EAR_L 0.502 BODY 0.050 EAR_R 0.049 NECK 0.491), 1 s settle, 5 s rest: bitwise still true, quick-check hit rate 1.000",
+    "gate" : "LF10",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "stop at F=0.25 (LH 0.560 LS 0.033 BL 0.034 BR 0.033 RS 0.029 RH 0.031 NECK 0.500), 1 s settle, 10 s rest: bitwise still true, quick-check hit rate 1.000",
+    "gate" : "LF10",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "stop at F=0.12 (EAR_L 0.619 BODY 0.038 EAR_R 0.029 NECK 0.501), 1 s settle, 5 s rest: bitwise still true, quick-check hit rate 1.000",
+    "gate" : "LF10",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "stop at F=0.25 (LH 0.455 LS 0.030 BL 0.346 BR 0.031 RS 0.029 RH 0.048 NECK 0.408), 1 s settle, 10 s rest: bitwise still true, quick-check hit rate 1.000",
+    "gate" : "LF10",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "stop at F=0.12 (EAR_L 0.509 BODY 0.052 EAR_R 0.052 NECK 0.496), 1 s settle, 5 s rest: bitwise still true, quick-check hit rate 1.000",
+    "gate" : "LF10",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "3 repeats bitwise identical true (digest 324d0a4ac73df731); forced segment failures (NaN target, target above A(1)) refused with the state bitwise unchanged true, continuation bitwise equal to the run without them true; pure Swift, single thread (no BLAS or threads in the allocation)",
+    "gate" : "LF13",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "3 repeats bitwise identical true (digest 4987f623a4afa5a0); forced segment failures (NaN target, target above A(1)) refused with the state bitwise unchanged true, continuation bitwise equal to the run without them true; pure Swift, single thread (no BLAS or threads in the allocation)",
+    "gate" : "LF13",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "3 repeats bitwise identical true (digest 1d14064f6dabcb60); forced segment failures (NaN target, target above A(1)) refused with the state bitwise unchanged true, continuation bitwise equal to the run without them true; pure Swift, single thread (no BLAS or threads in the allocation)",
+    "gate" : "LF13",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "3 repeats bitwise identical true (digest ceb7680ee65892b); forced segment failures (NaN target, target above A(1)) refused with the state bitwise unchanged true, continuation bitwise equal to the run without them true; pure Swift, single thread (no BLAS or threads in the allocation)",
+    "gate" : "LF13",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "3 repeats bitwise identical true (digest 54350aca41a1a036); forced segment failures (NaN target, target above A(1)) refused with the state bitwise unchanged true, continuation bitwise equal to the run without them true; pure Swift, single thread (no BLAS or threads in the allocation)",
+    "gate" : "LF13",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "3 repeats bitwise identical true (digest 3aabdee37f0e8fd); forced segment failures (NaN target, target above A(1)) refused with the state bitwise unchanged true, continuation bitwise equal to the run without them true; pure Swift, single thread (no BLAS or threads in the allocation)",
+    "gate" : "LF13",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 10.09% of the total (need <= 2%; before the fade window F < 0.40: 9.69%), max single-segment |d theta| 0.144 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.117, n_std 0.500..0.500",
+    "gate" : "LF14",
+    "numbers" : {
+      "jump" : 0.14444744832524203,
+      "share" : 0.10093244872537918
+    },
+    "pass" : false,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 32.23% of the total (need <= 2%; before the fade window F < 0.40: 36.68%), max single-segment |d theta| 0.135 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.116, n_std 0.500..0.500",
+    "gate" : "LF14",
+    "numbers" : {
+      "jump" : 0.1349571176570209,
+      "share" : 0.32230144235665331
+    },
+    "pass" : false,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 20.77% of the total (need <= 2%; before the fade window F < 0.40: 20.77%), max single-segment |d theta| 0.286 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.095, n_std 0.500..0.500",
+    "gate" : "LF14",
+    "numbers" : {
+      "jump" : 0.28565705642974648,
+      "share" : 0.20774813551811772
+    },
+    "pass" : false,
+    "setting" : "beta",
+    "shape" : "notes"
+  }
+]
