@@ -7,8 +7,8 @@
 - 合并`c56e8d5`：没有冲突。两侧改动的文件只在`WorldTests.swift`重叠，git自动合并，合并后该文件相对`53cd666`的增删行与SSF一侧相对合并基点`479169a`的增删行逐行相同。`WorldGas.swift`、`P3GasMediumMath.swift`与`probe/AssetAdapter.swift`只有SSF一侧改过，原样进入。门表不变，仍为129门。
 - 绿门：KernelTests两后端59/59，WorldTests四份129/129，P3-M接触12/12，P3-M气体37/37。
 - 可比性：确定性哈希下129个门与`53cd666`逐行相同（Accelerate与portable都是），GS6-Q67、GS7-Q67两行与`d3dbe8b`逐行相同，portable的这两行与Accelerate逐行相同。KernelTests两后端与P3-M接触的日志与`53cd666`逐字节相同。P3-M气体只有E6c一个舍入量不同（下文说明）。
-- 红控：登记表仍是`phase3-integration-bfd-2026-09-24/math/red-registry.tsv`这一张（273个），用该目录的`regen.sh`重生到合并后的源码。登记表逐字节不变，重生方式与前次相同（上下文匹配243个、按改动行重锚17个、手工1个、新增12个），14个diff只有hunk行号变化（RD12、RD13、RD14、RD18、RD19、RD20、RD21、RD28、RD29、RD30、RD35、RD37、RD39、RF6），其余259个逐字节不变。受本次合并影响的48个WorldTests红控单独编译、只跑预定门，全部变红；P3-M气体中改`P3GasMediumMath.swift`的14个红控（含RG7）全部变红，变红的门与原日志相同；SSF-Q67的静态红控复跑一次，结果文件逐字节不变。
-- 全量模式重跑交编排者：48个，命令见「交编排者的全量模式重跑」，估计45至55分钟。
+- 红控：登记表仍是`phase3-integration-bfd-2026-09-24/math/red-registry.tsv`这一张（273个），用该目录的`regen.sh`重生到合并后的源码。登记表逐字节不变，重生方式与前次相同（上下文匹配243个、按改动行重锚17个、手工1个、新增12个），14个diff只有hunk行号变化（RD12、RD13、RD14、RD18、RD19、RD20、RD21、RD28、RD29、RD30、RD35、RD37、RD39、RF6），其余259个逐字节不变。受本次合并影响的WorldTests红控按审查Q1改为18个（diff行号变化的14个与预定门为GS6、GS7的8个取并集），另有全量模式下所有红控都会跑到的GS6、GS7的SSF-Q67部分；早先按旧判据单独编译、只跑预定门的48个（含这18个）全部变红，保留作复核。预定门排在GS6之后的115个红控另逐个单独编译、只跑GS6与GS7，SSF-Q67部分没有一个陷入trap或抛出。P3-M气体中改`P3GasMediumMath.swift`的14个红控（含RG7）全部变红，变红的门与原日志相同；SSF-Q67的静态红控复跑一次，结果文件逐字节不变。
+- 全量模式重跑交编排者：18个，命令见「交编排者的全量模式重跑」，估计15至20分钟。
 
 ## 合并与冲突
 
@@ -74,21 +74,39 @@ SSF-Q67批没有新增WorldTests红控，它的红控是认证器上的静态红
 
 ### 受本次合并影响的红控
 
-判据：diff的改动行或上下文因合并变化，或故障与预定门所涉代码走到`WorldGas.swift`、`P3GasMediumMath.swift`或SSF-Q67改过的测试代码。
+判据（按独立审查Q1改写）。legacy资产上`stretchArea`是缺省值，即`chamberArea`本身（`WorldGas`只在资产带`maxNeckDisplacement`时另建表），所以`equilibriumMoles`、`P3FillMap`的平衡压力、状态导数与势在legacy资产上逐位不变，在任何红控下也是如此：故障若改`chamberCurve`，缺省的`stretchArea`取的就是改过的同一张表。除GS6、GS7外，WorldTests的门都只用legacy资产，所以合并对红控的影响只有三类：
+
+1. diff文件因重生而变化：14个，都只变hunk行号（RD12、RD13、RD14、RD18、RD19、RD20、RD21、RD28、RD29、RD30、RD35、RD37、RD39、RF6）。
+2. 预定门是GS6或GS7：8个（RD18、RD19、RD20为GS6，RD22、RD24、RD30、RD38、RD40为GS7）。这两个门的函数在legacy资产之后再跑一遍SSF-Q67资产。
+3. 全量模式下每个红控都会跑GS6、GS7的SSF-Q67部分。一个红控若在legacy部分通过，却在SSF-Q67部分陷入trap，门序在GS6之后的门就不会运行；若只是抛出，只多一个FAIL，不影响按登记的判定。这一条对全部273个红控都成立，但只对预定门排在GS6之后的红控有后果：预定门都在GS6之前的，trap发生时它们的FAIL行已经写出。
+
+前两类的并集是需在全量模式重跑的18个：RD12、RD13、RD14、RD18、RD19、RD20、RD21、RD22、RD24、RD28、RD29、RD30、RD35、RD37、RD38、RD39、RD40、RF6。第三类由下文的GS6、GS7扫描核对。
+
+旧判据另列了RD的其余23个与W6x的7个（RX6、RX9、RX10、RY3、RY10、RY11、RY12），理由是它们走`WorldGas`或`P3FillMap`。按上面的逐位不变，这30个的行为与`53cd666`相同，不再列入全量重跑；与它们同门、同样走气体路径的RX8、RX11至RX14、RX16、RX17、RY1、RY2、RY4、RY8、RY9、RC3当初没有列入，判据与名单不一致，改写后两组一样处理。早先按旧判据对48个做的单独验证保留，只作复核。
 
 |红控|个数|理由|
 |---|---|---|
-|RD1至RD40|40|P3-D1气体的全部红控：所涉代码是`WorldGas`的登记与World的气体路径，腔响应的压力侧改走`stretchArea`；其中13个diff行号变化；RD18至RD20（GS6）与RD22、RD24、RD30、RD38、RD40（GS7）的预定门函数在SSF-Q67资产上多跑一遍|
-|RF6|1|改`WorldTests.swift`，hunk行号变化|
-|RX6、RX9、RX10|3|统一账本与段起点的气体变质量更新（W65、W67的toMax与toStandard），走`P3FillMap`的平衡压力与质量|
-|RY3、RY10、RY11、RY12|4|充气变质量上的`D_ω`与朝向保持重定基（W69、W73），夹具在mole path上走`P3FillMap`|
+|上面的18个|18|diff行号变化，或预定门是GS6、GS7|
 |RG1至RG10、RE4至RE7|14（P3-M气体）|diff改`P3GasMediumMath.swift`，SSF-Q67改了同一文件；RG7由SSF-Q67按新行重锚|
 
-其余225个WorldTests红控的diff逐字节不变，所涉代码（接触、摩擦、层级、手、边界阻力、材料）合并前后逐字节相同，legacy资产上129门逐行相同，所以`53cd666`上的全量结果对它们仍适用（见「限制」中门序与崩溃的说明）。
+其余255个WorldTests红控的diff逐字节不变，legacy资产上所涉代码的行为合并前后逐位相同，129门在确定性哈希下逐行相同。它们的全量结果来自两次运行，都在main `1e3c8df`的`phase3-integration-bfd-2026-09-24/math/`下（`FULL-RUN.md`与`red-*.log`；本分支基于`53cd666`，不含这些日志）：
+
+- 219个来自`9e3bfd4`的全量运行P3-INTEG-BFD-RED（WorldTests 128门，没有W73，271个红控中269个按登记变红，另两个RX7、RX16在补做中修复）。
+- 36个来自`53cd666`的P3-INTEG-BFD-FIX-RED（129门）：RX7至RX14、RX16、RX17、R101、R110、RB19至RB30、RB36、RB37、RB43至RB46、RY6至RY9、RY11、RY12。
+
+所以这255个的证据是两级「未受影响」的推论相连：`9e3bfd4`到`53cd666`见BFD集成README「合并后补做」，`53cd666`到本分支见本节，中间没有在含W73与SSF-Q67的源码上以全量模式复核（见「限制」）。
 
 ### 单独验证
 
-WorldTests红控（`math/run-math.sh`，`SKIP_GREEN=1 NAMED_ONLY=1 JOBS=4`，每个红控单独编译、只跑预定门，构建目录`$TMPDIR/balloon-v2-integ-ssf/math`，分四批，共约20分钟）：48个全部变红（`math/selfcheck-named-gates.log`，逐个日志在`math/selfcheck-named/`）。GS6、GS7的8个红控都在legacy部分失败，例如RD18的登记常数对1.x相对差0.67，RD22的toStandard末态气量不等于固定n_std。
+WorldTests红控（`math/run-math.sh`，`SKIP_GREEN=1 NAMED_ONLY=1 JOBS=4`，每个红控单独编译、只跑预定门，构建目录`$TMPDIR/balloon-v2-integ-ssf/math`，分四批，共约20分钟）：旧判据的48个全部变红（`math/selfcheck-named-gates.log`，逐个日志在`math/selfcheck-named/`），其中包括上面的18个。GS6、GS7的8个红控都在legacy部分失败，例如RD18的登记常数对1.x相对差0.67，RD22的toStandard末态气量不等于固定n_std。
+
+GS6、GS7扫描（审查Q1，`math/gs-q67-scan.sh`，`JOBS=6`，构建目录`$TMPDIR/balloon-v2-integ-ssf/gs-q67-scan`，六批共约44分钟）：每个红控照`run-math.sh`的`red()`打补丁、单独编译，用`WORLD_TESTS_ONLY="GS6 GS7"`运行，看两个门各自在legacy部分失败，还是跑到了-Q67那一行，以及进程是否写出RESULT行。扫描了预定门排在GS6之后的全部115个（RD4至RD40、RX1至RX17、RB1至RB49、RY1至RY12，含上面的18个），另加RD1至RD3，共118个（`math/gs-q67-scan.log`，逐个日志在`math/gs-q67-scan/`）：
+
+- 108个两门都跑到-Q67行并PASS。
+- 10个有一门在legacy部分失败，SSF-Q67部分按设计不运行，全量模式下也一样：RD18两门都是；RD19、RD20是GS6；RD2、RD8、RD22、RD24、RD30、RD38、RD40是GS7。
+- 没有一个陷入trap，没有一个在SSF-Q67部分抛出，也没有编译失败。
+
+预定门都在GS6之前的其余155个（R1至R110、RA7至RA21、RC1至RC25、RF1至RF4与RF6，RF6的预定门是W54）没有扫描：trap只会截掉排在它后面的门，它们的预定门FAIL行已经写出。审查者另在自己的暂存目录抽查了16个（R56、R58、R60、R62、R70、R18、RX17、RY2、R83、R85、R80、RY4、RB2、RB3、RY1、RB35），GS6、GS7都通过、两行-Q67读数都打出、没有trap；其中RX17、RY2、RY4、RB2、RB3、RY1、RB35在本扫描里结果相同。
 
 P3-M气体红控（`math/p3m-gas.sh`，默认只跑diff改`P3GasMediumMath.swift`的14个，约2分钟）：14个全部变红，每个的变红门与`phase3-math-2026-09-23/gas/red-*.log`相同；RG7在GS6b、GS6d、GS6e、GM3变红，与SSF-Q67的`results/p3m-gas-red-RG7.log`相同（`math/p3m-gas-red-*.log`）。改`P3RetreatController.swift`的18个红控不涉及本次合并，没有跑。
 
@@ -102,13 +120,13 @@ P3-M气体红控（`math/p3m-gas.sh`，默认只跑diff改`P3GasMediumMath.swift
 
 ## 交编排者的全量模式重跑
 
-任务标识P3-INTEG-SSF-RED。在本分支（或合并了本分支的worktree）上以全量模式（129门）重跑上表48个WorldTests红控。每个红控编译约1.5至2分钟、129门约2分钟，4路并行时每个约4分钟，48个约45至55分钟。构建目录用独立的`balloon-v2-integ-ssf-red/math`，与P3-INTEG-BFD-RED、P3-INTEG-BFD-FIX-RED以及本批单独验证的目录都分开。日志写本目录`math/red-<编号>.log`，状态行逐个输出，中断后可用同一命令缩短`RED_LIST`补跑。
+任务标识P3-INTEG-SSF-RED。在本分支（或合并了本分支的worktree）上以全量模式（129门）重跑上面的18个WorldTests红控。每个红控编译约1.5至2分钟、129门约2分钟，4路并行时每个约4分钟，18个约15至20分钟。构建目录用独立的`balloon-v2-integ-ssf-red/math`，与P3-INTEG-BFD-RED、P3-INTEG-BFD-FIX-RED以及本批单独验证、GS6与GS7扫描的目录都分开。日志写本目录`math/red-<编号>.log`，状态行逐个输出，中断后可用同一命令缩短`RED_LIST`补跑。
 
-`RD1 RD2 RD3 RD4 RD5 RD6 RD7 RD8 RD9 RD10 RD11 RD12 RD13 RD14 RD15 RD16 RD17 RD18 RD19 RD20 RD21 RD22 RD23 RD24 RD25 RD26 RD27 RD28 RD29 RD30 RD31 RD32 RD33 RD34 RD35 RD36 RD37 RD38 RD39 RD40 RF6 RX6 RX9 RX10 RY3 RY10 RY11 RY12`
+`RD12 RD13 RD14 RD18 RD19 RD20 RD21 RD22 RD24 RD28 RD29 RD30 RD35 RD37 RD38 RD39 RD40 RF6`
 
-`cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-integ-ssf-2026-09-25 && M=data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-ssf-2026-09-25/math && (echo "P3-INTEG-SSF-RED commit $(git rev-parse --short HEAD) start $(date '+%F %T')"; MATH_SCRATCH="${TMPDIR:-/tmp}/balloon-v2-integ-ssf-red/math" SKIP_GREEN=1 JOBS=4 RED_LIST="RD1 RD2 RD3 RD4 RD5 RD6 RD7 RD8 RD9 RD10 RD11 RD12 RD13 RD14 RD15 RD16 RD17 RD18 RD19 RD20 RD21 RD22 RD23 RD24 RD25 RD26 RD27 RD28 RD29 RD30 RD31 RD32 RD33 RD34 RD35 RD36 RD37 RD38 RD39 RD40 RF6 RX6 RX9 RX10 RY3 RY10 RY11 RY12" bash $M/run-math.sh; echo "P3-INTEG-SSF-RED end $(date '+%F %T')") 2>&1 | tee $M/run-math-ssf-red-$(date +%Y%m%d-%H%M).log`
+`cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-integ-ssf-2026-09-25 && M=data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-ssf-2026-09-25/math && (echo "P3-INTEG-SSF-RED commit $(git rev-parse --short HEAD) start $(date '+%F %T')"; MATH_SCRATCH="${TMPDIR:-/tmp}/balloon-v2-integ-ssf-red/math" SKIP_GREEN=1 JOBS=4 RED_LIST="RD12 RD13 RD14 RD18 RD19 RD20 RD21 RD22 RD24 RD28 RD29 RD30 RD35 RD37 RD38 RD39 RD40 RF6" bash $M/run-math.sh; echo "P3-INTEG-SSF-RED end $(date '+%F %T')") 2>&1 | tee $M/run-math-ssf-red-$(date +%Y%m%d-%H%M).log`
 
-与另两次运行的关系：P3-INTEG-BFD-FIX-RED的36个在`53cd666`的源码上，本批没有碰它；其中RX9、RX10、RY11、RY12与本表重合。若要在合并结果上一次跑完两份清单，把两个`RED_LIST`去重合并为80个（约1.5小时，超过1小时，交需求方在本机运行）。若要全部273个在合并结果上重跑，去掉`RED_LIST`，约3.5至4小时。
+与另两次运行的关系：P3-INTEG-BFD-FIX-RED的36个在`53cd666`的源码上，本批没有碰它，与本表没有重合。若要在合并结果上一次跑完两份清单，把两个`RED_LIST`合并为54个（约55至65分钟，接近1小时，按开发指引2.6先估算成本再定，或交需求方在本机运行）。若要全部273个在合并结果上重跑，去掉`RED_LIST`，约3.5至4小时，交需求方在本机运行；这也是关闭「两级未受影响推论」的唯一办法。
 
 ## 与1.x的差异
 
@@ -121,9 +139,9 @@ P3-M气体红控（`math/p3m-gas.sh`，默认只跑diff改`P3GasMediumMath.swift
 
 ## 限制
 
-- 只跑了受影响的48个WorldTests红控的预定门（单独编译），全量模式没有跑。全量模式里门序固定，GS6、GS7排在W62至W73与BM门之前；某个红控若在legacy部分通过而在新增的SSF-Q67部分陷入trap，其后的预定门不会运行。这种情况只可能出现在走到GS6、GS7的故障上，legacy与SSF-Q67两部分跑的是同一段代码、只换资产，本批没有逐个排除，以全量运行为准。
+- 本批没有以全量模式跑任何红控：18个需重跑的交编排者，其余靠单独编译的预定门运行（旧判据的48个）与GS6、GS7扫描（118个）。扫描只证明SSF-Q67部分在这些红控下不陷入trap，不证明全量模式下其它门的顺序效应；后者对legacy资产按逐位不变推论，以全量运行为准。
 - WorldTests里没有专门打GS6-Q67、GS7-Q67新判据的红控：GS6、GS7的8个红控都在legacy部分变红。`stretchArea`缺失、λ(1)越过截断这类故障由SSF-Q67的LF0c工具（R-LF14b、R-LF14c）与P3-M气体的RG7覆盖，不在WorldTests的登记表里。
-- 225个未受影响的红控沿用`53cd666`上的全量结果（P3-INTEG-BFD-RED与P3-INTEG-BFD-FIX-RED），本批没有在合并源码上重新确认。
+- 255个未受影响的红控沿用此前的全量结果：219个来自`9e3bfd4`（128门，P3-INTEG-BFD-RED），36个来自`53cd666`（FIX-RED），日志在main `1e3c8df`的`phase3-integration-bfd-2026-09-24/math/`，本分支里没有。证据链是两级「未受影响」的推论（`9e3bfd4`到`53cd666`，再到本分支），中间没有在含W73与SSF-Q67的源码上以全量模式复核；只有全部273个在合并结果上重跑才能关闭。
 - P3-M气体只跑了改`P3GasMediumMath.swift`的14个红控，改`P3RetreatController.swift`的18个没有跑（该文件两侧都没改）。
 - 第二批预览的动态（`preview-2026-09-25/`）在`d3dbe8b`（不含边界阻力）上录制，本批没有在合并源码上重录。P3-D1极限数值检查（SSF-Q67第5节）同样没有在边界阻力开时复跑。
 - SSF-Q67 README第8节的未决（0.995在P3-D2a、P3-D2b按LF9b、LF3、LF16、LF17重核，超λ_max的参考几何，C12对有孔形状只报告等）不因本次合并改变。
@@ -138,7 +156,8 @@ P3-M气体红控（`math/p3m-gas.sh`，默认只跑diff改`P3GasMediumMath.swift
 - `math/run-math.sh`：绿门与红控（登记与diff读`phase3-integration-bfd-2026-09-24/math/`）。
 - `math/compare-green.py`、`math/compare-green.log`：可比性比对。
 - `math/p3m-gas.sh`：P3-M气体绿门与改`P3GasMediumMath.swift`的红控。
-- 日志：`math/kernel-tests*.log`、`math/green*.log`、`math/p3m-contact-green.log`、`math/p3m-gas-green.log`、`math/p3m-gas-red-*.log`、`math/selfcheck-named-gates.log`与`math/selfcheck-named/`、`math/ssf-static-red.log`、`math/ssf-lf0c.log`、`math/ssf-adapter-check.txt`。
+- `math/gs-q67-scan.sh`：审查Q1的GS6、GS7扫描（按`RED_LIST`逐个打补丁、单独编译，只跑GS6与GS7，判定legacy失败、跑到-Q67行、抛出或trap）。
+- 日志：`math/kernel-tests*.log`、`math/green*.log`、`math/p3m-contact-green.log`、`math/p3m-gas-green.log`、`math/p3m-gas-red-*.log`、`math/selfcheck-named-gates.log`与`math/selfcheck-named/`、`math/gs-q67-scan.log`与`math/gs-q67-scan/`、`math/ssf-static-red.log`、`math/ssf-lf0c.log`、`math/ssf-adapter-check.txt`。
 - `phase3-integration-bfd-2026-09-24/math/`：`regen.sh`加`REGEN_OUT`，14个diff的行号重生。
 
 ## 提交
@@ -146,4 +165,5 @@ P3-M气体红控（`math/p3m-gas.sh`，默认只跑diff改`P3GasMediumMath.swift
 |提交|内容|
 |---|---|
 |`c56e8d5`|合并提交（无冲突）|
-|本README所在提交|diff重生、绿门与可比性、单独验证、SSF-Q67静态红控复跑、README|
+|`e7ea3d9`|diff重生、绿门与可比性、单独验证、SSF-Q67静态红控复跑、README|
+|本行所在提交|按独立审查Q1、Q2：受影响红控判据改写为18个，GS6与GS7扫描118个（`gs-q67-scan.sh`），255个未受影响红控的全量证据来源与两级推论|

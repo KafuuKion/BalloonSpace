@@ -1,0 +1,3 @@
+FAIL GS6 gas registration against the 1.x construction: registration constants vs 1.x worst relative 0.6682931051496604
+FAIL GS7 fixed standard and limit moles: fixed moles vs 1.x: standard 0.00943007682192755 limit(1.x definition) 0.06182642419436274
+RESULT passed=0 failed=2 total=2
