@@ -316,6 +316,9 @@ private func compareBitwise(_ kernel: Kernel, _ world: World, label: String, sub
 }
 
 private func testW1SingleBodyWorldMatchesKernel() throws {
+    // Every Kernel step takes the World's Newton outer cap C (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md
+    // 4.2 and 5.2): the notch's first substep converges in more than 8 outer iterations, where the Kernel's default 8 would
+    // stop and commit; with C every notch substep must converge in the Kernel too.
     // (i) concave notch with active boundary-integrated self contact, CCD-limited steps.
     var random = LCG(state: 3)
     var velocities = (0..<11).map { _ in Vec2(x: (random.next() - 0.5) * 2e-4, y: (random.next() - 0.5) * 2e-4) }
@@ -324,12 +327,14 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
     var worldA = try World(bodies: [kernelA], configuration: WorldConfiguration(boundaryDrag: .decision270, areaCoupling: .localCells, shapeEnergy: .scaleInvariantShear, newtonStart: .committedStart))
     var notchReasons: [String] = []
     var notchSelfRows = 0
+    var notchMaxOuter = 0
     for substep in 0..<6 {
-        let k = try kernelA.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: Vec2(x: 0.0, y: -0.01), areaCoupling: .localCells, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .scaleInvariantShear)
+        let k = try kernelA.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: Vec2(x: 0.0, y: -0.01), areaCoupling: .localCells, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .scaleInvariantShear, outerIterationCap: worldA.configuration.outerIterationCap)
         let w = worldA.step(dt: 1.0 / 240.0, substeps: 1, gravity: Vec2(x: 0.0, y: -0.01))
-        try expect(k.failure == nil && (k.stopReason == .converged || k.stopReason == .completed), "notch kernel substep \(substep) stopped \(k.stopReason)")
+        try expect(k.failure == nil && k.stopReason == .converged, "notch kernel substep \(substep) stopped \(k.stopReason)")
         try expect(w.stopReason.isSuccess, "notch world substep \(substep) stopped \(w.stopReason)")
         notchReasons.append(k.stopReason.rawValue)
+        notchMaxOuter = max(notchMaxOuter, k.outerDiagnostics.count)
         notchSelfRows = max(notchSelfRows, w.segments.last!.outer.map(\.selfRows).max() ?? 0)
         _ = try compareBitwise(kernelA, worldA, label: "notch", substep: substep)
     }
@@ -350,7 +355,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
         let target = Vec2(x: 0.1 + 0.01 * Double(frame + 1), y: 0.1 + 0.005 * Double(frame + 1))
         kernelB.setGrab(GrabConstraint(vertex: 6, target: target))
         worldB.setGrab(GrabConstraint(vertex: 6, target: target), body: 0)
-        let k = try kernelB.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant)
+        let k = try kernelB.stepGlobalMaterialExperiment(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81), areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant, outerIterationCap: worldB.configuration.outerIterationCap)
         let w = worldB.step(dt: 1.0 / 120.0, substeps: 2, gravity: Vec2(x: 0.0, y: -9.81))
         try expect(k.failure == nil && w.stopReason.isSuccess, "fan frame \(frame): kernel \(k.stopReason) world \(w.stopReason)")
         _ = try compareBitwise(kernelB, worldB, label: "fan", substep: frame)
@@ -382,11 +387,11 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
         worldC.setFill(0.5, body: 0)
         worldC.setGrab(grab, body: 0)
         for _ in 0..<2 {
-            let k = try kernelC.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant)
+            let k = try kernelC.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant, outerIterationCap: worldC.configuration.outerIterationCap)
             let w = worldC.step(dt: 1.0 / 240.0, substeps: 1, gravity: .zero)
             controlC.setFill(0.5)
             controlC.setGrab(grab)
-            _ = try controlC.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant)
+            _ = try controlC.stepGlobalMaterialExperiment(dt: 1.0 / 240.0, substeps: 1, gravity: .zero, areaCoupling: .sharedCavity, selfContact: .boundaryIntegratedBarrier, shapeEnergy: .compressionResistant, outerIterationCap: worldC.configuration.outerIterationCap)
             try expect(zip(controlC.state.positions, kernelC.state.positions).allSatisfy { $0 == $1 }, "Kernel must be bitwise reproducible against its own copy (threading control)")
             try expect(k.failure == nil && w.stopReason.isSuccess, "notes frame \(frame): kernel \(k.stopReason) world \(w.stopReason)")
             notesOuter += k.outerDiagnostics.count
@@ -394,7 +399,7 @@ private func testW1SingleBodyWorldMatchesKernel() throws {
             _ = try compareBitwise(kernelC, worldC, label: "notes", substep: notesSubsteps)
         }
     }
-    print("W1 notch substeps=6 stop=\(notchReasons) maxSelfRows=\(notchSelfRows) bitwise=true; fan substeps=6 bitwise=true; notes substeps=\(notesSubsteps) outer=\(notesOuter) grab=\(grabVertex) supports=[84,83] bitwise=true")
+    print("W1 cap=\(worldA.configuration.outerIterationCap) notch substeps=6 stop=\(notchReasons) maxOuter=\(notchMaxOuter) maxSelfRows=\(notchSelfRows) bitwise=true; fan substeps=6 bitwise=true; notes substeps=\(notesSubsteps) outer=\(notesOuter) grab=\(grabVertex) supports=[84,83] bitwise=true")
 }
 
 // MARK: W2 generalized contact equals the verbatim legacy evaluate
@@ -3360,10 +3365,13 @@ private func perfScenario(_ base: WorldConfiguration = WorldConfiguration(bounda
     return run
 }
 
-// MARK: W50 bitwise against the base commit (1098087)
+// MARK: W50 bitwise against the base commit (1098087) and the Newton outer cap (d17857b)
 
 /// Hashes of the assembly, K0 pattern, both sparse solves, the edge CCD and the perf scenario trajectory. The constants were
-/// printed by this function compiled against the sources of main 1098087 (before the batch) with -D GOLDEN_BASE.
+/// printed by this function compiled against the sources of main 1098087 (before the batch) with -D GOLDEN_BASE, except
+/// the four scenario hashes: the scenario commits pieces that used up the old truncating budget 8, so the Newton outer cap
+/// (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 5.2) re-anchors them to the implementation d17857b
+/// (World default cap 64, printed by this gate there); the gate still checks the scenario bitwise.
 private func goldenHashes() throws -> [(String, String)] {
     let asset = try loadAsset("round")
     var kernel = try assetKernel(asset, airDrag: 1e-2, tau: 0.04)
@@ -3440,8 +3448,9 @@ private let goldenBase: [String: String] = [
     "solve-accelerate-sharedCavity": "5464c19a74d04900", "solve-accelerate-localCells": "345e20fd666d49c7",
     "solve-portable-sharedCavity": "31c97bc9f4c6726b", "solve-portable-localCells": "b4b6e4565d4bcdee",
     "pattern": "7b3175425b6b1ddc", "ccd": "d027237809090675",
-    "scenario-accelerate": "ef2783ea58772ce", "scenario-final-state-accelerate": "13f3db7a2d3f7b59",
-    "scenario-portable": "8cf65deef4f85e4", "scenario-final-state-portable": "b2a092ad0eaa80dd",
+    // Re-anchored to d17857b (was 1098087: ef2783ea58772ce, 13f3db7a2d3f7b59, 8cf65deef4f85e4, b2a092ad0eaa80dd).
+    "scenario-accelerate": "bd5dd938dc201e5f", "scenario-final-state-accelerate": "d82580b272675955",
+    "scenario-portable": "84d5c51196a9ced3", "scenario-final-state-portable": "506ee84ce7ed85be",
 ]
 
 private func testW50BitwiseAgainstBase() throws {
@@ -3449,7 +3458,7 @@ private func testW50BitwiseAgainstBase() throws {
     print("W50 " + hashes.map { "\($0.0)=\($0.1)" }.joined(separator: " "))
     for (name, value) in hashes where !name.hasPrefix("scenario-") || name.hasSuffix(SparseBackend.selected.rawValue) {
         guard let expected = goldenBase[name] else { throw TestFailure.assertion("no base hash for \(name)") }
-        try expect(value == expected, "\(name) must equal the base commit bitwise: \(value) vs \(expected)")
+        try expect(value == expected, "\(name) must equal its anchor commit bitwise: \(value) vs \(expected)")
     }
 }
 
@@ -4758,29 +4767,6 @@ private func reboundWorld(cap: Int? = nil, balloon: Double) throws -> World {
     return try World(bodies: [a, b], configuration: configuration)
 }
 
-private func testW58FrictionNewtonWithinBudget() throws {
-    let frames = 16
-    let budget8 = try frictionRebound(frames: frames)
-    let reference = try frictionRebound(cap: 64, frames: frames)
-    let frictionless = try frictionRebound(frames: frames, balloon: 0.0)
-    let completed8 = budget8.pieces.filter { $0.stopReason == .completed && $0.frictionFrames > 0 }.count
-    let completedFrictionless = frictionless.pieces.filter { $0.stopReason == .completed }.count
-    let completedReference = reference.pieces.filter { $0.stopReason == .completed }.count
-    let frictionPieces = budget8.pieces.filter { $0.frictionFrames > 0 }.count
-    var worst = 0.0
-    for (p, q) in zip(budget8.world.bodies, reference.world.bodies) {
-        worst = max(worst, maxDistance(p.kernel.state.positions, q.kernel.state.positions))
-    }
-    let difference = abs(budget8.restitution - reference.restitution)
-    print("W58 frames=\(frames) frictionPieces=\(frictionPieces) completedWithFriction(budget 8)=\(completed8) completedFrictionless(budget 8)=\(completedFrictionless) completed(budget 64)=\(completedReference) restitution(8)=\(budget8.restitution) restitution(64)=\(reference.restitution) maxEndPositionDifference=\(worst)m outer(8)=\(budget8.pieces.map(\.outer.count))")
-    try expect(frictionPieces >= 6 && completedReference == 0, "the impact must build friction frames and converge with budget 64: \(frictionPieces) pieces, \(completedReference) completed")
-    // The frictionless rebound commits 2 pieces that use up the budget 8, with friction and the slip-state prediction also 2
-    // (4 with the slip tolerance applied to every DOF before the review fix M3), with the exact direction alone 11 (red
-    // control RA13). The bound allows the frictionless count plus 4, between the two.
-    try expect(completed8 <= completedFrictionless + 4, "with the slip-state prediction at most the frictionless count (\(completedFrictionless)) plus 4 pieces may use up the budget 8: \(completed8)")
-    try expect(difference <= 1e-3 * reference.restitution && worst <= 1e-5, "budget 8 must reach the converged rebound: e \(budget8.restitution) vs \(reference.restitution), positions \(worst) m")
-}
-
 /// Advances `world` by `pieces` pieces of hSegment through `advanceSegment` (no keyframe lies inside a piece) and, for
 /// every converged piece with friction frames, restarts Newton from the committed x1 toward the same inertial target on
 /// the objective with the frames frozen at x0, built here from the World before the piece. Returns the largest move of a
@@ -4826,7 +4812,7 @@ private func testW59ConvergedPieceIsFrozenStationaryPoint() throws {
     // no frozen frame's slip by more than the slip tolerance 1e-3 eps = 4.2e-10 m and moves no particle by more than the
     // displacement tolerance 1e-7 m (frames refreshed inside the piece end elsewhere: red control RA15 takes n and t from
     // the frames at the seed z, and the rebound restart then changes a slip by 7.2e-9 m in two outers). Fixtures: (a) the
-    // W55 block on the window that starts to move at 0.05 s (window frames with W1 != W0, sliding and sticking), (b) the W58
+    // W55 block on the window that starts to move at 0.05 s (window frames with W1 != W0, sliding and sticking), (b) the NB3 (formerly W58)
     // rebound (cross frames through the impact), (c) the W54 square dropped 0.5h onto the ground with a lateral load of
     // half the sliding limit.
     var report: [String] = []
@@ -7055,11 +7041,25 @@ private func testGS11GasKnotEvents() throws {
     let nStd = f.registration.standardMoles
     try expect(!world.gas.cell(0)!.untieArmed && world.gas.cell(0)!.moles < 0.01 * nStd, "deflated start: empty and not armed")
     var untiePieces: [(before: Double, after: Double)] = []
+    // Known slow-tail fixture (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 1.4 and 5.2): one piece of
+    // the event run converges linearly (q about 0.955) and uses up the Newton outer cap C even at 64. The event run may
+    // split only on `outerBudgetExhausted`; after the split every committed piece and island solve is converged, and the
+    // event sequence below is unchanged. The splits are printed (frame, piece start, depth, outers).
+    var exhaustedSplits: [String] = []
+    var runFrame = 0
     func run(_ frames: Int) throws {
         for _ in 0..<frames {
             var n = world.gas.cell(0)!.moles
             let result = world.step(dt: frameDt, substeps: 2, gravity: .zero)
-            try expect(result.stopReason.isSuccess && result.splits == 0, "event run: \(result.stopReason)")
+            try expect(result.stopReason == .converged && result.failedPieces.count == result.splits
+                       && result.failedPieces.allSatisfy({ $0.reason == .outerBudgetExhausted }),
+                       "event run frame \(runFrame): \(result.stopReason), splits \(result.splitCauses) must only be outerBudgetExhausted")
+            try expect(result.segments.allSatisfy { $0.stopReason == .converged && $0.islandSolves.allSatisfy { $0.superseded || $0.stopReason == .converged } },
+                       "event run frame \(runFrame): every committed piece must be converged after the split")
+            for piece in result.failedPieces {
+                exhaustedSplits.append("frame \(runFrame) t=\(piece.time) depth=\(piece.splitDepth) outers=\(piece.outerIterations)")
+            }
+            runFrame += 1
             for segment in result.segments {
                 let reading = segment.gas!.readings[0]
                 if segment.gas!.events.contains(where: { $0.kind == .autoUntie }) { untiePieces.append((n, reading.moles)) }
@@ -7098,7 +7098,7 @@ private func testGS11GasKnotEvents() throws {
     open.gasHold(nil, body: 0)
     let openKinds = open.gas.events.map(\.kind)
     try expect(open.gas.cell(0)!.tied && openKinds == [.autoTie, .open, .autoTie], "an inflate hold ties an open nozzle once: \(openKinds)")
-    print("GS11 events=\(kinds.map(\.rawValue)) untieAt=\(untiePieces[0].after / nStd) before=\(untiePieces[0].before / nStd) forbiddenToMaxAndHold=\(openKinds.map(\.rawValue))")
+    print("GS11 exhaustedSplits=\(exhaustedSplits) events=\(kinds.map(\.rawValue)) untieAt=\(untiePieces[0].after / nStd) before=\(untiePieces[0].before / nStd) forbiddenToMaxAndHold=\(openKinds.map(\.rawValue))")
 }
 
 private func testGS12GasVariableMass() throws {
@@ -7726,8 +7726,13 @@ private func testW66PieceStartOrder() throws {
     round.state.velocities = round.state.velocities.map { _ in Vec2(x: 0.0, y: 0.05) }
     let right = round.state.positions.max { $0.x < $1.x }!
     let disc = try layerDisc(center: Vec2(x: right.x + 0.02 + 0.5 * hContact, y: right.y))
+    // Known slow-tail fixture (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 5.2): the admission piece
+    // (i) converges linearly (q about 0.72) in 46 outer iterations and must not split, so the gate takes the cap C = 64
+    // itself (at C = 32 it splits to depth 3); the first piece's outer count is printed.
     func world(layers: [WorldLayer]) throws -> World {
-        var w = try World(bodies: [round, disc], configuration: withFriction(), weightRatios: [f.ratio, 1.0], layers: layers)
+        var configuration = withFriction()
+        configuration.outerIterationCap = 64
+        var w = try World(bodies: [round, disc], configuration: configuration, weightRatios: [f.ratio, 1.0], layers: layers)
         w.setGasSettings(WorldGasSettings())
         // Restored at 1.3 n_std (archive path): the first piece's mass update takes the phase-2 standard mass to M(n0).
         w.registerGas(body: 0, registration: f.registration, tied: false, standardRatio: 1.3)
@@ -7760,7 +7765,7 @@ private func testW66PieceStartOrder() throws {
             try expect(first.gas.events.contains { $0.kind == .autoTie && $0.time == 0.0 }, "(i) toMax on the open nozzle must tie it first")
             let cross = expectedFrames.filter { $0.kind == .cross }.count
             try expect(cross > 0 && s.frictionFrames == expectedFrames.count, "(i) the admission piece must build the frames of x0 after the transitions: \(s.frictionFrames) vs \(expectedFrames.count) (cross \(cross))")
-            rows.append("admission E_AB=\(e0) loss=\(loss) frames=\(s.frictionFrames) cross=\(cross)")
+            rows.append("admission E_AB=\(e0) loss=\(loss) frames=\(s.frictionFrames) cross=\(cross) cap=\(first.configuration.outerIterationCap) maxOuter=\(s.maximumOuterIterations)")
         }
         try expect(stateHash(first) == stateHash(second) && s.pairTransitions == t.pairTransitions && s.frictionFrames == t.frictionFrames
                    && s.ledgerInput.bitPattern == t.ledgerInput.bitPattern && s.ledgerDissipation.bitPattern == t.ledgerDissipation.bitPattern,
@@ -10371,8 +10376,12 @@ private func testW72PieceStartOrderWithBoundaryDrag() throws {
     let disc = try layerDisc(center: Vec2(x: right.x + 0.02 + 0.5 * hContact, y: right.y), airDrag: 1e-2)
     let top = round.state.positions.indices.max { round.state.positions[$0].y < round.state.positions[$1].y }!
     let half = BoundaryDragConfiguration(formDragShare: 0.5)
+    // Known slow-tail fixture like W66 (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 5.2): the first piece
+    // converges in 47 outer iterations and must not split, so the gate takes the cap C = 64 itself.
     func world() throws -> World {
-        var w = try World(bodies: [round, disc], configuration: withFriction(WorldConfiguration()), weightRatios: [f.ratio, 1.0], layers: [.normal, .back])
+        var configuration = withFriction(WorldConfiguration())
+        configuration.outerIterationCap = 64
+        var w = try World(bodies: [round, disc], configuration: configuration, weightRatios: [f.ratio, 1.0], layers: [.normal, .back])
         w.setGasSettings(WorldGasSettings())
         w.registerGas(body: 0, registration: f.registration, tied: false, standardRatio: 1.3)
         return w
@@ -10422,7 +10431,7 @@ private func testW72PieceStartOrderWithBoundaryDrag() throws {
             let drift = abs(s.dragDissipation - independent) / abs(independent)
             let change = abs(s.dragDissipation - q.segments[0].dragDissipation) / abs(independent)
             try expect(drift <= 1e-9 && change > 1e-3, "the first piece's drag row must be that of phi_f = 0.5: \(drift), change against phi_f = 1: \(change)")
-            firstRow = "transitions=\(s.pairTransitions.map { "\($0.from)->\($0.to)" }) holds=\(s.orientationReadings.count) DwRate=\(kernel.rigidRotationDragRate) dragRow=\(s.dragDissipation) dragRowPhi1=\(q.segments[0].dragDissipation) dragRowRel=\(drift)"
+            firstRow = "cap=\(worlds[0].configuration.outerIterationCap) maxOuter=\(s.maximumOuterIterations) transitions=\(s.pairTransitions.map { "\($0.from)->\($0.to)" }) holds=\(s.orientationReadings.count) DwRate=\(kernel.rigidRotationDragRate) dragRow=\(s.dragDissipation) dragRowPhi1=\(q.segments[0].dragDissipation) dragRowRel=\(drift)"
         }
     }
     var invalid = try world()
@@ -10725,12 +10734,16 @@ private func testNB2CapLeavesSolvesWithinTheBudgetBitwise() throws {
 }
 
 private func testNB3ReboundConvergesUnderTheCap() throws {
-    // W58 rewritten (design 5.2): the D13 rebound with the default friction and without friction; with the default cap no
-    // piece is `completed` (every piece converged), and the restitution agrees with the reference at twice the cap within
-    // 1e-3 relative (the design's C = 32 against 64; the default is 64, README).
+    // W58 rewritten (design 5.2; W58 removed in NB-I2): the D13 rebound with the default friction and without friction;
+    // with the default cap no piece is `completed` (every piece converged), and the restitution agrees with the reference
+    // at twice the cap within 1e-3 relative (the design's C = 32 against 64; the default is 64, README), the end positions
+    // within 1e-5 m (W58's bound). W58's slip-state prediction check moves from the count of pieces that used up the
+    // budget 8 to the Newton work: with friction the extended outer iterations (beyond the nominal budget B) may exceed
+    // the frictionless ones by at most 8 (NB-I2: 4 against 2; with the exact direction alone, red control RA13, 47).
     let referenceCap = 2 * WorldConfiguration().outerIterationCap
     let frames = 16
     var report: [String] = []
+    var extended: [Double: Int] = [:]
     for balloon in [defaultBalloonFriction, 0.0] {
         let run = try frictionRebound(frames: frames, balloon: balloon)
         let reference = try frictionRebound(cap: referenceCap, frames: frames, balloon: balloon)
@@ -10740,8 +10753,17 @@ private func testNB3ReboundConvergesUnderTheCap() throws {
         if balloon > 0.0 { try expect(frictionPieces >= 6, "the impact must build friction frames: \(frictionPieces)") }
         let difference = abs(run.restitution - reference.restitution)
         try expect(difference <= 1e-3 * abs(reference.restitution), "mu \(balloon): restitution \(run.restitution) must agree with the cap \(referenceCap) reference \(reference.restitution)")
-        report.append("mu=\(balloon) e(C)=\(run.restitution) e(2C)=\(reference.restitution) frictionPieces=\(frictionPieces) splits=\(run.steps.reduce(0) { $0 + $1.splits }) maxOuter=\(run.pieces.map(\.maximumOuterIterations).max()!) extended=\(run.pieces.reduce(0) { $0 + $1.extendedOuterIterations })")
+        var worst = 0.0
+        for (p, q) in zip(run.world.bodies, reference.world.bodies) {
+            worst = max(worst, maxDistance(p.kernel.state.positions, q.kernel.state.positions))
+        }
+        try expect(worst <= 1e-5, "mu \(balloon): end positions must agree with the cap \(referenceCap) reference: \(worst) m")
+        extended[balloon] = run.pieces.reduce(0) { $0 + $1.extendedOuterIterations }
+        report.append("mu=\(balloon) e(C)=\(run.restitution) e(2C)=\(reference.restitution) maxEndPositionDifference=\(worst)m frictionPieces=\(frictionPieces) splits=\(run.steps.reduce(0) { $0 + $1.splits }) maxOuter=\(run.pieces.map(\.maximumOuterIterations).max()!) extended=\(extended[balloon]!)")
     }
+    let withFrictionExtended = extended[defaultBalloonFriction]!, frictionlessExtended = extended[0.0]!
+    try expect(withFrictionExtended <= frictionlessExtended + 8,
+               "with the slip-state prediction the frictional rebound may extend at most 8 outer iterations more than the frictionless one (\(frictionlessExtended)): \(withFrictionExtended)")
     print("NB3 frames=\(frames) " + report.joined(separator: " | "))
 }
 
@@ -10947,7 +10969,7 @@ private enum WorldTestMain {
             ("W47 pattern cache and accepted-assembly reuse in the World", testW47CacheAndReuseInWorld),
             ("W48 CCD broad-phase margin and tie order", testW48CCDBroadPhaseMargin),
             ("W49 diagnostics off leave the state bitwise unchanged", testW49DiagnosticsOff),
-            ("W50 assembly, pattern, solves, CCD and scenario bitwise against 1098087", testW50BitwiseAgainstBase),
+            ("W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b", testW50BitwiseAgainstBase),
             ("W51 diagnostics off on the rejection, split, polyline, window and merge paths", testW51DiagnosticsOffOnAllPaths),
             ("G1 hand terms in the World: closed form, derivatives, kinks, rows and coefficients", testG1HandDerivativesInWorld),
             ("G2 hand impulse per piece", testG2HandImpulse),
@@ -10964,7 +10986,6 @@ private enum WorldTestMain {
             ("W55 FD1s a moving window carries a block (sliding at mu g, then no slip) and rolls a disc", testW55WindowCarriesBlock),
             ("W56 F5 zero friction is bitwise the frictionless World", testW56FrictionOffIsBitwise),
             ("W57 friction frame order, seed and deferred pairs", testW57FrictionFramesPieceRules),
-            ("W58 frictional Newton reaches the converged rebound within the budget 8", testW58FrictionNewtonWithinBudget),
             ("W59 a converged friction piece ends at a stationary point of the objective frozen at x0", testW59ConvergedPieceIsFrozenStationaryPoint),
             ("W60 slip-state prediction passes on a constructed island", testW60SlipStatePredictionPasses),
             ("W61 rounding-floor convergence in the treble max landing", testW61RoundingFloorConvergence),
