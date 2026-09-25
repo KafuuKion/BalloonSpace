@@ -2827,8 +2827,6 @@ struct World {
         // fixed order of `advancePairStates`, and the switched and removed energies at x0 are booked with this piece.
         let transitions = trial.advancePairStates(x0: x0, frames: frames0)
         let admissions = transitions.externalAdmissions
-        // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0.
-        if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, h: h, gravity: gravity) }
         let diagnostics = configuration.diagnostics
         var resampleEnergy = diagnostics.ledger ? 0.0 : .nan
         if diagnostics.ledger && intervals != windowIntervals {
@@ -2839,6 +2837,8 @@ struct World {
             }
         }
         let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
+        // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
+        if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
         var seedRounds = 0
         var seedConstraints: [WorldSeedConstraint] = []
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
@@ -5082,20 +5082,20 @@ struct WorldRetreat {
     }
 }
 
-/// Phase 3 H separation drive (C4 and C5 of P3-C1): a one-sided minimum-progress input on every body pair still
-/// deferred after the piece-start transitions. Frozen at x0: the unit direction n0 from the mass centroid of the lower
+/// Phase 3 H separation drive (C4 and C5 of P3-C1): a one-sided minimum-progress push on every body pair still deferred
+/// after the piece-start transitions. Frozen at the piece start: the unit direction n0 from the mass centroid of the lower
 /// index body a to that of b (+y when they coincide within `coincidence`), the separation s(x) = n0.(c_b(x) - c_a(x)) of
-/// the mass centroids of the free particles and its goal s(x0) + v_d h. E_d = Hub(max(0, goal - s(x)); k, F_d) with
-/// F_d = baseForce + weightFactor (|W_a| + |W_b|) and k = F_d / zone: when the pair already separates at least at v_d it
-/// is 0 (it never brakes); otherwise it pushes the two bodies apart with a mass-weighted uniform force of at most F_d
-/// (equal and opposite, so linear momentum is conserved and no local deformation is driven). It is an input, not a stored
-/// potential: its work on the piece, E_d(x0) - E_d(x1), is booked as `separationDriveWork`, and it enters no seed, CCD
-/// or acceptance check.
+/// the mass centroids of the free particles, and the force F = clamp(M_red (v_d h - (s(y) - s(x0))) / h^2, 0, F_d) with y
+/// the inertial target, M_red = M_a M_b / (M_a + M_b) and F_d = baseForce + weightFactor (|W_a| + |W_b|): when the pair's
+/// inertial prediction already separates at v_d or faster there is no term (it never brakes); otherwise the linear
+/// potential E_d = -F (s(x) - s(x0)) pushes b along n0 and a against it with a mass-weighted uniform force of at most F_d
+/// (equal and opposite, so linear momentum is conserved and no local deformation is driven). E_d is linear in x, so
+/// implicit Euler books it without error: it is an input whose work F (s(x1) - s(x0)) is `separationDriveWork`, it is not
+/// stored (not in `storedEnergy`) and it enters no seed, CCD or acceptance check.
 struct WorldSeparationDrive: Equatable, Sendable {
     var speed = 0.1 // m/s
     var baseForce = SeparationPotential.defaultForce // N
     var weightFactor = 1.0
-    var zone = 1e-5 // m
     var coincidence = 1e-9 // m
 
     static let standard = WorldSeparationDrive()
@@ -5105,8 +5105,9 @@ struct WorldSeparationDriveTerm {
     var a: Int
     var b: Int
     var direction: Vec2
-    var goal: Double
-    var stiffness: Double
+    /// s(x0) and the frozen push F (N, > 0).
+    var start: Double
+    var force: Double
     var cap: Double
     /// Free particles and their mass shares m_i / M of the free mass, bodies a and b (local particle indices).
     var sharesA: [(particle: Int, share: Double)]
@@ -5118,6 +5119,10 @@ struct WorldSeparationDriveTerm {
         return free.map { ($0, 1.0 / state.inverseMasses[$0] / total) }
     }
 
+    static func freeMass(_ state: ParticleState) -> Double {
+        state.inverseMasses.reduce(0.0) { $0 + ($1 > 0.0 ? 1.0 / $1 : 0.0) }
+    }
+
     static func centroid(_ x: [Vec2], _ shares: [(particle: Int, share: Double)]) -> Vec2 {
         shares.reduce(Vec2.zero) { $0 + x[$1.particle] * $1.share }
     }
@@ -5126,42 +5131,25 @@ struct WorldSeparationDriveTerm {
         Vec2.dot(direction, Self.centroid(xb, sharesB) - Self.centroid(xa, sharesA))
     }
 
-    /// The lag r = goal - s(x), > 0 while the pair falls behind the minimum progress.
-    func lag(_ xa: [Vec2], _ xb: [Vec2]) -> Double { goal - separation(xa, xb) }
+    /// E_d(x) = -F (s(x) - s(x0)).
+    func energy(_ xa: [Vec2], _ xb: [Vec2]) -> Double { -force * (separation(xa, xb) - start) }
 
-    func energy(_ xa: [Vec2], _ xb: [Vec2]) -> Double {
-        let r = lag(xa, xb)
-        return r > 0.0 ? Huber.value(r, stiffness: stiffness, cap: cap) : 0.0
-    }
-
-    /// The force the drive puts on body b (and minus it on body a) at the state: F_d n0 on the linear segment.
-    func force(_ xa: [Vec2], _ xb: [Vec2]) -> Vec2 {
-        let r = lag(xa, xb)
-        return r > 0.0 ? direction * Huber.slope(r, stiffness: stiffness, cap: cap) : .zero
-    }
-
-    /// E_d in an island index space: dr/dx = -n0 m_i/M_b on b's free particles, +n0 m_i/M_a on a's; one Schur row of
-    /// curvature k on the quadratic segment, the gradient F_d dr/dx on the linear segment, nothing when r <= 0.
+    /// E_d in an island index space: the gradient -F ds/dx (ds/dx = n0 m_i/M_b on b's free particles, -n0 m_i/M_a on a's)
+    /// in baseGradient, no row (E_d is linear).
     func evaluate(positions: [Vec2], offsetA: Int, offsetB: Int, dofByParticle: [Int]) -> P3Contribution {
-        let xa = sharesA.map { positions[offsetA + $0.particle] }, xb = sharesB.map { positions[offsetB + $0.particle] }
-        let s = Vec2.dot(direction, zip(xb, sharesB).reduce(Vec2.zero) { $0 + $1.0 * $1.1.share } - zip(xa, sharesA).reduce(Vec2.zero) { $0 + $1.0 * $1.1.share })
-        let r = goal - s
-        if r <= 0.0 { return .zero }
-        var jacobian: [GlobalEnergyJacobianEntry] = []
+        let s = Vec2.dot(direction, sharesB.reduce(Vec2.zero) { $0 + positions[offsetB + $1.particle] * $1.share }
+                             - sharesA.reduce(Vec2.zero) { $0 + positions[offsetA + $1.particle] * $1.share })
+        var gradient: [GlobalEnergyJacobianEntry] = []
         for (shares, offset, sign) in [(sharesA, offsetA, 1.0), (sharesB, offsetB, -1.0)] {
             for entry in shares {
                 let base = dofByParticle[offset + entry.particle]
                 if base < 0 { continue }
-                let value = direction * (sign * entry.share)
-                if value.x != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
-                if value.y != 0.0 { jacobian.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
+                let value = direction * (sign * force * entry.share)
+                if value.x != 0.0 { gradient.append(GlobalEnergyJacobianEntry(dof: base, value: value.x)) }
+                if value.y != 0.0 { gradient.append(GlobalEnergyJacobianEntry(dof: base + 1, value: value.y)) }
             }
         }
-        let energy = Huber.value(r, stiffness: stiffness, cap: cap)
-        if r <= cap / stiffness {
-            return P3Contribution(energy: energy, baseGradient: [], rows: [GlobalLowRankRow(firstDerivative: stiffness * r, secondDerivative: stiffness, jacobian: jacobian)])
-        }
-        return P3Contribution(energy: energy, baseGradient: jacobian.map { GlobalEnergyJacobianEntry(dof: $0.dof, value: cap * $0.value) }, rows: [])
+        return P3Contribution(energy: -force * (s - start), baseGradient: gradient, rows: [])
     }
 }
 
@@ -5214,22 +5202,26 @@ extension World {
 
     // MARK: Separation drive
 
-    /// Drive terms of the body pairs deferred after the piece-start transitions (a < b ascending), frozen at x0.
-    func separationDriveTerms(_ drive: WorldSeparationDrive, x0: [[Vec2]], h: Double, gravity: Vec2) -> [WorldSeparationDriveTerm] {
-        deferredBodyPairs.map { a, b in
+    /// Drive terms of the body pairs deferred after the piece-start transitions (a < b ascending) whose inertial prediction
+    /// lags the minimum progress, frozen at x0 and y.
+    func separationDriveTerms(_ drive: WorldSeparationDrive, x0: [[Vec2]], y: [[Vec2]], h: Double, gravity: Vec2) -> [WorldSeparationDriveTerm] {
+        deferredBodyPairs.compactMap { a, b in
             let sharesA = WorldSeparationDriveTerm.shares(bodies[a].kernel.state), sharesB = WorldSeparationDriveTerm.shares(bodies[b].kernel.state)
             let delta = WorldSeparationDriveTerm.centroid(x0[b], sharesB) - WorldSeparationDriveTerm.centroid(x0[a], sharesA)
             let direction = delta.length > drive.coincidence ? delta / delta.length : Vec2(x: 0.0, y: 1.0)
-            func weight(_ k: Int) -> Double {
-                let mass = bodies[k].kernel.state.inverseMasses.reduce(0.0) { $0 + ($1 > 0.0 ? 1.0 / $1 : 0.0) }
-                return abs(mass * gravity.length * weightRatio(body: k))
-            }
-            let cap = drive.baseForce + drive.weightFactor * (weight(a) + weight(b))
-            var term = WorldSeparationDriveTerm(a: a, b: b, direction: direction, goal: 0.0, stiffness: cap / drive.zone, cap: cap, sharesA: sharesA, sharesB: sharesB)
-            term.goal = term.separation(x0[a], x0[b]) + drive.speed * h
-            return term
+            let massA = WorldSeparationDriveTerm.freeMass(bodies[a].kernel.state), massB = WorldSeparationDriveTerm.freeMass(bodies[b].kernel.state)
+            let cap = drive.baseForce + drive.weightFactor * (abs(massA * gravity.length * weightRatio(body: a)) + abs(massB * gravity.length * weightRatio(body: b)))
+            var term = WorldSeparationDriveTerm(a: a, b: b, direction: direction, start: 0.0, force: 0.0, cap: cap, sharesA: sharesA, sharesB: sharesB)
+            term.start = term.separation(x0[a], x0[b])
+            let lag = drive.speed * h - (term.separation(y[a], y[b]) - term.start)
+            let reduced = massA * massB / (massA + massB)
+            term.force = min(max(reduced * lag / (h * h), 0.0), cap)
+            return term.force > 0.0 ? term : nil
         }
     }
+
+    /// Diagnostic switches only (they feed back into no committed state, W49): e.g. the ledger for a stretch of a run.
+    mutating func setDiagnostics(_ diagnostics: WorldDiagnostics) { configuration.diagnostics = diagnostics }
 
     // MARK: Retreat commands (design H.2 other layer sources)
 
@@ -5309,11 +5301,16 @@ extension World {
             return total
         }
         var contacts: [P3RetreatContact] = []
+        // Pairs whose boxes are farther apart than h carry no barrier energy and are skipped.
+        let h0 = SelfContactBarrier.activationDistance
+        let box = Self.bounds(layout.bodySources[b], positions: positions)
         for other in bodies.indices where other != b && pairFilter.bodyAdmitted[b][other] {
+            if !Self.boxesOverlap(box, Self.bounds(layout.bodySources[other], positions: positions), margin: h0) { continue }
             let contribution = crossContact(layout: layout, positions: positions, first: b, second: other)
             if contribution.energy > 0.0 { contacts.append(P3RetreatContact(source: .balloon, force: force(contribution.gradient))) }
         }
         for k in external.indices where pairAdmitted[b][k] {
+            if !Self.boxesOverlap(box, Self.bounds(layout.obstacleSources[k], positions: positions), margin: h0) { continue }
             let contribution = externalContact(layout: layout, positions: positions, body: b, obstacle: k, external: external)
             if contribution.energy > 0.0 {
                 let source: P3RetreatContactSource = k >= configuration.obstacles.count ? .window(k - configuration.obstacles.count) : .wall
