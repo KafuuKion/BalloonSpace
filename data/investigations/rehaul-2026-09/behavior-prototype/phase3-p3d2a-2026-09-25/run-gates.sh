@@ -7,7 +7,7 @@ P="$(cd "$HERE/.." && pwd)"
 S="${TMPDIR:-/tmp}/p3d2a-gates"; mkdir -p "$S/mc"
 swiftc -O -parse-as-library -framework Accelerate -module-cache-path "$S/mc" "$P/Kernel.swift" "$P/PortableSparseCholesky.swift" \
   "$P/P3GasMediumMath.swift" "$P/P3LocalFill.swift" "$HERE/LFAssets.swift" "$HERE/LFHarness.swift" "$HERE/LFGatesOrder.swift" \
-  "$HERE/LFGatesDynamic.swift" "$HERE/LFGatesDynamic2.swift" "$HERE/LFGatesStatic.swift" "$HERE/LFGatesRed.swift" \
+  "$HERE/LFGatesDynamic.swift" "$HERE/LFGatesDynamic2.swift" "$HERE/LFGatesStatic.swift" "$HERE/LFGatesRed.swift" "$HERE/LFGatesReview.swift" \
   "$HERE/LFPreview.swift" "$HERE/LFGatesMain.swift" -o "$S/lfgates"
 ASSETS="$P/ssf-q67-2026-09-25/assets"
 if [ "${1:-}" = "tie" ]; then

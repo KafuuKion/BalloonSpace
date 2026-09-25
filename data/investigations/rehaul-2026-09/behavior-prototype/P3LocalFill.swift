@@ -61,6 +61,10 @@ public struct P3LFParameters: Sendable {
     public var gateMargin = 0.01
     /// R-LF3: eta of the narrow-part resistance written into the region pressure law.
     public var narrowLawEta = 0.3
+    /// Source-region weight w* (review A1, A9): a region with source weight w_j(s) counts as a source region with strength
+    /// s_j = min(1, w_j / w*) (continuous in the cursor). With w* = 0.5 a region holding at least half the source weight is a
+    /// full source region: it is never an intermediate of the front gating and it and its neighbours get B_k = 1 (2.9).
+    public var sourceRegionWeight = 0.5
     public init() {}
 }
 
@@ -113,6 +117,10 @@ public struct P3LFVariant: Sendable {
     public var noReturn = false              // P3-D2a standard-return offset off
     public var kappaNoFade = false           // kappa gain without the fade (as literally specified)
     public var freezeNeck = false            // LF2 only: the neck region held at its start fill
+    public var rawSourceWeights = false      // review A1/A9 diagnostic: gating and trap use the raw w_j(s) (first version)
+    public var kappaNeckLowBranch = false    // review A4 diagnostic: kappa neck hook of the first version (factor on the low branch)
+    public var neckNoReanchor = false        // review A2 diagnostic: Q71 m on the whole neck curve without re-anchoring lambda_std
+    public var noVentHold = false            // review A6 red control: rest after venting without the no-open bound
     public init() {}
 }
 
@@ -232,6 +240,18 @@ public struct P3LFTub: Sendable {
 
     @inline(__always) public func pressureDerivative(_ lambda: Double) -> Double {
         lambda <= 1 ? 0 : (lambda * law.tensionDerivative(lambda) - law.tension(lambda)) / (lambda * lambda) / rawStd
+    }
+
+    /// lambda on the low branch (1 to the peak) where P = p; p at or above the peak pressure gives the peak.
+    public func lowBranchLambda(pressure p: Double) -> Double {
+        if p >= pressure(lambdaPeak) { return lambdaPeak }
+        var lo = 1.0, hi = lambdaPeak
+        for _ in 0..<200 {
+            let mid = 0.5 * (lo + hi)
+            if mid <= lo || mid >= hi { break }
+            if pressure(mid) < p { lo = mid } else { hi = mid }
+        }
+        return 0.5 * (lo + hi)
     }
 
     /// lambda on the C branch (above the valley) where P = p; nil when p is below the valley pressure or above the clamp.
@@ -871,6 +891,9 @@ public struct P3LocalFillState: Sendable, Equatable {
     /// A_row(n1) of the last committed segment: a later segment with the same target is a segment without gas input
     /// (sum_k A_k(f_k) equals it only to rounding).
     public var committedArea: Double?
+    /// The last segment with gas flow was a net venting (review A6): the no-blow-open bound of 2.8 stays on the regions
+    /// still on their low branch during the following rest segments, until the next inflation.
+    public var ventHold = false
     public init(fill: [Double], restPremium: [Double]? = nil, lastSource: P3LFSource? = nil) {
         self.fill = fill; self.restPremium = restPremium; self.lastSource = lastSource
     }
@@ -915,6 +938,8 @@ public struct P3LocalFillMap: Sendable {
     public let beta: [Double]
     public let neckStandardStretchGeometric: Double?
     public let neckStandardStretchUsed: Double?
+    /// lambda_neck,std after the Q71 re-anchoring m align P(lambda') = 1 on the low branch (equal to the used value at m = 1).
+    public let neckStandardStretchAnchored: Double?
     /// min over f of dP_k/dalpha (the convexity self-check is min slope + 1/(mu_k h) > 0).
     public let minimumSlope: [Double]
     public var regionCount: Int { partition.regionCount }
@@ -937,7 +962,7 @@ public struct P3LocalFillMap: Sendable {
             return 1.0 - parameters.betaDepth * lfSmoothstep(partition.widthStd[k] / wRef, parameters.betaLow, 1.0)
         }
         var laws: [P3LFRegionLaw] = []
-        var neckGeo: Double? = nil, neckUsed: Double? = nil
+        var neckGeo: Double? = nil, neckUsed: Double? = nil, neckAnchored: Double? = nil
         for k in 0..<K {
             let tris = partition.regionTriangles[k].map { mesh.triangles[$0] }
             let area = P3LFAreaCurve(triangles: tris, deflated: mesh.deflated, normal: mesh.normal, max: mesh.max)
@@ -963,10 +988,19 @@ public struct P3LocalFillMap: Sendable {
                 neckUsed = used
                 lam0 = 1.0; lamStd = used; lam1 = mesh.lambdaRef
                 let align = 1.0 / tub.pressure(used)
-                switch setting.saturation {
-                case .baseline, .beta: scale = align * m
-                case .kappa: gainLow = align * m
+                if setting.saturation == .kappa && variant.kappaNeckLowBranch {
+                    // first version (review A4 diagnostic): alignment and m on the low branch, common C branch
+                    gainLow = align * m
+                } else {
+                    // every route: whole-curve factor align m on the neck (the neck beta times m, i.e. its opening threshold
+                    // m align P_pk); kappa acts on the body low branches only. Q71 keeps the standard shape: for m != 1 the
+                    // neck standard stretch is re-anchored on its low branch by m align P(lambda') = 1 (as the beta_k
+                    // re-anchoring of 2.14); when the lowered threshold is below P_std no low-branch anchor exists (the neck
+                    // opens before n_std, Q72 very low) and lambda' stays at the peak (continuous in m).
+                    scale = align * m
+                    if m != 1.0 && !variant.neckNoReanchor { lamStd = tub.lowBranchLambda(pressure: tub.pressure(used) / m) }
                 }
+                neckAnchored = lamStd
             } else {
                 switch setting.saturation {
                 case .baseline: break
@@ -993,6 +1027,7 @@ public struct P3LocalFillMap: Sendable {
         self.laws = laws
         neckStandardStretchGeometric = neckGeo
         neckStandardStretchUsed = neckUsed
+        neckStandardStretchAnchored = neckAnchored
         totalArea = P3LFAreaCurve(sum: laws.map(\.area))
         // mu_k: convex bound on the descending branch in alpha
         var mus: [Double] = []
@@ -1083,6 +1118,13 @@ public struct P3LocalFillMap: Sendable {
         return w
     }
 
+    /// Source-region strength s_j = min(1, w_j(s) / w*) (review A1, A9; the raw w_j with the diagnostic switch).
+    public func sourceStrength(_ s: P3LFSource) -> [Double] {
+        let w = sourceWeights(s)
+        if variant.rawSourceWeights { return w }
+        return w.map { Swift.min(1.0, $0 / parameters.sourceRegionWeight) }
+    }
+
     // MARK: distance field (2.4)
 
     static func regionWidth(_ law: P3LFRegionLaw, widthStd: Double, fill: Double) -> Double {
@@ -1126,10 +1168,10 @@ public struct P3LocalFillMap: Sendable {
     // MARK: trap weights (2.9)
 
     /// theta_k = o_k (1 - B_k), B_k the widest path (max-min) from the source regions through the effective openness
-    /// o~_j = max(o_j, w_j(s)) of the intermediate regions.
+    /// o~_j = max(o_j, s_j) of the intermediate regions, s_j the source strength (a source region and its neighbours B = 1).
     public func trapWeights(fills: [Double], source: P3LFSource) -> [Double] {
         let K = regionCount
-        let w = sourceWeights(source)
+        let w = sourceStrength(source)
         let o = (0..<K).map { laws[$0].openness(fills[$0]) }
         if variant.binaryTrap {
             let src = partition.labels[zip(source.vertices, source.weights).max { $0.1 < $1.1 || ($0.1 == $1.1 && $0.0 > $1.0) }!.0]
@@ -1197,12 +1239,12 @@ public struct P3LocalFillMap: Sendable {
     /// Front gating (P3-D2a addition to 2.6, see README): a closed region cannot open before the closed regions on its best
     /// path from the source whose opening threshold T_j = P_pk,j + c_j (peak plus distance premium) is higher than its own.
     /// gate_k = min over paths of the max over the intermediate regions j of (1 - o~_j) (max(0, T_j - T_k) + margin_jk),
-    /// margin_jk = gateMargin smoothstep(P_pk,j - P_pk,k; 0, 0.02), each start region j0 entering with (1 - w_j0(s)) times
+    /// margin_jk = gateMargin smoothstep(P_pk,j - P_pk,k; 0, 0.02), each start region j0 entering with (1 - s_j0) times (s the source strength)
     /// the largest value; min and max of continuous functions, so continuous in s and in the state. With equal peaks (the
     /// baseline body regions) the distance premium alone orders the front, as in the design.
     public func gatePremiums(fills: [Double], source: P3LFSource, laws L: [P3LFRegionLaw], premiums c: [Double]) -> [Double] {
         let K = regionCount
-        let w = sourceWeights(source)
+        let w = sourceStrength(source)
         let o = (0..<K).map { L[$0].openness(fills[$0]) }
         let ot = (0..<K).map { Swift.max(o[$0], w[$0]) }
         let pk = (0..<K).map { L[$0].peakPressure }
@@ -1210,7 +1252,8 @@ public struct P3LocalFillMap: Sendable {
         var out = [Double](repeating: 0, count: K)
         for k in 0..<K where o[k] < 1 {
             let q = (0..<K).map { j -> Double in
-                if pk[j] <= pk[k] { return 0 }
+                // equal peaks (the baseline body regions, equal to rounding of the peak search) are not gated
+                if pk[j] <= pk[k] + 1e-9 { return 0 }
                 return (1 - ot[j]) * (Swift.max(0, T[j] - T[k]) + parameters.gateMargin * lfSmoothstep(pk[j] - pk[k], 0, 0.02))
             }
             let big = q.max()!
@@ -1246,6 +1289,7 @@ public struct P3LocalFillMap: Sendable {
             diag.uniformRule = true
             diag.residualRelative = abs(allocatedArea(f1) - target) / target
             var s = state; s.fill = f1; s.committedArea = target
+            s.ventHold = target < allocatedArea(state.fill)
             return .success((s, diag))
         }
         var mode = segment.mode
@@ -1262,7 +1306,7 @@ public struct P3LocalFillMap: Sendable {
                 var lo = -Double.infinity, hi = Double.infinity
                 for k in 0..<K {
                     let p = L[k].pressure(state.fill[k]) - off[k]
-                    if state.fill[k] < 1 { hi = Swift.min(hi, p + cp[k]) }
+                    if state.fill[k] < 1 && !ventHeld(state, k, L) { hi = Swift.min(hi, p + cp[k]) }
                     if state.fill[k] > 0 { lo = Swift.max(lo, p - parameters.staticFriction) }
                 }
                 if lo <= hi + 1e-12 * Swift.max(1.0, abs(hi)) {
@@ -1319,6 +1363,10 @@ public struct P3LocalFillMap: Sendable {
                 if isUniformSolve {
                     cP = [Double](repeating: 0, count: K); cM = cP
                 } else if let c = cRest { cP = c }
+                // after a net venting the no-blow-open bound stays until the next inflation (review A6)
+                if !isUniformSolve && state.ventHold && !variant.noVentHold {
+                    for k in 0..<K where L[k].hasPeak && f[k] < L[k].fValley { upper[k] = f[k] }
+                }
             case .uniform: break
             }
             if variant.freezeNeck, let nk = partition.neckRegion { upper[nk] = f[nk]; lower[nk] = f[nk] }
@@ -1374,10 +1422,16 @@ public struct P3LocalFillMap: Sendable {
         out.restPremium = cRest
         out.committedArea = target
         switch mode {
-        case let .inflate(s), let .deflate(s): out.lastSource = s
+        case let .inflate(s): out.lastSource = s; out.ventHold = false
+        case let .deflate(s): out.lastSource = s; out.ventHold = true
         default: break
         }
         return .success((out, diag))
+    }
+
+    /// Region k held by the post-venting no-open bound in a rest segment (review A6).
+    @inline(__always) func ventHeld(_ st: P3LocalFillState, _ k: Int, _ L: [P3LFRegionLaw]) -> Bool {
+        st.ventHold && !variant.noVentHold && L[k].hasPeak && st.fill[k] < L[k].fValley
     }
 
     /// Standard-return offset (P3-D2a addition, see README): near and above the standard fill a region still closed on its

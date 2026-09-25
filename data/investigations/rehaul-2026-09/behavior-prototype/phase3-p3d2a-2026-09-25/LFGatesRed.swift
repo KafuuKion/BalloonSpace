@@ -22,8 +22,11 @@ enum LFGatesRed {
             let r6 = try LFGatesDynamic.lf6(&ctx, setting: base, rates: [lfRates[0]], tag: "R-LF1/LF6", variant: v, emit: false)
             let bad7 = r7.values.contains { $0.lo < 0.497 || $0.hi > 0.503 }
             let s6 = r6["10s"]!.standardSpread
-            red(name, bad7 || s6.lo < 0.47 || s6.hi > 0.53,
-                "LF7 n_std spreads \(r7.keys.sorted().map { "x=\($0): \(fmt(r7[$0]!.lo, 3))..\(fmt(r7[$0]!.hi, 3))" }.joined(separator: ", ")); LF6 10 s n_std \(fmt(s6.lo))..\(fmt(s6.hi))")
+            let sym = try LFGatesDynamic.lf7Sym(&ctx, setting: base, variant: v, tag: "R-LF1/LF7-sym", emit: false)
+            let badSym = sym.values.contains { $0.lo < 0.497 || $0.hi > 0.503 }
+            let far = sym[0.1]!.farAtStd
+            red(name, bad7 || badSym || s6.lo < 0.47 || s6.hi > 0.53,
+                "synthetic mirror LF7 n_std spreads \(sym.keys.sorted().map { "x=\($0): \(fmt(sym[$0]!.lo, 3))..\(fmt(sym[$0]!.hi, 3))" }.joined(separator: ", ")) (far side at x = 0.1: f^lambda \(fmt(far, 3)), design red: below 0.1); bunny LF7 n_std spreads \(r7.keys.sorted().map { "x=\($0): \(fmt(r7[$0]!.lo, 3))..\(fmt(r7[$0]!.hi, 3))" }.joined(separator: ", ")); LF6 10 s n_std \(fmt(s6.lo))..\(fmt(s6.hi))")
         }
         // R-LF2: unsaturated premium kappa D (kappa D_max = 0.5 P_std)
         do {
@@ -81,11 +84,16 @@ enum LFGatesRed {
             for i in stride(from: 0, to: tr.fills.count, by: 24) { worst = max(worst, map.vertexFill(tr.fills[i], target: tr.target[i]).residualRelative) }
             red("R-LF5", worst > 1e-12, "without delta: max |sum_t A_t(X_raw(f)) - A_row|/A_row \(fmtE(worst)) (LF3 needs 1e-12)")
         }
-        // R-LF6: blow-open allowed while venting
+        // R-LF6: blow-open allowed while venting, on the LF11 scenarios where one part is locally full and the rest closed
+        // (review A3: the overfilled scenarios never put Lambda above a closed region's peak)
         do {
             var v = P3LFVariant(); v.allowOpenOnDeflate = true
-            let opens = try LFGatesDynamic.lf11(&ctx, variant: v, tag: "R-LF6/LF11", settings: [.baseline])
-            red("R-LF6", opens > 0, "blow-opens during venting \(opens)")
+            let c = try LFGatesDynamic.lf11(&ctx, variant: v, tag: "R-LF6/LF11", settings: lfSettings, groups: ["overfill", "partial"])
+            red("R-LF6", c.partial + c.overfill > 0, "blow-opens during venting: overfilled scenarios \(c.overfill), partial scenarios \(c.partial) (\(c.partialDetail.joined(separator: "; ")))")
+            // R-LF6b: the bound dropped in the rests after a stopped vent (review A6)
+            var w = P3LFVariant(); w.noVentHold = true
+            let c2 = try LFGatesDynamic.lf11(&ctx, variant: w, tag: "R-LF6b/LF11", settings: lfSettings, groups: ["stoprest"])
+            red("R-LF6b", c2.stopRest > 0, "rest after a stopped vent without the bound: \(c2.stopRest) blow-opens over \(c2.stopRestStops) stops (\(c2.stopDetail.joined(separator: "; ")))")
         }
         // R-LF7: centre distance
         do {

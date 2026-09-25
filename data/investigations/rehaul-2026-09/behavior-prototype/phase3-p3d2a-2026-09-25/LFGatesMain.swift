@@ -73,7 +73,8 @@ struct LFGatesMain {
         if want("lf9b") { try LFGatesStatic.lf9b(&ctx) }
         if want("order") { try LFGatesDynamic.order(&ctx) }
         if want("neck") { try LFGatesDynamic.neck(&ctx) }
-        if want("lf7") { _ = try LFGatesDynamic.lf7(&ctx) }
+        if want("lf7") { _ = try LFGatesDynamic.lf7(&ctx); for st in lfSettings { _ = try LFGatesDynamic.lf7Sym(&ctx, setting: P3LFSetting(st)) } }
+        if want("review") { try LFGatesReview.all(&ctx) }
         if want("lf8") { _ = try LFGatesDynamic.lf8(&ctx) }
         if want("lf9") { try LFGatesDynamic.lf9(&ctx) }
         if want("lf10") { try LFGatesDynamic.lf10(&ctx) }

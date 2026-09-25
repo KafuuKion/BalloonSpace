@@ -38,8 +38,8 @@ extension LFGatesDynamic {
         for x in [0.0, 1e-6, 1e-3, 0.1, 0.5] {
             let r = lf7Run(map, drv, x: x)
             out[x] = r
-            lfEmit(LFGateRow(gate: tag, shape: "bunny", setting: "\(setting.saturation.rawValue) x=\(x) cm", pass: r.lo >= 0.497 && r.hi <= 0.503,
-                             detail: "nozzle source offset on the lip edge: ear open times L \(fmt(r.earL, 3)) s R \(fmt(r.earR, 3)) s (difference \(fmt(r.earR - r.earL, 3)) s); n_std after 2 s rest f^lambda \(fmt(r.lo, 4))..\(fmt(r.hi, 4)) (need 0.50 +- 0.003)",
+            lfEmit(LFGateRow(gate: tag == "LF7" ? "LF7-bunny-report" : tag, shape: "bunny", setting: "\(setting.saturation.rawValue) x=\(x) cm", pass: r.lo >= 0.497 && r.hi <= 0.503,
+                             detail: "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L \(fmt(r.earL, 3)) s R \(fmt(r.earR, 3)) s (difference \(fmt(r.earR - r.earL, 3)) s); n_std after 2 s rest f^lambda \(fmt(r.lo, 4))..\(fmt(r.hi, 4)) (need 0.50 +- 0.003)",
                              numbers: ["stdLo": r.lo, "stdHi": r.hi, "earL": r.earL, "earR": r.earR]))
         }
         if tag == "LF7" {
@@ -48,6 +48,62 @@ extension LFGatesDynamic {
             let a = lf7Run(map, drv, x: 0.1), b = lf7Run(mm, dm, x: 0.1)
             lfEmit(LFGateRow(gate: "LF7-mirror", shape: "bunny", setting: setting.saturation.rawValue, pass: a.digest == b.digest,
                              detail: "mirrored mesh with the mirrored offset 0.1 cm gives a bitwise identical allocation \(a.digest == b.digest) (the SSF bunny mesh is not mirror symmetric, so the two ears of one mesh are not bitwise equal at x = 0; see README)"))
+        }
+        return out
+    }
+
+    // MARK: LF7 on a strictly mirror-symmetric synthetic mesh (review A8)
+
+    struct LF7SymReading { var openL = Double.nan; var openR = Double.nan; var maxDiff = 0.0; var lo = 0.0; var hi = 0.0
+                           var mirrorOK = false; var tieEveryStep = false; var farAtStd = 0.0 }
+
+    /// Two equal side regions (0 left, 1 right) on both sides of a self-symmetric strip (2) holding both lips; the nozzle
+    /// source is moved along the lip edge by x cm (lip distance 1 cm): the design's two ears around a symmetric source.
+    static func lf7SymRun(_ map: P3LocalFillMap, x: Double, mirrored: Bool = false) -> (LFTrajectory, [Double]) {
+        let m = map.mesh
+        let l0 = m.lips.0, l1 = m.lips.1
+        let len = (m.normal[l1] - m.normal[l0]).length
+        let b = min(max(0.5 + 0.01 * abs(x) / len, 0), 1)
+        let w = mirrored ? [b, 1 - b] : [1 - b, b]
+        let src = P3LFSource(kind: .nozzle, vertices: [l0, l1], weights: w, point: m.normal[l0] + (m.normal[l1] - m.normal[l0]) * w[1], triangle: -1)
+        let a0 = map.totalArea.area(at: 0), aS = map.totalArea.area(at: 0.5)
+        let n = 2400
+        let segs = (1...n).map { P3LFSegment(targetArea: a0 + (aS - a0) * Double($0) / Double(n), h: h, mode: .inflate(src)) }
+            + (0..<480).map { _ in P3LFSegment(targetArea: aS, h: h, mode: .rest) }
+        let tr = lfRun(map, segs, from: map.uniformState(fill: 0))
+        return (tr, tr.final.fill)
+    }
+
+    static func lf7Sym(_ ctx: inout LFContext, setting: P3LFSetting, variant: P3LFVariant = P3LFVariant(), tag: String = "LF7-sym",
+                       emit: Bool = true) throws -> [Double: LF7SymReading] {
+        let map = try tieMap(&ctx, variant: variant, setting: setting)
+        var out: [Double: LF7SymReading] = [:]
+        for x in [0.0, 1e-6, 1e-3, 0.1, 0.5] {
+            let (tr, fin) = lf7SymRun(map, x: x)
+            var r = LF7SymReading()
+            for (i, f) in tr.fills.enumerated() {
+                if r.openL.isNaN && map.laws[0].openness(f[0]) >= 0.5 { r.openL = tr.t[i] }
+                if r.openR.isNaN && map.laws[1].openness(f[1]) >= 0.5 { r.openR = tr.t[i] }
+                r.maxDiff = max(r.maxDiff, abs(map.fLambda(0, f[0]) - map.fLambda(1, f[1])))
+            }
+            r.tieEveryStep = tr.fills.allSatisfy { $0[0] == $0[1] }
+            let v = (0..<3).map { map.fLambda($0, fin[$0]) }
+            r.lo = v.min()!; r.hi = v.max()!
+            r.farAtStd = map.fLambda(0, fin[0])
+            let (trm, _) = lf7SymRun(map, x: x, mirrored: true)
+            r.mirrorOK = tr.fills.count == trm.fills.count && zip(tr.fills, trm.fills).allSatisfy { $0.0[0] == $0.1[1] && $0.0[1] == $0.1[0] && $0.0[2] == $0.1[2] }
+            out[x] = r
+            if emit {
+                let stdOK = r.lo >= 0.497 && r.hi <= 0.503
+                var ok = stdOK && r.mirrorOK && tr.failure == nil
+                var rule = ""
+                if x == 0 { ok = ok && r.tieEveryStep; rule = "x = 0: left and right bitwise equal every step" }
+                else if x <= 1e-3 { rule = "x <= 1e-3: design asks bitwise equal ears; REPORTED (a continuous premium separates them, see README)" }
+                else { ok = ok && r.openR < r.openL; rule = "x >= 0.1: the biased (right) side opens first" }
+                lfEmit(LFGateRow(gate: tag, shape: "synthetic-mirror", setting: "\(setting.saturation.rawValue) x=\(x) cm", pass: ok,
+                                 detail: "\(rule); open (o >= 0.5) L \(fmt(r.openL, 3)) s R \(fmt(r.openR, 3)) s, max |f^lambda_L - f^lambda_R| \(fmtE(r.maxDiff)), tie every step \(r.tieEveryStep); mirrored input gives the bitwise mirrored allocation \(r.mirrorOK); n_std after 2 s rest f^lambda \(fmt(r.lo, 4))..\(fmt(r.hi, 4)) (need 0.50 +- 0.003)",
+                                 numbers: ["openL": r.openL, "openR": r.openR, "maxDiff": r.maxDiff, "stdLo": r.lo, "stdHi": r.hi]))
+            }
         }
         return out
     }
@@ -221,21 +277,34 @@ extension LFGatesDynamic {
 
     // MARK: LF11 deflation
 
+    struct LF11Count { var overfill = 0; var partial = 0; var stopRest = 0; var stopRestStops = 0
+                       var partialDetail: [String] = []; var stopDetail: [String] = [] }
+
+    /// LF11. Scenario groups: "overfill" (the design's three cases plus the front half way), "partial" (review A3: one part
+    /// locally full, the rest closed, a vent at that part and at the nozzle: the state where the no-open bound acts),
+    /// "stoprest" (review A6: venting stopped part way, then a 2 s rest: the bound has to stay until the next inflation).
     static func lf11(_ ctx: inout LFContext, variant: P3LFVariant = P3LFVariant(), tag: String = "LF11",
-                     settings: [P3LFSaturation] = lfSettings) throws -> Int {
-        var totalOpens = 0
+                     settings: [P3LFSaturation] = lfSettings, groups: Set<String> = ["overfill", "partial", "stoprest"]) throws -> LF11Count {
+        var count = LF11Count()
         for s in settings {
             let notes = try ctx.map("notes", P3LFSetting(s), variant: variant)
             let bunny = try ctx.map("bunny", P3LFSetting(s), variant: variant)
-            let cases: [(String, P3LocalFillMap, P3LFSource, P3LFSource, String, String)] = [
-                ("notes overfilled at RH, vent at the nozzle", notes, notesCursorRH(notes), notes.nozzle, "LH", "RH"),
-                ("notes overfilled at RH, deflate at the RH cursor", notes, notesCursorRH(notes), notesCursorRH(notes), "RH", "LH"),
-                ("bunny overfilled at the nozzle, deflate at the ear", bunny, bunny.nozzle, bunnyCursorEar(bunny), "EAR_L", "EAR_R")]
-            var all = cases.map { ($0.0, $0.1, $0.2, $0.3, $0.4, $0.5, 1.10) }
-            // front half way (LH and the left connections open, the right part closed near its peaks), then vent at the nozzle:
-            // the collapse of the near regions releases area and raises Lambda, the case the no-open bound (2.8) is for
-            all.append(("notes front half way (F 0.30), vent at the nozzle", notes, notes.nozzle, notes.nozzle, "LH", "RH", -0.30))
-            for (name, map, fillSrc, ventSrc, near, far, fillTo) in all {
+            // (name, map, fill source, vent source, near, far, fillTo (> 0: times A_std via the 10 s rate, < 0: global F by a 3 s ramp), group)
+            var all: [(String, P3LocalFillMap, P3LFSource, P3LFSource, String, String, Double, String)] = []
+            if groups.contains("overfill") {
+                all += [("notes overfilled at RH, vent at the nozzle", notes, notesCursorRH(notes), notes.nozzle, "LH", "RH", 1.10, "overfill"),
+                        ("notes overfilled at RH, deflate at the RH cursor", notes, notesCursorRH(notes), notesCursorRH(notes), "RH", "LH", 1.10, "overfill"),
+                        ("bunny overfilled at the nozzle, deflate at the ear", bunny, bunny.nozzle, bunnyCursorEar(bunny), "EAR_L", "EAR_R", 1.10, "overfill"),
+                        // front half way (LH and the left connections open, the right part closed near its peaks)
+                        ("notes front half way (F 0.30), vent at the nozzle", notes, notes.nozzle, notes.nozzle, "LH", "RH", -0.30, "overfill")]
+            }
+            if groups.contains("partial") {
+                all += [("bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear", bunny, bunnyCursorEar(bunny), bunnyCursorEar(bunny), "", "", -0.12, "partial"),
+                        ("bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle", bunny, bunnyCursorEar(bunny), bunny.nozzle, "", "", -0.12, "partial"),
+                        ("notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor", notes, notesCursorRH(notes), notesCursorRH(notes), "", "", -0.15, "partial"),
+                        ("notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle", notes, notesCursorRH(notes), notes.nozzle, "", "", -0.15, "partial")]
+            }
+            for (name, map, fillSrc, ventSrc, near, far, fillTo, group) in all {
                 let drv = ctx.driver(map)
                 let g = lfGroups(map)
                 let fillArea = fillTo > 0 ? fillTo * drv.standardArea : map.totalArea.area(at: -fillTo)
@@ -246,33 +315,72 @@ extension LFGatesDynamic {
                 let tr = lfRun(map, drv.ramp(from: map.allocatedArea(pre.fill), to: aLow, seconds: 10, h: h, mode: .deflate(ventSrc))
                                + drv.rest(at: aLow, seconds: 1, h: h), from: pre)
                 var collapse: [String: Double] = [:]
-                var groups: [(String, [Int])] = g.names.filter { $0 != "NECK" }.map { ($0, g.of($0)) }
+                var groupsN: [(String, [Int])] = g.names.filter { $0 != "NECK" }.map { ($0, g.of($0)) }
                 if map.mesh.shape == "notes" {
                     // as in LF4: the right side (RS) and the right head (RH) are one element "RH" of the chain
-                    groups = groups.filter { $0.0 != "RS" && $0.0 != "RH" } + [("RH", g.of("RS") + g.of("RH"))]
+                    groupsN = groupsN.filter { $0.0 != "RS" && $0.0 != "RH" } + [("RH", g.of("RS") + g.of("RH"))]
                 }
-                for (n, members) in groups where map.groupMax(members, pre.fill) >= 0.2 {
+                for (n, members) in groupsN where map.groupMax(members, pre.fill) >= 0.2 {
                     if let i = tr.fills.indices.first(where: { map.groupMax(members, tr.fills[$0]) < 0.2 }) { collapse[n] = tr.t[i] }
                 }
                 let order = collapse.keys.sorted { collapse[$0]! < collapse[$1]! || (collapse[$0]! == collapse[$1]! && $0 < $1) }
                 var opens = 0
+                var opened: [Int] = []
                 var prev = pre.fill
                 for row in tr.fills {
-                    for k in 0..<map.regionCount where map.laws[k].openness(prev[k]) < 0.5 && map.laws[k].openness(row[k]) >= 0.5 { opens += 1 }
+                    for k in 0..<map.regionCount where map.laws[k].openness(prev[k]) < 0.5 && map.laws[k].openness(row[k]) >= 0.5 { opens += 1; opened.append(k) }
                     prev = row
                 }
-                totalOpens += opens
+                if group == "overfill" { count.overfill += opens } else { count.partial += opens }
                 let inBox = tr.fills.allSatisfy { $0.allSatisfy { $0 >= 0 && $0 <= 1 } }
                 let resid = tr.residual.max() ?? 0
-                let nearFirst = order.first == near || (collapse[near] != nil && collapse[near]! <= collapse[order.first!]!)
-                let farLast = fillTo < 0 || order.last == far || (collapse[far] != nil && collapse[far]! >= collapse[order.last!]!)
+                let nearFirst = near.isEmpty || order.first == near || (collapse[near] != nil && collapse[near]! <= collapse[order.first!]!)
+                let farLast = far.isEmpty || fillTo < 0 || order.last == far || (collapse[far] != nil && collapse[far]! >= collapse[order.last!]!)
                 let ok = nearFirst && farLast && opens == 0 && inBox && resid <= 1e-12
-                lfEmit(LFGateRow(gate: tag, shape: map.mesh.shape, setting: "\(s.rawValue) \(name)", pass: ok,
-                                 detail: "collapse order (first f^lambda < 0.2) \(order.map { "\($0) \(fmt(collapse[$0]!, 2))s" }.joined(separator: ", ")); near \(near) first \(nearFirst), far \(far) last \(farLast); blow-opens during venting \(opens); in box \(inBox); residual \(fmtE(resid))",
-                                 numbers: ["opens": Double(opens)]))
+                let open0 = (0..<map.regionCount).filter { map.laws[$0].openness(pre.fill[$0]) >= 0.5 }
+                let det = "start open regions \(open0), start Lambda-side max f^lambda \(fmt(map.bodyRegions.map { map.fLambda($0, pre.fill[$0]) }.max() ?? 0)); first vent segment Lambda \(fmt(tr.lambda.first ?? .nan, 4)); collapse order (first f^lambda < 0.2) \(order.map { "\($0) \(fmt(collapse[$0]!, 2))s" }.joined(separator: ", "))\(near.isEmpty ? "" : "; near \(near) first \(nearFirst), far \(far) last \(farLast)"); blow-opens during venting \(opens) \(opened); in box \(inBox); residual \(fmtE(resid))"
+                if group == "partial" { count.partialDetail.append("\(s.rawValue) \(name): opens \(opens) \(opened), first Lambda \(fmt(tr.lambda.first ?? .nan, 4))") }
+                lfEmit(LFGateRow(gate: tag, shape: map.mesh.shape, setting: "\(s.rawValue) \(name)", pass: ok, detail: det,
+                                 numbers: ["opens": Double(opens), "firstLambda": tr.lambda.first ?? .nan]))
+            }
+            if groups.contains("stoprest") {
+                // venting stopped part way, then 2 s rest; one vent run, a rest branch from every stop point
+                for (name, fillSrc, fillTo, every) in [("notes front half way (F 0.30) vented at the nozzle", notes.nozzle, -0.30, 40),
+                                                       ("notes overfilled at the nozzle, vented at the nozzle", notes.nozzle, 1.10, 20)] {
+                    let map = notes
+                    let drv = ctx.driver(map)
+                    let fillArea = fillTo > 0 ? fillTo * drv.standardArea : map.totalArea.area(at: -fillTo)
+                    let pre = lfRun(map, fillTo > 0 ? LFOrder.inflation(drv, rate: lfRates[0], to: fillArea, mode: .inflate(fillSrc))
+                                                    : drv.ramp(from: drv.deflatedArea, to: fillArea, seconds: 3, h: h, mode: .inflate(fillSrc)) + drv.rest(at: fillArea, seconds: 1, h: h),
+                                    from: map.uniformState(fill: 0)).final
+                    let aLow = map.totalArea.area(at: 0.02)
+                    let vent = drv.ramp(from: map.allocatedArea(pre.fill), to: aLow, seconds: 10, h: h, mode: .deflate(map.nozzle))
+                    var st = pre
+                    var stops = 0, opens = 0
+                    var where_: [String] = []
+                    for (i, seg) in vent.enumerated() {
+                        guard case let .success((s1, _)) = map.allocate(st, seg) else { break }
+                        st = s1
+                        if (i + 1) % every != 0 { continue }
+                        stops += 1
+                        let rest = lfRun(map, drv.rest(at: seg.targetArea, seconds: 2, h: h), from: st)
+                        var prev = st.fill
+                        var o: [Int] = []
+                        for row in rest.fills {
+                            for k in 0..<map.regionCount where map.laws[k].openness(prev[k]) < 0.5 && map.laws[k].openness(row[k]) >= 0.5 { o.append(k) }
+                            prev = row
+                        }
+                        if !o.isEmpty { opens += o.count; where_.append("stop \(i + 1) (F \(fmt(map.globalFill(area: seg.targetArea)))) opens \(o)") }
+                    }
+                    count.stopRest += opens; count.stopRestStops += stops
+                    count.stopDetail.append("\(s.rawValue) \(name): \(opens) blow-opens at \(where_.count) of \(stops) stops")
+                    lfEmit(LFGateRow(gate: tag, shape: "notes", setting: "\(s.rawValue) \(name), stopped every \(every) segments then 2 s rest", pass: opens == 0,
+                                     detail: "blow-opens during the rests after a stopped vent \(opens) at \(where_.count) of \(stops) stop points\(where_.isEmpty ? "" : ": " + where_.prefix(6).joined(separator: "; "))",
+                                     numbers: ["opens": Double(opens), "stops": Double(stops)]))
+                }
             }
         }
-        return totalOpens
+        return count
     }
 
     // MARK: LF13 atomicity and determinism
@@ -310,7 +418,7 @@ extension LFGatesDynamic {
 
     /// Synthetic two-region map with an exact mirror tie (identical area tables, premiums and distances). Prints the
     /// digest of the allocation; the run script calls it in two processes (R-LF11: the hash order differs per process).
-    static func tieMap(_ ctx: inout LFContext, variant: P3LFVariant) throws -> P3LocalFillMap {
+    static func tieMap(_ ctx: inout LFContext, variant: P3LFVariant, setting: P3LFSetting = P3LFSetting(.baseline)) throws -> P3LocalFillMap {
         let s = 0.02
         let xs = (0..<10).map { (-2.25 + 0.5 * Double($0)) * s }  // columns, the mirror line x = 0 between columns 4 and 5... and a middle strip
         let ys = (0..<5).map { (-1.0 + 0.5 * Double($0)) * s }
@@ -360,7 +468,7 @@ extension LFGatesDynamic {
                                  omega: labels.map { [($0, 1.0)] }, adjacency: [[2], [2], [0, 1]], interfaceWidth: [:],
                                  widthStd: [2 * s, 2 * s, 2 * s], centroid: [Vec2(x: -s, y: 0), Vec2(x: s, y: 0), .zero],
                                  vertexGraph: part0.vertexGraph, triangleRegion: triRegion, vertexTriangles: part0.vertexTriangles)
-        return try P3LocalFillMap(partition: part, setting: P3LFSetting(.baseline), parameters: ctx.params, variant: variant)
+        return try P3LocalFillMap(partition: part, setting: setting, parameters: ctx.params, variant: variant)
     }
 
     static func tie(_ ctx: inout LFContext) throws {

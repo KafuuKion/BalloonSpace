@@ -10,6 +10,12 @@ struct LFOrderReading {
     var localityTime = Double.nan
     var squeezeDrops: [String: Double] = [:]
     var lf4bMargin = Double.nan
+    /// review A7: the window of the second sentence ends before the premium fade (F < fadeLow); at A_std the fade forces
+    /// every region back to f = 0.5, so the margin there is 0 by construction for any setting
+    var lf4bWindow = (from: Double.nan, to: Double.nan)
+    var lf4bShareToStd = Double.nan   // share of the segments from R open to A_std with margin >= 0.03
+    var lf4bMaxToStd = Double.nan     // largest margin on that interval
+    var lf4bPositive = ""             // F interval(s) with margin >= 0.03
     var lf4bLeadLambdaAtSecondOpen = Double.nan
     var leadDropAfterNext = Double.nan
     var standardSpread = (lo: Double.nan, hi: Double.nan)
@@ -67,13 +73,29 @@ enum LFOrder {
             // 0.03 above every connection
             if let iOpen = tr.fills.indices.first(where: { $0 >= i0 && gmax(lastLead, $0) >= 0.45 }),
                let iStd = tr.target.indices.first(where: { $0 >= iOpen && tr.target[$0] >= standardArea }) {
-                var worst = Double.infinity
-                for i in iOpen...iStd {
+                func margin(_ i: Int) -> Double {
                     let heads = min(gmax(lead, i), gmax(lastLead, i))
                     let conn = connections.map { gmax([$0], i) }.max() ?? 0
-                    worst = min(worst, heads - conn)
+                    return heads - conn
                 }
-                r.lf4bMargin = worst
+                let F = { (i: Int) in map.globalFill(area: tr.target[i]) }
+                let fadeLow = map.parameters.fadeLow
+                var worst = Double.infinity, hits = 0, best = -Double.infinity
+                var runs: [(Double, Double)] = []
+                var runStart: Double? = nil
+                for i in iOpen...iStd {
+                    let m = margin(i)
+                    if F(i) < fadeLow { worst = min(worst, m) }
+                    best = max(best, m)
+                    if m >= 0.03 { hits += 1; if runStart == nil { runStart = F(i) } }
+                    else if let a = runStart { runs.append((a, F(i - 1))); runStart = nil }
+                }
+                if let a = runStart { runs.append((a, F(iStd))) }
+                r.lf4bMargin = worst.isFinite ? worst : .nan
+                r.lf4bWindow = (F(iOpen), min(fadeLow, F(iStd)))
+                r.lf4bShareToStd = Double(hits) / Double(iStd - iOpen + 1)
+                r.lf4bMaxToStd = best
+                r.lf4bPositive = runs.isEmpty ? "none" : runs.map { "F \(fmt($0.0))..\(fmt($0.1))" }.joined(separator: ", ")
             }
         }
         // LF4b first sentence: geometric stretch of the lead when the first connection opens (whichever connection it is)
