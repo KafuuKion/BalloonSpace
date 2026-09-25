@@ -321,7 +321,7 @@
 
 **Q73 默认尺寸与尺寸滑块（2026-09-25，需求方裁决）**
 
-需求方审阅了七形状同比例尺寸总图（`data/investigations/rehaul-2026-09/behavior-prototype/shape-sizes-2026-09-25/figures-v2/`）：各形状的默认尺寸无需调整（Q70结案）；用户如有需要，可以通过单独的尺寸滑块调整。
+需求方审阅了七形状同比例尺寸总图（`data/investigations/rehaul-2026-09/behavior-prototype/shape-sizes-2026-09-25/figures-v2/`）：各形状的默认尺寸无需调整（Q70结案）；用户如有需要，可以通过每只气球单独的尺寸滑块调整；这是1.x已有的功能，2.x接入时保留。
 
 **Q74 round颈部v2目检未通过（2026-09-25，需求方意见原文要点，编排者复述待确认）**
 
