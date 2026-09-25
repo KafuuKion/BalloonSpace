@@ -50,8 +50,11 @@ DESIGN = dict(
     sigma_ax=0.98, sigma_lat=1 / 1.15,
     r_root=6.5,          # NozzleSynthesis root half-width (lip 0.9 x 13 = 11.7 mm)
     s_close=0.7,         # closing slope (35 deg) = taper end slope
-    L_cyl=20.0,          # normal cylinder length (taper top -> flare start), tuned by build_v2.py
-    beta_J=1.02, beta_B=6.5, c_b=4.5, r_a=0.15, p_l=2.0, c_H=5.0, eta_R=0.5, beta_u=0.95,
+    L_cyl=14.3,          # normal cylinder length (taper top -> flare start), tuned by build_v2.py
+    beta_J=1.02, beta_B=6.5, c_b=7.25, r_a=0.15, p_l=2.0, c_H=6.0, eta_R=0.5, beta_u=0.95,
+    h_min=0.8, turn_per_vertex=11.0,   # RN2 fix round: ramp spacing (render sliver threshold, kink gate)
+    taper='arc',         # RN2 fix round: 'arc' (taper_arc) or 'cubic' (the previous taper)
+    flare='fillet',      # RN2 fix round: 'fillet' (monotone flare, band_normal_fillet) or 'law' (the previous inverted flare)
 )
 
 
@@ -66,6 +69,25 @@ def body_normal():
 
 
 def taper(d, n=60):
+    if d.get('taper', 'cubic') == 'arc':
+        return taper_arc(d, n)
+    return taper_cubic(d, n)
+
+
+def taper_arc(d, n=60):
+    """RN2 fix round (RN2-V5): circular arc from (r_root, 0) with slope s_close (continuing the synthesized closing) to
+    the cylinder a_c (vertical), radius R = (a_c - r_root)/(1 - cos theta_0), theta_0 = atan(s_close) (4.1 mm): the cubic
+    taper turned 35 deg within 1.6 mm (radius down to 2.6 mm), sharper than the 7 mm distance to the axis points, so the
+    triangulator put boundary-only ears there, whose shape the max rounded closing changes (min principal stretch 0.5)"""
+    th0 = math.atan(d['s_close'])
+    R = (d['a_c'] - d['r_root']) / (1.0 - math.cos(th0))
+    a = np.linspace(th0, 0.0, n)
+    w = d['a_c'] - R + R * np.cos(a)
+    y = R * (math.sin(th0) - np.sin(a))
+    return np.stack([w, y], 1), float(y[-1])
+
+
+def taper_cubic(d, n=60):
     """cubic Hermite from (r_root, 0) slope s_close to (a_c, L) slope 0, L = 1.5 (a_c - r_root)/s_close (w'' = 0 at
     the bottom, concave above)"""
     dl = d['a_c'] - d['r_root']
@@ -107,6 +129,48 @@ def max_flare(d, n=3000, m=1.0):
 
 
 def band_normal(d):
+    if d.get('flare', 'law') == 'fillet':
+        return band_normal_fillet(d)
+    return band_normal_law(d)
+
+
+def band_normal_fillet(d, n=4000):
+    """RN2 fix round (RN2-V1, RN2-V3): the normal flare is a monotone (single-signed curvature) curve from the cylinder
+    top (half-width a_c, vertical, zero curvature) to the B0 body at the band end P_B (half-width x_B = beta_B beta_J a_c,
+    on the straight 40 deg cone of the B0 tail): a fillet whose tangent angle is theta_B S(s/A_N) over its arc A_N,
+    followed by the B0 tangent line at P_B (theta_B, zero curvature, so the join is G2 with the nearly straight cone). The
+    fillet arc A_N is solved so that the band axial length is c_b a1 (a1 = beta_J a_c), the length the generator's frame
+    'cylneck' uses (u_J = u_B + c_b a1): u_J falls exactly on the flare start. Returns the flare (w, y) from the cylinder
+    top (y = 0) to P_B and info."""
+    Bn = body_normal()
+    a1 = d['beta_J'] * d['a_c']
+    xB = d['beta_B'] * a1
+    j = int(np.argmax(Bn[:, 0] >= xB))
+    f = (xB - Bn[j - 1, 0]) / (Bn[j, 0] - Bn[j - 1, 0])
+    PB = Bn[j - 1] + f * (Bn[j] - Bn[j - 1])
+    tg = Bn[min(j + 8, len(Bn) - 1)] - Bn[max(j - 9, 0)]
+    th = math.atan2(tg[0], tg[1])
+    z = np.linspace(0.0, 1.0, n)
+    ang = th * S(z)
+    ms, mc = np.mean(0.5 * (np.sin(ang[1:]) + np.sin(ang[:-1]))), np.mean(0.5 * (np.cos(ang[1:]) + np.cos(ang[:-1])))
+    Hf = d['c_b'] * a1
+    # a_c + A ms + l sin th = xB, A mc + l cos th = Hf
+    M = np.array([[ms, math.sin(th)], [mc, math.cos(th)]])
+    A_N, ell = np.linalg.solve(M, np.array([xB - d['a_c'], Hf]))
+    if not (A_N > 0 and ell >= 0):
+        raise ValueError('fillet flare not reachable: A_N %.2f mm, straight %.2f mm' % (A_N, ell))
+    ds = A_N / (n - 1)
+    x = d['a_c'] + np.r_[0, np.cumsum(0.5 * (np.sin(ang[1:]) + np.sin(ang[:-1])) * ds)]
+    y = np.r_[0, np.cumsum(0.5 * (np.cos(ang[1:]) + np.cos(ang[:-1])) * ds)]
+    m2 = max(2, int(ell / 0.25) + 1)
+    t = np.linspace(0.0, ell, m2)[1:]
+    x2, y2 = x[-1] + t * math.sin(th), y[-1] + t * math.cos(th)
+    F = np.stack([np.r_[x, x2], np.r_[y, y2]], 1)
+    return F, dict(Lb=float(F[-1, 1]), neckLawHeightMax=0.0, filletArc=float(A_N), straight=float(ell), joinAngleDeg=math.degrees(th),
+                   x_B=float(xB), w_end=float(F[-1, 0]), bodyJoinY=float(PB[1]), rule='fillet')
+
+
+def band_normal_law(d):
     """band_normal_m with the flare exponent m solved so that the normal band length is c_b a1 (a1 = beta_J a_c), the
     band length the generator's frame 'cylneck' uses (u_J = band end + c_b a1)"""
     target = d['c_b'] * d['beta_J'] * d['a_c']
@@ -199,7 +263,8 @@ def ramp_turning(d, n=4001):
     return q, np.degrees(np.abs(np.gradient(ang, q)))
 
 
-def spacing_profile(d, info, h_close=1.5, turn_per_vertex=9.0, h_min=0.5, h_neck=3.5, h_flare=1.2, h_band=3.5, h_body=14.0):
+def spacing_profile(d, info, h_close=1.5, turn_per_vertex=9.0, h_min=0.5, h_neck=3.5, h_flare=1.2, h_band=3.5, h_body=14.0,
+                   band_fine=0.08, band_mid=0.35):
     """[[arc_m, spacing_m], ...] around the nozzle base (lip midpoint) along the synthesized outline. Knot zone: uniform
     h_knot = lip half-width / 1.5, so that the knot pair sits on the lip corners (arc 1.5 h_knot) and the root pair on the
     lip flare (2.5 h_knot); h_close through the waist, closing and taper; on the ramp the spacing equidistributes the
@@ -221,6 +286,14 @@ def spacing_profile(d, info, h_close=1.5, turn_per_vertex=9.0, h_min=0.5, h_neck
         prof.append([a_c - 1.0 + qq, float(np.clip(turn_per_vertex / max(tt, 1e-6), h_min, h_neck))])
     a_neck = a_c - 1.0 + Lk + 1.0
     a_band0 = a_c + d['L_cyl']                                # flare start (cylinder top)
+    if info.get('rule') == 'fillet':
+        # RN2 fix round: the max/normal edge ratio r falls from 5.66 at the flare start to S_B at the band end, so the
+        # normal spacing grows from h_flare (first band_fine of the band arc) to h_band (from band_mid on)
+        La = info['filletArc'] + info['straight']
+        prof += [[a_neck, h_neck], [max(a_neck, a_band0 - 4.0), h_neck], [a_band0 - 1.5, h_flare],
+                 [a_band0 + band_fine * La, h_flare], [a_band0 + band_mid * La, h_band], [a_band0 + La, h_band],
+                 [a_band0 + La + 25.0, h_body]]
+        return [[a * 1e-3, h * 1e-3] for a, h in prof]
     a_J = a_band0 + info['neckLawHeightMax'] / (LREF * d['sigma_ax'])   # u_J: the axial law drops from here
     a_band1 = a_J + info['Lb'] * 1.35
     prof += [[a_neck, h_neck], [max(a_neck, a_band0 - 4.0), h_neck], [a_band0 - 1.5, h_flare], [a_J + 0.5 * info['Lb'] * d['r_a'] + 2.0, h_flare],
@@ -267,6 +340,8 @@ def axis_steiner(d, info, prof, h_grid, top_factor=1.6, k=1.1, h_lo=0.8, y_start
 def write_svg(right, path):
     OL1.write_svg(right, path)
 
+
+SPACING_KEYS = ('h_close', 'turn_per_vertex', 'h_min', 'h_neck', 'h_flare', 'h_band', 'h_body', 'band_fine', 'band_mid')
 
 STEINER_SPACING_MM = 17.0    # interior grid spacing, as the 1.x-density round (mean edge 10.5 mm x 1.6)
 

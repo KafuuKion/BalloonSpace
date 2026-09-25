@@ -131,9 +131,15 @@ DEFAULTS = dict(rho_H=0.72, beta_J=1.3, Lb_factor=1.5, rk4_steps=240, chi_factor
                 theta_J=25.0, beta_B=4.0, Lb_min_factor=0.5, Lb_max_factor=6.0)
 # RN2-2026-09-25 frame 'cylneck' (Q72), the new default
 # (keys beta_Jc and beta_Bc, so that beta_J and beta_B keep their meaning for the frames 'neck' and 'fullneck')
-CYLNECK_KEYS = ('sigma_ax', 'sigma_lat', 'theta_c', 'beta_c', 'beta_u', 'beta_Jc', 'beta_Bc', 'c_b', 'r_a', 'p_l', 'c_H', 'eta_R')
+CYLNECK_KEYS = ('sigma_ax', 'sigma_lat', 'theta_c', 'beta_c', 'beta_u', 'beta_Jc', 'beta_Bc', 'c_b', 'r_a', 'p_l', 'c_H', 'eta_R',
+                'band_rule', 'm_f', 'interior_rule')
+# RN2 fix round (RN2-V1..V5): band_rule 'arc' (new default, see ARC_BAND_DOC) with the flare lateness m_f; the constants
+# beta_Bc, c_b are those of the fixed outline (outlines_v2.DESIGN); band_rule 'law' with the previous constants
+# (PREV_CYLNECK) reproduces the previous round's asset (red control RN2-R6 input)
 CYLNECK_DEFAULTS = dict(frame='cylneck', sigma_ax=0.98, sigma_lat=1 / 1.15, theta_c=3.0, beta_c=1.3, beta_u=0.95, beta_Jc=1.02,
-                        beta_Bc=6.5, c_b=4.5, r_a=0.15, p_l=2.0, c_H=5.0, eta_R=0.5)
+                        beta_Bc=6.5, c_b=7.25, r_a=0.15, p_l=2.0, c_H=6.0, eta_R=0.5, band_rule='arc', m_f=1.5,
+                        interior_rule='rows')
+PREV_CYLNECK = dict(beta_Bc=6.5, c_b=4.5, c_H=5.0, band_rule='law', interior_rule='mvc')
 DEFAULTS = dict(DEFAULTS, **CYLNECK_DEFAULTS)
 FULLNECK_FRAME = dict(frame='fullneck')
 # the SSF-Q67 frame (frame='neck'), for the comparison runs of this batch
@@ -564,6 +570,58 @@ def ramp_table(p, a_c, n=4001):
     return dict(eta=eta, q=q, a=a, b=b, H=H, Lk=float(q[-1]))
 
 
+ARC_BAND_DOC = """band rule 'arc' (RN2 fix round, RN2-V1/V3/V5): the band [u_B, u_J] is mapped per side along its arc
+instead of by rows. Per side the normal band is the outline polyline from the u_J point P_J to the u_B point P_B (both
+linear on the crossing edges), normal arc s in [0, L]. The max flare is a curve from the max cylinder top (half-width
+X_J = LREF sigma_lat |w(P_J)|, vertical) to the S_B-similar body at P_B (half-width X_B = S_B |w(P_B)|, tangent angle
+theta_B of the crossing edge at u_B, so the body joins with the same direction), tangent angle theta_B S(z^m_f) of its
+arc fraction z (zero curvature at both ends; m_f > 1 keeps the curve steep longer, a horn), arc length
+Sigma = (X_B - X_J) / int_0^1 sin(theta_B S(z^m_f)) dz. The material correspondence is sigma(s) = int_0^s r, the edge
+ratio max/normal r(s) = S_B + (r_0 - S_B) (1 - S(s/L))^q, r_0 = LREF sigma_ax (the cylinder's axial ratio; so r is smooth
+into the neck and into the body), q solved so that sigma(L) = Sigma (generation fails with band_infeasible when Sigma is not
+in (S_B L, r_0 L)). Deflated = max / LREF about the u_J point. Hence along the band normal/deflated = LREF / r lies in
+[1/sigma_ax, lambda_std] and max/normal = r in [S_B, LREF sigma_ax]: every band edge only stretches from deflated to normal
+to max and stays below lambda_max; the max curve is a single-signed (monotone angle) flare. The body rows u <= u_B hang
+below the flare end (h = h_B - sigma (u_B - u))."""
+
+
+def arc_band_curve(thB, m, XJ, XB, L, r0, SB, n=6001):
+    """max flare curve and material correspondence of the band rule 'arc' (ARC_BAND_DOC); None when infeasible"""
+    z = np.linspace(0.0, 1.0, n)
+    th = thB * S(z ** m)
+    dz = np.diff(z)
+    cs = np.r_[0.0, np.cumsum(0.5 * (np.sin(th[1:]) + np.sin(th[:-1])) * dz)]
+    cc = np.r_[0.0, np.cumsum(0.5 * (np.cos(th[1:]) + np.cos(th[:-1])) * dz)]
+    if not XB > XJ:
+        return None
+    Sig = (XB - XJ) / cs[-1]
+    Jt = (Sig / L - SB) / (r0 - SB)
+    if not 0.0 < Jt < 1.0:
+        return None
+    x = np.linspace(0.0, 1.0, n)
+
+    def Jq(q):
+        f = (1.0 - S(x)) ** q
+        return float(np.sum(0.5 * (f[1:] + f[:-1]) * np.diff(x)))
+    lo, hi = -12.0, 12.0          # log q
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if Jq(math.exp(mid)) > Jt:
+            lo = mid
+        else:
+            hi = mid
+    q = math.exp(0.5 * (lo + hi))
+    f = (1.0 - S(x)) ** q
+    Fi = np.r_[0.0, np.cumsum(0.5 * (f[1:] + f[:-1]) * np.diff(x))]
+    sig = L * (SB * x + (r0 - SB) * Fi)          # sigma at s = x L
+    zz = sig / Sig
+    zz[-1] = 1.0
+    return dict(q=q, J=Jt, Sigma=Sig, H1=float(Sig * cc[-1]),
+                z_of_s=lambda s: np.interp(np.asarray(s) / L, x, zz),
+                X=lambda zq: XJ + Sig * np.interp(zq, z, cs), H=lambda zq: Sig * np.interp(zq, z, cc),
+                r=lambda s: SB + (r0 - SB) * (1.0 - S(np.asarray(s) / L)) ** q, theta=lambda zq: thB * S(np.asarray(zq) ** m))
+
+
 class CylNeckMap:
     """frame 'cylneck': deflated (which='D') and max (which='M') lower-triangular maps F = O + h(u) a + s(u) w p of the
     normal key frame; see the file header"""
@@ -648,6 +706,83 @@ class CylNeckMap:
         SB = LMAX * p['lambda_fraction'] / LSTD
         self.SB, self.lref = SB, SB * LSTD
         self.fault_ramp = p.get('fault_ramp')
+        self.band_rule = p.get('band_rule', 'law')
+        self.band = None
+        if self.band_rule == 'arc':
+            self._init_band(u, w, n)
+        elif self.band_rule != 'law':
+            raise ValueError(self.band_rule)
+
+    # ------------------------------------------------ RN2 fix round: band rule 'arc' (see ARC_BAND_DOC)
+    def _init_band(self, u, w, n):
+        P, nm, p = self.nm.P, self.nm, self.p
+        r0, r1 = nm.root
+        uJ, uB = self.uJ, self.u_B
+        lref, SB = self.lref, self.SB
+        r_top = lref * self.sax                      # max/normal edge ratio of the cylinder (axial)
+        hJ_D = float(self.scales(np.array([uJ]), 'D')[0][0])
+        hJ_M = float(self.scales(np.array([uJ]), 'M')[0][0])
+        sides = []
+        for start, step in ((r0, -1), (r1, +1)):
+            seq = [start]
+            j = start
+            for _ in range(n // 2):
+                j = (j + step) % n
+                seq.append(j)
+                if u[j] < uB:
+                    break
+            else:
+                raise GenerationFailure('band_walk', dict(start=int(start)))
+            kJ = next(k for k in range(1, len(seq)) if u[seq[k]] < uJ)
+            kB = len(seq) - 1
+            def cross(k, lev):
+                a, b = seq[k - 1], seq[k]
+                t = (lev - u[a]) / (u[b] - u[a])
+                return P[a] + t * (P[b] - P[a])
+            PJ, PB = cross(kJ, uJ), cross(kB, uB)
+            ids = [seq[k] for k in range(kJ, kB)]
+            poly = np.vstack([PJ] + [P[i] for i in ids] + [PB])
+            sarc = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(poly, axis=0), axis=1))]
+            L = float(sarc[-1])
+            d = P[seq[kB]] - P[seq[kB - 1]]          # crossing edge at u_B, towards the body
+            sg = float(np.sign((PB - self.O) @ nm.pp))
+            thB = math.atan2(sg * float(d @ nm.pp), -float(d @ nm.ax))
+            wJ, wB = abs(float((PJ - self.O) @ nm.pp)), abs(float((PB - self.O) @ nm.pp))
+            cv = arc_band_curve(thB, p['m_f'], lref * self.slat * wJ, SB * wB, L, r_top, SB)
+            if cv is None:
+                raise GenerationFailure('band_infeasible', dict(L_mm=L * 1e3, wJ_mm=wJ * 1e3, wB_mm=wB * 1e3, thB_deg=math.degrees(thB)))
+            z = cv['z_of_s'](sarc[1:-1])
+            X, H = cv['X'](z), cv['H'](z)
+            sides.append(dict(ids=ids, s=sarc[1:-1], z=z, L=L, sign=sg, thB=thB, wJ=wJ, wB=wB, q=cv['q'], Sigma=cv['Sigma'],
+                              H1=cv['H1'], X=X, H=H, J=cv['J']))
+        self.band = sides
+        self.band_ids = {i: (k, m) for k, sd in enumerate(sides) for m, i in enumerate(sd['ids'])}
+        H1 = float(np.mean([sd['H1'] for sd in sides]))
+        self.band_H1_spread = float(abs(sides[0]['H1'] - sides[1]['H1']))
+        # the two sides' curves differ by the mesh asymmetry (u_J widths differ by about 0.03 mm, H1 by about 0.4 mm):
+        # each side's axial run is scaled to the common end H1, so both sides meet the body rows (h_B) without a step
+        for sd in sides:
+            sd['H'] = sd['H'] * (H1 / sd['H1'])
+            sd['axialScaleToCommonEnd'] = H1 / sd['H1']
+        self.hJ = dict(D=hJ_D, M=hJ_M)
+        self.hB = dict(D=hJ_D - H1 / lref, M=hJ_M - H1)
+
+    def band_position(self, i, which):
+        """deflated or max position of band vertex i (rule 'arc'): the max flare curve at the vertex's material parameter,
+        the deflated one 1/LREF of it about the u_J point"""
+        k, m = self.band_ids[i]
+        sd = self.band[k]
+        lam = 1.0 if which == 'D' else self.lref
+        h = self.hJ[which] - sd['H'][m] / (self.lref / lam)
+        ww = sd['sign'] * sd['X'][m] / (self.lref / lam)
+        return self.O + h * self.nm.ax + ww * self.nm.pp
+
+    def apply_boundary(self, which='D'):
+        X = self.apply(self.nm.P, which)
+        if self.band is not None:
+            for i in self.band_ids:
+                X[i] = self.band_position(i, which)
+        return X
 
     # deflated (lam = 1) and the max above the ramp (lam = LREF): h' and s of the rows u < u_c - L_k
     def _upper(self, u, lam):
@@ -691,6 +826,7 @@ class CylNeckMap:
             h_lo = k * uc - self.sax * Lk
             h[up] = h_lo - self._h_upper(u[up], 1.0)
             s[up] = self._upper(u[up], 1.0)
+            self._arc_rows(u, h, s, 'D')
         else:
             if self.fault_ramp == 'smoothstep_hk':
                 return self._scales_fault(u)
@@ -701,7 +837,21 @@ class CylNeckMap:
             h_lo = k * uc - T['H']
             h[up] = h_lo - self._h_upper(u[up], self.lref)
             s[up] = self._upper(u[up], self.lref)
+            self._arc_rows(u, h, s, 'M')
         return h, s
+
+    def _arc_rows(self, u, h, s, which):
+        """rule 'arc': body rows u <= u_B hang below the flare curve end (sigma_b / S_B similarity); band rows
+        u_B < u < u_J are not rows (NaN: the band is mapped per vertex along the arc, band_position)"""
+        if getattr(self, 'band', None) is None:
+            return
+        sc = self.sb if which == 'D' else self.SB
+        b = u <= self.u_B + 1e-12
+        h[b] = self.hB[which] - sc * (self.u_B - u[b])
+        s[b] = sc
+        mid = (u > self.u_B + 1e-12) & (u < self.uJ)
+        h[mid] = np.nan
+        s[mid] = np.nan
 
     def _scales_fault(self, u):
         """red control: the frame-'fullneck' max ramp (smoothsteps of the axial and lateral scale over L_k = h_k,
@@ -745,7 +895,7 @@ def neck_displacement_cyl(nm, p, dm, rhoA):
     u = R @ nm.ax
     w = R @ nm.pp
     body = dm.O + (SB * u + C)[:, None] * nm.ax + (SB * w)[:, None] * nm.pp
-    delta = dm.apply(X, 'M') - body
+    delta = dm.apply_boundary('M') - body
     delta[u <= ub] = 0.0
     mag = np.linalg.norm(delta, axis=1)
     info = dict(S_B=SB, lambdaRef=SB * LSTD, neckScalesMax=[SB * LSTD * p['sigma_ax'], SB * LSTD * p['sigma_lat']], bodyRowU=ub,
@@ -783,6 +933,50 @@ def neck_displacement(nm, p, dm, rhoA):
     info = dict(S_B=SB, lambdaRef=lref, sigmaNeckMax=lref * p['sigma_neck'], bodyRowU=ub, bodyAffineC=C,
                 nonzeroVertices=int(np.count_nonzero(mag > 0)), maxNorm=float(mag.max()), knotBlockDelta=[float(v) for v in delta[nm.lip[0]]])
     return delta, info
+
+
+def row_weights(nm, frame_O, u_min=-np.inf):
+    """RN2 fix round (RN2-V1, RN2-V5): interior weights by material rows (all interior points above u_min; default all):
+    the point x at the normal level u_x (nozzle frame) is the linear interpolation between the nearest
+    outer-loop crossings of that level on its two sides, each linear on its crossing edge, so 4 boundary vertices with
+    weights that sum to 1 and reproduce the normal position exactly. Any key-frame map of the row form
+    O + h(u) a + s(u) w p (knot block, closing, neck) then carries the interior point exactly with its row (up to the edge
+    linearisation), while the global mean-value weights mix in the far body and knot vertices, whose key-frame maps are
+    other similarities (the source of the sub-unit principal stretches and the triangles above lambda_max of the
+    previous round). Returns (list of {indices, weights} or None to keep, count replaced)."""
+    P = nm.P
+    st, cn = nm.outer['start'], nm.outer['count']
+    ids = np.arange(st, st + cn)
+    nxt = np.r_[ids[1:], ids[:1]]
+    ub = (P[ids] - frame_O) @ nm.ax
+    wb = (P[ids] - frame_O) @ nm.pp
+    un, wn = ub[np.r_[1:cn, 0]], wb[np.r_[1:cn, 0]]
+    Xi = nm.Xn[nm.nb:]
+    out = []
+    cnt = 0
+    for x in Xi:
+        ux, wx = float((x - frame_O) @ nm.ax), float((x - frame_O) @ nm.pp)
+        if ux <= u_min or nm.holes:
+            out.append(None)
+            continue
+        c = np.where(((ub - ux) * (un - ux) <= 0) & (ub != un))[0]
+        a = (ux - ub[c]) / (un[c] - ub[c])
+        wc = wb[c] + a * (wn[c] - wb[c])
+        left, right = wc < wx, wc > wx
+        if not left.any() or not right.any():
+            out.append(None)
+            continue
+        kl = int(np.argmax(np.where(left, wc, -np.inf)))
+        kr = int(np.argmin(np.where(right, wc, np.inf)))
+        t = (wx - wc[kl]) / (wc[kr] - wc[kl])
+        el, er = c[kl], c[kr]
+        w = {}
+        for idx, val in ((ids[el], (1 - t) * (1 - a[kl])), (nxt[el], (1 - t) * a[kl]), (ids[er], t * (1 - a[kr])), (nxt[er], t * a[kr])):
+            w[int(idx)] = w.get(int(idx), 0.0) + float(val)
+        ii = sorted(w)
+        out.append(dict(indices=ii, weights=[w[i] for i in ii]))
+        cnt += 1
+    return out, cnt
 
 
 def deflated_rest_lengths(nm, D):
@@ -829,7 +1023,7 @@ def generate(normal_path, params=None, cache=None):
                           p['flank_rule'], p['knot_ramp'], **{k: p[k] for k in FULLNECK_KEYS})
         # red control only (RN-2026-09-25): the fullneck frame with the frame='neck' additive lateral window
         dm.fault_additive = p.get('fault_lateral_additive', False)
-    D = dm.apply(nm.P)
+    D = dm.apply_boundary('D') if p['frame'] == 'cylneck' else dm.apply(nm.P)
     flow = SourceFlow(nm, kappa, p['chi_factor'], sink=p['sink'], hole_flow=p['hole_flow'], bem_sub=p['bem_sub'],
                       hole_slip=p['hole_slip'])
     An = nm.net_area(nm.P)
@@ -873,6 +1067,19 @@ def generate(normal_path, params=None, cache=None):
         asset['unstretchedEdgeLength'], rest_info = deflated_rest_lengths(nm, D)
     elif p['rest_edges'] != 'normal':
         raise ValueError(p['rest_edges'])
+    weights_info = None
+    if p.get('interior_rule', 'mvc') == 'rows' and p['frame'] == 'cylneck':
+        # RN2 fix round: row weights on every interior point (a point whose row has no crossing on one side keeps its
+        # mean-value weights; none on the round)
+        new_w, cnt = row_weights(nm, dm.O)
+        W = asset['interior']['meanValueWeights']
+        asset['interior']['meanValueWeights'] = [nw if nw is not None else ow for nw, ow in zip(new_w, W)]
+        Xchk = np.array([[sum(wt * nm.P[i][0] for i, wt in zip(m['indices'], m['weights'])),
+                          sum(wt * nm.P[i][1] for i, wt in zip(m['indices'], m['weights']))] for m in asset['interior']['meanValueWeights']])
+        weights_info = dict(rule='rows (row_weights); balloonc mean-value weights kept where a row is not simple', replaced=cnt,
+                            interiorPoints=len(W), normalReproductionMaxDev_m=float(np.abs(Xchk - nm.Xn[nm.nb:]).max()))
+    elif p.get('interior_rule', 'mvc') != 'mvc':
+        raise ValueError(p['interior_rule'])
     if delta is not None:
         asset['maxNeckDisplacement'] = [dict(x=float(q[0]), y=float(q[1])) for q in delta]
         asset = dict(sorted(asset.items()))
@@ -889,8 +1096,14 @@ def generate(normal_path, params=None, cache=None):
         neck=dict(frame=dm.frame, O=dm.O.tolist(), uJ=dm.uJ, a1=dm.a1, a2=dm.a2, Lb=dm.Lb, Lb_geom=dm.Lb_geom, hwr=dm.hwr, h_k=dm.h_k, u_k=dm.u_k,
                   u_r=dm.u_r, Lk=dm.Lk, uJ_walk=dm.uJ_walk, u_flank=dm.u_flank, neckVertices=[int(v) for v in dm.neckv],
                   **(dict(u_c=dm.u_c, a_c=dm.a_c, a1_band=dm.a1_band, rampTop=dm.ramp_lo, rampMaxHeight=dm.tab['H'])
-                     if dm.frame == 'cylneck' else {})),
-        neckMax=neck_info, restEdges=rest_info,
+                     if dm.frame == 'cylneck' else {}),
+                  **(dict(bandRule=dm.band_rule, u_B=dm.u_B,
+                          bandSides=[dict(vertices=[int(i) for i in sd['ids']], L=sd['L'], Sigma=sd['Sigma'], q=sd['q'], J=sd['J'],
+                                          thetaB_deg=math.degrees(sd['thB']), wJ=sd['wJ'], wB=sd['wB'], H1=sd['H1'],
+                                          axialScaleToCommonEnd=sd['axialScaleToCommonEnd']) for sd in dm.band],
+                          bandH1Spread=dm.band_H1_spread)
+                     if dm.frame == 'cylneck' and dm.band is not None else {})),
+        neckMax=neck_info, restEdges=rest_info, interiorWeights=weights_info,
     )
     ctx = dict(nm=nm, flow=flow, dm=dm, D=D, M=M, M_ssf=M_ssf, delta=delta, s_m=s_m, params=p)
     return asset, sidecar, ctx

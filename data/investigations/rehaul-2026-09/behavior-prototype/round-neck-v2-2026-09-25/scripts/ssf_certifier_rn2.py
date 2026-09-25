@@ -165,13 +165,22 @@ CONVEX_TURN_MAX_DEG = 5.0    # per-vertex increase of the convex turning, normal
 BUMP_KNOT_ZONE = 2.0         # x h_k above the root pair: the knot closing corner, excluded from the bump check
 NECK_TAPER_MIN = 0.6         # max-state neck width at 25 % over the width at u_J (SSF-Q67 round 0.51, the thin cone)
 # RN2-2026-09-25 frame 'cylneck' (Q72), the new default rule
-CYL_DEFAULTS = dict(sigma_ax=0.98, sigma_lat=1 / 1.15, theta_c=3.0, beta_c=1.3, beta_u=0.95, beta_Jc=1.02, beta_Bc=6.5, c_b=4.5,
-                    r_a=0.15, p_l=2.0, c_H=5.0, eta_R=0.5)
+CYL_DEFAULTS = dict(sigma_ax=0.98, sigma_lat=1 / 1.15, theta_c=3.0, beta_c=1.3, beta_u=0.95, beta_Jc=1.02, beta_Bc=6.5, c_b=7.25,
+                    r_a=0.15, p_l=2.0, c_H=6.0, eta_R=0.5, band_rule='arc', m_f=1.5)
+# the previous round's constants (red control RN2-R6 reads the previous asset in its own frame)
+CYL_PREV = dict(CYL_DEFAULTS, c_b=4.5, c_H=5.0, band_rule='law', m_f=None)
 FRAME_RULE = 'cylneck'
 NECK_UNIFORM_REL = 0.03      # (1 + e)/(1 + e*) - 1 of the neck region widths and length (cylneck)
 KINK_MAX_DEG = 12.0          # per-vertex turning at max from the closing top to the band end (cylneck)
 CLOSING_TURN_TOL_DEG = 1.0   # knot-scale block: max turning = normal turning within this (cylneck)
-TRI_LAMBDA_TOL = 0.02        # lambdaMaxOK: triangles (sqrt of the area ratio to deflated) up to lambda_max (1 + this); edges strict
+TRI_LAMBDA_TOL = 0.0         # lambdaMaxOK: triangles (sqrt of the area ratio to deflated) up to lambda_max (1 + this); edges strict
+                             # (RN2 fix round: strict, normal and max; the previous round allowed 2 % on the max only)
+STRETCH_MIN = 1.0            # onlyStretchOK: every edge and every triangle's smaller principal stretch, deflated -> normal and
+                             # normal -> max, at least this
+NECK_TUBE_STRETCH_MIN = 0.98  # ... except triangles of the neck tube (centroid u >= u_J), Q72 allowance (normal about as long
+                             # as deflated; the rounded closing shears its triangles, see README)
+RENDER_EPS_REL = 1e-5        # renderFlipOK: replica of BalloonRenderMesh.build (level 2): fan sub-triangle cross product
+                             # <= RENDER_EPS_REL x bbox area of the normal key frame counts as flipped
 
 
 def cyl_ramp(frac, lmax, lstd, a_c, cd, n=8001):
@@ -262,9 +271,95 @@ def junction_cyl(asset, cd, frac=LAMBDA_FRACTION_DESIGN):
             if j not in neck:
                 neck.append(j)
     a1 = float(np.max(aw[neck]))
-    return dict(O=O, uJ=uJ, uJ_walk=uJ, a1=a1, a2=2 * a1, hwr=float(0.5 * np.linalg.norm(P[r0] - P[r1])), neck=neck, h_k=h_k,
-                u_k=float(np.min(u[kl])), u_r=u_r, Lb=Lb, Lb_geom=Lb, Lk=Lk, rule='cylneck', u_c=u_c, a_c=a_c, a1_band=a1b,
-                u_B=u_B, ramp_top=u_c - Lk, ramp=ramp, cd=cd, beta_B=cd['beta_Bc'])
+    jn = dict(O=O, uJ=uJ, uJ_walk=uJ, a1=a1, a2=2 * a1, hwr=float(0.5 * np.linalg.norm(P[r0] - P[r1])), neck=neck, h_k=h_k,
+              u_k=float(np.min(u[kl])), u_r=u_r, Lb=Lb, Lb_geom=Lb, Lk=Lk, rule='cylneck', u_c=u_c, a_c=a_c, a1_band=a1b,
+              u_B=u_B, ramp_top=u_c - Lk, ramp=ramp, cd=cd, beta_B=cd['beta_Bc'], band=None)
+    if cd.get('band_rule', 'law') == 'arc':
+        jn['band'] = cyl_band(asset, jn, u, w, n, frac)
+        if jn['band'] is None:
+            return None
+    return jn
+
+
+def _cum_simpson(f, x):
+    """cumulative integral of samples f on the uniform grid x (Simpson on pairs, trapezoid on the odd points)"""
+    h = x[1] - x[0]
+    out = np.zeros(len(x))
+    out[1:] = np.cumsum(0.5 * h * (f[1:] + f[:-1]))
+    idx = np.arange(2, len(x), 2)
+    simp = np.cumsum(h / 3.0 * (f[idx - 2] + 4 * f[idx - 1] + f[idx]))
+    out[idx] = simp
+    out[idx[:-1] + 1] = simp[:-1] + 0.5 * h * (f[idx[:-1]] + f[idx[:-1] + 1])
+    return out
+
+
+def cyl_band(asset, jn, u, w, n, frac):
+    """band rule 'arc' re-derived here (generator ARC_BAND_DOC; not imported): per side the normal band polyline from the
+    u_J point to the u_B point (linear on the crossing edges), the max flare curve with tangent angle theta_B S(z^m_f)
+    (theta_B from the crossing edge at u_B), arc Sigma = (S_B |w_B| - LREF sigma_lat |w_J|) / int sin, the edge ratio
+    r(s) = S_B + (r_0 - S_B)(1 - S(s/L))^q with q from sigma(L) = Sigma (Gauss-Legendre for the q equation, Simpson for the
+    curve), both sides' axial runs scaled to their mean end H1. Returns per-side vertex data, or None when infeasible."""
+    cd = jn['cd']
+    P = asset.N
+    lstd = sorted({c['lambdaStd'] for c in asset.d['chambers']})[0]
+    lref = frac * asset.d['lambdaMax']
+    SB = lref / lstd
+    r0 = lref * cd['sigma_ax']
+    m = cd['m_f']
+    uJ, uB = jn['uJ'], jn['u_B']
+    gx, gw = np.polynomial.legendre.leggauss(400)
+    gx = 0.5 * (gx + 1.0)
+    gw = 0.5 * gw
+    sides = []
+    for start, step in ((asset.root[0], -1), (asset.root[1], 1)):
+        seq = [start]
+        j = start
+        for _ in range(n // 2):
+            j = (j + step) % n
+            seq.append(j)
+            if u[j] < uB:
+                break
+        else:
+            return None
+        kJ = next(k for k in range(1, len(seq)) if u[seq[k]] < uJ)
+        kB = len(seq) - 1
+
+        def at(k, lev):
+            a, b = seq[k - 1], seq[k]
+            return P[a] + (lev - u[a]) / (u[b] - u[a]) * (P[b] - P[a])
+        PJ, PB = at(kJ, uJ), at(kB, uB)
+        ids = [seq[k] for k in range(kJ, kB)]
+        pl = np.vstack([PJ] + [P[i] for i in ids] + [PB])
+        sa = np.r_[0.0, np.cumsum(np.hypot(*np.diff(pl, axis=0).T))]
+        L = float(sa[-1])
+        e = P[seq[kB]] - P[seq[kB - 1]]
+        sg = 1.0 if float((PB - jn['O']) @ asset.pp) > 0 else -1.0
+        thB = math.atan2(sg * float(e @ asset.pp), -float(e @ asset.ax))
+        wJ, wB = abs(float((PJ - jn['O']) @ asset.pp)), abs(float((PB - jn['O']) @ asset.pp))
+        z = np.linspace(0.0, 1.0, 20001)
+        th = thB * smooth(z ** m)
+        Is, Ic = _cum_simpson(np.sin(th), z), _cum_simpson(np.cos(th), z)
+        XJ, XB = lref * cd['sigma_lat'] * wJ, SB * wB
+        Sig = (XB - XJ) / Is[-1]
+        Jt = (Sig / L - SB) / (r0 - SB)
+        if not (XB > XJ and 0.0 < Jt < 1.0):
+            return None
+        lo, hi = -10.0, 10.0
+        for _ in range(100):
+            mid = 0.5 * (lo + hi)
+            v = float(np.sum(gw * (1.0 - smooth(gx)) ** math.exp(mid)))
+            lo, hi = (mid, hi) if v > Jt else (lo, mid)
+        q = math.exp(0.5 * (lo + hi))
+        x = np.linspace(0.0, 1.0, 20001)
+        Fi = _cum_simpson((1.0 - smooth(x)) ** q, x)
+        zz = L * (SB * x + (r0 - SB) * Fi) / Sig
+        zv = np.interp(sa[1:-1] / L, x, zz)
+        sides.append(dict(ids=ids, sign=sg, X=XJ + Sig * np.interp(zv, z, Is), H=Sig * np.interp(zv, z, Ic), H1=float(Sig * Ic[-1]),
+                          L=L, Sigma=Sig, q=q, J=Jt, thetaB=thB, wJ=wJ, wB=wB))
+    H1 = float(np.mean([sd['H1'] for sd in sides]))
+    for sd in sides:
+        sd['H'] = sd['H'] * H1 / sd['H1']
+    return dict(sides=sides, H1=H1, SB=SB, lref=lref)
 
 
 def cyl_map(asset, jn, which, frac=LAMBDA_FRACTION_DESIGN, X=None):
@@ -311,7 +406,25 @@ def cyl_map(asset, jn, which, frac=LAMBDA_FRACTION_DESIGN, X=None):
     h[m2] = h_top - lam * (sax * neck_len + band + body)
     xi = np.clip((uu - (uJ - Lb)) / Lb, 0.0, 1.0)
     s[m2] = lam * np.where(uu >= uJ, slat, sb * (slat / sb) ** (smooth(xi) ** pl))
-    return jn['O'] + h[:, None] * asset.ax + (s * w)[:, None] * asset.pp
+    bd = jn.get('band')
+    if bd is not None:
+        # band rule 'arc': h at u_J from the neck rows, body rows below the flare end, band vertices along the arc
+        hJ = h_top - lam * sax * (top - uJ)
+        hB = hJ - bd['H1'] / (lref / lam)
+        sc = sb if which == 'D' else SB
+        uB = jn['u_B']
+        mb = u <= uB + 1e-12
+        h[mb] = hB - sc * (uB - u[mb])
+        s[mb] = sc
+        mid = (u > uB + 1e-12) & (u < uJ)
+        h[mid] = np.nan
+        s[mid] = np.nan
+    F = jn['O'] + h[:, None] * asset.ax + (s * w)[:, None] * asset.pp
+    if bd is not None and X is None:
+        for sd in bd['sides']:
+            for k, i in enumerate(sd['ids']):
+                F[i] = jn['O'] + (hJ - sd['H'][k] / (lref / lam)) * asset.ax + sd['sign'] * sd['X'][k] / (lref / lam) * asset.pp
+    return F
 
 
 def rho_tube(f, rho_A):
@@ -925,6 +1038,145 @@ def region_read(A, X, secs):
     return L, W
 
 
+def render_flips(A, level=2):
+    """replica of Sources/BalloonCore/BalloonRenderMesh.build (level 2, reference = normal key frame and the stored
+    interior points): each triangle with boundary edges gets the Catmull-Rom points of those edges, the fan start with
+    the fewest sub-triangles whose cross product is <= RENDER_EPS_REL x bbox area, the linear fallback of those points,
+    and the residual count. Returns (residual count, list of (triangle, vertex ids, residual))."""
+    d = A.d
+    n = d['vertexCount']
+    S_ = np.array([[p['x'], p['y']] for p in d['keyframes']['standard']])
+    Ip = np.array([[p['x'], p['y']] for p in d['interior']['interiorPoints']]) if d['interior']['interiorPoints'] else np.zeros((0, 2))
+    ni = len(Ip)
+    ref = np.vstack([S_, Ip])
+    eps = max(np.ptp(S_[:, 0]), 1e-6) * max(np.ptp(S_[:, 1]), 1e-6) * RENDER_EPS_REL
+    T_ = [list(map(int, t)) for t in d['interior']['triangles']]
+    tri_of = {}
+    for k, t in enumerate(T_):
+        for e in range(3):
+            tri_of[(t[e], t[(e + 1) % 3])] = k
+    per = 1 if level == 1 else 3
+    ins, pts, pos = [], {}, {}
+
+    def cr(p0, p1, p2, p3, t):
+        return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)
+    for L in (d['loops'] or [dict(kind='outer', start=0, count=n)]):
+        st, c = L['start'], L['count']
+        for k in range(c):
+            i, j = st + k, st + (k + 1) % c
+            if (i, j) not in tri_of:
+                continue
+            p0, p3 = st + (k - 1) % c, st + (k + 2) % c
+            ids = []
+            for q in range(1, per + 1):
+                t = q / (per + 1)
+                idx = n + ni + len(ins)
+                ids.append(idx)
+                ins.append([p0, i, j, p3, t, False])
+                pos[idx] = cr(ref[p0], ref[i], ref[j], ref[p3], t)
+            pts[(i, j)] = ids
+
+    def P_(idx):
+        return ref[idx] if idx < n + ni else pos[idx]
+
+    def poly(tri, s0):
+        out = []
+        for o in range(3):
+            e = (s0 + o) % 3
+            out.append(tri[e])
+            out += pts.get((tri[e], tri[(e + 1) % 3]), [])
+        return out
+
+    def bad_list(pl):
+        b = []
+        for q in range(1, len(pl) - 1):
+            a, bb, cc = P_(pl[0]), P_(pl[q]), P_(pl[q + 1])
+            if (bb - a)[0] * (cc - a)[1] - (bb - a)[1] * (cc - a)[0] <= eps:
+                b.append(q)
+        return b
+    resid, where = 0, []
+    for k, tri in enumerate(T_):
+        sub = [e for e in range(3) if (tri[e], tri[(e + 1) % 3]) in pts]
+        if not sub:
+            continue
+        pref = (sub[-1] + 2) % 3 if len(sub) == 1 else 0
+        best, nb_ = pref, len(bad_list(poly(tri, pref)))
+        if nb_ > 0:
+            for cand in (0, 1, 2):
+                if cand != pref:
+                    v = len(bad_list(poly(tri, cand)))
+                    if v < nb_:
+                        best, nb_ = cand, v
+                    if nb_ == 0:
+                        break
+        pl = poly(tri, best)
+        if nb_ > 0:
+            for q in bad_list(pl):
+                for idx in (pl[q], pl[q + 1]):
+                    if idx >= n + ni and not ins[idx - n - ni][5]:
+                        ip = ins[idx - n - ni]
+                        ip[5] = True
+                        pos[idx] = ref[ip[1]] + (ref[ip[2]] - ref[ip[1]]) * ip[4]
+            nb_ = len(bad_list(pl))
+        if nb_ > 0:
+            where.append((k, tri, nb_))
+            resid += nb_
+    return resid, where
+
+
+def stretch_checks(A, jn, XD, XN, XM, T, cls):
+    """RN2 fix round gates: lambdaMaxOK (normal and max against deflated, edges and triangles, strict) and onlyStretchOK
+    (deflated -> normal -> max, edges and the smaller principal stretch of every triangle >= STRETCH_MIN; neck-tube
+    triangles, centroid u >= u_J, >= NECK_TUBE_STRETCH_MIN). Triangle stretch = sqrt of the area ratio for lambda_max (as
+    the previous rounds), principal stretches reported."""
+    lmax = A.d['lambdaMax']
+    er = dict(ND=[], MD=[], MN=[])
+    for L in A.loops:
+        ids = A.loop_ids(L)
+        nx = np.roll(ids, -1)
+        lD = np.linalg.norm(A.D[nx] - A.D[ids], axis=1)
+        lN = np.linalg.norm(A.N[nx] - A.N[ids], axis=1)
+        lM = np.linalg.norm(A.M[nx] - A.M[ids], axis=1)
+        er['ND'] += (lN / lD).tolist()
+        er['MD'] += (lM / lD).tolist()
+        er['MN'] += (lM / lN).tolist()
+    er = {k: np.array(v) for k, v in er.items()}
+    aD, aN, aM = tri_area(XD, T), tri_area(XN, T), tri_area(XM, T)
+    tN, tM = np.sqrt(np.abs(aN / aD)), np.sqrt(np.abs(aM / aD))
+    sv = {}
+    for lab, X0, X1 in (('DN', XD, XN), ('NM', XN, XM), ('DM', XD, XM)):
+        sv[lab] = np.linalg.svd(affine(X0, X1, T), compute_uv=False)
+    cen = (XN[T[:, 0]] + XN[T[:, 1]] + XN[T[:, 2]]) / 3
+    tube = ((cen - jn['O']) @ A.ax) >= jn['uJ']
+    thr = np.where(tube, NECK_TUBE_STRETCH_MIN, STRETCH_MIN)
+    lam = dict(edgeND_max=float(er['ND'].max()), edgeMD_max=float(er['MD'].max()), triN_max=float(tN.max()), triM_max=float(tM.max()),
+               edgesOverN=int((er['ND'] > lmax * (1 + 1e-12)).sum()), edgesOverM=int((er['MD'] > lmax * (1 + 1e-12)).sum()),
+               trianglesOverN=int((tN > lmax * (1 + TRI_LAMBDA_TOL)).sum()), trianglesOverM=int((tM > lmax * (1 + TRI_LAMBDA_TOL)).sum()),
+               principalMaxDN=float(sv['DN'][:, 0].max()), principalMaxDM=float(sv['DM'][:, 0].max()),
+               principalOverLambdaMaxDM=int((sv['DM'][:, 0] > lmax).sum()), lambdaMax=lmax, triangleTol=TRI_LAMBDA_TOL)
+    lam['passed'] = bool(lam['edgesOverN'] == 0 and lam['edgesOverM'] == 0 and lam['trianglesOverN'] == 0 and lam['trianglesOverM'] == 0)
+    byc = {}
+    for c in sorted(set(cls.tolist())):
+        mk = cls == c
+        byc[c] = dict(DN=float(sv['DN'][mk, 1].min()), NM=float(sv['NM'][mk, 1].min()), DM=float(sv['DM'][mk, 1].min()))
+    st = dict(edgeND_min=float(er['ND'].min()), edgeMN_min=float(er['MN'].min()),
+              edgesBelowND=int((er['ND'] < STRETCH_MIN - 1e-12).sum()), edgesBelowMN=int((er['MN'] < STRETCH_MIN - 1e-12).sum()),
+              triDN_min=float(sv['DN'][:, 1].min()), triNM_min=float(sv['NM'][:, 1].min()), triDM_min=float(sv['DM'][:, 1].min()),
+              triDN_minOutsideTube=float(sv['DN'][~tube, 1].min()), triNM_minOutsideTube=float(sv['NM'][~tube, 1].min()),
+              trianglesBelowDN=int((sv['DN'][:, 1] < thr - 1e-12).sum()), trianglesBelowNM=int((sv['NM'][:, 1] < thr - 1e-12).sum()),
+              trianglesBelowOneDN=int((sv['DN'][:, 1] < 1.0).sum()), trianglesBelowOneNM=int((sv['NM'][:, 1] < 1.0).sum()),
+              tubeTriangles=int(tube.sum()), minByClass=byc, stretchMin=STRETCH_MIN, neckTubeStretchMin=NECK_TUBE_STRETCH_MIN)
+    st['passed'] = bool(st['edgesBelowND'] == 0 and st['edgesBelowMN'] == 0 and st['trianglesBelowDN'] == 0 and st['trianglesBelowNM'] == 0)
+    resid, where = render_flips(A)
+    noz = set(A.noz['vertices'])
+    other = [(k, t, r) for k, t, r in where if not set(t) <= noz]
+    rf = dict(residualFlips=resid, flippedTriangles=len(where), nonKnotFlippedTriangles=len(other),
+              flipped=[dict(triangle=k, vertices=t, residual=r) for k, t, r in where],
+              rule='replica of BalloonRenderMesh.build level 2; triangles of the six nozzle vertices (knot ears, present in the product assets) allowed')
+    rf['passed'] = bool(len(other) == 0)
+    return lam, st, rf
+
+
 def neck_checks(A, jn, ck, frac, An, XN, T):
     """C11 and C12 of the SSF-Q67 design (see the file header). Returns (c11, c12)."""
     nb = A.nb
@@ -1197,10 +1449,17 @@ def neck_checks(A, jn, ck, frac, An, XN, T):
     # edges strictly (the rest lengths are the deflated edges; the SSF-Q67 / RN assets had edges up to +8.5 % over), triangles
     # within TRI_LAMBDA_TOL: the interior points are mean-value combinations of the whole boundary, so near the neck they
     # carry a little of the knot-scale closing and sit up to about 1 % off the lambda_ref similarity of the deflated frame
-    lam_ok = bool(emax <= lmax * (1 + 1e-12) and float(tri_l.max()) <= lmax * (1 + TRI_LAMBDA_TOL))
     c12['overLambdaMax']['triangleTol'] = TRI_LAMBDA_TOL
     c12['overLambdaMax']['gated'] = cyl
-    c12['lambdaMaxOK'] = lam_ok
+    # RN2 fix round: normal and max against deflated, strict (stretch_checks), plus onlyStretchOK and renderFlipOK
+    lamx, stx, rfx = stretch_checks(A, jn, XD, XN, XM, T, cls)
+    c12['lambdaMax'] = lamx
+    c12['onlyStretch'] = stx
+    c12['renderFlip'] = rfx
+    lam_ok = lamx['passed']
+    c12['lambdaMaxOK'] = bool(lam_ok)
+    c12['onlyStretchOK'] = bool(stx['passed'])
+    c12['renderFlipOK'] = bool(rfx['passed'])
     c12['kinkOK'] = bool(kink_ok)
     c12['c1OK'] = bool(c1r >= LF0B['c1MinChordRatio'])
     c12['knotOK'] = bool(knot_ok)
@@ -1209,7 +1468,7 @@ def neck_checks(A, jn, ck, frac, An, XN, T):
     c12['body269OK'] = bool(body_ok)
     c12['passed'] = bool(class_ok and knot_ok and c12['c1OK'] and waist_ok and flare_ok and turn_ok and cj_ok
                          and c12['body269OK'] and vis_ok and uni_ok and bump_ok and taper_ok
-                         and (not cyl or (kink_ok and lam_ok)))
+                         and (not cyl or (kink_ok and lam_ok and stx['passed'] and rfx['passed'])))
     return c11, c12
 
 
@@ -1224,6 +1483,8 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         dz.update(design)
     frac = dz['lambda_fraction']
     rule = dz.get('frame_rule', FRAME_RULE)   # 'neck' only to read the SSF-Q67 assets in their own frame (comparison)
+    cyl_fd = dz.get('cyl')                    # RN2 fix round: frame-'cylneck' constants other than CYL_DEFAULTS (red
+    #                                           control RN2-R6 reads the previous asset with CYL_PREV); never from the sidecar
     A = Asset(asset_src)
     nb = A.nb
     out = dict(mode=mode, checks={}, report={})
@@ -1424,7 +1685,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
 
     # C7 (generator only). Review S1: in generator mode a missing sidecar fails C7 and C8 (their declared constants cannot
     # be checked) instead of dropping them, and C11 and C12 run without it (they read no sidecar constant)
-    jn = junction(A, FRAME_DEFAULTS['beta_J'], rule=rule) if mode == 'generator' else None
+    jn = junction(A, FRAME_DEFAULTS['beta_J'], rule=rule, fd=cyl_fd) if mode == 'generator' else None
     if mode == 'generator' and sidecar is None:
         ck['C7'] = dict(passed=False, sidecarMissing=True, junctionFound=jn is not None)
         ck['C8'] = dict(passed=False, sidecarMissing=True, frameConstantsAtDesignDefault=False)
@@ -1527,14 +1788,20 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             if cylr:
                 declared_frame = dict({k: prm8.get(k, float('nan')) for k in CYL_DEFAULTS}, sigma_n=prm8.get('sigma_n', float('nan')),
                                       lambda_fraction=prm8.get('lambda_fraction', 0.985))
-                design_frame = dict(CYL_DEFAULTS, sigma_n=SIGMA_N, lambda_fraction=frac)
+                design_frame = dict(CYL_DEFAULTS, **(cyl_fd or {}), sigma_n=SIGMA_N, lambda_fraction=frac)
+                declared_frame = {k: (prm8.get(k, 'law' if k == 'band_rule' else None) if isinstance(v, str) or v is None else declared_frame[k])
+                                  for k, v in design_frame.items()}   # the previous generator had only the band law
             else:
                 declared_frame = dict({k: prm8.get(k, v) for k, v in FRAME_DEFAULTS.items()}, sigma_n=prm8.get('sigma_n', float('nan')),
                                       sigma_neck=sidecar.get('sigma_neck', float('nan')), lambda_fraction=prm8.get('lambda_fraction', 0.985))
                 design_frame = dict(FRAME_DEFAULTS, sigma_n=SIGMA_N, sigma_neck=sig_neck, lambda_fraction=frac)
             c8['frameConstantsDeclared'] = declared_frame
             c8['frameRuleDeclared'] = prm8.get('frame')
-            c8['frameConstantsAtDesignDefault'] = bool(all(abs(declared_frame[k] - v) < 1e-12 for k, v in design_frame.items())
+            def _same(a_, b_):
+                if isinstance(b_, str) or b_ is None:
+                    return a_ == b_
+                return a_ is not None and not isinstance(a_, str) and abs(a_ - b_) < 1e-12
+            c8['frameConstantsAtDesignDefault'] = bool(all(_same(declared_frame.get(k), v) for k, v in design_frame.items())
                                                        and prm8.get('frame') == rule)
             c8['passed'] = bool(c8['declaredMatchesDesign'] and c8['frameConstantsAtDesignDefault'] and c8['netRatioRelDev'] < C8_TOL
                                 and c8['knotBlockSimilarityDev'] is not None and c8['knotBlockSimilarityDev'] < C8_TOL
@@ -1556,7 +1823,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         ck['C12'] = c12
 
     # C9 deflated recognisability (generator gate, reported in both modes) and C10 max outer bigger (generator gate)
-    jn9 = junction(A, BETA_J_DEFAULT, rule=rule)
+    jn9 = junction(A, BETA_J_DEFAULT, rule=rule, fd=cyl_fd)
     lstd9 = sorted({c['lambdaStd'] for c in A.d['chambers']})[0]
     sb9 = 1.0 / lstd9
     c9 = dict(netExcess=float((A.net(A.D) / An) / sb9 ** 2), netExcessMax=C9_NET_EXCESS, bodyResidualMax=C9_BODY_RESIDUAL)

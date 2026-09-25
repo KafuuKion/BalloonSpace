@@ -37,7 +37,7 @@ def compile_normal(balloonc, work, design, note='RN2-2026-09-25 round v2'):
         os.makedirs(os.path.join(work, sub), exist_ok=True)
     right, info = OL.outline(design)
     d = dict(OL.DESIGN, **design)
-    prof = OL.spacing_profile(d, info)
+    prof = OL.spacing_profile(d, info, **{k: d[k] for k in OL.SPACING_KEYS if k in d})
     count = OL.vertex_count(right, d, prof)
     OL.write_svg(right, os.path.join(work, 'svg', 'round-ice-front.svg'))
     ov = OL.overrides(d, prof, count, note, OL.axis_steiner(d, info, prof, OL.STEINER_SPACING_MM))
@@ -116,12 +116,26 @@ def main():
     ap.add_argument('--set', action='append', default=[])
     ap.add_argument('--no-cert', action='store_true')
     ap.add_argument('--no-tune', action='store_true')
+    ap.add_argument('--gen', action='append', default=[], help='generator parameter key=value (float)')
     a = ap.parse_args()
     design = {}
     for kv in a.set:
         k, v = kv.split('=')
         design[k] = float(v)
-    build(a.balloonc, a.name, design, cert=not a.no_cert, tune=not a.no_tune)
+    gp = gen_params_for(design)
+    for kv in a.gen:
+        k, v = kv.split('=')
+        gp[k] = float(v)
+    build(a.balloonc, a.name, design, cert=not a.no_cert, tune=not a.no_tune, gen_params=gp or None)
+
+
+def gen_params_for(design):
+    """generator constants that mirror outline design keys (c_b, beta_B -> beta_Bc, c_H) when the design overrides them"""
+    gp = {}
+    for dk, gk in (('c_b', 'c_b'), ('beta_B', 'beta_Bc'), ('c_H', 'c_H')):
+        if dk in design:
+            gp[gk] = design[dk]
+    return gp
 
 
 if __name__ == '__main__':

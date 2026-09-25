@@ -45,7 +45,7 @@ python3 "$HERE/scripts/kinematic_v2.py" --out "$WORK/seq"
 cp "$HERE/assets/round-v2/round.balloonmesh" "$WORK/assets/round.balloonmesh"
 rm -f "$OUT"/stills/still-t*.png
 "$DRIVER" kin --assets "$WORK/assets" --kin "$WORK/seq/kin" --out "$OUT/round-v2-kinematic-timing.mp4" --width 1920 --crf 24 \
-  --stills "$OUT/stills" | grep -v BalloonRenderMesh | tee "$HERE/dynamics/logs/render-kin.log"
+  --stills "$OUT/stills" 2>&1 | sed -E "s/^.*(BalloonRenderMesh:)/\1/" | tee "$HERE/dynamics/logs/render-kin.log"
 "$FFMPEG" -y -loglevel error -pattern_type glob -i "$OUT/stills/still-t*.png" -vf "scale=960:-1,tile=2x4" -frames:v 1 \
   "$OUT/round-v2-kinematic-stills.png"
 du -h "$OUT"/*.mp4 "$OUT"/*.png

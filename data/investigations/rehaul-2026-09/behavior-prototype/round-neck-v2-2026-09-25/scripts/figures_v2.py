@@ -1,11 +1,13 @@
 """RN2-2026-09-25 figures (cm, three states aligned at the knot pair midpoint, nozzle axis down).
 
   python3 figures_v2.py
-figures/v2-vs-B0-L17.png   rows: v2 (this batch) and RN-2026-09-25 B0-L17 (the Q72 base); columns: three states overlaid with
+figures/v2-vs-B0-L17.png   rows: v2 (this batch, fix round), the previous round's v2 (761a90b) and RN-2026-09-25 B0-L17 (the
+                           Q72 base); columns: three states overlaid with
                            body width and height; the deflated, normal and max neck, each with its widths (shoulder,
                            flare middle, u_J, cylinder 50 %, closing top, waist, knot pair) and the centreline lengths
-                           (closing, cylinder / neck body, flare, neck to shoulder); readings from measure_v2.py.
-figures/v2-overlay.png     v2 alone, three states overlaid, with the neck zoom (no dimension lines), for a quick look.
+                           (closing, cylinder / neck body, flare, and both neck readings of RN2-V2: the tube, knot -> u_J,
+                           and the neck with the flare, knot -> shoulder); readings from measure_v2.py.
+figures/v2-overlay.png     v2 three states overlaid (solid) with the previous round's v2 (dashed), and the neck zoom.
 """
 import json
 import os
@@ -32,9 +34,9 @@ COL = dict(D='#2e8b57', N='#1f5fbf', M='#c0392b')
 CN = dict(D='放气', N='标准', M='极限')
 
 
-def geometry(path, rule):
+def geometry(path, rule, fd=None):
     A = MV.C.Asset(path)
-    jn, levels, waist_top = MV.frame(A, rule)
+    jn, levels, waist_top = MV.frame(A, rule, fd)
     secs = dict([('root', ((A.root[0], A.root[0], 0.0), (A.root[1], A.root[1], 0.0)))] + [(nm, MV.section(A, jn, lv)) for nm, lv in levels])
     wl = [MV.section(A, jn, lv) for lv in np.arange(jn['u_r'], waist_top, -1e-4)]
     wl = [s for s in wl if s is not None]
@@ -111,7 +113,9 @@ def neck_panel(ax, g, m, s, title, span):
         vdim(ax, x1, yr, yJ, f'{"圆柱段" if "closing" in W else "颈身"} {q["segments"]["cylinder"] / 10:.1f}', c, fs=fs)
     if ysh < ytop:
         vdim(ax, x1, yJ, ysh, f'flare {q["segments"]["flare"] / 10:.1f}', c, fs=fs)
-        vdim(ax, x2, 0, ysh, f'颈长 {q["segments"]["neckToShoulder"] / 10:.1f}', 'k', fs=fs)
+        vdim(ax, x2, 0, ysh, f'含flare {q["segments"]["neckToShoulder"] / 10:.1f}', 'k', fs=fs)
+    if yJ < ytop:
+        vdim(ax, 0.5 * (x1 + x2), 0, yJ, f'颈管 {q["segments"]["neckTube"] / 10:.1f}', '#7a4a00', fs=fs)
     ax.set_title(title, fontsize=10)
 
 
@@ -145,27 +149,31 @@ def full_panel(ax, g, m, title):
 def main():
     res = json.load(open(os.path.join(BASE, 'results', 'measurements.json')))
     os.makedirs(os.path.join(BASE, 'figures'), exist_ok=True)
-    rows = [('v2', '本轮v2（B0球身、flare加近圆柱颈加圆滑收口）'), ('B0-L17', '上一轮B0-L17（Q72基准）')]
-    fig, axs = plt.subplots(2, 4, figsize=(24, 17), gridspec_kw=dict(width_ratios=[1.25, 0.8, 1.0, 1.25]))
+    rows = [('v2', '本轮v2修正（单调flare，逐边逐三角只拉伸）'), ('v2-prev', '上一轮v2（761a90b，核查RN2-V1..V5所指）'),
+            ('B0-L17', 'RN-2026-09-25 B0-L17（Q72基准）')]
+    fig, axs = plt.subplots(3, 4, figsize=(24, 25.5), gridspec_kw=dict(width_ratios=[1.25, 0.8, 1.0, 1.25]))
     for r, (name, title) in enumerate(rows):
-        path, rule = [(p, ru) for n_, p, ru in MV.ASSETS if n_ == name][0]
-        g = geometry(path, rule)
+        rule = [ru for n_, _, ru, _ in MV.ASSETS if n_ == name][0]
+        g = geometry(MV.asset_path(name), rule, MV.asset_fd(name))
         m = res[name]
         full_panel(axs[r, 0], g, m, f'{title}：三态叠放')
         neck_panel(axs[r, 1], g, m, 'D', f'{name} 放气态颈部', (2.2, 6.0))
-        neck_panel(axs[r, 2], g, m, 'N', f'{name} 标准态颈部', (3.6, 10.0))
+        neck_panel(axs[r, 2], g, m, 'N', f'{name} 标准态颈部', (5.5, 11.0))
         neck_panel(axs[r, 3], g, m, 'M', f'{name} 极限态颈部', (8.5, 21.0))
-    fig.suptitle('round三态尺寸（cm）：颈长为结口（结对中点）沿中线到肩部（颈圈过渡带上缘）；宽为同一材料截面在各态的宽度', fontsize=13)
+    fig.suptitle('round三态尺寸（cm）：颈长两种读法——颈管 = 结口（结对中点）沿中线到u_J（flare起点）；含flare = 结口到肩部'
+                 '（颈圈过渡带上缘，17cm量法）；宽为同一材料截面在各态的宽度', fontsize=13)
     plt.tight_layout(rect=(0, 0, 1, 0.97))
     out = os.path.join(BASE, 'figures', 'v2-vs-B0-L17.png')
     plt.savefig(out, dpi=90)
     plt.close(fig)
     # quick overlay
     fig, axs = plt.subplots(1, 2, figsize=(14, 9), gridspec_kw=dict(width_ratios=[1.2, 1]))
-    g = geometry(MV.ASSETS[0][1], 'cylneck')
+    g = geometry(MV.asset_path('v2'), 'cylneck')
+    gp = geometry(MV.asset_path('v2-prev'), 'cylneck', MV.asset_fd('v2-prev'))
     for s in ('M', 'N', 'D'):
         for a in axs:
-            a.plot(g[s]['B'][:, 0], g[s]['B'][:, 1], color=COL[s], lw=1.2, label=CN[s])
+            a.plot(g[s]['B'][:, 0], g[s]['B'][:, 1], color=COL[s], lw=1.2, label=CN[s] + '（本轮）')
+            a.plot(gp[s]['B'][:, 0], gp[s]['B'][:, 1], color=COL[s], lw=0.8, ls='--', alpha=0.7, label=CN[s] + '（上一轮）')
     axs[0].set_xlim(-23, 23)
     axs[0].set_ylim(-1, 67)
     axs[1].set_xlim(-10, 10)
@@ -173,8 +181,8 @@ def main():
     for a in axs:
         a.set_aspect('equal')
         a.grid(alpha=0.3)
-    axs[0].legend()
-    axs[0].set_title('v2三态叠放（cm，结口对齐）')
+    axs[0].legend(fontsize=8)
+    axs[0].set_title('v2三态叠放（cm，结口对齐；虚线为上一轮v2）')
     axs[1].set_title('颈部放大')
     plt.tight_layout()
     plt.savefig(os.path.join(BASE, 'figures', 'v2-overlay.png'), dpi=90)
