@@ -1,6 +1,6 @@
 # round颈部v2：flare加近圆柱颈加圆滑收口（Q72）
 
-任务标识`RN2-2026-09-25`，2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-round-neck2-2026-09-25`（基点main`fd158f2`）。依据：`docs/requirements-open-questions.md`的Q57裁决注、Q67、Q69、Q71、Q72（需求方用真实12英寸round对照：整体max以B0-L17为基准，颈部为从圆球平滑flare后接一段近圆柱、再圆滑收窄到结口；normal颈长同deflated、只略变圆；默认柔软度下normal到max中后期才鼓；柔软度低时颈部先鼓）。只写本目录：生成器、认证器是复制并改动的版本（`scripts/ssf_generator_rn2.py`、`scripts/ssf_certifier_rn2.py`），balloonc是由`scripts/build_balloonc_rn2.py`把worktree的`Sources`复制到`$TMPDIR`、打三处可选补丁后编出的副本；`Kernel.swift`、`World.swift`、`Sources`、`Tests`、`Resources`都没有改。时序预览是关键帧插值的运动学动画，不是物理。
+任务标识`RN2-2026-09-25`，2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-round-neck2-2026-09-25`（基点main`fd158f2`）。依据：`docs/requirements-open-questions.md`的Q57裁决注、Q67、Q69、Q71、Q72（需求方用真实12英寸round对照：整体max以B0-L17为基准，颈部为从圆球平滑flare后接一段近圆柱、再圆滑收窄到结口；normal颈长同deflated、只略变圆；默认柔软度下normal到max中后期才鼓；柔软度低时颈部先鼓）。只写本目录：生成器、认证器是复制并改动的版本（`scripts/ssf_generator_rn2.py`、`scripts/ssf_certifier_rn2.py`），balloonc是由`scripts/build_balloonc_rn2.py`把worktree的`Sources`复制到`$TMPDIR`、打可选补丁（main.swift、Partitioner、Resampler、Triangulator四个文件，新增四个覆盖键）后编出的副本；`Kernel.swift`、`World.swift`、`Sources`、`Tests`、`Resources`都没有改。时序预览是关键帧插值的运动学动画，不是物理。
 
 ## 结论摘要
 
@@ -10,7 +10,7 @@
 - **折角与超λ_max修复**：上一轮B0-L17极限态在结口上方3.4cm处有+26.5°的凸折角（顶点90，另一侧顶点5为+20.3°），两条边超λ_max（6.297，+8.5%；5.938，+2.3%）。v2改为：收口在极限态是一条设计好的平滑曲线（第2.3节），每条收口边的拉伸按构造不超过λ_ref=0.995λ_max；颈部顶点按极限态转角均匀分布加密（第2.4节）。结果：逐边最大拉伸**5.7767=λ_ref（0.995λ_max），没有任何边超λ_max**；逐三角（面积比开方）最大5.891（λ_max的1.015倍，在球身与颈圈过渡带，来自内部点的均值坐标，第4节）；颈部、过渡带与收口的每个顶点极限态转角最大9.7°（上一轮26.5°）。
 - **认证**：复制的认证器C1到C12全过，C2为正（`assets/round-v2/round.pycert.json`）。C12改为以放气态为颈部静止参考的各向异性设计鼓起，并新增折角门`kinkOK`与超λ_max门`lambdaMaxOK`，原有抓「鼓包加细管」的门（noBump、neckTaper、neckUniform、waist）保留。红控五条全红（第4.3节）。
 - **图**：`figures/v2-vs-B0-L17.png`（两行：v2与B0-L17；每行三态叠放加放气、标准、极限颈部标注图，cm）。**视频**：`videos/round-v2-kinematic-timing.mp4`（三档颈部柔软度并排，产品`BalloonRenderer`离屏，画面标注「运动学时序示意」），关键时刻截图`videos/round-v2-kinematic-stills.png`与`videos/stills/`。
-- **代价**：为让极限态7.3cm粗、放大5.7倍的颈部不出折线，外环顶点由96增到164（颈部密、球身14mm间距），内部点242→344，三角形578→850；balloonc需要三处新覆盖键（第2.4节），产品化时要进产品管线。需求方要给出整体scale结论时，尺寸以第3节与图为准。
+- **代价**：为让极限态7.3cm粗、放大5.7倍的颈部不出折线，外环顶点由96增到164（颈部密、球身14mm间距），内部点242→344，三角形578→850；balloonc需要四个新覆盖键（第2.4节），产品化时要进产品管线。需求方要给出整体scale结论时，尺寸以第3节与图为准。
 
 ## 1 Q72的读法与取值
 
@@ -79,7 +79,7 @@ v2收口再分：结块加收口（结口到u_c，结口尺度）放气1.1、标
 
 读法：
 - 放气与标准：颈管3.3与3.4cm（轴向0.98），圆柱宽1.26与1.45cm（+15%）；标准态的颈长6.7cm比放气4.3cm长，差别全在flare（标准态flare是B0尾部接圆柱的一段，放气态随球身缩到1/λ_std附近）。标准态颈管比上一轮B0-L17（3.5cm）略短，圆柱比上一轮的颈身窄（1.45对2.4cm）：极限颈宽=5.02倍标准颈宽，要极限7.3cm就只能是1.45cm。
-- 极限：圆柱段6.5cm内宽度恒为7.3cm（上一轮颈身从4.5cm收到8.2cm，是锥）；flare 5.5cm从7.4cm平滑加宽到12.7cm接入球身尾部（上一轮9.1cm、到14.2cm）；收口5.1cm（其中圆滑收口3.6cm，结口尺度1.4cm），比上一轮2.4cm长，这是「边不超λ_max、C2为正、圆滑」三者要的长度（c_H=4可缩到约2.9cm，但C12不过，见第6节）。
+- 极限：圆柱段6.5cm内宽度恒为7.3cm（上一轮颈身从4.5cm收到8.2cm，是锥）；flare 5.5cm从7.4cm平滑加宽到12.7cm接入球身尾部（上一轮9.1cm、到14.2cm）；收口5.1cm（其中圆滑收口3.6cm，结口尺度1.4cm），比上一轮2.4cm长，这是「边不超λ_max、C2为正、圆滑」三者要的长度（c_H=4可缩到约2.9cm，但C12不过，见第7节）。
 - 结口：结对（唇角）宽1.2cm、腰0.8cm（标准），比上一轮的1.8、0.9cm小：唇宽按合成颈根的0.9倍，颈根随圆柱变窄。唇宽读数0.4cm是两个唇顶点的距离（加密后它们落在唇线中段，唇线本身宽11.7mm），产品只用唇中点定轴。
 
 ## 4 认证（`scripts/ssf_certifier_rn2.py`，`assets/round-v2/round.pycert.json`）
