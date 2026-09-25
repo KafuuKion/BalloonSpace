@@ -87,6 +87,8 @@ SSF-Q67与第二批预览合入边界阻力集成分支（`wf_766bad41-15d`，�
 
 决策280至285已登记（提交`3e802b2`）：P3-A摩擦（280）、P3-C1层级与延迟加入（281）、P3-D1单气室气体（282）、三者集成（283）、边界迎风阻力BFD与增补A及Q62两个旋转设置项及其集成（284）、SSF-Q67批与其集成及第二批预览（285）。
 
+round颈部v2（Q72，`wf_2e427c1f-c95`，worktree`.claude/worktrees/v2-round-neck2-2026-09-25`）：B0-L17整体、平滑flare加近圆柱加圆滑收口、放气与normal颈管同长、max颈长17.0cm、结口折角已修，C1至C12过；独立核查发现normal态flare相对放气态超过λ_max（最高1.42λ_max）且normal到max有边收缩、normal态flare有S形拐点、预览(c)档有插值台阶与渲染小三角高光碎线，编排者未发给需求方，先派修复轨（`wf_c0c87c72-e9f`：flare按单调缩放比例从λ_std过渡到约1、只拉伸门与normal态λ_max门、内部点与小三角、平滑插值）。七形状同比例尺寸总图（normal与max，`shape-sizes-2026-09-25/figures-v2/`）已发给需求方，待其给出各形状整体缩放比例。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
