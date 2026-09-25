@@ -1,0 +1,19 @@
+preview notes-nozzle baseline default: 411 frames
+preview notes-nozzle kappa default: 411 frames
+preview notes-nozzle beta default: 411 frames
+preview notes-cursorRH baseline default: 411 frames
+preview notes-cursorRH kappa default: 411 frames
+preview notes-cursorRH beta default: 411 frames
+preview bunny-ear baseline default: 412 frames
+preview bunny-ear kappa default: 412 frames
+preview bunny-ear beta default: 412 frames
+preview round-neck baseline default: 480 frames
+preview round-neck kappa default: 480 frames
+preview round-neck beta default: 480 frames
+preview round-neck baseline low: 480 frames
+preview round-neck kappa low: 480 frames
+preview round-neck beta low: 480 frames
+preview round-neck baseline very-low: 480 frames
+preview round-neck kappa very-low: 480 frames
+preview round-neck beta very-low: 480 frames
+elapsed 39.2 s

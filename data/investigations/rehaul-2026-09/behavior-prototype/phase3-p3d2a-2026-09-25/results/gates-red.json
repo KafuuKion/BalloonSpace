@@ -1,0 +1,873 @@
+[
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.025 s (difference 1.217 s); n_std after 2 s rest f^lambda 0.4986..0.5016 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.0249999999999213,
+      "stdHi" : 0.50158408981677338,
+      "stdLo" : 0.49856493048805739
+    },
+    "pass" : true,
+    "setting" : "baseline x=0.0 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.025 s (difference 1.217 s); n_std after 2 s rest f^lambda 0.4986..0.5016 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.0249999999999213,
+      "stdHi" : 0.50158408978113522,
+      "stdLo" : 0.49856493051534728
+    },
+    "pass" : true,
+    "setting" : "baseline x=1e-06 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.025 s (difference 1.217 s); n_std after 2 s rest f^lambda 0.4986..0.5016 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.0249999999999213,
+      "stdHi" : 0.50158405417918039,
+      "stdLo" : 0.49856495777739956
+    },
+    "pass" : true,
+    "setting" : "baseline x=0.001 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.025 s (difference 1.217 s); n_std after 2 s rest f^lambda 0.4986..0.5016 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.0249999999999213,
+      "stdHi" : 0.50158053112035916,
+      "stdLo" : 0.49856765563199151
+    },
+    "pass" : true,
+    "setting" : "baseline x=0.1 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.025 s (difference 1.217 s); n_std after 2 s rest f^lambda 0.4986..0.5016 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.0249999999999213,
+      "stdHi" : 0.50156639798454095,
+      "stdLo" : 0.49857848011012451
+    },
+    "pass" : true,
+    "setting" : "baseline x=0.5 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "RED as required: synthetic mirror LF7 n_std spreads x=0.0: 0.500..0.504, x=1e-06: 0.500..0.504, x=0.001: 0.500..0.504, x=0.1: 0.500..0.504, x=0.5: 0.499..0.504 (far side at x = 0.1: f^lambda 0.500, design red: below 0.1); bunny LF7 n_std spreads x=0.0: 0.499..0.502, x=1e-06: 0.499..0.502, x=0.001: 0.499..0.502, x=0.1: 0.499..0.502, x=0.5: 0.499..0.502; LF6 10 s n_std 0.497..0.503",
+    "gate" : "R-LF1",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.171 s (difference 1.362 s); n_std after 2 s rest f^lambda 0.4937..0.5009 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.1708333333332464,
+      "stdHi" : 0.5009167750290755,
+      "stdLo" : 0.49366976150561603
+    },
+    "pass" : false,
+    "setting" : "baseline x=0.0 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.171 s (difference 1.362 s); n_std after 2 s rest f^lambda 0.4937..0.5009 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.1708333333332464,
+      "stdHi" : 0.50091677501444709,
+      "stdLo" : 0.49366976160182374
+    },
+    "pass" : false,
+    "setting" : "baseline x=1e-06 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.171 s (difference 1.362 s); n_std after 2 s rest f^lambda 0.4937..0.5009 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.1708333333332464,
+      "stdHi" : 0.50091676040058286,
+      "stdLo" : 0.49366985771269156
+    },
+    "pass" : false,
+    "setting" : "baseline x=0.001 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.171 s (difference 1.362 s); n_std after 2 s rest f^lambda 0.4937..0.5009 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.1708333333332464,
+      "stdHi" : 0.50091531172558212,
+      "stdLo" : 0.49367938534728334
+    },
+    "pass" : false,
+    "setting" : "baseline x=0.1 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "REPORT ONLY, ineffective on this geometry (review A8: the lip vertices lie inside the neck region, every path runs through the neck, so the offset does not change the allocation): nozzle source offset on the lip edge: ear open times L 5.808 s R 7.171 s (difference 1.362 s); n_std after 2 s rest f^lambda 0.4937..0.5009 (need 0.50 +- 0.003)",
+    "gate" : "R-LF1\/LF7",
+    "numbers" : {
+      "earL" : 5.8083333333333238,
+      "earR" : 7.1708333333332464,
+      "stdHi" : 0.5009094544995496,
+      "stdLo" : 0.4937179017979007
+    },
+    "pass" : false,
+    "setting" : "baseline x=0.5 cm",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "RED as required: synthetic mirror LF7 n_std spreads x=0.0: 0.500..0.504, x=1e-06: 0.500..0.504, x=0.001: 0.500..0.504, x=0.1: 0.500..0.504, x=0.5: 0.499..0.504 (far side at x = 0.1: f^lambda 0.500, design red: below 0.1); bunny LF7 n_std spreads x=0.0: 0.494..0.501, x=1e-06: 0.494..0.501, x=0.001: 0.494..0.501, x=0.1: 0.494..0.501, x=0.5: 0.494..0.501; LF6 10 s n_std 0.498..0.503",
+    "gate" : "R-LF1 (+ no standard-return offset)",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "NOT red: bunny left-ear cursor 10 s: EAR_R opens at A\/A_std 0.830 (design red: above 1.05), order EAR_L>BODY>EAR_R, n_std 0.500..0.500",
+    "gate" : "R-LF2",
+    "numbers" : {
+
+    },
+    "pass" : false,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: EAR_R opens at A\/A_std 0.851, order EAR_L>BODY>EAR_R, n_std 0.056..0.551 (the premium fade, not the saturation, keeps the far ear from being held past A_std)",
+    "gate" : "R-LF2 (+ no fade, no return offset)",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: notes nozzle 10 s order LH>BL>BR>RS+RH>LS, locality 0.030",
+    "gate" : "R-LF3",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: mu x1.5 over the bound: self-check margin -0.350 at h_ref, a segment of length h_ref refused true (at h = 1\/240 the bound holds again, since it scales with 1\/h)",
+    "gate" : "R-LF4",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: notes 3 s: RS+RH>LS>BL>BR>LH loc 0.588; 0.5 s: RS+RH>LS>BL>BR>LH loc 0.817; bunny 10 s: EAR_L>BODY>EAR_R loc 0.264, 3 s loc 0.394",
+    "gate" : "R-LF4b",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: h = 1\/60 without sub-steps: self-check refuses the segment true (LF9b red)",
+    "gate" : "R-LF4c",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: without delta: max |sum_t A_t(X_raw(f)) - A_row|\/A_row 2.88e-01 (LF3 needs 1e-12)",
+    "gate" : "R-LF5",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.568; first vent segment Lambda 1.0586; collapse order (first f^lambda < 0.2) LH 7.40s, LS 8.54s, BL 8.76s, BR 9.27s, RH 9.97s; near LH first true, far RH last true; blow-opens during venting 0 []; in box true; residual 4.43e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0585626751858475,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline notes overfilled at RH, vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.568; first vent segment Lambda 1.0586; collapse order (first f^lambda < 0.2) RH 8.26s, BR 8.59s, BL 9.13s, LS 9.50s, LH 9.78s; near RH first true, far LH last true; blow-opens during venting 0 []; in box true; residual 5.59e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0585626751858475,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline notes overfilled at RH, deflate at the RH cursor",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.571; first vent segment Lambda 1.0618; collapse order (first f^lambda < 0.2) EAR_L 7.62s, BODY 9.77s, EAR_R 9.96s; near EAR_L first true, far EAR_R last true; blow-opens during venting 0 []; in box true; residual 6.16e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0618459276248824,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline bunny overfilled at the nozzle, deflate at the ear",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [0, 3, 4], start Lambda-side max f^lambda 0.458; first vent segment Lambda 0.9245; collapse order (first f^lambda < 0.2) LH 6.92s, LS 9.10s, BL 9.66s; near LH first true, far RH last true; blow-opens during venting 0 []; in box true; residual 5.24e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.92451916443972548,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline notes front half way (F 0.30), vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [3], start Lambda-side max f^lambda 0.504; first vent segment Lambda 0.9945; collapse order (first f^lambda < 0.2) EAR_L 7.76s; blow-opens during venting 0 []; in box true; residual 5.41e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.99445994427109763,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [3], start Lambda-side max f^lambda 0.504; first vent segment Lambda 0.9802; collapse order (first f^lambda < 0.2) EAR_L 8.29s; blow-opens during venting 0 []; in box true; residual 5.60e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.98015539621731629,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [1], start Lambda-side max f^lambda 0.339; first vent segment Lambda 0.8688; collapse order (first f^lambda < 0.2) RH 6.19s; blow-opens during venting 0 []; in box true; residual 5.31e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.86884912483159682,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [1], start Lambda-side max f^lambda 0.339; first vent segment Lambda 0.8559; collapse order (first f^lambda < 0.2) RH 6.53s; blow-opens during venting 0 []; in box true; residual 5.78e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.85591634558370588,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.568; first vent segment Lambda 1.0584; collapse order (first f^lambda < 0.2) LH 7.39s, LS 8.61s, BL 8.77s, BR 9.82s, RH 9.97s; near LH first true, far RH last true; blow-opens during venting 0 []; in box true; residual 5.32e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0584140512862548,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa notes overfilled at RH, vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.568; first vent segment Lambda 1.0584; collapse order (first f^lambda < 0.2) RH 8.32s, BR 8.58s, BL 9.20s, LH 9.63s, LS 9.95s; near RH first true, far LH last false; blow-opens during venting 0 []; in box true; residual 5.32e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0584140512862548,
+      "opens" : 0
+    },
+    "pass" : false,
+    "setting" : "kappa notes overfilled at RH, deflate at the RH cursor",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.571; first vent segment Lambda 1.0617; collapse order (first f^lambda < 0.2) EAR_L 7.75s, BODY 9.75s, EAR_R 9.97s; near EAR_L first true, far EAR_R last true; blow-opens during venting 0 []; in box true; residual 5.36e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.061729766702491,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa bunny overfilled at the nozzle, deflate at the ear",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [0, 3], start Lambda-side max f^lambda 0.515; first vent segment Lambda 0.9965; collapse order (first f^lambda < 0.2) LH 7.92s, BL 9.66s; near LH first true, far RH last true; blow-opens during venting 0 []; in box true; residual 5.89e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.99651883686544052,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa notes front half way (F 0.30), vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [3], start Lambda-side max f^lambda 0.643; first vent segment Lambda 0.9698; collapse order (first f^lambda < 0.2) EAR_L 7.54s; blow-opens during venting 0 []; in box true; residual 7.13e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.96976056008226807,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [3], start Lambda-side max f^lambda 0.643; first vent segment Lambda 0.9526; collapse order (first f^lambda < 0.2) EAR_L 8.12s; blow-opens during venting 0 []; in box true; residual 6.66e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.95256636894300528,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [1], start Lambda-side max f^lambda 0.344; first vent segment Lambda 0.8699; collapse order (first f^lambda < 0.2) RH 6.40s; blow-opens during venting 0 []; in box true; residual 4.59e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.86985548032178039,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [1], start Lambda-side max f^lambda 0.344; first vent segment Lambda 0.8535; collapse order (first f^lambda < 0.2) RH 6.66s; blow-opens during venting 0 []; in box true; residual 5.75e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.85348455354579855,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "kappa notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.582; first vent segment Lambda 1.0769; collapse order (first f^lambda < 0.2) LS 5.62s, BL 6.41s, BR 7.77s, LH 8.61s, RH 9.82s; near LH first false, far RH last true; blow-opens during venting 0 []; in box true; residual 4.58e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0768628897522696,
+      "opens" : 0
+    },
+    "pass" : false,
+    "setting" : "beta notes overfilled at RH, vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.582; first vent segment Lambda 1.0769; collapse order (first f^lambda < 0.2) LS 5.68s, BR 6.45s, BL 7.85s, RH 8.49s, LH 9.80s; near RH first false, far LH last true; blow-opens during venting 0 []; in box true; residual 5.56e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0768628897522696,
+      "opens" : 0
+    },
+    "pass" : false,
+    "setting" : "beta notes overfilled at RH, deflate at the RH cursor",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [0, 1, 2, 3, 4, 5], start Lambda-side max f^lambda 0.585; first vent segment Lambda 1.0772; collapse order (first f^lambda < 0.2) EAR_L 5.43s, EAR_R 6.66s, BODY 9.47s; near EAR_L first true, far EAR_R last false; blow-opens during venting 0 []; in box true; residual 6.59e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 1.0771540791702392,
+      "opens" : 0
+    },
+    "pass" : false,
+    "setting" : "beta bunny overfilled at the nozzle, deflate at the ear",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [0, 1], start Lambda-side max f^lambda 0.432; first vent segment Lambda 0.7858; collapse order (first f^lambda < 0.2) LH 4.85s, RH 9.29s; near LH first true, far RH last true; blow-opens during venting 0 []; in box true; residual 4.77e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.78583743073288181,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "beta notes front half way (F 0.30), vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [3], start Lambda-side max f^lambda 0.517; first vent segment Lambda 0.8559; collapse order (first f^lambda < 0.2) EAR_L 0.07s; blow-opens during venting 1 [0]; in box true; residual 5.07e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.85593560884210174,
+      "opens" : 1
+    },
+    "pass" : false,
+    "setting" : "beta bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [3], start Lambda-side max f^lambda 0.517; first vent segment Lambda 0.8448; collapse order (first f^lambda < 0.2) EAR_L 7.60s; blow-opens during venting 0 []; in box true; residual 4.18e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.84484065962092747,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "beta bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "start open regions [1], start Lambda-side max f^lambda 0.348; first vent segment Lambda 0.7134; collapse order (first f^lambda < 0.2) RH 6.59s; blow-opens during venting 0 []; in box true; residual 6.01e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.71341848756275361,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "beta notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "start open regions [1], start Lambda-side max f^lambda 0.348; first vent segment Lambda 0.6754; collapse order (first f^lambda < 0.2) RH 6.89s; blow-opens during venting 0 []; in box true; residual 5.97e-16",
+    "gate" : "R-LF6\/LF11",
+    "numbers" : {
+      "firstLambda" : 0.67535636873466243,
+      "opens" : 0
+    },
+    "pass" : true,
+    "setting" : "beta notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "RED as required: blow-opens during venting: overfilled scenarios 0, partial scenarios 1 (baseline bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear: opens 0 [], first Lambda 0.9945; baseline bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle: opens 0 [], first Lambda 0.9802; baseline notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor: opens 0 [], first Lambda 0.8688; baseline notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle: opens 0 [], first Lambda 0.8559; kappa bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear: opens 0 [], first Lambda 0.9698; kappa bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle: opens 0 [], first Lambda 0.9526; kappa notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor: opens 0 [], first Lambda 0.8699; kappa notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle: opens 0 [], first Lambda 0.8535; beta bunny ear cursor to F 0.12 (ear full, rest closed), vent at the ear: opens 1 [0], first Lambda 0.8559; beta bunny ear cursor to F 0.12 (ear full, rest closed), vent at the nozzle: opens 0 [], first Lambda 0.8448; beta notes RH cursor to F 0.15 (RH full, rest closed), vent at the RH cursor: opens 0 [], first Lambda 0.7134; beta notes RH cursor to F 0.15 (RH full, rest closed), vent at the nozzle: opens 0 [], first Lambda 0.6754)",
+    "gate" : "R-LF6",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "blow-opens during the rests after a stopped vent 0 at 0 of 60 stop points",
+    "gate" : "R-LF6b\/LF11",
+    "numbers" : {
+      "opens" : 0,
+      "stops" : 60
+    },
+    "pass" : true,
+    "setting" : "baseline notes front half way (F 0.30) vented at the nozzle, stopped every 40 segments then 2 s rest",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "blow-opens during the rests after a stopped vent 0 at 0 of 120 stop points",
+    "gate" : "R-LF6b\/LF11",
+    "numbers" : {
+      "opens" : 0,
+      "stops" : 120
+    },
+    "pass" : true,
+    "setting" : "baseline notes overfilled at the nozzle, vented at the nozzle, stopped every 20 segments then 2 s rest",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "blow-opens during the rests after a stopped vent 0 at 0 of 60 stop points",
+    "gate" : "R-LF6b\/LF11",
+    "numbers" : {
+      "opens" : 0,
+      "stops" : 60
+    },
+    "pass" : true,
+    "setting" : "kappa notes front half way (F 0.30) vented at the nozzle, stopped every 40 segments then 2 s rest",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "blow-opens during the rests after a stopped vent 0 at 0 of 120 stop points",
+    "gate" : "R-LF6b\/LF11",
+    "numbers" : {
+      "opens" : 0,
+      "stops" : 120
+    },
+    "pass" : true,
+    "setting" : "kappa notes overfilled at the nozzle, vented at the nozzle, stopped every 20 segments then 2 s rest",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "blow-opens during the rests after a stopped vent 3 at 3 of 60 stop points: stop 1320 (F 0.208) opens [0]; stop 1360 (F 0.204) opens [0]; stop 1400 (F 0.200) opens [0]",
+    "gate" : "R-LF6b\/LF11",
+    "numbers" : {
+      "opens" : 3,
+      "stops" : 60
+    },
+    "pass" : false,
+    "setting" : "beta notes front half way (F 0.30) vented at the nozzle, stopped every 40 segments then 2 s rest",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "blow-opens during the rests after a stopped vent 3 at 3 of 120 stop points: stop 2100 (F 0.215) opens [0]; stop 2120 (F 0.208) opens [0]; stop 2140 (F 0.201) opens [0]",
+    "gate" : "R-LF6b\/LF11",
+    "numbers" : {
+      "opens" : 3,
+      "stops" : 120
+    },
+    "pass" : false,
+    "setting" : "beta notes overfilled at the nozzle, vented at the nozzle, stopped every 20 segments then 2 s rest",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "RED as required: rest after a stopped vent without the bound: 6 blow-opens over 540 stops (baseline notes front half way (F 0.30) vented at the nozzle: 0 blow-opens at 0 of 60 stops; baseline notes overfilled at the nozzle, vented at the nozzle: 0 blow-opens at 0 of 120 stops; kappa notes front half way (F 0.30) vented at the nozzle: 0 blow-opens at 0 of 60 stops; kappa notes overfilled at the nozzle, vented at the nozzle: 0 blow-opens at 0 of 120 stops; beta notes front half way (F 0.30) vented at the nozzle: 3 blow-opens at 3 of 60 stops; beta notes overfilled at the nozzle, vented at the nozzle: 3 blow-opens at 3 of 120 stops)",
+    "gate" : "R-LF6b",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 6.08e-04 vs L(1e-3 w) 6.08e-04 per m; theta and premium L 5.78e-03 vs 5.78e-03",
+    "gate" : "R-LF7\/LF8",
+    "numbers" : {
+      "L3" : 0.00060815177256450545,
+      "L6" : 0.00060815216547342309
+    },
+    "pass" : true,
+    "setting" : "baseline inside LH",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.41e-03 vs L(1e-3 w) 1.41e-03 per m; theta and premium L 1.30e-02 vs 1.30e-02",
+    "gate" : "R-LF7\/LF8",
+    "numbers" : {
+      "L3" : 0.0014065299816193456,
+      "L6" : 0.0014065336946045707
+    },
+    "pass" : true,
+    "setting" : "baseline across LH-LS",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 6.08e-04 vs L(1e-3 w) 6.08e-04 per m; theta and premium L 5.78e-03 vs 5.78e-03; crossing the boundary falls back to the nozzle (jump 3.15e-03 allowed), committed change 2.15e-04 vs the largest inside change 3.18e-03: true",
+    "gate" : "R-LF7\/LF8",
+    "numbers" : {
+      "L3" : 0.00060815162100215576,
+      "L6" : 0.00060815092991078922
+    },
+    "pass" : true,
+    "setting" : "baseline out of the balloon",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 4.11e+03 vs L(1e-3 w) 4.11e+00 per m; theta and premium L 1.90e+04 vs 1.91e+01",
+    "gate" : "R-LF7\/LF8",
+    "numbers" : {
+      "L3" : 4.1149942523229939,
+      "L6" : 4114.8723293279209
+    },
+    "pass" : false,
+    "setting" : "baseline across ear segments",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 7.04e-01 vs L(1e-3 w) 7.04e-01 per m; theta and premium L 6.07e+01 vs 6.07e+01",
+    "gate" : "R-LF7\/LF8",
+    "numbers" : {
+      "L3" : 0.70392801346642431,
+      "L6" : 0.7039349247980009
+    },
+    "pass" : true,
+    "setting" : "baseline across ear root",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "RED as required: largest L(1e-6 w)\/L(1e-3 w) on the boundary-crossing paths 1.00e+03 (a jump scales like 1\/eps)",
+    "gate" : "R-LF7",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 34.03% of the total (need <= 2%; before the fade window F < 0.40: 35.29%), max single-segment |d theta| 0.000 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.000, n_std 0.500..0.500",
+    "gate" : "R-LF8\/LF14",
+    "numbers" : {
+      "jump" : 0,
+      "share" : 0.34031870384375729
+    },
+    "pass" : false,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "RED as required: LH increment while trapped 34.03% (LF14 needs <= 2%)",
+    "gate" : "R-LF8",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 0.00% of the total (need <= 2%; before the fade window F < 0.40: 0.00%), max single-segment |d theta| 1.000 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 1.000, n_std 0.500..0.500",
+    "gate" : "R-LF8b\/LF14",
+    "numbers" : {
+      "jump" : 1,
+      "share" : 0
+    },
+    "pass" : false,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 8.67e-04 vs L(1e-3 w) 8.67e-04 per m; theta and premium L 5.71e-03 vs 5.71e-03",
+    "gate" : "R-LF8b\/LF8",
+    "numbers" : {
+      "L3" : 0.00086710987800787975,
+      "L6" : 0.00086721175920783473
+    },
+    "pass" : true,
+    "setting" : "baseline inside LH",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.88e-03 vs L(1e-3 w) 1.88e-03 per m; theta and premium L 1.45e-02 vs 1.45e-02",
+    "gate" : "R-LF8b\/LF8",
+    "numbers" : {
+      "L3" : 0.0018818807181570139,
+      "L6" : 0.0018818376909163789
+    },
+    "pass" : true,
+    "setting" : "baseline across LH-LS",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 1.28e-03 vs L(1e-3 w) 1.28e-03 per m; theta and premium L 5.68e-03 vs 5.68e-03; crossing the boundary falls back to the nozzle (jump 2.72e-03 allowed), committed change 1.34e-04 vs the largest inside change 2.81e-03: true",
+    "gate" : "R-LF8b\/LF8",
+    "numbers" : {
+      "L3" : 0.0012834780081576774,
+      "L6" : 0.001283489696580194
+    },
+    "pass" : true,
+    "setting" : "baseline out of the balloon",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 9.01e-03 vs L(1e-3 w) 9.01e-03 per m; theta and premium L 1.94e-02 vs 1.94e-02",
+    "gate" : "R-LF8b\/LF8",
+    "numbers" : {
+      "L3" : 0.00900820439610538,
+      "L6" : 0.0090082012221529579
+    },
+    "pass" : true,
+    "setting" : "baseline across ear segments",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "state mid-inflation, one 1\/240 s segment per cursor point: L(eps=1e-6 w) 9.66e-03 vs L(1e-3 w) 9.66e-03 per m; theta and premium L 6.04e+01 vs 6.04e+01",
+    "gate" : "R-LF8b\/LF8",
+    "numbers" : {
+      "L3" : 0.0096616492967910445,
+      "L6" : 0.0096616354940673218
+    },
+    "pass" : true,
+    "setting" : "baseline across ear root",
+    "shape" : "bunny"
+  },
+  {
+    "detail" : "RED as required: binary trap: largest single-segment theta change 1.000; LF8 largest L ratio 1.00e+00",
+    "gate" : "R-LF8b",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "RED as required: uniform placement through the 2.6 solve: largest spread of the region fills 0.457 (LF2 and LF2b need bitwise equal)",
+    "gate" : "R-LF12",
+    "numbers" : {
+
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "-"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 0.26% of the total (need <= 2%; before the fade window F < 0.40: 0.00%), max single-segment |d theta| 0.145 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.109, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.15",
+    "numbers" : {
+      "jump" : 0.14502270701967279,
+      "share" : 0.0026266709459527113
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 26.35% of the total (need <= 2%; before the fade window F < 0.40: 30.13%), max single-segment |d theta| 0.140 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.155, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.15",
+    "numbers" : {
+      "jump" : 0.15499128162627629,
+      "share" : 0.26345785407504474
+    },
+    "pass" : false,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 13.85% of the total (need <= 2%; before the fade window F < 0.40: 13.85%), max single-segment |d theta| 0.286 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.093, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.15",
+    "numbers" : {
+      "jump" : 0.28565705642974132,
+      "share" : 0.13851527854463164
+    },
+    "pass" : false,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 0.00% of the total (need <= 2%; before the fade window F < 0.40: 0.00%), max single-segment |d theta| 0.151 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.123, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.2",
+    "numbers" : {
+      "jump" : 0.15057722690351849,
+      "share" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 19.29% of the total (need <= 2%; before the fade window F < 0.40: 21.75%), max single-segment |d theta| 0.143 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.155, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.2",
+    "numbers" : {
+      "jump" : 0.15481090247594287,
+      "share" : 0.19285579429174882
+    },
+    "pass" : false,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 6.45% of the total (need <= 2%; before the fade window F < 0.40: 6.45%), max single-segment |d theta| 0.286 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.077, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.2",
+    "numbers" : {
+      "jump" : 0.28565705642974565,
+      "share" : 0.064456350792451308
+    },
+    "pass" : false,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 0.00% of the total (need <= 2%; before the fade window F < 0.40: 0.00%), max single-segment |d theta| 0.151 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.123, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.3",
+    "numbers" : {
+      "jump" : 0.1505772269035176,
+      "share" : 0
+    },
+    "pass" : true,
+    "setting" : "baseline",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 1.29% of the total (need <= 2%; before the fade window F < 0.40: 0.00%), max single-segment |d theta| 0.135 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.134, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.3",
+    "numbers" : {
+      "jump" : 0.1352355072305812,
+      "share" : 0.012904390494858127
+    },
+    "pass" : true,
+    "setting" : "kappa",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "(a) nozzle to F 0.25 then cursor RH: LH increment while trapped (theta >= 0.5) 0.00% of the total (need <= 2%; before the fade window F < 0.40: 0.00%), max single-segment |d theta| 0.286 (a flip is 1), n_std 0.500..0.500; (b) vent to 0.2 A_std and refill at the nozzle: max |d theta| 0.095, n_std 0.500..0.500",
+    "gate" : "diag-LF14 Pi_trap=0.3",
+    "numbers" : {
+      "jump" : 0.28565705642974504,
+      "share" : 0
+    },
+    "pass" : true,
+    "setting" : "beta",
+    "shape" : "notes"
+  },
+  {
+    "detail" : "notes nozzle 10 s order LH>RS+RH>BL>BR>LS, n_std 0.039..0.601; bunny ear 10 s order BODY>EAR_R>EAR_L, n_std 0.041..0.696; round nozzle n_std 0.024..0.578",
+    "gate" : "diag-literal",
+    "numbers" : {
+
+    },
+    "pass" : false,
+    "setting" : "kappa as written (no gating, no kappa fade)",
+    "shape" : "-"
+  },
+  {
+    "detail" : "notes nozzle 10 s order LH>RS+RH>BL>BR>LS, n_std 0.500..0.500; bunny ear 10 s order BODY>EAR_L>EAR_R, n_std 0.500..0.500; round nozzle n_std 0.500..0.500",
+    "gate" : "diag-literal",
+    "numbers" : {
+
+    },
+    "pass" : false,
+    "setting" : "beta as written (no gating)",
+    "shape" : "-"
+  },
+  {
+    "detail" : "notes nozzle 10 s order LH>LS>BL>BR>RS+RH, n_std 0.500..0.500; bunny ear 10 s order EAR_L>BODY>EAR_R, n_std 0.500..0.500; round nozzle n_std 0.071..0.525",
+    "gate" : "diag-literal",
+    "numbers" : {
+
+    },
+    "pass" : false,
+    "setting" : "baseline without the standard-return offset",
+    "shape" : "-"
+  }
+]
