@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -291,7 +291,7 @@
+         if settings.canRetreat && !r.isRemoving && !r.isPinned && layer == .normal && !disabled {
+             let coverLine = min(max(settings.coverageThreshold, 0.05), 1.0)
+             let engulfer = r.coverage >= coverLine ? r.coveringWindowID : nil
+-            let covered = engulfer != nil
++            let covered = engulfer != nil && s.lastSqueeze >= settings.squeezeThreshold
+             let crushed = r.areaDeficit >= settings.areaDeficitThreshold
+             if !(r.crowded || covered || crushed) {
+                 if r.areaDeficit < settings.areaDeficitThreshold * P3RetreatTiming.crushSchmittFraction {

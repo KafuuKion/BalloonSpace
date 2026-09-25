@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4728,7 +4728,6 @@
+@@ -4802,7 +4802,6 @@
      mutating func gasHold(_ direction: Int?, body: Int) {
          precondition(direction == nil || direction == 1 || direction == -1, "hold direction is +1, -1 or nil")
          _ = gasCommandCell(body)

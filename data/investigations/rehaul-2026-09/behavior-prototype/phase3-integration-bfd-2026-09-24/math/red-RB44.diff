@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3685,7 +3685,7 @@
+@@ -3724,7 +3724,7 @@
      /// grad theta carry the Gauss-Newton curvature; a zero-curvature term goes to baseGradient (A.2.6). A trial whose |z|
      /// fell below half of |z(x0)| is infeasible (energy +infinity, A.2.5).
      func contribution(positions: [Vec2], offset: Int, dofByParticle: [Int], target: Double, piece: OrientationPiece?) -> P3Contribution {

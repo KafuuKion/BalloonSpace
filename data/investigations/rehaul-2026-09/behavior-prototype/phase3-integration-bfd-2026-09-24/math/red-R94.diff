@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1065,7 +1065,7 @@
+@@ -1086,7 +1086,7 @@
          self.inputs = InputSchedule(holdMode: configuration.inputHoldMode, grabs: kernels.map(\.grab), at: 0.0)
          self.inputStartFills = kernels.map(\.fill)
          self.inputStartGrabs = kernels.map(\.grab)
 -        self.hands = HandInputs(holdMode: configuration.inputHoldMode, bodyCount: kernels.count, rotation: configuration.handRotation)
 +        self.hands = HandInputs(holdMode: true, bodyCount: kernels.count, rotation: configuration.handRotation)
          self.pairFilter = WorldPairFilter(layers: layers ?? Array(repeating: .normal, count: kernels.count))
+         self.retreat = WorldRetreat(bodyCount: kernels.count, seed: configuration.retreat?.seed ?? 0)
          self.quadratures = configuration.obstacles.map {
-             KinematicQuadrature(polyline: $0, spacing: configuration.kinematicQuadratureSpacing)

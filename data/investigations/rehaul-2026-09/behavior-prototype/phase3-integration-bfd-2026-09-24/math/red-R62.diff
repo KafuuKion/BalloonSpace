@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2626,7 +2626,7 @@
+@@ -2651,7 +2651,7 @@
              let kernel = bodies[b].kernel
              let f1 = kernel.fill, f0 = fills0[b]
              if f1 != f0 && !(self.gas.cell(b)?.onMolePath ?? false) {

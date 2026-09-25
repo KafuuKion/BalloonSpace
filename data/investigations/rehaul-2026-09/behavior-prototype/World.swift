@@ -2899,6 +2899,9 @@ struct World {
         }
         let unrecorded = trial.unrecordedGrabChange(grabs0: inputStartGrabs)
         precondition(unrecorded == nil, "a grab changes vertex or compliance only through a recorded event (body \(unrecorded ?? -1))")
+        // Phase 3 H: the separation drive terms of the piece and their work E_d(x0) - E_d(x1) (exact for the linear E_d).
+        let driveTerms = trial.pieceDrives
+        let driveWork = diagnostics.ledger ? driveTerms.reduce(0.0) { $0 + $1.energy(x0[$1.a], x0[$1.b]) - $1.energy(x[$1.a], x[$1.b]) } : .nan
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
@@ -2912,8 +2915,6 @@ struct World {
         let frictionDissipation = diagnostics.ledger ? trial.frictionDissipation(friction, x1: x, external: frames1, h: h) : .nan
         let frictionInputWork = diagnostics.ledger ? trial.frictionInputWork(friction, x1: x, external: frames1, h: h) : .nan
         let gasWork = diagnostics.ledger ? trial.gasInputWork(x1: x, h: h, inputs: gasPiece) : .nan
-        let driveTerms = trial.pieceDrives
-        let driveWork = diagnostics.ledger ? driveTerms.reduce(0.0) { $0 + $1.energy(x0[$1.a], x0[$1.b]) - $1.energy(x[$1.a], x[$1.b]) } : .nan
         let ledgerCPU = diagnostics.ledger ? Kernel.cpuSeconds(since: ledgerStarted) : 0.0
         for b in trial.bodies.indices {
             var state = trial.bodies[b].kernel.state

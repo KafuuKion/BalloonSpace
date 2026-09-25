@@ -1,6 +1,6 @@
 --- a/WorldTests.swift
 +++ b/WorldTests.swift
-@@ -4485,7 +4485,7 @@
+@@ -4486,7 +4486,7 @@
          }
          try expect(minimum >= -1e-15, "F3 load \(load): frictionDissipation >= 0: \(minimum)")
          if load < 1.0 {

@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5217,7 +5217,7 @@
+             let lag = drive.speed * h - (term.separation(y[a], y[b]) - term.start)
+             let reduced = massA * massB / (massA + massB)
+             term.force = min(max(reduced * lag / (h * h), 0.0), cap)
+-            return term.force > 0.0 ? term : nil
++            return term.force < 0.0 ? term : nil
+         }
+     }
+ 

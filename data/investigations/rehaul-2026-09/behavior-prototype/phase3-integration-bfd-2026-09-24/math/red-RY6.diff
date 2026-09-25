@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3923,7 +3923,7 @@
+@@ -3962,7 +3962,7 @@
              var turn = 0.0
              for (k, p) in hold.particles.enumerated() { turn += Vec2.dot(gradient[k], x1[b][p] - x0[b][p]) }
              work += (torque.spring + torque.damping) * piece.targetStep

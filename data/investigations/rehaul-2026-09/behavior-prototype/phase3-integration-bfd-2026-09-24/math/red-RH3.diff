@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -3014,6 +3014,7 @@
+             ))
+             guard splitDepth < configuration.maxSplitDepth else { return record }
+             splits.append(record.reason)
++            if configuration.retreat != nil { for b in bodies.indices { setLayer(.back, body: b) } }
+             if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits, failed: &failed) { return record }
+             return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits, failed: &failed)
+         }

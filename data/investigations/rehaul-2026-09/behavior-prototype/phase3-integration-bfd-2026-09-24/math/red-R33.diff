@@ -1,11 +1,11 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2810,7 +2810,7 @@
+@@ -2836,7 +2836,7 @@
                      - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
              }
          }
 -        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
 +        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity) }
+         // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
+         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
          var seedRounds = 0
-         var seedConstraints: [WorldSeedConstraint] = []
-         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {

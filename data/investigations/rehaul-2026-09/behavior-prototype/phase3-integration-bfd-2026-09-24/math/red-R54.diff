@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1024,7 +1024,6 @@
+@@ -1045,7 +1045,6 @@
                  throw WorldInputError.nonUniformShearModulus(body: index)
              }
              guard kernel.grab?.compliance != 0.0 else { throw WorldInputError.zeroComplianceGrab(body: index) }

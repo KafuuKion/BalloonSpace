@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5385,6 +5385,7 @@
+             if result.layer != readings.layer { setLayer(WorldLayer(result.layer), body: b) }
+         }
+         retreat.pending = frame
++        _ = commitRetreatFrame()
+     }
+ 
+     /// Commits the pending controller frame (called on the trial of the first committed piece of the frame).

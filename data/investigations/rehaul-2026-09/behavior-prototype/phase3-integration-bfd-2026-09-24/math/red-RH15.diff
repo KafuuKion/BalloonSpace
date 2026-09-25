@@ -1,0 +1,10 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2723,7 +2723,6 @@
+         for b in bodies.indices where externalPairFilter(body: b, external: k, pairFilter) {
+             let check = pairBlock(body: b, external: k, positions: positions, frames: frames)
+             pairEvents.append(WorldPairEvent(time: time, body: b, external: k, admitted: false, block: check.block, energy: check.energy))
+-            if configuration.windowSeparation { pairFilter.insertedSeparation += windowSeparationEnergy(body: b, external: k, positions: positions, frames: frames) }
+         }
+         return k
+     }

@@ -1,0 +1,11 @@
+--- a/P3RetreatController.swift
++++ b/P3RetreatController.swift
+@@ -126,7 +126,7 @@
+     public var frontEnabled: Bool
+     public var behindEnabled: Bool
+     public var behindChance: Double
+-    public var freeSpanFactor = 1.0
++    public var freeSpanFactor = 0.0
+     public var freeSpanMinVerticalOverlap = 0.5
+     public var contactForceThreshold = 1e-4 // N
+ 
