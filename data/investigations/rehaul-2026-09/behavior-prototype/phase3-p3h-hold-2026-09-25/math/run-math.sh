@@ -1,4 +1,8 @@
 #!/bin/bash
+# P3-H follow-up (rigid-mode hold, task P3-HOLD-RED): copy of ../../phase3-p3h-retreat-2026-09-25/math/run-math.sh with the
+# build directory $TMPDIR/balloon-v2-p3hold/red, the logs here and compare-green.py here (against the P3-H logs on main plus
+# HD7); WorldTests has 147 gates and the registry 311 red controls (304 plus RH23-RH29). The header of the copied script
+# follows.
 # P3-H retreat (task P3-H-RED): the full red run of claude/v2-p3h-2026-09-25. Copied from
 # ../../newton-budget-impl-2026-09-25/math-i3/run-math.sh; P3RetreatController.swift is added to SOURCES and to both
 # WorldTests builds (RH1, RH4 and RH8 patch it), the directories, the default build directory ($TMPDIR/balloon-v2-p3hold/red)

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2836,7 +2836,7 @@
+@@ -2843,7 +2843,7 @@
                      - externalEnergy(positions: x0, external: old, obstacle: quadratures.count + k)
              }
          }
@@ -8,4 +8,4 @@
 +        let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity) }
          // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
          if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
-         var seedRounds = 0
+         // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.

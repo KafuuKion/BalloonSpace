@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3203,7 +3203,7 @@
+@@ -3219,7 +3219,7 @@
      /// masses, added mass included) and gravity magnitude g: k, c and the common cap F = F_d = max(2 N, 1 x M g).
      static func defaultCoefficients(mass: Double, gravity: Double) -> (stiffness: Double, damping: Double, cap: Double) {
          let omega = angularFrequency

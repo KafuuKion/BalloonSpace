@@ -1585,7 +1585,7 @@ struct World {
     /// assemblies of the ledger (design 5.4), where the segment start equals the evaluated state.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
-        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true, hold: Bool = false
+        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -1652,7 +1652,7 @@ struct World {
         }
         addHandTerms(layout: layout, positions: positions, to: &total)
         addSeparationTerms(layout: layout, positions: positions, to: &total)
-        if hold { addRetreatHoldTerms(layout: layout, positions: positions, to: &total) }
+        addRetreatHoldTerms(layout: layout, positions: positions, to: &total)
         if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
         return (total, counts)
     }
@@ -1773,7 +1773,7 @@ struct World {
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil
         func energy(_ trial: [Vec2]) -> Double {
-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, hold: true).system.energy
+            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction).system.energy
         }
         func record(_ accepted: [Vec2]) {
             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
@@ -1791,7 +1791,7 @@ struct World {
         // convergence, a stall or a failed factorization, so a solve that uses all C outers has not converged.
         for outerIteration in 0..<configuration.outerIterationCap {
             let cpuStarted = clock()
-            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, hold: true)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
             carried = nil
             var convergence = (correction: Double.nan, byBody: [Double](), slip: Double.nan, ratio: Double.nan, decrement: Double.nan)
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
@@ -1883,7 +1883,7 @@ struct World {
                 var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
                 while acceptedScale >= Double.ulpOfOne {
                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, hold: true)
+                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
                     let trialEnergy = trialAssembly.system.energy
                     if trialEnergy.isFinite && trialEnergy < system.energy {
                         acceptedPositions = trial
@@ -2911,7 +2911,10 @@ struct World {
         // Phase 3 H: the separation drive terms of the piece and their work E_d(x0) - E_d(x1) (exact for the linear E_d).
         let driveTerms = trial.pieceDrives
         let driveWork = diagnostics.ledger ? driveTerms.reduce(0.0) { $0 + $1.energy(x0[$1.a], x0[$1.b]) - $1.energy(x[$1.a], x[$1.b]) } : .nan
+        // P3-H follow-up: the hold terms leave the trial before the ledger's assemblies (a dissipation potential, booked
+        // only as its own row grad E_hold(x1).(x1 - x0)).
         let holdTerms = trial.pieceHolds
+        trial.pieceHolds = []
         let holdDissipation = diagnostics.ledger ? holdTerms.reduce(0.0) { $0 + $1.dissipation(x[$1.body]) } : .nan
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
@@ -2947,7 +2950,6 @@ struct World {
         trial.hands.commitPiece()
         let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
         trial.pieceDrives = []
-        trial.pieceHolds = []
         let retreatEvents = trial.commitRetreatFrame()
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
@@ -5020,9 +5022,8 @@ extension WorldSegmentDiagnostic {
     /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
     /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
     var ledgerDissipation: Double {
-        let dissipation = dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
-        // P3-H follow-up: the rigid-mode hold (only when a hold term acted, so every earlier piece is bitwise unchanged).
-        return retreatHolds > 0 ? dissipation + retreatHoldDissipation : dissipation
+        dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+            + (retreatHolds > 0 ? retreatHoldDissipation : 0.0) // P3-H follow-up: the rigid-mode hold (x + 0 is x otherwise)
     }
 }
 

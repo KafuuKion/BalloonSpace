@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3686,7 +3686,7 @@
+@@ -3702,7 +3702,7 @@
          let sign: Double = delta > 0.0 ? 1.0 : (delta < 0.0 ? -1.0 : 0.0)
          let energy = Huber.value(rho, stiffness: k.stiffness, cap: k.torqueCap)
          let slope = Huber.slope(rho, stiffness: k.stiffness, cap: k.torqueCap) * sign * cosHalf

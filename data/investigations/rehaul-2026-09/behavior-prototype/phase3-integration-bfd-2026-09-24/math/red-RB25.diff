@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3833,7 +3833,7 @@
+@@ -3849,7 +3849,7 @@
          let locking = HandKind.allCases.filter { effective($0, body: b) != nil && !rotation.allows($0) }
          var hold = orientation[b]
          if locking.isEmpty {

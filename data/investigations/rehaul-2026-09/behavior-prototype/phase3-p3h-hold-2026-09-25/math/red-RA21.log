@@ -1,0 +1,4 @@
+W61 pieces=260 checked=216 worstRestartMove=1.5552172865231574e-08m worstSlipChange=5.72080244287676e-10m maxOuter=2 groundY=-0.5983831937016753
+W61-work pieceMaxOuter=23 pieceTotalOuter=1306
+PASS W61 rounding-floor convergence in the treble max landing
+RESULT passed=1 failed=0 total=1

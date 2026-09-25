@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4355,7 +4355,7 @@
+@@ -4371,7 +4371,7 @@
          k < configuration.obstacles.count ? !filter.removing[b] : filter.layers[b] == configuration.windows[k - configuration.obstacles.count].layer
      }
  

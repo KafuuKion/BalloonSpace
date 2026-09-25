@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5061,7 +5061,7 @@
+     func weight(elapsed: Double) -> Double {
+         guard elapsed < duration else { return 0.0 }
+         let fadeStart = duration * (1.0 - fadeShare)
+-        guard elapsed > fadeStart, fadeShare > 0.0 else { return 1.0 }
++        guard elapsed > fadeStart, fadeShare > 1.0 else { return 1.0 }
+         let u = (elapsed - fadeStart) / (duration - fadeStart)
+         return 1.0 - u * u * (3.0 - 2.0 * u)
+     }

@@ -1,0 +1,13 @@
+--- a/World.swift
++++ b/World.swift
+@@ -5102,8 +5102,8 @@
+         self.inertia = inertia
+         shares = free.map { p in (p, 1.0 / state.inverseMasses[p] / mass, (x0[p] - centroid).perpendicularCCW * (1.0 / (state.inverseMasses[p] * inertia))) }
+         start = x0
+-        targetDisplacement = hold.velocity * h
+-        targetRotation = hold.angularVelocity * h
++        targetDisplacement = hold.velocity * 0.0
++        targetRotation = hold.angularVelocity * 0.0
+         translationCoefficient = weight * rate * mass / h
+         rotationCoefficient = weight * rate * inertia / h
+     }

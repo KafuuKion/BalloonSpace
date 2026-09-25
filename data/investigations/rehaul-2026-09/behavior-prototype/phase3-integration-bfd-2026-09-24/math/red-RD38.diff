@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4862,7 +4862,7 @@
+@@ -4878,7 +4878,7 @@
          var loss = 0.0, outflow = 0.0
          for b in bodies.indices {
              guard var cell = gas.cell(b), cell.onMolePath else { continue }

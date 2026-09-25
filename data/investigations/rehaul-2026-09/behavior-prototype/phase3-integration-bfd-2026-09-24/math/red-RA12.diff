@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2912,7 +2912,7 @@
+@@ -2926,7 +2926,7 @@
              ? trial.inputWork(x0: x0, x1: x, h: h, fills0: inputStartFills, grabs0: inputStartGrabs)
              : (gas: .nan, hand: .nan)
          let handRecord = trial.handRecord(x0: x0, x1: x)

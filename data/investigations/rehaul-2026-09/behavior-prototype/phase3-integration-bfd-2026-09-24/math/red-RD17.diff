@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4774,7 +4774,6 @@
+@@ -4790,7 +4790,6 @@
      mutating func gasRamp(body: Int, to target: WorldGasTarget) {
          let cell = gasCommandCell(body)
          let settings = gas.settings

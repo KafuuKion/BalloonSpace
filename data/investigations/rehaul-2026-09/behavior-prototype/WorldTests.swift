@@ -7575,7 +7575,7 @@ private func unifiedLedgerRows(_ s: WorldSegmentDiagnostic) -> [(String, Double)
      ("massOutflowKinetic", s.gas?.massOutflowKinetic ?? 0.0), ("dragDissipation", s.dragDissipation),
      ("materialDissipation", s.materialDissipation), ("frictionDissipation", s.frictionDissipation),
      ("handDissipation", s.handDissipation), ("massAccretionLoss", s.gas?.massAccretionLoss ?? 0.0),
-     ("separationDriveWork", s.separationDriveWork)]
+     ("separationDriveWork", s.separationDriveWork), ("retreatHoldDissipation", s.retreatHoldDissipation)]
 }
 
 /// One fixture's ledger: the residual, the sum of every row and the pieces that both switch a pair state and build friction
@@ -11266,6 +11266,274 @@ private func testHD1SqueezeRetreatAndReturn() throws {
     print("HD1 onset=\(onset) retreat=\(trigger) (t=\(records[trigger].start)s) return=\(back) (t=\(records[back].start)s) events=\(names) \(switchCheck) storedDropAtPeak=\(storedBefore - storedAfter) peakKineticGain=\(gained) switchFrameResiduals(8,16,32 substeps)=\(residuals) controlSlider100=\(control) heightRatioBeforeReturn=\(qBeforeReturn) changesPerSecond=\(2.0 / duration)")
 }
 
+/// HD7 readings of one squeeze-retreat release of the retreat disc (P3-H follow-up, Q77), over `window` seconds after
+/// the switch frame start: peak mass-centroid speed and per-frame mass-centroid displacement (all frames, and from the
+/// third frame on), rise of the highest point above its resting height, rise of the mass centroid over its height at the
+/// switch against the natural rise to the resting centroid, the stored excess decay to 10 % (over the resting state, from
+/// the committed state before the switch less the removed window potential), the height back to 0.95 of the free height,
+/// the hold pieces and the end state.
+private struct HoldRelease {
+    var trigger = -1
+    var qAtTrigger = 0.0
+    var peakCentroidSpeed = 0.0
+    var maxFrameCentroidStep = 0.0
+    var burstSteps: [Double] = []
+    var laterPeakSpeed = 0.0
+    var laterMaxStep = 0.0
+    var apexRise = -Double.infinity
+    var centroidRise = -Double.infinity
+    var naturalRise = 0.0
+    var decayTo10 = Double.nan
+    var heightBack95 = Double.nan
+    var holdPieces = 0
+    var firstHoldPiece = -1
+    var lastHoldFrame = -1
+    var storedExcess = 0.0
+    var restCentroid = Vec2.zero
+    var endCentroid = Vec2.zero
+    var endSpeed = 0.0
+    var holdStart: WorldRetreatHoldState?
+    var switchRigid: (velocity: Vec2, angular: Double) = (.zero, 0.0)
+    var maxOuter = 0
+}
+
+private func freeCentroid(_ state: ParticleState) -> Vec2 {
+    var m = 0.0, c = Vec2.zero
+    for (i, inv) in state.inverseMasses.enumerated() where inv > 0.0 { m += 1.0 / inv; c += state.positions[i] / inv }
+    return c / m
+}
+
+private func freeCentroidVelocity(_ state: ParticleState) -> Vec2 {
+    var m = 0.0, v = Vec2.zero
+    for (i, inv) in state.inverseMasses.enumerated() where inv > 0.0 { m += 1.0 / inv; v += state.velocities[i] / inv }
+    return v / m
+}
+
+/// The HD7 press: `pressWorld` (window 1 m/s down to `holdBottom`, held past the run) with gravity and the given hold.
+private func holdPressWorld(squeeze: Double, holdBottom: Double, hold: WorldRetreatHold?) throws -> World {
+    let world = try pressWorld(squeeze: squeeze, holdBottom: holdBottom, liftAt: 2.0)
+    var configuration = world.configuration
+    configuration.retreat?.hold = hold
+    return try World(bodies: world.bodies.map(\.kernel), configuration: configuration)
+}
+
+private func holdRelease(squeeze: Double, holdBottom: Double, hold: WorldRetreatHold?, window: Double = 1.2) throws -> HoldRelease {
+    var world = try holdPressWorld(squeeze: squeeze, holdBottom: holdBottom, hold: hold)
+    var out = HoldRelease()
+    let restTop = world.bodies[0].kernel.state.positions.map(\.y).max()!
+    let restStored = world.storedEnergy(positions: world.bodies.map(\.kernel.state.positions))
+    out.restCentroid = freeCentroid(world.bodies[0].kernel.state)
+    var releaseTime = 0.0, releaseCentroid = Vec2.zero
+    var frame = 0
+    while out.trigger < 0 || world.time - releaseTime < window - 1e-9 {
+        try expect(frame < 400, "HD7: slider \(squeeze) must retreat")
+        let before = world.bodies[0].kernel.state
+        let c0 = freeCentroid(before)
+        let x0 = world.bodies.map(\.kernel.state.positions)
+        let stored0 = out.trigger < 0 ? world.storedEnergy(positions: x0) : 0.0
+        let r = try retreatFrames(&world, frames: 1, gravity: hGravity, label: "HD7 slider \(squeeze)")[0]
+        let state = world.bodies[0].kernel.state
+        let c1 = freeCentroid(state)
+        let holdPieces = r.result.segments.filter { $0.retreatHolds > 0 }.count
+        if out.trigger < 0, r.events.contains(where: { eventName($0).hasPrefix("retreat") }) {
+            out.trigger = frame
+            out.qAtTrigger = r.state.lastSqueeze
+            releaseTime = r.start
+            releaseCentroid = c0
+            out.naturalRise = out.restCentroid.y - c0.y
+            out.storedExcess = stored0 + r.result.segments[0].releaseEnergy - restStored
+            out.holdStart = world.retreat.holds[0]
+            out.switchRigid = WorldRetreatHoldTerm.rigidVelocities(before)
+            out.firstHoldPiece = r.result.segments.firstIndex { $0.retreatHolds > 0 } ?? -1
+        }
+        frame += 1
+        guard out.trigger >= 0 else {
+            try expect(holdPieces == 0, "HD7: no hold before the retreat")
+            continue
+        }
+        let t = r.start + frameDt - releaseTime
+        out.holdPieces += holdPieces
+        if holdPieces > 0 { out.lastHoldFrame = frame - 1 - out.trigger }
+        out.maxOuter = max(out.maxOuter, r.result.segments.map(\.maximumOuterIterations).max() ?? 0)
+        let stored = world.storedEnergy(positions: [state.positions])
+        if out.decayTo10.isNaN && stored - restStored <= 0.1 * out.storedExcess { out.decayTo10 = t }
+        let height = state.positions.map(\.y).max()! - state.positions.map(\.y).min()!
+        if out.heightBack95.isNaN && height >= 0.95 * 0.3 { out.heightBack95 = t }
+        let speed = freeCentroidVelocity(state).length, step = (c1 - c0).length
+        out.peakCentroidSpeed = max(out.peakCentroidSpeed, speed)
+        out.maxFrameCentroidStep = max(out.maxFrameCentroidStep, step)
+        if frame - 1 - out.trigger < 2 { out.burstSteps.append(step) } else {
+            out.laterPeakSpeed = max(out.laterPeakSpeed, speed)
+            out.laterMaxStep = max(out.laterMaxStep, step)
+        }
+        out.apexRise = max(out.apexRise, state.positions.map(\.y).max()! - restTop)
+        out.centroidRise = max(out.centroidRise, c1.y - releaseCentroid.y)
+        out.endCentroid = c1
+        out.endSpeed = speed
+    }
+    return out
+}
+
+/// Independent closed form of the hold term (HD7 (a)): p, q from the masses and x0 directly, E = w k/(2h)[M|p - V h|^2 +
+/// I0 (q - w* h)^2].
+private func holdClosedForm(x: [Vec2], x0: [Vec2], inverseMasses: [Double], velocity: Vec2, angular: Double, weight: Double, rate: Double, h: Double) -> Double {
+    var mass = 0.0, c0 = Vec2.zero
+    for (i, inv) in inverseMasses.enumerated() where inv > 0.0 { mass += 1.0 / inv; c0 += x0[i] / inv }
+    c0 = c0 / mass
+    var inertia = 0.0
+    for (i, inv) in inverseMasses.enumerated() where inv > 0.0 { inertia += (x0[i] - c0).lengthSquared / inv }
+    var p = Vec2.zero, q = 0.0
+    for (i, inv) in inverseMasses.enumerated() where inv > 0.0 {
+        let d = x[i] - x0[i]
+        p += d / (inv * mass)
+        q += Vec2.cross(x0[i] - c0, d) / (inv * inertia)
+    }
+    let dp = p - velocity * h, dq = q - angular * h
+    return 0.5 * weight * rate / h * (mass * dp.lengthSquared + inertia * dq * dq)
+}
+
+private func testHD7RigidModeHold() throws {
+    // P3-H follow-up (Q77, replacing Q58 item 18): after a squeeze, crush or cover retreat the ball's rigid modes are held
+    // at their values at the retreat (rate k, window T, weight 1 - smoothstep(t/T)) and only the deformation recovers.
+    let hold = WorldRetreatHold.standard
+    var report: [String] = []
+    // (a) The term: closed form, exact quadratic model of its three rows, dissipation grad E(x1).(x1 - x0), deformation
+    // modes free (a displacement with p = q = 0 leaves E and gives no gradient along it), the weight.
+    do {
+        let disc = try retreatDisc(center: Vec2(x: 0.03, y: 0.2))
+        var state = disc.state
+        let x0 = state.positions
+        var seed: UInt64 = 7
+        func noise() -> Double {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            return Double(seed >> 11) / Double(1 << 53) * 2.0 - 1.0
+        }
+        state.velocities = x0.map { Vec2(x: 0.2 + 0.05 * noise() - 0.6 * ($0.y - 0.2), y: -0.1 + 0.05 * noise() + 0.6 * ($0.x - 0.03)) }
+        let rigid = WorldRetreatHoldTerm.rigidVelocities(state)
+        let holdState = WorldRetreatHoldState(start: 0.0, velocity: rigid.velocity, angularVelocity: rigid.angular, reason: .squeeze)
+        let h = 1.0 / 240.0, weight = 0.7
+        guard let term = WorldRetreatHoldTerm(body: 0, state: state, x0: x0, hold: holdState, weight: weight, rate: hold.rate, h: h) else { throw TestFailure.assertion("HD7 (a): no term") }
+        let x = x0.map { $0 + Vec2(x: 1e-3 * noise(), y: 1e-3 * noise()) }
+        let closed = holdClosedForm(x: x, x0: x0, inverseMasses: state.inverseMasses, velocity: rigid.velocity, angular: rigid.angular, weight: weight, rate: hold.rate, h: h)
+        let dofs = x0.indices.map { 2 * $0 }
+        let contribution = term.evaluate(positions: x, offset: 0, dofByParticle: dofs)
+        try expect(abs(term.energy(x) - closed) <= 1e-12 * closed && abs(contribution.energy - closed) <= 1e-12 * closed && contribution.rows.count == 3,
+                   "HD7 (a): energy \(term.energy(x)) / \(contribution.energy) vs closed form \(closed)")
+        let gradient = contribution.denseGradient(dofCount: 2 * x0.count)
+        let d = x0.map { _ in Vec2(x: 1e-4 * noise(), y: 1e-4 * noise()) }
+        let flat = d.flatMap { [$0.x, $0.y] }
+        var model = 0.0
+        for row in contribution.rows {
+            let jd = row.jacobian.reduce(0.0) { $0 + $1.value * flat[$1.dof] }
+            model += 0.5 * row.secondDerivative * jd * jd
+        }
+        let shifted = zip(x, d).map { $0 + $1 }
+        let linear = zip(gradient, flat).reduce(0.0) { $0 + $1.0 * $1.1 }
+        let quadratic = holdClosedForm(x: shifted, x0: x0, inverseMasses: state.inverseMasses, velocity: rigid.velocity, angular: rigid.angular, weight: weight, rate: hold.rate, h: h) - closed - linear - model
+        try expect(abs(quadratic) <= 1e-9 * (abs(linear) + model), "HD7 (a): the rows must be the exact quadratic model: remainder \(quadratic), linear \(linear), model \(model)")
+        let delta = zip(x, x0).map { ($0 - $1) }.flatMap { [$0.x, $0.y] }
+        let dissipation = zip(gradient, delta).reduce(0.0) { $0 + $1.0 * $1.1 }
+        try expect(abs(term.dissipation(x) - dissipation) <= 1e-10 * abs(dissipation), "HD7 (a): dissipation \(term.dissipation(x)) vs grad E . dx \(dissipation)")
+        // A deformation: the displacement minus its mass-weighted translation and linearized rotation (p = q = 0).
+        let modes = term.modes { x0[$0] + d[$0] }
+        let m = term.shares
+        var deformation = d
+        let c0 = freeCentroid(disc.state)
+        for entry in m { deformation[entry.particle] = d[entry.particle] - modes.p - (x0[entry.particle] - c0).perpendicularCCW * modes.q }
+        let free = term.modes { x0[$0] + deformation[$0] }
+        let along = zip(gradient, deformation.flatMap { [$0.x, $0.y] }).reduce(0.0) { $0 + $1.0 * $1.1 }
+        let base = term.energy(x)
+        let moved = term.energy(zip(x, deformation).map { $0 + $1 })
+        try expect(free.p.length <= 1e-15 && abs(free.q) <= 1e-12 && abs(moved - base) <= 1e-12 * base && abs(along) <= 1e-9 * abs(linear),
+                   "HD7 (a): deformation modes must be free: p \(free.p) q \(free.q) dE \(moved - base) grad . d \(along)")
+        let weights = [0.0, 0.25, 0.5, 0.75, 1.0, 1.2].map { hold.weight(elapsed: $0 * hold.duration) }
+        try expect(weights[0] == 1.0 && abs(weights[2] - 0.5) <= 1e-15 && weights[4] == 0.0 && weights[5] == 0.0 && weights[1] > weights[2] && weights[2] > weights[3]
+                   && abs(hold.weight(elapsed: 1e-6) - 1.0) <= 1e-10 && hold.weight(elapsed: hold.duration - 1e-6) <= 1e-10,
+                   "HD7 (a): weight 1 - smoothstep(t/T): \(weights)")
+        report.append("(a) closedForm=\(closed) quadraticRemainder=\(quadratic) deformationDE=\(moved - base) weights=\(weights)")
+    }
+    // (b) Squeeze releases at sliders 20, 50, 80 (q about 0.3, 0.6, 0.83), gravity, the window held on: with the hold the
+    // disc recovers on the ground and stays; without it (the P3-H control) it is thrown up.
+    for (slider, bottom) in [(20.0, 0.21), (50.0, 0.12), (80.0, 0.05)] {
+        let on = try holdRelease(squeeze: slider, holdBottom: bottom, hold: hold)
+        let off = try holdRelease(squeeze: slider, holdBottom: bottom, hold: nil)
+        try expect(on.trigger == off.trigger && on.trigger >= 0, "HD7 slider \(slider): the hold must not change the retreat frame: \(on.trigger) vs \(off.trigger)")
+        // The hold starts at the switch frame's first piece with the committed rigid velocities, lasts T and ends.
+        let start = on.holdStart
+        try expect(start != nil && start!.velocity == on.switchRigid.velocity && start!.angularVelocity == on.switchRigid.angular && on.firstHoldPiece == 0 && start!.reason == .squeeze,
+                   "HD7 slider \(slider): hold start \(String(describing: start)), rigid velocities at the switch \(on.switchRigid), first hold piece \(on.firstHoldPiece)")
+        let expectedFrames = framesToReach(hold.duration)
+        try expect(abs(on.lastHoldFrame - expectedFrames) <= 1 && off.holdPieces == 0, "HD7 slider \(slider): the hold must end after T: last hold frame \(on.lastHoldFrame), expected \(expectedFrames)")
+        // No throw: the top does not rise over its resting height, the centroid only rises to its resting height, and the
+        // disc ends at rest where it was (the centroid within 5 mm of its rest, slower than 0.05 m/s).
+        try expect(on.apexRise <= 0.005 && on.centroidRise <= on.naturalRise + 0.005, "HD7 slider \(slider): apex rise \(on.apexRise) m (<= 5 mm), centroid rise \(on.centroidRise) m vs natural \(on.naturalRise) m")
+        try expect((on.endCentroid - on.restCentroid).length <= 0.006 && on.endSpeed <= 0.05, "HD7 slider \(slider): end centroid \(on.endCentroid) vs rest \(on.restCentroid), speed \(on.endSpeed)")
+        // Speed and per-frame displacement: from the third frame after the switch at most 1.5 m/s and 5 mm; the first two
+        // frames carry the squashed disc's own re-expansion off the ground (its bottom cannot move, so the mass centroid
+        // follows the top), which the hold cuts to at most 0.8 of the control's.
+        try expect(on.laterPeakSpeed <= 1.5 && on.laterMaxStep <= 0.005, "HD7 slider \(slider): after the burst peak speed \(on.laterPeakSpeed) m/s (<= 1.5), frame step \(on.laterMaxStep) m (<= 5 mm)")
+        try expect(zip(on.burstSteps, off.burstSteps).allSatisfy { $0.0 <= 0.8 * $0.1 } || on.burstSteps.allSatisfy { $0 <= 0.005 },
+                   "HD7 slider \(slider): burst steps \(on.burstSteps) must be at most 0.8 of the control's \(off.burstSteps) (or within 5 mm)")
+        // The control reproduces the P3-H release: the disc is thrown over its resting height.
+        try expect(off.apexRise >= 0.02 && off.peakCentroidSpeed >= 1.0, "HD7 slider \(slider): the control without hold must still be thrown: apex \(off.apexRise), peak \(off.peakCentroidSpeed)")
+        try expect(on.maxOuter <= 64, "HD7 slider \(slider): outer iterations \(on.maxOuter)")
+        report.append(String(format: "s%.0f q=%.3f | hold: peak=%.3fm/s maxStep=%.2fmm burst=[%@]mm later(peak=%.3f step=%.2fmm) apex=%.2fmm rise=%.1fmm natural=%.1fmm decay10=%.4fs height95=%.4fs end=(%.4f,%.4f) endSpeed=%.4f holdPieces=%d maxOuter=%d | off: peak=%.3f maxStep=%.2fmm apex=%.1fmm decay10=%.4fs height95=%.4fs | recovery ratio height95 %.2f",
+                             slider, on.qAtTrigger, on.peakCentroidSpeed, 1000 * on.maxFrameCentroidStep, on.burstSteps.map { String(format: "%.2f", 1000 * $0) }.joined(separator: ","), on.laterPeakSpeed, 1000 * on.laterMaxStep,
+                             1000 * on.apexRise, 1000 * on.centroidRise, 1000 * on.naturalRise, on.decayTo10, on.heightBack95, on.endCentroid.x, on.endCentroid.y, on.endSpeed, on.holdPieces, on.maxOuter,
+                             off.peakCentroidSpeed, 1000 * off.maxFrameCentroidStep, 1000 * off.apexRise, off.decayTo10, off.heightBack95, on.heightBack95 / off.heightBack95))
+    }
+    // (c) Ledger: slider 50 from the switch frame over 0.1 s at 8, 16, 32 and 64 substeps. The residual is the implicit
+    // Euler numerical dissipation of the release (as in HD1 H3, pre-asymptotic): it must shrink with every doubling and
+    // approach first order (r(32)/r(64) in [1.5, 2.5]); the hold's dissipation row converges (successive differences
+    // shrink, the last ratio >= 1.5). Leaving the row out makes the residual grow with the substeps, booking it twice
+    // makes it shrink by about 1.1 per doubling.
+    var rows: [Double] = [], residuals: [Double] = [], material: [Double] = []
+    let trigger = try holdRelease(squeeze: 50, holdBottom: 0.12, hold: hold, window: frameDt).trigger
+    for substeps in [8, 16, 32, 64] {
+        var world = try holdPressWorld(squeeze: 50, holdBottom: 0.12, hold: hold)
+        for _ in 0..<trigger { _ = world.step(dt: frameDt, substeps: 2, gravity: hGravity) }
+        world.setDiagnostics(.all)
+        let run = try unifiedLedgerRun(&world, frames: trigger...(trigger + 11), substeps: substeps, gravity: hGravity) { _, _ in }
+        rows.append(run.rows["retreatHoldDissipation"] ?? .nan)
+        residuals.append(run.residual)
+        material.append(run.rows["materialDissipation"] ?? .nan)
+    }
+    let differences = (1..<rows.count).map { abs(rows[$0] - rows[$0 - 1]) }
+    try expect(rows.allSatisfy { $0 > 0.0 } && differences[1] < differences[0] && differences[2] < differences[1] && differences[1] / differences[2] >= 1.5,
+               "HD7 (c): the hold dissipation must converge with the substeps: \(rows)")
+    try expect((1..<residuals.count).allSatisfy { abs(residuals[$0]) < abs(residuals[$0 - 1]) } && residuals[2] / residuals[3] >= 1.5 && residuals[2] / residuals[3] <= 2.5,
+               "HD7 (c): the residual \(residuals) must shrink toward first order (hold row \(rows))")
+    report.append("(c) holdDissipation(8,16,32,64)=\(rows) residual=\(residuals) materialDissipation=\(material)")
+    // (d) Motion state kept: a disc drifting at 0.3 m/s and spinning at 2 rad/s in zero gravity, covered by an inserted
+    // window that moves with it, cover-retreats at 0.6 s; over the 0.1 s after the switch its rigid velocities stay at
+    // their values at the retreat (hold target), not at zero.
+    do {
+        let v = Vec2(x: 0.3, y: 0.0), spin = 2.0
+        var disc = try retreatDisc()
+        disc.state.velocities = disc.state.positions.map { v + $0.perpendicularCCW * spin }
+        var world = try World(bodies: [disc], configuration: retreatConfiguration())
+        let covered = WindowRectangle(left: -0.4, right: 0.4, bottom: -0.4, top: 0.4)
+        _ = try world.insertWindow(pathWindow([(0.0, covered), (3.0, translatedRectangle(covered, v * 3.0))]))
+        var trigger = -1, rigid0: (velocity: Vec2, angular: Double) = (.zero, 0.0)
+        var worstV = 0.0, worstW = 0.0
+        for frame in 0..<100 {
+            let before = world.bodies[0].kernel.state
+            let r = try retreatFrames(&world, frames: 1, label: "HD7 (d)")[0]
+            if trigger < 0, r.events.contains(where: { eventName($0) == "retreat(0,behind,cover,[0])" }) { trigger = frame; rigid0 = WorldRetreatHoldTerm.rigidVelocities(before) }
+            if trigger >= 0 && frame > trigger && frame <= trigger + 12 {
+                let now = WorldRetreatHoldTerm.rigidVelocities(world.bodies[0].kernel.state)
+                worstV = max(worstV, (now.velocity - rigid0.velocity).length)
+                worstW = max(worstW, abs(now.angular - rigid0.angular))
+            }
+        }
+        try expect(trigger == framesToReach(P3RetreatTiming.crowdDelay) && world.retreat.holds[0]?.reason == .cover, "HD7 (d): cover retreat at 0.6 s with a hold: \(trigger)")
+        try expect(rigid0.velocity.length >= 0.25 && abs(rigid0.angular) >= 1.5 && worstV <= 0.01 * rigid0.velocity.length && worstW <= 0.01 * abs(rigid0.angular),
+                   "HD7 (d): rigid velocities at the retreat \(rigid0) must be kept: worst |dV| \(worstV), |dw| \(worstW)")
+        report.append("(d) coverRetreat=\(trigger) rigidAtRetreat=(\(rigid0.velocity.x),\(rigid0.velocity.y)) w=\(rigid0.angular) worstDV=\(worstV) worstDW=\(worstW)")
+    }
+    print("HD7 k=\(hold.rate)/s T=\(hold.duration)s fade=\(hold.fadeShare) " + report.joined(separator: " | "))
+}
+
 private let HD2Edge = -0.05
 
 private func testHD2NoRetreatAtSlider100() throws {
@@ -11282,6 +11550,10 @@ private func testHD2NoRetreatAtSlider100() throws {
     let squeezes = records.map { 1.0 - P3RetreatController.projectedWidth($0.readings.boundary, along: Vec2(x: 0, y: 1)) / P3RetreatController.projectedWidth($0.readings.freeShape, along: Vec2(x: 0, y: 1)) }
     let maxQ = squeezes.max()!, endQ = squeezes.last!
     try expect(maxQ >= 0.1 && centroid.x > HD2Edge + 0.1 && endQ < 0.05, "HD2: the disc must be squeezed (max \(maxQ)), slide out to the right of the window edge (centroid \(centroid)) and recover (end squeeze \(endQ))")
+    // P3-H follow-up: the slide needs no split (its friction pieces converge on the rounding floor of solveIsland once;
+    // without that convergence the piece stalls and splits, red control RA21).
+    let splits = records.reduce(0) { $0 + $1.result.splits }
+    try expect(splits == 0, "HD2: the slide must commit every piece unsplit: \(splits) splits")
     print("HD2 frames=180 retreats=0 splits=\(records.reduce(0) { $0 + $1.result.splits }) maxSqueeze=\(maxQ) endSqueeze=\(endQ) endCentroid=(\(centroid.x),\(centroid.y))")
 }
 
@@ -12027,6 +12299,7 @@ private enum WorldTestMain {
             ("C15 separation drive terms and ledger", testC15SeparationDriveTerms),
             ("C16 window separation terms and moving-window ledger", testC16WindowSeparationTerms),
             ("HF1 free reference form posed by the 1.x rest-frame fit", testHF1FreeShapePose),
+            ("HD7 rigid-mode hold after a retreat (Q77)", testHD7RigidModeHold),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
