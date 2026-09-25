@@ -1,0 +1,2 @@
+FAIL E5 medium switch conserves momentum in, keeps velocity out: switching in: momentum must be conserved per frame, worst 2.0306409919043404
+RESULT passed=0 failed=1 total=1
