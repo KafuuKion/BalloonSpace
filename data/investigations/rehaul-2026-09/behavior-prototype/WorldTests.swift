@@ -11373,36 +11373,51 @@ private func testHD5WindowSeparationPushesOut() throws {
 
 private func testHD6CoverRetreatQ64() throws {
     // Design HD6 with HX2 (Q64): a window inserted over the whole disc (coverage 1, the disc not squeezed) holds; after
-    // 0.6 s the disc cover-retreats (1.x would not: it also needs q >= the squeeze threshold). The window moves away from
-    // 0.7 s; the disc returns at the first frame after the 0.35 s dwell with coverage < max(0.9 - 0.15, 0.45), where the
-    // still-overlapping window pair is deferred and E_sep pushes the disc out.
-    let disc = try retreatDisc()
-    var world = try World(bodies: [disc], configuration: retreatConfiguration())
-    let covered = WindowRectangle(left: -0.4, right: 0.4, bottom: -0.4, top: 0.4)
-    _ = try world.insertWindow(pathWindow([(0.0, covered), (0.7, covered), (1.7, translatedRectangle(covered, Vec2(x: 1.0, y: 0.0)))]))
-    let records = try retreatFrames(&world, frames: 180, label: "HD6")
-    let names = records.flatMap { $0.events.map(eventName) }
-    let trigger = firstFrame(records, "retreat"), back = firstFrame(records, "return")
-    try expect(names.count == 2 && names[0] == "retreat(0,behind,cover,[0])" && names[1] == "return(0,cover)", "HD6: one cover retreat and one return: \(names)")
-    try expect(trigger == framesToReach(P3RetreatTiming.crowdDelay), "HD6: the cover retreat must come after 0.6 s: \(String(describing: trigger))")
-    let r = records[trigger!].readings
-    let worst = max(1.0 - P3RetreatController.projectedWidth(r.boundary, along: Vec2(x: 1, y: 0)) / P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 1, y: 0)),
-                    1.0 - P3RetreatController.projectedWidth(r.boundary, along: Vec2(x: 0, y: 1)) / P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 0, y: 1)))
-    try expect(r.coverage >= 0.9 && worst < 0.5, "HX2: covered \(r.coverage) but not squeezed (worst axis squeeze \(worst) < 0.5), which 1.x would not retreat")
-    var dwell = 0.0
-    var expected: Int?
-    for k in (trigger! + 1)..<records.count {
-        dwell += frameDt
-        if dwell >= P3RetreatTiming.minimumDwell && records[k].readings.coverage < max(0.9 - 0.15, 0.45) { expected = k; break }
+    // 0.6 s the disc cover-retreats (1.x would not: it also needs q >= the squeeze threshold). The disc returns at the first
+    // frame after the 0.35 s dwell whose coverage is under max(0.9 - 0.15, 0.45): (a) the window leaves at 2 m/s from
+    // 0.62 s, so the coverage falls under that line before the dwell ends and the dwell decides the frame; (b) it leaves at
+    // 1 m/s from 0.7 s, so the coverage decides it and the disc returns while the window still overlaps it: the window
+    // pair is deferred at the return and E_sep pushes the disc out before it is admitted.
+    var summary: [String] = []
+    for (label, leave, speed) in [("a", 0.62, 2.0), ("b", 0.7, 1.0)] {
+        let disc = try retreatDisc()
+        var world = try World(bodies: [disc], configuration: retreatConfiguration())
+        let covered = WindowRectangle(left: -0.4, right: 0.4, bottom: -0.4, top: 0.4)
+        _ = try world.insertWindow(pathWindow([(0.0, covered), (leave, covered), (leave + 1.0 / speed, translatedRectangle(covered, Vec2(x: 1.0, y: 0.0)))]))
+        let records = try retreatFrames(&world, frames: 180, label: "HD6 (\(label))")
+        let names = records.flatMap { $0.events.map(eventName) }
+        let trigger = firstFrame(records, "retreat"), back = firstFrame(records, "return")
+        try expect(names.count == 2 && names[0] == "retreat(0,behind,cover,[0])" && names[1] == "return(0,cover)", "HD6 (\(label)): one cover retreat and one return: \(names)")
+        try expect(trigger == framesToReach(P3RetreatTiming.crowdDelay), "HD6 (\(label)): the cover retreat must come after 0.6 s: \(String(describing: trigger))")
+        let r = records[trigger!].readings
+        let worst = max(1.0 - P3RetreatController.projectedWidth(r.boundary, along: Vec2(x: 1, y: 0)) / P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 1, y: 0)),
+                        1.0 - P3RetreatController.projectedWidth(r.boundary, along: Vec2(x: 0, y: 1)) / P3RetreatController.projectedWidth(r.freeShape, along: Vec2(x: 0, y: 1)))
+        try expect(r.coverage >= 0.9 && worst < 0.5, "HX2 (\(label)): covered \(r.coverage) but not squeezed (worst axis squeeze \(worst) < 0.5), which 1.x would not retreat")
+        var dwell = 0.0
+        var expected: Int?
+        for k in (trigger! + 1)..<records.count {
+            dwell += frameDt
+            if dwell >= P3RetreatTiming.minimumDwell && records[k].readings.coverage < max(0.9 - 0.15, 0.45) { expected = k; break }
+        }
+        let line = records.indices.first { $0 > trigger! && records[$0].readings.coverage < max(0.9 - 0.15, 0.45) }
+        try expect(back == expected && line != nil, "HD6 (\(label)): return at \(String(describing: back)), expected \(String(describing: expected))")
+        let returnPiece = records[back!].result.segments[0].pairTransitions.filter { $0.pair == .external(body: 0, external: 0) }
+        if label == "a" {
+            try expect(line! < expected!, "HD6 (a): the dwell must decide the return: coverage under the line from \(line!), return \(expected!)")
+        } else {
+            let admittedAt = records.indices.first { $0 > back! && records[$0].result.segments.contains { $0.pairTransitions.contains { $0.pair == .external(body: 0, external: 0) && $0.to == .admitted } } }
+            try expect(line! == expected! && returnPiece.map(\.to) == [.deferred] && returnPiece[0].block != nil && admittedAt != nil,
+                       "HD6 (b): the coverage decides the return, the overlapping window pair is deferred then and admitted later: \(returnPiece), admitted \(String(describing: admittedAt))")
+        }
+        summary.append("(\(label)) retreat=\(trigger!) (t=\(records[trigger!].start)s) coverageAtTrigger=\(r.coverage) worstAxisSqueeze=\(worst) coverageLine=\(line!) return=\(back!) (t=\(records[back!].start)s) coverageAtReturn=\(records[back!].readings.coverage) returnTransition=\(returnPiece.map { "\($0.from)->\($0.to)" }) endPair=\(world.pairState(body: 0, external: 0)) endLayer=\(world.layers.map { "\($0)" })")
     }
-    try expect(back == expected, "HD6: return at \(String(describing: back)), expected \(String(describing: expected))")
-    let admitted = world.pairState(body: 0, external: 0)
-    print("HD6 retreat=\(trigger!) (t=\(records[trigger!].start)s) coverageAtTrigger=\(r.coverage) worstAxisSqueeze=\(worst) return=\(back!) (t=\(records[back!].start)s) coverageAtReturn=\(records[back!].readings.coverage) endPair=\(admitted) endLayer=\(world.layers.map { "\($0)" })")
+    print("HD6 " + summary.joined(separator: " | "))
 }
 
 private func testH2LayerAtomicity() throws {
     // H2: (a) a failed piece leaves the controller state, the RNG, the events, the flags and the waiting commands as they
-    // were (W16 squeeze, seed infeasible), and the next attempt recomputes the same frame; (b) a split without an opposed
+    // were (W16 squeeze, seed infeasible), and the next attempt recomputes the same frame, also when the failing frame
+    // carries a controller event (e: a spawned-behind return); (b) a split without an opposed
     // contact (W22's wall push, slider 0) retreats nothing; (c) with both directions enabled the same seed draws the same
     // layers; (d) setRetreatDisabled during a retreat returns the ball at once through the deferred state, and a sticky
     // layer command resets the cause.
@@ -11427,6 +11442,26 @@ private func testH2LayerAtomicity() throws {
         let pending = world.retreat.pending!
         _ = world.step(dt: hSegment, substeps: 1, gravity: .zero)
         try expect(world.retreat.pending!.states == pending.states && world.retreat.pending!.random == pending.random, "H2 (a): the retry recomputes the same frame")
+        // (e) A controller event in a failing frame: a disc registered as spawned behind (no windows) returns at the next
+        // frame; that frame fails (the plates reach the strip), so the return, its layer and the cleared cause stay
+        // uncommitted.
+        // The W16 plates held still for the first 1 ms: the first frame (1 ms) commits, every piece of the second fails.
+        func heldPlate(_ y0: Double, _ y1: Double, _ v: Double) -> KinematicPolyline {
+            KinematicPolyline(vertices: [Vec2(x: -0.01, y: y0), Vec2(x: 0.02, y: y0), Vec2(x: 0.02, y: y1), Vec2(x: -0.01, y: y1)],
+                              keyframes: [KinematicKeyframe(time: 0.0, offset: .zero), KinematicKeyframe(time: 1e-3, offset: .zero), KinematicKeyframe(time: 1.001, offset: Vec2(x: 0.0, y: v))])
+        }
+        let lower2 = heldPlate(-gap - 0.01, -gap, 1.5), upper2 = heldPlate(thickness + gap, thickness + gap + 0.01, -1.5)
+        var spawned = retreatConfiguration(squeeze: 0)
+        spawned.obstacles = [lower2, upper2]
+        var mixed = try World(bodies: [strip, try layerDisc(center: Vec2(x: 0.5, y: 0.0))], configuration: spawned, layers: [.normal, .back])
+        mixed.registerSpawnedBehind(body: 1)
+        let first = mixed.step(dt: 1e-3, substeps: 1, gravity: .zero)
+        try expect(first.stopReason.isSuccess && mixed.retreat.states[1].reason == .spawnedBehind && mixed.layers == [.normal, .back], "H2 (e): the first frame registers the spawned-behind cause: \(first.stopReason)")
+        let failing = mixed.step(dt: hSegment, substeps: 1, gravity: .zero)
+        try expect(!failing.stopReason.isSuccess && mixed.retreat.pending?.events.map { eventName($0) } == ["return(1,spawnedBehind)"],
+                   "H2 (e): the second frame must fail with the return pending: \(failing.stopReason), \(String(describing: mixed.retreat.pending?.events))")
+        try expect(mixed.layers == [.normal, .back] && mixed.retreat.states[1].reason == .spawnedBehind && mixed.retreat.events.isEmpty && mixed.pairFilter.pendingLayers[1] == .normal,
+                   "H2 (e): the failed frame must leave the layer, the cause and the events committed before it: layers \(mixed.layers), reason \(String(describing: mixed.retreat.states[1].reason)), events \(mixed.retreat.events.count)")
     }
     do {
         let body = try fanKernel(boundary: circle(center: .zero, radius: 0.005, count: 16), center: .zero, mu: 60.0, mass: 1e-4)

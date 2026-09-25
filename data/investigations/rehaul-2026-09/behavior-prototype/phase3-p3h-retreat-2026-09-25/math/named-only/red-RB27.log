@@ -1,0 +1,2 @@
+FAIL BM21 orientation rebase and degeneracy: rebases 1, continuity 0.1267729938836193, coefficients 0.0, switch 1.972427506028741e-16
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,4 @@
+FAIL W53 F2 friction Galilean invariance: the relative trajectory must not depend on a common drift: 0.06276340843641506 m over scale 0.01262937078878267 m
+W55 ledger: residual=9.827959100983928e-08 frictionInputWork=0.0 balanceWithoutFrictionInput=9.827959100983928e-08 finalVcm=-1.54202915376144e-06 frictionlessResidual=1.317980492696288e-07 frictionlessFrictionInput=0.0
+FAIL W55 FD1s a moving window carries a block (sliding at mu g, then no slip) and rolls a disc: mu_w = 0.375: with the friction input the residual must be small numerical dissipation: residual 9.827959100983928e-08 input 0.0
+RESULT passed=0 failed=2 total=2

@@ -1,0 +1,3 @@
+FAIL HD5 window separation pushes an inserted window's ball out: HD5 precondition: E_sep(x0) 0.0 J <= 0.03300000000000002 J, pair deferred
+FAIL C16 window separation terms and moving-window ledger: C16: energy 0.0 vs 0.004680533681706705
+RESULT passed=0 failed=2 total=2

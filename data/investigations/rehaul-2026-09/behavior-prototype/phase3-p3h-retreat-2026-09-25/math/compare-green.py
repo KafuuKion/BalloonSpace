@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """P3-H: the four WorldTests logs here gate by gate (detail lines plus the PASS/FAIL line) against those of the Newton cap's
 review fixes in ../../newton-budget-impl-2026-09-25/math-rv (3e47e61, the base 3340018 changes no Swift source after it):
-the 134 gates there must be identical (without deterministic hashing W2's old-implementation line, bitwiseThisCall and
-baseRel, is not stable and is reported apart), and the 11 P3-H gates must be present and PASS. Prints one line per log."""
+the 134 gates there must be identical (without deterministic hashing W2's legacy-oracle fields bitwiseThisCall, baseRel,
+legacyRowOrdersOver40, legacyEnergyBitPatterns and currentDistinct follow the process hash seed and are reported apart),
+and the 11 P3-H gates must be present and PASS. Prints one line per log."""
 import os, re
 here = os.path.dirname(os.path.abspath(__file__))
 ref_dir = os.path.join(here, "..", "..", "newton-budget-impl-2026-09-25", "math-rv")
@@ -17,7 +18,7 @@ def blocks(path):
             pending = []
     return res
 def w2(lines):
-    return [re.sub(r" (bitwiseThisCall|baseRel)=\S+", "", l) for l in lines]
+    return [re.sub(r" (bitwiseThisCall|baseRel|legacyRowOrdersOver40|legacyEnergyBitPatterns|currentDistinct)=\S+", "", l) for l in lines]
 for name in ["green.log", "green-portable.log", "green-dh.log", "green-portable-dh.log"]:
     path = os.path.join(here, name)
     if not os.path.exists(path):
@@ -30,6 +31,6 @@ for name in ["green.log", "green-portable.log", "green-dh.log", "green-portable-
     added = [g for g in c if g not in r]
     print(f"{name}: {len(c) - len(fails)}/{len(c)} PASS (FAIL {', '.join(fails) or '-'}); the {len(r)} gates of 3e47e61: "
           f"identical {len(old) - len(changed)}/{len(old)}, changed {', '.join(g for g in changed if g not in unstable) or '-'}"
-          f"{' (and W2 bitwiseThisCall only, not stable without deterministic hashing)' if unstable else ''}, "
+          f"{' (and W2 hash-seeded legacy-oracle fields only, not stable without deterministic hashing)' if unstable else ''}, "
           f"missing {', '.join(g for g in r if g not in c) or '-'}; added {' '.join(added)}"
           f"{'' if added == new_gates else ' CHECK FAILED (expected ' + ' '.join(new_gates) + ')'}")

@@ -1,0 +1,22 @@
+FAIL W1 single-body World equals Kernel: notch world substep 0 stopped stalled
+FAIL W14 seed properties: seeded segment must converge: stalled
+FAIL W15 sustained wall push: frame 0 must advance: stalled Optional(main.WorldStopReason.stalled)
+FAIL W22 seed triangle check and successful split: the halves must succeed: stalled splits 3 h []
+FAIL W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity: the seeded two-body frame must advance in positive-gap contact: stalled
+FAIL W24 ground seed constraint: frame 0 must advance: stalled
+FAIL W26 dissipation ledger under refinement: the ledger residual must be first-order numerical dissipation: ratio 1.273240435430833, extrapolated -1.3891051881966232e-06 of 8.735706516488595e-05
+FAIL W30 window corner pushes an edge midpoint: r=0.0 frame 0: the corner push must advance: outerBudgetExhausted Optional(main.WorldStopReason.outerBudgetExhausted)
+FAIL W33 window resize step with re-split events: r=0.0 settle frame 0: outerBudgetExhausted
+FAIL W34 weight and inertia are separate: ratio 0.25 frame 0 must advance: outerBudgetExhausted
+FAIL W35 deferred admission of a window without a legal history: frame 0 must advance: outerBudgetExhausted
+FAIL W36 a hole ring pushes a legal body in the hole: frame 7 must advance: outerBudgetExhausted
+FAIL W37 polyline certificate for a slide past a convex corner: (f) frame 1 must advance without splits: outerBudgetExhausted
+FAIL W41 ramp split consistency of grab target and fill: k=1 hold=false must advance unsplit: outerBudgetExhausted
+FAIL W42 input time atomicity and split accumulation: fixture: one successful split: stalled []
+FAIL W43 end-point input work and ledger closure: round step must advance: outerBudgetExhausted
+FAIL W45 grab events and zero-order hold in the input ledger: release and regrab in one frame: [] vs switched energy 0.00017999999999999993
+FAIL W47 pattern cache and accepted-assembly reuse in the World: perf scenario frame 0 must advance: stalled Optional(main.WorldStopReason.stalled)
+FAIL W49 diagnostics off leave the state bitwise unchanged: perf scenario frame 0 must advance: stalled Optional(main.WorldStopReason.stalled)
+FAIL W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b: perf scenario frame 0 must advance: stalled Optional(main.WorldStopReason.stalled)
+FAIL W51 diagnostics off on the rejection, split, polyline, window and merge paths: W12 island merge: the fixture must exercise merges: ["splits": 3, "deferredPieces": 0, "pathRejections": 0, "rejected": 1, "merges": 0, "admissions": 0, "polylinePieces": 0]
+RESULT passed=0 failed=21 total=21

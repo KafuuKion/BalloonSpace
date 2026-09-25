@@ -73,7 +73,7 @@ n_source.update({name: "独立审查%s" % review for name, review in (("RN6", "N
 # RH5 of the design (crush dwell 0.16 s) is the P3-M red control RR3 of phase3-math-2026-09-23/gas (the controller is unchanged).
 h_rows = {
     "RH1": ("挤压、压扁与遮盖返回去掉0.35s最短停留（设计RH1，改P3RetreatController.swift）", "HD1 HD6"),
-    "RH2": ("过滤重新成立的球窗对（返回）不经严格合法检查直接加入（设计RH2）", "HD1 HD6"),
+    "RH2": ("过滤重新成立的球窗对（返回）不经严格合法检查直接加入（设计RH2）", "HD6"),
     "RH3": ("拆分的失败段把全部球送到后层（求解器决定退避，设计RH3）", "H2"),
     "RH4": ("自由缝宽判据默认关闭（freeSpanReleaseFactor=0，1.x默认，设计RH4，改P3RetreatController.swift）", "HD4"),
     "RH6": ("H3把切换后的动能预期写成来自releaseEnergy（不超过|releaseEnergy|），正确实现下变红（设计RH6，改WorldTests.swift）", "HD1"),
@@ -83,7 +83,7 @@ h_rows = {
     "RH10": ("分离驱动的功不进账本输入", "C15"),
     "RH11": ("分离驱动方向由b指向a（把两球推向一起）", "C13 C14 C15"),
     "RH12": ("移动窗口经延迟对E_sep做的功不进外部功率", "C16"),
-    "RH13": ("控制器直接改已提交层级（不经下一段起点的命令与对转换）", "HD1"),
+    "RH13": ("控制器直接改已提交层级（不等下一段起点的命令，段失败也已改层）", "H2"),
     "RH14": ("控制器帧在帧首即提交（不随首段提交）", "H2 HD1"),
     "RH15": ("插入窗口开启的E_sep不记账", "HD5 C16"),
     "RH16": ("分离驱动上限不含重量（F_d只取F_sep）", "C15"),
