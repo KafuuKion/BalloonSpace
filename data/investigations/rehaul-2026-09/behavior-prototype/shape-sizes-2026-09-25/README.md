@@ -186,3 +186,29 @@ python3 scripts/gen_index_figures.py                     # 生成7张顶点索�
 - `scripts/gen_figures.py`：生成`figures/`下全部图。
 - `results/measurements.json`：两套资产、七形状、三态的完整测量结果（外接框、孔外接框、净面积、等效直径、颈部/结口/扩展颈部读数、已识别部位外接框）。
 - `figures/`：七张单形状标注图、一张总览图、七张索引核对图。
+
+## 6 供需求方定缩放比例的七形状同比例总图（normal态与max态，2026-09-25追加）
+
+任务标识`shape-sizes-2026-09-25`附加批，worktree`.claude/worktrees/v2-round-neck2-2026-09-25`，分支`claude/v2-round-neck2-2026-09-25`，基点main`fd158f2`。只新增`figures-v2/`与`scripts/gen_overview_v2.py`，未改本目录已有文件，未改共享脚本、Kernel、World、Sources、Tests与Resources。
+
+需求方要求出一张七形状（round、notes、bunny、heart、treble、rabbit-cookie、donut）normal态同比例总图，统一比例尺与5cm网格，用尺寸线（非互相重叠方框）标注整体宽高与主要部位，单位cm（括注英寸），另出同样的max态总图，以及30cm与12英寸比例尺各一条；据此由需求方给出各形状的整体缩放比例结论。已产出两张图：
+
+- `figures-v2/overview-7-shapes-normal-v2.png`：七形状normal（standard）态，数据源legacy `Resources/meshes`（与SSF-Q67资产此态逐顶点相同，见2.1节）。
+- `figures-v2/overview-7-shapes-max-v2.png`：七形状max态，数据源SSF-Q67 2026-09-25资产（`ssf-q67-2026-09-25/assets`，Q68统一0.995极限拉伸分数）。**这不是round颈部的最终形态**：round的max候选另在本轮round颈部批次核查（`round-neck-2026-09-25/`，需求方Q72已选定以B0-L17整体形态为基准），SSF-Q67资产的round max仍是Q69之前「结口前分颈身/导管」的旧候选，图中round部分的颈部读数、球身高宽仅供比例参考，不代表round颈部定案后的实际形态；其余六形状目前也还没有对应round的颈部改版，max图对六形状同样只反映当前SSF-Q67资产状态。
+
+两图均为单一坐标系（非分离子图），七形状左右并排、颈部/结口顶端对齐，5cm网格与30cm、12英寸比例尺横跨整张图，故图内任意两处的cm标注可直接用网格或比例尺目视核对，不依赖各形状单独的坐标轴。每形状标注：
+
+- 整体外接框宽（下方水平尺寸线）、高（右侧垂直尺寸线）。
+- round另标：球身宽高（虚线框，按外环顶点去掉`nozzle.vertices`六点后的外接框，口径同2.1节「round本体」）、颈部延伸长度（station1至station8累计弧长，标「约」，口径同2.2节表3的扩展颈部读数，供需求方参考量级，不是Q69/Q72颈部方案的正式长度）。
+- notes：音符头1、音符头2、横梁、豁口（豁口与横梁边界为宽度剖面近似识别，标「约」，同1.3节限制）。
+- bunny、rabbit-cookie：耳（`throats`元数据精确区间）；两形状主体与头无独立分界（单一连续凸包），图中未单列身体/头的尺寸线，仅整体外接框宽高覆盖此范围（同README正文「bunny、rabbit-cookie没有独立的身体与头两段」的说明）。
+- heart：左瓣、右瓣（结口与顶部凹点对称切分，精确）、总宽。
+- treble：尾卷（精确）；主环与杆未细分（同1.3节限制），图中不单列，仅整体宽高覆盖。
+- donut：外径（整体外接框）、内孔径、环宽（半径差近似，标「约」）。
+
+标「约」的数字与README正文1.3节的近似方法一一对应，未新增未经说明的近似口径。复现：
+
+```
+cd data/investigations/rehaul-2026-09/behavior-prototype/shape-sizes-2026-09-25
+python3 scripts/gen_overview_v2.py   # 只读legacy与ssf-q67-2026-09-25两套.balloonmesh，写入figures-v2/，约5秒
+```
