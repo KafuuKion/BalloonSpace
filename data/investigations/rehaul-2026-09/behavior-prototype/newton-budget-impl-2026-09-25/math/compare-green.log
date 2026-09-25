@@ -1,0 +1,4 @@
+green.log: 131/134 PASS (FAIL W1, W50, GS11); base gates identical 101/129; changed untriggered 0; changed triggered 28; new gates NB1, NB2, NB3, NB4, NB5
+green-portable.log: 131/134 PASS (FAIL W1, W50, GS11); base gates identical 101/129; changed untriggered 1: W2; changed triggered 27; new gates NB1, NB2, NB3, NB4, NB5
+green-dh.log: 131/134 PASS (FAIL W1, W50, GS11); base gates identical 101/129; changed untriggered 0; changed triggered 28; new gates NB1, NB2, NB3, NB4, NB5
+green-portable-dh.log: 131/134 PASS (FAIL W1, W50, GS11); base gates identical 102/129; changed untriggered 0; changed triggered 27; new gates NB1, NB2, NB3, NB4, NB5
