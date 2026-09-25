@@ -1,0 +1,3 @@
+FAIL W23 two-body seed, split, polyline-certified unsplit segment and post-Newton atomicity: with the default cap 32 no piece may exhaust the cap at split depth >= 2: [2]
+FAIL W72 piece-start order with the rotation settings and the boundary drag: piece 0: [main.WorldStopReason.converged, main.WorldStopReason.converged, main.WorldStopReason.converged]
+RESULT passed=0 failed=2 total=2

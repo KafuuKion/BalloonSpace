@@ -4,17 +4,17 @@
 # green comparison change:
 # - the red registry and the red diffs stay the single table of phase3-integration-bfd-2026-09-24/math (REG below,
 #   red-registry.tsv and red-<name>.diff), regenerated there by its regen.sh against the implemented sources in NB-I3
-#   (278 controls: the 273 before plus RN1-RN5 of the design 5.3);
+#   (283 controls: the 273 before plus RN1-RN5 of the design 5.3 and RN6-RN10 of the independent review N1-N3);
 # - the green logs, compare-green.log and every red log red-<name>.log are written here (MATH);
 # - the default build directory is $TMPDIR/balloon-v2-newton-impl/math-i3 (MATH_SCRATCH overrides it; two runs must never
 #   share it);
-# - compare-green.py here compares the green logs with those of NB-I2 in ../math-i2 (same sources).
-# The four WorldTests runs go two at a time (each single-threaded, VECLIB_MAXIMUM_THREADS=1). WorldTests has 133 gates
-# (W58 removed, NB1-NB5 added; GS6 and GS7 each print a second reading line, GS6-Q67 and GS7-Q67). The P3-M gas unit gates
+# - compare-green.py here compares the green logs with those of the review fixes in ../math-rv (same sources).
+# The four WorldTests runs go two at a time (each single-threaded, VECLIB_MAXIMUM_THREADS=1). WorldTests has 134 gates
+# (W58 removed, NB1-NB6 added; GS6 and GS7 each print a second reading line, GS6-Q67 and GS7-Q67). The P3-M gas unit gates
 # (37) and their red controls on P3GasMediumMath.swift are run by ../../phase3-integration-ssf-2026-09-25/math/p3m-gas.sh.
 # A red control passes only when its log contains at least one FAIL and a "FAIL <gate> " line for every named gate of
 # the registry (not the exit code). Optional: RED_LIST, SKIP_GREEN, SKIP_RED, NAMED_ONLY, JOBS (default 4), MATH_SCRATCH,
-# as in the copied script. Full run: 278 red controls of about 3 to 3.5 minutes each, about 3.5 to 4 hours with JOBS=4.
+# as in the copied script. Full run: 283 red controls of about 3 to 3.5 minutes each, about 3.5 to 4 hours with JOBS=4.
 set -euo pipefail
 
 MATH="$(cd "$(dirname "$0")" && pwd)"

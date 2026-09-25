@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4405,7 +4405,7 @@
+@@ -4422,7 +4422,7 @@
      }
  
      func addSeparationTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {

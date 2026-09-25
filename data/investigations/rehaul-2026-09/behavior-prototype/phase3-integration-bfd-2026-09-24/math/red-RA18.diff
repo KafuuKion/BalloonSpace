@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3961,7 +3961,7 @@
+@@ -3978,7 +3978,7 @@
      func frictionFrames(x0: [[Vec2]], external frames0: [ExternalFrame]) -> [WorldFrictionFrame] {
          let muBall = configuration.balloonFriction
          let muWindow = configuration.windowFriction

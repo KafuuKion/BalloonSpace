@@ -7,7 +7,7 @@ the boundary drag README table and the gate from its run-math.sh; RY1-RY12 are t
 the gate W62 of the ACD full red run. NB-I3 of the Newton cap (newton-budget-impl-2026-09-25): R6, R15, R57 and RX7 are
 written from tools/manual (their fuzz-0 context no longer matches after 808333c, and R6, R57 and the first group of RX7 are
 pure insertions the re-anchoring cannot place), RA13 names NB3 instead of the removed W58, and RN1-RN5 of the design 5.3
-are added."""
+are added; the independent review of the implementation (N1-N3) adds RN6-RN10."""
 import os, re, sys
 proto, status_file, out = sys.argv[1:4]
 acd = os.path.join(proto, "phase3-integration-acd-2026-09-24/math/red-registry.tsv")
@@ -61,7 +61,14 @@ n_rows = {
     "RN3": ("延长误作用于前B次：上限大于B时前B次outer跳过主收敛判定", "NB2 W50"),
     "RN4": ("outerBudgetExhausted不交拆分而直接停轨", "NB1"),
     "RN5": ("段诊断的extendedOuterIterations只计最后一次岛求解", "NB4"),
+    "RN6": ("默认上限outerIterationCap改回32（裁决16之前的设计值）", "W23 W72"),
+    "RN7": ("outerBudgetExhausted的冻结现场不填exhaustedIsland", "NB6"),
+    "RN8": ("段诊断的extendedOuterIterations不计被合并取代（superseded）的岛求解", "NB4"),
+    "RN9": ("岛合并时不把被取代的求解标为superseded", "NB4"),
+    "RN10": ("exhaustedIsland改回取逐outer诊断字段（诊断关时q为NaN、各球最大修正为空）", "NB6"),
 }
+n_source = {name: "设计5.3节" for name in ("RN1", "RN2", "RN3", "RN4", "RN5")}
+n_source.update({name: "独立审查%s" % review for name, review in (("RN6", "N1"), ("RN7", "N3"), ("RN8", "N2"), ("RN9", "N2"), ("RN10", "N3"))})
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
 for name, st in status.items():
@@ -98,5 +105,5 @@ for name, (fault, gate) in y_rows.items():
     lines.append("\t".join([name, "集成BFD", "-", fault, gate, "本README", "新增"]))
 for name, (fault, gate) in n_rows.items():
     lines.append("\t".join([name, "Newton上限", "-", fault, gate, "newton-budget-impl-2026-09-25/README.md",
-                             "新增（tools/manual/%s.py，设计5.3节）" % name]))
+                             "新增（tools/manual/%s.py，%s）" % (name, n_source[name])]))
 open(out, "w").write("\n".join(lines) + "\n")

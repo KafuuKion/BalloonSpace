@@ -6,7 +6,8 @@
 # lines are unchanged, otherwise anchors each change group on its removed lines alone; RB6 (difflib aligned the source diff
 # differently from diff -u) and RY1-RY12 are written from
 # tools/manual/RY*.py; since the Newton cap (NB-I3) R6, R15, R57 and RX7 (their fuzz-0 context no longer matches and
-# R6, R57 and the first group of RX7 are pure insertions) and RN1-RN5 are written from tools/manual too. regen-status.log lists the outcome per control.
+# R6, R57 and the first group of RX7 are pure insertions), RN1-RN5 and (after the independent review N1-N3) RN6-RN10 are
+# written from tools/manual too. regen-status.log lists the outcome per control.
 set -euo pipefail
 MATH="$(cd "$(dirname "$0")" && pwd)"
 PROTOTYPE="$(cd "$MATH/../.." && pwd)"
@@ -15,7 +16,7 @@ OUT="${REGEN_OUT:-${TMPDIR:-/tmp}/balloon-v2-integ-bfd/regen}"
 rm -rf "$OUT" && mkdir -p "$OUT"
 python3 "$MATH/tools/make-table.py" "$PROTOTYPE" "$MATH/tools/regen-table.txt"
 python3 "$MATH/tools/regen.py" "$PROTOTYPE" "$MATH/tools/regen-table.txt" "$OUT" > "$MATH/regen-status.log"
-for name in R6 R15 R57 RX7 RB6 RY1 RY2 RY3 RY4 RY5 RY6 RY7 RY8 RY9 RY10 RY11 RY12 RN1 RN2 RN3 RN4 RN5; do
+for name in R6 R15 R57 RX7 RB6 RY1 RY2 RY3 RY4 RY5 RY6 RY7 RY8 RY9 RY10 RY11 RY12 RN1 RN2 RN3 RN4 RN5 RN6 RN7 RN8 RN9 RN10; do
   python3 "$MATH/tools/mkdiff.py" "$PROTOTYPE" "$OUT/red-$name.diff" "$MATH/tools/manual/$name.py"
 done
 rm -f "$MATH"/red-*.diff

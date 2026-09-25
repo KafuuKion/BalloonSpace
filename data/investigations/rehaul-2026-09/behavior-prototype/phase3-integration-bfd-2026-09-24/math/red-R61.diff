@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2584,7 +2584,6 @@
+@@ -2601,7 +2601,6 @@
              var probe = kernel
              probe.setGrab(nil)
              probe.setFill(fill)

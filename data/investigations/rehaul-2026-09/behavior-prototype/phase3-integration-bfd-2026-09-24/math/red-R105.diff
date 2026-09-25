@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3429,7 +3429,6 @@
+@@ -3446,7 +3446,6 @@
              for kind in HandKind.allCases {
                  guard let anchor = hands.effective(kind, body: body) else { continue }
                  terms.append(anchor.spring.shifted(by: offset))

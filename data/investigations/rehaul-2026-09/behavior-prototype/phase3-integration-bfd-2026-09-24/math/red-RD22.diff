@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4695,7 +4695,7 @@
+@@ -4712,7 +4712,7 @@
          case .maximum: goal = cell.limitGasGoal
          case .empty: goal = 0.0
          }

@@ -1,0 +1,11 @@
+# Review fixes N1-N3 (3e47e61 sources): SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST=... run-math.sh, one line per control as red() prints it
+RN6: RESULT passed=0 failed=2 total=2 | W23 W72 | named: W23 W72 | ok
+RN7: RESULT passed=0 failed=1 total=1 | NB6 | named: NB6 | ok
+RN8: RESULT passed=0 failed=1 total=1 | NB4 | named: NB4 | ok
+RN9: RESULT passed=0 failed=1 total=1 | NB4 | named: NB4 | ok
+RN10: RESULT passed=0 failed=1 total=1 | NB6 | named: NB6 | ok
+RN2: RESULT passed=0 failed=1 total=1 | NB4 | named: NB4 | ok
+RN5: RESULT passed=0 failed=1 total=1 | NB4 | named: NB4 | ok
+RY8: RESULT passed=0 failed=1 total=1 | W72 | named: W72 | ok
+RY9: RESULT passed=0 failed=1 total=1 | W72 | named: W72 | ok
+R18: RESULT passed=0 failed=1 total=1 | W23 | named: W23 | ok

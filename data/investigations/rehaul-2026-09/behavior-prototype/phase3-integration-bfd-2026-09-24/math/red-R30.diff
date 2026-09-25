@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2428,7 +2428,7 @@
+@@ -2445,7 +2445,7 @@
              for part in externalParts(layout: layout, positions: positions, body: body, obstacle: k, frame: frames[k], dofByParticle: dofByParticle, dofCount: dofCount).compactMap({ $0 }) {
                  for (j, node) in layout.obstacleSources[k].enumerated() {
                      let gradient = Vec2(x: part.gradient[2 * node], y: part.gradient[2 * node + 1])
