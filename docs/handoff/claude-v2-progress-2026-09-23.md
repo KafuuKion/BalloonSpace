@@ -83,6 +83,8 @@ SSF-Q67批完成（`wf_1a42f5d1-0fa`，分支头`d3dbe8b`）：Python与Swift生
 
 边界阻力集成的全量红控通过：`9e3bfd4`全量（01:40至05:52）269/271按登记变红，另两处在补做分支修复；补做分支上受影响36个红控全部按登记变红（记录`phase3-integration-bfd-2026-09-24/math/FULL-RUN.md`，提交`1e3c8df`）。编排者把补做分支合入main（`40ffba6`）。决策号（P3-A、P3-C1、P3-D1、两次集成、边界阻力、SSF-Q67）在SSF-Q67合入后一并登记。
 
+SSF-Q67与第二批预览合入边界阻力集成分支（`wf_766bad41-15d`，分支`claude/v2-integ-ssf-2026-09-25`头`7ba0d24`）：无冲突，WorldTests 129门四份全过、确定性哈希下与`53cd666`逐行相同，GS6、GS7的Q67读数行与`d3dbe8b`相同；14个红控diff只变行号，受影响红控按审查Q1收窄为18个，编排者后台重跑（任务P3-INTEG-SSF-RED），通过后合入main。串行下一条Newton预算实施（NB-I1至NB-I3，`wf_54c72e58-8a8`，worktree`.claude/worktrees/v2-newton-impl-2026-09-25`，分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`）已开跑，全量红控由编排者跑（任务P3-NEWTON-RED）。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
