@@ -9,7 +9,7 @@
  
      /// Test-only override of the D_w row rule (addendum A.1.1, BM22(e)): nil builds the row exactly when phi_f k_w h > 0.02.
      var rigidRotationRowOverride: Bool?
-@@ -2843,7 +2843,7 @@
+@@ -2848,7 +2848,7 @@
          energy: inout Double, gradient: inout [Double], baseGradient: inout [Double], baseDiagonal: inout [Double],
          dragOffDiagonal: inout [Double], lowRankRows: inout [GlobalLowRankRow]
      ) -> Int {
@@ -18,7 +18,7 @@
          let p = parameters
          forEachFormDragEndPoint(substepStart: substepStart) { vertex, normal, weight in
              let base = dofByParticle[vertex]
-@@ -2896,7 +2896,7 @@
+@@ -2901,7 +2901,7 @@
      func formDragEvaluation(positions: [Vec2], substepStart: [Vec2], h: Double) -> (energy: Double, gradient: [Vec2]) {
          var gradient = Array(repeating: Vec2.zero, count: positions.count)
          var energy = 0.0

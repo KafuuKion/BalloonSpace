@@ -16,7 +16,7 @@
  
      /// D_w enters as one dense low-rank row at this h (addendum A.1.1).
      func rigidRotationDragUsesRow(h: Double) -> Bool {
-@@ -2863,7 +2865,7 @@
+@@ -2868,7 +2870,7 @@
              dragOffDiagonal[base / 2] += term.hxy
          }
          guard let rotation = RigidRotationDrag.evaluate(
@@ -25,7 +25,7 @@
          ) else { return 0 }
          energy += rotation.energy
          let slope = rotation.slope
-@@ -2909,7 +2911,7 @@
+@@ -2914,7 +2916,7 @@
              gradient[vertex] += term.gradient
          }
          if let rotation = RigidRotationDrag.evaluate(

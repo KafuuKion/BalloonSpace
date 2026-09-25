@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1760,7 +1760,7 @@
+@@ -1851,7 +1851,7 @@
                  // With friction the slip stop lies at 1e-3 eps; when the exact full step is feasible and already below the
                  // frictionless tolerance but no line-search trial lowers the energy (the predicted decrease g.d is below
                  // the rounding of the assembled energy), the island has converged to the resolution the energy allows.

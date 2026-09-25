@@ -4,7 +4,10 @@ name, origin track, original name, fault, named gates the control must fail, fau
 Rows R1-R110, RF, RA, RC, RD, RX copy fault, gates and source from phase3-integration-acd-2026-09-24/math/red-registry.tsv
 (R23, R59, R73, R94, R110 also take the named gate of the boundary drag branch's run-math.sh); RB1-RB49 take the fault from
 the boundary drag README table and the gate from its run-math.sh; RY1-RY12 are the combination faults of this integration (RY11, RY12 of the follow-up branch, gate W73); RX7 takes
-the gate W62 of the ACD full red run."""
+the gate W62 of the ACD full red run. NB-I3 of the Newton cap (newton-budget-impl-2026-09-25): R6, R15, R57 and RX7 are
+written from tools/manual (their fuzz-0 context no longer matches after 808333c, and R6, R57 and the first group of RX7 are
+pure insertions the re-anchoring cannot place), RA13 names NB3 instead of the removed W58, and RN1-RN5 of the design 5.3
+are added."""
 import os, re, sys
 proto, status_file, out = sys.argv[1:4]
 acd = os.path.join(proto, "phase3-integration-acd-2026-09-24/math/red-registry.tsv")
@@ -40,8 +43,25 @@ y_rows = {
 }
 # Named gates changed after the ACD full red run (P3-INTEG-ACD-RED): RX7 is detected by W62, whose FAIL is followed by a
 # World precondition crash in W63, so W66 never runs in the full run.
-gate_override = {"RX7": "W62"}
-manual = {"RB6": "手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）"}
+gate_override = {
+    "RX7": ("W62", "集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，{old}没有运行"),
+    "RA13": ("NB3", "W58在Newton上限的NB-I2（d93c820）删去，由NB3取代，NB3继承了W58的滑移预测检查（改写为有摩擦延长outer不超过无摩擦加8）"),
+}
+nb_manual = "手工重生（tools/manual/{name}.py；Newton上限NB-I3：808333c给advance、advancePiece加了失败链参数failed，{why}）"
+manual = {
+    "R6": nb_manual.format(name="R6", why="集成ACD的版本上下文不符打不上，它是纯插入、不能按删去行重锚；插在case .failed(let record)之后，改动行与集成ACD的版本相同"),
+    "R57": nb_manual.format(name="R57", why="集成ACD的版本上下文不符打不上，它是纯插入、不能按删去行重锚；插在case .failed(let record)之后，改动行与集成ACD的版本相同"),
+    "R15": nb_manual.format(name="R15", why="集成ACD的版本删去的那一行也多了failed: &failed；改动行只比集成ACD的版本多这个参数"),
+    "RX7": nb_manual.format(name="RX7", why="集成ACD的版本上下文不符打不上，第一组是纯插入、不能按删去行重锚；改动行与集成ACD的版本相同"),
+"RB6": "手工重生（tools/manual/RB6.py按boundary-drag-impl-2026-09-24/math/make-reds.py的R116替换写出；diff -u对这段插入的对齐与来源diff不同，替换相同）",
+}
+n_rows = {
+    "RN1": ("恢复旧规则：outer循环上界回到名义预算B，到B未收敛照常以completed提交", "NB1 NB3"),
+    "RN2": ("上限失效：outer循环上界写成outerIterationCap * 8", "NB4"),
+    "RN3": ("延长误作用于前B次：上限大于B时前B次outer跳过主收敛判定", "NB2 W50"),
+    "RN4": ("outerBudgetExhausted不交拆分而直接停轨", "NB1"),
+    "RN5": ("段诊断的extendedOuterIterations只计最后一次岛求解", "NB4"),
+}
 status = {l.split("|")[0]: l.strip().split("|") for l in open(status_file) if l.strip()}
 lines = ["新编号\t原轨\t原编号\t故障\t预定变红的门\t故障描述来源\tdiff重生"]
 for name, st in status.items():
@@ -66,8 +86,9 @@ for name, st in status.items():
             how += ("；集成ACD的版本在合并后的源码上下文不符打不上，" + ("其改动行少了BFD分支给HandInputs加的rotation参数，故障相同"
                     if name == "R94" else "其改动行与BFD分支的版本相同"))
         if name in gate_override:
-            gates = gate_override[name].split()
-            how += "；预定门由集成ACD登记的%s改为%s（集成ACD全量红控中W62先FAIL，随后W63里World的前置条件使进程崩溃，%s没有运行）" % (cols[4], gate_override[name], cols[4])
+            new, why = gate_override[name]
+            gates = new.split()
+            how += "；预定门由集成ACD登记的%s改为%s（%s）" % (cols[4], new, why.format(old=cols[4]))
         lines.append("\t".join([name, cols[1], cols[2], cols[3], " ".join(gates), cols[5], how]))
     else:
         fault, gate = bfd_faults[orig]
@@ -75,4 +96,7 @@ for name, st in status.items():
         lines.append("\t".join([name, "BFD", orig, fault, bfd_gates[orig], "boundary-drag-impl-2026-09-24/README.md", how]))
 for name, (fault, gate) in y_rows.items():
     lines.append("\t".join([name, "集成BFD", "-", fault, gate, "本README", "新增"]))
+for name, (fault, gate) in n_rows.items():
+    lines.append("\t".join([name, "Newton上限", "-", fault, gate, "newton-budget-impl-2026-09-25/README.md",
+                             "新增（tools/manual/%s.py，设计5.3节）" % name]))
 open(out, "w").write("\n".join(lines) + "\n")

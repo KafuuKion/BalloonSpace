@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -443,7 +443,7 @@
+@@ -460,7 +460,7 @@
      /// Returns the grab the Kernel must hold now.
      mutating func commandGrab(_ value: GrabConstraint?, current: GrabConstraint?, body: Int, at time: Double) -> GrabConstraint? {
          pendingGrabTargets[body] = nil

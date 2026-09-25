@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1899,7 +1899,7 @@
+@@ -2034,7 +2034,7 @@
              return .invalidTopology
          }
          for a in bodies.indices {

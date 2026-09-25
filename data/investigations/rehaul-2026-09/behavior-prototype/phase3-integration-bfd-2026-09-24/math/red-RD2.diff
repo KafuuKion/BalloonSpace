@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4596,7 +4596,7 @@
+@@ -4752,7 +4752,7 @@
      /// End fill of a mole-path body: Phi(n0 + input) (nil otherwise, the fill channel applies).
      func gasPieceFill(body: Int, input: WorldGasPieceInput?) -> Double? {
          guard let input, let cell = gas.cell(body) else { return nil }

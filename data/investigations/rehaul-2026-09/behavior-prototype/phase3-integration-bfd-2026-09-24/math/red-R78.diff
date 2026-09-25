@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1748,10 +1748,10 @@
+@@ -1839,10 +1839,10 @@
                      let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
                      let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
                      let trialEnergy = trialAssembly.system.energy

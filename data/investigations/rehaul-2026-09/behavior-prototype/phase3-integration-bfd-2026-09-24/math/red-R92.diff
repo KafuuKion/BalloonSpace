@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3210,7 +3210,7 @@
+@@ -3366,7 +3366,7 @@
                  let start = moveStart(kind, body: b) ?? anchor
                  pieceDamping[kind.rawValue][b] = HuberAnchor.handDamping(
                      particles: anchor.particles, weights: anchor.weights, startPositions: x0[b], handStart: start.target,

@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3658,7 +3658,6 @@
+@@ -3814,7 +3814,6 @@
              if masses != hold.masses {
                  hold = hold.rebased(at: x0[b], anchors: HandKind.allCases.map { effective($0, body: b) }, masses: masses)
                  orientation[b] = hold

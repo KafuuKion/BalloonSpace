@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1557,7 +1557,7 @@
+@@ -1637,7 +1637,7 @@
      func windowCCDLists(layout: IslandLayout, positions: [Vec2], displacements: [Vec2], external: [ExternalFrame]) -> [(edges: [(i0: Int, i1: Int)], owners: [Int])] {
          layout.windowEdges.compactMap { entry in
              let window = external[entry.external].window!

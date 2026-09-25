@@ -1,10 +1,10 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2807,6 +2807,7 @@
+@@ -2955,6 +2955,7 @@
              segments.append(diagnostic)
              return nil
          case .failed(let record):
 +            inputTime += h
-             guard splitDepth < configuration.maxSplitDepth else { return record }
-             splits.append(record.reason)
-             if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }
+             failed.append(WorldFailedPiece(
+                 time: record.time, h: record.h, splitDepth: record.splitDepth, reason: record.reason,
+                 outerIterations: record.outerIterations, islandSolves: record.islandSolves

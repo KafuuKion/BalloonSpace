@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4225,7 +4225,7 @@
+@@ -4381,7 +4381,7 @@
      /// smaller body (A_normal: its normal reference area), F_sep = 0.1 N, A_c = 1 cm^2 (P3ContactMath defaults).
      func separationPotential(_ a: Int, _ b: Int) -> SeparationPotential {
          SeparationPotential(
