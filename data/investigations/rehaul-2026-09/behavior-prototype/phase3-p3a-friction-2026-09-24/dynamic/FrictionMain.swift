@@ -37,6 +37,11 @@ import Foundation
 // height above the lowest boundary point (the round is not a circle: its knot sticks out). Near +-90 degrees the minimum
 // is at +-65.8 degrees; near 180 degrees (knot up) there is none and the search ends at 220 degrees.
 // --outer-budget n replaces the Newton outer budget 8 (diagnostic runs only); --creep v replaces v_eps = 1e-4 m/s.
+// Since the Newton outer cap (docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 4.1) --outer-budget n sets both
+// the nominal budget and the cap to n (a solve unconverged after n outers fails and is split); --commit-at-cap adds the
+// data diagnostic commitAtCap, so "--outer-budget n --commit-at-cap" is the earlier "budget n, committed as before".
+// --boundary-drag decision270 runs the World with the decision 270 isotropic drag (phi_f = 0, bitwise the World before
+// the boundary drag merge; diagnostic runs only, the default is the World default).
 // Every body uses the normal-state 1.x construction of its shape (latex triangle shares scaled to the inertial mass,
 // gravity g * weight / inertia). One JSON line per frame is appended as the run goes.
 
@@ -353,9 +358,19 @@ enum FrictionMain {
             parameters["creep"] = "\(creep)"
         }
         if let budget = argument("--outer-budget", arguments).flatMap(Int.init) {
-            // Diagnostic only (the decision 273 budget is 8).
+            // Diagnostic only (the nominal budget is 8, the cap 32).
             configuration.outerIterationBudget = budget
+            configuration.outerIterationCap = budget
             parameters["outerBudget"] = "\(budget)"
+        }
+        if arguments.contains("--commit-at-cap") {
+            configuration.commitAtCap = true
+            parameters["commitAtCap"] = "true"
+        }
+        if let drag = argument("--boundary-drag", arguments) {
+            guard drag == "decision270" else { throw RunError.usage("--boundary-drag decision270") }
+            configuration.boundaryDrag = .decision270
+            parameters["boundaryDrag"] = drag
         }
         var gravity = Vec2(x: 0.0, y: -g)
         var runBodies: [RunBody] = []
