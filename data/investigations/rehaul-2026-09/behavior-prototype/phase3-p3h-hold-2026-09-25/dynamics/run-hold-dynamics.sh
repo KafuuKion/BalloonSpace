@@ -46,7 +46,7 @@ fi
 for spec in "${RUNS[@]}"; do
   IFS=: read -r run hold asset <<< "$spec"
   hold="${hold:-standard}"; asset="${asset:-round}"
-  name="$run-$(echo "$hold" | tr ',' '_')-$asset"
+  name="$run-$(echo "$hold" | tr ',' '_')-$asset${SUFFIX:-}"
   "$SCRATCH/retreat-dynamics" --assets "$ROOT/Resources/meshes" --mass-dir "$PROTOTYPE/world-contact-phase2-2026-09-23/mass" \
     --output "$OUTPUT/results-$name.ndjson" --task "P3-HOLD-DYN" --commit "$SOURCE_COMMIT" --mode "$run" --hold "$hold" --asset "$asset" ${AFTER:+--after $AFTER} > "$OUTPUT/run-$name.log"
   echo "$name: $(tail -c 900 "$OUTPUT/run-$name.log")"
