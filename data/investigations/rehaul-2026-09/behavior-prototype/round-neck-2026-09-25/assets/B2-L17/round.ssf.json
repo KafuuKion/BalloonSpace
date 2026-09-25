@@ -1,0 +1,177 @@
+{
+ "generator": "round-neck-2026-09-25/scripts/ssf_generator_rn.py",
+ "normalSource": "inputs/B2-L17/ (balloonc round, overrides/round.json)",
+ "params": {
+  "rho_H": 0.72,
+  "beta_J": 1.3,
+  "Lb_factor": 1.5,
+  "rk4_steps": 240,
+  "chi_factor": 1.5,
+  "sigma_n": 0.98,
+  "sigma_neck": 0.4792272870475122,
+  "sink": true,
+  "hole_flow": "neumann",
+  "tube": true,
+  "bem_sub": 1,
+  "frame": "fullneck",
+  "hole_slip": "none",
+  "Lk_factor": 1.0,
+  "flank_rule": true,
+  "knot_ramp": "below_root",
+  "lambda_fraction": 0.995,
+  "neck_max": true,
+  "rest_edges": "deflated",
+  "theta_J": 25.0,
+  "beta_B": 4.0,
+  "Lb_min_factor": 0.5,
+  "Lb_max_factor": 6.0
+ },
+ "rho_A": 1.760044444444445,
+ "lambdaFraction": 0.995,
+ "lambdaRef": 5.776685714285714,
+ "S_B": 1.3266666666666669,
+ "sigma_b": 0.22965879265091868,
+ "sigma_neck": 0.4792272870475122,
+ "kappa": [],
+ "s_m0": 0.5653390612564736,
+ "s_m": 0.565339061256482,
+ "holeShare": [],
+ "rhoTube": [],
+ "rhoHEff": [],
+ "netRatioMax": 1.8628998734945394,
+ "netRatioMaxSSF": 1.7600444444444434,
+ "holeRatioMax": [],
+ "lambdaCheck": {
+  "lambdaMax": 5.805714285714285,
+  "chamberLambdaStd": [
+   4.354285714285713
+  ],
+  "matchesGlobal": true
+ },
+ "knot": {
+  "u_k": -0.00045344306764505404,
+  "u_r": -0.003345362673036756,
+  "h_k": 0.009590244417466753,
+  "k0": [
+   0.2000512455672131,
+   -0.5161005474626721
+  ],
+  "k_final": [
+   0.20006806436398272,
+   -0.5851656561313738
+  ],
+  "c": [
+   0.19999975945465243,
+   -0.3046767454156281
+  ]
+ },
+ "neck": {
+  "frame": "fullneck",
+  "O": [
+   0.200340859231331,
+   -0.5163
+  ],
+  "uJ": -0.05035107827485791,
+  "a1": 0.012919174806554079,
+  "a2": 0.025838349613108158,
+  "Lb": 0.021230064360174453,
+  "Lb_geom": 0.021230064360174453,
+  "hwr": 0.006115127959636323,
+  "h_k": 0.009879858081584647,
+  "u_k": -0.0006528956049729473,
+  "u_r": -0.003544815210364649,
+  "Lk": 0.009879858081584647,
+  "uJ_walk": -0.05035107827485791,
+  "u_flank": null,
+  "neckVertices": [
+   93,
+   94,
+   95,
+   0,
+   1,
+   2,
+   92,
+   91,
+   90,
+   89,
+   88,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "neckMax": {
+  "S_B": 1.3266666666666669,
+  "lambdaRef": 5.776685714285714,
+  "sigmaNeckMax": 2.7683454229832627,
+  "bodyRowU": -0.07158114263503236,
+  "bodyAffineC": -0.07566127075847312,
+  "nonzeroVertices": 28,
+  "maxNorm": 0.07566127075847318,
+  "knotBlockDelta": [
+   0.0,
+   -0.07566127075847312
+  ]
+ },
+ "restEdges": {
+  "rule": "deflated key frame edge, knot-block edges kept",
+  "keptEdges": [
+   0,
+   1,
+   93,
+   94,
+   95
+  ],
+  "maxRatioToCompiled": 4.520371243760213,
+  "minRatioToCompiled": 0.51326904894377
+ },
+ "candidate": {
+  "name": "B2-L17",
+  "body": {
+   "kind": "egg",
+   "k": 0.03,
+   "aspect": 1.0
+  },
+  "bodyLabel": "\u8fd1\u7403\u5f62",
+  "neck": {
+   "kind": "tube",
+   "flare": 1.15,
+   "closing": 10.0,
+   "fillet_w": 40.0,
+   "fillet_d": 22.0,
+   "L_t": 24.0
+  },
+  "targetShoulderLength_mm": 170.0,
+  "shoulderLength_mm": 170.0977071568125,
+  "tuning": {
+   "scanned": 73,
+   "tried": [
+    {
+     "fillet": [
+      40.0,
+      22.0
+     ],
+     "L_t": 24.0,
+     "shoulder_mm": 170.0977071568125,
+     "failed": []
+    }
+   ]
+  },
+  "outline": {
+   "neckEnd": [
+    12.362499999999999,
+    24.0
+   ],
+   "bodyShift": 45.46601209872891,
+   "filletEnd": [
+    52.37618648130426,
+    55.31615284376275
+   ],
+   "bodyTop": 350.1290725826952,
+   "bodyBottomPole": 45.46601209872891,
+   "bodyWidth": 304.8
+  }
+ }
+}

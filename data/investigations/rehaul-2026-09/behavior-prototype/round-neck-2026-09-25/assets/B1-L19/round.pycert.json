@@ -1,0 +1,590 @@
+{
+ "mode": "generator",
+ "checks": {
+  "C1": {
+   "passed": true,
+   "normalOrientationConsistent": true,
+   "DN": {
+    "minTri_mm2": 3.0557405179087755,
+    "triangle": 25,
+    "t": 0.0,
+    "fill": 0.0,
+    "nonPositive": 0,
+    "minChordAreaRatio": 0.028438374228789545
+   },
+   "NM": {
+    "minTri_mm2": 6.261294585356122,
+    "triangle": 0,
+    "t": 0.0,
+    "fill": 0.5,
+    "nonPositive": 0,
+    "minChordAreaRatio": 0.9510799343073485
+   }
+  },
+  "C2": {
+   "allPositive": true,
+   "DN": {
+    "lambdaMin": 0.10523191579135092,
+    "triangle": 33,
+    "nonPositive": 0
+   },
+   "NM": {
+    "lambdaMin": 0.6057946642430545,
+    "triangle": 33,
+    "nonPositive": 0
+   }
+  },
+  "C3": {
+   "passed": true,
+   "contactsDN": {
+    "count": 0,
+    "first": []
+   },
+   "contactsNM": {
+    "count": 0,
+    "first": []
+   },
+   "normalSimple": true,
+   "minNonAdjacentGap_mm": 1.5461417612422939,
+   "minNonAdjacentGapFill": 0.0,
+   "minRingSep5Gap_mm": 7.116586476347627,
+   "minRingSep5GapFill": 0.0,
+   "ringSep5Gap_mm_D_N_M": [
+    7.116586476347627,
+    8.846699104692977,
+    15.469124286618388
+   ]
+  },
+  "C4": {
+   "passed": true,
+   "netRatio_D_M": [
+    0.0572719844615344,
+    1.8711229774029439
+   ],
+   "chords": {
+    "DN": {
+     "dA_dt_start": 0.02801342083533535,
+     "dA_dt_end": 0.12005951947290308,
+     "monotoneIncreasing": true
+    },
+    "NM": {
+     "dA_dt_start": 0.05578766108616506,
+     "dA_dt_end": 0.08103837835262781,
+     "monotoneIncreasing": true
+    }
+   },
+   "areaTableError": null,
+   "areaTableWorstRelDrop": {
+    "c0": 0.0,
+    "nozzle": 0.0
+   }
+  },
+  "C5": {
+   "holes": [],
+   "allHoleAreasPositive": true,
+   "declaredRhoHEffMatches": true,
+   "rhoHDeclared": 0.72,
+   "rhoHIsDesignDefault": true,
+   "sidecarSwitches": {
+    "tube": true,
+    "sink": true
+   },
+   "placementOK": true,
+   "materialCentroid": [
+    0.19999975327646094,
+    -0.28858159728486676
+   ],
+   "targetBandOK": true,
+   "slitWarning": false,
+   "passed": true
+  },
+  "C6": {
+   "passed": true,
+   "knotSimilarityGated": true,
+   "rolesUnchanged": true,
+   "knotBlockSimilarityDev": 5.051514762044462e-14,
+   "bodyScale": 1.326666666666667,
+   "knotBlockPairRatios": [
+    1.3266666666666642,
+    1.3266666666666778,
+    1.32666666666668,
+    1.3266666666666596,
+    1.3266666666666,
+    1.3266666666666809
+   ],
+   "orderAndAxis": {
+    "D": {
+     "u_k_minus_u_r_mm": 2.5258909666288076,
+     "axisDot": 0.9680847734891845
+    },
+    "N": {
+     "u_k_minus_u_r_mm": 2.577439761866085,
+     "axisDot": 0.9696779620740449
+    },
+    "M": {
+     "u_k_minus_u_r_mm": 3.419403417409539,
+     "axisDot": 0.9729448420912694
+    }
+   },
+   "orderOK": true,
+   "axisOK": true
+  },
+  "C7": {
+   "junctionFound": true,
+   "frameConstants": "design defaults",
+   "slabContamination": 0,
+   "slabContaminationAtWalkJunction": 0,
+   "neckFlanked": false,
+   "bandLateralPoints": 4,
+   "uJ_mm": -51.84316180992516,
+   "uJ_walk_mm": -51.84316180992516,
+   "a1_mm": 14.408084058650017,
+   "Lb_mm": 27.859474130694895,
+   "matchesSidecar": true,
+   "holeLawTarget": [],
+   "holeLawDev": [],
+   "passed": true
+  },
+  "C8": {
+   "lambdaStd": [
+    4.354285714285713
+   ],
+   "lambdaMax": 5.805714285714285,
+   "netRatio_Mactual": 1.8711229774029439,
+   "lambdaFraction": 0.995,
+   "rho_A": 1.760044444444445,
+   "sigma_b": 0.22965879265091868,
+   "sigma_n": 0.98,
+   "sigma_neck": 0.4792272870475122,
+   "netRatio_M": 1.7600444444444456,
+   "netRatioRelDev": 4.440892098500626e-16,
+   "declaredMatchesDesign": true,
+   "knotBlockSimilarityDev": 6.439293542825908e-15,
+   "nozzleRegionSimilarityDev": 0.006997805812801072,
+   "bodyVertices": 68,
+   "bodySimilarityDev": 1.7208456881689926e-14,
+   "neckBodyVertices": [
+    90,
+    89,
+    88,
+    87,
+    5,
+    6,
+    7
+   ],
+   "neckBodySimilarityDev": 1.2989609388114332e-14,
+   "neckBodyVacuous": false,
+   "designMapDev": 3.852778135197735e-15,
+   "designMapDevAt": 20,
+   "designMapDevNeckRegion": 0.0,
+   "designMapNeckRegionVertices": 18,
+   "frameConstantsDeclared": {
+    "beta_J": 1.3,
+    "Lb_factor": 1.5,
+    "Lk_factor": 1.0,
+    "theta_J": 25.0,
+    "beta_B": 4.0,
+    "Lb_min_factor": 0.5,
+    "Lb_max_factor": 6.0,
+    "sigma_n": 0.98,
+    "sigma_neck": 0.4792272870475122,
+    "lambda_fraction": 0.995
+   },
+   "frameRuleDeclared": "fullneck",
+   "frameConstantsAtDesignDefault": true,
+   "passed": true
+  },
+  "C11": {
+   "hasField": true,
+   "lambdaRef": 5.776685714285714,
+   "S_B": 1.3266666666666669,
+   "sigmaNeckMax": 2.7683454229832627,
+   "tolA1": 0.001,
+   "maxDevRelA1": 7.70555627039547e-15,
+   "maxDevAt": 36,
+   "maxDev_mm": 1.1102230246251565e-13,
+   "deltaMaxNorm_mm": 82.78266578823334,
+   "deltaNonzeroVertices": 28,
+   "bodyAffineC": -0.08278266578823333,
+   "passed": true,
+   "sidecarMissing": false,
+   "frameConstantsAtDesignDefault": true
+  },
+  "C12": {
+   "lambdaRef": 5.776685714285714,
+   "S_B": 1.3266666666666669,
+   "classTol": {
+    "body": 0.03,
+    "earStem": 0.03,
+    "band": 0.05,
+    "neck": 0.1
+   },
+   "limits": {
+    "knotSimilarityTol": 0.001,
+    "knot269Tol": 0.005,
+    "knotTriangleMax0985": 1.4,
+    "c1MinChordRatio": 0.5,
+    "flareMax": 2.0,
+    "turnIncreaseMaxDeg": 30.0,
+    "turnAbsMaxDeg": 110.0,
+    "chainJumpFactorMax": 2.5,
+    "body269Tol": 0.001,
+    "visibilityMin": 0.07,
+    "bodyResidualTolA1": 0.001
+   },
+   "triangleClasses": {
+    "body": {
+     "n": 533,
+     "weighted": 5.775577511323504,
+     "min": 5.773216265853504,
+     "max": 5.8097751908294235,
+     "devFromLREF": -0.00019184061882915326
+    },
+    "band": {
+     "n": 11,
+     "weighted": 5.808661006708186,
+     "min": 5.780533065784637,
+     "max": 5.83977375332721,
+     "devFromLREF": 0.005535231446536448
+    },
+    "neck": {
+     "n": 8,
+     "weighted": 5.773014362412181,
+     "min": 5.697459324662058,
+     "max": 5.778381639694082,
+     "devFromLREF": -0.0006355464110594511
+    },
+    "ramp": {
+     "n": 5,
+     "weighted": 2.589651034125383,
+     "min": 1.08419538923468,
+     "max": 4.662814277434874,
+     "devFromLREF": -0.5517064347604737
+    },
+    "tie": {
+     "n": 3,
+     "weighted": 1.3537509622141486,
+     "min": 1.3489269456175468,
+     "max": 1.3551021659553537,
+     "devFromLREF": -0.7656526546240295
+    }
+   },
+   "classOK": true,
+   "knotPairRatios": [
+    1.3266666666666642,
+    1.3266666666666778,
+    1.32666666666668,
+    1.3266666666666596,
+    1.3266666666666,
+    1.3266666666666809
+   ],
+   "knotSimilarityDev": 5.040412531798211e-14,
+   "knot269BodyBasisDev": 5.062616992290714e-14,
+   "knotTriangleMaxStretch": 1.3551021659553537,
+   "rampBetweenKnotAndNeck": true,
+   "knotTriangleMaxBound": 1.4142131979695431,
+   "c1MinChordAreaRatioNM": 0.9510799343073485,
+   "bodyScale": 1.3266666666666675,
+   "bodyScaleSSF": 1.3266666666666675,
+   "bodyScale269": 1.0000000000000002,
+   "body269DevFromSSF": 0.0,
+   "body269DevFromOne": 2.220446049250313e-16,
+   "bodySimilarityResidualRelA1": 8.328291488322927e-14,
+   "body269Gated": true,
+   "upperNeck269": {
+    "shoulder_mm": 37.98389723255557,
+    "length_mm_N_M_MSSF": [
+     37.99198175026048,
+     98.46320392931929,
+     50.40269578867788
+    ],
+    "widths_mm_N": {
+     "root": 12.407348352714799,
+     "q25": 17.018708739315326,
+     "q50": 22.326279028439366,
+     "q75": 23.56172207118673,
+     "shoulder": 24.8146967054296
+    },
+    "widths_mm_M": {
+     "root": 16.602338680771346,
+     "q25": 46.766206749319856,
+     "q50": 61.80685236062755,
+     "q75": 65.22698545337346,
+     "shoulder": 68.69565204719386
+    },
+    "eL": 0.9535305084105308,
+    "eW": {
+     "root": 0.008622090959036877,
+     "q25": 1.0713034196657998,
+     "q50": 1.086692529886888,
+     "q75": 1.0866925298868786,
+     "shoulder": 1.086692529886879
+    },
+    "widthStepRatios": [
+     2.816844521036303,
+     1.3216135465493242,
+     1.0553358238143287,
+     1.0531783980159548
+    ]
+   },
+   "neckRegion": {
+    "designBulge": 1.0866925298868813,
+    "tol": 0.15,
+    "eW": {
+     "root": 0.008622090959036877,
+     "ramp": 1.072187786933387,
+     "q25": 1.086692529886884,
+     "q50": 1.0866925298868777,
+     "q75": 1.0866925298868804,
+     "top": 1.081204332953217,
+     "shoulder": 0.00306775740347609
+    },
+    "eL": 1.0862526904966403,
+    "length_mm": {
+     "D": {
+      "root": 3.2846543798424093,
+      "ramp": 10.279099666445266,
+      "q25": 14.886883778721375,
+      "q50": 19.492584468300475,
+      "q75": 24.098286129404034,
+      "top": 28.70118565282398,
+      "shoulder": 38.574988292097544
+     },
+     "N": {
+      "root": 3.352104421860642,
+      "ramp": 13.046766202107545,
+      "q25": 22.6574476849557,
+      "q50": 32.26812890879519,
+      "q75": 41.87881215990752,
+      "top": 51.48973828273202,
+      "shoulder": 79.34923295205147
+     },
+     "M": {
+      "root": 4.449131664322745,
+      "ramp": 24.583015398611874,
+      "q25": 51.18312866194758,
+      "q50": 77.78881403971481,
+      "q75": 104.39450502967284,
+      "top": 130.98400895090606,
+      "shoulder": 188.02186360287442
+     }
+    },
+    "width_mm": {
+     "D": {
+      "root": 12.109903867359575,
+      "ramp": 8.368166035237898,
+      "q25": 10.718272012684022,
+      "q50": 11.318015590997128,
+      "q75": 11.925728477447578,
+      "top": 13.595607390886094,
+      "shoulder": 26.81853062952463
+     },
+     "N": {
+      "root": 12.407348352714799,
+      "ramp": 17.22158671570148,
+      "q25": 22.365738142163416,
+      "q50": 23.61721858687696,
+      "q75": 24.885328527349092,
+      "top": 28.444664515554496,
+      "shoulder": 116.41840138552159
+     },
+     "M": {
+      "root": 16.602338680771346,
+      "ramp": 47.34390647409525,
+      "q25": 61.91608881750038,
+      "q50": 65.380618978576,
+      "q75": 68.8911853281217,
+      "top": 78.53755099196908,
+      "shoulder": 154.9222227657088
+     }
+    },
+    "widthStepRatiosM": [
+     1.3077942533402576,
+     1.055955248906103,
+     1.053694296633931,
+     1.1400232209375225,
+     1.9725878997875868
+    ],
+    "taperM": 0.7883628663673464,
+    "taperMin": 0.6,
+    "rootGrowthOverQ50Growth": 0.1911986781228492,
+    "bumpVertices": [
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     82,
+     83,
+     84,
+     85,
+     86,
+     87,
+     88,
+     89
+    ],
+    "convexTurnMaxDegM": 1.8957761834739195,
+    "convexTurnMaxDegN": 5.94504883009704,
+    "convexTurnMaxDegLimit": 5.0,
+    "convexTurnIncreaseMaxDeg": 1.8957761834739195
+   },
+   "waistOK": true,
+   "flareOK": true,
+   "visibilityOK": true,
+   "neckUniformOK": true,
+   "noBumpOK": true,
+   "neckTaperOK": true,
+   "neckTurningVertices": 20,
+   "turnIncreaseMaxDeg": 24.286821244041082,
+   "turnAbsMaxDeg": 66.83661834476388,
+   "turnAbsMaxDegNormal": 70.86920986381571,
+   "turnChangeMaxDeg": 24.286821244041082,
+   "chainJump": 4.607094896567668,
+   "chainJumpProportional": 1.9587099065795979,
+   "chainJumpRatio": 2.352106803101241,
+   "neckMain": {
+    "eL": 0.9001094956288962,
+    "eW": {
+     "2": 0.008622090959036877,
+     "3": 0.3602470740559851,
+     "4": 1.0680863720492422,
+     "5": 1.0866925298868897,
+     "6": 1.0866925298868781,
+     "8": 1.086692529886884
+    }
+   },
+   "holeRings": [],
+   "overLambdaMax": {
+    "lambdaMax": 5.805714285714285,
+    "edgeStretchMax": 5.949165376284195,
+    "edgeStretchMaxOverLambdaMax": 1.0247086031985573,
+    "edgesOver": [
+     {
+      "edge": 4,
+      "to": 5,
+      "loop": "outer",
+      "stretch": 5.815244302806176,
+      "overLambdaMax": 0.0016414891644498386,
+      "neckDeltaNonzero": true
+     },
+     {
+      "edge": 90,
+      "to": 91,
+      "loop": "outer",
+      "stretch": 5.949165376284195,
+      "overLambdaMax": 0.024708603198557277,
+      "neckDeltaNonzero": true
+     }
+    ],
+    "triangleStretchMax": 5.83977375332721,
+    "triangleStretchMaxOverLambdaMax": 1.005866542157738,
+    "trianglesOverByClass": {
+     "body": 2,
+     "band": 2,
+     "neck": 0,
+     "ramp": 0,
+     "tie": 0
+    },
+    "triangleStretchMaxByClass": {
+     "body": 5.8097751908294235,
+     "band": 5.83977375332721,
+     "neck": 5.778381639694082,
+     "ramp": 4.662814277434874,
+     "tie": 1.3551021659553537
+    }
+   },
+   "netAreaOverMSSF": 1.063111209099927,
+   "c1OK": true,
+   "knotOK": true,
+   "turnOK": true,
+   "chainJumpOK": true,
+   "body269OK": true,
+   "passed": true
+  },
+  "C9": {
+   "netExcess": 1.0858656047570014,
+   "netExcessMax": 1.5,
+   "bodyResidualMax": 0.35,
+   "bodyResidualRel": 0.06888105593315244,
+   "bodyResidualRms_mm_normalScale": 5.410569428175218,
+   "bodyResidualMax_mm_deflated": 4.466056418236792,
+   "bodyResidualAt": 86,
+   "neckLength_mm_D": 28.53931908918711,
+   "bodyLength_mm_D": 80.69061784896614,
+   "neckOverBody_D": 0.35368819634775883,
+   "neckOverBody_N": 0.15117044049598047,
+   "neckLength_mm_N": 50.82541642112914,
+   "bodyLength_mm_N": 336.2126633644397,
+   "passed": true
+  },
+  "C10": {
+   "outerLoopAreaRatio_M": 1.8711229774029439,
+   "passed": true
+  }
+ },
+ "report": {
+  "fieldsChangedVersusNormal": [
+   "unstretchedEdgeLength",
+   "keyset"
+  ],
+  "deflatedTriAreaRatio": {
+   "min": 0.028438374228789545,
+   "median": 0.05304707568366542,
+   "triangle": 33,
+   "centroidNormal_mm": [
+    231.7986901679452,
+    -441.7186414732264
+   ],
+   "overCompressedFlag": false,
+   "threshold": 0.013185790260469414
+  },
+  "maxTriAreaRatio": {
+   "min": 0.9510820883283047,
+   "median": 1.7687655943603926,
+   "max": 7.665232696157045
+  },
+  "outerLoopAreaRatio": {
+   "D": 0.0572719844615344,
+   "M": 1.8711229774029439,
+   "holeShareOfOuter_N": 0.0
+  },
+  "deflatedKnotRestRatio": 0.9799999999999995,
+  "authorContribution": {
+   "scale269": 1.326666666666667,
+   "rootWidth": 1.0086220909590373,
+   "neckSpecAxial": 0.9973987467456465,
+   "knotWidth": 0.9999999999999978,
+   "lipWidth": 1.0000000000000104,
+   "knotBlockArea": 0.9999999999994336,
+   "raw": {
+    "rootWidth": 1.33810530733899,
+    "knotWidth": 1.3266666666666642,
+    "lipWidth": 1.3266666666666809
+   },
+   "deflated": {
+    "rootWidth": 0.9760267482705004,
+    "knotWidth": 0.9799999999999995,
+    "lipWidth": 0.9800000000000019,
+    "neckSpecAxial": 0.9812624486748389
+   },
+   "mm_N": {
+    "rootWidth": 12.407348352714799,
+    "knotWidth": 18.55398997403924,
+    "lipWidth": 10.875861301188783,
+    "neckSpecAxial": 3.8293983001881027
+   },
+   "upperNeck_mm_N_D_Mraw": [
+    50.82541642112914,
+    28.53931908918711,
+    128.66158365904346
+   ],
+   "upperNeck": 1.9081219602170785
+  }
+ },
+ "passedAll": true,
+ "passedAllWithC2": true,
+ "failed": []
+}

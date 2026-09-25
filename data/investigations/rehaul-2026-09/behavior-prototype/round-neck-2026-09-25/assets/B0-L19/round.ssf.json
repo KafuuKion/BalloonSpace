@@ -1,0 +1,536 @@
+{
+ "generator": "round-neck-2026-09-25/scripts/ssf_generator_rn.py",
+ "normalSource": "inputs/B0-L19/ (balloonc round, overrides/round.json)",
+ "params": {
+  "rho_H": 0.72,
+  "beta_J": 1.3,
+  "Lb_factor": 1.5,
+  "rk4_steps": 240,
+  "chi_factor": 1.5,
+  "sigma_n": 0.98,
+  "sigma_neck": 0.4792272870475122,
+  "sink": true,
+  "hole_flow": "neumann",
+  "tube": true,
+  "bem_sub": 1,
+  "frame": "fullneck",
+  "hole_slip": "none",
+  "Lk_factor": 1.0,
+  "flank_rule": true,
+  "knot_ramp": "below_root",
+  "lambda_fraction": 0.995,
+  "neck_max": true,
+  "rest_edges": "deflated",
+  "theta_J": 25.0,
+  "beta_B": 4.0,
+  "Lb_min_factor": 0.5,
+  "Lb_max_factor": 6.0
+ },
+ "rho_A": 1.760044444444445,
+ "lambdaFraction": 0.995,
+ "lambdaRef": 5.776685714285714,
+ "S_B": 1.3266666666666669,
+ "sigma_b": 0.22965879265091868,
+ "sigma_neck": 0.4792272870475122,
+ "kappa": [],
+ "s_m0": 0.5653390612564736,
+ "s_m": 0.5653390612564831,
+ "holeShare": [],
+ "rhoTube": [],
+ "rhoHEff": [],
+ "netRatioMax": 1.8619604197226431,
+ "netRatioMaxSSF": 1.7600444444444456,
+ "holeRatioMax": [],
+ "lambdaCheck": {
+  "lambdaMax": 5.805714285714285,
+  "chamberLambdaStd": [
+   4.354285714285713
+  ],
+  "matchesGlobal": true
+ },
+ "knot": {
+  "u_k": -0.00022907541667505082,
+  "u_r": -0.003121322733833476,
+  "h_k": 0.00962331117052001,
+  "k0": [
+   0.20011780284335745,
+   -0.516223641527775
+  ],
+  "k_final": [
+   0.20015636016010036,
+   -0.5963746607771359
+  ],
+  "c": [
+   0.19999977024108256,
+   -0.27086337851953074
+  ]
+ },
+ "neck": {
+  "frame": "fullneck",
+  "O": [
+   0.20029418349062328,
+   -0.5163
+  ],
+  "uJ": -0.03536977435247357,
+  "a1": 0.014507689653570077,
+  "a2": 0.029015379307140154,
+  "Lb": 0.046438671918623026,
+  "Lb_geom": 0.046438671918623026,
+  "hwr": 0.006476237738442656,
+  "h_k": 0.009799691817785838,
+  "u_k": -0.00030543388890003076,
+  "u_r": -0.003197681206058456,
+  "Lk": 0.009799691817785838,
+  "uJ_walk": -0.03536977435247357,
+  "u_flank": null,
+  "neckVertices": [
+   93,
+   94,
+   95,
+   0,
+   1,
+   2,
+   92,
+   91,
+   90,
+   89,
+   3,
+   4,
+   5,
+   6
+  ]
+ },
+ "neckMax": {
+  "S_B": 1.3266666666666669,
+  "lambdaRef": 5.776685714285714,
+  "sigmaNeckMax": 2.7683454229832627,
+  "bodyRowU": -0.0818084462710966,
+  "bodyAffineC": -0.07279264286766714,
+  "nonzeroVertices": 26,
+  "maxNorm": 0.07279264286766712,
+  "knotBlockDelta": [
+   0.0,
+   -0.07279264286766712
+  ]
+ },
+ "restEdges": {
+  "rule": "deflated key frame edge, knot-block edges kept",
+  "keptEdges": [
+   0,
+   1,
+   93,
+   94,
+   95
+  ],
+  "maxRatioToCompiled": 4.539168734798368,
+  "minRatioToCompiled": 0.9637960231323722
+ },
+ "candidate": {
+  "name": "B0-L19",
+  "body": {
+   "kind": "cur"
+  },
+  "bodyLabel": "\u73b0\u5f62\u72b6\uff08\u6c34\u6ef4\uff09",
+  "neck": {
+   "kind": "tube",
+   "flare": 1.15,
+   "closing": 10.0,
+   "fillet_w": 30.0,
+   "fillet_d": 15.0,
+   "L_t": 5.0
+  },
+  "targetShoulderLength_mm": 190.0,
+  "shoulderLength_mm": 181.13187858296348,
+  "tuning": {
+   "scanned": 219,
+   "tried": [
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 16.5,
+     "shoulder_mm": 190.00021376892062,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 22.5,
+     "shoulder_mm": 190.33950263857864,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 16.0,
+     "shoulder_mm": 189.42549295860528,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 17.0,
+     "shoulder_mm": 190.6204582197798,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 22.0,
+     "shoulder_mm": 189.19854430897738,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 15.5,
+     "shoulder_mm": 188.90044065395026,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 17.5,
+     "shoulder_mm": 191.2971688940182,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 23.0,
+     "shoulder_mm": 191.50766624675853,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 15.0,
+     "shoulder_mm": 188.4506149572096,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 21.5,
+     "shoulder_mm": 188.0757353379449,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 18.0,
+     "shoulder_mm": 192.0345735214125,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 23.5,
+     "shoulder_mm": 192.71850790707668,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 18.5,
+     "shoulder_mm": 192.96995251149096,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 21.0,
+     "shoulder_mm": 186.96227996039454,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 24.0,
+     "shoulder_mm": 193.93499689898863,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 19.0,
+     "shoulder_mm": 193.93596348062323,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 20.5,
+     "shoulder_mm": 185.94299063266385,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 14.5,
+     "shoulder_mm": 185.32672281688065,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 19.5,
+     "shoulder_mm": 194.90634136749918,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 14.0,
+     "shoulder_mm": 185.00923511838846,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 20.0,
+     "shoulder_mm": 184.9741935868558,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 24.5,
+     "shoulder_mm": 195.10089345910978,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 13.5,
+     "shoulder_mm": 184.78407175991813,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 13.0,
+     "shoulder_mm": 184.61318970179508,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 12.5,
+     "shoulder_mm": 184.47571018373466,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 20.0,
+     "shoulder_mm": 195.92424663319795,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 19.5,
+     "shoulder_mm": 184.02015176114,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 25.0,
+     "shoulder_mm": 196.26151973485517,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 20.5,
+     "shoulder_mm": 196.92959398020952,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 25.5,
+     "shoulder_mm": 197.42979957237733,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      20.0,
+      10.0
+     ],
+     "L_t": 21.0,
+     "shoulder_mm": 197.94948591177558,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      30.0,
+      15.0
+     ],
+     "L_t": 10.0,
+     "shoulder_mm": 198.3119666134403,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      15.0,
+      6.0
+     ],
+     "L_t": 26.0,
+     "shoulder_mm": 198.58877503471717,
+     "failed": [
+      "C12"
+     ]
+    },
+    {
+     "fillet": [
+      30.0,
+      15.0
+     ],
+     "L_t": 5.0,
+     "shoulder_mm": 181.13187858296348,
+     "failed": []
+    }
+   ]
+  },
+  "outline": {
+   "neckEnd": [
+    12.362499999999999,
+    5.0
+   ],
+   "bodyShift": 17.49415559053606,
+   "filletEnd": [
+    42.379568248548175,
+    46.78446396650325
+   ],
+   "bodyTop": 407.4275992535485,
+   "bodyBottomPole": 17.49415559053606,
+   "bodyWidth": 304.8
+  }
+ }
+}
