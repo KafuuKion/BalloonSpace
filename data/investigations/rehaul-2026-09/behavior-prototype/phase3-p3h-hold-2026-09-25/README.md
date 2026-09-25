@@ -6,7 +6,8 @@ Claude Opus 5.5，worktree分支`claude/v2-p3h-hold-2026-09-25`，基点main `84
 
 ## 独立审查跟进（F1至F5，进行中）
 
-检查点1（本提交）：World.swift在退避时刻把触地球的V*.y裁到≥0（F3）；WorldTests：HD7(a)改用非均匀质量（F5），HD7(e)压扁退避（F4），HD7(f)窗口仍在下降时的退避（F3），新增HD8 round hd1-50（F1）；HD7、HD8单跑通过。下一步：动态runner在工作树上复核round（F3也改变round读数）、红控RH30至RH34、regen、四份绿门、README定稿。
+检查点1（fbda959）：World.swift在退避时刻把触地球的V*.y裁到≥0（F3）；WorldTests：HD7(a)改用非均匀质量（F5），HD7(e)压扁退避（F4），HD7(f)窗口仍在下降时的退避（F3），新增HD8 round hd1-50（F1）；HD7、HD8单跑通过。
+检查点2（本提交）：动态runner在工作树上复核（`dynamics/*-review.*`，SOURCE_COMMIT=working-tree即fbda959的World.swift）：round hd1-50标准保持最高点抬升2.4mm、高度0.95用时0.608s（F3之前20.9mm、0.833s），与HD8逐位相同；T=0.3s时k=250、2000为73、334mm。HD8门限收紧到15mm。红控RH30至RH34（tools/manual、registry.py、regen.sh），regen 316个（12个只变hunk行号，5个新增）。下一步：单跑RH23至RH34，四份绿门与compare，README定稿。
 
 ## 进度
 

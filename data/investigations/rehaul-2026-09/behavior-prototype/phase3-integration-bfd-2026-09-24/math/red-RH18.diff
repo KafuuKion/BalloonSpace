@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5575,7 +5575,7 @@
+@@ -5584,7 +5584,7 @@
          // recomputed step, which may decide differently (new commands, another dt), issues the only layer command.
          if let stale = retreat.pending {
              for issued in stale.issuedLayers.reversed() where pairFilter.pendingLayers[issued.body] == issued.layer {

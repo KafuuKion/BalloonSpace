@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -5164,8 +5164,7 @@
+@@ -5169,8 +5169,7 @@
          return P3Contribution(
              energy: 0.5 * translationCoefficient * dp.lengthSquared + 0.5 * rotationCoefficient * dq * dq, baseGradient: [],
              rows: [GlobalLowRankRow(firstDerivative: translationCoefficient * dp.x, secondDerivative: translationCoefficient, jacobian: tx),

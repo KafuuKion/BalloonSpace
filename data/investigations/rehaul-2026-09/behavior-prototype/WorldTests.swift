@@ -11642,13 +11642,14 @@ private func roundHoldRelease(slider: Double, hold: WorldRetreatHold?, after: Do
 
 private func testHD8RoundHold() throws {
     // Review F1: the hold's k and T rest on the round (light and buoyant, effective gravity about 1.4 m/s^2): the disc of
-    // HD7 passes with T = 0.3 s or k = 2000/s, but the round is then thrown after the fade (apex 95 and 418 mm). The
+    // HD7 passes with T = 0.3 s or k = 2000/s, but the round is then thrown after the fade. The
     // dynamics runner's hd1-50 with the standard hold: over the 1.5 s after the squeeze retreat the top rises at most
-    // 30 mm over its resting height and the mass centroid ends within 30 mm above its start (red controls RH30, RH31).
+    // 15 mm over its resting height (2.4 mm; 73 and 334 mm with T = 0.3 s at k = 250 and 2000/s) and the mass centroid
+    // ends within 30 mm above its start (red controls RH30, RH31).
     let hold = WorldRetreatHold.standard
     let on = try roundHoldRelease(slider: 50, hold: hold)
     try expect(on.trigger >= 0 && on.holdPieces > 0, "HD8: squeeze retreat with the hold: frame \(on.trigger), hold pieces \(on.holdPieces)")
-    try expect(on.apexRise <= 0.03 && on.endCentroid.y - on.startCentroid.y <= 0.03,
+    try expect(on.apexRise <= 0.015 && on.endCentroid.y - on.startCentroid.y <= 0.03,
                "HD8: the round must not be thrown: apex rise \(on.apexRise) m (<= 30 mm), end centroid \(on.endCentroid) vs start \(on.startCentroid) (<= 30 mm above)")
     print(String(format: "HD8 k=%.1f/s T=%.2fs fade=%.2f round hd1-50: retreatFrame=%d apexRise=%.2fmm endCentroid=(%.4f,%.4f) startCentroid=(%.4f,%.4f) height95=%.4fs holdPieces=%d",
                  hold.rate, hold.duration, hold.fadeShare, on.trigger, 1000 * on.apexRise, on.endCentroid.x, on.endCentroid.y, on.startCentroid.x, on.startCentroid.y, on.heightBack95, on.holdPieces))
