@@ -1,0 +1,633 @@
+"""RN31-2026-09-25 (Q74, v3.1): the round neck chain as "neck axis + half-width" profiles with a smooth progress field
+p(zeta, t) -- a kinematic specification (key-frame interpolation, NOT physics; P3-D2 local fill is not implemented) and the
+P3-D2b shape target.
+
+Rows and the chain coordinate (task A). The outline of the round asset is left/right symmetric: row k (0..82) is the vertex
+pair (k, 165 - k); row 0 is the lip pair, row 1 the knot pair (the tie point is its midpoint), row 2 the lower nozzle pair,
+row 3 the knot waist, rows 4..k_e the closing, k_e..22 the tube, 22..48 the transition band (waist, u_J -> u_B), then the
+body up to the top pair 82. zeta_k = deflated height of row k above the knot tie point, measured along the (straight)
+neck axis: the chain coordinate of the whole outline from the knot through closing, tube and band to the body top.
+
+States (task B). Every row has a progress p_k in [0, 1] (0 = deflated = the rest reference, 1 = max). The row's normal key
+frame sits at p = pi_k: pi = 1/2 in the body (body p = 0.5 is normal), and pi = PI_LO (0.03) in the knot block, closing and
+tube, whose normal is the rest state 15 % wider and of the same length (Q72): their p goes directly from rest to max. In
+the band pi_k rises smoothly from PI_LO to 1/2 with the width ratio (w_N - w_D) / (w_M - w_D) of the row. The uniform
+("key-frame consistent") state of global progress q maps to p_k = phi_k(q), phi_k(0) = 0, phi_k(1/2) = pi_k, phi_k(1) = 1
+(piecewise linear), so q = 0, 1/2, 1 reproduce the three key frames exactly (checked on every run).
+
+Shape (task C). Per row the half-width w_k, the centre offset and the side height offset are monotone C1 (PCHIP) cubics in
+p through the three key frames at (0, pi_k, 1); per edge (row k -> k + 1) the axial increment dh is the same cubic in the
+edge progress (mean of the two rows), and the row heights are the running sum of the increments from the lip row. So the
+outline is (w(zeta), h(zeta)) with w and dh/dzeta smooth in p: a p(zeta, t) that is smooth in zeta gives a smooth
+outline. The body dome uses the same per-row three-state interpolation (its own), the neck rows additionally a "lead"
+shaping of the rest -> max path (below), blended in by the row weight omega_k (1 in knot block, closing and tube, smooth
+0 from the band on) -- the smooth weight at the junction of the two. Interior points: the fixed row weights of the asset
+(every interior point is a fixed combination of four outline vertices of two neighbouring rows), the same map for all
+times, checked per triangle.
+Lead shaping (neck rows, the part of the path above the normal knot, u = (p - pi)/(1 - pi)): axial increment
+dh = dh_N + (dh_M - dh_N) (1 - (1 - u)^GAMMA_AX), lateral w = w_N + (w_M - w_N) u^BETA_LAT. The tube first lengthens and then
+widens along the front: in the 2D sheet a sloped outline over material that is not yet stretched both ways is a shear with
+a smaller principal stretch below 1 (the boundary triangle of the row map has J = [[s, c], [0, a]], s lateral, a axial,
+c = dw/dzeta, and sigma_min >= 1 needs c^2 <= (s^2 - 1)(a^2 - 1)); the lead keeps every tube triangle stretching.
+
+Front (task D). p_k = p_U,k + (p_B,k - p_U,k) F_k, F = smootherstep of x = (zeta_f - zeta_k)/ell + 1/2 (bulge on the knot
+side) or (zeta_k - zeta_f)/ell + 1/2 (bulge on the body side); zeta_f is the front centre (F = 1/2), ell its length in
+deflated zeta, set from the local bulged diameter: ell = ELL_C * 2 w_M(zeta_f) / A_M(zeta_f) (A_M the max axial stretch of
+the row), smoothed and limited in slope (d ell / d zeta_f <= ELL_SLOPE) so that F is monotone in time. Behind the front the
+bulged state, ahead of it the unbulged state.
+
+Timelines (task E), control s in [0, 1] = the inflation time of the video:
+  (a) default: q_b = s; unbulged p_U = phi(min(q_b, 1/2)) (the neck rounds up to its normal, the band flares with the body),
+      bulged p_B = phi(q_b), bulge on the body side; zeta_f = band top until q_b = Q_A0, then linear in q_b to below the knot
+      (the whole chain passed) at q_b = 1: the front centre starts at the band/body junction and runs through the band and
+      the tube to the knot while the body goes Q_A0 -> 1.
+  (b) lowered softness: the same with the front from q_b = 1/2 to Q_B1.
+  (c) very soft: s <= S_C1: uniform p 0 -> Q_C0 (0.03: the neck at its normal = rest + 15 %, the body 6 % of rest -> normal);
+      S_C1 <= s <= S_C2: bulge on the knot side, p_B = 1, the front centre from below the knot to zeta_park (band top F =
+      0.99), the body creeps Q_C0 -> Q_C1 (<= 0.05);
+      (i)  s >= S_C2: the front stays at the band/body junction, the body goes Q_C1 -> 1 as a whole (p_U = phi(q_b)); the
+           narrowing at the junction is the parked front and fades as the body grows;
+      (ii) s >= S_C2: the front runs on along the body to beyond the top pole (all at max at s = 1), the body ahead of it
+           creeps Q_C1 -> Q_C2.
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(HERE)
+PROTO = os.path.dirname(BASE)
+sys.path.insert(0, HERE)
+import closing_v31 as CL  # noqa: E402
+
+MESH_ASSET = os.path.join(BASE, 'assets', 'round-v31', 'round.balloonmesh')
+
+LMAX = CL.LMAX
+NV, NROW = CL.NV, CL.NROW
+NOZ = (163, 164, 165, 0, 1, 2)
+ROW_TUBE_TOP = 22       # u_J (normal-frame level of the v3 sidecar, -28.1 mm, between rows 21 and 22)
+ROW_BAND_TOP = 48       # u_B (-81.8 mm, between rows 47 and 48)
+PI_LO = 0.03
+PI_ROW0, PI_ROW1 = 23, 27      # pi = PI_LO up to row PI_ROW0, then blended into the width ratio by row PI_ROW1
+OM_ROW0, OM_ROW1 = 20, 23      # lead weight 1 up to row OM_ROW0, 0 from row OM_ROW1 (pi = PI_LO there, no crossing)
+LEAD_X = 0.15           # axial front shaping g(x) = x + LEAD_X (27/4) x (1 - x)^2: ahead of the lateral front at its foot
+ELL_C, ELL_SLOPE, ELL_MIN = 1.1, 0.9, 0.014
+LEAD_ROW0, LEAD_ROW1, LEAD_BODY = 46, 56, 2.0   # lead weight: 1 on the neck chain, LEAD_BODY on the body rows
+CAP_TAU = 0.3          # (c): the bulge beyond the band top saturates at (1 + CAP_TAU) x the band-top max half-width
+FOOT_GAMMA = 1.2
+END_LEN = 9.0           # (c): length (deflated height) of the bulge's end beyond the band top
+CAP_SMAX = 0.1
+CAP_OPEN = 0.8          # (c-ii): the cap opens over the first half of the body run
+ELL_TARGET = 0.85       # calibrated front length: measured L / bulged diameter ((a), (b))
+ELL_CII_BOOST = 1.1     # (c-ii): the body front's length table x this (the calibration saturates on the opening cap)
+ELL_TARGET_C = 0.9     # the same for (c-i), (c-ii)
+FRONT_POW = 1.5         # (a), (b): the front centre moves as r^FRONT_POW (lingers at the band while the contrast builds)
+Q_A0, Q_B0, Q_B1 = 0.6, 0.5, 0.8
+Q_C0, Q_C1, Q_C2 = 0.03, 0.04, 0.10
+S_C1, S_C2 = 0.05, 0.45
+XI_BODY, XI_B0, XI_B1, XI_B2, XI_B3 = 1.0, -0.002, 0.008, 1.0, 1.1   # lower-body compression of xi (a bump above the band top, m)
+XI_KAPPA, XI_Z0, XI_Z1 = 0.2, 0.004, 0.030   # xi' rises smoothly from XI_KAPPA (knot side) to 1 between these deflated heights
+MICRO_S = 1.143          # (c) micro inflation: the tube's normal lateral stretch (Q72: rest + 15 %)
+MICRO_S_BAND, MICRO_ROW0, MICRO_ROW1 = 1.143, 22, 30   # the band's micro lateral stretch (blended in over these rows)
+RATCHET_CAP = 0.995
+R_CATCH = 0.55          # (c-ii): the body ahead catches up from this fraction of the body run
+PARK_X = 0.97           # (c): band top at x = PARK_X of the front (F = 0.991)
+
+
+def smootherstep(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * x * (x * (6 * x - 15) + 10)
+
+
+def smoothstep(x):
+    x = np.clip(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def herm(t, y0, y1, m0, m1):
+    t2 = t * t
+    t3 = t2 * t
+    return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1
+
+
+def interp3(p, pi, v0, v1, v2, kick=None):
+    """monotone C1 (PCHIP) cubic through (0, v0), (pi, v1), (1, v2), per element. kick (0..1, per element): the upper piece
+    starts with the slope of its own secant instead of the PCHIP knot slope (a C0 knot: used for the axial increments of the
+    neck rows, whose normal has the rest length, so that PCHIP would start flat above the normal knot)"""
+    p = np.asarray(p, float)
+    h0, h1 = pi, 1.0 - pi
+    d0 = (v1 - v0) / h0
+    d1 = (v2 - v1) / h1
+    same = d0 * d1 > 0
+    w1, w2 = 2 * h1 + h0, h1 + 2 * h0
+    m1 = np.where(same, (w1 + w2) / (w1 / np.where(same, d0, 1.0) + w2 / np.where(same, d1, 1.0)), 0.0)
+    m0 = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1)
+    m0 = np.where(np.sign(m0) != np.sign(d0), 0.0, m0)
+    m0 = np.where((np.sign(d0) != np.sign(d1)) & (np.abs(m0) > np.abs(3 * d0)), 3 * d0, m0)
+    m2 = ((2 * h1 + h0) * d1 - h1 * d0) / (h0 + h1)
+    m2 = np.where(np.sign(m2) != np.sign(d1), 0.0, m2)
+    m2 = np.where((np.sign(d1) != np.sign(d0)) & (np.abs(m2) > np.abs(3 * d1)), 3 * d1, m2)
+    m1R = m1 if kick is None else m1 + kick * (np.where(np.abs(d1) > np.abs(m1), d1, m1) - m1)
+    left = p <= pi
+    tl = np.clip(p / h0, 0.0, 1.0)
+    tr = np.clip((p - pi) / h1, 0.0, 1.0)
+    yL = herm(tl, v0, v1, m0 * h0, m1 * h0)
+    yR = herm(tr, v1, v2, m1R * h1, m2 * h1)
+    return np.where(left, yL, yR)
+
+
+class Model:
+    def __init__(self, closing='main', ell_c=None, lead_x=None, kick=True, cap=True, maxframe=None, k_e=None, mesh='ladder'):
+        ell_c = ELL_C if ell_c is None else ell_c
+        lead_x = LEAD_X if lead_x is None else lead_x
+        self.asset, K, self.Wm, self.T = CL.load()
+        self.mesh = mesh
+        if mesh == 'ladder':
+            # the v3.1 interior (row ladder, build_asset_v31.ladder_mesh); the keyframes stay those built below
+            _, _, self.Wm, self.T = CL.load(MESH_ASSET)
+        if maxframe is not None:
+            M = maxframe
+            self.k_e = k_e or 17
+        elif closing == 'v3':
+            M = K['max']
+            self.k_e = 17
+        else:
+            v = CL.VARIANTS[closing]
+            M, self.closing_info = CL.dome(K, **v)
+            self.k_e = v['k_e']
+        self.closing = closing
+        self.K = dict(D=K['deflated'], N=K['standard'], M=M)
+        self.ell_c, self.lead_x, self.use_kick, self.use_cap = ell_c, lead_x, kick, cap
+        R = {k: CL.rows_of(X) for k, X in self.K.items()}
+        self.c = {k: R[k][0] for k in R}
+        self.w = {k: R[k][1] for k in R}
+        self.h = {k: R[k][2] for k in R}
+        self.e = {k: R[k][3] for k in R}
+        self.dh = {k: np.diff(self.h[k]) for k in R}
+        hD = self.h['D']
+        self.zeta = hD - hD[1]                    # deflated height above the knot tie point (m)
+        self.zeta[0] = min(self.zeta[0], 0.0)
+        k = np.arange(NROW)
+        wD, wN, wM = self.w['D'], self.w['N'], self.w['M']
+        # pi_k = the width ratio of the normal key frame on the rest -> max width path: the lateral cubic is then exactly linear
+        # in p (d0 = d1), so every uniform state is a linear blend of neighbouring key frames row by row (monotone, smooth)
+        ratio = (wN - wD) / np.maximum(wM - wD, 1e-9)
+        self.pi = np.clip(ratio, PI_LO, 0.5)
+        self.pi[k > 60] = 0.5
+        # axial kick weight: the neck rows (pi well below 1/2) take a linear upper piece for the axial increments
+        self.om = 1.0 - smoothstep((self.pi - 0.3) / 0.2)
+        # the axial lead acts on the neck rows (knot block, closing, tube, lower band), fading out over the upper band
+        self.lead_w = 1.0 + (LEAD_BODY - 1.0) * smoothstep((np.arange(NROW) - LEAD_ROW0) / (LEAD_ROW1 - LEAD_ROW0))
+        self.pie = 0.5 * (self.pi[1:] + self.pi[:-1])
+        self.ome = 0.5 * (self.om[1:] + self.om[:-1])
+        aM = np.r_[self.dh['M'], self.dh['M'][-1]] / np.maximum(np.r_[self.dh['D'], self.dh['D'][-1]], 1e-6)
+        self.aM = np.clip(0.5 * (aM + np.r_[aM[0], aM[:-1]]), 1.0, LMAX)
+        # front coordinate xi(zeta): the knot side is compressed by XI_KAPPA (the closing inflates nearly as one piece, the
+        # rounded end of the bulge), the slope xi' rising smoothly (smootherstep) to 1 over the closing and the tube
+        zg = np.linspace(-0.01, float(self.zeta[-1]) + 0.01, 4001)
+        slope = XI_KAPPA + (1 - XI_KAPPA) * smootherstep((zg - XI_Z0) / (XI_Z1 - XI_Z0))
+        # the body rows (sparse in deflated height) are compressed too: a front's foot there spans more rows
+        zb = float(self.zeta[ROW_BAND_TOP])
+        bump = smootherstep((zg - zb - XI_B0) / (XI_B1 - XI_B0)) * (1 - smootherstep((zg - zb - XI_B2) / (XI_B3 - XI_B2)))
+        slope = slope * (1 - (1 - XI_BODY) * bump)
+        xg = np.concatenate([[0.0], np.cumsum(0.5 * (slope[1:] + slope[:-1]) * np.diff(zg))])
+        self.xi = np.interp(self.zeta, zg, xg)
+        self.xi -= self.xi[1]
+        # landmarks (front coordinate xi)
+        self.z_close = float(self.xi[self.k_e])
+        self.z_J = float(self.xi[ROW_TUBE_TOP])
+        self.z_B = float(self.xi[ROW_BAND_TOP])
+        self.row_eq = int(np.argmax(wD[:80]))
+        self.z_top = float(self.xi[-1])
+        # (c): bulged width of the body rows beyond the band top, W_B + tau tanh((w_M - W_B)/tau) (C1 with the band flare,
+        # saturating at W_B + tau: the rounded end of the bulge); p_B of those rows by inverting the lateral cubic
+        self.W_B = float(wM[ROW_BAND_TOP])
+        self.body_rows = k > ROW_BAND_TOP
+        self.zz = np.linspace(-0.03, self.xi[-1] + 0.03, 1200)
+        self.ell_tabs = {}
+        self.ell_tabs['neck'] = self._ell_table(wM)
+        self.ell_tabs['cap'] = self._ell_table(self.capped(CAP_TAU * self.W_B))
+        self.z_a0 = self.z_B
+        self.ell_tabs['cii'] = self._limit(self._ell_table_raw(wM))
+        self._set_constants()
+        # triangle zones by deflated centroid height
+        D = self.K['D']
+        self.XD = np.vstack([D, self.Wm @ D])
+        O = (D[0] + D[NV - 1]) / 2
+        zc = self.XD[self.T].mean(1)[:, 1] - O[1] - hD[1]
+        self.tri_close = zc < self.zeta[self.k_e]
+        self.tri_tube = (zc >= self.zeta[self.k_e]) & (zc < self.zeta[ROW_TUBE_TOP])
+        self.aD = CL.tri_area(self.XD, self.T)
+        nx = np.roll(np.arange(NV), -1)
+        self.nx = nx
+        self.eD = np.linalg.norm(D[nx] - D, axis=1)
+        self.zone = np.array([i for i in range(NV) if all(((i + d) % NV) not in NOZ for d in (-1, 0, 1))])
+        self.turnK = {k: float(np.max(np.abs(CL.turning(X))[self.zone])) for k, X in self.K.items()}
+        self.turn_allow = max(self.turnK.values()) + 2.0
+        self.revK = {k: self.reversal(X, np.zeros(NROW, bool)) for k, X in self.K.items()}
+        self.rev_allow = dict(body=max(v['body'] for v in self.revK.values()) + 2.0, closing=max(v['closing'] for v in self.revK.values()) + 2.0)
+        self.pgrid = np.linspace(0.0, 1.0, 2001)
+        self.Wgrid = interp3(self.pgrid[:, None], self.pi[None, :], wD[None, :], wN[None, :], wM[None, :])   # 2001 x NROW
+
+    @staticmethod
+    def _fix(f, z):
+        for _ in range(40):
+            z = f(z)
+        return z
+
+    def capped(self, tau):
+        wM = self.w['M']
+        wc = self.W_B + tau * np.tanh((wM - self.W_B) / tau)
+        return np.where(self.body_rows, np.minimum(wc, wM), wM)
+
+    def _ell_table_raw(self, wref):
+        return self.ell_c * 2 * np.interp(self.zz, self.xi, wref) / np.interp(self.zz, self.xi, self.aM)
+
+    def _ell_table(self, wref):
+        zz = self.zz
+        raw = self._ell_table_raw(wref)
+        ker = np.exp(-0.5 * (np.arange(-60, 61) / 20.0) ** 2)
+        e = np.maximum(np.convolve(np.pad(raw, 60, mode='edge'), ker / ker.sum(), 'valid'), ELL_MIN)
+        dz = zz[1] - zz[0]
+        for i in range(1, len(zz)):
+            e[i] = min(max(e[i], e[i - 1] - ELL_SLOPE * dz), e[i - 1] + ELL_SLOPE * dz)
+        for i in range(len(zz) - 2, -1, -1):
+            e[i] = min(e[i], e[i + 1] + ELL_SLOPE * dz)
+        return e
+
+    # ------------------------------------------------------------------------------------------------ geometry
+    def ell(self, zf, kind='neck'):
+        return float(np.interp(zf, self.zz, self.ell_tabs[kind]))
+
+    def phi(self, q):
+        q = float(q)
+        return 2 * q * self.pi if q <= 0.5 else self.pi + (1 - self.pi) * (2 * q - 1)
+
+    def blend(self, pU, pB, F):
+        """row progress inside the front: the S profile F on the half-width, w = w_U + (w_B - w_U) F, p = W^-1(w). On the neck
+        chain rows W is linear in p (pi_k = the width ratio), so there p = p_U + (p_B - p_U) F exactly; on body rows the lateral
+        cubic is strongly concave and the S is kept on the silhouette"""
+        pU = np.broadcast_to(np.asarray(pU, float), (NROW,))
+        pB = np.broadcast_to(np.asarray(pB, float), (NROW,))
+        wU, wB = self.lateral(pU)[0], self.lateral(pB)[0]
+        p = self.p_of_w(wU + (wB - wU) * F)
+        return np.clip(p, np.minimum(pU, pB), np.maximum(pU, pB))
+
+    def p_of_w(self, wt):
+        """per row the progress whose lateral cubic gives half-width wt (monotone inversion on the grid)"""
+        out = np.empty(NROW)
+        for i in range(NROW):
+            out[i] = np.interp(wt[i], self.Wgrid[:, i], self.pgrid)
+        return out
+
+    def lateral(self, p):
+        K = ('D', 'N', 'M')
+        return [interp3(p, self.pi, *[getattr(self, q)[k] for k in K]) for q in ('w', 'c', 'e')]
+
+    def axial(self, p):
+        """axial increment per edge (per deflated zeta) of the edge progress (mean of the two rows)"""
+        K = ('D', 'N', 'M')
+        pe = 0.5 * (p[1:] + p[:-1])
+        return interp3(pe, self.pie, *[self.dh[k] for k in K], kick=self.ome if self.use_kick else None)
+
+    def state(self, p, info=None, mem=None):
+        """outline (166 x 2, lip pair midpoint at the origin) of the row progress p. Inside a front (info with the unbulged
+        and bulged progress pU, pB and the meridional fraction Fm per row) the axial increments follow from the meridional
+        stretch m = sqrt(a^2 + c^2) (a axial, c lateral slope, both per deflated zeta): m runs monotonically from the
+        unbulged to the bulged value, m = m_U + (m_B - m_U) Fm, and a = sqrt(m^2 - c^2) -- every outline edge then only
+        lengthens while the front passes (task G) and the axial stretch leads the widening at the foot (Fm ahead of F)"""
+        w, c, e = self.lateral(p)
+        dz = np.diff(self.zeta)
+        dh = self.axial(p)
+        if info is not None and info.get('active', False) or (info is not None and info.get('stage') == 'parked'):
+            pU = np.broadcast_to(np.asarray(info['pU'], float), (NROW,))
+            pB = np.broadcast_to(np.asarray(info['pB'], float), (NROW,))
+            wU, wB = self.lateral(pU)[0], self.lateral(pB)[0]
+            aU, aB = self.axial(pU) / dz, self.axial(pB) / dz
+            cU, cB, cc = np.diff(wU) / dz, np.diff(wB) / dz, np.diff(w) / dz
+            mU, mB = np.hypot(aU, cU), np.hypot(aB, cB)
+            Fm = 0.5 * (info['pax'][1:] + info['pax'][:-1])
+            mm = mU + (mB - mU) * Fm
+            amin = np.minimum(aU, aB)
+            a = np.sqrt(np.maximum(mm * mm - cc * cc, 0.0))
+            # never beyond the key frames' axial stretch (the meridional length a lateral slope gives up is not turned into
+            # axial stretch past the bulged state's)
+            a = np.clip(a, amin, np.maximum(aU, aB))
+            inside = np.abs(pB - pU)[1:] + np.abs(pB - pU)[:-1] > 1e-9
+            dh = np.where(inside, a * dz, dh)
+        if mem is not None:
+            # ratchet (a timeline run in time order): no outline edge (either side) gets shorter than it already was; the
+            # axial increment takes up the difference when the lateral slope relaxes behind the front
+            dxA, dxB, de = np.diff(c + w), np.diff(c - w), np.diff(e)
+            if 'LA' in mem:
+                need = np.maximum(np.sqrt(np.maximum(mem['LA'] ** 2 - dxA ** 2, 0.0)) - de,
+                                  np.sqrt(np.maximum(mem['LB'] ** 2 - dxB ** 2, 0.0)) + de)
+                # the axial stretch of a row never exceeds lambda_max through the ratchet (triangle area gate)
+                dh = np.maximum(dh, np.minimum(need, np.maximum(dh, RATCHET_CAP * LMAX * dz)))
+            mem['LA'] = np.hypot(dxA, dh + de)
+            mem['LB'] = np.hypot(dxB, dh - de)
+        h = np.r_[0.0, np.cumsum(dh)]
+        return CL.from_rows(c - c[0], w, h, e, np.zeros(2))
+
+    def interior(self, B):
+        return np.vstack([B, self.Wm @ B])
+
+    # ------------------------------------------------------------------------------------------------ front field
+    def front(self, zf, side, ell):
+        sgn = 1.0 if side == 'knot' else -1.0
+        x = np.clip(sgn * (zf - self.xi) / ell + 0.5, 0.0, 1.0)
+        self._x = x
+        # axial front: leads at the foot, meets the lateral one at the head (g(0) = 0, g(1) = 1, g'(1) = 1, monotone for
+        # lead_x < 4/9)
+        g = np.clip(x + self.lead_x * self.lead_w * 6.75 * x * (1.0 - x) ** 2, 0.0, 1.0)
+        # the lateral S: smootherstep of x^FOOT_GAMMA (FOOT_GAMMA > 1: a longer, gentler foot on the unbulged side)
+        return smootherstep(x ** FOOT_GAMMA), smootherstep(g)
+
+    def micro(self, q):
+        """(c) micro inflation of global progress q (0 -> Q_C0): every row at least MICRO_S x its rest half-width times
+        q / Q_C0 of the way (the knot block, closing and tube reach their normal, rest + 15 %, Q72), and at least the uniform
+        state phi(q) (the body: q = 0.03 is 6 % of rest -> normal); smooth maximum of the two widths, p by inversion"""
+        wD = self.w['D']
+        k = np.arange(NROW)
+        sfac = MICRO_S + (MICRO_S_BAND - MICRO_S) * smootherstep((k - MICRO_ROW0) / (MICRO_ROW1 - MICRO_ROW0))
+        w1 = wD + (np.minimum(sfac * wD, self.w['N']) - wD) * q / Q_C0
+        w2 = self.lateral(self.phi(q))[0]
+        w1 = np.where(self.pi >= 0.5 - 1e-9, np.minimum(w1, w2), w1)
+        sc = 0.005 * wD
+        wt = np.maximum(w1, w2) + sc * np.log1p(np.exp(-np.abs(w1 - w2) / sc)) - sc * np.log(2.0) * np.exp(-0.0 * wD)
+        wt = np.maximum(wt, np.maximum(w1, w2))
+        return np.maximum(self.p_of_w(wt), self.phi(q))
+
+    def table_of(self, mode, stage):
+        if mode in ('a', 'b'):
+            return mode if mode in self.ell_tabs else 'neck'
+        if mode == 'cii' and stage == 'body front':
+            return 'cii' if 'cii' in self.ell_tabs else 'cap'
+        return 'c' if 'c' in self.ell_tabs else 'cap'
+
+    def calibrate(self, target=None, rounds=2):
+        """per mode, the front length table ell(zeta_f) that makes the measured front length (F = 0.05 -> 0.95, current
+        axial) = target x the bulged diameter wherever it is measurable (else the heuristic table), smoothed and slope-limited"""
+        for _ in range(rounds):
+            new = {}
+            for mode, tab, stages in (('a', 'a', ('front',)), ('b', 'b', ('front',)), ('ci', 'c', ('front',)), ('cii', 'cii', ('body front',))):
+                zs, es = [], []
+                for s_ in np.linspace(0.0, 1.0, 121):
+                    p, info = self.control(mode, s_)
+                    if info['stage'] not in stages:
+                        continue
+                    zf = info['zf']
+
+                    tgt = (ELL_TARGET if mode in ('a', 'b') else ELL_TARGET_C) if target is None else target
+
+                    def ratio(ell):
+                        p2, i2 = self.control(mode, s_, ell_override=ell)
+                        fl = self.front_length(self.state(p2, i2), i2)
+                        return None if fl is None else fl['ratio']
+                    grid = np.geomspace(0.003, 0.12, 28)
+                    rr = [ratio(e) for e in grid]
+                    hit = None
+                    for j in range(len(grid) - 1):
+                        if rr[j] is not None and rr[j + 1] is not None and rr[j] <= tgt < rr[j + 1]:
+                            lo, hi = grid[j], grid[j + 1]
+                            for _k in range(12):
+                                mid = 0.5 * (lo + hi)
+                                rm = ratio(mid)
+                                if rm is None:
+                                    break
+                                lo, hi = (mid, hi) if rm < tgt else (lo, mid)
+                            hit = 0.5 * (lo + hi)
+                            break
+                    if hit is None:
+                        continue
+                    zs.append(zf)
+                    es.append(hit)
+                base = self.ell_tabs['neck' if mode in ('a', 'b') else 'cap']
+                if len(zs) >= 3:
+                    o = np.argsort(zs)
+                    zs, es = np.array(zs)[o], np.array(es)[o]
+                    raw = np.interp(self.zz, zs, es)
+                    # outside the calibrated range: keep the heuristic table scaled to meet the calibrated end values
+                    lo_m, hi_m = self.zz < zs[0], self.zz > zs[-1]
+                    raw[lo_m] = base[lo_m] * es[0] / np.interp(zs[0], self.zz, base)
+                    raw[hi_m] = base[hi_m] * es[-1] / np.interp(zs[-1], self.zz, base)
+                else:
+                    raw = base.copy()
+                new[tab] = self._limit(raw)
+                self.calib = getattr(self, 'calib', {})
+                self.calib[tab] = dict(z=list(map(float, zs)), ell=list(map(float, es)))
+            self.ell_tabs.update(new)
+            self._set_constants()
+
+    def _limit(self, raw):
+        zz = self.zz
+        ker = np.exp(-0.5 * (np.arange(-60, 61) / 20.0) ** 2)
+        e = np.maximum(np.convolve(np.pad(raw, 60, mode='edge'), ker / ker.sum(), 'valid'), ELL_MIN)
+        dz = zz[1] - zz[0]
+        for i in range(1, len(zz)):
+            e[i] = min(max(e[i], e[i - 1] - ELL_SLOPE * dz), e[i - 1] + ELL_SLOPE * dz)
+        for i in range(len(zz) - 2, -1, -1):
+            e[i] = min(e[i], e[i + 1] + ELL_SLOPE * dz)
+        return e
+
+    def _set_constants(self):
+        ta, tc = self.table_of('a', 'front'), self.table_of('ci', 'front')
+        self.z_end = self._fix(lambda z: -0.5 * max(self.ell(z, ta), self.ell(z, self.table_of('b', 'front'))) - 1e-4, 0.0)
+        self.z_c0 = self._fix(lambda z: -0.5 * self.ell(z, tc) - 1e-4, 0.0)
+        self.z_park = self._fix(lambda z: self.z_B + (PARK_X - 0.5) * self.ell(z, tc), self.z_B)
+        tb = self.table_of('cii', 'body front')
+        self.z_top_end = self._fix(lambda z: self.z_top + 0.5 * self.ell(z, tb) + 1e-4, self.z_top)
+
+    def control(self, mode, s, fault=None, ell_override=None):
+        """(p per row, info) of timeline mode 'a', 'b', 'ci', 'cii' at control s in [0, 1]; info['pax'] is the axial front"""
+        if mode in ('a', 'b'):
+            qb = s
+            q0, q1 = (Q_A0, 1.0) if mode == 'a' else (Q_B0, Q_B1)
+            z0 = self.z_J - 0.3 * self.ell(self.z_J) if fault == 'start_in_tube' else self.z_a0
+            r = float(np.clip((qb - q0) / (q1 - q0), 0.0, 1.0))
+            zf = z0 + (self.z_end - z0) * r ** FRONT_POW
+            ell = ell_override or self.ell(zf, self.table_of(mode, 'front')) * (0.3 if fault == 'short_front' else 1.0)
+            pU, pB = self.phi(min(qb, 0.5)), self.phi(qb)
+            F, Fa = self.front(zf, 'body', ell)
+            p = self.blend(pU, pB, F)
+            pax = Fa
+            ell0 = self.ell(z0, self.table_of(mode, 'front'))
+            x0 = np.clip((self.xi - z0) / ell0 + 0.5, 0.0, 1.0)
+            stage = 'front' if 0 < r < 1 else ('pre' if r == 0 else 'done')
+            return p, dict(qb=qb, zf=zf, z0=z0, ell=ell, side='body', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), x0=x0, active=bool(qb > 0.5 + 1e-6 and r < 1.0), stage=stage)
+        if s <= S_C1:
+            q = Q_C0 * s / S_C1
+            p = self.micro(q)
+            return p, dict(qb=q, zf=self.z_c0, ell=self.ell(self.z_c0, 'cap'), side='knot', F=np.zeros(NROW), pU=p.copy(), pB=p.copy(),
+                           pax=np.zeros(NROW), active=False, stage='micro')
+        op = 0.0
+        if s <= S_C2:
+            r = (s - S_C1) / (S_C2 - S_C1)
+            zf = self.z_c0 + (self.z_park - self.z_c0) * r
+            qb = Q_C0 + (Q_C1 - Q_C0) * r
+            if fault == 'body_creeps':
+                qb = Q_C0 + (0.13 - Q_C0) * r
+            stage = 'front'
+            ell = self.ell(zf, self.table_of(mode, stage))
+        elif mode == 'ci':
+            zf = self.z_park
+            qb = Q_C1 + (1.0 - Q_C1) * (s - S_C2) / (1.0 - S_C2)
+            stage = 'parked'
+            ell = self.ell(zf, self.table_of(mode, 'front'))
+        else:
+            r = (s - S_C2) / (1.0 - S_C2)
+            zf = self.z_park + (self.z_top - self.z_park) * r
+            # the body ahead of the front creeps, then the dome catches up with its own three-state path (the front fades
+            # before it reaches the top pole: at r = 1 everything is at max)
+            qb = Q_C1 + (Q_C2 - Q_C1) * r + (1.0 - Q_C2) * float(smoothstep((r - R_CATCH) / (1.0 - R_CATCH)))
+            stage = 'body front'
+            op = float(smoothstep(r / CAP_OPEN))          # the cap opens as the front runs up the body
+            # continuous with the parked front: from the parked length toward the body table, slope-limited (F monotone)
+            e0 = self.ell(self.z_park, self.table_of('ci', 'front'))
+            ell = min(ELL_CII_BOOST * self.ell(zf, self.table_of(mode, stage)), e0 + ELL_SLOPE * (zf - self.z_park))
+            ell = max(ell, e0 - ELL_SLOPE * (zf - self.z_park))
+        if ell_override:
+            ell = ell_override
+        if fault == 'short_front':
+            ell = 0.3 * ell
+        F, Fa = self.front(zf, 'knot', ell)
+        # unbulged side: the larger of the micro-inflation value (neck rows at their normal) and the uniform state of q_b
+        pU = np.maximum(self.micro(Q_C0), self.phi(qb))
+        if self.use_cap and fault != 'no_cap':
+            wc = self.capped(CAP_TAU * self.W_B)
+            # the bulge ends in the lower body: beyond the band top its width returns to the unbulged one over END_LEN
+            # (deflated height), so a front parked at the junction never reaches the body equator
+            wU0 = self.lateral(np.maximum(self.micro(Q_C0), self.phi(qb)))[0]
+            E = 1.0 - smootherstep((self.zeta - self.zeta[ROW_BAND_TOP]) / END_LEN)
+            wc = wU0 + (wc - wU0) * E
+            wc = wc + op * (self.w['M'] - wc)
+            # bulged width at least the unbulged one: soft maximum in width (scale CAP_SMAX x the band-top half-width), so
+            # the body growing past the cap takes over smoothly
+            wUc = self.lateral(pU)[0]
+            sc = CAP_SMAX * self.W_B
+            wb = np.maximum(wc, wUc) + sc * np.log1p(np.exp(-np.abs(wc - wUc) / sc))
+            wb = np.minimum(wb, self.w['M'])
+            pBc = self.p_of_w(wb)
+        else:
+            pBc = np.ones(NROW)
+        pB = np.maximum(np.minimum(pBc, 1.0), pU)
+        p = self.blend(pU, pB, F)
+        pax = Fa
+        active = stage in ('front', 'body front')
+        return p, dict(qb=qb, zf=zf, ell=ell, side='knot', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), active=active, stage=stage, open=op)
+
+    # ------------------------------------------------------------------------------------------------ readings
+    def sides(self, B):
+        """per side (A, B): rows' outward lateral coordinate and height (relative to the lip midpoint)"""
+        k = np.arange(NROW)
+        A = B[k]
+        Bb = B[NV - 1 - k]
+        cx = 0.5 * (A[0, 0] + Bb[0, 0])
+        return (A[:, 0] - cx, A[:, 1]), (cx - Bb[:, 0], Bb[:, 1])
+
+    def reversal(self, B, exempt):
+        """slope-angle reversal (deg) per zone: closing (rows 4..k_e + 2: the angle to the axis must fall monotonically,
+        any rise counts) and body (rows k_e.. equator: rise then fall, the depth of any dip counts); edges with an exempt
+        end row are left out"""
+        out = dict(closing=0.0, body=0.0, bodyAt=None)
+        for x, y in self.sides(B):
+            phi = np.degrees(np.arctan2(np.diff(x), np.diff(y)))
+            ex = exempt[1:] | exempt[:-1]
+            keq = int(np.argmax(x[:80]))
+            cl = [j for j in range(4, self.k_e + 2) if not ex[j]]
+            if len(cl) > 1:
+                ph = phi[cl]
+                rise = float(np.max(ph - np.minimum.accumulate(ph)))
+                out['closing'] = max(out['closing'], rise)
+            bd = [j for j in range(self.k_e, keq) if not ex[j]]
+            if len(bd) > 2:
+                ph = phi[bd]
+                pre = np.maximum.accumulate(ph)
+                suf = np.maximum.accumulate(ph[::-1])[::-1]
+                dip = np.minimum(pre, suf) - ph
+                j = int(np.argmax(dip))
+                if dip[j] > out['body']:
+                    out['body'] = float(dip[j])
+                    out['bodyAt'] = int(bd[j])
+        return out
+
+    def front_length(self, B, info):
+        """current axial length between the F = 0.05 and F = 0.95 levels of the front over the bulged diameter at the front
+        centre (2 x the half-width of the bulged state p_B there); None when a level is outside the chain or the width
+        contrast at the centre (bulged / unbulged) is below 1.3"""
+        F = info['F']
+        if not info['active']:
+            return None
+        K = ('D', 'N', 'M')
+        wB = interp3(np.broadcast_to(info['pB'], (NROW,)), self.pi, *[self.w[k] for k in K])
+        wU = interp3(np.broadcast_to(info['pU'], (NROW,)), self.pi, *[self.w[k] for k in K])
+        zf = info['zf']
+        if not (self.xi[0] <= zf <= self.xi[-1]):
+            return None
+        wBc, wUc = float(np.interp(zf, self.xi, wB)), float(np.interp(zf, self.xi, wU))
+        if wBc / max(wUc, 1e-9) < 1.3:
+            return None
+        (xa, ya), (xb, yb) = self.sides(B)
+        y = 0.5 * (ya + yb)
+        order = np.arange(NROW) if info['side'] == 'body' else np.arange(NROW)[::-1]
+        Fo = F[order]
+
+        def level(f):
+            if Fo.max() < f:
+                return None
+            k = int(np.argmax(Fo >= f))
+            if k == 0:
+                return None
+            t = (f - Fo[k - 1]) / (Fo[k] - Fo[k - 1])
+            return (1 - t) * y[order[k - 1]] + t * y[order[k]]
+        a, b = level(0.05), level(0.95)
+        if a is None or b is None:
+            return None
+        return dict(L=abs(b - a), D=2 * wBc, ratio=abs(b - a) / (2 * wBc), contrast=wBc / wUc)
+
+    def simple(self, B):
+        A = B
+        d = np.roll(B, -1, axis=0) - A
+        n = len(B)
+        for i in range(n - 2):
+            j = np.arange(i + 2, n if i > 0 else n - 1)
+            p, r = A[i], d[i]
+            q, s_ = A[j], d[j]
+            rxs = r[0] * s_[:, 1] - r[1] * s_[:, 0]
+            qp = q - p
+            with np.errstate(divide='ignore', invalid='ignore'):
+                t = (qp[:, 0] * s_[:, 1] - qp[:, 1] * s_[:, 0]) / rxs
+                u = (qp[:, 0] * r[1] - qp[:, 1] * r[0]) / rxs
+            if np.any((np.abs(rxs) > 1e-18) & (t > 1e-9) & (t < 1 - 1e-9) & (u > 1e-9) & (u < 1 - 1e-9)):
+                return False
+        return True
+
+    def check(self, B, info, prev=None):
+        """per-frame gate readings of outline B with front info"""
+        X = self.interior(B)
+        ar = CL.tri_area(X, self.T)
+        sv = CL.principal(self.XD, X, self.T)
+        eB = np.linalg.norm(B[self.nx] - B, axis=1)
+        # the moving front: the support of its S profile (0 < F < 1) where the contrast p_B - p_U exceeds 0.02
+        exempt = (info['F'] > 1e-6) & (info['F'] < 1 - 1e-6) & ((np.asarray(info['pB']) - np.asarray(info['pU'])) > 0.02) & \
+            bool(info['active'] or info.get('stage') == 'parked')
+        if not info.get('exemptFront', True):
+            exempt[:] = False
+        rev = self.reversal(B, exempt)
+        revAll = self.reversal(B, np.zeros(NROW, bool))
+        tr = np.abs(CL.turning(B))
+        r = dict(orient=bool(np.all(ar > 0)), minArea=float((ar / self.aD).min()),
+                 edgeMinD=float((eB / self.eD).min()), edgeMaxD=float((eB / self.eD).max()),
+                 triSqrtAreaMax=float(np.sqrt(np.abs(ar / self.aD)).max()),
+                 triMinClose=float(sv[self.tri_close, 1].min()), triMinTube=float(sv[self.tri_tube, 1].min()),
+                 triMinOther=float(sv[~self.tri_close & ~self.tri_tube, 1].min()),
+                 turnMax=float(tr[self.zone].max()), turnAt=int(self.zone[int(np.argmax(tr[self.zone]))]),
+                 revClosing=rev['closing'], revBody=rev['body'], revBodyAt=rev['bodyAt'],
+                 revBodyAll=revAll['body'], revClosingAll=revAll['closing'])
+        if prev is not None:
+            ep = np.linalg.norm(prev[self.nx] - prev, axis=1)
+            r['timeEdgeMin'] = float((eB / ep).min())
+        return r
