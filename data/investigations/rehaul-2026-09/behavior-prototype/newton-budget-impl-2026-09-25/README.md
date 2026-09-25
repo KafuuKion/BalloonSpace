@@ -1,8 +1,8 @@
-# Newton outer上限的实施：NB-I1（2026-09-25）
+# Newton outer上限的实施：NB-I1与NB-I2（2026-09-25）
 
-日期2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`（main上P3-A、P3-C1、P3-D1、边界阻力与补做，加SSF-Q67资产与第二批预览的合并，WorldTests 129门，红控273个）。设计是`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`（下称「设计」，经审查B1至B8修订），设计的原型与普查在`../newton-budget-2026-09-24/`（下称「设计证据」）。本批做设计第8节的NB-I1；NB-I2（Kernel的上限参数与W1、W50重锚、GS11与W58改写、其余触发门的新值记录）与NB-I3（红控RN1至RN5与既有红控diff重生）未做。全量红控未跑（由编排者跑）。
+日期2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`（main上P3-A、P3-C1、P3-D1、边界阻力与补做，加SSF-Q67资产与第二批预览的合并，WorldTests 129门，红控273个）。设计是`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`（下称「设计」，经审查B1至B8修订），设计的原型与普查在`../newton-budget-2026-09-24/`（下称「设计证据」）。本目录记设计第8节的NB-I1与NB-I2（Kernel的上限参数与W1、W50重锚、GS11、W66与W58改写、其余触发门的新值记录，见「NB-I2」一节）；NB-I3（红控RN1至RN5与既有红控diff重生）未做。全量红控未跑（由编排者跑）。
 
-提交：`808333c`（实施与NB1至NB5，默认上限32）、`ec4284b`（C=32的普查与逐门对照）、`d17857b`（按编排者裁决16把默认上限改为64）、本README所在的提交（C=64的普查、四份绿门日志与本文）。
+提交：`808333c`（实施与NB1至NB5，默认上限32）、`ec4284b`（C=32的普查与逐门对照）、`d17857b`（按编排者裁决16把默认上限改为64）、`5ac2ca2`（C=64的普查、四份绿门日志与本文的NB-I1部分）；NB-I2：`d93c820`（Kernel参数、门的改写与`math-i2/`的日志）、本README所在的提交（NB-I2一节与对NB-I1红控核对的更正）。
 
 ## 结论
 
@@ -10,7 +10,8 @@
 - **裁决16：改取64。** 在实施源码（边界阻力合入之后）上重跑普查，C=32下有4个门靠`outerBudgetExhausted`拆到深度3（data最后一层）才收敛：设计列出的W23、W51、W66，以及设计之后随边界阻力集成加入的W72（「piece-start order with the rotation settings and the boundary drag」，是W66的边界阻力版本，同样要求第一段不拆分，C=32下h、h/2、h/4三层都用尽32次）。W72在W23、W51、W66之外，按裁决16改取C=64（`d17857b`）。C=64下没有任何门或动态的用尽上限落到深度2以后，W66与W72转绿（h下47次收敛，不拆分），W23与W51在深度2以33次收敛。
 - **动态。** 32条动态在实施源码上C=32与C=64逐值相同，也与「预算64照常提交」参照逐值相同，都没有一次用尽上限；全部帧、全部子步`converged`，0交叉。它们与设计原型(e)臂重做在`7ba0d24`上的结果逐值相同（32/32）。边界阻力合入后FD5 100/100在基线下不再于第75帧停轨（整段完成，第75帧第2子步有1次seed三角不可行的拆分），所以设计里「动态中唯一一次用尽上限」的FD5一段在默认配置下不再出现。
 - **位级不变。** 实施取`outerIterationCap = 8`加`commitAtCap = true`（即旧规则「预算8、照常提交」）时，32条动态与`7ba0d24`逐值相同，129个既有门的逐门输出与`7ba0d24`的`green-dh.log`逐行相同。默认上限下，95个不触发的门（基线普查里没有未收敛提交）逐行相同。
-- **门。** 四份WorldTests日志都是131/134：NB1至NB5通过；红的是W1、W50、GS11，与设计第5.2节在C=64下的预计相同（W1比较World与写死预算8的Kernel单体步，W50是对旧提交的逐位哈希，GS11要求结口事件run不拆分），它们的改写属于NB-I2。KernelTests两后端59/59、P3-M接触12/12，与`7ba0d24`的日志逐字节相同（Kernel.swift没有改）。
+- **NB-I2之后（`d93c820`）。** 四份WorldTests日志都是133/133（W58删去，由NB3取代）；确定性哈希下95个不触发门与`7ba0d24`逐行相同；KernelTests两后端59/59、P3-M接触12/12与`7ba0d24`逐字节相同。详见「NB-I2」。
+- **门（NB-I1时）。** 四份WorldTests日志都是131/134：NB1至NB5通过；红的是W1、W50、GS11，与设计第5.2节在C=64下的预计相同（W1比较World与写死预算8的Kernel单体步，W50是对旧提交的逐位哈希，GS11要求结口事件run不拆分），它们的改写属于NB-I2。KernelTests两后端59/59、P3-M接触12/12，与`7ba0d24`的日志逐字节相同（Kernel.swift没有改）。
 
 ## 实施
 
@@ -80,14 +81,68 @@ C=32与C=64的工作量（WorldTests每帧最坏outer）：W66 282对166，W72 4
 
 四份整体运行日志（`math/compare-green.log`）：129个既有门中，Accelerate的两份各101个与基线逐行相同、改变的28个都是触发门，portable确定性哈希的一份102个相同、改变的27个都是触发门；portable不带确定性哈希的一份101个相同，改变的是27个触发门与W2的旧实现对照行（`bitwiseThisCall`，这一行在不带确定性哈希时本来就不稳定，SSF集成README已记）。
 
+## NB-I2
+
+`d93c820`，只改`Kernel.swift`（一个参数）与`WorldTests.swift`；`World.swift`与`d17857b`相同。日志在`math-i2/`（`run-green.sh`是`math/run-green.sh`的拷贝，只改了头注释；构建目录`$TMPDIR/balloon-v2-newton-impl/math-i2`）。
+
+### 改动
+
+- **Kernel（设计4.2）。** `stepGlobalMaterialExperiment`加参数`outerIterationCap: Int = 8`（须>0），取代写死的`outerIterationBudget = 8`；到上限仍未收敛照常以`completed`返回（Kernel没有拆分，只作对照）。默认8下KernelTests两后端59/59与`7ba0d24`的日志逐字节相同，P3-M接触12/12也相同；没有其它调用者传这个参数，旧data runner不变。
+- **W1。** 三个夹具的Kernel步都传World的`outerIterationCap`（64）。notch第0、1子步在World里要超过8次才收敛（最多22次），原先Kernel停在8次以`completed`提交、6个粒子不同；现在两边逐位相同，并加严为notch各子步Kernel都须`converged`（旧门允许`completed`）。输出加`cap=64`与`maxOuter=22`，stop由`[completed, completed, converged×4]`变为全部`converged`。
+- **W50（重锚）。** 装配、K0模式、两种稀疏解、CCD五项仍对`1098087`；四个场景哈希（Accelerate与portable的轨迹和末态）改锚到`d17857b`（NB-I1默认上限64，由该门在那里打印，四份日志一致）：`scenario-accelerate` `ef2783ea58772ce`→`bd5dd938dc201e5f`、`scenario-final-state-accelerate` `13f3db7a2d3f7b59`→`d82580b272675955`、`scenario-portable` `8cf65deef4f85e4`→`84d5c51196a9ced3`、`scenario-final-state-portable` `b2a092ad0eaa80dd`→`506ee84ce7ed85be`，旧值留在注释里。门名改为「W50 assembly, pattern, solves and CCD bitwise against 1098087, scenario against d17857b」，仍按场景逐位检查，红控含义不变（R84等点名W50的红控依然有效；红控脚本只按门号匹配）。
+- **GS11（慢尾部的已知夹具）。** 事件run原要求`splits == 0`；改为每帧`stopReason == converged`、全部失败段的原因都是`outerBudgetExhausted`、每个提交段与其全部未被合并取代的岛求解都`converged`，事件序列与解结位置的判据不变。实测第124、125帧各有一段在h（深度0）用满64次，拆一次后收敛；事件序列与`7ba0d24`相同，解结所在段（前0.01667 n_std、后0.00833 n_std）相同到第13位。NB-I1的普查记为1次，是因为旧判据在第一次拆分就抛出，门没有走到第125帧。
+- **W66（设计「该门单独取C=64」）。** 门自己设`outerIterationCap = 64`，不依赖默认值；(i)的首段要求不拆分，h下46次收敛（q约0.72）。输出加`cap=64 maxOuter=46`。**W72**（设计之后加入的W66同类门，h下47次）同样处理，输出加`cap=64 maxOuter=47`；这一条不在设计5.2节的清单里。
+- **W58（由NB3取代）。** 删去W58（门数134→133）。为了不丢W58的两项检查，NB3补上：末态位置与两倍上限参照相差≤1e-5m（W58原界，实测0）；W58「滑移状态预测下用尽预算8的段数不超过无摩擦加4」改为工作量界「有摩擦的延长outer之和不超过无摩擦加8」，实测4对2，RA13（只用精确方向）为47，所以RA13在NB3上变红（`math-i2/red-RA13-only-NB3-NB4-NB5.log`：NB3、NB4红，NB5过；NB4红是因为RA13还改变了挤压夹具，使它不再用尽上限）。界为无摩擦的2加8即10，正确值4，RA13为47。
+
+### 门
+
+四份日志（`math-i2/green*.log`）都是133/133。逐门对照（`math-i2/compare-green.log`，对`7ba0d24`与对NB-I1的`d17857b`）：
+
+|日志|对7ba0d24：不触发门|触发门：相同/改变|对d17857b改变的门|
+|---|---|---|---|
+|Accelerate确定性哈希|95/95逐行相同|5/28|W1、W50、GS11、W66、W72、NB3|
+|portable确定性哈希|95/95|6/27（W34在portable上不变）|同上|
+|Accelerate|94/95，W2不同|5/28|同上加W2|
+|portable|94/95，W2不同|6/27|同上|
+
+不带确定性哈希时W2不同的只有旧实现对照行的`bitwiseThisCall`（true变false），这一行在不带确定性哈希时本来就不稳定（SSF集成README、NB-I1已记），两份确定性哈希日志中它相同。触发门中仍逐行相同的是W42、W57、C8、BM18、BM19（portable另有W34）。
+
+### 其余触发门的新值
+
+判据都没有改，只记录新值；逐行的旧值与新值在`math-i2/new-values.log`（`compare-green.py --values`，Accelerate确定性哈希日志对`7ba0d24`）。与NB-I1的`d17857b`相比这些门的输出没有变。要点：
+
+|门|变化|
+|---|---|
+|W17、W18、W25|提交段的停止原因由`completed`变为`converged`；W17的W_ext 4.3070e-4→4.3055e-4J、minStripX-plateFace在第6位变，W18的minStripAdvance在第6位变|
+|W23|停止原因全变`converged`，gap 3.46e-6→4.58e-6m；C=64下在h=1/960s深度2以33次收敛，离data的最后一层（深度3）还有一层余量（C=32下没有）|
+|W51|W23变体的`polylinePieces` 3→4，其余不变；拆分深度同W23|
+|W34|force在第14位、rel在第7位变，maxSpeed 3.840e-14→3.829e-14（portable不变）|
+|W35|pushed 0.065562→0.065576，endKE 2.65e-9→3.51e-9J|
+|W36|minCrossGap 8.3100e-6→8.3102e-6m，内环速度x在第6位变、y -5.58e-4→-5.52e-4m/s，外环速度y 1.512e-5→1.494e-5m/s|
+|W43|handWork与expected同时在第7位变（差分规则仍相符）|
+|W47、W49、W56|末态哈希`13f3db7a2d3f7b59`→`d82580b272675955`（即W50的场景末态），W47 outers 114→117，W49 convergedOuters 17→20|
+|G4|maxTotal在第9位、finalSpring在第10位变，minExternalGap 5.5710e-6→5.5711e-6m|
+|W53|比值1.10e-13→8.37e-14（界不变）|
+|W55|earlyVcm在第9位、rel在第6位变|
+|W59|回弹检查段9→11，worstMove 1.99e-9→3.70e-9m，worstSlip 2.2e-12→6.3e-12m（界1e-7m与4.2e-10m）|
+|W61|检查段215→216，worstRestartMove 7.1e-9→1.56e-8m（界1e-7m）|
+|C2|endKE 3.88e-9→3.98e-9J，separating 5.571e-4→5.641e-4|
+|C10|状态哈希`89afdd501290c001`→`94e35a02012e61a6`|
+|GS13|residual8 -5.64e-7→-5.77e-7J，ratio 1.613→1.651|
+|W65|endVx在第14位变|
+|W67|residual(16)在第6位变，residual(8) -2.954e-7→-2.990e-7J|
+|W68|37项中27项变（decay270 0.2036928→0.2036935、decayCubic 0.1658753→0.1657668、decayDefault 0.2626093→0.2625997等）|
+
+Accelerate确定性哈希下改变的28个触发门＝设计5.2节「其余22个」（都在上表）＋设计之后加入的W68、W72＋改写的W1、W50、GS11、W66。
+
 ## 红控
 
-本批不跑全量红控，也没有新增RN1至RN5（NB-I3）。已核对：
+NB-I1与NB-I2都不跑全量红控，也没有新增RN1至RN5（NB-I3）。已核对：
 
-- 登记表的273个红控diff在`d17857b`源码上`patch --dry-run`全部能打上（至多行号偏移），没有失败或fuzz。
-- 当前绿门里W1、W50、GS11为红，所以只点名这些门的红控在NB-I2之前是空的：R84（W50）、RD16、RD17、RD25、RD34、RD36（GS11）。全量红控应在NB-I2改写这三个门之后再跑。
+- **更正NB-I1的核对。** NB-I1写的「273个红控diff在`d17857b`上全部能打上」不对。NB-I2在`d93c820`的源码上逐个`patch --dry-run -p1`，269个能打上（没有fuzz），R6、R7、R15、R57四个打不上：它们的hunk在`World.swift`的`advance`与`advancePiece`里，而`808333c`给这两个函数加了`failed: &failed`参数（失败链），上下文变了。NB-I2没有改`World.swift`，所以`d17857b`上也是这四个。这四个要在NB-I3按`regen.sh`的做法重生（故障本身不变：R6部分提交、R7不切段、R15后半段用整段h、R57失败段仍推进inputTime）。
+- NB-I1时W1、W50、GS11为红，只点名它们的红控为空（R84点名W50，RD16、RD17、RD25、RD34、RD36点名GS11）；NB-I2后这三个门都绿，这些红控恢复作用。登记表里点名W58的只有RA13，W58删去后要在NB-I3改点名NB3（本批已确认RA13使NB3变红）。
 - `c8commit`（旧规则）的逐门运行相当于RN1：NB1、NB3、NB4、NB5变红，与设计对RN1的预定（NB1、NB3）一致并更多。
-- RA13（关掉滑移状态预测，点名W58）在`d17857b`上W58、NB3、NB5都通过：C=64下回弹在38次内收敛，e=0.1348554与正确值相同，只是延长由4次增到47次、单岛最多38次。上限使这一方向缺陷不再改变结果，只增加工作量；RA13在NB-I3要改点名到检查工作量的门（例如NB3加「有摩擦时单岛最多outer与延长次数的上界」），否则它会变成空红控。
+- RA13（关掉滑移状态预测，点名W58）在`d17857b`上W58、NB3、NB5都通过：C=64下回弹在38次内收敛，e=0.1348554与正确值相同，只是延长由4次增到47次、单岛最多38次。上限使这一方向缺陷不再改变结果，只增加工作量。NB-I2给NB3加了工作量界（见「NB-I2」），RA13在`d93c820`上使NB3、NB4变红；登记表的改点名留给NB-I3。
 
 ## 与设计的出入
 
@@ -99,6 +154,9 @@ C=32与C=64的工作量（WorldTests每帧最坏outer）：W66 282对166，W72 4
 6. 诊断比设计4.1节多：`WorldIslandSolveRecord`列表（NB4要核对含合并前求解的延长，段诊断原先不保留被合并取代的求解）、`nominalBudgetFilledSolves`、`WorldStepResult.failedPieces`失败链、`WorldDiagnostics.outerConvergence`开关、逐outer的`maximumCorrectionByBody`。
 7. FrictionMain另加`--boundary-drag decision270`（诊断）；P-STRUCT的`outer.py`没有迁移（见「实施」）。
 8. 普查的数与设计不同，因为基点换成边界阻力合入之后：动态里未收敛提交由489变为513、用尽上限由1次变为0次；WorldTests触发门由30个变为34个。
+9. （NB-I2）W66按设计取「该门单独取C=64」而不是GS11式的判据，因为W66(i)要检的正是首段不拆分；W72（设计之后加入）同样处理。
+10. （NB-I2）NB3除了设计写的判据，还继承了W58的末态位置界与改写成工作量的滑移预测检查，使RA13有门可点；W1加严为notch各子步Kernel须`converged`。
+11. （NB-I2）Kernel路径到上限未收敛照常以`completed`返回（同设计4.2）；它的`lastIterations`诊断随参数取上限，默认8下不变。
 
 ## 复现
 
@@ -119,6 +177,10 @@ python3 $D/framecompare.py base c8commit   # 其余对照见summaries/framecompa
 python3 $D/gatecompare.py c8commit c32 c64 i64; python3 $D/exhausted.py c32-worldtests c64-worldtests i64-worldtests c32 c64 i64
 python3 $D/censustable.py c8commit i64; python3 $D/censustable.py c8commit-worldtests i64-worldtests; python3 $D/centroiddiff.py base c32
 bash $D/math/run-green.sh kernel; bash $D/math/run-green.sh world-plain; bash $D/math/run-green.sh world-dh; bash $D/math/run-green.sh p3m; python3 $D/math/compare-green.py
+# NB-I2（d93c820）：各约4分钟、3分钟、15秒
+export MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-i2
+bash $D/math-i2/run-green.sh kernel; bash $D/math-i2/run-green.sh world-plain; bash $D/math-i2/run-green.sh world-dh; bash $D/math-i2/run-green.sh p3m
+python3 $D/math-i2/compare-green.py; python3 $D/math-i2/compare-green.py --values
 ```
 
 所有运行`VECLIB_MAXIMUM_THREADS=1`，P3-A runner与WorldTests用Accelerate，P-STRUCT用portable；逐门运行加`SWIFT_DETERMINISTIC_HASHING=1`。帧记录与普查在`$TMPDIR/balloon-v2-newton-impl/results/`（不入库）。`math/run-green.sh`是SSF集成`run-math.sh`绿门部分的拷贝，编译命令相同，日志写本目录，WorldTests逐份串行。
@@ -127,11 +189,13 @@ bash $D/math/run-green.sh kernel; bash $D/math/run-green.sh world-plain; bash $D
 
 - `build.sh`、`run-nb.sh`、`run-set.sh`：构建与运行（由设计证据的同名脚本改写：源码提交、臂与临时目录不同）；`arms/census.py`（普查臂）、`arms/common.py`（拷贝）。
 - `framecompare.py`、`gatecompare.py`、`exhausted.py`、`censustable.py`、`centroiddiff.py`：汇总，产物在`summaries/`。
+- `math-i2/`（NB-I2，`d93c820`整体运行）：`run-green.sh`、四份`green*.log`、`kernel-tests*.log`、`p3m-contact-green.log`、`compare-green.py`与`compare-green.log`、`new-values.log`（触发门的旧值与新值）、`red-RA13-only-NB3-NB4-NB5.log`（RA13的diff打在`d93c820`上，只跑NB3至NB5）。
 - `math/`：`green*.log`、`kernel-tests*.log`、`p3m-contact-green.log`（`d17857b`整体运行）、`compare-green.py`与其日志、`green-<标签>.log`（逐门运行的拼接：c8commit、c32、c64、i64）。
 
 ## 限制
 
 - 只有设计证据的32条动态与WorldTests的134个门；窗口resize、多扇窗口、notes与donut带摩擦、气体动态、P3-B手的动态没有跑（同设计）。portable后端只用于P-STRUCT的6个场景与两份WorldTests日志。
 - 默认边界阻力下的动态没有一次用尽上限，拆分路径只由WorldTests与decision270的NB1、NB4夹具覆盖。
-- NB-I2之前W1、W50、GS11为红，6个只点名它们的红控为空；RA13在上限下失去作用（见「红控」）。成本只按outer次数计，没有测指令或CPU。
+- 全量红控没有跑；R6、R7、R15、R57的diff自`808333c`起打不上，RA13的登记仍点名已删去的W58，都留给NB-I3（见「红控」）。成本只按outer次数计，没有测指令或CPU。
+- GS11、W66、W72依赖上限64：GS11每次run有两段用满64次后拆分；W66、W72首段要46、47次，C若改小到46以下会变红。
 - 1.x与2.x差异的登记（设计第9节，`docs/v2-vs-v1-differences.md`）本批没有做。
