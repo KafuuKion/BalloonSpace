@@ -1,0 +1,1267 @@
+{
+ "1.x": {
+  "frame": {
+   "rule": "neck",
+   "uJ_mm": -44.85708145401374,
+   "Lb_mm": 32.92890502644341,
+   "Lk_mm": 9.851322376265015,
+   "u_r_mm": -3.845415610549574,
+   "a1_mm": 10.976301675481137,
+   "h_k_mm": 9.851322376265015
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 60.06,
+    "bodyHeight": 78.15,
+    "totalHeight": 98.03,
+    "lengthFromKnot": {
+     "root": 3.49,
+     "ramp": 5.63,
+     "q25": 7.4,
+     "q50": 9.19,
+     "q75": 11.71,
+     "top": 15.0,
+     "shoulder": 19.29
+    },
+    "widths": {
+     "root": 11.35,
+     "ramp": 10.51,
+     "q25": 9.4,
+     "q50": 8.09,
+     "q75": 6.95,
+     "top": 6.63,
+     "shoulder": 22.08
+    },
+    "segments": {
+     "knotToRoot": 3.49,
+     "closingRamp": 2.14,
+     "neckRegion": 9.37,
+     "band": 4.29,
+     "neckIncludingClosing": 15.0,
+     "neckToShoulder": 19.29
+    },
+    "knotWidth": 17.9,
+    "lipWidth": 11.15,
+    "waist": 10.52
+   },
+   "N": {
+    "bodyWidth": 280.52,
+    "bodyHeight": 323.04,
+    "totalHeight": 400.83,
+    "lengthFromKnot": {
+     "root": 3.55,
+     "ramp": 13.08,
+     "q25": 20.87,
+     "q50": 28.66,
+     "q75": 36.45,
+     "top": 44.24,
+     "shoulder": 77.17
+    },
+    "widths": {
+     "root": 11.53,
+     "ramp": 10.42,
+     "q25": 13.47,
+     "q50": 16.52,
+     "q75": 19.57,
+     "top": 26.35,
+     "shoulder": 92.89
+    },
+    "segments": {
+     "knotToRoot": 3.55,
+     "closingRamp": 9.53,
+     "neckRegion": 31.16,
+     "band": 32.93,
+     "neckIncludingClosing": 44.24,
+     "neckToShoulder": 77.17
+    },
+    "knotWidth": 18.19,
+    "lipWidth": 11.33,
+    "waist": 8.46
+   },
+   "M": {
+    "bodyWidth": 372.15,
+    "bodyHeight": 428.55,
+    "totalHeight": 534.64,
+    "lengthFromKnot": {
+     "root": 9.36,
+     "ramp": 21.39,
+     "q25": 31.51,
+     "q50": 41.48,
+     "q75": 51.69,
+     "top": 62.35,
+     "shoulder": 106.06
+    },
+    "widths": {
+     "root": 18.67,
+     "ramp": 14.2,
+     "q25": 17.93,
+     "q50": 21.83,
+     "q75": 25.98,
+     "top": 34.97,
+     "shoulder": 123.24
+    },
+    "segments": {
+     "knotToRoot": 9.36,
+     "closingRamp": 12.03,
+     "neckRegion": 40.96,
+     "band": 43.71,
+     "neckIncludingClosing": 62.35,
+     "neckToShoulder": 106.06
+    },
+    "knotWidth": 23.27,
+    "lipWidth": 11.9,
+    "waist": 11.92
+   }
+  }
+ },
+ "SSF-Q67": {
+  "frame": {
+   "rule": "neck",
+   "uJ_mm": -44.85708145401374,
+   "Lb_mm": 32.92890502644341,
+   "Lk_mm": 9.851322376265015,
+   "u_r_mm": -3.845415610549574,
+   "a1_mm": 10.976301675481137,
+   "h_k_mm": 9.851322376265015
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 64.42,
+    "bodyHeight": 74.22,
+    "totalHeight": 111.76,
+    "lengthFromKnot": {
+     "root": 3.48,
+     "ramp": 10.08,
+     "q25": 14.09,
+     "q50": 17.83,
+     "q75": 21.56,
+     "top": 25.29,
+     "shoulder": 36.94
+    },
+    "widths": {
+     "root": 11.27,
+     "ramp": 6.08,
+     "q25": 6.46,
+     "q50": 7.92,
+     "q75": 9.38,
+     "top": 12.58,
+     "shoulder": 21.65
+    },
+    "segments": {
+     "knotToRoot": 3.48,
+     "closingRamp": 6.61,
+     "neckRegion": 15.21,
+     "band": 11.65,
+     "neckIncludingClosing": 25.29,
+     "neckToShoulder": 36.94
+    },
+    "knotWidth": 17.82,
+    "lipWidth": 11.1,
+    "waist": 6.08
+   },
+   "N": {
+    "bodyWidth": 280.52,
+    "bodyHeight": 323.04,
+    "totalHeight": 400.83,
+    "lengthFromKnot": {
+     "root": 3.55,
+     "ramp": 13.08,
+     "q25": 20.87,
+     "q50": 28.66,
+     "q75": 36.45,
+     "top": 44.24,
+     "shoulder": 77.17
+    },
+    "widths": {
+     "root": 11.53,
+     "ramp": 10.42,
+     "q25": 13.47,
+     "q50": 16.52,
+     "q75": 19.57,
+     "top": 26.35,
+     "shoulder": 92.89
+    },
+    "segments": {
+     "knotToRoot": 3.55,
+     "closingRamp": 9.53,
+     "neckRegion": 31.16,
+     "band": 32.93,
+     "neckIncludingClosing": 44.24,
+     "neckToShoulder": 77.17
+    },
+    "knotWidth": 18.19,
+    "lipWidth": 11.33,
+    "waist": 8.46
+   },
+   "M": {
+    "bodyWidth": 372.16,
+    "bodyHeight": 428.69,
+    "totalHeight": 607.53,
+    "lengthFromKnot": {
+     "root": 4.71,
+     "ramp": 25.23,
+     "q25": 46.01,
+     "q50": 67.58,
+     "q75": 89.14,
+     "top": 110.71,
+     "shoulder": 178.01
+    },
+    "widths": {
+     "root": 15.39,
+     "ramp": 25.73,
+     "q25": 37.29,
+     "q50": 45.73,
+     "q75": 54.17,
+     "top": 72.65,
+     "shoulder": 125.08
+    },
+    "segments": {
+     "knotToRoot": 4.71,
+     "closingRamp": 20.52,
+     "neckRegion": 85.48,
+     "band": 67.31,
+     "neckIncludingClosing": 110.71,
+     "neckToShoulder": 178.01
+    },
+    "knotWidth": 24.13,
+    "lipWidth": 15.03,
+    "waist": 15.31
+   }
+  }
+ },
+ "B0-L15": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -32.65318757987862,
+   "Lb_mm": 37.55746960153181,
+   "Lk_mm": 9.852676487825619,
+   "u_r_mm": -3.2510542217732974,
+   "a1_mm": 12.5480548968043,
+   "h_k_mm": 9.852676487825619
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.98,
+    "bodyHeight": 80.59,
+    "totalHeight": 113.65,
+    "lengthFromKnot": {
+     "root": 3.24,
+     "ramp": 10.2,
+     "q25": 12.56,
+     "q50": 14.9,
+     "q75": 17.24,
+     "top": 19.58,
+     "shoulder": 32.89
+    },
+    "widths": {
+     "root": 12.56,
+     "ramp": 8.39,
+     "q25": 10.53,
+     "q50": 11.19,
+     "q75": 11.92,
+     "top": 12.96,
+     "shoulder": 23.22
+    },
+    "segments": {
+     "knotToRoot": 3.24,
+     "closingRamp": 6.96,
+     "neckRegion": 9.38,
+     "band": 13.31,
+     "neckIncludingClosing": 19.58,
+     "neckToShoulder": 32.89
+    },
+    "knotWidth": 18.51,
+    "lipWidth": 10.31,
+    "waist": 6.95
+   },
+   "N": {
+    "bodyWidth": 304.69,
+    "bodyHeight": 350.91,
+    "totalHeight": 421.12,
+    "lengthFromKnot": {
+     "root": 3.3,
+     "ramp": 12.93,
+     "q25": 17.82,
+     "q50": 22.7,
+     "q75": 27.59,
+     "top": 32.48,
+     "shoulder": 70.04
+    },
+    "widths": {
+     "root": 12.83,
+     "ramp": 16.76,
+     "q25": 21.97,
+     "q50": 23.34,
+     "q75": 24.92,
+     "top": 27.29,
+     "shoulder": 101.0
+    },
+    "segments": {
+     "knotToRoot": 3.3,
+     "closingRamp": 9.63,
+     "neckRegion": 19.55,
+     "band": 37.56,
+     "neckIncludingClosing": 32.48,
+     "neckToShoulder": 70.04
+    },
+    "knotWidth": 18.89,
+    "lipWidth": 10.52,
+    "waist": 8.64
+   },
+   "M": {
+    "bodyWidth": 404.23,
+    "bodyHeight": 465.54,
+    "totalHeight": 621.04,
+    "lengthFromKnot": {
+     "root": 4.38,
+     "ramp": 24.3,
+     "q25": 37.79,
+     "q50": 51.32,
+     "q75": 64.85,
+     "top": 78.38,
+     "shoulder": 155.27
+    },
+    "widths": {
+     "root": 17.07,
+     "ramp": 45.35,
+     "q25": 60.83,
+     "q50": 64.63,
+     "q75": 68.87,
+     "top": 74.89,
+     "shoulder": 134.11
+    },
+    "segments": {
+     "knotToRoot": 4.38,
+     "closingRamp": 19.92,
+     "neckRegion": 54.08,
+     "band": 76.89,
+     "neckIncludingClosing": 78.38,
+     "neckToShoulder": 155.27
+    },
+    "knotWidth": 25.05,
+    "lipWidth": 13.96,
+    "waist": 14.95
+   }
+  }
+ },
+ "B0-L17": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -35.30145787856975,
+   "Lb_mm": 44.30142099384037,
+   "Lk_mm": 9.842896819530988,
+   "u_r_mm": -3.0174575205255127,
+   "a1_mm": 13.199865715485842,
+   "h_k_mm": 9.842896819530988
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.97,
+    "bodyHeight": 79.82,
+    "totalHeight": 116.41,
+    "lengthFromKnot": {
+     "root": 3.14,
+     "ramp": 9.9,
+     "q25": 12.61,
+     "q50": 15.29,
+     "q75": 17.98,
+     "top": 20.67,
+     "shoulder": 36.37
+    },
+    "widths": {
+     "root": 12.55,
+     "ramp": 8.29,
+     "q25": 10.7,
+     "q50": 11.73,
+     "q75": 12.9,
+     "top": 14.18,
+     "shoulder": 24.58
+    },
+    "segments": {
+     "knotToRoot": 3.14,
+     "closingRamp": 6.76,
+     "neckRegion": 10.77,
+     "band": 15.7,
+     "neckIncludingClosing": 20.67,
+     "neckToShoulder": 36.37
+    },
+    "knotWidth": 18.0,
+    "lipWidth": 10.3,
+    "waist": 6.84
+   },
+   "N": {
+    "bodyWidth": 304.61,
+    "bodyHeight": 347.53,
+    "totalHeight": 427.13,
+    "lengthFromKnot": {
+     "root": 3.2,
+     "ramp": 12.6,
+     "q25": 18.21,
+     "q50": 23.82,
+     "q75": 29.43,
+     "top": 35.05,
+     "shoulder": 79.35
+    },
+    "widths": {
+     "root": 12.87,
+     "ramp": 16.52,
+     "q25": 22.33,
+     "q50": 24.48,
+     "q75": 27.17,
+     "top": 30.3,
+     "shoulder": 106.84
+    },
+    "segments": {
+     "knotToRoot": 3.2,
+     "closingRamp": 9.4,
+     "neckRegion": 22.44,
+     "band": 44.3,
+     "neckIncludingClosing": 35.05,
+     "neckToShoulder": 79.35
+    },
+    "knotWidth": 18.37,
+    "lipWidth": 10.51,
+    "waist": 8.81
+   },
+   "M": {
+    "bodyWidth": 404.12,
+    "bodyHeight": 461.08,
+    "totalHeight": 638.04,
+    "lengthFromKnot": {
+     "root": 4.25,
+     "ramp": 23.84,
+     "q25": 39.33,
+     "q50": 54.86,
+     "q75": 70.39,
+     "top": 85.93,
+     "shoulder": 176.61
+    },
+    "widths": {
+     "root": 17.26,
+     "ramp": 44.68,
+     "q25": 61.81,
+     "q50": 67.76,
+     "q75": 74.49,
+     "top": 81.92,
+     "shoulder": 142.01
+    },
+    "segments": {
+     "knotToRoot": 4.25,
+     "closingRamp": 19.6,
+     "neckRegion": 62.09,
+     "band": 90.68,
+     "neckIncludingClosing": 85.93,
+     "neckToShoulder": 176.61
+    },
+    "knotWidth": 24.37,
+    "lipWidth": 13.94,
+    "waist": 15.12
+   }
+  }
+ },
+ "B0-L19": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -35.36977435247357,
+   "Lb_mm": 46.43867191862302,
+   "Lk_mm": 9.799691817785838,
+   "u_r_mm": -3.197681206058456,
+   "a1_mm": 14.507689653570077,
+   "h_k_mm": 9.799691817785838
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 70.0,
+    "bodyHeight": 78.5,
+    "totalHeight": 115.97,
+    "lengthFromKnot": {
+     "root": 3.2,
+     "ramp": 10.13,
+     "q25": 12.83,
+     "q50": 15.51,
+     "q75": 18.19,
+     "top": 20.87,
+     "shoulder": 37.33
+    },
+    "widths": {
+     "root": 12.68,
+     "ramp": 8.43,
+     "q25": 11.03,
+     "q50": 12.82,
+     "q75": 14.63,
+     "top": 16.46,
+     "shoulder": 26.8
+    },
+    "segments": {
+     "knotToRoot": 3.2,
+     "closingRamp": 6.93,
+     "neckRegion": 10.74,
+     "band": 16.46,
+     "neckIncludingClosing": 20.87,
+     "neckToShoulder": 37.33
+    },
+    "knotWidth": 18.52,
+    "lipWidth": 10.28,
+    "waist": 6.86
+   },
+   "N": {
+    "bodyWidth": 304.79,
+    "bodyHeight": 341.82,
+    "totalHeight": 423.63,
+    "lengthFromKnot": {
+     "root": 3.26,
+     "ramp": 12.85,
+     "q25": 18.44,
+     "q50": 24.04,
+     "q75": 29.63,
+     "top": 35.22,
+     "shoulder": 81.66
+    },
+    "widths": {
+     "root": 12.95,
+     "ramp": 16.68,
+     "q25": 23.01,
+     "q50": 26.75,
+     "q75": 31.19,
+     "top": 36.08,
+     "shoulder": 116.66
+    },
+    "segments": {
+     "knotToRoot": 3.26,
+     "closingRamp": 9.59,
+     "neckRegion": 22.37,
+     "band": 46.44,
+     "neckIncludingClosing": 35.22,
+     "neckToShoulder": 81.66
+    },
+    "knotWidth": 18.9,
+    "lipWidth": 10.49,
+    "waist": 8.51
+   },
+   "M": {
+    "bodyWidth": 404.36,
+    "bodyHeight": 453.48,
+    "totalHeight": 634.8,
+    "lengthFromKnot": {
+     "root": 4.33,
+     "ramp": 24.17,
+     "q25": 39.6,
+     "q50": 55.08,
+     "q75": 70.56,
+     "top": 86.05,
+     "shoulder": 181.13
+    },
+    "widths": {
+     "root": 17.23,
+     "ramp": 44.93,
+     "q25": 63.7,
+     "q50": 74.05,
+     "q75": 84.54,
+     "top": 95.09,
+     "shoulder": 154.81
+    },
+    "segments": {
+     "knotToRoot": 4.33,
+     "closingRamp": 19.84,
+     "neckRegion": 61.88,
+     "band": 95.08,
+     "neckIncludingClosing": 86.05,
+     "neckToShoulder": 181.13
+    },
+    "knotWidth": 25.07,
+    "lipWidth": 13.92,
+    "waist": 14.67
+   }
+  }
+ },
+ "B1-L15": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -37.27431211272453,
+   "Lb_mm": 29.297437241795066,
+   "Lk_mm": 9.774102800268109,
+   "u_r_mm": -3.540819031370823,
+   "a1_mm": 14.672721919385346,
+   "h_k_mm": 9.774102800268109
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.97,
+    "bodyHeight": 70.74,
+    "totalHeight": 103.2,
+    "lengthFromKnot": {
+     "root": 3.32,
+     "ramp": 10.27,
+     "q25": 13.15,
+     "q50": 16.02,
+     "q75": 18.89,
+     "top": 21.76,
+     "shoulder": 32.14
+    },
+    "widths": {
+     "root": 12.11,
+     "ramp": 8.31,
+     "q25": 10.71,
+     "q50": 11.51,
+     "q75": 12.57,
+     "top": 13.88,
+     "shoulder": 27.08
+    },
+    "segments": {
+     "knotToRoot": 3.32,
+     "closingRamp": 6.96,
+     "neckRegion": 11.48,
+     "band": 10.38,
+     "neckIncludingClosing": 21.76,
+     "neckToShoulder": 32.14
+    },
+    "knotWidth": 18.34,
+    "lipWidth": 10.76,
+    "waist": 7.27
+   },
+   "N": {
+    "bodyWidth": 304.65,
+    "bodyHeight": 307.98,
+    "totalHeight": 374.55,
+    "lengthFromKnot": {
+     "root": 3.39,
+     "ramp": 12.98,
+     "q25": 18.97,
+     "q50": 24.96,
+     "q75": 30.95,
+     "top": 36.94,
+     "shoulder": 66.23
+    },
+    "widths": {
+     "root": 12.37,
+     "ramp": 17.11,
+     "q25": 22.34,
+     "q50": 24.03,
+     "q75": 26.24,
+     "top": 28.98,
+     "shoulder": 117.82
+    },
+    "segments": {
+     "knotToRoot": 3.39,
+     "closingRamp": 9.59,
+     "neckRegion": 23.96,
+     "band": 29.3,
+     "neckIncludingClosing": 36.94,
+     "neckToShoulder": 66.23
+    },
+    "knotWidth": 18.72,
+    "lipWidth": 10.97,
+    "waist": 8.98
+   },
+   "M": {
+    "bodyWidth": 404.17,
+    "bodyHeight": 408.6,
+    "totalHeight": 559.62,
+    "lengthFromKnot": {
+     "root": 4.49,
+     "ramp": 24.27,
+     "q25": 40.85,
+     "q50": 57.43,
+     "q75": 74.01,
+     "top": 90.59,
+     "shoulder": 150.58
+    },
+    "widths": {
+     "root": 16.44,
+     "ramp": 47.06,
+     "q25": 61.85,
+     "q50": 66.51,
+     "q75": 72.63,
+     "top": 80.18,
+     "shoulder": 156.43
+    },
+    "segments": {
+     "knotToRoot": 4.49,
+     "closingRamp": 19.78,
+     "neckRegion": 66.32,
+     "band": 59.98,
+     "neckIncludingClosing": 90.59,
+     "neckToShoulder": 150.58
+    },
+    "knotWidth": 24.83,
+    "lipWidth": 14.56,
+    "waist": 15.72
+   }
+  }
+ },
+ "B1-L17": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -47.41167293711379,
+   "Lb_mm": 24.781840471238493,
+   "Lk_mm": 9.980642781934668,
+   "u_r_mm": -3.1319950128105845,
+   "a1_mm": 13.51234056500128,
+   "h_k_mm": 9.980642781934668
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.99,
+    "bodyHeight": 71.29,
+    "totalHeight": 106.86,
+    "lengthFromKnot": {
+     "root": 3.21,
+     "ramp": 10.05,
+     "q25": 14.16,
+     "q50": 18.27,
+     "q75": 22.38,
+     "top": 26.49,
+     "shoulder": 35.28
+    },
+    "widths": {
+     "root": 12.25,
+     "ramp": 8.24,
+     "q25": 10.73,
+     "q50": 11.44,
+     "q75": 12.24,
+     "top": 14.0,
+     "shoulder": 25.14
+    },
+    "segments": {
+     "knotToRoot": 3.21,
+     "closingRamp": 6.84,
+     "neckRegion": 16.44,
+     "band": 8.78,
+     "neckIncludingClosing": 26.49,
+     "neckToShoulder": 35.28
+    },
+    "knotWidth": 17.95,
+    "lipWidth": 10.38,
+    "waist": 7.06
+   },
+   "N": {
+    "bodyWidth": 304.79,
+    "bodyHeight": 310.38,
+    "totalHeight": 382.57,
+    "lengthFromKnot": {
+     "root": 3.28,
+     "ramp": 12.77,
+     "q25": 21.35,
+     "q50": 29.92,
+     "q75": 38.5,
+     "top": 47.07,
+     "shoulder": 71.85
+    },
+    "widths": {
+     "root": 12.58,
+     "ramp": 16.92,
+     "q25": 22.39,
+     "q50": 23.87,
+     "q75": 25.55,
+     "top": 29.56,
+     "shoulder": 109.37
+    },
+    "segments": {
+     "knotToRoot": 3.28,
+     "closingRamp": 9.5,
+     "neckRegion": 34.3,
+     "band": 24.78,
+     "neckIncludingClosing": 47.07,
+     "neckToShoulder": 71.85
+    },
+    "knotWidth": 18.32,
+    "lipWidth": 10.59,
+    "waist": 9.03
+   },
+   "M": {
+    "bodyWidth": 404.36,
+    "bodyHeight": 411.77,
+    "totalHeight": 582.05,
+    "lengthFromKnot": {
+     "root": 4.35,
+     "ramp": 24.13,
+     "q25": 47.86,
+     "q50": 71.59,
+     "q75": 95.33,
+     "top": 119.07,
+     "shoulder": 169.81
+    },
+    "widths": {
+     "root": 16.89,
+     "ramp": 46.46,
+     "q25": 61.99,
+     "q50": 66.07,
+     "q75": 70.73,
+     "top": 80.88,
+     "shoulder": 145.21
+    },
+    "segments": {
+     "knotToRoot": 4.35,
+     "closingRamp": 19.78,
+     "neckRegion": 94.95,
+     "band": 50.74,
+     "neckIncludingClosing": 119.07,
+     "neckToShoulder": 169.81
+    },
+    "knotWidth": 24.3,
+    "lipWidth": 14.05,
+    "waist": 15.61
+   }
+  }
+ },
+ "B1-L19": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -51.84316180992516,
+   "Lb_mm": 27.859474130694895,
+   "Lk_mm": 10.097119993034088,
+   "u_r_mm": -3.3033181239390252,
+   "a1_mm": 14.408084058650017,
+   "h_k_mm": 10.097119993034088
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.99,
+    "bodyHeight": 70.83,
+    "totalHeight": 109.73,
+    "lengthFromKnot": {
+     "root": 3.28,
+     "ramp": 10.28,
+     "q25": 14.89,
+     "q50": 19.49,
+     "q75": 24.1,
+     "top": 28.7,
+     "shoulder": 38.57
+    },
+    "widths": {
+     "root": 12.11,
+     "ramp": 8.37,
+     "q25": 10.72,
+     "q50": 11.32,
+     "q75": 11.93,
+     "top": 13.6,
+     "shoulder": 26.82
+    },
+    "segments": {
+     "knotToRoot": 3.28,
+     "closingRamp": 6.99,
+     "neckRegion": 18.42,
+     "band": 9.87,
+     "neckIncludingClosing": 28.7,
+     "neckToShoulder": 38.57
+    },
+    "knotWidth": 18.18,
+    "lipWidth": 10.66,
+    "waist": 7.24
+   },
+   "N": {
+    "bodyWidth": 304.78,
+    "bodyHeight": 308.36,
+    "totalHeight": 388.06,
+    "lengthFromKnot": {
+     "root": 3.35,
+     "ramp": 13.05,
+     "q25": 22.66,
+     "q50": 32.27,
+     "q75": 41.88,
+     "top": 51.49,
+     "shoulder": 79.35
+    },
+    "widths": {
+     "root": 12.41,
+     "ramp": 17.22,
+     "q25": 22.37,
+     "q50": 23.62,
+     "q75": 24.89,
+     "top": 28.44,
+     "shoulder": 116.42
+    },
+    "segments": {
+     "knotToRoot": 3.35,
+     "closingRamp": 9.69,
+     "neckRegion": 38.44,
+     "band": 27.86,
+     "neckIncludingClosing": 51.49,
+     "neckToShoulder": 79.35
+    },
+    "knotWidth": 18.55,
+    "lipWidth": 10.88,
+    "waist": 9.1
+   },
+   "M": {
+    "bodyWidth": 404.34,
+    "bodyHeight": 409.12,
+    "totalHeight": 597.61,
+    "lengthFromKnot": {
+     "root": 4.45,
+     "ramp": 24.58,
+     "q25": 51.18,
+     "q50": 77.79,
+     "q75": 104.39,
+     "top": 130.98,
+     "shoulder": 188.02
+    },
+    "widths": {
+     "root": 16.6,
+     "ramp": 47.34,
+     "q25": 61.92,
+     "q50": 65.38,
+     "q75": 68.89,
+     "top": 78.54,
+     "shoulder": 154.92
+    },
+    "segments": {
+     "knotToRoot": 4.45,
+     "closingRamp": 20.13,
+     "neckRegion": 106.4,
+     "band": 57.04,
+     "neckIncludingClosing": 130.98,
+     "neckToShoulder": 188.02
+    },
+    "knotWidth": 24.61,
+    "lipWidth": 14.43,
+    "waist": 15.71
+   }
+  }
+ },
+ "B2-L15": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -43.66236802113138,
+   "Lb_mm": 20.340884035558727,
+   "Lk_mm": 10.265096863704692,
+   "u_r_mm": -3.3034486276478647,
+   "a1_mm": 14.357290818995866,
+   "h_k_mm": 10.265096863704692
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.98,
+    "bodyHeight": 67.15,
+    "totalHeight": 99.5,
+    "lengthFromKnot": {
+     "root": 3.28,
+     "ramp": 10.31,
+     "q25": 13.94,
+     "q50": 17.54,
+     "q75": 21.15,
+     "top": 24.75,
+     "shoulder": 31.96
+    },
+    "widths": {
+     "root": 11.93,
+     "ramp": 8.6,
+     "q25": 10.83,
+     "q50": 11.68,
+     "q75": 12.93,
+     "top": 15.15,
+     "shoulder": 26.69
+    },
+    "segments": {
+     "knotToRoot": 3.28,
+     "closingRamp": 7.03,
+     "neckRegion": 14.45,
+     "band": 7.21,
+     "neckIncludingClosing": 24.75,
+     "neckToShoulder": 31.96
+    },
+    "knotWidth": 18.01,
+    "lipWidth": 10.93,
+    "waist": 7.36
+   },
+   "N": {
+    "bodyWidth": 304.79,
+    "bodyHeight": 292.36,
+    "totalHeight": 356.36,
+    "lengthFromKnot": {
+     "root": 3.35,
+     "ramp": 13.12,
+     "q25": 20.65,
+     "q50": 28.17,
+     "q75": 35.69,
+     "top": 43.22,
+     "shoulder": 63.56
+    },
+    "widths": {
+     "root": 12.24,
+     "ramp": 17.58,
+     "q25": 22.6,
+     "q50": 24.37,
+     "q75": 26.98,
+     "top": 32.22,
+     "shoulder": 116.16
+    },
+    "segments": {
+     "knotToRoot": 3.35,
+     "closingRamp": 9.77,
+     "neckRegion": 30.09,
+     "band": 20.34,
+     "neckIncludingClosing": 43.22,
+     "neckToShoulder": 63.56
+    },
+    "knotWidth": 18.38,
+    "lipWidth": 11.15,
+    "waist": 9.21
+   },
+   "M": {
+    "bodyWidth": 404.35,
+    "bodyHeight": 387.86,
+    "totalHeight": 538.21,
+    "lengthFromKnot": {
+     "root": 4.45,
+     "ramp": 24.86,
+     "q25": 45.62,
+     "q50": 66.45,
+     "q75": 87.27,
+     "top": 108.1,
+     "shoulder": 149.75
+    },
+    "widths": {
+     "root": 16.43,
+     "ramp": 48.15,
+     "q25": 62.58,
+     "q50": 67.46,
+     "q75": 74.69,
+     "top": 87.53,
+     "shoulder": 154.17
+    },
+    "segments": {
+     "knotToRoot": 4.45,
+     "closingRamp": 20.41,
+     "neckRegion": 83.24,
+     "band": 41.65,
+     "neckIncludingClosing": 108.1,
+     "neckToShoulder": 149.75
+    },
+    "knotWidth": 24.39,
+    "lipWidth": 14.8,
+    "waist": 15.79
+   }
+  }
+ },
+ "B2-L17": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -50.351078274857905,
+   "Lb_mm": 21.230064360174453,
+   "Lk_mm": 9.879858081584647,
+   "u_r_mm": -3.544815210364649,
+   "a1_mm": 12.919174806554079,
+   "h_k_mm": 9.879858081584647
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.96,
+    "bodyHeight": 67.7,
+    "totalHeight": 103.6,
+    "lengthFromKnot": {
+     "root": 3.33,
+     "ramp": 10.3,
+     "q25": 14.73,
+     "q50": 19.15,
+     "q75": 23.58,
+     "top": 28.0,
+     "shoulder": 35.52
+    },
+    "widths": {
+     "root": 11.96,
+     "ramp": 8.34,
+     "q25": 10.71,
+     "q50": 11.32,
+     "q75": 11.95,
+     "top": 13.43,
+     "shoulder": 23.93
+    },
+    "segments": {
+     "knotToRoot": 3.33,
+     "closingRamp": 6.97,
+     "neckRegion": 17.7,
+     "band": 7.52,
+     "neckIncludingClosing": 28.0,
+     "neckToShoulder": 35.52
+    },
+    "knotWidth": 18.24,
+    "lipWidth": 10.88,
+    "waist": 7.37
+   },
+   "N": {
+    "bodyWidth": 304.64,
+    "bodyHeight": 294.73,
+    "totalHeight": 366.31,
+    "lengthFromKnot": {
+     "root": 3.4,
+     "ramp": 13.03,
+     "q25": 22.26,
+     "q50": 31.49,
+     "q75": 40.72,
+     "top": 49.95,
+     "shoulder": 71.18
+    },
+    "widths": {
+     "root": 12.23,
+     "ramp": 17.36,
+     "q25": 22.35,
+     "q50": 23.61,
+     "q75": 24.93,
+     "top": 28.31,
+     "shoulder": 104.06
+    },
+    "segments": {
+     "knotToRoot": 3.4,
+     "closingRamp": 9.63,
+     "neckRegion": 36.93,
+     "band": 21.23,
+     "neckIncludingClosing": 49.95,
+     "neckToShoulder": 71.18
+    },
+    "knotWidth": 18.61,
+    "lipWidth": 11.1,
+    "waist": 9.14
+   },
+   "M": {
+    "bodyWidth": 404.15,
+    "bodyHeight": 391.01,
+    "totalHeight": 561.63,
+    "lengthFromKnot": {
+     "root": 4.51,
+     "ramp": 24.4,
+     "q25": 49.96,
+     "q50": 75.52,
+     "q75": 101.07,
+     "top": 126.63,
+     "shoulder": 170.1
+    },
+    "widths": {
+     "root": 16.29,
+     "ramp": 47.99,
+     "q25": 61.88,
+     "q50": 65.37,
+     "q75": 69.0,
+     "top": 77.59,
+     "shoulder": 138.26
+    },
+    "segments": {
+     "knotToRoot": 4.51,
+     "closingRamp": 19.89,
+     "neckRegion": 102.23,
+     "band": 43.47,
+     "neckIncludingClosing": 126.63,
+     "neckToShoulder": 170.1
+    },
+    "knotWidth": 24.69,
+    "lipWidth": 14.73,
+    "waist": 15.95
+   }
+  }
+ },
+ "B2-L19": {
+  "frame": {
+   "rule": "fullneck",
+   "uJ_mm": -59.294195655752056,
+   "Lb_mm": 18.69542307311639,
+   "Lk_mm": 9.746396376322853,
+   "u_r_mm": -3.5589967553238955,
+   "a1_mm": 13.535828006702499,
+   "h_k_mm": 9.746396376322853
+  },
+  "states": {
+   "D": {
+    "bodyWidth": 69.96,
+    "bodyHeight": 67.49,
+    "totalHeight": 106.75,
+    "lengthFromKnot": {
+     "root": 3.34,
+     "ramp": 10.28,
+     "q25": 15.79,
+     "q50": 21.3,
+     "q75": 26.81,
+     "top": 32.32,
+     "shoulder": 38.94
+    },
+    "widths": {
+     "root": 12.08,
+     "ramp": 8.27,
+     "q25": 10.75,
+     "q50": 11.35,
+     "q75": 12.18,
+     "top": 14.53,
+     "shoulder": 25.11
+    },
+    "segments": {
+     "knotToRoot": 3.34,
+     "closingRamp": 6.94,
+     "neckRegion": 22.04,
+     "band": 6.62,
+     "neckIncludingClosing": 32.32,
+     "neckToShoulder": 38.94
+    },
+    "knotWidth": 18.35,
+    "lipWidth": 10.64,
+    "waist": 7.29
+   },
+   "N": {
+    "bodyWidth": 304.64,
+    "bodyHeight": 293.82,
+    "totalHeight": 371.81,
+    "lengthFromKnot": {
+     "root": 3.41,
+     "ramp": 12.97,
+     "q25": 24.47,
+     "q50": 35.97,
+     "q75": 47.46,
+     "top": 58.96,
+     "shoulder": 77.66
+    },
+    "widths": {
+     "root": 12.34,
+     "ramp": 17.09,
+     "q25": 22.43,
+     "q50": 23.69,
+     "q75": 25.42,
+     "top": 30.93,
+     "shoulder": 108.68
+    },
+    "segments": {
+     "knotToRoot": 3.41,
+     "closingRamp": 9.57,
+     "neckRegion": 45.99,
+     "band": 18.7,
+     "neckIncludingClosing": 58.96,
+     "neckToShoulder": 77.66
+    },
+    "knotWidth": 18.73,
+    "lipWidth": 10.86,
+    "waist": 9.02
+   },
+   "M": {
+    "bodyWidth": 404.16,
+    "bodyHeight": 389.83,
+    "totalHeight": 580.07,
+    "lengthFromKnot": {
+     "root": 4.52,
+     "ramp": 24.24,
+     "q25": 56.07,
+     "q50": 87.89,
+     "q75": 119.72,
+     "top": 151.55,
+     "shoulder": 189.8
+    },
+    "widths": {
+     "root": 16.4,
+     "ramp": 47.06,
+     "q25": 62.09,
+     "q50": 65.57,
+     "q75": 70.38,
+     "top": 83.93,
+     "shoulder": 145.03
+    },
+    "segments": {
+     "knotToRoot": 4.52,
+     "closingRamp": 19.72,
+     "neckRegion": 127.31,
+     "band": 38.25,
+     "neckIncludingClosing": 151.55,
+     "neckToShoulder": 189.8
+    },
+    "knotWidth": 24.84,
+    "lipWidth": 14.4,
+    "waist": 15.85
+   }
+  }
+ }
+}

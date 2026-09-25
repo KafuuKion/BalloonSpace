@@ -1,0 +1,12 @@
+t=1.00 cpu=0.7s
+t=2.00 cpu=1.3s
+t=3.00 cpu=1.7s
+t=4.00 cpu=2.3s
+t=5.00 cpu=3.0s
+t=6.00 cpu=3.8s
+t=7.00 cpu=4.6s
+t=8.00 cpu=5.5s
+t=9.00 cpu=6.3s
+t=10.00 cpu=6.8s
+t=11.00 cpu=7.6s
+DONE scene=inflate-round frames=691 status=["completed"] cpu=7.9s splitSteps=2 maxOuter=8

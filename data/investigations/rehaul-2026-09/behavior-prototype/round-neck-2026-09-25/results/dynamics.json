@@ -1,0 +1,138 @@
+{
+ "current": {
+  "status": [
+   "completed"
+  ],
+  "cpuSeconds": 7.906330000000005,
+  "splitSteps": 2,
+  "maxSplits": 1,
+  "maxOuterIterations": 8,
+  "frames": 691,
+  "keyframes": {
+   "standard": {
+    "neck_to_shoulder_cm": 7.716629828641912,
+    "neck_to_uJ_cm": 4.423726062830205,
+    "width_q50_cm": 1.6519462558621467,
+    "width_uJ_cm": 2.6351500067814504,
+    "width_shoulder_cm": 9.289338822458749
+   },
+   "max": {
+    "neck_to_shoulder_cm": 17.801449913324355,
+    "neck_to_uJ_cm": 11.070868320508003,
+    "width_q50_cm": 4.573157856430271,
+    "width_uJ_cm": 7.264672194624647,
+    "width_shoulder_cm": 12.507610982109075
+   },
+   "deflated": {
+    "neck_to_shoulder_cm": 3.69446501099241,
+    "neck_to_uJ_cm": 2.5293364362853445,
+    "width_q50_cm": 0.7916577225451138,
+    "width_uJ_cm": 1.2575848079564234,
+    "width_shoulder_cm": 2.165188068164738
+   }
+  },
+  "samples": {
+   "3.25": {
+    "time": 3.2500000000000564,
+    "n_over_nstd": 0.9999999999999923,
+    "dP_kPa": 4.410263630095375,
+    "fill": 0.4999999999999986,
+    "neck_to_shoulder_cm": 7.718912812811765,
+    "neck_to_uJ_cm": 4.424773065058648,
+    "width_q50_cm": 1.6522792446034231,
+    "width_uJ_cm": 2.6357925768353683,
+    "width_shoulder_cm": 9.291766550110593
+   },
+   "7.25": {
+    "time": 7.2499999999999085,
+    "n_over_nstd": 5.2726627620035895,
+    "dP_kPa": 111.7891261978288,
+    "fill": 0.9999999999999996,
+    "neck_to_shoulder_cm": 17.970369639505407,
+    "neck_to_uJ_cm": 11.21780625070666,
+    "width_q50_cm": 4.584350112180881,
+    "width_uJ_cm": 7.282667717869029,
+    "width_shoulder_cm": 12.543341128488136
+   },
+   "end": {
+    "time": 11.499999999999668,
+    "n_over_nstd": 0.0003661571359642846,
+    "dP_kPa": 1.506231033140226,
+    "fill": 0.002267810506800542,
+    "neck_to_shoulder_cm": 3.7098698157650336,
+    "neck_to_uJ_cm": 2.5346213770999446,
+    "width_q50_cm": 0.7961438380629295,
+    "width_uJ_cm": 1.2642220793544066,
+    "width_shoulder_cm": 2.198340853163927
+   }
+  }
+ },
+ "B1-L17": {
+  "status": [
+   "completed"
+  ],
+  "cpuSeconds": 6.492511000000007,
+  "splitSteps": 2,
+  "maxSplits": 2,
+  "maxOuterIterations": 8,
+  "frames": 691,
+  "keyframes": {
+   "standard": {
+    "neck_to_shoulder_cm": 7.185498938133406,
+    "neck_to_uJ_cm": 4.707311639782455,
+    "width_q50_cm": 2.3866685187734715,
+    "width_uJ_cm": 2.9563039830090205,
+    "width_shoulder_cm": 10.93685250520093
+   },
+   "max": {
+    "neck_to_shoulder_cm": 16.981276018571947,
+    "neck_to_uJ_cm": 11.90717009213755,
+    "width_q50_cm": 6.607122870124751,
+    "width_uJ_cm": 8.088150526379225,
+    "width_shoulder_cm": 14.520722885251
+   },
+   "deflated": {
+    "neck_to_shoulder_cm": 3.52763673291219,
+    "neck_to_uJ_cm": 2.6492600689565626,
+    "width_q50_cm": 1.1437566793335159,
+    "width_uJ_cm": 1.400136847739062,
+    "width_shoulder_cm": 2.5136771504361626
+   }
+  },
+  "samples": {
+   "3.25": {
+    "time": 3.2500000000000564,
+    "n_over_nstd": 0.9999999999999937,
+    "dP_kPa": 4.207839909872055,
+    "fill": 0.49999999999999867,
+    "neck_to_shoulder_cm": 7.189706953168981,
+    "neck_to_uJ_cm": 4.708643185226601,
+    "width_q50_cm": 2.3872172631137403,
+    "width_uJ_cm": 2.957148629336314,
+    "width_shoulder_cm": 10.939119567797242
+   },
+   "7.25": {
+    "time": 7.2499999999999085,
+    "n_over_nstd": 5.189048752775599,
+    "dP_kPa": 106.65819237992253,
+    "fill": 0.9999999999999996,
+    "neck_to_shoulder_cm": 17.1965449105269,
+    "neck_to_uJ_cm": 12.093601643475898,
+    "width_q50_cm": 6.624168065522359,
+    "width_uJ_cm": 8.111077363131573,
+    "width_shoulder_cm": 14.558323928369207
+   },
+   "end": {
+    "time": 11.499999999999668,
+    "n_over_nstd": 0.00036035060755312034,
+    "dP_kPa": 1.4240414471242693,
+    "fill": 0.001953675800141365,
+    "neck_to_shoulder_cm": 3.536770192149553,
+    "neck_to_uJ_cm": 2.6512061120564043,
+    "width_q50_cm": 1.149081923550382,
+    "width_uJ_cm": 1.4068129950708492,
+    "width_shoulder_cm": 2.5475926979274486
+   }
+  }
+ }
+}
