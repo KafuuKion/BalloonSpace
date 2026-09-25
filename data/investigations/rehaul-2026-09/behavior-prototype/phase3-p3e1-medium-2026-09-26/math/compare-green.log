@@ -1,0 +1,4 @@
+green.log: 157/157 PASS (FAIL -); the 148 gates of base 488bad3 (P3-H follow-up logs): identical 147/148, changed - (and W2 hash-seeded legacy-oracle fields only, not stable without deterministic hashing), missing -; added E1 E2 E3 E4 E5 ED1 EM1 EM2 EM3
+green-portable.log: 157/157 PASS (FAIL -); the 148 gates of base 488bad3 (P3-H follow-up logs): identical 147/148, changed - (and W2 hash-seeded legacy-oracle fields only, not stable without deterministic hashing), missing -; added E1 E2 E3 E4 E5 ED1 EM1 EM2 EM3
+green-dh.log: 157/157 PASS (FAIL -); the 148 gates of base 488bad3 (P3-H follow-up logs): identical 148/148, changed -, missing -; added E1 E2 E3 E4 E5 ED1 EM1 EM2 EM3
+green-portable-dh.log: 157/157 PASS (FAIL -); the 148 gates of base 488bad3 (P3-H follow-up logs): identical 148/148, changed -, missing -; added E1 E2 E3 E4 E5 ED1 EM1 EM2 EM3
