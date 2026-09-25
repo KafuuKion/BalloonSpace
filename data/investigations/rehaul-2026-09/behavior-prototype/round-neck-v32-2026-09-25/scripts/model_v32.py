@@ -1,4 +1,4 @@
-"""RN32-2026-09-25 (Q74, v3.1): the round neck chain as "neck axis + half-width" profiles with a smooth progress field
+"""RN32-2026-09-25 (Q74 and its supplement 1-4, v3.2 on v3.1): the round neck chain as "neck axis + half-width" profiles with a smooth progress field
 p(zeta, t) -- a kinematic specification (key-frame interpolation, NOT physics; P3-D2 local fill is not implemented) and the
 P3-D2b shape target. README sections 1 and 6 describe the same model in Chinese; the constants below are the ones used.
 
@@ -35,10 +35,16 @@ Timelines (task E), control s in [0, 1] = inflation time:
       from q_b = Q_A0 moves as r^FRONT_POW to below the knot at q_b = 1 (through band, tube, closing);
   (b) the same from q_b = Q_B0 to Q_B1;
   (c) s <= S_C1: micro inflation (micro(): the neck at its normal, the body at phi(0.03)); S_C1..S_C2: bulge on the knot
-      side, p_B = 1 on the neck chain, body rows capped at W_B + CAP_TAU W_B tanh(...) with a soft maximum (CAP_SMAX W_B)
-      against the growing body, the front centre from below the knot to z_park (band top at x = PARK_X), q_b Q_C0 -> Q_C1;
-      (c-i) the front stays, q_b -> 1; (c-ii) the front runs to the top pole, the cap opens over CAP_OPEN of the run, the body
-      ahead creeps to Q_C2 and catches up from R_CATCH.
+      side; bulged side = c_target(): knot block, closing, tube at max, above the tube top the waist between the tube at max
+      (W_T) and the body's current state (module constants (2)); the front centre moves from below the knot through the
+      closing, tube and waist to z_park (F >= PARK_F over the whole waist: the parked shape is the waist target, a long
+      balloon ending in the barely inflated body); q_b Q_C0 -> Q_C1;
+      (c-i) the front stays, q_b -> 1 uniformly; the waist opens into the shoulder with the body (sigma -> 0 as the body
+      catches up with the tube, the plain maximum = the max key frame at q_b = 1);
+      (c-ii) the front stays, every row above the tube top on its own q_k (module constants (3)), bottom first, without a
+      front in the body.
+v3.2 readings (check()): zoned curvature radius, convexity above the widest row, waist narrowing / bulge, "no visible
+front" gradient (module constants (1), (4)).
 Red-control faults: control(..., fault=...) (see red_controls_v32.py).
 """
 import json
@@ -92,18 +98,29 @@ PARK_X = 0.97           # (c): band top at x = PARK_X of the front (F = 0.991)
 ZONES = ('knot', 'closing', 'tube', 'band', 'body', 'dome')
 C_TARGET = 0.5          # tube, band, body, dome: c = C_TARGET (their key frames are >= 0.93)
 C_KF_MARGIN = 0.9       # knot block, closing: c = C_KF_MARGIN x the smallest key-frame ratio of the zone
-# (2) (c): the rounded end of the bulge built in width space (end_target): absolute half-width profile
-#   w_t = w_U + softplus(W_pk - w_U) S(u),  S = 1 - smootherstep((u - END_U1) / (END_U2 - END_U1)),  u = zeta - zeta_band_top
-#   w_end = smooth-min_sigma(w_M, w_t) (the band flare rounds into the end), clipped to [w_U, w_M]; p = W^-1(w_end) per row
-END_PEAK = 1.03         # W_pk / W_B (the gate: the body's largest half-width <= 1.05 W_B)
-END_U1, END_U2 = -0.002, 0.012   # deflated distance above the band top where S starts / ends (m)
-END_SMIN = 0.06         # smooth-min scale / W_B
-END_FOOT = 1.0          # exponent of the decay argument (> 1: a fuller shoulder, a shorter foot)
-PARK_F = 0.985          # (c): the parked front covers the end with F >= this (x at END_U2)
-# (3) (c-ii): body front length = ELL_CII_TARGET x the local bulged diameter (0.5..1)
-ELL_CII_TARGET = 0.75
-ELL_SLOPE_CII = 1.8
+# (2) the waist (Q74 supplement 1-3): not a fixed set of rows and without a max shape of its own. At every instant its
+#   half-width joins the tube's current state (below) smoothly to the body's current state (above):
+#     w_k = cmax_sigma(w_body,k, W_tube)  for the rows above the tube top up to the first row where w_body >= W_tube + sigma,
+#   w_body = the row's body-driven (unbulged) half-width, W_tube = the tube's current half-width at its top (row 22),
+#   cmax_sigma(a, b) = max(a, b) + (sigma - |a - b|)^2 / (4 sigma) for |a - b| < sigma (C1, monotone in both arguments),
+#   sigma = min(WAIST_BETA x E, WAIST_KAPPA x (max w_body - W_tube)), E = W_tube - w_body,22 (the tube's lead over the
+#   body). E <= 0 ((a), (b): the tube never leads the body) gives sigma = 0 and the plain maximum, which is the identity
+#   there (the rows above the tube are never narrower than it): the default and lowered timelines are unchanged.
+WAIST_BETA = 0.35
+WAIST_KAPPA = 0.85
+PARK_F = 0.999          # (c): the parked front covers the whole waist with F >= this (the parked shape = the waist target)
+# (3) (c-ii): bottom-up body without a visible front: every row above the tube top follows its own uniform path at
+#   q_k(r) = Q_C1 + (1 - Q_C1) Psi(r, eta_k),  Psi = 1 - (1 - r)^(1 + CII_GAMMA (1 - eta_k)),  eta_k in [0, 1] the deflated
+#   height from the tube top (0) to the top pole (1): smooth (exponential) in eta, monotone in r, all rows at 1 for r = 1
+CII_GAMMA = 1.6
+# (4) "no visible front" (c-ii, task 2): the body silhouette progress f_k = (w_k - w_D,k) / (w_M,k - w_D,k) on the body
+#   rows above the waist (up to row NOFRONT_TOP) changes by at most NOFRONT_G per current body diameter
+#   (G = max |df / dh| x 2 max w <= NOFRONT_G)
+NOFRONT_G = 1.0
+NOFRONT_TOP = 78
 DOME_MERID = (60, 72)   # rows over which the meridional axial front fades out toward the top pole (plain axial(p) above)
+WAIST_TOL = 2e-3        # waist gates: a narrowing / bulge counts beyond this fraction of the tube-top half-width
+CONVEX_TOL = 0.02       # deg: above the widest row every outline vertex turns outward (convex) up to this
 
 
 def smootherstep(x):
@@ -169,7 +186,6 @@ class Model:
             self.k_e = v['k_e']
         self.closing = closing
         self.fault = None
-        self.fault_park_v31 = False
         self.K = dict(D=K['deflated'], N=K['standard'], M=M)
         self.ell_c, self.lead_x, self.use_kick, self.use_cap = ell_c, lead_x, kick, cap
         R = {k: CL.rows_of(X) for k, X in self.K.items()}
@@ -220,10 +236,6 @@ class Model:
         self.zz = np.linspace(-0.03, self.xi[-1] + 0.03, 1200)
         self.ell_tabs = {}
         self.ell_tabs['neck'] = self._ell_table(wM)
-        self.ell_tabs['cap'] = self._ell_table(self.end_target(self.w['D']))
-        self.z_a0 = self.z_B
-        self.ell_tabs['cii'] = self._limit(self._ell_table_raw(wM))
-        self._set_constants()
         # triangle zones by deflated centroid height
         D = self.K['D']
         self.XD = np.vstack([D, self.Wm @ D])
@@ -253,18 +265,22 @@ class Model:
         self.curvK = {k: self.curv_zone_min(X - 0.5 * (X[0] + X[NV - 1])) for k, X in self.K.items()}
         kfmin = [min(self.curvK[k][z][0] for k in self.curvK) for z in range(len(ZONES))]
         self.c_zone = np.array([C_KF_MARGIN * kfmin[z] if ZONES[z] in ('knot', 'closing') else C_TARGET for z in range(len(ZONES))])
+        tk = CL.turning(self.K['M'])
+        self.convex_sign = 1.0 if np.median(tk[60:106]) > 0 else -1.0
         self.dmerid = 1.0 - smoothstep((np.arange(NROW) - DOME_MERID[0]) / (DOME_MERID[1] - DOME_MERID[0]))
+        # v3.2: tube max half-width (the long balloon's width), c-ii height fraction eta, the (c) bulged target at the park
+        self.W_T = float(wM[ROW_TUBE_TOP])
+        zt, zp = self.zeta[ROW_TUBE_TOP], self.zeta[-1]
+        self.eta = np.clip((self.zeta - zt) / (zp - zt), 0.0, 1.0)
+        self.ell_tabs['cap'] = self._ell_table(self.c_target(self.lateral(np.maximum(self.micro(Q_C0), self.phi(Q_C1)))[0])[0])
+        self.z_a0 = self.z_B
+        self._set_constants()
 
     @staticmethod
     def _fix(f, z):
         for _ in range(40):
             z = f(z)
         return z
-
-    def capped(self, tau):
-        wM = self.w['M']
-        wc = self.W_B + tau * np.tanh((wM - self.W_B) / tau)
-        return np.where(self.body_rows, np.minimum(wc, wM), wM)
 
     # ------------------------------------------------------------------------------------------------ v3.2 curvature gate
     def curvature(self, B):
@@ -293,23 +309,40 @@ class Model:
             out.append((float(ratio[j]), j, float(th[j])))
         return out
 
-    def end_target(self, wU, op=0.0, peak=None):
-        """(c) bulged target half-width (task 2, width space): band at max, the rounded end of the bulge beyond the band top
-        (module constants END_*), then the unbulged body; `op` (c-ii) opens it toward max"""
+    # ------------------------------------------------------------------------------------------------ v3.2 waist
+    @staticmethod
+    def cmax(a, b, sigma):
+        d = np.abs(a - b)
+        if sigma <= 0:
+            return np.maximum(a, b)
+        return np.maximum(a, b) + np.where(d < sigma, (sigma - d) ** 2 / (4 * sigma), 0.0)
+
+    def waist(self, wbody, WT, lead=None):
+        """the waist construction (module header, (2)): half-widths of all rows given the body-driven half-widths wbody and
+        the tube's current half-width WT at its top; returns (w, sigma, k_top) with k_top the last row the waist changed
+        (ROW_TUBE_TOP when nothing changed). lead = the tube's lead E (default WT - wbody[tube top])"""
+        E = WT - float(wbody[ROW_TUBE_TOP]) if lead is None else lead
+        k0 = ROW_TUBE_TOP + 1
+        top = float(np.max(wbody[k0:]))
+        sigma = max(0.0, min(WAIST_BETA * E, WAIST_KAPPA * (top - WT))) if E > 0 else 0.0
+        w = np.array(wbody, float).copy()
+        k_top = ROW_TUBE_TOP
+        for k in range(k0, NROW):
+            if wbody[k] >= WT + sigma:
+                break
+            w[k] = float(self.cmax(wbody[k], WT, sigma))
+            if w[k] > wbody[k] + 1e-12:
+                k_top = k
+        return w, sigma, k_top
+
+    def c_target(self, wU):
+        """(c) bulged side of the front: the knot block, closing and tube at max, above the tube top the waist between the
+        tube at max (W_T) and the body's current (unbulged) state, never beyond a row's max; returns (w, sigma, k_top)"""
         wM = self.w['M']
-        peak = END_PEAK if peak is None else peak
-        Wpk = peak * self.W_B
-        u = self.zeta - self.zeta[ROW_BAND_TOP]
-        xx = np.clip((u - END_U1) / (END_U2 - END_U1), 0.0, 1.0) ** END_FOOT
-        S = 1.0 - smootherstep(xx)
-        sp_s = 0.02 * self.W_B
-        sp = sp_s * np.logaddexp(0.0, (Wpk - wU) / sp_s)
-        wt = wU + sp * S
-        sg = END_SMIN * self.W_B
-        we = -sg * np.logaddexp(-wM / sg, -wt / sg)
-        we = np.clip(we, wU, wM)
-        we[:ROW_TUBE_TOP + 1] = wM[:ROW_TUBE_TOP + 1]
-        return we + op * (wM - we)
+        wb = np.array(wU, float).copy()
+        wb[:ROW_TUBE_TOP + 1] = wM[:ROW_TUBE_TOP + 1]
+        w, sg, kt = self.waist(wb, self.W_T, lead=self.W_T - float(wU[ROW_TUBE_TOP]))
+        return np.clip(w, wU, wM), sg, kt
 
     def _ell_table_raw(self, wref):
         return self.ell_c * 2 * np.interp(self.zz, self.xi, wref) / np.interp(self.zz, self.xi, self.aM)
@@ -375,7 +408,7 @@ class Model:
             w = w * (1.0 + 0.05 * np.clip(p, 0, 1) ** 2)   # red control: the bulged state 5 % beyond the max key frame
         dz = np.diff(self.zeta)
         dh = self.axial(p)
-        if info is not None and not info.get('no_axial_front') and (info.get('active', False) or info.get('stage') == 'parked'):
+        if info is not None and not info.get('no_axial_front') and (info.get('active', False) or info.get('stage') in ('parked', 'rise')):
             pU = np.broadcast_to(np.asarray(info['pU'], float), (NROW,))
             pB = np.broadcast_to(np.asarray(info['pB'], float), (NROW,))
             wU, wB = self.lateral(pU)[0], self.lateral(pB)[0]
@@ -446,8 +479,6 @@ class Model:
     def table_of(self, mode, stage):
         if mode in ('a', 'b'):
             return mode if mode in self.ell_tabs else 'neck'
-        if mode == 'cii' and stage == 'body front':
-            return 'cii' if 'cii' in self.ell_tabs else 'cap'
         return 'c' if 'c' in self.ell_tabs else 'cap'
 
     def calibrate(self, target=None, rounds=2):
@@ -455,7 +486,7 @@ class Model:
         axial) = target x the bulged diameter wherever it is measurable (else the heuristic table), smoothed and slope-limited"""
         for _ in range(rounds):
             new = {}
-            for mode, tab, stages in (('a', 'a', ('front',)), ('b', 'b', ('front',)), ('ci', 'c', ('front',)), ('cii', 'cii', ('body front',))):
+            for mode, tab, stages in (('a', 'a', ('front',)), ('b', 'b', ('front',)), ('ci', 'c', ('front',))):
                 zs, es = [], []
                 for s_ in np.linspace(0.0, 1.0, 121):
                     p, info = self.control(mode, s_)
@@ -463,7 +494,7 @@ class Model:
                         continue
                     zf = info['zf']
 
-                    tgt = (ELL_TARGET if mode in ('a', 'b') else ELL_CII_TARGET if mode == 'cii' else ELL_TARGET_C) if target is None else target
+                    tgt = (ELL_TARGET if mode in ('a', 'b') else ELL_TARGET_C) if target is None else target
 
                     def ratio(ell):
                         p2, i2 = self.control(mode, s_, ell_override=ell)
@@ -519,16 +550,14 @@ class Model:
         ta, tc = self.table_of('a', 'front'), self.table_of('ci', 'front')
         self.z_end = self._fix(lambda z: -0.5 * max(self.ell(z, ta), self.ell(z, self.table_of('b', 'front'))) - 1e-4, 0.0)
         self.z_c0 = self._fix(lambda z: -0.5 * self.ell(z, tc) - 1e-4, 0.0)
-        # v3.2: the parked front covers the whole rounded end (F >= PARK_F at u = END_U2), so the parked shape is the width-space
-        # end itself (end_target), not the product of the front S with it
+        # v3.2: the parked front covers the whole waist (F >= PARK_F at the waist's top row k_top of the parked target), so the
+        # parked shape is the waist target itself (c_target), not the product of the front S with it
         xg = np.linspace(0.0, 1.0, 20001)
         x_req = float(xg[np.argmax(smootherstep(xg ** FOOT_GAMMA) >= PARK_F)])
-        xi_end = float(np.interp(self.zeta[ROW_BAND_TOP] + END_U2, self.zeta, self.xi))
+        wU = self.lateral(np.maximum(self.micro(Q_C0), self.phi(Q_C1)))[0]
+        _, self.sigma_park, self.k_waist_park = self.c_target(wU)
+        xi_end = float(self.xi[self.k_waist_park + 1])
         self.z_park = self._fix(lambda z: xi_end + (x_req - 0.5) * self.ell(z, tc), self.z_B)
-        if self.fault_park_v31:
-            self.z_park = self._fix(lambda z: self.z_B + (PARK_X - 0.5) * self.ell(z, tc), self.z_B)
-        tb = self.table_of('cii', 'body front')
-        self.z_top_end = self._fix(lambda z: self.z_top + 0.5 * self.ell(z, tb) + 1e-4, self.z_top)
 
     def control(self, mode, s, fault=None, ell_override=None):
         """timeline state with the red-control faults of run_v32 --fault applied (module header of red_controls_v32)"""
@@ -538,8 +567,6 @@ class Model:
         p, info = self._control(mode, s, fault, ell_override)
         if fault in ('overshoot', 'neg_lateral', 'no_axial_front'):
             info[fault] = True
-        if fault == 'v31_cii':
-            info['no_dome_fade'] = True
         return p, info
 
     def _control(self, mode, s, fault=None, ell_override=None):
@@ -554,17 +581,26 @@ class Model:
             pU, pB = self.phi(min(qb, 0.5)), self.phi(qb)
             F, Fa = self.front(zf, 'body', ell)
             p = self.blend(pU, pB, F)
+            # the waist construction (module header (2)) with the tube's current width: the tube never leads the body here
+            # (E <= 0, sigma = 0, plain maximum), so it changes nothing; the change is recorded (waistChange, m)
+            w0 = self.lateral(p)[0]
+            w1, sg, kt = self.waist(w0, float(w0[ROW_TUBE_TOP]))
+            wchg = float(np.max(np.abs(w1 - w0)))
+            if wchg > 0:
+                chg = np.abs(w1 - w0) > 0
+                p = np.where(chg, self.p_of_w(w1), p)
             pax = Fa
             ell0 = self.ell(z0, self.table_of(mode, 'front'))
             x0 = np.clip((self.xi - z0) / ell0 + 0.5, 0.0, 1.0)
             stage = 'front' if 0 < r < 1 else ('pre' if r == 0 else 'done')
-            return p, dict(qb=qb, zf=zf, z0=z0, ell=ell, side='body', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), x0=x0, active=bool(qb > 0.5 + 1e-6 and r < 1.0), stage=stage)
+            return p, dict(qb=qb, zf=zf, z0=z0, ell=ell, side='body', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), x0=x0, active=bool(qb > 0.5 + 1e-6 and r < 1.0), stage=stage,
+                           kWaist=kt, sigma=sg, waistChange=wchg)
         if s <= S_C1:
             q = Q_C0 * s / S_C1
             p = self.micro(q)
             return p, dict(qb=q, zf=self.z_c0, ell=self.ell(self.z_c0, 'cap'), side='knot', F=np.zeros(NROW), pU=p.copy(), pB=p.copy(),
-                           pax=np.zeros(NROW), active=False, stage='micro')
-        op = 0.0
+                           pax=np.zeros(NROW), active=False, stage='micro', kWaist=ROW_TUBE_TOP, sigma=0.0)
+        qk = None
         if s <= S_C2:
             r = (s - S_C1) / (S_C2 - S_C1)
             zf = self.z_c0 + (self.z_park - self.z_c0) * r
@@ -572,69 +608,68 @@ class Model:
             if fault == 'body_creeps':
                 qb = Q_C0 + (0.13 - Q_C0) * r
             stage = 'front'
-            ell = self.ell(zf, self.table_of(mode, stage))
-        elif mode == 'ci':
-            zf = self.z_park
-            qb = Q_C1 + (1.0 - Q_C1) * (s - S_C2) / (1.0 - S_C2)
-            stage = 'parked'
-            ell = self.ell(zf, self.table_of(mode, 'front'))
         else:
+            zf = self.z_park
             r = (s - S_C2) / (1.0 - S_C2)
-            zf = self.z_park + (self.z_top - self.z_park) * r
-            # the body ahead of the front creeps, then the dome catches up with its own three-state path (the front fades
-            # before it reaches the top pole: at r = 1 everything is at max)
-            qb = Q_C1 + (Q_C2 - Q_C1) * r + (1.0 - Q_C2) * float(smoothstep((r - R_CATCH) / (1.0 - R_CATCH)))
-            stage = 'body front'
-            op = float(smoothstep(r / CAP_OPEN))          # the cap opens as the front runs up the body
-            # continuous with the parked front: from the parked length toward the body table, slope-limited (F monotone)
-            e0 = self.ell(self.z_park, self.table_of('ci', 'front'))
-            if fault == 'v31_cii':
-                ell = min(ELL_CII_BOOST * self.ell(zf, self.table_of(mode, stage)), e0 + ELL_SLOPE * (zf - self.z_park))
-                ell = max(ell, e0 - ELL_SLOPE * (zf - self.z_park))
+            if mode == 'ci':
+                qb = Q_C1 + (1.0 - Q_C1) * r
+                stage = 'parked'
             else:
-                # v3.2 (task 3): the body front's length follows its own calibrated table (ELL_CII_TARGET x the local bulged
-                # diameter), rising from the parked length at most ELL_SLOPE_CII per unit of front travel (F stays monotone:
-                # on the knot side x = (xi_f - xi) / ell + 1/2 needs d ell / d xi_f <= 2)
-                ell = min(self.ell(zf, self.table_of(mode, stage)), e0 + ELL_SLOPE_CII * (zf - self.z_park))
-                ell = max(ell, e0 - ELL_SLOPE * (zf - self.z_park))
+                # (c-ii) bottom-up without a visible front (module header (3)): every row on its own uniform path at q_k
+                gam = CII_GAMMA * (4.0 if fault == 'steep_cii' else 1.0)
+                qk = Q_C1 + (1.0 - Q_C1) * (1.0 - (1.0 - r) ** (1.0 + gam * (1.0 - self.eta)))
+                qb = float(qk[ROW_TUBE_TOP])
+                stage = 'rise'
+        ell = self.ell(zf, self.table_of(mode, 'front'))
         if ell_override:
             ell = ell_override
         if fault == 'short_front':
             ell = 0.3 * ell
         F, Fa = self.front(zf, 'knot', ell)
         # unbulged side: the larger of the micro-inflation value (neck rows at their normal) and the uniform state of q_b
-        pU = np.maximum(self.micro(Q_C0), self.phi(qb))
-        if self.use_cap and fault == 'v31_end':
-            # red control: the v3.1 end (bulged width capped at W_B + 0.3 W_B tanh(...), faded over END_LEN = 9 cm deflated)
-            wc = self.capped(CAP_TAU * self.W_B)
-            wU0 = self.lateral(np.maximum(self.micro(Q_C0), self.phi(qb)))[0]
-            E = 1.0 - smootherstep((self.zeta - self.zeta[ROW_BAND_TOP]) / END_LEN)
-            wc = wU0 + (wc - wU0) * E
-            wc = wc + op * (self.w['M'] - wc)
-            wUc = self.lateral(pU)[0]
-            sc = CAP_SMAX * self.W_B
-            wb = np.maximum(wc, wUc) + sc * np.log1p(np.exp(-np.abs(wc - wUc) / sc))
-            wb = np.minimum(wb, self.w['M'])
-            pBc = self.p_of_w(wb)
-        elif self.use_cap and fault != 'no_cap':
-            # v3.2 (task 2): the rounded end in width space (end_target), p by the monotone per-row inversion
-            wb = self.end_target(self.lateral(pU)[0], op, peak=1.3 if fault == 'wide_end' else None)
-            pBc = self.p_of_w(wb)
+        # (per row q_k in c-ii)
+        ph = self.phi(qb) if qk is None else self.phi_rows(qk)
+        pU = np.maximum(self.micro(Q_C0), ph)
+        wU = self.lateral(pU)[0]
+        if fault == 'no_waist':
+            # red control: the v3.1 bulged side (band and knot side at max, the body at its own state): the band flare at max
+            wb = np.where(np.arange(NROW) <= ROW_BAND_TOP, self.w['M'], wU)
+            sg, kt = 0.0, ROW_BAND_TOP
         else:
-            pBc = np.ones(NROW)
-        pB = np.maximum(np.minimum(pBc, 1.0), pU)
+            wb, sg, kt = self.c_target(wU)
+            if fault == 'sharp_waist':
+                wb, sg, kt = self._c_target_sigma(wU, 0.0)
+        pB = np.maximum(np.minimum(self.p_of_w(wb), 1.0), pU)
         p = self.blend(pU, pB, F)
         if fault == 'no_fade' and stage == 'parked':
             # red control: the parked front's rows are frozen at their park-time progress while the body grows (the
-            # junction narrowing cannot fade)
+            # junction cannot open into the shoulder)
             if getattr(self, '_p_park', None) is None:
                 self._p_park = p.copy()
-            p = np.where((F > 0.02) & (F < 0.999), np.minimum(p, self._p_park), p)
+            p = np.where((F > 0.02) & (np.arange(NROW) > ROW_TUBE_TOP), np.minimum(p, self._p_park), p)
         elif stage != 'parked':
             self._p_park = None
         pax = Fa
-        active = stage in ('front', 'body front')
-        return p, dict(qb=qb, zf=zf, ell=ell, side='knot', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), active=active, stage=stage, open=op)
+        active = stage == 'front'
+        return p, dict(qb=qb, zf=zf, ell=ell, side='knot', F=F, pU=pU, pB=pB, pax=pax, x=self._x.copy(), active=active, stage=stage,
+                       kWaist=kt, sigma=sg, wU=wU, qk=qk)
+
+    def phi_rows(self, q):
+        q = np.asarray(q, float)
+        return np.where(q <= 0.5, 2 * q * self.pi, self.pi + (1 - self.pi) * (2 * q - 1))
+
+    def _c_target_sigma(self, wU, sigma):
+        wM = self.w['M']
+        wb = np.array(wU, float).copy()
+        wb[:ROW_TUBE_TOP + 1] = wM[:ROW_TUBE_TOP + 1]
+        w = wb.copy()
+        kt = ROW_TUBE_TOP
+        for k in range(ROW_TUBE_TOP + 1, NROW):
+            if wb[k] >= self.W_T + sigma:
+                break
+            w[k] = float(self.cmax(wb[k], self.W_T, sigma))
+            kt = k
+        return np.clip(w, wU, wM), sigma, kt
 
     # ------------------------------------------------------------------------------------------------ readings
     def sides(self, B):
@@ -729,8 +764,9 @@ class Model:
         sv = CL.principal(self.XD, X, self.T)
         eB = np.linalg.norm(B[self.nx] - B, axis=1)
         # the moving front: the support of its S profile (0 < F < 1) where the contrast p_B - p_U exceeds 0.02
+        # v3.2: only a moving front is exempt (no exemption once the (c) front is parked, task 2)
         exempt = (info['F'] > 1e-6) & (info['F'] < 1 - 1e-6) & ((np.asarray(info['pB']) - np.asarray(info['pU'])) > 0.02) & \
-            bool(info['active'] or info.get('stage') == 'parked')
+            bool(info['active'])
         if not info.get('exemptFront', True):
             exempt[:] = False
         rev = self.reversal(B, exempt)
@@ -757,7 +793,59 @@ class Model:
         r['curvWorst'] = float(q.min())
         r['curvWorstAt'] = int(np.argmin(q))
         r.update(self.body_readings(B))
+        r.update(self.convexity(B))
+        r.update(self.waist_readings(B))
+        r.update(self.nofront(B, int(info.get('kWaist', ROW_TUBE_TOP))))
         return r
+
+    def convexity(self, B):
+        """above the widest row of the body (rows > 22): the most inward turning (deg, < 0 = concave) of the outline vertices of
+        the rows above it and the top pole (the convex sign from the max key frame)"""
+        (xa, _), (xb, _) = self.sides(B)
+        w = 0.5 * (xa + xb)
+        kw = ROW_TUBE_TOP + 1 + int(np.argmax(w[ROW_TUBE_TOP + 1:]))
+        tr = CL.turning(B) * self.convex_sign
+        rows = np.arange(kw + 1, NROW)
+        idx = np.r_[rows, NV - 1 - rows]
+        j = int(idx[np.argmin(tr[idx])])
+        return dict(convexMin=float(tr[j]), convexAt=j, widestRow=kw)
+
+    def waist_readings(self, B, to_equator=False):
+        """between the tube top (row 22) and the widest row (to_equator: the body equator row of the key frames, the parked-
+        moment gate 'from the tube to the body equator'): the deepest local minimum of the half-width (narrowing, relative
+        to the smaller of the maxima on both sides, / tube-top half-width) and the largest interior local maximum (a row
+        wider than both neighbours with a lower row after it) over the tube-top half-width"""
+        (xa, _), (xb, _) = self.sides(B)
+        w = 0.5 * (xa + xb)
+        k0 = ROW_TUBE_TOP
+        kw = self.row_eq if to_equator else k0 + 1 + int(np.argmax(w[k0 + 1:]))
+        seg = w[k0:kw + 1]
+        pre = np.maximum.accumulate(seg)
+        suf = np.maximum.accumulate(seg[::-1])[::-1]
+        dip = np.minimum(pre, suf) - seg
+        WT = float(w[k0])
+        j = int(np.argmax(dip))
+        # interior local maxima (a bulge): a row higher than every row after it up to a later rise
+        bump = 0.0
+        bumpAt = None
+        for i in range(1, len(seg) - 1):
+            if seg[i] > seg[i - 1] and seg[i] >= seg[i + 1] and np.min(seg[i + 1:]) < seg[i] - WAIST_TOL * WT:
+                if seg[i] / WT > bump:
+                    bump, bumpAt = float(seg[i] / WT), k0 + i
+        return dict(waistDip=float(dip[j] / WT), waistDipAt=k0 + j, waistBump=bump, waistBumpAt=bumpAt, tubeTopW=WT, waistEnd=kw)
+
+    def nofront(self, B, k_waist):
+        """(module header (4)): largest |d f / d h| x the body diameter on the rows above the waist (f = the silhouette progress)
+        and the 10-90 % span of f along the current height over the body diameter"""
+        (xa, ya), (xb, yb) = self.sides(B)
+        w = 0.5 * (xa + xb)
+        h = 0.5 * (ya + yb)
+        k0 = max(ROW_BAND_TOP, k_waist + 1)
+        k = np.arange(k0, NOFRONT_TOP + 1)
+        f = (w[k] - self.w['D'][k]) / (self.w['M'][k] - self.w['D'][k])
+        D = 2 * float(w[ROW_TUBE_TOP + 1:].max())
+        g = np.abs(np.diff(f)) / np.maximum(np.abs(np.diff(h[k])), 1e-9) * D
+        return dict(frontG=float(g.max()), frontGAt=int(k[int(np.argmax(g))]), frontDf=float(f.max() - f.min()))
 
     def body_readings(self, B):
         """body (rows above the band top) area of the outline polygon 48..117, its largest half-width, and the half-widths"""

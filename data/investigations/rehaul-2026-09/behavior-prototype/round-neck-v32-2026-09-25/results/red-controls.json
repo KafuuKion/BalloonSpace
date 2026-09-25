@@ -1,0 +1,4257 @@
+{
+ "frames": 300,
+ "faults": {
+  "neg_lateral": {
+   "targets": [
+    "simple",
+    "orient"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "simple",
+      "orient",
+      "curvature",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.5353294161683323,
+      "curvWorstT": 0.9331103678929765,
+      "curvWorstAt": 154,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.29784465754039696,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 142.30206932091244,
+      "revBody": 1.7036934234229193,
+      "revClosing": 177.47429751868358,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.01844917575070096,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7426345090580945,
+      "frontLenMax": 0.8953786757652443,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 43.165345332144625
+     }
+    },
+    "b": {
+     "failed": [
+      "simple",
+      "orient",
+      "curvature",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.5735057143451894,
+      "curvWorstT": 0.7491638795986622,
+      "curvWorstAt": 154,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.31908504918192526,
+       1.1161557125810007,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 132.4027896832909,
+      "revBody": 1.7036934234229193,
+      "revClosing": 176.36148108104067,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.02313895967555509,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6999551437432863,
+      "frontLenMax": 0.9522915667833951,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 43.165345332144625
+     }
+    },
+    "ci": {
+     "failed": [
+      "simple",
+      "orient",
+      "curvature",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.6205023912686393,
+      "curvWorstT": 0.16387959866220736,
+      "curvWorstAt": 154,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.34523289146563807,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.78235100036659,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878892672699,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 121.01772832790718,
+      "revBody": 0.26556557314867363,
+      "revClosing": 177.49042628922876,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720851104753569,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.018295398719289806,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600501,
+      "frontLenMax": 0.9265013709655187,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 43.165345332144625
+     }
+    },
+    "cii": {
+     "failed": [
+      "simple",
+      "orient",
+      "curvature",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.6205023912686393,
+      "curvWorstT": 0.16387959866220736,
+      "curvWorstAt": 154,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.34523289146563807,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8394539084730718,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945920937579,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 121.01772832790718,
+      "revBody": 0.26556557314867363,
+      "revClosing": 177.49042628922876,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720225120368057,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.018295398719289806,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600501,
+      "frontLenMax": 0.9265013709655187,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 43.165345332144625
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "simple",
+     "orient"
+    ],
+    "b": [
+     "simple",
+     "orient"
+    ],
+    "ci": [
+     "simple",
+     "orient"
+    ],
+    "cii": [
+     "simple",
+     "orient"
+    ]
+   },
+   "red": true
+  },
+  "linear_front": {
+   "targets": [
+    "curvature"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "curvature",
+      "triStretch",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.4404163662149911,
+      "curvWorstT": 0.7859531772575251,
+      "curvWorstAt": 149,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.24503727575703102,
+       0.42890764509834134,
+       0.5972200273253753,
+       1.2499774784882327,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.6559530582383358,
+      "frontGT": [
+       0.7558528428093645,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 31.752468755609737,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9146572935996032,
+      "triMinTube": 0.8094411360437177,
+      "triMinClose": 0.7385303124302416,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.1486038271607693,
+      "frontLenMax": 1.2786979240617073,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [
+      "curvature",
+      "triStretch",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.42061218955784757,
+      "curvWorstT": 0.7558528428093645,
+      "curvWorstAt": 150,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.23401869908972223,
+       0.49354283741115784,
+       0.6634397264405224,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.3232966012184408,
+      "frontGT": [
+       0.6053511705685619,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 23.05863362060045,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9564280338505371,
+      "triMinTube": 0.8842907318419352,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.1506684908484925,
+      "frontLenMax": 1.376223432903803,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "triStretch",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.31250659906574046,
+      "curvWorstT": 0.12374581939799331,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.1980983585452073,
+       0.32073428777864954,
+       0.15625329953287023,
+       0.3489639139962242,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878927925839,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 46.96350771413639,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.7227530270593405,
+      "timeEdgeMin": 0.9999999999999868,
+      "triSqrtAreaMax": 5.720851104753569,
+      "triMinOther": 0.7095493419321012,
+      "triMinTube": 0.6590101727626968,
+      "triMinClose": 0.6953615467614497,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.1111904780814583,
+      "frontLenMax": 1.2168430630506046,
+      "bodyBeforeBandMax": 0.033850350683061144,
+      "endDeviation_mm": 0.005732176443520864
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "triStretch",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.31250659906574046,
+      "curvWorstT": 0.12374581939799331,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.1980983585452073,
+       0.32073428777864954,
+       0.15625329953287023,
+       0.3489639139962242,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945919109134,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 46.96350771413639,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721510738697164,
+      "timeEdgeMin": 0.9999999999999868,
+      "triSqrtAreaMax": 5.720225120368057,
+      "triMinOther": 0.7095493419321012,
+      "triMinTube": 0.6590101727626968,
+      "triMinClose": 0.6953615467614497,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.1111904780814583,
+      "frontLenMax": 1.2168430630506046,
+      "bodyBeforeBandMax": 0.033850350683061144,
+      "endDeviation_mm": 0.007348934041195854
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "curvature"
+    ],
+    "b": [
+     "curvature"
+    ],
+    "ci": [
+     "curvature"
+    ],
+    "cii": [
+     "curvature"
+    ]
+   },
+   "red": true
+  },
+  "closing_v3": {
+   "targets": [
+    "reversal",
+    "curvature"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.34105863083637206,
+      "curvWorstT": 0.9130434782608695,
+      "curvWorstAt": 148,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.18975697586308926,
+       0.6740219895213404,
+       0.9753317268424563,
+       1.2685594455076903,
+       0.9297329311133828
+      ],
+      "convexMin": 4.534930027747399,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.788237923084478,
+      "frontGT": [
+       0.6956521739130435,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 33.089482008114715,
+      "revBody": 1.7038677622157863,
+      "revClosing": 28.098109590443016,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.786148791493422,
+      "timeEdgeMin": 0.9996424203927335,
+      "triSqrtAreaMax": 5.776685714288693,
+      "triMinOther": 0.9997909657831828,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.560694438742544,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5213393107037482,
+      "frontLenMax": 1.097183919618414,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.6769745775415679
+     }
+    },
+    "b": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesTime"
+     ],
+     "readings": {
+      "curvWorst": 0.39639171338191503,
+      "curvWorstT": 0.7357859531772575,
+      "curvWorstAt": 148,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.22054299756052104,
+       0.7454010256751886,
+       0.9753317268424563,
+       1.2685594455076903,
+       0.9297329311133828
+      ],
+      "convexMin": 4.534930027747399,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.30380712498890383,
+      "frontGT": [
+       0.5719063545150501,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 25.743277250224573,
+      "revBody": 1.7038677622157863,
+      "revClosing": 28.098109590442995,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.786148791493422,
+      "timeEdgeMin": 0.9996424203927335,
+      "triSqrtAreaMax": 5.776685714287651,
+      "triMinOther": 0.9997909657831828,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.6584594517243031,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5849172055043573,
+      "frontLenMax": 0.9831752086841428,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.4432899320127035e-12
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesTime",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.27098997016298787,
+      "curvWorstT": 0.12040133779264214,
+      "curvWorstAt": 13,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.1507724261405012,
+       1.1239308262097154,
+       0.5770725657407616,
+       0.7838453442734067,
+       0.9297329308157428
+      ],
+      "convexMin": 4.534930001982285,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915255e-13,
+      "frontGT": [
+       0.6755852842809364,
+       49
+      ],
+      "waistDipMax": 8.972960802019262e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 8.972960802019262e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.9586833819448732,
+       "tubeTopW_cm": 3.6419709868217383
+      },
+      "turnMax": 34.499968274059555,
+      "revBody": 1.2883278736913977,
+      "revClosing": 28.09709858368342,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.780440564771143,
+      "timeEdgeMin": 0.9994826175611061,
+      "triSqrtAreaMax": 5.776685714288693,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.6452029523595253,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.4313048056642435,
+      "frontLenMax": 0.9247232264357329,
+      "bodyBeforeBandMax": 0.033181455940897976,
+      "endDeviation_mm": 0.20613815090775311
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesTime",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.27098997016298787,
+      "curvWorstT": 0.12040133779264214,
+      "curvWorstAt": 13,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.1507724261405012,
+       1.1239308262097154,
+       0.5770725657407616,
+       0.8411845124298846,
+       0.9297439129939332
+      ],
+      "convexMin": 4.2245851569552215,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3958165276558287,
+      "frontGT": [
+       0.6254180602006689,
+       77
+      ],
+      "waistDipMax": 8.972960802019262e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 8.972960802019262e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.9971837804034557,
+       "tubeTopW_cm": 3.6419709868217383
+      },
+      "turnMax": 34.499968274059555,
+      "revBody": 1.2883278736913977,
+      "revClosing": 28.09709858368342,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.779202734862425,
+      "timeEdgeMin": 0.9999515129932786,
+      "triSqrtAreaMax": 5.776685714287651,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.6452029523595253,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.4313048056642435,
+      "frontLenMax": 0.9247232264357329,
+      "bodyBeforeBandMax": 0.033181455940897976,
+      "endDeviation_mm": 0.20613815090808618
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "reversal",
+     "curvature"
+    ],
+    "b": [
+     "reversal",
+     "curvature"
+    ],
+    "ci": [
+     "reversal",
+     "curvature"
+    ],
+    "cii": [
+     "reversal",
+     "curvature"
+    ]
+   },
+   "red": true
+  },
+  "overshoot": {
+   "targets": [
+    "edgesD",
+    "triArea"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "curvature",
+      "edgesD",
+      "triArea",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.9995439052584009,
+      "curvWorstT": 0.9331103678929765,
+      "curvWorstAt": 150,
+      "curvZoneMin": [
+       0.3417445051204148,
+       0.5561226474142904,
+       1.079329933210937,
+       0.8690060456962333,
+       1.151251512771043,
+       0.8797520038732356
+      ],
+      "convexMin": 4.394715075962766,
+      "convexT": [
+       1.0,
+       83
+      ],
+      "frontGMax": 0.8987404442543659,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.347505388884958,
+      "revBody": 1.7046668558535316,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.9999999999999886,
+      "triSqrtAreaMax": 5.864925011719075,
+      "triMinOther": 0.9997987557254897,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.740747055901876,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7500657788824794,
+      "frontLenMax": 0.8786904600033366,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 10.000159088479176
+     }
+    },
+    "b": {
+     "failed": [
+      "edgesD",
+      "triArea",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 1.0774787641048726,
+      "curvWorstT": 0.7424749163879598,
+      "curvWorstAt": 149,
+      "curvZoneMin": [
+       0.34301513463742467,
+       0.5994837642192139,
+       1.0669046368826198,
+       0.8690060456962333,
+       1.1512515127710394,
+       0.8797520038732356
+      ],
+      "convexMin": 4.394715075962766,
+      "convexT": [
+       1.0,
+       83
+      ],
+      "frontGMax": 0.32678974365578617,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.347489288267994,
+      "revBody": 1.7046668558535316,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.9999999999999902,
+      "triSqrtAreaMax": 5.865209663109942,
+      "triMinOther": 0.9997987557254897,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.750725065715682,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7095843090526854,
+      "frontLenMax": 0.9441015668848004,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 10.000159088479176
+     }
+    },
+    "ci": {
+     "failed": [
+      "reversal",
+      "edgesD",
+      "triArea",
+      "endAtMax",
+      "parkedWaist",
+      "noWaistAfterPark"
+     ],
+     "readings": {
+      "curvWorst": 1.0872941824068496,
+      "curvWorstT": 0.13712374581939799,
+      "curvWorstAt": 1,
+      "curvZoneMin": [
+       0.3413438783631323,
+       0.6242595906982693,
+       1.885525510726125,
+       0.5505953432112567,
+       0.7631213712539786,
+       0.8797520038732356
+      ],
+      "convexMin": 4.394715075962766,
+      "convexT": [
+       1.0,
+       83
+      ],
+      "frontGMax": 1.648486867604998e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 0.04691561736795542,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 0.04691561736795542,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.7860771494722214
+      },
+      "turnMax": 21.21631715906534,
+      "revBody": 3.4212148686775925,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.862673912674065,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.739706932515697,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7402402611966474,
+      "frontLenMax": 0.9724508517349784,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 10.000159088479176
+     }
+    },
+    "cii": {
+     "failed": [
+      "reversal",
+      "edgesD",
+      "triArea",
+      "endAtMax",
+      "parkedWaist",
+      "noWaistAfterPark"
+     ],
+     "readings": {
+      "curvWorst": 1.0872941824068496,
+      "curvWorstT": 0.13712374581939799,
+      "curvWorstAt": 1,
+      "curvZoneMin": [
+       0.3413438783631323,
+       0.6242595906982693,
+       1.885525510726125,
+       0.5505953432112567,
+       0.8182067970333,
+       0.88041908470003
+      ],
+      "convexMin": 4.226434319099284,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.4141195580349101,
+      "frontGT": [
+       0.6287625418060201,
+       77
+      ],
+      "waistDipMax": 0.04691561736795542,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 0.04691561736795542,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.7860771494722214
+      },
+      "turnMax": 21.21631715906534,
+      "revBody": 3.4212148686775925,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.861968131460026,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.739706932515697,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7402402611966474,
+      "frontLenMax": 0.9724508517349784,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 10.000159088479176
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "edgesD",
+     "triArea"
+    ],
+    "b": [
+     "edgesD",
+     "triArea"
+    ],
+    "ci": [
+     "edgesD",
+     "triArea"
+    ],
+    "cii": [
+     "edgesD",
+     "triArea"
+    ]
+   },
+   "red": true
+  },
+  "no_ratchet": {
+   "targets": [
+    "edgesTime"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993188451641686,
+      "edgeMaxD": 5.728359118971935,
+      "timeEdgeMin": 0.9996606826395269,
+      "triSqrtAreaMax": 5.71896124793306,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    },
+    "b": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993188451641686,
+      "edgeMaxD": 5.728359118971935,
+      "timeEdgeMin": 0.9996606826395269,
+      "triSqrtAreaMax": 5.71896124793306,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    },
+    "ci": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.78235100036659,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878892672699,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.26556557314867363,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993196862286625,
+      "edgeMaxD": 5.722753027059337,
+      "timeEdgeMin": 0.9947397716783449,
+      "triSqrtAreaMax": 5.71896124793306,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.735957713499745,
+      "frontLenMax": 0.975678783204531,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    },
+    "cii": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8394539084730718,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945920937603,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993196862286625,
+      "edgeMaxD": 5.721510738697133,
+      "timeEdgeMin": 0.9947397716783449,
+      "triSqrtAreaMax": 5.71896124793306,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.735957713499745,
+      "frontLenMax": 0.975678783204531,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "edgesTime"
+    ],
+    "b": [
+     "edgesTime"
+    ],
+    "ci": [
+     "edgesTime"
+    ],
+    "cii": [
+     "edgesTime"
+    ]
+   },
+   "red": true
+  },
+  "undershoot": {
+   "targets": [
+    "edgesD",
+    "progress"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.5260508000846035,
+      "curvWorstT": 0.7859531772575251,
+      "curvWorstAt": 149,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.29268225445467144,
+       0.37140972833396896,
+       0.2821884767353162,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7371825722079807,
+      "frontGT": [
+       0.68561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 67.04310806467343,
+      "revBody": 22.322397948141898,
+      "revClosing": 31.112065011686575,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 13.820619613842341,
+      "timeEdgeMin": 0.4735166354881429,
+      "triSqrtAreaMax": 5.7821749413591395,
+      "triMinOther": 0.24083746827671002,
+      "triMinTube": 0.2370530984174317,
+      "triMinClose": 0.195486389705664,
+      "progressDrop": 0.010218793733387556,
+      "frontLenMin": 0.7585681380285161,
+      "frontLenMax": 3.9130804382925923,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 25.428815674603644
+     }
+    },
+    "b": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.5103426326412797,
+      "curvWorstT": 0.7090301003344481,
+      "curvWorstAt": 148,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.2839426006799332,
+       0.3411221464501567,
+       0.2983839117349213,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.2892826370274673,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 62.796517005424086,
+      "revBody": 16.68621514125455,
+      "revClosing": 32.99267787572076,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 8.344016465795663,
+      "timeEdgeMin": 0.7670620570388711,
+      "triSqrtAreaMax": 5.7479506249273875,
+      "triMinOther": 0.38099156114138644,
+      "triMinTube": 0.36999685768403373,
+      "triMinClose": 0.29834865538309696,
+      "progressDrop": 0.009292955504437296,
+      "frontLenMin": 0.6818105053954776,
+      "frontLenMax": 1.9522309435579412,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 2.9911034589656937
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.3258122506169884,
+      "curvWorstT": 0.21070234113712374,
+      "curvWorstAt": 47,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.18901645476784737,
+       0.39387820412155106,
+       0.1629061253084942,
+       0.19413507143870093,
+       0.929733589723304
+      ],
+      "convexMin": 4.5348800372947276,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 8.052968327574883e-07,
+      "frontGT": [
+       0.705685618729097,
+       71
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 83.92379110961772,
+      "revBody": 29.633768761983195,
+      "revClosing": 39.159018547356794,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 20.61345313875284,
+      "timeEdgeMin": 0.29700964895630755,
+      "triSqrtAreaMax": 5.777554648243281,
+      "triMinOther": 0.13448370894358813,
+      "triMinTube": 0.1959330056711591,
+      "triMinClose": 0.17343323812629255,
+      "progressDrop": 0.03102880867285867,
+      "frontLenMin": 0.7247343006652718,
+      "frontLenMax": 0.9377689811971706,
+      "bodyBeforeBandMax": 0.03351588628762542,
+      "endDeviation_mm": 19.304752288426876
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.3258122506169884,
+      "curvWorstT": 0.21070234113712374,
+      "curvWorstAt": 47,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.18901645476784737,
+       0.39387820412155106,
+       0.1629061253084942,
+       0.19413507143870093,
+       0.9297439825019098
+      ],
+      "convexMin": 4.224951281387616,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977207934069321,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 83.92379110961772,
+      "revBody": 29.633768761983195,
+      "revClosing": 39.159018547356794,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 20.61345313875284,
+      "timeEdgeMin": 0.29700964895630755,
+      "triSqrtAreaMax": 5.777554648243281,
+      "triMinOther": 0.13448370894358813,
+      "triMinTube": 0.1959330056711591,
+      "triMinClose": 0.17343323812629255,
+      "progressDrop": 0.03102880867285867,
+      "frontLenMin": 0.7247343006652718,
+      "frontLenMax": 0.9377689811971706,
+      "bodyBeforeBandMax": 0.03351588628762542,
+      "endDeviation_mm": 19.306976623918672
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "edgesD",
+     "progress"
+    ],
+    "b": [
+     "edgesD",
+     "progress"
+    ],
+    "ci": [
+     "edgesD",
+     "progress"
+    ],
+    "cii": [
+     "edgesD",
+     "progress"
+    ]
+   },
+   "red": true
+  },
+  "no_axial_front": {
+   "targets": [
+    "triStretch"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "edgesD",
+      "edgesTime",
+      "triStretch"
+     ],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1671982691560683,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7173486612568085,
+      "frontGT": [
+       0.6889632107023411,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340496890717557,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.814359406741226,
+      "timeEdgeMin": 0.9996465785004025,
+      "triSqrtAreaMax": 5.747795926650376,
+      "triMinOther": 0.9729333337197139,
+      "triMinTube": 0.9537611222951728,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.672255213949883,
+      "frontLenMax": 0.9171148336783295,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.08876011128056138
+     }
+    },
+    "b": {
+     "failed": [
+      "triStretch"
+     ],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1646767412715935,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.28351889452418705,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340496890717557,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999852,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9829407497925319,
+      "triMinTube": 0.9655764895130982,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6762592041004047,
+      "frontLenMax": 0.9514093620771986,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.8788995754654292,
+      "curvWorstT": 0.1471571906354515,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.346583097160126,
+       0.5106696468463798,
+       1.2810525671626902,
+       0.4394497877327146,
+       0.6157299156247419,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878888114115,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 23.435091936241,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.906906776976002,
+      "timeEdgeMin": 0.9938171493123569,
+      "triSqrtAreaMax": 5.7479506249273875,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9578927304693234,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7030331487552941,
+      "frontLenMax": 0.8119081461411166,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.31028205571459466
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 0.8788995754654292,
+      "curvWorstT": 0.1471571906354515,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.346583097160126,
+       0.5106696468463798,
+       1.2810525671626902,
+       0.4394497877327146,
+       0.6157299156247419,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945921068259,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 23.435091936241,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.906906776976002,
+      "timeEdgeMin": 0.9938171493123569,
+      "triSqrtAreaMax": 5.7479506249273875,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9578927304693234,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7030331487552941,
+      "frontLenMax": 0.8119081461411166,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.3119011321069953
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "triStretch"
+    ],
+    "b": [
+     "triStretch"
+    ],
+    "ci": [
+     "triStretch"
+    ],
+    "cii": [
+     "triStretch"
+    ]
+   },
+   "red": true
+  },
+  "mesh_v3": {
+   "targets": [
+    "triStretch",
+    "triArea"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.723632554124535,
+      "triMinOther": 0.9999999999998205,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.9920732307044686,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.723632554124535,
+      "triMinOther": 0.9999999999998205,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.9920732307044686,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "triStretch"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.78235100036659,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878892672699,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.7227530270593405,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720829855543805,
+      "triMinOther": 0.9189308833347529,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.9907389479304703,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.00573334921893931
+     }
+    },
+    "cii": {
+     "failed": [
+      "triStretch"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8394539084730718,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945920937579,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721510738697164,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720210754422918,
+      "triMinOther": 0.9189308833347529,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.9907389479304703,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.0073498401295113425
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "triStretch"
+    ],
+    "cii": [
+     "triStretch"
+    ]
+   },
+   "red": true
+  },
+  "nonmonotone": {
+   "targets": [
+    "progress"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "curvature",
+      "edgesTime",
+      "progress"
+     ],
+     "readings": {
+      "curvWorst": 0.906230830916561,
+      "curvWorstT": 0.46822742474916385,
+      "curvWorstAt": 85,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.4531154154582805
+      ],
+      "convexMin": 3.0580463160538196,
+      "convexT": [
+       0.3712374581939799,
+       86
+      ],
+      "frontGMax": 0.7638420848732299,
+      "frontGT": [
+       0.6956521739130435,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7043978711349013,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.996266174300743,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0019077069172522276,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [
+      "curvature",
+      "edgesTime",
+      "progress"
+     ],
+     "readings": {
+      "curvWorst": 0.906230830916561,
+      "curvWorstT": 0.46822742474916385,
+      "curvWorstAt": 85,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.4531154154582805
+      ],
+      "convexMin": 3.0580463160538196,
+      "convexT": [
+       0.3712374581939799,
+       86
+      ],
+      "frontGMax": 0.29254295583623974,
+      "frontGT": [
+       0.6488294314381271,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340496890717557,
+      "revBody": 1.7043978711349013,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.996266174300743,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0019077069172522276,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "edgesTime",
+      "progress"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.7824367912729949,
+       0.6545294187495643
+      ],
+      "convexMin": 3.407808186310827,
+      "convexT": [
+       0.411371237458194,
+       84
+      ],
+      "frontGMax": 1.6854328108097382e-13,
+      "frontGT": [
+       0.6889632107023411,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.5986622073578595,
+      "parkedAt": {
+       "t": 0.5986622073578595,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 60,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655308892540868,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.7227530270593405,
+      "timeEdgeMin": 0.9996903424636129,
+      "triSqrtAreaMax": 5.720851104753569,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0013263438137535166,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.00573334921893931
+     }
+    },
+    "cii": {
+     "failed": [
+      "edgesTime",
+      "progress"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8426892357066137,
+       0.6545294187495643
+      ],
+      "convexMin": 3.407808186310827,
+      "convexT": [
+       0.411371237458194,
+       84
+      ],
+      "frontGMax": 0.39772769871090413,
+      "frontGT": [
+       0.6688963210702341,
+       77
+      ],
+      "waistDipMax": 3.746341567028769e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.5986622073578595,
+      "parkedAt": {
+       "t": 0.5986622073578595,
+       "waistDip": 3.746341567028769e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 59,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655308892540868,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721510738697164,
+      "timeEdgeMin": 0.9996903424636129,
+      "triSqrtAreaMax": 5.720225120368057,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0013263438137535166,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.0073498401295113425
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "progress"
+    ],
+    "b": [
+     "progress"
+    ],
+    "ci": [
+     "progress"
+    ],
+    "cii": [
+     "progress"
+    ]
+   },
+   "red": true
+  },
+  "short_front": {
+   "targets": [
+    "frontLength"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "curvature",
+      "noFront",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.45187324428751824,
+      "curvWorstT": 0.8461538461538461,
+      "curvWorstAt": 147,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.2514116124232622,
+       0.2675606103175616,
+       0.3148374778518752,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 1.6893037771751012,
+      "frontGT": [
+       0.6321070234113713,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 52.84686606786264,
+      "revBody": 8.683384840705806,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 7.371693319657364,
+      "timeEdgeMin": 0.9243360941563719,
+      "triSqrtAreaMax": 5.7479506249273875,
+      "triMinOther": 0.34932531823961666,
+      "triMinTube": 0.34190794434917704,
+      "triMinClose": 0.3845496617975596,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.14859689900970596,
+      "frontLenMax": 1.1538345581033018,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 16.244341171902988
+     }
+    },
+    "b": {
+     "failed": [
+      "curvature",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.488350799995229,
+      "curvWorstT": 0.6923076923076923,
+      "curvWorstAt": 148,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.2717068638320836,
+       0.27221092312392,
+       0.29774040491263437,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.3479318019214296,
+      "frontGT": [
+       0.5317725752508361,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 49.193565412224316,
+      "revBody": 6.169636901816233,
+      "revClosing": 0.8742495384981762,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.096818242931193,
+      "timeEdgeMin": 0.9977374468012127,
+      "triSqrtAreaMax": 5.747833240990486,
+      "triMinOther": 0.43535042382537353,
+      "triMinTube": 0.431945677033071,
+      "triMinClose": 0.4756825127115202,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.16187501285875358,
+      "frontLenMax": 0.7965257477503995,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.12556222298432118
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.3620040374942487,
+      "curvWorstT": 0.19732441471571907,
+      "curvWorstAt": 45,
+      "curvZoneMin": [
+       0.3472396877134451,
+       0.23798216497268332,
+       0.333421818331764,
+       0.18100201874712435,
+       0.20861496994664497,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878888114115,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 57.684292625886165,
+      "revBody": 0.33500939938963636,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 7.1224304755091215,
+      "timeEdgeMin": 0.8527394606306884,
+      "triSqrtAreaMax": 5.7497244857612,
+      "triMinOther": 0.35934041021491675,
+      "triMinTube": 0.33607484747332905,
+      "triMinClose": 0.38125416174399435,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.1521156232744181,
+      "frontLenMax": 0.5255950978933,
+      "bodyBeforeBandMax": 0.032679783628134076,
+      "endDeviation_mm": 10.220785507467411
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "curvWorst": 0.3620040374942487,
+      "curvWorstT": 0.19732441471571907,
+      "curvWorstAt": 45,
+      "curvZoneMin": [
+       0.3472396877134451,
+       0.23798216497268332,
+       0.333421818331764,
+       0.18100201874712435,
+       0.20861496994664497,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945921068262,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216954,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 57.684292625886165,
+      "revBody": 0.33500939938963636,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 7.1224304755091215,
+      "timeEdgeMin": 0.8527394606306884,
+      "triSqrtAreaMax": 5.7497244857612,
+      "triMinOther": 0.35934041021491675,
+      "triMinTube": 0.33607484747332905,
+      "triMinClose": 0.38125416174399435,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.1521156232744181,
+      "frontLenMax": 0.5255950978933,
+      "bodyBeforeBandMax": 0.032679783628134076,
+      "endDeviation_mm": 10.222603573445621
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "frontLength"
+    ],
+    "b": [
+     "frontLength"
+    ],
+    "ci": [
+     "frontLength"
+    ],
+    "cii": [
+     "frontLength"
+    ]
+   },
+   "red": true
+  },
+  "start_in_tube": {
+   "targets": [
+    "frontThroughBand"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "frontLength",
+      "frontThroughBand"
+     ],
+     "readings": {
+      "curvWorst": 1.1111111111111,
+      "curvWorstT": 0.0,
+      "curvWorstAt": 1,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6185609309134857,
+       1.279862305277298,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 1.536718151032407e-13,
+      "frontGT": [
+       0.391304347826087,
+       49
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.334495746173253,
+      "revBody": 1.7036934234229193,
+      "revClosing": 1.762845888520297,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.935753936972149,
+      "frontLenMax": 1.2366994774714584,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [
+      "frontLength",
+      "frontThroughBand"
+     ],
+     "readings": {
+      "curvWorst": 1.1111111111111,
+      "curvWorstT": 0.0,
+      "curvWorstAt": 1,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6185609309134857,
+       1.7577992129776383,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 1.536718151032407e-13,
+      "frontGT": [
+       0.391304347826087,
+       49
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.334495746173253,
+      "revBody": 1.7036934234229193,
+      "revClosing": 2.0523687528293166,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.0010356274500296,
+      "frontLenMax": 1.17723265893533,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.78235100036659,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878892672699,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.7227530270593405,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720851104753569,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.00573334921893931
+     }
+    },
+    "cii": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8394539084730718,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945920937579,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721510738697164,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720225120368057,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.0073498401295113425
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "frontThroughBand"
+    ],
+    "b": [
+     "frontThroughBand"
+    ],
+    "ci": [],
+    "cii": []
+   },
+   "red": true
+  },
+  "body_creeps": {
+   "targets": [
+    "bodyBeforeTube"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "edgesTime",
+      "progress",
+      "bodyBeforeTube"
+     ],
+     "readings": {
+      "curvWorst": 0.45770541529662906,
+      "curvWorstT": 0.47157190635451507,
+      "curvWorstAt": 85,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5496041070190821,
+       0.78235100036659,
+       0.22885270764831453
+      ],
+      "convexMin": 1.642271299389448,
+      "convexT": [
+       0.451505016722408,
+       87
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 25.119386813632016,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.7227530270593405,
+      "timeEdgeMin": 0.6566230899046123,
+      "triSqrtAreaMax": 5.720851104753569,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.08691318864533704,
+      "frontLenMin": 0.8353860861278704,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.06515888206338699,
+      "endDeviation_mm": 0.00573334921893931
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "edgesTime",
+      "progress",
+      "bodyBeforeTube"
+     ],
+     "readings": {
+      "curvWorst": 0.4331100379618939,
+      "curvWorstT": 0.47157190635451507,
+      "curvWorstAt": 85,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5496041070190821,
+       0.8145420312143832,
+       0.21655501898094695
+      ],
+      "convexMin": 1.6021426918417485,
+      "convexT": [
+       0.451505016722408,
+       87
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 24.26664897230523,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721510738697164,
+      "timeEdgeMin": 0.6566230899046122,
+      "triSqrtAreaMax": 5.720225120368057,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.08691318864533698,
+      "frontLenMin": 0.8353860861278704,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.06515888206338699,
+      "endDeviation_mm": 0.0073498401295113425
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "bodyBeforeTube"
+    ],
+    "cii": [
+     "bodyBeforeTube"
+    ]
+   },
+   "red": true
+  },
+  "no_waist": {
+   "targets": [
+    "parkedWaist",
+    "noWaistAfterPark"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature",
+      "convex",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "frontLength",
+      "parkedWaist",
+      "noWaistAfterPark"
+     ],
+     "readings": {
+      "curvWorst": 0.1411853403324536,
+      "curvWorstT": 0.7792642140468228,
+      "curvWorstAt": 48,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.0705926701662268,
+       0.10305964276360277,
+       0.9297335652192447
+      ],
+      "convexMin": -126.31048011370744,
+      "convexT": [
+       0.31438127090301005,
+       49
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 1.1685562923420232,
+      "waistBumpMax": 1.8194696771689216,
+      "waistT": 0.4882943143812709,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 0.856853999081452,
+       "waistBump": 1.8194696771689216,
+       "waistBumpAt": 48,
+       "kWaist": 48,
+       "sigma_cm": 0.0,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 126.31048011370744,
+      "revBody": 121.83905240706366,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 36.1602065837598,
+      "timeEdgeMin": 0.978709209765708,
+      "triSqrtAreaMax": 5.753340136441726,
+      "triMinOther": 0.11823767439960181,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6109579725715131,
+      "frontLenMax": 1.5117743930532204,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature",
+      "convex",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "frontLength",
+      "parkedWaist",
+      "noWaistAfterPark"
+     ],
+     "readings": {
+      "curvWorst": 0.14118787114266457,
+      "curvWorstT": 0.6321070234113713,
+      "curvWorstAt": 48,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.07059393557133228,
+       0.1032567638261597,
+       0.9297439746602015
+      ],
+      "convexMin": -126.31048011370744,
+      "convexT": [
+       0.31438127090301005,
+       49
+      ],
+      "frontGMax": 0.3977243195216954,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 1.0857901398737346,
+      "waistBumpMax": 1.8194696771689216,
+      "waistT": 0.47491638795986624,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 0.8596150771753227,
+       "waistBump": 1.8194696771689216,
+       "waistBumpAt": 48,
+       "kWaist": 48,
+       "sigma_cm": 0.0,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 126.31048011370744,
+      "revBody": 121.22657924449194,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 36.1602065837598,
+      "timeEdgeMin": 0.9661553714600152,
+      "triSqrtAreaMax": 5.753340136441726,
+      "triMinOther": 0.11823767439960181,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6109579725715131,
+      "frontLenMax": 1.5117743930532204,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.002294908245992211
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "parkedWaist",
+     "noWaistAfterPark"
+    ],
+    "cii": [
+     "parkedWaist",
+     "noWaistAfterPark"
+    ]
+   },
+   "red": true
+  },
+  "sharp_waist": {
+   "targets": [
+    "curvature"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "curvature"
+     ],
+     "readings": {
+      "curvWorst": 0.20537308437109564,
+      "curvWorstT": 0.5986622073578595,
+      "curvWorstAt": 47,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.10268654218554782,
+       0.1765688789463973,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878892672699,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 1.0611597096764677e-07,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 1.0611597096764677e-07,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 56,
+       "sigma_cm": 0.0,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 41.7734250573898,
+      "revBody": 0.6318594737669443,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.723097832252204,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.721024838452155,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7517136863527436,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.006265716489761708
+     }
+    },
+    "cii": {
+     "failed": [
+      "curvature"
+     ],
+     "readings": {
+      "curvWorst": 0.2283574003051474,
+      "curvWorstT": 0.5351170568561873,
+      "curvWorstAt": 45,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.1141787001525737,
+       0.1935240475941525,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945920937579,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 1.0611597096764677e-07,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 1.0611597096764677e-07,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 56,
+       "sigma_cm": 0.0,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 39.507101021195126,
+      "revBody": 0.7554896234633404,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721725290295175,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720333237071102,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7517136863527436,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.007920575377240446
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "curvature"
+    ],
+    "cii": [
+     "curvature"
+    ]
+   },
+   "red": true
+  },
+  "no_fade": {
+   "targets": [
+    "noWaistAfterPark",
+    "endAtMax"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "noFront",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8916652256184827,
+       0.7200430802278663
+      ],
+      "convexMin": 1.900197989802109,
+      "convexT": [
+       0.9966555183946488,
+       66
+      ],
+      "frontGMax": 1.0793428489171513,
+      "frontGT": [
+       0.6722408026755853,
+       48
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.720293518085494,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.717813289551969,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 152.23283333839976
+     }
+    },
+    "cii": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8394539084730718,
+       0.9297439746602015
+      ],
+      "convexMin": 4.224945920937579,
+      "convexT": [
+       0.46822742474916385,
+       65
+      ],
+      "frontGMax": 0.3977243195216999,
+      "frontGT": [
+       0.6220735785953178,
+       77
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 61,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.721510738697164,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720225120368057,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.0073498401295113425
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "endAtMax"
+    ],
+    "cii": []
+   },
+   "red": true
+  },
+  "steep_cii": {
+   "targets": [
+    "noFront",
+    "convex"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.2012500651942508,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.7645372637937599,
+      "frontGT": [
+       0.6923076923076923,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.111111111111065,
+      "curvWorstT": 0.5016722408026756,
+      "curvWorstAt": 7,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6181960086313335,
+       1.1161557125810062,
+       0.8663918070670826,
+       1.2686185660220441,
+       0.9297335654441158
+      ],
+      "convexMin": 4.534878913212133,
+      "convexT": [
+       0.294314381270903,
+       66
+      ],
+      "frontGMax": 0.29244190687504534,
+      "frontGT": [
+       0.568561872909699,
+       48
+      ],
+      "waistDipMax": 0.0,
+      "waistBumpMax": 0.0,
+      "waistT": null,
+      "parkedAt": null,
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622345,
+      "triMinOther": 0.9997990895893524,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.78235100036659,
+       0.9297335652192447
+      ],
+      "convexMin": 4.534878892672699,
+      "convexT": [
+       0.5953177257525083,
+       66
+      ],
+      "frontGMax": 1.5862897042915134e-13,
+      "frontGT": [
+       0.6521739130434783,
+       49
+      ],
+      "waistDipMax": 7.444279344997503e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 7.444279344997503e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 62,
+       "sigma_cm": 0.996703873391978,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.7227530270593405,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.720851104753569,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.00573334921893931
+     }
+    },
+    "cii": {
+     "failed": [
+      "noFront",
+      "edgesD",
+      "edgesTime",
+      "endAtMax"
+     ],
+     "readings": {
+      "curvWorst": 1.101345884713331,
+      "curvWorstT": 0.08695652173913043,
+      "curvWorstAt": 36,
+      "curvZoneMin": [
+       0.34882093742051723,
+       0.6245819724741238,
+       2.2014312785744776,
+       0.5506729423566655,
+       0.8735011982777287,
+       0.7204205791642069
+      ],
+      "convexMin": 3.5638727952726623,
+      "convexT": [
+       0.5183946488294314,
+       90
+      ],
+      "frontGMax": 1.6391361447674893,
+      "frontGT": [
+       0.5919732441471571,
+       77
+      ],
+      "waistDipMax": 3.746341567028769e-08,
+      "waistBumpMax": 0.0,
+      "waistT": 0.451505016722408,
+      "parkedAt": {
+       "t": 0.451505016722408,
+       "waistDip": 3.746341567028769e-08,
+       "waistBump": 0.0,
+       "waistBumpAt": null,
+       "kWaist": 60,
+       "sigma_cm": 1.0098100749724634,
+       "tubeTopW_cm": 3.6057877614021154
+      },
+      "turnMax": 21.210297949016844,
+      "revBody": 0.2655655731486732,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.806388280266355,
+      "timeEdgeMin": 0.9993673581642253,
+      "triSqrtAreaMax": 5.7477311762662415,
+      "triMinOther": 0.9999999999993653,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.7481827815457472,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7408792763600498,
+      "frontLenMax": 0.9756939126396156,
+      "bodyBeforeBandMax": 0.033515888667917174,
+      "endDeviation_mm": 0.9708966432767641
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [],
+    "cii": [
+     "noFront"
+    ]
+   },
+   "red": true
+  }
+ },
+ "v31": {
+  "a": {
+   "failed": [],
+   "readings": {
+    "curvWorst": 1.111111111111065,
+    "curvWorstT": 0.5016722408026756,
+    "curvWorstAt": 7,
+    "curvZoneMin": [
+     0.34882093742051723,
+     0.6181960086313335,
+     1.2012500651942508,
+     0.8663918070670826,
+     1.2686185660220441,
+     0.9297335654441158
+    ],
+    "convexMin": 4.534878913212133,
+    "convexT": [
+     0.294314381270903,
+     66
+    ],
+    "frontGMax": 0.6805583494945353,
+    "frontGT": [
+     0.6789297658862876,
+     49
+    ],
+    "waistDipMax": 0.0,
+    "waistBumpMax": 0.0,
+    "waistT": null,
+    "parkedAt": null,
+    "turnMax": 21.3405196970268,
+    "revBody": 1.7036934234229193,
+    "revClosing": 0.7642695533824408,
+    "edgeMinD": 0.9999999999998981,
+    "edgeMaxD": 5.728359118971947,
+    "timeEdgeMin": 0.9999999999999872,
+    "triSqrtAreaMax": 5.7236381883622345,
+    "triMinOther": 0.9997990895893524,
+    "triMinTube": 0.9999999999999578,
+    "triMinClose": 0.7481827815457472,
+    "progressDrop": 0.0,
+    "frontLenMin": 0.7567567220016113,
+    "frontLenMax": 0.8953786757652444,
+    "bodyBeforeBandMax": 0.0,
+    "endDeviation_mm": 0.01949438748483079
+   }
+  },
+  "b": {
+   "failed": [],
+   "readings": {
+    "curvWorst": 1.111111111111065,
+    "curvWorstT": 0.5016722408026756,
+    "curvWorstAt": 7,
+    "curvZoneMin": [
+     0.34882093742051723,
+     0.6181960086313335,
+     1.1161557125810062,
+     0.8663918070670826,
+     1.2686185660220441,
+     0.9297335654441158
+    ],
+    "convexMin": 4.534878913212133,
+    "convexT": [
+     0.294314381270903,
+     66
+    ],
+    "frontGMax": 0.2351151712139186,
+    "frontGT": [
+     0.5618729096989966,
+     49
+    ],
+    "waistDipMax": 0.0,
+    "waistBumpMax": 0.0,
+    "waistT": null,
+    "parkedAt": null,
+    "turnMax": 21.340503432207157,
+    "revBody": 1.7036934234229193,
+    "revClosing": 0.7642695533824408,
+    "edgeMinD": 0.9999999999998981,
+    "edgeMaxD": 5.728359118971947,
+    "timeEdgeMin": 0.9999999999999872,
+    "triSqrtAreaMax": 5.7236381883622345,
+    "triMinOther": 0.9997990895893524,
+    "triMinTube": 0.9999999999999578,
+    "triMinClose": 0.7481827815457472,
+    "progressDrop": 0.0,
+    "frontLenMin": 0.7116401269518849,
+    "frontLenMax": 0.9478061351961945,
+    "bodyBeforeBandMax": 0.0,
+    "endDeviation_mm": 0.01949438748483079
+   }
+  },
+  "ci": {
+   "failed": [
+    "curvature",
+    "convex",
+    "noFront",
+    "reversal",
+    "parkedWaist",
+    "noWaistAfterPark"
+   ],
+   "readings": {
+    "curvWorst": 0.9285766102422898,
+    "curvWorstT": 0.3846153846153846,
+    "curvWorstAt": 50,
+    "curvZoneMin": [
+     0.34882093742051723,
+     0.6245819724741238,
+     2.069143797891436,
+     0.5506729423566655,
+     0.4642883051211449,
+     0.9207455245243511
+    ],
+    "convexMin": -11.07866204360511,
+    "convexT": [
+     0.3177257525083612,
+     110
+    ],
+    "frontGMax": 2.333629042250879,
+    "frontGT": [
+     0.6755852842809364,
+     51
+    ],
+    "waistDipMax": 0.13529150513862137,
+    "waistBumpMax": 2.3050107927633072,
+    "waistT": 0.5752508361204013,
+    "parkedAt": {
+     "t": 0.451505016722408,
+     "waistDip": 0.0,
+     "waistBump": 2.2658984928266794,
+     "waistBumpAt": 52,
+     "kWaist": 48,
+     "sigma_cm": 0.0,
+     "tubeTopW_cm": 3.6057877614021154
+    },
+    "turnMax": 21.210297949016844,
+    "revBody": 23.608149932929454,
+    "revClosing": 0.7642695533824408,
+    "edgeMinD": 0.9999999999998981,
+    "edgeMaxD": 5.719089930711035,
+    "timeEdgeMin": 0.999999999999981,
+    "triSqrtAreaMax": 5.71896124793306,
+    "triMinOther": 0.9999999999993653,
+    "triMinTube": 0.9999999999999578,
+    "triMinClose": 0.7481827815457472,
+    "progressDrop": 0.0,
+    "frontLenMin": 0.5668137138410025,
+    "frontLenMax": 0.971102846457198,
+    "bodyBeforeBandMax": 0.035271758461940764,
+    "endDeviation_mm": 4.579669976578771e-13
+   }
+  },
+  "cii": {
+   "failed": [
+    "curvature",
+    "convex",
+    "noFront",
+    "parkedWaist"
+   ],
+   "readings": {
+    "curvWorst": 0.36078176474391255,
+    "curvWorstT": 0.7357859531772575,
+    "curvWorstAt": 83,
+    "curvZoneMin": [
+     0.34882093742051723,
+     0.6245819724741238,
+     2.069143797891436,
+     0.5506729423566655,
+     0.4642883051211449,
+     0.18039088237195627
+    ],
+    "convexMin": -11.07866204360511,
+    "convexT": [
+     0.3177257525083612,
+     110
+    ],
+    "frontGMax": 1.7126284049213805,
+    "frontGT": [
+     0.451505016722408,
+     52
+    ],
+    "waistDipMax": 0.0,
+    "waistBumpMax": 0.0,
+    "waistT": null,
+    "parkedAt": {
+     "t": 0.451505016722408,
+     "waistDip": 0.0,
+     "waistBump": 2.2675660515953346,
+     "waistBumpAt": 52,
+     "kWaist": 48,
+     "sigma_cm": 0.0,
+     "tubeTopW_cm": 3.6057877614021154
+    },
+    "turnMax": 21.210297949016844,
+    "revBody": 0.06820816560111853,
+    "revClosing": 0.7642695533824408,
+    "edgeMinD": 0.9999999999998981,
+    "edgeMaxD": 5.719089930711035,
+    "timeEdgeMin": 0.999999999999981,
+    "triSqrtAreaMax": 5.71896124793306,
+    "triMinOther": 0.9999999999993653,
+    "triMinTube": 0.9999999999999578,
+    "triMinClose": 0.7481827815457472,
+    "progressDrop": 0.0,
+    "frontLenMin": 0.5549083204961915,
+    "frontLenMax": 0.971102846457198,
+    "bodyBeforeBandMax": 0.035271758461940764,
+    "endDeviation_mm": 4.579669976578771e-13
+   }
+  },
+  "instants": {
+   "cii t=0.75 (9.60 s)": {
+    "t": 0.75,
+    "waistDipToEquator": 0.0,
+    "waistBumpToEquator": 4.201798569116575,
+    "waistBumpAtToEquator": 61,
+    "curvWorst": 0.3620381327669054,
+    "curvWorstAt": 83,
+    "curvZone": {
+     "knot": [
+      0.3533660465003577,
+      1
+     ],
+     "closing": [
+      1.2226153008284186,
+      11
+     ],
+     "tube": [
+      3688.101772052262,
+      144
+     ],
+     "band": [
+      1.7877551209740197,
+      123
+     ],
+     "body": [
+      0.732045392925569,
+      104
+     ],
+     "dome": [
+      0.1810190663834527,
+      83
+     ]
+    },
+    "convexMin": -2.210082958461239,
+    "convexAt": 93,
+    "frontG": 1.3864619305911647,
+    "waistDip": 0.0,
+    "waistBump": 0.0,
+    "waistBumpAt": null,
+    "revBodyAll": 0.0073253389578144855
+   },
+   "cii t=0.64 (top 16.9 deg)": {
+    "t": 0.64,
+    "waistDipToEquator": 0.0,
+    "waistBumpToEquator": 3.075369046005735,
+    "waistBumpAtToEquator": 58,
+    "curvWorst": 0.4280236498572206,
+    "curvWorstAt": 83,
+    "curvZone": {
+     "knot": [
+      0.3533660465003577,
+      1
+     ],
+     "closing": [
+      1.2226153008284186,
+      11
+     ],
+     "tube": [
+      3688.101772052262,
+      144
+     ],
+     "band": [
+      1.7877551209740197,
+      123
+     ],
+     "body": [
+      0.9719748895862048,
+      106
+     ],
+     "dome": [
+      0.2140118249286103,
+      83
+     ]
+    },
+    "convexMin": -1.0955586030129174,
+    "convexAt": 96,
+    "frontG": 1.0922563070069455,
+    "waistDip": 0.0,
+    "waistBump": 0.0,
+    "waistBumpAt": null,
+    "revBodyAll": 0.0073253389578144855
+   },
+   "ci t=0.385 (row 50 fold)": {
+    "t": 0.385,
+    "waistDipToEquator": 0.06946006188648848,
+    "waistBumpToEquator": 1.9851066428832358,
+    "waistBumpAtToEquator": 51,
+    "curvWorst": 0.9284398448222835,
+    "curvWorstAt": 50,
+    "curvZone": {
+     "knot": [
+      0.3533660465003577,
+      1
+     ],
+     "closing": [
+      1.2226153008284186,
+      11
+     ],
+     "tube": [
+      3688.101772052262,
+      144
+     ],
+     "band": [
+      2.120839531464704,
+      41
+     ],
+     "body": [
+      0.46421992241114174,
+      50
+     ],
+     "dome": [
+      0.9297439843481351,
+      92
+     ]
+    },
+    "convexMin": -6.429268512629696,
+    "convexAt": 106,
+    "frontG": 1.8962493980143926,
+    "waistDip": 0.0,
+    "waistBump": 0.0,
+    "waistBumpAt": null,
+    "revBodyAll": 0.0073253389578144855
+   },
+   "ci t=0.45 (parked bulge)": {
+    "t": 0.45,
+    "waistDipToEquator": 0.0,
+    "waistBumpToEquator": 2.2654075000140894,
+    "waistBumpAtToEquator": 52,
+    "curvWorst": 1.0299444210238007,
+    "curvWorstAt": 114,
+    "curvZone": {
+     "knot": [
+      0.3533660465003577,
+      1
+     ],
+     "closing": [
+      1.2226153008284186,
+      11
+     ],
+     "tube": [
+      3688.101772052262,
+      144
+     ],
+     "band": [
+      1.7877551209740197,
+      123
+     ],
+     "body": [
+      0.5149722105119003,
+      114
+     ],
+     "dome": [
+      0.9204102077063222,
+      92
+     ]
+    },
+    "convexMin": -3.2589490884899535,
+    "convexAt": 103,
+    "frontG": 1.7162262161651773,
+    "waistDip": 0.0,
+    "waistBump": 0.0,
+    "waistBumpAt": null,
+    "revBodyAll": 0.0073253389578144855
+   },
+   "ci t=0.615 (post-park narrowing peak)": {
+    "t": 0.615,
+    "waistDipToEquator": 0.0,
+    "waistBumpToEquator": 0.0,
+    "waistBumpAtToEquator": null,
+    "curvWorst": 1.1255888005444454,
+    "curvWorstAt": 1,
+    "curvZone": {
+     "knot": [
+      0.3533660465003577,
+      1
+     ],
+     "closing": [
+      1.2226153008284186,
+      11
+     ],
+     "tube": [
+      3688.101772052262,
+      144
+     ],
+     "band": [
+      1.7877551209740197,
+      123
+     ],
+     "body": [
+      0.6453715875097098,
+      114
+     ],
+     "dome": [
+      0.9297315183767136,
+      92
+     ]
+    },
+    "convexMin": 4.533355317042234,
+    "convexAt": 66,
+    "frontG": 2.1779739640144706,
+    "waistDip": 0.0,
+    "waistBump": 0.0,
+    "waistBumpAt": null,
+    "revBodyAll": 23.609286411724156
+   }
+  }
+ },
+ "v3": {
+  "a": {
+   "failed": [
+    "curvature",
+    "reversal",
+    "edgesTime",
+    "frontLength",
+    "frontThroughBand"
+   ],
+   "readings": {
+    "curvWorst": 0.6108954388082891,
+    "curvWorstT": 1.0,
+    "curvWorstAt": 150,
+    "convexMin": 4.499687392025663,
+    "revBody": 3.186375356501582,
+    "revClosing": 28.097098583683,
+    "triMinOther": 0.9999999999998895,
+    "triMinTube": 0.9999999999999833,
+    "triSqrtAreaMax": 5.776685714286625,
+    "timeEdgeMin": 0.9999777955947141,
+    "frontLenMin": 0.7769678128299226,
+    "frontLenMax": 1.7470661020640386,
+    "bodyBeforeBandMax": 0.0,
+    "simple": true,
+    "orient": true,
+    "turnMax": 21.46735789998275,
+    "frontStartZeta": 2.3368299956295004,
+    "bandTopZeta": 5.3368299956295004
+   }
+  },
+  "b": {
+   "failed": [
+    "curvature",
+    "reversal",
+    "edgesTime",
+    "frontLength",
+    "frontThroughBand"
+   ],
+   "readings": {
+    "curvWorst": 0.6108954388082891,
+    "curvWorstT": 1.0,
+    "curvWorstAt": 150,
+    "convexMin": 4.474701682169399,
+    "revBody": 4.159934966959206,
+    "revClosing": 28.097098583683,
+    "triMinOther": 0.9999999999998895,
+    "triMinTube": 0.9999999999999833,
+    "triSqrtAreaMax": 5.776685714286625,
+    "timeEdgeMin": 0.9999777955947141,
+    "frontLenMin": 1.0263469557866867,
+    "frontLenMax": 2.222252743708061,
+    "bodyBeforeBandMax": 0.0,
+    "simple": true,
+    "orient": true,
+    "turnMax": 21.46735789998275,
+    "frontStartZeta": 2.3368299956295004,
+    "bandTopZeta": 5.3368299956295004
+   }
+  },
+  "c": {
+   "failed": [
+    "curvature",
+    "reversal",
+    "triArea",
+    "triStretch",
+    "edgesTime",
+    "frontLength",
+    "bodyBeforeTube"
+   ],
+   "readings": {
+    "curvWorst": 0.4220425377429779,
+    "curvWorstT": 0.26755852842809363,
+    "curvWorstAt": 47,
+    "convexMin": 0.22801121031779695,
+    "revBody": 21.552332282399895,
+    "revClosing": 28.097098583683,
+    "triMinOther": 0.8978073535205647,
+    "triMinTube": 0.872770713025391,
+    "triSqrtAreaMax": 6.441019647772329,
+    "timeEdgeMin": 0.9917956045059673,
+    "frontLenMin": 0.26632808097579413,
+    "frontLenMax": 2.989273434499304,
+    "bodyBeforeBandMax": 0.3624826961891344,
+    "simple": true,
+    "orient": true,
+    "turnMax": 22.418200679608688
+   }
+  },
+  "F7": {
+   "t": 0.138,
+   "vertex": 147,
+   "turnDeg": 22.38229490180058,
+   "ratio": 0.35793347478188714,
+   "c": 0.5,
+   "gateValue": 0.7158669495637743,
+   "red": true
+  }
+ }
+}

@@ -31,7 +31,7 @@ import closing_v32 as CL  # noqa: E402
 AXIS_RUN = (473, 489)   # on-axis interior points of the neck (global vertex ids), closing to band (v3 interior mesh)
 AXIS_RAMP = 0.004
 KNOT_ROWS = 3           # rows 2..KNOT_ROWS (knot block, waist) carry no interior points
-BOUNDARY_MARGIN = 0.0    # v3.2: set below after the render check (m, standard state)
+BOUNDARY_MARGIN = 0.006  # v3.2 (task 4): the outermost row points keep 6 mm (standard state) from the outline, see README 6
 LADDER_ASPECT = 2.0     # ladder mesh: lateral spacing of the row points about this x the deflated row gap
 
 

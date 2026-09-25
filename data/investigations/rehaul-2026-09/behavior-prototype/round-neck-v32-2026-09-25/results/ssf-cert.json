@@ -1,0 +1,1211 @@
+{
+ "v3": {
+  "failed": [],
+  "passed": {
+   "C1": true,
+   "C2": null,
+   "C3": true,
+   "C4": true,
+   "C5": true,
+   "C6": true,
+   "C7": true,
+   "C8": true,
+   "C11": true,
+   "C12": true,
+   "C9": true,
+   "C10": true
+  },
+  "C8": {
+   "passed": true,
+   "netRatio_M": 1.760044444444445,
+   "netRatio_Mactual": 1.8365023557102773,
+   "netRatioRelDev": 0.0,
+   "designMapDev": 4.603902083163874e-07,
+   "declaredMatchesDesign": true,
+   "frameConstantsAtDesignDefault": true
+  },
+  "C12": {
+   "classOK": true,
+   "deflatedUniformNeckOK": true,
+   "closingShapeOK": true,
+   "waistOK": true,
+   "flareOK": true,
+   "visibilityOK": true,
+   "neckUniformOK": true,
+   "noBumpOK": true,
+   "neckTaperOK": true,
+   "lambdaMaxOK": true,
+   "onlyStretchOK": true,
+   "renderFlipOK": true,
+   "kinkOK": true,
+   "c1OK": true,
+   "knotOK": true,
+   "turnOK": true,
+   "chainJumpOK": true,
+   "body269OK": true,
+   "triangleClasses": {
+    "body": {
+     "n": 735,
+     "weighted": 5.776685714285714,
+     "min": 5.776685714285352,
+     "max": 5.776685714286233,
+     "devFromLREF": 0.0
+    },
+    "band": {
+     "n": 62,
+     "weighted": 5.776685714285687,
+     "min": 5.776685714284405,
+     "max": 5.776685714286625,
+     "devFromLREF": -4.6629367034256575e-15
+    },
+    "neck": {
+     "n": 16,
+     "weighted": 5.771018834503461,
+     "min": 5.7192947653539585,
+     "max": 5.776685714286014,
+     "devFromLREF": -0.0009809915343392817
+    },
+    "ramp": {
+     "n": 44,
+     "weighted": 3.1077680318941243,
+     "min": 1.483477680971002,
+     "max": 5.5691936621411635,
+     "devFromLREF": -0.4620153863990506
+    },
+    "closing": {
+     "n": 8,
+     "weighted": 1.422241742189811,
+     "min": 1.4076549909764895,
+     "max": 1.4512624285150884,
+     "devFromLREF": -0.7537962401740821
+    },
+    "tie": {
+     "n": 5,
+     "weighted": 1.3522617685028486,
+     "min": 1.3482243468802197,
+     "max": 1.3537414965986807,
+     "devFromLREF": -0.7659104484153063
+    }
+   },
+   "kink": {
+    "zone": "u_J - L_b <= u < u_c (band, neck, ramp)",
+    "vertices": 82,
+    "maxTurnDegM": 10.188082201283764,
+    "at": 149,
+    "limitDeg": 12.0,
+    "knotScaleBlockVertices": 12,
+    "knotScaleTurnChangeMaxDeg": 2.774154557547564e-11,
+    "knotScaleTolDeg": 1.0,
+    "maxTurnDegN": 21.340496890717038
+   },
+   "closingShape": {
+    "sides": [
+     {
+      "vertices": 13,
+      "peakSlopeDeg": 62.46303420704549,
+      "slopeAtRootDeg": 34.36593562336249,
+      "slopeMaxima": 1,
+      "slopeSignChanges": 1,
+      "heightToFullWidth_mm": 0.022037825879574514,
+      "heightOverTubeHalfWidth": 0.6051316122104368
+     },
+     {
+      "vertices": 13,
+      "peakSlopeDeg": 62.37361165049117,
+      "slopeAtRootDeg": 34.441557218955495,
+      "slopeMaxima": 1,
+      "slopeSignChanges": 1,
+      "heightToFullWidth_mm": 0.02239808332237868,
+      "heightOverTubeHalfWidth": 0.6150238388014884
+     }
+    ],
+    "tubeHalfWidthMax_mm": 36.41823602484476,
+    "peakMaxDeg": 65.0,
+    "heightMax": 1.0,
+    "fullFrac": 0.97,
+    "passed": true
+   },
+   "lambdaMax": {
+    "edgeND_max": 4.364223401771888,
+    "edgeMD_max": 5.776685714287428,
+    "triN_max": 4.539090931532402,
+    "triM_max": 5.776685714286625,
+    "edgesOverN": 0,
+    "edgesOverM": 0,
+    "trianglesOverN": 0,
+    "trianglesOverM": 0,
+    "principalMaxDN": 5.35478093186315,
+    "principalMaxDM": 6.998039827350699,
+    "principalOverLambdaMaxDM": 5,
+    "lambdaMax": 5.805714285714285,
+    "triangleTol": 0.0,
+    "passed": true
+   },
+   "onlyStretch": {
+    "edgeND_min": 1.0042109085545092,
+    "edgeMN_min": 1.3236457400277843,
+    "edgesBelowND": 0,
+    "edgesBelowMN": 0,
+    "triDN_min": 0.9920732307045448,
+    "triNM_min": 1.0503317216129762,
+    "triDM_min": 1.1619528659421963,
+    "triDN_minOutsideTube": 1.059053586378868,
+    "triNM_minOutsideTube": 1.0787902974541057,
+    "trianglesBelowDN": 0,
+    "trianglesBelowNM": 0,
+    "trianglesBelowOneDN": 5,
+    "trianglesBelowOneNM": 0,
+    "tubeTriangles": 73,
+    "minByClass": {
+     "band": {
+      "DN": 1.059053586378868,
+      "NM": 1.177468827435162,
+      "DM": 5.776685714283129
+     },
+     "body": {
+      "DN": 3.079029505232031,
+      "NM": 1.0787902974541057,
+      "DM": 5.776685714284915
+     },
+     "closing": {
+      "DN": 1.0165153859868004,
+      "NM": 1.3204666444941082,
+      "DM": 1.3493839785211632
+     },
+     "neck": {
+      "DN": 1.020224347619791,
+      "NM": 5.023077773736083,
+      "DM": 5.662076284855521
+     },
+     "ramp": {
+      "DN": 1.020405260599795,
+      "NM": 1.0503317216129762,
+      "DM": 1.1619528659421963
+     },
+     "tie": {
+      "DN": 0.9920732307045448,
+      "NM": 1.3266666666663771,
+      "DM": 1.316150486068016
+     }
+    },
+    "stretchMin": 1.0,
+    "neckTubeStretchMin": 0.98,
+    "passed": true
+   },
+   "renderFlip": {
+    "residualFlips": 6,
+    "flippedTriangles": 2,
+    "nonKnotFlippedTriangles": 0,
+    "flipped": [
+     {
+      "triangle": 0,
+      "vertices": [
+       0,
+       1,
+       2
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 5,
+      "vertices": [
+       163,
+       164,
+       165
+      ],
+      "residual": 3
+     }
+    ],
+    "rule": "replica of BalloonRenderMesh.build level 2; triangles of the six nozzle vertices (knot ears, present in the product assets) allowed",
+    "passed": true
+   },
+   "knotSimilarityDev": 3.008704396734174e-14,
+   "knotTriangleMaxStretch": 1.3537414965986807,
+   "turnIncreaseMaxDeg": 10.188082201283764,
+   "turnAbsMaxDeg": 53.35713016511946,
+   "turnAbsMaxDegNormal": 53.35713016511942
+  }
+ },
+ "v3.1": {
+  "failed": [
+   "C8",
+   "C12"
+  ],
+  "passed": {
+   "C1": true,
+   "C2": null,
+   "C3": true,
+   "C4": true,
+   "C5": true,
+   "C6": true,
+   "C7": true,
+   "C8": false,
+   "C11": true,
+   "C12": false,
+   "C9": true,
+   "C10": true
+  },
+  "C8": {
+   "passed": false,
+   "netRatio_M": 1.7272863918986134,
+   "netRatio_Mactual": 1.8023322755967877,
+   "netRatioRelDev": 0.01861205985407466,
+   "designMapDev": 4.603902083163874e-07,
+   "declaredMatchesDesign": true,
+   "frameConstantsAtDesignDefault": true
+  },
+  "C12": {
+   "classOK": false,
+   "deflatedUniformNeckOK": true,
+   "closingShapeOK": false,
+   "waistOK": true,
+   "flareOK": true,
+   "visibilityOK": true,
+   "neckUniformOK": false,
+   "noBumpOK": true,
+   "neckTaperOK": true,
+   "lambdaMaxOK": true,
+   "onlyStretchOK": false,
+   "renderFlipOK": false,
+   "kinkOK": false,
+   "c1OK": true,
+   "knotOK": false,
+   "turnOK": false,
+   "chainJumpOK": true,
+   "body269OK": true,
+   "triangleClasses": {
+    "body": {
+     "n": 956,
+     "weighted": 5.718918857142857,
+     "min": 5.718918857140275,
+     "max": 5.718918857143849,
+     "devFromLREF": -0.010000000000000009
+    },
+    "band": {
+     "n": 427,
+     "weighted": 5.638455675863682,
+     "min": 5.200191079232005,
+     "max": 5.718961247933074,
+     "devFromLREF": -0.02392895256187988
+    },
+    "neck": {
+     "n": 55,
+     "weighted": 5.196699749041125,
+     "min": 5.107925567754505,
+     "max": 5.205179655694146,
+     "devFromLREF": -0.10040116321548986
+    },
+    "ramp": {
+     "n": 155,
+     "weighted": 3.6418960494356662,
+     "min": 2.2714337621237743,
+     "max": 5.118918350168187,
+     "devFromLREF": -0.36955267612546827
+    },
+    "closing": {
+     "n": 23,
+     "weighted": 1.6623407704247593,
+     "min": 1.2187723291845758,
+     "max": 2.1564868503397383,
+     "devFromLREF": -0.7122327831833054
+    },
+    "tie": {
+     "n": 4,
+     "weighted": 1.3502525108015575,
+     "min": 1.3401815306974922,
+     "max": 1.3632935876863712,
+     "devFromLREF": -0.7662582702980725
+    }
+   },
+   "kink": {
+    "zone": "u_J - L_b <= u < u_c (band, neck, ramp)",
+    "vertices": 82,
+    "maxTurnDegM": 6.088546429746798,
+    "at": 7,
+    "limitDeg": 12.0,
+    "knotScaleBlockVertices": 12,
+    "knotScaleTurnChangeMaxDeg": 38.08576905639024,
+    "knotScaleTolDeg": 1.0,
+    "maxTurnDegN": 21.340496890717038
+   },
+   "closingShape": {
+    "sides": [
+     {
+      "vertices": 13,
+      "peakSlopeDeg": 54.30632336245364,
+      "slopeAtRootDeg": 54.30632336245364,
+      "slopeMaxima": 0,
+      "slopeSignChanges": 0,
+      "heightToFullWidth_mm": 0.03144903124966844,
+      "heightOverTubeHalfWidth": 0.863551744467077
+     },
+     {
+      "vertices": 13,
+      "peakSlopeDeg": 54.2731708749811,
+      "slopeAtRootDeg": 54.2731708749811,
+      "slopeMaxima": 0,
+      "slopeSignChanges": 0,
+      "heightToFullWidth_mm": 0.03246402379867474,
+      "heightOverTubeHalfWidth": 0.8914221923469212
+     }
+    ],
+    "tubeHalfWidthMax_mm": 36.41823602484476,
+    "peakMaxDeg": 65.0,
+    "heightMax": 1.0,
+    "fullFrac": 0.97,
+    "passed": false
+   },
+   "lambdaMax": {
+    "edgeND_max": 4.364223401771888,
+    "edgeMD_max": 5.719089930711109,
+    "triN_max": 4.355441177366108,
+    "triM_max": 5.718961247933074,
+    "edgesOverN": 0,
+    "edgesOverM": 0,
+    "trianglesOverN": 0,
+    "trianglesOverM": 0,
+    "principalMaxDN": 4.659461166401253,
+    "principalMaxDM": 5.73962100863707,
+    "principalOverLambdaMaxDM": 0,
+    "lambdaMax": 5.805714285714285,
+    "triangleTol": 0.0,
+    "passed": true
+   },
+   "onlyStretch": {
+    "edgeND_min": 1.0042109085545092,
+    "edgeMN_min": 1.3104092826275198,
+    "edgesBelowND": 0,
+    "edgesBelowMN": 0,
+    "triDN_min": 0.9992962077677355,
+    "triNM_min": 0.7171056208468647,
+    "triDM_min": 0.7481827815457203,
+    "triDN_minOutsideTube": 1.0631879982187167,
+    "triNM_minOutsideTube": 1.2273777273606044,
+    "trianglesBelowDN": 0,
+    "trianglesBelowNM": 6,
+    "trianglesBelowOneDN": 3,
+    "trianglesBelowOneNM": 6,
+    "tubeTriangles": 237,
+    "minByClass": {
+     "band": {
+      "DN": 1.0631879982187167,
+      "NM": 1.2533770504140007,
+      "DM": 4.729189886539952
+     },
+     "body": {
+      "DN": 1.9909222413814456,
+      "NM": 1.2273777273606044,
+      "DM": 5.718918857136758
+     },
+     "closing": {
+      "DN": 1.0016576316625925,
+      "NM": 0.7171056208468647,
+      "DM": 0.7481827815457203
+     },
+     "neck": {
+      "DN": 1.0202243173313899,
+      "NM": 4.484000391416118,
+      "DM": 4.575526706190516
+     },
+     "ramp": {
+      "DN": 1.0204049945775162,
+      "NM": 1.5622169093676808,
+      "DM": 1.6562012387894645
+     },
+     "tie": {
+      "DN": 0.9992962077677355,
+      "NM": 1.3133999999997024,
+      "DM": 1.312475639281866
+     }
+    },
+    "stretchMin": 1.0,
+    "neckTubeStretchMin": 0.98,
+    "passed": false
+   },
+   "renderFlip": {
+    "residualFlips": 182,
+    "flippedTriangles": 59,
+    "nonKnotFlippedTriangles": 58,
+    "flipped": [
+     {
+      "triangle": 0,
+      "vertices": [
+       164,
+       165,
+       163
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 6,
+      "vertices": [
+       162,
+       166,
+       161
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 10,
+      "vertices": [
+       3,
+       4,
+       168
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 11,
+      "vertices": [
+       161,
+       166,
+       160
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 18,
+      "vertices": [
+       4,
+       5,
+       171
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 19,
+      "vertices": [
+       160,
+       172,
+       159
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 26,
+      "vertices": [
+       5,
+       6,
+       174
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 27,
+      "vertices": [
+       159,
+       175,
+       158
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 34,
+      "vertices": [
+       6,
+       7,
+       177
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 43,
+      "vertices": [
+       157,
+       181,
+       156
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 52,
+      "vertices": [
+       8,
+       9,
+       185
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 53,
+      "vertices": [
+       156,
+       181,
+       155
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 64,
+      "vertices": [
+       9,
+       10,
+       190
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 65,
+      "vertices": [
+       155,
+       186,
+       154
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 76,
+      "vertices": [
+       10,
+       11,
+       195
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 77,
+      "vertices": [
+       154,
+       196,
+       153
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 90,
+      "vertices": [
+       11,
+       12,
+       202
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 91,
+      "vertices": [
+       153,
+       196,
+       152
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 106,
+      "vertices": [
+       12,
+       13,
+       209
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 107,
+      "vertices": [
+       152,
+       203,
+       151
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 122,
+      "vertices": [
+       13,
+       14,
+       216
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 123,
+      "vertices": [
+       151,
+       210,
+       150
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 138,
+      "vertices": [
+       14,
+       15,
+       223
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 139,
+      "vertices": [
+       150,
+       217,
+       149
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 154,
+      "vertices": [
+       15,
+       16,
+       230
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 155,
+      "vertices": [
+       149,
+       224,
+       148
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 170,
+      "vertices": [
+       16,
+       17,
+       237
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 171,
+      "vertices": [
+       148,
+       231,
+       147
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 186,
+      "vertices": [
+       17,
+       18,
+       244
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 187,
+      "vertices": [
+       147,
+       238,
+       146
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 200,
+      "vertices": [
+       18,
+       19,
+       249
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 201,
+      "vertices": [
+       146,
+       245,
+       145
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 212,
+      "vertices": [
+       19,
+       20,
+       254
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 213,
+      "vertices": [
+       145,
+       250,
+       144
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 224,
+      "vertices": [
+       20,
+       21,
+       259
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 225,
+      "vertices": [
+       144,
+       255,
+       143
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 236,
+      "vertices": [
+       21,
+       22,
+       264
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 237,
+      "vertices": [
+       143,
+       260,
+       142
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 248,
+      "vertices": [
+       22,
+       23,
+       269
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 249,
+      "vertices": [
+       142,
+       270,
+       141
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 262,
+      "vertices": [
+       23,
+       24,
+       276
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 263,
+      "vertices": [
+       141,
+       277,
+       140
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 280,
+      "vertices": [
+       24,
+       25,
+       285
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 281,
+      "vertices": [
+       140,
+       286,
+       139
+      ],
+      "residual": 4
+     },
+     {
+      "triangle": 304,
+      "vertices": [
+       25,
+       26,
+       298
+      ],
+      "residual": 4
+     },
+     {
+      "triangle": 305,
+      "vertices": [
+       139,
+       299,
+       138
+      ],
+      "residual": 4
+     },
+     {
+      "triangle": 334,
+      "vertices": [
+       26,
+       27,
+       313
+      ],
+      "residual": 4
+     },
+     {
+      "triangle": 335,
+      "vertices": [
+       138,
+       299,
+       137
+      ],
+      "residual": 4
+     },
+     {
+      "triangle": 366,
+      "vertices": [
+       27,
+       28,
+       328
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 367,
+      "vertices": [
+       137,
+       329,
+       136
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 398,
+      "vertices": [
+       28,
+       29,
+       343
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 399,
+      "vertices": [
+       136,
+       329,
+       135
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 428,
+      "vertices": [
+       29,
+       30,
+       356
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 429,
+      "vertices": [
+       135,
+       344,
+       134
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 456,
+      "vertices": [
+       30,
+       31,
+       369
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 457,
+      "vertices": [
+       134,
+       357,
+       133
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 482,
+      "vertices": [
+       31,
+       32,
+       380
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 483,
+      "vertices": [
+       133,
+       370,
+       132
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 1619,
+      "vertices": [
+       81,
+       82,
+       83
+      ],
+      "residual": 3
+     }
+    ],
+    "rule": "replica of BalloonRenderMesh.build level 2; triangles of the six nozzle vertices (knot ears, present in the product assets) allowed",
+    "passed": false
+   },
+   "knotSimilarityDev": 0.010000000000040199,
+   "knotTriangleMaxStretch": 1.3632935876863712,
+   "turnIncreaseMaxDeg": 38.08576905639025,
+   "turnAbsMaxDeg": 89.85793345109013,
+   "turnAbsMaxDegNormal": 53.35713016511942
+  }
+ },
+ "v3.2": {
+  "failed": [
+   "C8",
+   "C12"
+  ],
+  "passed": {
+   "C1": true,
+   "C2": null,
+   "C3": true,
+   "C4": true,
+   "C5": true,
+   "C6": true,
+   "C7": true,
+   "C8": false,
+   "C11": true,
+   "C12": false,
+   "C9": true,
+   "C10": true
+  },
+  "C8": {
+   "passed": false,
+   "netRatio_M": 1.7272863918986134,
+   "netRatio_Mactual": 1.8023322755967877,
+   "netRatioRelDev": 0.01861205985407466,
+   "designMapDev": 4.603902083163874e-07,
+   "declaredMatchesDesign": true,
+   "frameConstantsAtDesignDefault": true
+  },
+  "C12": {
+   "classOK": false,
+   "deflatedUniformNeckOK": true,
+   "closingShapeOK": false,
+   "waistOK": true,
+   "flareOK": true,
+   "visibilityOK": true,
+   "neckUniformOK": false,
+   "noBumpOK": true,
+   "neckTaperOK": true,
+   "lambdaMaxOK": true,
+   "onlyStretchOK": false,
+   "renderFlipOK": false,
+   "kinkOK": false,
+   "c1OK": true,
+   "knotOK": false,
+   "turnOK": false,
+   "chainJumpOK": true,
+   "body269OK": true,
+   "triangleClasses": {
+    "body": {
+     "n": 945,
+     "weighted": 5.718918857142856,
+     "min": 5.718918857142023,
+     "max": 5.718918857145104,
+     "devFromLREF": -0.01000000000000012
+    },
+    "band": {
+     "n": 294,
+     "weighted": 5.63844018307743,
+     "min": 5.2001910792320025,
+     "max": 5.718961247933098,
+     "devFromLREF": -0.02393163451257241
+    },
+    "neck": {
+     "n": 17,
+     "weighted": 5.198419967646186,
+     "min": 5.15599812566382,
+     "max": 5.205179655694148,
+     "devFromLREF": -0.100103376787399
+    },
+    "ramp": {
+     "n": 47,
+     "weighted": 3.6489994260604615,
+     "min": 2.2715079690219175,
+     "max": 5.107925567754484,
+     "devFromLREF": -0.3683230131359744
+    },
+    "closing": {
+     "n": 13,
+     "weighted": 1.6623407704247615,
+     "min": 1.2252328822859484,
+     "max": 2.1552962760688326,
+     "devFromLREF": -0.7122327831833051
+    },
+    "tie": {
+     "n": 4,
+     "weighted": 1.3502525108015575,
+     "min": 1.3401815306974922,
+     "max": 1.3632935876863712,
+     "devFromLREF": -0.7662582702980725
+    }
+   },
+   "kink": {
+    "zone": "u_J - L_b <= u < u_c (band, neck, ramp)",
+    "vertices": 82,
+    "maxTurnDegM": 6.088546429746798,
+    "at": 7,
+    "limitDeg": 12.0,
+    "knotScaleBlockVertices": 12,
+    "knotScaleTurnChangeMaxDeg": 38.08576905639024,
+    "knotScaleTolDeg": 1.0,
+    "maxTurnDegN": 21.340496890717038
+   },
+   "closingShape": {
+    "sides": [
+     {
+      "vertices": 13,
+      "peakSlopeDeg": 54.30632336245364,
+      "slopeAtRootDeg": 54.30632336245364,
+      "slopeMaxima": 0,
+      "slopeSignChanges": 0,
+      "heightToFullWidth_mm": 0.03144903124966844,
+      "heightOverTubeHalfWidth": 0.863551744467077
+     },
+     {
+      "vertices": 13,
+      "peakSlopeDeg": 54.2731708749811,
+      "slopeAtRootDeg": 54.2731708749811,
+      "slopeMaxima": 0,
+      "slopeSignChanges": 0,
+      "heightToFullWidth_mm": 0.03246402379867474,
+      "heightOverTubeHalfWidth": 0.8914221923469212
+     }
+    ],
+    "tubeHalfWidthMax_mm": 36.41823602484476,
+    "peakMaxDeg": 65.0,
+    "heightMax": 1.0,
+    "fullFrac": 0.97,
+    "passed": false
+   },
+   "lambdaMax": {
+    "edgeND_max": 4.364223401771888,
+    "edgeMD_max": 5.719089930711109,
+    "triN_max": 4.355441177366108,
+    "triM_max": 5.718961247933098,
+    "edgesOverN": 0,
+    "edgesOverM": 0,
+    "trianglesOverN": 0,
+    "trianglesOverM": 0,
+    "principalMaxDN": 4.660403224565116,
+    "principalMaxDM": 5.739621008637099,
+    "principalOverLambdaMaxDM": 0,
+    "lambdaMax": 5.805714285714285,
+    "triangleTol": 0.0,
+    "passed": true
+   },
+   "onlyStretch": {
+    "edgeND_min": 1.0042109085545092,
+    "edgeMN_min": 1.3104092826275198,
+    "edgesBelowND": 0,
+    "edgesBelowMN": 0,
+    "triDN_min": 0.9992962077677355,
+    "triNM_min": 0.7171056208468747,
+    "triDM_min": 0.748182781545766,
+    "triDN_minOutsideTube": 1.0631879982187142,
+    "triNM_minOutsideTube": 1.2271296241059944,
+    "trianglesBelowDN": 0,
+    "trianglesBelowNM": 2,
+    "trianglesBelowOneDN": 3,
+    "trianglesBelowOneNM": 2,
+    "tubeTriangles": 81,
+    "minByClass": {
+     "band": {
+      "DN": 1.0631879982187142,
+      "NM": 1.2533770504140036,
+      "DM": 4.729189886539952
+     },
+     "body": {
+      "DN": 2.0152113137416565,
+      "NM": 1.2271296241059944,
+      "DM": 5.718918857141274
+     },
+     "closing": {
+      "DN": 1.0016576316625925,
+      "NM": 0.7171056208468747,
+      "DM": 0.748182781545766
+     },
+     "neck": {
+      "DN": 1.0202243173313899,
+      "NM": 4.494922463079549,
+      "DM": 4.631719869978211
+     },
+     "ramp": {
+      "DN": 1.0204049945775162,
+      "NM": 1.4689910078952955,
+      "DM": 1.574307135015759
+     },
+     "tie": {
+      "DN": 0.9992962077677355,
+      "NM": 1.3133999999997024,
+      "DM": 1.312475639281866
+     }
+    },
+    "stretchMin": 1.0,
+    "neckTubeStretchMin": 0.98,
+    "passed": false
+   },
+   "renderFlip": {
+    "residualFlips": 7,
+    "flippedTriangles": 3,
+    "nonKnotFlippedTriangles": 2,
+    "flipped": [
+     {
+      "triangle": 0,
+      "vertices": [
+       164,
+       165,
+       163
+      ],
+      "residual": 3
+     },
+     {
+      "triangle": 6,
+      "vertices": [
+       162,
+       166,
+       161
+      ],
+      "residual": 1
+     },
+     {
+      "triangle": 1319,
+      "vertices": [
+       81,
+       82,
+       83
+      ],
+      "residual": 3
+     }
+    ],
+    "rule": "replica of BalloonRenderMesh.build level 2; triangles of the six nozzle vertices (knot ears, present in the product assets) allowed",
+    "passed": false
+   },
+   "knotSimilarityDev": 0.010000000000040199,
+   "knotTriangleMaxStretch": 1.3632935876863712,
+   "turnIncreaseMaxDeg": 38.08576905639025,
+   "turnAbsMaxDeg": 89.85793345109013,
+   "turnAbsMaxDegNormal": 53.35713016511942
+  }
+ }
+}
