@@ -9,7 +9,8 @@
 set -euo pipefail
 MATH="$(cd "$(dirname "$0")" && pwd)"
 PROTOTYPE="$(cd "$MATH/../.." && pwd)"
-OUT="${TMPDIR:-/tmp}/balloon-v2-integ-bfd/regen"
+# REGEN_OUT overrides the scratch directory (default unchanged); two regenerations must not share it.
+OUT="${REGEN_OUT:-${TMPDIR:-/tmp}/balloon-v2-integ-bfd/regen}"
 rm -rf "$OUT" && mkdir -p "$OUT"
 python3 "$MATH/tools/make-table.py" "$PROTOTYPE" "$MATH/tools/regen-table.txt"
 python3 "$MATH/tools/regen.py" "$PROTOTYPE" "$MATH/tools/regen-table.txt" "$OUT" > "$MATH/regen-status.log"

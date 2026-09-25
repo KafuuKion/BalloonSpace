@@ -161,8 +161,18 @@ public enum P3VolumeModel: Sendable {
 /// Declared response constants of one cell (the 1.x chamber that holds its gas) plus the 2.x cell target area.
 /// The constants are the 1.x construction values (MeshInstantiation.makeRegions and GasNetwork.init: A_defl, l0,
 /// thickness alignment, volume model); porting their derivation into asset registration is P3-D1.
+///
+/// SSF-Q67 batch (local-fill design 2.13, gate LF0c): `stretchArea` is the chamber area table A~(f) on the key frames
+/// (D, N, M_SSF) without the Q67 neck term (M_SSF = max - maxNeckDisplacement); it equals `chamberArea` bitwise for
+/// f <= 0.5 and for an asset without the neck term (the default when it is not given). The membrane pressure is taken
+/// entirely on A~: lambda(f) = sqrt(A~(f) / A_defl), perimeter l0 lambda and the Laplace denominator A~(f), so dP(f) is
+/// the one of the asset without the neck term; the volume and the chamber / cell area rows keep the actual areas
+/// (`chamberArea`, `targetArea`). The fill interfaces (`lambda(fill:)`, `membranePressure(fill:)`) are the ones to use,
+/// since one fill has two areas; the area interfaces stay for the 1.x comparisons.
 public struct P3ChamberResponse: Sendable {
     public var chamberArea: P3KeyframeAreaCurve
+    /// A~(f): the chamber area without the Q67 neck term (pressure side); equal to `chamberArea` when not given.
+    public var stretchArea: P3KeyframeAreaCurve
     public var targetArea: P3KeyframeAreaCurve
     public var deflatedArea: Double
     public var perimeter0: Double
@@ -171,8 +181,10 @@ public struct P3ChamberResponse: Sendable {
     public var law: P3LatexLaw
 
     public init(chamberArea: P3KeyframeAreaCurve, targetArea: P3KeyframeAreaCurve, deflatedArea: Double,
-                perimeter0: Double, thicknessScale: Double, volumeModel: P3VolumeModel, law: P3LatexLaw) {
+                perimeter0: Double, thicknessScale: Double, volumeModel: P3VolumeModel, law: P3LatexLaw,
+                stretchArea: P3KeyframeAreaCurve? = nil) {
         self.chamberArea = chamberArea
+        self.stretchArea = stretchArea ?? chamberArea
         self.targetArea = targetArea
         self.deflatedArea = deflatedArea
         self.perimeter0 = perimeter0
@@ -183,6 +195,17 @@ public struct P3ChamberResponse: Sendable {
 
     /// Reference self-similar stretch lambda = sqrt(A / A_defl) (1.x molesForEquilibrium and tube equilibriumArea).
     public func lambda(area: Double) -> Double { (area / deflatedArea).squareRoot() }
+
+    /// lambda(f) = sqrt(A~(f) / A_defl) on the table without the neck term (SSF-Q67).
+    public func lambda(fill: Double) -> Double { lambda(area: stretchArea.area(at: fill)) }
+
+    /// Membrane overpressure at the fill f, taken on A~(f) (SSF-Q67): T(lambda(f)) k_t l0 lambda(f) / A~(f), Pa.
+    public func membranePressure(fill: Double) -> Double { membranePressure(area: stretchArea.area(at: fill)) }
+
+    /// d(membranePressure(fill:))/df = (dP/dA)(A~(f)) dA~/df, the right derivative at f = 0.5.
+    public func membranePressureFillDerivative(fill: Double) -> Double {
+        membranePressureDerivative(area: stretchArea.area(at: fill)) * stretchArea.derivative(at: fill)
+    }
 
     /// Membrane overpressure T(lambda) k_t l0 lambda / A at the chamber area A (1.x membranePressure), Pa.
     public func membranePressure(area: Double) -> Double {
@@ -220,7 +243,7 @@ public struct P3ChamberResponse: Sendable {
     /// N_k(f) = P_eq(f) (V_k(f) - V_L) / RT for given conditions (no branch logic).
     public func equilibriumMoles(fill: Double, tensionRatio: Double, ambientPressure: Double, liquidVolume: Double) -> Double {
         let a = chamberArea.area(at: fill)
-        return (ambientPressure + tensionRatio * membranePressure(area: a)) * (volume(area: a) - liquidVolume) / P3GasConstants.rt
+        return (ambientPressure + tensionRatio * membranePressure(fill: fill)) * (volume(area: a) - liquidVolume) / P3GasConstants.rt
     }
 
     /// Fixed standard moles n_std = N_k(0.5; s = 50, standard air, V_L = 0) (C14, 1.x standardMolesPerChamber).
@@ -236,10 +259,10 @@ public struct P3ChamberResponse: Sendable {
     /// V_k(0.5), the standard volume of the occupancy measure (1.x targetVolume(.standard)).
     public var standardVolume: Double { volume(fill: 0.5) }
 
-    /// Fill breakpoints where the response has a kink: lambda = 1 and the hardening clamp.
+    /// Fill breakpoints where the response has a kink: lambda = 1 and the hardening clamp (on A~, SSF-Q67).
     func kinkFills() -> [Double] {
         let clamp = law.clampLambda
-        return chamberArea.fills(whereAreaIs: deflatedArea) + chamberArea.fills(whereAreaIs: deflatedArea * clamp * clamp)
+        return stretchArea.fills(whereAreaIs: deflatedArea) + stretchArea.fills(whereAreaIs: deflatedArea * clamp * clamp)
     }
 }
 
@@ -378,7 +401,7 @@ public struct P3FillMap: Sendable {
     }
 
     public func equilibriumPressure(atFill fill: Double) -> Double {
-        ambientPressure + tensionRatio * response.membranePressure(area: response.chamberArea.area(at: fill))
+        ambientPressure + tensionRatio * response.membranePressure(fill: fill)
     }
 
     public func molesDerivative(atFill fill: Double) -> Double {
@@ -420,8 +443,8 @@ public struct P3FillMap: Sendable {
             f = fill(forMoles: n)
             pressure = equilibriumPressure(atFill: f)
             let dn = molesDerivative(atFill: f)
-            let a = response.chamberArea.area(at: f)
-            let dp = tensionRatio * response.membranePressureDerivative(area: a) * response.chamberArea.derivative(at: f)
+            let a = response.stretchArea.area(at: f)
+            let dp = tensionRatio * response.membranePressureDerivative(area: a) * response.stretchArea.derivative(at: f)
             dPressure = dn > 0 ? dp / dn : 0.0
             potential = normalPotential(fill: f)
         }
@@ -473,7 +496,7 @@ public struct P3FillMap: Sendable {
                                          liquidVolume: Double, from a: Double, to b: Double) -> Double {
         let rt = P3GasConstants.rt
         func pressure(_ f: Double) -> Double {
-            ambientPressure + tensionRatio * response.membranePressure(area: response.chamberArea.area(at: f))
+            ambientPressure + tensionRatio * response.membranePressure(fill: f)
         }
         func moles(_ f: Double) -> Double {
             max(response.equilibriumMoles(fill: f, tensionRatio: tensionRatio, ambientPressure: ambientPressure,
@@ -486,8 +509,8 @@ public struct P3FillMap: Sendable {
         let parts = gaussLegendre(from: a, to: b) { f in
             let p = pressure(f)
             guard p > 0 else { return 0.0 }
-            let area = response.chamberArea.area(at: f)
-            let dp = tensionRatio * response.membranePressureDerivative(area: area) * response.chamberArea.derivative(at: f)
+            let area = response.stretchArea.area(at: f)
+            let dp = tensionRatio * response.membranePressureDerivative(area: area) * response.stretchArea.derivative(at: f)
             return moles(f) * rt * dp / p
         }
         return muTimesMoles(b) - muTimesMoles(a) - parts
@@ -504,8 +527,10 @@ public struct P3FillMap: Sendable {
                                 ambientPressure: Double, liquidVolume: Double) -> Double {
         let a = response.chamberArea.area(at: f)
         let da = response.chamberArea.derivative(at: f)
-        let p = ambientPressure + tensionRatio * response.membranePressure(area: a)
-        let dp = tensionRatio * response.membranePressureDerivative(area: a) * da
+        // SSF-Q67: the pressure on A~, the volume on the actual chamber area
+        let s = response.stretchArea.area(at: f)
+        let p = ambientPressure + tensionRatio * response.membranePressure(area: s)
+        let dp = tensionRatio * response.membranePressureDerivative(area: s) * response.stretchArea.derivative(at: f)
         let v = response.volume(area: a) - liquidVolume
         let dv = response.volumeDerivative(area: a) * da
         return (dp * v + p * dv) / P3GasConstants.rt

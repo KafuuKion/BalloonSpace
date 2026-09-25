@@ -1,0 +1,2 @@
+FAIL GS10 gas input shaping: at n_std with over-inflation forbidden: once cut to zero room, toMax refused
+RESULT passed=0 failed=1 total=1

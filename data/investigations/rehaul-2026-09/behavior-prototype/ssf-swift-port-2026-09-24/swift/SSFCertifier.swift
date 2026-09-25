@@ -17,12 +17,37 @@
 // Under both rules C5 also fails when the sidecar declares a port rule (params.port_totalHoleShare, and under product
 // params.port_kappaFromCorrectedSm) that contradicts the certifier's rules; a sidecar without the keys (Python) is
 // reported as undeclared and not failed on that account.
+//
+// SSF-Q67 batch (2026-09-25), as ssf_certifier.py: M_SSF = max - maxNeckDisplacement feeds C5 (max hole items), C7, C8
+// (net area) and the C6 body scale; the neck-frame and endpoint constants of C7, C8 and C11 are the design defaults
+// (beta_J 1.3, Lb_factor 1.5, Lk_factor 1.0, sigma_n 0.98, sigma_neck lambda_std^(-1/2), lambda fraction
+// CertOptions.lambdaFraction, default 0.995), frameConstantsAtDesignDefault is part of C8 and C11; C11 re-derives Delta in
+// closed form; C12 is gate LF0b of the local-fill design. CertOptions(lambdaFraction: 0.985, neckMax: false) certifies the
+// decision-274 round-2 assets as before.
+// Review fixes (task SSF-Q67-2026-09-25): in generator mode C11 and C12 run whenever CertOptions.neckMax or the asset has
+// maxNeckDisplacement, also without a sidecar, and a missing sidecar fails C7 and C8 instead of dropping them (S1); the
+// C12 body term gates, for hole-free shapes, the body-basis 269 scale against 1 and the body rows' similarity residual
+// (report only with holes; the former |sM - sMS| g269 is 0 whenever C11 holds and is reported only, S4); edges and
+// triangles whose stretch relative to deflated exceeds lambda_max are reported (S5).
 
 import Foundation
 
 let NFILL = 65
 let CERT_SIGMA_N = 0.98
-let CERT_RHO_A_FACTOR = 0.985
+let CERT_LAMBDA_FRACTION = 0.995     // Q68 (decision 274 round 2: 0.985)
+let C11_TOL = 1e-3
+let LF0B_CLASS_TOL: [(String, Double)] = [("body", 0.03), ("earStem", 0.03), ("band", 0.05), ("neck", 0.10)]
+struct LF0BLimits {
+    static let knotSimilarityTol = 1e-3, knot269Tol = 0.005, knotTriangleMax0985 = 1.40, c1MinChordRatio = 0.5, flareMax = 2.0
+    static let turnIncreaseMaxDeg = 30.0, turnAbsMaxDeg = 110.0, chainJumpFactorMax = 2.5, body269Tol = 1e-3, visibilityMin = 0.07
+    static let bodyResidualTolA1 = 1e-3
+    static var json: JSON {
+        .obj([("knotSimilarityTol", .num(knotSimilarityTol)), ("knot269Tol", .num(knot269Tol)), ("knotTriangleMax0985", .num(knotTriangleMax0985)),
+              ("c1MinChordRatio", .num(c1MinChordRatio)), ("flareMax", .num(flareMax)), ("turnIncreaseMaxDeg", .num(turnIncreaseMaxDeg)),
+              ("turnAbsMaxDeg", .num(turnAbsMaxDeg)), ("chainJumpFactorMax", .num(chainJumpFactorMax)), ("body269Tol", .num(body269Tol)),
+              ("visibilityMin", .num(visibilityMin)), ("bodyResidualTolA1", .num(bodyResidualTolA1))])
+    }
+}
 let C8_TOL = 1e-3
 let CERT_BETA_J_DEFAULT = 1.3
 let C9_NET_EXCESS = 1.5
@@ -43,6 +68,9 @@ struct CertAsset {
     let d: JSON
     let nb: Int
     let D: [V2], N: [V2], M: [V2]
+    /// SSF-Q67: the Q67 neck term of the asset (zero when absent) and the source-flow max without it
+    let hasNeckField: Bool
+    let Dx: [V2], MS: [V2]
     let loops: [LoopInfo]
     let wIdx: [[Int]], wVal: [[Double]]
     let T: [(Int, Int, Int)]
@@ -60,7 +88,12 @@ struct CertAsset {
         func pts(_ k: String) -> [V2] { kf[k]!.array.map { V2($0["x"]!.double, $0["y"]!.double) } }
         D = pts("deflated")
         N = pts("standard")
-        M = pts("max")
+        let m = pts("max")
+        M = m
+        hasNeckField = d["maxNeckDisplacement"] != nil
+        let dx = d["maxNeckDisplacement"].map { $0.array.map { V2($0["x"]!.double, $0["y"]!.double) } } ?? [V2](repeating: .zero, count: m.count)
+        Dx = dx
+        MS = (0..<m.count).map { m[$0] - dx[$0] }
         loops = d["loops"]!.array.map { LoopInfo(kind: $0["kind"]!.string!, start: $0["start"]!.int, count: $0["count"]!.int) }
         let W = d["interior"]!["meanValueWeights"]!.array
         wIdx = W.map { $0["indices"]!.array.map { $0.int } }
@@ -467,6 +500,9 @@ struct CertOptions {
     var sigmaB: Double? = nil
     /// product (default) or compat, see the file header
     var rules: CertRules = .product
+    /// SSF-Q67 design (never read from the sidecar): lambda fraction and whether C11 and C12 apply
+    var lambdaFraction = CERT_LAMBDA_FRACTION
+    var neckMax = true
 }
 
 enum CertRules: String {
@@ -586,7 +622,8 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
     let holes = A.holes
     let outerN = abs(shoelace(A.pts(A.N, A.ids(A.outer))))
     let lstd0 = A.lambdaStds[0]
-    let rhoA0 = pow(CERT_RHO_A_FACTOR * (A.d["lambdaMax"]?.double ?? .nan) / lstd0, 2)
+    let frac = opt.lambdaFraction
+    let rhoA0 = pow(frac * (A.d["lambdaMax"]?.double ?? .nan) / lstd0, 2)
     let shares = holes.map { abs(shoelace(A.pts(A.N, A.ids($0)))) / outerN }
     let totalShare = shares.reduce(0, +)
     let useTotal = opt.rules == .product
@@ -595,7 +632,7 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
     var holeRatioM: [Double] = [], amMinor: [Double] = [], gapRatio: [Double] = [], tubes: [Double] = []
     for (hi, L) in holes.enumerated() {
         let ids = A.ids(L)
-        let HN = A.pts(A.N, ids), HM = A.pts(A.M, ids), HD = A.pts(A.D, ids)
+        let HN = A.pts(A.N, ids), HM = A.pts(A.MS, ids), HD = A.pts(A.D, ids)
         let hn = abs(shoelace(HN))
         let s = sgn(shoelace(HN))
         var mins: [Double] = []
@@ -663,11 +700,11 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         let cmat = cs / ars
         let esc = exp(0.5 * sc["s_m"]!.double)
         let oids = A.ids(A.outer)
-        let (sU, RU, tU) = umeyama(A.pts(A.N, oids), A.pts(A.M, oids))
+        let (sU, RU, tU) = umeyama(A.pts(A.N, oids), A.pts(A.MS, oids))
         var placeOK = true
         for (i, L) in holes.enumerated() {
             let ids = A.ids(L)
-            let cN = polyCentroid(A.pts(A.N, ids)), cM = polyCentroid(A.pts(A.M, ids))
+            let cN = polyCentroid(A.pts(A.N, ids)), cM = polyCentroid(A.pts(A.MS, ids))
             let size = abs(shoelace(A.pts(A.N, ids))).squareRoot()
             let dev = (cM - (cmat + esc * (cN - cmat))).norm / size
             let devU = (cM - (sU * RU.apply(cN) + tU)).norm / size
@@ -706,7 +743,7 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
     let kl = A.knot + A.lips
     var pairs: [(Int, Int)] = []
     for a in 0..<kl.count { for b in (a + 1)..<kl.count { pairs.append((kl[a], kl[b])) } }
-    let bodyScale = (A.net(A.M) / An).squareRoot()
+    let bodyScale = (A.net(A.MS) / An).squareRoot()   // SSF-Q67: body scale of M_SSF
     let ratios = pairs.map { (A.M[$0.0] - A.M[$0.1]).norm / (A.N[$0.0] - A.N[$0.1]).norm }
     let simDev = ratios.map { abs($0 / bodyScale - 1) }.max()!
     var order: [(String, JSON)] = []
@@ -736,16 +773,26 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         rp.append(("fieldsChangedVersusNormal", .array(diff.map { .string($0) })))
     }
 
-    // C7 and C8 (generator only)
+    // C7 and C8 (generator only). Review S1: in generator mode a missing sidecar fails C7 and C8 instead of dropping them,
+    // and C11 and C12 run without it (they read no sidecar constant)
+    let fdBeta = FRAME_DEFAULTS[0].1, fdLb = FRAME_DEFAULTS[1].1, fdLk = FRAME_DEFAULTS[2].1
+    let jnG: Junction? = gen ? junction(A, fdBeta) : nil
+    var frameAtDefault = false
+    if gen && opt.sidecar == nil {
+        passed["C7"] = false
+        passed["C8"] = false
+        ck.append(("C7", .obj([("passed", .bool(false)), ("sidecarMissing", .bool(true)), ("junctionFound", .bool(jnG != nil))])))
+        ck.append(("C8", .obj([("passed", .bool(false)), ("sidecarMissing", .bool(true)), ("frameConstantsAtDesignDefault", .bool(false))])))
+    }
     if gen, let sc = opt.sidecar {
         let prm = sc["params"]!
-        let jn = junction(A, prm["beta_J"]!.double)
-        var c7: [(String, JSON)] = [("junctionFound", .bool(jn != nil))]
+        let jn = jnG
+        var c7: [(String, JSON)] = [("junctionFound", .bool(jn != nil)), ("frameConstants", .string("design defaults"))]
         var c7ok = jn != nil
         if let jn = jn {
             var slab = 0, slabW = 0, band = 0
-            let Lk7 = (prm["Lk_factor"]?.double ?? 1.0) * jn.hK
-            let Lb = prm["Lb_factor"]!.double * 2 * jn.a1
+            let Lk7 = fdLk * jn.hK
+            let Lb = fdLb * 2 * jn.a1
             for x in XN {
                 let R = x - jn.O
                 let u = R.dot(A.ax), w = abs(R.dot(A.pp))
@@ -777,9 +824,10 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         var c8: [(String, JSON)] = [("lambdaStd", .nums(lstd)), ("lambdaMax", .opt(A.d["lambdaMax"]?.double))]
         var c8ok = false
         if lamOK {
-            let rhoA = pow(CERT_RHO_A_FACTOR * A.d["lambdaMax"]!.double / lstd[0], 2)
+            let rhoA = pow(frac * A.d["lambdaMax"]!.double / lstd[0], 2)
             let sigB = 1.0 / lstd[0]
-            let netM = A.net(A.M) / An
+            let netM = A.net(A.MS) / An           // SSF-Q67: M_SSF
+            c8 += [("netRatio_Mactual", .num(A.net(A.M) / An)), ("lambdaFraction", .num(frac))]
             let sigNeck = pow(lstd[0], -0.5)
             let relDev = abs(netM / rhoA - 1)
             c8 += [("rho_A", .num(rhoA)), ("sigma_b", .num(sigB)), ("sigma_n", .num(CERT_SIGMA_N)), ("sigma_neck", .num(sigNeck)),
@@ -791,8 +839,8 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
             c8.append(("knotBlockSimilarityDev", .opt(knotDev)))
             var bodyDev: Double? = nil, neckDev: Double? = nil, mapDev: Double? = nil
             if let jn = jn {
-                let Lb = prm["Lb_factor"]!.double * 2 * jn.a1
-                let Lk = (prm["Lk_factor"]?.double ?? 1.0) * jn.hK
+                let Lb = fdLb * 2 * jn.a1
+                let Lk = fdLk * jn.hK
                 let uN = A.N.map { ($0 - jn.O).dot(A.ax) }
                 let wN = A.N.map { abs(($0 - jn.O).dot(A.pp)) }
                 let body = (0..<nb).filter { uN[$0] < jn.uJ - Lb }
@@ -819,9 +867,15 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
             } else {
                 c8 += [("bodySimilarityDev", .null), ("neckBodySimilarityDev", .null), ("designMapDev", .null)]
             }
-            let atDefault = FRAME_DEFAULTS.allSatisfy { abs((prm[$0.0]?.double ?? $0.1) - $0.1) < 1e-12 }
+            let declaredFrame: [(String, Double)] = FRAME_DEFAULTS.map { ($0.0, prm[$0.0]?.double ?? $0.1) }
+                + [("sigma_n", prm["sigma_n"]?.double ?? .nan), ("sigma_neck", sc["sigma_neck"]?.double ?? .nan),
+                   ("lambda_fraction", prm["lambda_fraction"]?.double ?? 0.985)]
+            let designFrame: [Double] = FRAME_DEFAULTS.map { $0.1 } + [CERT_SIGMA_N, sigNeck, frac]
+            let atDefault = zip(declaredFrame, designFrame).allSatisfy { abs($0.1 - $1) < 1e-12 }
+            c8.append(("frameConstantsDeclared", .obj(declaredFrame.map { ($0.0, .num($0.1)) })))
             c8.append(("frameConstantsAtDesignDefault", .bool(atDefault)))
-            c8ok = declared && relDev < C8_TOL && (knotDev.map { $0 < C8_TOL } ?? false) && (neckDev.map { $0 < C8_TOL } ?? false)
+            frameAtDefault = atDefault
+            c8ok = declared && atDefault && relDev < C8_TOL && (knotDev.map { $0 < C8_TOL } ?? false) && (neckDev.map { $0 < C8_TOL } ?? false)
                 && (bodyDev.map { $0 < C8_TOL } ?? false) && (mapDev.map { $0 < C8_TOL } ?? false)
         }
         passed["C8"] = c8ok
@@ -829,9 +883,24 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         ck.append(("C8", .obj(c8)))
     }
 
+    // C11 and C12 (SSF-Q67 design): required whenever the design has the neck term or the asset carries
+    // maxNeckDisplacement, with or without a sidecar (review S1)
+    if gen && (opt.neckMax || A.hasNeckField) {
+        let c1NM = ck.first { $0.0 == "C1" }!.1["NM"]!["minChordAreaRatio"]!.double
+        var (c11, c11ok, c12, c12ok) = neckChecks(A, jnG, frac: frac, An: An, XN: XN, c1NM: c1NM)
+        c11.append(("sidecarMissing", .bool(opt.sidecar == nil)))
+        c11.append(("frameConstantsAtDesignDefault", .bool(frameAtDefault)))
+        c11ok = c11ok && frameAtDefault
+        c11.append(("passed", .bool(c11ok)))
+        c12.append(("passed", .bool(c12ok)))
+        passed["C11"] = c11ok
+        passed["C12"] = c12ok
+        ck.append(("C11", .obj(c11)))
+        ck.append(("C12", .obj(c12)))
+    }
+
     // C9 and C10
-    let beta9 = opt.sidecar?["params"]?["beta_J"]?.double ?? CERT_BETA_J_DEFAULT
-    let jn9 = junction(A, beta9)
+    let jn9 = junction(A, CERT_BETA_J_DEFAULT)
     let sb9 = 1.0 / A.lambdaStds[0]
     let netExcess = (A.net(A.D) / An) / (sb9 * sb9)
     var c9: [(String, JSON)] = [("netExcess", .num(netExcess)), ("netExcessMax", .num(C9_NET_EXCESS)), ("bodyResidualMax", .num(C9_BODY_RESIDUAL))]
@@ -890,7 +959,7 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
 
     // author-geometry contribution (design 8.3): max in X_mat (269 normalisation) relative to normal
     if let (r0, r1) = A.root {
-        let lam269 = (A.net(A.M) / An).squareRoot()
+        let lam269 = (A.net(A.MS) / An).squareRoot()   // SSF-Q67: body-basis 269 normalization
         let l0 = A.lips[0], l1 = A.lips[1], k0 = A.knot[0], k1 = A.knot[1]
         func dist(_ B: [V2], _ i: Int, _ j: Int) -> Double { (B[i] - B[j]).norm }
         func axial(_ B: [V2]) -> Double { ((B[l0] + B[l1]) / 2 - (B[r0] + B[r1]) / 2).norm }
@@ -920,7 +989,7 @@ func certify(_ asset: JSON, _ opt: CertOptions) -> JSON {
         rp.append(("authorContribution", .obj(contrib)))
     }
 
-    let keys = ["C1", "C3", "C4", "C5", "C6"] + ["C7", "C8", "C9", "C10"].filter { passed[$0] != nil }
+    let keys = ["C1", "C3", "C4", "C5", "C6"] + ["C7", "C8", "C9", "C10", "C11", "C12"].filter { passed[$0] != nil }
     let all = keys.allSatisfy { passed[$0]! }
     var out: [(String, JSON)] = [("mode", .string(opt.mode)), ("checks", .obj(ck)), ("report", .obj(rp)), ("passedAll", .bool(all))]
     if gen { out.append(("passedAllWithC2", .bool(all && c2ok))) }

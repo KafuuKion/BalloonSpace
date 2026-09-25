@@ -52,6 +52,31 @@ from the sidecar; the sidecar's declared values must match them.
     1e-3 of sigma_n). The knot pair distance is the knot spring rest length (probe/AssetAdapter.swift:166-172);
   * deflated body: every boundary vertex with u < u_J - L_b (certifier's own neck frame on normal) is a
     sigma_b = 1/lambda_std similarity of normal (all pairwise distance ratios within 1e-3 of sigma_b).
+
+SSF-Q67 batch (2026-09-25; Q57 ruling, Q67, Q68; SSF design addendum "按Q67的max颈部项"; local-fill design 2.13, gate LF0b):
+  * M_SSF = max - maxNeckDisplacement (0 when the asset has no such field) is the source-flow max without the Q67 neck
+    term. C5 (max hole items, placement), C7 (hole law), C8 (net-area term) and the body scale of C6 read M_SSF; C1, C3,
+    C4, C6 (knot pairs) and C10 read the actual max.
+  * Design constants, never read from the sidecar: lambda fraction LAMBDA_FRACTION_DESIGN (Q68), rho_A =
+    (fraction lambda_max / lambda_std)^2, LREF = fraction lambda_max, S_B = sqrt(rho_A), sigma_n = 0.98, sigma_neck =
+    lambda_std^(-1/2), neck frame beta_J = 1.3, Lb_factor = 1.5, Lk_factor = 1.0. C7 and C8 use them;
+    frameConstantsAtDesignDefault (the sidecar declares the same six values) is part of C8 and C11.
+  * C11 (generator): Delta re-derived here in closed form (design_deflated with sigma_b -> S_B, sigma_neck ->
+    LREF sigma_neck, sigma_n -> S_B, minus the body-row similarity), against the asset's maxNeckDisplacement within
+    C11_TOL a1 per vertex.
+  * C12 (generator, gate LF0b): per-class triangle area stretch relative to the deflated key frame against LREF (body,
+    ears and stems, band, neck body), knot block (max/normal = S_B, body-basis 269 normalization 1, knot triangles bounded,
+    ramp between knot and neck), C1 chord ratio, upper-neck widths non-decreasing, no flare, turning increase and
+    absolute bound, chainJump against the proportional (M_SSF) baseline, body rows (hole-free shapes: body-basis 269
+    scale 1 within 1e-3 and a similarity of normal within 1e-3 a1; shapes with holes: report only), visibility e_L and
+    e_W of the 269 upper neck; hole rings, neck_main readings, the net area over M_SSF and the edges and triangles whose
+    stretch relative to deflated exceeds lambda_max reported only.
+  * Review fixes (task SSF-Q67-2026-09-25): in generator mode C11 and C12 run whenever the design has the neck term or
+    the asset carries maxNeckDisplacement, also without a sidecar; a missing sidecar fails C7 and C8 (and through
+    frameConstantsAtDesignDefault C11) instead of dropping them (S1). The former body term |sM - sMS| g269 is 0 whenever
+    C11 holds and is kept as a report (S4).
+  certify(..., design=dict(lambda_fraction=0.985, neck_max=False)) certifies the decision-274 round-2 assets as before
+  (no C11, C12).
 """
 import json
 import math
@@ -62,7 +87,18 @@ from areatable_replica import build as build_area_tables
 
 NFILL = 65
 SIGMA_N = 0.98          # design 3.1: deflated knot block similarity ratio
-RHO_A_FACTOR = 0.985    # design 3.1: rho_A = (0.985 lambda_max / lambda_std)^2
+LAMBDA_FRACTION_DESIGN = 0.995   # Q68 (decision 274 round 2: 0.985): rho_A = (fraction lambda_max / lambda_std)^2
+RHO_A_FACTOR = LAMBDA_FRACTION_DESIGN
+DESIGN_DEFAULT = dict(lambda_fraction=LAMBDA_FRACTION_DESIGN, neck_max=True)
+C11_TOL = 1e-3          # x a1, per boundary vertex
+# gate LF0b (local-fill design section 8, provisional values)
+LF0B_CLASS_TOL = dict(body=0.03, earStem=0.03, band=0.05, neck=0.10)
+# knotTriangleMax0985: the knot-triangle bound 1.40 of the design, set on the static measurements at fraction 0.985 (knot
+# stretch S_B / sigma_n = 1.34); the knot block follows S_B, so the bound is rescaled by fraction / 0.985 (Q68: the
+# tolerances computed at 0.985 are recomputed at the new fraction), 1.4142 at 0.995
+LF0B = dict(knotSimilarityTol=1e-3, knot269Tol=0.005, knotTriangleMax0985=1.40, c1MinChordRatio=0.5, flareMax=2.0,
+            turnIncreaseMaxDeg=30.0, turnAbsMaxDeg=110.0, chainJumpFactorMax=2.5, body269Tol=1e-3, visibilityMin=0.07,
+            bodyResidualTolA1=1e-3)
 C8_TOL = 1e-3
 BETA_J_DEFAULT = 1.3    # second round: junction at 1.3 x knot-block half-width
 C9_NET_EXCESS = 1.5
@@ -214,6 +250,11 @@ class Asset:
         self.D = np.array([[p['x'], p['y']] for p in kf['deflated']], float)
         self.N = np.array([[p['x'], p['y']] for p in kf['standard']], float)
         self.M = np.array([[p['x'], p['y']] for p in kf['max']], float)
+        # SSF-Q67: the Q67 neck term and the source-flow max without it (M_SSF)
+        self.hasNeckField = 'maxNeckDisplacement' in d
+        self.Dx = (np.array([[p['x'], p['y']] for p in d['maxNeckDisplacement']], float) if self.hasNeckField
+                   else np.zeros_like(self.M))
+        self.MS = self.M - self.Dx
         self.loops = d['loops']
         W = d['interior']['meanValueWeights']
         self.Wm = np.zeros((len(W), self.nb))
@@ -465,11 +506,335 @@ def junction(asset, beta_J, rule='neck', flank_rule=True):
                 u_k=float(np.min(u[kl])), u_r=float(max(u[r0], u[r1])))
 
 
+# ------------------------------------------------------------------ SSF-Q67: C11 (Delta in closed form) and C12 (LF0b)
+def point_in_polygon(pt, Q):
+    """even-odd rule"""
+    inside = False
+    n = len(Q)
+    for i in range(n):
+        a, b = Q[i], Q[(i + 1) % n]
+        if (a[1] > pt[1]) != (b[1] > pt[1]):
+            x = a[0] + (pt[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+            if pt[0] < x:
+                inside = not inside
+    return inside
+
+
+def upper_neck_domain(A):
+    """269 upper neck root -> shoulder on the normal key frame (candidate-face-only-neck-2026-09-23 domain口径): inward
+    axis -nozzle.axis, two arcs from the root pair away from the nozzle, shoulder = first axial level at which the width
+    reaches twice the root width (1e-4 m scan, then 60 bisections), sections at 25 / 50 / 75 % as fixed material points
+    (edge, weight) of the normal state."""
+    n = [L for L in A.loops if L['kind'] == 'outer'][0]['count']
+    P = A.N
+    r0, r1 = A.root
+    inward = -A.ax
+    rm = (P[r0] + P[r1]) / 2
+    wroot = float(np.linalg.norm(P[r0] - P[r1]))
+    left = [r0] + [(r0 - k) % n for k in range(1, n // 4)]
+    right = [r1] + [(r1 + k) % n for k in range(1, n // 4)]
+
+    def point(arc, s):
+        ss = [float((P[v] - rm) @ inward) for v in arc]
+        for k in range(len(arc) - 1):
+            a0, a1_ = ss[k], ss[k + 1]
+            if (a0 - s) * (a1_ - s) <= 0 and a1_ != a0:
+                return (arc[k], arc[k + 1], (a1_ - s) / (a1_ - a0))
+        return None
+
+    def width_at(s):
+        pl, pr = point(left, s), point(right, s)
+        if pl is None or pr is None:
+            return None
+        ql = pl[2] * P[pl[0]] + (1 - pl[2]) * P[pl[1]]
+        qr = pr[2] * P[pr[0]] + (1 - pr[2]) * P[pr[1]]
+        return float(np.linalg.norm(ql - qr))
+
+    lo, hi = 1e-6, None
+    s = 1e-4
+    while s < 0.2:
+        w = width_at(s)
+        if w is not None and w >= 2 * wroot:
+            hi = s
+            break
+        lo = s
+        s += 1e-4
+    if hi is None:
+        return None
+    for _ in range(60):
+        mid = 0.5 * (lo + hi)
+        w = width_at(mid)
+        if w is not None and w >= 2 * wroot:
+            hi = mid
+        else:
+            lo = mid
+    secs = [('root', ((r0, r0, 1.0), (r1, r1, 1.0)))]
+    for q, name in ((0.25, 'q25'), (0.5, 'q50'), (0.75, 'q75'), (1.0, 'shoulder')):
+        secs.append((name, (point(left, q * hi), point(right, q * hi))))
+    if any(a is None or b is None for _, (a, b) in secs):
+        return None
+    return dict(shoulder=hi, rootWidth=wroot, sections=secs)
+
+
+def upper_neck(X, dom):
+    mids, widths = [], {}
+    for name, (l, r) in dom['sections']:
+        ql = l[2] * X[l[0]] + (1 - l[2]) * X[l[1]]
+        qr = r[2] * X[r[0]] + (1 - r[2]) * X[r[1]]
+        mids.append((ql + qr) / 2)
+        widths[name] = float(np.linalg.norm(ql - qr))
+    return float(sum(np.linalg.norm(mids[k + 1] - mids[k]) for k in range(len(mids) - 1))), widths
+
+
+def neck_main(A, X):
+    """1.x scripts/dev/neck_main.swift: stations j = (lipA - j, lipB + j), midline polyline from the lip midpoint"""
+    n = [L for L in A.loops if L['kind'] == 'outer'][0]['count']
+    la, lb = A.noz['lips']
+    prev = (X[la] + X[lb]) / 2
+    run = 0.0
+    C, W = {}, {}
+    for j in range(1, 9):
+        a, b = (la - j) % n, (lb + j) % n
+        m = (X[a] + X[b]) / 2
+        run += float(np.linalg.norm(m - prev))
+        prev = m
+        C[j] = run
+        W[j] = float(np.linalg.norm(X[a] - X[b]))
+    return C, W
+
+
+def turning(A, X):
+    """exterior turning angle (rad) at every outer-loop vertex"""
+    L = [L for L in A.loops if L['kind'] == 'outer'][0]
+    B = X[L['start']:L['start'] + L['count']]
+    a = B - np.roll(B, 1, axis=0)
+    b = np.roll(B, -1, axis=0) - B
+    return np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(1))
+
+
+def chain_jump(A, X):
+    """largest ratio of the deflated-relative stretch of consecutive outer edges on the 12 edges from each knot vertex
+    away from the nozzle (collar, tie ramp, neck body, band)"""
+    n = [L for L in A.loops if L['kind'] == 'outer'][0]['count']
+    worst = 1.0
+    for start, step in ((A.noz['knot'][0], -1), (A.noz['knot'][1], 1)):
+        prev = None
+        v = start
+        for _ in range(12):
+            w = (v + step) % n
+            lam = float(np.linalg.norm(X[w] - X[v]) / np.linalg.norm(A.D[w] - A.D[v]))
+            if prev is not None:
+                worst = max(worst, lam / prev if lam > prev else prev / lam)
+            prev = lam
+            v = w
+    return worst
+
+
+def neck_checks(A, jn, ck, frac, An, XN, T):
+    """C11 and C12 of the SSF-Q67 design (see the file header). Returns (c11, c12)."""
+    nb = A.nb
+    lstd = sorted({c['lambdaStd'] for c in A.d['chambers']})[0]
+    lref = frac * A.d['lambdaMax']
+    SB = lref / lstd
+    sig_neck = lstd ** -0.5
+    c11 = dict(hasField=A.hasNeckField, lambdaRef=lref, S_B=SB, sigmaNeckMax=lref * sig_neck, tolA1=C11_TOL)
+    c12 = dict(lambdaRef=lref, S_B=SB, classTol=LF0B_CLASS_TOL, limits=LF0B)
+    if jn is None:
+        c11['passed'] = False
+        c12['passed'] = False
+        return c11, c12
+    FD = FRAME_DEFAULTS
+    Lb = FD['Lb_factor'] * 2 * jn['a1']
+    Lk = FD['Lk_factor'] * jn['h_k']
+    O, ax, pp = jn['O'], A.ax, A.pp
+    FM = design_deflated(A, jn, Lb, Lk, SB, SB, lref * sig_neck)
+    if FM is None:
+        c11['passed'] = False
+        c12['passed'] = False
+        return c11, c12
+    lo_b, lo_r = jn['uJ'] - Lb, jn['u_r'] - Lk
+    C = -(lref * sig_neck - SB) * _int_smooth(0.0, lo_b, Lb) - (SB - lref * sig_neck) * _int_smooth(0.0, lo_r, Lk)
+    R = A.N[:nb] - O
+    u, w = R @ ax, R @ pp
+    body = O + (SB * u + C)[:, None] * ax + (SB * w)[:, None] * pp
+    Dc = FM - body
+    dev = np.linalg.norm(A.Dx[:nb] - Dc, axis=1)
+    mag = np.linalg.norm(Dc, axis=1)
+    c11.update(maxDevRelA1=float(dev.max() / jn['a1']), maxDevAt=int(np.argmax(dev)), maxDev_mm=float(dev.max() * 1e3),
+               deltaMaxNorm_mm=float(mag.max() * 1e3), deltaNonzeroVertices=int(np.count_nonzero(mag > 1e-12)),
+               bodyAffineC=float(C))
+    c11['passed'] = bool(A.hasNeckField and dev.max() / jn['a1'] <= C11_TOL)
+
+    # ---- C12 = LF0b
+    XD, XM = A.mat(A.D), A.mat(A.M)
+    aD, aM = tri_area(XD, T), tri_area(XM, T)
+    cen = (XN[T[:, 0]] + XN[T[:, 1]] + XN[T[:, 2]]) / 3
+    cu, cw = (cen - O) @ ax, np.abs((cen - O) @ pp)
+    throats = [A.N[t['vertexIDs']] for t in A.d['throats'] if not t['isNozzle']]
+    a2, uJ, u_r = jn['a2'], jn['uJ'], jn['u_r']
+    cls = []
+    for k in range(len(T)):
+        if cu[k] >= u_r:
+            c = 'tie'
+        elif cu[k] > u_r - Lk and cw[k] <= a2:
+            c = 'ramp'
+        elif cu[k] >= uJ and cw[k] <= a2:
+            c = 'neck'
+        elif cu[k] > uJ - Lb and cw[k] <= a2:
+            c = 'band'
+        elif any(point_in_polygon(cen[k], Q) for Q in throats):
+            c = 'earStem'
+        else:
+            c = 'body'
+        cls.append(c)
+    cls = np.array(cls)
+    classes = {}
+    for c in ('body', 'earStem', 'band', 'neck', 'ramp', 'tie'):
+        m = cls == c
+        if not m.any():
+            continue
+        r = aM[m] / aD[m]
+        per = np.sqrt(np.where(r > 0, r, np.nan))
+        wgt = math.sqrt(aM[m].sum() / aD[m].sum())
+        classes[c] = dict(n=int(m.sum()), weighted=wgt, min=float(np.nanmin(per)) if np.isfinite(per).any() else None,
+                          max=float(np.nanmax(per)) if np.isfinite(per).any() else None, devFromLREF=wgt / lref - 1)
+    class_ok = all(abs(classes[c]['devFromLREF']) <= tol for c, tol in LF0B_CLASS_TOL.items() if c in classes)
+    c12['triangleClasses'] = classes
+    c12['classOK'] = bool(class_ok)
+    # knot block
+    kl = list(A.noz['knot']) + list(A.noz['lips'])
+    pairs = [(i, j) for a_, i in enumerate(kl) for j in kl[a_ + 1:]]
+    ratios = np.array([np.linalg.norm(A.M[i] - A.M[j]) / np.linalg.norm(A.N[i] - A.N[j]) for i, j in pairs])
+    g269 = math.sqrt(An / A.net(A.MS))
+    knot_sim = float(np.max(np.abs(ratios / SB - 1)))
+    knot269 = float(np.max(np.abs(ratios * g269 - 1)))
+    tie_max = classes['tie']['max'] if 'tie' in classes else None
+    ramp_ok = True
+    if 'ramp' in classes and 'tie' in classes and 'neck' in classes:
+        lo, hi = sorted((classes['tie']['weighted'], classes['neck']['weighted']))
+        ramp_ok = lo <= classes['ramp']['weighted'] <= hi
+    c12.update(knotPairRatios=ratios.tolist(), knotSimilarityDev=knot_sim, knot269BodyBasisDev=knot269,
+               knotTriangleMaxStretch=tie_max, rampBetweenKnotAndNeck=bool(ramp_ok))
+    tie_bound = LF0B['knotTriangleMax0985'] * frac / 0.985
+    c12['knotTriangleMaxBound'] = tie_bound
+    knot_ok = knot_sim <= LF0B['knotSimilarityTol'] and knot269 <= LF0B['knot269Tol'] and tie_max is not None \
+        and tie_max <= tie_bound and ramp_ok
+    # C1 chord ratio
+    c1r = ck['C1']['NM']['minChordAreaRatio']
+    c12['c1MinChordAreaRatioNM'] = c1r
+    # body similarity scale (outer vertices of the body rows u < u_J - L_b, normal -> max)
+    oL = [L for L in A.loops if L['kind'] == 'outer'][0]
+    oids = A.loop_ids(oL)
+    uo = (A.N[oids] - O) @ ax
+    bodyv = oids[uo < uJ - Lb]
+    sM, RM, tM = umeyama(A.N[bodyv], A.M[bodyv])
+    sMS = umeyama(A.N[bodyv], A.MS[bodyv])[0]
+    # review S4: M and M_SSF agree on the body rows whenever C11 holds, so |sM - sMS| g269 (body269DevFromSSF) is
+    # reported only. The gate compares with a target the certifier derives itself: without holes the source flow is a
+    # pure similarity on the body, so the body-basis 269 scale is 1 and the body rows are a similarity of normal; with
+    # holes the source-flow body is not similar (treble 0.998, donut 0.981) and the certifier has no closed form, report only
+    resM = np.linalg.norm((sM * (RM @ A.N[bodyv].T)).T + tM - A.M[bodyv], axis=1)
+    has_holes = any(L['kind'] == 'hole' for L in A.loops)
+    body_dev1 = abs(sM * g269 - 1)
+    body_res = float(resM.max() / jn['a1'])
+    c12.update(bodyScale=sM, bodyScaleSSF=sMS, bodyScale269=sM * g269, body269DevFromSSF=abs(sM * g269 - sMS * g269),
+               body269DevFromOne=body_dev1, bodySimilarityResidualRelA1=body_res, body269Gated=not has_holes)
+    body_ok = True if has_holes else (body_dev1 <= LF0B['body269Tol'] and body_res <= LF0B['bodyResidualTolA1'])
+    # upper neck (269 domain), visibility, waist and flare
+    dom = upper_neck_domain(A)
+    vis_ok = waist_ok = flare_ok = False
+    if dom is not None:
+        LN, WN = upper_neck(A.N, dom)
+        LM, WM = upper_neck(A.M, dom)
+        LS, WS = upper_neck(A.MS, dom)
+        names = [nm for nm, _ in dom['sections']]
+        eL = LM / LN / sM - 1
+        eW = {nm: WM[nm] / WN[nm] / sM - 1 for nm in names}
+        steps = [WM[names[k + 1]] / WM[names[k]] for k in range(len(names) - 1)]
+        g_root, g_q50 = WM['root'] / WN['root'] - 1, WM['q50'] / WN['q50'] - 1
+        flare = g_root / g_q50 if g_q50 > 0 else float('inf')
+        waist_ok = min(steps) >= 1.0
+        flare_ok = flare <= LF0B['flareMax']
+        vis_ok = eL >= LF0B['visibilityMin'] and eW['q50'] >= LF0B['visibilityMin']
+        c12['upperNeck'] = dict(shoulder_mm=dom['shoulder'] * 1e3, length_mm_N_M_MSSF=[LN * 1e3, LM * 1e3, LS * 1e3],
+                                widths_mm_N={k: v * 1e3 for k, v in WN.items()}, widths_mm_M={k: v * 1e3 for k, v in WM.items()},
+                                eL=eL, eW=eW, eL_MSSF=LS / LN / sMS - 1, eW_q50_MSSF=WS['q50'] / WN['q50'] / sMS - 1,
+                                widthStepRatios=steps, rootGrowthOverQ50Growth=flare)
+    else:
+        c12['upperNeck'] = None
+    c12.update(waistOK=bool(waist_ok), flareOK=bool(flare_ok), visibilityOK=bool(vis_ok))
+    # turning of the neck vertices (neck set and the band / ramp / neck rows, knot and lip points excluded)
+    thN, thM = turning(A, A.N), turning(A, A.M)
+    tie4 = set(kl)
+    ow = np.abs((A.N[oids] - O) @ pp)
+    nv = sorted((set(jn['neck']) | {int(v) for v, uu, ww in zip(oids, uo, ow) if uu > uJ - Lb and ww <= a2}) - tie4)
+    nv = [v - oL['start'] for v in nv if oL['start'] <= v < oL['start'] + oL['count']]
+    inc = float(np.degrees(np.max(np.abs(thM[nv]) - np.abs(thN[nv]))))
+    absmax = float(np.degrees(np.max(np.abs(thM[nv]))))
+    c12.update(neckTurningVertices=len(nv), turnIncreaseMaxDeg=inc, turnAbsMaxDeg=absmax,
+               turnAbsMaxDegNormal=float(np.degrees(np.max(np.abs(thN[nv])))),
+               turnChangeMaxDeg=float(np.degrees(np.max(np.abs(thM[nv] - thN[nv])))))
+    turn_ok = inc <= LF0B['turnIncreaseMaxDeg'] and absmax <= LF0B['turnAbsMaxDeg']
+    cjM, cjS = chain_jump(A, A.M), chain_jump(A, A.MS)
+    c12.update(chainJump=cjM, chainJumpProportional=cjS, chainJumpRatio=cjM / cjS)
+    cj_ok = cjM <= LF0B['chainJumpFactorMax'] * cjS
+    # reports: neck_main, hole rings, area
+    CN, WNm = neck_main(A, A.N)
+    CM, WMm = neck_main(A, A.M)
+    c12['neckMain'] = dict(eL=CM[8] / CN[8] / sM - 1, eW={j: WMm[j] / WNm[j] / sM - 1 for j in (2, 3, 4, 5, 6, 8)})
+    holes = []
+    for L in A.loops:
+        if L['kind'] != 'hole':
+            continue
+        ids = A.loop_ids(L)
+        nx = np.roll(ids, -1)
+        lD = np.linalg.norm(A.D[nx] - A.D[ids], axis=1).sum()
+        lS = np.linalg.norm(A.N[nx] - A.N[ids], axis=1).sum()
+        lM = np.linalg.norm(A.M[nx] - A.M[ids], axis=1).sum()
+        holes.append(dict(start=L['start'], edgeStretchStd=lS / lD, edgeStretchMax=lM / lD, overLREF=lM / lD / lref))
+    c12['holeRings'] = holes
+    # review S5 (report only): edge and triangle stretch relative to deflated against lambda_max
+    lmax = A.d['lambdaMax']
+    # (no argmax index: many edges sit at LREF to round-off, the index of the largest would be round-off noise)
+    over_e, emax = [], 0.0
+    for L in A.loops:
+        ids = A.loop_ids(L)
+        for k in range(len(ids)):
+            i, j = int(ids[k]), int(ids[(k + 1) % len(ids)])
+            lam = float(np.linalg.norm(A.M[j] - A.M[i]) / np.linalg.norm(A.D[j] - A.D[i]))
+            emax = max(emax, lam)
+            if lam > lmax:
+                over_e.append(dict(edge=i, to=j, loop=L['kind'], stretch=lam, overLambdaMax=lam / lmax - 1,
+                                   neckDeltaNonzero=bool(np.linalg.norm(A.Dx[i]) > 1e-12 or np.linalg.norm(A.Dx[j]) > 1e-12)))
+    tri_l = np.sqrt(np.where(aM / aD > 0, aM / aD, 0.0))
+    over_t = {c: int(np.sum((cls == c) & (tri_l > lmax))) for c in ('body', 'earStem', 'band', 'neck', 'ramp', 'tie')
+              if (cls == c).any()}
+    c12['overLambdaMax'] = dict(lambdaMax=lmax, edgeStretchMax=emax,
+                                edgeStretchMaxOverLambdaMax=emax / lmax, edgesOver=over_e,
+                                triangleStretchMax=float(tri_l.max()), triangleStretchMaxOverLambdaMax=float(tri_l.max() / lmax),
+                                trianglesOverByClass=over_t,
+                                triangleStretchMaxByClass={c: float(tri_l[cls == c].max()) for c in over_t})
+    c12['netAreaOverMSSF'] = A.net(A.M) / A.net(A.MS)
+    c12['c1OK'] = bool(c1r >= LF0B['c1MinChordRatio'])
+    c12['knotOK'] = bool(knot_ok)
+    c12['turnOK'] = bool(turn_ok)
+    c12['chainJumpOK'] = bool(cj_ok)
+    c12['body269OK'] = bool(body_ok)
+    c12['passed'] = bool(class_ok and knot_ok and c12['c1OK'] and waist_ok and flare_ok and turn_ok and cj_ok
+                         and c12['body269OK'] and vis_ok)
+    return c11, c12
+
+
 # ------------------------------------------------------------------ main entry
-def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=None, advected=None):
+def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=None, advected=None, design=None):
     """asset_src: path or dict. sidecar: generator sidecar dict (generator mode). reference: normal-compile asset (path or
     dict) used for the 'other fields unchanged' and C6 index/role comparison. advected: optional dict with generator
-    passive-run interior points for the report-only comparison."""
+    passive-run interior points for the report-only comparison. design: dict(lambda_fraction, neck_max), default
+    DESIGN_DEFAULT (the SSF-Q67 design); never taken from the sidecar."""
+    dz = dict(DESIGN_DEFAULT)
+    if design:
+        dz.update(design)
+    frac = dz['lambda_fraction']
     A = Asset(asset_src)
     nb = A.nb
     out = dict(mode=mode, checks={}, report={})
@@ -555,10 +920,10 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         for P0, P1 in ((A.D, A.N), (A.N, A.M)):
             q = poly_area_quadratic(P0[ids], P1[ids])
             mins.append(quad_min(*(s * np.array(q)), end0=s * shoelace(P0[ids]), end1=s * shoelace(P1[ids])))
-        hm = abs(shoelace(A.M[ids]))
+        hm = abs(shoelace(A.MS[ids]))
         hd = abs(shoelace(A.D[ids]))
-        sN, sM = pca_std(A.N[ids]), pca_std(A.M[ids])
-        gN, gM = ring_gap(A.N, ids), ring_gap(A.M, ids)
+        sN, sM = pca_std(A.N[ids]), pca_std(A.MS[ids])
+        gN, gM = ring_gap(A.N, ids), ring_gap(A.MS, ids)
         pos = bool(min(mins) > 1e-9 * hn)   # strictly positive up to 1e-9 of the normal hole area (round-off)
         area_pos &= pos
         hole_rep.append(dict(start=L['start'], holeRatio_D=hd / hn, holeRatio_M=hm / hn, minPathArea_mm2=min(mins) * 1e6,
@@ -570,12 +935,12 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
     oL0 = [L for L in A.loops if L['kind'] == 'outer'][0]
     outerN = abs(shoelace(A.N[A.loop_ids(oL0)]))
     lstd0 = sorted({c['lambdaStd'] for c in A.d['chambers']})[0]
-    rhoA0 = (RHO_A_FACTOR * A.d.get('lambdaMax', float('nan')) / lstd0) ** 2
+    rhoA0 = (frac * A.d.get('lambdaMax', float('nan')) / lstd0) ** 2
     for h, L in zip(hole_rep, holes):
         f = abs(shoelace(A.N[A.loop_ids(L)])) / outerN
         h['holeShare_N'] = f
         h['rhoTube'] = rho_tube(f, rhoA0)
-        H0, H1 = A.N[A.loop_ids(L)], A.M[A.loop_ids(L)]
+        H0, H1 = A.N[A.loop_ids(L)], A.MS[A.loop_ids(L)]
         if abs(shoelace(H1)) > 1e-9 * abs(shoelace(H0)) and np.sign(shoelace(H1)) == np.sign(shoelace(H0)):
             with np.errstate(all='ignore'):
                 m0, m1 = area_moment_std(H0), area_moment_std(H1)
@@ -604,11 +969,11 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         cmat = ((XN[T[:, 0]] + XN[T[:, 1]] + XN[T[:, 2]]) / 3.0 * aNs[:, None]).sum(0) / aNs.sum()
         esc = math.exp(0.5 * sidecar['s_m'])
         oidsU = A.loop_ids(oL0)
-        sU, RU, tU = umeyama(A.N[oidsU], A.M[oidsU])
+        sU, RU, tU = umeyama(A.N[oidsU], A.MS[oidsU])
         place_ok = True
         for h, L in zip(hole_rep, holes):
             ids = A.loop_ids(L)
-            cN, cM = poly_centroid(A.N[ids]), poly_centroid(A.M[ids])
+            cN, cM = poly_centroid(A.N[ids]), poly_centroid(A.MS[ids])
             size = math.sqrt(abs(shoelace(A.N[ids])))
             dev = float(np.linalg.norm(cM - (cmat + esc * (cN - cmat))) / size)
             devU = float(np.linalg.norm(cM - (sU * (RU @ cN) + tU)) / size)
@@ -634,7 +999,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         roles_ok = roles_ok and R.noz == A.noz and R.root == A.root
     kl = list(A.noz['knot']) + list(A.noz['lips'])
     pairs = [(i, j) for a_, i in enumerate(kl) for j in kl[a_ + 1:]]
-    body = math.sqrt(A.net(A.M) / An)
+    body = math.sqrt(A.net(A.MS) / An)     # SSF-Q67: body scale of M_SSF (the knot block follows the body, not the neck)
     ratios = np.array([np.linalg.norm(A.M[i] - A.M[j]) / np.linalg.norm(A.N[i] - A.N[j]) for i, j in pairs])
     sim_dev = float(np.max(np.abs(ratios / body - 1)))
     order = {}
@@ -668,19 +1033,24 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             diff.append('keyset')
         rp['fieldsChangedVersusNormal'] = diff
 
-    # C7 (generator only)
+    # C7 (generator only). Review S1: in generator mode a missing sidecar fails C7 and C8 (their declared constants cannot
+    # be checked) instead of dropping them, and C11 and C12 run without it (they read no sidecar constant)
+    jn = junction(A, FRAME_DEFAULTS['beta_J']) if mode == 'generator' else None
+    if mode == 'generator' and sidecar is None:
+        ck['C7'] = dict(passed=False, sidecarMissing=True, junctionFound=jn is not None)
+        ck['C8'] = dict(passed=False, sidecarMissing=True, frameConstantsAtDesignDefault=False)
     if mode == 'generator' and sidecar is not None:
-        jn = junction(A, sidecar['params']['beta_J'])
-        c7 = dict(junctionFound=jn is not None)
+        FD = FRAME_DEFAULTS
+        c7 = dict(junctionFound=jn is not None, frameConstants='design defaults')
         if jn is not None:
             R_ = XN - jn['O']
             u = R_ @ A.ax
             w = np.abs(R_ @ A.pp)
-            Lk7 = sidecar['params'].get('Lk_factor', 1.0) * jn['h_k']
+            Lk7 = FD['Lk_factor'] * jn['h_k']
             c7['slabContamination'] = int(np.sum((u > jn['uJ']) & (w > jn['a2'])))
             c7['slabContaminationAtWalkJunction'] = int(np.sum((u > jn['uJ_walk']) & (w > jn['a2'])))
             c7['neckFlanked'] = bool(jn['uJ'] >= jn['u_r'] - Lk7)
-            Lb = sidecar['params']['Lb_factor'] * 2 * jn['a1']
+            Lb = FD['Lb_factor'] * 2 * jn['a1']
             c7['bandLateralPoints'] = int(np.sum((u > jn['uJ'] - Lb) & (u <= jn['uJ']) & (w > jn['a2'])))
             c7['uJ_mm'] = jn['uJ'] * 1e3
             c7['uJ_walk_mm'] = jn['uJ_walk'] * 1e3
@@ -702,9 +1072,11 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         lam_ok = len(lstd) == 1 and 'lambdaMax' in A.d
         c8 = dict(lambdaStd=lstd, lambdaMax=A.d.get('lambdaMax'))
         if lam_ok:
-            rho_A = (RHO_A_FACTOR * A.d['lambdaMax'] / lstd[0]) ** 2
+            rho_A = (frac * A.d['lambdaMax'] / lstd[0]) ** 2
             sig_b = 1.0 / lstd[0]
-            netM = A.net(A.M) / An
+            netM = A.net(A.MS) / An           # SSF-Q67: M_SSF = max - maxNeckDisplacement
+            c8['netRatio_Mactual'] = A.net(A.M) / An
+            c8['lambdaFraction'] = frac
             sig_neck = lstd[0] ** -0.5
             c8.update(rho_A=rho_A, sigma_b=sig_b, sigma_n=SIGMA_N, sigma_neck=sig_neck, netRatio_M=netM, netRatioRelDev=abs(netM / rho_A - 1))
             c8['declaredMatchesDesign'] = bool(abs(sidecar['rho_A'] - rho_A) <= 1e-12 * rho_A and abs(sidecar['sigma_b'] - sig_b) <= 1e-12
@@ -713,11 +1085,11 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             kl8 = list(A.noz['knot']) + list(A.noz['lips'])
             c8['knotBlockSimilarityDev'] = pair_ratio_dev(A.N, A.D, kl8, SIGMA_N)
             if jn is not None:
-                Lb = sidecar['params']['Lb_factor'] * 2 * jn['a1']
+                Lb = FD['Lb_factor'] * 2 * jn['a1']
                 uN = (A.N - jn['O']) @ A.ax
                 wN = np.abs((A.N - jn['O']) @ A.pp)
                 body = np.nonzero(uN < jn['uJ'] - Lb)[0]
-                Lk = sidecar['params'].get('Lk_factor', 1.0) * jn['h_k']
+                Lk = FD['Lk_factor'] * jn['h_k']
                 core = [v for v in jn['neck'] if v not in kl8 and jn['uJ'] <= uN[v] <= jn['u_r'] - Lk and wN[v] <= jn['a1']]
                 c8['nozzleRegionSimilarityDev'] = pair_ratio_dev(A.N, A.D, A.noz['vertices'], SIGMA_N)
                 c8['bodyVertices'] = int(len(body))
@@ -745,8 +1117,12 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
                 c8['neckBodySimilarityDev'] = None
                 c8['designMapDev'] = None
             prm8 = sidecar['params']
-            c8['frameConstantsAtDesignDefault'] = bool(all(abs(prm8.get(k, v) - v) < 1e-12 for k, v in FRAME_DEFAULTS.items()))
-            c8['passed'] = bool(c8['declaredMatchesDesign'] and c8['netRatioRelDev'] < C8_TOL
+            declared_frame = dict({k: prm8.get(k, v) for k, v in FRAME_DEFAULTS.items()}, sigma_n=prm8.get('sigma_n', float('nan')),
+                                  sigma_neck=sidecar.get('sigma_neck', float('nan')), lambda_fraction=prm8.get('lambda_fraction', 0.985))
+            design_frame = dict(FRAME_DEFAULTS, sigma_n=SIGMA_N, sigma_neck=sig_neck, lambda_fraction=frac)
+            c8['frameConstantsDeclared'] = declared_frame
+            c8['frameConstantsAtDesignDefault'] = bool(all(abs(declared_frame[k] - v) < 1e-12 for k, v in design_frame.items()))
+            c8['passed'] = bool(c8['declaredMatchesDesign'] and c8['frameConstantsAtDesignDefault'] and c8['netRatioRelDev'] < C8_TOL
                                 and c8['knotBlockSimilarityDev'] is not None and c8['knotBlockSimilarityDev'] < C8_TOL
                                 and c8['neckBodySimilarityDev'] is not None and c8['neckBodySimilarityDev'] < C8_TOL
                                 and c8['bodySimilarityDev'] is not None and c8['bodySimilarityDev'] < C8_TOL
@@ -755,8 +1131,18 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
             c8['passed'] = False
         ck['C8'] = c8
 
+    # C11 and C12 (generator only, SSF-Q67 design): required whenever the design has the neck term or the asset carries
+    # maxNeckDisplacement, with or without a sidecar (review S1)
+    if mode == 'generator' and (dz['neck_max'] or A.hasNeckField):
+        c11, c12 = neck_checks(A, jn, ck, frac, An, XN, T)
+        c11['sidecarMissing'] = sidecar is None
+        c11['frameConstantsAtDesignDefault'] = bool(ck['C8'].get('frameConstantsAtDesignDefault', False))
+        c11['passed'] = bool(c11['passed'] and c11['frameConstantsAtDesignDefault'])
+        ck['C11'] = c11
+        ck['C12'] = c12
+
     # C9 deflated recognisability (generator gate, reported in both modes) and C10 max outer bigger (generator gate)
-    jn9 = junction(A, sidecar['params']['beta_J'] if sidecar else BETA_J_DEFAULT)
+    jn9 = junction(A, BETA_J_DEFAULT)
     lstd9 = sorted({c['lambdaStd'] for c in A.d['chambers']})[0]
     sb9 = 1.0 / lstd9
     c9 = dict(netExcess=float((A.net(A.D) / An) / sb9 ** 2), netExcessMax=C9_NET_EXCESS, bodyResidualMax=C9_BODY_RESIDUAL)
@@ -820,7 +1206,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         rp['advected'] = advected
 
     # author-geometry contribution (section 8.3), max in X_mat (269 normalisation) relative to normal
-    lam269 = math.sqrt(A.net(A.M) / An)
+    lam269 = math.sqrt(A.net(A.MS) / An)     # SSF-Q67: body-basis 269 normalization (the table without the neck term)
 
     def dist(B, i, j):
         return float(np.linalg.norm(B[i] - B[j]))
@@ -846,7 +1232,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
                                  lipWidth=dist(A.D, l0, l1) / dist(A.N, l0, l1), neckSpecAxial=axial(A.D) / axial(A.N)),
                    mm_N=dict(rootWidth=dist(A.N, r0, r1) * 1e3, knotWidth=dist(A.N, k0, k1) * 1e3, lipWidth=dist(A.N, l0, l1) * 1e3,
                              neckSpecAxial=axial(A.N) * 1e3))
-    jn = junction(A, sidecar['params']['beta_J'] if sidecar else BETA_J_DEFAULT)
+    jn = junction(A, BETA_J_DEFAULT)
     if jn is not None:
         def span(B):
             v = B[jn['neck']]
@@ -856,7 +1242,7 @@ def certify(asset_src, mode='generator', sidecar=None, reference=None, sigma_b=N
         contrib['upperNeck'] = span(A.M) / span(A.N) / lam269
     rp['authorContribution'] = contrib
 
-    keys = ['C1', 'C3', 'C4', 'C5', 'C6'] + [k for k in ('C7', 'C8', 'C9', 'C10') if k in ck]
+    keys = ['C1', 'C3', 'C4', 'C5', 'C6'] + [k for k in ('C7', 'C8', 'C9', 'C10', 'C11', 'C12') if k in ck]
     out['passedAll'] = bool(all(ck[k]['passed'] for k in keys))
     if mode == 'generator':
         out['passedAllWithC2'] = bool(out['passedAll'] and ck['C2']['allPositive'])

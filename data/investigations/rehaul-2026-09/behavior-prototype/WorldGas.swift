@@ -34,6 +34,9 @@ struct GasMeshFile: Decodable {
     let keyframes: Keyframes
     let chambers: [Chamber]
     let throats: [Throat]
+    /// SSF-Q67 assets: the Q67 neck term of the max key frame (M_SSF = max - maxNeckDisplacement); absent in legacy and
+    /// decision-274 round-2 assets.
+    var maxNeckDisplacement: [Point]? = nil
 }
 
 enum WorldGasRegistrationError: Error, Equatable {
@@ -129,6 +132,12 @@ struct WorldGasRegistration: Sendable {
         guard deflated.count == file.vertexCount, standard.count == file.vertexCount, maxFrame.count == file.vertexCount else {
             throw WorldGasRegistrationError.invalidAsset("keyframe size")
         }
+        // SSF-Q67 (local-fill design 2.13, gate LF0c): the pressure side reads the chamber area without the neck term
+        var stretchMax: [Vec2]? = nil
+        if let delta = file.maxNeckDisplacement {
+            guard delta.count == file.vertexCount else { throw WorldGasRegistrationError.invalidAsset("maxNeckDisplacement size") }
+            stretchMax = zip(maxFrame, delta).map { Vec2(x: $0.0.x - $0.1.x, y: $0.0.y - $0.1.y) }
+        }
         // Ring successor and predecessor as 1.x SoftBalloon.init.
         var next = Array(repeating: -1, count: file.vertexCount)
         var prev = Array(repeating: -1, count: file.vertexCount)
@@ -212,7 +221,8 @@ struct WorldGasRegistration: Sendable {
         let response = P3ChamberResponse(
             chamberArea: chamberCurve,
             targetArea: P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: maxFrame, loops: allLoops),
-            deflatedArea: chamberDeflated, perimeter0: chamberL0, thicknessScale: chamberThickness, volumeModel: chamberModel, law: law
+            deflatedArea: chamberDeflated, perimeter0: chamberL0, thicknessScale: chamberThickness, volumeModel: chamberModel, law: law,
+            stretchArea: stretchMax.map { P3KeyframeAreaCurve(deflated: deflated, normal: standard, max: $0, loops: [c.vertexIDs]) }
         )
         // 1.x maxMolesPerChamber: molesForEquilibrium at lambda = maxLambdaFraction * lambda_max on the reference geometry.
         let fraction = c.maxLambdaFraction ?? (c.kind == "ringSector" ? 0.9 : 0.985)

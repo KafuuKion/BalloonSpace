@@ -1,0 +1,123 @@
+{
+ "generator": "ssf-swift (SSFGenerator.swift)",
+ "normalSource": "~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-ssf-q67-2026-09-25/Resources/meshes/bunny.balloonmesh",
+ "params": {
+  "rho_H": 0.72,
+  "beta_J": 1.3,
+  "Lb_factor": 1.5,
+  "rk4_steps": 240,
+  "chi_factor": 1.5,
+  "sigma_n": 0.98,
+  "sigma_neck": 0.4792272870475122,
+  "sink": true,
+  "hole_flow": "neumann",
+  "tube": true,
+  "bem_sub": 1,
+  "frame": "neck",
+  "hole_slip": "none",
+  "Lk_factor": 1.0,
+  "flank_rule": true,
+  "knot_ramp": "below_root",
+  "lambda_fraction": 0.995,
+  "neck_max": true,
+  "rest_edges": "deflated",
+  "port_totalHoleShare": true,
+  "port_kappaFromCorrectedSm": true
+ },
+ "rho_A": 1.760044444444445,
+ "lambdaFraction": 0.995,
+ "lambdaRef": 5.776685714285714,
+ "S_B": 1.3266666666666669,
+ "sigma_b": 0.22965879265091868,
+ "sigma_neck": 0.4792272870475122,
+ "kappa": [],
+ "kappa0": [],
+ "s_m0": 0.5653390612564736,
+ "s_m": 0.5653390612564814,
+ "holeShare": [],
+ "holeShareForTube": [],
+ "rhoTube": [],
+ "rhoHEff": [],
+ "netRatioMax": 1.8626124890150564,
+ "netRatioMaxSSF": 1.7600444444444447,
+ "holeRatioMax": [],
+ "lambdaCheck": {
+  "lambdaMax": 5.805714285714285,
+  "chamberLambdaStd": [
+   4.354285714285713
+  ],
+  "matchesGlobal": true
+ },
+ "knot": {
+  "u_k": -0.00198627141683827,
+  "u_r": -0.006289613418159479,
+  "h_k": 0.008505497902300652,
+  "k0": [
+   0.2982561484855345,
+   -0.4781197218809729
+  ],
+  "k_final": [
+   0.2983174583834973,
+   -0.5493540744417568
+  ],
+  "c": [
+   0.29806846512442436,
+   -0.2600553773071431
+  ]
+ },
+ "neck": {
+  "frame": "neck",
+  "O": [
+   0.2989801104965577,
+   -0.47938203128678797
+  ],
+  "uJ": -0.04408787090363131,
+  "a1": 0.011045998658850364,
+  "a2": 0.02209199731770073,
+  "Lb": 0.03313799597655109,
+  "hwr": 0.005236194826101414,
+  "h_k": 0.009229459913323856,
+  "u_k": -0.0032485808226533353,
+  "u_r": -0.007551922823974544,
+  "Lk": 0.009229459913323856,
+  "uJ_walk": -0.04408787090363131,
+  "u_flank": null,
+  "neckVertices": [
+   93,
+   94,
+   95,
+   0,
+   1,
+   2,
+   92,
+   91,
+   3,
+   4
+  ]
+ },
+ "neckMax": {
+  "S_B": 1.3266666666666669,
+  "lambdaRef": 5.776685714285714,
+  "sigmaNeckMax": 2.7683454229832627,
+  "bodyRowU": -0.0772258668801824,
+  "bodyAffineC": -0.06990731445681925,
+  "nonzeroVertices": 20,
+  "maxNorm": 0.06990731445681925,
+  "knotBlockDelta": [
+   0.0,
+   -0.06990731445681925
+  ]
+ },
+ "restEdges": {
+  "rule": "deflated key frame edge, knot-block edges kept",
+  "keptEdges": [
+   0,
+   1,
+   93,
+   94,
+   95
+  ],
+  "maxRatioToCompiled": 2.7570949926132746,
+  "minRatioToCompiled": 0.8236939360112341
+ }
+}

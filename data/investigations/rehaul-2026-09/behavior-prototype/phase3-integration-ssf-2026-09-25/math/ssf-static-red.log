@@ -1,0 +1,78 @@
+R-LF13 round python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.524 band -0.297 knot 1.327 eL -0.000 eW -0.000 C8dev 2.22e-16 C11 6.90e+00
+R-LF13 notes python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.521 band -0.273 knot 1.327 eL -0.000 eW +0.000 C8dev 2.22e-16 C11 4.13e+00
+R-LF13 bunny python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.536 band -0.296 knot 1.327 eL +0.000 eW +0.000 C8dev 7.77e-16 C11 6.33e+00
+R-LF13 heart python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.523 band -0.276 knot 1.327 eL +0.000 eW +0.000 C8dev 4.44e-16 C11 5.93e+00
+R-LF13 treble python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.538 band -0.219 knot 1.327 eL +0.003 eW +0.002 C8dev 8.24e-10 C11 5.60e+00
+R-LF13 rabbit-cookie python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.547 band -0.267 knot 1.327 eL +0.000 eW +0.000 C8dev 1.11e-16 C11 3.88e+00
+R-LF13 donut python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.531 band -0.270 knot 1.327 eL +0.036 eW +0.003 C8dev 1.67e-09 C11 5.32e+00
+R-LF13b round python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.208 band -0.116 knot 1.327 eL +0.589 eW +0.669 C8dev 4.44e-16 C11 2.65e+00
+R-LF13b notes python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.200 band -0.098 knot 1.327 eL +0.476 eW +0.506 C8dev 2.22e-16 C11 1.59e+00
+R-LF13b bunny python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.236 band -0.106 knot 1.327 eL +0.590 eW +0.662 C8dev 7.77e-16 C11 2.43e+00
+R-LF13b heart python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.206 band -0.106 knot 1.327 eL +0.560 eW +0.600 C8dev 4.44e-16 C11 2.28e+00
+R-LF13b treble python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.242 band -0.068 knot 1.327 eL +0.529 eW +0.459 C8dev 8.24e-10 C11 2.15e+00
+R-LF13b rabbit-cookie python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.261 band -0.088 knot 1.327 eL +0.401 eW +0.465 C8dev 1.11e-16 C11 1.49e+00
+R-LF13b donut python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.222 band -0.096 knot 1.327 eL +0.614 eW +0.686 C8dev 1.67e-09 C11 2.04e+00
+R-LF13c round python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.429 band -0.245 knot 1.327 eL +0.176 eW +0.200 C8dev 4.44e-16 C11 5.63e+00
+R-LF13c notes python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.425 band -0.221 knot 1.327 eL +0.142 eW +0.151 C8dev 2.22e-16 C11 3.37e+00
+R-LF13c bunny python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.446 band -0.240 knot 1.327 eL +0.176 eW +0.198 C8dev 7.77e-16 C11 5.16e+00
+R-LF13c heart python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.428 band -0.227 knot 1.327 eL +0.167 eW +0.179 C8dev 4.44e-16 C11 4.83e+00
+R-LF13c treble python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.450 band -0.173 knot 1.327 eL +0.160 eW +0.139 C8dev 8.24e-10 C11 4.57e+00
+R-LF13c rabbit-cookie python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.462 band -0.213 knot 1.327 eL +0.120 eW +0.139 C8dev 1.11e-16 C11 3.17e+00
+R-LF13c donut python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.438 band -0.218 knot 1.327 eL +0.209 eW +0.207 C8dev 1.67e-09 C11 4.34e+00
+R-LF13d round python ['C6', 'C11', 'C12'] swift ['C6', 'C11', 'C12'] red neck -0.000 band +0.000 knot 5.661 eL +1.349 eW +1.087 C8dev 4.44e-16 C11 5.13e+00
+R-LF13d notes python ['C6', 'C11', 'C12'] swift ['C6', 'C11', 'C12'] red neck +0.000 band -0.000 knot 5.661 eL +1.723 eW +1.618 C8dev 2.22e-16 C11 4.66e+00
+R-LF13d bunny python ['C6', 'C11', 'C12'] swift ['C6', 'C11', 'C12'] red neck +0.000 band -0.000 knot 5.661 eL +1.348 eW +1.111 C8dev 8.88e-16 C11 5.45e+00
+R-LF13d heart python ['C6', 'C11', 'C12'] swift ['C6', 'C11', 'C12'] red neck +0.000 band -0.000 knot 5.661 eL +1.443 eW +1.313 C8dev 4.44e-16 C11 4.65e+00
+R-LF13d treble python ['C6', 'C11', 'C12'] swift ['C5', 'C6', 'C11', 'C12'] red neck -0.000 band +0.000 knot 5.661 eL +1.572 eW +1.789 C8dev 8.24e-10 C11 6.08e+00
+R-LF13d rabbit-cookie python ['C6', 'C11', 'C12'] swift ['C6', 'C11', 'C12'] red neck -0.000 band -0.000 knot 5.661 eL +1.969 eW +1.754 C8dev 1.11e-16 C11 4.80e+00
+R-LF13d donut python ['C6', 'C11', 'C12'] swift ['C5', 'C6', 'C11', 'C12'] red neck -0.000 band +0.001 knot 5.661 eL +1.485 eW +1.111 C8dev 1.67e-09 C11 4.63e+00
+R-LF13e round python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.007 band +0.004 knot 1.327 eL +1.088 eW +1.087 C8dev 4.44e-16 C11 8.56e-01
+R-LF13e notes python ['C11', 'C12'] swift ['C11', 'C12'] red neck +0.000 band +0.011 knot 1.327 eL +1.092 eW +0.941 C8dev 2.22e-16 C11 5.98e-01
+R-LF13e bunny python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.032 band +0.012 knot 1.327 eL +1.089 eW +1.087 C8dev 5.55e-16 C11 6.41e-01
+R-LF13e heart python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.005 band +0.006 knot 1.327 eL +1.088 eW +1.087 C8dev 4.44e-16 C11 7.09e-01
+R-LF13e treble python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.038 band +0.022 knot 1.327 eL +1.094 eW +0.894 C8dev 8.24e-10 C11 6.64e-01
+R-LF13e rabbit-cookie python ['C11', 'C12'] swift ['C11', 'C12'] red neck -0.055 band +0.018 knot 1.327 eL +1.093 eW +1.019 C8dev 1.11e-16 C11 7.13e-01
+R-LF13e donut python ['C11', 'C12'] swift ['C5', 'C11', 'C12'] red neck -0.020 band +0.012 knot 1.327 eL +1.146 eW +1.111 C8dev 1.67e-09 C11 7.56e-01
+R-LF13f round python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck -0.000 band +0.003 knot 1.327 eL +1.088 eW +1.087 C8dev 4.44e-16 C11 8.56e-01
+R-LF13f notes python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck +0.000 band +0.007 knot 1.327 eL +1.092 eW +0.941 C8dev 2.22e-16 C11 5.98e-01
+R-LF13f bunny python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck +0.000 band +0.008 knot 1.327 eL +1.089 eW +1.087 C8dev 5.55e-16 C11 6.41e-01
+R-LF13f heart python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck +0.000 band +0.004 knot 1.327 eL +1.088 eW +1.087 C8dev 4.44e-16 C11 7.09e-01
+R-LF13f treble python ['C8', 'C11', 'C12'] swift ['C5', 'C8', 'C11', 'C12'] red neck -0.000 band +0.014 knot 1.327 eL +1.094 eW +0.894 C8dev 8.24e-10 C11 6.64e-01
+R-LF13f rabbit-cookie python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck +0.000 band +0.009 knot 1.327 eL +1.093 eW +1.019 C8dev 1.11e-16 C11 7.13e-01
+R-LF13f donut python ['C8', 'C11', 'C12'] swift ['C5', 'C8', 'C11', 'C12'] red neck -0.000 band +0.008 knot 1.327 eL +1.146 eW +1.111 C8dev 1.67e-09 C11 7.56e-01
+R-LF13g round python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck -0.021 band +0.008 knot 1.327 eL -0.000 eW -0.000 C8dev 2.22e-16 C11 6.90e+00
+R-LF13g notes python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck -0.000 band +0.019 knot 1.327 eL -0.000 eW +0.000 C8dev 2.22e-16 C11 4.13e+00
+R-LF13g bunny python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck -0.091 band +0.019 knot 1.327 eL +0.000 eW +0.000 C8dev 7.77e-16 C11 6.33e+00
+R-LF13g heart python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck -0.016 band +0.010 knot 1.327 eL +0.000 eW +0.000 C8dev 4.44e-16 C11 5.93e+00
+R-LF13g treble python ['C8', 'C11', 'C12'] swift ['C5', 'C8', 'C11', 'C12'] red neck -0.105 band +0.032 knot 1.327 eL +0.003 eW +0.002 C8dev 8.24e-10 C11 5.60e+00
+R-LF13g rabbit-cookie python ['C8', 'C11', 'C12'] swift ['C8', 'C11', 'C12'] red neck -0.153 band +0.030 knot 1.327 eL +0.000 eW +0.000 C8dev 1.11e-16 C11 3.88e+00
+R-LF13g donut python ['C8', 'C11', 'C12'] swift ['C5', 'C8', 'C11', 'C12'] red neck -0.059 band +0.017 knot 1.327 eL +0.036 eW +0.003 C8dev 1.67e-09 C11 5.32e+00
+R-LF14d round python ['C8', 'C12'] swift ['C8', 'C12'] red neck -0.035 band -0.020 knot 1.294 eL +0.956 eW +1.087 C8dev 5.01e-02 C11 1.01e-14
+R-LF14d notes python ['C8', 'C12'] swift ['C8', 'C12'] red neck -0.031 band -0.018 knot 1.286 eL +0.773 eW +0.822 C8dev 6.19e-02 C11 6.71e-15
+R-LF14d bunny python ['C8', 'C12'] swift ['C8', 'C12'] red neck -0.075 band -0.015 knot 1.290 eL +0.959 eW +1.075 C8dev 5.63e-02 C11 1.01e-14
+R-LF14d heart python ['C8', 'C12'] swift ['C8', 'C12'] red neck -0.032 band -0.018 knot 1.294 eL +0.910 eW +0.974 C8dev 5.01e-02 C11 9.36e-15
+R-LF14d treble python ['C5', 'C7', 'C8', 'C12'] swift ['C5', 'C7', 'C8', 'C12'] red neck -0.076 band +0.005 knot 1.300 eL +0.858 eW +0.745 C8dev 3.97e-02 C11 1.39e-14
+R-LF14d rabbit-cookie python ['C8', 'C12'] swift ['C8', 'C12'] red neck -0.106 band -0.003 knot 1.293 eL +0.651 eW +0.754 C8dev 5.06e-02 C11 5.16e-15
+R-LF14d donut python ['C5', 'C7', 'C8', 'C12'] swift ['C5', 'C7', 'C8', 'C12'] red neck -0.060 band -0.017 knot 1.286 eL +0.975 eW +1.111 C8dev 6.17e-02 C11 4.66e-15
+R-S1a round python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1a notes python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1a bunny python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1a heart python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1a treble python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1a rabbit-cookie python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1a donut python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b round python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b notes python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b bunny python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b heart python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b treble python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b rabbit-cookie python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S1b donut python ['C7', 'C8', 'C11', 'C12'] swift ['C7', 'C8', 'C11', 'C12'] red body269 True
+R-S4 round python ['C12'] swift ['C12'] red body269 False
+R-S4 notes python ['C12'] swift ['C12'] red body269 False
+R-S4 bunny python ['C12'] swift ['C12'] red body269 False
+R-S4 heart python ['C12'] swift ['C12'] red body269 False
+R-S4 treble python ['C5'] swift ['C5'] NOT RED (not required) body269 True
+R-S4 rabbit-cookie python ['C12'] swift ['C12'] red body269 False
+R-S4 donut python ['C5'] swift ['C5'] NOT RED (not required) body269 True
+all red True

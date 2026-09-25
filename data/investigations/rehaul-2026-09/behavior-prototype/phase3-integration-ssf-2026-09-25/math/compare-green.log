@@ -1,0 +1,8 @@
+green-dh.log BFD integration 53cd666: 129 gates compared, 0 differ 
+green-dh.log: entries only in this integration: GS6-Q67 GS7-Q67
+green-dh.log SSF-Q67 d3dbe8b new entries: 2 compared, 0 differ 
+green-dh.log SSF-Q67 d3dbe8b other gates: 101 compared, 1 differ ['W67']
+green-portable-dh.log BFD integration 53cd666: 129 gates compared, 0 differ 
+green-portable-dh.log: entries only in this integration: GS6-Q67 GS7-Q67
+green-portable-dh.log GS6-Q67 vs this integration's green-dh.log: equal
+green-portable-dh.log GS7-Q67 vs this integration's green-dh.log: equal

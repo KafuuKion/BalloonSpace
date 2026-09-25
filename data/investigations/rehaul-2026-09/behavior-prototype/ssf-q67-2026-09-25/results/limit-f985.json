@@ -1,0 +1,426 @@
+{
+ "f985/round/cycle/base": {
+  "run": {
+   "cpuTotal": "4.46",
+   "failures": "0",
+   "finalLimitRatio": "0.00021",
+   "finalMaxSpeed": "1.324e-02",
+   "finalResidualJ": "-1.171e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "1",
+   "maxCPUFrame": "0.0288",
+   "maxCrossings": "0",
+   "maxFill": "0.999396",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "37.73",
+   "maxSplits": "0",
+   "minTriangleRatio": "0.0480",
+   "mode": "cycle",
+   "shape": "round",
+   "splitFrames": "0",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1082,
+   "used8": 39,
+   "beyond8": 0,
+   "notConverged": 33,
+   "fails": {},
+   "seedTriangle": 0,
+   "splitCommits": 0,
+   "maxOuters": 8
+  }
+ },
+ "f985/round/cycle/extend32": {
+  "run": {
+   "cpuTotal": "4.97",
+   "failures": "0",
+   "finalLimitRatio": "0.00001",
+   "finalMaxSpeed": "1.711e-02",
+   "finalResidualJ": "-1.026e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "1",
+   "maxCPUFrame": "0.1805",
+   "maxCrossings": "0",
+   "maxFill": "0.999396",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "37.73",
+   "maxSplits": "3",
+   "minTriangleRatio": "0.0441",
+   "mode": "cycle",
+   "shape": "round",
+   "splitFrames": "6",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1094,
+   "used8": 45,
+   "beyond8": 32,
+   "notConverged": 0,
+   "fails": {
+    "budgetExhausted@0": 11,
+    "budgetExhausted@1": 1
+   },
+   "seedTriangle": 0,
+   "splitCommits": 23,
+   "maxOuters": 32
+  }
+ },
+ "f985/notes/cycle/base": {
+  "run": {
+   "cpuTotal": "2.35",
+   "failures": "0",
+   "finalLimitRatio": "0.00019",
+   "finalMaxSpeed": "3.054e-02",
+   "finalResidualJ": "-1.311e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.0181",
+   "maxCrossings": "0",
+   "maxFill": "0.999506",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "58.11",
+   "maxSplits": "1",
+   "minTriangleRatio": "0.0338",
+   "mode": "cycle",
+   "shape": "notes",
+   "splitFrames": "1",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1083,
+   "used8": 33,
+   "beyond8": 0,
+   "notConverged": 29,
+   "fails": {
+    "seedTriangleInfeasible@0": 1
+   },
+   "seedTriangle": 1,
+   "splitCommits": 2,
+   "maxOuters": 8
+  }
+ },
+ "f985/notes/cycle/extend32": {
+  "run": {
+   "cpuTotal": "2.77",
+   "failures": "0",
+   "finalLimitRatio": "0.00000",
+   "finalMaxSpeed": "3.165e-02",
+   "finalResidualJ": "-2.121e-01",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.1410",
+   "maxCrossings": "0",
+   "maxFill": "0.999506",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "58.11",
+   "maxSplits": "6",
+   "minTriangleRatio": "0.0306",
+   "mode": "cycle",
+   "shape": "notes",
+   "splitFrames": "5",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1099,
+   "used8": 41,
+   "beyond8": 37,
+   "notConverged": 0,
+   "fails": {
+    "budgetExhausted@0": 6,
+    "budgetExhausted@1": 8,
+    "seedTriangleInfeasible@0": 1,
+    "budgetExhausted@2": 2
+   },
+   "seedTriangle": 1,
+   "splitCommits": 24,
+   "maxOuters": 32
+  }
+ },
+ "f985/bunny/cycle/base": {
+  "run": {
+   "cpuTotal": "2.74",
+   "failures": "0",
+   "finalLimitRatio": "0.00020",
+   "finalMaxSpeed": "9.399e-03",
+   "finalResidualJ": "-1.217e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "1",
+   "maxCPUFrame": "0.0360",
+   "maxCrossings": "0",
+   "maxFill": "0.999397",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "38.57",
+   "maxSplits": "3",
+   "minTriangleRatio": "0.0372",
+   "mode": "cycle",
+   "shape": "bunny",
+   "splitFrames": "1",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1085,
+   "used8": 38,
+   "beyond8": 0,
+   "notConverged": 31,
+   "fails": {
+    "seedTriangleInfeasible@0": 1,
+    "seedTriangleInfeasible@1": 1,
+    "seedTriangleInfeasible@2": 1
+   },
+   "seedTriangle": 3,
+   "splitCommits": 4,
+   "maxOuters": 8
+  }
+ },
+ "f985/bunny/cycle/extend32": {
+  "run": {
+   "cpuTotal": "3.30",
+   "failures": "0",
+   "finalLimitRatio": "0.00000",
+   "finalMaxSpeed": "1.012e-02",
+   "finalResidualJ": "1.213e-01",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "1",
+   "maxCPUFrame": "0.1329",
+   "maxCrossings": "0",
+   "maxFill": "0.999397",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "38.57",
+   "maxSplits": "4",
+   "minTriangleRatio": "0.0350",
+   "mode": "cycle",
+   "shape": "bunny",
+   "splitFrames": "6",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1096,
+   "used8": 47,
+   "beyond8": 38,
+   "notConverged": 0,
+   "fails": {
+    "budgetExhausted@0": 9,
+    "budgetExhausted@1": 5
+   },
+   "seedTriangle": 0,
+   "splitCommits": 23,
+   "maxOuters": 32
+  }
+ },
+ "f985/heart/cycle/base": {
+  "run": {
+   "cpuTotal": "4.04",
+   "failures": "0",
+   "finalLimitRatio": "0.00021",
+   "finalMaxSpeed": "2.593e-03",
+   "finalResidualJ": "-1.181e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.0244",
+   "maxCrossings": "0",
+   "maxFill": "0.999413",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "39.86",
+   "maxSplits": "0",
+   "minTriangleRatio": "0.0443",
+   "mode": "cycle",
+   "shape": "heart",
+   "splitFrames": "0",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1082,
+   "used8": 33,
+   "beyond8": 0,
+   "notConverged": 27,
+   "fails": {},
+   "seedTriangle": 0,
+   "splitCommits": 0,
+   "maxOuters": 8
+  }
+ },
+ "f985/heart/cycle/extend32": {
+  "run": {
+   "cpuTotal": "4.70",
+   "failures": "0",
+   "finalLimitRatio": "0.00001",
+   "finalMaxSpeed": "2.383e-03",
+   "finalResidualJ": "-8.092e-01",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.1727",
+   "maxCrossings": "0",
+   "maxFill": "0.999413",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "39.86",
+   "maxSplits": "3",
+   "minTriangleRatio": "0.0406",
+   "mode": "cycle",
+   "shape": "heart",
+   "splitFrames": "5",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1092,
+   "used8": 38,
+   "beyond8": 28,
+   "notConverged": 0,
+   "fails": {
+    "budgetExhausted@0": 8,
+    "budgetExhausted@1": 2
+   },
+   "seedTriangle": 0,
+   "splitCommits": 18,
+   "maxOuters": 32
+  }
+ },
+ "f985/treble/cycle/base": {
+  "run": {
+   "cpuTotal": "5.40",
+   "failures": "0",
+   "finalLimitRatio": "0.00020",
+   "finalMaxSpeed": "2.685e-02",
+   "finalResidualJ": "-1.224e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.0322",
+   "maxCrossings": "0",
+   "maxFill": "0.999495",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "54.52",
+   "maxSplits": "0",
+   "minTriangleRatio": "0.0437",
+   "mode": "cycle",
+   "shape": "treble",
+   "splitFrames": "0",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1082,
+   "used8": 32,
+   "beyond8": 0,
+   "notConverged": 28,
+   "fails": {},
+   "seedTriangle": 0,
+   "splitCommits": 0,
+   "maxOuters": 8
+  }
+ },
+ "f985/treble/cycle/extend32": {
+  "run": {
+   "cpuTotal": "6.35",
+   "failures": "0",
+   "finalLimitRatio": "0.00000",
+   "finalMaxSpeed": "3.265e-02",
+   "finalResidualJ": "-8.120e-01",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.3317",
+   "maxCrossings": "0",
+   "maxFill": "0.999495",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "54.52",
+   "maxSplits": "5",
+   "minTriangleRatio": "0.0342",
+   "mode": "cycle",
+   "shape": "treble",
+   "splitFrames": "8",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1098,
+   "used8": 42,
+   "beyond8": 36,
+   "notConverged": 0,
+   "fails": {
+    "budgetExhausted@0": 9,
+    "seedTriangleInfeasible@1": 1,
+    "budgetExhausted@1": 3,
+    "seedTriangleInfeasible@0": 1,
+    "budgetExhausted@2": 2
+   },
+   "seedTriangle": 2,
+   "splitCommits": 26,
+   "maxOuters": 32
+  }
+ },
+ "f985/rabbit-cookie/cycle/base": {
+  "run": {
+   "cpuTotal": "3.13",
+   "failures": "0",
+   "finalLimitRatio": "0.00020",
+   "finalMaxSpeed": "1.522e-02",
+   "finalResidualJ": "-1.178e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.0179",
+   "maxCrossings": "0",
+   "maxFill": "0.999418",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "41.13",
+   "maxSplits": "0",
+   "minTriangleRatio": "0.0396",
+   "mode": "cycle",
+   "shape": "rabbit-cookie",
+   "splitFrames": "0",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1082,
+   "used8": 23,
+   "beyond8": 0,
+   "notConverged": 21,
+   "fails": {},
+   "seedTriangle": 0,
+   "splitCommits": 0,
+   "maxOuters": 8
+  }
+ },
+ "f985/rabbit-cookie/cycle/extend32": {
+  "run": {
+   "cpuTotal": "3.22",
+   "failures": "0",
+   "finalLimitRatio": "0.00020",
+   "finalMaxSpeed": "1.536e-02",
+   "finalResidualJ": "-1.162e+00",
+   "firstLimitFrame": "none",
+   "frames": "541",
+   "ledgerNaNPieces": "0",
+   "maxCPUFrame": "0.0669",
+   "maxCrossings": "0",
+   "maxFill": "0.999418",
+   "maxInverted": "0",
+   "maxPressureDeltaKPa": "41.13",
+   "maxSplits": "1",
+   "minTriangleRatio": "0.0396",
+   "mode": "cycle",
+   "shape": "rabbit-cookie",
+   "splitFrames": "3",
+   "status": "completed"
+  },
+  "census": {
+   "committed": 1085,
+   "used8": 24,
+   "beyond8": 21,
+   "notConverged": 0,
+   "fails": {
+    "budgetExhausted@0": 3
+   },
+   "seedTriangle": 0,
+   "splitCommits": 6,
+   "maxOuters": 32
+  }
+ }
+}

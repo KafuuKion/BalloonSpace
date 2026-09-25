@@ -17,6 +17,23 @@ deflated endpoint: lower-triangular map in the neck frame (section 3.3), frame='
   L_b = Lb_factor x root width.
 Everything except keyframes.deflated / keyframes.max / areaTables is copied from the normal compile (section 3.4).
 
+SSF-Q67 batch (2026-09-25; Q57 ruling, Q67, Q68; SSF design addendum "按Q67的max颈部项"):
+  * lambda_fraction (default LAMBDA_FRACTION = 0.995, Q68): rho_A = (lambda_fraction lambda_max / lambda_std)^2, the
+    reference stretch LREF = lambda_fraction lambda_max, S_B = sqrt(rho_A) = LREF / lambda_std;
+  * neck_max (default True, Q67): max = M_SSF + Delta, Delta = F_M(x) - A_body(x) with
+    F_M = NeckFrameMap(sigma_b -> S_B, sigma_neck -> LREF sigma_neck, sigma_n -> S_B) in the same neck frame and A_body
+    the similarity F_M applies to the body rows (u <= u_J - L_b), where Delta is set to exactly 0; the asset gets the new
+    field maxNeckDisplacement (Delta per boundary vertex, {x, y}), so that M_SSF = max - maxNeckDisplacement;
+  * rest_edges (default 'deflated'): unstretchedEdgeLength[i] = |D[next(i)] - D[i]| (the deflated key frame is the skin
+    rest, Q57 ruling), except the knot-block edges (both end points nozzle vertices), which keep the compiled value;
+    'normal' keeps the compiled field (decision 274 round 2).
+  lambda_fraction=0.985, neck_max=False, rest_edges='normal' reproduce the decision-274 round-2 generator exactly.
+  Red-control faults of the SSF-Q67 batch (params, never in DEFAULTS, read with .get): fault_neck_sigma_max (the F_M
+  neck scale instead of LREF sigma_neck; R-LF13b 0.8 LREF sigma_neck, R-LF13c 1.2 S_B), fault_knot_sigma_max (the F_M
+  knot scale instead of S_B; R-LF13d LREF sigma_n), fault_neck_ramp_Lk (Lk_factor of F_M only, the sidecar keeps the
+  declared Lk_factor; R-LF13e 0.05), fault_area_rescale (R-LF14d: the Q67 max scaled about the body centroid to the
+  whole net-area ratio rho_A, maxNeckDisplacement unchanged).
+
 Provenance: seg_logint / hole_velocity and the closed forms of h and g are carried over from the design-phase draft
 design-phase/tri-state-A/srcflow.py (originally in the session temp dir). Changes versus that draft:
   * knot window blends to v_sim(x) = v_b(k) + 0.5 (x - k) instead of the rigid v_b(k) (section 0 decision 1);
@@ -36,13 +53,14 @@ from hole_bem import HoleSystem
 
 LSTD = 4.354285714285713          # LatexLaw.calibrated lambda_std (asset chambers[].lambdaStd)
 LMAX = 5.805714285714285          # LatexLaw.calibrated lambda_max (asset lambdaMax)
-RHO_A = (0.985 * LMAX / LSTD) ** 2
+LAMBDA_FRACTION = 0.995           # Q68: limit stretch fraction of every shape (decision 274 round 2: 0.985)
+RHO_A = (LAMBDA_FRACTION * LMAX / LSTD) ** 2
 SIGMA_B = 1.0 / LSTD
 SIGMA_NECK = LSTD ** -0.5          # decision 5 / Q57: inflatable neck body in the deflated state
 
 DEFAULTS = dict(rho_H=0.72, beta_J=1.3, Lb_factor=1.5, rk4_steps=240, chi_factor=1.5, sigma_n=0.98, sigma_neck=SIGMA_NECK,
                 sink=True, hole_flow='neumann', tube=True, bem_sub=1, frame='neck', hole_slip='none', Lk_factor=1.0,
-                flank_rule=True, knot_ramp='below_root')
+                flank_rule=True, knot_ramp='below_root', lambda_fraction=LAMBDA_FRACTION, neck_max=True, rest_edges='deflated')
 # round-1 deflated frame (red control): sigma_n on the whole neck set, junction at beta_J x root half-width, L_b = Lb x root width
 ROUND1_FRAME = dict(frame='rootwidth', beta_J=1.5, Lb_factor=3.0)
 
@@ -394,6 +412,56 @@ class NeckFrameMap:
         return self.O + self.h(u)[:, None] * self.nm.ax + G[:, None] * self.nm.pp
 
 
+# ---------------------------------------------------------------- Q67 neck term and rest lengths (SSF-Q67 batch)
+def neck_displacement(nm, p, dm, rhoA):
+    """Delta = F_M(N) - A_body(N) on every boundary vertex (0 on the body rows u <= u_J - L_b), SSF design addendum.
+    F_M is the deflated map of the same frame with sigma_b -> S_B, sigma_neck -> LREF sigma_neck, sigma_n -> S_B, so on
+    the inflatable region (u <= u_r - L_k) F_M o F^-1 is the LREF similarity; A_body(x) = O + (S_B u + C) a + S_B w p with
+    C = h_M(u_b) - S_B u_b at u_b = u_J - L_b (h_M' = S_B below u_b)."""
+    SB = math.sqrt(rhoA)
+    lref = SB * LSTD
+    s_neck = p.get('fault_neck_sigma_max', lref * p['sigma_neck'])
+    s_knot = p.get('fault_knot_sigma_max', SB)
+    fM = NeckFrameMap(nm, p['beta_J'], p['Lb_factor'], SB, s_knot, s_neck, p['frame'], p.get('fault_neck_ramp_Lk', p['Lk_factor']),
+                      p['flank_rule'], p['knot_ramp'])
+    if abs(fM.uJ - dm.uJ) > 0 or abs(fM.a1 - dm.a1) > 0:
+        raise GenerationFailure('neck_frame_mismatch', dict(uJ=fM.uJ, uJ_deflated=dm.uJ))
+    X = nm.P
+    ub = fM.uJ - fM.Lb
+    C = float(fM.h(np.array([ub]))[0]) - SB * ub
+    R = X - fM.O
+    u = R @ nm.ax
+    w = R @ nm.pp
+    body = fM.O + (SB * u + C)[:, None] * nm.ax + (SB * w)[:, None] * nm.pp
+    delta = fM.apply(X) - body
+    rows = u <= ub
+    delta[rows] = 0.0
+    mag = np.linalg.norm(delta, axis=1)
+    info = dict(S_B=SB, lambdaRef=lref, sigmaNeckMax=lref * p['sigma_neck'], bodyRowU=ub, bodyAffineC=C,
+                nonzeroVertices=int(np.count_nonzero(mag > 0)), maxNorm=float(mag.max()), knotBlockDelta=[float(v) for v in delta[nm.lip[0]]])
+    return delta, info
+
+
+def deflated_rest_lengths(nm, D):
+    """unstretchedEdgeLength from the deflated key frame (edge i -> next(i) of its loop); the knot-block edges (both end
+    points among the six nozzle vertices) keep the compiled value (Q57 ruling: the deflated key frame is the skin rest)."""
+    old = list(nm.raw['unstretchedEdgeLength'])
+    noz = set(nm.nozzle_vertices)
+    out = list(old)
+    kept = []
+    for L in nm.loops:
+        st, cn = L['start'], L['count']
+        for k in range(cn):
+            i, j = st + k, st + (k + 1) % cn
+            if i in noz and j in noz:
+                kept.append(i)
+                continue
+            out[i] = float(np.linalg.norm(D[j] - D[i]))
+    ratio = [o / n for o, n in zip(out, old)]
+    return out, dict(rule='deflated key frame edge, knot-block edges kept', keptEdges=kept, maxRatioToCompiled=max(ratio),
+                     minRatioToCompiled=min(ratio))
+
+
 # ---------------------------------------------------------------- generation
 def generate(normal_path, params=None, cache=None):
     """Returns (asset_dict, sidecar_dict, context). Raises GenerationFailure.
@@ -403,7 +471,8 @@ def generate(normal_path, params=None, cache=None):
     if params:
         p.update(params)
     nm = NormalInput(normal_path)
-    rhoA = RHO_A
+    # RHO_A stays a module constant so that the red controls that patch gen.RHO_A keep working
+    rhoA = RHO_A if p['lambda_fraction'] == LAMBDA_FRACTION else (p['lambda_fraction'] * LMAX / LSTD) ** 2
     s0 = math.log(rhoA)
     A_outer = abs(sarea(nm.P[nm.outer['start']:nm.outer['start'] + nm.outer['count']]))
     hole_share = [h / A_outer for h in nm.hole_areas(nm.P)]
@@ -416,7 +485,8 @@ def generate(normal_path, params=None, cache=None):
     flow = SourceFlow(nm, kappa, p['chi_factor'], sink=p['sink'], hole_flow=p['hole_flow'], bem_sub=p['bem_sub'],
                       hole_slip=p['hole_slip'])
     An = nm.net_area(nm.P)
-    key = (normal_path, p['rho_H'], p['rk4_steps'], p['chi_factor'], p['sink'], p['hole_flow'], p['tube'], p['bem_sub'], p['hole_slip'])
+    key = (normal_path, p['rho_H'], p['rk4_steps'], p['chi_factor'], p['sink'], p['hole_flow'], p['tube'], p['bem_sub'], p['hole_slip'],
+           rhoA)
     if cache is not None and key in cache:
         M, kfin, s_m = cache[key]
     else:
@@ -426,6 +496,16 @@ def generate(normal_path, params=None, cache=None):
         if cache is not None:
             cache[key] = (M, kfin, s_m)
 
+    M_ssf = M
+    neck_info = None
+    delta = None
+    if p['neck_max']:
+        delta, neck_info = neck_displacement(nm, p, dm, rhoA)
+        M = M_ssf + delta
+        if p.get('fault_area_rescale'):
+            # R-LF14d: align the whole net area of the Q67 max to rho_A (shrinks the body), Delta left as it was
+            k = math.sqrt(rhoA * An / nm.net_area(M))
+            M = flow.c + k * (M - flow.c)
     d = nm.raw
     chambers = [(c['name'], c['vertexIDs']) for c in d['chambers']]
     throats = [(t['name'], t['vertexIDs']) for t in d['throats']]
@@ -440,19 +520,29 @@ def generate(normal_path, params=None, cache=None):
     asset['keyframes']['max'] = [dict(x=q[0], y=q[1]) for q in Ml]
     by_name = {t['regionName']: t['values'] for t in tables}
     asset['areaTables'] = [dict(regionName=a['regionName'], values=by_name[a['regionName']]) for a in d['areaTables']]
+    rest_info = None
+    if p['rest_edges'] == 'deflated':
+        asset['unstretchedEdgeLength'], rest_info = deflated_rest_lengths(nm, D)
+    elif p['rest_edges'] != 'normal':
+        raise ValueError(p['rest_edges'])
+    if delta is not None:
+        asset['maxNeckDisplacement'] = [dict(x=float(q[0]), y=float(q[1])) for q in delta]
+        asset = dict(sorted(asset.items()))
     Hn = nm.hole_areas(nm.P)
     Hm = nm.hole_areas(M)
     sidecar = dict(
         generator='ssf_generator.py', normalSource=normal_path, params=p,
-        rho_A=rhoA, sigma_b=SIGMA_B, sigma_neck=p['sigma_neck'], kappa=kappa, s_m0=s0, s_m=s_m,
+        rho_A=rhoA, lambdaFraction=p['lambda_fraction'], lambdaRef=math.sqrt(rhoA) * LSTD, S_B=math.sqrt(rhoA),
+        sigma_b=SIGMA_B, sigma_neck=p['sigma_neck'], kappa=kappa, s_m0=s0, s_m=s_m,
         holeShare=hole_share, rhoTube=tubes, rhoHEff=rho_eff,
-        netRatioMax=nm.net_area(M) / An, holeRatioMax=[m / n for m, n in zip(Hm, Hn)],
+        netRatioMax=nm.net_area(M) / An, netRatioMaxSSF=nm.net_area(M_ssf) / An, holeRatioMax=[m / n for m, n in zip(Hm, Hn)],
         lambdaCheck=nm.lambda_check,
         knot=dict(u_k=flow.u_k, u_r=flow.u_r, h_k=flow.h_k, k0=flow.k0.tolist(), k_final=kfin.tolist(), c=flow.c.tolist()),
         neck=dict(frame=dm.frame, O=dm.O.tolist(), uJ=dm.uJ, a1=dm.a1, a2=dm.a2, Lb=dm.Lb, hwr=dm.hwr, h_k=dm.h_k, u_k=dm.u_k,
                   u_r=dm.u_r, Lk=dm.Lk, uJ_walk=dm.uJ_walk, u_flank=dm.u_flank, neckVertices=[int(v) for v in dm.neckv]),
+        neckMax=neck_info, restEdges=rest_info,
     )
-    ctx = dict(nm=nm, flow=flow, dm=dm, D=D, M=M, s_m=s_m, params=p)
+    ctx = dict(nm=nm, flow=flow, dm=dm, D=D, M=M, M_ssf=M_ssf, delta=delta, s_m=s_m, params=p)
     return asset, sidecar, ctx
 
 
