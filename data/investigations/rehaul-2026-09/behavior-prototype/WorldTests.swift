@@ -11498,7 +11498,7 @@ private let hGravity = Vec2(x: 0.0, y: -9.80665)
 private func testC13StackedRejoinSeparates() throws {
     // C4 of P3-C1: stacked rejoin under gravity. Root cause: the saturated E_sep pushes with P_sep times the overlap chord,
     // which vanishes as the overlap shrinks, so B settles on A at the chord where P_sep c = W_B and the pair stays deferred.
-    // Fix: the separation drive (minimum progress 0.1 m/s along the frozen centroid direction, force <= F_sep + W_A + W_B).
+    // Fix: the separation drive (minimum progress 0.2 m/s along the frozen centroid direction, force <= F_sep + W_A + W_B).
     // Gate: with the drive the pair is admitted within 1 s for 30, 10 and 3 % overlap, centroid speed <= 0.7 m/s, vertex
     // speed <= 1 m/s, no crossing, and the pair stays admitted; without it (P3-C1) it is still deferred after 1 s for all
     // three.
@@ -11593,7 +11593,7 @@ private func testC15SeparationDriveTerms() throws {
         let n = (centroid(x0[1], 1) - centroid(x0[0], 0)) / (centroid(x0[1], 1) - centroid(x0[0], 0)).length
         let s0 = Vec2.dot(n, centroid(x0[1], 1) - centroid(x0[0], 0)), sy = Vec2.dot(n, centroid(y[1], 1) - centroid(y[0], 0))
         let cap = 0.1 + (masses[0] + masses[1]) * 9.80665
-        let expected = min(max(masses[0] * masses[1] / (masses[0] + masses[1]) * (0.1 * h - (sy - s0)) / (h * h), 0.0), cap)
+        let expected = min(max(masses[0] * masses[1] / (masses[0] + masses[1]) * (WorldSeparationDrive.standard.speed * h - (sy - s0)) / (h * h), 0.0), cap)
         let terms = world.separationDriveTerms(.standard, x0: x0, y: y, h: h, gravity: hGravity)
         if upward > 0.0 {
             try expect(expected == 0.0 && terms.isEmpty, "C15 ahead: a pair predicted to separate faster than v_d gets no drive: \(expected), \(terms.count)")

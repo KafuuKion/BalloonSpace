@@ -5094,7 +5094,7 @@ struct WorldRetreat {
 /// implicit Euler books it without error: it is an input whose work F (s(x1) - s(x0)) is `separationDriveWork`, it is not
 /// stored (not in `storedEnergy`) and it enters no seed, CCD or acceptance check.
 struct WorldSeparationDrive: Equatable, Sendable {
-    var speed = 0.1 // m/s
+    var speed = 0.2 // m/s
     var baseForce = SeparationPotential.defaultForce // N
     var weightFactor = 1.0
     var coincidence = 1e-9 // m
