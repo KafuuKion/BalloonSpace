@@ -1493,6 +1493,12 @@ private func testW23TwoBodySeedAtomicitySplit() throws {
     try expect(first.stopReason.isSuccess && first.splits >= 2 && first.segments.allSatisfy { $0.h == hSegment / Double(1 << $0.splitDepth) }, "the split segment must succeed with halves of the local h: \(first.stopReason) splits \(first.splits) h \(first.segments.map(\.h))")
     try expect(abs(fast.time - hSegment) <= 4.0 * hSegment.ulp && abs(total - hSegment) <= 4.0 * hSegment.ulp, "the pieces must add up to the segment: time \(fast.time) sum \(total)")
     try expect(first.splitCauses.count == first.splits && first.splitCauses.allSatisfy { !$0.isSuccess }, "every halving must record the failure that caused it: \(first.splitCauses)")
+    // Orchestrator's ruling 16 (newton-budget-impl-2026-09-25/README.md): with the default outer cap the exhausted cap
+    // must not take the fast segment to the last split layer (at C = 32 the depth-2 piece used all 32 outers and only
+    // depth 3 converged; at C = 64 depth 2 converges in 33).
+    let exhaustedDepths = first.failedPieces.filter { $0.reason == .outerBudgetExhausted }.map(\.splitDepth)
+    try expect(exhaustedDepths.allSatisfy { $0 < fast.configuration.maxSplitDepth - 1 },
+               "with the default cap \(fast.configuration.outerIterationCap) no piece may exhaust the cap at split depth >= \(fast.configuration.maxSplitDepth - 1): \(exhaustedDepths)")
     let lastH = first.segments.last!.h
     try expect(fast.bodies.allSatisfy { b in zip(zip(b.kernel.state.positions, b.kernel.state.previousPositions), b.kernel.state.velocities).allSatisfy { ($0.0 - $0.1) / lastH == $1 } }, "velocities must use the local h of the last piece")
     // (iii) The next unsplit segment passes the seed and Newton; its straight chord (x0,W0)->(x,W1) reaches contact, and
@@ -1518,7 +1524,7 @@ private func testW23TwoBodySeedAtomicitySplit() throws {
     let rejected = naive.step(dt: hSegment, substeps: 1, gravity: Vec2(x: 0.0, y: -9.81))
     try expect(rejected.stopReason == .acceptPathContact && rejected.failure?.failingEvent != nil, "the swept committed-start segment must be rejected after Newton: \(rejected.stopReason)")
     try expect(stateSnapshot(naive) == before, "a failure after Newton must leave the world bitwise unchanged")
-    print("W23 slow: seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) AonB=\(aOnB) BonA=\(bOnA) slack=\(slack) frame=\(slowResult.stopReason) crossRows=\(slowResult.segments[0].crossRows) gap=\(slowResult.segments[0].minimumCrossGap!); fast: first splits=\(first.splits) depths=\(first.segments.map(\.splitDepth)) causes=\(first.splitCauses.map(\.rawValue)) reasons=\(first.segments.map(\.stopReason.rawValue)) time-h=\(firstTime - hSegment); strict=\(accepted.stopReason) polylineLegs=\(accepted.segments[0].polylineLegs) chord=\(chord!.reason) event=(point \(chord!.event!.point) owner \(chord!.event!.pointOwner), edge owner \(chord!.event!.edgeOwner)) gap=\(accepted.segments[0].minimumCrossGap!); second splits=\(second.splits) depths=\(second.segments.map(\.splitDepth)) gap=\(second.segments.last!.minimumCrossGap!); postNewton=\(rejected.stopReason) unchanged=true")
+    print("W23 slow: seedRounds=\(seed.rounds) constraints=\(seed.constraints.count) AonB=\(aOnB) BonA=\(bOnA) slack=\(slack) frame=\(slowResult.stopReason) crossRows=\(slowResult.segments[0].crossRows) gap=\(slowResult.segments[0].minimumCrossGap!); fast: first splits=\(first.splits) depths=\(first.segments.map(\.splitDepth)) causes=\(first.splitCauses.map(\.rawValue)) reasons=\(first.segments.map(\.stopReason.rawValue)) exhaustedDepths=\(exhaustedDepths) time-h=\(firstTime - hSegment); strict=\(accepted.stopReason) polylineLegs=\(accepted.segments[0].polylineLegs) chord=\(chord!.reason) event=(point \(chord!.event!.point) owner \(chord!.event!.pointOwner), edge owner \(chord!.event!.edgeOwner)) gap=\(accepted.segments[0].minimumCrossGap!); second splits=\(second.splits) depths=\(second.segments.map(\.splitDepth)) gap=\(second.segments.last!.minimumCrossGap!); postNewton=\(rejected.stopReason) unchanged=true")
 }
 
 // MARK: W24 ground seed constraint
@@ -10377,10 +10383,11 @@ private func testW72PieceStartOrderWithBoundaryDrag() throws {
     let top = round.state.positions.indices.max { round.state.positions[$0].y < round.state.positions[$1].y }!
     let half = BoundaryDragConfiguration(formDragShare: 0.5)
     // Known slow-tail fixture like W66 (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 5.2): the first piece
-    // converges in 47 outer iterations and must not split, so the gate takes the cap C = 64 itself.
+    // converges in 47 outer iterations and must not split. Unlike W66 the gate keeps the default cap: W72 is the gate that
+    // took the default to C = 64 (orchestrator's ruling 16; at C = 32 its first piece exhausts the cap at h, h/2 and h/4),
+    // so a smaller default turns it red (red control RN6).
     func world() throws -> World {
-        var configuration = withFriction(WorldConfiguration())
-        configuration.outerIterationCap = 64
+        let configuration = withFriction(WorldConfiguration())
         var w = try World(bodies: [round, disc], configuration: configuration, weightRatios: [f.ratio, 1.0], layers: [.normal, .back])
         w.setGasSettings(WorldGasSettings())
         w.registerGas(body: 0, registration: f.registration, tied: false, standardRatio: 1.3)
@@ -10597,7 +10604,7 @@ private struct SqueezeFixture {
     let grabVertices: [Int]
     let starts: [Vec2]
 
-    init(cap: Int? = nil) throws {
+    init(cap: Int? = nil, maxSplitDepth: Int? = nil, diagnostics: WorldDiagnostics = .all) throws {
         let a = try runnerBody("round") { _ in .zero }
         let aBounds = pointBounds(a.kernel.state.positions)
         let b = try runnerBody("round") { p in Vec2(x: aBounds.upper.x + 0.020 - pointBounds(p).lower.x, y: 0.0) }
@@ -10609,6 +10616,8 @@ private struct SqueezeFixture {
         configuration.balloonFriction = FrictionCoefficient.mu(slider: 100.0)
         configuration.windowFriction = FrictionCoefficient.mu(slider: 100.0)
         if let cap { configuration.outerIterationCap = cap }
+        if let maxSplitDepth { configuration.maxSplitDepth = maxSplitDepth }
+        configuration.diagnostics = diagnostics
         world = try World(bodies: [a.kernel, b.kernel], configuration: configuration, weightRatios: [a.ratio, b.ratio])
     }
 
@@ -10842,6 +10851,27 @@ private func checkOuterBookkeeping(_ step: WorldStepResult, budget: Int, cap: In
     return (extended, notLast)
 }
 
+/// The NB4 merge chain (review N2): round normal A, B and C in a row (runner construction, World defaults with
+/// `boundaryDrag = .decision270`, zero gravity, at rest), 3 mm from A to B and 1 mm from B to C; a grab (compliance
+/// 2e-5 m/N) pulls A's rightmost vertex 20 mm to the right over one piece h. The x0/y boxes are apart, so the first
+/// segment solves A, B and C alone; A's path reaches B ([0, 1] merged and solved), B's pushed path reaches C ([0, 1, 2]).
+/// `bodies` keeps a subset of the three in their order (A, when kept, carries the grab).
+private func mergeChainWorld(bodies kept: [Int] = [0, 1, 2]) throws -> World {
+    let a = try runnerBody("round") { _ in .zero }
+    let aBounds = pointBounds(a.kernel.state.positions)
+    let b = try runnerBody("round") { p in Vec2(x: aBounds.upper.x + 0.003 - pointBounds(p).lower.x, y: 0.0) }
+    let bBounds = pointBounds(b.kernel.state.positions)
+    let c = try runnerBody("round") { p in Vec2(x: bBounds.upper.x + 0.001 - pointBounds(p).lower.x, y: 0.0) }
+    let all = [a, b, c]
+    var world = try World(bodies: kept.map { all[$0].kernel }, configuration: WorldConfiguration(boundaryDrag: .decision270), weightRatios: kept.map { all[$0].ratio })
+    if kept.first == 0 {
+        let pa = a.kernel.state.positions
+        let vertex = pa.indices.max { pa[$0].x < pa[$1].x }!
+        world.setGrab(GrabConstraint(vertex: vertex, target: pa[vertex] + Vec2(x: 0.020, y: 0.0), compliance: PrototypeDefaults.grabCompliance), body: 0)
+    }
+    return world
+}
+
 private func testNB4OuterWorkBookkeeping() throws {
     // The Newton work readings against the per-outer records (design 5.1 NB4) on the NB1 squeeze, the NB3 rebound and the
     // first two pieces of the P-STRUCT three-ball scene, whose three separate islands extend past B on more than the last
@@ -10870,7 +10900,70 @@ private func testNB4OuterWorkBookkeeping() throws {
     let r = try checkOuterBookkeeping(step, budget: budget, cap: cap, "three balls")
     try expect(r.notLast > 0, "three balls: the fixture must extend past B on an island other than the last one: \(step.segments.map { $0.islandSolves.map(\.outerIterations) })")
     report.append("threeBalls[solves=\(step.segments.map { $0.islandSolves.map(\.outerIterations) }) extended=\(step.segments.map(\.extendedOuterIterations)) notLastIsland=\(r.notLast)]")
+    // Merge chain (review N2): the extension counts the solves an island merge replaced (design 5.1 NB4), and each
+    // superseded record is checked against an independent solve: the same bodies alone in a World of their own, whose
+    // final island is that solve (the x0/y boxes of the three are apart, so every island starts from y = x0).
+    var chain = try mergeChainWorld()
+    let chainStep = chain.step(dt: hSegment, substeps: 1, gravity: .zero)
+    try expect(chainStep.stopReason.isSuccess && chainStep.segments.count == 1, "merge chain: \(chainStep.stopReason) \(chainStep.segments.count) pieces")
+    _ = try checkOuterBookkeeping(chainStep, budget: budget, cap: cap, "merge chain")
+    let piece = chainStep.segments[0]
+    try expect(piece.islandMerges == 2 && piece.islands == [[0, 1, 2]], "merge chain: A must merge with B and then with C: \(piece.islands) merges \(piece.islandMerges)")
+    let superseded = piece.islandSolves.filter(\.superseded)
+    try expect(superseded.map(\.bodies) == [[0], [1], [2], [0, 1]], "merge chain: superseded solves \(superseded.map(\.bodies))")
+    for record in superseded {
+        var alone = try mergeChainWorld(bodies: record.bodies)
+        let aloneStep = alone.step(dt: hSegment, substeps: 1, gravity: .zero)
+        let final = aloneStep.segments.first.map { $0.islandSolves.filter { !$0.superseded } } ?? []
+        try expect(aloneStep.stopReason.isSuccess && aloneStep.segments.count == 1 && final.count == 1 && aloneStep.segments[0].outer.count == record.outerIterations,
+                   "merge chain: the superseded solve \(record.bodies) (\(record.outerIterations) outers) must be the solve of those bodies alone: \(aloneStep.segments.map(\.outer.count))")
+    }
+    let supersededExtension = superseded.reduce(0) { $0 + max(0, $1.outerIterations - budget) }
+    let finalExtension = piece.islandSolves.filter { !$0.superseded }.reduce(0) { $0 + max(0, $1.outerIterations - budget) }
+    try expect(superseded.contains { $0.outerIterations > budget } && piece.extendedOuterIterations == supersededExtension + finalExtension,
+               "merge chain: the extension \(piece.extendedOuterIterations) must include the superseded solves' \(supersededExtension) beyond the final island's \(finalExtension)")
+    report.append("mergeChain[solves=\(piece.islandSolves.map { "\($0.bodies):\($0.outerIterations)\($0.superseded ? "s" : "")" }) extended=\(piece.extendedOuterIterations) superseded=\(supersededExtension)]")
     print("NB4 budget=\(budget) cap=\(cap) " + report.joined(separator: " "))
+}
+
+private func testNB6FrozenExhaustedIsland() throws {
+    // Review N3: the frozen failure of an `outerBudgetExhausted` segment names the failed island and carries, per outer
+    // iteration, q and every body's largest correction (design 4.1, 4.4; what the product's F4 reads), whether the
+    // outer-convergence diagnostic is on or off (`WorldDiagnostics.none`, the performance setting). The NB1 squeeze with no
+    // split (maxSplitDepth 0) runs 74 frames and freezes at frame 75, whose first piece uses all C outers (NB1).
+    let cap = WorldConfiguration().outerIterationCap
+    var frozen: [WorldFrozenSegment] = []
+    var hashes: [String] = []
+    for diagnostics in [WorldDiagnostics.all, .none] {
+        var fixture = try SqueezeFixture(maxSplitDepth: 0, diagnostics: diagnostics)
+        for frame in 1...74 {
+            let result = fixture.frame()
+            try expect(result.stopReason.isSuccess && result.splits == 0, "diagnostics \(diagnostics.outerConvergence) frame \(frame) must advance unsplit: \(result.stopReason)")
+        }
+        hashes.append(stateHash(fixture.world))
+        let result = fixture.frame()
+        guard result.stopReason == .outerBudgetExhausted, let failure = result.failure, let island = failure.exhaustedIsland else {
+            throw TestFailure.assertion("diagnostics \(diagnostics.outerConvergence) frame 75 must freeze with outerBudgetExhausted and its exhausted island: \(result.stopReason) \(String(describing: result.failure?.reason))")
+        }
+        try expect(failure.reason == .outerBudgetExhausted && failure.splitDepth == 0, "frame 75: \(failure.reason) depth \(failure.splitDepth)")
+        try expect(failure.islandSolves == [WorldIslandSolveRecord(bodies: [0, 1], outerIterations: cap, stopReason: .outerBudgetExhausted, superseded: false)] && failure.outerIterations == cap,
+                   "frame 75: the one island solve must use the cap \(cap): \(failure.islandSolves) \(failure.outerIterations)")
+        try expect(island.bodies == [0, 1] && island.correctionRatios.count == cap && island.maximumCorrectionByBody.count == cap
+                   && island.maximumCorrectionByBody.allSatisfy { $0.count == 2 && $0.allSatisfy(\.isFinite) },
+                   "frame 75: the exhausted island must name [0, 1] with C entries of 2 bodies: \(island.bodies) \(island.correctionRatios.count) \(island.maximumCorrectionByBody.map(\.count))")
+        // q = max(|d|_inf / 1e-7 m, slip part) with |d|_inf the largest body correction; the cap ends unconverged.
+        try expect(zip(island.correctionRatios, island.maximumCorrectionByBody).allSatisfy { $0.isFinite && $0 >= $1.max()! / Kernel.globalMaterialCorrectionTolerance },
+                   "frame 75: every q must bound the correction part of the stop test")
+        try expect(island.correctionRatios.last! > 1.0, "frame 75: the last outer must not satisfy the stop test: q \(island.correctionRatios.last!)")
+        frozen.append(failure)
+    }
+    try expect(hashes[0] == hashes[1], "the outer-convergence diagnostic must not change the committed states")
+    let on = frozen[0].exhaustedIsland!, off = frozen[1].exhaustedIsland!
+    try expect(on.correctionRatios.map(\.bitPattern) == off.correctionRatios.map(\.bitPattern)
+               && on.maximumCorrectionByBody.map { $0.map(\.bitPattern) } == off.maximumCorrectionByBody.map { $0.map(\.bitPattern) },
+               "the exhausted island must be bitwise the same with the diagnostic off")
+    let q = on.correctionRatios
+    print("NB6 cap=\(cap) frozen=frame 75 t=\(frozen[0].time) bodies=\(on.bodies) entries=\(q.count) q[0]=\(q[0]) qMin=\(q.min()!) qLast=\(q.last!) lastByBody=\(on.maximumCorrectionByBody.last!) diagnosticsOffBitwise=true")
 }
 
 private func testNB5LedgerWithoutUnconvergedGain() throws {
@@ -11053,6 +11146,7 @@ private enum WorldTestMain {
             ("NB3 rebound converges under the cap", testNB3ReboundConvergesUnderTheCap),
             ("NB4 outer work bookkeeping", testNB4OuterWorkBookkeeping),
             ("NB5 ledger without unconverged gain", testNB5LedgerWithoutUnconvergedGain),
+            ("NB6 frozen exhausted island with the diagnostic on and off", testNB6FrozenExhaustedIsland),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).

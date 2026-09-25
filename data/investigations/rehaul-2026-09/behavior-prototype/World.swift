@@ -360,6 +360,7 @@ struct WorldDiagnostics: Equatable {
     var segmentState = true
     /// Convergence readings of every outer iteration from its exact Newton direction (`WorldOuterDiagnostic`
     /// maximumCorrection, maximumCorrectionByBody, maximumSlipCorrection, correctionRatio, newtonDecrement; design 4.1).
+    /// Off leaves these fields NaN and []; the q history of a frozen `exhaustedIsland` is read either way.
     var outerConvergence = true
 
     static let all = WorldDiagnostics()
@@ -625,7 +626,8 @@ struct WorldIslandSolveRecord: Equatable {
 
 /// The island solve that failed a segment with `outerBudgetExhausted` (design 4.1, 4.4): its bodies and, per outer
 /// iteration, q and the largest correction of every island body (island order), for offline reproduction and for naming
-/// the body of the product's F4 rebuild.
+/// the body of the product's F4 rebuild. Filled with the outer-convergence diagnostic on or off (`WorldDiagnostics.none`
+/// too): C entries each, the same values bitwise (gate NB6).
 struct WorldExhaustedIsland {
     var bodies: [Int]
     var correctionRatios: [Double]
@@ -1692,6 +1694,11 @@ struct World {
         /// Island body positions after every accepted Newton step (each step is contact-free by the CCD and
         /// triangle-feasible by the material scale).
         var iterates: [[[Vec2]]] = []
+        /// Per outer iteration, q and the largest correction of every island body of the exact Newton direction, read
+        /// whatever `diagnostics.outerConvergence` says (NaN and [] after a failed factorization): the frozen
+        /// `exhaustedIsland` of an `outerBudgetExhausted` failure takes them (design 4.1, 4.4; review N3).
+        var correctionRatios: [Double] = []
+        var maximumCorrectionByBody: [[Double]] = []
     }
 
     func solveIsland(
@@ -1716,10 +1723,15 @@ struct World {
             pathUpper.append(box.upper)
         }
         var iterates: [[[Vec2]]] = []
+        // q and the per-body largest correction of every outer iteration, kept for `exhaustedIsland` even with the
+        // outer-convergence diagnostic off (they read the linear solution only).
+        var correctionRatios: [Double] = []
+        var maximumCorrectionByBody: [[Double]] = []
         func finish(_ reason: WorldStopReason, _ outer: [WorldOuterDiagnostic]) -> IslandResult {
             IslandResult(
                 positions: layout.bodyIndices.indices.map { bodySlice(positions, layout: layout, body: $0) },
-                stopReason: reason, outer: outer, pathLower: pathLower, pathUpper: pathUpper, iterates: iterates
+                stopReason: reason, outer: outer, pathLower: pathLower, pathUpper: pathUpper, iterates: iterates,
+                correctionRatios: correctionRatios, maximumCorrectionByBody: maximumCorrectionByBody
             )
         }
         var outerDiagnostics: [WorldOuterDiagnostic] = []
@@ -1766,6 +1778,8 @@ struct World {
             }
             let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
             if gradientNormSquared == 0.0 {
+                correctionRatios.append(0.0)
+                maximumCorrectionByBody.append(Array(repeating: 0.0, count: layout.bodyIndices.count))
                 if diagnostics.outerConvergence {
                     convergence = (0.0, Array(repeating: 0.0, count: layout.bodyIndices.count), 0.0, 0.0, 0.0)
                 }
@@ -1774,13 +1788,16 @@ struct World {
                 break
             }
             guard let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: diagnostics.linearResidual) else {
+                correctionRatios.append(.nan)
+                maximumCorrectionByBody.append([])
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
                 stopReason = .factorizationFailed
                 break
             }
-            if diagnostics.outerConvergence {
-                convergence = outerConvergence(linear.solution, gradient: system.gradient, layout: layout, friction: friction, slipTolerance: slipTolerance)
-            }
+            let readings = outerConvergence(linear.solution, gradient: system.gradient, layout: layout, friction: friction, slipTolerance: slipTolerance)
+            correctionRatios.append(readings.ratio)
+            maximumCorrectionByBody.append(readings.byBody)
+            if diagnostics.outerConvergence { convergence = readings }
             // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
             // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
             // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
@@ -1976,8 +1993,8 @@ struct World {
                     failed.islandSolves = solves
                     if result.stopReason == .outerBudgetExhausted {
                         failed.exhaustedIsland = WorldExhaustedIsland(
-                            bodies: group, correctionRatios: result.outer.map(\.correctionRatio),
-                            maximumCorrectionByBody: result.outer.map(\.maximumCorrectionByBody)
+                            bodies: group, correctionRatios: result.correctionRatios,
+                            maximumCorrectionByBody: result.maximumCorrectionByBody
                         )
                     }
                     return failed
