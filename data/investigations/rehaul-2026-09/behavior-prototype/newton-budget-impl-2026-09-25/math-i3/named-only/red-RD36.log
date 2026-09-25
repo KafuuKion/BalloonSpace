@@ -1,0 +1,2 @@
+FAIL GS11 knot events: an inflate hold ties an open nozzle once: [main.WorldGasEventKind.autoTie, main.WorldGasEventKind.open]
+RESULT passed=0 failed=1 total=1

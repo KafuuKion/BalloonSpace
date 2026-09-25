@@ -1,0 +1,2 @@
+FAIL GS11 knot events: toMax refused by forbidden over-inflation still ties first: tied false events []
+RESULT passed=0 failed=1 total=1

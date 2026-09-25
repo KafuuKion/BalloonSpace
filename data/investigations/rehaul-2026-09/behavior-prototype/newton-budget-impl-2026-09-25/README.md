@@ -1,8 +1,8 @@
-# Newton outer上限的实施：NB-I1与NB-I2（2026-09-25）
+# Newton outer上限的实施：NB-I1至NB-I3（2026-09-25）
 
-日期2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`（main上P3-A、P3-C1、P3-D1、边界阻力与补做，加SSF-Q67资产与第二批预览的合并，WorldTests 129门，红控273个）。设计是`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`（下称「设计」，经审查B1至B8修订），设计的原型与普查在`../newton-budget-2026-09-24/`（下称「设计证据」）。本目录记设计第8节的NB-I1与NB-I2（Kernel的上限参数与W1、W50重锚、GS11、W66与W58改写、其余触发门的新值记录，见「NB-I2」一节）；NB-I3（红控RN1至RN5与既有红控diff重生）未做。全量红控未跑（由编排者跑）。
+日期2026-09-25，Claude Opus 5.5，worktree分支`claude/v2-newton-impl-2026-09-25`，基点`7ba0d24`（main上P3-A、P3-C1、P3-D1、边界阻力与补做，加SSF-Q67资产与第二批预览的合并，WorldTests 129门，红控273个）。设计是`docs/handoff/v2-newton-budget-policy-design-2026-09-24.md`（下称「设计」，经审查B1至B8修订），设计的原型与普查在`../newton-budget-2026-09-24/`（下称「设计证据」）。本目录记设计第8节的NB-I1至NB-I3：NB-I2是Kernel的上限参数与W1、W50重锚、GS11、W66与W58改写、其余触发门的新值记录（见「NB-I2」一节），NB-I3是红控RN1至RN5与既有红控diff的重生（见「NB-I3」一节）。全量红控未跑，由编排者跑（任务标识P3-NEWTON-RED，命令见「NB-I3」）。
 
-提交：`808333c`（实施与NB1至NB5，默认上限32）、`ec4284b`（C=32的普查与逐门对照）、`d17857b`（按编排者裁决16把默认上限改为64）、`5ac2ca2`（C=64的普查、四份绿门日志与本文的NB-I1部分）；NB-I2：`d93c820`（Kernel参数、门的改写与`math-i2/`的日志）、本README所在的提交（NB-I2一节与对NB-I1红控核对的更正）。
+提交：`808333c`（实施与NB1至NB5，默认上限32）、`ec4284b`（C=32的普查与逐门对照）、`d17857b`（按编排者裁决16把默认上限改为64）、`5ac2ca2`（C=64的普查、四份绿门日志与本文的NB-I1部分）；NB-I2：`d93c820`（Kernel参数、门的改写与`math-i2/`的日志）、`1a0f075`（NB-I2一节与对NB-I1红控核对的更正）；NB-I3：`4243f44`（登记表与diff重生、RN1至RN5、`math-i3/run-math.sh`）、本README所在的提交（单独验证的日志与NB-I3一节）。
 
 ## 结论
 
@@ -11,6 +11,7 @@
 - **动态。** 32条动态在实施源码上C=32与C=64逐值相同，也与「预算64照常提交」参照逐值相同，都没有一次用尽上限；全部帧、全部子步`converged`，0交叉。它们与设计原型(e)臂重做在`7ba0d24`上的结果逐值相同（32/32）。边界阻力合入后FD5 100/100在基线下不再于第75帧停轨（整段完成，第75帧第2子步有1次seed三角不可行的拆分），所以设计里「动态中唯一一次用尽上限」的FD5一段在默认配置下不再出现。
 - **位级不变。** 实施取`outerIterationCap = 8`加`commitAtCap = true`（即旧规则「预算8、照常提交」）时，32条动态与`7ba0d24`逐值相同，129个既有门的逐门输出与`7ba0d24`的`green-dh.log`逐行相同。默认上限下，95个不触发的门（基线普查里没有未收敛提交）逐行相同。
 - **NB-I2之后（`d93c820`）。** 四份WorldTests日志都是133/133（W58删去，由NB3取代）；确定性哈希下95个不触发门与`7ba0d24`逐行相同；KernelTests两后端59/59、P3-M接触12/12与`7ba0d24`逐字节相同。详见「NB-I2」。
+- **NB-I3之后。** 统一登记表278个红控（原273个加RN1至RN5），diff全部重生到实施源码并以fuzz 0打得上；RN1至RN5与全部重锚、手工的红控，以及点名改写过的门（W1、W50、GS11、W72、NB3）的红控，共41个逐个单独运行都使预定门变红。详见「NB-I3」。
 - **门（NB-I1时）。** 四份WorldTests日志都是131/134：NB1至NB5通过；红的是W1、W50、GS11，与设计第5.2节在C=64下的预计相同（W1比较World与写死预算8的Kernel单体步，W50是对旧提交的逐位哈希，GS11要求结口事件run不拆分），它们的改写属于NB-I2。KernelTests两后端59/59、P3-M接触12/12，与`7ba0d24`的日志逐字节相同（Kernel.swift没有改）。
 
 ## 实施
@@ -137,12 +138,96 @@ Accelerate确定性哈希下改变的28个触发门＝设计5.2节「其余22个
 
 ## 红控
 
-NB-I1与NB-I2都不跑全量红控，也没有新增RN1至RN5（NB-I3）。已核对：
+NB-I1与NB-I2都不跑全量红控，也没有新增RN1至RN5（NB-I3，见下一节）。NB-I2时已核对：
 
-- **更正NB-I1的核对。** NB-I1写的「273个红控diff在`d17857b`上全部能打上」不对。NB-I2在`d93c820`的源码上逐个`patch --dry-run -p1`，269个能打上（没有fuzz），R6、R7、R15、R57四个打不上：它们的hunk在`World.swift`的`advance`与`advancePiece`里，而`808333c`给这两个函数加了`failed: &failed`参数（失败链），上下文变了。NB-I2没有改`World.swift`，所以`d17857b`上也是这四个。这四个要在NB-I3按`regen.sh`的做法重生（故障本身不变：R6部分提交、R7不切段、R15后半段用整段h、R57失败段仍推进inputTime）。
+- **更正NB-I1的核对。** NB-I1写的「273个红控diff在`d17857b`上全部能打上」不对。NB-I2在`d93c820`的源码上逐个`patch --dry-run -p1`，269个能打上（没有fuzz），R6、R7、R15、R57四个打不上：它们的hunk在`World.swift`的`advance`与`advancePiece`里，而`808333c`给这两个函数加了`failed: &failed`参数（失败链），上下文变了。NB-I2没有改`World.swift`，所以`d17857b`上也是这四个。这四个要在NB-I3按`regen.sh`的做法重生（故障本身不变：R6部分提交、R7不切段、R15后半段用整段h、R57失败段仍推进inputTime）。NB-I3的`regen.sh`按fuzz 0判定，受影响的比这里多四个（R77、RF3、RA15、RX7），见「NB-I3」。
 - NB-I1时W1、W50、GS11为红，只点名它们的红控为空（R84点名W50，RD16、RD17、RD25、RD34、RD36点名GS11）；NB-I2后这三个门都绿，这些红控恢复作用。登记表里点名W58的只有RA13，W58删去后要在NB-I3改点名NB3（本批已确认RA13使NB3变红）。
 - `c8commit`（旧规则）的逐门运行相当于RN1：NB1、NB3、NB4、NB5变红，与设计对RN1的预定（NB1、NB3）一致并更多。
 - RA13（关掉滑移状态预测，点名W58）在`d17857b`上W58、NB3、NB5都通过：C=64下回弹在38次内收敛，e=0.1348554与正确值相同，只是延长由4次增到47次、单岛最多38次。上限使这一方向缺陷不再改变结果，只增加工作量。NB-I2给NB3加了工作量界（见「NB-I2」），RA13在`d93c820`上使NB3、NB4变红；登记表的改点名留给NB-I3。
+
+## NB-I3
+
+`4243f44`与本README所在的提交，不改任何Swift源码（`World.swift`、`Kernel.swift`、`WorldTests.swift`与`d93c820`相同）。统一登记表仍是`../phase3-integration-bfd-2026-09-24/math/red-registry.tsv`，diff与重生工具也在那里；本批的运行脚本与日志在`math-i3/`。
+
+### 登记表与diff重生
+
+用BFD集成目录的`regen.sh`（`REGEN_OUT=$TMPDIR/balloon-v2-newton-impl/regen`）把273个红控从各自的来源版本（集成ACD的diff，R23、R59、R73、R94、R110另有BFD分支的版本）重生到实施源码。`regen.py`要求新diff的改动行与来源版本逐字相同：先按fuzz 0打，打不上时按删去行在新源码中唯一定位重锚，都不行就交手工。结果（`regen-status.log`）：
+
+|方式|数量|红控|
+|---|---|---|
+|上下文匹配（fuzz 0）|235|其余全部|
+|按改动行重锚|21|R7、R22、R55、R77、R94、R101、R102、RF3、RA15、RD33、RX4、RX5、RX8至RX14、RX17、RB27；其中R7、R77、RF3、RA15是本批新增的重锚，其余17个在`7ba0d24`上已是重锚|
+|手工（`tools/manual/<名>.py`，经`mkdiff.py`）|5|R6、R15、R57、RX7（本批新增），RB6（原有）|
+|替换写出的集成新增红控|12|RY1至RY12，照旧由`tools/manual/RY*.py`写出|
+|本批新增|5|RN1至RN5|
+
+合计278个。四个新增手工的原因：
+
+- R6、R57是纯插入，插在`advancePiece`的`case .failed(let record):`之后；`808333c`在这一行后加了失败链的`failed.append(...)`，fuzz 0的上下文对不上，而`regen.py`的重锚只按删去行定位，纯插入无法定位。手工插在同一行之后，改动行与来源相同。
+- RX7有两组改动，第一组是纯插入，原因同上；改动行与来源相同。
+- R15要改的那一行本身多了`failed: &failed`参数，改动行只能比来源多这个参数，`regen.py`按字面比较，所以交手工。故障不变（拆分的第二半段用整段h）。
+
+与`7ba0d24`上的diff逐个比较：38个逐字节相同，227个只变hunk行号，7个上下文变了而改动行相同（R6、R7、R57、R77、RF3、RA15、RX7），1个改动行变了（R15，只多上面那个参数）。重生后的278个diff在实施源码上逐个`patch -p1 -F0 --dry-run`都能打上。
+
+设计5.3节提醒「随候选方向循环缩进的一类（R78、R81、R87等）要按新循环上界重生」。实际上除RN1、RN2外，没有任何diff的改动行含outer循环上界那一行，原有的273个diff也都不引用`outerIterationBudget`；R78、R81、R87都是上下文匹配，只变hunk行号，所以不用按新上界改写。
+
+登记表（`tools/registry.py`）的改动：
+
+- RA13的预定门由已删去的W58改为NB3。NB3继承了W58的滑移预测检查，已改写为「有摩擦延长outer不超过无摩擦加8」。
+- R6、R15、R57、RX7的「diff重生」一栏改记手工。
+- `gate_override`改为带理由的形式，RX7那一行原来的文字不变。
+- 新增RN1至RN5五行（原轨「Newton上限」）。
+- 其余行的故障与预定门不变。
+
+### RN1至RN5
+
+都改`World.swift`，diff由`tools/manual/RN*.py`写出。单独运行的日志在`math-i3/named-only/`。
+
+|红控|改动|预定门|单独运行（NAMED_ONLY）|
+|---|---|---|---|
+|RN1|outer循环上界改回`outerIterationBudget`，并删去「用满即`outerBudgetExhausted`」那一行，即旧规则「预算8、照常提交」|NB1、NB3|NB1：第75帧seed三角不可行，拆到深度3后停轨，即设计1.2节的基线失败；NB3：有摩擦回弹有2段不是`converged`|
+|RN2|循环上界写成`outerIterationCap * 8`|NB4|挤压第75帧一次岛求解用了101次（超过64；它在第101次收敛）|
+|RN3|上限大于B时，前B次outer跳过主收敛判定|NB2、W50|NB2：C=64的落地第1帧`stalled`；W50：`scenario-accelerate`为`f93509a5d74d0366`，锚值为`bd5dd938dc201e5f`|
+|RN4|拆分的guard加`record.reason != .outerBudgetExhausted`，用尽上限直接停轨|NB1|第75帧以`outerBudgetExhausted`停轨|
+|RN5|`extendedOuterIterations`只取最后一次岛求解|NB4|P-STRUCT 3只第2子步延长记为0，正确值6（求解11、11、1次）|
+
+设计要求实施批实际跑一次RN5确认变红，这一条已满足。
+
+### 单独验证
+
+共41个红控，逐个以`SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST=...`运行`math-i3/run-math.sh`，只跑各自的预定门：
+
+- RN1至RN5；
+- 全部21个重锚和5个手工的红控；
+- 点名改写过的门的红控，共10个：RA13（NB3）、R78（W1、W47、W50；同样点名W1的R77已在重锚之列）、R84（W50）、RD16、RD17、RD25、RD34、RD36（GS11）、RY8、RY9（W72）。
+
+41个都是ok：每个预定门都FAIL（`math-i3/named-only.log`，逐个日志在`math-i3/named-only/`）。每个约1至1.5分钟，其中编译约1分钟。
+
+改写过的门FAIL的都是故障本身对应的判据，不是新加的上限判据：
+
+- R78使W1在notch第0子步有11个粒子与Kernel不同；
+- R84使W50的assembly哈希（仍锚`1098087`）不同；
+- GS11的五个红控都在事件序列判据上FAIL，例如RD16的「standard: tied and armed」、RD25的「the untie fires once」；
+- RY8、RY9使W72的第一段在两种顺序下不再逐位相同；
+- RA13使NB3的延长为47，界是10。
+
+没有单独验证的是另外232个：它们在`7ba0d24`上的diff已经逐字节相同或只变hunk行号，且预定门的判据没有改。其中点名W50的红控较多，W50的场景哈希已重锚，含义不变。这232个由全量红控覆盖。
+
+### 交编排者的全量红控（P3-NEWTON-RED）
+
+在本worktree根目录运行一行命令：
+
+```
+cd ~/Documents/Dev/BalloonSpace/.claude/worktrees/v2-newton-impl-2026-09-25 && D=data/investigations/rehaul-2026-09/behavior-prototype/newton-budget-impl-2026-09-25/math-i3 && S=$(date +%Y%m%d-%H%M%S) && echo "P3-NEWTON-RED start $S commit $(git rev-parse --short HEAD) output $D/full-red-P3-NEWTON-RED-$S.log" && MATH_SCRATCH="${TMPDIR:-/tmp}/balloon-v2-newton-red-$S" JOBS=4 bash $D/run-math.sh 2>&1 | tee "$D/full-red-P3-NEWTON-RED-$S.log"; echo "P3-NEWTON-RED end $(date +%Y%m%d-%H%M%S)"
+```
+
+- **耗时。** 先跑绿门，约10分钟：KernelTests两后端、四份WorldTests、P3-M接触。然后是278个红控，每个是完整的WorldTests运行，约3至3.5分钟，JOBS=4时合计约3.5至4小时。
+- **增量保存。** 每个红控完成即写`math-i3/red-<名>.log`，并往汇总日志追加一行。中断后可以用`SKIP_GREEN=1 RED_LIST="..."`补跑缺的红控。
+- **预期结果。**
+  - 绿门：`compare-green.log`四份日志都是133/133；两份确定性哈希日志与`math-i2`逐门相同。不带确定性哈希的两份，只允许W2的`bitwiseThisCall`一行不同。
+  - 红控：278行都以`| ok`结尾。
+- **构建目录。** 构建目录按时间戳独立，不与其它运行共用。
+- **不在本命令内的。** P3-M气体的红控（`../../phase3-integration-ssf-2026-09-25/math/p3m-gas.sh`）只打`P3GasMediumMath.swift`，本实施没有改它，不必重跑。
 
 ## 与设计的出入
 
@@ -157,6 +242,10 @@ NB-I1与NB-I2都不跑全量红控，也没有新增RN1至RN5（NB-I3）。已�
 9. （NB-I2）W66按设计取「该门单独取C=64」而不是GS11式的判据，因为W66(i)要检的正是首段不拆分；W72（设计之后加入）同样处理。
 10. （NB-I2）NB3除了设计写的判据，还继承了W58的末态位置界与改写成工作量的滑移预测检查，使RA13有门可点；W1加严为notch各子步Kernel须`converged`。
 11. （NB-I2）Kernel路径到上限未收敛照常以`completed`返回（同设计4.2）；它的`lastIterations`诊断随参数取上限，默认8下不变。
+12. （NB-I3）RN1同时恢复循环上界B与照常提交，即设计所说「到B未收敛照常提交」那一支。只恢复「到C照常提交」时NB3抓不到：回弹在C=64内收敛，而设计要NB3也变红。
+13. （NB-I3）RN3写成「上限大于B时前B次跳过主收敛判定」。若在C=8时也跳过，C=8与C=64两边会同样只在第8次判收敛，NB2可能逐位相同而抓不到。
+14. （NB-I3）RN2的读数是101次，超过64，不是设计写的「超过32次」，因为默认上限改为64。
+15. （NB-I3）设计没有提RA13；本批把它改点名NB3，因为W58已由NB3取代。R6、R15、R57、RX7交手工（原因见「NB-I3」）；设计预计的R78、R81、R87一类反而不用改。
 
 ## 复现
 
@@ -181,7 +270,12 @@ bash $D/math/run-green.sh kernel; bash $D/math/run-green.sh world-plain; bash $D
 export MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-i2
 bash $D/math-i2/run-green.sh kernel; bash $D/math-i2/run-green.sh world-plain; bash $D/math-i2/run-green.sh world-dh; bash $D/math-i2/run-green.sh p3m
 python3 $D/math-i2/compare-green.py; python3 $D/math-i2/compare-green.py --values
+# NB-I3：登记表与diff重生（约5秒），单独验证（每个约1至1.5分钟，一次一批不超过约10分钟）
+REGEN_OUT=$TMPDIR/balloon-v2-newton-impl/regen bash data/investigations/rehaul-2026-09/behavior-prototype/phase3-integration-bfd-2026-09-24/math/regen.sh
+MATH_SCRATCH=$TMPDIR/balloon-v2-newton-impl/math-i3 SKIP_GREEN=1 NAMED_ONLY=1 JOBS=1 RED_LIST="RN1 RN2 RN3 RN4 RN5" bash $D/math-i3/run-math.sh
 ```
+
+`math-i3/run-math.sh`把红控日志写进`math-i3/`，单独验证的日志本批已移到`math-i3/named-only/`，以免被全量运行覆盖。
 
 所有运行`VECLIB_MAXIMUM_THREADS=1`，P3-A runner与WorldTests用Accelerate，P-STRUCT用portable；逐门运行加`SWIFT_DETERMINISTIC_HASHING=1`。帧记录与普查在`$TMPDIR/balloon-v2-newton-impl/results/`（不入库）。`math/run-green.sh`是SSF集成`run-math.sh`绿门部分的拷贝，编译命令相同，日志写本目录，WorldTests逐份串行。
 
@@ -190,12 +284,21 @@ python3 $D/math-i2/compare-green.py; python3 $D/math-i2/compare-green.py --value
 - `build.sh`、`run-nb.sh`、`run-set.sh`：构建与运行（由设计证据的同名脚本改写：源码提交、臂与临时目录不同）；`arms/census.py`（普查臂）、`arms/common.py`（拷贝）。
 - `framecompare.py`、`gatecompare.py`、`exhausted.py`、`censustable.py`、`centroiddiff.py`：汇总，产物在`summaries/`。
 - `math-i2/`（NB-I2，`d93c820`整体运行）：`run-green.sh`、四份`green*.log`、`kernel-tests*.log`、`p3m-contact-green.log`、`compare-green.py`与`compare-green.log`、`new-values.log`（触发门的旧值与新值）、`red-RA13-only-NB3-NB4-NB5.log`（RA13的diff打在`d93c820`上，只跑NB3至NB5）。
+- `math-i3/`（NB-I3）：
+  - `run-math.sh`：SSF集成`run-math.sh`的拷贝，只改目录、默认构建目录与绿门对照，读统一登记表；
+  - `compare-green.py`：对照`math-i2`的绿门日志；
+  - `named-only.log`与`named-only/red-*.log`：41个红控的单独验证。
+- 统一登记表目录`../phase3-integration-bfd-2026-09-24/math/`（NB-I3改动）：
+  - `red-registry.tsv`、`regen-status.log`、278个`red-*.diff`；
+  - `regen.sh`与`tools/registry.py`；
+  - `tools/manual/`下新增R6、R15、R57、RX7、RN1至RN5。
 - `math/`：`green*.log`、`kernel-tests*.log`、`p3m-contact-green.log`（`d17857b`整体运行）、`compare-green.py`与其日志、`green-<标签>.log`（逐门运行的拼接：c8commit、c32、c64、i64）。
 
 ## 限制
 
 - 只有设计证据的32条动态与WorldTests的134个门；窗口resize、多扇窗口、notes与donut带摩擦、气体动态、P3-B手的动态没有跑（同设计）。portable后端只用于P-STRUCT的6个场景与两份WorldTests日志。
 - 默认边界阻力下的动态没有一次用尽上限，拆分路径只由WorldTests与decision270的NB1、NB4夹具覆盖。
-- 全量红控没有跑；R6、R7、R15、R57的diff自`808333c`起打不上，RA13的登记仍点名已删去的W58，都留给NB-I3（见「红控」）。成本只按outer次数计，没有测指令或CPU。
+- 全量红控没有跑，由编排者跑（P3-NEWTON-RED，见「NB-I3」）。单独验证只覆盖41个红控，另外232个只变了hunk行号或逐字节不变，它们仍变红是推论，要由全量运行证实。单独验证只跑预定门，不能说明红控在其它门上的表现。
+- 成本只按outer次数计，没有测指令或CPU。
 - GS11、W66、W72依赖上限64：GS11每次run有两段用满64次后拆分；W66、W72首段要46、47次，C若改小到46以下会变红。
 - 1.x与2.x差异的登记（设计第9节，`docs/v2-vs-v1-differences.md`）本批没有做。
