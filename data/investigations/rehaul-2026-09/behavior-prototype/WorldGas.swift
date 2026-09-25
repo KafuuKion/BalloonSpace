@@ -37,6 +37,9 @@ struct GasMeshFile: Decodable {
     /// SSF-Q67 assets: the Q67 neck term of the max key frame (M_SSF = max - maxNeckDisplacement); absent in legacy and
     /// decision-274 round-2 assets.
     var maxNeckDisplacement: [Point]? = nil
+    /// P3-E1: the nozzle vertices (root corners, knot and lips) that carry the knot latex factor kappa_knot.
+    struct Nozzle: Decodable { let vertices: [Int] }
+    var nozzle: Nozzle? = nil
 }
 
 enum WorldGasRegistrationError: Error, Equatable {
@@ -98,6 +101,9 @@ struct WorldGasRegistration: Sendable {
     /// 1.x `GasNetwork.maxMolesPerChamber` (lambda = maxLambdaFraction * lambda_max), reported next to n_max = N(1).
     let limitMoles1x: Double
     let latexMass: Double
+    /// P3-E1: nozzle vertices of the asset (empty for a fixture without a nozzle); a material triangle whose three vertices
+    /// all lie in this set is a knot triangle (latex factor kappa_knot, design E.2).
+    var nozzleVertices: [Int] = []
 
     var chamber: WorldGasRegion { regions[chamberIndex] }
     var standardMoles: Double { response.standardMoles }
@@ -230,7 +236,7 @@ struct WorldGasRegistration: Sendable {
         let aMax = chamberDeflated * lamMax * lamMax
         let limit1x = (P3GasConstants.standardAtmosphere + response.membranePressure(area: aMax)) * response.volume(area: aMax) / P3GasConstants.rt
         return WorldGasRegistration(shape: file.shape, regions: regions, chamberIndex: 0, response: response,
-                                    limitMoles1x: limit1x, latexMass: WorldGasConstants.latexMass)
+                                    limitMoles1x: limit1x, latexMass: WorldGasConstants.latexMass, nozzleVertices: file.nozzle?.vertices ?? [])
     }
 
     /// 1.x Region.lambdaAtStandardPressure: T(lambda) k_t = dp A_std / l_std by 48 bisection steps on [1, 0.98 lambda_max].
@@ -346,8 +352,9 @@ enum WorldGasTarget: Equatable, Sendable {
 /// World then keeps the committed fill as it is (bypass, design GS1a); the first gas input switches it on for good.
 struct WorldGasCell: Sendable {
     let registration: WorldGasRegistration
-    /// Declared fill response for the current conditions (softness 50, the settings' ambient, the liquid volume).
-    let map: P3FillMap
+    /// Declared fill response for the current conditions (softness 50, the committed ambient pressure, the liquid volume;
+    /// P3-E1 rebuilds it when the environment pressure channel moves, committed with the piece).
+    var map: P3FillMap
     var moles: Double
     /// Liquid volume V_L (m^3), fixed at registration in this batch (liquid inputs are P3-E): it enters the map (the gas
     /// fills V(f) - V_L), the occupancy, the gas goals of the commands and the masses.
@@ -362,6 +369,15 @@ struct WorldGasCell: Sendable {
     /// Total inertial mass of the Kernel particle masses and the weight / inertia ratio that goes with it.
     var inertialMass: Double
     var weightRatio: Double
+    /// P3-E1 per-particle masses (design E.2): the latex and volume shares (nil keeps the uniform 270 scaling of the
+    /// masses by r = M(n0)/M, the bypass of gate E1) and the per-particle weight / inertia m_w,i / m_i of the committed
+    /// masses (nil on the uniform path, where every particle has `weightRatio`).
+    var distribution: WorldMassDistribution? = nil
+    var weightRatios: [Double]? = nil
+    /// P3-E1: whole-body drag C at registration and the ambient density it belongs to (C scales with rho_env / rho_ref).
+    var baseAirDrag = 0.0
+    var referenceDensity = WorldGasConstants.standardAirDensity
+    var speciesID = "air"
     /// Committed input totals since registration (design D.3 conservation: n = n_initial + input - output).
     let initialMoles: Double
     var totalInput = 0.0
@@ -526,8 +542,130 @@ struct WorldGas: Sendable {
     var events: [WorldGasEvent] = []
     /// Zero-order hold (decision 273 semantics, `WorldConfiguration.inputHoldMode`): the frame laid out last.
     var holdFrame: (start: Double, end: Double)?
+    /// P3-E1 `setNextGas`: the content species of every later registration.
+    var nextSpecies = WorldGasSpecies.air
 
     var isEmpty: Bool { cells.allSatisfy { $0 == nil } }
 
     func cell(_ body: Int) -> WorldGasCell? { body < cells.count ? cells[body] : nil }
+}
+
+// MARK: Phase 3 E1 environment medium, species and per-particle masses (design E.2, E.3; phase3-p3e1-medium-2026-09-26)
+
+/// Content species (1.x `GasDefinition`: id and molar mass; the built-in five plus custom gases, whose molar mass the 1.x
+/// `molarMassOverride` also covers by value). Liquid water is not a content in 2.x (Q77: P3-E2 cancelled; the product hides
+/// the menu item): `setGas` and `setNextGas` reject it. As an environment medium it stays (`environmentDensity`).
+struct WorldGasSpecies: Equatable, Sendable {
+    let id: String
+    let molarMass: Double
+    let isLiquid: Bool
+
+    init(id: String, molarMass: Double, isLiquid: Bool = false) {
+        self.id = id
+        self.molarMass = molarMass
+        self.isLiquid = isLiquid
+    }
+
+    static let air = WorldGasSpecies(id: "air", molarMass: WorldGasConstants.molarMassAir)
+    static let helium = WorldGasSpecies(id: "helium", molarMass: 4.0026e-3)
+    static let hydrogen = WorldGasSpecies(id: "hydrogen", molarMass: 2.016e-3)
+    static let carbonDioxide = WorldGasSpecies(id: "carbonDioxide", molarMass: 44.01e-3)
+    static let liquidWater = WorldGasSpecies(id: "liquidWater", molarMass: 18.015e-3, isLiquid: true)
+
+    /// 1.x `GasSpecies.environmentDensity`: a liquid medium has the water density, a gas p M / (R T).
+    func environmentDensity(pressure: Double) -> Double {
+        isLiquid ? WorldGasConstants.waterDensity : pressure * molarMass / (P3GasConstants.gasConstant * P3GasConstants.temperature)
+    }
+}
+
+enum WorldGasCommandError: Error, Equatable {
+    /// Q77: liquid water is not a 2.x content; the command changes nothing (report it, hide the menu item).
+    case liquidContentUnsupported
+    case invalidMolarMass
+    case invalidEnvironment
+}
+
+/// Target values of the environment (design E.2: rho_env, p_env and g are target channels of `InputSchedule`).
+struct WorldEnvironmentValue: Equatable, Sendable {
+    var density: Double
+    var pressure: Double
+    var gravity: Vec2
+}
+
+/// Environment channels of the World (design 0.3 target class): a command ramps every channel it names from its value at
+/// the committed input time to the new value over the effective transition duration (>= 0.5 s, Q20, Q21), all in one
+/// command, so the three channels move together and advance only with the committed input time (a failed piece leaves
+/// them where they were). Implicit Euler: the masses and the drag of a piece use rho_env(t0) (frozen at the piece start,
+/// design 0.2), the fill map p_env(t1) and the inertial target g(t1).
+struct WorldEnvironment {
+    var density: PiecewiseLinearInput<Double>
+    var pressure: PiecewiseLinearInput<Double>
+    var gravity: PiecewiseLinearInput<Vec2>
+
+    init(_ value: WorldEnvironmentValue, at time: Double) {
+        density = PiecewiseLinearInput(value.density, at: time)
+        pressure = PiecewiseLinearInput(value.pressure, at: time)
+        gravity = PiecewiseLinearInput(value.gravity, at: time)
+    }
+
+    func value(at time: Double) -> WorldEnvironmentValue {
+        WorldEnvironmentValue(density: density.value(at: time), pressure: pressure.value(at: time), gravity: gravity.value(at: time))
+    }
+}
+
+/// Per-particle latex and volume shares of one body (design E.2): the latex share lambda_i is the normal material area
+/// share with every knot triangle (all three vertices nozzle vertices) weighted by kappa_knot, normalized; the volume share
+/// a_i (content, added mass and displaced volume) is the plain normal material area share, normalized. With kappa_knot = 1
+/// both are the 270 area shares, so m_w,i / m_i is the same for every particle (gate E1).
+struct WorldMassDistribution: Sendable {
+    /// Product default kappa_knot (README of phase3-p3e1-medium-2026-09-26: chosen by gate E3). The World registration
+    /// default stays 1 (every earlier gate keeps the uniform 270 masses); the product facade passes this value.
+    static let productKnotThickness = 4.0
+    let knotThickness: Double
+    let latexShares: [Double]
+    let volumeShares: [Double]
+    let knotTriangles: Int
+
+    init(kernel: Kernel, nozzleVertices: [Int], knotThickness: Double) {
+        precondition(knotThickness > 0.0 && knotThickness.isFinite, "kappa_knot must be positive and finite")
+        let nozzle = Set(nozzleVertices)
+        let rest = kernel.reference.restPositions
+        var latex = Array(repeating: 0.0, count: rest.count)
+        var knot = 0
+        for triangle in kernel.materialTriangles {
+            let isKnot = !nozzle.isEmpty && triangle.indices.allSatisfy { nozzle.contains($0) }
+            if isKnot { knot += 1 }
+            let share = abs(Geometry.signedArea(positions: rest, indices: triangle.indices)) / 3.0 * (isKnot ? knotThickness : 1.0)
+            for vertex in triangle.indices { latex[vertex] += share }
+        }
+        let area = kernel.materialAreaShares
+        let latexTotal = latex.reduce(0.0, +), areaTotal = area.reduce(0.0, +)
+        self.knotThickness = knotThickness
+        latexShares = latex.map { $0 / latexTotal }
+        volumeShares = area.map { $0 / areaTotal }
+        knotTriangles = knot
+    }
+
+    /// m_i = L lambda_i + (content + C_a rho V) a_i and m_w,i = L lambda_i + (content - rho V) a_i. The liquid volume of a
+    /// registered wet body stays in the content of both (the 1.x and P3-D1 weight: without the static liquid potential of
+    /// the cancelled P3-E2 nothing else carries the liquid weight).
+    func masses(latex: Double, content: Double, displaced: Double, added: Double) -> (inertial: [Double], weight: [Double]) {
+        var inertial = latexShares, weight = latexShares
+        for i in latexShares.indices {
+            let l = latex * latexShares[i]
+            inertial[i] = l + (content + added) * volumeShares[i]
+            weight[i] = l + (content - displaced) * volumeShares[i]
+        }
+        return (inertial, weight)
+    }
+}
+
+extension WorldGasCell {
+    /// Content, displaced and added mass of the committed state at moles n and ambient density rho (the 1.x formula of
+    /// `WorldGasRegistration.masses`, split for the per-particle shares).
+    func massParts(moles n: Double, ambientDensity rho: Double) -> (latex: Double, content: Double, displaced: Double, added: Double) {
+        let volume = registration.regionVolume(fill: fill(moles: n))
+        return (registration.latexMass, n * molarMass + liquidVolume * WorldGasConstants.waterDensity, rho * volume,
+                WorldGasConstants.addedMassCoefficient * rho * volume)
+    }
 }

@@ -4019,3 +4019,24 @@ public struct Kernel: Sendable {
         return inside
     }
 }
+
+// MARK: Phase 3 E1 medium hooks (design docs/handoff/v2-world-phase3-design-2026-09-23.md E.2; phase3-p3e1-medium-2026-09-26)
+
+extension Kernel {
+    /// Normal material area share a_i of every particle (a third of the rest area of each incident material triangle; the
+    /// decision 270 construction's per-particle area, the same array the drag coefficients are built from).
+    var materialAreaShares: [Double] { normalMaterialAreaShares }
+
+    /// Sets the whole-body drag C (`airDragCoefficient`) and rebuilds the decision 270 per-particle coefficients and the BFD
+    /// beta from it with the current boundary-drag fields (the environment density scales C, design E.2). An invalid C
+    /// throws `KernelInputError.invalidParameters` and leaves the Kernel unchanged.
+    mutating func setAirDragCoefficient(_ coefficient: Double) throws {
+        guard coefficient >= 0.0, coefficient.isFinite else { throw KernelInputError.invalidParameters }
+        var updated = parameters
+        updated.airDragCoefficient = coefficient
+        parameters = updated
+        let drag = Self.dragCoefficients(parameters: updated, areaShares: normalMaterialAreaShares, referencePerimeter: formDragReferencePerimeter)
+        airDragCoefficients = drag.perParticle
+        formDragBeta = drag.beta
+    }
+}
