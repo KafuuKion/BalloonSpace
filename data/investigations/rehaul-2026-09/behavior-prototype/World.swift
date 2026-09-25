@@ -756,6 +756,10 @@ struct WorldSegmentDiagnostic {
     var separationDrives: Int = 0
     var separationDriveWork: Double = 0.0
     var retreatEvents: [WorldRetreatEvent] = []
+    /// P3-H follow-up: rigid-mode hold terms of this piece and their dissipation grad E_hold(x1).(x1 - x0) (J; NaN with the
+    /// ledger off).
+    var retreatHolds: Int = 0
+    var retreatHoldDissipation: Double = 0.0
 }
 
 /// Relative normal displacement constraint n.[(z_p-x0_p)-((1-s)(z_a-x0_a)+s(z_b-x0_b))] >= 0 built from the earliest
@@ -1015,6 +1019,8 @@ struct World {
     /// Phase 3 H: separation drive terms frozen at the start of the piece being solved (set on the trial only, cleared
     /// before the commit, so a committed World never carries them and `storedEnergy` never sees them).
     private(set) var pieceDrives: [WorldSeparationDriveTerm] = []
+    /// P3-H follow-up: the rigid-mode hold terms frozen at the start of the piece being solved (trial only, like pieceDrives).
+    private(set) var pieceHolds: [WorldRetreatHoldTerm] = []
     /// Derived solver data only (see `WorldPatternCache`), never part of the committed state.
     let patternCache: WorldPatternCache
 
@@ -1579,7 +1585,7 @@ struct World {
     /// assemblies of the ledger (design 5.4), where the segment start equals the evaluated state.
     func assemble(
         layout: IslandLayout, positions: [Vec2], substepStart: [[Vec2]], inertialTarget: [[Vec2]], h: Double,
-        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true
+        external: [ExternalFrame]? = nil, friction: [FrictionRow] = [], includeDrag: Bool = true, hold: Bool = false
     ) -> (system: GlobalEnergySystem, counts: WorldContactCounts) {
         let external = external ?? committedExternal
         var counts = WorldContactCounts()
@@ -1646,6 +1652,7 @@ struct World {
         }
         addHandTerms(layout: layout, positions: positions, to: &total)
         addSeparationTerms(layout: layout, positions: positions, to: &total)
+        if hold { addRetreatHoldTerms(layout: layout, positions: positions, to: &total) }
         if !friction.isEmpty { counts.frictionRows = Self.addFriction(friction, positions: positions, layout: layout, to: &total) }
         return (total, counts)
     }
@@ -1766,7 +1773,7 @@ struct World {
         let contactCCD = configuration.selfContact != .disabled || layout.bodyIndices.count > 1
             || !external.isEmpty || configuration.ground != nil
         func energy(_ trial: [Vec2]) -> Double {
-            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction).system.energy
+            assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, hold: true).system.energy
         }
         func record(_ accepted: [Vec2]) {
             iterates.append(layout.bodyIndices.indices.map { bodySlice(accepted, layout: layout, body: $0) })
@@ -1784,7 +1791,7 @@ struct World {
         // convergence, a stall or a failed factorization, so a solve that uses all C outers has not converged.
         for outerIteration in 0..<configuration.outerIterationCap {
             let cpuStarted = clock()
-            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+            let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, hold: true)
             carried = nil
             var convergence = (correction: Double.nan, byBody: [Double](), slip: Double.nan, ratio: Double.nan, decrement: Double.nan)
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
@@ -1876,7 +1883,7 @@ struct World {
                 var acceptedAssembly: (system: GlobalEnergySystem, counts: WorldContactCounts)?
                 while acceptedScale >= Double.ulpOfOne {
                     let trial = zip(positions, displacements).map { $0 + $1 * acceptedScale }
-                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
+                    let trialAssembly = assemble(layout: layout, positions: trial, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction, hold: true)
                     let trialEnergy = trialAssembly.system.energy
                     if trialEnergy.isFinite && trialEnergy < system.energy {
                         acceptedPositions = trial
@@ -2839,6 +2846,8 @@ struct World {
         let y = trial.bodies.indices.map { trial.bodies[$0].kernel.globalInertialTarget(h: h, gravity: gravity * trial.weightRatio(body: $0)) }
         // Phase 3 H: the separation drive of every body pair still deferred after the transitions, frozen at x0 and y.
         if let drive = configuration.separationDrive { trial.pieceDrives = trial.separationDriveTerms(drive, x0: x0, y: y, h: h, gravity: gravity) }
+        // P3-H follow-up: the rigid-mode holds of retreats whose switch takes effect at this piece, and the frozen terms.
+        if let hold = configuration.retreat?.hold { trial.pieceHolds = trial.retreatHoldTerms(hold, x0: x0, h: h) }
         var seedRounds = 0
         var seedConstraints: [WorldSeedConstraint] = []
         func failure(_ reason: WorldStopReason, iterate: [[Vec2]], event: WorldSeedConstraint?) -> SegmentOutcome {
@@ -2902,6 +2911,8 @@ struct World {
         // Phase 3 H: the separation drive terms of the piece and their work E_d(x0) - E_d(x1) (exact for the linear E_d).
         let driveTerms = trial.pieceDrives
         let driveWork = diagnostics.ledger ? driveTerms.reduce(0.0) { $0 + $1.energy(x0[$1.a], x0[$1.b]) - $1.energy(x[$1.a], x[$1.b]) } : .nan
+        let holdTerms = trial.pieceHolds
+        let holdDissipation = diagnostics.ledger ? holdTerms.reduce(0.0) { $0 + $1.dissipation(x[$1.body]) } : .nan
         let ledgerStarted = clock()
         // The path rule integrates dE/dW . dW along the chord, or, for external geometry the chord meets when the
         // polyline certified the piece, along the polyline's only leg with external motion (x0, W0) -> (z, W1).
@@ -2936,6 +2947,7 @@ struct World {
         trial.hands.commitPiece()
         let gasEvents = trial.commitGasPiece(gasPiece, at: t1)
         trial.pieceDrives = []
+        trial.pieceHolds = []
         let retreatEvents = trial.commitRetreatFrame()
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
@@ -2972,6 +2984,8 @@ struct World {
         diagnostic.separationDrives = driveTerms.count
         diagnostic.separationDriveWork = driveTerms.isEmpty ? 0.0 : driveWork
         diagnostic.retreatEvents = retreatEvents
+        diagnostic.retreatHolds = holdTerms.count
+        diagnostic.retreatHoldDissipation = holdTerms.isEmpty ? 0.0 : holdDissipation
         diagnostic.frictionInputWork = frictionInputWork
         if !gas.isEmpty {
             diagnostic.gasInputWork += gasWork
@@ -5006,7 +5020,9 @@ extension WorldSegmentDiagnostic {
     /// Delta KE + Delta Pi - gravity work + Sum_p ledgerDissipation - Sum_p ledgerInput (Pi = `World.storedEnergy`, which
     /// holds E_grab, E_OH and E_sep but no dissipation potential); it contains only the implicit Euler numerical dissipation.
     var ledgerDissipation: Double {
-        dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+        let dissipation = dragDissipation + materialDissipation + frictionDissipation + handDissipation + (gas?.massAccretionLoss ?? 0.0)
+        // P3-H follow-up: the rigid-mode hold (only when a hold term acted, so every earlier piece is bitwise unchanged).
+        return retreatHolds > 0 ? dissipation + retreatHoldDissipation : dissipation
     }
 }
 
@@ -5017,6 +5033,140 @@ extension WorldSegmentDiagnostic {
 struct WorldRetreatConfiguration: Sendable {
     var settings = P3RetreatSettings()
     var seed: UInt64 = 0x5EED_2026
+    /// P3-H follow-up (Q77): the rigid-mode hold after a squeeze, crush or cover retreat; nil switches it off (the P3-H
+    /// release, kept as the control of HD7).
+    var hold: WorldRetreatHold? = .standard
+}
+
+/// P3-H follow-up (requirement Q77, replacing Q58 item 18): for `duration` after the piece where a squeeze, crush or cover
+/// retreat's layer switch takes effect, the ball's rigid modes (mass-centroid translation velocity and overall angular
+/// velocity) are damped strongly toward their values at the retreat, so the stored elastic energy released when the
+/// window barrier goes away restores the shape without moving the ball; the deformation modes are not constrained.
+/// Per piece, frozen at its start x0 with the current free masses: c0 = sum m x0 / M, r0 = x0 - c0, I0 = sum m |r0|^2,
+/// p(x) = sum (m/M)(x - x0), q(x) = sum (m perp(r0)/I0).(x - x0) (the linearized rotation of D_w) and
+/// E_hold = w k / (2h) [M |p - V* h|^2 + I0 (q - w* h)^2], with V*, w* the rigid velocities of the committed state at the
+/// retreat, k = `rate` and w the weight at the piece start (1, then 1 - smoothstep to 0 over the last `fadeShare` of the
+/// window; the default fades over the whole window). E_hold is quadratic (three dense rows, exact Hessian), a dissipation potential like D_w: it is not stored,
+/// enters no seed, CCD or acceptance check, and grad E_hold(x1).(x1 - x0) is booked as `retreatHoldDissipation`.
+struct WorldRetreatHold: Equatable, Sendable {
+    var duration = 1.0 // s, T_hold (phase3-p3h-hold-2026-09-25/README.md)
+    var fadeShare = 1.0
+    var rate = 250.0 // 1/s, k (k h = 1.04 at the product piece h = 1/240 s)
+    var reasons: Set<P3RetreatReason> = [.squeeze, .crush, .cover]
+
+    static let standard = WorldRetreatHold()
+
+    /// Weight w at `elapsed` seconds after the switch piece start: 1, then 1 - smoothstep over the last fadeShare.
+    func weight(elapsed: Double) -> Double {
+        guard elapsed < duration else { return 0.0 }
+        let fadeStart = duration * (1.0 - fadeShare)
+        guard elapsed > fadeStart, fadeShare > 0.0 else { return 1.0 }
+        let u = (elapsed - fadeStart) / (duration - fadeStart)
+        return 1.0 - u * u * (3.0 - 2.0 * u)
+    }
+}
+
+/// Committed hold of one ball: start time of the switch piece, the rigid velocities there and the retreat reason.
+struct WorldRetreatHoldState: Equatable, Sendable {
+    var start: Double
+    var velocity: Vec2
+    var angularVelocity: Double
+    var reason: P3RetreatReason
+}
+
+/// One piece's frozen hold term of one ball (see `WorldRetreatHold`); particle indices are the ball's own.
+struct WorldRetreatHoldTerm {
+    var body: Int
+    var weight: Double
+    var mass: Double
+    var inertia: Double
+    /// Free particles with m_i / M and g_i = m_i perp(r0_i) / I0.
+    var shares: [(particle: Int, share: Double, rotation: Vec2)]
+    var start: [Vec2]
+    var targetDisplacement: Vec2
+    var targetRotation: Double
+    var translationCoefficient: Double
+    var rotationCoefficient: Double
+
+    init?(body: Int, state: ParticleState, x0: [Vec2], hold: WorldRetreatHoldState, weight: Double, rate: Double, h: Double) {
+        let free = state.inverseMasses.indices.filter { state.inverseMasses[$0] > 0.0 }
+        let mass = free.reduce(0.0) { $0 + 1.0 / state.inverseMasses[$1] }
+        guard weight > 0.0, mass > 0.0 else { return nil }
+        let centroid = free.reduce(Vec2.zero) { $0 + x0[$1] / state.inverseMasses[$1] } / mass
+        let inertia = free.reduce(0.0) { $0 + (x0[$1] - centroid).lengthSquared / state.inverseMasses[$1] }
+        guard inertia > 0.0 else { return nil }
+        self.body = body
+        self.weight = weight
+        self.mass = mass
+        self.inertia = inertia
+        shares = free.map { p in (p, 1.0 / state.inverseMasses[p] / mass, (x0[p] - centroid).perpendicularCCW * (1.0 / (state.inverseMasses[p] * inertia))) }
+        start = x0
+        targetDisplacement = hold.velocity * h
+        targetRotation = hold.angularVelocity * h
+        translationCoefficient = weight * rate * mass / h
+        rotationCoefficient = weight * rate * inertia / h
+    }
+
+    /// Rigid velocities (V, w) of a ball's free particles: V = sum m v / M, w = sum m r x v / I about the mass centroid.
+    static func rigidVelocities(_ state: ParticleState) -> (velocity: Vec2, angular: Double) {
+        let free = state.inverseMasses.indices.filter { state.inverseMasses[$0] > 0.0 }
+        let mass = free.reduce(0.0) { $0 + 1.0 / state.inverseMasses[$1] }
+        guard mass > 0.0 else { return (.zero, 0.0) }
+        let centroid = free.reduce(Vec2.zero) { $0 + state.positions[$1] / state.inverseMasses[$1] } / mass
+        let velocity = free.reduce(Vec2.zero) { $0 + state.velocities[$1] / state.inverseMasses[$1] } / mass
+        var inertia = 0.0, momentum = 0.0
+        for p in free {
+            let r = state.positions[p] - centroid
+            inertia += r.lengthSquared / state.inverseMasses[p]
+            momentum += Vec2.cross(r, state.velocities[p] - velocity) / state.inverseMasses[p]
+        }
+        return (velocity, inertia > 0.0 ? momentum / inertia : 0.0)
+    }
+
+    /// (p(x), q(x)) of the ball's positions `x` read through `index` (identity for the ball's own array).
+    func modes(_ x: (Int) -> Vec2) -> (p: Vec2, q: Double) {
+        var p = Vec2.zero, q = 0.0
+        for entry in shares {
+            let d = x(entry.particle) - start[entry.particle]
+            p += d * entry.share
+            q += Vec2.dot(entry.rotation, d)
+        }
+        return (p, q)
+    }
+
+    func energy(_ x: [Vec2]) -> Double {
+        let m = modes { x[$0] }
+        let dp = m.p - targetDisplacement, dq = m.q - targetRotation
+        return 0.5 * translationCoefficient * dp.lengthSquared + 0.5 * rotationCoefficient * dq * dq
+    }
+
+    /// grad E_hold(x1) . (x1 - x0) = c_t (p - p*).p + c_r (q - q*) q (J; the booked dissipation).
+    func dissipation(_ x1: [Vec2]) -> Double {
+        let m = modes { x1[$0] }
+        return translationCoefficient * Vec2.dot(m.p - targetDisplacement, m.p) + rotationCoefficient * (m.q - targetRotation) * m.q
+    }
+
+    /// E_hold in an island index space: three rows (x and y translation, rotation) with their constant curvatures.
+    func evaluate(positions: [Vec2], offset: Int, dofByParticle: [Int]) -> P3Contribution {
+        let m = modes { positions[offset + $0] }
+        let dp = m.p - targetDisplacement, dq = m.q - targetRotation
+        var tx: [GlobalEnergyJacobianEntry] = [], ty: [GlobalEnergyJacobianEntry] = [], tr: [GlobalEnergyJacobianEntry] = []
+        for entry in shares {
+            let base = dofByParticle[offset + entry.particle]
+            if base < 0 { continue }
+            tx.append(GlobalEnergyJacobianEntry(dof: base, value: entry.share))
+            ty.append(GlobalEnergyJacobianEntry(dof: base + 1, value: entry.share))
+            tr.append(GlobalEnergyJacobianEntry(dof: base, value: entry.rotation.x))
+            tr.append(GlobalEnergyJacobianEntry(dof: base + 1, value: entry.rotation.y))
+        }
+        guard !tx.isEmpty else { return .zero }
+        return P3Contribution(
+            energy: 0.5 * translationCoefficient * dp.lengthSquared + 0.5 * rotationCoefficient * dq * dq, baseGradient: [],
+            rows: [GlobalLowRankRow(firstDerivative: translationCoefficient * dp.x, secondDerivative: translationCoefficient, jacobian: tx),
+                   GlobalLowRankRow(firstDerivative: translationCoefficient * dp.y, secondDerivative: translationCoefficient, jacobian: ty),
+                   GlobalLowRankRow(firstDerivative: rotationCoefficient * dq, secondDerivative: rotationCoefficient, jacobian: tr)]
+        )
+    }
 }
 
 extension P3RetreatLayer {
@@ -5082,6 +5232,8 @@ struct WorldRetreat {
     var lastReadings: [P3RetreatReadings] = []
     /// Frame starts the controller ran at and was committed (diagnostic).
     var frames = 0
+    /// Active rigid-mode holds (`WorldRetreatHold`), committed with the pieces.
+    var holds: [WorldRetreatHoldState?] = []
 
     init(bodyCount: Int, seed: UInt64) {
         states = Array(repeating: P3RetreatState(), count: bodyCount)
@@ -5089,6 +5241,7 @@ struct WorldRetreat {
         disabled = Array(repeating: false, count: bodyCount)
         commands = Array(repeating: [], count: bodyCount)
         pendingDisabled = Array(repeating: nil, count: bodyCount)
+        holds = Array(repeating: nil, count: bodyCount)
     }
 }
 
@@ -5227,6 +5380,44 @@ extension World {
             let reduced = massA * massB / (massA + massB)
             term.force = min(max(reduced * lag / (h * h), 0.0), cap)
             return term.force > 0.0 ? term : nil
+        }
+    }
+
+    // MARK: Rigid-mode hold after a retreat (P3-H follow-up, Q77)
+
+    /// Starts (or restarts) the holds at the first piece of a frame whose controller step is still pending (the switch
+    /// piece: its layer commands take effect at this piece start) for every ball whose last event of the frame is a squeeze,
+    /// crush or cover retreat, then builds the frozen terms of every active hold; a hold whose window has run out is
+    /// dropped. A return or another event does not end a hold (the release it damps goes on whatever the layer). Runs on
+    /// the trial, so a failed piece commits none of it.
+    mutating func retreatHoldTerms(_ hold: WorldRetreatHold, x0: [[Vec2]], h: Double) -> [WorldRetreatHoldTerm] {
+        if let frame = retreat.pending {
+            for b in bodies.indices {
+                guard let last = frame.events.last(where: { $0.body == b }),
+                      case let .retreat(_, reason, _) = last.event, hold.reasons.contains(reason) else { continue }
+                let rigid = WorldRetreatHoldTerm.rigidVelocities(bodies[b].kernel.state)
+                retreat.holds[b] = WorldRetreatHoldState(start: time, velocity: rigid.velocity, angularVelocity: rigid.angular, reason: reason)
+            }
+        }
+        var terms: [WorldRetreatHoldTerm] = []
+        for b in bodies.indices {
+            guard let state = retreat.holds[b] else { continue }
+            let weight = hold.weight(elapsed: time - state.start)
+            if weight <= 0.0 { retreat.holds[b] = nil; continue }
+            if let term = WorldRetreatHoldTerm(body: b, state: bodies[b].kernel.state, x0: x0[b], hold: state, weight: weight, rate: hold.rate, h: h) { terms.append(term) }
+        }
+        return terms
+    }
+
+    func addRetreatHoldTerms(layout: IslandLayout, positions: [Vec2], to system: inout GlobalEnergySystem) {
+        for term in pieceHolds {
+            guard let local = layout.bodyIndices.firstIndex(of: term.body) else { continue }
+            let contribution = term.evaluate(positions: positions, offset: layout.particleOffsets[local], dofByParticle: layout.dofByParticle)
+            system.energy += contribution.energy
+            for row in contribution.rows {
+                for entry in row.jacobian { system.gradient[entry.dof] += row.firstDerivative * entry.value }
+                system.lowRankRows.append(row)
+            }
         }
     }
 
