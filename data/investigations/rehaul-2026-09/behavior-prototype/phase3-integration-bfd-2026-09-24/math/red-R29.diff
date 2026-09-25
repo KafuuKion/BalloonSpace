@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2296,7 +2296,7 @@
+@@ -2448,7 +2448,7 @@
                      if translated { force += gradient } else { rate += Vec2.dot(gradient, nodeChange[j]) }
                  }
              }

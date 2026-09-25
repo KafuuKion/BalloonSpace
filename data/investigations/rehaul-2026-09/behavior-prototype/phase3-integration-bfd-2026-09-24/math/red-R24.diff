@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1056,7 +1056,7 @@
+@@ -1138,7 +1138,7 @@
              let vertices = frame.corners.map { frame.nodes[$0] }
              let ring = [Ring(indices: Array(vertices.indices), role: .outer)]
              for a in bodies.indices where pairAdmitted[a][k] {

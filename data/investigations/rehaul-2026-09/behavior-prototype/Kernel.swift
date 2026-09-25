@@ -2223,11 +2223,13 @@ public struct Kernel: Sendable {
         areaCoupling: GlobalMaterialAreaCoupling = .localCells,
         selfContact: GlobalMaterialSelfContact = .disabled,
         shapeEnergy: GlobalMaterialShapeEnergy = .scaleInvariantShear,
-        inflationReferenceMode: GlobalMaterialInflationReferenceMode = .sharedGeometry
+        inflationReferenceMode: GlobalMaterialInflationReferenceMode = .sharedGeometry,
+        outerIterationCap: Int = 8
     ) throws -> GlobalMaterialStepResult {
         precondition(dt > 0.0 && dt.isFinite, "dt must be finite and positive")
         precondition(substeps > 0, "substeps must be positive")
         precondition(gravity.isFinite, "gravity must be finite")
+        precondition(outerIterationCap > 0, "outerIterationCap must be positive")
         guard reference.angleConstraints.isEmpty else { throw GlobalMaterialExperimentError.angleConstraintsUnsupported }
         guard ground == nil else { throw GlobalMaterialExperimentError.groundUnsupported }
         guard grab?.compliance != 0.0 else { throw GlobalMaterialExperimentError.zeroComplianceGrabUnsupported }
@@ -2266,7 +2268,10 @@ public struct Kernel: Sendable {
         }
 
         let started = Date().timeIntervalSinceReferenceDate
-        let outerIterationBudget = 8
+        // Newton outer iterations per substep (design docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 4.2): the
+        // default 8 keeps KernelTests and the old data runners bitwise; W1 passes the World's cap C. This single-body step
+        // has no split, so a substep that uses up the cap still commits as `completed` (reference path only).
+        let outerIterationBudget = outerIterationCap
         completedSubsteps = 0
         lastIterations = outerIterationBudget
         feasibilityLimitedUpdateCount = 0

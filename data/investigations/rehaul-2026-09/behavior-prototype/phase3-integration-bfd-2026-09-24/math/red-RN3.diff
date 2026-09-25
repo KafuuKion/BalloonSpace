@@ -1,0 +1,12 @@
+--- a/World.swift
++++ b/World.swift
+@@ -1837,7 +1837,8 @@
+                     }
+                 }
+                 if maximumCorrection <= Kernel.globalMaterialCorrectionTolerance && slipCorrection <= slipTolerance
+-                    && feasibilityScale == 1.0 && direction.predicted == 0 {
++                    && feasibilityScale == 1.0 && direction.predicted == 0
++                    && (configuration.outerIterationCap == configuration.outerIterationBudget || outerIteration >= configuration.outerIterationBudget) {
+                     let trial = zip(positions, displacements).map { $0 + $1 }
+                     outerDiagnostics.append(diagnostic(
+                         after: diagnostics.convergedEnergy ? energy(trial) : .nan, scale: 1.0,

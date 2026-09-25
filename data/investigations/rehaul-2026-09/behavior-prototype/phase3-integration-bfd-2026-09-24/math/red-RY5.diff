@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2421,7 +2421,7 @@
+@@ -2573,7 +2573,7 @@
                  let delta = x1[k][particle] - x0[k][particle]
                  total += (dissipative[base] - conservative[base]) * delta.x + (dissipative[base + 1] - conservative[base + 1]) * delta.y
                  drag += Vec2.dot(QuadraticAirDrag.evaluate(displacement: delta, coefficient: kernel.airDragCoefficients[particle], h: h).gradient, delta)

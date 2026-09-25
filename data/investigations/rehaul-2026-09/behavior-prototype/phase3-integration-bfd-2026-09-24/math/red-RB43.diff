@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2908,7 +2908,7 @@
+@@ -2913,7 +2913,7 @@
              energy += term.energy
              gradient[vertex] += term.gradient
          }

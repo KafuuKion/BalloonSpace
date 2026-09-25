@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -2476,7 +2476,7 @@
+@@ -2628,7 +2628,7 @@
              if f1 != f0 && !(self.gas.cell(b)?.onMolePath ?? false) {
                  let d = (f1 > f0 ? 1.0 : -1.0) * min(World.fillDerivativeStep, 0.5 * abs(f1 - f0))
                  let derivative = (3.0 * storedPotential(kernel, fill: f1, body: b) - 4.0 * storedPotential(kernel, fill: f1 - d, body: b) + storedPotential(kernel, fill: f1 - 2.0 * d, body: b)) / (2.0 * d)
@@ -9,7 +9,7 @@
              }
              let g1 = kernel.grab
              var moveStart = grabs0[b]
-@@ -2485,7 +2485,7 @@
+@@ -2637,7 +2637,7 @@
                  moveStart = inputs.switchedGrabs[b]
              }
              if let g1, let moveStart, g1.target != moveStart.target && kernel.state.inverseMasses[g1.vertex] > 0.0 {

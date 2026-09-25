@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3314,7 +3314,7 @@
+@@ -3487,7 +3487,7 @@
                      work += after - before
                  }
                  guard let anchor = hands.effective(kind, body: b), let damping = hands.pieceDamping[kind.rawValue][b] else { continue }

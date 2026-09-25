@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4623,7 +4623,7 @@
+@@ -4796,7 +4796,7 @@
                  for i in state.positions.indices where state.inverseMasses[i] > 0.0 {
                      kinetic += 0.5 * state.velocities[i].lengthSquared / state.inverseMasses[i]
                      state.inverseMasses[i] /= r

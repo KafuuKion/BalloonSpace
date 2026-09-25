@@ -1,0 +1,3 @@
+FAIL NB1 squeeze splits instead of committing unconverged: squeeze frame 75 must advance: seedTriangleInfeasible ["seedTriangleInfeasible@0", "seedTriangleInfeasible@1", "seedTriangleInfeasible@2", "seedTriangleInfeasible@3"]
+FAIL NB3 rebound converges under the cap: mu 1.0000000000000002: every piece must be converged under the cap: 2
+RESULT passed=0 failed=2 total=2

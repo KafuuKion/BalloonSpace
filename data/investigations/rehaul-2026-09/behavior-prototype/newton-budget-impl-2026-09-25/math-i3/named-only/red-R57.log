@@ -1,0 +1,2 @@
+FAIL W42 input time atomicity and split accumulation: a failed piece must not advance the input time, the fill or the grab target: inputTime 0.0078125
+RESULT passed=0 failed=1 total=1

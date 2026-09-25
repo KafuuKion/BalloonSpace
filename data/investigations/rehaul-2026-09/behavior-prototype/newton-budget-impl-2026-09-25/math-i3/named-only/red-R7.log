@@ -1,0 +1,2 @@
+FAIL W18 keyframe inside a segment: two keyframe pieces of h/2: [0.004166666666666667]
+RESULT passed=0 failed=1 total=1

@@ -1,0 +1,2 @@
+FAIL W62 friction frames only on admitted pairs: (b) piece 0: the pieces of a removing body must build no ground frame: 1
+RESULT passed=0 failed=1 total=1

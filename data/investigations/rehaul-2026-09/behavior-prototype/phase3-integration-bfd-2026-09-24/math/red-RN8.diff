@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2909,7 +2909,7 @@
+         diagnostic.splitDepth = splitDepth
+         diagnostic.islandSolves = solution.islandSolves
+         diagnostic.maximumOuterIterations = solution.islandSolves.map(\.outerIterations).max() ?? 0
+-        diagnostic.extendedOuterIterations = solution.islandSolves.reduce(0) { $0 + max(0, $1.outerIterations - configuration.outerIterationBudget) }
++        diagnostic.extendedOuterIterations = solution.islandSolves.filter { !$0.superseded }.reduce(0) { $0 + max(0, $1.outerIterations - configuration.outerIterationBudget) }
+         diagnostic.nominalBudgetFilledSolves = solution.islandSolves.filter { $0.outerIterations >= configuration.outerIterationBudget }.count
+         diagnostic.seedRounds = seedRounds
+         diagnostic.seedConstraints = seedConstraints.count

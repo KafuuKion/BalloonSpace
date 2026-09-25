@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3557,7 +3557,7 @@
+@@ -3730,7 +3730,7 @@
          let la = kind == .move ? 0.0 : (anchor.anchor(positions: positions) - centroid(positions)).length
          let ia = polarInertia + mass * la * la
          let omega = HandAnchor.angularFrequency

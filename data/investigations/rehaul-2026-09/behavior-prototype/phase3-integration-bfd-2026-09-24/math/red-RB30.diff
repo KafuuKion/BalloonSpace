@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3555,7 +3555,7 @@
+@@ -3728,7 +3728,7 @@
          let mass = totalMass
          let lp = sqrt(polarInertia / mass)
          let la = kind == .move ? 0.0 : (anchor.anchor(positions: positions) - centroid(positions)).length

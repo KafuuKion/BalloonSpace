@@ -1,0 +1,11 @@
+--- a/World.swift
++++ b/World.swift
+@@ -2976,7 +2976,7 @@
+                 time: record.time, h: record.h, splitDepth: record.splitDepth, reason: record.reason,
+                 outerIterations: record.outerIterations, islandSolves: record.islandSolves
+             ))
+-            guard splitDepth < configuration.maxSplitDepth else { return record }
++            guard splitDepth < configuration.maxSplitDepth && record.reason != .outerBudgetExhausted else { return record }
+             splits.append(record.reason)
+             if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits, failed: &failed) { return record }
+             return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits, failed: &failed)

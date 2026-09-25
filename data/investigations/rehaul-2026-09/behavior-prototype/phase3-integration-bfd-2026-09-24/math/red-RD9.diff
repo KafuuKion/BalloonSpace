@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -4671,7 +4671,7 @@
+@@ -4844,7 +4844,7 @@
          for b in bodies.indices {
              guard let input = inputs[b], input.total != 0, let cell = gas.cell(b) else { continue }
              let n0 = cell.moles, n1 = n0 + input.total

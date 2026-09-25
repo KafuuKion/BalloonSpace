@@ -260,7 +260,21 @@ struct WorldConfiguration {
     var obstacles: [KinematicPolyline] = []
     /// Rounded-rectangle windows; in the external index space they follow the polylines.
     var windows: [KinematicWindow] = []
+    /// Nominal Newton outer budget B of an island solve (docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 3.1,
+    /// 4.1): it no longer truncates the solve; outers past it are counted as extensions (`extendedOuterIterations`) and
+    /// are what the product's per-body extension allowance charges.
     var outerIterationBudget: Int = 8
+    /// Outer cap C of an island solve (design 3.1, 3.2): a solve that has not converged after C outers fails with
+    /// `outerBudgetExhausted` and the segment goes to the split; only converged segments are committed. Must be at least
+    /// `outerIterationBudget` (otherwise `World.init` throws `invalidSegmentControl`). 64, not the design's 32: by the
+    /// orchestrator's ruling 16 the cap is 64 when the census on the implemented sources has a gate or dynamic other than
+    /// W23, W51 and W66 that the exhausted cap splits to depth 3, and at C = 32 W72 does
+    /// (newton-budget-impl-2026-09-25/README.md).
+    var outerIterationCap: Int = 64
+    /// data diagnostic only (design 4.1): a solve that reaches the cap without converging returns `completed` and goes on
+    /// to the acceptance check and the commit (the rule before the design, decision 273). Only for reproducing earlier
+    /// references ("budget n, committed as before" is cap n with this on); no gate sets it.
+    var commitAtCap: Bool = false
     /// Newton start of every segment. `.feasibleSeed` is the decision 272 algorithm; `.committedStart` starts from x0 with
     /// the external geometry already at W1 (the first-batch path) and is kept only for the W1 Kernel comparison and the
     /// naive-baseline gate.
@@ -344,9 +358,13 @@ struct WorldDiagnostics: Equatable {
     /// End-state contact rows and minimum gaps (`contactState`), momentum, grab forces and shared-cavity residuals of every
     /// committed piece.
     var segmentState = true
+    /// Convergence readings of every outer iteration from its exact Newton direction (`WorldOuterDiagnostic`
+    /// maximumCorrection, maximumCorrectionByBody, maximumSlipCorrection, correctionRatio, newtonDecrement; design 4.1).
+    /// Off leaves these fields NaN and []; the q history of a frozen `exhaustedIsland` is read either way.
+    var outerConvergence = true
 
     static let all = WorldDiagnostics()
-    static let none = WorldDiagnostics(ledger: false, convergedEnergy: false, linearResidual: false, segmentState: false)
+    static let none = WorldDiagnostics(ledger: false, convergedEnergy: false, linearResidual: false, segmentState: false, outerConvergence: false)
 }
 
 // MARK: Input schedule (phase 3 design 0.3)
@@ -548,6 +566,9 @@ enum WorldStopReason: String {
     case acceptPathContact
     /// Acceptance: a material triangle inverts or flattens along x0 -> x.
     case acceptTriangleInfeasible
+    /// Newton: an island solve reached `outerIterationCap` outer iterations without converging (design 3.1); the segment
+    /// fails and goes to the split like any other failure.
+    case outerBudgetExhausted
 
     var isSuccess: Bool { self == .completed || self == .converged }
 }
@@ -581,6 +602,47 @@ struct WorldOuterDiagnostic {
     var selfRows: Int
     /// Friction rows (sticking frozen frames, |s| < eps) of the system assembled at the start of this outer iteration.
     var frictionRows: Int = 0
+    /// Convergence readings of the exact Newton direction d of this outer iteration (`diagnostics.outerConvergence`; read
+    /// from the linear solution only, they feed back into nothing; NaN when off or when the factorization failed, 0 when
+    /// the gradient is exactly 0): the largest DOF correction |d_p| (m), the same per island body (island order), the
+    /// largest predicted slip correction |J_q d| of a friction row (m, 0 without friction), the ratio q = max(|d|_inf /
+    /// 1e-7 m, max_q |J_q d| / (1e-3 eps)) of the stop test (q <= 1 is its correction part) and the Newton decrement
+    /// -g.d (J).
+    var maximumCorrection: Double = .nan
+    var maximumCorrectionByBody: [Double] = []
+    var maximumSlipCorrection: Double = .nan
+    var correctionRatio: Double = .nan
+    var newtonDecrement: Double = .nan
+}
+
+/// One island solve of a segment (design 4.1, gate NB4), in solve order, including the solves an island merge later
+/// replaced (`superseded`): its bodies, outer iterations and stop reason.
+struct WorldIslandSolveRecord: Equatable {
+    var bodies: [Int]
+    var outerIterations: Int
+    var stopReason: WorldStopReason
+    var superseded: Bool
+}
+
+/// The island solve that failed a segment with `outerBudgetExhausted` (design 4.1, 4.4): its bodies and, per outer
+/// iteration, q and the largest correction of every island body (island order), for offline reproduction and for naming
+/// the body of the product's F4 rebuild. Filled with the outer-convergence diagnostic on or off (`WorldDiagnostics.none`
+/// too): C entries each, the same values bitwise (gate NB6).
+struct WorldExhaustedIsland {
+    var bodies: [Int]
+    var correctionRatios: [Double]
+    var maximumCorrectionByBody: [[Double]]
+}
+
+/// One failed piece of a step, in order (the failure chain; design 4.1): start, local h, split depth, reason and the outer
+/// iterations its island solves spent (0 for a seed failure).
+struct WorldFailedPiece {
+    var time: Double
+    var h: Double
+    var splitDepth: Int
+    var reason: WorldStopReason
+    var outerIterations: Int
+    var islandSolves: [WorldIslandSolveRecord]
 }
 
 struct WorldSegmentDiagnostic {
@@ -602,6 +664,13 @@ struct WorldSegmentDiagnostic {
     var cpuSeconds: Double
     /// Halvings of the physical segment that produced this committed piece (0 = unsplit).
     var splitDepth: Int = 0
+    /// Newton work of the piece (design 4.1): every island solve in solve order (including solves an island merge
+    /// replaced), the most outer iterations of one of them, the outers past the nominal budget B summed over all of them
+    /// (Sum max(0, n - B)) and the solves that used at least B outers.
+    var islandSolves: [WorldIslandSolveRecord] = []
+    var maximumOuterIterations: Int = 0
+    var extendedOuterIterations: Int = 0
+    var nominalBudgetFilledSolves: Int = 0
     /// Space-time CCD rounds and relative normal constraints of the seed search.
     var seedRounds: Int = 0
     var seedConstraints: Int = 0
@@ -750,6 +819,11 @@ struct WorldFrozenSegment {
     var inputMoles: [Double?] = []
     /// Orientation holds [body] of the failed piece (addendum A.2.7).
     var inputOrientations: [OrientationHold?] = []
+    /// Newton work of the failed piece (design 4.1): its island solves and their outer iterations, and with
+    /// `outerBudgetExhausted` the q history of the failed island solve.
+    var islandSolves: [WorldIslandSolveRecord] = []
+    var outerIterations: Int = 0
+    var exhaustedIsland: WorldExhaustedIsland?
 }
 
 struct WorldStepResult {
@@ -760,6 +834,10 @@ struct WorldStepResult {
     var splits: Int = 0
     /// Stop reason of every failed piece that was halved, in order (splits == splitCauses.count).
     var splitCauses: [WorldStopReason] = []
+    /// Every failed piece of this step in order, the halved ones and the final one of a failed step (design 4.1), and the
+    /// outer iterations they spent (Sum of their `outerIterations`): with the committed pieces' outers the step's real work.
+    var failedPieces: [WorldFailedPiece] = []
+    var failedOuterIterations: Int = 0
 }
 
 struct WorldSegmentSolution {
@@ -771,6 +849,9 @@ struct WorldSegmentSolution {
     /// Whole-world states after every accepted Newton step, island after island (the other islands held at the initial
     /// iterate); the last one equals `positions`. Empty on failure.
     var path: [[[Vec2]]] = []
+    /// Every island solve in solve order (`WorldIslandSolveRecord`), and on `outerBudgetExhausted` the failed one.
+    var islandSolves: [WorldIslandSolveRecord] = []
+    var exhaustedIsland: WorldExhaustedIsland?
 }
 
 /// Index space of one island: island bodies' particles concatenated, then every external quadrature node.
@@ -966,7 +1047,8 @@ struct World {
         for (index, window) in configuration.windows.enumerated() {
             guard Self.windowIsValid(window) else { throw WorldInputError.invalidWindow(window: index) }
         }
-        guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0 else {
+        guard configuration.maxSplitDepth >= 0, configuration.seedRoundBudget > 0, configuration.patternCacheCapacity >= 0,
+              configuration.outerIterationBudget > 0, configuration.outerIterationCap >= configuration.outerIterationBudget else {
             throw WorldInputError.invalidSegmentControl
         }
         guard configuration.balloonFriction >= 0.0, configuration.balloonFriction.isFinite,
@@ -1612,6 +1694,11 @@ struct World {
         /// Island body positions after every accepted Newton step (each step is contact-free by the CCD and
         /// triangle-feasible by the material scale).
         var iterates: [[[Vec2]]] = []
+        /// Per outer iteration, q and the largest correction of every island body of the exact Newton direction, read
+        /// whatever `diagnostics.outerConvergence` says (NaN and [] after a failed factorization): the frozen
+        /// `exhaustedIsland` of an `outerBudgetExhausted` failure takes them (design 4.1, 4.4; review N3).
+        var correctionRatios: [Double] = []
+        var maximumCorrectionByBody: [[Double]] = []
     }
 
     func solveIsland(
@@ -1636,10 +1723,15 @@ struct World {
             pathUpper.append(box.upper)
         }
         var iterates: [[[Vec2]]] = []
+        // q and the per-body largest correction of every outer iteration, kept for `exhaustedIsland` even with the
+        // outer-convergence diagnostic off (they read the linear solution only).
+        var correctionRatios: [Double] = []
+        var maximumCorrectionByBody: [[Double]] = []
         func finish(_ reason: WorldStopReason, _ outer: [WorldOuterDiagnostic]) -> IslandResult {
             IslandResult(
                 positions: layout.bodyIndices.indices.map { bodySlice(positions, layout: layout, body: $0) },
-                stopReason: reason, outer: outer, pathLower: pathLower, pathUpper: pathUpper, iterates: iterates
+                stopReason: reason, outer: outer, pathLower: pathLower, pathUpper: pathUpper, iterates: iterates,
+                correctionRatios: correctionRatios, maximumCorrectionByBody: maximumCorrectionByBody
             )
         }
         var outerDiagnostics: [WorldOuterDiagnostic] = []
@@ -1666,30 +1758,46 @@ struct World {
         var stopReason: WorldStopReason = .completed
         // Full assembly of the accepted line-search trial: the Newton system of the next outer iteration at those positions.
         var carried: (system: GlobalEnergySystem, counts: WorldContactCounts)?
-        for outerIteration in 0..<configuration.outerIterationBudget {
+        // Design 3.1: the solve runs up to the cap C (the nominal budget B truncates nothing); the loop leaves early only by
+        // convergence, a stall or a failed factorization, so a solve that uses all C outers has not converged.
+        for outerIteration in 0..<configuration.outerIterationCap {
             let cpuStarted = clock()
             let (system, counts) = carried ?? assemble(layout: layout, positions: positions, substepStart: substepStart, inertialTarget: inertialTarget, h: h, external: external, friction: friction)
             carried = nil
+            var convergence = (correction: Double.nan, byBody: [Double](), slip: Double.nan, ratio: Double.nan, decrement: Double.nan)
             func diagnostic(after: Double, scale: Double, residual: Double, relative: Double) -> WorldOuterDiagnostic {
                 WorldOuterDiagnostic(
                     island: islandIndex, outerIteration: outerIteration, energyBefore: system.energy, energyAfter: after,
                     acceptedStepScale: scale, linearResidualNorm: residual, relativeLinearResidual: relative,
                     cpuSeconds: Kernel.cpuSeconds(since: cpuStarted), crossRows: counts.crossRows,
                     externalRows: counts.externalRows, groundRows: counts.groundRows, selfRows: counts.selfRows,
-                    frictionRows: counts.frictionRows
+                    frictionRows: counts.frictionRows, maximumCorrection: convergence.correction,
+                    maximumCorrectionByBody: convergence.byBody, maximumSlipCorrection: convergence.slip,
+                    correctionRatio: convergence.ratio, newtonDecrement: convergence.decrement
                 )
             }
             let gradientNormSquared = system.gradient.reduce(0.0) { $0 + $1 * $1 }
             if gradientNormSquared == 0.0 {
+                correctionRatios.append(0.0)
+                maximumCorrectionByBody.append(Array(repeating: 0.0, count: layout.bodyIndices.count))
+                if diagnostics.outerConvergence {
+                    convergence = (0.0, Array(repeating: 0.0, count: layout.bodyIndices.count), 0.0, 0.0, 0.0)
+                }
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: 0.0, relative: 0.0))
                 stopReason = .converged
                 break
             }
             guard let linear = Kernel.solveSparsePositiveDefinite(system: system, pattern: &pattern, residualCheck: diagnostics.linearResidual) else {
+                correctionRatios.append(.nan)
+                maximumCorrectionByBody.append([])
                 outerDiagnostics.append(diagnostic(after: system.energy, scale: 0.0, residual: .infinity, relative: .infinity))
                 stopReason = .factorizationFailed
                 break
             }
+            let readings = outerConvergence(linear.solution, gradient: system.gradient, layout: layout, friction: friction, slipTolerance: slipTolerance)
+            correctionRatios.append(readings.ratio)
+            maximumCorrectionByBody.append(readings.byBody)
+            if diagnostics.outerConvergence { convergence = readings }
             // With friction the slip-state prediction (`frictionDirection`) is tried first when it is a descent direction of
             // the exact objective; when its line search finds no decrease, the exact Newton direction follows in the same
             // outer iteration. Convergence is declared only on the exact direction. Without friction there is one candidate.
@@ -1793,7 +1901,39 @@ struct World {
             record(acceptedPositions)
             if configuration.reuseAcceptedAssembly { carried = acceptedAssembly }
         }
+        // All C outers used without converging: the segment fails (design 3.1), unless the data diagnostic `commitAtCap`
+        // keeps the earlier rule (`completed`, acceptance check and commit).
+        if stopReason == .completed && !configuration.commitAtCap { stopReason = .outerBudgetExhausted }
         return finish(stopReason, outerDiagnostics)
+    }
+
+    /// Convergence readings of the exact Newton direction `solution` (design 4.1): the largest DOF correction overall and
+    /// per island body, the largest predicted slip correction |t.(J_q d)| of a friction row, q of the stop test and the
+    /// Newton decrement -g.d. Reads the linear solution only.
+    private func outerConvergence(
+        _ solution: [Double], gradient: [Double], layout: IslandLayout, friction: [FrictionRow], slipTolerance: Double
+    ) -> (correction: Double, byBody: [Double], slip: Double, ratio: Double, decrement: Double) {
+        var byBody = Array(repeating: 0.0, count: layout.bodyIndices.count)
+        for k in layout.bodyIndices.indices {
+            for local in 0..<layout.particleCounts[k] {
+                let base = layout.dofByParticle[layout.particleOffsets[k] + local]
+                if base >= 0 { byBody[k] = max(byBody[k], Vec2(x: solution[base], y: solution[base + 1]).length) }
+            }
+        }
+        let correction = byBody.max() ?? 0.0
+        var slip = 0.0
+        for row in friction {
+            var relative = Vec2.zero
+            for (k, particle) in row.frame.particles.enumerated() {
+                let base = layout.dofByParticle[particle]
+                if base >= 0 { relative += Vec2(x: solution[base], y: solution[base + 1]) * row.frame.coefficients[k] }
+            }
+            slip = max(slip, abs(Vec2.dot(row.frame.tangent, relative)))
+        }
+        var decrement = 0.0
+        for dof in 0..<layout.dofCount { decrement -= gradient[dof] * solution[dof] }
+        let ratio = max(correction / Kernel.globalMaterialCorrectionTolerance, friction.isEmpty ? 0.0 : slip / slipTolerance)
+        return (correction, byBody, slip, ratio, decrement)
     }
 
     // MARK: Segment
@@ -1831,6 +1971,8 @@ struct World {
         }
         var solved: [[Int]: IslandResult] = [:]
         var merges = 0
+        // Every island solve in solve order; a solve whose group a merge replaces is marked superseded (design 4.1).
+        var solves: [WorldIslandSolveRecord] = []
         while true {
             for (index, group) in groups.enumerated() where solved[group] == nil {
                 let layout = makeLayout(bodyIndices: group, external: external)
@@ -1842,11 +1984,20 @@ struct World {
                     h: h, external: external, friction: friction
                 )
                 solved[group] = result
+                solves.append(WorldIslandSolveRecord(bodies: group, outerIterations: result.outer.count, stopReason: result.stopReason, superseded: false))
                 if !result.stopReason.isSuccess {
-                    return WorldSegmentSolution(
+                    var failed = WorldSegmentSolution(
                         positions: substepStart, stopReason: result.stopReason, islands: groups,
                         islandMerges: merges, outer: groups.compactMap { solved[$0]?.outer }.flatMap { $0 }
                     )
+                    failed.islandSolves = solves
+                    if result.stopReason == .outerBudgetExhausted {
+                        failed.exhaustedIsland = WorldExhaustedIsland(
+                            bodies: group, correctionRatios: result.correctionRatios,
+                            maximumCorrectionByBody: result.maximumCorrectionByBody
+                        )
+                    }
+                    return failed
                 }
             }
             func pathBox(_ body: Int) -> (lower: Vec2, upper: Vec2) {
@@ -1867,6 +2018,7 @@ struct World {
                 }
             }
             guard let (i, j) = mergePair else { break }
+            for s in solves.indices where solves[s].bodies == groups[i] || solves[s].bodies == groups[j] { solves[s].superseded = true }
             let merged = (groups[i] + groups[j]).sorted()
             groups.remove(at: j)
             groups[i] = merged
@@ -1887,7 +2039,7 @@ struct World {
             if result.stopReason == .completed { reason = .completed }
             outer.append(contentsOf: result.outer)
         }
-        return WorldSegmentSolution(positions: positions, stopReason: reason, islands: groups, islandMerges: merges, outer: outer, path: path)
+        return WorldSegmentSolution(positions: positions, stopReason: reason, islands: groups, islandMerges: merges, outer: outer, path: path, islandSolves: solves)
     }
 
     /// End-state feasibility of a solved segment against every body pair, external geometry (its polygon in `external`,
@@ -2696,7 +2848,14 @@ struct World {
         // are geometric and do not see them.
         let friction = trial.frictionFrames(x0: x0, external: frames0)
         let solution = trial.solveSegment(initialIterate: z, inertialTarget: y, h: h, external: frames1, friction: friction)
-        guard solution.stopReason.isSuccess else { return failure(solution.stopReason, iterate: z, event: nil) }
+        let outerSpent = solution.islandSolves.reduce(0) { $0 + $1.outerIterations }
+        guard solution.stopReason.isSuccess else {
+            guard case .failed(var record) = failure(solution.stopReason, iterate: z, event: nil) else { preconditionFailure() }
+            record.islandSolves = solution.islandSolves
+            record.outerIterations = outerSpent
+            record.exhaustedIsland = solution.exhaustedIsland
+            return .failed(record)
+        }
         let x = x0.indices.map { b in
             x0[b].indices.map { trial.bodies[b].kernel.state.inverseMasses[$0] > 0.0 ? solution.positions[b][$0] : x0[b][$0] }
         }
@@ -2706,6 +2865,8 @@ struct World {
             guard case .failed(var record) = failure(violation.reason, iterate: z, event: violation.event) else { preconditionFailure() }
             record.solvedPositions = x
             record.solverPolyline = polyline
+            record.islandSolves = solution.islandSolves
+            record.outerIterations = outerSpent
             return .failed(record)
         }
         let unrecorded = trial.unrecordedGrabChange(grabs0: inputStartGrabs)
@@ -2746,6 +2907,10 @@ struct World {
         self = trial
         var diagnostic = segmentDiagnostic(solution: solution, reason: solution.stopReason, positions: x, h: h, cpuStarted: cpuStarted)
         diagnostic.splitDepth = splitDepth
+        diagnostic.islandSolves = solution.islandSolves
+        diagnostic.maximumOuterIterations = solution.islandSolves.map(\.outerIterations).max() ?? 0
+        diagnostic.extendedOuterIterations = solution.islandSolves.reduce(0) { $0 + max(0, $1.outerIterations - configuration.outerIterationBudget) }
+        diagnostic.nominalBudgetFilledSolves = solution.islandSolves.filter { $0.outerIterations >= configuration.outerIterationBudget }.count
         diagnostic.seedRounds = seedRounds
         diagnostic.seedConstraints = seedConstraints.count
         diagnostic.externalWork = ledger.external
@@ -2789,28 +2954,32 @@ struct World {
     }
 
     /// Advances [time, time+h], first cut at the interior keyframes of the external motion (pieces keep their local h).
-    private mutating func advance(h: Double, gravity: Vec2, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason]) -> WorldFrozenSegment? {
+    private mutating func advance(h: Double, gravity: Vec2, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason], failed: inout [WorldFailedPiece]) -> WorldFrozenSegment? {
         let cuts = interiorKeyframeTimes(from: time, to: time + h)
-        if cuts.isEmpty { return advancePiece(h: h, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) }
+        if cuts.isEmpty { return advancePiece(h: h, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits, failed: &failed) }
         let end = time + h
         for cut in cuts {
-            if let record = advancePiece(h: cut - time, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits) { return record }
+            if let record = advancePiece(h: cut - time, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits, failed: &failed) { return record }
         }
-        return advancePiece(h: end - time, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits)
+        return advancePiece(h: end - time, gravity: gravity, splitDepth: 0, segments: &segments, splits: &splits, failed: &failed)
     }
 
     /// Advances one keyframe-free piece; a failed piece is replaced by two halves of the same physical time (local h/2 in
     /// inertia, dissipation, drag and W(t)) down to `maxSplitDepth`, after which the shortest failing segment is returned.
-    private mutating func advancePiece(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason]) -> WorldFrozenSegment? {
+    private mutating func advancePiece(h: Double, gravity: Vec2, splitDepth: Int, segments: inout [WorldSegmentDiagnostic], splits: inout [WorldStopReason], failed: inout [WorldFailedPiece]) -> WorldFrozenSegment? {
         switch advanceSegment(h: h, gravity: gravity, splitDepth: splitDepth) {
         case .committed(let diagnostic):
             segments.append(diagnostic)
             return nil
         case .failed(let record):
+            failed.append(WorldFailedPiece(
+                time: record.time, h: record.h, splitDepth: record.splitDepth, reason: record.reason,
+                outerIterations: record.outerIterations, islandSolves: record.islandSolves
+            ))
             guard splitDepth < configuration.maxSplitDepth else { return record }
             splits.append(record.reason)
-            if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits) { return record }
-            return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits)
+            if let record = advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits, failed: &failed) { return record }
+            return advancePiece(h: 0.5 * h, gravity: gravity, splitDepth: splitDepth + 1, segments: &segments, splits: &splits, failed: &failed)
         }
     }
 
@@ -2832,13 +3001,17 @@ struct World {
         layOutGas(at: inputTime, frame: dt)
         let h = dt / Double(substeps)
         var splits: [WorldStopReason] = []
+        var failed: [WorldFailedPiece] = []
         for _ in 0..<substeps {
-            if let record = advance(h: h, gravity: gravity, segments: &segments, splits: &splits) {
-                return WorldStepResult(stopReason: record.reason, segments: segments, failure: record, splits: splits.count, splitCauses: splits)
+            if let record = advance(h: h, gravity: gravity, segments: &segments, splits: &splits, failed: &failed) {
+                return WorldStepResult(stopReason: record.reason, segments: segments, failure: record, splits: splits.count, splitCauses: splits,
+                                       failedPieces: failed, failedOuterIterations: failed.reduce(0) { $0 + $1.outerIterations })
             }
         }
+        // Without `commitAtCap` every committed piece is converged (design 4.1), so a successful step is `converged`.
         let stopReason: WorldStopReason = segments.contains { $0.stopReason == .completed } ? .completed : .converged
-        return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil, splits: splits.count, splitCauses: splits)
+        return WorldStepResult(stopReason: stopReason, segments: segments, failure: nil, splits: splits.count, splitCauses: splits,
+                               failedPieces: failed, failedOuterIterations: failed.reduce(0) { $0 + $1.outerIterations })
     }
 
     private func frozen(inertialTarget: [[Vec2]], initialIterate: [[Vec2]], h: Double) -> WorldFrozenSegment {

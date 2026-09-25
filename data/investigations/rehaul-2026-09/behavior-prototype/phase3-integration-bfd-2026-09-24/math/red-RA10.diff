@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -3843,7 +3843,7 @@
+@@ -4016,7 +4016,7 @@
                      let mu = Self.pairShearModulus(bodies[a].shearModulusMu2D, bodies[b].shearModulusMu2D)
                      for (local, q) in layout.bodySources[a].enumerated() where inside(positions[q], boxes[b]) {
                          add(FrictionFrame.pointTarget(

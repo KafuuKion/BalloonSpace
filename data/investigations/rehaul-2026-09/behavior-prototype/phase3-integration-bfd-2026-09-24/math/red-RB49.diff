@@ -1,6 +1,6 @@
 --- a/Kernel.swift
 +++ b/Kernel.swift
-@@ -2884,7 +2884,7 @@
+@@ -2889,7 +2889,7 @@
              }
          }
          if withRow && !jacobian.isEmpty {

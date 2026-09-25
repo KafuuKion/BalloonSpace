@@ -1,0 +1,29 @@
+base gates 129, triggered 34: BM18, BM19, C10, C2, C8, G4, GS11, GS13, W1, W17, W18, W23, W25, W34, W35, W36, W42, W43, W47, W49, W50, W51, W53, W55, W56, W57, W58, W59, W61, W65, W66, W67, W68, W72
+== c8commit: 130/134 PASS
+  untriggered identical: 95
+  untriggered DIFFERENT: 0
+  triggered identical: 34: W1, W17, W18, W23, W25, W34, W35, W36, W42, W43, W47, W49, W50, W51, G4, W53, W55, W56, W57, W58, W59, W61, C2, C8, C10, GS11, GS13, W65, W66, W67, BM18, BM19, W68, W72
+  triggered changed, PASS: 0
+  triggered FAIL: 0
+  gates not in the base: NB1 FAIL, NB2 PASS, NB3 FAIL, NB4 FAIL, NB5 FAIL
+== c32: 129/134 PASS
+  untriggered identical: 95
+  untriggered DIFFERENT: 0
+  triggered identical: 5: W42, W57, C8, BM18, BM19
+  triggered changed, PASS: 24: W17, W18, W23, W25, W34, W35, W36, W43, W47, W49, W51, G4, W53, W55, W56, W58, W59, W61, C2, C10, GS13, W65, W67, W68
+  triggered FAIL: 5: W1, W50, GS11, W66, W72
+  gates not in the base: NB1 PASS, NB2 PASS, NB3 PASS, NB4 PASS, NB5 PASS
+== c64: 131/134 PASS
+  untriggered identical: 95
+  untriggered DIFFERENT: 0
+  triggered identical: 6: W42, W57, C8, W66, BM18, BM19
+  triggered changed, PASS: 25: W17, W18, W23, W25, W34, W35, W36, W43, W47, W49, W51, G4, W53, W55, W56, W58, W59, W61, C2, C10, GS13, W65, W67, W68, W72
+  triggered FAIL: 3: W1, W50, GS11
+  gates not in the base: NB1 PASS, NB2 PASS, NB3 PASS, NB4 PASS, NB5 PASS
+== i64: 131/134 PASS
+  untriggered identical: 95
+  untriggered DIFFERENT: 0
+  triggered identical: 6: W42, W57, C8, W66, BM18, BM19
+  triggered changed, PASS: 25: W17, W18, W23, W25, W34, W35, W36, W43, W47, W49, W51, G4, W53, W55, W56, W58, W59, W61, C2, C10, GS13, W65, W67, W68, W72
+  triggered FAIL: 3: W1, W50, GS11
+  gates not in the base: NB1 PASS, NB2 PASS, NB3 PASS, NB4 PASS, NB5 PASS

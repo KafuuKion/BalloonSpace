@@ -1,0 +1,198 @@
+SAME carry-w60: lines 301/301, values 16827, mismatches 0
+SAME drop10-bunny-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-normal: lines 1201/1201, values 68432, mismatches 0
+SAME ear-b100w100: lines 391/391, values 35320, mismatches 0
+SAME ear-throw-b100w100: lines 301/301, values 26438, mismatches 0
+SAME press-b80: lines 241/241, values 21881, mismatches 0
+SAME pstruct-cost-1: lines 241/241, values 15155, mismatches 0
+SAME pstruct-cost-2: lines 241/241, values 21174, mismatches 0
+SAME pstruct-cost-3: lines 241/241, values 26165, mismatches 0
+SAME pstruct-cost-5: lines 241/241, values 36323, mismatches 0
+SAME pstruct-rebound-0.04-2: lines 70/70, values 5893, mismatches 0
+SAME pstruct-squeeze: lines 421/421, values 37548, mismatches 0
+SAME push: lines 361/361, values 20908, mismatches 0
+SAME pyramid-rest: lines 241/241, values 31010, mismatches 0
+SAME rebound-0.04-2: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-2-b0: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-8: lines 70/70, values 7214, mismatches 0
+SAME squeeze-b100w100: lines 421/421, values 36886, mismatches 0
+SAME squeeze-b80w60: lines 421/421, values 36886, mismatches 0
+SAME squeeze-hold0-b100w100: lines 301/301, values 26082, mismatches 0
+SAME stack-rest: lines 241/241, values 21399, mismatches 0
+SAME wall-rest: lines 241/241, values 13948, mismatches 0
+base vs c8commit: 32/32 runs identical
+SAME carry-w60: lines 301/301, values 16827, mismatches 0
+SAME drop10-bunny-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-normal: lines 1201/1201, values 68432, mismatches 0
+SAME ear-b100w100: lines 391/391, values 35320, mismatches 0
+SAME ear-throw-b100w100: lines 301/301, values 26438, mismatches 0
+SAME press-b80: lines 241/241, values 21881, mismatches 0
+SAME pstruct-cost-1: lines 241/241, values 15155, mismatches 0
+SAME pstruct-cost-2: lines 241/241, values 21174, mismatches 0
+SAME pstruct-cost-3: lines 241/241, values 26165, mismatches 0
+SAME pstruct-cost-5: lines 241/241, values 36392, mismatches 0
+SAME pstruct-rebound-0.04-2: lines 70/70, values 5893, mismatches 0
+SAME pstruct-squeeze: lines 421/421, values 37562, mismatches 0
+SAME push: lines 361/361, values 20908, mismatches 0
+SAME pyramid-rest: lines 241/241, values 31010, mismatches 0
+SAME rebound-0.04-2: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-2-b0: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-8: lines 70/70, values 7214, mismatches 0
+SAME squeeze-b100w100: lines 421/421, values 36886, mismatches 0
+SAME squeeze-b80w60: lines 421/421, values 36886, mismatches 0
+SAME squeeze-hold0-b100w100: lines 301/301, values 26082, mismatches 0
+SAME stack-rest: lines 241/241, values 21399, mismatches 0
+SAME wall-rest: lines 241/241, values 13948, mismatches 0
+p-extend32 vs c32: 32/32 runs identical
+SAME carry-w60: lines 301/301, values 16827, mismatches 0
+SAME drop10-bunny-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-normal: lines 1201/1201, values 68432, mismatches 0
+SAME ear-b100w100: lines 391/391, values 35320, mismatches 0
+SAME ear-throw-b100w100: lines 301/301, values 26438, mismatches 0
+SAME press-b80: lines 241/241, values 21881, mismatches 0
+SAME pstruct-cost-1: lines 241/241, values 15155, mismatches 0
+SAME pstruct-cost-2: lines 241/241, values 21174, mismatches 0
+SAME pstruct-cost-3: lines 241/241, values 26165, mismatches 0
+SAME pstruct-cost-5: lines 241/241, values 36392, mismatches 0
+SAME pstruct-rebound-0.04-2: lines 70/70, values 5893, mismatches 0
+SAME pstruct-squeeze: lines 421/421, values 37562, mismatches 0
+SAME push: lines 361/361, values 20908, mismatches 0
+SAME pyramid-rest: lines 241/241, values 31010, mismatches 0
+SAME rebound-0.04-2: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-2-b0: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-8: lines 70/70, values 7214, mismatches 0
+SAME squeeze-b100w100: lines 421/421, values 36886, mismatches 0
+SAME squeeze-b80w60: lines 421/421, values 36886, mismatches 0
+SAME squeeze-hold0-b100w100: lines 301/301, values 26082, mismatches 0
+SAME stack-rest: lines 241/241, values 21399, mismatches 0
+SAME wall-rest: lines 241/241, values 13948, mismatches 0
+c32 vs c64: 32/32 runs identical
+SAME carry-w60: lines 301/301, values 16827, mismatches 0
+SAME drop10-bunny-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-normal: lines 1201/1201, values 68432, mismatches 0
+SAME ear-b100w100: lines 391/391, values 35320, mismatches 0
+SAME ear-throw-b100w100: lines 301/301, values 26438, mismatches 0
+SAME press-b80: lines 241/241, values 21881, mismatches 0
+SAME pstruct-cost-1: lines 241/241, values 15155, mismatches 0
+SAME pstruct-cost-2: lines 241/241, values 21174, mismatches 0
+SAME pstruct-cost-3: lines 241/241, values 26165, mismatches 0
+SAME pstruct-cost-5: lines 241/241, values 36392, mismatches 0
+SAME pstruct-rebound-0.04-2: lines 70/70, values 5893, mismatches 0
+SAME pstruct-squeeze: lines 421/421, values 37562, mismatches 0
+SAME push: lines 361/361, values 20908, mismatches 0
+SAME pyramid-rest: lines 241/241, values 31010, mismatches 0
+SAME rebound-0.04-2: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-2-b0: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-8: lines 70/70, values 7214, mismatches 0
+SAME squeeze-b100w100: lines 421/421, values 36886, mismatches 0
+SAME squeeze-b80w60: lines 421/421, values 36886, mismatches 0
+SAME squeeze-hold0-b100w100: lines 301/301, values 26082, mismatches 0
+SAME stack-rest: lines 241/241, values 21399, mismatches 0
+SAME wall-rest: lines 241/241, values 13948, mismatches 0
+c64commit vs c64: 32/32 runs identical
+SAME carry-w60: lines 301/301, values 16827, mismatches 0
+SAME drop10-bunny-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-bunny-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-heart-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-rabbit-cookie-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-deflated: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-round-normal: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-max: lines 1201/1201, values 68432, mismatches 0
+SAME drop10-treble-normal: lines 1201/1201, values 68432, mismatches 0
+SAME ear-b100w100: lines 391/391, values 35320, mismatches 0
+SAME ear-throw-b100w100: lines 301/301, values 26438, mismatches 0
+SAME press-b80: lines 241/241, values 21881, mismatches 0
+SAME pstruct-cost-1: lines 241/241, values 15155, mismatches 0
+SAME pstruct-cost-2: lines 241/241, values 21174, mismatches 0
+SAME pstruct-cost-3: lines 241/241, values 26165, mismatches 0
+SAME pstruct-cost-5: lines 241/241, values 36392, mismatches 0
+SAME pstruct-rebound-0.04-2: lines 70/70, values 5893, mismatches 0
+SAME pstruct-squeeze: lines 421/421, values 37562, mismatches 0
+SAME push: lines 361/361, values 20908, mismatches 0
+SAME pyramid-rest: lines 241/241, values 31010, mismatches 0
+SAME rebound-0.04-2: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-2-b0: lines 70/70, values 5972, mismatches 0
+SAME rebound-0.04-8: lines 70/70, values 7214, mismatches 0
+SAME squeeze-b100w100: lines 421/421, values 36886, mismatches 0
+SAME squeeze-b80w60: lines 421/421, values 36886, mismatches 0
+SAME squeeze-hold0-b100w100: lines 301/301, values 26082, mismatches 0
+SAME stack-rest: lines 241/241, values 21399, mismatches 0
+SAME wall-rest: lines 241/241, values 13948, mismatches 0
+c64 vs i64: 32/32 runs identical
+DIFF carry-w60: lines 301/301, values 16827, mismatches 9409 (first line2.bodies[0].boundaryVelocityRMS: 0.007273422324747693 vs 0.007275488545203372)
+SAME drop10-bunny-deflated: lines 1201/1201, values 68432, mismatches 0
+DIFF drop10-bunny-max: lines 1201/1201, values 68432, mismatches 35757 (first line2.bodies[0].boundaryVelocityRMS: 0.013038383638495998 vs 0.013029294633489773)
+DIFF drop10-bunny-normal: lines 1201/1201, values 68432, mismatches 35309 (first line30.bodies[0].boundaryVelocityRMS: 0.12162689489968581 vs 0.12162689698624624)
+DIFF drop10-heart-max: lines 1201/1201, values 68432, mismatches 36010 (first line2.bodies[0].boundaryVelocityRMS: 0.009978047192628 vs 0.009977691814115008)
+DIFF drop10-heart-normal: lines 1201/1201, values 68432, mismatches 34765 (first line24.bodies[0].boundaryVelocityRMS: 0.17555477818901688 vs 0.17555464707375795)
+DIFF drop10-rabbit-cookie-max: lines 1201/1201, values 68432, mismatches 35222 (first line28.bodies[0].boundaryVelocityRMS: 0.1611447721904532 vs 0.16112627069740446)
+DIFF drop10-rabbit-cookie-normal: lines 1201/1201, values 68432, mismatches 35223 (first line28.bodies[0].boundaryVelocityRMS: 0.16031112686079085 vs 0.160288457953572)
+DIFF drop10-round-deflated: lines 1201/1201, values 68432, mismatches 36962 (first line24.bodies[0].boundaryVelocityRMS: 0.15719114701795608 vs 0.15719121311342307)
+DIFF drop10-round-max: lines 1201/1201, values 68432, mismatches 35541 (first line24.bodies[0].boundaryVelocityRMS: 0.1647993622433425 vs 0.16479936231126968)
+DIFF drop10-round-normal: lines 1201/1201, values 68432, mismatches 14381 (first line726.bodies[0].boundaryVelocityRMS: 0.05167375755923558 vs 0.05167379387532406)
+DIFF drop10-treble-max: lines 1201/1201, values 68432, mismatches 36811 (first line2.bodies[0].boundaryVelocityRMS: 0.014928708468001277 vs 0.014607528331149816)
+DIFF drop10-treble-normal: lines 1201/1201, values 68432, mismatches 32788 (first line109.bodies[0].boundaryVelocityRMS: 0.5279764255099381 vs 0.5279691896962546)
+SAME ear-b100w100: lines 391/391, values 35320, mismatches 0
+DIFF ear-throw-b100w100: lines 301/301, values 26438, mismatches 14991 (first line9.bodies[0].boundaryVelocityRMS: 0.23849286736954836 vs 0.23980148987717914)
+DIFF press-b80: lines 241/241, values 21881, mismatches 14366 (first line2.bodies[0].boundaryVelocityRMS: 0.007220683767871669 vs 0.0072245400638412255)
+DIFF pstruct-cost-1: lines 241/241, values 15155, mismatches 6003 (first line2.bodies[0].boundaryVelocityRMS: 0.007780216613818914 vs 0.007768270222513886)
+DIFF pstruct-cost-2: lines 241/241, values 21174, mismatches 10083 (first line2.bodies[0].boundaryVelocityRMS: 0.007780216613818914 vs 0.007768270222513886)
+DIFF pstruct-cost-3: lines 241/241, values 26165, mismatches 13196 (first line2.bodies[0].boundaryVelocityRMS: 0.007780216613818914 vs 0.007768270222513886)
+DIFF pstruct-cost-5: lines 241/241, values 35882, mismatches 20953 (first line2.bodies[0].boundaryVelocityRMS: 0.007780216613818914 vs 0.007768270222513886)
+DIFF pstruct-rebound-0.04-2: lines 70/70, values 5893, mismatches 2183 (first line5.bodies[0].boundaryVelocityRMS: 0.2280663071002434 vs 0.22806640753456559)
+DIFF pstruct-squeeze: lines 421/421, values 37492, mismatches 14629 (first line43.bodies[0].boundaryVelocityRMS: 0.08645007717462576 vs 0.0864493283829432)
+DIFF push: lines 361/361, values 20908, mismatches 11843 (first line2.bodies[0].boundaryVelocityRMS: 0.007780036074627241 vs 0.007768080257237733)
+DIFF pyramid-rest: lines 241/241, values 31010, mismatches 21920 (first line2.bodies[0].boundaryVelocityRMS: 0.007220683767871612 vs 0.007224532671117213)
+DIFF rebound-0.04-2: lines 70/70, values 5972, mismatches 3250 (first line5.bodies[0].boundaryVelocityRMS: 0.22773316976773983 vs 0.2277331527324222)
+DIFF rebound-0.04-2-b0: lines 70/70, values 5972, mismatches 3173 (first line5.bodies[0].boundaryVelocityRMS: 0.2280663071002446 vs 0.2280664075345688)
+SAME rebound-0.04-8: lines 70/70, values 7214, mismatches 0
+DIFF squeeze-b100w100: lines 421/421, values 36886, mismatches 19346 (first line62.bodies[0].boundaryVelocityRMS: 0.3681673181903458 vs 0.3681655067478843)
+DIFF squeeze-b80w60: lines 421/421, values 36878, mismatches 18539 (first line76.bodies[0].boundaryVelocityRMS: 1.0245833872353212 vs 0.9667913079535283)
+SAME squeeze-hold0-b100w100: lines 301/301, values 26082, mismatches 0
+DIFF stack-rest: lines 241/241, values 21399, mismatches 13741 (first line2.bodies[0].boundaryVelocityRMS: 0.007278400342493612 vs 0.007285517244803847)
+DIFF wall-rest: lines 241/241, values 13948, mismatches 7444 (first line2.bodies[0].boundaryVelocityRMS: 0.007335758019989279 vs 0.0073209987556516615)
+base vs c32: 4/32 runs identical

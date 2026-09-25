@@ -1,6 +1,6 @@
 --- a/World.swift
 +++ b/World.swift
-@@ -1527,7 +1527,7 @@
+@@ -1609,7 +1609,7 @@
          }
          for obstacle in external.indices {
              let box = Self.bounds(layout.obstacleSources[obstacle], positions: positions)
