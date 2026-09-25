@@ -53,6 +53,12 @@ public struct P3LFParameters: Sendable {
     /// geometry sqrt(A_neck(0.5) / A_neck(0)). The current SSF-Q67 assets give 2.087 (Q57 sigma_neck), which lies on the
     /// descending branch; until the Q72 neck assets land the gates register them with the Q72 value (see README).
     public var neckStandardStretch: Double? = nil
+    /// Standard-return offset Pi_ret / P_std for regions still closed near the standard fill (P3-D2a addition).
+    public var returnOffset = 0.04
+    /// Pin lambda_k(0) = 1 for every body region (skin rest = deflated key frame).
+    public var anchorRest = true
+    /// Front gating margin Pi_gate / P_std (P3-D2a addition), applied only where the intermediate's peak is higher.
+    public var gateMargin = 0.01
     /// R-LF3: eta of the narrow-part resistance written into the region pressure law.
     public var narrowLawEta = 0.3
     public init() {}
@@ -103,6 +109,10 @@ public struct P3LFVariant: Sendable {
     public var binaryTrap = false            // R-LF8b
     public var hashOrder = false             // R-LF11
     public var uniformViaSolve = false       // R-LF12
+    public var noGate = false                // P3-D2a front gating off (kappa and beta as literally specified)
+    public var noReturn = false              // P3-D2a standard-return offset off
+    public var kappaNoFade = false           // kappa gain without the fade (as literally specified)
+    public var freezeNeck = false            // LF2 only: the neck region held at its start fill
     public init() {}
 }
 
@@ -612,9 +622,22 @@ public struct P3LFPartition: Sendable {
             }
             centroid[k] = c / a
         }
-        for k in 0..<regionCount where widthStd[k] <= 0 {
-            // a region of boundary vertices only: its width from the region area / boundary extent
-            widthStd[k] = 2 * (regionVertices[k].map { inscribed[$0] }.max() ?? 0)
+        for k in 0..<regionCount where widthStd[k] <= 2 * 1e-9 || isNeck[k] {
+            // strip regions without an interior vertex (the neck of the current assets): width = area / half the length of
+            // its own boundary edges (a strip of width w and length L gives w); kept only when larger than the inscribed value
+            let members = Set(regionVertices[k])
+            var len = 0.0
+            for loop in mesh.loops {
+                for q in 0..<loop.count where members.contains(loop[q]) && members.contains(loop[(q + 1) % loop.count]) {
+                    len += (X[loop[q]] - X[loop[(q + 1) % loop.count]]).length
+                }
+            }
+            var a = 0.0
+            for ti in regionTriangles[k] {
+                let t = mesh.triangles[ti]
+                a += 0.5 * Vec2.cross(X[t[1]] - X[t[0]], X[t[2]] - X[t[0]])
+            }
+            if len > 0 { widthStd[k] = Swift.max(widthStd[k], a / (0.5 * len)) }
             if widthStd[k] <= 0 { widthStd[k] = 1e-3 }
         }
         // adjacency and interface widths
@@ -678,18 +701,23 @@ public struct P3LFRegionLaw: Sendable {
     public let lowFadeStart: Double
     public let lowFadeEnd: Double
     public let isNeck: Bool
+    /// kappa route: the low-branch gain of a body region fades out with the global fill like the premiums, so that the
+    /// uniform standard state is reached at n_std (gainWeight = 1 - smoothstep(F; 0.40, 0.50), set per segment).
+    public let gainFades: Bool
+    public var gainWeight = 1.0
     public private(set) var fPeak = 0.0
     public private(set) var fValley = 0.0
     public private(set) var fCBack = 0.0
     public private(set) var hasPeak = false
 
     init(tub: P3LFTub, area: P3LFAreaCurve, stretchArea: P3LFAreaCurve, lam0: Double, lamStd: Double, lam1: Double,
-         scale: Double, lowGain: Double, lowFadeStart: Double, lowFadeEnd: Double, isNeck: Bool) {
+         scale: Double, lowGain: Double, lowFadeStart: Double, lowFadeEnd: Double, isNeck: Bool, gainFades: Bool = false) {
         self.tub = tub; self.area = area; self.stretchArea = stretchArea
         s0 = stretchArea.area(at: 0).squareRoot(); sStd = stretchArea.area(at: 0.5).squareRoot(); s1 = stretchArea.area(at: 1).squareRoot()
         self.lam0 = lam0; self.lamStd = lamStd; self.lam1 = lam1
         self.scale = scale; self.lowGain = lowGain; self.lowFadeStart = lowFadeStart; self.lowFadeEnd = lowFadeEnd
         self.isNeck = isNeck
+        self.gainFades = gainFades
         // characteristic fills: first local max of P(f), the following local min, the C-branch return to the peak pressure
         let m = 8000
         var ps = [Double](repeating: 0, count: m + 1)
@@ -748,9 +776,21 @@ public struct P3LFRegionLaw: Sendable {
     /// Geometric stretch of a body region, lambda_std sqrt(A~_k(f) / A~_k(0.5)).
     @inline(__always) public func geometricLambda(_ f: Double) -> Double { tub.lambdaStd * sqrtArea(f) / sStd }
 
+    @inline(__always) var effectiveLowGain: Double { gainFades ? 1.0 + (lowGain - 1.0) * gainWeight : lowGain }
+
     @inline(__always) func gain(_ lam: Double) -> Double {
-        if lowGain == 1.0 { return 1.0 }
-        return 1.0 + (lowGain - 1.0) * (1.0 - lfSmoothstep(lam, lowFadeStart, lowFadeEnd))
+        let g0 = effectiveLowGain
+        if g0 == 1.0 { return 1.0 }
+        return 1.0 + (g0 - 1.0) * (1.0 - lfSmoothstep(lam, lowFadeStart, lowFadeEnd))
+    }
+
+    /// Opening threshold: the pressure at the registered peak fill.
+    public var peakPressure: Double { hasPeak ? pressure(fPeak) : 0 }
+
+    public func weighted(_ w: Double) -> P3LFRegionLaw {
+        var c = self
+        c.gainWeight = w
+        return c
     }
 
     @inline(__always) public func pressure(_ f: Double) -> Double {
@@ -763,7 +803,8 @@ public struct P3LFRegionLaw: Sendable {
         let lam = lambda(f)
         let g = gain(lam)
         var dg = 0.0
-        if lowGain != 1.0 { dg = -(lowGain - 1.0) * lfSmoothstepDerivative(lam, lowFadeStart, lowFadeEnd) }
+        let g0 = effectiveLowGain
+        if g0 != 1.0 { dg = -(g0 - 1.0) * lfSmoothstepDerivative(lam, lowFadeStart, lowFadeEnd) }
         return scale * (tub.pressureDerivative(lam) * g + tub.pressure(lam) * dg) * lambdaDerivative(f)
     }
 
@@ -827,6 +868,9 @@ public struct P3LocalFillState: Sendable, Equatable {
     public var fill: [Double]
     public var restPremium: [Double]?
     public var lastSource: P3LFSource?
+    /// A_row(n1) of the last committed segment: a later segment with the same target is a segment without gas input
+    /// (sum_k A_k(f_k) equals it only to rounding).
+    public var committedArea: Double?
     public init(fill: [Double], restPremium: [Double]? = nil, lastSource: P3LFSource? = nil) {
         self.fill = fill; self.restPremium = restPremium; self.lastSource = lastSource
     }
@@ -901,6 +945,14 @@ public struct P3LocalFillMap: Sendable {
             let stretch = isNeck ? area : P3LFAreaCurve(triangles: tris, deflated: mesh.deflated, normal: mesh.normal, max: mesh.maxStretch)
             let s0 = stretch.area(at: 0).squareRoot(), sS = stretch.area(at: 0.5).squareRoot(), s1 = stretch.area(at: 1).squareRoot()
             var lam0 = mesh.lambdaStd * s0 / sS, lamStd = mesh.lambdaStd, lam1 = mesh.lambdaStd * s1 / sS
+            // LF0 envelope: a body region whose A~_k(1) exceeds the lambda_ref similarity (the hole rings of treble and donut,
+            // decision 274 source flow) keeps lambda_ref as its f = 1 anchor, so its law stays below the hardening clamp
+            if lam1 > mesh.lambdaRef { lam1 = mesh.lambdaRef }
+            // every region's skin rest is the deflated key frame (Q57, Q72): lambda_k(0) = 1. The design formula
+            // lambda_std sqrt(A~_k(f)/A~_k(0.5)) gives lambda_k(0) = 0.91 to 1.41 on the SSF assets where the deflated key frame
+            // is not a similarity of the normal one per region (knot ramp, hole rings), which would put a closed region off
+            // its rest; the piecewise map pins both ends and is the design formula wherever D is a similarity of N.
+            if parameters.anchorRest { lam0 = 1.0 }
             var scale = 1.0, gainLow = 1.0
             var fadeA = tub.lambdaPeak, fadeB = tub.lambdaValley
             let m = setting.neckMultiplier
@@ -935,7 +987,8 @@ public struct P3LocalFillMap: Sendable {
                 }
             }
             laws.append(P3LFRegionLaw(tub: tub, area: area, stretchArea: stretch, lam0: lam0, lamStd: lamStd, lam1: lam1,
-                                      scale: scale, lowGain: gainLow, lowFadeStart: fadeA, lowFadeEnd: fadeB, isNeck: isNeck))
+                                      scale: scale, lowGain: gainLow, lowFadeStart: fadeA, lowFadeEnd: fadeB, isNeck: isNeck,
+                                      gainFades: setting.saturation == .kappa && !isNeck && gainLow != 1.0 && !variant.kappaNoFade))
         }
         self.laws = laws
         neckStandardStretchGeometric = neckGeo
@@ -943,13 +996,17 @@ public struct P3LocalFillMap: Sendable {
         totalArea = P3LFAreaCurve(sum: laws.map(\.area))
         // mu_k: convex bound on the descending branch in alpha
         var mus: [Double] = []
+        let weights: [Double] = [0, 0.25, 0.5, 0.75, 1]
         for k in 0..<K {
-            let neg = P3LocalFillMap.maxNegativeSlope(laws[k])
+            let neg = laws[k].gainFades ? weights.map { P3LocalFillMap.maxNegativeSlope(laws[k].weighted($0)) }.max()!
+                                        : P3LocalFillMap.maxNegativeSlope(laws[k])
             mus.append(parameters.convexMargin / (parameters.hRef * neg) * parameters.muScale * variant.muOverBound)
         }
         if variant.scalarMu { let mn = mus.min()!; mus = mus.map { _ in mn } }
         mu = mus
-        minimumSlope = laws.map { law in
+        minimumSlope = laws.map { law0 in
+          (law0.gainFades ? weights : [1.0]).map { w -> Double in
+            let law = law0.gainFades ? law0.weighted(w) : law0
             let m = 8000
             var worst = Double.infinity
             var pPrev = law.pressure(0), aPrev = law.area.area(at: 0)
@@ -960,6 +1017,7 @@ public struct P3LocalFillMap: Sendable {
                 pPrev = p; aPrev = a
             }
             return worst
+          }.min()!
         }
         // D_half: median distance from the nozzle over the regions at the deflated uniform state
         let tmpD = P3LocalFillMap.distances(partition: partition, laws: laws, parameters: parameters, fills: [Double](repeating: 0, count: K),
@@ -1129,6 +1187,50 @@ public struct P3LocalFillMap: Sendable {
         return Array(0..<regionCount)
     }
 
+    /// Laws of one (sub)step at the global fill F: the kappa gain of the body regions fades like the premiums.
+    public func laws(atGlobalFill F: Double) -> [P3LFRegionLaw] {
+        guard laws.contains(where: \.gainFades) else { return laws }
+        let w = fade(F)
+        return laws.map { $0.gainFades ? $0.weighted(w) : $0 }
+    }
+
+    /// Front gating (P3-D2a addition to 2.6, see README): a closed region cannot open before the closed regions on its best
+    /// path from the source whose opening threshold T_j = P_pk,j + c_j (peak plus distance premium) is higher than its own.
+    /// gate_k = min over paths of the max over the intermediate regions j of (1 - o~_j) (max(0, T_j - T_k) + margin_jk),
+    /// margin_jk = gateMargin smoothstep(P_pk,j - P_pk,k; 0, 0.02), each start region j0 entering with (1 - w_j0(s)) times
+    /// the largest value; min and max of continuous functions, so continuous in s and in the state. With equal peaks (the
+    /// baseline body regions) the distance premium alone orders the front, as in the design.
+    public func gatePremiums(fills: [Double], source: P3LFSource, laws L: [P3LFRegionLaw], premiums c: [Double]) -> [Double] {
+        let K = regionCount
+        let w = sourceWeights(source)
+        let o = (0..<K).map { L[$0].openness(fills[$0]) }
+        let ot = (0..<K).map { Swift.max(o[$0], w[$0]) }
+        let pk = (0..<K).map { L[$0].peakPressure }
+        let T = (0..<K).map { pk[$0] + c[$0] }
+        var out = [Double](repeating: 0, count: K)
+        for k in 0..<K where o[k] < 1 {
+            let q = (0..<K).map { j -> Double in
+                if pk[j] <= pk[k] { return 0 }
+                return (1 - ot[j]) * (Swift.max(0, T[j] - T[k]) + parameters.gateMargin * lfSmoothstep(pk[j] - pk[k], 0, 0.02))
+            }
+            let big = q.max()!
+            if big <= 0 { continue }
+            let start = (0..<K).map { (1 - w[$0]) * big }
+            // minimax (bottleneck) path values by Bellman-Ford on the region graph
+            var arrive = [Double](repeating: .infinity, count: K)
+            for _ in 0...K {
+                var changed = false
+                for u in 0..<K {
+                    let leave = Swift.min(start[u], Swift.max(arrive[u], q[u]))
+                    for v in partition.adjacency[u] where leave < arrive[v] { arrive[v] = leave; changed = true }
+                }
+                if !changed { break }
+            }
+            out[k] = (1 - o[k]) * Swift.min(start[k], arrive[k])
+        }
+        return out
+    }
+
     public func allocate(_ state: P3LocalFillState, _ segment: P3LFSegment,
                          diagnostics wantDiagnostics: Bool = false) -> Result<(P3LocalFillState, P3LFDiagnostics), P3LFFailure> {
         let K = regionCount
@@ -1143,7 +1245,7 @@ public struct P3LocalFillMap: Sendable {
             let f1 = equalDeltaFill(state.fill, target: target)
             diag.uniformRule = true
             diag.residualRelative = abs(allocatedArea(f1) - target) / target
-            var s = state; s.fill = f1
+            var s = state; s.fill = f1; s.committedArea = target
             return .success((s, diag))
         }
         var mode = segment.mode
@@ -1151,16 +1253,19 @@ public struct P3LocalFillMap: Sendable {
         let isUniformSolve: Bool = { if case .uniform = segment.mode { return true } else { return false } }()
         // static quick check (2.6): no input and KKT satisfied at the start point
         if case .rest = mode, !isUniformSolve {
-            let current = allocatedArea(state.fill)
+            let current = state.committedArea ?? allocatedArea(state.fill)
             if current == target {
+                let F = globalFill(area: target)
+                let L = laws(atGlobalFill: F)
+                let off = returnOffsets(fills: state.fill, F: F, laws: L)
                 let cp = state.restPremium ?? [Double](repeating: parameters.staticFriction, count: K)
                 var lo = -Double.infinity, hi = Double.infinity
                 for k in 0..<K {
-                    let p = laws[k].pressure(state.fill[k])
+                    let p = L[k].pressure(state.fill[k]) - off[k]
                     if state.fill[k] < 1 { hi = Swift.min(hi, p + cp[k]) }
                     if state.fill[k] > 0 { lo = Swift.max(lo, p - parameters.staticFriction) }
                 }
-                if lo <= hi {
+                if lo <= hi + 1e-12 * Swift.max(1.0, abs(hi)) {
                     diag.quickCheckHit = true
                     return .success((state, diag))
                 }
@@ -1178,6 +1283,7 @@ public struct P3LocalFillMap: Sendable {
         for j in 1...m {
             let aj = j == m ? target : startArea + (target - startArea) * Double(j) / Double(m)
             let F = globalFill(area: aj)
+            let L = laws(atGlobalFill: F)
             let fd = variant.noFade ? 1.0 : fade(F)
             let tau = parameters.staticFriction
             var cP = [Double](repeating: tau, count: K), cM = [Double](repeating: tau, count: K)
@@ -1188,8 +1294,10 @@ public struct P3LocalFillMap: Sendable {
                 D = distances(fills: f, source: s)
                 let phi = premiumShape(D)
                 theta = variant.noTrap ? [Double](repeating: 0, count: K) : trapWeights(fills: f, source: s)
+                let base = (0..<K).map { parameters.premiumMax * fd * phi[$0] + tau }
+                let gate = variant.noGate ? [Double](repeating: 0, count: K) : gatePremiums(fills: f, source: s, laws: L, premiums: base)
                 for k in 0..<K {
-                    cP[k] = parameters.premiumMax * fd * phi[k] + tau
+                    cP[k] = base[k] + fd * gate[k]
                     if variant.binaryTrap { if theta[k] > 0 { upper[k] = f[k] } } else {
                         cP[k] += parameters.trapPremium * fade(F) * theta[k]
                     }
@@ -1205,7 +1313,7 @@ public struct P3LocalFillMap: Sendable {
                         cM[k] += parameters.trapPremium * fade(F) * theta[k]
                     }
                     // no blow-open while venting (2.8)
-                    if !variant.allowOpenOnDeflate && laws[k].hasPeak && f[k] < laws[k].fValley { upper[k] = f[k] }
+                    if !variant.allowOpenOnDeflate && L[k].hasPeak && f[k] < L[k].fValley { upper[k] = f[k] }
                 }
             case .rest:
                 if isUniformSolve {
@@ -1213,15 +1321,18 @@ public struct P3LocalFillMap: Sendable {
                 } else if let c = cRest { cP = c }
             case .uniform: break
             }
+            if variant.freezeNeck, let nk = partition.neckRegion { upper[nk] = f[nk]; lower[nk] = f[nk] }
+            let off = isUniformSolve ? [Double](repeating: 0, count: K) : returnOffsets(fills: f, F: F, laws: L)
             let muh = (0..<K).map { mu[$0] * hs }
-            guard let (f1, lam, width) = solve(f0: f, target: aj, cP: cP, cM: cM, lower: lower, upper: upper, muh: muh) else {
+            guard let (f1, lam, width) = solve(laws: L, offset: off, f0: f, target: aj, cP: cP, cM: cM, lower: lower, upper: upper,
+                                              muh: muh) else {
                 return .failure(.bracket)
             }
             if wantDiagnostics {
                 var diss = 0.0, rel = 0.0
                 var dA = [Double](repeating: 0, count: K)
                 for k in 0..<K {
-                    dA[k] = laws[k].area.area(at: f1[k]) - laws[k].area.area(at: f[k])
+                    dA[k] = L[k].area.area(at: f1[k]) - L[k].area.area(at: f[k])
                     diss += (dA[k] > 0 ? cP[k] : cM[k]) * abs(dA[k]) + dA[k] * dA[k] / (2 * muh[k])
                 }
                 // allocationRelease = J(alpha_pred) - J(alpha1), alpha_pred puts the increment on the source weights
@@ -1231,10 +1342,10 @@ public struct P3LocalFillMap: Sendable {
                 default: break
                 }
                 let dTot = aj - allocatedArea(f)
-                var pred = (0..<K).map { laws[$0].area.area(at: f[$0]) + dTot * w[$0] }
+                var pred = (0..<K).map { L[$0].area.area(at: f[$0]) + dTot * w[$0] }
                 var carry = 0.0
                 for k in 0..<K {
-                    let lo = laws[k].area.area(at: lower[k]), hi = laws[k].area.area(at: upper[k])
+                    let lo = L[k].area.area(at: lower[k]), hi = L[k].area.area(at: upper[k])
                     pred[k] += carry; carry = 0
                     if pred[k] > hi { carry = pred[k] - hi; pred[k] = hi }
                     if pred[k] < lo { carry = pred[k] - lo; pred[k] = lo }
@@ -1242,12 +1353,12 @@ public struct P3LocalFillMap: Sendable {
                 func J(_ fs: [Double]) -> Double {
                     var s = 0.0
                     for k in 0..<K {
-                        let d = laws[k].area.area(at: fs[k]) - laws[k].area.area(at: f[k])
-                        s += laws[k].energy(from: f[k], to: fs[k]) + (d > 0 ? cP[k] * d : -cM[k] * d) + d * d / (2 * muh[k])
+                        let d = L[k].area.area(at: fs[k]) - L[k].area.area(at: f[k])
+                        s += L[k].energy(from: f[k], to: fs[k]) - off[k] * d + (d > 0 ? cP[k] * d : -cM[k] * d) + d * d / (2 * muh[k])
                     }
                     return s
                 }
-                let fPred = (0..<K).map { laws[$0].area.fill(forArea: pred[$0]) }
+                let fPred = (0..<K).map { L[$0].area.fill(forArea: pred[$0]) }
                 rel = carry == 0 ? J(fPred) - J(f1) : .nan
                 diag.dissipation += diss
                 diag.release += rel
@@ -1261,11 +1372,23 @@ public struct P3LocalFillMap: Sendable {
         var out = state
         out.fill = f
         out.restPremium = cRest
+        out.committedArea = target
         switch mode {
         case let .inflate(s), let .deflate(s): out.lastSource = s
         default: break
         }
         return .success((out, diag))
+    }
+
+    /// Standard-return offset (P3-D2a addition, see README): near and above the standard fill a region still closed on its
+    /// low branch gets its pressure lowered by Pi_ret (1 - o_k) smoothstep(F; fadeLow, fadeHigh), a linear term of the
+    /// segment problem (convexity unchanged), so that no small region stays stuck on the A branch at n_std. Zero for
+    /// open regions and below fadeLow; the neck is exempt (its standard lies on its low branch by Q72).
+    func returnOffsets(fills: [Double], F: Double, laws L: [P3LFRegionLaw]) -> [Double] {
+        if variant.noReturn { return [Double](repeating: 0, count: regionCount) }
+        let w = parameters.returnOffset * lfSmoothstep(F, parameters.fadeLow, parameters.fadeHigh)
+        if w == 0 { return [Double](repeating: 0, count: regionCount) }
+        return (0..<regionCount).map { k in L[k].isNeck || !L[k].hasPeak ? 0 : w * (1 - L[k].openness(fills[k])) }
     }
 
     func equalDeltaFill(_ f0: [Double], target: Double) -> [Double] {
@@ -1284,18 +1407,18 @@ public struct P3LocalFillMap: Sendable {
         return f0.map { Swift.min(Swift.max($0 + d, 0), 1) }
     }
 
-    /// One strictly convex allocation (2.6): bisection on Lambda over the monotone total response, safeguarded Newton per
-    /// region, then an exact final distribution of the rounding residual over the free regions (index order).
-    func solve(f0: [Double], target: Double, cP: [Double], cM: [Double], lower: [Double], upper: [Double],
-               muh: [Double]) -> ([Double], Double, Double)? {
+    /// One strictly convex allocation (2.6): bracketed search on Lambda over the monotone total response, safeguarded Newton
+    /// per region, then an exact final distribution of the rounding residual over the free regions (index order).
+    func solve(laws L: [P3LFRegionLaw], offset off: [Double], f0: [Double], target: Double, cP: [Double], cM: [Double],
+               lower: [Double], upper: [Double], muh: [Double]) -> ([Double], Double, Double)? {
         let K = regionCount
-        let p0 = (0..<K).map { laws[$0].pressure(f0[$0]) }
-        let a0 = (0..<K).map { laws[$0].area.area(at: f0[$0]) }
+        let p0 = (0..<K).map { L[$0].pressure(f0[$0]) - off[$0] }
+        let a0 = (0..<K).map { L[$0].area.area(at: f0[$0]) }
         func g(_ k: Int, _ f: Double, _ t: Double) -> Double {
-            laws[k].pressure(f) + (laws[k].area.area(at: f) - a0[k]) / muh[k] - t
+            L[k].pressure(f) - off[k] + (L[k].area.area(at: f) - a0[k]) / muh[k] - t
         }
         func dg(_ k: Int, _ f: Double) -> Double {
-            laws[k].pressureDerivative(f) + laws[k].area.derivative(at: f) / muh[k]
+            L[k].pressureDerivative(f) + L[k].area.derivative(at: f) / muh[k]
         }
         func root(_ k: Int, _ a: Double, _ b: Double, _ t: Double) -> Double {
             var lo = a, hi = b
@@ -1328,7 +1451,7 @@ public struct P3LocalFillMap: Sendable {
         let order = regionOrder
         func total(_ lam: Double) -> Double {
             var s = 0.0
-            for k in order { s += laws[k].area.area(at: response(k, lam)) }
+            for k in order { s += L[k].area.area(at: response(k, lam)) }
             return s
         }
         var lo = Double.infinity, hi = -Double.infinity
@@ -1367,7 +1490,7 @@ public struct P3LocalFillMap: Sendable {
         // exact constraint: distribute the residual over the regions that respond inside the final bracket
         for _ in 0..<3 {
             var sum = 0.0
-            for k in order { sum += laws[k].area.area(at: f[k]) }
+            for k in order { sum += L[k].area.area(at: f[k]) }
             let r = target - sum
             if r == 0 { break }
             var free: [Int] = []
@@ -1377,18 +1500,18 @@ public struct P3LocalFillMap: Sendable {
             if variant.hashOrder {
                 // R-LF11: the whole residual to the first region of the hash order
                 let k = free[0]
-                f[k] = Swift.min(Swift.max(laws[k].area.fill(forArea: laws[k].area.area(at: f[k]) + r), lower[k]), upper[k])
+                f[k] = Swift.min(Swift.max(L[k].area.fill(forArea: L[k].area.area(at: f[k]) + r), lower[k]), upper[k])
                 continue
             }
             var ws: [Double] = []
             for k in free {
-                let pa = laws[k].pressureDerivative(f[k]) / Swift.max(laws[k].area.derivative(at: f[k]), 1e-300)
+                let pa = L[k].pressureDerivative(f[k]) / Swift.max(L[k].area.derivative(at: f[k]), 1e-300)
                 ws.append(1.0 / Swift.max(pa + 1.0 / muh[k], 1e-300))
             }
             let wsum = ws.reduce(0, +)
             for (i, k) in free.enumerated() {
-                let na = laws[k].area.area(at: f[k]) + r * ws[i] / wsum
-                f[k] = Swift.min(Swift.max(laws[k].area.fill(forArea: na), lower[k]), upper[k])
+                let na = L[k].area.area(at: f[k]) + r * ws[i] / wsum
+                f[k] = Swift.min(Swift.max(L[k].area.fill(forArea: na), lower[k]), upper[k])
             }
         }
         return (f, lam, hi - lo)
