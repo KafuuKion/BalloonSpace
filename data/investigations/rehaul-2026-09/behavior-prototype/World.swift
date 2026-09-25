@@ -5055,6 +5055,15 @@ struct WorldRetreatFrame {
     var events: [WorldRetreatEvent]
     var readings: [P3RetreatReadings]
     var disabled: [Bool]
+    /// Layer commands this controller step wrote into `pairFilter.pendingLayers`, with the value each replaced: while the
+    /// frame is uncommitted they are its own, and the next attempt withdraws them before it recomputes (review H1).
+    var issuedLayers: [WorldRetreatIssuedLayer] = []
+}
+
+struct WorldRetreatIssuedLayer: Equatable {
+    var body: Int
+    var prior: WorldLayer?
+    var layer: WorldLayer
 }
 
 /// Committed controller state of the World (design H.3: timers, cause and the RNG are committed state).
@@ -5369,6 +5378,15 @@ extension World {
     /// its events; the result waits in `retreat.pending` and is committed with the first piece of the frame.
     mutating func prepareRetreatFrame(dt: Double) {
         guard let settings = configuration.retreat?.settings else { return }
+        // Review H1: an earlier attempt of this frame failed before its first piece committed; its layer commands are still
+        // waiting in `pendingLayers`. Withdraw those it wrote (unless another command replaced them since), so that the
+        // recomputed step, which may decide differently (new commands, another dt), issues the only layer command.
+        if let stale = retreat.pending {
+            for issued in stale.issuedLayers.reversed() where pairFilter.pendingLayers[issued.body] == issued.layer {
+                pairFilter.pendingLayers[issued.body] = issued.prior
+            }
+            retreat.pending = nil
+        }
         let external = committedExternal
         let layout = makeLayout(bodyIndices: Array(bodies.indices), external: external)
         let positions = islandPositions(layout: layout, bodyPositions: bodies.map(\.kernel.state.positions), external: external)
@@ -5382,7 +5400,9 @@ extension World {
             frame.readings.append(readings)
             frame.events.append(contentsOf: result.events.map { WorldRetreatEvent(time: time, body: b, event: $0) })
             if let disabled = retreat.pendingDisabled[b] { frame.disabled[b] = disabled }
+            let prior = pairFilter.pendingLayers[b]
             if result.layer != readings.layer { setLayer(WorldLayer(result.layer), body: b) }
+            if let layer = pairFilter.pendingLayers[b], layer != prior { frame.issuedLayers.append(WorldRetreatIssuedLayer(body: b, prior: prior, layer: layer)) }
         }
         retreat.pending = frame
     }

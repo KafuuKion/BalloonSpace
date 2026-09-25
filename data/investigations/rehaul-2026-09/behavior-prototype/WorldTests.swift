@@ -11092,7 +11092,9 @@ private func expectLayerAtomicity(_ world: World, _ result: WorldStepResult, eve
         }
         if filter.groundAdmitted[a] { try expect(world.groundPairFilter(body: a, filter), "\(label): ground admitted for a removing body") }
     }
-    for e in events {
+    // The last event of each body carries its committed layer (one step may retreat at its frame-end part and return at
+    // a disable command, P3-M order); a body without a cause is on the normal layer or was placed by a layer command.
+    for (k, e) in events.enumerated() where !events[(k + 1)...].contains(where: { $0.body == e.body }) {
         switch e.event {
         case let .retreat(layer, _, _): try expect(world.layers[e.body] == WorldLayer(layer), "\(label): retreat event layer \(layer) vs committed \(world.layers[e.body])")
         case .returnToNormal, .disabledReturn: try expect(world.layers[e.body] == .normal, "\(label): return event but layer \(world.layers[e.body])")
@@ -11184,7 +11186,13 @@ private func testHD1SqueezeRetreatAndReturn() throws {
                        "HD1 H3: releaseEnergy \(piece.releaseEnergy) must be -E_AW(x0) = \(-expectedEnergy)")
             storedBefore = before.storedEnergy(positions: x0)
             releaseBooked = piece.releaseEnergy
-            switchCheck = "releaseEnergy=\(piece.releaseEnergy) E_AW(x0)=\(expectedEnergy)"
+            // Review H3: the stored-energy jump of the switch at x0 (the pair filter after the switch minus before, same
+            // window frame) is exactly the booked releaseEnergy, independent of the substeps; an unbooked, doubly booked
+            // or extra switched energy of the switch shows here although the release's integration error hides it.
+            let jump = world.storedEnergy(positions: x0, external: before.committedExternal) - storedBefore
+            try expect(abs(jump - piece.releaseEnergy) <= 1e-12 * storedBefore,
+                       "HD1 H3: the stored-energy jump \(jump) J of the switch at x0 must be the booked releaseEnergy \(piece.releaseEnergy) J")
+            switchCheck = "releaseEnergy=\(piece.releaseEnergy) E_AW(x0)=\(expectedEnergy) storedJumpAtX0=\(jump)"
         }
     }
     let names = records.flatMap { $0.events.map(eventName) }
@@ -11216,8 +11224,7 @@ private func testHD1SqueezeRetreatAndReturn() throws {
     let qBeforeReturn = P3RetreatController.projectedWidth(records[back].readings.boundary, along: Vec2(x: 0, y: 1)) / 0.3
     try expect(1.0 - qBeforeReturn < 0.1 && world.pairState(body: 0, external: 0) == .admitted, "HD1: recovered behind (height ratio \(qBeforeReturn)) and the window pair admitted again: \(world.pairState(body: 0, external: 0))")
     // H3: over the 0.25 s after the switch the stored energy falls by at least the kinetic energy gained, and the peak
-    // kinetic gain exceeds ten times |releaseEnergy| (it comes from the material and cavity energy, not from the release);
-    // the ledger residual of these frames stays of the order of the same frames without a switch (slider 100).
+    // kinetic gain exceeds ten times |releaseEnergy| (it comes from the material and cavity energy, not from the release).
     var probe = try pressWorld(squeeze: 50, holdBottom: 0.12)
     for _ in 0..<trigger { _ = probe.step(dt: frameDt, substeps: 2, gravity: .zero) }
     let kinetic0 = kineticEnergy(probe)
@@ -11227,24 +11234,36 @@ private func testHD1SqueezeRetreatAndReturn() throws {
         let gain = kineticEnergy(probe) - kinetic0
         if gain > peakGain { peakGain = gain; dropAtPeak = storedBefore - probe.storedEnergy(positions: probe.bodies.map(\.kernel.state.positions)) }
     }
-    // The residual of the 0.25 s after the switch is the implicit Euler error of the release: it shrinks at first order
-    // when the same frames are rerun from the switch-frame start with 2, 4 and 8 substeps.
-    var residuals: [Double] = []
-    for substeps in [2, 4, 8] {
-        var switched = try pressWorld(squeeze: 50, holdBottom: 0.12)
-        for _ in 0..<trigger { _ = switched.step(dt: frameDt, substeps: 2, gravity: .zero) }
-        switched.setDiagnostics(.all)
-        residuals.append(try unifiedLedgerRun(&switched, frames: trigger...(trigger + 29), substeps: substeps) { _, _ in }.residual)
+    // The ledger residual of the switch frame is the implicit Euler numerical dissipation of the release (the disc
+    // expands from q about 0.6 once the window barrier is gone): rerun from the switch-frame start with 8, 16 and 32
+    // substeps it shrinks and approaches first order (r(16)/r(32) in [1.5, 2.5]), while the same frame at slider 100
+    // (no switch) closes to about 1e-6 J. It is pre-asymptotic and about 1000 times |releaseEnergy|, so the residual does
+    // not check the switch bookkeeping; the stored-energy jump above does.
+    var residuals: [Double] = [], control: [Double] = []
+    for substeps in [8, 16, 32] {
+        for slider in [50.0, 100.0] {
+            var switched = try pressWorld(squeeze: slider, holdBottom: 0.12)
+            for _ in 0..<trigger { _ = switched.step(dt: frameDt, substeps: 2, gravity: .zero) }
+            switched.setDiagnostics(.all)
+            let run = try unifiedLedgerRun(&switched, frames: trigger...trigger, substeps: substeps) { _, _ in }
+            if slider == 50.0 {
+                try expect(run.rows["releaseEnergy"] == releaseBooked, "HD1 H3: the rerun at \(substeps) substeps must switch at the same frame: \(String(describing: run.rows["releaseEnergy"]))")
+                residuals.append(run.residual)
+            } else {
+                control.append(run.residual)
+            }
+        }
     }
     try expect(dropAtPeak >= peakGain && peakGain >= 10.0 * abs(releaseBooked),
                "HD1 H3: stored drop \(dropAtPeak) J must cover the kinetic gain \(peakGain) J, which must exceed 10 |releaseEnergy| = \(10.0 * abs(releaseBooked))")
-    try expect(abs(residuals[1]) < abs(residuals[0]) && abs(residuals[2]) < abs(residuals[1]) && residuals[1] / residuals[2] >= 1.3 && residuals[1] / residuals[2] <= 2.7,
-               "HD1 H3: the residual after the switch must shrink at first order (implicit Euler): \(residuals)")
+    try expect(abs(residuals[1]) < abs(residuals[0]) && abs(residuals[2]) < abs(residuals[1]) && residuals[1] / residuals[2] >= 1.5 && residuals[1] / residuals[2] <= 2.5
+               && control.allSatisfy { abs($0) <= 1e-5 },
+               "HD1 H3: the switch frame's residual must shrink toward first order (implicit Euler): \(residuals), control without switch \(control)")
     let gained = peakGain
     storedAfter = storedBefore - dropAtPeak
     kineticAfter = kinetic0 + peakGain
     _ = kineticAfter
-    print("HD1 onset=\(onset) retreat=\(trigger) (t=\(records[trigger].start)s) return=\(back) (t=\(records[back].start)s) events=\(names) \(switchCheck) storedDropAtPeak=\(storedBefore - storedAfter) peakKineticGain=\(gained) residualsAfterSwitch(2,4,8 substeps)=\(residuals) heightRatioBeforeReturn=\(qBeforeReturn) changesPerSecond=\(2.0 / duration)")
+    print("HD1 onset=\(onset) retreat=\(trigger) (t=\(records[trigger].start)s) return=\(back) (t=\(records[back].start)s) events=\(names) \(switchCheck) storedDropAtPeak=\(storedBefore - storedAfter) peakKineticGain=\(gained) switchFrameResiduals(8,16,32 substeps)=\(residuals) controlSlider100=\(control) heightRatioBeforeReturn=\(qBeforeReturn) changesPerSecond=\(2.0 / duration)")
 }
 
 private let HD2Edge = -0.05
@@ -11411,8 +11430,114 @@ private func testHD6CoverRetreatQ64() throws {
         }
         summary.append("(\(label)) retreat=\(trigger!) (t=\(records[trigger!].start)s) coverageAtTrigger=\(r.coverage) worstAxisSqueeze=\(worst) coverageLine=\(line!) return=\(back!) (t=\(records[back!].start)s) coverageAtReturn=\(records[back!].readings.coverage) returnTransition=\(returnPiece.map { "\($0.from)->\($0.to)" }) endPair=\(world.pairState(body: 0, external: 0)) endLayer=\(world.layers.map { "\($0)" })")
     }
+    // (c) Review H2: the cover retreat moves the deferred window pair to excluded and books separationRelease = -E_sep(x0)
+    // (1e-12 relative); with the ledger on over frames 60-80 (the retreat at frame 71) the residual shrinks with the
+    // substeps and stays under 1e-3 E_sep(x0), so an unbooked or doubly booked E_sep shows.
+    func coveredWorld() throws -> World {
+        var world = try World(bodies: [try retreatDisc()], configuration: retreatConfiguration())
+        let covered = WindowRectangle(left: -0.4, right: 0.4, bottom: -0.4, top: 0.4)
+        _ = try world.insertWindow(pathWindow([(0.0, covered), (0.62, covered), (0.62 + 0.5, translatedRectangle(covered, Vec2(x: 1.0, y: 0.0)))]))
+        return world
+    }
+    let trigger = framesToReach(P3RetreatTiming.crowdDelay)
+    var world = try coveredWorld()
+    _ = try retreatFrames(&world, frames: trigger, label: "HD6 (c)")
+    let before = world, x0 = world.bodies.map(\.kernel.state.positions)
+    let r = try retreatFrames(&world, frames: 1, label: "HD6 (c)")[0]
+    let separation = before.windowSeparationEnergy(body: 0, external: 0, positions: x0, frames: before.committedExternal)
+    let piece = r.result.segments[0]
+    let moved = piece.pairTransitions.filter { $0.pair == .external(body: 0, external: 0) }
+    try expect(r.events.map(eventName) == ["retreat(0,behind,cover,[0])"] && moved.map { "\($0.from)->\($0.to)" } == ["deferred->excluded"],
+               "HD6 (c): the cover retreat must move the deferred window pair to excluded: \(r.events.map(eventName)) \(moved)")
+    try expect(separation > 0.0 && abs(piece.separationRelease + separation) <= 1e-12 * separation && moved[0].separationSwitched == piece.separationRelease,
+               "HD6 (c): separationRelease \(piece.separationRelease) must be -E_sep(x0) = \(-separation)")
+    let storedBefore = before.storedEnergy(positions: x0)
+    let jump = world.storedEnergy(positions: x0, external: before.committedExternal) - storedBefore
+    try expect(abs(jump - piece.separationRelease) <= 1e-12 * max(storedBefore, separation),
+               "HD6 (c): the stored-energy jump \(jump) J of the switch at x0 must be the booked separationRelease \(piece.separationRelease) J")
+    var residuals: [Double] = [], releases: [Double] = []
+    for substeps in [2, 4, 8] {
+        var w = try coveredWorld()
+        for _ in 0..<60 { _ = w.step(dt: frameDt, substeps: 2, gravity: .zero) }
+        w.setDiagnostics(.all)
+        let run = try unifiedLedgerRun(&w, frames: 60...80, substeps: substeps) { _, _ in }
+        residuals.append(run.residual)
+        releases.append(run.rows["separationRelease"] ?? 0.0)
+    }
+    try expect(abs(residuals[1]) < abs(residuals[0]) && abs(residuals[2]) < abs(residuals[1]) && abs(residuals[2]) <= 1e-3 * separation
+               && releases.allSatisfy { abs($0 + separation) <= 1e-3 * separation },
+               "HD6 (c): the ledger over the cover retreat must close: residuals \(residuals), separationRelease \(releases), E_sep(x0) \(separation)")
+    summary.append("(c) retreat=\(trigger) storedJumpAtX0=\(jump) separationRelease=\(piece.separationRelease) Esep(x0)=\(separation) ledgerResiduals(2,4,8 substeps, frames 60-80)=\(residuals) separationReleaseRows=\(releases)")
     print("HD6 " + summary.joined(separator: " | "))
 }
+
+/// Review H4: an asymmetric fan body (32 outline vertices plus a centre) whose outline is not symmetric under any
+/// rotation, so a wrong pose of the free reference form changes w_free.
+private func asymmetricRetreatBody(angle: Double, offset: Vec2, deform: (Vec2) -> Vec2 = { $0 }) throws -> (kernel: Kernel, posedRest: [Vec2]) {
+    let center = Vec2(x: 0.0, y: 0.3)
+    let outline = (0..<32).map { k -> Vec2 in
+        let p = 2.0 * Double.pi * Double(k) / 32.0
+        return center + Vec2(x: 0.2 * cos(p) + 0.04 * cos(2.0 * p), y: 0.1 * sin(p) + 0.015 * sin(3.0 * p))
+    }
+    let rest = outline + [center]
+    let (c, s) = (cos(angle), sin(angle))
+    let posed = rest.map { r -> Vec2 in
+        let u = r - center
+        return center + offset + Vec2(x: c * u.x - s * u.y, y: s * u.x + c * u.y)
+    }
+    let now = posed.map { deform($0 - center - offset) + center + offset }
+    let kernel = try fanKernel(boundary: Array(now.prefix(32)), center: now[32], mu: 60.0, mass: 2e-3, tau: 0.04, rest: rest)
+    return (kernel, Array(posed.prefix(32)))
+}
+
+/// The 1.x `SoftBalloon.restFrameRotation` fit transcribed on unit weights over the outline (the World's reading), and the
+/// rest outline posed with it: rotated about its centroid and moved to the current outline's centroid.
+private func transcribedFreeShape(now: [Vec2], rest: [Vec2]) -> [Vec2] {
+    let cNow = now.reduce(Vec2.zero, +) / Double(now.count), cRest = rest.reduce(Vec2.zero, +) / Double(rest.count)
+    var dot = 0.0, crs = 0.0
+    for (r0, p0) in zip(rest, now) {
+        let r = r0 - cRest, p = p0 - cNow
+        dot += r.x * p.x + r.y * p.y
+        crs += r.x * p.y - r.y * p.x
+    }
+    let len = (dot * dot + crs * crs).squareRoot()
+    let (c, s) = len > 1e-18 && len.isFinite ? (dot / len, crs / len) : (1.0, 0.0)
+    return rest.map { r0 in
+        let u = r0 - cRest
+        return cNow + Vec2(x: c * u.x - s * u.y, y: s * u.x + c * u.y)
+    }
+}
+
+private func testHF1FreeShapePose() throws {
+    // Review H4: the free reference form of the readings is the rest shape posed by the 1.x restFrameRotation fit. On an
+    // asymmetric body rigidly rotated by several angles (and moved) it must coincide with the rigidly posed rest outline
+    // (1e-12 m) and give q = 0 along every direction (1e-12); on a deformed state it must be bitwise the transcribed 1.x
+    // fit; and the controller's readings of a World frame must carry exactly this form.
+    var worstPose = 0.0, worstSqueeze = 0.0, frameChecks = 0
+    let directions = [Vec2(x: 1, y: 0), Vec2(x: 0, y: 1), Vec2(x: 0.6, y: 0.8), Vec2(x: -0.8, y: 0.6)]
+    for angle in [0.3, 1.2, 2.5, -2.0, Double.pi] {
+        let (kernel, posed) = try asymmetricRetreatBody(angle: angle, offset: Vec2(x: 0.05, y: -0.02))
+        var world = try World(bodies: [kernel], configuration: retreatConfiguration())
+        let free = world.retreatFreeShape(body: 0)
+        let pose = zip(free, posed).map { ($0 - $1).length }.max()!
+        let boundary = world.outerBoundary(body: 0).map { world.bodies[0].kernel.state.positions[$0] }
+        let squeeze = directions.map { abs(1.0 - P3RetreatController.projectedWidth(boundary, along: $0) / P3RetreatController.projectedWidth(free, along: $0)) }.max()!
+        worstPose = max(worstPose, pose)
+        worstSqueeze = max(worstSqueeze, squeeze)
+        try expect(pose <= 1e-12 && squeeze <= 1e-12, "HF1 angle \(angle): the free form must be the rigidly posed rest outline (\(pose) m) with q = 0 (\(squeeze))")
+        _ = try retreatFrames(&world, frames: 1, label: "HF1 angle \(angle)")
+        frameChecks += 1
+        try expect(world.retreat.lastReadings[0].freeShape == free, "HF1 angle \(angle): the controller readings must carry the posed free form")
+    }
+    // A deformed state (squashed along the rotated long axis and sheared): bitwise the transcribed fit.
+    let (kernel, _) = try asymmetricRetreatBody(angle: 0.9, offset: Vec2(x: -0.03, y: 0.01)) { u in Vec2(x: 0.8 * u.x + 0.05 * u.y, y: 1.1 * u.y) }
+    let world = try World(bodies: [kernel], configuration: retreatConfiguration())
+    let outline = world.outerBoundary(body: 0)
+    let transcribed = transcribedFreeShape(now: outline.map { kernel.state.positions[$0] }, rest: outline.map { kernel.reference.restPositions[$0] })
+    try expect(world.retreatFreeShape(body: 0) == transcribed, "HF1: on a deformed state the free form must be bitwise the transcribed 1.x fit")
+    print("HF1 angles=[0.3,1.2,2.5,-2.0,pi] worstPoseError=\(worstPose) worstAbsSqueezeAtRest=\(worstSqueeze) readingsChecked=\(frameChecks) deformedBitwise=true")
+}
+
 
 private func testH2LayerAtomicity() throws {
     // H2: (a) a failed piece leaves the controller state, the RNG, the events, the flags and the waiting commands as they
@@ -11503,6 +11628,41 @@ private func testH2LayerAtomicity() throws {
         try expect(sticky.retreat.states[0].reason == nil && sticky.layers == [.front], "H2 (d): a sticky command resets the cause and holds the layer: \(String(describing: sticky.retreat.states[0].reason)) \(sticky.layers)")
         print("H2 failedPieceAtomic=true splitNoRetreat=true sameSeedDraws=\(draws[0]) disabledReturnFrame=\(back!) stickyReset=true")
     }
+    // (f) Review H1: the attempt of the trigger frame fails after the controller drew the retreat (its frame start runs,
+    // as in (a): a failed step leaves the World at the end of `prepareRetreatFrame`), and the retry decides differently:
+    // setRetreatDisabled arrives in between, or the retry takes a shorter dt so the 0.16 s squeeze delay is not met. The
+    // stale back-layer command of the failed attempt must be withdrawn: after the retry and over the next 60 frames the
+    // committed layer is behind exactly while the controller holds a cause.
+    var retries: [String] = []
+    do {
+        var probe = try pressWorld(squeeze: 50, holdBottom: 0.12)
+        let trigger = firstFrame(try retreatFrames(&probe, frames: 60, label: "H2 (f) probe"), "retreat")!
+        for variant in ["disable", "shorter dt"] {
+            var world = try pressWorld(squeeze: 50, holdBottom: 0.12)
+            _ = try retreatFrames(&world, frames: trigger, label: "H2 (f) \(variant)")
+            world.prepareRetreatFrame(dt: frameDt)
+            try expect(world.retreat.pending?.events.map(eventName) == ["retreat(0,behind,squeeze,[0])"] && world.pairFilter.pendingLayers == [.back] && world.layers == [.normal],
+                       "H2 (f) \(variant): the failed attempt draws the retreat: \(String(describing: world.retreat.pending?.events.map(eventName)))")
+            let before = world.retreat.events.count
+            let dt = variant == "disable" ? frameDt : frameDt / 8.0
+            if variant == "disable" { world.setRetreatDisabled(true, body: 0) }
+            let result = world.step(dt: dt, substeps: 2, gravity: .zero)
+            let events = Array(world.retreat.events[before...])
+            try expectLayerAtomicity(world, result, events: events, label: "H2 (f) \(variant) retry")
+            try expect(world.layers == [world.retreat.states[0].isRetreated ? .back : .normal] && world.pairFilter.pendingLayers == [nil],
+                       "H2 (f) \(variant): the retry must commit the layer of its own decision: layers \(world.layers), reason \(String(describing: world.retreat.states[0].reason)), events \(events.map(eventName))")
+            let expectedRetry = variant == "disable" ? ["retreat(0,behind,squeeze,[0])", "disabledReturn(0)"] : []
+            try expect(events.map(eventName) == expectedRetry && world.layers == [.normal], "H2 (f) \(variant): retry events \(events.map(eventName)), layers \(world.layers)")
+            let after = try retreatFrames(&world, frames: 60, label: "H2 (f) \(variant) after")
+            try expect(after.allSatisfy { $0.layers == [$0.state.isRetreated ? .back : .normal] },
+                       "H2 (f) \(variant): the committed layer must follow the controller cause: \(after.map { "\($0.layers[0]):\(String(describing: $0.state.reason))" })")
+            let names = after.flatMap { $0.events.map(eventName) }
+            try expect(variant == "disable" ? names.isEmpty : names == ["retreat(0,behind,squeeze,[0])", "return(0,squeeze)"],
+                       "H2 (f) \(variant): events after the retry \(names)")
+            retries.append("\(variant): retry=\(events.map(eventName)) after=\(names) endLayer=\(world.layers[0])")
+        }
+    }
+    print("H2-f staleLayerCommandWithdrawn " + retries.joined(separator: " | "))
 }
 
 /// Two light layer discs (0.2 g per particle, M = 5 g, weight 0.049 N < F_sep): A stands on the ground 2h above it, B is A
@@ -11866,6 +12026,7 @@ private enum WorldTestMain {
             ("C14 contained pair progresses with the drive (C5)", testC14ContainmentProgresses),
             ("C15 separation drive terms and ledger", testC15SeparationDriveTerms),
             ("C16 window separation terms and moving-window ledger", testC16WindowSeparationTerms),
+            ("HF1 free reference form posed by the 1.x rest-frame fit", testHF1FreeShapePose),
         ]
         #else
         // -D GOLDEN_BASE: compiled against the base sources, prints the W50 hashes (the other gates need the new API).
