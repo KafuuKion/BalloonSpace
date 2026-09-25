@@ -1,0 +1,1642 @@
+{
+ "frames": 300,
+ "faults": {
+  "neg_lateral": {
+   "targets": [
+    "simple",
+    "orient"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "simple",
+      "orient",
+      "turning",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 142.30206932091244,
+      "revBody": 1.7036934234229193,
+      "revClosing": 177.47429751868358,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.01844917575070073,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7426345090580945,
+      "frontLenMax": 0.8953786757652443,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 43.165345332144625
+     }
+    },
+    "b": {
+     "failed": [
+      "simple",
+      "orient",
+      "turning",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 132.4027896832909,
+      "revBody": 1.7036934234229193,
+      "revClosing": 176.36148108104067,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.023138959675554897,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6999551437432863,
+      "frontLenMax": 0.9522915667833951,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 43.165345332144625
+     }
+    },
+    "ci": {
+     "failed": [
+      "simple",
+      "orient",
+      "turning",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 121.01772832790718,
+      "revBody": 1.2528428486831302,
+      "revClosing": 177.49042628922876,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.999999999999984,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.018293647790752137,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5668137138410027,
+      "frontLenMax": 0.9554929107823296,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 43.165345332144625
+     }
+    },
+    "cii": {
+     "failed": [
+      "simple",
+      "orient",
+      "turning",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 121.01772832790718,
+      "revBody": 0.06820816560111853,
+      "revClosing": 177.49042628922876,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 50.03242471086934,
+      "timeEdgeMin": 0.999999999999984,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.018293647790752137,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5549083204961915,
+      "frontLenMax": 0.9554929107823296,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 43.165345332144625
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "simple",
+     "orient"
+    ],
+    "b": [
+     "simple",
+     "orient"
+    ],
+    "ci": [
+     "simple",
+     "orient"
+    ],
+    "cii": [
+     "simple",
+     "orient"
+    ]
+   },
+   "red": true
+  },
+  "linear_front": {
+   "targets": [
+    "turning"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "turning",
+      "triStretch",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 31.752468755609737,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9146572935996052,
+      "triMinTube": 0.8094411360437249,
+      "triMinClose": 0.7385303124302252,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.1486038271607693,
+      "frontLenMax": 1.2786979240617073,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [
+      "triStretch",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 23.05863362060045,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9564280338505395,
+      "triMinTube": 0.8842907318419428,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.1506684908484925,
+      "frontLenMax": 1.376223432903803,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "triStretch",
+      "frontLength",
+      "bodyBeforeBand"
+     ],
+     "readings": {
+      "turnMax": 70.19249351524137,
+      "revBody": 0.8612590364811226,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.9999999999999813,
+      "triSqrtAreaMax": 5.722587464778667,
+      "triMinOther": 0.6983730787187276,
+      "triMinTube": 0.6493577135270195,
+      "triMinClose": 0.6679240087949883,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7514004705436066,
+      "frontLenMax": 1.1936153149521744,
+      "bodyBeforeBandMax": 0.830708532111242,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    },
+    "cii": {
+     "failed": [
+      "turning",
+      "triStretch",
+      "frontLength",
+      "bodyBeforeBand"
+     ],
+     "readings": {
+      "turnMax": 70.19249351524137,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.9999999999999813,
+      "triSqrtAreaMax": 5.722587464778667,
+      "triMinOther": 0.6983730787187276,
+      "triMinTube": 0.6493577135270195,
+      "triMinClose": 0.6679240087949883,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6711725659412036,
+      "frontLenMax": 1.1936153149521744,
+      "bodyBeforeBandMax": 0.08059430488309755,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "turning"
+    ],
+    "b": [],
+    "ci": [
+     "turning"
+    ],
+    "cii": [
+     "turning"
+    ]
+   },
+   "red": true
+  },
+  "closing_v3": {
+   "targets": [
+    "reversal",
+    "turning"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesTime",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 33.089482008114715,
+      "revBody": 1.7038677622157863,
+      "revClosing": 28.098109590443016,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.786148791493422,
+      "timeEdgeMin": 0.9996424203927335,
+      "triSqrtAreaMax": 5.776685714286957,
+      "triMinOther": 0.9978208143278732,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.633780602415151,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5213393107037482,
+      "frontLenMax": 1.097183919618414,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.6769745775415679
+     }
+    },
+    "b": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesTime"
+     ],
+     "readings": {
+      "turnMax": 25.743277250224573,
+      "revBody": 1.7038677622157863,
+      "revClosing": 28.098109590442995,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.786148791493422,
+      "timeEdgeMin": 0.9996424203927335,
+      "triSqrtAreaMax": 5.776685714286957,
+      "triMinOther": 0.9978208143278732,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7146938745271086,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5849172055043573,
+      "frontLenMax": 0.9831752086841428,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.4432899320127035e-12
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesTime",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 34.62943325394405,
+      "revBody": 1.1645133118715623,
+      "revClosing": 28.09709858368342,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.776685714287283,
+      "timeEdgeMin": 0.9988707187485186,
+      "triSqrtAreaMax": 5.7767157730303875,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.6391963476897384,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.4282710477688488,
+      "frontLenMax": 0.9444891503376313,
+      "bodyBeforeBandMax": 0.040980472840828265,
+      "endDeviation_mm": 0.2211289961778773
+     }
+    },
+    "cii": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesTime",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 34.62943325394405,
+      "revBody": 1.1645133118715623,
+      "revClosing": 28.09709858368342,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.776685714287283,
+      "timeEdgeMin": 0.9988707187485186,
+      "triSqrtAreaMax": 5.7767157730303875,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.6391963476897384,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.4282710477688488,
+      "frontLenMax": 0.9444891503376313,
+      "bodyBeforeBandMax": 0.040980472840828265,
+      "endDeviation_mm": 0.2211289961778773
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "reversal",
+     "turning"
+    ],
+    "b": [
+     "reversal",
+     "turning"
+    ],
+    "ci": [
+     "reversal",
+     "turning"
+    ],
+    "cii": [
+     "reversal",
+     "turning"
+    ]
+   },
+   "red": true
+  },
+  "overshoot": {
+   "targets": [
+    "edgesD",
+    "triArea"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "edgesD",
+      "triArea",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 21.347505388884958,
+      "revBody": 1.7046668558535316,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.9999999999999886,
+      "triSqrtAreaMax": 5.8649250117191,
+      "triMinOther": 0.9978374224124987,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7407470559018595,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7500657788824794,
+      "frontLenMax": 0.8786904600033366,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 10.000159088479176
+     }
+    },
+    "b": {
+     "failed": [
+      "edgesD",
+      "triArea",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 21.347489288267994,
+      "revBody": 1.7046668558535316,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.9999999999999902,
+      "triSqrtAreaMax": 5.865209663109968,
+      "triMinOther": 0.9978374224124987,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.750725065715666,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7095843090526854,
+      "frontLenMax": 0.9441015668848004,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 10.000159088479176
+     }
+    },
+    "ci": {
+     "failed": [
+      "edgesD",
+      "triArea",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 21.21631715906534,
+      "revBody": 1.3814577349796124,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.8601915803554405,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7397069325156811,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5648239653788031,
+      "frontLenMax": 0.9678568661148691,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 10.000159088479176
+     }
+    },
+    "cii": {
+     "failed": [
+      "edgesD",
+      "triArea",
+      "endAtMax"
+     ],
+     "readings": {
+      "turnMax": 21.21631715906534,
+      "revBody": 0.06820701501623862,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.0048647711528815,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.8601915803554405,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7397069325156811,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.554183357920535,
+      "frontLenMax": 0.9678568661148691,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 10.000159088479176
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "edgesD",
+     "triArea"
+    ],
+    "b": [
+     "edgesD",
+     "triArea"
+    ],
+    "ci": [
+     "edgesD",
+     "triArea"
+    ],
+    "cii": [
+     "edgesD",
+     "triArea"
+    ]
+   },
+   "red": true
+  },
+  "no_ratchet": {
+   "targets": [
+    "edgesTime"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993188451641686,
+      "edgeMaxD": 5.728359118971935,
+      "timeEdgeMin": 0.9996606826395269,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    },
+    "b": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993188451641686,
+      "edgeMaxD": 5.728359118971935,
+      "timeEdgeMin": 0.9996606826395269,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    },
+    "ci": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 1.2528428486829988,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993196862286625,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.9973344801727144,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5668137138410025,
+      "frontLenMax": 0.97107839521492,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    },
+    "cii": {
+     "failed": [
+      "edgesD",
+      "edgesTime"
+     ],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9993196862286625,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.9973344801727144,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5549083204961918,
+      "frontLenMax": 0.97107839521492,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 1.1102230246251565e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "edgesTime"
+    ],
+    "b": [
+     "edgesTime"
+    ],
+    "ci": [
+     "edgesTime"
+    ],
+    "cii": [
+     "edgesTime"
+    ]
+   },
+   "red": true
+  },
+  "undershoot": {
+   "targets": [
+    "edgesD",
+    "progress"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 67.04310806467343,
+      "revBody": 22.322397948141898,
+      "revClosing": 31.112065011686575,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 13.820619613842341,
+      "timeEdgeMin": 0.4735166354881429,
+      "triSqrtAreaMax": 5.782174941359114,
+      "triMinOther": 0.24083746827671051,
+      "triMinTube": 0.23705309841743266,
+      "triMinClose": 0.19548638970566176,
+      "progressDrop": 0.010218793733387556,
+      "frontLenMin": 0.7585681380285161,
+      "frontLenMax": 3.9130804382925923,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 25.428815674603644
+     }
+    },
+    "b": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 62.796517005424086,
+      "revBody": 16.68621514125455,
+      "revClosing": 32.99267787572076,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 8.344016465795663,
+      "timeEdgeMin": 0.7670620570388711,
+      "triSqrtAreaMax": 5.7479506249274115,
+      "triMinOther": 0.38099156114138666,
+      "triMinTube": 0.3699968576840348,
+      "triMinClose": 0.2983486553830958,
+      "progressDrop": 0.009292955504437296,
+      "frontLenMin": 0.6818105053954776,
+      "frontLenMax": 1.9522309435579412,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 2.9911034589656937
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 95.22639825853209,
+      "revBody": 34.201530547600676,
+      "revClosing": 41.77532299892213,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 21.355710178415958,
+      "timeEdgeMin": 0.21007074508016152,
+      "triSqrtAreaMax": 5.777618465498878,
+      "triMinOther": 0.09997223013440559,
+      "triMinTube": 0.1937550529002762,
+      "triMinClose": 0.16411787440567066,
+      "progressDrop": 0.025124465171275,
+      "frontLenMin": 0.46243139667923433,
+      "frontLenMax": 0.9949184588926842,
+      "bodyBeforeBandMax": 0.038699832775919735,
+      "endDeviation_mm": 23.80852620359253
+     }
+    },
+    "cii": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 95.22639825853209,
+      "revBody": 34.201530547600676,
+      "revClosing": 41.77532299892213,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 21.355710178415958,
+      "timeEdgeMin": 0.21007074508016152,
+      "triSqrtAreaMax": 5.777618465498878,
+      "triMinOther": 0.09997223013440559,
+      "triMinTube": 0.1937550529002762,
+      "triMinClose": 0.16411787440567066,
+      "progressDrop": 0.025124465171275,
+      "frontLenMin": 0.46243139667923433,
+      "frontLenMax": 0.9949184588926842,
+      "bodyBeforeBandMax": 0.038699832775919735,
+      "endDeviation_mm": 25.606179050569832
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "edgesD",
+     "progress"
+    ],
+    "b": [
+     "edgesD",
+     "progress"
+    ],
+    "ci": [
+     "edgesD",
+     "progress"
+    ],
+    "cii": [
+     "edgesD",
+     "progress"
+    ]
+   },
+   "red": true
+  },
+  "no_axial_front": {
+   "targets": [
+    "triStretch"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "edgesD",
+      "edgesTime",
+      "triStretch"
+     ],
+     "readings": {
+      "turnMax": 21.340496890717557,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.814359406741226,
+      "timeEdgeMin": 0.9996465785004025,
+      "triSqrtAreaMax": 5.747795926650304,
+      "triMinOther": 0.9729333337197164,
+      "triMinTube": 0.9537611222951732,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.672255213949883,
+      "frontLenMax": 0.9171148336783295,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.08876011128056138
+     }
+    },
+    "b": {
+     "failed": [
+      "triStretch"
+     ],
+     "readings": {
+      "turnMax": 21.340496890717557,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999852,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9829407497925341,
+      "triMinTube": 0.9655764895130983,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.6762592041004047,
+      "frontLenMax": 0.9514093620771986,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 23.47698125395658,
+      "revBody": 1.274283276904658,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.905755411025422,
+      "timeEdgeMin": 0.9957487846113787,
+      "triSqrtAreaMax": 5.747932752839117,
+      "triMinOther": 0.8940363930388368,
+      "triMinTube": 0.9576913826125724,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.4580708210973053,
+      "frontLenMax": 0.7791385563958136,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 0.2907020010980421
+     }
+    },
+    "cii": {
+     "failed": [
+      "turning",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 23.47698125395658,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.905755411025422,
+      "timeEdgeMin": 0.9957487846113787,
+      "triSqrtAreaMax": 5.747932752839117,
+      "triMinOther": 0.8940363930388368,
+      "triMinTube": 0.9576913826125724,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.45453703166177856,
+      "frontLenMax": 0.7791385563958136,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 0.2907020010980421
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "triStretch"
+    ],
+    "b": [
+     "triStretch"
+    ],
+    "ci": [
+     "triStretch"
+    ],
+    "cii": [
+     "triStretch"
+    ]
+   },
+   "red": true
+  },
+  "mesh_v3": {
+   "targets": [
+    "triStretch",
+    "triArea"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.723632554124535,
+      "triMinOther": 0.9999999999998205,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.9920732307044686,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.723632554124535,
+      "triMinOther": 0.9999999999998205,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.9920732307044686,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "triArea",
+      "triStretch"
+     ],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 1.2528428486829988,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.958315051020364,
+      "triMinOther": 0.966842554547436,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.990727763768783,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5668137138410025,
+      "frontLenMax": 0.971102846457198,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    },
+    "cii": {
+     "failed": [
+      "triArea",
+      "triStretch"
+     ],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.958315051020364,
+      "triMinOther": 0.966842554547436,
+      "triMinTube": 0.9999999999999578,
+      "triMinClose": 0.990727763768783,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5549083204961915,
+      "frontLenMax": 0.971102846457198,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "triStretch",
+     "triArea"
+    ],
+    "cii": [
+     "triStretch",
+     "triArea"
+    ]
+   },
+   "red": true
+  },
+  "nonmonotone": {
+   "targets": [
+    "progress"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "edgesTime",
+      "progress"
+     ],
+     "readings": {
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7043978711349013,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.996266174300743,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0019077069172522276,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [
+      "edgesTime",
+      "progress"
+     ],
+     "readings": {
+      "turnMax": 21.340496890717557,
+      "revBody": 1.7043978711349013,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.996266174300743,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0019077069172522276,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "edgesTime",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 1.2051322981332646,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.804454825131636,
+      "timeEdgeMin": 0.9989574135594484,
+      "triSqrtAreaMax": 5.747932951738335,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.01762282913729407,
+      "frontLenMin": 0.5671446454349967,
+      "frontLenMax": 1.1104630308024057,
+      "bodyBeforeBandMax": 0.0411215699084395,
+      "endDeviation_mm": 0.11824300819029965
+     }
+    },
+    "cii": {
+     "failed": [
+      "edgesTime",
+      "progress",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.804454825131636,
+      "timeEdgeMin": 0.9989574135594484,
+      "triSqrtAreaMax": 5.747932951738335,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.01762282913729407,
+      "frontLenMin": 0.5560666392676678,
+      "frontLenMax": 1.1104630308024057,
+      "bodyBeforeBandMax": 0.0411215699084395,
+      "endDeviation_mm": 0.11824300819029965
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "progress"
+    ],
+    "b": [
+     "progress"
+    ],
+    "ci": [
+     "progress"
+    ],
+    "cii": [
+     "progress"
+    ]
+   },
+   "red": true
+  },
+  "short_front": {
+   "targets": [
+    "frontLength"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 52.84686606786264,
+      "revBody": 8.683384840705806,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 7.371693319657364,
+      "timeEdgeMin": 0.9243360941563719,
+      "triSqrtAreaMax": 5.7479506249274115,
+      "triMinOther": 0.3493253182396163,
+      "triMinTube": 0.34190794434917793,
+      "triMinClose": 0.384549661797556,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.14859689900970596,
+      "frontLenMax": 1.1538345581033018,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 16.244341171902988
+     }
+    },
+    "b": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 49.193565412224316,
+      "revBody": 6.169636901816233,
+      "revClosing": 0.8742495384981762,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 6.096818242931193,
+      "timeEdgeMin": 0.9977374468012127,
+      "triSqrtAreaMax": 5.7478332409905,
+      "triMinOther": 0.4353504238253726,
+      "triMinTube": 0.43194567703307196,
+      "triMinClose": 0.4756825127115163,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.16187501285875358,
+      "frontLenMax": 0.7965257477503995,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.12556222298432118
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength",
+      "parkedNarrowingFades"
+     ],
+     "readings": {
+      "turnMax": 87.470347590098,
+      "revBody": 16.9232009159384,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 7.226821363356517,
+      "timeEdgeMin": 0.8757849167422826,
+      "triSqrtAreaMax": 5.751304808356079,
+      "triMinOther": 0.2501823843818266,
+      "triMinTube": 0.33330031711660474,
+      "triMinClose": 0.38124525474060905,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.11586276044884723,
+      "frontLenMax": 0.5238043498230505,
+      "bodyBeforeBandMax": 0.03677677523627983,
+      "endDeviation_mm": 10.440670516300266
+     }
+    },
+    "cii": {
+     "failed": [
+      "turning",
+      "edgesD",
+      "edgesTime",
+      "triStretch",
+      "endAtMax",
+      "frontLength"
+     ],
+     "readings": {
+      "turnMax": 87.470347590098,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 9.471646037156194,
+      "timeEdgeMin": 0.8757849167422826,
+      "triSqrtAreaMax": 5.751304808356079,
+      "triMinOther": 0.2501823843818266,
+      "triMinTube": 0.33330031711660474,
+      "triMinClose": 0.38124525474060905,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.1116104922901851,
+      "frontLenMax": 0.5238043498230505,
+      "bodyBeforeBandMax": 0.03677677523627983,
+      "endDeviation_mm": 12.223235151475054
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "frontLength"
+    ],
+    "b": [
+     "frontLength"
+    ],
+    "ci": [
+     "frontLength"
+    ],
+    "cii": [
+     "frontLength"
+    ]
+   },
+   "red": true
+  },
+  "start_in_tube": {
+   "targets": [
+    "frontThroughBand"
+   ],
+   "results": {
+    "a": {
+     "failed": [
+      "frontLength",
+      "frontThroughBand"
+     ],
+     "readings": {
+      "turnMax": 21.334495746173253,
+      "revBody": 1.7036934234229193,
+      "revClosing": 1.762845888520297,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.935753936972149,
+      "frontLenMax": 1.2366994774714584,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [
+      "frontLength",
+      "frontThroughBand"
+     ],
+     "readings": {
+      "turnMax": 21.334495746173253,
+      "revBody": 1.7036934234229193,
+      "revClosing": 2.0523687528293166,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 1.0010356274500296,
+      "frontLenMax": 1.17723265893533,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 1.2528428486829988,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5668137138410025,
+      "frontLenMax": 0.971102846457198,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    },
+    "cii": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5549083204961915,
+      "frontLenMax": 0.971102846457198,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [
+     "frontThroughBand"
+    ],
+    "b": [
+     "frontThroughBand"
+    ],
+    "ci": [],
+    "cii": []
+   },
+   "red": true
+  },
+  "body_creeps": {
+   "targets": [
+    "bodyBeforeBand"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "edgesTime",
+      "progress",
+      "bodyBeforeBand"
+     ],
+     "readings": {
+      "turnMax": 25.119387724251325,
+      "revBody": 1.2528428486829988,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.6566230899046123,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.08691318864533704,
+      "frontLenMin": 0.6167029493817809,
+      "frontLenMax": 0.9843081942329706,
+      "bodyBeforeBandMax": 0.12676786344795668,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    },
+    "cii": {
+     "failed": [
+      "turning",
+      "edgesTime",
+      "progress",
+      "bodyBeforeBand"
+     ],
+     "readings": {
+      "turnMax": 26.095582587512755,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.6465744218719577,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.08937594096792809,
+      "frontLenMin": 0.5549083204961915,
+      "frontLenMax": 0.9843081942329706,
+      "bodyBeforeBandMax": 0.12676786344795668,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "bodyBeforeBand"
+    ],
+    "cii": [
+     "bodyBeforeBand"
+    ]
+   },
+   "red": true
+  },
+  "no_fade": {
+   "targets": [
+    "parkedNarrowingFades",
+    "endAtMax"
+   ],
+   "results": {
+    "a": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.3405196970268,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7567567220016113,
+      "frontLenMax": 0.8953786757652444,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "b": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.340503432207157,
+      "revBody": 1.7036934234229193,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.728359118971947,
+      "timeEdgeMin": 0.9999999999999872,
+      "triSqrtAreaMax": 5.7236381883622585,
+      "triMinOther": 0.9978412018754618,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.7116401269518849,
+      "frontLenMax": 0.9478061351961945,
+      "bodyBeforeBandMax": 0.0,
+      "endDeviation_mm": 0.01949438748483079
+     }
+    },
+    "ci": {
+     "failed": [
+      "turning",
+      "reversal",
+      "edgesD",
+      "triStretch",
+      "endAtMax",
+      "parkedNarrowingFades"
+     ],
+     "readings": {
+      "turnMax": 88.1326322073764,
+      "revBody": 57.54922995450636,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 47.113718411371295,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.7253475766178585,
+      "triMinOther": 0.1884754281306577,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5668137138410025,
+      "frontLenMax": 0.971102846457198,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 151.0241395592861
+     }
+    },
+    "cii": {
+     "failed": [],
+     "readings": {
+      "turnMax": 21.210297949016844,
+      "revBody": 0.06820816560111853,
+      "revClosing": 0.7642695533824408,
+      "edgeMinD": 0.9999999999998981,
+      "edgeMaxD": 5.719089930711035,
+      "timeEdgeMin": 0.999999999999981,
+      "triSqrtAreaMax": 5.718961247933038,
+      "triMinOther": 0.9999999999987501,
+      "triMinTube": 0.9999999999999303,
+      "triMinClose": 0.7481827815457309,
+      "progressDrop": 0.0,
+      "frontLenMin": 0.5549083204961915,
+      "frontLenMax": 0.971102846457198,
+      "bodyBeforeBandMax": 0.04160431115918031,
+      "endDeviation_mm": 4.579669976578771e-13
+     }
+    }
+   },
+   "targetRed": {
+    "a": [],
+    "b": [],
+    "ci": [
+     "parkedNarrowingFades",
+     "endAtMax"
+    ],
+    "cii": []
+   },
+   "red": true
+  }
+ },
+ "v3": {
+  "a": {
+   "failed": [
+    "reversal",
+    "edgesTime",
+    "frontLength",
+    "frontThroughBand"
+   ],
+   "readings": {
+    "turnMax": 21.46735789998275,
+    "revBody": 3.186375356501582,
+    "revClosing": 28.097098583683,
+    "triMinOther": 0.9999999999998895,
+    "triMinTube": 0.9999999999999833,
+    "triSqrtAreaMax": 5.776685714286625,
+    "timeEdgeMin": 0.9999777955947141,
+    "frontLenMin": 0.7769678128299226,
+    "frontLenMax": 1.7470661020640386,
+    "bodyBeforeBandMax": 0.0,
+    "simple": true,
+    "orient": true,
+    "frontStartZeta": 2.3368299956295004,
+    "bandTopZeta": 5.3368299956295004
+   }
+  },
+  "b": {
+   "failed": [
+    "reversal",
+    "edgesTime",
+    "frontLength",
+    "frontThroughBand"
+   ],
+   "readings": {
+    "turnMax": 21.46735789998275,
+    "revBody": 4.159934966959206,
+    "revClosing": 28.097098583683,
+    "triMinOther": 0.9999999999998895,
+    "triMinTube": 0.9999999999999833,
+    "triSqrtAreaMax": 5.776685714286625,
+    "timeEdgeMin": 0.9999777955947141,
+    "frontLenMin": 1.0263469557866867,
+    "frontLenMax": 2.222252743708061,
+    "bodyBeforeBandMax": 0.0,
+    "simple": true,
+    "orient": true,
+    "frontStartZeta": 2.3368299956295004,
+    "bandTopZeta": 5.3368299956295004
+   }
+  },
+  "c": {
+   "failed": [
+    "reversal",
+    "triArea",
+    "triStretch",
+    "edgesTime",
+    "frontLength",
+    "bodyBeforeBand"
+   ],
+   "readings": {
+    "turnMax": 22.418200679608688,
+    "revBody": 21.552332282399895,
+    "revClosing": 28.097098583683,
+    "triMinOther": 0.8978073535205647,
+    "triMinTube": 0.872770713025391,
+    "triSqrtAreaMax": 6.441019647772329,
+    "timeEdgeMin": 0.9917956045059673,
+    "frontLenMin": 0.26632808097579413,
+    "frontLenMax": 2.989273434499304,
+    "bodyBeforeBandMax": 0.3624826961891344,
+    "simple": true,
+    "orient": true
+   }
+  }
+ }
+}
