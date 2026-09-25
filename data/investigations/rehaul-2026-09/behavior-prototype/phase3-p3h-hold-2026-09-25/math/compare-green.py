@@ -13,7 +13,7 @@ and the 12 P3-H gates (11 plus HF1 of the independent review) must be present an
 import os, re
 here = os.path.dirname(os.path.abspath(__file__))
 ref_dir = os.path.join(here, "..", "..", "phase3-p3h-retreat-2026-09-25", "math")
-new_gates = ["HD7"]
+new_gates = ["HD7", "HD8"]
 def blocks(path):
     res, pending = {}, []
     for line in open(path):
