@@ -7,7 +7,7 @@ Usage: census.py <dir with World.swift>. Knobs, read once per process from the e
   ones an island merge replaced included) bodies, outers, stop, q (WorldOuterDiagnostic.correctionRatio), corr
   (maximumCorrection, m), decJ (newtonDecrement, J), scale (accepted step scale), frictionRows, crossRows, frictionFrames;
   on commit the committed groups and the minimum triangle area ratio (signed area over rest area) of every body.
-- NB_CAP=<n>: default of WorldConfiguration.outerIterationCap (32); NB_COMMIT_AT_CAP=1: default of commitAtCap (false).
+- NB_CAP=<n>: default of WorldConfiguration.outerIterationCap (64); NB_COMMIT_AT_CAP=1: default of commitAtCap (false).
   Runners and gates that set these fields keep theirs. The references of the design are written as
   cap 8 + commitAtCap (the base: budget 8, committed as before) and cap 64 + commitAtCap (ref-b64).
 With NB_CENSUS, NB_CAP and NB_COMMIT_AT_CAP unset the arm is the implementation (the census only reads diagnostics).
@@ -25,7 +25,7 @@ helper = r'''
 
 enum NBI {
     static let environment = ProcessInfo.processInfo.environment
-    static let cap = Int(environment["NB_CAP"] ?? "") ?? 32
+    static let cap = Int(environment["NB_CAP"] ?? "") ?? 64
     static let commitAtCap = environment["NB_COMMIT_AT_CAP"] == "1"
     nonisolated(unsafe) static var islands: [String] = []
     static let census: FileHandle? = {
@@ -42,7 +42,7 @@ enum NBI {
 }
 '''
 edit(p, [
-("cap default", "    var outerIterationCap: Int = 32\n", "    var outerIterationCap: Int = NBI.cap\n"),
+("cap default", "    var outerIterationCap: Int = 64\n", "    var outerIterationCap: Int = NBI.cap\n"),
 ("commit default", "    var commitAtCap: Bool = false\n", "    var commitAtCap: Bool = NBI.commitAtCap\n"),
 ("island line", """        if stopReason == .completed && !configuration.commitAtCap { stopReason = .outerBudgetExhausted }
         return finish(stopReason, outerDiagnostics)

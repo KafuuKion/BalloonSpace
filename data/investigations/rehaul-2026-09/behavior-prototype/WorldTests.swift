@@ -4728,7 +4728,7 @@ private func testW57FrictionFramesPieceRules() throws {
 
 /// The phase 2 D13 rebound (two round normal head-on at 0.5 m/s each, 20 mm apart, zero gravity, no drag, tau 0.04, round
 /// inertial mass) with the balloon friction `balloon` (default slider 80), `frames` frames of two pieces, Newton outer
-/// cap `cap` (nil: the World default C = 32). Migration of the Newton outer cap (design
+/// cap `cap` (nil: the World default C = 64). Migration of the Newton outer cap (design
 /// docs/handoff/v2-newton-budget-policy-design-2026-09-24.md 4.1): the earlier `budget` parameter set the truncating
 /// outer budget; the budget 64 reference is now the cap 64 and the budget 8 runs take the default.
 private func frictionRebound(cap: Int? = nil, frames: Int, balloon: Double = defaultBalloonFriction) throws -> (restitution: Double, pieces: [WorldSegmentDiagnostic], world: World, steps: [WorldStepResult]) {
@@ -10582,7 +10582,7 @@ private func pointBounds(_ points: [Vec2]) -> (lower: Vec2, upper: Vec2) {
 /// normal at zero gravity 20 mm apart, grabbed at their outermost vertices (compliance 2e-5 m/N), the targets move 60 mm
 /// each toward the other over 0.5 s and then hold. The World's boundary drag is `.decision270` (phi_f = 0): the design's
 /// evidence was taken at 479169a, before the boundary drag merge, and with the default BFD the first 80 frames of this
-/// squeeze never reach the cap (newton-budget-impl-2026-09-25/README.md); every other field is the World default (cap 32).
+/// squeeze never reach the cap (newton-budget-impl-2026-09-25/README.md); every other field is the World default (cap 64).
 private struct SqueezeFixture {
     var world: World
     let grabVertices: [Int]
@@ -10681,18 +10681,18 @@ private func testNB1SqueezeSplitsInsteadOfCommittingUnconverged() throws {
 }
 
 /// The single-ball landing of NB2: round normal (runner construction, World defaults with the default friction) whose
-/// lowest point starts 20 mm above the ground, `frames` frames under gravity with the outer cap `cap`.
-private func landingRun(cap: Int, frames: Int) throws -> (states: [[ParticleState]], steps: [WorldStepResult]) {
+/// lowest point starts 20 mm above the ground, `frames` frames under gravity with the outer cap `cap` (nil: the default).
+private func landingRun(cap: Int?, frames: Int) throws -> (states: [[ParticleState]], steps: [WorldStepResult]) {
     let body = try runnerBody("round") { _ in .zero }
     var configuration = withFriction(WorldConfiguration())
     configuration.ground = Ground(y: body.kernel.state.positions.map(\.y).min()! - 0.020)
-    configuration.outerIterationCap = cap
+    if let cap { configuration.outerIterationCap = cap }
     var world = try World(bodies: [body.kernel], configuration: configuration, weightRatios: [body.ratio])
     var states: [[ParticleState]] = []
     var steps: [WorldStepResult] = []
     for frame in 1...frames {
         let result = world.step(dt: frameDt, substeps: 2, gravity: Vec2(x: 0.0, y: -9.80665))
-        try expect(result.stopReason.isSuccess, "landing cap \(cap) frame \(frame) must advance: \(result.stopReason)")
+        try expect(result.stopReason.isSuccess, "landing cap \(cap ?? configuration.outerIterationCap) frame \(frame) must advance: \(result.stopReason)")
         states.append(world.bodies.map(\.kernel.state))
         steps.append(result)
     }
@@ -10705,16 +10705,17 @@ private func bitwiseEqual(_ a: [Vec2], _ b: [Vec2]) -> Bool {
 
 private func testNB2CapLeavesSolvesWithinTheBudgetBitwise() throws {
     // A fixture whose every island solve converges within the nominal budget B = 8 runs bitwise identically with the cap
-    // C = 8 and C = 32: the cap only acts after the B-th outer iteration (design 2, common point of every candidate).
+    // C = 8 and the default C = 64: the cap only acts after the B-th outer iteration (design 2, common point of every
+    // candidate).
     let frames = 60
     let tight = try landingRun(cap: 8, frames: frames)
-    let wide = try landingRun(cap: 32, frames: frames)
+    let wide = try landingRun(cap: nil, frames: frames)
     let outers = (tight.steps + wide.steps).flatMap(\.segments).flatMap(\.islandSolves).map(\.outerIterations)
     try expect(outers.max()! <= 8, "the fixture must converge within the budget 8 in both runs: \(outers.max()!)")
     try expect((tight.steps + wide.steps).allSatisfy { $0.splits == 0 && $0.failedPieces.isEmpty }, "the fixture must not split")
     for frame in 0..<frames {
         for (p, q) in zip(tight.states[frame], wide.states[frame]) {
-            try expect(bitwiseEqual(p.positions, q.positions) && bitwiseEqual(p.velocities, q.velocities), "frame \(frame + 1): C = 8 and C = 32 must be bitwise equal")
+            try expect(bitwiseEqual(p.positions, q.positions) && bitwiseEqual(p.velocities, q.velocities), "frame \(frame + 1): C = 8 and the default C must be bitwise equal")
         }
         try expect(tight.steps[frame].segments.map(\.outer.count) == wide.steps[frame].segments.map(\.outer.count), "frame \(frame + 1): outer counts must agree")
     }
@@ -10724,21 +10725,22 @@ private func testNB2CapLeavesSolvesWithinTheBudgetBitwise() throws {
 }
 
 private func testNB3ReboundConvergesUnderTheCap() throws {
-    // W58 rewritten (design 5.2): the D13 rebound with the default friction and without friction; with the cap C = 32 no
-    // piece is `completed` (every piece converged), and the restitution agrees with the C = 64 reference within 1e-3
-    // relative.
+    // W58 rewritten (design 5.2): the D13 rebound with the default friction and without friction; with the default cap no
+    // piece is `completed` (every piece converged), and the restitution agrees with the reference at twice the cap within
+    // 1e-3 relative (the design's C = 32 against 64; the default is 64, README).
+    let referenceCap = 2 * WorldConfiguration().outerIterationCap
     let frames = 16
     var report: [String] = []
     for balloon in [defaultBalloonFriction, 0.0] {
         let run = try frictionRebound(frames: frames, balloon: balloon)
-        let reference = try frictionRebound(cap: 64, frames: frames, balloon: balloon)
+        let reference = try frictionRebound(cap: referenceCap, frames: frames, balloon: balloon)
         let notConverged = run.pieces.filter { $0.stopReason != .converged }.count
         let frictionPieces = run.pieces.filter { $0.frictionFrames > 0 }.count
         try expect(notConverged == 0, "mu \(balloon): every piece must be converged under the cap: \(notConverged)")
         if balloon > 0.0 { try expect(frictionPieces >= 6, "the impact must build friction frames: \(frictionPieces)") }
         let difference = abs(run.restitution - reference.restitution)
-        try expect(difference <= 1e-3 * abs(reference.restitution), "mu \(balloon): restitution \(run.restitution) must agree with the cap 64 reference \(reference.restitution)")
-        report.append("mu=\(balloon) e(32)=\(run.restitution) e(64)=\(reference.restitution) frictionPieces=\(frictionPieces) splits=\(run.steps.reduce(0) { $0 + $1.splits }) maxOuter=\(run.pieces.map(\.maximumOuterIterations).max()!) extended=\(run.pieces.reduce(0) { $0 + $1.extendedOuterIterations })")
+        try expect(difference <= 1e-3 * abs(reference.restitution), "mu \(balloon): restitution \(run.restitution) must agree with the cap \(referenceCap) reference \(reference.restitution)")
+        report.append("mu=\(balloon) e(C)=\(run.restitution) e(2C)=\(reference.restitution) frictionPieces=\(frictionPieces) splits=\(run.steps.reduce(0) { $0 + $1.splits }) maxOuter=\(run.pieces.map(\.maximumOuterIterations).max()!) extended=\(run.pieces.reduce(0) { $0 + $1.extendedOuterIterations })")
     }
     print("NB3 frames=\(frames) " + report.joined(separator: " | "))
 }

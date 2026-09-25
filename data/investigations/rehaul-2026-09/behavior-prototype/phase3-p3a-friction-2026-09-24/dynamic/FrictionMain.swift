@@ -358,7 +358,7 @@ enum FrictionMain {
             parameters["creep"] = "\(creep)"
         }
         if let budget = argument("--outer-budget", arguments).flatMap(Int.init) {
-            // Diagnostic only (the nominal budget is 8, the cap 32).
+            // Diagnostic only (the nominal budget is 8, the cap 64).
             configuration.outerIterationBudget = budget
             configuration.outerIterationCap = budget
             parameters["outerBudget"] = "\(budget)"

@@ -266,8 +266,11 @@ struct WorldConfiguration {
     var outerIterationBudget: Int = 8
     /// Outer cap C of an island solve (design 3.1, 3.2): a solve that has not converged after C outers fails with
     /// `outerBudgetExhausted` and the segment goes to the split; only converged segments are committed. Must be at least
-    /// `outerIterationBudget` (otherwise `World.init` throws `invalidSegmentControl`).
-    var outerIterationCap: Int = 32
+    /// `outerIterationBudget` (otherwise `World.init` throws `invalidSegmentControl`). 64, not the design's 32: by the
+    /// orchestrator's ruling 16 the cap is 64 when the census on the implemented sources has a gate or dynamic other than
+    /// W23, W51 and W66 that the exhausted cap splits to depth 3, and at C = 32 W72 does
+    /// (newton-budget-impl-2026-09-25/README.md).
+    var outerIterationCap: Int = 64
     /// data diagnostic only (design 4.1): a solve that reaches the cap without converging returns `completed` and goes on
     /// to the acceptance check and the commit (the rule before the design, decision 273). Only for reproducing earlier
     /// references ("budget n, committed as before" is cap n with this on); no gate sets it.
