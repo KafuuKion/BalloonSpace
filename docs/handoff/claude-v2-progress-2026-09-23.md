@@ -91,6 +91,8 @@ round颈部v2（Q72，`wf_2e427c1f-c95`，worktree`.claude/worktrees/v2-round-ne
 
 Newton预算实施完成（`wf_54c72e58-8a8`，分支`claude/v2-newton-impl-2026-09-25`头`3340018`）：C=32普查中W72也要拆到深度3，按裁决16改取默认上限64；NB1至NB6，W1、W50、GS11、W66改写，W58由NB3取代；WorldTests 134门四份全过，95个不触发门与`7ba0d24`逐行相同；红控283个（新增RN1至RN10），重锚与手工的全部单独验证变红；审查N1至N3修复（W72改用默认上限守住64、NB4加岛合并链、exhaustedIsland诊断关时也有值）。编排者后台跑全量P3-NEWTON-RED（约4小时）。随后P3-D2a分配层开跑（`wf_7233a4f2-a34`，worktree`.claude/worktrees/v2-p3d2a-2026-09-25`，分支`claude/v2-p3d2a-2026-09-25`，基点main`d46d87d`，纯函数新文件，不改Kernel与World；颈部按Q72为独立区域，2.14两个候选可切换，Q71接口，出准静态对比预览）。
 
+round颈部v2修复完成（`wf_c0c87c72-e9f`，`4a8a5d7`，已合入main`1064f99`并发给需求方目检）：flare改为逐顶点单调律，放气到标准到极限逐边逐三角只拉伸、严格不超λ_max（按sqrt面积比；按主拉伸圆滑收口有10个三角到7.36，剪切），normal态flare单调凹无S形，内部点改行权重，渲染小三角翻转由92降到6；认证新增lambdaMaxOK、onlyStretchOK、renderFlipOK，九条红控全红；顶点外环162、三角870，约为B0-L17的1.5倍。待需求方确认的点写在该README第6节。
+
 ## 编排者裁决记录
 
 1. 决策273（已登记于开发指引§4.1）：Newton用尽outer预算但通过全部接受检查的段照常提交；fill与grab每次step内零阶保持，帧内连续输入斜坡在接入气体输入时实现；Accelerate多线程稀疏分解不能逐位复现，data逐位门统一`VECLIB_MAXIMUM_THREADS=1`，产品内核须改用确定且不依赖Accelerate的可移植稀疏Cholesky。
